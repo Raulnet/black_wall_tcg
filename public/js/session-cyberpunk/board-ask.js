@@ -25,7 +25,7 @@
  * « Passer le tour » de l'offre `pass_turn` servie, absent d'une lecture.
  */
 
-import { escape, say } from './board-html.js';
+import { escape, offerText, say } from './board-html.js';
 import { sideOf } from './board-read.js';
 import { questionOf, waitOf } from './board-setup.js';
 import { rollInAskHtml } from './board-roll-in.js';
@@ -33,17 +33,20 @@ import { stealAskHtml } from './board-steal.js';
 import { reactAskHtml } from './board-react.js';
 import { passAskHtml } from './board-pass.js';
 
-/** Les boutons d'une question : un par offre servie, `data-action` portant son identifiant tel quel. */
-export function actionButtonsHtml(actions, cls) {
+/**
+ * Les boutons d'une question : un par offre servie, `data-action` portant son identifiant tel quel, son libellé servi
+ * suivi de son prix servi (E9/5.19) quand elle en a un.
+ */
+export function actionButtonsHtml(actions, cls, t = {}) {
     return actions.map((offer, i) => `<button type="button" class="${cls}${i === 0 ? ` ${cls}--primary` : ''}"`
-        + ` data-action="${escape(offer.id)}">${escape(offer.label ?? offer.id)}</button>`).join('');
+        + ` data-action="${escape(offer.id)}">${escape(offerText(t, offer))}</button>`).join('');
 }
 
 function setupHtml(model, t) {
     const question = questionOf(model);
     if (question?.kind === 'first_or_second') {
         return `<div class="cp-ask" data-k="ask"><p class="cp-ask__q">${say(t, 'ask.first_or_second')}</p>`
-            + `<div class="cp-ask__btns">${actionButtonsHtml(question.actions, 'cp-ask__btn')}</div></div>`;
+            + `<div class="cp-ask__btns">${actionButtonsHtml(question.actions, 'cp-ask__btn', t)}</div></div>`;
     }
     const waiting = waitOf(model);
     if (waiting) {
@@ -60,7 +63,7 @@ function setupHtml(model, t) {
  * @param {object} model
  * @param {object} t
  * @param {string|null} picked l'offre du dé choisi au roll in ou au Steal (un identifiant servi), ou `null`
- * @param {object} cards le catalogue des cartes du gabarit (les noms de l'attaque de la React Step)
+ * @param {object} cards le catalogue des cartes du gabarit (la question de la React Step est servie, E9/5.19)
  * @param {boolean} live `false` pour une page ouverte à un rang passé : une lecture, sans bouton « Passer le tour »
  */
 export function askHtml(model, t, picked = null, cards = {}, live = true) {

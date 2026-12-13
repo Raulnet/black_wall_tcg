@@ -13,9 +13,10 @@
  *   3. la réponse à `react` (`end_react_step`, `next: fight`) : aucun geste ici (5.11), le repeint de l'état servi ;
  *   4. le pas imposé `fight` (9.16, 11.4, 11.6) : il sert `revealed.powers` (`attacker`, `defender`), `revealed.losers`
  *      et `revealed.defeated` (`{card, zone, gears}`) ; `fightGestureOf()` nomme le choc et les défaites. Qui gagne,
- *      qui perd, qui est vaincu et où il va sont LUS : l'écran ne compare aucune Power. L'attaquant et la cible ne sont
- *      plus servis à ce rang (l'attaque est finie dans le même pas, 9.17) : ils sont ceux que l'état du rang d'avant
- *      servait (`before.attack`), et `null` quand la page n'a pas peint ce rang (une page ouverte sur le fight).
+ *      qui perd, qui est vaincu et où il va sont LUS : l'écran ne compare aucune Power. L'attaquant et la cible sont
+ *      ceux que le pas sert (`step.fought`, `{attacker, target}`, E9/5.19) — l'attaque est finie dans le même pas
+ *      (9.17), l'état n'en sert plus : l'écran ne les reprend plus du rang d'avant, et une page ouverte sur le fight
+ *      les lit comme une autre ; sans `fought`, `null`.
  *
  * L'identifiant de l'action ne se lit pas : l'attaquant et la cible sont ceux que le pas sert.
  */
@@ -62,15 +63,14 @@ export function reactGestureOf(step) {
 
 /**
  * Le Fight que nomme un pas servi, ou `null` : les Power servies, les perdants servis, les vaincus et leur zone servis,
- * l'attaquant et la cible pris de l'attaque que l'état du rang d'avant servait.
+ * l'attaquant et la cible que le pas sert (`step.fought`).
  *
  * @param {object|null} step
- * @param {{attack?: {attacker: string, target: string|null}|null}|null} before le modèle peint au rang d'avant
  * @returns {{name: 'fight', seat: number|null, attacker: string|null, defender: string|null,
  *     powers: {attacker: number|null, defender: number|null}, losers: string[],
  *     defeated: {card: string, zone: string|null}[], step: object}|null}
  */
-export function fightGestureOf(step, before = null) {
+export function fightGestureOf(step) {
     if (!step || typeof step !== 'object' || step.kind !== 'imposed' || step.step !== 'fight') {
         return null;
     }
@@ -79,10 +79,11 @@ export function fightGestureOf(step, before = null) {
     const defeated = (Array.isArray(revealed.defeated) ? revealed.defeated : [])
         .filter((one) => typeof one?.card === 'string' && one.card !== '')
         .map((one) => ({ card: one.card, zone: typeof one.zone === 'string' ? one.zone : null }));
-    const attack = before?.attack ?? null;
-    const defender = typeof attack?.target === 'string' && !GIG_AREA.test(attack.target) ? attack.target : null;
+    const fought = step.fought && typeof step.fought === 'object' ? step.fought : {};
+    const attacker = typeof fought.attacker === 'string' && fought.attacker !== '' ? fought.attacker : null;
+    const defender = typeof fought.target === 'string' && !GIG_AREA.test(fought.target) ? fought.target : null;
 
-    return { name: 'fight', seat: seatOf(step), attacker: attack?.attacker ?? null, defender,
+    return { name: 'fight', seat: seatOf(step), attacker, defender,
         powers: { attacker: power(revealed.powers?.attacker), defender: power(revealed.powers?.defender) },
         losers: ids(revealed.losers), defeated, step };
 }

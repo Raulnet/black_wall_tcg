@@ -125,6 +125,10 @@ test('attack-unit : Augmented Negotiators attaque Voodoo Boy par le menu, le Fig
     await expect(clash).toHaveCount(1, READ);
     await expect(clash.locator('.ca-clash__side[data-seat="p1"] b')).toHaveText('3');
     await expect(clash.locator('.ca-clash__side[data-seat="p2"] b')).toHaveText('2');
+    // E9/5.19 : les deux combattants sont ceux que le pas sert (`step.fought`), plus ceux de l'état du rang d'avant.
+    await expect(clash.locator('.ca-clash__side[data-seat="p1"] small')).toHaveText('Augmented Negotiators');
+    await expect(clash.locator('.ca-clash__side[data-seat="p2"] small')).toHaveText('Jacked-In Voodoo Boy');
+    await capture(page, '5.19-captures', '11-fight-fought');
     await expect(clash.locator('.ca-clash__side[data-seat="p1"] em')).toHaveText('GAGNE', READ);
     await expect(clash.locator('.ca-clash__side[data-seat="p2"] em')).toHaveText('PERD');
     await capture(page, FOLDER, 'attack-fight');
@@ -140,6 +144,7 @@ test('attack-unit : Augmented Negotiators attaque Voodoo Boy par le menu, le Fig
     const after = (await served(page, id)).projection;
     expect(after.sequence).toBe(start.sequence + 4);
     expect(after.step).toMatchObject({ kind: 'imposed', step: 'fight', seat: 0,
+        fought: { attacker: ATTACKER, target: TARGET },
         revealed: { powers: { attacker: 3, defender: 2 }, losers: [TARGET],
             defeated: [{ card: TARGET, zone: 'trash', gears: [] }] } });
     expect(after.awaiting).toMatchObject({ seat: 0, kind: 'main_phase' });

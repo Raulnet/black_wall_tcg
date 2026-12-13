@@ -457,8 +457,9 @@ function gearCard(root, side, id) {
  * B5, première moitié — jouer un Gear, par le chemin montré (§6 bis) : le Gear quitte la main, se montre au centre sous
  * « Gear · N €$ » le temps de le lire, le coût se paie pendant cette tenue (`paid`), puis il se pose sous son porteur,
  * sur la carte que l'état d'après peint équipée (`board…bodies[].gears`). La Power du porteur, peinte telle que `board`
- * la sert, bat une fois (primitive 11, sans delta : l'écran ne recompose pas la Power d'avant). Celui du CPU part de dos
- * et se retourne en route : sa main est cachée.
+ * la sert, bat une fois (primitive 11) : depuis la Power d'avant que le pas sert (`step.powers.holderBefore`, E9/5.19),
+ * la couche montre l'écart (« +1 ») comme dans l'épreuve ; sans elle, sans écart. Celui du CPU part de dos et se
+ * retourne en route : sa main est cachée.
  */
 async function gear(A, root, model, gesture, ctx) {
     const side = gesture.seat === null ? null : sideOf(model, gesture.seat);
@@ -476,7 +477,11 @@ async function gear(A, root, model, gesture, ctx) {
         card.classList.remove('cp-landing');
     }
     const power = carrier?.querySelector('.cp-card__power');
-    if (power) {
+    if (power && gesture.before !== null) {
+        const after = power.textContent;
+        power.textContent = String(gesture.before);
+        await A.value(power, after);
+    } else if (power) {
         await A.count(power, power.textContent);
     }
 }
@@ -573,7 +578,7 @@ export async function playGesture(gesture, root, model, ctx, kept = null) {
         case 'fight':
             return fight(A, root, model, gesture, kept, ctx);
         case 'stealOpen':
-            return stealOpen(A, root, model, gesture, ctx);
+            return stealOpen(A, root, ctx);
         case 'steal':
             return steal(A, root, model, gesture, kept, ctx);
         case 'pass':

@@ -9,7 +9,8 @@
  *     (il est en haut), une égalité (`winner: null`, 1.13.1) ou, sans siège qui regarde, une fin sans « vous » ;
  *   - `endHtml()` : l'écran de fin de l'épreuve, la bannière qui RESTE (`ca-banner`, primitive 14 avec `stay`) : son
  *     titre (« Victoire », « Défaite », la classe `ca-banner--loss` de l'épreuve) et sa cause, un texte du gabarit par
- *     cause servie et par côté ; une cause que le gabarit ne nomme pas s'écrit telle que le serveur la sert ;
+ *     cause servie et par côté ; une cause que le gabarit ne nomme pas s'écrit telle que le serveur la sert ; sous elle,
+ *     la règle de la fin telle que servie (`result.rule`, `1.10`, E9/5.19), rien quand elle ne l'est pas ;
  *   - `endGestureOf()` : le geste de B14 que nomme le pas qui a ÉCRIT la fin (`step.ended`, E8/4.6), avec le contrôle
  *     des sept Gigs quand c'est lui qui l'a écrite (`check_seven_gigs`, 2.2 · 7.1). Une partie ouverte déjà finie sert un
  *     autre pas (ou `origin`) : aucun geste ne se rejoue, l'écran de fin est peint d'emblée.
@@ -22,7 +23,8 @@ import { sideOf } from './board-read.js';
  * La fin servie, du côté du siège qui regarde, ou `null` tant que la partie continue.
  *
  * @param {object} model le modèle de `readBoard()`
- * @returns {{outcome: 'win'|'loss'|'tie'|'over', side: 'p1'|'p2'|null, winner: number|null, cause: string}|null}
+ * @returns {{outcome: 'win'|'loss'|'tie'|'over', side: 'p1'|'p2'|null, winner: number|null, cause: string,
+ *     rule: string|null}|null}
  */
 export function endOf(model) {
     const result = model?.result;
@@ -32,6 +34,7 @@ export function endOf(model) {
     const winner = Number.isInteger(result.winner) ? result.winner : null;
     const side = winner === null ? null : sideOf(model, winner);
     const cause = typeof result.cause === 'string' ? result.cause : '';
+    const rule = typeof result.rule === 'string' && result.rule !== '' ? result.rule : null;
     let outcome = 'over';
     if (winner === null) {
         outcome = 'tie';
@@ -39,7 +42,7 @@ export function endOf(model) {
         outcome = side === 'p1' ? 'win' : 'loss';
     }
 
-    return { outcome, side, winner, cause };
+    return { outcome, side, winner, cause, rule };
 }
 
 /** La cause servie, dite par le gabarit pour ce côté, ou telle que le serveur l'écrit. */
@@ -65,7 +68,8 @@ export function endHtml(model, t) {
 
     return `<div class="ca-banner cp-end${loss}" role="status" data-end="${end.outcome}"`
         + ` data-cause="${escape(end.cause)}" data-winner="${end.winner ?? ''}">`
-        + `<b>${say(t, `end.title_${end.outcome}`)}</b><span>${causeHtml(end, t)}</span></div>`;
+        + `<b>${say(t, `end.title_${end.outcome}`)}</b><span>${causeHtml(end, t)}</span>`
+        + `${end.rule === null ? '' : `<small class="cp-end__rule" data-end-rule>${escape(end.rule)}</small>`}</div>`;
 }
 
 /**

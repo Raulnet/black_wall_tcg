@@ -65,6 +65,9 @@ async function expectEnd(board, result) {
     await expect(end).toHaveAttribute('data-cause', result.cause);
     await expect(end.locator('b')).toHaveText('Victoire');
     await expect(end.locator('span')).toHaveText('7 Gigs au début de votre tour');
+    // E9/5.19 : la règle de la fin, telle que la projection la sert (`result.rule`), sous la cause.
+    expect(result.rule).toBe('1.10');
+    await expect(end.locator('[data-end-rule]')).toHaveText(result.rule);
     await expect(board.locator('[data-k="play"] .ca-banner')).toHaveCount(1);
     await expect(board.locator('[data-k="turnbar"]')).toContainText('VOUS GAGNEZ');
     await expect(board.locator('[data-ask] [data-action], [data-roll], [data-ask-kind]')).toHaveCount(0);
@@ -88,7 +91,7 @@ test('seven-gigs : le contrôle des sept Gigs écrit la fin, la page peint l\'é
     expect(sent.advanced, 'un seul pas, puis plus rien').toEqual([{ seq: start.sequence }]);
     expect(sent.actions).toEqual([]);
     await expect(board).toHaveAttribute('data-sequence', String(now.sequence));
-    await expectEnd(board, now.projection.state.result);
+    await expectEnd(board, now.projection.result);
     expect(await page.evaluate(() => window.cpGestures)).toContain('end');
 
     // Les Gigs peints sont ceux que l'état fige, le dé volé compris, chez le siège qui l'a gagné (1.7.3.2 : son retour
@@ -105,7 +108,7 @@ test('seven-gigs : le contrôle des sept Gigs écrit la fin, la page peint l\'é
 test('game-over : la partie ouverte déjà finie montre le même écran de fin, sans geste ni pas', async ({ page }) => {
     const { start, sent, board } = await open(page, 'game-over');
     expect(start.projection.state.result).toEqual({ winner: 0, cause: 'seven_gigs' });
-    await expectEnd(board, start.projection.state.result);
+    await expectEnd(board, start.projection.result);
     expect(sent.advanced, 'une partie finie ne fait plus avancer').toEqual([]);
     expect(sent.actions).toEqual([]);
     expect(await page.evaluate(() => window.cpGestures)).not.toContain('end');

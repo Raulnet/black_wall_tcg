@@ -6,8 +6,8 @@
  * area visé) ; la React Step est celle du Fight. Ce module joue la suite, sur un plateau DÉJÀ PEINT dans l'état
  * d'après :
  *
- *   - l'ouverture du Steal Step (`stealOpen`, 4.4.2) : l'étape « Attaque › Steal » et la marque « VOL n » sur
- *     l'attaquant, `n` le nombre de Gigs à voler SERVI (`revealed.steals`) — elle ne vit que le rang où il est servi ;
+ *   - l'ouverture du Steal Step (`stealOpen`, 4.4.2) : l'étape « Attaque › Steal ». La marque « ATTAQUE · VOL n » est
+ *     peinte avec l'attaquant dès la déclaration (`board-spot.js`, `board.attack.toSteal`, E9/5.19), plus ici ;
  *   - la demande `steal` posée au joueur (4.4.3) : les Gigs que l'offre désigne s'entourent (`offerSteal`), un clic en
  *     choisit un (la page) ;
  *   - le vol (`steal`, 4.4.5, puis 4.5.1) : les dés servis (`revealed.stolen`) passent ensemble dans le Gig area du
@@ -30,21 +30,14 @@ function crumb(A, root, ctx) {
 }
 
 /**
- * B8, 4.4.2 — le Steal Step ouvert : son étape, et la marque du nombre de Gigs à voler servi sur l'attaquant.
+ * B8, 4.4.2 — le Steal Step ouvert : son étape ; la marque « ATTAQUE · VOL n » est déjà peinte (E9/5.19).
  *
  * @param {object} A
  * @param {HTMLElement} root
- * @param {object} model l'état d'après, lu
- * @param {{steals: number|null}} gesture
  * @param {{t: object}} ctx
  */
-export async function stealOpen(A, root, model, gesture, ctx) {
+export function stealOpen(A, root, ctx) {
     crumb(A, root, ctx);
-    const attacker = model.attack ? cardIn(root.querySelector('[data-k="play"]'), model.attack.attacker) : null;
-    if (attacker && gesture.steals !== null) {
-        const mark = await A.badge(attacker, 'atk', plain(ctx.t, 'mark.steals', { n: gesture.steals }), true);
-        mark?.setAttribute('data-steal-mark', '');
-    }
 }
 
 /** 4.4.3 — les Gigs offerts au vol s'entourent l'un après l'autre, dans l'ordre servi. */

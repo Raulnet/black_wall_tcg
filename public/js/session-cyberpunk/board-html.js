@@ -4,7 +4,9 @@
  * `escape()` est la seule frontière d'échappement : tout ce qu'un module de zone écrit dans une chaîne HTML et qui vient
  * de la réponse ou du catalogue passe par elle. `say()` lit un texte du plateau dans le catalogue que le gabarit sert
  * (`data-texts`) et en remplit les trous (`{n}`) : aucun module n'écrit un texte à lui, et une clef absente se lit telle
- * quelle — un oubli qui se voit à l'écran, jamais un texte inventé.
+ * quelle — un oubli qui se voit à l'écran, jamais un texte inventé. `offerText()` (E9/5.19) écrit le libellé servi
+ * d'une offre suivi de son prix servi (`legalActions[].cost`), la forme de l'épreuve (« Call a Legend · 1 €$ ») ; une
+ * offre sans prix (`null`, la vente comprise) garde son libellé seul.
  */
 
 const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -23,6 +25,18 @@ export function escape(value) {
  */
 export function say(t, key, holes = {}) {
     return escape(plain(t, key, holes));
+}
+
+/**
+ * Le libellé servi d'une offre et son prix servi, NON échappé ; sans prix, le libellé seul.
+ *
+ * @param {Record<string, string>} t
+ * @param {{id: string, label?: string|null, cost?: number|null}} offer
+ */
+export function offerText(t, offer) {
+    const label = offer.label ?? offer.id;
+
+    return Number.isInteger(offer.cost) ? plain(t, 'offer.priced', { label, cost: offer.cost }) : label;
 }
 
 /** Le même texte NON échappé, pour une propriété du DOM (`setAttribute`) et jamais pour une chaîne HTML. */

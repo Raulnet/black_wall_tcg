@@ -185,3 +185,11 @@
 .cp-night .cp-card:focus-visible, .cp-night .cp-zone[data-place]:focus-visible, .cp-night .cp-turnbar:focus-visible,
 .cp-night .cp-back[data-place]:focus-visible {
     outline: 2px dashed var(--cp-ask); outline-offset: 2px }
+
+/* 8. Les lectures que la projection sert (E9/5.19). La règle de la fin, servie avec elle (`result.rule`), se pose sous
+ * la cause de la bannière : la bannière de la couche n'a que son titre et sa cause, la règle prend la marque de règle
+ * du thème (`.cp-ask__rule`, mono, filet pointillé) en plus petit. Un mot-clef de « Info » est servi en minuscules
+ * (`blocker`) : l'épreuve l'écrit en capitales, ce qui est une affaire de forme, pas de texte recomposé. */
+.cp-night .cp-end__rule { display: block; margin-top: 6px; font: 500 12px var(--f-mono); letter-spacing: .04em;
+    color: var(--cp-ink-dim); border-bottom: 1px dashed currentColor; width: max-content; margin-inline: auto }
+.cp-night .cp-kws .cp-kw { text-transform: uppercase }

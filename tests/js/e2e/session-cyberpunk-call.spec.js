@@ -151,8 +151,11 @@ test('call-legend : « Call a Legend » choisi dans le menu du dos que l\'offre 
     } else {
         await expect(spot).not.toHaveClass(/is-spent/);
     }
+    // E9/5.19 : « prêts / total » servis (`board.seats[].eddies`), plus le seul compte (`counts.eddies`).
     await expect(board.locator('[data-k="p1-eddies"] .cp-eddies__sum b'))
-        .toHaveText(String(boardOf(after, 0).counts.eddies));
+        .toHaveText(String(boardOf(after, 0).eddies.ready));
+    await expect(board.locator('[data-k="p1-eddies"] .cp-eddies__sum small'))
+        .toHaveText(`/ ${boardOf(after, 0).eddies.total}`);
     await expect(page.locator('.ca-layer .ca-ghost')).toHaveCount(0);
     expect(sent.advanced, 'une demande au siège 0 : rien à avancer').toEqual([]);
     await capture(page, FOLDER, 'call-after');

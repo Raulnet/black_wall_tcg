@@ -78,6 +78,15 @@ test('main-phase : le menu d’une carte de la main, puis d’une Unit du field,
     await expectMenu(page, [...offersOf(projection, 's0-m38').map((o) => ({ key: o.id, label: o.label })),
         { key: INFO, label: 'Info' }]);
     await expect(program.locator('xpath=..')).toHaveClass(/is-menu/);
+    // E9/5.19 : le prix servi de chaque offre au menu (`legalActions[].cost`) ; la vente (`null`) et « Info » sans.
+    for (const offer of offersOf(projection, 's0-m38')) {
+        const cost = page.locator(`.cp-menu__item[data-act="${offer.id}"] .cp-menu__cost`);
+        await expect(cost).toHaveCount(offer.cost === null ? 0 : 1);
+        if (offer.cost !== null) {
+            await expect(cost).toHaveText(`${offer.cost} €$`);
+        }
+    }
+    await expect(page.locator(`.cp-menu__item[data-act="${INFO}"] .cp-menu__cost`)).toHaveCount(0);
     await capture(page, FOLDER, 'hand-menu');
     await page.keyboard.press('Escape');
     await expect(page.locator('.cp-menu')).toHaveCount(0);
@@ -98,7 +107,22 @@ test('main-phase : le menu d’une carte de la main, puis d’une Unit du field,
     for (const id of ['s0-m01', 's1-m01']) {
         expect(offersOf(projection, id)).toEqual([]);
         await board.locator(`.cp-card[data-id="${id}"]`).click({ button: 'right' });
-        await expectMenu(page, [{ key: INFO, label: 'Info' }]);
+        if (id === 's0-m01') {
+            // E9/5.19 : s0-m01 est servie `cannotAttack: 2.6` ; l'attaque éteinte, sa règle dite, avant « Info ».
+            expect(projection.board.seats[0].bodies.find((body) => body.id === id).cannotAttack).toBe('2.6');
+            const menu = page.locator('.cp-menu');
+            await expect(menu.locator('.cp-menu__item')).toHaveCount(2);
+            const barred = menu.locator('.cp-menu__item').nth(0);
+            await expect(barred).toHaveAttribute('aria-disabled', 'true');
+            await expect(barred.locator('.cp-menu__l')).toContainText('Attaquer');
+            await expect(barred.locator('.cp-menu__l small')).toHaveText('ne peut pas attaquer · 2.6');
+            await expect(menu.locator('.cp-menu__item').nth(1)).toHaveAttribute('data-act', INFO);
+            await capture(page, '5.19-captures', '06-cannot-attack');
+            await barred.click({ force: true }); // `aria-disabled` : Playwright ne le clique que forcé
+            await expect(page.locator('.cp-menu')).toHaveCount(1); // éteinte : elle se secoue, rien ne part
+        } else {
+            await expectMenu(page, [{ key: INFO, label: 'Info' }]);
+        }
         await page.keyboard.press('Escape');
         await expect(page.locator('.cp-menu')).toHaveCount(0);
     }
@@ -125,7 +149,16 @@ test('main-phase : « Info » ouvre la carte en grand, Échap la ferme et rend l
     await expect(detail.locator('.cp-card--xl[data-id="s0-m04"]')).toBeVisible();
     const power = start.projection.board.seats[0].bodies.find((body) => body.id === 's0-m04').power;
     await expect(detail.locator('.cp-stat').nth(1).locator('b')).toHaveText(String(power));
+    // E9/5.19 : le texte, les mots-clefs et la RAM que la projection sert (`cards`), lus par « Info ».
+    const slug = start.projection.state.seats[0].zones.field.find((card) => card.id === 's0-m04').card;
+    const served = start.projection.cards[slug];
+    expect(served, 'la carte du field est nommée dans `cards`').toBeTruthy();
+    await expect(detail.locator('[data-k="det-text"]')).toHaveText(served.text.join(''));
+    await expect(detail.locator('[data-k="det-kws"] .cp-kw')).toHaveText(served.keywords);
+    await expect(detail.locator('.cp-stat').nth(2).locator('small')).toHaveText('RAM');
+    await expect(detail.locator('.cp-stat').nth(2).locator('b')).toHaveText(String(served.ram.amount));
     await capture(page, FOLDER, 'info');
+    await capture(page, '5.19-captures', '09-info');
     await page.keyboard.press('Escape');
     await expect(board).toHaveAttribute('data-modal', '');
     await expect(unit).toBeFocused();

@@ -42,12 +42,16 @@ async function open(page, fixture, point) {
     await page.addInitScript(() => {
         window.cpGestures = [];
         window.cpSaid = [];
+        window.cpDeltas = [];
         document.addEventListener('DOMContentLoaded', () => {
             const el = document.querySelector('[data-cyberpunk-board]');
             new MutationObserver(() => window.cpGestures.push(el.dataset.gesture))
                 .observe(el, { attributes: true, attributeFilter: ['data-gesture'] });
             new MutationObserver(() => document.querySelectorAll('.ca-layer .ca-say')
                 .forEach((one) => window.cpSaid.push(one.textContent)))
+                .observe(document.body, { childList: true, subtree: true });
+            new MutationObserver(() => document.querySelectorAll('.ca-delta')
+                .forEach((one) => window.cpDeltas.push(one.textContent)))
                 .observe(document.body, { childList: true, subtree: true });
         });
     });
@@ -87,6 +91,9 @@ test('play-gear : Riot Shield équipé à Augmented Negotiators par le menu, sou
     await expect(item).toHaveCount(1);
     await expect(item.locator('.cp-menu__l')).toContainText(offer.label);
     await expect(item.locator('.cp-menu__l')).toContainText('Augmented Negotiators');
+    // E9/5.19 : le prix servi de l'offre (`legalActions[].cost`), à droite de l'entrée comme dans l'épreuve.
+    expect(Number.isInteger(offer.cost)).toBe(true);
+    await expect(item.locator('.cp-menu__cost')).toHaveText(`${offer.cost} €$`);
     await capture(page, FOLDER, 'gear-menu');
     await item.click();
 
@@ -96,6 +103,11 @@ test('play-gear : Riot Shield équipé à Augmented Negotiators par le menu, sou
     await expect(shown.locator(`.cp-card[data-id="${GEAR}"]`)).toHaveCount(1);
     await expect(field.locator(`.cp-card[data-gear][data-id="${GEAR}"].cp-landing`)).toHaveCount(1);
     await capture(page, FOLDER, 'gear-centre');
+    if (process.env.CP_CAPTURES === '1') {
+        // E9/5.19 : l'écart de la Power du porteur (« +1 »), le temps qu'il reste à l'écran.
+        await page.locator('.ca-delta').first().waitFor({ state: 'attached', ...READ });
+        await capture(page, '5.19-captures', '10-gear-delta');
+    }
 
     await expect.poll(() => sent.actions.length, READ).toBe(1);
     expect(sent.actions).toEqual([{ seq: start.sequence, actionId: offer.id }]);
@@ -112,6 +124,8 @@ test('play-gear : Riot Shield équipé à Augmented Negotiators par le menu, sou
     const body = bodyOf(after, 0, HOLDER);
     expect(body.gears).toEqual([GEAR]);
     expect(after.step.powers.holder).toBe(body.power);
+    // E9/5.19 : la Power du porteur AVANT le Gear est servie ; l'écran bat de l'une à l'autre et l'écart s'affiche.
+    expect(Number.isInteger(after.step.powers.holderBefore)).toBe(true);
     const paid = after.step.paid;
     expect(paid.length).toBeGreaterThan(0);
 
@@ -119,6 +133,8 @@ test('play-gear : Riot Shield équipé à Augmented Negotiators par le menu, sou
     expect(await page.evaluate(() => window.cpGestures)).toContain('gear');
     expect(await page.evaluate(() => window.cpGestures)).not.toContain('unit');
     expect(await page.evaluate(() => window.cpSaid)).toContain(`Gear · ${paid.length} €$`);
+    const gap = after.step.powers.holder - after.step.powers.holderBefore;
+    expect(await page.evaluate(() => window.cpDeltas)).toContain(`${gap > 0 ? '+' : '−'}${Math.abs(gap)}`);
     await expect(board).toHaveAttribute('data-sequence', String(after.sequence));
     await expect(board.locator(`[data-k="p1-hand"] .cp-card[data-id="${GEAR}"]`)).toHaveCount(0);
     const spot = field.locator('.cp-spot').filter({ has: page.locator(`.cp-card[data-id="${HOLDER}"]`) });
@@ -128,8 +144,11 @@ test('play-gear : Riot Shield équipé à Augmented Negotiators par le menu, sou
     await expect(equip.locator(`.cp-card[data-gear][data-id="${GEAR}"]`)).toBeVisible();
     await expect(equip.locator(`.cp-card[data-id="${HOLDER}"] .cp-card__power`)).toHaveText(String(body.power));
     await expect(field.locator('.cp-landing')).toHaveCount(0);
+    // E9/5.19 : « prêts / total » servis (`board.seats[].eddies`), plus le seul compte (`counts.eddies`).
     await expect(board.locator('[data-k="p1-eddies"] .cp-eddies__sum b'))
-        .toHaveText(String(boardOf(after, 0).counts.eddies));
+        .toHaveText(String(boardOf(after, 0).eddies.ready));
+    await expect(board.locator('[data-k="p1-eddies"] .cp-eddies__sum small'))
+        .toHaveText(`/ ${boardOf(after, 0).eddies.total}`);
     await expect(page.locator('.ca-layer .ca-ghost')).toHaveCount(0);
     expect(sent.advanced, 'une demande au siège 0 : rien à avancer').toEqual([]);
     await capture(page, FOLDER, 'gear-after');

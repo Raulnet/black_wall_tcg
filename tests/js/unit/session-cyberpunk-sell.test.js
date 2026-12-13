@@ -46,20 +46,22 @@ test('le pas de la vente n\'est revendiqué par aucun autre lecteur', () => {
     assert.equal(turnGestureOf(SOLD), null);
 });
 
-test('eddiesZoneHtml : la carte vendue face visible, le nombre d\'Eddies tel que servi', () => {
+test('eddiesZoneHtml : la carte vendue face visible, les Eddies prêts / total tels que servis', () => {
     const ctx = { cards: { 'take-control': { name: 'Take Control' } }, t: {} };
     const seat = {
         seat: 0,
         zones: { eddies: [{ id: 's0-m37', card: 'take-control', owner: 0, faceUp: true, state: 'ready' }] },
         counts: { eddies: 1 },
+        eddies: { ready: 1, total: 1 },
         bodies: {},
     };
     const html = eddiesZoneHtml(seat, 'p1', ctx);
     assert.match(html, /data-k="p1-eddies"/);
     assert.match(html, /class="cp-card[^"]*"[^>]*data-id="s0-m37"/);
     assert.doesNotMatch(html, /cp-back/);
-    assert.match(html, /<div class="cp-eddies__sum">€\$ <b>1<\/b><\/div>/);
+    // E9/5.19 : « prêts / total » servis (`board.seats[].eddies`) au lieu du seul compte.
+    assert.match(html, /<div class="cp-eddies__sum">€\$ <b>1<\/b><small>\/ 1<\/small><\/div>/);
 
-    const shown = eddiesZoneHtml({ ...seat, counts: { eddies: 4 } }, 'p1', ctx);
-    assert.match(shown, /<b>4<\/b>/, 'le nombre servi, jamais recompté depuis la zone');
+    const shown = eddiesZoneHtml({ ...seat, eddies: { ready: 4, total: 6 } }, 'p1', ctx);
+    assert.match(shown, /<b>4<\/b><small>\/ 6<\/small>/, 'les nombres servis, jamais recomptés depuis la zone');
 });

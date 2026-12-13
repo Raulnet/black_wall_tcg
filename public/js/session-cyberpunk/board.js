@@ -208,11 +208,11 @@ async function show(model) {
     const step = model.step;
     const named = gestureOf(step) ?? endGestureOf(step) ?? turnGestureOf(step) ?? sellGestureOf(step)
         ?? unitGestureOf(step, ctx.cards) ?? callGestureOf(step) ?? gearGestureOf(step) ?? attackGestureOf(step)
-        ?? reactGestureOf(step) ?? fightGestureOf(step, before) ?? stealOpenGestureOf(step) ?? stealGestureOf(step)
+        ?? reactGestureOf(step) ?? fightGestureOf(step) ?? stealOpenGestureOf(step) ?? stealGestureOf(step)
         ?? reactEndGestureOf(step) ?? endTurnGestureOf(step);
     const gesture = dragged(named, step);
     drop = null;
-    const kept = keepBefore(root, gesture, before, ctx) ?? keepSteal(root, gesture, before) ?? keepWait(root, gesture)
+    const kept = keepBefore(root, gesture, model, ctx) ?? keepSteal(root, gesture, before) ?? keepWait(root, gesture)
         ?? keepFlip(root, gesture, model);
     current = model;
     picked = null;
@@ -308,13 +308,14 @@ function markSteal(steal) {
     const band = root.querySelector('[data-gigs-band]');
 
     return steal.offers.map((offer) => {
-        const gig = band?.querySelector(`.cp-die[data-die="${CSS.escape(offer.die)}"]`)?.closest('.cp-gig') ?? null;
+        const die = band?.querySelector(`.cp-die[data-die="${CSS.escape(offer.die)}"]`) ?? null;
+        const gig = die?.closest('.cp-gig') ?? null;
         if (gig) {
             gig.dataset.steal = offer.id;
             gig.setAttribute('role', 'button');
             gig.setAttribute('tabindex', '0');
-            gig.setAttribute('aria-label', plain(ctx.t, 'die.offer', { d: gig.querySelector('.cp-gig__cap')
-                ?.textContent ?? offer.die, label: offer.label ?? offer.id }));
+            gig.setAttribute('aria-label', plain(ctx.t, 'die.offer', { d: `d${die.dataset.d}`,
+                label: offer.label ?? offer.id }));
         }
 
         return gig;
@@ -405,7 +406,8 @@ let detailFrom = null;
 /** « Info » : la carte que le menu concerne, en grand dans la fenêtre du détail. */
 async function info(el) {
     const found = current ? instanceOf(current, el.dataset.id) : null;
-    const html = found ? detailHtml(found.card, ctx, found.seat.bodies[found.card.id]?.power ?? null) : '';
+    const html = found ? detailHtml(found.card, ctx, found.seat.bodies[found.card.id]?.power ?? null,
+        current.cards?.[found.card.card] ?? null) : '';
     if (html === '') {
         return;
     }

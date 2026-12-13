@@ -17,12 +17,13 @@
  *     L'écran ne compose aucune offre : il en renvoie l'identifiant tel quel ;
  *   - `reactWaitOf()` : la même demande posée à L'AUTRE siège, la barre « En attente de l'adversaire · … » du kit,
  *     son nom celui que le serveur sert (`awaiting.label`) ;
+ *   - la question de la boîte (« X attaque Y. Réagir ? ») est celle que le serveur sert (`awaiting.question`, E9/5.19),
+ *     imprimée telle quelle : le gabarit ne la compose plus des noms de l'attaque ; non servie, la boîte n'en a pas ;
  *   - `respondersOf()` : ce que les autres réponses désignent, que le kit encadre (« Ce qui peut répondre est
  *     encadré ») ; leur geste n'est pas dessiné ici, leur entrée est au menu de ce qu'elles désignent (5.4).
  */
 
-import { escape, say } from './board-html.js';
-import { nameOf } from './board-menu.js';
+import { escape, offerText, say } from './board-html.js';
 
 /** La demande de la React Step, dans le vocabulaire fermé du plugin (9.7). */
 export const REACT = 'react';
@@ -37,7 +38,7 @@ const seatOf = (step) => (Number.isInteger(step.seat) ? step.seat : null);
  *
  * @param {object} model le modèle de `readBoard()`
  * @returns {{label: string|null, rule: string|null, attack: {attacker: string, target: string|null}|null,
- *     end: {id: string, label: string|null}|null, others: object[]}|null}
+ *     question: string|null, end: {id: string, label: string|null}|null, others: object[]}|null}
  */
 export function reactOf(model) {
     const asked = model?.awaiting;
@@ -47,7 +48,8 @@ export function reactOf(model) {
     const end = model.legalActions.find((offer) => offer.kind === END_REACT) ?? null;
 
     return { label: asked.label ?? null, rule: asked.rule ?? null, attack: model.attack ?? null,
-        end: end ? { id: end.id, label: end.label } : null,
+        question: typeof asked.question === 'string' ? asked.question : null,
+        end: end ? { id: end.id, label: end.label, cost: end.cost ?? null } : null,
         others: model.legalActions.filter((offer) => offer.kind !== END_REACT) };
 }
 
@@ -100,18 +102,8 @@ export function waitBarHtml(kind, html) {
         + `<span class="ca-wait__t">${html}</span></div>`;
 }
 
-function questionHtml(question, model, ctx) {
-    const attack = question.attack;
-    if (!attack) {
-        return escape(question.label ?? '');
-    }
-
-    return say(ctx.t, 'ask.react_q', { a: nameOf(model, attack.attacker, ctx),
-        b: attack.target === null ? '' : nameOf(model, attack.target, ctx) });
-}
-
 /**
- * La boîte de la React Step posée au siège qui regarde (B7) — l'attaque servie, la consigne quand une autre réponse
+ * La boîte de la React Step posée au siège qui regarde (B7) — la question servie, la consigne quand une autre réponse
  * est servie, le bouton de l'offre qui la clôt, son libellé servi —, ou la barre d'attente quand elle est posée à
  * l'autre siège (B6, B8).
  *
@@ -131,9 +123,9 @@ export function reactAskHtml(model, ctx) {
     const hint = question.others.length > 0 ? `<p data-react-hint>${say(ctx.t, 'ask.react_hint')}${rule}</p>` : '';
     const button = question.end === null ? ''
         : `<div class="cp-ask__btns"><button type="button" class="cp-ask__btn cp-ask__btn--primary"`
-            + ` data-action="${escape(question.end.id)}">${escape(question.end.label ?? question.end.id)}`
+            + ` data-action="${escape(question.end.id)}">${escape(offerText(ctx.t, question.end))}`
             + ` <kbd>${say(ctx.t, 'ask.react_key')}</kbd></button></div>`;
 
-    return `<div class="cp-ask" data-k="ask" data-react-ask><p class="cp-ask__q">${questionHtml(question, model, ctx)}`
+    return `<div class="cp-ask" data-k="ask" data-react-ask><p class="cp-ask__q">${escape(question.question ?? '')}`
         + `</p>${hint}${button}</div>`;
 }

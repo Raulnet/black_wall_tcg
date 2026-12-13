@@ -57,7 +57,9 @@ async function open(page) {
 }
 
 const eddiesOf = (projection, seat) => projection.state.seats.find((one) => one.seat === seat).zones.eddies;
-const countOf = (projection, seat) => projection.board.seats.find((one) => one.seat === seat).counts.eddies;
+// E9/5.19 : la somme lit « prêts / total » servis (`board.seats[].eddies`), plus le seul compte (`counts.eddies`).
+const servedEddies = (projection, seat) => projection.board.seats.find((one) => one.seat === seat).eddies;
+const countOf = (projection, seat) => servedEddies(projection, seat).ready;
 
 test('sell : « Sell for Turn » choisi dans le menu de Take Control, la carte va aux Eddies face visible', async ({ page }) => {
     const { id, start, sent, board } = await open(page);
@@ -74,6 +76,7 @@ test('sell : « Sell for Turn » choisi dans le menu de Take Control, la carte v
     await expect(hand).toBeVisible();
     await expect(eddies.locator('.cp-spot')).toHaveCount(0);
     await expect(eddies.locator('.cp-eddies__sum b')).toHaveText(String(countOf(before, 0)));
+    await expect(eddies.locator('.cp-eddies__sum small')).toHaveText(`/ ${servedEddies(before, 0).total}`);
     await capture(page, FOLDER, 'sell-before');
 
     await hand.click({ button: 'right' });
@@ -113,6 +116,7 @@ test('sell : « Sell for Turn » choisi dans le menu de Take Control, la carte v
     await expect(eddies.locator('.cp-back')).toHaveCount(0);
     await expect(eddies.locator('.cp-landing')).toHaveCount(0);
     await expect(eddies.locator('.cp-eddies__sum b')).toHaveText(String(countOf(after, 0)));
+    await expect(eddies.locator('.cp-eddies__sum small')).toHaveText(`/ ${servedEddies(after, 0).total}`);
     await expect(page.locator('.ca-layer .ca-ghost')).toHaveCount(0);
     expect(sent.advanced, 'une demande au siège 0 : rien à avancer').toEqual([]);
     await capture(page, FOLDER, 'sell-after');

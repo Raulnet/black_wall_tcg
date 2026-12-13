@@ -27,20 +27,23 @@ const EQUIPPED = { kind: 'answer', seat: 0, request: 'main_phase', rule: '8.10',
     decidedBy: null, paid: ['s0-eddies-00', 's0-l1'],
     played: { card: 's0-m19', printed: 'riot-shield', zone: 'field', state: null, lag: false, holder: 's0-m04',
         gears: [] },
-    skipped: [], pending: [], powers: { played: null, holder: 3 } };
+    skipped: [], pending: [], powers: { played: null, holder: 3, holderBefore: 2 } };
 
 /** Le même pas joué par le CPU, vu du siège 0 : l'identifiant d'action masqué par la place, ce qui a payé aussi. */
 const CPU = { ...EQUIPPED, seat: 1, actionId: 'play_gear:s1-hand-02,s1-m04', decidedBy: 'declared',
     paid: ['s1-legends-00', 's1-eddies-00'], played: { ...EQUIPPED.played, card: 's1-m19', holder: 's1-m04' } };
 
 test('gearGestureOf : le Gear équipé nomme le geste, sa carte, son porteur, son joueur et ce qui a payé', () => {
+    // E9/5.19 : la Power du porteur avant le Gear est celle que le pas sert (`powers.holderBefore`), jamais recomposée.
     assert.deepEqual(gearGestureOf(EQUIPPED), { name: 'gear', seat: 0, card: 's0-m19', holder: 's0-m04',
-        paid: ['s0-eddies-00', 's0-l1'], step: EQUIPPED });
+        paid: ['s0-eddies-00', 's0-l1'], before: 2, step: EQUIPPED });
+    assert.equal(gearGestureOf({ ...EQUIPPED, powers: { played: null, holder: 3 } }).before, null,
+        'sans `holderBefore`, aucune Power d\'avant');
 });
 
 test('gearGestureOf : le Gear du CPU nomme le même geste, son identifiant d\'action masqué ne se lit pas', () => {
     assert.deepEqual(gearGestureOf(CPU), { name: 'gear', seat: 1, card: 's1-m19', holder: 's1-m04',
-        paid: ['s1-legends-00', 's1-eddies-00'], step: CPU });
+        paid: ['s1-legends-00', 's1-eddies-00'], before: 2, step: CPU });
 });
 
 test('gearGestureOf : ni une carte sans porteur, ni un pas sans `played`, ni une demande', () => {

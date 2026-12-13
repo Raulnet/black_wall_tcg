@@ -23,17 +23,21 @@ const MAIN = (() => {
     return readBoard({ sequence: entry.sequence, projection: entry.projection });
 })();
 const CTX = { cards: { 'augmented-negotiators': { name: 'Augmented Negotiators', type: 'Unit' } },
-    t: { 'card.facedown': 'Carte cachée' } };
+    t: { 'card.facedown': 'Carte cachée', 'offer.priced': '{label} · {cost} €$' } };
 
 test('une Unit de la main offerte au field : un emplacement neuf du field, l’offre servie', () => {
     const offer = MAIN.legalActions.find((one) => one.id === 'play_unit:s0-m02');
-    assert.deepEqual(dropsOf(MAIN, 's0-m02', CTX), [{ key: offer.id, kind: 'slot', place: 'field', label: offer.label,
-        ok: true, action: offer.id }]);
+    // E9/5.19 : le cartouche porte le prix servi de l'offre (`legalActions[].cost`), la forme de l'épreuve.
+    assert.equal(offer.cost, 2);
+    assert.deepEqual(dropsOf(MAIN, 's0-m02', CTX), [{ key: offer.id, kind: 'slot', place: 'field',
+        label: `${offer.label} · 2 €$`, ok: true, action: offer.id }]);
 });
 
 test('une carte offerte à la vente et au Program : la seule vente, l’Eddies area entière', () => {
     const served = MAIN.legalActions.filter((one) => one.designates.includes('s0-m38')).map((one) => one.kind);
     assert.deepEqual(served, ['play_program', 'sell_for_turn']);
+    // La vente est servie `cost: null` : son cartouche n'écrit aucun prix.
+    assert.equal(MAIN.legalActions.find((one) => one.kind === 'sell_for_turn').cost, null);
     assert.deepEqual(dropsOf(MAIN, 's0-m38', CTX), [{ key: 'sell_for_turn:s0-m38', kind: 'zone', place: 'eddies',
         label: 'Sell for Turn', ok: true, action: 'sell_for_turn:s0-m38' }]);
 });
@@ -49,6 +53,8 @@ test('un Gear offert à un porteur : la carte du porteur, nommée comme au menu'
         label: `Équiper · ${name}`, ok: true, action: gear.id }]);
     assert.deepEqual(dropsOf(model, holder.id, CTX).map((drop) => drop.key), [],
         'le porteur désigné en second n’est pas une carte qu’on glisse');
+    const priced = { ...MAIN, legalActions: [...MAIN.legalActions, { ...gear, cost: 1 }] };
+    assert.equal(dropsOf(priced, 's0-m19', CTX)[0].label, `Équiper · ${name} · 1 €$`, 'le prix suit le porteur');
 });
 
 test('une carte sans offre, une demande à l’autre siège, une partie finie, une page qui ne joue pas : rien', () => {

@@ -105,8 +105,11 @@ test('play-unit : Corpo Security glissée sur le field, l’offre servie envoyé
 
     await carry(page, field.locator('.cp-drop .cp-drop__sil'));
     await expect(field.locator('.cp-drop.is-over')).toHaveCount(1);
-    await expect(page.locator('.ca-layer .cp-drop__tag')).toHaveText(play.label);
+    // E9/5.19 : le cartouche porte le prix servi de l'offre (`legalActions[].cost`), la forme de l'épreuve.
+    expect(Number.isInteger(play.cost)).toBe(true);
+    await expect(page.locator('.ca-layer .cp-drop__tag')).toHaveText(`${play.label} · ${play.cost} €$`);
     await capture(page, FOLDER, 'unit-over');
+    await capture(page, '5.19-captures', '08-drop-cost');
     expect(sent.actions, 'rien ne part avant le lâcher').toEqual([]);
     await page.mouse.up();
 
@@ -155,6 +158,7 @@ test('sell : Take Control glissée sur les Eddies, la vente servie envoyée, la 
 
     await carry(page, eddies);
     await expect(eddies).toHaveClass(/is-over/);
+    expect(sell.cost, 'la vente est servie sans prix').toBeNull();
     await expect(page.locator('.ca-layer .cp-drop__tag')).toHaveText(sell.label);
     await capture(page, FOLDER, 'sell-over');
     expect(sent.actions, 'rien ne part avant le lâcher').toEqual([]);
@@ -168,7 +172,7 @@ test('sell : Take Control glissée sur les Eddies, la vente servie envoyée, la 
     const after = (await served(page, id)).projection;
     expect(after.step).toMatchObject({ kind: 'answer', seat: 0, actionId: sell.id, sold: SOLD });
     expect(after.awaiting).toMatchObject({ seat: 0, kind: 'main_phase' });
-    const count = after.board.seats.find((one) => one.seat === 0).counts.eddies;
+    const count = after.board.seats.find((one) => one.seat === 0).eddies.ready;
 
     await expect(board).toHaveAttribute('data-sequence', String(after.sequence), READ);
     await expect(board).toHaveAttribute('data-painted', 'true', READ);

@@ -24,6 +24,7 @@ const point = (name, result) => {
     const entry = structuredClone(FIXTURE.points[name]);
     if (result !== undefined) {
         entry.projection.state.result = result;
+        entry.projection.result = result;
     }
 
     return readBoard({ sequence: entry.sequence, projection: entry.projection });
@@ -46,10 +47,11 @@ const WON = { kind: 'imposed', step: 'check_seven_gigs', rules: ['1.11.1', '8.6.
 
 test('endOf : la partie continue à seven-gigs, elle est gagnée par le siège qui regarde à game-over', () => {
     assert.equal(endOf(point('cyberpunk-turn/seven-gigs')), null);
+    // E9/5.19 : la règle de la fin est celle que la projection sert (`result.rule`).
     assert.deepEqual(endOf(point('cyberpunk-turn/game-over')),
-        { outcome: 'win', side: 'p1', winner: 0, cause: 'seven_gigs' });
+        { outcome: 'win', side: 'p1', winner: 0, cause: 'seven_gigs', rule: '1.10' });
     assert.deepEqual(endOf(point('cyberpunk-overtime/overtime-won')),
-        { outcome: 'win', side: 'p1', winner: 0, cause: 'overtime' });
+        { outcome: 'win', side: 'p1', winner: 0, cause: 'overtime', rule: '1.11' });
 });
 
 test('endHtml : l\'écran de fin porte le titre et la cause servis, rien tant que la partie continue', () => {
@@ -58,6 +60,7 @@ test('endHtml : l\'écran de fin porte le titre et la cause servis, rien tant qu
     assert.match(html, /class="ca-banner cp-end"/);
     assert.match(html, /data-end="win" data-cause="seven_gigs" data-winner="0"/);
     assert.match(html, /<b>Victoire<\/b><span>7 Gigs au début de votre tour<\/span>/);
+    assert.match(html, /<\/span><small class="cp-end__rule" data-end-rule>1\.10<\/small><\/div>$/);
     assert.match(endHtml(point('cyberpunk-overtime/overtime-won'), T), /<b>Victoire<\/b><span>7 Gigs en overtime</);
 });
 
@@ -66,13 +69,14 @@ test('sans point de fixture : la défaite du siège humain, par sept Gigs et par
     assert.match(lost, /class="ca-banner cp-end ca-banner--loss"/);
     assert.match(lost, /data-end="loss" data-cause="seven_gigs" data-winner="1"/);
     assert.match(lost, /<b>Défaite<\/b><span>7 Gigs pour l&#39;adversaire<\/span>/);
+    assert.doesNotMatch(lost, /data-end-rule/, 'une fin servie sans règle n\'en peint aucune');
     const empty = endHtml(point('cyberpunk-turn/game-over', { winner: 1, cause: 'empty_deck' }), T);
     assert.match(empty, /<b>Défaite<\/b><span>deck vide<\/span>/);
 });
 
 test('sans point de fixture : l\'égalité, une cause que le gabarit ne nomme pas, une fin vue sans siège', () => {
     const tie = endOf(point('cyberpunk-turn/game-over', { winner: null, cause: 'empty_deck' }));
-    assert.deepEqual(tie, { outcome: 'tie', side: null, winner: null, cause: 'empty_deck' });
+    assert.deepEqual(tie, { outcome: 'tie', side: null, winner: null, cause: 'empty_deck', rule: null });
     assert.match(endHtml(point('cyberpunk-turn/game-over', { winner: null, cause: 'empty_deck' }), T),
         /<b>Égalité<\/b><span>pioche dans un deck vide<\/span>/);
     assert.match(endHtml(point('cyberpunk-turn/game-over', { winner: 0, cause: 'card<x>' }), T),

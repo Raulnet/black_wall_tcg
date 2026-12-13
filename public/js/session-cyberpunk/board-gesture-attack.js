@@ -163,15 +163,16 @@ export async function holdArrow(A, root, model, side, area) {
 
 /**
  * Ce que la page peignait avant le Fight, gardé avant qu'elle ne peigne l'état d'après : l'emplacement de chaque vaincu
- * servi (sa zone, son rang, sa copie), les piles où il va, la marque « ATTAQUE » de l'attaquant et le nom des deux
- * combattants (`before`, le modèle du rang d'avant). Rien n'est décidé : seulement recopié.
+ * servi (sa zone, son rang, sa copie), les piles où il va, la marque « ATTAQUE » de l'attaquant ; et le nom des deux
+ * combattants que le pas sert (`step.fought`, E9/5.19), lu dans l'état du fight (`model`) où ils restent publics, au
+ * field, au trash ou au removed pile. Rien n'est décidé : seulement recopié.
  *
  * @param {HTMLElement} root
  * @param {{name: string, attacker: string|null, defender: string|null, defeated: {card: string}[]}|null} gesture
- * @param {object|null} before
+ * @param {object|null} model l'état du fight, lu
  * @param {{t: object, cards: object}} ctx
  */
-export function keepBefore(root, gesture, before, ctx) {
+export function keepBefore(root, gesture, model, ctx) {
     if (gesture?.name !== 'fight') {
         return null;
     }
@@ -190,7 +191,7 @@ export function keepBefore(root, gesture, before, ctx) {
     const tools = root.querySelector('[data-removed-tools]')?.cloneNode(true) ?? null;
     const mark = gesture.attacker === null ? null
         : cardIn(root, gesture.attacker)?.closest('.cp-spot')?.querySelector('[data-attack-mark="attacker"]');
-    const name = (id) => (id === null || !before ? null : nameOf(before, id, ctx));
+    const name = (id) => (id === null || !model ? null : nameOf(model, id, ctx));
 
     return { spots, piles, tools, mark: mark?.cloneNode(true) ?? null,
         names: { attacker: name(gesture.attacker), defender: name(gesture.defender) } };

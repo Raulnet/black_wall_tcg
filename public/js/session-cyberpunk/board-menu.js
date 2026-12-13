@@ -4,7 +4,8 @@
  *
  * Le menu d'une CIBLE liste les offres de `legalActions` qui la DÉSIGNENT (`designates`, recopié par
  * `board-read.js`), DANS L'ORDRE SERVI, chacune sous son libellé servi, puis « Info » pour une carte face visible. Il ne
- * calcule rien : une action absente de `legalActions` n'y est pas, et rien n'est éteint, trié ni écarté. Trois cibles :
+ * calcule rien : une action absente de `legalActions` n'y est pas (sauf l'attaque éteinte que le plateau sert, plus
+ * bas), et rien n'est trié ni écarté. Trois cibles :
  *
  *   - une CARTE, par son identité servie (`data-id`, `s0-m04`) : ses offres, puis « Info » ;
  *   - une ZONE, par la place que le vocabulaire du plugin lui donne (`data-place`, `s1-gig` : le Gig area d'un siège,
@@ -19,9 +20,15 @@
  * siennes. Ailleurs, et sur une page qui ne joue pas (`?sequence=N`), une carte n'offre que « Info ».
  *
  * La forme rendue est celle que `CpPlay.bind(plateau, {offer})` attend (`cp-play.js`) : `{actions, dests}`, chaque
- * action `{key, label, cost, ok}` — `key` est l'identifiant servi (ou `INFO`), `ok` toujours `true` (le serveur ne
- * sert que ce qui est légal), `cost` `null` (le prix n'est pas servi par l'offre), `dests` vide (les destinations du
- * glisser, E9/5.17, sont lues par `board-drop.js` et posées par `board-play.js`).
+ * action `{key, label, cost, ok}` — `key` est l'identifiant servi (ou `INFO`), `ok` `true` (le serveur ne sert que ce
+ * qui est légal), `cost` le prix servi par l'offre (`legalActions[].cost`, E9/5.19 ; `null` pour une offre qui ne coûte
+ * rien, la vente comprise : rien n'est écrit), `dests` vide (les destinations du glisser, E9/5.17, sont lues par
+ * `board-drop.js` et posées par `board-play.js`).
+ *
+ * E9/5.19 : une Unit du siège qui regarde que le plateau dit incapable d'attaquer (`board…bodies[].cannotAttack`, la
+ * règle `2.6` ou `9.3.1.1`) porte au menu, quand ses offres sont lues, l'entrée « Attaquer » ÉTEINTE avec sa règle
+ * (`ok` = « ne peut pas attaquer · 2.6 ») : l'épreuve garde visible ce qui ne peut pas être fait et dit pourquoi
+ * (`cp-play.js`, un clic la secoue et rien ne part). L'écran ne décide pas qu'elle ne peut pas : il le lit.
  */
 
 import { plain } from './board-html.js';
@@ -93,7 +100,29 @@ function entryOf(model, offer, target, ctx) {
     const others = offer.designates.filter((key) => key !== target.key);
     const named = others.length === 0 ? label : `${label} · ${others.map((key) => nameOf(model, key, ctx)).join(' · ')}`;
 
-    return { key: offer.id, label: named, cost: null, ok: true, rule: offer.rule };
+    return { key: offer.id, label: named, cost: offer.cost ?? null, ok: true, rule: offer.rule };
+}
+
+/** La clef de l'attaque éteinte, qui n'est jamais un identifiant d'action servi. */
+export const BARRED_ATTACK = '#cannot-attack';
+
+/**
+ * L'attaque éteinte d'une Unit du siège qui regarde que le plateau sert incapable d'attaquer (`cannotAttack`), quand
+ * ses offres sont lues ; sinon `null`.
+ */
+function barredOf(model, id, ctx) {
+    const asked = model?.awaiting;
+    if (!asked || model.result || model.viewer === null || asked.seat !== model.viewer) {
+        return null;
+    }
+    const seat = model.seats.find((one) => one.seat === model.viewer);
+    const rule = seat?.bodies?.[id]?.cannotAttack;
+    if (typeof rule !== 'string' || rule === '') {
+        return null;
+    }
+
+    return { key: BARRED_ATTACK, label: plain(ctx.t, 'menu.attack'), cost: null,
+        ok: plain(ctx.t, 'menu.cannot_attack', { rule }), rule };
 }
 
 /**
@@ -107,6 +136,10 @@ function entryOf(model, offer, target, ctx) {
  */
 export function menuOf(model, target, ctx, live = true) {
     const actions = (live ? offersOf(model, target) : []).map((offer) => entryOf(model, offer, target, ctx));
+    const barred = live && target.kind === 'card' ? barredOf(model, target.key, ctx) : null;
+    if (barred) {
+        actions.push(barred);
+    }
     const shown = target.kind === 'card' ? instanceOf(model, target.key)?.card : null;
     if (shown && !shown.hidden && shown.card) {
         actions.push({ key: INFO, label: plain(ctx.t, 'menu.info'), cost: null, ok: true, rule: null });

@@ -129,7 +129,9 @@ test('play-unit : « Jouer » choisi dans le menu de Corpo Security, la Unit arr
     await expect(field.locator('.cp-landing')).toHaveCount(0);
     await expect(eddies.locator('.cp-spot > .cp-card[data-id="s0-m37"]').locator('..')).toHaveClass(/is-spent/);
     await expect(board.locator('[data-k="p1-legends"] .cp-legend-slot > .cp-spot').nth(2)).toHaveClass(/is-spent/);
-    await expect(eddies.locator('.cp-eddies__sum b')).toHaveText(String(boardOf(after, 0).counts.eddies));
+    // E9/5.19 : « prêts / total » servis (`board.seats[].eddies`), plus le seul compte (`counts.eddies`).
+    await expect(eddies.locator('.cp-eddies__sum b')).toHaveText(String(boardOf(after, 0).eddies.ready));
+    await expect(eddies.locator('.cp-eddies__sum small')).toHaveText(`/ ${boardOf(after, 0).eddies.total}`);
     await expect(page.locator('.ca-layer .ca-ghost')).toHaveCount(0);
     expect(sent.advanced, 'une demande au siège 0 : rien à avancer').toEqual([]);
     await capture(page, FOLDER, 'unit-after');

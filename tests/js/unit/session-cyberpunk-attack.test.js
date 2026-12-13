@@ -38,13 +38,11 @@ const OPENED = { kind: 'imposed', step: 'open_react_step', rules: ['9.6', '9.7']
 const CLOSED = { kind: 'answer', seat: 1, request: 'react', rule: '9.7', actionId: 'end_react_step',
     decidedBy: 'declared', next: 'fight' };
 
-/** Rang 83 : le Fight, Voodoo Boy vaincu au trash. */
+/** Rang 83 : le Fight, Voodoo Boy vaincu au trash ; l'attaquant et la cible servis par le pas (E9/5.19). */
 const FOUGHT = { kind: 'imposed', step: 'fight', rules: ['9.16', '11.4', '11.6', '9.17', '9.24'], seat: 0,
+    fought: { attacker: 's0-m04', target: 's1-m01' },
     revealed: { powers: { attacker: 3, defender: 2 }, losers: ['s1-m01'],
         defeated: [{ card: 's1-m01', zone: 'trash', gears: [] }] }, skipped: [], pending: [] };
-
-/** Le modèle peint au rang 82 : l'attaque que l'état servait encore. */
-const BEFORE = { attack: { attacker: 's0-m04', target: 's1-m01', step: 'react' } };
 
 test('attackGestureOf : la déclaration nomme le geste, son joueur, l\'attaquant et la cible servis', () => {
     assert.deepEqual(attackGestureOf(DECLARED), { name: 'attack', seat: 0, attacker: 's0-m04', target: 's1-m01',
@@ -73,22 +71,26 @@ test('reactGestureOf : seule l\'ouverture de la React Step, pas sa réponse (la 
     assert.equal(reactGestureOf(DECLARED), null);
 });
 
-test('fightGestureOf : les Power, les perdants et les vaincus servis, les combattants pris du rang d\'avant', () => {
-    assert.deepEqual(fightGestureOf(FOUGHT, BEFORE), { name: 'fight', seat: 0, attacker: 's0-m04',
+test('fightGestureOf : les Power, les perdants et les vaincus servis, les combattants servis par le pas', () => {
+    assert.deepEqual(fightGestureOf(FOUGHT), { name: 'fight', seat: 0, attacker: 's0-m04',
         defender: 's1-m01', powers: { attacker: 3, defender: 2 }, losers: ['s1-m01'],
         defeated: [{ card: 's1-m01', zone: 'trash' }], step: FOUGHT });
-    const alone = fightGestureOf(FOUGHT, null);
-    assert.equal(alone.attacker, null, 'une page ouverte sur le Fight ne connaît pas l\'attaquant');
+    // E9/5.19 : sans `fought` servi, l'écran ne connaît ni l'attaquant ni la cible (rien n'est repris d'un autre rang).
+    const alone = fightGestureOf({ ...FOUGHT, fought: undefined });
+    assert.equal(alone.attacker, null, 'sans `fought`, pas d\'attaquant');
     assert.equal(alone.defender, null);
     assert.deepEqual(alone.defeated, [{ card: 's1-m01', zone: 'trash' }]);
-    assert.equal(fightGestureOf(OPENED, BEFORE), null);
-    assert.equal(fightGestureOf(DECLARED, BEFORE), null);
+    assert.equal(fightGestureOf({ ...FOUGHT, fought: { attacker: 's0-m04', target: 's1-gig' } }).defender, null,
+        'un Gig area n\'est pas un défenseur');
+    assert.equal(fightGestureOf(OPENED), null);
+    assert.equal(fightGestureOf(DECLARED), null);
 });
 
 test('fightGestureOf : le Fight du CPU qui défait les deux Units, l\'issue lue dans `losers`', () => {
-    const tie = { ...FOUGHT, seat: 1, revealed: { powers: { attacker: 2, defender: 2 }, losers: ['s1-m04', 's0-m01'],
-        defeated: [{ card: 's1-m04', zone: 'trash', gears: [] }, { card: 's0-m01', zone: 'trash', gears: [] }] } };
-    const gesture = fightGestureOf(tie, { attack: { attacker: 's1-m04', target: 's0-m01' } });
+    const tie = { ...FOUGHT, seat: 1, fought: { attacker: 's1-m04', target: 's0-m01' },
+        revealed: { powers: { attacker: 2, defender: 2 }, losers: ['s1-m04', 's0-m01'],
+            defeated: [{ card: 's1-m04', zone: 'trash', gears: [] }, { card: 's0-m01', zone: 'trash', gears: [] }] } };
+    const gesture = fightGestureOf(tie);
     assert.equal(gesture.seat, 1);
     assert.deepEqual(gesture.defeated.map((one) => one.card), ['s1-m04', 's0-m01']);
     assert.equal(outcomeOf(gesture.losers, gesture.attacker), 'lose');
@@ -113,11 +115,15 @@ test('aucun autre lecteur ne revendique les pas de l\'attaque', () => {
 
 test('readBoard recopie l\'attaque que l\'état sert, et `null` sans attaque', () => {
     const data = (attack) => ({ projection: { state: { seats: [], attack }, board: { seats: [] } } });
+    // E9/5.19 : `toSteal` est le nombre servi par le plateau (`board.attack.toSteal`), `null` sans lui.
     assert.deepEqual(readBoard(data({ attacker: 's0-m04', target: 's1-m01', step: 'react', chosen: [] })).attack,
-        { attacker: 's0-m04', target: 's1-m01', step: 'react', chosen: [] });
+        { attacker: 's0-m04', target: 's1-m01', step: 'react', chosen: [], toSteal: null });
     assert.deepEqual(readBoard(data({ attacker: 's0-m04', target: null, step: 'declare', chosen: [] })).attack,
-        { attacker: 's0-m04', target: null, step: 'declare', chosen: [] });
+        { attacker: 's0-m04', target: null, step: 'declare', chosen: [], toSteal: null });
     assert.equal(readBoard(data(null)).attack, null);
+    const stealing = { projection: { state: { seats: [], attack: { attacker: 's0-m04', target: null } },
+        board: { seats: [], attack: { chosen: [], toSteal: 2 } } } };
+    assert.equal(readBoard(stealing).attack.toSteal, 2);
 });
 
 test('le field peint ATTAQUE sur l\'attaquant et CIBLE sur la cible servis, rien sans attaque', () => {

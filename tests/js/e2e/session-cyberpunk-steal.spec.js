@@ -120,17 +120,21 @@ test('attack-gig : le Gig area du CPU attaqué par le menu, la React Step, puis 
     await capture(page, FOLDER, 'steal-menu');
     await item.click();
 
-    // +1 — la déclaration : la flèche vers le Gig area, ATTAQUE ; ni CIBLE ni bannière (B8).
+    // +1 — la déclaration : la flèche vers le Gig area, « ATTAQUE · VOL 1 » dès la déclaration (E9/5.19, le nombre
+    // servi par `board.attack.toSteal`) ; ni CIBLE ni bannière (B8).
     await expect(page.locator('.ca-layer .ca-arrow')).toHaveCount(1, READ);
-    await expect(board.locator('[data-k="p1-field"] [data-attack-mark="attacker"]')).toHaveText('ATTAQUE', READ);
+    await expect(board.locator('[data-k="p1-field"] [data-attack-mark="attacker"]'))
+        .toHaveText('ATTAQUE · VOL 1', READ);
     await expect(board.locator('[data-attack-mark="target"]')).toHaveCount(0);
     await expect(page.locator('.ca-banner--attack')).toHaveCount(0);
     await capture(page, FOLDER, 'steal-declared');
 
-    // +4 — le Steal Step ouvert : VOL 1 servi, les Gigs que l'offre désigne entourés, dans l'ordre servi.
-    await expect(board.locator('[data-steal-mark]')).toHaveText('VOL 1', READ);
+    // +4 — le Steal Step ouvert : « ATTAQUE · VOL 1 » tenu, les Gigs que l'offre désigne entourés, dans l'ordre servi.
+    await expect(board.locator('[data-steal-mark]')).toHaveText('ATTAQUE · VOL 1', READ);
+    await expect(board.locator('[data-steal-mark]')).toHaveCount(1);
     await expect(board).toHaveAttribute('data-painted', 'true', READ);
     const asked = (await served(page, id)).projection;
+    expect(asked.board.attack.toSteal).toBe(1);
     expect(asked.awaiting).toMatchObject({ seat: 0, kind: 'steal' });
     expect(asked.step).toMatchObject({ kind: 'imposed', step: 'open_steal_step', revealed: { steals: 1 } });
     const steal = asked.legalActions.find((one) => one.id === `steal_gig:${STOLEN}`);
@@ -160,6 +164,7 @@ test('attack-gig : le Gig area du CPU attaqué par le menu, la React Step, puis 
     const button = board.locator(`[data-ask] [data-action="${steal.id}"]`);
     await expect(button).toHaveText(steal.label);
     await expect(target).toHaveClass(/ca-picked/);
+    await expect(board.locator('[data-steal-mark]')).toHaveText('ATTAQUE · VOL 1');
     await capture(page, FOLDER, 'steal-picked');
     await button.click();
 
@@ -189,6 +194,8 @@ test('steal : la page ouverte sur la demande du Steal, le Gig choisi au clavier 
     expect(start.projection.awaiting).toMatchObject({ seat: 0, kind: 'steal' });
     const steal = start.projection.legalActions.find((one) => one.id === `steal_gig:${STOLEN}`);
     expect(steal).toBeTruthy();
+    // E9/5.19 : une page ouverte sur la demande lit « VOL n » du plateau, sans le geste de l'ouverture.
+    await expect(board.locator('[data-steal-mark]')).toHaveText(`ATTAQUE · VOL ${start.projection.board.attack.toSteal}`);
     const offered = board.locator('[data-steal]');
     await expect(offered).toHaveCount(start.projection.legalActions.length);
 

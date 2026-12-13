@@ -38,9 +38,10 @@ function powerHtml(entry, power) {
 }
 
 /** La fiche de repli de l'épreuve : la carte sans son image. */
-function faceHtml(entry, name, power) {
-    const cost = entry.cost === null || entry.cost === undefined ? ''
-        : `<span class="cp-card__cost">${escape(entry.cost)}</span>`;
+function faceHtml(entry, name, power, served = null) {
+    const value = Number.isInteger(served) ? served : entry.cost;
+    const cost = value === null || value === undefined ? ''
+        : `<span class="cp-card__cost"${Number.isInteger(served) ? ' data-cost-served' : ''}>${escape(value)}</span>`;
     const sell = entry.sell ? '<span class="cp-card__sell">€$</span>' : '';
 
     return `<div class="cp-card__head">${cost}<span class="cp-card__type">${escape(entry.type ?? '')}</span></div>`
@@ -54,10 +55,13 @@ function faceHtml(entry, name, power) {
  *
  * @param {{id: string, card: string}} instance la carte telle que l'état la sert
  * @param {{cards: Record<string, object>, t: Record<string, string>}} ctx
- * @param {{power?: number|null, gear?: number, large?: boolean, xl?: boolean}} opts la Power courante servie
+ * @param {{power?: number|null, gear?: number, large?: boolean, xl?: boolean, cost?: number|null}} opts la Power
+ *     courante servie
  *     (`board`), le rang d'un Gear sous sa carte, la grande taille de l'épreuve (`cp-card--l`, la fenêtre du mulligan,
  *     E9/5.1), la très grande (`cp-card--xl`, la fenêtre du détail, E9/5.4). Une carte du plateau prend le focus
- *     (`tabindex`) : son menu s'ouvre au clavier (E9/5.4) ; une carte d'une fenêtre, non.
+ *     (`tabindex`) : son menu s'ouvre au clavier (E9/5.4) ; une carte d'une fenêtre, non. `cost` est le coût en vigueur
+ *     servi d'une carte de la main (`costs`, E9/5.19) : la fiche de repli l'écrit à la place du coût imprimé ; une carte
+ *     peinte par son image n'en écrit aucun, l'épreuve ne posant rien sur le coût imprimé d'une image.
  */
 export function cardHtml(instance, ctx, opts = {}) {
     if (!instance || instance.hidden || !instance.card) {
@@ -79,5 +83,5 @@ export function cardHtml(instance, ctx, opts = {}) {
             + `${over}</div>`;
     }
 
-    return `<div ${head}>${faceHtml(entry, name, current)}</div>`;
+    return `<div ${head}>${faceHtml(entry, name, current, opts.cost ?? null)}</div>`;
 }

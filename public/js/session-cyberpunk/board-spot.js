@@ -33,7 +33,9 @@ export function spotHtml(inner, spent, marks = '') {
 /**
  * Les marques d'un corps : le Lag servi (`board…bodies[].lag`) ; et, pendant une attaque (E9/5.9), « ATTAQUE » sur
  * l'attaquant et « CIBLE » sur la cible que l'état sert (`state.attack`, recopiée par `readBoard()` dans
- * `ctx.attack`), jamais déduites d'un geste.
+ * `ctx.attack`), jamais déduites d'un geste. E9/5.19 : quand la cible est un Gig area, la marque de l'attaquant dit
+ * « ATTAQUE · VOL n » comme l'épreuve, `n` le nombre de Gigs à voler que le plateau sert (`board.attack.toSteal`), de
+ * la déclaration au vol ; sans lui, « ATTAQUE ».
  */
 function marksHtml(id, body, ctx) {
     const marks = [];
@@ -41,8 +43,10 @@ function marksHtml(id, body, ctx) {
         marks.push(`<span class="cp-mark cp-mark--lag">${say(ctx.t, 'mark.lag')}</span>`);
     }
     if (ctx.attack && ctx.attack.attacker === id) {
-        marks.push('<span class="cp-mark cp-mark--atk" data-attack-mark="attacker">'
-            + `${say(ctx.t, 'mark.attack')}</span>`);
+        const steals = Number.isInteger(ctx.attack.toSteal) ? ctx.attack.toSteal : null;
+        const text = steals === null ? say(ctx.t, 'mark.attack') : say(ctx.t, 'mark.attack_steals', { n: steals });
+        marks.push(`<span class="cp-mark cp-mark--atk" data-attack-mark="attacker"${steals === null ? ''
+            : ' data-steal-mark'}>${text}</span>`);
     }
     if (ctx.attack && ctx.attack.target === id) {
         marks.push('<span class="cp-mark cp-mark--tgt" data-attack-mark="target">'

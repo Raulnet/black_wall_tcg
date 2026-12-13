@@ -132,11 +132,18 @@ test('le Legends area : trois dos de Legend servis par leur place, sans identit�
     assert.equal(count(spent, 'cp-spot is-spent'), 2, 'le premier joueur dépense ses deux Legends de gauche (7.7.4)');
 });
 
-test('l\'Eddies area : chaque Eddie de dos dans son orientation, le compte servi', () => {
+test('l\'Eddies area : chaque Eddie de dos dans son orientation, prêts / total tels que servis', () => {
     const m = model('cyberpunk-turn/main-phase');
     const html = eddiesZoneHtml(seatAt(m, 'p1'), 'p1', CTX);
     assert.equal(count(html, 'class="cp-spot'), seatAt(m, 'p1').counts.eddies);
-    assert.match(html, /<div class="cp-eddies__sum">€\$ <b>1<\/b><\/div>/);
+    // E9/5.19 : « prêts / total » servis (`board.seats[].eddies`), et plus le seul compte de la zone.
+    assert.deepEqual(seatAt(m, 'p1').eddies, { ready: 1, total: 1 });
+    assert.match(html, /<div class="cp-eddies__sum">€\$ <b>1<\/b><small>\/ 1<\/small><\/div>/);
+    // Des nombres servis qui ne se recomptent pas de la zone : l'écran les recopie tels quels.
+    const served = eddiesZoneHtml({ ...seatAt(m, 'p1'), eddies: { ready: 3, total: 5 } }, 'p1', CTX);
+    assert.match(served, /€\$ <b>3<\/b><small>\/ 5<\/small>/);
+    // Sans `eddies` servi, aucune somme : ni le compte de la zone ni `counts.eddies` en repli.
+    assert.doesNotMatch(eddiesZoneHtml({ ...seatAt(m, 'p1'), eddies: null }, 'p1', CTX), /cp-eddies__sum/);
 });
 
 test('le deck, le trash et le Removed from game : leurs comptes servis', () => {

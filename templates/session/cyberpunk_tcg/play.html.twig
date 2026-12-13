@@ -33,6 +33,12 @@
     E9/5.3 (le roll in, B2) : les textes du début du tour (la bannière « Tour N », l'étape écrite après START) et de la
     demande du roll in (la consigne avant le choix d'un dé, le nom d'un dé offert).
 
+    E9/5.19 (ce que la projection sert) : les textes qui disent une lecture servie sans la composer — MIN / MAX d'un
+    Gig, « ATTAQUE · VOL n », le prix d'une offre (« … · 3 €$ »), l'attaque éteinte d'une Unit et sa règle, la RAM et le
+    texte d'une carte dans « Info ». La question de la React Step n'est plus un texte du gabarit : le serveur la sert
+    (`awaiting.question`). `data-cards` reste : l'image, le type, la couleur, le coût et la Power imprimés que la page
+    peint ne sont servis par aucune lecture de la projection (`cards` ne porte que nom, texte, mots-clefs et RAM).
+
     E9/5.14 (la fin de partie, B14) : l'emplacement de l'écran de fin (`data-end`, la bannière qui reste, peinte depuis
     `state.result`), ses textes (un titre par issue, une cause par cause servie et par côté) et le lien de retour vers
     la liste des parties (`data-end-back`), caché tant que la partie continue.
@@ -102,6 +108,8 @@
         'die.fixer': '{d}',
         'die.gig': '{d}, valeur {v}',
         'die.offer': '{d} : {label}',
+        'die.max': 'MAX',
+        'die.min': 'MIN',
         'gigs.p1': 'Friendly Gigs',
         'gigs.p2': 'Rival Gigs',
         'gigs.title_p1': 'Friendly Gigs : votre Gig area',
@@ -142,13 +150,13 @@
         'gesture.unit': 'Unit · {n} €$',
         'gesture.gear': 'Gear · {n} €$',
         'mark.attack': 'ATTAQUE',
+        'mark.attack_steals': 'ATTAQUE · VOL {n}',
         'mark.target': 'CIBLE',
         'banner.attack': 'Attaque',
         'banner.attack_sub': '{a} → {b}',
         'crumb.attack': 'Attaque',
         'crumb.react': 'Attaque › React',
         'crumb.react_mine': 'Attaque › React · à vous',
-        'ask.react_q': '{a} attaque {b}. Réagir ?',
         'ask.react_hint': 'Ce qui peut répondre est encadré.',
         'ask.react_key': 'Entrée',
         'ask.pass_key': 'P',
@@ -157,7 +165,6 @@
         'fight.win': 'GAGNE',
         'fight.lose': 'PERD',
         'crumb.steal': 'Attaque › Steal',
-        'mark.steals': 'VOL {n}',
         'ask.steal_pick': 'Choisissez un Gig dans le Gig area visé : rien ne bouge avant le vol.',
         'mull.title': 'Main de départ',
         'mull.sub': "Un mulligan possible : toute la main retourne au deck, on mélange, on repioche. Le premier joueur décide d'abord.",
@@ -190,6 +197,9 @@
         'end.cause.concession': 'concession',
         'end.back': 'Retour aux parties',
         'menu.info': 'Info',
+        'menu.attack': 'Attaquer',
+        'menu.cannot_attack': 'ne peut pas attaquer · {rule}',
+        'offer.priced': '{label} · {cost} €$',
         'turn.aria': 'Le tour',
         'detail.close': 'Fermer',
         'detail.cost': 'Coût',
@@ -199,6 +209,8 @@
         'detail.sell_no': 'non',
         'detail.null': 'Null',
         'detail.printed': 'imprimé {n}',
+        'detail.ram': 'RAM',
+        'detail.text_none': 'Pas de texte.',
     } %}
 
     <div class="cp-night cp-stage">

@@ -18,7 +18,8 @@ import { readBoard } from '../../../public/js/session-cyberpunk/board-read.js';
 import { askHtml } from '../../../public/js/session-cyberpunk/board-ask.js';
 import { menuOf, TURN } from '../../../public/js/session-cyberpunk/board-menu.js';
 
-const T = { 'ask.react_q': '{a} attaque {b}. Réagir ?', 'ask.react_hint': 'Ce qui peut répondre est encadré.',
+// E9/5.19 : le gabarit ne porte plus `ask.react_q` ; la question est celle que le serveur sert (`awaiting.question`).
+const T = { 'ask.react_hint': 'Ce qui peut répondre est encadré.', 'offer.priced': '{label} · {cost} €$',
     'ask.react_key': 'Entrée', 'ask.waiting': "En attente de l'adversaire · {label}", 'ask.who_p1': 'À vous',
     'ask.who_p2': 'Adversaire', 'card.facedown': 'Carte face cachée' };
 const CARDS = { 'cp-a': { name: 'Jacked-In Voodoo Boy' }, 'cp-b': { name: 'Augmented Negotiators' } };
@@ -38,7 +39,9 @@ const OFFERS = [
 function asked(overrides = {}) {
     return readBoard({ projection: {
         sequence: 0, viewer: 0, turn: 6, phase: 'main', activeSeat: 1,
-        awaiting: { seat: 0, kind: 'react', label: 'React Step', rule: '9.7' },
+        awaiting: { seat: 0, kind: 'react', label: 'React Step', rule: '9.7',
+            attack: { attacker: 's1-m01', target: 's0-m04' },
+            question: 'Jacked-In Voodoo Boy attaque Augmented Negotiators. Réagir ?' },
         legalActions: OFFERS, step: { kind: 'origin' },
         state: { attack: { attacker: 's1-m01', target: 's0-m04', step: 'react', chosen: [] }, seats: [
             { seat: 0, zones: { field: [{ id: 's0-m04', card: 'cp-b' }, { id: 's0-m01', card: 'cp-c' }] } },
@@ -63,10 +66,12 @@ test('readBoard recopie le `kind` servi de chaque offre, dans l\'ordre servi', (
 test('reactOf : l\'offre qui clôt lue par son `kind`, les cinq autres servies dans leur ordre, l\'attaque servie', () => {
     const question = reactOf(asked());
     assert.equal(END_REACT, 'end_react_step');
-    assert.deepEqual(question.end, { id: 'end_react_step', label: 'Clore le React Step' });
+    assert.deepEqual(question.end, { id: 'end_react_step', label: 'Clore le React Step', cost: null });
+    assert.equal(question.question, 'Jacked-In Voodoo Boy attaque Augmented Negotiators. Réagir ?');
     assert.deepEqual(question.others.map((one) => one.id), ['block:s0-m01', 'react_call_legend:s0-legends-00',
         'react_call_legend:s0-legends-01', 'react_call_legend:s0-legends-02', 'react_play_program:s0-m38']);
-    assert.deepEqual(question.attack, { attacker: 's1-m01', target: 's0-m04', step: 'react', chosen: [] });
+    assert.deepEqual(question.attack, { attacker: 's1-m01', target: 's0-m04', step: 'react', chosen: [],
+        toSteal: null });
     assert.equal(question.rule, '9.7');
     const reordered = reactOf(asked({ legalActions: [...OFFERS].reverse() }));
     assert.equal(reordered.end.id, 'end_react_step', 'ni la position ni le libellé ne désignent la clôture');
@@ -88,9 +93,14 @@ test('respondersOf : ce que les autres réponses désignent, que le kit encadre 
     assert.deepEqual(respondersOf(asked({ awaiting: { seat: 1, kind: 'react' } })), []);
 });
 
-test('reactAskHtml : l\'attaque nommée, la consigne, UN seul bouton, celui de l\'offre qui clôt, son libellé servi', () => {
+test('reactAskHtml : la question servie, la consigne, UN seul bouton, celui de l\'offre qui clôt, son libellé servi', () => {
     const html = reactAskHtml(asked(), CTX);
     assert.match(html, /<p class="cp-ask__q">Jacked-In Voodoo Boy attaque Augmented Negotiators\. Réagir \?<\/p>/);
+    // Imprimée telle que servie : une autre question servie s'imprime, rien n'est recomposé des noms de l'attaque.
+    const other = asked({ awaiting: { seat: 0, kind: 'react', label: 'React Step', rule: '9.7', question: 'Q <servie>' } });
+    assert.match(reactAskHtml(other, CTX), /<p class="cp-ask__q">Q &lt;servie&gt;<\/p>/);
+    const none = asked({ awaiting: { seat: 0, kind: 'react', label: 'React Step', rule: '9.7' } });
+    assert.match(reactAskHtml(none, CTX), /<p class="cp-ask__q"><\/p>/, 'sans question servie, rien n\'est composé');
     assert.match(html, /data-react-hint>Ce qui peut répondre est encadré\. <span class="cp-ask__rule">9\.7<\/span>/);
     assert.deepEqual([...html.matchAll(/data-action="([^"]+)"/g)].map((m) => m[1]), ['end_react_step']);
     assert.match(html, />Clore le React Step <kbd>Entrée<\/kbd><\/button>/);

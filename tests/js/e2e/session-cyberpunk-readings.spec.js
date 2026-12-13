@@ -1,0 +1,103 @@
+/*
+ * Ce que la projection sert, lu par l'écran (cyberpunk E9/5.19), sur les points des parties de fixture déjà livrés
+ * (`cyberpunk-turn`), aucun point nouveau : chaque lecture visible peinte là où l'épreuve la montre, le nombre ou le
+ * texte peint comparé à celui que `/state` sert au même rang — jamais à un calcul.
+ *
+ * Les lectures qui ne se voient qu'au geste d'une action ont leur assertion dans le scénario de cette action : le delta
+ * du Gear (`session-cyberpunk-gear`), les combattants du Fight (`session-cyberpunk-attack`), « ATTAQUE · VOL n » de la
+ * déclaration au vol (`session-cyberpunk-steal`), le prix au cartouche d'un dépôt (`session-cyberpunk-drag`), l'attaque
+ * éteinte et « Info » (`session-cyberpunk-menu`), la règle de la fin (`session-cyberpunk-end`).
+ *
+ * Une capture par lecture visible (`CP_CAPTURES=1`), dans `docs/tasks/cyberpunk/E9-plateau/5.19-captures/`.
+ */
+
+import { expect, test } from '@playwright/test';
+
+import { capture, openPoint } from './_cyberpunk-fixture.js';
+
+test.describe.configure({ mode: 'parallel' });
+
+const READ = { timeout: 15_000 };
+const FOLDER = '5.19-captures';
+
+async function served(page, id) {
+    const response = await page.request.get(`/api/sessions/${id}/state`);
+    expect(response.status()).toBe(200);
+
+    return (await response.json()).data.projection;
+}
+
+async function open(page, point) {
+    const id = await openPoint(page, 'cyberpunk-turn', point);
+    const projection = await served(page, id);
+    await page.goto(`/sessions/${id}`);
+    const board = page.locator('[data-cyberpunk-board]');
+    await expect(board).toHaveAttribute('data-painted', 'true', READ);
+    await expect(page.locator('[data-state-error]')).toBeHidden();
+    await page.addStyleTag({ content: '.sf-toolbar, .sf-minitoolbar { display: none !important; }' });
+
+    return { projection, board };
+}
+
+test('main-phase : les Eddies prêts / total, le coût servi des cartes de la main, le prix au menu, le libellé servi', async ({ page }) => {
+    const { projection, board } = await open(page, 'main-phase');
+    const mine = projection.board.seats.find((seat) => seat.seat === 0);
+
+    // 2 — la somme de l'Eddies area : « prêts / total » servis.
+    const sum = board.locator('[data-k="p1-eddies"] .cp-eddies__sum');
+    await expect(sum.locator('b')).toHaveText(String(mine.eddies.ready));
+    await expect(sum.locator('small')).toHaveText(`/ ${mine.eddies.total}`);
+    await capture(page, FOLDER, '02-eddies');
+
+    // 5 — le coût en vigueur de chaque carte de la main (`costs`), sur la fiche de la carte.
+    expect(projection.costs.length).toBeGreaterThan(0);
+    for (const { id, cost } of projection.costs) {
+        await expect(board.locator(`[data-k="p1-hand"] .cp-card[data-id="${id}"] .cp-card__cost[data-cost-served]`))
+            .toHaveText(String(cost));
+    }
+    await capture(page, FOLDER, '05-hand-costs');
+
+    // 14 — le libellé de la demande, tel que servi, dans le bandeau et dans la Demande.
+    expect(projection.awaiting.label).toBe('Main Phase · à vous');
+    await expect(board.locator('[data-k="turnbar"] .cp-turnbar__state')).toHaveText(projection.awaiting.label);
+    await expect(board.locator('[data-ask] [data-ask-kind="main_phase"]')).toContainText(projection.awaiting.label);
+    await capture(page, FOLDER, '14-label');
+
+    // 8 — le prix d'une offre au menu : « Jouer sur le field » à son prix servi.
+    const unit = projection.legalActions.find((one) => one.kind === 'play_unit');
+    await board.locator(`[data-k="p1-hand"] .cp-card[data-id="${unit.designates[0]}"]`).click({ button: 'right' });
+    await expect(page.locator(`.cp-menu__item[data-act="${unit.id}"] .cp-menu__cost`)).toHaveText(`${unit.cost} €$`);
+    await capture(page, FOLDER, '08-menu-cost');
+    await page.keyboard.press('Escape');
+});
+
+test('react : la question de la React Step est celle que le serveur sert', async ({ page }) => {
+    const { projection, board } = await open(page, 'react');
+    expect(projection.awaiting.question).toBe('Jacked-In Voodoo Boy attaque Augmented Negotiators. Réagir ?');
+    await expect(board.locator('[data-react-ask] .cp-ask__q')).toHaveText(projection.awaiting.question);
+    await capture(page, FOLDER, '13-react-question');
+});
+
+test('steal : « ATTAQUE · VOL n » sur l\'attaquant, le nombre servi par le plateau', async ({ page }) => {
+    const { projection, board } = await open(page, 'steal');
+    expect(projection.board.attack.toSteal).toBe(1);
+    await expect(board.locator('[data-k="p1-field"] [data-attack-mark="attacker"]')).toHaveText('ATTAQUE · VOL 1');
+    await capture(page, FOLDER, '12-steal-mark');
+});
+
+test('game-over : la règle de la fin sous l\'écran de fin ; la marque MAX d\'un Gig dans le détail des dés', async ({ page }) => {
+    const { projection, board } = await open(page, 'game-over');
+    await expect(board.locator('[data-end] [data-end-rule]')).toHaveText(projection.result.rule);
+    await capture(page, FOLDER, '16-end-rule');
+
+    // 3 — le d20 servi `max` porte la marque, que le thème ne montre qu'en « Détail des dés » (`data-dice="detail"`,
+    // que la page n'offre pas encore : posé ici pour la capture, question de forme de la fiche).
+    const d20 = projection.board.seats[0].dice.gig.find((die) => die.id === 's0-d20');
+    expect(d20.max).toBe(true);
+    const gig = board.locator('[data-k="p1-gigs"] .cp-die[data-die="s0-d20"]').locator('xpath=..');
+    await expect(gig).toHaveAttribute('data-ext', 'max');
+    await expect(gig.locator('.cp-gig__cap b')).toBeHidden();
+    await board.evaluate((el) => { el.dataset.dice = 'detail'; });
+    await expect(gig.locator('.cp-gig__cap b')).toHaveText('MAX');
+    await capture(page, FOLDER, '03-gig-max');
+});

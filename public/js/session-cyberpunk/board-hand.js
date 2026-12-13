@@ -1,7 +1,8 @@
 /*
  * LES DEUX MAINS — cyberpunk E9/3.1 (`cp-board-zones.md`, 5.4). Logique PURE, sans DOM.
  *
- * La main du siège qui regarde, en éventail de face (`cp-hand`, `cp-hcard`), ses cartes dans l'ordre que l'état sert.
+ * La main du siège qui regarde, en éventail de face (`cp-hand`, `cp-hcard`), ses cartes dans l'ordre que l'état sert,
+ * chacune avec le coût en vigueur que la projection sert (`costs`, E9/5.19) à la place du coût imprimé.
  * La main adverse est un éventail de DOS dont le nombre est le compte servi (`board.seats[].counts.hand`) : les
  * cartes de la main adverse — même renommées par leur place — ne sont jamais lues, donc jamais dans le DOM. Sans
  * siège (un compte qui ne joue pas), les deux mains sont des dos : l'écran ne peint de face que la main de qui regarde.
@@ -21,7 +22,7 @@ export function bottomHandHtml(model, seat, ctx) {
     const shown = model.viewer !== null && model.viewer === seat.seat;
     const cards = shown
         ? seat.zones.hand.map((card, i) => `<div class="cp-hcard" role="listitem" data-cp-i="${i}">`
-            + `${cardHtml(card, ctx)}</div>`)
+            + `${cardHtml(card, ctx, { cost: model.costs?.[card.id] ?? null })}</div>`)
         : Array.from({ length: n ?? 0 }, (_, i) => `<div class="cp-hcard" role="listitem" data-cp-i="${i}">`
             + `${backHtml(false, say(ctx.t, 'card.facedown'))}</div>`);
 

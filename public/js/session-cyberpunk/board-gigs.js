@@ -6,9 +6,10 @@
  * Un Gig porte la valeur que l'état sert et la couleur de son PROPRIÉTAIRE servi (`owner`, `data-owner`) : un dé volé
  * garde la couleur de son joueur. Le nombre de dés d'une zone (`data-cp-n`, que la feuille de la page traduit en
  * `--n`) et le Street Cred sont ceux de `board.seats[]` (`gigs`, `streetCred`, `null` sans Gig : « Null », 5.11.4) ;
- * les sept pastilles s'allument jusqu'au nombre de Gigs servi. Les marques MIN / MAX de l'épreuve ne sont pas peintes :
- * la projection ne sert pas qu'un Gig est au plus bas ou au plus haut (6.3.1, 6.3.2), et l'écran ne le déduit pas
- * (nommé dans la fiche) — l'épreuve ne les montre d'ailleurs qu'en « Détail des dés ».
+ * les sept pastilles s'allument jusqu'au nombre de Gigs servi. La marque MIN / MAX de l'épreuve est celle que le plateau
+ * sert (`board.seats[].dice.gig[].min`, `.max`, 6.3.1, 6.3.2, E9/5.19) : `data-ext` sur le Gig et son libellé dans la
+ * légende du dé (`cp-gig__cap`), que le thème ne montre qu'en « Détail des dés » (`data-dice="detail"`), comme
+ * l'épreuve. L'écran ne compare jamais une valeur à une face.
  *
  * E9/5.10 (le Steal, B8) : un Gig déjà choisi pendant un Steal (`board.attack.chosen`, recopié par `readBoard()`)
  * porte la marque de la sélection de l'épreuve (`is-picked`, sa coche `cp-pick-n`) ; aucun dé ne bouge avant le vol.
@@ -19,6 +20,15 @@ import { dieHtml, sides } from './board-die.js';
 import { sideOf } from './board-read.js';
 import { gigPlace } from './board-menu.js';
 
+/** La face extrême servie d'un Gig (`max`, `min`), ou `null` : lue, jamais comparée. */
+export function extOf(die) {
+    if (die?.max === true) {
+        return 'max';
+    }
+
+    return die?.min === true ? 'min' : null;
+}
+
 function gigHtml(die, model, t) {
     const n = sides(die.shape);
     if (n === null) {
@@ -27,10 +37,12 @@ function gigHtml(die, model, t) {
 
     const id = typeof die.id === 'string' ? die.id : null;
     const chosen = id !== null && (model.attack?.chosen ?? []).includes(id) ? ' is-picked' : '';
+    const ext = extOf(die);
 
-    return `<div class="cp-gig${chosen}" data-owner="${sideOf(model, die.owner)}"><span class="cp-pick-n">✓</span>`
+    return `<div class="cp-gig${chosen}"${ext ? ` data-ext="${ext}"` : ''} data-owner="${sideOf(model, die.owner)}">`
+        + '<span class="cp-pick-n">✓</span>'
         + dieHtml(n, die.value, '', say(t, 'die.gig', { d: `d${n}`, v: die.value }), id)
-        + `<span class="cp-gig__cap">d${n}</span></div>`;
+        + `<span class="cp-gig__cap">d${n}${ext ? `<b>${say(t, `die.${ext}`)}</b>` : ''}</span></div>`;
 }
 
 /** Le Gig area d'un côté. */

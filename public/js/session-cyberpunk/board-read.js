@@ -23,6 +23,11 @@
  *   - E9/4.2 : les dés du Fixer area et du Gig area sont ceux du plateau (`board.seats[].dice`), chacun avec
  *     l'identifiant que les offres désignent (`id`, `s0-d10`) : l'écran ne le compose plus. Sans `board.dice` (une
  *     réponse d'avant), les dés de l'état, sans identifiant.
+ *   - E9/5.19 : il recopie aussi les autres lectures que la 4.2 sert, chacune absente quand elle n'est pas servie,
+ *     jamais remplacée par un calcul : les Eddies prêts et leur total (`board.seats[].eddies`), le prix d'une offre
+ *     (`legalActions[].cost`, `null` pour une offre qui ne coûte rien), le coût en vigueur des cartes de la main
+ *     (`costs`), le texte, les mots-clefs et la RAM des cartes vues (`cards`), le nombre de Gigs à voler
+ *     (`board.attack.toSteal`) et la fin avec sa règle (`result`, `{winner, cause, rule}`, celle de l'état sans elle).
  */
 
 const ZONES = ['hand', 'deck', 'field', 'legends', 'eddies', 'trash', 'fixer', 'gig', 'removed'];
@@ -34,6 +39,12 @@ const list = (value) => (Array.isArray(value) ? value : []);
 /** Les corps d'un siège (`board.seats[].bodies`) par identité de carte. */
 function bodiesById(bodies) {
     return Object.fromEntries(list(bodies).map((body) => [body.id, body]));
+}
+
+/** Les Eddies prêts et leur total servis (`board.seats[].eddies`, E9/4.2), ou `null` : jamais recomptés. */
+function eddiesOf(eddies) {
+    return Number.isInteger(eddies?.ready) && Number.isInteger(eddies?.total)
+        ? { ready: eddies.ready, total: eddies.total } : null;
 }
 
 function readSeat(seat, board) {
@@ -51,6 +62,7 @@ function readSeat(seat, board) {
         payable: board?.payable ?? null,
         gigs: board?.gigs ?? null,
         streetCred: board?.streetCred ?? null,
+        eddies: eddiesOf(board?.eddies),
         bodies: bodiesById(board?.bodies),
     };
 }
@@ -62,7 +74,14 @@ function attackOf(attack, board) {
     }
 
     return { attacker: attack.attacker, target: typeof attack.target === 'string' ? attack.target : null,
-        step: attack.step ?? null, chosen: list(board?.chosen).filter((id) => typeof id === 'string') };
+        step: attack.step ?? null, chosen: list(board?.chosen).filter((id) => typeof id === 'string'),
+        toSteal: Number.isInteger(board?.toSteal) ? board.toSteal : null };
+}
+
+/** Le coût servi de chaque carte de la main (`costs`, E9/4.2), par identité ; une carte non servie n'y est pas. */
+function costsOf(costs) {
+    return Object.fromEntries(list(costs).filter((one) => typeof one?.id === 'string' && Number.isInteger(one.cost))
+        .map((one) => [one.id, one.cost]));
 }
 
 /**
@@ -91,11 +110,14 @@ export function readBoard(data) {
         awaiting: projection.awaiting ?? null,
         legalActions: list(projection.legalActions).filter((offer) => typeof offer?.id === 'string' && offer.id !== '')
             .map((offer) => ({ id: offer.id, kind: offer.kind ?? null, label: offer.label ?? null,
-                rule: offer.rule ?? null, designates: list(offer.designates).filter((one) => typeof one === 'string') })),
+                rule: offer.rule ?? null, designates: list(offer.designates).filter((one) => typeof one === 'string'),
+                cost: Number.isInteger(offer.cost) ? offer.cost : null })),
+        costs: costsOf(projection.costs),
+        cards: projection.cards && typeof projection.cards === 'object' ? projection.cards : {},
         step: projection.step ?? null,
         overtime: state.overtime ?? null,
         attack: attackOf(state.attack, projection.board?.attack),
-        result: state.result ?? null,
+        result: projection.result ?? state.result ?? null,
         seats,
     };
 }

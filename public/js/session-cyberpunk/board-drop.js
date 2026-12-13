@@ -18,6 +18,7 @@
  * prix (l'offre n'en porte pas, comme le menu).
  */
 
+import { offerText } from './board-html.js';
 import { nameOf, offersOf } from './board-menu.js';
 
 /** Le tableau du kit : la forme d'une destination par genre d'offre servie, et le nombre de désignations qu'il lit. */
@@ -31,7 +32,9 @@ const SHAPES = {
  * Les destinations d'une carte de la main glissée, dans l'ordre servi.
  *
  * `place` dit où la page la trouve : `field` (le field du joueur), `eddies` (son Eddies area), ou l'identité servie du
- * porteur pour un Gear. `action` est l'identifiant servi, envoyé tel quel au dépôt.
+ * porteur pour un Gear. `action` est l'identifiant servi, envoyé tel quel au dépôt. Le cartouche (`label`) porte le
+ * libellé servi, le nom du porteur, puis le prix servi de l'offre (« Jouer sur le field · 2 €$ », E9/5.19) ; la vente
+ * (`cost: null`) n'en a pas.
  *
  * @param {object} model le modèle de `readBoard()`
  * @param {string} id l'identité servie de la carte glissée
@@ -56,7 +59,8 @@ export function dropsOf(model, id, ctx, live = true) {
             key: offer.id,
             kind: shape.kind,
             place: holder ?? (shape.kind === 'slot' ? 'field' : 'eddies'),
-            label: holder ? `${label} · ${nameOf(model, holder, ctx)}` : label,
+            label: offerText(ctx.t, { id: offer.id, label: holder ? `${label} · ${nameOf(model, holder, ctx)}` : label,
+                cost: offer.cost }),
             ok: true,
             action: offer.id,
         }];
