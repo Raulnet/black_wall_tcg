@@ -34,7 +34,7 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 - **V4** exposants — rien de cadré
 - **V5** consommateurs — 5.1, 5.2
 
-## Les paliers
+### Les paliers
 
 - **Palier A, cadré le 2026-12-13** — la page, la création, la mise en place (B1), le lecteur de pas et le début du tour (B2). Il se joue sur `cyberpunk-setup` et `cyberpunk-turn`, déjà enregistrées.
 - **Palier B, à cadrer** — le tour sans effet : jouer une carte (B3, B3b, B5), Sell et Call (B4), l'attaque, le Fight et le Steal (B6, B8), le refus (B9), la fin du tour (B10), la fin de partie et l'overtime (B14), la concession, le menu d'actions et le glisser-déposer, l'unique partie jouée en entier.
@@ -46,7 +46,7 @@ Tranchés le 2026-12-13 (ADR 0708) : le plateau de Mistral est supprimé et le p
 
 Ouverts, à trancher à la fiche qui les rencontre : le glisser-déposer au-delà de la main, le menu d'actions sur le field, la file d'effets à deux joueurs, le choix de l'ordre de ses effets, le sélecteur de valeur d'un dé, le son (guide du design, §8) ; le journal non masqué (E8/4.6, doute 1), avant d'ouvrir son tiroir ; lequel des deux comptes d'Eddies l'écran montre (E8/4.6, doute 3).
 
-## Ce que l'étape hérite
+### Ce que l'étape hérite
 
 - **Le JS rend et envoie, il ne décide rien** : un rang, un compte, une action offerte sont servis, jamais calculés par l'écran ; l'écran lit la projection du siège, jamais l'état brut.
 - **Ses tests, dès la première task** ([ADR 0665](../../../adr/0665-les-tests-cyberpunk-suivent-la-forme-de-one-piece-parties-declarees-fixtures-enregistrees-plusieurs-workers.md)) : une cible e2e propre à Cyberpunk, à plusieurs workers ; une seule partie jouée en entier ; tout autre scénario part d'un point d'une partie de fixture.
