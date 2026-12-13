@@ -17,12 +17,18 @@
  * que l'offre `steal_gig` désigne : son menu porte les offres qui le désignent. Entrée sur un Gig offert au vol le
  * choisit (la page), comme un dé du roll in ; le menu s'y ouvre par le clic droit, `Menu` ou `Maj` + `F10`.
  *
- * Le glisser-déposer du kit (le second chemin de `cp-play.js`) n'a pas de destination tant que la fiche 5.17 ne les
- * sert pas (`dests: []`) : un clic gauche maintenu sur une carte de la main ne la soulève pas — l'écouteur ci-dessous
- * arrête l'appui avant `cp-play.js`, hors d'un geste en cours (que l'appui fait filer, §7 bis).
+ * E9/5.17 (le glisser-déposer, B3b) : le second chemin de `cp-play.js` est ouvert. Un clic gauche maintenu sur une
+ * carte de la main la soulève (au-delà de 6 px, le kit) ; ses destinations sont celles de `dropsOf()`
+ * (`board-drop.js`, une par offre servie qui la désigne), posées sur l'élément que la page peint : le field du joueur (`slot`), son Eddies
+ * area (`zone`), la carte du porteur désigné (`card`). Lâchée sur l'une d'elles, `act` reçoit l'identifiant servi de
+ * l'offre et l'envoie par le même `send` que le menu, avec le point de lâcher (le fantôme du kit, mesuré avant qu'il ne
+ * s'efface) pour que le geste du pas parte de là ; la carte de la main reste masquée (`cp-landing`) jusqu'au repeint.
+ * Lâchée ailleurs (ou Échap), `cp-play.js` la ramène à son rang et rien ne part. Le glisser n'a pas de chemin clavier
+ * propre : le menu est son alternative (guide §6 bis, « Les deux pour tous »).
  */
 
 import { INFO, TURN, menuOf } from './board-menu.js';
+import { dropsOf } from './board-drop.js';
 
 const play = () => window.CpPlay ?? null;
 
@@ -71,12 +77,48 @@ function holder(el) {
     return { querySelector: () => named, classList: el.classList, matches: (selector) => el.matches(selector) };
 }
 
+/** L'élément qui reçoit une destination du glisser, dans la moitié du joueur ; `null` s'il n'est pas peint. */
+function placeOf(root, place) {
+    if (place === 'field' || place === 'eddies') {
+        return root.querySelector(`[data-k="p1-${place}"]`);
+    }
+    const key = CSS.escape(place);
+
+    return root.querySelector(`[data-k="p1-field"] .cp-card[data-id="${key}"]:not([data-gear]), `
+        + `[data-k="p1-legends"] .cp-card[data-id="${key}"]:not([data-gear])`);
+}
+
+/** Ce que `CpPlay` lit d'une carte : le menu (`menuOf`), et pour une carte de la main les destinations offertes. */
+function offerOf(root, el, hooks) {
+    const model = hooks.model();
+    const menu = menuOf(model, targetOf(el) ?? TURN, hooks.ctx, hooks.live);
+    if (!el?.closest?.(HAND)) {
+        return menu;
+    }
+    const dests = dropsOf(model, el.dataset.id, hooks.ctx, hooks.live)
+        .map((drop) => ({ ...drop, el: placeOf(root, drop.place) })).filter((drop) => drop.el);
+
+    return { ...menu, dests };
+}
+
 /**
- * Branche le menu.
+ * Le dépôt d'une carte sur une destination offerte : le point de lâcher (le fantôme du kit, `from`, mesuré ici avant
+ * que `cp-play.js` ne le masque), et la carte de la main, masquée jusqu'au repeint (la page la rend sur un refus).
+ */
+function dropped(el, from) {
+    const hand = el.closest('.cp-hcard');
+    hand?.classList.add('cp-landing');
+    const box = from?.getBoundingClientRect?.() ?? null;
+
+    return { hand, from: box ? { left: box.left, top: box.top, width: box.width, height: box.height } : null };
+}
+
+/**
+ * Branche le menu et le glisser.
  *
  * @param {HTMLElement} root le plateau
  * @param {{model: function(): object|null, ctx: object, live: boolean, enabled: function(): boolean,
- *          busy: function(): boolean, send: function(string, HTMLElement): void, info: function(HTMLElement): void}} hooks
+ *          send: function(string, HTMLElement, ?object): Promise<void>, info: function(HTMLElement): void}} hooks
  */
 export function bindMenu(root, hooks) {
     const P = play();
@@ -84,15 +126,16 @@ export function bindMenu(root, hooks) {
         return;
     }
     P.bind(root, {
-        offer: (el) => menuOf(hooks.model(), targetOf(el) ?? TURN, hooks.ctx, hooks.live),
-        act: (el, key) => (key === INFO ? hooks.info(el) : hooks.send(key, el)),
+        offer: (el) => offerOf(root, el, hooks),
+        act: (el, key, dest, from, via) => {
+            if (key === INFO) {
+                return hooks.info(el);
+            }
+
+            return hooks.send(key, el, via === 'drag' ? dropped(el, from) : null);
+        },
         enabled: hooks.enabled,
     });
-    root.addEventListener('pointerdown', (event) => {
-        if (event.button === 0 && event.target.closest?.(HAND) && !hooks.busy()) {
-            event.stopImmediatePropagation();
-        }
-    }, true);
     root.addEventListener('contextmenu', (event) => {
         const el = sourceOf(event.target);
         if (!el || !hooks.enabled()) {

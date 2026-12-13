@@ -20,7 +20,8 @@
  *
  * La forme rendue est celle que `CpPlay.bind(plateau, {offer})` attend (`cp-play.js`) : `{actions, dests}`, chaque
  * action `{key, label, cost, ok}` — `key` est l'identifiant servi (ou `INFO`), `ok` toujours `true` (le serveur ne
- * sert que ce qui est légal), `cost` `null` (le prix n'est pas servi par l'offre), `dests` vide (le glisser est 5.17).
+ * sert que ce qui est légal), `cost` `null` (le prix n'est pas servi par l'offre), `dests` vide (les destinations du
+ * glisser, E9/5.17, sont lues par `board-drop.js` et posées par `board-play.js`).
  */
 
 import { plain } from './board-html.js';

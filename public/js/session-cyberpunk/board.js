@@ -79,6 +79,11 @@
  * (`board-gesture.js`) —, puis la page relit `/state` et peint l'état servi : un refus n'écrit aucun rang, le lecteur
  * de pas reste sur la même demande et le joueur peut répondre à nouveau. Rien n'est filtré avant l'envoi.
  *
+ * E9/5.17 (le glisser-déposer, B3b) : une carte de la main lâchée sur une destination offerte (`board-play.js`) part
+ * par le même `send` que le menu, avec son point de lâcher ; le geste du pas qui répond à CETTE offre (vendre, jouer
+ * une Unit, un Gear) part de ce point, d'un seul trajet, sans passer par le centre (`dragged()`). Un refus rend la carte à
+ * sa place dans la main avant de la secouer.
+ *
  * Ce qu'il ne fait pas encore, et que les fiches suivantes de E9 apportent : les autres gestes du tour (un pas sans geste
  * dessiné se peint par le simple repeint de l'état servi), concéder, les fenêtres du trash, du détail, des touches, le
  * journal.
@@ -172,6 +177,7 @@ ctx.live = live;
 let current = null;
 let sending = false;
 let picked = null;
+let drop = null;
 
 async function read() {
     const sequence = new URLSearchParams(window.location.search).get('sequence');
@@ -186,14 +192,26 @@ async function read() {
     return model;
 }
 
+/**
+ * Le geste d'un pas qui répond à l'offre lâchée sur sa destination (E9/5.17) : il part du point de lâcher (`from`).
+ * Tout autre pas garde le chemin montré.
+ */
+function dragged(gesture, step) {
+    const own = gesture && drop?.from && step?.actionId === drop.actionId;
+
+    return own ? { ...gesture, from: drop.from } : gesture;
+}
+
 /** Peint un état et joue le geste que son pas nomme (un pas sans geste dessiné : le repeint seul). */
 async function show(model) {
     const before = current;
     const step = model.step;
-    const gesture = gestureOf(step) ?? endGestureOf(step) ?? turnGestureOf(step) ?? sellGestureOf(step)
+    const named = gestureOf(step) ?? endGestureOf(step) ?? turnGestureOf(step) ?? sellGestureOf(step)
         ?? unitGestureOf(step, ctx.cards) ?? callGestureOf(step) ?? gearGestureOf(step) ?? attackGestureOf(step)
         ?? reactGestureOf(step) ?? fightGestureOf(step, before) ?? stealOpenGestureOf(step) ?? stealGestureOf(step)
         ?? reactEndGestureOf(step) ?? endTurnGestureOf(step);
+    const gesture = dragged(named, step);
+    drop = null;
     const kept = keepBefore(root, gesture, before, ctx) ?? keepSteal(root, gesture, before) ?? keepWait(root, gesture)
         ?? keepFlip(root, gesture, model);
     current = model;
@@ -344,14 +362,18 @@ async function refused(result, source) {
 }
 
 /**
- * Une réponse : un identifiant servi (un bouton, une entrée du menu), envoyé tel quel au rang peint ; puis la page
- * relit l'état et le lecteur de pas reprend. `source` est ce qui l'a envoyée, où un refus se dit.
+ * Une réponse : un identifiant servi (un bouton, une entrée du menu, une destination du glisser), envoyé tel quel au
+ * rang peint ; puis la page relit l'état et le lecteur de pas reprend. `source` est ce qui l'a envoyée, où un refus se
+ * dit ; `held`, pour un dépôt, la carte de la main masquée et son point de lâcher.
  */
-async function send(actionId, source) {
+async function send(actionId, source, held = null) {
     if (sending || !current || !live) {
+        held?.hand?.classList.remove('cp-landing');
+
         return;
     }
     sending = true;
+    drop = held ? { actionId, from: held.from } : null;
     root.querySelectorAll('[data-action]').forEach((one) => { one.disabled = true; });
     const line = root.querySelector('[data-refused]');
     if (line) {
@@ -359,6 +381,8 @@ async function send(actionId, source) {
     }
     const result = await sendAction(root.dataset.actionUrl, current.sequence, actionId);
     if (!result.ok) {
+        drop = null;
+        held?.hand?.classList.remove('cp-landing');
         await refused(result, source);
     } else if (root.dataset.modal === 'mull') {
         await closeMulligan(root);
@@ -454,7 +478,6 @@ if (root) {
         model: () => current,
         ctx,
         live,
-        busy: () => reader.busy(),
         enabled: () => !sending && !reader.busy() && current !== null && !root.dataset.modal,
         send,
         info,

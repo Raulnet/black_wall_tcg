@@ -51,6 +51,12 @@
  * E9/5.12 (la séquence B10, la fin du tour) : le tour passé, les déclencheurs et les effets de fin de tour, le Lag perdu
  * et la vente du tour retournée, joués par `board-gesture-end.js`, à qui ce module passe la couche et `spotOf()`.
  *
+ * E9/5.17 (la séquence B3b, le glisser-déposer) : quand le pas répond à une offre lâchée sur sa destination, le geste
+ * porte le point de lâcher (`gesture.from`) et la vente, la Unit et le Gear y partent D'UN SEUL TRAJET jusqu'à la
+ * pièce peinte, sans se montrer au centre, le coût se payant pendant ce trajet (`direct()`, guide §6 bis). La vente
+ * reste face visible (ADR 0667), là où le kit la retourne en route. Le retour en main d'un dépôt hors cible est celui de
+ * `cp-play.js`, que la page n'appelle que par `board-play.js`.
+ *
  * E9/5.13 (la séquence B9, le refus) : la pièce qui a envoyé la réponse refusée secoue NON et la bulle de la couche
  * (`CpAnim.refuse`, primitive 15) porte le refus tel que la page l'affiche (`refusalHtml()`) ; la secousse finie et la
  * bulle tenue, la marque et la bulle sont retirées. Le jeton du lecteur de pas (`CpAnim.step()`) passe aussi par ici.
@@ -275,6 +281,19 @@ function handRect(A, root, side, card) {
 }
 
 /**
+ * B3b — le chemin du glisser : la carte part du point de lâcher (`from`) et va droit à la pièce peinte de l'état
+ * d'après, d'un seul trajet ; `spend`, s'il y a un coût, se joue pendant ce trajet.
+ */
+async function direct(A, root, card, from, spend = null) {
+    const ghost = A.ghost(card, from, root);
+    try {
+        await Promise.all([A.fly(ghost, from, A.rect(card), A.t(root, '--ca-t-move')), spend ? spend() : null]);
+    } finally {
+        ghost.remove();
+    }
+}
+
+/**
  * B4 — Sell for Turn, par le chemin montré (§6 bis) : la carte vendue quitte la main, se montre au centre de la table
  * le temps de la lire (6, « Sell for Turn »), puis se pose dans l'Eddies area du vendeur, sur la carte peinte FACE
  * VISIBLE (ADR 0667 — le kit la retourne en route, l'ADR la garde visible jusqu'à la fin du tour) ; le nombre d'Eddies
@@ -286,6 +305,17 @@ async function sell(A, root, model, gesture, ctx) {
     const card = eddies?.querySelector(`.cp-card[data-id="${CSS.escape(gesture.card)}"]`) ?? null;
     const spot = card?.closest('.cp-spot');
     if (!card || !spot) {
+        return;
+    }
+    if (gesture.from) {
+        spot.classList.add('cp-landing');
+        try {
+            await direct(A, root, card, gesture.from);
+        } finally {
+            spot.classList.remove('cp-landing');
+        }
+        await countEddies(A, eddies);
+
         return;
     }
     const from = handRect(A, root, side, card);
@@ -305,6 +335,11 @@ async function sell(A, root, model, gesture, ctx) {
         ghost.remove();
         spot.classList.remove('cp-landing');
     }
+    await countEddies(A, eddies);
+}
+
+/** Le nombre d'Eddies servi bat une fois. */
+async function countEddies(A, eddies) {
     const sum = eddies.querySelector('.cp-eddies__sum b');
     if (sum) {
         await A.count(sum, sum.textContent);
@@ -343,27 +378,36 @@ async function unit(A, root, model, gesture, ctx) {
     if (!card || !spot) {
         return;
     }
-    const from = handRect(A, root, side, card);
-    const center = A.center(card);
     const spend = pay(A, root, model, side, gesture.paid);
     spot.classList.add('cp-landing');
-    const ghost = side === 'p1' ? A.ghost(card, from, root) : A.ghost(A.backHtml(false), from, card);
-    ghost.classList.add('ca-shown');
     try {
-        await A.fly(ghost, from, center, A.t(root, '--ca-t-move'), side === 'p1' ? null : card.cloneNode(true));
-        const tag = A.frag(`<span class="ca-say">${say(ctx.t, 'gesture.unit', { n: gesture.paid.length })}</span>`);
-        ghost.appendChild(tag);
-        await Promise.all([A.wait(A.hold(root)), spend()]);
-        tag.remove();
-        await A.fly(ghost, center, A.rect(card), A.t(root, '--ca-t-move'));
+        await (gesture.from ? direct(A, root, card, gesture.from, spend)
+            : shownUnit(A, root, { card, side, spend, n: gesture.paid.length }, ctx));
     } finally {
-        ghost.remove();
         spot.classList.remove('cp-landing');
     }
     const lag = spot.querySelector(':scope > .cp-marks > .cp-mark--lag');
     if (lag) {
         await A.anim(lag, [{ opacity: 0, transform: 'translateY(-8px) scale(1.3)' }, { opacity: 1, transform: 'none' }],
             A.t(root, '--ca-t-mark'));
+    }
+}
+
+/** B3 — le chemin montré d'une Unit : de la main au centre, la tenue « Unit · N €$ » et le paiement, puis le field. */
+async function shownUnit(A, root, { card, side, spend, n }, ctx) {
+    const from = handRect(A, root, side, card);
+    const center = A.center(card);
+    const ghost = side === 'p1' ? A.ghost(card, from, root) : A.ghost(A.backHtml(false), from, card);
+    ghost.classList.add('ca-shown');
+    try {
+        await A.fly(ghost, from, center, A.t(root, '--ca-t-move'), side === 'p1' ? null : card.cloneNode(true));
+        const tag = A.frag(`<span class="ca-say">${say(ctx.t, 'gesture.unit', { n })}</span>`);
+        ghost.appendChild(tag);
+        await Promise.all([A.wait(A.hold(root)), spend()]);
+        tag.remove();
+        await A.fly(ghost, center, A.rect(card), A.t(root, '--ca-t-move'));
+    } finally {
+        ghost.remove();
     }
 }
 
@@ -423,27 +467,36 @@ async function gear(A, root, model, gesture, ctx) {
         return;
     }
     const carrier = card.closest('.cp-equip')?.querySelector(`.cp-card[data-id="${CSS.escape(gesture.holder)}"]`);
+    const spend = pay(A, root, model, side, gesture.paid);
+    card.classList.add('cp-landing');
+    try {
+        await (gesture.from ? direct(A, root, card, gesture.from, spend)
+            : shownGear(A, root, { card, side, spend, n: gesture.paid.length }, ctx));
+    } finally {
+        card.classList.remove('cp-landing');
+    }
+    const power = carrier?.querySelector('.cp-card__power');
+    if (power) {
+        await A.count(power, power.textContent);
+    }
+}
+
+/** B5 — le chemin montré d'un Gear : de la main au centre, la tenue « Gear · N €$ » et le paiement, puis le porteur. */
+async function shownGear(A, root, { card, side, spend, n }, ctx) {
     const from = handRect(A, root, side, card);
     const center = A.center(card);
-    const spend = pay(A, root, model, side, gesture.paid);
     const face = card.cloneNode(true);
     const ghost = side === 'p1' ? A.ghost(card, from, root) : A.ghost(A.backHtml(false), from, card);
     ghost.classList.add('ca-shown');
-    card.classList.add('cp-landing');
     try {
         await A.fly(ghost, from, center, A.t(root, '--ca-t-move'), side === 'p1' ? null : face);
-        const tag = A.frag(`<span class="ca-say">${say(ctx.t, 'gesture.gear', { n: gesture.paid.length })}</span>`);
+        const tag = A.frag(`<span class="ca-say">${say(ctx.t, 'gesture.gear', { n })}</span>`);
         ghost.appendChild(tag);
         await Promise.all([A.wait(A.hold(root)), spend()]);
         tag.remove();
         await A.fly(ghost, center, A.rect(card), A.t(root, '--ca-t-move'));
     } finally {
         ghost.remove();
-        card.classList.remove('cp-landing');
-    }
-    const power = carrier?.querySelector('.cp-card__power');
-    if (power) {
-        await A.count(power, power.textContent);
     }
 }
 
