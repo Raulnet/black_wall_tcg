@@ -1,40 +1,40 @@
 {#
-    Le deck d'un siège d'une partie One Piece — one-piece E6/4.1 : seulement les listes que le compte peut présenter
-    (les siennes, ou importées) et dont la checklist du plugin ne porte aucun `fail` (`PlayableDecks`). Le serveur les
-    a jugées ; ce gabarit les rend.
+    Le deck d'un siège d'une partie Cyberpunk TCG — cyberpunk E9/3.2 : seulement les listes que le compte peut présenter
+    (les siennes, ou importées) et dont la checklist du plugin ne porte aucun `fail` (`PlayableDecks`, servi par le
+    contrôleur sous `playableDecks`). Le serveur les a jugées ; ce gabarit les rend.
 
-    Chaque option nomme son Leader (5.1.2 : un Leader par deck) et porte de quoi le montrer sous le champ
-    (`data-preview-text`, `data-preview-image`) : le JS recopie ce que l'option sélectionnée porte, il ne compose rien.
+    Ce qu'un deck Cyberpunk a de propre, ce sont ses trois Legends (7.3, la section `legends` de `DeckCard`) : chaque
+    option les nomme dans `data-preview-text`, que `session-new.js` recopie sous le champ sans rien composer. Aucune
+    image : trois Legends n'en font pas une, et le JS commun n'en montre qu'une (question de forme de la fiche).
+    Les textes sont ceux du domaine `cyberpunk_session` du plugin.
 #}
 {% set offered = playableDecks ?? [] %}
 <div class="mb-3">
-    <label class="form-label" for="deck-{{ seat }}">Deck</label>
+    <label class="form-label" for="deck-{{ seat }}">{{ 'deck.label'|trans({}, 'cyberpunk_session') }}</label>
     {% if offered is empty %}
         <p class="form-text text-danger mb-0" data-no-legal-deck>
-            No legal deck to present: build one, or import the demonstration lists.
+            {{ 'deck.none'|trans({}, 'cyberpunk_session') }}
         </p>
     {% else %}
         <select class="form-select" id="deck-{{ seat }}" data-deck aria-describedby="deck-help-{{ seat }}">
-            <option value="random">Random — draw one of these legal decks</option>
+            <option value="random">{{ 'deck.random'|trans({}, 'cyberpunk_session') }}</option>
             {% for deck in offered %}
-                {% set leaderLine = deck.deckCards|filter(line => line.section == 'leader')|first %}
-                {% set leader = leaderLine ? leaderLine.card : null %}
+                {% set legends = deck.deckCards
+                    |filter(line => line.section == 'legends')
+                    |map(line => line.card.name) %}
+                {% set preview = 'deck.legends'|trans({ names: legends|join(' · ') }, 'cyberpunk_session') %}
                 <option value="{{ deck.id }}"
-                        {% if leader %}
-                            data-preview-text="Leader — {{ leader.name }} · {{ leader.cardNumber }}"
-                            data-preview-image="{{ leader.imgUrl }}"
-                        {% endif %}>
-                    {{ deck.name }}{{ leader ? ' — ' ~ leader.name : '' }}
+                        {% if legends is not empty %}data-preview-text="{{ preview }}"{% endif %}>
+                    {{ deck.name }}
                 </option>
             {% endfor %}
         </select>
         <div class="rb-legend-card mt-2" data-deck-preview hidden>
             <img class="rb-legend-card__art" data-deck-preview-image alt="" hidden>
-            <span class="rb-legend-card__name d-block" data-deck-preview-text></span>
+            <span class="rb-legend-card__name d-block" data-deck-preview-text data-deck-legends></span>
         </div>
         <p class="form-text" id="deck-help-{{ seat }}">
-            Only your decks and the imported lists whose construction holds are offered. Random draws among them
-            when the form is submitted.
+            {{ 'deck.help'|trans({}, 'cyberpunk_session') }}
         </p>
     {% endif %}
 </div>

@@ -6,6 +6,8 @@ framework:
     translator:
         default_path: '%kernel.project_dir%/translations'
         # Le pool de One Piece vit dans son plugin (ADR 0370, 0371) : le plateau (`onepiece_board`), puis le journal.
+        # Celui de Cyberpunk aussi : l'écran de création d'une partie (`cyberpunk_session`, cyberpunk E9/3.2).
         paths:
             - '%kernel.project_dir%/src/Plugin/OnePieceCardGame/Resources/translations'
+            - '%kernel.project_dir%/src/Plugin/CyberpunkTCG/Resources/translations'
         providers:

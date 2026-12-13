@@ -753,7 +753,7 @@ E2E_PORT ?= 8001
 E2E_PARALLEL_PORT ?= 8002
 WORKERS ?= 4
 E2E_ONEPIECE_FILES ?= session-onepiece- session-new-onepiece
-E2E_CYBERPUNK_FILES ?= session-cyberpunk-
+E2E_CYBERPUNK_FILES ?= session-cyberpunk- session-new-cyberpunk
 # Les guillemets sont OBLIGATOIRES partout où elle est passée : le `&` de la chaîne de connexion
 # mettrait sinon la commande en arrière-plan du shell de `make`.
 E2E_DATABASE_URL ?= postgresql://black_wall_tcg:black_wall_tcg@database:5432/$(E2E_DB)?serverVersion=16&charset=utf8
@@ -1131,7 +1131,8 @@ js-e2e-onepiece: ## Run the One Piece board parcours in parallel (WORKERS=4 by d
 		$(E2E_ONEPIECE_FILES) $(ARGS)
 
 ## js-e2e-cyberpunk: The Cyberpunk board parcours, WORKERS at a time (4 by default) — cyberpunk E9/3.1, ADR 0665
-# La forme de `js-e2e-onepiece` sans en partager une ligne (ADR 0064) : les fichiers `session-cyberpunk-*.spec.js`, pris
+# La forme de `js-e2e-onepiece` sans en partager une ligne (ADR 0064) : les fichiers `session-cyberpunk-*.spec.js` et
+# l'écran de création `session-new-cyberpunk.spec.js` (E9/3.2), pris
 # par MOTIF, joués à `WORKERS` workers contre un `php -S` à autant de processus sur `E2E_PARALLEL_PORT`, devant la MÊME
 # base e2e. Chaque scénario part d'un point d'une partie de fixture, la copie de SON worker (`_cyberpunk-fixture.js`) :
 # `db-e2e` en écrit `E2E_FIXTURE_COPIES` (= `WORKERS`). Le serveur est redémarré à chaque passage, comme pour One Piece.

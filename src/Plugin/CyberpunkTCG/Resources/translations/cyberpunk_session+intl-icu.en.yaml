@@ -1,0 +1,16 @@
+# The texts of the Cyberpunk TCG creation screen, in English — cyberpunk E9/3.2. Domain `cyberpunk_session`.
+#
+# An ICU format (`+intl-icu`): a hole is named `{names}`, the Twig partial fills it. One key per line, the value between
+# double quotes: `CyberpunkSessionTranslationsTest` holds this form, the keys of the French file and their holes.
+# What the cards print (a Legend's name) is not here.
+
+controller.label: "Controlled by"
+controller.aria: "Who plays seat {seat}"
+controller.human: "Human"
+controller.cpu: "CPU"
+controller.help: "A game of Cyberpunk TCG is played by you, at seat 1, against a CPU at seat 2."
+deck.label: "Deck"
+deck.none: "No legal deck to present: build one, or import the demonstration lists."
+deck.random: "Random — draw one of these legal decks"
+deck.legends: "Legends — {names}"
+deck.help: "Only your decks and the imported lists whose construction holds are offered. Random draws among them when the form is submitted."

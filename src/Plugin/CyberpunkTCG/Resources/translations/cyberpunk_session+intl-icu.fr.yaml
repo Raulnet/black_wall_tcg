@@ -1,0 +1,13 @@
+# Les textes de l'écran de création d'une partie Cyberpunk TCG, en français — cyberpunk E9/3.2. Domaine
+# `cyberpunk_session`, les mêmes clefs et les mêmes trous que le fichier anglais (`CyberpunkSessionTranslationsTest`).
+
+controller.label: "Joué par"
+controller.aria: "Qui joue le siège {seat}"
+controller.human: "Humain"
+controller.cpu: "CPU"
+controller.help: "Une partie de Cyberpunk TCG se joue par vous, au siège 1, contre un CPU au siège 2."
+deck.label: "Deck"
+deck.none: "Aucun deck légal à présenter : construisez-en un, ou importez les listes de démonstration."
+deck.random: "Au hasard — tirer l'un de ces decks légaux"
+deck.legends: "Legends — {names}"
+deck.help: "Seuls vos decks et les listes importées dont la construction tient sont offerts. Au hasard tire parmi eux à l'envoi du formulaire."
