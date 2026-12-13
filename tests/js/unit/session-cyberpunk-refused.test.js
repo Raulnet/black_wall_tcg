@@ -17,7 +17,7 @@ import { readAnswer, refusalHtml, sendAction } from '../../../public/js/session-
 const NOT_OFFERED = {
     success: false,
     error: { code: 'not_offered', rule: '11.1.2',
-        message: 'Missing 3 €$: s0-m04 costs 3, seat 0 has 0 €$ payable. A cost is paid in full.' },
+        message: 'Missing 3 €$: Augmented Negotiators costs 3, seat 0 has 0 €$ payable. A cost is paid in full.' },
 };
 
 const fetchOf = (status, body) => async () => ({
@@ -34,7 +34,7 @@ const fetchOf = (status, body) => async () => ({
 test('le 422 du point `refused` : message, code et règle servis, rien d\'autre', () => {
     assert.deepEqual(readAnswer(422, NOT_OFFERED), {
         ok: false,
-        message: 'Missing 3 €$: s0-m04 costs 3, seat 0 has 0 €$ payable. A cost is paid in full.',
+        message: 'Missing 3 €$: Augmented Negotiators costs 3, seat 0 has 0 €$ payable. A cost is paid in full.',
         code: 'not_offered',
         rule: '11.1.2',
     });
@@ -42,7 +42,7 @@ test('le 422 du point `refused` : message, code et règle servis, rien d\'autre'
 
 test('refusalHtml : le message mot pour mot, puis la règle servie dans le `pf-rule` de l\'épreuve', () => {
     assert.equal(refusalHtml(readAnswer(422, NOT_OFFERED)),
-        'Missing 3 €$: s0-m04 costs 3, seat 0 has 0 €$ payable. A cost is paid in full.'
+        'Missing 3 €$: Augmented Negotiators costs 3, seat 0 has 0 €$ payable. A cost is paid in full.'
         + ' <span class="pf-rule">11.1.2</span>');
 });
 

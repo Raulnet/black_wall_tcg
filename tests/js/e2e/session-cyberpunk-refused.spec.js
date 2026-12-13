@@ -92,7 +92,7 @@ test('refused : le 422 de la règle affiché mot pour mot, puis l\'état servi, 
     expect(response.status()).toBe(422);
     const body = await response.json();
     expect(body).toEqual({ success: false, error: { code: 'not_offered', rule: '11.1.2',
-        message: 'Missing 3 €$: s0-m04 costs 3, seat 0 has 0 €$ payable. A cost is paid in full.' } });
+        message: 'Missing 3 €$: Augmented Negotiators costs 3, seat 0 has 0 €$ payable. A cost is paid in full.' } });
     const shown = `${body.error.message} ${body.error.rule}`;
 
     // B9 : la pièce qui a envoyé secoue sous la marque du refus, la bulle redit le refus servi ; la ligne le garde.
