@@ -3,7 +3,7 @@
 **Date** : 2026-12-13
 **Statut** : acceptée
 **Décideur** : Raulnet (question posée le 2026-12-13, une par une) — rédigé par Fable
-**Task** : `docs/tasks/cyberpunk/E1-corpus/1.7-les-deux-cartes-de-burn-bright-entrent-au-corpus-interdites.md`
+**Task** : `docs/tasks/cyberpunk/E1-corpus/1.7-les-deux-cartes-de-burn-bright-entrent-au-corpus-refusees-par-la-source.md`
 
 ## Contexte
 

@@ -7,7 +7,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | Étape | Objectif | Tasks | README |
 |---|---|---|---|
 | E0 | le règlement officiel de Cyberpunk TCG est chargé en base par `cyberpunk:rules:import` (câblé dans `make db`), une ligne par numéro, et se consulte par `/rules` et par l'API comme celui de Riftbound et de One Piece. | 7/7 | [README](cyberpunk/E0-reglement/README.md) |
-| E1 | chaque carte de Cyberpunk TCG est une ligne `cards` et sa ligne de plugin (CTI), rattachée à son Set, avec son image, importée de façon idempotente par `make db`. | 6/7 | [README](cyberpunk/E1-corpus/README.md) |
+| E1 | chaque carte de Cyberpunk TCG est une ligne `cards` et sa ligne de plugin (CTI), rattachée à son Set, avec son image, importée de façon idempotente par `make db`. | 7/7 | [README](cyberpunk/E1-corpus/README.md) |
 | E2 | le texte de règle anglais de chaque carte de Cyberpunk TCG est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné, écrit pour ce jeu. | 17/17 | [README](cyberpunk/E2-compilateur/README.md) |
 | E3 | le designer dispose de la liste complète des gestes du plateau de Cyberpunk TCG à animer, avant qu'un plateau ne soit monté. | 1/1 | [README](cyberpunk/E3-plateau/README.md) |
 | E4 | un deck de Cyberpunk TCG se construit à l'écran ou s'importe d'une liste au format officiel, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format `standard`. | 18/18 | [README](cyberpunk/E4-construction-de-deck/README.md) |
@@ -35,7 +35,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [1.4](cyberpunk/E1-corpus/1.4-la-fiche-detail-cyberpunk-suit-son-guide-de-design.md) — La fiche détail Cyberpunk suit son guide de design · V1
 - [x] [1.5](cyberpunk/E1-corpus/1.5-le-deux-points-de-spend-ne-s-affiche-qu-une-fois.md) — Le deux-points de `{Spend}` ne s'affiche qu'une fois · V1
 - [x] [1.6](cyberpunk/E1-corpus/1.6-le-deux-points-apres-call-est-retire-a-l-affichage.md) — Le deux-points après `{Call}` est retiré à l'affichage · V1
-- [ ] [1.7](cyberpunk/E1-corpus/1.7-les-deux-cartes-de-burn-bright-entrent-au-corpus-interdites.md) — Les deux cartes de Burn Bright entrent au corpus, interdites · V1
+- [x] [1.7](cyberpunk/E1-corpus/1.7-les-deux-cartes-de-burn-bright-entrent-au-corpus-refusees-par-la-source.md) — Les deux cartes de Burn Bright entrent au corpus, refusées par la source · V1
 
 ### Cyberpunk — E2 : Compilateur
 
