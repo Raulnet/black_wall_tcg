@@ -6,7 +6,14 @@
  * La réponse se lit en deux issues : acceptée, ou refusée — et un refus garde son message TEL QUE LE SERVEUR L'A ÉCRIT
  * (`error.message` : `409 STALE_SEQUENCE`, `422` d'une règle avec son numéro, `403 NOT_A_PLAYER`…), que la page
  * affiche sans le traduire ni le résumer. `fetchImpl` est injecté pour que la logique s'éprouve sans navigateur.
+ *
+ * E9/5.13 (le refus, B9) : `refusalHtml()` écrit ce que la page affiche d'un refus — le message servi, échappé, puis
+ * le numéro de règle servi s'il y en a un, dans le `pf-rule` de l'épreuve. Rien n'est ajouté ni retiré : un `409` ou un
+ * `403` ne portent pas de règle, ils n'en affichent pas. Une erreur RÉSEAU (le `fetch` qui lève) n'est pas une réponse
+ * et n'est pas lue ici : `sendAction()` la laisse remonter.
  */
+
+import { escape } from './board-html.js';
 
 /**
  * Le corps exact de la requête.
@@ -60,4 +67,16 @@ export async function sendAction(url, seq, actionId, fetchImpl = fetch) {
     }
 
     return readAnswer(response.status, body);
+}
+
+/**
+ * Le refus tel que la page l'affiche, en HTML : le message servi, puis sa règle servie (`<span class="pf-rule">`).
+ *
+ * @param {{message: string, rule: string|null}} answer une lecture refusée de `readAnswer()`
+ */
+export function refusalHtml(answer) {
+    const rule = typeof answer.rule === 'string' && answer.rule !== ''
+        ? ` <span class="pf-rule">${escape(answer.rule)}</span>` : '';
+
+    return escape(answer.message) + rule;
 }

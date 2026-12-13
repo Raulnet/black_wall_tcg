@@ -50,6 +50,10 @@
  *
  * E9/5.12 (la séquence B10, la fin du tour) : le tour passé, les déclencheurs et les effets de fin de tour, le Lag perdu
  * et la vente du tour retournée, joués par `board-gesture-end.js`, à qui ce module passe la couche et `spotOf()`.
+ *
+ * E9/5.13 (la séquence B9, le refus) : la pièce qui a envoyé la réponse refusée secoue NON et la bulle de la couche
+ * (`CpAnim.refuse`, primitive 15) porte le refus tel que la page l'affiche (`refusalHtml()`) ; la secousse finie et la
+ * bulle tenue, la marque et la bulle sont retirées. Le jeton du lecteur de pas (`CpAnim.step()`) passe aussi par ici.
  */
 
 import { plain, say } from './board-html.js';
@@ -699,4 +703,25 @@ export function closeMulligan(root) {
     }
 
     return A.modal(root, 'mull', false);
+}
+
+/**
+ * Le refus (15, B9) : `source`, ce qui a envoyé la réponse, secoue et la bulle dit `html` ; rend quand la bulle est
+ * retirée. Sans la couche, ou une pièce qui n'est plus dans la page, aucun geste : la ligne du refus reste.
+ *
+ * @param {HTMLElement|null} source
+ * @param {string} html le refus déjà échappé (`refusalHtml()`)
+ */
+export function refuse(source, html) {
+    const A = anim();
+    if (!A || !source?.isConnected) {
+        return Promise.resolve();
+    }
+
+    return A.refuse(source, html);
+}
+
+/** Le jeton d'un pas du lecteur (§7 bis, `CpAnim.step()`), `null` sans la couche. */
+export function stepToken(root) {
+    return anim()?.step(root) ?? null;
 }

@@ -74,6 +74,11 @@
  * (`board-pass.js`) — le tour passé, les effets de fin de tour, le Lag perdu, la vente du tour retournée, gardée
  * avant de peindre (`keepFlip()`) —, le début du tour suivant restant celui de la 5.3.
  *
+ * E9/5.13 (le refus, B9) : une réponse que le serveur refuse s'affiche telle qu'il l'a écrite — son message et sa règle
+ * servis, dans la ligne du refus et dans la bulle de la couche, sur la pièce qui l'a envoyée qui secoue
+ * (`board-gesture.js`) —, puis la page relit `/state` et peint l'état servi : un refus n'écrit aucun rang, le lecteur
+ * de pas reste sur la même demande et le joueur peut répondre à nouveau. Rien n'est filtré avant l'envoi.
+ *
  * Ce qu'il ne fait pas encore, et que les fiches suivantes de E9 apportent : les autres gestes du tour (un pas sans geste
  * dessiné se peint par le simple repeint de l'état servi), concéder, les fenêtres du trash, du détail, des touches, le
  * journal.
@@ -87,13 +92,13 @@ import { removedToolHtml } from './board-piles.js';
 import { turnbarHtml } from './board-turn.js';
 import { askHtml } from './board-ask.js';
 import { fit } from './board-fit.js';
-import { escape, plain, say } from './board-html.js';
+import { plain, say } from './board-html.js';
 import { mulliganHtml } from './board-mulligan.js';
 import { gestureOf, questionOf } from './board-setup.js';
 import { closeModal, closeMulligan, offerDice, offerReact, offerSteal, openModal, openMulligan, pickDie, playGesture,
-    returnHand } from './board-gesture.js';
+    refuse, returnHand, stepToken } from './board-gesture.js';
 import { rollInOf, turnGestureOf } from './board-roll-in.js';
-import { sendAction } from './board-act.js';
+import { refusalHtml, sendAction } from './board-act.js';
 import { stepReader } from './board-advance.js';
 import { endGestureOf, endHtml } from './board-end.js';
 import { sellGestureOf } from './board-sell.js';
@@ -201,7 +206,7 @@ async function show(model) {
 const reader = stepReader({
     url: root?.dataset.advanceUrl ?? '',
     show,
-    token: () => window.CpAnim?.step(root) ?? null,
+    token: () => stepToken(root),
 });
 
 function failed(message) {
@@ -324,15 +329,18 @@ async function choose(die) {
     await pickDie(root, die);
 }
 
-function refused(message, button) {
+/**
+ * Un refus (B9) : la ligne du refus porte le message servi et sa règle servie, la pièce qui a envoyé secoue sous la
+ * bulle qui les redit ; la page relit ensuite l'état servi (`send`), le refus n'en ayant écrit aucun.
+ */
+async function refused(result, source) {
+    const html = refusalHtml(result);
     const line = root.querySelector('[data-refused]');
     if (line) {
-        line.textContent = message;
+        line.innerHTML = html;
         line.hidden = false;
     }
-    if (button?.isConnected && window.CpAnim) {
-        window.CpAnim.refuse(button, escape(message));
-    }
+    await refuse(source, html);
 }
 
 /**
@@ -351,7 +359,7 @@ async function send(actionId, source) {
     }
     const result = await sendAction(root.dataset.actionUrl, current.sequence, actionId);
     if (!result.ok) {
-        refused(result.message, source);
+        await refused(result, source);
     } else if (root.dataset.modal === 'mull') {
         await closeMulligan(root);
         if (actionId === 'use_mulligan') {
