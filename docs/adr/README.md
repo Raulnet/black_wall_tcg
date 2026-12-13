@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**650 ADR.**
+**718 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -656,3 +656,71 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0711](0711-le-porteur-d-un-gear-vaincu-et-le-program-envoye-sous-le-deck-sont-deux-places-du-contrat-1-14.md) | 2026-12-13 | acceptée | Le porteur d'un Gear vaincu et le Program envoyé sous le deck sont deux places du contrat 1.14 |
 | [0725](0725-l-ordre-cyberpunk-moteur-php-plateau-migration-rust-action-par-action-comparaison.md) | 2026-12-13 | acceptée | L'ordre Cyberpunk : moteur PHP, plateau, migration Rust action par action, comparaison |
 | [0726](0726-une-task-ne-teste-et-ne-valide-que-son-action.md) | 2026-12-13 | acceptée | Une task ne teste et ne valide que son action |
+| [0727](0727-l-overtime-cyberpunk-s-annonce-par-un-bandeau-et-par-la-barre-du-tour.md) | 2026-12-13 | acceptée | L'overtime Cyberpunk s'annonce par un bandeau et par la barre du tour |
+| [0728](0728-la-concession-cyberpunk-passe-par-un-bouton-et-une-confirmation.md) | 2026-12-13 | acceptée | La concession Cyberpunk passe par un bouton et une confirmation |
+| [0729](0729-alt-cunningham-soulkiller-architect-paie-son-cout-puis-choisit-son-program.md) | 2026-12-13 | acceptée | Alt Cunningham Soulkiller Architect paie son coût puis choisit son Program |
+| [0730](0730-le-journal-d-une-partie-cyberpunk-montre-l-action-publique-et-masque-ce-qui-est-prive.md) | 2026-12-13 | acceptée | Le journal d'une partie Cyberpunk montre l'action publique et masque ce qui est privé |
+| [0731](0731-les-images-des-cartes-cyberpunk-sont-telechargees-sur-le-poste.md) | 2026-12-13 | acceptée | Les images des cartes Cyberpunk sont téléchargées sur le poste |
+| [0732](0732-les-libelles-du-plateau-cyberpunk-sont-ceux-que-le-serveur-sert.md) | 2026-12-13 | acceptée | Les libellés du plateau Cyberpunk sont ceux que le serveur sert |
+| [0733](0733-lancer-un-gig-reste-deux-gestes-choisir-le-de-puis-confirmer.md) | 2026-12-13 | acceptée | Lancer un Gig reste deux gestes : choisir le dé puis confirmer |
+| [0734](0734-une-action-a-deux-cibles-s-offre-par-une-entree-de-menu-par-cible.md) | 2026-12-13 | acceptée | Une action à deux cibles s'offre par une entrée de menu par cible |
+| [0735](0735-le-de-vole-reste-ou-l-etat-de-fin-le-sert.md) | 2026-12-13 | acceptée | Le dé volé reste où l'état de fin le sert |
+| [0736](0736-l-entree-attaquer-eteinte-est-gardee-et-la-carte-dit-sa-raison-au-survol.md) | 2026-12-13 | acceptée | L'entrée « Attaquer » éteinte est gardée et la carte dit sa raison au survol |
+| [0737](0737-gamesessiononepieceeffecttest-tourne-dans-son-propre-processus.md) | 2026-12-13 | acceptée | GameSessionOnePieceEffectTest tourne dans son propre processus |
+| [0738](0738-le-dossier-e11-en-c-et-native-sont-remplaces-au-recadrage-rust.md) | 2026-12-13 | acceptée | Le dossier E11 en C++ et native/ sont remplacés au recadrage Rust |
+| [0739](0739-le-tour-du-cpu-affiche-la-barre-d-attente-l-adversaire-joue.md) | 2026-12-13 | acceptée | Le tour du CPU affiche la barre d'attente « L'adversaire joue » |
+| [0740](0740-au-palier-c-la-react-step-repond-par-le-menu-des-cartes-et-un-bouton-de-cloture.md) | 2026-12-13 | acceptée | Au palier C, la React Step répond par le menu des cartes et un bouton de clôture |
+| [0741](0741-le-serveur-sert-un-message-de-refus-lisible.md) | 2026-12-13 | acceptée | Le serveur sert un message de refus lisible |
+| [0742](0742-la-carte-glissee-reste-ou-elle-est-lachee-pendant-la-requete.md) | 2026-12-13 | acceptée | La carte glissée reste où elle est lâchée pendant la requête |
+| [0743](0743-le-gain-d-une-vente-est-servi-et-affiche.md) | 2026-12-13 | acceptée | Le gain d'une vente est servi et affiché |
+| [0744](0744-min-et-max-d-un-gig-se-lisent-par-un-interrupteur-detail-des-des.md) | 2026-12-13 | acceptée | MIN et MAX d'un Gig se lisent par un interrupteur « Détail des dés » |
+| [0745](0745-le-cout-d-une-carte-en-main-n-a-de-pastille-que-s-il-differe-de-l-imprime.md) | 2026-12-13 | acceptée | Le coût d'une carte en main n'a de pastille que s'il diffère de l'imprimé |
+| [0746](0746-le-bandeau-d-overtime-garde-le-compte-des-gigs-en-sous-titre.md) | 2026-12-13 | acceptée | Le bandeau d'overtime garde le compte des Gigs en sous-titre |
+| [0747](0747-le-bouton-qui-confirme-une-concession-est-rouge-d-alerte.md) | 2026-12-13 | acceptée | Le bouton qui confirme une concession est rouge d'alerte |
+| [0748](0748-la-demande-ne-repete-pas-a-vous-de-repondre.md) | 2026-12-13 | acceptée | La Demande ne répète pas « À vous de répondre » |
+| [0749](0749-called-est-un-nom-d-action-et-ne-vaut-que-pour-l-appel-du-tour.md) | 2026-12-13 | acceptée | « Called » est un nom d'action et ne vaut que pour l'appel du tour |
+| [0750](0750-une-partie-cyberpunk-finit-sur-une-cause-unique.md) | 2026-12-13 | acceptée | Une partie Cyberpunk finit sur une cause unique |
+| [0751](0751-le-choix-des-des-a-voler-attend-les-effets-en-attente.md) | 2026-12-13 | acceptée | Le choix des dés à voler attend les effets en attente |
+| [0752](0752-during-your-turn-est-une-condition-relue-a-chaque-lecture.md) | 2026-12-13 | acceptée | « During your turn » est une condition relue à chaque lecture |
+| [0753](0753-le-joueur-qui-resout-ses-effets-garde-la-main.md) | 2026-12-13 | acceptée | Le joueur qui résout ses effets garde la main |
+| [0754](0754-la-cible-d-un-effet-active-se-choisit-a-la-resolution.md) | 2026-12-13 | acceptée | La cible d'un effet activé se choisit à la résolution |
+| [0755](0755-shattered-memories-chaque-joueur-decide-de-sa-pioche.md) | 2026-12-13 | acceptée | Shattered Memories : chaque joueur décide de sa pioche |
+| [0756](0756-une-legend-sans-power-imprimee-a-0-plus-ses-gears.md) | 2026-12-13 | acceptée | Une Legend sans Power imprimée a 0 plus ses Gears |
+| [0757](0757-les-trois-promos-sans-texte-et-le-sell-tag-de-flathead-sont-classes.md) | 2026-12-13 | acceptée | Les trois promos sans texte et le Sell Tag de Flathead sont classés |
+| [0758](0758-le-controle-des-sept-gigs-est-un-pas-avant-les-effets-de-debut-de-tour.md) | 2026-12-13 | acceptée | Le contrôle des sept Gigs est un pas avant les effets de début de tour |
+| [0759](0759-un-tour-commence-fixers-vides-se-compte-au-debut-du-tour.md) | 2026-12-13 | acceptée | Un tour « commencé Fixers vides » se compte au début du tour |
+| [0760](0760-les-gigs-voles-comptent-dans-les-sept.md) | 2026-12-13 | acceptée | Les Gigs volés comptent dans les sept |
+| [0761](0761-un-cout-se-paie-dans-l-ordre-de-l-eddies-area-la-carte-vendue-en-dernier.md) | 2026-12-13 | acceptée | Un coût se paie dans l'ordre de l'Eddies area, la carte vendue en dernier |
+| [0762](0762-une-legend-jouee-au-field-declenche-son-play.md) | 2026-12-13 | acceptée | Une Legend jouée au field déclenche son {Play} |
+| [0763](0763-le-defeated-d-un-gear-ne-se-declenche-que-si-le-gear-est-vise.md) | 2026-12-13 | acceptée | Le {Defeated} d'un Gear ne se déclenche que si le Gear est visé |
+| [0764](0764-l-overtime-a-la-fin-du-tour-la-condition-lue-a-la-resolution-et-null-ni-pair-ni-impair-sont-classes.md) | 2026-12-13 | acceptée | L'overtime à la fin du tour, la condition lue à la résolution et Null ni pair ni impair sont classés |
+| [0765](0765-une-instruction-sans-cible-valide-est-faite-avec-zero-cible.md) | 2026-12-13 | acceptée | Une instruction sans cible valide est faite avec zéro cible |
+| [0766](0766-un-may-instead-refuse-laisse-la-premiere-phrase-se-resoudre.md) | 2026-12-13 | acceptée | Un « may … instead » refusé laisse la première phrase se résoudre |
+| [0767](0767-la-power-de-la-source-est-la-courante-puis-la-derniere-connue.md) | 2026-12-13 | acceptée | La Power de la source est la courante, puis la dernière connue |
+| [0768](0768-caliber-sans-carte-defaussee-la-condition-de-cout-est-fausse.md) | 2026-12-13 | acceptée | Caliber : sans carte défaussée, la condition de coût est fausse |
+| [0769](0769-cinq-doutes-sans-carte-au-corpus-restent-enregistres.md) | 2026-12-13 | acceptée | Cinq doutes sans carte au corpus restent enregistrés |
+| [0770](0770-une-piece-rejouee-est-un-nouvel-objet-et-perd-son-bonus.md) | 2026-12-13 | acceptée | Une pièce rejouée est un nouvel objet et perd son bonus |
+| [0771](0771-offduty-malfini-ne-peut-choisir-qu-une-unit-rivale-prete.md) | 2026-12-13 | acceptée | Offduty Malfini ne peut choisir qu'une Unit rivale prête |
+| [0772](0772-heywood-ripperdoc-its-cost-est-le-cout-du-gear-vaincu.md) | 2026-12-13 | acceptée | Heywood Ripperdoc : « its cost » est le coût du Gear vaincu |
+| [0773](0773-un-effet-active-sans-aucune-cible-n-est-pas-offert.md) | 2026-12-13 | acceptée | Un effet activé sans aucune cible n'est pas offert |
+| [0774](0774-l-ordre-des-remplacements-reste-demande-au-joueur-affecte.md) | 2026-12-13 | acceptée | L'ordre des remplacements reste demandé au joueur affecté |
+| [0775](0775-rien-n-est-remplace-a-l-interieur-d-un-remplacement.md) | 2026-12-13 | acceptée | Rien n'est remplacé à l'intérieur d'un remplacement |
+| [0776](0776-le-quick-d-une-legend-du-legends-area-ne-s-active-pas-en-react-step.md) | 2026-12-13 | acceptée | Le {Quick} d'une Legend du Legends area ne s'active pas en React Step |
+| [0777](0777-une-legend-en-go-solo-qui-bloque-n-est-pas-une-unit-qui-bloque.md) | 2026-12-13 | acceptée | Une Legend en {Go Solo} qui bloque n'est pas une Unit qui bloque |
+| [0778](0778-une-legend-ne-paie-son-propre-go-solo-qu-avec-un-sell-tag.md) | 2026-12-13 | acceptée | Une Legend ne paie son propre {Go Solo} qu'avec un Sell Tag |
+| [0779](0779-the-turn-it-s-played-se-lit-du-lag.md) | 2026-12-13 | acceptée | « The turn it's played » se lit du Lag |
+| [0780](0780-while-fighting-ne-vaut-que-pendant-le-fight-step.md) | 2026-12-13 | acceptée | « While fighting » ne vaut que pendant le Fight Step |
+| [0781](0781-le-compteur-d-eddies-de-l-ecran-compte-les-seuls-eddies.md) | 2026-12-13 | acceptée | Le compteur d'€$ de l'écran compte les seuls Eddies |
+| [0782](0782-le-tour-du-cpu-tient-entre-deux-pas-et-joue-ses-gestes-a-1-5.md) | 2026-12-13 | acceptée | Le tour du CPU tient entre deux pas et joue ses gestes à 1,5 |
+| [0783](0783-le-clic-sur-le-plateau-suffit-a-passer-une-animation.md) | 2026-12-13 | acceptée | Le clic sur le plateau suffit à passer une animation |
+| [0784](0784-le-panneau-recoit-la-section-en-jeu-et-son-compte-des-gigs.md) | 2026-12-13 | acceptée | Le panneau reçoit la section « En jeu » et son compte des Gigs |
+| [0785](0785-la-banniere-de-fin-se-ferme-au-clic.md) | 2026-12-13 | acceptée | La bannière de fin se ferme au clic |
+| [0786](0786-la-main-grise-les-cartes-qui-ne-peuvent-pas-repondre-en-react-step.md) | 2026-12-13 | acceptée | La main grise les cartes qui ne peuvent pas répondre en React Step |
+| [0787](0787-la-ligne-du-refus-reste-jusqu-au-prochain-envoi.md) | 2026-12-13 | acceptée | La ligne du refus reste jusqu'au prochain envoi |
+| [0788](0788-un-mot-clef-est-servi-avec-sa-definition-et-sa-regle.md) | 2026-12-13 | acceptée | Un mot-clef est servi avec sa définition et sa règle |
+| [0789](0789-le-lancer-du-cpu-n-a-pas-d-annonce-propre.md) | 2026-12-13 | acceptée | Le lancer du CPU n'a pas d'annonce propre |
+| [0790](0790-une-egalite-des-d20-s-ecrit-egalite-on-relance.md) | 2026-12-13 | acceptée | Une égalité des d20 s'écrit « Égalité · on relance » |
+| [0791](0791-l-apercu-d-un-deck-cyberpunk-montre-ses-trois-legends-en-vignettes.md) | 2026-12-13 | acceptée | L'aperçu d'un deck Cyberpunk montre ses trois Legends en vignettes |
+| [0792](0792-le-message-d-un-envoi-non-abouti-reste-tel-quel.md) | 2026-12-13 | acceptée | Le message d'un envoi non abouti reste tel quel |
+| [0793](0793-l-etat-d-overtime-de-la-barre-du-tour-reste-jaune.md) | 2026-12-13 | acceptée | L'état d'overtime de la barre du tour reste jaune |
+| [0794](0794-les-rouges-connus-hors-cyberpunk-restent-notes.md) | 2026-12-13 | acceptée | Les rouges connus hors Cyberpunk restent notés |
