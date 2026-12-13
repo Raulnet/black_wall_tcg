@@ -13,11 +13,14 @@ use App\Plugin\CyberpunkTCG\Game\Policy\CpuBehaviour;
 use App\Plugin\CyberpunkTCG\Game\Request\Offer;
 use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
+use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkAwaiting;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkBoard;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkCards;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkEffectsView;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkHiddenCards;
+use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkOfferPrices;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkSeatMask;
+use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkSeatReadings;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkStepView;
 use App\Tests\Plugin\CyberpunkTCG\Game\Card\Corpus;
 use App\Tests\Plugin\CyberpunkTCG\Game\Engine\Setups;
@@ -26,9 +29,10 @@ use PHPUnit\Framework\TestCase;
 /**
  * What a seat reads of the effects — cyberpunk E8/4.8: eight whole games of the pure engine with their effects, each
  * list once at each seat (a ring over `Resources/Decks/`, seed 2026), read at every rank by both seats as the routes
- * serve them — the masked state, the masked board, `projection.effects`, `awaiting`, the masked offer and the masked step. No identity of
- * a card hidden to the seat is served, a card an effect shows it is (B12), the queue is the order the engine opens, an
- * answer to an effect says what it answered. Without a base.
+ * serve them — the masked state, the masked board, `projection.effects`, `awaiting`, the masked offer (its prices),
+ * the masked step and, since E9/4.2, `costs`, `cards` and `result`. No identity of a card hidden to the seat is
+ * served, a card an effect shows it is (B12), the queue is the order the engine opens, an answer to an effect says
+ * what it answered. Without a base.
  *
  * The 64 ordered pairs were swept once while the fiche was written: 23 identities were served by a step
  * (`revealed.expired`, `finish_effect`) and the board one (the source of a Power modifier bottom-decked), none since [the floor of a step](../../../../../src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkSeatMask.php#plancher-du-pas).
@@ -114,15 +118,20 @@ final class CyberpunkEffectRequestProjectionTest extends TestCase
     ): int {
         $abilities = $cards->abilities();
         $effects = CyberpunkEffectsView::of($state, $viewer, $abilities);
+        $masked = CyberpunkSeatMask::state($state, $viewer, $abilities);
+        $board = CyberpunkBoard::of($state, $cards->reader(), $abilities);
         $served = [
-            'state' => CyberpunkSeatMask::state($state, $viewer, $abilities),
+            'state' => $masked,
             'effects' => $effects,
-            'board' => CyberpunkSeatMask::board(CyberpunkBoard::of($state, $cards->reader()), $state, $viewer, $abilities),
+            'board' => CyberpunkSeatMask::board($board, $state, $viewer, $abilities),
+            ...CyberpunkSeatReadings::of($state, $viewer, $masked, $cards), // E9/4.2: costs, cards, result
         ];
         if (null !== $offer) {
-            $served['awaiting'] = $offer->toArray()['request'];
+            $request = $offer->toArray()['request'];
+            $served['awaiting'] = CyberpunkAwaiting::of($request, $state, $viewer, $cards->corpus());
             if ($offer->request->seat === $viewer) {
-                $served['legalActions'] = CyberpunkSeatMask::actions($offer, $state, $viewer, $abilities);
+                $prices = new CyberpunkOfferPrices($cards->reader(), $abilities);
+                $served['legalActions'] = CyberpunkSeatMask::actions($offer, $state, $viewer, $abilities, $prices);
                 if ($offer->served) {
                     self::assertSame(
                         array_map(static fn ($action): string => $action->kind->value, $offer->actions),

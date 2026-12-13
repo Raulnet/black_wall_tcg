@@ -96,6 +96,7 @@ final readonly class CyberpunkStepReplay
             CyberpunkStepView::answer($fact, $row->getDecidedBy(), $before, $state, $again->paid, $again->skipped),
             $state,
             $this->cards->reader(),
+            $before,
         );
     }
 

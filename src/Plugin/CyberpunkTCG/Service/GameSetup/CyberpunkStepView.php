@@ -45,7 +45,9 @@ use App\Plugin\CyberpunkTCG\Game\Turn\TurnStep;
  * (the result, when it wins, is in the state); `ready` serves `readied`, the identities readied (8.6.3); `draw` serves
  * `drawn`, the card drawn (8.6.4); `start_of_turn_effects` and `open_main_phase` nothing more than their name.
  *
- * An answer names its seat, its request and rule, its action, who decided (`decidedBy`, `null` for a human) and, for
+ * An answer names its seat, its request, the rule of the action it played (the `rule` its offer served, E9/4.2:
+ * `call_legend` cites 11.14.2.1, not the 8.10 of the Main Phase request — `session_decisions.rule` keeps the
+ * request's), its action, who decided (`decidedBy`, `null` for a human) and, for
  * `use_mulligan`, the hand `returned` on the deck (7.9.3.1) — the first half of the mulligan, whose second half is
  * the step `mulligan_redraw` —, and for `roll_gig` the Gig `rolled`: `{die, value, rank}`, the value it shows in the
  * Gig area and the rank of its draw (8.6.5.2, 8.6.5.3). Nothing here is masked: what a seat sees of it is
@@ -108,7 +110,8 @@ use App\Plugin\CyberpunkTCG\Game\Turn\TurnStep;
  * a Legend an effect calls `revealed.called` `{card, pending}` (11.14), with `skipped` like the gestures;
  * `end_react_step` serves `next`, the step the attack goes on to (`fight` or `steal`, 9.14); `steal_gig` serves
  * `chosen`, the die chosen. The imposed steps serve their `revealed`: `open_react_step` nothing more than its name;
- * `fight` serves `revealed.powers` (`attacker`, `defender`), `revealed.losers`, `revealed.defeated` (`{card, zone,
+ * `fight` serves `fought` — `{attacker, target}`, the attack fought, read in the state before the step since the
+ * attack has ended in the state it leaves (E9/4.2) —, `revealed.powers` (`attacker`, `defender`), `revealed.losers`, `revealed.defeated` (`{card, zone,
  * gears}`), `skipped` (the fight's triggers, a {DEFEATED} not executed) and `pending` (the {DEFEATED} made pending,
  * E8/2.13, B6 `A.pending()` after `A.destroy()`); `open_steal_step` `revealed.power`, `steals` and `toChoose`; `steal`
  * `revealed.stolen` (`{die, owner, value}` each), `skipped` and `pending` (E8/2.18). Everything there is public: the
@@ -183,6 +186,10 @@ final class CyberpunkStepView
             ],
             TurnStep::Fight => [
                 ...$view,
+                'fought' => null === $before->attack ? null : [
+                    'attacker' => $before->attack->attacker,
+                    'target' => $before->attack->target,
+                ],
                 'skipped' => self::skipped($step->skipped),
                 'pending' => self::pending($before, $after),
             ],
@@ -235,7 +242,7 @@ final class CyberpunkStepView
             'kind' => 'answer',
             'seat' => $fact->seat,
             'request' => $fact->kind->value,
-            'rule' => $fact->rule(),
+            'rule' => $fact->action->kind->rule(),
             'actionId' => $fact->action->id,
             'decidedBy' => $decidedBy,
         ];

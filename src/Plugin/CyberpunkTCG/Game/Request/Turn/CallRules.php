@@ -24,6 +24,9 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  */
 final readonly class CallRules implements ActionRules
 {
+    /** 11.14.1: « you pay 1 €$ to flip a face-down Legend face-up ». */
+    public const int COST = 1;
+
     public function __construct(
         private Payment $payment,
         private ActionKind $kind,
@@ -70,7 +73,8 @@ final readonly class CallRules implements ActionRules
             ));
         }
 
-        $cost = $this->gestures?->callCost($state, $seat, 1) ?? 1; // E8/2.23.4: « Call a Legend for free »
+        // E8/2.23.4: « Call a Legend for free »
+        $cost = $this->gestures?->callCost($state, $seat, self::COST) ?? self::COST;
 
         return $this->payment->shortfall($owner, $cost, 'Call a Legend');
     }

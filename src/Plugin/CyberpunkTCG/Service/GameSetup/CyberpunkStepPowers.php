@@ -17,7 +17,8 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
  * <a id="les-powers"></a>
  * - **a card played** (`played`, B3, B5): `powers` = `{played, holder}` — the power of the Unit or Legend played,
  *   `null` for a Gear or a Program; the power of the holder a Gear is equipped to, its Gear counted (the kit's
- *   `A.power(carrier, …)`), `null` for anything else;
+ *   `A.power(carrier, …)`), `null` for anything else; and, the state before the answer given (the routes),
+ *   `holderBefore`, the holder's power before the Gear (E9/4.2: the kit's delta, `holder − holderBefore`);
  * - **an attack declared** (`attack`, B6, « V (10) attaque Screw (7) »): `powers` = `{attacker, target}`, `null` for
  *   the Gig area.
  *
@@ -34,8 +35,12 @@ final class CyberpunkStepPowers
      *
      * @return array<string, mixed>
      */
-    public static function add(array $view, GameState $after, CharacteristicsReader $cards): array
-    {
+    public static function add(
+        array $view,
+        GameState $after,
+        CharacteristicsReader $cards,
+        ?GameState $before = null,
+    ): array {
         $power = new CurrentPower($cards);
         if (isset($view['played']['card']) && null !== $view['played']['zone']) {
             $played = (string) $view['played']['card'];
@@ -44,6 +49,9 @@ final class CyberpunkStepPowers
                 'played' => self::isBody($view['played']['printed'], $cards) ? $power->of($after, $played) : null,
                 'holder' => null === $holder ? null : $power->of($after, (string) $holder),
             ];
+            if (null !== $before) {
+                $view['powers']['holderBefore'] = null === $holder ? null : $power->of($before, (string) $holder);
+            }
         }
         if (isset($view['revealed']['given']['cards'])) {
             $view['powers'] = ['given' => array_combine(

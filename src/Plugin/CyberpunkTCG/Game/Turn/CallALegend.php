@@ -8,6 +8,7 @@ use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
 use App\Plugin\CyberpunkTCG\Game\Effect\EffectEngine;
 use App\Plugin\CyberpunkTCG\Game\Effect\Persistent\Gestures;
 use App\Plugin\CyberpunkTCG\Game\Request\Turn\Board;
+use App\Plugin\CyberpunkTCG\Game\Request\Turn\CallRules;
 use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
@@ -45,7 +46,8 @@ final readonly class CallALegend
             $legendId,
             $seat,
         ));
-        $cost = $this->gestures?->callCost($state, $seat, 1) ?? 1; // E8/2.23.4: « Call a Legend for free »
+        // E8/2.23.4: « Call a Legend for free »
+        $cost = $this->gestures?->callCost($state, $seat, CallRules::COST) ?? CallRules::COST;
         [$owner, $paid] = $this->pay->spend($state->seat($seat), $cost);
         $reached = self::flipped($this->triggering, $state->withSeat($owner), $seat, $legend, $paid);
 

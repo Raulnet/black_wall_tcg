@@ -147,7 +147,7 @@ final readonly class CyberpunkSessionAdvance
                     $answer->state,
                     $answer->paid,
                     $answer->skipped,
-                ), $answer->state, $this->cards->reader()),
+                ), $answer->state, $this->cards->reader(), $state),
                 $state,
                 $answer->state,
             ),

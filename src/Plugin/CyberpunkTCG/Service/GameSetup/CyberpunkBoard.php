@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Service\GameSetup;
 
+use App\Plugin\CyberpunkTCG\Game\Ability\Abilities;
 use App\Plugin\CyberpunkTCG\Game\Card\CardType;
 use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
 use App\Plugin\CyberpunkTCG\Game\Card\CurrentPower;
@@ -19,7 +20,7 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * each Gig and Fixer area with their value and owner, the attack in progress, the overtime, the result are there.
  *
  * <a id="forme"></a>
- * `{seats: [two], attack}`. A seat is `{seat, counts, payable, gigs, streetCred, bodies}`:
+ * `{seats: [two], attack}`. A seat is `{seat, counts, payable, gigs, streetCred, bodies, eddies, dice}`:
  *
  * - `counts` — the number of cards of each of its seven card areas (5.4.4, 5.5.5, 5.7.4, 5.8.3, 5.9, 5.13), public
  *   whatever the seat reading;
@@ -28,15 +29,22 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * - `gigs` and `streetCred` — the count of its Gig area and the sum of their values (5.11.3), `null` without a Gig: the
  *   kit's « Null », distinct from 0 (`cp-anim-kit.html`, primitive 20);
  * - `bodies` — each face-up Unit and Legend of its field and Legends area, in area order: `{id, zone, power,
- *   modifiers, state, lag, gears}` — its current power (3.17.2, [`CurrentPower`](../../Game/Card/CurrentPower.php),
- *   its Gears' power and the effects that modify it included), what modifies it beyond its Gears
+ *   modifiers, state, lag, gears, cannotAttack}` — its current power (3.17.2,
+ *   [`CurrentPower`](../../Game/Card/CurrentPower.php), its Gears' power and the effects that modify it included),
+ *   what modifies it beyond its Gears
  *   ([`CurrentPower::modifiers()`](../../Game/Card/CurrentPower.php#ce-qui-la-modifie), E8/2.15: each `{source, card,
- *   amount, duration}` — the kit's power over the printed one, up or down), its orientation, its Lag, the identities of the Gears equipped to it (11.9.1.3). A face-down card is
- *   no body here: nobody sees it (5.3.1.2, 5.7.4.1), and its place stays in the state.
+ *   amount, duration}` — the kit's power over the printed one, up or down), its orientation, its Lag, the
+ *   identities of the Gears equipped to it (11.9.1.3), and the rule that forbids it to attack
+ *   ([`CyberpunkBoardAttack`](CyberpunkBoardAttack.php#ne-peut-pas-attaquer), E9/4.2). A face-down card is no body
+ *   here: nobody sees it (5.3.1.2, 5.7.4.1), and its place stays in the state;
+ * - `eddies` and `dice` — its ready Eddies and their total, the dice of its fixer and Gig areas with the identifier the
+ *   offers designate and their min / max ([`CyberpunkBoardDice`](CyberpunkBoardDice.php#les-des), E9/4.2).
  *
- * `attack` is `null` out of an attack, otherwise `{attacker, target}`: the current power of the attacking Unit and of
- * the defending one, `null` for the Gig area (9.4.4, 9.4.5) — what the kit writes at the declaration, « V (10) attaque
- * Screw (7) » (B6). Nothing here depends on a card a seat does not see: the same board for both seats.
+ * `attack` is `null` out of an attack, otherwise `{attacker, target, chosen, toSteal}`: the current power of the
+ * attacking Unit and of the defending one, `null` for the Gig area (9.4.4, 9.4.5) — what the kit writes at the
+ * declaration, « V (10) attaque Screw (7) » (B6) —, the Gigs chosen and the Gigs it steals
+ * ([`CyberpunkBoardAttack`](CyberpunkBoardAttack.php#l-attaque), E9/4.2). Nothing here depends on a card a seat does
+ * not see: the same board for both seats.
  */
 final class CyberpunkBoard
 {
@@ -50,21 +58,22 @@ final class CyberpunkBoard
         ZoneKind::Removed,
     ];
 
-    /** @return array{seats: list<array<string, mixed>>, attack: array{attacker: int, target: int|null}|null} */
-    public static function of(GameState $state, CharacteristicsReader $cards): array
+    /**
+     * `$abilities` given (the routes), a body's `cannotAttack` reads the persistent effects; without, only its Lag.
+     *
+     * @return array{seats: list<array<string, mixed>>, attack: array<string, mixed>|null}
+     */
+    public static function of(GameState $state, CharacteristicsReader $cards, ?Abilities $abilities = null): array
     {
         $power = new CurrentPower($cards);
-        $attack = $state->attack;
+        $attack = new CyberpunkBoardAttack($cards, $abilities);
 
         return [
             'seats' => array_map(
-                static fn (SeatState $seat): array => self::seat($state, $seat, $cards, $power),
+                static fn (SeatState $seat): array => self::seat($state, $seat, $cards, $power, $attack),
                 $state->seats,
             ),
-            'attack' => null === $attack ? null : [
-                'attacker' => $power->of($state, $attack->attacker),
-                'target' => null === $attack->target ? null : $power->of($state, $attack->target),
-            ],
+            'attack' => $attack->of($state),
         ];
     }
 
@@ -74,6 +83,7 @@ final class CyberpunkBoard
         SeatState $seat,
         CharacteristicsReader $cards,
         CurrentPower $power,
+        CyberpunkBoardAttack $attack,
     ): array {
         $counts = [];
         foreach (self::COUNTED as $zone) {
@@ -88,9 +98,11 @@ final class CyberpunkBoard
             'gigs' => count($gigs),
             'streetCred' => [] === $gigs ? null : array_sum(array_map(static fn ($die): int => $die->value, $gigs)),
             'bodies' => [
-                ...self::bodies($state, $seat, ZoneKind::Field, $cards, $power),
-                ...self::bodies($state, $seat, ZoneKind::Legends, $cards, $power),
+                ...self::bodies($state, $seat, ZoneKind::Field, $cards, $power, $attack),
+                ...self::bodies($state, $seat, ZoneKind::Legends, $cards, $power, $attack),
             ],
+            'eddies' => CyberpunkBoardDice::eddies($seat),
+            'dice' => CyberpunkBoardDice::of($seat),
         ];
     }
 
@@ -101,6 +113,7 @@ final class CyberpunkBoard
         ZoneKind $zone,
         CharacteristicsReader $cards,
         CurrentPower $power,
+        CyberpunkBoardAttack $attack,
     ): array {
         $area = $seat->cards($zone);
         $bodies = [];
@@ -119,6 +132,7 @@ final class CyberpunkBoard
                     static fn (CardInstance $gear): string => $gear->id,
                     array_filter($area, static fn (CardInstance $gear): bool => $gear->equippedTo === $card->id),
                 )),
+                'cannotAttack' => ZoneKind::Field === $zone ? $attack->cannotAttack($state, $seat->seat, $card) : null,
             ];
         }
 

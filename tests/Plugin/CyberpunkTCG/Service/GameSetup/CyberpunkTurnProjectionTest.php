@@ -111,7 +111,7 @@ final class CyberpunkTurnProjectionTest extends TestCase
         self::assertSame([1, 3], [$one['gigs'], $one['streetCred']]);
         self::assertSame(
             ['id' => 's0-m5', 'zone' => 'field', 'power' => 8, 'modifiers' => [], 'state' => 'ready',
-                'lag' => false, 'gears' => ['s0-m10']],
+                'lag' => false, 'gears' => ['s0-m10'], 'cannotAttack' => null],
             $zero['bodies'][0],
         );
         self::assertSame(
@@ -129,9 +129,9 @@ final class CyberpunkTurnProjectionTest extends TestCase
         $react = self::powered(TurnStates::react());
 
         self::assertSame(
-            ['attacker' => 8, 'target' => null],
+            ['attacker' => 8, 'target' => null, 'chosen' => [], 'toSteal' => 1],
             CyberpunkBoard::of($react, new SlugCharacteristics())['attack'],
-            'the Gig area has no power',
+            'the Gig area has no power; power 8 steals 1 (9.20.1.2, E9/4.2)',
         );
     }
 

@@ -7,6 +7,7 @@ namespace App\Plugin\CyberpunkTCG\Service\GameSetup;
 use App\Plugin\CyberpunkTCG\Game\Ability\Abilities;
 use App\Plugin\CyberpunkTCG\Game\Card\AbilityCharacteristics;
 use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
+use App\Plugin\CyberpunkTCG\Game\Card\TrackedPrintedCorpus;
 
 /**
  * The reader of the cards a session plays with — cyberpunk E8/2.6: the tracked corpus `Cards/cards.json`, the same
@@ -29,6 +30,12 @@ final class CyberpunkCards
     public function abilities(): Abilities
     {
         return $this->read()->abilities();
+    }
+
+    /** The printed corpus itself — a card's name and RAM (E9/4.2). */
+    public function corpus(): TrackedPrintedCorpus
+    {
+        return $this->read()->corpus();
     }
 
     private function read(): AbilityCharacteristics

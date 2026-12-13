@@ -32,6 +32,14 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
  * the effect resolving and its next place, the effect suspended, the cards its instructions show the seat
  * ([`CyberpunkEffectsView`](CyberpunkEffectsView.php#forme), E8/4.8).
  *
+ * **What the screen would otherwise compute** (cyberpunk E9/4.2) — each derived at each reading, never stored: the
+ * price of each action served (`legalActions[].cost`, [`CyberpunkOfferPrices`](CyberpunkOfferPrices.php#le-prix)),
+ * the label of the request for the seat reading and the attack a React Step is about
+ * ([`CyberpunkAwaiting`](CyberpunkAwaiting.php#le-libelle)), the €$ each card of its hand asks, what « Info » shows
+ * of each card it sees and the rule of the end (`costs`, `cards`, `result`,
+ * [`CyberpunkSeatReadings`](CyberpunkSeatReadings.php#lectures)); the board's dice, Eddies, marks and steals are in
+ * `board`.
+ *
  * **Without a seat** (`forSeat: null` — an internal caller, a test, and the Core's routes for an account that holds
  * no seat or a game without a human), the state whole (`masked: false`), the request open whoever it asks, no offer,
  * the step whole.
@@ -47,9 +55,11 @@ final readonly class CyberpunkProjection
     {
         $state = CyberpunkSessionState::read($snapshot);
         $abilities = $this->cards->abilities();
-        $legal = LegalActions::offer($state, $this->cards->reader(), $this->cards->abilities());
+        $legal = LegalActions::offer($state, $this->cards->reader(), $abilities);
         $offer = $legal?->toArray();
         $asked = null !== $legal && null !== $forSeat && $forSeat === $legal->request->seat;
+        $prices = new CyberpunkOfferPrices($this->cards->reader(), $abilities);
+        $served = null === $forSeat ? $state->toArray() : CyberpunkSeatMask::state($state, $forSeat, $abilities);
 
         return [
             'game' => CyberpunkGame::SLUG,
@@ -60,20 +70,22 @@ final readonly class CyberpunkProjection
             'phase' => $state->phase?->value,
             'firstPlayer' => $state->firstPlayer,
             'activeSeat' => $state->activeSeat,
-            'awaiting' => $offer['request'] ?? null,
-            'legalActions' => $asked ? CyberpunkSeatMask::actions($legal, $state, $forSeat, $abilities) : [],
+            'awaiting' => CyberpunkAwaiting::of($offer['request'] ?? null, $state, $forSeat, $this->cards->corpus()),
+            'legalActions' => $asked ? CyberpunkSeatMask::actions($legal, $state, $forSeat, $abilities, $prices) : [],
             'step' => $this->steps->of($session, $snapshot, $state, $forSeat),
             'board' => $this->board($state, $forSeat),
             'effects' => CyberpunkEffectsView::of($state, $forSeat, $abilities),
-            'state' => null === $forSeat ? $state->toArray() : CyberpunkSeatMask::state($state, $forSeat, $abilities),
+            ...CyberpunkSeatReadings::of($state, $forSeat, $served, $this->cards),
+            'state' => $served,
         ];
     }
 
     /** @return array<string, mixed> */
     private function board(GameState $state, ?int $forSeat): array
     {
-        $board = CyberpunkBoard::of($state, $this->cards->reader());
+        $abilities = $this->cards->abilities();
+        $board = CyberpunkBoard::of($state, $this->cards->reader(), $abilities);
 
-        return null === $forSeat ? $board : CyberpunkSeatMask::board($board, $state, $forSeat, $this->cards->abilities());
+        return null === $forSeat ? $board : CyberpunkSeatMask::board($board, $state, $forSeat, $abilities);
     }
 }
