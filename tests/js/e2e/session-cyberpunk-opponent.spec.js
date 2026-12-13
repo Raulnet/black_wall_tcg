@@ -1,16 +1,17 @@
 /*
- * LE TOUR DE L'ADVERSAIRE (cyberpunk E9/5.21, ADR 0739, 0782, 0789). Un point d'une partie de fixture, UN passage de
+ * LE TOUR DE L'ADVERSAIRE (cyberpunk E9/5.21, ADR 0739, 0782, 0789, 0800). Un point d'une partie de fixture, UN passage de
  * tour par scénario : `pass` de `cyberpunk-board` (fiche E9/4.1), la demande `main_phase` au siège 0 ; le joueur passe
  * (`P`), puis le lecteur de pas peint seul la fin de son tour, le tour entier du CPU et le début du sien, jusqu'à la
  * demande `roll_in` au siège 0.
  *
  * Chaque pas peint est relevé dans la page, au moment où son geste est nommé (`data-gesture`) : son rang, le siège du
  * tour servi (`state.activeSeat` relu par `/state` après coup), la barre « L'adversaire joue » dans la Demande et si
- * elle est encore masquée (`cp-landing`, le temps du geste du pas), `data-pace` et la vitesse que la couche lit
- * (`--ca-speed`), l'instant. Aucune assertion ne dépend du nombre de pas d'un tour ni de leur nom : seulement du siège
- * du tour servi, de la demande servie et de la présence d'un geste.
+ * elle est encore masquée (`cp-landing`, le temps du geste du pas), la vitesse que la couche lit (`--ca-speed`) et
+ * la tenue du kit (`--ca-t-hold`), l'instant. Aucune assertion ne dépend du nombre de pas d'un tour ni de leur nom :
+ * seulement du siège du tour servi, de la demande servie et de la présence d'un geste.
  *
- * Trois scénarios : la barre et la vitesse en vrai, la tenue mesurée (borne basse : la tenue du kit à la vitesse posée) ;
+ * Trois scénarios : la barre et la vitesse en vrai (celle du joueur, ADR 0800), la tenue mesurée (borne basse : la tenue
+ * du kit à la vitesse en vigueur) ;
  * le mouvement réduit, où rien ne tient ; le clic sur le plateau qui coupe les tenues.
  */
 
@@ -43,7 +44,7 @@ async function open(page, options = {}) {
             new MutationObserver(() => {
                 const bar = el.querySelector('[data-ask] .ca-wait[data-wait="opponent"]');
                 window.cpPaced.push({ seq: Number(el.dataset.sequence), gesture: el.dataset.gesture ?? '',
-                    pace: el.dataset.pace ?? null, speed: getComputedStyle(el).getPropertyValue('--ca-speed').trim(),
+                    speed: getComputedStyle(el).getPropertyValue('--ca-speed').trim(),
                     hold: getComputedStyle(el).getPropertyValue('--ca-t-hold').trim(), bar: bar !== null,
                     landing: bar?.classList.contains('cp-landing') ?? false,
                     text: bar?.querySelector('.ca-wait__t')?.textContent ?? null, t: performance.now() });
@@ -87,7 +88,7 @@ function restsOf(paced) {
         .map((one) => paced[paced.indexOf(one) + 1].t - one.t);
 }
 
-test('pass : la barre « L\'adversaire joue » pendant le tour du CPU, ses gestes à 1,5, ses pas sans geste tenus',
+test('pass : la barre « L\'adversaire joue » pendant le tour du CPU, ses gestes à la vitesse du joueur, ses pas sans geste tenus',
     async ({ page }) => {
         const { id, start, board } = await open(page);
         expect(start.projection.awaiting).toMatchObject({ seat: 0, kind: 'main_phase' });
@@ -107,25 +108,25 @@ test('pass : la barre « L\'adversaire joue » pendant le tour du CPU, ses geste
 
         const theirs = cpu(paced);
         expect(theirs.length, 'des pas du tour du CPU').toBeGreaterThan(2);
-        // Pendant tout le tour du CPU : la barre, son texte du gabarit, la vitesse « geste adverse rejoué ».
+        // Pendant tout le tour du CPU : la barre, son texte du gabarit ; ses gestes à la vitesse de ceux du joueur.
+        const speed = mine(paced)[0].speed;
+        expect(Number(speed || '1')).toBe(1);
         for (const one of theirs) {
-            expect(one, `rang ${one.seq}`).toMatchObject({ bar: true, text, pace: 'opponent', speed: '1.5' });
+            expect(one, `rang ${one.seq}`).toMatchObject({ bar: true, text, speed });
         }
-        // Hors de lui (la fin du tour du joueur, le début du sien) : ni barre ni vitesse posée — sauf, au premier pas
+        // Hors de lui (la fin du tour du joueur, le début du sien) : pas de barre — sauf, au premier pas
         // qui rend le tour au joueur, la barre du pas d'avant remise le temps de se retirer (`waitFor(…, false)`).
         const leaving = paced[paced.indexOf(theirs[theirs.length - 1]) + 1];
         for (const one of mine(paced)) {
-            expect(one, `rang ${one.seq}`).toMatchObject({ bar: one === leaving, pace: null });
-            expect(Number(one.speed), `rang ${one.seq}`).toBe(1);
+            expect(one, `rang ${one.seq}`).toMatchObject({ bar: one === leaving, speed });
         }
         // Le premier pas du tour du CPU (sa bannière) : la barre peinte, masquée le temps du geste.
         expect(theirs[0]).toMatchObject({ gesture: 'turn', landing: true });
         // Elle part quand le tour revient au joueur : le dernier état peint ne la porte plus.
         await expect(board.locator('[data-wait="opponent"]')).toHaveCount(0);
-        await expect(board).not.toHaveAttribute('data-pace', /./);
 
-        // La tenue, mesurée : la tenue du kit (`--ca-t-hold`) à la vitesse posée, borne basse.
-        const hold = parseFloat(theirs[0].hold) * 1.5;
+        // La tenue, mesurée : la tenue du kit (`--ca-t-hold`) à la vitesse en vigueur (1), borne basse.
+        const hold = parseFloat(theirs[0].hold) * Number(speed || '1');
         const rests = restsOf(paced);
         expect(rests.length, 'des pas du CPU sans geste').toBeGreaterThan(0);
         for (const ms of rests) {
@@ -141,11 +142,11 @@ test('pass, mouvement réduit : la barre pendant le tour du CPU, aucune tenue', 
     const theirs = cpu(paced);
     expect(theirs.length).toBeGreaterThan(2);
     for (const one of theirs) {
-        expect(one, `rang ${one.seq}`).toMatchObject({ bar: true, pace: 'opponent' });
+        expect(one, `rang ${one.seq}`).toMatchObject({ bar: true });
     }
     const rests = restsOf(paced);
     expect(rests.length).toBeGreaterThan(0);
-    const hold = parseFloat(theirs[0].hold) * 1.5;
+    const hold = parseFloat(theirs[0].hold);
     for (const ms of rests) {
         expect(ms, 'aucune tenue').toBeLessThan(hold / 2);
     }
@@ -166,7 +167,7 @@ test('pass : le clic sur le plateau pendant le tour du CPU coupe ses tenues', as
         }
         clicking = false;
     });
-    const hold = parseFloat(cpu(paced)[0].hold) * 1.5;
+    const hold = parseFloat(cpu(paced)[0].hold);
     const rests = restsOf(paced);
     expect(rests.length).toBeGreaterThan(0);
     for (const ms of rests) {

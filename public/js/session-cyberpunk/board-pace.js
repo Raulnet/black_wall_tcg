@@ -1,5 +1,5 @@
 /*
- * LE TOUR DE L'ADVERSAIRE, LU DANS CE QUE LE SERVEUR SERT — cyberpunk E9/5.21 (ADR 0739, 0782, 0789). Logique PURE,
+ * LE TOUR DE L'ADVERSAIRE, LU DANS CE QUE LE SERVEUR SERT — cyberpunk E9/5.21 (ADR 0739, 0782, 0789, 0800). Logique PURE,
  * sans DOM.
  *
  * « C'est le tour du CPU » ne se calcule pas : il se LIT dans la projection servie au siège qui regarde —
@@ -14,9 +14,9 @@
  *
  * Trois lectures en découlent :
  *
- *   - `opponentTurnOf()` : la barre « L'adversaire joue » du kit (`waitFor`, primitive 24) est-elle peinte ? La même
- *     lecture pose la vitesse « geste adverse rejoué » (`--ca-speed: 1.5`, guide §3) sur le plateau (`data-pace`,
- *     `cp-board.css`) : les gestes dessinés de ses pas jouent à 1,5, ceux du joueur à la vitesse de la page ;
+ *   - `opponentTurnOf()` : la barre « L'adversaire joue » du kit (`waitFor`, primitive 24) est-elle peinte ? Les gestes
+ *     dessinés de ses pas jouent à la vitesse de la page, celle du joueur (ADR 0800, écart nommé au guide §3 qui donne
+ *     1,5 au « geste adverse rejoué ») ;
  *   - `opponentWaitHtml()` : la barre, son texte celui du gabarit (`ask.opponent_turn`) ;
  *   - `restOf()` : un pas du CPU sans geste dessiné tient-il (`--ca-t-hold`, ADR 0782) avant le suivant ? Le lecteur de
  *     pas tient alors le temps que la page lui donne ; le mouvement réduit n'en donne aucun.

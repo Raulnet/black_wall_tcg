@@ -1,5 +1,5 @@
 /*
- * Le tour de l'adversaire (cyberpunk E9/5.21, ADR 0739, 0782, 0789) : les lectures pures de `board-pace.js` sur les
+ * Le tour de l'adversaire (cyberpunk E9/5.21, ADR 0739, 0782, 0789, 0800) : les lectures pures de `board-pace.js` sur les
  * projections que `/state` sert au compte `player` (`fixtures/cyberpunk-projections.json`), et la tenue du lecteur de
  * pas (`board-advance.js`) — tenue sous le jeton du pas, coupée par `skip()`, absente quand `rest()` rend 0.
  *
@@ -71,7 +71,7 @@ test('opponentWaitHtml : la barre du kit, son texte celui du gabarit ; la Demand
 
 test('restOf : un pas du tour adverse sans geste tient ; un geste dessiné ou le tour du joueur, non', () => {
     assert.equal(restOf(cpuTurn(), false), true);
-    assert.equal(restOf(cpuTurn(), true), false, 'un geste nommé joue à 1,5 et ne tient pas en plus');
+    assert.equal(restOf(cpuTurn(), true), false, 'un geste nommé ne tient pas en plus');
     assert.equal(restOf(point('cyberpunk-turn/end-of-turn'), false), false, 'le tour du joueur');
     assert.equal(restOf(point('cyberpunk-turn/react'), false), false, 'la demande au joueur');
     assert.equal(restOf(cpuTurn(), false, false), false, 'une lecture');
