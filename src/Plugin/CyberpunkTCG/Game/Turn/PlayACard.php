@@ -185,7 +185,7 @@ final readonly class PlayACard
 
         $entered = ActionKind::PlayProgram === $kind ? [] : [$revealed];
         $reached = $this->triggering->reach($state->withSeat($owner), SkippedGenre::Play, $entered);
-        $played = $this->triggering->seen($reached->state, $id) ?? new Seen($id, $card->card, $seat);
+        $played = $this->triggering->seen($reached->state, $id) ?? new Seen($id, $card->card, $seat, zone: ZoneKind::Field);
         $reached = $reached->then($this->events($reached->state, $seat, $played, $paid));
 
         return new Played($reached->closed(), $paid, [...$reached->skipped, ...$this->skipped($revealed, $printed)]);

@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Plugin\CyberpunkTCG\Game\Effect\Event;
 
 use App\Plugin\CyberpunkTCG\Game\Ability\AbilityTrigger;
+use App\Plugin\CyberpunkTCG\Game\Card\Characteristics;
 use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
 use App\Plugin\CyberpunkTCG\Game\State\Effect\Binding;
+use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
 
 /**
  * <a id="entendre"></a>
@@ -192,10 +194,23 @@ final readonly class EventMatch
         $own = array_map(strtolower(...), $printed->tags);
 
         return self::allied($node, $piece->seat, $listener->seat)
-            && ([] === $types || \in_array(strtolower($printed->type->value), $types, true))
+            && ([] === $types || self::typed($types, $printed, $piece->zone))
             && ([] === $tags || [] !== array_intersect($tags, $own))
             && self::coloured($node, $printed->color)
             && (!\in_array('equipped', (array) ($node['states'] ?? []), true) || $piece->equipped);
+    }
+
+    /**
+     * <a id="une-legend-du-field"></a>
+     * E8/2.23.9: one of the types named, a Legend of the field being also a Unit (4.2.1, ADR 0802) — « When a friendly
+     * Unit uses {Blocker} » hears a Legend on {Go Solo} that blocks, never a Legend of the Legends area.
+     *
+     * @param array<mixed> $types
+     */
+    private static function typed(array $types, Characteristics $printed, ?ZoneKind $zone): bool
+    {
+        return \in_array(strtolower($printed->type->value), $types, true)
+            || (\in_array('unit', $types, true) && null !== $zone && $printed->isUnitIn($zone));
     }
 
     /**

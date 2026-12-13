@@ -11,8 +11,9 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
 
 /**
  * A piece as it WAS when an event happened to it — cyberpunk E8/2.18, 10.10.1: its identity and printed card, the seat
- * that controlled it, whether a Gear was equipped to it, its Power there. A defeated Unit is read here before it moved
- * (« a friendly equipped Unit is defeated »: its Gears are no longer equipped in the trash, 11.6.3.1).
+ * that controlled it, whether a Gear was equipped to it, its Power there, and the area it stood in — a Legend of the field
+ * is also a Unit (4.2.1, E8/2.23.9). A defeated Unit is read here before it moved (« a friendly equipped Unit is
+ * defeated »: its Gears are no longer equipped in the trash, 11.6.3.1).
  */
 final readonly class Seen
 {
@@ -22,6 +23,7 @@ final readonly class Seen
         public int $seat,
         public bool $equipped = false,
         public ?int $power = null,
+        public ?ZoneKind $zone = null,
     ) {
     }
 
@@ -45,7 +47,7 @@ final readonly class Seen
             $board = ZoneKind::Field === $zone || ZoneKind::Legends === $zone;
             $power = $board ? (new CurrentPower($cards))->of($state, $id) : null;
 
-            return new self($id, $card->card, $seat->seat, $equipped, $power);
+            return new self($id, $card->card, $seat->seat, $equipped, $power, $zone);
         }
 
         return null;

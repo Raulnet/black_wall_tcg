@@ -7,7 +7,6 @@ namespace App\Plugin\CyberpunkTCG\Game\Effect\Restriction;
 use App\Plugin\CyberpunkTCG\Game\Ability\Abilities;
 use App\Plugin\CyberpunkTCG\Game\Ability\Effect;
 use App\Plugin\CyberpunkTCG\Game\Card\AbilityCharacteristics;
-use App\Plugin\CyberpunkTCG\Game\Card\CardType;
 use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
 use App\Plugin\CyberpunkTCG\Game\Effect\Paths;
 use App\Plugin\CyberpunkTCG\Game\Effect\Persistent\PersistentForms;
@@ -184,9 +183,9 @@ final readonly class Restrictions
             if ($card->id !== $id) {
                 continue;
             }
-            $type = $this->cards->characteristics($card->card)->type;
-            $types = [strtolower($type->value)];
-            if (CardType::Legend === $type && ZoneKind::Field === $zone) {
+            $read = $this->cards->characteristics($card->card);
+            $types = [strtolower($read->type->value)];
+            if ($read->isUnitIn($zone)) {
                 $types[] = 'unit'; // 4.2.1: a Legend of the field is both a Unit and a Legend
             }
 

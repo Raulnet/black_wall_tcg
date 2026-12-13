@@ -94,7 +94,11 @@ CARTE du corpus suivi (`TrackedPrintedCorpus::printed()`, `Card\CorpusCharacteri
 imprime un texte, l'effet sauté et compté du palier B
 ([ADR 0692](../../../../../docs/adr/0692-le-palier-b-joue-chaque-carte-son-effet-saute-et-compte.md)), un `{CALL}`
 (11.22.1), un `{PLAY}` (11.24.1) et les déclencheurs d'une attaque (`Card\Trigger`).
-`Characteristics::isUnitIn()` dit qu'une Legend est aussi une Unit sur le field (4.2.1). Une carte inconnue, ou que le
+`Characteristics::isUnitIn()` dit qu'une Legend est aussi une Unit sur le field (4.2.1) : tout texte de carte qui dit
+« Unit » le lit là — cible, compte, interdiction, persistant, remplacement et déclencheur écrit en clair, la pièce d'un
+événement portant sa zone ([`EventMatch`](../../Game/Effect/Event/EventMatch.php#une-legend-du-field),
+[ADR 0802](../../../../../docs/adr/0802-une-legend-sur-le-field-est-aussi-une-unit.md)) ; une Legend du Legends area
+n'en est pas une, et une Legend du field reste une Legend (FAQ A13). Une carte inconnue, ou que le
 corpus ne sait pas décrire (un cinquième type, un coût nul hors d'une Legend, une Unit ou un Gear sans Power), lève en
 la nommant quand un tour la lit ; le corpus se charge quand même, une liste restant lisible.
 **La Power courante n'est jamais stockée** : `CurrentPower::of($state, $id)` la dérive à chaque lecture, la Power

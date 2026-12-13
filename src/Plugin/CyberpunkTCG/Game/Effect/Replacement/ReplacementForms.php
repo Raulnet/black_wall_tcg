@@ -7,7 +7,6 @@ namespace App\Plugin\CyberpunkTCG\Game\Effect\Replacement;
 use App\Plugin\CyberpunkTCG\Game\Ability\AbilityLine;
 use App\Plugin\CyberpunkTCG\Game\Ability\Effect;
 use App\Plugin\CyberpunkTCG\Game\Ability\EffectKind;
-use App\Plugin\CyberpunkTCG\Game\Card\CardType;
 use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 
@@ -133,7 +132,7 @@ final class ReplacementForms
 
             return null !== $action->actor && null !== $action->die
                 && self::side($actor, $controller, $state->controllerOf($action->actor))
-                && CardType::Unit === self::type($state, $cards, $action->actor);
+                && self::isUnit($state, $cards, $action->actor);
         }
         $target = self::fields($event['target'] ?? null);
         if ('this' === ($target['ref'] ?? null)) {
@@ -141,7 +140,7 @@ final class ReplacementForms
         }
 
         return null !== $action->card && self::side($target, $controller, $action->seat)
-            && CardType::Unit === self::type($state, $cards, $action->card);
+            && self::isUnit($state, $cards, $action->card);
     }
 
     /** @param array<string, mixed> $target « this Unit » of a Gear's line, or « a friendly / rival Unit » */
@@ -168,17 +167,22 @@ final class ReplacementForms
         return null !== $seat && ('friendly' === ($node['allegiance'] ?? null)) === ($seat === $controller);
     }
 
-    private static function type(GameState $state, CharacteristicsReader $cards, string $id): ?CardType
+    /** E8/2.23.9: whether the piece `$id` is a Unit where it stands — a Legend of the field also is (4.2.1). */
+    private static function isUnit(GameState $state, CharacteristicsReader $cards, string $id): bool
     {
         foreach ($state->seats as $seat) {
-            foreach ($seat->allCards() as $card) {
+            $zone = $seat->zoneOf($id);
+            if (null === $zone) {
+                continue;
+            }
+            foreach ($seat->cards($zone) as $card) {
                 if ($card->id === $id) {
-                    return $cards->characteristics($card->card)->type;
+                    return $cards->characteristics($card->card)->isUnitIn($zone);
                 }
             }
         }
 
-        return null;
+        return false;
     }
 
     /** @return array<string, mixed> */
