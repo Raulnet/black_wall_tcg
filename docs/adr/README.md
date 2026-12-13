@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**730 ADR.**
+**731 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -736,3 +736,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0804](0804-la-demande-garde-le-texte-servi-pendant-le-tour-du-cpu.md) | 2026-12-13 | acceptée | La Demande garde le texte servi pendant le tour du CPU |
 | [0805](0805-les-deux-cartes-de-burn-bright-attendent-leurs-regles.md) | 2026-12-13 | acceptée | Les deux cartes de Burn Bright attendent leurs règles |
 | [0806](0806-les-deux-cartes-de-burn-bright-s-importent-avec-leur-set-sans-etre-jouables.md) | 2026-12-13 | acceptée | Les deux cartes de Burn Bright s'importent avec leur Set, sans être jouables |
+| [0807](0807-les-deux-cartes-de-burn-bright-sont-interdites-par-la-banlist.md) | 2026-12-13 | acceptée | Les deux cartes de Burn Bright sont interdites par la banlist |
