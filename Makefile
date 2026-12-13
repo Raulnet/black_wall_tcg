@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop build-native db db-reset db-diff db-update docker-logs game-create card-thumbnails onepiece-game-create onepiece-cards-import onepiece-decks-import cyberpunk-game-create cyberpunk-decks-import cyberpunk-game-init cyberpunk-game-measure cyberpunk-game-measure-check cyberpunk-cards-fetch cyberpunk-cards-import cyberpunk-ast-census cyberpunk-keywords-discover cyberpunk-ast-generate cyberpunk-ast-report cyberpunk-ast-coverage cyberpunk-ast-coverage-check cyberpunk-engine-coverage cyberpunk-engine-coverage-check rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-memory test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-index deck-index-check deck-analyse deck-baseline deck-position kpi-coverage scenario-agreement effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover onepiece-keywords-discover onepiece-keywords-long-forms onepiece-ast-census onepiece-ast-generate onepiece-ast-report onepiece-ast-coverage onepiece-ast-coverage-check onepiece-ast-ledger onepiece-ast-verify onepiece-index-build onepiece-interactions-report onepiece-faq-fetch onepiece-faq onepiece-game-draft onepiece-game-skipped onepiece-draft-measure onepiece-engine-coverage onepiece-step-closure keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full js-e2e-onepiece e2e-server e2e-server-stop onepiece-human-closure
+.PHONY: help start stop build-native db db-reset db-diff db-update docker-logs game-create card-thumbnails onepiece-game-create onepiece-cards-import onepiece-decks-import cyberpunk-game-create cyberpunk-decks-import cyberpunk-game-init cyberpunk-game-measure cyberpunk-game-measure-check cyberpunk-cards-fetch cyberpunk-cards-import cyberpunk-ast-census cyberpunk-keywords-discover cyberpunk-ast-generate cyberpunk-ast-report cyberpunk-ast-coverage cyberpunk-ast-coverage-check cyberpunk-engine-coverage cyberpunk-engine-coverage-check rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-memory test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-index deck-index-check deck-analyse deck-baseline deck-position kpi-coverage scenario-agreement effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover onepiece-keywords-discover onepiece-keywords-long-forms onepiece-ast-census onepiece-ast-generate onepiece-ast-report onepiece-ast-coverage onepiece-ast-coverage-check onepiece-ast-ledger onepiece-ast-verify onepiece-index-build onepiece-interactions-report onepiece-faq-fetch onepiece-faq onepiece-game-draft onepiece-game-skipped onepiece-draft-measure onepiece-engine-coverage onepiece-step-closure keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full js-e2e-onepiece js-e2e-cyberpunk e2e-server e2e-server-stop onepiece-human-closure
 
 GAME ?= riftbound
 # Les quatre domaines de `phpunit.dist.xml`, listés ici parce que `test-suites-check` les
@@ -753,6 +753,7 @@ E2E_PORT ?= 8001
 E2E_PARALLEL_PORT ?= 8002
 WORKERS ?= 4
 E2E_ONEPIECE_FILES ?= session-onepiece- session-new-onepiece
+E2E_CYBERPUNK_FILES ?= session-cyberpunk-
 # Les guillemets sont OBLIGATOIRES partout où elle est passée : le `&` de la chaîne de connexion
 # mettrait sinon la commande en arrière-plan du shell de `make`.
 E2E_DATABASE_URL ?= postgresql://black_wall_tcg:black_wall_tcg@database:5432/$(E2E_DB)?serverVersion=16&charset=utf8
@@ -1128,6 +1129,22 @@ js-e2e-onepiece: ## Run the One Piece board parcours in parallel (WORKERS=4 by d
 	HOST_UID=$(JS_UID) HOST_GID=$(JS_GID) docker compose run --rm -e E2E_BASE_URL=http://php:$(E2E_PARALLEL_PORT) node \
 		npx playwright test --workers=$(WORKERS) --output=/app/var/e2e-parallel/test-results \
 		$(E2E_ONEPIECE_FILES) $(ARGS)
+
+## js-e2e-cyberpunk: The Cyberpunk board parcours, WORKERS at a time (4 by default) — cyberpunk E9/3.1, ADR 0665
+# La forme de `js-e2e-onepiece` sans en partager une ligne (ADR 0064) : les fichiers `session-cyberpunk-*.spec.js`, pris
+# par MOTIF, joués à `WORKERS` workers contre un `php -S` à autant de processus sur `E2E_PARALLEL_PORT`, devant la MÊME
+# base e2e. Chaque scénario part d'un point d'une partie de fixture, la copie de SON worker (`_cyberpunk-fixture.js`) :
+# `db-e2e` en écrit `E2E_FIXTURE_COPIES` (= `WORKERS`). Le serveur est redémarré à chaque passage, comme pour One Piece.
+# `make js-e2e-cyberpunk E2E_CYBERPUNK_FILES=session-cyberpunk-board WORKERS=1 ARGS=--headed`.
+js-e2e-cyberpunk: ## Run the Cyberpunk board parcours in parallel (WORKERS=4 by default; needs `make start` + `make db-e2e`)
+	@$(MAKE) --no-print-directory e2e-server-stop E2E_PORT=$(E2E_PARALLEL_PORT)
+	@docker compose exec -d -e DATABASE_URL="$(E2E_DATABASE_URL)" -e PHP_CLI_SERVER_WORKERS=$(WORKERS) \
+		php php -S 0.0.0.0:$(E2E_PARALLEL_PORT) -t public
+	@docker compose exec -T php bash -c 'for i in $$(seq 1 60); do (exec 3<>/dev/tcp/127.0.0.1/$(E2E_PARALLEL_PORT)) >/dev/null 2>&1 && exit 0; sleep 0.25; done; exit 1' \
+		&& echo "e2e-server : démarré sur $(E2E_PARALLEL_PORT), $(WORKERS) processus, base $(E2E_DB)"
+	HOST_UID=$(JS_UID) HOST_GID=$(JS_GID) docker compose run --rm -e E2E_BASE_URL=http://php:$(E2E_PARALLEL_PORT) node \
+		npx playwright test --workers=$(WORKERS) --output=/app/var/e2e-parallel/test-results \
+		$(E2E_CYBERPUNK_FILES) $(ARGS)
 
 ## js: The two cheap JS stages — syntax then unit tests
 js: js-check js-test ## Syntax-check and unit-test the JS, without a browser

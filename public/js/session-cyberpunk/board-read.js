@@ -1,0 +1,81 @@
+/*
+ * LA LECTURE DE `GET /api/sessions/{id}/state` POUR LE PLATEAU CYBERPUNK — cyberpunk E9/3.1. Logique PURE, sans DOM.
+ *
+ * C'est le SEUL module qui connaît la forme de la réponse : il la réduit à un modèle (deux côtés, leurs zones, leurs
+ * comptes) que les modules de zone dessinent sans relire la réponse. La forme est celle de la projection d'un siège
+ * (`CyberpunkProjection`, fiche E8/4.6 « La forme de la projection d'un tour ») :
+ *
+ *   - il ne lit QUE `data.projection` — l'état masqué du siège (`projection.state`) et le plateau (`projection.board`) ;
+ *     `data.state`, l'état brut que le Core sert à côté pour le rejeu (ADR 0012), n'est jamais lu ;
+ *   - le siège qui regarde est celui que la projection nomme (`projection.viewer`) ; il est en bas, l'autre en haut ;
+ *     sans siège (un compte qui n'en tient aucun), le siège 0 est en bas et AUCUNE main n'est peinte de face ;
+ *   - il RECOPIE : un compte, un Street Cred, une Power courante, une orientation, un Lag sont lus dans `board`, jamais
+ *     recomptés ni recalculés (`.agent/plateau.md`) ; une clef absente sort en `null`, jamais en `0`.
+ */
+
+const ZONES = ['hand', 'deck', 'field', 'legends', 'eddies', 'trash', 'fixer', 'gig', 'removed'];
+
+export const PHASES = ['start', 'main', 'end'];
+
+const list = (value) => (Array.isArray(value) ? value : []);
+
+/** Les corps d'un siège (`board.seats[].bodies`) par identité de carte. */
+function bodiesById(bodies) {
+    return Object.fromEntries(list(bodies).map((body) => [body.id, body]));
+}
+
+function readSeat(seat, board) {
+    const zones = Object.fromEntries(ZONES.map((zone) => [zone, list(seat?.zones?.[zone])]));
+
+    return {
+        seat: seat?.seat ?? board?.seat ?? null,
+        zones,
+        counts: board?.counts ?? null,
+        payable: board?.payable ?? null,
+        gigs: board?.gigs ?? null,
+        streetCred: board?.streetCred ?? null,
+        bodies: bodiesById(board?.bodies),
+    };
+}
+
+/**
+ * @param {object} data le `data` de la réponse de `/state`
+ * @returns {object|null} le modèle du plateau, `null` sans projection (un jeu que le plugin ne sait pas projeter)
+ */
+export function readBoard(data) {
+    const projection = data?.projection ?? null;
+    if (!projection || !projection.state) {
+        return null;
+    }
+    const state = projection.state;
+    const boardSeats = list(projection.board?.seats);
+    const seats = list(state.seats).map((seat) => readSeat(seat, boardSeats.find((b) => b.seat === seat.seat)));
+    const viewer = Number.isInteger(projection.viewer) ? projection.viewer : null;
+    const bottom = viewer ?? 0;
+
+    return {
+        sequence: projection.sequence ?? data.sequence ?? null,
+        viewer,
+        bottom,
+        top: bottom === 0 ? 1 : 0,
+        turn: projection.turn ?? null,
+        phase: PHASES.includes(projection.phase) ? projection.phase : null,
+        activeSeat: projection.activeSeat ?? null,
+        awaiting: projection.awaiting ?? null,
+        overtime: state.overtime ?? null,
+        result: state.result ?? null,
+        seats,
+    };
+}
+
+/** Le côté d'un siège : `p1` en bas (le siège qui regarde), `p2` en haut — le vocabulaire de l'épreuve. */
+export function sideOf(model, seat) {
+    return seat === model.bottom ? 'p1' : 'p2';
+}
+
+/** Le siège d'un côté du plateau, ou `null` s'il n'est pas servi. */
+export function seatAt(model, side) {
+    const seat = side === 'p1' ? model.bottom : model.top;
+
+    return model.seats.find((s) => s.seat === seat) ?? null;
+}

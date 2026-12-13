@@ -59,14 +59,10 @@
    - .cp-fit (le plateau, barre du tour comprise) est une scène de 884 px de haut mise à l'échelle sur la hauteur
      (--k = hauteur / 884) ; sa largeur suit le cadre, le field absorbe la différence.
    - la sidebar garde sa taille en pixels réels ; elle ne fait que rétrécir (zoom --ks ≤ 1) sur un petit écran.
-   Le script cp-fit pose --k, --ks et la largeur de la scène. Dans le BO (templates/session/cyberpunk_tcg/play.html.twig)
-   le plateau est rendu dans le body du layout commun, qui n'a pas de hauteur : sans le garde-fou ci-dessous,
-   height:100% de .cp-game se résout en auto et tout le plateau collapse (écran noir). Le cp-fit est assuré par
-   board.js (pose --k sur .cp-fit), la largeur de la scène vaut 100% du cadre. */
-html:has(.cp-night), body:has(.cp-night) { height: 100%; margin: 0 }
+   Le script cp-fit pose --k, --ks et la largeur de la scène. */
 .cp-game { box-sizing: border-box; position: relative; display: flex; gap: 8px; width: 100%; height: 100%; padding: 8px; background: var(--cp-bg) }
 .cp-fit { position: relative; flex: 1 1 0; min-width: 0; overflow: hidden }
-.cp-fit > .cp-main { position: absolute; left: 0; top: 0; width: 100%; height: 884px; transform: scale(var(--k, 1)); transform-origin: 0 0 }
+.cp-fit > .cp-main { position: absolute; left: 0; top: 0; height: 884px; transform: scale(var(--k, 1)); transform-origin: 0 0 }
 .cp-game[data-side="left"] { flex-direction: row-reverse }
 .cp-main { display: flex; flex-direction: column; gap: 8px }
 

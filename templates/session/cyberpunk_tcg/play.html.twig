@@ -1,86 +1,148 @@
 {% extends 'base.html.twig' %}
 
 {#
-    PLATEAU CYBERPUNK TCG — V7.1/V7.3 (Human vs CPU).
-    Structure HTML reprise du kit `.local/design/cyberpunk/cp-board-kit.html` (classes cp-*),
-    remplie dynamiquement par board.js depuis GET /api/sessions/{id}/state.
-    Animations: cp-anim.js / cp-anim-kit.html.
+    LA PAGE DE PARTIE CYBERPUNK — cyberpunk E9/3.1 (ADR 0708). Résolue par `SessionController::playTemplateOf()`
+    (`session/{slug}/play.html.twig`), sans changement du contrôleur. Elle PEINT et n'envoie rien.
+
+    La disposition est celle de l'épreuve `cp-board-kit.html` (le kit fait foi, `.local/design/cyberpunk/`) ; le design
+    est la couche Night City recopiée à l'octet sous `public/cyberpunk/night-city/` (thème, polices, dos de carte), posée
+    sur un conteneur `.cp-night`. Ce que la page ajoute vit dans sa propre feuille, `/css/cp-board.css`. Hors du shell
+    de la plateforme : pas de barre de navigation, le plateau tient la fenêtre.
+
+    Aucun état dans le HTML (`.agent/routing.md`) : `session-cyberpunk/board.js` lit `GET /api/sessions/{id}/state` et
+    remplit les zones depuis la PROJECTION du siège. Ce que le HTML porte est ce que la projection ne nomme pas :
+
+      - `data-cards`, le catalogue IMPRIMÉ du corpus entier du jeu — une entrée par carte (son impression par défaut),
+        clefée par le slug que l'état sert (`card`), le `externalId` du corpus moins son préfixe `cb-` (154 cartes sur
+        154 le vérifient, `Cards/cards.json`) : nom, image, type, couleur, coût, Power, Sell Tag. Le CORPUS ENTIER et non
+        les deux listes de la partie, pour que la page ne charge rien de la liste adverse — ni ses Legends face cachée,
+        ni sa main ;
+      - `data-texts`, les textes du plateau (en français, la langue de l'épreuve ; le plateau n'a pas encore de pool de
+        traduction, nommé dans la fiche), chaque trou laissé tel quel (`{n}`) pour que le JS le remplisse.
+
+    Le siège qui regarde n'est pas porté ici : la projection le sert (`projection.viewer`).
 #}
 
 {% block title %}Cyberpunk TCG — Partie #{{ session.id }}{% endblock %}
 
 {% block stylesheets %}
-    <link href="/design/cyberpunk/theme-cp-night.css" rel="stylesheet">
-    <link href="/design/cyberpunk/cp-anim.css" rel="stylesheet">
+    <link href="/cyberpunk/night-city/theme-cp-night.css" rel="stylesheet">
+    {# La feuille de la page, APRÈS la couche qu'elle complète sans l'éditer : polices, dos, cadre, variables. #}
+    <link href="/css/cp-board.css" rel="stylesheet">
 {% endblock %}
 
 {% block body %}
-    <div class="cp-night cp-game cp-board"
-         id="game"
-         data-side="right"
-         data-session-id="{{ session.id }}"
-         data-state-url="{{ path('api_session_state', {id: session.id}) }}"
-         data-advance-url="{{ path('api_session_advance', {id: session.id}) }}"
-         data-action-url="{{ path('api_session_action', {id: session.id}) }}">
-        <div class="cp-fit">
-            <div class="cp-main">
-                {# Barre de tour #}
-                <header class="cp-turnbar" data-k="turnbar">
-                    <div class="cp-banner" hidden style="background:#ff2d78; color:#000; padding:4px 8px; font-weight:bold;"></div>
-                    <div class="cp-mulligan" hidden style="color:#888; font-size:0.85em;"></div>
-                    <span class="cp-roll-d20" style="display:block; font-size: 0.85em; color: #888;"></span>
-                    <span class="cp-turnbar__n">TOUR <span class="cp-turn-num">0</span></span>
-                    <span class="cp-turnbar__who">Vous jouez</span>
-                    <span class="cp-phases" data-k="phases">
-                        <span class="cp-phase cp-phase-start">START</span>
-                        <span class="cp-phase cp-phase-main">MAIN</span>
-                        <span class="cp-phase cp-phase-end">END OF TURN</span>
-                    </span>
-                </header>
+    {% set cards = {} %}
+    {% for card in game.cards|filter(card => card.defaultPrinting) %}
+        {% set printed = card.characteristics %}
+        {% set cards = cards|merge({ (printed.externalId|slice(3)): {
+            name: card.name,
+            image: card.imgUrl,
+            type: printed.cardType,
+            color: printed.color ? printed.color|lower : null,
+            cost: printed.cost,
+            power: printed.power,
+            sell: printed.eddiable,
+        } }) %}
+    {% endfor %}
+    {% set texts = {
+        'board.error': "Le plateau n'a pas pu lire l'état de la partie.",
+        'board.aria': 'Plateau de la partie',
+        'tools.aria': 'Outils de la partie',
+        'tools.label': 'outils',
+        'card.facedown': 'Carte face cachée',
+        'card.legend_facedown': 'Legend face cachée',
+        'mark.lag': 'LAG',
+        'zone.fixer': 'Fixer',
+        'zone.fixer_p1': 'Votre fixer area : dés pas encore lancés',
+        'zone.fixer_p2': 'Fixer area adverse : dés pas encore lancés',
+        'zone.field': 'Field',
+        'zone.field_p1': 'Votre field',
+        'zone.field_p2': 'Field adverse',
+        'zone.deck': 'Deck',
+        'zone.deck_p1': 'Votre deck : {n} cartes',
+        'zone.deck_p2': 'Deck adverse : {n} cartes',
+        'zone.trash': 'Trash',
+        'zone.trash_p1': 'Votre trash : {n} cartes',
+        'zone.trash_p2': 'Trash adverse : {n} cartes',
+        'zone.legends': 'Legends',
+        'zone.legends_p1': "Votre Legends area (l'ordre de gauche à droite compte)",
+        'zone.legends_p2': "Legends area adverse (son ordre de gauche à droite compte)",
+        'zone.eddies': 'Eddies',
+        'zone.eddies_p1': 'Votre Eddies area',
+        'zone.eddies_p2': 'Eddies area adverse',
+        'removed.p1': 'Votre Removed from game ({n})',
+        'removed.p2': 'Removed from game adverse ({n})',
+        'die.fixer': '{d}',
+        'die.gig': '{d}, valeur {v}',
+        'gigs.p1': 'Friendly Gigs',
+        'gigs.p2': 'Rival Gigs',
+        'gigs.title_p1': 'Friendly Gigs : votre Gig area',
+        'gigs.title_p2': 'Rival Gigs : le Gig area adverse',
+        'gigs.empty': 'aucun Gig · Street Cred Null',
+        'cred.aria': 'Street Cred des deux joueurs ; 7 Gigs au début de son tour gagnent',
+        'cred.title': 'STREET CRED',
+        'cred.win': '7 Gigs = victoire',
+        'cred.p1': 'VOUS',
+        'cred.p2': 'ADV.',
+        'cred.null': 'Null',
+        'hand.p1': 'Votre main',
+        'hand.p1_aria': 'Votre main, {n} cartes',
+        'hand.p2': 'Main adverse',
+        'turn.setup': 'MISE EN PLACE',
+        'turn.number': 'TOUR {n}',
+        'turn.who_p1': 'Vous jouez',
+        'turn.who_p2': 'Adversaire joue',
+        'turn.overtime': 'OVERTIME',
+        'turn.over': 'PARTIE TERMINÉE',
+        'turn.over_p1': 'PARTIE TERMINÉE · VOUS GAGNEZ',
+        'turn.over_p2': "PARTIE TERMINÉE · L'ADVERSAIRE GAGNE",
+        'phase.start': 'START',
+        'phase.main': 'MAIN',
+        'phase.end': 'END OF TURN',
+        'ask.title': 'DEMANDE',
+        'ask.hint': 'lecture seule',
+        'ask.none': "Rien n'est demandé : la partie avance d'elle-même.",
+        'ask.who_p1': 'À vous de répondre.',
+        'ask.who_p2': "L'adversaire répond.",
+    } %}
 
-                <div class="cp-actions" style="display:flex; gap:8px; justify-content:center; margin:8px 0;"></div>
-                <div class="cp-duel" hidden style="text-align:center; margin:8px 0;"></div>
-                <div class="cp-log" style="font-family:monospace; font-size:0.8em; color:#888; max-height:120px; overflow:auto;"></div>
-                <div class="cp-bd" id="board" aria-label="Plateau de la partie">
-                    {# ====== SIÈGE ADVERSAIRE (seat 1) ====== #}
-                    <section class="cp-seat cp-seat--theirs" data-seat="1">
-                        <div class="cp-zone cp-gigs__area" data-zone="gig" data-seat="1" title="Gigs adverses"></div>
-                        <div class="cp-zone cp-fixer" data-zone="fixer" data-seat="1" title="Fixer adverse (d4 en bas, d20 en haut)"></div>
-                        <div class="cp-zone cp-field" data-zone="field" data-seat="1" title="Field adverse"></div>
-                        <div class="cp-zone cp-legends" data-zone="legends" data-seat="1" title="Legends adverse"></div>
-                        <div class="cp-zone cp-eddies" data-zone="eddies" data-seat="1" title="Eddies adverse"></div>
-                        <div class="cp-zone cp-deck" data-zone="deck" data-seat="1" title="Deck adverse">
-                            <span class="cp-count cp-deck-count">0</span>
+    <div class="cp-night cp-stage">
+        <div class="cp-night cp-game" id="game" data-cyberpunk-board data-side="right" data-hands="shown"
+             data-labels="shown" data-dice="plain" data-gigs="normal"
+             data-state-url="{{ path('api_session_state', { id: session.id }) }}"
+             data-cards="{{ cards|json_encode }}"
+             data-texts="{{ texts|json_encode }}">
+            <div class="cp-fit">
+                <div class="cp-main">
+                    <header class="cp-turnbar" data-k="turnbar"></header>
+                    <div class="cp-bd" id="board" aria-label="{{ texts['board.aria'] }}">
+                        <aside class="cp-bd__tools" aria-label="{{ texts['tools.aria'] }}" data-removed-tools></aside>
+                        <div class="cp-bd__play" data-k="play">
+                            <section class="cp-mat cp-mat--top" aria-label="Côté adverse" data-seat="p2"
+                                     data-mat="p2"></section>
+                            <div class="cp-gigs" aria-label="Les deux Gig areas" data-gigs-band></div>
+                            <section class="cp-mat cp-mat--bottom" aria-label="Votre côté" data-seat="p1"
+                                     data-mat="p1"></section>
+                            <div class="cp-hand-top" aria-hidden="true" data-k="p2-hand"></div>
+                            <span class="cp-handbar cp-handbar--top" data-handbar="p2"></span>
+                            <div class="cp-hand" role="list" data-k="p1-hand"></div>
+                            <span class="cp-handbar cp-handbar--bottom" data-handbar="p1"></span>
                         </div>
-                        <div class="cp-zone cp-trash" data-zone="trash" data-seat="1" title="Trash adverse">
-                            <span class="cp-count cp-trash-count">0</span>
-                        </div>
-                    </section>
-
-                    {# ====== SIÈGE JOUEUR (seat 0) ====== #}
-                    <section class="cp-seat cp-seat--mine" data-seat="0">
-                        <div class="cp-zone cp-hand" data-zone="hand" data-seat="0" title="Votre main">
-                            <span class="cp-count cp-hand-count">0</span>
-                        </div>
-                        <div class="cp-zone cp-gigs__area" data-zone="gig" data-seat="0" title="Vos Gigs"></div>
-                        <div class="cp-zone cp-fixer" data-zone="fixer" data-seat="0" title="Votre fixer (d4 en bas, d20 en haut)"></div>
-                        <div class="cp-zone cp-field" data-zone="field" data-seat="0" title="Votre field"></div>
-                        <div class="cp-zone cp-legends" data-zone="legends" data-seat="0" title="Vos Legends"></div>
-                        <div class="cp-zone cp-eddies" data-zone="eddies" data-seat="0" title="Vos Eddies"></div>
-                        <div class="cp-zone cp-deck" data-zone="deck" data-seat="0" title="Votre deck">
-                            <span class="cp-count cp-deck-count">0</span>
-                        </div>
-                        <div class="cp-zone cp-trash" data-zone="trash" data-seat="0" title="Votre trash">
-                            <span class="cp-count cp-trash-count">0</span>
-                        </div>
-                    </section>
+                    </div>
                 </div>
             </div>
+            <aside class="cp-side" aria-label="La demande en cours" data-k="side">
+                <section class="cp-side__sec cp-side__sec--grow">
+                    <div class="cp-side__head"><b>{{ texts['ask.title'] }}</b><span>{{ texts['ask.hint'] }}</span></div>
+                    <div data-ask></div>
+                </section>
+            </aside>
+            <p class="cp-board-error" role="alert" data-state-error hidden></p>
         </div>
     </div>
 {% endblock %}
 
 {% block javascripts %}
-    <script src="/design/cyberpunk/cp-anim.js"></script>
-    <script type="module" src="/design/cyberpunk/board.js"></script>
+    <script type="module" src="/js/session-cyberpunk/board.js"></script>
 {% endblock %}

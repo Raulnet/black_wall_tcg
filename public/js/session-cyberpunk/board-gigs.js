@@ -1,0 +1,61 @@
+/*
+ * LES DEUX GIG AREAS ET LE STREET CRED — cyberpunk E9/3.1 (`cp-board-zones.md`, 5.11, 5.12, 6.3). Logique PURE, sans
+ * DOM : la bande du milieu de l'épreuve, le Gig area adverse (« Rival Gigs »), le Street Cred des deux joueurs, le
+ * Gig area du siège qui regarde (« Friendly Gigs »).
+ *
+ * Un Gig porte la valeur que l'état sert et la couleur de son PROPRIÉTAIRE servi (`owner`, `data-owner`) : un dé volé
+ * garde la couleur de son joueur. Le nombre de dés d'une zone (`data-cp-n`, que la feuille de la page traduit en
+ * `--n`) et le Street Cred sont ceux de `board.seats[]` (`gigs`, `streetCred`, `null` sans Gig : « Null », 5.11.4) ;
+ * les sept pastilles s'allument jusqu'au nombre de Gigs servi. Les marques MIN / MAX de l'épreuve ne sont pas peintes :
+ * la projection ne sert pas qu'un Gig est au plus bas ou au plus haut (6.3.1, 6.3.2), et l'écran ne le déduit pas
+ * (nommé dans la fiche) — l'épreuve ne les montre d'ailleurs qu'en « Détail des dés ».
+ */
+
+import { escape, say } from './board-html.js';
+import { dieHtml, sides } from './board-die.js';
+import { sideOf } from './board-read.js';
+
+function gigHtml(die, model, t) {
+    const n = sides(die.shape);
+    if (n === null) {
+        return '';
+    }
+
+    return `<div class="cp-gig" data-owner="${sideOf(model, die.owner)}">`
+        + dieHtml(n, die.value, '', say(t, 'die.gig', { d: `d${n}`, v: die.value }))
+        + `<span class="cp-gig__cap">d${n}</span></div>`;
+}
+
+/** Le Gig area d'un côté. */
+export function gigAreaHtml(seat, side, model, t) {
+    const dice = seat.zones.gig.map((die) => gigHtml(die, model, t)).join('');
+    const inner = dice || `<span class="cp-gigs__empty">${say(t, 'gigs.empty')}</span>`;
+    const at = side === 'p1' ? ' data-at="bottom"' : '';
+
+    return `<section class="cp-zone cp-gigs__area" title="${say(t, `gigs.title_${side}`)}" data-k="${side}-gigs"`
+        + ` data-seat="${side}" data-cp-n="${escape(seat.gigs ?? 0)}">`
+        + `<span class="cp-tag" data-seat="${side}"${at}>${say(t, `gigs.${side}`)}</span>`
+        + `<div class="cp-gigs__set" data-set="normal">${inner}</div></section>`;
+}
+
+function credRowHtml(seat, side, t) {
+    const value = seat.streetCred === null
+        ? `<span class="cp-cred__v is-null">${say(t, 'cred.null')}</span>`
+        : `<span class="cp-cred__v"><small>☆</small>${escape(seat.streetCred)}</span>`;
+    const pips = Array.from({ length: 7 }, (_, i) => `<i class="${i < (seat.gigs ?? 0) ? 'is-on' : ''}"></i>`).join('');
+
+    return `<div class="cp-cred__row" data-seat="${side}"><span class="cp-cred__who">${say(t, `cred.${side}`)}</span>`
+        + `<div class="cp-gigs__set" data-set="normal">${value}<div class="cp-pips">${pips}</div></div></div>`;
+}
+
+/** Le Street Cred des deux joueurs, l'adversaire d'abord comme dans l'épreuve. */
+export function credHtml(top, bottom, t) {
+    return `<div class="cp-cred" data-k="cred" aria-label="${say(t, 'cred.aria')}">`
+        + `<div class="cp-cred__title">☆ ${say(t, 'cred.title')}<span>${say(t, 'cred.win')}</span></div>`
+        + credRowHtml(top, 'p2', t) + credRowHtml(bottom, 'p1', t) + '</div>';
+}
+
+/** La bande du milieu : le contenu de `.cp-gigs`. */
+export function gigsBandHtml(model, top, bottom, t) {
+    return gigAreaHtml(top, 'p2', model, t) + credHtml(top, bottom, t) + gigAreaHtml(bottom, 'p1', model, t);
+}

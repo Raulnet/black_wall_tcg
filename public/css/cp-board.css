@@ -1,0 +1,151 @@
+/* ============================================================================
+ * LA FEUILLE DE LA PAGE DE PARTIE CYBERPUNK — cyberpunk E9/3.1.
+ *
+ * Chargée par `templates/session/cyberpunk_tcg/play.html.twig` et par lui seul, APRÈS la couche Night City qu'elle
+ * complète sans l'éditer (`/cyberpunk/night-city/theme-cp-night.css`, recopiée à l'octet de `.local/design/cyberpunk/`,
+ * `getdesign-cyberpunk-animations.md` §7). Elle ne porte que ce que l'épreuve `cp-board-kit.html` injecte par son
+ * générateur (`build-cp-board-kit.py`) ou par des `style=""`, et ce que la page ajoute :
+ *
+ *   1. les polices et les dos de carte, que le générateur inline en base64 (`FONTS`, `BACKS`) : ici par leur fichier ;
+ *   2. le cadre de la page, que l'épreuve tient par `.pf-stage` (hors du thème) ;
+ *   3. la phase allumée, que le thème n'allume que par une demande de l'épreuve (`data-ask` + `data-lit`) : la page
+ *      allume la phase que la projection SERT ;
+ *   4. les variables par élément que l'épreuve pose en `style="--n:…"` (le nombre de Gigs d'une zone, de cartes d'une
+ *      main, le rang d'une carte dans l'éventail, le nombre et le rang des Gears) : la page les porte en `data-cp-*`,
+ *      traduits ici — aucun `style=""` dans le gabarit ni dans le balisage qu'écrit le JS.
+ * Aucune couleur littérale : les variables du thème.
+ * ========================================================================== */
+
+/* 1. Polices et dos de carte (FONTS, BACKS du générateur de l'épreuve). */
+@font-face { font-family: 'Rajdhani'; font-style: normal; font-weight: 500; font-display: swap; src: url(/cyberpunk/night-city/fonts/rajdhani-500.woff2) format('woff2'); }
+@font-face { font-family: 'Rajdhani'; font-style: normal; font-weight: 600; font-display: swap; src: url(/cyberpunk/night-city/fonts/rajdhani-600.woff2) format('woff2'); }
+@font-face { font-family: 'Rajdhani'; font-style: normal; font-weight: 700; font-display: swap; src: url(/cyberpunk/night-city/fonts/rajdhani-700.woff2) format('woff2'); }
+@font-face { font-family: 'Orbitron'; font-style: normal; font-weight: 600; font-display: swap; src: url(/cyberpunk/night-city/fonts/orbitron-600.woff2) format('woff2'); }
+@font-face { font-family: 'Orbitron'; font-style: normal; font-weight: 700; font-display: swap; src: url(/cyberpunk/night-city/fonts/orbitron-700.woff2) format('woff2'); }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 400; font-display: swap; src: url(/cyberpunk/night-city/fonts/inter-400.woff2) format('woff2'); }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 600; font-display: swap; src: url(/cyberpunk/night-city/fonts/inter-600.woff2) format('woff2'); }
+@font-face { font-family: 'JetBrains Mono'; font-style: normal; font-weight: 500; font-display: swap; src: url(/cyberpunk/night-city/fonts/jetbrains-mono-500.woff2) format('woff2'); }
+.cp-night {
+    --cp-back-card: url(/cyberpunk/night-city/card_back/back_card-sm.webp);
+    --cp-back-legend: url(/cyberpunk/night-city/card_back/back_legend-sm.webp);
+}
+
+/* 2. Le cadre : la partie tient la fenêtre, comme l'épreuve (`.pf-stage`, sans sa barre de réglages). */
+.cp-stage { height: 100vh; overflow: hidden; background: var(--cp-bg) }
+.cp-stage > .cp-game { height: 100% }
+
+/* 3. La phase que la projection sert (`projection.phase`), allumée de la couleur de la question ouverte du thème. */
+.cp-game .cp-phase.is-lit { background: var(--cp-ask); color: var(--cp-ask-ink) }
+
+/* Le message d'erreur de lecture, posé sur le plateau quand `/state` ne répond pas. */
+.cp-game .cp-board-error { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 50;
+    padding: 10px 14px; border: 1px solid var(--cp-opp); background: var(--cp-surface-2); color: var(--cp-ink) }
+
+/* 4. Les variables par élément de l'épreuve, depuis `data-cp-*`. */
+.cp-gigs__area[data-cp-n="0"] { --n: 0 }
+.cp-gigs__area[data-cp-n="1"] { --n: 1 }
+.cp-gigs__area[data-cp-n="2"] { --n: 2 }
+.cp-gigs__area[data-cp-n="3"] { --n: 3 }
+.cp-gigs__area[data-cp-n="4"] { --n: 4 }
+.cp-gigs__area[data-cp-n="5"] { --n: 5 }
+.cp-gigs__area[data-cp-n="6"] { --n: 6 }
+.cp-gigs__area[data-cp-n="7"] { --n: 7 }
+.cp-gigs__area[data-cp-n="8"] { --n: 8 }
+.cp-gigs__area[data-cp-n="9"] { --n: 9 }
+.cp-gigs__area[data-cp-n="10"] { --n: 10 }
+.cp-gigs__area[data-cp-n="11"] { --n: 11 }
+.cp-gigs__area[data-cp-n="12"] { --n: 12 }
+.cp-hand[data-cp-n="0"], .cp-hand-top[data-cp-n="0"] { --n: 0 }
+.cp-hand[data-cp-n="1"], .cp-hand-top[data-cp-n="1"] { --n: 1 }
+.cp-hand[data-cp-n="2"], .cp-hand-top[data-cp-n="2"] { --n: 2 }
+.cp-hand[data-cp-n="3"], .cp-hand-top[data-cp-n="3"] { --n: 3 }
+.cp-hand[data-cp-n="4"], .cp-hand-top[data-cp-n="4"] { --n: 4 }
+.cp-hand[data-cp-n="5"], .cp-hand-top[data-cp-n="5"] { --n: 5 }
+.cp-hand[data-cp-n="6"], .cp-hand-top[data-cp-n="6"] { --n: 6 }
+.cp-hand[data-cp-n="7"], .cp-hand-top[data-cp-n="7"] { --n: 7 }
+.cp-hand[data-cp-n="8"], .cp-hand-top[data-cp-n="8"] { --n: 8 }
+.cp-hand[data-cp-n="9"], .cp-hand-top[data-cp-n="9"] { --n: 9 }
+.cp-hand[data-cp-n="10"], .cp-hand-top[data-cp-n="10"] { --n: 10 }
+.cp-hand[data-cp-n="11"], .cp-hand-top[data-cp-n="11"] { --n: 11 }
+.cp-hand[data-cp-n="12"], .cp-hand-top[data-cp-n="12"] { --n: 12 }
+.cp-hand[data-cp-n="13"], .cp-hand-top[data-cp-n="13"] { --n: 13 }
+.cp-hand[data-cp-n="14"], .cp-hand-top[data-cp-n="14"] { --n: 14 }
+.cp-hand[data-cp-n="15"], .cp-hand-top[data-cp-n="15"] { --n: 15 }
+.cp-hand[data-cp-n="16"], .cp-hand-top[data-cp-n="16"] { --n: 16 }
+.cp-hand[data-cp-n="17"], .cp-hand-top[data-cp-n="17"] { --n: 17 }
+.cp-hand[data-cp-n="18"], .cp-hand-top[data-cp-n="18"] { --n: 18 }
+.cp-hand[data-cp-n="19"], .cp-hand-top[data-cp-n="19"] { --n: 19 }
+.cp-hand[data-cp-n="20"], .cp-hand-top[data-cp-n="20"] { --n: 20 }
+.cp-hand[data-cp-n="21"], .cp-hand-top[data-cp-n="21"] { --n: 21 }
+.cp-hand[data-cp-n="22"], .cp-hand-top[data-cp-n="22"] { --n: 22 }
+.cp-hand[data-cp-n="23"], .cp-hand-top[data-cp-n="23"] { --n: 23 }
+.cp-hand[data-cp-n="24"], .cp-hand-top[data-cp-n="24"] { --n: 24 }
+.cp-hand[data-cp-n="25"], .cp-hand-top[data-cp-n="25"] { --n: 25 }
+.cp-hand[data-cp-n="26"], .cp-hand-top[data-cp-n="26"] { --n: 26 }
+.cp-hand[data-cp-n="27"], .cp-hand-top[data-cp-n="27"] { --n: 27 }
+.cp-hand[data-cp-n="28"], .cp-hand-top[data-cp-n="28"] { --n: 28 }
+.cp-hand[data-cp-n="29"], .cp-hand-top[data-cp-n="29"] { --n: 29 }
+.cp-hand[data-cp-n="30"], .cp-hand-top[data-cp-n="30"] { --n: 30 }
+.cp-hand[data-cp-n="31"], .cp-hand-top[data-cp-n="31"] { --n: 31 }
+.cp-hand[data-cp-n="32"], .cp-hand-top[data-cp-n="32"] { --n: 32 }
+.cp-hand[data-cp-n="33"], .cp-hand-top[data-cp-n="33"] { --n: 33 }
+.cp-hand[data-cp-n="34"], .cp-hand-top[data-cp-n="34"] { --n: 34 }
+.cp-hand[data-cp-n="35"], .cp-hand-top[data-cp-n="35"] { --n: 35 }
+.cp-hand[data-cp-n="36"], .cp-hand-top[data-cp-n="36"] { --n: 36 }
+.cp-hand[data-cp-n="37"], .cp-hand-top[data-cp-n="37"] { --n: 37 }
+.cp-hand[data-cp-n="38"], .cp-hand-top[data-cp-n="38"] { --n: 38 }
+.cp-hand[data-cp-n="39"], .cp-hand-top[data-cp-n="39"] { --n: 39 }
+.cp-hand[data-cp-n="40"], .cp-hand-top[data-cp-n="40"] { --n: 40 }
+.cp-hcard[data-cp-i="0"], .cp-hand-top > .cp-back[data-cp-i="0"] { --i: 0 }
+.cp-hcard[data-cp-i="1"], .cp-hand-top > .cp-back[data-cp-i="1"] { --i: 1 }
+.cp-hcard[data-cp-i="2"], .cp-hand-top > .cp-back[data-cp-i="2"] { --i: 2 }
+.cp-hcard[data-cp-i="3"], .cp-hand-top > .cp-back[data-cp-i="3"] { --i: 3 }
+.cp-hcard[data-cp-i="4"], .cp-hand-top > .cp-back[data-cp-i="4"] { --i: 4 }
+.cp-hcard[data-cp-i="5"], .cp-hand-top > .cp-back[data-cp-i="5"] { --i: 5 }
+.cp-hcard[data-cp-i="6"], .cp-hand-top > .cp-back[data-cp-i="6"] { --i: 6 }
+.cp-hcard[data-cp-i="7"], .cp-hand-top > .cp-back[data-cp-i="7"] { --i: 7 }
+.cp-hcard[data-cp-i="8"], .cp-hand-top > .cp-back[data-cp-i="8"] { --i: 8 }
+.cp-hcard[data-cp-i="9"], .cp-hand-top > .cp-back[data-cp-i="9"] { --i: 9 }
+.cp-hcard[data-cp-i="10"], .cp-hand-top > .cp-back[data-cp-i="10"] { --i: 10 }
+.cp-hcard[data-cp-i="11"], .cp-hand-top > .cp-back[data-cp-i="11"] { --i: 11 }
+.cp-hcard[data-cp-i="12"], .cp-hand-top > .cp-back[data-cp-i="12"] { --i: 12 }
+.cp-hcard[data-cp-i="13"], .cp-hand-top > .cp-back[data-cp-i="13"] { --i: 13 }
+.cp-hcard[data-cp-i="14"], .cp-hand-top > .cp-back[data-cp-i="14"] { --i: 14 }
+.cp-hcard[data-cp-i="15"], .cp-hand-top > .cp-back[data-cp-i="15"] { --i: 15 }
+.cp-hcard[data-cp-i="16"], .cp-hand-top > .cp-back[data-cp-i="16"] { --i: 16 }
+.cp-hcard[data-cp-i="17"], .cp-hand-top > .cp-back[data-cp-i="17"] { --i: 17 }
+.cp-hcard[data-cp-i="18"], .cp-hand-top > .cp-back[data-cp-i="18"] { --i: 18 }
+.cp-hcard[data-cp-i="19"], .cp-hand-top > .cp-back[data-cp-i="19"] { --i: 19 }
+.cp-hcard[data-cp-i="20"], .cp-hand-top > .cp-back[data-cp-i="20"] { --i: 20 }
+.cp-hcard[data-cp-i="21"], .cp-hand-top > .cp-back[data-cp-i="21"] { --i: 21 }
+.cp-hcard[data-cp-i="22"], .cp-hand-top > .cp-back[data-cp-i="22"] { --i: 22 }
+.cp-hcard[data-cp-i="23"], .cp-hand-top > .cp-back[data-cp-i="23"] { --i: 23 }
+.cp-hcard[data-cp-i="24"], .cp-hand-top > .cp-back[data-cp-i="24"] { --i: 24 }
+.cp-hcard[data-cp-i="25"], .cp-hand-top > .cp-back[data-cp-i="25"] { --i: 25 }
+.cp-hcard[data-cp-i="26"], .cp-hand-top > .cp-back[data-cp-i="26"] { --i: 26 }
+.cp-hcard[data-cp-i="27"], .cp-hand-top > .cp-back[data-cp-i="27"] { --i: 27 }
+.cp-hcard[data-cp-i="28"], .cp-hand-top > .cp-back[data-cp-i="28"] { --i: 28 }
+.cp-hcard[data-cp-i="29"], .cp-hand-top > .cp-back[data-cp-i="29"] { --i: 29 }
+.cp-hcard[data-cp-i="30"], .cp-hand-top > .cp-back[data-cp-i="30"] { --i: 30 }
+.cp-hcard[data-cp-i="31"], .cp-hand-top > .cp-back[data-cp-i="31"] { --i: 31 }
+.cp-hcard[data-cp-i="32"], .cp-hand-top > .cp-back[data-cp-i="32"] { --i: 32 }
+.cp-hcard[data-cp-i="33"], .cp-hand-top > .cp-back[data-cp-i="33"] { --i: 33 }
+.cp-hcard[data-cp-i="34"], .cp-hand-top > .cp-back[data-cp-i="34"] { --i: 34 }
+.cp-hcard[data-cp-i="35"], .cp-hand-top > .cp-back[data-cp-i="35"] { --i: 35 }
+.cp-hcard[data-cp-i="36"], .cp-hand-top > .cp-back[data-cp-i="36"] { --i: 36 }
+.cp-hcard[data-cp-i="37"], .cp-hand-top > .cp-back[data-cp-i="37"] { --i: 37 }
+.cp-hcard[data-cp-i="38"], .cp-hand-top > .cp-back[data-cp-i="38"] { --i: 38 }
+.cp-hcard[data-cp-i="39"], .cp-hand-top > .cp-back[data-cp-i="39"] { --i: 39 }
+.cp-hcard[data-cp-i="40"], .cp-hand-top > .cp-back[data-cp-i="40"] { --i: 40 }
+.cp-equip[data-cp-g="1"] { --g: 1 }
+.cp-equip[data-cp-g="2"] { --g: 2 }
+.cp-equip[data-cp-g="3"] { --g: 3 }
+.cp-equip[data-cp-g="4"] { --g: 4 }
+.cp-equip[data-cp-g="5"] { --g: 5 }
+.cp-equip[data-cp-g="6"] { --g: 6 }
+.cp-equip > [data-gear][data-cp-k="1"] { --k: 1 }
+.cp-equip > [data-gear][data-cp-k="2"] { --k: 2 }
+.cp-equip > [data-gear][data-cp-k="3"] { --k: 3 }
+.cp-equip > [data-gear][data-cp-k="4"] { --k: 4 }
+.cp-equip > [data-gear][data-cp-k="5"] { --k: 5 }
+.cp-equip > [data-gear][data-cp-k="6"] { --k: 6 }
