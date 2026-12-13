@@ -15,7 +15,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E6 | l'analyse d'un deck Cyberpunk se lit, d'après le design déposé, sur la fiche du deck et dans le tiroir de son constructeur. | 12/12 | [README](cyberpunk/E6-design-de-l-analyse/README.md) |
 | E7 | les interactions d'un deck Cyberpunk se lisent en trois vues : la liste offre / demande, une matrice cartes × clefs, un Sankey cartes → clef → cartes. | 7/8 | [README](cyberpunk/E7-vues-des-interactions/README.md) |
 | E8 | une partie de Cyberpunk TCG à deux joueurs se démarre sur deux listes de decks importées, puis se joue CPU contre CPU de la mise en place à la victoire, avec un état sérialisé et versionné. | 58/58 | [README](cyberpunk/E8-moteur/README.md) |
-| E9 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session du Core. | 15/22 | [README](cyberpunk/E9-plateau/README.md) |
+| E9 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session du Core. | 16/22 | [README](cyberpunk/E9-plateau/README.md) |
 
 ### Cyberpunk — E0 : Règlement
 
@@ -216,7 +216,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [5.9](cyberpunk/E9-plateau/5.9-attaquer-une-unit.md) — Attaquer une Unit : le Fight · V5
 - [x] [5.10](cyberpunk/E9-plateau/5.10-attaquer-un-gig.md) — Attaquer un Gig : le Steal · V5
 - [x] [5.11](cyberpunk/E9-plateau/5.11-la-react-step.md) — La React Step, sans réponse · V5
-- [ ] [5.12](cyberpunk/E9-plateau/5.12-passer-le-tour.md) — Passer le tour et la fin du tour · V5
+- [x] [5.12](cyberpunk/E9-plateau/5.12-passer-le-tour.md) — Passer le tour et la fin du tour · V5
 - [ ] [5.13](cyberpunk/E9-plateau/5.13-le-refus.md) — Le refus · V5
 - [x] [5.14](cyberpunk/E9-plateau/5.14-la-fin-de-partie.md) — La fin de partie · V5
 - [ ] [5.15](cyberpunk/E9-plateau/5.15-l-overtime.md) — L'overtime · V5
