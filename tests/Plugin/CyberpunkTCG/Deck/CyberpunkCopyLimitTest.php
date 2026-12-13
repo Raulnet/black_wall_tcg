@@ -167,8 +167,8 @@ final class CyberpunkCopyLimitTest extends TestCase
         ), 'display_name');
 
         self::assertSame([], $found);
-        // The pattern reads real text: 151 of the 154 cards print some.
-        self::assertCount(151, array_filter($cards, static fn (array $card): bool
+        // The pattern reads real text: 153 of the 156 cards print some.
+        self::assertCount(153, array_filter($cards, static fn (array $card): bool
             => '' !== (string) $card['official_rules_text_en']));
     }
 

@@ -32,6 +32,13 @@ final class AbilityCharacteristicsTest extends TestCase
     ];
 
     /**
+     * What the oracle reads that the card does not print as a trigger: Wired Reaver's « (This Unit steals a Gig…) » is
+     * the reminder of `[BREACH]`, a term the rulebook does not define yet (ADR 0805), on a line the CardAst leaves
+     * unread (cyberpunk E1/1.7).
+     */
+    private const array ORACLE_MISREADS = ['wired-reaver' => ['steals_a_gig']];
+
+    /**
      * The eight cards whose text is only reminders or ambiance (`equip_reminder`, `flavour`…): no line of ability, so
      * no text to skip — `effectText` false since E8/2.13 (`mantis-blades`, whose equip reminder was counted `equip`).
      */
@@ -51,10 +58,12 @@ final class AbilityCharacteristicsTest extends TestCase
             $read = $cards->characteristics((string) $entry['slug']);
             $oracle = array_map(static fn (string $pattern): bool => 1 === preg_match($pattern, $text), self::ORACLE);
             $triggers = array_map(static fn (Trigger $one): string => $one->value, $read->triggers);
+            $printed = array_values(array_diff(
+                array_keys(array_filter(array_slice($oracle, 2))),
+                self::ORACLE_MISREADS[$entry['slug']] ?? [],
+            ));
             self::assertSame(
-                ['' !== trim($text) && !\in_array($entry['slug'], self::WITHOUT_ABILITY, true), $oracle['call'], $oracle['play'], array_keys(array_filter(
-                    array_slice($oracle, 2),
-                ))],
+                ['' !== trim($text) && !\in_array($entry['slug'], self::WITHOUT_ABILITY, true), $oracle['call'], $oracle['play'], $printed],
                 [$read->effectText, $read->call, $read->play, $triggers],
                 (string) $entry['slug'],
             );

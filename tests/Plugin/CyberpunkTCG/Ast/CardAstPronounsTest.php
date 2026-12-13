@@ -119,7 +119,11 @@ final class CardAstPronounsTest extends TestCase
         ]];
     }
 
-    /** Every pronoun of the corpus has its antecedent: none is left for a reader to guess (ADR 0602). */
+    /**
+     * Every pronoun of the corpus has its antecedent: none is left for a reader to guess (ADR 0602) — but one, named:
+     * Wired Reaver's « that Rival » points into the node `[BREACH] If you do, a Rival discards 1`, left unread while
+     * `[BREACH]` waits for its rule (ADR 0805, cyberpunk E1/1.7).
+     */
     public function testEveryPronounOfTheCorpusHasItsAntecedent(): void
     {
         $missing = [];
@@ -131,7 +135,7 @@ final class CardAstPronounsTest extends TestCase
             }
         }
 
-        self::assertSame([], $missing);
+        self::assertSame(['wired-reaver: that Rival'], $missing);
     }
 
     /** The cards the analysis and the interaction index named (E5/2.8, E5/2.9) read the phrase they should. */

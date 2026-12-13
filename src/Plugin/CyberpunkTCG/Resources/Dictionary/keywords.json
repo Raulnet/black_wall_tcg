@@ -1,5 +1,5 @@
 {
-  "version": "1.2",
+  "version": "1.3",
   "source": {
     "document": "RULE_Cyberpunk_TCG_EN_2026.md",
     "revision": "NOV 17, 2026",
@@ -256,6 +256,42 @@
       "reminders": [],
       "decisions": [],
       "defined": true
+    },
+    {
+      "id": "breach",
+      "printed": "[BREACH]",
+      "card": "wired-reaver",
+      "variants": [],
+      "rulebookForm": null,
+      "genre": null,
+      "group": null,
+      "groupRule": null,
+      "rule": null,
+      "title": null,
+      "reminders": [],
+      "decisions": [
+        "0805",
+        "0806"
+      ],
+      "defined": false
+    },
+    {
+      "id": "chrome",
+      "printed": "[CHROME X]",
+      "card": "zhuo-maine-s-answer",
+      "variants": [],
+      "rulebookForm": null,
+      "genre": null,
+      "group": null,
+      "groupRule": null,
+      "rule": null,
+      "title": null,
+      "reminders": [],
+      "decisions": [
+        "0805",
+        "0806"
+      ],
+      "defined": false
     }
   ]
 }

@@ -6,6 +6,8 @@ namespace App\Plugin\CyberpunkTCG\Ast\Coverage;
 
 use App\Plugin\CyberpunkTCG\Ast\AstCard;
 use App\Plugin\CyberpunkTCG\Ast\CyberpunkCardAstCompiler;
+use App\Plugin\CyberpunkTCG\Keyword\CyberpunkKeywordDictionary;
+use App\Plugin\CyberpunkTCG\Keyword\CyberpunkKeywordDiscovery;
 
 /**
  * **The coverage of the compiler, per Set, and its ledger, per card** (cyberpunk E2/2.1) — the two TRACKED files
@@ -14,11 +16,22 @@ use App\Plugin\CyberpunkTCG\Ast\CyberpunkCardAstCompiler;
  *
  * A card counts in every Set one of its printings belongs to ; a line is `read`, `unparsed`, or `not_ability` (an
  * ambiance line, a reminder), and « entirely read » counts the first and the last.
+ *
+ * The ledger names the REASON an unread text stays unread when the dictionary gives one: `questions`, the doubts it
+ * waits on, and `undefined`, the terms it prints that the rulebook does not define yet (`[BREACH]`, ADR 0805).
  */
 final class CyberpunkAstCoverage
 {
     public const COVERAGE = 'resources/ast-coverage/cyberpunk_tcg.json';
     public const LEDGER = 'resources/ast-coverage/cyberpunk_tcg.cards.json';
+
+    /** @var list<string>|null */
+    private ?array $undefined = null;
+
+    public function __construct(
+        private readonly string $dictionary = __DIR__.'/../../Resources/Dictionary/keywords.json',
+    ) {
+    }
 
     /**
      * @param list<array{card: AstCard, artifact: array<string, mixed>, errors: list<string>}> $compiled
@@ -64,6 +77,7 @@ final class CyberpunkAstCoverage
                 'status' => $artifact['status'],
                 'unparsed' => array_column($unparsed, 'text'),
                 'questions' => array_values(array_filter(array_column($unparsed, 'question'))),
+                'undefined' => $this->undefinedIn(array_column($unparsed, 'text')),
             ], static fn (mixed $value): bool => $value !== []);
         }
 
@@ -93,6 +107,24 @@ final class CyberpunkAstCoverage
         }
 
         return $found;
+    }
+
+    /**
+     * The terms the rulebook does not define that these unread texts print, in the dictionary's order (ADR 0805).
+     *
+     * @param list<mixed> $texts
+     *
+     * @return list<string>
+     */
+    public function undefinedIn(array $texts): array
+    {
+        $this->undefined ??= CyberpunkKeywordDictionary::fromFile($this->dictionary)->undefined();
+        $printed = [];
+        foreach ($texts as $text) {
+            $printed = [...$printed, ...CyberpunkKeywordDiscovery::bracketed((string) $text)];
+        }
+
+        return array_values(array_intersect($this->undefined, $printed));
     }
 
     /** @return array<string, int> */

@@ -16,7 +16,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * **Who bears each line of a Gear** (cyberpunk E2/2.5): the Gear (« this Gear », ADR 0555), the equipped card
  * (« this Unit », ADR 0556 ; a keyword at the head, ADR 0558, 0559 ; a passive effect, ADR 0572), or no one said (the
- * recorded question). One case per rank on a text written here, then the 18 Gears read in the corpus, The Relic,
+ * recorded question). One case per rank on a text written here, then the 19 Gears read in the corpus, The Relic,
  * Overwatch, Kiroshi Optics, Riot Shield and Zetatech Berserk in detail, and no other card touched.
  */
 final class CardAstGearBearerTest extends TestCase
@@ -131,7 +131,7 @@ final class CardAstGearBearerTest extends TestCase
         ];
     }
 
-    public function testEachLineOfTheEighteenGearsHasItsRank(): void
+    public function testEachLineOfTheNineteenGearsHasItsRank(): void
     {
         $expected = [
             'adrenaline-converter' => [null, 'equipped_card'],
@@ -152,6 +152,9 @@ final class CardAstGearBearerTest extends TestCase
             'the-relic-experimental-biochip' => ['equipped_card'],
             'zetatech-berserk' => ['gear'],
             'zetatech-faceplate' => [null, 'equipped_card'],
+            // Burn Bright (cyberpunk E1/1.7): its second line is unread, `[CHROME 2]` undefined (ADR 0805), and is
+            // still borne by the equipped card, « this Unit » being read before the ability is.
+            'zhuo-maine-s-answer' => [null, 'equipped_card'],
         ];
         $found = [];
         foreach ($this->corpus() as ['card' => $card, 'artifact' => $artifact, 'errors' => $errors]) {

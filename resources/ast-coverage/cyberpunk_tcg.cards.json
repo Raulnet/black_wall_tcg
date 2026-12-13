@@ -1874,6 +1874,21 @@
             "status": "complete"
         },
         {
+            "slug": "wired-reaver",
+            "number": "057",
+            "name": "Wired Reaver",
+            "sets": [
+                "SET-EDGERUNNERS-BURN-BRIGHT"
+            ],
+            "status": "unparsed",
+            "unparsed": [
+                "[BREACH] If you do, a Rival discards 1"
+            ],
+            "undefined": [
+                "[BREACH]"
+            ]
+        },
+        {
             "slug": "wraith-marauders",
             "number": "092",
             "name": "Wraith Marauders",
@@ -1937,6 +1952,21 @@
                 "welcometonightcityretail-fr"
             ],
             "status": "complete"
+        },
+        {
+            "slug": "zhuo-maine-s-answer",
+            "number": "028",
+            "name": "Zhuo",
+            "sets": [
+                "SET-EDGERUNNERS-BURN-BRIGHT"
+            ],
+            "status": "unparsed",
+            "unparsed": [
+                "[CHROME 2] When you play \"ZHUO: MAINE'S ANSWER\" to this Unit or Legend, this Unit may attack ready Units the first time it attacks this turn"
+            ],
+            "undefined": [
+                "[CHROME X]"
+            ]
         }
     ]
 }

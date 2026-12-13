@@ -54,6 +54,10 @@ final class CyberpunkAstCommandsTest extends TestCase
         self::assertStringContainsString($unread.' ligne(s) non lue(s)', $tester->getDisplay());
     }
 
+    /**
+     * Every unread node is named with its reason: the recorded question, or the terms the rulebook does not define yet
+     * (`[BREACH]`, `[CHROME X]`, ADR 0805) — the two of Burn Bright, and no other.
+     */
     public function testTheUnparsedReportNamesEachNodeAndItsQuestion(): void
     {
         $tester = new CommandTester(new CyberpunkAstReportUnparsedCommand($this->compilation()));
@@ -61,10 +65,18 @@ final class CyberpunkAstCommandsTest extends TestCase
         $report = json_decode($tester->getDisplay(), true, 512, \JSON_THROW_ON_ERROR);
 
         self::assertSame(Command::SUCCESS, $tester->getStatusCode());
+        $undefined = [];
         foreach ($report['unparsed'] as $row) {
             self::assertNotSame('', $row['text']);
-            self::assertNotNull($row['question'], $row['card'].' : an unread node with no recorded question');
+            self::assertTrue(
+                $row['question'] !== null || $row['undefined'] !== [],
+                $row['card'].' : an unread node with no recorded question and no undefined term',
+            );
+            if ($row['undefined'] !== []) {
+                $undefined[$row['slug']] = $row['undefined'];
+            }
         }
+        self::assertSame(['wired-reaver' => ['[BREACH]'], 'zhuo-maine-s-answer' => ['[CHROME X]']], $undefined);
     }
 
     private function compilation(): CyberpunkAstRun

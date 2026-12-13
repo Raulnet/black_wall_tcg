@@ -8,7 +8,7 @@ Généré par `tools/rules/cyberpunk/index-faq.py` depuis `FAQ_Cyberpunk_TCG_EN.
 | sections de carte | **141** |
 | rattachées à une carte du corpus | **141** |
 | non rattachées | **0** |
-| cartes du corpus sans section | 13 sur 154 |
+| cartes du corpus sans section | 15 sur 156 |
 
 ## Sections de carte
 

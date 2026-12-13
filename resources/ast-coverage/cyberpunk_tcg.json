@@ -3,15 +3,15 @@
     "schemaVersion": "1.6",
     "corpus": "src/Plugin/CyberpunkTCG/Cards/cards.json",
     "total": {
-        "cards": 154,
+        "cards": 156,
         "cardsComplete": 151,
         "cardsPartial": 0,
-        "cardsUnparsed": 0,
+        "cardsUnparsed": 2,
         "cardsEmpty": 3,
-        "lines": 230,
-        "linesEntirelyRead": 230,
-        "linesNotAbility": 29,
-        "linesUnparsed": 0,
+        "lines": 233,
+        "linesEntirelyRead": 231,
+        "linesNotAbility": 30,
+        "linesUnparsed": 2,
         "questions": 0
     },
     "sets": {
@@ -25,6 +25,18 @@
             "linesEntirelyRead": 8,
             "linesNotAbility": 1,
             "linesUnparsed": 0,
+            "questions": 0
+        },
+        "SET-EDGERUNNERS-BURN-BRIGHT": {
+            "cards": 2,
+            "cardsComplete": 0,
+            "cardsPartial": 0,
+            "cardsUnparsed": 2,
+            "cardsEmpty": 0,
+            "lines": 3,
+            "linesEntirelyRead": 1,
+            "linesNotAbility": 1,
+            "linesUnparsed": 2,
             "questions": 0
         },
         "arasakademodeck": {

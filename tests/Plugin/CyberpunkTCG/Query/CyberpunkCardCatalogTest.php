@@ -183,7 +183,7 @@ final class CyberpunkCardCatalogTest extends KernelTestCase
         self::assertSame(['red', 'green', 'blue', 'yellow'], array_column($context['colors'], 'value'));
         $yellow = $this->expected(static fn (array $c): bool => $c['color'] === 'Yellow');
         self::assertSame($yellow, $count($context['colors'], 'yellow'));
-        self::assertCount(39, $context['tags']);
+        self::assertCount(40, $context['tags']);
         self::assertCount(9, $context['keywords']);
         self::assertSame('Go Solo', array_column($context['keywords'], 'label', 'value')['go_solo']);
         self::assertCount(39, $context['verbs'], 'the 36 verbs the corpus uses, and 3 effects on a keyword (ADR 0549)');

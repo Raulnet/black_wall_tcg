@@ -109,7 +109,7 @@ final class KeywordDictionaryTest extends TestCase
 
     public function testEveryEntryCitesTheGlossarySubtitleThatDefinesItsTerm(): void
     {
-        foreach (self::keywords() as $keyword) {
+        foreach (self::defined() as $keyword) {
             self::assertTrue($keyword['defined'], $keyword['id']);
             $subtitle = $this->subtitle($keyword['rule']);
             self::assertNotNull($subtitle, $keyword['id'].' : '.$keyword['rule'].' is no subtitle of the rulebook');
@@ -121,7 +121,7 @@ final class KeywordDictionaryTest extends TestCase
 
     public function testTheGenreIsTheGlossaryGroupTheRuleLivesUnder(): void
     {
-        foreach (self::keywords() as $keyword) {
+        foreach (self::defined() as $keyword) {
             $group = $this->group($this->subtitle($keyword['rule']));
             self::assertSame($keyword['group'], $group->title, $keyword['id']);
             self::assertSame(self::GENRES[$group->title] ?? null, $keyword['genre'], $keyword['id']);
@@ -136,7 +136,7 @@ final class KeywordDictionaryTest extends TestCase
         foreach ($this->reading()->result->rules as $rule) {
             $texts[$rule->ruleIndex] = $rule->text;
         }
-        foreach (self::keywords() as $keyword) {
+        foreach (self::defined() as $keyword) {
             $rules = $this->subtitle($keyword['rule'])->rules ?? [];
             $printing = array_filter(
                 $rules,
@@ -174,7 +174,7 @@ final class KeywordDictionaryTest extends TestCase
     public function testEveryFormVariantAndReminderIsPrintedByItsWitnessCard(): void
     {
         $texts = self::corpusTexts();
-        foreach (self::keywords() as $keyword) {
+        foreach (self::defined() as $keyword) {
             $forms = [['printed' => $keyword['printed'], 'card' => $keyword['card']], ...$keyword['variants']];
             foreach ($forms as $form) {
                 self::assertMatchesRegularExpression(
@@ -186,6 +186,37 @@ final class KeywordDictionaryTest extends TestCase
             foreach ($keyword['reminders'] as $reminder) {
                 self::assertStringContainsString('('.$reminder['text'].')', $texts[$reminder['card']] ?? '');
             }
+        }
+    }
+
+    /**
+     * A term the rulebook does not define yet (`[BREACH]`, `[CHROME X]`, cyberpunk E1/1.7, ADR 0805) is printed between
+     * square brackets by its witness card, a value read as `X`; it cites no rule, no title, no group, no form of the
+     * rulebook and no reminder, and the tracked rulebook prints its name nowhere — the day it does, the entry is
+     * defined from it.
+     */
+    public function testEveryUndefinedTermIsPrintedBetweenBracketsAndAbsentFromTheRulebook(): void
+    {
+        $texts = self::corpusTexts();
+        $rulebook = (string) file_get_contents(
+            self::ROOT.self::DOCUMENT.self::dictionary()['source']['document'],
+        );
+        $undefined = array_filter(self::keywords(), static fn (array $keyword): bool => $keyword['defined'] === false);
+        self::assertEqualsCanonicalizing(['breach', 'chrome'], array_column($undefined, 'id'));
+        foreach ($undefined as $keyword) {
+            self::assertMatchesRegularExpression('/^\[[A-Z]+( [A-Z]+)*\]$/', $keyword['printed'], $keyword['id']);
+            self::assertContains(
+                $keyword['printed'],
+                CyberpunkKeywordDiscovery::bracketed($texts[$keyword['card']] ?? ''),
+                $keyword['id'].' on '.$keyword['card'],
+            );
+            foreach (['rulebookForm', 'genre', 'group', 'groupRule', 'rule', 'title'] as $field) {
+                self::assertNull($keyword[$field], $keyword['id'].' : '.$field);
+            }
+            self::assertSame([], $keyword['variants'], $keyword['id']);
+            self::assertSame([], $keyword['reminders'], $keyword['id']);
+            $name = preg_replace('/ X$/', '', trim($keyword['printed'], '[]'));
+            self::assertDoesNotMatchRegularExpression('/\b'.preg_quote((string) $name, '/').'\b/i', $rulebook);
         }
     }
 
@@ -201,6 +232,7 @@ final class KeywordDictionaryTest extends TestCase
         $undecided = array_column(self::dictionary()['undecided'], 'printed');
         self::assertEqualsCanonicalizing($undecided, $report['undecided']);
         self::assertEqualsCanonicalizing(array_column(self::dictionary()['notations'], 'printed'), $report['notations']);
+        self::assertSame(['[BREACH]', '[CHROME X]'], $report['undefined']);
     }
 
     /**
@@ -350,6 +382,12 @@ final class KeywordDictionaryTest extends TestCase
     private static function keywords(): array
     {
         return self::dictionary()['keywords'];
+    }
+
+    /** @return list<array<string, mixed>> the entries the rulebook defines, each citing its rule */
+    private static function defined(): array
+    {
+        return array_values(array_filter(self::keywords(), static fn (array $keyword): bool => $keyword['defined']));
     }
 
     /** @return array<string, mixed> */

@@ -341,6 +341,43 @@ final class CyberpunkDeckLegalityTest extends KernelTestCase
         );
     }
 
+    /**
+     * The two cards of Burn Bright (cyberpunk E1/1.7, ADR 0806) are in the database with their Set, and a deck that holds
+     * either is refused by the format line — today by the corpus source, which says both `not-legal` in `standard`; the
+     * hand-curated list says nothing of them yet (ADR 0807 waits on how its rows are laid, the task file says why).
+     */
+    public function testTheTwoCardsOfBurnBrightAreInTheDatabaseAndRefusedByTheFormatLine(): void
+    {
+        foreach (['Wired Reaver' => '057', "Zhuo: Maine's Answer" => '028'] as $name => $number) {
+            $card = $this->card($name);
+            self::assertSame('SET-EDGERUNNERS-BURN-BRIGHT', $card->getCardSet()?->getOriginId(), $name);
+            self::assertSame('Edgerunners: Burn Bright', $card->getCardSet()->getName(), $name);
+            self::assertSame('SET-EDGERUNNERS-BURN-BRIGHT-'.$number, $card->getOriginId(), $name);
+            self::assertSame(['sealed' => 'not-legal', 'standard' => 'not-legal'], $card->getLegalities(), $name);
+            self::assertFalse($card->isBanned(), $name);
+            self::assertSame([], $this->entityManager->getRepository(CardLegality::class)->findBy(['card' => $card]));
+
+            $text = str_replace(
+                "2 Memory Relapse\n",
+                "2 Memory Relapse\n\n// Sideboard (1)\n1 ".$name."\n",
+                (new TrackedCorpus())->referenceDeck(),
+            );
+            $checks = $this->checks($text);
+            $red = array_filter($checks, static fn (LegalityCheck $c): bool => LegalityCheck::FAIL === $c->status);
+            self::assertSame(['formatLegality'], array_values(array_map(
+                static fn (LegalityCheck $c): string => $c->subject,
+                $red,
+            )), $name);
+            $format = $this->bySubject($checks, 'formatLegality');
+            self::assertSame([(int) $card->getId()], $format->cardIds, $name);
+            self::assertSame(
+                'Format standard (corpus source and hand-curated list): not legal according to the corpus source: '
+                .$name,
+                $format->label,
+            );
+        }
+    }
+
     public function testARowOfNoKnownSectionIsAnOpenLineNeverDropped(): void
     {
         $sections = $this->sections((new TrackedCorpus())->referenceDeck());

@@ -29,7 +29,11 @@ final class CyberpunkMechanicsBacklogTest extends KernelTestCase
         parent::tearDown();
     }
 
-    public function test_the_core_service_resolves_this_plugin_and_its_tracked_register_answers_nothing(): void
+    /**
+     * The tracked register answers one row: Burn Bright's two lines, unread while `[BREACH]` and `[CHROME X]` wait for
+     * their rules (ADR 0805, cyberpunk E1/1.7) — every other line of the corpus is executed.
+     */
+    public function test_the_core_service_resolves_this_plugin_and_its_tracked_register_answers_burn_bright(): void
     {
         self::bootKernel();
         $service = self::getContainer()->get(MechanicsBacklogService::class);
@@ -41,9 +45,17 @@ final class CyberpunkMechanicsBacklogTest extends KernelTestCase
         );
 
         self::assertTrue($service->supports(self::game('cyberpunk_tcg')));
-        self::assertSame(0, $register['total']['skipped']);
-        self::assertSame([], $service->backlog(self::game('cyberpunk_tcg')));
-        self::assertNotNull($service->backlog(self::game('cyberpunk_tcg')));
+        self::assertSame(2, $register['total']['skipped']);
+        $rows = $service->backlog(self::game('cyberpunk_tcg'));
+        self::assertNotNull($rows);
+        self::assertSame([['unparsed', 'SET-EDGERUNNERS-BURN-BRIGHT']], array_map(
+            static fn (array $row): array => [$row['mechanic'], $row['family']],
+            $rows,
+        ));
+        self::assertSame(
+            ['wired-reaver', 'zhuo-maine-s-answer'],
+            array_column($rows[0]['soleObstacleCards'], 'id'),
+        );
         self::assertNull($service->backlog(self::game('magic')));
     }
 

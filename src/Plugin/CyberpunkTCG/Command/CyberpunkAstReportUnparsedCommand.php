@@ -14,7 +14,8 @@ use Symfony\Component\Console\Output\OutputInterface;
 
 /**
  * `php bin/console cyberpunk:ast:report-unparsed` — **every `unparsed` node of the compiled corpus, word for word**
- * (cyberpunk E2/2.1), with its card and the recorded question that keeps it unread, when one does.
+ * (cyberpunk E2/2.1), with its card and what keeps it unread, when the dictionaries say: the recorded question, or the
+ * terms it prints that the rulebook does not define yet (`[BREACH]`, ADR 0805).
  *
  * ```bash
  * php bin/console cyberpunk:ast:report-unparsed --set=welcometonightcityretail
@@ -31,8 +32,10 @@ use Symfony\Component\Console\Output\OutputInterface;
 )]
 final class CyberpunkAstReportUnparsedCommand extends Command
 {
-    public function __construct(private readonly CyberpunkAstRun $run)
-    {
+    public function __construct(
+        private readonly CyberpunkAstRun $run,
+        private readonly CyberpunkAstCoverage $coverage = new CyberpunkAstCoverage(),
+    ) {
         parent::__construct();
     }
 
@@ -58,6 +61,7 @@ final class CyberpunkAstReportUnparsedCommand extends Command
                 $rows[] = [
                     'card' => $card->number.' '.$card->name, 'slug' => $card->slug,
                     'text' => (string) $node['text'], 'question' => $node['question'] ?? null,
+                    'undefined' => $this->coverage->undefinedIn([$node['text']]),
                 ];
             }
         }
@@ -68,7 +72,8 @@ final class CyberpunkAstReportUnparsedCommand extends Command
         }
         $output->writeln(\sprintf('%d nœud(s) unparsed%s', \count($rows), $set === null ? '' : ' — Set '.$set));
         foreach ($rows as $row) {
-            $question = $row['question'] === null ? '' : ' ['.$row['question'].']';
+            $question = ($row['question'] === null ? '' : ' ['.$row['question'].']')
+                .($row['undefined'] === [] ? '' : ' [non défini : '.implode(', ', $row['undefined']).']');
             $output->writeln($format === 'markdown'
                 ? \sprintf('| %s | %s%s |', $row['card'], str_replace('|', '\|', $row['text']), $question)
                 : \sprintf('%s — %s%s', $row['card'], $row['text'], $question));

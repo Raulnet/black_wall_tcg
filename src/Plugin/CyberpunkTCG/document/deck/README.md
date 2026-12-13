@@ -137,7 +137,7 @@ quantité, aucun numéro) → les manquements (`CyberpunkCopyViolation`, chacun 
 ## Un deck porte la carte, pas une impression
 
 L'ADR 0563 : « *la carte seul par default (le FR est utiliser avec les trad)* ». Une ligne se résout **par le nom et
-le sous-titre** — le nom affiché de la carte, `Nom: Sous-titre` (`display_name` du corpus), unique sur les 154 cartes
+le sous-titre** — le nom affiché de la carte, `Nom: Sous-titre` (`display_name` du corpus), unique sur les 156 cartes
 (le cadrage l'a mesuré : aucun couple nom + sous-titre n'est porté par deux cartes). La règle 7.3.3 compte d'ailleurs
 les exemplaires par nom et sous-titre « *even if they have different card numbers* » : une impression n'a pas de sens
 pour la construction.
@@ -184,7 +184,10 @@ propriétaire) et ses `DeckCard`, retrouvé par (jeu, nom, importé) — le jeu 
 **La légalité d'un format est celle de la source du corpus** : la colonne `card_cyberpunk.legalities`
 (`CardCyberpunk::$legalities`), que l'import des cartes dérive du champ `legalities` de chaque carte et réécrit à chaque
 passage, comme son coût. `legal` passe, `not-legal` rougit et accuse la carte ; une carte dont la source ne dit rien
-pour ce format laisse la ligne OPEN (un format que la source ne connaît pas n'est pas « tout légal »).
+pour ce format laisse la ligne OPEN (un format que la source ne connaît pas n'est pas « tout légal »). Les deux cartes
+de Burn Bright, Wired Reaver et Zhuo: Maine's Answer, sont `not-legal` en `standard` et en `sealed` pour la source :
+c'est elle qui les refuse aujourd'hui, la liste saisie à la main ne portant aucune ligne pour elles
+([la fiche](../../../../../docs/tasks/cyberpunk/E1-corpus/1.7-les-deux-cartes-de-burn-bright-entrent-au-corpus-interdites.md#livree-cyberpunk-e1-1-7)).
 
 **La ligne lit aussi la liste saisie à la main** ([ADR 0568](../../../../../docs/adr/0568-la-ligne-format-de-la-checklist-cyberpunk-lit-la-source-et-l-interdiction-saisie-a-la-main.md)),
 par `CardLegalityResolver` du Core pour le jeu du deck et ce format : les lignes `card_legality` du format, ou le

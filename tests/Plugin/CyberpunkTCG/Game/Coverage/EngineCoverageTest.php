@@ -145,8 +145,9 @@ final class EngineCoverageTest extends TestCase
         // block forbidden, a call for free, the first Gear of a kind each turn cheaper — and « your next Program », two
         // forms fewer; E8/2.23.5: 201, every line — a play that pays, « after », « another » of a Gear's line,
         // « instead » of the instruction that chooses its card, `equip`, `sell`, and the two CardAst forms retouched
-        // (« a player's Gig », « the Gig's value »)
-        self::assertSame([154, 201, 201, 0, 29, 8, 0], [
+        // (« a player's Gig », « the Gig's value »); cyberpunk E1/1.7: 156 cards, 203 lines, Burn Bright's two skipped
+        // `unparsed` — `[BREACH]` and `[CHROME X]` wait for their rules (ADR 0805) — and Zhuo's equip reminder
+        self::assertSame([156, 203, 201, 2, 30, 8, 0], [
             $total['cards'], $total['lines'], $total['executed'], $total['skipped'], $total['notAbility'],
             $total['cardsWithoutAbility'], $total['byCause']['form'],
         ]);

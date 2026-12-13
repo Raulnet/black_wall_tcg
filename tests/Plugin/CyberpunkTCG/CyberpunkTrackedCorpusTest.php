@@ -30,10 +30,10 @@ final class CyberpunkTrackedCorpusTest extends TestCase
         }
         ksort($languages);
 
-        self::assertSame(154, $corpus['total']);
-        self::assertSame(867, $corpus['printings']);
-        self::assertSame(['en' => 596, 'fr' => 271], $languages);
-        self::assertCount(24, $sets);
+        self::assertSame(156, $corpus['total']);
+        self::assertSame(869, $corpus['printings']);
+        self::assertSame(['en' => 598, 'fr' => 271], $languages);
+        self::assertCount(25, $sets);
     }
 
     /**
@@ -56,7 +56,7 @@ final class CyberpunkTrackedCorpusTest extends TestCase
             $defaults += array_sum($flags);
         }
 
-        self::assertSame(154, $defaults);
+        self::assertSame(156, $defaults);
     }
 
     /**
@@ -82,7 +82,7 @@ final class CyberpunkTrackedCorpusTest extends TestCase
             }
         }
 
-        self::assertCount(867, $origins);
+        self::assertCount(869, $origins);
         self::assertCount(349, $numbers);
     }
 

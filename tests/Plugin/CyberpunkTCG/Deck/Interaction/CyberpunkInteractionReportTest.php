@@ -22,7 +22,7 @@ final class CyberpunkInteractionReportTest extends TestCase
         self::assertSame(Command::SUCCESS, $tester->execute(['--format' => 'json']));
         $report = json_decode($tester->getDisplay(), true, 512, \JSON_THROW_ON_ERROR);
 
-        self::assertSame(154, $report['corpus']['cards']);
+        self::assertSame(156, $report['corpus']['cards']);
         $rows = array_column($report['keys'], null, 'key');
         self::assertSame(
             ['gig_control', 'hanako_control', 'ideal_blue_mono', 'ola_rrg', 'ola_rry', 'rare_totem_s_yyr', 'relic_smasher', 'yyr'],
@@ -35,8 +35,12 @@ final class CyberpunkInteractionReportTest extends TestCase
         self::assertArrayNotHasKey('tag:NOMAD', $rows, 'a tag nothing demands is not a row');
 
         // cyberpunk E2/2.8 (ADR 0603): the compiler resolves the pronouns and carries the side of an attack's or a
-        // fight's target; the survey forced three allegiances by hand, the CardAst now says them.
-        self::assertSame([], $report['unread']);
+        // fight's target; the survey forced three allegiances by hand, the CardAst now says them. What stays unread is
+        // Burn Bright's two nodes, `[BREACH]` and `[CHROME X]` waiting for their rules (ADR 0805, cyberpunk E1/1.7).
+        self::assertSame(
+            [['Wired Reaver', 'unparsed'], ["Zhuo: Maine's Answer", 'unparsed']],
+            array_map(static fn (array $row): array => [$row['card'], $row['reason']], $report['unread']),
+        );
         foreach (['rival:tag:AI', 'rival:tag:CORPO', 'rival:keyword:blocker'] as $key) {
             self::assertSame(1, $rows[$key]['demand']['rival'], $key);
         }

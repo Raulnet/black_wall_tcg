@@ -103,7 +103,10 @@ final class CyberpunkMoreReadingsTest extends TestCase
         ], $blocker);
     }
 
-    /** ADR 0788: every keyword of the dictionary has its definition; an undeclared one serves `null`. */
+    /**
+     * ADR 0788: every keyword of the dictionary has its definition; an undeclared one serves `null`, and so does one
+     * the rulebook does not define yet (`[BREACH]`, `[CHROME X]`, ADR 0805): no definition is invented.
+     */
     public function test_every_declared_keyword_has_a_definition(): void
     {
         $keywords = (new BoardPoints())->cards->keywords();
@@ -114,6 +117,10 @@ final class CyberpunkMoreReadingsTest extends TestCase
         foreach ($dictionary['keywords'] as $entry) {
             $read = $keywords->of($entry['id']);
             self::assertSame($entry['rule'], $read['rule'], $entry['id']);
+            if ($entry['defined'] === false) {
+                self::assertNull($read['definition'], $entry['id']);
+                continue;
+            }
             self::assertNotNull($read['definition'], $entry['id']);
         }
         self::assertSame('Go Solo', $keywords->of('go_solo')['name']);

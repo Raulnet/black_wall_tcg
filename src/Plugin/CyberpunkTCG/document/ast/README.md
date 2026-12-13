@@ -228,7 +228,9 @@ qui en dépend les cite dans son champ `decisions`.
 - **Rien de deviné.** Ce que la grammaire ne lit pas reste un nœud `unparsed` qui porte le texte exact ; une phrase qui
   se lit de deux façons reste `unparsed` et porte l'identifiant d'une question enregistrée dans
   [`Resources/Dictionary/questions.json`](../../Resources/Dictionary/questions.json), avec ses deux lectures, jusqu'à
-  ce qu'un ADR la tranche.
+  ce qu'un ADR la tranche. Une phrase qui imprime un terme que le règlement ne définit pas encore (`[BREACH]`,
+  `[CHROME X]`, déclarés `defined: false`, [ADR 0805](../../../../../docs/adr/0805-les-deux-cartes-de-burn-bright-attendent-leurs-regles.md))
+  reste `unparsed` sans question : le registre nomme le terme (`undefined`), et rien ne le compile.
 - **☆ (Street Cred)** est un terme général (11.2, [ADR 0533](../../../../../docs/adr/0533-le-symbole-street-cred-entre-au-dictionnaire.md)) :
   le compilateur le lit comme la propriété `street_cred` du vocabulaire des filtres, pas comme un mot-clef.
 
@@ -266,9 +268,9 @@ Toutes tournent dans le conteneur, sans base ni réseau.
 | commande | cible `make` | ce qu'elle produit |
 |---|---|---|
 | `cyberpunk:ast:generate` | `make cyberpunk-ast-generate ARGS=…` | un artefact par carte sous `Resources/Knowledge/CardAst/`, **ignoré par git** ; `--set`, `--card` (un slug), `--dry-run` (compile et valide, n'écrit rien) ; sortie non nulle si le schéma refuse un artefact |
-| `cyberpunk:ast:report-unparsed` | `make cyberpunk-ast-report` | chaque nœud `unparsed`, par Set, avec sa carte et son texte ; `--set` |
+| `cyberpunk:ast:report-unparsed` | `make cyberpunk-ast-report` | chaque nœud `unparsed`, par Set, avec sa carte, son texte et ce qui le garde non lu (la question, ou le terme non défini) ; `--set` |
 | `cyberpunk:ast:report-gaps` | `make cyberpunk-ast-report` | les lignes non lues, comptées par Set et par genre ; `--set`, `--fail-on-find` |
-| `cyberpunk:ast:coverage` | `make cyberpunk-ast-coverage` | réécrit la couverture suivie `resources/ast-coverage/cyberpunk_tcg.json` (par Set : cartes, lignes, lignes lues, lignes `unparsed`) et le registre `resources/ast-coverage/cyberpunk_tcg.cards.json` (une ligne par carte) |
+| `cyberpunk:ast:coverage` | `make cyberpunk-ast-coverage` | réécrit la couverture suivie `resources/ast-coverage/cyberpunk_tcg.json` (par Set : cartes, lignes, lignes lues, lignes `unparsed`) et le registre `resources/ast-coverage/cyberpunk_tcg.cards.json` (une ligne par carte, avec ses textes non lus, leurs questions et les termes non définis qu'ils impriment, `undefined`) |
 | `cyberpunk:ast:coverage --check` | `make cyberpunk-ast-coverage-check` | le garde : recompile le corpus, n'écrit rien, sort non nul quand un fichier suivi diffère de la recompilation |
 
 La couverture **suivie** est le garde contre un changement de grammaire qui déplace une ligne en silence : une

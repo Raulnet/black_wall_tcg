@@ -113,7 +113,7 @@ final class CardAstFacetsTest extends TestCase
         }
 
         $written = (new CyberpunkAstRun(self::ROOT, new CyberpunkAstCorpus()))->compile();
-        self::assertCount(154, $written);
+        self::assertCount(156, $written);
         foreach ($written as ['card' => $card, 'artifact' => $artifact]) {
             self::assertSame(CyberpunkAstFacets::of($artifact), $imported[$ids[$card->slug]], $card->slug);
         }

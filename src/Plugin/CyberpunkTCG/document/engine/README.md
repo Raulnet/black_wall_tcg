@@ -739,7 +739,8 @@ base ni réseau, `--set=` et `--format=table|json|markdown` ne règlent que ce q
 implémente `MechanicsBacklogInterface`, une ligne par Set et par capacité non exécutée (`mechanic` la capacité,
 `family` le Set, `detail` la cause), ordonnée Set par Set puis par plafond ([le grain](../../Service/MechanicsBacklog/RegisterBacklog.php#le-grain)) ;
 `make mechanics-backlog GAME=cyberpunk_tcg` le sert. Un registre qui exécute toutes ses lignes rend un backlog vide,
-qui est une réponse et non « ce jeu ne sait pas répondre ».
+qui est une réponse et non « ce jeu ne sait pas répondre » ; le registre suivi rend une ligne, `unparsed` du Set
+« Edgerunners: Burn Bright », ses deux lignes attendant les règles de `[BREACH]` et `[CHROME X]` (ADR 0805).
 
 <a id="les-effets"></a>
 ## Les effets — `Game/Effect/`

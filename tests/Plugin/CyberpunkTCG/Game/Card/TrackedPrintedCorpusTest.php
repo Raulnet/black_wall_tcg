@@ -19,7 +19,7 @@ final class TrackedPrintedCorpusTest extends TestCase
         self::assertIsArray($decoded['cards']);
         $corpus = TrackedPrintedCorpus::fromArray($decoded);
 
-        self::assertCount(154, $decoded['cards']);
+        self::assertCount(156, $decoded['cards']);
         foreach ($decoded['cards'] as $entry) {
             self::assertIsArray($entry);
             $card = $corpus->card((string) $entry['slug']);

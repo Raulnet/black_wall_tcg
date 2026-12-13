@@ -14,10 +14,10 @@ make cyberpunk-ast-census ARGS="--format=markdown --limit=0 --output=src/Plugin/
 
 | | |
 |---|---|
-| cartes · avec texte · sans texte | 154 · 151 · 3 |
-| lignes · clauses | 230 · 262 |
-| mots · couverts par une forme | 3454 · 3432 (99,4 %) |
-| lignes hors de toute forme (au moins un mot non lu) | 18 sur 230 (7,8 %) |
+| cartes · avec texte · sans texte | 156 · 153 · 3 |
+| lignes · clauses | 233 · 265 |
+| mots · couverts par une forme | 3524 · 3500 (99,3 %) |
+| lignes hors de toute forme (au moins un mot non lu) | 20 sur 233 (8,6 %) |
 | lignes où aucune famille (hors mots-outils) ne lit rien | 0 |
 
 **Les cartes sans texte** : `003 David Martinez`, `055 Guts`, `007 Rebecca`.
@@ -27,15 +27,15 @@ make cyberpunk-ast-census ARGS="--format=markdown --limit=0 --output=src/Plugin/
 | lignes par carte | cartes |
 |---|---|
 | 0 | 3 |
-| 1 | 80 |
-| 2 | 63 |
+| 1 | 81 |
+| 2 | 64 |
 | 3 | 8 |
 
 | clauses par ligne | lignes |
 |---|---|
-| 0 | 50 |
-| 1 | 112 |
-| 2 | 56 |
+| 0 | 51 |
+| 1 | 113 |
+| 2 | 57 |
 | 3 | 10 |
 | 4 | 2 |
 
@@ -43,26 +43,26 @@ make cyberpunk-ast-census ARGS="--format=markdown --limit=0 --output=src/Plugin/
 
 | famille | occurrences | formes | cartes | N premières | part des occurrences | part des cartes |
 |---|---|---|---|---|---|---|
-| `braces` — Termes entre accolades, et leur place | 116 | 12 | 86 | 10 | 96,6 % | 95,4 % |
-| `triggers` — Déclencheurs écrits en clair | 44 | 5 | 41 | 5 | 100,0 % | 100,0 % |
-| `verbs` — Verbes, et leur mode | 382 | 73 | 140 | 10 | 51,6 % | 29,3 % |
-| `targets` — Cibles : groupes nominaux et pronoms | 517 | 119 | 139 | 10 | 60,9 % | 18,7 % |
+| `braces` — Termes entre accolades, et leur place | 117 | 12 | 87 | 10 | 96,6 % | 95,4 % |
+| `triggers` — Déclencheurs écrits en clair | 46 | 5 | 42 | 5 | 100,0 % | 100,0 % |
+| `verbs` — Verbes, et leur mode | 388 | 73 | 142 | 10 | 51,0 % | 28,9 % |
+| `targets` — Cibles : groupes nominaux et pronoms | 527 | 119 | 141 | 10 | 60,9 % | 18,4 % |
 | `filters` — Filtres d'une cible (`with …`) | 42 | 16 | 38 | 10 | 85,7 % | 84,2 % |
-| `durations` — Durées et fréquences | 59 | 11 | 51 | 10 | 98,3 % | 98,0 % |
-| `connectors` — Conditions, connecteurs et comparaisons | 329 | 36 | 117 | 10 | 73,6 % | 44,4 % |
-| `costs` — Coûts, symboles et nombres | 291 | 17 | 115 | 10 | 91,1 % | 80,0 % |
+| `durations` — Durées et fréquences | 60 | 11 | 52 | 10 | 98,3 % | 98,1 % |
+| `connectors` — Conditions, connecteurs et comparaisons | 334 | 36 | 119 | 10 | 73,7 % | 45,4 % |
+| `costs` — Coûts, symboles et nombres | 296 | 17 | 117 | 10 | 91,2 % | 80,3 % |
 | `choices` — Choix | 23 | 7 | 10 | 7 | 100,0 % | 100,0 % |
 | `zones` — Zones et positions | 52 | 17 | 31 | 10 | 86,5 % | 77,4 % |
-| `parentheses` — Parenthèses, et leur place | 67 | 19 | 56 | 10 | 86,6 % | 83,9 % |
-| `flavour` — Texte d'ambiance et noms entre guillemets | 7 | 6 | 7 | 6 | 100,0 % | 100,0 % |
-| `glue` — Mots-outils (lus en dernier, sur ce qui reste) | 91 | 13 | 46 | 10 | 95,6 % | 91,3 % |
+| `parentheses` — Parenthèses, et leur place | 69 | 20 | 58 | 10 | 85,5 % | 82,8 % |
+| `flavour` — Texte d'ambiance et noms entre guillemets | 8 | 7 | 8 | 7 | 100,0 % | 100,0 % |
+| `glue` — Mots-outils (lus en dernier, sur ce qui reste) | 94 | 13 | 48 | 10 | 95,7 % | 91,7 % |
 
 ## `braces` — Termes entre accolades, et leur place
 
 | forme | occ. | cartes |
 |---|---|---|
 | `{Play} · tête` | 27 | 001 Adam Smasher, 002 Dexter DeShawn, 003 Minotaur, 008 Chrome Fang … (+23) |
-| `{Spend} · tête` | 18 | 002 Dexter DeShawn, 003 Johnny Silverhand, 012 Kerry Eurodyne, 036 Dum Dum … (+13) |
+| `{Spend} · tête` | 19 | 002 Dexter DeShawn, 003 Johnny Silverhand, 012 Kerry Eurodyne, 036 Dum Dum … (+14) |
 | `{Attack} · tête` | 13 | 002 Dexter DeShawn, 009 El Sombrerón, 017 Goro Takemura, 019 Swordwise Huscle … (+9) |
 | `{Quick} · tête` | 12 | 031 Detonate, 036 Dum Dum, 039 River Ward, 067 Cyberpsychosis … (+8) |
 | `{Blocker} · tête` | 11 | 012 Goro Takemura, 013 La Llorona, 014 Meredith Stout, 043 Augmented Negotiators … (+7) |
@@ -78,9 +78,9 @@ make cyberpunk-ast-census ARGS="--format=markdown --limit=0 --output=src/Plugin/
 
 | forme | occ. | cartes |
 |---|---|---|
-| `when` | 22 | 006 6th Street Recruits, 013 La Llorona, 014 Meredith Stout, 020 V … (+16) |
+| `when` | 23 | 006 6th Street Recruits, 013 La Llorona, 014 Meredith Stout, 020 V … (+17) |
 | `at the end of your turn` | 10 | 020 V, 075 Panam Palmer, 082 MaxTac Squadron, 089 Saul Bright … (+6) |
-| `the first time` | 7 | 001 Yorinobu Arasaka, 011 Jackie Welles, 011 Johnny Silverhand, 022 Yorinobu Arasaka … (+3) |
+| `the first time` | 8 | 001 Yorinobu Arasaka, 011 Jackie Welles, 011 Johnny Silverhand, 022 Yorinobu Arasaka … (+4) |
 | `the next time` | 4 | 028 Appetite for Destruction, 032 Gunpoint Diplomacy, 069 Safety Override, 136 Reboot Optics |
 | `at the start of your turn` | 1 | 072 Hanako Arasaka |
 
@@ -92,39 +92,39 @@ make cyberpunk-ast-census ARGS="--format=markdown --limit=0 --output=src/Plugin/
 | `be · conjugué` | 31 | 003 Johnny Silverhand, 017 Goro Takemura, 022 Yorinobu Arasaka, 023 Arasaka Emergency Radioport … (+23) |
 | `defeat · impératif` | 18 | 001 Adam Smasher, 003 Minotaur, 016 Royce, 024 Deadman Transmitter … (+13) |
 | `have · conjugué` | 18 | 001 Yorinobu Arasaka, 003 Minotaur, 004 Royce, 013 Saburo Arasaka … (+14) |
+| `attack · après modal` | 16 | 003 Johnny Silverhand, 017 Ruthless Lowlife, 021 Valentino Guerrera, 022 Yorinobu Arasaka … (+12) |
 | `control · conjugué` | 16 | 004a Lucyna Kushinada, 012 Kerry Eurodyne, 020 V, 029 Bonnie and Clyde … (+12) |
 | `give · impératif` | 16 | 002 Dexter DeShawn, 003 Johnny Silverhand, 010 Japantown Jonin, 032 Gunpoint Diplomacy … (+10) |
-| `attack · après modal` | 15 | 003 Johnny Silverhand, 017 Ruthless Lowlife, 021 Valentino Guerrera, 022 Yorinobu Arasaka … (+11) |
 | `bottom-deck · impératif` | 14 | 001 Viktor Vektor, 046 Hanako Arasaka, 054 Sketchy Ripper, 063 The Relic … (+9) |
 | `ready · impératif` | 14 | 011 Johnny Silverhand, 075 Panam Palmer, 082 MaxTac Squadron, 086 Pepe Najarro … (+9) |
 | `play · impératif` | 13 | 015 Octant, 030 Carnage at the Colosseum, 039 River Ward, 056 Trauma Team Operatives … (+8) |
 | `add · impératif` | 12 | 001 Viktor Vektor, 005a V, 018 Screw, 027 All is Lost … (+8) |
 | `steal · conjugué` | 12 | 006 6th Street Recruits, 020 V, 028 Appetite for Destruction, 040 Rogue Amendiares … (+8) |
+| `discard · conjugué` | 9 | 035 Shattered Memories, 040 Rogue Amendiares, 043 Augmented Negotiators, 044 Caliber … (+3) |
 | `trash · impératif` | 8 | 005a V, 027 All is Lost, 039 River Ward, 070 The Heist … (+4) |
-| `discard · conjugué` | 7 | 035 Shattered Memories, 040 Rogue Amendiares, 043 Augmented Negotiators, 044 Caliber … (+2) |
 | `reveal · impératif` | 7 | 001 Viktor Vektor, 046 Hanako Arasaka, 054 Sketchy Ripper, 099 Fool on the Hill … (+3) |
 | `spend · passif` | 7 | 023 Arasaka Emergency Radioport, 042 Alt Cunningham, 064 Zetatech Faceplate, 082 MaxTac Squadron … (+3) |
 | `defeat · après modal` | 6 | 029 Bonnie and Clyde, 036 Dum Dum, 045 Gilded Matón, 047 Heywood Ripperdoc … (+2) |
+| `play · conjugué` | 6 | 011 Jackie Welles, 028 Zhuo, 106 Alt Cunningham, 108 Judy Álvarez … (+1) |
 | `search · impératif` | 6 | 001 Viktor Vektor, 039 River Ward, 046 Hanako Arasaka, 054 Sketchy Ripper … (+2) |
 | `spend · impératif` | 6 | 051 Offduty Malfini, 074 Padre, 088 Sandayu Oda, 097 Corporate Surveillance … (+2) |
 | `call · après modal` | 5 | 023 Arasaka Emergency Radioport, 055 T-Bug, 085 Panam Palmer, 090 Tyger's Whisper … (+1) |
 | `defeat · passif` | 5 | 022 Yorinobu Arasaka, 024 Deadman Transmitter, 038 Muamar Reyes, 039 River Ward … (+1) |
 | `discard · impératif` | 5 | 001 Yorinobu Arasaka, 085 Panam Palmer, 093 Overwatch, 113 Evelyn Parker … (+1) |
+| `equal · conjugué` | 5 | 035 Shattered Memories, 044 Caliber, 047 Heywood Ripperdoc, 057 Wired Reaver … (+1) |
 | `increase · impératif` | 5 | 002 Dexter DeShawn, 006 6th Street Recruits, 013 La Llorona, 020 V … (+1) |
-| `play · conjugué` | 5 | 011 Jackie Welles, 106 Alt Cunningham, 108 Judy Álvarez, 117 Lizzy Wizzy |
 | `adjust · impératif` | 4 | 002 Dexter DeShawn, 038 Muamar Reyes, 064 Zetatech Faceplate, 065 Afterparty at Lizzie's |
 | `be · après modal` | 4 | 015 MT0D12 Flathead, 024 Deadman Transmitter, 038 Muamar Reyes, 073 Jackie Welles |
 | `discard · après modal` | 4 | 042 Alt Cunningham, 071 Goro Takemura, 118 Maman Brigitte, 123 Placide |
-| `equal · conjugué` | 4 | 035 Shattered Memories, 044 Caliber, 047 Heywood Ripperdoc, 070 The Heist |
 | `play · après modal` | 4 | 022 Yorinobu Arasaka, 070 The Heist, 116 Judy Álvarez, 117 Lizzy Wizzy |
 | `play · passif` | 4 | 003 Johnny Silverhand, 050 MaxTac Suppression Team, 083 Nadia, 088 Sandayu Oda |
 | `win a fight · conjugué` | 4 | 011 Johnny Silverhand, 026 Satori, 028 Appetite for Destruction |
 | `add · après modal` | 3 | 014 Meredith Stout, 108 Judy Álvarez, 137 Three Mouths, One Desire |
+| `attack · conjugué` | 3 | 001 Yorinobu Arasaka, 028 Zhuo, 032 Gunpoint Diplomacy |
 | `decrease · impératif` | 3 | 110 Wakako Okada, 128 Dying Night, 139 Trust No One |
 | `pay · après modal` | 3 | 009 El Sombrerón, 073 Jackie Welles, 094 Riot Shield |
 | `steal · après modal` | 3 | 008 Chrome Fang, 042 Alt Cunningham, 127 Westbrook Netrunner |
 | `use · conjugué` | 3 | 013 La Llorona, 043 Augmented Negotiators, 071 Goro Takemura |
-| `attack · conjugué` | 2 | 001 Yorinobu Arasaka, 032 Gunpoint Diplomacy |
 | `discard · participe` | 2 | 035 Shattered Memories, 093 Overwatch |
 | `fight · conjugué` | 2 | 067 Cyberpsychosis, 136 Reboot Optics |
 | `gain · conjugué` | 2 | 009 El Sombrerón, 109 Sasha Yakovleva |
@@ -166,27 +166,27 @@ make cyberpunk-ast-census ARGS="--format=markdown --limit=0 --output=src/Plugin/
 
 | forme | occ. | cartes |
 |---|---|---|
-| `pronom : you` | 73 | 001 Yorinobu Arasaka, 003 Minotaur, 004a Lucyna Kushinada, 009 El Sombrerón … (+49) |
+| `pronom : you` | 75 | 001 Yorinobu Arasaka, 003 Minotaur, 004a Lucyna Kushinada, 009 El Sombrerón … (+51) |
 | `possessif : your` | 63 | 001 Viktor Vektor, 002 Dexter DeShawn, 004 Royce, 005a V … (+42) |
-| `this unit` | 39 | 009 El Sombrerón, 011 Johnny Silverhand, 013 La Llorona, 014 Meredith Stout … (+33) |
-| `pronom : it` | 37 | 003 Johnny Silverhand, 011 Jackie Welles, 011 Johnny Silverhand, 020 V … (+24) |
+| `this unit` | 40 | 009 El Sombrerón, 011 Johnny Silverhand, 013 La Llorona, 014 Meredith Stout … (+34) |
+| `pronom : it` | 38 | 003 Johnny Silverhand, 011 Jackie Welles, 011 Johnny Silverhand, 020 V … (+25) |
 | `a rival unit` | 27 | 001 Adam Smasher, 003 Minotaur, 016 Royce, 026 Satori … (+21) |
 | `a gig` | 25 | 002 Dexter DeShawn, 006 6th Street Recruits, 012 Kerry Eurodyne, 013 La Llorona … (+17) |
-| `a rival` | 19 | 003 Minotaur, 014 Meredith Stout, 015 MT0D12 Flathead, 016 Royce … (+15) |
+| `a rival` | 20 | 003 Minotaur, 014 Meredith Stout, 015 MT0D12 Flathead, 016 Royce … (+16) |
 | `a friendly unit` | 15 | 002 Dexter DeShawn, 003 Johnny Silverhand, 006 6th Street Recruits, 010 Japantown Jonin … (+10) |
+| `a friendly gig` | 9 | 011 Jackie Welles, 035 Shattered Memories, 044 Caliber, 047 Heywood Ripperdoc … (+5) |
 | `pronom : them` | 9 | 001 Viktor Vektor, 027 All is Lost, 046 Hanako Arasaka, 070 The Heist … (+3) |
-| `a friendly gig` | 8 | 011 Jackie Welles, 035 Shattered Memories, 044 Caliber, 047 Heywood Ripperdoc … (+4) |
 | `gigs` | 7 | 059 Adrenaline Converter, 071 Goro Takemura, 072 Hanako Arasaka, 083 Nadia … (+3) |
 | `N cards` | 6 | 001 Viktor Vektor, 039 River Ward, 046 Hanako Arasaka, 054 Sketchy Ripper … (+2) |
 | `card` | 6 | 066 Bootleg Black Sapphire Show, 108 Judy Álvarez, 109 Sasha Yakovleva, 116 Judy Álvarez … (+2) |
 | `possessif : its` | 6 | 024 Deadman Transmitter, 040 Rogue Amendiares, 047 Heywood Ripperdoc, 120 Modded Kusanagi … (+1) |
 | `rival units` | 6 | 008 Chrome Fang, 017 Ruthless Lowlife, 022 Yorinobu Arasaka, 050 MaxTac Suppression Team … (+2) |
+| `this unit or legend` | 6 | 023 Arasaka Emergency Radioport, 028 Zhuo, 064 Zetatech Faceplate, 095 Sandevistan … (+2) |
 | `N or more gigs` | 5 | 020 V, 060 Gorilla Arms, 064 Zetatech Faceplate, 065 Afterparty at Lizzie's … (+1) |
 | `a gear` | 5 | 039 River Ward, 047 Heywood Ripperdoc, 054 Sketchy Ripper, 070 The Heist … (+1) |
 | `a legend` | 5 | 014 Meredith Stout, 055 T-Bug, 085 Panam Palmer, 090 Tyger's Whisper … (+1) |
 | `a program` | 5 | 106 Alt Cunningham, 108 Judy Álvarez, 114 Hacked Corpo, 115 Jacked-In Voodoo Boy … (+1) |
 | `each friendly gig` | 5 | 003 Johnny Silverhand, 015 Octant, 030 Carnage at the Colosseum, 048 Jackie Welles |
-| `this unit or legend` | 5 | 023 Arasaka Emergency Radioport, 064 Zetatech Faceplate, 095 Sandevistan, 129 NetWatch Netdriver … (+1) |
 | `a min gig` | 4 | 011 Jackie Welles, 131 Chrome Reverie, 135 Pyramid Song, 139 Trust No One |
 | `a unit` | 4 | 022 Yorinobu Arasaka, 027 All is Lost, 034 Over the Edge, 134 Nocturne OP55 N1 |
 | `N eddie` | 3 | 107 Evelyn Parker, 112 Delamain Cab, 119 Misty Olszewski |
@@ -196,6 +196,7 @@ make cyberpunk-ast-census ARGS="--format=markdown --limit=0 --output=src/Plugin/
 | `another friendly unit` | 3 | 058 Viktor Vektor, 091 Valentino Street Racer, 126 Rogue Amendiares |
 | `each friendly face-up legend` | 3 | 085 Panam Palmer, 096 Zetatech Berserk, 102 Synapse Burnout |
 | `possessif : their` | 3 | 008 Chrome Fang, 035 Shattered Memories, 127 Westbrook Netrunner |
+| `ready units` | 3 | 021 Valentino Guerrera, 028 Zhuo, 032 Gunpoint Diplomacy |
 | `that unit` | 3 | 067 Cyberpsychosis, 075 Panam Palmer, 103 Take Control |
 | `this legend` | 3 | 004 Royce, 073 Jackie Welles, 075 Panam Palmer |
 | `this program` | 3 | 030 Carnage at the Colosseum, 104 We Gotta Live Together, 134 Nocturne OP55 N1 |
@@ -214,7 +215,8 @@ make cyberpunk-ast-census ARGS="--format=markdown --limit=0 --output=src/Plugin/
 | `each player` | 2 | 035 Shattered Memories, 068 Live with the Aftermath |
 | `friendly gigs` | 2 | 008 Chrome Fang, 127 Westbrook Netrunner |
 | `pronom : they` | 2 | 032 Gunpoint Diplomacy, 050 MaxTac Suppression Team |
-| `ready units` | 2 | 021 Valentino Guerrera, 032 Gunpoint Diplomacy |
+| `that rival` | 2 | 044 Caliber, 057 Wired Reaver |
+| `the card's` | 2 | 044 Caliber, 057 Wired Reaver |
 | `the opposing rival unit` | 2 | 069 Safety Override, 079 Maelstrom Zealots |
 | `N TAG program` | 1 | 005a V |
 | `N gigs` | 1 | 029 Bonnie and Clyde |
@@ -270,8 +272,6 @@ make cyberpunk-ast-census ARGS="--format=markdown --limit=0 --output=src/Plugin/
 | `that gear's` | 1 | 070 The Heist |
 | `that gig's` | 1 | 042 Alt Cunningham |
 | `that legend` | 1 | 023 Arasaka Emergency Radioport |
-| `that rival` | 1 | 044 Caliber |
-| `the card's` | 1 | 044 Caliber |
 | `the gig` | 1 | 042 Alt Cunningham |
 | `the gig's` | 1 | 092 Wraith Marauders |
 | `the opposing friendly unit` | 1 | 136 Reboot Optics |
@@ -311,7 +311,7 @@ make cyberpunk-ast-census ARGS="--format=markdown --limit=0 --output=src/Plugin/
 
 | forme | occ. | cartes |
 |---|---|---|
-| `this turn` | 31 | 002 Dexter DeShawn, 003 Johnny Silverhand, 009 El Sombrerón, 010 Japantown Jonin … (+25) |
+| `this turn` | 32 | 002 Dexter DeShawn, 003 Johnny Silverhand, 009 El Sombrerón, 010 Japantown Jonin … (+26) |
 | `each turn` | 8 | 001 Yorinobu Arasaka, 011 Jackie Welles, 011 Johnny Silverhand, 022 Yorinobu Arasaka … (+4) |
 | `until your next turn` | 6 | 008 Chrome Fang, 084 Pacifica Netrunner, 100 Memory Relapse, 127 Westbrook Netrunner … (+2) |
 | `the turn it's played` | 3 | 003 Johnny Silverhand, 083 Nadia, 088 Sandayu Oda |
@@ -327,25 +327,25 @@ make cyberpunk-ast-census ARGS="--format=markdown --limit=0 --output=src/Plugin/
 
 | forme | occ. | cartes |
 |---|---|---|
-| `if` | 57 | 001 Yorinobu Arasaka, 002 Dexter DeShawn, 003 Johnny Silverhand, 003 Minotaur … (+52) |
-| `or` | 43 | 001 Viktor Vektor, 003 Minotaur, 004a Lucyna Kushinada, 011 Jackie Welles … (+32) |
+| `if` | 58 | 001 Yorinobu Arasaka, 002 Dexter DeShawn, 003 Johnny Silverhand, 003 Minotaur … (+53) |
+| `or` | 44 | 001 Viktor Vektor, 003 Minotaur, 004a Lucyna Kushinada, 011 Jackie Welles … (+33) |
 | `you may` | 28 | 009 El Sombrerón, 011 Jackie Welles, 014 Meredith Stout, 022 Yorinobu Arasaka … (+23) |
 | `less` | 27 | 001 Viktor Vektor, 001 Yorinobu Arasaka, 003 Minotaur, 015 MT0D12 Flathead … (+22) |
+| `more` | 19 | 003 Minotaur, 004a Lucyna Kushinada, 014 Meredith Stout, 016 Royce … (+15) |
 | `than` | 19 | 001 Yorinobu Arasaka, 003 Minotaur, 008 Chrome Fang, 015 MT0D12 Flathead … (+15) |
-| `more` | 18 | 003 Minotaur, 004a Lucyna Kushinada, 014 Meredith Stout, 016 Royce … (+14) |
 | `for each` | 17 | 003 Johnny Silverhand, 004 Royce, 015 Octant, 030 Carnage at the Colosseum … (+12) |
 | `can't` | 12 | 008 Chrome Fang, 015 MT0D12 Flathead, 038 Muamar Reyes, 050 MaxTac Suppression Team … (+8) |
+| `if you do` | 11 | 009 El Sombrerón, 036 Dum Dum, 042 Alt Cunningham, 045 Gilded Matón … (+7) |
 | `then` | 11 | 001 Yorinobu Arasaka, 005a V, 055 T-Bug, 063 The Relic … (+7) |
 | `and` | 10 | 001 Viktor Vektor, 035 Shattered Memories, 037 Kerry Eurodyne, 039 River Ward … (+6) |
-| `if you do` | 10 | 009 El Sombrerón, 036 Dum Dum, 042 Alt Cunningham, 045 Gilded Matón … (+6) |
 | `instead` | 10 | 004a Lucyna Kushinada, 016 Royce, 024 Deadman Transmitter, 029 Bonnie and Clyde … (+6) |
 | `can` | 8 | 003 Johnny Silverhand, 017 Ruthless Lowlife, 021 Valentino Guerrera, 022 Yorinobu Arasaka … (+4) |
 | `equal to` | 8 | 009 El Sombrerón, 034 Over the Edge, 042 Alt Cunningham, 046 Hanako Arasaka … (+4) |
 | `to a minimum of` | 8 | 015 Octant, 030 Carnage at the Colosseum, 056 Trauma Team Operatives, 057 Viktor Vektor … (+4) |
 | `even` | 6 | 040 Rogue Amendiares, 048 Jackie Welles, 066 Bootleg Black Sapphire Show, 078 Field Operator … (+2) |
+| `may` | 4 | 028 Zhuo, 032 Gunpoint Diplomacy, 035 Shattered Memories, 134 Nocturne OP55 N1 |
 | `also` | 3 | 003 Johnny Silverhand, 028 Appetite for Destruction, 071 Goro Takemura |
 | `at least` | 3 | 029 Bonnie and Clyde, 059 Adrenaline Converter, 104 We Gotta Live Together |
-| `may` | 3 | 032 Gunpoint Diplomacy, 035 Shattered Memories, 134 Nocturne OP55 N1 |
 | `must` | 3 | 094 Riot Shield, 107 Evelyn Parker, 122 Mox Inciters |
 | `odd` | 3 | 040 Rogue Amendiares, 048 Jackie Welles, 066 Bootleg Black Sapphire Show |
 | `otherwise` | 3 | 036 Dum Dum, 116 Judy Álvarez, 119 Misty Olszewski |
@@ -368,9 +368,9 @@ make cyberpunk-ast-census ARGS="--format=markdown --limit=0 --output=src/Plugin/
 
 | forme | occ. | cartes |
 |---|---|---|
-| `N` | 127 | 001 Viktor Vektor, 001 Yorinobu Arasaka, 002 Dexter DeShawn, 003 Minotaur … (+76) |
-| `value` | 32 | 003 Johnny Silverhand, 008 Chrome Fang, 012 Kerry Eurodyne, 015 Octant … (+23) |
-| `cost` | 20 | 001 Viktor Vektor, 022 Yorinobu Arasaka, 039 River Ward, 042 Alt Cunningham … (+14) |
+| `N` | 130 | 001 Viktor Vektor, 001 Yorinobu Arasaka, 002 Dexter DeShawn, 003 Minotaur … (+78) |
+| `value` | 33 | 003 Johnny Silverhand, 008 Chrome Fang, 012 Kerry Eurodyne, 015 Octant … (+24) |
+| `cost` | 21 | 001 Viktor Vektor, 022 Yorinobu Arasaka, 039 River Ward, 042 Alt Cunningham … (+15) |
 | `+N power` | 15 | 002 Dexter DeShawn, 003 Johnny Silverhand, 004 Royce, 010 Japantown Jonin … (+11) |
 | `power` | 15 | 003 Minotaur, 008 Chrome Fang, 016 Royce, 019 Swordwise Huscle … (+9) |
 | `for free` | 13 | 022 Yorinobu Arasaka, 023 Arasaka Emergency Radioport, 039 River Ward, 055 T-Bug … (+9) |
@@ -424,7 +424,7 @@ make cyberpunk-ast-census ARGS="--format=markdown --limit=0 --output=src/Plugin/
 
 | forme | occ. | cartes |
 |---|---|---|
-| `ligne entière — (Equip to a friendly Unit or face-up Legend.)` | 15 | 023 Arasaka Emergency Radioport, 024 Deadman Transmitter, 025 Mantis Blades, 026 Satori … (+11) |
+| `ligne entière — (Equip to a friendly Unit or face-up Legend.)` | 16 | 023 Arasaka Emergency Radioport, 024 Deadman Transmitter, 025 Mantis Blades, 026 Satori … (+12) |
 | `glose de ☆ — (Street Cred)` | 13 | 001 Yorinobu Arasaka, 002 Dexter DeShawn, 003 Minotaur, 015 MT0D12 Flathead … (+9) |
 | `rappel de {Blocker} — (You may spend this Unit to redirect a rival Unit's attack to it instead.)` | 9 | 012 Goro Takemura, 013 La Llorona, 043 Augmented Negotiators, 053 Secondhand Bombus … (+5) |
 | `ligne entière — (Units with power 0 don't steal Gigs.)` | 7 | 010 Japantown Jonin, 053 Secondhand Bombus, 054 Sketchy Ripper, 079 Maelstrom Zealots … (+3) |
@@ -438,6 +438,7 @@ make cyberpunk-ast-census ARGS="--format=markdown --limit=0 --output=src/Plugin/
 | `dans une ligne — (Otherwise, keep it on the top of your deck.)` | 1 | 130 Tetratronic Rippler |
 | `dans une ligne — (Remove it from the game.)` | 1 | 073 Jackie Welles |
 | `dans une ligne — (This Unit can attack the turn it's played.)` | 1 | 059 Adrenaline Converter |
+| `dans une ligne — (This Unit steals a Gig with value equal to its power.)` | 1 | 057 Wired Reaver |
 | `dans une ligne — (You may only Call a Legend once per turn.)` | 1 | 023 Arasaka Emergency Radioport |
 | `dans une ligne — (You still pay its cost.)` | 1 | 106 Alt Cunningham |
 | `ligne entière — (Unit, Gear, and Program are card types.)` | 1 | 119 Misty Olszewski |
@@ -454,17 +455,18 @@ make cyberpunk-ast-census ARGS="--format=markdown --limit=0 --output=src/Plugin/
 | `[Flavour] … (ligne d'ambiance)` | 1 | 124 Psycho Squad |
 | `nom entre guillemets : "DEADMAN TRANSMITTER"` | 1 | 024 Deadman Transmitter |
 | `nom entre guillemets : "V"` | 1 | 128 Dying Night |
+| `nom entre guillemets : "ZHUO: MAINE'S ANSWER"` | 1 | 028 Zhuo |
 
 ## `glue` — Mots-outils (lus en dernier, sur ce qui reste)
 
 | forme | occ. | cartes |
 |---|---|---|
-| `to` | 18 | 002 Dexter DeShawn, 006 6th Street Recruits, 011 Jackie Welles, 013 La Llorona … (+13) |
+| `to` | 19 | 002 Dexter DeShawn, 006 6th Street Recruits, 011 Jackie Welles, 013 La Llorona … (+14) |
 | `by` | 15 | 002 Dexter DeShawn, 006 6th Street Recruits, 011 Jackie Welles, 013 La Llorona … (+9) |
 | `up` | 13 | 002 Dexter DeShawn, 006 6th Street Recruits, 011 Jackie Welles, 013 La Llorona … (+8) |
+| `of` | 12 | 034 Over the Edge, 035 Shattered Memories, 044 Caliber, 047 Heywood Ripperdoc … (+7) |
 | `for` | 11 | 015 Octant, 030 Carnage at the Colosseum, 032 Gunpoint Diplomacy, 056 Trauma Team Operatives … (+6) |
-| `of` | 11 | 034 Over the Edge, 035 Shattered Memories, 044 Caliber, 047 Heywood Ripperdoc … (+6) |
-| `the` | 9 | 034 Over the Edge, 035 Shattered Memories, 037 Kerry Eurodyne, 044 Caliber … (+4) |
+| `the` | 10 | 034 Over the Edge, 035 Shattered Memories, 037 Kerry Eurodyne, 044 Caliber … (+5) |
 | `an` | 4 | 078 Field Operator, 084 Pacifica Netrunner, 100 Memory Relapse, 103 Take Control |
 | `a` | 2 | 037 Kerry Eurodyne, 038 Muamar Reyes |
 | `from` | 2 | 002 Dexter DeShawn, 075 Panam Palmer |
@@ -489,7 +491,7 @@ Lu dans `document/RULE_Cyberpunk_TCG_EN_2026.md` par trois formes imprimées (`t
 | `Go Solo` | 11 | — | 11.29 (titre) « GO SOLO » | 2 |
 | `Play` | 27 | — | 11.7 (titre) « PLAY »<br>11.24 (titre) « PLAY » | 45 |
 | `Quick` | 12 | — | 11.30 (titre) « QUICK » | 6 |
-| `Spend` | 18 | — | 11.19 (titre) « (SPEND ICON) » | 19 |
+| `Spend` | 19 | — | 11.19 (titre) « (SPEND ICON) » | 19 |
 
 ### Verbes
 
@@ -497,7 +499,7 @@ Lu dans `document/RULE_Cyberpunk_TCG_EN_2026.md` par trois formes imprimées (`t
 |---|---|---|---|---|
 | `add` | 16 | 12 | aucune | 6 |
 | `adjust` | 5 | 4 | 6.4 (ouverture) « Adjust a Gig by incrementing or decrementing its value. » | 1 |
-| `attack` | 17 | 0 | 8.15 (titre) « ATTACK »<br>11.25 (titre) « ATTACK »<br>9.1 (guillemets) « “Attack” is a game action in which you spend a friendly ready Unit to attack a valid target, which results in… »<br>9.3 (ouverture) « To attack, you must declare the attack by completing these steps in order. » | 57 |
+| `attack` | 19 | 0 | 8.15 (titre) « ATTACK »<br>11.25 (titre) « ATTACK »<br>9.1 (guillemets) « “Attack” is a game action in which you spend a friendly ready Unit to attack a valid target, which results in… »<br>9.3 (ouverture) « To attack, you must declare the attack by completing these steps in order. » | 57 |
 | `be` | 35 | 0 | aucune | 38 |
 | `become` | 1 | 0 | aucune | 14 |
 | `bottom-deck` | 14 | 14 | 11.15 (titre) « BOTTOM-DECK »<br>11.15.1 (guillemets) « “Bottom-deck” is a game action in which you place a card (or cards) on the bottom of your deck in a random or… » | 6 |
@@ -507,9 +509,9 @@ Lu dans `document/RULE_Cyberpunk_TCG_EN_2026.md` par trois formes imprimées (`t
 | `decrease` | 4 | 3 | 6.4.2 (guillemets) « “Decrease” a Gig by adjusting to a lower number. » | 1 |
 | `defeat` | 30 | 18 | 11.6 (titre) « DEFEAT »<br>11.6.1 (guillemets) « “Defeat” is a game process in which you move a Unit, Legend, or Gear from the field or Legends area to your t… » | 6 |
 | `differ` | 1 | 0 | aucune | 0 |
-| `discard` | 18 | 5 | aucune | 0 |
+| `discard` | 20 | 5 | aucune | 0 |
 | `draw` | 43 | 42 | 7.9 (titre) « DRAW 6 CARDS. »<br>11.8 (titre) « DRAW »<br>11.8.1 (guillemets) « “Draw” is a game action in which you move the top card of your deck to your hand. »<br>11.8.2 (guillemets) « When an effect says “Draw X” (where X is a number), take the draw action X number of times. Literally, it mea… »<br>11.8.2.1 (guillemets) « When you “Draw X,” draw each card individually. Do not take multiple cards from the top of your deck at once. »<br>7.9.1 (ouverture) « Draw 6 cards from the top of your deck and add them to your hand. This is your “opening hand.” »<br>7.9.3.3 (ouverture) « Draw 6 cards from the top of your deck and add them to your hand. This is your new opening hand. »<br>8.6.4 (ouverture) « Draw 1. (Add one card from the top of your deck to your hand.) » | 12 |
-| `equal` | 4 | 0 | aucune | 7 |
+| `equal` | 5 | 0 | aucune | 7 |
 | `equip` | 1 | 1 | 11.9 (titre) « EQUIP »<br>11.9.1 (guillemets) « “Equip” is a game action in which you attach a Gear to a Unit or Legend by placing the card beneath it. When … » | 4 |
 | `fight` | 2 | 0 | 11.4 (titre) « FIGHT »<br>11.4.1 (guillemets) « A “fight” is a game process in which two opposing Units compare power to determine at least one loser and pot… » | 27 |
 | `gain` | 2 | 0 | aucune | 1 |
@@ -523,7 +525,7 @@ Lu dans `document/RULE_Cyberpunk_TCG_EN_2026.md` par trois formes imprimées (`t
 | `move` | 1 | 1 | 11.9.6 (guillemets) « "Move" is a game action in which you unequip a Gear from the Unit or Legend it’s equipped to and equip it to … »<br>11.5.1.6.1 (ouverture) « Move all chosen Gigs from the rival Gig area to the friendly Gig area at the same time. » | 13 |
 | `name` | 1 | 0 | 3.9 (titre) « NAME » | 13 |
 | `pay` | 3 | 0 | 11.11 (titre) « PAY »<br>11.11.1 (guillemets) « “Pay” is a game action in which you spend a number of Eddies and/or Legends in the Legends area equal to a co… »<br>10.20.4 (ouverture) « Pay all activation costs in the order they appear. When you do, any effects triggered by the activation becom… » | 32 |
-| `play` | 27 | 13 | 8.13 (titre) « PLAY A CARD »<br>11.7 (titre) « PLAY »<br>11.24 (titre) « PLAY »<br>4.6 (ouverture) « To play a Unit, reveal the card to your Rival, pay its cost, and place it ready in the field area. »<br>4.10 (ouverture) « To play a Gear, reveal the card to your Rival, pay its cost, and equip it to a friendly Unit or friendly face… »<br>4.14 (ouverture) « To play a Program, reveal the card to your Rival, pay its cost, resolve its effect(s), and immediately move i… »<br>5.6.2 (ouverture) « Play a card by paying its cost and placing it ready on the field. »<br>7.1 (ouverture) « To play a game of Cyberpunk TCG, you must bring these items to the table: a 6-set of polyhedral dice, a legal… »<br>11.1.1.1 (ouverture) « To play a card, you must pay its cost value in the top left corner of the card. See 3.11 Cost Value. »<br>11.7.1 (ouverture) « To play a card, reveal it, pay its cost, and then follow the rules for playing that specific card type detail… » | 45 |
+| `play` | 28 | 13 | 8.13 (titre) « PLAY A CARD »<br>11.7 (titre) « PLAY »<br>11.24 (titre) « PLAY »<br>4.6 (ouverture) « To play a Unit, reveal the card to your Rival, pay its cost, and place it ready in the field area. »<br>4.10 (ouverture) « To play a Gear, reveal the card to your Rival, pay its cost, and equip it to a friendly Unit or friendly face… »<br>4.14 (ouverture) « To play a Program, reveal the card to your Rival, pay its cost, resolve its effect(s), and immediately move i… »<br>5.6.2 (ouverture) « Play a card by paying its cost and placing it ready on the field. »<br>7.1 (ouverture) « To play a game of Cyberpunk TCG, you must bring these items to the table: a 6-set of polyhedral dice, a legal… »<br>11.1.1.1 (ouverture) « To play a card, you must pay its cost value in the top left corner of the card. See 3.11 Cost Value. »<br>11.7.1 (ouverture) « To play a card, reveal it, pay its cost, and then follow the rules for playing that specific card type detail… » | 45 |
 | `ready` | 16 | 14 | 3.5 (guillemets) « “Ready” refers to cards oriented in the vertical position, upright relative to you. »<br>3.8 (ouverture) « To ready a spent card, turn it 90° until it is fully vertical and upright. »<br>8.6.3 (ouverture) « Ready all spent cards in your Legends area, Field, and Eddies area. » | 14 |
 | `reroll` | 1 | 1 | aucune | 0 |
 | `return` | 1 | 1 | 7.9.3.2 (ouverture) « Return your full opening hand to your deck, then shuffle the deck via the same method you used in {7.6}. » | 5 |
@@ -564,6 +566,8 @@ Mot pour mot, avec leur carte et les mots qu'aucune famille n'a lus.
 | 026 Satori | When this Unit wins a fight against a rival Unit, draw 1. | against |
 | 035 Shattered Memories | If the total number of discarded cards equals the value of a friendly Gig, draw 2. | total number |
 | 103 Take Control | {Quick} A rival Unit steals 1 fewer Gig this turn. If that Unit is an AI, DRONE, or VEHICLE, draw 1. | AI DRONE VEHICLE |
+| 057 Wired Reaver | {Spend} [BREACH] If you do, a Rival discards 1. If the card's cost equals the value of a friendly Gig, that Rival discards 1 more. (This Unit steals a Gig with value equal to its power.) | BREACH |
+| 028 Zhuo | [CHROME 2] When you play "ZHUO: MAINE'S ANSWER" to this Unit or Legend, this Unit may attack ready Units the first time it attacks this turn. | CHROME |
 
 ### Les lignes où aucune famille ne lit rien
 

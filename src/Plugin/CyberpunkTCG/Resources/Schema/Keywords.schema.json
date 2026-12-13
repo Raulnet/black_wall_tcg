@@ -3,14 +3,14 @@
   "$id": "cyberpunk/keywords.schema.json",
   "title": "Cyberpunk TCG — dictionnaire fermé des mots-clefs",
   "description": "Une entrée par terme entre accolades que le texte anglais du corpus suivi imprime (ADR 0503, ADR 0504 : tout terme entre accolades est un mot-clef), et par symbole imprimé hors accolades que Raulnet y a fait entrer (ADR 0533 : ☆ ; ADR 0540 : €$), avec sa forme imprimée, ses variantes, la forme que le règlement écrit, son genre tel que le glossaire du chapitre 11 le range (le groupe sous lequel sa règle vit), la règle qui le définit, une carte témoin par forme et son texte de rappel quand une carte l'imprime. Un mot-clef est NOMMÉ, pas compilé : aucun effet n'est décrit ici. Les notations de valeur (`+`, ADR 0541) sont à part : le garde les tolère, elles ne sont pas des termes.",
-  "$comment": "Version 1.2 (cyberpunk E2/1.3 : la liste `notations`, le champ `name` ; 1.1 : cyberpunk E2/1.2 : un symbole hors accolades, le genre `general_term`, la liste `undecided` ; 1.0 : cyberpunk E2/1.1). Un terme que le règlement ne définit pas entre avec `defined: false`, `rule`, `title`, `group` et `genre` à null — aucun numéro n'est jamais deviné.",
+  "$comment": "Version 1.3 (cyberpunk E1/1.7, ADR 0805 : un terme capitalisé entre crochets, `[BREACH]`, `[CHROME X]` — la valeur imprimée lue `X` —, entré non défini ; 1.2 : cyberpunk E2/1.3 : la liste `notations`, le champ `name` ; 1.1 : cyberpunk E2/1.2 : un symbole hors accolades, le genre `general_term`, la liste `undecided` ; 1.0 : cyberpunk E2/1.1). Un terme que le règlement ne définit pas entre avec `defined: false`, `rule`, `title`, `group` et `genre` à null — aucun numéro n'est jamais deviné.",
   "type": "object",
   "additionalProperties": false,
   "required": ["version", "source", "decisions", "undecided", "notations", "keywords"],
   "properties": {
     "version": {
       "description": "La version de CE schéma que le fichier porte.",
-      "const": "1.2"
+      "const": "1.3"
     },
     "source": {
       "description": "Le règlement et le corpus contre lesquels chaque entrée se lit.",
@@ -58,9 +58,9 @@
       "pattern": "^[0-9]+(\\.[0-9]+)+$"
     },
     "Printed": {
-      "description": "Une forme imprimée par le texte anglais : un terme entre accolades, un deux-points éventuel, ou un symbole hors accolades (`☆`).",
+      "description": "Une forme imprimée par le texte anglais : un terme entre accolades, un deux-points éventuel, un symbole hors accolades (`☆`), ou un terme capitalisé entre crochets, sa valeur écrite `X` (`[CHROME X]`).",
       "type": "string",
-      "pattern": "^(\\{[^{}]+\\}:?|\\p{S}+)$"
+      "pattern": "^(\\{[^{}]+\\}:?|\\p{S}+|\\[[A-Z]+( [A-Z]+)*\\])$"
     },
     "Symbol": {
       "description": "Une suite de symboles (catégorie Unicode S) imprimée hors accolades : `€$`, `+`.",

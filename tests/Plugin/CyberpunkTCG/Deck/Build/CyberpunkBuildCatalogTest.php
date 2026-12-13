@@ -67,14 +67,14 @@ final class CyberpunkBuildCatalogTest extends KernelTestCase
     {
         $entries = $this->all([]);
 
-        // 154 cards in the corpus, one entry each.
-        self::assertCount(154, $entries);
+        // 156 cards in the corpus, one entry each.
+        self::assertCount(156, $entries);
         $sources = [];
         foreach ($entries as $entry) {
             self::assertTrue($entry->card->isDefaultPrinting(), (string) $entry->card->getName());
             $sources[] = $entry->card->getSourceCardId();
         }
-        self::assertCount(154, array_unique($sources));
+        self::assertCount(156, array_unique($sources));
     }
 
     public function testTheReferenceDeckAdmitsAndRefusesTheExpectedCards(): void
@@ -84,8 +84,9 @@ final class CyberpunkBuildCatalogTest extends KernelTestCase
         foreach ($entries as $entry) {
             $fits[null === $entry->verdict ? 'legend' : $entry->verdict->fit->value]++;
         }
-        // Measured on the tracked corpus against Green 4 / Yellow 2: 29 Legends, 54 within, 70 over, Guts without RAM.
-        self::assertSame(['legend' => 29, 'within' => 54, 'over' => 70, 'no_ram' => 1], $fits);
+        // Measured on the tracked corpus against Green 4 / Yellow 2: 29 Legends, 54 within, 72 over, Guts without RAM
+        // (Wired Reaver, Yellow 3, and Zhuo, Red 4, both over since cyberpunk E1/1.7).
+        self::assertSame(['legend' => 29, 'within' => 54, 'over' => 72, 'no_ram' => 1], $fits);
 
         $byName = [];
         foreach ($entries as $entry) {

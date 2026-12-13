@@ -46,7 +46,9 @@ de la mise en place à la victoire.
   une carte témoin par forme ; seul un terme entre accolades est un mot-clef de tête de ligne pour le compilateur. Sa
   liste `notations` porte `+`, une notation de valeur que le règlement ne définit pas (`+N` un bonus de N, `N+` « N ou
   plus », ADR 0541). `cyberpunk:keywords:discover` sort non nul quand une carte imprime un terme ou un symbole qui
-  n'est ni déclaré, ni notation, ni dans la liste `undecided` (vide aujourd'hui) — [la
+  n'est ni déclaré, ni notation, ni dans la liste `undecided` (vide aujourd'hui) ; un terme capitalisé entre crochets
+  que le règlement ne définit pas encore (`[BREACH]`, `[CHROME X]`) y est déclaré non défini et n'est compilé par rien
+  (ADR 0805) — [sa fiche](../../../docs/tasks/cyberpunk/E1-corpus/1.7-les-deux-cartes-de-burn-bright-entrent-au-corpus-interdites.md#livree-cyberpunk-e1-1-7), [la
   fiche](../../../docs/tasks/cyberpunk/E2-compilateur/1.1-le-dictionnaire-ferme-des-mots-clefs.md), [celle des
   symboles](../../../docs/tasks/cyberpunk/E2-compilateur/1.3-les-eddies-au-dictionnaire-le-signe-plus-en-notation.md).
 - **`/cards` a son catalogue** (`Query/CyberpunkCardCatalog`, `CardCatalogInterface`) : les critères du corpus et

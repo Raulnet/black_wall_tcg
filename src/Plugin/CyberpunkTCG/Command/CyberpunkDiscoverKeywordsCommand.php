@@ -28,7 +28,8 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * It reads the tracked corpus (`--corpus`) — one English text per CARD — and the tracked dictionary
  * (`--dictionary`), and exits non-zero when a card prints a term between braces, or a symbol outside them (`☆`), the
  * dictionary does not declare; a symbol the dictionary holds as undecided is named and does not fail until Raulnet
- * answers its question (cyberpunk E2/1.2), and a value notation (`+`, ADR 0541) is named NOTATION without failing. It
+ * answers its question (cyberpunk E2/1.2), and a value notation (`+`, ADR 0541) is named NOTATION without failing ; a
+ * term between square brackets (`[BREACH]`) is read too, and one declared undefined (ADR 0805) is named as such. It
  * writes nothing: an entry cites the rule that defines its term, and a rule number is read in the rulebook, never
  * guessed by a command.
  */
@@ -92,6 +93,7 @@ final class CyberpunkDiscoverKeywordsCommand extends Command
      *     unknown: list<string>,
      *     undecided: list<string>,
      *     notations: list<string>,
+     *     undefined: list<string>,
      *     unprinted: list<string>,
      * } $report
      */
@@ -116,6 +118,9 @@ final class CyberpunkDiscoverKeywordsCommand extends Command
         }
         if ($report['undecided'] !== []) {
             $io->note('En question, sans réponse de Raulnet : '.implode(', ', $report['undecided']));
+        }
+        if ($report['undefined'] !== []) {
+            $io->note('Déclarés non définis, en attente de leur règle : '.implode(', ', $report['undefined']));
         }
         if ($report['unknown'] === []) {
             $io->success(\sprintf(

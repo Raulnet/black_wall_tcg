@@ -37,7 +37,7 @@ test('the Cyberpunk TCG cards: multiple selectors, chips, more filters', async (
         await expect(form).toBeVisible();
         await expect(form.locator('input[type="checkbox"]')).toHaveCount(0);
         await expect(form.locator('select[multiple][name="color[]"]')).toBeVisible();
-        await expect(page.locator('.rb-pagehead__count')).toHaveText(/^\s*154\s*$/);
+        await expect(page.locator('.rb-pagehead__count')).toHaveText(/^\s*156\s*$/);
         await expect(page.locator('#card-filters-more')).toBeHidden();
         await page.screenshot({ path: `${CAPTURES}/1-barre-repliee.png` });
 
@@ -49,7 +49,7 @@ test('the Cyberpunk TCG cards: multiple selectors, chips, more filters', async (
         await form.locator('.rb-cp-filters__actions button[type="submit"]').click();
 
         await expect(page).toHaveURL(/color%5B%5D=blue&color%5B%5D=red&type%5B%5D=unit&verb%5B%5D=draw|color/);
-        await expect(page.locator('.rb-pagehead__count')).toHaveText(/\d+\s+of 154/);
+        await expect(page.locator('.rb-pagehead__count')).toHaveText(/\d+\s+of 156/);
         await expect(page.locator('.rb-filter-chip')).toHaveCount(4);
         await expect(form.locator('select[name="color[]"] option:checked')).toHaveCount(2);
         await expect(form.locator('select[name="verb[]"] option:checked')).toHaveText(/draw \(\d+\)/);
@@ -74,7 +74,7 @@ test('the Cyberpunk TCG cards: multiple selectors, chips, more filters', async (
         await page.screenshot({ path: `${CAPTURES_RESET}/1-reset-trois-criteres.png` });
         await reset.click();
         await expect(page).toHaveURL(/\/cards\?game=\d+$/);
-        await expect(page.locator('.rb-pagehead__count')).toHaveText(/^\s*154\s*$/);
+        await expect(page.locator('.rb-pagehead__count')).toHaveText(/^\s*156\s*$/);
         await expect(page.locator('.rb-filter-chip')).toHaveCount(0);
         await expect(form.locator('select option:checked[value]:not([value=""])')).toHaveCount(0);
         await expect(form.locator('a#card-filters-reset')).toHaveCount(0);
@@ -89,7 +89,7 @@ test('the Cyberpunk TCG cards: multiple selectors, chips, more filters', async (
         await expect(form.locator('select[name="verb[]"] option:checked')).toHaveText([/draw/, /add/, /return/]);
         await form.locator('.rb-cp-filters__foot button[type="submit"]').click();
 
-        await expect(page.locator('.rb-pagehead__count')).toHaveText(/^\s*\d+\s+of 154\s*$/);
+        await expect(page.locator('.rb-pagehead__count')).toHaveText(/^\s*\d+\s+of 156\s*$/);
         await expect(page.locator('.rb-filter-chip')).toHaveCount(1);
         await expect(page.locator('.rb-filter-chip')).toContainText('Draw and hand');
         await expect(form.locator('select[name="group[]"] option:checked')).toHaveText(/Draw and hand/);
@@ -105,7 +105,7 @@ test('the Cyberpunk TCG cards: multiple selectors, chips, more filters', async (
 
         await form.locator('a#card-filters-reset').click();
         await expect(page).toHaveURL(/\/cards\?game=\d+$/);
-        await expect(page.locator('.rb-pagehead__count')).toHaveText(/^\s*154\s*$/);
+        await expect(page.locator('.rb-pagehead__count')).toHaveText(/^\s*156\s*$/);
         await expect(form.locator('select[name="group[]"] option:checked')).toHaveCount(0);
     } finally {
         await page.goto('/cards?game=0');

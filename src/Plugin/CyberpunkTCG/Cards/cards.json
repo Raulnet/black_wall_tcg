@@ -1,7 +1,7 @@
 {
     "source": "https://api.netdeck.gg/api/cards/cyberpunk",
-    "total": 154,
-    "printings": 867,
+    "total": 156,
+    "printings": 869,
     "cards": [
         {
             "id": "e48c9d39-ef27-4b8f-8690-d75c3a4807b0",
@@ -17686,7 +17686,7 @@
             "ram": 4,
             "is_eddiable": true,
             "rarity": "Epic",
-            "artist": "Mooncolony",
+            "artist": "Dardo Studios",
             "print_number": "138",
             "printing_id": "15920617-a06f-4302-9dfb-c85d3470c7eb",
             "classifications": [
@@ -17713,7 +17713,7 @@
                     "language": "en",
                     "rarity": "Epic",
                     "finish": null,
-                    "artist": "Mooncolony",
+                    "artist": "Dardo Studios",
                     "localized_name": null,
                     "printed_rules_text": "Choose one effect. If you have less ☆ (Street Cred) than a Rival, choose both instead.\nGive all rival Units -5 power this turn. // Bottom-deck all rival Units with power 0.",
                     "official_rules_text": "Choose one effect. If you have less ☆ (Street Cred) than a Rival, choose both instead.\nGive all rival Units -5 power this turn. // Bottom-deck all rival Units with power 0.",
@@ -17781,7 +17781,7 @@
                     "language": "fr",
                     "rarity": "Epic",
                     "finish": null,
-                    "artist": "Mooncolony",
+                    "artist": "Dardo Studios",
                     "localized_name": "Destruction de Tour",
                     "printed_rules_text": "Choisissez un effet. Si vous avez moins de ☆ (Street Cred) qu'un Rival, choisissez les deux à la place.\nDonnez -5 Power à toutes les Unités rivales ce tour-ci. // Archivez toutes les Unités rivales de Power 0.",
                     "official_rules_text": null,
@@ -19792,6 +19792,61 @@
             ]
         },
         {
+            "id": "6551e3eb-1fda-4f52-b16d-a71dd8463c4c",
+            "external_id": "cb-wired-reaver",
+            "name": "Wired Reaver",
+            "subname": null,
+            "display_name": "Wired Reaver",
+            "slug": "wired-reaver",
+            "canonical_name": "Wired Reaver",
+            "canonical_base_name": "Wired Reaver",
+            "card_type": "Unit",
+            "color": "Yellow",
+            "cost": 4,
+            "power": 5,
+            "ram": 3,
+            "is_eddiable": false,
+            "rarity": "Common",
+            "artist": "Mooncolony",
+            "print_number": "057",
+            "printing_id": "8ba2fcd7-d5a9-4d4b-a08d-e071d69d555e",
+            "classifications": [
+                "Ganger",
+                "Maelstrom"
+            ],
+            "keywords": [],
+            "official_rules_text_en": "{Spend} [BREACH] If you do, a Rival discards 1. If the card's cost equals the value of a friendly Gig, that Rival discards 1 more. (This Unit steals a Gig with value equal to its power.)",
+            "flavor_text": null,
+            "legalities": {
+                "sealed": "not-legal",
+                "standard": "not-legal"
+            },
+            "legality": "not-legal",
+            "rulings": [],
+            "text_keywords": [
+                "Spend"
+            ],
+            "printings": [
+                {
+                    "id": "8ba2fcd7-d5a9-4d4b-a08d-e071d69d555e",
+                    "collector_number": "057",
+                    "set": {
+                        "code": "SET-EDGERUNNERS-BURN-BRIGHT",
+                        "name": "Edgerunners: Burn Bright"
+                    },
+                    "language": "en",
+                    "rarity": "Common",
+                    "finish": null,
+                    "artist": "Mooncolony",
+                    "localized_name": null,
+                    "printed_rules_text": "{Spend} [BREACH] If you do, a Rival discards 1. If the card's cost equals the value of a friendly Gig, that Rival discards 1 more. (This Unit steals a Gig with value equal to its power.)",
+                    "official_rules_text": "{Spend} [BREACH] If you do, a Rival discards 1. If the card's cost equals the value of a friendly Gig, that Rival discards 1 more. (This Unit steals a Gig with value equal to its power.)",
+                    "image": "8ba2fcd7-d5a9-4d4b-a08d-e071d69d555e.webp",
+                    "is_default": true
+                }
+            ]
+        },
+        {
             "id": "67b47cff-2237-4765-86fb-9b2b3abecbb1",
             "external_id": "cb-wraith-marauders",
             "name": "Wraith Marauders",
@@ -20430,6 +20485,59 @@
                     "official_rules_text": null,
                     "image": "fb1687ac-3b22-4a0e-9f0d-44ef1e001c30.webp",
                     "is_default": false
+                }
+            ]
+        },
+        {
+            "id": "27eea49a-5a3a-4fcc-95bd-ceae22599b3b",
+            "external_id": "cb-zhuo-maine-s-answer",
+            "name": "Zhuo",
+            "subname": "Maine's Answer",
+            "display_name": "Zhuo: Maine's Answer",
+            "slug": "zhuo-maine-s-answer",
+            "canonical_name": "Zhuo — Maine's Answer",
+            "canonical_base_name": "Zhuo",
+            "card_type": "Gear",
+            "color": "Red",
+            "cost": 4,
+            "power": 2,
+            "ram": 4,
+            "is_eddiable": true,
+            "rarity": "Uncommon",
+            "artist": "Kyrie Escala",
+            "print_number": "028",
+            "printing_id": "2ef0899e-916a-4d3d-9f4a-e53691e80306",
+            "classifications": [
+                "Kang Tao",
+                "Weapon"
+            ],
+            "keywords": [],
+            "official_rules_text_en": "(Equip to a friendly Unit or face-up Legend.)\n[CHROME 2] When you play \"ZHUO: MAINE'S ANSWER\" to this Unit or Legend, this Unit may attack ready Units the first time it attacks this turn.",
+            "flavor_text": null,
+            "legalities": {
+                "sealed": "not-legal",
+                "standard": "not-legal"
+            },
+            "legality": "not-legal",
+            "rulings": [],
+            "text_keywords": [],
+            "printings": [
+                {
+                    "id": "2ef0899e-916a-4d3d-9f4a-e53691e80306",
+                    "collector_number": "028",
+                    "set": {
+                        "code": "SET-EDGERUNNERS-BURN-BRIGHT",
+                        "name": "Edgerunners: Burn Bright"
+                    },
+                    "language": "en",
+                    "rarity": "Uncommon",
+                    "finish": null,
+                    "artist": "Kyrie Escala",
+                    "localized_name": null,
+                    "printed_rules_text": "(Equip to a friendly Unit or face-up Legend.)\n[CHROME 2] When you play \"ZHUO: MAINE'S ANSWER\" to this Unit or Legend, this Unit may attack ready Units the first time it attacks this turn.",
+                    "official_rules_text": "(Equip to a friendly Unit or face-up Legend.)\n[CHROME 2] When you play \"ZHUO: MAINE'S ANSWER\" to this Unit or Legend, this Unit may attack ready Units the first time it attacks this turn.",
+                    "image": "2ef0899e-916a-4d3d-9f4a-e53691e80306.webp",
+                    "is_default": true
                 }
             ]
         }

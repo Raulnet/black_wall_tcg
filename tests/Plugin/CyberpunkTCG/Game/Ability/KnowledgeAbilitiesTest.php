@@ -107,7 +107,7 @@ final class KnowledgeAbilitiesTest extends TestCase
             $abilities += \count($card->abilityLines());
         }
 
-        self::assertSame([154, 230, 201], [\count((array) $decoded['cards']), $lines, $abilities]);
+        self::assertSame([156, 233, 203], [\count((array) $decoded['cards']), $lines, $abilities]);
     }
 
     /** @return array<string, mixed> */
