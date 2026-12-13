@@ -44,12 +44,14 @@ function marksHtml(body, t) {
  * @param {object[]} area les cartes de la zone, où vivent les Gears de la carte (11.9.1.3)
  * @param {object} ctx
  * @param {boolean} legend un dos de Legend
+ * @param {{label: string, extra: string}|null} back le dos d'une carte cachée que l'appelant désigne (E9/5.6 : le
+ *     dos d'une Legend du siège qui regarde, sa place servie et son nom accessible), déjà sûr ; sinon un dos nu
  */
-export function bodySpotHtml(card, seat, area, ctx, legend = false) {
+export function bodySpotHtml(card, seat, area, ctx, legend = false, back = null) {
     if (card.hidden || !card.card) {
-        const label = say(ctx.t, legend ? 'card.legend_facedown' : 'card.facedown');
+        const label = back?.label ?? say(ctx.t, legend ? 'card.legend_facedown' : 'card.facedown');
 
-        return spotHtml(backHtml(legend, label), card.state === 'spent');
+        return spotHtml(backHtml(legend, label, back?.extra ?? ''), card.state === 'spent');
     }
     const body = seat.bodies[card.id] ?? null;
     const carrier = cardHtml(card, ctx, { power: body?.power ?? null });

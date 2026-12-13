@@ -119,8 +119,14 @@ test('le Legends area : trois dos de Legend servis par leur place, sans identit�
         const html = legendsZoneHtml(seatAt(m, side), side, CTX);
         assert.equal(count(html, 'cp-legend-slot'), 3);
         assert.equal(count(html, 'cp-back cp-back--legend'), 3);
-        assert.doesNotMatch(html, /legends-0/, 'le nom de place n\'est pas peint');
     }
+    // E9/5.6 : le dos d'une Legend du siège qui regarde porte sa place servie (la cible du menu), celui de l'adversaire
+    // reste nu.
+    const mine = legendsZoneHtml(seatAt(m, 'p1'), 'p1', CTX);
+    assert.deepEqual([...mine.matchAll(/data-place="([^"]+)" tabindex="0"/g)].map((one) => one[1]),
+        ['s0-legends-00', 's0-legends-01', 's0-legends-02']);
+    assert.doesNotMatch(legendsZoneHtml(seatAt(m, 'p2'), 'p2', CTX), /legends-0|data-place|tabindex/,
+        'le dos d\'une Legend adverse ne porte rien');
     const setup = model('cyberpunk-setup/first-turn');
     const spent = legendsZoneHtml(seatAt(setup, 'p1'), 'p1', CTX);
     assert.equal(count(spent, 'cp-spot is-spent'), 2, 'le premier joueur dépense ses deux Legends de gauche (7.7.4)');
@@ -223,7 +229,9 @@ test('chaque point de chaque fixture se peint sans carte adverse cachée ni styl
         const m = model(point);
         const html = matHtml(seatAt(m, 'p2'), 'p2', CTX) + matHtml(seatAt(m, 'p1'), 'p1', CTX);
         assert.doesNotMatch(html, /style=/, point);
-        assert.doesNotMatch(html, /s1-hand|s1-deck|s0-deck|legends-0/, `${point} : aucun nom de place`);
+        assert.doesNotMatch(html, /s1-hand|s1-deck|s0-deck|s1-legends/, `${point} : aucun nom de place`);
+        assert.doesNotMatch(html.replace(/data-place="s0-legends-0\d"/g, ''), /legends-0/,
+            `${point} : une place de Legend n'est peinte qu'en cible du menu, au siège qui regarde`);
         assert.equal(count(html, 'data-k="p2-field"') + count(html, 'data-k="p1-field"'), 2);
     }
 });

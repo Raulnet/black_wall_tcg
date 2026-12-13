@@ -31,6 +31,9 @@
  * E9/5.7 (la séquence B3, jouer une Unit) : la réponse qui a joué une Unit (`step.played`, `board-unit.js`) — la Unit
  * part de la main, se montre au centre pendant que les cartes servies dans `paid` se couchent, puis se pose sur son
  * emplacement peint du field, où sa marque de Lag servie entre.
+ *
+ * E9/5.6 (la séquence B4, Call a Legend) : la réponse qui a appelé une Legend (`step.called`, `board-call.js`) — les
+ * cartes servies dans `paid` se couchent, puis la Legend se retourne sur place, son dos d'avant laissant la face peinte.
  */
 
 import { plain, say } from './board-html.js';
@@ -340,6 +343,36 @@ async function unit(A, root, model, gesture, ctx) {
     }
 }
 
+/**
+ * B4, seconde moitié — Call a Legend (3.11 du tableau des actions du kit) : le coût se paie d'abord (les cartes que le
+ * pas nomme dans `paid` se couchent, le nombre d'Eddies servi bat), puis la Legend se retourne SUR PLACE (primitive 4),
+ * dans l'orientation servie (11.14.1.3) : son dos, remis le temps du paiement, laisse place à la face peinte. Aucune
+ * illumination `{Call}` : au palier B un `{Call}` imprimé est un effet sauté (ADR 0692), il ne s'active pas.
+ */
+async function call(A, root, model, gesture) {
+    const side = gesture.seat === null ? null : sideOf(model, gesture.seat);
+    const card = side
+        ? zone(root, `${side}-legends`)?.querySelector(`.cp-card[data-id="${CSS.escape(gesture.card)}"]`) : null;
+    if (!card) {
+        return;
+    }
+    const spend = pay(A, root, model, side, gesture.paid);
+    const back = A.frag(A.backHtml(true));
+    card.replaceWith(back);
+    try {
+        await spend();
+        await A.flip(back, (el) => {
+            el.replaceWith(card);
+
+            return card;
+        });
+    } finally {
+        if (back.isConnected) {
+            back.replaceWith(card);
+        }
+    }
+}
+
 /** Les gestes de B2, le plateau déjà peint dans l'état d'après. */
 function turnGesture(A, root, model, gesture, ctx) {
     const side = gesture.seat === null ? null : sideOf(model, gesture.seat);
@@ -396,6 +429,8 @@ export async function playGesture(gesture, root, model, ctx) {
             return sell(A, root, model, gesture, ctx);
         case 'unit':
             return unit(A, root, model, gesture, ctx);
+        case 'call':
+            return call(A, root, model, gesture);
         default:
             return turnGesture(A, root, model, gesture, ctx);
     }

@@ -43,6 +43,10 @@
  * E9/5.7 (jouer une Unit, B3) : la réponse qui a joué une Unit joue son geste (`board-unit.js`) — la carte au centre,
  * le paiement servi, puis le field, son Lag servi.
  *
+ * E9/5.6 (Call a Legend, B4) : la réponse qui a appelé une Legend joue son geste (`board-call.js`) — le paiement servi,
+ * puis la Legend retournée sur place. Son menu s'ouvre sur le dos d'une Legend face cachée, désigné par sa place servie
+ * (`board-legends.js`).
+ *
  * Ce qu'il ne fait pas encore, et que les fiches suivantes de E9 apportent : les autres gestes du tour (un pas sans geste
  * dessiné se peint par le simple repeint de l'état servi), concéder, les fenêtres du trash, du détail, des touches, le
  * journal.
@@ -67,6 +71,7 @@ import { stepReader } from './board-advance.js';
 import { endGestureOf, endHtml } from './board-end.js';
 import { sellGestureOf } from './board-sell.js';
 import { unitGestureOf } from './board-unit.js';
+import { callGestureOf } from './board-call.js';
 import { instanceOf } from './board-menu.js';
 import { bindMenu } from './board-play.js';
 import { detailHtml } from './board-detail.js';
@@ -143,7 +148,7 @@ async function show(model) {
     picked = null;
     paint(current, ctx);
     const gesture = gestureOf(current.step) ?? endGestureOf(current.step) ?? turnGestureOf(current.step)
-        ?? sellGestureOf(current.step) ?? unitGestureOf(current.step, ctx.cards);
+        ?? sellGestureOf(current.step) ?? unitGestureOf(current.step, ctx.cards) ?? callGestureOf(current.step);
     root.dataset.gesture = gesture?.name ?? '';
     await playGesture(gesture, root, current, ctx);
 }
