@@ -4,8 +4,8 @@
  * 100×100, un ton par facette ; la couleur vient du thème, `--die`, jamais du tracé).
  *
  * Deux formes, celles de l'épreuve : un dé du Fixer area porte sa forme écrite (`d12`), un Gig posé porte sa valeur
- * servie (`cp-die__v`). Aucune valeur n'est calculée ici : la forme et la valeur sont celles de l'état, l'identité celle
- * que le plateau sert (E9/4.2 : l'écran ne recompose plus `s0-d10` de la règle du moteur).
+ * servie (`cp-die__v`). Aucune valeur n'est calculée ici : la forme et la valeur sont celles de l'état,
+ * l'identité celle que le plateau sert (E9/4.2 : l'écran ne recompose plus `s0-d10` de la règle du moteur).
  */
 
 import { escape } from './board-html.js';

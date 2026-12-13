@@ -639,6 +639,19 @@ et à l'appelant sans siège (`forSeat: null`) l'état entier.
 - **Un pas ne nomme aucune carte que le siège ne voit pas** ([le plancher du pas](../../Service/GameSetup/CyberpunkSeatMask.php#plancher-du-pas)) :
   toute identité d'une carte cachée au siège dans l'état laissé est sa place — la source d'un effet expiré, la carte
   qu'un `finish_effect` nomme une fois rentrée en main ou au deck.
+- **La projection sert ce que l'écran calculerait sinon** ([les lectures](../../Service/GameSetup/CyberpunkSeatReadings.php#lectures)),
+  chaque lecture recalculée à chaque `/state` et jamais stockée : dans `board`, les dés de chaque siège avec
+  l'identifiant que les offres désignent, leur min et leur max ([les dés](../../Service/GameSetup/CyberpunkBoardDice.php#les-des)),
+  ses Eddies prêts et leur total, la marque `cannotAttack` d'un corps du field — la règle qui l'interdit
+  ([la marque](../../Service/GameSetup/CyberpunkBoardAttack.php#ne-peut-pas-attaquer)) — et, pendant une attaque, les
+  Gigs choisis et le nombre de Gigs à voler ([l'attaque](../../Service/GameSetup/CyberpunkBoardAttack.php#l-attaque)) ;
+  le prix `cost` de chaque offre ([le prix](../../Service/GameSetup/CyberpunkOfferPrices.php#le-prix)) ; `costs`, le
+  coût en vigueur de chaque carte de sa main ; `cards`, le nom, le texte, les mots-clefs et la RAM de chaque carte qu'il
+  voit ; `result.rule`, la règle de la fin ; un libellé d'`awaiting` qui suit le siège qui lit, et la question d'une
+  React Step qui nomme l'attaque ([le libellé](../../Service/GameSetup/CyberpunkAwaiting.php#le-libelle)). Le pas d'une
+  réponse cite la règle de l'action jouée, le pas `fight` nomme l'attaque qu'il a jugée (`fought`), un Gear joué la
+  Power de son porteur avant lui (`powers.holderBefore`) —
+  [cyberpunk E9/4.2](../../../../../docs/tasks/cyberpunk/E9-plateau/4.2-ce-que-la-projection-sert-au-plateau.md#livree).
 - **La réponse à une demande d'effet dit ce qu'elle a répondu** ([la vue](../../Service/GameSetup/CyberpunkStepView.php#une-reponse-d-effet)) :
   `about`, l'effet en cours à la place demandée, et `chosen`, ce que l'action désigne ; sa ligne `session_decisions`
   porte `detail.effect`, l'objet de la demande ([la ligne](../../Service/GameSetup/CyberpunkDecisionRow.php#forme)) —

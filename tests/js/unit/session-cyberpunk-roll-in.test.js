@@ -101,7 +101,7 @@ test('rolledOf, drawnOf, readiedOf : ce que le pas sert, recopié', () => {
 test('le fixer et le Gig area : un dé porte l\'identité servie (E9/4.2), un emplacement vide n\'en porte pas', () => {
     const m = point('cyberpunk-turn/roll-in');
     const served = FIXTURE.points['cyberpunk-turn/roll-in'].projection.board.seats[0].dice.fixer.map((die) => die.id);
-    assert.deepEqual(seatAt(m, 'p1').zones.fixer.map((die) => die.id), served, 'recopiée du plateau, jamais composée');
+    assert.deepEqual(seatAt(m, 'p1').zones.fixer.map((die) => die.id), served, 'recopiée, jamais composée');
     assert.deepEqual(ids(fixerZoneHtml(seatAt(m, 'p1'), 'p1', CTX), 'data-die'),
         ['s0-d20', 's0-d12', 's0-d10', 's0-d8', 's0-d6', 's0-d4']);
     const seat = { ...seatAt(m, 'p1'), zones: { ...seatAt(m, 'p1').zones,

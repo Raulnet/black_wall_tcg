@@ -367,3 +367,19 @@ d'avant ; la carte vendue retournée en fin de tour est cachée à tous, ADR 068
 siège qui choisit en clair (`7.5.1`) ; la carte `sold`, la Legend `called`, la carte `played` (révélée : 4.6, 4.10,
 4.14) et les cartes de `skipped` sont face visible après la réponse, donc servies telles quelles aux deux sièges. Les
 pas d'une attaque (E8/2.9) ne cachent rien : le field, le trash, le removed pile et les Gig areas sont publics.
+
+**Ce que l'écran calculerait sinon** est servi à côté, recalculé à chaque lecture et jamais stocké
+([E9/4.2](../../../../../docs/tasks/cyberpunk/E9-plateau/4.2-ce-que-la-projection-sert-au-plateau.md#livree)) :
+
+| Clef | Ce qu'elle porte | Règle |
+|---|---|---|
+| `board.seats[].dice` | `{fixer, gig}`, chaque dé `{id, owner, shape, value, min, max}`, l'`id` celui que les offres désignent | `6.3.1`, `6.3.2` |
+| `board.seats[].eddies` | `{ready, total}` | `5.8.1`, `5.8.3` |
+| `board.seats[].bodies[].cannotAttack` | la règle qui interdit l'attaque (`2.6`, `9.3.1.1`), `null` sinon ou hors du field | `2.6`, `9.3.1.1` |
+| `board.attack.chosen`, `board.attack.toSteal` | les Gigs choisis pendant un Steal, le nombre à voler quand la cible est le Gig area (`null` sinon) | `9.20.1.2`, `11.5.1.4` |
+| `legalActions[].cost` | le prix en €$ de l'offre, `null` pour une offre qui ne coûte rien | `8.13`, `11.11.2`, `11.14.1` |
+| `costs` | `[{id, cost}]`, le coût en vigueur de chaque carte de sa main (les deux mains sans siège) | `3.11.1.2`, `11.11.2` |
+| `cards` | par carte vue dans l'état servi : `{name, text, keywords, ram}` | — |
+| `result` | `{winner, cause, rule}` | `1.10`, `1.11`, `1.14`, `1.16` |
+| `awaiting.label` | « … · à vous » au siège interrogé, « … · à l'adversaire » à l'autre, la forme nue sans siège | — |
+| `awaiting.attack`, `awaiting.question` | pour une React Step : l'attaque et « X attaque Y. Réagir ? » | `9.7` |
