@@ -574,14 +574,20 @@ dans le dépôt (`tests/js/e2e/fixtures/{slug}.json`) avec ses points nommés, p
 - **Les fixtures du tour** ([la 4.7](../../../../../docs/tasks/cyberpunk/E8-moteur/4.7-les-parties-de-fixture-du-tour.md#livree-4-7)),
   les mêmes sièges : **`cyberpunk-turn`**, la partie de `TurnDeclarations` jusqu'à sa victoire par sept Gigs —
   `roll-in` (11), `end-of-turn` (16), `main-phase` (61, tour 5 : vente, Unit, Legend et attaque offertes ensemble),
-  `steal` (65), `react` (80, posée à l'humain, tour 6), `seven-gigs` (153), `game-over` (154) ; **`cyberpunk-overtime`**,
+  `steal` (65), `react` (87, posée à l'humain, tour 6), `seven-gigs` (160), `game-over` (161) ; **`cyberpunk-overtime`**,
   une partie sans vol jusqu'à l'overtime — `overtime-begins` (161), `overtime-steal` (172, six Gigs au choix, le
   septième gagne, 1.11), `overtime-won` (174). L'attaquant de l'humain est l'Augmented Negotiators joué au tour 3,
   Corpo Security ne pouvant pas attaquer ([E8/2.20](../../../../../docs/tasks/cyberpunk/E8-moteur/2.20-les-effets-persistants.md#arret-2-20)).
+- **La fixture des effets, `cyberpunk-effects`** ([la 4.9](../../../../../docs/tasks/cyberpunk/E8-moteur/4.9-les-parties-de-fixture-des-effets.md#livree-4-9)),
+  humain `Relic Smasher` contre CPU `RareTotem's YYR`, chaque point pris juste avant le geste de l'humain :
+  `choose-one` (17), `block` (64), `effect-order` (66), `gig-target` (68), `gig-adjust` (70), `activate` (94), `may`
+  (107), `search-reveal` (109), `go-solo` (167), `defeat-choice` (195), `removed` (210). **Une déclaration ne porte
+  aucun ordre tiré au tour** : un effet qui met deux cartes ou plus sous le deck dans un ordre au hasard (11.15.1.3)
+  l'arrête, et la partie est déclarée pour n'en jouer aucun.
 - **Le garde** est `tests/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkE2eFixturesTest.php` : l'empreinte de chaque
   fixture, chaque point relu sous le contrat d'état courant et atteint par sa déclaration, les deux portes refusées
   hors de leur base et de leur environnement. `tests/Api/GameSessionCyberpunkFixturePointsTest.php` ouvre chaque point
-  par les routes, masqué pour chaque siège, y joue un coup, et réenregistre chaque fixture à l'octet. Une fixture qui
+  par les routes, masqué pour chaque siège — les cartes qu'un effet lui montre exceptées —, y joue un coup, et réenregistre chaque fixture à l'octet. Une fixture qui
   rougit s'enregistre de nouveau par `make e2e-fixtures SLUG=…`.
 
 <a id="la-projection-par-siege"></a>

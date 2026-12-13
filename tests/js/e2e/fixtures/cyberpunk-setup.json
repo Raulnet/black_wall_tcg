@@ -101,8 +101,8 @@
     "harvestedFrom": "le design B1 · mise en place (cp-anim-kit) : le siège humain gagne le d20 14 contre 9, joue premier, six cartes distinctes en main, garde sa main ; le CPU garde la sienne",
     "record": {
         "provenance": {
-            "revision": "03dd55723",
-            "date": "2026-12-12",
+            "revision": "ad2120998",
+            "date": "2026-12-13",
             "schemaVersions": [
                 "1.14"
             ],
@@ -2844,5 +2844,5 @@
             }
         ]
     },
-    "fingerprint": "0f719a8c9e6d340bb3ec27c7b2a791bb9263ea719da055b018c925997efeff82"
+    "fingerprint": "5a7bf311164e8030f96e4a1134819161443f8390b9cb65e9bb4559fc3a3f899b"
 }

@@ -15,9 +15,10 @@ use App\Core\Session\Fixture\E2eFixtureRecorder;
 use App\Core\Session\SeatRequest;
 use App\Core\Session\Service\GameSessionPlayService;
 use App\Plugin\CyberpunkTCG\CyberpunkGame;
-use App\Plugin\CyberpunkTCG\Game\State\Effect\Effects;
+use App\Plugin\CyberpunkTCG\Game\Effect\Sights;
 use App\Plugin\CyberpunkTCG\Game\State\GameStateVersion;
 use App\Plugin\CyberpunkTCG\Repository\CyberpunkDeclarationRowRepository;
+use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkCards;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkE2eFixtures;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkHiddenCards;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkPointCopy;
@@ -40,7 +41,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * of `make db-e2e` writes), and then:
  *
  *   - `GET /state` serves the human seat the position the fixture names (its `expect`), and neither seat's projection
- *     names a card hidden to it;
+ *     names a card hidden to it but those an effect shows it (the effect points of E8/4.9);
  *   - the game goes on by the routes without playing what precedes the point: the human's next declared answer is
  *     accepted, or `/advance` takes a step, or — a game over — `/advance` serves no step and `/action` is refused;
  *   - each fixture is recorded again, in this database, to the byte (its provenance date aside, which is the day's).
@@ -104,6 +105,17 @@ final class GameSessionCyberpunkFixturePointsTest extends WebTestCase
         }
 
         self::assertSame([
+            'cyberpunk-effects:choose-one:answered',
+            'cyberpunk-effects:block:answered',
+            'cyberpunk-effects:effect-order:answered',
+            'cyberpunk-effects:gig-target:answered',
+            'cyberpunk-effects:gig-adjust:answered',
+            'cyberpunk-effects:activate:answered',
+            'cyberpunk-effects:may:answered',
+            'cyberpunk-effects:search-reveal:answered',
+            'cyberpunk-effects:go-solo:answered',
+            'cyberpunk-effects:defeat-choice:answered',
+            'cyberpunk-effects:removed:answered',
             'cyberpunk-overtime:overtime-begins:advanced',
             'cyberpunk-overtime:overtime-steal:answered',
             'cyberpunk-overtime:overtime-won:over',
@@ -126,7 +138,6 @@ final class GameSessionCyberpunkFixturePointsTest extends WebTestCase
         foreach (self::fixtures() as $file) {
             $provenance = $file->record()['provenance'];
             $again = $recorder->record($file, (string) $provenance['revision'])->data['record'];
-            $again = self::atRecordedContract($again, $file->record());
             $again['provenance']['date'] = $provenance['date'];
 
             self::assertSame(
@@ -136,35 +147,6 @@ final class GameSessionCyberpunkFixturePointsTest extends WebTestCase
             );
             $this->forget();
         }
-    }
-
-    /**
-     * A recording made under the current contract, brought back to the contract the fixture was recorded under — the
-     * E8/1.7 rise (1.5) leaves the three fixtures in 1.4 until E8/4.9 records them again: each point's state must carry
-     * no effect, its `effects` is taken out and its version is the recorded one; the sizes, measures of the stored
-     * bytes, are the recorded ones. Under the same contract, the recording is compared as it is.
-     *
-     * @param array<string, mixed> $again
-     * @param array<string, mixed> $recorded
-     *
-     * @return array<string, mixed>
-     */
-    private static function atRecordedContract(array $again, array $recorded): array
-    {
-        $versions = $recorded['provenance']['schemaVersions'];
-        if ([GameStateVersion::CURRENT] === $versions) {
-            return $again;
-        }
-        self::assertSame([GameStateVersion::END_OF_TURN], $versions, 'a fixture recorded under 1.4 or the current');
-        foreach ($again['points'] as $i => $point) {
-            self::assertSame(Effects::none()->toArray(), $point['state']['effects'], $point['name']);
-            unset($point['state']['effects']);
-            $again['points'][$i] = [...$point, 'schemaVersion' => GameStateVersion::END_OF_TURN];
-        }
-        $again['provenance']['schemaVersions'] = $versions;
-        $again['sizes'] = $recorded['sizes'];
-
-        return $again;
     }
 
     /**
@@ -211,7 +193,8 @@ final class GameSessionCyberpunkFixturePointsTest extends WebTestCase
     }
 
     /**
-     * No identity of a card hidden to `$seat`, in the state of the point, is in what that seat is served.
+     * No identity of a card hidden to `$seat`, in the state of the point, is in what that seat is served — but those an
+     * effect shows it (`Sights`, cyberpunk E8/2.14), which its projection names (`effects.sights`, E8/4.8).
      *
      * @param array<string, mixed> $projection
      */
@@ -222,7 +205,8 @@ final class GameSessionCyberpunkFixturePointsTest extends WebTestCase
         int $seat,
     ): void {
         $state = GameStateVersion::read($snapshot->getSchemaVersion(), $snapshot->getState());
-        $hidden = CyberpunkHiddenCards::for($state, $seat);
+        $sights = Sights::of($state, $this->service(CyberpunkCards::class)->abilities());
+        $hidden = CyberpunkHiddenCards::for($state, $seat, $sights);
         $served = (string) json_encode($projection);
         foreach ($state->seats as $holder) {
             foreach ($holder->allCards() as $card) {
