@@ -46,4 +46,12 @@ final class CyberpunkGameMeasureCommandTest extends TestCase
 
         self::assertSame(Command::INVALID, $tester->execute(['--format' => 'csv']));
     }
+
+    public function test_a_speed_without_a_pass_is_refused(): void
+    {
+        $tester = new CommandTester(new CyberpunkGameMeasureCommand(self::ROOT));
+
+        self::assertSame(Command::INVALID, $tester->execute(['--speed' => '0']));
+        self::assertStringContainsString('--speed', $tester->getDisplay());
+    }
 }

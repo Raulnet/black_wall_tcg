@@ -39,8 +39,9 @@ use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
  * réponse, jamais son contenu.
  *
  * Un jeu qui n'implémente pas cette interface n'a pas de backlog **et ce n'est pas une erreur** :
- * Magic et Cyberpunk n'ont ni corpus, ni artefacts, ni compilateur (`.agent/plugin.md`,
- * « règlement seul »). L'appelant interroge donc
+ * Magic n'a ni corpus, ni artefacts, ni compilateur (`.agent/plugin.md`, « règlement seul »).
+ * Cyberpunk TCG l'implémente, lu de son registre du moteur par Set, et un registre qui exécute
+ * toutes ses lignes rend un backlog vide, qui est une réponse. L'appelant interroge donc
  * {@see \App\Core\Mechanics\MechanicsBacklogService::supports()} avant de rendre quoi que ce soit
  * — « ce jeu ne dérive rien » et « ce jeu n'a rien à dériver » sont deux réponses opposées, et un
  * rapport vide les confondrait.

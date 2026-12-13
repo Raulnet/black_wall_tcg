@@ -675,6 +675,13 @@ l'octet de sa graine, jets compris, et de ses faits ; une partie sans fin sous l
 paire et sa graine ([le rejeu, la borne](../../Game/Measure/GameMeasure.php#le-rejeu)). Sa section suit celle de la
 mise en place dans [`measure.md`](measure.md#partie-entiere), sous le même garde.
 
+<a id="la-vitesse"></a>
+**La vitesse du moteur se mesure à part**, `cyberpunk:game:measure --speed=N` : N passages sur les mêmes 64 paires et
+graines, chacun chronométrant séparément la mise en place seule, la partie entière jouée une fois sans trace ni JSON, et
+le rejeu de ses faits ([ce qui est compté](../../Game/Measure/EngineSpeed.php#ce-qui-est-compte)), puis la dispersion,
+la version de PHP et la machine. Une durée dépend de la machine : elle n'entre jamais dans `measure.md`. C'est la ligne
+de base d'un moteur natif ([la mesure de clôture](../../../../../docs/tasks/cyberpunk/E8-moteur/5.3-la-mesure-de-cloture.md#mesures)).
+
 <a id="les-capacites"></a>
 ## Les capacités d'une carte et le registre du moteur — `Game/Ability/`, `Game/Coverage/`
 

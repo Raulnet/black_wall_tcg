@@ -50,8 +50,8 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  *
  * Comme `app:deck:baseline` et `app:deck:position`, cette commande résout un slug et demande à
  * `MechanicsBacklogService` le plugin qui sait répondre. Un jeu **sans** implémentation
- * (`magic`, `cyberpunk_tcg` — « règlement seul ») obtient un message et un **code de sortie non
- * nul**, jamais un rapport vide : « ce jeu ne dérive rien » et « ce jeu n'a rien à dériver »
+ * (`magic` — « règlement seul ») obtient un message et un **code de sortie non nul**, jamais un
+ * rapport vide ; `cyberpunk_tcg` en a une, et son backlog vide sort 0 : « ce jeu ne dérive rien » et « ce jeu n'a rien à dériver »
  * disent le contraire l'un de l'autre, et un fichier de zéro ligne les confondrait.
  *
  * <a id="ou-vivent-les-sorties"></a>

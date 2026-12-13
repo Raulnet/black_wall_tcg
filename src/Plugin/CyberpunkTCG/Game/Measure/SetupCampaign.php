@@ -10,6 +10,7 @@ use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
 use App\Plugin\CyberpunkTCG\Game\Deck\GameDeck;
 use App\Plugin\CyberpunkTCG\Game\Deck\GameDeckReader;
 use App\Plugin\CyberpunkTCG\Game\Setup\GameOrigin;
+use App\Plugin\CyberpunkTCG\Game\State\GameState;
 
 /**
  * The setup measured on every ordered pair of the tracked lists — cyberpunk E8/5.1.
@@ -94,6 +95,20 @@ final readonly class SetupCampaign
         }
 
         return $runs;
+    }
+
+    /** One pass of the engine's speed on the same pairs and seeds as the games (E8/5.3, `EngineSpeed`). */
+    public function speed(): SpeedPass
+    {
+        $speed = new EngineSpeed(
+            $this->cards ?? throw new \LogicException('No reader of the cards: no game.'),
+            $this->abilities,
+        );
+
+        return $speed->pass(array_map(
+            fn (array $pair): GameState => GameOrigin::of($this->decks[$pair[0]], $this->decks[$pair[1]], $pair[2]),
+            $this->pairs(),
+        ));
     }
 
     /** @return list<array{0: string, 1: string, 2: int}> every ordered pair and its seed `n·i + j` */
