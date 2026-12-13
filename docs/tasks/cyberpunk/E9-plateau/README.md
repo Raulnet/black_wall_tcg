@@ -40,8 +40,10 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 | [5.16](5.16-la-concession.md) | La concession | V5 |
 | [5.17](5.17-le-glisser-deposer.md) | Le glisser-déposer | V5 |
 | [5.18](5.18-la-partie-jouee-en-entier.md) | La partie jouée en entier, et la clôture du palier B | V5 |
+| [5.19](5.19-l-ecran-lit-ce-que-la-projection-sert.md) | L'écran lit ce que la projection sert | V5 |
+| [5.20](5.20-l-envoi-qui-n-aboutit-pas.md) | L'envoi qui n'aboutit pas | V5 |
 
-**Ordre de lancement** : 3.1 ; puis 3.2 ‖ 5.1 ; puis 5.2 ; puis 5.3 — le palier A. Puis 4.1 ; 5.4 ; puis les actions 5.5 à 5.16, deux de front au plus, chacune validée sur son seul spec ; puis 5.17 ; la 5.18 ferme le palier B.
+**Ordre de lancement** : 3.1 ; puis 3.2 ‖ 5.1 ; puis 5.2 ; puis 5.3 — le palier A. Puis 4.1 ; 5.4 ; puis les actions 5.5 à 5.16, deux de front au plus, chacune validée sur son seul spec ; puis 5.17 ; puis 5.19 (après la 4.2) et 5.20, ajoutées le 2026-12-13 ; la 5.18 ferme le palier B.
 
 ## Vagues
 
@@ -50,12 +52,12 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 - **V2** logique — rien de cadré
 - **V3** métier — 3.1, 3.2
 - **V4** exposants — 4.1, 4.2
-- **V5** consommateurs — 5.1 à 5.18
+- **V5** consommateurs — 5.1 à 5.20
 
 ### Les paliers
 
 - **Palier A, cadré le 2026-12-13** — la page, la création, la mise en place (B1), le lecteur de pas, le roll in (B2) : 3.1, 3.2, 5.1, 5.2, 5.3. Il se joue sur `cyberpunk-setup` et `cyberpunk-turn`, déjà enregistrées.
-- **Palier B, cadré le 2026-12-13** — le tour sans effet, une task par action, sur **une seule** partie de test (4.1) : 4.1, 4.2 (ce que la projection doit encore servir), 5.4 à 5.18. `play_program`, `play_legend`, `activate`, `go_solo`, `block` et les réponses de la React Step sont au palier C.
+- **Palier B, cadré le 2026-12-13** — le tour sans effet, une task par action, sur **une seule** partie de test (4.1) : 4.1, 4.2 (ce que la projection doit encore servir), 5.4 à 5.20. `play_program`, `play_legend`, `activate`, `go_solo`, `block` et les réponses de la React Step sont au palier C.
 - **Palier C, à cadrer après E8/4.8 et 4.9** — les demandes d'effet : la file et l'effet en cours, B7, B11, B12, B13, `choose_option`, l'ordre de la file, la fenêtre de consultation.
 
 ## ⚖️ à trancher au cadrage de l'étape
