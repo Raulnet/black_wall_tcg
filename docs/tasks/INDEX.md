@@ -14,8 +14,8 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E5 | un deck de Cyberpunk TCG s'analyse hors ligne : ses KPI, chacun fondé sur une règle du jeu, se calculent à l'import, se situent dans la ligne de base du corpus de decks et se lisent dans son constructeur. | 28/28 | [README](cyberpunk/E5-analyse-de-deck/README.md) |
 | E6 | l'analyse d'un deck Cyberpunk se lit, d'après le design déposé, sur la fiche du deck et dans le tiroir de son constructeur. | 12/12 | [README](cyberpunk/E6-design-de-l-analyse/README.md) |
 | E7 | les interactions d'un deck Cyberpunk se lisent en trois vues : la liste offre / demande, une matrice cartes × clefs, un Sankey cartes → clef → cartes. | 7/8 | [README](cyberpunk/E7-vues-des-interactions/README.md) |
-| E8 | une partie de Cyberpunk TCG à deux joueurs se démarre sur deux listes de decks importées, puis se joue CPU contre CPU de la mise en place à la victoire, avec un état sérialisé et versionné. | 58/58 | [README](cyberpunk/E8-moteur/README.md) |
-| E9 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session du Core. | 23/24 | [README](cyberpunk/E9-plateau/README.md) |
+| E8 | une partie de Cyberpunk TCG à deux joueurs se démarre sur deux listes de decks importées, puis se joue CPU contre CPU de la mise en place à la victoire, avec un état sérialisé et versionné. | 58/60 | [README](cyberpunk/E8-moteur/README.md) |
+| E9 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session du Core. | 23/31 | [README](cyberpunk/E9-plateau/README.md) |
 
 ### Cyberpunk — E0 : Règlement
 
@@ -180,6 +180,8 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [2.23.4](cyberpunk/E8-moteur/2.23.4-les-persistants-et-les-remplacements-restants.md) — Les persistants et les remplacements restants · V2
 - [x] [2.23.5](cyberpunk/E8-moteur/2.23.5-la-destination-d-un-program-et-la-memoire-d-un-gear.md) — La destination d'un Program et la mémoire d'un Gear · V2
 - [x] [2.23.6](cyberpunk/E8-moteur/2.23.6-un-effet-n-offre-que-les-cartes-payables.md) — Un effet qui fait jouer en payant n'offre que les cartes payables · V2
+- [ ] [2.23.7](cyberpunk/E8-moteur/2.23.7-le-defeated-d-un-gear-ne-se-lit-que-s-il-est-vise.md) — Le {Defeated} d'un Gear ne se lit que s'il est visé · V2
+- [ ] [2.23.8](cyberpunk/E8-moteur/2.23.8-spend-a-rival-unit-n-offre-que-les-units-pretes.md) — « Spend a rival Unit » n'offre que les Units prêtes · V2
 - [x] [3.1](cyberpunk/E8-moteur/3.1-la-politique-d-aveu-de-la-mise-en-place.md) — La politique d'aveu de la mise en place · V3
 - [x] [3.2](cyberpunk/E8-moteur/3.2-la-politique-d-aveu-du-tour.md) — La politique d'aveu du tour · V3
 - [x] [3.3](cyberpunk/E8-moteur/3.3-baseline-devant-les-effets.md) — `baseline` devant les effets · V3
@@ -203,8 +205,11 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 
 - [x] [3.1](cyberpunk/E9-plateau/3.1-la-page-de-partie-et-ses-zones.md) — La page de partie et ses zones, à la place du plateau de Mistral · V3
 - [x] [3.2](cyberpunk/E9-plateau/3.2-les-ecrans-de-creation.md) — Les écrans de création d'une partie Cyberpunk · V3
+- [ ] [3.3](cyberpunk/E9-plateau/3.3-les-trois-legends-en-vignettes.md) — Les trois Legends en vignettes · V3
 - [x] [4.1](cyberpunk/E9-plateau/4.1-la-partie-de-test-du-plateau.md) — La partie de test du plateau · V4
 - [x] [4.2](cyberpunk/E9-plateau/4.2-ce-que-la-projection-sert-au-plateau.md) — Ce que la projection sert au plateau · V4
+- [ ] [4.3](cyberpunk/E9-plateau/4.3-le-journal-masque-par-siege.md) — Le journal masqué par siège · V4
+- [ ] [4.4](cyberpunk/E9-plateau/4.4-ce-que-la-projection-sert-encore.md) — Ce que la projection sert encore · V4
 - [x] [5.1](cyberpunk/E9-plateau/5.1-la-mise-en-place-a-l-ecran.md) — La mise en place à l'écran · V5
 - [x] [5.2](cyberpunk/E9-plateau/5.2-le-lecteur-de-pas.md) — Le lecteur de pas · V5
 - [x] [5.3](cyberpunk/E9-plateau/5.3-le-roll-in.md) — Le roll in · V5
@@ -225,6 +230,10 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [ ] [5.18](cyberpunk/E9-plateau/5.18-la-partie-jouee-en-entier.md) — La partie jouée en entier, et la clôture du palier B · V5
 - [x] [5.19](cyberpunk/E9-plateau/5.19-l-ecran-lit-ce-que-la-projection-sert.md) — L'écran lit ce que la projection sert · V5
 - [x] [5.20](cyberpunk/E9-plateau/5.20-l-envoi-qui-n-aboutit-pas.md) — L'envoi qui n'aboutit pas · V5
+- [ ] [5.21](cyberpunk/E9-plateau/5.21-le-tour-de-l-adversaire.md) — Le tour de l'adversaire · V5
+- [ ] [5.22](cyberpunk/E9-plateau/5.22-les-retouches-de-forme.md) — Les retouches de forme · V5
+- [ ] [5.23](cyberpunk/E9-plateau/5.23-les-lectures-ajoutees-au-plateau.md) — Les lectures ajoutées au plateau · V5
+- [ ] [5.24](cyberpunk/E9-plateau/5.24-le-journal-a-l-ecran.md) — Le journal à l'écran · V5
 
 ## ecrans
 
