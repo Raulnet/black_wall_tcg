@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**648 ADR.**
+**649 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -654,3 +654,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0709](0709-le-moteur-natif-s-ecrit-en-rust-et-remplace-le-php-jeu-par-jeu.md) | 2026-12-13 | acceptée | Le moteur natif s'écrit en Rust et remplace le PHP, jeu par jeu |
 | [0710](0710-l-ordre-des-remplacements-d-une-action-se-demande-au-joueur-affecte.md) | 2026-12-12 | acceptée | L'ordre des remplacements d'une action se demande au joueur affecté |
 | [0711](0711-le-porteur-d-un-gear-vaincu-et-le-program-envoye-sous-le-deck-sont-deux-places-du-contrat-1-14.md) | 2026-12-13 | acceptée | Le porteur d'un Gear vaincu et le Program envoyé sous le deck sont deux places du contrat 1.14 |
+| [0725](0725-l-ordre-cyberpunk-moteur-php-plateau-migration-rust-action-par-action-comparaison.md) | 2026-12-13 | acceptée | L'ordre Cyberpunk : moteur PHP, plateau, migration Rust action par action, comparaison |

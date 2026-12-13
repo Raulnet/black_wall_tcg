@@ -50,6 +50,7 @@ Ouverts, à trancher à la fiche qui les rencontre : le glisser-déposer au-del�
 
 - **Le JS rend et envoie, il ne décide rien** : un rang, un compte, une action offerte sont servis, jamais calculés par l'écran ; l'écran lit la projection du siège, jamais l'état brut.
 - **Ses tests, dès la première task** ([ADR 0665](../../../adr/0665-les-tests-cyberpunk-suivent-la-forme-de-one-piece-parties-declarees-fixtures-enregistrees-plusieurs-workers.md)) : une cible e2e propre à Cyberpunk, à plusieurs workers ; une seule partie jouée en entier ; tout autre scénario part d'un point d'une partie de fixture.
+- **Une task par action, avec son contexte et son snapshot de test** ([ADR 0725](../../../adr/0725-l-ordre-cyberpunk-moteur-php-plateau-migration-rust-action-par-action-comparaison.md)) : chaque fiche des paliers B et C porte une seule action et nomme le point de fixture d'où son test part.
 - **Le kit fait foi** : `cp-anim-kit.html` pour chaque geste, `cp-board-kit.html` et `cp-board-zones.md` pour la disposition ; la couche du design se recopie et ne s'édite pas.
 - **Les écarts au kit notés par E8** (fiches 1.8, 2.3.1, 2.7, 2.12 à 2.23, 4.6, 4.7, 5.1) se relisent à la fiche du geste concerné.
 
