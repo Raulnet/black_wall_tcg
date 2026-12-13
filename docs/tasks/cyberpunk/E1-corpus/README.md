@@ -24,11 +24,12 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 | [1.4](1.4-la-fiche-detail-cyberpunk-suit-son-guide-de-design.md) | La fiche détail Cyberpunk suit son guide de design | V1 |
 | [1.5](1.5-le-deux-points-de-spend-ne-s-affiche-qu-une-fois.md) | Le deux-points de `{Spend}` ne s'affiche qu'une fois | V1 |
 | [1.6](1.6-le-deux-points-apres-call-est-retire-a-l-affichage.md) | Le deux-points après `{Call}` est retiré à l'affichage | V1 |
+| [1.7](1.7-les-deux-cartes-de-burn-bright-entrent-au-corpus-interdites.md) | Les deux cartes de Burn Bright entrent au corpus, interdites | V1 |
 
 ## Vagues
 
 - **V0** questions ouvertes et décisions — rien de cadré
-- **V1** contrats — 1.1, 1.2, 1.3, 1.4, 1.5, 1.6 (une task en tranches : la demande de Raulnet est une task, pas un découpage)
+- **V1** contrats — 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7 (une task en tranches : la demande de Raulnet est une task, pas un découpage)
 - **V2** logique — rien de cadré
 - **V3** métier — rien de cadré
 - **V4** exposants — rien de cadré
