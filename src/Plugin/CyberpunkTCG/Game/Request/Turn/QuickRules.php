@@ -35,8 +35,9 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * **A Legend of the Legends area activates its {Quick} line in the React Step** — E8/2.23.10, ADR 0801, FAQ A107:
  * Goro Takemura: Vengeful Bodyguard, a Legend with no cost that never goes to the field, gives {Blocker} « during the
  * React step ». 11.30.1.2 reads « face-up on the field »; the FAQ is followed. A face-down Legend shows no effect
- * (`ActivateRules`: not offered). A Gear equipped to a Legend of the Legends area is not lifted with it: that case is
- * not decided (Overwatch: Panam's Gift) and stays refused under 11.30.1.2.
+ * (`ActivateRules`: not offered). **A Gear equipped to a face-up Legend of the Legends area** offers the {Quick} line
+ * its holder inherits (4.11.3) the same way — E8/2.23.11, ADR 0810, FAQ A232 (Overwatch: Panam's Gift) —, `{Spend}`
+ * spending the holder, as in the Main Phase (`ActivateRules`, ADR 0559); a Gear on a face-down Legend offers nothing.
  *
  * A {Quick} line the engine skips is never offered as a reaction (as `activate`, E8/2.19): the Program is still played
  * in the Main Phase, its text skipped and counted (ADR 0692).
@@ -86,7 +87,9 @@ final readonly class QuickRules implements ActionRules
             return ActionVerdict::refuse($program ? '9.10.1' : '11.30.1.2', sprintf(
                 '%s is not %s.',
                 $card,
-                $program ? 'a card of the hand' : 'a card face up on the field, or a Legend of the Legends area',
+                $program
+                    ? 'a card of the hand'
+                    : 'a card face up on the field, or a Legend of the Legends area or its Gear',
             ));
         }
         $inner = new LegalAction($program ? ActionKind::PlayProgram : ActionKind::Activate, $action->designates);
@@ -100,16 +103,25 @@ final readonly class QuickRules implements ActionRules
             : ActionVerdict::refuse('11.30.1', sprintf('%s has no {Quick} line the engine executes.', $card));
     }
 
-    /** 11.30.1.2, [ADR 0801](#le-legends-area): the field, or the Legends area for a Legend itself. */
+    /**
+     * 11.30.1.2, [ADR 0801, ADR 0810](#le-legends-area): the field, or the Legends area for a Legend itself or a Gear
+     * equipped to a face-up Legend there.
+     */
     private function activatedFrom(GameState $state, int $seat, string $id, ?ZoneKind $zone): bool
     {
         if (ZoneKind::Field === $zone) {
             return true;
         }
-        $legend = ZoneKind::Legends === $zone ? self::card($state, $seat, $id) : null;
+        $card = ZoneKind::Legends === $zone ? self::card($state, $seat, $id) : null;
+        if (null !== $card?->equippedTo) {
+            $holder = self::card($state, $seat, $card->equippedTo);
+            $card = true === $holder?->faceUp && ZoneKind::Legends === $state->seat($seat)->zoneOf($holder->id)
+                ? $holder
+                : null;
+        }
 
-        return null !== $legend && null === $legend->equippedTo
-            && CardType::Legend === $this->cards->characteristics($legend->card)->type;
+        return null !== $card && null === $card->equippedTo
+            && CardType::Legend === $this->cards->characteristics($card->card)->type;
     }
 
     private static function card(GameState $state, int $seat, string $id): ?CardInstance

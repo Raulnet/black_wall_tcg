@@ -26,7 +26,8 @@ use PHPUnit\Framework\TestCase;
  * The {Quick} line of a Legend of the Legends area is offered in the React Step — cyberpunk E8/2.23.10, ADR 0801, FAQ
  * A107, 9.10, 11.30: on the CardAst of the corpus, for each Legend that prints one (Goro Takemura: Vengeful
  * Bodyguard, Dum Dum: Maelstrom Triggerman, River Ward: Detective on the Hunt), in the React Step and in the Main
- * Phase. A face-down Legend offers nothing.
+ * Phase. A face-down Legend offers nothing. So does the {Quick} line of a Gear equipped to a face-up Legend of the
+ * Legends area — E8/2.23.11, ADR 0810: Overwatch: Panam's Gift, equipped to a Unit of the field or to such a Legend.
  */
 final class QuickLegendTest extends TestCase
 {
@@ -41,6 +42,8 @@ final class QuickLegendTest extends TestCase
     private const string RIVER = 'river-ward-detective-on-the-hunt';
 
     private const string GEAR = 'adrenaline-converter'; // a Gear, cost 2
+
+    private const string OVERWATCH = 'overwatch-panam-s-gift'; // a Gear: « {Quick} 1 €$, {Spend} Discard 1. … »
 
     /**
      * FAQ A107, A2: a Unit played this turn (lagging) during the rival's turn, given {Blocker} by Goro from the Legends
@@ -127,20 +130,116 @@ final class QuickLegendTest extends TestCase
     }
 
     /**
-     * Not decided (E8/2.23.10, « Livrée »): a {Quick} line a Gear equipped to a Legend of the Legends area gives it
-     * (Overwatch: Panam's Gift) stays refused in the React Step under 11.30.1.2.
+     * E8/2.23.11, ADR 0810, FAQ A232 — écart à la 2.23.10, qui laissait ce cas refusé sous 11.30.1.2: Overwatch,
+     * equipped to a face-up Legend of the Legends area, offers the {Quick} line its holder inherits (4.11.3) in the
+     * React Step; 1 €$ paid, the holder spent (ADR 0559), a card discarded, the spent attacker of cost 5 defeated.
      */
-    public function test_a_gear_equipped_to_a_legend_of_the_legends_area_is_left_as_it_was(): void
+    public function test_overwatch_equipped_to_a_legend_of_the_legends_area_activates_in_the_react_step(): void
     {
-        $state = self::react(self::GORO, [self::piece('s1-u', self::SMALL)]);
-        $legends = [...$state->seat(1)->cards(ZoneKind::Legends),
-            new CardInstance('s1-o', 'overwatch-panam-s-gift', 1, true, Readiness::Ready, false, 's1-q')];
-        $state = $state->withSeat($state->seat(1)->withCards(ZoneKind::Legends, $legends)
-            ->withCards(ZoneKind::Hand, [new CardInstance('s1-h', self::SMALL, 1)]));
+        $state = self::overwatchReact(ZoneKind::Legends, 's1-q');
+        $referee = self::referee($state);
+
+        self::assertContains('react_activate:s1-o,l1', self::offered($referee, $state));
+        $state = self::drained($referee, $referee->answer($state, 1, 'react_activate:s1-o,l1')->state);
+
+        self::assertSame(Readiness::Spent, self::card($state, ZoneKind::Legends, 's1-q')->readiness, 'ADR 0559');
+        self::assertSame(Readiness::Ready, self::card($state, ZoneKind::Legends, 's1-o')->readiness, 'the Gear');
+        self::assertSame(1, count(self::readyEddies($state, 1)), '1 €$');
+        self::assertSame(['s1-h'], self::ids($state, 1, ZoneKind::Trash), 'Discard 1');
+        self::assertSame(['s0-a'], self::ids($state, 0, ZoneKind::Trash), 'the spent attacker, cost 5, defeated');
+    }
+
+    /** E8/2.23.11: the same Gear equipped to a Unit of the field, in the React Step (11.30.1.2) — unchanged. */
+    public function test_overwatch_equipped_to_a_unit_of_the_field_activates_in_the_react_step(): void
+    {
+        $state = self::overwatchReact(ZoneKind::Field, 's1-u');
+        $referee = self::referee($state);
+
+        self::assertContains('react_activate:s1-o,l1', self::offered($referee, $state));
+        $state = self::drained($referee, $referee->answer($state, 1, 'react_activate:s1-o,l1')->state);
+
+        self::assertSame(Readiness::Spent, self::card($state, ZoneKind::Field, 's1-u')->readiness, 'ADR 0559');
+        self::assertSame(['s0-a'], self::ids($state, 0, ZoneKind::Trash));
+    }
+
+    /** E8/2.23.11: Overwatch in the Main Phase (11.30.2), on a Legend of the Legends area and on a Unit — unchanged. */
+    public function test_overwatch_activates_in_the_main_phase_on_a_legend_or_a_unit(): void
+    {
+        foreach ([ZoneKind::Legends->value => 's0-q', ZoneKind::Field->value => 's0-u'] as $zone => $holder) {
+            [$referee, $state] = self::main(self::GORO, [new CardInstance('s0-h', self::BIG, 0)]);
+            $state = self::equipped($state, 0, ZoneKind::from($zone), $holder);
+            $rival = new CardInstance('s1-r', self::BIG, 1, true, Readiness::Spent);
+            $state = $state->withSeat($state->seat(1)->withCards(ZoneKind::Field, [$rival]));
+            $referee = self::referee($state);
+
+            self::assertContains('activate:s0-o,l1', self::offered($referee, $state), $zone);
+            $state = self::drained($referee, $referee->answer($state, 0, 'activate:s0-o,l1')->state);
+
+            self::assertSame(Readiness::Spent, self::card($state, ZoneKind::from($zone), $holder)->readiness, $zone);
+            self::assertSame(['s1-r'], self::ids($state, 1, ZoneKind::Trash), $zone);
+        }
+    }
+
+    /** E8/2.23.11: a Gear on a face-down Legend of the Legends area offers nothing in the React Step. */
+    public function test_overwatch_on_a_face_down_legend_offers_nothing(): void
+    {
+        $state = self::overwatchReact(ZoneKind::Legends, 's1-q', false);
         $referee = self::referee($state);
 
         self::assertNotContains('react_activate:s1-o,l1', self::offered($referee, $state));
-        self::assertSame('11.30.1.2', $referee->offer($state)?->judge(1, 'react_activate:s1-o,l1')->rule);
+        self::assertNotNull($referee->offer($state)?->judge(1, 'react_activate:s1-o,l1')->rule);
+    }
+
+    /**
+     * The React Step of `react()`, the attacker spent, Overwatch (`s1-o`) equipped to `$holder` of seat 1 in `$zone`,
+     * a Unit of cost 5 in hand to discard.
+     */
+    private static function overwatchReact(ZoneKind $zone, string $holder, bool $faceUp = true): GameState
+    {
+        $state = self::react(self::GORO, [self::piece('s1-u', self::SMALL)], $faceUp);
+        $attacker = new CardInstance('s0-a', self::BIG, 0, true, Readiness::Spent);
+        $state = $state->withSeat($state->seat(0)->withCards(ZoneKind::Field, [$attacker]));
+        $state = self::equipped($state, 1, $zone, $holder);
+
+        return $state->withSeat($state->seat(1)->withCards(ZoneKind::Hand, [new CardInstance('s1-h', self::BIG, 1)]));
+    }
+
+    private static function equipped(GameState $state, int $seat, ZoneKind $zone, string $holder): GameState
+    {
+        $id = sprintf('s%d-o', $seat);
+        $gear = new CardInstance($id, self::OVERWATCH, $seat, true, Readiness::Ready, false, $holder);
+
+        return $state->withSeat($state->seat($seat)->withCards($zone, [...$state->seat($seat)->cards($zone), $gear]));
+    }
+
+    /** Each choice of the effect answered by its first legal action, until no effect is left. */
+    private static function drained(Referee $referee, GameState $state): GameState
+    {
+        for ($guard = 0; $guard < 20 && (null !== $state->effects->resolving || [] !== $state->effects->pending
+            || null === $state->request); ++$guard) {
+            $offer = $referee->offer($state);
+            $turn = [RequestKind::React, RequestKind::MainPhase];
+            $state = null !== $offer && !\in_array($offer->request->kind, $turn, true)
+                ? $referee->answer($state, $offer->request->seat, $offer->actions[0]->id)->state
+                : $referee->settle($state)->state;
+        }
+
+        return $state;
+    }
+
+    /** @return list<string> */
+    private static function ids(GameState $state, int $seat, ZoneKind $zone): array
+    {
+        return array_map(static fn (CardInstance $card): string => $card->id, $state->seat($seat)->cards($zone));
+    }
+
+    /** @return list<CardInstance> */
+    private static function readyEddies(GameState $state, int $seat): array
+    {
+        return array_values(array_filter(
+            $state->seat($seat)->cards(ZoneKind::Eddies),
+            static fn (CardInstance $card): bool => Readiness::Ready === $card->readiness,
+        ));
     }
 
     /** The effect resolved to the end, `$target` chosen when a target is asked. */
