@@ -51,7 +51,10 @@ final class WrittenFormsTest extends TestCase
         self::assertSame(Readiness::Ready, $after->seat(0)->cards(ZoneKind::Eddies)[1]->readiness);
     }
 
-    /** Sandayu Oda: « Spend a rival Unit for each friendly value-pair of Gigs » — one pair, one ready rival Unit. */
+    /**
+     * Sandayu Oda: « Spend a rival Unit for each friendly value-pair of Gigs » — one pair, one rival Unit, ready or
+     * already spent (ADR 0803).
+     */
     public function test_a_rival_unit_is_spent_for_each_value_pair(): void
     {
         $spend = self::node('{"kind":"instruction","verb":"spend","target":{"quantifier":"a","allegiance":"rival",'
@@ -60,11 +63,11 @@ final class WrittenFormsTest extends TestCase
             . '"text":"Spend a rival Unit for each friendly value-pair of Gigs"}');
         $pair = EffectGames::state(3, [2, 2]);
         $referee = EffectGames::referee($pair, [LineAbilities::play(0, [$spend])]);
-        [$after, $asked] = HandAndDeckGames::run($referee, $pair);
+        [$after, $asked] = HandAndDeckGames::run($referee, $pair, ['choose_targets:s1-m2']);
         $none = EffectGames::state(3, [1, 2]);
         [, $nothing] = HandAndDeckGames::run(EffectGames::referee($none, [LineAbilities::play(0, [$spend])]), $none);
 
-        self::assertSame(['choose_targets:s1-m2'], $asked[0][2], 's1-m1 is spent already');
+        self::assertSame(['choose_targets:s1-m1', 'choose_targets:s1-m2'], $asked[0][2], 's1-m1, spent, offered too');
         self::assertSame(Readiness::Spent, $after->seat(1)->cards(ZoneKind::Field)[1]->readiness);
         self::assertSame([], $nothing, 'no pair, no Unit to choose');
     }

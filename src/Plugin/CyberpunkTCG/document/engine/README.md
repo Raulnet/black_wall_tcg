@@ -845,7 +845,10 @@ répondant siège par siège, le joueur du tour d'abord (10.33, [chaque joueur](
 la mémoire d'un Program, une ligne lisant ce qu'une ligne plus tôt a lié (4.14.2, [la mémoire](../../Game/Effect/Held.php#la-memoire-d-un-program)) ;
 « *choose a card type* » ([`choose`](../../Game/Effect/Handler/ChooseHandler.php#choose)) ; « *steals 1 fewer Gig* »,
 compté partout où un vol se compte ([moins de Gigs](../../Game/Effect/Persistent/StealsFewer.php#moins-de-gigs)).
-La cible d'un `ready` ou d'un `spend` n'est jamais une carte déjà ainsi tournée (10.5).
+La cible d'un `ready`, ou d'un `spend` qui n'est pas celui d'une pièce rivale, n'est jamais une carte déjà ainsi tournée
+(10.5) ; « *Spend a rival Unit* » offre toute Unit rivale, prête ou déjà dépensée, celle-ci n'étant pas dépensée de
+nouveau et recevant la suite de l'effet ([le filtre](../../Game/Request/Effect/PieceFilter.php#tournable), [ADR
+0803](../../../../../docs/adr/0803-spend-a-rival-unit-peut-choisir-une-unit-deja-depensee.md)).
 
 <a id="les-interdictions-a-duree"></a>
 **Une interdiction, une permission ou une obligation à durée** (`cannot`, `can`, `must` : « *can't attack until your

@@ -28,7 +28,8 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * **« ready 2 Eddies »** (E8/2.23.1): two of the controller's Eddies (5.8.1.1), chosen among the spent ones;
  * **« Spend a rival Unit for each friendly value-pair of Gigs »** (`forEach`, counted at the resolution): as many
  * rival Units chosen as there are pairs ([`EffectOffer`](../../Request/Effect/EffectOffer.php#l-offre)). A card
- * already so turned is no target to choose (10.5, `Request\Effect\PieceFilter`).
+ * already so turned is no target to choose (10.5), except a rival Unit that « Spend a rival Unit » chooses, ready or
+ * already spent (ADR 0803, [`PieceFilter`](../../Request/Effect/PieceFilter.php#tournable)).
  *
  * A « can't ready » (`modality: cannot`, a prohibition with a duration) is not this verb: the modality chooses
  * [`RestrictionHandler`](RestrictionHandler.php#interdire) (E8/2.23.2), and a card it covers is not readied here.

@@ -88,18 +88,23 @@ final readonly class PieceFilter
             && (!isset($target['dice']) || in_array($piece->die?->shape->value, (array) $target['dice'], true))
             && $this->tagged((array) ($target['tags'] ?? []), $piece)
             && (!self::other($target) || !$this->same($state, $asked, $role, $piece))
-            && self::turnable($asked, $role, $piece);
+            && self::turnable($asked, $target, $role, $piece);
     }
 
     /**
-     * E8/2.23.1, 10.5, 10.31.2: the target of `ready` or `spend` is a card it can turn — a card already so turned is
-     * no valid target (« ready 2 Eddies » chooses spent ones; « Spend a rival Unit » a ready one).
+     * <a id="tournable"></a>
+     * E8/2.23.1, 10.5, 10.31.2: the target of `ready`, or of a `spend` that is not a rival's, is a card it can turn — a
+     * card already so turned is no valid target (« ready 2 Eddies » chooses spent ones). **« Spend a rival Unit »
+     * offers every rival Unit, ready or already spent** (E8/2.23.8, ADR 0803, FAQ A66, A172): one already spent is not
+     * spent again (10.6.2, `OrientHandler`), and what the effect does next still applies to it (« It can't ready »).
+     *
+     * @param array<string, mixed> $target
      */
-    private static function turnable(Asked $asked, string $role, Piece $piece): bool
+    private static function turnable(Asked $asked, array $target, string $role, Piece $piece): bool
     {
         $to = match ($asked->node->verb) {
             'ready' => Readiness::Ready,
-            'spend' => Readiness::Spent,
+            'spend' => 'rival' === ($target['allegiance'] ?? null) ? null : Readiness::Spent,
             default => null,
         };
 
