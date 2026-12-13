@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**727 ADR.**
+**728 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -733,3 +733,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0801](0801-le-quick-d-une-legend-du-legends-area-s-offre-en-react-step-la-faq-fait-foi.md) | 2026-12-13 | acceptée | Le {Quick} d'une Legend du Legends area s'offre en React Step : la FAQ fait foi |
 | [0802](0802-une-legend-sur-le-field-est-aussi-une-unit.md) | 2026-12-13 | acceptée | Une Legend sur le field est aussi une Unit |
 | [0803](0803-spend-a-rival-unit-peut-choisir-une-unit-deja-depensee.md) | 2026-12-13 | acceptée | « Spend a rival Unit » peut choisir une Unit déjà dépensée |
+| [0804](0804-la-demande-garde-le-texte-servi-pendant-le-tour-du-cpu.md) | 2026-12-13 | acceptée | La Demande garde le texte servi pendant le tour du CPU |
