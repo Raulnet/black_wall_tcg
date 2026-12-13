@@ -1,7 +1,7 @@
 # ADR 0700 — Le moteur Cyberpunk sera remplacé par du C++, pour la vitesse des simulations
 
 **Date** : 2026-12-12
-**Statut** : acceptée
+**Statut** : acceptée, amendée par ADR-0709
 **Décideur** : Raulnet (conversation du 2026-12-12, après l'audit du moteur natif et la review du découpage E11) — rédigé par Fable
 **Task** : `docs/tasks/cyberpunk/E11-moteur-natif/README.md` (cadrage en relecture)
 
