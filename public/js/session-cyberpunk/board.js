@@ -21,7 +21,13 @@
  * le fait filer à sa fin (`skip()`). Un refus ou un serveur qui ne fait plus avancer la partie s'affiche tel quel.
  * Une page ouverte à un rang passé (`?sequence=N`) est une LECTURE : elle n'avance rien et n'envoie rien.
  *
- * Ce qu'il ne fait pas encore, et que les fiches suivantes de E9 apportent : les gestes du tour (un pas sans geste
+ * E9/5.3 (le roll in, B2) : les pas imposés du début du tour jouent leur geste (`board-roll-in.js`) ; à la demande
+ * `roll_in` posée au siège qui regarde, les dés que l'offre désigne s'entourent dans le fixer (`data-roll`, l'offre
+ * servie), un clic ou Entrée sur l'un le choisit, et la boîte jaune porte alors le bouton de son offre — son libellé
+ * et son identifiant servis, envoyés par `POST /action` comme toute réponse. Le Gig posé est celui que l'état d'après
+ * sert, valeur comprise.
+ *
+ * Ce qu'il ne fait pas encore, et que les fiches suivantes de E9 apportent : les autres gestes du tour (un pas sans geste
  * dessiné se peint par le simple repeint de l'état servi), concéder, les fenêtres du trash, du détail, des touches, le
  * journal.
  */
@@ -37,7 +43,8 @@ import { fit } from './board-fit.js';
 import { escape, plain, say } from './board-html.js';
 import { mulliganHtml } from './board-mulligan.js';
 import { gestureOf, questionOf } from './board-setup.js';
-import { closeMulligan, openMulligan, playGesture, returnHand } from './board-gesture.js';
+import { closeMulligan, offerDice, openMulligan, pickDie, playGesture, returnHand } from './board-gesture.js';
+import { rollInOf, turnGestureOf } from './board-roll-in.js';
 import { sendAction } from './board-act.js';
 import { stepReader } from './board-advance.js';
 
@@ -90,6 +97,7 @@ const ctx = { cards: json(root?.dataset.cards, {}), t: json(root?.dataset.texts,
 const live = new URLSearchParams(window.location.search).get('sequence') === null;
 let current = null;
 let sending = false;
+let picked = null;
 
 async function read() {
     const sequence = new URLSearchParams(window.location.search).get('sequence');
@@ -107,8 +115,9 @@ async function read() {
 /** Peint un état et joue le geste que son pas nomme (un pas sans geste dessiné : le repeint seul). */
 async function show(model) {
     current = model;
+    picked = null;
     paint(current, ctx);
-    const gesture = gestureOf(current.step);
+    const gesture = gestureOf(current.step) ?? turnGestureOf(current.step);
     root.dataset.gesture = gesture?.name ?? '';
     await playGesture(gesture, root, current, ctx);
 }
@@ -154,10 +163,46 @@ async function refresh() {
         if (questionOf(current)?.kind === 'mulligan') {
             await openMulligan(root);
         }
+        const roll = live ? rollInOf(current) : null;
+        if (roll) {
+            await offerDice(root, markOffers(roll), ctx);
+        }
         root.dataset.painted = 'true';
     } catch (failure) {
         failed(failure.message);
     }
+}
+
+/**
+ * Les dés que l'offre du roll in désigne, marqués dans le fixer du siège qui regarde : l'identifiant servi de leur
+ * offre (`data-roll`), et de quoi les choisir au clavier. Rendus dans l'ordre servi.
+ */
+function markOffers(roll) {
+    const fixer = root.querySelector('[data-k="p1-fixer"]');
+
+    return roll.offers.map((offer) => {
+        const die = fixer?.querySelector(`.cp-die[data-die="${CSS.escape(offer.die)}"]`) ?? null;
+        if (die) {
+            die.dataset.roll = offer.id;
+            die.setAttribute('role', 'button');
+            die.setAttribute('tabindex', '0');
+            die.setAttribute('aria-label', plain(ctx.t, 'die.offer', { d: `d${die.dataset.d}`,
+                label: offer.label ?? offer.id }));
+        }
+
+        return die;
+    }).filter(Boolean);
+}
+
+/** Un dé offert choisi : il passe au jaune, la boîte porte le bouton de son offre, qui prend le focus. */
+async function choose(die) {
+    if (sending || reader.busy() || !current) {
+        return;
+    }
+    picked = die.dataset.roll;
+    set('[data-ask]', askHtml(current, ctx.t, picked));
+    root.querySelector('[data-ask] [data-action]')?.focus({ preventScroll: true });
+    await pickDie(root, die);
 }
 
 function refused(message, button) {
@@ -208,6 +253,19 @@ if (root) {
         const button = event.target.closest('[data-action]');
         if (button && root.contains(button) && !button.disabled) {
             answer(button);
+
+            return;
+        }
+        const die = event.target.closest('[data-roll]');
+        if (die && root.contains(die)) {
+            choose(die);
+        }
+    });
+    root.addEventListener('keydown', (event) => {
+        const die = event.target.closest?.('[data-roll]');
+        if (die && (event.key === 'Enter' || event.key === ' ')) {
+            event.preventDefault();
+            choose(die);
         }
     });
     fit(root);

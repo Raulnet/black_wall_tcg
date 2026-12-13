@@ -13,7 +13,8 @@
  *     recomptés ni recalculés (`.agent/plateau.md`) ; une clef absente sort en `null`, jamais en `0` ;
  *   - l'offre au siège interrogé (`projection.legalActions`) est recopiée DANS SON ORDRE (E9/5.1) : l'écran en fait un
  *     bouton par identifiant et n'en compose, n'en trie ni n'en écarte aucun ; le pas du rang (`projection.step`) est
- *     recopié tel quel, `board-setup.js` seul en lit le nom.
+ *     recopié tel quel, `board-setup.js` seul en lit le nom. E9/5.3 recopie aussi ce que chaque offre DÉSIGNE
+ *     (`designates`, l'identité servie d'un dé `s0-d10`), pour que le roll in entoure le dé que l'offre nomme.
  */
 
 const ZONES = ['hand', 'deck', 'field', 'legends', 'eddies', 'trash', 'fixer', 'gig', 'removed'];
@@ -66,7 +67,8 @@ export function readBoard(data) {
         activeSeat: projection.activeSeat ?? null,
         awaiting: projection.awaiting ?? null,
         legalActions: list(projection.legalActions).filter((offer) => typeof offer?.id === 'string' && offer.id !== '')
-            .map((offer) => ({ id: offer.id, label: offer.label ?? null, rule: offer.rule ?? null })),
+            .map((offer) => ({ id: offer.id, label: offer.label ?? null, rule: offer.rule ?? null,
+                designates: list(offer.designates).filter((one) => typeof one === 'string') })),
         step: projection.step ?? null,
         overtime: state.overtime ?? null,
         result: state.result ?? null,

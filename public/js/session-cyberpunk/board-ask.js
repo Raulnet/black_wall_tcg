@@ -10,11 +10,15 @@
  * principal, comme dans l'épreuve ; la question `mulligan` porte ses boutons dans sa fenêtre (`board-mulligan.js`), le panneau ne disant
  * que la question. Posée à l'autre siège, une demande de la mise en place se lit « En attente de l'adversaire · … »
  * (la barre `ca-wait` de l'épreuve), son nom celui que le serveur sert (`awaiting.label`).
+ *
+ * E9/5.3 (le roll in, B2) : la demande `roll_in` posée au siège qui regarde porte la même boîte jaune
+ * (`board-roll-in.js`) — la consigne avant un choix, puis le bouton de l'offre du dé choisi (`picked`).
  */
 
 import { escape, say } from './board-html.js';
 import { sideOf } from './board-read.js';
 import { questionOf, waitOf } from './board-setup.js';
+import { rollInAskHtml } from './board-roll-in.js';
 
 /** Les boutons d'une question : un par offre servie, `data-action` portant son identifiant tel quel. */
 export function actionButtonsHtml(actions, cls) {
@@ -37,8 +41,14 @@ function setupHtml(model, t) {
     return '';
 }
 
-/** Le contenu de la section de la demande. */
-export function askHtml(model, t) {
+/**
+ * Le contenu de la section de la demande.
+ *
+ * @param {object} model
+ * @param {object} t
+ * @param {string|null} picked l'offre du dé choisi au roll in (un identifiant servi), ou `null`
+ */
+export function askHtml(model, t, picked = null) {
     if (model.result) {
         const winner = Number.isInteger(model.result.winner) ? sideOf(model, model.result.winner) : null;
 
@@ -52,5 +62,6 @@ export function askHtml(model, t) {
     const rule = model.awaiting.rule ? ` <span class="cp-ask__rule">${escape(model.awaiting.rule)}</span>` : '';
 
     return `<p class="cp-side__mono is-answer" data-ask-kind="${escape(model.awaiting.kind ?? '')}">`
-        + `${escape(model.awaiting.label ?? model.awaiting.kind ?? '')}${rule}</p><p>${who}</p>${setupHtml(model, t)}`;
+        + `${escape(model.awaiting.label ?? model.awaiting.kind ?? '')}${rule}</p><p>${who}</p>${setupHtml(model, t)}`
+        + rollInAskHtml(model, t, picked);
 }

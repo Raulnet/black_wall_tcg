@@ -53,19 +53,37 @@ function svg(n) {
 }
 
 /**
- * Un dé : sa forme (`n` faces), sa valeur servie ou `null` (un dé du Fixer area), une classe en plus (`is-gone`), et
- * son nom accessible déjà composé par l'appelant (`say()`).
+ * Un dé : sa forme (`n` faces), sa valeur servie ou `null` (un dé du Fixer area), une classe en plus (`is-gone`), son
+ * nom accessible déjà composé par l'appelant (`say()`), et son identité (`data-die`, E9/5.3) quand il est servi.
  *
  * @param {number} n
  * @param {number|null} value
  * @param {string} cls
  * @param {string} label
+ * @param {string|null} id l'identité du dé, `dieId()`, ou `null` pour un emplacement vide
  */
-export function dieHtml(n, value, cls, label) {
+export function dieHtml(n, value, cls, label, id = null) {
     const inner = value === null
         ? `<span class="cp-die__d">d${n}</span>`
         : `<span class="cp-die__v">${escape(value)}</span>`;
+    const named = id === null ? '' : ` data-die="${escape(id)}"`;
 
-    return `<div class="cp-die${cls ? ` ${cls}` : ''}" data-d="${n}" role="img" aria-label="${label}">`
+    return `<div class="cp-die${cls ? ` ${cls}` : ''}" data-d="${n}"${named} role="img" aria-label="${label}">`
         + `${svg(n)}${inner}</div>`;
+}
+
+/**
+ * L'identité d'un dé servi (`{owner, shape}`) : `s{propriétaire}-{forme}`, `s0-d10` — la forme que le moteur donne à
+ * un dé (`Designation::die()`, 7.2 : un dé est nommé par son propriétaire et sa forme) et que l'offre du roll in
+ * désigne (`legalActions[].designates`). L'écran la COMPOSE de ce qu'il dessine déjà, comme un identifiant de geste
+ * (`.agent/plateau.md`) ; `null` pour un dé incomplet.
+ *
+ * @param {{owner?: number, shape?: string}|null} die
+ */
+export function dieId(die) {
+    if (!Number.isInteger(die?.owner) || sides(die?.shape) === null) {
+        return null;
+    }
+
+    return `s${die.owner}-d${sides(die.shape)}`;
 }

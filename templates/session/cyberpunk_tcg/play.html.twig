@@ -29,6 +29,9 @@
 
     E9/5.2 (le lecteur de pas) : l'adresse de `POST /advance` (`data-advance-url`), que la page appelle un pas à la fois
     tant qu'aucune demande n'est posée au siège qui regarde, et le texte d'un serveur qui ne fait plus avancer la partie.
+
+    E9/5.3 (le roll in, B2) : les textes du début du tour (la bannière « Tour N », l'étape écrite après START) et de la
+    demande du roll in (la consigne avant le choix d'un dé, le nom d'un dé offert).
 #}
 
 {% block title %}Cyberpunk TCG — Partie #{{ session.id }}{% endblock %}
@@ -85,6 +88,7 @@
         'removed.p2': 'Removed from game adverse ({n})',
         'die.fixer': '{d}',
         'die.gig': '{d}, valeur {v}',
+        'die.offer': '{d} : {label}',
         'gigs.p1': 'Friendly Gigs',
         'gigs.p2': 'Rival Gigs',
         'gigs.title_p1': 'Friendly Gigs : votre Gig area',
@@ -117,6 +121,10 @@
         'ask.who_p2': "L'adversaire répond.",
         'ask.first_or_second': 'Jouer premier ou second ?',
         'ask.waiting': "En attente de l'adversaire · {label}",
+        'ask.roll_in_pick': 'Choisissez un dé dans votre fixer area : il est lancé, puis posé dans votre Gig area.',
+        'crumb.ready': 'Ready',
+        'crumb.draw': 'Draw',
+        'crumb.roll_in': 'Roll in',
         'mull.title': 'Main de départ',
         'mull.sub': "Un mulligan possible : toute la main retourne au deck, on mélange, on repioche. Le premier joueur décide d'abord.",
         'mull.note': 'Un seul mulligan par joueur',
@@ -127,6 +135,9 @@
         'banner.begin': 'Début de partie',
         'banner.begin_p1': 'vous commencez',
         'banner.begin_p2': "l'adversaire commence",
+        'banner.turn': 'Tour {n}',
+        'banner.turn_p1': 'à vous',
+        'banner.turn_p2': "à l'adversaire",
     } %}
 
     <div class="cp-night cp-stage">

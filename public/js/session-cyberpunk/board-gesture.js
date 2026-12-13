@@ -11,11 +11,18 @@
  * Le mouvement réduit est celui de la couche : `prefers-reduced-motion` y pose `--ca-reduced`, les trajets durent 0 et
  * ce qui est montré (les d20, la bannière) garde sa tenue (§6). Sans la couche (un script qui n'a pas chargé), aucun
  * geste ne se joue et la page reste peinte.
+ *
+ * E9/5.3 (la séquence B2) : le début d'un tour (la bannière « Tour N »), le contrôle de victoire (les Gigs du joueur du
+ * tour entourés un à un), la Ready Step (les emplacements que le pas nomme se redressent), la pioche, puis le roll in —
+ * les dés que l'offre désigne entourés, celui que le joueur choisit passé au jaune, et le lancer : le dé roule
+ * au-dessus de son emplacement du fixer et va se poser dans le Gig area, sur le Gig peint avec la valeur SERVIE (le
+ * chiffre qui défile pendant le roulement est celui de la couche, et s'arrête sur la face servie).
  */
 
 import { plain } from './board-html.js';
 import { sideOf } from './board-read.js';
 import { rollsOf } from './board-setup.js';
+import { drawnOf, readiedOf, rolledOf } from './board-roll-in.js';
 
 const anim = () => window.CpAnim ?? null;
 
@@ -99,6 +106,118 @@ function banner(A, root, title, sub) {
     return A.banner(root.querySelector('[data-k="play"]') ?? root, title, sub);
 }
 
+/** L'étape de la Start Phase écrite après son segment (`START › Draw`), sans bannière (§4, primitive 14). */
+function crumb(A, root, key, ctx) {
+    A.phase(root, 'start', plain(ctx.t, `crumb.${key}`));
+}
+
+/** 2.2 — le contrôle de victoire : les Gigs du joueur du tour s'entourent un à un, puis s'éteignent. */
+async function count(A, root, side) {
+    const area = zone(root, `${side}-gigs`);
+    const gigs = [...(area?.querySelectorAll('.cp-gig') ?? [])];
+    if (gigs.length === 0) {
+        return;
+    }
+    await A.offer(gigs);
+    await A.wait(A.hold(root, null, 0.6));
+    A.clearOffer(area);
+}
+
+/** Les emplacements d'une zone peinte, dans l'ordre où la page les peint (`board-legends.js`, `board-eddies.js`). */
+const SPOTS = { legends: '.cp-legend-slot > .cp-spot', eddies: '.cp-eddies__stack > .cp-spot' };
+
+/**
+ * L'emplacement d'une carte que le pas nomme : par son identité peinte pour une carte visible (`data-id`), par son
+ * RANG SERVI dans sa zone pour une carte cachée, nommée par sa place (`s0-legends-01`) — un nom que la page ne peint
+ * jamais (3.1), et dont la zone de la projection donne le rang.
+ */
+function spotOf(root, model, id) {
+    const shown = root.querySelector(`.cp-card[data-id="${CSS.escape(id)}"]`)?.closest('.cp-spot');
+    if (shown) {
+        return shown;
+    }
+    for (const seat of model.seats) {
+        for (const [area, selector] of Object.entries(SPOTS)) {
+            const cards = seat.zones[area].filter((card) => !card.equippedTo);
+            const rank = cards.findIndex((card) => card.id === id);
+            if (rank >= 0) {
+                return zone(root, `${sideOf(model, seat.seat)}-${area}`)?.querySelectorAll(selector)[rank] ?? null;
+            }
+        }
+    }
+
+    return null;
+}
+
+/** 2.5 — la Ready Step : les emplacements que le pas nomme (`readied`) se redressent, en une vague. */
+async function ready(A, root, model, ctx) {
+    crumb(A, root, 'ready', ctx);
+    const spots = readiedOf(model.step).map((id) => spotOf(root, model, id)).filter(Boolean);
+    spots.forEach((spot) => spot.classList.add('is-spent'));
+    await A.spend(spots, false);
+}
+
+/** 2.7 — la pioche : les cartes que le pas nomme (`drawn`) arrivent du deck, face visible pour vous. */
+async function draw(A, root, model, seat, ctx) {
+    crumb(A, root, 'draw', ctx);
+    const side = sideOf(model, seat);
+    const ids = drawnOf(model.step, seat);
+    const named = side === 'p1'
+        ? ids.map((id) => root.querySelector(`.cp-hand .cp-card[data-id="${CSS.escape(id)}"]`)?.closest('.cp-hcard'))
+            .filter(Boolean) : [];
+    const all = [...root.querySelectorAll(side === 'p1' ? '.cp-hand > .cp-hcard' : '.cp-hand-top > .cp-back')];
+    const pieces = named.length > 0 || ids.length === 0 ? named : all.slice(-ids.length);
+    await land(A, root, pieces, zone(root, `${side}-deck`), named.length > 0);
+}
+
+/**
+ * 2.9 · 2.10 — le roll in : le dé roule au-dessus de son emplacement du fixer (resté en creux), sa face s'arrête sur
+ * la valeur servie (`rolled.value`), puis il va se poser sur le Gig peint ; le Street Cred servi bat une fois.
+ */
+async function rollIn(A, root, model, seat, ctx) {
+    const rolled = rolledOf(model.step);
+    const side = sideOf(model, seat);
+    const die = zone(root, `${side}-gigs`)?.querySelector(`.cp-die[data-die="${CSS.escape(rolled?.die ?? '')}"]`);
+    if (!rolled || !die) {
+        return;
+    }
+    crumb(A, root, 'roll_in', ctx);
+    const gig = die.closest('.cp-gig') ?? die;
+    const slot = zone(root, `${side}-fixer`)?.querySelector(`.cp-die[data-d="${die.dataset.d}"]`) ?? die;
+    gig.classList.add('cp-landing');
+    const ghost = await A.roll(slot, Number(die.dataset.d), rolled.value, side);
+    await A.fly(ghost, A.rect(ghost), A.rect(die), A.t(root, '--ca-t-move'));
+    ghost.remove();
+    gig.classList.remove('cp-landing');
+    const cred = root.querySelector(`.cp-cred__row[data-seat="${side}"] .cp-cred__v`);
+    if (cred) {
+        await A.anim(cred, [{ scale: '1.5' }, { scale: '1' }], A.t(root, '--ca-t-value'));
+    }
+}
+
+/** Les gestes de B2, le plateau déjà peint dans l'état d'après. */
+function turnGesture(A, root, model, gesture, ctx) {
+    const side = gesture.seat === null ? null : sideOf(model, gesture.seat);
+    if (side === null) {
+        return undefined;
+    }
+    switch (gesture.name) {
+        case 'turn':
+            return banner(A, root, plain(ctx.t, 'banner.turn', { n: model.turn ?? '' }),
+                plain(ctx.t, `banner.turn_${side}`));
+        case 'count':
+            return count(A, root, side);
+        case 'ready':
+            return ready(A, root, model, ctx);
+        case 'draw':
+            return draw(A, root, model, gesture.seat, ctx);
+        case 'rollIn':
+            return rollIn(A, root, model, gesture.seat, ctx);
+        default:
+            return undefined;
+    }
+}
+
 /**
  * Joue le geste nommé par le pas servi, le plateau déjà peint dans l'état d'après.
  *
@@ -127,8 +246,46 @@ export async function playGesture(gesture, root, model, ctx) {
         case 'chosen':
             return side ? banner(A, root, plain(ctx.t, `banner.${gesture.step.actionId}_${side}`), '') : undefined;
         default:
-            return undefined;
+            return turnGesture(A, root, model, gesture, ctx);
     }
+}
+
+/**
+ * La demande du roll in posée au joueur (2.8) : l'étape s'écrit après START, et les dés que l'offre désigne
+ * s'entourent l'un après l'autre, DANS L'ORDRE SERVI. Sans la couche, ils s'entourent sans geste.
+ *
+ * @param {HTMLElement} root
+ * @param {HTMLElement[]} dice les dés offerts, déjà marqués par la page
+ * @param {{t: object}} ctx
+ */
+export function offerDice(root, dice, ctx) {
+    const A = anim();
+    if (!A) {
+        dice.forEach((die) => die.classList.add('ca-offer'));
+
+        return Promise.resolve();
+    }
+    crumb(A, root, 'roll_in', ctx);
+
+    return A.offer(dice);
+}
+
+/** Le dé choisi passe au jaune, les autres restent entourés (la couche : `pick(el, others, keep)`). */
+export function pickDie(root, die) {
+    const A = anim();
+    const offered = [...root.querySelectorAll('[data-roll]')];
+    offered.forEach((one) => {
+        one.classList.remove('ca-picked');
+        one.classList.add('ca-offer');
+    });
+    if (!A) {
+        die.classList.remove('ca-offer');
+        die.classList.add('ca-picked');
+
+        return Promise.resolve(die);
+    }
+
+    return A.pick(die, offered, true);
 }
 
 /**

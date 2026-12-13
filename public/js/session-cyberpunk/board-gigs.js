@@ -12,7 +12,7 @@
  */
 
 import { escape, say } from './board-html.js';
-import { dieHtml, sides } from './board-die.js';
+import { dieHtml, dieId, sides } from './board-die.js';
 import { sideOf } from './board-read.js';
 
 function gigHtml(die, model, t) {
@@ -22,7 +22,7 @@ function gigHtml(die, model, t) {
     }
 
     return `<div class="cp-gig" data-owner="${sideOf(model, die.owner)}">`
-        + dieHtml(n, die.value, '', say(t, 'die.gig', { d: `d${n}`, v: die.value }))
+        + dieHtml(n, die.value, '', say(t, 'die.gig', { d: `d${n}`, v: die.value }), dieId(die))
         + `<span class="cp-gig__cap">d${n}</span></div>`;
 }
 

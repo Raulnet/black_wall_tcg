@@ -29,10 +29,10 @@ const T = { 'ask.first_or_second': 'Jouer premier ou second ?', 'ask.waiting': "
 const CTX = { cards: {}, t: T };
 const ids = (html, attr) => [...html.matchAll(new RegExp(`${attr}="([^"]+)"`, 'g'))].map((m) => m[1]);
 
-test('readBoard recopie l\'offre dans l\'ordre servi, réduite à son identifiant, son libellé et sa règle', () => {
+test('readBoard recopie l\'offre dans l\'ordre servi, réduite à son identifiant, son libellé, sa règle et ce qu\'elle désigne', () => {
     assert.deepEqual(point('first-or-second').legalActions, [
-        { id: 'go_first', label: 'Jouer premier', rule: '7.5.2' },
-        { id: 'go_second', label: 'Jouer second', rule: '7.5.2' },
+        { id: 'go_first', label: 'Jouer premier', rule: '7.5.2', designates: [] },
+        { id: 'go_second', label: 'Jouer second', rule: '7.5.2', designates: [] },
     ]);
     assert.deepEqual(point('mulligan').legalActions.map((a) => a.id), ['keep_hand', 'use_mulligan']);
     assert.deepEqual(point('first-turn').legalActions, [], 'aucune question, aucune offre');
