@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**721 ADR.**
+**724 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -692,7 +692,7 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0760](0760-les-gigs-voles-comptent-dans-les-sept.md) | 2026-12-13 | acceptée | Les Gigs volés comptent dans les sept |
 | [0761](0761-un-cout-se-paie-dans-l-ordre-de-l-eddies-area-la-carte-vendue-en-dernier.md) | 2026-12-13 | acceptée | Un coût se paie dans l'ordre de l'Eddies area, la carte vendue en dernier |
 | [0762](0762-une-legend-jouee-au-field-declenche-son-play.md) | 2026-12-13 | acceptée | Une Legend jouée au field déclenche son {Play} |
-| [0763](0763-le-defeated-d-un-gear-ne-se-declenche-que-si-le-gear-est-vise.md) | 2026-12-13 | acceptée | Le {Defeated} d'un Gear ne se déclenche que si le Gear est visé |
+| [0763](0763-le-defeated-d-un-gear-ne-se-declenche-que-si-le-gear-est-vise.md) | 2026-12-13 | remplacée par ADR-0798 | Le {Defeated} d'un Gear ne se déclenche que si le Gear est visé |
 | [0764](0764-l-overtime-a-la-fin-du-tour-la-condition-lue-a-la-resolution-et-null-ni-pair-ni-impair-sont-classes.md) | 2026-12-13 | acceptée | L'overtime à la fin du tour, la condition lue à la résolution et Null ni pair ni impair sont classés |
 | [0765](0765-une-instruction-sans-cible-valide-est-faite-avec-zero-cible.md) | 2026-12-13 | acceptée | Une instruction sans cible valide est faite avec zéro cible |
 | [0766](0766-un-may-instead-refuse-laisse-la-premiere-phrase-se-resoudre.md) | 2026-12-13 | acceptée | Un « may … instead » refusé laisse la première phrase se résoudre |
@@ -727,3 +727,6 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0795](0795-le-bouton-abandonner-est-peint-du-rouge-vif-cc-red.md) | 2026-12-13 | acceptée | Le bouton « Abandonner » est peint du rouge vif `--cc-red` |
 | [0796](0796-la-banniere-de-fin-se-ferme-sans-croix-et-ne-se-rouvre-pas.md) | 2026-12-13 | acceptée | La bannière de fin se ferme sans croix et ne se rouvre pas |
 | [0797](0797-la-carte-lachee-reste-droite-et-immobile.md) | 2026-12-13 | acceptée | La carte lâchée reste droite et immobile |
+| [0798](0798-le-defeated-de-the-relic-se-declenche-quand-son-porteur-est-vaincu-la-faq-fait-foi.md) | 2026-12-13 | acceptée | Le {Defeated} de The Relic se déclenche quand son porteur est vaincu : la FAQ fait foi |
+| [0799](0799-memory-relapse-peut-choisir-une-unit-deja-depensee-offduty-malfini-seulement-une-prete.md) | 2026-12-13 | acceptée | Memory Relapse peut choisir une Unit déjà dépensée, Offduty Malfini seulement une prête |
+| [0800](0800-les-gestes-du-cpu-jouent-a-la-vitesse-du-joueur.md) | 2026-12-13 | acceptée | Les gestes du CPU jouent à la vitesse du joueur |
