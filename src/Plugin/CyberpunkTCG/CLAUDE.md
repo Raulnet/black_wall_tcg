@@ -100,7 +100,8 @@ interfaces de plugin (`.agent/plugin.md`) ; son texte anglais est compilé hors 
   — [les caractéristiques](document/engine/README.md#les-caracteristiques).
 - **Le moteur lit les capacités d'une carte de son CardAst**, jamais recompilé en partie, et son registre suivi
   (`resources/engine-coverage/cyberpunk_tcg.json`) dit, ligne par ligne et par Set, ce qu'il exécute — [les
-  capacités](document/engine/README.md#les-capacites).
+  capacités](document/engine/README.md#les-capacites) ; son backlog des mécaniques (`MechanicsBacklogInterface`) se lit
+  de ce registre, par Set — [le backlog](document/engine/README.md#le-backlog).
 - **Un effet en attente se résout par la file et l'exécuteur** (`Game/Effect/`), une instruction par pas imposé, ce
   qu'il exécute étant ce que ses gestionnaires enregistrent — [les effets](document/engine/README.md#les-effets). Un
   effet regarde, cherche ou révèle sans rien stocker : qui voit quoi se dérive du CardAst — [les

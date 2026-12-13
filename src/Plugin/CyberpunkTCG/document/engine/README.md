@@ -679,6 +679,13 @@ forme (un champ du nœud, `difference`, `forEach`) est sautée par la cause `for
 `make cyberpunk-engine-coverage-check` rougit quand il n'est plus celui que le code donne ; sans
 base ni réseau, `--set=` et `--format=table|json|markdown` ne règlent que ce qui s'affiche.
 
+<a id="le-backlog"></a>
+**Le backlog des mécaniques se lit du registre et de rien d'autre** : `Service/MechanicsBacklog/CyberpunkMechanicsBacklog`
+implémente `MechanicsBacklogInterface`, une ligne par Set et par capacité non exécutée (`mechanic` la capacité,
+`family` le Set, `detail` la cause), ordonnée Set par Set puis par plafond ([le grain](../../Service/MechanicsBacklog/RegisterBacklog.php#le-grain)) ;
+`make mechanics-backlog GAME=cyberpunk_tcg` le sert. Un registre qui exécute toutes ses lignes rend un backlog vide,
+qui est une réponse et non « ce jeu ne sait pas répondre ».
+
 <a id="les-effets"></a>
 ## Les effets — `Game/Effect/`
 
