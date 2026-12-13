@@ -54,7 +54,8 @@ function faceHtml(entry, name, power) {
  *
  * @param {{id: string, card: string}} instance la carte telle que l'état la sert
  * @param {{cards: Record<string, object>, t: Record<string, string>}} ctx
- * @param {{power?: number|null, gear?: number}} opts la Power courante servie (`board`), le rang d'un Gear sous sa carte
+ * @param {{power?: number|null, gear?: number, large?: boolean}} opts la Power courante servie (`board`), le rang d'un
+ *     Gear sous sa carte, la grande taille de l'épreuve (`cp-card--l`, la fenêtre du mulligan, E9/5.1)
  */
 export function cardHtml(instance, ctx, opts = {}) {
     if (!instance || instance.hidden || !instance.card) {
@@ -64,7 +65,8 @@ export function cardHtml(instance, ctx, opts = {}) {
     const name = entry.name ?? instance.card;
     const current = opts.power ?? null;
     const gear = opts.gear ? ` data-gear data-cp-k="${opts.gear}"` : '';
-    const head = `class="cp-card${entry.image ? ' has-img' : ''}" data-card="${escape(name)}"`
+    const size = opts.large ? ' cp-card--l' : '';
+    const head = `class="cp-card${size}${entry.image ? ' has-img' : ''}" data-card="${escape(name)}"`
         + ` data-color="${escape(entry.color ?? '')}" data-id="${escape(instance.id)}"${gear}`;
     if (entry.image) {
         const over = current !== null && entry.power !== null && entry.power !== undefined && current !== entry.power

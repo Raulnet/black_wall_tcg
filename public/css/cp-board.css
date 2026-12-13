@@ -12,7 +12,9 @@
  *      allume la phase que la projection SERT ;
  *   4. les variables par élément que l'épreuve pose en `style="--n:…"` (le nombre de Gigs d'une zone, de cartes d'une
  *      main, le rang d'une carte dans l'éventail, le nombre et le rang des Gears) : la page les porte en `data-cp-*`,
- *      traduits ici — aucun `style=""` dans le gabarit ni dans le balisage qu'écrit le JS.
+ *      traduits ici — aucun `style=""` dans le gabarit ni dans le balisage qu'écrit le JS ;
+ *   5. (E9/5.1) le rang du bouton principal de la fenêtre du mulligan, la pièce masquée pendant son vol
+ *      (`cp-landing`), la ligne d'un refus.
  * Aucune couleur littérale : les variables du thème.
  * ========================================================================== */
 
@@ -149,3 +151,16 @@
 .cp-equip > [data-gear][data-cp-k="4"] { --k: 4 }
 .cp-equip > [data-gear][data-cp-k="5"] { --k: 5 }
 .cp-equip > [data-gear][data-cp-k="6"] { --k: 6 }
+
+/* 5. La fenêtre du mulligan (E9/5.1) : le thème porte la fenêtre (`.cp-modal`, `.cp-mull`) et ses boutons (`.cp-btn`). */
+/* Le bouton principal (le premier identifiant servi) se range à droite, comme « Garder ma main » dans l'épreuve ;
+ * l'ordre du DOM reste celui de `legalActions`. */
+.cp-mull .cp-modal__foot .cp-btn--primary { order: 1 }
+
+/* Une pièce peinte dans l'état d'après, cachée le temps que son fantôme vole jusqu'à elle (`board-gesture.js`). */
+.cp-night .cp-landing { visibility: hidden }
+
+/* Un refus du serveur, tel qu'il l'a écrit : au-dessus du plateau ET de la fenêtre du mulligan. */
+.cp-game .cp-board-refused { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 25;
+    max-width: 70%; margin: 0; padding: 10px 14px; border: 1px solid var(--cp-opp); background: var(--cp-surface-2);
+    color: var(--cp-ink); font: 500 13px/1.4 var(--f-mono) }

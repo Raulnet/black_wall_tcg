@@ -2,12 +2,40 @@
  * LA DEMANDE, DANS LE PANNEAU — cyberpunk E9/3.1 (`cp-board-kit.html`, `cp-side`). Logique PURE, sans DOM.
  *
  * Ce qu'attend la partie, en lecture : la demande ouverte servie aux deux sièges (`projection.awaiting`, ADR 0681) —
- * son libellé, sa règle, le siège interrogé —, ou rien à demander, ou la partie finie. Cette tâche n'envoie rien : le
- * panneau ne porte ni bouton ni geste (les gestes de l'épreuve, « Vos gestes », viennent avec leurs envois).
+ * son libellé, sa règle, le siège interrogé —, ou rien à demander, ou la partie finie.
+ *
+ * E9/5.1 lui donne ses premiers gestes, ceux de la mise en place (B1) : la question `first_or_second` posée au siège
+ * qui regarde porte la boîte jaune de l'épreuve (`cp-ask`), un bouton par entrée de `legalActions` dans l'ordre
+ * servi, son libellé celui que le serveur sert (`label`, jamais traduit ni recomposé) — le premier servi en bouton
+ * principal, comme dans l'épreuve ; la question `mulligan` porte ses boutons dans sa fenêtre (`board-mulligan.js`), le panneau ne disant
+ * que la question. Posée à l'autre siège, une demande de la mise en place se lit « En attente de l'adversaire · … »
+ * (la barre `ca-wait` de l'épreuve), son nom celui que le serveur sert (`awaiting.label`).
  */
 
 import { escape, say } from './board-html.js';
 import { sideOf } from './board-read.js';
+import { questionOf, waitOf } from './board-setup.js';
+
+/** Les boutons d'une question : un par offre servie, `data-action` portant son identifiant tel quel. */
+export function actionButtonsHtml(actions, cls) {
+    return actions.map((offer, i) => `<button type="button" class="${cls}${i === 0 ? ` ${cls}--primary` : ''}"`
+        + ` data-action="${escape(offer.id)}">${escape(offer.label ?? offer.id)}</button>`).join('');
+}
+
+function setupHtml(model, t) {
+    const question = questionOf(model);
+    if (question?.kind === 'first_or_second') {
+        return `<div class="cp-ask" data-k="ask"><p class="cp-ask__q">${say(t, 'ask.first_or_second')}</p>`
+            + `<div class="cp-ask__btns">${actionButtonsHtml(question.actions, 'cp-ask__btn')}</div></div>`;
+    }
+    const waiting = waitOf(model);
+    if (waiting) {
+        return `<div class="ca-wait" role="status" data-wait="${escape(waiting.kind)}"><span class="ca-wait__dot">`
+            + `</span><span class="ca-wait__t">${say(t, 'ask.waiting', { label: waiting.label })}</span></div>`;
+    }
+
+    return '';
+}
 
 /** Le contenu de la section de la demande. */
 export function askHtml(model, t) {
@@ -24,5 +52,5 @@ export function askHtml(model, t) {
     const rule = model.awaiting.rule ? ` <span class="cp-ask__rule">${escape(model.awaiting.rule)}</span>` : '';
 
     return `<p class="cp-side__mono is-answer" data-ask-kind="${escape(model.awaiting.kind ?? '')}">`
-        + `${escape(model.awaiting.label ?? model.awaiting.kind ?? '')}${rule}</p><p>${who}</p>`;
+        + `${escape(model.awaiting.label ?? model.awaiting.kind ?? '')}${rule}</p><p>${who}</p>${setupHtml(model, t)}`;
 }

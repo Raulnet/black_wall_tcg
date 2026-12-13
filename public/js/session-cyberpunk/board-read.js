@@ -10,7 +10,10 @@
  *   - le siège qui regarde est celui que la projection nomme (`projection.viewer`) ; il est en bas, l'autre en haut ;
  *     sans siège (un compte qui n'en tient aucun), le siège 0 est en bas et AUCUNE main n'est peinte de face ;
  *   - il RECOPIE : un compte, un Street Cred, une Power courante, une orientation, un Lag sont lus dans `board`, jamais
- *     recomptés ni recalculés (`.agent/plateau.md`) ; une clef absente sort en `null`, jamais en `0`.
+ *     recomptés ni recalculés (`.agent/plateau.md`) ; une clef absente sort en `null`, jamais en `0` ;
+ *   - l'offre au siège interrogé (`projection.legalActions`) est recopiée DANS SON ORDRE (E9/5.1) : l'écran en fait un
+ *     bouton par identifiant et n'en compose, n'en trie ni n'en écarte aucun ; le pas du rang (`projection.step`) est
+ *     recopié tel quel, `board-setup.js` seul en lit le nom.
  */
 
 const ZONES = ['hand', 'deck', 'field', 'legends', 'eddies', 'trash', 'fixer', 'gig', 'removed'];
@@ -62,6 +65,9 @@ export function readBoard(data) {
         phase: PHASES.includes(projection.phase) ? projection.phase : null,
         activeSeat: projection.activeSeat ?? null,
         awaiting: projection.awaiting ?? null,
+        legalActions: list(projection.legalActions).filter((offer) => typeof offer?.id === 'string' && offer.id !== '')
+            .map((offer) => ({ id: offer.id, label: offer.label ?? null, rule: offer.rule ?? null })),
+        step: projection.step ?? null,
         overtime: state.overtime ?? null,
         result: state.result ?? null,
         seats,

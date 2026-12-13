@@ -21,12 +21,18 @@
         traduction, nommé dans la fiche), chaque trou laissé tel quel (`{n}`) pour que le JS le remplisse.
 
     Le siège qui regarde n'est pas porté ici : la projection le sert (`projection.viewer`).
+
+    E9/5.1 (la mise en place, B1) : l'adresse de `POST /action` (`data-action-url`), la couche d'animation recopiée à
+    l'octet du design sous `public/cyberpunk/night-city/` (`cp-anim.css`, `cp-anim.js`, qui pose `window.CpAnim` et que
+    seul `board-gesture.js` appelle), la fenêtre du mulligan de l'épreuve (`data-modal="mull"`, vide tant que la
+    question n'est pas posée au siège qui regarde) et la ligne d'un refus, écrite telle que le serveur la sert.
 #}
 
 {% block title %}Cyberpunk TCG — Partie #{{ session.id }}{% endblock %}
 
 {% block stylesheets %}
     <link href="/cyberpunk/night-city/theme-cp-night.css" rel="stylesheet">
+    <link href="/cyberpunk/night-city/cp-anim.css" rel="stylesheet">
     {# La feuille de la page, APRÈS la couche qu'elle complète sans l'éditer : polices, dos, cadre, variables. #}
     <link href="/css/cp-board.css" rel="stylesheet">
 {% endblock %}
@@ -105,12 +111,25 @@
         'ask.none': "Rien n'est demandé : la partie avance d'elle-même.",
         'ask.who_p1': 'À vous de répondre.',
         'ask.who_p2': "L'adversaire répond.",
+        'ask.first_or_second': 'Jouer premier ou second ?',
+        'ask.waiting': "En attente de l'adversaire · {label}",
+        'mull.title': 'Main de départ',
+        'mull.sub': "Un mulligan possible : toute la main retourne au deck, on mélange, on repioche. Le premier joueur décide d'abord.",
+        'mull.note': 'Un seul mulligan par joueur',
+        'banner.go_first_p1': 'Vous jouez en premier',
+        'banner.go_first_p2': "L'adversaire joue en premier",
+        'banner.go_second_p1': 'Vous jouez second',
+        'banner.go_second_p2': "L'adversaire joue second",
+        'banner.begin': 'Début de partie',
+        'banner.begin_p1': 'vous commencez',
+        'banner.begin_p2': "l'adversaire commence",
     } %}
 
     <div class="cp-night cp-stage">
         <div class="cp-night cp-game" id="game" data-cyberpunk-board data-side="right" data-hands="shown"
-             data-labels="shown" data-dice="plain" data-gigs="normal"
+             data-labels="shown" data-dice="plain" data-gigs="normal" data-modal=""
              data-state-url="{{ path('api_session_state', { id: session.id }) }}"
+             data-action-url="{{ path('api_session_action', { id: session.id }) }}"
              data-cards="{{ cards|json_encode }}"
              data-texts="{{ texts|json_encode }}">
             <div class="cp-fit">
@@ -138,11 +157,14 @@
                     <div data-ask></div>
                 </section>
             </aside>
+            <div class="cp-modal" data-modal="mull" data-mull></div>
+            <p class="cp-board-refused" role="alert" data-refused hidden></p>
             <p class="cp-board-error" role="alert" data-state-error hidden></p>
         </div>
     </div>
 {% endblock %}
 
 {% block javascripts %}
+    <script src="/cyberpunk/night-city/cp-anim.js"></script>
     <script type="module" src="/js/session-cyberpunk/board.js"></script>
 {% endblock %}
