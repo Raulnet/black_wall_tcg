@@ -135,10 +135,11 @@ final class DestinationAndMemoryTest extends TestCase
     }
 
     /**
-     * FAQ A265, ADR 0551: The Relic's {Defeated} — another Unit played from the trash, never the holder just defeated,
-     * then that holder bottom-decked; the Relic stays in the trash.
+     * ADR 0798, FAQ A265, ADR 0551, E8/2.23.7: The Relic's holder defeated in a fight — its {Defeated}, read on the
+     * holder (4.11.3), plays another Unit from the trash, never that holder, then bottom-decks the holder; the Relic,
+     * gone to the trash with it, stays there (A265).
      */
-    public function test_the_relic_plays_another_unit_and_bottom_decks_the_holder(): void
+    public function test_the_relic_triggers_when_its_holder_is_defeated_in_a_fight(): void
     {
         $relic = (new CardInstance('s0-r', 'the-relic-experimental-biochip', 0, true, null))->withEquippedTo('s0-h');
         $state = self::state([self::unit('s0-h', self::SMALL), $relic], [self::unit('s1-b', self::BIG)]);
@@ -150,7 +151,48 @@ final class DestinationAndMemoryTest extends TestCase
         self::assertNotContains('choose_targets:s0-h', self::offered($asked), 'another Unit: not its holder');
         self::assertContains('s0-t', self::ids($after, 0, ZoneKind::Field), 'played for free');
         self::assertSame('s0-h', self::last($after, ZoneKind::Deck), 'the holder bottom-decked');
-        self::assertContains('s0-r', self::ids($after, 0, ZoneKind::Trash), 'A265: the Relic stays in the trash');
+        self::assertSame(['s0-r'], self::ids($after, 0, ZoneKind::Trash), 'A265: the Relic stays in the trash');
+    }
+
+    /**
+     * ADR 0798: the holder defeated by an effect (Don't Fear the Reaper: « Spend all rival Units. Then, defeat a spent
+     * Unit. ») — the Relic's {Defeated} triggers for its controller just the same; the Relic stays in the trash (A265).
+     */
+    public function test_the_relic_triggers_when_its_holder_is_defeated_by_an_effect(): void
+    {
+        $relic = (new CardInstance('s1-r', 'the-relic-experimental-biochip', 1, true, null))->withEquippedTo('s1-h');
+        $state = self::main(self::state([], [self::unit('s1-h', self::SMALL), $relic]), 7);
+        $state = $state->withSeat($state->seat(0)->withCards(ZoneKind::Hand, [
+            new CardInstance('s0-p', 'don-t-fear-the-reaper', 0),
+        ]))->withSeat($state->seat(1)->withCards(ZoneKind::Trash, [new CardInstance('s1-t', self::BIG, 1, true)]));
+        [$after, $asked] = self::play($state, 'play_program:s0-p', ['choose_targets:s1-h', 'choose_targets:s1-t']);
+
+        self::assertContains('choose_targets:s1-t', self::offered($asked), 'its {Defeated} offers seat 1\'s trash');
+        self::assertSame(['s1-t'], self::ids($after, 1, ZoneKind::Field), 'played for free');
+        $deck = $after->seat(1)->cards(ZoneKind::Deck);
+        self::assertSame('s1-h', $deck[\count($deck) - 1]->id, 'the holder bottom-decked');
+        self::assertSame(['s1-r'], self::ids($after, 1, ZoneKind::Trash), 'A265: the Relic stays in the trash');
+    }
+
+    /**
+     * ADR 0798, 4.11.3.1: The Relic defeated alone by an effect (Dum-Dum's {Call}: « You may defeat a friendly Gear »)
+     * — its bottom textbox applies to its holder, not to itself: nothing triggers, its holder stays on the field.
+     */
+    public function test_the_relic_does_not_trigger_when_an_effect_defeats_it_alone(): void
+    {
+        $relic = (new CardInstance('s0-r', 'the-relic-experimental-biochip', 0, true, null))->withEquippedTo('s0-h');
+        $state = self::main(self::state([self::unit('s0-h', self::SMALL), $relic], []), 5);
+        $state = $state->withSeat($state->seat(0)
+            ->withCards(ZoneKind::Legends, [
+                new CardInstance('s0-x', 'dum-dum-maelstrom-triggerman', 0, false, Readiness::Ready),
+            ])
+            ->withCards(ZoneKind::Trash, [new CardInstance('s0-t', self::BIG, 0, true)]));
+        [$after, $asked] = self::play($state, 'call_legend:s0-x', ['apply_effect', 'choose_targets:s0-r']);
+
+        self::assertSame(ZoneKind::Trash, $after->seat(0)->zoneOf('s0-r'), 'the Relic defeated');
+        self::assertNotContains('choose_targets:s0-t', self::offered($asked), 'no {Defeated}: nothing offered');
+        self::assertSame(ZoneKind::Trash, $after->seat(0)->zoneOf('s0-t'), 'no Unit played from the trash');
+        self::assertSame(ZoneKind::Field, $after->seat(0)->zoneOf('s0-h'), 'its holder stays on the field');
     }
 
     /**
