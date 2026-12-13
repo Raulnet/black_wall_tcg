@@ -30,9 +30,26 @@ export function spotHtml(inner, spent, marks = '') {
     return `<div class="cp-spot${spent ? ' is-spent' : ''}">${inner}${marks}</div>`;
 }
 
-/** Les marques d'un corps : le Lag servi (`board…bodies[].lag`), la seule que cette tâche peint. */
-function marksHtml(body, t) {
-    return body?.lag ? `<div class="cp-marks"><span class="cp-mark cp-mark--lag">${say(t, 'mark.lag')}</span></div>` : '';
+/**
+ * Les marques d'un corps : le Lag servi (`board…bodies[].lag`) ; et, pendant une attaque (E9/5.9), « ATTAQUE » sur
+ * l'attaquant et « CIBLE » sur la cible que l'état sert (`state.attack`, recopiée par `readBoard()` dans
+ * `ctx.attack`), jamais déduites d'un geste.
+ */
+function marksHtml(id, body, ctx) {
+    const marks = [];
+    if (body?.lag) {
+        marks.push(`<span class="cp-mark cp-mark--lag">${say(ctx.t, 'mark.lag')}</span>`);
+    }
+    if (ctx.attack && ctx.attack.attacker === id) {
+        marks.push('<span class="cp-mark cp-mark--atk" data-attack-mark="attacker">'
+            + `${say(ctx.t, 'mark.attack')}</span>`);
+    }
+    if (ctx.attack && ctx.attack.target === id) {
+        marks.push('<span class="cp-mark cp-mark--tgt" data-attack-mark="target">'
+            + `${say(ctx.t, 'mark.target')}</span>`);
+    }
+
+    return marks.length === 0 ? '' : `<div class="cp-marks">${marks.join('')}</div>`;
 }
 
 /**
@@ -62,5 +79,5 @@ export function bodySpotHtml(card, seat, area, ctx, legend = false, back = null)
                 .map(({ gear, rank }) => cardHtml(gear, ctx, { gear: rank })).join('')
             + `${carrier}</div>`;
 
-    return spotHtml(inner, (body?.state ?? card.state) === 'spent', marksHtml(body, ctx.t));
+    return spotHtml(inner, (body?.state ?? card.state) === 'spent', marksHtml(card.id, body, ctx));
 }

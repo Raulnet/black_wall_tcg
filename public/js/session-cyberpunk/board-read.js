@@ -15,6 +15,8 @@
  *     bouton par identifiant et n'en compose, n'en trie ni n'en écarte aucun ; le pas du rang (`projection.step`) est
  *     recopié tel quel, `board-setup.js` seul en lit le nom. E9/5.3 recopie aussi ce que chaque offre DÉSIGNE
  *     (`designates`, l'identité servie d'un dé `s0-d10`), pour que le roll in entoure le dé que l'offre nomme.
+ *     E9/5.9 recopie l'attaque en cours (`projection.state.attack`, `{attacker, target, step}`, la cible `s{n}-gig` ou
+ *     `null` pour un Gig area) : qui attaque et qui est la cible, tels que servis, jamais déduits d'un geste.
  */
 
 const ZONES = ['hand', 'deck', 'field', 'legends', 'eddies', 'trash', 'fixer', 'gig', 'removed'];
@@ -40,6 +42,16 @@ function readSeat(seat, board) {
         streetCred: board?.streetCred ?? null,
         bodies: bodiesById(board?.bodies),
     };
+}
+
+/** L'attaque en cours que l'état sert (9.3), ou `null` : son attaquant, sa cible, son étape, recopiés. */
+function attackOf(attack) {
+    if (!attack || typeof attack.attacker !== 'string' || attack.attacker === '') {
+        return null;
+    }
+
+    return { attacker: attack.attacker, target: typeof attack.target === 'string' ? attack.target : null,
+        step: attack.step ?? null };
 }
 
 /**
@@ -71,6 +83,7 @@ export function readBoard(data) {
                 designates: list(offer.designates).filter((one) => typeof one === 'string') })),
         step: projection.step ?? null,
         overtime: state.overtime ?? null,
+        attack: attackOf(state.attack),
         result: state.result ?? null,
         seats,
     };

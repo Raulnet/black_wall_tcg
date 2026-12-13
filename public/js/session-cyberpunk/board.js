@@ -50,6 +50,11 @@
  * E9/5.8 (jouer un Gear, B5) : la réponse qui a équipé un Gear joue son geste (`board-gear.js`) — la carte au centre,
  * le paiement servi, puis sous son porteur, la Power servie du porteur.
  *
+ * E9/5.9 (attaquer une Unit, B6) : la déclaration, l'ouverture de la React Step et le Fight jouent leur geste
+ * (`board-attack.js`) — la flèche, l'attaquant dépensé, les marques de l'attaque servie, le choc et l'issue servis, le
+ * vaincu servi au trash. Le Fight se lit avec le modèle du rang d'avant (l'attaque qu'il servait) et ce que la page
+ * peignait avant lui (`keepBefore()`), gardé avant de peindre l'état d'après.
+ *
  * Ce qu'il ne fait pas encore, et que les fiches suivantes de E9 apportent : les autres gestes du tour (un pas sans geste
  * dessiné se peint par le simple repeint de l'état servi), concéder, les fenêtres du trash, du détail, des touches, le
  * journal.
@@ -76,6 +81,8 @@ import { sellGestureOf } from './board-sell.js';
 import { unitGestureOf } from './board-unit.js';
 import { callGestureOf } from './board-call.js';
 import { gearGestureOf } from './board-gear.js';
+import { attackGestureOf, fightGestureOf, reactGestureOf } from './board-attack.js';
+import { keepBefore } from './board-gesture-attack.js';
 import { instanceOf } from './board-menu.js';
 import { bindMenu } from './board-play.js';
 import { detailHtml } from './board-detail.js';
@@ -100,7 +107,9 @@ function set(selector, html) {
 }
 
 /** Pose un état lu sur le plateau : le rendu direct, le seul. */
-export function paint(model, ctx) {
+export function paint(model, base) {
+    // L'attaque en cours que l'état sert : ses marques se peignent sur l'attaquant et la cible (E9/5.9).
+    const ctx = { ...base, attack: model.attack ?? null };
     const top = seatAt(model, 'p2');
     const bottom = seatAt(model, 'p1');
     if (!top || !bottom) {
@@ -148,14 +157,17 @@ async function read() {
 
 /** Peint un état et joue le geste que son pas nomme (un pas sans geste dessiné : le repeint seul). */
 async function show(model) {
+    const before = current;
+    const step = model.step;
+    const gesture = gestureOf(step) ?? endGestureOf(step) ?? turnGestureOf(step) ?? sellGestureOf(step)
+        ?? unitGestureOf(step, ctx.cards) ?? callGestureOf(step) ?? gearGestureOf(step) ?? attackGestureOf(step)
+        ?? reactGestureOf(step) ?? fightGestureOf(step, before);
+    const kept = keepBefore(root, gesture, before, ctx);
     current = model;
     picked = null;
     paint(current, ctx);
-    const gesture = gestureOf(current.step) ?? endGestureOf(current.step) ?? turnGestureOf(current.step)
-        ?? sellGestureOf(current.step) ?? unitGestureOf(current.step, ctx.cards) ?? callGestureOf(current.step)
-        ?? gearGestureOf(current.step);
     root.dataset.gesture = gesture?.name ?? '';
-    await playGesture(gesture, root, current, ctx);
+    await playGesture(gesture, root, current, ctx, kept);
 }
 
 const reader = stepReader({

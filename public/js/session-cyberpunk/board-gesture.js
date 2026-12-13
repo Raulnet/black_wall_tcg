@@ -38,12 +38,16 @@
  * E9/5.8 (la séquence B5, jouer un Gear) : la réponse qui a équipé un Gear (`step.played.holder`, `board-gear.js`) —
  * le Gear part de la main, se montre au centre pendant que les cartes servies dans `paid` se couchent, puis se pose
  * sous son porteur, là où l'état d'après le peint ; la Power servie du porteur bat une fois.
+ *
+ * E9/5.9 (la séquence B6, attaquer une Unit) : la déclaration, l'étape de la React Step et le Fight, joués par
+ * `board-gesture-attack.js` (une famille de gestes à part, à qui ce module passe la couche : il reste sa seule porte).
  */
 
 import { plain, say } from './board-html.js';
 import { sideOf } from './board-read.js';
 import { rollsOf } from './board-setup.js';
 import { drawnOf, readiedOf, rolledOf } from './board-roll-in.js';
+import { declare, fight, react, settleArrow } from './board-gesture-attack.js';
 
 const anim = () => window.CpAnim ?? null;
 
@@ -457,9 +461,13 @@ function turnGesture(A, root, model, gesture, ctx) {
  * @param {HTMLElement} root
  * @param {object} model
  * @param {{t: object}} ctx
+ * @param {object|null} kept ce que la page peignait avant ce pas, gardé pour le geste qui le montre partir (le Fight)
  */
-export async function playGesture(gesture, root, model, ctx) {
+export async function playGesture(gesture, root, model, ctx, kept = null) {
     const A = anim();
+    if (A) {
+        settleArrow(model, gesture);
+    }
     if (!A || !gesture) {
         return;
     }
@@ -487,6 +495,12 @@ export async function playGesture(gesture, root, model, ctx) {
             return call(A, root, model, gesture);
         case 'gear':
             return gear(A, root, model, gesture, ctx);
+        case 'attack':
+            return declare(A, root, model, gesture, ctx);
+        case 'react':
+            return react(A, root, ctx);
+        case 'fight':
+            return fight(A, root, model, gesture, kept, ctx);
         default:
             return turnGesture(A, root, model, gesture, ctx);
     }

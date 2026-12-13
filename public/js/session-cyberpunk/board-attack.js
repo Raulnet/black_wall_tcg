@@ -1,0 +1,99 @@
+/*
+ * ATTAQUER UNE UNIT, LU DANS CE QUE LE SERVEUR SERT — cyberpunk E9/5.9, la séquence B6 de `cp-anim-kit.html`. Logique
+ * PURE, sans DOM.
+ *
+ * Une attaque sur une Unit est servie en QUATRE pas (fiche E8/2.9), chacun peint dans son ordre par le lecteur de pas :
+ *
+ *   1. la réponse `attack` (9.3) : le pas sert `attack` (`{attacker, target}`) et `powers` ; `attackGestureOf()`
+ *      nomme le geste de la déclaration quand la cible est une Unit — le Gig area (`s{n}-gig`) est la fiche 5.10 ;
+ *   2. le pas imposé `open_react_step` (9.6, 9.7) : la demande `react` posée au défenseur ; `reactGestureOf()` nomme le
+ *      seul geste que cette fiche en peint, l'étape écrite après MAIN (« Attaque › React ») — la React Step elle-même,
+ *      ses réponses et leur geste, sont la fiche 5.11 ;
+ *   3. la réponse à `react` (`end_react_step`, `next: fight`) : aucun geste ici (5.11), le repeint de l'état servi ;
+ *   4. le pas imposé `fight` (9.16, 11.4, 11.6) : il sert `revealed.powers` (`attacker`, `defender`), `revealed.losers`
+ *      et `revealed.defeated` (`{card, zone, gears}`) ; `fightGestureOf()` nomme le choc et les défaites. Qui gagne,
+ *      qui perd, qui est vaincu et où il va sont LUS : l'écran ne compare aucune Power. L'attaquant et la cible ne sont
+ *      plus servis à ce rang (l'attaque est finie dans le même pas, 9.17) : ils sont ceux que l'état du rang d'avant
+ *      servait (`before.attack`), et `null` quand la page n'a pas peint ce rang (une page ouverte sur le fight).
+ *
+ * L'identifiant de l'action ne se lit pas : l'attaquant et la cible sont ceux que le pas sert.
+ */
+
+/** Une cible qui est un Gig area, dans le vocabulaire du plugin (`s1-gig`) : la fiche 5.10, pas celle-ci. */
+const GIG_AREA = /^s\d+-gig$/;
+
+const seatOf = (step) => (Number.isInteger(step.seat) ? step.seat : null);
+
+const ids = (value) => (Array.isArray(value) ? value.filter((id) => typeof id === 'string' && id !== '') : []);
+
+/**
+ * Le geste de la déclaration d'une attaque sur une Unit que nomme un pas servi, ou `null`.
+ *
+ * @param {object|null} step `projection.step`
+ * @returns {{name: 'attack', seat: number|null, attacker: string, target: string, step: object}|null}
+ */
+export function attackGestureOf(step) {
+    if (!step || typeof step !== 'object' || step.kind !== 'answer') {
+        return null;
+    }
+    const attacker = step.attack?.attacker;
+    const target = step.attack?.target;
+    if (typeof attacker !== 'string' || attacker === '' || typeof target !== 'string' || target === ''
+        || GIG_AREA.test(target)) {
+        return null;
+    }
+
+    return { name: 'attack', seat: seatOf(step), attacker, target, step };
+}
+
+/**
+ * L'ouverture de la React Step que nomme un pas servi, ou `null` : seule son étape s'écrit ici (5.11 fait le reste).
+ *
+ * @param {object|null} step
+ * @returns {{name: 'react', seat: number|null, step: object}|null}
+ */
+export function reactGestureOf(step) {
+    if (!step || typeof step !== 'object' || step.kind !== 'imposed' || step.step !== 'open_react_step') {
+        return null;
+    }
+
+    return { name: 'react', seat: seatOf(step), step };
+}
+
+/**
+ * Le Fight que nomme un pas servi, ou `null` : les Power servies, les perdants servis, les vaincus et leur zone servis,
+ * l'attaquant et la cible pris de l'attaque que l'état du rang d'avant servait.
+ *
+ * @param {object|null} step
+ * @param {{attack?: {attacker: string, target: string|null}|null}|null} before le modèle peint au rang d'avant
+ * @returns {{name: 'fight', seat: number|null, attacker: string|null, defender: string|null,
+ *     powers: {attacker: number|null, defender: number|null}, losers: string[],
+ *     defeated: {card: string, zone: string|null}[], step: object}|null}
+ */
+export function fightGestureOf(step, before = null) {
+    if (!step || typeof step !== 'object' || step.kind !== 'imposed' || step.step !== 'fight') {
+        return null;
+    }
+    const revealed = step.revealed && typeof step.revealed === 'object' ? step.revealed : {};
+    const power = (value) => (Number.isInteger(value) ? value : null);
+    const defeated = (Array.isArray(revealed.defeated) ? revealed.defeated : [])
+        .filter((one) => typeof one?.card === 'string' && one.card !== '')
+        .map((one) => ({ card: one.card, zone: typeof one.zone === 'string' ? one.zone : null }));
+    const attack = before?.attack ?? null;
+    const defender = typeof attack?.target === 'string' && !GIG_AREA.test(attack.target) ? attack.target : null;
+
+    return { name: 'fight', seat: seatOf(step), attacker: attack?.attacker ?? null, defender,
+        powers: { attacker: power(revealed.powers?.attacker), defender: power(revealed.powers?.defender) },
+        losers: ids(revealed.losers), defeated, step };
+}
+
+/**
+ * Ce que le choc écrit sous un combattant : le perdant servi perd, l'autre gagne — lu dans `losers`, jamais comparé.
+ *
+ * @param {string[]} losers
+ * @param {string|null} id
+ * @returns {'win'|'lose'}
+ */
+export function outcomeOf(losers, id) {
+    return id !== null && losers.includes(id) ? 'lose' : 'win';
+}
