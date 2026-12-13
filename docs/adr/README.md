@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**735 ADR.**
+**741 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -741,3 +741,9 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0809](0809-la-legalite-declaree-par-la-source-suffit-a-refuser-les-deux-cartes-de-burn-bright.md) | 2026-12-13 | acceptée | La légalité déclarée par la source suffit à refuser les deux cartes de Burn Bright |
 | [0810](0810-le-quick-d-un-gear-equipe-a-une-legend-du-legends-area-s-offre-en-react-step.md) | 2026-12-13 | acceptée | Le {Quick} d'un Gear équipé à une Legend du Legends area s'offre en React Step |
 | [0811](0811-river-ward-s-active-sans-gear-jouable-en-main-la-faq-fait-foi.md) | 2026-12-13 | acceptée | River Ward s'active sans Gear jouable en main : la FAQ fait foi |
+| [0812](0812-le-moteur-rust-est-un-service-qui-tourne-a-cote-du-php.md) | 2026-12-14 | acceptée | Le moteur Rust est un service qui tourne à côté du PHP |
+| [0813](0813-le-moteur-rust-lit-les-cardast-du-compilateur-php.md) | 2026-12-14 | acceptée | Le moteur Rust lit les CardAst du compilateur PHP |
+| [0814](0814-le-moteur-rust-est-valide-par-quatre-criteres-cumules.md) | 2026-12-14 | acceptée | Le moteur Rust est validé par quatre critères cumulés |
+| [0815](0815-le-moteur-rust-est-compile-par-son-conteneur-jamais-suivi.md) | 2026-12-14 | acceptée | Le moteur Rust est compilé par son conteneur, jamais suivi |
+| [0816](0816-baseline-est-portee-en-rust-a-l-identique.md) | 2026-12-14 | acceptée | `baseline` est portée en Rust, à l'identique |
+| [0817](0817-la-migration-rust-suit-l-ordre-d-une-partie.md) | 2026-12-14 | acceptée | La migration Rust suit l'ordre d'une partie |
