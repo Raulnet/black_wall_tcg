@@ -47,6 +47,9 @@
  * puis la Legend retournée sur place. Son menu s'ouvre sur le dos d'une Legend face cachée, désigné par sa place servie
  * (`board-legends.js`).
  *
+ * E9/5.8 (jouer un Gear, B5) : la réponse qui a équipé un Gear joue son geste (`board-gear.js`) — la carte au centre,
+ * le paiement servi, puis sous son porteur, la Power servie du porteur.
+ *
  * Ce qu'il ne fait pas encore, et que les fiches suivantes de E9 apportent : les autres gestes du tour (un pas sans geste
  * dessiné se peint par le simple repeint de l'état servi), concéder, les fenêtres du trash, du détail, des touches, le
  * journal.
@@ -72,6 +75,7 @@ import { endGestureOf, endHtml } from './board-end.js';
 import { sellGestureOf } from './board-sell.js';
 import { unitGestureOf } from './board-unit.js';
 import { callGestureOf } from './board-call.js';
+import { gearGestureOf } from './board-gear.js';
 import { instanceOf } from './board-menu.js';
 import { bindMenu } from './board-play.js';
 import { detailHtml } from './board-detail.js';
@@ -148,7 +152,8 @@ async function show(model) {
     picked = null;
     paint(current, ctx);
     const gesture = gestureOf(current.step) ?? endGestureOf(current.step) ?? turnGestureOf(current.step)
-        ?? sellGestureOf(current.step) ?? unitGestureOf(current.step, ctx.cards) ?? callGestureOf(current.step);
+        ?? sellGestureOf(current.step) ?? unitGestureOf(current.step, ctx.cards) ?? callGestureOf(current.step)
+        ?? gearGestureOf(current.step);
     root.dataset.gesture = gesture?.name ?? '';
     await playGesture(gesture, root, current, ctx);
 }

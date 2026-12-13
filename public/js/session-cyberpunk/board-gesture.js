@@ -34,6 +34,10 @@
  *
  * E9/5.6 (la séquence B4, Call a Legend) : la réponse qui a appelé une Legend (`step.called`, `board-call.js`) — les
  * cartes servies dans `paid` se couchent, puis la Legend se retourne sur place, son dos d'avant laissant la face peinte.
+ *
+ * E9/5.8 (la séquence B5, jouer un Gear) : la réponse qui a équipé un Gear (`step.played.holder`, `board-gear.js`) —
+ * le Gear part de la main, se montre au centre pendant que les cartes servies dans `paid` se couchent, puis se pose
+ * sous son porteur, là où l'état d'après le peint ; la Power servie du porteur bat une fois.
  */
 
 import { plain, say } from './board-html.js';
@@ -373,6 +377,56 @@ async function call(A, root, model, gesture) {
     }
 }
 
+/** Le Gear peint équipé d'un siège (`data-gear`), dans son field ou son Legends area : là où vit son porteur. */
+function gearCard(root, side, id) {
+    for (const area of ['field', 'legends']) {
+        const card = zone(root, `${side}-${area}`)?.querySelector(`.cp-card[data-gear][data-id="${CSS.escape(id)}"]`);
+        if (card) {
+            return card;
+        }
+    }
+
+    return null;
+}
+
+/**
+ * B5, première moitié — jouer un Gear, par le chemin montré (§6 bis) : le Gear quitte la main, se montre au centre sous
+ * « Gear · N €$ » le temps de le lire, le coût se paie pendant cette tenue (`paid`), puis il se pose sous son porteur,
+ * sur la carte que l'état d'après peint équipée (`board…bodies[].gears`). La Power du porteur, peinte telle que `board`
+ * la sert, bat une fois (primitive 11, sans delta : l'écran ne recompose pas la Power d'avant). Celui du CPU part de dos
+ * et se retourne en route : sa main est cachée.
+ */
+async function gear(A, root, model, gesture, ctx) {
+    const side = gesture.seat === null ? null : sideOf(model, gesture.seat);
+    const card = side ? gearCard(root, side, gesture.card) : null;
+    if (!card) {
+        return;
+    }
+    const carrier = card.closest('.cp-equip')?.querySelector(`.cp-card[data-id="${CSS.escape(gesture.holder)}"]`);
+    const from = handRect(A, root, side, card);
+    const center = A.center(card);
+    const spend = pay(A, root, model, side, gesture.paid);
+    const face = card.cloneNode(true);
+    const ghost = side === 'p1' ? A.ghost(card, from, root) : A.ghost(A.backHtml(false), from, card);
+    ghost.classList.add('ca-shown');
+    card.classList.add('cp-landing');
+    try {
+        await A.fly(ghost, from, center, A.t(root, '--ca-t-move'), side === 'p1' ? null : face);
+        const tag = A.frag(`<span class="ca-say">${say(ctx.t, 'gesture.gear', { n: gesture.paid.length })}</span>`);
+        ghost.appendChild(tag);
+        await Promise.all([A.wait(A.hold(root)), spend()]);
+        tag.remove();
+        await A.fly(ghost, center, A.rect(card), A.t(root, '--ca-t-move'));
+    } finally {
+        ghost.remove();
+        card.classList.remove('cp-landing');
+    }
+    const power = carrier?.querySelector('.cp-card__power');
+    if (power) {
+        await A.count(power, power.textContent);
+    }
+}
+
 /** Les gestes de B2, le plateau déjà peint dans l'état d'après. */
 function turnGesture(A, root, model, gesture, ctx) {
     const side = gesture.seat === null ? null : sideOf(model, gesture.seat);
@@ -431,6 +485,8 @@ export async function playGesture(gesture, root, model, ctx) {
             return unit(A, root, model, gesture, ctx);
         case 'call':
             return call(A, root, model, gesture);
+        case 'gear':
+            return gear(A, root, model, gesture, ctx);
         default:
             return turnGesture(A, root, model, gesture, ctx);
     }
