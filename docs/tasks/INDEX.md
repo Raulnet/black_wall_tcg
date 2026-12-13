@@ -14,7 +14,8 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E5 | un deck de Cyberpunk TCG s'analyse hors ligne : ses KPI, chacun fondé sur une règle du jeu, se calculent à l'import, se situent dans la ligne de base du corpus de decks et se lisent dans son constructeur. | 28/28 | [README](cyberpunk/E5-analyse-de-deck/README.md) |
 | E6 | l'analyse d'un deck Cyberpunk se lit, d'après le design déposé, sur la fiche du deck et dans le tiroir de son constructeur. | 12/12 | [README](cyberpunk/E6-design-de-l-analyse/README.md) |
 | E7 | les interactions d'un deck Cyberpunk se lisent en trois vues : la liste offre / demande, une matrice cartes × clefs, un Sankey cartes → clef → cartes. | 7/8 | [README](cyberpunk/E7-vues-des-interactions/README.md) |
-| E8 | une partie de Cyberpunk TCG à deux joueurs se démarre sur deux listes de decks importées, puis se joue CPU contre CPU de la mise en place à la victoire, avec un état sérialisé et versionné. | 54/57 | [README](cyberpunk/E8-moteur/README.md) |
+| E8 | une partie de Cyberpunk TCG à deux joueurs se démarre sur deux listes de decks importées, puis se joue CPU contre CPU de la mise en place à la victoire, avec un état sérialisé et versionné. | 55/58 | [README](cyberpunk/E8-moteur/README.md) |
+| E9 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session du Core. | 0/21 | [README](cyberpunk/E9-plateau/README.md) |
 
 ### Cyberpunk — E0 : Règlement
 
@@ -178,6 +179,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [2.23.3](cyberpunk/E8-moteur/2.23.3-les-evenements-et-les-conditions-restants.md) — Les événements et les conditions restants · V2
 - [x] [2.23.4](cyberpunk/E8-moteur/2.23.4-les-persistants-et-les-remplacements-restants.md) — Les persistants et les remplacements restants · V2
 - [x] [2.23.5](cyberpunk/E8-moteur/2.23.5-la-destination-d-un-program-et-la-memoire-d-un-gear.md) — La destination d'un Program et la mémoire d'un Gear · V2
+- [ ] [2.23.6](cyberpunk/E8-moteur/2.23.6-un-effet-n-offre-que-les-cartes-payables.md) — Un effet qui fait jouer en payant n'offre que les cartes payables · V2
 - [x] [3.1](cyberpunk/E8-moteur/3.1-la-politique-d-aveu-de-la-mise-en-place.md) — La politique d'aveu de la mise en place · V3
 - [x] [3.2](cyberpunk/E8-moteur/3.2-la-politique-d-aveu-du-tour.md) — La politique d'aveu du tour · V3
 - [x] [3.3](cyberpunk/E8-moteur/3.3-baseline-devant-les-effets.md) — `baseline` devant les effets · V3
@@ -190,12 +192,36 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [4.5](cyberpunk/E8-moteur/4.5-les-parties-de-fixture.md) — Les parties de fixture · V4
 - [x] [4.6](cyberpunk/E8-moteur/4.6-avancer-repondre-et-projeter-un-tour.md) — Avancer, répondre et projeter un tour · V4
 - [x] [4.7](cyberpunk/E8-moteur/4.7-les-parties-de-fixture-du-tour.md) — Les parties de fixture du tour · V4
-- [ ] [4.8](cyberpunk/E8-moteur/4.8-les-demandes-d-effet-par-les-routes.md) — Les demandes d'effet par les routes · V4
+- [x] [4.8](cyberpunk/E8-moteur/4.8-les-demandes-d-effet-par-les-routes.md) — Les demandes d'effet par les routes · V4
 - [ ] [4.9](cyberpunk/E8-moteur/4.9-les-parties-de-fixture-des-effets.md) — Les parties de fixture des effets · V4
 - [x] [4.10](cyberpunk/E8-moteur/4.10-le-backlog-des-mecaniques-par-set.md) — Le backlog des mécaniques, par Set · V4
 - [x] [5.1](cyberpunk/E8-moteur/5.1-la-mesure-du-palier-a.md) — La mesure du palier A · V5
 - [x] [5.2](cyberpunk/E8-moteur/5.2-la-mesure-d-une-partie-entiere.md) — La mesure d'une partie entière · V5
 - [ ] [5.3](cyberpunk/E8-moteur/5.3-la-mesure-de-cloture.md) — La mesure de clôture · V5
+
+### Cyberpunk — E9 : Plateau
+
+- [ ] [3.1](cyberpunk/E9-plateau/3.1-la-page-de-partie-et-ses-zones.md) — La page de partie et ses zones, à la place du plateau de Mistral · V3
+- [ ] [3.2](cyberpunk/E9-plateau/3.2-les-ecrans-de-creation.md) — Les écrans de création d'une partie Cyberpunk · V3
+- [ ] [4.1](cyberpunk/E9-plateau/4.1-la-partie-de-test-du-plateau.md) — La partie de test du plateau · V4
+- [ ] [5.1](cyberpunk/E9-plateau/5.1-la-mise-en-place-a-l-ecran.md) — La mise en place à l'écran · V5
+- [ ] [5.2](cyberpunk/E9-plateau/5.2-le-lecteur-de-pas.md) — Le lecteur de pas · V5
+- [ ] [5.3](cyberpunk/E9-plateau/5.3-le-roll-in.md) — Le roll in · V5
+- [ ] [5.4](cyberpunk/E9-plateau/5.4-le-menu-d-actions.md) — Le menu d'actions d'une carte · V5
+- [ ] [5.5](cyberpunk/E9-plateau/5.5-sell-for-turn.md) — Sell for Turn · V5
+- [ ] [5.6](cyberpunk/E9-plateau/5.6-call-a-legend.md) — Call a Legend · V5
+- [ ] [5.7](cyberpunk/E9-plateau/5.7-jouer-une-unit.md) — Jouer une Unit · V5
+- [ ] [5.8](cyberpunk/E9-plateau/5.8-jouer-un-gear.md) — Jouer un Gear · V5
+- [ ] [5.9](cyberpunk/E9-plateau/5.9-attaquer-une-unit.md) — Attaquer une Unit : le Fight · V5
+- [ ] [5.10](cyberpunk/E9-plateau/5.10-attaquer-un-gig.md) — Attaquer un Gig : le Steal · V5
+- [ ] [5.11](cyberpunk/E9-plateau/5.11-la-react-step.md) — La React Step, sans réponse · V5
+- [ ] [5.12](cyberpunk/E9-plateau/5.12-passer-le-tour.md) — Passer le tour et la fin du tour · V5
+- [ ] [5.13](cyberpunk/E9-plateau/5.13-le-refus.md) — Le refus · V5
+- [ ] [5.14](cyberpunk/E9-plateau/5.14-la-fin-de-partie.md) — La fin de partie · V5
+- [ ] [5.15](cyberpunk/E9-plateau/5.15-l-overtime.md) — L'overtime · V5
+- [ ] [5.16](cyberpunk/E9-plateau/5.16-la-concession.md) — La concession · V5
+- [ ] [5.17](cyberpunk/E9-plateau/5.17-le-glisser-deposer.md) — Le glisser-déposer · V5
+- [ ] [5.18](cyberpunk/E9-plateau/5.18-la-partie-jouee-en-entier.md) — La partie jouée en entier, et la clôture du palier B · V5
 
 ## ecrans
 
