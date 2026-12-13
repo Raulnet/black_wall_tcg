@@ -36,6 +36,11 @@
     E9/5.14 (la fin de partie, B14) : l'emplacement de l'écran de fin (`data-end`, la bannière qui reste, peinte depuis
     `state.result`), ses textes (un titre par issue, une cause par cause servie et par côté) et le lien de retour vers
     la liste des parties (`data-end-back`), caché tant que la partie continue.
+
+    E9/5.4 (le menu d'actions, M) : le module du menu du kit recopié à l'octet (`cp-play.js`, qui pose `window.CpPlay` et
+    que seul `board-play.js` appelle), le bandeau du tour qui prend le focus (son menu porte les offres qui ne désignent
+    rien), la fenêtre du détail d'une carte (`data-modal="detail"`, vide tant qu'« Info » n'est pas choisi) et leurs
+    textes.
 #}
 
 {% block title %}Cyberpunk TCG — Partie #{{ session.id }}{% endblock %}
@@ -159,6 +164,16 @@
         'end.cause.concession_p2': 'vous concédez',
         'end.cause.concession': 'concession',
         'end.back': 'Retour aux parties',
+        'menu.info': 'Info',
+        'turn.aria': 'Le tour',
+        'detail.close': 'Fermer',
+        'detail.cost': 'Coût',
+        'detail.power': 'Power',
+        'detail.sell': 'Sell Tag',
+        'detail.sell_yes': '€$',
+        'detail.sell_no': 'non',
+        'detail.null': 'Null',
+        'detail.printed': 'imprimé {n}',
     } %}
 
     <div class="cp-night cp-stage">
@@ -171,7 +186,8 @@
              data-texts="{{ texts|json_encode }}">
             <div class="cp-fit">
                 <div class="cp-main">
-                    <header class="cp-turnbar" data-k="turnbar"></header>
+                    <header class="cp-turnbar" data-k="turnbar" tabindex="0"
+                            aria-label="{{ texts['turn.aria'] }}"></header>
                     <div class="cp-bd" id="board" aria-label="{{ texts['board.aria'] }}">
                         <aside class="cp-bd__tools" aria-label="{{ texts['tools.aria'] }}" data-removed-tools></aside>
                         <div class="cp-bd__play" data-k="play">
@@ -198,6 +214,7 @@
                 </section>
             </aside>
             <div class="cp-modal" data-modal="mull" data-mull></div>
+            <div class="cp-modal" data-modal="detail" data-detail></div>
             <p class="cp-board-refused" role="alert" data-refused hidden></p>
             <p class="cp-board-error" role="alert" data-state-error hidden></p>
         </div>
@@ -206,5 +223,6 @@
 
 {% block javascripts %}
     <script src="/cyberpunk/night-city/cp-anim.js"></script>
+    <script src="/cyberpunk/night-city/cp-play.js"></script>
     <script type="module" src="/js/session-cyberpunk/board.js"></script>
 {% endblock %}

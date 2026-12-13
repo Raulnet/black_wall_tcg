@@ -174,3 +174,12 @@
 .cp-night .cp-end-nav { margin: 12px 0 0 }
 .cp-night a.cp-end-back { text-decoration: none }
 .cp-night a.cp-end-back[hidden] { display: none }
+
+/* 7. Le menu d'actions (E9/5.4). La couche porte le menu (`.cp-menu`) et le cerclage jaune de la carte de la MAIN dont il
+ * est ouvert (`.cp-hcard.is-menu`, `cp-anim.css`) ; le guide (§8) veut « le même composant » sur le field, où la carte
+ * n'a pas de `.cp-hcard` : la classe se pose sur la carte, la zone ou le bandeau du tour, et prend le même cerclage. */
+.cp-night .cp-card.is-menu, .cp-night .cp-zone.is-menu, .cp-night .cp-turnbar.is-menu {
+    outline: 2px solid var(--cp-ask); outline-offset: 2px }
+/* Une carte, une zone ou le bandeau qui a le focus (son menu s'ouvre au clavier) : le même filet, en pointillé. */
+.cp-night .cp-card:focus-visible, .cp-night .cp-zone[data-place]:focus-visible, .cp-night .cp-turnbar:focus-visible {
+    outline: 2px dashed var(--cp-ask); outline-offset: 2px }

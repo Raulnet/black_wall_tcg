@@ -32,6 +32,11 @@
  * sert (`data-end-back`) ; elle n'offre plus rien et le lecteur n'avance plus. Le pas qui a écrit la fin joue son geste
  * (le contrôle des sept Gigs, puis la bannière) ; une partie ouverte déjà finie montre l'écran sans rejouer le geste.
  *
+ * E9/5.4 (le menu d'actions, M) : le clic droit (ou `Menu`, `Maj` + `F10`, `Entrée`) sur une carte, une zone désignée ou
+ * le bandeau du tour ouvre le menu de ce que le serveur y offre, plus « Info » pour une carte (`board-play.js`, la seule
+ * porte de `CpPlay` ; son contenu, `board-menu.js`). Une entrée choisie part par le même envoi qu'un bouton (`send`) ;
+ * « Info » ouvre la fenêtre du détail (`board-detail.js`), fermée par Échap, sa croix ou un clic sur le voile.
+ *
  * Ce qu'il ne fait pas encore, et que les fiches suivantes de E9 apportent : les autres gestes du tour (un pas sans geste
  * dessiné se peint par le simple repeint de l'état servi), concéder, les fenêtres du trash, du détail, des touches, le
  * journal.
@@ -48,11 +53,15 @@ import { fit } from './board-fit.js';
 import { escape, plain, say } from './board-html.js';
 import { mulliganHtml } from './board-mulligan.js';
 import { gestureOf, questionOf } from './board-setup.js';
-import { closeMulligan, offerDice, openMulligan, pickDie, playGesture, returnHand } from './board-gesture.js';
+import { closeModal, closeMulligan, offerDice, openModal, openMulligan, pickDie, playGesture, returnHand }
+    from './board-gesture.js';
 import { rollInOf, turnGestureOf } from './board-roll-in.js';
 import { sendAction } from './board-act.js';
 import { stepReader } from './board-advance.js';
 import { endGestureOf, endHtml } from './board-end.js';
+import { instanceOf } from './board-menu.js';
+import { bindMenu } from './board-play.js';
+import { detailHtml } from './board-detail.js';
 
 const root = document.querySelector('[data-cyberpunk-board]');
 
@@ -224,9 +233,12 @@ function refused(message, button) {
     }
 }
 
-/** Un bouton de réponse : son identifiant servi, envoyé tel quel au rang peint ; puis la page relit l'état. */
-async function answer(button) {
-    if (sending || !current) {
+/**
+ * Une réponse : un identifiant servi (un bouton, une entrée du menu), envoyé tel quel au rang peint ; puis la page
+ * relit l'état et le lecteur de pas reprend. `source` est ce qui l'a envoyée, où un refus se dit.
+ */
+async function send(actionId, source) {
+    if (sending || !current || !live) {
         return;
     }
     sending = true;
@@ -235,10 +247,9 @@ async function answer(button) {
     if (line) {
         line.hidden = true;
     }
-    const actionId = button.dataset.action;
     const result = await sendAction(root.dataset.actionUrl, current.sequence, actionId);
     if (!result.ok) {
-        refused(result.message, button);
+        refused(result.message, source);
     } else if (root.dataset.modal === 'mull') {
         await closeMulligan(root);
         if (actionId === 'use_mulligan') {
@@ -250,6 +261,35 @@ async function answer(button) {
     sending = false;
 }
 
+/** Un bouton de réponse. */
+function answer(button) {
+    return send(button.dataset.action, button);
+}
+
+let detailFrom = null;
+
+/** « Info » : la carte que le menu concerne, en grand dans la fenêtre du détail. */
+async function info(el) {
+    const found = current ? instanceOf(current, el.dataset.id) : null;
+    const html = found ? detailHtml(found.card, ctx, found.seat.bodies[found.card.id]?.power ?? null) : '';
+    if (html === '') {
+        return;
+    }
+    detailFrom = el;
+    set('[data-detail]', html);
+    await openModal(root, 'detail');
+    root.querySelector('[data-detail-close]')?.focus({ preventScroll: true });
+}
+
+async function closeInfo() {
+    await closeModal(root, 'detail');
+    set('[data-detail]', '');
+    if (detailFrom?.isConnected) {
+        detailFrom.focus({ preventScroll: true });
+    }
+    detailFrom = null;
+}
+
 if (root) {
     // §7 bis : un clic sur le plateau pendant le geste d'un pas le fait filer à son état d'après.
     root.addEventListener('pointerdown', () => {
@@ -258,6 +298,13 @@ if (root) {
         }
     });
     root.addEventListener('click', (event) => {
+        if (root.dataset.modal === 'detail') {
+            if (event.target.closest('[data-detail-close]') || event.target.matches('[data-detail]')) {
+                closeInfo();
+            }
+
+            return;
+        }
         const button = event.target.closest('[data-action]');
         if (button && root.contains(button) && !button.disabled) {
             answer(button);
@@ -269,12 +316,28 @@ if (root) {
             choose(die);
         }
     });
+    // La fenêtre du détail se ferme à Échap où que soit le focus (le kit écoute le document).
+    document.addEventListener('keydown', (event) => {
+        if (root.dataset.modal === 'detail' && event.key === 'Escape') {
+            event.preventDefault();
+            closeInfo();
+        }
+    });
     root.addEventListener('keydown', (event) => {
         const die = event.target.closest?.('[data-roll]');
         if (die && (event.key === 'Enter' || event.key === ' ')) {
             event.preventDefault();
             choose(die);
         }
+    });
+    bindMenu(root, {
+        model: () => current,
+        ctx,
+        live,
+        busy: () => reader.busy(),
+        enabled: () => !sending && !reader.busy() && current !== null && !root.dataset.modal,
+        send,
+        info,
     });
     fit(root);
     refresh();

@@ -14,6 +14,7 @@
 import { escape, say } from './board-html.js';
 import { dieHtml, dieId, sides } from './board-die.js';
 import { sideOf } from './board-read.js';
+import { gigPlace } from './board-menu.js';
 
 function gigHtml(die, model, t) {
     const n = sides(die.shape);
@@ -32,7 +33,10 @@ export function gigAreaHtml(seat, side, model, t) {
     const inner = dice || `<span class="cp-gigs__empty">${say(t, 'gigs.empty')}</span>`;
     const at = side === 'p1' ? ' data-at="bottom"' : '';
 
+    const place = gigPlace(seat.seat);
+
     return `<section class="cp-zone cp-gigs__area" title="${say(t, `gigs.title_${side}`)}" data-k="${side}-gigs"`
+        + ` aria-label="${say(t, `gigs.title_${side}`)}"${place ? ` data-place="${escape(place)}" tabindex="0"` : ''}`
         + ` data-seat="${side}" data-cp-n="${escape(seat.gigs ?? 0)}">`
         + `<span class="cp-tag" data-seat="${side}"${at}>${say(t, `gigs.${side}`)}</span>`
         + `<div class="cp-gigs__set" data-set="normal">${inner}</div></section>`;

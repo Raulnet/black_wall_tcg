@@ -367,6 +367,36 @@ export async function openMulligan(root) {
     });
 }
 
+/**
+ * Une fenêtre du plateau s'ouvre (F, `CpAnim.modal`) : celle du détail d'une carte (E9/5.4). Sans la couche, elle
+ * s'ouvre sans geste.
+ *
+ * @param {HTMLElement} root
+ * @param {string} name la fenêtre (`data-modal`)
+ */
+export function openModal(root, name) {
+    const A = anim();
+    if (!A) {
+        root.dataset.modal = name;
+
+        return Promise.resolve();
+    }
+
+    return A.modal(root, name, true);
+}
+
+/** La même fenêtre se ferme. */
+export function closeModal(root, name) {
+    const A = anim();
+    if (!A) {
+        root.dataset.modal = '';
+
+        return Promise.resolve();
+    }
+
+    return A.modal(root, name, false);
+}
+
 /** La fenêtre du mulligan se ferme, la réponse acceptée. */
 export function closeMulligan(root) {
     const A = anim();
