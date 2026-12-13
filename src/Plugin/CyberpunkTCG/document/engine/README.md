@@ -797,7 +797,9 @@ main, au deck ou au trash étant retirée du jeu (4.4.1, [`Moves`](../../Game/Ef
 (11.7.2, 11.7.3) la retire de la main, du trash ou du deck et l'entre par
 [`PlayACard::byEffect()`](../../Game/Turn/PlayACard.php#jouer-par-un-effet) — un Program tenu hors de toute zone le
 temps de son texte (4.14.2), un Gear à un porteur ami choisi à `effects.N.holder` (4.10.2), une Unit au field en Lag,
-« *when you play* » entendu (FAQ A142) —, une carte invalide n'étant pas jouée (11.7.1.1) ; `call` retourne une Legend
+« *when you play* » entendu (FAQ A142) —, une carte invalide n'étant pas jouée (11.7.1.1) ; un `play` qui n'est pas
+« *for free* » n'offre que les cartes que son siège peut payer, à leur coût modifié
+([`PayableTargets`](../../Game/Request/Effect/PayableTargets.php#les-cartes-payables), ADR 0707) ; `call` retourne une Legend
 face cachée du Legends area par [`CallALegend::flipped()`](../../Game/Turn/CallALegend.php#appeler), son orientation
 gardée et son `{CALL}` déclenché (11.14.1), une fois par tour (11.14.2, FAQ A209, A274). Le coût d'une carte qu'une
 instruction a désignée se compare (« *its cost* », `CompareCondition`).

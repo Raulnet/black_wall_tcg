@@ -80,18 +80,58 @@ final class DestinationAndMemoryTest extends TestCase
 
     /**
      * 11.11.2, 11.15.3, FAQ A39 to A41: « 1 €$, {Spend} Play a Program from your trash. Bottom-deck it after you play
-     * it. (You still pay its cost.) » — its cost paid, then under the deck; unpayable, it is not played (11.7.1.1).
+     * it. (You still pay its cost.) » — its cost paid, then under the deck.
      */
     public function test_alt_cunningham_plays_a_program_from_the_trash_paying_its_cost(): void
     {
         [$after] = self::play(self::alt(4), 'activate:s0-a,l1', ['choose_targets:s0-p']);
-        [$poor] = self::play(self::alt(2), 'activate:s0-a,l1', ['choose_targets:s0-p']);
 
         self::assertSame(0, self::ready($after, 0), '1 €$ for the line, 3 €$ for the Program');
         self::assertSame('s0-p', self::last($after, ZoneKind::Deck));
         self::assertNotSame([], $after->effects->delayed, 'it was played');
-        self::assertSame(['s0-p'], self::ids($poor, 0, ZoneKind::Trash), '1 €$ left: not played');
-        self::assertSame([], $poor->effects->delayed);
+    }
+
+    /**
+     * E8/2.23.6, ADR 0707, 11.7.1.1, 11.7.1.2: only the Programs the seat can pay for are offered, at the cost it
+     * would pay — 4 €$ left once the line is paid: `appetite-for-destruction` (3) is, `carnage-at-the-colosseum` (6)
+     * is not, unless two friendly Gigs of 8+ bring it to 4 (its own « -1 €$ for each … »).
+     */
+    public function test_alt_cunningham_offers_only_the_programs_it_can_pay_for(): void
+    {
+        $carnage = new CardInstance('s0-c', 'carnage-at-the-colosseum', 0, true);
+        $state = self::alt(5);
+        $state = $state->withSeat($state->seat(0)->withCards(ZoneKind::Trash, [
+            $carnage,
+            ...$state->seat(0)->cards(ZoneKind::Trash),
+        ]));
+        [, $asked] = self::play($state, 'activate:s0-a,l1', ['choose_targets:s0-p']);
+        $gigs = $state->seat(0)->withDice(ZoneKind::Gig, [
+            new GigDie(0, DieShape::D10, 8),
+            new GigDie(0, DieShape::D12, 9),
+        ]);
+        [$cheaper, $both] = self::play($state->withSeat($gigs), 'activate:s0-a,l1', ['choose_targets:s0-c']);
+
+        self::assertSame(['choose_targets:s0-p'], $asked[0], 'cost 6 for 4 €$: not offered');
+        self::assertSame(['choose_targets:s0-c', 'choose_targets:s0-p'], $both[0], 'cost 6 - 2 = 4: offered');
+        self::assertSame('s0-c', self::last($cheaper, ZoneKind::Deck), 'played for 4 €$, then bottom-decked');
+        self::assertSame(0, self::ready($cheaper, 0));
+    }
+
+    /**
+     * E8/2.23.6, 10.7: no Program payable once the line is paid — nothing is offered and the effect plays nothing;
+     * none payable at all, the line has nothing to choose and is not activated (10.20.1) — judged before its costs
+     * are paid, Alt herself (ready, a Sell Tag) still among the payers: 1 Eddy and Alt are 2 €$ for a cost of 3.
+     */
+    public function test_alt_cunningham_offers_nothing_when_no_program_can_be_paid_for(): void
+    {
+        [$after, $asked] = self::play(self::alt(3), 'activate:s0-a,l1', ['choose_targets:s0-p']);
+        $refused = self::referee(self::alt(1))->answer(self::alt(1), 0, 'activate:s0-a,l1')->verdict;
+
+        self::assertSame([], $asked, '2 €$ left for a cost of 3: no choice asked');
+        self::assertSame(['s0-p'], self::ids($after, 0, ZoneKind::Trash), 'not played');
+        self::assertSame(2, self::ready($after, 0), 'the line paid, nothing more');
+        self::assertSame([], $after->effects->delayed, 'nothing played to bottom-deck');
+        self::assertSame('10.20.1', $refused->rule, 'no Program it could pay for: not activated');
     }
 
     /**

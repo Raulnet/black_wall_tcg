@@ -35,7 +35,9 @@ use App\Plugin\CyberpunkTCG\Game\State\Effect\LastingEffect;
  * <a id="jouer-en-payant"></a>
  * **A play that is not « for free » pays the card's cost** (E8/2.23.5, 11.7.1, 11.7.3 — Alt Cunningham: Soulkiller
  * Architect, « (You still pay its cost.) »): the amount every effect on that card's cost gives (11.11.2), paid as from
- * the hand; a card its player cannot pay for is not played (11.7.1.1, 11.7.1.2: the attempt is undone).
+ * the hand; a card its player cannot pay for is not played (11.7.1.1, 11.7.1.2: the attempt is undone) — and is not
+ * offered either ([`PayableTargets`](../../Request/Effect/PayableTargets.php#les-cartes-payables), E8/2.23.6, ADR
+ * 0707), so a chosen card is always paid for.
  *
  * « another » Unit of a Gear's line is another than the card the Gear was equipped to (The Relic: `PieceFilter`); a
  * play `instead` of the instruction that chooses its card (The Heist) is asked once that card is chosen (the

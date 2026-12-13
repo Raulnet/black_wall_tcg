@@ -37,7 +37,8 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
  *
  * - `optional_effect`, `next.modality`: `apply_effect`, `decline_effect` — applying is what the text prints;
  * - `choose_targets`, the first unchosen of `next.actor` / `.target` / `.object`: [the largest selections
- *   first](TargetRules.php#ordre), `choose_no_target` last — 10.31.2;
+ *   first](TargetRules.php#ordre), `choose_no_target` last — 10.31.2; the card a `play` not « for free » plays,
+ *   [only one its player can pay for](PayableTargets.php#les-cartes-payables) (E8/2.23.6, 11.7.1.1);
  * - `choose_option`, `next` (a choice) or `next.target` (a card type): `o0`, `o1`… in printed order, the card types in
  *   `CardType` order — the card's own order;
  * - `choose_number`, `next.amount`: `n{N}` down to `n1` (an adjustment `n{N}`, `n-{N}`…), then `n0` — « up to N »;
@@ -54,7 +55,7 @@ final readonly class EffectOffer
 
     public function __construct(CharacteristicsReader $cards, private Abilities $abilities, ?Targets $targets = null)
     {
-        $this->targets = $targets ?? new PrintedTargets($cards);
+        $this->targets = new PayableTargets($targets ?? new PrintedTargets($cards), $cards, $abilities);
         $this->payment = new Payment($cards);
     }
 
