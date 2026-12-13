@@ -20,6 +20,9 @@
  * E9/5.11 (la React Step) : la demande `react` posée au siège qui regarde porte la même boîte (`board-react.js`),
  * l'attaque servie et le bouton de l'offre qui la clôt ; posée à l'autre siège, la barre « En attente de
  * l'adversaire · … » du kit.
+ *
+ * E9/5.12 (B10) : la demande `main_phase` posée au siège qui regarde porte la même boîte (`board-pass.js`), le bouton
+ * « Passer le tour » de l'offre `pass_turn` servie, absent d'une lecture.
  */
 
 import { escape, say } from './board-html.js';
@@ -28,6 +31,7 @@ import { questionOf, waitOf } from './board-setup.js';
 import { rollInAskHtml } from './board-roll-in.js';
 import { stealAskHtml } from './board-steal.js';
 import { reactAskHtml } from './board-react.js';
+import { passAskHtml } from './board-pass.js';
 
 /** Les boutons d'une question : un par offre servie, `data-action` portant son identifiant tel quel. */
 export function actionButtonsHtml(actions, cls) {
@@ -57,8 +61,9 @@ function setupHtml(model, t) {
  * @param {object} t
  * @param {string|null} picked l'offre du dé choisi au roll in ou au Steal (un identifiant servi), ou `null`
  * @param {object} cards le catalogue des cartes du gabarit (les noms de l'attaque de la React Step)
+ * @param {boolean} live `false` pour une page ouverte à un rang passé : une lecture, sans bouton « Passer le tour »
  */
-export function askHtml(model, t, picked = null, cards = {}) {
+export function askHtml(model, t, picked = null, cards = {}, live = true) {
     if (model.result) {
         const winner = Number.isInteger(model.result.winner) ? sideOf(model, model.result.winner) : null;
 
@@ -73,5 +78,6 @@ export function askHtml(model, t, picked = null, cards = {}) {
 
     return `<p class="cp-side__mono is-answer" data-ask-kind="${escape(model.awaiting.kind ?? '')}">`
         + `${escape(model.awaiting.label ?? model.awaiting.kind ?? '')}${rule}</p><p>${who}</p>${setupHtml(model, t)}`
-        + rollInAskHtml(model, t, picked) + stealAskHtml(model, t, picked) + reactAskHtml(model, { t, cards });
+        + rollInAskHtml(model, t, picked) + stealAskHtml(model, t, picked) + reactAskHtml(model, { t, cards })
+        + passAskHtml(model, { t, live });
 }

@@ -47,6 +47,9 @@
  *
  * E9/5.11 (la React Step) : son ouverture, la barre d'attente de l'adversaire, la demande posée au joueur et la
  * clôture, joués par `board-gesture-react.js`, à qui ce module passe aussi la couche.
+ *
+ * E9/5.12 (la séquence B10, la fin du tour) : le tour passé, les déclencheurs et les effets de fin de tour, le Lag perdu
+ * et la vente du tour retournée, joués par `board-gesture-end.js`, à qui ce module passe la couche et `spotOf()`.
  */
 
 import { plain, say } from './board-html.js';
@@ -56,6 +59,7 @@ import { drawnOf, readiedOf, rolledOf } from './board-roll-in.js';
 import { declare, fight, settleArrow } from './board-gesture-attack.js';
 import { offerReact as offerReactOf, reactEnd, reactOpen } from './board-gesture-react.js';
 import { offerSteal as offerStealOf, steal, stealOpen } from './board-gesture-steal.js';
+import { endEffects, endTriggers, loseLag, passed, resetTurn } from './board-gesture-end.js';
 
 const anim = () => window.CpAnim ?? null;
 
@@ -515,6 +519,16 @@ export async function playGesture(gesture, root, model, ctx, kept = null) {
             return stealOpen(A, root, model, gesture, ctx);
         case 'steal':
             return steal(A, root, model, gesture, kept, ctx);
+        case 'pass':
+            return passed(A, root);
+        case 'endTriggers':
+            return endTriggers(A, root, model, gesture, ctx, spotOf);
+        case 'endEffects':
+            return endEffects(A, root, model, gesture, spotOf);
+        case 'loseLag':
+            return loseLag(A, root, model, gesture, ctx, spotOf);
+        case 'resetTurn':
+            return resetTurn(A, root, model, gesture, kept, spotOf);
         default:
             return turnGesture(A, root, model, gesture, ctx);
     }

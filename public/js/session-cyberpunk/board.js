@@ -68,6 +68,12 @@
  * envoyé par `POST /action` comme toute réponse. La clôture de l'adversaire se lit avec la barre que la page peignait
  * (`keepWait()`).
  *
+ * E9/5.12 (passer le tour, B10) : à la demande `main_phase` posée au siège qui regarde, la boîte jaune porte le bouton
+ * « Passer le tour » de l'offre `pass_turn` servie, son libellé et son identifiant servis (`P` l'envoie aussi, comme le
+ * kit), envoyé par `POST /action` comme toute réponse ; puis la fin du tour jouée pas à pas par le lecteur
+ * (`board-pass.js`) — le tour passé, les effets de fin de tour, le Lag perdu, la vente du tour retournée, gardée
+ * avant de peindre (`keepFlip()`) —, le début du tour suivant restant celui de la 5.3.
+ *
  * Ce qu'il ne fait pas encore, et que les fiches suivantes de E9 apportent : les autres gestes du tour (un pas sans geste
  * dessiné se peint par le simple repeint de l'état servi), concéder, les fenêtres du trash, du détail, des touches, le
  * journal.
@@ -100,6 +106,8 @@ import { stealGestureOf, stealOf, stealOpenGestureOf } from './board-steal.js';
 import { keepSteal } from './board-gesture-steal.js';
 import { reactEndGestureOf, reactOf, respondersOf } from './board-react.js';
 import { keepWait } from './board-gesture-react.js';
+import { endTurnGestureOf } from './board-pass.js';
+import { keepFlip } from './board-gesture-end.js';
 import { instanceOf } from './board-menu.js';
 import { bindMenu } from './board-play.js';
 import { detailHtml } from './board-detail.js';
@@ -146,7 +154,7 @@ export function paint(model, base) {
     hand?.setAttribute('data-cp-n', String(mine.n));
     hand?.setAttribute('aria-label', mine.label);
     set('[data-handbar="p1"]', mine.bar);
-    set('[data-ask]', askHtml(model, ctx.t, null, ctx.cards));
+    set('[data-ask]', askHtml(model, ctx.t, null, ctx.cards, ctx.live !== false));
     set('[data-mull]', mulliganHtml(model, ctx));
     set('[data-end]', endHtml(model, ctx.t));
     root.querySelector('[data-end-back]')?.toggleAttribute('hidden', !model.result);
@@ -155,6 +163,7 @@ export function paint(model, base) {
 
 const ctx = { cards: json(root?.dataset.cards, {}), t: json(root?.dataset.texts, {}) };
 const live = new URLSearchParams(window.location.search).get('sequence') === null;
+ctx.live = live;
 let current = null;
 let sending = false;
 let picked = null;
@@ -179,8 +188,9 @@ async function show(model) {
     const gesture = gestureOf(step) ?? endGestureOf(step) ?? turnGestureOf(step) ?? sellGestureOf(step)
         ?? unitGestureOf(step, ctx.cards) ?? callGestureOf(step) ?? gearGestureOf(step) ?? attackGestureOf(step)
         ?? reactGestureOf(step) ?? fightGestureOf(step, before) ?? stealOpenGestureOf(step) ?? stealGestureOf(step)
-        ?? reactEndGestureOf(step);
-    const kept = keepBefore(root, gesture, before, ctx) ?? keepSteal(root, gesture, before) ?? keepWait(root, gesture);
+        ?? reactEndGestureOf(step) ?? endTurnGestureOf(step);
+    const kept = keepBefore(root, gesture, before, ctx) ?? keepSteal(root, gesture, before) ?? keepWait(root, gesture)
+        ?? keepFlip(root, gesture, model);
     current = model;
     picked = null;
     paint(current, ctx);
@@ -309,7 +319,7 @@ async function choose(die) {
         return;
     }
     picked = die.dataset.roll ?? die.dataset.steal;
-    set('[data-ask]', askHtml(current, ctx.t, picked, ctx.cards));
+    set('[data-ask]', askHtml(current, ctx.t, picked, ctx.cards, live));
     root.querySelector('[data-ask] [data-action]')?.focus({ preventScroll: true });
     await pickDie(root, die);
 }
@@ -408,11 +418,21 @@ if (root) {
             choose(die);
         }
     });
-    // La fenêtre du détail se ferme à Échap où que soit le focus (le kit écoute le document).
+    // La fenêtre du détail se ferme à Échap où que soit le focus (le kit écoute le document) ; `P` presse le bouton
+    // « Passer le tour » quand la boîte le porte (E9/5.12), comme la touche que le kit écrit dessus.
     document.addEventListener('keydown', (event) => {
         if (root.dataset.modal === 'detail' && event.key === 'Escape') {
             event.preventDefault();
             closeInfo();
+
+            return;
+        }
+        const pass = root.querySelector('[data-pass-ask] [data-pass]');
+        const typing = event.target.closest?.('input, textarea, select, [contenteditable]');
+        if ((event.key === 'p' || event.key === 'P') && pass && !pass.disabled && !typing && !root.dataset.modal
+            && !event.ctrlKey && !event.metaKey && !event.altKey) {
+            event.preventDefault();
+            answer(pass);
         }
     });
     root.addEventListener('keydown', (event) => {

@@ -41,6 +41,9 @@
     que seul `board-play.js` appelle), le bandeau du tour qui prend le focus (son menu porte les offres qui ne désignent
     rien), la fenêtre du détail d'une carte (`data-modal="detail"`, vide tant qu'« Info » n'est pas choisi) et leurs
     textes.
+
+    E9/5.12 (passer le tour, B10) : la touche du bouton « Passer le tour » (`P`) et le texte du kit sur une carte dont
+    un déclencheur de fin de tour s'illumine ; le libellé du bouton est celui que le serveur sert.
 #}
 
 {% block title %}Cyberpunk TCG — Partie #{{ session.id }}{% endblock %}
@@ -148,6 +151,8 @@
         'ask.react_q': '{a} attaque {b}. Réagir ?',
         'ask.react_hint': 'Ce qui peut répondre est encadré.',
         'ask.react_key': 'Entrée',
+        'ask.pass_key': 'P',
+        'gesture.end_of_turn': 'At the end of your turn',
         'crumb.fight': 'Attaque › Fight',
         'fight.win': 'GAGNE',
         'fight.lose': 'PERD',
