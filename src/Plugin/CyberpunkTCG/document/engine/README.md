@@ -610,7 +610,8 @@ et à l'appelant sans siège (`forSeat: null`) l'état entier.
   le compte de chaque zone, les €$ payables, le nombre de Gigs et la Street Cred (`null` sans Gig), et pour chaque Unit
   ou Legend face visible sa Power courante (`CurrentPower`, Gears compris), son orientation, son Lag et ses Gears ;
   pendant une attaque, la Power de l'attaquant et de la cible. Il ne lit aucune carte cachée : le même pour les deux
-  sièges. Un pas `played` ou `attack` porte de même ses `powers` ([les powers](../../Service/GameSetup/CyberpunkStepPowers.php#les-powers)).
+  sièges, sauf la source d'un modificateur partie dans une zone que le siège ne voit pas, nommée par sa place
+  ([le plateau](../../Service/GameSetup/CyberpunkSeatMask.php#plateau)). Un pas `played` ou `attack` porte de même ses `powers` ([les powers](../../Service/GameSetup/CyberpunkStepPowers.php#les-powers)).
 - **Le `detail` d'un pas que rend `/advance` est masqué pour le siège humain de la partie**, celui qui appelle la
   route dès qu'il y en a un ([le masque](../../Service/GameSetup/CyberpunkSessionAdvance.php#masque)) : il est égal à
   l'octet au `projection.step` que `/state?sequence=N` lui sert.
@@ -620,6 +621,17 @@ et à l'appelant sans siège (`forSeat: null`) l'état entier.
 - **Un effet en cours de résolution montre ce qu'il regarde, cherche ou révèle** ([les vues](../../Game/Effect/Sights.php#qui-voit)) :
   une carte cherchée ou regardée au contrôleur de l'effet, une carte révélée aux deux sièges, tant qu'aucune
   instruction ne la déplace et que l'effet n'a pas fini (`5.7.4.3`, `11.18.4`) ; dérivé du CardAst, jamais stocké.
+- **`effects` porte ce que le panneau des effets peint et que l'état n'ordonne pas** ([la forme](../../Service/GameSetup/CyberpunkEffectsView.php#forme)) :
+  la file dans l'ordre où elle sera servie ([l'ordre](../../Game/Effect/EffectQueue.php#l-ordre-de-la-file), `10.13`,
+  `10.14.1`), l'effet en cours et sa prochaine place, l'effet suspendu, et les cartes qu'un effet montre au siège
+  (la fenêtre de B12) ; la demande ouverte est `awaiting` (son `effect`), ses options `legalActions` dans leur ordre servi.
+- **Un pas ne nomme aucune carte que le siège ne voit pas** ([le plancher du pas](../../Service/GameSetup/CyberpunkSeatMask.php#plancher-du-pas)) :
+  toute identité d'une carte cachée au siège dans l'état laissé est sa place — la source d'un effet expiré, la carte
+  qu'un `finish_effect` nomme une fois rentrée en main ou au deck.
+- **La réponse à une demande d'effet dit ce qu'elle a répondu** ([la vue](../../Service/GameSetup/CyberpunkStepView.php#une-reponse-d-effet)) :
+  `about`, l'effet en cours à la place demandée, et `chosen`, ce que l'action désigne ; sa ligne `session_decisions`
+  porte `detail.effect`, l'objet de la demande ([la ligne](../../Service/GameSetup/CyberpunkDecisionRow.php#forme)) —
+  [cyberpunk E8/4.8](../../../../../docs/tasks/cyberpunk/E8-moteur/4.8-les-demandes-d-effet-par-les-routes.md#livree).
 
 <a id="le-palier-a"></a>
 ## Le palier A : une partie démarrée et mesurée — `cyberpunk:game:measure`

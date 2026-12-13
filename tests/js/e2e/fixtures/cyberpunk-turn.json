@@ -275,8 +275,8 @@
     "harvestedFrom": "la partie déclarée du tour (cyberpunk E8/2.11, TurnDeclarations), un second take-control au dessus du deck du siège humain pour que sa phase principale du tour 3 offre ensemble une vente, une Unit, un appel de Legend et une attaque ; le design B2, B3, B4, B6, B7, B8, B10, B14 (cp-anim-kit) ; depuis la cyberpunk E8/2.20, Corpo Security imprime « This Unit can't attack » : l'attaquant est l'Augmented Negotiators joué au tour 3, l'attaque et le vol au tour 5, la défense au tour 6",
     "record": {
         "provenance": {
-            "revision": "03dd55723",
-            "date": "2026-12-12",
+            "revision": "b728b9b6f",
+            "date": "2026-12-13",
             "schemaVersions": [
                 "1.14"
             ],
@@ -285,7 +285,7 @@
         },
         "sizes": {
             "points": 278830,
-            "allRanks": 7112076
+            "allRanks": 7112508
         },
         "points": [
             {
@@ -6706,5 +6706,5 @@
             }
         ]
     },
-    "fingerprint": "f775c7dade2f77b53e7a74698232fc27587b662255bffdf6668edb3b29bc2c47"
+    "fingerprint": "cccec21fc076e599bb49ede70833def9d19fcbcd1480dda375484ec0d58a2a08"
 }

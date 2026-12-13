@@ -357,9 +357,11 @@ nombre de cartes de chaque zone reste servi.
 
 **À côté de l'état**, `awaiting` est la demande ouverte, servie aux deux sièges (son genre, son libellé, sa règle et le
 siège interrogé), `legalActions` son offre, servie au seul siège interrogé (vide pour l'autre), une carte qu'il ne voit
-pas désignée par sa place (une Legend face cachée de `call_legend`), `board` ce que l'écran peint sans le calculer
-(comptes, €$ payables, Street Cred, Power courante, orientation, Lag et Gears de chaque corps face visible, Powers de
-l'attaque — [la forme](../../Service/GameSetup/CyberpunkBoard.php#forme)), et `step` le pas qui a écrit le rang, masqué de même : ni `draws`, ni le rang d'un tas mélangé, une carte
+pas désignée par sa place (une Legend face cachée de `call_legend`), dans son ordre servi pour un effet, `board` ce
+que l'écran peint sans le calculer (comptes, €$ payables, Street Cred, Power courante, orientation, Lag et Gears de
+chaque corps face visible, Powers de l'attaque — [la forme](../../Service/GameSetup/CyberpunkBoard.php#forme)), la
+source d'un modificateur que le siège ne voit pas nommée par sa place, `effects` la file servie, l'effet en cours et
+les cartes qu'un effet montre au siège ([la forme](../../Service/GameSetup/CyberpunkEffectsView.php#forme)), et `step` le pas qui a écrit le rang, masqué de même : ni `draws`, ni le rang d'un tas mélangé, une carte
 cachée par sa place (`spent`, `drawn`, `paid`, `unlagged`, `flipped` par l'état d'après, `returned` par l'état
 d'avant ; la carte vendue retournée en fin de tour est cachée à tous, ADR 0680), les deux d20 et le
 siège qui choisit en clair (`7.5.1`) ; la carte `sold`, la Legend `called`, la carte `played` (révélée : 4.6, 4.10,

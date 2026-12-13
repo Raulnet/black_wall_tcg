@@ -1,0 +1,197 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Plugin\CyberpunkTCG\Service\GameSetup;
+
+use App\Plugin\CyberpunkTCG\Game\Ability\Abilities;
+use App\Plugin\CyberpunkTCG\Game\Effect\EffectStep;
+use App\Plugin\CyberpunkTCG\Game\Effect\Sights;
+use App\Plugin\CyberpunkTCG\Game\Engine\Referee;
+use App\Plugin\CyberpunkTCG\Game\Engine\StepTaken;
+use App\Plugin\CyberpunkTCG\Game\Policy\CpuBehaviour;
+use App\Plugin\CyberpunkTCG\Game\Request\Offer;
+use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
+use App\Plugin\CyberpunkTCG\Game\State\GameState;
+use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkBoard;
+use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkCards;
+use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkEffectsView;
+use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkHiddenCards;
+use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkSeatMask;
+use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkStepView;
+use App\Tests\Plugin\CyberpunkTCG\Game\Card\Corpus;
+use App\Tests\Plugin\CyberpunkTCG\Game\Engine\Setups;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * What a seat reads of the effects — cyberpunk E8/4.8: eight whole games of the pure engine with their effects, each
+ * list once at each seat (a ring over `Resources/Decks/`, seed 2026), read at every rank by both seats as the routes
+ * serve them — the masked state, the masked board, `projection.effects`, `awaiting`, the masked offer and the masked step. No identity of
+ * a card hidden to the seat is served, a card an effect shows it is (B12), the queue is the order the engine opens, an
+ * answer to an effect says what it answered. Without a base.
+ *
+ * The 64 ordered pairs were swept once while the fiche was written: 23 identities were served by a step
+ * (`revealed.expired`, `finish_effect`) and the board one (the source of a Power modifier bottom-decked), none since [the floor of a step](../../../../../src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkSeatMask.php#plancher-du-pas).
+ */
+final class CyberpunkEffectRequestProjectionTest extends TestCase
+{
+    private const int SEED = 2026;
+
+    public function test_eight_games_with_effects_serve_no_hidden_card_and_every_effect_request(): void
+    {
+        $cards = new CyberpunkCards();
+        $lists = Corpus::lists();
+        $asked = [];
+        $sighted = 0;
+        foreach ($lists as $index => $first) {
+            $second = $lists[($index + 1) % \count($lists)];
+            [$games, $seen] = self::play($first . ' against ' . $second, Setups::origin($first, $second, self::SEED), $cards);
+            $sighted += $seen;
+            foreach ($games as $kind => $count) {
+                $asked[$kind] = ($asked[$kind] ?? 0) + $count;
+            }
+        }
+
+        foreach (['optional_effect', 'choose_targets', 'choose_option', 'choose_number', 'order_effects'] as $kind) {
+            self::assertGreaterThan(0, $asked[$kind] ?? 0, $kind . ' is asked in the ring');
+        }
+        self::assertGreaterThan(0, $asked['activate'] ?? 0, 'an effect is activated');
+        self::assertGreaterThan(0, $sighted, 'a card is searched, looked at or revealed');
+    }
+
+    /** @return array{0: array<string, int>, 1: int} the effect requests answered by kind, and the cards shown */
+    private static function play(string $pair, GameState $state, CyberpunkCards $cards): array
+    {
+        $abilities = $cards->abilities();
+        $referee = Referee::for($state, null, $cards->reader(), $abilities);
+        $profile = CpuBehaviour::Baseline->profile();
+        $asked = [];
+        $sighted = 0;
+        while (null === $state->result) {
+            self::assertLessThan(200, $state->turn, $pair . ': no end');
+            $step = $referee->advance($state);
+            $offer = null === $step ? $referee->offer($state) : null;
+            foreach ([0, 1] as $viewer) {
+                $sighted += self::assertServed($pair, $state, $offer, $viewer, $cards);
+            }
+            if (null !== $step) {
+                self::assertTheQueueIsTheOrderOpened($pair, $state, $step, $abilities);
+                $after = $step->state;
+                $view = CyberpunkStepView::imposed($step, $state);
+            } else {
+                \assert($offer instanceof Offer);
+                $actionId = $profile->answer($offer)->actionId;
+                $answer = $referee->answer($state, $offer->request->seat, $actionId);
+                $fact = $answer->fact ?? self::fail($pair . ': baseline answered off its offer');
+                $after = $answer->state;
+                $view = CyberpunkStepView::answer($fact, 'baseline', $state, $after, $answer->paid, $answer->skipped);
+                $kind = $offer->request->kind;
+                if ($kind->isEffect()) {
+                    $asked[$kind->value] = ($asked[$kind->value] ?? 0) + 1;
+                    self::assertSame($fact->action->designates, $view['chosen']);
+                    self::assertSame(RequestKind::OrderEffects === $kind, null === $view['about'], $pair);
+                } elseif (str_contains($actionId, 'activate')) {
+                    $asked['activate'] = ($asked['activate'] ?? 0) + 1;
+                }
+            }
+            foreach ([0, 1] as $viewer) {
+                $masked = CyberpunkSeatMask::step($view, $state, $after, $viewer, $abilities);
+                self::assertNoHiddenIdentity($pair, ['step' => $masked], [$state, $after], $viewer, $abilities);
+            }
+            $state = $after;
+        }
+
+        return [$asked, $sighted];
+    }
+
+    /** @return int the cards an effect shows this seat, each served by its identity in `effects.sights` */
+    private static function assertServed(
+        string $pair,
+        GameState $state,
+        ?Offer $offer,
+        int $viewer,
+        CyberpunkCards $cards,
+    ): int {
+        $abilities = $cards->abilities();
+        $effects = CyberpunkEffectsView::of($state, $viewer, $abilities);
+        $served = [
+            'state' => CyberpunkSeatMask::state($state, $viewer, $abilities),
+            'effects' => $effects,
+            'board' => CyberpunkSeatMask::board(CyberpunkBoard::of($state, $cards->reader()), $state, $viewer, $abilities),
+        ];
+        if (null !== $offer) {
+            $served['awaiting'] = $offer->toArray()['request'];
+            if ($offer->request->seat === $viewer) {
+                $served['legalActions'] = CyberpunkSeatMask::actions($offer, $state, $viewer, $abilities);
+                if ($offer->served) {
+                    self::assertSame(
+                        array_map(static fn ($action): string => $action->kind->value, $offer->actions),
+                        array_map(static fn (array $action): string => $action['kind'], $served['legalActions']),
+                        $pair . ': an effect request keeps its served order',
+                    );
+                }
+            }
+        }
+        self::assertNoHiddenIdentity($pair, $served, [$state], $viewer, $abilities);
+        $shown = array_keys(array_filter(
+            Sights::of($state, $abilities),
+            static fn (array $seats): bool => \in_array($viewer, $seats, true),
+        ));
+        self::assertSame($shown, array_column($effects['sights'], 'card'), $pair . ': the window of B12');
+
+        return \count($shown);
+    }
+
+    /** The effect the queue serves first is the one the next step opens, or the seat asked to order its own. */
+    private static function assertTheQueueIsTheOrderOpened(
+        string $pair,
+        GameState $state,
+        StepTaken $step,
+        Abilities $abilities,
+    ): void {
+        $queue = CyberpunkEffectsView::of($state, null, $abilities)['queue'];
+        if (EffectStep::OpenEffect === $step->step && null === $state->effects->resolving) {
+            self::assertSame($queue[0]['effect'] ?? null, $step->revealed['effect'], $pair);
+        }
+        if (EffectStep::AskEffectOrder === $step->step) {
+            $first = array_filter($queue, static fn (array $one): bool => $one['seat'] === $queue[0]['seat']);
+            self::assertSame(array_column($first, 'effect'), $step->revealed['effects'], $pair);
+        }
+    }
+
+    /**
+     * No identity of a card the seat sees in none of `$states` is in what it is served.
+     *
+     * @param array<string, mixed> $served
+     * @param list<GameState>      $states
+     */
+    private static function assertNoHiddenIdentity(
+        string $pair,
+        array $served,
+        array $states,
+        int $viewer,
+        Abilities $abilities,
+    ): void {
+        $json = (string) json_encode($served);
+        $hidden = array_map(
+            static fn (GameState $one): CyberpunkHiddenCards => CyberpunkHiddenCards::for(
+                $one,
+                $viewer,
+                Sights::of($one, $abilities),
+            ),
+            $states,
+        );
+        foreach ($states[0]->seats as $seat) {
+            foreach ($seat->allCards() as $card) {
+                $everywhere = array_filter($hidden, static fn (CyberpunkHiddenCards $one): bool => $one->hides($card->id));
+                if (\count($everywhere) === \count($hidden)) {
+                    self::assertDoesNotMatchRegularExpression(
+                        '/(?<![\w-])' . preg_quote($card->id, '/') . '(?![\w-])/',
+                        $json,
+                        sprintf('%s: %s is hidden to seat %d at turn %d', $pair, $card->id, $viewer, $states[0]->turn),
+                    );
+                }
+            }
+        }
+    }
+}

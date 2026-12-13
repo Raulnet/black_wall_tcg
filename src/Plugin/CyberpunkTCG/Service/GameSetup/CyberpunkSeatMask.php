@@ -114,6 +114,21 @@ final class CyberpunkSeatMask
         return array_values($served);
     }
 
+    /**
+     * <a id="plateau"></a>
+     * **The board** ([`CyberpunkBoard`](CyberpunkBoard.php#forme)) as the seat reads it (cyberpunk E8/4.8): the same
+     * for both seats but for the source of a Power modifier that has left for an area the seat does not see — a Program
+     * bottom-decked after it gave -4 « this turn » —, named by its place by [the floor of a step](#plancher-du-pas).
+     *
+     * @param array<string, mixed> $board
+     *
+     * @return array<string, mixed>
+     */
+    public static function board(array $board, GameState $state, int $viewer, ?Abilities $abilities = null): array
+    {
+        return self::floor($board, self::hidden($state, $viewer, $abilities));
+    }
+
     /** The identifier a seat composed from [its masked offer](#offre), its places read back to identities. */
     public static function unmask(string $actionId, GameState $state, int $seat, ?Abilities $abilities = null): string
     {
@@ -168,7 +183,31 @@ final class CyberpunkSeatMask
             $step['actionId'] = (new LegalAction($action->kind, $named))->id;
         }
 
-        return self::effect($step, $left);
+        return self::floor(self::effect($step, $left), $left);
+    }
+
+    /**
+     * <a id="plancher-du-pas"></a>
+     * **The floor of a step** (cyberpunk E8/4.8): after the keys named above, every value of the view that IS the
+     * identity of a card the seat does not see in the state the step left is its name by place — the source of an
+     * effect that expired (`revealed.expired`), the card a `finish_effect` names once it has gone back to a hand or a
+     * deck, the cards an effect answer was about. A printed name stays: what is named is a card that was face up.
+     *
+     * @param array<array-key, mixed> $view
+     *
+     * @return array<array-key, mixed>
+     */
+    private static function floor(array $view, CyberpunkHiddenCards $left): array
+    {
+        foreach ($view as $key => $value) {
+            if (\is_array($value)) {
+                $view[$key] = self::floor($value, $left);
+            } elseif (\is_string($value) && $left->hides($value)) {
+                $view[$key] = $left->name($value);
+            }
+        }
+
+        return $view;
     }
 
     /**

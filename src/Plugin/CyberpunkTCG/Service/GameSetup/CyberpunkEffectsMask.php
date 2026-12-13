@@ -17,9 +17,9 @@ namespace App\Plugin\CyberpunkTCG\Service\GameSetup;
  * - a **first time past** is served only when the seat sees a card of its corpus card: its card would otherwise say
  *   what a hidden area holds.
  *
- * What this floor does NOT do, the fiche 4.8's: a card looked at or searched seen by its looker only (the deck is
- * hidden to its own player, so a card searched there is named by place even to the seat searching), a card revealed
- * seen by both (séquence B12).
+ * The cards an effect resolving shows ([`Sights`](../../Game/Effect/Sights.php#qui-voit)) are seen through the same
+ * `CyberpunkHiddenCards` the seat's mask builds: a card searched or looked at by its looker only, a card revealed by
+ * both (séquence B12, E8/2.14); `projection.effects` lists them ([`CyberpunkEffectsView`](CyberpunkEffectsView.php#forme), E8/4.8).
  */
 final class CyberpunkEffectsMask
 {

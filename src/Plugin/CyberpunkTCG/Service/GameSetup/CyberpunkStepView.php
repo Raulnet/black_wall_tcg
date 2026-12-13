@@ -9,6 +9,7 @@ use App\Plugin\CyberpunkTCG\Game\Engine\StepTaken;
 use App\Plugin\CyberpunkTCG\Game\Fact\Fact;
 use App\Plugin\CyberpunkTCG\Game\Request\ActionKind;
 use App\Plugin\CyberpunkTCG\Game\Request\Designation;
+use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
 use App\Plugin\CyberpunkTCG\Game\Request\Turn\Board;
 use App\Plugin\CyberpunkTCG\Game\Setup\SetupStep;
 use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
@@ -238,6 +239,10 @@ final class CyberpunkStepView
             'actionId' => $fact->action->id,
             'decidedBy' => $decidedBy,
         ];
+        if ($fact->kind->isEffect()) {
+            return [...$view, ...self::effectAnswer($fact, $before)];
+        }
+
         return match ($fact->action->kind) {
             ActionKind::UseMulligan => [
                 ...$view,
@@ -287,6 +292,29 @@ final class CyberpunkStepView
             ActionKind::StealGig => [...$view, 'chosen' => $fact->action->designates[0]],
             default => $view,
         };
+    }
+
+    /**
+     * <a id="une-reponse-d-effet"></a>
+     * **An answer to an effect request** (cyberpunk E8/4.8) says what it answered beyond its name: `about`, the effect
+     * resolving when it was asked — `{effect, card, printed, line, at}`, `at` the place it was asked at —, `null` for
+     * `order_effects`, which names the effect it opens; and `chosen`, what the action designates (the pieces, the
+     * option, the number, the effect), named for a seat by the mask like every card of a step.
+     *
+     * @return array{about: array<string, mixed>|null, chosen: list<string>}
+     */
+    private static function effectAnswer(Fact $fact, GameState $before): array
+    {
+        $resolution = $before->effects->resolving;
+        $about = null === $resolution || RequestKind::OrderEffects === $fact->kind ? null : [
+            'effect' => $resolution->effect->id,
+            'card' => $resolution->effect->source->id,
+            'printed' => $resolution->effect->source->card,
+            'line' => $resolution->effect->line,
+            'at' => $resolution->next,
+        ];
+
+        return ['about' => $about, 'chosen' => $fact->action->designates];
     }
 
     /**

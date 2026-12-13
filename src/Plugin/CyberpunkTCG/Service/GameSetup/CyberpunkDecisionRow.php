@@ -17,7 +17,9 @@ use App\Plugin\CyberpunkTCG\Game\Request\Offer;
  * `kind` is the request answered (`first_or_second`, `mulligan`), `rule` its rule (7.5.2, 7.9.2), `action_id` the
  * identifier of the action, `alternatives` the whole offer (`LegalAction::toArray()`), `decided_by` the policy of a
  * CPU seat (`go_first`, `keep_hand`, `only_legal_action`, `declared`) and `null` for a human, `detail.fact` the
- * accepted fact itself (`Fact::toArray()`) — what `CyberpunkFacts` reads back. A refused line names the request open,
+ * accepted fact itself (`Fact::toArray()`) — what `CyberpunkFacts` reads back —, and for an answer to an effect request
+ * `detail.effect`, what it was about (`EffectAsk::toArray()`: the effect, its source, its line, the place asked, the
+ * printed text and the rule; `null` for `order_effects`), cyberpunk E8/4.8. A refused line names the request open,
  * or `none` when nothing was asked, the rule of the refusal, and no fact. A concession has [its own line](#concession).
  *
  * <a id="concession"></a>
@@ -50,7 +52,9 @@ final class CyberpunkDecisionRow
             actionId: $fact->action->id,
             decidedBy: $decidedBy,
             alternatives: self::alternatives($offer),
-            detail: ['fact' => $fact->toArray()],
+            detail: $offer->served
+                ? ['fact' => $fact->toArray(), 'effect' => $offer->ask?->toArray()]
+                : ['fact' => $fact->toArray()],
         );
     }
 

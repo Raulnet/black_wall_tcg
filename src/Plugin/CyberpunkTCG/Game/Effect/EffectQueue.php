@@ -117,6 +117,25 @@ final readonly class EffectQueue
     }
 
     /**
+     * <a id="l-ordre-de-la-file"></a>
+     * The pending effects in the order the queue serves them as the state stands (cyberpunk E8/4.8): the seat
+     * [served](#la-file) first, its own in their order of arrival, then the other seat's. An effect that becomes
+     * pending later, or an `order_effects` answer, may reorder what follows; this is the order a screen shows now.
+     *
+     * @return list<EffectInstance>
+     */
+    public static function order(GameState $state): array
+    {
+        $pending = $state->effects->pending;
+        if ([] === $pending) {
+            return [];
+        }
+        $seat = self::served($state, $pending);
+
+        return [...self::of($pending, $seat), ...self::of($pending, 1 - $seat)];
+    }
+
+    /**
      * The seat whose pending effects come next: the seat resolving its own while it has one pending, the new ones
      * included (10.14.1); else the turn player while they have one (10.13); else their Rival.
      *

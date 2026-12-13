@@ -8,6 +8,7 @@ use App\Core\Session\Entity\GameSession;
 use App\Core\Session\Entity\GameSnapshot;
 use App\Plugin\CyberpunkTCG\CyberpunkGame;
 use App\Plugin\CyberpunkTCG\Game\Request\LegalActions;
+use App\Plugin\CyberpunkTCG\Game\State\GameState;
 
 /**
  * `project()` of a Cyberpunk session — cyberpunk E8/4.2, masked by seat since E8/4.3.
@@ -24,7 +25,12 @@ use App\Plugin\CyberpunkTCG\Game\Request\LegalActions;
  *
  * **`board`** is what the screen paints and the state does not write — the counts of every area, the €$ payable, the
  * Street Cred, each face-up body's current power, orientation, Lag and Gears, the powers of the attack in progress
- * ([`CyberpunkBoard`](CyberpunkBoard.php#forme), E8/4.6) —, the same for every caller: it reads no hidden card.
+ * ([`CyberpunkBoard`](CyberpunkBoard.php#forme), E8/4.6) —, the same for every caller but for the source of a Power
+ * modifier gone to an area the seat does not see, named by its place ([the board](CyberpunkSeatMask.php#plateau), E8/4.8).
+ *
+ * **`effects`** is what the effects panel paints and the state does not order — the queue in the order it is served,
+ * the effect resolving and its next place, the effect suspended, the cards its instructions show the seat
+ * ([`CyberpunkEffectsView`](CyberpunkEffectsView.php#forme), E8/4.8).
  *
  * **Without a seat** (`forSeat: null` — an internal caller, a test, and the Core's routes for an account that holds
  * no seat or a game without a human), the state whole (`masked: false`), the request open whoever it asks, no offer,
@@ -57,8 +63,17 @@ final readonly class CyberpunkProjection
             'awaiting' => $offer['request'] ?? null,
             'legalActions' => $asked ? CyberpunkSeatMask::actions($legal, $state, $forSeat, $abilities) : [],
             'step' => $this->steps->of($session, $snapshot, $state, $forSeat),
-            'board' => CyberpunkBoard::of($state, $this->cards->reader()),
+            'board' => $this->board($state, $forSeat),
+            'effects' => CyberpunkEffectsView::of($state, $forSeat, $abilities),
             'state' => null === $forSeat ? $state->toArray() : CyberpunkSeatMask::state($state, $forSeat, $abilities),
         ];
+    }
+
+    /** @return array<string, mixed> */
+    private function board(GameState $state, ?int $forSeat): array
+    {
+        $board = CyberpunkBoard::of($state, $this->cards->reader());
+
+        return null === $forSeat ? $board : CyberpunkSeatMask::board($board, $state, $forSeat, $this->cards->abilities());
     }
 }
