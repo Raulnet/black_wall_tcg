@@ -22,6 +22,7 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 | [3.2](3.2-les-ecrans-de-creation.md) | Les écrans de création d'une partie Cyberpunk | V3 |
 | [5.1](5.1-la-mise-en-place-a-l-ecran.md) | La mise en place à l'écran | V5 |
 | [4.1](4.1-la-partie-de-test-du-plateau.md) | La partie de test du plateau | V4 |
+| [4.2](4.2-ce-que-la-projection-sert-au-plateau.md) | Ce que la projection sert au plateau | V4 |
 | [5.2](5.2-le-lecteur-de-pas.md) | Le lecteur de pas | V5 |
 | [5.3](5.3-le-roll-in.md) | Le roll in | V5 |
 | [5.4](5.4-le-menu-d-actions.md) | Le menu d'actions d'une carte | V5 |
@@ -48,13 +49,13 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 - **V1** contrats — rien de cadré
 - **V2** logique — rien de cadré
 - **V3** métier — 3.1, 3.2
-- **V4** exposants — 4.1
+- **V4** exposants — 4.1, 4.2
 - **V5** consommateurs — 5.1 à 5.18
 
 ### Les paliers
 
 - **Palier A, cadré le 2026-12-13** — la page, la création, la mise en place (B1), le lecteur de pas, le roll in (B2) : 3.1, 3.2, 5.1, 5.2, 5.3. Il se joue sur `cyberpunk-setup` et `cyberpunk-turn`, déjà enregistrées.
-- **Palier B, cadré le 2026-12-13** — le tour sans effet, une task par action, sur **une seule** partie de test (4.1) : 4.1, 5.4 à 5.18. `play_program`, `play_legend`, `activate`, `go_solo`, `block` et les réponses de la React Step sont au palier C.
+- **Palier B, cadré le 2026-12-13** — le tour sans effet, une task par action, sur **une seule** partie de test (4.1) : 4.1, 4.2 (ce que la projection doit encore servir), 5.4 à 5.18. `play_program`, `play_legend`, `activate`, `go_solo`, `block` et les réponses de la React Step sont au palier C.
 - **Palier C, à cadrer après E8/4.8 et 4.9** — les demandes d'effet : la file et l'effet en cours, B7, B11, B12, B13, `choose_option`, l'ordre de la file, la fenêtre de consultation.
 
 ## ⚖️ à trancher au cadrage de l'étape
