@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**732 ADR.**
+**733 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -736,5 +736,6 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0804](0804-la-demande-garde-le-texte-servi-pendant-le-tour-du-cpu.md) | 2026-12-13 | acceptée | La Demande garde le texte servi pendant le tour du CPU |
 | [0805](0805-les-deux-cartes-de-burn-bright-attendent-leurs-regles.md) | 2026-12-13 | acceptée | Les deux cartes de Burn Bright attendent leurs règles |
 | [0806](0806-les-deux-cartes-de-burn-bright-s-importent-avec-leur-set-sans-etre-jouables.md) | 2026-12-13 | acceptée | Les deux cartes de Burn Bright s'importent avec leur Set, sans être jouables |
-| [0807](0807-les-deux-cartes-de-burn-bright-sont-interdites-par-la-banlist.md) | 2026-12-13 | acceptée | Les deux cartes de Burn Bright sont interdites par la banlist |
+| [0807](0807-les-deux-cartes-de-burn-bright-sont-interdites-par-la-banlist.md) | 2026-12-13 | remplacée par ADR-0809 | Les deux cartes de Burn Bright sont interdites par la banlist |
 | [0808](0808-une-legend-rivale-du-field-reduit-le-cout-de-maxtac-heavy.md) | 2026-12-13 | acceptée | Une Legend rivale du field réduit le coût de MaxTac Heavy |
+| [0809](0809-la-legalite-declaree-par-la-source-suffit-a-refuser-les-deux-cartes-de-burn-bright.md) | 2026-12-13 | acceptée | La légalité déclarée par la source suffit à refuser les deux cartes de Burn Bright |

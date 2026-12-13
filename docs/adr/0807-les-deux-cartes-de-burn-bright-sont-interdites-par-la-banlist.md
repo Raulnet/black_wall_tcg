@@ -1,7 +1,7 @@
 # ADR 0807 — Les deux cartes de Burn Bright sont interdites par la banlist
 
 **Date** : 2026-12-13
-**Statut** : acceptée
+**Statut** : remplacée par ADR-0809
 **Décideur** : Raulnet (question posée le 2026-12-13, une par une) — rédigé par Fable
 **Task** : `docs/tasks/cyberpunk/ROADMAP.md`
 
