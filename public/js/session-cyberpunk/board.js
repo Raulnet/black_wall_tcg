@@ -61,6 +61,13 @@
  * bouton de son offre, envoyé par `POST /action` comme toute réponse. Le vol se lit avec la bande que la page peignait
  * avant lui (`keepSteal()`) : les dés volés y sont encore.
  *
+ * E9/5.11 (la React Step) : son ouverture et sa clôture jouent leur geste (`board-react.js`) ; posée à l'autre siège,
+ * la Demande porte la barre « En attente de l'adversaire · … » ; posée au siège qui regarde, l'attaque servie se lit
+ * (la flèche tracée si la page ne l'a pas peinte, les marques), ce que les autres réponses désignent s'entoure, et la
+ * boîte jaune porte le bouton de l'offre qui la clôt (`end_react_step`), son libellé et son identifiant servis,
+ * envoyé par `POST /action` comme toute réponse. La clôture de l'adversaire se lit avec la barre que la page peignait
+ * (`keepWait()`).
+ *
  * Ce qu'il ne fait pas encore, et que les fiches suivantes de E9 apportent : les autres gestes du tour (un pas sans geste
  * dessiné se peint par le simple repeint de l'état servi), concéder, les fenêtres du trash, du détail, des touches, le
  * journal.
@@ -77,7 +84,7 @@ import { fit } from './board-fit.js';
 import { escape, plain, say } from './board-html.js';
 import { mulliganHtml } from './board-mulligan.js';
 import { gestureOf, questionOf } from './board-setup.js';
-import { closeModal, closeMulligan, offerDice, offerSteal, openModal, openMulligan, pickDie, playGesture,
+import { closeModal, closeMulligan, offerDice, offerReact, offerSteal, openModal, openMulligan, pickDie, playGesture,
     returnHand } from './board-gesture.js';
 import { rollInOf, turnGestureOf } from './board-roll-in.js';
 import { sendAction } from './board-act.js';
@@ -91,6 +98,8 @@ import { attackGestureOf, fightGestureOf, reactGestureOf } from './board-attack.
 import { keepBefore } from './board-gesture-attack.js';
 import { stealGestureOf, stealOf, stealOpenGestureOf } from './board-steal.js';
 import { keepSteal } from './board-gesture-steal.js';
+import { reactEndGestureOf, reactOf, respondersOf } from './board-react.js';
+import { keepWait } from './board-gesture-react.js';
 import { instanceOf } from './board-menu.js';
 import { bindMenu } from './board-play.js';
 import { detailHtml } from './board-detail.js';
@@ -137,7 +146,7 @@ export function paint(model, base) {
     hand?.setAttribute('data-cp-n', String(mine.n));
     hand?.setAttribute('aria-label', mine.label);
     set('[data-handbar="p1"]', mine.bar);
-    set('[data-ask]', askHtml(model, ctx.t));
+    set('[data-ask]', askHtml(model, ctx.t, null, ctx.cards));
     set('[data-mull]', mulliganHtml(model, ctx));
     set('[data-end]', endHtml(model, ctx.t));
     root.querySelector('[data-end-back]')?.toggleAttribute('hidden', !model.result);
@@ -169,8 +178,9 @@ async function show(model) {
     const step = model.step;
     const gesture = gestureOf(step) ?? endGestureOf(step) ?? turnGestureOf(step) ?? sellGestureOf(step)
         ?? unitGestureOf(step, ctx.cards) ?? callGestureOf(step) ?? gearGestureOf(step) ?? attackGestureOf(step)
-        ?? reactGestureOf(step) ?? fightGestureOf(step, before) ?? stealOpenGestureOf(step) ?? stealGestureOf(step);
-    const kept = keepBefore(root, gesture, before, ctx) ?? keepSteal(root, gesture, before);
+        ?? reactGestureOf(step) ?? fightGestureOf(step, before) ?? stealOpenGestureOf(step) ?? stealGestureOf(step)
+        ?? reactEndGestureOf(step);
+    const kept = keepBefore(root, gesture, before, ctx) ?? keepSteal(root, gesture, before) ?? keepWait(root, gesture);
     current = model;
     picked = null;
     paint(current, ctx);
@@ -227,6 +237,9 @@ async function refresh() {
         if (steal) {
             await offerSteal(root, markSteal(steal), ctx);
         }
+        if (live && reactOf(current)) {
+            await answerReact();
+        }
         root.dataset.painted = 'true';
     } catch (failure) {
         failed(failure.message);
@@ -275,13 +288,28 @@ function markSteal(steal) {
     }).filter(Boolean);
 }
 
+/**
+ * La React Step posée au siège qui regarde : ce que les autres réponses servies désignent, cherché par son identité
+ * servie (une carte, sa carte de main entière) ou par sa place servie (le dos d'une Legend), s'entoure ; le bouton de l'offre qui la clôt prend le focus (Entrée l'envoie, comme le kit).
+ */
+async function answerReact() {
+    const responders = respondersOf(current).map((id) => {
+        const key = CSS.escape(id);
+        const el = root.querySelector(`.cp-card[data-id="${key}"], [data-place="${key}"]`);
+
+        return el?.closest('.cp-hcard') ?? el;
+    }).filter(Boolean);
+    await offerReact(root, current, responders, ctx);
+    root.querySelector('[data-react-ask] [data-action]')?.focus({ preventScroll: true });
+}
+
 /** Un dé offert choisi : il passe au jaune, la boîte porte le bouton de son offre, qui prend le focus. */
 async function choose(die) {
     if (sending || reader.busy() || !current) {
         return;
     }
     picked = die.dataset.roll ?? die.dataset.steal;
-    set('[data-ask]', askHtml(current, ctx.t, picked));
+    set('[data-ask]', askHtml(current, ctx.t, picked, ctx.cards));
     root.querySelector('[data-ask] [data-action]')?.focus({ preventScroll: true });
     await pickDie(root, die);
 }

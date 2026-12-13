@@ -8,8 +8,8 @@
  * puis chaque pas servi se peint, le lecteur de pas faisant avancer la partie seul jusqu'à la demande suivante :
  *
  *   +1 la réponse `attack` (la flèche vers le Gig area du CPU, l'attaquant dépensé, ATTAQUE ; ni CIBLE ni bannière) ;
- *   +2 `open_react_step`, la demande `react` au CPU (l'étape « Attaque › React » ; le reste est la fiche 5.11) ;
- *   +3 la réponse `end_react_step` du CPU (`next: steal`, sans geste ici : 5.11) ;
+ *   +2 `open_react_step`, la demande `react` au CPU (l'étape « Attaque › React », la barre d'attente de la 5.11) ;
+ *   +3 la réponse `end_react_step` du CPU (`next: steal`) : la barre se retire (5.11) ;
  *   +4 `open_steal_step` (`steals: 1`) : l'étape « Attaque › Steal », VOL 1, la demande `steal` au siège 0 et ses
  *      quatre Gigs offerts. Le joueur choisit le d4 du CPU (`steal_gig:s1-d4`, l'offre servie) et l'envoie ;
  *   +5 sa réponse (`chosen: s1-d4`), +6 `steal` : le d4 rejoint son Gig area à la valeur servie (2), les deux Street
@@ -57,6 +57,14 @@ async function open(page, fixture, point) {
             const el = document.querySelector('[data-cyberpunk-board]');
             new MutationObserver(() => window.cpGestures.push(el.dataset.gesture))
                 .observe(el, { attributes: true, attributeFilter: ['data-gesture'] });
+            // La barre d'attente de la React Step du CPU (E9/5.11) ne vit que deux rangs, mouvement réduit : on la note.
+            window.cpWaits = [];
+            new MutationObserver(() => {
+                const text = el.querySelector('[data-ask] .ca-wait[data-wait="react"] .ca-wait__t')?.textContent ?? null;
+                if (text !== null && window.cpWaits.at(-1) !== text) {
+                    window.cpWaits.push(text);
+                }
+            }).observe(el, { childList: true, subtree: true });
         });
     });
     await page.goto(`/sessions/${id}`);
@@ -170,7 +178,9 @@ test('attack-gig : le Gig area du CPU attaqué par le menu, la React Step, puis 
         { seq: start.sequence + 4, actionId: steal.id }]);
     expect(sent.steps).toEqual(['open_react_step', 'end_react_step', 'open_steal_step', 'steal']);
     expect(await page.evaluate(() => window.cpGestures.filter(Boolean)))
-        .toEqual(['attack', 'react', 'stealOpen', 'steal']);
+        .toEqual(['attack', 'react', 'reactEnd', 'stealOpen', 'steal']);
+    // La React Step posée au CPU (E9/5.11) : la barre d'attente du kit a été peinte, le nom servi de la demande.
+    expect(await page.evaluate(() => window.cpWaits)).toEqual(["En attente de l'adversaire · React Step"]);
     await capture(page, FOLDER, 'steal-after');
 });
 

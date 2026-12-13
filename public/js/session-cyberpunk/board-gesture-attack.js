@@ -8,7 +8,7 @@
  *   - la déclaration (`attack`) : l'étape « Attaque » s'écrit après MAIN, la flèche va de l'attaquant à sa cible,
  *     l'attaquant (peint dépensé, 9.3.3) se couche, les marques « ATTAQUE » et « CIBLE » (peintes d'après
  *     `state.attack`) entrent, et la bannière « Attaque » est la seule de l'attaque (§5, 8) ;
- *   - l'ouverture de la React Step (`react`) : son étape, et rien d'autre (la fiche 5.11) ;
+ *   - la React Step (E9/5.11) est `board-gesture-react.js` ; ce module lui prête la flèche (`holdArrow()`) ;
  *   - le Fight (`fight`) : l'étape « Fight », le choc au centre (les Power SERVIES, GAGNE / PERD lus dans `losers`), la
  *     flèche et la marque « ATTAQUE » qui se retirent, puis chaque vaincu servi (`defeated`) tamponné et envoyé au
  *     trash de son propriétaire (`A.destroy`, primitive 10) — ou au Removed from game quand le pas l'y dit
@@ -136,9 +136,29 @@ export async function declare(A, root, model, gesture, ctx) {
     }
 }
 
-/** 4.2.1 — la React Step ouverte : son étape s'écrit après MAIN ; la React Step elle-même est la fiche 5.11. */
-export function react(A, root, ctx) {
-    return crumb(A, root, ctx, 'crumb.react');
+/**
+ * E9/5.11 — la flèche de l'attaque que l'état sert, tracée sans geste de déclaration quand la page ne l'a pas peinte
+ * (une page ouverte pendant la React Step) ; déjà tracée pour cette attaque, rien. La cible est celle que l'état sert,
+ * ou le Gig area que l'appelant nomme quand l'état la sert `null` (`area`, la place du défenseur).
+ *
+ * @param {object} A
+ * @param {HTMLElement} root
+ * @param {object} model l'état peint, lu
+ * @param {string|null} side le côté de l'attaquant (`p1`, `p2`)
+ * @param {string|null} area la place du Gig area visé, quand l'état sert la cible `null`
+ */
+export async function holdArrow(A, root, model, side, area) {
+    const attack = model.attack;
+    if (!attack || side === null || (held && held.attacker === attack.attacker && held.target === attack.target)) {
+        return;
+    }
+    const attacker = cardIn(root.querySelector('[data-k="play"]'), attack.attacker);
+    const target = targetIn(root, attack.target ?? area);
+    if (!attacker || !target) {
+        return;
+    }
+    held?.arrow.el.remove();
+    held = { arrow: await A.arrow(attacker, target, side), attacker: attack.attacker, target: attack.target };
 }
 
 /**

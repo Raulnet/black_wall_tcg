@@ -7,8 +7,9 @@
  * ordre, le lecteur de pas faisant avancer la partie seul (aucune demande n'est posée au siège 0 en route) :
  *
  *   +1 la réponse `attack` (la flèche, l'attaquant dépensé, ATTAQUE / CIBLE, la bannière « Attaque ») ;
- *   +2 `open_react_step`, la demande `react` au CPU (l'étape « Attaque › React » ; le reste est la fiche 5.11) ;
- *   +3 la réponse `end_react_step` du CPU, déclarée (`next: fight`, sans geste ici : 5.11) ;
+ *   +2 `open_react_step`, la demande `react` au CPU (l'étape « Attaque › React », la barre « En attente de
+ *      l'adversaire · React Step » de la 5.11) ;
+ *   +3 la réponse `end_react_step` du CPU, déclarée (`next: fight`) : la barre se retire (5.11) ;
  *   +4 `fight` : le choc (Power et issue servies), Voodoo Boy vaincu au trash, la demande `main_phase` au siège 0.
  *
  * L'attaque du CPU sur une Unit du joueur : aucune partie de fixture ne la porte sans qu'une action soit envoyée (la
@@ -55,6 +56,14 @@ async function open(page, fixture, point) {
             const el = document.querySelector('[data-cyberpunk-board]');
             new MutationObserver(() => window.cpGestures.push(el.dataset.gesture))
                 .observe(el, { attributes: true, attributeFilter: ['data-gesture'] });
+            // La barre d'attente de la React Step du CPU (E9/5.11) ne vit que deux rangs, mouvement réduit : on la note.
+            window.cpWaits = [];
+            new MutationObserver(() => {
+                const text = el.querySelector('[data-ask] .ca-wait[data-wait="react"] .ca-wait__t')?.textContent ?? null;
+                if (text !== null && window.cpWaits.at(-1) !== text) {
+                    window.cpWaits.push(text);
+                }
+            }).observe(el, { childList: true, subtree: true });
         });
     });
     await page.goto(`/sessions/${id}`);
@@ -138,7 +147,9 @@ test('attack-unit : Augmented Negotiators attaque Voodoo Boy par le menu, le Fig
     expect(sent.steps).toEqual(['open_react_step', 'end_react_step', 'fight']);
     expect(sent.advanced).toHaveLength(3);
     expect(await page.evaluate(() => window.cpGestures.filter(Boolean)))
-        .toEqual(['attack', 'react', 'fight']);
+        .toEqual(['attack', 'react', 'reactEnd', 'fight']);
+    // La React Step posée au CPU (E9/5.11) : la barre d'attente du kit a été peinte, le nom servi de la demande.
+    expect(await page.evaluate(() => window.cpWaits)).toEqual(["En attente de l'adversaire · React Step"]);
 
     // Ce que l'écran peint : l'état servi, sans reste du geste.
     await expect(board).toHaveAttribute('data-sequence', String(after.sequence));

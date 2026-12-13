@@ -18,6 +18,8 @@
  *     E9/5.9 recopie l'attaque en cours (`projection.state.attack`, `{attacker, target, step}`, la cible `s{n}-gig` ou
  *     `null` pour un Gig area) : qui attaque et qui est la cible, tels que servis, jamais déduits d'un geste. E9/5.10
  *     recopie les Gigs déjà choisis pendant un Steal (`state.attack.chosen`, `{owner, shape}`), nommés par `dieId()`.
+ *     E9/5.11 recopie le `kind` servi de chaque offre : la React Step reconnaît l'offre qui la clôt
+ *     (`end_react_step`) par lui, jamais par une position ni un libellé.
  */
 
 import { dieId } from './board-die.js';
@@ -82,8 +84,8 @@ export function readBoard(data) {
         activeSeat: projection.activeSeat ?? null,
         awaiting: projection.awaiting ?? null,
         legalActions: list(projection.legalActions).filter((offer) => typeof offer?.id === 'string' && offer.id !== '')
-            .map((offer) => ({ id: offer.id, label: offer.label ?? null, rule: offer.rule ?? null,
-                designates: list(offer.designates).filter((one) => typeof one === 'string') })),
+            .map((offer) => ({ id: offer.id, kind: offer.kind ?? null, label: offer.label ?? null,
+                rule: offer.rule ?? null, designates: list(offer.designates).filter((one) => typeof one === 'string') })),
         step: projection.step ?? null,
         overtime: state.overtime ?? null,
         attack: attackOf(state.attack),

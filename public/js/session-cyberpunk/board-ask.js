@@ -16,6 +16,10 @@
  *
  * E9/5.10 (le Steal, B8) : la demande `steal` posée au siège qui regarde porte la même boîte (`board-steal.js`), le
  * bouton étant l'offre du Gig choisi.
+ *
+ * E9/5.11 (la React Step) : la demande `react` posée au siège qui regarde porte la même boîte (`board-react.js`),
+ * l'attaque servie et le bouton de l'offre qui la clôt ; posée à l'autre siège, la barre « En attente de
+ * l'adversaire · … » du kit.
  */
 
 import { escape, say } from './board-html.js';
@@ -23,6 +27,7 @@ import { sideOf } from './board-read.js';
 import { questionOf, waitOf } from './board-setup.js';
 import { rollInAskHtml } from './board-roll-in.js';
 import { stealAskHtml } from './board-steal.js';
+import { reactAskHtml } from './board-react.js';
 
 /** Les boutons d'une question : un par offre servie, `data-action` portant son identifiant tel quel. */
 export function actionButtonsHtml(actions, cls) {
@@ -51,8 +56,9 @@ function setupHtml(model, t) {
  * @param {object} model
  * @param {object} t
  * @param {string|null} picked l'offre du dé choisi au roll in ou au Steal (un identifiant servi), ou `null`
+ * @param {object} cards le catalogue des cartes du gabarit (les noms de l'attaque de la React Step)
  */
-export function askHtml(model, t, picked = null) {
+export function askHtml(model, t, picked = null, cards = {}) {
     if (model.result) {
         const winner = Number.isInteger(model.result.winner) ? sideOf(model, model.result.winner) : null;
 
@@ -67,5 +73,5 @@ export function askHtml(model, t, picked = null) {
 
     return `<p class="cp-side__mono is-answer" data-ask-kind="${escape(model.awaiting.kind ?? '')}">`
         + `${escape(model.awaiting.label ?? model.awaiting.kind ?? '')}${rule}</p><p>${who}</p>${setupHtml(model, t)}`
-        + rollInAskHtml(model, t, picked) + stealAskHtml(model, t, picked);
+        + rollInAskHtml(model, t, picked) + stealAskHtml(model, t, picked) + reactAskHtml(model, { t, cards });
 }

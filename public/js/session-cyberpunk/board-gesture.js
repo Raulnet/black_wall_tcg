@@ -44,13 +44,17 @@
  *
  * E9/5.10 (la séquence B8, attaquer un Gig) : la déclaration sur un Gig area (la même famille), puis l'ouverture du Steal
  * Step, les Gigs offerts au vol et le vol, joués par `board-gesture-steal.js`, à qui ce module passe aussi la couche.
+ *
+ * E9/5.11 (la React Step) : son ouverture, la barre d'attente de l'adversaire, la demande posée au joueur et la
+ * clôture, joués par `board-gesture-react.js`, à qui ce module passe aussi la couche.
  */
 
 import { plain, say } from './board-html.js';
 import { sideOf } from './board-read.js';
 import { rollsOf } from './board-setup.js';
 import { drawnOf, readiedOf, rolledOf } from './board-roll-in.js';
-import { declare, fight, react, settleArrow } from './board-gesture-attack.js';
+import { declare, fight, settleArrow } from './board-gesture-attack.js';
+import { offerReact as offerReactOf, reactEnd, reactOpen } from './board-gesture-react.js';
 import { offerSteal as offerStealOf, steal, stealOpen } from './board-gesture-steal.js';
 
 const anim = () => window.CpAnim ?? null;
@@ -502,7 +506,9 @@ export async function playGesture(gesture, root, model, ctx, kept = null) {
         case 'attack':
             return declare(A, root, model, gesture, ctx);
         case 'react':
-            return react(A, root, ctx);
+            return reactOpen(A, root, model, gesture, ctx);
+        case 'reactEnd':
+            return reactEnd(A, root, model, gesture, kept);
         case 'fight':
             return fight(A, root, model, gesture, kept, ctx);
         case 'stealOpen':
@@ -551,6 +557,26 @@ export function offerSteal(root, gigs, ctx) {
     }
 
     return offerStealOf(A, root, gigs, ctx);
+}
+
+/**
+ * La React Step posée au joueur (6.16) : l'étape, la flèche de l'attaque servie, puis ce que les autres réponses
+ * servies désignent s'entoure. Sans la couche, ils s'entourent sans geste.
+ *
+ * @param {HTMLElement} root
+ * @param {object} model
+ * @param {HTMLElement[]} responders
+ * @param {{t: object}} ctx
+ */
+export function offerReact(root, model, responders, ctx) {
+    const A = anim();
+    if (!A) {
+        responders.forEach((one) => one.classList.add('ca-offer'));
+
+        return Promise.resolve();
+    }
+
+    return offerReactOf(A, root, model, responders, ctx);
 }
 
 /** Le dé choisi (un dé du roll in, un Gig du Steal) passe au jaune, les autres restent entourés (`pick()`). */
