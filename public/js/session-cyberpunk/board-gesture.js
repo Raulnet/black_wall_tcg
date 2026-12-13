@@ -27,6 +27,10 @@
  * E9/5.5 (la séquence B4, Sell for Turn) : la réponse qui a vendu une carte (`step.sold`, `board-sell.js`) — la carte
  * part de la main du vendeur, se montre au centre, puis se pose sur la carte peinte face visible dans son Eddies area
  * (ADR 0667), et le nombre d'Eddies servi bat une fois.
+ *
+ * E9/5.7 (la séquence B3, jouer une Unit) : la réponse qui a joué une Unit (`step.played`, `board-unit.js`) — la Unit
+ * part de la main, se montre au centre pendant que les cartes servies dans `paid` se couchent, puis se pose sur son
+ * emplacement peint du field, où sa marque de Lag servie entre.
  */
 
 import { plain, say } from './board-html.js';
@@ -280,6 +284,62 @@ async function sell(A, root, model, gesture, ctx) {
     }
 }
 
+/**
+ * Le paiement servi (`paid`), joué pendant la tenue au centre (`during: pay` du kit) : les emplacements qui ont payé,
+ * peints dépensés dans l'état d'après, se redressent le temps du vol puis se couchent en lot ; le nombre d'Eddies servi
+ * bat une fois. Rend le geste du paiement, à jouer pendant la tenue.
+ */
+function pay(A, root, model, side, paid) {
+    const spots = paid.map((id) => spotOf(root, model, id)).filter((spot) => spot?.classList.contains('is-spent'));
+    spots.forEach((spot) => spot.classList.remove('is-spent'));
+
+    return async () => {
+        await A.spend(spots, true);
+        const sum = zone(root, `${side}-eddies`)?.querySelector('.cp-eddies__sum b');
+        if (sum && spots.length > 0) {
+            await A.count(sum, sum.textContent);
+        }
+    };
+}
+
+/**
+ * B3 — jouer une Unit, par le chemin montré (§6 bis) : la Unit quitte la main, se montre au centre sous « Unit · N €$ »
+ * le temps de la lire, le coût se paie pendant cette tenue (les cartes que le pas nomme dans `paid`), puis elle se pose
+ * sur l'emplacement peint du field ; sa marque de Lag, peinte d'après `board`, entre ensuite (primitive 21). Celle du
+ * CPU part de dos et se retourne en route : sa main est cachée.
+ */
+async function unit(A, root, model, gesture, ctx) {
+    const side = gesture.seat === null ? null : sideOf(model, gesture.seat);
+    const card = side ? zone(root, `${side}-field`)?.querySelector(`.cp-card[data-id="${CSS.escape(gesture.card)}"]`)
+        : null;
+    const spot = card?.closest('.cp-spot');
+    if (!card || !spot) {
+        return;
+    }
+    const from = handRect(A, root, side, card);
+    const center = A.center(card);
+    const spend = pay(A, root, model, side, gesture.paid);
+    spot.classList.add('cp-landing');
+    const ghost = side === 'p1' ? A.ghost(card, from, root) : A.ghost(A.backHtml(false), from, card);
+    ghost.classList.add('ca-shown');
+    try {
+        await A.fly(ghost, from, center, A.t(root, '--ca-t-move'), side === 'p1' ? null : card.cloneNode(true));
+        const tag = A.frag(`<span class="ca-say">${say(ctx.t, 'gesture.unit', { n: gesture.paid.length })}</span>`);
+        ghost.appendChild(tag);
+        await Promise.all([A.wait(A.hold(root)), spend()]);
+        tag.remove();
+        await A.fly(ghost, center, A.rect(card), A.t(root, '--ca-t-move'));
+    } finally {
+        ghost.remove();
+        spot.classList.remove('cp-landing');
+    }
+    const lag = spot.querySelector(':scope > .cp-marks > .cp-mark--lag');
+    if (lag) {
+        await A.anim(lag, [{ opacity: 0, transform: 'translateY(-8px) scale(1.3)' }, { opacity: 1, transform: 'none' }],
+            A.t(root, '--ca-t-mark'));
+    }
+}
+
 /** Les gestes de B2, le plateau déjà peint dans l'état d'après. */
 function turnGesture(A, root, model, gesture, ctx) {
     const side = gesture.seat === null ? null : sideOf(model, gesture.seat);
@@ -334,6 +394,8 @@ export async function playGesture(gesture, root, model, ctx) {
             return end(A, root, side, gesture);
         case 'sell':
             return sell(A, root, model, gesture, ctx);
+        case 'unit':
+            return unit(A, root, model, gesture, ctx);
         default:
             return turnGesture(A, root, model, gesture, ctx);
     }
