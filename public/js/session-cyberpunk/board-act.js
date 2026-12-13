@@ -9,8 +9,12 @@
  *
  * E9/5.13 (le refus, B9) : `refusalHtml()` écrit ce que la page affiche d'un refus — le message servi, échappé, puis
  * le numéro de règle servi s'il y en a un, dans le `pf-rule` de l'épreuve. Rien n'est ajouté ni retiré : un `409` ou un
- * `403` ne portent pas de règle, ils n'en affichent pas. Une erreur RÉSEAU (le `fetch` qui lève) n'est pas une réponse
- * et n'est pas lue ici : `sendAction()` la laisse remonter.
+ * `403` ne portent pas de règle, ils n'en affichent pas.
+ *
+ * E9/5.20 (l'envoi qui n'aboutit pas) : une erreur RÉSEAU — le `fetch` qui lève, réseau coupé ou requête avortée —
+ * n'est pas une réponse : `sendAction()` la rend comme une troisième issue, `{ok: false, unreached: true}`, sans
+ * message ni règle (le serveur n'a rien écrit), pour que la page la dise par son propre texte et rende la main. Elle
+ * ne la rejoue pas.
  */
 
 import { escape } from './board-html.js';
@@ -26,7 +30,8 @@ export function actionBody(seq, actionId) {
 }
 
 /**
- * La lecture d'une réponse de `/action` : `{ok: true}` ou `{ok: false, message, code, rule}`.
+ * La lecture d'une réponse de `/action` : `{ok: true}` ou `{ok: false, message, code, rule}`. L'envoi qui n'a reçu
+ * aucune réponse ne passe pas par ici (`UNREACHED`).
  *
  * @param {number} status
  * @param {object|null} body
@@ -45,8 +50,11 @@ export function readAnswer(status, body) {
     };
 }
 
+/** L'issue d'un envoi qui n'a reçu aucune réponse : rien de servi, donc ni message, ni code, ni règle. */
+export const UNREACHED = Object.freeze({ ok: false, unreached: true, message: null, code: null, rule: null });
+
 /**
- * Envoie une réponse et rend sa lecture.
+ * Envoie une réponse et rend sa lecture ; une requête qui n'aboutit pas rend `UNREACHED`.
  *
  * @param {string} url l'adresse de `/action` que le gabarit sert
  * @param {number} seq
@@ -54,11 +62,16 @@ export function readAnswer(status, body) {
  * @param {typeof fetch} fetchImpl
  */
 export async function sendAction(url, seq, actionId, fetchImpl = fetch) {
-    const response = await fetchImpl(url, {
-        method: 'POST',
-        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-        body: actionBody(seq, actionId),
-    });
+    let response;
+    try {
+        response = await fetchImpl(url, {
+            method: 'POST',
+            headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+            body: actionBody(seq, actionId),
+        });
+    } catch {
+        return UNREACHED;
+    }
     let body = null;
     try {
         body = await response.json();

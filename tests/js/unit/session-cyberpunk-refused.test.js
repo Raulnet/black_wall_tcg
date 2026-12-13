@@ -5,8 +5,8 @@
  * compte sans siège, le `400` d'un corps illisible, et une réponse sans corps JSON.
  *
  * On éprouve que le message affiché est celui du serveur, mot pour mot, que la règle n'est écrite que si elle est
- * servie, que tout est échappé, et qu'une erreur réseau n'est pas déguisée en refus : `sendAction()` la laisse
- * remonter.
+ * servie, que tout est échappé, et qu'une erreur réseau n'est pas déguisée en refus : `sendAction()` la rend comme une
+ * issue à part, sans message ni règle (E9/5.20, `session-cyberpunk-unreached.test.js`).
  */
 
 import test from 'node:test';
@@ -77,9 +77,10 @@ test('sendAction : un 422 se lit comme un refus, une page HTML d\'erreur comme s
         { ok: false, message: 'HTTP 500', code: null, rule: null });
 });
 
-test('sendAction : une erreur réseau n\'est pas une réponse, elle remonte telle quelle', async () => {
+test('sendAction : une erreur réseau n\'est pas une réponse, ni un refus servi : aucun message, aucune règle', async () => {
     const offline = async () => {
         throw new TypeError('Failed to fetch');
     };
-    await assert.rejects(sendAction('/api/sessions/7/action', 15, 'pass_turn', offline), TypeError);
+    assert.deepEqual(await sendAction('/api/sessions/7/action', 15, 'pass_turn', offline),
+        { ok: false, unreached: true, message: null, code: null, rule: null });
 });

@@ -84,6 +84,13 @@
  * une Unit, un Gear) part de ce point, d'un seul trajet, sans passer par le centre (`dragged()`). Un refus rend la carte à
  * sa place dans la main avant de la secouer.
  *
+ * E9/5.20 (l'envoi qui n'aboutit pas) : un `POST /action`, un `POST /advance` ou un `GET /state` qui ne reçoit aucune
+ * réponse (réseau coupé, requête avortée) se dit sur la ligne du refus par un texte du gabarit, sans règle
+ * (`board-unreached.js`) ; ce que l'envoi avait éteint se rallume, la carte lâchée revient dans la main, et l'écran
+ * reste celui du dernier état servi. Rien n'est rejoué : une réponse se rejoue par le même geste — si elle avait
+ * abouti sans que sa réponse arrive, le serveur refuse le rang périmé (`409`) et la page relit l'état servi, le chemin de
+ * la 5.13 —, une lecture arrêtée se relance par le bouton « Reprendre » que la ligne porte alors.
+ *
  * Ce qu'il ne fait pas encore, et que les fiches suivantes de E9 apportent : les autres gestes du tour (un pas sans geste
  * dessiné se peint par le simple repeint de l'état servi), concéder, les fenêtres du trash, du détail, des touches, le
  * journal.
@@ -104,6 +111,7 @@ import { closeModal, closeMulligan, offerDice, offerReact, offerSteal, openModal
     refuse, returnHand, stepToken } from './board-gesture.js';
 import { rollInOf, turnGestureOf } from './board-roll-in.js';
 import { refusalHtml, sendAction } from './board-act.js';
+import { disarm, rearm, sayUnreached } from './board-unreached.js';
 import { stepReader } from './board-advance.js';
 import { endGestureOf, endHtml } from './board-end.js';
 import { sellGestureOf } from './board-sell.js';
@@ -182,7 +190,12 @@ let drop = null;
 async function read() {
     const sequence = new URLSearchParams(window.location.search).get('sequence');
     const url = root.dataset.stateUrl + (sequence === null ? '' : `?sequence=${encodeURIComponent(sequence)}`);
-    const response = await fetch(url, { headers: { Accept: 'application/json' } });
+    let response;
+    try {
+        response = await fetch(url, { headers: { Accept: 'application/json' } });
+    } catch {
+        throw Object.assign(new Error('unreached'), { unreached: true });
+    }
     const body = await response.json();
     const model = response.ok ? readBoard(body.data) : null;
     if (!model) {
@@ -244,7 +257,9 @@ async function advance() {
     const issue = await reader.run(current);
     root.dataset.reading = 'false';
     current = issue.model;
-    if (issue.error !== undefined) {
+    if (issue.unreached) {
+        sayUnreached(root, ctx.t, true);
+    } else if (issue.error !== undefined) {
         failed(issue.error);
     } else if (issue.stalled) {
         failed(plain(ctx.t, 'board.stalled', { sequence: String(current.sequence ?? '') }));
@@ -253,7 +268,7 @@ async function advance() {
 
 /**
  * Lit `/state`, peint, joue le geste que le pas servi nomme, lit les pas que la partie fait seule, puis ouvre la
- * fenêtre du mulligan s'il est demandé.
+ * fenêtre du mulligan s'il est demandé. Rend `false` si l'état n'a pas pu être lu (l'écran garde le dernier peint).
  */
 async function refresh() {
     try {
@@ -274,8 +289,16 @@ async function refresh() {
             await answerReact();
         }
         root.dataset.painted = 'true';
+
+        return true;
     } catch (failure) {
-        failed(failure.message);
+        if (failure.unreached) {
+            sayUnreached(root, ctx.t, true);
+        } else {
+            failed(failure.message);
+        }
+
+        return false;
     }
 }
 
@@ -357,6 +380,7 @@ async function refused(result, source) {
     const line = root.querySelector('[data-refused]');
     if (line) {
         line.innerHTML = html;
+        delete line.dataset.unreached;
         line.hidden = false;
     }
     await refuse(source, html);
@@ -365,7 +389,8 @@ async function refused(result, source) {
 /**
  * Une réponse : un identifiant servi (un bouton, une entrée du menu, une destination du glisser), envoyé tel quel au
  * rang peint ; puis la page relit l'état et le lecteur de pas reprend. `source` est ce qui l'a envoyée, où un refus se
- * dit ; `held`, pour un dépôt, la carte de la main masquée et son point de lâcher.
+ * dit ; `held`, pour un dépôt, la carte de la main masquée et son point de lâcher. Un envoi qui n'aboutit pas, ou une
+ * relecture qui n'aboutit pas après lui, rend la main sur l'écran peint (E9/5.20).
  */
 async function send(actionId, source, held = null) {
     if (sending || !current || !live) {
@@ -375,12 +400,18 @@ async function send(actionId, source, held = null) {
     }
     sending = true;
     drop = held ? { actionId, from: held.from } : null;
-    root.querySelectorAll('[data-action]').forEach((one) => { one.disabled = true; });
-    const line = root.querySelector('[data-refused]');
-    if (line) {
-        line.hidden = true;
-    }
+    const lit = disarm(root);
+    hideLine();
     const result = await sendAction(root.dataset.actionUrl, current.sequence, actionId);
+    if (result.unreached) {
+        drop = null;
+        held?.hand?.classList.remove('cp-landing');
+        sayUnreached(root, ctx.t, false);
+        rearm(lit);
+        sending = false;
+
+        return;
+    }
     if (!result.ok) {
         drop = null;
         held?.hand?.classList.remove('cp-landing');
@@ -391,6 +422,31 @@ async function send(actionId, source, held = null) {
             await returnHand(root);
         }
     }
+    root.dataset.painted = 'false';
+    if (!await refresh()) {
+        drop = null;
+        held?.hand?.classList.remove('cp-landing');
+        rearm(lit);
+    }
+    sending = false;
+}
+
+/** La ligne du refus retirée, au départ d'un envoi ou d'une relecture. */
+function hideLine() {
+    const line = root.querySelector('[data-refused]');
+    if (line) {
+        line.hidden = true;
+        delete line.dataset.unreached;
+    }
+}
+
+/** « Reprendre » (E9/5.20) : le joueur relance la lecture qu'une panne a arrêtée — `/state`, puis le lecteur de pas. */
+async function resume() {
+    if (sending || reader.busy()) {
+        return;
+    }
+    sending = true;
+    hideLine();
     root.dataset.painted = 'false';
     await refresh();
     sending = false;
@@ -438,6 +494,11 @@ if (root) {
             if (event.target.closest('[data-detail-close]') || event.target.matches('[data-detail]')) {
                 closeInfo();
             }
+
+            return;
+        }
+        if (event.target.closest('[data-resume]')) {
+            resume();
 
             return;
         }

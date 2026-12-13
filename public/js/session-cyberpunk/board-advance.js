@@ -14,7 +14,9 @@
  *
  * Il s'arrête sur trois choses, et le dit : une demande au siège qui regarde ou la partie finie (`stopped`), un refus du
  * serveur, son message tel qu'il l'a écrit (`error`), et un serveur qui ne fait plus avancer la partie — le même rang
- * rendu sans demande ni fin (`stalled`), le garde-fou contre une boucle sans fin. `step: null` n'est pas une erreur
+ * rendu sans demande ni fin (`stalled`), le garde-fou contre une boucle sans fin. E9/5.20 : une quatrième, un pas
+ * demandé qui n'a reçu aucune réponse (`unreached`, le `fetch` qui lève) — le lecteur s'arrête sur le dernier état
+ * peint et ne redemande rien de lui-même ; la page le dit et le joueur le relance. `step: null` n'est pas une erreur
  * (ADR 0089) : il arrête le lecteur, et n'est un blocage que si rien ne l'explique.
  *
  * Aucune interrogation de `/state` : chaque état vient de la réponse au pas qui l'a écrit.
@@ -36,7 +38,8 @@ export function mayAdvance(model) {
 }
 
 /**
- * La lecture d'une réponse de `/advance` : `{ok: true, model, stepped}` ou `{ok: false, message}`.
+ * La lecture d'une réponse de `/advance` : `{ok: true, model, stepped}` ou `{ok: false, message}` ; un pas qui n'a reçu
+ * aucune réponse ne passe pas par ici (`{ok: false, unreached: true}`, `requestStep()`).
  *
  * @param {number} status
  * @param {object|null} body
@@ -57,18 +60,23 @@ export function readAdvance(status, body) {
 }
 
 /**
- * Un pas demandé au rang peint.
+ * Un pas demandé au rang peint ; une requête qui n'aboutit pas rend `{ok: false, unreached: true}`.
  *
  * @param {string} url l'adresse de `/advance` que le gabarit sert
  * @param {number} seq
  * @param {typeof fetch} fetchImpl
  */
 export async function requestStep(url, seq, fetchImpl = fetch) {
-    const response = await fetchImpl(url, {
-        method: 'POST',
-        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-        body: JSON.stringify({ seq }),
-    });
+    let response;
+    try {
+        response = await fetchImpl(url, {
+            method: 'POST',
+            headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+            body: JSON.stringify({ seq }),
+        });
+    } catch {
+        return { ok: false, unreached: true };
+    }
     let body = null;
     try {
         body = await response.json();
@@ -95,6 +103,9 @@ export function stepReader({ url, show, token = () => MUTE, fetchImpl = fetch, l
     /** Un pas : demandé, puis peint sous son jeton. Rend l'issue, ou le nouvel état. */
     async function once(model) {
         const answer = await requestStep(url, model.sequence, fetchImpl);
+        if (answer.unreached) {
+            return { model, unreached: true };
+        }
         if (!answer.ok) {
             return { model, error: answer.message };
         }
@@ -120,7 +131,7 @@ export function stepReader({ url, show, token = () => MUTE, fetchImpl = fetch, l
          * Lit les pas à partir d'un état déjà peint, jusqu'à l'arrêt.
          *
          * @param {object} start
-         * @returns {Promise<{model: object, steps: number, error?: string, stalled?: boolean}>}
+         * @returns {Promise<{model: object, steps: number, error?: string, stalled?: boolean, unreached?: boolean}>}
          */
         async run(start) {
             let model = start;
@@ -129,7 +140,7 @@ export function stepReader({ url, show, token = () => MUTE, fetchImpl = fetch, l
                     return { model, steps };
                 }
                 const issue = await once(model);
-                if (issue.error !== undefined || issue.stalled || issue.stopped) {
+                if (issue.error !== undefined || issue.stalled || issue.stopped || issue.unreached) {
                     return { ...issue, steps: steps + (issue.model === model ? 0 : 1) };
                 }
                 model = issue.model;

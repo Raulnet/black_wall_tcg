@@ -48,6 +48,9 @@
     rien), la fenêtre du détail d'une carte (`data-modal="detail"`, vide tant qu'« Info » n'est pas choisi) et leurs
     textes.
 
+    E9/5.20 (l'envoi qui n'aboutit pas) : le texte d'un envoi ou d'une lecture qui n'a reçu aucune réponse, écrit sur la
+    ligne du refus sans règle, et le libellé du bouton « Reprendre » que cette ligne porte quand une lecture est arrêtée.
+
     E9/5.12 (passer le tour, B10) : la touche du bouton « Passer le tour » (`P`) et le texte du kit sur une carte dont
     un déclencheur de fin de tour s'illumine ; le libellé du bouton est celui que le serveur sert.
 #}
@@ -78,6 +81,8 @@
     {% set texts = {
         'board.error': "Le plateau n'a pas pu lire l'état de la partie.",
         'board.stalled': "La partie n'avance plus : le rang {sequence} est revenu sans demande ni fin.",
+        'board.unreached': "Le serveur n'a pas répondu : l'écran montre le dernier état servi, rien n'a été rejoué.",
+        'board.resume': 'Reprendre',
         'board.aria': 'Plateau de la partie',
         'tools.aria': 'Outils de la partie',
         'tools.label': 'outils',

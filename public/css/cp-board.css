@@ -165,6 +165,12 @@
     max-width: 70%; margin: 0; padding: 10px 14px; border: 1px solid var(--cp-opp); background: var(--cp-surface-2);
     color: var(--cp-ink); font: 500 13px/1.4 var(--f-mono) }
 
+/* L'envoi qui n'aboutit pas (E9/5.20) : le bouton « Reprendre » que la ligne du refus porte quand une lecture est
+ * arrêtée. Le kit ne montre pas cette panne ; le bouton de la Demande (`.cp-ask__btn`) est une boîte de 44 px en
+ * `display: flex`, faite pour une colonne, et casserait la ligne : un bouton de texte, aux couleurs de la ligne. */
+.cp-game .cp-board-resume { margin-left: 10px; padding: 2px 10px; border: 1px solid var(--cp-ink); background: none;
+    color: var(--cp-ink); font: inherit; text-transform: uppercase; cursor: pointer }
+
 /* 6. La fin de partie (E9/5.14). L'écran de fin est la bannière de l'épreuve (`.ca-banner` de la couche, qui reste) :
  * son emplacement ne fait aucune boîte (l'aire de jeu est une colonne flexible, un enfant vide y ajouterait un écart),
  * et la bannière se place sur l'aire de jeu comme celle que la couche pose.
