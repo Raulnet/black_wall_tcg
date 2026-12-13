@@ -37,6 +37,9 @@
  * porte de `CpPlay` ; son contenu, `board-menu.js`). Une entrée choisie part par le même envoi qu'un bouton (`send`) ;
  * « Info » ouvre la fenêtre du détail (`board-detail.js`), fermée par Échap, sa croix ou un clic sur le voile.
  *
+ * E9/5.5 (Sell for Turn, B4) : la réponse qui a vendu une carte joue son geste (`board-sell.js`) — la carte de la main
+ * aux Eddies, face visible, le nombre d'Eddies servi.
+ *
  * Ce qu'il ne fait pas encore, et que les fiches suivantes de E9 apportent : les autres gestes du tour (un pas sans geste
  * dessiné se peint par le simple repeint de l'état servi), concéder, les fenêtres du trash, du détail, des touches, le
  * journal.
@@ -59,6 +62,7 @@ import { rollInOf, turnGestureOf } from './board-roll-in.js';
 import { sendAction } from './board-act.js';
 import { stepReader } from './board-advance.js';
 import { endGestureOf, endHtml } from './board-end.js';
+import { sellGestureOf } from './board-sell.js';
 import { instanceOf } from './board-menu.js';
 import { bindMenu } from './board-play.js';
 import { detailHtml } from './board-detail.js';
@@ -134,7 +138,8 @@ async function show(model) {
     current = model;
     picked = null;
     paint(current, ctx);
-    const gesture = gestureOf(current.step) ?? endGestureOf(current.step) ?? turnGestureOf(current.step);
+    const gesture = gestureOf(current.step) ?? endGestureOf(current.step) ?? turnGestureOf(current.step)
+        ?? sellGestureOf(current.step);
     root.dataset.gesture = gesture?.name ?? '';
     await playGesture(gesture, root, current, ctx);
 }

@@ -23,9 +23,13 @@
  * et cause sont ceux de l'écran de fin DÉJÀ PEINT (`board-end.js`, depuis `state.result`), masqué le temps du geste ;
  * la bannière jouée s'efface sur lui. Le dé volé n'est pas rendu à son propriétaire : l'état servi le garde où il est
  * (fiche 5.14, « Question de forme »).
+ *
+ * E9/5.5 (la séquence B4, Sell for Turn) : la réponse qui a vendu une carte (`step.sold`, `board-sell.js`) — la carte
+ * part de la main du vendeur, se montre au centre, puis se pose sur la carte peinte face visible dans son Eddies area
+ * (ADR 0667), et le nombre d'Eddies servi bat une fois.
  */
 
-import { plain } from './board-html.js';
+import { plain, say } from './board-html.js';
 import { sideOf } from './board-read.js';
 import { rollsOf } from './board-setup.js';
 import { drawnOf, readiedOf, rolledOf } from './board-roll-in.js';
@@ -224,6 +228,58 @@ async function end(A, root, side, gesture) {
     }
 }
 
+/** D'où part la carte vendue : la dernière pièce de la main peinte du vendeur, ou la main elle-même si elle est vide. */
+function handRect(A, root, side, card) {
+    const hand = zone(root, `${side}-hand`);
+    const pieces = hand?.querySelectorAll(side === 'p1' ? '.cp-hcard .cp-card' : '.cp-back') ?? [];
+    const last = pieces[pieces.length - 1] ?? null;
+    if (last) {
+        return A.rect(last);
+    }
+    const box = A.rect(hand ?? card);
+    const size = A.rect(card);
+
+    return { left: box.left + box.width / 2 - size.width / 2, top: box.top + box.height / 2 - size.height / 2,
+        width: size.width, height: size.height };
+}
+
+/**
+ * B4 — Sell for Turn, par le chemin montré (§6 bis) : la carte vendue quitte la main, se montre au centre de la table
+ * le temps de la lire (6, « Sell for Turn »), puis se pose dans l'Eddies area du vendeur, sur la carte peinte FACE
+ * VISIBLE (ADR 0667 — le kit la retourne en route, l'ADR la garde visible jusqu'à la fin du tour) ; le nombre d'Eddies
+ * servi bat une fois. Celle du CPU part de dos et se retourne en route : sa main est cachée.
+ */
+async function sell(A, root, model, gesture, ctx) {
+    const side = gesture.seat === null ? null : sideOf(model, gesture.seat);
+    const eddies = side ? zone(root, `${side}-eddies`) : null;
+    const card = eddies?.querySelector(`.cp-card[data-id="${CSS.escape(gesture.card)}"]`) ?? null;
+    const spot = card?.closest('.cp-spot');
+    if (!card || !spot) {
+        return;
+    }
+    const from = handRect(A, root, side, card);
+    const center = A.center(card);
+    spot.classList.add('cp-landing');
+    const face = card.cloneNode(true);
+    const ghost = side === 'p1' ? A.ghost(card, from, root) : A.ghost(A.backHtml(false), from, card);
+    ghost.classList.add('ca-shown');
+    try {
+        await A.fly(ghost, from, center, A.t(root, '--ca-t-move'), side === 'p1' ? null : face);
+        const tag = A.frag(`<span class="ca-say">${say(ctx.t, 'gesture.sell')}</span>`);
+        ghost.appendChild(tag);
+        await A.wait(A.hold(root));
+        tag.remove();
+        await A.fly(ghost, center, A.rect(card), A.t(root, '--ca-t-move'));
+    } finally {
+        ghost.remove();
+        spot.classList.remove('cp-landing');
+    }
+    const sum = eddies.querySelector('.cp-eddies__sum b');
+    if (sum) {
+        await A.count(sum, sum.textContent);
+    }
+}
+
 /** Les gestes de B2, le plateau déjà peint dans l'état d'après. */
 function turnGesture(A, root, model, gesture, ctx) {
     const side = gesture.seat === null ? null : sideOf(model, gesture.seat);
@@ -276,6 +332,8 @@ export async function playGesture(gesture, root, model, ctx) {
             return side ? banner(A, root, plain(ctx.t, `banner.${gesture.step.actionId}_${side}`), '') : undefined;
         case 'end':
             return end(A, root, side, gesture);
+        case 'sell':
+            return sell(A, root, model, gesture, ctx);
         default:
             return turnGesture(A, root, model, gesture, ctx);
     }
