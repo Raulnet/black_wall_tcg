@@ -14,7 +14,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E5 | un deck de Cyberpunk TCG s'analyse hors ligne : ses KPI, chacun fondé sur une règle du jeu, se calculent à l'import, se situent dans la ligne de base du corpus de decks et se lisent dans son constructeur. | 28/28 | [README](cyberpunk/E5-analyse-de-deck/README.md) |
 | E6 | l'analyse d'un deck Cyberpunk se lit, d'après le design déposé, sur la fiche du deck et dans le tiroir de son constructeur. | 12/12 | [README](cyberpunk/E6-design-de-l-analyse/README.md) |
 | E7 | les interactions d'un deck Cyberpunk se lisent en trois vues : la liste offre / demande, une matrice cartes × clefs, un Sankey cartes → clef → cartes. | 7/8 | [README](cyberpunk/E7-vues-des-interactions/README.md) |
-| E8 | une partie de Cyberpunk TCG à deux joueurs se démarre sur deux listes de decks importées, puis se joue CPU contre CPU de la mise en place à la victoire, avec un état sérialisé et versionné. | 62/64 | [README](cyberpunk/E8-moteur/README.md) |
+| E8 | une partie de Cyberpunk TCG à deux joueurs se démarre sur deux listes de decks importées, puis se joue CPU contre CPU de la mise en place à la victoire, avec un état sérialisé et versionné. | 64/64 | [README](cyberpunk/E8-moteur/README.md) |
 | E9 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session du Core. | 26/32 | [README](cyberpunk/E9-plateau/README.md) |
 | E11 | le moteur de Cyberpunk TCG est réécrit en Rust, action par action dans l'ordre d'une partie, chaque action prouvée identique à l'octet au moteur PHP, jusqu'à jouer une partie entière CPU contre CPU sans PHP. | 1/46 | [README](cyberpunk/E11-moteur-rust/README.md) |
 
@@ -186,8 +186,8 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [2.23.8](cyberpunk/E8-moteur/2.23.8-spend-a-rival-unit-offre-toute-unit-rivale.md) — « Spend a rival Unit » offre toute Unit rivale · V2
 - [x] [2.23.9](cyberpunk/E8-moteur/2.23.9-une-legend-sur-le-field-est-aussi-une-unit.md) — Une Legend sur le field est aussi une Unit · V2
 - [x] [2.23.10](cyberpunk/E8-moteur/2.23.10-le-quick-d-une-legend-du-legends-area-s-offre-en-react-step.md) — Le {Quick} d'une Legend du Legends area s'offre en React Step · V2
-- [ ] [2.23.11](cyberpunk/E8-moteur/2.23.11-le-quick-d-un-gear-equipe-a-une-legend-du-legends-area-s-offre-en-react-step.md) — Le {Quick} d'un Gear équipé à une Legend du Legends area s'offre en React Step · V2
-- [ ] [2.23.12](cyberpunk/E8-moteur/2.23.12-river-ward-s-active-sans-gear-jouable-en-main.md) — River Ward s'active sans Gear jouable en main · V2
+- [x] [2.23.11](cyberpunk/E8-moteur/2.23.11-le-quick-d-un-gear-equipe-a-une-legend-du-legends-area-s-offre-en-react-step.md) — Le {Quick} d'un Gear équipé à une Legend du Legends area s'offre en React Step · V2
+- [x] [2.23.12](cyberpunk/E8-moteur/2.23.12-river-ward-s-active-sans-gear-jouable-en-main.md) — River Ward s'active sans Gear jouable en main · V2
 - [x] [3.1](cyberpunk/E8-moteur/3.1-la-politique-d-aveu-de-la-mise-en-place.md) — La politique d'aveu de la mise en place · V3
 - [x] [3.2](cyberpunk/E8-moteur/3.2-la-politique-d-aveu-du-tour.md) — La politique d'aveu du tour · V3
 - [x] [3.3](cyberpunk/E8-moteur/3.3-baseline-devant-les-effets.md) — `baseline` devant les effets · V3
