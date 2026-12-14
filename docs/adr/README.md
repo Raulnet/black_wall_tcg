@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**763 ADR.**
+**764 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -769,3 +769,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0837](0837-la-touche-e-des-boutons-d-effet-et-le-libelle-espace-restent-tels-quels.md) | 2026-12-14 | acceptée | La touche `E` des boutons d'effet et le libellé « Espace » restent tels quels |
 | [0838](0838-une-legend-s-appelle-au-clic-gauche-par-une-mini-modale-sur-la-carte.md) | 2026-12-14 | remplacée par l'ADR 0839 | Une Legend s'appelle au clic gauche, par une mini-modale sur la carte |
 | [0839](0839-une-legend-s-appelle-au-clic-droit-par-la-fenetre-d-action-avec-son-bouton-et-son-prix.md) | 2026-12-14 | acceptée | Une Legend s'appelle au clic droit, par la fenêtre d'action, avec son bouton et son prix |
+| [0840](0840-ne-pas-reagir-est-une-entree-de-la-modale-de-reaction.md) | 2026-12-14 | acceptée | « Ne pas réagir » est une entrée de la modale de réaction |
