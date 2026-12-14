@@ -44,6 +44,11 @@
  * servies dans `paid` se couchent, puis s'efface ; le pas qui finit son effet (`finish_effect`, `program.to` = `trash`)
  * la fait aller du centre au trash, où l'état d'après la peint.
  *
+ * E9/5.37 (activer un effet, ligne 3.12 du document des actions) : la réponse qui a activé un effet (`step.activated`,
+ * `board-activate.js`) — la source, là où l'état d'après la peint (field, Gear équipé, Legends area), s'illumine sous
+ * « Effet », puis les cartes servies dans `paid` se couchent (la source elle-même quand son coût la dépense) ; l'effet
+ * entre ensuite dans la file, dont la source s'illumine à nouveau quand il se résout (`lightEffects()`).
+ *
  * E9/5.9 (la séquence B6, attaquer une Unit) : la déclaration, l'étape de la React Step et le Fight, joués par
  * `board-gesture-attack.js` (une famille de gestes à part, à qui ce module passe la couche : il reste sa seule porte).
  *
@@ -584,6 +589,24 @@ async function programTrash(A, root, gesture) {
 }
 
 /**
+ * Ligne 3.12 — activer un effet : « la carte s'illumine ; coût puis effet ». La source peinte (`.cp-card[data-id]` du
+ * plateau, où qu'elle soit : un Gear équipé porte son propre `data-id`) s'illumine sous l'étiquette du gabarit, puis
+ * le paiement servi se joue (`pay()`, les emplacements de `paid` peints dépensés se redressent le temps de
+ * l'illumination puis se couchent). Une source absente de la table (cachée) ne joue que le paiement.
+ */
+async function activate(A, root, model, gesture, ctx) {
+    const side = gesture.seat === null ? null : sideOf(model, gesture.seat);
+    const card = root.querySelector(`[data-k="play"] .cp-card[data-id="${CSS.escape(gesture.card)}"]`);
+    const spend = side ? pay(A, root, model, side, gesture.paid) : null;
+    if (card) {
+        await A.glow(card, say(ctx.t, 'gesture.activate'));
+    }
+    if (spend) {
+        await spend();
+    }
+}
+
+/**
  * L'entrée en overtime (E9/5.15, 2.16 · 7.2) : la bannière « OVERTIME » au centre (primitive 14), le compte des Gigs
  * que le pas révèle dessous s'il est servi ; la barre du tour porte déjà l'état allumé, peint de `state.overtime`.
  */
@@ -677,6 +700,8 @@ export async function playGesture(gesture, root, model, ctx, kept = null) {
             return program(A, root, model, gesture, ctx);
         case 'programTrash':
             return programTrash(A, root, gesture);
+        case 'activate':
+            return activate(A, root, model, gesture, ctx);
         case 'attack':
             return declare(A, root, model, gesture, ctx);
         case 'react':

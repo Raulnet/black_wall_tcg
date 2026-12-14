@@ -4,8 +4,9 @@
  * bouton d'effet, `activate` de `cyberpunk-effects`, vus du siège 0.
  *
  * On éprouve, chaque texte comparé à la clef que `/state` sert : les sous-textes de VOS GESTES (`acts.*.text`) ; un
- * bouton par effet activable (`acts.effects[]`, son libellé, son texte, sa carte entourée au clic) ; la boîte du bas
- * qui ne porte que « Terminer le tour » et Espace, sans en-tête ; la raison au survol (`cannotAttackReason.text`) ;
+ * bouton par effet activable (`acts.effects[]`, son libellé, son texte, son offre envoyée au clic — E9/5.37) ; la
+ * boîte du bas qui ne porte que « Terminer le tour » et Espace, sans en-tête ; la raison au survol
+ * (`cannotAttackReason.text`) ;
  * Espace sans effet quand une fenêtre est ouverte ou qu'un bouton a le focus, puis Espace qui termine le tour ; et les
  * pas de pioche que la page a vus passer, ajoutés au journal entre ses lignes (`step.label`).
  */
@@ -118,7 +119,7 @@ test('pass : Espace termine le tour, puis les pioches vues passer s\'ajoutent au
     await capture(page, FOLDER, '03-pioches-au-journal');
 });
 
-test('activate : un bouton par effet servi, son libellé et son texte, sa carte entourée au clic', async ({ page }) => {
+test('activate : un bouton par effet servi, son libellé et son texte, son offre envoyée au clic', async ({ page }) => {
     const id = await openPoint(page, 'cyberpunk-effects', 'activate');
     const data = await served(page, id);
     const [effect] = data.projection.acts.effects;
@@ -133,9 +134,9 @@ test('activate : un bouton par effet servi, son libellé et son texte, sa carte 
     await expect(button.locator('b')).toHaveText(effect.label);
     await expect(button.locator('small')).toHaveText(effect.text);
     await expect(button.locator('kbd')).toHaveText('E');
-    await button.click();
-    await expect(button).toHaveAttribute('aria-pressed', 'true');
-    await expect(board.locator(`.cp-card[data-id="${effect.card}"]`)).toHaveClass(/ca-offer/);
-    expect(sent).toEqual([]);
     await capture(page, FOLDER, '04-effet-spend');
+    // E9/5.37 : le bouton d'un effet envoie SON offre servie (le geste et ce qui suit sont éprouvés par
+    // `session-cyberpunk-activate.spec.js`).
+    await button.click();
+    await expect.poll(() => sent, READ).toEqual([{ seq: data.sequence, actionId: effect.id }]);
 });

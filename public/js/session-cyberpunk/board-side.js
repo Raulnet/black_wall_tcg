@@ -12,6 +12,9 @@
  *     désignent (`designatedOf()`), cherchées par leur identité servie (une carte, sa carte de main entière) ou leur
  *     place servie (le dos d'une Legend) ; un second clic les libère. Rien ne part : l'action est envoyée par le geste
  *     déjà livré (le menu de la carte, le glisser), et le repeint qui suit retire l'entourage.
+ *   - E9/5.37 : un bouton d'EFFET (`data-side-effect`, une offre `activate` servie et une seule, ADR 0827) entoure la
+ *     carte de son offre PUIS ENVOIE cette offre, telle que servie, par le même `send()` que le menu ; sa touche `E`
+ *     presse le premier (ADR 0837). Le bouton ne compose rien : son identifiant est celui de `legalActions`.
  */
 
 import { actOfKey, designatedOf } from './board-acts.js';
@@ -27,7 +30,8 @@ function readable(root, event) {
  * Branche la barre latérale sur le plateau.
  *
  * @param {HTMLElement} root `[data-cyberpunk-board]`
- * @param {{model: function(): object|null, enabled: function(): boolean}} deps `enabled()` dit que la page est au repos
+ * @param {{model: function(): object|null, enabled: function(): boolean, send: function(string, HTMLElement)}} deps
+ *     `enabled()` dit que la page est au repos ; `send(actionId, source)` envoie une offre servie
  */
 export function bindSide(root, deps) {
     function toggleLabels() {
@@ -57,6 +61,11 @@ export function bindSide(root, deps) {
         }).filter(Boolean);
         button.setAttribute('aria-pressed', String(!pressed));
         offerActs(root, els);
+        const effect = button.dataset.sideEffect ?? null;
+        const served = model.legalActions.some((offer) => offer.id === effect && offer.kind === 'activate');
+        if (!pressed && effect !== null && served) {
+            deps.send?.(effect, button);
+        }
     }
 
     return {

@@ -160,6 +160,7 @@ import { unitGestureOf } from './board-unit.js';
 import { callGestureOf } from './board-call.js';
 import { gearGestureOf } from './board-gear.js';
 import { programGestureOf, programTrashGestureOf } from './board-program.js';
+import { activateGestureOf } from './board-activate.js';
 import { attackGestureOf, fightGestureOf, reactGestureOf } from './board-attack.js';
 import { keepBefore } from './board-gesture-attack.js';
 import { stealGestureOf, stealOf, stealOpenGestureOf } from './board-steal.js';
@@ -318,7 +319,7 @@ async function show(model) {
         ?? turnGestureOf(step)
         ?? sellGestureOf(step)
         ?? unitGestureOf(step, ctx.cards) ?? callGestureOf(step) ?? gearGestureOf(step) ?? attackGestureOf(step)
-        ?? programGestureOf(step, ctx.cards) ?? programTrashGestureOf(step)
+        ?? programGestureOf(step, ctx.cards) ?? programTrashGestureOf(step) ?? activateGestureOf(step)
         ?? reactGestureOf(step) ?? fightGestureOf(step) ?? stealOpenGestureOf(step) ?? stealGestureOf(step)
         ?? reactEndGestureOf(step) ?? endTurnGestureOf(step);
     const gesture = dragged(named, step);
@@ -747,6 +748,7 @@ if (root) {
     });
     side = bindSide(root, {
         model: () => current,
+        send,
         enabled: () => !sending && !reader.busy() && current !== null && !root.dataset.modal,
     });
     bindMenu(root, {
