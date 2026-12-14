@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**754 ADR.**
+**755 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -760,3 +760,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0828](0828-la-boite-du-bas-n-a-que-terminer-le-tour-les-declenchements-passent-par-une-modale.md) | 2026-12-14 | acceptée | La boîte du bas n'a que « Terminer le tour », les déclenchements passent par une modale |
 | [0829](0829-le-kit-d-animation-cyberpunk-evolue-il-recoit-la-modale-de-reaction-en-sequence-b15.md) | 2026-12-14 | acceptée | Le kit d'animation Cyberpunk évolue : il reçoit la modale de réaction, en séquence B15 |
 | [0830](0830-le-serveur-sert-la-raison-pour-laquelle-une-unit-ne-peut-pas-attaquer.md) | 2026-12-14 | acceptée | Le serveur sert la raison pour laquelle une Unit ne peut pas attaquer |
+| [0831](0831-trois-formes-des-lectures-du-plateau-cyberpunk-restent-telles-que-livrees.md) | 2026-12-14 | acceptée | Trois formes des lectures du plateau Cyberpunk restent telles que livrées |
