@@ -259,3 +259,21 @@
 .cp-night .ca-react .cp-duel { margin: 4px 0 14px; }
 .cp-night .ca-react .cp-act.ca-act--card { grid-template-columns: 56px minmax(0, 1fr) auto; }
 .cp-night .ca-react .cp-act .cp-card { cursor: inherit; pointer-events: none; }
+
+/* ---------------------------------------------------------------- J · la fenêtre d'ajustement d'un Gig (fiche E9/3.5, ADR 0841)
+   Le Gig choisi sur la table s'ajuste dans une fenêtre de la forme de R (.cp-modal, .cp-acts, .cp-modal__row, .cp-btn) :
+   l'effet en entrée éteinte, le dé à sa valeur visée, « − » et « + » de part et d'autre (éteints à la borne), ce qui est
+   offert, puis « Annuler » et « OK ». Aucun jeton neuf : les couleurs, polices et tailles sont celles du kit. */
+.cp-game[data-modal="adjust"] .cp-modal[data-modal="adjust"] { display: flex; }
+.cp-night .cp-modal[data-modal="adjust"] { z-index: 65; }
+.cp-night .ca-adjust .cp-acts { margin-bottom: 10px; }
+.cp-night .ca-adjust .cp-act[disabled] { opacity: 1; cursor: default; }
+.cp-night .ca-adjust .cp-modal__row { align-items: center; }
+.cp-night .ca-adjust__gig { display: flex; align-items: center; gap: 12px; }
+.cp-night .ca-adjust__gig .cp-die { --ds: 56px; }
+.cp-night .ca-adjust__step { display: flex; align-items: center; gap: 12px; }
+.cp-night .ca-adjust__step .cp-btn { min-width: 64px; }
+.cp-night .ca-adjust__to { min-width: 120px; text-align: center; font: 700 22px var(--f-cond); }
+.cp-night .ca-adjust__to b { color: var(--cp-ask); }
+.cp-night .ca-adjust__to small { font: 500 13px var(--f-mono); color: var(--cp-ink-dim); }
+.cp-night .ca-adjust__offer { color: var(--cp-ink-dim); }
