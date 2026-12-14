@@ -388,10 +388,10 @@ make game-measure
 
 # Tests — always through `make`, INSIDE the php container: the host PHP has no `pdo_pgsql`, so `php bin/phpunit`
 # there is a permanent red. `SUITE=` loops on one domain; `make test` alone stays the pre-merge signal.
-make test
+make test                      # les quatre suites, un processus chacune ; un bilan par suite, sortie non nulle si l'une est rouge (ADR 0833)
 make test ARGS=tests/Plugin/Riftbound/Command/RiftboundDiscoverKeywordsCommandTest.php
 make test SUITE=engine         # un seul domaine : engine | cardast | deck | core
-make test-suites-check         # chaque test dans exactement une suite (11 839 = 5007+509+936+5387)
+make test-suites-check         # chaque test dans exactement une suite (11 989 = 5016+509+936+5528)
 make db-test                   # rebuild the test database (schema + fixtures + cards)
 
 # Les tests JAVASCRIPT — voir docs/tasks/task-17-conteneur-js-playwright.md
