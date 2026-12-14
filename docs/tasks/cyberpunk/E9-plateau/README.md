@@ -68,6 +68,7 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 | [5.32](5.32-choisir-une-cible-parmi-des-cartes.md) | Choisir une cible parmi des cartes | V5 |
 | [5.33](5.33-choisir-un-gig.md) | Choisir un Gig | V5 |
 | [5.34](5.34-choisir-un-nombre.md) | Choisir un nombre | V5 |
+| [5.34.1](5.34.1-la-modale-d-ajustement-ecrit-l-arrivee.md) | La modale d'ajustement écrit l'arrivée | V5 |
 | [5.35](5.35-choisir-une-option.md) | Choisir une option | V5 |
 | [5.36](5.36-la-fenetre-de-consultation.md) | La fenêtre de consultation | V5 |
 | [5.37](5.37-activer-un-effet.md) | Activer un effet | V5 |

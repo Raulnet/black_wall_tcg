@@ -15,7 +15,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E6 | l'analyse d'un deck Cyberpunk se lit, d'après le design déposé, sur la fiche du deck et dans le tiroir de son constructeur. | 12/12 | [README](cyberpunk/E6-design-de-l-analyse/README.md) |
 | E7 | les interactions d'un deck Cyberpunk se lisent en trois vues : la liste offre / demande, une matrice cartes × clefs, un Sankey cartes → clef → cartes. | 7/8 | [README](cyberpunk/E7-vues-des-interactions/README.md) |
 | E8 | une partie de Cyberpunk TCG à deux joueurs se démarre sur deux listes de decks importées, puis se joue CPU contre CPU de la mise en place à la victoire, avec un état sérialisé et versionné. | 64/64 | [README](cyberpunk/E8-moteur/README.md) |
-| E9 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session du Core. | 46/57 | [README](cyberpunk/E9-plateau/README.md) |
+| E9 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session du Core. | 46/58 | [README](cyberpunk/E9-plateau/README.md) |
 | E11 | le moteur de Cyberpunk TCG est réécrit en Rust, action par action dans l'ordre d'une partie, chaque action prouvée identique à l'octet au moteur PHP, jusqu'à jouer une partie entière CPU contre CPU sans PHP. | 1/46 | [README](cyberpunk/E11-moteur-rust/README.md) |
 
 ### Cyberpunk — E0 : Règlement
@@ -260,6 +260,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [5.32](cyberpunk/E9-plateau/5.32-choisir-une-cible-parmi-des-cartes.md) — Choisir une cible parmi des cartes · V5
 - [x] [5.33](cyberpunk/E9-plateau/5.33-choisir-un-gig.md) — Choisir un Gig · V5
 - [ ] [5.34](cyberpunk/E9-plateau/5.34-choisir-un-nombre.md) — Choisir un nombre · V5
+- [ ] [5.34.1](cyberpunk/E9-plateau/5.34.1-la-modale-d-ajustement-ecrit-l-arrivee.md) — La modale d'ajustement écrit l'arrivée · V5
 - [ ] [5.35](cyberpunk/E9-plateau/5.35-choisir-une-option.md) — Choisir une option · V5
 - [ ] [5.36](cyberpunk/E9-plateau/5.36-la-fenetre-de-consultation.md) — La fenêtre de consultation · V5
 - [x] [5.37](cyberpunk/E9-plateau/5.37-activer-un-effet.md) — Activer un effet · V5
