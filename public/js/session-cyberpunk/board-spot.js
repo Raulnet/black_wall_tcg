@@ -35,14 +35,22 @@ export function spotHtml(inner, spent, marks = '', title = '') {
 
 /**
  * Ce qu'une Unit dit au survol quand le plateau la sert incapable d'attaquer (`board…bodies[].cannotAttack`, E9/5.23,
- * ADR 0736) : la raison servie, sa règle (`2.6`, `9.3.1.1`), dans le texte de l'entrée éteinte de son menu ; rien
- * sinon. L'écran ne juge pas : il recopie la règle servie.
+ * ADR 0736) : depuis E9/5.25.1 (ADR 0830), la raison en mots que le plateau sert à côté
+ * (`bodies[].cannotAttackReason.text` : « LAG », « ne peut pas attaquer · Corpo Security »), recopiée telle quelle ;
+ * sans elle, la règle servie dans le texte de l'entrée éteinte du menu ; rien sans `cannotAttack`. L'écran ne juge
+ * pas : il recopie ce qui est servi.
  */
 function barredTitle(body, ctx) {
     const rule = body?.cannotAttack;
+    if (typeof rule !== 'string' || rule === '') {
+        return '';
+    }
+    const reason = body.cannotAttackReason;
+    const words = typeof reason?.text === 'string' && reason.text !== '' ? escape(reason.text)
+        : say(ctx.t, 'menu.cannot_attack', { rule });
+    const cause = typeof reason?.cause === 'string' ? ` data-cannot-attack-cause="${escape(reason.cause)}"` : '';
 
-    return typeof rule === 'string' && rule !== ''
-        ? ` title="${say(ctx.t, 'menu.cannot_attack', { rule })}" data-cannot-attack="${escape(rule)}"` : '';
+    return ` title="${words}" data-cannot-attack="${escape(rule)}"${cause}`;
 }
 
 /**

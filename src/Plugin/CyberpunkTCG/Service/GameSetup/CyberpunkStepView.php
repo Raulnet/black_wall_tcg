@@ -43,7 +43,14 @@ use App\Plugin\CyberpunkTCG\Game\Turn\TurnStep;
  * <a id="l-egalite"></a>
  * `roll_for_chooser` serves `label` (E9/4.4, ADR 0790): « Égalité · on relance » when both d20 show the same value —
  * `revealed.chooser` is `null`, nobody is asked and the next step throws again (7.5.1) —, `null` when one is higher
- * and its seat is asked (7.5.2). No other step serves `label`: the request open has its own (`awaiting.label`).
+ * and its seat is asked (7.5.2).
+ *
+ * <a id="la-pioche"></a>
+ * A step that draws serves `label` too (E9/5.25.1, ADR 0823): `shuffle_and_draw`, `mulligan_redraw`, `draw` and a
+ * `resolve_instruction` of the verb `draw` — « Pioche N », N the cards each seat of `drawn` drew (7.9.1, 7.9.3.3,
+ * 8.6.4, 11.8), the number the journal of the design target writes (« Ready Step · pioche 1 »); `null` when nothing
+ * was drawn (an empty deck) or two seats drew different counts. A count only: never a card, so the label is the same
+ * for both seats. No other step serves `label`: the request open has its own (`awaiting.label`).
  *
  * <a id="le-debut-du-tour"></a>
  * The Start Phase (E8/2.6, B2): `check_seven_gigs` serves `revealed.gigs`, the count of the turn player's Gig area
@@ -153,6 +160,9 @@ final class CyberpunkStepView
     /** [The tie of the d20](#l-egalite), in French like the setup's other labels (`RequestKind::label()`). */
     public const string TIE = 'Égalité · on relance';
 
+    /** [The label of a draw](#la-pioche), in French like the tie. */
+    public const string DRAWS = 'Pioche %d';
+
     /** The piles a `shuffle_and_draw` shuffles, in the order `SetupSteps` draws them. */
     private const array PILES = [
         [ZoneKind::Deck, 0],
@@ -174,12 +184,12 @@ final class CyberpunkStepView
             SetupStep::ShuffleAndDraw => [
                 ...$view,
                 'shuffled' => self::shuffled(self::PILES, $step->draws),
-                'drawn' => self::drawn($before, $after),
+                ...self::drawnWithLabel($before, $after),
             ],
             SetupStep::MulliganRedraw => [
                 ...$view,
                 'shuffled' => self::shuffled([[ZoneKind::Deck, (int) $step->seat]], $step->draws),
-                'drawn' => self::drawn($before, $after),
+                ...self::drawnWithLabel($before, $after),
             ],
             SetupStep::SpendLegends => [...$view, 'spent' => self::spent($before, $after)],
             SetupStep::RollForChooser => [
@@ -187,10 +197,12 @@ final class CyberpunkStepView
                 'label' => null === ($step->revealed['chooser'] ?? null) ? self::TIE : null,
             ],
             TurnStep::Ready => [...$view, 'readied' => self::readied($before, $after)],
-            TurnStep::Draw => [...$view, 'drawn' => self::drawn($before, $after)],
+            TurnStep::Draw => [...$view, ...self::drawnWithLabel($before, $after)],
             EffectStep::ResolveInstruction => [
                 ...$view,
-                'drawn' => 'draw' === ($step->revealed['verb'] ?? null) ? self::drawn($before, $after) : [],
+                ...('draw' === ($step->revealed['verb'] ?? null)
+                    ? self::drawnWithLabel($before, $after)
+                    : ['drawn' => []]),
                 ...(\in_array($step->revealed['verb'] ?? null, self::HEARD, true) ? [
                     'skipped' => self::skipped($step->skipped),
                     'pending' => self::pending($before, $after),
@@ -527,6 +539,22 @@ final class CyberpunkStepView
         }
 
         return $pending;
+    }
+
+    /**
+     * `drawn` and [its label](#la-pioche).
+     *
+     * @return array{drawn: list<array{seat: int, cards: list<string>}>, label: string|null}
+     */
+    private static function drawnWithLabel(GameState $before, GameState $after): array
+    {
+        $drawn = self::drawn($before, $after);
+        $counts = array_values(array_unique(array_map(
+            static fn (array $one): int => \count($one['cards']),
+            $drawn,
+        )));
+
+        return ['drawn' => $drawn, 'label' => 1 === \count($counts) ? sprintf(self::DRAWS, $counts[0]) : null];
     }
 
     /** @return list<array{seat: int, cards: list<string>}> */

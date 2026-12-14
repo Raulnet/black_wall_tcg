@@ -39,14 +39,15 @@ async function open(page, point) {
     return { projection, board };
 }
 
-test('main-phase : la Demande ne redit pas qui répond, le libellé servi le dit (E9/5.22, ADR 0748)', async ({ page }) => {
+test('main-phase : la Demande ne redit pas qui répond ; depuis E9/5.25.1 elle ne porte que « Terminer le tour »', async ({ page }) => {
     const { projection, board } = await open(page, 'main-phase');
     expect(projection.awaiting.label).toBe('Main Phase · à vous');
     const side = board.locator('[data-k="side"] [data-ask]');
-    await expect(side.locator('[data-ask-kind="main_phase"]')).toContainText(projection.awaiting.label);
+    // ADR 0828 : le libellé servi de la demande n'est plus écrit dans la boîte (le bandeau du tour le garde).
+    await expect(side.locator('[data-ask-kind="main_phase"]')).toHaveText('Terminer le tour Espace');
     await expect(side).not.toContainText('À vous de répondre');
     await expect(side).not.toContainText('L\'adversaire répond');
-    await expect(side.locator(':scope > p'), 'le libellé seul, sans seconde ligne').toHaveCount(1);
+    await expect(side.locator(':scope > p'), 'aucune ligne de texte').toHaveCount(0);
     await capture(page, '5.22-captures', '02-label-alone');
 });
 
@@ -80,7 +81,7 @@ test('main-phase : les Eddies prêts / total, la pastille du coût servi qui dif
     // 14 — le libellé de la demande, tel que servi, dans le bandeau et dans la Demande.
     expect(projection.awaiting.label).toBe('Main Phase · à vous');
     await expect(board.locator('[data-k="turnbar"] .cp-turnbar__state')).toHaveText(projection.awaiting.label);
-    await expect(board.locator('[data-ask] [data-ask-kind="main_phase"]')).toContainText(projection.awaiting.label);
+    await expect(board.locator('[data-ask] [data-ask-kind="main_phase"]')).not.toContainText(projection.awaiting.label);
     await capture(page, FOLDER, '14-label');
 
     // 8 — le prix d'une offre au menu : « Jouer sur le field » à son prix servi.

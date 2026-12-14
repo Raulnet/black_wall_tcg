@@ -20,7 +20,6 @@ const KINDS = {
     sell: ['sell_for_turn'],
     call: ['call_legend'],
     attack: ['attack'],
-    activate: ['activate'],
 };
 
 async function served(page, id) {
@@ -72,14 +71,18 @@ test('main-phase : les quatre zones, VOS GESTES fondés sur legalActions, les ou
             await expect(button, name).toBeDisabled();
         }
     }
-    await expect(side.locator('[data-side-act="activate"]')).toBeDisabled();
+    await expect(side.locator('[data-side-act="activate"]'), 'aucun effet servi : aucun bouton (ADR 0827)').toHaveCount(0);
     await expect(side.locator('.cp-act__used')).toHaveCount(0);
 
     const mine = data.projection.board.seats.find((seat) => seat.seat === 0);
     await expect(side.locator('[data-pay-cell="pay.eddies"] b')).toHaveText(String(mine.eddies.ready));
     await expect(side.locator('[data-pay-cell="pay.legends"] b')).toHaveText(String(mine.readyLegends));
     await expect(side.locator('[data-pay-cell="pay.payable"] b')).toHaveText(String(mine.payable));
-    await expect(side.locator('[data-side-act="attack"] small')).toHaveText('Augmented Negotiators');
+    // E9/5.25.1 (ADR 0826) : chaque sous-texte est la phrase servie (`projection.acts`), recopiée.
+    for (const name of ['play', 'sell', 'call', 'attack']) {
+        await expect(side.locator(`[data-side-act="${name}"] small`), name).toHaveText(data.projection.acts[name].text);
+    }
+    await expect(side.locator('[data-side-act="attack"] small')).toHaveText('1 prête sans Lag : Augmented Negotiators');
     await capture(page, FOLDER, 'main-phase');
 
     // Le clic d'un geste entoure ce que ses offres désignent en premier, sans rien envoyer.

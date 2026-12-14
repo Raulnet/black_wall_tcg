@@ -42,12 +42,14 @@ test('main-phase : la raison servie au survol, le gain de la vente, le mot-clef 
     const { projection, board } = await open(page, 'main-phase');
     const mine = projection.board.seats.find((seat) => seat.seat === 0);
 
-    // ADR 0736 — s0-m01 est servie `cannotAttack` : son emplacement le dit au survol, sa règle servie.
+    // ADR 0736, ADR 0830 — s0-m01 est servie `cannotAttack` : son emplacement dit au survol la raison servie en mots.
     const barred = mine.bodies.find((body) => body.id === 's0-m01');
     expect(barred.cannotAttack).toBe('2.6');
+    expect(barred.cannotAttackReason).toEqual({ cause: 'prohibition', card: 'corpo-security',
+        text: 'ne peut pas attaquer · Corpo Security' });
     const spot = board.locator('[data-k="p1-field"] .cp-card[data-id="s0-m01"]').locator('xpath=ancestor::*[contains(@class,"cp-spot")][1]');
     await expect(spot).toHaveAttribute('data-cannot-attack', barred.cannotAttack);
-    await expect(spot).toHaveAttribute('title', `ne peut pas attaquer · ${barred.cannotAttack}`);
+    await expect(spot).toHaveAttribute('title', barred.cannotAttackReason.text);
     const free = mine.bodies.filter((body) => body.cannotAttack === null).map((body) => body.id);
     for (const id of free) {
         await expect(board.locator(`.cp-spot:has(> .cp-card[data-id="${id}"])`)).not.toHaveAttribute('title', /.+/);

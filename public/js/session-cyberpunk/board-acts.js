@@ -1,29 +1,30 @@
 /*
  * VOS GESTES, LUS DANS CE QUE LE SERVEUR OFFRE — cyberpunk E9/5.25, la section `cp-acts` de la barre latérale de
- * `cp-board-kit.html` (ADR 0825). Logique PURE, sans DOM.
+ * `cp-board-kit.html` (ADR 0825) ; E9/5.25.1 lui donne les phrases servies (ADR 0826, ADR 0827). Logique PURE, sans DOM.
  *
  * La section ne se peint qu'à la demande `main_phase` posée AU SIÈGE QUI REGARDE, sur une page qui joue : ailleurs
  * (une autre demande, le tour adverse, une partie finie, une lecture à un rang passé) elle n'existe pas, et le milieu
- * de la barre reste à la Demande déjà livrée. Rien n'y est décidé :
+ * de la barre reste à la Demande déjà livrée. Rien n'y est décidé ni composé :
  *
  *   - les trois compteurs (`cp-pay`) recopient le plateau du siège qui regarde : « Eddies prêts » `board…eddies.ready`,
  *     « Legends prêtes » `board…readyLegends`, « €$ payables » `board…payable` ; un compteur non servi n'est pas peint ;
  *   - un bouton par geste de l'épreuve, dans son ordre, chacun reconnu par le `kind` servi de ses offres
  *     (`legalActions[].kind`), jamais par un libellé ni une position. Il est OFFERT si et seulement si `legalActions`
  *     porte au moins une offre de ce genre, ÉTEINT sinon ;
- *   - son sous-texte nomme les cartes que ses offres désignent en premier (`designates[0]`, l'acteur : la carte jouée,
- *     vendue, l'Unit qui attaque), chacune une fois, par le nom que le catalogue du gabarit lui donne ; une carte
- *     cachée (le dos d'une Legend que `call_legend` désigne par sa place) n'a pas de nom et n'est pas écrite. Aucun
- *     compte n'est écrit : « 5 jouables », « 4 cartes à Sell Tag » de l'épreuve ne sont pas servis ;
+ *   - son sous-texte est la phrase que le serveur sert pour ce geste (`projection.acts.{play,sell,call,attack}.text`,
+ *     « 5 jouables dans votre main », E9/5.25.1), recopiée telle quelle ; un geste sans phrase servie n'en a pas ;
+ *   - les effets activables : UN BOUTON PAR ENTRÉE de `projection.acts.effects` (ADR 0827), dans l'ordre servi, son
+ *     titre le libellé servi (« Effet {Spend} · La Fixeuse »), son sous-texte le texte servi de la ligne ; aucun
+ *     bouton quand le serveur n'en sert aucun ;
  *   - « FAIT CE TOUR » (`cp-act__used`) se lit dans l'état servi du siège : `soldThisTurn` pour Sell for Turn,
  *     `calledThisTurn` pour Call a Legend (8.11.1, 11.14.2) ; le bouton est alors éteint.
  *
- * Le clic d'un bouton ne fait rien partir : la page entoure les cartes que ses offres désignent (`designatedOf()`),
- * l'action partant ensuite par le geste déjà livré (le menu d'une carte, le glisser).
+ * Le clic d'un bouton ne fait rien partir : la page entoure les cartes que ses offres désignent (`designatedOf()`,
+ * pour un bouton d'effet la carte de SON offre), l'action partant ensuite par le geste déjà livré (le menu d'une carte,
+ * le glisser).
  */
 
 import { escape, say } from './board-html.js';
-import { instanceOf } from './board-menu.js';
 import { MAIN_PHASE } from './board-pass.js';
 
 const SVG = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"'
@@ -69,20 +70,29 @@ function offersOf(model, act) {
  * @param {string} name le nom du geste (`play`, `sell`, …)
  * @returns {string[]}
  */
-export function designatedOf(model, name) {
+export function designatedOf(model, name, offerId = null) {
     const act = ACTS.find((one) => one.name === name);
     if (!act || !asked(model, true)) {
         return [];
     }
+    const offers = offersOf(model, act).filter((offer) => offerId === null || offer.id === offerId);
 
-    return [...new Set(offersOf(model, act).map((offer) => offer.designates[0]).filter(Boolean))];
+    return [...new Set(offers.map((offer) => offer.designates[0]).filter(Boolean))];
 }
 
-/** Le nom peint d'une carte face visible désignée, ou `null` (une place, une carte cachée). */
-function cardName(model, id, ctx) {
-    const card = instanceOf(model, id)?.card ?? null;
+/** La phrase servie d'un geste (`projection.acts.{name}.text`), ou `''`. */
+function phraseOf(model, name) {
+    const text = model?.acts?.[name]?.text;
 
-    return card && !card.hidden && card.card ? (ctx.cards?.[card.card]?.name ?? null) : null;
+    return typeof text === 'string' ? text : '';
+}
+
+/** Les effets activables servis (`projection.acts.effects`), chacun avec une offre servie du même identifiant. */
+function effectsOf(model) {
+    const effects = Array.isArray(model?.acts?.effects) ? model.acts.effects : [];
+
+    return effects.filter((effect) => typeof effect?.id === 'string' && typeof effect.label === 'string'
+        && model.legalActions.some((offer) => offer.id === effect.id && offer.kind === 'activate'));
 }
 
 /**
@@ -98,13 +108,15 @@ export function actsOf(model, ctx, live = true) {
 
     return {
         seat,
-        acts: ACTS.map((act) => {
-            const offers = offersOf(model, act);
-            const names = [...new Set(designatedOf(model, act.name).map((id) => cardName(model, id, ctx))
-                .filter(Boolean))];
+        acts: ACTS.flatMap((act) => {
+            if (act.name === 'activate') {
+                return effectsOf(model).map((effect) => ({ ...act, offered: true, used: false, title: effect.label,
+                    sub: typeof effect.text === 'string' ? effect.text : '', offerId: effect.id }));
+            }
 
-            return { ...act, offered: offers.length > 0, used: Boolean(act.used && seat?.turnActions?.[act.used]),
-                names };
+            return [{ ...act, offered: offersOf(model, act).length > 0,
+                used: Boolean(act.used && seat?.turnActions?.[act.used]), sub: phraseOf(model, act.name),
+                title: null, offerId: null }];
         }),
     };
 }
@@ -122,12 +134,14 @@ function payHtml(seat, t) {
 
 function actHtml(act, t) {
     const off = !act.offered || act.used;
-    const sub = act.names.length === 0 ? '' : `<small>${escape(act.names.join(', '))}</small>`;
+    const sub = act.sub === '' ? '' : `<small>${escape(act.sub)}</small>`;
     const tail = act.used ? `<span class="cp-act__used">${say(t, 'acts.used')}</span>`
         : (off ? '' : `<kbd>${escape(act.key)}</kbd>`);
+    const title = act.title === null ? say(t, `acts.${act.name}`) : escape(act.title);
+    const effect = act.offerId === null ? '' : ` data-side-effect="${escape(act.offerId)}"`;
 
-    return `<li><button type="button" class="cp-act" data-side-act="${act.name}" aria-pressed="false"${off ? ' disabled'
-        : ''}>${SVG}${act.icon}</svg><span><b>${say(t, `acts.${act.name}`)}</b>${sub}</span>${tail}</button></li>`;
+    return `<li><button type="button" class="cp-act" data-side-act="${act.name}"${effect} aria-pressed="false"`
+        + `${off ? ' disabled' : ''}>${SVG}${act.icon}</svg><span><b>${title}</b>${sub}</span>${tail}</button></li>`;
 }
 
 /**

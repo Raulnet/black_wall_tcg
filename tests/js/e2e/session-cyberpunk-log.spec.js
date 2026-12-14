@@ -56,8 +56,10 @@ test('end-of-turn : le journal servi au siège 0, tour · joueur · phrase, la d
     expect(journal.some((line) => line.seat === 1 && line.turn === 2), 'une ligne du CPU au tour 2').toBe(true);
 
     const log = board.locator('[data-k="log"]');
-    const rows = log.locator('li');
+    // E9/5.25.1 (ADR 0823) : les pioches que la page a vues passer s'ajoutent entre ces lignes, marquées `data-imposed`.
+    const rows = log.locator('li:not([data-imposed])');
     await expect(rows).toHaveCount(journal.length, READ);
+    await expect(log.locator('li[data-imposed]').first()).toHaveText(/Pioche \d+/);
     await expect(rows.locator('span:nth-child(3)')).toHaveText(journal.map((line) => line.text));
     await expect(rows.locator('span:nth-child(1)'))
         .toHaveText(journal.map((line) => (line.turn > 0 ? `T${line.turn}` : '')));

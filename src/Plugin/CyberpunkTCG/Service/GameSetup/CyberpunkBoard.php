@@ -32,13 +32,15 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * - `gigs` and `streetCred` — the count of its Gig area and the sum of their values (5.11.3), `null` without a Gig: the
  *   kit's « Null », distinct from 0 (`cp-anim-kit.html`, primitive 20);
  * - `bodies` — each face-up Unit and Legend of its field and Legends area, in area order: `{id, zone, power,
- *   modifiers, state, lag, gears, cannotAttack}` — its current power (3.17.2,
+ *   modifiers, state, lag, gears, cannotAttack, cannotAttackReason}` — its current power (3.17.2,
  *   [`CurrentPower`](../../Game/Card/CurrentPower.php), its Gears' power and the effects that modify it included),
  *   what modifies it beyond its Gears
  *   ([`CurrentPower::modifiers()`](../../Game/Card/CurrentPower.php#ce-qui-la-modifie), E8/2.15: each `{source, card,
  *   amount, duration}` — the kit's power over the printed one, up or down), its orientation, its Lag, the
  *   identities of the Gears equipped to it (11.9.1.3), and the rule that forbids it to attack
- *   ([`CyberpunkBoardAttack`](CyberpunkBoardAttack.php#ne-peut-pas-attaquer), E9/4.2). A face-down card is no body
+ *   ([`CyberpunkBoardAttack`](CyberpunkBoardAttack.php#ne-peut-pas-attaquer), E9/4.2) and that reason in words — the
+ *   Lag, or the prohibition and its printed card ([the reason](CyberpunkBoardAttack.php#la-raison), E9/5.25.1,
+ *   ADR 0830). A face-down card is no body
  *   here: nobody sees it (5.3.1.2, 5.7.4.1), and its place stays in the state;
  * - `eddies` and `dice` — its ready Eddies and their total, the dice of its fixer and Gig areas with the identifier the
  *   offers designate and their min / max ([`CyberpunkBoardDice`](CyberpunkBoardDice.php#les-des), E9/4.2).
@@ -148,6 +150,9 @@ final class CyberpunkBoard
                     array_filter($area, static fn (CardInstance $gear): bool => $gear->equippedTo === $card->id),
                 )),
                 'cannotAttack' => ZoneKind::Field === $zone ? $attack->cannotAttack($state, $seat->seat, $card) : null,
+                'cannotAttackReason' => ZoneKind::Field === $zone
+                    ? $attack->cannotAttackReason($state, $seat->seat, $card)
+                    : null,
             ];
         }
 

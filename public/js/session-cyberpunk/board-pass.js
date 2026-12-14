@@ -6,9 +6,11 @@
  *
  *   - `passOf()` : l'offre `pass_turn` servie à la demande `main_phase` posée AU SIÈGE QUI REGARDE, reconnue par son
  *     `kind` servi (jamais par sa position ni son libellé) ;
- *   - `passAskHtml()` : la boîte jaune de la Demande (`cp-ask`), le libellé servi de la demande, puis le bouton
- *     « Passer le tour » du kit — le libellé et l'identifiant servis de l'offre, sa touche `P` ; absente d'une page
- *     ouverte à un rang passé (une lecture, qui n'envoie rien) ;
+ *   - `passAskHtml()` : la boîte jaune de la Demande (`cp-ask`), qui ne porte QUE le bouton « Terminer le tour » et
+ *     sa touche Espace (E9/5.25.1, ADR 0828 : ni libellé de la demande, ni « Attaquer », écart assumé au kit) —
+ *     l'identifiant servi de l'offre `pass_turn`, le mot et la touche du gabarit (`ask.end_turn`, `ask.pass_key`) ;
+ *     la boîte garde la marque `data-ask-kind` du genre servi de la demande, sans texte ; absente d'une page ouverte
+ *     à un rang passé (une lecture, qui n'envoie rien) ;
  *   - `endTurnGestureOf()` : le geste de B10 que nomme le pas du rang — la réponse `pass_turn` (8.9, du joueur ou du
  *     CPU : la phase `end`), les déclencheurs de fin de tour (`end_of_turn_triggers`, les cartes de `pending`), les
  *     effets « this turn » qui finissent (`end_of_turn_effects`, les cartes de `revealed.expired`), le Lag perdu
@@ -55,7 +57,7 @@ export function passOf(model) {
 }
 
 /**
- * La boîte de la phase principale : le libellé servi de la demande et le bouton de l'offre `pass_turn`.
+ * La boîte de la phase principale : le seul bouton « Terminer le tour » de l'offre `pass_turn` et sa touche (ADR 0828).
  *
  * @param {object} model
  * @param {{t: object, live?: boolean}} ctx `live` à `false` : une lecture, sans bouton
@@ -66,10 +68,15 @@ export function passAskHtml(model, ctx) {
         return '';
     }
 
-    return `<div class="cp-ask" data-k="ask" data-pass-ask><p class="cp-ask__q">`
-        + `${escape(model.awaiting.label ?? model.awaiting.kind)}</p><div class="cp-ask__btns">`
+    return `<div class="cp-ask" data-k="ask" data-pass-ask data-ask-kind="${escape(model.awaiting.kind)}">`
+        + '<div class="cp-ask__btns">'
         + `<button type="button" class="cp-ask__btn cp-ask__btn--primary" data-action="${escape(offer.id)}"`
-        + ` data-pass>${escape(offer.label ?? offer.id)} <kbd>${say(ctx.t, 'ask.pass_key')}</kbd></button></div></div>`;
+        + ` data-pass>${say(ctx.t, 'ask.end_turn')} <kbd>${say(ctx.t, 'ask.pass_key')}</kbd></button></div></div>`;
+}
+
+/** La touche qui termine le tour (ADR 0828) : Espace, que `KeyboardEvent.key` écrit `' '`. */
+export function isEndTurnKey(event) {
+    return event?.key === ' ' || event?.code === 'Space';
 }
 
 /**

@@ -15,10 +15,14 @@
  * encore peint n'est pas montrée, si bien qu'une page ouverte à un rang passé (`?sequence=N`) ne lit que ce qui le
  * précède —, jamais à numéroter.
  *
- * Ce que ce module NE montre PAS, rapporté dans la fiche plutôt qu'inventé : les pas imposés (une pioche, un mélange)
- * que l'ADR 0823 fait tirer de la projection — la projection les sert (`step.drawn`) sans phrase, et l'écran n'en écrit
- * pas une à sa place ; la marque `is-key` de l'épreuve, qu'aucune clef servie ne fonde. Un journal rechargé ne montre que
- * les décisions (ADR 0823).
+ * E9/5.25.1 (ADR 0823) : les pas qui piochent, tirés de la projection et non du journal. Un pas imposé qui sert son
+ * libellé (`step.label`, « Pioche 1 », servi sur `shuffle_and_draw`, `mulligan_redraw`, `draw` et la résolution d'une
+ * instruction `draw`, la même phrase pour les deux sièges : un compte, jamais une carte) devient une ligne de l'écran
+ * au rang du pas (`projection.sequence`), son siège celui de `step.drawn` quand un seul siège pioche, son tour celui de
+ * la projection (`imposedLineOf()`) ; l'écran la range entre les lignes du journal par son rang (`mergedLines()`) et
+ * ne l'écrit pas autrement qu'une décision. Elle ne vit que dans la page qui a vu passer le pas : un journal rechargé
+ * ne montre que les décisions (ADR 0823). La marque `is-key` de l'épreuve, qu'aucune clef servie ne fonde, n'est pas
+ * posée.
  */
 
 import { escape, say } from './board-html.js';
@@ -51,6 +55,34 @@ export function journalOf(body) {
         .map(({ index, ...line }) => line);
 }
 
+/** Les pas imposés que l'écran ajoute au journal (ADR 0823) : ceux qui piochent. */
+const DRAW_STEPS = ['shuffle_and_draw', 'mulligan_redraw', 'draw', 'resolve_instruction'];
+
+/**
+ * La ligne de l'écran d'un pas imposé qui pioche et sert son libellé, ou `null` : `{sequence, seat, turn, text,
+ * outcome: null, masked: false, imposed: true}`, le texte celui que le serveur sert (`step.label`).
+ *
+ * @param {object|null} model le modèle de `readBoard()`
+ */
+export function imposedLineOf(model) {
+    const step = model?.step;
+    if (step?.kind !== 'imposed' || !DRAW_STEPS.includes(step.step) || typeof step.label !== 'string'
+        || step.label === '' || !Number.isInteger(model.sequence)) {
+        return null;
+    }
+    const drawn = Array.isArray(step.drawn) ? step.drawn : [];
+    const seat = drawn.length === 1 && Number.isInteger(drawn[0]?.seat) ? drawn[0].seat : null;
+
+    return { sequence: model.sequence, seat, turn: Number.isInteger(model.turn) ? model.turn : null, text: step.label,
+        outcome: null, masked: false, imposed: true };
+}
+
+/** Les lignes du journal et celles des pas imposés, rangées par rang (une décision avant un pas du même rang). */
+export function mergedLines(journal, imposed) {
+    return [...journal, ...imposed].map((line, index) => ({ line, index }))
+        .sort((a, b) => a.line.sequence - b.line.sequence || a.index - b.index).map(({ line }) => line);
+}
+
 /** Les lignes que l'écran montre au rang qu'il a peint : aucune d'un rang qu'il n'a pas encore atteint. */
 export function shownAt(lines, sequence) {
     return Number.isInteger(sequence) ? lines.filter((line) => line.sequence <= sequence) : lines;
@@ -62,7 +94,8 @@ function lineHtml(line, model, t) {
     const side = line.seat === null ? null : sideOf(model, line.seat);
     const who = side === null ? '<span></span>' : `<span data-seat="${side}">${say(t, `log.${side}`)}</span>`;
     const marks = ` data-sequence="${line.sequence}"`
-        + (line.outcome ? ` data-outcome="${escape(line.outcome)}"` : '') + (line.masked ? ' data-masked' : '');
+        + (line.outcome ? ` data-outcome="${escape(line.outcome)}"` : '') + (line.masked ? ' data-masked' : '')
+        + (line.imposed ? ' data-imposed' : '');
 
     return `<li${marks}><span>${turn}</span>${who}<span>${escape(line.text)}</span></li>`;
 }

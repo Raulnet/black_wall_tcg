@@ -30,10 +30,23 @@ use App\Plugin\CyberpunkTCG\Game\Turn\AttackReading;
  * is lagging and nothing lifts the Lag for any target (11.3.1.1; {Adrenaline} and {Go Solo} lift it, 11.27.2,
  * 11.29.1). A mark of the Unit, whatever the turn and its orientation, which the state serves apart (9.3.1); `null`
  * for a body of the Legends area, which never attacks from there.
+ *
+ * <a id="la-raison"></a>
+ * **`cannotAttackReason`** beside it (cyberpunk E9/5.25.1, ADR 0830): the same reading in words, `null` when
+ * `cannotAttack` is — `{cause: 'prohibition', card, text}` for 2.6, `card` the printed card of the prohibition
+ * `AttackPermits::forbidding()` reads (`InForce::$card`, the slug of a card that was face up when it took effect: a
+ * printed name stays public, as the source of a Power modifier) and `text` « ne peut pas attaquer · {its printed
+ * name} »; `{cause: 'lag', card: null, text: 'LAG'}` for 9.3.1.1, the word of the Lag mark. The hover writes `text`
+ * as it is.
  */
 final readonly class CyberpunkBoardAttack
 {
     private const array LIFTS = [AttackPermits::LAGGING, AttackPermits::LAGGING_UNITS, AttackPermits::LAGGING_GIG_AREA];
+
+    /** [The words of a reason](#la-raison), in French like the mark it stands next to. */
+    public const string LAG = 'LAG';
+
+    public const string PROHIBITED = 'ne peut pas attaquer';
 
     private ?AttackPermits $permits;
 
@@ -62,14 +75,45 @@ final readonly class CyberpunkBoardAttack
     /** [What forbids `$unit` of seat `$seat` to attack](#ne-peut-pas-attaquer), its rule, or `null`. */
     public function cannotAttack(GameState $state, int $seat, CardInstance $unit): ?string
     {
-        if (null !== $this->permits?->forbidding($state, $seat, $unit)) {
-            return '2.6';
+        return $this->why($state, $seat, $unit)['rule'] ?? null;
+    }
+
+    /**
+     * [The same in words](#la-raison), or `null`.
+     *
+     * @return array{cause: string, card: string|null, text: string}|null
+     */
+    public function cannotAttackReason(GameState $state, int $seat, CardInstance $unit): ?array
+    {
+        $why = $this->why($state, $seat, $unit);
+        if (null === $why) {
+            return null;
+        }
+        $card = $why['card'];
+        if (null === $card) {
+            return ['cause' => 'lag', 'card' => null, 'text' => self::LAG];
+        }
+        $name = $this->cards->characteristics($card)->name;
+
+        return [
+            'cause' => 'prohibition',
+            'card' => $card,
+            'text' => null === $name ? self::PROHIBITED : self::PROHIBITED . ' · ' . $name,
+        ];
+    }
+
+    /** @return array{rule: string, card: string|null}|null the rule, and the card of a prohibition */
+    private function why(GameState $state, int $seat, CardInstance $unit): ?array
+    {
+        $forbidding = $this->permits?->forbidding($state, $seat, $unit);
+        if (null !== $forbidding) {
+            return ['rule' => '2.6', 'card' => $forbidding->card];
         }
         if (!$unit->lag) {
             return null;
         }
         $grants = $this->permits?->grants($state, $seat, $unit) ?? [];
 
-        return [] === array_intersect(self::LIFTS, $grants) ? '9.3.1.1' : null;
+        return [] === array_intersect(self::LIFTS, $grants) ? ['rule' => '9.3.1.1', 'card' => null] : null;
     }
 }

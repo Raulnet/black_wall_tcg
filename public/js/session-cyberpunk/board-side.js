@@ -49,7 +49,7 @@ export function bindSide(root, deps) {
         }
         const pressed = button.getAttribute('aria-pressed') === 'true';
         root.querySelectorAll('[data-side-act]').forEach((one) => one.setAttribute('aria-pressed', 'false'));
-        const els = pressed ? [] : designatedOf(model, button.dataset.sideAct).map((id) => {
+        const els = pressed ? [] : designatedOf(model, button.dataset.sideAct, button.dataset.sideEffect ?? null).map((id) => {
             const key = CSS.escape(id);
             const el = root.querySelector(`.cp-card[data-id="${key}"], [data-place="${key}"]`);
 

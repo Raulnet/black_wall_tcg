@@ -23,7 +23,9 @@
  * l'adversaire · … » du kit.
  *
  * E9/5.12 (B10) : la demande `main_phase` posée au siège qui regarde porte la même boîte (`board-pass.js`), le bouton
- * « Passer le tour » de l'offre `pass_turn` servie, absent d'une lecture.
+ * de l'offre `pass_turn` servie, absent d'une lecture. E9/5.25.1 (ADR 0828) : cette boîte ne porte plus que le
+ * bouton « Terminer le tour » et sa touche Espace — ni le libellé servi de la demande au-dessus, ni « Attaquer » ; une
+ * lecture à un rang passé garde le libellé, sans bouton.
  *
  * E9/5.21 (le tour de l'adversaire, ADR 0739) : pendant le tour servi de l'adversaire, sans demande au siège qui
  * regarde, la barre « L'adversaire joue » du kit (`board-pace.js`) ; absente d'une lecture et d'une partie finie.
@@ -39,7 +41,7 @@ import { questionOf, waitOf } from './board-setup.js';
 import { rollInAskHtml } from './board-roll-in.js';
 import { stealAskHtml } from './board-steal.js';
 import { reactAskHtml } from './board-react.js';
-import { passAskHtml } from './board-pass.js';
+import { passAskHtml, passOf } from './board-pass.js';
 import { opponentWaitHtml } from './board-pace.js';
 
 /**
@@ -97,6 +99,9 @@ function openHtml(model, t, picked, cards, live) {
     }
     if (!model.awaiting) {
         return `<p class="cp-side__mono">${say(t, 'ask.none')}</p>${opponentWaitHtml(model, t, live)}`;
+    }
+    if (live !== false && passOf(model)) {
+        return passAskHtml(model, { t, live });
     }
     const rule = model.awaiting.rule ? ` <span class="cp-ask__rule">${escape(model.awaiting.rule)}</span>` : '';
 

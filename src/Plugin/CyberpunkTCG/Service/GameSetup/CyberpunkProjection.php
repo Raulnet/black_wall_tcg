@@ -8,6 +8,7 @@ use App\Core\Session\Entity\GameSession;
 use App\Core\Session\Entity\GameSnapshot;
 use App\Plugin\CyberpunkTCG\CyberpunkGame;
 use App\Plugin\CyberpunkTCG\Game\Request\LegalActions;
+use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 
 /**
@@ -40,7 +41,11 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
  * [`CyberpunkSeatReadings`](CyberpunkSeatReadings.php#lectures)); the board's dice, Eddies, marks and steals are in
  * `board`. Since E9/4.4, what an action gives (`legalActions[].gain`, [the gain](CyberpunkOfferPrices.php#le-gain)),
  * each keyword's definition and rule (`cards[].keywordDefinitions`, [a keyword](CyberpunkKeywordRules.php#un-mot-clef))
- * and the label of a tied d20 (`step.label`, [the tie](CyberpunkStepView.php#l-egalite)).
+ * and the label of a tied d20 (`step.label`, [the tie](CyberpunkStepView.php#l-egalite)). Since E9/5.25.1, what the
+ * buttons of VOS GESTES say, to the seat asked the Main Phase request only (`acts`,
+ * [the gestures](CyberpunkActs.php#les-gestes)), the reason a Unit cannot attack in words
+ * (`board.seats[].bodies[].cannotAttackReason`, [the reason](CyberpunkBoardAttack.php#la-raison)) and the label of a
+ * step that draws (`step.label`, [the draw](CyberpunkStepView.php#la-pioche)).
  *
  * **Without a seat** (`forSeat: null` — an internal caller, a test, and the Core's routes for an account that holds
  * no seat or a game without a human), the state whole (`masked: false`), the request open whoever it asks, no offer,
@@ -62,6 +67,8 @@ final readonly class CyberpunkProjection
         $asked = null !== $legal && null !== $forSeat && $forSeat === $legal->request->seat;
         $prices = new CyberpunkOfferPrices($this->cards->reader(), $abilities);
         $served = null === $forSeat ? $state->toArray() : CyberpunkSeatMask::state($state, $forSeat, $abilities);
+        $actions = $asked ? CyberpunkSeatMask::actions($legal, $state, $forSeat, $abilities, $prices) : [];
+        $main = $asked && RequestKind::MainPhase === $legal->request->kind;
 
         return [
             'game' => CyberpunkGame::SLUG,
@@ -73,7 +80,8 @@ final readonly class CyberpunkProjection
             'firstPlayer' => $state->firstPlayer,
             'activeSeat' => $state->activeSeat,
             'awaiting' => CyberpunkAwaiting::of($offer['request'] ?? null, $state, $forSeat, $this->cards->corpus()),
-            'legalActions' => $asked ? CyberpunkSeatMask::actions($legal, $state, $forSeat, $abilities, $prices) : [],
+            'legalActions' => $actions,
+            'acts' => $main ? CyberpunkActs::of($actions, $state, $forSeat, $this->cards) : null,
             'step' => $this->steps->of($session, $snapshot, $state, $forSeat),
             'board' => $this->board($state, $forSeat),
             'effects' => CyberpunkEffectsView::of($state, $forSeat, $abilities),

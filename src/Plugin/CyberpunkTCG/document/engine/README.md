@@ -666,6 +666,13 @@ et à l'appelant sans siège (`forSeat: null`) l'état entier.
   cartes pour le siège refusé, une carte qu'il ne voit pas par sa place
   ([un refus lisible](../../Service/GameSetup/CyberpunkRefusalText.php#un-refus-lisible)) —
   [cyberpunk E9/4.4](../../../../../docs/tasks/cyberpunk/E9-plateau/4.4-ce-que-la-projection-sert-encore.md#livree-cyberpunk-e9-4-4).
+  S'y ajoutent `acts`, ce que disent les boutons de VOS GESTES — le compte et la phrase de chaque geste, un bouton par
+  offre `activate` avec sa carte, « Effet {coût} · nom » et le texte de sa ligne —, servi au seul siège interrogé par la
+  demande `main_phase` et lu de l'offre telle qu'il la reçoit ([les gestes](../../Service/GameSetup/CyberpunkActs.php#les-gestes)) ;
+  `cannotAttackReason` à côté de `cannotAttack`, la raison en mots — « LAG », ou « ne peut pas attaquer · » et la carte
+  imprimée de l'interdiction ([la raison](../../Service/GameSetup/CyberpunkBoardAttack.php#la-raison)) — ; et le libellé
+  `label` d'un pas qui pioche, « Pioche N », un compte et jamais une carte ([la pioche](../../Service/GameSetup/CyberpunkStepView.php#la-pioche)) —
+  [cyberpunk E9/5.25.1](../../../../../docs/tasks/cyberpunk/E9-plateau/5.25.1-les-gestes-servis-et-la-demande-reduite-a-terminer-le-tour.md#livree-cyberpunk-e9-5-25-1).
 - **La réponse à une demande d'effet dit ce qu'elle a répondu** ([la vue](../../Service/GameSetup/CyberpunkStepView.php#une-reponse-d-effet)) :
   `about`, l'effet en cours à la place demandée, et `chosen`, ce que l'action désigne ; sa ligne `session_decisions`
   porte `detail.effect`, l'objet de la demande ([la ligne](../../Service/GameSetup/CyberpunkDecisionRow.php#forme)) —

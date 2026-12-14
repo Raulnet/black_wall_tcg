@@ -62,7 +62,7 @@ async function open(page, options = {}) {
 /** Passe le tour par sa touche, puis attend la demande `roll_in` au siège 0 ; rend les pas relevés, le tour servi lu. */
 async function passAndRead(page, id, board, during = null) {
     await page.locator('body').click({ position: { x: 2, y: 2 } });
-    await page.keyboard.press('p');
+    await page.keyboard.press('Space');
     if (during) {
         await during();
     }

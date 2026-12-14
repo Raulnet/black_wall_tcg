@@ -13,7 +13,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { endTurnGestureOf, passAskHtml, passOf } from '../../../public/js/session-cyberpunk/board-pass.js';
+import { endTurnGestureOf, isEndTurnKey, passAskHtml, passOf } from '../../../public/js/session-cyberpunk/board-pass.js';
 import { askHtml } from '../../../public/js/session-cyberpunk/board-ask.js';
 import { endGestureOf } from '../../../public/js/session-cyberpunk/board-end.js';
 import { turnGestureOf } from '../../../public/js/session-cyberpunk/board-roll-in.js';
@@ -21,7 +21,7 @@ import { gestureOf } from '../../../public/js/session-cyberpunk/board-setup.js';
 import { reactEndGestureOf } from '../../../public/js/session-cyberpunk/board-react.js';
 import { sellGestureOf } from '../../../public/js/session-cyberpunk/board-sell.js';
 
-const T = { 'ask.pass_key': 'P' };
+const T = { 'ask.pass_key': 'Espace', 'ask.end_turn': 'Terminer le tour' };
 
 /** Le modèle du point `pass` (siège 0 qui regarde), réduit à ce que la demande lit. */
 const PASS_POINT = {
@@ -62,19 +62,31 @@ test('passOf : rien hors de la demande `main_phase` du siège qui regarde', () =
         null);
 });
 
-test('passAskHtml : le libellé servi de la demande, UN bouton, l\'offre servie et sa touche ; rien en lecture', () => {
+test('passAskHtml : le seul bouton « Terminer le tour », l\'offre servie et sa touche Espace ; rien en lecture', () => {
     const html = passAskHtml(PASS_POINT, { t: T });
     assert.match(html, /data-pass-ask/);
-    assert.match(html, /<p class="cp-ask__q">Main Phase · à vous<\/p>/);
+    assert.doesNotMatch(html, /cp-ask__q|Main Phase|Attaquer/, 'ADR 0828 : ni libellé de la demande ni « Attaquer »');
     assert.equal((html.match(/data-action=/g) ?? []).length, 1);
-    assert.match(html, /data-action="pass_turn" data-pass>Passer le tour <kbd>P<\/kbd><\/button>/);
+    assert.match(html, /data-action="pass_turn" data-pass>Terminer le tour <kbd>Espace<\/kbd><\/button>/);
     assert.equal(passAskHtml(PASS_POINT, { t: T, live: false }), '');
     assert.equal(passAskHtml({ ...PASS_POINT, awaiting: { ...PASS_POINT.awaiting, seat: 1 } }, { t: T }), '');
 });
 
-test('askHtml : la Demande porte la boîte du tour, sauf dans une lecture', () => {
-    assert.match(askHtml(PASS_POINT, T), /data-pass-ask/);
-    assert.doesNotMatch(askHtml(PASS_POINT, T, null, {}, false), /data-pass-ask/);
+test('askHtml : la Demande ne porte que la boîte du tour, sauf dans une lecture qui garde le libellé', () => {
+    const html = askHtml(PASS_POINT, T);
+    assert.match(html, /^<div class="cp-ask" data-k="ask" data-pass-ask data-ask-kind="main_phase"><div class="cp-ask__btns">/);
+    assert.doesNotMatch(html, /Main Phase/);
+    const reading = askHtml(PASS_POINT, T, null, {}, false);
+    assert.doesNotMatch(reading, /data-pass-ask/);
+    assert.match(reading, /data-ask-kind="main_phase">Main Phase · à vous/);
+});
+
+test('isEndTurnKey : Espace, et rien d\'autre', () => {
+    assert.ok(isEndTurnKey({ key: ' ' }));
+    assert.ok(isEndTurnKey({ key: 'Unidentified', code: 'Space' }));
+    assert.ok(!isEndTurnKey({ key: 'p' }));
+    assert.ok(!isEndTurnKey({ key: 'P' }));
+    assert.ok(!isEndTurnKey({ key: 'Enter' }));
 });
 
 test('endTurnGestureOf : le tour passé, du joueur ou du CPU', () => {

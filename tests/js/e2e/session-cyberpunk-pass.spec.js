@@ -97,19 +97,19 @@ test('pass : le tour passé, sa fin pas à pas, le tour du CPU, le roll in du to
     const pass = before.legalActions.find((one) => one.kind === 'pass_turn');
     expect(pass).toMatchObject({ id: 'pass_turn', label: 'Passer le tour', rule: '8.9', designates: [] });
 
-    // La Demande : le libellé servi de la demande, UN bouton, l'offre `pass_turn` sous son libellé servi, sa touche.
+    // La Demande (E9/5.25.1, ADR 0828) : UN bouton seul, « Terminer le tour », l'offre `pass_turn`, sa touche Espace.
     const ask = board.locator('[data-pass-ask]');
-    await expect(ask.locator('.cp-ask__q')).toHaveText(before.awaiting.label);
+    await expect(ask.locator('.cp-ask__q')).toHaveCount(0);
     await expect(ask.locator('[data-action]')).toHaveCount(1);
     const button = ask.locator(`[data-action="${pass.id}"]`);
-    await expect(button).toContainText(pass.label);
-    await expect(button.locator('kbd')).toHaveText('P');
+    await expect(button).toContainText('Terminer le tour');
+    await expect(button.locator('kbd')).toHaveText('Espace');
     // L'offre reste aussi au menu du bandeau du tour (le contrat de la 5.4), la seule qui ne désigne rien.
     expect(await menuLabels(page, board.locator('[data-k="turnbar"]'))).toEqual([[pass.id, pass.label]]);
     await capture(page, FOLDER, 'pass-ask');
 
     await page.locator('body').click({ position: { x: 2, y: 2 } });
-    await page.keyboard.press('p');
+    await page.keyboard.press('Space');
 
     // Le tour passe au siège servi : la bannière du tour 8, « à l'adversaire » (le pas `begin_turn`, 5.3).
     const banner = page.locator('.ca-banner').first();

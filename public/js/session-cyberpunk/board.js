@@ -74,8 +74,8 @@
  * (`keepWait()`).
  *
  * E9/5.12 (passer le tour, B10) : à la demande `main_phase` posée au siège qui regarde, la boîte jaune porte le bouton
- * « Passer le tour » de l'offre `pass_turn` servie, son libellé et son identifiant servis (`P` l'envoie aussi, comme le
- * kit), envoyé par `POST /action` comme toute réponse ; puis la fin du tour jouée pas à pas par le lecteur
+ * de l'offre `pass_turn` servie, son identifiant servi (depuis E9/5.25.1, ADR 0828 : « Terminer le tour », seul dans
+ * la boîte, Espace l'envoie aussi ; `P` n'est plus lu), envoyé par `POST /action` comme toute réponse ; puis la fin du tour jouée pas à pas par le lecteur
  * (`board-pass.js`) — le tour passé, les effets de fin de tour, le Lag perdu, la vente du tour retournée, gardée
  * avant de peindre (`keepFlip()`) —, le début du tour suivant restant celui de la 5.3.
  *
@@ -156,7 +156,7 @@ import { stealGestureOf, stealOf, stealOpenGestureOf } from './board-steal.js';
 import { keepSteal } from './board-gesture-steal.js';
 import { reactEndGestureOf, reactOf, respondersOf } from './board-react.js';
 import { keepWait } from './board-gesture-react.js';
-import { endTurnGestureOf } from './board-pass.js';
+import { endTurnGestureOf, isEndTurnKey } from './board-pass.js';
 import { keepFlip } from './board-gesture-end.js';
 import { instanceOf } from './board-menu.js';
 import { bindMenu, released } from './board-play.js';
@@ -166,7 +166,7 @@ import { bindConcede } from './board-concede-flow.js';
 import { actsHtml } from './board-acts.js';
 import { bindSide } from './board-side.js';
 import { inplayHtml } from './board-inplay.js';
-import { fillLog, journalReader, logHtml } from './board-log.js';
+import { fillLog, imposedLineOf, journalReader, logHtml, mergedLines } from './board-log.js';
 
 const root = document.querySelector('[data-cyberpunk-board]');
 
@@ -240,10 +240,13 @@ let concede = null;
 let side = null;
 // E9/5.24 : les lignes du journal servies au siège qui regarde, montrées jusqu'au rang peint (`board-log.js`).
 let journal = [];
+// E9/5.25.1 (ADR 0823) : les pas qui piochent que la page a vu passer, par rang (`imposedLineOf()`).
+const imposed = new Map();
 
-/** Pose le journal tenu sur la liste `cp-log`, au rang que l'écran a peint. */
+/** Pose le journal tenu sur la liste `cp-log`, au rang que l'écran a peint, ses pas de pioche entre ses lignes. */
 function paintLog() {
-    fillLog(root.querySelector('[data-k="log"]'), logHtml(journal, current, ctx.t));
+    const lines = mergedLines(journal, [...imposed.values()]);
+    fillLog(root.querySelector('[data-k="log"]'), logHtml(lines, current, ctx.t));
 }
 
 const logReader = journalReader({
@@ -303,6 +306,10 @@ async function show(model) {
     const bar = keepOpponentBar(root);
     current = model;
     picked = null;
+    const drawn = imposedLineOf(model);
+    if (drawn) {
+        imposed.set(drawn.sequence, drawn);
+    }
     paint(current, ctx);
     paintLog();
     // Une réponse, une concession, l'origine ou une reprise peuvent porter une ligne ; un pas imposé n'en a jamais.
@@ -610,8 +617,8 @@ if (root) {
             choose(die);
         }
     });
-    // La fenêtre du détail se ferme à Échap où que soit le focus (le kit écoute le document) ; `P` presse le bouton
-    // « Passer le tour » quand la boîte le porte (E9/5.12), comme la touche que le kit écrit dessus.
+    // La fenêtre du détail se ferme à Échap où que soit le focus (le kit écoute le document) ; Espace presse le bouton
+    // « Terminer le tour » quand la boîte le porte (E9/5.12, E9/5.25.1).
     document.addEventListener('keydown', (event) => {
         if (concede.key(event)) {
             return;
@@ -631,10 +638,14 @@ if (root) {
         if (side.key(event)) {
             return;
         }
+        // Espace termine le tour (ADR 0828) : seulement quand la boîte porte le bouton de l'offre `pass_turn` servie au
+        // siège qui regarde, jamais pendant une saisie, une fenêtre ouverte ou sur un contrôle que la touche presse
+        // déjà (un bouton, un lien, un dé) ; l'ancienne touche `P` n'est plus lue.
         const pass = root.querySelector('[data-pass-ask] [data-pass]');
-        const typing = event.target.closest?.('input, textarea, select, [contenteditable]');
-        if ((event.key === 'p' || event.key === 'P') && pass && !pass.disabled && !typing && !root.dataset.modal
-            && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        const busy = event.target.closest?.('input, textarea, select, [contenteditable], button, a[href], [role="button"],'
+            + ' [data-roll], [data-steal], dialog, [aria-modal="true"]');
+        if (isEndTurnKey(event) && pass && !pass.disabled && !busy && !root.dataset.modal && !event.repeat
+            && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey) {
             event.preventDefault();
             answer(pass);
         }

@@ -113,7 +113,7 @@ final class CyberpunkTurnProjectionTest extends TestCase
         self::assertSame([1, 3], [$one['gigs'], $one['streetCred']]);
         self::assertSame(
             ['id' => 's0-m5', 'zone' => 'field', 'power' => 8, 'modifiers' => [], 'state' => 'ready',
-                'lag' => false, 'gears' => ['s0-m10'], 'cannotAttack' => null],
+                'lag' => false, 'gears' => ['s0-m10'], 'cannotAttack' => null, 'cannotAttackReason' => null],
             $zero['bodies'][0],
         );
         self::assertSame(

@@ -118,6 +118,7 @@ export function readBoard(data) {
                 rule: offer.rule ?? null, designates: list(offer.designates).filter((one) => typeof one === 'string'),
                 cost: Number.isInteger(offer.cost) ? offer.cost : null,
                 gain: Number.isInteger(offer.gain) ? offer.gain : null })),
+        acts: projection.acts && typeof projection.acts === 'object' ? projection.acts : null,
         costs: costsOf(projection.costs),
         cards: projection.cards && typeof projection.cards === 'object' ? projection.cards : {},
         step: projection.step ?? null,

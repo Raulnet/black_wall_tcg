@@ -376,12 +376,14 @@ pas d'une attaque (E8/2.9) ne cachent rien : le field, le trash, le removed pile
 | `board.seats[].dice` | `{fixer, gig}`, chaque dé `{id, owner, shape, value, min, max}`, l'`id` celui que les offres désignent | `6.3.1`, `6.3.2` |
 | `board.seats[].eddies` | `{ready, total}` | `5.8.1`, `5.8.3` |
 | `board.seats[].bodies[].cannotAttack` | la règle qui interdit l'attaque (`2.6`, `9.3.1.1`), `null` sinon ou hors du field | `2.6`, `9.3.1.1` |
+| `board.seats[].bodies[].cannotAttackReason` | la même lecture en mots : `{cause: 'lag', card: null, text: 'LAG'}` ou `{cause: 'prohibition', card, text: 'ne peut pas attaquer · {nom}'}`, `card` la carte imprimée de l'interdiction ; `null` avec `cannotAttack` (E9/5.25.1) | `2.6`, `9.3.1.1` |
 | `board.attack.chosen`, `board.attack.toSteal` | les Gigs choisis pendant un Steal, le nombre à voler quand la cible est le Gig area (`null` sinon) | `9.20.1.2`, `11.5.1.4` |
 | `legalActions[].cost` | le prix en €$ de l'offre, `null` pour une offre qui ne coûte rien | `8.13`, `11.11.2`, `11.14.1` |
 | `legalActions[].gain` | les €$ que l'offre rapporte : `1` pour `sell_for_turn`, `null` pour toute autre (E9/4.4) | `11.12.1.1`, `5.8.1.2`, `5.8.1.3` |
 | `costs` | `[{id, cost}]`, le coût en vigueur de chaque carte de sa main (les deux mains sans siège) | `3.11.1.2`, `11.11.2` |
 | `cards` | par carte vue dans l'état servi : `{name, text, keywords, keywordDefinitions, ram}`, `keywordDefinitions` étant chaque mot-clef de `keywords` en `{id, name, definition, rule}`, la définition le texte de `{rule}.1` (E9/4.4) | — |
-| `step.label` | au seul pas `roll_for_chooser` : « Égalité · on relance » quand les deux d20 sont égaux, `null` sinon (E9/4.4) | `7.5.1` |
+| `step.label` | au pas `roll_for_chooser` : « Égalité · on relance » quand les deux d20 sont égaux, `null` sinon (E9/4.4) ; à un pas qui pioche (`shuffle_and_draw`, `mulligan_redraw`, `draw`, `resolve_instruction` du verbe `draw`) : « Pioche N », `null` sans carte piochée (E9/5.25.1) | `7.5.1`, `7.9.1`, `8.6.4`, `11.8` |
+| `acts` | au seul siège interrogé par la demande `main_phase`, `null` sinon : `{play, sell, call, attack, effects}`, chaque geste `null` sans offre de ses genres — `{count, text}`, `{cost, text}` pour `call`, `{count, cards, text}` pour `attack`, et par offre `activate` `{id, card, line, label, text}` (E9/5.25.1) | `8.11.1`, `8.14`, `8.15`, `11.14.2.1` |
 | `result` | `{winner, cause, rule}` | `1.10`, `1.11`, `1.14`, `1.16` |
 | `awaiting.label` | « … · à vous » au siège interrogé, « … · à l'adversaire » à l'autre, la forme nue sans siège | — |
 | `awaiting.attack`, `awaiting.question` | pour une React Step : l'attaque et « X attaque Y. Réagir ? » | `9.7` |
