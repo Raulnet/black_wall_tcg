@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**767 ADR.**
+**769 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -773,3 +773,5 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0841](0841-l-ajustement-d-un-gig-passe-par-une-modale-plus-moins-ok-annuler.md) | 2026-12-14 | acceptée | L'ajustement d'un Gig passe par une modale : plus, moins, OK, annuler |
 | [0842](0842-chaque-action-du-menu-d-une-carte-prend-la-forme-d-un-bouton-de-vos-gestes.md) | 2026-12-14 | acceptée | Chaque action du menu d'une carte prend la forme d'un bouton de VOS GESTES |
 | [0843](0843-annuler-dans-la-modale-d-ajustement-d-un-gig-envoie-zero.md) | 2026-12-14 | acceptée | « Annuler », dans la modale d'ajustement d'un Gig, envoie 0 |
+| [0844](0844-une-entree-du-menu-sans-symbole-reserve-la-place-du-symbole.md) | 2026-12-14 | acceptée | Une entrée du menu sans symbole réserve la place du symbole |
+| [0845](0845-la-modale-des-declenchements-reste-au-centre-et-seule-sa-derniere-entree-a-une-touche.md) | 2026-12-14 | acceptée | La modale des déclenchements reste au centre, et seule sa dernière entrée a une touche |

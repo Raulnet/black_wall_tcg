@@ -32,6 +32,7 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 | [5.3](5.3-le-roll-in.md) | Le roll in | V5 |
 | [5.4](5.4-le-menu-d-actions.md) | Le menu d'actions d'une carte | V5 |
 | [5.4.1](5.4.1-chaque-action-du-menu-prend-la-forme-d-un-bouton-de-vos-gestes.md) | Chaque action du menu prend la forme d'un bouton de VOS GESTES | V5 |
+| [5.4.2](5.4.2-les-entrees-du-menu-sans-symbole-reservent-sa-place.md) | Les entrées du menu sans symbole réservent sa place | V5 |
 | [5.5](5.5-sell-for-turn.md) | Sell for Turn | V5 |
 | [5.6](5.6-call-a-legend.md) | Call a Legend | V5 |
 | [5.6.1](5.6.1-call-a-legend-au-clic-droit-avec-son-bouton-et-son-prix.md) | Call a Legend au clic droit, avec son bouton et son prix | V5 |
