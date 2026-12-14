@@ -230,3 +230,9 @@
 .cp-night .cp-card.has-img .cp-card__cost { position: absolute; z-index: 2; left: 3.5%; top: 2.5%;
     font-size: calc(var(--cw) * .15) }
 .cp-night .cp-card__cost[data-cost-served] { background: var(--cp-answer); color: var(--cp-ask-ink) }
+
+/* 12. Le journal (E9/5.24). L'épreuve ne garde que sept lignes (`log()` de `cp-anim-kit.html` retire les plus anciennes)
+ * et son en-tête annonce « tout l'historique ↑ » : la page garde toutes les lignes servies, donc la liste défile vers
+ * le haut. Le thème n'a pas de hauteur pour `.cp-log` : la liste est bornée à sept lignes de l'épreuve (5 px + 13 px ×
+ * 1,35 + 5 px, et le filet) et défile au-delà, pour que la Demande garde sa place en bas de la barre. */
+.cp-night .cp-log { max-height: calc(7 * 29px); overflow-y: auto; overscroll-behavior: contain }

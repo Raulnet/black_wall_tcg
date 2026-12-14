@@ -98,7 +98,7 @@ final class GameSessionCyberpunkJournalTest extends WebTestCase
             foreach ($data as $index => $line) {
                 self::assertFalse($line['masked'], $slug);
                 self::assertIsString($line['text'], $slug);
-                unset($line['text'], $line['publicBy'], $line['masked'], $line['at']);
+                unset($line['text'], $line['publicBy'], $line['masked'], $line['turn'], $line['at']);
                 self::assertSame($rows[$index], $line, $slug);
             }
             self::assertContains(

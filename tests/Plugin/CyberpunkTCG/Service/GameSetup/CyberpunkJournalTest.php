@@ -184,7 +184,7 @@ final class CyberpunkJournalTest extends KernelTestCase
         foreach ($this->journal()->serve($session, $rows, null) as $index => $line) {
             self::assertFalse($line['masked']);
             self::assertIsString($line['text']);
-            unset($line['text'], $line['publicBy'], $line['masked']);
+            unset($line['text'], $line['publicBy'], $line['masked'], $line['turn']);
             self::assertSame($rows[$index], $line);
         }
         $this->journal()->serve($session, $rows, 0);
@@ -193,6 +193,29 @@ final class CyberpunkJournalTest extends KernelTestCase
         $this->service(EntityManagerInterface::class)->clear();
         self::assertSame($rows, $this->rows($session), 'the journal stored stays whole');
         self::assertSame($snapshots, $this->service(GameSnapshotRepository::class)->count(['session' => $session]));
+    }
+
+    /** E9/5.24 : `turn` is the turn of the state the line was given in, read as it is, the same for every reader. */
+    public function test_each_line_serves_the_turn_of_the_state_it_was_given_in(): void
+    {
+        $session = $this->played($this->fixture('cyberpunk-effects'));
+        $rows = $this->rows($session);
+        $states = $this->states($session);
+
+        $turns = [];
+        foreach ([null, 0, 1] as $seat) {
+            foreach ($this->journal()->serve($session, $rows, $seat) as $line) {
+                $given = 'accepted' === $line['outcome'] ? $line['sequence'] - 1 : $line['sequence'];
+                self::assertSame($states[$given]->turn, $line['turn'], $line['actionId'] . ' for ' . $seat);
+                $turns[$line['sequence']][] = $line['turn'];
+            }
+        }
+        foreach ($turns as $sequence => $read) {
+            self::assertCount(1, array_unique($read), 'rank ' . $sequence . ' reads one turn for every reader');
+        }
+        $all = array_merge(...array_values($turns));
+        self::assertContains(0, $all, 'a line of the setup reads turn 0');
+        self::assertGreaterThan(1, max($all), 'the lines of the game read their turn');
     }
 
     private function played(E2eFixtureFile $file): GameSession

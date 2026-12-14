@@ -117,9 +117,12 @@
  * servies d'un mot-clef dans « Info », la pastille d'un coût servi qui diffère de l'imprimé, la raison servie pour
  * laquelle une Unit ne peut pas attaquer au survol, le libellé servi d'une égalité des d20 dans la Demande.
  *
+ * E9/5.24 (le journal) : la liste `cp-log` recopie ce que `GET /api/sessions/{id}/journal` sert au siège qui regarde
+ * (`board-log.js`), relue après l'origine, une réponse, une concession ou un refus — jamais après un pas imposé, qui n'a
+ * pas de ligne — et montrée jusqu'au rang peint, la dernière ligne visible.
+ *
  * Ce qu'il ne fait pas encore, et que les fiches suivantes de E9 apportent : les autres gestes du tour (un pas sans geste
- * dessiné se peint par le simple repeint de l'état servi), les fenêtres du trash, du détail, des touches, le
- * journal.
+ * dessiné se peint par le simple repeint de l'état servi), les fenêtres du trash, du détail, des touches.
  */
 
 import { readBoard, seatAt } from './board-read.js';
@@ -163,6 +166,7 @@ import { bindConcede } from './board-concede-flow.js';
 import { actsHtml } from './board-acts.js';
 import { bindSide } from './board-side.js';
 import { inplayHtml } from './board-inplay.js';
+import { fillLog, journalReader, logHtml } from './board-log.js';
 
 const root = document.querySelector('[data-cyberpunk-board]');
 
@@ -234,6 +238,21 @@ let picked = null;
 let drop = null;
 let concede = null;
 let side = null;
+// E9/5.24 : les lignes du journal servies au siège qui regarde, montrées jusqu'au rang peint (`board-log.js`).
+let journal = [];
+
+/** Pose le journal tenu sur la liste `cp-log`, au rang que l'écran a peint. */
+function paintLog() {
+    fillLog(root.querySelector('[data-k="log"]'), logHtml(journal, current, ctx.t));
+}
+
+const logReader = journalReader({
+    url: root?.dataset.journalUrl ?? '',
+    apply: (lines) => {
+        journal = lines;
+        paintLog();
+    },
+});
 
 async function read() {
     const sequence = new URLSearchParams(window.location.search).get('sequence');
@@ -285,6 +304,11 @@ async function show(model) {
     current = model;
     picked = null;
     paint(current, ctx);
+    paintLog();
+    // Une réponse, une concession, l'origine ou une reprise peuvent porter une ligne ; un pas imposé n'en a jamais.
+    if (step?.kind !== 'imposed') {
+        logReader.reload();
+    }
     root.dataset.gesture = gesture?.name ?? '';
     // La carte lâchée restait où elle l'a été (ADR 0742) : le geste en part maintenant, sa copie se retire.
     still?.remove();
@@ -437,6 +461,8 @@ async function choose(die) {
  * bulle qui les redit ; la page relit ensuite l'état servi (`send`), le refus n'en ayant écrit aucun.
  */
 async function refused(result, source) {
+    // Un refus du siège qui regarde laisse sa ligne au journal (ADR 0822 : servie à lui seul).
+    logReader.reload();
     const html = refusalHtml(result);
     // ADR 0787 : la ligne reste jusqu'au prochain envoi ; la bulle annonce le refus, la ligne seulement sans bulle.
     sayLine(root, html, { bubbled: bubbles(source) });

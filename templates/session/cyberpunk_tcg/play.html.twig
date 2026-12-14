@@ -55,13 +55,17 @@
     un déclencheur de fin de tour s'illumine ; le libellé du bouton est celui que le serveur sert.
 
     E9/5.25 (la barre latérale, ADR 0825) : la barre `cp-side` de l'épreuve, de haut en bas — VUE (« Détail des dés » et
-    « Noms des zones », que `board-side.js` bascule), JOURNAL (sa liste vide,
+    « Noms des zones », que `board-side.js` bascule), JOURNAL (sa liste,
     que la 5.24 remplit), VOS GESTES (`data-acts`, vide et caché tant que la demande `main_phase` n'est pas posée au
     siège qui regarde, `board-acts.js`), puis la Demande, où elle était ; et leurs textes.
 
     E9/5.23 (les lectures ajoutées) : « Détail des dés » allumé (`D`, `data-dice`), la section EN JEU (`data-inplay`,
     le compte servi des Gigs sur 7, `board-inplay.js`), et les textes du gain d'une vente, de la règle d'un mot-clef et
     du compte des Gigs.
+
+    E9/5.24 (le journal) : l'adresse de `GET /journal` (`data-journal-url`), que `board-log.js` lit pour remplir la
+    liste `cp-log` de ce que la route sert au siège qui regarde, et les textes de ses deux premières colonnes (« T6 »,
+    « Vous » / « Adv. », ceux de l'épreuve) ; la phrase est servie, jamais un texte du gabarit.
 
     E9/5.16 (la concession) : l'adresse de `POST /concede` (`data-concede-url`), la fenêtre de confirmation
     (`data-modal="concede"`, vide tant que le bouton « Abandonner » de la colonne d'outils n'est pas pressé) et leurs
@@ -246,6 +250,9 @@
         'view.labels_title': 'Afficher les noms des zones',
         'log.title': 'JOURNAL',
         'log.hint': "tout l'historique ↑",
+        'log.turn': 'T{n}',
+        'log.p1': 'Vous',
+        'log.p2': 'Adv.',
         'acts.title': 'VOS GESTES',
         'acts.hint': 'main phase',
         'acts.play': 'Jouer une carte',
@@ -270,6 +277,7 @@
              data-action-url="{{ path('api_session_action', { id: session.id }) }}"
              data-advance-url="{{ path('api_session_advance', { id: session.id }) }}"
              data-concede-url="{{ path('api_session_concede', { id: session.id }) }}"
+             data-journal-url="{{ path('api_session_journal', { id: session.id }) }}"
              data-cards="{{ cards|json_encode }}"
              data-texts="{{ texts|json_encode }}">
             <div class="cp-fit">
@@ -302,7 +310,8 @@
                 </span></div>
                 <section class="cp-side__sec" data-log-section>
                     <div class="cp-side__head"><b>{{ texts['log.title'] }}</b><span>{{ texts['log.hint'] }}</span></div>
-                    <ol class="cp-log" data-k="log"></ol>
+                    <ol class="cp-log" data-k="log" role="log" tabindex="0"
+                        aria-label="{{ texts['log.title'] }}"></ol>
                 </section>
                 <section class="cp-side__sec" data-acts hidden></section>
                 <section class="cp-side__sec" data-k="inplay" data-inplay hidden></section>

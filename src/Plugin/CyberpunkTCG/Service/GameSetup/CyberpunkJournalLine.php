@@ -28,6 +28,11 @@ use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
  * `publicBy`, the rule that makes the action public (the rule of the action played, `ActionKind::rule()`; `1.16` for a
  * concession; `null` for a refused line, which made nothing public), and `masked`, whether anything of the line was
  * withheld or named by place for this seat.
+ *
+ * <a id="le-tour"></a>
+ * It adds `turn` too (cyberpunk E9/5.24): the turn of the state the line was given in — the state before an accepted
+ * answer, the state a refused one was tried in —, `GameState::$turn` read as it is (`0` during the setup, 7.4). The
+ * screen writes it in the first column of its journal; nothing is hidden by it, a turn is public.
  */
 final class CyberpunkJournalLine
 {
@@ -51,6 +56,7 @@ final class CyberpunkJournalLine
             'text' => CyberpunkJournalText::of($row, $sight, $served),
             'publicBy' => $accepted ? CyberpunkJournalText::publicBy($row) : null,
             'masked' => self::masked($row, $served),
+            'turn' => $sight->before->turn,
         ];
     }
 

@@ -673,7 +673,8 @@ et à l'appelant sans siège (`forSeat: null`) l'état entier.
 - **Le journal d'une partie se lit masqué pour un siège** ([le journal par siège](../../Service/GameSetup/CyberpunkJournal.php#le-journal-par-siege)) :
   chaque ligne de `session_decisions` lue contre les deux états qui l'entourent, une carte que le siège ne voit dans
   aucun des deux nommée par sa place, l'offre servie au seul siège qu'elle interrogeait, un refus lisible par son siège
-  et masqué à l'autre, chaque ligne avec sa phrase (`text`), la règle qui la rend publique (`publicBy`) et `masked`
+  et masqué à l'autre, chaque ligne avec sa phrase (`text`), la règle qui la rend publique (`publicBy`), `masked` et le
+  tour de l'état où elle a été donnée (`turn`, [cyberpunk E9/5.24](../../Service/GameSetup/CyberpunkJournalLine.php#le-tour))
   ([le masque](../../Service/GameSetup/CyberpunkJournalLine.php#masque)) ; rien n'est réécrit en base, et
   `GET /journal` le sert par le contrat optionnel du Core `GameSessionJournalInterface` (ADR 0819) —
   [cyberpunk E9/4.3](../../../../../docs/tasks/cyberpunk/E9-plateau/4.3-le-journal-masque-par-siege.md#livree-cyberpunk-e9-4-3).

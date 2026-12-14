@@ -59,7 +59,8 @@ test('main-phase : les quatre zones, VOS GESTES fondés sur legalActions, les ou
     // E9/5.23 (ADR 0784) : EN JEU entre VOS GESTES et la Demande (son scénario : `session-cyberpunk-added-readings`).
     expect(zones).toEqual(['view', 'log', 'acts', 'inplay', 'ask']);
     await expect(side.locator('[data-acts]')).toBeVisible();
-    await expect(side.locator('[data-log-section] .cp-log li')).toHaveCount(0);
+    // E9/5.24 : la liste porte le journal servi (son scénario : `session-cyberpunk-log`).
+    await expect(side.locator('[data-log-section] .cp-log')).toBeAttached();
     await expect(side.locator('[data-ask] [data-pass]')).toBeVisible();
 
     const kinds = new Set(data.projection.legalActions.map((offer) => offer.kind));
