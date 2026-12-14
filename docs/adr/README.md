@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**743 ADR.**
+**747 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -749,3 +749,7 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0817](0817-la-migration-rust-suit-l-ordre-d-une-partie.md) | 2026-12-14 | acceptée | La migration Rust suit l'ordre d'une partie |
 | [0818](0818-le-moteur-rust-a-un-core-que-php-appelle-et-qui-adresse-le-moteur-du-jeu.md) | 2026-12-14 | acceptée | Le moteur Rust a un core que PHP appelle et qui adresse le moteur du jeu |
 | [0819](0819-le-journal-d-une-partie-traverse-le-plugin-par-un-contrat-optionnel-du-core.md) | 2026-12-14 | acceptée | Le journal d'une partie traverse le plugin par un contrat optionnel du Core |
+| [0820](0820-un-effet-sans-piece-a-choisir-ne-s-active-pas-la-regle-10-20-1-reste.md) | 2026-12-14 | acceptée | Un effet sans pièce à choisir ne s'active pas : la règle 10.20.1 reste |
+| [0821](0821-une-ligne-du-journal-garde-ce-que-le-siege-voyait-a-ce-moment.md) | 2026-12-14 | acceptée | Une ligne du journal garde ce que le siège voyait à ce moment |
+| [0822](0822-le-refus-d-un-siege-n-est-pas-servi-a-l-autre.md) | 2026-12-14 | acceptée | Le refus d'un siège n'est pas servi à l'autre |
+| [0823](0823-le-journal-a-l-ecran-tire-les-pas-imposes-de-la-projection.md) | 2026-12-14 | acceptée | Le journal à l'écran tire les pas imposés de la projection |
