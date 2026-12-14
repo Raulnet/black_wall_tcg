@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**742 ADR.**
+**743 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -748,3 +748,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0816](0816-baseline-est-portee-en-rust-a-l-identique.md) | 2026-12-14 | acceptée | `baseline` est portée en Rust, à l'identique |
 | [0817](0817-la-migration-rust-suit-l-ordre-d-une-partie.md) | 2026-12-14 | acceptée | La migration Rust suit l'ordre d'une partie |
 | [0818](0818-le-moteur-rust-a-un-core-que-php-appelle-et-qui-adresse-le-moteur-du-jeu.md) | 2026-12-14 | acceptée | Le moteur Rust a un core que PHP appelle et qui adresse le moteur du jeu |
+| [0819](0819-le-journal-d-une-partie-traverse-le-plugin-par-un-contrat-optionnel-du-core.md) | 2026-12-14 | acceptée | Le journal d'une partie traverse le plugin par un contrat optionnel du Core |
