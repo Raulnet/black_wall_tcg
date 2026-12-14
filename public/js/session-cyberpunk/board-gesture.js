@@ -71,6 +71,9 @@
  * (`CpAnim.refuse`, primitive 15) porte le refus tel que la page l'affiche (`refusalHtml()`) ; la secousse finie et la
  * bulle tenue, la marque et la bulle sont retirées. Le jeton du lecteur de pas (`CpAnim.step()`) passe aussi par ici.
  *
+ * E9/5.34 (la séquence B11) : le pas qui a ajusté un Gig sur place — le dé bascule de sa valeur servie d'avant à celle
+ * d'après, le Street Cred de son Gig area suit — joué par `board-gesture-adjust.js`, à qui ce module passe la couche.
+ *
  * E9/5.21 (le tour de l'adversaire) : l'entrée et la sortie de la barre « L'adversaire joue », et la tenue d'un pas du
  * CPU sans geste dessiné, jouées par `board-gesture-wait.js`, à qui ce module passe la couche.
  */
@@ -86,6 +89,7 @@ import { offerSteal as offerStealOf, steal, stealOpen } from './board-gesture-st
 import { endEffects, endTriggers, loseLag, passed, resetTurn } from './board-gesture-end.js';
 import { overtimeGigsOf } from './board-overtime.js';
 import { opponentBar, opponentWait, rest } from './board-gesture-wait.js';
+import { adjust } from './board-gesture-adjust.js';
 
 const anim = () => window.CpAnim ?? null;
 
@@ -728,6 +732,8 @@ export async function playGesture(gesture, root, model, ctx, kept = null) {
             return overtime(A, root, model, gesture, ctx);
         case 'stealWon':
             return stealWon(A, root, model, gesture, kept, ctx);
+        case 'adjust':
+            return adjust(A, root, model, gesture);
         default:
             return turnGesture(A, root, model, gesture, ctx);
     }

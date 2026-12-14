@@ -117,9 +117,12 @@ test('gig-target : la file, l\'effet en cours, et la demande choose_targets rép
     expect(after.awaiting).toMatchObject({ seat: 0, kind: 'choose_number' });
     expect(after.awaiting.effect).toMatchObject({ card: 'zetatech-faceplate', line: 1 });
     await expect(board).toHaveAttribute('data-sequence', String(after.sequence));
-    expect(await board.locator('[data-trigger] [data-trigger-entry]').evaluateAll((all) => all
-        .map((one) => one.dataset.action))).toEqual(after.legalActions.map((one) => one.id));
-    await expect(board.locator('[data-trigger] [data-trigger-entry]').first()).toBeFocused();
+    // E9/5.34 : la demande revient dans la fenêtre d'ajustement — « Annuler » porte `n0`, « OK » le nombre montré.
+    expect(after.legalActions.map((one) => one.id)).toContain('choose_number:n0');
+    await expect(board.locator('[data-trigger] [data-adjust="s0-d4"]')).toBeVisible();
+    await expect(board.locator('[data-trigger] [data-adjust-cancel]')).toHaveAttribute('data-action',
+        'choose_number:n0');
+    await expect(board.locator('[data-trigger] [data-adjust-ok]')).toBeFocused();
     await expect(page.locator('[data-refused]')).toBeHidden();
     await capture(page, FOLDER, '02-la-fenetre-revient');
 });

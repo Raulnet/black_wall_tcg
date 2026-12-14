@@ -20,7 +20,11 @@
  *   forme générique. `ctx` porte aussi `thumb(one)` (une vignette sans identité ni focus) et `generic` (`shows()`,
  *   `entry(offer)`, la forme générique de cette demande), pour qu'un rendu la complète sans importer ce module.
  *
- *     Entry = { id, title, sub?, card?, art?, icon?, kbd? }
+ *   E9/5.34 : un rendu peut aussi déclarer `sub(question, ctx)` → string, la ligne sous le titre (HTML échappé), à la
+ *   place de « Une entrée par action offerte. » ; et une entrée `held` est une offre que `shows` porte déjà (un bouton
+ *   `data-action` de sa forme propre) : le cadre la compte comme couverte et ne la liste pas.
+ *
+ *     Entry = { id, title, sub?, card?, art?, icon?, kbd?, held? }
  *       id     l'identifiant d'une offre servie (`question.offers[].id`), envoyé tel quel ;
  *       title  le texte de l'entrée, NON échappé (le cadre l'échappe) — le libellé servi, `offerText()` ;
  *       sub    une ligne de plus, non échappée ; card un `{id, card}` servi peint en vignette (`ca-act--card`) ;
@@ -238,13 +242,17 @@ export function triggerHtml(model, base, renderers = RENDERERS) {
     const entries = framedEntries(question, ctx, Array.isArray(proposed) ? proposed : []);
     const title = question.question ?? question.label;
     const rule = question.rule ? ` <span class="cp-modal__rule">${escape(question.rule)}</span>` : '';
-    const sub = question.kind === 'react' ? say(ctx.t, 'trigger.react_sub') : say(ctx.t, 'trigger.sub');
+    const sub = first('sub')
+        ?? (question.kind === 'react' ? say(ctx.t, 'trigger.react_sub') : say(ctx.t, 'trigger.sub'));
+    const listed = entries.filter((entry) => !entry.held);
+    const acts = listed.length === 0 && entries.length > 0 ? ''
+        : `<ul class="cp-acts" data-trigger-acts>${listed.map((entry) => entryHtml(entry, ctx)).join('')}</ul>`;
 
     return `<div class="cp-modal__box" role="dialog" aria-modal="true" aria-labelledby="cp-trigger-title"`
         + ` aria-describedby="cp-trigger-sub" data-trigger-box data-trigger-kind="${escape(question.kind)}">`
         + `<h2 id="cp-trigger-title" data-trigger-q>${escape(title)}</h2>`
         + `<p class="cp-modal__sub" id="cp-trigger-sub">${sub}${rule}</p>${shows}`
-        + `<ul class="cp-acts" data-trigger-acts>${entries.map((entry) => entryHtml(entry, ctx)).join('')}</ul></div>`;
+        + `${acts}</div>`;
 }
 
 /**

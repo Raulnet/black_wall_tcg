@@ -23,6 +23,12 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  *   attacking Unit and its target, `s{n}-gig` for the Gig area (9.3.2.2), both public on the field (5.9) — and
  *   `question`, « {attacker} attaque {target}. Réagir ? », their printed names read from the corpus, the Gig area
  *   named « le Gig area ».
+ *
+ * <a id="les-des-choisis"></a>
+ * - **a number asked names the dice it is about** (cyberpunk E9/5.34, 10.31.3): a `choose_number` request also serves
+ *   `effect.dice`, the dice already chosen for the instruction whose number is asked — those bound in the effect
+ *   resolving under its next place (`Resolution::$done`), each by the designation the offers use (`s0-d4`); `[]` when
+ *   none was chosen (« draw up to N »). The Gig an adjustment is about (6.4, kit B11) is so read, never guessed.
  */
 final class CyberpunkAwaiting
 {
@@ -46,6 +52,11 @@ final class CyberpunkAwaiting
             $bare = substr($label, 0, -\strlen(self::TO_THE_ASKED));
             $request['label'] = null === $viewer ? $bare : $bare . self::TO_THE_OTHER;
         }
+        if (RequestKind::ChooseNumber->value === $request['kind'] && \is_array($request['effect'] ?? null)) {
+            $request['effect']['dice'] = self::chosenDice($state);
+
+            return $request;
+        }
         $attack = $state->attack;
         if (RequestKind::React->value !== $request['kind'] || null === $attack) {
             return $request;
@@ -62,6 +73,25 @@ final class CyberpunkAwaiting
                 null === $attack->target ? 'le Gig area' : $name($attack->target),
             ),
         ];
+    }
+
+    /** @return list<string> the dice bound so far for the next instruction of the effect resolving, as designated */
+    private static function chosenDice(GameState $state): array
+    {
+        $resolving = $state->effects->resolving;
+        if (null === $resolving) {
+            return [];
+        }
+        $dice = [];
+        foreach ($resolving->done as $binding) {
+            if (str_starts_with($binding->at, $resolving->next . '.')) {
+                foreach ($binding->dice as $die) {
+                    $dice[] = Designation::die($die);
+                }
+            }
+        }
+
+        return $dice;
     }
 
     /** The printed name of the card `$id` of a field (5.9: public), its identity when the state has none. */

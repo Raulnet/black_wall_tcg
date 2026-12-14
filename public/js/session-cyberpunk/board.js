@@ -130,6 +130,10 @@
  * (Tab tourne dans la fenêtre, Échap ne répond à rien), se ferme à la réponse acceptée, revient si une autre demande
  * suit, et rend le focus à ce qui l'avait quand elle ne revient pas.
  *
+ * E9/5.34 (choisir un nombre, ADR 0841, 0843) : l'ajustement d'un Gig se règle dans la fenêtre — « − » et « + »
+ * (`data-adjust-step`) montrent le nombre offert d'à côté (`numberStep()`, `ctx.number`) sans rien envoyer, « OK » et
+ * « Annuler » envoient leur offre ; le pas qui a ajusté le Gig le fait changer de valeur sur place (`adjustGestureOf`).
+ *
  * Ce qu'il ne fait pas encore, et que les fiches suivantes de E9 apportent : les autres gestes du tour (un pas sans geste
  * dessiné se peint par le simple repeint de l'état servi), les fenêtres du trash, du détail, des touches.
  */
@@ -181,6 +185,8 @@ import { journalReader, logHtml, mergedLines, stepLinesOf } from './board-log.js
 import { logPanel } from './board-log-panel.js';
 import { queueHtml, queueOf } from './board-queue.js';
 import { triggerHtml, triggerOf } from './board-trigger.js';
+import { numberStep } from './board-trigger-number.js';
+import { adjustGestureOf } from './board-gesture-adjust.js';
 
 const root = document.querySelector('[data-cyberpunk-board]');
 
@@ -321,7 +327,7 @@ async function show(model) {
         ?? unitGestureOf(step, ctx.cards) ?? callGestureOf(step) ?? gearGestureOf(step) ?? attackGestureOf(step)
         ?? programGestureOf(step, ctx.cards) ?? programTrashGestureOf(step) ?? activateGestureOf(step)
         ?? reactGestureOf(step) ?? fightGestureOf(step) ?? stealOpenGestureOf(step) ?? stealGestureOf(step)
-        ?? reactEndGestureOf(step) ?? endTurnGestureOf(step);
+        ?? reactEndGestureOf(step) ?? endTurnGestureOf(step) ?? adjustGestureOf(step);
     const gesture = dragged(named, step);
     const still = drop?.still ?? null;
     drop = null;
@@ -523,6 +529,24 @@ function trapTrigger(event) {
     return true;
 }
 
+/**
+ * « − » ou « + » de la fenêtre d'ajustement (E9/5.34) : le nombre offert d'à côté est montré, la fenêtre repeinte, le
+ * focus rendu au bouton pressé (à « OK » quand il s'éteint à la borne). Rien n'est envoyé.
+ */
+function stepNumber(button) {
+    const dir = Number(button.dataset.adjustStep);
+    const question = current ? triggerOf(current, ctx.cards) : null;
+    const next = question ? numberStep(question, { ...ctx, model: current }, dir) : null;
+    if (sending || !next) {
+        return;
+    }
+    ctx.number = { sequence: current.sequence, id: next.id };
+    set('[data-trigger]', triggerHtml(current, ctx));
+    const box = root.querySelector('[data-trigger]');
+    (box?.querySelector(`[data-adjust-step="${dir}"]:not([disabled])`) ?? box?.querySelector('[data-adjust-ok]'))
+        ?.focus({ preventScroll: true });
+}
+
 /** Un dé offert choisi : il passe au jaune, la boîte porte le bouton de son offre, qui prend le focus. */
 async function choose(die) {
     if (sending || reader.busy() || !current) {
@@ -681,6 +705,14 @@ if (root) {
         }
         if (event.target.closest('[data-resume]')) {
             resume();
+
+            return;
+        }
+        const stepper = event.target.closest('[data-adjust-step]');
+        if (stepper && root.contains(stepper)) {
+            if (!stepper.disabled) {
+                stepNumber(stepper);
+            }
 
             return;
         }

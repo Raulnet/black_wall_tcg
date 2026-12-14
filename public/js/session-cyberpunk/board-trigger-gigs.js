@@ -22,8 +22,8 @@ import { gigHtml } from './board-gigs.js';
 import { sideOf } from './board-read.js';
 import { countText } from './board-trigger-targets.js';
 
-/** Le Gig que `key` désigne, avec le siège dont il occupe le Gig area, ou `null`. */
-function gigOf(model, key) {
+/** Le Gig que `key` désigne, avec le siège dont il occupe le Gig area, ou `null` (lu aussi par E9/5.34). */
+export function gigOf(model, key) {
     for (const seat of model.seats) {
         const die = (seat.zones.gig ?? []).find((one) => one?.id === key);
         if (die) {

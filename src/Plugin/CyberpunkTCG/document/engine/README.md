@@ -654,7 +654,8 @@ et à l'appelant sans siège (`forSeat: null`) l'état entier.
   le prix `cost` de chaque offre ([le prix](../../Service/GameSetup/CyberpunkOfferPrices.php#le-prix)) ; `costs`, le
   coût en vigueur de chaque carte de sa main ; `cards`, le nom, le texte, les mots-clefs et la RAM de chaque carte qu'il
   voit ; `result.rule`, la règle de la fin ; un libellé d'`awaiting` qui suit le siège qui lit, et la question d'une
-  React Step qui nomme l'attaque ([le libellé](../../Service/GameSetup/CyberpunkAwaiting.php#le-libelle)). Le pas d'une
+  React Step qui nomme l'attaque ([le libellé](../../Service/GameSetup/CyberpunkAwaiting.php#le-libelle)), et les dés
+  dont un nombre demandé parle ([les dés choisis](../../Service/GameSetup/CyberpunkAwaiting.php#les-des-choisis)). Le pas d'une
   réponse cite la règle de l'action jouée, le pas `fight` nomme l'attaque qu'il a jugée (`fought`), un Gear joué la
   Power de son porteur avant lui (`powers.holderBefore`) —
   [cyberpunk E9/4.2](../../../../../docs/tasks/cyberpunk/E9-plateau/4.2-ce-que-la-projection-sert-au-plateau.md#livree).
