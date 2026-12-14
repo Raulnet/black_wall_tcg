@@ -47,7 +47,9 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
  * (`board.seats[].bodies[].cannotAttackReason`, [the reason](CyberpunkBoardAttack.php#la-raison)) and the label of a
  * step that draws (`step.label`, [the draw](CyberpunkStepView.php#la-pioche)). Since E9/5.24.2 (ADR 0835), the lines
  * of the journal the imposed steps write up to the rank read, the same for every reader (`journalSteps`,
- * [the imposed steps](CyberpunkJournalSteps.php#les-pas-imposes)).
+ * [the imposed steps](CyberpunkJournalSteps.php#les-pas-imposes)). Since E9/5.6.1 (ADR 0839), to the seat reading,
+ * the button « Call a Legend » of the menu of its face-down Legends — its label, its price and, when the call is not
+ * offered, the reason in words and its rule (`legendCall`, [the call](CyberpunkLegendCall.php#l-appel)).
  *
  * **Without a seat** (`forSeat: null` — an internal caller, a test, and the Core's routes for an account that holds
  * no seat or a game without a human), the state whole (`masked: false`), the request open whoever it asks, no offer,
@@ -87,6 +89,7 @@ final readonly class CyberpunkProjection
             'awaiting' => CyberpunkAwaiting::of($offer['request'] ?? null, $state, $forSeat, $this->cards->corpus()),
             'legalActions' => $actions,
             'acts' => $main ? CyberpunkActs::of($actions, $state, $forSeat, $this->cards) : null,
+            'legendCall' => (new CyberpunkLegendCall($this->cards->reader(), $abilities))->of($state, $forSeat),
             'step' => $this->steps->of($session, $snapshot, $state, $forSeat),
             'journalSteps' => $this->journalSteps->of($session, $snapshot, $state),
             'board' => $this->board($state, $forSeat),

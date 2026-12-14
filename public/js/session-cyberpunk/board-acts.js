@@ -44,6 +44,16 @@ export const ACTS = [
         icon: '<path d="M3 12a9 9 0 1 0 9-9"/><path d="M3 4v5h5"/>' },
 ];
 
+/**
+ * Le symbole d'un geste de l'épreuve (`call`, …), tel que son bouton de VOS GESTES le peint ; `''` pour un nom inconnu.
+ * E9/5.6.1 : le bouton « Call a Legend » du menu d'une Legend face cachée prend le même (ADR 0839).
+ */
+export function actIconHtml(name) {
+    const act = ACTS.find((one) => one.name === name);
+
+    return act ? `${SVG}${act.icon}</svg>` : '';
+}
+
 /** Le geste d'une touche (`J`, `S`, `C`, `A`, `E`), ou `undefined`. */
 export function actOfKey(key) {
     return ACTS.find((act) => act.key === String(key ?? '').toUpperCase());

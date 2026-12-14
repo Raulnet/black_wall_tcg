@@ -83,6 +83,20 @@ function attackOf(attack, board) {
         toSteal: Number.isInteger(board?.toSteal) ? board.toSteal : null };
 }
 
+/**
+ * Le bouton « Call a Legend » servi (`legendCall`, E9/5.6.1) : son libellé, son prix et, quand l'appel n'est pas offert,
+ * sa raison `{cause, rule, text}` ; `null` s'il n'est pas servi. Rien n'y est recomposé.
+ */
+function legendCallOf(call) {
+    if (!call || typeof call.label !== 'string' || call.label === '') {
+        return null;
+    }
+    const reason = call.reason && typeof call.reason.text === 'string' && call.reason.text !== ''
+        ? { cause: call.reason.cause ?? null, rule: call.reason.rule ?? null, text: call.reason.text } : null;
+
+    return { label: call.label, cost: Number.isInteger(call.cost) ? call.cost : null, reason };
+}
+
 /** Le coût servi de chaque carte de la main (`costs`, E9/4.2), par identité ; une carte non servie n'y est pas. */
 function costsOf(costs) {
     return Object.fromEntries(list(costs).filter((one) => typeof one?.id === 'string' && Number.isInteger(one.cost))
@@ -119,6 +133,8 @@ export function readBoard(data) {
                 cost: Number.isInteger(offer.cost) ? offer.cost : null,
                 gain: Number.isInteger(offer.gain) ? offer.gain : null })),
         acts: projection.acts && typeof projection.acts === 'object' ? projection.acts : null,
+        // E9/5.6.1 (ADR 0839) : le bouton « Call a Legend » du menu d'une Legend face cachée, servi au siège qui lit.
+        legendCall: legendCallOf(projection.legendCall),
         costs: costsOf(projection.costs),
         cards: projection.cards && typeof projection.cards === 'object' ? projection.cards : {},
         step: projection.step ?? null,

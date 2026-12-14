@@ -196,6 +196,14 @@
 .cp-night .cp-back[data-place]:focus-visible {
     outline: 2px dashed var(--cp-ask); outline-offset: 2px }
 
+/* Une entrée du menu qui est un geste de VOS GESTES (E9/5.6.1, ADR 0839, « Call a Legend » sur le dos d'une Legend face
+ * cachée) prend la forme du bouton de l'épreuve (`.cp-act` du thème) : son symbole à gauche, de la taille et de la
+ * couleur du thème, le libellé et son sous-texte (la raison servie quand elle est éteinte), le prix à droite. */
+.cp-night .cp-menu__item--act { justify-content: flex-start }
+.cp-night .cp-menu__item--act > svg { flex: none; width: 20px; height: 20px; color: var(--cp-answer) }
+.cp-night .cp-menu__item--act[aria-disabled="true"] > svg { color: var(--cp-ink-dim) }
+.cp-night .cp-menu__item--act > .cp-menu__cost { margin-left: auto }
+
 /* 8. Les lectures que la projection sert (E9/5.19). La règle de la fin, servie avec elle (`result.rule`), se pose sous
  * la cause de la bannière : la bannière de la couche n'a que son titre et sa cause, la règle prend la marque de règle
  * du thème (`.cp-ask__rule`, mono, filet pointillé) en plus petit. Un mot-clef de « Info » est servi en minuscules

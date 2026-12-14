@@ -673,6 +673,10 @@ et à l'appelant sans siège (`forSeat: null`) l'état entier.
   imprimée de l'interdiction ([la raison](../../Service/GameSetup/CyberpunkBoardAttack.php#la-raison)) — ; et le libellé
   `label` d'un pas qui pioche, « Pioche N », un compte et jamais une carte ([la pioche](../../Service/GameSetup/CyberpunkStepView.php#la-pioche)) —
   [cyberpunk E9/5.25.1](../../../../../docs/tasks/cyberpunk/E9-plateau/5.25.1-les-gestes-servis-et-la-demande-reduite-a-terminer-le-tour.md#livree-cyberpunk-e9-5-25-1).
+  S'y ajoute `legendCall`, le bouton « Call a Legend » du menu d'une Legend face cachée du siège qui lit — son libellé,
+  son prix et, quand l'appel n'est pas offert, la raison en mots et sa règle, sans nommer aucune carte
+  ([l'appel](../../Service/GameSetup/CyberpunkLegendCall.php#l-appel)) —
+  [cyberpunk E9/5.6.1](../../../../../docs/tasks/cyberpunk/E9-plateau/5.6.1-call-a-legend-au-clic-droit-avec-son-bouton-et-son-prix.md#livree-cyberpunk-e9-5-6-1).
 - **La réponse à une demande d'effet dit ce qu'elle a répondu** ([la vue](../../Service/GameSetup/CyberpunkStepView.php#une-reponse-d-effet)) :
   `about`, l'effet en cours à la place demandée, et `chosen`, ce que l'action désigne ; sa ligne `session_decisions`
   porte `detail.effect`, l'objet de la demande ([la ligne](../../Service/GameSetup/CyberpunkDecisionRow.php#forme)) —

@@ -31,10 +31,15 @@
  * carte de la main revient alors à son rang, comme avant.
  * Lâchée ailleurs (ou Échap), `cp-play.js` la ramène à son rang et rien ne part. Le glisser n'a pas de chemin clavier
  * propre : le menu est son alternative (guide §6 bis, « Les deux pour tous »).
+ *
+ * E9/5.6.1 (ADR 0839) : une entrée qui porte un geste de VOS GESTES (`gesture`, « Call a Legend ») reçoit, le menu
+ * posé, le symbole de son bouton (`actIconHtml()`) et la classe `cp-menu__item--act` : la forme du bouton de l'épreuve
+ * (symbole, libellé, prix, sous-texte) sur le composant du menu, que `cp-play.js` peint sans le connaître.
  */
 
 import { INFO, TURN, menuOf } from './board-menu.js';
 import { dropsOf } from './board-drop.js';
+import { actIconHtml } from './board-acts.js';
 
 const play = () => window.CpPlay ?? null;
 
@@ -177,7 +182,7 @@ export function bindMenu(root, hooks) {
             return;
         }
         event.preventDefault();
-        P.open(holder(el));
+        openOn(P, el);
     });
     root.addEventListener('keydown', (event) => {
         const el = sourceOf(event.target);
@@ -189,6 +194,20 @@ export function bindMenu(root, hooks) {
             return;
         }
         event.preventDefault();
-        P.open(holder(el));
+        openOn(P, el);
     });
+}
+
+/** Ouvre le menu d'un élément du plateau, puis pose le symbole de son geste sur chaque entrée qui en porte un. */
+function openOn(P, el) {
+    const opened = P.open(holder(el));
+    for (const item of document.querySelectorAll('.cp-menu .cp-menu__item')) {
+        const icon = actIconHtml(item._act?.gesture ?? '');
+        if (icon !== '' && !item.classList.contains('cp-menu__item--act')) {
+            item.classList.add('cp-menu__item--act');
+            item.insertAdjacentHTML('afterbegin', icon);
+        }
+    }
+
+    return opened;
 }

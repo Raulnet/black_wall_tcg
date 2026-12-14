@@ -30,6 +30,13 @@
  * règle `2.6` ou `9.3.1.1`) porte au menu, quand ses offres sont lues, l'entrée « Attaquer » ÉTEINTE avec sa règle
  * (`ok` = « ne peut pas attaquer · 2.6 ») : l'épreuve garde visible ce qui ne peut pas être fait et dit pourquoi
  * (`cp-play.js`, un clic la secoue et rien ne part). L'écran ne décide pas qu'elle ne peut pas : il le lit.
+ *
+ * E9/5.6.1 (ADR 0839) : le menu du dos d'une Legend face cachée du siège qui regarde porte TOUJOURS le bouton « Call a
+ * Legend », sur une page qui joue et tant que la projection le sert (`legendCall`). Offert (une offre `call_legend` ou
+ * `react_call_legend` désigne ce dos), c'est l'entrée de l'offre, son prix servi ; sinon une entrée ÉTEINTE, le libellé
+ * et le prix servis par `legendCall`, la raison servie (`legendCall.reason.text`) en sous-texte : un clic la secoue et
+ * rien ne part. L'entrée porte `gesture: 'call'`, que `board-play.js` lit pour lui poser le symbole du geste de VOS
+ * GESTES ; `cp-play.js` l'ignore.
  */
 
 import { plain } from './board-html.js';
@@ -109,12 +116,39 @@ function costOf(offer) {
     return Number.isInteger(offer.gain) && offer.gain > 0 ? -offer.gain : null;
 }
 
+/** Les genres servis d'un appel de Legend (11.14.2.1, 11.14.2.2). */
+const CALLS = ['call_legend', 'react_call_legend'];
+
 function entryOf(model, offer, target, ctx) {
     const label = offer.label ?? offer.id;
     const others = offer.designates.filter((key) => key !== target.key);
     const named = others.length === 0 ? label : `${label} · ${others.map((key) => nameOf(model, key, ctx)).join(' · ')}`;
+    const entry = { key: offer.id, label: named, cost: costOf(offer), ok: true, rule: offer.rule };
 
-    return { key: offer.id, label: named, cost: costOf(offer), ok: true, rule: offer.rule };
+    return CALLS.includes(offer.kind) ? { ...entry, gesture: 'call' } : entry;
+}
+
+/** La clef de l'appel éteint, qui n'est jamais un identifiant d'action servi. */
+export const BARRED_CALL = '#cannot-call';
+
+/** Le dos d'une Legend face cachée du siège qui regarde, par sa place servie ? */
+function ownHiddenLegend(model, key) {
+    const found = instanceOf(model, key);
+
+    return Boolean(found && found.card.hidden && found.seat.seat === model.viewer && model.viewer !== null
+        && found.seat.zones.legends.includes(found.card));
+}
+
+/** L'appel éteint d'une Legend face cachée du siège qui regarde, quand le serveur en sert la raison ; sinon `null`. */
+function barredCallOf(model, target, actions) {
+    const call = model?.legendCall;
+    if (!call?.reason || model.result || actions.some((entry) => entry.gesture === 'call')
+        || !ownHiddenLegend(model, target.key)) {
+        return null;
+    }
+
+    return { key: BARRED_CALL, label: call.label, cost: call.cost, ok: call.reason.text, rule: call.reason.rule,
+        gesture: 'call' };
 }
 
 /** La clef de l'attaque éteinte, qui n'est jamais un identifiant d'action servi. */
@@ -153,6 +187,10 @@ export function menuOf(model, target, ctx, live = true) {
     const barred = live && target.kind === 'card' ? barredOf(model, target.key, ctx) : null;
     if (barred) {
         actions.push(barred);
+    }
+    const uncalled = live && target.kind !== 'turn' ? barredCallOf(model, target, actions) : null;
+    if (uncalled) {
+        actions.push(uncalled);
     }
     const shown = target.kind === 'card' ? instanceOf(model, target.key)?.card : null;
     if (shown && !shown.hidden && shown.card) {
