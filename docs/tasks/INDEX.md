@@ -16,6 +16,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E7 | les interactions d'un deck Cyberpunk se lisent en trois vues : la liste offre / demande, une matrice cartes × clefs, un Sankey cartes → clef → cartes. | 7/8 | [README](cyberpunk/E7-vues-des-interactions/README.md) |
 | E8 | une partie de Cyberpunk TCG à deux joueurs se démarre sur deux listes de decks importées, puis se joue CPU contre CPU de la mise en place à la victoire, avec un état sérialisé et versionné. | 62/64 | [README](cyberpunk/E8-moteur/README.md) |
 | E9 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session du Core. | 26/32 | [README](cyberpunk/E9-plateau/README.md) |
+| E11 | le moteur de Cyberpunk TCG est réécrit en Rust, action par action dans l'ordre d'une partie, chaque action prouvée identique à l'octet au moteur PHP, jusqu'à jouer une partie entière CPU contre CPU sans PHP. | 1/46 | [README](cyberpunk/E11-moteur-rust/README.md) |
 
 ### Cyberpunk — E0 : Règlement
 
@@ -240,6 +241,55 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [5.22](cyberpunk/E9-plateau/5.22-les-retouches-de-forme.md) — Les retouches de forme · V5
 - [ ] [5.23](cyberpunk/E9-plateau/5.23-les-lectures-ajoutees-au-plateau.md) — Les lectures ajoutées au plateau · V5
 - [ ] [5.24](cyberpunk/E9-plateau/5.24-le-journal-a-l-ecran.md) — Le journal à l'écran · V5
+
+### Cyberpunk — E11 : Moteur Rust
+
+- [x] [0.1](cyberpunk/E11-moteur-rust/0.1-rust-explique-a-raulnet.md) — Rust expliqué à Raulnet · V0
+- [ ] [0.2](cyberpunk/E11-moteur-rust/0.2-le-squelette-c-purge.md) — Le squelette C++ purgé · V0
+- [ ] [1.1](cyberpunk/E11-moteur-rust/1.1-le-workspace-rust-son-core-et-son-conteneur.md) — Le workspace Rust, son core et son conteneur · V1
+- [ ] [1.2](cyberpunk/E11-moteur-rust/1.2-le-contrat-d-etat-le-json-relu-et-reecrit-a-l-octet.md) — Le contrat d'état : le JSON relu et réécrit à l'octet · V1
+- [ ] [1.3](cyberpunk/E11-moteur-rust/1.3-le-contrat-du-tirage-seededchance-reproduit.md) — Le contrat du tirage : SeededChance reproduit · V1
+- [ ] [1.4](cyberpunk/E11-moteur-rust/1.4-le-contrat-des-cartes-les-cardast-et-les-caracteristiques-lus.md) — Le contrat des cartes : les CardAst et les caractéristiques lus · V1
+- [ ] [1.5](cyberpunk/E11-moteur-rust/1.5-le-contrat-http-du-service.md) — Le contrat HTTP du service · V1
+- [ ] [1.6](cyberpunk/E11-moteur-rust/1.6-le-harnais-de-parite-et-son-registre.md) — Le harnais de parité et son registre · V1
+- [ ] [2.1](cyberpunk/E11-moteur-rust/2.1-les-faits-et-leur-application.md) — Les faits et leur application · V2
+- [ ] [2.2](cyberpunk/E11-moteur-rust/2.2-les-invariants-de-l-etat.md) — Les invariants de l'état · V2
+- [ ] [2.3](cyberpunk/E11-moteur-rust/2.3-les-offres-et-le-verdict-d-une-action.md) — Les offres et le verdict d'une action · V2
+- [ ] [2.4](cyberpunk/E11-moteur-rust/2.4-le-paiement.md) — Le paiement · V2
+- [ ] [3.1](cyberpunk/E11-moteur-rust/3.1-la-mise-en-place-qui-commence.md) — La mise en place : qui commence · V3
+- [ ] [3.2](cyberpunk/E11-moteur-rust/3.2-la-mise-en-place-le-mulligan.md) — La mise en place : le mulligan · V3
+- [ ] [3.3](cyberpunk/E11-moteur-rust/3.3-le-debut-du-tour.md) — Le début du tour · V3
+- [ ] [3.4](cyberpunk/E11-moteur-rust/3.4-le-roll-in.md) — Le Roll In · V3
+- [ ] [3.5](cyberpunk/E11-moteur-rust/3.5-passer-le-tour.md) — Passer le tour · V3
+- [ ] [3.6](cyberpunk/E11-moteur-rust/3.6-vendre-une-carte.md) — Vendre une carte · V3
+- [ ] [3.7](cyberpunk/E11-moteur-rust/3.7-jouer-une-unit.md) — Jouer une Unit · V3
+- [ ] [3.8](cyberpunk/E11-moteur-rust/3.8-jouer-un-gear.md) — Jouer un Gear · V3
+- [ ] [3.9](cyberpunk/E11-moteur-rust/3.9-jouer-un-program.md) — Jouer un Program · V3
+- [ ] [3.10](cyberpunk/E11-moteur-rust/3.10-appeler-une-legend.md) — Appeler une Legend · V3
+- [ ] [3.11](cyberpunk/E11-moteur-rust/3.11-une-legend-au-field.md) — Une Legend au field · V3
+- [ ] [3.12](cyberpunk/E11-moteur-rust/3.12-attaquer.md) — Attaquer · V3
+- [ ] [3.13](cyberpunk/E11-moteur-rust/3.13-la-react-step.md) — La React Step · V3
+- [ ] [3.14](cyberpunk/E11-moteur-rust/3.14-le-combat.md) — Le combat · V3
+- [ ] [3.15](cyberpunk/E11-moteur-rust/3.15-le-vol-d-un-gig.md) — Le vol d'un Gig · V3
+- [ ] [3.16](cyberpunk/E11-moteur-rust/3.16-la-fin-de-partie.md) — La fin de partie · V3
+- [ ] [3.17](cyberpunk/E11-moteur-rust/3.17-baseline-en-rust.md) — baseline en Rust · V3
+- [ ] [3.18](cyberpunk/E11-moteur-rust/3.18-le-socle-des-effets.md) — Le socle des effets · V3
+- [ ] [3.19](cyberpunk/E11-moteur-rust/3.19-les-conditions.md) — Les conditions · V3
+- [ ] [3.20](cyberpunk/E11-moteur-rust/3.20-les-cibles-et-les-comptes.md) — Les cibles et les comptes · V3
+- [ ] [3.21](cyberpunk/E11-moteur-rust/3.21-les-verbes-de-zone.md) — Les verbes de zone · V3
+- [ ] [3.22](cyberpunk/E11-moteur-rust/3.22-les-verbes-du-terrain.md) — Les verbes du terrain · V3
+- [ ] [3.23](cyberpunk/E11-moteur-rust/3.23-les-verbes-des-gigs-et-des-eddies.md) — Les verbes des Gigs et des Eddies · V3
+- [ ] [3.24](cyberpunk/E11-moteur-rust/3.24-les-verbes-de-choix-et-de-permission.md) — Les verbes de choix et de permission · V3
+- [ ] [3.25](cyberpunk/E11-moteur-rust/3.25-les-effets-persistants.md) — Les effets persistants · V3
+- [ ] [3.26](cyberpunk/E11-moteur-rust/3.26-les-remplacements.md) — Les remplacements · V3
+- [ ] [3.27](cyberpunk/E11-moteur-rust/3.27-les-restrictions.md) — Les restrictions · V3
+- [ ] [3.28](cyberpunk/E11-moteur-rust/3.28-activer-un-effet.md) — Activer un effet · V3
+- [ ] [3.29](cyberpunk/E11-moteur-rust/3.29-les-evenements-entendus.md) — Les événements entendus · V3
+- [ ] [4.1](cyberpunk/E11-moteur-rust/4.1-le-moteur-cyberpunk-servi-par-les-routes-de-jeu.md) — Le moteur Cyberpunk servi par les routes de jeu · V4
+- [ ] [4.2](cyberpunk/E11-moteur-rust/4.2-la-partie-entiere-jouee-en-rust.md) — La partie entière jouée en Rust · V4
+- [ ] [4.3](cyberpunk/E11-moteur-rust/4.3-le-pont-php.md) — Le pont PHP · V4
+- [ ] [4.4](cyberpunk/E11-moteur-rust/4.4-la-vitesse-mesuree.md) — La vitesse mesurée · V4
+- [ ] [5.1](cyberpunk/E11-moteur-rust/5.1-les-64-parties-a-l-octet-en-rust.md) — Les 64 parties à l'octet en Rust · V5
 
 ## ecrans
 

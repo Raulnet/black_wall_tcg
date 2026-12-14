@@ -1,6 +1,6 @@
 # Cyberpunk TCG — feuille de route
 
-**Chantier :** `cyberpunk` · **Statut :** écrite le 2026-12-08, E0 → E6 fermées, E7 à une task de sa fermeture, E8 fermée le 2026-12-13, E9 en cours (paliers A et B cadrés), E10 décrite et non cadrée
+**Chantier :** `cyberpunk` · **Statut :** écrite le 2026-12-08, E0 → E6 fermées, E7 à une task de sa fermeture, E8 fermée le 2026-12-13, E9 en cours (paliers A et B cadrés), E10 décrite et non cadrée, E11 cadrée le 2026-12-14, E12 décrite et non cadrée
 ([ADR 0661](../../adr/0661-cyberpunk-et-one-piece-recoivent-une-ia-cyberpunk-commence-par-son-moteur-et-le-demarrage-d-une-partie.md)) ·
 **Source :** demande Raulnet du 2026-12-08 (« *il va donc falloir prévoir une IA aussi pour cyberpunk et OnePiece* »,
 « *en premier il faut le moteur et démarer une partie* »), [`.agent/plugin.md`](../../../.agent/plugin.md)
@@ -26,6 +26,8 @@ tasks avec Raulnet **au moment de la démarrer**, jamais avant.
 | **E8** | [**Moteur**](E8-moteur/README.md) | **démarrer une partie**, puis la jouer CPU contre CPU jusqu'à la victoire | **palier A cadré le 2026-12-08** (quinze fiches — ADR 0662 à 0668), **palier B le 2026-12-09** (treize fiches — ADR 0688 à 0693), **palier C le 2026-12-10** (vingt fiches — ADR 0697 à 0699) ; **fermée le 2026-12-13**, 58 fiches sur 58 |
 | **E9** | [Plateau](E9-plateau/README.md) | jouer une partie humain contre CPU dans le navigateur | paliers A et B cadrés le 2026-12-13 (cinq et seize fiches — ADR 0708, 0725, 0726), palier C à cadrer |
 | **E10** | IA | décider par la chaîne à quatre étages, avec les lectures, portes et plans du jeu | non cadrée |
+| **E11** | [Moteur Rust](E11-moteur-rust/README.md) | réécrire le moteur en Rust, action par action, chaque action identique à l'octet au PHP | cadrée le 2026-12-14 (quarante-six fiches — ADR 0812 à 0818), lancée après le palier B d'E9 |
+| **E12** | Comparaison et retrait du PHP | valider le Rust par quatre critères cumulés, y jouer le plateau, puis supprimer le moteur PHP | non cadrée |
 
 **L'ordre est celui de Raulnet** (2026-12-08) : le moteur d'abord, et dans le moteur, le démarrage d'une partie
 d'abord. L'IA est le but ; elle est la dernière parce qu'elle décide dans une partie que le moteur doit savoir jouer.
@@ -81,6 +83,20 @@ d'abord. L'IA est le but ; elle est la dernière parce qu'elle décide dans une 
   dans le plugin Riftbound, et ce moment n'est pas tranché (ADR 0661).
 
 <a id="design"></a>
+
+### E11 — Moteur Rust (cadrée)
+
+- **Objectif** : le moteur de Cyberpunk TCG est réécrit en Rust, action par action dans l'ordre d'une partie, chaque action prouvée identique à l'octet au moteur PHP, jusqu'à jouer une partie entière CPU contre CPU sans PHP.
+- **Critère de sortie** : le registre de parité ne porte plus aucune ligne « non migré » ; les 64 parties de référence jouées entièrement en Rust sont identiques à l'octet à celles du PHP ; la vitesse du Rust est publiée contre celle du PHP ; le moteur PHP n'a pas bougé et reste celui des parties.
+- **Ce qu'elle attend** : le moteur PHP fermé (E8) et le palier B du plateau (E9), dans l'ordre de l'ADR 0725.
+- **Ses décisions** : ADR 0700, 0709, 0725, 0812 à 0818.
+
+### E12 — Comparaison et retrait du PHP (non cadrée)
+
+- **Objectif** : le moteur Rust est validé contre le moteur PHP, les parties du plateau passent par lui, puis le moteur PHP de Cyberpunk est supprimé.
+- **Critère de sortie** : les quatre critères de l'ADR 0814 tenus ensemble — les 64 parties à l'octet, des parties en plus sur d'autres graines, les scénarios des tests du moteur rejoués contre le Rust, le plateau joué sur le Rust ; alors seulement le retrait. L'issue peut être un refus (ADR 0725).
+- **Ce qu'elle attend** : E11, et le nombre de graines en plus, à fixer à son cadrage.
+
 ## Le design : le plateau Night City et ses animations, déposés avant le moteur
 
 Raulnet a fait préparer le plateau de Cyberpunk TCG (2026-12-02 → 2026-12-05, déposé dans `.local/design/cyberpunk/`,
