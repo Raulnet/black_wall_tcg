@@ -4,8 +4,8 @@
  * `play_gear` posée à la main (aucun point de la fixture unitaire n'en sert).
  *
  * On éprouve qu'une carte n'a de destination que pour une offre servie qui la désigne et que le tableau du kit sait
- * poser (une Unit au field, une vente aux Eddies, un Gear sur son porteur), dans l'ordre servi, sous le libellé servi,
- * l'identifiant servi en `action` ; qu'une offre hors du tableau (un Program) n'en a aucune ; qu'une demande posée à
+ * poser (une Unit au field, une vente aux Eddies, un Gear sur son porteur, un Program au centre — E9/5.30), dans l'ordre
+ * servi, sous le libellé servi, l'identifiant servi en `action` ; qu'une demande posée à
  * l'autre siège, une partie finie ou une page qui ne joue pas n'en ont aucune.
  */
 
@@ -33,13 +33,19 @@ test('une Unit de la main offerte au field : un emplacement neuf du field, l’o
         label: `${offer.label} · 2 €$`, ok: true, action: offer.id }]);
 });
 
-test('une carte offerte à la vente et au Program : la seule vente, l’Eddies area entière', () => {
+test('une carte offerte au Program et à la vente : le centre de la table, puis l’Eddies area entière', () => {
     const served = MAIN.legalActions.filter((one) => one.designates.includes('s0-m38')).map((one) => one.kind);
     assert.deepEqual(served, ['play_program', 'sell_for_turn']);
     // La vente est servie `cost: null` : son cartouche n'écrit aucun prix.
     assert.equal(MAIN.legalActions.find((one) => one.kind === 'sell_for_turn').cost, null);
-    assert.deepEqual(dropsOf(MAIN, 's0-m38', CTX), [{ key: 'sell_for_turn:s0-m38', kind: 'zone', place: 'eddies',
-        label: 'Sell for Turn', ok: true, action: 'sell_for_turn:s0-m38' }]);
+    // E9/5.30 : le Program a sa destination, le centre de la table (B5), sous le libellé et le prix servis.
+    const program = MAIN.legalActions.find((one) => one.id === 'play_program:s0-m38');
+    assert.ok(Number.isInteger(program.cost));
+    assert.deepEqual(dropsOf(MAIN, 's0-m38', CTX), [
+        { key: program.id, kind: 'center', place: 'center', label: `${program.label} · ${program.cost} €$`, ok: true,
+            action: program.id },
+        { key: 'sell_for_turn:s0-m38', kind: 'zone', place: 'eddies', label: 'Sell for Turn', ok: true,
+            action: 'sell_for_turn:s0-m38' }]);
 });
 
 test('un Gear offert à un porteur : la carte du porteur, nommée comme au menu', () => {

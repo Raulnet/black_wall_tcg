@@ -39,6 +39,11 @@
  * le Gear part de la main, se montre au centre pendant que les cartes servies dans `paid` se couchent, puis se pose
  * sous son porteur, là où l'état d'après le peint ; la Power servie du porteur bat une fois.
  *
+ * E9/5.30 (la séquence B5, jouer un Program) : la réponse qui a joué un Program (`step.played`, hors de toute zone,
+ * `board-program.js`) — la carte part de la main (ou du point de lâcher), se montre au centre pendant que les cartes
+ * servies dans `paid` se couchent, puis s'efface ; le pas qui finit son effet (`finish_effect`, `program.to` = `trash`)
+ * la fait aller du centre au trash, où l'état d'après la peint.
+ *
  * E9/5.9 (la séquence B6, attaquer une Unit) : la déclaration, l'étape de la React Step et le Fight, joués par
  * `board-gesture-attack.js` (une famille de gestes à part, à qui ce module passe la couche : il reste sa seule porte).
  *
@@ -66,6 +71,7 @@
  */
 
 import { plain, say } from './board-html.js';
+import { cardHtml } from './board-card.js';
 import { sideOf } from './board-read.js';
 import { rollsOf } from './board-setup.js';
 import { drawnOf, readiedOf, rolledOf } from './board-roll-in.js';
@@ -510,6 +516,73 @@ async function shownGear(A, root, { card, side, spend, n }, ctx) {
     }
 }
 
+/** Une carte peinte qui donne sa taille à un fantôme sans pièce d'arrivée : la dernière de la main, sinon une autre. */
+function sizer(root, side) {
+    const hand = zone(root, `${side}-hand`);
+    const pieces = hand?.querySelectorAll(side === 'p1' ? '.cp-hcard .cp-card' : '.cp-back') ?? [];
+
+    return pieces[pieces.length - 1] ?? root.querySelector('.cp-card, .cp-back');
+}
+
+/**
+ * B5, seconde moitié — jouer un Program (3.7 du tableau des actions du kit, `act()` de `cp-anim-scenes.js`) : la carte
+ * quitte la main (ou le point de lâcher d'un glisser, `opts.at` du kit), se montre au centre sous « Program · N €$ » le
+ * temps de la lire, le coût se payant pendant cette tenue (`paid`) ; puis elle s'efface au centre : l'état d'après ne
+ * la peint dans aucune zone (4.14.2), son effet est dans la file de la barre latérale (E9/5.26), et le pas qui la met
+ * au trash la fait repartir du centre (`programTrash()`). Celle du CPU part de dos et se retourne en route.
+ */
+async function program(A, root, model, gesture, ctx) {
+    const side = gesture.seat === null ? null : sideOf(model, gesture.seat);
+    const size = side ? sizer(root, side) : null;
+    if (!size) {
+        return;
+    }
+    const face = cardHtml({ id: gesture.card, card: gesture.printed }, ctx);
+    const from = gesture.from ?? handRect(A, root, side, size);
+    const center = A.center(size);
+    const ghost = side === 'p1' || gesture.from ? A.ghost(face, from, size) : A.ghost(A.backHtml(false), from, size);
+    ghost.classList.add('ca-shown');
+    try {
+        await A.fly(ghost, from, center, A.t(root, '--ca-t-move'), side === 'p1' || gesture.from ? null : face);
+        const tag = A.frag(`<span class="ca-say">${say(ctx.t, 'gesture.program', { n: gesture.paid.length })}</span>`);
+        ghost.appendChild(tag);
+        await Promise.all([A.wait(A.hold(root)), pay(A, root, model, side, gesture.paid)()]);
+        tag.remove();
+        await A.anim(ghost, [{ opacity: 1 }, { opacity: 0 }], A.t(root, '--ca-t-mark'), { fill: 'forwards' });
+    } finally {
+        ghost.remove();
+    }
+}
+
+/**
+ * B5, la fin du Program — son effet fini, la carte va du centre de la table au trash (`pr.out(trash)` du kit), sur la
+ * carte que l'état d'après peint au dessus de la pile, masquée le temps du vol ; le compte servi du trash bat une fois.
+ */
+async function programTrash(A, root, gesture) {
+    const id = CSS.escape(gesture.card);
+    const pile = ['p1-trash', 'p2-trash'].map((key) => zone(root, key))
+        .find((one) => one?.querySelector(`.cp-pile > .cp-card[data-id="${id}"]`));
+    const card = pile?.querySelector(`.cp-pile > .cp-card[data-id="${id}"]`);
+    if (!card) {
+        return;
+    }
+    const center = A.center(card);
+    card.classList.add('cp-landing');
+    const ghost = A.ghost(card, center, root);
+    ghost.classList.add('ca-shown');
+    try {
+        await A.anim(ghost, [{ opacity: 0 }, { opacity: 1 }], A.t(root, '--ca-t-mark'));
+        await A.fly(ghost, center, A.rect(card), A.t(root, '--ca-t-move'));
+    } finally {
+        ghost.remove();
+        card.classList.remove('cp-landing');
+    }
+    const count = pile.querySelector('.cp-count');
+    if (count) {
+        await A.count(count, count.textContent);
+    }
+}
+
 /**
  * L'entrée en overtime (E9/5.15, 2.16 · 7.2) : la bannière « OVERTIME » au centre (primitive 14), le compte des Gigs
  * que le pas révèle dessous s'il est servi ; la barre du tour porte déjà l'état allumé, peint de `state.overtime`.
@@ -600,6 +673,10 @@ export async function playGesture(gesture, root, model, ctx, kept = null) {
             return call(A, root, model, gesture);
         case 'gear':
             return gear(A, root, model, gesture, ctx);
+        case 'program':
+            return program(A, root, model, gesture, ctx);
+        case 'programTrash':
+            return programTrash(A, root, gesture);
         case 'attack':
             return declare(A, root, model, gesture, ctx);
         case 'react':

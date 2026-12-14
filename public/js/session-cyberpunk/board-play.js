@@ -32,6 +32,9 @@
  * Lâchée ailleurs (ou Échap), `cp-play.js` la ramène à son rang et rien ne part. Le glisser n'a pas de chemin clavier
  * propre : le menu est son alternative (guide §6 bis, « Les deux pour tous »).
  *
+ * E9/5.30 (B5, jouer un Program) : une offre `play_program` a pour destination le centre de la table (`center`), dont
+ * `cp-play.js` pose lui-même la silhouette dans sa couche ; l'élément que la page lui donne est le plateau.
+ *
  * E9/5.6.1 (ADR 0839) : une entrée qui porte un geste de VOS GESTES (`gesture`, « Call a Legend ») reçoit, le menu
  * posé, le symbole de son bouton (`actIconHtml()`) et la classe `cp-menu__item--act` : la forme du bouton de l'épreuve
  * (symbole, libellé, prix, sous-texte) sur le composant du menu, que `cp-play.js` peint sans le connaître.
@@ -101,6 +104,10 @@ function holder(el) {
 function placeOf(root, place) {
     if (place === 'field' || place === 'eddies') {
         return root.querySelector(`[data-k="p1-${place}"]`);
+    }
+    if (place === 'center') {
+        // E9/5.30 : la silhouette du centre est posée par `cp-play.js` dans sa couche ; l'élément reçu est le plateau.
+        return root;
     }
     const key = CSS.escape(place);
 
