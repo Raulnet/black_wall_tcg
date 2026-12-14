@@ -6,6 +6,7 @@ namespace App\Tests\Controller;
 
 use App\Core\Deck\Entity\Deck;
 use App\Core\Deck\Query\DeckListFilter;
+use App\Plugin\Riftbound\Service\EffectsCoverageHealth;
 use App\Repository\GameRepository;
 use App\Repository\GameRuleRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -121,12 +122,25 @@ final class HomeConsoleTest extends WebTestCase
      * ne peut pas tenir : la ligne pointe vers une ancre, et l'ancre est posée par un autre
      * fichier (le gabarit). Les deux se cassent en silence — un `href` vers un `id` absent ne
      * lève rien, il ne fait rien.
+     *
+     * Le lien n'est posé que sur une mesure LUE : sans `var/effects-coverage-run.json` (non
+     * versionné, écrit par `riftbound:effects:coverage`), la ligne dit « never measured » et la
+     * commande, sans lien. La ligne lit donc ici un journal minimal écrit hors de `var/` — le
+     * chemin injecté que `config/services.yaml` laisse pointer ailleurs —, pour que le lien soit
+     * éprouvé sur tout arbre, clone frais compris (cyberpunk E1/1.7.1).
      */
     public function test_the_engine_line_lands_on_the_table_that_breaks_it_down(): void
     {
         $client = static::createClient();
+        $journal = (string) tempnam(sys_get_temp_dir(), 'effects-coverage-run');
+        file_put_contents($journal, (string) json_encode(['totals' => ['playable' => 1]]));
+        static::getContainer()->set(EffectsCoverageHealth::class, new EffectsCoverageHealth($journal));
 
-        $crawler = $client->request('GET', '/');
+        try {
+            $crawler = $client->request('GET', '/');
+        } finally {
+            unlink($journal);
+        }
 
         self::assertResponseIsSuccessful();
         $line = $crawler->filter('.rb-health')->reduce(

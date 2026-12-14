@@ -49,10 +49,10 @@ final class CardListCyberpunkCatalogTest extends WebTestCase
             self::assertCount(1, $form->filter(sprintf('select[name="%s"]', $name)), $name);
         }
         self::assertCount(1, $form->filter('input[name="number"]'));
-        self::assertCount(39, $form->filter('select[name="tag[]"] option'));
+        self::assertCount(self::corpus()['tags'], $form->filter('select[name="tag[]"] option'));
         self::assertStringContainsString('Go Solo', $form->filter('select[name="keyword[]"]')->text());
         self::assertStringContainsString('look at', $form->filter('select[name="verb[]"]')->text());
-        self::assertSame('154', self::text($crawler->filter('.rb-pagehead__count')));
+        self::assertSame((string) self::corpus()['cards'], self::text($crawler->filter('.rb-pagehead__count')));
         self::assertCount(36, $crawler->filter('.rb-card-tile'));
         self::assertCount(0, $crawler->filter('.rb-filter-chip'));
     }
@@ -66,7 +66,10 @@ final class CardListCyberpunkCatalogTest extends WebTestCase
         self::assertSame('unit', $form->filter('select[name="type[]"] option[selected]')->attr('value'));
         self::assertSame('2', $form->filter('select[name="cost_min"] option[selected]')->attr('value'));
         self::assertSame('draw', $form->filter('select[name="verb[]"] option[selected]')->attr('value'));
-        self::assertMatchesRegularExpression('/^\d+ of 154$/', self::text($crawler->filter('.rb-pagehead__count')));
+        self::assertMatchesRegularExpression(
+            sprintf('/^\d+ of %d$/', self::corpus()['cards']),
+            self::text($crawler->filter('.rb-pagehead__count')),
+        );
         self::assertCount(5, $crawler->filter('.rb-filter-chip'), 'one chip per value, one for the range');
         self::assertSame('1', self::text($crawler->filter('.rb-cp-filters__actions .rb-num')), 'More filters says it');
     }
@@ -76,15 +79,22 @@ final class CardListCyberpunkCatalogTest extends WebTestCase
         $all = $this->list('&printing=all');
         $french = $this->list('&language[]=fr');
         $frenchPrintings = $this->list('&printing=all&language[]=fr');
+        ['cards' => $cards, 'printings' => $printings] = self::corpus();
 
         // ADR 0547: the « M » counts what the list looks at — printings under « Every printing ».
-        self::assertSame('867 of 867', self::text($all->filter('.rb-pagehead__count')));
+        self::assertSame(sprintf('%1$d of %1$d', $printings), self::text($all->filter('.rb-pagehead__count')));
         self::assertMatchesRegularExpression(
-            '/^\d+ of 867$/',
+            sprintf('/^\d+ of %d$/', $printings),
             self::text($frenchPrintings->filter('.rb-pagehead__count')),
         );
-        self::assertNotSame('867 of 867', self::text($frenchPrintings->filter('.rb-pagehead__count')));
-        self::assertMatchesRegularExpression('/^\d+ of 154$/', self::text($french->filter('.rb-pagehead__count')));
+        self::assertNotSame(
+            sprintf('%1$d of %1$d', $printings),
+            self::text($frenchPrintings->filter('.rb-pagehead__count')),
+        );
+        self::assertMatchesRegularExpression(
+            sprintf('/^\d+ of %d$/', $cards),
+            self::text($french->filter('.rb-pagehead__count')),
+        );
         self::assertCount(36, $french->filter('.rb-card-tile'));
     }
 
@@ -171,6 +181,31 @@ final class CardListCyberpunkCatalogTest extends WebTestCase
         self::assertResponseIsSuccessful();
 
         return $crawler;
+    }
+
+    /**
+     * The counts that follow the corpus, read from the tracked `Cards/cards.json` that `make db-test` imports
+     * (cyberpunk E1/1.7.1) — its cards, its printings, and its tags, one per distinct classification — rather than
+     * numbers written here that every new card would turn red.
+     *
+     * @return array{cards: int, printings: int, tags: int}
+     */
+    private static function corpus(): array
+    {
+        $path = \dirname(__DIR__, 2).'/src/Plugin/CyberpunkTCG/Cards/cards.json';
+        $corpus = json_decode((string) file_get_contents($path), true);
+        self::assertIsArray($corpus);
+        self::assertIsArray($corpus['cards']);
+        $printings = 0;
+        $tags = [];
+        foreach ($corpus['cards'] as $card) {
+            $printings += \count($card['printings']);
+            foreach ($card['classifications'] as $tag) {
+                $tags[$tag] = true;
+            }
+        }
+
+        return ['cards' => \count($corpus['cards']), 'printings' => $printings, 'tags' => \count($tags)];
     }
 
     private static function text(Crawler $node): string
