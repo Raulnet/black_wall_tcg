@@ -150,7 +150,9 @@ test('framedEntries : un rendu ne peut ni inventer une entrée, ni en perdre une
     assert.match(html, /<p data-own>mien<\/p>/);
     assert.deepEqual([...html.matchAll(/data-action="([^"]+)"/g)].map((m) => m[1]),
         ['choose_targets:s0-d6', 'choose_targets:s0-d4', 'choose_targets:s1-d4', 'choose_targets:s1-d6']);
-    assert.deepEqual(Object.keys(RENDERERS), [], 'la 5.26 livre le cadre, vide de demande propre');
+    // E9/5.32 : `choose_targets` a son rendu des cartes, qui rend `null` sur des dés — la forme générique reste.
+    assert.deepEqual(Object.keys(RENDERERS), ['choose_targets']);
+    assert.equal(RENDERERS.choose_targets[0].entries(triggerOf(model(), CARDS), { ...CTX, model: model() }), null);
 });
 
 test('askHtml : pendant la demande, la boîte du bas ne porte que son libellé et « Répondez dans la fenêtre »', () => {

@@ -2,12 +2,16 @@
  * LES RENDUS DE LA FENÊTRE DES DÉCLENCHEMENTS — cyberpunk E9/5.26. Une entrée par demande qu'une fiche sait rendre,
  * sous le `kind` servi de cette demande ; une demande absente d'ici s'ouvre sous la forme générique de
  * `board-trigger.js`, dont l'en-tête écrit l'interface (`shows`, `entries`). Une fiche ajoute UNE ligne ici et son
- * module, rien d'autre — par exemple, pour la 5.32 :
+ * module, rien d'autre.
  *
- *     import { chooseTargets } from './board-trigger-targets.js';
- *     export const RENDERERS = Object.freeze({ choose_targets: chooseTargets });
+ * Un `kind` peut porter plusieurs rendus, dans l'ordre où ils se proposent : le premier qui ne rend pas `null`
+ * l'emporte (E9/5.32). `choose_targets` a celui des cartes de la table (5.32) ; celui des Gigs (5.33) s'y ajoute :
  *
- * Aucune demande n'a encore son rendu : la 5.26 livre le cadre, vide de demande propre.
+ *     choose_targets: [chooseCardTargets, chooseGigTargets],
  */
 
-export const RENDERERS = Object.freeze({});
+import { chooseCardTargets } from './board-trigger-targets.js';
+
+export const RENDERERS = Object.freeze({
+    choose_targets: [chooseCardTargets],
+});

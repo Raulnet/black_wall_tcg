@@ -15,6 +15,11 @@
  *     shows(question, ctx)   → string   ce que cette demande montre, du HTML déjà échappé, posé sous le titre ;
  *     entries(question, ctx) → Entry[]  les entrées qu'elle offre, dans l'ordre où elle les montre ;
  *
+ *   E9/5.32 : un `kind` peut déclarer PLUSIEURS rendus (un tableau) — `choose_targets` en a un pour des cartes (5.32)
+ *   et en recevra un pour des Gigs (5.33) ; une fonction qui rend `null` passe la main au rendu suivant, puis à la
+ *   forme générique. `ctx` porte aussi `thumb(one)` (une vignette sans identité ni focus) et `generic` (`shows()`,
+ *   `entry(offer)`, la forme générique de cette demande), pour qu'un rendu la complète sans importer ce module.
+ *
  *     Entry = { id, title, sub?, card?, icon?, kbd? }
  *       id     l'identifiant d'une offre servie (`question.offers[].id`), envoyé tel quel ;
  *       title  le texte de l'entrée, NON échappé (le cadre l'échappe) — le libellé servi, `offerText()` ;
@@ -218,9 +223,13 @@ export function triggerHtml(model, base, renderers = RENDERERS) {
         return '';
     }
     const ctx = { ...base, model };
-    const own = renderers[question.kind] ?? {};
-    const shows = own.shows ? own.shows(question, ctx) : genericShows(question, ctx);
-    const proposed = own.entries ? own.entries(question, ctx) : question.offers.map((o) => genericEntry(o, ctx));
+    ctx.thumb = (one) => thumbHtml(one, ctx);
+    ctx.generic = { shows: () => genericShows(question, ctx), entry: (offer) => genericEntry(offer, ctx) };
+    const owns = [renderers[question.kind] ?? []].flat();
+    const first = (name) => owns.map((own) => (own[name] ? own[name](question, ctx) : null))
+        .find((one) => one !== null && one !== undefined) ?? null;
+    const shows = first('shows') ?? genericShows(question, ctx);
+    const proposed = first('entries') ?? question.offers.map((o) => genericEntry(o, ctx));
     const entries = framedEntries(question, ctx, Array.isArray(proposed) ? proposed : []);
     const title = question.question ?? question.label;
     const rule = question.rule ? ` <span class="cp-modal__rule">${escape(question.rule)}</span>` : '';
