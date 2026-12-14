@@ -21,6 +21,17 @@ Aucun `CLAUDE.md` n'importe ce fichier.
 
 Une entrée par session, datée, dix lignes au plus, la plus récente en haut.
 
+### 2026-12-14 (suite) — cyberpunk : E8 fermée, la barre de côté et le journal du plateau, `make test` en quatre suites
+
+- **`main` à `9249441e1`**, rien de poussé. E8 **64/64 fermée** (2.23.11 Overwatch, 2.23.12 River Ward : 34 des 64 parties mesurées changent). E1 8/8 (1.7.1 : quatre rouges de `tests/Controller` corrigés).
+- **E9 fusionnées** : 5.25 (barre de côté), 4.3 (journal masqué par siège, contrat `GameSessionJournalInterface` au Core, ADR 0819), 5.23, 5.24, 5.25.1 (comptes servis, un bouton par effet, « Terminer le tour » seul en bas), 5.24.1 et 5.24.2 (journal aux spécifications One Piece : aucun refus, pas imposés servis par `projection.journalSteps`, nom du siège), 3.3 (vignettes des Legends à la création).
+- **ADR 0818 à 0837** : Rust = core + crate par jeu sous `native/` (0818) ; journal 0819 à 0823, 0832, 0834 à 0836 (0823 remplacée par 0835) ; `/state` brut = outil de debug (0824) ; barre de côté 0825 à 0831, 0837 ; le kit reçoit la modale de réaction B15 (0829) ; `make test` 0833.
+- **task-243** : `make test` enchaîne `engine`, `cardast`, `deck`, `core`, un processus chacune ; `core` 515 → 343 Mo. Rejoué entier sur `main` (`83ce00900`) : 5 016 + 509 + 936 + 5 528, quatre vertes.
+- **Gardes sur `main`** : 1 042 tests JS ; `js-e2e-cyberpunk` 79 à 80 sur 81, les rouges étant `session-cyberpunk-opponent.spec.js` (139, 156), instable sous charge, vert seul — la 5.21.1 en cours le traite.
+- **Cadré, non lancé** : palier C de E9 (3.4 puis 5.26 → 5.41, les déclencheurs par une modale) ; E11 Rust, 46 fiches (0.2 peut partir avant la fin du palier B).
+- **Reste du palier B** : 5.21.1 (en cours), puis 5.18 (partie entière, `js-e2e-full` de fermeture).
+- **À voir à l'écran par Raulnet** : largeur de la colonne du joueur au journal ; taille des vignettes des Legends. Ouvert : « ne pas réagir » dans la modale (à confirmer à la 5.26) ; pagination du journal (coût de `journalSteps` ~0,7 ms par rang).
+
 ### 2026-12-14 — cyberpunk : la FAQ relue, Burn Bright au corpus, le Rust cadré en six réponses
 
 - **`main` à `a1abbbb0c`** : E8 62/64, E9 26/32, E1 7/7. Sur `main` : 1 703 tests Cyberpunk, 1 006 tests JS, 64 parties à l'octet, registre 203 lignes dont 2 sautées, `js-e2e-cyberpunk` 69 verts + `session-cyberpunk-readings.spec.js:53` rouge (la base e2e de `main` a été reconstruite avec les images : la carte peinte par son image n'écrit pas son coût ; la 5.23 le corrige).
