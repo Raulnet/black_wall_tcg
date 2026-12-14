@@ -22,6 +22,7 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 | [3.2](3.2-les-ecrans-de-creation.md) | Les écrans de création d'une partie Cyberpunk | V3 |
 | [3.3](3.3-les-trois-legends-en-vignettes.md) | Les trois Legends en vignettes | V3 |
 | [3.4](3.4-le-kit-d-animation-recoit-la-modale-de-reaction-b15.md) | Le kit d'animation reçoit la modale de réaction (B15) | V3 |
+| [3.5](3.5-le-kit-d-animation-recoit-la-modale-d-ajustement-d-un-gig.md) | Le kit d'animation reçoit la modale d'ajustement d'un Gig | V3 |
 | [5.1](5.1-la-mise-en-place-a-l-ecran.md) | La mise en place à l'écran | V5 |
 | [4.1](4.1-la-partie-de-test-du-plateau.md) | La partie de test du plateau | V4 |
 | [4.2](4.2-ce-que-la-projection-sert-au-plateau.md) | Ce que la projection sert au plateau | V4 |
