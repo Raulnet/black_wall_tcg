@@ -12,7 +12,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { triggerHtml } from '../../../public/js/session-cyberpunk/board-trigger.js';
-import { countText } from '../../../public/js/session-cyberpunk/board-trigger-targets.js';
+import { chooseCardTargets, countText } from '../../../public/js/session-cyberpunk/board-trigger-targets.js';
 import { readBoard } from '../../../public/js/session-cyberpunk/board-read.js';
 
 const T = { 'trigger.sub': 'Une entrée par action offerte.', 'queue.hidden': 'Carte cachée · {place}',
@@ -109,7 +109,8 @@ test('une carte que le siège ne voit pas est nommée par sa place, sans vignett
 test('une pièce qui n\'est pas une carte de la table : la forme générique (5.33, 5.36)', () => {
     const dice = { legalActions: [offer('s0-d4')], board: { seats: [{ seat: 0, dice: { fixer: [],
         gig: [{ id: 's0-d4', owner: 0, shape: 'd4', value: 2 }] } }, { seat: 1, dice: { fixer: [], gig: [] } }] } };
-    const html = triggerHtml(model(dice), CTX);
+    // Le rendu des cartes seul : celui des Gigs (5.33) rend les dés, `session-cyberpunk-gig-target.test.js`.
+    const html = triggerHtml(model(dice), CTX, { choose_targets: [chooseCardTargets] });
     assert.doesNotMatch(html, /data-target-count/);
     assert.match(html, /<b>Choisir<\/b><small>d4 · 2 · Friendly Gigs<\/small>/);
     const hand = { legalActions: [offer('s0-m99')] };

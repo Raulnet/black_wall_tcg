@@ -29,13 +29,17 @@ export function extOf(die) {
     return die?.min === true ? 'min' : null;
 }
 
-function gigHtml(die, model, t) {
+/**
+ * Un Gig : son dé, sa couleur de propriétaire, sa légende. `named` à `false` (E9/5.33, la fenêtre d'un choix de Gig) le
+ * peint sans identité (`data-die`) ni marque de sélection : le dé de la table reste unique.
+ */
+export function gigHtml(die, model, t, named = true) {
     const n = sides(die.shape);
     if (n === null) {
         return '';
     }
 
-    const id = typeof die.id === 'string' ? die.id : null;
+    const id = named && typeof die.id === 'string' ? die.id : null;
     const chosen = id !== null && (model.attack?.chosen ?? []).includes(id) ? ' is-picked' : '';
     const ext = extOf(die);
 

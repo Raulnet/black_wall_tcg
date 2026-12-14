@@ -92,18 +92,21 @@ function tableOrAny(ctx, id) {
     return null;
 }
 
-/** Le compte demandé, lu de `awaiting.effect.min` / `.max`, en mots ; `''` quand il n'est pas servi. */
-export function countText(model, t) {
+/**
+ * Le compte demandé, lu de `awaiting.effect.min` / `.max`, en mots ; `''` quand il n'est pas servi. `keys` nomme la
+ * famille de textes (`target.count` pour des cartes, `target.gig_count` pour des Gigs, E9/5.33).
+ */
+export function countText(model, t, keys = 'target.count') {
     const min = model.awaiting?.effect?.min;
     const max = model.awaiting?.effect?.max;
     if (!Number.isInteger(min) || !Number.isInteger(max)) {
         return '';
     }
     if (min === max) {
-        return plain(t, max === 1 ? 'target.count_one' : 'target.count_exact', { n: max });
+        return plain(t, max === 1 ? `${keys}_one` : `${keys}_exact`, { n: max });
     }
 
-    return min === 0 ? plain(t, 'target.count_upto', { max }) : plain(t, 'target.count_range', { min, max });
+    return min === 0 ? plain(t, `${keys}_upto`, { max }) : plain(t, `${keys}_range`, { min, max });
 }
 
 /** Une entrée d'offre : une carte (sa vignette, son nom, ce qui la distingue), ou plusieurs nommées à la suite. */

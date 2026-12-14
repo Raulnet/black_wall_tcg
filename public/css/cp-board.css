@@ -279,3 +279,13 @@
  * propre grille) ; un nom plus long est coupé d'une ellipse, entier au survol (`title`, posé par `board-log.js`). */
 .cp-night .cp-log > li { grid-template-columns: 26px 9em minmax(0, 1fr) }
 .cp-night .cp-log > li > span:nth-child(2) { overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+/* E9/5.33 : un Gig offert dans la fenêtre des déclenchements est le dé du plateau (`gigHtml()`, sa couleur de
+ * propriétaire par `data-owner`), posé dans la colonne de la vignette d'une carte (`ca-act--card` de `cp-anim.css`).
+ * Le thème ne taille un dé que dans une zone qu'il nomme (`--ds`) ; ici la colonne fait 56 px, comme la vignette.
+ * Plusieurs Gigs d'une même offre (une sélection, ADR 0847) se partagent la colonne, rapetissés. */
+.cp-night .ca-react .cp-act.ca-act--art { grid-template-columns: 56px minmax(0, 1fr) auto }
+.cp-night .ca-react .ca-act__art { display: flex; justify-content: center; gap: 2px; --ds: 44px }
+.cp-night .ca-react .ca-act__art:has(> .cp-gig + .cp-gig) { --ds: 26px }
+.cp-night .ca-react .ca-act--art .cp-die { cursor: inherit; pointer-events: none }
+/* `.cp-act svg` du thème taille une icône à 20 px : le tracé d'un dé reprend la taille du dé. */
+.cp-night .ca-react .ca-act__art .cp-die svg { width: 100%; height: 100% }

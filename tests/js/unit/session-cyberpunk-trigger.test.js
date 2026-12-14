@@ -93,7 +93,8 @@ test('triggerOf : une demande d\'effet ou de réaction posée au siège qui rega
 });
 
 test('triggerHtml : la forme générique de choose_targets — la source et son texte, une entrée par dé offert', () => {
-    const html = triggerHtml(model(), CTX);
+    // E9/5.33 : des dés ont leur rendu ; la forme générique s'éprouve sans rendu déclaré.
+    const html = triggerHtml(model(), CTX, {});
     assert.match(html, /role="dialog" aria-modal="true" aria-labelledby="cp-trigger-title"/);
     assert.match(html, /<h2 id="cp-trigger-title" data-trigger-q>Choisissez les cibles<\/h2>/);
     assert.match(html, /<span class="cp-modal__rule">10\.31\.2<\/span>/);
@@ -150,9 +151,10 @@ test('framedEntries : un rendu ne peut ni inventer une entrée, ni en perdre une
     assert.match(html, /<p data-own>mien<\/p>/);
     assert.deepEqual([...html.matchAll(/data-action="([^"]+)"/g)].map((m) => m[1]),
         ['choose_targets:s0-d6', 'choose_targets:s0-d4', 'choose_targets:s1-d4', 'choose_targets:s1-d6']);
-    // E9/5.32 : `choose_targets` a son rendu des cartes, qui rend `null` sur des dés — la forme générique reste.
+    // E9/5.32 : `choose_targets` a son rendu des cartes, qui rend `null` sur des dés ; E9/5.33 : celui des Gigs suit.
     assert.deepEqual(Object.keys(RENDERERS), ['choose_targets']);
     assert.equal(RENDERERS.choose_targets[0].entries(triggerOf(model(), CARDS), { ...CTX, model: model() }), null);
+    assert.equal(RENDERERS.choose_targets.length, 2);
 });
 
 test('askHtml : pendant la demande, la boîte du bas ne porte que son libellé et « Répondez dans la fenêtre »', () => {

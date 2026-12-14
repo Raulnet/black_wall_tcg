@@ -2,9 +2,9 @@
  * LA FILE DES EFFETS ET LA FENÊTRE DES DÉCLENCHEMENTS (cyberpunk E9/5.26, ADR 0828, 0840 ; la séquence B15 de
  * `cp-anim-kit.html`). Le point de test est `gig-target` de `cyberpunk-effects` (fiche E9/4.1) — tour 4, le CPU attaque,
  * Augmented Negotiators a bloqué : Zetatech Faceplate se résout, Augmented Negotiators attend, et la demande
- * `choose_targets` (« adjust a Gig by up to 1 ») est posée au siège 0, quatre dés offerts. Personne ne sait encore rendre
- * cette demande (5.33) : elle s'ouvre sous la forme générique de la fenêtre — la carte source et son texte, une entrée
- * par offre servie —, et le scénario ne joue QUE la réponse que la partie enregistrée a jouée, `choose_targets:s0-d4`.
+ * `choose_targets` (« adjust a Gig by up to 1 ») est posée au siège 0, quatre dés offerts. Elle s'ouvre dans la
+ * fenêtre — la carte source et son texte, une entrée par offre servie, chacune son dé depuis E9/5.33 —, et le scénario
+ * ne joue QUE la réponse que la partie enregistrée a jouée, `choose_targets:s0-d4`.
  * L'état suivant est celui du point `gig-adjust` : la demande `choose_number`, que la fenêtre rouvre.
  */
 
@@ -72,8 +72,9 @@ test('gig-target : la file, l\'effet en cours, et la demande choose_targets rép
     expect(await entries.evaluateAll((all) => all.map((one) => one.dataset.action)))
         .toEqual(before.legalActions.map((one) => one.id));
     await expect(entries.first()).toBeFocused();
-    await expect(modal.locator(`[data-action="${CHOSEN}"]`)).toContainText('Choisir');
-    await expect(modal.locator(`[data-action="${CHOSEN}"] small`)).toContainText('d4');
+    // E9/5.33 : les dés ont leur rendu (`session-cyberpunk-gig-target.spec.js`) ; le cadre reste celui-ci.
+    await expect(modal.locator(`[data-action="${CHOSEN}"] b`)).toContainText('d4');
+    await expect(modal.locator(`[data-action="${CHOSEN}"] small`)).toContainText('Gig area');
     // La boîte du bas dit de répondre dans la fenêtre, sans bouton.
     await expect(board.locator('[data-ask] [data-trigger-ask]')).toContainText('Répondez dans la fenêtre.');
     await expect(board.locator('[data-ask] [data-action]')).toHaveCount(0);

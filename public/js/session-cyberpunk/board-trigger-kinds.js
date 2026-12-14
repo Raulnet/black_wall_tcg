@@ -11,7 +11,8 @@
  */
 
 import { chooseCardTargets } from './board-trigger-targets.js';
+import { chooseGigTargets } from './board-trigger-gigs.js';
 
 export const RENDERERS = Object.freeze({
-    choose_targets: [chooseCardTargets],
+    choose_targets: [chooseCardTargets, chooseGigTargets],
 });

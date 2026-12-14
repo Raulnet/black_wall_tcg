@@ -20,10 +20,12 @@
  *   forme générique. `ctx` porte aussi `thumb(one)` (une vignette sans identité ni focus) et `generic` (`shows()`,
  *   `entry(offer)`, la forme générique de cette demande), pour qu'un rendu la complète sans importer ce module.
  *
- *     Entry = { id, title, sub?, card?, icon?, kbd? }
+ *     Entry = { id, title, sub?, card?, art?, icon?, kbd? }
  *       id     l'identifiant d'une offre servie (`question.offers[].id`), envoyé tel quel ;
  *       title  le texte de l'entrée, NON échappé (le cadre l'échappe) — le libellé servi, `offerText()` ;
  *       sub    une ligne de plus, non échappée ; card un `{id, card}` servi peint en vignette (`ca-act--card`) ;
+ *       art    E9/5.33 : une pièce déjà peinte par le plateau (un dé de Gig, `gigHtml()`), du HTML ÉCHAPPÉ et sans
+ *              identité, posée à la place de la vignette (`ca-act--art`) quand l'entrée n'a pas de carte ;
  *       icon   un nom d'icône de `ICONS` ; kbd une touche écrite, non échappée.
  *
  *   `question` est `triggerOf(model)` : `{kind, label, rule, question, seat, effect, attack, offers}`, `effect` la source
@@ -201,11 +203,14 @@ export function framedEntries(question, ctx, entries) {
 
 function entryHtml(entry, ctx) {
     const card = entry.card?.card ? thumbHtml(entry.card, ctx) : '';
-    const icon = card || (ICONS[entry.icon] ? `${SVG}${ICONS[entry.icon]}</svg>` : '<i></i>');
+    const art = card === '' && typeof entry.art === 'string' && entry.art !== '' ? entry.art : '';
+    const icon = card || art || (ICONS[entry.icon] ? `${SVG}${ICONS[entry.icon]}</svg>` : '<i></i>');
     const sub = entry.sub ? `<small>${escape(entry.sub)}</small>` : '';
     const kbd = entry.kbd ? `<kbd>${escape(entry.kbd)}</kbd>` : '';
 
-    return `<li><button type="button" class="cp-act${card ? ' ca-act--card' : ''}" data-action="${escape(entry.id)}"`
+    const look = (card ? ' ca-act--card' : '') + (art ? ' ca-act--art' : '');
+
+    return `<li><button type="button" class="cp-act${look}" data-action="${escape(entry.id)}"`
         + ` data-trigger-entry${entry.last ? ' data-trigger-last' : ''}>${icon}<span><b>${escape(entry.title)}</b>`
         + `${sub}</span>${kbd}</button></li>`;
 }
