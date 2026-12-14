@@ -203,6 +203,11 @@
 .cp-night .cp-menu__item--act > svg { flex: none; width: 20px; height: 20px; color: var(--cp-answer) }
 .cp-night .cp-menu__item--act[aria-disabled="true"] > svg { color: var(--cp-ink-dim) }
 .cp-night .cp-menu__item--act > .cp-menu__cost { margin-left: auto }
+/* Une entrée sans geste (E9/5.4.2, ADR 0844 : « Go Solo », « Passer le tour », « Info », …) garde à gauche un
+ * emplacement vide de la largeur du symbole : son libellé et son prix s'alignent avec ceux des entrées qui en ont un. */
+.cp-night .cp-menu__item--slot { justify-content: flex-start }
+.cp-night .cp-menu__slot { flex: none; width: 20px; height: 20px }
+.cp-night .cp-menu__item--slot > .cp-menu__cost { margin-left: auto }
 
 /* 8. Les lectures que la projection sert (E9/5.19). La règle de la fin, servie avec elle (`result.rule`), se pose sous
  * la cause de la bannière : la bannière de la couche n'a que son titre et sa cause, la règle prend la marque de règle

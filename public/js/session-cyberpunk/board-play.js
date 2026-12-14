@@ -41,6 +41,9 @@
  * la main que `cp-play.js` ouvre lui-même (clic droit, `Menu`, `Maj` + `F10`, `Entrée`), peint une fois posé — `offer`
  * est lu au début de son `openMenu()`, qui pose le menu sans attendre : la peinture suit, avant que l'écran ne s'en
  * redessine. Le symbole élargit l'entrée : le menu garde le centre et le bas où le kit l'a posé.
+ *
+ * E9/5.4.2 (ADR 0844) : une entrée sans geste, « Info » comprise, reçoit un emplacement vide de la largeur du symbole :
+ * les libellés d'un même menu ont le même bord gauche.
  */
 
 import { INFO, TURN, menuOf } from './board-menu.js';
@@ -218,20 +221,26 @@ function openOn(P, el) {
 
 /**
  * Pose sur chaque entrée du menu ouvert qui porte un geste (`gesture`, que `cp-play.js` garde dans `item._act`) le
- * symbole de son bouton de VOS GESTES (`actIconHtml()`) et la classe `cp-menu__item--act` ; une entrée déjà peinte
- * l'est une fois. Le menu, posé centré au-dessus de sa cible par `cp-play.js`, garde son centre et son bas.
+ * symbole de son bouton de VOS GESTES (`actIconHtml()`) et la classe `cp-menu__item--act` ; une entrée sans geste
+ * (« Go Solo », « Passer le tour », « Info », …) reçoit à la place un emplacement vide de la largeur du symbole
+ * (`cp-menu__slot`, classe `cp-menu__item--slot`), pour que tous les libellés d'un menu aient le même bord gauche
+ * (E9/5.4.2, ADR 0844) — aucun symbole neuf. Une entrée déjà peinte l'est une fois. Le menu, posé centré au-dessus de
+ * sa cible par `cp-play.js`, garde son centre et son bas.
  */
+const SLOT = '<span class="cp-menu__slot" aria-hidden="true"></span>';
+
 export function paintGestures() {
     for (const menu of document.querySelectorAll('.cp-menu')) {
         const before = { w: menu.offsetWidth, h: menu.offsetHeight };
         let painted = false;
         for (const item of menu.querySelectorAll('.cp-menu__item')) {
-            const icon = actIconHtml(item._act?.gesture ?? '');
-            if (icon !== '' && !item.classList.contains('cp-menu__item--act')) {
-                item.classList.add('cp-menu__item--act');
-                item.insertAdjacentHTML('afterbegin', icon);
-                painted = true;
+            if (item.classList.contains('cp-menu__item--act') || item.classList.contains('cp-menu__item--slot')) {
+                continue;
             }
+            const icon = actIconHtml(item._act?.gesture ?? '');
+            item.classList.add(icon !== '' ? 'cp-menu__item--act' : 'cp-menu__item--slot');
+            item.insertAdjacentHTML('afterbegin', icon !== '' ? icon : SLOT);
+            painted = true;
         }
         if (painted) {
             keepPlace(menu, before);

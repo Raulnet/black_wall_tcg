@@ -177,8 +177,56 @@ for (const one of UNGESTURED) {
         await expect(item).toBeVisible(READ);
         await expect(item).not.toHaveClass(/cp-menu__item--act/);
         await expect(item.locator('svg')).toHaveCount(0);
+        // E9/5.4.2 (ADR 0844) : la place du symbole est réservée, vide.
+        await expect(item.locator('> .cp-menu__slot')).toHaveCount(1);
         await expect(item.locator('.cp-menu__l')).toContainText(offer.label);
         await capture(page, FOLDER, one.shot);
+        await page.keyboard.press('Escape');
+        await expect(page.locator('.cp-menu')).toHaveCount(0);
+        expect(sent).toEqual([]);
+    });
+}
+
+/*
+ * LES ENTRÉES DU MENU SANS SYMBOLE RÉSERVENT SA PLACE (cyberpunk E9/5.4.2, ADR 0844). Une entrée sans geste — « Go Solo »,
+ * « Info » — garde à gauche un emplacement vide de la largeur du symbole : le bord gauche des libellés d'un même menu,
+ * mesuré (`getBoundingClientRect`), est le même pour toutes ses entrées, et le menu élargi reste dans la fenêtre.
+ * Points de test : `go-solo` de `cyberpunk-effects` (« Go Solo » au-dessus de « Équiper », la capture `12-go-solo` de la
+ * 5.4.1 refaite) et le menu d'une carte de la main (`play-unit` de `cyberpunk-board`, « Jouer sur le field » et « Info »).
+ */
+const ALIGNED = [
+    { slug: 'cyberpunk-effects', point: 'go-solo', kind: 'go_solo', shot: '01-go-solo' },
+    { slug: 'cyberpunk-board', point: 'play-unit', kind: 'play_unit', shot: '02-main' },
+];
+
+for (const one of ALIGNED) {
+    test(`${one.point} : les libellés du menu ont le même bord gauche, symbole ou non`, async ({ page }) => {
+        const { start, sent, board } = await open(page, one.slug, one.point);
+        const offer = start.projection.legalActions.find((served) => served.kind === one.kind);
+        expect(offer, `${one.kind} servi au point ${one.point}`).toBeTruthy();
+        await targetOf(board, offer.designates[0]).click({ button: 'right' });
+        const menu = page.locator('.cp-menu');
+        await expect(menu.locator(`.cp-menu__item[data-act="${offer.id}"]`)).toBeVisible(READ);
+        const items = menu.locator('.cp-menu__item');
+        await expect(items.locator('> svg, > .cp-menu__slot')).toHaveCount(await items.count());
+        // L'entrée « Info » et au moins une entrée avec symbole : le menu mêle les deux formes.
+        await expect(menu.locator('.cp-menu__item--slot[data-act="#info"]')).toHaveCount(1);
+        expect(await menu.locator('.cp-menu__item--act').count()).toBeGreaterThan(0);
+        const lefts = await menu.locator('.cp-menu__l').evaluateAll(
+            (labels) => labels.map((label) => Math.round(label.getBoundingClientRect().left * 10) / 10));
+        expect(lefts.length).toBe(await items.count());
+        expect(new Set(lefts).size, `bords gauches : ${lefts.join(', ')}`).toBe(1);
+        const box = await menu.evaluate((el) => {
+            const r = el.getBoundingClientRect();
+
+            return { left: r.left, right: r.right, top: r.top, bottom: r.bottom,
+                width: window.innerWidth, height: window.innerHeight };
+        });
+        expect(box.left).toBeGreaterThanOrEqual(0);
+        expect(box.top).toBeGreaterThanOrEqual(0);
+        expect(box.right).toBeLessThanOrEqual(box.width);
+        expect(box.bottom).toBeLessThanOrEqual(box.height);
+        await capture(page, '5.4.2-captures', one.shot);
         await page.keyboard.press('Escape');
         await expect(page.locator('.cp-menu')).toHaveCount(0);
         expect(sent).toEqual([]);
