@@ -155,7 +155,8 @@ s'il s'exécute. Un dé se désigne `s0-d6`, le Gig area d'un siège `s1-gig`
 première étant celle que prend `baseline` (ADR 0698), et dit sur quoi elle porte (`request.effect`) ; aucune option
 légale, aucune demande (10.7). `activate` (`Turn\ActivateRules`) n'est offert que pour une ligne que le registre
 exécute ([les capacités](#les-capacites)), son coût payable et son effet valide ([valide](../../Game/Request/Turn/ActivateRules.php#valide)),
-et seulement par une offre qui lit le CardAst. Les formes, les ordres et les refus :
+« *Play … from your hand* » n'étant pas demandé (River Ward, FAQ A219, [ADR 0811](../../../../../docs/adr/0811-river-ward-s-active-sans-gear-jouable-en-main-la-faq-fait-foi.md),
+[la forme](../../Game/Request/Turn/ActivateRules.php#jouer-depuis-la-main)), et seulement par une offre qui lit le CardAst. Les formes, les ordres et les refus :
 [cyberpunk E8/1.8](../../../../../docs/tasks/cyberpunk/E8-moteur/1.8-les-demandes-d-effet.md#livree).
 
 <a id="faits"></a>

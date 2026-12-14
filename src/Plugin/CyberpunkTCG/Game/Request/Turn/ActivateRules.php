@@ -131,6 +131,12 @@ final readonly class ActivateRules implements ActionRules
      * `otherwise`, `instead`) or naming its pieces by an antecedent (« that Unit »). One that can apply makes the
      * effect valid (10.6.2: the rest is ignored); an instruction that chooses nothing (« draw 2 ») always can, which is
      * why an empty deck or hand does not forbid it (FAQ A146, A202) and nor do Gigs of one value (A206).
+     *
+     * <a id="jouer-depuis-la-main"></a>
+     * **« Play … from your hand » is not asked** — E8/2.23.12, ADR 0811, FAQ A219 (River Ward: Detective on the Hunt,
+     * the only activated line of the corpus of that form): the effect is activated with no card of the hand it could
+     * play, its source spent, and plays nothing (`PlayHandler`, 11.7.1.1). Only that form: 10.20.1 is not read any
+     * wider here (« Play a Program from your trash » is still asked).
      */
     private function invalid(GameState $state, int $seat, CardInstance $card, AbilityLine $line): ?ActionVerdict
     {
@@ -163,6 +169,8 @@ final readonly class ActivateRules implements ActionRules
         // E8/2.23.1, FAQ A202: « Discard 1 » with an empty hand does not forbid it; a filter on « the discarded card »
         // is tied to that discard
         $tied = $tied || 'discard' === $node->verb;
+        // E8/2.23.12, FAQ A219: « Play a Gear … from your hand » does not forbid it either — see #jouer-depuis-la-main
+        $tied = $tied || ('play' === $node->verb && ['hand'] === ($node->fields['from'] ?? null));
         if (EffectKind::Instruction !== $node->kind || $tied) {
             return false;
         }
