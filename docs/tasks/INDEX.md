@@ -15,7 +15,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E6 | l'analyse d'un deck Cyberpunk se lit, d'après le design déposé, sur la fiche du deck et dans le tiroir de son constructeur. | 12/12 | [README](cyberpunk/E6-design-de-l-analyse/README.md) |
 | E7 | les interactions d'un deck Cyberpunk se lisent en trois vues : la liste offre / demande, une matrice cartes × clefs, un Sankey cartes → clef → cartes. | 7/8 | [README](cyberpunk/E7-vues-des-interactions/README.md) |
 | E8 | une partie de Cyberpunk TCG à deux joueurs se démarre sur deux listes de decks importées, puis se joue CPU contre CPU de la mise en place à la victoire, avec un état sérialisé et versionné. | 64/64 | [README](cyberpunk/E8-moteur/README.md) |
-| E9 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session du Core. | 27/51 | [README](cyberpunk/E9-plateau/README.md) |
+| E9 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session du Core. | 28/51 | [README](cyberpunk/E9-plateau/README.md) |
 | E11 | le moteur de Cyberpunk TCG est réécrit en Rust, action par action dans l'ordre d'une partie, chaque action prouvée identique à l'octet au moteur PHP, jusqu'à jouer une partie entière CPU contre CPU sans PHP. | 1/46 | [README](cyberpunk/E11-moteur-rust/README.md) |
 
 ### Cyberpunk — E0 : Règlement
@@ -215,7 +215,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [ ] [3.4](cyberpunk/E9-plateau/3.4-le-kit-d-animation-recoit-la-modale-de-reaction-b15.md) — Le kit d'animation reçoit la modale de réaction (B15) · V3
 - [x] [4.1](cyberpunk/E9-plateau/4.1-la-partie-de-test-du-plateau.md) — La partie de test du plateau · V4
 - [x] [4.2](cyberpunk/E9-plateau/4.2-ce-que-la-projection-sert-au-plateau.md) — Ce que la projection sert au plateau · V4
-- [ ] [4.3](cyberpunk/E9-plateau/4.3-le-journal-masque-par-siege.md) — Le journal masqué par siège · V4
+- [x] [4.3](cyberpunk/E9-plateau/4.3-le-journal-masque-par-siege.md) — Le journal masqué par siège · V4
 - [x] [4.4](cyberpunk/E9-plateau/4.4-ce-que-la-projection-sert-encore.md) — Ce que la projection sert encore · V4
 - [x] [5.1](cyberpunk/E9-plateau/5.1-la-mise-en-place-a-l-ecran.md) — La mise en place à l'écran · V5
 - [x] [5.2](cyberpunk/E9-plateau/5.2-le-lecteur-de-pas.md) — Le lecteur de pas · V5

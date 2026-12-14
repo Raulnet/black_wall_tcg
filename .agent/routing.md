@@ -242,13 +242,11 @@ une demande posée à l'autre siège : sans payload ni `seq`, par le contrat opt
 jeu qui ne l'implémente pas répond `422 CONCESSION_UNSUPPORTED`, un refus de règle garde le code du plugin, et la
 réponse est celle de `/action` ([ADR 0425](../docs/adr/0425-la-concession-passe-par-une-route-du-core-utilisable-a-tout-moment.md)).
 
-`GET /api/sessions/{id}/journal` est l'exception qui confirme la règle : il **ne traverse aucun
-plugin**. Une décision consignée n'est que des identifiants opaques et du JSON (`session_decisions`,
-`.agent/database.md`), donc le Core la relit sans rien interpréter — traduire `117` en « Mulligan »
-ici remettrait la règle du jeu dans `src/Api/`. Elle demande **un compte et aucun siège**, comme
-`/state` et le `GET` du retour arrière. Ce n'est pas un secret qu'on protège — une décision porte
-des identifiants de cartes **déjà jouées**, jamais un ordre de deck ni une main en cours : c'est le
-tiroir d'un écran de jeu, et il suit la porte de l'écran qui le montre.
+`GET /api/sessions/{id}/journal` relit les décisions consignées (`session_decisions`, `.agent/database.md`) sans
+rien interpréter, puis traverse le plugin par le contrat optionnel `GameSessionJournalInterface`, avec le siège de
+l'utilisateur : le fournisseur du jeu rend les lignes que ce siège peut lire, et le Core les recopie sans les ouvrir.
+Un jeu sans fournisseur sert son journal entier, et un compte qui n'est aucun siège le lit entier
+([ADR 0819](../docs/adr/0819-le-journal-d-une-partie-traverse-le-plugin-par-un-contrat-optionnel-du-core.md)).
 
 `GET /api/decks/{id}/chains` sert la section « Chaînes » de l'écran d'analyse. Comme la création
 de partie et l'analyse de deck, **il ne nomme aucun jeu** : il résout un deck, en déduit le jeu, et
