@@ -10,6 +10,7 @@ use App\Plugin\CyberpunkTCG\Game\Effect\Sights;
 use App\Plugin\CyberpunkTCG\Game\Engine\Referee;
 use App\Plugin\CyberpunkTCG\Game\Engine\StepTaken;
 use App\Plugin\CyberpunkTCG\Game\Policy\CpuBehaviour;
+use App\Plugin\CyberpunkTCG\Game\Request\Effect\Asked;
 use App\Plugin\CyberpunkTCG\Game\Request\Offer;
 use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
@@ -19,6 +20,7 @@ use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkCards;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkEffectsView;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkHiddenCards;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkOfferPrices;
+use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkOptionTexts;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkSeatMask;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkSeatReadings;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkStepView;
@@ -129,7 +131,12 @@ final class CyberpunkEffectRequestProjectionTest extends TestCase
         ];
         if (null !== $offer) {
             $request = $offer->toArray()['request'];
-            $served['awaiting'] = CyberpunkAwaiting::of($request, $state, $viewer, $cards->corpus());
+            $served['awaiting'] = CyberpunkOptionTexts::of(
+                CyberpunkAwaiting::of($request, $state, $viewer, $cards->corpus()),
+                $state,
+                $abilities,
+            );
+            self::assertOptionTexts($pair, $offer, $served['awaiting'], $state, $abilities);
             if ($offer->request->seat === $viewer) {
                 $prices = new CyberpunkOfferPrices($cards->reader(), $abilities);
                 $served['legalActions'] = CyberpunkSeatMask::actions($offer, $state, $viewer, $abilities, $prices);
@@ -171,6 +178,37 @@ final class CyberpunkEffectRequestProjectionTest extends TestCase
                 static fn ($line): bool => $line->index === $one['line'],
             );
             self::assertSame(array_values($lines)[0]->text ?? null, $one['text'], $pair . ': the text of its line');
+        }
+    }
+
+    /**
+     * E9/5.35: a `choose_option` request serves the text of every option it offers, in the order offered — the English
+     * of the option in the CardAst of the source (or the card type as printed) — and no other request has `options`.
+     *
+     * @param array<string, mixed>|null $awaiting
+     */
+    private static function assertOptionTexts(
+        string $pair,
+        Offer $offer,
+        ?array $awaiting,
+        GameState $state,
+        Abilities $abilities,
+    ): void {
+        if (RequestKind::ChooseOption !== $offer->request->kind) {
+            self::assertArrayNotHasKey('options', (array) $awaiting, $pair . ': only a choice of option has options');
+
+            return;
+        }
+        $options = (array) ($awaiting['options'] ?? []);
+        $offered = array_map(static fn ($action): string => $action->designates[0], $offer->actions);
+        self::assertSame($offered, array_column($options, 'option'), $pair . ': one text per option offered');
+        $printed = $abilities->abilities(Asked::of($state, $abilities)->effect->source->card)->lines;
+        $all = implode("\n", array_map(static fn ($line): string => $line->text, $printed));
+        foreach ($options as $option) {
+            self::assertIsString($option['text'], $pair . ': ' . $option['option'] . ' has its text');
+            if (str_starts_with($option['option'], 'o')) {
+                self::assertStringContainsString($option['text'], $all, $pair . ': the printed words of the option');
+            }
         }
     }
 

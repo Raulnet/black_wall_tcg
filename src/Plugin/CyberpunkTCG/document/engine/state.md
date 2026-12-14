@@ -389,3 +389,4 @@ pas d'une attaque (E8/2.9) ne cachent rien : le field, le trash, le removed pile
 | `result` | `{winner, cause, rule}` | `1.10`, `1.11`, `1.14`, `1.16` |
 | `awaiting.label` | « … · à vous » au siège interrogé, « … · à l'adversaire » à l'autre, la forme nue sans siège | — |
 | `awaiting.attack`, `awaiting.question` | pour une React Step : l'attaque et « X attaque Y. Réagir ? » | `9.7` |
+| `awaiting.options` | pour une demande `choose_option` : `[{option, text}]`, dans l'ordre offert, le texte de chaque option lu du CardAst de la source (`o0`, `o1`…), ou le type de carte imprimé (`unit` → `Unit`) ; absent pour toute autre demande (E9/5.35, [les options](../../Service/GameSetup/CyberpunkOptionTexts.php#les-options)) | `10.31` |

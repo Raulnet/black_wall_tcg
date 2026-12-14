@@ -86,7 +86,11 @@ final readonly class CyberpunkProjection
             'phase' => $state->phase?->value,
             'firstPlayer' => $state->firstPlayer,
             'activeSeat' => $state->activeSeat,
-            'awaiting' => CyberpunkAwaiting::of($offer['request'] ?? null, $state, $forSeat, $this->cards->corpus()),
+            'awaiting' => CyberpunkOptionTexts::of(
+                CyberpunkAwaiting::of($offer['request'] ?? null, $state, $forSeat, $this->cards->corpus()),
+                $state,
+                $abilities,
+            ),
             'legalActions' => $actions,
             'acts' => $main ? CyberpunkActs::of($actions, $state, $forSeat, $this->cards) : null,
             'legendCall' => (new CyberpunkLegendCall($this->cards->reader(), $abilities))->of($state, $forSeat),
