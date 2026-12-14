@@ -9,8 +9,15 @@
  *   1. `call-legend` de `cyberpunk-board` (la demande `main_phase` au siège 0) : offert ; le clavier ouvre le menu sur
  *      le dos (Entrée), Entrée sur le bouton envoie l'appel ;
  *   2. après cet appel, un autre dos : éteint, « une Legend a déjà été appelée ce tour » (11.14.2) ;
- *   3. `gig-target` de `cyberpunk-effects` (une demande `choose_targets` ouverte au siège 0) : éteint, « une demande
- *      est en cours » (10.11.1) — le cas de la partie de Raulnet.
+ *   3. `steal` de `cyberpunk-turn` (la demande `steal` ouverte au siège 0, sans fenêtre) : éteint, « une demande est en
+ *      cours » (9.1).
+ *
+ * Le cas de la partie de Raulnet — `gig-target` de `cyberpunk-effects`, « une demande est en cours » (10.11.1) — ne se
+ * montre plus au menu depuis E9/5.26 : une demande d'effet ouvre la fenêtre des déclenchements, qui reste au centre
+ * jusqu'à la réponse, et aucun menu ne s'ouvre sous elle. Aucun point des fixtures ne sert cette raison sans fenêtre
+ * (toutes les demandes y sont posées au siège 0) : la 10.11.1 reste prouvée par `CyberpunkLegendCallTest` et par le
+ * test unitaire `session-cyberpunk-legend-call.test.js`. Le même point relu à son rang (`?sequence=`) est une lecture :
+ * ni fenêtre, ni bouton éteint.
  *
  * Aucune identité d'une Legend cachée n'est écrite dans le DOM, menu ouvert compris ; le dos adverse reste nu.
  */
@@ -135,14 +142,15 @@ test('offert : le bouton du dos, son symbole et son prix, choisi au clavier, la 
     expect(sent, 'une seule action envoyée').toHaveLength(1);
 });
 
-test('une demande ouverte au siège 0 (`gig-target`) : le bouton éteint, « une demande est en cours », '
+test('une demande ouverte au siège 0 sans fenêtre (`steal`) : le bouton éteint, « une demande est en cours », '
     + 'à la souris et au clavier, rien ne part', async ({ page }) => {
-    const { start, sent, board } = await open(page, 'cyberpunk-effects', 'gig-target');
+    const { start, sent, board } = await open(page, 'cyberpunk-turn', 'steal');
     const before = start.projection;
-    const hidden = hiddenLegendsOf('cyberpunk-effects', 'gig-target');
-    expect(before.awaiting).toMatchObject({ seat: 0, kind: 'choose_targets' });
+    const hidden = hiddenLegendsOf('cyberpunk-turn', 'steal');
+    expect(before.awaiting).toMatchObject({ seat: 0, kind: 'steal' });
     expect(before.legendCall).toEqual({ label: 'Call a Legend', cost: 1,
-        reason: { cause: 'pending', rule: '10.11.1', text: 'une demande est en cours' } });
+        reason: { cause: 'pending', rule: '9.1', text: 'une demande est en cours' } });
+    await expect(board).not.toHaveAttribute('data-modal', /./);
 
     const backs = board.locator('[data-k="p1-legends"] .cp-back--legend[data-place]');
     await expect(backs.first()).toBeVisible();
@@ -174,3 +182,26 @@ test('une demande ouverte au siège 0 (`gig-target`) : le bouton éteint, « une
     await expect(board.locator('[data-k="p2-legends"] [data-place]')).toHaveCount(0);
     expect(sent, 'aucune action envoyée').toEqual([]);
 });
+
+test('`gig-target` : la fenêtre ouverte, aucun menu ; relu à son rang (`?sequence=`), ni fenêtre ni bouton éteint',
+    async ({ page }) => {
+        const { id, start, sent, board } = await open(page, 'cyberpunk-effects', 'gig-target');
+        expect(start.projection.legendCall.reason).toEqual({ cause: 'pending', rule: '10.11.1',
+            text: 'une demande est en cours' });
+        await expect(board).toHaveAttribute('data-modal', 'react', READ);
+        const backs = board.locator('[data-k="p1-legends"] .cp-back--legend[data-place]');
+        await backs.first().click({ button: 'right', force: true });
+        await expect(page.locator('.cp-menu')).toHaveCount(0);
+        await expect(board).toHaveAttribute('data-modal', 'react');
+
+        // Le même rang relu : une lecture, la fenêtre fermée ; le menu du dos ne porte pas l'appel éteint.
+        await page.goto(`/sessions/${id}?sequence=${start.sequence}`);
+        await expect(board).toHaveAttribute('data-painted', 'true', READ);
+        await expect(board).not.toHaveAttribute('data-modal', /./);
+        await expect(board.locator('[data-trigger]')).toBeEmpty();
+        await backs.first().click({ button: 'right' });
+        await expect(page.locator('.cp-menu .cp-menu__item[data-act="#cannot-call"]')).toHaveCount(0);
+        await page.keyboard.press('Escape');
+        await expectNoHiddenIdentity(page, hiddenLegendsOf('cyberpunk-effects', 'gig-target'));
+        expect(sent, 'aucune action envoyée').toEqual([]);
+    });

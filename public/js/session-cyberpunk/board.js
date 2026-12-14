@@ -654,6 +654,12 @@ if (root) {
             reader.skip();
         }
     });
+    // E9/5.26 : la fenêtre des déclenchements ouverte, un clic hors de ses entrées ne lui prend pas le focus.
+    root.addEventListener('mousedown', (event) => {
+        if (root.dataset.modal === 'react' && !event.target.closest('[data-trigger] button:not([disabled])')) {
+            event.preventDefault();
+        }
+    });
     root.addEventListener('click', (event) => {
         if (root.dataset.modal === 'detail') {
             if (event.target.closest('[data-detail-close]') || event.target.matches('[data-detail]')) {

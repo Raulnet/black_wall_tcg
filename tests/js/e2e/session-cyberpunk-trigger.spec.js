@@ -88,6 +88,22 @@ test('gig-target : la file, l\'effet en cours, et la demande choose_targets rép
     await expect(board).toHaveAttribute('data-modal', 'react');
     expect(sent).toHaveLength(0);
 
+    // Fenêtre ouverte, le plateau ne répond plus : un clic droit sur une carte, un dé ou le bandeau n'ouvre aucun menu,
+    // et le focus, qu'un tour complet de Tab promène, ne sort jamais de la fenêtre.
+    const inside = () => page.evaluate(() => Boolean(document.activeElement?.closest('[data-trigger]')));
+    for (const target of [board.locator('.cp-card[data-id]').first(), board.locator('.cp-die[data-die]').first(),
+        board.locator('[data-k="turnbar"]'), board.locator('[data-k="p1-legends"] [data-place]').first()]) {
+        await target.click({ button: 'right', force: true });
+        await expect(page.locator('.cp-menu')).toHaveCount(0);
+        expect(await inside(), 'le focus reste dans la fenêtre').toBe(true);
+    }
+    for (let i = 0; i <= await entries.count(); i += 1) {
+        await page.keyboard.press('Tab');
+        expect(await inside(), 'Tab ne sort pas de la fenêtre').toBe(true);
+    }
+    await expect(board).toHaveAttribute('data-modal', 'react');
+    expect(sent).toHaveLength(0);
+
     await modal.locator(`[data-action="${CHOSEN}"]`).click();
 
     // L'état suivant est celui que la partie enregistrée attend (`gig-adjust`) : la fenêtre revient pour choose_number.

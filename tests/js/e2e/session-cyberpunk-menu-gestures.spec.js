@@ -8,7 +8,9 @@
  * `attack-unit` de `cyberpunk-board`, `activate` de `cyberpunk-effects` ; à chacun le menu s'ouvre sur la carte que
  * l'offre désigne, l'entrée a son symbole (le SVG du bouton de VOS GESTES), son libellé et son prix servis, et le clic
  * ou `Entrée` envoie l'action servie. L'attaque éteinte (`main-phase` de `cyberpunk-turn`) et les genres sans geste
- * (`react` de `cyberpunk-turn`, `pass` de `cyberpunk-board`) sont relevés sans rien envoyer.
+ * que le menu peint encore (`pass_turn`, `steal_gig`, `go_solo`) sont relevés sans rien envoyer. Les genres servis sous
+ * une demande `react` ou une demande d'effet ne sont plus peints par aucun menu d'une page qui joue (E9/5.26) : ils se
+ * répondent dans la fenêtre des déclenchements, sous laquelle aucun menu ne s'ouvre.
  */
 
 import { expect, test } from '@playwright/test';
@@ -160,11 +162,8 @@ test('main-phase : l’attaque éteinte porte le symbole de l’attaque, grisé,
 /** Des genres que le menu sert sans geste de VOS GESTES : relevés, leur forme inchangée (5.4). */
 const UNGESTURED = [
     { slug: 'cyberpunk-board', point: 'pass', kind: 'pass_turn', shot: '08-passer-le-tour' },
-    { slug: 'cyberpunk-turn', point: 'react', kind: 'block', shot: '09-bloquer' },
-    { slug: 'cyberpunk-turn', point: 'react', kind: 'react_play_program', shot: '10-jouer-en-reaction' },
     { slug: 'cyberpunk-turn', point: 'steal', kind: 'steal_gig', shot: '11-voler' },
     { slug: 'cyberpunk-effects', point: 'go-solo', kind: 'go_solo', shot: '12-go-solo' },
-    { slug: 'cyberpunk-effects', point: 'gig-target', kind: 'choose_targets', shot: '13-choisir' },
 ];
 
 for (const one of UNGESTURED) {
