@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**749 ADR.**
+**752 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -755,3 +755,6 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0823](0823-le-journal-a-l-ecran-tire-les-pas-imposes-de-la-projection.md) | 2026-12-14 | acceptée | Le journal à l'écran tire les pas imposés de la projection |
 | [0824](0824-l-etat-brut-de-state-est-un-outil-de-debogage-son-acces-n-est-pas-une-priorite.md) | 2026-12-14 | acceptée | L'état brut de `/state` est un outil de débogage, son accès n'est pas une priorité |
 | [0825](0825-la-barre-laterale-du-plateau-cyberpunk-porte-le-journal-ce-qui-est-en-jeu-et-les-gestes.md) | 2026-12-14 | acceptée | La barre latérale du plateau Cyberpunk porte le journal, ce qui est en jeu et les gestes |
+| [0826](0826-le-serveur-sert-les-comptes-des-boutons-de-vos-gestes.md) | 2026-12-14 | acceptée | Le serveur sert les comptes des boutons de VOS GESTES |
+| [0827](0827-vos-gestes-peint-un-bouton-par-effet-activable.md) | 2026-12-14 | acceptée | VOS GESTES peint un bouton par effet activable |
+| [0828](0828-la-boite-du-bas-n-a-que-terminer-le-tour-les-declenchements-passent-par-une-modale.md) | 2026-12-14 | acceptée | La boîte du bas n'a que « Terminer le tour », les déclenchements passent par une modale |

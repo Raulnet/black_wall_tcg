@@ -51,6 +51,7 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 | [5.23](5.23-les-lectures-ajoutees-au-plateau.md) | Les lectures ajoutées au plateau | V5 |
 | [5.24](5.24-le-journal-a-l-ecran.md) | Le journal à l'écran | V5 |
 | [5.25](5.25-la-barre-laterale-en-trois-zones-et-sa-barre-d-outils.md) | La barre latérale en trois zones, et sa barre d'outils | V5 |
+| [5.25.1](5.25.1-les-gestes-servis-et-la-demande-reduite-a-terminer-le-tour.md) | Les gestes servis, et la Demande réduite à « Terminer le tour » | V5 |
 | [5.26](5.26-la-file-des-effets-et-l-effet-en-cours.md) | La file des effets et l'effet en cours | V5 |
 | [5.27](5.27-ordonner-les-effets-declenches-ensemble.md) | Ordonner les effets déclenchés ensemble | V5 |
 | [5.28](5.28-bloquer.md) | Bloquer | V5 |
@@ -83,7 +84,7 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 
 - **Palier A, cadré le 2026-12-13** — la page, la création, la mise en place (B1), le lecteur de pas, le roll in (B2) : 3.1, 3.2, 5.1, 5.2, 5.3. Il se joue sur `cyberpunk-setup` et `cyberpunk-turn`, déjà enregistrées.
 - **Palier B, cadré le 2026-12-13** — le tour sans effet, une task par action, sur **une seule** partie de test (4.1) : 4.1, 4.2 (ce que la projection doit encore servir), 5.4 à 5.20, et les retouches 3.3, 4.3, 4.4, 5.21 à 5.25. `play_program`, `play_legend`, `activate`, `go_solo`, `block` et les réponses de la React Step sont au palier C.
-- **Palier C, cadré le 2026-12-14** — les demandes d'effet et les réponses de la React Step, une task par demande, sur la partie de test `cyberpunk-effects` et ses points nommés : 5.26 à 5.41, dans l'ordre, après la clôture du palier B (5.18). La barre latérale de la 5.25 les porte (ADR 0825).
+- **Palier C, cadré le 2026-12-14** — les demandes d'effet et les réponses de la React Step, une task par demande, sur la partie de test `cyberpunk-effects` et ses points nommés : 5.26 à 5.41, dans l'ordre, après la clôture du palier B (5.18). La barre latérale de la 5.25 montre la file et ce qui est en jeu ; chaque demande se répond dans une modale qui revient tant qu'il reste un déclenchement (ADR 0825, ADR 0828).
 
 ## ⚖️ à trancher au cadrage de l'étape
 
