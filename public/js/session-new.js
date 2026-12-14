@@ -29,6 +29,7 @@
  */
 
 import { seatPayload } from './session-new-payload.js';
+import { previewImages } from './session-new-preview.js';
 
 const form = document.getElementById('session-form');
 
@@ -100,14 +101,42 @@ function describeDeck(seat) {
         return;
     }
 
-    const { previewText = '', previewImage = '' } = select.selectedOptions[0]?.dataset ?? {};
+    const dataset = select.selectedOptions[0]?.dataset ?? {};
+    const { previewText = '', previewImage = '' } = dataset;
     preview.querySelector('[data-deck-preview-text]').textContent = previewText;
     const image = preview.querySelector('[data-deck-preview-image]');
-    image.hidden = previewImage === '';
-    if (previewImage !== '') {
-        image.src = previewImage;
+    if (image) {
+        image.hidden = previewImage === '';
+        if (previewImage !== '') {
+            image.src = previewImage;
+        }
     }
+    describeDeckImages(preview, previewImages(dataset));
     preview.hidden = previewText === '';
+}
+
+/**
+ * Les vignettes d'un deck (cyberpunk E9/3.3, ADR 0791) : une `<img>` par entrée que l'option SERVIE porte
+ * (`data-preview-images`), dans son ordre, sous `[data-deck-preview-images]`. Un gabarit sans ce conteneur (One Piece,
+ * le chemin par défaut) n'en a aucune, et rien ne change pour lui.
+ */
+function describeDeckImages(preview, images) {
+    const strip = preview.querySelector('[data-deck-preview-images]');
+    if (!strip) {
+        return;
+    }
+
+    strip.replaceChildren(...images.map(({ src, alt }) => {
+        const vignette = document.createElement('img');
+        vignette.className = 'rb-legend-card__thumb';
+        vignette.src = src;
+        vignette.alt = alt;
+        vignette.loading = 'lazy';
+        vignette.dataset.deckPreviewVignette = '';
+
+        return vignette;
+    }));
+    strip.hidden = images.length === 0;
 }
 
 /** Le choix du comportement n'a de sens que pour un siège CPU — un humain décide lui-même. */

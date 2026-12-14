@@ -72,13 +72,17 @@ final class SessionNewCyberpunkPageTest extends WebTestCase
                 $deck = $this->entityManager()->find(Deck::class, (int) $option->attr('value'));
                 self::assertInstanceOf(Deck::class, $deck);
                 $legends = [];
+                $images = [];
                 foreach ($deck->getDeckCards() as $line) {
                     if ('legends' === $line->getSection()) {
                         $legends[] = (string) $line->getCard()?->getName();
+                        $images[] = ['src' => (string) $line->getCard()?->getImgUrl(), 'alt' => end($legends)];
                     }
                 }
                 self::assertCount(3, $legends, (string) $deck->getName());
                 self::assertSame('Legends — ' . implode(' · ', $legends), $option->attr('data-preview-text'));
+                // E9/3.3 (ADR 0791): the three images, in the order of the lines, for the JS to copy as vignettes.
+                self::assertSame($images, json_decode((string) $option->attr('data-preview-images'), true));
                 self::assertSame((string) $deck->getName(), trim($option->text()));
             });
             self::assertCount(1, $crawler->filter(sprintf('[data-seat="%d"] [data-deck-preview]', $seat)));

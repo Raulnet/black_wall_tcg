@@ -4,8 +4,9 @@
     contrôleur sous `playableDecks`). Le serveur les a jugées ; ce gabarit les rend.
 
     Ce qu'un deck Cyberpunk a de propre, ce sont ses trois Legends (7.3, la section `legends` de `DeckCard`) : chaque
-    option les nomme dans `data-preview-text`, que `session-new.js` recopie sous le champ sans rien composer. Aucune
-    image : trois Legends n'en font pas une, et le JS commun n'en montre qu'une (question de forme de la fiche).
+    option les nomme dans `data-preview-text` et porte leurs trois images dans `data-preview-images` (une liste JSON de
+    `{src, alt}`, dans l'ordre des lignes du deck — E9/3.3, ADR 0791), que `session-new.js` recopie sous le champ en
+    trois vignettes sans rien composer. Une Legend sans image n'en sert aucune (`src` vide), et le JS n'en dessine pas.
     Les textes sont ceux du domaine `cyberpunk_session` du plugin.
 #}
 {% set offered = playableDecks ?? [] %}
@@ -19,18 +20,21 @@
         <select class="form-select" id="deck-{{ seat }}" data-deck aria-describedby="deck-help-{{ seat }}">
             <option value="random">{{ 'deck.random'|trans({}, 'cyberpunk_session') }}</option>
             {% for deck in offered %}
-                {% set legends = deck.deckCards
-                    |filter(line => line.section == 'legends')
-                    |map(line => line.card.name) %}
+                {% set legendLines = deck.deckCards|filter(line => line.section == 'legends') %}
+                {% set legends = legendLines|map(line => line.card.name) %}
+                {% set images = legendLines|map(line => { src: line.card.imgUrl ?? '', alt: line.card.name }) %}
                 {% set preview = 'deck.legends'|trans({ names: legends|join(' · ') }, 'cyberpunk_session') %}
                 <option value="{{ deck.id }}"
-                        {% if legends is not empty %}data-preview-text="{{ preview }}"{% endif %}>
+                        {% if legends is not empty %}
+                            data-preview-text="{{ preview }}"
+                            data-preview-images="{{ images|json_encode }}"
+                        {% endif %}>
                     {{ deck.name }}
                 </option>
             {% endfor %}
         </select>
-        <div class="rb-legend-card mt-2" data-deck-preview hidden>
-            <img class="rb-legend-card__art" data-deck-preview-image alt="" hidden>
+        <div class="rb-legend-card rb-legend-card--thumbs mt-2" data-deck-preview hidden>
+            <div class="rb-legend-card__thumbs" data-deck-preview-images hidden></div>
             <span class="rb-legend-card__name d-block" data-deck-preview-text data-deck-legends></span>
         </div>
         <p class="form-text" id="deck-help-{{ seat }}">

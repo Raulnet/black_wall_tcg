@@ -55,6 +55,35 @@
 }
 
 /* ----------------------------------------------------------------------------
+ * Plusieurs vignettes dans l'aperçu d'un deck (cyberpunk E9/3.3, ADR 0791).
+ *
+ * Le thème n'a qu'une carte par `.rb-legend-card` (`__art`, une Legend
+ * Riftbound, un Leader One Piece) ; un deck Cyberpunk en a trois, dans l'ordre
+ * de ses lignes. Rien du thème ne range plusieurs cartes côte à côte dans ce
+ * bloc : la bande (`__thumbs`) et sa vignette (`__thumb`) sont les deux seuls
+ * morceaux ajoutés, au ratio 5/7 et au fond de `__art`. `--thumbs` passe le
+ * bloc en colonne pour que la ligne de noms reste sous les trois images, la
+ * largeur d'une colonne de siège n'en laissant pas assez à côté.
+ * -------------------------------------------------------------------------- */
+.rb-legend-card--thumbs {
+    flex-direction: column;
+    gap: var(--rb-sp-3);
+}
+
+.rb-legend-card__thumbs {
+    display: flex;
+    gap: var(--rb-sp-2);
+}
+
+.rb-legend-card__thumb {
+    width: 96px;
+    min-width: 0;
+    aspect-ratio: 5/7;
+    object-fit: cover;
+    background: var(--rb-surface-3);
+}
+
+/* ----------------------------------------------------------------------------
  * Battlefields dans la grille de composition (getdesign.md §12.3).
  *
  * Ils sont imprimés **en paysage** — 488×350, contre 488×681 pour une carte
