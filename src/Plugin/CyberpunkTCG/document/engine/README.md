@@ -685,6 +685,9 @@ et à l'appelant sans siège (`forSeat: null`) l'état entier.
   ([le masque](../../Service/GameSetup/CyberpunkJournalLine.php#masque)) ; rien n'est réécrit en base, et
   `GET /journal` le sert par le contrat optionnel du Core `GameSessionJournalInterface` (ADR 0819) —
   [cyberpunk E9/4.3](../../../../../docs/tasks/cyberpunk/E9-plateau/4.3-le-journal-masque-par-siege.md#livree-cyberpunk-e9-4-3).
+  Chaque ligne porte le nom du siège qui a agi (`name`, [le nom](../../Service/GameSetup/CyberpunkSeatNames.php#le-nom),
+  ADR 0836) ; les pas imposés n'y sont pas — ce ne sont pas des décisions — et la projection les sert
+  (`journalSteps`, [les pas imposés](../../Service/GameSetup/CyberpunkJournalSteps.php#les-pas-imposes), ADR 0835).
 
 <a id="le-palier-a"></a>
 ## Le palier A : une partie démarrée et mesurée — `cyberpunk:game:measure`

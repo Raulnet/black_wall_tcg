@@ -3,26 +3,26 @@
  * `GET /api/sessions/{id}/journal`, écrire ses lignes), éprouvées par `tests/js/unit/session-cyberpunk-log.test.js`, et
  * le lecteur de la route (la relire sans empiler les demandes) ; la pose sur la liste est `board-log-panel.js`.
  *
- * L'écran ne compose AUCUNE phrase : chaque ligne recopie ce que la route sert au siège qui regarde (4.3), masqué par
- * le serveur — `text`, la phrase ; `seat`, le siège qui a agi, que la colonne du joueur écrit « Vous » ou « Adv. » du
- * point de vue du plateau (`sideOf()`, le côté que la page peint déjà) ; `turn`, le tour de l'état où la ligne a été
- * donnée (servi par `CyberpunkJournalLine`, E9/5.24), écrit « T6 » comme la colonne de l'épreuve, et rien pendant la
- * mise en place (tour 0). La forme est celle de l'épreuve (`cp-board-kit.html`, `<ol class="cp-log">` : trois colonnes
- * tour · joueur · phrase ; la dernière ligne en gras par le thème).
+ * L'écran ne compose AUCUNE phrase : chaque ligne recopie ce que le serveur sert au siège qui regarde (4.3), masqué par
+ * le serveur — `text`, la phrase ; `name`, le nom du siège qui a agi, servi et recopié dans la colonne du joueur, le
+ * même pour les deux joueurs et pour un spectateur (E9/5.24.2, ADR 0836, à la place de « Vous » / « Adv. ») ; `seat`, dont
+ * la colonne garde le côté que la page peint (`sideOf()`, `data-seat`) ; `turn`, le tour de l'état où la ligne a été
+ * donnée (servi par `CyberpunkJournalLine`, E9/5.24), écrit « T6 » comme la colonne de l'épreuve. La forme est celle de
+ * l'épreuve (`cp-board-kit.html`, `<ol class="cp-log">` : trois colonnes tour · joueur · phrase ; la dernière ligne en
+ * gras par le thème).
  *
- * `sequence` est le rang STOCKÉ d'une ligne : les rangs servis ont des trous (un pas imposé n'a pas de ligne, un refus de
- * l'adversaire n'est pas servi, ADR 0822). Il sert à ordonner et à borner — une ligne d'un rang que l'écran n'a pas
- * encore peint n'est pas montrée, si bien qu'une page ouverte à un rang passé (`?sequence=N`) ne lit que ce qui le
- * précède —, jamais à numéroter.
+ * `sequence` est le rang STOCKÉ d'une ligne : les rangs servis ont des trous. Il sert à ordonner et à borner — une
+ * ligne d'un rang que l'écran n'a pas encore peint n'est pas montrée, si bien qu'une page ouverte à un rang passé
+ * (`?sequence=N`) ne lit que ce qui le précède —, jamais à numéroter.
  *
- * E9/5.25.1 (ADR 0823) : les pas qui piochent, tirés de la projection et non du journal. Un pas imposé qui sert son
- * libellé (`step.label`, « Pioche 1 », servi sur `shuffle_and_draw`, `mulligan_redraw`, `draw` et la résolution d'une
- * instruction `draw`, la même phrase pour les deux sièges : un compte, jamais une carte) devient une ligne de l'écran
- * au rang du pas (`projection.sequence`), son siège celui de `step.drawn` quand un seul siège pioche, son tour celui de
- * la projection (`imposedLineOf()`) ; l'écran la range entre les lignes du journal par son rang (`mergedLines()`) et
- * ne l'écrit pas autrement qu'une décision. Elle ne vit que dans la page qui a vu passer le pas : un journal rechargé
- * ne montre que les décisions (ADR 0823). La marque `is-key` de l'épreuve, qu'aucune clef servie ne fonde, n'est pas
- * posée.
+ * E9/5.24.2 (ADR 0834) : **aucune ligne de refus** n'est écrite, comme One Piece ; la route la sert encore au siège
+ * refusé (ADR 0822), l'écran la laisse (`journalOf()`), la bulle et la ligne de refus du plateau le disent.
+ *
+ * E9/5.24.2 (ADR 0835, qui remplace l'ADR 0823) : **les pas imposés sont servis par la projection**
+ * (`projection.journalSteps` : la pioche, les mélanges, le d20 et la Ready Step, recomposés par le serveur à chaque
+ * lecture jusqu'au rang lu, un compte et jamais une carte) ; l'écran les range entre les lignes du journal par leur
+ * rang (`mergedLines()`), marqués `data-imposed`, et un rechargement les retrouve. Les lignes de pioche que la page
+ * tirait de `step.label` (5.25.1) ne sont plus écrites.
  *
  * E9/5.24.1 (ADR 0832, les spécifications du journal de One Piece, réécrites ici sans rien en importer, ADR 0064) : une
  * ligne sans tour (la mise en place) écrit « — » dans la colonne du tour (`log.turn_none`, le « — » de `logLine()` du
@@ -40,7 +40,8 @@ export const LOG_KEEP = 500;
 
 /**
  * Les lignes servies par `/journal`, réduites à ce que l'écran lit, dans l'ordre de leur rang (stable). Une ligne sans
- * phrase servie n'est pas écrite ; une réponse refusée rend `null` (l'écran garde ce qu'il tenait).
+ * phrase servie n'est pas écrite, ni une ligne refusée (ADR 0834) ; une réponse refusée rend `null` (l'écran garde ce
+ * qu'il tenait).
  */
 export function journalOf(body) {
     if (!body || body.success === false || !Array.isArray(body.data)) {
@@ -48,10 +49,12 @@ export function journalOf(body) {
     }
 
     return body.data
-        .filter((line) => typeof line?.text === 'string' && line.text !== '' && Number.isInteger(line.sequence))
+        .filter((line) => typeof line?.text === 'string' && line.text !== '' && Number.isInteger(line.sequence)
+            && line.outcome !== 'refused')
         .map((line, index) => ({
             sequence: line.sequence,
             seat: Number.isInteger(line.seat) ? line.seat : null,
+            name: nameOf(line.name),
             turn: Number.isInteger(line.turn) ? line.turn : null,
             text: line.text,
             outcome: typeof line.outcome === 'string' ? line.outcome : null,
@@ -62,26 +65,24 @@ export function journalOf(body) {
         .map(({ index, ...line }) => line);
 }
 
-/** Les pas imposés que l'écran ajoute au journal (ADR 0823) : ceux qui piochent. */
-const DRAW_STEPS = ['shuffle_and_draw', 'mulligan_redraw', 'draw', 'resolve_instruction'];
+/** Le nom servi d'un siège, ou `null` : jamais composé ici. */
+function nameOf(name) {
+    return typeof name === 'string' && name !== '' ? name : null;
+}
 
 /**
- * La ligne de l'écran d'un pas imposé qui pioche et sert son libellé, ou `null` : `{sequence, seat, turn, text,
- * outcome: null, masked: false, imposed: true}`, le texte celui que le serveur sert (`step.label`).
+ * Les lignes des pas imposés servies par la projection (`journalSteps`, ADR 0835) : `{sequence, seat, name, turn,
+ * text, outcome: null, masked: false, imposed: true}`, le texte celui que le serveur sert.
  *
  * @param {object|null} model le modèle de `readBoard()`
  */
-export function imposedLineOf(model) {
-    const step = model?.step;
-    if (step?.kind !== 'imposed' || !DRAW_STEPS.includes(step.step) || typeof step.label !== 'string'
-        || step.label === '' || !Number.isInteger(model.sequence)) {
-        return null;
-    }
-    const drawn = Array.isArray(step.drawn) ? step.drawn : [];
-    const seat = drawn.length === 1 && Number.isInteger(drawn[0]?.seat) ? drawn[0].seat : null;
+export function stepLinesOf(model) {
+    const steps = Array.isArray(model?.journalSteps) ? model.journalSteps : [];
 
-    return { sequence: model.sequence, seat, turn: Number.isInteger(model.turn) ? model.turn : null, text: step.label,
-        outcome: null, masked: false, imposed: true };
+    return steps.filter((line) => typeof line?.text === 'string' && line.text !== '' && Number.isInteger(line.sequence))
+        .map((line) => ({ sequence: line.sequence, seat: Number.isInteger(line.seat) ? line.seat : null,
+            name: nameOf(line.name), turn: Number.isInteger(line.turn) ? line.turn : null, text: line.text,
+            outcome: null, masked: false, imposed: true }));
 }
 
 /** Les lignes du journal et celles des pas imposés, rangées par rang (une décision avant un pas du même rang). */
@@ -101,12 +102,14 @@ function turnOf(line, t) {
 }
 
 /**
- * Une ligne de l'épreuve : `<li><span>T6</span><span data-seat="p1">Vous</span><span>phrase</span></li>` ; `fresh`, la
- * première ligne d'un tour neuf, porte le trait (`cp-log__newturn`).
+ * Une ligne de l'épreuve : `<li><span>T6</span><span data-seat="p1">Nom</span><span>phrase</span></li>`, le nom servi
+ * du siège (ADR 0836) ; `fresh`, la première ligne d'un tour neuf, porte le trait (`cp-log__newturn`).
  */
-function lineHtml(line, turn, fresh, model, t) {
+function lineHtml(line, turn, fresh, model) {
     const side = line.seat === null ? null : sideOf(model, line.seat);
-    const who = side === null ? '<span></span>' : `<span data-seat="${side}">${say(t, `log.${side}`)}</span>`;
+    const name = escape(line.name ?? '');
+    const title = name === '' ? '' : ` title="${name}"`;
+    const who = side === null ? `<span${title}>${name}</span>` : `<span data-seat="${side}"${title}>${name}</span>`;
     const marks = ` data-sequence="${line.sequence}"`
         + (line.outcome ? ` data-outcome="${escape(line.outcome)}"` : '') + (line.masked ? ' data-masked' : '')
         + (line.imposed ? ' data-imposed' : '') + (fresh ? ' class="cp-log__newturn"' : '');
@@ -130,7 +133,7 @@ export function logHtml(lines, model, t) {
         const fresh = previous !== null && previous !== turn;
         previous = turn;
 
-        return lineHtml(line, turn, fresh, model, t);
+        return lineHtml(line, turn, fresh, model);
     }).join('');
 }
 

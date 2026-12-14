@@ -118,8 +118,9 @@
  * laquelle une Unit ne peut pas attaquer au survol, le libellé servi d'une égalité des d20 dans la Demande.
  *
  * E9/5.24 (le journal) : la liste `cp-log` recopie ce que `GET /api/sessions/{id}/journal` sert au siège qui regarde
- * (`board-log.js`), relue après l'origine, une réponse, une concession ou un refus — jamais après un pas imposé, qui n'a
- * pas de ligne — et montrée jusqu'au rang peint, la dernière ligne visible.
+ * (`board-log.js`), relue après l'origine, une réponse ou une concession — jamais après un pas imposé ni un refus, qui
+ * n'écrivent aucune ligne de décision (ADR 0834) — et montrée jusqu'au rang peint, la dernière ligne visible ; les pas
+ * imposés y sont rangés depuis la projection (`journalSteps`, E9/5.24.2, ADR 0835).
  *
  * Ce qu'il ne fait pas encore, et que les fiches suivantes de E9 apportent : les autres gestes du tour (un pas sans geste
  * dessiné se peint par le simple repeint de l'état servi), les fenêtres du trash, du détail, des touches.
@@ -166,7 +167,7 @@ import { bindConcede } from './board-concede-flow.js';
 import { actsHtml } from './board-acts.js';
 import { bindSide } from './board-side.js';
 import { inplayHtml } from './board-inplay.js';
-import { imposedLineOf, journalReader, logHtml, mergedLines } from './board-log.js';
+import { journalReader, logHtml, mergedLines, stepLinesOf } from './board-log.js';
 import { logPanel } from './board-log-panel.js';
 
 const root = document.querySelector('[data-cyberpunk-board]');
@@ -241,15 +242,16 @@ let concede = null;
 let side = null;
 // E9/5.24 : les lignes du journal servies au siège qui regarde, montrées jusqu'au rang peint (`board-log.js`).
 let journal = [];
-// E9/5.25.1 (ADR 0823) : les pas qui piochent que la page a vu passer, par rang (`imposedLineOf()`).
-const imposed = new Map();
 
 // E9/5.24.1 (ADR 0832) : la liste qui défile, son bouton « ↓ N nouveaux » et l'entrée d'une ligne neuve.
 let panel = null;
 
-/** Pose le journal tenu sur la liste `cp-log`, au rang que l'écran a peint, ses pas de pioche entre ses lignes. */
+/**
+ * Pose le journal tenu sur la liste `cp-log`, au rang que l'écran a peint, les pas imposés que la projection sert
+ * (`journalSteps`, ADR 0835) entre ses lignes.
+ */
 function paintLog() {
-    const lines = mergedLines(journal, [...imposed.values()]);
+    const lines = mergedLines(journal, stepLinesOf(current));
     panel ??= logPanel(root.querySelector('[data-k="log"]'),
         { t: ctx.t, jump: root.querySelector('[data-log-jump]') });
     panel.paint(logHtml(lines, current, ctx.t));
@@ -312,14 +314,12 @@ async function show(model) {
     const bar = keepOpponentBar(root);
     current = model;
     picked = null;
-    const drawn = imposedLineOf(model);
-    if (drawn) {
-        imposed.set(drawn.sequence, drawn);
-    }
     paint(current, ctx);
     paintLog();
-    // Une réponse, une concession, l'origine ou une reprise peuvent porter une ligne ; un pas imposé n'en a jamais.
-    if (step?.kind !== 'imposed') {
+    // Une réponse, une concession, l'origine ou une reprise peuvent porter une ligne ; un pas imposé n'en a jamais. La
+    // première lecture de la page lit toujours le journal (E9/5.24.2) : une page rechargée à un rang qu'un pas imposé
+    // a écrit le montrerait sinon sans ses décisions.
+    if (step?.kind !== 'imposed' || before === null) {
         logReader.reload();
     }
     root.dataset.gesture = gesture?.name ?? '';
@@ -474,8 +474,6 @@ async function choose(die) {
  * bulle qui les redit ; la page relit ensuite l'état servi (`send`), le refus n'en ayant écrit aucun.
  */
 async function refused(result, source) {
-    // Un refus du siège qui regarde laisse sa ligne au journal (ADR 0822 : servie à lui seul).
-    logReader.reload();
     const html = refusalHtml(result);
     // ADR 0787 : la ligne reste jusqu'au prochain envoi ; la bulle annonce le refus, la ligne seulement sans bulle.
     sayLine(root, html, { bubbled: bubbles(source) });

@@ -103,10 +103,14 @@ test('pass : Espace termine le tour, puis les pioches vues passer s\'ajoutent au
     await page.locator('body').click({ position: { x: 2, y: 2 } });
     await page.keyboard.press('Space');
 
-    // ADR 0823 : la pioche du tour adverse, puis la sienne, chacune une ligne au rang de son pas, du côté qui pioche.
+    // ADR 0835 (E9/5.24.2, qui remplace l'ADR 0823) : la pioche du tour adverse, puis la sienne, chacune une ligne
+    // servie par la projection (`journalSteps`) au rang de son pas, du côté qui pioche.
     const drawn = side.locator('.cp-log li[data-imposed]').filter({ hasText: 'Pioche 1' });
-    await expect(drawn.locator('[data-seat="p2"]')).toHaveCount(1, READ);
-    await expect(drawn.locator('[data-seat="p1"]')).toHaveCount(1, READ);
+    const after = (seat) => drawn.locator(`[data-seat="${seat}"]`).locator('xpath=..')
+        .evaluateAll((items, from) => items.filter((item) => Number(item.dataset.sequence) > from).length,
+            data.sequence);
+    await expect.poll(() => after('p2'), READ).toBe(1);
+    await expect.poll(() => after('p1'), READ).toBe(1);
     expect(sent).toEqual([{ seq: data.sequence, actionId: 'pass_turn' }]);
     const sequences = await side.locator('.cp-log li').evaluateAll((items) => items
         .map((item) => Number(item.dataset.sequence)));

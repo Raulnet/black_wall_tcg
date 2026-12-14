@@ -98,7 +98,10 @@ final class GameSessionCyberpunkJournalTest extends WebTestCase
             foreach ($data as $index => $line) {
                 self::assertFalse($line['masked'], $slug);
                 self::assertIsString($line['text'], $slug);
-                unset($line['text'], $line['publicBy'], $line['masked'], $line['turn'], $line['at']);
+                // E9/5.24.2 (ADR 0836) : `name`, le nom du siège, ajouté par le fournisseur comme `text`.
+                $name = sprintf('e2e:cp-%s %s', substr($slug, \strlen('cyberpunk-')), 0 === $line['seat'] ? 'human' : 'cpu');
+                self::assertSame($name, $line['name'], $slug);
+                unset($line['text'], $line['publicBy'], $line['masked'], $line['turn'], $line['at'], $line['name']);
                 self::assertSame($rows[$index], $line, $slug);
             }
             self::assertContains(

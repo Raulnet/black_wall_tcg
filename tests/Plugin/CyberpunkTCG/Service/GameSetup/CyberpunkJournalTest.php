@@ -184,7 +184,7 @@ final class CyberpunkJournalTest extends KernelTestCase
         foreach ($this->journal()->serve($session, $rows, null) as $index => $line) {
             self::assertFalse($line['masked']);
             self::assertIsString($line['text']);
-            unset($line['text'], $line['publicBy'], $line['masked'], $line['turn']);
+            unset($line['text'], $line['publicBy'], $line['masked'], $line['turn'], $line['name']);
             self::assertSame($rows[$index], $line);
         }
         $this->journal()->serve($session, $rows, 0);
@@ -193,6 +193,23 @@ final class CyberpunkJournalTest extends KernelTestCase
         $this->service(EntityManagerInterface::class)->clear();
         self::assertSame($rows, $this->rows($session), 'the journal stored stays whole');
         self::assertSame($snapshots, $this->service(GameSnapshotRepository::class)->count(['session' => $session]));
+    }
+
+    /** E9/5.24.2 (ADR 0836): each line names the seat that acted by its name, the same for every reader. */
+    public function test_each_line_serves_the_name_of_its_seat_for_every_reader(): void
+    {
+        $session = $this->played($this->fixture('cyberpunk-turn'));
+        $rows = $this->rows($session);
+        $names = [0 => 'e2e:cp-turn human', 1 => 'e2e:cp-turn cpu'];
+
+        $read = [];
+        foreach ([null, 0, 1] as $seat) {
+            foreach ($this->journal()->serve($session, $rows, $seat) as $line) {
+                self::assertSame($names[$line['seat']], $line['name'], $line['actionId'] . ' for ' . $seat);
+                $read[$line['seat']] = true;
+            }
+        }
+        self::assertCount(2, $read, 'both seats acted');
     }
 
     /** E9/5.24 : `turn` is the turn of the state the line was given in, read as it is, the same for every reader. */

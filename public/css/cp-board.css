@@ -261,3 +261,8 @@
     font: 700 12px/1.4 var(--f-cond); letter-spacing: .02em }
 .cp-night .cp-log__jump:hover { background: transparent; color: var(--cp-ask) }
 .cp-night .cp-log__jump[hidden] { display: none }
+/* E9/5.24.2 (ADR 0836) : la colonne du joueur porte le NOM servi du siège, et non plus « Vous » / « Adv. » pour lesquels
+ * le thème la taille à 36 px. Une largeur fixe garde les colonnes alignées d'une ligne à l'autre (chaque ligne est sa
+ * propre grille) ; un nom plus long est coupé d'une ellipse, entier au survol (`title`, posé par `board-log.js`). */
+.cp-night .cp-log > li { grid-template-columns: 26px 9em minmax(0, 1fr) }
+.cp-night .cp-log > li > span:nth-child(2) { overflow: hidden; white-space: nowrap; text-overflow: ellipsis }

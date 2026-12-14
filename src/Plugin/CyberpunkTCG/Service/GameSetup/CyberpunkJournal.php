@@ -24,6 +24,12 @@ use App\Repository\GameSnapshotRepository;
  * **A refused line is served to the seat refused only** (ADR 0822): the other seat does not receive it at all. The
  * lines served keep the ranks stored (`sequence`), never renumbered: a seat's journal may skip a rank.
  *
+ * <a id="le-nom"></a>
+ * **Each line served adds `name`**, the [name of the seat](CyberpunkSeatNames.php#le-nom) that acted (cyberpunk
+ * E9/5.24.2, ADR 0836), the same for every reader: the screen writes it in place of « Vous » / « Adv. ». The lines of
+ * the imposed steps are not here: an imposed step is no decision, the projection serves them
+ * ([`CyberpunkJournalSteps`](CyberpunkJournalSteps.php#les-pas-imposes), ADR 0835).
+ *
  * **`GET /api/sessions/{id}/journal` reaches it** through the Core's optional contract `GameSessionJournalInterface`,
  * with the seat of the user (ADR 0819).
  */
@@ -61,6 +67,7 @@ final readonly class CyberpunkJournal implements GameSessionJournalInterface
         };
         $abilities = $this->cards->abilities();
         $corpus = $this->cards->corpus();
+        $names = CyberpunkSeatNames::of($session);
 
         $rows = array_values(array_filter(
             $rows,
@@ -68,16 +75,18 @@ final readonly class CyberpunkJournal implements GameSessionJournalInterface
                 || $forSeat === $row['seat'],
         ));
 
-        return array_map(static function (array $row) use ($read, $forSeat, $abilities, $corpus): array {
+        return array_map(static function (array $row) use ($read, $forSeat, $abilities, $corpus, $names): array {
             $sequence = (int) $row['sequence'];
+            $name = \is_int($row['seat'] ?? null) ? ($names[$row['seat']] ?? null) : null;
             $after = $read($sequence);
             if (null === $after) {
-                return $row; // a line without its rank: nothing to read it against, never the case in a game
+                // a line without its rank: nothing to read it against, never the case in a game
+                return [...$row, 'name' => $name];
             }
             $before = 'accepted' === $row['outcome'] ? ($read($sequence - 1) ?? $after) : $after;
             $sight = CyberpunkJournalSight::of($before, $after, $forSeat, $abilities, $corpus);
 
-            return CyberpunkJournalLine::serve($row, $sight, $abilities, $corpus);
+            return [...CyberpunkJournalLine::serve($row, $sight, $abilities, $corpus), 'name' => $name];
         }, $rows);
     }
 }

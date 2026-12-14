@@ -45,7 +45,9 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
  * buttons of VOS GESTES say, to the seat asked the Main Phase request only (`acts`,
  * [the gestures](CyberpunkActs.php#les-gestes)), the reason a Unit cannot attack in words
  * (`board.seats[].bodies[].cannotAttackReason`, [the reason](CyberpunkBoardAttack.php#la-raison)) and the label of a
- * step that draws (`step.label`, [the draw](CyberpunkStepView.php#la-pioche)).
+ * step that draws (`step.label`, [the draw](CyberpunkStepView.php#la-pioche)). Since E9/5.24.2 (ADR 0835), the lines
+ * of the journal the imposed steps write up to the rank read, the same for every reader (`journalSteps`,
+ * [the imposed steps](CyberpunkJournalSteps.php#les-pas-imposes)).
  *
  * **Without a seat** (`forSeat: null` — an internal caller, a test, and the Core's routes for an account that holds
  * no seat or a game without a human), the state whole (`masked: false`), the request open whoever it asks, no offer,
@@ -53,8 +55,11 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
  */
 final readonly class CyberpunkProjection
 {
-    public function __construct(private CyberpunkStepReplay $steps, private CyberpunkCards $cards)
-    {
+    public function __construct(
+        private CyberpunkStepReplay $steps,
+        private CyberpunkCards $cards,
+        private CyberpunkJournalSteps $journalSteps,
+    ) {
     }
 
     /** @return array<string, mixed> */
@@ -83,6 +88,7 @@ final readonly class CyberpunkProjection
             'legalActions' => $actions,
             'acts' => $main ? CyberpunkActs::of($actions, $state, $forSeat, $this->cards) : null,
             'step' => $this->steps->of($session, $snapshot, $state, $forSeat),
+            'journalSteps' => $this->journalSteps->of($session, $snapshot, $state),
             'board' => $this->board($state, $forSeat),
             'effects' => CyberpunkEffectsView::of($state, $forSeat, $abilities),
             ...CyberpunkSeatReadings::of($state, $forSeat, $served, $this->cards),

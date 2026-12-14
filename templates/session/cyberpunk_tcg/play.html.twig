@@ -64,8 +64,9 @@
     du compte des Gigs.
 
     E9/5.24 (le journal) : l'adresse de `GET /journal` (`data-journal-url`), que `board-log.js` lit pour remplir la
-    liste `cp-log` de ce que la route sert au siège qui regarde, et les textes de ses deux premières colonnes (« T6 »,
-    « Vous » / « Adv. », ceux de l'épreuve) ; la phrase est servie, jamais un texte du gabarit. E9/5.24.1 (ADR 0832, les
+    liste `cp-log` de ce que la route sert au siège qui regarde, et le texte de sa colonne du tour (« T6 », celui de
+    l'épreuve) ; la phrase et le nom du siège sont servis, jamais un texte du gabarit (E9/5.24.2, ADR 0836 : le nom
+    remplace « Vous » / « Adv. »). E9/5.24.1 (ADR 0832, les
     spécifications du journal de One Piece) : le « — » d'une ligne sans tour, le bouton « ↓ N nouveaux »
     (`data-log-jump`, `board-log-panel.js`) et ses deux libellés.
 
@@ -76,7 +77,8 @@
     E9/5.25.1 (les gestes servis, ADR 0826 à 0828, 0830) : la Demande perd son en-tête « DEMANDE · lecture seule » ; en
     phase principale sa boîte ne porte que « Terminer le tour » (`ask.end_turn`) et sa touche Espace (`ask.pass_key`),
     `P` n'étant plus lu. Les sous-textes de VOS GESTES, le titre et le texte de chaque bouton d'effet, la raison au survol
-    et la ligne de pioche du journal sont SERVIS (`acts`, `cannotAttackReason`, `step.label`) : aucun texte du gabarit.
+    sont SERVIS (`acts`, `cannotAttackReason`) : aucun texte du gabarit. Les lignes des pas imposés du journal le sont
+    aussi, par la projection (`journalSteps`, E9/5.24.2, ADR 0835).
 #}
 
 {% block title %}Cyberpunk TCG — Partie #{{ session.id }}{% endblock %}
@@ -260,8 +262,6 @@
         'log.turn_none': '—',
         'log.jump_one': '↓ {n} nouveau',
         'log.jump_other': '↓ {n} nouveaux',
-        'log.p1': 'Vous',
-        'log.p2': 'Adv.',
         'acts.title': 'VOS GESTES',
         'acts.hint': 'main phase',
         'acts.play': 'Jouer une carte',

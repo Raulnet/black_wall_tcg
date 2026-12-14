@@ -1,11 +1,11 @@
 /*
- * LE JOURNAL À L'ÉCRAN (cyberpunk E9/5.24, ADR 0730, ADR 0823). Point de test : `end-of-turn` de `cyberpunk-turn` (la fin
- * du tour 1), vue du siège 0. La page lit les pas du CPU jusqu'au roll in du siège 0 au tour 3 ; le journal est alors
+ * LE JOURNAL À L'ÉCRAN (cyberpunk E9/5.24, ADR 0730 ; E9/5.24.2, ADR 0834, 0835, 0836). Point de test :
+ * `end-of-turn` de `cyberpunk-turn` (la fin du tour 1), vue du siège 0. La page lit les pas du CPU jusqu'au roll in du siège 0 au tour 3 ; le journal est alors
  * celui que `GET /api/sessions/{id}/journal` sert au siège 0, jusqu'au rang peint.
  *
  * On éprouve : chaque ligne recopie la phrase servie, dans l'ordre servi, sans en composer une ; la colonne du joueur
- * suit le siège servi (« Vous » le siège 0, « Adv. » le siège 1) ; le tour est le `turn` servi (« T2 »), vide pendant la
- * mise en place ; la dernière ligne est visible ; aucune carte de la main ou du deck du siège 1 n'est nommée, ni par son
+ * recopie le nom servi du siège (E9/5.24.2, ADR 0836), son côté suivant le siège servi ; le tour est le `turn` servi
+ * (« T2 »), « — » pendant la mise en place ; la dernière ligne est visible ; aucune carte de la main ou du deck du siège 1 n'est nommée, ni par son
  * nom (quand aucune carte publique ne le porte), ni par son identité.
  *
  * E9/5.24.1 (ADR 0832, les spécifications du journal de One Piece) : le trait de nouveau tour sur la première ligne d'un
@@ -13,6 +13,10 @@
  * le bouton « ↓ N nouveau(x) » la compte et ramène en bas ; `Début` et `Fin` ; le fondu du haut. Et, pour la question
  * posée à Raulnet, le refus du siège qui regarde tel que le journal le montre (le journal de One Piece n'en montre
  * aucun).
+ *
+ * E9/5.24.2 : le refus n'écrit plus aucune ligne au journal (ADR 0834) ; les pas imposés sont les lignes que la
+ * projection sert (`journalSteps`, ADR 0835), les mêmes après un rechargement ; un compte qui n'est aucun siège
+ * (`admin`) lit les mêmes lignes, noms compris.
  */
 
 import { expect, test } from '@playwright/test';
@@ -22,6 +26,12 @@ import { capture, openPoint } from './_cyberpunk-fixture.js';
 const READ = { timeout: 30000 };
 const FOLDER = '5.24-captures';
 const SPEC = '5.24.1-captures';
+const NEXT = '5.24.2-captures';
+
+/** Les trois colonnes de chaque ligne du journal peint. */
+function columns(log) {
+    return log.locator('li').evaluateAll((items) => items.map((li) => [...li.children].map((span) => span.textContent)));
+}
 
 async function served(page, id, what) {
     const response = await page.request.get(`/api/sessions/${id}/${what}`);
@@ -58,21 +68,28 @@ test('end-of-turn : le journal servi au siège 0, tour · joueur · phrase, la d
 
     const now = await served(page, id, 'state');
     expect(now.projection.awaiting).toMatchObject({ seat: 0, kind: 'roll_in' });
-    const journal = (await served(page, id, 'journal')).filter((line) => line.sequence <= now.sequence);
+    const journal = (await served(page, id, 'journal'))
+        .filter((line) => line.sequence <= now.sequence && line.outcome === 'accepted');
     expect(journal.length).toBeGreaterThan(0);
     expect(journal.some((line) => line.seat === 1 && line.turn === 2), 'une ligne du CPU au tour 2').toBe(true);
+    const steps = now.projection.journalSteps;
+    expect(steps.some((line) => line.text === 'Pioche 1' && line.seat === 1), 'la pioche du CPU servie').toBe(true);
 
     const log = board.locator('[data-k="log"]');
-    // E9/5.25.1 (ADR 0823) : les pioches que la page a vues passer s'ajoutent entre ces lignes, marquées `data-imposed`.
+    // E9/5.24.2 (ADR 0835) : les pas imposés sont les lignes servies par la projection, marquées `data-imposed`.
     const rows = log.locator('li:not([data-imposed])');
     await expect(rows).toHaveCount(journal.length, READ);
-    await expect(log.locator('li[data-imposed]').first()).toHaveText(/Pioche \d+/);
+    const imposed = log.locator('li[data-imposed]');
+    await expect(imposed).toHaveCount(steps.length);
+    await expect(imposed.locator('span:nth-child(3)')).toHaveText(steps.map((line) => line.text));
+    await expect(imposed.locator('span:nth-child(2)')).toHaveText(steps.map((line) => line.name ?? ''));
     await expect(rows.locator('span:nth-child(3)')).toHaveText(journal.map((line) => line.text));
     // E9/5.24.1 (ADR 0832) : « — » sans tour, comme le journal de One Piece.
     await expect(rows.locator('span:nth-child(1)'))
         .toHaveText(journal.map((line) => (line.turn > 0 ? `T${line.turn}` : '—')));
-    await expect(rows.locator('span:nth-child(2)'))
-        .toHaveText(journal.map((line) => (line.seat === 0 ? 'Vous' : 'Adv.')));
+    // E9/5.24.2 (ADR 0836) : le nom servi du siège, jamais « Vous » / « Adv. ».
+    await expect(rows.locator('span:nth-child(2)')).toHaveText(journal.map((line) => line.name));
+    expect(journal.map((line) => line.name)).toContain('e2e:cp-turn cpu');
     for (const [index, line] of journal.entries()) {
         await expect(rows.nth(index).locator('span:nth-child(2)'))
             .toHaveAttribute('data-seat', line.seat === 0 ? 'p1' : 'p2');
@@ -102,6 +119,48 @@ test('end-of-turn : le journal servi au siège 0, tour · joueur · phrase, la d
     expect(section).toBeLessThanOrEqual(side / 4 + 1);
     await capture(page, FOLDER, 'end-of-turn');
     await capture(page, SPEC, 'end-of-turn');
+    await capture(page, NEXT, 'end-of-turn-seat-0');
+
+    // E9/5.24.2 : rechargée, la page montre les mêmes lignes, pas imposés compris.
+    const shown = await columns(log);
+    await page.reload();
+    await expect(board).toHaveAttribute('data-painted', 'true', READ);
+    await expect(board).toHaveAttribute('data-reading', 'false', READ);
+    await expect(log.locator('li:not([data-imposed])')).toHaveCount(journal.length, READ);
+    expect(await columns(log)).toEqual(shown);
+    const reloaded = await log.innerText();
+    for (const card of [...hidden.names, ...hidden.ids]) {
+        expect(reloaded, card).not.toContain(card);
+    }
+});
+
+test('end-of-turn : un compte qui n\'est aucun siège lit les mêmes lignes, noms compris', async ({ page, browser }) => {
+    const id = await openPoint(page, 'cyberpunk-turn', 'end-of-turn');
+    await page.goto(`/sessions/${id}`);
+    const board = page.locator('[data-cyberpunk-board]');
+    await expect(board).toHaveAttribute('data-painted', 'true', READ);
+    await expect(board).toHaveAttribute('data-reading', 'false', READ);
+    const log = board.locator('[data-k="log"]');
+    await expect(log.locator('li[data-imposed]').first()).toBeVisible(READ);
+    const seat0 = await columns(log);
+
+    const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const other = await context.newPage();
+    await other.goto('/login');
+    await other.fill('#username', 'admin@blackwall.local');
+    await other.fill('#password', 'admin');
+    await other.click('form.rb-form button[type="submit"]');
+    await expect(other).not.toHaveURL(/\/login/);
+    await other.goto(`/sessions/${id}`);
+    const watched = other.locator('[data-cyberpunk-board]');
+    await expect(watched).toHaveAttribute('data-painted', 'true', READ);
+    await expect(watched).toHaveAttribute('data-reading', 'false', READ);
+    const spectator = watched.locator('[data-k="log"]');
+    await expect(spectator.locator('li')).toHaveCount(seat0.length, READ);
+    expect(await columns(spectator)).toEqual(seat0);
+    await other.addStyleTag({ content: '.sf-toolbar, .sf-minitoolbar { display: none !important; }' });
+    await capture(other, NEXT, 'end-of-turn-spectator');
+    await context.close();
 });
 
 test('end-of-turn : remonté, le journal ne bouge pas, le bouton compte la ligne neuve et ramène en bas', async ({ page }) => {
@@ -153,7 +212,7 @@ test('end-of-turn : remonté, le journal ne bouge pas, le bouton compte la ligne
     await expect.poll(async () => (await metrics()).gap, READ).toBeLessThan(8);
 });
 
-test('refused : le refus du siège qui regarde, tel que son journal le montre (question posée à Raulnet)', async ({ page }) => {
+test('refused : le refus du siège qui regarde n\'écrit aucune ligne au journal (ADR 0834)', async ({ page }) => {
     const id = await openPoint(page, 'cyberpunk-board', 'refused');
     await page.goto(`/sessions/${id}`);
     const board = page.locator('[data-cyberpunk-board]');
@@ -163,16 +222,19 @@ test('refused : le refus du siège qui regarde, tel que son journal le montre (q
         const sent = route.request().postDataJSON();
         await route.continue({ postData: JSON.stringify({ seq: sent.seq, actionId: 'play_unit:s0-m04' }) });
     }, { times: 1 });
-    // Un retour arrière n'efface aucune décision (ADR 0088) : les refus d'un passage précédent sur ce point restent
-    // servis (n° 21 du relevé de la fiche 5.24.1) ; on compte celui que ce passage ajoute.
-    const refused = board.locator('[data-k="log"] li[data-outcome="refused"]');
+    // E9/5.24.2 (ADR 0834) : la route sert le refus au siège refusé (ADR 0822), le journal à l'écran n'en écrit aucune
+    // ligne ; un retour arrière n'efface aucune décision (ADR 0088), on compte ce que ce passage ajoute.
+    const log = board.locator('[data-k="log"]');
+    const refusals = async () => (await served(page, id, 'journal'))
+        .filter((line) => line.outcome === 'refused').length;
     await expect(board).toHaveAttribute('data-reading', 'false', READ);
-    const before = await refused.count();
+    const before = await refusals();
+    const lines = await log.locator('li').count();
     await board.locator('[data-ask] [data-action="pass_turn"]').click();
-    await expect(refused).toHaveCount(before + 1, READ);
-    const served = (await (await page.request.get(`/api/sessions/${id}/journal`)).json()).data
-        .filter((line) => line.outcome === 'refused');
-    await expect(refused.last().locator('span:nth-child(3)')).toHaveText(served.at(-1).text);
+    await expect.poll(refusals, READ).toBe(before + 1);
     await expect(page.locator('.ca-bubble')).toHaveCount(0, { timeout: 10000 });
-    await capture(page, SPEC, 'refused');
+    await expect(log.locator('li[data-outcome="refused"]')).toHaveCount(0);
+    await expect(log.locator('li')).toHaveCount(lines);
+    await expect(log).not.toContainText('Refusé');
+    await capture(page, NEXT, 'refused');
 });

@@ -122,6 +122,8 @@ export function readBoard(data) {
         costs: costsOf(projection.costs),
         cards: projection.cards && typeof projection.cards === 'object' ? projection.cards : {},
         step: projection.step ?? null,
+        // E9/5.24.2 (ADR 0835) : les lignes des pas imposés jusqu'au rang lu, recopiées au journal (`board-log.js`).
+        journalSteps: list(projection.journalSteps),
         overtime: state.overtime ?? null,
         attack: attackOf(state.attack, projection.board?.attack),
         result: projection.result ?? state.result ?? null,
