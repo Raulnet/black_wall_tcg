@@ -1,9 +1,9 @@
 # ADR 0838 — Une Legend s'appelle au clic gauche, par une mini-modale sur la carte
 
 **Date** : 2026-12-14
-**Statut** : acceptée
+**Statut** : remplacée par l'ADR 0839
 **Décideur** : Raulnet (dit en conversation le 2026-12-14) — rédigé par Fable
-**Task** : `docs/tasks/cyberpunk/E9-plateau/5.6.1-call-a-legend-au-clic-gauche-par-une-mini-modale.md`
+**Task** : `docs/tasks/cyberpunk/E9-plateau/5.6.1-call-a-legend-au-clic-droit-avec-son-bouton-et-son-prix.md`
 
 ## Contexte
 

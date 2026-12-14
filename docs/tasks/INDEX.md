@@ -224,7 +224,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [5.4](cyberpunk/E9-plateau/5.4-le-menu-d-actions.md) — Le menu d'actions d'une carte · V5
 - [x] [5.5](cyberpunk/E9-plateau/5.5-sell-for-turn.md) — Sell for Turn · V5
 - [x] [5.6](cyberpunk/E9-plateau/5.6-call-a-legend.md) — Call a Legend · V5
-- [ ] [5.6.1](cyberpunk/E9-plateau/5.6.1-call-a-legend-au-clic-gauche-par-une-mini-modale.md) — Call a Legend au clic gauche, par une mini-modale sur la carte · V5
+- [ ] [5.6.1](cyberpunk/E9-plateau/5.6.1-call-a-legend-au-clic-droit-avec-son-bouton-et-son-prix.md) — Call a Legend au clic droit, avec son bouton et son prix · V5
 - [x] [5.7](cyberpunk/E9-plateau/5.7-jouer-une-unit.md) — Jouer une Unit · V5
 - [x] [5.8](cyberpunk/E9-plateau/5.8-jouer-un-gear.md) — Jouer un Gear · V5
 - [x] [5.9](cyberpunk/E9-plateau/5.9-attaquer-une-unit.md) — Attaquer une Unit : le Fight · V5
