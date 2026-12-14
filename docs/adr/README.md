@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**756 ADR.**
+**757 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -762,3 +762,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0830](0830-le-serveur-sert-la-raison-pour-laquelle-une-unit-ne-peut-pas-attaquer.md) | 2026-12-14 | acceptée | Le serveur sert la raison pour laquelle une Unit ne peut pas attaquer |
 | [0831](0831-trois-formes-des-lectures-du-plateau-cyberpunk-restent-telles-que-livrees.md) | 2026-12-14 | acceptée | Trois formes des lectures du plateau Cyberpunk restent telles que livrées |
 | [0832](0832-le-journal-du-plateau-cyberpunk-a-les-memes-specifications-que-celui-de-one-piece.md) | 2026-12-14 | acceptée | Le journal du plateau Cyberpunk a les mêmes spécifications que celui de One Piece |
+| [0833](0833-make-test-enchaine-les-quatre-suites-chacune-dans-son-processus.md) | 2026-12-14 | acceptée | `make test` enchaîne les quatre suites, chacune dans son processus |
