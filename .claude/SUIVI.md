@@ -21,6 +21,17 @@ Aucun `CLAUDE.md` n'importe ce fichier.
 
 Une entrée par session, datée, dix lignes au plus, la plus récente en haut.
 
+### 2026-12-14 — cyberpunk : la FAQ relue, Burn Bright au corpus, le Rust cadré en six réponses
+
+- **`main` à `a1abbbb0c`** : E8 62/64, E9 26/32, E1 7/7. Sur `main` : 1 703 tests Cyberpunk, 1 006 tests JS, 64 parties à l'octet, registre 203 lignes dont 2 sautées, `js-e2e-cyberpunk` 69 verts + `session-cyberpunk-readings.spec.js:53` rouge (la base e2e de `main` a été reconstruite avec les images : la carte peinte par son image n'écrit pas son coût ; la 5.23 le corrige).
+- **Fusionnées depuis le 2026-12-13** : E9/5.22, 5.21, 4.4 ; E8/2.23.7 (The Relic, tests seuls), 2.23.8 (« Spend a rival Unit » offre toute Unit rivale), 2.23.9 (une Legend du field est aussi une Unit), 2.23.10 (le `{Quick}` d'une Legend du Legends area en React Step) ; E1/1.7 (Burn Bright : 156 cartes, 25 Sets).
+- **Réponses de Raulnet reprises sur la FAQ** (ADR 0562 : chercher la FAQ AVANT de poser) : 0798 remplace 0763 ; 0803 remplace 0771 et 0799 ; 0801 remplace 0776 ; 0802 remplace 0777 ; 0800 (vitesse du CPU = 1) ; 0804, 0808, 0810, 0811.
+- **Burn Bright** (ADR 0805, 0806, 0809 ; 0807 remplacé) : Wired Reaver et Zhuo: Maine's Answer au corpus, refusées en `standard` par la légalité de la source, `[BREACH]` et `[CHROME X]` déclarés `defined: false`. `cyberpunk:cards:fetch --refresh` ramènerait tout changement de la source dans le corpus suivi.
+- **Rust cadré** (ADR 0812 à 0817) : un service HTTP à côté, les CardAst du compilateur PHP, quatre critères de validation cumulés, compilé par son conteneur, `baseline` portée à l'identique, l'ordre d'une partie. Reste au cadrage : le nombre de graines en plus, le contrat HTTP, le découpage.
+- **En cours** : E8/2.23.11 puis 2.23.12 (un agent). **Ensuite** : 4.3 ; 5.23 ; 5.24 ; 3.3 ; 5.21.1 (`session-cyberpunk-opponent.spec.js` instable sous charge : il compare des durées d'horloge) ; puis la 5.18, qui ferme le palier B par un `js-e2e-full`.
+- **`baseline`** choisit une Unit déjà dépensée 32 fois sur les 64 parties depuis la 2.23.8 et ferme toute React Step : à reprendre au chantier de décision.
+- **Rien n'est poussé.**
+
 ### 2026-12-13 — cyberpunk : E8 fermée, le plateau (E9) action par action
 
 - **Ordre fixé par Raulnet** (ADR 0725, 0726) : Cyberpunk seul ; finir le moteur PHP, puis le plateau une task par action avec son point de test, puis la migration en Rust action par action, puis la comparaison PHP / Rust. Une task ne rejoue que son action ; un fichier partagé touché fait rejouer `make js-e2e-cyberpunk`.
