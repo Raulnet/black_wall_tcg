@@ -55,9 +55,16 @@ export async function opponentWait(A, root, before, gesture) {
  * La tenue d'un pas sans geste dessiné (`--ca-t-hold`, à la vitesse en vigueur, guide §3) : `0` en mouvement réduit,
  * que la couche lit dans `--ca-reduced` (`prefers-reduced-motion`, ou la classe `ca-reduced`).
  *
+ * La tenue décidée est ANNONCÉE sur le plateau (`cp:rest`, `detail.ms`, l'événement ne remonte pas) au moment où elle
+ * l'est, juste avant que le lecteur de pas ne la joue (E9/5.21.1) : un scénario e2e lit là ce que l'écran a décidé (une
+ * tenue ou aucune, sa valeur) au lieu de le déduire du temps écoulé. Personne d'autre ne l'écoute ; rien ne se peint.
+ *
  * @param {object} A
  * @param {HTMLElement} root
  */
 export function rest(A, root) {
-    return getComputedStyle(root).getPropertyValue('--ca-reduced').trim() === '1' ? 0 : A.hold(root);
+    const ms = getComputedStyle(root).getPropertyValue('--ca-reduced').trim() === '1' ? 0 : A.hold(root);
+    root.dispatchEvent(new CustomEvent('cp:rest', { detail: { ms } }));
+
+    return ms;
 }
