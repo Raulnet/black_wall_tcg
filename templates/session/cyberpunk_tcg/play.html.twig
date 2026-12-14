@@ -79,6 +79,10 @@
     `P` n'étant plus lu. Les sous-textes de VOS GESTES, le titre et le texte de chaque bouton d'effet, la raison au survol
     sont SERVIS (`acts`, `cannotAttackReason`) : aucun texte du gabarit. Les lignes des pas imposés du journal le sont
     aussi, par la projection (`journalSteps`, E9/5.24.2, ADR 0835).
+
+    E9/5.26 (la file des effets, la fenêtre des déclenchements, ADR 0828, 0840) : la section « EN ATTENTE » de l'épreuve
+    (`data-queue`, `board-queue.js`), la fenêtre de B15 (`data-modal="react"`, `data-trigger`, `board-trigger.js`) et
+    leurs textes ; ce qu'elles écrivent d'une carte ou d'une offre est servi.
 #}
 
 {% block title %}Cyberpunk TCG — Partie #{{ session.id }}{% endblock %}
@@ -189,6 +193,16 @@
         'ask.react_key': 'Entrée',
         'ask.pass_key': 'Espace',
         'ask.end_turn': 'Terminer le tour',
+        'queue.title': 'EN ATTENTE',
+        'queue.hint': 'un effet à la fois',
+        'queue.hidden': 'Carte cachée · {place}',
+        'trigger.sub': 'Une entrée par action offerte.',
+        'trigger.react_sub': 'Une entrée par réponse offerte.',
+        'trigger.attacker': 'ATTAQUANT',
+        'trigger.target': 'CIBLE',
+        'trigger.gig_area': 'Gig area',
+        'trigger.die': '{shape} · {value} · {area}',
+        'trigger.answer_in_window': 'Répondez dans la fenêtre.',
         'gesture.end_of_turn': 'At the end of your turn',
         'crumb.fight': 'Attaque › Fight',
         'fight.win': 'GAGNE',
@@ -324,6 +338,8 @@
                     <button type="button" class="cp-log__jump" data-log-jump hidden></button>
                 </section>
                 <section class="cp-side__sec" data-acts hidden></section>
+                {# E9/5.26 : la file des effets et l'effet en cours (`board-queue.js`), la section de l'épreuve. #}
+                <section class="ca-queue" data-queue hidden></section>
                 <section class="cp-side__sec" data-k="inplay" data-inplay hidden></section>
                 <section class="cp-side__sec cp-side__sec--grow" data-ask-section>
                     <div data-ask></div>
@@ -334,6 +350,8 @@
             <div class="cp-modal" data-modal="mull" data-mull></div>
             <div class="cp-modal" data-modal="detail" data-detail></div>
             <div class="cp-modal" data-modal="concede" data-concede-modal></div>
+            {# E9/5.26 (ADR 0828, 0840) : la fenêtre des déclenchements, celle de B15 (`board-trigger.js`). #}
+            <div class="cp-modal ca-react" data-modal="react" data-trigger></div>
             <p class="cp-board-refused" data-refused hidden></p>
             <p class="cp-board-error" role="alert" data-state-error hidden></p>
         </div>

@@ -777,6 +777,40 @@ export async function openMulligan(root) {
     });
 }
 
+// E9/5.26 : l'effet dont la source s'est illuminée en dernier — elle ne s'illumine qu'à son arrivée en cours.
+let litEffect = null;
+
+/**
+ * La file des effets sur la table (B8, B15 ; 5.8.1, 5.8.2, 5.8.5) : la source de l'effet en cours s'illumine
+ * (`glow`, une fois par effet), celles des effets en attente portent la marque « EN ATTENTE » (`badge`, `wait`). Une
+ * source absente de la table (cachée, dans une zone que le plateau ne peint pas) ne joue rien. Sans la couche, rien.
+ *
+ * @param {HTMLElement} root
+ * @param {{resolving: object|null, pending: object[]}|null} queue `queueOf()`
+ * @param {object} t le catalogue des textes
+ */
+export async function lightEffects(root, queue, t) {
+    const A = anim();
+    const play = root.querySelector('[data-k="play"]');
+    const on = (one) => (one && !one.hidden && play
+        ? play.querySelector(`.cp-card[data-id="${CSS.escape(one.source)}"]`) : null);
+    if (!A || !queue) {
+        litEffect = queue?.resolving?.effect ?? null;
+
+        return;
+    }
+    const waiting = queue.pending.map(on).filter((el) => el && !A.marks(el).querySelector('.cp-mark--wait'));
+    await Promise.all(waiting.map((el) => A.badge(el, 'wait', t?.['queue.title'] ?? 'EN ATTENTE', true)));
+    const now = queue.resolving;
+    if (now && now.effect !== litEffect) {
+        litEffect = now.effect;
+        const el = on(now);
+        if (el) {
+            await A.glow(el);
+        }
+    }
+}
+
 /**
  * Une fenêtre du plateau s'ouvre (F, `CpAnim.modal`) : celle du détail d'une carte (E9/5.4). Sans la couche, elle
  * s'ouvre sans geste.

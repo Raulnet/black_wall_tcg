@@ -119,7 +119,9 @@ test('reactAskHtml : la question servie, la consigne, UN seul bouton, celui de l
     assert.match(html, />Clore le React Step <kbd>Entrée<\/kbd><\/button>/);
     assert.doesNotMatch(reactAskHtml(asked({ legalActions: [OFFERS[1]] }), CTX), /data-react-hint/,
         'sans autre réponse servie, rien n\'est encadré');
-    assert.match(askHtml(asked(), T, null, CARDS), /data-react-ask/);
+    // E9/5.26 : sur une page qui joue, la boîte dit de répondre dans la fenêtre ; une lecture garde la boîte de la 5.11.
+    assert.match(askHtml(asked(), T, null, CARDS), /data-trigger-ask/);
+    assert.match(askHtml(asked(), T, null, CARDS, false), /data-react-ask/);
     assert.equal(waitBarHtml('react', 'a &amp; b').includes('a &amp; b'), true, 'le texte arrive déjà échappé');
 });
 

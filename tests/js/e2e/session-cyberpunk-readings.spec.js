@@ -95,7 +95,8 @@ test('main-phase : les Eddies prêts / total, la pastille du coût servi qui dif
 test('react : la question de la React Step est celle que le serveur sert', async ({ page }) => {
     const { projection, board } = await open(page, 'react');
     expect(projection.awaiting.question).toBe('Jacked-In Voodoo Boy attaque Augmented Negotiators. Réagir ?');
-    await expect(board.locator('[data-react-ask] .cp-ask__q')).toHaveText(projection.awaiting.question);
+    // E9/5.26 : la question est le titre de la fenêtre des déclenchements.
+    await expect(board.locator('[data-trigger] [data-trigger-q]')).toHaveText(projection.awaiting.question);
     await capture(page, FOLDER, '13-react-question');
 });
 

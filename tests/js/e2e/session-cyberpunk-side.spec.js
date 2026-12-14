@@ -54,9 +54,12 @@ test('main-phase : les quatre zones, VOS GESTES fondés sur legalActions, les ou
 
     const zones = await side.evaluate((aside) => [...aside.children].map((child) => (child.matches('.cp-side__view')
         ? 'view' : child.matches('[data-log-section]') ? 'log' : child.matches('[data-acts]') ? 'acts'
-            : child.matches('[data-inplay]') ? 'inplay' : child.matches('[data-ask-section]') ? 'ask' : child.tagName)));
+            : child.matches('[data-queue]') ? 'queue'
+                : child.matches('[data-inplay]') ? 'inplay' : child.matches('[data-ask-section]') ? 'ask' : child.tagName)));
     // E9/5.23 (ADR 0784) : EN JEU entre VOS GESTES et la Demande (son scénario : `session-cyberpunk-added-readings`).
-    expect(zones).toEqual(['view', 'log', 'acts', 'inplay', 'ask']);
+    // E9/5.26 : la file des effets entre VOS GESTES et EN JEU, cachée sans effet (son scénario : `…-trigger`).
+    expect(zones).toEqual(['view', 'log', 'acts', 'queue', 'inplay', 'ask']);
+    await expect(side.locator('[data-queue]')).toBeHidden();
     await expect(side.locator('[data-acts]')).toBeVisible();
     // E9/5.24 : la liste porte le journal servi (son scénario : `session-cyberpunk-log`).
     await expect(side.locator('[data-log-section] .cp-log')).toBeAttached();

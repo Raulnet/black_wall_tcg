@@ -2,9 +2,9 @@
  * LA REACT STEP, SANS RÉPONSE (cyberpunk E9/5.11, la fenêtre de réaction de `cp-anim-kit.html`, B7 côté joueur). Le
  * point de test est `react` de `cyberpunk-turn` (fiche E8/4.7) — tour 6, le CPU attaque Augmented Negotiators
  * (`s0-m04`, Power 2) avec Jacked-In Voodoo Boy (`s1-m01`, Power 2), la demande `react` posée au siège 0 —, et le
- * scénario ne joue QUE cette action : l'offre `end_react_step` lue dans `legalActions`, envoyée par le bouton de la
- * Demande (`POST /action {seq, actionId}`). Les autres réponses servies (`block`, `react_call_legend`,
- * `react_play_program`, palier C) sont lues dans le menu de ce qu'elles désignent, jamais choisies. Puis chaque pas
+ * scénario ne joue QUE cette action : l'offre `end_react_step` lue dans `legalActions`, envoyée par la dernière entrée
+ * de la fenêtre des déclenchements (E9/5.26, ADR 0828, 0840 ; `POST /action {seq, actionId}`). Les autres réponses
+ * servies (`block`, `react_call_legend`, `react_play_program`, palier C) y sont une entrée chacune, jamais choisies. Puis chaque pas
  * servi se peint dans son ordre, le lecteur de pas faisant avancer la partie seul :
  *
  *   +1 la réponse `end_react_step` du joueur (`next: fight`, aucun geste : le kit n'a que le bouton) ;
@@ -61,16 +61,6 @@ async function open(page) {
     return { id, start, sent, board };
 }
 
-async function menuLabels(page, locator) {
-    await locator.click({ button: 'right' });
-    const labels = await page.locator('.cp-menu .cp-menu__item').evaluateAll((items) => items
-        .map((item) => [item.dataset.act, item.querySelector('.cp-menu__l')?.textContent ?? '']));
-    await page.keyboard.press('Escape');
-    await expect(page.locator('.cp-menu')).toHaveCount(0);
-
-    return labels;
-}
-
 test('react : l\'attaque du CPU se lit, le joueur ne répond pas, le Fight servi et la suite jusqu\'au roll in', async ({ page }) => {
     const { id, start, sent, board } = await open(page);
     const before = start.projection;
@@ -86,20 +76,22 @@ test('react : l\'attaque du CPU se lit, le joueur ne répond pas, le Fight servi
     await expect(board.locator('[data-k="p1-field"] [data-attack-mark="target"]')).toHaveText('CIBLE');
     await expect(page.locator('.cp-phase.is-on .ca-crumb')).toContainText('React · à vous');
 
-    // La Demande : l'attaque nommée, la consigne, le bouton de l'offre qui clôt, son libellé servi, et le focus.
-    const ask = board.locator('[data-react-ask]');
-    await expect(ask.locator('.cp-ask__q')).toHaveText('Jacked-In Voodoo Boy attaque Augmented Negotiators. Réagir ?');
-    await expect(ask.locator('[data-react-hint]')).toContainText('Ce qui peut répondre est encadré.');
-    const button = ask.locator(`[data-action="${end.id}"]`);
+    // E9/5.26 (ADR 0828, 0840) : la demande se répond dans la fenêtre de B15 — la question servie, l'attaquant et sa
+    // cible, une entrée par offre servie dans l'ordre servi, « Clore le React Step » en dernier et focalisé ; la boîte du
+    // bas dit seulement de répondre dans la fenêtre.
+    await expect(board.locator('[data-ask] [data-trigger-ask]')).toContainText('Répondez dans la fenêtre.');
+    await expect(board.locator('[data-ask] [data-action]')).toHaveCount(0);
+    await expect(board).toHaveAttribute('data-modal', 'react');
+    const modal = board.locator('[data-trigger]');
+    await expect(modal.locator('[data-trigger-q]')).toHaveText('Jacked-In Voodoo Boy attaque Augmented Negotiators. Réagir ?');
+    await expect(modal.locator('[data-trigger-duel] .cp-duel__side')).toHaveCount(2);
+    const entries = modal.locator('[data-trigger-entry]');
+    const others = before.legalActions.filter((one) => one.kind !== 'end_react_step').map((one) => one.id);
+    expect(await entries.evaluateAll((all) => all.map((one) => one.dataset.action))).toEqual([...others, end.id]);
+    const button = modal.locator(`[data-action="${end.id}"]`);
     await expect(button).toContainText(end.label);
-    await expect(ask.locator('[data-action]')).toHaveCount(1);
     await expect(button).toBeFocused();
     await expect(board.locator('[data-ask] .ca-wait')).toHaveCount(0);
-
-    // Ce qui peut répondre est entouré : ce que les autres réponses servies désignent.
-    await expect(board.locator('[data-k="p1-field"] .cp-card[data-id="s0-m01"].ca-offer')).toHaveCount(1);
-    await expect(board.locator('.cp-hcard.ca-offer .cp-card[data-id="s0-m38"]')).toHaveCount(1);
-    await expect(board.locator('[data-place^="s0-legends-"].ca-offer')).toHaveCount(3);
     await capture(page, FOLDER, 'react-offered');
     // E9/5.22 (ADR 0786) : la main grise ce qui ne peut pas répondre, comme le kit (`data-hl`) ; s0-m38 reste vive.
     await expect(board).toHaveAttribute('data-ask', 'react');
@@ -111,12 +103,6 @@ test('react : l\'attaque du CPU se lit, le joueur ne répond pas, le Fight servi
         .evaluateAll((all) => all.map((one) => getComputedStyle(one).filter));
     filters.forEach((filter) => expect(filter).toContain('grayscale'));
     await capture(page, '5.22-captures', '04-react-grey');
-
-    // Les autres réponses sont au menu de ce qu'elles désignent (le contrat de la 5.4), et la clôture à celui du tour.
-    expect(await menuLabels(page, board.locator('[data-k="p1-field"] .cp-card[data-id="s0-m01"]')))
-        .toContainEqual(['block:s0-m01', 'Bloquer']);
-    expect(await menuLabels(page, board.locator('[data-k="turnbar"]')))
-        .toEqual([[end.id, end.label]]);
     await capture(page, FOLDER, 'react-ask');
 
     await button.click();
@@ -147,7 +133,8 @@ test('react : l\'attaque du CPU se lit, le joueur ne répond pas, le Fight servi
     await expect(board).toHaveAttribute('data-sequence', String(after.sequence));
     await expect(board.locator(`[data-k="p2-field"] .cp-card[data-id="${ATTACKER}"]`)).toHaveCount(0);
     await expect(board.locator(`[data-k="p1-field"] .cp-card[data-id="${TARGET}"]`)).toHaveCount(0);
-    await expect(board.locator('[data-attack-mark], [data-react-ask]')).toHaveCount(0);
+    await expect(board.locator('[data-attack-mark], [data-react-ask], [data-trigger-ask]')).toHaveCount(0);
+    await expect(board).toHaveAttribute('data-modal', '');
     await expect(board).not.toHaveAttribute('data-ask', 'react');
     await expect(board.locator('[data-k="p1-hand"] [data-hl]')).toHaveCount(0);
     // Seuls les dés de la demande `roll_in` restent entourés (5.3) ; plus rien de ce qui pouvait répondre.

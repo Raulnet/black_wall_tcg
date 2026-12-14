@@ -33,6 +33,10 @@
  * E9/5.23 (ADR 0790) : le pas de la mise en place dont les deux d20 sont égaux sert son libellé (`step.label` du pas
  * `roll_for_chooser`, « Égalité · on relance », E9/4.4) ; la Demande l'écrit tel quel en tête, tant que ce rang est
  * peint. Un pas qui ne sert pas de libellé (un d20 l'emporte : `null`) n'écrit rien.
+ *
+ * E9/5.26 (ADR 0828, ADR 0840, B15) : une demande d'effet ou de réaction posée au siège qui regarde, sur une page qui
+ * joue, se répond dans la fenêtre des déclenchements (`board-trigger.js`) ; la boîte ne porte que son libellé servi,
+ * sa règle et « Répondez dans la fenêtre », sans bouton.
  */
 
 import { escape, offerText, say } from './board-html.js';
@@ -43,6 +47,7 @@ import { stealAskHtml } from './board-steal.js';
 import { reactAskHtml } from './board-react.js';
 import { passAskHtml, passOf } from './board-pass.js';
 import { opponentWaitHtml } from './board-pace.js';
+import { triggerAskHtml, triggerOf } from './board-trigger.js';
 
 /**
  * Les boutons d'une question : un par offre servie, `data-action` portant son identifiant tel quel, son libellé servi
@@ -102,6 +107,10 @@ function openHtml(model, t, picked, cards, live) {
     }
     if (live !== false && passOf(model)) {
         return passAskHtml(model, { t, live });
+    }
+    // E9/5.26 (ADR 0828, 0840) : une demande d'effet ou de réaction se répond dans la fenêtre, la boîte le dit.
+    if (live !== false && triggerOf(model)) {
+        return triggerAskHtml(model, t);
     }
     const rule = model.awaiting.rule ? ` <span class="cp-ask__rule">${escape(model.awaiting.rule)}</span>` : '';
 

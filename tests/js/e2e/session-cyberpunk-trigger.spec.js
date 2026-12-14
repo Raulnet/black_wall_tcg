@@ -1,0 +1,108 @@
+/*
+ * LA FILE DES EFFETS ET LA FENÊTRE DES DÉCLENCHEMENTS (cyberpunk E9/5.26, ADR 0828, 0840 ; la séquence B15 de
+ * `cp-anim-kit.html`). Le point de test est `gig-target` de `cyberpunk-effects` (fiche E9/4.1) — tour 4, le CPU attaque,
+ * Augmented Negotiators a bloqué : Zetatech Faceplate se résout, Augmented Negotiators attend, et la demande
+ * `choose_targets` (« adjust a Gig by up to 1 ») est posée au siège 0, quatre dés offerts. Personne ne sait encore rendre
+ * cette demande (5.33) : elle s'ouvre sous la forme générique de la fenêtre — la carte source et son texte, une entrée
+ * par offre servie —, et le scénario ne joue QUE la réponse que la partie enregistrée a jouée, `choose_targets:s0-d4`.
+ * L'état suivant est celui du point `gig-adjust` : la demande `choose_number`, que la fenêtre rouvre.
+ */
+
+import { expect, test } from '@playwright/test';
+
+import { capture, openPoint } from './_cyberpunk-fixture.js';
+
+const READ = { timeout: 30000 };
+const FOLDER = '5.26-captures';
+const CHOSEN = 'choose_targets:s0-d4';
+
+async function served(page, id) {
+    const response = await page.request.get(`/api/sessions/${id}/state`);
+    expect(response.status()).toBe(200);
+
+    return (await response.json()).data;
+}
+
+async function open(page) {
+    const id = await openPoint(page, 'cyberpunk-effects', 'gig-target');
+    const start = await served(page, id);
+    const sent = [];
+    page.on('request', (request) => {
+        if (request.url().includes(`/api/sessions/${id}/action`)) {
+            sent.push(request.postDataJSON());
+        }
+    });
+    await page.goto(`/sessions/${id}`);
+    const board = page.locator('[data-cyberpunk-board]');
+    await expect(board).toHaveAttribute('data-painted', 'true', READ);
+    await expect(page.locator('[data-state-error]')).toBeHidden();
+    await page.addStyleTag({ content: '.sf-toolbar, .sf-minitoolbar { display: none !important; }' });
+
+    return { id, start, sent, board };
+}
+
+test('gig-target : la file, l\'effet en cours, et la demande choose_targets répondue dans la fenêtre', async ({ page }) => {
+    const { id, start, sent, board } = await open(page);
+    const before = start.projection;
+    expect(before.awaiting).toMatchObject({ seat: 0, kind: 'choose_targets', rule: '10.31.2' });
+    expect(before.effects.resolving).toMatchObject({ effect: 2, card: 'zetatech-faceplate' });
+    expect(before.effects.queue.map((one) => one.card)).toEqual(['augmented-negotiators']);
+
+    // La file : l'effet en cours d'abord (`is-now`), puis celui qui attend, chacun le texte servi de sa ligne.
+    const queue = board.locator('[data-queue]');
+    await expect(queue).toBeVisible();
+    const items = queue.locator('.ca-queue__item');
+    await expect(items).toHaveCount(2);
+    await expect(items.nth(0)).toHaveClass(/is-now/);
+    await expect(items.nth(0).locator('.ca-queue__src')).toHaveText('Zetatech Faceplate');
+    await expect(items.nth(0).locator('[data-queue-text]')).toHaveText(before.effects.resolving.text);
+    await expect(items.nth(1).locator('.ca-queue__src')).toHaveText('Augmented Negotiators');
+    await expect(items.nth(1).locator('[data-queue-text]')).toHaveText(before.effects.queue[0].text);
+    // Sur la table, la source qui attend porte « EN ATTENTE » (B15, 5.8.5).
+    await expect(board.locator('[data-k="p1-field"] .cp-mark--wait')).toHaveText(['EN ATTENTE']);
+
+    // La fenêtre : ouverte, la source et le texte servi de l'instruction, une entrée par dé offert, le focus dedans.
+    await expect(board).toHaveAttribute('data-modal', 'react', READ);
+    const modal = board.locator('[data-trigger]');
+    await expect(modal.locator('[role="dialog"]')).toHaveAttribute('aria-modal', 'true');
+    await expect(modal.locator('[data-trigger-q]')).toHaveText(before.awaiting.label);
+    await expect(modal.locator('[data-trigger-source] b')).toHaveText('Zetatech Faceplate');
+    await expect(modal.locator('[data-trigger-text]')).toHaveText(before.awaiting.effect.text);
+    const entries = modal.locator('[data-trigger-entry]');
+    expect(await entries.evaluateAll((all) => all.map((one) => one.dataset.action)))
+        .toEqual(before.legalActions.map((one) => one.id));
+    await expect(entries.first()).toBeFocused();
+    await expect(modal.locator(`[data-action="${CHOSEN}"]`)).toContainText('Choisir');
+    await expect(modal.locator(`[data-action="${CHOSEN}"] small`)).toContainText('d4');
+    // La boîte du bas dit de répondre dans la fenêtre, sans bouton.
+    await expect(board.locator('[data-ask] [data-trigger-ask]')).toContainText('Répondez dans la fenêtre.');
+    await expect(board.locator('[data-ask] [data-action]')).toHaveCount(0);
+    await capture(page, FOLDER, '01-gig-target');
+
+    // Le clavier : Tab tourne dans la fenêtre, Échap ne répond à rien et ne la ferme pas.
+    await page.keyboard.press('Shift+Tab');
+    await expect(entries.last()).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(entries.first()).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(board).toHaveAttribute('data-modal', 'react');
+    expect(sent).toHaveLength(0);
+
+    await modal.locator(`[data-action="${CHOSEN}"]`).click();
+
+    // L'état suivant est celui que la partie enregistrée attend (`gig-adjust`) : la fenêtre revient pour choose_number.
+    await expect(board.locator('[data-trigger] [data-trigger-box]'))
+        .toHaveAttribute('data-trigger-kind', 'choose_number', READ);
+    await expect(board).toHaveAttribute('data-painted', 'true', READ);
+    await expect(board).toHaveAttribute('data-modal', 'react');
+    expect(sent).toEqual([{ seq: start.sequence, actionId: CHOSEN }]);
+    const after = (await served(page, id)).projection;
+    expect(after.awaiting).toMatchObject({ seat: 0, kind: 'choose_number' });
+    expect(after.awaiting.effect).toMatchObject({ card: 'zetatech-faceplate', line: 1 });
+    await expect(board).toHaveAttribute('data-sequence', String(after.sequence));
+    expect(await board.locator('[data-trigger] [data-trigger-entry]').evaluateAll((all) => all
+        .map((one) => one.dataset.action))).toEqual(after.legalActions.map((one) => one.id));
+    await expect(board.locator('[data-trigger] [data-trigger-entry]').first()).toBeFocused();
+    await expect(page.locator('[data-refused]')).toBeHidden();
+    await capture(page, FOLDER, '02-la-fenetre-revient');
+});

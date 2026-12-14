@@ -122,6 +122,14 @@
  * n'écrivent aucune ligne de décision (ADR 0834) — et montrée jusqu'au rang peint, la dernière ligne visible ; les pas
  * imposés y sont rangés depuis la projection (`journalSteps`, E9/5.24.2, ADR 0835).
  *
+ * E9/5.26 (la file des effets, la fenêtre des déclenchements, ADR 0828, 0840) : la section « EN ATTENTE » recopie
+ * `projection.effects` — l'effet en cours puis la file servie (`board-queue.js`) —, et sur la table la source de l'effet
+ * en cours s'illumine, celles de la file portent « EN ATTENTE » (`lightEffects()`). Une demande d'effet ou de
+ * réaction posée au siège qui regarde ouvre la fenêtre de B15 (`board-trigger.js`) : une entrée par offre servie,
+ * envoyée par le même `send` ; elle prend le focus (l'entrée « Ne pas réagir » quand elle est offerte), le garde
+ * (Tab tourne dans la fenêtre, Échap ne répond à rien), se ferme à la réponse acceptée, revient si une autre demande
+ * suit, et rend le focus à ce qui l'avait quand elle ne revient pas.
+ *
  * Ce qu'il ne fait pas encore, et que les fiches suivantes de E9 apportent : les autres gestes du tour (un pas sans geste
  * dessiné se peint par le simple repeint de l'état servi), les fenêtres du trash, du détail, des touches.
  */
@@ -137,8 +145,8 @@ import { fit } from './board-fit.js';
 import { plain, say } from './board-html.js';
 import { mulliganHtml } from './board-mulligan.js';
 import { gestureOf, questionOf } from './board-setup.js';
-import { bubbles, closeModal, closeMulligan, keepOpponentBar, offerDice, offerReact, offerSteal, openModal,
-    openMulligan, pickDie, playGesture, playOpponentWait, refuse, restMs, returnHand, stepToken }
+import { bubbles, closeModal, closeMulligan, keepOpponentBar, lightEffects, offerDice, offerReact, offerSteal,
+    openModal, openMulligan, pickDie, playGesture, playOpponentWait, refuse, restMs, returnHand, stepToken }
     from './board-gesture.js';
 import { restOf } from './board-pace.js';
 import { rollInOf, turnGestureOf } from './board-roll-in.js';
@@ -155,7 +163,7 @@ import { attackGestureOf, fightGestureOf, reactGestureOf } from './board-attack.
 import { keepBefore } from './board-gesture-attack.js';
 import { stealGestureOf, stealOf, stealOpenGestureOf } from './board-steal.js';
 import { keepSteal } from './board-gesture-steal.js';
-import { reactEndGestureOf, reactOf, respondersOf } from './board-react.js';
+import { reactEndGestureOf, reactOf } from './board-react.js';
 import { keepWait } from './board-gesture-react.js';
 import { endTurnGestureOf, isEndTurnKey } from './board-pass.js';
 import { keepFlip } from './board-gesture-end.js';
@@ -169,6 +177,8 @@ import { bindSide } from './board-side.js';
 import { inplayHtml } from './board-inplay.js';
 import { journalReader, logHtml, mergedLines, stepLinesOf } from './board-log.js';
 import { logPanel } from './board-log-panel.js';
+import { queueHtml, queueOf } from './board-queue.js';
+import { triggerHtml, triggerOf } from './board-trigger.js';
 
 const root = document.querySelector('[data-cyberpunk-board]');
 
@@ -217,6 +227,9 @@ export function paint(model, base) {
     set('[data-acts]', acts)?.toggleAttribute('hidden', acts === '');
     const inplay = inplayHtml(model, ctx.t);
     set('[data-inplay]', inplay)?.toggleAttribute('hidden', inplay === '');
+    const queue = queueHtml(model, ctx);
+    set('[data-queue]', queue)?.toggleAttribute('hidden', queue === '');
+    set('[data-trigger]', ctx.live !== false ? triggerHtml(model, ctx) : '');
     set('[data-mull]', mulliganHtml(model, ctx));
     // ADR 0785 : la bannière de fin fermée d'un clic ne se repeint plus ; le panneau garde le résultat écrit.
     set('[data-end]', ctx.endClosed ? '' : endHtml(model, ctx.t));
@@ -383,9 +396,12 @@ async function refresh() {
         if (steal) {
             await offerSteal(root, markSteal(steal), ctx);
         }
+        // E9/5.26 : l'étape et la flèche de la React Step (5.11), la source de l'effet en cours, puis la fenêtre.
         if (live && reactOf(current)) {
-            await answerReact();
+            await offerReact(root, current, [], ctx);
         }
+        await lightEffects(root, queueOf(current, ctx.cards), ctx.t);
+        await syncTrigger();
         root.dataset.painted = 'true';
 
         return true;
@@ -443,19 +459,65 @@ function markSteal(steal) {
     }).filter(Boolean);
 }
 
-/**
- * La React Step posée au siège qui regarde : ce que les autres réponses servies désignent, cherché par son identité
- * servie (une carte, sa carte de main entière) ou par sa place servie (le dos d'une Legend), s'entoure ; le bouton de l'offre qui la clôt prend le focus (Entrée l'envoie, comme le kit).
- */
-async function answerReact() {
-    const responders = respondersOf(current).map((id) => {
-        const key = CSS.escape(id);
-        const el = root.querySelector(`.cp-card[data-id="${key}"], [data-place="${key}"]`);
+// E9/5.26 : ce qui avait le focus quand la fenêtre des déclenchements s'est ouverte, rendu quand elle ne revient pas.
+let triggerFrom = null;
 
-        return el?.closest('.cp-hcard') ?? el;
-    }).filter(Boolean);
-    await offerReact(root, current, responders, ctx);
-    root.querySelector('[data-react-ask] [data-action]')?.focus({ preventScroll: true });
+/** Le focus dans la fenêtre : l'entrée « Ne pas réagir » quand elle est offerte (ADR 0840), sinon la première. */
+function focusTrigger() {
+    const box = root.querySelector('[data-trigger]');
+    (box?.querySelector('[data-trigger-last]') ?? box?.querySelector('[data-trigger-entry]:not([disabled])'))
+        ?.focus({ preventScroll: true });
+}
+
+/**
+ * La fenêtre suit la demande servie (ADR 0828) : ouverte quand une demande d'effet ou de réaction est posée au siège
+ * qui regarde, fermée sinon ; à sa fermeture, le focus revient à ce qui l'avait, ou au bouton de la Demande.
+ */
+async function syncTrigger() {
+    const open = root.dataset.modal === 'react';
+    if (live && triggerOf(current, ctx.cards)) {
+        if (!open) {
+            triggerFrom = triggerFrom ?? document.activeElement;
+            await openModal(root, 'react');
+        }
+        focusTrigger();
+
+        return;
+    }
+    if (open) {
+        await closeModal(root, 'react');
+    }
+    if (triggerFrom !== null) {
+        const back = triggerFrom?.isConnected && triggerFrom !== document.body ? triggerFrom
+            : root.querySelector('[data-ask] [data-action], [data-k="turnbar"]');
+        triggerFrom = null;
+        back?.focus({ preventScroll: true });
+    }
+}
+
+/**
+ * Le clavier dans la fenêtre des déclenchements : Tab et Maj+Tab tournent entre ses entrées, Échap ne répond à rien
+ * (on y répond, ADR 0840) ; rend `true` si la touche est prise.
+ */
+function trapTrigger(event) {
+    if (event.key === 'Escape') {
+        event.preventDefault();
+
+        return true;
+    }
+    if (event.key !== 'Tab') {
+        return false;
+    }
+    const entries = [...root.querySelectorAll('[data-trigger] button:not([disabled])')];
+    if (entries.length === 0) {
+        return false;
+    }
+    const at = entries.indexOf(document.activeElement);
+    const next = at === -1 ? 0 : (at + (event.shiftKey ? -1 : 1) + entries.length) % entries.length;
+    event.preventDefault();
+    entries[next].focus({ preventScroll: true });
+
+    return true;
 }
 
 /** Un dé offert choisi : il passe au jaune, la boîte porte le bouton de son offre, qui prend le focus. */
@@ -510,6 +572,9 @@ async function send(actionId, source, held = null) {
         drop = null;
         released(held);
         await refused(result, source);
+    } else if (root.dataset.modal === 'react') {
+        // E9/5.26 : la réponse acceptée ferme la fenêtre ; elle revient si une autre demande suit (`syncTrigger()`).
+        await closeModal(root, 'react');
     } else if (root.dataset.modal === 'mull') {
         await closeMulligan(root);
         if (actionId === 'use_mulligan') {
@@ -625,6 +690,9 @@ if (root) {
     // « Terminer le tour » quand la boîte le porte (E9/5.12, E9/5.25.1).
     document.addEventListener('keydown', (event) => {
         if (concede.key(event)) {
+            return;
+        }
+        if (root.dataset.modal === 'react' && trapTrigger(event)) {
             return;
         }
         if (event.key === 'Escape' && !root.dataset.modal && root.querySelector('[data-end-close]')) {

@@ -18,8 +18,9 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  *
  * <a id="forme"></a>
  * - `queue` — the pending effects in [the order the queue serves them](../../Game/Effect/EffectQueue.php#l-ordre-de-la-file),
- *   each `{effect, seat, source, card, line}`: `seat` its controller, `source` the identity of its source or its name
- *   by place when the seat does not see it, `card` its corpus card, `null` then;
+ *   each `{effect, seat, source, card, line, text}`: `seat` its controller, `source` the identity of its source or its
+ *   name by place when the seat does not see it, `card` its corpus card, `null` then, `text` the printed text of its
+ *   line, the English of the CardAst — `null` with `card`, or when the card has no such line (E9/5.26);
  * - `resolving` — the effect resolving, the same shape plus `next`, the place of its next instruction; `null` when none;
  * - `suspended` — the effect a replacement stopped (10.24, E8/2.21), the same shape; `null` when none;
  * - `sights` — the cards the effect resolving shows the seat beyond what their area says ([`Sights`](../../Game/Effect/Sights.php#qui-voit)):
@@ -41,25 +42,28 @@ final class CyberpunkEffectsView
 
         return [
             'queue' => array_map(
-                static fn (EffectInstance $one): array => self::instance($one, $hidden),
+                static fn (EffectInstance $one): array => self::instance($one, $hidden, $abilities),
                 EffectQueue::order($state),
             ),
-            'resolving' => self::resolution($effects->resolving, $hidden),
-            'suspended' => self::resolution($effects->suspended, $hidden),
+            'resolving' => self::resolution($effects->resolving, $hidden, $abilities),
+            'suspended' => self::resolution($effects->suspended, $hidden, $abilities),
             'sights' => self::sights($state, $sights, $viewer),
         ];
     }
 
     /** @return array<string, mixed>|null */
-    private static function resolution(?Resolution $resolution, ?CyberpunkHiddenCards $hidden): ?array
-    {
+    private static function resolution(
+        ?Resolution $resolution,
+        ?CyberpunkHiddenCards $hidden,
+        Abilities $abilities,
+    ): ?array {
         return null === $resolution
             ? null
-            : [...self::instance($resolution->effect, $hidden), 'next' => $resolution->next];
+            : [...self::instance($resolution->effect, $hidden, $abilities), 'next' => $resolution->next];
     }
 
-    /** @return array{effect: int, seat: int, source: string, card: string|null, line: int} */
-    private static function instance(EffectInstance $effect, ?CyberpunkHiddenCards $hidden): array
+    /** @return array{effect: int, seat: int, source: string, card: string|null, line: int, text: string|null} */
+    private static function instance(EffectInstance $effect, ?CyberpunkHiddenCards $hidden, Abilities $abilities): array
     {
         $source = $effect->source->id;
         $masked = null !== $hidden && $hidden->hides($source);
@@ -70,7 +74,20 @@ final class CyberpunkEffectsView
             'source' => $masked ? $hidden->name($source) : $source,
             'card' => $masked ? null : $effect->source->card,
             'line' => $effect->line,
+            'text' => $masked ? null : self::lineText($abilities, $effect->source->card, $effect->line),
         ];
+    }
+
+    /** The printed text of the line `$index` of `$card`, read from its CardAst; `null` when it has none. */
+    private static function lineText(Abilities $abilities, string $card, int $index): ?string
+    {
+        foreach ($abilities->abilities($card)->lines as $line) {
+            if ($line->index === $index) {
+                return $line->text;
+            }
+        }
+
+        return null;
     }
 
     /**

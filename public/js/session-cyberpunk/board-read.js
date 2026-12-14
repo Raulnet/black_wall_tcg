@@ -140,6 +140,8 @@ export function readBoard(data) {
         step: projection.step ?? null,
         // E9/5.24.2 (ADR 0835) : les lignes des pas imposés jusqu'au rang lu, recopiées au journal (`board-log.js`).
         journalSteps: list(projection.journalSteps),
+        // E9/5.26 : la file servie et l'effet en cours (`projection.effects`), lus par `board-queue.js`.
+        effects: projection.effects && typeof projection.effects === 'object' ? projection.effects : null,
         overtime: state.overtime ?? null,
         attack: attackOf(state.attack, projection.board?.attack),
         result: projection.result ?? state.result ?? null,

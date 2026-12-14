@@ -118,6 +118,7 @@ final class CyberpunkEffectRequestProjectionTest extends TestCase
     ): int {
         $abilities = $cards->abilities();
         $effects = CyberpunkEffectsView::of($state, $viewer, $abilities);
+        self::assertLineTexts($pair, $effects, $abilities);
         $masked = CyberpunkSeatMask::state($state, $viewer, $abilities);
         $board = CyberpunkBoard::of($state, $cards->reader(), $abilities);
         $served = [
@@ -149,6 +150,28 @@ final class CyberpunkEffectRequestProjectionTest extends TestCase
         self::assertSame($shown, array_column($effects['sights'], 'card'), $pair . ': the window of B12');
 
         return \count($shown);
+    }
+
+    /**
+     * E9/5.26: each effect served names the text of its line, the English of its CardAst — and nothing of a source
+     * the seat does not see, `text` following `card` to `null`.
+     *
+     * @param array<string, mixed> $effects
+     */
+    private static function assertLineTexts(string $pair, array $effects, Abilities $abilities): void
+    {
+        $served = [...$effects['queue'], ...array_filter([$effects['resolving'], $effects['suspended']])];
+        foreach ($served as $one) {
+            if (null === $one['card']) {
+                self::assertNull($one['text'], $pair . ': a hidden source has no text');
+                continue;
+            }
+            $lines = array_filter(
+                $abilities->abilities($one['card'])->lines,
+                static fn ($line): bool => $line->index === $one['line'],
+            );
+            self::assertSame(array_values($lines)[0]->text ?? null, $one['text'], $pair . ': the text of its line');
+        }
     }
 
     /** The effect the queue serves first is the one the next step opens, or the seat asked to order its own. */
