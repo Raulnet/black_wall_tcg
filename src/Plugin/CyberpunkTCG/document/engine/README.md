@@ -623,7 +623,8 @@ et à l'appelant sans siège (`forSeat: null`) l'état entier.
   une Legend face cachée que désigne `call_legend` ou `react_call_legend` est `s0-legends-02`, la liste triée sur
   l'identifiant servi ; `/action` relit la place en identité.
 - **`board` porte ce que l'écran peint et que l'état n'écrit pas** ([la forme](../../Service/GameSetup/CyberpunkBoard.php#forme)) :
-  le compte de chaque zone, les €$ payables, le nombre de Gigs et la Street Cred (`null` sans Gig), et pour chaque Unit
+  le compte de chaque zone, les €$ payables et les Legends qui en paient (`readyLegends`, E9/5.25), le nombre de Gigs
+  et la Street Cred (`null` sans Gig), et pour chaque Unit
   ou Legend face visible sa Power courante (`CurrentPower`, Gears compris), son orientation, son Lag et ses Gears ;
   pendant une attaque, la Power de l'attaquant et de la cible. Il ne lit aucune carte cachée : le même pour les deux
   sièges, sauf la source d'un modificateur partie dans une zone que le siège ne voit pas, nommée par sa place

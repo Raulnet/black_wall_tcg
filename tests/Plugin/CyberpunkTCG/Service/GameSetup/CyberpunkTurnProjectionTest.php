@@ -107,6 +107,8 @@ final class CyberpunkTurnProjectionTest extends TestCase
             $zero['counts'],
         );
         self::assertSame(3, $zero['payable'], 's0-m8, s0-l1, s0-l2 (5.7.2.2 leaves s0-l3)');
+        self::assertSame(2, $zero['readyLegends'], 's0-l1, s0-l2 of the three payers (cyberpunk E9/5.25)');
+        self::assertSame($zero['payable'], $zero['eddies']['ready'] + $zero['readyLegends']);
         self::assertSame([0, null], [$zero['gigs'], $zero['streetCred']], 'Null without a Gig, distinct from 0');
         self::assertSame([1, 3], [$one['gigs'], $one['streetCred']]);
         self::assertSame(

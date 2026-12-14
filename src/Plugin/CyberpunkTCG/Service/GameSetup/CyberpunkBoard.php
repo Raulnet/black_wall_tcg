@@ -20,12 +20,15 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * each Gig and Fixer area with their value and owner, the attack in progress, the overtime, the result are there.
  *
  * <a id="forme"></a>
- * `{seats: [two], attack}`. A seat is `{seat, counts, payable, gigs, streetCred, bodies, eddies, dice}`:
+ * `{seats: [two], attack}`. A seat is `{seat, counts, payable, readyLegends, gigs, streetCred, bodies, eddies, dice}`:
  *
  * - `counts` — the number of cards of each of its seven card areas (5.4.4, 5.5.5, 5.7.4, 5.8.3, 5.9, 5.13), public
  *   whatever the seat reading;
  * - `payable` — the €$ it can pay now (11.11.1, `Payment::payable()`: its ready Eddies whatever their face, ADR 0689,
  *   and its ready Legends that pay, 5.7.2), read from orientations and faces, both public;
+ * - `readyLegends` — those of its payers that are Legends (5.7.2, `Payment::payers()`), the kit's « Legends prêtes »
+ *   beside its « Eddies prêts » and « €$ payables » (`cp-pay`, cyberpunk E9/5.25): `payable` is `eddies.ready` plus
+ *   them, the screen adding nothing;
  * - `gigs` and `streetCred` — the count of its Gig area and the sum of their values (5.11.3), `null` without a Gig: the
  *   kit's « Null », distinct from 0 (`cp-anim-kit.html`, primitive 20);
  * - `bodies` — each face-up Unit and Legend of its field and Legends area, in area order: `{id, zone, power,
@@ -95,6 +98,7 @@ final class CyberpunkBoard
             'seat' => $seat->seat,
             'counts' => $counts,
             'payable' => (new Payment($cards))->payable($seat),
+            'readyLegends' => self::readyLegends($seat, $cards),
             'gigs' => count($gigs),
             'streetCred' => [] === $gigs ? null : array_sum(array_map(static fn ($die): int => $die->value, $gigs)),
             'bodies' => [
@@ -104,6 +108,17 @@ final class CyberpunkBoard
             'eddies' => CyberpunkBoardDice::eddies($seat),
             'dice' => CyberpunkBoardDice::of($seat),
         ];
+    }
+
+    /** The payers of a seat that are Legends (5.7.2): ready, face down or face up with a Sell Tag. */
+    private static function readyLegends(SeatState $seat, CharacteristicsReader $cards): int
+    {
+        $legends = array_map(static fn (CardInstance $card): string => $card->id, $seat->cards(ZoneKind::Legends));
+
+        return \count(array_filter(
+            (new Payment($cards))->payers($seat),
+            static fn (CardInstance $payer): bool => \in_array($payer->id, $legends, true),
+        ));
     }
 
     /** @return list<array<string, mixed>> */

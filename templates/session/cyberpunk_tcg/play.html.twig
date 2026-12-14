@@ -54,6 +54,11 @@
     E9/5.12 (passer le tour, B10) : la touche du bouton « Passer le tour » (`P`) et le texte du kit sur une carte dont
     un déclencheur de fin de tour s'illumine ; le libellé du bouton est celui que le serveur sert.
 
+    E9/5.25 (la barre latérale, ADR 0825) : la barre `cp-side` de l'épreuve, de haut en bas — VUE (« Détail des dés » à
+    son emplacement, éteint jusqu'à la 5.23 ; « Noms des zones », que `board-side.js` bascule), JOURNAL (sa liste vide,
+    que la 5.24 remplit), VOS GESTES (`data-acts`, vide et caché tant que la demande `main_phase` n'est pas posée au
+    siège qui regarde, `board-acts.js`), puis la Demande, où elle était ; et leurs textes.
+
     E9/5.16 (la concession) : l'adresse de `POST /concede` (`data-concede-url`), la fenêtre de confirmation
     (`data-modal="concede"`, vide tant que le bouton « Abandonner » de la colonne d'outils n'est pas pressé) et leurs
     textes ; la cause servie d'une partie concédée garde ceux de la 5.14 (`end.cause.concession…`).
@@ -227,6 +232,25 @@
         'concede.sub': "L'adversaire gagne la partie. Rien ne se rejoue après.",
         'concede.cancel': 'Annuler',
         'concede.confirm': 'Abandonner',
+        'side.aria': 'Journal, gestes et demande',
+        'view.title': 'VUE',
+        'view.dice': 'Détail des dés',
+        'view.dice_title': 'Afficher le type des dés, min et max',
+        'view.labels': 'Noms des zones',
+        'view.labels_title': 'Afficher les noms des zones',
+        'log.title': 'JOURNAL',
+        'log.hint': "tout l'historique ↑",
+        'acts.title': 'VOS GESTES',
+        'acts.hint': 'main phase',
+        'acts.play': 'Jouer une carte',
+        'acts.sell': 'Sell for Turn',
+        'acts.call': 'Call a Legend',
+        'acts.attack': 'Attaquer',
+        'acts.activate': "Effet d'une carte",
+        'acts.used': 'FAIT CE TOUR',
+        'pay.eddies': 'Eddies prêts',
+        'pay.legends': 'Legends prêtes',
+        'pay.payable': '€$ payables',
     } %}
 
     <div class="cp-night cp-stage">
@@ -259,8 +283,19 @@
                     </div>
                 </div>
             </div>
-            <aside class="cp-side" aria-label="La demande en cours" data-k="side">
-                <section class="cp-side__sec cp-side__sec--grow">
+            <aside class="cp-side" aria-label="{{ texts['side.aria'] }}" data-k="side">
+                <div class="cp-side__view"><span>{{ texts['view.title'] }}</span><span class="cp-side__btns">
+                    <button type="button" class="cp-side__toggle" data-tool="dice" aria-pressed="false" disabled
+                            title="{{ texts['view.dice_title'] }}">{{ texts['view.dice'] }} <kbd>D</kbd></button>
+                    <button type="button" class="cp-side__toggle" data-tool="labels" aria-pressed="true"
+                            title="{{ texts['view.labels_title'] }}">{{ texts['view.labels'] }} <kbd>L</kbd></button>
+                </span></div>
+                <section class="cp-side__sec" data-log-section>
+                    <div class="cp-side__head"><b>{{ texts['log.title'] }}</b><span>{{ texts['log.hint'] }}</span></div>
+                    <ol class="cp-log" data-k="log"></ol>
+                </section>
+                <section class="cp-side__sec" data-acts hidden></section>
+                <section class="cp-side__sec cp-side__sec--grow" data-ask-section>
                     <div class="cp-side__head"><b>{{ texts['ask.title'] }}</b><span>{{ texts['ask.hint'] }}</span></div>
                     <div data-ask></div>
                     <p class="cp-end-nav"><a class="cp-ask__btn cp-ask__btn--primary cp-end-back" data-end-back hidden

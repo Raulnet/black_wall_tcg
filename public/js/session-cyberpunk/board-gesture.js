@@ -690,6 +690,27 @@ export function offerReact(root, model, responders, ctx) {
     return offerReactOf(A, root, model, responders, ctx);
 }
 
+/**
+ * Un bouton de VOS GESTES pressé (E9/5.25) : l'entourage d'avant se retire, puis ce que ses offres désignent s'entoure
+ * l'un après l'autre, DANS L'ORDRE SERVI (`offer()`) ; une liste vide ne fait que retirer. Sans la couche, sans geste.
+ *
+ * @param {HTMLElement} root
+ * @param {HTMLElement[]} els
+ */
+export function offerActs(root, els) {
+    const A = anim();
+    const play = root.querySelector('[data-k="play"]') ?? root;
+    if (!A) {
+        play.querySelectorAll('.ca-offer').forEach((one) => one.classList.remove('ca-offer'));
+        els.forEach((one) => one.classList.add('ca-offer'));
+
+        return Promise.resolve();
+    }
+    A.clearOffer(play);
+
+    return els.length === 0 ? Promise.resolve() : A.offer(els);
+}
+
 /** Le dé choisi (un dé du roll in, un Gig du Steal) passe au jaune, les autres restent entourés (`pick()`). */
 export function pickDie(root, die) {
     const A = anim();

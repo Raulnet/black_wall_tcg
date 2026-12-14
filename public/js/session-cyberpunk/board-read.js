@@ -28,6 +28,8 @@
  *     (`legalActions[].cost`, `null` pour une offre qui ne coûte rien), le coût en vigueur des cartes de la main
  *     (`costs`), le texte, les mots-clefs et la RAM des cartes vues (`cards`), le nombre de Gigs à voler
  *     (`board.attack.toSteal`) et la fin avec sa règle (`result`, `{winner, cause, rule}`, celle de l'état sans elle).
+ *   - E9/5.25 : les Legends qui paient (`board.seats[].readyLegends`) et les deux actions d'une fois par tour que l'état
+ *     du siège sert (`soldThisTurn`, `calledThisTurn`, recopiées en `turnActions.sold` / `turnActions.called`).
  */
 
 const ZONES = ['hand', 'deck', 'field', 'legends', 'eddies', 'trash', 'fixer', 'gig', 'removed'];
@@ -60,6 +62,8 @@ function readSeat(seat, board) {
         zones,
         counts: board?.counts ?? null,
         payable: board?.payable ?? null,
+        readyLegends: Number.isInteger(board?.readyLegends) ? board.readyLegends : null,
+        turnActions: { sold: seat?.soldThisTurn ?? null, called: seat?.calledThisTurn ?? null },
         gigs: board?.gigs ?? null,
         streetCred: board?.streetCred ?? null,
         eddies: eddiesOf(board?.eddies),

@@ -107,6 +107,11 @@
  * plateau qui fait filer un geste coupe aussi la tenue. Les gestes du CPU jouent à la vitesse de la page (ADR 0800).
  * Le lancer du CPU n'a pas d'annonce propre.
  *
+ * E9/5.25 (la barre latérale, ADR 0825) : la barre porte, de haut en bas, VUE (« Noms des zones » et sa touche `L`, «
+ * Détail des dés » à son emplacement seul), JOURNAL (sa liste vide, que la 5.24 remplit), VOS GESTES à la demande
+ * `main_phase` posée au siège qui regarde (`board-acts.js` : les compteurs servis, un bouton par genre d'offre servie,
+ * qui entoure ce que ses offres désignent, `board-side.js`), puis la Demande.
+ *
  * Ce qu'il ne fait pas encore, et que les fiches suivantes de E9 apportent : les autres gestes du tour (un pas sans geste
  * dessiné se peint par le simple repeint de l'état servi), les fenêtres du trash, du détail, des touches, le
  * journal.
@@ -150,6 +155,8 @@ import { bindMenu, released } from './board-play.js';
 import { detailHtml } from './board-detail.js';
 import { concedeToolHtml } from './board-concede.js';
 import { bindConcede } from './board-concede-flow.js';
+import { actsHtml } from './board-acts.js';
+import { bindSide } from './board-side.js';
 
 const root = document.querySelector('[data-cyberpunk-board]');
 
@@ -194,6 +201,8 @@ export function paint(model, base) {
     hand?.setAttribute('aria-label', mine.label);
     set('[data-handbar="p1"]', mine.bar);
     set('[data-ask]', askHtml(model, ctx.t, null, ctx.cards, ctx.live !== false));
+    const acts = actsHtml(model, ctx, ctx.live !== false);
+    set('[data-acts]', acts)?.toggleAttribute('hidden', acts === '');
     set('[data-mull]', mulliganHtml(model, ctx));
     // ADR 0785 : la bannière de fin fermée d'un clic ne se repeint plus ; le panneau garde le résultat écrit.
     set('[data-end]', ctx.endClosed ? '' : endHtml(model, ctx.t));
@@ -216,6 +225,7 @@ let sending = false;
 let picked = null;
 let drop = null;
 let concede = null;
+let side = null;
 
 async function read() {
     const sequence = new URLSearchParams(window.location.search).get('sequence');
@@ -542,7 +552,7 @@ if (root) {
 
             return;
         }
-        if (concede.click(event)) {
+        if (concede.click(event) || side.click(event)) {
             return;
         }
         if (event.target.closest('[data-end-close]')) {
@@ -584,6 +594,9 @@ if (root) {
 
             return;
         }
+        if (side.key(event)) {
+            return;
+        }
         const pass = root.querySelector('[data-pass-ask] [data-pass]');
         const typing = event.target.closest?.('input, textarea, select, [contenteditable]');
         if ((event.key === 'p' || event.key === 'P') && pass && !pass.disabled && !typing && !root.dataset.modal
@@ -606,6 +619,10 @@ if (root) {
         busy: () => sending || root.dataset.reading === 'true',
         refused,
         refresh,
+    });
+    side = bindSide(root, {
+        model: () => current,
+        enabled: () => !sending && !reader.busy() && current !== null && !root.dataset.modal,
     });
     bindMenu(root, {
         model: () => current,
