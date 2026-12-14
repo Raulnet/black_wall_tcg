@@ -6,7 +6,8 @@
  * (`data-texts`) et en remplit les trous (`{n}`) : aucun module n'écrit un texte à lui, et une clef absente se lit telle
  * quelle — un oubli qui se voit à l'écran, jamais un texte inventé. `offerText()` (E9/5.19) écrit le libellé servi
  * d'une offre suivi de son prix servi (`legalActions[].cost`), la forme de l'épreuve (« Call a Legend · 1 €$ ») ; une
- * offre sans prix (`null`, la vente comprise) garde son libellé seul.
+ * offre sans prix (`null`) garde son libellé seul. E9/5.23 (ADR 0743) : une offre qui rapporte (`legalActions[].gain`,
+ * la vente) s'écrit suivie de son gain servi, « Sell for Turn · +1 €$ », la forme du cartouche « Vendre · +1 €$ » du kit.
  */
 
 const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -31,12 +32,15 @@ export function say(t, key, holes = {}) {
  * Le libellé servi d'une offre et son prix servi, NON échappé ; sans prix, le libellé seul.
  *
  * @param {Record<string, string>} t
- * @param {{id: string, label?: string|null, cost?: number|null}} offer
+ * @param {{id: string, label?: string|null, cost?: number|null, gain?: number|null}} offer
  */
 export function offerText(t, offer) {
     const label = offer.label ?? offer.id;
+    if (Number.isInteger(offer.cost)) {
+        return plain(t, 'offer.priced', { label, cost: offer.cost });
+    }
 
-    return Number.isInteger(offer.cost) ? plain(t, 'offer.priced', { label, cost: offer.cost }) : label;
+    return Number.isInteger(offer.gain) ? plain(t, 'offer.gain', { label, gain: offer.gain }) : label;
 }
 
 /** Le même texte NON échappé, pour une propriété du DOM (`setAttribute`) et jamais pour une chaîne HTML. */

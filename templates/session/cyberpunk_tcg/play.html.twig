@@ -54,10 +54,14 @@
     E9/5.12 (passer le tour, B10) : la touche du bouton « Passer le tour » (`P`) et le texte du kit sur une carte dont
     un déclencheur de fin de tour s'illumine ; le libellé du bouton est celui que le serveur sert.
 
-    E9/5.25 (la barre latérale, ADR 0825) : la barre `cp-side` de l'épreuve, de haut en bas — VUE (« Détail des dés » à
-    son emplacement, éteint jusqu'à la 5.23 ; « Noms des zones », que `board-side.js` bascule), JOURNAL (sa liste vide,
+    E9/5.25 (la barre latérale, ADR 0825) : la barre `cp-side` de l'épreuve, de haut en bas — VUE (« Détail des dés » et
+    « Noms des zones », que `board-side.js` bascule), JOURNAL (sa liste vide,
     que la 5.24 remplit), VOS GESTES (`data-acts`, vide et caché tant que la demande `main_phase` n'est pas posée au
     siège qui regarde, `board-acts.js`), puis la Demande, où elle était ; et leurs textes.
+
+    E9/5.23 (les lectures ajoutées) : « Détail des dés » allumé (`D`, `data-dice`), la section EN JEU (`data-inplay`,
+    le compte servi des Gigs sur 7, `board-inplay.js`), et les textes du gain d'une vente, de la règle d'un mot-clef et
+    du compte des Gigs.
 
     E9/5.16 (la concession) : l'adresse de `POST /concede` (`data-concede-url`), la fenêtre de confirmation
     (`data-modal="concede"`, vide tant que le bouton « Abandonner » de la colonne d'outils n'est pas pressé) et leurs
@@ -216,6 +220,7 @@
         'menu.attack': 'Attaquer',
         'menu.cannot_attack': 'ne peut pas attaquer · {rule}',
         'offer.priced': '{label} · {cost} €$',
+        'offer.gain': '{label} · +{gain} €$',
         'turn.aria': 'Le tour',
         'detail.close': 'Fermer',
         'detail.cost': 'Coût',
@@ -227,6 +232,7 @@
         'detail.printed': 'imprimé {n}',
         'detail.ram': 'RAM',
         'detail.text_none': 'Pas de texte.',
+        'detail.rule': '§ {rule}',
         'concede.tool': 'Abandonner la partie',
         'concede.title': 'Abandonner la partie ?',
         'concede.sub': "L'adversaire gagne la partie. Rien ne se rejoue après.",
@@ -251,6 +257,10 @@
         'pay.eddies': 'Eddies prêts',
         'pay.legends': 'Legends prêtes',
         'pay.payable': '€$ payables',
+        'inplay.title': 'EN JEU',
+        'inplay.hint': 'contrôle de victoire',
+        'inplay.count': '{n} / 7',
+        'inplay.continues': ': la partie continue.',
     } %}
 
     <div class="cp-night cp-stage">
@@ -285,7 +295,7 @@
             </div>
             <aside class="cp-side" aria-label="{{ texts['side.aria'] }}" data-k="side">
                 <div class="cp-side__view"><span>{{ texts['view.title'] }}</span><span class="cp-side__btns">
-                    <button type="button" class="cp-side__toggle" data-tool="dice" aria-pressed="false" disabled
+                    <button type="button" class="cp-side__toggle" data-tool="dice" aria-pressed="false"
                             title="{{ texts['view.dice_title'] }}">{{ texts['view.dice'] }} <kbd>D</kbd></button>
                     <button type="button" class="cp-side__toggle" data-tool="labels" aria-pressed="true"
                             title="{{ texts['view.labels_title'] }}">{{ texts['view.labels'] }} <kbd>L</kbd></button>
@@ -295,6 +305,7 @@
                     <ol class="cp-log" data-k="log"></ol>
                 </section>
                 <section class="cp-side__sec" data-acts hidden></section>
+                <section class="cp-side__sec" data-k="inplay" data-inplay hidden></section>
                 <section class="cp-side__sec cp-side__sec--grow" data-ask-section>
                     <div class="cp-side__head"><b>{{ texts['ask.title'] }}</b><span>{{ texts['ask.hint'] }}</span></div>
                     <div data-ask></div>

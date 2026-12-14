@@ -179,7 +179,8 @@ test('sell : Take Control glissée sur les Eddies, la vente servie envoyée, la 
     await carry(page, eddies);
     await expect(eddies).toHaveClass(/is-over/);
     expect(sell.cost, 'la vente est servie sans prix').toBeNull();
-    await expect(page.locator('.ca-layer .cp-drop__tag')).toHaveText(sell.label);
+    // E9/5.23 (ADR 0743) : le cartouche porte le gain servi de la vente (`legalActions[].gain`).
+    await expect(page.locator('.ca-layer .cp-drop__tag')).toHaveText(`${sell.label} · +${sell.gain} €$`);
     await capture(page, FOLDER, 'sell-over');
     expect(sent.actions, 'rien ne part avant le lâcher').toEqual([]);
     await page.mouse.up();

@@ -22,7 +22,8 @@
  * La forme rendue est celle que `CpPlay.bind(plateau, {offer})` attend (`cp-play.js`) : `{actions, dests}`, chaque
  * action `{key, label, cost, ok}` — `key` est l'identifiant servi (ou `INFO`), `ok` `true` (le serveur ne sert que ce
  * qui est légal), `cost` le prix servi par l'offre (`legalActions[].cost`, E9/5.19 ; `null` pour une offre qui ne coûte
- * rien, la vente comprise : rien n'est écrit), `dests` vide (les destinations du glisser, E9/5.17, sont lues par
+ * rien : rien n'est écrit ; E9/5.23 : la vente porte son gain servi, `legalActions[].gain`, en montant négatif que
+ * `cp-play.js` écrit « +1 €$ »), `dests` vide (les destinations du glisser, E9/5.17, sont lues par
  * `board-drop.js` et posées par `board-play.js`).
  *
  * E9/5.19 : une Unit du siège qui regarde que le plateau dit incapable d'attaquer (`board…bodies[].cannotAttack`, la
@@ -95,12 +96,25 @@ export function nameOf(model, key, ctx) {
     return found ? plain(ctx.t, 'card.facedown') : key;
 }
 
+/**
+ * Le montant que `CpPlay` écrit sur une entrée : le prix servi (`cost`), sinon le gain servi en négatif (`gain`, la
+ * vente, E9/5.23, ADR 0743) — `cp-play.js` écrit un montant négatif « +1 €$ » en vert (`is-gain`), la forme du kit
+ * (`cost: -1` de sa vente) ; ni l'un ni l'autre : rien.
+ */
+function costOf(offer) {
+    if (Number.isInteger(offer.cost)) {
+        return offer.cost;
+    }
+
+    return Number.isInteger(offer.gain) && offer.gain > 0 ? -offer.gain : null;
+}
+
 function entryOf(model, offer, target, ctx) {
     const label = offer.label ?? offer.id;
     const others = offer.designates.filter((key) => key !== target.key);
     const named = others.length === 0 ? label : `${label} · ${others.map((key) => nameOf(model, key, ctx)).join(' · ')}`;
 
-    return { key: offer.id, label: named, cost: offer.cost ?? null, ok: true, rule: offer.rule };
+    return { key: offer.id, label: named, cost: costOf(offer), ok: true, rule: offer.rule };
 }
 
 /** La clef de l'attaque éteinte, qui n'est jamais un identifiant d'action servi. */

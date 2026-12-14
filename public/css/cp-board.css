@@ -210,10 +210,11 @@
 .cp-game[data-modal="concede"] .cp-modal[data-modal="concede"] { display: flex }
 .cp-night .cp-concede-tool { margin-top: auto }
 .cp-night .cp-concede-tool + .cp-bd__tools-label { margin-top: 0 }
-/* Le bouton qui confirme la concession est rouge d'alerte (E9/5.22, ADR 0747). Le thème n'a ni bouton d'alerte ni
- * variable « alerte » : le rouge est celui du thème qui borde déjà la ligne d'un refus (`--cp-opp`), le texte garde
- * l'encre sombre du bouton principal (`.cp-btn--primary`). */
-.cp-night .cp-btn--alert { background: var(--cp-opp); border-color: var(--cp-opp) }
+/* Le bouton qui confirme la concession est rouge d'alerte (E9/5.22, ADR 0747), le rouge vif du thème `--cc-red`
+ * (#ED1C2A, E9/5.23, ADR 0795) : le thème n'a ni bouton d'alerte ni variable « alerte ». Le texte garde l'encre sombre
+ * du bouton principal (`.cp-btn--primary`, `--cp-ask-ink` #05060A) : contraste 4,63 sur ce rouge, au-dessus de 4,5,
+ * là où un texte clair ne fait que 4,37 (#FFFFFF) — le contraste ne demande pas le texte en clair. */
+.cp-night .cp-btn--alert { background: var(--cc-red); border-color: var(--cc-red) }
 
 /* 10. Les retouches de forme (E9/5.22). La bannière de fin se ferme au clic (ADR 0785) : la couche la pose sans
  * pointeur (`.ca-banner { pointer-events: none }`, une bannière qui passe), la page rend le clic à celle qui reste. */
@@ -221,3 +222,11 @@
 /* La carte lâchée reste où elle l'est pendant la requête (ADR 0742) : la copie du fantôme du kit, sans le curseur
  * « saisie » du glisser fini. */
 .cp-night .ca-ghost.cp-dropped { cursor: default }
+
+/* 11. Les lectures ajoutées (E9/5.23). Le coût servi d'une carte de la main qui diffère de l'imprimé a une pastille
+ * (ADR 0745). Le thème ne pose rien sur le coût imprimé d'une image : la pastille est son `.cp-card__cost`, posé sur
+ * l'image au coin du coût imprimé comme la Power courante l'est sur la Power imprimée (`.cp-card.has-img
+ * .cp-card__power`), et peinte du cyan de ce qui a changé (`.cp-stat.is-changed`, `.cp-card__power.is-up`). */
+.cp-night .cp-card.has-img .cp-card__cost { position: absolute; z-index: 2; left: 3.5%; top: 2.5%;
+    font-size: calc(var(--cw) * .15) }
+.cp-night .cp-card__cost[data-cost-served] { background: var(--cp-answer); color: var(--cp-ask-ink) }

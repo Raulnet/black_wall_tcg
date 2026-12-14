@@ -30,6 +30,7 @@
  *     (`board.attack.toSteal`) et la fin avec sa règle (`result`, `{winner, cause, rule}`, celle de l'état sans elle).
  *   - E9/5.25 : les Legends qui paient (`board.seats[].readyLegends`) et les deux actions d'une fois par tour que l'état
  *     du siège sert (`soldThisTurn`, `calledThisTurn`, recopiées en `turnActions.sold` / `turnActions.called`).
+ *   - E9/5.23 : ce qu'une offre rapporte (`legalActions[].gain`, E9/4.4, `null` pour toute offre autre que la vente).
  */
 
 const ZONES = ['hand', 'deck', 'field', 'legends', 'eddies', 'trash', 'fixer', 'gig', 'removed'];
@@ -115,7 +116,8 @@ export function readBoard(data) {
         legalActions: list(projection.legalActions).filter((offer) => typeof offer?.id === 'string' && offer.id !== '')
             .map((offer) => ({ id: offer.id, kind: offer.kind ?? null, label: offer.label ?? null,
                 rule: offer.rule ?? null, designates: list(offer.designates).filter((one) => typeof one === 'string'),
-                cost: Number.isInteger(offer.cost) ? offer.cost : null })),
+                cost: Number.isInteger(offer.cost) ? offer.cost : null,
+                gain: Number.isInteger(offer.gain) ? offer.gain : null })),
         costs: costsOf(projection.costs),
         cards: projection.cards && typeof projection.cards === 'object' ? projection.cards : {},
         step: projection.step ?? null,

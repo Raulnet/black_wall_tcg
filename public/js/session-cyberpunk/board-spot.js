@@ -25,9 +25,24 @@ export function zoneHtml(zone, inner) {
         + `<span class="cp-tag" data-at="${zone.at ?? 'top'}">${zone.tag}</span>${inner}${count}</section>`;
 }
 
-/** Un emplacement : la carte, son orientation servie, ses marques. */
-export function spotHtml(inner, spent, marks = '') {
-    return `<div class="cp-spot${spent ? ' is-spent' : ''}">${inner}${marks}</div>`;
+/**
+ * Un emplacement : la carte, son orientation servie, ses marques ; `title` (déjà sûr) est ce que l'emplacement dit au
+ * survol.
+ */
+export function spotHtml(inner, spent, marks = '', title = '') {
+    return `<div class="cp-spot${spent ? ' is-spent' : ''}"${title}>${inner}${marks}</div>`;
+}
+
+/**
+ * Ce qu'une Unit dit au survol quand le plateau la sert incapable d'attaquer (`board…bodies[].cannotAttack`, E9/5.23,
+ * ADR 0736) : la raison servie, sa règle (`2.6`, `9.3.1.1`), dans le texte de l'entrée éteinte de son menu ; rien
+ * sinon. L'écran ne juge pas : il recopie la règle servie.
+ */
+function barredTitle(body, ctx) {
+    const rule = body?.cannotAttack;
+
+    return typeof rule === 'string' && rule !== ''
+        ? ` title="${say(ctx.t, 'menu.cannot_attack', { rule })}" data-cannot-attack="${escape(rule)}"` : '';
 }
 
 /**
@@ -83,5 +98,6 @@ export function bodySpotHtml(card, seat, area, ctx, legend = false, back = null)
                 .map(({ gear, rank }) => cardHtml(gear, ctx, { gear: rank })).join('')
             + `${carrier}</div>`;
 
-    return spotHtml(inner, (body?.state ?? card.state) === 'spent', marksHtml(card.id, body, ctx));
+    return spotHtml(inner, (body?.state ?? card.state) === 'spent', marksHtml(card.id, body, ctx),
+        barredTitle(body, ctx));
 }

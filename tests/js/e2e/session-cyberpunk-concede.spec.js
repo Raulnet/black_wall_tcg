@@ -67,9 +67,10 @@ test('main-phase : la fenêtre s\'ouvre et s\'annule sans rien envoyer, la confi
     await expect(dialog).toBeVisible();
     await expect(dialog.locator('[data-concede-cancel]')).toBeFocused();
     await capture(page, FOLDER, 'confirm-open');
-    // E9/5.22 (ADR 0747) : le bouton qui confirme est rouge d'alerte, le rouge du thème (`--cp-opp`, #FF4D6D).
+    // E9/5.22 (ADR 0747) : le bouton qui confirme est rouge d'alerte ; E9/5.23 (ADR 0795) : le rouge vif du thème
+    // (`--cc-red`, #ED1C2A), le texte gardant l'encre sombre (#05060A).
     await expect(dialog.locator('[data-concede-confirm]')).toHaveClass(/cp-btn--alert/);
-    await expect(dialog.locator('[data-concede-confirm]')).toHaveCSS('background-color', 'rgb(255, 77, 109)');
+    await expect(dialog.locator('[data-concede-confirm]')).toHaveCSS('background-color', 'rgb(237, 28, 42)');
     await capture(page, '5.22-captures', '01-concede-alert');
     await page.keyboard.press('Tab');
     await expect(dialog.locator('[data-concede-confirm]')).toBeFocused();

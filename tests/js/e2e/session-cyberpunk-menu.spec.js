@@ -78,12 +78,15 @@ test('main-phase : le menu d’une carte de la main, puis d’une Unit du field,
     await expectMenu(page, [...offersOf(projection, 's0-m38').map((o) => ({ key: o.id, label: o.label })),
         { key: INFO, label: 'Info' }]);
     await expect(program.locator('xpath=..')).toHaveClass(/is-menu/);
-    // E9/5.19 : le prix servi de chaque offre au menu (`legalActions[].cost`) ; la vente (`null`) et « Info » sans.
+    // E9/5.19 : le prix servi de chaque offre au menu (`legalActions[].cost`), « Info » sans ; E9/5.23 (ADR 0743) :
+    // la vente, sans prix, porte son gain servi (`legalActions[].gain`), « +1 €$ ».
     for (const offer of offersOf(projection, 's0-m38')) {
         const cost = page.locator(`.cp-menu__item[data-act="${offer.id}"] .cp-menu__cost`);
-        await expect(cost).toHaveCount(offer.cost === null ? 0 : 1);
+        await expect(cost).toHaveCount(offer.cost === null && offer.gain === null ? 0 : 1);
         if (offer.cost !== null) {
             await expect(cost).toHaveText(`${offer.cost} €$`);
+        } else if (offer.gain !== null) {
+            await expect(cost).toHaveText(`+${offer.gain} €$`);
         }
     }
     await expect(page.locator(`.cp-menu__item[data-act="${INFO}"] .cp-menu__cost`)).toHaveCount(0);
@@ -154,7 +157,9 @@ test('main-phase : « Info » ouvre la carte en grand, Échap la ferme et rend l
     const served = start.projection.cards[slug];
     expect(served, 'la carte du field est nommée dans `cards`').toBeTruthy();
     await expect(detail.locator('[data-k="det-text"]')).toHaveText(served.text.join(''));
-    await expect(detail.locator('[data-k="det-kws"] .cp-kw')).toHaveText(served.keywords);
+    // E9/5.23 : chaque mot-clef sous le nom servi par `keywordDefinitions` (sa définition, `added-readings`).
+    await expect(detail.locator('[data-k="det-kws"] .cp-kw'))
+        .toHaveText(served.keywordDefinitions.map((one) => one.name));
     await expect(detail.locator('.cp-stat').nth(2).locator('small')).toHaveText('RAM');
     await expect(detail.locator('.cp-stat').nth(2).locator('b')).toHaveText(String(served.ram.amount));
     await capture(page, FOLDER, 'info');

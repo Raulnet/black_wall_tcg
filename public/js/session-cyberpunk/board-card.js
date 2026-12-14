@@ -37,11 +37,20 @@ function powerHtml(entry, power) {
     return `<span class="cp-card__power${cls}">${sign}${escape(power)}</span>`;
 }
 
+/**
+ * Le coût en vigueur servi d'une carte de la main quand il DIFFÈRE de l'imprimé (E9/5.23, ADR 0745), sinon `null` :
+ * deux valeurs servies comparées, l'une par `costs`, l'autre par le catalogue ; rien n'est calculé.
+ */
+export function changedCost(entry, served) {
+    return Number.isInteger(served) && served !== (entry.cost ?? null) ? served : null;
+}
+
 /** La fiche de repli de l'épreuve : la carte sans son image. */
 function faceHtml(entry, name, power, served = null) {
-    const value = Number.isInteger(served) ? served : entry.cost;
+    const changed = changedCost(entry, served);
+    const value = changed ?? entry.cost;
     const cost = value === null || value === undefined ? ''
-        : `<span class="cp-card__cost"${Number.isInteger(served) ? ' data-cost-served' : ''}>${escape(value)}</span>`;
+        : `<span class="cp-card__cost"${changed === null ? '' : ' data-cost-served'}>${escape(value)}</span>`;
     const sell = entry.sell ? '<span class="cp-card__sell">€$</span>' : '';
 
     return `<div class="cp-card__head">${cost}<span class="cp-card__type">${escape(entry.type ?? '')}</span></div>`
@@ -60,8 +69,10 @@ function faceHtml(entry, name, power, served = null) {
  *     (`board`), le rang d'un Gear sous sa carte, la grande taille de l'épreuve (`cp-card--l`, la fenêtre du mulligan,
  *     E9/5.1), la très grande (`cp-card--xl`, la fenêtre du détail, E9/5.4). Une carte du plateau prend le focus
  *     (`tabindex`) : son menu s'ouvre au clavier (E9/5.4) ; une carte d'une fenêtre, non. `cost` est le coût en vigueur
- *     servi d'une carte de la main (`costs`, E9/5.19) : la fiche de repli l'écrit à la place du coût imprimé ; une carte
- *     peinte par son image n'en écrit aucun, l'épreuve ne posant rien sur le coût imprimé d'une image.
+ *     servi d'une carte de la main (`costs`, E9/5.19). E9/5.23 (ADR 0745) : il n'a de pastille (`cp-card__cost`
+ *     marquée `data-cost-served`) que s'il DIFFÈRE de l'imprimé — posée sur l'image comme la Power courante, ou à la
+ *     place du coût imprimé de la fiche de repli ; égal, l'image garde son coût imprimé et la fiche de repli l'écrit
+ *     sans marque.
  */
 export function cardHtml(instance, ctx, opts = {}) {
     if (!instance || instance.hidden || !instance.card) {
@@ -79,8 +90,11 @@ export function cardHtml(instance, ctx, opts = {}) {
         const over = current !== null && entry.power !== null && entry.power !== undefined && current !== entry.power
             ? powerHtml(entry, current) : '';
 
+        const changed = changedCost(entry, opts.cost ?? null);
+        const cost = changed === null ? '' : `<span class="cp-card__cost" data-cost-served>${escape(changed)}</span>`;
+
         return `<div ${head} aria-label="${escape(name)}"><img class="cp-card__img" src="${escape(entry.image)}" alt="">`
-            + `${over}</div>`;
+            + `${cost}${over}</div>`;
     }
 
     return `<div ${head}>${faceHtml(entry, name, current, opts.cost ?? null)}</div>`;

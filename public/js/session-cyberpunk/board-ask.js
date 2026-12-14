@@ -27,6 +27,10 @@
  *
  * E9/5.21 (le tour de l'adversaire, ADR 0739) : pendant le tour servi de l'adversaire, sans demande au siège qui
  * regarde, la barre « L'adversaire joue » du kit (`board-pace.js`) ; absente d'une lecture et d'une partie finie.
+ *
+ * E9/5.23 (ADR 0790) : le pas de la mise en place dont les deux d20 sont égaux sert son libellé (`step.label` du pas
+ * `roll_for_chooser`, « Égalité · on relance », E9/4.4) ; la Demande l'écrit tel quel en tête, tant que ce rang est
+ * peint. Un pas qui ne sert pas de libellé (un d20 l'emporte : `null`) n'écrit rien.
  */
 
 import { escape, offerText, say } from './board-html.js';
@@ -62,6 +66,16 @@ function setupHtml(model, t) {
     return '';
 }
 
+/** Le libellé servi du pas du rang quand c'est un lancer des d20 de la mise en place, ou `''`. */
+export function stepLabelHtml(model) {
+    const step = model?.step;
+    if (step?.step !== 'roll_for_chooser' || typeof step.label !== 'string' || step.label === '') {
+        return '';
+    }
+
+    return `<p class="cp-side__mono is-answer" data-step-label>${escape(step.label)}</p>`;
+}
+
 /**
  * Le contenu de la section de la demande.
  *
@@ -72,6 +86,10 @@ function setupHtml(model, t) {
  * @param {boolean} live `false` pour une page ouverte à un rang passé : une lecture, sans bouton « Passer le tour »
  */
 export function askHtml(model, t, picked = null, cards = {}, live = true) {
+    return stepLabelHtml(model) + openHtml(model, t, picked, cards, live);
+}
+
+function openHtml(model, t, picked, cards, live) {
     if (model.result) {
         const winner = Number.isInteger(model.result.winner) ? sideOf(model, model.result.winner) : null;
 

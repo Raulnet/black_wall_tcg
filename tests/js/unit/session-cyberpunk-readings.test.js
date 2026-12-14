@@ -43,18 +43,26 @@ test('3 — MIN / MAX d\'un Gig : la marque servie, en `data-ext` et dans la lé
     assert.equal(extOf({ shape: 'd4', value: 1 }), null, 'sans `min` servi, rien');
 });
 
-test('5 — le coût servi d\'une carte de la main, à la place du coût imprimé sur la fiche de repli', () => {
+test('5 — le coût servi d\'une carte de la main n\'a de pastille que s\'il diffère de l\'imprimé (E9/5.23, ADR 0745)', () => {
     const m = model('cyberpunk-turn/main-phase');
     assert.equal(m.costs['s0-m38'], 2);
     const cards = { ...CARDS, 'take-control': { ...CARDS['take-control'], cost: 4 } };
     const seat = { ...seatAt(m, 'p1'), zones: { ...seatAt(m, 'p1').zones,
         hand: [{ id: 's0-m38', card: 'take-control' }, { id: 's0-m99', card: 'take-control' }] } };
     const html = bottomHandHtml(m, seat, { cards, t: T }).list;
-    assert.match(html, /<span class="cp-card__cost" data-cost-served>2<\/span>/, 'le coût servi l\'emporte');
+    assert.match(html, /<span class="cp-card__cost" data-cost-served>2<\/span>/, 'le coût servi qui diffère l\'emporte');
     assert.match(html, /<span class="cp-card__cost">4<\/span>/, 'une carte que `costs` ne nomme pas : l\'imprimé');
     const image = { ...cards, 'take-control': { ...cards['take-control'], image: '/x.webp' } };
-    assert.doesNotMatch(bottomHandHtml(m, seat, { cards: image, t: T }).list, /cp-card__cost/,
-        'une carte peinte par son image n\'écrit aucun coût, comme l\'épreuve');
+    const painted = bottomHandHtml(m, seat, { cards: image, t: T }).list;
+    assert.match(painted, /alt=""><span class="cp-card__cost" data-cost-served>2<\/span><\/div>/,
+        'sur l\'image, la pastille du coût servi qui diffère');
+    assert.equal(painted.split('cp-card__cost').length - 1, 1, 'la carte que `costs` ne nomme pas : aucune pastille');
+    const same = bottomHandHtml(m, seat, { cards: { ...CARDS }, t: T }).list;
+    assert.doesNotMatch(same, /data-cost-served/, 'servi égal à l\'imprimé (2) : la fiche de repli l\'écrit sans marque');
+    assert.match(same, /<span class="cp-card__cost">2<\/span>/);
+    const sameImage = { 'take-control': { ...CARDS['take-control'], image: '/x.webp' } };
+    assert.doesNotMatch(bottomHandHtml(m, seat, { cards: sameImage, t: T }).list, /cp-card__cost/,
+        'servi égal à l\'imprimé : l\'image garde son coût imprimé, sans pastille');
 });
 
 test('12 — « ATTAQUE · VOL n » sur l\'attaquant, le nombre servi par le plateau ; « ATTAQUE » sans lui', () => {

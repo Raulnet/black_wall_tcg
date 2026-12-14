@@ -33,8 +33,8 @@ const SHAPES = {
  *
  * `place` dit où la page la trouve : `field` (le field du joueur), `eddies` (son Eddies area), ou l'identité servie du
  * porteur pour un Gear. `action` est l'identifiant servi, envoyé tel quel au dépôt. Le cartouche (`label`) porte le
- * libellé servi, le nom du porteur, puis le prix servi de l'offre (« Jouer sur le field · 2 €$ », E9/5.19) ; la vente
- * (`cost: null`) n'en a pas.
+ * libellé servi, le nom du porteur, puis le prix servi de l'offre (« Jouer sur le field · 2 €$ », E9/5.19) ; la vente,
+ * sans prix, porte son gain servi (« Sell for Turn · +1 €$ », `legalActions[].gain`, E9/5.23).
  *
  * @param {object} model le modèle de `readBoard()`
  * @param {string} id l'identité servie de la carte glissée
@@ -60,7 +60,7 @@ export function dropsOf(model, id, ctx, live = true) {
             kind: shape.kind,
             place: holder ?? (shape.kind === 'slot' ? 'field' : 'eddies'),
             label: offerText(ctx.t, { id: offer.id, label: holder ? `${label} · ${nameOf(model, holder, ctx)}` : label,
-                cost: offer.cost }),
+                cost: offer.cost, gain: offer.gain }),
             ok: true,
             action: offer.id,
         }];

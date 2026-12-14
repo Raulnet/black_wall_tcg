@@ -4,8 +4,10 @@
  *
  *   - « Noms des zones » (`data-tool="labels"`, touche `L`) bascule `data-labels` du plateau entre `shown` et `hidden`,
  *     ce que le thème lit pour montrer ou masquer les étiquettes des zones (`.cp-tag`) ; son `aria-pressed` le suit,
- *     comme le `toggleLabels()` de l'épreuve. « Détail des dés » n'a ici que son emplacement, éteint : son comportement
- *     est à la fiche 5.23, et un bouton actif sans geste derrière promettrait ce que personne n'entend.
+ *     comme le `toggleLabels()` de l'épreuve.
+ *   - « Détail des dés » (`data-tool="dice"`, touche `D`, E9/5.23, ADR 0744) bascule `data-dice` du plateau entre
+ *     `plain` et `detail`, ce que le thème lit pour montrer le type des dés et les marques MIN / MAX que le plateau sert
+ *     (`board…dice[].min` / `max`, posées par `board-die.js` en `data-ext`) ; son `aria-pressed` le suit.
  *   - un bouton de VOS GESTES offert (ou sa touche, `J`, `S`, `C`, `A`, `E`) entoure les cartes que ses offres
  *     désignent (`designatedOf()`), cherchées par leur identité servie (une carte, sa carte de main entière) ou leur
  *     place servie (le dos d'une Legend) ; un second clic les libère. Rien ne part : l'action est envoyée par le geste
@@ -34,6 +36,12 @@ export function bindSide(root, deps) {
         root.querySelector('[data-tool="labels"]')?.setAttribute('aria-pressed', String(on));
     }
 
+    function toggleDice() {
+        const on = root.dataset.dice !== 'detail';
+        root.dataset.dice = on ? 'detail' : 'plain';
+        root.querySelector('[data-tool="dice"]')?.setAttribute('aria-pressed', String(on));
+    }
+
     function designate(button) {
         const model = deps.model();
         if (!model || button.disabled || !deps.enabled()) {
@@ -54,9 +62,9 @@ export function bindSide(root, deps) {
     return {
         /** Un clic sur le plateau : rend `true` s'il concerne la barre (la page ne le lit pas plus loin). */
         click(event) {
-            const tool = event.target.closest('[data-tool="labels"]');
+            const tool = event.target.closest('[data-tool="labels"], [data-tool="dice"]');
             if (tool) {
-                toggleLabels();
+                (tool.dataset.tool === 'dice' ? toggleDice : toggleLabels)();
 
                 return true;
             }
@@ -70,14 +78,18 @@ export function bindSide(root, deps) {
             return false;
         },
 
-        /** Une touche : `L` bascule les noms des zones, la touche d'un geste offert le presse. Rend `true` si lue. */
+        /**
+         * Une touche : `L` bascule les noms des zones, `D` le détail des dés, la touche d'un geste offert le presse. Rend
+         * `true` si lue.
+         */
         key(event) {
             if (!readable(root, event)) {
                 return false;
             }
-            if (event.key === 'l' || event.key === 'L') {
+            const toggle = { l: toggleLabels, d: toggleDice }[event.key.toLowerCase()];
+            if (toggle) {
                 event.preventDefault();
-                toggleLabels();
+                toggle();
 
                 return true;
             }

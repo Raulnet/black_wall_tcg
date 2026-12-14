@@ -50,7 +50,7 @@ test('main-phase : la Demande ne redit pas qui répond, le libellé servi le dit
     await capture(page, '5.22-captures', '02-label-alone');
 });
 
-test('main-phase : les Eddies prêts / total, le coût servi des cartes de la main, le prix au menu, le libellé servi', async ({ page }) => {
+test('main-phase : les Eddies prêts / total, la pastille du coût servi qui diffère, le prix au menu, le libellé servi', async ({ page }) => {
     const { projection, board } = await open(page, 'main-phase');
     const mine = projection.board.seats.find((seat) => seat.seat === 0);
 
@@ -60,11 +60,20 @@ test('main-phase : les Eddies prêts / total, le coût servi des cartes de la ma
     await expect(sum.locator('small')).toHaveText(`/ ${mine.eddies.total}`);
     await capture(page, FOLDER, '02-eddies');
 
-    // 5 — le coût en vigueur de chaque carte de la main (`costs`), sur la fiche de la carte.
+    // 5 — le coût en vigueur de chaque carte de la main (`costs`) n'a de pastille que s'il diffère de l'imprimé
+    // (E9/5.23, ADR 0745) : la même règle pour une carte peinte par son image et pour sa fiche de repli, donc le
+    // scénario ne dépend pas des images présentes. L'imprimé est celui du catalogue que le gabarit sert (`data-cards`).
     expect(projection.costs.length).toBeGreaterThan(0);
+    const printed = JSON.parse(await board.getAttribute('data-cards'));
+    const hand = projection.state.seats.find((seat) => seat.seat === 0).zones.hand;
     for (const { id, cost } of projection.costs) {
-        await expect(board.locator(`[data-k="p1-hand"] .cp-card[data-id="${id}"] .cp-card__cost[data-cost-served]`))
-            .toHaveText(String(cost));
+        const slug = hand.find((card) => card.id === id).card;
+        const pastille = board.locator(`[data-k="p1-hand"] .cp-card[data-id="${id}"] .cp-card__cost[data-cost-served]`);
+        if (cost === (printed[slug].cost ?? null)) {
+            await expect(pastille, `${id} : servi ${cost}, imprimé ${printed[slug].cost}`).toHaveCount(0);
+        } else {
+            await expect(pastille).toHaveText(String(cost));
+        }
     }
     await capture(page, FOLDER, '05-hand-costs');
 
@@ -102,7 +111,7 @@ test('game-over : la règle de la fin sous l\'écran de fin ; la marque MAX d\'u
     await capture(page, FOLDER, '16-end-rule');
 
     // 3 — le d20 servi `max` porte la marque, que le thème ne montre qu'en « Détail des dés » (`data-dice="detail"`,
-    // que la page n'offre pas encore : posé ici pour la capture, question de forme de la fiche).
+    // posé ici directement ; l'interrupteur qui le pose a son scénario dans `session-cyberpunk-added-readings`).
     const d20 = projection.board.seats[0].dice.gig.find((die) => die.id === 's0-d20');
     expect(d20.max).toBe(true);
     const gig = board.locator('[data-k="p1-gigs"] .cp-die[data-die="s0-d20"]').locator('xpath=..');

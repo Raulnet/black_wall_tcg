@@ -55,8 +55,9 @@ test('main-phase : les quatre zones, VOS GESTES fondés sur legalActions, les ou
 
     const zones = await side.evaluate((aside) => [...aside.children].map((child) => (child.matches('.cp-side__view')
         ? 'view' : child.matches('[data-log-section]') ? 'log' : child.matches('[data-acts]') ? 'acts'
-            : child.matches('[data-ask-section]') ? 'ask' : child.tagName)));
-    expect(zones).toEqual(['view', 'log', 'acts', 'ask']);
+            : child.matches('[data-inplay]') ? 'inplay' : child.matches('[data-ask-section]') ? 'ask' : child.tagName)));
+    // E9/5.23 (ADR 0784) : EN JEU entre VOS GESTES et la Demande (son scénario : `session-cyberpunk-added-readings`).
+    expect(zones).toEqual(['view', 'log', 'acts', 'inplay', 'ask']);
     await expect(side.locator('[data-acts]')).toBeVisible();
     await expect(side.locator('[data-log-section] .cp-log li')).toHaveCount(0);
     await expect(side.locator('[data-ask] [data-pass]')).toBeVisible();
@@ -92,7 +93,7 @@ test('main-phase : les quatre zones, VOS GESTES fondés sur legalActions, les ou
     await expect(board.locator('.ca-offer')).toHaveCount(0);
     expect(sent).toEqual([]);
 
-    // VUE : « Noms des zones » au clic et à `L` ; « Détail des dés » à son emplacement, éteint.
+    // VUE : « Noms des zones » au clic et à `L` ; « Détail des dés » allumé depuis la 5.23 (son scénario y est).
     const labels = side.locator('[data-tool="labels"]');
     await expect(labels).toHaveAttribute('aria-pressed', 'true');
     await expect(board.locator('.cp-tag').first()).toBeVisible();
@@ -103,7 +104,7 @@ test('main-phase : les quatre zones, VOS GESTES fondés sur legalActions, les ou
     await page.keyboard.press('l');
     await expect(board).toHaveAttribute('data-labels', 'shown');
     await expect(labels).toHaveAttribute('aria-pressed', 'true');
-    await expect(side.locator('[data-tool="dice"]')).toBeDisabled();
+    await expect(side.locator('[data-tool="dice"]')).toBeEnabled();
 });
 
 test('main-phase, la carte vendue : Sell for Turn éteint, « FAIT CE TOUR »', async ({ page }) => {

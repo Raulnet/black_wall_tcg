@@ -108,9 +108,14 @@
  * Le lancer du CPU n'a pas d'annonce propre.
  *
  * E9/5.25 (la barre latérale, ADR 0825) : la barre porte, de haut en bas, VUE (« Noms des zones » et sa touche `L`, «
- * Détail des dés » à son emplacement seul), JOURNAL (sa liste vide, que la 5.24 remplit), VOS GESTES à la demande
+ * Détail des dés »), JOURNAL (sa liste vide, que la 5.24 remplit), VOS GESTES à la demande
  * `main_phase` posée au siège qui regarde (`board-acts.js` : les compteurs servis, un bouton par genre d'offre servie,
  * qui entoure ce que ses offres désignent, `board-side.js`), puis la Demande.
+ *
+ * E9/5.23 (les lectures ajoutées) : « Détail des dés » et sa touche `D` (`board-side.js`), EN JEU et le compte servi
+ * des Gigs sur 7 (`board-inplay.js`), le gain servi d'une vente au menu et au glisser, la définition et la règle
+ * servies d'un mot-clef dans « Info », la pastille d'un coût servi qui diffère de l'imprimé, la raison servie pour
+ * laquelle une Unit ne peut pas attaquer au survol, le libellé servi d'une égalité des d20 dans la Demande.
  *
  * Ce qu'il ne fait pas encore, et que les fiches suivantes de E9 apportent : les autres gestes du tour (un pas sans geste
  * dessiné se peint par le simple repeint de l'état servi), les fenêtres du trash, du détail, des touches, le
@@ -157,6 +162,7 @@ import { concedeToolHtml } from './board-concede.js';
 import { bindConcede } from './board-concede-flow.js';
 import { actsHtml } from './board-acts.js';
 import { bindSide } from './board-side.js';
+import { inplayHtml } from './board-inplay.js';
 
 const root = document.querySelector('[data-cyberpunk-board]');
 
@@ -203,6 +209,8 @@ export function paint(model, base) {
     set('[data-ask]', askHtml(model, ctx.t, null, ctx.cards, ctx.live !== false));
     const acts = actsHtml(model, ctx, ctx.live !== false);
     set('[data-acts]', acts)?.toggleAttribute('hidden', acts === '');
+    const inplay = inplayHtml(model, ctx.t);
+    set('[data-inplay]', inplay)?.toggleAttribute('hidden', inplay === '');
     set('[data-mull]', mulliganHtml(model, ctx));
     // ADR 0785 : la bannière de fin fermée d'un clic ne se repeint plus ; le panneau garde le résultat écrit.
     set('[data-end]', ctx.endClosed ? '' : endHtml(model, ctx.t));
