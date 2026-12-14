@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**755 ADR.**
+**756 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -761,3 +761,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0829](0829-le-kit-d-animation-cyberpunk-evolue-il-recoit-la-modale-de-reaction-en-sequence-b15.md) | 2026-12-14 | acceptée | Le kit d'animation Cyberpunk évolue : il reçoit la modale de réaction, en séquence B15 |
 | [0830](0830-le-serveur-sert-la-raison-pour-laquelle-une-unit-ne-peut-pas-attaquer.md) | 2026-12-14 | acceptée | Le serveur sert la raison pour laquelle une Unit ne peut pas attaquer |
 | [0831](0831-trois-formes-des-lectures-du-plateau-cyberpunk-restent-telles-que-livrees.md) | 2026-12-14 | acceptée | Trois formes des lectures du plateau Cyberpunk restent telles que livrées |
+| [0832](0832-le-journal-du-plateau-cyberpunk-a-les-memes-specifications-que-celui-de-one-piece.md) | 2026-12-14 | acceptée | Le journal du plateau Cyberpunk a les mêmes spécifications que celui de One Piece |
