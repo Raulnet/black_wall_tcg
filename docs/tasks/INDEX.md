@@ -15,7 +15,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E6 | l'analyse d'un deck Cyberpunk se lit, d'après le design déposé, sur la fiche du deck et dans le tiroir de son constructeur. | 12/12 | [README](cyberpunk/E6-design-de-l-analyse/README.md) |
 | E7 | les interactions d'un deck Cyberpunk se lisent en trois vues : la liste offre / demande, une matrice cartes × clefs, un Sankey cartes → clef → cartes. | 7/8 | [README](cyberpunk/E7-vues-des-interactions/README.md) |
 | E8 | une partie de Cyberpunk TCG à deux joueurs se démarre sur deux listes de decks importées, puis se joue CPU contre CPU de la mise en place à la victoire, avec un état sérialisé et versionné. | 64/64 | [README](cyberpunk/E8-moteur/README.md) |
-| E9 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session du Core. | 39/57 | [README](cyberpunk/E9-plateau/README.md) |
+| E9 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session du Core. | 40/57 | [README](cyberpunk/E9-plateau/README.md) |
 | E11 | le moteur de Cyberpunk TCG est réécrit en Rust, action par action dans l'ordre d'une partie, chaque action prouvée identique à l'octet au moteur PHP, jusqu'à jouer une partie entière CPU contre CPU sans PHP. | 1/46 | [README](cyberpunk/E11-moteur-rust/README.md) |
 
 ### Cyberpunk — E0 : Règlement
@@ -251,7 +251,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [5.24.2](cyberpunk/E9-plateau/5.24.2-le-journal-suit-one-piece-refus-pas-imposes-nom-du-joueur.md) — Le journal suit One Piece : refus, pas imposés, nom du joueur · V5
 - [x] [5.25](cyberpunk/E9-plateau/5.25-la-barre-laterale-en-trois-zones-et-sa-barre-d-outils.md) — La barre latérale en trois zones, et sa barre d'outils · V5
 - [x] [5.25.1](cyberpunk/E9-plateau/5.25.1-les-gestes-servis-et-la-demande-reduite-a-terminer-le-tour.md) — Les gestes servis, et la Demande réduite à « Terminer le tour » · V5
-- [ ] [5.26](cyberpunk/E9-plateau/5.26-la-file-des-effets-et-l-effet-en-cours.md) — La file des effets et l'effet en cours · V5
+- [x] [5.26](cyberpunk/E9-plateau/5.26-la-file-des-effets-et-l-effet-en-cours.md) — La file des effets et l'effet en cours · V5
 - [ ] [5.27](cyberpunk/E9-plateau/5.27-ordonner-les-effets-declenches-ensemble.md) — Ordonner les effets déclenchés ensemble · V5
 - [ ] [5.28](cyberpunk/E9-plateau/5.28-bloquer.md) — Bloquer · V5
 - [ ] [5.29](cyberpunk/E9-plateau/5.29-les-autres-reponses-de-la-react-step.md) — Les autres réponses de la React Step · V5
