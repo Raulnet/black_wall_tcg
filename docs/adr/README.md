@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**748 ADR.**
+**749 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -754,3 +754,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0822](0822-le-refus-d-un-siege-n-est-pas-servi-a-l-autre.md) | 2026-12-14 | acceptée | Le refus d'un siège n'est pas servi à l'autre |
 | [0823](0823-le-journal-a-l-ecran-tire-les-pas-imposes-de-la-projection.md) | 2026-12-14 | acceptée | Le journal à l'écran tire les pas imposés de la projection |
 | [0824](0824-l-etat-brut-de-state-est-un-outil-de-debogage-son-acces-n-est-pas-une-priorite.md) | 2026-12-14 | acceptée | L'état brut de `/state` est un outil de débogage, son accès n'est pas une priorité |
+| [0825](0825-la-barre-laterale-du-plateau-cyberpunk-porte-le-journal-ce-qui-est-en-jeu-et-les-gestes.md) | 2026-12-14 | acceptée | La barre latérale du plateau Cyberpunk porte le journal, ce qui est en jeu et les gestes |

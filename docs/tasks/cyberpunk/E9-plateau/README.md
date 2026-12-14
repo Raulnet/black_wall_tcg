@@ -50,6 +50,7 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 | [5.22](5.22-les-retouches-de-forme.md) | Les retouches de forme | V5 |
 | [5.23](5.23-les-lectures-ajoutees-au-plateau.md) | Les lectures ajoutées au plateau | V5 |
 | [5.24](5.24-le-journal-a-l-ecran.md) | Le journal à l'écran | V5 |
+| [5.25](5.25-la-barre-laterale-en-trois-zones-et-sa-barre-d-outils.md) | La barre latérale en trois zones, et sa barre d'outils | V5 |
 
 **Ordre de lancement** : 3.1 ; puis 3.2 ‖ 5.1 ; puis 5.2 ; puis 5.3 — le palier A. Puis 4.1 ; 5.4 ; puis les actions 5.5 à 5.16, deux de front au plus, chacune validée sur son seul spec ; puis 5.17 ; puis 5.19 (après la 4.2) et 5.20, ajoutées le 2026-12-13 ; puis les retouches cadrées le même jour sur les réponses de Raulnet (ADR 0727 à 0794) : 5.22 ‖ 4.4 ; puis 5.21 ‖ 4.3 ; puis 5.23 ; puis 5.24 ; puis 3.3 ; la 5.21.1, cadrée le 2026-12-14 sur un rouge instable, avant la 5.18 ; la 5.18 ferme le palier B.
 
@@ -60,12 +61,12 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 - **V2** logique — rien de cadré
 - **V3** métier — 3.1, 3.2, 3.3
 - **V4** exposants — 4.1, 4.2, 4.3, 4.4
-- **V5** consommateurs — 5.1 à 5.24
+- **V5** consommateurs — 5.1 à 5.25
 
 ### Les paliers
 
 - **Palier A, cadré le 2026-12-13** — la page, la création, la mise en place (B1), le lecteur de pas, le roll in (B2) : 3.1, 3.2, 5.1, 5.2, 5.3. Il se joue sur `cyberpunk-setup` et `cyberpunk-turn`, déjà enregistrées.
-- **Palier B, cadré le 2026-12-13** — le tour sans effet, une task par action, sur **une seule** partie de test (4.1) : 4.1, 4.2 (ce que la projection doit encore servir), 5.4 à 5.20, et les retouches 3.3, 4.3, 4.4, 5.21 à 5.24. `play_program`, `play_legend`, `activate`, `go_solo`, `block` et les réponses de la React Step sont au palier C.
+- **Palier B, cadré le 2026-12-13** — le tour sans effet, une task par action, sur **une seule** partie de test (4.1) : 4.1, 4.2 (ce que la projection doit encore servir), 5.4 à 5.20, et les retouches 3.3, 4.3, 4.4, 5.21 à 5.25. `play_program`, `play_legend`, `activate`, `go_solo`, `block` et les réponses de la React Step sont au palier C.
 - **Palier C, à cadrer après E8/4.8 et 4.9** — les demandes d'effet : la file et l'effet en cours, B7, B11, B12, B13, `choose_option`, l'ordre de la file, la fenêtre de consultation.
 
 ## ⚖️ à trancher au cadrage de l'étape
