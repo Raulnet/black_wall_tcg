@@ -59,6 +59,7 @@ final class CyberpunkJournalTest extends KernelTestCase
     {
         $swept = 0;
         foreach (CyberpunkJournalGames::fixtures() as $file) {
+            $this->rebooted();
             $session = $this->played($file);
             $states = $this->states($session);
             $rows = $this->rows($session);
@@ -72,7 +73,6 @@ final class CyberpunkJournalTest extends KernelTestCase
                 }
                 $this->sweep()->never($file->slug, $served, $states, $seat);
             }
-            $this->service(EntityManagerInterface::class)->clear();
         }
 
         self::assertGreaterThan(300, $swept);
@@ -216,6 +216,20 @@ final class CyberpunkJournalTest extends KernelTestCase
         $all = array_merge(...array_values($turns));
         self::assertContains(0, $all, 'a line of the setup reads turn 0');
         self::assertGreaterThan(1, max($all), 'the lines of the game read their turn');
+    }
+
+    /**
+     * A kernel and a transaction of their own for each fixture game (ADR 0459): one kernel for the five games kept what
+     * their play had built, 145 MB over the suite's baseline, and the blocks PHP took for it stayed to the process
+     * for the rest of the suite (task-243).
+     */
+    private function rebooted(): void
+    {
+        $this->connection->rollBack();
+        self::ensureKernelShutdown();
+        self::bootKernel();
+        $this->connection = $this->service(EntityManagerInterface::class)->getConnection();
+        $this->connection->beginTransaction();
     }
 
     private function played(E2eFixtureFile $file): GameSession

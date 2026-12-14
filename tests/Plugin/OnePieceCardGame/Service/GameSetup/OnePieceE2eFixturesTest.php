@@ -67,35 +67,48 @@ final class OnePieceE2eFixturesTest extends KernelTestCase
 
     public function test_every_point_reads_under_the_current_contract_names_only_corpus_cards_and_projects(): void
     {
+        $numbers = self::corpus();
+        foreach (self::fixtures() as $file) {
+            $this->readsAndProjects($file, $numbers);
+        }
+    }
+
+    /**
+     * One kernel per fixture file, shut down once its points are read (ADR 0459): a single kernel for the whole
+     * test kept what the projection of 152 points had built, 250 MB at its peak, and the blocks PHP took for it stayed
+     * to the process for the rest of the suite (task-243).
+     *
+     * @param list<string> $numbers
+     */
+    private function readsAndProjects(E2eFixtureFile $file, array $numbers): void
+    {
         self::bootKernel();
         $entityManager = self::getContainer()->get(EntityManagerInterface::class);
         \assert($entityManager instanceof EntityManagerInterface);
         $play = self::getContainer()->get(GameSessionPlayService::class);
         \assert($play instanceof GameSessionPlayService);
-        $numbers = self::corpus();
         $entityManager->getConnection()->beginTransaction();
         try {
             $game = (new Game())->setName(OnePieceGame::NAME)->setSlug(OnePieceGame::SLUG);
             $entityManager->persist($game);
-            foreach (self::fixtures() as $file) {
-                foreach ($file->record()['points'] as $point) {
-                    $session = self::session($entityManager, $game, $point, (array) $file->data['declaration']);
-                    $snapshot = $session->getSnapshots()->first();
-                    \assert($snapshot instanceof GameSnapshot);
-                    $where = sprintf('%s, point %s', $file->slug, $point['name']);
-                    GameStateVersion::read($snapshot->getSchemaVersion(), $snapshot->getState());
-                    self::assertSame(
-                        [],
-                        array_values(array_diff(self::numbers($snapshot->getState()), $numbers)),
-                        $where . ': numbers off the corpus',
-                    );
-                    foreach ([0, 1] as $seat) {
-                        self::assertNotEmpty($play->project($session, $snapshot, $seat), $where);
-                    }
+            foreach ($file->record()['points'] as $point) {
+                $session = self::session($entityManager, $game, $point, (array) $file->data['declaration']);
+                $snapshot = $session->getSnapshots()->first();
+                \assert($snapshot instanceof GameSnapshot);
+                $where = sprintf('%s, point %s', $file->slug, $point['name']);
+                GameStateVersion::read($snapshot->getSchemaVersion(), $snapshot->getState());
+                self::assertSame(
+                    [],
+                    array_values(array_diff(self::numbers($snapshot->getState()), $numbers)),
+                    $where . ': numbers off the corpus',
+                );
+                foreach ([0, 1] as $seat) {
+                    self::assertNotEmpty($play->project($session, $snapshot, $seat), $where);
                 }
             }
         } finally {
             $entityManager->getConnection()->rollBack();
+            self::ensureKernelShutdown();
         }
     }
 

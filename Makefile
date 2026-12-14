@@ -883,9 +883,35 @@ e2e-fixtures: ## Record the e2e fixture games (SLUG=one-slug), on their own test
 # qu'il y laisse fait tomber `ResponseAuditPlayedSessionTest` sur la limite de 512 Mo vers le 700e test de `engine`.
 # Reproduit en vidant `var/cache/test` ; la relance, cache chaud, passait. Le réchauffage compile dans un processus
 # à part, qui rend sa mémoire avant que la suite ne parte.
-test: ## Run the PHPUnit suite (SUITE=engine|cardast|deck|core to run one domain only)
+#
+# SANS `SUITE=` ni `ARGS=`, les quatre suites de `TEST_SUITES` passent l'une après l'autre, UN PROCESSUS PHPUNIT
+# CHACUNE (ADR 0833) : un seul processus pour les 11 982 tests épuisait 512 Mo au 708e par accumulation, aucun test
+# ne dépassant seul (task-243). Une suite rouge n'arrête pas les suivantes ; chaque sortie est copiée dans
+# `var/test/{suite}.log`, d'où se lit la ligne de bilan imprimée à la fin, et la sortie de la cible est non nulle si
+# une suite l'est. Le statut de PHPUnit passe par un fichier parce que `sh` n'a pas `pipefail`. Le cache n'est
+# réchauffé qu'une fois. `SUITE=` et `ARGS=` lancent un seul processus, comme avant.
+test: ## Run the four PHPUnit suites, one process each (SUITE=engine|cardast|deck|core or ARGS= for one run)
 	docker compose exec -T -e APP_ENV=test php php bin/console cache:warmup
+ifeq ($(strip $(SUITE)$(ARGS)),)
+	@mkdir -p var/test; status=0; \
+	for s in $(TEST_SUITES); do \
+		echo ""; echo "=== make test : suite $$s ==="; \
+		{ docker compose exec -e APP_ENV=test php php ./vendor/bin/phpunit --testsuite $$s; \
+			echo $$? > var/test/$$s.status; } | tee var/test/$$s.log; \
+		[ "$$(cat var/test/$$s.status)" = 0 ] || status=1; \
+	done; \
+	echo ""; echo "=== make test : bilan par suite ==="; \
+	for s in $(TEST_SUITES); do \
+		rc=$$(cat var/test/$$s.status); \
+		line=$$(sed 's/\x1b\[[0-9;]*m//g' var/test/$$s.log | tr -d '\r' | grep -E '^(OK \(|Tests: )' | tail -1); \
+		[ -n "$$line" ] || line="interrompue avant son bilan : voir var/test/$$s.log"; \
+		if [ "$$rc" = 0 ]; then verdict=vert; else verdict="ROUGE (sortie $$rc)"; fi; \
+		printf '  %-8s %-18s %s\n' "$$s" "$$verdict" "$$line"; \
+	done; \
+	exit $$status
+else
 	docker compose exec -e APP_ENV=test php php ./vendor/bin/phpunit $(if $(SUITE),--testsuite $(SUITE)) $(ARGS)
+endif
 
 ## test-memory: Run the PHPUnit suite with the memory recorder on, one CSV line per test class
 # L'extension `tests/Support/PhpUnit/MemoryRecorderExtension.php` est inscrite dans `phpunit.dist.xml` et INERTE
