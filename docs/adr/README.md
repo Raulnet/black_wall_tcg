@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**771 ADR.**
+**772 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -777,3 +777,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0845](0845-la-modale-des-declenchements-reste-au-centre-et-seule-sa-derniere-entree-a-une-touche.md) | 2026-12-14 | acceptée | La modale des déclenchements reste au centre, et seule sa dernière entrée a une touche |
 | [0846](0846-une-cible-parmi-des-cartes-se-choisit-dans-la-modale.md) | 2026-12-14 | acceptée | Une cible parmi des cartes se choisit dans la modale |
 | [0847](0847-un-choix-de-plusieurs-cibles-montre-une-entree-par-combinaison.md) | 2026-12-14 | acceptée | Un choix de plusieurs cibles montre une entrée par combinaison |
+| [0848](0848-ne-choisir-aucune-cible-n-a-pas-de-touche-et-l-etat-d-une-cible-s-ecrit-ready-ou-spent.md) | 2026-12-14 | acceptée | « Ne choisir aucune cible » n'a pas de touche, et l'état d'une cible s'écrit Ready ou Spent |
