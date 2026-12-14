@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**761 ADR.**
+**762 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -767,3 +767,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0835](0835-le-journal-cyberpunk-sert-les-pas-imposes-comme-one-piece.md) | 2026-12-14 | acceptée | Le journal Cyberpunk sert les pas imposés, comme One Piece |
 | [0836](0836-une-ligne-du-journal-cyberpunk-ecrit-le-nom-du-joueur.md) | 2026-12-14 | acceptée | Une ligne du journal Cyberpunk écrit le nom du joueur |
 | [0837](0837-la-touche-e-des-boutons-d-effet-et-le-libelle-espace-restent-tels-quels.md) | 2026-12-14 | acceptée | La touche `E` des boutons d'effet et le libellé « Espace » restent tels quels |
+| [0838](0838-une-legend-s-appelle-au-clic-gauche-par-une-mini-modale-sur-la-carte.md) | 2026-12-14 | acceptée | Une Legend s'appelle au clic gauche, par une mini-modale sur la carte |

@@ -32,6 +32,7 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 | [5.4](5.4-le-menu-d-actions.md) | Le menu d'actions d'une carte | V5 |
 | [5.5](5.5-sell-for-turn.md) | Sell for Turn | V5 |
 | [5.6](5.6-call-a-legend.md) | Call a Legend | V5 |
+| [5.6.1](5.6.1-call-a-legend-au-clic-gauche-par-une-mini-modale.md) | Call a Legend au clic gauche, par une mini-modale sur la carte | V5 |
 | [5.7](5.7-jouer-une-unit.md) | Jouer une Unit | V5 |
 | [5.8](5.8-jouer-un-gear.md) | Jouer un Gear | V5 |
 | [5.9](5.9-attaquer-une-unit.md) | Attaquer une Unit : le Fight | V5 |
