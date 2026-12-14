@@ -112,13 +112,16 @@ test('main-phase : le menu d’une carte de la main, puis d’une Unit du field,
         await board.locator(`.cp-card[data-id="${id}"]`).click({ button: 'right' });
         if (id === 's0-m01') {
             // E9/5.19 : s0-m01 est servie `cannotAttack: 2.6` ; l'attaque éteinte, sa règle dite, avant « Info ».
-            expect(projection.board.seats[0].bodies.find((body) => body.id === id).cannotAttack).toBe('2.6');
+            const body = projection.board.seats[0].bodies.find((one) => one.id === id);
+            expect(body.cannotAttack).toBe('2.6');
             const menu = page.locator('.cp-menu');
             await expect(menu.locator('.cp-menu__item')).toHaveCount(2);
             const barred = menu.locator('.cp-menu__item').nth(0);
             await expect(barred).toHaveAttribute('aria-disabled', 'true');
             await expect(barred.locator('.cp-menu__l')).toContainText('Attaquer');
-            await expect(barred.locator('.cp-menu__l small')).toHaveText('ne peut pas attaquer · 2.6');
+            // E9/5.4.1 (ADR 0842) : le sous-texte est la raison servie (`cannotAttackReason`, E9/5.25.1).
+            expect(body.cannotAttackReason.text).toBe('ne peut pas attaquer · Corpo Security');
+            await expect(barred.locator('.cp-menu__l small')).toHaveText(body.cannotAttackReason.text);
             await expect(menu.locator('.cp-menu__item').nth(1)).toHaveAttribute('data-act', INFO);
             await capture(page, '5.19-captures', '06-cannot-attack');
             await barred.click({ force: true }); // `aria-disabled` : Playwright ne le clique que forcé

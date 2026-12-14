@@ -67,7 +67,7 @@ test('une carte sans action n’offre que « Info » ; une Unit qui ne peut pas 
     const barred = menuOf(MAIN, card('s0-m01'), CTX);
     assert.deepEqual(keys(barred), [BARRED_ATTACK, INFO]);
     assert.deepEqual(barred.actions[0], { key: BARRED_ATTACK, label: 'Attaquer', cost: null,
-        ok: 'ne peut pas attaquer · 2.6', rule: '2.6' });
+        ok: 'ne peut pas attaquer · 2.6', rule: '2.6', gesture: 'attack' });
     assert.deepEqual(keys(menuOf(MAIN, card('s0-m04'), CTX)).includes(BARRED_ATTACK), false,
         'une Unit servie `cannotAttack: null` n’a pas d’attaque éteinte');
     const theirs = { ...MAIN, awaiting: { ...MAIN.awaiting, seat: 1 } };

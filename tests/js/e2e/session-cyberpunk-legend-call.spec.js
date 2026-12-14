@@ -77,12 +77,14 @@ test('offert : le bouton du dos, son symbole et son prix, choisi au clavier, la 
     expect(before.legendCall).toEqual({ label: 'Call a Legend', cost: 1, reason: null });
     const hidden = hiddenLegendsOf('cyberpunk-board', 'call-legend');
 
-    // Les AUTRES entrées du menu ne changent pas (hors périmètre) : relevées par une capture, celles d'une carte de la
-    // main — libellé et prix servis, sans symbole.
+    // Les AUTRES entrées du menu : celles d'une carte de la main — libellé et prix servis. Depuis E9/5.4.1 (ADR 0842)
+    // chaque action de jeu y porte aussi le symbole de son geste, « Info » non.
     const hand = page.locator('[data-k="p1-hand"] .cp-hcard').first();
     await hand.click({ button: 'right' });
     await expect(page.locator('.cp-menu .cp-menu__item').first()).toBeVisible();
-    await expect(page.locator('.cp-menu .cp-menu__item--act')).toHaveCount(0);
+    await expect(page.locator('.cp-menu .cp-menu__item--act'))
+        .toHaveCount(await page.locator('.cp-menu .cp-menu__item:not([data-act="#info"])').count());
+    await expect(page.locator('.cp-menu .cp-menu__item[data-act="#info"].cp-menu__item--act')).toHaveCount(0);
     await capture(page, FOLDER, '04-autres-entrees');
     await page.keyboard.press('Escape');
     await expect(page.locator('.cp-menu')).toHaveCount(0);

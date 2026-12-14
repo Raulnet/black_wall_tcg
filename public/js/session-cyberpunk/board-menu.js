@@ -37,10 +37,19 @@
  * et le prix servis par `legendCall`, la raison servie (`legendCall.reason.text`) en sous-texte : un clic la secoue et
  * rien ne part. L'entrée porte `gesture: 'call'`, que `board-play.js` lit pour lui poser le symbole du geste de VOS
  * GESTES ; `cp-play.js` l'ignore.
+ *
+ * E9/5.4.1 (ADR 0842) : CHAQUE action de jeu du menu prend cette forme. Une entrée porte `gesture`, le nom du geste de
+ * VOS GESTES auquel son genre servi se rattache (`gestureOf()`, lu dans la table `ACTS` de `board-acts.js`, qui fait
+ * foi) : `play` pour `play_unit`, `play_gear`, `play_program`, `play_legend` ; `sell`, `call`, `attack`, `activate`.
+ * Un genre que cette table ne nomme pas (`block`, `steal_gig`, `pass_turn`, …) n'a pas de geste, donc pas de symbole :
+ * son entrée garde la forme de la 5.4. L'attaque éteinte porte `attack`, et en sous-texte la raison que le plateau
+ * sert (`bodies[].cannotAttackReason.text`, E9/5.25.1, ADR 0830), sa règle seule quand la raison n'est pas servie.
+ * « Info » n'est pas une action de jeu : elle n'a pas de geste.
  */
 
 import { plain } from './board-html.js';
 import { sideOf } from './board-read.js';
+import { ACTS } from './board-acts.js';
 
 /** La clef de l'entrée « Info », qui n'est jamais un identifiant d'action servi (ils portent un `kind`). */
 export const INFO = '#info';
@@ -119,13 +128,26 @@ function costOf(offer) {
 /** Les genres servis d'un appel de Legend (11.14.2.1, 11.14.2.2). */
 const CALLS = ['call_legend', 'react_call_legend'];
 
+/**
+ * Le geste de VOS GESTES d'un genre servi (`legalActions[].kind`), lu dans `ACTS` ; l'appel en réaction garde celui de
+ * l'appel (E9/5.6.1) ; `null` pour un genre qu'aucun geste ne nomme.
+ */
+export function gestureOf(kind) {
+    if (CALLS.includes(kind)) {
+        return 'call';
+    }
+
+    return ACTS.find((act) => act.kinds.includes(kind))?.name ?? null;
+}
+
 function entryOf(model, offer, target, ctx) {
     const label = offer.label ?? offer.id;
     const others = offer.designates.filter((key) => key !== target.key);
     const named = others.length === 0 ? label : `${label} · ${others.map((key) => nameOf(model, key, ctx)).join(' · ')}`;
     const entry = { key: offer.id, label: named, cost: costOf(offer), ok: true, rule: offer.rule };
+    const gesture = gestureOf(offer.kind);
 
-    return CALLS.includes(offer.kind) ? { ...entry, gesture: 'call' } : entry;
+    return gesture === null ? entry : { ...entry, gesture };
 }
 
 /** La clef de l'appel éteint, qui n'est jamais un identifiant d'action servi. */
@@ -156,7 +178,8 @@ export const BARRED_ATTACK = '#cannot-attack';
 
 /**
  * L'attaque éteinte d'une Unit du siège qui regarde que le plateau sert incapable d'attaquer (`cannotAttack`), quand
- * ses offres sont lues ; sinon `null`.
+ * ses offres sont lues ; sinon `null`. Son sous-texte est la raison servie (`cannotAttackReason.text`, « LAG »),
+ * recopiée ; sans elle, la règle servie (E9/5.19).
  */
 function barredOf(model, id, ctx) {
     const asked = model?.awaiting;
@@ -164,13 +187,15 @@ function barredOf(model, id, ctx) {
         return null;
     }
     const seat = model.seats.find((one) => one.seat === model.viewer);
-    const rule = seat?.bodies?.[id]?.cannotAttack;
+    const body = seat?.bodies?.[id];
+    const rule = body?.cannotAttack;
     if (typeof rule !== 'string' || rule === '') {
         return null;
     }
+    const reason = body.cannotAttackReason?.text;
+    const ok = typeof reason === 'string' && reason !== '' ? reason : plain(ctx.t, 'menu.cannot_attack', { rule });
 
-    return { key: BARRED_ATTACK, label: plain(ctx.t, 'menu.attack'), cost: null,
-        ok: plain(ctx.t, 'menu.cannot_attack', { rule }), rule };
+    return { key: BARRED_ATTACK, label: plain(ctx.t, 'menu.attack'), cost: null, ok, rule, gesture: 'attack' };
 }
 
 /**

@@ -35,6 +35,12 @@
  * E9/5.6.1 (ADR 0839) : une entrée qui porte un geste de VOS GESTES (`gesture`, « Call a Legend ») reçoit, le menu
  * posé, le symbole de son bouton (`actIconHtml()`) et la classe `cp-menu__item--act` : la forme du bouton de l'épreuve
  * (symbole, libellé, prix, sous-texte) sur le composant du menu, que `cp-play.js` peint sans le connaître.
+ *
+ * E9/5.4.1 (ADR 0842) : toutes les actions de jeu du menu portent leur geste (`board-menu.js`), et UNE fonction les
+ * peint (`paintGestures()`), quel que soit le chemin qui a ouvert le menu : `openOn()` ici, et le menu d'une carte de
+ * la main que `cp-play.js` ouvre lui-même (clic droit, `Menu`, `Maj` + `F10`, `Entrée`), peint une fois posé — `offer`
+ * est lu au début de son `openMenu()`, qui pose le menu sans attendre : la peinture suit, avant que l'écran ne s'en
+ * redessine. Le symbole élargit l'entrée : le menu garde le centre et le bas où le kit l'a posé.
  */
 
 import { INFO, TURN, menuOf } from './board-menu.js';
@@ -166,7 +172,11 @@ export function bindMenu(root, hooks) {
         return;
     }
     P.bind(root, {
-        offer: (el) => offerOf(root, el, hooks),
+        offer: (el) => {
+            queueMicrotask(paintGestures);
+
+            return offerOf(root, el, hooks);
+        },
         act: (el, key, dest, from, via) => {
             if (key === INFO) {
                 return hooks.info(el);
@@ -198,16 +208,46 @@ export function bindMenu(root, hooks) {
     });
 }
 
-/** Ouvre le menu d'un élément du plateau, puis pose le symbole de son geste sur chaque entrée qui en porte un. */
+/** Ouvre le menu d'un élément du plateau, puis le peint. */
 function openOn(P, el) {
     const opened = P.open(holder(el));
-    for (const item of document.querySelectorAll('.cp-menu .cp-menu__item')) {
-        const icon = actIconHtml(item._act?.gesture ?? '');
-        if (icon !== '' && !item.classList.contains('cp-menu__item--act')) {
-            item.classList.add('cp-menu__item--act');
-            item.insertAdjacentHTML('afterbegin', icon);
-        }
-    }
+    paintGestures();
 
     return opened;
+}
+
+/**
+ * Pose sur chaque entrée du menu ouvert qui porte un geste (`gesture`, que `cp-play.js` garde dans `item._act`) le
+ * symbole de son bouton de VOS GESTES (`actIconHtml()`) et la classe `cp-menu__item--act` ; une entrée déjà peinte
+ * l'est une fois. Le menu, posé centré au-dessus de sa cible par `cp-play.js`, garde son centre et son bas.
+ */
+export function paintGestures() {
+    for (const menu of document.querySelectorAll('.cp-menu')) {
+        const before = { w: menu.offsetWidth, h: menu.offsetHeight };
+        let painted = false;
+        for (const item of menu.querySelectorAll('.cp-menu__item')) {
+            const icon = actIconHtml(item._act?.gesture ?? '');
+            if (icon !== '' && !item.classList.contains('cp-menu__item--act')) {
+                item.classList.add('cp-menu__item--act');
+                item.insertAdjacentHTML('afterbegin', icon);
+                painted = true;
+            }
+        }
+        if (painted) {
+            keepPlace(menu, before);
+        }
+    }
+}
+
+/** Le menu élargi ou grandi par ses symboles reste centré sur le même point, son bas au même endroit, dans la fenêtre. */
+function keepPlace(menu, before) {
+    const left = parseFloat(menu.style.left);
+    const top = parseFloat(menu.style.top);
+    if (Number.isNaN(left) || Number.isNaN(top)) {
+        return;
+    }
+    const w = menu.offsetWidth;
+    const centred = left - (w - before.w) / 2;
+    menu.style.left = `${Math.max(8, Math.min(window.innerWidth - w - 8, centred))}px`;
+    menu.style.top = `${Math.max(8, top - (menu.offsetHeight - before.h))}px`;
 }
