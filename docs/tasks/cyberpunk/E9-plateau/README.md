@@ -51,6 +51,22 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 | [5.23](5.23-les-lectures-ajoutees-au-plateau.md) | Les lectures ajoutées au plateau | V5 |
 | [5.24](5.24-le-journal-a-l-ecran.md) | Le journal à l'écran | V5 |
 | [5.25](5.25-la-barre-laterale-en-trois-zones-et-sa-barre-d-outils.md) | La barre latérale en trois zones, et sa barre d'outils | V5 |
+| [5.26](5.26-la-file-des-effets-et-l-effet-en-cours.md) | La file des effets et l'effet en cours | V5 |
+| [5.27](5.27-ordonner-les-effets-declenches-ensemble.md) | Ordonner les effets déclenchés ensemble | V5 |
+| [5.28](5.28-bloquer.md) | Bloquer | V5 |
+| [5.29](5.29-les-autres-reponses-de-la-react-step.md) | Les autres réponses de la React Step | V5 |
+| [5.30](5.30-jouer-un-program.md) | Jouer un Program | V5 |
+| [5.31](5.31-l-effet-facultatif.md) | L'effet facultatif | V5 |
+| [5.32](5.32-choisir-une-cible-parmi-des-cartes.md) | Choisir une cible parmi des cartes | V5 |
+| [5.33](5.33-choisir-un-gig.md) | Choisir un Gig | V5 |
+| [5.34](5.34-choisir-un-nombre.md) | Choisir un nombre | V5 |
+| [5.35](5.35-choisir-une-option.md) | Choisir une option | V5 |
+| [5.36](5.36-la-fenetre-de-consultation.md) | La fenêtre de consultation | V5 |
+| [5.37](5.37-activer-un-effet.md) | Activer un effet | V5 |
+| [5.38](5.38-une-legend-au-field-et-go-solo.md) | Une Legend au field, et {Go Solo} | V5 |
+| [5.39](5.39-les-remplacements.md) | Les remplacements | V5 |
+| [5.40](5.40-les-effets-de-l-adversaire.md) | Les effets de l'adversaire | V5 |
+| [5.41](5.41-la-partie-d-effets-jouee-en-entier-et-la-cloture-du-palier-c.md) | La partie d'effets jouée en entier, et la clôture du palier C | V5 |
 
 **Ordre de lancement** : 3.1 ; puis 3.2 ‖ 5.1 ; puis 5.2 ; puis 5.3 — le palier A. Puis 4.1 ; 5.4 ; puis les actions 5.5 à 5.16, deux de front au plus, chacune validée sur son seul spec ; puis 5.17 ; puis 5.19 (après la 4.2) et 5.20, ajoutées le 2026-12-13 ; puis les retouches cadrées le même jour sur les réponses de Raulnet (ADR 0727 à 0794) : 5.22 ‖ 4.4 ; puis 5.21 ‖ 4.3 ; puis 5.23 ; puis 5.24 ; puis 3.3 ; la 5.21.1, cadrée le 2026-12-14 sur un rouge instable, avant la 5.18 ; la 5.18 ferme le palier B.
 
@@ -61,13 +77,13 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 - **V2** logique — rien de cadré
 - **V3** métier — 3.1, 3.2, 3.3
 - **V4** exposants — 4.1, 4.2, 4.3, 4.4
-- **V5** consommateurs — 5.1 à 5.25
+- **V5** consommateurs — 5.1 à 5.41
 
 ### Les paliers
 
 - **Palier A, cadré le 2026-12-13** — la page, la création, la mise en place (B1), le lecteur de pas, le roll in (B2) : 3.1, 3.2, 5.1, 5.2, 5.3. Il se joue sur `cyberpunk-setup` et `cyberpunk-turn`, déjà enregistrées.
 - **Palier B, cadré le 2026-12-13** — le tour sans effet, une task par action, sur **une seule** partie de test (4.1) : 4.1, 4.2 (ce que la projection doit encore servir), 5.4 à 5.20, et les retouches 3.3, 4.3, 4.4, 5.21 à 5.25. `play_program`, `play_legend`, `activate`, `go_solo`, `block` et les réponses de la React Step sont au palier C.
-- **Palier C, à cadrer après E8/4.8 et 4.9** — les demandes d'effet : la file et l'effet en cours, B7, B11, B12, B13, `choose_option`, l'ordre de la file, la fenêtre de consultation.
+- **Palier C, cadré le 2026-12-14** — les demandes d'effet et les réponses de la React Step, une task par demande, sur la partie de test `cyberpunk-effects` et ses points nommés : 5.26 à 5.41, dans l'ordre, après la clôture du palier B (5.18). La barre latérale de la 5.25 les porte (ADR 0825).
 
 ## ⚖️ à trancher au cadrage de l'étape
 
