@@ -18,8 +18,8 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  *
  * A card is named by its printed name, or « une carte cachée (s1-hand-03) » when the seat reading does not see it
  * ([its words](CyberpunkJournalSight.php#une-ligne)) — the name by place of `CyberpunkRefusalText`, in this sentence's
- * language. A refused line reads « Refusé : » and the reason served to that seat (the engine's English sentence, each
- * card named for the seat refused), or « Action refusée (règle 11.1.2) » for the other seat.
+ * language. A refused line reads « Refusé : » and the reason served (the engine's English sentence, each card named
+ * for the seat refused; served to no other seat, ADR 0822).
  */
 final class CyberpunkJournalText
 {
@@ -30,9 +30,7 @@ final class CyberpunkJournalText
     public static function of(array $row, CyberpunkJournalSight $sight, array $served): string
     {
         if ('accepted' !== $row['outcome']) {
-            return null === $served['refusedReason']
-                ? sprintf('Action refusée (règle %s)', (string) $row['rule'])
-                : 'Refusé : ' . (string) $served['refusedReason'];
+            return 'Refusé : ' . (string) $served['refusedReason'];
         }
         if (CyberpunkDecisionRow::CONCESSION === $row['kind']) {
             return 'Concède la partie';

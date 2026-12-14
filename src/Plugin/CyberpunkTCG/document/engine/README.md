@@ -675,7 +675,7 @@ et à l'appelant sans siège (`forSeat: null`) l'état entier.
   aucun des deux nommée par sa place, l'offre servie au seul siège qu'elle interrogeait, un refus lisible par son siège
   et masqué à l'autre, chaque ligne avec sa phrase (`text`), la règle qui la rend publique (`publicBy`) et `masked`
   ([le masque](../../Service/GameSetup/CyberpunkJournalLine.php#masque)) ; rien n'est réécrit en base, et
-  `GET /journal` ne l'atteint pas encore —
+  `GET /journal` le sert par le contrat optionnel du Core `GameSessionJournalInterface` (ADR 0819) —
   [cyberpunk E9/4.3](../../../../../docs/tasks/cyberpunk/E9-plateau/4.3-le-journal-masque-par-siege.md#livree-cyberpunk-e9-4-3).
 
 <a id="le-palier-a"></a>

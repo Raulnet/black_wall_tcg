@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Service\GameSetup;
 
+use App\Core\Contract\GameSessionJournalInterface;
+use App\Core\Game\Entity\Game;
 use App\Core\Session\Entity\GameSession;
 use App\Core\Session\Entity\GameSnapshot;
+use App\Plugin\CyberpunkTCG\CyberpunkGame;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Repository\GameSnapshotRepository;
 
@@ -17,14 +20,22 @@ use App\Repository\GameSnapshotRepository;
  * reading, rederived each time from the snapshots around each line ([a line](CyberpunkJournalSight.php#une-ligne)).
  * `$forSeat` `null` is a caller who is no seat: every line served whole, sentence included (ADR 0683).
  *
- * **Not yet reached by `GET /journal`**: the Core's route crosses no plugin, and the contract that would let it hand
- * its lines here with the reader's seat is the Core's to decide (cyberpunk E9/4.3, « Livrée »). `serve()` has the
- * shape that contract would call.
+ * <a id="un-refus-a-son-siege"></a>
+ * **A refused line is served to the seat refused only** (ADR 0822): the other seat does not receive it at all. The
+ * lines served keep the ranks stored (`sequence`), never renumbered: a seat's journal may skip a rank.
+ *
+ * **`GET /api/sessions/{id}/journal` reaches it** through the Core's optional contract `GameSessionJournalInterface`,
+ * with the seat of the user (ADR 0819).
  */
-final readonly class CyberpunkJournal
+final readonly class CyberpunkJournal implements GameSessionJournalInterface
 {
     public function __construct(private GameSnapshotRepository $snapshots, private CyberpunkCards $cards)
     {
+    }
+
+    public function supports(Game $game): bool
+    {
+        return CyberpunkGame::SLUG === $game->getSlug();
     }
 
     /**
@@ -50,6 +61,12 @@ final readonly class CyberpunkJournal
         };
         $abilities = $this->cards->abilities();
         $corpus = $this->cards->corpus();
+
+        $rows = array_values(array_filter(
+            $rows,
+            static fn (array $row): bool => null === $forSeat || 'accepted' === $row['outcome']
+                || $forSeat === $row['seat'],
+        ));
 
         return array_map(static function (array $row) use ($read, $forSeat, $abilities, $corpus): array {
             $sequence = (int) $row['sequence'];

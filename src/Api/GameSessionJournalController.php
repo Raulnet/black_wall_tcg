@@ -6,6 +6,8 @@ namespace App\Api;
 
 use App\Core\Session\Entity\GameSession;
 use App\Core\Session\Entity\SessionDecision;
+use App\Core\Session\Service\GameSessionJournalService;
+use App\Core\Session\ViewerSeat;
 use App\Repository\SessionDecisionRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -28,23 +30,28 @@ use Symfony\Component\Routing\Attribute\Route;
  * liste s'est fermée. Ce journal est le tiroir d'un écran de jeu, il s'ouvre depuis lui et n'a
  * jamais eu d'autre lecteur — il suit la porte de l'écran qui le montre.
  *
- * **Ce n'est pas un secret qu'on protège**, et il faut le dire pour ne pas se tromper de garde le
- * jour où on y touchera : une décision porte des identifiants de cartes **déjà jouées**, jamais un
- * ordre de deck ni une main en cours. Le refus est donc une porte, pas un masque — un compte
- * connecté sans siège lit le journal entier, comme avant.
+ * <a id="par-siege"></a>
+ * **Un jeu peut servir son journal par siège** : les lignes décrites ici passent alors par le fournisseur de
+ * `GameSessionJournalInterface` du jeu, avec le siège de l'utilisateur ({@see ViewerSeat}), et ce qu'il rend est
+ * recopié sans être lu
+ * ([ADR 0819](../../docs/adr/0819-le-journal-d-une-partie-traverse-le-plugin-par-un-contrat-optionnel-du-core.md)).
+ * Un jeu sans fournisseur sert son journal tel que ce contrôleur le décrit, entier, à tout compte connecté ; un compte
+ * qui n'est aucun siège reçoit `null` pour siège, et le fournisseur lui sert le journal entier. Le `401` reste une
+ * porte ; le masque, quand il existe, est celui du plugin.
  *
  * **Le `401` est écrit à la main et non délégué à `IsGranted`** : le point d'entrée du pare-feu
  * `form_login` répondrait par une redirection que `fetch()` suivrait (`.agent/routing.md`).
  *
  * **Ce contrôleur ne nomme aucun jeu et n'interprète rien.** `kind`, `rule`, `actionId` et
- * `decidedBy` sont des identifiants du plugin qu'il recopie — un `117` traduit ici en « Mulligan »
- * remettrait la règle du jeu dans `src/Api/`.
+ * `decidedBy` sont des identifiants du plugin qu'il recopie, comme les lignes qu'un fournisseur lui
+ * rend — un `117` traduit ici en « Mulligan » remettrait la règle du jeu dans `src/Api/`.
  */
 #[Route('/api/sessions/{id}', requirements: ['id' => '\d+'])]
 final class GameSessionJournalController extends AbstractController
 {
     public function __construct(
         private readonly SessionDecisionRepository $decisions,
+        private readonly GameSessionJournalService $journals,
     ) {
     }
 
@@ -61,13 +68,20 @@ final class GameSessionJournalController extends AbstractController
         }
 
         $rows = $this->decisions->journalOf($session);
+        $data = array_map($this->describe(...), $rows);
+        $game = $session->getGame();
+        if (null !== $game && $this->journals->supports($game)) {
+            // Voir « [par siège](#par-siege) » : le fournisseur du jeu sert les lignes à ce siège, recopiées.
+            $data = $this->journals->serve($session, $data, ViewerSeat::of($session, $this->getUser()));
+        }
 
         return $this->json([
             'success' => true,
-            'data' => array_map($this->describe(...), $rows),
+            'data' => $data,
             'meta' => [
                 'sessionId' => $session->getId(),
-                'count' => count($rows),
+                // Les lignes servies : un fournisseur peut en retirer une qu'un siège ne doit pas lire.
+                'count' => count($data),
                 'lifecycle' => $session->getStatus()->value,
                 // Ce que le journal ne porte PAS, dit plutôt que laissé à deviner : le flux fin
                 // des événements de §12.12 (« cette carte passe de la main au fond du deck ») n'a

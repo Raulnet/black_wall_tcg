@@ -7,6 +7,7 @@ namespace App\Api;
 use App\Core\Session\Entity\GameSession;
 use App\Core\Session\Entity\GameSnapshot;
 use App\Core\Session\Service\GameSessionPlayService;
+use App\Core\Session\ViewerSeat;
 use App\Repository\GameSnapshotRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -99,30 +100,10 @@ final class GameSessionStateController extends AbstractController
         ]);
     }
 
-    /**
-     * Le siège de l'utilisateur connecté dans cette partie, ou `null` s'il n'y en a pas.
-     *
-     * **C'est la seule chose qui décide de ce que la réponse montre**, et elle est lue côté
-     * serveur : un champ que le client remplirait serait un champ qu'il pourrait mentir. Un
-     * spectateur et une partie CPU contre CPU passent tous deux par `null`, et voient la même
-     * chose — des comptes, jamais une main. **Être connecté n'y change rien**, et c'est ce que le
-     * `null` garde vrai depuis que la route exige un compte : l'authentification ouvre la porte,
-     * le siège seul donne une main.
-     */
+    /** Le siège de l'utilisateur, ou `null` ([la règle](../Core/Session/ViewerSeat.php#le-siege-de-l-utilisateur)). */
     private function viewerSeat(GameSession $session): ?int
     {
-        $user = $this->getUser();
-        if ($user === null) {
-            return null;
-        }
-
-        foreach ($session->getSeats() as $seat) {
-            if ($seat->getUser() === $user) {
-                return $seat->getPosition();
-            }
-        }
-
-        return null;
+        return ViewerSeat::of($session, $this->getUser());
     }
 
     /** @return array<string, mixed> */

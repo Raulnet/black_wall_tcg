@@ -9,11 +9,9 @@ use App\Core\Session\Entity\SessionDecision;
 use App\Core\Session\Fixture\E2eFixtureFile;
 use App\Core\Session\Fixture\E2eFixtureGames;
 use App\Core\Session\Service\GameSessionPlayService;
-use App\Plugin\CyberpunkTCG\Game\Effect\Sights;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\GameStateVersion;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkCards;
-use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkHiddenCards;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkJournal;
 use App\Repository\GameSnapshotRepository;
 use App\Repository\SessionDecisionRepository;
@@ -66,12 +64,13 @@ final class CyberpunkJournalTest extends KernelTestCase
             $rows = $this->rows($session);
             foreach ([0, 1] as $seat) {
                 $served = $this->journal()->serve($session, $rows, $seat);
-                self::assertCount(\count($rows), $served, $file->slug);
+                $own = CyberpunkJournalSweep::rowsFor($rows, $seat);
+                self::assertSame(array_column($own, 'sequence'), array_column($served, 'sequence'), $file->slug);
                 foreach ($served as $index => $line) {
-                    $this->assertLineHidesNothing($file->slug, $rows[$index], $line, $states, $seat);
+                    $this->sweep()->line($file->slug, $own[$index], $line, $states, $seat);
                     ++$swept;
                 }
-                $this->assertNeverSeenIsNeverServed($file->slug, $served, $states, $seat);
+                $this->sweep()->never($file->slug, $served, $states, $seat);
             }
             $this->service(EntityManagerInterface::class)->clear();
         }
@@ -123,7 +122,7 @@ final class CyberpunkJournalTest extends KernelTestCase
         self::assertContains('choose_targets:s1-m04', array_column((array) $own['alternatives'], 'id'));
     }
 
-    public function test_a_refused_line_is_readable_by_its_seat_and_masked_to_the_other(): void
+    public function test_a_refused_line_is_served_to_its_seat_only(): void
     {
         $session = $this->played($this->fixture('cyberpunk-setup'));
         $rows = $this->rows($session);
@@ -139,17 +138,16 @@ final class CyberpunkJournalTest extends KernelTestCase
         self::assertNull($own['publicBy']);
         self::assertSame($raw['refusedCode'], $own['refusedCode']);
 
-        $index = (int) array_search($raw, $rows, true);
-        $other = $this->journal()->serve($session, $rows, 1)[$index] ?? self::fail('no line');
-        self::assertNull($other['actionId']);
-        self::assertNull($other['alternatives']);
-        self::assertNull($other['refusedReason']);
-        self::assertSame('Action refusée (règle 8.6.5.1)', $other['text']);
-        self::assertSame([$raw['seat'], $raw['kind'], $raw['rule'], $raw['refusedCode']], [
-            $other['seat'], $other['kind'], $other['rule'], $other['refusedCode'],
-        ]);
-        self::assertTrue($other['masked']);
+        // ADR 0822: the other seat does not receive the line at all — no refused outcome, nothing at its rank but
+        // the accepted lines stored there, and the ranks it receives are the ones stored, never renumbered.
+        $other = $this->journal()->serve($session, $rows, 1);
+        self::assertCount(\count($rows) - 1, $other);
+        self::assertNotContains('refused', array_column($other, 'outcome'));
+        $accepted = array_filter($rows, static fn (array $row): bool => 'accepted' === $row['outcome']);
+        self::assertSame(array_column($accepted, 'sequence'), array_column($other, 'sequence'));
+        self::assertStringNotContainsString('play_unit', (string) json_encode($other));
 
+        $index = (int) array_search($raw, $rows, true);
         $whole = $this->journal()->serve($session, $rows, null)[$index] ?? self::fail('no line');
         self::assertSame('Refusé : ' . $raw['refusedReason'], $whole['text']);
     }
@@ -195,89 +193,6 @@ final class CyberpunkJournalTest extends KernelTestCase
         $this->service(EntityManagerInterface::class)->clear();
         self::assertSame($rows, $this->rows($session), 'the journal stored stays whole');
         self::assertSame($snapshots, $this->service(GameSnapshotRepository::class)->count(['session' => $session]));
-    }
-
-    /**
-     * No identity hidden to `$seat` in BOTH states around the line, and no printed name of such a card unless a card
-     * the seat sees there has it too, is in what the seat is served of the line.
-     *
-     * @param array<string, mixed>   $row
-     * @param array<string, mixed>   $line
-     * @param array<int, GameState> $states
-     */
-    private function assertLineHidesNothing(string $slug, array $row, array $line, array $states, int $seat): void
-    {
-        $after = $states[$row['sequence']];
-        $before = 'accepted' === $row['outcome'] ? $states[$row['sequence'] - 1] : $after;
-        $hiddenBefore = $this->hidden($before, $seat);
-        $hiddenAfter = $this->hidden($after, $seat);
-        $served = (string) json_encode($line, JSON_UNESCAPED_UNICODE);
-        $corpus = $this->service(CyberpunkCards::class)->corpus();
-        $seen = [];
-        $hidden = [];
-        foreach ([$before, $after] as $state) {
-            foreach ($state->seats as $holder) {
-                foreach ($holder->allCards() as $card) {
-                    $name = $corpus->card($card->card)->name;
-                    if ($hiddenBefore->hides($card->id) && $hiddenAfter->hides($card->id)) {
-                        $hidden[$card->id] = $name;
-                    } else {
-                        $seen[$name] = true;
-                    }
-                }
-            }
-        }
-        $effect = $row['detail']['effect'] ?? null;
-        if (\is_array($effect) && !isset($hidden[$effect['source']])) { // a Program resolving is in no zone: played
-            $seen[$corpus->card((string) $effect['card'])->name] = true;
-        }
-        $where = sprintf('%s, line %d, seat %d', $slug, $row['sequence'], $seat);
-        foreach ($hidden as $id => $name) {
-            self::assertDoesNotMatchRegularExpression('/(?<![\w-])' . preg_quote($id, '/') . '(?![\w-])/', $served, $where);
-            if (!isset($seen[$name])) {
-                self::assertStringNotContainsString($name, $served, $where . ': ' . $id);
-            }
-        }
-    }
-
-    /**
-     * An identity the seat sees at no rank of the game is nowhere in its journal.
-     *
-     * @param list<array<string, mixed>> $served
-     * @param array<int, GameState>     $states
-     */
-    private function assertNeverSeenIsNeverServed(string $slug, array $served, array $states, int $seat): void
-    {
-        $never = null;
-        foreach ($states as $state) {
-            $hidden = [];
-            foreach ($state->seats as $holder) {
-                foreach ($holder->allCards() as $card) {
-                    if ($this->hidden($state, $seat)->hides($card->id)) {
-                        $hidden[$card->id] = true;
-                    }
-                }
-            }
-            $never = null === $never ? $hidden : array_intersect_key($never, $hidden);
-        }
-        $json = (string) json_encode($served);
-        self::assertNotEmpty($never, $slug);
-        foreach (array_keys((array) $never) as $id) {
-            self::assertDoesNotMatchRegularExpression(
-                '/(?<![\w-])' . preg_quote((string) $id, '/') . '(?![\w-])/',
-                $json,
-                sprintf('%s: %s, never seen by seat %d', $slug, $id, $seat),
-            );
-        }
-    }
-
-    private function hidden(GameState $state, int $seat): CyberpunkHiddenCards
-    {
-        return CyberpunkHiddenCards::for(
-            $state,
-            $seat,
-            Sights::of($state, $this->service(CyberpunkCards::class)->abilities()),
-        );
     }
 
     private function played(E2eFixtureFile $file): GameSession
@@ -350,6 +265,13 @@ final class CyberpunkJournalTest extends KernelTestCase
         }
 
         self::fail('No line ' . $actionId);
+    }
+
+    private function sweep(): CyberpunkJournalSweep
+    {
+        $cards = $this->service(CyberpunkCards::class);
+
+        return new CyberpunkJournalSweep($cards->abilities(), $cards->corpus());
     }
 
     private function journal(): CyberpunkJournal

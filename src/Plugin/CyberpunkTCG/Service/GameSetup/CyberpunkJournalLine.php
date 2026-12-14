@@ -20,9 +20,9 @@ use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
  * - `actionId`, `detail.fact.designates`, `detail.fact.actionId` — a card hidden to the seat by its place;
  * - `detail.effect` — when its source is hidden, its `source` by place, its `card` and `text` `null`: the printed
  *   text would name the card; and every other value that IS the identity of a hidden card by its place;
- * - a **refused** line — read by the seat refused: `refusedReason`
- *   [readable](CyberpunkRefusalText.php#un-refus-lisible), each card named for it; read by the other seat: `actionId`, `alternatives` and `refusedReason` `null`, its seat,
- *   request, code and rule left (a refused attempt changed nothing in the game; masked until Raulnet says otherwise).
+ * - a **refused** line — read by the seat refused only (the other seat never receives it,
+ *   [`CyberpunkJournal`](CyberpunkJournal.php#un-refus-a-son-siege), ADR 0822): `refusedReason`
+ *   [readable](CyberpunkRefusalText.php#un-refus-lisible), each card named for it.
  *
  * Without a seat the line is served whole. Every reading adds `text`, [the sentence](CyberpunkJournalText.php#phrases),
  * `publicBy`, the rule that makes the action public (the rule of the action played, `ActionKind::rule()`; `1.16` for a
@@ -44,12 +44,7 @@ final class CyberpunkJournalLine
     ): array {
         $viewer = $sight->viewer;
         $accepted = 'accepted' === $row['outcome'];
-        $served = $row;
-        if (null !== $viewer) {
-            $served = !$accepted && $viewer !== $row['seat']
-                ? [...$row, 'actionId' => null, 'alternatives' => null, 'refusedReason' => null]
-                : self::own($row, $sight, $accepted, $abilities, $corpus);
-        }
+        $served = null === $viewer ? $row : self::own($row, $sight, $accepted, $abilities, $corpus);
 
         return [
             ...$served,
@@ -60,7 +55,7 @@ final class CyberpunkJournalLine
     }
 
     /**
-     * A line the seat may read: an accepted one, or a refusal of its own.
+     * A line the seat reads: an accepted one, or a refusal of its own.
      *
      * @param array<string, mixed> $row
      *
