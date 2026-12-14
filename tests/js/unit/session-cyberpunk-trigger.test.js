@@ -122,13 +122,13 @@ test('triggerHtml : la React Step — la question servie, le duel, « Clore le R
     assert.match(html, /<b>Bloquer<\/b><small>Augmented Negotiators<\/small>/);
 });
 
-test('triggerHtml : order_effects — chaque entrée porte la carte et le texte de l\'effet de la file qu\'elle désigne', () => {
+test('triggerHtml : order_effects sans rendu (forme générique) — chaque entrée porte la carte et le texte de l\'effet de la file qu\'elle désigne', () => {
     const effects = { queue: [served().projection.effects.resolving, ...served().projection.effects.queue],
         resolving: null, suspended: null, sights: [] };
     const html = triggerHtml(model({ effects,
         awaiting: { seat: 0, kind: 'order_effects', label: "Choisissez l'effet à résoudre", rule: '10.12', effect: null },
         legalActions: ['e2', 'e3'].map((e) => ({ id: `resolve_effect:${e}`, kind: 'resolve_effect',
-            label: 'Résoudre cet effet', designates: [e] })) }), CTX);
+            label: 'Résoudre cet effet', designates: [e] })) }), CTX, {});
     assert.match(html, /class="cp-act ca-act--card" data-action="resolve_effect:e2"/);
     assert.match(html, /<b>Zetatech Faceplate · Résoudre cet effet<\/b><small>When this Unit or Legend is spent/);
     assert.match(html, /<b>Augmented Negotiators · Résoudre cet effet<\/b>/);
@@ -152,7 +152,8 @@ test('framedEntries : un rendu ne peut ni inventer une entrée, ni en perdre une
     assert.deepEqual([...html.matchAll(/data-action="([^"]+)"/g)].map((m) => m[1]),
         ['choose_targets:s0-d6', 'choose_targets:s0-d4', 'choose_targets:s1-d4', 'choose_targets:s1-d6']);
     // E9/5.32 : `choose_targets` a son rendu des cartes, qui rend `null` sur des dés ; E9/5.33 : celui des Gigs suit.
-    assert.deepEqual(Object.keys(RENDERERS), ['choose_targets']);
+    // E9/5.27 : `order_effects` a le sien ; d'autres fiches en ajoutent, l'ordre des clefs n'est pas éprouvé ici.
+    assert.ok(['choose_targets', 'order_effects'].every((kind) => kind in RENDERERS));
     assert.equal(RENDERERS.choose_targets[0].entries(triggerOf(model(), CARDS), { ...CTX, model: model() }), null);
     assert.equal(RENDERERS.choose_targets.length, 2);
 });

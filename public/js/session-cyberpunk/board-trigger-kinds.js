@@ -12,7 +12,9 @@
 
 import { chooseCardTargets } from './board-trigger-targets.js';
 import { chooseGigTargets } from './board-trigger-gigs.js';
+import { orderEffects } from './board-trigger-order.js';
 
 export const RENDERERS = Object.freeze({
     choose_targets: [chooseCardTargets, chooseGigTargets],
+    order_effects: [orderEffects],
 });
