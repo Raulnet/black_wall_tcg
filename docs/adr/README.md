@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**775 ADR.**
+**776 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -781,3 +781,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0849](0849-dans-la-modale-un-gig-s-ecrit-d4-valeur-2-et-sa-zone-votre-gig-area-ou-gig-area-adverse.md) | 2026-12-15 | acceptée | Dans la modale, un Gig s'écrit « d4, valeur 2 » et sa zone « Votre Gig area » ou « Gig area adverse » |
 | [0850](0850-la-modale-d-ordre-des-effets-prend-le-libelle-servi-pour-titre.md) | 2026-12-15 | acceptée | La modale d'ordre des effets prend le libellé servi pour titre |
 | [0851](0851-un-program-joue-s-efface-du-centre-puis-revient-pour-partir-au-trash.md) | 2026-12-15 | acceptée | Un Program joué s'efface du centre puis revient pour partir au trash |
+| [0852](0852-le-bouton-effet-de-vos-gestes-envoie-l-activation-au-premier-clic.md) | 2026-12-15 | acceptée | Le bouton « Effet » de VOS GESTES envoie l'activation au premier clic |
