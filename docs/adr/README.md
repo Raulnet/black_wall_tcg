@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**752 ADR.**
+**753 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -758,3 +758,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0826](0826-le-serveur-sert-les-comptes-des-boutons-de-vos-gestes.md) | 2026-12-14 | acceptée | Le serveur sert les comptes des boutons de VOS GESTES |
 | [0827](0827-vos-gestes-peint-un-bouton-par-effet-activable.md) | 2026-12-14 | acceptée | VOS GESTES peint un bouton par effet activable |
 | [0828](0828-la-boite-du-bas-n-a-que-terminer-le-tour-les-declenchements-passent-par-une-modale.md) | 2026-12-14 | acceptée | La boîte du bas n'a que « Terminer le tour », les déclenchements passent par une modale |
+| [0829](0829-le-kit-d-animation-cyberpunk-evolue-il-recoit-la-modale-de-reaction-en-sequence-b15.md) | 2026-12-14 | acceptée | Le kit d'animation Cyberpunk évolue : il reçoit la modale de réaction, en séquence B15 |
