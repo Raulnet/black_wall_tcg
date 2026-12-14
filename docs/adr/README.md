@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**757 ADR.**
+**760 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -752,7 +752,7 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0820](0820-un-effet-sans-piece-a-choisir-ne-s-active-pas-la-regle-10-20-1-reste.md) | 2026-12-14 | acceptée | Un effet sans pièce à choisir ne s'active pas : la règle 10.20.1 reste |
 | [0821](0821-une-ligne-du-journal-garde-ce-que-le-siege-voyait-a-ce-moment.md) | 2026-12-14 | acceptée | Une ligne du journal garde ce que le siège voyait à ce moment |
 | [0822](0822-le-refus-d-un-siege-n-est-pas-servi-a-l-autre.md) | 2026-12-14 | acceptée | Le refus d'un siège n'est pas servi à l'autre |
-| [0823](0823-le-journal-a-l-ecran-tire-les-pas-imposes-de-la-projection.md) | 2026-12-14 | acceptée | Le journal à l'écran tire les pas imposés de la projection |
+| [0823](0823-le-journal-a-l-ecran-tire-les-pas-imposes-de-la-projection.md) | 2026-12-14 | remplacée par l'ADR 0835 | Le journal à l'écran tire les pas imposés de la projection |
 | [0824](0824-l-etat-brut-de-state-est-un-outil-de-debogage-son-acces-n-est-pas-une-priorite.md) | 2026-12-14 | acceptée | L'état brut de `/state` est un outil de débogage, son accès n'est pas une priorité |
 | [0825](0825-la-barre-laterale-du-plateau-cyberpunk-porte-le-journal-ce-qui-est-en-jeu-et-les-gestes.md) | 2026-12-14 | acceptée | La barre latérale du plateau Cyberpunk porte le journal, ce qui est en jeu et les gestes |
 | [0826](0826-le-serveur-sert-les-comptes-des-boutons-de-vos-gestes.md) | 2026-12-14 | acceptée | Le serveur sert les comptes des boutons de VOS GESTES |
@@ -763,3 +763,6 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0831](0831-trois-formes-des-lectures-du-plateau-cyberpunk-restent-telles-que-livrees.md) | 2026-12-14 | acceptée | Trois formes des lectures du plateau Cyberpunk restent telles que livrées |
 | [0832](0832-le-journal-du-plateau-cyberpunk-a-les-memes-specifications-que-celui-de-one-piece.md) | 2026-12-14 | acceptée | Le journal du plateau Cyberpunk a les mêmes spécifications que celui de One Piece |
 | [0833](0833-make-test-enchaine-les-quatre-suites-chacune-dans-son-processus.md) | 2026-12-14 | acceptée | `make test` enchaîne les quatre suites, chacune dans son processus |
+| [0834](0834-le-journal-a-l-ecran-cyberpunk-n-ecrit-aucune-ligne-de-refus.md) | 2026-12-14 | acceptée | Le journal à l'écran Cyberpunk n'écrit aucune ligne de refus |
+| [0835](0835-le-journal-cyberpunk-sert-les-pas-imposes-comme-one-piece.md) | 2026-12-14 | acceptée | Le journal Cyberpunk sert les pas imposés, comme One Piece |
+| [0836](0836-une-ligne-du-journal-cyberpunk-ecrit-le-nom-du-joueur.md) | 2026-12-14 | acceptée | Une ligne du journal Cyberpunk écrit le nom du joueur |

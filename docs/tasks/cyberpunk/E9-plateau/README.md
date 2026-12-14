@@ -52,6 +52,7 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 | [5.23](5.23-les-lectures-ajoutees-au-plateau.md) | Les lectures ajoutées au plateau | V5 |
 | [5.24](5.24-le-journal-a-l-ecran.md) | Le journal à l'écran | V5 |
 | [5.24.1](5.24.1-le-journal-prend-les-specifications-de-celui-de-one-piece.md) | Le journal prend les spécifications de celui de One Piece | V5 |
+| [5.24.2](5.24.2-le-journal-suit-one-piece-refus-pas-imposes-nom-du-joueur.md) | Le journal suit One Piece : refus, pas imposés, nom du joueur | V5 |
 | [5.25](5.25-la-barre-laterale-en-trois-zones-et-sa-barre-d-outils.md) | La barre latérale en trois zones, et sa barre d'outils | V5 |
 | [5.25.1](5.25.1-les-gestes-servis-et-la-demande-reduite-a-terminer-le-tour.md) | Les gestes servis, et la Demande réduite à « Terminer le tour » | V5 |
 | [5.26](5.26-la-file-des-effets-et-l-effet-en-cours.md) | La file des effets et l'effet en cours | V5 |

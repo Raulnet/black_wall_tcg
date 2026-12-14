@@ -1,7 +1,7 @@
 # ADR 0823 — Le journal à l'écran tire les pas imposés de la projection
 
 **Date** : 2026-12-14
-**Statut** : acceptée
+**Statut** : remplacée par l'ADR 0835
 **Décideur** : Raulnet (question posée le 2026-12-14, une par une) — rédigé par Fable
 **Task** : `docs/tasks/cyberpunk/E9-plateau/5.24-le-journal-a-l-ecran.md`
 
