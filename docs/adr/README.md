@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**773 ADR.**
+**775 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -779,3 +779,5 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0847](0847-un-choix-de-plusieurs-cibles-montre-une-entree-par-combinaison.md) | 2026-12-14 | acceptée | Un choix de plusieurs cibles montre une entrée par combinaison |
 | [0848](0848-ne-choisir-aucune-cible-n-a-pas-de-touche-et-l-etat-d-une-cible-s-ecrit-ready-ou-spent.md) | 2026-12-14 | acceptée | « Ne choisir aucune cible » n'a pas de touche, et l'état d'une cible s'écrit Ready ou Spent |
 | [0849](0849-dans-la-modale-un-gig-s-ecrit-d4-valeur-2-et-sa-zone-votre-gig-area-ou-gig-area-adverse.md) | 2026-12-15 | acceptée | Dans la modale, un Gig s'écrit « d4, valeur 2 » et sa zone « Votre Gig area » ou « Gig area adverse » |
+| [0850](0850-la-modale-d-ordre-des-effets-prend-le-libelle-servi-pour-titre.md) | 2026-12-15 | acceptée | La modale d'ordre des effets prend le libellé servi pour titre |
+| [0851](0851-un-program-joue-s-efface-du-centre-puis-revient-pour-partir-au-trash.md) | 2026-12-15 | acceptée | Un Program joué s'efface du centre puis revient pour partir au trash |
