@@ -670,6 +670,13 @@ et à l'appelant sans siège (`forSeat: null`) l'état entier.
   `about`, l'effet en cours à la place demandée, et `chosen`, ce que l'action désigne ; sa ligne `session_decisions`
   porte `detail.effect`, l'objet de la demande ([la ligne](../../Service/GameSetup/CyberpunkDecisionRow.php#forme)) —
   [cyberpunk E8/4.8](../../../../../docs/tasks/cyberpunk/E8-moteur/4.8-les-demandes-d-effet-par-les-routes.md#livree).
+- **Le journal d'une partie se lit masqué pour un siège** ([le journal par siège](../../Service/GameSetup/CyberpunkJournal.php#le-journal-par-siege)) :
+  chaque ligne de `session_decisions` lue contre les deux états qui l'entourent, une carte que le siège ne voit dans
+  aucun des deux nommée par sa place, l'offre servie au seul siège qu'elle interrogeait, un refus lisible par son siège
+  et masqué à l'autre, chaque ligne avec sa phrase (`text`), la règle qui la rend publique (`publicBy`) et `masked`
+  ([le masque](../../Service/GameSetup/CyberpunkJournalLine.php#masque)) ; rien n'est réécrit en base, et
+  `GET /journal` ne l'atteint pas encore —
+  [cyberpunk E9/4.3](../../../../../docs/tasks/cyberpunk/E9-plateau/4.3-le-journal-masque-par-siege.md#livree-cyberpunk-e9-4-3).
 
 <a id="le-palier-a"></a>
 ## Le palier A : une partie démarrée et mesurée — `cyberpunk:game:measure`

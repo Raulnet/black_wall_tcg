@@ -1,0 +1,181 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\CyberpunkTCG\Service\GameSetup;
+
+use App\Plugin\CyberpunkTCG\Game\Ability\Abilities;
+use App\Plugin\CyberpunkTCG\Game\Card\TrackedPrintedCorpus;
+use App\Plugin\CyberpunkTCG\Game\Request\LegalAction;
+use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
+
+/**
+ * <a id="masque"></a>
+ * **One line of the journal as ONE seat reads it** — cyberpunk E9/4.3, ADR 0730: the action public, nothing hidden to
+ * that seat. The line is the Core's (`GameSessionJournalController::describe()`), every key kept; what is masked:
+ *
+ * - `alternatives` — the offer, served to the seat **it asked** only, as the projection serves `legalActions`, its
+ *   pieces named [as they were served](CyberpunkJournalSight.php#une-ligne); `null` to the other seat (the cards a
+ *   Rival could play, sell or discard are its hand);
+ * - `actionId`, `detail.fact.designates`, `detail.fact.actionId` — a card hidden to the seat by its place;
+ * - `detail.effect` — when its source is hidden, its `source` by place, its `card` and `text` `null`: the printed
+ *   text would name the card; and every other value that IS the identity of a hidden card by its place;
+ * - a **refused** line — read by the seat refused: `refusedReason`
+ *   [readable](CyberpunkRefusalText.php#un-refus-lisible), each card named for it; read by the other seat: `actionId`, `alternatives` and `refusedReason` `null`, its seat,
+ *   request, code and rule left (a refused attempt changed nothing in the game; masked until Raulnet says otherwise).
+ *
+ * Without a seat the line is served whole. Every reading adds `text`, [the sentence](CyberpunkJournalText.php#phrases),
+ * `publicBy`, the rule that makes the action public (the rule of the action played, `ActionKind::rule()`; `1.16` for a
+ * concession; `null` for a refused line, which made nothing public), and `masked`, whether anything of the line was
+ * withheld or named by place for this seat.
+ */
+final class CyberpunkJournalLine
+{
+    /**
+     * @param array<string, mixed> $row the line as the Core describes it
+     *
+     * @return array<string, mixed>
+     */
+    public static function serve(
+        array $row,
+        CyberpunkJournalSight $sight,
+        Abilities $abilities,
+        TrackedPrintedCorpus $corpus,
+    ): array {
+        $viewer = $sight->viewer;
+        $accepted = 'accepted' === $row['outcome'];
+        $served = $row;
+        if (null !== $viewer) {
+            $served = !$accepted && $viewer !== $row['seat']
+                ? [...$row, 'actionId' => null, 'alternatives' => null, 'refusedReason' => null]
+                : self::own($row, $sight, $accepted, $abilities, $corpus);
+        }
+
+        return [
+            ...$served,
+            'text' => CyberpunkJournalText::of($row, $sight, $served),
+            'publicBy' => $accepted ? CyberpunkJournalText::publicBy($row) : null,
+            'masked' => self::masked($row, $served),
+        ];
+    }
+
+    /**
+     * A line the seat may read: an accepted one, or a refusal of its own.
+     *
+     * @param array<string, mixed> $row
+     *
+     * @return array<string, mixed>
+     */
+    private static function own(
+        array $row,
+        CyberpunkJournalSight $sight,
+        bool $accepted,
+        Abilities $abilities,
+        TrackedPrintedCorpus $corpus,
+    ): array {
+        $asked = $accepted ? $row['seat'] : ($row['detail']['asked'] ?? null);
+        $detail = \is_array($row['detail']) ? $row['detail'] : [];
+        if (isset($detail['fact']) && \is_array($detail['fact'])) {
+            $detail['fact']['designates'] = array_map($sight->name(...), (array) $detail['fact']['designates']);
+            $detail['fact']['actionId'] = self::rename((string) $detail['fact']['actionId'], $sight->name(...));
+        }
+        if (isset($detail['effect']['source']) && $sight->hides((string) $detail['effect']['source'])) {
+            $detail['effect'] = [...$detail['effect'], 'card' => null, 'text' => null];
+        }
+        $reason = $row['refusedReason'];
+
+        return [
+            ...$row,
+            'actionId' => self::rename((string) $row['actionId'], $sight->name(...)),
+            'alternatives' => $asked === $sight->viewer ? self::offer($row, $sight) : null,
+            'detail' => self::floor($detail, $sight),
+            'refusedReason' => null === $reason || null === $sight->viewer ? $reason : CyberpunkRefusalText::readable(
+                (string) $reason,
+                $sight->after,
+                $sight->viewer,
+                $abilities,
+                $corpus,
+            ),
+        ];
+    }
+
+    /**
+     * The offer of the line as its seat was served it: pieces named by the state before, sorted again by identifier
+     * but for an effect request, which keeps its written order (`CyberpunkSeatMask::actions()`).
+     *
+     * @param array<string, mixed> $row
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function offer(array $row, CyberpunkJournalSight $sight): array
+    {
+        $served = [];
+        foreach ((array) $row['alternatives'] as $action) {
+            $id = self::rename((string) $action['id'], $sight->offerName(...));
+            $served[$id] = [
+                ...$action,
+                'id' => $id,
+                'designates' => array_map($sight->offerName(...), (array) $action['designates']),
+            ];
+        }
+        if (!(RequestKind::tryFrom((string) $row['kind'])?->isEffect() ?? false)) {
+            ksort($served, SORT_STRING);
+        }
+
+        return array_values($served);
+    }
+
+    /** An action identifier, its designations renamed; an identifier that names no action reads as it is. */
+    public static function rename(string $actionId, \Closure $name): string
+    {
+        $action = LegalAction::parse($actionId);
+        if (null === $action || [] === $action->designates) {
+            return $actionId;
+        }
+
+        return (new LegalAction($action->kind, array_map($name, $action->designates)))->id;
+    }
+
+    /**
+     * Every value that is the identity of a card hidden to the seat, by its place (the floor of `CyberpunkSeatMask`).
+     *
+     * @param array<array-key, mixed> $view
+     *
+     * @return array<array-key, mixed>
+     */
+    private static function floor(array $view, CyberpunkJournalSight $sight): array
+    {
+        foreach ($view as $key => $value) {
+            if (\is_array($value)) {
+                $view[$key] = self::floor($value, $sight);
+            } elseif (\is_string($value)) {
+                $view[$key] = $sight->name($value);
+            }
+        }
+
+        return $view;
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     * @param array<string, mixed> $served
+     */
+    private static function masked(array $row, array $served): bool
+    {
+        foreach (['actionId', 'detail'] as $key) {
+            if ($row[$key] !== $served[$key]) {
+                return true;
+            }
+        }
+        if (null !== $row['refusedReason'] && null === $served['refusedReason']) {
+            return true;
+        }
+        if (str_contains((string) $served['refusedReason'], 'a hidden card')) {
+            return true;
+        }
+
+        return [] !== $row['alternatives'] && null === $served['alternatives']
+            || json_encode(array_column((array) $row['alternatives'], 'designates'))
+                !== json_encode(array_column((array) $served['alternatives'], 'designates'));
+    }
+}
