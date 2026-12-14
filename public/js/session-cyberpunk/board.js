@@ -166,7 +166,8 @@ import { bindConcede } from './board-concede-flow.js';
 import { actsHtml } from './board-acts.js';
 import { bindSide } from './board-side.js';
 import { inplayHtml } from './board-inplay.js';
-import { fillLog, imposedLineOf, journalReader, logHtml, mergedLines } from './board-log.js';
+import { imposedLineOf, journalReader, logHtml, mergedLines } from './board-log.js';
+import { logPanel } from './board-log-panel.js';
 
 const root = document.querySelector('[data-cyberpunk-board]');
 
@@ -243,10 +244,15 @@ let journal = [];
 // E9/5.25.1 (ADR 0823) : les pas qui piochent que la page a vu passer, par rang (`imposedLineOf()`).
 const imposed = new Map();
 
+// E9/5.24.1 (ADR 0832) : la liste qui défile, son bouton « ↓ N nouveaux » et l'entrée d'une ligne neuve.
+let panel = null;
+
 /** Pose le journal tenu sur la liste `cp-log`, au rang que l'écran a peint, ses pas de pioche entre ses lignes. */
 function paintLog() {
     const lines = mergedLines(journal, [...imposed.values()]);
-    fillLog(root.querySelector('[data-k="log"]'), logHtml(lines, current, ctx.t));
+    panel ??= logPanel(root.querySelector('[data-k="log"]'),
+        { t: ctx.t, jump: root.querySelector('[data-log-jump]') });
+    panel.paint(logHtml(lines, current, ctx.t));
 }
 
 const logReader = journalReader({

@@ -231,8 +231,33 @@
     font-size: calc(var(--cw) * .15) }
 .cp-night .cp-card__cost[data-cost-served] { background: var(--cp-answer); color: var(--cp-ask-ink) }
 
-/* 12. Le journal (E9/5.24). L'épreuve ne garde que sept lignes (`log()` de `cp-anim-kit.html` retire les plus anciennes)
- * et son en-tête annonce « tout l'historique ↑ » : la page garde toutes les lignes servies, donc la liste défile vers
- * le haut. Le thème n'a pas de hauteur pour `.cp-log` : la liste est bornée à sept lignes de l'épreuve (5 px + 13 px ×
- * 1,35 + 5 px, et le filet) et défile au-delà, pour que la Demande garde sa place en bas de la barre. */
-.cp-night .cp-log { max-height: calc(7 * 29px); overflow-y: auto; overscroll-behavior: contain }
+/* 12. Le journal (E9/5.24, E9/5.24.1, ADR 0832 : les spécifications du journal de One Piece, réécrites ici sans rien
+ * importer de sa feuille, ADR 0064). Le thème n'a ni hauteur, ni défilement, ni bouton pour `.cp-log`.
+ * La section garde sa hauteur naturelle quand la partie est courte, et c'est elle qui rétrécit la PREMIÈRE quand la
+ * barre manque de place (`flex-shrink: 99`), jamais sous 110 px ni au-delà du quart de la barre : au-delà, la liste
+ * défile, pour que les gestes, « En jeu » et la Demande gardent leur place. */
+.cp-night .cp-side__sec[data-log-section] { flex: 0 99 auto; min-height: 110px; max-height: 25%; position: relative;
+    overflow: hidden }
+/* La liste défile, calée en bas sans `justify-content: flex-end` (qui rendrait le haut d'une liste longue
+ * inatteignable) : c'est la première ligne qui pousse (`margin-top: auto`). Le fondu du haut n'apparaît que s'il y a
+ * des lignes au-dessus (`.is-scrolled`, posé par `board-log-panel.js`) ; la liste prend le focus (`↑` `↓`, `Page ↑`,
+ * `Début`, `Fin`), d'où son contour au clavier, jaune de la demande du thème. */
+.cp-night .cp-log { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; overflow-y: auto;
+    overscroll-behavior: contain; scroll-behavior: smooth; margin-right: -6px; padding-right: 6px;
+    scrollbar-width: thin; scrollbar-color: var(--cp-ink-dim) transparent }
+.cp-night .cp-log > li:first-child { margin-top: auto }
+.cp-night .cp-log.is-scrolled { -webkit-mask-image: linear-gradient(transparent, black 18px);
+    mask-image: linear-gradient(transparent, black 18px) }
+.cp-night .cp-log:focus-visible { outline: 2px solid var(--cp-ask); outline-offset: 2px }
+/* Un nouveau tour : un trait plein au-dessus de sa première ligne, pour repérer les tours en remontant. */
+.cp-night .cp-log > li.cp-log__newturn { border-top: 2px solid var(--cp-line-strong) }
+/* Une ligne neuve entre comme dans `log()` de l'épreuve (`cp-anim-kit.html`) : de 10 px à droite, en fondu, en
+ * `--ca-t-mark`. Le thème coupe toute animation quand le mouvement est réduit. */
+.cp-night .cp-log > li.cp-log__new { animation: cp-log-in var(--ca-t-mark, 200ms) ease-out both }
+@keyframes cp-log-in { from { opacity: 0; transform: translateX(10px) } to { opacity: 1; transform: none } }
+/* Remonté, le journal ne bouge plus ; ce bouton dit combien de lignes sont arrivées et ramène en bas. */
+.cp-night .cp-log__jump { position: absolute; right: 8px; bottom: 4px; z-index: 2; padding: 2px 10px; cursor: pointer;
+    border: 1px solid var(--cp-ask); background: var(--cp-ask); color: var(--cp-ask-ink);
+    font: 700 12px/1.4 var(--f-cond); letter-spacing: .02em }
+.cp-night .cp-log__jump:hover { background: transparent; color: var(--cp-ask) }
+.cp-night .cp-log__jump[hidden] { display: none }

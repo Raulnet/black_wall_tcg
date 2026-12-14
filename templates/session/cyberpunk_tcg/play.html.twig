@@ -65,7 +65,9 @@
 
     E9/5.24 (le journal) : l'adresse de `GET /journal` (`data-journal-url`), que `board-log.js` lit pour remplir la
     liste `cp-log` de ce que la route sert au siège qui regarde, et les textes de ses deux premières colonnes (« T6 »,
-    « Vous » / « Adv. », ceux de l'épreuve) ; la phrase est servie, jamais un texte du gabarit.
+    « Vous » / « Adv. », ceux de l'épreuve) ; la phrase est servie, jamais un texte du gabarit. E9/5.24.1 (ADR 0832, les
+    spécifications du journal de One Piece) : le « — » d'une ligne sans tour, le bouton « ↓ N nouveaux »
+    (`data-log-jump`, `board-log-panel.js`) et ses deux libellés.
 
     E9/5.16 (la concession) : l'adresse de `POST /concede` (`data-concede-url`), la fenêtre de confirmation
     (`data-modal="concede"`, vide tant que le bouton « Abandonner » de la colonne d'outils n'est pas pressé) et leurs
@@ -255,6 +257,9 @@
         'log.title': 'JOURNAL',
         'log.hint': "tout l'historique ↑",
         'log.turn': 'T{n}',
+        'log.turn_none': '—',
+        'log.jump_one': '↓ {n} nouveau',
+        'log.jump_other': '↓ {n} nouveaux',
         'log.p1': 'Vous',
         'log.p2': 'Adv.',
         'acts.title': 'VOS GESTES',
@@ -315,6 +320,8 @@
                     <div class="cp-side__head"><b>{{ texts['log.title'] }}</b><span>{{ texts['log.hint'] }}</span></div>
                     <ol class="cp-log" data-k="log" role="log" tabindex="0"
                         aria-label="{{ texts['log.title'] }}"></ol>
+                    {# E9/5.24.1 : remonté, le journal compte les lignes neuves et ce bouton ramène en bas. #}
+                    <button type="button" class="cp-log__jump" data-log-jump hidden></button>
                 </section>
                 <section class="cp-side__sec" data-acts hidden></section>
                 <section class="cp-side__sec" data-k="inplay" data-inplay hidden></section>

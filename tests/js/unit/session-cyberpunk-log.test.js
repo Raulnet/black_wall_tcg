@@ -4,7 +4,8 @@
  * `masked` ; `turn` ajouté par cette fiche).
  *
  * On éprouve que l'écran recopie la phrase servie sans en composer une, échappée ; que la colonne du joueur suit le côté
- * du plateau (le siège qui regarde est « Vous ») ; que le tour est le `turn` servi, rien pendant la mise en place ; que
+ * du plateau (le siège qui regarde est « Vous ») ; que le tour est le `turn` servi, « — » pendant la mise en place (E9/5.24.1,
+ * comme One Piece) ; que le trait de nouveau tour suit la règle de One Piece et que le plafond est le sien ; que
  * les rangs ordonnent sans numéroter (des trous restent des trous) et bornent ce qui est montré au rang peint ; et
  * qu'une réponse refusée ne vide pas le journal tenu.
  */
@@ -12,9 +13,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { journalOf, journalReader, logHtml, shownAt } from '../../../public/js/session-cyberpunk/board-log.js';
+import { LOG_KEEP, journalOf, journalReader, logHtml, shownAt } from '../../../public/js/session-cyberpunk/board-log.js';
 
-const T = { 'log.turn': 'T{n}', 'log.p1': 'Vous', 'log.p2': 'Adv.' };
+const T = { 'log.turn': 'T{n}', 'log.turn_none': '—', 'log.p1': 'Vous', 'log.p2': 'Adv.' };
 
 function line(sequence, seat, text, extra = {}) {
     return { sequence, seat, controller: 'human', kind: 'main_phase', outcome: 'accepted', text, masked: false,
@@ -51,10 +52,10 @@ test('logHtml : trois colonnes, tour servi, côté du plateau, phrase recopiée 
     const html = logHtml(journalOf(BODY), { sequence: 80, bottom: 0 }, T);
     const rows = html.split('</li>').filter(Boolean);
     assert.equal(rows.length, 5);
-    assert.equal(rows[0], '<li data-sequence="3" data-outcome="accepted"><span></span>'
+    assert.equal(rows[0], '<li data-sequence="3" data-outcome="accepted"><span>—</span>'
         + '<span data-seat="p1">Vous</span><span>Garde sa main</span>');
-    assert.match(rows[1], /<span><\/span><span data-seat="p2">Adv\.<\/span><span>Garde sa main<\/span>/);
-    assert.match(rows[2], /<span>T5<\/span><span data-seat="p1">Vous<\/span><span>Vend Take Control/);
+    assert.match(rows[1], /<span>—<\/span><span data-seat="p2">Adv\.<\/span><span>Garde sa main<\/span>/);
+    assert.match(rows[2], /class="cp-log__newturn"><span>T5<\/span><span data-seat="p1">Vous<\/span><span>Vend Take/);
     assert.match(rows[3], /data-masked><span>T5<\/span><span data-seat="p2">Adv\.<\/span>/);
     assert.match(rows[4], /data-outcome="refused"/);
     assert.match(rows[4], /Refusé : &lt;b&gt;non&lt;\/b&gt;/);
@@ -103,4 +104,26 @@ test('journalReader : une route muette ou refusée ne touche pas au journal tenu
     await refused.reload();
     assert.deepEqual(applied, []);
     await journalReader({ url: '', apply: () => assert.fail('aucune adresse, aucune lecture') }).reload();
+});
+
+test('logHtml (E9/5.24.1) : le trait de nouveau tour, jamais la première ligne, stable quand une ligne s’ajoute', () => {
+    const lines = journalOf({ success: true, data: [
+        line(1, 0, 'a', { turn: 0 }), line(2, 1, 'b', { turn: 1 }), line(3, 1, 'c', { turn: 1 }),
+        line(4, 0, 'd', { turn: 2 }),
+    ] });
+    const html = logHtml(lines, { sequence: 9, bottom: 0 }, T);
+    const fresh = html.split('</li>').filter(Boolean).map((row) => row.includes('cp-log__newturn'));
+    assert.deepEqual(fresh, [false, true, false, true]);
+    const fewer = logHtml(lines.slice(0, 3), { sequence: 9, bottom: 0 }, T);
+    assert.ok(html.startsWith(fewer), 'une ligne ajoutée ne réécrit pas celles d’avant');
+    assert.doesNotMatch(logHtml(lines.slice(1), { sequence: 9, bottom: 0 }, T).split('</li>')[0], /newturn/);
+});
+
+test('logHtml (E9/5.24.1) : au-delà du plafond, seules les LOG_KEEP dernières lignes sont montrées', () => {
+    const many = journalOf({ success: true,
+        data: Array.from({ length: LOG_KEEP + 3 }, (_, i) => line(i + 1, 0, `l${i + 1}`)) });
+    const rows = logHtml(many, { sequence: LOG_KEEP + 10, bottom: 0 }, T).split('</li>').filter(Boolean);
+    assert.equal(rows.length, LOG_KEEP);
+    assert.match(rows[0], /data-sequence="4"/);
+    assert.match(rows.at(-1), new RegExp(`<span>l${LOG_KEEP + 3}</span>`));
 });

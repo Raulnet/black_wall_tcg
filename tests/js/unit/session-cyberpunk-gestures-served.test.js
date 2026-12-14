@@ -17,7 +17,7 @@ import { imposedLineOf, journalOf, logHtml, mergedLines } from '../../../public/
 const POINTS = JSON.parse(readFileSync(new URL('./fixtures/cyberpunk-projections.json', import.meta.url), 'utf8')).points;
 const read = (point, change) => readBoard({ sequence: POINTS[point].sequence,
     projection: change(structuredClone(POINTS[point].projection)) });
-const T = { 'menu.cannot_attack': 'ne peut pas attaquer · {rule}', 'log.turn': 'T{n}', 'log.p1': 'Vous',
+const T = { 'menu.cannot_attack': 'ne peut pas attaquer · {rule}', 'log.turn': 'T{n}', 'log.turn_none': '—', 'log.p1': 'Vous',
     'log.p2': 'Adv.', 'card.facedown': 'Carte face cachée' };
 const CTX = { cards: {}, t: T, attack: null };
 
@@ -76,7 +76,8 @@ test('mergedLines / logHtml : la pioche entre deux décisions, par son rang, du 
     assert.deepEqual(lines.map((one) => one.sequence), [61, 66, 70]);
     const html = logHtml(lines, { sequence: 80, bottom: 0 }, T);
     assert.match(html,
-        /<li data-sequence="66" data-imposed><span>T6<\/span><span data-seat="p2">Adv\.<\/span><span>Pioche 1<\/span>/);
+        /<li data-sequence="66" data-imposed class="cp-log__newturn"><span>T6<\/span><span data-seat="p2">Adv\.<\/span>/);
+    assert.match(html, /<span>Pioche 1<\/span>/);
     assert.doesNotMatch(html, /s1-hand-04/, 'la carte piochée n\'est jamais écrite');
     assert.doesNotMatch(logHtml(lines, { sequence: 65, bottom: 0 }, T), /Pioche/, 'pas avant son rang');
 });
