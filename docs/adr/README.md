@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**778 ADR.**
+**779 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -784,3 +784,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0852](0852-le-bouton-effet-de-vos-gestes-envoie-l-activation-au-premier-clic.md) | 2026-12-15 | acceptée | Le bouton « Effet » de VOS GESTES envoie l'activation au premier clic |
 | [0853](0853-la-modale-d-ajustement-ecrit-la-valeur-d-arrivee-et-le-street-cred-obtenu.md) | 2026-12-15 | acceptée | La modale d'ajustement écrit la valeur d'arrivée et le Street Cred obtenu |
 | [0854](0854-une-option-garde-la-sous-ligne-choisir-cet-effet.md) | 2026-12-15 | acceptée | Une option garde la sous-ligne « Choisir cet effet » |
+| [0855](0855-la-marque-cible-blocker-dure-le-temps-du-geste-et-l-entree-d-un-bloqueur-s-intitule-bloquer-nom.md) | 2026-12-15 | acceptée | La marque « CIBLE · BLOCKER » dure le temps du geste, et l'entrée d'un bloqueur s'intitule « Bloquer · nom » |
