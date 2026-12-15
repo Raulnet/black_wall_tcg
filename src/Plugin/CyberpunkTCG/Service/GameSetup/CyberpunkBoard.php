@@ -20,7 +20,8 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * each Gig and Fixer area with their value and owner, the attack in progress, the overtime, the result are there.
  *
  * <a id="forme"></a>
- * `{seats: [two], attack}`. A seat is `{seat, counts, payable, readyLegends, gigs, streetCred, bodies, eddies, dice}`:
+ * `{seats: [two], attack}`. A seat is `{seat, counts, payable, readyLegends, gigs, streetCred, bodies, legendsAway,
+ * eddies, dice}`:
  *
  * - `counts` — the number of cards of each of its seven card areas (5.4.4, 5.5.5, 5.7.4, 5.8.3, 5.9, 5.13), public
  *   whatever the seat reading;
@@ -32,7 +33,7 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * - `gigs` and `streetCred` — the count of its Gig area and the sum of their values (5.11.3), `null` without a Gig: the
  *   kit's « Null », distinct from 0 (`cp-anim-kit.html`, primitive 20);
  * - `bodies` — each face-up Unit and Legend of its field and Legends area, in area order: `{id, zone, power,
- *   modifiers, state, lag, gears, cannotAttack, cannotAttackReason}` — its current power (3.17.2,
+ *   modifiers, state, lag, gears, cannotAttack, cannotAttackReason, goSolo}` — its current power (3.17.2,
  *   [`CurrentPower`](../../Game/Card/CurrentPower.php), its Gears' power and the effects that modify it included),
  *   what modifies it beyond its Gears
  *   ([`CurrentPower::modifiers()`](../../Game/Card/CurrentPower.php#ce-qui-la-modifie), E8/2.15: each `{source, card,
@@ -40,8 +41,11 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  *   identities of the Gears equipped to it (11.9.1.3), and the rule that forbids it to attack
  *   ([`CyberpunkBoardAttack`](CyberpunkBoardAttack.php#ne-peut-pas-attaquer), E9/4.2) and that reason in words — the
  *   Lag, or the prohibition and its printed card ([the reason](CyberpunkBoardAttack.php#la-raison), E9/5.25.1,
- *   ADR 0830). A face-down card is no body
+ *   ADR 0830), and the badge of a Legend its {Go Solo} lets attack this turn (`goSolo`, [{Go
+ *   Solo}](CyberpunkLegendsAway.php#go-solo), E9/5.38). A face-down card is no body
  *   here: nobody sees it (5.3.1.2, 5.7.4.1), and its place stays in the state;
+ * - `legendsAway` — its Legends face up out of its Legends area, and what their place there says of where they are
+ *   ([{Go Solo}](CyberpunkLegendsAway.php#go-solo), E9/5.38);
  * - `eddies` and `dice` — its ready Eddies and their total, the dice of its fixer and Gig areas with the identifier the
  *   offers designate and their min / max ([`CyberpunkBoardDice`](CyberpunkBoardDice.php#les-des), E9/4.2).
  *
@@ -72,10 +76,11 @@ final class CyberpunkBoard
     {
         $power = new CurrentPower($cards);
         $attack = new CyberpunkBoardAttack($cards, $abilities);
+        $away = new CyberpunkLegendsAway($cards, $abilities);
 
         return [
             'seats' => array_map(
-                static fn (SeatState $seat): array => self::seat($state, $seat, $cards, $power, $attack),
+                static fn (SeatState $seat): array => self::seat($state, $seat, $cards, $power, $attack, $away),
                 $state->seats,
             ),
             'attack' => $attack->of($state),
@@ -89,6 +94,7 @@ final class CyberpunkBoard
         CharacteristicsReader $cards,
         CurrentPower $power,
         CyberpunkBoardAttack $attack,
+        CyberpunkLegendsAway $away,
     ): array {
         $counts = [];
         foreach (self::COUNTED as $zone) {
@@ -104,9 +110,10 @@ final class CyberpunkBoard
             'gigs' => count($gigs),
             'streetCred' => [] === $gigs ? null : array_sum(array_map(static fn ($die): int => $die->value, $gigs)),
             'bodies' => [
-                ...self::bodies($state, $seat, ZoneKind::Field, $cards, $power, $attack),
-                ...self::bodies($state, $seat, ZoneKind::Legends, $cards, $power, $attack),
+                ...self::bodies($state, $seat, ZoneKind::Field, $cards, $power, $attack, $away),
+                ...self::bodies($state, $seat, ZoneKind::Legends, $cards, $power, $attack, $away),
             ],
+            'legendsAway' => $away->away($state, $seat->seat),
             'eddies' => CyberpunkBoardDice::eddies($seat),
             'dice' => CyberpunkBoardDice::of($seat),
         ];
@@ -131,6 +138,7 @@ final class CyberpunkBoard
         CharacteristicsReader $cards,
         CurrentPower $power,
         CyberpunkBoardAttack $attack,
+        CyberpunkLegendsAway $away,
     ): array {
         $area = $seat->cards($zone);
         $bodies = [];
@@ -138,6 +146,7 @@ final class CyberpunkBoard
             if (!$card->faceUp || null !== $card->equippedTo || !self::isBody($card, $cards)) {
                 continue;
             }
+            $cannot = ZoneKind::Field === $zone ? $attack->cannotAttack($state, $seat->seat, $card) : null;
             $bodies[] = [
                 'id' => $card->id,
                 'zone' => $zone->value,
@@ -149,10 +158,11 @@ final class CyberpunkBoard
                     static fn (CardInstance $gear): string => $gear->id,
                     array_filter($area, static fn (CardInstance $gear): bool => $gear->equippedTo === $card->id),
                 )),
-                'cannotAttack' => ZoneKind::Field === $zone ? $attack->cannotAttack($state, $seat->seat, $card) : null,
+                'cannotAttack' => $cannot,
                 'cannotAttackReason' => ZoneKind::Field === $zone
                     ? $attack->cannotAttackReason($state, $seat->seat, $card)
                     : null,
+                'goSolo' => ZoneKind::Field === $zone && null === $cannot ? $away->solo($state, $card) : null,
             ];
         }
 

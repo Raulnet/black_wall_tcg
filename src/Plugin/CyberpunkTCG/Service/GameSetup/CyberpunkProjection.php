@@ -49,7 +49,9 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
  * of the journal the imposed steps write up to the rank read, the same for every reader (`journalSteps`,
  * [the imposed steps](CyberpunkJournalSteps.php#les-pas-imposes)). Since E9/5.6.1 (ADR 0839), to the seat reading,
  * the button « Call a Legend » of the menu of its face-down Legends — its label, its price and, when the call is not
- * offered, the reason in words and its rule (`legendCall`, [the call](CyberpunkLegendCall.php#l-appel)).
+ * offered, the reason in words and its rule (`legendCall`, [the call](CyberpunkLegendCall.php#l-appel)). Since
+ * E9/5.38, the badge of a Legend its {Go Solo} lets attack this turn and what the place a Legend left in its Legends
+ * area says (`board.seats[].bodies[].goSolo`, `board.seats[].legendsAway`, [{Go Solo}](CyberpunkLegendsAway.php#go-solo)).
  *
  * **Without a seat** (`forSeat: null` — an internal caller, a test, and the Core's routes for an account that holds
  * no seat or a game without a human), the state whole (`masked: false`), the request open whoever it asks, no offer,

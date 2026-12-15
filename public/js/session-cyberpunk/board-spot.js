@@ -54,9 +54,10 @@ function barredTitle(body, ctx) {
 }
 
 /**
- * Les marques d'un corps : le Lag servi (`board…bodies[].lag`) ; et, pendant une attaque (E9/5.9), « ATTAQUE » sur
- * l'attaquant et « CIBLE » sur la cible que l'état sert (`state.attack`, recopiée par `readBoard()` dans
- * `ctx.attack`), jamais déduites d'un geste. E9/5.19 : quand la cible est un Gig area, la marque de l'attaquant dit
+ * Les marques d'un corps : le Lag servi (`board…bodies[].lag`) ; E9/5.38, le badge de {Go Solo} servi
+ * (`bodies[].goSolo.text`, « GO SOLO · PEUT ATTAQUER », la marque `solo` de l'épreuve, B13) ; et, pendant une
+ * attaque (E9/5.9), « ATTAQUE » sur l'attaquant et « CIBLE » sur la cible que l'état sert (`state.attack`, recopiée
+ * par `readBoard()` dans `ctx.attack`), jamais déduites d'un geste. E9/5.19 : quand la cible est un Gig area, la marque de l'attaquant dit
  * « ATTAQUE · VOL n » comme l'épreuve, `n` le nombre de Gigs à voler que le plateau sert (`board.attack.toSteal`), de
  * la déclaration au vol ; sans lui, « ATTAQUE ».
  */
@@ -64,6 +65,9 @@ function marksHtml(id, body, ctx) {
     const marks = [];
     if (body?.lag) {
         marks.push(`<span class="cp-mark cp-mark--lag">${say(ctx.t, 'mark.lag')}</span>`);
+    }
+    if (typeof body?.goSolo?.text === 'string' && body.goSolo.text !== '') {
+        marks.push(`<span class="cp-mark cp-mark--solo" data-go-solo>${escape(body.goSolo.text)}</span>`);
     }
     if (ctx.attack && ctx.attack.attacker === id) {
         const steals = Number.isInteger(ctx.attack.toSteal) ? ctx.attack.toSteal : null;

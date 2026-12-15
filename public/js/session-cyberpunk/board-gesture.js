@@ -91,6 +91,7 @@ import { overtimeGigsOf } from './board-overtime.js';
 import { opponentBar, opponentWait, rest } from './board-gesture-wait.js';
 import { adjust } from './board-gesture-adjust.js';
 import { block } from './board-gesture-block.js';
+import { defeat } from './board-gesture-legend.js';
 
 const anim = () => window.CpAnim ?? null;
 
@@ -462,6 +463,48 @@ async function call(A, root, model, gesture) {
     }
 }
 
+/**
+ * B13 — une Legend jouée au field (3.8, 5.3.1 du tableau des actions du kit : `play_legend`, `go_solo`) : le coût se
+ * paie (les cartes de `paid` se couchent, le nombre d'Eddies servi bat) pendant que la Legend se tient à l'endroit d'où
+ * elle part — sa place peinte d'avant (`kept`, `keepLegend()`) ou l'emplacement que le plateau sert pour elle dans son
+ * Legends area (`legendsAway`), de dos, et alors elle se retourne en route (primitive 4) ; elle va ensuite à son
+ * emplacement peint du field (primitive 1), ses marques servies entrent (le Lag, et le badge « GO SOLO · PEUT
+ * ATTAQUER » de {Go Solo} quand le plateau le sert : primitives 21 et 12), puis l'emplacement du Legends area dit où
+ * elle est.
+ */
+async function legend(A, root, model, gesture, kept) {
+    const side = gesture.seat === null ? null : sideOf(model, gesture.seat);
+    const card = side ? zone(root, `${side}-field`)?.querySelector(`.cp-card[data-id="${CSS.escape(gesture.card)}"]`)
+        : null;
+    const spot = card?.closest('.cp-spot');
+    const away = side ? zone(root, `${side}-legends`)?.querySelector(`[data-legend-away="${CSS.escape(gesture.card)}"]`)
+        : null;
+    const from = kept?.rect ?? (away ? A.rect(away) : null);
+    if (!card || !spot || !from) {
+        return;
+    }
+    const spend = pay(A, root, model, side, gesture.paid);
+    const faceUp = kept?.faceUp === true;
+    spot.classList.add('cp-landing');
+    away?.classList.add('cp-landing');
+    const ghost = faceUp ? A.ghost(card, from, root) : A.ghost(A.backHtml(true), from, card);
+    try {
+        await spend();
+        await A.fly(ghost, from, A.rect(card), A.t(root, '--ca-t-move'), faceUp ? null : card.cloneNode(true));
+    } finally {
+        ghost.remove();
+        spot.classList.remove('cp-landing');
+        away?.classList.remove('cp-landing');
+    }
+    const marks = [...spot.querySelectorAll(':scope > .cp-marks > .cp-mark')];
+    await Promise.all(marks.map((mark) => A.anim(mark,
+        [{ opacity: 0, transform: 'translateY(-8px) scale(1.3)' }, { opacity: 1, transform: 'none' }],
+        A.t(root, '--ca-t-mark'))));
+    if (away) {
+        await A.anim(away, [{ opacity: 0 }, { opacity: 1 }], A.t(root, '--ca-t-mark'));
+    }
+}
+
 /** Le Gear peint équipé d'un siège (`data-gear`), dans son field ou son Legends area : là où vit son porteur. */
 function gearCard(root, side, id) {
     for (const area of ['field', 'legends']) {
@@ -737,6 +780,10 @@ export async function playGesture(gesture, root, model, ctx, kept = null) {
             return stealWon(A, root, model, gesture, kept, ctx);
         case 'adjust':
             return adjust(A, root, model, gesture);
+        case 'legend':
+            return legend(A, root, model, gesture, kept);
+        case 'defeat':
+            return defeat(A, root, gesture, kept);
         default:
             return turnGesture(A, root, model, gesture, ctx);
     }

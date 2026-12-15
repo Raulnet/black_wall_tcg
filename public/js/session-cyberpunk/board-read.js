@@ -44,6 +44,15 @@ function bodiesById(bodies) {
     return Object.fromEntries(list(bodies).map((body) => [body.id, body]));
 }
 
+/**
+ * Les Legends d'un siège hors de son Legends area (`board.seats[].legendsAway`, E9/5.38) : `{card, zone, text}`, ce que
+ * leur place dit d'où elles sont, recopié tel quel.
+ */
+function legendsAwayOf(away) {
+    return list(away).filter((one) => typeof one?.card === 'string' && one.card !== '' && typeof one.text === 'string')
+        .map((one) => ({ card: one.card, zone: typeof one.zone === 'string' ? one.zone : null, text: one.text }));
+}
+
 /** Les Eddies prêts et leur total servis (`board.seats[].eddies`, E9/4.2), ou `null` : jamais recomptés. */
 function eddiesOf(eddies) {
     return Number.isInteger(eddies?.ready) && Number.isInteger(eddies?.total)
@@ -69,6 +78,7 @@ function readSeat(seat, board) {
         streetCred: board?.streetCred ?? null,
         eddies: eddiesOf(board?.eddies),
         bodies: bodiesById(board?.bodies),
+        legendsAway: legendsAwayOf(board?.legendsAway),
     };
 }
 

@@ -377,6 +377,8 @@ pas d'une attaque (E8/2.9) ne cachent rien : le field, le trash, le removed pile
 | `board.seats[].eddies` | `{ready, total}` | `5.8.1`, `5.8.3` |
 | `board.seats[].bodies[].cannotAttack` | la règle qui interdit l'attaque (`2.6`, `9.3.1.1`), `null` sinon ou hors du field | `2.6`, `9.3.1.1` |
 | `board.seats[].bodies[].cannotAttackReason` | la même lecture en mots : `{cause: 'lag', card: null, text: 'LAG'}` ou `{cause: 'prohibition', card, text: 'ne peut pas attaquer · {nom}'}`, `card` la carte imprimée de l'interdiction ; `null` avec `cannotAttack` (E9/5.25.1) | `2.6`, `9.3.1.1` |
+| `board.seats[].bodies[].goSolo` | le badge « GO SOLO · PEUT ATTAQUER » d'une Legend du field qu'un effet de sa ligne `{Go Solo}` nomme encore ce tour, `{text, rule}`, `null` sinon ou quand `cannotAttack` est servi (E9/5.38, [{Go Solo}](../../Service/GameSetup/CyberpunkLegendsAway.php#go-solo)) | `11.29.1` |
+| `board.seats[].legendsAway` | ses Legends face visible hors de son Legends area, le field puis le removed pile : `[{card, zone, text}]`, ce que leur place du Legends area dit (« sur le field · Go Solo », « sur le field », « hors du jeu ») ; l'état ne garde pas la place quittée (E9/5.38) | `4.4.1`, `4.5`, `11.29.1` |
 | `board.attack.chosen`, `board.attack.toSteal` | les Gigs choisis pendant un Steal, le nombre à voler quand la cible est le Gig area (`null` sinon) | `9.20.1.2`, `11.5.1.4` |
 | `legalActions[].cost` | le prix en €$ de l'offre, `null` pour une offre qui ne coûte rien ; pour `apply_effect`, le N d'une instruction facultative « You may pay N €$ » (E9/5.31) | `2.7`, `8.13`, `11.11.2`, `11.14.1` |
 | `legalActions[].gain` | les €$ que l'offre rapporte : `1` pour `sell_for_turn`, `null` pour toute autre (E9/4.4) | `11.12.1.1`, `5.8.1.2`, `5.8.1.3` |

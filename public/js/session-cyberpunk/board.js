@@ -134,6 +134,10 @@
  * (`data-adjust-step`) montrent le nombre offert d'à côté (`numberStep()`, `ctx.number`) sans rien envoyer, « OK » et
  * « Annuler » envoient leur offre ; le pas qui a ajusté le Gig le fait changer de valeur sur place (`adjustGestureOf`).
  *
+ * E9/5.38 (B13, {Go Solo} puis retrait du jeu) : la Legend jouée au field (`legendGestureOf()`) part d'où la page la
+ * peignait (`keepLegend()`), paie, va au field avec ses marques servies ; les vaincus d'un effet (`defeatGestureOf()`)
+ * sont reposés le temps du tampon puis envoyés à leur trash ou au Removed from game (`keepDefeat()`).
+ *
  * Ce qu'il ne fait pas encore, et que les fiches suivantes de E9 apportent : les autres gestes du tour (un pas sans geste
  * dessiné se peint par le simple repeint de l'état servi), les fenêtres du trash, du détail, des touches.
  */
@@ -189,6 +193,8 @@ import { numberStep } from './board-trigger-number.js';
 import { adjustGestureOf } from './board-gesture-adjust.js';
 import { blockGestureOf } from './board-block.js';
 import { keepBlock } from './board-gesture-block.js';
+import { defeatGestureOf, legendGestureOf } from './board-legend.js';
+import { keepDefeat, keepLegend } from './board-gesture-legend.js';
 
 const root = document.querySelector('[data-cyberpunk-board]');
 
@@ -330,13 +336,15 @@ async function show(model) {
         ?? programGestureOf(step, ctx.cards) ?? programTrashGestureOf(step) ?? activateGestureOf(step)
         ?? reactGestureOf(step) ?? fightGestureOf(step) ?? stealOpenGestureOf(step) ?? stealGestureOf(step)
         ?? blockGestureOf(step)
-        ?? reactEndGestureOf(step) ?? endTurnGestureOf(step) ?? adjustGestureOf(step);
+        ?? reactEndGestureOf(step) ?? endTurnGestureOf(step) ?? adjustGestureOf(step)
+        ?? legendGestureOf(step, ctx.cards) ?? defeatGestureOf(step);
     const gesture = dragged(named, step);
     const still = drop?.still ?? null;
     drop = null;
     const kept = keepBefore(root, gesture, model, ctx) ?? keepSteal(root, gesture, before) ?? keepWait(root, gesture)
         ?? keepBlock(root, gesture)
-        ?? keepFlip(root, gesture, model);
+        ?? keepFlip(root, gesture, model)
+        ?? keepLegend(root, gesture) ?? keepDefeat(root, gesture);
     const bar = keepOpponentBar(root);
     current = model;
     picked = null;

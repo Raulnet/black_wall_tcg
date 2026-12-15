@@ -678,6 +678,10 @@ et à l'appelant sans siège (`forSeat: null`) l'état entier.
   son prix et, quand l'appel n'est pas offert, la raison en mots et sa règle, sans nommer aucune carte
   ([l'appel](../../Service/GameSetup/CyberpunkLegendCall.php#l-appel)) —
   [cyberpunk E9/5.6.1](../../../../../docs/tasks/cyberpunk/E9-plateau/5.6.1-call-a-legend-au-clic-droit-avec-son-bouton-et-son-prix.md#livree-cyberpunk-e9-5-6-1).
+  S'y ajoutent `goSolo` sur un corps du field, le badge « GO SOLO · PEUT ATTAQUER » tant que l'effet de sa ligne
+  `{Go Solo}` le nomme, et `legendsAway`, ce que la place d'une Legend sortie de son Legends area dit d'où elle est
+  ([{Go Solo}](../../Service/GameSetup/CyberpunkLegendsAway.php#go-solo)) —
+  [cyberpunk E9/5.38](../../../../../docs/tasks/cyberpunk/E9-plateau/5.38-une-legend-au-field-et-go-solo.md#livree-cyberpunk-e9-5-38).
 - **La réponse à une demande d'effet dit ce qu'elle a répondu** ([la vue](../../Service/GameSetup/CyberpunkStepView.php#une-reponse-d-effet)) :
   `about`, l'effet en cours à la place demandée, et `chosen`, ce que l'action désigne ; sa ligne `session_decisions`
   porte `detail.effect`, l'objet de la demande ([la ligne](../../Service/GameSetup/CyberpunkDecisionRow.php#forme)) —
