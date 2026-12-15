@@ -148,7 +148,7 @@ final class GameSessionCyberpunkEffectsTest extends WebTestCase
                 }
             }
         }
-        self::assertSame(['queue', 'resolving', 'suspended', 'sights'], array_keys($projection['effects']));
+        self::assertSame(['queue', 'resolving', 'suspended', 'replaced', 'sights'], array_keys($projection['effects']));
         $mine = array_keys(array_filter($sights, static fn (array $seats): bool => \in_array(0, $seats, true)));
         self::assertSame($mine, array_column($projection['effects']['sights'], 'card'));
 

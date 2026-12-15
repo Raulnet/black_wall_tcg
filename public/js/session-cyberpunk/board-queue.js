@@ -11,6 +11,7 @@
 
 import { escape, say } from './board-html.js';
 import { sideOf } from './board-read.js';
+import { replacedText, replacementOf } from './board-replace.js';
 
 /**
  * Un effet servi, lu pour l'écran : son identifiant, son côté, sa source, le nom imprimé de sa carte (le catalogue de
@@ -35,11 +36,12 @@ export function effectOf(model, one, cards = {}) {
 }
 
 /**
- * L'effet en cours et la file servis, ou `null` quand rien ne se résout ni n'attend.
+ * L'effet en cours et la file servis, ou `null` quand rien ne se résout ni n'attend ; E9/5.39 : `suspended`, l'effet
+ * qu'un remplacement a interrompu (`effects.suspended`), qui reste visible jusqu'à sa reprise.
  *
  * @param {object} model
  * @param {Record<string, object>} cards
- * @returns {{resolving: object|null, pending: object[]}|null}
+ * @returns {{resolving: object|null, pending: object[], suspended: object|null}|null}
  */
 export function queueOf(model, cards = {}) {
     const effects = model?.effects;
@@ -47,16 +49,33 @@ export function queueOf(model, cards = {}) {
     const pending = (Array.isArray(effects?.queue) ? effects.queue : []).map((one) => effectOf(model, one, cards))
         .filter(Boolean);
 
-    return resolving === null && pending.length === 0 ? null : { resolving, pending };
+    const suspended = effectOf(model, effects?.suspended ?? null, cards);
+
+    return resolving === null && pending.length === 0 && suspended === null ? null
+        : { resolving, pending, suspended };
 }
 
-function itemHtml(one, now, t) {
+function itemHtml(one, now, t, extra = '') {
     const name = one.hidden ? say(t, 'queue.hidden', { place: one.source }) : escape(one.name);
-    const text = one.text === null ? '' : `<span data-queue-text>${escape(one.text)}</span>`;
+    const text = (one.text === null ? '' : `<span data-queue-text>${escape(one.text)}</span>`) + extra;
 
     return `<li class="ca-queue__item${now ? ' is-now' : ''}" data-effect="${escape(one.effect)}"`
         + ` data-side="${escape(one.side ?? '')}"${now ? ' aria-current="true"' : ''}>`
         + `<span class="ca-queue__src">${name}</span>${text}</li>`;
+}
+
+/** E9/5.39 : sous l'effet en cours qui est un remplacement, l'action qu'il remplace (`board-replace.js`). */
+function replaceHtml(model, ctx) {
+    const mark = replacementOf(model, model.effects?.resolving ?? null);
+    const text = mark === null ? '' : replacedText(model, mark, ctx);
+
+    return text === '' ? '' : `<span data-queue-replace>${escape(text)}</span>`;
+}
+
+/** E9/5.39 : la marque de l'effet interrompu par un remplacement, la clef du gabarit. */
+function suspendedHtml(t) {
+    return t?.['queue.suspended'] === undefined ? ''
+        : `<span data-queue-suspended>${say(t, 'queue.suspended')}</span>`;
 }
 
 /**
@@ -70,7 +89,8 @@ export function queueHtml(model, ctx) {
     if (queue === null) {
         return '';
     }
-    const items = [queue.resolving ? itemHtml(queue.resolving, true, ctx.t) : '',
+    const items = [queue.resolving ? itemHtml(queue.resolving, true, ctx.t, replaceHtml(model, ctx)) : '',
+        queue.suspended ? itemHtml(queue.suspended, false, ctx.t, suspendedHtml(ctx.t)) : '',
         ...queue.pending.map((one) => itemHtml(one, false, ctx.t))].join('');
 
     return `<div class="cp-side__head"><b>${say(ctx.t, 'queue.title')}</b><span>${say(ctx.t, 'queue.hint')}</span>`

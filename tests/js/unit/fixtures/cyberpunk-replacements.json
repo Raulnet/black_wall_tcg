@@ -1,0 +1,3302 @@
+{
+ "provenance": "Projections pour le siège 0 (cyberpunk E9/5.39), calculées par le moteur PUR comme CyberpunkProjection les sert — `awaiting`, `legalActions`, `effects` (dont `replaced`), `board`, `state`, et `step` par CyberpunkStepView puis CyberpunkSeatMask::step — sur les positions de ReplacementsTest jouées en miroir (le siège 0 affecté) : `s1-a` (rockn-rockerboy, 8) combat `s0-x` (emergency-atlus, 4). `jackie` : Jackie Welles: Mama's Favorite face visible au Legends area du siège 0, une Eddie, `apply_effect` répondu ; `jackie-declined` : `decline_effect` ; `deadman` : deux Deadman Transmitter sur `s0-x`, `apply_replacement:r1` répondu ; `adam` : Adam Smasher joué par le siège 1, son {Play} suspendu pendant que Jackie est demandée. Le rang est le pas depuis l'origine de la position, pas un rang de partie enregistrée : aucune partie de fixture ne pose de remplacement (relevé 2026-12-15).",
+ "ranks": {
+  "jackie/fight": {
+   "game": "cyberpunk_tcg",
+   "masked": true,
+   "viewer": 0,
+   "sequence": 1,
+   "turn": 3,
+   "phase": "main",
+   "firstPlayer": 1,
+   "activeSeat": 1,
+   "awaiting": null,
+   "legalActions": [],
+   "acts": null,
+   "legendCall": null,
+   "step": {
+    "kind": "imposed",
+    "step": "fight",
+    "rules": [
+     "9.16",
+     "11.4",
+     "11.6",
+     "9.17",
+     "9.24"
+    ],
+    "seat": 1,
+    "revealed": {
+     "powers": {
+      "attacker": 8,
+      "defender": 4
+     },
+     "losers": [
+      "s0-x"
+     ],
+     "defeated": [],
+     "replacement": {
+      "effect": 1,
+      "controller": 0,
+      "card": "s0-j",
+      "printed": "jackie-welles-mama-s-favorite",
+      "line": 1,
+      "optional": true,
+      "action": {
+       "verb": "defeat",
+       "seat": 0,
+       "cards": [
+        "s0-x"
+       ],
+       "dice": []
+      },
+      "suspended": false
+     }
+    },
+    "fought": {
+     "attacker": "s1-a",
+     "target": "s0-x"
+    },
+    "skipped": [],
+    "pending": []
+   },
+   "journalSteps": [],
+   "board": {
+    "seats": [
+     {
+      "seat": 0,
+      "counts": {
+       "hand": 0,
+       "deck": 5,
+       "field": 1,
+       "legends": 1,
+       "eddies": 1,
+       "trash": 0,
+       "removed": 0
+      },
+      "payable": 1,
+      "readyLegends": 0,
+      "gigs": 0,
+      "streetCred": null,
+      "bodies": [
+       {
+        "id": "s0-x",
+        "zone": "field",
+        "power": 4,
+        "modifiers": [],
+        "state": "ready",
+        "lag": false,
+        "gears": [],
+        "cannotAttack": null,
+        "cannotAttackReason": null,
+        "goSolo": null
+       },
+       {
+        "id": "s0-j",
+        "zone": "legends",
+        "power": 8,
+        "modifiers": [],
+        "state": null,
+        "lag": false,
+        "gears": [],
+        "cannotAttack": null,
+        "cannotAttackReason": null,
+        "goSolo": null
+       }
+      ],
+      "legendsAway": [],
+      "eddies": {
+       "ready": 1,
+       "total": 1
+      },
+      "dice": {
+       "fixer": [],
+       "gig": []
+      }
+     },
+     {
+      "seat": 1,
+      "counts": {
+       "hand": 0,
+       "deck": 5,
+       "field": 1,
+       "legends": 0,
+       "eddies": 0,
+       "trash": 0,
+       "removed": 0
+      },
+      "payable": 0,
+      "readyLegends": 0,
+      "gigs": 0,
+      "streetCred": null,
+      "bodies": [
+       {
+        "id": "s1-a",
+        "zone": "field",
+        "power": 8,
+        "modifiers": [],
+        "state": "ready",
+        "lag": false,
+        "gears": [],
+        "cannotAttack": null,
+        "cannotAttackReason": null,
+        "goSolo": null
+       }
+      ],
+      "legendsAway": [],
+      "eddies": {
+       "ready": 0,
+       "total": 0
+      },
+      "dice": {
+       "fixer": [],
+       "gig": []
+      }
+     }
+    ],
+    "attack": {
+     "attacker": 8,
+     "target": 4,
+     "chosen": [],
+     "toSteal": null
+    }
+   },
+   "effects": {
+    "queue": [],
+    "resolving": {
+     "effect": 1,
+     "seat": 0,
+     "source": "s0-j",
+     "card": "jackie-welles-mama-s-favorite",
+     "line": 1,
+     "text": "If a friendly Unit would be defeated, you may pay 1 €$ to defeat this Legend instead. (Remove it from the game.)",
+     "next": "effects.0"
+    },
+    "suspended": null,
+    "replaced": [
+     {
+      "card": "s0-j",
+      "printed": "jackie-welles-mama-s-favorite",
+      "line": 1,
+      "text": "If a friendly Unit would be defeated, you may pay 1 €$ to defeat this Legend instead. (Remove it from the game.)",
+      "verb": "defeat",
+      "cards": [
+       "s0-x"
+      ],
+      "dice": [],
+      "applied": null
+     }
+    ],
+    "sights": []
+   },
+   "costs": [],
+   "cards": {
+    "emergency-atlus": {
+     "name": "Emergency Atlus",
+     "text": [
+      "\"Grab the policyholder, leave the rest for the city meatwagon.\""
+     ],
+     "keywords": [],
+     "keywordDefinitions": [],
+     "ram": {
+      "color": "Green",
+      "amount": 1
+     }
+    },
+    "jackie-welles-mama-s-favorite": {
+     "name": "Jackie Welles: Mama's Favorite",
+     "text": [
+      "{Go Solo} (Pay this Legend's cost to play it as a ready Unit. It can attack this turn. If it leaves the field, remove it from the game.)",
+      "If a friendly Unit would be defeated, you may pay 1 €$ to defeat this Legend instead. (Remove it from the game.)"
+     ],
+     "keywords": [
+      "go_solo"
+     ],
+     "keywordDefinitions": [
+      {
+       "id": "go_solo",
+       "name": "Go Solo",
+       "definition": "The {GO SOLO} keyword is shorthand for “Pay this Legend's cost to play it as a ready Unit. It can attack this turn. If it leaves the field, remove it from the game.”",
+       "rule": "11.29"
+      }
+     ],
+     "ram": {
+      "color": "Green",
+      "amount": 2
+     }
+    },
+    "rockn-rockerboy": {
+     "name": "Rockn' Rockerboy",
+     "text": [
+      "[Flavor] Scream your throat raw for something. Anything."
+     ],
+     "keywords": [],
+     "keywordDefinitions": [],
+     "ram": {
+      "color": "Yellow",
+      "amount": 1
+     }
+    }
+   },
+   "result": null,
+   "state": {
+    "turn": 3,
+    "firstPlayer": 1,
+    "activeSeat": 1,
+    "phase": "main",
+    "seats": [
+     {
+      "seat": 0,
+      "zones": {
+       "hand": [],
+       "deck": [
+        {
+         "id": "s0-deck-00",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s0-deck-01",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s0-deck-02",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s0-deck-03",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s0-deck-04",
+         "hidden": true,
+         "state": null
+        }
+       ],
+       "field": [
+        {
+         "id": "s0-x",
+         "card": "emergency-atlus",
+         "owner": 0,
+         "faceUp": true,
+         "state": "ready",
+         "lag": false,
+         "equippedTo": null
+        }
+       ],
+       "legends": [
+        {
+         "id": "s0-j",
+         "card": "jackie-welles-mama-s-favorite",
+         "owner": 0,
+         "faceUp": true,
+         "state": null,
+         "lag": false,
+         "equippedTo": null
+        }
+       ],
+       "eddies": [
+        {
+         "id": "s0-eddies-00",
+         "hidden": true,
+         "state": "ready"
+        }
+       ],
+       "trash": [],
+       "fixer": [],
+       "gig": [],
+       "removed": []
+      },
+      "soldThisTurn": null,
+      "calledThisTurn": null
+     },
+     {
+      "seat": 1,
+      "zones": {
+       "hand": [],
+       "deck": [
+        {
+         "id": "s1-deck-00",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s1-deck-01",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s1-deck-02",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s1-deck-03",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s1-deck-04",
+         "hidden": true,
+         "state": null
+        }
+       ],
+       "field": [
+        {
+         "id": "s1-a",
+         "card": "rockn-rockerboy",
+         "owner": 1,
+         "faceUp": true,
+         "state": "ready",
+         "lag": false,
+         "equippedTo": null
+        }
+       ],
+       "legends": [],
+       "eddies": [],
+       "trash": [],
+       "fixer": [],
+       "gig": [],
+       "removed": []
+      },
+      "soldThisTurn": null,
+      "calledThisTurn": null
+     }
+    ],
+    "request": null,
+    "attack": {
+     "attacker": "s1-a",
+     "target": "s0-x",
+     "step": "fight",
+     "chosen": []
+    },
+    "emptyFixerTurns": 0,
+    "overtime": false,
+    "result": null,
+    "phaseStep": null,
+    "effects": {
+     "sequence": 1,
+     "pending": [],
+     "resolving": {
+      "effect": {
+       "id": 1,
+       "controller": 0,
+       "source": {
+        "id": "s0-j",
+        "card": "jackie-welles-mama-s-favorite",
+        "owner": 0,
+        "seat": 0,
+        "zone": "legends",
+        "faceUp": true,
+        "power": 8
+       },
+       "line": 1,
+       "trigger": null,
+       "node": null,
+       "bound": [
+        {
+         "at": "effects.0.condition.event.target",
+         "cards": [
+          "s0-x"
+         ],
+         "dice": [],
+         "seats": [],
+         "amount": null,
+         "option": null
+        }
+       ]
+      },
+      "next": "effects.0",
+      "done": []
+     },
+     "lasting": [],
+     "delayed": [],
+     "oncePerTurn": [],
+     "resolver": null,
+     "replaced": [
+      {
+       "card": "s0-j",
+       "line": 1,
+       "verb": "defeat",
+       "cards": [
+        "s0-x"
+       ],
+       "dice": [],
+       "applied": null
+      }
+     ],
+     "suspended": null
+    }
+   }
+  },
+  "jackie/may": {
+   "game": "cyberpunk_tcg",
+   "masked": true,
+   "viewer": 0,
+   "sequence": 2,
+   "turn": 3,
+   "phase": "main",
+   "firstPlayer": 1,
+   "activeSeat": 1,
+   "awaiting": {
+    "seat": 0,
+    "kind": "optional_effect",
+    "label": "Appliquer l'effet ?",
+    "rule": "2.1.1",
+    "effect": {
+     "effect": 1,
+     "source": "s0-j",
+     "card": "jackie-welles-mama-s-favorite",
+     "line": 1,
+     "at": "effects.0.modality",
+     "text": "you may pay 1 €$",
+     "rule": "10.26",
+     "min": null,
+     "max": null
+    }
+   },
+   "legalActions": [
+    {
+     "id": "apply_effect",
+     "kind": "apply_effect",
+     "label": "Appliquer",
+     "rule": "2.1.1",
+     "designates": [],
+     "cost": 1,
+     "gain": null
+    },
+    {
+     "id": "decline_effect",
+     "kind": "decline_effect",
+     "label": "Ne pas appliquer",
+     "rule": "2.1.1",
+     "designates": [],
+     "cost": null,
+     "gain": null
+    }
+   ],
+   "acts": null,
+   "legendCall": null,
+   "step": {
+    "kind": "imposed",
+    "step": "ask_choice",
+    "rules": [
+     "2.1.1",
+     "10.31",
+     "10.31.2",
+     "10.31.3"
+    ],
+    "seat": 0,
+    "revealed": {
+     "effect": 1,
+     "at": "effects.0.modality",
+     "request": "optional_effect"
+    }
+   },
+   "journalSteps": [],
+   "board": {
+    "seats": [
+     {
+      "seat": 0,
+      "counts": {
+       "hand": 0,
+       "deck": 5,
+       "field": 1,
+       "legends": 1,
+       "eddies": 1,
+       "trash": 0,
+       "removed": 0
+      },
+      "payable": 1,
+      "readyLegends": 0,
+      "gigs": 0,
+      "streetCred": null,
+      "bodies": [
+       {
+        "id": "s0-x",
+        "zone": "field",
+        "power": 4,
+        "modifiers": [],
+        "state": "ready",
+        "lag": false,
+        "gears": [],
+        "cannotAttack": null,
+        "cannotAttackReason": null,
+        "goSolo": null
+       },
+       {
+        "id": "s0-j",
+        "zone": "legends",
+        "power": 8,
+        "modifiers": [],
+        "state": null,
+        "lag": false,
+        "gears": [],
+        "cannotAttack": null,
+        "cannotAttackReason": null,
+        "goSolo": null
+       }
+      ],
+      "legendsAway": [],
+      "eddies": {
+       "ready": 1,
+       "total": 1
+      },
+      "dice": {
+       "fixer": [],
+       "gig": []
+      }
+     },
+     {
+      "seat": 1,
+      "counts": {
+       "hand": 0,
+       "deck": 5,
+       "field": 1,
+       "legends": 0,
+       "eddies": 0,
+       "trash": 0,
+       "removed": 0
+      },
+      "payable": 0,
+      "readyLegends": 0,
+      "gigs": 0,
+      "streetCred": null,
+      "bodies": [
+       {
+        "id": "s1-a",
+        "zone": "field",
+        "power": 8,
+        "modifiers": [],
+        "state": "ready",
+        "lag": false,
+        "gears": [],
+        "cannotAttack": null,
+        "cannotAttackReason": null,
+        "goSolo": null
+       }
+      ],
+      "legendsAway": [],
+      "eddies": {
+       "ready": 0,
+       "total": 0
+      },
+      "dice": {
+       "fixer": [],
+       "gig": []
+      }
+     }
+    ],
+    "attack": {
+     "attacker": 8,
+     "target": 4,
+     "chosen": [],
+     "toSteal": null
+    }
+   },
+   "effects": {
+    "queue": [],
+    "resolving": {
+     "effect": 1,
+     "seat": 0,
+     "source": "s0-j",
+     "card": "jackie-welles-mama-s-favorite",
+     "line": 1,
+     "text": "If a friendly Unit would be defeated, you may pay 1 €$ to defeat this Legend instead. (Remove it from the game.)",
+     "next": "effects.0"
+    },
+    "suspended": null,
+    "replaced": [
+     {
+      "card": "s0-j",
+      "printed": "jackie-welles-mama-s-favorite",
+      "line": 1,
+      "text": "If a friendly Unit would be defeated, you may pay 1 €$ to defeat this Legend instead. (Remove it from the game.)",
+      "verb": "defeat",
+      "cards": [
+       "s0-x"
+      ],
+      "dice": [],
+      "applied": null
+     }
+    ],
+    "sights": []
+   },
+   "costs": [],
+   "cards": {
+    "emergency-atlus": {
+     "name": "Emergency Atlus",
+     "text": [
+      "\"Grab the policyholder, leave the rest for the city meatwagon.\""
+     ],
+     "keywords": [],
+     "keywordDefinitions": [],
+     "ram": {
+      "color": "Green",
+      "amount": 1
+     }
+    },
+    "jackie-welles-mama-s-favorite": {
+     "name": "Jackie Welles: Mama's Favorite",
+     "text": [
+      "{Go Solo} (Pay this Legend's cost to play it as a ready Unit. It can attack this turn. If it leaves the field, remove it from the game.)",
+      "If a friendly Unit would be defeated, you may pay 1 €$ to defeat this Legend instead. (Remove it from the game.)"
+     ],
+     "keywords": [
+      "go_solo"
+     ],
+     "keywordDefinitions": [
+      {
+       "id": "go_solo",
+       "name": "Go Solo",
+       "definition": "The {GO SOLO} keyword is shorthand for “Pay this Legend's cost to play it as a ready Unit. It can attack this turn. If it leaves the field, remove it from the game.”",
+       "rule": "11.29"
+      }
+     ],
+     "ram": {
+      "color": "Green",
+      "amount": 2
+     }
+    },
+    "rockn-rockerboy": {
+     "name": "Rockn' Rockerboy",
+     "text": [
+      "[Flavor] Scream your throat raw for something. Anything."
+     ],
+     "keywords": [],
+     "keywordDefinitions": [],
+     "ram": {
+      "color": "Yellow",
+      "amount": 1
+     }
+    }
+   },
+   "result": null,
+   "state": {
+    "turn": 3,
+    "firstPlayer": 1,
+    "activeSeat": 1,
+    "phase": "main",
+    "seats": [
+     {
+      "seat": 0,
+      "zones": {
+       "hand": [],
+       "deck": [
+        {
+         "id": "s0-deck-00",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s0-deck-01",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s0-deck-02",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s0-deck-03",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s0-deck-04",
+         "hidden": true,
+         "state": null
+        }
+       ],
+       "field": [
+        {
+         "id": "s0-x",
+         "card": "emergency-atlus",
+         "owner": 0,
+         "faceUp": true,
+         "state": "ready",
+         "lag": false,
+         "equippedTo": null
+        }
+       ],
+       "legends": [
+        {
+         "id": "s0-j",
+         "card": "jackie-welles-mama-s-favorite",
+         "owner": 0,
+         "faceUp": true,
+         "state": null,
+         "lag": false,
+         "equippedTo": null
+        }
+       ],
+       "eddies": [
+        {
+         "id": "s0-eddies-00",
+         "hidden": true,
+         "state": "ready"
+        }
+       ],
+       "trash": [],
+       "fixer": [],
+       "gig": [],
+       "removed": []
+      },
+      "soldThisTurn": null,
+      "calledThisTurn": null
+     },
+     {
+      "seat": 1,
+      "zones": {
+       "hand": [],
+       "deck": [
+        {
+         "id": "s1-deck-00",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s1-deck-01",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s1-deck-02",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s1-deck-03",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s1-deck-04",
+         "hidden": true,
+         "state": null
+        }
+       ],
+       "field": [
+        {
+         "id": "s1-a",
+         "card": "rockn-rockerboy",
+         "owner": 1,
+         "faceUp": true,
+         "state": "ready",
+         "lag": false,
+         "equippedTo": null
+        }
+       ],
+       "legends": [],
+       "eddies": [],
+       "trash": [],
+       "fixer": [],
+       "gig": [],
+       "removed": []
+      },
+      "soldThisTurn": null,
+      "calledThisTurn": null
+     }
+    ],
+    "request": {
+     "seat": 0,
+     "kind": "optional_effect"
+    },
+    "attack": {
+     "attacker": "s1-a",
+     "target": "s0-x",
+     "step": "fight",
+     "chosen": []
+    },
+    "emptyFixerTurns": 0,
+    "overtime": false,
+    "result": null,
+    "phaseStep": null,
+    "effects": {
+     "sequence": 1,
+     "pending": [],
+     "resolving": {
+      "effect": {
+       "id": 1,
+       "controller": 0,
+       "source": {
+        "id": "s0-j",
+        "card": "jackie-welles-mama-s-favorite",
+        "owner": 0,
+        "seat": 0,
+        "zone": "legends",
+        "faceUp": true,
+        "power": 8
+       },
+       "line": 1,
+       "trigger": null,
+       "node": null,
+       "bound": [
+        {
+         "at": "effects.0.condition.event.target",
+         "cards": [
+          "s0-x"
+         ],
+         "dice": [],
+         "seats": [],
+         "amount": null,
+         "option": null
+        }
+       ]
+      },
+      "next": "effects.0",
+      "done": []
+     },
+     "lasting": [],
+     "delayed": [],
+     "oncePerTurn": [],
+     "resolver": null,
+     "replaced": [
+      {
+       "card": "s0-j",
+       "line": 1,
+       "verb": "defeat",
+       "cards": [
+        "s0-x"
+       ],
+       "dice": [],
+       "applied": null
+      }
+     ],
+     "suspended": null
+    }
+   }
+  },
+  "jackie/defeat": {
+   "game": "cyberpunk_tcg",
+   "masked": true,
+   "viewer": 0,
+   "sequence": 5,
+   "turn": 3,
+   "phase": "main",
+   "firstPlayer": 1,
+   "activeSeat": 1,
+   "awaiting": null,
+   "legalActions": [],
+   "acts": null,
+   "legendCall": null,
+   "step": {
+    "kind": "imposed",
+    "step": "resolve_instruction",
+    "rules": [
+     "10.2",
+     "10.2.1",
+     "10.3.3",
+     "10.6",
+     "10.7"
+    ],
+    "seat": 0,
+    "revealed": {
+     "effect": 1,
+     "at": "effects.1",
+     "verb": "defeat",
+     "done": true,
+     "defeated": [
+      {
+       "card": "s0-j",
+       "zone": "removed",
+       "gears": [],
+       "seat": 0
+      }
+     ],
+     "pending": 0
+    },
+    "drawn": [],
+    "skipped": [],
+    "pending": []
+   },
+   "journalSteps": [],
+   "board": {
+    "seats": [
+     {
+      "seat": 0,
+      "counts": {
+       "hand": 0,
+       "deck": 5,
+       "field": 1,
+       "legends": 0,
+       "eddies": 1,
+       "trash": 0,
+       "removed": 1
+      },
+      "payable": 0,
+      "readyLegends": 0,
+      "gigs": 0,
+      "streetCred": null,
+      "bodies": [
+       {
+        "id": "s0-x",
+        "zone": "field",
+        "power": 4,
+        "modifiers": [],
+        "state": "ready",
+        "lag": false,
+        "gears": [],
+        "cannotAttack": null,
+        "cannotAttackReason": null,
+        "goSolo": null
+       }
+      ],
+      "legendsAway": [
+       {
+        "card": "s0-j",
+        "zone": "removed",
+        "text": "hors du jeu"
+       }
+      ],
+      "eddies": {
+       "ready": 0,
+       "total": 1
+      },
+      "dice": {
+       "fixer": [],
+       "gig": []
+      }
+     },
+     {
+      "seat": 1,
+      "counts": {
+       "hand": 0,
+       "deck": 5,
+       "field": 1,
+       "legends": 0,
+       "eddies": 0,
+       "trash": 0,
+       "removed": 0
+      },
+      "payable": 0,
+      "readyLegends": 0,
+      "gigs": 0,
+      "streetCred": null,
+      "bodies": [
+       {
+        "id": "s1-a",
+        "zone": "field",
+        "power": 8,
+        "modifiers": [],
+        "state": "ready",
+        "lag": false,
+        "gears": [],
+        "cannotAttack": null,
+        "cannotAttackReason": null,
+        "goSolo": null
+       }
+      ],
+      "legendsAway": [],
+      "eddies": {
+       "ready": 0,
+       "total": 0
+      },
+      "dice": {
+       "fixer": [],
+       "gig": []
+      }
+     }
+    ],
+    "attack": {
+     "attacker": 8,
+     "target": 4,
+     "chosen": [],
+     "toSteal": null
+    }
+   },
+   "effects": {
+    "queue": [],
+    "resolving": {
+     "effect": 1,
+     "seat": 0,
+     "source": "s0-j",
+     "card": "jackie-welles-mama-s-favorite",
+     "line": 1,
+     "text": "If a friendly Unit would be defeated, you may pay 1 €$ to defeat this Legend instead. (Remove it from the game.)",
+     "next": "effects.2"
+    },
+    "suspended": null,
+    "replaced": [
+     {
+      "card": "s0-j",
+      "printed": "jackie-welles-mama-s-favorite",
+      "line": 1,
+      "text": "If a friendly Unit would be defeated, you may pay 1 €$ to defeat this Legend instead. (Remove it from the game.)",
+      "verb": "defeat",
+      "cards": [
+       "s0-x"
+      ],
+      "dice": [],
+      "applied": null
+     }
+    ],
+    "sights": []
+   },
+   "costs": [],
+   "cards": {
+    "emergency-atlus": {
+     "name": "Emergency Atlus",
+     "text": [
+      "\"Grab the policyholder, leave the rest for the city meatwagon.\""
+     ],
+     "keywords": [],
+     "keywordDefinitions": [],
+     "ram": {
+      "color": "Green",
+      "amount": 1
+     }
+    },
+    "jackie-welles-mama-s-favorite": {
+     "name": "Jackie Welles: Mama's Favorite",
+     "text": [
+      "{Go Solo} (Pay this Legend's cost to play it as a ready Unit. It can attack this turn. If it leaves the field, remove it from the game.)",
+      "If a friendly Unit would be defeated, you may pay 1 €$ to defeat this Legend instead. (Remove it from the game.)"
+     ],
+     "keywords": [
+      "go_solo"
+     ],
+     "keywordDefinitions": [
+      {
+       "id": "go_solo",
+       "name": "Go Solo",
+       "definition": "The {GO SOLO} keyword is shorthand for “Pay this Legend's cost to play it as a ready Unit. It can attack this turn. If it leaves the field, remove it from the game.”",
+       "rule": "11.29"
+      }
+     ],
+     "ram": {
+      "color": "Green",
+      "amount": 2
+     }
+    },
+    "rockn-rockerboy": {
+     "name": "Rockn' Rockerboy",
+     "text": [
+      "[Flavor] Scream your throat raw for something. Anything."
+     ],
+     "keywords": [],
+     "keywordDefinitions": [],
+     "ram": {
+      "color": "Yellow",
+      "amount": 1
+     }
+    }
+   },
+   "result": null,
+   "state": {
+    "turn": 3,
+    "firstPlayer": 1,
+    "activeSeat": 1,
+    "phase": "main",
+    "seats": [
+     {
+      "seat": 0,
+      "zones": {
+       "hand": [],
+       "deck": [
+        {
+         "id": "s0-deck-00",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s0-deck-01",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s0-deck-02",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s0-deck-03",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s0-deck-04",
+         "hidden": true,
+         "state": null
+        }
+       ],
+       "field": [
+        {
+         "id": "s0-x",
+         "card": "emergency-atlus",
+         "owner": 0,
+         "faceUp": true,
+         "state": "ready",
+         "lag": false,
+         "equippedTo": null
+        }
+       ],
+       "legends": [],
+       "eddies": [
+        {
+         "id": "s0-eddies-00",
+         "hidden": true,
+         "state": "spent"
+        }
+       ],
+       "trash": [],
+       "fixer": [],
+       "gig": [],
+       "removed": [
+        {
+         "id": "s0-j",
+         "card": "jackie-welles-mama-s-favorite",
+         "owner": 0,
+         "faceUp": true,
+         "state": null,
+         "lag": false,
+         "equippedTo": null
+        }
+       ]
+      },
+      "soldThisTurn": null,
+      "calledThisTurn": null
+     },
+     {
+      "seat": 1,
+      "zones": {
+       "hand": [],
+       "deck": [
+        {
+         "id": "s1-deck-00",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s1-deck-01",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s1-deck-02",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s1-deck-03",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s1-deck-04",
+         "hidden": true,
+         "state": null
+        }
+       ],
+       "field": [
+        {
+         "id": "s1-a",
+         "card": "rockn-rockerboy",
+         "owner": 1,
+         "faceUp": true,
+         "state": "ready",
+         "lag": false,
+         "equippedTo": null
+        }
+       ],
+       "legends": [],
+       "eddies": [],
+       "trash": [],
+       "fixer": [],
+       "gig": [],
+       "removed": []
+      },
+      "soldThisTurn": null,
+      "calledThisTurn": null
+     }
+    ],
+    "request": null,
+    "attack": {
+     "attacker": "s1-a",
+     "target": "s0-x",
+     "step": "fight",
+     "chosen": []
+    },
+    "emptyFixerTurns": 0,
+    "overtime": false,
+    "result": null,
+    "phaseStep": null,
+    "effects": {
+     "sequence": 1,
+     "pending": [],
+     "resolving": {
+      "effect": {
+       "id": 1,
+       "controller": 0,
+       "source": {
+        "id": "s0-j",
+        "card": "jackie-welles-mama-s-favorite",
+        "owner": 0,
+        "seat": 0,
+        "zone": "legends",
+        "faceUp": true,
+        "power": 8
+       },
+       "line": 1,
+       "trigger": null,
+       "node": null,
+       "bound": [
+        {
+         "at": "effects.0.condition.event.target",
+         "cards": [
+          "s0-x"
+         ],
+         "dice": [],
+         "seats": [],
+         "amount": null,
+         "option": null
+        }
+       ]
+      },
+      "next": "effects.2",
+      "done": [
+       {
+        "at": "effects.0.modality",
+        "cards": [],
+        "dice": [],
+        "seats": [],
+        "amount": null,
+        "option": null
+       },
+       {
+        "at": "effects.0",
+        "cards": [
+         "s0-eddies-00"
+        ],
+        "dice": [],
+        "seats": [],
+        "amount": 1,
+        "option": null
+       },
+       {
+        "at": "effects.1",
+        "cards": [
+         "s0-j"
+        ],
+        "dice": [],
+        "seats": [],
+        "amount": null,
+        "option": null
+       }
+      ]
+     },
+     "lasting": [],
+     "delayed": [],
+     "oncePerTurn": [],
+     "resolver": null,
+     "replaced": [
+      {
+       "card": "s0-j",
+       "line": 1,
+       "verb": "defeat",
+       "cards": [
+        "s0-x"
+       ],
+       "dice": [],
+       "applied": null
+      }
+     ],
+     "suspended": null
+    }
+   }
+  },
+  "jackie/settled": {
+   "game": "cyberpunk_tcg",
+   "masked": true,
+   "viewer": 0,
+   "sequence": 7,
+   "turn": 3,
+   "phase": "main",
+   "firstPlayer": 1,
+   "activeSeat": 1,
+   "awaiting": {
+    "seat": 1,
+    "kind": "main_phase",
+    "label": "Main Phase · à l'adversaire",
+    "rule": "8.10"
+   },
+   "legalActions": [],
+   "acts": null,
+   "legendCall": null,
+   "step": {
+    "kind": "imposed",
+    "step": "fight",
+    "rules": [
+     "9.16",
+     "11.4",
+     "11.6",
+     "9.17",
+     "9.24"
+    ],
+    "seat": 1,
+    "revealed": {
+     "defeated": [],
+     "replaced": [
+      {
+       "verb": "defeat",
+       "seat": 0,
+       "cards": [
+        "s0-x"
+       ],
+       "dice": []
+      }
+     ]
+    },
+    "fought": {
+     "attacker": "s1-a",
+     "target": "s0-x"
+    },
+    "skipped": [],
+    "pending": []
+   },
+   "journalSteps": [],
+   "board": {
+    "seats": [
+     {
+      "seat": 0,
+      "counts": {
+       "hand": 0,
+       "deck": 5,
+       "field": 1,
+       "legends": 0,
+       "eddies": 1,
+       "trash": 0,
+       "removed": 1
+      },
+      "payable": 0,
+      "readyLegends": 0,
+      "gigs": 0,
+      "streetCred": null,
+      "bodies": [
+       {
+        "id": "s0-x",
+        "zone": "field",
+        "power": 4,
+        "modifiers": [],
+        "state": "ready",
+        "lag": false,
+        "gears": [],
+        "cannotAttack": null,
+        "cannotAttackReason": null,
+        "goSolo": null
+       }
+      ],
+      "legendsAway": [
+       {
+        "card": "s0-j",
+        "zone": "removed",
+        "text": "hors du jeu"
+       }
+      ],
+      "eddies": {
+       "ready": 0,
+       "total": 1
+      },
+      "dice": {
+       "fixer": [],
+       "gig": []
+      }
+     },
+     {
+      "seat": 1,
+      "counts": {
+       "hand": 0,
+       "deck": 5,
+       "field": 1,
+       "legends": 0,
+       "eddies": 0,
+       "trash": 0,
+       "removed": 0
+      },
+      "payable": 0,
+      "readyLegends": 0,
+      "gigs": 0,
+      "streetCred": null,
+      "bodies": [
+       {
+        "id": "s1-a",
+        "zone": "field",
+        "power": 8,
+        "modifiers": [],
+        "state": "ready",
+        "lag": false,
+        "gears": [],
+        "cannotAttack": null,
+        "cannotAttackReason": null,
+        "goSolo": null
+       }
+      ],
+      "legendsAway": [],
+      "eddies": {
+       "ready": 0,
+       "total": 0
+      },
+      "dice": {
+       "fixer": [],
+       "gig": []
+      }
+     }
+    ],
+    "attack": null
+   },
+   "effects": {
+    "queue": [],
+    "resolving": null,
+    "suspended": null,
+    "replaced": [],
+    "sights": []
+   },
+   "costs": [],
+   "cards": {
+    "emergency-atlus": {
+     "name": "Emergency Atlus",
+     "text": [
+      "\"Grab the policyholder, leave the rest for the city meatwagon.\""
+     ],
+     "keywords": [],
+     "keywordDefinitions": [],
+     "ram": {
+      "color": "Green",
+      "amount": 1
+     }
+    },
+    "jackie-welles-mama-s-favorite": {
+     "name": "Jackie Welles: Mama's Favorite",
+     "text": [
+      "{Go Solo} (Pay this Legend's cost to play it as a ready Unit. It can attack this turn. If it leaves the field, remove it from the game.)",
+      "If a friendly Unit would be defeated, you may pay 1 €$ to defeat this Legend instead. (Remove it from the game.)"
+     ],
+     "keywords": [
+      "go_solo"
+     ],
+     "keywordDefinitions": [
+      {
+       "id": "go_solo",
+       "name": "Go Solo",
+       "definition": "The {GO SOLO} keyword is shorthand for “Pay this Legend's cost to play it as a ready Unit. It can attack this turn. If it leaves the field, remove it from the game.”",
+       "rule": "11.29"
+      }
+     ],
+     "ram": {
+      "color": "Green",
+      "amount": 2
+     }
+    },
+    "rockn-rockerboy": {
+     "name": "Rockn' Rockerboy",
+     "text": [
+      "[Flavor] Scream your throat raw for something. Anything."
+     ],
+     "keywords": [],
+     "keywordDefinitions": [],
+     "ram": {
+      "color": "Yellow",
+      "amount": 1
+     }
+    }
+   },
+   "result": null,
+   "state": {
+    "turn": 3,
+    "firstPlayer": 1,
+    "activeSeat": 1,
+    "phase": "main",
+    "seats": [
+     {
+      "seat": 0,
+      "zones": {
+       "hand": [],
+       "deck": [
+        {
+         "id": "s0-deck-00",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s0-deck-01",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s0-deck-02",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s0-deck-03",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s0-deck-04",
+         "hidden": true,
+         "state": null
+        }
+       ],
+       "field": [
+        {
+         "id": "s0-x",
+         "card": "emergency-atlus",
+         "owner": 0,
+         "faceUp": true,
+         "state": "ready",
+         "lag": false,
+         "equippedTo": null
+        }
+       ],
+       "legends": [],
+       "eddies": [
+        {
+         "id": "s0-eddies-00",
+         "hidden": true,
+         "state": "spent"
+        }
+       ],
+       "trash": [],
+       "fixer": [],
+       "gig": [],
+       "removed": [
+        {
+         "id": "s0-j",
+         "card": "jackie-welles-mama-s-favorite",
+         "owner": 0,
+         "faceUp": true,
+         "state": null,
+         "lag": false,
+         "equippedTo": null
+        }
+       ]
+      },
+      "soldThisTurn": null,
+      "calledThisTurn": null
+     },
+     {
+      "seat": 1,
+      "zones": {
+       "hand": [],
+       "deck": [
+        {
+         "id": "s1-deck-00",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s1-deck-01",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s1-deck-02",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s1-deck-03",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s1-deck-04",
+         "hidden": true,
+         "state": null
+        }
+       ],
+       "field": [
+        {
+         "id": "s1-a",
+         "card": "rockn-rockerboy",
+         "owner": 1,
+         "faceUp": true,
+         "state": "ready",
+         "lag": false,
+         "equippedTo": null
+        }
+       ],
+       "legends": [],
+       "eddies": [],
+       "trash": [],
+       "fixer": [],
+       "gig": [],
+       "removed": []
+      },
+      "soldThisTurn": null,
+      "calledThisTurn": null
+     }
+    ],
+    "request": {
+     "seat": 1,
+     "kind": "main_phase"
+    },
+    "attack": null,
+    "emptyFixerTurns": 0,
+    "overtime": false,
+    "result": null,
+    "phaseStep": null,
+    "effects": {
+     "sequence": 1,
+     "pending": [],
+     "resolving": null,
+     "lasting": [],
+     "delayed": [],
+     "oncePerTurn": [],
+     "resolver": null,
+     "replaced": [],
+     "suspended": null
+    }
+   }
+  },
+  "jackie-declined/settled": {
+   "game": "cyberpunk_tcg",
+   "masked": true,
+   "viewer": 0,
+   "sequence": 6,
+   "turn": 3,
+   "phase": "main",
+   "firstPlayer": 1,
+   "activeSeat": 1,
+   "awaiting": {
+    "seat": 1,
+    "kind": "main_phase",
+    "label": "Main Phase · à l'adversaire",
+    "rule": "8.10"
+   },
+   "legalActions": [],
+   "acts": null,
+   "legendCall": null,
+   "step": {
+    "kind": "imposed",
+    "step": "fight",
+    "rules": [
+     "9.16",
+     "11.4",
+     "11.6",
+     "9.17",
+     "9.24"
+    ],
+    "seat": 1,
+    "revealed": {
+     "defeated": [
+      {
+       "card": "s0-x",
+       "zone": "trash",
+       "gears": []
+      }
+     ],
+     "replaced": []
+    },
+    "fought": {
+     "attacker": "s1-a",
+     "target": "s0-x"
+    },
+    "skipped": [],
+    "pending": []
+   },
+   "journalSteps": [],
+   "board": {
+    "seats": [
+     {
+      "seat": 0,
+      "counts": {
+       "hand": 0,
+       "deck": 5,
+       "field": 0,
+       "legends": 1,
+       "eddies": 1,
+       "trash": 1,
+       "removed": 0
+      },
+      "payable": 1,
+      "readyLegends": 0,
+      "gigs": 0,
+      "streetCred": null,
+      "bodies": [
+       {
+        "id": "s0-j",
+        "zone": "legends",
+        "power": 8,
+        "modifiers": [],
+        "state": null,
+        "lag": false,
+        "gears": [],
+        "cannotAttack": null,
+        "cannotAttackReason": null,
+        "goSolo": null
+       }
+      ],
+      "legendsAway": [],
+      "eddies": {
+       "ready": 1,
+       "total": 1
+      },
+      "dice": {
+       "fixer": [],
+       "gig": []
+      }
+     },
+     {
+      "seat": 1,
+      "counts": {
+       "hand": 0,
+       "deck": 5,
+       "field": 1,
+       "legends": 0,
+       "eddies": 0,
+       "trash": 0,
+       "removed": 0
+      },
+      "payable": 0,
+      "readyLegends": 0,
+      "gigs": 0,
+      "streetCred": null,
+      "bodies": [
+       {
+        "id": "s1-a",
+        "zone": "field",
+        "power": 8,
+        "modifiers": [],
+        "state": "ready",
+        "lag": false,
+        "gears": [],
+        "cannotAttack": null,
+        "cannotAttackReason": null,
+        "goSolo": null
+       }
+      ],
+      "legendsAway": [],
+      "eddies": {
+       "ready": 0,
+       "total": 0
+      },
+      "dice": {
+       "fixer": [],
+       "gig": []
+      }
+     }
+    ],
+    "attack": null
+   },
+   "effects": {
+    "queue": [],
+    "resolving": null,
+    "suspended": null,
+    "replaced": [],
+    "sights": []
+   },
+   "costs": [],
+   "cards": {
+    "emergency-atlus": {
+     "name": "Emergency Atlus",
+     "text": [
+      "\"Grab the policyholder, leave the rest for the city meatwagon.\""
+     ],
+     "keywords": [],
+     "keywordDefinitions": [],
+     "ram": {
+      "color": "Green",
+      "amount": 1
+     }
+    },
+    "jackie-welles-mama-s-favorite": {
+     "name": "Jackie Welles: Mama's Favorite",
+     "text": [
+      "{Go Solo} (Pay this Legend's cost to play it as a ready Unit. It can attack this turn. If it leaves the field, remove it from the game.)",
+      "If a friendly Unit would be defeated, you may pay 1 €$ to defeat this Legend instead. (Remove it from the game.)"
+     ],
+     "keywords": [
+      "go_solo"
+     ],
+     "keywordDefinitions": [
+      {
+       "id": "go_solo",
+       "name": "Go Solo",
+       "definition": "The {GO SOLO} keyword is shorthand for “Pay this Legend's cost to play it as a ready Unit. It can attack this turn. If it leaves the field, remove it from the game.”",
+       "rule": "11.29"
+      }
+     ],
+     "ram": {
+      "color": "Green",
+      "amount": 2
+     }
+    },
+    "rockn-rockerboy": {
+     "name": "Rockn' Rockerboy",
+     "text": [
+      "[Flavor] Scream your throat raw for something. Anything."
+     ],
+     "keywords": [],
+     "keywordDefinitions": [],
+     "ram": {
+      "color": "Yellow",
+      "amount": 1
+     }
+    }
+   },
+   "result": null,
+   "state": {
+    "turn": 3,
+    "firstPlayer": 1,
+    "activeSeat": 1,
+    "phase": "main",
+    "seats": [
+     {
+      "seat": 0,
+      "zones": {
+       "hand": [],
+       "deck": [
+        {
+         "id": "s0-deck-00",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s0-deck-01",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s0-deck-02",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s0-deck-03",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s0-deck-04",
+         "hidden": true,
+         "state": null
+        }
+       ],
+       "field": [],
+       "legends": [
+        {
+         "id": "s0-j",
+         "card": "jackie-welles-mama-s-favorite",
+         "owner": 0,
+         "faceUp": true,
+         "state": null,
+         "lag": false,
+         "equippedTo": null
+        }
+       ],
+       "eddies": [
+        {
+         "id": "s0-eddies-00",
+         "hidden": true,
+         "state": "ready"
+        }
+       ],
+       "trash": [
+        {
+         "id": "s0-x",
+         "card": "emergency-atlus",
+         "owner": 0,
+         "faceUp": true,
+         "state": null,
+         "lag": false,
+         "equippedTo": null
+        }
+       ],
+       "fixer": [],
+       "gig": [],
+       "removed": []
+      },
+      "soldThisTurn": null,
+      "calledThisTurn": null
+     },
+     {
+      "seat": 1,
+      "zones": {
+       "hand": [],
+       "deck": [
+        {
+         "id": "s1-deck-00",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s1-deck-01",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s1-deck-02",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s1-deck-03",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s1-deck-04",
+         "hidden": true,
+         "state": null
+        }
+       ],
+       "field": [
+        {
+         "id": "s1-a",
+         "card": "rockn-rockerboy",
+         "owner": 1,
+         "faceUp": true,
+         "state": "ready",
+         "lag": false,
+         "equippedTo": null
+        }
+       ],
+       "legends": [],
+       "eddies": [],
+       "trash": [],
+       "fixer": [],
+       "gig": [],
+       "removed": []
+      },
+      "soldThisTurn": null,
+      "calledThisTurn": null
+     }
+    ],
+    "request": {
+     "seat": 1,
+     "kind": "main_phase"
+    },
+    "attack": null,
+    "emptyFixerTurns": 0,
+    "overtime": false,
+    "result": null,
+    "phaseStep": null,
+    "effects": {
+     "sequence": 1,
+     "pending": [],
+     "resolving": null,
+     "lasting": [],
+     "delayed": [],
+     "oncePerTurn": [],
+     "resolver": null,
+     "replaced": [],
+     "suspended": null
+    }
+   }
+  },
+  "deadman/order": {
+   "game": "cyberpunk_tcg",
+   "masked": true,
+   "viewer": 0,
+   "sequence": 1,
+   "turn": 3,
+   "phase": "main",
+   "firstPlayer": 1,
+   "activeSeat": 1,
+   "awaiting": {
+    "seat": 0,
+    "kind": "order_replacements",
+    "label": "Choisissez le remplacement à appliquer",
+    "rule": "10.28.1",
+    "effect": null
+   },
+   "legalActions": [
+    {
+     "id": "apply_replacement:r0",
+     "kind": "apply_replacement",
+     "label": "Appliquer ce remplacement",
+     "rule": "10.28.1",
+     "designates": [
+      "r0"
+     ],
+     "cost": null,
+     "gain": null
+    },
+    {
+     "id": "apply_replacement:r1",
+     "kind": "apply_replacement",
+     "label": "Appliquer ce remplacement",
+     "rule": "10.28.1",
+     "designates": [
+      "r1"
+     ],
+     "cost": null,
+     "gain": null
+    }
+   ],
+   "acts": null,
+   "legendCall": null,
+   "step": {
+    "kind": "imposed",
+    "step": "fight",
+    "rules": [
+     "9.16",
+     "11.4",
+     "11.6",
+     "9.17",
+     "9.24"
+    ],
+    "seat": 1,
+    "revealed": {
+     "powers": {
+      "attacker": 8,
+      "defender": 6
+     },
+     "losers": [
+      "s0-x"
+     ],
+     "defeated": [],
+     "replacement": {
+      "controller": 0,
+      "request": "order_replacements",
+      "action": {
+       "verb": "defeat",
+       "seat": 0,
+       "cards": [
+        "s0-x"
+       ],
+       "dice": []
+      },
+      "replacements": [
+       {
+        "card": "s0-g",
+        "line": 1,
+        "verb": "defeat",
+        "cards": [
+         "s0-x"
+        ],
+        "dice": [],
+        "applied": null
+       },
+       {
+        "card": "s0-h",
+        "line": 1,
+        "verb": "defeat",
+        "cards": [
+         "s0-x"
+        ],
+        "dice": [],
+        "applied": null
+       }
+      ]
+     }
+    },
+    "fought": {
+     "attacker": "s1-a",
+     "target": "s0-x"
+    },
+    "skipped": [],
+    "pending": []
+   },
+   "journalSteps": [],
+   "board": {
+    "seats": [
+     {
+      "seat": 0,
+      "counts": {
+       "hand": 0,
+       "deck": 5,
+       "field": 3,
+       "legends": 0,
+       "eddies": 0,
+       "trash": 0,
+       "removed": 0
+      },
+      "payable": 0,
+      "readyLegends": 0,
+      "gigs": 0,
+      "streetCred": null,
+      "bodies": [
+       {
+        "id": "s0-x",
+        "zone": "field",
+        "power": 6,
+        "modifiers": [],
+        "state": "ready",
+        "lag": false,
+        "gears": [
+         "s0-g",
+         "s0-h"
+        ],
+        "cannotAttack": null,
+        "cannotAttackReason": null,
+        "goSolo": null
+       }
+      ],
+      "legendsAway": [],
+      "eddies": {
+       "ready": 0,
+       "total": 0
+      },
+      "dice": {
+       "fixer": [],
+       "gig": []
+      }
+     },
+     {
+      "seat": 1,
+      "counts": {
+       "hand": 0,
+       "deck": 5,
+       "field": 1,
+       "legends": 0,
+       "eddies": 0,
+       "trash": 0,
+       "removed": 0
+      },
+      "payable": 0,
+      "readyLegends": 0,
+      "gigs": 0,
+      "streetCred": null,
+      "bodies": [
+       {
+        "id": "s1-a",
+        "zone": "field",
+        "power": 8,
+        "modifiers": [],
+        "state": "ready",
+        "lag": false,
+        "gears": [],
+        "cannotAttack": null,
+        "cannotAttackReason": null,
+        "goSolo": null
+       }
+      ],
+      "legendsAway": [],
+      "eddies": {
+       "ready": 0,
+       "total": 0
+      },
+      "dice": {
+       "fixer": [],
+       "gig": []
+      }
+     }
+    ],
+    "attack": {
+     "attacker": 8,
+     "target": 6,
+     "chosen": [],
+     "toSteal": null
+    }
+   },
+   "effects": {
+    "queue": [],
+    "resolving": null,
+    "suspended": null,
+    "replaced": [
+     {
+      "card": "s0-g",
+      "printed": "deadman-transmitter",
+      "line": 1,
+      "text": "If this Unit would be defeated, defeat its \"DEADMAN TRANSMITTER\" instead.",
+      "verb": "defeat",
+      "cards": [
+       "s0-x"
+      ],
+      "dice": [],
+      "applied": null
+     },
+     {
+      "card": "s0-h",
+      "printed": "deadman-transmitter",
+      "line": 1,
+      "text": "If this Unit would be defeated, defeat its \"DEADMAN TRANSMITTER\" instead.",
+      "verb": "defeat",
+      "cards": [
+       "s0-x"
+      ],
+      "dice": [],
+      "applied": null
+     }
+    ],
+    "sights": []
+   },
+   "costs": [],
+   "cards": {
+    "deadman-transmitter": {
+     "name": "Deadman Transmitter",
+     "text": [
+      "(Equip to a friendly Unit or face-up Legend.)",
+      "If this Unit would be defeated, defeat its \"DEADMAN TRANSMITTER\" instead."
+     ],
+     "keywords": [],
+     "keywordDefinitions": [],
+     "ram": {
+      "color": "Red",
+      "amount": 3
+     }
+    },
+    "emergency-atlus": {
+     "name": "Emergency Atlus",
+     "text": [
+      "\"Grab the policyholder, leave the rest for the city meatwagon.\""
+     ],
+     "keywords": [],
+     "keywordDefinitions": [],
+     "ram": {
+      "color": "Green",
+      "amount": 1
+     }
+    },
+    "rockn-rockerboy": {
+     "name": "Rockn' Rockerboy",
+     "text": [
+      "[Flavor] Scream your throat raw for something. Anything."
+     ],
+     "keywords": [],
+     "keywordDefinitions": [],
+     "ram": {
+      "color": "Yellow",
+      "amount": 1
+     }
+    }
+   },
+   "result": null,
+   "state": {
+    "turn": 3,
+    "firstPlayer": 1,
+    "activeSeat": 1,
+    "phase": "main",
+    "seats": [
+     {
+      "seat": 0,
+      "zones": {
+       "hand": [],
+       "deck": [
+        {
+         "id": "s0-deck-00",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s0-deck-01",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s0-deck-02",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s0-deck-03",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s0-deck-04",
+         "hidden": true,
+         "state": null
+        }
+       ],
+       "field": [
+        {
+         "id": "s0-x",
+         "card": "emergency-atlus",
+         "owner": 0,
+         "faceUp": true,
+         "state": "ready",
+         "lag": false,
+         "equippedTo": null
+        },
+        {
+         "id": "s0-g",
+         "card": "deadman-transmitter",
+         "owner": 0,
+         "faceUp": true,
+         "state": null,
+         "lag": false,
+         "equippedTo": "s0-x"
+        },
+        {
+         "id": "s0-h",
+         "card": "deadman-transmitter",
+         "owner": 0,
+         "faceUp": true,
+         "state": null,
+         "lag": false,
+         "equippedTo": "s0-x"
+        }
+       ],
+       "legends": [],
+       "eddies": [],
+       "trash": [],
+       "fixer": [],
+       "gig": [],
+       "removed": []
+      },
+      "soldThisTurn": null,
+      "calledThisTurn": null
+     },
+     {
+      "seat": 1,
+      "zones": {
+       "hand": [],
+       "deck": [
+        {
+         "id": "s1-deck-00",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s1-deck-01",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s1-deck-02",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s1-deck-03",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s1-deck-04",
+         "hidden": true,
+         "state": null
+        }
+       ],
+       "field": [
+        {
+         "id": "s1-a",
+         "card": "rockn-rockerboy",
+         "owner": 1,
+         "faceUp": true,
+         "state": "ready",
+         "lag": false,
+         "equippedTo": null
+        }
+       ],
+       "legends": [],
+       "eddies": [],
+       "trash": [],
+       "fixer": [],
+       "gig": [],
+       "removed": []
+      },
+      "soldThisTurn": null,
+      "calledThisTurn": null
+     }
+    ],
+    "request": {
+     "seat": 0,
+     "kind": "order_replacements"
+    },
+    "attack": {
+     "attacker": "s1-a",
+     "target": "s0-x",
+     "step": "fight",
+     "chosen": []
+    },
+    "emptyFixerTurns": 0,
+    "overtime": false,
+    "result": null,
+    "phaseStep": null,
+    "effects": {
+     "sequence": 0,
+     "pending": [],
+     "resolving": null,
+     "lasting": [],
+     "delayed": [],
+     "oncePerTurn": [],
+     "resolver": null,
+     "replaced": [
+      {
+       "card": "s0-g",
+       "line": 1,
+       "verb": "defeat",
+       "cards": [
+        "s0-x"
+       ],
+       "dice": [],
+       "applied": null
+      },
+      {
+       "card": "s0-h",
+       "line": 1,
+       "verb": "defeat",
+       "cards": [
+        "s0-x"
+       ],
+       "dice": [],
+       "applied": null
+      }
+     ],
+     "suspended": null
+    }
+   }
+  },
+  "deadman/settled": {
+   "game": "cyberpunk_tcg",
+   "masked": true,
+   "viewer": 0,
+   "sequence": 6,
+   "turn": 3,
+   "phase": "main",
+   "firstPlayer": 1,
+   "activeSeat": 1,
+   "awaiting": {
+    "seat": 1,
+    "kind": "main_phase",
+    "label": "Main Phase · à l'adversaire",
+    "rule": "8.10"
+   },
+   "legalActions": [],
+   "acts": null,
+   "legendCall": null,
+   "step": {
+    "kind": "imposed",
+    "step": "fight",
+    "rules": [
+     "9.16",
+     "11.4",
+     "11.6",
+     "9.17",
+     "9.24"
+    ],
+    "seat": 1,
+    "revealed": {
+     "defeated": [],
+     "replaced": [
+      {
+       "verb": "defeat",
+       "seat": 0,
+       "cards": [
+        "s0-x"
+       ],
+       "dice": []
+      }
+     ]
+    },
+    "fought": {
+     "attacker": "s1-a",
+     "target": "s0-x"
+    },
+    "skipped": [],
+    "pending": []
+   },
+   "journalSteps": [],
+   "board": {
+    "seats": [
+     {
+      "seat": 0,
+      "counts": {
+       "hand": 0,
+       "deck": 5,
+       "field": 2,
+       "legends": 0,
+       "eddies": 0,
+       "trash": 1,
+       "removed": 0
+      },
+      "payable": 0,
+      "readyLegends": 0,
+      "gigs": 0,
+      "streetCred": null,
+      "bodies": [
+       {
+        "id": "s0-x",
+        "zone": "field",
+        "power": 5,
+        "modifiers": [],
+        "state": "ready",
+        "lag": false,
+        "gears": [
+         "s0-g"
+        ],
+        "cannotAttack": null,
+        "cannotAttackReason": null,
+        "goSolo": null
+       }
+      ],
+      "legendsAway": [],
+      "eddies": {
+       "ready": 0,
+       "total": 0
+      },
+      "dice": {
+       "fixer": [],
+       "gig": []
+      }
+     },
+     {
+      "seat": 1,
+      "counts": {
+       "hand": 0,
+       "deck": 5,
+       "field": 1,
+       "legends": 0,
+       "eddies": 0,
+       "trash": 0,
+       "removed": 0
+      },
+      "payable": 0,
+      "readyLegends": 0,
+      "gigs": 0,
+      "streetCred": null,
+      "bodies": [
+       {
+        "id": "s1-a",
+        "zone": "field",
+        "power": 8,
+        "modifiers": [],
+        "state": "ready",
+        "lag": false,
+        "gears": [],
+        "cannotAttack": null,
+        "cannotAttackReason": null,
+        "goSolo": null
+       }
+      ],
+      "legendsAway": [],
+      "eddies": {
+       "ready": 0,
+       "total": 0
+      },
+      "dice": {
+       "fixer": [],
+       "gig": []
+      }
+     }
+    ],
+    "attack": null
+   },
+   "effects": {
+    "queue": [],
+    "resolving": null,
+    "suspended": null,
+    "replaced": [],
+    "sights": []
+   },
+   "costs": [],
+   "cards": {
+    "deadman-transmitter": {
+     "name": "Deadman Transmitter",
+     "text": [
+      "(Equip to a friendly Unit or face-up Legend.)",
+      "If this Unit would be defeated, defeat its \"DEADMAN TRANSMITTER\" instead."
+     ],
+     "keywords": [],
+     "keywordDefinitions": [],
+     "ram": {
+      "color": "Red",
+      "amount": 3
+     }
+    },
+    "emergency-atlus": {
+     "name": "Emergency Atlus",
+     "text": [
+      "\"Grab the policyholder, leave the rest for the city meatwagon.\""
+     ],
+     "keywords": [],
+     "keywordDefinitions": [],
+     "ram": {
+      "color": "Green",
+      "amount": 1
+     }
+    },
+    "rockn-rockerboy": {
+     "name": "Rockn' Rockerboy",
+     "text": [
+      "[Flavor] Scream your throat raw for something. Anything."
+     ],
+     "keywords": [],
+     "keywordDefinitions": [],
+     "ram": {
+      "color": "Yellow",
+      "amount": 1
+     }
+    }
+   },
+   "result": null,
+   "state": {
+    "turn": 3,
+    "firstPlayer": 1,
+    "activeSeat": 1,
+    "phase": "main",
+    "seats": [
+     {
+      "seat": 0,
+      "zones": {
+       "hand": [],
+       "deck": [
+        {
+         "id": "s0-deck-00",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s0-deck-01",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s0-deck-02",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s0-deck-03",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s0-deck-04",
+         "hidden": true,
+         "state": null
+        }
+       ],
+       "field": [
+        {
+         "id": "s0-x",
+         "card": "emergency-atlus",
+         "owner": 0,
+         "faceUp": true,
+         "state": "ready",
+         "lag": false,
+         "equippedTo": null
+        },
+        {
+         "id": "s0-g",
+         "card": "deadman-transmitter",
+         "owner": 0,
+         "faceUp": true,
+         "state": null,
+         "lag": false,
+         "equippedTo": "s0-x"
+        }
+       ],
+       "legends": [],
+       "eddies": [],
+       "trash": [
+        {
+         "id": "s0-h",
+         "card": "deadman-transmitter",
+         "owner": 0,
+         "faceUp": true,
+         "state": null,
+         "lag": false,
+         "equippedTo": null
+        }
+       ],
+       "fixer": [],
+       "gig": [],
+       "removed": []
+      },
+      "soldThisTurn": null,
+      "calledThisTurn": null
+     },
+     {
+      "seat": 1,
+      "zones": {
+       "hand": [],
+       "deck": [
+        {
+         "id": "s1-deck-00",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s1-deck-01",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s1-deck-02",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s1-deck-03",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s1-deck-04",
+         "hidden": true,
+         "state": null
+        }
+       ],
+       "field": [
+        {
+         "id": "s1-a",
+         "card": "rockn-rockerboy",
+         "owner": 1,
+         "faceUp": true,
+         "state": "ready",
+         "lag": false,
+         "equippedTo": null
+        }
+       ],
+       "legends": [],
+       "eddies": [],
+       "trash": [],
+       "fixer": [],
+       "gig": [],
+       "removed": []
+      },
+      "soldThisTurn": null,
+      "calledThisTurn": null
+     }
+    ],
+    "request": {
+     "seat": 1,
+     "kind": "main_phase"
+    },
+    "attack": null,
+    "emptyFixerTurns": 0,
+    "overtime": false,
+    "result": null,
+    "phaseStep": null,
+    "effects": {
+     "sequence": 1,
+     "pending": [],
+     "resolving": null,
+     "lasting": [],
+     "delayed": [],
+     "oncePerTurn": [],
+     "resolver": null,
+     "replaced": [],
+     "suspended": null
+    }
+   }
+  },
+  "adam/may": {
+   "game": "cyberpunk_tcg",
+   "masked": true,
+   "viewer": 0,
+   "sequence": 4,
+   "turn": 3,
+   "phase": "main",
+   "firstPlayer": 1,
+   "activeSeat": 1,
+   "awaiting": {
+    "seat": 0,
+    "kind": "optional_effect",
+    "label": "Appliquer l'effet ?",
+    "rule": "2.1.1",
+    "effect": {
+     "effect": 2,
+     "source": "s0-j",
+     "card": "jackie-welles-mama-s-favorite",
+     "line": 1,
+     "at": "effects.0.modality",
+     "text": "you may pay 1 €$",
+     "rule": "10.26",
+     "min": null,
+     "max": null
+    }
+   },
+   "legalActions": [
+    {
+     "id": "apply_effect",
+     "kind": "apply_effect",
+     "label": "Appliquer",
+     "rule": "2.1.1",
+     "designates": [],
+     "cost": 1,
+     "gain": null
+    },
+    {
+     "id": "decline_effect",
+     "kind": "decline_effect",
+     "label": "Ne pas appliquer",
+     "rule": "2.1.1",
+     "designates": [],
+     "cost": null,
+     "gain": null
+    }
+   ],
+   "acts": null,
+   "legendCall": null,
+   "step": {
+    "kind": "imposed",
+    "step": "ask_choice",
+    "rules": [
+     "2.1.1",
+     "10.31",
+     "10.31.2",
+     "10.31.3"
+    ],
+    "seat": 0,
+    "revealed": {
+     "effect": 2,
+     "at": "effects.0.modality",
+     "request": "optional_effect"
+    }
+   },
+   "journalSteps": [],
+   "board": {
+    "seats": [
+     {
+      "seat": 0,
+      "counts": {
+       "hand": 0,
+       "deck": 5,
+       "field": 1,
+       "legends": 1,
+       "eddies": 1,
+       "trash": 0,
+       "removed": 0
+      },
+      "payable": 1,
+      "readyLegends": 0,
+      "gigs": 0,
+      "streetCred": null,
+      "bodies": [
+       {
+        "id": "s0-x",
+        "zone": "field",
+        "power": 4,
+        "modifiers": [],
+        "state": "ready",
+        "lag": false,
+        "gears": [],
+        "cannotAttack": null,
+        "cannotAttackReason": null,
+        "goSolo": null
+       },
+       {
+        "id": "s0-j",
+        "zone": "legends",
+        "power": 8,
+        "modifiers": [],
+        "state": null,
+        "lag": false,
+        "gears": [],
+        "cannotAttack": null,
+        "cannotAttackReason": null,
+        "goSolo": null
+       }
+      ],
+      "legendsAway": [],
+      "eddies": {
+       "ready": 1,
+       "total": 1
+      },
+      "dice": {
+       "fixer": [],
+       "gig": []
+      }
+     },
+     {
+      "seat": 1,
+      "counts": {
+       "hand": 0,
+       "deck": 5,
+       "field": 2,
+       "legends": 0,
+       "eddies": 9,
+       "trash": 0,
+       "removed": 0
+      },
+      "payable": 0,
+      "readyLegends": 0,
+      "gigs": 0,
+      "streetCred": null,
+      "bodies": [
+       {
+        "id": "s1-y",
+        "zone": "field",
+        "power": 4,
+        "modifiers": [],
+        "state": "ready",
+        "lag": false,
+        "gears": [],
+        "cannotAttack": null,
+        "cannotAttackReason": null,
+        "goSolo": null
+       },
+       {
+        "id": "s1-h",
+        "zone": "field",
+        "power": 15,
+        "modifiers": [],
+        "state": "ready",
+        "lag": true,
+        "gears": [],
+        "cannotAttack": "9.3.1.1",
+        "cannotAttackReason": {
+         "cause": "lag",
+         "card": null,
+         "text": "LAG"
+        },
+        "goSolo": null
+       }
+      ],
+      "legendsAway": [],
+      "eddies": {
+       "ready": 0,
+       "total": 9
+      },
+      "dice": {
+       "fixer": [],
+       "gig": []
+      }
+     }
+    ],
+    "attack": null
+   },
+   "effects": {
+    "queue": [],
+    "resolving": {
+     "effect": 2,
+     "seat": 0,
+     "source": "s0-j",
+     "card": "jackie-welles-mama-s-favorite",
+     "line": 1,
+     "text": "If a friendly Unit would be defeated, you may pay 1 €$ to defeat this Legend instead. (Remove it from the game.)",
+     "next": "effects.0"
+    },
+    "suspended": {
+     "effect": 1,
+     "seat": 1,
+     "source": "s1-h",
+     "card": "adam-smasher-metal-over-meat",
+     "line": 0,
+     "text": "{Play} Defeat all other Units.",
+     "next": "effects.0"
+    },
+    "replaced": [
+     {
+      "card": "s0-j",
+      "printed": "jackie-welles-mama-s-favorite",
+      "line": 1,
+      "text": "If a friendly Unit would be defeated, you may pay 1 €$ to defeat this Legend instead. (Remove it from the game.)",
+      "verb": "defeat",
+      "cards": [
+       "s0-x"
+      ],
+      "dice": [],
+      "applied": null
+     }
+    ],
+    "sights": []
+   },
+   "costs": [],
+   "cards": {
+    "adam-smasher-metal-over-meat": {
+     "name": "Adam Smasher: Metal Over Meat",
+     "text": [
+      "{Play} Defeat all other Units."
+     ],
+     "keywords": [],
+     "keywordDefinitions": [],
+     "ram": {
+      "color": "Yellow",
+      "amount": 6
+     }
+    },
+    "emergency-atlus": {
+     "name": "Emergency Atlus",
+     "text": [
+      "\"Grab the policyholder, leave the rest for the city meatwagon.\""
+     ],
+     "keywords": [],
+     "keywordDefinitions": [],
+     "ram": {
+      "color": "Green",
+      "amount": 1
+     }
+    },
+    "jackie-welles-mama-s-favorite": {
+     "name": "Jackie Welles: Mama's Favorite",
+     "text": [
+      "{Go Solo} (Pay this Legend's cost to play it as a ready Unit. It can attack this turn. If it leaves the field, remove it from the game.)",
+      "If a friendly Unit would be defeated, you may pay 1 €$ to defeat this Legend instead. (Remove it from the game.)"
+     ],
+     "keywords": [
+      "go_solo"
+     ],
+     "keywordDefinitions": [
+      {
+       "id": "go_solo",
+       "name": "Go Solo",
+       "definition": "The {GO SOLO} keyword is shorthand for “Pay this Legend's cost to play it as a ready Unit. It can attack this turn. If it leaves the field, remove it from the game.”",
+       "rule": "11.29"
+      }
+     ],
+     "ram": {
+      "color": "Green",
+      "amount": 2
+     }
+    }
+   },
+   "result": null,
+   "state": {
+    "turn": 3,
+    "firstPlayer": 1,
+    "activeSeat": 1,
+    "phase": "main",
+    "seats": [
+     {
+      "seat": 0,
+      "zones": {
+       "hand": [],
+       "deck": [
+        {
+         "id": "s0-deck-00",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s0-deck-01",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s0-deck-02",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s0-deck-03",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s0-deck-04",
+         "hidden": true,
+         "state": null
+        }
+       ],
+       "field": [
+        {
+         "id": "s0-x",
+         "card": "emergency-atlus",
+         "owner": 0,
+         "faceUp": true,
+         "state": "ready",
+         "lag": false,
+         "equippedTo": null
+        }
+       ],
+       "legends": [
+        {
+         "id": "s0-j",
+         "card": "jackie-welles-mama-s-favorite",
+         "owner": 0,
+         "faceUp": true,
+         "state": null,
+         "lag": false,
+         "equippedTo": null
+        }
+       ],
+       "eddies": [
+        {
+         "id": "s0-eddies-00",
+         "hidden": true,
+         "state": "ready"
+        }
+       ],
+       "trash": [],
+       "fixer": [],
+       "gig": [],
+       "removed": []
+      },
+      "soldThisTurn": null,
+      "calledThisTurn": null
+     },
+     {
+      "seat": 1,
+      "zones": {
+       "hand": [],
+       "deck": [
+        {
+         "id": "s1-deck-00",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s1-deck-01",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s1-deck-02",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s1-deck-03",
+         "hidden": true,
+         "state": null
+        },
+        {
+         "id": "s1-deck-04",
+         "hidden": true,
+         "state": null
+        }
+       ],
+       "field": [
+        {
+         "id": "s1-y",
+         "card": "emergency-atlus",
+         "owner": 1,
+         "faceUp": true,
+         "state": "ready",
+         "lag": false,
+         "equippedTo": null
+        },
+        {
+         "id": "s1-h",
+         "card": "adam-smasher-metal-over-meat",
+         "owner": 1,
+         "faceUp": true,
+         "state": "ready",
+         "lag": true,
+         "equippedTo": null
+        }
+       ],
+       "legends": [],
+       "eddies": [
+        {
+         "id": "s1-eddies-00",
+         "hidden": true,
+         "state": "spent"
+        },
+        {
+         "id": "s1-eddies-01",
+         "hidden": true,
+         "state": "spent"
+        },
+        {
+         "id": "s1-eddies-02",
+         "hidden": true,
+         "state": "spent"
+        },
+        {
+         "id": "s1-eddies-03",
+         "hidden": true,
+         "state": "spent"
+        },
+        {
+         "id": "s1-eddies-04",
+         "hidden": true,
+         "state": "spent"
+        },
+        {
+         "id": "s1-eddies-05",
+         "hidden": true,
+         "state": "spent"
+        },
+        {
+         "id": "s1-eddies-06",
+         "hidden": true,
+         "state": "spent"
+        },
+        {
+         "id": "s1-eddies-07",
+         "hidden": true,
+         "state": "spent"
+        },
+        {
+         "id": "s1-eddies-08",
+         "hidden": true,
+         "state": "spent"
+        }
+       ],
+       "trash": [],
+       "fixer": [],
+       "gig": [],
+       "removed": []
+      },
+      "soldThisTurn": null,
+      "calledThisTurn": null
+     }
+    ],
+    "request": {
+     "seat": 0,
+     "kind": "optional_effect"
+    },
+    "attack": null,
+    "emptyFixerTurns": 0,
+    "overtime": false,
+    "result": null,
+    "phaseStep": null,
+    "effects": {
+     "sequence": 2,
+     "pending": [],
+     "resolving": {
+      "effect": {
+       "id": 2,
+       "controller": 0,
+       "source": {
+        "id": "s0-j",
+        "card": "jackie-welles-mama-s-favorite",
+        "owner": 0,
+        "seat": 0,
+        "zone": "legends",
+        "faceUp": true,
+        "power": 8
+       },
+       "line": 1,
+       "trigger": null,
+       "node": null,
+       "bound": [
+        {
+         "at": "effects.0.condition.event.target",
+         "cards": [
+          "s0-x"
+         ],
+         "dice": [],
+         "seats": [],
+         "amount": null,
+         "option": null
+        }
+       ]
+      },
+      "next": "effects.0",
+      "done": []
+     },
+     "lasting": [],
+     "delayed": [],
+     "oncePerTurn": [],
+     "resolver": 1,
+     "replaced": [
+      {
+       "card": "s0-j",
+       "line": 1,
+       "verb": "defeat",
+       "cards": [
+        "s0-x"
+       ],
+       "dice": [],
+       "applied": null
+      }
+     ],
+     "suspended": {
+      "effect": {
+       "id": 1,
+       "controller": 1,
+       "source": {
+        "id": "s1-h",
+        "card": "adam-smasher-metal-over-meat",
+        "owner": 1,
+        "seat": 1,
+        "zone": "field",
+        "faceUp": true,
+        "power": 15
+       },
+       "line": 0,
+       "trigger": 0,
+       "node": null,
+       "bound": []
+      },
+      "next": "effects.0",
+      "done": []
+     }
+    }
+   }
+  }
+ }
+}

@@ -204,7 +204,9 @@ async function clash(A, root, model, gesture, kept, ctx) {
     const other = side === 'p1' ? 'p2' : 'p1';
     const carrier = gesture.attacker === null ? null : cardIn(root, gesture.attacker);
     const mark = carrier && kept.mark ? A.marks(carrier).appendChild(kept.mark) : null;
-    if (gesture.attacker !== null && gesture.defender !== null && kept.names.attacker !== null) {
+    // E9/5.39 : le pas qui règle un Fight après son remplacement ne sert aucune Power — le choc a déjà été joué.
+    const clashed = gesture.powers.attacker !== null || gesture.powers.defender !== null;
+    if (clashed && gesture.attacker !== null && gesture.defender !== null && kept.names.attacker !== null) {
         const word = (id) => plain(ctx.t, `fight.${outcomeOf(gesture.losers, id)}`);
         const shown = await A.clash(root,
             { label: escape(kept.names.attacker), power: escape(gesture.powers.attacker ?? ''), seat: side },

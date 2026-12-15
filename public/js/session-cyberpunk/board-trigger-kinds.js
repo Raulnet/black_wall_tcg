@@ -18,6 +18,7 @@ import { chooseGigNumber } from './board-trigger-number.js';
 import { reactStep } from './board-trigger-react.js';
 import { optionalEffect } from './board-trigger-optional.js';
 import { chooseLookTargets } from './board-trigger-look.js';
+import { optionalReplacement, orderReplacements } from './board-trigger-replace.js';
 
 export const RENDERERS = Object.freeze({
     choose_targets: [chooseCardTargets, chooseGigTargets, chooseLookTargets],
@@ -25,5 +26,6 @@ export const RENDERERS = Object.freeze({
     choose_option: [chooseOption],
     choose_number: [chooseGigNumber],
     react: [reactStep],
-    optional_effect: [optionalEffect],
+    optional_effect: [optionalReplacement, optionalEffect],
+    order_replacements: [orderReplacements],
 });
