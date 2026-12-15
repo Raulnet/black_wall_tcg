@@ -12,6 +12,9 @@
  *   - aucune autre barre d'attente n'est peinte (celle de la mise en place, `waitOf()`, celle de la React Step de
  *     l'adversaire, `reactWaitOf()`) : la Demande n'en porte qu'une.
  *
+ * E9/5.40 : la barre « En attente de l'adversaire » d'une demande d'effet posée à l'adversaire (`effectWaitOf()`) en
+ * est une ; ce pas, et celui qui écrit sa réponse, tiennent comme un pas du CPU, quel que soit le tour servi.
+ *
  * Trois lectures en découlent :
  *
  *   - `opponentTurnOf()` : la barre « L'adversaire joue » du kit (`waitFor`, primitive 24) est-elle peinte ? Les gestes
@@ -25,6 +28,7 @@
 import { say } from './board-html.js';
 import { waitOf } from './board-setup.js';
 import { reactWaitOf } from './board-react.js';
+import { effectChosenOf, effectWaitOf } from './board-effect-wait.js';
 
 /**
  * Le tour servi est-il celui de l'adversaire, sans demande au siège qui regarde ?
@@ -43,7 +47,7 @@ export function opponentTurnOf(model, live = true) {
         return false;
     }
 
-    return waitOf(model) === null && reactWaitOf(model) === null;
+    return waitOf(model) === null && reactWaitOf(model) === null && effectWaitOf(model) === null;
 }
 
 /**
@@ -70,5 +74,7 @@ export function opponentWaitHtml(model, t, live = true) {
  * @param {boolean} live
  */
 export function restOf(model, drawn, live = true) {
-    return !drawn && opponentTurnOf(model, live);
+    // E9/5.40 : le choix d'un effet posé à l'adversaire, puis sa réponse, tiennent aussi, quel que soit le tour.
+    return !drawn && (opponentTurnOf(model, live) || effectWaitOf(model, {}, live) !== null
+        || (live && effectChosenOf(model, { t: {}, cards: {} }) !== null));
 }

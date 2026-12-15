@@ -157,6 +157,8 @@ import { bubbles, closeModal, closeMulligan, keepOpponentBar, lightEffects, offe
     openModal, openMulligan, pickDie, playGesture, playOpponentWait, refuse, restMs, returnHand, stepToken }
     from './board-gesture.js';
 import { restOf } from './board-pace.js';
+import { effectChosenHtml, effectChosenOf } from './board-effect-wait.js';
+import { clearEffectChosen, keepEffectBar, playEffectAnnounce } from './board-gesture.js';
 import { rollInOf, turnGestureOf } from './board-roll-in.js';
 import { refusalHtml, sendAction } from './board-act.js';
 import { disarm, rearm, sayLine, sayUnreached } from './board-unreached.js';
@@ -353,9 +355,13 @@ async function show(model) {
         ?? keepLegend(root, gesture) ?? keepDefeat(root, gesture)
         ?? keepLook(root, gesture);
     const bar = keepOpponentBar(root);
+    // E9/5.40 : la barre d'attente d'un effet posé à l'adversaire avant ce pas, et les marques « CIBLE » du précédent.
+    const effectBar = keepEffectBar(root);
+    const cleared = clearEffectChosen();
     current = model;
     picked = null;
     paint(current, ctx);
+    root.querySelector('[data-ask]')?.insertAdjacentHTML('afterbegin', effectChosenHtml(current, ctx, before));
     paintLog();
     // Une réponse, une concession, l'origine ou une reprise peuvent porter une ligne ; un pas imposé n'en a jamais. La
     // première lecture de la page lit toujours le journal (E9/5.24.2) : une page rechargée à un rang qu'un pas imposé
@@ -367,7 +373,11 @@ async function show(model) {
     // La carte lâchée restait où elle l'a été (ADR 0742) : le geste en part maintenant, sa copie se retire.
     still?.remove();
     const played = playGesture(gesture, root, current, ctx, kept);
-    await Promise.all([played, playOpponentWait(root, bar, played)]);
+    const chosen = effectChosenOf(current, ctx, before)?.chosen ?? [];
+    await Promise.all([played, playOpponentWait(root, bar, played), cleared,
+        playEffectAnnounce(root, effectBar, chosen, ctx.t)]);
+    // E9/5.40 : la source de l'effet en cours s'illumine au pas qui l'ouvre, celui de l'adversaire compris.
+    await lightEffects(root, queueOf(current, ctx.cards), ctx.t);
 
     return Boolean(gesture);
 }

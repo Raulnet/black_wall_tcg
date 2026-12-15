@@ -48,6 +48,7 @@ import { reactAskHtml } from './board-react.js';
 import { passAskHtml, passOf } from './board-pass.js';
 import { opponentWaitHtml } from './board-pace.js';
 import { triggerAskHtml, triggerOf } from './board-trigger.js';
+import { effectWaitHtml, effectWaitOf } from './board-effect-wait.js';
 
 /**
  * Les boutons d'une question : un par offre servie, `data-action` portant son identifiant tel quel, son libellé servi
@@ -111,6 +112,10 @@ function openHtml(model, t, picked, cards, live) {
     // E9/5.26 (ADR 0828, 0840) : une demande d'effet ou de réaction se répond dans la fenêtre, la boîte le dit.
     if (live !== false && triggerOf(model)) {
         return triggerAskHtml(model, t);
+    }
+    // E9/5.40 : une demande d'effet posée à l'adversaire s'annonce, et la barre « En attente de l'adversaire » la suit.
+    if (effectWaitOf(model, cards, live)) {
+        return effectWaitHtml(model, { t, cards }, live);
     }
     const rule = model.awaiting.rule ? ` <span class="cp-ask__rule">${escape(model.awaiting.rule)}</span>` : '';
 

@@ -89,6 +89,7 @@ import { offerSteal as offerStealOf, steal, stealOpen } from './board-gesture-st
 import { endEffects, endTriggers, loseLag, passed, resetTurn } from './board-gesture-end.js';
 import { overtimeGigsOf } from './board-overtime.js';
 import { opponentBar, opponentWait, rest } from './board-gesture-wait.js';
+import { announce, clearChosen, effectBar } from './board-gesture-chosen.js';
 import { adjust } from './board-gesture-adjust.js';
 import { block } from './board-gesture-block.js';
 import { defeat } from './board-gesture-legend.js';
@@ -1063,4 +1064,31 @@ export function restMs(root) {
     const A = anim();
 
     return A ? rest(A, root) : 0;
+}
+
+/** E9/5.40 : la barre d'attente d'une demande d'effet posée à l'adversaire, peinte avant le pas, ou `null`. */
+export function keepEffectBar(root) {
+    return effectBar(root);
+}
+
+/** E9/5.40 : les marques « CIBLE » du pas précédent retirées ; sans la couche, rien. */
+export function clearEffectChosen() {
+    const A = anim();
+
+    return A ? clearChosen(A) : Promise.resolve();
+}
+
+/**
+ * E9/5.40 : l'entrée de la barre « En attente de l'adversaire · … » et les marques « CIBLE » des pièces que la réponse
+ * de l'adversaire désigne, sur le plateau peint ; sans la couche, rien.
+ *
+ * @param {HTMLElement} root
+ * @param {HTMLElement|null} before la barre peinte avant le pas
+ * @param {string[]} chosen
+ * @param {object} t les textes du gabarit
+ */
+export function playEffectAnnounce(root, before, chosen, t) {
+    const A = anim();
+
+    return A ? announce(A, root, before, chosen, t?.['effect.target'] ?? 'CIBLE') : Promise.resolve();
 }
