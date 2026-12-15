@@ -17,12 +17,9 @@
  * générique reste entière. Ce que la fenêtre montre au-dessus (le duel de l'attaque, B15) est la forme générique : le
  * rendu ne déclare pas `shows`.
  *
- * LA 5.29 AJOUTE LES SIENNES ICI, une ligne par genre et son module, sans toucher au registre des `kind` :
- *
- *     import { callEntry } from './board-trigger-call.js';
- *     const REACT_ENTRIES = Object.freeze({ block: blockEntry, react_call_legend: callEntry, … });
- *
- * chaque fonction `(offer, ctx) → Entry|null`, l'interface d'entrée de `board-trigger.js`.
+ * E9/5.29 Y A AJOUTÉ LES SIENNES, une ligne par genre, leurs fonctions dans `board-trigger-answers.js`
+ * (`react_call_legend`, `react_play_program`, `react_activate`), sans toucher au registre des `kind` : chaque fonction
+ * `(offer, ctx) → Entry|null`, l'interface d'entrée de `board-trigger.js`.
  *
  * L'entrée d'un {Blocker} : la vignette de l'Unit (sans identité ni focus, la carte de la table reste unique), le
  * libellé servi de l'offre et le nom imprimé de l'Unit (« Bloquer · Augmented Negotiators », la forme « {Blocker} · La
@@ -33,6 +30,7 @@
 
 import { offerText } from './board-html.js';
 import { nameOf as tableNameOf, tableCardOf, traitsOf } from './board-trigger-targets.js';
+import { activateEntry, callEntry, programEntry } from './board-trigger-answers.js';
 
 /** L'entrée d'une offre `block` : l'Unit qu'elle désigne, ou `null` quand ce n'est pas une carte de la table. */
 export function blockEntry(offer, ctx) {
@@ -48,8 +46,9 @@ export function blockEntry(offer, ctx) {
         ...(visible ? { card: { id: found.card.id, card: found.card.card } } : { icon: 'activate' }) };
 }
 
-/** Les genres d'offre de la React Step que ce rendu habille, chacun par sa fonction (la 5.29 ajoute les siens). */
-export const REACT_ENTRIES = Object.freeze({ block: blockEntry });
+/** Les genres d'offre de la React Step que ce rendu habille, chacun par sa fonction (E9/5.28, E9/5.29). */
+export const REACT_ENTRIES = Object.freeze({ block: blockEntry, react_call_legend: callEntry,
+    react_play_program: programEntry, react_activate: activateEntry });
 
 export const reactStep = {
     entries(question, ctx) {

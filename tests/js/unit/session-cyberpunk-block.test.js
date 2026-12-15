@@ -22,7 +22,7 @@ const T = { 'trigger.react_sub': 'Une entrée par réponse offerte.', 'trigger.a
     'queue.hidden': 'Carte cachée · {place}', 'zone.field': 'Field', 'target.where_p1': 'Votre {zone}',
     'target.where_p2': '{zone} adverse', 'target.ready': 'Ready', 'target.spent': 'Spent',
     'target.power': '{n} power', 'target.gears': 'équipée de {names}', 'offer.priced': '{label} · {cost} €$',
-    'card.facedown': 'Carte face cachée' };
+    'card.facedown': 'Carte face cachée', 'react.from_hand': 'Program de votre main' };
 const CARDS = { 'augmented-negotiators': { name: 'Augmented Negotiators' },
     'zetatech-faceplate': { name: 'Zetatech Faceplate' }, 'secondhand-bombus': { name: 'Secondhand Bombus' },
     'corpo-security': { name: 'Corpo Security' }, 'peace-offering': { name: 'Peace Offering' } };
@@ -91,13 +91,16 @@ test('react : les autres réponses gardent la forme générique, à leur place d
     assert.deepEqual(actions(html), ['block:s0-m01', 'react_call_legend:s0-legends-00', 'react_play_program:s0-m38',
         'end_react_step']);
     assert.match(html, /<b>Bloquer · Corpo Security<\/b><small>Votre Field · Ready · 3 power<\/small>/);
-    assert.match(html, /<b>Call a Legend<\/b>/, 'Call a Legend garde le libellé servi (5.29)');
-    assert.match(html, /<b>Jouer en réaction<\/b><small>Peace Offering<\/small>/, 'le Program garde sa forme (5.29)');
+    // E9/5.29 : ces deux offres ne désignent ici rien que l'état serve (ni Legend au Legends area, ni texte) — l'une
+    // garde la forme générique, l'autre est habillée par `board-trigger-answers.js` (éprouvé par son propre test).
+    assert.match(html, /<b>Call a Legend<\/b>/, 'sans Legend servie, Call a Legend garde la forme générique');
+    assert.match(html, /<b>Jouer en réaction · Peace Offering<\/b><small>Program de votre main<\/small>/,
+        'le Program de la main est habillé (5.29)');
 });
 
 test('react : sans offre block, le rendu passe la main et la forme générique reste entière', () => {
     assert.equal(reactStep.entries({ offers: [END] }, { ...CTX, model: model(), generic: { entry: () => null } }), null);
-    assert.deepEqual(Object.keys(REACT_ENTRIES), ['block']);
+    assert.deepEqual(Object.keys(REACT_ENTRIES), ['block', 'react_call_legend', 'react_play_program', 'react_activate']);
     assert.deepEqual(actions(triggerHtml(model({ legalActions: [END] }), CTX)), ['end_react_step']);
 });
 
