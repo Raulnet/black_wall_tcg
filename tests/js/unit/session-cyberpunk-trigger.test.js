@@ -159,7 +159,8 @@ test('framedEntries : un rendu ne peut ni inventer une entrée, ni en perdre une
     assert.ok('react' in RENDERERS, 'E9/5.28');
     assert.ok('optional_effect' in RENDERERS, 'E9/5.31');
     assert.equal(RENDERERS.choose_targets[0].entries(triggerOf(model(), CARDS), { ...CTX, model: model() }), null);
-    assert.equal(RENDERERS.choose_targets.length, 2);
+    // E9/5.36 : celui des cartes consultées (`effects.sights`) s'y ajoute en troisième.
+    assert.equal(RENDERERS.choose_targets.length, 3);
 });
 
 test('askHtml : pendant la demande, la boîte du bas ne porte que son libellé et « Répondez dans la fenêtre »', () => {

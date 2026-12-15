@@ -55,6 +55,7 @@ import { effectOf } from './board-queue.js';
 import { sideOf } from './board-read.js';
 import { RENDERERS } from './board-trigger-kinds.js';
 import { ACTS } from './board-acts.js';
+import { lookInHtml } from './board-trigger-look.js';
 
 /** Les demandes d'effet ou de réaction, que la fenêtre porte (le vocabulaire fermé du plugin, `RequestKind`). */
 export const TRIGGER_KINDS = ['react', 'optional_effect', 'choose_targets', 'choose_option', 'choose_number',
@@ -238,6 +239,8 @@ export function triggerHtml(model, base, renderers = RENDERERS) {
     const first = (name) => owns.map((own) => (own[name] ? own[name](question, ctx) : null))
         .find((one) => one !== null && one !== undefined) ?? null;
     const shows = first('shows') ?? genericShows(question, ctx);
+    // E9/5.36 : les cartes qu'un effet montre au siège, au-dessus des entrées, quand la demande ne les montre pas déjà.
+    const seen = shows.includes('data-look-in') ? '' : lookInHtml(model, ctx);
     const proposed = first('entries') ?? question.offers.map((o) => genericEntry(o, ctx));
     const entries = framedEntries(question, ctx, Array.isArray(proposed) ? proposed : []);
     const title = question.question ?? question.label;
@@ -251,7 +254,7 @@ export function triggerHtml(model, base, renderers = RENDERERS) {
     return `<div class="cp-modal__box" role="dialog" aria-modal="true" aria-labelledby="cp-trigger-title"`
         + ` aria-describedby="cp-trigger-sub" data-trigger-box data-trigger-kind="${escape(question.kind)}">`
         + `<h2 id="cp-trigger-title" data-trigger-q>${escape(title)}</h2>`
-        + `<p class="cp-modal__sub" id="cp-trigger-sub">${sub}${rule}</p>${shows}`
+        + `<p class="cp-modal__sub" id="cp-trigger-sub">${sub}${rule}</p>${shows}${seen}`
         + `${acts}</div>`;
 }
 

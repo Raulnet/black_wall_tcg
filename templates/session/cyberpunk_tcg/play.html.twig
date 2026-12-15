@@ -242,6 +242,12 @@
         'target.gig_owner_p1': 'votre dé, volé',
         'target.gig_owner_p2': 'dé adverse, volé',
         'target.gig_selection': '{n} Gigs ensemble',
+        'look.title': 'Cartes consultées · {n}',
+        'look.private': 'seul vous les voyez',
+        'look.shared': 'vues des deux joueurs',
+        'look.mixed': 'les révélées sont vues des deux joueurs',
+        'look.revealed': 'Révélée',
+        'look.aria': "Les cartes que l'effet en cours vous montre",
         'react.from_hand': 'Program de votre main',
         'order.count': "{n} effets attendent ensemble : choisissez celui qui se résout d'abord.",
         'gesture.end_of_turn': 'At the end of your turn',
@@ -354,6 +360,8 @@
                                      data-mat="p2"></section>
                             <div class="cp-gigs" aria-label="Les deux Gig areas" data-gigs-band></div>
                             <div class="cp-end-slot" data-end></div>
+                            {# E9/5.36 : la fenêtre de consultation de l'épreuve (`ca-look`, `board-trigger-look.js`). #}
+                            <div class="cp-look-slot" data-look-slot></div>
                             <section class="cp-mat cp-mat--bottom" aria-label="Votre côté" data-seat="p1"
                                      data-mat="p1"></section>
                             <div class="cp-hand-top" aria-hidden="true" data-k="p2-hand"></div>

@@ -289,3 +289,19 @@
 .cp-night .ca-react .ca-act--art .cp-die { cursor: inherit; pointer-events: none }
 /* `.cp-act svg` du thème taille une icône à 20 px : le tracé d'un dé reprend la taille du dé. */
 .cp-night .ca-react .ca-act__art .cp-die svg { width: 100%; height: 100% }
+/* E9/5.36 : la fenêtre de consultation de l'épreuve (`.ca-look`, section F de `cp-anim.css`). Son emplacement dans la
+ * colonne de la table ne prend aucune place : la fenêtre se pose au centre de la table (`position: absolute`). Chaque
+ * carte consultée porte dessous où elle est, « Révélée » quand l'autre siège la voit aussi. */
+.cp-night .cp-look-slot { display: contents }
+.cp-night .ca-look__card { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 4px }
+.cp-night .ca-look__card figcaption { font: 500 11px/1.2 var(--f-cond); color: var(--cp-ink-dim); text-align: center }
+.cp-night .ca-look__card[data-look-shown="both"] figcaption { color: var(--cp-answer) }
+/* Dans la fenêtre des déclenchements (ADR 0846, 0847), la rangée se pose entre la source et les entrées, plus petite
+ * que sur la table pour laisser la place aux entrées ; une combinaison montre ses cartes en éventail dans sa
+ * colonne. */
+.cp-night .ca-react .ca-look__in { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 10px }
+.cp-night .ca-react .ca-look__row { min-height: 0 }
+.cp-night .ca-react .ca-look__row .cp-card { --chb: 112px }
+.cp-night .ca-react .ca-look__art { gap: 0 }
+.cp-night .ca-react .ca-look__art .cp-card { flex: none; width: 28px; height: 39px }
+.cp-night .ca-react .ca-look__art .cp-card + .cp-card { margin-left: -12px }

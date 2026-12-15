@@ -195,6 +195,9 @@ import { blockGestureOf } from './board-block.js';
 import { keepBlock } from './board-gesture-block.js';
 import { defeatGestureOf, legendGestureOf } from './board-legend.js';
 import { keepDefeat, keepLegend } from './board-gesture-legend.js';
+import { lookHtml } from './board-trigger-look.js';
+import { lookGestureOf } from './board-look.js';
+import { keepLook } from './board-gesture-look.js';
 
 const root = document.querySelector('[data-cyberpunk-board]');
 
@@ -246,6 +249,8 @@ export function paint(model, base) {
     const queue = queueHtml(model, ctx);
     set('[data-queue]', queue)?.toggleAttribute('hidden', queue === '');
     set('[data-trigger]', ctx.live !== false ? triggerHtml(model, ctx) : '');
+    // E9/5.36 : les cartes qu'un effet montre, posées sur la table quand la fenêtre des déclenchements ne les montre pas.
+    set('[data-look-slot]', lookHtml(model, ctx, ctx.live !== false && triggerOf(model, ctx.cards) !== null));
     set('[data-mull]', mulliganHtml(model, ctx));
     // ADR 0785 : la bannière de fin fermée d'un clic ne se repeint plus ; le panneau garde le résultat écrit.
     set('[data-end]', ctx.endClosed ? '' : endHtml(model, ctx.t));
@@ -337,14 +342,16 @@ async function show(model) {
         ?? reactGestureOf(step) ?? fightGestureOf(step) ?? stealOpenGestureOf(step) ?? stealGestureOf(step)
         ?? blockGestureOf(step)
         ?? reactEndGestureOf(step) ?? endTurnGestureOf(step) ?? adjustGestureOf(step)
-        ?? legendGestureOf(step, ctx.cards) ?? defeatGestureOf(step);
+        ?? legendGestureOf(step, ctx.cards) ?? defeatGestureOf(step)
+        ?? lookGestureOf(step);
     const gesture = dragged(named, step);
     const still = drop?.still ?? null;
     drop = null;
     const kept = keepBefore(root, gesture, model, ctx) ?? keepSteal(root, gesture, before) ?? keepWait(root, gesture)
         ?? keepBlock(root, gesture)
         ?? keepFlip(root, gesture, model)
-        ?? keepLegend(root, gesture) ?? keepDefeat(root, gesture);
+        ?? keepLegend(root, gesture) ?? keepDefeat(root, gesture)
+        ?? keepLook(root, gesture);
     const bar = keepOpponentBar(root);
     current = model;
     picked = null;

@@ -92,6 +92,7 @@ import { opponentBar, opponentWait, rest } from './board-gesture-wait.js';
 import { adjust } from './board-gesture-adjust.js';
 import { block } from './board-gesture-block.js';
 import { defeat } from './board-gesture-legend.js';
+import { look } from './board-gesture-look.js';
 
 const anim = () => window.CpAnim ?? null;
 
@@ -784,6 +785,8 @@ export async function playGesture(gesture, root, model, ctx, kept = null) {
             return legend(A, root, model, gesture, kept);
         case 'defeat':
             return defeat(A, root, gesture, kept);
+        case 'look':
+            return look(A, root, model, gesture, kept, ctx);
         default:
             return turnGesture(A, root, model, gesture, ctx);
     }
