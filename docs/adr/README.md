@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**782 ADR.**
+**783 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -788,3 +788,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0856](0856-la-modale-de-l-effet-facultatif-prend-le-libelle-servi-pour-titre.md) | 2026-12-15 | acceptée | La modale de l'effet facultatif prend le libellé servi pour titre |
 | [0857](0857-en-reaction-chaque-legend-face-cachee-a-son-entree-call-a-legend.md) | 2026-12-15 | acceptée | En réaction, chaque Legend face cachée a son entrée « Call a Legend » |
 | [0858](0858-la-place-d-une-legend-retiree-du-jeu-reste-et-dit-hors-du-jeu.md) | 2026-12-15 | acceptée | La place d'une Legend retirée du jeu reste et dit « hors du jeu » |
+| [0859](0859-la-modale-d-ajustement-ecrit-le-street-cred-obtenu-dans-la-ligne-valeur.md) | 2026-12-15 | acceptée | La modale d'ajustement écrit le Street Cred obtenu dans la ligne « Valeur » |
