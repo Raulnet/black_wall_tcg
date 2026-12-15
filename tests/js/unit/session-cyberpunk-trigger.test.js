@@ -107,14 +107,15 @@ test('triggerHtml : la forme générique de choose_targets — la source et son 
     assert.doesNotMatch(html, /tabindex/, 'aucune carte de la fenêtre ne prend le focus de la table');
 });
 
-test('triggerHtml : la React Step — la question servie, le duel, « Clore le React Step » en dernier sur Entrée', () => {
+test('triggerHtml : la React Step sans rendu (forme générique) — la question servie, le duel, « Clore le React Step » en dernier sur Entrée', () => {
+    // E9/5.28 : `react` a son rendu, qui habille `block` ; ce cas éprouve la forme générique, d'où le registre vide.
     const html = triggerHtml(model({
         awaiting: { seat: 0, kind: 'react', label: 'React Step', rule: '9.7', question: 'B attaque le Gig area. Réagir ?' },
         legalActions: [
             { id: 'end_react_step', kind: 'end_react_step', label: 'Clore le React Step', designates: [] },
             { id: 'block:s0-m04', kind: 'block', label: 'Bloquer', designates: ['s0-m04'] }],
         state: { attack: { attacker: 's1-m01', target: null, step: 'react' }, seats: served().projection.state.seats },
-    }), CTX);
+    }), CTX, {});
     assert.match(html, /data-trigger-q>B attaque le Gig area\. Réagir \?<\/h2>/);
     assert.match(html, /data-trigger-duel>.*ATTAQUANT.*Secondhand Bombus.*CIBLE.*Gig area/s);
     assert.deepEqual([...html.matchAll(/data-action="([^"]+)"/g)].map((m) => m[1]), ['block:s0-m04', 'end_react_step']);
@@ -155,6 +156,7 @@ test('framedEntries : un rendu ne peut ni inventer une entrée, ni en perdre une
     // E9/5.27 : `order_effects` a le sien ; d'autres fiches en ajoutent, l'ordre des clefs n'est pas éprouvé ici.
     assert.ok(['choose_targets', 'order_effects'].every((kind) => kind in RENDERERS));
     assert.ok('choose_option' in RENDERERS, 'E9/5.35');
+    assert.ok('react' in RENDERERS, 'E9/5.28');
     assert.equal(RENDERERS.choose_targets[0].entries(triggerOf(model(), CARDS), { ...CTX, model: model() }), null);
     assert.equal(RENDERERS.choose_targets.length, 2);
 });

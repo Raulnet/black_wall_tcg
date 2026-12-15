@@ -90,6 +90,7 @@ import { endEffects, endTriggers, loseLag, passed, resetTurn } from './board-ges
 import { overtimeGigsOf } from './board-overtime.js';
 import { opponentBar, opponentWait, rest } from './board-gesture-wait.js';
 import { adjust } from './board-gesture-adjust.js';
+import { block } from './board-gesture-block.js';
 
 const anim = () => window.CpAnim ?? null;
 
@@ -712,6 +713,8 @@ export async function playGesture(gesture, root, model, ctx, kept = null) {
             return reactOpen(A, root, model, gesture, ctx);
         case 'reactEnd':
             return reactEnd(A, root, model, gesture, kept);
+        case 'block':
+            return block(A, root, model, gesture, kept, ctx);
         case 'fight':
             return fight(A, root, model, gesture, kept, ctx);
         case 'stealOpen':

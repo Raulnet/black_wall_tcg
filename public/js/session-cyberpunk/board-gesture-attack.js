@@ -47,7 +47,8 @@ let held = null;
  * @param {{name: string}|null} gesture
  */
 export function settleArrow(model, gesture) {
-    if (!held || gesture?.name === 'fight' || gesture?.name === 'steal') {
+    // E9/5.28 : le blocage retire et retrace la flèche lui-même, après la dépense.
+    if (!held || gesture?.name === 'fight' || gesture?.name === 'steal' || gesture?.name === 'block') {
         return;
     }
     if (model.attack?.attacker !== held.attacker || model.attack?.target !== held.target) {

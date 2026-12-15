@@ -23,7 +23,7 @@ import { sideOf } from './board-read.js';
 const TABLE = ['field', 'legends'];
 
 /** La carte de la table que `key` désigne, avec son siège et sa zone, ou `null`. */
-function tableCardOf(model, key) {
+export function tableCardOf(model, key) {
     for (const seat of model.seats) {
         for (const zone of TABLE) {
             const card = seat.zones[zone].find((one) => one?.id === key);
@@ -48,7 +48,7 @@ function cardOffersOf(question, model) {
 }
 
 /** Le nom d'une carte désignée : son nom imprimé, ou sa place servie quand le siège ne la voit pas. */
-function nameOf(found, key, ctx) {
+export function nameOf(found, key, ctx) {
     if (found.card.hidden || !found.card.card) {
         return plain(ctx.t, 'queue.hidden', { place: key });
     }
@@ -57,7 +57,7 @@ function nameOf(found, key, ctx) {
 }
 
 /** Ce qui distingue une carte désignée, tel que servi : où elle est, son orientation, sa Power, ses Gears. */
-function traitsOf(found, ctx) {
+export function traitsOf(found, ctx) {
     const side = sideOf(ctx.model, found.seat.seat);
     const traits = [plain(ctx.t, `target.where_${side}`, { zone: plain(ctx.t, `zone.${found.zone}`) })];
     const body = found.seat.bodies[found.card.id] ?? null;
