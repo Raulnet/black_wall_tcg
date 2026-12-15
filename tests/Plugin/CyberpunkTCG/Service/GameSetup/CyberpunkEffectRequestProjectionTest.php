@@ -140,6 +140,7 @@ final class CyberpunkEffectRequestProjectionTest extends TestCase
             if ($offer->request->seat === $viewer) {
                 $prices = new CyberpunkOfferPrices($cards->reader(), $abilities);
                 $served['legalActions'] = CyberpunkSeatMask::actions($offer, $state, $viewer, $abilities, $prices);
+                self::assertOptionalCost($pair, $offer, $served['legalActions'], $state, $abilities);
                 if ($offer->served) {
                     self::assertSame(
                         array_map(static fn ($action): string => $action->kind->value, $offer->actions),
@@ -210,6 +211,29 @@ final class CyberpunkEffectRequestProjectionTest extends TestCase
                 self::assertStringContainsString($option['text'], $all, $pair . ': the printed words of the option');
             }
         }
+    }
+
+    /**
+     * E9/5.31: an optional instruction serves the €$ it pays on `apply_effect` — the N of « You may pay N €$ » (2.7),
+     * `null` for any other — and `decline_effect` costs nothing. The ring asks no « pay » (`CyberpunkOptionalCostTest`
+     * does).
+     *
+     * @param list<array<string, mixed>> $actions
+     */
+    private static function assertOptionalCost(
+        string $pair,
+        Offer $offer,
+        array $actions,
+        GameState $state,
+        Abilities $abilities,
+    ): void {
+        if (RequestKind::OptionalEffect !== $offer->request->kind) {
+            return;
+        }
+        $node = Asked::of($state, $abilities)->node;
+        $amount = 'pay' === $node->verb ? ($node->fields['amount']['value'] ?? null) : null;
+        $costs = array_column($actions, 'cost', 'kind');
+        self::assertSame(['apply_effect' => $amount, 'decline_effect' => null], $costs, $pair . ': ' . $node->text);
     }
 
     /** The effect the queue serves first is the one the next step opens, or the seat asked to order its own. */

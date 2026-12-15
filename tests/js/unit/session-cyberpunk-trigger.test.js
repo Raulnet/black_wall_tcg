@@ -157,6 +157,7 @@ test('framedEntries : un rendu ne peut ni inventer une entrée, ni en perdre une
     assert.ok(['choose_targets', 'order_effects'].every((kind) => kind in RENDERERS));
     assert.ok('choose_option' in RENDERERS, 'E9/5.35');
     assert.ok('react' in RENDERERS, 'E9/5.28');
+    assert.ok('optional_effect' in RENDERERS, 'E9/5.31');
     assert.equal(RENDERERS.choose_targets[0].entries(triggerOf(model(), CARDS), { ...CTX, model: model() }), null);
     assert.equal(RENDERERS.choose_targets.length, 2);
 });

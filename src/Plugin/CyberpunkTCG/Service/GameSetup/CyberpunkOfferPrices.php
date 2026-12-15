@@ -13,6 +13,7 @@ use App\Plugin\CyberpunkTCG\Game\Effect\Persistent\Persistents;
 use App\Plugin\CyberpunkTCG\Game\Effect\ProgramCost;
 use App\Plugin\CyberpunkTCG\Game\Request\ActionKind;
 use App\Plugin\CyberpunkTCG\Game\Request\Designation;
+use App\Plugin\CyberpunkTCG\Game\Request\Effect\Asked;
 use App\Plugin\CyberpunkTCG\Game\Request\LegalAction;
 use App\Plugin\CyberpunkTCG\Game\Request\Turn\Board;
 use App\Plugin\CyberpunkTCG\Game\Request\Turn\CallRules;
@@ -33,6 +34,9 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * - `call_legend` and `react_call_legend`: 1 €$ (11.14.1), 0 under « for free » (`Gestures::callCost()`);
  * - `activate` and `react_activate`: the €$ of its activation cost (10.19.3, `ActivationCost::eddies()`), a `{Spend}`
  *   being no €$;
+ * - `apply_effect` (cyberpunk E9/5.31, lines 6.6 and 6.7 of the board kit): when the optional instruction asked is
+ *   « You may pay N €$ » (2.7), its N — the amount `EffectOffer` judges the payment by (11.1.2), read from the node the
+ *   request asks (`Asked::of()`); `null` for any other optional instruction, which pays nothing;
  * - **`null` for every other action**: it pays no €$ — `sell_for_turn` gives one (the « +1 €$ » of the kit is the card
  *   sold entering the Eddies area, 11.12.1.1, not a price), an attack, a pass, a choice cost nothing.
  *
@@ -59,6 +63,9 @@ final readonly class CyberpunkOfferPrices
 
     public function of(GameState $state, int $seat, LegalAction $action): ?int
     {
+        if (ActionKind::ApplyEffect === $action->kind) {
+            return $this->optionalPayment($state);
+        }
         $card = $action->designates[0] ?? null;
         if (null === $card) {
             return null;
@@ -125,6 +132,18 @@ final readonly class CyberpunkOfferPrices
         }
 
         return null;
+    }
+
+    /** 2.7: the €$ an optional « You may pay N €$ » pays when applied, `null` for any other optional instruction. */
+    private function optionalPayment(GameState $state): ?int
+    {
+        if (null === $this->abilities || null === $state->effects->resolving) {
+            return null;
+        }
+        $node = Asked::of($state, $this->abilities)->node;
+        $amount = $node->fields['amount']['value'] ?? null;
+
+        return 'pay' === $node->verb && \is_int($amount) ? $amount : null;
     }
 
     private function gestures(): ?Gestures
