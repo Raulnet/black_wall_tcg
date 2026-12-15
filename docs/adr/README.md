@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**781 ADR.**
+**782 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -787,3 +787,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0855](0855-la-marque-cible-blocker-dure-le-temps-du-geste-et-l-entree-d-un-bloqueur-s-intitule-bloquer-nom.md) | 2026-12-15 | acceptée | La marque « CIBLE · BLOCKER » dure le temps du geste, et l'entrée d'un bloqueur s'intitule « Bloquer · nom » |
 | [0856](0856-la-modale-de-l-effet-facultatif-prend-le-libelle-servi-pour-titre.md) | 2026-12-15 | acceptée | La modale de l'effet facultatif prend le libellé servi pour titre |
 | [0857](0857-en-reaction-chaque-legend-face-cachee-a-son-entree-call-a-legend.md) | 2026-12-15 | acceptée | En réaction, chaque Legend face cachée a son entrée « Call a Legend » |
+| [0858](0858-la-place-d-une-legend-retiree-du-jeu-reste-et-dit-hors-du-jeu.md) | 2026-12-15 | acceptée | La place d'une Legend retirée du jeu reste et dit « hors du jeu » |
