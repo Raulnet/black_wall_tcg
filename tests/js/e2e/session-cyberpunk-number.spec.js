@@ -6,6 +6,10 @@
  * et « + », « Annuler » et « OK » ; elle se joue au clavier (Tab, Entrée sur le bouton focalisé), rien ne part avant
  * « OK ». Le scénario ne joue QUE la réponse que la partie enregistrée a jouée, `choose_number:n1` ; puis le d4 passe à
  * 3 sur la table par son geste et le Street Cred du siège 0 suit (5 → 6), tels que servis.
+ *
+ * E9/5.34.1 (ADR 0853) : la ligne « Valeur » écrit l'arrivée servie avec chaque offre (`awaiting.effect.arrivals`) —
+ * « 2 → 3 », l'écart et le Street Cred obtenu —, et ce qu'elle annonce pour +1 est ce que la table montre au rang
+ * d'après.
  */
 
 import { expect, test } from '@playwright/test';
@@ -14,6 +18,7 @@ import { capture, openPoint } from './_cyberpunk-fixture.js';
 
 const READ = { timeout: 30000 };
 const FOLDER = '5.34-captures';
+const ARRIVAL = '5.34.1-captures';
 const CHOSEN = 'choose_number:n1';
 
 async function served(page, id) {
@@ -28,7 +33,8 @@ test('gig-adjust : la fenêtre d\'ajustement, « − » et « + » au clavier, O
     const start = await served(page, id);
     const before = start.projection;
     expect(before.awaiting).toMatchObject({ seat: 0, kind: 'choose_number', rule: '10.31.3',
-        effect: { card: 'zetatech-faceplate', line: 1, min: -1, max: 1, dice: ['s0-d4'] } });
+        effect: { card: 'zetatech-faceplate', line: 1, min: -1, max: 1, dice: ['s0-d4'], arrivals: {
+            n1: { value: 3, streetCred: 6 }, 'n-1': { value: 1, streetCred: 4 }, n0: { value: 2, streetCred: 5 } } } });
     expect(before.legalActions.map((one) => one.id)).toEqual(['choose_number:n1', 'choose_number:n-1',
         'choose_number:n0']);
     const sent = [];
@@ -67,19 +73,20 @@ test('gig-adjust : la fenêtre d\'ajustement, « − » et « + » au clavier, O
     const minus = modal.locator('[data-adjust-step="-1"]');
     const plus = modal.locator('[data-adjust-step="1"]');
     const ok = modal.locator('[data-adjust-ok]');
-    await expect(to).toHaveText('0');
+    await expect(to).toHaveText('2 → 2 0 · Street Cred 5');
     await expect(modal.locator('[data-adjust-cancel]')).toHaveAttribute('data-action', 'choose_number:n0');
     await expect(modal.locator('[data-adjust-cancel]')).toBeEnabled();
     await expect(ok).toHaveAttribute('data-action', 'choose_number:n0');
     await expect(ok).toBeFocused();
     await expect(modal.locator('[data-die]')).toHaveCount(0);
     await capture(page, FOLDER, '01-la-fenetre-s-ouvre');
+    await capture(page, ARRIVAL, '01-l-arrivee-au-depart');
 
     // Au clavier : Tab mène à « − » (la fenêtre garde le focus), Entrée montre −1 et l'éteint, le focus passe à OK.
     await page.keyboard.press('Tab');
     await expect(minus).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(to).toHaveText('−1');
+    await expect(to).toHaveText('2 → 1 −1 · Street Cred 4');
     await expect(minus).toBeDisabled();
     await expect(ok).toHaveAttribute('data-action', 'choose_number:n-1');
     await expect(ok).toBeFocused();
@@ -87,15 +94,16 @@ test('gig-adjust : la fenêtre d\'ajustement, « − » et « + » au clavier, O
     await page.keyboard.press('Tab');
     await expect(plus).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(to).toHaveText('0');
+    await expect(to).toHaveText('2 → 2 0 · Street Cred 5');
     await expect(plus).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(to).toHaveText('+1');
+    await expect(to).toHaveText('2 → 3 +1 · Street Cred 6');
     await expect(plus).toBeDisabled();
     await expect(minus).toBeEnabled();
     await expect(ok).toHaveAttribute('data-action', CHOSEN);
     await expect(ok).toBeFocused();
     await capture(page, FOLDER, '02-plus-un-au-clavier');
+    await capture(page, ARRIVAL, '02-l-arrivee-pour-plus-un');
     expect(sent).toHaveLength(0);
 
     // Entrée sur OK : la réponse enregistrée part, seule.
@@ -114,5 +122,7 @@ test('gig-adjust : la fenêtre d\'ajustement, « − » et « + » au clavier, O
     const d4 = after.board.seats[0].dice.gig.find((one) => one.id === 's0-d4');
     expect(d4.value).toBe(3);
     expect(after.board.seats[0].streetCred).toBe(6);
+    expect(d4.value).toBe(before.awaiting.effect.arrivals.n1.value);
+    expect(after.board.seats[0].streetCred).toBe(before.awaiting.effect.arrivals.n1.streetCred);
     await capture(page, FOLDER, '03-le-d4-passe-a-3');
 });

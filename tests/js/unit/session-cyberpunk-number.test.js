@@ -22,7 +22,8 @@ const T = { 'trigger.sub': 'Une entrée par action offerte.', 'queue.hidden': 'C
     'number.sub': 'Le Gig est choisi : réglez le nombre.', 'number.gig': 'Gig', 'number.value': 'Valeur',
     'number.offered': 'Offert', 'number.from': '{d} · {area} · départ {v}', 'number.minus': 'Moins',
     'number.plus': 'Plus', 'number.plus_n': '+{n}', 'number.minus_n': '−{n}', 'number.zero': '0', 'number.ok': 'OK',
-    'number.cancel': 'Annuler', 'number.cancel_off': "« Annuler » éteint : 0 n'est pas offert." };
+    'number.cancel': 'Annuler', 'number.cancel_off': "« Annuler » éteint : 0 n'est pas offert.",
+    'number.to': '→', 'number.cred': 'Street Cred {c}', 'cred.null': 'Null' };
 const CARDS = { 'zetatech-faceplate': { name: 'Zetatech Faceplate' } };
 const CTX = { t: T, cards: CARDS };
 
@@ -101,6 +102,21 @@ test('0 non offert (« by N ») : « Annuler » éteint, sa raison écrite, la p
     assert.match(html, /data-adjust-offer>\+2, −2<br>« Annuler » éteint : 0 n&#39;est pas offert\.<\/span>/);
     assert.match(html, /data-adjust-to><b>\+2<\/b>/);
     assert.deepEqual(actions(html), ['choose_number:n2']);
+});
+
+test('5.34.1 : l\'arrivée servie — « 2 → 3 », l\'écart et le Street Cred obtenu, lus de la demande', () => {
+    const arrivals = { n1: { value: 3, streetCred: 6 }, 'n-1': { value: 1, streetCred: 4 },
+        n0: { value: 2, streetCred: 5 } };
+    const at = (id) => triggerHtml(model({}, { arrivals }), { ...CTX, number: id ? { sequence: 70, id } : undefined });
+    assert.match(at(), /data-adjust-to>2 → <b>2<\/b> <small>0 · Street Cred 5<\/small><\/output>/);
+    assert.match(at('choose_number:n1'), /data-adjust-to>2 → <b>3<\/b> <small>\+1 · Street Cred 6<\/small>/);
+    assert.match(at('choose_number:n-1'), /data-adjust-to>2 → <b>1<\/b> <small>−1 · Street Cred 4<\/small>/);
+    assert.match(at(), /<span class="cp-die__v">2<\/span>/, 'le dé reste peint à sa valeur servie');
+    const odd = triggerHtml(model({}, { arrivals: { n1: { value: 3, streetCred: null } } }),
+        { ...CTX, number: { sequence: 70, id: 'choose_number:n1' } });
+    assert.match(odd, /<small>\+1 · Street Cred Null<\/small>/, 'un Street Cred Null s\'écrit Null');
+    const missing = triggerHtml(model({}, { arrivals: { n1: { value: 3, streetCred: 6 } } }), CTX);
+    assert.match(missing, /data-adjust-to><b>0<\/b><\/output>/, 'sans arrivée pour l\'offre montrée, l\'écart seul');
 });
 
 test('un nombre qui ne porte sur aucun Gig (« draw up to N ») : la main passe, la forme générique reste', () => {

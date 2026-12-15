@@ -89,7 +89,14 @@ final readonly class CyberpunkProjection
             'firstPlayer' => $state->firstPlayer,
             'activeSeat' => $state->activeSeat,
             'awaiting' => CyberpunkOptionTexts::of(
-                CyberpunkAwaiting::of($offer['request'] ?? null, $state, $forSeat, $this->cards->corpus()),
+                CyberpunkAwaiting::of(
+                    $offer['request'] ?? null,
+                    $state,
+                    $forSeat,
+                    $this->cards->corpus(),
+                    $legal,
+                    $abilities,
+                ),
                 $state,
                 $abilities,
             ),

@@ -13,8 +13,12 @@
  * dit « up to ». La fenêtre montre le Gig tel que le plateau le peint, sa forme, son Gig area et sa valeur servie, puis
  * UN nombre offert à la fois entre « − » et « + », qui parcourent les nombres offerts dans leur ordre (le plus bas à
  * gauche) : rien d'autre n'est atteignable. « OK » envoie l'offre du nombre montré ; « Annuler » envoie `n0`, éteint
- * quand `n0` n'est pas servi. La valeur visée et le Street Cred qui en résulterait ne sont pas servis : ils ne sont pas
- * écrits — l'écran n'ajoute pas un écart à une valeur.
+ * quand `n0` n'est pas servi.
+ *
+ * L'ARRIVÉE (cyberpunk E9/5.34.1, ADR 0853) : la demande sert, par désignation d'offre, la valeur du dé et le Street
+ * Cred de son siège une fois ce nombre choisi (`awaiting.effect.arrivals`, `CyberpunkGigArrivals`) ; la ligne « Valeur »
+ * écrit alors « départ → arrivée », puis l'écart et ce Street Cred, comme le kit. Sans arrivée servie pour l'offre
+ * montrée, elle garde l'écart seul : l'écran n'ajoute jamais un écart à une valeur.
  *
  * Le nombre montré au départ est 0 quand il est offert (rien ne bouge tant qu'on ne touche à rien), sinon la première
  * offre servie. `ctx.number` (`{sequence, id}`, posé par `board.js` quand « − » ou « + » est pressé) le remplace, au
@@ -95,6 +99,19 @@ function rowHtml(ctx, key, inner) {
     return `<div class="cp-modal__row"><span>${say(ctx.t, key)}</span>${inner}</div>`;
 }
 
+/** Ce que la ligne « Valeur » écrit de l'offre montrée : l'arrivée servie, sinon l'écart seul. */
+function valueHtml(t, shown, found, arrivals) {
+    const gap = escape(signed(t, numberOf(shown)));
+    const arrival = arrivals?.[shown.designates?.[0]];
+    if (!Number.isInteger(arrival?.value)) {
+        return `<b>${gap}</b>`;
+    }
+    const cred = arrival.streetCred ?? plain(t, 'cred.null');
+
+    return `${escape(found.die.value)} ${say(t, 'number.to')} <b>${escape(arrival.value)}</b>`
+        + ` <small>${gap} · ${say(t, 'number.cred', { c: cred })}</small>`;
+}
+
 /** Les rangées Gig, Valeur et Offert, puis le pied « Annuler » · « OK ». */
 function adjustHtml(question, ctx, found) {
     const t = ctx.t;
@@ -103,8 +120,8 @@ function adjustHtml(question, ctx, found) {
     const from = say(t, 'number.from', { d: found.die.shape ?? '', v: found.die.value ?? '',
         area: plain(t, `target.gig_where_${sideOf(ctx.model, found.seat.seat)}`) });
     const gig = `<div class="ca-adjust__gig">${gigHtml(found.die, ctx.model, t, false)}<span>${from}</span></div>`;
-    const value = escape(signed(t, numberOf(shown)));
-    const to = `<output class="ca-adjust__to" aria-live="polite" data-adjust-to><b>${value}</b></output>`;
+    const value = valueHtml(t, shown, found, ctx.model.awaiting?.effect?.arrivals);
+    const to = `<output class="ca-adjust__to" aria-live="polite" data-adjust-to>${value}</output>`;
     const step = `<div class="ca-adjust__step">${stepButton(question, ctx, -1)}${to}${stepButton(question, ctx, 1)}`
         + '</div>';
     const offered = question.offers.map((offer) => signed(t, numberOf(offer))).join(', ');

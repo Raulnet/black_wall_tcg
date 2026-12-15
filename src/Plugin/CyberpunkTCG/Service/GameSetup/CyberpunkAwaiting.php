@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Service\GameSetup;
 
+use App\Plugin\CyberpunkTCG\Game\Ability\Abilities;
 use App\Plugin\CyberpunkTCG\Game\Card\TrackedPrintedCorpus;
 use App\Plugin\CyberpunkTCG\Game\Request\Designation;
+use App\Plugin\CyberpunkTCG\Game\Request\Offer;
 use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
 use App\Plugin\CyberpunkTCG\Game\Request\Turn\Board;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
@@ -29,6 +31,8 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  *   `effect.dice`, the dice already chosen for the instruction whose number is asked — those bound in the effect
  *   resolving under its next place (`Resolution::$done`), each by the designation the offers use (`s0-d4`); `[]` when
  *   none was chosen (« draw up to N »). The Gig an adjustment is about (6.4, kit B11) is so read, never guessed.
+ *   Given the offer and the abilities, it also serves `effect.arrivals` for a Gig: the value of the die and the Street
+ *   Cred each offer leads to ([`CyberpunkGigArrivals`](CyberpunkGigArrivals.php#l-arrivee), cyberpunk E9/5.34.1).
  */
 final class CyberpunkAwaiting
 {
@@ -42,8 +46,14 @@ final class CyberpunkAwaiting
      *
      * @return array<string, mixed>|null
      */
-    public static function of(?array $request, GameState $state, ?int $viewer, TrackedPrintedCorpus $corpus): ?array
-    {
+    public static function of(
+        ?array $request,
+        GameState $state,
+        ?int $viewer,
+        TrackedPrintedCorpus $corpus,
+        ?Offer $offer = null,
+        ?Abilities $abilities = null,
+    ): ?array {
         if (null === $request) {
             return null;
         }
@@ -54,6 +64,11 @@ final class CyberpunkAwaiting
         }
         if (RequestKind::ChooseNumber->value === $request['kind'] && \is_array($request['effect'] ?? null)) {
             $request['effect']['dice'] = self::chosenDice($state);
+            $arrivals = null === $offer || null === $abilities
+                ? null : CyberpunkGigArrivals::of($state, $abilities, $offer);
+            if (null !== $arrivals) {
+                $request['effect']['arrivals'] = $arrivals;
+            }
 
             return $request;
         }

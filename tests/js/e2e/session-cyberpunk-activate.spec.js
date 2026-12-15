@@ -123,8 +123,14 @@ test('activate : le bouton « Effet » de VOS GESTES envoie l’offre, la carte 
     expect(asked.legalActions.map((one) => one.id)).toEqual(['choose_number:n1', NUMBER]);
     await expect(modal.locator('[data-adjust-cancel]')).toBeDisabled();
     await expect(modal.locator('[data-adjust-ok]')).toHaveAttribute('data-action', 'choose_number:n1');
+    // E9/5.34.1 : l'arrivée servie pour chaque offre — le d4 et le Street Cred du siège 0 —, écrite par la fenêtre.
+    const arrival = asked.awaiting.effect.arrivals[NUMBER.slice('choose_number:'.length)];
+    expect(arrival.value).toBe(d4.value - 1);
+    expect(arrival.streetCred).toBe(start.projection.board.seats[0].streetCred - 1);
     await modal.locator('[data-adjust-step="-1"]').click();
     await expect(modal.locator('[data-adjust-ok]')).toHaveAttribute('data-action', NUMBER);
+    await expect(modal.locator('[data-adjust-to]')).toHaveText(
+        `${d4.value} → ${arrival.value} −1 · Street Cred ${arrival.streetCred}`);
     expect(sent.map((one) => one.actionId), '« − » n’envoie rien').toEqual([offer.id, TARGET]);
     await modal.locator('[data-adjust-ok]').click();
     await expect.poll(async () => (await served(page, id)).projection.awaiting?.kind ?? null, READ).toBe('main_phase');
