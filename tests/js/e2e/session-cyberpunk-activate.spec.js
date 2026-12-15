@@ -115,8 +115,18 @@ test('activate : le bouton « Effet » de VOS GESTES envoie l’offre, la carte 
 
     // Répondue comme la partie enregistrée : le d4, puis -1 ; la demande `main_phase` revient au siège 0.
     await modal.locator(`[data-action="${TARGET}"]`).click();
-    await expect(modal.locator(`[data-action="${NUMBER}"]`)).toBeVisible(READ);
-    await modal.locator(`[data-action="${NUMBER}"]`).click();
+    // E9/5.34 : le nombre se règle dans la fenêtre d'ajustement. « by 1 » : +1 et -1 servis, sans 0 — « Annuler » est
+    // éteint, la première offre servie (+1) est montrée, « − » montre -1, « OK » envoie son offre.
+    await expect(modal.locator('[data-adjust="s0-d4"]')).toBeVisible(READ);
+    const asked = (await served(page, id)).projection;
+    expect(asked.awaiting).toMatchObject({ seat: 0, kind: 'choose_number', effect: { dice: ['s0-d4'] } });
+    expect(asked.legalActions.map((one) => one.id)).toEqual(['choose_number:n1', NUMBER]);
+    await expect(modal.locator('[data-adjust-cancel]')).toBeDisabled();
+    await expect(modal.locator('[data-adjust-ok]')).toHaveAttribute('data-action', 'choose_number:n1');
+    await modal.locator('[data-adjust-step="-1"]').click();
+    await expect(modal.locator('[data-adjust-ok]')).toHaveAttribute('data-action', NUMBER);
+    expect(sent.map((one) => one.actionId), '« − » n’envoie rien').toEqual([offer.id, TARGET]);
+    await modal.locator('[data-adjust-ok]').click();
     await expect.poll(async () => (await served(page, id)).projection.awaiting?.kind ?? null, READ).toBe('main_phase');
     const after = (await served(page, id)).projection;
     await expect(board).toHaveAttribute('data-sequence', String(after.sequence), READ);
