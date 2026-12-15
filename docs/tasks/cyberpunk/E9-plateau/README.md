@@ -47,6 +47,7 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 | [5.15](5.15-l-overtime.md) | L'overtime | V5 |
 | [5.16](5.16-la-concession.md) | La concession | V5 |
 | [5.17](5.17-le-glisser-deposer.md) | Le glisser-déposer | V5 |
+| [5.17.1](5.17.1-le-scenario-du-glisser-ne-rougit-plus-sous-charge.md) | Le scénario du glisser ne rougit plus sous charge | V5 |
 | [5.18](5.18-la-partie-jouee-en-entier.md) | La partie jouée en entier, et la clôture du palier B | V5 |
 | [5.19](5.19-l-ecran-lit-ce-que-la-projection-sert.md) | L'écran lit ce que la projection sert | V5 |
 | [5.20](5.20-l-envoi-qui-n-aboutit-pas.md) | L'envoi qui n'aboutit pas | V5 |
