@@ -197,7 +197,7 @@ final class DeckCyberpunkAnalysisApiTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $data = $body['data'];
         self::assertNotNull($data['baseline']);
-        self::assertSame(8, $data['baseline']['deckCount']);
+        self::assertSame(9, $data['baseline']['deckCount']);
         $situated = 0;
         foreach ($data['kpis'] as $kpi) {
             foreach ($kpi['positions'] as $position) {
@@ -208,7 +208,7 @@ final class DeckCyberpunkAnalysisApiTest extends WebTestCase
                 }
                 $path = $kpi['id'] . '.' . implode('.', $position['keys']);
                 self::assertEqualsWithDelta($value, $position['value'], 1e-6, $path);
-                self::assertLessThanOrEqual(8, $position['of']);
+                self::assertLessThanOrEqual(9, $position['of']);
                 self::assertGreaterThanOrEqual(0, $position['atOrBelow']);
                 self::assertLessThanOrEqual($position['of'], $position['atOrBelow']);
                 self::assertArrayNotHasKey('share', $position);

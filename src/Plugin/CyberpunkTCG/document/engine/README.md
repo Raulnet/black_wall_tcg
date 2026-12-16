@@ -594,6 +594,12 @@ dans le dépôt (`tests/js/e2e/fixtures/{slug}.json`) avec ses points nommés, p
   pris juste avant le geste de l'humain et sans demande d'effet : `sell` (13), `play-unit` (14), `refused` (15, une
   Unit qu'il manque des €$ pour jouer, `play_unit:s0-m04` refusé `422 not_offered`), `call-legend` (38),
   `play-gear` (78), `attack-unit` (79, un Fight qui vainc), `attack-gig` (108), `pass` (114).
+- **La fixture des remplacements, `cyberpunk-replacements`** ([E9/5.39](../../../../../docs/tasks/cyberpunk/E9-plateau/5.39-les-remplacements.md#livree-cyberpunk-e9-5-39),
+  [ADR 0861](../../../../../docs/adr/0861-les-remplacements-recoivent-une-neuvieme-liste-et-une-sixieme-partie-enregistree.md)),
+  humain `OLA RRG Jackie` contre CPU `gig control`, chaque point pris juste avant le geste de l'humain :
+  `replace-order` (203, deux Deadman Transmitter pour la même défaite, `order_replacements`), `replace-may` (224,
+  Jackie Welles: Mama's Favorite et son « you may pay 1 €$ … instead », `optional_effect` à prix servi). Aucun effet
+  suspendu : aucune carte des deux listes ne vainc une Unit de l'humain par un effet.
 - **Le garde** est `tests/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkE2eFixturesTest.php` : l'empreinte de chaque
   fixture, chaque point relu sous le contrat d'état courant et atteint par sa déclaration, les deux portes refusées
   hors de leur base et de leur environnement. `tests/Api/GameSessionCyberpunkFixturePointsTest.php` ouvre chaque point
@@ -731,7 +737,7 @@ paire et sa graine ([le rejeu, la borne](../../Game/Measure/GameMeasure.php#le-r
 mise en place dans [`measure.md`](measure.md#partie-entiere), sous le même garde.
 
 <a id="la-vitesse"></a>
-**La vitesse du moteur se mesure à part**, `cyberpunk:game:measure --speed=N` : N passages sur les mêmes 64 paires et
+**La vitesse du moteur se mesure à part**, `cyberpunk:game:measure --speed=N` : N passages sur les mêmes 81 paires et
 graines, chacun chronométrant séparément la mise en place seule, la partie entière jouée une fois sans trace ni JSON, et
 le rejeu de ses faits ([ce qui est compté](../../Game/Measure/EngineSpeed.php#ce-qui-est-compte)), puis la dispersion,
 la version de PHP et la machine. Une durée dépend de la machine : elle n'entre jamais dans `measure.md`. C'est la ligne

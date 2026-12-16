@@ -15,7 +15,7 @@ use Twig\Environment;
 
 /**
  * The matrix cards × keys written by `_matrix.html.twig` — cyberpunk E7/3.1 (ADR 0649, ADR 0650, ADR 0652,
- * ADR 0654) — for the eight reference lists `make db-test` imports, from what `CyberpunkInteractionMatrix` prepares.
+ * ADR 0654) — for the nine reference lists `make db-test` imports, from what `CyberpunkInteractionMatrix` prepares.
  *
  * What it holds: an accessible table (caption, one `scope="col"` header per key after the corner, one
  * `scope="row"` header per row), one cell per column in every row, every cell with a sense reachable by the keyboard
@@ -177,7 +177,7 @@ final class CyberpunkInteractionMatrixRenderTest extends KernelTestCase
             $renders[(string) $deck->getName()] = [$matrix, $this->twig()->render(self::TEMPLATE, ['matrix' => $matrix])];
         }
         ksort($renders);
-        self::assertCount(8, $renders);
+        self::assertCount(9, $renders);
 
         return $renders;
     }

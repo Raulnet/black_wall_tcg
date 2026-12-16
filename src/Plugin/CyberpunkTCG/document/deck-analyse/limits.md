@@ -219,7 +219,7 @@ least 2 more Gigs than you »), qui compte des Gigs ; « When you roll in a Gig 
 
 Les KPI qui lisent l'effet d'une carte lisent son CardAst compilé en mémoire. Une carte `partial` ou `unparsed` est
 comptée pour ce qui est lu et **nommée** dans `unread` et dans `ast_status.not_complete`, jamais ignorée en silence :
-ses comptes sont des planchers. Les cartes des huit decks et leurs Legends sont toutes `complete`. L'analyse bouge avec
+ses comptes sont des planchers. Les cartes des neuf decks et leurs Legends sont toutes `complete`. L'analyse bouge avec
 le compilateur : une carte mieux lue change un compte.
 
 - **Cause** : [ADR 0584](../../../../../docs/adr/0584-l-analyse-cyberpunk-lit-le-cardast-complet-recompile-en-memoire.md).

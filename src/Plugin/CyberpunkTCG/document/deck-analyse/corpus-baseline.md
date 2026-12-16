@@ -36,16 +36,16 @@ le fichier nomme les decks mesurés (`corpus.decks`).
   les cartes qui n'en impriment pas : `cost_curve.by_cost.cost:2`, `composition.by_cost.cost:5`,
   `composition.by_power.power:none`, `steal_power.by_steals.steals:2`, `legend_profile.face_up_after_calls.calls:1`.
   La courbe de coût d'un deck se situe ainsi coût par coût, à côté de `average_cost` et `without_cost`.
-- **Un chemin partiel** se lit avec son effectif (`of`), jamais avec les huit du corpus : la table « une Legend partie
+- **Un chemin partiel** se lit avec son effectif (`of`), jamais avec les neuf du corpus : la table « une Legend partie
   au field » (`budget_by_turn.legend_gone`) n'existe que pour les decks dont une Legend a un coût, et elle vaut `null`
   pour les autres ; `opening_hand.by_type.Gear` et `mulligan_gain.by_type.Gear` manquent au deck sans Gear ; une
   table par valeur imprimée ne porte que les valeurs que le deck imprime, si bien que `cost_curve.by_cost.cost:9`
   situe un deck parmi ceux qui jouent une carte de coût 9 et que son absence vaut zéro exemplaire.
 
 <a id="ce-que-huit-decks-disent"></a>
-## Ce que huit decks permettent de dire
+## Ce que neuf decks permettent de dire
 
-Un rang est **« k sur n »**, avec `n ≤ 8`, et rien de plus : huit listes de construction donnent un ordre, ni un
+Un rang est **« k sur n »**, avec `n ≤ 9`, et rien de plus : neuf listes de construction donnent un ordre, ni un
 seuil, ni une note, ni une lecture de méta — la provenance du fichier le dit. `--extremes` ne montre que les champs où
 le deck est premier ou dernier **et** où le corpus n'est pas plat.
 
@@ -60,7 +60,7 @@ retirée des payloads, dont la forme est celle de leurs fiches :
   fonction du tour et du siège, [€$ par tour](game-model.md#budget)), `street_cred_by_turn` en entier (les dés seuls,
   le même pour tout deck, [Gigs](game-model.md#gigs)) ;
 - **les entrées des dictionnaires qu'aucun deck ne lit** : chaque verbe, mot-clef et groupe d'effets est publié, à
-  zéro compris, pour des clefs stables (fiche 2.7) — un verbe qu'aucune des huit listes n'imprime est un chemin à 0
+  zéro compris, pour des clefs stables (fiche 2.7) — un verbe qu'aucune des neuf listes n'imprime est un chemin à 0
   partout ;
 - **les `rule: null`** des verbes et des groupes d'effets que le règlement ne définit pas (ADR 0590) : une étiquette,
   pas une mesure, que la règle 4 compte comme `null` parce qu'elle vaut `null` ; la même entrée, quand elle porte un

@@ -30,7 +30,7 @@ final class CorpusCharacteristicsTest extends TestCase
             }
         }
 
-        self::assertCount(8, Corpus::lists());
+        self::assertCount(9, Corpus::lists());
         self::assertGreaterThan(50, \count($seen));
     }
 

@@ -87,7 +87,7 @@ au compilateur : un pronom sans antécédent, une cible de combat sans côté, u
 aucun depuis le schéma 1.6 du CardAst. Rien n'est lu dans le texte anglais, et
 aucune carte n'est réglée par une liste.
 
-`cyberpunk:interactions:report` publie les comptes par clef sur le corpus suivi et les huit listes, sans base ni
+`cyberpunk:interactions:report` publie les comptes par clef sur le corpus suivi et les neuf listes, sans base ni
 réseau (`--format=table|markdown|json`).
 
 <a id="graphe"></a>
@@ -116,7 +116,7 @@ carte. Le deck se croise clef par clef, chaque carte lue une fois par l'index.
   d'abord puis par nom, les règles par numéro, les arêtes par leurs deux bouts. Deux constructions du même deck sont
   égales, quel que soit l'ordre de ses cartes.
 
-`cyberpunk:interactions:report --graphs` mesure le graphe des huit listes (nœuds, arêtes, temps de construction) ;
+`cyberpunk:interactions:report --graphs` mesure le graphe des neuf listes (nœuds, arêtes, temps de construction) ;
 `--deck={liste}` le détaille clef par clef.
 
 <a id="perimetre"></a>

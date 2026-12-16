@@ -21,7 +21,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * `CyberpunkDeckPopulationBuilder` on the test database (cyberpunk E5/2.1): the eight imported lists of
+ * `CyberpunkDeckPopulationBuilder` on the test database (cyberpunk E5/2.1): the nine imported lists of
  * `Resources/Decks/` read back as `/decks` reads them, and decks built in memory from them — `DeckCard` rows never
  * persisted — for the refusals, the sideboard and the printings of one card.
  */
@@ -54,7 +54,7 @@ final class CyberpunkDeckPopulationBuilderTest extends KernelTestCase
     public function testTheEightListsEachHaveThreeLegendsApartAndTheirWholeMainDeck(): void
     {
         $decks = $this->entityManager->getRepository(Deck::class)->findBy(['game' => $this->game, 'imported' => true]);
-        self::assertCount(8, $decks);
+        self::assertCount(9, $decks);
         $sizes = [];
         foreach ($decks as $deck) {
             $sections = $this->sections($deck);
@@ -69,7 +69,7 @@ final class CyberpunkDeckPopulationBuilderTest extends KernelTestCase
         }
         sort($sizes);
 
-        self::assertSame([40, 40, 40, 40, 40, 40, 42, 44], $sizes);
+        self::assertSame([40, 40, 40, 40, 40, 40, 40, 42, 44], $sizes);
     }
 
     public function testEachCardCarriesItsCharacteristicsAndItsCardAstAsTheImportCompiledIt(): void

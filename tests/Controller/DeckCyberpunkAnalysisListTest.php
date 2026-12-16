@@ -17,7 +17,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 /**
  * The « Analysis » criterion of `/decks` and the Cyberpunk decks (cyberpunk E5/4.1): `DeckAnalysisFreshness::survey()`
  * starts from every deck and removes the analysed ones, so a deck of a game without an analyser was always « Never
- * analysed ». Cyberpunk has its analyser since E5/3.1 and `make db` analyses its eight lists: an analysed deck is
+ * analysed ». Cyberpunk has its analyser since E5/3.1 and `make db` analyses its nine lists: an analysed deck is
  * neither missing nor outdated, and one never analysed is still listed — which is true.
  *
  * `make db-test` imports the lists and analyses none (ADR 0162); the analyses stored here live in a transaction rolled
@@ -61,7 +61,7 @@ final class DeckCyberpunkAnalysisListTest extends WebTestCase
             ['game' => $this->game, 'imported' => true],
             ['name' => 'ASC'],
         );
-        self::assertCount(8, $decks);
+        self::assertCount(9, $decks);
         $ids = array_map(static fn (Deck $deck): int => (int) $deck->getId(), $decks);
         foreach (['missing', 'outdated'] as $criterion) {
             self::assertStringContainsString('gig control', $this->list($criterion), 'never analysed yet');

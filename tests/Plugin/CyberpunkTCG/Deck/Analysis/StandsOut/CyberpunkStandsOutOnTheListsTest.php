@@ -23,7 +23,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * « What stands out » on the eight reference lists — cyberpunk E6/2.1: each imported deck of the test database
+ * « What stands out » on the nine reference lists — cyberpunk E6/2.1: each imported deck of the test database
  * analysed in memory (never stored), situated in the tracked baseline by the builder's view, its graph and its
  * checklist read as the builder reads them, and its lines rendered once. What they say is published in the task's
  * « Livrée »; this test holds what any deck's lines must be: in the closed order, each sort once at most where the
@@ -36,7 +36,7 @@ final class CyberpunkStandsOutOnTheListsTest extends KernelTestCase
     public function testTheEightReferenceListsGiveLinesInTheClosedOrder(): void
     {
         $rendered = $this->rendered();
-        self::assertCount(8, $rendered);
+        self::assertCount(9, $rendered);
         foreach ($rendered as $name => $lines) {
             $ranks = array_map(self::rank(...), $lines);
             $sorted = $ranks;

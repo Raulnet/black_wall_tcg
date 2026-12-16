@@ -15,7 +15,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Twig\Environment;
 
 /**
- * The analysis of a Cyberpunk deck drawn on the server — cyberpunk E6/3.2 — rendered for the eight reference lists
+ * The analysis of a Cyberpunk deck drawn on the server — cyberpunk E6/3.2 — rendered for the nine reference lists
  * `make db-test` imports: each is analysed inside a transaction rolled back after the test (`db-test` stores no
  * analysis, ADR 0162), served by `CyberpunkBuildAnalysisView`, prepared by `CyberpunkAnalysisDrawing` and written by
  * `templates/deck/cyberpunk_tcg/analysis/_analysis.html.twig`.
@@ -76,7 +76,7 @@ final class CyberpunkAnalysisDrawingRenderTest extends KernelTestCase
     {
         $renders = $this->renders();
 
-        self::assertCount(8, $renders);
+        self::assertCount(9, $renders);
         foreach ($renders as $name => [$drawing, $html]) {
             self::assertSame(array_keys(self::FAMILIES), array_column($drawing['families'], 'id'), $name);
             self::assertSame(array_values(self::FAMILIES), array_column($drawing['families'], 'name'), $name);

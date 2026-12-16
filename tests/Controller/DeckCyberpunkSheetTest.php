@@ -228,7 +228,7 @@ final class DeckCyberpunkSheetTest extends WebTestCase
     {
         $decks = $this->entityManager()->getRepository(Deck::class)
             ->findBy(['game' => $this->game, 'imported' => true]);
-        self::assertCount(8, $decks);
+        self::assertCount(9, $decks);
         $interactions = static::getContainer()->get(CyberpunkBuildInteractions::class);
         $twig = static::getContainer()->get(Environment::class);
         \assert($interactions instanceof CyberpunkBuildInteractions && $twig instanceof Environment);

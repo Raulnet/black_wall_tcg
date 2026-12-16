@@ -36,7 +36,7 @@ final class Corpus
         return (string) file_get_contents(self::DECKS . '/' . $file);
     }
 
-    /** @return list<string> the eight lists of `Resources/Decks/`, by file name */
+    /** @return list<string> the nine lists of `Resources/Decks/`, by file name */
     public static function lists(): array
     {
         $files = array_map(static fn (string $path): string => basename($path), glob(self::DECKS . '/*.txt') ?: []);

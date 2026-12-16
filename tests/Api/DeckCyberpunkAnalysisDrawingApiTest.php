@@ -33,7 +33,7 @@ use Twig\Environment;
  * the Sankey's nodes and links (`script[data-cp-sankey]`, beside `[data-cp-view="sankey"]`), from the same read.
  *
  * Everything is written inside one transaction on the corpus `make db-test` loads, rolled back after each test —
- * `db-test` stores no analysis (ADR 0162), so the eight lists are analysed here and the analyses rolled back.
+ * `db-test` stores no analysis (ADR 0162), so the nine lists are analysed here and the analyses rolled back.
  */
 final class DeckCyberpunkAnalysisDrawingApiTest extends WebTestCase
 {
@@ -182,7 +182,7 @@ final class DeckCyberpunkAnalysisDrawingApiTest extends WebTestCase
     public function test_the_eight_lists_are_drawn_and_every_link_leads_to_an_anchor_of_the_fragment(): void
     {
         $decks = $this->entityManager()->getRepository(Deck::class)->findBy(['game' => $this->game, 'imported' => true]);
-        self::assertCount(8, $decks);
+        self::assertCount(9, $decks);
         foreach ($decks as $deck) {
             $name = (string) $deck->getName();
             $this->analyse((int) $deck->getId());
@@ -206,7 +206,7 @@ final class DeckCyberpunkAnalysisDrawingApiTest extends WebTestCase
     {
         $decks = $this->entityManager()->getRepository(Deck::class)
             ->findBy(['game' => $this->game, 'imported' => true]);
-        self::assertCount(8, $decks);
+        self::assertCount(9, $decks);
         $interactions = static::getContainer()->get(CyberpunkBuildInteractions::class);
         $twig = static::getContainer()->get(Environment::class);
         \assert($interactions instanceof CyberpunkBuildInteractions && $twig instanceof Environment);

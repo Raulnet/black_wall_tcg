@@ -76,8 +76,9 @@ final readonly class CyberpunkJournalSweep
         $where = sprintf('%s, line %d, seat %d', $slug, $row['sequence'], $seat);
         foreach ($hidden as $id => $name) {
             Assert::assertDoesNotMatchRegularExpression('/(?<![\w-])' . preg_quote($id, '/') . '(?![\w-])/', $served, $where);
-            if (!isset($seen[$name])) {
-                Assert::assertStringNotContainsString($name, $served, $where . ': ' . $id);
+            if (!isset($seen[$name])) { // as a word: « V » (V: Streetkid) is in « Vend » (E9/5.39)
+                $word = '/(?<![\p{L}\p{N}])' . preg_quote($name, '/') . '(?![\p{L}\p{N}])/u';
+                Assert::assertDoesNotMatchRegularExpression($word, $served, $where . ': ' . $id);
             }
         }
     }

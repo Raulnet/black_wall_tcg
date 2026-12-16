@@ -18,7 +18,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * `CyberpunkDeckAnalyse` on the test database (cyberpunk E5/3.1): the eight imported lists analysed through the
+ * `CyberpunkDeckAnalyse` on the test database (cyberpunk E5/3.1): the nine imported lists analysed through the
  * container, the identifiers every analysis publishes, the byte-identical replay, an illegal but readable deck and
  * the refusals. The decks built in memory are never persisted.
  */
@@ -74,7 +74,7 @@ final class CyberpunkDeckAnalyseTest extends KernelTestCase
     public function testTheEightListsAreAnalysedWithEveryIdentifierInTheOrderOfTheFamilies(): void
     {
         $decks = $this->entityManager->getRepository(Deck::class)->findBy(['game' => $this->game, 'imported' => true]);
-        self::assertCount(8, $decks);
+        self::assertCount(9, $decks);
         $service = static::getContainer()->get(DeckAnalyseService::class);
         \assert($service instanceof DeckAnalyseService);
         foreach ($decks as $deck) {

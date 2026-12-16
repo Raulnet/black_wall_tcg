@@ -119,7 +119,7 @@ final class CyberpunkCostKpiOnTheListsTest extends KernelTestCase
         \assert($entityManager instanceof EntityManagerInterface);
         $game = $entityManager->getRepository(Game::class)->findOneBy(['slug' => CyberpunkGame::SLUG]);
         $decks = $entityManager->getRepository(Deck::class)->findBy(['game' => $game, 'imported' => true]);
-        self::assertCount(8, $decks);
+        self::assertCount(9, $decks);
         foreach ($decks as $deck) {
             $population = $this->population((string) $deck->getName());
             $payloads = (new CyberpunkCostKpi())->payloads($population);

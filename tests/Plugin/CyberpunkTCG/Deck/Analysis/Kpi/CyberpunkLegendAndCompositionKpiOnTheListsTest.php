@@ -131,7 +131,7 @@ final class CyberpunkLegendAndCompositionKpiOnTheListsTest extends KernelTestCas
     public function testEveryListHasItsFourPayloadsSerialisableAsJson(): void
     {
         $decks = $this->entityManager->getRepository(Deck::class)->findBy(['game' => $this->game, 'imported' => true]);
-        self::assertCount(8, $decks);
+        self::assertCount(9, $decks);
         foreach ($decks as $deck) {
             $population = $this->builder->of($this->sections($deck));
             $payloads = [

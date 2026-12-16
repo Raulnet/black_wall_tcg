@@ -138,6 +138,8 @@ final class GameSessionCyberpunkFixturePointsTest extends WebTestCase
             'cyberpunk-overtime:overtime-begins:advanced',
             'cyberpunk-overtime:overtime-steal:answered',
             'cyberpunk-overtime:overtime-won:over',
+            'cyberpunk-replacements:replace-order:answered',
+            'cyberpunk-replacements:replace-may:answered',
             'cyberpunk-setup:first-or-second:answered',
             'cyberpunk-setup:mulligan:answered',
             'cyberpunk-setup:first-turn:advanced',

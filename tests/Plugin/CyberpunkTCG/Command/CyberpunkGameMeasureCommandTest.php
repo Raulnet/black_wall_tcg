@@ -28,14 +28,14 @@ final class CyberpunkGameMeasureCommandTest extends TestCase
         self::assertSame(Command::SUCCESS, $status, $display);
         $runs = json_decode(substr($display, 0, (int) strrpos($display, '}') + 1), true, flags: \JSON_THROW_ON_ERROR);
         self::assertIsArray($runs);
-        self::assertCount(64, $runs['baseline']);
-        self::assertCount(512, $runs['plans']);
+        self::assertCount(81, $runs['baseline']);
+        self::assertCount(648, $runs['plans']);
         self::assertSame([null], array_values(array_unique(array_column(
             [...$runs['baseline'], ...$runs['plans']],
             'failure',
         ))));
         self::assertSame([3], array_values(array_unique(array_column($runs['baseline'], 'facts'))));
-        self::assertCount(64, $runs['games']);
+        self::assertCount(81, $runs['games']);
         self::assertSame([null], array_values(array_unique(array_column($runs['games'], 'failure'))));
         self::assertNotContains(null, array_column($runs['games'], 'cause'), 'every game has ended');
     }

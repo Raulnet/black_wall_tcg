@@ -215,7 +215,7 @@ final class RefereeTest extends TestCase
     {
         $corpus = Corpus::tracked();
         $lists = Corpus::lists();
-        self::assertCount(8, $lists);
+        self::assertCount(9, $lists);
         $combos = iterator_to_array(self::answers(), false);
         $reached = 0;
         foreach ($lists as $i => $first) {
@@ -229,7 +229,7 @@ final class RefereeTest extends TestCase
                 ++$reached;
             }
         }
-        self::assertSame(64, $reached);
+        self::assertSame(81, $reached);
     }
 
     private static function reversed(GameState $origin, int $seat): PositionOrder

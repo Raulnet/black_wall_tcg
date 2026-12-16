@@ -13,7 +13,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A deck list read for a game — cyberpunk E8/2.2: the eight lists of `Resources/Decks/` are read, and a list built to
+ * A deck list read for a game — cyberpunk E8/2.2: the nine lists of `Resources/Decks/` are read, and a list built to
  * break one rule of 7.3 is refused with that rule and its lines. The reference list is `gig_control.txt`: its title on
  * line 1, its Legends on lines 4 to 6, `3 Corpo Security` on line 9, 40 main-deck cards.
  */

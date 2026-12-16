@@ -13,7 +13,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * The Sankey of the eight reference lists `make db-test` imports — cyberpunk E7/2.2: the counts of nodes of the
+ * The Sankey of the nine reference lists `make db-test` imports — cyberpunk E7/2.2: the counts of nodes of the
  * survey (cyberpunk E7/0.1, `#mesures-cp-e7-0-1`, Hanako Control 49), one link per served edge, and NO LINK THAT
  * LOOPS — every link goes from one column to the next, so the graph is acyclic and `d3-sankey` never throws its
  * « circular link ».
@@ -30,6 +30,7 @@ final class CyberpunkInteractionSankeyListsTest extends KernelTestCase
         "RareTotem's YYR Deck Updated 12.03.26" => [19, 14, 13, 58],
         'Relic Smasher' => [18, 10, 12, 48],
         'YYR' => [17, 13, 10, 46],
+        'OLA RRG Jackie' => [16, 12, 12, 49],
     ];
 
     public function test_the_eight_lists_have_the_survey_s_nodes_and_no_link_that_loops(): void

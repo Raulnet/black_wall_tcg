@@ -61,7 +61,7 @@ final class CyberpunkInteractionsRenderTest extends KernelTestCase
     {
         $renders = $this->renders();
 
-        self::assertCount(8, $renders);
+        self::assertCount(9, $renders);
         foreach ($renders as $name => [$served, $html]) {
             $section = $this->section($html);
             $keys = array_column($served['keys'], 'key');
