@@ -106,7 +106,7 @@ test('la fenêtre habille Call a Legend et le Program, l\'appel en réaction se 
 });
 
 test('le Program joué en réaction : son geste, sa demande dans la fenêtre, puis la React Step revient', async ({ page }) => {
-    const { id, start, sent, modal } = await open(page);
+    const { id, start, sent, board, modal } = await open(page);
     const answered = page.waitForResponse((response) => response.url().includes(`/api/sessions/${id}/action`), READ);
     await modal.locator(`[data-action="${PROGRAM}"]`).click();
     expect((await answered).status()).toBe(200);
@@ -121,6 +121,13 @@ test('le Program joué en réaction : son geste, sa demande dans la fenêtre, pu
     await expect(modal.locator('[data-trigger-box]')).toHaveAttribute('data-trigger-kind', 'choose_targets', READ);
     expect(await page.evaluate(() => window.cpGestures)).toContain('program');
     expect(await actionsOf(modal)).toEqual(['choose_targets:s1-m01']);
+
+    // E9/5.17.2, ADR 0868 : la demande est peinte dans la fenêtre pendant que le plateau lit encore la réponse au
+    // Program, et un clic reçu avant la fin de cette lecture est ignoré. Le second clic attend l'état servi peint.
+    const asked = await served(page, id);
+    expect(asked.projection.awaiting).toMatchObject({ seat: 0, kind: 'choose_targets' });
+    await expect(board).toHaveAttribute('data-sequence', String(asked.sequence), READ);
+    await expect(board).toHaveAttribute('data-painted', 'true', READ);
     await capture(page, FOLDER, '03-la-demande-du-program');
 
     const target = page.waitForResponse((response) => response.url().includes(`/api/sessions/${id}/action`), READ);
