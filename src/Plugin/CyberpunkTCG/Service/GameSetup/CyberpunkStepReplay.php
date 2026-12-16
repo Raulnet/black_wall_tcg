@@ -67,6 +67,9 @@ final readonly class CyberpunkStepReplay
         } else {
             $view = $this->imposed($session, $before, $state);
         }
+        if (null !== $view) {
+            $view = CyberpunkDesignationNames::step($view, $before, $forSeat, $session, $this->cards);
+        }
         if (null === $view || null === $forSeat) {
             return $view;
         }

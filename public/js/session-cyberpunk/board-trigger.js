@@ -50,6 +50,7 @@
 
 import { escape, offerText, plain, say } from './board-html.js';
 import { nameOf } from './board-menu.js';
+import { servedName } from './board-html.js';
 import { cardHtml } from './board-card.js';
 import { effectOf } from './board-queue.js';
 import { sideOf } from './board-read.js';
@@ -101,17 +102,18 @@ export function triggerOf(model, cards = {}) {
 function sourceOf(model, effect, cards) {
     const one = effectOf(model, { effect: Number.isInteger(effect.effect) ? effect.effect : 0,
         source: typeof effect.source === 'string' ? effect.source : '', card: effect.card ?? null,
-        text: effect.text ?? null }, cards);
+        text: effect.text ?? null, name: effect.name ?? null }, cards);
 
     return one ? { source: one.source, card: one.card, name: one.name, text: one.text, hidden: one.hidden } : null;
 }
 
 /**
  * Ce qu'une offre désigne, nommé : un dé par sa forme, sa valeur et son Gig area servis, sinon ce que `nameOf()` en
- * peint — une carte face visible, un Gig area, une place, ou la désignation servie telle quelle (`n1`, `o0`).
+ * peint — une carte face visible, un Gig area —, sinon son nom servi (`legalActions[].names`, E9/5.42 : « +1 », le
+ * texte d'une option, une carte cachée par sa zone et son siège).
  */
 function designatedOf(ctx, offer) {
-    return offer.designates.map((key) => {
+    return offer.designates.map((key, index) => {
         for (const seat of ctx.model.seats) {
             const die = [...seat.zones.fixer, ...seat.zones.gig].find((one) => one?.id === key);
             if (die) {
@@ -120,7 +122,7 @@ function designatedOf(ctx, offer) {
             }
         }
 
-        return nameOf(ctx.model, key, ctx);
+        return nameOf(ctx.model, key, ctx, servedName(offer, index));
     }).join(' · ');
 }
 
@@ -156,7 +158,7 @@ function sourceHtml(question, ctx) {
     if (!one) {
         return '';
     }
-    const name = one.hidden ? say(ctx.t, 'queue.hidden', { place: one.source }) : escape(one.name);
+    const name = escape(one.name);
     const card = one.hidden ? '' : thumbHtml(one, ctx);
     const text = one.text === null ? '' : `<small data-trigger-text>${escape(one.text)}</small>`;
 

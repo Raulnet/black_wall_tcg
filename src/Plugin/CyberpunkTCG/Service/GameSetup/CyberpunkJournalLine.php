@@ -37,7 +37,8 @@ use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
 final class CyberpunkJournalLine
 {
     /**
-     * @param array<string, mixed> $row the line as the Core describes it
+     * @param array<string, mixed> $row   the line as the Core describes it
+     * @param array<int, string>   $seats the name of each seat, which a refusal names (E9/5.42)
      *
      * @return array<string, mixed>
      */
@@ -46,10 +47,11 @@ final class CyberpunkJournalLine
         CyberpunkJournalSight $sight,
         Abilities $abilities,
         TrackedPrintedCorpus $corpus,
+        array $seats = [],
     ): array {
         $viewer = $sight->viewer;
         $accepted = 'accepted' === $row['outcome'];
-        $served = null === $viewer ? $row : self::own($row, $sight, $accepted, $abilities, $corpus);
+        $served = null === $viewer ? $row : self::own($row, $sight, $accepted, $abilities, $corpus, $seats);
 
         return [
             ...$served,
@@ -64,6 +66,7 @@ final class CyberpunkJournalLine
      * A line the seat reads: an accepted one, or a refusal of its own.
      *
      * @param array<string, mixed> $row
+     * @param array<int, string>   $seats
      *
      * @return array<string, mixed>
      */
@@ -73,6 +76,7 @@ final class CyberpunkJournalLine
         bool $accepted,
         Abilities $abilities,
         TrackedPrintedCorpus $corpus,
+        array $seats,
     ): array {
         $asked = $accepted ? $row['seat'] : ($row['detail']['asked'] ?? null);
         $detail = \is_array($row['detail']) ? $row['detail'] : [];
@@ -96,6 +100,7 @@ final class CyberpunkJournalLine
                 $sight->viewer,
                 $abilities,
                 $corpus,
+                $seats,
             ),
         ];
     }

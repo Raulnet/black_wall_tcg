@@ -55,7 +55,14 @@ final readonly class CyberpunkSessionAnswer
             $this->states->flush();
 
             $cards = $this->cards;
-            $readable = CyberpunkRefusalText::readable($reason, $state, $bySeat, $cards->abilities(), $cards->corpus());
+            $readable = CyberpunkRefusalText::readable(
+                $reason,
+                $state,
+                $bySeat,
+                $cards->abilities(),
+                $cards->corpus(),
+                CyberpunkSeatNames::of($session),
+            );
 
             throw new SessionActionRefusedException($readable, $rule, $code);
         }

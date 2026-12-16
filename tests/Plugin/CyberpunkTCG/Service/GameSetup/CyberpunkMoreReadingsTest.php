@@ -22,7 +22,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class CyberpunkMoreReadingsTest extends TestCase
 {
-    private const string REFUSAL = 'Missing 3 €$: Augmented Negotiators costs 3, seat 0 has 0 €$ payable.'
+    private const string REFUSAL = 'Missing 3 €$: Augmented Negotiators costs 3, Player 1 has 0 €$ payable.'
         . ' A cost is paid in full.';
 
     /** ADR 0741: the card the seat holds is named by its name; the code and the rule do not change. */
@@ -47,14 +47,23 @@ final class CyberpunkMoreReadingsTest extends TestCase
         self::assertStringContainsString($rival->id, $reason);
 
         $read = self::readable($points, $reason, $state, 0);
-        self::assertStringStartsWith('a hidden card (s1-hand-00) is not in the hand of seat 0', $read);
+        self::assertStringStartsWith('a hidden card in Player 2\'s hand is not in the hand of Player 1', $read);
+        self::assertStringNotContainsString('s1-hand-00', $read, 'E9/5.42: its area and its seat, never its rank');
         self::assertStringNotContainsString($rival->id, $read);
         self::assertStringNotContainsString($points->cards->corpus()->card($rival->card)->name, $read);
         self::assertStringNotContainsString($rival->card, $read);
 
         $other = self::readable($points, 'play_unit:s0-m04 by augmented-negotiators', $state, 1);
-        self::assertSame('play_unit:a hidden card (s0-hand-00) by a hidden card', $other, 'the other seat\'s hand');
-        self::assertSame('s0-d6, s1-gig, e4', self::readable($points, 's0-d6, s1-gig, e4', $state, 0), 'no card');
+        self::assertSame(
+            'play_unit:a hidden card in Player 1\'s hand by a hidden card',
+            $other,
+            'the other seat\'s hand',
+        );
+        self::assertSame(
+            'Player 1\'s d6, Player 2\'s Gig area, Player 2, e4',
+            self::readable($points, 's0-d6, s1-gig, seat 1, e4', $state, 0),
+            'E9/5.42: a die, a Gig area and a seat by the name of the seat; an effect stays as written',
+        );
     }
 
     /** ADR 0743: a sale serves what it gives — 11.12.1.1, 5.8.1.2, 5.8.1.3 —, every other action `gain: null`. */

@@ -14,7 +14,7 @@ import assert from 'node:assert/strict';
 import { triggerHtml } from '../../../public/js/session-cyberpunk/board-trigger.js';
 import { readBoard } from '../../../public/js/session-cyberpunk/board-read.js';
 
-const T = { 'trigger.sub': 'Une entrée par action offerte.', 'queue.hidden': 'Carte cachée · {place}',
+const T = { 'trigger.sub': 'Une entrée par action offerte.',
     'ask.react_key': 'Entrée', 'offer.priced': '{label} · {cost} €$' };
 const HANAKO = 'hanako-arasaka-in-a-gilded-cage';
 const CARDS = { [HANAKO]: { name: 'Hanako Arasaka: In a Gilded Cage' } };
@@ -74,13 +74,15 @@ test('optional_effect : l\'ordre servi est tenu, « ne pas appliquer » reste la
     assert.deepEqual(actions(html), ['apply_effect', 'decline_effect']);
 });
 
-test('optional_effect : une source cachée est nommée par sa place, sans vignette ni texte', () => {
+test('optional_effect : une source cachée est nommée par son nom servi, sans vignette ni texte', () => {
+    const name = 'Carte cachée des Legends de Player 2';
     const awaiting = { ...served().projection.awaiting,
-        effect: { ...served().projection.awaiting.effect, source: 's1-legends-01', card: null } };
+        effect: { ...served().projection.awaiting.effect, source: 's1-legends-01', card: null, name } };
     const effects = { ...served().projection.effects, resolving: { ...served().projection.effects.resolving,
-        source: 's1-legends-01', card: null, text: null } };
+        source: 's1-legends-01', card: null, text: null, name } };
     const html = triggerHtml(model({ awaiting, effects }), CTX);
-    assert.match(html, /<b>Carte cachée · s1-legends-01<\/b>/);
+    assert.match(html, /<b>Carte cachée des Legends de Player 2<\/b>/);
+    assert.doesNotMatch(html, />[^<]*s1-legends-01/, 'aucune place écrite');
     assert.doesNotMatch(html, /ca-act--card/);
     assert.doesNotMatch(html, /Reveal/);
     assert.deepEqual(actions(html), ['apply_effect', 'decline_effect']);

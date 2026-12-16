@@ -361,7 +361,7 @@ async function show(model) {
     current = model;
     picked = null;
     paint(current, ctx);
-    root.querySelector('[data-ask]')?.insertAdjacentHTML('afterbegin', effectChosenHtml(current, ctx, before));
+    root.querySelector('[data-ask]')?.insertAdjacentHTML('afterbegin', effectChosenHtml(current, ctx));
     paintLog();
     // Une réponse, une concession, l'origine ou une reprise peuvent porter une ligne ; un pas imposé n'en a jamais. La
     // première lecture de la page lit toujours le journal (E9/5.24.2) : une page rechargée à un rang qu'un pas imposé
@@ -373,7 +373,7 @@ async function show(model) {
     // La carte lâchée restait où elle l'a été (ADR 0742) : le geste en part maintenant, sa copie se retire.
     still?.remove();
     const played = playGesture(gesture, root, current, ctx, kept);
-    const chosen = effectChosenOf(current, ctx, before)?.chosen ?? [];
+    const chosen = effectChosenOf(current, ctx)?.chosen ?? [];
     await Promise.all([played, playOpponentWait(root, bar, played), cleared,
         playEffectAnnounce(root, effectBar, chosen, ctx.t)]);
     // E9/5.40 : la source de l'effet en cours s'illumine au pas qui l'ouvre, celui de l'adversaire compris.

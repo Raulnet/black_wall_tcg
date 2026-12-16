@@ -13,7 +13,7 @@ import assert from 'node:assert/strict';
 import { triggerHtml } from '../../../public/js/session-cyberpunk/board-trigger.js';
 import { readBoard } from '../../../public/js/session-cyberpunk/board-read.js';
 
-const T = { 'trigger.sub': 'Une entrée par action offerte.', 'queue.hidden': 'Carte cachée · {place}',
+const T = { 'trigger.sub': 'Une entrée par action offerte.',
     'ask.react_key': 'Entrée', 'card.facedown': 'Carte face cachée', 'gigs.p1': 'Friendly Gigs',
     'gigs.p2': 'Rival Gigs', 'trigger.die': '{shape} · {value} · {area}', 'die.gig': '{d}, valeur {v}',
     'die.max': 'MAX', 'die.min': 'MIN', 'target.gig': '{d}, valeur {v}', 'target.gig_count_one': 'Choisissez 1 Gig.',

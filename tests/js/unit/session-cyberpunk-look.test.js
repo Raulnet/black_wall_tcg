@@ -15,7 +15,7 @@ import { chooseLookTargets, lookHtml } from '../../../public/js/session-cyberpun
 import { lookGestureOf } from '../../../public/js/session-cyberpunk/board-look.js';
 import { readBoard } from '../../../public/js/session-cyberpunk/board-read.js';
 
-const T = { 'trigger.sub': 'Une entrée par action offerte.', 'queue.hidden': 'Carte cachée · {place}',
+const T = { 'trigger.sub': 'Une entrée par action offerte.',
     'ask.react_key': 'Entrée', 'card.facedown': 'Carte face cachée', 'zone.deck': 'Deck',
     'target.count_upto': "Choisissez jusqu'à {max} cartes : zéro est permis.", 'target.where_p1': 'Votre {zone}',
     'target.where_p2': '{zone} adverse', 'target.selection': '{n} cartes ensemble',

@@ -41,7 +41,7 @@ export const optionalEffect = {
         if (applyOf(question) === null || !source) {
             return null;
         }
-        const name = source.hidden ? say(ctx.t, 'queue.hidden', { place: source.source }) : escape(source.name);
+        const name = escape(source.name);
         const card = source.hidden ? '' : ctx.thumb(source);
         const line = lineOf(question, ctx.model);
         const text = line !== null ? `<small data-trigger-line>${escape(line)}</small>`

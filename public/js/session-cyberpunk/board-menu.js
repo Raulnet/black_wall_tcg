@@ -47,7 +47,7 @@
  * « Info » n'est pas une action de jeu : elle n'a pas de geste.
  */
 
-import { plain } from './board-html.js';
+import { plain, servedName } from './board-html.js';
 import { sideOf } from './board-read.js';
 import { ACTS } from './board-acts.js';
 
@@ -98,8 +98,11 @@ export function instanceOf(model, id) {
     return null;
 }
 
-/** Le nom que l'écran peint d'une chose désignée : une carte face visible, un Gig area ; sinon la clef servie. */
-export function nameOf(model, key, ctx) {
+/**
+ * Le nom que l'écran peint d'une chose désignée : une carte face visible, un Gig area ; sinon son nom servi (`served`,
+ * `legalActions[].names`, E9/5.42), jamais la clef.
+ */
+export function nameOf(model, key, ctx, served = '') {
     const gig = GIG_AREA.exec(key);
     if (gig) {
         return plain(ctx.t, `gigs.${sideOf(model, Number(gig[1]))}`);
@@ -109,7 +112,7 @@ export function nameOf(model, key, ctx) {
         return ctx.cards?.[found.card]?.name ?? found.card;
     }
 
-    return found ? plain(ctx.t, 'card.facedown') : key;
+    return found ? plain(ctx.t, 'card.facedown') : served;
 }
 
 /**
@@ -142,8 +145,10 @@ export function gestureOf(kind) {
 
 function entryOf(model, offer, target, ctx) {
     const label = offer.label ?? offer.id;
-    const others = offer.designates.filter((key) => key !== target.key);
-    const named = others.length === 0 ? label : `${label} · ${others.map((key) => nameOf(model, key, ctx)).join(' · ')}`;
+    const others = offer.designates.map((key, index) => ({ key, served: servedName(offer, index) }))
+        .filter((one) => one.key !== target.key);
+    const named = others.length === 0 ? label
+        : `${label} · ${others.map((one) => nameOf(model, one.key, ctx, one.served)).join(' · ')}`;
     const entry = { key: offer.id, label: named, cost: costOf(offer), ok: true, rule: offer.rule };
     const gesture = gestureOf(offer.kind);
 

@@ -13,7 +13,7 @@ import { askHtml } from '../../../public/js/session-cyberpunk/board-ask.js';
 import { opponentTurnOf, restOf } from '../../../public/js/session-cyberpunk/board-pace.js';
 
 const T = { 'ask.waiting': "En attente de l'adversaire · {label}", 'ask.none': 'Rien.',
-    'ask.opponent_turn': "L'adversaire joue", 'queue.hidden': 'Carte cachée · {place}',
+    'ask.opponent_turn': "L'adversaire joue",
     'trigger.die': '{shape} · {value} · {area}', 'gigs.p1': 'Friendly Gigs', 'gigs.p2': 'Rival Gigs',
     'effect.chosen': "{source} · choix de l'adversaire : {names}", 'effect.chosen_bare': "Choix de l'adversaire : {names}",
     'effect.chosen_none': 'aucune cible' };
@@ -37,11 +37,14 @@ function asked(overrides = {}) {
     };
 }
 
-/** Le pas qui écrit la réponse du CPU (rang 7) : `awaiting` refermé. */
-function answered(chosen, request = 'choose_targets') {
-    return asked({ awaiting: null, step: { kind: 'answer', seat: 1, request, chosen,
+/** Le pas qui écrit la réponse du CPU (rang 7) : `awaiting` refermé ; `chosenNames` servis (E9/5.42). */
+function answered(chosen, request = 'choose_targets', chosenNames = chosen.map((key) => NAMES[key] ?? '')) {
+    return asked({ awaiting: null, step: { kind: 'answer', seat: 1, request, chosen, chosenNames,
         about: { effect: 3, card: 's0-m04', printed: 'augmented-negotiators', line: 1 } } });
 }
+
+/** Les noms que la projection sert pour ces pièces (E9/5.42). */
+const NAMES = { 's1-hand-02': 'Carte cachée de la main de Player 2', 's1-d4': 'd4 (2) de Player 2', 's1-m01': 'Bombus', n1: '+1', o0: 'Draw 1.' };
 
 test('effectWaitOf : une demande d\'effet posée à l\'autre siège, sur une page qui joue', () => {
     const wait = effectWaitOf(asked());
@@ -61,11 +64,12 @@ test('effectWaitOf : rien pour une demande au siège qui regarde, une lecture, u
     assert.equal(effectWaitOf(asked({ awaiting: { seat: 1, kind: 'main_phase', label: 'Main' } })), null);
 });
 
-test('effectWaitOf : une source cachée est nommée par sa place, sans texte', () => {
+test('effectWaitOf : une source cachée est nommée par son nom servi, sa zone et son siège, sans texte', () => {
     const hidden = asked({ awaiting: { ...asked().awaiting, effect: { effect: 3, source: 's1-hand-01', card: null,
-        text: 'secret' } } });
+        text: 'secret', name: 'Carte cachée de la main de Player 2' } } });
     const html = effectWaitHtml(hidden, { t: T, cards: {} });
-    assert.match(html, /Carte cachée · s1-hand-01/);
+    assert.match(html, /Carte cachée de la main de Player 2/);
+    assert.doesNotMatch(html, /s1-hand-01/, 'E9/5.42 : aucune place');
     assert.doesNotMatch(html, /secret/);
 });
 
@@ -82,17 +86,16 @@ test('effectWaitHtml et askHtml : l\'annonce de l\'effet puis la barre « En att
 });
 
 test('effectChosenOf : la réponse de l\'autre siège, chaque pièce nommée comme l\'écran la voit', () => {
-    assert.deepEqual(effectChosenOf(answered(['s1-hand-02']), { t: T, cards: {} }).names, ['Carte cachée · s1-hand-02']);
+    assert.deepEqual(effectChosenOf(answered(['s1-hand-02']), { t: T, cards: {} }).names, ['Carte cachée de la main de Player 2']);
     assert.deepEqual(effectChosenOf(answered(['s1-d4']), { t: T, cards: {} }).names, ['d4 · 2 · Rival Gigs']);
     assert.deepEqual(effectChosenOf(answered(['s1-m01']), { t: T, cards: {} }).names, ['Bombus']);
-    assert.deepEqual(effectChosenOf(answered(['n1'], 'choose_number'), { t: T, cards: {} }).names, ['n1']);
-    const before = asked({ awaiting: { seat: 1, kind: 'choose_option', options: [{ option: 'o0', text: 'Draw 1.' }] } });
-    assert.deepEqual(effectChosenOf(answered(['o0'], 'choose_option'), { t: T, cards: {} }, before).names, ['Draw 1.']);
+    assert.deepEqual(effectChosenOf(answered(['n1'], 'choose_number'), { t: T, cards: {} }).names, ['+1']);
+    assert.deepEqual(effectChosenOf(answered(['o0'], 'choose_option'), { t: T, cards: {} }).names, ['Draw 1.']);
 });
 
 test('effectChosenHtml : la ligne de la Demande ; rien pour la réponse du siège qui regarde ni hors d\'un effet', () => {
     assert.match(effectChosenHtml(answered(['s1-hand-02']), { t: T, cards: {} }),
-        /Augmented Negotiators · choix de l(&#39;|')adversaire : Carte cachée · s1-hand-02/);
+        /Augmented Negotiators · choix de l(&#39;|')adversaire : Carte cachée de la main de Player 2/);
     assert.match(effectChosenHtml(answered([]), { t: T, cards: {} }), /aucune cible/);
     const mine = answered(['s0-d4']);
     mine.step.seat = 0;

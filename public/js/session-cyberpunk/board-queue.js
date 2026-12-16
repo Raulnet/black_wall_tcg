@@ -5,7 +5,7 @@
  * Elle recopie ce que `projection.effects` sert (`CyberpunkEffectsView`, la forme `#forme`) : l'effet en cours
  * (`resolving`), marqué `is-now` comme l'épreuve, puis la file (`queue`) DANS L'ORDRE SERVI — l'écran ne l'ordonne pas
  * (l'ordre se choisit à la 5.27). Chaque entrée porte sa carte source et le texte de sa ligne, servis ; une source que
- * le siège ne voit pas (`card: null`) est nommée par sa place servie (`source`), sans texte. Sans effet en cours ni en
+ * le siège ne voit pas (`card: null`) est nommée par son nom servi (`name`, E9/5.42), sans texte. Sans effet en cours ni en
  * attente, la section est vide et cachée.
  */
 
@@ -28,7 +28,9 @@ export function effectOf(model, one, cards = {}) {
         return null;
     }
     const card = typeof one.card === 'string' && one.card !== '' ? one.card : null;
-    const name = card === null ? one.source : (model.cards?.[card]?.name ?? cards?.[card]?.name ?? card);
+    // E9/5.42 : le nom servi de la source (`name`), une source cachée par sa zone et son siège, jamais par sa place.
+    const served = typeof one.name === 'string' && one.name !== '' ? one.name : null;
+    const name = served ?? (card === null ? one.source : (model.cards?.[card]?.name ?? cards?.[card]?.name ?? card));
 
     return { effect: one.effect, side: Number.isInteger(one.seat) ? sideOf(model, one.seat) : null,
         source: one.source, card, name, text: card !== null && typeof one.text === 'string' ? one.text : null,
@@ -56,7 +58,7 @@ export function queueOf(model, cards = {}) {
 }
 
 function itemHtml(one, now, t, extra = '') {
-    const name = one.hidden ? say(t, 'queue.hidden', { place: one.source }) : escape(one.name);
+    const name = escape(one.name);
     const text = (one.text === null ? '' : `<span data-queue-text>${escape(one.text)}</span>`) + extra;
 
     return `<li class="ca-queue__item${now ? ' is-now' : ''}" data-effect="${escape(one.effect)}"`

@@ -177,8 +177,12 @@ test('gig-adjust : l\'adversaire choisit la carte qu\'il défausse, la Demande l
     expect(answer, 'la réponse du CPU est peinte').toBeTruthy();
     expect(answer.step.chosen).toEqual(['s1-hand-02']);
     expect(answer.modal).not.toBe('react');
-    // La carte choisie est dans SA main : nommée par sa place, jamais par une identité que le siège 0 ne voit pas.
-    expect(answer.chosen).toBe('Augmented Negotiators · choix de l\'adversaire : Carte cachée · s1-hand-02');
+    // La carte choisie est dans SA main : nommée par le nom servi, sa zone et son siège (E9/5.42), jamais par sa place
+    // ni par une identité que le siège 0 ne voit pas.
+    const [hand] = answer.step.chosenNames;
+    expect(hand).toMatch(/^Carte cachée de la main de /);
+    expect(answer.chosen).toBe(`Augmented Negotiators · choix de l'adversaire : ${hand}`);
+    expect(answer.chosen).not.toContain('s1-hand-02');
     const before = (await served(page, id, answer.seq)).state.seats[1].zones.hand
         .find((card) => card.id === 's1-m04');
     expect(before?.card, 'la carte défaussée existe dans l\'état brut').toBeTruthy();
@@ -245,7 +249,9 @@ test('search-reveal puis le tour du CPU : Dexter DeShawn, son effet, son Gig cho
     const die = (await served(page, id, gig.seq)).projection.board.seats[1].dice.gig.find((one) => one.id === 's1-d4');
     expect(gig.chosen).toBe(`${dexter(gig)} · choix de l'adversaire : d4 · ${die.value} · Rival Gigs`);
     expect(seen.targets.filter((one) => one.seq === gig.seq).map((one) => one.die)).toEqual(['s1-d4']);
-    expect(number.chosen).toBe(`${dexter(number)} · choix de l'adversaire : n1`);
+    // E9/5.42 : le nombre par son écart signé, servi, jamais `n1`.
+    expect(number.step.chosenNames).toEqual(['+1']);
+    expect(number.chosen).toBe(`${dexter(number)} · choix de l'adversaire : +1`);
     for (const one of [gig, number]) {
         expect(one.modal).not.toBe('react');
         expect(seen.rests.some((rest) => rest.seq === one.seq && rest.ms > 0)).toBe(true);

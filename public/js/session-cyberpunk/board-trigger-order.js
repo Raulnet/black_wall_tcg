@@ -42,7 +42,7 @@ function orderedOf(question, ctx) {
 function entryOf(pair, ctx) {
     const { offer, one } = pair;
     if (one.hidden) {
-        return { id: offer.id, title: plain(ctx.t, 'queue.hidden', { place: one.source }), icon: 'activate' };
+        return { id: offer.id, title: one.name, icon: 'activate' };
     }
 
     return { id: offer.id, title: one.name, sub: one.text ?? '', card: { id: one.source, card: one.card } };

@@ -16,7 +16,7 @@ import { numberOf, numberStep } from '../../../public/js/session-cyberpunk/board
 import { adjustGestureOf } from '../../../public/js/session-cyberpunk/board-gesture-adjust.js';
 import { readBoard } from '../../../public/js/session-cyberpunk/board-read.js';
 
-const T = { 'trigger.sub': 'Une entrée par action offerte.', 'queue.hidden': 'Carte cachée · {place}',
+const T = { 'trigger.sub': 'Une entrée par action offerte.',
     'ask.react_key': 'Entrée', 'die.gig': '{d}, valeur {v}', 'die.max': 'MAX', 'die.min': 'MIN',
     'target.gig_where_p1': 'Votre Gig area', 'target.gig_where_p2': 'Gig area adverse',
     'number.sub': 'Le Gig est choisi : réglez le nombre.', 'number.gig': 'Gig', 'number.value': 'Valeur',
@@ -28,7 +28,8 @@ const CARDS = { 'zetatech-faceplate': { name: 'Zetatech Faceplate' } };
 const CTX = { t: T, cards: CARDS };
 
 const number = (n) => ({ id: `choose_number:n${n}`, kind: 'choose_number', label: 'Choisir ce nombre',
-    rule: '10.31.3', designates: [`n${n}`], cost: null, gain: null });
+    rule: '10.31.3', designates: [`n${n}`], names: [n > 0 ? `+${n}` : (n < 0 ? `−${-n}` : '0')], cost: null,
+    gain: null });
 const die = (seat, shape, value) => ({ id: `s${seat}-d${shape}`, owner: seat, shape: `d${shape}`, value,
     min: false, max: false });
 

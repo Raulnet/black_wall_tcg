@@ -102,6 +102,7 @@ final class CyberpunkJournalTest extends KernelTestCase
         self::assertSame(['s0-legends-00'], $sale['alternatives'][0]['designates']);
     }
 
+    /** E9/5.42: by its area and its seat, never its rank — the place stays in the action's identifier only. */
     public function test_a_card_chosen_in_a_hand_is_named_by_its_place_to_the_other_seat(): void
     {
         $session = $this->played($this->fixture('cyberpunk-effects'));
@@ -109,7 +110,10 @@ final class CyberpunkJournalTest extends KernelTestCase
 
         $theirs = $this->line($this->journal()->serve($session, $rows, 0), 'choose_targets:s1-hand-02');
         self::assertSame(1, $theirs['seat']);
-        self::assertSame('Augmented Negotiators : choisit une carte cachée (s1-hand-02)', $theirs['text']);
+        self::assertSame(
+            'Augmented Negotiators : choisit une carte cachée de la main de e2e:cp-effects cpu',
+            $theirs['text'],
+        );
         self::assertSame(['s1-hand-02'], $theirs['detail']['fact']['designates']);
         self::assertSame('choose_targets:s1-hand-02', $theirs['detail']['fact']['actionId']);
         self::assertNull($theirs['alternatives']);
@@ -160,9 +164,9 @@ final class CyberpunkJournalTest extends KernelTestCase
             'sell_for_turn:s0-m37' => ['Vend Take Control (Sell for Turn) · +1 €$', '8.11.1'],
             'call_legend:s0-l1' => ['Call a Legend : Hanako Arasaka', '11.14.2.1'],
             'play_gear:s0-m19,s0-m04' => ['Équipe Riot Shield sur Augmented Negotiators', '4.10'],
-            'attack:s1-m01,s0-gig' => ['Jacked-In Voodoo Boy attaque le Gig area adverse', '9.3'],
+            'attack:s1-m01,s0-gig' => ['Jacked-In Voodoo Boy attaque le Gig area de e2e:cp-board human', '9.3'],
             'decline_effect' => ['N\'applique pas l\'effet de Peace Offering', '2.1.1'],
-            'steal_gig:s0-d4' => ['Vole le d4 adverse', '11.5.1.4.2'],
+            'steal_gig:s0-d4' => ['Vole le d4 (3) de e2e:cp-board human', '11.5.1.4.2'],
             'keep_hand' => ['Garde sa main', '7.9.2'],
         ];
         foreach ([0, 1, null] as $seat) {

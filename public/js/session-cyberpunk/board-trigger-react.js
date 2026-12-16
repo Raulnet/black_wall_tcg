@@ -28,7 +28,7 @@
  * (ADR 0845, les touches `B`, `Q`, `C` du kit ne sont pas portées).
  */
 
-import { offerText } from './board-html.js';
+import { offerText, servedName } from './board-html.js';
 import { nameOf as tableNameOf, tableCardOf, traitsOf } from './board-trigger-targets.js';
 import { activateEntry, callEntry, programEntry } from './board-trigger-answers.js';
 
@@ -41,7 +41,7 @@ export function blockEntry(offer, ctx) {
     }
     const visible = !found.card.hidden && found.card.card;
 
-    return { id: offer.id, title: `${offerText(ctx.t, offer)} · ${tableNameOf(found, key, ctx)}`,
+    return { id: offer.id, title: `${offerText(ctx.t, offer)} · ${tableNameOf(found, key, ctx, servedName(offer, 0))}`,
         sub: traitsOf(found, ctx).join(' · '),
         ...(visible ? { card: { id: found.card.id, card: found.card.card } } : { icon: 'activate' }) };
 }

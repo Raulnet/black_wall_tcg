@@ -84,7 +84,7 @@ final class GameSessionCyberpunkJournalTest extends WebTestCase
         }
         $effects = $this->read($this->games()['cyberpunk-effects'], 'player')[0];
         self::assertContains(
-            'Augmented Negotiators : choisit une carte cachée (s1-hand-02)',
+            'Augmented Negotiators : choisit une carte cachée de la main de e2e:cp-effects cpu',
             array_column($effects, 'text'),
         );
     }

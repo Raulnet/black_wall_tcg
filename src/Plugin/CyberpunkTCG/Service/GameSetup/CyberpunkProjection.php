@@ -53,6 +53,10 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
  * E9/5.38, the badge of a Legend its {Go Solo} lets attack this turn and what the place a Legend left in its Legends
  * area says (`board.seats[].bodies[].goSolo`, `board.seats[].legendsAway`, [{Go Solo}](CyberpunkLegendsAway.php#go-solo)).
  *
+ * Since E9/5.42 (ADR 0870), what the seat reads for each designation of the engine — `legalActions[].names`,
+ * `effects.*.name`, `awaiting.effect.name` and the step's `chosenNames` ([the names](CyberpunkDesignationNames.php#les-noms)):
+ * the screen writes no identifier.
+ *
  * **Without a seat** (`forSeat: null` — an internal caller, a test, and the Core's routes for an account that holds
  * no seat or a game without a human), the state whole (`masked: false`), the request open whoever it asks, no offer,
  * the step whole.
@@ -76,7 +80,14 @@ final readonly class CyberpunkProjection
         $asked = null !== $legal && null !== $forSeat && $forSeat === $legal->request->seat;
         $prices = new CyberpunkOfferPrices($this->cards->reader(), $abilities);
         $served = null === $forSeat ? $state->toArray() : CyberpunkSeatMask::state($state, $forSeat, $abilities);
-        $actions = $asked ? CyberpunkSeatMask::actions($legal, $state, $forSeat, $abilities, $prices) : [];
+        $names = CyberpunkDesignationNames::for(
+            $state,
+            $forSeat,
+            CyberpunkSeatNames::of($session),
+            $this->cards->corpus(),
+            $abilities,
+        );
+        $actions = $asked ? CyberpunkSeatMask::actions($legal, $state, $forSeat, $abilities, $prices, $names) : [];
         $main = $asked && RequestKind::MainPhase === $legal->request->kind;
 
         return [
@@ -88,7 +99,7 @@ final readonly class CyberpunkProjection
             'phase' => $state->phase?->value,
             'firstPlayer' => $state->firstPlayer,
             'activeSeat' => $state->activeSeat,
-            'awaiting' => CyberpunkOptionTexts::of(
+            'awaiting' => self::named(CyberpunkOptionTexts::of(
                 CyberpunkAwaiting::of(
                     $offer['request'] ?? null,
                     $state,
@@ -99,17 +110,35 @@ final readonly class CyberpunkProjection
                 ),
                 $state,
                 $abilities,
-            ),
+            ), $names),
             'legalActions' => $actions,
             'acts' => $main ? CyberpunkActs::of($actions, $state, $forSeat, $this->cards) : null,
             'legendCall' => (new CyberpunkLegendCall($this->cards->reader(), $abilities))->of($state, $forSeat),
             'step' => $this->steps->of($session, $snapshot, $state, $forSeat),
             'journalSteps' => $this->journalSteps->of($session, $snapshot, $state),
             'board' => $this->board($state, $forSeat),
-            'effects' => CyberpunkEffectsView::of($state, $forSeat, $abilities),
+            'effects' => CyberpunkEffectsView::of($state, $forSeat, $abilities, $names),
             ...CyberpunkSeatReadings::of($state, $forSeat, $served, $this->cards),
             'state' => $served,
         ];
+    }
+
+    /**
+     * E9/5.42: the request of an effect names its source for the seat (`awaiting.effect.name`).
+     *
+     * @param array<string, mixed>|null $awaiting
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function named(?array $awaiting, CyberpunkDesignationNames $names): ?array
+    {
+        $source = $awaiting['effect']['source'] ?? null;
+        if (null === $awaiting || !\is_string($source)) {
+            return $awaiting;
+        }
+        $awaiting['effect']['name'] = $names->card($source);
+
+        return $awaiting;
     }
 
     /** @return array<string, mixed> */

@@ -13,14 +13,15 @@ import assert from 'node:assert/strict';
 import { triggerHtml } from '../../../public/js/session-cyberpunk/board-trigger.js';
 import { readBoard } from '../../../public/js/session-cyberpunk/board-read.js';
 
-const T = { 'trigger.sub': 'Une entrée par action offerte.', 'queue.hidden': 'Carte cachée · {place}',
+const T = { 'trigger.sub': 'Une entrée par action offerte.',
     'ask.react_key': 'Entrée' };
 const CARDS = { 'muamar-reyes-el-capita-n': { name: 'Muamar Reyes: El Capitán' } };
 const CTX = { t: T, cards: CARDS };
 const DEFEAT = "A friendly Unit can't be defeated in a fight this turn.";
 
-const option = (designation) => ({ id: `choose_option:${designation}`, kind: 'choose_option',
-    label: 'Choisir cet effet', rule: '10.31', designates: [designation], cost: null, gain: null });
+const option = (designation, name = `Option ${designation}`) => ({ id: `choose_option:${designation}`,
+    kind: 'choose_option', label: 'Choisir cet effet', rule: '10.31', designates: [designation], names: [name],
+    cost: null, gain: null });
 
 /** La projection servie au point `choose-one`, réduite à ce que la page lit. */
 function served(overrides = {}) {
@@ -74,11 +75,12 @@ test('choose_option : un type de carte, son texte servi', () => {
     assert.match(html, /<b>Gear<\/b>/);
 });
 
-test('choose_option : une source cachée n\'a pas de vignette, nommée par sa place', () => {
-    const awaiting = { ...served().projection.awaiting,
-        effect: { ...served().projection.awaiting.effect, source: 's0-legends-01', card: null } };
+test('choose_option : une source cachée n\'a pas de vignette, nommée par son nom servi (E9/5.42)', () => {
+    const awaiting = { ...served().projection.awaiting, effect: { ...served().projection.awaiting.effect,
+        source: 's0-legends-01', card: null, name: 'Carte cachée des Legends de Player 1' } };
     const html = triggerHtml(model({ awaiting }), CTX);
-    assert.match(html, /<b>Carte cachée · s0-legends-01<\/b>/);
+    assert.match(html, /<b>Carte cachée des Legends de Player 1<\/b>/);
+    assert.doesNotMatch(html, />[^<]*s0-legends-01/, 'aucune place écrite');
     assert.doesNotMatch(html, /ca-act--card/);
     assert.match(html, /<b>Draw 1\.<\/b>/);
 });
@@ -87,7 +89,7 @@ test('choose_option : une option sans texte servi rend la main à la forme gén�
     const awaiting = { ...served().projection.awaiting, options: [{ option: 'o0', text: DEFEAT }] };
     const html = triggerHtml(model({ awaiting }), CTX);
     assert.deepEqual(actions(html), ['choose_option:o0', 'choose_option:o1']);
-    assert.match(html, /<b>Choisir cet effet<\/b><small>o1<\/small>/, 'la forme générique de la 5.26');
+    assert.match(html, /<b>Choisir cet effet<\/b><small>Option o1<\/small>/, 'la forme générique, le nom servi');
     const bare = triggerHtml(model({ awaiting: { ...served().projection.awaiting, options: undefined } }), CTX);
     assert.deepEqual(actions(bare), ['choose_option:o0', 'choose_option:o1']);
 });

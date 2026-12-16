@@ -25,7 +25,7 @@
  * rang où il a été posé seulement.
  */
 
-import { escape, plain, say } from './board-html.js';
+import { escape, plain, say, servedName } from './board-html.js';
 import { gigHtml } from './board-gigs.js';
 import { sideOf } from './board-read.js';
 import { gigOf } from './board-trigger-gigs.js';
@@ -78,13 +78,9 @@ export function numberStep(question, ctx, dir) {
     return steps[at + dir]?.offer ?? null;
 }
 
-/** Un nombre signé en mots : « +1 », « −1 », « 0 ». */
-function signed(t, n) {
-    if (n === 0) {
-        return plain(t, 'number.zero');
-    }
-
-    return plain(t, n > 0 ? 'number.plus_n' : 'number.minus_n', { n: Math.abs(n) });
+/** Le nombre d'une offre en mots, tel que servi (`legalActions[].names`, E9/5.42) : « +1 », « −1 », « 0 ». */
+function signed(offer) {
+    return servedName(offer, 0);
 }
 
 function stepButton(question, ctx, dir) {
@@ -101,7 +97,7 @@ function rowHtml(ctx, key, inner) {
 
 /** Ce que la ligne « Valeur » écrit de l'offre montrée : l'arrivée servie, sinon l'écart seul. */
 function valueHtml(t, shown, found, arrivals) {
-    const gap = escape(signed(t, numberOf(shown)));
+    const gap = escape(signed(shown));
     const arrival = arrivals?.[shown.designates?.[0]];
     if (!Number.isInteger(arrival?.value)) {
         return `<b>${gap}</b>`;
@@ -124,7 +120,7 @@ function adjustHtml(question, ctx, found) {
     const to = `<output class="ca-adjust__to" aria-live="polite" data-adjust-to>${value}</output>`;
     const step = `<div class="ca-adjust__step">${stepButton(question, ctx, -1)}${to}${stepButton(question, ctx, 1)}`
         + '</div>';
-    const offered = question.offers.map((offer) => signed(t, numberOf(offer))).join(', ');
+    const offered = question.offers.map((offer) => signed(offer)).join(', ');
     const off = zero ? '' : `<br>${say(t, 'number.cancel_off')}`;
     const offer = `<span class="ca-adjust__offer" data-adjust-offer>${escape(offered)}${off}</span>`;
     const cancel = zero
@@ -155,6 +151,6 @@ export const chooseGigNumber = {
         }
 
         // Chaque offre est portée par la fenêtre (le nombre montré, « OK », « Annuler ») : aucune n'est listée.
-        return question.offers.map((offer) => ({ id: offer.id, title: signed(ctx.t, numberOf(offer)), held: true }));
+        return question.offers.map((offer) => ({ id: offer.id, title: signed(offer), held: true }));
     },
 };

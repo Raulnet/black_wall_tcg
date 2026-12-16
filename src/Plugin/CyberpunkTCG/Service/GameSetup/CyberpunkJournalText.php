@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Plugin\CyberpunkTCG\Service\GameSetup;
 
 use App\Plugin\CyberpunkTCG\Game\Request\ActionKind;
-use App\Plugin\CyberpunkTCG\Game\Request\Designation;
 use App\Plugin\CyberpunkTCG\Game\Request\LegalAction;
 use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
 
@@ -16,9 +15,10 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * the journal of the design target (`cp-anim-kit.html`: « Vend X (Sell for Turn) · +1 €$ », « Garde sa main »), the
  * seat left to its own key (`seat`): the sentence says what was done, never who reads it.
  *
- * A card is named by its printed name, or « une carte cachée (s1-hand-03) » when the seat reading does not see it
- * ([its words](CyberpunkJournalSight.php#une-ligne)) — the name by place of `CyberpunkRefusalText`, in this sentence's
- * language. A refused line reads « Refusé : » and the reason served (the engine's English sentence, each card named
+ * A card is named by its printed name, or « une carte cachée de la main de Player 2 » when the seat reading does not
+ * see it ([its words](CyberpunkJournalSight.php#une-ligne)), and nothing else is written as the engine designates it
+ * (cyberpunk E9/5.42, [the names](CyberpunkDesignationNames.php#les-noms)). A refused line reads « Refusé : » and the
+ * reason served (the engine's English sentence, each card named
  * for the seat refused; served to no other seat, ADR 0822).
  */
 final class CyberpunkJournalText
@@ -40,7 +40,10 @@ final class CyberpunkJournalText
             return (string) $row['actionId'];
         }
         $actor = (int) $row['seat'];
-        $words = array_map(static fn (string $piece): string => $sight->words($piece, $actor), $action->designates);
+        $words = [];
+        foreach ($action->designates as $index => $piece) {
+            $words[] = $sight->words($piece, $actor, null, $action->designates[$index - 1] ?? null);
+        }
 
         return self::sentence($action->kind, $words, $action->designates, $row, $sight);
     }
@@ -76,7 +79,7 @@ final class CyberpunkJournalText
             ActionKind::UseMulligan => sprintf('Mulligan : %d cartes rendues', \count(
                 $sight->before->seat((int) $row['seat'])->cards(ZoneKind::Hand),
             )),
-            ActionKind::RollGig => 'Roll in : lance son ' . $first,
+            ActionKind::RollGig => 'Roll in : lance le ' . $first,
             ActionKind::SellForTurn => sprintf('Vend %s (Sell for Turn) · +1 €$', $first),
             ActionKind::CallLegend => 'Call a Legend : ' . $first,
             ActionKind::ReactCallLegend => sprintf('Call a Legend en réaction : %s', $first),
@@ -115,17 +118,15 @@ final class CyberpunkJournalText
         $of = \is_string($effect['source'] ?? null)
             ? $sight->words($effect['source'], (int) $row['seat'], $slug)
             : 'un effet';
-        $number = Designation::indexOf('n', $pieces[0] ?? '');
-
         return match ($kind) {
             ActionKind::ApplyEffect => sprintf('Applique l\'effet de %s', $of),
             ActionKind::DeclineEffect => sprintf('N\'applique pas l\'effet de %s', $of),
             ActionKind::ChooseTargets => sprintf('%s : choisit %s', $of, implode(', ', $words)),
             ActionKind::ChooseNoTarget => sprintf('%s : ne choisit aucune cible', $of),
             ActionKind::ChooseOption => sprintf('%s : choisit %s', $of, $words[0] ?? ''),
-            ActionKind::ChooseNumber => sprintf('%s : choisit %d', $of, $number ?? 0),
-            ActionKind::ResolveEffect => sprintf('Résout l\'effet en attente %s', $words[0] ?? ''),
-            ActionKind::ApplyReplacement => sprintf('Applique le remplacement %s', $words[0] ?? ''),
+            ActionKind::ChooseNumber => sprintf('%s : choisit %s', $of, $words[0] ?? ''),
+            ActionKind::ResolveEffect => sprintf('Résout l\'effet en attente de %s', $words[0] ?? ''),
+            ActionKind::ApplyReplacement => sprintf('Applique le remplacement de %s', $words[0] ?? ''),
             default => (string) $row['actionId'],
         };
     }

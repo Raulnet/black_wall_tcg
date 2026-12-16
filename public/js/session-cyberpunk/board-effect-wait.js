@@ -11,10 +11,10 @@
  *     fenêtre ne s'ouvre : elle répond à une demande posée AU siège (ADR 0828), et `legalActions` est vide ici ;
  *   - `effectChosenOf()` : le pas qui écrit la réponse de l'autre siège à une telle demande (`step.kind: answer`) — la
  *     carte source (`step.about`) et ce qu'il a choisi (`step.chosen`), chaque pièce nommée comme l'écran la voit : une
- *     carte face visible par son nom, une carte qu'il ne voit pas par sa place servie (« Carte cachée · s1-hand-02 »),
- *     un dé par sa forme, sa valeur et son Gig area servis, une option par son texte servi au rang d'avant
- *     (`awaiting.options`, E9/5.35), sinon la désignation servie telle quelle (`n1`). La Demande l'écrit tant que ce
- *     rang est peint ; les pièces de la table portent la marque « CIBLE » (`board-gesture-chosen.js`).
+ *     carte face visible par son nom, un dé par sa forme, sa valeur et son Gig area servis, toute autre pièce par son
+ *     nom servi (`step.chosenNames`, E9/5.42 : une carte cachée par sa zone et son siège, une option par son texte,
+ *     un nombre par son écart signé). La Demande l'écrit tant que ce rang est peint ; les pièces de la table portent
+ *     la marque « CIBLE » (`board-gesture-chosen.js`).
  *
  * Rien n'est déduit ni recomposé : chaque mot est servi ou une clef du gabarit.
  */
@@ -29,9 +29,9 @@ import { TRIGGER_KINDS } from './board-trigger.js';
 /** Les demandes d'effet ; la React Step posée à l'autre siège a sa barre propre (E9/5.11). */
 export const EFFECT_KINDS = TRIGGER_KINDS.filter((kind) => kind !== 'react');
 
-function sourceOf(model, effect, source, printed, cards) {
+function sourceOf(model, effect, source, printed, cards, name = null) {
     return effectOf(model, { effect: Number.isInteger(effect) ? effect : 0,
-        source: typeof source === 'string' ? source : '', card: printed ?? null, text: null }, cards);
+        source: typeof source === 'string' ? source : '', card: printed ?? null, text: null, name }, cards);
 }
 
 /**
@@ -50,7 +50,7 @@ export function effectWaitOf(model, cards = {}, live = true) {
         return null;
     }
     const effect = asked.effect && typeof asked.effect === 'object' ? asked.effect : null;
-    const source = effect ? sourceOf(model, effect.effect, effect.source, effect.card, cards) : null;
+    const source = effect ? sourceOf(model, effect.effect, effect.source, effect.card, cards, effect.name) : null;
 
     return { kind: asked.kind, label: asked.label ?? asked.kind, rule: asked.rule ?? null, source,
         text: source && !source.hidden && typeof effect.text === 'string' ? effect.text : null };
@@ -60,7 +60,7 @@ function sourceHtml(source, text, t) {
     if (!source) {
         return '';
     }
-    const name = source.hidden ? say(t, 'queue.hidden', { place: source.source }) : `<b>${escape(source.name)}</b>`;
+    const name = source.hidden ? escape(source.name) : `<b>${escape(source.name)}</b>`;
     const line = text === null ? '' : ` · <span data-effect-text>${escape(text)}</span>`;
 
     return `<p class="cp-side__mono" data-effect-source>${name}${line}</p>`;
@@ -85,8 +85,8 @@ export function effectWaitHtml(model, ctx, live = true) {
         + waitBarHtml('effect', say(ctx.t, 'ask.waiting', { label: wait.label }));
 }
 
-/** Une pièce choisie, nommée comme l'écran la voit. */
-function pieceName(model, key, ctx, before) {
+/** Une pièce choisie, nommée comme l'écran la voit ; `served`, son nom servi (`step.chosenNames`, E9/5.42). */
+function pieceName(model, key, ctx, served) {
     for (const seat of model.seats ?? []) {
         const die = [...(seat.zones?.fixer ?? []), ...(seat.zones?.gig ?? [])].find((one) => one?.id === key);
         if (die) {
@@ -96,12 +96,11 @@ function pieceName(model, key, ctx, before) {
     }
     const found = instanceOf(model, key)?.card ?? null;
     if (found) {
-        return found.hidden || !found.card ? plain(ctx.t, 'queue.hidden', { place: key })
+        return found.hidden || !found.card ? served
             : (model.cards?.[found.card]?.name ?? ctx.cards?.[found.card]?.name ?? found.card);
     }
-    const option = (before?.awaiting?.options ?? []).find((one) => one?.option === key);
 
-    return typeof option?.text === 'string' ? option.text : key;
+    return served;
 }
 
 /**
@@ -109,10 +108,9 @@ function pieceName(model, key, ctx, before) {
  *
  * @param {object|null} model l'état peint
  * @param {{t: object, cards: object}} ctx
- * @param {object|null} before l'état peint avant ce pas (les options servies d'un choix, E9/5.35), ou `null`
  * @returns {{source: object|null, chosen: string[], names: string[]}|null}
  */
-export function effectChosenOf(model, ctx, before = null) {
+export function effectChosenOf(model, ctx) {
     const step = model?.step;
     if (!step || step.kind !== 'answer' || !EFFECT_KINDS.includes(step.request) || model.viewer === null
         || model.viewer === undefined || !Number.isInteger(step.seat) || step.seat === model.viewer) {
@@ -120,9 +118,11 @@ export function effectChosenOf(model, ctx, before = null) {
     }
     const about = step.about && typeof step.about === 'object' ? step.about : null;
     const chosen = Array.isArray(step.chosen) ? step.chosen.filter((one) => typeof one === 'string') : [];
+    const served = Array.isArray(step.chosenNames) ? step.chosenNames : [];
 
-    return { source: about ? sourceOf(model, about.effect, about.card, about.printed, ctx.cards) : null, chosen,
-        names: chosen.map((key) => pieceName(model, key, ctx, before)) };
+    return { source: about ? sourceOf(model, about.effect, about.card, about.printed, ctx.cards, about.name) : null,
+        chosen, names: chosen.map((key, index) => pieceName(model, key, ctx,
+            typeof served[index] === 'string' ? served[index] : '')) };
 }
 
 /**
@@ -130,16 +130,15 @@ export function effectChosenOf(model, ctx, before = null) {
  *
  * @param {object} model
  * @param {{t: object, cards: object}} ctx
- * @param {object|null} before
  */
-export function effectChosenHtml(model, ctx, before = null) {
-    const answer = effectChosenOf(model, ctx, before);
+export function effectChosenHtml(model, ctx) {
+    const answer = effectChosenOf(model, ctx);
     if (!answer) {
         return '';
     }
     const names = answer.names.length > 0 ? answer.names.join(' + ') : plain(ctx.t, 'effect.chosen_none');
     const source = answer.source === null ? null
-        : (answer.source.hidden ? plain(ctx.t, 'queue.hidden', { place: answer.source.source }) : answer.source.name);
+        : answer.source.name;
     const text = source === null ? say(ctx.t, 'effect.chosen_bare', { names })
         : say(ctx.t, 'effect.chosen', { source, names });
 

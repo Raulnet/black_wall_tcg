@@ -19,7 +19,7 @@ import { readBoard } from '../../../public/js/session-cyberpunk/board-read.js';
 
 const T = { 'trigger.react_sub': 'Une entrée par réponse offerte.', 'trigger.attacker': 'ATTAQUANT',
     'trigger.target': 'CIBLE', 'trigger.gig_area': 'Gig area', 'ask.react_key': 'Entrée',
-    'queue.hidden': 'Carte cachée · {place}', 'zone.field': 'Field', 'target.where_p1': 'Votre {zone}',
+    'zone.field': 'Field', 'target.where_p1': 'Votre {zone}',
     'target.where_p2': '{zone} adverse', 'target.ready': 'Ready', 'target.spent': 'Spent',
     'target.power': '{n} power', 'target.gears': 'équipée de {names}', 'offer.priced': '{label} · {cost} €$',
     'card.facedown': 'Carte face cachée', 'react.from_hand': 'Program de votre main' };

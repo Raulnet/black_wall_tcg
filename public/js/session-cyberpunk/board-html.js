@@ -44,6 +44,20 @@ export function offerText(t, offer) {
 }
 
 /** Le même texte NON échappé, pour une propriété du DOM (`setAttribute`) et jamais pour une chaîne HTML. */
+/**
+ * E9/5.42 (ADR 0870) : le nom servi de la désignation de rang `index` d'une offre (`legalActions[].names`) — l'écran
+ * n'écrit jamais un identifiant ; `''` quand aucun nom n'est servi.
+ *
+ * @param {object|null} offer
+ * @param {number} index
+ * @returns {string}
+ */
+export function servedName(offer, index) {
+    const one = offer?.names?.[index];
+
+    return typeof one === 'string' ? one : '';
+}
+
 export function plain(t, key, holes = {}) {
     const raw = t?.[key] ?? key;
 

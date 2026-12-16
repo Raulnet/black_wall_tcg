@@ -19,7 +19,7 @@ import { fightGestureOf } from '../../../public/js/session-cyberpunk/board-attac
 import { defeatGestureOf } from '../../../public/js/session-cyberpunk/board-legend.js';
 
 const FIXTURE = JSON.parse(readFileSync(new URL('./fixtures/cyberpunk-replacements.json', import.meta.url), 'utf8'));
-const T = { 'trigger.sub': 'Une entrée par action offerte.', 'queue.hidden': 'Carte cachée · {place}',
+const T = { 'trigger.sub': 'Une entrée par action offerte.',
     'queue.title': 'EN ATTENTE', 'queue.hint': 'un effet à la fois', 'ask.react_key': 'Entrée',
     'offer.priced': '{label} · {cost} €$', 'replace.defeat': 'Au lieu de la défaite de {names}',
     'replace.steal': 'Au lieu du vol de {names}', 'queue.suspended': 'EN SUSPENS',
@@ -70,11 +70,14 @@ test('order_replacements : l\'action remplacée, puis une entrée par remplaceme
 
 test('order_replacements : un remplacement que la projection ne sert pas rend la forme générique', () => {
     const one = projection('deadman/order');
-    const html = triggerHtml(readBoard({ projection: { ...one, effects: { ...one.effects, replaced: [] } } }),
-        ctx('deadman/order'));
+    // E9/5.42 : chaque offre porte le nom servi de ce qu'elle désigne, la carte qui remplace.
+    const legalActions = one.legalActions.map((offer) => ({ ...offer, names: ['Deadman Transmitter'] }));
+    const html = triggerHtml(readBoard({ projection: { ...one, legalActions,
+        effects: { ...one.effects, replaced: [] } } }), ctx('deadman/order'));
     assert.deepEqual(actions(html), ['apply_replacement:r0', 'apply_replacement:r1']);
     assert.doesNotMatch(html, /data-replace-action/);
-    assert.match(html, /<b>Appliquer ce remplacement<\/b><small>r0<\/small>/, 'la désignation servie, telle quelle');
+    assert.match(html, /<b>Appliquer ce remplacement<\/b><small>Deadman Transmitter<\/small>/, 'le nom servi');
+    assert.doesNotMatch(html, /<small>r0<\/small>/, 'jamais la désignation');
 });
 
 test('la file : le remplacement en cours dit ce qu\'il remplace', () => {

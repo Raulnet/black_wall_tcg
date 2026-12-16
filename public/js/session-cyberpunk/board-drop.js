@@ -19,7 +19,7 @@
  * prix (l'offre n'en porte pas, comme le menu).
  */
 
-import { offerText } from './board-html.js';
+import { offerText, servedName } from './board-html.js';
 import { nameOf, offersOf } from './board-menu.js';
 
 /** Le tableau du kit : la forme d'une destination par genre d'offre servie, et le nombre de désignations qu'il lit. */
@@ -65,7 +65,7 @@ export function dropsOf(model, id, ctx, live = true) {
             key: offer.id,
             kind: shape.kind,
             place: holder ?? PLACES[shape.kind],
-            label: offerText(ctx.t, { id: offer.id, label: holder ? `${label} · ${nameOf(model, holder, ctx)}` : label,
+            label: offerText(ctx.t, { id: offer.id, label: holder ? `${label} · ${nameOf(model, holder, ctx, servedName(offer, 1))}` : label,
                 cost: offer.cost, gain: offer.gain }),
             ok: true,
             action: offer.id,

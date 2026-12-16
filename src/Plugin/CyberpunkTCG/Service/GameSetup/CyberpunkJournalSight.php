@@ -40,15 +40,19 @@ final readonly class CyberpunkJournalSight
         private ?CyberpunkHiddenCards $hiddenAfter,
         private array $slugs,
         private TrackedPrintedCorpus $corpus,
+        private CyberpunkDesignationNames $namesBefore,
+        private CyberpunkDesignationNames $namesAfter,
     ) {
     }
 
+    /** @param array<int, string> $seats the name of each seat ([`CyberpunkSeatNames`](CyberpunkSeatNames.php)) */
     public static function of(
         GameState $before,
         GameState $after,
         ?int $viewer,
         Abilities $abilities,
         TrackedPrintedCorpus $corpus,
+        array $seats = [],
     ): self {
         $slugs = [];
         foreach ([$before, $after] as $state) {
@@ -62,7 +66,26 @@ final readonly class CyberpunkJournalSight
             ? null
             : CyberpunkHiddenCards::for($state, $viewer, Sights::of($state, $abilities));
 
-        return new self($viewer, $before, $after, $hidden($before), $hidden($after), $slugs, $corpus);
+        $names = static fn (GameState $state): CyberpunkDesignationNames => CyberpunkDesignationNames::for(
+            $state,
+            $viewer,
+            $seats,
+            $corpus,
+            $abilities,
+            true,
+        );
+
+        return new self(
+            $viewer,
+            $before,
+            $after,
+            $hidden($before),
+            $hidden($after),
+            $slugs,
+            $corpus,
+            $names($before),
+            $names($after),
+        );
     }
 
     /** Whether the seat sees the card `$id` in neither state ([a line](#une-ligne)); anything else is never hidden. */
@@ -85,31 +108,31 @@ final readonly class CyberpunkJournalSight
     }
 
     /**
-     * The words a sentence says for a piece, `$actor` the seat whose line it is: a card by its printed name, or « une
-     * carte cachée (s1-hand-03) »; a die by its shape, « adverse » when it is not the actor's; a Gig area « son Gig
-     * area » or « le Gig area adverse »; anything else as written (an effect `e2`, a line `l2`, an option `o0`).
+     * The words a sentence says for a piece, `$actor` the seat whose line it is (cyberpunk E9/5.42: no identifier): a
+     * card by its printed name, or « une carte cachée de la main de Player 2 », its area and its seat; a die, « d6 (4)
+     * de Player 1 », and a Gig area, « le Gig area de Player 2 », as the state the line left shows them; anything else
+     * [named](CyberpunkDesignationNames.php#les-noms) in the state the line was given in — an effect by its source, a
+     * line by its text (`$card` the card it belongs to), an option by its text, a number by its signed gap.
      * `$slug` names the corpus card of a card in no area of either state — a Program resolving, out of every zone
      * until the trash (4.14.2), revealed since it was played: by its printed name.
      */
-    public function words(string $piece, int $actor, ?string $slug = null): string
+    public function words(string $piece, int $actor, ?string $slug = null, ?string $card = null): string
     {
         if (!isset($this->slugs[$piece]) && null !== $slug) {
             return $this->corpus->card($slug)->name;
         }
         if (isset($this->slugs[$piece])) {
             return $this->hides($piece)
-                ? sprintf('%s (%s)', self::HIDDEN, $this->name($piece))
+                ? 'une ' . lcfirst($this->namesAfter->card($this->name($piece)))
                 : $this->corpus->card($this->slugs[$piece])->name;
         }
-        $die = Designation::dieOf($piece);
-        if (null !== $die) {
-            return $die->shape->value . ($die->owner === $actor ? '' : ' adverse');
+        if (null !== Designation::dieOf($piece)) {
+            return $this->namesAfter->name($piece);
         }
-        $gigs = Designation::gigAreaOf($piece);
-        if (null !== $gigs) {
-            return $gigs === $actor ? 'son Gig area' : 'le Gig area adverse';
+        if (null !== Designation::gigAreaOf($piece)) {
+            return 'le ' . $this->namesAfter->name($piece);
         }
 
-        return $piece;
+        return $this->namesBefore->name($piece, $card);
     }
 }

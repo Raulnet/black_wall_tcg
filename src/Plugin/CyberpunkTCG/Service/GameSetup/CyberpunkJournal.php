@@ -84,9 +84,9 @@ final readonly class CyberpunkJournal implements GameSessionJournalInterface
                 return [...$row, 'name' => $name];
             }
             $before = 'accepted' === $row['outcome'] ? ($read($sequence - 1) ?? $after) : $after;
-            $sight = CyberpunkJournalSight::of($before, $after, $forSeat, $abilities, $corpus);
+            $sight = CyberpunkJournalSight::of($before, $after, $forSeat, $abilities, $corpus, $names);
 
-            return [...CyberpunkJournalLine::serve($row, $sight, $abilities, $corpus), 'name' => $name];
+            return [...CyberpunkJournalLine::serve($row, $sight, $abilities, $corpus, $names), 'name' => $name];
         }, $rows);
     }
 }

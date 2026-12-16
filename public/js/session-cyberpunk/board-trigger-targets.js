@@ -16,7 +16,7 @@
  * carte que le siège ne voit pas est nommée par sa place servie (« Carte cachée · s1-l2 »), sans vignette ni texte.
  */
 
-import { escape, plain } from './board-html.js';
+import { escape, plain, servedName } from './board-html.js';
 import { sideOf } from './board-read.js';
 
 /** Les zones de la table où une carte se désigne par cette fiche. */
@@ -47,10 +47,13 @@ function cardOffersOf(question, model) {
     return chosen;
 }
 
-/** Le nom d'une carte désignée : son nom imprimé, ou sa place servie quand le siège ne la voit pas. */
-export function nameOf(found, key, ctx) {
+/**
+ * Le nom d'une carte désignée : son nom imprimé, ou, quand le siège ne la voit pas, son nom servi (`served`,
+ * `legalActions[].names`, E9/5.42 : sa zone et son siège, jamais sa place).
+ */
+export function nameOf(found, key, ctx, served = '') {
     if (found.card.hidden || !found.card.card) {
-        return plain(ctx.t, 'queue.hidden', { place: key });
+        return served !== '' ? served : plain(ctx.t, 'card.facedown');
     }
 
     return ctx.model.cards?.[found.card.card]?.name ?? ctx.cards?.[found.card.card]?.name ?? found.card.card;
@@ -116,11 +119,12 @@ function entryOf(offer, ctx) {
         const one = found[0].found;
         const visible = !one.card.hidden && one.card.card;
 
-        return { id: offer.id, title: nameOf(one, found[0].key, ctx), sub: traitsOf(one, ctx).join(' · '),
+        return { id: offer.id, title: nameOf(one, found[0].key, ctx, servedName(offer, 0)), sub: traitsOf(one, ctx).join(' · '),
             card: visible ? { id: one.card.id, card: one.card.card } : null, icon: visible ? null : 'activate' };
     }
 
-    return { id: offer.id, title: found.map((one) => nameOf(one.found, one.key, ctx)).join(' + '),
+    return { id: offer.id, title: found.map((one, index) => nameOf(one.found, one.key, ctx, servedName(offer, index)))
+        .join(' + '),
         sub: plain(ctx.t, 'target.selection', { n: found.length }), icon: 'activate' };
 }
 

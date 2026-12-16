@@ -4,7 +4,7 @@
  * the Aftermath du siège 1 en cours, « Each player defeats one of their Units », la demande `choose_targets` posée au
  * siège 0, `min` 1 et `max` 1, trois Units de son field offertes, une offre par carte). On éprouve une entrée par offre
  * servie, chacune sa carte et ce qui la distingue tel que servi, le compte demandé, « jusqu'à N » qui offre zéro en
- * dernier, une carte cachée nommée par sa place, et la main passée à la forme générique quand une pièce n'est pas une
+ * dernier, une carte cachée nommée par son nom servi, et la main passée à la forme générique quand une pièce n'est pas une
  * carte de la table.
  */
 
@@ -15,7 +15,7 @@ import { triggerHtml } from '../../../public/js/session-cyberpunk/board-trigger.
 import { chooseCardTargets, countText } from '../../../public/js/session-cyberpunk/board-trigger-targets.js';
 import { readBoard } from '../../../public/js/session-cyberpunk/board-read.js';
 
-const T = { 'trigger.sub': 'Une entrée par action offerte.', 'queue.hidden': 'Carte cachée · {place}',
+const T = { 'trigger.sub': 'Une entrée par action offerte.',
     'ask.react_key': 'Entrée', 'card.facedown': 'Carte face cachée', 'zone.field': 'Field', 'zone.legends': 'Legends',
     'gigs.p1': 'Friendly Gigs', 'gigs.p2': 'Rival Gigs', 'trigger.die': '{shape} · {value} · {area}',
     'target.count_one': 'Choisissez 1 carte.', 'target.count_exact': 'Choisissez {n} cartes.',
@@ -32,8 +32,10 @@ const CARDS = { 'augmented-negotiators': { name: 'Augmented Negotiators' },
 const CTX = { t: T, cards: CARDS };
 const AFTERMATH = 'Each player defeats one of their Units';
 
+/** E9/5.42 : le nom servi d'une pièce cachée, sa zone et son siège. */
+const SERVED = { 's1-legends-01': 'Carte cachée des Legends de Player 2' };
 const offer = (...keys) => ({ id: `choose_targets:${keys.join(',')}`, kind: 'choose_targets', label: 'Choisir',
-    rule: '10.31.2', designates: keys, cost: null, gain: null });
+    rule: '10.31.2', designates: keys, names: keys.map((key) => SERVED[key] ?? key), cost: null, gain: null });
 const NONE = { id: 'choose_no_target', kind: 'choose_no_target', label: 'Ne choisir aucune cible', rule: '2.8',
     designates: [], cost: null, gain: null };
 const card = (id, slug, state) => ({ id, card: slug, owner: Number(id[1]), faceUp: true, state });
@@ -99,10 +101,10 @@ test('countText : le compte servi en mots, rien quand il n\'est pas servi', () =
     assert.equal(countText(model(undefined, { min: null, max: null }), T), '');
 });
 
-test('une carte que le siège ne voit pas est nommée par sa place, sans vignette ni texte', () => {
+test('une carte que le siège ne voit pas est nommée par son nom servi, sans vignette ni texte', () => {
     const html = triggerHtml(model({ legalActions: [offer('s1-legends-01'), offer('s0-m04')] }), CTX);
-    assert.match(html, /data-action="choose_targets:s1-legends-01"[^>]*><svg[^>]*>.*?<b>Carte cachée · s1-legends-01<\/b><small>Legends adverse<\/small>/,
-        'une carte face cachée n\'a pas de corps servi : sa place et sa zone seules');
+    assert.match(html, /data-action="choose_targets:s1-legends-01"[^>]*><svg[^>]*>.*?<b>Carte cachée des Legends de Player 2<\/b><small>Legends adverse<\/small>/,
+        'une carte face cachée n\'a pas de corps servi : son nom servi et sa zone seuls (E9/5.42)');
     assert.doesNotMatch(html, /data-action="choose_targets:s1-legends-01"[^>]*><div class="cp-card/);
 });
 

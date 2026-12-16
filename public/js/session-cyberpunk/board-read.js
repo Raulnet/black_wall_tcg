@@ -140,6 +140,8 @@ export function readBoard(data) {
         legalActions: list(projection.legalActions).filter((offer) => typeof offer?.id === 'string' && offer.id !== '')
             .map((offer) => ({ id: offer.id, kind: offer.kind ?? null, label: offer.label ?? null,
                 rule: offer.rule ?? null, designates: list(offer.designates).filter((one) => typeof one === 'string'),
+                // E9/5.42 : le nom servi de chaque désignation, dans l'ordre de `designates`.
+                names: list(offer.names).map((one) => (typeof one === 'string' ? one : '')),
                 cost: Number.isInteger(offer.cost) ? offer.cost : null,
                 gain: Number.isInteger(offer.gain) ? offer.gain : null })),
         acts: projection.acts && typeof projection.acts === 'object' ? projection.acts : null,

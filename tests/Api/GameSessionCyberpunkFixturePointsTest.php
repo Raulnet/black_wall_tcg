@@ -59,7 +59,7 @@ final class GameSessionCyberpunkFixturePointsTest extends WebTestCase
      */
     private const array REFUSED = ['cyberpunk-board:refused' => [
         'play_unit:s0-m04',
-        'Missing 3 €$: Augmented Negotiators costs 3, seat 0 has 0 €$ payable. A cost is paid in full.',
+        'Missing 3 €$: Augmented Negotiators costs 3, human has 0 €$ payable. A cost is paid in full.',
     ]];
 
     private KernelBrowser $client;

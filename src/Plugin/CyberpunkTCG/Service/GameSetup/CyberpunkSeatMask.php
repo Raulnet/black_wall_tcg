@@ -98,7 +98,8 @@ final class CyberpunkSeatMask
      * [The offer as the seat asked sees it](#offre): `Offer::toArray()['legalActions']`, its pieces named for it, and
      * with `$prices` the €$ each pays (`cost`, [the price of an offer](CyberpunkOfferPrices.php#le-prix), E9/4.2) and
      * the €$ it gives (`gain`, [the gain of an offer](CyberpunkOfferPrices.php#le-gain), E9/4.4) —
-     * read on the action as the engine judges it, before its pieces are named.
+     * read on the action as the engine judges it, before its pieces are named. With `$names`, `names`: what the seat
+     * reads for each piece of `designates`, in its order ([the names](CyberpunkDesignationNames.php#les-noms), E9/5.42).
      *
      * @return list<array<string, mixed>>
      */
@@ -108,6 +109,7 @@ final class CyberpunkSeatMask
         int $viewer,
         ?Abilities $abilities = null,
         ?CyberpunkOfferPrices $prices = null,
+        ?CyberpunkDesignationNames $names = null,
     ): array {
         $hidden = self::hidden($state, $viewer, $abilities);
         $served = [];
@@ -120,6 +122,9 @@ final class CyberpunkSeatMask
                     'cost' => $prices->of($state, $viewer, $action),
                     'gain' => CyberpunkOfferPrices::gain($action),
                 ];
+            if (null !== $names) {
+                $served[$named->id]['names'] = $names->all($action->designates);
+            }
         }
         if (!$offer->served) {
             ksort($served, SORT_STRING); // an effect request keeps its written order (E8/1.8, ADR 0698)

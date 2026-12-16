@@ -23,7 +23,7 @@ import { readBoard } from '../../../public/js/session-cyberpunk/board-read.js';
 
 const T = { 'trigger.react_sub': 'Une entrée par réponse offerte.', 'trigger.attacker': 'ATTAQUANT',
     'trigger.target': 'CIBLE', 'trigger.gig_area': 'Gig area', 'ask.react_key': 'Entrée',
-    'queue.hidden': 'Carte cachée · {place}', 'zone.field': 'Field', 'zone.legends': 'Legends',
+    'zone.field': 'Field', 'zone.legends': 'Legends',
     'target.where_p1': 'Votre {zone}', 'target.where_p2': '{zone} adverse', 'target.ready': 'Ready',
     'target.spent': 'Spent', 'target.power': '{n} power', 'target.gears': 'équipée de {names}',
     'offer.priced': '{label} · {cost} €$', 'card.facedown': 'Carte face cachée',
@@ -125,17 +125,20 @@ test('react_play_program : sans texte servi, la zone seule ; hors de la main, la
 });
 
 test('react_activate : la carte de la table, le libellé et le prix servis, ce qui la distingue et la ligne', () => {
-    const one = offer('react_activate:s0-m01,l1', 'react_activate', 'Activer en réaction', '9.10', ['s0-m01', 'l1'], 0);
+    const one = { ...offer('react_activate:s0-m01,l1', 'react_activate', 'Activer en réaction', '9.10',
+        ['s0-m01', 'l1'], 0), names: ['Corpo Security', '{Quick} Spend: draw 1.'] };
     const html = triggerHtml(model({ legalActions: [one, END] }), CTX);
     assert.deepEqual(actions(html), [one.id, 'end_react_step']);
     const entry = entryOf(html, one.id);
     assert.match(entry, /^<div class="cp-card cp-card--s"[^>]*data-id="">/);
     assert.match(entry, /<b>Activer en réaction · 0 €\$ · Corpo Security<\/b>/);
-    assert.match(entry, /<small>Votre Field · Ready · 3 power · l1<\/small>/);
-    const legend = offer('react_activate:s0-legends-01,l0', 'react_activate', 'Activer en réaction', '9.10',
-        ['s0-legends-01', 'l0'], 0);
-    assert.match(entryOf(triggerHtml(model({ legalActions: [legend, END] }), CTX), legend.id),
-        /<b>Activer en réaction · 0 €\$ · Carte cachée · s0-legends-01<\/b>/);
+    assert.match(entry, /<small>Votre Field · Ready · 3 power · \{Quick\} Spend: draw 1\.<\/small>/,
+        'E9/5.42 : le texte servi de la ligne, jamais `l1`');
+    const legend = { ...offer('react_activate:s0-legends-01,l0', 'react_activate', 'Activer en réaction', '9.10',
+        ['s0-legends-01', 'l0'], 0), names: ['Carte cachée des Legends de Player 1', 'Capacité d\'une carte cachée'] };
+    const hidden = entryOf(triggerHtml(model({ legalActions: [legend, END] }), CTX), legend.id);
+    assert.match(hidden, /<b>Activer en réaction · 0 €\$ · Carte cachée des Legends de Player 1<\/b>/);
+    assert.doesNotMatch(hidden, /s0-legends-01|\bl0\b/, 'aucune désignation écrite');
     assert.equal(activateEntry({ ...one, designates: ['s0-m99', 'l1'] }, { ...CTX, model: model() }), null);
 });
 

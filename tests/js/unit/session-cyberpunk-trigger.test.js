@@ -3,7 +3,7 @@
  * éprouvés sans navigateur sur ce que la partie de fixture `cyberpunk-effects` sert, relevé le 2026-12-14 au point
  * `gig-target` (tour 4, Zetatech Faceplate en cours, Augmented Negotiators en attente, la demande `choose_targets`
  * posée au siège 0, quatre dés offerts), au point `effect-order` (deux effets à ordonner) et au point `block` (la React
- * Step). On éprouve que la file recopie l'ordre servi, qu'une source cachée est nommée par sa place sans texte, que la
+ * Step). On éprouve que la file recopie l'ordre servi, qu'une source cachée est nommée par son nom servi sans texte, que la
  * fenêtre n'a qu'une entrée par offre servie, « Ne pas réagir » en dernier, et qu'un rendu ne peut ni inventer une
  * entrée ni en perdre une.
  */
@@ -18,7 +18,7 @@ import { RENDERERS } from '../../../public/js/session-cyberpunk/board-trigger-ki
 import { readBoard } from '../../../public/js/session-cyberpunk/board-read.js';
 import { askHtml } from '../../../public/js/session-cyberpunk/board-ask.js';
 
-const T = { 'queue.title': 'EN ATTENTE', 'queue.hint': 'un effet à la fois', 'queue.hidden': 'Carte cachée · {place}',
+const T = { 'queue.title': 'EN ATTENTE', 'queue.hint': 'un effet à la fois',
     'trigger.sub': 'Une entrée par action offerte.', 'trigger.react_sub': 'Une entrée par réponse offerte.',
     'trigger.attacker': 'ATTAQUANT', 'trigger.target': 'CIBLE', 'trigger.gig_area': 'Gig area',
     'trigger.die': '{shape} · {value} · {area}', 'trigger.answer_in_window': 'Répondez dans la fenêtre.',
@@ -71,11 +71,12 @@ test('queueOf : l\'effet en cours puis la file, dans l\'ordre servi, chacun sa c
     assert.match(html, /When this Unit uses \{Blocker\}, a Rival discards 1\./);
 });
 
-test('queueOf : une source cachée est nommée par sa place, sans carte ni texte ; sans effet, rien', () => {
-    const effects = { queue: [{ effect: 9, seat: 1, source: 's1-hand-2', card: null, line: 0, text: 'fuite' }],
-        resolving: null, suspended: null, sights: [] };
+test('queueOf : une source cachée est nommée par son nom servi, sans carte ni texte ; sans effet, rien', () => {
+    const effects = { queue: [{ effect: 9, seat: 1, source: 's1-hand-02', card: null, line: 0, text: 'fuite',
+        name: 'Carte cachée de la main de Player 2' }], resolving: null, suspended: null, sights: [] };
     const html = queueHtml(model({ effects }), CTX);
-    assert.match(html, /Carte cachée · s1-hand-2/);
+    assert.match(html, /Carte cachée de la main de Player 2/);
+    assert.doesNotMatch(html, /s1-hand-02/, 'E9/5.42 : jamais sa place');
     assert.doesNotMatch(html, /fuite/, 'le texte d\'une source cachée n\'entre pas dans le DOM');
     assert.equal(queueOf(model({ effects: { queue: [], resolving: null } })), null);
     assert.equal(queueHtml(model({ effects: null }), CTX), '');

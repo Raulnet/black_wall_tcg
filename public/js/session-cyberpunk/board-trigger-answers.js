@@ -21,7 +21,7 @@
  *     (`acts.effects`), jamais pendant la React Step.
  */
 
-import { offerText, plain } from './board-html.js';
+import { offerText, plain, servedName } from './board-html.js';
 import { nameOf as tableNameOf, tableCardOf, traitsOf } from './board-trigger-targets.js';
 
 /** Une carte de la main d'un siège que `key` désigne, avec son siège, ou `null`. */
@@ -57,7 +57,7 @@ export function callEntry(offer, ctx) {
     }
     const rank = found.seat.zones.legends.findIndex((one) => one?.id === key);
     const name = found.card.hidden || !found.card.card
-        ? plain(ctx.t, 'card.legend_place', { n: rank + 1 }) : tableNameOf(found, key, ctx);
+        ? plain(ctx.t, 'card.legend_place', { n: rank + 1 }) : tableNameOf(found, key, ctx, servedName(offer, 0));
 
     return { id: offer.id, title: `${offerText(ctx.t, offer)} · ${name}`,
         sub: tableTraits(found, ctx).join(' · '), icon: 'call' };
@@ -91,11 +91,11 @@ export function activateEntry(offer, ctx) {
     }
     const visible = !found.card.hidden && found.card.card;
     const traits = tableTraits(found, ctx);
-    if (typeof line === 'string' && line !== '') {
-        traits.push(line);
+    if (typeof line === 'string' && servedName(offer, 1) !== '') {
+        traits.push(servedName(offer, 1)); // E9/5.42 : le texte imprimé de la ligne, servi
     }
 
-    return { id: offer.id, title: `${offerText(ctx.t, offer)} · ${tableNameOf(found, key, ctx)}`,
+    return { id: offer.id, title: `${offerText(ctx.t, offer)} · ${tableNameOf(found, key, ctx, servedName(offer, 0))}`,
         sub: traits.join(' · '),
         ...(visible ? { card: { id: found.card.id, card: found.card.card } } : { icon: 'activate' }) };
 }

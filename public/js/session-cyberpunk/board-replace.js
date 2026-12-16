@@ -25,6 +25,7 @@ export function replacedOf(model) {
         && Number.isInteger(one.line) && typeof one.verb === 'string')
         .map((one) => ({ card: one.card, printed: typeof one.printed === 'string' ? one.printed : null,
             line: one.line, text: typeof one.text === 'string' ? one.text : null, verb: one.verb,
+            name: typeof one.name === 'string' ? one.name : null,
             cards: Array.isArray(one.cards) ? one.cards.filter((id) => typeof id === 'string') : [],
             dice: Array.isArray(one.dice) ? one.dice.filter((die) => typeof die?.shape === 'string') : [],
             applied: typeof one.applied === 'boolean' ? one.applied : null }));
@@ -42,7 +43,7 @@ export function replacementOf(model, one) {
 
 /** Le nom imprimé de la pièce qui remplace : le catalogue de la projection, puis celui du gabarit ; sa place sinon. */
 export function replacerName(model, mark, cards = {}) {
-    return mark.printed === null ? mark.card
+    return mark.printed === null ? (mark.name ?? '')
         : (model.cards?.[mark.printed]?.name ?? cards?.[mark.printed]?.name ?? mark.printed);
 }
 

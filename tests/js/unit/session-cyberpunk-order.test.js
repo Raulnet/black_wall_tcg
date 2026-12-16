@@ -15,7 +15,7 @@ import { triggerHtml } from '../../../public/js/session-cyberpunk/board-trigger.
 import { queueHtml } from '../../../public/js/session-cyberpunk/board-queue.js';
 import { readBoard } from '../../../public/js/session-cyberpunk/board-read.js';
 
-const T = { 'trigger.sub': 'Une entrée par action offerte.', 'queue.hidden': 'Carte cachée · {place}',
+const T = { 'trigger.sub': 'Une entrée par action offerte.',
     'queue.title': 'EN ATTENTE', 'queue.hint': 'un effet à la fois', 'ask.react_key': 'Entrée',
     'order.count': "{n} effets attendent ensemble : choisissez celui qui se résout d'abord." };
 const CARDS = { 'zetatech-faceplate': { name: 'Zetatech Faceplate' },
@@ -81,11 +81,12 @@ test('order_effects : trois effets, puis la demande qui revient sur les deux qui
     assert.match(html, /data-order-count>2 effets attendent/);
 });
 
-test('order_effects : une source cachée est nommée par sa place, sans vignette ni texte', () => {
+test('order_effects : une source cachée est nommée par son nom servi, sans vignette ni texte', () => {
     const effects = { ...served().projection.effects, queue: [served().projection.effects.queue[0],
-        { effect: 3, seat: 0, source: 's0-l2', card: null, line: 0, text: 'fuite' }] };
+        { effect: 3, seat: 0, source: 's0-l2', card: null, line: 0, text: 'fuite',
+            name: 'Carte cachée des Legends de Player 1' }] };
     const html = triggerHtml(model({ effects }), CTX);
-    assert.match(html, /<b>Carte cachée · s0-l2<\/b>/);
+    assert.match(html, /<b>Carte cachée des Legends de Player 1<\/b>/);
     assert.doesNotMatch(html, /fuite/, 'le texte d\'une source cachée n\'entre pas dans le DOM');
     assert.deepEqual(actions(html), ['resolve_effect:e2', 'resolve_effect:e3']);
 });

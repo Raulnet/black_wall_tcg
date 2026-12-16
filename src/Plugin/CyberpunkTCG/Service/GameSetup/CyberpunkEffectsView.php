@@ -7,6 +7,7 @@ namespace App\Plugin\CyberpunkTCG\Service\GameSetup;
 use App\Plugin\CyberpunkTCG\Game\Ability\Abilities;
 use App\Plugin\CyberpunkTCG\Game\Effect\EffectQueue;
 use App\Plugin\CyberpunkTCG\Game\Effect\Sights;
+use App\Plugin\CyberpunkTCG\Game\Request\Designation;
 use App\Plugin\CyberpunkTCG\Game\State\DieIdentity;
 use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectInstance;
 use App\Plugin\CyberpunkTCG\Game\State\Effect\Resolution;
@@ -21,14 +22,16 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * - `queue` — the pending effects in [the order the queue serves them](../../Game/Effect/EffectQueue.php#l-ordre-de-la-file),
  *   each `{effect, seat, source, card, line, text}`: `seat` its controller, `source` the identity of its source or its
  *   name by place when the seat does not see it, `card` its corpus card, `null` then, `text` the printed text of its
- *   line, the English of the CardAst — `null` with `card`, or when the card has no such line (E9/5.26);
+ *   line, the English of the CardAst — `null` with `card`, or when the card has no such line (E9/5.26); and, read by a
+ *   projection, `name`, what the seat reads for its source ([the names](CyberpunkDesignationNames.php#les-noms), E9/5.42);
  * - `resolving` — the effect resolving, the same shape plus `next`, the place of its next instruction; `null` when none;
  * - `suspended` — the effect a replacement stopped (10.24, E8/2.21), the same shape; `null` when none;
  * - `replaced` — the replacements an action meets before it happens (10.24 → 10.29, `effects.replaced` in their
  *   order: `r{i}` of `order_replacements` designates the i-th), each `{card, printed, line, text, verb, cards, dice,
  *   applied}`: the piece whose line replaces, its corpus card and the printed text of that line (E9/5.39) — `printed`
  *   and `text` `null` when the seat does not see the piece —, and the mark as the state keeps it, the action it
- *   replaces (`verb`, `cards` named as the seat sees them, `dice`) and `applied`;
+ *   replaces (`verb`, `cards` named as the seat sees them, `dice`) and `applied`; `name`, what the seat reads for
+ *   the piece (E9/5.42);
  * - `sights` — the cards the effect resolving shows the seat beyond what their area says ([`Sights`](../../Game/Effect/Sights.php#qui-voit)):
  *   a card searched or looked at to its controller, a card revealed to both, each `{card, printed, owner, zone, seats}`
  *   — the window of B12; without a seat, every one.
@@ -40,20 +43,24 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
 final class CyberpunkEffectsView
 {
     /** @return array<string, mixed> */
-    public static function of(GameState $state, ?int $viewer, Abilities $abilities): array
-    {
+    public static function of(
+        GameState $state,
+        ?int $viewer,
+        Abilities $abilities,
+        ?CyberpunkDesignationNames $names = null,
+    ): array {
         $sights = Sights::of($state, $abilities);
         $hidden = null === $viewer ? null : CyberpunkHiddenCards::for($state, $viewer, $sights);
         $effects = $state->effects;
 
         return [
             'queue' => array_map(
-                static fn (EffectInstance $one): array => self::instance($one, $hidden, $abilities),
+                static fn (EffectInstance $one): array => self::instance($one, $hidden, $abilities, $names),
                 EffectQueue::order($state),
             ),
-            'resolving' => self::resolution($effects->resolving, $hidden, $abilities),
-            'suspended' => self::resolution($effects->suspended, $hidden, $abilities),
-            'replaced' => self::replaced($state, $hidden, $abilities),
+            'resolving' => self::resolution($effects->resolving, $hidden, $abilities, $names),
+            'suspended' => self::resolution($effects->suspended, $hidden, $abilities, $names),
+            'replaced' => self::replaced($state, $hidden, $abilities, $names),
             'sights' => self::sights($state, $sights, $viewer),
         ];
     }
@@ -63,19 +70,25 @@ final class CyberpunkEffectsView
         ?Resolution $resolution,
         ?CyberpunkHiddenCards $hidden,
         Abilities $abilities,
+        ?CyberpunkDesignationNames $names,
     ): ?array {
         return null === $resolution
             ? null
-            : [...self::instance($resolution->effect, $hidden, $abilities), 'next' => $resolution->next];
+            : [...self::instance($resolution->effect, $hidden, $abilities, $names), 'next' => $resolution->next];
     }
 
-    /** @return array{effect: int, seat: int, source: string, card: string|null, line: int, text: string|null} */
-    private static function instance(EffectInstance $effect, ?CyberpunkHiddenCards $hidden, Abilities $abilities): array
-    {
+    /** @return array<string, mixed> */
+    private static function instance(
+        EffectInstance $effect,
+        ?CyberpunkHiddenCards $hidden,
+        Abilities $abilities,
+        ?CyberpunkDesignationNames $names,
+    ): array {
         $source = $effect->source->id;
         $masked = null !== $hidden && $hidden->hides($source);
+        $named = null === $names ? [] : ['name' => $names->name(Designation::effect($effect->id))];
 
-        return [
+        return [...$named,
             'effect' => $effect->id,
             'seat' => $effect->controller,
             'source' => $masked ? $hidden->name($source) : $source,
@@ -90,13 +103,18 @@ final class CyberpunkEffectsView
      *
      * @return list<array<string, mixed>>
      */
-    private static function replaced(GameState $state, ?CyberpunkHiddenCards $hidden, Abilities $abilities): array
-    {
+    private static function replaced(
+        GameState $state,
+        ?CyberpunkHiddenCards $hidden,
+        Abilities $abilities,
+        ?CyberpunkDesignationNames $names,
+    ): array {
         $served = [];
         foreach ($state->effects->replaced as $mark) {
             $printed = null !== $hidden && $hidden->hides($mark->card) ? null : self::printed($state, $mark->card);
             $served[] = [
                 'card' => null === $hidden ? $mark->card : $hidden->name($mark->card),
+                ...(null === $names ? [] : ['name' => $names->card($mark->card)]),
                 'printed' => $printed,
                 'line' => $mark->line,
                 'text' => null === $printed ? null : self::lineText($abilities, $printed, $mark->line),
