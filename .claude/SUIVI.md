@@ -21,6 +21,14 @@ Aucun `CLAUDE.md` n'importe ce fichier.
 
 Une entrée par session, datée, dix lignes au plus, la plus récente en haut.
 
+### 2026-12-17 — cyberpunk : le palier B fermé, E9 à une fiche de sa fin, E11 ouverte
+
+- **`main` après `2c19077b3`**, rien de poussé. E9 **61/62** : 5.18 (la partie entière à l'écran, Hanako Control contre Relic Smasher, graine 16, 37 gestes) et 5.42 (plus aucun identifiant brut montré : les noms sont servis par `CyberpunkDesignationNames`) fusionnées ; reste la 5.43 (la source d'un effet partie en zone cachée, masquée partout), en cours.
+- **Fermeture du palier B** : `make js-e2e-full` sur `main` (`a69a7ce28`), **402 / 404** en 1,8 h, Cyberpunk tout vert. Rouges : `session-drag.spec.js:272` (Riftbound, ignoré, ADR 0871) ; `session-onepiece-detail.spec.js:163` (One Piece), vert rejoué seul, instable sous la suite, non instruit.
+- **E11 (Rust)** : cadrage remis sur la mesure d'aujourd'hui (81 parties de référence) ; téléchargements de l'image Rust et de crates.io autorisés pour toute l'étape (ADR 0872) ; 0.2 (purge du squelette C++) en cours, puis 1.1.
+- **Hors chantier** : une vue du site pour la lib `core-tcg` du Designer (`.local/design/core-tcg`, copiée sous `public/design/core-tcg/`), liée depuis l'accueil, en cours.
+- **À Raulnet** : `make db` sur la base de dev (neuvième liste ; télécharge des images One Piece) ; les phrases « eight lists » de `CLAUDE.md` ; les remplacements de `CLAUDE.md` et `.agent/plugin.md` que la 0.2 proposera pour `native/`.
+
 ### 2026-12-16 — cyberpunk : le palier C du plateau (E9) fermé
 
 - **`main` après `4d6de58e1`**, rien de poussé. E9 **59/60** : il ne reste que la 5.18 (la partie entière, qui ferme le palier B).
