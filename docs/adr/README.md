@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**793 ADR.**
+**794 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -799,3 +799,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0867](0867-la-partie-d-effets-jouee-en-entier-part-du-premier-point-nomme-pas-de-la-mise-en-place.md) | 2026-12-16 | acceptée | La partie d'effets jouée en entier part du premier point nommé, pas de la mise en place |
 | [0868](0868-un-clic-recu-avant-la-fin-de-la-lecture-reste-ignore-le-scenario-attend-l-etat-peint.md) | 2026-12-16 | acceptée | Un clic reçu avant la fin de la lecture reste ignoré, le scénario attend l'état peint |
 | [0869](0869-make-js-e2e-cyberpunk-joue-aussi-les-scenarios-long.md) | 2026-12-16 | acceptée | `make js-e2e-cyberpunk` joue aussi les scénarios `@long` |
+| [0870](0870-les-questions-de-forme-des-fiches-5-du-plateau-cyberpunk-suivent-la-recommandation-de-fable.md) | 2026-12-16 | acceptée | Les questions de forme des fiches 5.* du plateau Cyberpunk suivent la recommandation de Fable |
