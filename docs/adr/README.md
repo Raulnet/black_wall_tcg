@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**787 ADR.**
+**788 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -793,3 +793,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0861](0861-les-remplacements-recoivent-une-neuvieme-liste-et-une-sixieme-partie-enregistree.md) | 2026-12-15 | acceptée | Les remplacements reçoivent une neuvième liste de deck et une sixième partie enregistrée |
 | [0862](0862-l-action-remplacee-se-lit-au-lieu-de-la-defaite-de-dans-la-demande-d-un-remplacement.md) | 2026-12-16 | acceptée | L'action remplacée se lit « Au lieu de la défaite de … » dans la demande d'un remplacement |
 | [0863](0863-deux-remplacements-identiques-se-montrent-en-deux-entrees-identiques.md) | 2026-12-16 | acceptée | Deux remplacements identiques se montrent en deux entrées identiques |
+| [0864](0864-l-entree-appliquer-d-un-remplacement-facultatif-garde-la-vignette-et-la-sous-ligne-servie.md) | 2026-12-16 | acceptée | L'entrée « Appliquer » d'un remplacement facultatif garde la vignette et la sous-ligne servie |
