@@ -21,6 +21,16 @@ Aucun `CLAUDE.md` n'importe ce fichier.
 
 Une entrée par session, datée, dix lignes au plus, la plus récente en haut.
 
+### 2026-12-16 — cyberpunk : le palier C du plateau (E9) fermé
+
+- **`main` après `4d6de58e1`**, rien de poussé. E9 **59/60** : il ne reste que la 5.18 (la partie entière, qui ferme le palier B).
+- **Palier C livré** : 3.4, 5.26 à 5.41 (demandes d'effet et réponses de la React Step par une modale, file des effets, remplacements, effets de l'adversaire, partie d'effets entière en `@long` depuis le rang 17, ADR 0867), plus les retouches de scénarios 5.17.1 et 5.17.2 (rouges sous charge : causes dans les specs, l'écran n'a pas changé, ADR 0868).
+- **Fermeture** : `make js-e2e-full` sur `main` (`c35144d2e`), **402 / 403** en 1,8 h ; seul rouge `session-drag.spec.js:272` (Riftbound), ignoré — l'écran Riftbound va être refait (ADR 0871). `js-e2e-cyberpunk` 121 / 121 dans le worktree de la 5.17.2.
+- **Neuvième liste** `ola_rrg_jackie` (5.39) : 81 paires mesurées à l'octet, 9 decks à la ligne de base ; `make db` n'a pas été rejoué sur la base de dev (il télécharge des images One Piece : accord de Raulnet attendu).
+- **ADR 0838 à 0871** ; 0870 : pour les fiches 5.* du plateau, les questions de forme suivent la recommandation de Fable, consignée ; 0869 : `js-e2e-cyberpunk` joue aussi `@long`.
+- **Ensuite** : une fiche pour les identifiants bruts montrés au joueur (`o0`, `r1`, `n1`, `l1`, `l2`, ADR 0870) ; la 5.18 ; puis E11 (Rust), E12 à cadrer.
+- **Notés, non cadrés** : le temps de réponse du serveur croît avec les snapshots des parties de fixture (suite 3,3 → 4,9 min jusqu'au `db-e2e` suivant) ; un worktree neuf n'a pas les images des cartes (`session-new-cyberpunk-legends:33`) ; `replace-suspended` et le refus de Jackie testés à l'unité seulement ; `CLAUDE.md` racine dit encore « eight lists ».
+
 ### 2026-12-14 (suite) — cyberpunk : E8 fermée, la barre de côté et le journal du plateau, `make test` en quatre suites
 
 - **`main` à `9249441e1`**, rien de poussé. E8 **64/64 fermée** (2.23.11 Overwatch, 2.23.12 River Ward : 34 des 64 parties mesurées changent). E1 8/8 (1.7.1 : quatre rouges de `tests/Controller` corrigés).
