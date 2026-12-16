@@ -8,7 +8,7 @@
 ## Contexte
 
 La fiche E9/5.39 montre la demande d'un remplacement facultatif (Jackie Welles: Mama's Favorite, « you may pay 1 €$ …
-instead », règle 10.26). Sous le titre servi « Appliquer l'effet ? » ([ADR 0856](0856-la-modale-d-un-effet-facultatif-prend-le-libelle-servi-pour-titre.md)),
+instead », règle 10.26). Sous le titre servi « Appliquer l'effet ? » ([ADR 0856](0856-la-modale-de-l-effet-facultatif-prend-le-libelle-servi-pour-titre.md)),
 l'écran écrit l'action remplacée, « Au lieu de la défaite de Meredith Stout … », puis les entrées « Appliquer · 1 €$ »
 et « Ne pas appliquer ». L'épreuve de design écrit pour le même cas « Payer 1 €$ pour qu'elle soit vaincue à la
 place ? ».
