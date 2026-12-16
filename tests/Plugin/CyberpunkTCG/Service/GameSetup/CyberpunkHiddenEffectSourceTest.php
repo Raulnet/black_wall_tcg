@@ -1,0 +1,142 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Plugin\CyberpunkTCG\Service\GameSetup;
+
+use App\Plugin\CyberpunkTCG\Game\Effect\Handler\Moves;
+use App\Plugin\CyberpunkTCG\Game\Effect\Sights;
+use App\Plugin\CyberpunkTCG\Game\Engine\Referee;
+use App\Plugin\CyberpunkTCG\Game\Policy\CpuBehaviour;
+use App\Plugin\CyberpunkTCG\Game\Request\Offer;
+use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
+use App\Plugin\CyberpunkTCG\Game\State\GameState;
+use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
+use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkAwaiting;
+use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkCards;
+use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkHiddenCards;
+use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkOptionTexts;
+use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkSeatMask;
+use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkStepView;
+use App\Tests\Plugin\CyberpunkTCG\Game\Card\Corpus;
+use App\Tests\Plugin\CyberpunkTCG\Game\Engine\Setups;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * The source of an effect gone to a hidden area while its effect asks — cyberpunk E9/5.43, the position of its point 1.
+ *
+ * No game of the ring (`CyberpunkEffectRequestProjectionTest`, seed 2026) asks a question once the source of the
+ * effect has left the field: the corpus returns a source to a hand by Modded Kusanagi alone, whose line asks nothing,
+ * and its bottom-decks of a rival Unit resolve with no effect of that Unit pending (9.6: the {Attack} effects resolve
+ * before the React Step). The position is therefore CONSTRUCTED from a real one: the first effect request of the
+ * first pair of the ring whose source is a card of the field, that source then moved by the engine's own move to its
+ * owner's hand, then to the bottom of its owner's deck (`Moves::move`), the request still open.
+ *
+ * The seat that does not see the source reads it by its place, `effect.card` `null`, and the answer's `about` without
+ * its `printed`; the owner who holds it in its hand reads it whole. No slug nor printed name of a card hidden to a seat
+ * is served to it, in `awaiting` or in the step (the guard of the ring, applied here).
+ */
+final class CyberpunkHiddenEffectSourceTest extends TestCase
+{
+    private const int SEED = 2026;
+
+    public function test_a_source_gone_to_a_hidden_area_is_served_by_its_place_to_the_seat_that_does_not_see_it(): void
+    {
+        $cards = new CyberpunkCards();
+        [$state, $source, $slug] = self::firstAskedFromTheField($cards);
+
+        foreach (['hand', 'bottom'] as $to) {
+            $moved = Moves::move($state, [$source], $to)[0];
+            $owner = (int) $moved->controllerOf($source);
+            self::assertSame(
+                'hand' === $to ? ZoneKind::Hand : ZoneKind::Deck,
+                $moved->seat($owner)->zoneOf($source),
+                $slug . ' moved to ' . $to,
+            );
+            $referee = Referee::for($moved, null, $cards->reader(), $cards->abilities());
+            $offer = $referee->offer($moved) ?? self::fail('the request stays open');
+            foreach ([0, 1] as $viewer) {
+                $sees = 'hand' === $to && $viewer === $owner;
+                $hidden = CyberpunkHiddenCards::for($moved, $viewer, Sights::of($moved, $cards->abilities()));
+                $awaiting = self::awaiting($offer, $moved, $viewer, $cards);
+                $label = sprintf('%s in %s, seat %d', $slug, $to, $viewer);
+                self::assertSame($sees ? $source : $hidden->name($source), $awaiting['effect']['source'], $label);
+                self::assertSame($sees ? $slug : null, $awaiting['effect']['card'], $label);
+                if (!$sees) {
+                    self::assertStringStartsWith('Carte cachée', $awaiting['effect']['name'], $label);
+                }
+                CyberpunkEffectRequestProjectionTest::assertNoHiddenPrint(
+                    $label,
+                    ['awaiting' => $awaiting],
+                    [$moved],
+                    $viewer,
+                    $cards,
+                );
+                [$step, $after] = self::answered($referee, $offer, $moved, $viewer, $cards);
+                self::assertSame($sees ? $slug : null, $step['about']['printed'], $label . ': the step');
+                CyberpunkEffectRequestProjectionTest::assertNoHiddenPrint(
+                    $label . ': the step',
+                    ['step' => $step],
+                    [$moved, $after],
+                    $viewer,
+                    $cards,
+                );
+            }
+        }
+    }
+
+    /** @return array<string, mixed> `awaiting` as the projection serves it to `$viewer` */
+    private static function awaiting(Offer $offer, GameState $state, int $viewer, CyberpunkCards $cards): array
+    {
+        $request = $offer->toArray()['request'];
+        $abilities = $cards->abilities();
+
+        return (array) CyberpunkEffectRequestProjectionTest::named(CyberpunkOptionTexts::of(
+            CyberpunkAwaiting::of($request, $state, $viewer, $cards->corpus(), $offer, $abilities),
+            $state,
+            $abilities,
+        ), $state, $viewer, $cards);
+    }
+
+    /** @return array{0: array<string, mixed>, 1: GameState} the step of the baseline's answer masked for `$viewer`, and the state it left */
+    private static function answered(
+        Referee $referee,
+        Offer $offer,
+        GameState $state,
+        int $viewer,
+        CyberpunkCards $cards,
+    ): array {
+        $actionId = CpuBehaviour::Baseline->profile()->answer($offer)->actionId;
+        $answer = $referee->answer($state, $offer->request->seat, $actionId);
+        $fact = $answer->fact ?? self::fail('the baseline answers off its offer');
+        $view = CyberpunkStepView::answer($fact, 'baseline', $state, $answer->state, $answer->paid, $answer->skipped);
+        $masked = CyberpunkSeatMask::step($view, $state, $answer->state, $viewer, $cards->abilities());
+
+        return [$masked, $answer->state];
+    }
+
+    /** @return array{0: GameState, 1: string, 2: string} the state, the source's identity and its corpus card */
+    private static function firstAskedFromTheField(CyberpunkCards $cards): array
+    {
+        $lists = Corpus::lists();
+        $state = Setups::origin($lists[0], $lists[1], self::SEED);
+        $referee = Referee::for($state, null, $cards->reader(), $cards->abilities());
+        $profile = CpuBehaviour::Baseline->profile();
+        while (null === $state->result) {
+            $step = $referee->advance($state);
+            if (null !== $step) {
+                $state = $step->state;
+                continue;
+            }
+            $offer = $referee->offer($state) ?? self::fail('nothing is asked');
+            $source = $state->effects->resolving?->effect->source;
+            if ($offer->request->kind->isEffect() && RequestKind::OrderEffects !== $offer->request->kind
+                && null !== $source && ZoneKind::Field === $state->seat($source->owner)->zoneOf($source->id)) {
+                return [$state, $source->id, $source->card];
+            }
+            $state = $referee->answer($state, $offer->request->seat, $profile->answer($offer)->actionId)->state;
+        }
+
+        self::fail('no effect of a card of the field asks in the first pair of the ring');
+    }
+}

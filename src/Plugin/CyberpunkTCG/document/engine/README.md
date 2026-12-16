@@ -693,6 +693,12 @@ et à l'appelant sans siège (`forSeat: null`) l'état entier.
   `about`, l'effet en cours à la place demandée, et `chosen`, ce que l'action désigne ; sa ligne `session_decisions`
   porte `detail.effect`, l'objet de la demande ([la ligne](../../Service/GameSetup/CyberpunkDecisionRow.php#forme)) —
   [cyberpunk E8/4.8](../../../../../docs/tasks/cyberpunk/E8-moteur/4.8-les-demandes-d-effet-par-les-routes.md#livree).
+- **La source d'un effet partie dans une zone que le siège ne voit pas est masquée partout** : `awaiting.effect.source`
+  par sa place et `awaiting.effect.card` `null` ([la source](../../Service/GameSetup/CyberpunkAwaiting.php#la-source)),
+  et dans le pas servi la carte imprimée d'une carte que le siège ne voit ni avant ni après lui à `null` — `printed`
+  d'`about`, de `finish_effect`, `card` d'un effet expiré ([la source cachée](../../Service/GameSetup/CyberpunkSeatMask.php#source-cachee)) —,
+  comme la file des effets ; le nom servi reste celui d'une carte cachée —
+  [cyberpunk E9/5.43](../../../../../docs/tasks/cyberpunk/E9-plateau/5.43-la-source-d-un-effet-partie-en-zone-cachee-est-masquee-partout.md#livree-cyberpunk-e9-5-43).
 - **Le journal d'une partie se lit masqué pour un siège** ([le journal par siège](../../Service/GameSetup/CyberpunkJournal.php#le-journal-par-siege)) :
   chaque ligne de `session_decisions` lue contre les deux états qui l'entourent, une carte que le siège ne voit dans
   aucun des deux nommée par sa place, l'offre servie au seul siège qu'elle interrogeait, un refus lisible par son siège

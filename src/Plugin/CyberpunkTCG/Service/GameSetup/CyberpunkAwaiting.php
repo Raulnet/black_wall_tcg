@@ -6,6 +6,7 @@ namespace App\Plugin\CyberpunkTCG\Service\GameSetup;
 
 use App\Plugin\CyberpunkTCG\Game\Ability\Abilities;
 use App\Plugin\CyberpunkTCG\Game\Card\TrackedPrintedCorpus;
+use App\Plugin\CyberpunkTCG\Game\Effect\Sights;
 use App\Plugin\CyberpunkTCG\Game\Request\Designation;
 use App\Plugin\CyberpunkTCG\Game\Request\Offer;
 use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
@@ -57,6 +58,7 @@ final class CyberpunkAwaiting
         if (null === $request) {
             return null;
         }
+        $request = self::source($request, $state, $viewer, $abilities);
         $label = (string) $request['label'];
         if (str_ends_with($label, self::TO_THE_ASKED) && $viewer !== $request['seat']) {
             $bare = substr($label, 0, -\strlen(self::TO_THE_ASKED));
@@ -88,6 +90,32 @@ final class CyberpunkAwaiting
                 null === $attack->target ? 'le Gig area' : $name($attack->target),
             ),
         ];
+    }
+
+    /**
+     * <a id="la-source"></a>
+     * **The source of the effect asking, as the seat sees it** (cyberpunk E9/5.43): a source gone to an area the seat
+     * does not see — a hand, a deck — is served by its [name by place](CyberpunkHiddenCards.php#nom-de-place),
+     * `effect.card` `null`, the rule the effects queue follows ([`CyberpunkEffectsView`](CyberpunkEffectsView.php#forme));
+     * the seat that sees it (its own hand) reads it as it is.
+     *
+     * @param array<string, mixed> $request
+     *
+     * @return array<string, mixed>
+     */
+    private static function source(array $request, GameState $state, ?int $viewer, ?Abilities $abilities): array
+    {
+        $source = $request['effect']['source'] ?? null;
+        if (null === $viewer || !\is_string($source)) {
+            return $request;
+        }
+        $hidden = CyberpunkHiddenCards::for($state, $viewer, null === $abilities ? [] : Sights::of($state, $abilities));
+        if ($hidden->hides($source)) {
+            $request['effect']['source'] = $hidden->name($source);
+            $request['effect']['card'] = null;
+        }
+
+        return $request;
     }
 
     /** @return list<string> the dice bound so far for the next instruction of the effect resolving, as designated */

@@ -202,7 +202,42 @@ final class CyberpunkSeatMask
             $step['actionId'] = (new LegalAction($action->kind, $named))->id;
         }
 
+        $step = self::unprinted($step, self::hidden($before, $viewer, $abilities), $left);
+
         return self::floor(self::effect($step, $left), $left);
+    }
+
+    /**
+     * <a id="source-cachee"></a>
+     * **The corpus card of a card hidden for the whole step** (cyberpunk E9/5.43): a `printed` beside a `card` the seat
+     * sees neither in the state before the step nor in the state it left is `null` — the answer to an effect whose
+     * source has gone to a deck (`about`), the `finish_effect` of a Unit its own effect returned to a hand (Modded
+     * Kusanagi) —, and so is the `card` beside the `source` of an effect that expired (`revealed.expired`): a place
+     * served beside its corpus card would say what that place holds, which the effects queue does not say
+     * ([`CyberpunkEffectsView`](CyberpunkEffectsView.php#forme)). A card the seat saw at the start of the step keeps it:
+     * the step that moves it names it, and `revealed.program` keeps the card of a Program played face up and then
+     * bottom-decked (11.15.3).
+     *
+     * @param array<array-key, mixed> $view
+     *
+     * @return array<array-key, mixed>
+     */
+    private static function unprinted(array $view, CyberpunkHiddenCards $before, CyberpunkHiddenCards $left): array
+    {
+        $hidden = static fn (mixed $id): bool => \is_string($id) && $before->hides($id) && $left->hides($id);
+        if (\array_key_exists('printed', $view) && $hidden($view['card'] ?? null)) {
+            $view['printed'] = null;
+        }
+        if (\is_string($view['card'] ?? null) && $hidden($view['source'] ?? null)) {
+            $view['card'] = null;
+        }
+        foreach ($view as $key => $value) {
+            if (\is_array($value) && 'program' !== $key) { // a Program played was face up: its card stays (11.15.3)
+                $view[$key] = self::unprinted($value, $before, $left);
+            }
+        }
+
+        return $view;
     }
 
     /**
@@ -210,7 +245,8 @@ final class CyberpunkSeatMask
      * **The floor of a step** (cyberpunk E8/4.8): after the keys named above, every value of the view that IS the
      * identity of a card the seat does not see in the state the step left is its name by place — the source of an
      * effect that expired (`revealed.expired`), the card a `finish_effect` names once it has gone back to a hand or a
-     * deck, the cards an effect answer was about. A printed name stays: what is named is a card that was face up.
+     * deck, the cards an effect answer was about. A printed name stays only for a card the seat saw when the step
+     * began ([the source hidden](#source-cachee), E9/5.43).
      *
      * @param array<array-key, mixed> $view
      *

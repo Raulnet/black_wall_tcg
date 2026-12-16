@@ -14,9 +14,11 @@ use App\Plugin\CyberpunkTCG\Game\Request\Effect\Asked;
 use App\Plugin\CyberpunkTCG\Game\Request\Offer;
 use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
+use App\Plugin\CyberpunkTCG\Game\State\HeldCards;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkAwaiting;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkBoard;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkCards;
+use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkDesignationNames;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkEffectsView;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkHiddenCards;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkOfferPrices;
@@ -35,6 +37,11 @@ use PHPUnit\Framework\TestCase;
  * the masked step and, since E9/4.2, `costs`, `cards` and `result`. No identity of a card hidden to the seat is
  * served, a card an effect shows it is (B12), the queue is the order the engine opens, an answer to an effect says
  * what it answered. Without a base.
+ *
+ * Since E9/5.43, nor the corpus card (its slug) nor the printed name of a card hidden to the seat is served in
+ * `awaiting` or in the step: before it, the ring served `revealed.expired[].card` of Mox Inciters gone to a deck
+ * (hanako_control against ideal_blue_mono, turn 7) and the `printed` of the `finish_effect` of Modded Kusanagi
+ * returned to its owner's hand by its own line (ideal_blue_mono against ola_rrg, turn 11).
  *
  * The 64 ordered pairs were swept once while the fiche was written: 23 identities were served by a step
  * (`revealed.expired`, `finish_effect`) and the board one (the source of a Power modifier bottom-decked), none since [the floor of a step](../../../../../src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkSeatMask.php#plancher-du-pas).
@@ -103,6 +110,7 @@ final class CyberpunkEffectRequestProjectionTest extends TestCase
             foreach ([0, 1] as $viewer) {
                 $masked = CyberpunkSeatMask::step($view, $state, $after, $viewer, $abilities);
                 self::assertNoHiddenIdentity($pair, ['step' => $masked], [$state, $after], $viewer, $abilities);
+                self::assertNoHiddenPrint($pair, ['step' => $masked], [$state, $after], $viewer, $cards);
             }
             $state = $after;
         }
@@ -131,11 +139,11 @@ final class CyberpunkEffectRequestProjectionTest extends TestCase
         ];
         if (null !== $offer) {
             $request = $offer->toArray()['request'];
-            $served['awaiting'] = CyberpunkOptionTexts::of(
-                CyberpunkAwaiting::of($request, $state, $viewer, $cards->corpus()),
+            $served['awaiting'] = self::named(CyberpunkOptionTexts::of(
+                CyberpunkAwaiting::of($request, $state, $viewer, $cards->corpus(), $offer, $abilities),
                 $state,
                 $abilities,
-            );
+            ), $state, $viewer, $cards);
             self::assertOptionTexts($pair, $offer, $served['awaiting'], $state, $abilities);
             if ($offer->request->seat === $viewer) {
                 $prices = new CyberpunkOfferPrices($cards->reader(), $abilities);
@@ -151,6 +159,7 @@ final class CyberpunkEffectRequestProjectionTest extends TestCase
             }
         }
         self::assertNoHiddenIdentity($pair, $served, [$state], $viewer, $abilities);
+        self::assertNoHiddenPrint($pair, ['awaiting' => $served['awaiting'] ?? null], [$state], $viewer, $cards);
         $shown = array_keys(array_filter(
             Sights::of($state, $abilities),
             static fn (array $seats): bool => \in_array($viewer, $seats, true),
@@ -285,6 +294,80 @@ final class CyberpunkEffectRequestProjectionTest extends TestCase
                         sprintf('%s: %s is hidden to seat %d at turn %d', $pair, $card->id, $viewer, $states[0]->turn),
                     );
                 }
+            }
+        }
+    }
+
+    /**
+     * `awaiting.effect.name` as the projection adds it (E9/5.42): what the seat reads for the source.
+     *
+     * @param array<string, mixed>|null $awaiting
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function named(?array $awaiting, GameState $state, int $viewer, CyberpunkCards $cards): ?array
+    {
+        $source = $awaiting['effect']['source'] ?? null;
+        if (null === $awaiting || !\is_string($source)) {
+            return $awaiting;
+        }
+        $names = CyberpunkDesignationNames::for($state, $viewer, [], $cards->corpus(), $cards->abilities());
+        $awaiting['effect']['name'] = $names->card($source);
+
+        return $awaiting;
+    }
+
+    /**
+     * E9/5.43: no corpus card (its slug) nor printed name of a card the seat sees in none of `$states` is in what it
+     * is served — unless a card it sees, or one no area holds (a Program played, 4.14.2), carries the same card.
+     *
+     * @param array<string, mixed> $served
+     * @param list<GameState>      $states
+     */
+    public static function assertNoHiddenPrint(
+        string $pair,
+        array $served,
+        array $states,
+        int $viewer,
+        CyberpunkCards $cards,
+    ): void {
+        $json = (string) json_encode($served, JSON_UNESCAPED_UNICODE);
+        $hiddenEverywhere = null;
+        $seen = [];
+        foreach ($states as $state) {
+            $hidden = CyberpunkHiddenCards::for($state, $viewer, Sights::of($state, $cards->abilities()));
+            $here = [];
+            foreach ($state->seats as $seat) {
+                foreach ($seat->allCards() as $card) {
+                    if ($hidden->hides($card->id)) {
+                        $here[$card->id] = $card->card;
+                    } else {
+                        $seen[$card->card] = true;
+                    }
+                }
+            }
+            foreach (HeldCards::of($state) as $card) {
+                $seen[$card->card] = true;
+            }
+            $hiddenEverywhere = null === $hiddenEverywhere ? $here : array_intersect_key($hiddenEverywhere, $here);
+        }
+        $seenNames = [];
+        foreach (array_keys($seen) as $slug) {
+            $seenNames[$cards->corpus()->card((string) $slug)->name] = true;
+        }
+        foreach (array_unique(array_values($hiddenEverywhere ?? [])) as $slug) {
+            if (isset($seen[$slug])) {
+                continue;
+            }
+            $message = sprintf('%s: %%s of a card hidden to seat %d at turn %d', $pair, $viewer, $states[0]->turn);
+            self::assertStringNotContainsString('"' . $slug . '"', $json, sprintf($message, $slug));
+            $name = $cards->corpus()->card($slug)->name;
+            if (!isset($seenNames[$name])) {
+                self::assertDoesNotMatchRegularExpression(
+                    '/(?<!\w)' . preg_quote($name, '/') . '(?!\w)/u',
+                    $json,
+                    sprintf($message, $name),
+                );
             }
         }
     }
