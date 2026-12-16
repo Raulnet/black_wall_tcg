@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**791 ADR.**
+**792 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -797,3 +797,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0865](0865-l-effet-qu-un-remplacement-interrompt-se-marque-en-suspens-dans-la-file.md) | 2026-12-16 | acceptée | L'effet qu'un remplacement interrompt se marque « EN SUSPENS » dans la file |
 | [0866](0866-la-fenetre-de-l-ordre-des-remplacements-ne-porte-ni-entree-ni-focus-a-l-ouverture.md) | 2026-12-16 | acceptée | La fenêtre de l'ordre des remplacements ne porte ni Entrée ni focus à l'ouverture |
 | [0867](0867-la-partie-d-effets-jouee-en-entier-part-du-premier-point-nomme-pas-de-la-mise-en-place.md) | 2026-12-16 | acceptée | La partie d'effets jouée en entier part du premier point nommé, pas de la mise en place |
+| [0868](0868-un-clic-recu-avant-la-fin-de-la-lecture-reste-ignore-le-scenario-attend-l-etat-peint.md) | 2026-12-16 | acceptée | Un clic reçu avant la fin de la lecture reste ignoré, le scénario attend l'état peint |
