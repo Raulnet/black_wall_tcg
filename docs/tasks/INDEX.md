@@ -320,7 +320,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [ ] [4.2](cyberpunk/E11-moteur-rust/4.2-la-partie-entiere-jouee-en-rust.md) — La partie entière jouée en Rust · V4
 - [ ] [4.3](cyberpunk/E11-moteur-rust/4.3-le-pont-php.md) — Le pont PHP · V4
 - [ ] [4.4](cyberpunk/E11-moteur-rust/4.4-la-vitesse-mesuree.md) — La vitesse mesurée · V4
-- [ ] [5.1](cyberpunk/E11-moteur-rust/5.1-les-64-parties-a-l-octet-en-rust.md) — Les 64 parties à l'octet en Rust · V5
+- [ ] [5.1](cyberpunk/E11-moteur-rust/5.1-les-81-parties-a-l-octet-en-rust.md) — Les 81 parties à l'octet en Rust · V5
 
 ## ecrans
 

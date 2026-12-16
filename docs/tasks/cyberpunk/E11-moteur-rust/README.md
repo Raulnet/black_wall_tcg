@@ -12,7 +12,7 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 
 ## Critère de sortie
 
-> le registre de parité ne porte plus aucune ligne « non migré » ; les 64 parties de référence jouées entièrement en Rust sont identiques à l'octet à celles du PHP ; la vitesse du Rust est publiée contre celle du PHP ; le moteur PHP n'a pas bougé et reste celui des parties.
+> le registre de parité ne porte plus aucune ligne « non migré » ; les 81 parties de référence jouées entièrement en Rust sont identiques à l'octet à celles du PHP ; la vitesse du Rust est publiée contre celle du PHP ; le moteur PHP n'a pas bougé et reste celui des parties.
 
 *Recopié mot pour mot de la feuille de route du chantier.*
 
@@ -67,7 +67,7 @@ Quarante-six tasks cadrées par Fable le 2026-12-14, à la demande de Raulnet, s
 | [4.2](4.2-la-partie-entiere-jouee-en-rust.md) | La partie entière jouée en Rust | V4 |
 | [4.3](4.3-le-pont-php.md) | Le pont PHP | V4 |
 | [4.4](4.4-la-vitesse-mesuree.md) | La vitesse mesurée | V4 |
-| [5.1](5.1-les-64-parties-a-l-octet-en-rust.md) | Les 64 parties à l'octet en Rust | V5 |
+| [5.1](5.1-les-81-parties-a-l-octet-en-rust.md) | Les 81 parties à l'octet en Rust | V5 |
 
 **Ordre de lancement** : celui d'une partie ([ADR 0817](../../../adr/0817-la-migration-rust-suit-l-ordre-d-une-partie.md)). Le socle — 0.2 ; 1.1 ; puis 1.2 ‖ 1.3 ‖ 1.4, deux de front au plus ; 1.5 ; 1.6 ; 2.1 ‖ 2.2 ; 2.3 ; 2.4. La mise en place — 3.1 ; 3.2. Le tour sans effet — 3.3 à 3.16, dans l'ordre. `baseline` — 3.17. Les effets — 3.18 ; 3.19 ‖ 3.20 ; 3.29 ; puis 3.21 à 3.28. Les exposants — 4.1 à 4.4. La fermeture — 5.1. Chaque fiche du tour et des effets se valide sur le registre de parité de la [1.6](1.6-le-harnais-de-parite-et-son-registre.md) : le nombre d'occurrences comparées à l'octet se lit ligne par ligne, et c'est lui l'avancement.
 

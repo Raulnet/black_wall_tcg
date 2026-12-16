@@ -87,14 +87,14 @@ d'abord. L'IA est le but ; elle est la dernière parce qu'elle décide dans une 
 ### E11 — Moteur Rust (cadrée)
 
 - **Objectif** : le moteur de Cyberpunk TCG est réécrit en Rust, action par action dans l'ordre d'une partie, chaque action prouvée identique à l'octet au moteur PHP, jusqu'à jouer une partie entière CPU contre CPU sans PHP.
-- **Critère de sortie** : le registre de parité ne porte plus aucune ligne « non migré » ; les 64 parties de référence jouées entièrement en Rust sont identiques à l'octet à celles du PHP ; la vitesse du Rust est publiée contre celle du PHP ; le moteur PHP n'a pas bougé et reste celui des parties.
+- **Critère de sortie** : le registre de parité ne porte plus aucune ligne « non migré » ; les 81 parties de référence jouées entièrement en Rust sont identiques à l'octet à celles du PHP ; la vitesse du Rust est publiée contre celle du PHP ; le moteur PHP n'a pas bougé et reste celui des parties.
 - **Ce qu'elle attend** : le moteur PHP fermé (E8) et le palier B du plateau (E9), dans l'ordre de l'ADR 0725.
 - **Ses décisions** : ADR 0700, 0709, 0725, 0812 à 0818.
 
 ### E12 — Comparaison et retrait du PHP (non cadrée)
 
 - **Objectif** : le moteur Rust est validé contre le moteur PHP, les parties du plateau passent par lui, puis le moteur PHP de Cyberpunk est supprimé.
-- **Critère de sortie** : les quatre critères de l'ADR 0814 tenus ensemble — les 64 parties à l'octet, des parties en plus sur d'autres graines, les scénarios des tests du moteur rejoués contre le Rust, le plateau joué sur le Rust ; alors seulement le retrait. L'issue peut être un refus (ADR 0725).
+- **Critère de sortie** : les quatre critères de l'ADR 0814 tenus ensemble — les 81 parties à l'octet, des parties en plus sur d'autres graines, les scénarios des tests du moteur rejoués contre le Rust, le plateau joué sur le Rust ; alors seulement le retrait. L'issue peut être un refus (ADR 0725).
 - **Ce qu'elle attend** : E11, et le nombre de graines en plus, à fixer à son cadrage.
 
 ## Le design : le plateau Night City et ses animations, déposés avant le moteur
