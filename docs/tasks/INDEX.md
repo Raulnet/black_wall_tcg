@@ -15,7 +15,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E6 | l'analyse d'un deck Cyberpunk se lit, d'après le design déposé, sur la fiche du deck et dans le tiroir de son constructeur. | 12/12 | [README](cyberpunk/E6-design-de-l-analyse/README.md) |
 | E7 | les interactions d'un deck Cyberpunk se lisent en trois vues : la liste offre / demande, une matrice cartes × clefs, un Sankey cartes → clef → cartes. | 7/8 | [README](cyberpunk/E7-vues-des-interactions/README.md) |
 | E8 | une partie de Cyberpunk TCG à deux joueurs se démarre sur deux listes de decks importées, puis se joue CPU contre CPU de la mise en place à la victoire, avec un état sérialisé et versionné. | 64/64 | [README](cyberpunk/E8-moteur/README.md) |
-| E9 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session du Core. | 60/61 | [README](cyberpunk/E9-plateau/README.md) |
+| E9 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session du Core. | 61/61 | [README](cyberpunk/E9-plateau/README.md) |
 | E11 | le moteur de Cyberpunk TCG est réécrit en Rust, action par action dans l'ordre d'une partie, chaque action prouvée identique à l'octet au moteur PHP, jusqu'à jouer une partie entière CPU contre CPU sans PHP. | 1/46 | [README](cyberpunk/E11-moteur-rust/README.md) |
 
 ### Cyberpunk — E0 : Règlement
@@ -270,7 +270,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [5.39](cyberpunk/E9-plateau/5.39-les-remplacements.md) — Les remplacements · V5
 - [x] [5.40](cyberpunk/E9-plateau/5.40-les-effets-de-l-adversaire.md) — Les effets de l'adversaire · V5
 - [x] [5.41](cyberpunk/E9-plateau/5.41-la-partie-d-effets-jouee-en-entier-et-la-cloture-du-palier-c.md) — La partie d'effets jouée en entier, et la clôture du palier C · V5
-- [ ] [5.42](cyberpunk/E9-plateau/5.42-plus-aucun-identifiant-brut-n-est-montre-au-joueur.md) — Plus aucun identifiant brut n'est montré au joueur · V5
+- [x] [5.42](cyberpunk/E9-plateau/5.42-plus-aucun-identifiant-brut-n-est-montre-au-joueur.md) — Plus aucun identifiant brut n'est montré au joueur · V5
 
 ### Cyberpunk — E11 : Moteur Rust
 
