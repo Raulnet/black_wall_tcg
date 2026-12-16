@@ -18,7 +18,7 @@ remplacements ; les cinq parties existantes ne changent pas.
 
 ## Conséquences
 
-- La mesure du moteur (`cyberpunk:game:measure`) passe de 56 à 72 paires ordonnées et son rapport suivi est réécrit.
+- La mesure du moteur (`cyberpunk:game:measure`) passe de 64 à 81 paires ordonnées, chaque liste étant aussi mesurée contre elle-même, et son rapport suivi est réécrit. La question posée disait « de 56 à 72 » : ce compte, qui oubliait ces paires, était faux.
 - L'analyse des decks gagne une liste, rejouée par `make db`.
 - La fiche E9/5.39 reçoit son spec d'écran sur les points de la nouvelle partie.
 
