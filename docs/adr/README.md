@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**794 ADR.**
+**795 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -800,3 +800,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0868](0868-un-clic-recu-avant-la-fin-de-la-lecture-reste-ignore-le-scenario-attend-l-etat-peint.md) | 2026-12-16 | acceptée | Un clic reçu avant la fin de la lecture reste ignoré, le scénario attend l'état peint |
 | [0869](0869-make-js-e2e-cyberpunk-joue-aussi-les-scenarios-long.md) | 2026-12-16 | acceptée | `make js-e2e-cyberpunk` joue aussi les scénarios `@long` |
 | [0870](0870-les-questions-de-forme-des-fiches-5-du-plateau-cyberpunk-suivent-la-recommandation-de-fable.md) | 2026-12-16 | acceptée | Les questions de forme des fiches 5.* du plateau Cyberpunk suivent la recommandation de Fable |
+| [0871](0871-un-rouge-riftbound-de-la-suite-complete-ne-retient-pas-une-fermeture-cyberpunk.md) | 2026-12-16 | acceptée | Un rouge Riftbound de la suite complète ne retient pas une fermeture Cyberpunk |
