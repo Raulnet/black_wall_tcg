@@ -19,6 +19,14 @@ import { expect, test } from '@playwright/test';
 import { capture, openPoint } from './_cyberpunk-fixture.js';
 
 const READ = { timeout: 30000 };
+/**
+ * La marge de `settled()` (E9/5.17.2) : après `pass_turn`, la page lit seule la fin du tour et le tour du CPU, une
+ * vingtaine de `/advance` avec leurs gestes, avant de rendre la main au siège 0. Mesuré sous douze processus PHP
+ * saturés (charge médiane 17) : le scénario passe en 32 à 33 s, puis rougit dès que chaque pas du serveur dépasse
+ * ≈ 650 ms, la lecture étant encore en cours à 30 s (17 à 20 pas servis). 90 s, la marge des lecteurs du point
+ * `end-of-turn` (E9/5.17.1).
+ */
+const TURN = { timeout: 90_000 };
 const FOLDER = '5.20-captures';
 const ZONES = ['[data-mat="p1"]', '[data-mat="p2"]', '[data-k="p1-hand"]', '[data-k="p2-hand"]', '[data-gigs-band]',
     '[data-k="turnbar"]', '[data-ask]'];
@@ -61,7 +69,7 @@ async function open(page) {
     return { id, seq: start.sequence, sent, board, button: board.locator('[data-ask] [data-action="pass_turn"]') };
 }
 
-/** La page a fini de lire : peinte, son lecteur arrêté, au rang que le serveur sert. */
+/** La page a fini de lire le tour du CPU : peinte, son lecteur arrêté, au rang que le serveur sert (marge `TURN`). */
 async function settled(page, id, board) {
     await expect.poll(async () => {
         const at = (await served(page, id)).sequence;
@@ -69,7 +77,7 @@ async function settled(page, id, board) {
         const reading = await board.getAttribute('data-reading');
 
         return painted === 'true' && reading !== 'true' && (await board.getAttribute('data-sequence')) === String(at);
-    }, READ).toBe(true);
+    }, TURN).toBe(true);
 }
 
 test('POST /action avorté : la panne dite sans règle, la main rendue sur l\'état servi, le second essai aboutit',

@@ -22,6 +22,15 @@ import { expect, test } from '@playwright/test';
 import { capture, openPoint } from './_cyberpunk-fixture.js';
 
 const READ = { timeout: 60000 };
+/**
+ * La marge de la lecture du tour du CPU après « Terminer le tour » (E9/5.17.2) : vingt et un `/advance` servis un à
+ * un, Dexter DeShawn, son effet et ses deux choix, chacun avec son geste et sa tenue, avant la React Step posée au
+ * siège 0. Mesuré, d'Espace à la fenêtre `react` : 42 à 43,5 s sous vingt-quatre processus PHP saturés (charge 26,
+ * ≈ 0,95 s le pas du serveur) ; sous trente-six processus et quatre workers (charge médiane 44, 1,3 à 5,4 s le pas),
+ * la lecture n'en était qu'au seizième pas à 60 s, soit ≈ 80 s pour le tour entier. 120 s, une fois et demie cette
+ * pire lecture.
+ */
+const TURN = { timeout: 120_000 };
 const FOLDER = '5.40-captures';
 
 async function served(page, id, sequence = null) {
@@ -210,7 +219,7 @@ test('search-reveal puis le tour du CPU : Dexter DeShawn, son effet, son Gig cho
     await expect(board).toHaveAttribute('data-painted', 'true', READ);
     await page.locator('body').click({ position: { x: 2, y: 2 } });
     await page.keyboard.press('Space');
-    await expect(board.locator('[data-trigger-box]')).toHaveAttribute('data-trigger-kind', 'react', READ);
+    await expect(board.locator('[data-trigger-box]')).toHaveAttribute('data-trigger-kind', 'react', TURN);
     const seen = await readSteps(page, id);
 
     const asked = seen.steps.filter((one) => one.awaiting?.seat === 1
