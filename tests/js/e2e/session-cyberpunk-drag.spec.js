@@ -118,7 +118,10 @@ test('play-unit : Corpo Security glissée sur le field, l’offre servie envoyé
         await gate;
         await route.continue();
     }, { times: 1 });
-    const at = centre(await field.locator('.cp-drop .cp-drop__sil').boundingBox());
+    // Le point de lâcher est le fantôme que la main tient, pas le centre de la silhouette (E9/5.17.1) : la carte
+    // saisie garde l'écart de la saisie, et le survol de la main la lève de 40 px en .15 s (`--lift`), lus au départ
+    // du glisser ; ce centre est mesuré de 29,7 à 40,01 px au-dessus du pointeur selon l'instant du départ.
+    const at = centre(await page.locator('.ca-layer .ca-ghost.ca-drag').boundingBox());
     await page.mouse.up();
 
     await expect.poll(() => sent.actions.length, READ).toBe(1);
@@ -126,8 +129,8 @@ test('play-unit : Corpo Security glissée sur le field, l’offre servie envoyé
     await expect(still).toBeVisible();
     await expect(still.locator('[data-id]')).toHaveCount(0);
     const kept = centre(await still.boundingBox());
-    expect(Math.abs(kept.x - at.x), 'la carte reste au point de lâcher').toBeLessThan(40);
-    expect(Math.abs(kept.y - at.y)).toBeLessThan(40);
+    expect(Math.abs(kept.x - at.x), 'la carte reste au point de lâcher').toBeLessThan(2);
+    expect(Math.abs(kept.y - at.y)).toBeLessThan(2);
     await expect(hand).toBeHidden();
     await capture(page, '5.22-captures', '06-drag-held');
     const answered = page.waitForResponse((one) => one.url().includes(`/api/sessions/${id}/action`));
@@ -187,6 +190,9 @@ test('sell : Take Control glissée sur les Eddies, la vente servie envoyée, la 
 
     await expect.poll(() => sent.actions.length, READ).toBe(1);
     expect(sent.actions).toEqual([{ seq: start.sequence, actionId: sell.id }]);
+    // E9/5.17.1 : `data-painted` reste `true` pendant l'envoi (la page ne le baisse qu'à sa réponse) ; l'état d'après
+    // s'attend par son rang peint, sans quoi `served()` peut lire le rang d'avant.
+    await expect(board).toHaveAttribute('data-sequence', String(start.sequence + 1), READ);
     await expect(board).toHaveAttribute('data-painted', 'true', READ);
     await expect(page.locator('[data-refused]')).toBeHidden();
 
@@ -242,6 +248,9 @@ test('play-gear : Riot Shield glissé sur Augmented Negotiators, l’offre servi
 
     await expect.poll(() => sent.actions.length, READ).toBe(1);
     expect(sent.actions).toEqual([{ seq: start.sequence, actionId: offer.id }]);
+    // E9/5.17.1 : `data-painted` reste `true` pendant l'envoi (la page ne le baisse qu'à sa réponse) ; l'état d'après
+    // s'attend par son rang peint, sans quoi `served()` peut lire le rang d'avant.
+    await expect(board).toHaveAttribute('data-sequence', String(start.sequence + 1), READ);
     await expect(board).toHaveAttribute('data-painted', 'true', READ);
     await expect(page.locator('[data-refused]')).toBeHidden();
 

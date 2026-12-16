@@ -19,6 +19,14 @@ import { capture, openPoint } from './_cyberpunk-fixture.js';
 test.describe.configure({ mode: 'parallel' });
 
 const READ = { timeout: 30000 };
+/*
+ * La lecture du point `end-of-turn` (E9/5.17.1) : vingt pas, la fin du tour 1 puis le tour 2 du CPU jusqu'à la
+ * demande posée au siège 0, dont ≈ 12,8 s joués par construction (les gestes, deux tenues de 900 ms) et vingt
+ * `/advance` servis un à un. Mesurée de `goto` à `data-painted` : 16,5 s au repos, 22 s sous la suite entière, 39 s
+ * sous la suite et douze processus PHP saturés (charge médiane 37). Trente secondes ne couvraient pas la charge ;
+ * 90 s, plus du double de la pire.
+ */
+const TURN = { timeout: 90_000 };
 const FOLDER = '5.3-captures';
 
 async function served(page, id) {
@@ -29,7 +37,7 @@ async function served(page, id) {
 }
 
 /** Ouvre la page sur la copie du point, les gestes relevés dès le premier pas peint ; rend les envois de la page. */
-async function open(page, point) {
+async function open(page, point, reading = READ) {
     const id = await openPoint(page, 'cyberpunk-turn', point);
     const start = await served(page, id);
     const sent = { actions: [], advanced: [] };
@@ -50,7 +58,7 @@ async function open(page, point) {
     });
     await page.goto(`/sessions/${id}`);
     const board = page.locator('[data-cyberpunk-board]');
-    await expect(board).toHaveAttribute('data-painted', 'true', READ);
+    await expect(board).toHaveAttribute('data-painted', 'true', reading);
     await expect(page.locator('[data-state-error]')).toBeHidden();
     await page.addStyleTag({ content: '.sf-toolbar, .sf-minitoolbar { display: none !important; }' });
 
@@ -133,7 +141,7 @@ test('roll-in au clavier : Entrée choisit le dé, Entrée sur le bouton l\'envo
 });
 
 test('end-of-turn : le début du tour du CPU et son roll in se jouent sans choix, jusqu\'au roll in du siège 0', async ({ page }) => {
-    const { id, start, sent, board } = await open(page, 'end-of-turn');
+    const { id, start, sent, board } = await open(page, 'end-of-turn', TURN);
     expect(start.projection.awaiting).toBeNull();
     const now = await served(page, id);
     expect(now.projection.awaiting).toMatchObject({ seat: 0, kind: 'roll_in' });

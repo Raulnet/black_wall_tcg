@@ -24,6 +24,14 @@ import { expect, test } from '@playwright/test';
 import { capture, openPoint } from './_cyberpunk-fixture.js';
 
 const READ = { timeout: 30000 };
+/*
+ * La lecture du point `end-of-turn` (E9/5.17.1) : vingt pas, la fin du tour 1 puis le tour 2 du CPU jusqu'à la
+ * demande posée au siège 0, dont ≈ 12,8 s joués par construction (les gestes, deux tenues de 900 ms) et vingt
+ * `/advance` servis un à un. Mesurée de `goto` à `data-painted` : 16,5 s au repos, 22 s sous la suite entière, 39 s
+ * sous la suite et douze processus PHP saturés (charge médiane 37). Trente secondes ne couvraient pas la charge ;
+ * 90 s, plus du double de la pire.
+ */
+const TURN = { timeout: 90_000 };
 const FOLDER = '5.12-captures';
 
 async function served(page, id) {
@@ -34,7 +42,7 @@ async function served(page, id) {
 }
 
 /** Ouvre le point ; consigne les actions envoyées, les pas servis par `/advance`, les gestes et ce qu'ils touchent. */
-async function open(page, slug, point) {
+async function open(page, slug, point, reading = READ) {
     const id = await openPoint(page, slug, point);
     const start = await served(page, id);
     const sent = { actions: [], steps: [] };
@@ -73,7 +81,7 @@ async function open(page, slug, point) {
     });
     await page.goto(`/sessions/${id}`);
     const board = page.locator('[data-cyberpunk-board]');
-    await expect(board).toHaveAttribute('data-painted', 'true', READ);
+    await expect(board).toHaveAttribute('data-painted', 'true', reading);
     await expect(page.locator('[data-state-error]')).toBeHidden();
     await page.addStyleTag({ content: '.sf-toolbar, .sf-minitoolbar { display: none !important; }' });
 
@@ -149,7 +157,7 @@ test('pass : le tour passé, sa fin pas à pas, le tour du CPU, le roll in du to
 });
 
 test('end-of-turn : la fin du tour lue sans rien envoyer, le Lag perdu et la vente retournée', async ({ page }) => {
-    const { id, start, sent, board } = await open(page, 'cyberpunk-turn', 'end-of-turn');
+    const { id, start, sent, board } = await open(page, 'cyberpunk-turn', 'end-of-turn', TURN);
     const before = start.projection;
     expect(before).toMatchObject({ turn: 1, activeSeat: 0, phase: 'end', awaiting: null });
     const seat0 = before.board.seats.find((one) => one.seat === 0);

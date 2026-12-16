@@ -114,8 +114,11 @@ test('attack-unit : Augmented Negotiators attaque Voodoo Boy par le menu, le Fig
 
     // +1 — la déclaration : la flèche, la bannière « Attaque », les marques de l'attaque servie.
     await expect(page.locator('.ca-layer .ca-arrow')).toHaveCount(1, READ);
-    await expect(page.locator('.ca-banner--attack b')).toHaveText('Attaque', READ);
-    await expect(page.locator('.ca-banner--attack span')).toHaveText('Augmented Negotiators → Jacked-In Voodoo Boy');
+    // E9/5.17.1 : le décrochage de la bannière (`glitch()` du kit) pose deux copies `ca-glitch` en enfants le temps de
+    // `--ca-t-glitch` ; la bannière lue est celle qui n'en est pas une.
+    const banner = page.locator('.ca-banner--attack:not(.ca-glitch)');
+    await expect(banner.locator('> b')).toHaveText('Attaque', READ);
+    await expect(banner.locator('> span')).toHaveText('Augmented Negotiators → Jacked-In Voodoo Boy');
     await expect(board.locator(`[data-k="p1-field"] [data-attack-mark="attacker"]`)).toHaveText('ATTAQUE');
     await expect(board.locator(`[data-k="p2-field"] [data-attack-mark="target"]`)).toHaveText('CIBLE');
     await capture(page, FOLDER, 'attack-declared');

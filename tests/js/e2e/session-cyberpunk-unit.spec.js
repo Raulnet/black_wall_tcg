@@ -19,6 +19,14 @@ import { capture, openPoint } from './_cyberpunk-fixture.js';
 test.describe.configure({ mode: 'parallel' });
 
 const READ = { timeout: 30000 };
+/*
+ * La lecture du point `end-of-turn` (E9/5.17.1) : vingt pas, la fin du tour 1 puis le tour 2 du CPU jusqu'à la
+ * demande posée au siège 0, dont ≈ 12,8 s joués par construction (les gestes, deux tenues de 900 ms) et vingt
+ * `/advance` servis un à un. Mesurée de `goto` à `data-painted` : 16,5 s au repos, 22 s sous la suite entière, 39 s
+ * sous la suite et douze processus PHP saturés (charge médiane 37). Trente secondes ne couvraient pas la charge ;
+ * 90 s, plus du double de la pire.
+ */
+const TURN = { timeout: 90_000 };
 const FOLDER = '5.7-captures';
 const UNIT = 's0-m01';
 const PLAY = `play_unit:${UNIT}`;
@@ -30,7 +38,7 @@ async function served(page, id) {
     return (await response.json()).data;
 }
 
-async function open(page, fixture, point) {
+async function open(page, fixture, point, reading = READ) {
     const id = await openPoint(page, fixture, point);
     const start = await served(page, id);
     const sent = { actions: [], advanced: [] };
@@ -55,7 +63,7 @@ async function open(page, fixture, point) {
     });
     await page.goto(`/sessions/${id}`);
     const board = page.locator('[data-cyberpunk-board]');
-    await expect(board).toHaveAttribute('data-painted', 'true', READ);
+    await expect(board).toHaveAttribute('data-painted', 'true', reading);
     await expect(page.locator('[data-state-error]')).toBeHidden();
     await page.addStyleTag({ content: '.sf-toolbar, .sf-minitoolbar { display: none !important; }' });
 
@@ -139,7 +147,7 @@ test('play-unit : « Jouer » choisi dans le menu de Corpo Security, la Unit arr
 });
 
 test('play-unit du CPU : le tour adverse lu par le lecteur joue le même geste, côté adverse', async ({ page }) => {
-    const { sent, board } = await open(page, 'cyberpunk-turn', 'end-of-turn');
+    const { sent, board } = await open(page, 'cyberpunk-turn', 'end-of-turn', TURN);
     expect(await page.evaluate(() => window.cpGestures)).toContain('unit');
     expect((await page.evaluate(() => window.cpSaid)).some((one) => /^Unit · \d+ €\$$/.test(one))).toBe(true);
     await expect(board.locator('[data-k="p2-field"] .cp-spot > .cp-card')).not.toHaveCount(0);

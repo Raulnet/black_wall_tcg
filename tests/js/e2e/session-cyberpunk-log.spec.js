@@ -24,6 +24,14 @@ import { expect, test } from '@playwright/test';
 import { capture, openPoint } from './_cyberpunk-fixture.js';
 
 const READ = { timeout: 30000 };
+/*
+ * La lecture du point `end-of-turn` (E9/5.17.1) : vingt pas, la fin du tour 1 puis le tour 2 du CPU jusqu'à la
+ * demande posée au siège 0, dont ≈ 12,8 s joués par construction (les gestes, deux tenues de 900 ms) et vingt
+ * `/advance` servis un à un. Mesurée de `goto` à `data-painted` : 16,5 s au repos, 22 s sous la suite entière, 39 s
+ * sous la suite et douze processus PHP saturés (charge médiane 37). Trente secondes ne couvraient pas la charge ;
+ * 90 s, plus du double de la pire.
+ */
+const TURN = { timeout: 90_000 };
 const FOLDER = '5.24-captures';
 const SPEC = '5.24.1-captures';
 const NEXT = '5.24.2-captures';
@@ -62,8 +70,8 @@ test('end-of-turn : le journal servi au siège 0, tour · joueur · phrase, la d
     const id = await openPoint(page, 'cyberpunk-turn', 'end-of-turn');
     await page.goto(`/sessions/${id}`);
     const board = page.locator('[data-cyberpunk-board]');
-    await expect(board).toHaveAttribute('data-painted', 'true', READ);
-    await expect(board).toHaveAttribute('data-reading', 'false', READ);
+    await expect(board).toHaveAttribute('data-painted', 'true', TURN);
+    await expect(board).toHaveAttribute('data-reading', 'false', TURN);
     await page.addStyleTag({ content: '.sf-toolbar, .sf-minitoolbar { display: none !important; }' });
 
     const now = await served(page, id, 'state');
@@ -138,8 +146,8 @@ test('end-of-turn : un compte qui n\'est aucun siège lit les mêmes lignes, nom
     const id = await openPoint(page, 'cyberpunk-turn', 'end-of-turn');
     await page.goto(`/sessions/${id}`);
     const board = page.locator('[data-cyberpunk-board]');
-    await expect(board).toHaveAttribute('data-painted', 'true', READ);
-    await expect(board).toHaveAttribute('data-reading', 'false', READ);
+    await expect(board).toHaveAttribute('data-painted', 'true', TURN);
+    await expect(board).toHaveAttribute('data-reading', 'false', TURN);
     const log = board.locator('[data-k="log"]');
     await expect(log.locator('li[data-imposed]').first()).toBeVisible(READ);
     const seat0 = await columns(log);
@@ -169,8 +177,8 @@ test('end-of-turn : remonté, le journal ne bouge pas, le bouton compte la ligne
     const id = await openPoint(page, 'cyberpunk-turn', 'end-of-turn');
     await page.goto(`/sessions/${id}`);
     const board = page.locator('[data-cyberpunk-board]');
-    await expect(board).toHaveAttribute('data-painted', 'true', READ);
-    await expect(board).toHaveAttribute('data-reading', 'false', READ);
+    await expect(board).toHaveAttribute('data-painted', 'true', TURN);
+    await expect(board).toHaveAttribute('data-reading', 'false', TURN);
     await page.addStyleTag({ content: '.sf-toolbar, .sf-minitoolbar { display: none !important; }' });
     const log = board.locator('[data-k="log"]');
     const jump = board.locator('[data-log-jump]');
