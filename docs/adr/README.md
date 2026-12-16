@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**785 ADR.**
+**786 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -791,3 +791,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0859](0859-la-modale-d-ajustement-ecrit-le-street-cred-obtenu-dans-la-ligne-valeur.md) | 2026-12-15 | acceptée | La modale d'ajustement écrit le Street Cred obtenu dans la ligne « Valeur » |
 | [0860](0860-des-cartes-vues-sans-demande-se-montrent-dans-la-fenetre-de-consultation-sur-la-table.md) | 2026-12-15 | acceptée | Des cartes vues sans demande se montrent dans la fenêtre de consultation, sur la table |
 | [0861](0861-les-remplacements-recoivent-une-neuvieme-liste-et-une-sixieme-partie-enregistree.md) | 2026-12-15 | acceptée | Les remplacements reçoivent une neuvième liste de deck et une sixième partie enregistrée |
+| [0862](0862-l-action-remplacee-se-lit-au-lieu-de-la-defaite-de-dans-la-demande-d-un-remplacement.md) | 2026-12-16 | acceptée | L'action remplacée se lit « Au lieu de la défaite de … » dans la demande d'un remplacement |
