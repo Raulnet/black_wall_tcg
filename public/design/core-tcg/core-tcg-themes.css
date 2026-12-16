@@ -1,0 +1,176 @@
+/* ============================================================================
+   core-tcg-themes.css — trois habillages d'exemple pour le socle core-tcg
+
+   Sans thème, le socle est neutre. Un thème = les variables du contrat (section 0 de core-tcg.css) + les FORMES
+   qui font son identité (cartouches, chevrons, capitales, cadres).
+   Il ne redéfinit aucune structure. Les palettes sont reprises des thèmes existants :
+     .core-tcg-theme-night   Night City   (theme-cp-night.css,  Cyberpunk TCG)
+     .core-tcg-theme-gold    Rift Gold    (theme-rift-gold.css, Riftbound)
+     .core-tcg-theme-ink     Ink Panel    (theme-ink-panel.css, One Piece)
+
+   Les mécaniques propres à un jeu (dés de Gig, runes, DON!!…) restent dans la feuille de ce jeu, chargée après.
+   ============================================================================ */
+
+/* ---------------------------------------------------------------- Night City */
+.core-tcg-theme-night {
+  --core-tcg-bg: #05060A;
+  --core-tcg-surface-1: #0A0D13;
+  --core-tcg-surface-2: #10151F;
+  --core-tcg-surface-3: #18202E;
+  --core-tcg-line: rgba(252, 238, 10, .28);
+  --core-tcg-line-strong: rgba(252, 238, 10, .72);
+  --core-tcg-ink: #E6EDF3;
+  --core-tcg-ink-dim: #9AA6B2;
+  --core-tcg-ask: #FCEE0A;
+  --core-tcg-ask-ink: #05060A;
+  --core-tcg-answer: #2DE2E6;
+  --core-tcg-answer-ink: #05060A;
+  --core-tcg-me: #5AA9FF;
+  --core-tcg-opp: #FF4D6D;
+  --core-tcg-seat-ink: #05060A;
+  --core-tcg-warn: #FF9F1C;
+  --core-tcg-c-red: #ED1C2A;
+  --core-tcg-c-yellow: #FCEE17;
+  --core-tcg-back: repeating-linear-gradient(135deg, #FCEE0A 0 6px, #05060A 6px 14px);
+  --core-tcg-font-chrome: Rajdhani, "Arial Narrow", sans-serif;
+  --core-tcg-font-display: Orbitron, Rajdhani, sans-serif;
+  --core-tcg-radius: 0px;
+  --core-tcg-radius-card: 5px;
+  --core-tcg-caps: uppercase;
+  --core-tcg-track: .08em;
+  --core-tcg-veil: rgba(5, 6, 10, .78);
+  --core-tcg-glow: #F4F7FA;
+  --core-tcg-card-bg: #0E121A;
+  --core-tcg-c-blue: #3B82F6;
+  --core-tcg-c-green: #33A94C;
+  --core-tcg-shadow-pile: 3px 3px 0 #0A0D13, 4px 4px 0 rgba(252, 238, 10, .5);
+  --core-tcg-phase-clip: polygon(0 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 0 100%, 8px 50%);
+  --core-tcg-tag-clip: polygon(7px 0, calc(100% - 7px) 0, 100% 50%, calc(100% - 7px) 100%, 7px 100%, 0 50%);
+}
+/* formes : la table est une grille de points, le coût est un hexagone */
+.core-tcg-theme-night .core-tcg-l-play { background-image: radial-gradient(rgba(252, 238, 10, .10) 1px, transparent 1.4px); background-size: 24px 24px }
+.core-tcg-theme-night .core-tcg-card__cost { border-radius: 0; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%) }
+.core-tcg-theme-night .core-tcg-phase { padding-right: 18px; font-weight: 700 }
+.core-tcg-theme-night .core-tcg-turnbar { background: var(--core-tcg-bg) }
+.core-tcg-theme-night .core-tcg-turnbar__n, .core-tcg-theme-night .core-tcg-side__title, .core-tcg-theme-night .core-tcg-modal__title { color: var(--core-tcg-ask) }
+.core-tcg-theme-night .core-tcg-turnbar__who::before { border-radius: 0 }
+.core-tcg-theme-night .core-tcg-side__title { border-bottom: 1px solid var(--core-tcg-line-strong); padding: 0 2px 1px; letter-spacing: .14em }
+.core-tcg-theme-night .core-tcg-l-play { border-width: 2px }
+.core-tcg-theme-night .core-tcg-zone { border-color: var(--core-tcg-line-strong); background: rgba(5, 6, 10, .82) }
+/* le nom de zone est un cartouche à chevrons posé sur le filet (Fig. 4 du règlement) */
+.core-tcg-theme-night .core-tcg-tag { left: 50%; top: 0; transform: translate(-50%, -50%); font-weight: 700; letter-spacing: .1em; padding: 4px 14px; background: var(--core-tcg-ask); color: var(--core-tcg-ask-ink); clip-path: var(--core-tcg-tag-clip) }
+.core-tcg-theme-night .core-tcg-l-seat--top .core-tcg-tag { top: auto; bottom: 0; transform: translate(-50%, 50%) }
+.core-tcg-theme-night .core-tcg-modal__box { border-color: var(--core-tcg-ask); box-shadow: 0 0 0 4px var(--core-tcg-bg), 0 0 0 5px var(--core-tcg-line-strong) }
+.core-tcg-theme-night .core-tcg-mark, .core-tcg-theme-night .core-tcg-tools__key { border-radius: 0 }
+
+/* ---------------------------------------------------------------- Rift Gold */
+.core-tcg-theme-gold {
+  --core-tcg-bg: #010A13;
+  --core-tcg-surface-1: #0A1428;
+  --core-tcg-surface-2: #0F1D36;
+  --core-tcg-surface-3: #1A2B4A;
+  --core-tcg-line: #5C4A22;
+  --core-tcg-line-strong: #A8894A;
+  --core-tcg-ink: #F0E6D2;
+  --core-tcg-ink-dim: #A9A492;
+  --core-tcg-ask: #C8AA6E;
+  --core-tcg-ask-ink: #010A13;
+  --core-tcg-answer: #0AC8B9;
+  --core-tcg-answer-ink: #010A13;
+  --core-tcg-me: #5AA9FF;
+  --core-tcg-opp: #FF6B7D;
+  --core-tcg-seat-ink: #010A13;
+  --core-tcg-warn: #FF8A3D;
+  --core-tcg-glow: #F0C75E;
+  --core-tcg-veil: rgba(1, 10, 19, .82);
+  --core-tcg-c-red: #FF4D5E;
+  --core-tcg-c-green: #3DE38C;
+  --core-tcg-c-blue: #4DA8FF;
+  --core-tcg-c-yellow: #FCEE0A;
+  --core-tcg-c-purple: #C77DFF;
+  --core-tcg-card-bg: #0F1D36;
+  --core-tcg-back: repeating-linear-gradient(45deg, #5C4A22 0 1px, transparent 1px 8px), repeating-linear-gradient(-45deg, #5C4A22 0 1px, transparent 1px 8px), #1A2B4A;
+  --core-tcg-font-chrome: "Barlow Semi Condensed", "Segoe UI", system-ui, sans-serif;
+  --core-tcg-font-display: Cinzel, Georgia, serif;
+  --core-tcg-radius: 2px;
+  --core-tcg-radius-card: 4px;
+  --core-tcg-caps: uppercase;
+  --core-tcg-track: .06em;
+  --core-tcg-shadow-pile: 2px 2px 0 #0A1428, 3px 3px 0 #A8894A;
+  --core-tcg-ease: cubic-bezier(.3, 0, .1, 1);
+}
+/* formes : le double cadre or → bronze des fenêtres et du panneau */
+.core-tcg-theme-gold .core-tcg-side, .core-tcg-theme-gold .core-tcg-turnbar, .core-tcg-theme-gold .core-tcg-tools { border-image: linear-gradient(#C8AA6E, #785A28) 1 }
+.core-tcg-theme-gold .core-tcg-modal__box { box-shadow: 0 0 0 4px #010A13, 0 0 0 5px #785A28 }
+.core-tcg-theme-gold .core-tcg-turnbar__n, .core-tcg-theme-gold .core-tcg-modal__title, .core-tcg-theme-gold .core-tcg-fx-banner b { letter-spacing: .04em }
+.core-tcg-theme-gold .core-tcg-turnbar__n, .core-tcg-theme-gold .core-tcg-side__title, .core-tcg-theme-gold .core-tcg-modal__title { color: var(--core-tcg-ask) }
+.core-tcg-theme-gold .core-tcg-turnbar__who::before { border-radius: 0; rotate: 45deg }
+.core-tcg-theme-gold .core-tcg-zone { border-color: var(--core-tcg-line) }
+/* le nom de zone coupe le filet, en lettres d'or, sans cartouche */
+.core-tcg-theme-gold .core-tcg-tag { left: 50%; top: 0; transform: translate(-50%, -50%); padding: 0 10px; background: var(--core-tcg-bg); color: var(--core-tcg-ask); font: 700 11px/1 var(--core-tcg-font-display) }
+.core-tcg-theme-gold .core-tcg-l-seat--top .core-tcg-tag { top: auto; bottom: 0; transform: translate(-50%, 50%) }
+.core-tcg-theme-gold .core-tcg-phase { background: transparent; border-bottom: 2px solid var(--core-tcg-line); border-radius: 0 }
+.core-tcg-theme-gold .core-tcg-phase.is-on { background: transparent; color: var(--core-tcg-ask); border-bottom-color: var(--core-tcg-ask) }
+.core-tcg-theme-gold .core-tcg-card { box-shadow: inset 0 0 0 2px var(--core-tcg-surface-2), inset 0 0 0 3px var(--core-tcg-line) }
+
+/* ---------------------------------------------------------------- Ink Panel */
+.core-tcg-theme-ink {
+  color-scheme: light;
+  --core-tcg-bg: #F1EEE4;
+  --core-tcg-surface-1: #FBFAF6;
+  --core-tcg-surface-2: #FBFAF6;
+  --core-tcg-surface-3: #E2DED1;
+  --core-tcg-line: #B9B4A6;
+  --core-tcg-line-strong: #000000;
+  --core-tcg-ink: #000000;
+  --core-tcg-ink-dim: #3A3833;
+  --core-tcg-ask: #000000;            /* l'action est un aplat d'encre */
+  --core-tcg-ask-ink: #FBFAF6;
+  --core-tcg-answer: #07598A;         /* bleu de mise en place : ce que l'écran propose */
+  --core-tcg-answer-ink: #FBFAF6;
+  --core-tcg-me: #0F5FB8;
+  --core-tcg-opp: #C8102E;
+  --core-tcg-seat-ink: #FBFAF6;
+  --core-tcg-warn: #E8B800;
+  --core-tcg-glow: #000000;
+  --core-tcg-veil: rgba(241, 238, 228, .86);
+  --core-tcg-c-red: #C8102E;
+  --core-tcg-c-green: #0B7A43;
+  --core-tcg-c-blue: #0F5FB8;
+  --core-tcg-c-yellow: #E8B800;
+  --core-tcg-c-purple: #6B2FA0;
+  --core-tcg-c-neutral: #000000;
+  --core-tcg-card-bg: #FBFAF6;
+  --core-tcg-back: radial-gradient(circle at 2px 2px, #000 1.5px, transparent 1.8px) 0 0 / 4px 4px, #3A3833;
+  --core-tcg-font-chrome: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --core-tcg-font-display: Bangers, Impact, fantasy;
+  --core-tcg-stroke: 1.5px;
+  --core-tcg-stroke-strong: 3px;
+  --core-tcg-radius: 0px;
+  --core-tcg-radius-card: 5px;
+  --core-tcg-caps: uppercase;
+  --core-tcg-track: .05em;
+  --core-tcg-shadow-pile: 3px 3px 0 #000;
+  --core-tcg-shadow-lift: 4px 4px 0 #000;
+  --core-tcg-ease: cubic-bezier(.3, 1.3, .5, 1);   /* l'encre claque : un léger dépassement */
+  --core-tcg-t-move: 300ms;
+}
+/* formes : une case de manga est un rectangle tracé, l'ombre est un aplat */
+.core-tcg-theme-ink .core-tcg-l-play { background-image: radial-gradient(circle at 1px 1px, rgba(0, 0, 0, .28) .6px, transparent .9px); background-size: 6px 6px }
+.core-tcg-theme-ink .core-tcg-zone { background: #FBFAF6; border-color: #000 }
+.core-tcg-theme-ink .core-tcg-turnbar__who::before { border-radius: 0 }
+/* le nom de zone est un cartouche d'encre collé à l'angle de la case */
+.core-tcg-theme-ink .core-tcg-tag { left: -1.5px; top: -1.5px; padding: 4px 10px; background: #000; color: #FBFAF6; font-weight: 700 }
+.core-tcg-theme-ink .core-tcg-l-seat--top .core-tcg-tag { top: auto; bottom: -1.5px }
+.core-tcg-theme-ink .core-tcg-card { border-color: #000 }
+.core-tcg-theme-ink .core-tcg-card__head { background: none; border-bottom: 1.5px solid #000 }
+.core-tcg-theme-ink .core-tcg-card__art { border: 0; margin: 0; color: var(--_c) }
+.core-tcg-theme-ink .core-tcg-card__foot { border-top: 1.5px solid #000 }
+.core-tcg-theme-ink .core-tcg-turnbar__n { letter-spacing: .04em; font-size: 22px; font-weight: 400 }
+.core-tcg-theme-ink .core-tcg-modal__title, .core-tcg-theme-ink .core-tcg-fx-banner b { font-weight: 400 }
+.core-tcg-theme-ink .core-tcg-modal__box { box-shadow: 6px 6px 0 #000 }
+.core-tcg-theme-ink .core-tcg-fx-ghost { filter: drop-shadow(4px 4px 0 rgba(0, 0, 0, .9)) }
+.core-tcg-theme-ink .core-tcg-fx-stamp { border-width: 4px }
+.core-tcg-theme-ink .core-tcg-spot.is-rested > .core-tcg-card { filter: grayscale(1) contrast(.9) }
+.core-tcg-theme-ink .core-tcg-card.is-off, .core-tcg-theme-ink .core-tcg-hcard.is-off { filter: none; opacity: .45 }
+.core-tcg-theme-ink .core-tcg-mark--warn { color: #000 }

@@ -1,0 +1,41 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}core-tcg — board library{% endblock %}
+
+{#
+    La bibliothèque `core-tcg` du designer, présentée dans le thème du site. Ses deux pages sont
+    recopiées telles quelles sous `public/design/core-tcg/` et ne s'éditent jamais ici : la
+    documentation est montrée dans un cadre, et les deux pages s'ouvrent aussi en pleine page.
+#}
+{% block body %}
+    {{ include('_navbar.html.twig', { active: 'home' }) }}
+
+    <main class="container-fluid px-4 py-4">
+        <div class="rb-pagehead">
+            <h1 class="rb-pagehead__title">core-tcg</h1>
+            <div class="rb-pagehead__meta">
+                <span class="rb-label">design library</span>
+            </div>
+        </div>
+
+        <p class="text-body-secondary mb-3">
+            The shared foundation for every game board: one stylesheet, its themes and one script
+            (<code>core-tcg.css</code>, <code>core-tcg-themes.css</code>, <code>core-tcg.js</code>), with
+            no build and no dependency. A game mounts its board with the library's classes and drives
+            its animations through <code>CoreTcg.*</code>; a theme only sets the contract's variables.
+        </p>
+
+        <div class="d-flex flex-wrap gap-2 mb-4">
+            <a class="btn btn-primary" href="{{ docsUrl }}" data-core-tcg-link="docs">
+                Open the documentation &rarr;
+            </a>
+            <a class="btn btn-outline-primary" href="{{ kitUrl }}" data-core-tcg-link="kit">
+                Open the test board &rarr;
+            </a>
+        </div>
+
+        <iframe class="d-block w-100 vh-100 border rounded"
+                src="{{ docsUrl }}"
+                title="core-tcg documentation"></iframe>
+    </main>
+{% endblock %}

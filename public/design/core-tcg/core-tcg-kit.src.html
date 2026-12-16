@@ -1,0 +1,707 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>core-tcg — le socle commun des plateaux</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Barlow+Condensed:wght@600;800&family=Barlow+Semi+Condensed:wght@600;700&family=Cinzel:wght@700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@500&family=Orbitron:wght@600;700&family=Rajdhani:wght@500;600;700&display=swap">
+<!-- build:css core-tcg.css -->
+<!-- build:css core-tcg-themes.css -->
+<style>
+/* ------------------------------------------------------------ la page du kit (hors socle) */
+:root { --k-bg: #14161B; --k-panel: #1C1F26; --k-line: #30343D; --k-ink: #E7E9ED; --k-dim: #A2A8B3; --k-accent: #7CC4FF; color-scheme: dark }
+* { box-sizing: border-box }
+html { scroll-behavior: smooth; scroll-padding-top: 70px }
+body { margin: 0; background: var(--k-bg); color: var(--k-ink); font: 15px/1.55 Inter, system-ui, sans-serif }
+.k-wrap { max-width: 1560px; margin: 0 auto; padding: 0 24px 80px }
+.k-top { position: sticky; top: 0; z-index: 50; background: rgba(20, 22, 27, .94); backdrop-filter: blur(6px); border-bottom: 1px solid var(--k-line) }
+.k-top__in { max-width: 1560px; margin: 0 auto; padding: 10px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px }
+.k-brand { font: 700 18px/1 "JetBrains Mono", ui-monospace, monospace; letter-spacing: -.01em }
+.k-brand small { font-weight: 500; color: var(--k-dim); margin-left: 6px }
+.k-nav { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px }
+.k-nav a { color: var(--k-dim); text-decoration: none; padding: 6px 0 }
+.k-nav a:hover { color: var(--k-ink) }
+.k-ctl { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; font-size: 13px; color: var(--k-dim) }
+.k-seg { display: inline-flex; border: 1px solid var(--k-line); border-radius: 6px; overflow: hidden }
+.k-seg button { min-height: 34px; padding: 0 12px; background: transparent; color: var(--k-dim); border: 0; border-left: 1px solid var(--k-line); font: 600 13px Inter, system-ui, sans-serif; cursor: pointer }
+.k-seg button:first-child { border-left: 0 }
+.k-seg button[aria-pressed="true"] { background: var(--k-ink); color: var(--k-bg) }
+.k-seg button:focus-visible, .k-scenes button:focus-visible, .k-nav a:focus-visible { outline: 2px solid var(--k-accent); outline-offset: 2px }
+h1 { font-size: 34px; line-height: 1.15; margin: 44px 0 10px; letter-spacing: -.02em; text-wrap: balance }
+h2 { font-size: 24px; margin: 64px 0 6px; letter-spacing: -.01em }
+h3 { font-size: 16px; margin: 30px 0 8px }
+p { margin: 0 0 12px; max-width: 78ch }
+.k-lead { font-size: 17px; color: var(--k-dim) }
+code, pre { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12.5px }
+:not(pre) > code { background: var(--k-panel); border: 1px solid var(--k-line); border-radius: 4px; padding: 1px 5px; white-space: nowrap }
+pre { margin: 0; padding: 14px 16px; background: #0E1014; border: 1px solid var(--k-line); border-radius: 6px; overflow: auto; line-height: 1.55; color: #C9D1DC; tab-size: 2 }
+.k-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin: 16px 0 }
+.k-box { background: var(--k-panel); border: 1px solid var(--k-line); border-radius: 8px; padding: 16px 18px }
+.k-box h3 { margin-top: 0 }
+.k-box p:last-child, .k-box ul:last-child { margin-bottom: 0 }
+.k-box ul { margin: 0; padding-left: 18px }
+.k-stage { margin: 18px 0 0; width: 100%; aspect-ratio: 16 / 9; min-width: 1080px; border-radius: 8px; overflow: hidden; border: 1px solid var(--k-line) }
+.k-scroll { overflow-x: auto }
+.k-scenes { display: grid; gap: 8px; margin: 14px 0 0 }
+.k-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px }
+.k-group > span { flex: none; width: 150px; font-size: 13px; font-weight: 600; color: var(--k-dim) }
+.k-scenes button { min-height: 40px; padding: 0 14px; background: var(--k-panel); color: var(--k-ink); border: 1px solid var(--k-line); border-radius: 6px; font: 600 13px Inter, system-ui, sans-serif; cursor: pointer }
+.k-scenes button:hover:not(:disabled) { border-color: var(--k-accent) }
+.k-scenes button:disabled { opacity: .45; cursor: progress }
+.k-scenes button.is-main { background: var(--k-ink); color: var(--k-bg); border-color: var(--k-ink) }
+.k-scenes code { font-size: 11px; color: var(--k-dim); margin-left: 6px; background: none; border: 0; padding: 0 }
+.k-scenes button.is-main code { color: #4A4F59 }
+.k-mod { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin: 12px 0 0; align-items: start }
+@media (max-width: 1100px) { .k-mod { grid-template-columns: minmax(0, 1fr) } }
+.k-sample { position: relative; padding: 22px; border-radius: 8px; border: 1px solid var(--k-line); background: var(--core-tcg-bg); min-height: 120px; display: flex; flex-wrap: wrap; align-items: center; gap: 18px; overflow: hidden }
+.k-sample--tall { height: 420px; align-items: stretch }
+.k-sample--col { flex-direction: column; align-items: stretch }
+.k-sample--hand { display: block; height: 330px; padding: 0; --core-tcg-card-h: 150px; --core-tcg-card-h-opp: 96px }
+.k-sample--modal { height: 380px }
+.k-sample--marks { gap: 64px; padding: 36px 48px 22px }
+.k-sample--side { align-items: stretch }
+.k-sample--side > .core-tcg-side { width: 100% }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 12px 0 }
+th, td { text-align: left; vertical-align: top; padding: 8px 12px 8px 0; border-top: 1px solid var(--k-line) }
+th { color: var(--k-dim); font-weight: 600; border-top: 0; white-space: nowrap }
+td code { white-space: nowrap }
+.k-sw { display: inline-block; width: 28px; height: 16px; border-radius: 3px; border: 1px solid var(--k-line); vertical-align: -3px; margin-right: 8px }
+.k-tokens { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 0 28px }
+.k-tokens div { padding: 7px 0; border-top: 1px solid var(--k-line); font-size: 13px; display: flex; align-items: baseline; gap: 8px; min-width: 0 }
+.k-tokens span { color: var(--k-dim); margin-left: auto; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 46% }
+/* le plateau d'épreuve : la taille de carte suit la hauteur de la table */
+#play { --core-tcg-card-h: 19cqh; --core-tcg-card-h-opp: 13cqh }
+#play .core-tcg-l-seat--top { margin-top: 5cqh }
+#play .core-tcg-l-seat--bottom { margin-bottom: 10cqh }
+#play .core-tcg-zone--pile { width: calc(19cqh * .716 + 30px) }
+.k-mid { font: 600 12px var(--core-tcg-font-chrome); letter-spacing: var(--core-tcg-track); color: var(--core-tcg-ink-dim); text-transform: var(--core-tcg-caps) }
+</style>
+</head>
+<body>
+
+<div class="k-top"><div class="k-top__in">
+  <span class="k-brand">core-tcg<small>v0.3 · kit</small></span>
+  <nav class="k-nav" aria-label="Sections">
+    <a href="#depart">Départ</a><a href="#plateau">Plateau</a><a href="#modules">Modules</a><a href="#animations">Animations</a><a href="core-tcg-docs.html"><b>Documentation ↗</b></a><a href="#theme">Thème</a><a href="#migration">Migration</a>
+  </nav>
+  <div class="k-ctl">
+    <span>Thème</span>
+    <div class="k-seg" id="ctl-theme" role="group" aria-label="Thème">
+      <button type="button" data-theme="base" aria-pressed="true">Neutre (socle seul)</button>
+      <button type="button" data-theme="night" aria-pressed="false">Night City</button>
+      <button type="button" data-theme="gold" aria-pressed="false">Rift Gold</button>
+      <button type="button" data-theme="ink" aria-pressed="false">Ink Panel</button>
+    </div>
+    <span>Vitesse</span>
+    <div class="k-seg" id="ctl-speed" role="group" aria-label="Vitesse des animations">
+      <button type="button" data-speed="0.5" aria-pressed="false">×0,5</button>
+      <button type="button" data-speed="1" aria-pressed="true">×1</button>
+      <button type="button" data-speed="2" aria-pressed="false">×2</button>
+    </div>
+    <div class="k-seg"><button type="button" id="ctl-reduced" aria-pressed="false">Mouvement réduit</button></div>
+  </div>
+</div></div>
+
+<div class="k-wrap">
+
+<h1 id="depart">core-tcg — le socle commun des plateaux</h1>
+<p class="k-lead">Une feuille CSS et un script, prêts à l'emploi et sans build, qui portent tout ce que les plateaux ont en commun : la structure, les états et les animations. Chaque jeu n'écrit plus que son thème et ses mécaniques propres.</p>
+
+<div class="k-cols">
+  <div class="k-box">
+    <h3>Charger</h3>
+<pre>&lt;link rel="stylesheet" href="core-tcg.css"&gt;
+&lt;link rel="stylesheet" href="theme-de-mon-jeu.css"&gt;
+&lt;script src="core-tcg.js"&gt;&lt;/script&gt;
+
+&lt;div class="core-tcg core-tcg-theme-base core-tcg-l-game"&gt;
+  …
+&lt;/div&gt;</pre>
+  </div>
+  <div class="k-box">
+    <h3>Rangement (SMACSS)</h3>
+    <ul>
+      <li><b>Thème</b> — les variables <code>--core-tcg-*</code> : le contrat. Sans thème, le socle est neutre</li>
+      <li><b>Base</b> — la racine <code>.core-tcg</code></li>
+      <li><b>Layout</b> — <code>core-tcg-l-*</code> : partie, plateau, côtés</li>
+      <li><b>Modules</b> — <code>core-tcg-turnbar</code>, <code>-tools</code>, <code>-side</code>, <code>-card</code>…</li>
+      <li><b>États</b> — <code>is-rested</code>, <code>is-answer</code>, <code>data-hands</code>…</li>
+      <li><b>Mouvement</b> — <code>core-tcg-fx-*</code>, posé par le script</li>
+    </ul>
+  </div>
+  <div class="k-box">
+    <h3>Trois règles</h3>
+    <ul>
+      <li>Le socle ne décide d'aucun état de jeu : un compteur, une valeur, un rang sont servis et passés en argument.</li>
+      <li>Le temps vit dans le CSS (<code>--core-tcg-t-*</code> × <code>--core-tcg-speed</code>) ; aucune durée dans le script.</li>
+      <li>Une mécanique propre à un jeu s'ajoute par <code>CoreTcg.register()</code>, jamais dans le socle.</li>
+    </ul>
+  </div>
+</div>
+
+<h2 id="plateau">Le plateau d'épreuve</h2>
+<p>Un jeu neutre, sans mécanique propre, monté uniquement avec les classes du socle. Il s'ouvre sans thème : c'est le socle seul, volontairement neutre. Changez de thème en haut de page : la structure ne bouge pas, l'identité change. Les boutons sous le plateau, rangés par famille, jouent chacun une primitive de <code>core-tcg.js</code> ; son appel s'affiche dans « En cours ». Les touches fonctionnent : <kbd>?</kbd> touches, <kbd>F9</kbd> mains, <kbd>L</kbd> étiquettes, <kbd>P</kbd> panneau.</p>
+
+<div class="k-scroll">
+<div class="k-stage">
+<div id="game" class="core-tcg core-tcg-theme-base core-tcg-l-game" data-hands="shown" data-labels="shown">
+  <div class="core-tcg-l-main">
+    <header class="core-tcg-turnbar">
+      <span class="core-tcg-turnbar__n" id="turn-n">TOUR 3</span>
+      <span class="core-tcg-turnbar__who" data-seat="p1" id="turn-who">À vous</span>
+      <ol class="core-tcg-phases" aria-label="Phases du tour">
+        <li class="core-tcg-phase" data-phase="start">Début</li>
+        <li class="core-tcg-phase is-on" data-phase="main" aria-current="step">Principale<span class="core-tcg-phase__step"></span></li>
+        <li class="core-tcg-phase" data-phase="attack">Attaque<span class="core-tcg-phase__step"></span></li>
+        <li class="core-tcg-phase" data-phase="end">Fin</li>
+      </ol>
+      <span class="core-tcg-turnbar__state" id="turn-state">Ouvert</span>
+      <span class="core-tcg-turnbar__hint"><kbd>Espace</kbd> passer · <kbd>?</kbd> touches</span>
+    </header>
+    <div class="core-tcg-l-board">
+      <aside class="core-tcg-tools" aria-label="Outils de la partie">
+        <button type="button" class="core-tcg-tools__btn" aria-label="Reprendre la partie au début d'un tour" title="Reprendre au début d'un tour" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v5h5"/></svg><span class="core-tcg-tools__key">R</span></button>
+        <button type="button" class="core-tcg-tools__btn" aria-label="Les touches du plateau" title="Les touches du plateau" aria-expanded="false" data-core-tcg-toggle="modal" data-core-tcg-target="#m-keys" data-core-tcg-key="?"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8"/></svg><span class="core-tcg-tools__key">?</span></button>
+        <button type="button" class="core-tcg-tools__btn" aria-label="Abaisser les mains" title="Abaisser les mains" aria-pressed="false" data-core-tcg-toggle="state" data-core-tcg-state="hands" data-core-tcg-values="shown hidden" data-core-tcg-key="F9"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="9" height="13" rx="1.5"/><path d="M10 20h7a2 2 0 0 0 2-2V8"/></svg><span class="core-tcg-tools__key">F9</span></button>
+        <button type="button" class="core-tcg-tools__btn" aria-label="Masquer les noms de zone" title="Masquer les noms de zone" aria-pressed="false" data-core-tcg-toggle="state" data-core-tcg-state="labels" data-core-tcg-values="shown hidden" data-core-tcg-key="L"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10l5 5-5 5H4z"/><path d="M8 12h4"/></svg><span class="core-tcg-tools__key">L</span></button>
+        <span class="core-tcg-tools__sep"></span>
+        <button type="button" class="core-tcg-tools__btn" aria-label="Panneau latéral à gauche" title="Panneau latéral à gauche" aria-pressed="false" data-core-tcg-toggle="side" data-core-tcg-key="P"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M15 5v14"/></svg><span class="core-tcg-tools__key">P</span></button>
+        <button type="button" class="core-tcg-tools__btn" aria-label="Détail d'une carte" title="Détail d'une carte" aria-expanded="false" data-core-tcg-toggle="modal" data-core-tcg-target="#m-detail" data-core-tcg-key="D"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg><span class="core-tcg-tools__key">D</span></button>
+        <span class="core-tcg-tools__label">v0.3</span>
+      </aside>
+      <div class="core-tcg-l-play" id="play" aria-label="Plateau de la partie">
+        <section class="core-tcg-l-seat core-tcg-l-seat--top" data-seat="p2" aria-label="Côté adverse">
+          <div class="core-tcg-zone core-tcg-zone--pile" id="z-trash2"><span class="core-tcg-tag">Défausse</span><div class="core-tcg-pile" id="trash2"><div class="core-tcg-pile__empty">Vide</div></div><span class="core-tcg-count" id="c-trash2">0</span></div>
+          <div class="core-tcg-zone core-tcg-zone--field" id="field2"><span class="core-tcg-tag">Terrain adverse</span></div>
+          <div class="core-tcg-zone core-tcg-zone--pile"><span class="core-tcg-tag">Deck</span><div class="core-tcg-pile" id="deck2"><div class="core-tcg-card is-facedown"></div></div><span class="core-tcg-count" id="c-deck2">31</span></div>
+        </section>
+        <div class="core-tcg-l-mid"><span class="k-mid" id="mid">— la table —</span></div>
+        <section class="core-tcg-l-seat core-tcg-l-seat--bottom" data-seat="p1" aria-label="Votre côté">
+          <div class="core-tcg-zone core-tcg-zone--pile"><span class="core-tcg-tag">Deck</span><div class="core-tcg-pile" id="deck1"><div class="core-tcg-card is-facedown"></div></div><span class="core-tcg-count" id="c-deck1">28</span></div>
+          <div class="core-tcg-zone core-tcg-zone--field" id="field1"><span class="core-tcg-tag">Votre terrain</span></div>
+          <div class="core-tcg-zone core-tcg-zone--pile" id="z-trash1"><span class="core-tcg-tag">Défausse</span><div class="core-tcg-pile" id="trash1"><div class="core-tcg-pile__empty">Vide</div></div><span class="core-tcg-count" id="c-trash1">0</span></div>
+        </section>
+        <div class="core-tcg-hand core-tcg-hand--top" id="hand2" aria-label="Main adverse"></div>
+        <span class="core-tcg-handbar core-tcg-handbar--top">Main adverse <b id="n-hand2">4</b></span>
+        <div class="core-tcg-hand" id="hand1" role="list" aria-label="Votre main"></div>
+        <span class="core-tcg-handbar core-tcg-handbar--bottom">Votre main <b id="n-hand1">4</b> · <b id="n-answer">2</b> jouables</span>
+      </div>
+    </div>
+  </div>
+
+  <aside class="core-tcg-side" aria-label="Journal et demande">
+    <div class="core-tcg-side__view"><span>Partie d'épreuve</span><button type="button" class="core-tcg-side__toggle" aria-pressed="false" data-core-tcg-toggle="side">Panneau à gauche</button></div>
+    <section class="core-tcg-side__sec core-tcg-side__sec--log" aria-label="Journal">
+      <div class="core-tcg-side__head"><b class="core-tcg-side__title">Journal</b><span class="core-tcg-side__hint">tour · qui · quoi</span></div>
+      <ol class="core-tcg-log" id="log" role="log" aria-label="Journal de la partie"></ol>
+    </section>
+    <section class="core-tcg-side__sec core-tcg-side__sec--grow" aria-label="Geste en cours">
+      <div class="core-tcg-side__head"><b class="core-tcg-side__title">En cours</b></div>
+      <p class="core-tcg-side__mono" id="now">Rien en cours. Choisissez une scène sous le plateau.</p>
+    </section>
+    <section class="core-tcg-ask" id="ask" aria-live="polite"></section>
+  </aside>
+
+  <div class="core-tcg-modal" id="m-keys">
+    <div class="core-tcg-modal__box" role="dialog" aria-modal="true" aria-labelledby="m-keys-t">
+      <h2 class="core-tcg-modal__title" id="m-keys-t">Les touches</h2>
+      <button type="button" class="core-tcg-modal__close" aria-label="Fermer" data-core-tcg-dismiss="modal">×</button>
+      <p class="core-tcg-modal__sub">Chaque geste au glissé a son alternative au clavier.</p>
+      <div class="core-tcg-modal__row"><span><kbd>?</kbd></span><span>Ouvrir ou fermer cette fenêtre</span></div>
+      <div class="core-tcg-modal__row"><span><kbd>F9</kbd></span><span>Abaisser ou relever les mains</span></div>
+      <div class="core-tcg-modal__row"><span><kbd>L</kbd></span><span>Masquer ou montrer les noms de zone</span></div>
+      <div class="core-tcg-modal__row"><span><kbd>P</kbd></span><span>Passer le panneau latéral à gauche ou à droite</span></div>
+      <div class="core-tcg-modal__row"><span><kbd>D</kbd></span><span>Détail d'une carte</span></div>
+      <div class="core-tcg-modal__row"><span><kbd>Échap</kbd></span><span>Fermer la fenêtre ouverte</span></div>
+      <div class="core-tcg-modal__foot"><button type="button" class="core-tcg-btn core-tcg-btn--primary" data-core-tcg-dismiss="modal">Fermer</button></div>
+    </div>
+  </div>
+  <div class="core-tcg-modal" id="m-detail">
+    <div class="core-tcg-modal__box core-tcg-modal__box--detail" role="dialog" aria-modal="true" aria-labelledby="m-det-t">
+      <button type="button" class="core-tcg-modal__close" aria-label="Fermer" data-core-tcg-dismiss="modal">×</button>
+      <div class="core-tcg-detail">
+        <div class="core-tcg-card core-tcg-card--xl" data-color="blue"><div class="core-tcg-card__head"><span class="core-tcg-card__cost">3</span><span class="core-tcg-card__type">Unité</span></div><div class="core-tcg-card__art">S</div><div class="core-tcg-card__foot"><span class="core-tcg-card__name">Sentinelle</span><span class="core-tcg-card__power is-up">6</span></div></div>
+        <div>
+          <h2 class="core-tcg-detail__name" id="m-det-t">Sentinelle</h2>
+          <p class="core-tcg-detail__type">Unité · bleu</p>
+          <div class="core-tcg-stats">
+            <div class="core-tcg-stat"><small>Coût</small><b>3</b></div>
+            <div class="core-tcg-stat is-changed"><small>Force</small><b>6</b><span>imprimée : 4</span></div>
+          </div>
+          <p class="core-tcg-detail__text">Quand cette unité bloque, elle gagne +2 jusqu'à la fin du tour.</p>
+          <ul class="core-tcg-kws"><li><span class="core-tcg-kw">Garde</span><span>Peut bloquer une attaque dirigée contre une autre unité.</span></li></ul>
+          <div class="core-tcg-tabs" role="tablist">
+            <button type="button" class="core-tcg-tab" role="tab" aria-selected="true" data-core-tcg-toggle="tab" data-core-tcg-target="#tab-now">Maintenant</button>
+            <button type="button" class="core-tcg-tab" role="tab" aria-selected="false" data-core-tcg-toggle="tab" data-core-tcg-target="#tab-rule">Règles</button>
+          </div>
+          <p id="tab-now" class="core-tcg-side__mono">+2 Force (Renfort) · en jeu depuis le tour 2</p>
+          <p id="tab-rule" class="core-tcg-side__mono" hidden>Une unité reposée ne peut ni attaquer ni bloquer.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+</div>
+
+<div class="k-scenes" id="scenes" aria-label="Scènes d'animation">
+  <div class="k-group"><span>Partie</span>
+    <button type="button" class="is-main" data-scene="turn">Jouer un tour complet</button>
+    <button type="button" data-scene="banner">Bannière et phase<code>banner · phase</code></button>
+    <button type="button" data-scene="ask">Demande<code>ask</code></button>
+    <button type="button" data-scene="reset">Remettre en place</button>
+  </div>
+  <div class="k-group"><span>Pioche</span>
+    <button type="button" data-scene="draw">Vers la main<code>draw</code></button>
+    <button type="button" data-scene="draw3">Trois cartes<code>draw (lot)</code></button>
+    <button type="button" data-scene="oppdraw">Pioche adverse<code>draw · facedown</code></button>
+    <button type="button" data-scene="deal">Vers une zone<code>deal</code></button>
+    <button type="button" data-scene="dealdown">Vers une zone, cachée<code>deal · facedown</code></button>
+    <button type="button" data-scene="mill">Vers la défausse<code>mill</code></button>
+    <button type="button" data-scene="shuffle">Mélanger<code>shuffle</code></button>
+  </div>
+  <div class="k-group"><span>Faces</span>
+    <button type="button" data-scene="hide">Cacher<code>hide</code></button>
+    <button type="button" data-scene="reveal">Révéler sur place<code>reveal</code></button>
+    <button type="button" data-scene="revealshow">Révéler au centre<code>reveal · show</code></button>
+    <button type="button" data-scene="peek">Montrer le dessus du deck<code>present · face</code></button>
+    <button type="button" data-scene="oppplay">L'adversaire joue<code>present · face · to</code></button>
+  </div>
+  <div class="k-group"><span>Orientation</span>
+    <button type="button" data-scene="exhaust">Épuiser<code>exhaust</code></button>
+    <button type="button" data-scene="ready">Redresser<code>ready</code></button>
+  </div>
+  <div class="k-group"><span>Sorties et retours</span>
+    <button type="button" data-scene="play">Jouer de la main<code>present · to</code></button>
+    <button type="button" data-scene="bounce">Retour en main<code>bounce</code></button>
+    <button type="button" data-scene="discard">Défausser de la main<code>discard</code></button>
+    <button type="button" data-scene="todeck">Remettre sur le deck<code>toPile</code></button>
+    <button type="button" data-scene="refuse">Refus<code>refuse</code></button>
+  </div>
+  <div class="k-group"><span>Combat et effets</span>
+    <button type="button" data-scene="attack">Attaquer<code>offer · arrow · clash · destroy</code></button>
+    <button type="button" data-scene="effect">Effet<code>glow · value · badge</code></button>
+  </div>
+</div>
+
+<h2 id="modules">Les modules</h2>
+<p>Chaque module est autonome : il se pose dans n'importe quelle racine <code>.core-tcg</code>. Le balisage affiché à droite est celui qui est rendu à gauche.</p>
+<div id="mods"></div>
+
+<h2 id="animations">Les animations</h2>
+<p><b>La référence détaillée est dans <a href="core-tcg-docs.html" style="color:var(--k-accent)">core-tcg-docs.html</a></b> : un exemple par primitive, avec sa vue à tester, son HTML et son JS. Le tableau ci-dessous n'en est que l'index.</p>
+<p>Toutes les primitives rendent une promesse, résolue quand le DOM est dans l'état d'après. Elles s'enchaînent avec <code>await</code> ou <code>.then()</code>, dans l'ordre des faits que le serveur envoie.</p>
+<pre>const A = CoreTcg;
+await A.offer(cibles);                              // les candidates s'entourent
+await A.pick(cible, cibles);
+const fleche = await A.arrow(attaquant, cible, 'p1');
+await A.rest(attaquant);
+await A.clash(attaquant, cible, { pa: 4, pb: 3, lost: 'b' });   // « lost » vient du serveur
+await fleche.retract();
+await A.destroy(cible, defausseAdverse, { stamp: 'KO', count: 1 });</pre>
+<table>
+  <thead><tr><th>Primitive</th><th>Ce qu'elle fait</th><th>Durée lue</th><th>Avant, sous le nom</th></tr></thead>
+  <tbody>
+    <tr><td><code>move(el, dest, opts)</code></td><td>Une carte change de zone d'un seul trajet. <code>as</code> : <code>spot</code>, <code>hcard</code> ou <code>bare</code> ; <code>facedown</code>, <code>rested</code>, <code>count</code>.</td><td><code>t-move</code></td><td>move (cp, rb, op)</td></tr>
+    <tr><td><code>enter(html, from, dest, opts)</code></td><td>Une carte naît d'une pile (pioche, révélation) et va à sa place.</td><td><code>t-move</code></td><td>enter (cp, op), spawn (rb)</td></tr>
+    <tr><td><code>leave(el, pile, opts)</code></td><td>La carte quitte le jeu vers une pile, qui ne garde que sa carte du dessus.</td><td><code>t-move</code></td><td>leave (cp, rb, op)</td></tr>
+    <tr><td><code>draw(cartes, pile, main, opts)</code></td><td>Piocher vers une main, une carte ou un lot. Elle part de dos et se montre en vol ; <code>facedown: true</code> pour la pioche adverse.</td><td><code>t-move</code>, <code>t-stagger</code></td><td>enter + batch</td></tr>
+    <tr><td><code>deal(cartes, pile, zone, opts)</code></td><td>Poser depuis une pile vers une zone de jeu (mise en place, Vie, ressource) ; <code>facedown</code>, <code>rested</code>.</td><td><code>t-move</code></td><td>enter (cp, op), spawn (rb)</td></tr>
+    <tr><td><code>mill(cartes, pile, défausse, opts)</code></td><td>Le dessus d'une pile part dans une autre, face visible.</td><td><code>t-move</code></td><td>trash (cp), recycle (rb)</td></tr>
+    <tr><td><code>discard(els, défausse, opts)</code></td><td>De la main ou du jeu vers une pile, face visible.</td><td><code>t-move</code></td><td>leave</td></tr>
+    <tr><td><code>bounce(els, main)</code></td><td>Une carte en jeu revient en main, droite et sans marques.</td><td><code>t-move</code></td><td>move</td></tr>
+    <tr><td><code>toPile(els, pile, opts)</code></td><td>Remettre sur une pile cachée : la carte se retourne en vol.</td><td><code>t-move</code></td><td>leave</td></tr>
+    <tr><td><code>hide(els)</code> · <code>reveal(els, face, opts)</code></td><td>Cacher ou montrer sur place. <code>face</code> est le HTML servi au moment de la révélation ; <code>show: true</code> amène d'abord la carte au centre.</td><td><code>t-flip</code></td><td>flip (cp, rb, op), known (cp)</td></tr>
+    <tr><td><code>exhaust(els)</code> · <code>ready(els)</code></td><td>Les deux sens de <code>rest()</code>, sous leur nom de règle, pour une carte ou un lot.</td><td><code>t-rest</code></td><td>spend (cp), exhaust (rb), rest (op)</td></tr>
+    <tr><td><code>batch(items, fn)</code></td><td>Un lot : chaque pièce part un cran après la précédente.</td><td><code>t-stagger</code></td><td>batch (cp, rb, op)</td></tr>
+    <tr><td><code>rest(els, on)</code></td><td>Reposer ou redresser. La rotation est l'état, posé sur l'emplacement.</td><td><code>t-rest</code></td><td>spend (cp), exhaust (rb), rest (op)</td></tr>
+    <tr><td><code>flip(el, facedown, face)</code></td><td>Retourner sur place, en deux demi-temps.</td><td><code>t-flip</code></td><td>flip (cp, rb, op)</td></tr>
+    <tr><td><code>shuffle(pile)</code></td><td>Deux dos se croisent trois fois au-dessus de la pile.</td><td><code>t-shuffle</code></td><td>shuffle (cp, rb, op)</td></tr>
+    <tr><td><code>present(el, opts)</code></td><td>Montrer une carte au centre, avec une étiquette ; elle repart vers <code>to</code> ou revient.</td><td><code>t-move</code>, <code>t-hold</code></td><td>present (cp, op), show (op)</td></tr>
+    <tr><td><code>glow(el, say)</code></td><td>Un effet s'active : deux anneaux, une étiquette.</td><td><code>t-glow</code></td><td>glow (cp, rb, op)</td></tr>
+    <tr><td><code>arrow(src, tgt, seat)</code></td><td>Une flèche se trace et reste ; rend <code>{ retract() }</code>.</td><td><code>t-arrow</code></td><td>arrow (cp, rb), strike (op)</td></tr>
+    <tr><td><code>clash(a, b, opts)</code></td><td>Les deux valeurs face à face ; la perdante se raye.</td><td><code>t-clash</code></td><td>clash (cp, rb, op)</td></tr>
+    <tr><td><code>destroy(el, pile, opts)</code></td><td>Tampon, secousse, ternissement, puis la pile.</td><td><code>t-destroy</code></td><td>destroy (cp), kill (rb), ko (op)</td></tr>
+    <tr><td><code>value(el, to, opts)</code> · <code>count(el, n)</code></td><td>Une valeur change : elle gonfle, son écart s'envole.</td><td><code>t-value</code></td><td>value, count (cp, rb, op)</td></tr>
+    <tr><td><code>badge(el, kind, text, on)</code></td><td>Poser ou retirer une marque sur une carte en jeu.</td><td><code>t-mark</code></td><td>badge (cp, rb, op)</td></tr>
+    <tr><td><code>offer(els)</code> · <code>pick(el, others)</code> · <code>clearOffer()</code></td><td>Les candidates s'entourent ; une est retenue.</td><td><code>t-offer</code></td><td>offer, pick (cp, rb, op)</td></tr>
+    <tr><td><code>banner(host, title, sub)</code></td><td>Une bande traverse la table : se déroule, tient, s'en va.</td><td><code>t-banner</code></td><td>banner (cp, rb, op)</td></tr>
+    <tr><td><code>phase(scope, name, step)</code></td><td>Allume un segment de la barre du tour.</td><td><code>t-band</code></td><td>phase (cp, op), indicator (rb)</td></tr>
+    <tr><td><code>refuse(el, message)</code> · <code>shake(el)</code></td><td>Le geste est refusé : secousse, et une bulle dit pourquoi.</td><td><code>t-shake</code>, <code>t-bubble</code></td><td>refuse, shake (cp, rb, op)</td></tr>
+    <tr><td><code>log(list, entry)</code></td><td>Une ligne de journal ; il suit sa dernière ligne sauf si le joueur est remonté.</td><td><code>t-mark</code></td><td>log (op)</td></tr>
+    <tr><td><code>ask(el, opts)</code> · <code>ask.wait(el, text)</code></td><td>La demande ouverte ; rend la clé du bouton choisi.</td><td><code>t-band</code></td><td>ask (op), waitFor (cp)</td></tr>
+    <tr><td><code>modal.open()</code> · <code>.close()</code> · <code>.toggle()</code></td><td>Une fenêtre ; Échap ferme, le focus revient.</td><td><code>t-band</code></td><td>modal (cp)</td></tr>
+    <tr><td><code>skip(on)</code></td><td>Tout ce qui suit se joue d'un trait (un pas sauté).</td><td>—</td><td>step (cp, op)</td></tr>
+    <tr><td><code>register(name, fn)</code></td><td>Un jeu ajoute ses propres primitives ; un nom du socle ne se remplace pas.</td><td>—</td><td>nouveau</td></tr>
+  </tbody>
+</table>
+
+<h3>L'API par attributs</h3>
+<p>Comme dans Bootstrap, les comportements courants se branchent sans écrire de script.</p>
+<table>
+  <thead><tr><th>Attribut</th><th>Effet</th></tr></thead>
+  <tbody>
+    <tr><td><code>data-core-tcg-toggle="modal"</code> + <code>data-core-tcg-target="#id"</code></td><td>Ouvre ou ferme une fenêtre ; tient <code>aria-expanded</code>.</td></tr>
+    <tr><td><code>data-core-tcg-toggle="state"</code> + <code>data-core-tcg-state="hands"</code> + <code>data-core-tcg-values="shown hidden"</code></td><td>Fait tourner <code>data-hands</code> sur le plateau ; tient <code>aria-pressed</code> ; émet <code>core-tcg:state</code>.</td></tr>
+    <tr><td><code>data-core-tcg-toggle="side"</code></td><td>Passe le panneau latéral à gauche ou à droite (<code>data-side</code>).</td></tr>
+    <tr><td><code>data-core-tcg-toggle="tab"</code> + <code>data-core-tcg-target="#id"</code></td><td>Onglets.</td></tr>
+    <tr><td><code>data-core-tcg-dismiss="modal"</code></td><td>Ferme la fenêtre qui le contient.</td></tr>
+    <tr><td><code>data-core-tcg-key="F9"</code></td><td>Raccourci clavier : la touche clique l'élément.</td></tr>
+  </tbody>
+</table>
+
+<h2 id="theme">Le contrat de thème</h2>
+<p>Un thème de jeu redéfinit ces variables sur sa classe (<code>.core-tcg-theme-…</code>), puis ajoute les quelques formes qui lui sont propres. Les valeurs ci-dessous sont celles du thème sélectionné en haut de page.</p>
+<div class="k-tokens" id="tokens"></div>
+<h3>Écrire un thème</h3>
+<pre>.core-tcg-theme-mon-jeu {
+  --core-tcg-bg: #0B1020;
+  --core-tcg-ask: #FFD166;          /* la question ouverte */
+  --core-tcg-answer: #4CC9F0;       /* ce qui répond       */
+  --core-tcg-font-display: "Ma Police", serif;
+  --core-tcg-radius: 6px;
+  --core-tcg-t-move: 280ms;         /* un jeu plus nerveux */
+}
+/* puis, seulement si une variable ne suffit pas : une forme */
+.core-tcg-theme-mon-jeu .core-tcg-card__cost { border-radius: 2px }</pre>
+
+<h2 id="migration">Migration et limites</h2>
+<div class="k-cols">
+  <div class="k-box">
+    <h3>Correspondance des noms</h3>
+    <table>
+      <thead><tr><th>Socle</th><th>Cyberpunk</th><th>Riftbound</th><th>One Piece</th></tr></thead>
+      <tbody>
+        <tr><td><code>core-tcg-tools</code></td><td>cp-bd__tools</td><td>rb-bd__tools</td><td>op-tools</td></tr>
+        <tr><td><code>core-tcg-turnbar</code></td><td>cp-turnbar</td><td>rb-turnbar</td><td>op-turn</td></tr>
+        <tr><td><code>core-tcg-phases</code></td><td>cp-phases</td><td>rb-phases</td><td>op-phase</td></tr>
+        <tr><td><code>core-tcg-side</code></td><td>cp-side</td><td>rb-side</td><td>op-side</td></tr>
+        <tr><td><code>core-tcg-log</code></td><td>cp-log</td><td>rb-log</td><td>op-log</td></tr>
+        <tr><td><code>core-tcg-ask</code></td><td>cp-ask</td><td>rb-ask</td><td>op-choice</td></tr>
+        <tr><td><code>core-tcg-modal</code></td><td>cp-modal</td><td>rb-modal</td><td>op-veil, op-modal</td></tr>
+        <tr><td><code>core-tcg-card</code></td><td>cp-card, cp-back</td><td>rb-card, rb-back</td><td>op-card</td></tr>
+        <tr><td><code>core-tcg-spot.is-rested</code></td><td>cp-spot.is-spent</td><td>is-exhausted</td><td>is-rested</td></tr>
+        <tr><td><code>core-tcg-hand</code>, <code>-hcard</code></td><td>cp-hand, cp-hcard</td><td>rb-bd-hand, rb-hcard</td><td>op-bd-hand</td></tr>
+        <tr><td><code>core-tcg-pile</code></td><td>cp-pile</td><td>rb-pile</td><td>op-pile</td></tr>
+        <tr><td><code>core-tcg-mark</code></td><td>cp-mark</td><td>rb-mark</td><td>op-card__flag</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="k-box">
+    <h3>Ce qui reste dans chaque jeu</h3>
+    <ul>
+      <li><b>Cyberpunk</b> — dés de Gig, Street Cred, Eddies, Legends, Gears équipés, grille de la Fig. 4.</li>
+      <li><b>Riftbound</b> — champs de bataille, runes, chain, piste de score, domaines.</li>
+      <li><b>One Piece</b> — DON!!, Vie, trait d'attaque, fenêtre « regarder et ranger », glisser-déposer.</li>
+    </ul>
+    <h3>Ce que cette version ne fait pas encore</h3>
+    <ul>
+      <li>Le glisser-déposer et le menu contextuel d'une carte (cp-play, op-dnd) ne sont pas dans le socle.</li>
+      <li>La mise à l'échelle d'une scène fixe (<code>.cp-fit</code>) reste au jeu ; le socle mesure l'échelle de <code>core-tcg-l-play</code> pour ses trajets.</li>
+      <li>Les trois thèmes de cette page sont des transpositions de palette, pas des remplacements complets des thèmes existants.</li>
+      <li>Rien n'est encore branché sur les plateaux réels (<code>public/js/session-*</code>).</li>
+    </ul>
+  </div>
+</div>
+
+</div><!-- /k-wrap -->
+
+<!-- build:js core-tcg.js -->
+<script>
+/* ============================================================ le kit : scènes d'épreuve (hors socle) */
+(function () {
+  'use strict';
+  var A = CoreTcg, $ = A.$, $$ = A.$$;
+  var G = $('#game'), play = $('#play');
+  var CARDS = {
+    sentinelle: { n: 'Sentinelle', c: 3, p: 4, col: 'blue',   t: 'Unité', l: 'S' },
+    eclaireur:  { n: 'Éclaireur',  c: 1, p: 2, col: 'green',  t: 'Unité', l: 'É' },
+    forgeron:   { n: 'Forgeron',   c: 2, p: 3, col: 'yellow', t: 'Unité', l: 'F' },
+    oracle:     { n: 'Oracle',     c: 4, p: 5, col: 'purple', t: 'Unité', l: 'O' },
+    colosse:    { n: 'Colosse',    c: 6, p: 8, col: 'red',    t: 'Unité', l: 'C' },
+    brute:      { n: 'Brute',      c: 3, p: 3, col: 'red',    t: 'Unité', l: 'B' },
+    archere:    { n: 'Archère',    c: 2, p: 2, col: 'green',  t: 'Unité', l: 'A' },
+    vigie:      { n: 'Vigie',      c: 2, p: 3, col: 'blue',   t: 'Unité', l: 'V' }
+  };
+  function card(id, down) {
+    var c = CARDS[id];
+    return '<div class="core-tcg-card' + (down ? ' is-facedown' : '') + '" data-id="' + id + '" data-color="' + c.col + '" tabindex="0"><div class="core-tcg-card__head"><span class="core-tcg-card__cost">' + c.c + '</span><span class="core-tcg-card__type">' + c.t + '</span></div><div class="core-tcg-card__art">' + c.l + '</div><div class="core-tcg-card__foot"><span class="core-tcg-card__name">' + c.n + '</span><span class="core-tcg-card__power">' + c.p + '</span></div></div>';
+  }
+  function spot(id, rested) { return '<div class="core-tcg-spot' + (rested ? ' is-rested' : '') + '">' + card(id) + '</div>'; }
+  function hcard(id, cls, down) { return '<div class="core-tcg-hcard ' + (cls || '') + '" role="listitem">' + card(id, down) + '</div>'; }
+  var st;
+  function tag(t) { return '<span class="core-tcg-tag">' + t + '</span>'; }
+  function reset() {
+    A.clearOffer(G); $$('.core-tcg-fx-layer > *', G).forEach(function (e) { e.remove(); });
+    st = { deck1: 28, deck2: 31, trash1: 0, trash2: 0, turn: 3, di: 0, draw: ['oracle', 'vigie', 'forgeron', 'eclaireur', 'brute', 'archere'] };
+    $('#field1').innerHTML = tag('Votre terrain') + spot('sentinelle') + spot('eclaireur', true);
+    $('#field2').innerHTML = tag('Terrain adverse') + spot('brute') + spot('archere');
+    $('#hand1').innerHTML = hcard('forgeron', 'is-answer') + hcard('vigie', 'is-answer') + hcard('oracle', 'is-off') + hcard('colosse', 'is-off');
+    $('#hand2').innerHTML = hcard('brute', '', true) + hcard('archere', '', true) + hcard('vigie', '', true) + hcard('colosse', '', true);
+    ['trash1', 'trash2'].forEach(function (id) { $('#' + id).innerHTML = '<div class="core-tcg-pile__empty">Vide</div>'; });
+    $('#log').innerHTML = '';
+    A.log($('#log'), { newturn: 'Tour 3' });
+    A.log($('#log'), { turn: 3, who: 'Vous', seat: 'p1', what: 'Début du tour, 1 carte piochée.' });
+    A.init(G); sync(); A.phase(G, 'main');
+    $('#turn-n').textContent = 'TOUR 3'; $('#turn-who').textContent = 'À vous'; $('#turn-who').setAttribute('data-seat', 'p1');
+    A.ask.wait($('#ask'), 'À vous de jouer.');
+    now('Rien en cours. Choisissez une scène sous le plateau.');
+  }
+  function sync() {
+    $('#c-deck1').textContent = st.deck1; $('#c-deck2').textContent = st.deck2; $('#c-trash1').textContent = st.trash1; $('#c-trash2').textContent = st.trash2;
+    $('#n-hand1').textContent = $$('#hand1 > *').length; $('#n-hand2').textContent = $$('#hand2 > *').length; $('#n-answer').textContent = $$('#hand1 > .is-answer').length;
+  }
+  function next() { return st.draw[st.di++ % st.draw.length]; }
+  function mark(hc, id) { hc.classList.add(CARDS[id].c <= 3 ? 'is-answer' : 'is-off'); }
+  function now(t, answer) { var n = $('#now'); n.textContent = t; n.classList.toggle('is-answer', !!answer); }
+  function say(who, what, key) { A.log($('#log'), { turn: st.turn, who: who === 'p1' ? 'Vous' : 'Adv.', seat: who, what: what, key: key }, 40); }
+  function nameOf(el) { return A.cardOf(el).querySelector('.core-tcg-card__name').textContent; }
+  function powerOf(el) { return A.cardOf(el).querySelector('.core-tcg-card__power'); }
+
+  var S = {
+    reset: function () { reset(); return Promise.resolve(); },
+    draw: async function () {
+      var id = next(); now('draw(carte, deck, main, { count })'); st.deck1--;
+      var r = await A.draw(card(id, true), $('#deck1'), $('#hand1'), { count: st.deck1 });
+      mark(r[0], id); sync(); say('p1', 'Pioche ' + CARDS[id].n + '.');
+    },
+    draw3: async function () {
+      var ids = [next(), next(), next()]; now('draw([c1, c2, c3], deck, main, { count }) — un lot, en décalé'); st.deck1 -= 3;
+      var r = await A.draw(ids.map(function (i) { return card(i, true); }), $('#deck1'), $('#hand1'), { count: st.deck1 });
+      r.forEach(function (h, i) { mark(h, ids[i]); }); sync(); say('p1', 'Pioche 3 cartes.');
+    },
+    oppdraw: async function () {
+      now('draw(dos, deck adverse, main adverse, { facedown: true, count })'); st.deck2--;
+      await A.draw('<div class="core-tcg-card is-facedown"></div>', $('#deck2'), $('#hand2'), { facedown: true, count: st.deck2 });
+      sync(); say('p2', 'Pioche 1 carte.');
+    },
+    deal: async function () {
+      var id = next(); now('deal(carte, deck, terrain, { count })'); st.deck1--;
+      var r = await A.deal(card(id, true), $('#deck1'), $('#field1'), { count: st.deck1 });
+      await A.badge(r[0], 'warn', 'Arrivée'); sync(); say('p1', CARDS[id].n + ' arrive du deck sur le terrain.', true);
+    },
+    dealdown: async function () {
+      var id = next(); now('deal(carte, deck, terrain, { facedown: true, rested: true, count })'); st.deck1--;
+      await A.deal(card(id, true), $('#deck1'), $('#field1'), { facedown: true, rested: true, count: st.deck1 });
+      sync(); say('p1', 'Pose 1 carte cachée, reposée.');
+    },
+    mill: async function () {
+      var ids = [next(), next()]; now('mill([c1, c2], deck, défausse, { count, toCount })'); st.deck1 -= 2; st.trash1 += 2;
+      await A.mill(ids.map(function (i) { return card(i, true); }), $('#deck1'), $('#trash1'), { count: st.deck1, toCount: st.trash1 });
+      sync(); say('p1', 'Envoie 2 cartes du deck à la défausse.');
+    },
+    hide: async function () {
+      var cs = $$('#field1 .core-tcg-card:not(.is-facedown), #field2 .core-tcg-card:not(.is-facedown)'); if (!cs.length) return;
+      now('hide(cartes)'); await A.hide(cs); say('p1', 'Les cartes en jeu se cachent.');
+    },
+    reveal: async function () {
+      var cs = $$('#field1 .core-tcg-card.is-facedown, #field2 .core-tcg-card.is-facedown'); if (!cs.length) { await S.hide(); cs = $$('#field1 .core-tcg-card.is-facedown, #field2 .core-tcg-card.is-facedown'); }
+      now('reveal(cartes, face)'); await A.reveal(cs, function (c) { return card(c.getAttribute('data-id')); }); say('p1', 'Les cartes cachées se révèlent.');
+    },
+    revealshow: async function () {
+      var c = $('#field1 .core-tcg-card.is-facedown'); if (!c) { await S.dealdown(); c = $('#field1 .core-tcg-card.is-facedown'); }
+      now('reveal(carte, face, { show: true, say })');
+      await A.reveal(c, card(c.getAttribute('data-id')), { show: true, say: 'Révélée' }); say('p1', 'Révèle ' + nameOf(c) + '.', true);
+    },
+    peek: async function () {
+      var id = st.draw[st.di % st.draw.length]; now('present(dessus du deck, { face, say }) — elle repart cachée');
+      await A.present($('#deck1 > .core-tcg-card'), { face: card(id), say: 'Dessus du deck' }); say('p1', 'Regarde le dessus de son deck.');
+    },
+    oppplay: async function () {
+      var hc = $('#hand2 > *'); if (!hc) { await S.oppdraw(); hc = $('#hand2 > *'); }
+      now('present(carte cachée, { face, say, to: terrain adverse })');
+      var sp = await A.present(hc, { face: card('vigie'), say: 'Jouée', to: $('#field2') });
+      await A.badge(sp, 'warn', 'Arrivée'); sync(); say('p2', 'Joue Vigie.', true);
+    },
+    exhaust: async function () {
+      var all = $$('#field1 > .core-tcg-spot:not(.is-rested)'); if (!all.length) return;
+      now('exhaust(cartes)'); await A.exhaust(all); say('p1', 'Épuise ses unités.');
+    },
+    ready: async function () {
+      var all = $$('#field1 > .core-tcg-spot.is-rested'); if (!all.length) return;
+      now('ready(cartes)'); await A.ready(all); say('p1', 'Redresse ses unités.');
+    },
+    bounce: async function () {
+      var sp = $('#field1 > .core-tcg-spot:last-of-type'); if (!sp) return;
+      var id = A.cardOf(sp).getAttribute('data-id'), nm = nameOf(sp); now('bounce(carte, main)');
+      if (A.cardOf(sp).classList.contains('is-facedown')) await A.reveal(sp, card(id));
+      var r = await A.bounce(sp, $('#hand1')); mark(r[0], id); sync(); say('p1', nm + ' revient en main.');
+    },
+    discard: async function () {
+      var hc = $('#hand1 > :last-child'); if (!hc) return;
+      var nm = nameOf(hc); now('discard(carte, défausse, { count })'); st.trash1++;
+      await A.discard(hc, $('#trash1'), { count: st.trash1 }); sync(); say('p1', 'Défausse ' + nm + '.');
+    },
+    todeck: async function () {
+      var hc = $('#hand1 > :first-child'); if (!hc) return;
+      now('toPile(carte, deck, { count })'); st.deck1++;
+      await A.toPile(hc, $('#deck1'), { count: st.deck1 }); sync(); say('p1', 'Remet 1 carte sur son deck.');
+    },
+    play: async function () {
+      var hc = $('#hand1 > .is-answer'); if (!hc) { await S.refuse(); return; }
+      now('present(carte, { say, to: terrain })');
+      hc.classList.remove('is-answer');
+      var sp = await A.present(hc, { say: 'Jouée', to: $('#field1') });
+      await A.badge(sp, 'warn', 'Arrivée');
+      sync(); say('p1', 'Joue ' + nameOf(sp) + '.', true);
+    },
+    attack: async function () {
+      var att = $('#field1 > .core-tcg-spot:not(.is-rested)'), tgts = $$('#field2 > .core-tcg-spot');
+      if (!att) { await A.rest($$('#field1 > .core-tcg-spot'), false); att = $('#field1 > .core-tcg-spot'); }
+      if (!att) { await S.play(); att = $('#field1 > .core-tcg-spot'); }
+      if (!tgts.length) { $('#field2').insertAdjacentHTML('beforeend', spot('brute') + spot('archere')); tgts = $$('#field2 > .core-tcg-spot'); }
+      var down = $$('#field1 .core-tcg-card.is-facedown, #field2 .core-tcg-card.is-facedown'); if (down.length) await A.reveal(down, function (c) { return card(c.getAttribute('data-id')); });
+      att = $('#field1 > .core-tcg-spot:not(.is-rested)') || att; if (att.classList.contains('is-rested')) await A.ready(att);
+      var ac = A.cardOf(att), tg = tgts[0], tc = A.cardOf(tg), pa = +powerOf(att).textContent, pb = +powerOf(tg).textContent;
+      await A.badge(att, 'warn', '', false);
+      await A.phase(G, 'attack', 'déclaration'); now('offer(cibles) → pick(cible)');
+      await A.offer(tgts.map(A.cardOf)); await A.wait(A.hold(G, 'hold', .5)); await A.pick(tc, tgts.map(A.cardOf));
+      now('arrow(attaquant, cible) → rest(attaquant)');
+      var arr = await A.arrow(ac, tc, 'p1');
+      ac.classList.add('is-attacker'); tc.classList.add('is-target');
+      await A.rest(att); say('p1', nameOf(att) + ' attaque ' + nameOf(tg) + '.', true);
+      await A.phase(G, 'attack', 'combat'); now('clash(a, b, { pa, pb, lost })');
+      var lost = pa > pb ? 'b' : pa < pb ? 'a' : 'both';
+      await A.clash(ac, tc, { pa: pa, pb: pb, seatA: 'p1', seatB: 'p2', lost: lost });
+      await arr.retract(); A.clearOffer(G); ac.classList.remove('is-attacker'); tc.classList.remove('is-target');
+      now('destroy(carte, défausse, { stamp, count })');
+      var jobs = [];
+      if (lost !== 'a') { st.trash2++; jobs.push(A.destroy(tg, $('#trash2'), { stamp: 'KO', count: st.trash2 })); say('p2', nameOf(tg) + ' est vaincue.'); }
+      if (lost !== 'b') { st.trash1++; jobs.push(A.destroy(att, $('#trash1'), { stamp: 'KO', count: st.trash1 })); say('p1', nameOf(att) + ' est vaincue.'); }
+      await Promise.all(jobs); await A.phase(G, 'main'); sync();
+    },
+    effect: async function () {
+      var sp = $('#field1 > .core-tcg-spot'); if (!sp) { await S.play(); sp = $('#field1 > .core-tcg-spot'); }
+      var pw = powerOf(sp), id = A.cardOf(sp).getAttribute('data-id'), up = !pw.classList.contains('is-up');
+      now('glow(carte, « Renfort ») → value(force, +2) → badge');
+      await A.glow(A.cardOf(sp), up ? 'Renfort' : 'Fin du renfort');
+      await A.value(pw, String(+pw.textContent + (up ? 2 : -2)), { printed: CARDS[id].p });
+      await A.badge(sp, 'answer', '+2', up);
+      say('p1', nameOf(sp) + (up ? ' gagne +2.' : ' perd son renfort.'));
+    },
+    shuffle: async function () { now('shuffle(pile)'); await A.shuffle($('#deck1')); say('p1', 'Mélange son deck.'); },
+    banner: async function () {
+      now('phase(…) → banner(table, titre, sous-titre)');
+      await A.phase(G, 'end'); await A.wait(250);
+      st.turn++; A.log($('#log'), { newturn: 'Tour ' + st.turn });
+      $('#turn-n').textContent = 'TOUR ' + st.turn;
+      await A.phase(G, 'start');
+      await A.banner(play, 'Votre tour', 'Tour ' + st.turn);
+      await A.phase(G, 'main');
+    },
+    refuse: async function () {
+      var hc = $('#hand1 > .is-off') || $('#hand1 > *'); if (!hc) return;
+      now('refuse(carte, « pourquoi »)');
+      await A.refuse(hc, 'Pas assez de ressources : ' + nameOf(hc) + ' coûte ' + A.cardOf(hc).querySelector('.core-tcg-card__cost').textContent + ', il vous en reste 3.');
+    },
+    ask: async function () {
+      now('ask(panneau, { q, why, rule, options }) → clé', true);
+      $('#turn-state').textContent = 'Réponse';
+      var p = A.ask($('#ask'), { q: 'Bloquer l\'attaque ?', why: 'Brute attaque Sentinelle.', rule: '9.4', options: [{ key: 'block', label: 'Bloquer', kbd: 'B', primary: true }, { key: 'pass', label: 'Laisser passer', kbd: 'N' }] });
+      var k = await Promise.race([p, A.wait(6000 * Math.max(1, A.speed(G))).then(function () { return 'pass'; })]);
+      say('p1', k === 'block' ? 'Bloque l\'attaque.' : 'Laisse passer.', true);
+      $('#turn-state').textContent = 'Ouvert'; A.ask.wait($('#ask'), 'À vous de jouer.'); now('Réponse reçue : « ' + k + ' »');
+    },
+    turn: async function () {
+      reset(); await A.wait(300);
+      await S.banner(); await S.draw(); await A.wait(200); await S.play(); await A.wait(200); await S.effect(); await A.wait(200); await S.attack();
+      now('Tour terminé.');
+    }
+  };
+  var running = false;
+  $('#scenes').addEventListener('click', function (ev) {
+    var b = ev.target.closest('button[data-scene]'); if (!b || running) return;
+    running = true; $$('#scenes button').forEach(function (x) { x.disabled = true; });
+    Promise.resolve().then(function () { return S[b.getAttribute('data-scene')](); }).catch(function (e) { console.error(e); now('Erreur : ' + e.message); }).then(function () {
+      running = false; $$('#scenes button').forEach(function (x) { x.disabled = false; }); b.focus({ preventScroll: true });
+    });
+  });
+
+  /* ------------------------------------------------------------ les modules : un seul texte, rendu ET montré */
+  /* une carte, écrite comme on l'écrit dans un gabarit */
+  function C(name, color, cost, power, cls, pad) {
+    pad = pad || '';
+    return pad + '<div class="core-tcg-card' + (cls ? ' ' + cls : '') + '" data-color="' + color + '">\n' + pad + '  <div class="core-tcg-card__head"><span class="core-tcg-card__cost">' + cost + '</span><span class="core-tcg-card__type">Unité</span></div>\n' + pad + '  <div class="core-tcg-card__art">' + (name.indexOf('is-') ? name.charAt(0) : '◆') + '</div>\n' + pad + '  <div class="core-tcg-card__foot"><span class="core-tcg-card__name">' + name + '</span><span class="core-tcg-card__power">' + power + '</span></div>\n' + pad + '</div>';
+  }
+  function H(name, color, cost, power, cls, why) {
+    return '  <div class="core-tcg-hcard' + (cls ? ' ' + cls : '') + '" role="listitem">\n' + C(name, color, cost, power, '', '    ') + (why ? '\n    <span class="core-tcg-hcard__why">' + why + '</span>' : '') + '\n  </div>';
+  }
+  var DOWN = '  <div class="core-tcg-hcard"><div class="core-tcg-card is-facedown"></div></div>';
+  var MODS = [
+    { t: 'Barre du tour', d: 'Numéro du tour, joueur actif, phases, état, raccourcis. <code>CoreTcg.phase(scope, \'attack\', \'combat\')</code> allume un segment.', cls: 'k-sample--col', h:
+'<header class="core-tcg-turnbar">\n  <span class="core-tcg-turnbar__n">TOUR 3</span>\n  <span class="core-tcg-turnbar__who" data-seat="p2">Adversaire</span>\n  <ol class="core-tcg-phases">\n    <li class="core-tcg-phase is-done" data-phase="start">Début</li>\n    <li class="core-tcg-phase is-on" data-phase="attack">Attaque<span class="core-tcg-phase__step"> · combat</span></li>\n    <li class="core-tcg-phase" data-phase="end">Fin</li>\n  </ol>\n  <span class="core-tcg-turnbar__state">Réponse</span>\n  <span class="core-tcg-turnbar__hint"><kbd>Espace</kbd> passer</span>\n</header>' },
+    { t: 'Barre d\'outils', d: 'Verticale par défaut, <code>core-tcg-tools--row</code> pour l\'horizontale. Un outil à bascule porte <code>aria-pressed</code>, un outil qui ouvre une fenêtre <code>aria-expanded</code>.', h:
+'<nav class="core-tcg-tools core-tcg-tools--row" aria-label="Outils">\n  <button type="button" class="core-tcg-tools__btn" aria-label="Touches" aria-pressed="true">\n    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 14h8"/></svg>\n    <span class="core-tcg-tools__key">?</span>\n  </button>\n  <button type="button" class="core-tcg-tools__btn" aria-label="Mains">\n    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="9" height="13" rx="1.5"/><path d="M10 20h7a2 2 0 0 0 2-2V8"/></svg>\n    <span class="core-tcg-tools__key">F9</span>\n  </button>\n  <span class="core-tcg-tools__sep"></span>\n  <button type="button" class="core-tcg-tools__btn" aria-label="Reprendre" disabled>\n    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v5h5"/></svg>\n  </button>\n  <span class="core-tcg-tools__label">3 outils</span>\n</nav>' },
+    { t: 'Panneau latéral : journal et demande', d: 'L\'« event bar ». Des sections empilées ; le journal en haut, la demande toujours en bas. <code>CoreTcg.log()</code> ajoute une ligne, <code>CoreTcg.ask()</code> pose la question et rend la réponse.', cls: 'k-sample--tall', h:
+'<aside class="core-tcg-side">\n  <section class="core-tcg-side__sec core-tcg-side__sec--grow">\n    <div class="core-tcg-side__head">\n      <b class="core-tcg-side__title">Journal</b>\n      <span class="core-tcg-side__hint">tour · qui · quoi</span>\n    </div>\n    <ol class="core-tcg-log" role="log">\n      <li class="core-tcg-log__newturn">Tour 3</li>\n      <li class="core-tcg-log__item">\n        <span class="core-tcg-log__turn">3</span>\n        <span class="core-tcg-log__who" data-seat="p1">Vous</span>\n        <span class="core-tcg-log__what">Joue Forgeron.</span>\n      </li>\n      <li class="core-tcg-log__item">\n        <span class="core-tcg-log__turn">3</span>\n        <span class="core-tcg-log__who" data-seat="p2">Adv.</span>\n        <span class="core-tcg-log__what is-key">Brute attaque Sentinelle.</span>\n      </li>\n    </ol>\n  </section>\n  <section class="core-tcg-ask">\n    <p class="core-tcg-ask__q">Bloquer l\'attaque ?</p>\n    <p class="core-tcg-ask__why">Brute attaque Sentinelle. <span class="core-tcg-ask__rule">9.4</span></p>\n    <div class="core-tcg-ask__btns">\n      <button type="button" class="core-tcg-ask__btn core-tcg-ask__btn--primary">Bloquer<kbd>B</kbd></button>\n      <button type="button" class="core-tcg-ask__btn">Laisser passer<kbd>N</kbd></button>\n    </div>\n  </section>\n</aside>' },
+    { t: 'Carte, emplacement, marques', d: 'La carte est la même pièce face visible et face cachée (<code>is-facedown</code>). En jeu, elle vit dans un <code>core-tcg-spot</code> qui porte la rotation (<code>is-rested</code>) et les marques.', h:
+'<div class="core-tcg-spot">\n  <div class="core-tcg-card is-answer" data-color="blue">\n    <div class="core-tcg-card__head">\n      <span class="core-tcg-card__cost">3</span>\n      <span class="core-tcg-card__type">Unité</span>\n    </div>\n    <div class="core-tcg-card__art">S</div>\n    <div class="core-tcg-card__foot">\n      <span class="core-tcg-card__name">Sentinelle</span>\n      <span class="core-tcg-card__power is-up">6</span>\n    </div>\n  </div>\n  <div class="core-tcg-marks">\n    <span class="core-tcg-mark core-tcg-mark--answer">+2</span>\n    <span class="core-tcg-mark core-tcg-mark--warn">Arrivée</span>\n  </div>\n</div>\n<div class="core-tcg-spot is-rested">\n  <div class="core-tcg-card" data-color="red">\n    <div class="core-tcg-card__head"><span class="core-tcg-card__cost">3</span><span class="core-tcg-card__type">Unité</span></div>\n    <div class="core-tcg-card__art">B</div>\n    <div class="core-tcg-card__foot"><span class="core-tcg-card__name">Brute</span><span class="core-tcg-card__power">3</span></div>\n  </div>\n</div>\n<div class="core-tcg-card is-target" data-color="green">\n  <div class="core-tcg-card__head"><span class="core-tcg-card__cost">2</span><span class="core-tcg-card__type">Unité</span></div>\n  <div class="core-tcg-card__art">A</div>\n  <div class="core-tcg-card__foot"><span class="core-tcg-card__name">Archère</span><span class="core-tcg-card__power is-down">1</span></div>\n</div>\n<div class="core-tcg-card is-facedown"></div>\n<div class="core-tcg-card core-tcg-card--s is-off" data-color="purple">\n  <div class="core-tcg-card__head"><span class="core-tcg-card__cost">4</span></div>\n  <div class="core-tcg-card__art">O</div>\n  <div class="core-tcg-card__foot"><span class="core-tcg-card__name">Oracle</span></div>\n</div>' },
+    { t: 'Zone, pile, compteur', d: 'Une zone est un cadre avec son étiquette posée sur le filet. Une pile ne montre que sa carte du dessus ; son compteur est servi.', h:
+'<div class="core-tcg-zone">\n  <span class="core-tcg-tag">Deck</span>\n  <div class="core-tcg-pile"><div class="core-tcg-card is-facedown"></div></div>\n  <span class="core-tcg-count">28</span>\n</div>\n<div class="core-tcg-zone is-answer">\n  <span class="core-tcg-tag">Défausse</span>\n  <div class="core-tcg-pile"><div class="core-tcg-pile__empty">Vide</div></div>\n  <span class="core-tcg-count">0</span>\n</div>' },
+    { t: 'Boutons, onglets, mot-clé', d: 'Les contrôles des fenêtres et du détail d\'une carte.', h:
+'<button type="button" class="core-tcg-btn">Repiocher</button>\n<button type="button" class="core-tcg-btn core-tcg-btn--primary">Garder</button>\n<button type="button" class="core-tcg-btn" disabled>Indisponible</button>\n<div class="core-tcg-tabs" role="tablist">\n  <button type="button" class="core-tcg-tab" role="tab" aria-selected="true">Défausse</button>\n  <button type="button" class="core-tcg-tab" role="tab" aria-selected="false">Exil</button>\n</div>\n<span class="core-tcg-kw">Garde</span>' }
+  ];
+  MODS.splice(3, 0,
+    { t: 'Main, main adverse, barre de main', d: 'La main passe au-dessus du plateau, en éventail : elle se pose dans <code>core-tcg-l-play</code>. <code>--i</code> et <code>--n</code> (rang et nombre) sont tenus par <code>CoreTcg.layoutHand()</code>, appelé à chaque entrée ou sortie. Une carte jouable porte <code>is-answer</code> et se lève ; une carte qui ne l\'est pas porte <code>is-off</code> et peut dire pourquoi. <code>data-hands="hidden"</code> sur la partie abaisse les deux mains. Survolez une carte.', cls: 'k-sample--hand', h:
+'<div class="core-tcg-hand core-tcg-hand--top" aria-label="Main adverse">\n' + DOWN + '\n' + DOWN + '\n' + DOWN + '\n' + DOWN + '\n</div>\n<span class="core-tcg-handbar core-tcg-handbar--top">Main adverse <b>4</b></span>\n\n<div class="core-tcg-hand" role="list" aria-label="Votre main">\n' + H('Forgeron', 'yellow', 2, 3, 'is-answer') + '\n' + H('Vigie', 'blue', 2, 3, 'is-answer') + '\n' + H('Éclaireur', 'green', 1, 2) + '\n' + H('Oracle', 'purple', 4, 5, 'is-off', 'Coût 4 · il vous reste 3') + '\n' + H('Colosse', 'red', 6, 8, 'is-off') + '\n</div>\n<span class="core-tcg-handbar core-tcg-handbar--bottom">Votre main <b>5</b> · <b>2</b> jouables</span>' },
+    { t: 'États d\'une carte', d: 'Ce que le serveur dit d\'une pièce se pose en classe d\'état. Le nom de chaque carte ci-dessous est la classe qu\'elle porte.', h:
+[C('is-answer', 'blue', 2, 3, 'is-answer'), C('is-off', 'green', 4, 5, 'is-off'), C('is-attacker', 'red', 3, 4, 'is-attacker'), C('is-target', 'yellow', 2, 2, 'is-target'), C('is-offer', 'purple', 1, 1, 'is-offer'), C('is-picked', 'blue', 3, 3, 'is-picked'), C('is-held', 'green', 2, 2, 'is-held')].join('\n') + '\n<div class="core-tcg-card is-facedown"></div>\n<div class="core-tcg-spot is-rested">\n' + C('is-rested', 'red', 3, 3, '', '  ') + '\n</div>' },
+    { t: 'Marques', d: 'Les marques d\'une carte en jeu vivent dans son emplacement. Six rôles, que <code>CoreTcg.badge(el, rôle, texte)</code> pose et retire : chaque jeu y met ses mots (Lag, Étourdi, Dégâts, Rush…).', cls: 'k-sample--marks', h:
+'<div class="core-tcg-spot">\n' + C('Sentinelle', 'blue', 3, 4, '', '  ') + '\n  <div class="core-tcg-marks">\n    <span class="core-tcg-mark">neutre</span>\n    <span class="core-tcg-mark core-tcg-mark--warn">warn</span>\n  </div>\n</div>' + '\n' + '<div class="core-tcg-spot">\n' + C('Brute', 'red', 3, 3, '', '  ') + '\n  <div class="core-tcg-marks">\n    <span class="core-tcg-mark core-tcg-mark--answer">answer</span>\n  </div>\n</div>' + '\n' + '<div class="core-tcg-spot">\n' + C('Archère', 'green', 2, 2, '', '  ') + '\n  <div class="core-tcg-marks">\n    <span class="core-tcg-mark core-tcg-mark--ask">ask</span>\n    <span class="core-tcg-mark core-tcg-mark--wait">wait</span>\n  </div>\n</div>' + '\n' + '<div class="core-tcg-spot">\n' + C('Vigie', 'blue', 2, 3, '', '  ') + '\n  <div class="core-tcg-marks">\n    <span class="core-tcg-mark core-tcg-mark--me">me</span>\n    <span class="core-tcg-mark core-tcg-mark--opp">opp</span>\n  </div>\n</div>' }
+  );
+  MODS.push(
+    { t: 'Fenêtre', d: 'Une fenêtre couvre la partie (<code>is-open</code>). Elle s\'ouvre par <code>data-core-tcg-toggle="modal"</code> ou <code>CoreTcg.modal.open()</code> ; <kbd>Échap</kbd> la ferme et le focus revient d\'où il vient. <code>--wide</code> pour une grille de cartes (mulligan, défausse), <code>--detail</code> pour une fiche.', cls: 'k-sample--modal', h:
+'<div class="core-tcg-modal is-open" data-core-tcg-static>\n  <div class="core-tcg-modal__box" role="dialog" aria-modal="true" aria-labelledby="ex-t">\n    <h2 class="core-tcg-modal__title" id="ex-t">Mulligan</h2>\n    <button type="button" class="core-tcg-modal__close" aria-label="Fermer">×</button>\n    <p class="core-tcg-modal__sub">Gardez cette main ou repiochez-en une nouvelle. <span class="core-tcg-modal__rule">7.9</span></p>\n    <div class="core-tcg-modal__row"><span>Garder</span><span>La partie commence avec ces 6 cartes.</span></div>\n    <div class="core-tcg-modal__row"><span>Repiocher</span><span>Une seule fois par joueur.</span></div>\n    <div class="core-tcg-modal__foot">\n      <button type="button" class="core-tcg-btn">Repiocher</button>\n      <button type="button" class="core-tcg-btn core-tcg-btn--primary">Garder</button>\n    </div>\n  </div>\n</div>' },
+    { t: 'Gestes offerts', d: 'Dans le panneau latéral : la liste des gestes de la phase. Chacun dit s\'il est possible, et pourquoi quand il ne l\'est pas.', cls: 'k-sample--side', h:
+'<aside class="core-tcg-side">\n  <section class="core-tcg-side__sec">\n    <div class="core-tcg-side__head"><b class="core-tcg-side__title">Gestes</b></div>\n    <ul class="core-tcg-acts">\n      <li><button type="button" class="core-tcg-act"><span><b>Attaquer</b><small>2 unités peuvent attaquer</small></span><kbd>A</kbd></button></li>\n      <li><button type="button" class="core-tcg-act" disabled><span><b>Vendre une carte</b><small>Déjà fait ce tour</small></span><kbd>V</kbd></button></li>\n      <li><button type="button" class="core-tcg-act"><span><b>Finir le tour</b><small>Passe la main à l\'adversaire</small></span><kbd>Espace</kbd></button></li>\n    </ul>\n  </section>\n  <p class="core-tcg-side__mono is-answer">2 cartes de votre main répondent.</p>\n</aside>' }
+  );
+  var mods = $('#mods');
+  MODS.forEach(function (m) {
+    var s = document.createElement('section');
+    s.innerHTML = '<h3>' + m.t + '</h3><p>' + m.d + '</p><div class="k-mod"><div class="core-tcg core-tcg-theme-base k-sample ' + (m.cls || '') + '"></div><pre></pre></div>';
+    s.querySelector('.k-sample').innerHTML = m.h; s.querySelector('pre').textContent = m.h.replace(/\\'/g, "'");
+    mods.appendChild(s);
+  });
+  A.init(mods);
+
+  /* ------------------------------------------------------------ le contrat de thème, lu sur le thème courant */
+  var TOKENS = [['bg', 'fond de la table'], ['surface-1', 'panneaux'], ['surface-2', 'boutons, cases'], ['surface-3', 'aplats au repos'], ['line', 'séparateurs'], ['line-strong', 'cadres'], ['ink', 'texte'], ['ink-dim', 'texte secondaire'],
+    ['ask', 'la question ouverte'], ['ask-ink', 'texte sur la question'], ['answer', 'ce qui répond'], ['answer-ink', 'texte sur la réponse'], ['me', 'vous'], ['opp', 'l\'adversaire'], ['warn', 'un état qui gêne'], ['glow', 'un effet s\'active'],
+    ['c-red', 'carte rouge'], ['c-blue', 'carte bleue'], ['c-green', 'carte verte'], ['c-yellow', 'carte jaune'], ['c-purple', 'carte violette'], ['card-bg', 'fond de carte'],
+    ['font-chrome', 'libellés, valeurs'], ['font-display', 'titres, bannière'], ['font-body', 'texte courant'], ['font-mono', 'règles, touches'],
+    ['stroke', 'trait fin'], ['stroke-strong', 'trait de cadre'], ['caps', 'capitales des libellés'], ['track', 'interlettrage des libellés'], ['radius', 'arrondi des contrôles'], ['radius-card', 'arrondi des cartes'],
+    ['card-h', 'hauteur de carte'], ['card-ratio', 'largeur ÷ hauteur'], ['side-w', 'largeur du panneau'], ['tool', 'cible tactile'],
+    ['speed', 'multiplicateur de temps'], ['ease', 'courbe des trajets'], ['t-move', 'déplacement'], ['t-stagger', 'décalage d\'un lot'], ['t-rest', 'reposer'], ['t-flip', 'retourner'], ['t-shuffle', 'mélange'], ['t-glow', 'illumination'],
+    ['t-arrow', 'flèche'], ['t-clash', 'choc'], ['t-destroy', 'destruction'], ['t-value', 'valeur'], ['t-mark', 'marque'], ['t-offer', 'offre'], ['t-band', 'bannière, phase'], ['t-banner', 'tenue de la bannière'], ['t-shake', 'refus'], ['t-hold', 'tenue de lecture'], ['t-bubble', 'bulle de refus']];
+  function tokens() {
+    var cs = getComputedStyle(G);
+    $('#tokens').innerHTML = TOKENS.map(function (t) {
+      var v = cs.getPropertyValue('--core-tcg-' + t[0]).trim(), col = /^(#|rgb|hsl)/.test(v);
+      return '<div>' + (col ? '<i class="k-sw" style="background:' + v + '"></i>' : '') + '<code>--core-tcg-' + t[0] + '</code><span title="' + A.esc(v) + '">' + A.esc(t[1]) + ' · ' + A.esc(v.length > 26 ? v.slice(0, 24) + '…' : v) + '</span></div>';
+    }).join('');
+  }
+
+  /* ------------------------------------------------------------ les réglages de la page */
+  function seg(id, fn) {
+    $(id).addEventListener('click', function (ev) {
+      var b = ev.target.closest('button'); if (!b) return;
+      $$('button', $(id)).forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); fn(b);
+    });
+  }
+  seg('#ctl-theme', function (b) {
+    $$('.core-tcg').forEach(function (r) { r.className = r.className.replace(/core-tcg-theme-\w+/, 'core-tcg-theme-' + b.getAttribute('data-theme')); });
+    tokens();
+  });
+  seg('#ctl-speed', function (b) { $$('.core-tcg').forEach(function (r) { r.style.setProperty('--core-tcg-speed', b.getAttribute('data-speed')); }); tokens(); });
+  $('#ctl-reduced').addEventListener('click', function () {
+    var on = this.getAttribute('aria-pressed') !== 'true'; this.setAttribute('aria-pressed', String(on));
+    $$('.core-tcg').forEach(function (r) { r.classList.toggle('is-reduced', on); });
+  });
+
+  reset(); tokens();
+})();
+</script>
+</body>
+</html>

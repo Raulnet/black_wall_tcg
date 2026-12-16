@@ -1,0 +1,405 @@
+/* ============================================================================
+   core-tcg.css — le socle commun des plateaux (Cyberpunk TCG, Riftbound, One Piece…)
+
+   Une feuille prête à l'emploi, sans build, à la manière de Bootstrap : on la charge, on pose les
+   classes. Elle porte la STRUCTURE et le GESTE ; un thème de jeu ne porte que ses couleurs, ses
+   polices, ses formes (les variables --core-tcg-*) et ses mécaniques propres (dés, runes, DON!!…).
+
+   Rangement SMACSS :
+     0  THÈME      le contrat : toutes les variables qu'un thème peut redéfinir
+     1  BASE       remise à plat dans la racine .core-tcg
+     2  LAYOUT     core-tcg-l-*    le cadre de la partie : plateau, côtés, surface de jeu
+     3  MODULES    core-tcg-*      barre du tour, outils, panneau latéral, journal, demande,
+                                   fenêtres, cartes, mains, piles, zones, marques
+     4  ÉTATS      is-*, data-*    ce que le serveur dit d'une pièce (reposée, cible, répond…)
+     5  MOUVEMENT  core-tcg-fx-*   les pièces éphémères d'une animation (core-tcg.js les pose)
+
+   Une règle par couleur, la même pour tous les jeux :
+   Sans thème, le socle est NEUTRE (gris, sans capitales, coins doux) : toute identité de jeu vient d'un thème.
+     --core-tcg-ask     la question ouverte : phase allumée, demande, cible déclarée
+     --core-tcg-answer  ce qui répond : carte jouable, candidate à choisir
+     --core-tcg-me      vous                --core-tcg-opp  l'adversaire
+     --core-tcg-warn    un état qui gêne (Lag, dégâts, étourdi)
+   ============================================================================ */
+
+/* ============================================================== 0 · THÈME (le contrat) */
+.core-tcg {
+  /* surfaces et encres — NEUTRES : le socle n'a l'identité d'aucun jeu */
+  --core-tcg-bg: #16181D;
+  --core-tcg-surface-1: #1D2027;
+  --core-tcg-surface-2: #252932;
+  --core-tcg-surface-3: #30353F;
+  --core-tcg-line: rgba(255, 255, 255, .12);
+  --core-tcg-line-strong: rgba(255, 255, 255, .30);
+  --core-tcg-ink: #ECEEF2;
+  --core-tcg-ink-dim: #A3AAB6;
+  /* les cinq rôles */
+  --core-tcg-ask: #ECEEF2;         /* par défaut, la question est un aplat clair, sans teinte */
+  --core-tcg-ask-ink: #16181D;
+  --core-tcg-answer: #5FD38D;
+  --core-tcg-answer-ink: #10231A;
+  --core-tcg-me: #6AA8FF;
+  --core-tcg-opp: #FF7A7A;
+  --core-tcg-seat-ink: #16181D;
+  --core-tcg-warn: #FFB454;
+  --core-tcg-glow: #FFFFFF;
+  --core-tcg-veil: rgba(12, 13, 16, .78);
+  /* couleurs de carte (data-color) */
+  --core-tcg-c-red: #E5646A;
+  --core-tcg-c-blue: #5B8DEF;
+  --core-tcg-c-green: #4FB477;
+  --core-tcg-c-yellow: #E3B341;
+  --core-tcg-c-purple: #9B7BEA;
+  --core-tcg-c-neutral: #7C8494;
+  --core-tcg-card-bg: #1D2027;
+  --core-tcg-card-ink: var(--core-tcg-ink);
+  --core-tcg-back: repeating-linear-gradient(135deg, var(--core-tcg-surface-3) 0 5px, var(--core-tcg-surface-2) 5px 10px);
+  /* polices */
+  --core-tcg-font-chrome: Inter, system-ui, sans-serif;
+  --core-tcg-font-display: var(--core-tcg-font-chrome);
+  --core-tcg-font-body: Inter, system-ui, sans-serif;
+  --core-tcg-font-mono: "JetBrains Mono", ui-monospace, monospace;
+  /* formes */
+  --core-tcg-stroke: 1px;
+  --core-tcg-stroke-strong: 1px;
+  --core-tcg-radius: 6px;
+  --core-tcg-radius-card: 6px;
+  --core-tcg-shadow-pile: 0 2px 0 var(--core-tcg-surface-3), 0 4px 0 var(--core-tcg-surface-2);
+  --core-tcg-shadow-lift: 0 6px 18px rgba(0, 0, 0, .7);
+  --core-tcg-phase-clip: none;
+  --core-tcg-tag-clip: none;
+  --core-tcg-caps: none;           /* les capitales sont un choix de thème */
+  --core-tcg-track: 0;             /* l'interlettrage des libellés aussi */
+  /* mesures */
+  --core-tcg-gap: 8px;
+  --core-tcg-turnbar-h: 44px;
+  --core-tcg-tools-w: 56px;
+  --core-tcg-tool: 44px;          /* cible tactile minimale */
+  --core-tcg-side-w: 340px;
+  --core-tcg-card-h: 112px;       /* hauteur de carte ; la largeur en dérive */
+  --core-tcg-card-h-opp: 78px;    /* la main adverse, vue de dos */
+  --core-tcg-card-ratio: .716;
+  /* le temps : core-tcg.js lit chaque durée ici, multipliée par --core-tcg-speed */
+  --core-tcg-speed: 1;
+  --core-tcg-ease: cubic-bezier(.2, 0, 0, 1);
+  --core-tcg-t-move: 340ms;        /* déplacement d'une zone à l'autre            */
+  --core-tcg-t-stagger: 70ms;      /* décalage entre deux pièces d'un même lot    */
+  --core-tcg-t-rest: 200ms;        /* reposer / redresser                         */
+  --core-tcg-t-flip: 280ms;        /* retourner (deux demi-temps)                 */
+  --core-tcg-t-shuffle: 150ms;     /* une passe du mélange (×3)                   */
+  --core-tcg-t-glow: 450ms;        /* un anneau d'illumination (×2)               */
+  --core-tcg-t-arrow: 300ms;       /* la flèche se trace (×0,6 pour se rétracter) */
+  --core-tcg-t-clash: 340ms;       /* entrée des deux valeurs d'un combat         */
+  --core-tcg-t-destroy: 520ms;     /* tampon, secousse, ternissement              */
+  --core-tcg-t-value: 220ms;       /* une valeur gonfle                           */
+  --core-tcg-t-mark: 200ms;        /* une marque entre (sortie ×0,6)              */
+  --core-tcg-t-offer: 160ms;       /* une candidate s'entoure                     */
+  --core-tcg-t-offer-step: 40ms;
+  --core-tcg-t-band: 260ms;        /* bannière, segment de phase                  */
+  --core-tcg-t-banner: 1300ms;     /* bannière : se déroule, tient, s'en va       */
+  --core-tcg-t-shake: 320ms;       /* refus : secousse                            */
+  --core-tcg-t-hold: 900ms;        /* ce qui est MONTRÉ reste lisible ce temps    */
+  --core-tcg-t-bubble: 2400ms;     /* bulle de refus                              */
+}
+/* Mouvement réduit : les trajets durent 0, ce qui est montré garde sa tenue. */
+@media (prefers-reduced-motion: reduce) { .core-tcg { --core-tcg-reduced: 1 } }
+.core-tcg.is-reduced { --core-tcg-reduced: 1 }
+
+/* ============================================================== 1 · BASE */
+.core-tcg { position: relative; color: var(--core-tcg-ink); font-family: var(--core-tcg-font-body); font-size: 14px; line-height: 1.45 }
+/* :where() garde ces remises à plat à une spécificité nulle : un module les surcharge toujours, sans !important */
+:where(.core-tcg) *, :where(.core-tcg) *::before, :where(.core-tcg) *::after { box-sizing: border-box }
+:where(.core-tcg) button { font: inherit; color: inherit }
+:where(.core-tcg) kbd { font-family: var(--core-tcg-font-mono); font-size: 11px; border: 1px solid currentColor; padding: 0 5px; border-radius: 2px; opacity: .85 }
+.core-tcg :focus-visible { outline: 2px solid var(--core-tcg-answer); outline-offset: 2px }
+.core-tcg [hidden] { display: none !important }
+
+/* ============================================================== 2 · LAYOUT */
+/* game = [ main | side ] ; main = turnbar + board ; board = [ tools | play ] */
+.core-tcg-l-game { position: relative; display: flex; gap: var(--core-tcg-gap); width: 100%; height: 100%; padding: var(--core-tcg-gap); background: var(--core-tcg-bg); overflow: hidden }
+.core-tcg-l-game[data-side="left"] { flex-direction: row-reverse }
+.core-tcg-l-main { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: var(--core-tcg-gap) }
+.core-tcg-l-board { flex: 1; min-height: 0; display: flex; gap: var(--core-tcg-gap) }
+.core-tcg-l-play { position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; padding: 12px 10px 10px; overflow: hidden;
+  container-type: size;
+  border: var(--core-tcg-stroke-strong) solid var(--core-tcg-line-strong); border-radius: var(--core-tcg-radius); background: var(--core-tcg-bg) }
+/* un côté de la table : chaque jeu y pose sa propre grille de zones */
+.core-tcg-l-seat { flex: 1 1 0; min-height: 0; display: grid; gap: var(--core-tcg-gap); grid-template-columns: auto minmax(0, 1fr) auto; align-items: stretch }
+.core-tcg-l-mid { flex: none; display: flex; align-items: center; justify-content: center; gap: var(--core-tcg-gap); min-height: 28px }
+
+/* ============================================================== 3 · MODULES */
+
+/* ---------------------------------------------------------------- barre du tour */
+.core-tcg-turnbar { flex: none; height: var(--core-tcg-turnbar-h); display: flex; align-items: center; gap: 14px; padding: 0 12px;
+  border: var(--core-tcg-stroke-strong) solid var(--core-tcg-line-strong); border-radius: var(--core-tcg-radius); background: var(--core-tcg-surface-1); font-family: var(--core-tcg-font-chrome) }
+.core-tcg-turnbar__n { font: 700 17px var(--core-tcg-font-display); letter-spacing: var(--core-tcg-track); color: var(--core-tcg-ink); white-space: nowrap }
+.core-tcg-turnbar__who { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 14px; white-space: nowrap }
+.core-tcg-turnbar__who::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--core-tcg-me) }
+.core-tcg-turnbar__who[data-seat="p2"]::before { background: var(--core-tcg-opp) }
+.core-tcg-turnbar__state { font-weight: 700; font-size: 12px; letter-spacing: var(--core-tcg-track); padding: 3px 8px; border: 1px solid var(--core-tcg-ask); border-radius: var(--core-tcg-radius); color: var(--core-tcg-ask); text-transform: var(--core-tcg-caps) }
+.core-tcg-turnbar__hint { margin-left: auto; font-weight: 600; font-size: 13px; color: var(--core-tcg-ink-dim); white-space: nowrap }
+.core-tcg-phases { display: flex; gap: 2px; margin: 0; padding: 0; list-style: none }
+.core-tcg-phase { font-weight: 600; font-size: 13px; letter-spacing: var(--core-tcg-track); padding: 5px 14px; border-radius: var(--core-tcg-radius); white-space: nowrap; background: var(--core-tcg-surface-3); color: var(--core-tcg-ink-dim);
+  clip-path: var(--core-tcg-phase-clip); transition: background-color calc(var(--core-tcg-t-band) * var(--core-tcg-speed)), color calc(var(--core-tcg-t-band) * var(--core-tcg-speed)) }
+.core-tcg-phase__step { font-weight: 600; display: none }
+.core-tcg-phase.is-on { background: var(--core-tcg-ask); color: var(--core-tcg-ask-ink) }
+.core-tcg-phase.is-on .core-tcg-phase__step { display: inline }
+.core-tcg-phase.is-done { color: var(--core-tcg-ink) }
+
+/* ---------------------------------------------------------------- barre d'outils */
+.core-tcg-tools { flex: none; width: var(--core-tcg-tools-w); display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 6px 0;
+  border: var(--core-tcg-stroke-strong) solid var(--core-tcg-line-strong); border-radius: var(--core-tcg-radius); background: var(--core-tcg-surface-1) }
+.core-tcg-tools--row { width: auto; height: var(--core-tcg-tools-w); flex-direction: row; padding: 0 6px }
+.core-tcg-tools__btn { position: relative; width: var(--core-tcg-tool); height: var(--core-tcg-tool); display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer;
+  border: var(--core-tcg-stroke) solid var(--core-tcg-line-strong); border-radius: var(--core-tcg-radius); background: var(--core-tcg-surface-1); color: var(--core-tcg-ink) }
+.core-tcg-tools__btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+.core-tcg-tools__btn:hover:not([disabled]) { background: var(--core-tcg-surface-3) }
+.core-tcg-tools__btn[aria-pressed="true"], .core-tcg-tools__btn[aria-expanded="true"] { background: var(--core-tcg-ask); color: var(--core-tcg-ask-ink); border-color: var(--core-tcg-ask) }
+.core-tcg-tools__btn[disabled] { opacity: .35; cursor: default }
+.core-tcg-tools__key { position: absolute; right: -1px; bottom: -1px; font: 500 9px/12px var(--core-tcg-font-mono); background: var(--core-tcg-ink); color: var(--core-tcg-bg); padding: 0 2px; border-radius: 2px }
+.core-tcg-tools__sep { width: 60%; height: 1px; background: var(--core-tcg-line) }
+.core-tcg-tools--row .core-tcg-tools__sep { width: 1px; height: 60% }
+.core-tcg-tools__label { margin-top: auto; font: 600 11px var(--core-tcg-font-chrome); color: var(--core-tcg-ink-dim) }
+.core-tcg-tools--row .core-tcg-tools__label { margin: 0 0 0 auto }
+
+/* ---------------------------------------------------------------- panneau latéral (event bar) */
+/* Des sections empilées : le journal en haut, ce qui se lit au milieu, la demande toujours en bas. */
+.core-tcg-side { flex: none; width: var(--core-tcg-side-w); display: flex; flex-direction: column; gap: 12px; padding: 12px 14px 0; overflow: hidden;
+  border: var(--core-tcg-stroke-strong) solid var(--core-tcg-line-strong); border-radius: var(--core-tcg-radius); background: var(--core-tcg-surface-1) }
+.core-tcg-side__view { display: flex; align-items: center; justify-content: space-between; gap: 8px; font: 700 11px var(--core-tcg-font-chrome); letter-spacing: var(--core-tcg-track); color: var(--core-tcg-ink-dim); text-transform: var(--core-tcg-caps) }
+.core-tcg-side__toggle { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 10px; cursor: pointer; white-space: nowrap; background: transparent;
+  border: var(--core-tcg-stroke) solid var(--core-tcg-line-strong); border-radius: var(--core-tcg-radius); font: 700 12px var(--core-tcg-font-chrome); letter-spacing: var(--core-tcg-track) }
+.core-tcg-side__toggle[aria-pressed="true"] { background: var(--core-tcg-ask); color: var(--core-tcg-ask-ink); border-color: var(--core-tcg-ask) }
+.core-tcg-side__sec { display: flex; flex-direction: column; gap: 6px; min-height: 0 }
+.core-tcg-side__sec--grow { flex: 1; overflow: auto }
+.core-tcg-side__sec--log { flex: 0 1 38%; }
+.core-tcg-side__head { display: flex; align-items: center; justify-content: space-between; gap: 8px }
+.core-tcg-side__title { font: 700 14px var(--core-tcg-font-chrome); letter-spacing: var(--core-tcg-track); color: var(--core-tcg-ink); text-transform: var(--core-tcg-caps) }
+.core-tcg-side__hint { font: 500 11px var(--core-tcg-font-mono); color: var(--core-tcg-ink-dim) }
+.core-tcg-side p { margin: 0; font-size: 13px; line-height: 1.45 }
+.core-tcg-side .core-tcg-side__mono, .core-tcg-side__mono { font: 500 12px/1.5 var(--core-tcg-font-mono); color: var(--core-tcg-ink-dim) }
+.core-tcg-side__mono.is-answer { color: var(--core-tcg-answer) }
+.core-tcg-side__big { display: flex; gap: 12px; align-items: flex-start }
+
+/* le journal : tour · qui · quoi */
+.core-tcg-log { list-style: none; margin: 0; padding: 0; overflow: auto; min-height: 0; scrollbar-width: thin }
+.core-tcg-log__item { display: grid; grid-template-columns: 26px 40px minmax(0, 1fr); gap: 6px; align-items: baseline; padding: 5px 0; border-top: 1px solid var(--core-tcg-line) }
+.core-tcg-log__turn { font: 500 11px var(--core-tcg-font-mono); color: var(--core-tcg-ink-dim) }
+.core-tcg-log__who { font: 700 13px var(--core-tcg-font-chrome); color: var(--core-tcg-me) }
+.core-tcg-log__who[data-seat="p2"] { color: var(--core-tcg-opp) }
+.core-tcg-log__what { font-size: 13px; line-height: 1.35 }
+.core-tcg-log__what.is-key { color: var(--core-tcg-ask) }
+.core-tcg-log__item:last-child .core-tcg-log__what { font-weight: 600 }
+.core-tcg-log__newturn { padding: 6px 0 2px; font: 700 11px var(--core-tcg-font-chrome); letter-spacing: var(--core-tcg-track); color: var(--core-tcg-ink-dim); text-transform: var(--core-tcg-caps); border-top: 1px solid var(--core-tcg-line-strong) }
+
+/* les gestes offerts : chacun dit s'il est possible et pourquoi */
+.core-tcg-acts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px }
+.core-tcg-act { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: var(--core-tcg-tool); padding: 6px 10px; text-align: left; cursor: pointer;
+  background: var(--core-tcg-surface-2); border: var(--core-tcg-stroke) solid var(--core-tcg-line); border-radius: var(--core-tcg-radius); color: var(--core-tcg-ink) }
+.core-tcg-act b { display: block; font: 700 15px/1.1 var(--core-tcg-font-chrome); letter-spacing: var(--core-tcg-track) }
+.core-tcg-act small { display: block; font-size: 12px; color: var(--core-tcg-ink-dim) }
+.core-tcg-act:hover:not([disabled]) { border-color: var(--core-tcg-answer) }
+.core-tcg-act[disabled] { cursor: default; opacity: .55 }
+
+/* la demande : toujours en bas, toujours de la couleur de la question */
+.core-tcg-ask { margin: auto -14px 0; padding: 14px; border-radius: 0 0 var(--core-tcg-radius) var(--core-tcg-radius); display: flex; flex-direction: column; gap: 10px; background: var(--core-tcg-ask); color: var(--core-tcg-ask-ink) }
+.core-tcg-ask .core-tcg-ask__q { font: 700 22px/1.1 var(--core-tcg-font-chrome) }
+.core-tcg-ask__why { font-size: 13px }
+.core-tcg-ask__rule { font: 500 11px var(--core-tcg-font-mono); border-bottom: 1px dashed currentColor }
+.core-tcg-ask__btns { display: flex; flex-direction: column; gap: 8px }
+.core-tcg-ask__btn { min-height: var(--core-tcg-tool); display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 14px; cursor: pointer;
+  font: 700 15px var(--core-tcg-font-chrome); letter-spacing: var(--core-tcg-track); text-transform: var(--core-tcg-caps);
+  background: transparent; color: var(--core-tcg-ask-ink); border: 2px solid var(--core-tcg-ask-ink); border-radius: var(--core-tcg-radius) }
+.core-tcg-ask__btn--primary { background: var(--core-tcg-ask-ink); color: var(--core-tcg-ask) }
+.core-tcg-ask__btn[disabled] { opacity: .45; cursor: default }
+.core-tcg-ask.is-waiting { background: var(--core-tcg-surface-3); color: var(--core-tcg-ink-dim) }
+
+/* ---------------------------------------------------------------- fenêtres */
+.core-tcg-modal { position: absolute; inset: 0; z-index: 20; display: none; align-items: center; justify-content: center; background: var(--core-tcg-veil) }
+.core-tcg-modal.is-open { display: flex }
+.core-tcg-modal__box { position: relative; width: min(520px, 92%); max-height: 90%; overflow: auto; padding: 20px 22px; background: var(--core-tcg-surface-1); color: var(--core-tcg-ink);
+  border: var(--core-tcg-stroke-strong) solid var(--core-tcg-line-strong); border-radius: var(--core-tcg-radius); box-shadow: 0 18px 50px rgba(0, 0, 0, .5) }
+.core-tcg-modal__box--wide { width: min(1000px, 94%) }
+.core-tcg-modal__box--detail { width: min(760px, 94%) }
+.core-tcg-modal__title { margin: 0 44px 4px 0; font: 700 22px var(--core-tcg-font-display); letter-spacing: var(--core-tcg-track); color: var(--core-tcg-ink); text-transform: var(--core-tcg-caps) }
+.core-tcg-modal__sub { margin: 0 0 14px; font-size: 13px; color: var(--core-tcg-ink-dim) }
+.core-tcg-modal__close { position: absolute; top: 8px; right: 8px; width: 36px; height: 36px; cursor: pointer; font-size: 22px; line-height: 1; background: transparent; border: var(--core-tcg-stroke) solid var(--core-tcg-line-strong); border-radius: var(--core-tcg-radius) }
+.core-tcg-modal__row { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 10px; padding: 6px 0; border-top: 1px solid var(--core-tcg-line); font-size: 13px }
+.core-tcg-modal__rule { font: 500 11px var(--core-tcg-font-mono); color: var(--core-tcg-ink-dim) }
+.core-tcg-modal__foot { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 16px }
+.core-tcg-grid { display: flex; flex-wrap: wrap; gap: 12px; padding: 6px 0 }
+
+.core-tcg-btn { min-height: var(--core-tcg-tool); padding: 0 16px; cursor: pointer; font: 700 14px var(--core-tcg-font-chrome); letter-spacing: var(--core-tcg-track); text-transform: var(--core-tcg-caps);
+  background: transparent; border: var(--core-tcg-stroke) solid var(--core-tcg-line-strong); border-radius: var(--core-tcg-radius) }
+.core-tcg-btn--primary { background: var(--core-tcg-ask); color: var(--core-tcg-ask-ink); border-color: var(--core-tcg-ask) }
+.core-tcg-btn:disabled { opacity: .4; cursor: not-allowed }
+.core-tcg-tabs { display: flex; gap: 4px; margin-bottom: 12px }
+.core-tcg-tab { min-height: 36px; padding: 0 12px; cursor: pointer; font: 700 13px var(--core-tcg-font-chrome); background: var(--core-tcg-surface-2); border: var(--core-tcg-stroke) solid var(--core-tcg-line); border-radius: var(--core-tcg-radius) }
+.core-tcg-tab[aria-selected="true"] { background: var(--core-tcg-ask); color: var(--core-tcg-ask-ink); border-color: var(--core-tcg-ask) }
+
+/* détail d'une carte */
+.core-tcg-detail { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 22px }
+.core-tcg-detail__name { margin: 0; font: 700 26px/1.1 var(--core-tcg-font-chrome) }
+.core-tcg-detail__type { margin: 2px 0 12px; font: 600 13px var(--core-tcg-font-chrome); letter-spacing: var(--core-tcg-track); color: var(--core-tcg-ink-dim); text-transform: var(--core-tcg-caps) }
+.core-tcg-detail__text { margin: 0 0 10px; font-size: 14px; line-height: 1.5 }
+.core-tcg-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 6px; margin-bottom: 12px }
+.core-tcg-stat { padding: 6px 8px; background: var(--core-tcg-surface-2); border: var(--core-tcg-stroke) solid var(--core-tcg-line); border-radius: var(--core-tcg-radius) }
+.core-tcg-stat small { display: block; font: 600 11px var(--core-tcg-font-chrome); letter-spacing: var(--core-tcg-track); text-transform: var(--core-tcg-caps); color: var(--core-tcg-ink-dim) }
+.core-tcg-stat b { font: 700 22px/1.1 var(--core-tcg-font-chrome) }
+.core-tcg-stat span { display: block; font-size: 11px; color: var(--core-tcg-ink-dim) }
+.core-tcg-stat.is-changed b { color: var(--core-tcg-answer) }
+.core-tcg-kws { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px }
+.core-tcg-kws li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: baseline }
+.core-tcg-kw { display: inline-block; font: 700 12px var(--core-tcg-font-chrome); letter-spacing: var(--core-tcg-track); padding: 1px 6px; background: var(--core-tcg-ask); color: var(--core-tcg-ask-ink) }
+
+/* ---------------------------------------------------------------- cartes */
+/* --_h / --_w : le gabarit, recalculé sur chaque pièce à partir de --core-tcg-card-h */
+.core-tcg-card, .core-tcg-spot, .core-tcg-hcard, .core-tcg-pile, .core-tcg-pile__empty {
+  --_h: var(--core-tcg-card-h); --_w: calc(var(--core-tcg-card-h) * var(--core-tcg-card-ratio)) }
+.core-tcg-card { --_c: var(--core-tcg-c-neutral); --_c-ink: #fff; position: relative; flex: none; width: var(--_w); height: var(--_h); overflow: hidden;
+  display: flex; flex-direction: column; font-size: calc(var(--_h) * .1); cursor: pointer;
+  background: var(--core-tcg-card-bg); color: var(--core-tcg-card-ink); border: var(--core-tcg-stroke) solid var(--_c); border-radius: var(--core-tcg-radius-card);
+  transition: box-shadow .15s }
+.core-tcg-card[data-color="red"]    { --_c: var(--core-tcg-c-red) }
+.core-tcg-card[data-color="blue"]   { --_c: var(--core-tcg-c-blue) }
+.core-tcg-card[data-color="green"]  { --_c: var(--core-tcg-c-green) }
+.core-tcg-card[data-color="yellow"] { --_c: var(--core-tcg-c-yellow); --_c-ink: #0B0D12 }
+.core-tcg-card[data-color="purple"] { --_c: var(--core-tcg-c-purple) }
+.core-tcg-card__head { flex: none; display: flex; align-items: center; gap: .3em; padding: .3em; height: 2.2em; background: linear-gradient(90deg, color-mix(in srgb, var(--_c) 35%, transparent), transparent) }
+.core-tcg-card__cost { flex: none; width: 1.75em; height: 1.75em; display: flex; align-items: center; justify-content: center; font: 700 1.25em/1 var(--core-tcg-font-chrome); background: var(--_c); color: var(--_c-ink); border-radius: 50% }
+.core-tcg-card__type { font: 700 .8em var(--core-tcg-font-chrome); letter-spacing: var(--core-tcg-track); text-transform: uppercase; white-space: nowrap; overflow: hidden }
+.core-tcg-card__art { flex: 1; min-height: 0; margin: 0 .3em; display: flex; align-items: center; justify-content: center; font: 700 3.2em var(--core-tcg-font-chrome);
+  color: color-mix(in srgb, var(--_c) 75%, var(--core-tcg-card-ink)); background: color-mix(in srgb, var(--_c) 18%, var(--core-tcg-card-bg)); border: 1px solid color-mix(in srgb, var(--_c) 40%, transparent) }
+.core-tcg-card__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none }
+.core-tcg-card__foot { flex: none; display: flex; align-items: center; gap: .3em; padding: .25em .3em .3em; min-height: 2.1em }
+.core-tcg-card__name { flex: 1; min-width: 0; font: 600 .9em/1.1 var(--core-tcg-font-chrome); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.core-tcg-card__power { flex: none; min-width: 1.7em; text-align: center; font: 700 1.25em/1.2 var(--core-tcg-font-chrome); font-variant-numeric: tabular-nums; padding: 0 .2em; background: var(--core-tcg-ask); color: var(--core-tcg-ask-ink) }
+.core-tcg-card__power.is-up { background: var(--core-tcg-answer); color: var(--core-tcg-answer-ink) }
+.core-tcg-card__power.is-up::after { content: "▲"; font-size: .55em; vertical-align: top; margin-left: 1px }
+.core-tcg-card__power.is-down { background: var(--core-tcg-ink); color: var(--core-tcg-bg) }
+.core-tcg-card__power.is-down::after { content: "▼"; font-size: .55em; vertical-align: top; margin-left: 1px }
+.core-tcg-card:hover { box-shadow: 0 0 0 1px var(--core-tcg-ink) }
+.core-tcg-card.has-img { border: 0; background: #000 }
+.core-tcg-card.has-img .core-tcg-card__power { position: absolute; z-index: 2; right: 3.5%; bottom: 3.2%; min-width: 20%; padding: 0 }
+/* tailles */
+.core-tcg-card--s  { --core-tcg-card-h: 78px }
+.core-tcg-card--l  { --core-tcg-card-h: 209px; cursor: default }
+.core-tcg-card--xl { --core-tcg-card-h: 279px; cursor: default }
+
+/* l'emplacement d'une carte en jeu : il porte la rotation et les marques */
+.core-tcg-spot { position: relative; flex: none; display: flex; align-items: center; justify-content: center; width: var(--_w); min-height: var(--_h);
+  transition: width calc(var(--core-tcg-t-rest) * var(--core-tcg-speed)) var(--core-tcg-ease) }
+.core-tcg-spot > .core-tcg-card { transition: transform calc(var(--core-tcg-t-rest) * var(--core-tcg-speed)) var(--core-tcg-ease), filter calc(var(--core-tcg-t-rest) * var(--core-tcg-speed)), box-shadow .15s }
+.core-tcg-marks { position: absolute; left: 50%; top: -9px; z-index: 4; transform: translateX(-50%); display: flex; gap: 2px; pointer-events: none }
+.core-tcg-l-seat--top .core-tcg-marks { top: auto; bottom: -9px }
+.core-tcg-mark { font: 700 10px/1 var(--core-tcg-font-chrome); letter-spacing: var(--core-tcg-track); padding: 2px 5px; border-radius: calc(var(--core-tcg-radius) / 2); white-space: nowrap; text-transform: var(--core-tcg-caps);
+  background: var(--core-tcg-surface-3); border: 1px solid var(--core-tcg-ink-dim); color: var(--core-tcg-ink) }
+.core-tcg-mark--warn   { background: var(--core-tcg-warn); border-color: var(--core-tcg-warn); color: #0B0D12 }
+.core-tcg-mark--answer { background: var(--core-tcg-answer); border-color: var(--core-tcg-answer); color: var(--core-tcg-answer-ink) }
+.core-tcg-mark--ask    { background: var(--core-tcg-ask); border-color: var(--core-tcg-ask); color: var(--core-tcg-ask-ink) }
+.core-tcg-mark--me     { background: var(--core-tcg-me); border-color: var(--core-tcg-me); color: var(--core-tcg-seat-ink) }
+.core-tcg-mark--opp    { background: var(--core-tcg-opp); border-color: var(--core-tcg-opp); color: var(--core-tcg-seat-ink) }
+.core-tcg-mark--wait   { border-style: dashed; color: var(--core-tcg-ask); border-color: var(--core-tcg-ask) }
+
+/* ---------------------------------------------------------------- zones, piles */
+.core-tcg-zone { position: relative; min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 8px;
+  border: var(--core-tcg-stroke) solid var(--core-tcg-line); border-radius: var(--core-tcg-radius); background: color-mix(in srgb, var(--core-tcg-surface-1) 60%, transparent) }
+.core-tcg-zone--field { flex-wrap: wrap; align-content: center; gap: 10px }
+/* le nom d'une zone : par défaut un simple libellé dans son coin ; un thème peut en faire un cartouche */
+.core-tcg-tag { position: absolute; left: 10px; top: 7px; z-index: 3; font: 600 11px/1 var(--core-tcg-font-chrome); letter-spacing: var(--core-tcg-track); text-transform: var(--core-tcg-caps); white-space: nowrap; color: var(--core-tcg-ink-dim) }
+.core-tcg-l-seat--top .core-tcg-tag { top: auto; bottom: 7px }
+.core-tcg-l-game[data-labels="hidden"] .core-tcg-tag { display: none }
+.core-tcg-count { position: absolute; right: 4px; bottom: 4px; z-index: 2; font: 500 12px var(--core-tcg-font-mono); font-variant-numeric: tabular-nums; padding: 1px 6px; background: var(--core-tcg-surface-3); border: 1px solid var(--core-tcg-line-strong); color: var(--core-tcg-ink) }
+.core-tcg-l-seat--top .core-tcg-count { bottom: auto; top: 4px }
+.core-tcg-pile { position: relative; display: flex; align-items: center; justify-content: center; min-width: var(--_w); min-height: var(--_h) }
+.core-tcg-pile > .core-tcg-card { box-shadow: var(--core-tcg-shadow-pile) }
+.core-tcg-pile > .core-tcg-card + .core-tcg-card { position: absolute }
+.core-tcg-pile__empty { width: var(--_w); height: var(--_h); display: flex; align-items: center; justify-content: center; text-align: center; padding: 4px;
+  border: 1px dashed var(--core-tcg-line-strong); border-radius: var(--core-tcg-radius-card); font: 600 11px var(--core-tcg-font-chrome); color: var(--core-tcg-ink-dim) }
+.core-tcg-pile:has(> .core-tcg-card) > .core-tcg-pile__empty { display: none }
+
+/* ---------------------------------------------------------------- mains */
+/* Les mains passent AU-DESSUS du plateau, en éventail. --n : nombre de cartes, --i : rang (core-tcg.js les tient à jour). */
+.core-tcg-hand { position: absolute; left: 0; right: 0; bottom: 0; height: 0; z-index: 8; pointer-events: none; transition: transform .25s ease }
+.core-tcg-hand--top { bottom: auto; top: 0 }
+.core-tcg-hcard { --o: calc(var(--i, 0) - (var(--n, 1) - 1) / 2); --lift: 0px; position: absolute; left: 50%; bottom: calc(var(--_h) * -.36); pointer-events: auto; transform-origin: 50% 140%;
+  transform: translateX(calc(-50% + var(--o) * var(--_w) * .78)) translateY(calc(var(--o) * var(--o) * 4px + var(--lift))) rotate(calc(var(--o) * 4deg));
+  transition: transform .15s ease, filter .15s }
+.core-tcg-hcard > .core-tcg-card { box-shadow: var(--core-tcg-shadow-lift) }
+.core-tcg-hcard:hover, .core-tcg-hcard:focus-within { --lift: calc(var(--_h) * -.36); z-index: 4 }
+.core-tcg-hcard.is-answer { --lift: calc(var(--_h) * -.09) }
+.core-tcg-hcard.is-answer:hover { --lift: calc(var(--_h) * -.36) }
+.core-tcg-hand--top .core-tcg-hcard { --core-tcg-card-h: var(--core-tcg-card-h-opp, 78px); bottom: auto; top: calc(var(--_h) * -.45); transform-origin: 50% 50%;
+  transform: translateX(calc(-50% + var(--o) * var(--_w) * .7)) translateY(calc(var(--o) * var(--o) * -3px)) rotate(calc(180deg - var(--o) * 5deg)) }
+.core-tcg-hcard__why { position: absolute; left: 50%; top: -10px; transform: translateX(-50%); z-index: 3; white-space: nowrap; font: 700 10px/1 var(--core-tcg-font-chrome); padding: 2px 5px; background: var(--core-tcg-surface-3); border: 1px solid var(--core-tcg-ink-dim); color: var(--core-tcg-ink) }
+.core-tcg-handbar { position: absolute; z-index: 9; font: 600 12px var(--core-tcg-font-chrome); color: var(--core-tcg-ink-dim); background: var(--core-tcg-bg); padding: 1px 8px; border: 1px solid var(--core-tcg-line) }
+.core-tcg-handbar b { color: var(--core-tcg-ink) }
+.core-tcg-handbar--top { right: 10px; top: 4px }
+.core-tcg-handbar--bottom { left: 10px; bottom: 6px }
+.core-tcg-l-game[data-hands="hidden"] .core-tcg-hand:not(.core-tcg-hand--top) { transform: translateY(calc(var(--core-tcg-card-h) * .5)) }
+.core-tcg-l-game[data-hands="hidden"] .core-tcg-hand--top { transform: translateY(-40px) }
+
+/* ============================================================== 4 · ÉTATS */
+/* face cachée : la même pièce, son dos */
+.core-tcg-card.is-facedown { background: var(--core-tcg-back) center / cover; border-color: var(--core-tcg-line-strong) }
+.core-tcg-card.is-facedown > * { display: none }
+/* reposée (spent, exhausted, rested) — la rotation EST l'état */
+.core-tcg-spot.is-rested { width: var(--_h) }
+.core-tcg-spot.is-rested > .core-tcg-card { transform: rotate(90deg); filter: saturate(.55) brightness(.8) }
+.core-tcg-l-seat--top .core-tcg-spot.is-rested > .core-tcg-card { transform: rotate(-90deg) }
+/* lecture d'un coup en cours */
+.core-tcg-card.is-attacker { box-shadow: 0 0 0 2px var(--core-tcg-opp), 0 0 14px color-mix(in srgb, var(--core-tcg-opp) 55%, transparent) }
+.core-tcg-l-seat--bottom .core-tcg-card.is-attacker { box-shadow: 0 0 0 2px var(--core-tcg-me), 0 0 14px color-mix(in srgb, var(--core-tcg-me) 55%, transparent) }
+.core-tcg-card.is-target, .core-tcg-zone.is-target { outline: 2px dashed var(--core-tcg-ask); outline-offset: 3px }
+/* ce qui répond à la demande ouverte, ce qui ne répond pas */
+.core-tcg-card.is-answer, .core-tcg-hcard.is-answer > .core-tcg-card, .core-tcg-zone.is-answer { outline: 2px solid var(--core-tcg-answer); outline-offset: 3px; box-shadow: 0 0 14px color-mix(in srgb, var(--core-tcg-answer) 45%, transparent) }
+.core-tcg-card.is-off, .core-tcg-hcard.is-off { filter: grayscale(.7) brightness(.55) }
+/* offre et choix (core-tcg.js : offer, pick) */
+.is-offer { outline: 2px dashed var(--core-tcg-answer); outline-offset: 3px; cursor: pointer }
+.is-offer:hover { outline-style: solid }
+.is-picked { outline: 3px solid var(--core-tcg-ask); outline-offset: 3px }
+.core-tcg-card.is-held { box-shadow: var(--core-tcg-shadow-lift); z-index: 5 }
+.core-tcg-l-game.is-busy { cursor: progress }
+.is-refused { animation: core-tcg-refuse calc(var(--core-tcg-t-shake) * var(--core-tcg-speed) / 2) 2 }
+@keyframes core-tcg-refuse { 0%, 100% { translate: 0 } 25% { translate: -5px } 75% { translate: 5px } }
+
+/* ============================================================== 5 · MOUVEMENT (pièces éphémères) */
+/* la couche des pièces en vol : au-dessus de tout, posée sur la racine .core-tcg et mesurée depuis son coin */
+.core-tcg-fx-layer { position: absolute; inset: 0; z-index: 60; pointer-events: none; overflow: hidden }
+.core-tcg-fx-ghost { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; filter: drop-shadow(0 12px 16px rgba(0, 0, 0, .55)) }
+.core-tcg-fx-ghost > .core-tcg-card { position: relative; transform: none !important; margin: 0 !important }
+/* étiquette qui dit pourquoi une pièce est montrée */
+.core-tcg-fx-say { position: absolute; z-index: 5; transform: translate(-50%, -100%); padding: 2px 10px; white-space: nowrap; font: 700 14px var(--core-tcg-font-chrome); letter-spacing: var(--core-tcg-track); text-transform: var(--core-tcg-caps);
+  background: var(--core-tcg-bg); color: var(--core-tcg-glow); border: 1px solid var(--core-tcg-glow) }
+/* illumination : un effet s'active */
+.core-tcg-fx-ring { position: absolute; border: 2px solid var(--core-tcg-glow); border-radius: calc(var(--core-tcg-radius-card) + 2px); box-shadow: 0 0 12px color-mix(in srgb, var(--core-tcg-glow) 55%, transparent) }
+/* flèche d'attaque ou de ciblage : la couleur du joueur qui agit */
+.core-tcg-fx-arrow { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; --_a: var(--core-tcg-me) }
+.core-tcg-fx-arrow[data-seat="p2"] { --_a: var(--core-tcg-opp) }
+.core-tcg-fx-arrow path { fill: none; stroke: var(--_a); stroke-width: 4; stroke-linecap: round }
+.core-tcg-fx-arrow path.core-tcg-fx-arrow__halo { stroke: var(--core-tcg-bg); stroke-width: 9 }
+.core-tcg-fx-arrow polygon { fill: var(--_a); stroke: var(--core-tcg-bg); stroke-width: 1.5 }
+/* choc : les deux valeurs face à face */
+.core-tcg-fx-clash { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 10px; padding: 6px 12px; background: var(--core-tcg-bg); border: var(--core-tcg-stroke-strong) solid var(--core-tcg-line-strong); font-family: var(--core-tcg-font-chrome) }
+.core-tcg-fx-clash b { min-width: 2ch; text-align: center; font: 700 30px/1 var(--core-tcg-font-chrome); font-variant-numeric: tabular-nums; color: var(--core-tcg-ink) }
+.core-tcg-fx-clash b[data-seat="p1"] { color: var(--core-tcg-me) }
+.core-tcg-fx-clash b[data-seat="p2"] { color: var(--core-tcg-opp) }
+.core-tcg-fx-clash b.is-lost { opacity: .4; text-decoration: line-through }
+.core-tcg-fx-clash i { font: 700 12px var(--core-tcg-font-chrome); font-style: normal; letter-spacing: var(--core-tcg-track); color: var(--core-tcg-ink-dim) }
+/* tampon d'une destruction */
+.core-tcg-fx-stamp { position: absolute; transform: translate(-50%, -50%) rotate(-12deg); padding: 2px 10px; font: 700 20px/1.1 var(--core-tcg-font-display); letter-spacing: var(--core-tcg-track); text-transform: uppercase;
+  color: var(--core-tcg-opp); border: 3px solid var(--core-tcg-opp); background: color-mix(in srgb, var(--core-tcg-bg) 80%, transparent) }
+/* delta d'une valeur */
+.core-tcg-fx-delta { position: absolute; transform: translate(-50%, -50%); font: 700 18px/1 var(--core-tcg-font-chrome); padding: 1px 6px; background: var(--core-tcg-answer); color: var(--core-tcg-answer-ink) }
+.core-tcg-fx-delta.is-down { background: var(--core-tcg-ink); color: var(--core-tcg-bg) }
+/* bannière : un temps fort de la partie (début de tour, victoire) */
+.core-tcg-fx-banner { position: absolute; left: 0; right: 0; top: 50%; z-index: 15; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px 0; pointer-events: none;
+  background: var(--core-tcg-ask); color: var(--core-tcg-ask-ink) }
+.core-tcg-fx-banner b { font: 700 34px/1 var(--core-tcg-font-display); letter-spacing: var(--core-tcg-track); text-transform: var(--core-tcg-caps) }
+.core-tcg-fx-banner span { font: 600 14px var(--core-tcg-font-chrome); letter-spacing: var(--core-tcg-track) }
+.core-tcg-fx-banner[data-seat="p2"] { background: var(--core-tcg-opp); color: var(--core-tcg-seat-ink) }
+/* bulle de refus : pourquoi le geste n'est pas possible */
+.core-tcg-fx-bubble { position: absolute; transform: translate(-50%, -100%); max-width: 260px; padding: 6px 10px; font: 600 13px/1.3 var(--core-tcg-font-body); background: var(--core-tcg-ink); color: var(--core-tcg-bg); border-radius: var(--core-tcg-radius); box-shadow: var(--core-tcg-shadow-lift) }
+.core-tcg-fx-bubble::after { content: ""; position: absolute; left: 50%; top: 100%; margin-left: -6px; border: 6px solid transparent; border-top-color: var(--core-tcg-ink) }
+/* deux dos qui se croisent pendant un mélange */
+.core-tcg-fx-shuffle { position: absolute; inset: 0; margin: auto }

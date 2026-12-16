@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>core-tcg — documentation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Barlow+Condensed:wght@600;800&family=Barlow+Semi+Condensed:wght@600;700&family=Cinzel:wght@700&family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@500&family=Orbitron:wght@600;700&family=Rajdhani:wght@500;600;700&display=swap">
+<!-- build:css core-tcg.css -->
+<!-- build:css core-tcg-themes.css -->
+<style>
+/* ------------------------------------------------------------ la page de documentation (hors socle) */
+:root { --k-bg: #14161B; --k-panel: #1C1F26; --k-line: #30343D; --k-ink: #E7E9ED; --k-dim: #A2A8B3; --k-accent: #7CC4FF; color-scheme: dark }
+* { box-sizing: border-box }
+html { scroll-behavior: smooth; scroll-padding-top: 76px }
+body { margin: 0; background: var(--k-bg); color: var(--k-ink); font: 15px/1.55 Inter, system-ui, sans-serif }
+a { color: var(--k-accent) }
+.k-top { position: sticky; top: 0; z-index: 50; background: rgba(20, 22, 27, .95); backdrop-filter: blur(6px); border-bottom: 1px solid var(--k-line) }
+.k-top__in { max-width: 1500px; margin: 0 auto; padding: 10px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px }
+.k-brand { font: 700 18px/1 "JetBrains Mono", ui-monospace, monospace }
+.k-brand small { font-weight: 500; color: var(--k-dim); margin-left: 6px }
+.k-top a.k-link { color: var(--k-dim); text-decoration: none; font-size: 13px; padding: 6px 0 }
+.k-top a.k-link:hover { color: var(--k-ink) }
+.k-ctl { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; font-size: 13px; color: var(--k-dim) }
+.k-seg { display: inline-flex; border: 1px solid var(--k-line); border-radius: 6px; overflow: hidden }
+.k-seg button { min-height: 34px; padding: 0 12px; background: transparent; color: var(--k-dim); border: 0; border-left: 1px solid var(--k-line); font: 600 13px Inter, system-ui, sans-serif; cursor: pointer }
+.k-seg button:first-child { border-left: 0 }
+.k-seg button[aria-pressed="true"] { background: var(--k-ink); color: var(--k-bg) }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--k-accent); outline-offset: 2px }
+.k-page { max-width: 1500px; margin: 0 auto; padding: 0 24px 100px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px }
+@media (max-width: 980px) { .k-page { grid-template-columns: minmax(0, 1fr) } .k-side { display: none } }
+.k-side { position: sticky; top: 64px; align-self: start; max-height: calc(100vh - 76px); overflow: auto; padding: 22px 0 30px; font-size: 13.5px; scrollbar-width: thin }
+.k-side b { display: block; margin: 16px 0 4px; font-size: 12px; color: var(--k-dim); font-weight: 600 }
+.k-side b:first-child { margin-top: 0 }
+.k-side a { display: block; padding: 3px 10px; margin-left: -10px; border-radius: 4px; color: var(--k-ink); text-decoration: none; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12.5px }
+.k-side a:hover { background: var(--k-panel) }
+h1 { font-size: 32px; line-height: 1.15; margin: 40px 0 10px; letter-spacing: -.02em }
+h2 { font-size: 24px; margin: 70px 0 4px; letter-spacing: -.01em; padding-top: 8px; border-top: 1px solid var(--k-line) }
+h3 { font: 700 19px "JetBrains Mono", ui-monospace, monospace; margin: 46px 0 6px }
+h3 small { font: 500 13px Inter, system-ui, sans-serif; color: var(--k-dim); margin-left: 10px }
+p { margin: 0 0 12px; max-width: 80ch }
+.k-lead { font-size: 17px; color: var(--k-dim) }
+code, pre { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12.5px }
+:not(pre) > code { background: var(--k-panel); border: 1px solid var(--k-line); border-radius: 4px; padding: 1px 5px }
+kbd { font: 500 11px "JetBrains Mono", ui-monospace, monospace; border: 1px solid var(--k-dim); border-radius: 3px; padding: 0 5px }
+.k-sig { margin: 0 0 10px; padding: 8px 12px; background: var(--k-panel); border-left: 3px solid var(--k-accent); border-radius: 0 4px 4px 0; overflow-x: auto; white-space: nowrap }
+.k-opts { margin: 0 0 12px; padding: 0; list-style: none; font-size: 13.5px; color: var(--k-dim) }
+.k-opts li { padding: 2px 0 }
+.k-opts code { color: var(--k-ink) }
+/* un exemple : la vue, sa barre, puis HTML et JS */
+.k-ex { border: 1px solid var(--k-line); border-radius: 8px; overflow: hidden; margin: 12px 0 0 }
+.k-view { position: relative; overflow: hidden; background: var(--core-tcg-bg) }
+.k-view > .core-tcg-l-play { height: 250px; border: 0; border-radius: 0 }
+.k-view.has-hand > .core-tcg-l-play { height: 340px }
+.k-view.has-two > .core-tcg-l-play { height: 400px }
+.k-view.is-bare { padding: 18px; min-height: 120px; display: flex; gap: 16px; align-items: stretch }
+.k-view.is-bare.is-tall { height: 340px }
+.k-view { --core-tcg-card-h: 108px; --core-tcg-card-h-opp: 80px }
+.k-view .core-tcg-l-seat { display: flex }
+.k-view .core-tcg-zone--field { flex: 1 }
+.k-view .core-tcg-zone:has(> .core-tcg-pile) { flex: none; width: 122px }
+.k-view.has-hand .core-tcg-l-seat--bottom { margin-bottom: 74px }
+.k-view.has-top .core-tcg-l-seat--top, .k-view.has-top .core-tcg-l-seat:first-of-type { margin-top: 44px }
+.k-view .core-tcg-side { width: 340px; max-width: 100% }
+.k-bar { display: flex; align-items: center; gap: 12px; padding: 8px 12px; background: var(--k-panel); border-top: 1px solid var(--k-line); border-bottom: 1px solid var(--k-line) }
+.k-run { min-height: 36px; padding: 0 16px; background: var(--k-ink); color: var(--k-bg); border: 0; border-radius: 6px; font: 700 13px Inter, system-ui, sans-serif; cursor: pointer }
+.k-run:disabled { opacity: .5; cursor: progress }
+.k-reset { min-height: 36px; padding: 0 12px; background: transparent; color: var(--k-ink); border: 1px solid var(--k-line); border-radius: 6px; font: 600 13px Inter, system-ui, sans-serif; cursor: pointer }
+.k-msg { font-size: 13px; color: var(--k-dim); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.k-msg.is-err { color: #FF8A8A }
+.k-code { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) }
+@media (max-width: 1200px) { .k-code { grid-template-columns: minmax(0, 1fr) } }
+.k-pane { position: relative; min-width: 0; background: #0E1014 }
+.k-pane + .k-pane { border-left: 1px solid var(--k-line) }
+.k-pane > span { position: absolute; top: 8px; left: 14px; font: 600 11px Inter, system-ui, sans-serif; color: var(--k-dim) }
+.k-pane > button { position: absolute; top: 5px; right: 8px; min-height: 26px; padding: 0 9px; background: var(--k-panel); color: var(--k-dim); border: 1px solid var(--k-line); border-radius: 4px; font: 600 11px Inter, system-ui, sans-serif; cursor: pointer }
+.k-pane > button:hover { color: var(--k-ink) }
+.k-pane pre { margin: 0; padding: 34px 14px 14px; max-height: 330px; overflow: auto; line-height: 1.55; color: #C9D1DC; tab-size: 2; scrollbar-width: thin }
+.k-note { margin: 14px 0; padding: 12px 16px; background: var(--k-panel); border: 1px solid var(--k-line); border-radius: 8px; font-size: 14px }
+.k-note pre { margin: 8px 0 0; padding: 10px 12px; background: #0E1014; border-radius: 6px; overflow: auto; color: #C9D1DC }
+</style>
+</head>
+<body>
+
+<div class="k-top"><div class="k-top__in">
+  <span class="k-brand">core-tcg<small>v0.3 · documentation</small></span>
+  <a class="k-link" href="core-tcg-kit.html">Plateau d'épreuve</a>
+  <div class="k-ctl">
+    <span>Thème</span>
+    <div class="k-seg" id="ctl-theme" role="group" aria-label="Thème">
+      <button type="button" data-theme="base" aria-pressed="true">Neutre</button>
+      <button type="button" data-theme="night" aria-pressed="false">Night City</button>
+      <button type="button" data-theme="gold" aria-pressed="false">Rift Gold</button>
+      <button type="button" data-theme="ink" aria-pressed="false">Ink Panel</button>
+    </div>
+    <span>Vitesse</span>
+    <div class="k-seg" id="ctl-speed" role="group" aria-label="Vitesse des animations">
+      <button type="button" data-speed="0.5" aria-pressed="false">×0,5</button>
+      <button type="button" data-speed="1" aria-pressed="true">×1</button>
+      <button type="button" data-speed="2" aria-pressed="false">×2</button>
+    </div>
+    <div class="k-seg"><button type="button" id="ctl-reduced" aria-pressed="false">Mouvement réduit</button></div>
+  </div>
+</div></div>
+
+<div class="k-page">
+  <nav class="k-side" id="nav" aria-label="Sommaire"></nav>
+  <main>
+    <h1>Documentation de core-tcg</h1>
+    <p class="k-lead">Un exemple par élément : la vue à tester, le HTML qu'elle contient, le JS qui la pilote. Le bouton « Jouer » exécute exactement le code affiché, sur exactement le balisage affiché.</p>
+    <div class="k-note">
+      <b>Conventions des exemples.</b> Chaque vue est posée dans une racine <code>&lt;div class="core-tcg"&gt;</code> et, sauf mention contraire, dans une surface de jeu <code>&lt;div class="core-tcg-l-play"&gt;</code> ; le HTML affiché est ce qu'elle contient. Le JS suppose deux raccourcis, et s'écrit dans une fonction <code>async</code> :
+<pre>const $  = (s) => document.querySelector(s);
+const $$ = (s) => [...document.querySelectorAll(s)];</pre>
+      Une carte qui entre en jeu a besoin de sa face. En production c'est une chaîne HTML servie ; ici un <code>&lt;template&gt;</code> la porte, lu par <code>CoreTcg.fromTemplate()</code>. Les compteurs (<code>count</code>) sont toujours des valeurs données, jamais calculées par le socle.
+    </div>
+    <div id="docs"></div>
+  </main>
+</div>
+
+<!-- build:js core-tcg.js -->
+<script>
+(function () {
+  'use strict';
+  var A = CoreTcg;
+
+  /* ------------------------------------------------------------ petits bâtisseurs de balisage (pour écrire les exemples) */
+  var COL = { Sentinelle: ['blue', 3, 4], Vigie: ['blue', 2, 3], Forgeron: ['yellow', 2, 3], 'Éclaireur': ['green', 1, 2], Oracle: ['purple', 4, 5], Colosse: ['red', 6, 8], Brute: ['red', 3, 3], 'Archère': ['green', 2, 2] };
+  function ind(s, n) { var p = new Array(n + 1).join('  '); return s.split('\n').map(function (l) { return l ? p + l : l; }).join('\n'); }
+  function card(name, o) {
+    o = o || {}; var c = COL[name];
+    return '<div class="core-tcg-card' + (o.cls ? ' ' + o.cls : '') + '"' + (o.id ? ' id="' + o.id + '"' : '') + ' data-color="' + c[0] + '">\n' +
+      '  <div class="core-tcg-card__head"><span class="core-tcg-card__cost">' + c[1] + '</span><span class="core-tcg-card__type">Unité</span></div>\n' +
+      '  <div class="core-tcg-card__art">' + name.charAt(0) + '</div>\n' +
+      '  <div class="core-tcg-card__foot"><span class="core-tcg-card__name">' + name + '</span><span class="core-tcg-card__power">' + (o.power != null ? o.power : c[2]) + '</span></div>\n' +
+      '</div>';
+  }
+  var DOWN = '<div class="core-tcg-card is-facedown"></div>';
+  function down(id) { return '<div class="core-tcg-card is-facedown"' + (id ? ' id="' + id + '"' : '') + '></div>'; }
+  function spot(inner, o) { o = o || {}; return '<div class="core-tcg-spot' + (o.rested ? ' is-rested' : '') + '"' + (o.id ? ' id="' + o.id + '"' : '') + '>\n' + ind(inner, 1) + '\n</div>'; }
+  function pile(id, label, n, top) {
+    return '<div class="core-tcg-zone">\n  <span class="core-tcg-tag">' + label + '</span>\n  <div class="core-tcg-pile" id="' + id + '">' + (top === 'empty' ? '<div class="core-tcg-pile__empty">Vide</div>' : DOWN) + '</div>\n  <span class="core-tcg-count">' + n + '</span>\n</div>';
+  }
+  function field(id, label, inner, cls) { return '<div class="core-tcg-zone core-tcg-zone--field' + (cls ? ' ' + cls : '') + '" id="' + id + '">\n  <span class="core-tcg-tag">' + label + '</span>' + (inner ? '\n' + ind(inner, 1) : '') + '\n</div>'; }
+  function seat(parts, top) { return '<section class="core-tcg-l-seat core-tcg-l-seat--' + (top ? 'top' : 'bottom') + '" data-seat="' + (top ? 'p2' : 'p1') + '">\n' + ind(parts.join('\n'), 1) + '\n</section>'; }
+  function hcard(inner, cls) { return '<div class="core-tcg-hcard' + (cls ? ' ' + cls : '') + '" role="listitem">\n' + ind(inner, 1) + '\n</div>'; }
+  function hand(id, cards, top) { return '<div class="core-tcg-hand' + (top ? ' core-tcg-hand--top' : '') + '" id="' + id + '" role="list">' + (cards.length ? '\n' + ind(cards.join('\n'), 1) + '\n' : '') + '</div>'; }
+  function tpl(id, cards) { return '<template id="' + id + '">\n' + ind(cards.join('\n'), 1) + '\n</template>'; }
+  function j() { return Array.prototype.slice.call(arguments).join('\n\n'); }
+
+  /* ------------------------------------------------------------ les exemples */
+  var D = [];
+  function group(t, d) { D.push({ group: t, d: d }); }
+  function ex(o) { D.push(o); }
+
+  /* ============================================================ PIOCHE ET PILES */
+  group('Pioche et piles', 'Tout ce qui sort d\'une pile ou y retourne. Une pile ne montre que sa carte du dessus ; son compteur est une valeur servie, passée dans <code>count</code>.');
+  ex({ id: 'draw', t: 'draw', s: 'pioche vers la main', sig: 'CoreTcg.draw(cartes, pile, main, { count, facedown })', flags: 'has-hand',
+    d: 'La carte part du dessus de la pile, de dos, se retourne en vol et prend sa place dans l\'éventail. La main se réordonne seule.',
+    o: [['cartes', 'une carte ou un lot : chaîne HTML, élément, ou tableau'], ['count', 'le nouveau compte de la pile'], ['facedown', '<code>true</code> : la carte reste de dos (pioche adverse)']],
+    h: j(seat([pile('draw-deck', 'Deck', 28), field('draw-terrain', 'Terrain')]), hand('draw-main', [hcard(card('Forgeron')), hcard(card('Sentinelle'))]), tpl('draw-carte', [card('Vigie', { cls: 'is-facedown' })])),
+    js: "const carte = CoreTcg.fromTemplate('#draw-carte');\n\nawait CoreTcg.draw(carte, $('#draw-deck'), $('#draw-main'), { count: 27 });" });
+  ex({ id: 'draw-lot', t: 'draw', s: 'un lot de cartes', sig: 'CoreTcg.draw([c1, c2, c3], pile, main, { count })', flags: 'has-hand',
+    d: 'Avec un tableau, les cartes partent l\'une après l\'autre, décalées de <code>--core-tcg-t-stagger</code>. La promesse se résout quand la dernière est arrivée ; le compteur ne change qu\'une fois.',
+    h: j(seat([pile('lot-deck', 'Deck', 28), field('lot-terrain', 'Terrain')]), hand('lot-main', [hcard(card('Sentinelle'))]), tpl('lot-cartes', [card('Vigie', { cls: 'is-facedown' }), card('Oracle', { cls: 'is-facedown' }), card('Éclaireur', { cls: 'is-facedown' })])),
+    js: "const cartes = CoreTcg.fromTemplate('#lot-cartes');   // trois cartes\n\nconst arrivees = await CoreTcg.draw(cartes, $('#lot-deck'), $('#lot-main'), { count: 25 });\n\n// la promesse rend les trois emplacements de main : on y pose les états servis\narrivees[0].classList.add('is-answer');\narrivees[2].classList.add('is-answer');" });
+  ex({ id: 'draw-adverse', t: 'draw', s: 'pioche adverse, de dos', sig: 'CoreTcg.draw(dos, pile, mainAdverse, { facedown: true, count })', flags: 'has-top',
+    d: 'L\'adversaire pioche : le navigateur ne connaît pas la carte, il n\'y a qu\'un dos. La main adverse est une <code>core-tcg-hand--top</code>.',
+    h: j(hand('adv-main', [hcard(DOWN), hcard(DOWN), hcard(DOWN)], true), seat([field('adv-terrain', 'Terrain adverse'), pile('adv-deck', 'Deck', 31)], true)),
+    js: "const dos = '<div class=\"core-tcg-card is-facedown\"></div>';\n\nawait CoreTcg.draw(dos, $('#adv-deck'), $('#adv-main'), { facedown: true, count: 30 });" });
+  ex({ id: 'deal', t: 'deal', s: 'pioche vers une zone', sig: 'CoreTcg.deal(cartes, pile, zone, { count, facedown, rested })',
+    d: 'La carte va de la pile à une zone de jeu sans passer par la main : mise en place, invocation depuis le deck, carte de Vie, ressource. Elle arrive dans un emplacement <code>core-tcg-spot</code>.',
+    o: [['facedown', '<code>true</code> : posée cachée'], ['rested', '<code>true</code> : posée reposée']],
+    h: j(seat([pile('deal-deck', 'Deck', 28), field('deal-terrain', 'Terrain', spot(card('Sentinelle')))]), tpl('deal-carte', [card('Forgeron', { cls: 'is-facedown' })])),
+    js: "const carte = CoreTcg.fromTemplate('#deal-carte');\n\nconst [place] = await CoreTcg.deal(carte, $('#deal-deck'), $('#deal-terrain'), { count: 27 });\n\nawait CoreTcg.badge(place, 'warn', 'Arrivée');" });
+  ex({ id: 'deal-cachee', t: 'deal', s: 'posée cachée et reposée', sig: 'CoreTcg.deal(cartes, pile, zone, { facedown: true, rested: true })',
+    d: 'La même primitive, pour une ressource ou une carte posée face cachée : elle ne se retourne pas en vol, et arrive couchée.',
+    h: j(seat([pile('dc-deck', 'Deck', 28), field('dc-zone', 'Ressources')]), tpl('dc-cartes', [DOWN, DOWN])),
+    js: "const cartes = CoreTcg.fromTemplate('#dc-cartes');\n\nawait CoreTcg.deal(cartes, $('#dc-deck'), $('#dc-zone'), { facedown: true, rested: true, count: 26 });" });
+  ex({ id: 'mill', t: 'mill', s: 'du deck à la défausse', sig: 'CoreTcg.mill(cartes, pile, defausse, { count, toCount })',
+    d: 'Le dessus d\'une pile part dans une autre pile, face visible. <code>count</code> est le compte de la pile de départ, <code>toCount</code> celui de la pile d\'arrivée.',
+    h: j(seat([pile('mill-deck', 'Deck', 28), field('mill-terrain', 'Terrain'), pile('mill-defausse', 'Défausse', 0, 'empty')]), tpl('mill-cartes', [card('Brute', { cls: 'is-facedown' }), card('Oracle', { cls: 'is-facedown' })])),
+    js: "const cartes = CoreTcg.fromTemplate('#mill-cartes');\n\nawait CoreTcg.mill(cartes, $('#mill-deck'), $('#mill-defausse'), { count: 26, toCount: 2 });" });
+  ex({ id: 'discard', t: 'discard', s: 'défausser', sig: 'CoreTcg.discard(els, defausse, { count })', flags: 'has-hand',
+    d: 'De la main ou du jeu vers une pile, face visible. Ici <code>count</code> est le compte de la pile d\'arrivée.',
+    h: j(seat([field('dis-terrain', 'Terrain'), pile('dis-defausse', 'Défausse', 0, 'empty')]), hand('dis-main', [hcard(card('Forgeron')), hcard(card('Vigie')), hcard(card('Colosse'))])),
+    js: "const derniere = $('#dis-main').lastElementChild;\n\nawait CoreTcg.discard(derniere, $('#dis-defausse'), { count: 1 });" });
+  ex({ id: 'bounce', t: 'bounce', s: 'retour en main', sig: 'CoreTcg.bounce(els, main)', flags: 'has-hand',
+    d: 'Une carte en jeu revient en main. Elle quitte son emplacement : elle arrive droite, sans ses marques.',
+    h: j(seat([field('bo-terrain', 'Terrain', spot(card('Sentinelle')) + '\n' + spot(card('Brute') + '\n<div class="core-tcg-marks"><span class="core-tcg-mark core-tcg-mark--warn">Étourdie</span></div>', { rested: true, id: 'bo-carte' }))]), hand('bo-main', [hcard(card('Vigie'))])),
+    js: "await CoreTcg.bounce($('#bo-carte'), $('#bo-main'));" });
+  ex({ id: 'topile', t: 'toPile', s: 'remettre sur le deck', sig: 'CoreTcg.toPile(els, pile, { count })', flags: 'has-hand',
+    d: 'Vers une pile cachée : la carte se retourne en vol et devient le dos du dessus de la pile.',
+    h: j(seat([pile('tp-deck', 'Deck', 28), field('tp-terrain', 'Terrain')]), hand('tp-main', [hcard(card('Forgeron')), hcard(card('Oracle'))])),
+    js: "await CoreTcg.toPile($('#tp-main').firstElementChild, $('#tp-deck'), { count: 29 });" });
+  ex({ id: 'shuffle', t: 'shuffle', s: 'mélanger', sig: 'CoreTcg.shuffle(pile)',
+    d: 'Deux dos se croisent trois fois au-dessus de la pile. Rien ne change dans le DOM.',
+    h: seat([pile('sh-deck', 'Deck', 28), field('sh-terrain', 'Terrain')]),
+    js: "await CoreTcg.shuffle($('#sh-deck'));" });
+
+  /* ============================================================ FACES */
+  group('Faces', 'Une carte est la même pièce face visible et face cachée : la classe <code>is-facedown</code> fait la différence. Quand une carte cachée se montre, sa face est servie à ce moment-là et passée à la primitive.');
+  ex({ id: 'hide', t: 'hide', s: 'cacher sur place', sig: 'CoreTcg.hide(els)',
+    d: 'Les cartes se retournent face cachée, là où elles sont. Un lot part en décalé.',
+    h: seat([field('hi-terrain', 'Terrain', spot(card('Sentinelle')) + '\n' + spot(card('Forgeron')))]),
+    js: "await CoreTcg.hide($$('#hi-terrain .core-tcg-card'));" });
+  ex({ id: 'reveal', t: 'reveal', s: 'révéler sur place', sig: 'CoreTcg.reveal(els, face, { show, say })',
+    d: 'Les cartes cachées se retournent face visible. <code>face</code> est le HTML de la carte, ou une fonction qui le rend pour chaque pièce d\'un lot.',
+    o: [['face', 'chaîne HTML, élément, ou <code>(el, i) => face</code>'], ['show', '<code>true</code> : la carte vient d\'abord se faire lire au centre'], ['say', 'l\'étiquette affichée au centre']],
+    h: j(seat([field('re-terrain', 'Terrain', spot(DOWN) + '\n' + spot(DOWN))]), tpl('re-faces', [card('Vigie'), card('Oracle')])),
+    js: "const faces = CoreTcg.fromTemplate('#re-faces');\n\nawait CoreTcg.reveal($$('#re-terrain .core-tcg-card'), (el, i) => faces[i]);" });
+  ex({ id: 'reveal-show', t: 'reveal', s: 'révéler au centre', sig: 'CoreTcg.reveal(el, face, { show: true, say })',
+    d: 'Pour une révélation qui compte (un piège, une carte de Vie) : la carte monte au centre de la table en se retournant, reste le temps d\'être lue (<code>--core-tcg-t-hold</code>), puis revient à sa place, face visible.',
+    h: j(seat([field('rs-terrain', 'Terrain', spot(card('Sentinelle')) + '\n' + spot(down('rs-carte'), { rested: true }))]), tpl('rs-face', [card('Colosse')])),
+    js: "const [face] = CoreTcg.fromTemplate('#rs-face');\n\nawait CoreTcg.reveal($('#rs-carte'), face, { show: true, say: 'Révélée' });" });
+  ex({ id: 'flip', t: 'flip', s: 'retourner', sig: 'CoreTcg.flip(el, facedown, face)',
+    d: 'La brique sous <code>hide</code> et <code>reveal</code>. Sans second argument, la face s\'inverse.',
+    h: seat([field('fl-terrain', 'Terrain', spot(card('Forgeron', { id: 'fl-carte' })))]),
+    js: "const carte = $('#fl-carte');\n\nawait CoreTcg.flip(carte);          // se cache\nawait CoreTcg.wait(400);\nawait CoreTcg.flip(carte, false);   // se montre" });
+  ex({ id: 'present', t: 'present', s: 'montrer une carte', sig: 'CoreTcg.present(el, { say, scale, hold })',
+    d: 'La carte vient au centre de la table, agrandie, avec une étiquette qui dit pourquoi ; puis elle revient à sa place.',
+    o: [['say', 'l\'étiquette'], ['scale', 'agrandissement, 1.8 par défaut'], ['hold', 'multiplicateur de la tenue']],
+    h: seat([field('pr-terrain', 'Terrain', spot(card('Sentinelle')) + '\n' + spot(card('Oracle', { id: 'pr-carte' })))]),
+    js: "await CoreTcg.present($('#pr-carte'), { say: 'Activée' });" });
+  ex({ id: 'present-to', t: 'present', s: 'jouer une carte de la main', sig: 'CoreTcg.present(el, { say, to: zone, rested })', flags: 'has-hand',
+    d: 'Avec <code>to</code>, la carte ne revient pas : après s\'être montrée, elle repart du centre vers sa destination, d\'un seul trajet. C\'est le geste « jouer une carte ».',
+    h: j(seat([field('pt-terrain', 'Terrain', spot(card('Sentinelle')))]), hand('pt-main', [hcard(card('Forgeron'), 'is-answer'), hcard(card('Vigie'), 'is-answer'), hcard(card('Colosse'), 'is-off')])),
+    js: "const carte = $('#pt-main .is-answer');\ncarte.classList.remove('is-answer');\n\nconst place = await CoreTcg.present(carte, { say: 'Jouée', to: $('#pt-terrain') });\n\nawait CoreTcg.badge(place, 'warn', 'Arrivée');" });
+  ex({ id: 'present-face', t: 'present', s: 'l\'adversaire joue une carte cachée', sig: 'CoreTcg.present(el, { face, say, to })', flags: 'has-top',
+    d: 'La carte part de dos de la main adverse et se retourne en montant au centre : <code>face</code> porte ce que le serveur vient de nommer.',
+    h: j(hand('pf-main', [hcard(DOWN), hcard(DOWN), hcard(DOWN)], true), seat([field('pf-terrain', 'Terrain adverse', spot(card('Brute')))], true), tpl('pf-face', [card('Archère')])),
+    js: "const [face] = CoreTcg.fromTemplate('#pf-face');\n\nawait CoreTcg.present($('#pf-main').firstElementChild, { face, say: 'Jouée', to: $('#pf-terrain') });" });
+
+  /* ============================================================ ORIENTATION */
+  group('Orientation', 'Reposée, épuisée, dépensée : un seul état, <code>is-rested</code>, posé sur l\'emplacement. La rotation est une transition du thème.');
+  ex({ id: 'exhaust', t: 'exhaust · ready', s: 'épuiser et redresser', sig: 'CoreTcg.exhaust(els) · CoreTcg.ready(els)',
+    d: 'Pour une carte ou pour un lot, qui tourne en décalé. Côté adverse (<code>core-tcg-l-seat--top</code>) la rotation se fait dans l\'autre sens.',
+    h: seat([field('ex-terrain', 'Terrain', spot(card('Sentinelle')) + '\n' + spot(card('Forgeron')) + '\n' + spot(card('Vigie')))]),
+    js: "const cartes = $$('#ex-terrain .core-tcg-spot');\n\nawait CoreTcg.exhaust(cartes);\nawait CoreTcg.wait(500);\nawait CoreTcg.ready(cartes);" });
+  ex({ id: 'rest', t: 'rest', s: 'la brique', sig: 'CoreTcg.rest(els, on)',
+    d: 'Pose ou retire <code>is-rested</code> sans décalage : tout tourne ensemble. Utile pour redresser tout un côté au début du tour.',
+    h: seat([field('rt-terrain', 'Terrain', spot(card('Sentinelle'), { rested: true }) + '\n' + spot(card('Brute'), { rested: true }) + '\n' + spot(card('Oracle')))]),
+    js: "await CoreTcg.rest($$('#rt-terrain .core-tcg-spot'), false);   // tout se redresse d'un coup" });
+
+  /* ============================================================ DÉPLACEMENTS */
+  group('Déplacements génériques', 'Les trois briques sous tous les gestes nommés. À utiliser quand aucun geste nommé ne convient.');
+  ex({ id: 'move', t: 'move', s: 'd\'une zone à une autre', sig: 'CoreTcg.move(el, dest, { as, before, facedown, rested, count })',
+    d: 'Une carte change de zone d\'un seul trajet. Son enveloppe s\'adapte à la destination : <code>spot</code> en jeu, <code>hcard</code> en main, rien sur une pile.',
+    o: [['as', '<code>spot</code>, <code>hcard</code> ou <code>bare</code> ; déduit de la destination par défaut'], ['before', 'l\'élément devant lequel s\'insérer'], ['facedown / rested', 'l\'état à l\'arrivée']],
+    h: seat([field('mv-a', 'Terrain', spot(card('Sentinelle'), { id: 'mv-carte' }) + '\n' + spot(card('Forgeron'))), field('mv-b', 'Zone de combat')]),
+    js: "await CoreTcg.move($('#mv-carte'), $('#mv-b'), { rested: true });" });
+  ex({ id: 'enter', t: 'enter · leave', s: 'naître d\'une pile, partir vers une pile', sig: 'CoreTcg.enter(carte, depuis, dest, opts) · CoreTcg.leave(el, pile, opts)',
+    d: '<code>enter</code> fait naître une carte neuve à l\'endroit d\'une pile ; <code>leave</code> envoie une carte sur une pile, qui ne garde que sa carte du dessus.',
+    h: j(seat([pile('en-deck', 'Deck', 28), field('en-terrain', 'Terrain'), pile('en-exil', 'Exil', 0, 'empty')]), tpl('en-carte', [card('Oracle', { cls: 'is-facedown' })])),
+    js: "const [carte] = CoreTcg.fromTemplate('#en-carte');\n\nconst place = await CoreTcg.enter(carte, $('#en-deck'), $('#en-terrain'), { facedown: false });\nawait CoreTcg.wait(500);\nawait CoreTcg.leave(place, $('#en-exil'), { count: 1 });" });
+  ex({ id: 'batch', t: 'batch', s: 'un lot en décalé', sig: 'CoreTcg.batch(items, (item, i) => promesse)',
+    d: 'Lance la même primitive sur plusieurs pièces, chacune <code>--core-tcg-t-stagger</code> après la précédente. Les gestes nommés l\'utilisent déjà.',
+    h: seat([field('ba-terrain', 'Terrain', spot(card('Sentinelle')) + '\n' + spot(card('Forgeron')) + '\n' + spot(card('Vigie'))), pile('ba-defausse', 'Défausse', 0, 'empty')]),
+    js: "const cartes = $$('#ba-terrain .core-tcg-spot');\n\nawait CoreTcg.batch(cartes, (c) => CoreTcg.leave(c, $('#ba-defausse')));\nawait CoreTcg.count($('#ba-defausse').parentElement.querySelector('.core-tcg-count'), 3);" });
+
+  /* ============================================================ COMBAT ET EFFETS */
+  group('Combat et effets', 'Ce qui se lit sur la table pendant un coup. Aucune de ces primitives ne décide d\'un résultat : le perdant, la valeur, la marque viennent du serveur.');
+  var duel = function (p) { return j(seat([field(p + '-adv', 'Terrain adverse', spot(card('Brute', { id: p + '-cible' })) + '\n' + spot(card('Archère', { id: p + '-autre' }))), pile(p + '-defausse', 'Défausse', 0, 'empty')], true), seat([field(p + '-moi', 'Terrain', spot(card('Sentinelle', { id: p + '-att' })))])); };
+  ex({ id: 'arrow', t: 'arrow', s: 'flèche d\'attaque ou de ciblage', sig: 'CoreTcg.arrow(source, cible, siège) → { el, retract() }', flags: 'has-two',
+    d: 'La flèche se trace de la source à la cible, dans la couleur du joueur qui agit, et reste jusqu\'à <code>retract()</code>.',
+    h: duel('ar'),
+    js: "const fleche = await CoreTcg.arrow($('#ar-att'), $('#ar-cible'), 'p1');\n\nawait CoreTcg.wait(900);\nawait fleche.retract();" });
+  ex({ id: 'clash', t: 'clash', s: 'le choc', sig: 'CoreTcg.clash(a, b, { pa, pb, seatA, seatB, lost })', flags: 'has-two',
+    d: 'Les deux cartes se heurtent, leurs valeurs s\'affichent face à face, la perdante se raye.',
+    o: [['pa, pb', 'les deux valeurs'], ['lost', '<code>a</code>, <code>b</code> ou <code>both</code>']],
+    h: duel('cl'),
+    js: "await CoreTcg.clash($('#cl-att'), $('#cl-cible'), { pa: 4, pb: 3, lost: 'b' });" });
+  ex({ id: 'destroy', t: 'destroy', s: 'carte vaincue', sig: 'CoreTcg.destroy(el, pile, { stamp, count })', flags: 'has-two',
+    d: 'Tampon, secousse, ternissement, puis la carte part à la défausse.',
+    h: duel('de'),
+    js: "await CoreTcg.destroy($('#de-cible'), $('#de-defausse'), { stamp: 'KO', count: 1 });" });
+  ex({ id: 'attaque', t: 'une attaque complète', s: 'les primitives enchaînées', sig: 'offer → pick → arrow → exhaust → clash → destroy', flags: 'has-two',
+    d: 'Chaque primitive rend une promesse : un coup se lit de haut en bas.',
+    h: duel('at'),
+    js: "const cibles = [$('#at-cible'), $('#at-autre')];\n\nawait CoreTcg.offer(cibles);\nawait CoreTcg.wait(500);\nawait CoreTcg.pick($('#at-cible'), cibles);\n\nconst fleche = await CoreTcg.arrow($('#at-att'), $('#at-cible'), 'p1');\nawait CoreTcg.exhaust($('#at-att'));\nawait CoreTcg.clash($('#at-att'), $('#at-cible'), { pa: 4, pb: 3, lost: 'b' });\n\nawait fleche.retract();\nCoreTcg.clearOffer();\nawait CoreTcg.destroy($('#at-cible'), $('#at-defausse'), { stamp: 'KO', count: 1 });" });
+  ex({ id: 'glow', t: 'glow', s: 'un effet s\'active', sig: 'CoreTcg.glow(el, étiquette)',
+    d: 'Deux anneaux s\'écartent de la carte ; une étiquette dit quel effet.',
+    h: seat([field('gl-terrain', 'Terrain', spot(card('Sentinelle', { id: 'gl-carte' })) + '\n' + spot(card('Forgeron')))]),
+    js: "await CoreTcg.glow($('#gl-carte'), 'Renfort');" });
+  ex({ id: 'value', t: 'value · count', s: 'une valeur change', sig: 'CoreTcg.value(el, valeur, { delta, printed }) · CoreTcg.count(el, n)',
+    d: 'La valeur gonfle et son écart s\'envole. Avec <code>printed</code>, elle se marque <code>is-up</code> ou <code>is-down</code> par rapport à la valeur imprimée. <code>count</code> fait la même chose pour un compteur, sans écart.',
+    h: seat([pile('va-deck', 'Deck', 28), field('va-terrain', 'Terrain', spot(card('Sentinelle', { id: 'va-carte' })))]),
+    js: "const force = $('#va-carte .core-tcg-card__power');\n\nawait CoreTcg.value(force, '6', { printed: 4 });   // +2\nawait CoreTcg.wait(700);\nawait CoreTcg.value(force, '3', { printed: 4 });   // −3\n\nawait CoreTcg.count($('#va-deck').parentElement.querySelector('.core-tcg-count'), 27);" });
+  ex({ id: 'badge', t: 'badge', s: 'poser et retirer une marque', sig: 'CoreTcg.badge(el, rôle, texte, on)',
+    d: 'Une marque par rôle sur une carte en jeu : <code>warn</code>, <code>answer</code>, <code>ask</code>, <code>me</code>, <code>opp</code>, <code>wait</code>. Rappeler avec le même rôle change son texte ; <code>false</code> la retire.',
+    h: seat([field('bd-terrain', 'Terrain', spot(card('Brute', { id: 'bd-carte' })))]),
+    js: "const carte = $('#bd-carte');\n\nawait CoreTcg.badge(carte, 'warn', 'Étourdie');\nawait CoreTcg.badge(carte, 'answer', '+2');\nawait CoreTcg.wait(900);\nawait CoreTcg.badge(carte, 'warn', '', false);" });
+  ex({ id: 'refuse', t: 'refuse · shake', s: 'geste refusé', sig: 'CoreTcg.refuse(el, message) · CoreTcg.shake(el)', flags: 'has-hand',
+    d: 'La pièce se secoue et une bulle dit pourquoi le geste n\'est pas possible. La bulle reste <code>--core-tcg-t-bubble</code>, même en mouvement réduit.',
+    h: j(seat([field('rf-terrain', 'Terrain')]), hand('rf-main', [hcard(card('Forgeron'), 'is-answer'), hcard(card('Colosse'), 'is-off')])),
+    js: "await CoreTcg.refuse($('#rf-main .is-off'), 'Pas assez de ressources : Colosse coûte 6, il vous en reste 3.');" });
+
+  /* ============================================================ CHOIX */
+  group('Choix', 'Montrer ce qui répond à la demande ouverte, puis ce qui a été retenu.');
+  ex({ id: 'offer', t: 'offer · pick · clearOffer', s: 'candidates et choix', sig: 'CoreTcg.offer(els) · CoreTcg.pick(el, autres) · CoreTcg.clearOffer(portée)',
+    d: 'Les candidates s\'entourent l\'une après l\'autre (<code>is-offer</code>) ; celle qui est retenue passe en <code>is-picked</code>, les autres s\'éteignent.',
+    h: seat([field('of-terrain', 'Terrain adverse', spot(card('Brute')) + '\n' + spot(card('Archère')) + '\n' + spot(card('Vigie')))]),
+    js: "const cibles = $$('#of-terrain .core-tcg-card');\n\nawait CoreTcg.offer(cibles);\nawait CoreTcg.wait(700);\nawait CoreTcg.pick(cibles[1], cibles);\nawait CoreTcg.wait(900);\nCoreTcg.clearOffer($('#of-terrain'));" });
+
+  /* ============================================================ TEMPS FORTS */
+  group('Temps forts', 'Les moments où toute la table s\'arrête de bouger.');
+  ex({ id: 'banner', t: 'banner', s: 'bannière', sig: 'CoreTcg.banner(table, titre, sous-titre, { seat })',
+    d: 'Une bande traverse la surface de jeu : elle se déroule, tient <code>--core-tcg-t-banner</code>, s\'en va. <code>seat: \'p2\'</code> la met à la couleur de l\'adversaire.',
+    h: seat([field('bn-terrain', 'Terrain', spot(card('Sentinelle')) + '\n' + spot(card('Forgeron')))]),
+    js: "const table = $('#bn-terrain').closest('.core-tcg-l-play');\n\nawait CoreTcg.banner(table, 'Votre tour', 'Tour 4');\nawait CoreTcg.banner(table, 'Tour adverse', 'Tour 5', { seat: 'p2' });" });
+  ex({ id: 'phase', t: 'phase', s: 'barre du tour', sig: 'CoreTcg.phase(portée, nom, étape)', bare: true,
+    d: 'Allume le segment <code>data-phase</code> demandé, éteint les autres, marque les précédents <code>is-done</code>. L\'étape s\'écrit dans <code>core-tcg-phase__step</code>.',
+    h: '<header class="core-tcg-turnbar" id="ph-barre">\n  <span class="core-tcg-turnbar__n">TOUR 3</span>\n  <span class="core-tcg-turnbar__who" data-seat="p1">À vous</span>\n  <ol class="core-tcg-phases">\n    <li class="core-tcg-phase is-on" data-phase="start">Début</li>\n    <li class="core-tcg-phase" data-phase="main">Principale<span class="core-tcg-phase__step"></span></li>\n    <li class="core-tcg-phase" data-phase="attack">Attaque<span class="core-tcg-phase__step"></span></li>\n    <li class="core-tcg-phase" data-phase="end">Fin</li>\n  </ol>\n  <span class="core-tcg-turnbar__state">Ouvert</span>\n</header>',
+    js: "const barre = $('#ph-barre');\n\nawait CoreTcg.phase(barre, 'main');\nawait CoreTcg.wait(600);\nawait CoreTcg.phase(barre, 'attack', 'déclaration');\nawait CoreTcg.wait(600);\nawait CoreTcg.phase(barre, 'attack', 'combat');\nawait CoreTcg.wait(600);\nawait CoreTcg.phase(barre, 'end');" });
+
+  /* ============================================================ MODULES PILOTÉS */
+  group('Modules pilotés', 'Les modules qui ont un comportement : le journal, la demande, les fenêtres, la barre d\'outils, la main.');
+  ex({ id: 'log', t: 'log', s: 'journal', sig: 'CoreTcg.log(liste, { turn, who, seat, what, key }, max)', bare: true, tall: true,
+    d: 'Ajoute une ligne. Le journal suit sa dernière ligne, sauf si le joueur est remonté le lire. <code>{ newturn }</code> ouvre un tour ; <code>max</code> borne le nombre de lignes gardées.',
+    h: '<aside class="core-tcg-side">\n  <section class="core-tcg-side__sec core-tcg-side__sec--grow">\n    <div class="core-tcg-side__head">\n      <b class="core-tcg-side__title">Journal</b>\n      <span class="core-tcg-side__hint">tour · qui · quoi</span>\n    </div>\n    <ol class="core-tcg-log" id="lg-journal" role="log"></ol>\n  </section>\n</aside>',
+    js: "const journal = $('#lg-journal');\n\nCoreTcg.log(journal, { newturn: 'Tour 3' });\nCoreTcg.log(journal, { turn: 3, who: 'Vous', seat: 'p1', what: 'Pioche 1 carte.' });\nawait CoreTcg.wait(500);\nCoreTcg.log(journal, { turn: 3, who: 'Vous', seat: 'p1', what: 'Joue Forgeron.' });\nawait CoreTcg.wait(500);\nCoreTcg.log(journal, { turn: 3, who: 'Adv.', seat: 'p2', what: 'Brute attaque Sentinelle.', key: true });" });
+  ex({ id: 'ask', t: 'ask', s: 'la demande ouverte', sig: 'CoreTcg.ask(el, { q, why, rule, options }) → clé · CoreTcg.ask.wait(el, texte)', bare: true, tall: true,
+    d: 'Pose la question en bas du panneau et rend la clé du bouton choisi. Chaque option peut porter une touche (<code>kbd</code>), active aussitôt. <code>ask.wait</code> remet le panneau en attente. Cliquez « Jouer », puis répondez.',
+    h: '<aside class="core-tcg-side">\n  <section class="core-tcg-side__sec core-tcg-side__sec--grow">\n    <p class="core-tcg-side__mono" id="ak-etat">Aucune demande.</p>\n  </section>\n  <section class="core-tcg-ask is-waiting" id="ak-demande" aria-live="polite">\n    <p class="core-tcg-ask__q">À l\'adversaire.</p>\n  </section>\n</aside>',
+    js: "const reponse = await CoreTcg.ask($('#ak-demande'), {\n  q: 'Bloquer l\\'attaque ?',\n  why: 'Brute attaque Sentinelle.',\n  rule: '9.4',\n  options: [\n    { key: 'bloquer', label: 'Bloquer', kbd: 'B', primary: true },\n    { key: 'passer', label: 'Laisser passer', kbd: 'N' },\n  ],\n});\n\n$('#ak-etat').textContent = 'Réponse : ' + reponse;\nCoreTcg.ask.wait($('#ak-demande'), 'À vous de jouer.');" });
+  ex({ id: 'modal', t: 'modal', s: 'fenêtre', sig: 'CoreTcg.modal.open(el) · .close(el) · .toggle(el) — ou data-core-tcg-toggle="modal"', bare: true, tall: true,
+    d: 'Sans JS : un bouton <code>data-core-tcg-toggle="modal"</code> ouvre sa cible, <code>data-core-tcg-dismiss="modal"</code> la ferme, <kbd>Échap</kbd> aussi. Le bouton de l\'exemple fonctionne. En JS : <code>modal.open()</code>, et l\'événement <code>core-tcg:modal</code>.',
+    h: '<button type="button" class="core-tcg-btn" id="md-bouton" aria-expanded="false"\n        data-core-tcg-toggle="modal" data-core-tcg-target="#md-fenetre">Ouvrir la fenêtre</button>\n\n<div class="core-tcg-modal" id="md-fenetre">\n  <div class="core-tcg-modal__box" role="dialog" aria-modal="true" aria-labelledby="md-titre">\n    <h2 class="core-tcg-modal__title" id="md-titre">Mulligan</h2>\n    <button type="button" class="core-tcg-modal__close" aria-label="Fermer" data-core-tcg-dismiss="modal">×</button>\n    <p class="core-tcg-modal__sub">Gardez cette main ou repiochez-en une nouvelle.</p>\n    <div class="core-tcg-modal__foot">\n      <button type="button" class="core-tcg-btn" data-core-tcg-dismiss="modal">Repiocher</button>\n      <button type="button" class="core-tcg-btn core-tcg-btn--primary" data-core-tcg-dismiss="modal">Garder</button>\n    </div>\n  </div>\n</div>',
+    js: "const fenetre = $('#md-fenetre');\n\nCoreTcg.modal.open(fenetre);\nawait CoreTcg.wait(1600);\nCoreTcg.modal.close(fenetre);" });
+  ex({ id: 'outils', t: 'data-core-tcg-toggle', s: 'barre d\'outils et raccourcis', sig: 'data-core-tcg-toggle="state" · data-core-tcg-state · data-core-tcg-values · data-core-tcg-key', flags: 'has-hand', wrap: 'game',
+    d: 'Un outil à bascule fait tourner un attribut <code>data-*</code> sur la partie (<code>core-tcg-l-game</code>) et tient son <code>aria-pressed</code>. <code>data-core-tcg-key</code> lui donne une touche. Essayez le bouton, ou <kbd>M</kbd>. Chaque bascule émet <code>core-tcg:state</code>.',
+    h: '<aside class="core-tcg-tools" aria-label="Outils">\n  <button type="button" class="core-tcg-tools__btn" aria-label="Abaisser les mains" aria-pressed="false"\n          data-core-tcg-toggle="state" data-core-tcg-state="hands" data-core-tcg-values="shown hidden"\n          data-core-tcg-key="M">\n    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="9" height="13" rx="1.5"/><path d="M10 20h7a2 2 0 0 0 2-2V8"/></svg>\n    <span class="core-tcg-tools__key">M</span>\n  </button>\n</aside>\n\n<div class="core-tcg-l-play">\n' + ind(j(seat([field('ou-terrain', 'Terrain', spot(card('Sentinelle')))]), hand('ou-main', [hcard(card('Forgeron')), hcard(card('Vigie'))])), 1) + '\n</div>',
+    js: "const partie = $('#ou-terrain').closest('.core-tcg-l-game');\n\npartie.addEventListener('core-tcg:state', (e) => {\n  console.log(e.detail.name, '→', e.detail.value);   // hands → hidden\n}, { once: true });\n\n$('.core-tcg-tools__btn[data-core-tcg-state=\"hands\"]').click();\nawait CoreTcg.wait(900);\n$('.core-tcg-tools__btn[data-core-tcg-state=\"hands\"]').click();" });
+  ex({ id: 'layouthand', t: 'layoutHand', s: 'l\'éventail de la main', sig: 'CoreTcg.layoutHand(main) · CoreTcg.init(portée)', flags: 'has-hand',
+    d: 'L\'éventail dérive de deux variables par carte, <code>--i</code> (rang) et <code>--n</code> (nombre). Toutes les primitives les tiennent à jour ; si vous ajoutez ou retirez une carte vous-même, appelez <code>layoutHand</code>. <code>init</code> le fait pour toutes les mains d\'une portée, au chargement.',
+    h: j(seat([field('lh-terrain', 'Terrain')]), hand('lh-main', [hcard(card('Forgeron')), hcard(card('Vigie')), hcard(card('Oracle'))]), tpl('lh-carte', [hcard(card('Éclaireur'))])),
+    js: "const main = $('#lh-main');\n\nmain.append(...CoreTcg.fromTemplate('#lh-carte'));   // posée à la main, sans animation\nCoreTcg.layoutHand(main);                            // l'éventail se resserre\n\nawait CoreTcg.wait(900);\nmain.firstElementChild.remove();\nCoreTcg.layoutHand(main);" });
+
+  /* ============================================================ LE TEMPS */
+  group('Le temps', 'Aucune durée n\'est écrite dans le script : tout se règle dans le CSS, par thème ou par partie.');
+  ex({ id: 'vitesse', t: '--core-tcg-speed', s: 'vitesse et mouvement réduit', sig: '--core-tcg-speed · --core-tcg-t-* · .is-reduced', flags: 'has-hand',
+    d: 'Chaque durée est <code>--core-tcg-t-…</code> × <code>--core-tcg-speed</code>. La classe <code>is-reduced</code> (ou la préférence système) annule les trajets et garde ce qui se lit.',
+    h: j(seat([pile('vt-deck', 'Deck', 28), field('vt-terrain', 'Terrain')]), hand('vt-main', []), tpl('vt-cartes', [card('Vigie', { cls: 'is-facedown' }), card('Oracle', { cls: 'is-facedown' }), card('Forgeron', { cls: 'is-facedown' })])),
+    js: "const racine = $('#vt-deck').closest('.core-tcg');\nconst [a, b, c] = CoreTcg.fromTemplate('#vt-cartes');\n\nracine.style.setProperty('--core-tcg-speed', '3');        // trois fois plus lent\nawait CoreTcg.draw(a, $('#vt-deck'), $('#vt-main'));\n\nracine.style.setProperty('--core-tcg-speed', '0.4');      // nerveux\nawait CoreTcg.draw(b, $('#vt-deck'), $('#vt-main'));\n\nracine.classList.add('is-reduced');                       // aucun trajet\nawait CoreTcg.draw(c, $('#vt-deck'), $('#vt-main'));\n\nracine.classList.remove('is-reduced');\nracine.style.removeProperty('--core-tcg-speed');" });
+  ex({ id: 'skip', t: 'skip', s: 'sauter un pas', sig: 'CoreTcg.skip(true | false)', flags: 'has-hand',
+    d: 'Quand le joueur saute la lecture d\'un pas, tout ce qui suit se joue d\'un trait, sans rien changer à l\'état d\'arrivée.',
+    h: j(seat([pile('sk-deck', 'Deck', 28), field('sk-terrain', 'Terrain')]), hand('sk-main', []), tpl('sk-cartes', [card('Vigie', { cls: 'is-facedown' }), card('Oracle', { cls: 'is-facedown' }), card('Forgeron', { cls: 'is-facedown' })])),
+    js: "const cartes = CoreTcg.fromTemplate('#sk-cartes');\n\nCoreTcg.skip(true);\nawait CoreTcg.draw(cartes, $('#sk-deck'), $('#sk-main'), { count: 25 });\nawait CoreTcg.banner($('#sk-deck').closest('.core-tcg-l-play'), 'Votre tour');\nCoreTcg.skip(false);" });
+  ex({ id: 'register', t: 'register', s: 'ajouter la primitive d\'un jeu', sig: 'CoreTcg.register(nom, fonction)',
+    d: 'Une mécanique propre à un jeu s\'écrit avec les briques du socle (<code>anim</code>, <code>t</code>, <code>hold</code>, <code>layer</code>, <code>rect</code>) et s\'ajoute sous son nom. Un nom du socle ne se remplace pas.',
+    h: seat([field('rg-terrain', 'Terrain', spot(card('Forgeron', { id: 'rg-carte' })))]),
+    js: "// une primitive « surcharge » : la carte pulse deux fois, au rythme du thème\nif (!CoreTcg.surcharge) {\n  CoreTcg.register('surcharge', (el) =>\n    CoreTcg.anim(el, [{ scale: '1' }, { scale: '1.15' }, { scale: '1' }],\n      CoreTcg.t(el, 'value', 2), { iterations: 2 }));\n}\n\nawait CoreTcg.surcharge($('#rg-carte'));" });
+
+  /* ------------------------------------------------------------ rendu */
+  var docs = A.$('#docs'), nav = A.$('#nav'), AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+  var $ = function (s) { return document.querySelector(s); }, $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
+  var theme = 'base', speedV = '1', reducedOn = false;
+  function fill(view, d) {
+    var L = view.querySelector(':scope > .core-tcg-fx-layer'); if (L) L.remove();
+    view.removeAttribute('style'); view.classList.toggle('is-reduced', reducedOn); view.style.setProperty('--core-tcg-speed', speedV);
+    view.removeAttribute('data-hands');
+    if (d.bare || d.wrap === 'game') view.innerHTML = d.h;
+    else view.innerHTML = '<div class="core-tcg-l-play">' + d.h + '</div>';
+    A.init(view);
+  }
+  D.forEach(function (d) {
+    if (d.group) {
+      var gid = 'g-' + d.group.toLowerCase().replace(/[^a-z]+/g, '-');
+      docs.insertAdjacentHTML('beforeend', '<h2 id="' + gid + '">' + d.group + '</h2><p>' + d.d + '</p>');
+      nav.insertAdjacentHTML('beforeend', '<b>' + d.group + '</b>');
+      return;
+    }
+    var s = document.createElement('section'); s.id = d.id;
+    var cls = 'core-tcg core-tcg-theme-' + theme + ' k-view ' + (d.flags || '') + (d.bare ? ' is-bare' : '') + (d.tall ? ' is-tall' : '') + (d.wrap === 'game' ? ' core-tcg-l-game' : '');
+    s.innerHTML = '<h3>' + d.t + '<small>' + d.s + '</small></h3><p class="k-sig"><code>' + A.esc(d.sig) + '</code></p><p>' + d.d + '</p>' +
+      (d.o ? '<ul class="k-opts">' + d.o.map(function (o) { return '<li><code>' + o[0] + '</code> — ' + o[1] + '</li>'; }).join('') + '</ul>' : '') +
+      '<div class="k-ex"><div class="' + cls + '"></div>' +
+      '<div class="k-bar"><button type="button" class="k-run">▶ Jouer</button><button type="button" class="k-reset">Remettre</button><span class="k-msg" role="status"></span></div>' +
+      '<div class="k-code"><div class="k-pane"><span>HTML</span><button type="button" data-copy>Copier</button><pre></pre></div><div class="k-pane"><span>JS</span><button type="button" data-copy>Copier</button><pre></pre></div></div></div>';
+    var view = s.querySelector('.k-view'), pres = s.querySelectorAll('pre'), run = s.querySelector('.k-run'), msg = s.querySelector('.k-msg');
+    if (d.wrap === 'game') view.style.height = '360px';
+    pres[0].textContent = d.h; pres[1].textContent = d.js;
+    fill(view, d); if (d.wrap === 'game') view.style.height = '360px';
+    s.querySelector('.k-reset').addEventListener('click', function () { if (run.disabled) return; fill(view, d); if (d.wrap === 'game') view.style.height = '360px'; msg.textContent = ''; msg.classList.remove('is-err'); });
+    run.addEventListener('click', function () {
+      run.disabled = true; msg.classList.remove('is-err'); msg.textContent = 'En cours…';
+      fill(view, d); if (d.wrap === 'game') view.style.height = '360px'; A.skip(false);
+      var t0 = performance.now();
+      A.wait(250).then(function () { return new AsyncFunction('CoreTcg', '$', '$$', d.js)(A, $, $$); }).then(function () {
+        msg.textContent = 'Terminé en ' + ((performance.now() - t0 - 250) / 1000).toFixed(1).replace('.', ',') + ' s';
+      }, function (e) { console.error(e); msg.classList.add('is-err'); msg.textContent = 'Erreur : ' + e.message; }).then(function () { A.skip(false); run.disabled = false; });
+    });
+    docs.appendChild(s);
+    nav.insertAdjacentHTML('beforeend', '<a href="#' + d.id + '">' + d.t.split(' · ')[0] + (D.filter(function (x) { return x.t === d.t; }).length > 1 ? ' <span style="opacity:.6">· ' + d.s + '</span>' : '') + '</a>');
+  });
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-copy]'); if (!b) return;
+    var txt = b.parentElement.querySelector('pre').textContent;
+    (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () { b.textContent = 'Copié'; }, function () { b.textContent = 'Copie impossible'; }).then(function () { setTimeout(function () { b.textContent = 'Copier'; }, 1400); });
+  });
+
+  /* ------------------------------------------------------------ réglages de la page */
+  function seg(id, fn) {
+    A.$(id).addEventListener('click', function (ev) {
+      var b = ev.target.closest('button'); if (!b) return;
+      A.$$('button', A.$(id)).forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); fn(b);
+    });
+  }
+  seg('#ctl-theme', function (b) { theme = b.getAttribute('data-theme'); A.$$('.core-tcg').forEach(function (r) { r.className = r.className.replace(/core-tcg-theme-\w+/, 'core-tcg-theme-' + theme); }); });
+  seg('#ctl-speed', function (b) { speedV = b.getAttribute('data-speed'); A.$$('.core-tcg').forEach(function (r) { r.style.setProperty('--core-tcg-speed', speedV); }); });
+  A.$('#ctl-reduced').addEventListener('click', function () {
+    reducedOn = this.getAttribute('aria-pressed') !== 'true'; this.setAttribute('aria-pressed', String(reducedOn));
+    A.$$('.core-tcg').forEach(function (r) { r.classList.toggle('is-reduced', reducedOn); });
+  });
+})();
+</script>
+</body>
+</html>
