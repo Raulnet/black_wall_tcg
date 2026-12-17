@@ -1,16 +1,16 @@
 //! Le moteur Rust de Cyberpunk TCG (cyberpunk E11). Il implémente le trait [`GameEngine`] du core et ne dépend que de
 //! lui (ADR 0818, ADR 0064).
 //!
-//! Aucune règle n'est encore portée : le moteur PHP (`src/Plugin/CyberpunkTCG/Game/`) fait foi, et chaque route de
-//! jeu arrive avec sa fiche (contrat HTTP 1.5, actions en V3). Jusque-là toute requête reçoit un refus nommé
-//! `not_migrated` — une réponse du moteur, distincte de « ce jeu n'a pas de moteur » que rend le core.
+//! Aucune règle n'est encore portée : le moteur PHP (`src/Plugin/CyberpunkTCG/Game/`) fait foi. Les quatre routes de
+//! jeu du contrat HTTP (fiche 1.5) lisent leur corps entièrement ([`routes`]) puis répondent `501 not_migrated` —
+//! une réponse nommée du moteur, distincte d'une erreur et d'un refus de règle — jusqu'aux fiches 4.1 et 4.2.
 
 pub mod cards;
 pub mod chance;
+pub mod routes;
 pub mod state;
 
-use engine_core::{EngineRequest, GameEngine, Refusal};
-use serde_json::Value;
+use engine_core::{EngineRequest, GameEngine, Outcome};
 
 /// Le slug du jeu, celui de la table `game`.
 pub const SLUG: &str = "cyberpunk_tcg";
@@ -23,30 +23,32 @@ impl GameEngine for CyberpunkEngine {
         SLUG
     }
 
-    fn handle(&self, request: &EngineRequest) -> Result<Value, Refusal> {
-        Err(Refusal {
-            code: "not_migrated".to_owned(),
-            message: format!(
-                "la route {} /{} de Cyberpunk TCG n'est pas encore migrée en Rust",
-                request.method, request.route
-            ),
-        })
+    fn content(&self) -> &str {
+        routes::CONTENT
+    }
+
+    fn handle(&self, request: &EngineRequest) -> Outcome {
+        routes::handle(request)
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use engine_core::GameRoute;
+    use serde_json::Map;
+
     use super::*;
 
     #[test]
-    fn le_moteur_sert_cyberpunk_et_ne_porte_encore_aucune_route() {
+    fn le_moteur_sert_cyberpunk_et_lit_le_corps_avant_de_repondre() {
         let request = EngineRequest {
-            method: "POST".to_owned(),
-            route: "advance".to_owned(),
-            body: Value::Null,
+            route: GameRoute::Advance,
+            body: Map::new(),
         };
 
         assert_eq!(CyberpunkEngine.slug(), "cyberpunk_tcg");
-        assert_eq!(CyberpunkEngine.handle(&request).unwrap_err().code, "not_migrated");
+        assert_eq!(CyberpunkEngine.content(), "1.0");
+        // Un corps vide n'est pas « non migré » : il est d'abord refusé, la route ne l'ayant pas lu.
+        assert!(matches!(CyberpunkEngine.handle(&request), Outcome::BadRequest { .. }));
     }
 }

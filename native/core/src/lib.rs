@@ -6,17 +6,21 @@
 //! - [`Registry`] — les moteurs enregistrés, rendus par le slug de leur jeu ;
 //! - [`Service`] et [`route`] — le serveur HTTP, qui adresse une requête `/{slug}/…` au moteur de ce jeu.
 //!
-//! Le core ne nomme aucun jeu. Il distingue trois issues et ne les confond jamais :
-//! « ce jeu n'a pas de moteur » (404 `no_engine`), « ce moteur a refusé » (422 `refusal`), « ce moteur a répondu »
-//! (200). Le service ne garde aucun état entre deux requêtes : l'état d'une partie voyage dans la requête.
+//! Le core ne nomme aucun jeu. Il distingue quatre formes de réponse et ne les confond jamais : une erreur
+//! (`error` — requête illisible, jeu sans moteur, état refusé…), un refus de règle (422 `refusal`), une route pas
+//! encore migrée (501 `not_migrated`), une réponse (200 `result`). Le service ne garde aucun état entre deux
+//! requêtes : l'état d'une partie voyage dans la requête.
 //!
-//! Le contrat des routes de jeu (ce que PHP envoie, ce que le moteur rend) est la fiche 1.5 ; ce crate n'en porte que
-//! la forme d'acheminement.
+//! Le contrat HTTP (fiche 1.5, `native/core/CONTRACT.md`) : ce crate en porte la FORME — les quatre routes de jeu,
+//! l'enveloppe, les statuts, les codes d'erreur, la version [`CONTRACT`] ; le CONTENU de chaque route (ce qu'un moteur
+//! lit et rend) appartient au crate du jeu et reste opaque ici.
 
+mod contract;
 mod engine;
 mod http;
 mod registry;
 
-pub use engine::{EngineRequest, GameEngine, Refusal};
+pub use contract::{CONTRACT, GameRoute, accepts};
+pub use engine::{EngineRequest, GameEngine, Outcome, RawJson, Refusal};
 pub use http::{Reply, Service, route};
 pub use registry::{DuplicateSlug, Registry};

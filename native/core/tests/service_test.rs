@@ -6,9 +6,10 @@ use std::io::{Read, Write};
 use std::net::TcpStream;
 use std::thread;
 
-use engine_core::{EngineRequest, GameEngine, Refusal, Registry, Service};
-use serde_json::{Value, json};
+use engine_core::{EngineRequest, GameEngine, Outcome, RawJson, Registry, Service};
+use serde_json::Value;
 
+/// Rend la route reçue et son contenu, écrits dans l'ordre `route` puis `body`.
 struct EchoEngine;
 
 impl GameEngine for EchoEngine {
@@ -16,12 +17,21 @@ impl GameEngine for EchoEngine {
         "echo_game"
     }
 
-    fn handle(&self, request: &EngineRequest) -> Result<Value, Refusal> {
-        Ok(json!({ "route": request.route, "body": request.body }))
+    fn content(&self) -> &str {
+        "1.0"
+    }
+
+    fn handle(&self, request: &EngineRequest) -> Outcome {
+        let body = serde_json::to_string(&request.body).unwrap();
+        Outcome::Answered(RawJson::new(format!(
+            r#"{{"route":"{}","body":{body}}}"#,
+            request.route.path()
+        )))
     }
 }
 
-fn send(port: u16, method: &str, path: &str, body: &str) -> (u16, Value) {
+/// Le statut et le corps, tel qu'il a traversé le socket.
+fn send(port: u16, method: &str, path: &str, body: &str) -> (u16, String) {
     let mut stream = TcpStream::connect(("127.0.0.1", port)).unwrap();
     let request = format!(
         "{method} {path} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{body}",
@@ -34,7 +44,7 @@ fn send(port: u16, method: &str, path: &str, body: &str) -> (u16, Value) {
     let (head, payload) = raw.split_once("\r\n\r\n").unwrap();
     let status = head.split(' ').nth(1).unwrap().parse().unwrap();
 
-    (status, serde_json::from_str(payload).unwrap())
+    (status, payload.to_owned())
 }
 
 #[test]
@@ -50,13 +60,22 @@ fn le_service_adresse_une_requete_http_au_moteur_du_jeu_nomme() {
         send(port, "GET", "/health", ""),
         (
             200,
-            json!({ "service": "engine", "version": "0.1.0", "games": ["echo_game"] })
+            r#"{"service":"engine","version":"0.1.0","contract":"1.0","games":{"echo_game":"1.0"}}"#.to_owned()
         )
     );
     assert_eq!(
-        send(port, "POST", "/echo_game/legal-actions", r#"{"seat":0}"#),
-        (200, json!({ "route": "legal-actions", "body": { "seat": 0 } }))
+        send(
+            port,
+            "POST",
+            "/echo_game/legal-actions",
+            r#"{"contract":"1.0","content":"1.0","seat":0}"#
+        ),
+        (
+            200,
+            r#"{"contract":"1.0","content":"1.0","result":{"route":"legal-actions","body":{"seat":0}}}"#.to_owned()
+        )
     );
     let (status, body) = send(port, "POST", "/other_game/advance", "{}");
-    assert_eq!((status, &body["error"]["code"]), (404, &json!("no_engine")));
+    let body: Value = serde_json::from_str(&body).unwrap();
+    assert_eq!((status, body["error"]["code"].as_str()), (404, Some("no_engine")));
 }

@@ -1,0 +1,203 @@
+# Le contrat HTTP du moteur Rust de Cyberpunk TCG — contenu `1.0`
+
+<a id="contrat"></a>
+
+Ce document dit le **contenu** des quatre routes de jeu que le service `engine` sert pour `cyberpunk_tcg` : ce que
+chaque route lit sous l'enveloppe, et ce qu'elle rend sous `result` ou `refusal`. La **forme** commune — l'enveloppe,
+les deux versions, les statuts, les erreurs — est [`native/core/CONTRACT.md`](../../../../../native/core/CONTRACT.md) ;
+la version du contenu est `routes::CONTENT` (`native/cyberpunk/src/routes.rs`), publiée par `GET /health`.
+
+Chaque forme est celle que le moteur PHP produit, **le moteur PHP fait foi** : une route rend ce que `Game/Engine/Referee`
+et `Game/Measure/GameMeasure` rendent, les mêmes objets écrits par leurs `toArray()`, rien ajouté, rien retiré. Né avec
+la fiche [cyberpunk E11/1.5](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/1.5-le-contrat-http-du-service.md).
+
+<a id="aujourd-hui"></a>
+## Ce que les routes font aujourd'hui
+
+Chaque route **lit son corps entièrement** — clefs exactes, types, l'état par le contrat d'état
+([`state.md`](state.md), relu par `state::read_value`), la déclaration face à la graine, les comportements dans leur
+liste fermée — **puis répond `501 not_migrated`**. Aucune règle n'est portée. Les trois routes pas à pas répondront
+avec la [E11/4.1](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/4.1-le-moteur-cyberpunk-servi-par-les-routes-de-jeu.md),
+la partie entière avec la [E11/4.2](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/4.2-la-partie-entiere-jouee-en-rust.md) ;
+d'ici là, une fiche de V3 qui porte un pas ou une action peut répondre pour ce qu'elle sait faire et « non migré » pour
+le reste — un « non migré » ne dit jamais rien de faux.
+
+<a id="ecriture"></a>
+## L'écriture à l'octet
+
+`result` est écrit comme `json_encode($value, JSON_THROW_ON_ERROR)` du PHP l'écrit (`state::to_php_json`, la
+[E11/1.2](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/1.2-le-contrat-d-etat-le-json-relu-et-reecrit-a-l-octet.md#livree)) :
+chaque objet dans l'ordre de clefs de son `toArray()`, `/` écrit `\/`, tout caractère hors ASCII en `\uXXXX`, et
+**un tableau PHP vide s'écrit `[]`**, même là où il tient lieu d'objet (`revealed` d'un pas qui ne montre rien).
+
+**Comparer à l'octet** : le corps d'une réponse `200` est exactement
+`{"contract":"1.0","content":"1.0","result":` + *result* + `}`. Le harnais de parité retire ce préfixe et le `}` final,
+et compare ce qui reste à `json_encode()` de ce que le moteur PHP a rendu au même pas. Les deux versions étant fixées
+par la requête, le préfixe est connu d'avance.
+
+<a id="l-etat"></a>
+## L'état
+
+Dans une requête comme dans une réponse, un état s'écrit **sa version à côté de son payload**, comme
+`game_snapshots.schema_version` à côté de `game_snapshots.state` :
+
+```json
+{"version":"1.14","payload":{"seed":15,"randomDraws":15,"turn":8,"…":"…"}}
+```
+
+- Une requête porte toute version que le PHP relit (`1.0` à `1.14`) ; le payload est relu comme
+  `GameStateVersion::read()` le relit. Un état refusé est l'erreur `400 unreadable_state`, le message de
+  `UnreadableState`.
+- Une réponse porte toujours la version courante, `1.14`, et le payload que `GameState::toArray()` écrit.
+
+<a id="declared"></a>
+**`declared`** — la déclaration d'une partie **sans graine** (une partie de fixture) : `null` pour une partie à graine,
+sinon l'objet que `Declared\Declaration::toArray()` écrit (`rolls`, `decks`, `legends`, `mulligans`, `answers`, `gigs`).
+Une graine et une déclaration ensemble, ou aucune des deux, sont refusées avec le message de `ChanceSource::for()`
+(`400 bad_request`). Le contenu de la déclaration n'est pas encore lu : il le sera par la fiche qui sert la première
+partie déclarée.
+
+<a id="advance"></a>
+## `POST /cyberpunk_tcg/advance` — avancer d'un pas imposé
+
+**Requête** : `state`, `declared`.
+
+**`200 result`** — `Referee::advance()` sur l'état :
+
+| Clef | Valeur | PHP |
+|---|---|---|
+| `step` | le pas pris, ou `null` si l'état est au repos (une demande ouverte, ou la partie finie) | `StepTaken::toArray()` : `step`, `rules`, `seat`, `revealed`, `draws` |
+| `skipped` | les effets que le pas a atteints sans les résoudre, `[]` sinon | `StepTaken::$skipped`, chacun `SkippedEffect::toArray()` |
+| `state` | l'état laissé par le pas ; l'état reçu, réécrit, quand `step` est `null` | `StepTaken::$state` |
+
+**La demande ouverte** est `state.payload.request` (`{seat, kind}`), que l'état porte : elle n'est pas répétée. Ses
+actions légales sont la route `legal-actions`.
+
+<a id="answer"></a>
+## `POST /cyberpunk_tcg/answer` — répondre à la demande ouverte
+
+**Requête** : `state`, `declared`, `seat` (un entier — un siège qui n'est pas demandé est un refus de règle, pas une
+requête fausse), `action` (l'identifiant d'une action, `play_unit:s0-m06`).
+
+**`200 result`** — `Referee::answer()` a accepté :
+
+| Clef | Valeur | PHP |
+|---|---|---|
+| `fact` | le fait que la réponse laisse | `Fact::toArray()` : `seat`, `kind`, `option`, `designates`, `actionId` |
+| `paid` | les identités dépensées pour payer, dans leur ordre, `[]` sinon | `Answer::$paid` |
+| `skipped` | les effets sautés par la réponse | `Answer::$skipped`, chacun `SkippedEffect::toArray()` |
+| `state` | l'état après la conséquence, **avant** les pas imposés suivants | `Answer::$state` |
+
+**`422 refusal`** — `Referee::answer()` a refusé ; l'état est inchangé et n'est pas renvoyé :
+
+| Clef | Valeur |
+|---|---|
+| `code` | `action_refused` |
+| `rule` | `ActionVerdict::$rule` — la règle de la demande, ou celle de la première condition qui refuse ; `7.4` ou `8.1` quand rien n'est demandé |
+| `message` | `ActionVerdict::$reason`, mot pour mot |
+
+<a id="legal-actions"></a>
+## `POST /cyberpunk_tcg/legal-actions` — lister les actions légales
+
+**Requête** : `state` seul — une offre ne tire jamais au hasard.
+
+**`200 result`** : `{"offer": …}`, `Referee::offer()` écrit par `Offer::toArray()` (`request` : `seat`, `kind`,
+`label`, `rule`, et `effect` pour une demande d'effet ; `legalActions` : chacune `LegalAction::toArray()`, dans l'ordre
+servi), ou `{"offer": null}` quand aucune demande n'est ouverte.
+
+<a id="play"></a>
+## `POST /cyberpunk_tcg/play` — jouer une partie entière
+
+**Requête** :
+
+| Clef | Valeur |
+|---|---|
+| `decks` | deux listes, siège 0 puis siège 1, chacune `{"name", "list"}` : son nom (celui du fichier `Resources/Decks/*.txt` sans `.txt`) et son texte, lu par `GameDeckReader` |
+| `seed` | la graine, un entier : l'origine est `GameOrigin::of(premier, second, seed)` |
+| `behaviours` | le comportement de chaque siège, dans la liste fermée de `CpuBehaviour` (`baseline`) ; un autre est refusé avec le message de `UnknownCpuBehaviour` (`400 bad_request`) |
+| `trace` | `true` pour recevoir chaque entrée de la trace, `false` pour l'empreinte seule |
+
+**`200 result`** — la partie jouée comme `GameMeasure::play()` la joue, de l'origine à la fin :
+
+| Clef | Valeur |
+|---|---|
+| `origin` | l'état d'origine, `{version, payload}` |
+| `facts` | chaque fait, dans l'ordre, `Fact::toArray()` — ce que `FactLog` rejoue |
+| `end` | l'état final, `{version, payload}` ; `end.payload.result` dit le vainqueur et la cause |
+| `fingerprint` | le SHA-256 hexadécimal de `json_encode(origin)` suivi, entrée par entrée, de `json_encode(entrée)` — l'empreinte de `GameMeasure`, dont `document/engine/measure.md` publie les douze premiers caractères par paire |
+| `trace` | `null` si `trace` vaut `false` ; sinon chaque entrée dans l'ordre : `{"step": StepTaken::toArray(), "state": payload}` pour un pas imposé, `{"fact": Fact::toArray(), "state": payload}` pour une réponse — les entrées que l'empreinte hache, l'état sans sa version |
+
+**`422 refusal`** — une liste refusée par `GameDeckReader` : `code` `deck_refused`, `rule` la première règle de
+`DeckRefused::rules()` ou `null` quand la faute n'en a pas (une ligne illisible, un nom inconnu), `message` celui de
+`DeckRefused`. Une partie qui ne finit pas dans sa borne (`GameMeasure::MAX_TURNS`) est un défaut du moteur, que le PHP
+lève : ici `500 engine_failure`.
+
+<a id="exemples"></a>
+## Les exemples
+
+<a id="exemples-aujourd-hui"></a>
+### Ce que le service rend aujourd'hui
+
+Rejoués par `docker compose exec php curl -X POST --data-binary @… http://engine:8080/cyberpunk_tcg/{route}` et tenus
+par `native/cyberpunk/tests/http_routes.rs`. `ÉTAT(nom)` est `{"version":"1.14","payload":…}`, le payload étant le
+fichier `native/cyberpunk/tests/states/{nom}.json` tel quel ; `DÉCLARATION` est la déclaration de la fixture e2e
+`cyberpunk-setup`, `{"rolls":[[14,9]],"decks":[[…6 cartes…],[]],"legends":[[],[]],"mulligans":[[],[]],"answers":[["go_first","keep_hand"],["keep_hand"]],"gigs":[[],[]]}`.
+
+| Route | Corps envoyé (après `"contract":"1.0","content":"1.0"`) | Statut |
+|---|---|---|
+| `advance` | `"state":ÉTAT(delayed-trigger),"declared":null` | `501` |
+| `answer` | `"state":ÉTAT(setup-first-or-second),"declared":DÉCLARATION,"seat":0,"action":"go_first"` | `501` |
+| `legal-actions` | `"state":ÉTAT(steal-chosen)` | `501` |
+| `play` | `"decks":[{"name":"gig_control","list":…},{"name":"hanako_control","list":…}],"seed":7,"behaviours":["baseline","baseline"],"trace":false` | `501` |
+
+Chaque `501` rend `{"contract":"1.0","content":"1.0","not_migrated":{"route":"{route}","message":"la route {route} de Cyberpunk TCG n'est pas encore migrée en Rust"}}`. Les erreurs que ce contenu ajoute :
+
+| Corps envoyé | Statut et corps rendu |
+|---|---|
+| `legal-actions`, l'état en version `0.9` | `400 {"contract":"1.0","error":{"code":"unreadable_state","message":"State contract version \"0.9\" is unknown: this engine reads 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 1.10, 1.11, 1.12, 1.13, 1.14."}}` |
+| `advance`, `ÉTAT(delayed-trigger)` (graine 15) et `DÉCLARATION` | `400 {"contract":"1.0","error":{"code":"bad_request","message":"A game with the seed 15 draws from it; it takes no declaration (ADR 0665)."}}` |
+| `play`, un comportement `aggro` | `400 {"contract":"1.0","error":{"code":"bad_request","message":"Unknown CPU behaviour \"aggro\": expected baseline."}}` |
+
+<a id="exemples-du-php"></a>
+### Ce que les routes rendront : le PHP sur une partie
+
+La partie `gig_control` contre `hanako_control`, graine 1 (la paire `(0, 1)` de `measure.md`, empreinte
+`b20277b8b6bc`, gagnée au tour 11 par le siège 0, `seven_gigs`), jouée par `Referee` et `baseline` ; chaque `result`
+ci-dessous est la sortie de `json_encode()` du PHP, l'état abrégé en `"state":{…}`.
+
+`advance` sur l'origine — le premier pas, deux tirages :
+
+```json
+{"step":{"step":"roll_for_chooser","rules":["7.5.1"],"seat":0,"revealed":{"rolls":[8,6],"chooser":0},"draws":[0,1]},"skipped":[],"state":{…}}
+```
+
+`legal-actions` au repos qui suit :
+
+```json
+{"offer":{"request":{"seat":0,"kind":"first_or_second","label":"Premier ou second","rule":"7.5.2"},"legalActions":[{"id":"go_first","kind":"go_first","label":"Jouer premier","rule":"7.5.2","designates":[]},{"id":"go_second","kind":"go_second","label":"Jouer second","rule":"7.5.2","designates":[]}]}}
+```
+
+`answer` du siège 0, `go_first` → `200` :
+
+```json
+{"fact":{"seat":0,"kind":"first_or_second","option":"go_first","designates":[],"actionId":"go_first"},"paid":[],"skipped":[],"state":{…}}
+```
+
+`answer` du siège 1, `go_first` → `422` :
+
+```json
+{"code":"action_refused","rule":"7.5.2","message":"Seat 1 is not asked: the `first_or_second` request waits for seat 0."}
+```
+
+Plus loin, une réponse qui paie et un pas qui montre une liste :
+
+```json
+{"fact":{"seat":0,"kind":"main_phase","option":"play_unit","designates":["s0-m06"],"actionId":"play_unit:s0-m06"},"paid":["s0-m21","s0-l3","s0-l2"],"skipped":[],"state":{…}}
+{"step":{"step":"steal","rules":["11.5.1.6","9.20.2","9.24","1.11","1.13"],"seat":0,"revealed":{"stolen":[{"die":"s0-d4","owner":0,"value":3}]},"draws":[]},"skipped":[],"state":{…}}
+```
+
+`play` de cette partie, `trace: false` — `facts` en compte 135, l'empreinte entière étant celle que `GameMeasure` calcule :
+
+```json
+{"origin":{"version":"1.14","payload":{…}},"facts":[…135 faits…],"end":{"version":"1.14","payload":{…,"result":{"winner":0,"cause":"seven_gigs"},…}},"fingerprint":"b20277b8b6bc…","trace":null}
+```

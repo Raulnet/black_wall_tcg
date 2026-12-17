@@ -1,25 +1,71 @@
-//! Le contrat qu'un moteur de jeu implémente.
+//! Le contrat qu'un moteur de jeu implémente (fiche 1.1), et la forme de ce qu'il rend (fiche 1.5).
 
-use serde_json::Value;
+use serde_json::{Map, Value};
 
-/// Ce que le core remet à un moteur : la méthode HTTP, le chemin qui suit le slug du jeu, le corps JSON.
+use crate::contract::GameRoute;
+
+/// Ce que le core remet à un moteur : la route de jeu et le corps de la requête SANS son enveloppe.
 ///
-/// Pour `POST /cyberpunk_tcg/advance` le moteur de `cyberpunk_tcg` reçoit `method = "POST"`, `route = "advance"`.
-/// Un corps vide arrive en `Value::Null`. `#[derive(...)]` demande au compilateur d'écrire lui-même la copie
-/// (`Clone`), la comparaison (`PartialEq`) et l'affichage de débogage (`Debug`) de la structure.
+/// Pour `POST /cyberpunk_tcg/advance` et le corps `{"contract":"1.0","content":"1.0","state":{…}}`, le moteur de
+/// `cyberpunk_tcg` reçoit `route = GameRoute::Advance` et `body = {"state":{…}}`. Le core a déjà vérifié la méthode,
+/// la route et les deux versions ; ce qui reste du corps est le CONTENU de la route, opaque au core. `Map` est un objet
+/// JSON (un tableau associatif PHP), ses clefs triées : l'ordre d'un objet reçu ne porte aucun sens.
 #[derive(Debug, Clone, PartialEq)]
 pub struct EngineRequest {
-    pub method: String,
-    pub route: String,
-    pub body: Value,
+    pub route: GameRoute,
+    pub body: Map<String, Value>,
 }
 
-/// Un refus rendu par un moteur. Le core n'en porte que la forme : le code et le message appartiennent au jeu et lui
-/// restent opaques, comme `session_decisions.kind` côté PHP.
-#[derive(Debug, Clone, PartialEq)]
+/// Une réponse déjà écrite en JSON par le moteur — le texte exact que le service renvoie sous `"result"`.
+///
+/// Le moteur l'écrit lui-même, et le core la recopie à l'octet : c'est ce qui permet à un moteur d'écrire ses objets
+/// dans l'ordre de clefs et avec les échappements de l'implémentation qu'il reproduit (pour Cyberpunk,
+/// `json_encode()` du PHP). Passer par un `serde_json::Value` trierait les clefs et perdrait cet ordre. Le core
+/// vérifie que le texte est du JSON avant de l'envoyer (sinon `500 engine_failure`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RawJson(String);
+
+impl RawJson {
+    pub fn new(text: impl Into<String>) -> Self {
+        Self(text.into())
+    }
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+/// Un refus de RÈGLE : le jeu a lu la requête et sa règle dit non — une action hors de l'offre, un deck refusé.
+///
+/// Le core n'en porte que la forme : le code, la règle et le message appartiennent au jeu, comme
+/// `SessionActionRefusedException` côté PHP porte un code, une règle et un message. `rule` est `None` quand rien de
+/// numéroté ne refuse (une ligne de liste illisible).
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Refusal {
     pub code: String,
+    pub rule: Option<String>,
     pub message: String,
+}
+
+/// Ce qu'un moteur rend d'une requête : un `enum` à cinq cas, que le core traduit chacun en un statut et une forme.
+///
+/// Rust oblige l'appelant à traiter chaque cas (`match`) : un refus ne peut pas passer pour une réponse, ni une route
+/// pas encore migrée pour une erreur. Les deux derniers cas sont des ERREURS (`{"error": …}`, statut 400), les trois
+/// premiers non.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Outcome {
+    /// `200 {"result": …}` — le moteur a répondu ; une action acceptée en fait partie.
+    Answered(RawJson),
+    /// `422 {"refusal": {"code", "rule", "message"}}` — une règle du jeu refuse.
+    Refused(Refusal),
+    /// `501 {"not_migrated": {"route", "message"}}` — la requête est lisible, la route connue, mais ce moteur ne sait
+    /// pas encore la servir. Une réponse NOMMÉE et comptable, jamais une erreur (le harnais de parité la compte).
+    NotMigrated { message: String },
+    /// `400 {"error": {"code": "bad_request"}}` — le contenu n'a pas la forme de la route (une clef manquante, en trop,
+    /// d'un mauvais type).
+    BadRequest { message: String },
+    /// `400 {"error": {"code": "unreadable_state"}}` — l'état reçu est refusé par le contrat d'état du jeu.
+    UnreadableState { message: String },
 }
 
 /// Le moteur d'un jeu — un *trait*, c'est-à-dire une `interface` PHP.
@@ -31,8 +77,11 @@ pub trait GameEngine: Send + Sync {
     /// Le slug du jeu servi, celui de la table `game` (`cyberpunk_tcg`).
     fn slug(&self) -> &str;
 
-    /// Traite une requête. Rust n'a pas d'exception : une fonction qui peut échouer rend un `Result`, soit
-    /// `Ok(réponse)`, soit `Err(refus)`, et l'appelant est obligé de lire les deux cas — un refus ne peut pas passer
-    /// pour une réponse.
-    fn handle(&self, request: &EngineRequest) -> Result<Value, Refusal>;
+    /// La version du CONTENU de ses routes, `MAJEUR.MINEUR` — ce qu'il lit et rend, décrit par le document du jeu.
+    /// Le core la publie (`/health`, chaque réponse) et la compare à celle de la requête, sans lire le contenu.
+    fn content(&self) -> &str;
+
+    /// Traite une requête. Le service ne garde aucun état entre deux appels : tout ce dont le moteur a besoin voyage
+    /// dans `request`.
+    fn handle(&self, request: &EngineRequest) -> Outcome;
 }

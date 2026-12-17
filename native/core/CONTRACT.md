@@ -1,0 +1,165 @@
+# Le contrat HTTP du moteur natif — forme `1.0`
+
+<a id="contrat"></a>
+
+Ce document dit la **forme** de ce que le service `engine` reçoit et rend : les routes, l'enveloppe, les statuts, les
+codes d'erreur et les deux versions. Elle appartient au core (`native/core/`) et ne nomme aucun jeu. Le **contenu** de
+chaque route — ce qu'un moteur lit sous l'enveloppe et ce qu'il rend sous `result` — appartient au jeu et a son propre
+document ; celui de Cyberpunk TCG est
+[`src/Plugin/CyberpunkTCG/document/engine/http.md`](../../src/Plugin/CyberpunkTCG/document/engine/http.md).
+
+Né avec la fiche [cyberpunk E11/1.5](../../docs/tasks/cyberpunk/E11-moteur-rust/1.5-le-contrat-http-du-service.md).
+Le code qui le tient : `native/core/src/contract.rs` (la version, les routes), `native/core/src/engine.rs` (le trait
+`GameEngine` et ses cinq issues), `native/core/src/http.rs` (`route()`), et leurs tests sur un moteur factice
+(`native/core/src/http/tests.rs`, `native/core/tests/service_test.rs`).
+
+<a id="sans-etat"></a>
+## Le service ne garde aucun état
+
+Une requête porte tout ce dont le moteur a besoin, une réponse tout ce qu'il a produit. Rien ne se garde d'un appel à
+l'autre : l'état d'une partie **voyage**, comme le moteur PHP est pur
+([ADR 0662](../../docs/adr/0662-le-moteur-cyberpunk-est-pur-et-sa-partie-est-en-base-des-le-palier-a.md)). Deux
+requêtes identiques rendent deux réponses identiques, octet pour octet.
+
+<a id="versions"></a>
+## Les deux versions
+
+| Version | Ce qu'elle versionne | Où elle se lit | Valeur |
+|---|---|---|---|
+| `contract` | la forme : ce document | `native/core/src/contract.rs` (`CONTRACT`), `GET /health`, la première clef de chaque réponse | `1.0` |
+| `content` | le contenu des routes d'UN jeu : son document | le moteur du jeu (`GameEngine::content()`), `GET /health` par jeu, la deuxième clef de chaque réponse d'un moteur | celle du jeu |
+
+Toutes deux s'écrivent `MAJEUR.MINEUR`, des chiffres seulement. **Une requête de jeu porte les deux** dans son
+enveloppe, et le service l'accepte si le majeur est le même que le sien et que le mineur demandé ne dépasse pas le sien
+(`contract::accepts()`) : un majeur change quand une forme existante change, un mineur ajoute. Sinon,
+`400 unsupported_contract` ou `400 unsupported_content`.
+
+<a id="routes"></a>
+## Les routes
+
+| Méthode et chemin | Ce que la route fait |
+|---|---|
+| `GET /health` | l'état du service : sa version (celle du workspace Cargo), `contract`, et chaque jeu enregistré avec la version de son contenu |
+| `POST /{jeu}/advance` | avancer d'**un** pas imposé : un état → l'état suivant et ce que le pas a montré |
+| `POST /{jeu}/answer` | répondre à la demande ouverte : un état, un siège, une action → l'état suivant, ou un refus de règle |
+| `POST /{jeu}/legal-actions` | lister les actions légales de la demande ouverte d'un état |
+| `POST /{jeu}/play` | jouer une partie entière : deux listes, une graine, un comportement par siège → la trace |
+
+`{jeu}` est le slug de la table `game` (`cyberpunk_tcg`). Les quatre routes de jeu sont une liste **fermée**
+(`GameRoute`) : un moteur n'en ajoute pas, et le core répond `404 no_route` à tout autre chemin, avant le moteur. Une
+chaîne de requête (`?…`) est ignorée.
+
+<a id="enveloppe"></a>
+## L'enveloppe d'une requête
+
+Le corps d'une route de jeu est **un objet JSON** qui porte `contract` et `content`, puis les clefs du contenu :
+
+```json
+{"contract":"1.0","content":"1.0","state":{"version":"1.14","payload":{"seed":15,"…":"…"}},"declared":null}
+```
+
+Le core retire `contract` et `content` et remet **le reste de l'objet** au moteur (`EngineRequest::body`), avec la
+route. L'ordre des clefs d'une requête ne porte aucun sens.
+
+<a id="reponses"></a>
+## Les quatre formes d'une réponse
+
+Le corps d'une réponse est toujours un objet JSON dont **la première clef est `contract`**, et dont **la dernière
+clef dit laquelle des quatre formes c'est**. Le statut le dit aussi : un appelant peut lire l'un ou l'autre, jamais les
+deux ne se contredisent.
+
+| Statut | Dernière clef | Forme | Ce qu'elle veut dire |
+|---|---|---|---|
+| `200` | `result` | `{"contract","content","result":…}` | le moteur a répondu ; une action acceptée en fait partie |
+| `422` | `refusal` | `{"contract","content","refusal":{"code","rule","message"}}` | une **règle du jeu** refuse : la requête est lue et juste, la réponse est non |
+| `501` | `not_migrated` | `{"contract","content","not_migrated":{"route","message"}}` | la requête est lue et juste, mais ce moteur ne sait pas encore servir cette route : une réponse **nommée**, que le harnais de parité compte, jamais une erreur |
+| `400`, `404`, `405`, `500` | `error` | `{"contract","error":{"code","message"}}` | la requête n'a pas été traitée |
+
+- **`result`** est écrit par le moteur et **recopié à l'octet** par le core (`RawJson`) : un moteur y écrit ses objets
+  dans l'ordre de clefs et avec les échappements de l'implémentation qu'il reproduit. Le core vérifie seulement que
+  c'est du JSON (sinon `500 engine_failure`).
+- **`refusal`** : `code` est un identifiant du jeu, opaque au core ; `rule` est la règle numérotée qui refuse, ou
+  `null` quand rien de numéroté ne refuse ; `message` est le texte du jeu.
+- **`not_migrated`** : `route` est le chemin de la route (`advance`…), écrit par le core ; `message` par le moteur.
+- Un **refus de règle n'est jamais une erreur**, ni l'inverse : une requête illisible, un jeu sans moteur ou un état
+  que le contrat d'état du jeu refuse ont la forme `error`.
+
+<a id="erreurs"></a>
+## Les erreurs
+
+La liste est fermée ; elles sont vérifiées dans cet ordre.
+
+| Statut | `code` | Quand | Qui la rend |
+|---|---|---|---|
+| `405` | `method_not_allowed` | `/health` appelé autrement qu'en `GET` | le core |
+| `404` | `not_found` | le chemin ne nomme aucun jeu (`/`) | le core |
+| `404` | `no_engine` | le jeu nommé n'a pas de moteur enregistré | le core |
+| `404` | `no_route` | le chemin n'est pas l'une des quatre routes de jeu | le core |
+| `405` | `method_not_allowed` | une route de jeu appelée autrement qu'en `POST` | le core |
+| `400` | `bad_request` | le corps n'est pas du JSON, pas un objet, ou `contract` / `content` manquent ou ne sont pas des chaînes | le core |
+| `400` | `unsupported_contract` | `contract` n'est pas accepté ([les versions](#versions)) | le core |
+| `400` | `unsupported_content` | `content` n'est pas accepté | le core |
+| `400` | `bad_request` | le contenu n'a pas la forme de la route (une clef manquante, en trop, d'un mauvais type) | le moteur |
+| `400` | `unreadable_state` | l'état reçu est refusé par le contrat d'état du jeu | le moteur |
+| `500` | `engine_failure` | le moteur a paniqué, ou a écrit sous `result` autre chose que du JSON ; le service continue de servir | le core |
+
+<a id="exemples"></a>
+## Un exemple par route
+
+Les réponses ci-dessous sont celles du service tel qu'il tourne, sur le moteur de Cyberpunk TCG (contenu `1.0`) ;
+`{"…":"…"}` abrège un état. Les requêtes entières, avec leurs états, sont dans le document du jeu.
+
+`GET /health` → `200`
+
+```json
+{"service":"engine","version":"0.1.0","contract":"1.0","games":{"cyberpunk_tcg":"1.0"}}
+```
+
+`POST /cyberpunk_tcg/advance` → `501`
+
+```json
+{"contract":"1.0","content":"1.0","not_migrated":{"route":"advance","message":"la route advance de Cyberpunk TCG n'est pas encore migrée en Rust"}}
+```
+
+`POST /cyberpunk_tcg/answer` → `501`
+
+```json
+{"contract":"1.0","content":"1.0","not_migrated":{"route":"answer","message":"la route answer de Cyberpunk TCG n'est pas encore migrée en Rust"}}
+```
+
+`POST /cyberpunk_tcg/legal-actions` → `501`
+
+```json
+{"contract":"1.0","content":"1.0","not_migrated":{"route":"legal-actions","message":"la route legal-actions de Cyberpunk TCG n'est pas encore migrée en Rust"}}
+```
+
+`POST /cyberpunk_tcg/play` → `501`
+
+```json
+{"contract":"1.0","content":"1.0","not_migrated":{"route":"play","message":"la route play de Cyberpunk TCG n'est pas encore migrée en Rust"}}
+```
+
+Les formes `200 result` et `422 refusal` sont tenues par les tests du core sur un moteur factice ; l'exemple de
+chacune, pour Cyberpunk, est dans [son document](../../src/Plugin/CyberpunkTCG/document/engine/http.md#exemples). Les
+erreurs, telles que le service les rend :
+
+| Requête | Statut | Corps |
+|---|---|---|
+| `POST /one_piece/advance`, `{}` | `404` | `{"contract":"1.0","error":{"code":"no_engine","message":"le jeu « one_piece » n'a pas de moteur enregistré"}}` |
+| `POST /cyberpunk_tcg/settle`, `{}` | `404` | `{"contract":"1.0","error":{"code":"no_route","message":"« settle » n'est pas une route de jeu ; les routes : advance, answer, legal-actions, play"}}` |
+| `GET /cyberpunk_tcg/advance` | `405` | `{"contract":"1.0","error":{"code":"method_not_allowed","message":"/cyberpunk_tcg/advance ne répond qu'à POST, pas à GET"}}` |
+| `POST /cyberpunk_tcg/advance`, `state=1` | `400` | `{"contract":"1.0","error":{"code":"bad_request","message":"le corps de la requête n'est pas du JSON : expected value at line 1 column 1"}}` |
+| `POST /cyberpunk_tcg/legal-actions`, `{"contract":"2.0",…}` | `400` | `{"contract":"1.0","error":{"code":"unsupported_contract","message":"le service sert « contract » en 1.0, la requête demande 2.0"}}` |
+
+<a id="ecriture"></a>
+## L'écriture d'une réponse
+
+Le core écrit son enveloppe et ses erreurs avec `serde_json`, en UTF-8 (« » non échappés). Ce qui doit être comparé à
+l'octet à une autre implémentation est **le `result` d'un moteur**, et c'est le moteur qui l'écrit : le document de
+chaque jeu dit comment. `Content-Type: application/json`.
+
+<a id="un-second-jeu"></a>
+## Un second jeu
+
+Un crate qui implémente `GameEngine` (`slug()`, `content()`, `handle()`), une ligne d'enregistrement dans
+`native/service/src/main.rs`, et un document de contenu sous son plugin. La forme ne change pas.

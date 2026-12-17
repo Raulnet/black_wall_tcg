@@ -55,10 +55,8 @@ impl Registry {
 
 #[cfg(test)]
 mod tests {
-    use serde_json::Value;
-
     use super::*;
-    use crate::engine::{EngineRequest, Refusal};
+    use crate::engine::{EngineRequest, Outcome};
 
     struct Named(&'static str);
 
@@ -67,8 +65,12 @@ mod tests {
             self.0
         }
 
-        fn handle(&self, _request: &EngineRequest) -> Result<Value, Refusal> {
-            Ok(Value::Null)
+        fn content(&self) -> &str {
+            "1.0"
+        }
+
+        fn handle(&self, _request: &EngineRequest) -> Outcome {
+            Outcome::NotMigrated { message: String::new() }
         }
     }
 
