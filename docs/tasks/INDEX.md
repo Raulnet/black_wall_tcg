@@ -16,7 +16,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E7 | les interactions d'un deck Cyberpunk se lisent en trois vues : la liste offre / demande, une matrice cartes × clefs, un Sankey cartes → clef → cartes. | 7/8 | [README](cyberpunk/E7-vues-des-interactions/README.md) |
 | E8 | une partie de Cyberpunk TCG à deux joueurs se démarre sur deux listes de decks importées, puis se joue CPU contre CPU de la mise en place à la victoire, avec un état sérialisé et versionné. | 64/64 | [README](cyberpunk/E8-moteur/README.md) |
 | E9 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session du Core. | 63/63 | [README](cyberpunk/E9-plateau/README.md) |
-| E11 | le moteur de Cyberpunk TCG est réécrit en Rust, action par action dans l'ordre d'une partie, chaque action prouvée identique à l'octet au moteur PHP, jusqu'à jouer une partie entière CPU contre CPU sans PHP. | 20/48 | [README](cyberpunk/E11-moteur-rust/README.md) |
+| E11 | le moteur de Cyberpunk TCG est réécrit en Rust, action par action dans l'ordre d'une partie, chaque action prouvée identique à l'octet au moteur PHP, jusqu'à jouer une partie entière CPU contre CPU sans PHP. | 21/48 | [README](cyberpunk/E11-moteur-rust/README.md) |
 
 ### Cyberpunk — E0 : Règlement
 
@@ -296,7 +296,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [3.4](cyberpunk/E11-moteur-rust/3.4-le-roll-in.md) — Le Roll In · V3
 - [x] [3.5](cyberpunk/E11-moteur-rust/3.5-passer-le-tour.md) — Passer le tour · V3
 - [x] [3.6](cyberpunk/E11-moteur-rust/3.6-vendre-une-carte.md) — Vendre une carte · V3
-- [ ] [3.7](cyberpunk/E11-moteur-rust/3.7-jouer-une-unit.md) — Jouer une Unit · V3
+- [x] [3.7](cyberpunk/E11-moteur-rust/3.7-jouer-une-unit.md) — Jouer une Unit · V3
 - [ ] [3.8](cyberpunk/E11-moteur-rust/3.8-jouer-un-gear.md) — Jouer un Gear · V3
 - [ ] [3.9](cyberpunk/E11-moteur-rust/3.9-jouer-un-program.md) — Jouer un Program · V3
 - [ ] [3.10](cyberpunk/E11-moteur-rust/3.10-appeler-une-legend.md) — Appeler une Legend · V3
