@@ -1,0 +1,166 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\CyberpunkTCG\Native\Parity;
+
+use App\Core\Session\Fixture\E2eFixtureFile;
+use App\Plugin\CyberpunkTCG\Game\Card\AbilityCharacteristics;
+use App\Plugin\CyberpunkTCG\Game\Deck\GameDeck;
+use App\Plugin\CyberpunkTCG\Game\Deck\GameDeckReader;
+use App\Plugin\CyberpunkTCG\Game\Declared\Declaration;
+use App\Plugin\CyberpunkTCG\Game\Declared\DeclaredGame;
+use App\Plugin\CyberpunkTCG\Game\Engine\Referee;
+use App\Plugin\CyberpunkTCG\Game\Fact\FactLog;
+use App\Plugin\CyberpunkTCG\Game\Measure\SetupCampaign;
+use App\Plugin\CyberpunkTCG\Game\Measure\SetupReport;
+use App\Plugin\CyberpunkTCG\Game\Policy\CpuBehaviour;
+use App\Plugin\CyberpunkTCG\Game\Request\Offer;
+use App\Plugin\CyberpunkTCG\Game\Setup\GameOrigin;
+use App\Plugin\CyberpunkTCG\Game\State\GameState;
+
+/**
+ * <a id="les-parties"></a>
+ * The games the harness replays (cyberpunk E11/1.6), without database or network, the cards read from the tracked
+ * corpus and from the CardAst artifacts on disk (`make cyberpunk-ast-generate`), as `cyberpunk:state:export` reads
+ * them:
+ *
+ * - **the 81 measured games** — every ordered pair of `Resources/Decks/*.txt` sorted by name, the seed `9 × i + j`,
+ *   `baseline` against `baseline` to the end: the loop of `GameMeasure` and of `cyberpunk:state:export`;
+ * - **the fixture games** — each `tests/js/e2e/fixtures/cyberpunk-*.json`, its origin without seed from its two lists
+ *   (named by their title, the first line `# …` of a list), its declaration and its declared answers, played as
+ *   `DeclaredGame` plays it until the declaration has no answer left for the seat asked.
+ */
+final readonly class ParityGames
+{
+    public const string FIXTURES = 'tests/js/e2e/fixtures';
+
+    private AbilityCharacteristics $cards;
+
+    /** @var array<string, string> file name without `.txt` => the text of the list */
+    private array $lists;
+
+    public function __construct(private string $projectDir)
+    {
+        $pluginDir = $projectDir . '/src/Plugin/CyberpunkTCG';
+        $this->cards = AbilityCharacteristics::inPlugin($pluginDir, SetupCampaign::CORPUS);
+        $files = glob($pluginDir . '/' . SetupCampaign::DECKS . '/*.txt') ?: [];
+        sort($files);
+        $lists = [];
+        foreach ($files as $file) {
+            $lists[basename($file, '.txt')] = (string) file_get_contents($file);
+        }
+        $this->lists = $lists;
+    }
+
+    /** @return \Generator<ParityGame> the 81 measured games, in the order of the measure */
+    public function measured(): \Generator
+    {
+        $reader = new GameDeckReader($this->cards->corpus());
+        $decks = array_map(static fn (string $list): GameDeck => $reader->read($list), $this->lists);
+        $published = self::published(
+            (string) file_get_contents($this->projectDir . '/src/Plugin/CyberpunkTCG/' . SetupReport::PATH),
+        );
+        $slugs = array_keys($decks);
+        $answerer = static fn (GameState $state, Offer $offer, FactLog $log): string
+            => CpuBehaviour::Baseline->profile()->answer($offer)->actionId;
+        foreach ($slugs as $i => $first) {
+            foreach ($slugs as $j => $second) {
+                $seed = \count($slugs) * $i + $j;
+                $origin = GameOrigin::of($decks[$first], $decks[$second], $seed);
+                yield new ParityGame(
+                    sprintf('%02d-%s-%s', \count($slugs) * $i + $j, $first, $second),
+                    'measured',
+                    $origin,
+                    Referee::for($origin, null, $this->cards, $this->cards->abilities()),
+                    null,
+                    $answerer,
+                    ['decks' => [
+                        ['name' => $first, 'list' => $this->lists[$first]],
+                        ['name' => $second, 'list' => $this->lists[$second]],
+                    ], 'seed' => $seed],
+                    $published[$first . '|' . $second . '|' . $seed] ?? '',
+                );
+            }
+        }
+    }
+
+    /** @return \Generator<ParityGame> the fixture games, by file name */
+    public function fixtures(): \Generator
+    {
+        foreach (E2eFixtureFile::in($this->projectDir . '/' . self::FIXTURES) as $path) {
+            if (str_starts_with(basename($path), 'cyberpunk-')) {
+                yield $this->fixture(basename($path, '.json'));
+            }
+        }
+    }
+
+    /** One fixture game, `cyberpunk-setup`. */
+    public function fixture(string $slug): ParityGame
+    {
+        $file = E2eFixtureFile::read($this->projectDir . '/' . self::FIXTURES . '/' . $slug . '.json');
+        $reader = new GameDeckReader($this->cards->corpus());
+        [$first, $second] = array_map(fn (string $title): GameDeck => $reader->read($this->titled($title)), array_map(
+            'strval',
+            (array) $file->data['decks'],
+        ));
+        $declaration = Declaration::fromArray((array) $file->data['declaration']);
+        $declared = DeclaredGame::of(
+            GameOrigin::of($first, $second, null),
+            $declaration,
+            $this->cards,
+            $this->cards->abilities(),
+        );
+        $answers = $declared->answers;
+        $points = [];
+        foreach ($file->record()['points'] as $point) {
+            $points[(int) $point['rank']] = json_encode($point['state'], \JSON_THROW_ON_ERROR);
+        }
+
+        return new ParityGame(
+            $slug,
+            'fixtures',
+            $declared->origin,
+            $declared->referee,
+            $declaration,
+            static fn (GameState $state, Offer $offer, FactLog $log): ?string
+                => $answers->next($log, $offer->request->seat),
+            points: $points,
+        );
+    }
+
+    /** The text of the list whose title (its first line, `# gig control`) is `$title`. */
+    private function titled(string $title): string
+    {
+        foreach ($this->lists as $list) {
+            if (trim(strtok($list, "\n") ?: '') === '# ' . $title) {
+                return $list;
+            }
+        }
+        throw new \LogicException(sprintf('Aucune liste de Resources/Decks ne s\'intitule « %s ».', $title));
+    }
+
+    /**
+     * The twelve first characters of each game's fingerprint, as `measure.md` publishes them (« Partie par partie »),
+     * by `first|second|seed` — the reading of `cyberpunk:state:export`, which this harness does not share a line with
+     * so that the two commands move apart freely.
+     *
+     * @return array<string, string>
+     */
+    private static function published(string $report): array
+    {
+        $section = strstr($report, '<a id="parties"></a>') ?: '';
+        preg_match_all(
+            '/^\| `([^`]+)` \| `([^`]+)` \| (\d+) \|.*\| `([0-9a-f]{12})` \| oui \|$/m',
+            $section,
+            $rows,
+            \PREG_SET_ORDER,
+        );
+        $published = [];
+        foreach ($rows as $row) {
+            $published[$row[1] . '|' . $row[2] . '|' . $row[3]] = $row[4];
+        }
+
+        return $published;
+    }
+}

@@ -1,0 +1,184 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Plugin\CyberpunkTCG\Native\Parity;
+
+use App\Plugin\CyberpunkTCG\Game\State\GameStateVersion;
+use App\Plugin\CyberpunkTCG\Native\NativeEngineClient;
+use App\Plugin\CyberpunkTCG\Native\NativeEngineUnavailable;
+use App\Plugin\CyberpunkTCG\Native\Parity\ParityBodies;
+use App\Plugin\CyberpunkTCG\Native\Parity\ParityGame;
+use App\Plugin\CyberpunkTCG\Native\Parity\ParityGames;
+use App\Plugin\CyberpunkTCG\Native\Parity\ParityHarness;
+use App\Plugin\CyberpunkTCG\Native\Parity\ParityJudge;
+use App\Plugin\CyberpunkTCG\Native\Parity\ParityRegister;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\HttpClient\Exception\TransportException;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
+
+/**
+ * <a id="le-harnais-voit"></a>
+ * The harness of parity SEES — cyberpunk E11/1.6: on the fixture game `cyberpunk-setup` (the setup, then the Start
+ * Phase of turn 1 until its Roll In, which the declaration does not answer: eight steps and three answers), against a
+ * service faked in PHP, it counts a `501` as « not migrated » and never as a gap, it counts a
+ * `200` equal to the byte as compared, and it renders a `200` with ONE value changed as a gap located by its JSON path
+ * with both values; a service that does not answer, or answers out of contract, is an error and counts nothing.
+ */
+final class ParityHarnessTest extends TestCase
+{
+    private const string PREFIX = '{"contract":"1.0","content":"1.0","result":';
+
+    public function test_every_request_not_migrated_is_counted_and_is_no_gap(): void
+    {
+        $register = $this->replay(static fn (string $route, array $body): MockResponse => self::notMigrated($route));
+
+        $document = $register->toArray();
+        self::assertSame([], $register->gaps());
+        self::assertSame(['migrated' => 0, 'partial' => 0, 'not_migrated' => 105], $document['states']);
+        self::assertSame(
+            ['occurrences' => 8, 'compared' => 0, 'notMigrated' => 8, 'gaps' => 0],
+            $document['requests']['advance'],
+        );
+        self::assertSame(3, $document['requests']['answer']['occurrences']);
+        self::assertSame(['line' => 'roll_for_chooser', 'state' => 'not_migrated', 'occurrences' => 1, 'compared' => 0,
+            'notMigrated' => 1, 'gaps' => 0], $document['lines']['setup_step'][0]);
+        self::assertSame('go_first', $document['lines']['action'][0]['line']);
+        self::assertSame(1, $document['lines']['action'][0]['occurrences']);
+    }
+
+    public function test_a_route_answered_to_the_byte_makes_its_lines_migrated(): void
+    {
+        $game = $this->game();
+        $register = $this->replay(fn (string $route, array $body): MockResponse => 'advance' === $route
+            ? new MockResponse(self::PREFIX . $this->advanced($game, $body) . '}')
+            : self::notMigrated($route), $game);
+
+        $document = $register->toArray();
+        self::assertSame([], $register->gaps());
+        self::assertSame(
+            ['occurrences' => 8, 'compared' => 8, 'notMigrated' => 0, 'gaps' => 0],
+            $document['requests']['advance'],
+        );
+        self::assertSame('migrated', $document['lines']['setup_step'][0]['state']);
+        $redraw = $document['lines']['setup_step'][2];
+        self::assertSame(['mulligan_redraw', 'not_migrated'], [$redraw['line'], $redraw['state']], 'never reached');
+        self::assertSame('not_migrated', $document['lines']['request'][0]['state']);
+    }
+
+    public function test_one_value_changed_is_a_gap_with_its_json_path_and_both_values(): void
+    {
+        $game = $this->game();
+        $register = $this->replay(function (string $route, array $body) use ($game): MockResponse {
+            if ('advance' !== $route) {
+                return self::notMigrated($route);
+            }
+            $result = json_decode($this->advanced($game, $body), false, 512, \JSON_THROW_ON_ERROR);
+            \assert($result instanceof \stdClass);
+            if ('roll_for_chooser' === $result->step->step) {
+                $result->step->draws[1] = 7;
+            }
+
+            return new MockResponse(self::PREFIX . json_encode($result, \JSON_THROW_ON_ERROR) . '}');
+        }, $game);
+
+        self::assertSame([[
+            'game' => 'cyberpunk-setup',
+            'rank' => 0,
+            'route' => 'advance',
+            'lines' => ['setup_step:roll_for_chooser'],
+            'status' => 200,
+            'path' => '$.step.draws[1]',
+            'php' => '1',
+            'rust' => '7',
+        ]], $register->gaps());
+        $line = $register->toArray()['lines']['setup_step'][0];
+        self::assertSame([1, 1, 1], [$line['occurrences'], $line['compared'], $line['gaps']]);
+    }
+
+    public function test_an_error_of_the_service_is_a_gap_never_a_count_of_not_migrated(): void
+    {
+        $register = $this->replay(static fn (string $route, array $body): MockResponse => new MockResponse(
+            '{"contract":"1.0","error":{"code":"unreadable_state","message":"…"}}',
+            ['http_code' => 400],
+        ));
+
+        self::assertCount(1, $register->gaps());
+        self::assertSame(400, $register->gaps()[0]['status']);
+        self::assertSame(
+            ['occurrences' => 8, 'compared' => 8, 'notMigrated' => 0, 'gaps' => 8],
+            $register->requests()['advance'],
+        );
+    }
+
+    public function test_a_service_that_does_not_answer_is_named_and_counts_nothing(): void
+    {
+        $client = new NativeEngineClient(new MockHttpClient(static function (): never {
+            throw new TransportException('Connection refused');
+        }), 'http://engine:8080');
+
+        $this->expectException(NativeEngineUnavailable::class);
+        $this->expectExceptionMessage('Le service Rust ne répond pas à http://engine:8080 (Connection refused)');
+        $client->health(1);
+    }
+
+    public function test_a_service_out_of_contract_is_named(): void
+    {
+        $client = new NativeEngineClient(new MockHttpClient(new MockResponse(
+            '{"service":"engine","version":"0.2.0","contract":"2.0","games":{"cyberpunk_tcg":"1.0"}}',
+        )));
+
+        $this->expectException(NativeEngineUnavailable::class);
+        $this->expectExceptionMessage('le service sert « contract » en 2.0, ce client écrit 1.0');
+        $client->health(1);
+    }
+
+    /** @param \Closure(string, array<string, mixed>): MockResponse $engine the faked service, by route */
+    private function replay(\Closure $engine, ?ParityGame $game = null): ParityRegister
+    {
+        $http = new MockHttpClient(static function (string $method, string $url, array $options) use ($engine) {
+            if (str_ends_with($url, '/health')) {
+                return new MockResponse(
+                    '{"service":"engine","version":"0.1.0","contract":"1.0","games":{"cyberpunk_tcg":"1.0"}}',
+                );
+            }
+            $body = json_decode((string) $options['body'], true, 512, \JSON_THROW_ON_ERROR);
+            \assert(\is_array($body));
+
+            return $engine(substr($url, \strlen('http://engine:8080/cyberpunk_tcg/')), $body);
+        });
+        $client = new NativeEngineClient($http);
+        $register = new ParityRegister('1.0', '1.0');
+        $harness = new ParityHarness(new ParityJudge($client, $client->health(1), $register), $register);
+        $harness->play($game ?? $this->game());
+
+        return $register;
+    }
+
+    /**
+     * What `advance` on the state received gives, as PHP gives it: the fake Rust engine, the same referee.
+     *
+     * @param array<string, mixed> $body
+     */
+    private function advanced(ParityGame $game, array $body): string
+    {
+        $state = GameStateVersion::read((string) $body['state']['version'], (array) $body['state']['payload']);
+        $step = $game->referee->advance($state) ?? self::fail('a step');
+
+        return ParityBodies::stepTaken($step, ParityBodies::json($step->state->toArray()));
+    }
+
+    private function game(): ParityGame
+    {
+        return (new ParityGames(\dirname(__DIR__, 5)))->fixture('cyberpunk-setup');
+    }
+
+    private static function notMigrated(string $route): MockResponse
+    {
+        return new MockResponse(sprintf(
+            '{"contract":"1.0","content":"1.0","not_migrated":{"route":"%s","message":"pas encore"}}',
+            $route,
+        ), ['http_code' => 501]);
+    }
+}

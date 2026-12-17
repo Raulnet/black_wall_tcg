@@ -1,0 +1,28 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\CyberpunkTCG\Native;
+
+/**
+ * The Rust service (`engine`, cyberpunk E11/1.5) cannot be used: it does not answer, or answers outside its contract
+ * (`native/core/CONTRACT.md`) — its `/health` unreadable, a contract or a content version this client does not speak,
+ * no engine for `cyberpunk_tcg`. Never a gap of parity: nothing was compared, so a caller writes nothing.
+ */
+final class NativeEngineUnavailable extends \RuntimeException
+{
+    public static function unreachable(string $url, string $why): self
+    {
+        return new self(sprintf(
+            'Le service Rust ne répond pas à %s (%s). Démarrez-le par `docker compose up -d engine` (ou `make start`) ;'
+            . ' rien n\'est écrit.',
+            $url,
+            $why,
+        ));
+    }
+
+    public static function outOfContract(string $url, string $why): self
+    {
+        return new self(sprintf('Le service Rust de %s est hors contrat : %s ; rien n\'est écrit.', $url, $why));
+    }
+}

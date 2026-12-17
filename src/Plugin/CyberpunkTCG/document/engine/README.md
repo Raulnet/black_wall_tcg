@@ -211,6 +211,13 @@ sont dans [`.agent/database.md`](../../.agent/database.md#versions).
 `GameMeasure` rend ici, écrit comme `json_encode()` l'écrit — [le contenu de Cyberpunk](http.md), [la forme
 commune](../../../../../native/core/CONTRACT.md).
 
+<a id="le-harnais-de-parite"></a>
+**Le moteur Rust se mesure contre celui-ci par un harnais de parité** : `cyberpunk:rust:parity` rejoue les parties
+mesurées et les parties de fixture, envoie au service chaque pas imposé, chaque offre, chaque réponse et chaque partie
+entière, compare à l'octet, et réécrit le registre suivi `resources/engine-parity/cyberpunk_tcg.json`, une ligne par
+pas, demande, action et verbe — [le code](../../Native/Parity/ParityHarness.php#le-harnais),
+[la fiche](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/1.6-le-harnais-de-parite-et-son-registre.md#livree).
+
 <a id="politiques"></a>
 ## Ce qui répond pour un siège CPU — `Game/Policy/`
 

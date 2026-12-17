@@ -1,0 +1,182 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\CyberpunkTCG\Native\Parity;
+
+use App\Plugin\CyberpunkTCG\Game\Effect\EffectStep;
+use App\Plugin\CyberpunkTCG\Game\Engine\StepTaken;
+use App\Plugin\CyberpunkTCG\Game\Measure\GameMeasure;
+use App\Plugin\CyberpunkTCG\Game\Setup\SetupStep;
+use App\Plugin\CyberpunkTCG\Game\Turn\TurnStep;
+
+/**
+ * <a id="le-harnais"></a>
+ * The harness of parity — cyberpunk E11/1.6, ADR 0725 (« action par action pour le suivi et les tests »): it replays a
+ * game on the PHP engine, which is the reference, and at each move sends the Rust service the same state:
+ *
+ * - each **imposed step** PHP takes — `advance` on the state before it, PHP's `StepTaken` and the state after expected;
+ * - each **request open** — `legal-actions` on the state at rest, PHP's `Offer` expected;
+ * - each **answer** — `answer` with the seat and the action the game answers (`baseline`, or the declaration of a
+ *   fixture), PHP's accepted `Answer` expected;
+ * - each **measured game, whole** — `play` once it has ended, PHP's origin, facts, end and fingerprint expected.
+ *
+ * The game goes on with PHP's result whatever the service answered: the Rust engine never steers the replay. The
+ * harness then proves it played THAT game — a measured game's fingerprint begins with the twelve characters
+ * `measure.md` publishes, each recorded point of a fixture is the state at its rank —, or throws: a register counted
+ * on another game would be a false register.
+ */
+final readonly class ParityHarness
+{
+    public function __construct(private ParityJudge $judge, private ParityRegister $register)
+    {
+    }
+
+    /** @throws \App\Plugin\CyberpunkTCG\Native\NativeEngineUnavailable */
+    public function play(ParityGame $game): void
+    {
+        $this->judge->begin($game->name);
+        $declared = null === $game->declaration ? 'null' : ParityBodies::json($game->declaration->toArray());
+        $replay = new ParityReplay($game->origin);
+        $reached = self::point($game, $replay);
+        while (null === $replay->state->result) {
+            if ($replay->state->turn > GameMeasure::MAX_TURNS) {
+                throw new \LogicException(sprintf(
+                    '%s : aucune fin après %d tours.',
+                    $game->name,
+                    GameMeasure::MAX_TURNS,
+                ));
+            }
+            $step = $game->referee->advance($replay->state);
+            if (null !== $step) {
+                $this->step($step, $replay, $declared);
+            } elseif (!$this->answer($game, $replay, $declared)) {
+                break; // a fixture: its declaration has no answer left for the seat asked
+            }
+            $reached += self::point($game, $replay);
+        }
+        if ($reached !== \count($game->points)) {
+            throw new \LogicException(sprintf(
+                '%s : %d point(s) enregistré(s) sur %d atteints à leur rang ; le harnais ne rejoue pas cette fixture.',
+                $game->name,
+                $reached,
+                \count($game->points),
+            ));
+        }
+        if (null !== $game->play) {
+            $this->whole($game, $game->play, $replay);
+        }
+        $this->register->game($game->kind);
+    }
+
+    private function step(StepTaken $step, ParityReplay $replay, string $declared): void
+    {
+        $after = ParityBodies::json($step->state->toArray());
+        $family = match (true) {
+            $step->step instanceof SetupStep => 'setup_step',
+            $step->step instanceof TurnStep => 'turn_step',
+            $step->step instanceof EffectStep => 'effect_step',
+            default => throw new \LogicException('Un pas imposé hors des trois familles : ' . $step->step->value),
+        };
+        $lines = [[$family, $step->step->value]];
+        if (EffectStep::ResolveInstruction === $step->step && isset($step->revealed['verb'])) {
+            $lines[] = ['verb', (string) $step->revealed['verb']];
+        }
+        $this->judge->judge(
+            'advance',
+            ParityBodies::advance($replay->json, $declared),
+            ParityBodies::stepTaken($step, $after),
+            $lines,
+            $replay->rank,
+        );
+        $entry = '{"step":' . ParityBodies::json($step->toArray()) . ',"state":' . $after . '}';
+        $replay->moved($step->state, $after, $entry);
+    }
+
+    /** The seat asked answers: `legal-actions`, then `answer`; `false` when a fixture's declaration has no more. */
+    private function answer(ParityGame $game, ParityReplay $replay, string $declared): bool
+    {
+        $offer = $game->referee->offer($replay->state);
+        if (null === $offer) {
+            return 'fixtures' === $game->kind
+                ? false
+                : throw new \LogicException($game->name . ' : le moteur ne demande rien.');
+        }
+        $actionId = ($game->answerer)($replay->state, $offer, $replay->log);
+        if (null === $actionId) {
+            return false;
+        }
+        $this->judge->judge(
+            'legal-actions',
+            ParityBodies::legalActions($replay->json),
+            ParityBodies::offer($offer),
+            [['request', $offer->request->kind->value]],
+            $replay->rank,
+        );
+        $seat = $offer->request->seat;
+        $answer = $game->referee->answer($replay->state, $seat, $actionId);
+        $fact = $answer->fact ?? throw new \LogicException(sprintf(
+            '%s, rang %d : « %s » refusé par le moteur PHP (%s).',
+            $game->name,
+            $replay->rank,
+            $actionId,
+            $answer->verdict->reason,
+        ));
+        $after = ParityBodies::json($answer->state->toArray());
+        $this->judge->judge(
+            'answer',
+            ParityBodies::answer($replay->json, $declared, $seat, $actionId),
+            ParityBodies::answered($answer, $after),
+            [['action', $fact->action->kind->value]],
+            $replay->rank,
+        );
+        $entry = '{"fact":' . ParityBodies::json($fact->toArray()) . ',"state":' . $after . '}';
+        $replay->moved($answer->state, $after, $entry, $fact);
+
+        return true;
+    }
+
+    /** The measured game proven THE measured game, then `play` on its two lists and its seed. */
+    /** @param array{decks: list<array{name: string, list: string}>, seed: int} $play */
+    private function whole(ParityGame $game, array $play, ParityReplay $replay): void
+    {
+        $fingerprint = $replay->fingerprint();
+        if ('' === (string) $game->fingerprint || !str_starts_with($fingerprint, (string) $game->fingerprint)) {
+            throw new \LogicException(sprintf(
+                '%s : empreinte %s, le rapport suivi publie %s ; le harnais ne rejoue pas la partie mesurée.',
+                $game->name,
+                substr($fingerprint, 0, 12),
+                $game->fingerprint ?: 'rien',
+            ));
+        }
+        $this->judge->judge(
+            'play',
+            ParityBodies::play($play),
+            ParityBodies::played(
+                $replay->origin,
+                '[' . implode(',', $replay->facts) . ']',
+                $replay->json,
+                $fingerprint,
+            ),
+            [['game', 'play']],
+            $replay->rank,
+        );
+    }
+
+    /** 1 when the replay stands on a recorded point of its fixture, its state the recorded one; throws if not. */
+    private static function point(ParityGame $game, ParityReplay $replay): int
+    {
+        if (!isset($game->points[$replay->rank])) {
+            return 0;
+        }
+        if ($game->points[$replay->rank] !== $replay->json) {
+            throw new \LogicException(sprintf(
+                '%s : au rang %d, l\'état rejoué n\'est pas le point enregistré.',
+                $game->name,
+                $replay->rank,
+            ));
+        }
+
+        return 1;
+    }
+}
