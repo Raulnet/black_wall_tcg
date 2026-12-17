@@ -138,7 +138,7 @@ de la mise en place à la victoire.
   Legend, cartes jouées, attaque, passer —, la fin du tour et l'overtime, jusqu'à une fin instantanée qui conclut la
   session, un effet sauté nommé dans son pas — [le tour](document/engine/README.md#le-tour).
 - **Une partie déclarée a sa déclaration en base** (`cyberpunk_declaration`), se crée en `test` seulement, et ses
-  points nommés — la mise en place, le tour, l'overtime, les effets, le plateau — s'enregistrent en parties de fixture que `make db-e2e`
+  points nommés — la mise en place, le tour, l'overtime, les effets, les remplacements, le plateau — s'enregistrent en parties de fixture que `make db-e2e`
   recopie une fois par worker — [les parties de
   fixture](document/engine/README.md#les-parties-de-fixture).
 - **Un siège lit une projection masquée** : sa main, les comptes des zones cachées et ce qui est public, chaque carte
