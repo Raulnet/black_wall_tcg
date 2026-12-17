@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**800 ADR.**
+**801 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -806,3 +806,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0874](0874-fable-corrige-au-fil-de-l-eau-les-phrases-de-claude-md-et-des-agent-qu-une-livraison-rend-fausses.md) | 2026-12-17 | acceptée | Fable corrige au fil de l'eau les phrases de `CLAUDE.md` et des `.agent/` qu'une livraison rend fausses |
 | [0875](0875-un-agent-peut-lancer-make-js-install-dans-son-worktree.md) | 2026-12-17 | acceptée | Un agent peut lancer `make js-install` dans son worktree |
 | [0876](0876-make-db-est-rejoue-une-fois-sur-la-base-de-dev-pour-la-neuvieme-liste.md) | 2026-12-17 | acceptée | `make db` est rejoué une fois sur la base de dev pour la neuvième liste |
+| [0877](0877-les-composants-officiels-de-rust-et-les-images-docker-officielles-de-base-sont-autorises-pour-e11.md) | 2026-12-17 | acceptée | Les composants officiels de Rust et les images Docker officielles de base sont autorisés pour E11 |

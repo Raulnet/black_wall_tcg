@@ -16,7 +16,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E7 | les interactions d'un deck Cyberpunk se lisent en trois vues : la liste offre / demande, une matrice cartes × clefs, un Sankey cartes → clef → cartes. | 7/8 | [README](cyberpunk/E7-vues-des-interactions/README.md) |
 | E8 | une partie de Cyberpunk TCG à deux joueurs se démarre sur deux listes de decks importées, puis se joue CPU contre CPU de la mise en place à la victoire, avec un état sérialisé et versionné. | 64/64 | [README](cyberpunk/E8-moteur/README.md) |
 | E9 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session du Core. | 62/63 | [README](cyberpunk/E9-plateau/README.md) |
-| E11 | le moteur de Cyberpunk TCG est réécrit en Rust, action par action dans l'ordre d'une partie, chaque action prouvée identique à l'octet au moteur PHP, jusqu'à jouer une partie entière CPU contre CPU sans PHP. | 2/46 | [README](cyberpunk/E11-moteur-rust/README.md) |
+| E11 | le moteur de Cyberpunk TCG est réécrit en Rust, action par action dans l'ordre d'une partie, chaque action prouvée identique à l'octet au moteur PHP, jusqu'à jouer une partie entière CPU contre CPU sans PHP. | 3/46 | [README](cyberpunk/E11-moteur-rust/README.md) |
 
 ### Cyberpunk — E0 : Règlement
 
@@ -278,7 +278,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 
 - [x] [0.1](cyberpunk/E11-moteur-rust/0.1-rust-explique-a-raulnet.md) — Rust expliqué à Raulnet · V0
 - [x] [0.2](cyberpunk/E11-moteur-rust/0.2-le-squelette-c-purge.md) — Le squelette C++ purgé · V0
-- [ ] [1.1](cyberpunk/E11-moteur-rust/1.1-le-workspace-rust-son-core-et-son-conteneur.md) — Le workspace Rust, son core et son conteneur · V1
+- [x] [1.1](cyberpunk/E11-moteur-rust/1.1-le-workspace-rust-son-core-et-son-conteneur.md) — Le workspace Rust, son core et son conteneur · V1
 - [ ] [1.2](cyberpunk/E11-moteur-rust/1.2-le-contrat-d-etat-le-json-relu-et-reecrit-a-l-octet.md) — Le contrat d'état : le JSON relu et réécrit à l'octet · V1
 - [ ] [1.3](cyberpunk/E11-moteur-rust/1.3-le-contrat-du-tirage-seededchance-reproduit.md) — Le contrat du tirage : SeededChance reproduit · V1
 - [ ] [1.4](cyberpunk/E11-moteur-rust/1.4-le-contrat-des-cartes-les-cardast-et-les-caracteristiques-lus.md) — Le contrat des cartes : les CardAst et les caractéristiques lus · V1
