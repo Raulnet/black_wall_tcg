@@ -32,6 +32,7 @@ Quarante-six tasks cadrées par Fable le 2026-12-14, à la demande de Raulnet, s
 | [1.6](1.6-le-harnais-de-parite-et-son-registre.md) | Le harnais de parité et son registre | V1 |
 | [2.1](2.1-les-faits-et-leur-application.md) | Les faits et leur application | V2 |
 | [2.2](2.2-les-invariants-de-l-etat.md) | Les invariants de l'état | V2 |
+| [2.2.1](2.2.1-une-legend-equipee-renvoyee-sous-le-deck-est-retiree-du-jeu.md) | Une Legend équipée renvoyée sous le deck est retirée du jeu (correction du moteur PHP, ADR 0878) | V2 |
 | [2.3](2.3-les-offres-et-le-verdict-d-une-action.md) | Les offres et le verdict d'une action | V2 |
 | [2.4](2.4-le-paiement.md) | Le paiement | V2 |
 | [3.1](3.1-la-mise-en-place-qui-commence.md) | La mise en place : qui commence | V3 |

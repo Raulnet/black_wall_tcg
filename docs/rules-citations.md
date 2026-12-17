@@ -8,14 +8,14 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 
 | Mesure | Valeur |
 |---|---|
-| Citations retenues | 62 771 |
+| Citations retenues | 62 773 |
 | — structurelles | 6 640 |
 | — documentaires | 39 119 |
-| — historiques | 17 012 |
+| — historiques | 17 014 |
 | Règles distinctes citées | 1 990 |
-| Fichiers citants | 1 821 |
+| Fichiers citants | 1 822 |
 | Citations vers un numéro **inexistant** | 2 957 |
-| Candidats que la grammaire ne classe pas | 21 074 |
+| Candidats que la grammaire ne classe pas | 21 080 |
 
 ## Par racine
 
@@ -23,22 +23,22 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 |---|---|
 | .agent | 61 |
 | CLAUDE.md | 7 |
-| docs | 19 462 |
+| docs | 19 464 |
 | src/Plugin/Riftbound | 29 863 |
 | tests/Api | 1 759 |
 | tests/Plugin/Riftbound | 11 619 |
 
 ## Ce que la grammaire écarte, et sous quel nom
 
-Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 62 771.
+Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 62 773.
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 45 160 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
-| tableau-de-mesure | 17 567 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| millier | 13 762 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 9 817 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 9 128 | une date `AAAA-MM-JJ` |
+| carte | 45 188 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| tableau-de-mesure | 17 672 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
+| millier | 13 785 | un séparateur de milliers (« 1 072 cartes ») |
+| pas-un-numero-du-reglement | 9 820 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 9 135 | une date `AAAA-MM-JJ` |
 | unite | 516 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 152 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 101 | un pourcentage |
@@ -193,7 +193,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 112 | — | 22 | 2 | 8 | 12 | `docs/tasks/journal-plans-24-a-34.md`, `docs/tasks/task-126-un-cout-optionnel-composite.md`, `docs/getdesign.md` |
 | 113 | — | 36 | 0 | 3 | 33 | `docs/tasks/task-139-une-passive-de-lieu-qui-vise-sa-garnison.md`, `docs/tasks/task-123-un-token-sans-carte-de-corpus.md`,… |
 | 113.1 | — | 1 | 0 | 1 | 0 | `docs/rules-diff-2026-10-09.md` |
-| 114 | — | 25 | 1 | 10 | 14 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundGameSetup.php`, `docs/tasks/journal-plans-24-a-34.md`,… |
+| 114 | — | 26 | 1 | 10 | 15 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundGameSetup.php`, `docs/tasks/journal-plans-24-a-34.md`,… |
 | 115 | — | 46 | 2 | 29 | 15 | `docs/tasks/journal-plans-24-a-34.md`, `src/Plugin/Riftbound/Game/Boardgame.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundGameSetup.php` |
 | 115.1.a | — | 2 | 0 | 2 | 0 | `docs/getdesign.md` |
 | 115.1.c | — | 27 | 3 | 16 | 8 | `docs/tasks/task-194-ven-rangs-2-a-29-de-sona-a-ol-poro.md`, `docs/tasks/task-195-ven-rangs-34-a-55-de-resonating-strike-a-applied-researchers.md`,… |
@@ -203,7 +203,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 117.1 | — | 85 | 20 | 51 | 14 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`, `tests/Api/GameSessionActionControllerTest.php`,… |
 | 117.2 | — | 25 | 6 | 17 | 2 | `tests/Plugin/Riftbound/Game/Action/PerformMulliganTest.php`, `src/Plugin/Riftbound/Game/Action/Draw.php`,… |
 | 117.3 | — | 30 | 3 | 24 | 3 | `src/Plugin/Riftbound/document/deck-analyse/roadmap.md`, `tests/Plugin/Riftbound/Game/Action/PerformMulliganTest.php`,… |
-| 118 | — | 64 | 9 | 26 | 29 | `docs/tasks/journal-plans-24-a-34.md`, `docs/tasks/task-08-historique-replay-whatif.md`, `src/Plugin/Riftbound/Game/Turn/RiftboundTurnEngine.php` |
+| 118 | — | 65 | 9 | 26 | 30 | `docs/tasks/journal-plans-24-a-34.md`, `docs/tasks/task-08-historique-replay-whatif.md`, `src/Plugin/Riftbound/Game/Turn/RiftboundTurnEngine.php` |
 | 119 | Game Objects | 46 | 3 | 28 | 15 | `src/Plugin/Riftbound/Game/Boardgame.php`, `src/Plugin/Riftbound/Game/Layers/PrintedCharacteristics.php`, `docs/tasks/journal-plans-24-a-34.md` |
 | 120 | — | 19 | 0 | 0 | 19 | `docs/tasks/task-124-la-pile-de-continuations.md`, `docs/tasks/task-123-un-token-sans-carte-de-corpus.md`,… |
 | 121 | — | 20 | 1 | 1 | 18 | `docs/tasks/task-197-ven-rangs-82-a-98-de-profiteer-a-stargazer.md`, `docs/tasks/task-186-unl-rangs-181-a-200-de-virtuoso-a-mirror-image.md`,… |
@@ -2622,7 +2622,7 @@ Une par ligne, avec son fichier : c'est la seule section de ce rapport où le nu
 | 439.2.b.1 | documentaire | `docs/rules-diff-2026-10-09.md` | 516 | \| 439.2.b.1 \| — \| Permanents will be Created at any location on the Board… |
 | 439.2.b.2 | documentaire | `docs/rules-diff-2026-10-09.md` | 517 | \| 439.2.b.2 \| — \| Spells will be Created on the Chain. \| |
 | 103.2.d | documentaire | `docs/rules-diff-2026-10-09.md` | 740 | \| 133.7.b \| 103.2.d \| |
-| 408.2.b | historique | `docs/tasks/INDEX.md` | 871 | - [x]… |
+| 408.2.b | historique | `docs/tasks/INDEX.md` | 872 | - [x]… |
 | 619 | historique | `docs/tasks/cyberpunk/E0-reglement/2.1-cyberpunkrulebookparser.md` | 126 | `11`), 680 lignes de genre règle (619 règles et 61 sous-titres numérotés), la… |
 | 103.1.b | historique | `docs/tasks/cyberpunk/E4-construction-de-deck/0.1-ce-que-le-constructeur-commun-suppose-de-riftbound.md` | 61 | \| la place de l'identité de domaine dans l'en-tête, « dès qu'un Legend est… |
 | 237 | historique | `docs/tasks/ecrans/E1-listes-paginees/README.md` | 38 | Aucun ⚖️ d'étape : la source est une spec déjà tranchée. Les ⚖️ de la 237… |
@@ -5044,7 +5044,7 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 
 | Nombre | Occurrences | Un exemple |
 |---|---|---|
-| 422 | 341 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
+| 422 | 342 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
 | 155 | 335 | `docs/tasks/cyberpunk/E8-moteur/4.7-les-parties-de-fixture-du-tour.md` — \| `make db-e2e` \| **vert, 173,7… |
 | 154 | 289 | `docs/Mistral/features/cyberpunk-natif/feature.md` — - Données de test : graines 1..30, 154 CardAst… |
 | 150 | 289 | `docs/adr/0069-schema-1-48-un-token-sans-carte-de-corpus.md` — `create_token:undescribed_types:{nom}` (150,… |
@@ -5078,10 +5078,10 @@ C'est une règle du dépôt, écrite dans ce fichier même : « *le moment où l
 
 | Ligne | Règle | Contexte |
 |---|---|---|
-| 476 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
-| 478 | 475 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
-| 478 | 482 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
-| 485 | 480 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 485 | 481 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 485 | 479.2 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 487 | 479.4.b | cost. Snapshotting (479.4.b) is written since task-92 and moves no schema: what the rule remembers |
+| 477 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
+| 479 | 475 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
+| 479 | 482 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
+| 486 | 480 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 486 | 481 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 486 | 479.2 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 488 | 479.4.b | cost. Snapshotting (479.4.b) is written since task-92 and moves no schema: what the rule remembers |

@@ -226,6 +226,7 @@ php bin/console cyberpunk:state:export
 make cyberpunk-state-export
 make cyberpunk-rust-state-check                                   # the export, then the Rust check; non-zero on the first difference
 make cyberpunk-rust-fact-check                                    # the same for every fact of those games (E11/2.1)
+make cyberpunk-rust-offer-check                                   # and for every open request, offer and verdict (E11/2.3)
 # Its state invariants ported (E11/2.2): a tracked vector written by PHP (native/cyberpunk/tests/invariants-vector.json),
 # then every exported state checked in Rust, its lines equal to PHP's
 php bin/console cyberpunk:invariants:vector --check               # --corpus writes invariants.txt next to the exported corpus
