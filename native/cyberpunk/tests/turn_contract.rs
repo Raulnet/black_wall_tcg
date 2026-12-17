@@ -223,13 +223,8 @@ fn le_tour_du_rival_commence() {
 
 #[test]
 fn ce_qui_n_est_pas_porte_repond_non_migre() {
-    // La fin du tour avant `reset_turn_actions` : fiches 3.29 et 3.5.
-    for step in [
-        Value::Null,
-        json!("end_of_turn_triggers"),
-        json!("end_of_turn_effects"),
-        json!("lose_lag"),
-    ] {
+    // La fin du tour avant `lose_lag` : fiche 3.29 (`lose_lag` et `reset_turn_actions` : `pass_turn_contract.rs`).
+    for step in [Value::Null, json!("end_of_turn_triggers")] {
         let mut state = turn_ending(0, false);
         state["phaseStep"] = step;
         assert!(not_migrated(&state));

@@ -7,24 +7,30 @@
 //! | [`TurnStep`] | `Turn\TurnStep` : les quinze pas imposés du tour, leur nom, leurs règles | 3.3 (les quinze déclarés) |
 //! | [`next`] | `Turn\TurnSteps::next()` : quelle famille de pas l'état appelle | 3.3 |
 //! | `start` | `Turn\StartPhaseSteps` : la Start Phase (8.6) | 3.3 : tout sauf `start_of_turn_effects` (3.29) |
-//! | `end` | `Turn\EndOfTurnSteps::next()` : la fin du tour (8.16 → 8.18) | 3.3 : `begin_overtime`, `begin_turn` ; 3.5 : `lose_lag`, `reset_turn_actions` ; 3.29 : les deux autres |
-//! | `restrictions` | `Effect\Restriction\Restrictions::forbids('ready', …)` | 3.3 : un effet à durée qui nomme ses cartes ; 3.27 : le reste |
+//! | `end` | `Turn\EndOfTurnSteps` : `pass()` (8.9) et la fin du tour (8.16 → 8.18) | 3.3 : `begin_overtime`, `begin_turn` ; 3.5 : `pass()`, `lose_lag`, `reset_turn_actions` ; 3.29 : les deux autres |
+//! | `pass_rules` | `Request\Turn\PassRules`, et `Offer::judge()` de la demande `main_phase` pour `pass_turn` | 3.5 ; les autres réponses : 3.6 et suivantes |
+//! | `restrictions` | `Effect\Restriction\Restrictions::forbids('ready', …)`, `obliged()` | 3.3, 3.5 : un effet à durée qui nomme ses cartes ; 3.27 : le reste |
 //! | `attack_reading` | `Turn\AttackReading::left()` : l'attaque finie dès qu'une de ses cartes quitte le terrain (9.13) | 3.3 |
 //!
 //! <a id="ce-qui-est-servi"></a>
-//! **Ce que l'arbitre sert du tour à la fiche 3.3** : `check_seven_gigs`, `ready`, `draw`, `open_main_phase` (la Start
-//! Phase moins ses effets), `begin_overtime` et `begin_turn` (la fin de la fin du tour), chacun avec la fin de partie
-//! qu'il prononce (sept Gigs, l'overtime, un deck vide). Tout le reste rend « non porté » : un effet en attente ou en
-//! cours (fiche 3.18), la Main Phase (une attaque, 3.12 → 3.15 ; la demande rouverte après un effet, 3.18), les autres
-//! pas de la fin du tour (3.5, 3.29), `start_of_turn_effects` (3.29), un `ready` dont l'interdiction se lit autrement
-//! que par un effet à durée qui nomme ses cartes (3.27).
+//! **Ce que l'arbitre sert du tour à la fiche 3.5** : `check_seven_gigs`, `ready`, `draw`, `open_main_phase` (la Start
+//! Phase moins ses effets), la réponse `pass_turn` à la demande `main_phase` (et ses refus qui ne lisent pas l'offre
+//! entière, [`pass_rules`](self::pass_rules)), `lose_lag`, `reset_turn_actions`, `begin_overtime` et `begin_turn`, chacun
+//! avec la fin de partie qu'il prononce (sept Gigs, l'overtime, un deck vide). Tout le reste rend « non porté » : un effet
+//! en attente ou en cours (fiche 3.18), la Main Phase (une attaque, 3.12 → 3.15 ; la demande rouverte après un effet,
+//! 3.18 ; l'offre de la demande et ses autres réponses, 3.6 et suivantes), `end_of_turn_triggers` /
+//! `end_of_turn_effects` et `start_of_turn_effects` (3.29), un `ready` ou une obligation d'attaquer qui se lit
+//! autrement que par un effet à durée qui nomme ses cartes (3.27).
 
 mod attack_reading;
 mod end;
+mod pass_rules;
 mod restrictions;
 mod start;
 
 pub use attack_reading::left;
+pub(crate) use end::pass;
+pub(crate) use pass_rules::judge as judge_main_phase;
 
 use crate::referee::{ImposedStep, NotPorted, Revealed, StepTaken, Unserved};
 use crate::state::{GameState, Phase};

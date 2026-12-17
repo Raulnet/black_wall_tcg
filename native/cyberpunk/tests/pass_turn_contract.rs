@@ -1,0 +1,241 @@
+//! Passer le tour (cyberpunk E11/3.5), par les routes `answer` et `advance` de `CyberpunkEngine::handle` : la réponse
+//! `pass_turn` à la demande `main_phase`, ses refus qui ne lisent pas l'offre entière, l'obligation d'attaquer qui la
+//! rend « non portée », puis les pas imposés `lose_lag` et `reset_turn_actions`.
+//!
+//! L'état de départ est `setup-first-turn.json`, écrit par le PHP, modifié champ par champ pour ouvrir la demande
+//! `main_phase` du tour 3. **Les refus attendus sont ceux du PHP** : chaque cas a été rejoué sur `Engine\Referee::answer()`
+//! (le même état relu par `GameState::fromArray()`, le référé composé comme celui du harnais, `AbilityCharacteristics`
+//! et ses `abilities()`), et sa règle et son message recopiés ici tels que le PHP les rend. La preuve à l'octet des
+//! réponses acceptées et des pas, sur les 81 parties, les fixtures et les parties déclarées, est le registre de parité
+//! (`make cyberpunk-rust-parity`).
+
+use engine_core::{EngineRequest, GameEngine, GameRoute, Outcome, Refusal};
+use engine_cyberpunk::CyberpunkEngine;
+use engine_cyberpunk::state::CURRENT;
+use serde_json::{Value, json};
+
+fn first_turn() -> Value {
+    let path = format!("{}/tests/states/setup-first-turn.json", env!("CARGO_MANIFEST_DIR"));
+    serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
+}
+
+/// Le tour 3 du siège 0, la Main Phase ouverte et sa demande posée ; `s0-m01` (Corpo Security, une Unit) au terrain.
+fn main_phase() -> Value {
+    let mut state = first_turn();
+    state["turn"] = json!(3);
+    state["phase"] = json!("main");
+    state["phaseStep"] = Value::Null;
+    state["request"] = json!({"seat": 0, "kind": "main_phase"});
+    let unit = state["seats"][0]["zones"]["hand"].as_array_mut().unwrap().remove(0);
+    state["seats"][0]["zones"]["field"] = json!([unit]);
+    state
+}
+
+fn handle(route: GameRoute, payload: &Value, extra: Value) -> Outcome {
+    let mut body = json!({
+        "state": { "version": CURRENT, "payload": payload },
+        "declared": {
+            "rolls": [[14, 9]],
+            "decks": [[], []],
+            "legends": [[], []],
+            "mulligans": [[], []],
+            "answers": [[], []],
+            "gigs": [[], []]
+        }
+    });
+    if let Value::Object(more) = extra {
+        body.as_object_mut().unwrap().extend(more);
+    }
+    let Value::Object(body) = body else { unreachable!() };
+    CyberpunkEngine.handle(&EngineRequest { route, body })
+}
+
+fn answer(payload: &Value, seat: i64, action: &str) -> Outcome {
+    handle(GameRoute::Answer, payload, json!({"seat": seat, "action": action}))
+}
+
+fn result(outcome: Outcome) -> Value {
+    let Outcome::Answered(text) = outcome else {
+        panic!("{outcome:?}")
+    };
+    serde_json::from_str(text.as_str()).unwrap()
+}
+
+fn refused(rule: &str, message: &str) -> Outcome {
+    Outcome::Refused(Refusal {
+        code: "action_refused".to_owned(),
+        rule: Some(rule.to_owned()),
+        message: message.to_owned(),
+    })
+}
+
+fn not_migrated(outcome: &Outcome) -> bool {
+    matches!(outcome, Outcome::NotMigrated { .. })
+}
+
+#[test]
+fn passer_le_tour_ferme_la_main_phase() {
+    let state = main_phase();
+
+    let passed = result(answer(&state, 0, "pass_turn"));
+    assert_eq!(
+        passed["fact"],
+        json!({"seat": 0, "kind": "main_phase", "option": "pass_turn", "designates": [], "actionId": "pass_turn"})
+    );
+    assert_eq!(passed["paid"], json!([]));
+    assert_eq!(passed["skipped"], json!([]));
+    // 8.9, 8.1.1 : la phase `end`, aucun pas encore pris, personne de demandé ; rien d'autre ne bouge.
+    let mut expected = state.clone();
+    expected["phase"] = json!("end");
+    expected["request"] = Value::Null;
+    assert_eq!(passed["state"]["payload"], expected);
+
+    // Le pas suivant choisit entre `end_of_turn_triggers` et `end_of_turn_effects` : fiche 3.29.
+    assert!(not_migrated(&handle(GameRoute::Advance, &expected, json!({}))));
+}
+
+#[test]
+fn les_refus_qui_ne_lisent_pas_l_offre_entiere_sont_ceux_du_php() {
+    let state = main_phase();
+
+    assert_eq!(
+        answer(&state, 1, "pass_turn"),
+        refused(
+            "8.10",
+            "Seat 1 is not asked: the `main_phase` request waits for seat 0."
+        )
+    );
+    assert_eq!(
+        answer(&state, 0, "pass_turn:s0-m01"),
+        refused("8.9", "`pass_turn` designates 0 piece(s), not 1.")
+    );
+    assert_eq!(
+        answer(&state, 0, "go_first"),
+        refused(
+            "8.10",
+            "\"go_first\" is not a legal action of the `main_phase` request."
+        )
+    );
+    assert_eq!(
+        answer(&state, 0, "pass"),
+        refused("8.10", "\"pass\" is not a legal action of the `main_phase` request.")
+    );
+}
+
+#[test]
+fn les_autres_reponses_de_la_main_phase_ne_sont_pas_portees() {
+    let state = main_phase();
+
+    for action in [
+        "attack:s0-m01,s1-gig",
+        "sell_for_turn:s0-m04",
+        "play_unit:s0-m04",
+        "call_legend:s0-l1",
+    ] {
+        assert!(not_migrated(&answer(&state, 0, action)), "{action}");
+    }
+    // L'offre entière de la Main Phase : fiches 3.6 et suivantes.
+    let Value::Object(body) = json!({"state": {"version": CURRENT, "payload": state}}) else {
+        unreachable!()
+    };
+    let offer = CyberpunkEngine.handle(&EngineRequest {
+        route: GameRoute::LegalActions,
+        body,
+    });
+    assert!(not_migrated(&offer), "{offer:?}");
+}
+
+/// Un effet de Mox Inciters du siège 1 (« A rival Unit must attack next turn if it can »), né au tour `born`, qui
+/// nomme `cards`.
+fn must_attack(born: i64, cards: Value) -> Value {
+    let mut state = main_phase();
+    state["effects"]["lasting"] = json!([{
+        "source": {"id": "s1-m04", "card": "mox-inciters", "owner": 1, "seat": 1, "zone": "field", "faceUp": true, "power": 2},
+        "controller": 1, "line": 0, "at": "effects.0", "cards": cards, "amount": null,
+        "duration": "next_turn", "while": null, "turn": born
+    }]);
+    state
+}
+
+#[test]
+fn une_unit_obligee_d_attaquer_rend_passer_non_porte() {
+    // Né au tour 2, en vigueur au tour 3, il nomme une Unit du terrain : le refus dépend des attaques (fiche 3.12).
+    assert!(not_migrated(&answer(
+        &must_attack(2, json!(["s0-m01"])),
+        0,
+        "pass_turn"
+    )));
+    // Sans carte nommée, sa classe se lit des caractéristiques : fiche 3.27.
+    assert!(not_migrated(&answer(&must_attack(2, json!([])), 0, "pass_turn")));
+
+    // `next_turn` né ce tour-ci : pas encore en vigueur (`started()`), le tour passe.
+    let unstarted = must_attack(3, json!(["s0-m01"]));
+    let passed = result(answer(&unstarted, 0, "pass_turn"));
+    assert_eq!(passed["state"]["payload"]["effects"], unstarted["effects"]);
+    // Une Legend nommée n'est pas une pièce du terrain : aucune obligation, le tour passe.
+    assert_eq!(
+        result(answer(&must_attack(2, json!(["s0-l1"])), 0, "pass_turn"))["state"]["payload"]["phase"],
+        "end"
+    );
+}
+
+/// La fin du tour 3 du siège 0, `phaseStep` posé.
+fn ending(step: &str) -> Value {
+    let mut state = main_phase();
+    state["phase"] = json!("end");
+    state["request"] = Value::Null;
+    state["phaseStep"] = json!(step);
+    state
+}
+
+#[test]
+fn lose_lag_retire_le_lag_des_deux_terrains() {
+    let mut state = ending("end_of_turn_effects");
+    state["seats"][0]["zones"]["field"][0]["lag"] = json!(true);
+    let rival = state["seats"][1]["zones"]["hand"].as_array_mut().unwrap().remove(0);
+    state["seats"][1]["zones"]["field"] = json!([rival]);
+    state["seats"][1]["zones"]["field"][0]["lag"] = json!(true);
+
+    let step = result(handle(GameRoute::Advance, &state, json!({})));
+    assert_eq!(
+        step["step"],
+        json!({"step": "lose_lag", "rules": ["11.3.2"], "seat": 0, "revealed": [], "draws": []})
+    );
+    let mut expected = state.clone();
+    expected["phaseStep"] = json!("lose_lag");
+    expected["seats"][0]["zones"]["field"][0]["lag"] = json!(false);
+    expected["seats"][1]["zones"]["field"][0]["lag"] = json!(false);
+    assert_eq!(step["state"]["payload"], expected);
+}
+
+#[test]
+fn reset_turn_actions_retourne_la_carte_vendue_et_rend_vente_et_appel() {
+    let mut state = ending("lose_lag");
+    // La carte vendue ce tour, face visible à l'Eddies area (ADR 0667) ; un appel du rival pendant ce tour (11.14.2.2).
+    let mut sold = state["seats"][0]["zones"]["hand"].as_array_mut().unwrap().remove(0);
+    sold["faceUp"] = json!(true);
+    sold["state"] = json!("ready");
+    let sold_id = sold["id"].clone();
+    state["seats"][0]["zones"]["eddies"] = json!([sold]);
+    state["seats"][0]["soldThisTurn"] = sold_id;
+    state["seats"][0]["calledThisTurn"] = json!("s0-l1");
+    state["seats"][1]["calledThisTurn"] = json!("s1-l1");
+
+    let step = result(handle(GameRoute::Advance, &state, json!({})));
+    assert_eq!(
+        step["step"],
+        json!({"step": "reset_turn_actions", "rules": ["8.11.1", "11.12.1.1", "11.14.2"], "seat": 0, "revealed": [], "draws": []})
+    );
+    let mut expected = state.clone();
+    expected["phaseStep"] = json!("reset_turn_actions");
+    expected["seats"][0]["zones"]["eddies"][0]["faceUp"] = json!(false);
+    for seat in 0..2 {
+        expected["seats"][seat]["soldThisTurn"] = Value::Null;
+        expected["seats"][seat]["calledThisTurn"] = Value::Null;
+    }
+    assert_eq!(step["state"]["payload"], expected);
+
+    // Puis `begin_turn` (aucun overtime) : le tour du rival commence.
+    let next = result(handle(GameRoute::Advance, &expected, json!({})));
+    assert_eq!(next["step"]["step"], "begin_turn");
+}

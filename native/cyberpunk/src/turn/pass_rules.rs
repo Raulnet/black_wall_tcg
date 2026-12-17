@@ -1,0 +1,97 @@
+//! `Request\Turn\PassRules` et le jugement d'une réponse à la demande `main_phase` (8.10), porté pour `pass_turn` seul
+//! (fiche 3.5).
+//!
+//! <a id="sans-l-offre-entiere"></a>
+//! **Juger sans calculer l'offre entière.** En PHP, `Offer::judge()` cherche l'identifiant dans l'offre COMPLÈTE de la
+//! Main Phase (vendre, appeler, jouer, activer, attaquer, passer : `Turn\TurnOffer`), puis demande à la lecture des
+//! règles pourquoi une action absente est refusée. Ce port ne calcule pas cette offre (fiches 3.6 et suivantes) ; il
+//! rend pourtant le même verdict que le PHP dans chaque cas où ce verdict ne dépend PAS des autres actions :
+//!
+//! | La réponse | Verdict | Pourquoi l'offre entière n'y change rien |
+//! |---|---|---|
+//! | d'un autre siège que celui demandé | refus de la règle de la demande | `judge()` le vérifie avant de lire l'offre |
+//! | un identifiant illisible, ou d'une action d'une autre demande | refus de la règle de la demande | aucune action de l'offre ne porte cet identifiant |
+//! | `pass_turn:…` (une désignation) | refus de 8.9, l'arité | l'offre n'a que `pass_turn` nu ; `PassRules` est la règle de ce genre |
+//! | `pass_turn`, aucune Unit obligée d'attaquer | accepté | `PassRules::refusal()` rend `null` : `pass_turn` est dans l'offre |
+//! | `pass_turn`, une Unit obligée d'attaquer | « non porté » (fiche 3.12) | le refus dépend des attaques que l'offre accepte (`AttackRules`) |
+//! | une autre action de la Main Phase | « non porté », sa fiche nommée | sa présence dans l'offre est sa règle |
+//!
+//! L'obligation d'attaquer (E8/2.23.2, FAQ A92, A93) est lue par [`obliged`](super::restrictions::obliged).
+
+use super::index;
+use super::restrictions::obliged;
+use crate::referee::NotPorted;
+use crate::request::{ActionKind, ActionVerdict, LegalAction, PendingRequest, RequestKind};
+use crate::state::GameState;
+
+/// `Offer::judge()` de la demande `main_phase` ouverte (`request`), pour la réponse `action_id` du siège `seat` —
+/// `Err` quand le verdict demande une règle que ce port n'a pas encore.
+pub(crate) fn judge(
+    state: &GameState,
+    request: &PendingRequest,
+    seat: i64,
+    action_id: &str,
+) -> Result<ActionVerdict, NotPorted> {
+    let kind = request.kind;
+    if seat != request.seat {
+        return Ok(ActionVerdict::refuse(
+            kind.rule(),
+            format!(
+                "Seat {seat} is not asked: the `{}` request waits for seat {}.",
+                kind.as_str(),
+                request.seat
+            ),
+        ));
+    }
+    let action = match LegalAction::parse(action_id) {
+        Some(action) if action.kind().request() == RequestKind::MainPhase => action,
+        // Ni lisible, ni de cette demande : `judge()` tombe sur le refus de la règle de la demande.
+        _ => {
+            return Ok(ActionVerdict::refuse(
+                kind.rule(),
+                format!(
+                    "\"{action_id}\" is not a legal action of the `{}` request.",
+                    kind.as_str()
+                ),
+            ));
+        }
+    };
+    if action.kind() != ActionKind::PassTurn {
+        return Err(NotPorted::new(format!(
+            "la réponse `{}` à la demande `main_phase` ({})",
+            action.kind().as_str(),
+            card_of(action.kind())
+        )));
+    }
+    if !action.designates().is_empty() {
+        // `Board::arity($action, 0)` : `pass_turn` ne désigne rien.
+        return Ok(ActionVerdict::refuse(
+            ActionKind::PassTurn.rule(),
+            format!("`pass_turn` designates 0 piece(s), not {}.", action.designates().len()),
+        ));
+    }
+    match obliged(state, index(seat)) {
+        Some(obliged) if obliged.is_empty() => Ok(ActionVerdict::accept(action)),
+        Some(_) => Err(NotPorted::new(
+            "`pass_turn` quand une Unit doit attaquer si elle le peut (`AttackRules`, fiche 3.12)".to_owned(),
+        )),
+        None => Err(NotPorted::new(
+            "une obligation d'attaquer d'une forme que ce port ne lit pas (fiche 3.27)".to_owned(),
+        )),
+    }
+}
+
+/// La fiche E11 qui porte la règle d'une action de la Main Phase.
+fn card_of(kind: ActionKind) -> &'static str {
+    match kind {
+        ActionKind::SellForTurn => "fiche 3.6",
+        ActionKind::PlayUnit => "fiche 3.7",
+        ActionKind::PlayGear => "fiche 3.8",
+        ActionKind::PlayProgram => "fiche 3.9",
+        ActionKind::CallLegend => "fiche 3.10",
+        ActionKind::PlayLegend | ActionKind::GoSolo => "fiche 3.11",
+        ActionKind::Attack => "fiche 3.12",
+        ActionKind::Activate => "fiche 3.28",
+        _ => "fiches 3.6 et suivantes",
+    }
+}

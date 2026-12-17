@@ -9,9 +9,9 @@
 //!
 //! | Méthode | Servi | « Non porté » |
 //! |---|---|---|
-//! | `advance` | les cinq pas de la mise en place, jusqu'à `begin_first_turn` ; la Start Phase sans ses effets, `begin_overtime` et `begin_turn` ([ce qui est servi](crate::turn)) | les autres pas du tour, nommés par [`turn::next`] |
+//! | `advance` | les cinq pas de la mise en place, jusqu'à `begin_first_turn` ; la Start Phase sans ses effets, `lose_lag`, `reset_turn_actions`, `begin_overtime` et `begin_turn` ([ce qui est servi](crate::turn)) | les autres pas du tour, nommés par [`turn::next`] |
 //! | `offer` | `first_or_second`, `mulligan` | une autre demande |
-//! | `answer` | une réponse à `first_or_second` ou à `mulligan`, acceptée ou refusée | une autre demande, ou aucune |
+//! | `answer` | une réponse à `first_or_second` ou à `mulligan`, acceptée ou refusée ; `pass_turn` à `main_phase` (fiche 3.5, [ses refus](crate::turn)) | une autre demande, une autre réponse à `main_phase`, ou aucune demande |
 //!
 //! Le hasard est composé UNE fois, avec l'arbitre (`Referee::for()` → `ChanceSource::for()`), depuis la graine de
 //! l'état ou la déclaration d'une partie déclarée.
@@ -27,7 +27,7 @@ pub use step_taken::{ImposedStep, Revealed, StepTaken};
 use crate::chance::{Chance, ChanceError};
 use crate::effect::lasting;
 use crate::fact::{Fact, FactApplier, FactNotApplied};
-use crate::request::{ActionVerdict, LegalAction, Offer};
+use crate::request::{ActionVerdict, LegalAction, Offer, PendingRequest, RequestKind};
 use crate::setup;
 use crate::state::GameState;
 use crate::turn;
@@ -127,6 +127,12 @@ impl Referee {
     /// « légal ») ; refusée, l'état reste tel quel ; acceptée, elle devient un [`Fact`] et sa conséquence est appliquée,
     /// SANS les pas imposés qui suivent.
     pub fn answer(&self, state: &GameState, seat: i64, action_id: &str) -> Result<Answer, NotPorted> {
+        // Fiche 3.5 : la demande `main_phase` se juge sans son offre entière, `pass_turn` seul servi.
+        if let Some(request) = &state.request
+            && request.kind == RequestKind::MainPhase
+        {
+            return answer_main_phase(state, request, seat, action_id);
+        }
         let Some(offer) = self.offer(state)? else {
             // Aucune demande : `ActionVerdict::nothing_asked` le dirait (7.4, 8.1), sans occurrence à comparer.
             return Err(NotPorted::new("une réponse quand personne n'est demandé".to_owned()));
@@ -155,12 +161,31 @@ impl Referee {
     }
 }
 
+/// `answer()` sur la demande `main_phase` (fiche 3.5) : le verdict de `turn::judge_main_phase` ; accepté — `pass_turn`,
+/// la seule réponse portée —, le fait et sa conséquence (`EndOfTurnSteps::pass()`), passée par [`kept`] comme toute
+/// réponse du tour en PHP (`self::kept($played->state)`). Ni paiement ni effet sauté.
+fn answer_main_phase(
+    state: &GameState,
+    request: &PendingRequest,
+    seat: i64,
+    action_id: &str,
+) -> Result<Answer, NotPorted> {
+    let verdict = turn::judge_main_phase(state, request, seat, action_id)?;
+    let Some(action) = verdict.action() else {
+        return Ok(Answer::refused(verdict, state.clone()));
+    };
+    let fact = Fact::new(seat, request.kind, action.kind(), Vec::new()).expect("un fait accepté");
+    let after = kept(turn::pass(state));
+
+    Ok(Answer::accepted(verdict, fact, after))
+}
+
 /// `Referee::kept()` : ce que chaque pas laisse derrière lui — une attaque dont l'attaquant ou l'Unit qui défend a
 /// quitté le terrain finit aussitôt (9.13, [`turn::left`]), puis les effets à durée ne nomment plus que des cartes en
 /// jeu ([`lasting::kept`]). Les deux rendent l'état tel quel quand rien n'est parti, ce qui est toujours le cas pendant
 /// la mise en place et la Start Phase portées ici.
 ///
-/// En PHP, une réponse acceptée du tour y passe aussi ; aucune n'est encore portée (fiches 3.4 et suivantes).
+/// En PHP, une réponse acceptée du tour y passe aussi : depuis la fiche 3.5, `pass_turn` ([`answer_main_phase`]).
 fn kept(state: GameState) -> GameState {
     lasting::kept(turn::left(state))
 }

@@ -5,15 +5,18 @@
 //! |---|---|---|
 //! | aucun | `end_of_turn_triggers` quand un déclencheur est dû, sinon `end_of_turn_effects` | 3.29 |
 //! | `end_of_turn_triggers` | `end_of_turn_effects` | 3.29 |
-//! | `end_of_turn_effects` | `lose_lag` | 3.5 |
-//! | `lose_lag` | `reset_turn_actions` | 3.5 |
+//! | `end_of_turn_effects` | `lose_lag` | **3.5** |
+//! | `lose_lag` | `reset_turn_actions` | **3.5** |
 //! | `reset_turn_actions` | `begin_overtime` quand ses conditions sont réunies, sinon `begin_turn` | **3.3** |
 //! | `begin_overtime` | `begin_turn` (la partie déjà gagnée, aucun pas : l'arbitre s'arrête sur le résultat) | **3.3** |
 //!
-//! Seules les deux dernières lignes sont portées ici : `begin_overtime` et `begin_turn` ouvrent le tour suivant, d'où
-//! leur place dans la fiche du début du tour ; le choix entier est écrit, les autres branches nommées.
+//! Les quatre dernières lignes sont portées : `begin_overtime` et `begin_turn` par la fiche du début du tour (3.3),
+//! `lose_lag` et `reset_turn_actions` par celle qui passe le tour (3.5), avec [`pass`], la conséquence de `pass_turn`
+//! qui fait entrer l'état dans cette fin de tour. Les deux premières lignes restent nommées (3.29) : le choix entre
+//! `end_of_turn_triggers` et `end_of_turn_effects` lit les déclencheurs (`Delayed::fired()`, `Triggering::moment()`),
+//! et `end_of_turn_effects` finit les effets « this turn » (`Lasting::ended()`, `Delayed::lapsed()`).
 
-use super::{TurnStep, active, not_ported, taken};
+use super::{TurnStep, active, index, not_ported, taken};
 use crate::referee::{ImposedStep, Revealed, StepTaken, Unserved};
 use crate::state::{GameEnd, GameResult, GameState, Phase, PhaseStep};
 
@@ -31,8 +34,8 @@ pub(super) fn next(state: &GameState) -> Result<StepTaken, Unserved> {
         None | Some(PhaseStep::EndOfTurnTriggers) => Err(not_ported(
             "les pas imposés `end_of_turn_triggers` et `end_of_turn_effects` (fiche 3.29)",
         )),
-        Some(PhaseStep::EndOfTurnEffects) => Err(not_ported("le pas imposé `lose_lag` (fiche 3.5)")),
-        Some(PhaseStep::LoseLag) => Err(not_ported("le pas imposé `reset_turn_actions` (fiche 3.5)")),
+        Some(PhaseStep::EndOfTurnEffects) => Ok(lose_lag(state, seat)),
+        Some(PhaseStep::LoseLag) => Ok(reset_turn_actions(state, seat)),
         Some(PhaseStep::ResetTurnActions) if overtime_begins(state) => Ok(begin_overtime(state, seat)),
         Some(PhaseStep::ResetTurnActions) | Some(PhaseStep::BeginOvertime) => Ok(begin_turn(state, seat)),
         // En PHP, un `LogicException` : « The step `…` is not one of the End of Turn check (8.16 → 8.18). »
@@ -40,6 +43,50 @@ pub(super) fn next(state: &GameState) -> Result<StepTaken, Unserved> {
             "un pas `{other:?}` dans la fin du tour, que le PHP refuse en levant"
         ))),
     }
+}
+
+/// `EndOfTurnSteps::pass()` — 8.9 : le joueur du tour passe, et « *immediately begin the End of Turn check* » (8.1.1) :
+/// la phase `end`, aucun pas encore pris, la demande de la Main Phase fermée. Ni paiement ni effet sauté.
+pub(crate) fn pass(state: &GameState) -> GameState {
+    let mut after = state.clone();
+    // `withTurn($state->turn, $state->activeSeat, Phase::End)` : le pas de la phase revient à `null`.
+    after.phase = Some(Phase::End);
+    after.phase_step = None;
+    after.request = None; // `withRequest(null)`
+    after
+}
+
+/// 11.3.2 : « *At the end of each turn, all Units lose the "Lag" condition* » — le terrain des DEUX sièges.
+fn lose_lag(state: &GameState, seat: i64) -> StepTaken {
+    let mut after = state.clone();
+    for one in &mut after.seats {
+        for card in &mut one.zones.field {
+            card.lag = false;
+        }
+    }
+
+    taken(TurnStep::LoseLag, seat, after, Revealed::Nothing)
+}
+
+/// ADR 0667 : la carte vendue ce tour (celle du joueur du tour, 8.11) se retourne face cachée, prête ou dépensée ;
+/// puis la vente et l'appel retombent pour les deux sièges (8.11.1, 11.14.2 : « once per turn » compte les tours).
+/// L'ordre compte : `soldThisTurn` est lu AVANT d'être remis à `null`.
+fn reset_turn_actions(state: &GameState, seat: i64) -> StepTaken {
+    let sold = state.seats[index(seat)].sold_this_turn.clone();
+    let mut after = state.clone();
+    for one in &mut after.seats {
+        for card in &mut one.zones.eddies {
+            // `$card->id === $sold` : `null` n'est l'identité d'aucune carte.
+            if sold.as_deref() == Some(card.id.as_str()) {
+                card.face_up = false;
+            }
+        }
+        // `withTurnActions(null, null)`.
+        one.sold_this_turn = None;
+        one.called_this_turn = None;
+    }
+
+    taken(TurnStep::ResetTurnActions, seat, after, Revealed::Nothing)
 }
 
 /// 8.17, 1.11.1 : l'overtime n'a pas commencé, et les deux derniers tours ont commencé les deux Fixer areas vides.

@@ -1,6 +1,8 @@
 //! `Effect\Restriction\Restrictions::forbids($state, 'ready', $id, $seat)` au pas `ready` (8.6.3, E8/2.23.2), porté
 //! pour la seule forme que le corpus écrit — un effet à durée qui NOMME ses cartes — et reconnu « non porté » pour les
-//! autres (le lecteur entier des interdictions est la fiche 3.27).
+//! autres (le lecteur entier des interdictions est la fiche 3.27). Depuis la fiche 3.5, le même relevé lit aussi
+//! [l'obligation d'attaquer](#obliger) (`Restrictions::obliged()`), que `PassRules` consulte avant d'accepter
+//! `pass_turn`.
 //!
 //! En PHP, une interdiction de redresser n'a que deux sources (`Restrictions::inForce('ready', 'cannot')`) :
 //!
@@ -38,20 +40,16 @@ struct Printed {
 }
 
 /// `LazyLock` : calculé au premier usage, une fois par processus (une propriété statique mise en cache en PHP).
-static PRINTED: LazyLock<Printed> = LazyLock::new(|| printed(TRACKED));
+static PRINTED: LazyLock<Printed> = LazyLock::new(|| printed(TRACKED, "ready", "cannot"));
+
+/// Les cartes qui impriment une OBLIGATION d'attaquer (`{"verb": "attack", "modality": "must"}`, fiche 3.5) : relevées
+/// de la même façon, lues par [`obliged`].
+static MUST_ATTACK: LazyLock<Printed> = LazyLock::new(|| printed(TRACKED, "attack", "must"));
 
 /// `forbids($state, 'ready', $id, $seat) !== null` : `Some(true)` interdit, `Some(false)` rien n'interdit, `None` quand
 /// la réponse demande ce qui n'est pas porté.
 pub(super) fn forbids_ready(state: &GameState, id: &str) -> Option<bool> {
-    let in_play_persistent = state.seats.iter().any(|seat| {
-        let zones = &seat.zones;
-        zones
-            .field
-            .iter()
-            .chain(&zones.legends)
-            .any(|card| PRINTED.persistent.contains(&card.card))
-    });
-    if in_play_persistent {
+    if in_play_persistent(state, &PRINTED) {
         return None;
     }
     for lasting in &state.effects.lasting {
@@ -80,6 +78,60 @@ pub(super) fn forbids_ready(state: &GameState, id: &str) -> Option<bool> {
     Some(false)
 }
 
+/// <a id="obliger"></a>
+/// `Restrictions::obliged($state, $seat)` (lu par `PassRules`, fiche 3.5) : les pièces du terrain de `seat` qu'un effet
+/// en vigueur oblige à attaquer (« A rival Unit must attack next turn if it can », FAQ A92, A93), dans l'ordre du PHP
+/// (effet par effet, puis le terrain), chacune une fois. `None` quand la réponse demande ce qui n'est pas porté, sur
+/// le patron de [`forbids_ready`] : une ligne persistante en jeu, un effet sans carte nommée (une classe, fiche 3.27),
+/// un `at` d'une autre forme que `effects.N`.
+///
+/// Le corpus n'imprime cette obligation que sur deux cartes, Evelyn Parker: Beautiful Enigma (une ligne activée) et
+/// Mox Inciters (une ligne déclenchée) : toujours un effet à durée `next_turn`, jamais une ligne persistante.
+pub(crate) fn obliged(state: &GameState, seat: usize) -> Option<Vec<String>> {
+    if in_play_persistent(state, &MUST_ATTACK) {
+        return None;
+    }
+    let mut obliged: Vec<String> = Vec::new();
+    for lasting in &state.effects.lasting {
+        if lasting.amount.is_some() || lasting.at.starts_with("keywords.") {
+            continue;
+        }
+        let Some(lines) = MUST_ATTACK.lines.get(&lasting.source.card) else {
+            continue;
+        };
+        let node = node(lines, lasting)?;
+        let read = node["verb"] == "attack" && node["modality"] == "must";
+        let started = lasting.duration != EffectDuration::NextTurn || state.turn > lasting.turn;
+        if !read || !started {
+            continue;
+        }
+        if lasting.cards.is_empty() {
+            return None; // `ofClass()` : fiche 3.27
+        }
+        for card in &state.seats[seat].zones.field {
+            // `covers()` d'un effet qui nomme ses cartes ; `array_unique` : chaque pièce une fois.
+            if lasting.cards.contains(&card.id) && !obliged.contains(&card.id) {
+                obliged.push(card.id.clone());
+            }
+        }
+    }
+
+    Some(obliged)
+}
+
+/// Une carte du terrain ou du Legends area, d'un siège ou de l'autre, qui imprime l'instruction relevée dans une ligne
+/// persistante (`Persistents::active()`) : ce port ne lit pas ces lignes, la réponse est « non portée ».
+fn in_play_persistent(state: &GameState, printed: &Printed) -> bool {
+    state.seats.iter().any(|seat| {
+        let zones = &seat.zones;
+        zones
+            .field
+            .iter()
+            .chain(&zones.legends)
+            .any(|card| printed.persistent.contains(&card.card))
+    })
+}
+
 /// `Paths::node($ability, $at)` pour `at` de la forme `effects.N` : la N-ième instruction de la ligne `line`. `None`
 /// pour une autre forme ou une ligne introuvable — le PHP la lirait autrement, ou lèverait.
 fn node<'a>(lines: &'a [Value], lasting: &LastingEffect) -> Option<&'a Value> {
@@ -94,7 +146,7 @@ fn node<'a>(lines: &'a [Value], lasting: &LastingEffect) -> Option<&'a Value> {
 /// Relève les cartes de l'export : `cards[*].ast.lines[*]`, la carte gardée quand une de ses lignes porte l'instruction
 /// n'importe où, rangée parmi les persistantes quand cette ligne est de genre `persistent`. Un export illisible ne
 /// relève rien : il est refusé ailleurs (`CardBook::tracked()`, et le garde `cyberpunk-cards-native-check`).
-fn printed(json: &str) -> Printed {
+fn printed(json: &str, verb: &str, modality: &str) -> Printed {
     let mut found = Printed {
         lines: BTreeMap::new(),
         persistent: Vec::new(),
@@ -104,7 +156,7 @@ fn printed(json: &str) -> Printed {
         let (Some(slug), Some(lines)) = (card["printed"]["slug"].as_str(), card["ast"]["lines"].as_array()) else {
             continue;
         };
-        let forbidding: Vec<&Value> = lines.iter().filter(|line| forbids(line)).collect();
+        let forbidding: Vec<&Value> = lines.iter().filter(|line| prints(line, verb, modality)).collect();
         if forbidding.is_empty() {
             continue;
         }
@@ -117,21 +169,21 @@ fn printed(json: &str) -> Printed {
     found
 }
 
-/// Un objet `{"verb": "ready", "modality": "cannot"}` quelque part dans cette valeur.
-fn forbids(value: &Value) -> bool {
+/// Un objet `{"verb": verb, "modality": modality}` quelque part dans cette valeur.
+fn prints(value: &Value, verb: &str, modality: &str) -> bool {
     match value {
         Value::Object(map) => {
-            (map.get("verb") == Some(&Value::from("ready")) && map.get("modality") == Some(&Value::from("cannot")))
-                || map.values().any(forbids)
+            (map.get("verb") == Some(&Value::from(verb)) && map.get("modality") == Some(&Value::from(modality)))
+                || map.values().any(|inner| prints(inner, verb, modality))
         }
-        Value::Array(list) => list.iter().any(forbids),
+        Value::Array(list) => list.iter().any(|inner| prints(inner, verb, modality)),
         _ => false,
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::PRINTED;
+    use super::{MUST_ATTACK, PRINTED};
 
     #[test]
     fn deux_cartes_du_corpus_interdisent_de_redresser_aucune_par_une_ligne_persistante() {
@@ -140,5 +192,14 @@ mod tests {
             ["memory-relapse", "pacifica-netrunner"]
         );
         assert!(PRINTED.persistent.is_empty());
+    }
+
+    #[test]
+    fn deux_cartes_du_corpus_obligent_a_attaquer_aucune_par_une_ligne_persistante() {
+        assert_eq!(
+            MUST_ATTACK.lines.keys().map(String::as_str).collect::<Vec<_>>(),
+            ["evelyn-parker-beautiful-enigma", "mox-inciters"]
+        );
+        assert!(MUST_ATTACK.persistent.is_empty());
     }
 }

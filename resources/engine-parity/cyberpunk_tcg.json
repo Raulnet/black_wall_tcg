@@ -10,8 +10,8 @@
     "requests": {
         "advance": {
             "occurrences": 25598,
-            "compared": 6028,
-            "notMigrated": 19570,
+            "compared": 8244,
+            "notMigrated": 17354,
             "gaps": 0
         },
         "legal-actions": {
@@ -22,8 +22,8 @@
         },
         "answer": {
             "occurrences": 12289,
-            "compared": 270,
-            "notMigrated": 12019,
+            "compared": 1370,
+            "notMigrated": 10919,
             "gaps": 0
         },
         "play": {
@@ -34,9 +34,9 @@
         }
     },
     "states": {
-        "migrated": 17,
-        "partial": 0,
-        "not_migrated": 88
+        "migrated": 19,
+        "partial": 1,
+        "not_migrated": 85
     },
     "lines": {
         "setup_step": [
@@ -172,18 +172,18 @@
             },
             {
                 "line": "lose_lag",
-                "state": "not_migrated",
+                "state": "migrated",
                 "occurrences": 1108,
-                "compared": 0,
-                "notMigrated": 1108,
+                "compared": 1108,
+                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "reset_turn_actions",
-                "state": "not_migrated",
+                "state": "migrated",
                 "occurrences": 1108,
-                "compared": 0,
-                "notMigrated": 1108,
+                "compared": 1108,
+                "notMigrated": 0,
                 "gaps": 0
             },
             {
@@ -748,10 +748,10 @@
             },
             {
                 "line": "pass_turn",
-                "state": "not_migrated",
+                "state": "partial",
                 "occurrences": 1108,
-                "compared": 0,
-                "notMigrated": 1108,
+                "compared": 1100,
+                "notMigrated": 8,
                 "gaps": 0
             },
             {
