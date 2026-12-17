@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails onepiece-game-create onepiece-cards-import onepiece-decks-import cyberpunk-game-create cyberpunk-decks-import cyberpunk-game-init cyberpunk-game-measure cyberpunk-game-measure-check cyberpunk-rust-build cyberpunk-rust-test cyberpunk-rust-lint cyberpunk-chance-vector cyberpunk-chance-vector-check cyberpunk-cards-fetch cyberpunk-cards-import cyberpunk-ast-census cyberpunk-keywords-discover cyberpunk-ast-generate cyberpunk-ast-report cyberpunk-ast-coverage cyberpunk-ast-coverage-check cyberpunk-engine-coverage cyberpunk-engine-coverage-check rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-memory test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-index deck-index-check deck-analyse deck-baseline deck-position kpi-coverage scenario-agreement effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover onepiece-keywords-discover onepiece-keywords-long-forms onepiece-ast-census onepiece-ast-generate onepiece-ast-report onepiece-ast-coverage onepiece-ast-coverage-check onepiece-ast-ledger onepiece-ast-verify onepiece-index-build onepiece-interactions-report onepiece-faq-fetch onepiece-faq onepiece-game-draft onepiece-game-skipped onepiece-draft-measure onepiece-engine-coverage onepiece-step-closure keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full js-e2e-onepiece js-e2e-cyberpunk e2e-server e2e-server-stop onepiece-human-closure
+.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails onepiece-game-create onepiece-cards-import onepiece-decks-import cyberpunk-game-create cyberpunk-decks-import cyberpunk-game-init cyberpunk-game-measure cyberpunk-game-measure-check cyberpunk-rust-build cyberpunk-rust-test cyberpunk-rust-lint cyberpunk-chance-vector cyberpunk-chance-vector-check cyberpunk-cards-fetch cyberpunk-cards-import cyberpunk-ast-census cyberpunk-keywords-discover cyberpunk-ast-generate cyberpunk-ast-report cyberpunk-ast-coverage cyberpunk-ast-coverage-check cyberpunk-engine-coverage cyberpunk-engine-coverage-check rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-memory test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-index deck-index-check deck-analyse deck-baseline deck-position kpi-coverage scenario-agreement effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover onepiece-keywords-discover onepiece-keywords-long-forms onepiece-ast-census onepiece-ast-generate onepiece-ast-report onepiece-ast-coverage onepiece-ast-coverage-check onepiece-ast-ledger onepiece-ast-verify onepiece-index-build onepiece-interactions-report onepiece-faq-fetch onepiece-faq onepiece-game-draft onepiece-game-skipped onepiece-draft-measure onepiece-engine-coverage onepiece-step-closure keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full js-e2e-onepiece js-e2e-cyberpunk e2e-server e2e-server-stop onepiece-human-closure cyberpunk-state-export cyberpunk-rust-state-check
 
 GAME ?= riftbound
 # Les quatre domaines de `phpunit.dist.xml`, listés ici parce que `test-suites-check` les
@@ -173,6 +173,19 @@ cyberpunk-rust-test: ## Run the Rust workspace tests (core and engines) in the c
 cyberpunk-rust-lint: ## Fail on unformatted Rust code or any clippy warning, in the cargo container
 	$(RUST_RUN) cargo fmt --all --check
 	$(RUST_RUN) cargo clippy --workspace --all-targets --locked -- -D warnings
+
+## cyberpunk-state-export: Chaque état des 81 parties mesurées et des parties de fixture, en JSON (E11/1.2)
+# `cyberpunk:state:export` : moteur PHP pur, ni base ni réseau ; écrit `var/cyberpunk/state-corpus/` (ignoré par git),
+# un état par ligne tel que `json_encode()` l'écrit, et sort non nul si une partie n'est pas celle du rapport suivi.
+cyberpunk-state-export: ## Export every state of the measured Cyberpunk games and fixtures (var/cyberpunk/state-corpus)
+	docker compose exec php php bin/console cyberpunk:state:export
+
+## cyberpunk-rust-state-check: Le contrat d'état prouvé : chaque état exporté relu et réécrit à l'octet par le Rust
+# L'export puis `state-corpus` (crate `engine-cyberpunk`, compilé en release dans le conteneur `cargo`, le corpus monté
+# en lecture seule) ; publie le nombre d'états relus et identiques à l'octet, sort non nul au premier écart.
+cyberpunk-rust-state-check: cyberpunk-state-export ## Prove the Rust state contract: every exported state rewritten to the byte
+	HOST_UID=$(shell id -u) HOST_GID=$(shell id -g) docker compose run --rm -T \
+		-v $(CURDIR)/var/cyberpunk/state-corpus:/corpus:ro cargo cargo run --release --locked -q -p engine-cyberpunk --bin state-corpus -- /corpus
 
 ## cyberpunk-cards-fetch: The Cyberpunk TCG card list → the tracked corpus, through the API cache (cyberpunk E1/1.1)
 # Cache first (ADR 0506): the gitignored `var/cyberpunk/cardlist-cache/*.json` answers, no request, same corpus byte

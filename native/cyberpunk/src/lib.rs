@@ -6,6 +6,7 @@
 //! `not_migrated` — une réponse du moteur, distincte de « ce jeu n'a pas de moteur » que rend le core.
 
 pub mod chance;
+pub mod state;
 
 use engine_core::{EngineRequest, GameEngine, Refusal};
 use serde_json::Value;

@@ -1,0 +1,235 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\CyberpunkTCG\Command;
+
+use App\Plugin\CyberpunkTCG\Game\Card\AbilityCharacteristics;
+use App\Plugin\CyberpunkTCG\Game\Deck\GameDeckReader;
+use App\Plugin\CyberpunkTCG\Game\Engine\Referee;
+use App\Plugin\CyberpunkTCG\Game\Measure\GameMeasure;
+use App\Plugin\CyberpunkTCG\Game\Measure\SetupCampaign;
+use App\Plugin\CyberpunkTCG\Game\Measure\SetupReport;
+use App\Plugin\CyberpunkTCG\Game\Policy\CpuBehaviour;
+use App\Plugin\CyberpunkTCG\Game\Setup\GameOrigin;
+use App\Plugin\CyberpunkTCG\Game\State\GameResult;
+use App\Plugin\CyberpunkTCG\Game\State\GameState;
+use App\Plugin\CyberpunkTCG\Game\State\GameStateVersion;
+use Symfony\Component\Console\Attribute\AsCommand;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
+use Symfony\Component\Console\Output\OutputInterface;
+use Symfony\Component\Console\Style\SymfonyStyle;
+
+/**
+ * `php bin/console cyberpunk:state:export` — the corpus of the proof of the state contract (cyberpunk E11/1.2): every
+ * state of the 81 measured games and every recorded point of the fixture games, written as the PHP engine serializes
+ * it, `json_encode($state->toArray())`, for the Rust engine to read back and rewrite to the byte.
+ *
+ * ```bash
+ * php bin/console cyberpunk:state:export                      # into var/cyberpunk/state-corpus/ (gitignored)
+ * php bin/console cyberpunk:state:export --output=var/other   # elsewhere
+ * ```
+ *
+ * <a id="le-corpus"></a>
+ * **What it writes**: `games/{NN}-{first}-{second}.jsonl`, one per ordered pair of `cyberpunk:game:measure` in its
+ * order — the origin, then the state after every imposed step and every accepted answer, `baseline` against
+ * `baseline` to the end, one state per line; `fixtures/{slug}.jsonl`, each recorded point of
+ * `tests/js/e2e/fixtures/cyberpunk-*.json` read back by `GameStateVersion::read()` under its own version and written
+ * again; `manifest.json`, the contract version, and for each file its count of states and the SHA-256 of its bytes.
+ * The same engine, the same corpus and the same lists give the same bytes: two exports compare by their manifest.
+ *
+ * <a id="la-preuve"></a>
+ * **It proves it exports the measured games**: the loop is `GameMeasure`'s (no database, no network, the code of
+ * `Game/` called as it is), and each game's fingerprint — the SHA-256 of its trace, computed as `GameMeasure` does —
+ * must begin with the twelve characters the tracked report `document/engine/measure.md` publishes for its pair. A
+ * different fingerprint, or a fixture point whose state does not write back to its recorded bytes, exits non-zero.
+ */
+#[AsCommand(
+    name: 'cyberpunk:state:export',
+    description: 'Exports every state of the measured Cyberpunk games and of the fixture games, one JSON per line',
+)]
+final class CyberpunkStateExportCommand extends Command
+{
+    public const string OUTPUT = 'var/cyberpunk/state-corpus';
+    private const string FIXTURES = 'tests/js/e2e/fixtures';
+
+    public function __construct(private readonly string $projectDir)
+    {
+        parent::__construct();
+    }
+
+    protected function configure(): void
+    {
+        $this->addOption('output', null, InputOption::VALUE_REQUIRED, 'The directory written', self::OUTPUT);
+    }
+
+    protected function execute(InputInterface $input, OutputInterface $output): int
+    {
+        $io = new SymfonyStyle($input, $output);
+        $dir = $this->projectDir . '/' . trim((string) $input->getOption('output'), '/');
+        foreach (['games', 'fixtures'] as $group) {
+            array_map('unlink', glob($dir . '/' . $group . '/*.jsonl') ?: []);
+            if (!is_dir($dir . '/' . $group)) {
+                mkdir($dir . '/' . $group, 0o775, true);
+            }
+        }
+        $files = [...$this->games($dir, $io), ...$this->fixtures($dir, $io)];
+        $manifest = ['version' => GameStateVersion::CURRENT, 'files' => $files];
+        file_put_contents($dir . '/manifest.json', json_encode($manifest, \JSON_PRETTY_PRINT | \JSON_THROW_ON_ERROR));
+        $states = array_sum(array_column($files, 'states'));
+        $failures = array_filter(array_column($files, 'failure'));
+        $io->writeln(sprintf(
+            '%d fichiers, %d états, contrat %s, dans %s',
+            count($files),
+            $states,
+            GameStateVersion::CURRENT,
+            $dir,
+        ));
+        if ([] !== $failures) {
+            $io->error($failures);
+
+            return Command::FAILURE;
+        }
+
+        return Command::SUCCESS;
+    }
+
+    /** @return list<array{path: string, states: int, sha256: string, failure: ?string}> one file per measured game */
+    private function games(string $dir, SymfonyStyle $io): array
+    {
+        $pluginDir = $this->projectDir . '/src/Plugin/CyberpunkTCG';
+        $cards = AbilityCharacteristics::inPlugin($pluginDir, SetupCampaign::CORPUS);
+        $reader = new GameDeckReader($cards->corpus());
+        $lists = glob($pluginDir . '/' . SetupCampaign::DECKS . '/*.txt') ?: [];
+        sort($lists);
+        $decks = [];
+        foreach ($lists as $list) {
+            $decks[basename($list, '.txt')] = $reader->read((string) file_get_contents($list));
+        }
+        $published = self::published((string) file_get_contents($pluginDir . '/' . SetupReport::PATH));
+        $files = [];
+        $slugs = array_keys($decks);
+        foreach ($slugs as $i => $first) {
+            foreach ($slugs as $j => $second) {
+                $seed = count($slugs) * $i + $j;
+                $origin = GameOrigin::of($decks[$first], $decks[$second], $seed);
+                $referee = Referee::for($origin, null, $cards, $cards->abilities());
+                [$lines, $fingerprint] = self::play($referee, $origin, sprintf('%s contre %s', $first, $second));
+                $path = sprintf('games/%02d-%s-%s.jsonl', count($files), $first, $second);
+                $key = $first . '|' . $second . '|' . $seed;
+                $failure = str_starts_with($fingerprint, $published[$key] ?? '-') ? null : sprintf(
+                    '%s : empreinte %s, le rapport suivi publie %s',
+                    $path,
+                    substr($fingerprint, 0, 12),
+                    $published[$key] ?? 'rien',
+                );
+                $files[] = self::write($dir, $path, $lines, $failure);
+            }
+        }
+        $io->writeln(sprintf('%d parties exportées', count($files)));
+
+        return $files;
+    }
+
+    /**
+     * The game played as `GameMeasure::play()` plays it, every state kept.
+     *
+     * @return array{0: list<string>, 1: string} the states, one JSON each, and the fingerprint of the trace
+     */
+    private static function play(Referee $referee, GameState $state, string $pair): array
+    {
+        $hash = hash_init('sha256');
+        $lines = [self::json($state->toArray())];
+        hash_update($hash, $lines[0]);
+        while (!$state->result instanceof GameResult) {
+            if ($state->turn > GameMeasure::MAX_TURNS) {
+                throw new \LogicException(sprintf('%s : aucune fin après %d tours.', $pair, GameMeasure::MAX_TURNS));
+            }
+            $step = $referee->advance($state);
+            if (null !== $step) {
+                $state = $step->state;
+                $trace = ['step' => $step->toArray(), 'state' => $state->toArray()];
+            } else {
+                $offer = $referee->offer($state) ?? throw new \LogicException($pair . ' : le moteur ne demande rien.');
+                $actionId = CpuBehaviour::Baseline->profile()->answer($offer)->actionId;
+                $answer = $referee->answer($state, $offer->request->seat, $actionId);
+                $fact = $answer->fact ?? throw new \LogicException($pair . ' : baseline a répondu hors de son offre.');
+                $state = $answer->state;
+                $trace = ['fact' => $fact->toArray(), 'state' => $state->toArray()];
+            }
+            $lines[] = self::json($trace['state']);
+            hash_update($hash, self::json($trace));
+        }
+
+        return [$lines, hash_final($hash)];
+    }
+
+    /** @return list<array{path: string, states: int, sha256: string, failure: ?string}> one file per fixture game */
+    private function fixtures(string $dir, SymfonyStyle $io): array
+    {
+        $paths = glob($this->projectDir . '/' . self::FIXTURES . '/cyberpunk-*.json') ?: [];
+        sort($paths);
+        $files = [];
+        foreach ($paths as $path) {
+            $fixture = json_decode((string) file_get_contents($path), true, 512, \JSON_THROW_ON_ERROR);
+            \assert(\is_array($fixture));
+            $lines = [];
+            $failure = null;
+            foreach ($fixture['record']['points'] as $point) {
+                $state = GameStateVersion::read((string) $point['schemaVersion'], $point['state']);
+                $lines[] = self::json($state->toArray());
+                if (self::json($point['state']) !== end($lines)) {
+                    $failure ??= sprintf('%s, point %s : l\'état ne se réécrit pas à ses octets', $path, $point['name']);
+                }
+            }
+            $files[] = self::write($dir, 'fixtures/' . basename($path, '.json') . '.jsonl', $lines, $failure);
+        }
+        $io->writeln(sprintf('%d parties de fixture exportées', count($files)));
+
+        return $files;
+    }
+
+    /**
+     * @param list<string> $lines
+     *
+     * @return array{path: string, states: int, sha256: string, failure: ?string}
+     */
+    private static function write(string $dir, string $path, array $lines, ?string $failure): array
+    {
+        $bytes = implode("\n", $lines) . "\n";
+        file_put_contents($dir . '/' . $path, $bytes);
+
+        return ['path' => $path, 'states' => count($lines), 'sha256' => hash('sha256', $bytes), 'failure' => $failure];
+    }
+
+    /**
+     * The twelve first characters of each game's fingerprint, as the tracked report publishes them in its section
+     * « Partie par partie », by `first|second|seed`.
+     *
+     * @return array<string, string>
+     */
+    private static function published(string $report): array
+    {
+        $section = strstr($report, '<a id="parties"></a>') ?: '';
+        preg_match_all(
+            '/^\| `([^`]+)` \| `([^`]+)` \| (\d+) \|.*\| `([0-9a-f]{12})` \| oui \|$/m',
+            $section,
+            $rows,
+            \PREG_SET_ORDER,
+        );
+        $published = [];
+        foreach ($rows as $row) {
+            $published[$row[1] . '|' . $row[2] . '|' . $row[3]] = $row[4];
+        }
+
+        return $published;
+    }
+
+    /** `json_encode()` with no shape flag, as `GameMeasure` and the snapshots write a state. */
+    private static function json(mixed $value): string
+    {
+        return json_encode($value, \JSON_THROW_ON_ERROR);
+    }
+}
