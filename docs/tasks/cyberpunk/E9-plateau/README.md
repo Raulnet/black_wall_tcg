@@ -80,6 +80,7 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 | [5.41](5.41-la-partie-d-effets-jouee-en-entier-et-la-cloture-du-palier-c.md) | La partie d'effets jouée en entier, et la clôture du palier C | V5 |
 | [5.42](5.42-plus-aucun-identifiant-brut-n-est-montre-au-joueur.md) | Plus aucun identifiant brut n'est montré au joueur | V5 |
 | [5.43](5.43-la-source-d-un-effet-partie-en-zone-cachee-est-masquee-partout.md) | La source d'un effet partie en zone cachée est masquée partout | V5 |
+| [5.44](5.44-le-texte-et-le-modificateur-d-une-source-cachee-sont-masques.md) | Le texte et le modificateur d'une source cachée sont masqués | V5 |
 
 **Ordre de lancement** : 3.1 ; puis 3.2 ‖ 5.1 ; puis 5.2 ; puis 5.3 — le palier A. Puis 4.1 ; 5.4 ; puis les actions 5.5 à 5.16, deux de front au plus, chacune validée sur son seul spec ; puis 5.17 ; puis 5.19 (après la 4.2) et 5.20, ajoutées le 2026-12-13 ; puis les retouches cadrées le même jour sur les réponses de Raulnet (ADR 0727 à 0794) : 5.22 ‖ 4.4 ; puis 5.21 ‖ 4.3 ; puis 5.23 ; puis 5.24 ; puis 3.3 ; la 5.21.1, cadrée le 2026-12-14 sur un rouge instable, avant la 5.18 ; la 5.18 ferme le palier B.
 
@@ -90,7 +91,7 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 - **V2** logique — rien de cadré
 - **V3** métier — 3.1, 3.2, 3.3, 3.4
 - **V4** exposants — 4.1, 4.2, 4.3, 4.4
-- **V5** consommateurs — 5.1 à 5.43
+- **V5** consommateurs — 5.1 à 5.44
 
 ### Les paliers
 
