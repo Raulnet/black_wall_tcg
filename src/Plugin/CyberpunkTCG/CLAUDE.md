@@ -113,6 +113,8 @@ de la mise en place à la victoire.
   [la fiche](../../../docs/tasks/cyberpunk/E11-moteur-rust/2.2-les-invariants-de-l-etat.md#livree).
 - **Ses demandes, ses offres et leur verdict se relisent en Rust à l'octet** : `make cyberpunk-rust-offer-check` —
   [la fiche](../../../docs/tasks/cyberpunk/E11-moteur-rust/2.3-les-offres-et-le-verdict-d-une-action.md#livree).
+- **Son paiement est porté en Rust**, une fonction pure que rien n'appelle encore, prouvée sur chaque paiement des
+  parties : `make cyberpunk-rust-pay-check` — [la fiche](../../../docs/tasks/cyberpunk/E11-moteur-rust/2.4-le-paiement.md#livree).
 - **Le moteur lit un deck sans base** : le port du corpus imprimé servi par `Cards/cards.json`, une liste lue en trois
   Legends et un main deck tenus à 7.3, et l'état d'origine d'une partie — [le deck d'une
   partie](document/engine/README.md#le-deck).
