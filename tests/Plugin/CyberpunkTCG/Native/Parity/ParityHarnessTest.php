@@ -142,7 +142,7 @@ final class ParityHarnessTest extends TestCase
     public function test_the_declared_games_play_go_second_after_a_tie(): void
     {
         $games = iterator_to_array((new ParityGames(\dirname(__DIR__, 5)))->declarations(), false);
-        self::assertCount(1, $games);
+        self::assertCount(2, $games);
         self::assertSame(['go-second-after-a-tie', 'declared'], [$games[0]->name, $games[0]->kind]);
 
         $register = $this->replay(
@@ -157,6 +157,28 @@ final class ParityHarnessTest extends TestCase
         self::assertSame(1, $lines('action')['go_second']);
         self::assertSame(0, $lines('action')['go_first']);
         self::assertSame(2, $lines('action')['keep_hand']);
+    }
+
+    public function test_the_declared_games_play_a_mulligan_for_each_seat(): void
+    {
+        $games = iterator_to_array((new ParityGames(\dirname(__DIR__, 5)))->declarations(), false);
+        self::assertSame(['both-seats-mulligan', 'declared'], [$games[1]->name, $games[1]->kind]);
+
+        $register = $this->replay(
+            static fn (string $route, array $body): MockResponse => self::notMigrated($route),
+            $games[1],
+        );
+
+        $lines = static fn (string $family): array => array_column(
+            $register->toArray()['lines'][$family],
+            'occurrences',
+            'line',
+        );
+        self::assertSame(2, $lines('action')['use_mulligan']);
+        self::assertSame(0, $lines('action')['keep_hand']);
+        self::assertSame(2, $lines('setup_step')['mulligan_redraw']);
+        self::assertSame(1, $lines('setup_step')['spend_legends']);
+        self::assertSame(1, $lines('setup_step')['begin_first_turn']);
     }
 
     private function replay(\Closure $engine, ?ParityGame $game = null): ParityRegister

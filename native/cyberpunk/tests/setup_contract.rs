@@ -1,8 +1,11 @@
-//! La mise en place : qui commence (cyberpunk E11/3.1), route par route, par `CyberpunkEngine::handle` — le jet des
-//! d20 (`advance`), l'offre de `first_or_second` (`legal-actions`), ses réponses et ses refus (`answer`).
+//! La mise en place (cyberpunk E11/3.1, 3.2), route par route, par `CyberpunkEngine::handle` — le jet des d20, les
+//! mélanges et les mains de départ, les mulligans, les Legends dépensées et le début du premier tour (`advance`), les
+//! offres de `first_or_second` et de `mulligan` (`legal-actions`), leurs réponses et leurs refus (`answer`).
 //!
-//! L'état de départ est `tests/states/setup-first-or-second.json` : la partie de fixture `cyberpunk-setup` (déclarée,
-//! jets `[[14, 9]]`) au repos sur sa première demande, tel que `json_encode()` du PHP l'écrit. Les résultats attendus
+//! Les états suivis sont ceux de la partie de fixture `cyberpunk-setup` (déclarée, jets `[[14, 9]]`), tels que
+//! `json_encode()` du PHP les écrit (`cyberpunk:state:export`) : `setup-first-or-second.json` au repos sur sa première
+//! demande, `setup-mulligan.json` au repos sur la deuxième (après `go_first`), `setup-first-turn.json` après
+//! `begin_first_turn` (les deux mains gardées). Les résultats attendus
 //! sont écrits à la main à partir de ces octets et des exemples de `document/engine/http.md` ; la preuve à l'octet sur
 //! les 81 parties et les parties déclarées est le registre de parité (`make cyberpunk-rust-parity`).
 
@@ -16,10 +19,58 @@ use engine_cyberpunk::setup::declared_draws;
 use engine_cyberpunk::state::{self, CURRENT, RequestKind};
 use serde_json::{Value, json};
 
-/// Les octets du payload suivi, sans le saut de ligne final.
-fn at_rest() -> String {
-    let path = format!("{}/tests/states/setup-first-or-second.json", env!("CARGO_MANIFEST_DIR"));
+/// Les octets d'un payload suivi, sans le saut de ligne final.
+fn tracked(name: &str) -> String {
+    let path = format!("{}/tests/states/{name}.json", env!("CARGO_MANIFEST_DIR"));
     std::fs::read_to_string(path).unwrap().trim_end().to_owned()
+}
+
+fn at_rest() -> String {
+    tracked("setup-first-or-second")
+}
+
+/// L'état au repos sur `first_or_second`, `go_first` répondu : le premier joueur fixé, personne de demandé.
+fn chosen() -> String {
+    at_rest()
+        .replacen("\"firstPlayer\":null", "\"firstPlayer\":0", 1)
+        .replacen(
+            "\"request\":{\"seat\":0,\"kind\":\"first_or_second\"}",
+            "\"request\":null",
+            1,
+        )
+}
+
+/// Le `result` d'une route qui répond `200`, relu.
+fn result(outcome: Outcome) -> Value {
+    let Outcome::Answered(text) = outcome else {
+        panic!("{outcome:?}")
+    };
+    serde_json::from_str(text.as_str()).unwrap()
+}
+
+fn advance(state: &Value) -> Value {
+    result(handle(
+        GameRoute::Advance,
+        json!({ "state": state, "declared": declaration(json!([[14, 9]])) }),
+    ))
+}
+
+/// La réponse d'un siège à l'état enveloppé `state`, acceptée : son `result`.
+fn answered_from(state: &Value, seat: i64, action: &str) -> Value {
+    result(handle(
+        GameRoute::Answer,
+        json!({ "state": state, "declared": declaration(json!([[14, 9]])), "seat": seat, "action": action }),
+    ))
+}
+
+/// Les identités d'une zone d'un siège d'un état enveloppé.
+fn ids(state: &Value, seat: usize, zone: &str) -> Vec<String> {
+    state["payload"]["seats"][seat]["zones"][zone]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|card| card["id"].as_str().unwrap().to_owned())
+        .collect()
 }
 
 /// Le même état AVANT son jet : personne de demandé, aucun tirage fait — l'origine de la partie.
@@ -164,18 +215,11 @@ fn un_siege_non_demande_et_une_action_hors_de_l_offre_sont_des_refus_de_regle() 
 fn ce_qui_n_est_pas_porte_repond_non_migre() {
     let not_migrated = |outcome: Outcome| matches!(outcome, Outcome::NotMigrated { .. });
     let declared = declaration(json!([[14, 9]]));
-    // Après `go_first` : les mélanges et les mains de départ (fiche 3.2).
-    let chosen = at_rest()
-        .replacen("\"firstPlayer\":null", "\"firstPlayer\":0", 1)
-        .replacen(
-            "\"request\":{\"seat\":0,\"kind\":\"first_or_second\"}",
-            "\"request\":null",
-            1,
-        );
 
+    // Le premier tour a commencé : sa Start Phase est la fiche 3.3.
     assert!(not_migrated(handle(
         GameRoute::Advance,
-        json!({ "state": wrapped(&chosen), "declared": declared.clone() })
+        json!({ "state": wrapped(&tracked("setup-first-turn")), "declared": declared.clone() })
     )));
     // Un état au repos : la forme `{"step": null}` attend la fiche 4.1.
     assert!(not_migrated(handle(
@@ -185,12 +229,106 @@ fn ce_qui_n_est_pas_porte_repond_non_migre() {
     // Personne n'est demandé : ni offre, ni réponse servie.
     assert!(not_migrated(handle(
         GameRoute::LegalActions,
-        json!({ "state": wrapped(&chosen) })
+        json!({ "state": wrapped(&chosen()) })
     )));
     assert!(not_migrated(handle(
         GameRoute::Answer,
-        json!({ "state": wrapped(&chosen), "declared": declared, "seat": 0, "action": "go_first" })
+        json!({ "state": wrapped(&chosen()), "declared": declared, "seat": 0, "action": "go_first" })
     )));
+}
+
+#[test]
+fn les_melanges_et_les_mains_de_depart_rendent_l_etat_du_php() {
+    let outcome = handle(
+        GameRoute::Advance,
+        json!({ "state": wrapped(&chosen()), "declared": declaration(json!([[14, 9]])) }),
+    );
+
+    let step =
+        r#"{"step":"shuffle_and_draw","rules":["7.6.1","7.7.1","7.9.1"],"seat":null,"revealed":[],"draws":[2,3,4,5]}"#;
+    let expected = format!(
+        r#"{{"step":{step},"skipped":[],"state":{{"version":"{CURRENT}","payload":{}}}}}"#,
+        tracked("setup-mulligan")
+    );
+    assert_eq!(outcome, answered(expected));
+}
+
+#[test]
+fn l_offre_de_mulligan_garde_ou_rend_la_main() {
+    let offer = result(handle(
+        GameRoute::LegalActions,
+        json!({ "state": wrapped(&tracked("setup-mulligan")) }),
+    ));
+
+    assert_eq!(offer["offer"]["request"]["kind"], json!("mulligan"));
+    assert_eq!(offer["offer"]["request"]["seat"], json!(0));
+    let actions: Vec<&str> = offer["offer"]["legalActions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|action| action["id"].as_str().unwrap())
+        .collect();
+    assert_eq!(actions, ["keep_hand", "use_mulligan"]);
+}
+
+#[test]
+fn deux_mains_gardees_puis_les_legends_depensees_puis_le_premier_tour_rendent_l_etat_du_php() {
+    let mulligan = wrapped(&tracked("setup-mulligan"));
+    let first = answered_from(&mulligan, 0, "keep_hand");
+    assert_eq!(
+        first["state"]["payload"]["request"],
+        json!({"seat": 1, "kind": "mulligan"})
+    );
+    let second = answered_from(&first["state"], 1, "keep_hand");
+    assert_eq!(second["state"]["payload"]["request"], Value::Null);
+
+    let spent = advance(&second["state"]);
+    assert_eq!(
+        spent["step"],
+        json!({"step":"spend_legends","rules":["7.7.4"],"seat":0,"revealed":[],"draws":[]})
+    );
+    let begun = advance(&spent["state"]);
+    assert_eq!(
+        begun["step"],
+        json!({"step":"begin_first_turn","rules":["8.2.1"],"seat":0,"revealed":[],"draws":[]})
+    );
+    assert_eq!(begun["state"], wrapped(&tracked("setup-first-turn")));
+}
+
+#[test]
+fn un_mulligan_rend_la_main_sur_le_deck_puis_la_pioche_dans_l_ordre_declare() {
+    let mulligan = wrapped(&tracked("setup-mulligan"));
+    let hand = ids(&mulligan, 0, "hand");
+    let returned = answered_from(&mulligan, 0, "use_mulligan");
+    assert_eq!(returned["state"]["payload"]["request"], Value::Null);
+    assert!(ids(&returned["state"], 0, "hand").is_empty());
+    assert_eq!(ids(&returned["state"], 0, "deck")[..6], hand[..]);
+
+    let redrawn = advance(&returned["state"]);
+    assert_eq!(
+        redrawn["step"],
+        json!({"step":"mulligan_redraw","rules":["7.9.3.2","7.9.3.3"],"seat":0,"revealed":[],"draws":[6]})
+    );
+    // `mulligans` ne déclare rien pour le siège 0 : le deck reprend l'ordre de la liste (`PileOrder`).
+    let listed: Vec<String> = (1..=6).map(|number| format!("s0-m{number:02}")).collect();
+    assert_eq!(ids(&redrawn["state"], 0, "hand"), listed);
+    assert_eq!(redrawn["state"]["payload"]["randomDraws"], json!(7));
+    assert_eq!(
+        redrawn["state"]["payload"]["request"],
+        json!({"seat": 1, "kind": "mulligan"})
+    );
+}
+
+#[test]
+fn un_refus_de_mulligan_est_un_refus_de_regle() {
+    let outcome = handle(
+        GameRoute::Answer,
+        json!({ "state": wrapped(&tracked("setup-mulligan")), "declared": declaration(json!([[14, 9]])), "seat": 1, "action": "keep_hand" }),
+    );
+    assert!(
+        matches!(outcome, Outcome::Refused(Refusal { ref code, .. }) if code == "action_refused"),
+        "{outcome:?}"
+    );
 }
 
 #[test]
@@ -206,38 +344,56 @@ fn une_declaration_refusee_ou_qui_ne_donne_pas_le_tirage_est_une_requete_fausse(
         }
     );
 
-    // L'état a déjà tiré deux fois, la déclaration ne déclare qu'un jet : le rang 2 n'est pas déclaré ici.
-    let past = origin().replacen("\"randomDraws\":0", "\"randomDraws\":2", 1);
-    let outcome = handle(
-        GameRoute::Advance,
-        json!({ "state": wrapped(&past), "declared": declaration(json!([[14, 9]])) }),
-    );
+    // L'état a déjà tiré deux fois, la déclaration ne déclare qu'un jet : au rang 2, elle déclare le mélange d'un deck
+    // (`DeclaredSetupDraws`), et le jet suivant ne peut pas le lire.
+    let throw_at = |rank: i64| {
+        let past = origin().replacen("\"randomDraws\":0", &format!("\"randomDraws\":{rank}"), 1);
+        handle(
+            GameRoute::Advance,
+            json!({ "state": wrapped(&past), "declared": declaration(json!([[14, 9]])) }),
+        )
+    };
     assert_eq!(
-        outcome,
+        throw_at(2),
         Outcome::BadRequest {
-            message: "Draw 2: the declaration of the game declares no draw at this rank.".to_owned()
+            message: "Draw 2: the declaration gives an order; the game draws an integer in [1, 20].".to_owned()
+        }
+    );
+    // Au-delà des quatre mélanges et des deux mulligans, rien n'est déclaré.
+    assert_eq!(
+        throw_at(8),
+        Outcome::BadRequest {
+            message: "Draw 8: the declaration of the game declares no draw at this rank.".to_owned()
         }
     );
 }
 
 #[test]
-fn appliquer_un_fait_traverse_le_jet_et_la_reponse_puis_nomme_le_pas_non_porte() {
+fn appliquer_un_fait_avance_jusqu_au_repos_suivant_comme_le_php() {
     let Value::Object(declared) = declaration(json!([[14, 9]])) else {
         unreachable!()
     };
-    let draws = declared_draws(&declared).unwrap();
+    let start = state::read(CURRENT, &origin()).unwrap();
+    let draws = declared_draws(&declared, &start).unwrap();
     let referee = Referee::new(Chance::for_game(None, Some(draws)).unwrap());
-    let origin = state::read(CURRENT, &origin()).unwrap();
 
+    // `go_first` depuis l'origine : le jet, la réponse, puis les mélanges et les mains jusqu'à la demande `mulligan`.
     let go_first = Fact::new(0, RequestKind::FirstOrSecond, ActionKind::GoFirst, Vec::new()).unwrap();
+    let mulligan = referee.apply(&start, &go_first).unwrap();
+    assert_eq!(mulligan, state::read(CURRENT, &tracked("setup-mulligan")).unwrap());
+
+    let keep = Fact::new(0, RequestKind::Mulligan, ActionKind::KeepHand, Vec::new()).unwrap();
+    let asked = referee.apply(&mulligan, &keep).unwrap();
+    // Le dernier `keep_hand` traverse `spend_legends` et `begin_first_turn`, puis bute sur la Start Phase (fiche 3.3).
+    let last = Fact::new(1, RequestKind::Mulligan, ActionKind::KeepHand, Vec::new()).unwrap();
     assert_eq!(
-        referee.apply(&origin, &go_first).unwrap_err().message,
-        "The fact \"go_first\" of seat 0 does not replay here: le pas imposé `shuffle_and_draw` (fiche 3.2) n'est pas encore porté en Rust"
+        referee.apply(&asked, &last).unwrap_err().message,
+        "The fact \"keep_hand\" of seat 1 does not replay here: les pas imposés du tour (fiche 3.3 et suivantes) n'est pas encore porté en Rust"
     );
 
     let wrong_seat = Fact::new(1, RequestKind::FirstOrSecond, ActionKind::GoFirst, Vec::new()).unwrap();
     assert_eq!(
-        referee.apply(&origin, &wrong_seat).unwrap_err().message,
+        referee.apply(&start, &wrong_seat).unwrap_err().message,
         "The fact \"go_first\" of seat 1 does not replay here: Seat 1 is not asked: the `first_or_second` request waits for seat 0."
     );
 }

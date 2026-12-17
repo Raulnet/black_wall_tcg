@@ -23,8 +23,9 @@ ce qui est porté ; ce qui l'est, fiche par fiche :
 | Route | Servie en `200` (ou `422`) | Fiche |
 |---|---|---|
 | `advance` | `roll_for_chooser` : tour 0, personne de choisi, aucune demande | [E11/3.1](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/3.1-la-mise-en-place-qui-commence.md#livree) |
-| `legal-actions` | la demande `first_or_second` | E11/3.1 |
-| `answer` | une réponse à `first_or_second` : `go_first`, `go_second`, ou son refus | E11/3.1 |
+| `advance` | `shuffle_and_draw`, `mulligan_redraw`, `spend_legends`, `begin_first_turn` : tour 0, le premier joueur fixé, aucune demande — la mise en place jusqu'au tour 1, sa Start Phase exclue | [E11/3.2](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/3.2-la-mise-en-place-le-mulligan.md#livree) |
+| `legal-actions` | la demande `first_or_second` ; la demande `mulligan` | E11/3.1 ; E11/3.2 |
+| `answer` | une réponse à `first_or_second` (`go_first`, `go_second`) ou à `mulligan` (`keep_hand`, `use_mulligan`), ou son refus | E11/3.1 ; E11/3.2 |
 | `play` | — | [E11/4.2](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/4.2-la-partie-entiere-jouee-en-rust.md) |
 
 Un état au repos rend encore `501` à `advance` (la forme `{"step": null}`) et à `legal-actions` (`{"offer": null}`) :
@@ -64,9 +65,11 @@ Dans une requête comme dans une réponse, un état s'écrit **sa version à cô
 **`declared`** — la déclaration d'une partie **sans graine** (une partie de fixture) : `null` pour une partie à graine,
 sinon l'objet que `Declared\Declaration::toArray()` écrit (`rolls`, `decks`, `legends`, `mulligans`, `answers`, `gigs`).
 Une graine et une déclaration ensemble, ou aucune des deux, sont refusées avec le message de `ChanceSource::for()`
-(`400 bad_request`). Puis ses clefs et ses jets (`rolls`) sont lus comme `Declaration::fromArray()` les lit, un refus
-portant le message de `DeclarationRefused` (`400 bad_request`) ; les ordres des piles le seront par la fiche qui
-mélange (E11/3.2). Un tirage que la déclaration ne donne pas à l'état reçu (le PHP lève `UndeclaredDraw` ou
+(`400 bad_request`). Puis elle est lue comme `Declaration::fromArray()` la lit (ses clefs, une liste par siège, ses jets), et, sur un état
+du tour 0, ses ordres (`decks`, `legends`, `mulligans`) sont résolus contre l'origine relue de l'état comme
+`DeclaredTops` les résout ; un refus porte le message de `DeclarationRefused` (`400 bad_request`). Ses rangs sont ceux
+de `DeclaredSetupDraws` : deux par jet, puis quatre mélanges et deux mulligans, chacun reconnaissant sa pile par ses
+cartes (`PileOrder`). Sur un état du tour, aucun rang n'est déclaré : la Roll In se lit à l'état (E11/3.4). Un tirage que la déclaration ne donne pas à l'état reçu (le PHP lève `UndeclaredDraw` ou
 `RefusedDraw`) est aussi `400 bad_request`, avec le message du PHP : l'état et la déclaration ne sont pas ceux d'une
 même partie.
 

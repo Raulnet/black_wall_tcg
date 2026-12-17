@@ -5,13 +5,13 @@
 //! <a id="porte-ou-non"></a>
 //! **Ce qui est porté répond, le reste le dit.** Chaque méthode rend `Err(Unserved::NotPorted(…))` pour un état dont la
 //! règle n'est pas encore écrite en Rust, en nommant ce qui manque ; la route traduit cela en `501 not_migrated`.
-//! Une fiche E11/3.x ajoute sa règle en remplaçant une de ces branches, jamais en devinant. À la fiche 3.1 :
+//! Une fiche E11/3.x ajoute sa règle en remplaçant une de ces branches, jamais en devinant. À la fiche 3.2 :
 //!
 //! | Méthode | Servi | « Non porté » |
 //! |---|---|---|
-//! | `advance` | `roll_for_chooser` (tour 0, personne de choisi, aucune demande) | les quatre autres pas de la mise en place, tout pas du tour |
-//! | `offer` | `first_or_second` | une autre demande |
-//! | `answer` | une réponse à `first_or_second`, acceptée (`go_first`, `go_second`) ou refusée | une autre demande, ou aucune |
+//! | `advance` | les cinq pas de la mise en place (tour 0, aucune demande), jusqu'à `begin_first_turn` | tout pas du tour (fiche 3.3 et suivantes) |
+//! | `offer` | `first_or_second`, `mulligan` | une autre demande |
+//! | `answer` | une réponse à `first_or_second` ou à `mulligan`, acceptée ou refusée | une autre demande, ou aucune |
 //!
 //! Le hasard est composé UNE fois, avec l'arbitre (`Referee::for()` → `ChanceSource::for()`), depuis la graine de
 //! l'état ou la déclaration d'une partie déclarée.
@@ -28,7 +28,7 @@ use crate::chance::{Chance, ChanceError};
 use crate::fact::{Fact, FactApplier, FactNotApplied};
 use crate::request::{ActionVerdict, LegalAction, Offer};
 use crate::setup;
-use crate::state::{GameState, RequestKind};
+use crate::state::GameState;
 
 /// Une règle que l'état appelle et que le Rust ne porte pas encore : `what` la nomme (« le pas imposé
 /// `shuffle_and_draw` (fiche 3.2) »). Jamais une erreur : une réponse nommée, que la route rend en `501`.
@@ -105,12 +105,13 @@ impl Referee {
     /// `offer()` : l'offre de la demande ouverte ; `Ok(None)` quand personne n'est demandé.
     ///
     /// `LegalActions::offer()` : pour une demande de la mise en place, l'offre est chaque genre de réponse qu'elle
-    /// admet, sans désignation — `go_first` et `go_second` pour `first_or_second`, triés par identifiant par l'offre.
+    /// admet, sans désignation — `go_first` et `go_second` pour `first_or_second`, `keep_hand` et `use_mulligan` pour
+    /// `mulligan` —, triés par identifiant par l'offre.
     pub fn offer(&self, state: &GameState) -> Result<Option<Offer>, NotPorted> {
         let Some(request) = &state.request else {
             return Ok(None);
         };
-        if request.kind != RequestKind::FirstOrSecond {
+        if !request.kind.is_setup() {
             return Err(NotPorted::new(format!("l'offre de `{}`", request.kind.as_str())));
         }
         let actions = request.kind.answers().into_iter().map(LegalAction::bare).collect();
@@ -154,9 +155,9 @@ impl Referee {
 
 /// `Referee::apply()`, le `FactApplier` du rejeu : l'état avancé jusqu'au repos, le fait jugé contre l'offre (un fait
 /// qui n'y est pas légal est refusé : un journal qui ne se rejoue pas n'est pas une partie), sa conséquence, puis de
-/// nouveau le repos. Ce qui n'est pas porté sur ce chemin refuse aussi, en le nommant : à la fiche 3.1, le repos après
-/// `go_first` ou `go_second` demande `shuffle_and_draw` (fiche 3.2), donc aucun fait ne s'applique encore jusqu'au
-/// bout.
+/// nouveau le repos. Ce qui n'est pas porté sur ce chemin refuse aussi, en le nommant : depuis la fiche 3.2, les faits
+/// de la mise en place s'appliquent jusqu'au repos suivant (`go_first` jusqu'à la demande `mulligan`) ; le dernier
+/// `keep_hand` traverse `begin_first_turn` et bute sur la Start Phase (fiche 3.3).
 impl FactApplier for Referee {
     fn apply(&self, state: &GameState, fact: &Fact) -> Result<GameState, FactNotApplied> {
         let not_applied = |why: String| FactNotApplied {

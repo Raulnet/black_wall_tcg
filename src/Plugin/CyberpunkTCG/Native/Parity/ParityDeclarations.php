@@ -18,6 +18,11 @@ namespace App\Plugin\CyberpunkTCG\Native\Parity;
  *   `action:go_second` had no occurrence; a declared throw also re-rolls a tie (7.5.1, ADR 0670), which the measured
  *   games reach only from their seed. The first throw ties (7, 7), the second names seat 1 (9, 14), which goes second:
  *   seat 0 is asked its mulligan first.
+ * - `both-seats-mulligan` — `baseline` always keeps its hand (ADR 0663) and every fixture declares `keep_hand`, so
+ *   `action:use_mulligan` and `setup_step:mulligan_redraw` had no occurrence (cyberpunk E11/3.2). Seat 0 goes first
+ *   and both seats use their mulligan (7.9.3), the first player first: one redraw per seat. The deck of seat 0 after
+ *   its mulligan has a declared top (`mulligans`), seat 1's follows its list, and the Legends of seat 1 a declared top
+ *   (`legends`): the orders a declaration names by cards (`Declared\PileOrder`) are read on both phases of a shuffle.
  */
 final class ParityDeclarations
 {
@@ -28,6 +33,15 @@ final class ParityDeclarations
             'declaration' => [
                 'rolls' => [[7, 7], [9, 14]],
                 'answers' => [['keep_hand'], ['go_second', 'keep_hand']],
+            ],
+        ],
+        'both-seats-mulligan' => [
+            'decks' => ['Hanako Control', 'gig control'],
+            'declaration' => [
+                'rolls' => [[18, 4]],
+                'legends' => [[], ['s1-l2']],
+                'mulligans' => [['s0-m10', 's0-m03'], []],
+                'answers' => [['go_first', 'use_mulligan'], ['use_mulligan']],
             ],
         ],
     ];

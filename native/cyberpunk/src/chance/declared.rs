@@ -6,11 +6,13 @@
 //! Un rang non déclaré, un tirage de l'autre genre, un ordre qui n'est pas une permutation, une partie avec graine :
 //! chacun est refusé avec le message de PHP. Il n'y a aucun repli sur le hasard.
 //!
-//! Seule la déclaration **par rang** (`DrawList`) est portée ici. Les déclarations qui lisent l'état (un ordre nommé
-//! par cartes, `Declared\DeclaredGigRolls`) demandent le contrat d'état de la fiche 1.2 et arrivent avec la fiche qui
-//! les sert.
+//! La déclaration est lue **par rang** (`DrawList`). Un ordre nommé par cartes (`Declared\PileOrder`, fiche 3.2) y
+//! prend la place d'un rang ([`Declared::Pile`]) et lit les identités des cartes mélangées, que l'appelant donne
+//! ([`super::Chance::shuffle_identified`]). Les jets du tour (`Declared\DeclaredGigRolls`), lus à l'état et non au
+//! rang, arrivent avec la fiche qui les sert (3.4).
 
 use super::{ChanceError, Draw};
+use crate::setup::PileOrder;
 
 /// Ce qu'une déclaration donne pour un rang : un ordre de positions (le sommet d'abord) ou un entier.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -20,6 +22,9 @@ pub enum Declared {
     /// refusée.
     Order(Vec<i64>),
     Int(i64),
+    /// `Declared\PileOrder` (fiche 3.2) : un ordre qui reconnaît sa pile par les cartes mélangées et met le sommet
+    /// déclaré dessus ; il ne se lit que sur un mélange de cartes, dont l'appelant donne les identités.
+    Pile(PileOrder),
 }
 
 /// `DrawList` : la déclaration par rang — la première entrée est le tirage 0, la suivante le tirage 1, etc.
@@ -32,15 +37,29 @@ impl DrawList {
     }
 }
 
-pub(super) fn shuffle<T: Clone>(draws: &DrawList, draw: Draw, items: &[T]) -> Result<Vec<T>, ChanceError> {
+/// `DeclaredChance::shuffle()` ; `ids` sont les identités des éléments mélangés quand ce sont des cartes, `None`
+/// sinon — en PHP, `PileOrder::positions()` lit `$item->id` et refuse un élément qui n'est pas une `CardInstance`.
+pub(super) fn shuffle<T: Clone>(
+    draws: &DrawList,
+    draw: Draw,
+    items: &[T],
+    ids: Option<&[&str]>,
+) -> Result<Vec<T>, ChanceError> {
     let positions = match declared(draws, draw)? {
-        Declared::Order(positions) => positions,
+        Declared::Order(positions) => positions.clone(),
         Declared::Int(value) => {
             let why = format!("the declaration gives the integer {value}; the game shuffles a list.");
             return Err(ChanceError::refused(draw.rank, why));
         }
+        Declared::Pile(order) => {
+            let Some(ids) = ids else {
+                let why = "a declared pile orders cards, and this shuffle is not of cards.".to_owned();
+                return Err(ChanceError::refused(draw.rank, why));
+            };
+            order.positions(ids, draw.rank)?
+        }
     };
-    check_permutation(positions, items.len(), draw.rank)?;
+    check_permutation(&positions, items.len(), draw.rank)?;
 
     // Après le contrôle, chaque position est un indice valide et distinct.
     Ok(positions
@@ -55,7 +74,7 @@ pub(super) fn between(draws: &DrawList, draw: Draw, min: i64, max: i64) -> Resul
         other => {
             let given = match other {
                 Declared::Int(value) => value.to_string(),
-                Declared::Order(_) => "an order".to_owned(),
+                Declared::Order(_) | Declared::Pile(_) => "an order".to_owned(),
             };
             let why = format!("the declaration gives {given}; the game draws an integer in [{min}, {max}].");
             Err(ChanceError::refused(draw.rank, why))

@@ -25,8 +25,8 @@ pub const BEHAVIOURS: [&str; 1] = ["baseline"];
 #[derive(Debug, Clone, PartialEq)]
 pub struct StepRequest {
     pub state: GameState,
-    /// `Declared\Declaration::toArray()` du PHP, `None` pour une partie à graine. Ses clefs et ses jets (`rolls`) sont
-    /// lus ([`setup::declared_draws`]) ; les ordres des piles le seront par la fiche 3.2.
+    /// `Declared\Declaration::toArray()` du PHP, `None` pour une partie à graine, lue entière en forme et traduite en
+    /// rangs pour la mise en place ([`setup::declared_draws`]) : les jets, les ordres des piles et des mulligans.
     pub declared: Option<Map<String, Value>>,
 }
 
@@ -234,7 +234,10 @@ fn declared(body: &Map<String, Value>, state: &GameState) -> Read<Option<Map<Str
 fn chance(state: &GameState, declared: Option<&Map<String, Value>>) -> Read<Chance> {
     Chance::for_game(state.seed, declared.map(|_| DrawList::default()))
         .map_err(|error| bad_request(error.to_string()))?;
-    let draws = declared.map(setup::declared_draws).transpose().map_err(bad_request)?;
+    let draws = declared
+        .map(|declared| setup::declared_draws(declared, state))
+        .transpose()
+        .map_err(bad_request)?;
 
     Chance::for_game(state.seed, draws).map_err(|error| bad_request(error.to_string()))
 }

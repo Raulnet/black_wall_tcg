@@ -45,7 +45,8 @@ pub enum ChanceError {
 }
 
 impl ChanceError {
-    fn refused(rank: u64, why: String) -> Self {
+    /// `new RefusedDraw($rank, $why)`.
+    pub(crate) fn refused(rank: u64, why: String) -> Self {
         ChanceError::Refused {
             rank,
             message: format!("Draw {rank}: {why}"),
@@ -88,7 +89,24 @@ impl Chance {
     pub fn shuffle<T: Clone>(&self, draw: Draw, items: &[T]) -> Result<Vec<T>, ChanceError> {
         match self {
             Chance::Seeded => seeded::shuffle(draw, items),
-            Chance::Declared(draws) => declared::shuffle(draws, draw, items),
+            Chance::Declared(draws) => declared::shuffle(draws, draw, items, None),
+        }
+    }
+
+    /// `Chance::shuffle()` d'une liste de CARTES : `identity` rend l'identité de chacune (`$card->id`), qu'un ordre
+    /// déclaré par cartes lit ([`Declared::Pile`]) ; une partie à graine l'ignore. Le même tirage que [`Chance::shuffle`].
+    pub fn shuffle_identified<T: Clone>(
+        &self,
+        draw: Draw,
+        items: &[T],
+        identity: impl Fn(&T) -> &str,
+    ) -> Result<Vec<T>, ChanceError> {
+        match self {
+            Chance::Seeded => seeded::shuffle(draw, items),
+            Chance::Declared(draws) => {
+                let ids: Vec<&str> = items.iter().map(identity).collect();
+                declared::shuffle(draws, draw, items, Some(&ids))
+            }
         }
     }
 

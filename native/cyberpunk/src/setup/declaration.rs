@@ -1,22 +1,199 @@
-//! La déclaration d'une partie SANS graine (une partie de fixture, ADR 0665), lue pour ce que la mise en place en tire
-//! à la fiche 3.1 : ses jets de d20.
+//! La déclaration d'une partie SANS graine (une partie de fixture, ADR 0665), lue pour ce que la mise en place en tire :
+//! ses jets de d20 (fiche 3.1), l'ordre de ses piles après leurs mélanges et après chaque mulligan (fiche 3.2).
 //!
-//! En PHP, `Declared\Declaration::fromArray()` relit la déclaration entière, puis `DeclaredSetupDraws` la traduit en
-//! rangs : deux rangs par jet (le d20 du siège 0 puis du siège 1), puis quatre mélanges et jusqu'à deux mulligans
-//! reconnus par leurs cartes. Ici, seules les clefs et `rolls` sont lues, avec les messages de `DeclarationRefused` ;
-//! la liste rendue s'arrête après le dernier jet. Les ordres des piles (`decks`, `legends`, `mulligans`) arrivent avec
-//! la fiche 3.2, qui mélange ; un tirage au-delà des jets rend d'ici là « non déclaré » là où le PHP lirait un ordre.
+//! Trois classes PHP sont portées ici, dans l'ordre où le PHP les enchaîne :
+//!
+//! - `Declared\Declaration::fromArray()` — la FORME : les six clefs, une liste par siège pour `decks`, `legends`,
+//!   `mulligans`, `answers` et `gigs`, les jets de `rolls` ; chaque refus porte le message de `DeclarationRefused` ;
+//! - `Declared\DeclaredTops` — chaque ordre lu contre l'ORIGINE de la partie : une entrée devient l'identité d'une
+//!   carte de la pile (`s0-m12`), ou la déclaration est refusée ;
+//! - `Declared\DeclaredSetupDraws` — la traduction en RANGS : deux rangs par jet, puis quatre mélanges et deux
+//!   mulligans, chacun un [`PileOrder`] qui reconnaît sa pile par ses cartes (`Declared\PileOrder`).
+//!
+//! <a id="l-origine"></a>
+//! **L'origine se relit de l'état reçu, pendant la mise en place seulement.** En PHP, `DeclaredTops` reçoit l'état de
+//! `GameOrigin::of()` ; le service ne reçoit que l'état courant. Les identités des cartes sont stables et numérotées
+//! dans l'ordre de la liste (`GameOrigin`, ancre `identites` : `s{siège}-m01` … `s{siège}-m50`, `s{siège}-l1` … `l3`)
+//! et, au tour 0, chaque carte est dans une zone de son siège (main, deck, Legends) : l'ordre de la liste est celui des
+//! identités triées. Pendant un tour, une carte peut n'être dans aucune zone (un Program en cours de résolution) ; les
+//! ordres des piles n'y servent plus, et ne sont donc ni relus ni jugés : une déclaration dont un ordre serait faux est
+//! refusée (`400`) sur un état du tour 0, pas sur un état du tour (en PHP, refusée à la composition de la partie).
+
+use std::sync::Arc;
 
 use serde_json::{Map, Value};
 
-use crate::chance::{Declared, DrawList};
+use crate::chance::{ChanceError, Declared, DrawList};
+use crate::state::{CardInstance, GameState};
 
 /// Les clefs de `Declaration::KEYS`, dans leur ordre.
 const KEYS: [&str; 6] = ["rolls", "decks", "legends", "mulligans", "answers", "gigs"];
 
-/// `Declaration::fromArray()` réduit à ses clefs et à `rolls`, puis les rangs des jets : `Ok` la liste des tirages
-/// déclarés, `Err` le message de `DeclarationRefused`.
-pub fn declared_draws(declaration: &Map<String, Value>) -> Result<DrawList, String> {
+/// `DeclaredSetupDraws::SETUP_SHUFFLES` et `MULLIGANS` : quatre mélanges (7.6.1, 7.7.1), puis un mulligan par joueur
+/// au plus (7.9.2).
+const SETUP_SHUFFLES: usize = 4;
+const MULLIGANS: usize = 2;
+
+/// `Declared\DeclaredPile` : ce qu'un ordre déclaré fixe. La valeur est la clef de la déclaration qui le porte.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum DeclaredPile {
+    /// 7.6.1 : le deck principal, mélangé avant la partie.
+    Deck,
+    /// 7.7.1 : les trois Legends, mélangées de la même façon.
+    Legends,
+    /// 7.9.3.2 : le deck de nouveau, la main de départ rendue dedans.
+    Mulligan,
+}
+
+impl DeclaredPile {
+    /// `DeclaredPile::cases()`, dans l'ordre de l'`enum` PHP.
+    const ALL: [DeclaredPile; 3] = [DeclaredPile::Deck, DeclaredPile::Legends, DeclaredPile::Mulligan];
+
+    fn key(self) -> &'static str {
+        match self {
+            DeclaredPile::Deck => "decks",
+            DeclaredPile::Legends => "legends",
+            DeclaredPile::Mulligan => "mulligans",
+        }
+    }
+
+    /// `zone()` : la zone dont la pile ordonne les cartes — un mulligan réordonne le deck principal.
+    fn zone(self) -> Zone {
+        match self {
+            DeclaredPile::Legends => Zone::Legends,
+            _ => Zone::Deck,
+        }
+    }
+
+    /// `label()`, et `ucfirst(label())` quand `capital` : la phrase commence alors par une majuscule.
+    fn label(self, seat: usize, capital: bool) -> String {
+        let label = match self {
+            DeclaredPile::Deck => format!("the main deck of seat {seat}"),
+            DeclaredPile::Legends => format!("the Legends of seat {seat}"),
+            DeclaredPile::Mulligan => format!("the main deck of seat {seat} after its mulligan"),
+        };
+        if capital { format!("T{}", &label[1..]) } else { label }
+    }
+}
+
+/// Les deux zones qu'une déclaration ordonne, dans l'ordre où `PileOrder::pileOf()` les cherche.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Zone {
+    Deck,
+    Legends,
+}
+
+/// Une carte de l'origine telle qu'une déclaration la lit : son identité et sa clef de carte (son slug).
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct OriginCard {
+    id: String,
+    card: String,
+}
+
+/// `DeclaredTops` résolu : pour chaque zone (deck, Legends) et chaque siège, la pile dans l'ordre de la liste ; pour
+/// chaque `DeclaredPile` et chaque siège, les identités déclarées au sommet.
+#[derive(Debug, PartialEq, Eq)]
+struct Tops {
+    /// `[zone][siège]`, zone 0 le deck, 1 les Legends.
+    lists: [[Vec<OriginCard>; 2]; 2],
+    /// `[pile][siège]`, dans l'ordre de `DeclaredPile::ALL`.
+    tops: [[Vec<String>; 2]; 3],
+}
+
+impl Tops {
+    fn list(&self, zone: Zone, seat: usize) -> &[OriginCard] {
+        &self.lists[zone as usize][seat]
+    }
+
+    fn top(&self, pile: DeclaredPile, seat: usize) -> &[String] {
+        &self.tops[pile as usize][seat]
+    }
+}
+
+/// `Declared\PileOrder` : un ordre déclaré qui reconnaît sa pile par ce qui est mélangé. Seule la PHASE est donnée
+/// (les mélanges de 7.6 et 7.7.1, ou celui d'un mulligan), parce que le même deck est mélangé dans les deux ; le siège
+/// et la zone se lisent dans la première carte mélangée.
+///
+/// Les deux phases partagent le même `Tops` (un `Arc` : un pointeur partagé, sans copie — l'équivalent d'un objet PHP
+/// passé à deux constructeurs).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PileOrder {
+    tops: Arc<Tops>,
+    mulligan: bool,
+}
+
+impl PileOrder {
+    /// `positions($items, $rank)` : pour chaque place du nouvel ordre, l'indice dans `ids` de la carte qui y va — le
+    /// sommet déclaré, puis chaque autre carte de la pile dans l'ordre de la liste. `DeclaredChance` vérifie ensuite que
+    /// c'est une permutation de ce qui est mélangé.
+    pub fn positions(&self, ids: &[&str], rank: u64) -> Result<Vec<i64>, ChanceError> {
+        let (zone, seat) = self.pile_of(ids, rank)?;
+        let pile = match (zone, self.mulligan) {
+            (Zone::Legends, _) => DeclaredPile::Legends,
+            (Zone::Deck, true) => DeclaredPile::Mulligan,
+            (Zone::Deck, false) => DeclaredPile::Deck,
+        };
+        let top = self.tops.top(pile, seat);
+        // `[...$top, ...array_values(array_diff($list, $top))]`
+        let rest = self
+            .tops
+            .list(zone, seat)
+            .iter()
+            .map(|card| card.id.as_str())
+            .filter(|id| !top.iter().any(|named| named == id));
+        let order = top.iter().map(String::as_str).chain(rest);
+
+        order
+            .map(|id| {
+                // `array_flip($ids)[$id]` : la position de cette identité dans ce qui est mélangé.
+                ids.iter()
+                    .position(|shuffled| *shuffled == id)
+                    .map(|index| index as i64)
+                    .ok_or_else(|| {
+                        ChanceError::refused(
+                            rank,
+                            format!(
+                                "{} declares \"{id}\", which is not in the pile shuffled.",
+                                pile.label(seat, true)
+                            ),
+                        )
+                    })
+            })
+            .collect()
+    }
+
+    /// `pileOf()` : la zone et le siège de l'origine dont la première carte mélangée fait partie.
+    fn pile_of(&self, ids: &[&str], rank: u64) -> Result<(Zone, usize), ChanceError> {
+        let first = ids.first();
+        for zone in [Zone::Deck, Zone::Legends] {
+            for seat in [0, 1] {
+                if self
+                    .tops
+                    .list(zone, seat)
+                    .iter()
+                    .any(|card| Some(&card.id.as_str()) == first)
+                {
+                    return Ok((zone, seat));
+                }
+            }
+        }
+
+        Err(ChanceError::refused(
+            rank,
+            "the cards shuffled are no pile a declaration orders.".to_owned(),
+        ))
+    }
+}
+
+/// La déclaration lue (`Declaration::fromArray()`), résolue contre l'origine relue de `state` (`DeclaredTops`) et
+/// traduite en rangs (`DeclaredSetupDraws`) : `Ok` la liste des tirages déclarés de la mise en place, `Err` le message
+/// de `DeclarationRefused`.
+///
+/// La liste rendue porte, rang par rang, les jets (deux entiers par jet), les quatre mélanges (un [`PileOrder`] de la
+/// mise en place) et les deux mulligans (un [`PileOrder`] de mulligan) ; au-delà, rien n'est déclaré. Les jets du tour
+/// (`gigs`, lus par `DeclaredGigRolls` à l'état et non au rang) sont vérifiés en forme mais pas traduits : ils arrivent
+/// avec la Roll In (fiche 3.4) : sur un état du tour, la liste rendue est vide.
+pub fn declared_draws(declaration: &Map<String, Value>, state: &GameState) -> Result<DrawList, String> {
     let unknown: Vec<&str> = declaration
         .keys()
         .map(String::as_str)
@@ -28,12 +205,233 @@ pub fn declared_draws(declaration: &Map<String, Value>) -> Result<DrawList, Stri
             &format!("a declaration has the keys {} and nothing else.", KEYS.join(", ")),
         ));
     }
-    let draws = rolls(declaration.get("rolls"))?
+    // L'ordre des lectures est celui du PHP : les trois ordres, puis les jets, les réponses, les Gigs.
+    let mut orders = Vec::with_capacity(DeclaredPile::ALL.len());
+    for pile in DeclaredPile::ALL {
+        orders.push(per_seat(declaration, pile.key())?);
+    }
+    let throws = rolls(declaration.get("rolls"))?;
+    per_seat(declaration, "answers")?;
+    gigs(declaration.get("gigs"))?;
+
+    // `DeclaredSetupDraws::at()` : un tirage du tour (l'état au tour 1 ou plus) est une Roll In, lue à l'état et non au
+    // rang (`DeclaredGigRolls`, fiche 3.4) ; aucun rang n'y est déclaré ici. L'origine n'est relue que pendant la mise
+    // en place (voir [l'origine](self#l-origine)).
+    if state.turn > 0 {
+        return Ok(DrawList::default());
+    }
+    let tops = Arc::new(resolve_tops(&orders, state)?);
+    let setup = PileOrder {
+        tops: Arc::clone(&tops),
+        mulligan: false,
+    };
+    let mulligan = PileOrder { tops, mulligan: true };
+    let mut draws: Vec<Declared> = throws
         .into_iter()
         .flat_map(|[zero, one]| [Declared::Int(zero), Declared::Int(one)])
         .collect();
+    draws.extend(std::iter::repeat_n(Declared::Pile(setup), SETUP_SHUFFLES));
+    draws.extend(std::iter::repeat_n(Declared::Pile(mulligan), MULLIGANS));
 
     Ok(DrawList(draws))
+}
+
+/// `new DeclaredTops($declaration, $origin)` : chaque ordre, pile par pile puis siège par siège, résolu contre l'origine.
+fn resolve_tops(orders: &[[Vec<String>; 2]], state: &GameState) -> Result<Tops, String> {
+    let lists = [
+        [origin(state, 0, 'm'), origin(state, 1, 'm')],
+        [origin(state, 0, 'l'), origin(state, 1, 'l')],
+    ];
+    let mut tops: [[Vec<String>; 2]; 3] = Default::default();
+    for (index, pile) in DeclaredPile::ALL.into_iter().enumerate() {
+        for seat in [0, 1] {
+            let cards = &lists[pile.zone() as usize][seat];
+            tops[index][seat] = resolve(pile, seat, &orders[index][seat], cards)?;
+        }
+    }
+
+    Ok(Tops { lists, tops })
+}
+
+/// La pile `s{siège}-{m|l}…` de l'origine, relue de l'état ([l'origine](self#l-origine)) : chaque carte de chaque zone
+/// des deux sièges dont l'identité a ce préfixe, triées par identité.
+fn origin(state: &GameState, seat: usize, pile: char) -> Vec<OriginCard> {
+    let prefix = format!("s{seat}-{pile}");
+    let mut cards: Vec<OriginCard> = state
+        .seats
+        .iter()
+        .flat_map(|seat| {
+            let zones = &seat.zones;
+            [
+                &zones.hand,
+                &zones.deck,
+                &zones.field,
+                &zones.legends,
+                &zones.eddies,
+                &zones.trash,
+                &zones.removed,
+            ]
+        })
+        .flat_map(|zone: &Vec<CardInstance>| zone.iter())
+        .filter(|card| card.id.starts_with(&prefix))
+        .map(|card| OriginCard {
+            id: card.id.clone(),
+            card: card.card.clone(),
+        })
+        .collect();
+    cards.sort_by(|a, b| a.id.cmp(&b.id));
+
+    cards
+}
+
+/// `DeclaredTops::resolve()` : les identités nommées d'abord (une identité d'une autre pile est refusée), un nom deux
+/// fois refusé, puis chaque clef de carte prend la première copie de la liste qu'aucune entrée n'a nommée.
+fn resolve(pile: DeclaredPile, seat: usize, entries: &[String], cards: &[OriginCard]) -> Result<Vec<String>, String> {
+    let place = format!("{}.{seat}", pile.key());
+    let mut named: Vec<Option<String>> = vec![None; entries.len()];
+    for (index, entry) in entries.iter().enumerate() {
+        if cards.iter().any(|card| &card.id == entry) {
+            named[index] = Some(entry.clone());
+        } else if looks_like_identity(entry) {
+            return Err(refused(
+                &place,
+                &format!("\"{entry}\" is not a card of {}.", pile.label(seat, false)),
+            ));
+        }
+    }
+    refuse_twice(&place, &named)?;
+    for (index, entry) in entries.iter().enumerate() {
+        if named[index].is_none() {
+            named[index] = Some(first_copy(&place, pile, seat, entry, cards, &named)?);
+        }
+    }
+
+    Ok(named.into_iter().flatten().collect())
+}
+
+/// `preg_match('/^s\d-[ml]\d+$/', $entry)` : la forme d'une identité de l'origine.
+fn looks_like_identity(entry: &str) -> bool {
+    let bytes = entry.as_bytes();
+    bytes.len() >= 5
+        && bytes[0] == b's'
+        && bytes[1].is_ascii_digit()
+        && bytes[2] == b'-'
+        && matches!(bytes[3], b'm' | b'l')
+        && bytes[4..].iter().all(u8::is_ascii_digit)
+}
+
+/// `refuseTwice()` : `array_count_values()` compte dans l'ordre de première apparition.
+fn refuse_twice(place: &str, named: &[Option<String>]) -> Result<(), String> {
+    let identities: Vec<&String> = named.iter().flatten().collect();
+    for (index, identity) in identities.iter().enumerate() {
+        if identities[..index].contains(identity) {
+            continue;
+        }
+        let times = identities.iter().filter(|other| *other == identity).count();
+        if times > 1 {
+            return Err(refused(place, &format!("\"{identity}\" is named {times} times.")));
+        }
+    }
+
+    Ok(())
+}
+
+/// `firstCopy()` : la première copie de la carte `key` que rien n'a encore nommée.
+fn first_copy(
+    place: &str,
+    pile: DeclaredPile,
+    seat: usize,
+    key: &str,
+    cards: &[OriginCard],
+    named: &[Option<String>],
+) -> Result<String, String> {
+    let copies: Vec<&OriginCard> = cards.iter().filter(|card| card.card == key).collect();
+    if copies.is_empty() {
+        return Err(refused(
+            place,
+            &format!("{} has no card \"{key}\".", pile.label(seat, true)),
+        ));
+    }
+    let taken = |id: &str| named.iter().flatten().any(|named| named == id);
+    if let Some(copy) = copies.iter().find(|copy| !taken(&copy.id)) {
+        return Ok(copy.id.clone());
+    }
+
+    Err(refused(
+        place,
+        &format!(
+            "it names \"{key}\" more times than {} holds copies of it ({}).",
+            pile.label(seat, false),
+            copies.len()
+        ),
+    ))
+}
+
+/// `Declaration::perSeat()` : `[liste du siège 0, liste du siège 1]`, une clef absente ou `null` valant `[]`.
+///
+/// Un `array` PHP relu d'un JSON est une liste (`[…]`) ou un objet dont les clefs sont des entiers (`{"0": …}`) ; les
+/// deux sont acceptés, avec les clefs `0` et `1` seulement.
+fn per_seat(declaration: &Map<String, Value>, key: &str) -> Result<[Vec<String>; 2], String> {
+    let [zero, one] = seats(declaration.get(key), key)?;
+
+    Ok([strings(zero, &format!("{key}.0"))?, strings(one, &format!("{key}.1"))?])
+}
+
+/// Les deux entrées par siège d'une clef par siège, `None` pour une entrée absente ou `null` ; le message de refus de
+/// `perSeat()` et de `gigs()`.
+fn seats<'a>(value: Option<&'a Value>, key: &str) -> Result<[Option<&'a Value>; 2], String> {
+    let wrong = || refused(key, "a list per seat, seat 0 then seat 1, is expected.");
+    let present = |value: Option<&'a Value>| value.filter(|value| !value.is_null());
+    match value {
+        None | Some(Value::Null) => Ok([None, None]),
+        Some(Value::Array(list)) if list.len() <= 2 => Ok([present(list.first()), present(list.get(1))]),
+        Some(Value::Object(object)) if object.keys().all(|key| key == "0" || key == "1") => {
+            Ok([present(object.get("0")), present(object.get("1"))])
+        }
+        _ => Err(wrong()),
+    }
+}
+
+/// `Declaration::strings()` : une liste de chaînes non vides. Un objet vide (`{}`, un `array` vide en PHP) est une
+/// liste vide ; tout autre objet est refusé, même aux clefs `"0"`, `"1"`… qu'`array_is_list()` accepterait (le PHP
+/// n'envoie que des listes : `Declaration::toArray()`).
+fn strings(value: Option<&Value>, place: &str) -> Result<Vec<String>, String> {
+    let entries = match value {
+        None => return Ok(Vec::new()),
+        Some(Value::Object(object)) if object.is_empty() => return Ok(Vec::new()),
+        Some(Value::Array(entries)) => entries,
+        Some(_) => return Err(refused(place, "a list of identifiers is expected.")),
+    };
+    entries
+        .iter()
+        .map(|entry| match entry.as_str() {
+            Some(text) if !text.is_empty() => Ok(text.to_owned()),
+            _ => Err(refused(place, "every entry is a non-empty string.")),
+        })
+        .collect()
+}
+
+/// `Declaration::gigs()` : par siège, les valeurs de ses Roll In, chacune de 1 à 20 (8.6.5.2, 6.3.3). Vérifiées
+/// seulement : leur lecture est celle de `DeclaredGigRolls` (fiche 3.4).
+fn gigs(value: Option<&Value>) -> Result<(), String> {
+    let [zero, one] = seats(value, "gigs")?;
+    for (seat, values) in [zero, one].into_iter().enumerate() {
+        let place = format!("gigs.{seat}");
+        let values = match values {
+            None => continue,
+            Some(Value::Object(object)) if object.is_empty() => continue,
+            Some(Value::Array(values)) => values,
+            Some(_) => return Err(refused(&place, "a list of values is expected.")),
+        };
+        if values
+            .iter()
+            .any(|roll| !roll.as_i64().is_some_and(|roll| (1..=20).contains(&roll)))
+        {
+            return Err(refused(&place, "a Gig shows a value from 1 to 20 (6.3.3)."));
+        }
+    }
+
+    Ok(())
 }
 
 /// `Declaration::rolls()` — 7.5.1, ADR 0670 : un jet au moins, chaque d20 dans [1, 20], chaque jet sauf le dernier une
@@ -89,23 +487,74 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+    use crate::state::{CURRENT, read};
 
-    fn read(declaration: Value) -> Result<DrawList, String> {
-        declared_draws(declaration.as_object().unwrap())
+    /// L'origine de la fixture `cyberpunk-setup` (l'état suivi de la fiche 3.1, ses jets faits : l'origine se relit
+    /// de n'importe quel état de la mise en place).
+    fn origin() -> GameState {
+        read(
+            CURRENT,
+            include_str!("../../tests/states/setup-first-or-second.json").trim_end(),
+        )
+        .unwrap()
+    }
+
+    fn read_with(declaration: Value) -> Result<DrawList, String> {
+        declared_draws(declaration.as_object().unwrap(), &origin())
+    }
+
+    fn order(draws: &DrawList, rank: usize) -> &PileOrder {
+        match &draws.0[rank] {
+            Declared::Pile(order) => order,
+            other => panic!("{other:?}"),
+        }
+    }
+
+    fn deck() -> Vec<String> {
+        (1..=40).map(|number| format!("s0-m{number:02}")).collect()
     }
 
     #[test]
-    fn deux_rangs_par_jet_le_siege_0_d_abord() {
-        let draws = read(json!({ "rolls": [[7, 7], [9, 14]], "answers": [[], []] })).unwrap();
+    fn deux_rangs_par_jet_puis_quatre_melanges_et_deux_mulligans() {
+        let draws = read_with(json!({ "rolls": [[7, 7], [9, 14]], "answers": [[], []] })).unwrap();
 
+        assert_eq!(draws.0.len(), 4 + SETUP_SHUFFLES + MULLIGANS);
         assert_eq!(
-            draws,
-            DrawList(vec![
-                Declared::Int(7),
-                Declared::Int(7),
-                Declared::Int(9),
-                Declared::Int(14)
-            ])
+            draws.0[..4],
+            [Declared::Int(7), Declared::Int(7), Declared::Int(9), Declared::Int(14)]
+        );
+        assert!(!order(&draws, 4).mulligan);
+        assert!(order(&draws, 9).mulligan);
+    }
+
+    #[test]
+    fn un_ordre_met_son_sommet_puis_le_reste_dans_l_ordre_de_la_liste() {
+        let draws = read_with(json!({
+            "rolls": [[3, 4]],
+            "decks": [["corpo-security", "s0-m01"], []],
+            "legends": [["s0-l3"], []],
+            "mulligans": [["maxtac-av"], []]
+        }))
+        .unwrap();
+        let deck = deck();
+        let ids: Vec<&str> = deck.iter().map(String::as_str).collect();
+        // `corpo-security` prend la première copie que l'identité `s0-m01` n'a pas nommée : `s0-m02`.
+        assert_eq!(order(&draws, 2).positions(&ids, 2).unwrap()[..4], [1, 0, 2, 3]);
+        assert_eq!(
+            order(&draws, 4).positions(&["s0-l1", "s0-l2", "s0-l3"], 4),
+            Ok(vec![2, 0, 1])
+        );
+        // Le mulligan : `maxtac-av` est `s0-m09`, quel que soit l'ordre de ce qui est mélangé.
+        let mut shuffled = ids.clone();
+        shuffled.reverse();
+        assert_eq!(order(&draws, 6).positions(&shuffled, 6).unwrap()[..2], [31, 39]);
+        assert_eq!(
+            order(&draws, 6).positions(&["z"], 6).unwrap_err().to_string(),
+            "Draw 6: the cards shuffled are no pile a declaration orders."
+        );
+        assert_eq!(
+            order(&draws, 2).positions(&ids[..39], 2).unwrap_err().to_string(),
+            "Draw 2: The main deck of seat 0 declares \"s0-m40\", which is not in the pile shuffled."
         );
     }
 
@@ -132,9 +581,41 @@ mod tests {
                 json!({ "rolls": [[3, 4], [5, 6]] }),
                 "Declaration refused at \"rolls.0\": only a tie is thrown again: this throw already names the seat that chooses (ADR 0670).",
             ),
+            (
+                json!({ "rolls": [[3, 4]], "decks": [[], [], []] }),
+                "Declaration refused at \"decks\": a list per seat, seat 0 then seat 1, is expected.",
+            ),
+            (
+                json!({ "rolls": [[3, 4]], "answers": [[""], []] }),
+                "Declaration refused at \"answers.0\": every entry is a non-empty string.",
+            ),
+            (
+                json!({ "rolls": [[3, 4]], "legends": ["s0-l1"] }),
+                "Declaration refused at \"legends.0\": a list of identifiers is expected.",
+            ),
+            (
+                json!({ "rolls": [[3, 4]], "gigs": [[21], []] }),
+                "Declaration refused at \"gigs.0\": a Gig shows a value from 1 to 20 (6.3.3).",
+            ),
+            (
+                json!({ "rolls": [[3, 4]], "decks": [["s0-l1"], []] }),
+                "Declaration refused at \"decks.0\": \"s0-l1\" is not a card of the main deck of seat 0.",
+            ),
+            (
+                json!({ "rolls": [[3, 4]], "decks": [["take-control", "take-control", "take-control"], []] }),
+                "Declaration refused at \"decks.0\": it names \"take-control\" more times than the main deck of seat 0 holds copies of it (2).",
+            ),
+            (
+                json!({ "rolls": [[3, 4]], "mulligans": [["s0-m02", "s0-m02"], []] }),
+                "Declaration refused at \"mulligans.0\": \"s0-m02\" is named 2 times.",
+            ),
+            (
+                json!({ "rolls": [[3, 4]], "legends": [["z"], []] }),
+                "Declaration refused at \"legends.0\": The Legends of seat 0 has no card \"z\".",
+            ),
         ];
         for (declaration, message) in cases {
-            assert_eq!(read(declaration), Err(message.to_owned()));
+            assert_eq!(read_with(declaration), Err(message.to_owned()));
         }
     }
 }
