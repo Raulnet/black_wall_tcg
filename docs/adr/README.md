@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**803 ADR.**
+**804 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -809,3 +809,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0877](0877-les-composants-officiels-de-rust-et-les-images-docker-officielles-de-base-sont-autorises-pour-e11.md) | 2026-12-17 | acceptée | Les composants officiels de Rust et les images Docker officielles de base sont autorisés pour E11 |
 | [0878](0878-la-legend-perdue-sous-le-deck-se-corrige-dans-le-moteur-php-avant-son-port-en-rust.md) | 2026-12-17 | acceptée | La Legend perdue sous le deck se corrige dans le moteur PHP avant son port en Rust |
 | [0879](0879-l-attaque-qui-survit-a-une-de-ses-cartes-se-corrige-dans-le-moteur-php-avant-le-port-du-combat.md) | 2026-12-17 | acceptée | L'attaque qui survit à une de ses cartes se corrige dans le moteur PHP avant le port du combat |
+| [0880](0880-le-perdant-d-un-fight-garde-son-bonus-de-combat-jusqu-a-sa-defaite-meme-apres-la-fin-de-l-attaque.md) | 2026-12-17 | acceptée | Le perdant d'un fight garde son bonus de combat jusqu'à sa défaite, même après la fin de l'attaque |
