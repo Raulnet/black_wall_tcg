@@ -27,7 +27,7 @@ use serde_json::Value;
 
 use crate::cards::TRACKED;
 use crate::cards::ast::CardType;
-use crate::state::{GameState, SeatState};
+use crate::state::GameState;
 
 /// Les verbes des deux évènements d'un jet.
 const ROLLS: [&str; 2] = ["roll_in", "roll"];
@@ -86,7 +86,14 @@ static LISTENING: LazyLock<Listening> = LazyLock::new(|| listening(TRACKED, &ROL
 /// `PlayACard::events()`), par couleur de l'Unit jouée — un évènement `play` dont la cible ne nomme aucun type ou nomme
 /// `unit`, et ne nomme aucune couleur ou nomme celle-là (`EventMatch::coloured()`). La clef `None` est l'Unit sans
 /// couleur, qu'une cible colorée n'atteint pas.
-static PLAYING_A_UNIT: LazyLock<BTreeMap<Option<String>, Listening>> = LazyLock::new(|| {
+static PLAYING_A_UNIT: LazyLock<BTreeMap<Option<String>, Listening>> = LazyLock::new(|| playing("unit"));
+
+/// Fiche 3.8 : la même chose pour un Gear joué (« The first time you play a Blue Unit or Blue Gear each turn ») — un
+/// évènement `play` dont la cible ne nomme aucun type ou nomme `gear`.
+static PLAYING_A_GEAR: LazyLock<BTreeMap<Option<String>, Listening>> = LazyLock::new(|| playing("gear"));
+
+/// Les cartes qui pourraient entendre qu'une carte de type `typed` est jouée, par couleur de cette carte.
+fn playing(typed: &str) -> BTreeMap<Option<String>, Listening> {
     let document: Value = serde_json::from_str(TRACKED).unwrap_or(Value::Null);
     let colors: BTreeSet<Option<String>> = document["cards"]
         .as_array()
@@ -97,12 +104,12 @@ static PLAYING_A_UNIT: LazyLock<BTreeMap<Option<String>, Listening>> = LazyLock:
     colors
         .into_iter()
         .map(|color| {
-            let keep = |event: &Value| typed_as(event, "unit") && coloured(event, color.as_deref());
+            let keep = |event: &Value| typed_as(event, typed) && coloured(event, color.as_deref());
             let found = listening(TRACKED, &["play"], &keep);
             (color, found)
         })
         .collect()
-});
+}
 
 /// Fiche 3.7 : les cartes qui pourraient entendre qu'une Legend est dépensée pour payer (`Triggering::spent()`,
 /// `new Occurrence('spend', $seat, target: …)`) — un évènement `spend` dont la cible ne nomme aucun type, ou `legend`.
@@ -120,50 +127,51 @@ pub(super) fn may_hear_a_roll(state: &GameState, roller: i64) -> bool {
 }
 
 /// Fiche 3.7 : la carte de l'état (celui d'après l'entrée, `$reached->state` en PHP) qui pourrait entendre que le
-/// siège `player` joue une carte de type `played` et de couleur `color` (en minuscules) ; `None` quand aucune. Seule
-/// une Unit est relevée aujourd'hui.
+/// siège `player` joue une carte de type `played` et de couleur `color` (en minuscules) ; `None` quand aucune. Une
+/// Unit (fiche 3.7) et un Gear (fiche 3.8) sont relevés aujourd'hui.
 pub(super) fn may_hear_a_play(
     state: &GameState,
     player: i64,
     played: CardType,
     color: Option<&str>,
 ) -> Option<String> {
-    let by_color = (played == CardType::Unit)
-        .then(|| PLAYING_A_UNIT.get(&color.map(str::to_owned)))
-        .flatten();
+    let by_type = match played {
+        CardType::Unit => Some(&*PLAYING_A_UNIT),
+        CardType::Gear => Some(&*PLAYING_A_GEAR),
+        _ => None,
+    };
+    let by_color = by_type.and_then(|by_type| by_type.get(&color.map(str::to_owned)));
     match by_color {
         Some(listening) => may_hear(state, player, listening),
-        // Un Gear ou un Program joué (fiches 3.8, 3.9), ou une couleur que le corpus n'imprime pas : on ne dit jamais
-        // « personne n'entend » sans l'avoir relevé.
+        // Un Program joué (fiche 3.9), ou une couleur que le corpus n'imprime pas : on ne dit jamais « personne
+        // n'entend » sans l'avoir relevé.
         None => Some("une carte que ce port n'a pas relevée".to_owned()),
     }
 }
 
-/// Fiches 3.7, 3.10 : `Triggering::spent($paid)` après un paiement — la carte de l'état d'après (`after`) qui pourrait
-/// entendre qu'une des Legends de `paid` est dépensée ; `None` quand aucune Legend n'a payé ou que personne n'entend.
-/// `before` est le siège AVANT le paiement : une Eddie n'est pas une pièce, et seule une Legend qui y porte un Gear
-/// rencontre les lignes qui veulent une cible équipée. Partagé par une carte jouée (3.7) et un appel (3.10).
-pub(super) fn may_hear_a_payment(
-    before: &SeatState,
-    after: &GameState,
-    player: i64,
-    paid: &[String],
-) -> Option<String> {
+/// Fiches 3.7, 3.8, 3.10 : `Triggering::spent($paid)` après un paiement — la carte de l'état d'après (`after`) qui
+/// pourrait entendre qu'une des Legends de `paid` est dépensée ; `None` quand aucune Legend n'a payé ou que personne
+/// n'entend. Tout se lit sur `after`, l'état que le PHP passe à `spent()` (`$reached->state`) : les payeurs encore au
+/// Legends area (une Eddie n'est pas une pièce), et si l'un d'eux porte un Gear — seule une telle Legend rencontre les
+/// lignes qui veulent une cible équipée. Pour une Unit jouée (3.7) et une Legend appelée (3.10), le paiement ni
+/// l'entrée ne déplacent ni n'équipent une Legend : avant ou après, c'est la même lecture ; pour un Gear (3.8), celui
+/// qui vient d'être équipé à une Legend qui a payé en fait partie. Partagé par les trois.
+pub(super) fn may_hear_a_payment(after: &GameState, player: i64, paid: &[String]) -> Option<String> {
+    let seat = after.seats.iter().find(|one| one.seat == player)?;
     let legends: Vec<&String> = paid
         .iter()
-        .filter(|payer| before.zones.legends.iter().any(|one| one.id == **payer))
+        .filter(|payer| seat.zones.legends.iter().any(|one| one.id == **payer))
         .collect();
-    let equipped = legends.iter().any(|legend| {
-        before
-            .zones
-            .legends
-            .iter()
-            .chain(&before.zones.field)
-            .any(|one| one.equipped_to.as_deref() == Some(legend.as_str()))
-    });
     if legends.is_empty() {
         return None;
     }
+    let equipped = legends.iter().any(|legend| {
+        seat.zones
+            .legends
+            .iter()
+            .chain(&seat.zones.field)
+            .any(|one| one.equipped_to.as_deref() == Some(legend.as_str()))
+    });
     may_hear_a_spend(after, player, equipped)
 }
 
@@ -318,6 +326,19 @@ mod tests {
                 + listening.anywhere.len()
                 + listening.yours_anywhere.len();
             assert_eq!(heard, usize::from(color.as_deref() == Some("blue")), "{color:?}");
+        }
+        let blue = &super::PLAYING_A_GEAR[&Some("blue".to_owned())];
+        assert_eq!(names(&blue.yours_anywhere), ["jackie-welles-pour-one-out-for-me"]);
+        for (color, listening) in super::PLAYING_A_GEAR.iter() {
+            let heard = listening.yours_in_play.len()
+                + listening.in_play.len()
+                + listening.anywhere.len()
+                + listening.yours_anywhere.len();
+            assert_eq!(
+                heard,
+                usize::from(color.as_deref() == Some("blue")),
+                "un Gear {color:?}"
+            );
         }
         assert!(super::SPENDING_A_LEGEND.in_play.is_empty());
         assert_eq!(

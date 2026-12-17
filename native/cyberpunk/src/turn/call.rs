@@ -73,7 +73,7 @@ pub(crate) fn consequence(state: &GameState, fact: &Fact) -> Result<Called, NotP
     }
     // `$triggering->spent($reached->state, $paid)` : seule une pièce du terrain ou du Legends area entend qu'elle est
     // dépensée — parmi les payeurs, une Legend.
-    if let Some(listener) = may_hear_a_payment(&state.seats[index(seat)], &after, seat, &paid) {
+    if let Some(listener) = may_hear_a_payment(&after, seat, &paid) {
         return Err(NotPorted::new(format!(
             "une Legend dépensée que `{listener}` pourrait entendre (`Triggering::spent()`, fiche 3.29)"
         )));

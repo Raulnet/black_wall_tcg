@@ -17,7 +17,8 @@
 //! | `sell` | `Turn\SellForTurn::consequence()` : la carte vendue, de la main à l'Eddies area (8.11, 11.12) | 3.6 |
 //! | `heard` | si une carte entendrait le jet (`Triggering::heard()`, `roll_in`, `roll`), reconnu sans rien exécuter | 3.4 ; 3.7 : `play`, `spend` (3.10 le lit pour un appel) ; 3.29 : l'exécution |
 //! | `play_rules` | `Request\Turn\PlayRules::refusal()` pour une carte de la main, et le coût (`ProgramCost::of()`) quand rien ne le change | 3.7 : `play_unit` ; 3.8, 3.9 : Gear, Program |
-//! | `play` | `Turn\PlayACard::fromHand()`, `enter()` : la carte payée, révélée, posée par son type | 3.7 : une Unit ; 3.8, 3.9 |
+//! | `play` | `Turn\PlayACard::fromHand()`, `enter()` : la carte payée, révélée, posée par son type | 3.7 : une Unit ; 3.8 : un Gear ; 3.9 |
+//! | `gear` | `PlayRules::holders()`, `holder()`, `PlayACard::equip()` : le porteur d'un Gear, son équipement | 3.8 |
 //! | `call_rules` | `Request\Turn\CallRules::refusal()` : `call_legend`, ses refus, jugé sans l'offre entière ; le coût (`callCost`) quand rien ne le change | 3.10 |
 //! | `call` | `Turn\CallALegend::consequence()` : le coût payé, la Legend retournée face visible, `calledThisTurn` (11.14) | 3.10 |
 //!
@@ -43,6 +44,10 @@
 //! ([`call`](self::call)) ; son `{Call}`, une Legend dépensée qu'une carte entendrait et un coût qu'un effet rendrait
 //! nul restent « non portés » (fiches 3.29, 3.25).
 //!
+//! **La réponse `play_gear` à la fiche 3.8** : le même geste, son porteur jugé (4.10.1, 4.10.2) et le Gear équipé
+//! dernier de la zone de son porteur ([`gear`](self::gear)) ; les mêmes temps restent « non portés », et une ligne
+//! héritée non exécutée (fiche 3.25).
+//!
 //! **La demande `roll_in` à la fiche 3.4** : son offre et la réponse `roll_gig` (`roll_in_rules`, `roll_in`), servies par
 //! `Referee::offer()` et `Referee::answer()` ; un jet qu'une carte entendrait reste « non porté » (3.29).
 
@@ -50,6 +55,7 @@ mod attack_reading;
 mod call;
 mod call_rules;
 mod end;
+mod gear;
 mod heard;
 mod pass_rules;
 mod play;

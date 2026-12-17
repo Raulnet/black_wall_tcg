@@ -11,7 +11,7 @@
 //! |---|---|---|
 //! | `advance` | les cinq pas de la mise en place, jusqu'à `begin_first_turn` ; la Start Phase sans ses effets, `lose_lag`, `reset_turn_actions`, `begin_overtime` et `begin_turn` ([ce qui est servi](crate::turn)) | les autres pas du tour, nommés par [`turn::next`] |
 //! | `offer` | `first_or_second`, `mulligan` ; `roll_in` (3.4) | une autre demande |
-//! | `answer` | une réponse à `first_or_second` ou à `mulligan`, acceptée ou refusée ; à `roll_in` (3.4), refusée, ou acceptée quand aucune carte n'entend le jet ; `pass_turn` à `main_phase` (fiche 3.5, [ses refus](crate::turn)) ; `sell_for_turn`, acceptée ou refusée (fiche 3.6) ; `play_unit` (fiche 3.7) ; `call_legend` (fiche 3.10) | une autre demande, une autre réponse à `main_phase`, ou aucune demande ; un jet entendu, un `{Play}`, un `{Call}`, un `play` entendu ou une Legend dépensée entendue (3.29) ; un coût changé, un appel qui pourrait être gratuit (3.25) |
+//! | `answer` | une réponse à `first_or_second` ou à `mulligan`, acceptée ou refusée ; à `roll_in` (3.4), refusée, ou acceptée quand aucune carte n'entend le jet ; `pass_turn` à `main_phase` (fiche 3.5, [ses refus](crate::turn)) ; `sell_for_turn`, acceptée ou refusée (fiche 3.6) ; `play_unit` (fiche 3.7) ; `play_gear` (fiche 3.8) ; `call_legend` (fiche 3.10) | une autre demande, une autre réponse à `main_phase`, ou aucune demande ; un jet entendu, un `{Play}`, un `{Call}`, un `play` entendu ou une Legend dépensée entendue (3.29) ; un coût changé, une ligne héritée non exécutée, un appel qui pourrait être gratuit (3.25) |
 //!
 //! Le hasard est composé UNE fois, avec l'arbitre (`Referee::for()` → `ChanceSource::for()`), depuis la graine de
 //! l'état ou la déclaration d'une partie déclarée.
@@ -182,8 +182,9 @@ impl Referee {
 
 /// `answer()` sur la demande `main_phase` (fiche 3.5) : le verdict de `turn::judge_main_phase` ; accepté, le fait et
 /// sa conséquence — `EndOfTurnSteps::pass()` (3.5) et `SellForTurn::consequence()` (3.6), qui ne paient ni ne sautent
-/// d'effet, ou `PlayACard::consequence()` (3.7) et `CallALegend::consequence()` (3.10), les cartes payées sous
-/// `paid` —, passée par [`kept`] comme toute réponse du tour en PHP (`self::kept($played->state)`).
+/// d'effet, ou `PlayACard::consequence()` (3.7 pour une Unit, 3.8 pour un Gear) et `CallALegend::consequence()`
+/// (3.10), les cartes payées sous `paid` —, passée par [`kept`] comme toute réponse du tour en PHP
+/// (`self::kept($played->state)`).
 fn answer_main_phase(
     state: &GameState,
     request: &PendingRequest,
@@ -203,7 +204,8 @@ fn answer_main_phase(
             (sold, Vec::new())
         }
         // Fiche 3.7 : `PlayACard::consequence()`, les cartes payées rendues sous `paid`.
-        ActionKind::PlayUnit => {
+        // Fiche 3.8 : le même geste pour `play_gear`, le Gear équipé à son porteur.
+        ActionKind::PlayUnit | ActionKind::PlayGear => {
             let played = turn::play_from_hand(state, &fact)?;
             (played.state, played.paid)
         }

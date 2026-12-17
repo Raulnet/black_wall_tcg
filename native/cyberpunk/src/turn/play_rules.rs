@@ -1,9 +1,12 @@
-//! `Request\Turn\PlayRules` — jouer une carte de la main (8.13, 11.7), porté pour `play_unit` (fiche 3.7).
+//! `Request\Turn\PlayRules` — jouer une carte de la main (8.13, 11.7), porté pour `play_unit` (fiche 3.7) et
+//! `play_gear` (fiche 3.8).
 //!
 //! **Le verdict ne dépend pas de l'offre entière.** En PHP, l'offre de `play_unit` est faite d'un candidat par Unit de
 //! la main (`candidates()`), gardé quand `refusal()` rend `null` ; et une réponse absente de l'offre est jugée par ce
 //! même `refusal()` (la `\Closure` de `TurnOffer`). Aucune autre règle de la Main Phase n'ajoute ni ne retire un
-//! `play_unit` : « dans l'offre » équivaut à « `refusal()` rend `null` ». Ce port rend donc le verdict du PHP sans
+//! `play_unit` : « dans l'offre » équivaut à « `refusal()` rend `null` ». Il en va de même de `play_gear` (fiche 3.8) :
+//! ses candidats sont chaque Gear de la main croisé avec chaque porteur (`holders()`), et `refusal()` refuse
+//! justement un porteur qui n'en est pas un. Ce port rend donc le verdict du PHP sans
 //! calculer l'offre ([le patron de la 3.5](super::pass_rules)).
 //!
 //! Les refus, dans l'ordre de `PlayRules::refusal()` pour une carte de la main :
@@ -13,7 +16,8 @@
 //! | l'arité (`Board::arity`, une désignation ; deux pour un Gear) | celle du genre (`4.6`) | « `play_unit` designates 1 piece(s), not N. » |
 //! | la carte n'est pas dans la main du siège | `11.7.2` | « X is not in the hand of seat N: a card is played from the hand. » |
 //! | la carte n'est pas du type du genre | celle du genre | « X is a Gear, not a Unit. » |
-//! | le porteur d'un Gear (4.10.1, 4.10.2) | — | « non porté », fiche 3.8 |
+//! | le porteur d'un Gear n'est pas au terrain ni au Legends area du siège | `4.10.2` | « X is in the hand area: a Gear is equipped only to a card of the field or the Legends area. » ([`super::gear`]) |
+//! | le porteur d'un Gear n'est pas une Unit ni une Legend face visible du siège | `4.10.1` | « X is not a friendly Unit nor a friendly face-up Legend of seat N. » |
 //! | un coût `null` | `3.11.2.1` | « X has a null cost, which cannot be paid. » |
 //! | le coût ne se paie pas en entier | `11.1.2` | [`Payment::shortfall`] |
 //!
@@ -125,10 +129,10 @@ pub(crate) fn refusal(state: &GameState, seat: i64, action: &LegalAction) -> Res
             ),
         )));
     }
-    if wanted == CardType::Gear {
-        return Err(NotPorted::new(
-            "le porteur d'un Gear (4.10.1, 4.10.2 ; fiche 3.8)".to_owned(),
-        ));
+    if wanted == CardType::Gear
+        && let Some(refused) = super::gear::holder_refusal(owner, &action.designates()[1])
+    {
+        return Ok(Some(refused)); // fiche 3.8 : `PlayRules::holder()`, avant le coût
     }
     let Some(printed_cost) = printed.cost else {
         return Ok(Some(ActionVerdict::refuse(
