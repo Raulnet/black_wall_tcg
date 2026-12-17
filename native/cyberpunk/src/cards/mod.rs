@@ -1,0 +1,183 @@
+//! Le contrat des cartes (cyberpunk E11/1.4, ADR 0813) : le moteur Rust lit les CardAst que le compilateur PHP produit
+//! et les champs imprimés que le moteur PHP lit, dans des types FERMÉS.
+//!
+//! **D'où viennent les cartes.** De `native/cyberpunk/data/cards.json`, suivi dans git, écrit par
+//! `php bin/console cyberpunk:cards:native` (`make cyberpunk-cards-native`) : un en-tête, puis une ligne par carte,
+//! `{"printed": …, "ast": …}`. Le fichier est **compilé dans l'exécutable** (`include_str!`, comme un `require` d'un
+//! fichier de données résolu à la compilation) : l'image `engine` porte les cartes du commit dont elle est construite,
+//! sans volume ni fichier à monter, et la même révision du dépôt donne les mêmes octets aux deux moteurs.
+//!
+//! **Ce qui est refusé**, chaque fois en nommant la carte : un fichier dont l'en-tête ne nomme pas le schéma lu
+//! ([`SCHEMA_VERSIONS`]), un artefact d'une autre version, d'une autre carte, une carte en double, et — par les types
+//! de [`ast`] — tout genre de nœud, verbe, mot-clef, valeur ou clef que le schéma 1.6 ne déclare pas.
+
+pub mod ast;
+pub mod census;
+pub mod printed;
+pub mod vector;
+
+use std::collections::BTreeMap;
+use std::fmt;
+
+use serde::Deserialize;
+use serde_json::Value;
+
+pub use ast::CardAst;
+pub use census::Census;
+pub use printed::{Characteristics, PrintedFields};
+
+/// Les versions du schéma CardAst que ce moteur lit — `ArtifactReader::SCHEMAS` du PHP.
+pub const SCHEMA_VERSIONS: &[&str] = &["1.6"];
+
+/// L'export suivi, lu à la compilation.
+pub const TRACKED: &str = include_str!("../../data/cards.json");
+
+/// Une carte : ses champs imprimés et son CardAst.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Card {
+    pub printed: PrintedFields,
+    pub ast: CardAst,
+}
+
+impl Card {
+    /// Ce qu'un tour lit de la carte, ou le message que le PHP lève pour une carte qu'il ne sait pas décrire.
+    pub fn characteristics(&self) -> Result<Characteristics, String> {
+        printed::characteristics(&self.printed, &self.ast)
+    }
+}
+
+/// Les cartes chargées, dans l'ordre du corpus, et leur index par slug.
+#[derive(Debug, Clone)]
+pub struct CardBook {
+    pub header: Header,
+    cards: Vec<Card>,
+    by_slug: BTreeMap<String, usize>,
+}
+
+/// L'en-tête de l'export : la version du schéma, et les vocabulaires fermés que le schéma déclare.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Header {
+    pub schema_version: String,
+    pub count: usize,
+    pub vocabulary: Vocabulary,
+}
+
+/// Les énumérations du schéma, recopiées par le PHP dans l'en-tête — confrontées aux `enum` Rust par un test.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Vocabulary {
+    pub genres: Vec<String>,
+    pub node_kinds: Vec<String>,
+    pub verbs: Vec<String>,
+    pub keywords: Vec<String>,
+}
+
+/// Le refus d'un chargement : la carte, quand elle est connue, et la raison.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UnreadableCards {
+    pub card: Option<String>,
+    pub reason: String,
+}
+
+impl fmt::Display for UnreadableCards {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match &self.card {
+            Some(card) => write!(formatter, "la carte {card} est illisible : {}", self.reason),
+            None => write!(formatter, "l'export des cartes est illisible : {}", self.reason),
+        }
+    }
+}
+
+impl std::error::Error for UnreadableCards {}
+
+fn refused(card: Option<&str>, reason: impl Into<String>) -> UnreadableCards {
+    UnreadableCards {
+        card: card.map(str::to_owned),
+        reason: reason.into(),
+    }
+}
+
+impl CardBook {
+    /// L'export suivi, compilé dans l'exécutable.
+    pub fn tracked() -> Result<CardBook, UnreadableCards> {
+        CardBook::read(TRACKED)
+    }
+
+    /// Lit un export ; le premier refus arrête la lecture.
+    pub fn read(json: &str) -> Result<CardBook, UnreadableCards> {
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Document {
+            header: Header,
+            cards: Vec<Value>,
+        }
+        let document: Document = serde_json::from_str(json).map_err(|error| refused(None, error.to_string()))?;
+        let header = document.header;
+        if !SCHEMA_VERSIONS.contains(&header.schema_version.as_str()) {
+            return Err(refused(
+                None,
+                format!(
+                    "son schéma est {}, le moteur lit {}",
+                    header.schema_version,
+                    SCHEMA_VERSIONS.join(", ")
+                ),
+            ));
+        }
+        if header.count != document.cards.len() {
+            return Err(refused(
+                None,
+                format!(
+                    "l'en-tête annonce {} cartes, il en porte {}",
+                    header.count,
+                    document.cards.len()
+                ),
+            ));
+        }
+        let mut book = CardBook {
+            header,
+            cards: Vec::new(),
+            by_slug: BTreeMap::new(),
+        };
+        for entry in document.cards {
+            let card = Self::card(entry)?;
+            let slug = card.printed.slug.clone();
+            if book.by_slug.insert(slug.clone(), book.cards.len()).is_some() {
+                return Err(refused(Some(&slug), "elle est deux fois dans l'export"));
+            }
+            book.cards.push(card);
+        }
+        Ok(book)
+    }
+
+    /// Une entrée de l'export : la version et la carte vérifiées d'abord, pour un refus qui dit ce qui ne va pas.
+    fn card(entry: Value) -> Result<Card, UnreadableCards> {
+        let slug = entry["printed"]["slug"].as_str().map(str::to_owned);
+        let slug = slug.as_deref();
+        let version = entry["ast"]["schemaVersion"].as_str().unwrap_or("aucun");
+        if !SCHEMA_VERSIONS.contains(&version) {
+            let reason = format!("son schéma est {version}, le moteur lit {}", SCHEMA_VERSIONS.join(", "));
+            return Err(refused(slug, reason));
+        }
+        if entry["ast"]["card"]["slug"].as_str() != slug {
+            return Err(refused(slug, "son artefact n'est pas celui de cette carte"));
+        }
+        serde_json::from_value(entry).map_err(|error| refused(slug, error.to_string()))
+    }
+
+    /// La carte de ce slug, s'il y en a une.
+    pub fn card_of(&self, slug: &str) -> Option<&Card> {
+        self.by_slug.get(slug).map(|&index| &self.cards[index])
+    }
+
+    /// Toutes les cartes, dans l'ordre du corpus.
+    pub fn cards(&self) -> &[Card] {
+        &self.cards
+    }
+
+    /// Le recensement des CardAst chargés.
+    pub fn census(&self) -> Census {
+        Census::of(self.cards.iter().map(|card| &card.ast))
+    }
+}
