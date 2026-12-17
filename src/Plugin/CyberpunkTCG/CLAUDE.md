@@ -113,18 +113,20 @@ de la mise en place à la victoire.
   [la fiche](../../../docs/tasks/cyberpunk/E11-moteur-rust/2.2-les-invariants-de-l-etat.md#livree).
 - **Ses demandes, ses offres et leur verdict se relisent en Rust à l'octet** : `make cyberpunk-rust-offer-check` —
   [la fiche](../../../docs/tasks/cyberpunk/E11-moteur-rust/2.3-les-offres-et-le-verdict-d-une-action.md#livree).
-- **Son paiement est porté en Rust**, une fonction pure qu'appelle `play_unit`, prouvée sur chaque paiement des
+- **Son paiement est porté en Rust**, une fonction pure qu'appellent `play_unit` et `call_legend`, prouvée sur chaque paiement des
   parties : `make cyberpunk-rust-pay-check` — [la fiche](../../../docs/tasks/cyberpunk/E11-moteur-rust/2.4-le-paiement.md#livree).
-- **Sa mise en place, le début du tour, le Roll In, la vente d'une carte, une Unit jouée et le passage du tour sont
-  portés en Rust** : jets, mélanges, mulligans, Legends dépensées, la Start Phase sans ses effets, `roll_in` et
+- **Sa mise en place, le début du tour, le Roll In, la vente d'une carte, une Unit jouée, l'appel d'une Legend et le
+  passage du tour sont portés en Rust** : jets, mélanges, mulligans, Legends dépensées, la Start Phase sans ses effets, `roll_in` et
   `roll_gig` (sauf un jet qu'une carte en jeu entend), `sell_for_turn`, `play_unit` payé par son coût imprimé (sauf un
-  `{Play}`, un évènement qu'une carte en jeu entend ou un coût qu'un effet change), `pass_turn` (sauf sous une
+  `{Play}`, un évènement qu'une carte en jeu entend ou un coût qu'un effet change), `call_legend` payé 1 €$ (sauf un `{Call}`, une Legend payeuse qu'une carte
+  entend ou un appel qu'un effet rendrait gratuit), `pass_turn` (sauf sous une
   obligation d'attaquer), `lose_lag`, `reset_turn_actions`, `begin_overtime`, `begin_turn`, servis par l'arbitre
   (`native/cyberpunk/src/referee/`, `native/cyberpunk/src/turn/`), chaque autre état restant `501` — les fiches
   [3.4](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.4-le-roll-in.md#livree),
   [3.5](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.5-passer-le-tour.md#livree),
-  [3.6](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.6-vendre-une-carte.md#livree) et
-  [3.7](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.7-jouer-une-unit.md#livree).
+  [3.6](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.6-vendre-une-carte.md#livree),
+  [3.7](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.7-jouer-une-unit.md#livree) et
+  [3.10](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.10-appeler-une-legend.md#livree).
 - **Le moteur lit un deck sans base** : le port du corpus imprimé servi par `Cards/cards.json`, une liste lue en trois
   Legends et un main deck tenus à 7.3, et l'état d'origine d'une partie — [le deck d'une
   partie](document/engine/README.md#le-deck).
