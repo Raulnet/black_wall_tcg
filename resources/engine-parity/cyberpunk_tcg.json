@@ -22,8 +22,8 @@
         },
         "answer": {
             "occurrences": 12289,
-            "compared": 3255,
-            "notMigrated": 9034,
+            "compared": 3659,
+            "notMigrated": 8630,
             "gaps": 0
         },
         "play": {
@@ -35,8 +35,8 @@
     },
     "states": {
         "migrated": 21,
-        "partial": 2,
-        "not_migrated": 82
+        "partial": 3,
+        "not_migrated": 81
     },
     "lines": {
         "setup_step": [
@@ -708,10 +708,10 @@
             },
             {
                 "line": "play_unit",
-                "state": "not_migrated",
+                "state": "partial",
                 "occurrences": 694,
-                "compared": 0,
-                "notMigrated": 694,
+                "compared": 404,
+                "notMigrated": 290,
                 "gaps": 0
             },
             {
