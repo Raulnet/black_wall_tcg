@@ -96,10 +96,12 @@ final class CyberpunkAwaiting
      * <a id="la-source"></a>
      * **The source of the effect asking, as the seat sees it** (cyberpunk E9/5.43): a source gone to an area the seat
      * does not see — a hand, a deck — is served by its [name by place](CyberpunkHiddenCards.php#nom-de-place),
-     * `effect.card` `null` and `effect.text` `null` (E9/5.44: the printed words of its instruction would say which card
-     * it is), the rule the effects queue follows ([`CyberpunkEffectsView`](CyberpunkEffectsView.php#forme)); the
-     * seat that sees it (its own hand) reads it as it is. `options` keep their text ([`CyberpunkOptionTexts`](CyberpunkOptionTexts.php#les-options)):
-     * the seat asked answers by them, and no option of the corpus prints the name of its card.
+     * `effect.card` `null`, the rule the effects queue follows ([`CyberpunkEffectsView`](CyberpunkEffectsView.php#forme));
+     * the seat that sees it (its own hand) reads it as it is. **`effect.text` follows the seat asked** (E9/5.44): the
+     * seat asked always reads what it is asked, the instruction's printed words, even once the source has left its
+     * sight; the other seat, which does not see the source, reads `null` — those words would say which card it is.
+     * `options` keep their text ([`CyberpunkOptionTexts`](CyberpunkOptionTexts.php#les-options)): the seat asked
+     * answers by them, and no option of the corpus prints the name of its card.
      *
      * @param array<string, mixed> $request
      *
@@ -115,7 +117,9 @@ final class CyberpunkAwaiting
         if ($hidden->hides($source)) {
             $request['effect']['source'] = $hidden->name($source);
             $request['effect']['card'] = null;
-            $request['effect']['text'] = null;
+            if ($viewer !== $request['seat']) {
+                $request['effect']['text'] = null;
+            }
         }
 
         return $request;

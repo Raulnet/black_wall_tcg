@@ -331,7 +331,8 @@ final class CyberpunkEffectRequestProjectionTest extends TestCase
      * is served — unless a card it sees, or one no area holds (a Program played, 4.14.2), carries the same card.
      * E9/5.44: nor the printed text of one of its lines or instructions served whole as a value (`awaiting.effect.text`)
      * — unless a card the seat sees prints the same words; `awaiting.options` keeps its texts, by which the seat asked
-     * answers (its printed name stays guarded above).
+     * answers (its printed name stays guarded above). **The named exception**: `awaiting.effect.text` read by the seat
+     * asked, which always reads what it is asked, even once the source has left its sight.
      *
      * @param array<string, mixed> $served
      * @param list<GameState>      $states
@@ -343,6 +344,9 @@ final class CyberpunkEffectRequestProjectionTest extends TestCase
         int $viewer,
         CyberpunkCards $cards,
     ): void {
+        if ($viewer === ($served['awaiting']['seat'] ?? null)) {
+            unset($served['awaiting']['effect']['text']); // E9/5.44: the seat asked always reads what it is asked
+        }
         self::assertNothingBesideAHiddenSource($pair, $served, $states, $viewer, $cards);
         $json = (string) json_encode($served, JSON_UNESCAPED_UNICODE);
         $withoutOptions = $served;
@@ -401,7 +405,8 @@ final class CyberpunkEffectRequestProjectionTest extends TestCase
 
     /**
      * E9/5.44: a `source` the seat sees in none of `$states` — its identity hidden, or its name by place — has nothing
-     * printed beside it: its `card`, `printed` and `text` are `null` wherever served (`awaiting.effect`, a modifier of
+     * printed beside it (but the text of the request to the seat asked, taken out by the caller): its `card`,
+     * `printed` and `text` are `null` wherever served (`awaiting.effect`, a modifier of
      * the board, the effects queue, the step). The slug guard above cannot see it when a copy of that card is in sight
      * (a second Pyramid Song in a trash): a place served beside its card still says what that place holds.
      *

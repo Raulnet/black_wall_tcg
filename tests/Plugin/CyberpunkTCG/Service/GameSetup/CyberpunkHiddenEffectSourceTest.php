@@ -33,8 +33,10 @@ use PHPUnit\Framework\TestCase;
  * first pair of the ring whose source is a card of the field, that source then moved by the engine's own move to its
  * owner's hand, then to the bottom of its owner's deck (`Moves::move`), the request still open.
  *
- * The seat that does not see the source reads it by its place, `effect.card` and `effect.text` `null` (E9/5.44), and
- * the answer's `about` without its `printed`; the owner who holds it in its hand reads it whole. No slug, printed name
+ * The seat that does not see the source reads it by its place, `effect.card` `null`, and the answer's `about` without
+ * its `printed`; `effect.text` is `null` to it unless it is the seat asked, which always reads what it is asked — under
+ * the deck, the seat asked reads the text and the Rival does not (E9/5.44). The owner who holds it in its hand reads it
+ * whole. No slug, printed name
  * nor printed text of a card hidden to a seat is served to it, in `awaiting` or in the step (the guard of the ring,
  * applied here).
  *
@@ -71,7 +73,8 @@ final class CyberpunkHiddenEffectSourceTest extends TestCase
                 self::assertSame($sees ? $source : $hidden->name($source), $awaiting['effect']['source'], $label);
                 self::assertSame($sees ? $slug : null, $awaiting['effect']['card'], $label);
                 $text = $offer->toArray()['request']['effect']['text'];
-                self::assertSame($sees ? $text : null, $awaiting['effect']['text'], $label . ': the text asked');
+                $asked = $viewer === $offer->request->seat; // E9/5.44: the seat asked reads what it is asked
+                self::assertSame($sees || $asked ? $text : null, $awaiting['effect']['text'], $label . ': the text asked');
                 if (!$sees) {
                     self::assertStringStartsWith('Carte cachée', $awaiting['effect']['name'], $label);
                 }
