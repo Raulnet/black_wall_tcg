@@ -13,6 +13,7 @@ use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkAwaiting;
+use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkBoard;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkCards;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkHiddenCards;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkOptionTexts;
@@ -32,9 +33,16 @@ use PHPUnit\Framework\TestCase;
  * first pair of the ring whose source is a card of the field, that source then moved by the engine's own move to its
  * owner's hand, then to the bottom of its owner's deck (`Moves::move`), the request still open.
  *
- * The seat that does not see the source reads it by its place, `effect.card` `null`, and the answer's `about` without
- * its `printed`; the owner who holds it in its hand reads it whole. No slug nor printed name of a card hidden to a seat
- * is served to it, in `awaiting` or in the step (the guard of the ring, applied here).
+ * The seat that does not see the source reads it by its place, `effect.card` and `effect.text` `null` (E9/5.44), and
+ * the answer's `about` without its `printed`; the owner who holds it in its hand reads it whole. No slug, printed name
+ * nor printed text of a card hidden to a seat is served to it, in `awaiting` or in the step (the guard of the ring,
+ * applied here).
+ *
+ * The source of a Power modifier gone to a deck (cyberpunk E9/5.44) is established IN THE CORPUS, outside the ring:
+ * `hanako_control` against `gig_control`, seed 2026 — Pyramid Song, a Program that gives -4 « this turn » and is then
+ * bottom-decked (11.15.3), turn 11. Swept over the 64 ordered pairs at seed 2026 and at the seeds of
+ * `cyberpunk:game:measure`, it is Pyramid Song in ten positions and Floor It in one; no effect request of those 128
+ * games has a source hidden to a seat.
  */
 final class CyberpunkHiddenEffectSourceTest extends TestCase
 {
@@ -62,6 +70,8 @@ final class CyberpunkHiddenEffectSourceTest extends TestCase
                 $label = sprintf('%s in %s, seat %d', $slug, $to, $viewer);
                 self::assertSame($sees ? $source : $hidden->name($source), $awaiting['effect']['source'], $label);
                 self::assertSame($sees ? $slug : null, $awaiting['effect']['card'], $label);
+                $text = $offer->toArray()['request']['effect']['text'];
+                self::assertSame($sees ? $text : null, $awaiting['effect']['text'], $label . ': the text asked');
                 if (!$sees) {
                     self::assertStringStartsWith('Carte cachée', $awaiting['effect']['name'], $label);
                 }
@@ -83,6 +93,78 @@ final class CyberpunkHiddenEffectSourceTest extends TestCase
                 );
             }
         }
+    }
+
+    public function test_the_source_of_a_power_modifier_gone_to_a_deck_is_served_by_its_place_and_its_power_stays(): void
+    {
+        $cards = new CyberpunkCards();
+        $abilities = $cards->abilities();
+        $state = Setups::origin('hanako_control.txt', 'gig_control.txt', self::SEED);
+        $referee = Referee::for($state, null, $cards->reader(), $abilities);
+        $profile = CpuBehaviour::Baseline->profile();
+        $found = 0;
+        while (null === $state->result) {
+            $board = CyberpunkBoard::of($state, $cards->reader(), $abilities);
+            foreach ([0, 1] as $viewer) {
+                $found += self::assertModifiersMasked($board, $state, $viewer, $cards);
+            }
+            if (0 !== $found) {
+                break;
+            }
+            $step = $referee->advance($state);
+            if (null !== $step) {
+                $state = $step->state;
+                continue;
+            }
+            $offer = $referee->offer($state) ?? self::fail('nothing is asked');
+            $state = $referee->answer($state, $offer->request->seat, $profile->answer($offer)->actionId)->state;
+        }
+
+        self::assertSame(2, $found, 'Pyramid Song bottom-decked, read by both seats');
+        self::assertSame(11, $state->turn);
+    }
+
+    /**
+     * Each modifier whose source the seat does not see: served by its place, `card` `null`, its amount and the power of
+     * its body unchanged; no slug, printed name nor printed text of a hidden card in the board served.
+     *
+     * @param array<string, mixed> $board
+     *
+     * @return int the modifiers with a hidden source
+     */
+    private static function assertModifiersMasked(array $board, GameState $state, int $viewer, CyberpunkCards $cards): int
+    {
+        $abilities = $cards->abilities();
+        $hidden = CyberpunkHiddenCards::for($state, $viewer, Sights::of($state, $abilities));
+        $masked = CyberpunkSeatMask::board($board, $state, $viewer, $abilities);
+        $found = 0;
+        foreach ($board['seats'] as $index => $seat) {
+            foreach ($seat['bodies'] as $rank => $body) {
+                $served = $masked['seats'][$index]['bodies'][$rank];
+                self::assertSame($body['power'], $served['power'], 'the power stays');
+                foreach ($body['modifiers'] as $at => $modifier) {
+                    $one = $served['modifiers'][$at];
+                    self::assertSame($modifier['amount'], $one['amount'], 'the amount stays');
+                    if (!$hidden->hides($modifier['source'])) {
+                        self::assertSame($modifier, $one, 'a source the seat sees is served whole');
+                        continue;
+                    }
+                    ++$found;
+                    self::assertSame('pyramid-song', $modifier['card']);
+                    self::assertSame($hidden->name($modifier['source']), $one['source'], 'by its place');
+                    self::assertNull($one['card'], 'seat ' . $viewer . ': its card is not served');
+                }
+            }
+        }
+        CyberpunkEffectRequestProjectionTest::assertNoHiddenPrint(
+            'hanako_control against gig_control: the board',
+            ['board' => $masked],
+            [$state],
+            $viewer,
+            $cards,
+        );
+
+        return $found;
     }
 
     /** @return array<string, mixed> `awaiting` as the projection serves it to `$viewer` */

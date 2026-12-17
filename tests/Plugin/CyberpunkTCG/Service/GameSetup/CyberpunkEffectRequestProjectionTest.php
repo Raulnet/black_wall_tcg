@@ -41,7 +41,10 @@ use PHPUnit\Framework\TestCase;
  * Since E9/5.43, nor the corpus card (its slug) nor the printed name of a card hidden to the seat is served in
  * `awaiting` or in the step: before it, the ring served `revealed.expired[].card` of Mox Inciters gone to a deck
  * (hanako_control against ideal_blue_mono, turn 7) and the `printed` of the `finish_effect` of Modded Kusanagi
- * returned to its owner's hand by its own line (ideal_blue_mono against ola_rrg, turn 11).
+ * returned to its owner's hand by its own line (ideal_blue_mono against ola_rrg, turn 11). Since E9/5.44 the guard
+ * also reads the board, and the printed text of a hidden card's instruction (`awaiting.effect.text`); nothing printed
+ * is served beside a source the seat does not see — the ring produces neither case, `CyberpunkHiddenEffectSourceTest`
+ * holds both.
  *
  * The 64 ordered pairs were swept once while the fiche was written: 23 identities were served by a step
  * (`revealed.expired`, `finish_effect`) and the board one (the source of a Power modifier bottom-decked), none since [the floor of a step](../../../../../src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkSeatMask.php#plancher-du-pas).
@@ -159,7 +162,13 @@ final class CyberpunkEffectRequestProjectionTest extends TestCase
             }
         }
         self::assertNoHiddenIdentity($pair, $served, [$state], $viewer, $abilities);
-        self::assertNoHiddenPrint($pair, ['awaiting' => $served['awaiting'] ?? null], [$state], $viewer, $cards);
+        self::assertNoHiddenPrint(
+            $pair,
+            ['awaiting' => $served['awaiting'] ?? null, 'board' => $served['board']],
+            [$state],
+            $viewer,
+            $cards,
+        );
         $shown = array_keys(array_filter(
             Sights::of($state, $abilities),
             static fn (array $seats): bool => \in_array($viewer, $seats, true),
@@ -320,6 +329,9 @@ final class CyberpunkEffectRequestProjectionTest extends TestCase
     /**
      * E9/5.43: no corpus card (its slug) nor printed name of a card the seat sees in none of `$states` is in what it
      * is served — unless a card it sees, or one no area holds (a Program played, 4.14.2), carries the same card.
+     * E9/5.44: nor the printed text of one of its lines or instructions served whole as a value (`awaiting.effect.text`)
+     * — unless a card the seat sees prints the same words; `awaiting.options` keeps its texts, by which the seat asked
+     * answers (its printed name stays guarded above).
      *
      * @param array<string, mixed> $served
      * @param list<GameState>      $states
@@ -331,7 +343,11 @@ final class CyberpunkEffectRequestProjectionTest extends TestCase
         int $viewer,
         CyberpunkCards $cards,
     ): void {
+        self::assertNothingBesideAHiddenSource($pair, $served, $states, $viewer, $cards);
         $json = (string) json_encode($served, JSON_UNESCAPED_UNICODE);
+        $withoutOptions = $served;
+        unset($withoutOptions['awaiting']['options']); // E9/5.44: an option keeps its text, the seat asked answers by it
+        $values = (string) json_encode($withoutOptions, JSON_UNESCAPED_UNICODE);
         $hiddenEverywhere = null;
         $seen = [];
         foreach ($states as $state) {
@@ -355,12 +371,23 @@ final class CyberpunkEffectRequestProjectionTest extends TestCase
         foreach (array_keys($seen) as $slug) {
             $seenNames[$cards->corpus()->card((string) $slug)->name] = true;
         }
+        $seenTexts = [];
+        foreach (array_keys($seen) as $slug) {
+            $seenTexts = [...$seenTexts, ...self::texts((string) $slug, $cards)];
+        }
         foreach (array_unique(array_values($hiddenEverywhere ?? [])) as $slug) {
             if (isset($seen[$slug])) {
                 continue;
             }
             $message = sprintf('%s: %%s of a card hidden to seat %d at turn %d', $pair, $viewer, $states[0]->turn);
             self::assertStringNotContainsString('"' . $slug . '"', $json, sprintf($message, $slug));
+            foreach (array_diff(self::texts($slug, $cards), $seenTexts) as $text) {
+                self::assertStringNotContainsString(
+                    (string) json_encode($text, JSON_UNESCAPED_UNICODE),
+                    $values,
+                    sprintf($message, 'the printed text « ' . $text . ' » of ' . $slug),
+                );
+            }
             $name = $cards->corpus()->card($slug)->name;
             if (!isset($seenNames[$name])) {
                 self::assertDoesNotMatchRegularExpression(
@@ -370,5 +397,82 @@ final class CyberpunkEffectRequestProjectionTest extends TestCase
                 );
             }
         }
+    }
+
+    /**
+     * E9/5.44: a `source` the seat sees in none of `$states` — its identity hidden, or its name by place — has nothing
+     * printed beside it: its `card`, `printed` and `text` are `null` wherever served (`awaiting.effect`, a modifier of
+     * the board, the effects queue, the step). The slug guard above cannot see it when a copy of that card is in sight
+     * (a second Pyramid Song in a trash): a place served beside its card still says what that place holds.
+     *
+     * @param array<array-key, mixed> $served
+     * @param list<GameState>         $states
+     */
+    private static function assertNothingBesideAHiddenSource(
+        string $pair,
+        array $served,
+        array $states,
+        int $viewer,
+        CyberpunkCards $cards,
+    ): void {
+        $hidden = array_map(
+            static fn (GameState $one): CyberpunkHiddenCards => CyberpunkHiddenCards::for(
+                $one,
+                $viewer,
+                Sights::of($one, $cards->abilities()),
+            ),
+            $states,
+        );
+        $walk = static function (array $node, string $at) use (&$walk, $hidden, $pair, $viewer, $states): void {
+            $source = $node['source'] ?? null;
+            if (\is_string($source) && [] === array_filter(
+                $hidden,
+                static fn (CyberpunkHiddenCards $one): bool => !$one->hides($one->identity($source)),
+            )) {
+                foreach (['card', 'printed', 'text'] as $key) {
+                    self::assertNull($node[$key] ?? null, sprintf(
+                        '%s: %s.%s beside %s, hidden to seat %d at turn %d',
+                        $pair,
+                        $at,
+                        $key,
+                        $source,
+                        $viewer,
+                        $states[0]->turn,
+                    ));
+                }
+            }
+            foreach ($node as $key => $value) {
+                if (\is_array($value)) {
+                    $walk($value, $at . '.' . $key);
+                }
+            }
+        };
+        $walk($served, '');
+    }
+
+    /**
+     * The printed texts of a card that a value may carry whole: each line, and each instruction of its ability — those
+     * of a `delayed` and of each option of a choice included.
+     *
+     * @return list<string>
+     */
+    private static function texts(string $slug, CyberpunkCards $cards): array
+    {
+        $texts = [];
+        $walk = static function (array $effects) use (&$walk, &$texts): void {
+            foreach ($effects as $effect) {
+                $texts[] = $effect->text;
+                $walk($effect->effects);
+                foreach ($effect->options as $option) {
+                    $walk($option);
+                }
+            }
+        };
+        foreach ($cards->abilities()->abilities($slug)->lines as $line) {
+            $texts[] = $line->text;
+            $walk($line->ability->effects ?? []);
+        }
+
+        return array_values(array_unique(array_filter($texts, static fn (string $text): bool => '' !== $text)));
     }
 }

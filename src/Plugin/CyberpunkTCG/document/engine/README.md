@@ -633,8 +633,8 @@ et à l'appelant sans siège (`forSeat: null`) l'état entier.
   et la Street Cred (`null` sans Gig), et pour chaque Unit
   ou Legend face visible sa Power courante (`CurrentPower`, Gears compris), son orientation, son Lag et ses Gears ;
   pendant une attaque, la Power de l'attaquant et de la cible. Il ne lit aucune carte cachée : le même pour les deux
-  sièges, sauf la source d'un modificateur partie dans une zone que le siège ne voit pas, nommée par sa place
-  ([le plateau](../../Service/GameSetup/CyberpunkSeatMask.php#plateau)). Un pas `played` ou `attack` porte de même ses `powers` ([les powers](../../Service/GameSetup/CyberpunkStepPowers.php#les-powers)).
+  sièges, sauf la source d'un modificateur partie dans une zone que le siège ne voit pas, nommée par sa place, sans sa
+  carte ([le plateau](../../Service/GameSetup/CyberpunkSeatMask.php#plateau)). Un pas `played` ou `attack` porte de même ses `powers` ([les powers](../../Service/GameSetup/CyberpunkStepPowers.php#les-powers)).
 - **Le `detail` d'un pas que rend `/advance` est masqué pour le siège humain de la partie**, celui qui appelle la
   route dès qu'il y en a un ([le masque](../../Service/GameSetup/CyberpunkSessionAdvance.php#masque)) : il est égal à
   l'octet au `projection.step` que `/state?sequence=N` lui sert.

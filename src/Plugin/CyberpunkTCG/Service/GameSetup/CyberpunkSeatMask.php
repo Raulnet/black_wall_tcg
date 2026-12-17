@@ -137,7 +137,9 @@ final class CyberpunkSeatMask
      * <a id="plateau"></a>
      * **The board** ([`CyberpunkBoard`](CyberpunkBoard.php#forme)) as the seat reads it (cyberpunk E8/4.8): the same
      * for both seats but for the source of a Power modifier that has left for an area the seat does not see — a Program
-     * bottom-decked after it gave -4 « this turn » —, named by its place by [the floor of a step](#plancher-du-pas).
+     * bottom-decked after it gave -4 « this turn » (Pyramid Song) —, named by its place by [the floor of a
+     * step](#plancher-du-pas), its `card` `null` (cyberpunk E9/5.44: a place served beside its corpus card would say
+     * what that place holds); its `amount`, and the `power` it modifies, are served as they are.
      *
      * @param array<string, mixed> $board
      *
@@ -145,7 +147,18 @@ final class CyberpunkSeatMask
      */
     public static function board(array $board, GameState $state, int $viewer, ?Abilities $abilities = null): array
     {
-        return self::floor($board, self::hidden($state, $viewer, $abilities));
+        $hidden = self::hidden($state, $viewer, $abilities);
+        foreach ($board['seats'] as $index => $seat) {
+            foreach ($seat['bodies'] as $rank => $body) {
+                foreach ($body['modifiers'] as $at => $modifier) {
+                    if ($hidden->hides($modifier['source'])) {
+                        $board['seats'][$index]['bodies'][$rank]['modifiers'][$at]['card'] = null;
+                    }
+                }
+            }
+        }
+
+        return self::floor($board, $hidden);
     }
 
     /** The identifier a seat composed from [its masked offer](#offre), its places read back to identities. */

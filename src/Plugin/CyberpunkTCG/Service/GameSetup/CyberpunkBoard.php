@@ -37,7 +37,8 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  *   [`CurrentPower`](../../Game/Card/CurrentPower.php), its Gears' power and the effects that modify it included),
  *   what modifies it beyond its Gears
  *   ([`CurrentPower::modifiers()`](../../Game/Card/CurrentPower.php#ce-qui-la-modifie), E8/2.15: each `{source, card,
- *   amount, duration}` — the kit's power over the printed one, up or down), its orientation, its Lag, the
+ *   amount, duration}` — the kit's power over the printed one, up or down; a seat reads a source it does not see by
+ *   its place, `card` `null`, [the board masked](CyberpunkSeatMask.php#plateau)), its orientation, its Lag, the
  *   identities of the Gears equipped to it (11.9.1.3), and the rule that forbids it to attack
  *   ([`CyberpunkBoardAttack`](CyberpunkBoardAttack.php#ne-peut-pas-attaquer), E9/4.2) and that reason in words — the
  *   Lag, or the prohibition and its printed card ([the reason](CyberpunkBoardAttack.php#la-raison), E9/5.25.1,
