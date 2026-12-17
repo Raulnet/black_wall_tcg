@@ -5,6 +5,8 @@
 //! jeu arrive avec sa fiche (contrat HTTP 1.5, actions en V3). Jusque-là toute requête reçoit un refus nommé
 //! `not_migrated` — une réponse du moteur, distincte de « ce jeu n'a pas de moteur » que rend le core.
 
+pub mod chance;
+
 use engine_core::{EngineRequest, GameEngine, Refusal};
 use serde_json::Value;
 
