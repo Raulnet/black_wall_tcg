@@ -226,6 +226,13 @@ php bin/console cyberpunk:state:export
 make cyberpunk-state-export
 make cyberpunk-rust-state-check                                   # the export, then the Rust check; non-zero on the first difference
 make cyberpunk-rust-fact-check                                    # the same for every fact of those games (E11/2.1)
+# Its state invariants ported (E11/2.2): a tracked vector written by PHP (native/cyberpunk/tests/invariants-vector.json),
+# then every exported state checked in Rust, its lines equal to PHP's
+php bin/console cyberpunk:invariants:vector --check               # --corpus writes invariants.txt next to the exported corpus
+make cyberpunk-rust-invariant-check
+# Its parity harness (E11/1.6): every measured game and fixture replayed in PHP, each step, offer, answer and whole game
+# sent to the `engine` service and compared to the byte; the tracked register is resources/engine-parity/cyberpunk_tcg.json
+make cyberpunk-rust-parity                                        # rewrites the register; make cyberpunk-rust-parity-check is its guard
 # The cards its Rust engine reads (E11/1.4): a tracked export of each card's CardAst and printed fields
 # (native/cyberpunk/data/cards.json) and what the PHP engine reads of them; the check replays both sides
 php bin/console cyberpunk:cards:native --check                    # without --check, rewrites the two tracked files
@@ -415,7 +422,7 @@ make game-measure
 make test                      # les quatre suites, un processus chacune ; un bilan par suite, sortie non nulle si l'une est rouge (ADR 0833)
 make test ARGS=tests/Plugin/Riftbound/Command/RiftboundDiscoverKeywordsCommandTest.php
 make test SUITE=engine         # un seul domaine : engine | cardast | deck | core
-make test-suites-check         # chaque test dans exactement une suite (12 019 = 5016+509+936+5558)
+make test-suites-check         # chaque test dans exactement une suite (12 033 = 5016+509+936+5572)
 make db-test                   # rebuild the test database (schema + fixtures + cards)
 
 # Les tests JAVASCRIPT — voir docs/tasks/task-17-conteneur-js-playwright.md

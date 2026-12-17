@@ -105,6 +105,12 @@ de la mise en place à la victoire.
 - **Son moteur Rust répond par un contrat HTTP versionné**, quatre routes de jeu qui rendent ce que `Referee` et
   `GameMeasure` rendent — [le contenu](document/engine/http.md),
   [la fiche](../../../docs/tasks/cyberpunk/E11-moteur-rust/1.5-le-contrat-http-du-service.md#livree).
+- **Son moteur Rust se mesure contre le PHP par un harnais de parité** : `make cyberpunk-rust-parity` rejoue les parties
+  mesurées et les fixtures, compare à l'octet chaque pas, offre, réponse et partie entière, et réécrit le registre suivi
+  `resources/engine-parity/cyberpunk_tcg.json` — [le harnais](document/engine/README.md#le-harnais-de-parite),
+  [la fiche](../../../docs/tasks/cyberpunk/E11-moteur-rust/1.6-le-harnais-de-parite-et-son-registre.md#livree).
+- **Ses invariants d'état sont portés en Rust**, chaque message celui du PHP : `make cyberpunk-rust-invariant-check` —
+  [la fiche](../../../docs/tasks/cyberpunk/E11-moteur-rust/2.2-les-invariants-de-l-etat.md#livree).
 - **Le moteur lit un deck sans base** : le port du corpus imprimé servi par `Cards/cards.json`, une liste lue en trois
   Legends et un main deck tenus à 7.3, et l'état d'origine d'une partie — [le deck d'une
   partie](document/engine/README.md#le-deck).
