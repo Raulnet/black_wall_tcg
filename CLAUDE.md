@@ -225,6 +225,7 @@ make cyberpunk-chance-vector                                      # rewrites it;
 php bin/console cyberpunk:state:export
 make cyberpunk-state-export
 make cyberpunk-rust-state-check                                   # the export, then the Rust check; non-zero on the first difference
+make cyberpunk-rust-fact-check                                    # the same for every fact of those games (E11/2.1)
 # The cards its Rust engine reads (E11/1.4): a tracked export of each card's CardAst and printed fields
 # (native/cyberpunk/data/cards.json) and what the PHP engine reads of them; the check replays both sides
 php bin/console cyberpunk:cards:native --check                    # without --check, rewrites the two tracked files
