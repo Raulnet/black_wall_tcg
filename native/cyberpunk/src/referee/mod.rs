@@ -1,0 +1,184 @@
+//! L'arbitre — `Game/Engine/Referee.php` : la boucle du moteur. Un pas imposé à la fois (`advance`), l'offre de la
+//! demande ouverte (`offer`), une réponse jugée par l'offre puis sa conséquence (`answer`), et l'application d'un fait
+//! (`FactApplier`), qui avance jusqu'au repos avant et après la réponse.
+//!
+//! <a id="porte-ou-non"></a>
+//! **Ce qui est porté répond, le reste le dit.** Chaque méthode rend `Err(Unserved::NotPorted(…))` pour un état dont la
+//! règle n'est pas encore écrite en Rust, en nommant ce qui manque ; la route traduit cela en `501 not_migrated`.
+//! Une fiche E11/3.x ajoute sa règle en remplaçant une de ces branches, jamais en devinant. À la fiche 3.1 :
+//!
+//! | Méthode | Servi | « Non porté » |
+//! |---|---|---|
+//! | `advance` | `roll_for_chooser` (tour 0, personne de choisi, aucune demande) | les quatre autres pas de la mise en place, tout pas du tour |
+//! | `offer` | `first_or_second` | une autre demande |
+//! | `answer` | une réponse à `first_or_second`, acceptée (`go_first`, `go_second`) ou refusée | une autre demande, ou aucune |
+//!
+//! Le hasard est composé UNE fois, avec l'arbitre (`Referee::for()` → `ChanceSource::for()`), depuis la graine de
+//! l'état ou la déclaration d'une partie déclarée.
+
+mod answer;
+mod step_taken;
+
+use std::fmt;
+
+pub use answer::Answer;
+pub use step_taken::{ImposedStep, Revealed, StepTaken};
+
+use crate::chance::{Chance, ChanceError};
+use crate::fact::{Fact, FactApplier, FactNotApplied};
+use crate::request::{ActionVerdict, LegalAction, Offer};
+use crate::setup;
+use crate::state::{GameState, RequestKind};
+
+/// Une règle que l'état appelle et que le Rust ne porte pas encore : `what` la nomme (« le pas imposé
+/// `shuffle_and_draw` (fiche 3.2) »). Jamais une erreur : une réponse nommée, que la route rend en `501`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NotPorted {
+    pub what: String,
+}
+
+impl NotPorted {
+    pub fn new(what: String) -> NotPorted {
+        NotPorted { what }
+    }
+}
+
+impl fmt::Display for NotPorted {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(formatter, "{} n'est pas encore porté en Rust", self.what)
+    }
+}
+
+/// Pourquoi l'arbitre ne sert pas un état : la règle n'est pas portée, ou le hasard refuse le tirage (une partie
+/// déclarée dont la déclaration ne donne pas ce tirage — en PHP, `UndeclaredDraw` ou `RefusedDraw`, levées).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Unserved {
+    NotPorted(NotPorted),
+    Chance(ChanceError),
+}
+
+impl From<NotPorted> for Unserved {
+    fn from(not_ported: NotPorted) -> Unserved {
+        Unserved::NotPorted(not_ported)
+    }
+}
+
+impl fmt::Display for Unserved {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Unserved::NotPorted(not_ported) => not_ported.fmt(formatter),
+            Unserved::Chance(error) => error.fmt(formatter),
+        }
+    }
+}
+
+/// L'arbitre d'UNE partie : son hasard. En PHP il porte aussi les lecteurs des cartes et de leurs CardAst, dont la
+/// mise en place n'a pas besoin ; ils arriveront avec la première fiche qui les lit.
+pub struct Referee {
+    chance: Chance,
+}
+
+impl Referee {
+    pub fn new(chance: Chance) -> Referee {
+        Referee { chance }
+    }
+
+    /// `advance()` : UN pas imposé, ou `Ok(None)` quand l'état est au repos (une demande ouverte, ou la partie finie).
+    ///
+    /// En PHP le pas pris passe par `Lasting::kept()`, qui rend l'état tel quel tant qu'aucun effet durable n'est
+    /// gardé — toujours le cas pendant la mise en place ; un état qui en porte est « non porté » ici plutôt que deviné.
+    pub fn advance(&self, state: &GameState) -> Result<Option<StepTaken>, Unserved> {
+        if state.result.is_some() {
+            return Ok(None); // 1.13, 1.17 : la partie est finie
+        }
+        if state.turn > 0 {
+            return Err(NotPorted::new("les pas imposés du tour (fiche 3.3 et suivantes)".to_owned()).into());
+        }
+        let step = setup::next(state, &self.chance)?;
+        if step.as_ref().is_some_and(|step| !step.state.effects.lasting.is_empty()) {
+            return Err(NotPorted::new("`Lasting::kept()` sur un effet durable (fiche 3.25)".to_owned()).into());
+        }
+
+        Ok(step)
+    }
+
+    /// `offer()` : l'offre de la demande ouverte ; `Ok(None)` quand personne n'est demandé.
+    ///
+    /// `LegalActions::offer()` : pour une demande de la mise en place, l'offre est chaque genre de réponse qu'elle
+    /// admet, sans désignation — `go_first` et `go_second` pour `first_or_second`, triés par identifiant par l'offre.
+    pub fn offer(&self, state: &GameState) -> Result<Option<Offer>, NotPorted> {
+        let Some(request) = &state.request else {
+            return Ok(None);
+        };
+        if request.kind != RequestKind::FirstOrSecond {
+            return Err(NotPorted::new(format!("l'offre de `{}`", request.kind.as_str())));
+        }
+        let actions = request.kind.answers().into_iter().map(LegalAction::bare).collect();
+        // `Offer::new` ne refuse qu'une offre incohérente (vide, en double, d'une autre demande) : celle-ci ne l'est pas.
+        let offer = Offer::new(request.clone(), actions, None).expect("l'offre d'une demande de la mise en place");
+
+        Ok(Some(offer))
+    }
+
+    /// `answer()` : la réponse d'un siège jugée par l'offre de l'état (`Offer::judge()`, la seule définition de
+    /// « légal ») ; refusée, l'état reste tel quel ; acceptée, elle devient un [`Fact`] et sa conséquence est appliquée,
+    /// SANS les pas imposés qui suivent.
+    pub fn answer(&self, state: &GameState, seat: i64, action_id: &str) -> Result<Answer, NotPorted> {
+        let Some(offer) = self.offer(state)? else {
+            // Aucune demande : `ActionVerdict::nothing_asked` le dirait (7.4, 8.1), sans occurrence à comparer.
+            return Err(NotPorted::new("une réponse quand personne n'est demandé".to_owned()));
+        };
+        let verdict = offer.judge(seat, action_id);
+        let Some(action) = verdict.action() else {
+            return Ok(Answer::refused(verdict, state.clone()));
+        };
+        let kind = offer.request().kind;
+        // Le siège est celui de la demande (le jugement l'a vérifié) et l'action est de cette demande : `Fact::new`
+        // ne refuse donc rien ici.
+        let fact = Fact::new(seat, kind, action.kind(), action.designates().to_vec()).expect("un fait accepté");
+        let after = setup::consequence(state, &fact)?;
+
+        Ok(Answer::accepted(verdict, fact, after))
+    }
+
+    /// `settle()` : les pas imposés jusqu'au repos.
+    pub fn settle(&self, state: &GameState) -> Result<GameState, Unserved> {
+        let mut state = state.clone();
+        while let Some(step) = self.advance(&state)? {
+            state = step.state;
+        }
+
+        Ok(state)
+    }
+}
+
+/// `Referee::apply()`, le `FactApplier` du rejeu : l'état avancé jusqu'au repos, le fait jugé contre l'offre (un fait
+/// qui n'y est pas légal est refusé : un journal qui ne se rejoue pas n'est pas une partie), sa conséquence, puis de
+/// nouveau le repos. Ce qui n'est pas porté sur ce chemin refuse aussi, en le nommant : à la fiche 3.1, le repos après
+/// `go_first` ou `go_second` demande `shuffle_and_draw` (fiche 3.2), donc aucun fait ne s'applique encore jusqu'au
+/// bout.
+impl FactApplier for Referee {
+    fn apply(&self, state: &GameState, fact: &Fact) -> Result<GameState, FactNotApplied> {
+        let not_applied = |why: String| FactNotApplied {
+            message: format!(
+                "The fact \"{}\" of seat {} does not replay here: {why}",
+                fact.action_id(),
+                fact.seat()
+            ),
+        };
+        let settled = self
+            .settle(state)
+            .map_err(|unserved| not_applied(unserved.to_string()))?;
+        let answer = self
+            .answer(&settled, fact.seat(), fact.action_id())
+            .map_err(|not_ported| not_applied(not_ported.to_string()))?;
+        match (&answer.fact, &answer.verdict) {
+            (Some(applied), _) if applied.kind() == fact.kind() => {}
+            (_, ActionVerdict::Refused { reason, .. }) => return Err(not_applied(reason.clone())),
+            _ => return Err(not_applied(format!("it answers `{}`.", fact.kind().as_str()))),
+        }
+
+        self.settle(&answer.state)
+            .map_err(|unserved| not_applied(unserved.to_string()))
+    }
+}

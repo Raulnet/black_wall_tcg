@@ -1,6 +1,7 @@
 //! Le contrat HTTP de Cyberpunk TCG (cyberpunk E11/1.5), route par route, à travers le VRAI service : une requête
 //! écrite à la main traverse un socket, le core et `CyberpunkEngine`. Chaque route lit son corps (l'état par le
-//! contrat d'état de la 1.2) puis répond `501 not_migrated` ; un corps faux est une erreur, jamais « non migré ».
+//! contrat d'état de la 1.2), puis répond `200` pour ce qui est porté (fiche 3.1 : `tests/setup_contract.rs`) et
+//! `501 not_migrated` pour le reste ; un corps faux est une erreur, jamais « non migré ».
 //! Les exemples de `src/Plugin/CyberpunkTCG/document/engine/http.md` sont ces requêtes et ces réponses.
 
 use std::io::{Read, Write};
@@ -85,7 +86,7 @@ fn play() -> Value {
 }
 
 /// Une déclaration de partie sans graine, la forme de `Declared\Declaration::toArray()` (celle de la fixture e2e
-/// `cyberpunk-setup`). Son contenu n'est pas encore lu ; seule sa présence face à la graine l'est.
+/// `cyberpunk-setup`). Sa présence face à la graine est lue, puis ses clefs et ses jets (fiche 3.1).
 fn declaration() -> Value {
     json!({
         "rolls": [[14, 9]],
@@ -105,15 +106,33 @@ fn avancer_lit_l_etat_puis_repond_non_migre() {
 }
 
 #[test]
-fn repondre_lit_l_etat_le_siege_et_l_action_puis_repond_non_migre() {
+fn repondre_a_first_or_second_rend_200_et_a_une_demande_non_portee_501() {
     let body = request(json!({
         "state": state("setup-first-or-second"),
         "declared": declaration(),
         "seat": 0,
         "action": "go_first"
     }));
+    let (status, reply) = post("answer", &body);
+    assert_eq!(status, 200);
+    assert!(reply.starts_with(r#"{"contract":"1.0","content":"1.0","result":{"fact":{"seat":0,"kind":"first_or_second","option":"go_first","designates":[],"actionId":"go_first"},"paid":[],"skipped":[],"state":{"version":"1.14","payload":{"seed":null,"randomDraws":2,"turn":0,"firstPlayer":0,"#));
 
-    assert_eq!(post("answer", &body), not_migrated("answer"));
+    let refused = request(json!({
+        "state": state("setup-first-or-second"),
+        "declared": declaration(),
+        "seat": 1,
+        "action": "go_first"
+    }));
+    assert_eq!(
+        post("answer", &refused),
+        (
+            422,
+            r#"{"contract":"1.0","content":"1.0","refusal":{"code":"action_refused","rule":"7.5.2","message":"Seat 1 is not asked: the `first_or_second` request waits for seat 0."}}"#.to_owned()
+        )
+    );
+
+    let later = request(json!({ "state": state("steal-chosen"), "declared": null, "seat": 0, "action": "go_first" }));
+    assert_eq!(post("answer", &later), not_migrated("answer"));
 }
 
 #[test]

@@ -1,17 +1,18 @@
-//! Le CONTENU des quatre routes de jeu de Cyberpunk TCG (cyberpunk E11/1.5) : ce que chaque route lit, vérifié, et
-//! aucune règle.
+//! Le CONTENU des quatre routes de jeu de Cyberpunk TCG (cyberpunk E11/1.5) : ce que chaque route lit, vérifié, puis
+//! ce que l'arbitre ([`Referee`]) sert de ce qui est porté.
 //!
 //! Le document suivi est `src/Plugin/CyberpunkTCG/document/engine/http.md` (la forme commune, l'enveloppe et les
 //! statuts, est `native/core/CONTRACT.md`). Chaque route lit son corps entièrement — clefs exactes, types, et l'état
-//! par le contrat d'état de la fiche 1.2 ([`state::read_value`]) — puis répond « non migré » : les règles arrivent
-//! avec les fiches de V3, et les routes répondent avec la 4.1 et la 4.2. Lire avant de refuser a un sens : un appelant
-//! qui envoie un état faux l'apprend dès aujourd'hui (`400 unreadable_state`), et la forme qu'il envoie est celle que
-//! le moteur lira.
+//! par le contrat d'état de la fiche 1.2 ([`state::read_value`]) —, puis demande à l'arbitre : un état dont la règle est
+//! portée reçoit `200` (ou `422` pour un refus de règle), écrit à l'octet comme le PHP ; tout autre reçoit `501
+//! not_migrated` ([le patron](crate::referee)). La route `play` répond `501` jusqu'à la fiche 4.2.
 
-use engine_core::{EngineRequest, GameRoute, Outcome};
+use engine_core::{EngineRequest, GameRoute, Outcome, RawJson, Refusal};
 use serde_json::{Map, Value};
 
 use crate::chance::{Chance, DrawList};
+use crate::referee::{Referee, Unserved};
+use crate::setup;
 use crate::state::{self, GameState};
 
 /// La version du contenu des routes de Cyberpunk, `MAJEUR.MINEUR` — celle du document `http.md`.
@@ -24,8 +25,8 @@ pub const BEHAVIOURS: [&str; 1] = ["baseline"];
 #[derive(Debug, Clone, PartialEq)]
 pub struct StepRequest {
     pub state: GameState,
-    /// `Declared\Declaration::toArray()` du PHP, `None` pour une partie à graine. Son contenu n'est pas encore lu :
-    /// il le sera par la fiche qui sert la première partie déclarée.
+    /// `Declared\Declaration::toArray()` du PHP, `None` pour une partie à graine. Ses clefs et ses jets (`rolls`) sont
+    /// lus ([`setup::declared_draws`]) ; les ordres des piles le seront par la fiche 3.2.
     pub declared: Option<Map<String, Value>>,
 }
 
@@ -58,25 +59,69 @@ pub struct PlayRequest {
 /// Une lecture qui échoue rend directement l'issue à renvoyer (`bad_request` ou `unreadable_state`).
 type Read<T> = Result<T, Outcome>;
 
-/// Lit le corps de la route, puis répond « non migré ».
+/// Lit le corps de la route, puis le sert : `Ok(None)` d'un service est « non porté », donc `501`.
 pub fn handle(request: &EngineRequest) -> Outcome {
     let body = &request.body;
-    let read = match request.route {
-        GameRoute::Advance => advance(body).map(drop),
-        GameRoute::Answer => answer(body).map(drop),
-        GameRoute::LegalActions => legal_actions(body).map(drop),
-        GameRoute::Play => play(body).map(drop),
+    let served = match request.route {
+        GameRoute::Advance => advance(body).and_then(|read| serve_advance(&read)),
+        GameRoute::Answer => answer(body).and_then(|read| serve_answer(&read)),
+        GameRoute::LegalActions => legal_actions(body).and_then(|state| serve_offer(&state)),
+        GameRoute::Play => play(body).map(|_| None),
     };
 
-    match read {
-        Err(outcome) => outcome,
-        Ok(()) => Outcome::NotMigrated {
+    match served {
+        Err(outcome) | Ok(Some(outcome)) => outcome,
+        Ok(None) => Outcome::NotMigrated {
             message: format!(
                 "la route {} de Cyberpunk TCG n'est pas encore migrée en Rust",
                 request.route.path()
             ),
         },
     }
+}
+
+/// `Referee::advance()` : un pas pris → `200` ; un état au repos (aucun pas, la forme `{"step": null}`) reste `501`
+/// jusqu'à la fiche 4.1, qui la prouve ; un tirage que la déclaration ne donne pas → `400 bad_request` : l'état et la
+/// déclaration envoyés ne sont pas ceux d'une même partie (le PHP lève `UndeclaredDraw` ou `RefusedDraw`).
+fn serve_advance(read: &StepRequest) -> Read<Option<Outcome>> {
+    let referee = Referee::new(chance(&read.state, read.declared.as_ref())?);
+    match referee.advance(&read.state) {
+        Ok(Some(step)) => Ok(Some(Outcome::Answered(RawJson::new(step.write())))),
+        Ok(None) | Err(Unserved::NotPorted(_)) => Ok(None),
+        Err(Unserved::Chance(error)) => Err(bad_request(error.to_string())),
+    }
+}
+
+/// `Referee::offer()` : `{"offer": …}` d'une demande portée ; `{"offer": null}` (personne n'est demandé) reste `501`,
+/// sans occurrence que le harnais compare.
+fn serve_offer(state: &GameState) -> Read<Option<Outcome>> {
+    // Une offre ne tire jamais : le hasard de l'arbitre est celui de la graine, ou une déclaration sans tirage.
+    let source = Chance::for_game(state.seed, state.seed.is_none().then(DrawList::default));
+    let referee = Referee::new(source.map_err(|error| bad_request(error.to_string()))?);
+    Ok(match referee.offer(state) {
+        Ok(Some(offer)) => Some(Outcome::Answered(RawJson::new(format!(
+            "{{\"offer\":{}}}",
+            offer.write()
+        )))),
+        Ok(None) | Err(_) => None,
+    })
+}
+
+/// `Referee::answer()` : acceptée → `200` ; refusée par la règle → `422 refusal`, code `action_refused`.
+fn serve_answer(read: &AnswerRequest) -> Read<Option<Outcome>> {
+    let referee = Referee::new(chance(&read.state, read.declared.as_ref())?);
+    let Ok(answer) = referee.answer(&read.state, read.seat, &read.action) else {
+        return Ok(None);
+    };
+    if let Some(result) = answer.write() {
+        return Ok(Some(Outcome::Answered(RawJson::new(result))));
+    }
+
+    Ok(Some(Outcome::Refused(Refusal {
+        code: "action_refused".to_owned(),
+        rule: answer.verdict.rule().map(str::to_owned),
+        message: answer.verdict.reason().unwrap_or_default().to_owned(),
+    })))
 }
 
 pub fn advance(body: &Map<String, Value>) -> Read<StepRequest> {
@@ -171,18 +216,27 @@ fn game_state(body: &Map<String, Value>) -> Read<GameState> {
 }
 
 /// La déclaration : `null` pour une partie à graine, un objet pour une partie sans graine — jamais les deux ni aucune,
-/// le contrôle de `ChanceSource::for()`, avec son message. Le contenu de la déclaration n'est pas encore lu : la
-/// liste vide passée à [`Chance::for_game`] ne sert qu'à ce contrôle.
+/// le contrôle de `ChanceSource::for()`, avec son message —, puis ses jets relus ([`chance`]).
 fn declared(body: &Map<String, Value>, state: &GameState) -> Read<Option<Map<String, Value>>> {
     let declared = match &body["declared"] {
         Value::Null => None,
         Value::Object(declared) => Some(declared.clone()),
         _ => return Err(bad_request("« declared » est null ou un objet".to_owned())),
     };
-    Chance::for_game(state.seed, declared.as_ref().map(|_| DrawList::default()))
-        .map_err(|error| bad_request(error.to_string()))?;
+    chance(state, declared.as_ref())?;
 
     Ok(declared)
+}
+
+/// Le hasard de la partie (`ChanceSource::for()`) : la graine de l'état, ou la déclaration traduite en rangs
+/// ([`setup::declared_draws`]). Le contrôle « graine OU déclaration » passe d'abord, avec son message ; une
+/// déclaration refusée l'est ensuite avec celui de `DeclarationRefused` — tous deux `400 bad_request`.
+fn chance(state: &GameState, declared: Option<&Map<String, Value>>) -> Read<Chance> {
+    Chance::for_game(state.seed, declared.map(|_| DrawList::default()))
+        .map_err(|error| bad_request(error.to_string()))?;
+    let draws = declared.map(setup::declared_draws).transpose().map_err(bad_request)?;
+
+    Chance::for_game(state.seed, draws).map_err(|error| bad_request(error.to_string()))
 }
 
 fn integer(body: &Map<String, Value>, key: &str) -> Read<i64> {

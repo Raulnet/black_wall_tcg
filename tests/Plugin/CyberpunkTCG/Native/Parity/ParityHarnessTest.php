@@ -135,6 +135,30 @@ final class ParityHarnessTest extends TestCase
     }
 
     /** @param \Closure(string, array<string, mixed>): MockResponse $engine the faked service, by route */
+    /**
+     * The declared games of the harness (cyberpunk E11/3.1) reach what no other game plays: `go-second-after-a-tie`
+     * throws twice (a tie, then seat 1 higher), seat 1 answers `go_second`, and seat 0 keeps its hand first.
+     */
+    public function test_the_declared_games_play_go_second_after_a_tie(): void
+    {
+        $games = iterator_to_array((new ParityGames(\dirname(__DIR__, 5)))->declarations(), false);
+        self::assertCount(1, $games);
+        self::assertSame(['go-second-after-a-tie', 'declared'], [$games[0]->name, $games[0]->kind]);
+
+        $register = $this->replay(
+            static fn (string $route, array $body): MockResponse => self::notMigrated($route),
+            $games[0],
+        );
+
+        $document = $register->toArray();
+        self::assertSame(['measured' => 0, 'fixtures' => 0, 'declared' => 1], $document['games']);
+        $lines = static fn (string $family): array => array_column($document['lines'][$family], 'occurrences', 'line');
+        self::assertSame(2, $lines('setup_step')['roll_for_chooser']);
+        self::assertSame(1, $lines('action')['go_second']);
+        self::assertSame(0, $lines('action')['go_first']);
+        self::assertSame(2, $lines('action')['keep_hand']);
+    }
+
     private function replay(\Closure $engine, ?ParityGame $game = null): ParityRegister
     {
         $http = new MockHttpClient(static function (string $method, string $url, array $options) use ($engine) {

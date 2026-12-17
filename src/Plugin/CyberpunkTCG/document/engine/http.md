@@ -15,12 +15,22 @@ la fiche [cyberpunk E11/1.5](../../../../../docs/tasks/cyberpunk/E11-moteur-rust
 ## Ce que les routes font aujourd'hui
 
 Chaque route **lit son corps entièrement** — clefs exactes, types, l'état par le contrat d'état
-([`state.md`](state.md), relu par `state::read_value`), la déclaration face à la graine, les comportements dans leur
-liste fermée — **puis répond `501 not_migrated`**. Aucune règle n'est portée. Les trois routes pas à pas répondront
-avec la [E11/4.1](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/4.1-le-moteur-cyberpunk-servi-par-les-routes-de-jeu.md),
-la partie entière avec la [E11/4.2](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/4.2-la-partie-entiere-jouee-en-rust.md) ;
-d'ici là, une fiche de V3 qui porte un pas ou une action peut répondre pour ce qu'elle sait faire et « non migré » pour
-le reste — un « non migré » ne dit jamais rien de faux.
+([`state.md`](state.md), relu par `state::read_value`), la déclaration face à la graine puis ses jets, les comportements
+dans leur liste fermée —, **puis répond `200` pour un état dont la règle est portée en Rust, et `501 not_migrated`
+pour tout autre** : un « non migré » ne dit jamais rien de faux. L'arbitre (`native/cyberpunk/src/referee/`) décide
+ce qui est porté ; ce qui l'est, fiche par fiche :
+
+| Route | Servie en `200` (ou `422`) | Fiche |
+|---|---|---|
+| `advance` | `roll_for_chooser` : tour 0, personne de choisi, aucune demande | [E11/3.1](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/3.1-la-mise-en-place-qui-commence.md#livree) |
+| `legal-actions` | la demande `first_or_second` | E11/3.1 |
+| `answer` | une réponse à `first_or_second` : `go_first`, `go_second`, ou son refus | E11/3.1 |
+| `play` | — | [E11/4.2](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/4.2-la-partie-entiere-jouee-en-rust.md) |
+
+Un état au repos rend encore `501` à `advance` (la forme `{"step": null}`) et à `legal-actions` (`{"offer": null}`) :
+le harnais n'envoie jamais ces états, et la
+[E11/4.1](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/4.1-le-moteur-cyberpunk-servi-par-les-routes-de-jeu.md)
+les prouvera.
 
 <a id="ecriture"></a>
 ## L'écriture à l'octet
@@ -54,8 +64,11 @@ Dans une requête comme dans une réponse, un état s'écrit **sa version à cô
 **`declared`** — la déclaration d'une partie **sans graine** (une partie de fixture) : `null` pour une partie à graine,
 sinon l'objet que `Declared\Declaration::toArray()` écrit (`rolls`, `decks`, `legends`, `mulligans`, `answers`, `gigs`).
 Une graine et une déclaration ensemble, ou aucune des deux, sont refusées avec le message de `ChanceSource::for()`
-(`400 bad_request`). Le contenu de la déclaration n'est pas encore lu : il le sera par la fiche qui sert la première
-partie déclarée.
+(`400 bad_request`). Puis ses clefs et ses jets (`rolls`) sont lus comme `Declaration::fromArray()` les lit, un refus
+portant le message de `DeclarationRefused` (`400 bad_request`) ; les ordres des piles le seront par la fiche qui
+mélange (E11/3.2). Un tirage que la déclaration ne donne pas à l'état reçu (le PHP lève `UndeclaredDraw` ou
+`RefusedDraw`) est aussi `400 bad_request`, avec le message du PHP : l'état et la déclaration ne sont pas ceux d'une
+même partie.
 
 <a id="advance"></a>
 ## `POST /cyberpunk_tcg/advance` — avancer d'un pas imposé
@@ -146,11 +159,15 @@ fichier `native/cyberpunk/tests/states/{nom}.json` tel quel ; `DÉCLARATION` est
 | Route | Corps envoyé (après `"contract":"1.0","content":"1.0"`) | Statut |
 |---|---|---|
 | `advance` | `"state":ÉTAT(delayed-trigger),"declared":null` | `501` |
-| `answer` | `"state":ÉTAT(setup-first-or-second),"declared":DÉCLARATION,"seat":0,"action":"go_first"` | `501` |
+| `answer` | `"state":ÉTAT(setup-first-or-second),"declared":DÉCLARATION,"seat":0,"action":"go_first"` | `200` (fiche 3.1) |
+| `answer` | le même, `"seat":1` | `422` |
+| `answer` | `"state":ÉTAT(steal-chosen),"declared":null,"seat":0,"action":"go_first"` | `501` |
 | `legal-actions` | `"state":ÉTAT(steal-chosen)` | `501` |
 | `play` | `"decks":[{"name":"gig_control","list":…},{"name":"hanako_control","list":…}],"seed":7,"behaviours":["baseline","baseline"],"trace":false` | `501` |
 
-Chaque `501` rend `{"contract":"1.0","content":"1.0","not_migrated":{"route":"{route}","message":"la route {route} de Cyberpunk TCG n'est pas encore migrée en Rust"}}`. Les erreurs que ce contenu ajoute :
+Le `200` est `{"contract":"1.0","content":"1.0","result":{"fact":{"seat":0,"kind":"first_or_second","option":"go_first","designates":[],"actionId":"go_first"},"paid":[],"skipped":[],"state":{…}}}`,
+le `422` porte le refus de [l'exemple du PHP](#exemples-du-php) (code `action_refused`, règle `7.5.2`) ;
+les routes de la mise en place sont tenues en détail par `native/cyberpunk/tests/setup_contract.rs`. Chaque `501` rend `{"contract":"1.0","content":"1.0","not_migrated":{"route":"{route}","message":"la route {route} de Cyberpunk TCG n'est pas encore migrée en Rust"}}`. Les erreurs que ce contenu ajoute :
 
 | Corps envoyé | Statut et corps rendu |
 |---|---|

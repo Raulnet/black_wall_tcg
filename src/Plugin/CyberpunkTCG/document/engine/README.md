@@ -213,7 +213,8 @@ commune](../../../../../native/core/CONTRACT.md).
 
 <a id="le-harnais-de-parite"></a>
 **Le moteur Rust se mesure contre celui-ci par un harnais de parité** : `cyberpunk:rust:parity` rejoue les parties
-mesurées et les parties de fixture, envoie au service chaque pas imposé, chaque offre, chaque réponse et chaque partie
+mesurées, les parties de fixture et les parties déclarées du harnais
+([ce qu'aucune autre ne joue](../../Native/Parity/ParityDeclarations.php#les-parties-declarees)), envoie au service chaque pas imposé, chaque offre, chaque réponse et chaque partie
 entière, compare à l'octet, et réécrit le registre suivi `resources/engine-parity/cyberpunk_tcg.json`, une ligne par
 pas, demande, action et verbe — [le code](../../Native/Parity/ParityHarness.php#le-harnais),
 [la fiche](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/1.6-le-harnais-de-parite-et-son-registre.md#livree).

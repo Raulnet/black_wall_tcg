@@ -51,7 +51,7 @@ final readonly class ParityHarness
             if (null !== $step) {
                 $this->step($step, $replay, $declared);
             } elseif (!$this->answer($game, $replay, $declared)) {
-                break; // a fixture: its declaration has no answer left for the seat asked
+                break; // a declared game: its declaration has no answer left for the seat asked
             }
             $reached += self::point($game, $replay);
         }
@@ -98,7 +98,7 @@ final readonly class ParityHarness
     {
         $offer = $game->referee->offer($replay->state);
         if (null === $offer) {
-            return 'fixtures' === $game->kind
+            return null !== $game->declaration
                 ? false
                 : throw new \LogicException($game->name . ' : le moteur ne demande rien.');
         }

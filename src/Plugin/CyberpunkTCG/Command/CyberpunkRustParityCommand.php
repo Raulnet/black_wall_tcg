@@ -20,8 +20,9 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
  * `php bin/console cyberpunk:rust:parity` — the harness of parity of the Rust engine and its tracked register
- * (cyberpunk E11/1.6): every measured game and every fixture game replayed on the PHP engine, each imposed step, each
- * offer, each answer and each whole game sent to the Rust service and compared to the byte; the register
+ * (cyberpunk E11/1.6): every measured game, every fixture game and every declared game of the harness
+ * ({@see \App\Plugin\CyberpunkTCG\Native\Parity\ParityDeclarations}) replayed on the PHP engine, each imposed
+ * step, each offer, each answer and each whole game sent to the Rust service and compared to the byte; the register
  * `resources/engine-parity/cyberpunk_tcg.json` written, line by line ({@see ParityRegister}).
  *
  * ```bash
@@ -65,7 +66,7 @@ final class CyberpunkRustParityCommand extends Command
             $register = new ParityRegister(...self::versions($prefix));
             $harness = new ParityHarness(new ParityJudge($client, $prefix, $register), $register);
             $games = new ParityGames($this->projectDir);
-            foreach ([$games->measured(), $games->fixtures()] as $group) {
+            foreach ([$games->measured(), $games->fixtures(), $games->declarations()] as $group) {
                 foreach ($group as $game) {
                     if (null === $only || str_contains($game->name, (string) $only)) {
                         $harness->play($game);
@@ -92,9 +93,11 @@ final class CyberpunkRustParityCommand extends Command
     {
         $document = $register->toArray();
         $io->writeln(sprintf(
-            '%d parties mesurées, %d parties de fixture, contre %s (contrat %s, contenu %s), en %.1f s',
+            '%d parties mesurées, %d parties de fixture, %d parties déclarées, contre %s (contrat %s, contenu %s), '
+                . 'en %.1f s',
             $document['games']['measured'],
             $document['games']['fixtures'],
+            $document['games']['declared'],
             $url,
             $document['contract'],
             $document['content'],

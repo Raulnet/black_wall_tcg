@@ -1,10 +1,12 @@
 //! Le moteur Rust de Cyberpunk TCG (cyberpunk E11). Il implémente le trait [`GameEngine`] du core et ne dépend que de
 //! lui (ADR 0818, ADR 0064).
 //!
-//! Une seule règle est portée, comme fonction pure que rien n'appelle encore : le paiement ([`pay`], fiche 2.4). Le
-//! moteur PHP (`src/Plugin/CyberpunkTCG/Game/`) fait foi. Les quatre routes de
-//! jeu du contrat HTTP (fiche 1.5) lisent leur corps entièrement ([`routes`]) puis répondent `501 not_migrated` —
-//! une réponse nommée du moteur, distincte d'une erreur et d'un refus de règle — jusqu'aux fiches 4.1 et 4.2.
+//! Le moteur PHP (`src/Plugin/CyberpunkTCG/Game/`) fait foi ; ses règles sont portées une fiche E11/3.x à la fois,
+//! dans l'ordre d'une partie (ADR 0817). Portés : le paiement ([`pay`], fiche 2.4, une fonction pure que rien
+//! n'appelle encore) et le début de la mise en place ([`setup`], fiche 3.1 : le jet des d20, l'offre et les réponses
+//! de `first_or_second`), que l'arbitre ([`referee`]) sert. Les quatre routes du contrat HTTP (fiche 1.5) lisent leur
+//! corps entièrement ([`routes`]), répondent `200` pour un état dont la règle est portée, et `501 not_migrated` — une
+//! réponse nommée, distincte d'une erreur et d'un refus de règle — pour tout autre.
 
 pub mod cards;
 pub mod chance;
@@ -12,8 +14,10 @@ pub mod fact;
 pub mod invariants;
 pub mod pay;
 mod php_array;
+pub mod referee;
 pub mod request;
 pub mod routes;
+pub mod setup;
 pub mod state;
 
 use engine_core::{EngineRequest, GameEngine, Outcome};

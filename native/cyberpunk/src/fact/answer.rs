@@ -35,7 +35,7 @@ pub struct Fact {
 /// La forme écrite, champ par champ dans l'ordre de `toArray()` : `serde` écrit les champs d'une `struct` dans leur
 /// ordre de déclaration, et les noms sont ceux des clefs PHP.
 #[derive(Serialize)]
-pub(super) struct FactPayload<'a> {
+pub(crate) struct FactPayload<'a> {
     seat: i64,
     kind: &'static str,
     option: &'static str,
@@ -108,7 +108,7 @@ impl Fact {
         request_rule(self.kind)
     }
 
-    pub(super) fn payload(&self) -> FactPayload<'_> {
+    pub(crate) fn payload(&self) -> FactPayload<'_> {
         FactPayload {
             seat: self.seat,
             kind: request_str(self.kind),

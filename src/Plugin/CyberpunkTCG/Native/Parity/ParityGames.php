@@ -29,7 +29,9 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
  *   `baseline` against `baseline` to the end: the loop of `GameMeasure` and of `cyberpunk:state:export`;
  * - **the fixture games** — each `tests/js/e2e/fixtures/cyberpunk-*.json`, its origin without seed from its two lists
  *   (named by their title, the first line `# …` of a list), its declaration and its declared answers, played as
- *   `DeclaredGame` plays it until the declaration has no answer left for the seat asked.
+ *   `DeclaredGame` plays it until the declaration has no answer left for the seat asked;
+ * - **the declared games** — [`ParityDeclarations`](ParityDeclarations.php#les-parties-declarees): what neither the
+ *   measured games nor the fixtures play, declared here and played as a fixture is (cyberpunk E11/3.1).
  */
 final readonly class ParityGames
 {
@@ -99,12 +101,46 @@ final readonly class ParityGames
     public function fixture(string $slug): ParityGame
     {
         $file = E2eFixtureFile::read($this->projectDir . '/' . self::FIXTURES . '/' . $slug . '.json');
+        $points = [];
+        foreach ($file->record()['points'] as $point) {
+            $points[(int) $point['rank']] = json_encode($point['state'], \JSON_THROW_ON_ERROR);
+        }
+
+        return $this->declared(
+            $slug,
+            'fixtures',
+            array_values(array_map('strval', (array) $file->data['decks'])),
+            (array) $file->data['declaration'],
+            $points,
+        );
+    }
+
+    /** @return \Generator<ParityGame> the declared games of the harness, in the order of their catalogue */
+    public function declarations(): \Generator
+    {
+        foreach (ParityDeclarations::GAMES as $name => $game) {
+            yield $this->declared($name, 'declared', $game['decks'], $game['declaration'], []);
+        }
+    }
+
+    /**
+     * A game without a seed, from the titles of its two lists and its declaration, its seats answering what it
+     * declares.
+     *
+     * @param list<string>         $titles
+     * @param array<mixed>         $declarationData
+     * @param array<int, string>   $points
+     */
+    private function declared(
+        string $name,
+        string $kind,
+        array $titles,
+        array $declarationData,
+        array $points,
+    ): ParityGame {
         $reader = new GameDeckReader($this->cards->corpus());
-        [$first, $second] = array_map(fn (string $title): GameDeck => $reader->read($this->titled($title)), array_map(
-            'strval',
-            (array) $file->data['decks'],
-        ));
-        $declaration = Declaration::fromArray((array) $file->data['declaration']);
+        [$first, $second] = array_map(fn (string $title): GameDeck => $reader->read($this->titled($title)), $titles);
+        $declaration = Declaration::fromArray($declarationData);
         $declared = DeclaredGame::of(
             GameOrigin::of($first, $second, null),
             $declaration,
@@ -112,14 +148,10 @@ final readonly class ParityGames
             $this->cards->abilities(),
         );
         $answers = $declared->answers;
-        $points = [];
-        foreach ($file->record()['points'] as $point) {
-            $points[(int) $point['rank']] = json_encode($point['state'], \JSON_THROW_ON_ERROR);
-        }
 
         return new ParityGame(
-            $slug,
-            'fixtures',
+            $name,
+            $kind,
             $declared->origin,
             $declared->referee,
             $declaration,

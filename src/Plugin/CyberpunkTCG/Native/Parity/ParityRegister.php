@@ -53,7 +53,7 @@ final class ParityRegister
     private array $requests = [];
 
     /** @var array<string, int> */
-    private array $games = ['measured' => 0, 'fixtures' => 0];
+    private array $games = ['measured' => 0, 'fixtures' => 0, 'declared' => 0];
 
     /** @var list<array<string, mixed>> */
     private array $gaps = [];
@@ -99,7 +99,7 @@ final class ParityRegister
         }
     }
 
-    /** One game replayed: `measured` or `fixtures`. */
+    /** One game replayed: `measured`, `fixtures` or `declared`. */
     public function game(string $kind): void
     {
         ++$this->games[$kind];
