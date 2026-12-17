@@ -8,14 +8,14 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 
 | Mesure | Valeur |
 |---|---|
-| Citations retenues | 62 764 |
+| Citations retenues | 62 765 |
 | — structurelles | 6 640 |
 | — documentaires | 39 119 |
-| — historiques | 17 005 |
+| — historiques | 17 006 |
 | Règles distinctes citées | 1 990 |
-| Fichiers citants | 1 819 |
+| Fichiers citants | 1 820 |
 | Citations vers un numéro **inexistant** | 2 957 |
-| Candidats que la grammaire ne classe pas | 21 007 |
+| Candidats que la grammaire ne classe pas | 21 027 |
 
 ## Par racine
 
@@ -23,26 +23,26 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 |---|---|
 | .agent | 61 |
 | CLAUDE.md | 7 |
-| docs | 19 455 |
+| docs | 19 456 |
 | src/Plugin/Riftbound | 29 863 |
 | tests/Api | 1 759 |
 | tests/Plugin/Riftbound | 11 619 |
 
 ## Ce que la grammaire écarte, et sous quel nom
 
-Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 62 764.
+Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 62 765.
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 45 112 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| carte | 45 120 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 17 529 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| millier | 13 668 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 9 777 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 9 118 | une date `AAAA-MM-JJ` |
+| millier | 13 680 | un séparateur de milliers (« 1 072 cartes ») |
+| pas-un-numero-du-reglement | 9 789 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 9 120 | une date `AAAA-MM-JJ` |
 | unite | 514 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 152 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 101 | un pourcentage |
-| url | 68 | une adresse |
+| url | 69 | une adresse |
 | flottant | 4 | un flottant PHP (`200.0`) — aucune règle ne porte un segment `0` |
 
 ## Les 25 règles les plus citées
@@ -504,7 +504,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 198.2 | — | 19 | 6 | 13 | 0 | `tests/Plugin/Riftbound/Service/GameSetup/ZoneAsPerimeterTest.php`, `src/Plugin/Riftbound/Game/Play/TargetRequirement.php`,… |
 | 199 | — | 27 | 0 | 1 | 26 | `docs/tasks/task-198-ven-rangs-99-a-113-de-tornado-warrior-a-kennen.md`, `docs/tasks/task-200-ven-rangs-134-a-156-de-kayle-a-lightning-rush.md`,… |
 | 199.1 | — | 58 | 2 | 45 | 11 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`, `docs/tasks/task-159-les-neuf-battlefields-dogn.md`,… |
-| 200 | Locations | 33 | 0 | 0 | 33 | `docs/tasks/task-199-ven-rangs-114-a-132-de-kharox-a-fallen-feline.md`, `docs/tasks/journal-plans-24-a-34.md`,… |
+| 200 | Locations | 34 | 0 | 0 | 34 | `docs/tasks/task-199-ven-rangs-114-a-132-de-kharox-a-fallen-feline.md`, `docs/tasks/journal-plans-24-a-34.md`,… |
 | 201 | Costs | 30 | 0 | 4 | 26 | `docs/tasks/task-202-endless-riches-le-passage-oblige-vers-le-trash.md`, `docs/tasks/task-206-les-couts-offerts-hors-de-la-carte-jouee.md`,… |
 | 202 | — | 8 | 0 | 0 | 8 | `docs/tasks/task-200-ven-rangs-134-a-156-de-kayle-a-lightning-rush.md`,… |
 | 203 | Costs | 11 | 1 | 3 | 7 | `docs/tasks/task-204-nommer-ou-choisir-en-resolution-memorise-sur-l-instance.md`, `src/Plugin/Riftbound/Game/Decision/Chain/LineCostDimension.php`,… |
@@ -5044,11 +5044,11 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 
 | Nombre | Occurrences | Un exemple |
 |---|---|---|
-| 422 | 335 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
+| 422 | 339 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
 | 155 | 335 | `docs/tasks/cyberpunk/E8-moteur/4.7-les-parties-de-fixture-du-tour.md` — \| `make db-e2e` \| **vert, 173,7… |
 | 150 | 289 | `docs/adr/0069-schema-1-48-un-token-sans-carte-de-corpus.md` — `create_token:undescribed_types:{nom}` (150,… |
 | 154 | 288 | `docs/Mistral/features/cyberpunk-natif/feature.md` — - Données de test : graines 1..30, 154 CardAst… |
-| 200 | 275 | `docs/CLAUDE_CODE_HANDOFF.md` — 200 fichiers / 250 diagnostics identique des deux côtés — zéro régression,… |
+| 200 | 279 | `docs/CLAUDE_CODE_HANDOFF.md` — 200 fichiers / 250 diagnostics identique des deux côtés — zéro régression,… |
 | 108 | 270 | `docs/CLAUDE_CODE_HANDOFF.md` — **Traité cette session : les 3 mots-clés Vendetta** (108 des 239 diagnostics,… |
 | 429 | 257 | `docs/rules-diff-2026-10-09.md` — \| 141.1.a.4 \| **Units** can be **Killed.** _See_ **_rule 428. Kill_**… \|… |
 | 117 | 252 | `docs/CLAUDE_CODE_HANDOFF.md` — **Résultat mesuré** : 239 → **153 diagnostics**, 145 → **117 cartes**. Les 108 |
@@ -5064,8 +5064,8 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 120 | 173 | `.agent/ai.md` — (méthodes < 50 lignes, lignes < 120 caractères, < 10 méthodes par classe, ≤ 10 |
 | 110 | 173 | `.agent/mesures.md` — <a id="empowered-ability-remesure"></a>**`#empowered-ability-remesure`** (2026-08-27) →… |
 | 206 | 173 | `docs/adr/0004-les-runes-qui-reviennent-d-une-reprise.md` — `.agent/moteur.md` (lignes 206–211), au commit… |
+| 404 | 163 | `.agent/plugin.md` — \| `GameSessionScreenlessInterface` \| qu'un jeu qui sait démarrer une partie n'a pas… |
 | 363 | 163 | `docs/adr/0055-schema-1-40-le-deflect-accorde.md` — Onze cartes du corpus l'accordent, toutes par une passive… |
-| 404 | 160 | `.agent/plugin.md` — \| `GameSessionScreenlessInterface` \| qu'un jeu qui sait démarrer une partie n'a pas… |
 | 144 | 152 | `.agent/mesures.md` — <a id="return-et-move-remesure"></a>**`#return-et-move-remesure`** (2026-08-31) →… |
 | 114 | 151 | `docs/adr/0125-cardast-2-174-la-population-dun-lieu-et-le-do-this.md` — **Décideur** : la task-199 (plan 30,… |
 | 106 | 147 | `docs/CLAUDE_CODE_HANDOFF.md` — une dans l'ordre. **9 sur 10 faites.** 131 → **117 diagnostics**, 106 → **94… |
@@ -5078,10 +5078,10 @@ C'est une règle du dépôt, écrite dans ce fichier même : « *le moment où l
 
 | Ligne | Règle | Contexte |
 |---|---|---|
-| 464 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
-| 466 | 475 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
-| 466 | 482 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
-| 473 | 480 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 473 | 481 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 473 | 479.2 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 475 | 479.4.b | cost. Snapshotting (479.4.b) is written since task-92 and moves no schema: what the rule remembers |
+| 468 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
+| 470 | 475 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
+| 470 | 482 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
+| 477 | 480 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 477 | 481 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 477 | 479.2 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 479 | 479.4.b | cost. Snapshotting (479.4.b) is written since task-92 and moves no schema: what the rule remembers |

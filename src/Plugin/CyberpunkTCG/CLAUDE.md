@@ -99,6 +99,9 @@ de la mise en place à la victoire.
 - **Ses cartes sont lues en Rust** : un export suivi de leurs CardAst et de leurs champs imprimés, que
   `cyberpunk:cards:native --check` garde —
   [la fiche](../../../docs/tasks/cyberpunk/E11-moteur-rust/1.4-le-contrat-des-cartes-les-cardast-et-les-caracteristiques-lus.md#livree).
+- **Son moteur Rust répond par un contrat HTTP versionné**, quatre routes de jeu qui rendent ce que `Referee` et
+  `GameMeasure` rendent — [le contenu](document/engine/http.md),
+  [la fiche](../../../docs/tasks/cyberpunk/E11-moteur-rust/1.5-le-contrat-http-du-service.md#livree).
 - **Le moteur lit un deck sans base** : le port du corpus imprimé servi par `Cards/cards.json`, une liste lue en trois
   Legends et un main deck tenus à 7.3, et l'état d'origine d'une partie — [le deck d'une
   partie](document/engine/README.md#le-deck).

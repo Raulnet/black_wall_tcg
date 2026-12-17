@@ -213,6 +213,10 @@ make cyberpunk-engine-coverage    # its engine register, per card line and per S
 make cyberpunk-rust-build                                         # the engine image; `make start` builds it too
 make cyberpunk-rust-test                                          # cargo test --workspace --locked
 make cyberpunk-rust-lint                                          # cargo fmt --check, cargo clippy -D warnings
+# Its HTTP contract (E11/1.5): the form in native/core/CONTRACT.md, Cyberpunk's content in
+# src/Plugin/CyberpunkTCG/document/engine/http.md; POST /cyberpunk_tcg/{advance,answer,legal-actions,play} answer
+# `501 not_migrated` as long as the route's rules are not ported
+docker compose exec php curl -s http://engine:8080/health
 # Its seeded chance reproduced in Rust (E11/1.3): the tracked test vector, drawn by PHP and replayed by `cargo test`
 php bin/console cyberpunk:chance:vector --check                   # native/cyberpunk/tests/chance-vector.json; its header names the PHP version
 make cyberpunk-chance-vector                                      # rewrites it; make cyberpunk-chance-vector-check is its guard
