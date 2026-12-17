@@ -215,7 +215,7 @@ make cyberpunk-rust-test                                          # cargo test -
 make cyberpunk-rust-lint                                          # cargo fmt --check, cargo clippy -D warnings
 # Its HTTP contract (E11/1.5): the form in native/core/CONTRACT.md, Cyberpunk's content in
 # src/Plugin/CyberpunkTCG/document/engine/http.md; POST /cyberpunk_tcg/{advance,answer,legal-actions,play} answer
-# `200` for a state whose rule is ported (so far the setup's d20 throw and `first_or_second`), `501 not_migrated` otherwise
+# `200` for a state whose rule is ported (so far the whole setup, up to the first turn), `501 not_migrated` otherwise
 docker compose exec php curl -s http://engine:8080/health
 # Its seeded chance reproduced in Rust (E11/1.3): the tracked test vector, drawn by PHP and replayed by `cargo test`
 php bin/console cyberpunk:chance:vector --check                   # native/cyberpunk/tests/chance-vector.json; its header names the PHP version
