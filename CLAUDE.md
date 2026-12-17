@@ -49,7 +49,7 @@ its deck lists with their legality checklist and their analysis, all loaded by `
 policy `baseline` ([its roadmap](docs/tasks/cyberpunk/ROADMAP.md),
 [its engine](docs/tasks/cyberpunk/E8-moteur/README.md)). **That PHP engine is the only one that plays**:
 `native/` is the Rust workspace of [E11](docs/tasks/cyberpunk/E11-moteur-rust/README.md) (a core that routes a request to
-the engine of the named game, and `cyberpunk/`, which ports no rule yet), and nothing is measured or labelled `native`
+the engine of the named game, and `cyberpunk/`, which ports its rules one fiche at a time, in the order of a game), and nothing is measured or labelled `native`
 on it before its parity harness.
 Magic exists as a **rulebook only** — `src/Plugin/Magic/` holds a `document/` folder and a thirty-line
 import command, nothing else: no card entity, no corpus, none of the four plugin interfaces.
@@ -215,7 +215,7 @@ make cyberpunk-rust-test                                          # cargo test -
 make cyberpunk-rust-lint                                          # cargo fmt --check, cargo clippy -D warnings
 # Its HTTP contract (E11/1.5): the form in native/core/CONTRACT.md, Cyberpunk's content in
 # src/Plugin/CyberpunkTCG/document/engine/http.md; POST /cyberpunk_tcg/{advance,answer,legal-actions,play} answer
-# `501 not_migrated` as long as the route's rules are not ported
+# `200` for a state whose rule is ported (so far the setup's d20 throw and `first_or_second`), `501 not_migrated` otherwise
 docker compose exec php curl -s http://engine:8080/health
 # Its seeded chance reproduced in Rust (E11/1.3): the tracked test vector, drawn by PHP and replayed by `cargo test`
 php bin/console cyberpunk:chance:vector --check                   # native/cyberpunk/tests/chance-vector.json; its header names the PHP version

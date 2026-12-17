@@ -115,6 +115,9 @@ de la mise en place à la victoire.
   [la fiche](../../../docs/tasks/cyberpunk/E11-moteur-rust/2.3-les-offres-et-le-verdict-d-une-action.md#livree).
 - **Son paiement est porté en Rust**, une fonction pure que rien n'appelle encore, prouvée sur chaque paiement des
   parties : `make cyberpunk-rust-pay-check` — [la fiche](../../../docs/tasks/cyberpunk/E11-moteur-rust/2.4-le-paiement.md#livree).
+- **Sa mise en place commence en Rust** : le jet des d20, l'offre de `first_or_second` et ses réponses, servis par
+  l'arbitre (`native/cyberpunk/src/referee/`), chaque autre état restant `501` —
+  [la fiche](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.1-la-mise-en-place-qui-commence.md#livree).
 - **Le moteur lit un deck sans base** : le port du corpus imprimé servi par `Cards/cards.json`, une liste lue en trois
   Legends et un main deck tenus à 7.3, et l'état d'origine d'une partie — [le deck d'une
   partie](document/engine/README.md#le-deck).
