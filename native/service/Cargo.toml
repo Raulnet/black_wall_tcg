@@ -1,0 +1,14 @@
+# L'exécutable `engine` : il enregistre les moteurs puis démarre le serveur du core. Seule place qui nomme un jeu.
+[package]
+name = "engine-service"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "engine"
+path = "src/main.rs"
+
+[dependencies]
+engine-core.workspace = true
+engine-cyberpunk.workspace = true

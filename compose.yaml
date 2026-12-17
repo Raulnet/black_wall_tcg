@@ -83,6 +83,39 @@ services:
       timeout: 5s
       retries: 5
 
+  # Le moteur natif en Rust (cyberpunk E11/1.1, ADR 0812, 0815, 0818) : un service HTTP à côté du PHP, compilé par
+  # sa propre image (`native/Dockerfile`, étage `runtime`), qui ne garde que l'exécutable. Aucun port publié : son seul
+  # client est le PHP, qui le joint sur ce réseau à `http://engine:8080` ; un worktree d'agent ne heurte donc aucun
+  # port de la pile principale. `init: true` lui donne un PID 1 qui transmet l'arrêt (`docker compose stop`).
+  engine:
+    build:
+      context: native
+      target: runtime
+    init: true
+    environment:
+      ENGINE_ADDR: "0.0.0.0:8080"
+
+  # L'outillage Rust — outillage, jamais un service du site, comme `node` : `profiles: [rust]` fait que seul
+  # `docker compose run --rm cargo …` l'atteint, par les cibles `cyberpunk-rust-*` du Makefile. Les sources sont
+  # montées, les paquets téléchargés et `target/` vivent dans deux volumes nommés : le dépôt ne reçoit rien, et une
+  # seconde compilation ne télécharge plus rien. `user:` pour la raison du service `node` : un fichier que cargo
+  # écrirait dans l'arbre monté (`Cargo.lock`) arrive à l'uid de l'hôte, jamais root:root.
+  cargo:
+    build:
+      context: native
+      target: toolchain
+    profiles: [rust]
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    working_dir: /native
+    volumes:
+      - ./native:/native
+      - cargo_registry:/usr/local/cargo/registry
+      - cargo_target:/target
+    environment:
+      HOME: /tmp
+
 volumes:
   db_data:
   js_node_modules:
+  cargo_registry:
+  cargo_target:

@@ -1,0 +1,4 @@
+# Ce que la compilation produit : l'image recompile, elle ne copie jamais un exécutable (ADR 0815).
+target/
+Dockerfile
+.dockerignore

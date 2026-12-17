@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails onepiece-game-create onepiece-cards-import onepiece-decks-import cyberpunk-game-create cyberpunk-decks-import cyberpunk-game-init cyberpunk-game-measure cyberpunk-game-measure-check cyberpunk-cards-fetch cyberpunk-cards-import cyberpunk-ast-census cyberpunk-keywords-discover cyberpunk-ast-generate cyberpunk-ast-report cyberpunk-ast-coverage cyberpunk-ast-coverage-check cyberpunk-engine-coverage cyberpunk-engine-coverage-check rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-memory test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-index deck-index-check deck-analyse deck-baseline deck-position kpi-coverage scenario-agreement effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover onepiece-keywords-discover onepiece-keywords-long-forms onepiece-ast-census onepiece-ast-generate onepiece-ast-report onepiece-ast-coverage onepiece-ast-coverage-check onepiece-ast-ledger onepiece-ast-verify onepiece-index-build onepiece-interactions-report onepiece-faq-fetch onepiece-faq onepiece-game-draft onepiece-game-skipped onepiece-draft-measure onepiece-engine-coverage onepiece-step-closure keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full js-e2e-onepiece js-e2e-cyberpunk e2e-server e2e-server-stop onepiece-human-closure
+.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails onepiece-game-create onepiece-cards-import onepiece-decks-import cyberpunk-game-create cyberpunk-decks-import cyberpunk-game-init cyberpunk-game-measure cyberpunk-game-measure-check cyberpunk-rust-build cyberpunk-rust-test cyberpunk-rust-lint cyberpunk-cards-fetch cyberpunk-cards-import cyberpunk-ast-census cyberpunk-keywords-discover cyberpunk-ast-generate cyberpunk-ast-report cyberpunk-ast-coverage cyberpunk-ast-coverage-check cyberpunk-engine-coverage cyberpunk-engine-coverage-check rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-memory test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-index deck-index-check deck-analyse deck-baseline deck-position kpi-coverage scenario-agreement effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover onepiece-keywords-discover onepiece-keywords-long-forms onepiece-ast-census onepiece-ast-generate onepiece-ast-report onepiece-ast-coverage onepiece-ast-coverage-check onepiece-ast-ledger onepiece-ast-verify onepiece-index-build onepiece-interactions-report onepiece-faq-fetch onepiece-faq onepiece-game-draft onepiece-game-skipped onepiece-draft-measure onepiece-engine-coverage onepiece-step-closure keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full js-e2e-onepiece js-e2e-cyberpunk e2e-server e2e-server-stop onepiece-human-closure
 
 GAME ?= riftbound
 # Les quatre domaines de `phpunit.dist.xml`, listés ici parce que `test-suites-check` les
@@ -143,6 +143,26 @@ cyberpunk-game-measure: ## Measure the Cyberpunk setup on every ordered pair of 
 ## cyberpunk-game-measure-check: le garde — échoue quand le moteur ne donne plus le rapport suivi (E8/5.1)
 cyberpunk-game-measure-check: ## Fail when the tracked Cyberpunk setup measure no longer matches the engine
 	docker compose exec php php bin/console cyberpunk:game:measure --check
+
+## cyberpunk-rust-build: L'image du moteur Rust (`native/`, cyberpunk E11/1.1) : compile l'exécutable `engine`
+# Le service `engine` de compose.yaml, construit par `native/Dockerfile` (compilation puis l'exécutable seul) ; la
+# première fois télécharge l'image de Rust et les paquets de crates.io (ADR 0872), ensuite rien. `make start` le
+# construit aussi ; `docker compose up -d engine` le (re)démarre.
+cyberpunk-rust-build: ## Build the Rust engine image (native/), the `engine` service
+	docker compose build engine
+
+# Cargo ne tourne que dans le conteneur `cargo` (profil `rust`, jamais démarré par `make start`), à l'uid de l'hôte.
+# `--locked` : `Cargo.lock` est suivi, et une compilation qui voudrait le réécrire échoue au lieu de le changer.
+RUST_RUN := HOST_UID=$(shell id -u) HOST_GID=$(shell id -g) docker compose run --rm -T cargo
+
+## cyberpunk-rust-test: Les tests du workspace Rust (core et moteurs), `cargo test` dans le conteneur
+cyberpunk-rust-test: ## Run the Rust workspace tests (core and engines) in the cargo container
+	$(RUST_RUN) cargo test --workspace --locked
+
+## cyberpunk-rust-lint: Le formatage (`cargo fmt --check`) et l'analyse statique (`cargo clippy -D warnings`)
+cyberpunk-rust-lint: ## Fail on unformatted Rust code or any clippy warning, in the cargo container
+	$(RUST_RUN) cargo fmt --all --check
+	$(RUST_RUN) cargo clippy --workspace --all-targets --locked -- -D warnings
 
 ## cyberpunk-cards-fetch: The Cyberpunk TCG card list → the tracked corpus, through the API cache (cyberpunk E1/1.1)
 # Cache first (ADR 0506): the gitignored `var/cyberpunk/cardlist-cache/*.json` answers, no request, same corpus byte

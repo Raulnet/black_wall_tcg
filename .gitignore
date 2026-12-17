@@ -77,3 +77,7 @@ src/Plugin/Riftbound/document/tmp/
 docs/books/mathematics-of-winning-positions/document/*
 !docs/books/mathematics-of-winning-positions/document/BOOK_INDEX.md
 
+
+# Ce que cargo produit sous le workspace Rust (cyberpunk E11/1.1, ADR 0815) — normalement dans le volume `cargo_target`,
+# ignoré ici pour qu'une compilation lancée autrement ne le fasse jamais suivre. `native/Cargo.lock` est SUIVI.
+/native/target/

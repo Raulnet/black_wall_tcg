@@ -23,3 +23,6 @@ node_modules/
 
 # Images de cartes (611 Mo) — servies par le volume, jamais lues au build
 public/images/
+
+# Le workspace Rust a sa propre image (`native/Dockerfile`) ; ce qu'il compile n'a rien à faire dans celle du PHP
+/native/target/

@@ -1,0 +1,11 @@
+# Le core du moteur natif : le trait `GameEngine`, le registre par slug, le serveur HTTP. Il ne nomme aucun jeu.
+# Le nom `engine-core` et non `core` : `core` est déjà le nom de la bibliothèque de base de Rust.
+[package]
+name = "engine-core"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde_json.workspace = true
+tiny_http.workspace = true
