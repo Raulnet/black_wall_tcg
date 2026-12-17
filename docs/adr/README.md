@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**796 ADR.**
+**800 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -802,3 +802,7 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0870](0870-les-questions-de-forme-des-fiches-5-du-plateau-cyberpunk-suivent-la-recommandation-de-fable.md) | 2026-12-16 | acceptée | Les questions de forme des fiches 5.* du plateau Cyberpunk suivent la recommandation de Fable |
 | [0871](0871-un-rouge-riftbound-de-la-suite-complete-ne-retient-pas-une-fermeture-cyberpunk.md) | 2026-12-16 | acceptée | Un rouge Riftbound de la suite complète ne retient pas une fermeture Cyberpunk |
 | [0872](0872-les-telechargements-de-rust-sont-autorises-pour-toute-e11.md) | 2026-12-16 | acceptée | Les téléchargements de Rust sont autorisés pour toute E11 |
+| [0873](0873-les-choix-techniques-d-e11-sont-tranches-par-fable-et-consignes.md) | 2026-12-17 | acceptée | Les choix techniques d'E11 sont tranchés par Fable et consignés |
+| [0874](0874-fable-corrige-au-fil-de-l-eau-les-phrases-de-claude-md-et-des-agent-qu-une-livraison-rend-fausses.md) | 2026-12-17 | acceptée | Fable corrige au fil de l'eau les phrases de `CLAUDE.md` et des `.agent/` qu'une livraison rend fausses |
+| [0875](0875-un-agent-peut-lancer-make-js-install-dans-son-worktree.md) | 2026-12-17 | acceptée | Un agent peut lancer `make js-install` dans son worktree |
+| [0876](0876-make-db-est-rejoue-une-fois-sur-la-base-de-dev-pour-la-neuvieme-liste.md) | 2026-12-17 | acceptée | `make db` est rejoué une fois sur la base de dev pour la neuvième liste |
