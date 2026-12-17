@@ -21,6 +21,15 @@ Aucun `CLAUDE.md` n'importe ce fichier.
 
 Une entrée par session, datée, dix lignes au plus, la plus récente en haut.
 
+### 2026-12-17 (soir) — cyberpunk : E9 fermée, E11 dans sa vague 3
+
+- **`main` à `c7bc92bed`**, rien de poussé. E9 **63/63**. E11 : vagues 0, 1 et 2 complètes (2.2.1 et 2.2.2 insérées : deux corrections du moteur PHP, ADR 0878, 0879, 0880), vague 3 à 3.1 et 3.2 ; la 3.3 (le début du tour) est lancée.
+- **Le Rust sert la mise en place entière** : registre de parité 11 lignes migrées, 94 non migrées, 898 requêtes comparées à l'octet, 0 écart ; deux parties déclarées dans le harnais (`go_second` après une égalité, un mulligan par siège).
+- **Moteur PHP** : contrat d'état 1.15 (le fight retenu dans la marque d'un perdant) ; 0 état des 81 parties ne rompt un invariant (76 avant la 2.2.1) ; suites 12 047.
+- **Règles de travail de la session** : ADR 0873 (Fable tranche la technique d'E11), 0874 (Fable corrige les phrases de `CLAUDE.md` qu'un merge rend fausses), 0875, 0876, 0877 ; `git push` refusé par réglage ; purge Docker et `dev.log` à chaque merge.
+- **À savoir** : `js-e2e-cyberpunk` ne se joue pas pendant un rejeu de parité (la partie complète a dépassé son délai sous charge, verte seule en 5,3 min) ; rebaser une fiche Rust après une montée du contrat d'état demande d'aligner les attentes de version des tests.
+- **Ouvert, noté** : vol de Gig remplacé sans attaque (le moteur lève, aucune carte ne le produit) ; aucun `422` rejoué par le harnais ; le Rust plus souple que le PHP sur une déclaration mal formée hors du tour 0 ; `src/Plugin/CyberpunkTCG/Native/` contre `Service/Native/` ; `effect.text` non peint quand la source est cachée (reste de la 5.44) ; E12 à cadrer.
+
 ### 2026-12-17 — cyberpunk : le palier B fermé, E9 à une fiche de sa fin, E11 ouverte
 
 - **`main` après `2c19077b3`**, rien de poussé. E9 **61/62** : 5.18 (la partie entière à l'écran, Hanako Control contre Relic Smasher, graine 16, 37 gestes) et 5.42 (plus aucun identifiant brut montré : les noms sont servis par `CyberpunkDesignationNames`) fusionnées ; reste la 5.43 (la source d'un effet partie en zone cachée, masquée partout), en cours.
