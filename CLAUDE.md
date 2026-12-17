@@ -47,9 +47,10 @@ is the only one a decision chain plays. One Piece Card Game has its rulebook and
 its deck lists with their legality checklist and their analysis, all loaded by `make db`, and a PHP engine
 (`src/Plugin/CyberpunkTCG/Game/`) that plays a game CPU against CPU from the setup to the win under the named
 policy `baseline` ([its roadmap](docs/tasks/cyberpunk/ROADMAP.md),
-[its engine](docs/tasks/cyberpunk/E8-moteur/README.md)). **That PHP engine is the only Cyberpunk engine**: nothing
-may be measured or labelled `native` until its Rust port ([E11](docs/tasks/cyberpunk/E11-moteur-rust/README.md)) proves
-parity.
+[its engine](docs/tasks/cyberpunk/E8-moteur/README.md)). **That PHP engine is the only one that plays**:
+`native/` is the Rust workspace of [E11](docs/tasks/cyberpunk/E11-moteur-rust/README.md) (a core that routes a request to
+the engine of the named game, and `cyberpunk/`, which ports no rule yet), and nothing is measured or labelled `native`
+on it before its parity harness.
 Magic exists as a **rulebook only** — `src/Plugin/Magic/` holds a `document/` folder and a thirty-line
 import command, nothing else: no card entity, no corpus, none of the four plugin interfaces.
 That is enough to give it a `game` row and a navigable rulebook, and it is deliberately the
@@ -207,6 +208,11 @@ php bin/console cyberpunk:game:measure --format=table              # --write rew
 make cyberpunk-game-measure ARGS="--format=table"
 make cyberpunk-game-measure-check
 make cyberpunk-engine-coverage    # its engine register, per card line and per Set (resources/engine-coverage/), -check
+# Its Rust engine (E11), compiled by its own image (native/Dockerfile), never on the host: the `engine` service of
+# compose.yaml answers on http://engine:8080 inside the network (GET /health), cargo runs in the `cargo` container
+make cyberpunk-rust-build                                         # the engine image; `make start` builds it too
+make cyberpunk-rust-test                                          # cargo test --workspace --locked
+make cyberpunk-rust-lint                                          # cargo fmt --check, cargo clippy -D warnings
 # Its English card text, counted family by family (cyberpunk E2/0.1): the tracked corpus and the rulebook read, no
 # database, no network; its output is `src/Plugin/CyberpunkTCG/document/ast/census.md`
 php bin/console cyberpunk:ast:census --family=verbs --limit=0     # --format=table|json|markdown, --output, --top
