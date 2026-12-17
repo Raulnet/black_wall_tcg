@@ -19,6 +19,7 @@ use App\Plugin\CyberpunkTCG\Game\Request\Offer;
 use App\Plugin\CyberpunkTCG\Game\Setup\SetupAnswers;
 use App\Plugin\CyberpunkTCG\Game\Setup\SetupSteps;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
+use App\Plugin\CyberpunkTCG\Game\Turn\AttackReading;
 use App\Plugin\CyberpunkTCG\Game\Turn\TurnAnswers;
 use App\Plugin\CyberpunkTCG\Game\Turn\TurnSteps;
 
@@ -59,7 +60,8 @@ use App\Plugin\CyberpunkTCG\Game\Turn\TurnSteps;
  *
  * **Every step and every answer leaves the effects with a duration kept** (E8/2.15,
  * [`Lasting::kept()`](../Effect/Lasting.php#une-piece-partie)): a card that has left the field and the Legends area is
- * no longer named by them — this loop is the one place every move crosses.
+ * no longer named by them — this loop is the one place every move crosses. **An attack whose attacker or defending
+ * Unit has left the field ends there too** (9.13, E11/2.2.2), whatever its step.
  */
 final readonly class Referee implements FactApplier
 {
@@ -105,7 +107,7 @@ final readonly class Referee implements FactApplier
         return null === $step ? null : new StepTaken(
             $step->step,
             $step->seat,
-            Lasting::kept($step->state),
+            self::kept($step->state),
             $step->revealed,
             $step->draws,
             $step->skipped,
@@ -151,11 +153,22 @@ final readonly class Referee implements FactApplier
         if ($kind->isEffect()) {
             $effects = $this->effects ?? throw new \LogicException('An effect request is answered by the executor.');
 
-            return new Answer($verdict, $fact, Lasting::kept($effects->answer($state, $fact, $offer->ask)));
+            return new Answer($verdict, $fact, self::kept($effects->answer($state, $fact, $offer->ask)));
         }
         $played = $this->answers->consequence($state, $fact);
 
-        return new Answer($verdict, $fact, Lasting::kept($played->state), $played->paid, $played->skipped);
+        return new Answer($verdict, $fact, self::kept($played->state), $played->paid, $played->skipped);
+    }
+
+    /**
+     * What every step and every answer leaves behind, this loop being the one place every move crosses: an attack
+     * whose attacker or defending Unit has left the field ends at once (9.13,
+     * [`AttackReading::left()`](../Turn/AttackReading.php#la-fin-anticipee), E11/2.2.2), then the effects with a
+     * duration are kept (E8/2.15).
+     */
+    private static function kept(GameState $state): GameState
+    {
+        return Lasting::kept(AttackReading::left($state));
     }
 
     public function apply(GameState $state, Fact $fact): GameState

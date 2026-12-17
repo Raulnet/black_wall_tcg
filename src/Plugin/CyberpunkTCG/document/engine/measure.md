@@ -145,7 +145,7 @@ Les réponses écrites d'avance, pour traverser le mulligan et le second joueur 
 
 Les mêmes paires et les mêmes graines que la mise en place ([`SetupCampaign`](../../Game/Measure/SetupCampaign.php#les-parties)), puis `baseline` contre `baseline` jusqu'à une fin, les effets que le moteur exécute résolus, les autres sautés (ADR 0692). Ce que chaque colonne compte : [`GameRun`](../../Game/Measure/GameRun.php#les-mesures) ; le rejeu à l'octet et la borne de 200 tours : [`GameMeasure`](../../Game/Measure/GameMeasure.php#le-rejeu).
 
-**Parties : 81, toutes finies. Rejeu à l'octet : 81 sur 81.** Empreinte : `a1f03999332c1a8ad13cde6c7831df2fec8d2203950a0362125097cac1dcc802`.
+**Parties : 81, toutes finies. Rejeu à l'octet : 81 sur 81.** Empreinte : `a3c0f8cad63c340acba61f47f83a3b114b73291c80d49204afc3203a99213e0c`.
 
 <a id="issues"></a>
 ## Les issues
@@ -347,7 +347,7 @@ Les effets résolus jusqu'au bout (E8/2.12, le pas `finish_effect`) : **2122**, 
 | `ideal_blue_mono` | `hanako_control` | 19 | 1 | 0 | `overtime` | 14 | 231 | 481 | 30 | 0 | 0 | 11 508 | `9a48a963e35a` | oui |
 | `ideal_blue_mono` | `ideal_blue_mono` | 20 | 0 | 0 | `seven_gigs` | 13 | 166 | 315 | 21 | 0 | 0 | 11 820 | `5cdf18d45591` | oui |
 | `ideal_blue_mono` | `ola_rrg` | 21 | 0 | 1 | `overtime` | 14 | 161 | 304 | 19 | 0 | 0 | 11 411 | `1486444c3c66` | oui |
-| `ideal_blue_mono` | `ola_rrg_jackie` | 22 | 1 | 0 | `seven_gigs` | 10 | 73 | 161 | 5 | 2 | 0 | 11 362 | `3a349ee90fe4` | oui |
+| `ideal_blue_mono` | `ola_rrg_jackie` | 22 | 1 | 0 | `seven_gigs` | 10 | 73 | 161 | 5 | 2 | 0 | 11 362 | `7ae8459c3bb1` | oui |
 | `ideal_blue_mono` | `ola_rry` | 23 | 0 | 1 | `seven_gigs` | 14 | 151 | 310 | 17 | 0 | 0 | 11 398 | `ba357a0dc32e` | oui |
 | `ideal_blue_mono` | `rare_totem_s_yyr` | 24 | 0 | 1 | `overtime` | 14 | 228 | 470 | 22 | 0 | 0 | 11 497 | `9b1b57fd5b7d` | oui |
 | `ideal_blue_mono` | `relic_smasher` | 25 | 0 | 0 | `overtime` | 15 | 175 | 348 | 19 | 0 | 0 | 11 912 | `9bbdc239601c` | oui |
@@ -374,7 +374,7 @@ Les effets résolus jusqu'au bout (E8/2.12, le pas `finish_effect`) : **2122**, 
 | `ola_rry` | `hanako_control` | 46 | 0 | 0 | `seven_gigs` | 11 | 95 | 196 | 8 | 0 | 0 | 10 907 | `c93005caefe4` | oui |
 | `ola_rry` | `ideal_blue_mono` | 47 | 1 | 0 | `overtime` | 14 | 210 | 403 | 29 | 0 | 0 | 11 398 | `9eb052056ed4` | oui |
 | `ola_rry` | `ola_rrg` | 48 | 0 | 0 | `overtime` | 15 | 165 | 316 | 21 | 0 | 0 | 10 975 | `de253f055202` | oui |
-| `ola_rry` | `ola_rrg_jackie` | 49 | 1 | 1 | `seven_gigs` | 11 | 89 | 189 | 7 | 2 | 0 | 10 950 | `b1ef81cb9f43` | oui |
+| `ola_rry` | `ola_rrg_jackie` | 49 | 1 | 1 | `seven_gigs` | 11 | 89 | 189 | 7 | 2 | 0 | 10 950 | `96ea2cc81312` | oui |
 | `ola_rry` | `ola_rry` | 50 | 0 | 1 | `overtime` | 14 | 165 | 312 | 27 | 0 | 0 | 10 970 | `909a9687148d` | oui |
 | `ola_rry` | `rare_totem_s_yyr` | 51 | 0 | 0 | `seven_gigs` | 13 | 110 | 231 | 11 | 0 | 0 | 11 072 | `28531a2f71a3` | oui |
 | `ola_rry` | `relic_smasher` | 52 | 0 | 0 | `overtime` | 15 | 167 | 358 | 13 | 0 | 0 | 11 244 | `e6c77db69dd3` | oui |

@@ -45,8 +45,16 @@ final readonly class AttackSteps
         $this->steal = new Steal($reading, $triggering, $replacing);
     }
 
+    /**
+     * The next step of the attack — or, the attack ended while a loser of its fight still waits for its replacement
+     * (9.13, E11/2.2.2), [the remainder of that fight](Fight.php#le-reste).
+     */
     public function next(GameState $state): StepTaken
     {
+        if (null === $state->attack) {
+            return $this->fight->remainder($state);
+        }
+
         return match (AttackReading::of($state)->step) {
             AttackStep::Declare => self::openReactStep($state),
             AttackStep::Fight => $this->fight->step($state),
@@ -59,7 +67,9 @@ final readonly class AttackSteps
      * 9.6, 9.7: the {ATTACK} effects resolved (the steps of the effects come first, 10.11.1, 11.25.2.2), the attack
      * goes on — the defending player is asked to react. **9.6**: once they are resolved, if the attacker or the
      * defending Unit is no longer in the field — an {ATTACK} that bottom-decks a rival Unit, E8/2.14 —, the attack
-     * ends instead (9.21 → 9.24), the step serving `revealed.ended`.
+     * ends instead (9.21 → 9.24), the step serving `revealed.ended`. Played by the referee, the attack has already
+     * ended at the state the piece left ([`AttackReading::left()`](AttackReading.php#la-fin-anticipee), E11/2.2.2):
+     * this check answers only a state handed to these steps without the loop.
      */
     private static function openReactStep(GameState $state): StepTaken
     {

@@ -62,9 +62,11 @@ final readonly class TurnSteps
 
         return match ($state->phase) {
             Phase::Start => $this->start->next($state),
-            Phase::Main => null === $state->attack ? null : ($this->attack ?? throw new \LogicException(
-                'The steps of an attack read power: this referee has no reader of the cards.',
-            ))->next($state),
+            Phase::Main => null === $state->attack && [] === $state->effects->replaced ? null : (
+                $this->attack ?? throw new \LogicException(
+                    'The steps of an attack read power: this referee has no reader of the cards.',
+                )
+            )->next($state),
             Phase::End => $this->end->next($state),
             null => null,
         };

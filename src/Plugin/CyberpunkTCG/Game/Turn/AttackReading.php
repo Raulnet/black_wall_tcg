@@ -147,6 +147,28 @@ final readonly class AttackReading
         return $state->withAttack(null)->withRequest(new PendingRequest($active, RequestKind::MainPhase));
     }
 
+    /**
+     * <a id="la-fin-anticipee"></a>
+     * 9.13, 9.21.1, 9.21.2, E11/2.2.2 (ADR 0879): « If at any point the attacker or the defending Unit is no longer in
+     * the field area, the attack ends » — at the state the piece left, whatever the step of the attack, the request
+     * open left as it is: an effect resolving finishes (9.22.2), the pending ones resolve (9.23), and the Main Phase
+     * request opens once nothing is left (`resume_main_phase`, 9.24). A loser of the fight still waiting for its
+     * replacement is defeated without the attack (11.4.2.3.1, FAQ A164, [`Fight::remainder()`](Fight.php#le-reste)).
+     * The state of any other attack, or of none, comes back unchanged.
+     */
+    public static function left(GameState $state): GameState
+    {
+        $attack = $state->attack;
+        if (null === $attack || null === $state->activeSeat) {
+            return $state;
+        }
+        $active = $state->activeSeat;
+        $gone = ZoneKind::Field !== $state->seat($active)->zoneOf($attack->attacker)
+            || (null !== $attack->target && ZoneKind::Field !== $state->seat(1 - $active)->zoneOf($attack->target));
+
+        return $gone ? $state->withAttack(null) : $state;
+    }
+
     private function prints(CardInstance $card, Trigger $trigger): bool
     {
         return $this->cards->characteristics($card->card)->prints($trigger);

@@ -153,6 +153,9 @@ final readonly class EffectEngine
                 $state->withRequest(new PendingRequest(1 - $seat, RequestKind::React)),
             ) : null; // 9.6, 9.17: the attack goes on, or ends, by its own steps
         }
+        if ([] !== $state->effects->replaced) {
+            return null; // E11/2.2.2, 9.13: the attack ended, a loser of its fight still waits — the fight's remainder
+        }
 
         return new StepTaken(
             EffectStep::ResumeMainPhase,

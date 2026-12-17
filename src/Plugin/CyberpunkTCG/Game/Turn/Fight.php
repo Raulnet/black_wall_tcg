@@ -221,6 +221,37 @@ final readonly class Fight
     }
 
     /**
+     * <a id="le-reste"></a>
+     * E11/2.2.2, 9.13, 9.22.2: the attack ended — its attacker or its defending Unit left the field
+     * ([`AttackReading::left()`](AttackReading.php#la-fin-anticipee)) — while a loser of its fight still waited for a
+     * replacement. That loser is still defeated by the opposing Unit, gone or not (11.4.2.3.1, FAQ A164), and resumes
+     * [as the fight would](#reprise), the losers read from the marks of their defeat: the next replacement opens, or
+     * every one decided, those not replaced are defeated. A loser that has left the field since is not defeated, and
+     * its mark is cleared. A Gig waiting for its replacement has no remainder written: no line of the corpus moves the
+     * attacker while a steal is replaced, and no rule says whether the Gigs are then stolen.
+     */
+    public function remainder(GameState $state): StepTaken
+    {
+        $fighters = [];
+        foreach ($state->effects->replaced as $mark) {
+            if ('defeat' !== $mark->verb) {
+                throw new \LogicException('A steal waits for its replacement, its attack ended: no rule read (9.22).');
+            }
+            array_push($fighters, ...$mark->cards);
+        }
+        $waiting = self::waiting($state, array_values(array_unique($fighters)));
+        if ([] !== $waiting) {
+            return $this->resumed($state, $waiting);
+        }
+        $cleared = $state->withEffects($state->effects->withReplaced([]));
+
+        return new StepTaken(TurnStep::Fight, (int) $state->activeSeat, AttackReading::ended($cleared), [
+            'defeated' => [],
+            'replaced' => [],
+        ]);
+    }
+
+    /**
      * The losers a fight left waiting for a replacement (E8/2.21): a mark names their defeat, and they still lie on
      * the field.
      *
