@@ -221,6 +221,10 @@ make cyberpunk-chance-vector                                      # rewrites it;
 php bin/console cyberpunk:state:export
 make cyberpunk-state-export
 make cyberpunk-rust-state-check                                   # the export, then the Rust check; non-zero on the first difference
+# The cards its Rust engine reads (E11/1.4): a tracked export of each card's CardAst and printed fields
+# (native/cyberpunk/data/cards.json) and what the PHP engine reads of them; the check replays both sides
+php bin/console cyberpunk:cards:native --check                    # without --check, rewrites the two tracked files
+make cyberpunk-cards-native                                       # make cyberpunk-cards-native-check is its guard
 # Its English card text, counted family by family (cyberpunk E2/0.1): the tracked corpus and the rulebook read, no
 # database, no network; its output is `src/Plugin/CyberpunkTCG/document/ast/census.md`
 php bin/console cyberpunk:ast:census --family=verbs --limit=0     # --format=table|json|markdown, --output, --top
@@ -406,7 +410,7 @@ make game-measure
 make test                      # les quatre suites, un processus chacune ; un bilan par suite, sortie non nulle si l'une est rouge (ADR 0833)
 make test ARGS=tests/Plugin/Riftbound/Command/RiftboundDiscoverKeywordsCommandTest.php
 make test SUITE=engine         # un seul domaine : engine | cardast | deck | core
-make test-suites-check         # chaque test dans exactement une suite (12 015 = 5016+509+936+5554)
+make test-suites-check         # chaque test dans exactement une suite (12 019 = 5016+509+936+5558)
 make db-test                   # rebuild the test database (schema + fixtures + cards)
 
 # Les tests JAVASCRIPT — voir docs/tasks/task-17-conteneur-js-playwright.md

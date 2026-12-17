@@ -96,6 +96,9 @@ de la mise en place à la victoire.
 - **Son contrat d'état se relit en Rust à l'octet** : `cyberpunk:state:export` exporte chaque état des parties mesurées
   et des fixtures, `make cyberpunk-rust-state-check` les relit et les réécrit —
   [la fiche](../../../docs/tasks/cyberpunk/E11-moteur-rust/1.2-le-contrat-d-etat-le-json-relu-et-reecrit-a-l-octet.md#livree).
+- **Ses cartes sont lues en Rust** : un export suivi de leurs CardAst et de leurs champs imprimés, que
+  `cyberpunk:cards:native --check` garde —
+  [la fiche](../../../docs/tasks/cyberpunk/E11-moteur-rust/1.4-le-contrat-des-cartes-les-cardast-et-les-caracteristiques-lus.md#livree).
 - **Le moteur lit un deck sans base** : le port du corpus imprimé servi par `Cards/cards.json`, une liste lue en trois
   Legends et un main deck tenus à 7.3, et l'état d'origine d'une partie — [le deck d'une
   partie](document/engine/README.md#le-deck).
