@@ -7,6 +7,7 @@
 
 pub mod cards;
 pub mod chance;
+pub mod fact;
 pub mod routes;
 pub mod state;
 

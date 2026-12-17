@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Plugin\CyberpunkTCG\Command;
 
 use App\Plugin\CyberpunkTCG\Game\Card\AbilityCharacteristics;
+use App\Plugin\CyberpunkTCG\Game\Deck\GameDeck;
 use App\Plugin\CyberpunkTCG\Game\Deck\GameDeckReader;
 use App\Plugin\CyberpunkTCG\Game\Engine\Referee;
+use App\Plugin\CyberpunkTCG\Game\Fact\FactLog;
 use App\Plugin\CyberpunkTCG\Game\Measure\GameMeasure;
 use App\Plugin\CyberpunkTCG\Game\Measure\SetupCampaign;
 use App\Plugin\CyberpunkTCG\Game\Measure\SetupReport;
@@ -15,6 +17,7 @@ use App\Plugin\CyberpunkTCG\Game\Setup\GameOrigin;
 use App\Plugin\CyberpunkTCG\Game\State\GameResult;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\GameStateVersion;
+use App\Plugin\CyberpunkTCG\Service\Native\NativeFacts;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -39,6 +42,8 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * `tests/js/e2e/fixtures/cyberpunk-*.json` read back by `GameStateVersion::read()` under its own version and written
  * again; `manifest.json`, the contract version, and for each file its count of states and the SHA-256 of its bytes.
  * The same engine, the same corpus and the same lists give the same bytes: two exports compare by their manifest.
+ * Beside them, without touching them, `facts/` and `facts.json`: the fact log of each of these games (cyberpunk
+ * E11/2.1, [`NativeFacts`](../Service/Native/NativeFacts.php#le-corpus-des-faits)).
  *
  * <a id="la-preuve"></a>
  * **It proves it exports the measured games**: the loop is `GameMeasure`'s (no database, no network, the code of
@@ -55,6 +60,9 @@ final class CyberpunkStateExportCommand extends Command
     public const string OUTPUT = 'var/cyberpunk/state-corpus';
     private const string FIXTURES = 'tests/js/e2e/fixtures';
 
+    /** @var list<array{path: string, facts: int, byOption: array<string, int>, sha256: string}> */
+    private array $facts = [];
+
     public function __construct(private readonly string $projectDir)
     {
         parent::__construct();
@@ -69,15 +77,25 @@ final class CyberpunkStateExportCommand extends Command
     {
         $io = new SymfonyStyle($input, $output);
         $dir = $this->projectDir . '/' . trim((string) $input->getOption('output'), '/');
-        foreach (['games', 'fixtures'] as $group) {
-            array_map('unlink', glob($dir . '/' . $group . '/*.jsonl') ?: []);
+        foreach (['games', 'fixtures', NativeFacts::DIR . '/games', NativeFacts::DIR . '/fixtures'] as $group) {
+            array_map('unlink', glob($dir . '/' . $group . '/*.json*') ?: []);
             if (!is_dir($dir . '/' . $group)) {
                 mkdir($dir . '/' . $group, 0o775, true);
             }
         }
+        $this->facts = [];
         $files = [...$this->games($dir, $io), ...$this->fixtures($dir, $io)];
         $manifest = ['version' => GameStateVersion::CURRENT, 'files' => $files];
         file_put_contents($dir . '/manifest.json', json_encode($manifest, \JSON_PRETTY_PRINT | \JSON_THROW_ON_ERROR));
+        file_put_contents(
+            $dir . '/' . NativeFacts::MANIFEST,
+            json_encode(NativeFacts::manifest($this->facts), \JSON_PRETTY_PRINT | \JSON_THROW_ON_ERROR),
+        );
+        $io->writeln(sprintf(
+            '%d journaux de faits, %d faits',
+            count($this->facts),
+            array_sum(array_column($this->facts, 'facts')),
+        ));
         $states = array_sum(array_column($files, 'states'));
         $failures = array_filter(array_column($files, 'failure'));
         $io->writeln(sprintf(
@@ -116,8 +134,9 @@ final class CyberpunkStateExportCommand extends Command
                 $seed = count($slugs) * $i + $j;
                 $origin = GameOrigin::of($decks[$first], $decks[$second], $seed);
                 $referee = Referee::for($origin, null, $cards, $cards->abilities());
-                [$lines, $fingerprint] = self::play($referee, $origin, sprintf('%s contre %s', $first, $second));
+                [$lines, $fingerprint, $log] = self::play($referee, $origin, sprintf('%s contre %s', $first, $second));
                 $path = sprintf('games/%02d-%s-%s.jsonl', count($files), $first, $second);
+                $this->facts[] = NativeFacts::write($dir, substr($path, 0, -1), $log);
                 $key = $first . '|' . $second . '|' . $seed;
                 $failure = str_starts_with($fingerprint, $published[$key] ?? '-') ? null : sprintf(
                     '%s : empreinte %s, le rapport suivi publie %s',
@@ -136,11 +155,14 @@ final class CyberpunkStateExportCommand extends Command
     /**
      * The game played as `GameMeasure::play()` plays it, every state kept.
      *
-     * @return array{0: list<string>, 1: string} the states, one JSON each, and the fingerprint of the trace
+     * @return array{0: list<string>, 1: string, 2: FactLog} the states, one JSON each, the fingerprint of the trace and
+     *                                                     the facts since the origin
      */
     private static function play(Referee $referee, GameState $state, string $pair): array
     {
         $hash = hash_init('sha256');
+        $origin = $state;
+        $facts = [];
         $lines = [self::json($state->toArray())];
         hash_update($hash, $lines[0]);
         while (!$state->result instanceof GameResult) {
@@ -156,6 +178,7 @@ final class CyberpunkStateExportCommand extends Command
                 $actionId = CpuBehaviour::Baseline->profile()->answer($offer)->actionId;
                 $answer = $referee->answer($state, $offer->request->seat, $actionId);
                 $fact = $answer->fact ?? throw new \LogicException($pair . ' : baseline a répondu hors de son offre.');
+                $facts[] = $fact;
                 $state = $answer->state;
                 $trace = ['fact' => $fact->toArray(), 'state' => $state->toArray()];
             }
@@ -163,7 +186,7 @@ final class CyberpunkStateExportCommand extends Command
             hash_update($hash, self::json($trace));
         }
 
-        return [$lines, hash_final($hash)];
+        return [$lines, hash_final($hash), new FactLog($origin, $facts)];
     }
 
     /** @return list<array{path: string, states: int, sha256: string, failure: ?string}> one file per fixture game */
@@ -172,9 +195,12 @@ final class CyberpunkStateExportCommand extends Command
         $paths = glob($this->projectDir . '/' . self::FIXTURES . '/cyberpunk-*.json') ?: [];
         sort($paths);
         $files = [];
+        [$cards, $decks] = $this->listsByName();
         foreach ($paths as $path) {
             $fixture = json_decode((string) file_get_contents($path), true, 512, \JSON_THROW_ON_ERROR);
             \assert(\is_array($fixture));
+            $log = NativeFacts::fixture($fixture, $decks, $cards);
+            $this->facts[] = NativeFacts::write($dir, 'fixtures/' . basename($path), $log);
             $lines = [];
             $failure = null;
             foreach ($fixture['record']['points'] as $point) {
@@ -189,6 +215,25 @@ final class CyberpunkStateExportCommand extends Command
         $io->writeln(sprintf('%d parties de fixture exportées', count($files)));
 
         return $files;
+    }
+
+    /**
+     * The tracked lists by the name their first line gives (`# gig control`), the name a fixture's `decks` cites.
+     *
+     * @return array{0: AbilityCharacteristics, 1: array<string, GameDeck>}
+     */
+    private function listsByName(): array
+    {
+        $pluginDir = $this->projectDir . '/src/Plugin/CyberpunkTCG';
+        $cards = AbilityCharacteristics::inPlugin($pluginDir, SetupCampaign::CORPUS);
+        $reader = new GameDeckReader($cards->corpus());
+        $decks = [];
+        foreach (glob($pluginDir . '/' . SetupCampaign::DECKS . '/*.txt') ?: [] as $list) {
+            $text = (string) file_get_contents($list);
+            $decks[trim(substr(strtok($text, "\n") ?: '', 1))] = $reader->read($text);
+        }
+
+        return [$cards, $decks];
     }
 
     /**
