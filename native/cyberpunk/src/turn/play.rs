@@ -28,7 +28,7 @@ use crate::pay::{Payment, Spent, spend};
 use crate::referee::NotPorted;
 use crate::state::{GameState, Readiness};
 
-use super::heard::{may_hear_a_play, may_hear_a_spend};
+use super::heard::{may_hear_a_payment, may_hear_a_play};
 use super::index;
 use super::play_rules::{book, characteristics, cost, in_hand, type_name};
 
@@ -95,22 +95,7 @@ pub(crate) fn consequence(state: &GameState, fact: &Fact) -> Result<Played, NotP
         )));
     }
     // `spent($paid)` : seule une pièce du terrain ou du Legends area entend qu'elle est dépensée — ici une Legend.
-    let before = &state.seats[index(seat)];
-    let legends: Vec<&String> = paid
-        .iter()
-        .filter(|payer| before.zones.legends.iter().any(|one| one.id == **payer))
-        .collect();
-    let equipped = legends.iter().any(|legend| {
-        before
-            .zones
-            .legends
-            .iter()
-            .chain(&before.zones.field)
-            .any(|one| one.equipped_to.as_deref() == Some(legend.as_str()))
-    });
-    if !legends.is_empty()
-        && let Some(listener) = may_hear_a_spend(&after, seat, equipped)
-    {
+    if let Some(listener) = may_hear_a_payment(&state.seats[index(seat)], &after, seat, &paid) {
         return Err(NotPorted::new(format!(
             "une Legend dépensée que `{listener}` pourrait entendre (`Triggering::spent()`, fiche 3.29)"
         )));

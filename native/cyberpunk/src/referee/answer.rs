@@ -17,7 +17,8 @@ pub struct Answer {
     pub fact: Option<Fact>,
     pub state: GameState,
     /// `$paid` : les identités dépensées pour payer, dans l'ordre (`Pay::spend()`). Ni une réponse de la mise en place,
-    /// ni `roll_gig`, ni `pass_turn` ne paie ; `play_unit` (fiche 3.7) le remplit.
+    /// ni `roll_gig`, ni `pass_turn`, ni `sell_for_turn` ne paie ; `play_unit` (fiche 3.7) et `call_legend` (fiche 3.10) le
+    /// remplissent.
     pub paid: Vec<String>,
 }
 
@@ -26,8 +27,8 @@ struct AnsweredPayload<'a> {
     fact: FactPayload<'a>,
     paid: &'a [String],
     /// `$skipped` : aucune réponse de la mise en place ne saute d'effet (voir `StepTaken`) ; `roll_gig` n'est servie
-    /// que quand aucune carte n'entend le jet (`turn::heard`), donc sans rien sauter ; `play_unit` que quand rien ne
-    /// serait sauté (`turn::play`).
+    /// que quand aucune carte n'entend le jet (`turn::heard`), donc sans rien sauter ; `play_unit` (`turn::play`) et
+    /// `call_legend` (`turn::call`) que quand rien ne serait sauté.
     skipped: [(); 0],
     state: Versioned<'a>,
 }

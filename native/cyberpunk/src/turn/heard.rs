@@ -27,7 +27,7 @@ use serde_json::Value;
 
 use crate::cards::TRACKED;
 use crate::cards::ast::CardType;
-use crate::state::GameState;
+use crate::state::{GameState, SeatState};
 
 /// Les verbes des deux évènements d'un jet.
 const ROLLS: [&str; 2] = ["roll_in", "roll"];
@@ -139,9 +139,37 @@ pub(super) fn may_hear_a_play(
     }
 }
 
+/// Fiches 3.7, 3.10 : `Triggering::spent($paid)` après un paiement — la carte de l'état d'après (`after`) qui pourrait
+/// entendre qu'une des Legends de `paid` est dépensée ; `None` quand aucune Legend n'a payé ou que personne n'entend.
+/// `before` est le siège AVANT le paiement : une Eddie n'est pas une pièce, et seule une Legend qui y porte un Gear
+/// rencontre les lignes qui veulent une cible équipée. Partagé par une carte jouée (3.7) et un appel (3.10).
+pub(super) fn may_hear_a_payment(
+    before: &SeatState,
+    after: &GameState,
+    player: i64,
+    paid: &[String],
+) -> Option<String> {
+    let legends: Vec<&String> = paid
+        .iter()
+        .filter(|payer| before.zones.legends.iter().any(|one| one.id == **payer))
+        .collect();
+    let equipped = legends.iter().any(|legend| {
+        before
+            .zones
+            .legends
+            .iter()
+            .chain(&before.zones.field)
+            .any(|one| one.equipped_to.as_deref() == Some(legend.as_str()))
+    });
+    if legends.is_empty() {
+        return None;
+    }
+    may_hear_a_spend(after, player, equipped)
+}
+
 /// Fiche 3.7 : la carte de l'état qui pourrait entendre qu'une Legend du siège `player` est dépensée — `equipped` dit
 /// si l'une des Legends dépensées porte un Gear.
-pub(super) fn may_hear_a_spend(state: &GameState, player: i64, equipped: bool) -> Option<String> {
+fn may_hear_a_spend(state: &GameState, player: i64, equipped: bool) -> Option<String> {
     let listening = if equipped {
         &SPENDING_AN_EQUIPPED_LEGEND
     } else {
