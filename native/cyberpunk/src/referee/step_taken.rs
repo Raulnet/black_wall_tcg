@@ -49,6 +49,8 @@ pub enum Revealed {
     GigsBySeat([i64; 2]),
     /// `['kept' => [identités]]` : les cartes qu'une interdiction a gardées dépensées, `ready` (8.6.3, E8/2.23.2).
     Kept(Vec<String>),
+    /// `['ended' => '9.6']` : l'attaque a pris fin au lieu d'ouvrir la React Step, `open_react_step` (9.6, fiche 3.12).
+    Ended(&'static str),
 }
 
 impl Serialize for Revealed {
@@ -75,6 +77,11 @@ impl Serialize for Revealed {
             Revealed::Kept(cards) => {
                 let mut map = serializer.serialize_map(Some(1))?;
                 map.serialize_entry("kept", cards)?;
+                map.end()
+            }
+            Revealed::Ended(rule) => {
+                let mut map = serializer.serialize_map(Some(1))?;
+                map.serialize_entry("ended", rule)?;
                 map.end()
             }
         }

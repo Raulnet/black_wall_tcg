@@ -1,6 +1,6 @@
 //! Passer le tour (cyberpunk E11/3.5), par les routes `answer` et `advance` de `CyberpunkEngine::handle` : la réponse
-//! `pass_turn` à la demande `main_phase`, ses refus qui ne lisent pas l'offre entière, l'obligation d'attaquer qui la
-//! rend « non portée », puis les pas imposés `lose_lag` et `reset_turn_actions`.
+//! `pass_turn` à la demande `main_phase`, ses refus qui ne lisent pas l'offre entière, l'obligation d'attaquer (jugée
+//! depuis la fiche 3.12, `AttackRules` porté), puis les pas imposés `lose_lag` et `reset_turn_actions`.
 //!
 //! L'état de départ est `setup-first-turn.json`, écrit par le PHP, modifié champ par champ pour ouvrir la demande
 //! `main_phase` du tour 3. **Les refus attendus sont ceux du PHP** : chaque cas a été rejoué sur `Engine\Referee::answer()`
@@ -128,7 +128,7 @@ fn les_autres_reponses_de_la_main_phase_ne_sont_pas_portees() {
 
     // `play_program:s0-m34` est jugé depuis la fiche 3.9 (Synapse Burnout, payable) : accepté, son texte attend les
     // effets (fiche 3.18).
-    for action in ["attack:s0-m01,s1-gig", "play_program:s0-m34", "play_legend:s0-l1"] {
+    for action in ["play_program:s0-m34", "play_legend:s0-l1"] {
         assert!(not_migrated(&answer(&state, 0, action)), "{action}");
     }
     // L'offre entière de la Main Phase : fiches 3.6 et suivantes.
@@ -155,13 +155,14 @@ fn must_attack(born: i64, cards: Value) -> Value {
 }
 
 #[test]
-fn une_unit_obligee_d_attaquer_rend_passer_non_porte() {
-    // Né au tour 2, en vigueur au tour 3, il nomme une Unit du terrain : le refus dépend des attaques (fiche 3.12).
-    assert!(not_migrated(&answer(
-        &must_attack(2, json!(["s0-m01"])),
-        0,
-        "pass_turn"
-    )));
+fn une_unit_obligee_d_attaquer_est_jugee_par_ses_attaques() {
+    // Né au tour 2, en vigueur au tour 3, il nomme une Unit du terrain : jugé par `AttackRules` depuis la fiche 3.12.
+    // `s0-m01`, posée de la main sans `state`, n'est pas prête (9.3.1) : aucune de ses attaques n'est acceptée, le tour
+    // passe. Le refus de 2.1 est prouvé par le vecteur PHP de `tests/attack.rs`.
+    assert_eq!(
+        result(answer(&must_attack(2, json!(["s0-m01"])), 0, "pass_turn"))["state"]["payload"]["phase"],
+        "end"
+    );
     // Sans carte nommée, sa classe se lit des caractéristiques : fiche 3.27.
     assert!(not_migrated(&answer(&must_attack(2, json!([])), 0, "pass_turn")));
 

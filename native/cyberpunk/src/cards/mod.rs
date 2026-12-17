@@ -24,7 +24,7 @@ use serde_json::Value;
 
 pub use ast::CardAst;
 pub use census::Census;
-pub use printed::{Characteristics, PrintedFields};
+pub use printed::{AttackTrigger, Characteristics, PrintedFields};
 
 /// Les versions du schéma CardAst que ce moteur lit — `ArtifactReader::SCHEMAS` du PHP.
 pub const SCHEMA_VERSIONS: &[&str] = &["1.6"];

@@ -1,0 +1,233 @@
+//! Attaquer (cyberpunk E11/3.12) : la réponse `attack` à la demande `main_phase`, servie par la route `answer`, puis le
+//! pas `open_react_step` servi par `advance`, contre le vecteur que le moteur PHP a rendu
+//! (`tests/turn/attack-vector.json`, écrit par `tests/turn/attack-vector.php`) — chaque refus (`422`, sa règle et son
+//! message), chaque attaque déclarée (`200` : le fait, `paid`, `skipped`, l'état) et le pas qui la suit, à l'octet ;
+//! l'obligation d'attaquer de `pass_turn`. Puis ce que ce port reconnaît sans l'exécuter et rend `501`.
+
+use engine_core::{EngineRequest, GameEngine, GameRoute, Outcome, Refusal};
+use engine_cyberpunk::CyberpunkEngine;
+use engine_cyberpunk::state::CURRENT;
+use serde_json::{Value, json};
+
+fn vector() -> Value {
+    let path = format!("{}/tests/turn/attack-vector.json", env!("CARGO_MANIFEST_DIR"));
+    serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
+}
+
+fn handle(route: GameRoute, payload: &Value, extra: Value) -> Outcome {
+    let mut body = json!({
+        "state": { "version": CURRENT, "payload": payload },
+        "declared": Value::Null,
+    });
+    if let Value::Object(more) = extra {
+        body.as_object_mut().unwrap().extend(more);
+    }
+    let Value::Object(body) = body else { unreachable!() };
+    CyberpunkEngine.handle(&EngineRequest { route, body })
+}
+
+fn answer(payload: &Value, seat: i64, action: &str) -> Outcome {
+    handle(GameRoute::Answer, payload, json!({"seat": seat, "action": action}))
+}
+
+fn advance(payload: &Value) -> Outcome {
+    handle(GameRoute::Advance, payload, json!({}))
+}
+
+fn not_migrated(outcome: &Outcome) -> bool {
+    matches!(outcome, Outcome::NotMigrated { .. })
+}
+
+fn text(outcome: Outcome) -> String {
+    let Outcome::Answered(text) = outcome else {
+        panic!("{outcome:?}")
+    };
+    text.as_str().to_owned()
+}
+
+fn result(outcome: Outcome) -> Value {
+    serde_json::from_str(&text(outcome)).unwrap()
+}
+
+/// L'état `main` du vecteur : le tour 3 du siège 0 ; au terrain du siège 0, Animals Wrecker `s0-m90` prête (qui porte
+/// Mantis Blades `s0-m93`), Emergency Atlus `s0-m91` avec Lag, Psycho Squad `s0-m92` dépensée, Riding Nomad `s0-m94`
+/// avec Lag ; au terrain du siège 1, Rockn Rockerboy `s1-m90` dépensée, Psycho Squad `s1-m91` prête ; un Gig au siège 1.
+fn main_state() -> Value {
+    serde_json::from_str(vector()["main"]["state"].as_str().unwrap()).unwrap()
+}
+
+#[test]
+fn les_refus_les_attaques_declarees_et_le_pas_qui_suit_sont_ceux_du_php() {
+    let vector = vector();
+    let mut served = 0;
+    for (name, case) in vector.as_object().unwrap() {
+        let payload: Value = serde_json::from_str(case["state"].as_str().unwrap()).unwrap();
+        for expected in case["answers"].as_array().unwrap() {
+            let seat = expected["seat"].as_i64().unwrap();
+            let action = expected["action"].as_str().unwrap();
+            let outcome = answer(&payload, seat, action);
+            let Some(result) = expected["result"].as_str() else {
+                let refusal = &expected["refusal"];
+                let refused = Outcome::Refused(Refusal {
+                    code: "action_refused".to_owned(),
+                    rule: refusal["rule"].as_str().map(str::to_owned),
+                    message: refusal["message"].as_str().unwrap().to_owned(),
+                });
+                assert_eq!(outcome, refused, "{name}, {action}");
+                continue;
+            };
+            let answered = text(outcome);
+            assert_eq!(answered, result, "{name}, {action}");
+            served += 1;
+            let Some(step) = expected["advance"].as_str() else {
+                continue;
+            };
+            let after: Value = serde_json::from_str(&answered).unwrap();
+            assert_eq!(
+                text(advance(&after["state"]["payload"])),
+                step,
+                "{name}, {action}, open_react_step"
+            );
+        }
+    }
+    assert_eq!(served, 13);
+}
+
+#[test]
+fn la_declaration_depense_l_attaquant_nomme_l_attaque_et_ferme_la_demande() {
+    let state = main_state();
+    let declared = result(answer(&state, 0, "attack:s0-m90,s1-gig"));
+    assert_eq!(declared["paid"], json!([]));
+    assert_eq!(declared["skipped"], json!([]));
+    let mut expected = state.clone();
+    expected["seats"][0]["zones"]["field"][0]["state"] = json!("spent");
+    expected["attack"] = json!({"attacker": "s0-m90", "target": null, "step": "declare", "chosen": []});
+    expected["request"] = Value::Null;
+    assert_eq!(declared["state"]["payload"], expected);
+
+    // `open_react_step` : l'attaque au pas `react`, le siège 1 demandé ; `phaseStep` ne bouge pas.
+    let step = result(advance(&expected));
+    let mut reacting = expected.clone();
+    reacting["attack"]["step"] = json!("react");
+    reacting["request"] = json!({"seat": 1, "kind": "react"});
+    assert_eq!(step["state"]["payload"], reacting);
+    // L'offre de la React Step et ses réponses : fiche 3.13.
+    let Value::Object(body) = json!({"state": {"version": CURRENT, "payload": reacting}}) else {
+        unreachable!()
+    };
+    let offer = CyberpunkEngine.handle(&EngineRequest {
+        route: GameRoute::LegalActions,
+        body,
+    });
+    assert!(not_migrated(&offer), "{offer:?}");
+    assert!(not_migrated(&answer(&reacting, 1, "end_react_step")));
+}
+
+#[test]
+fn une_attaque_dont_une_piece_a_quitte_le_terrain_prend_fin_au_pas_qui_ouvrirait_la_react_step() {
+    // 9.6 : un état donné sans la boucle (`kept()` l'aurait déjà fini), l'attaquant absent du terrain.
+    let mut state = main_state();
+    state["request"] = Value::Null;
+    state["attack"] = json!({"attacker": "s0-m99", "target": "s1-m90", "step": "declare", "chosen": []});
+    let step = result(advance(&state));
+    assert_eq!(
+        step["step"],
+        json!({"step": "open_react_step", "rules": ["9.6", "9.7"], "seat": 0, "revealed": {"ended": "9.6"}, "draws": []})
+    );
+    let mut expected = state.clone();
+    expected["attack"] = Value::Null;
+    expected["request"] = json!({"seat": 0, "kind": "main_phase"});
+    assert_eq!(step["state"]["payload"], expected);
+}
+
+#[test]
+fn les_pas_suivants_de_l_attaque_ne_sont_pas_portes() {
+    let mut state = main_state();
+    state["request"] = Value::Null;
+    for step in ["fight", "steal", "react"] {
+        state["attack"] = json!({"attacker": "s0-m90", "target": "s1-m90", "step": step, "chosen": []});
+        assert!(not_migrated(&advance(&state)), "{step}");
+    }
+    // Sans attaque, la demande `main_phase` rouverte (fiche 3.18).
+    state["attack"] = Value::Null;
+    assert!(not_migrated(&advance(&state)));
+}
+
+#[test]
+fn un_effet_next_time_borne_reste_a_la_declaration() {
+    // `Lasting::attacked()` ne finit pas un effet qu'un déclencheur créé a borné (`effects.N.effects.M`) : il finit à
+    // son combat (fiche 3.14). Sa source n'imprime aucune instruction `attack`.
+    let mut state = main_state();
+    let lasting = json!([{
+        "source": {"id": "s0-m95", "card": "emergency-atlus", "owner": 0, "seat": 0, "zone": "trash", "faceUp": true, "power": 4},
+        "controller": 0, "line": 0, "at": "effects.0.effects.1", "cards": ["s0-m90"], "amount": null,
+        "duration": "next_time_this_turn", "while": null, "turn": 3
+    }]);
+    state["effects"]["lasting"] = lasting.clone();
+    let declared = result(answer(&state, 0, "attack:s0-m90,s1-gig"));
+    assert_eq!(declared["state"]["payload"]["effects"]["lasting"], lasting);
+}
+
+#[test]
+fn ce_que_l_attaque_ferait_entendre_n_est_pas_porte() {
+    // Le {ATTACK} de l'attaquant (Pepe Najarro), ou d'un Gear qui lui est équipé (Kiroshi Optics) : fiche 3.29.
+    let mut state = main_state();
+    state["seats"][0]["zones"]["field"][0]["card"] = json!("pepe-najarro-working-doubles");
+    assert!(not_migrated(&answer(&state, 0, "attack:s0-m90,s1-gig")));
+    let mut state = main_state();
+    state["seats"][0]["zones"]["field"][1]["card"] = json!("kiroshi-optics");
+    assert!(not_migrated(&answer(&state, 0, "attack:s0-m90,s1-gig")));
+    // Psycho Squad `s0-m92`, sans Gear, attaquerait sans rien faire entendre : Kiroshi Optics ne l'atteint pas.
+    state["seats"][0]["zones"]["field"][3]["state"] = json!("ready");
+    assert!(!not_migrated(&answer(&state, 0, "attack:s0-m92,s1-gig")));
+
+    // « When a friendly ARASAKA Unit attacks » (Yorinobu Arasaka: Embracing Destruction) en jeu : `heard('attack')`.
+    let mut state = main_state();
+    state["seats"][1]["zones"]["field"][2]["card"] = json!("yorinobu-arasaka-embracing-destruction");
+    assert!(not_migrated(&answer(&state, 0, "attack:s0-m90,s1-gig")));
+
+    // « When this Unit is spent » (Rita Wheeler) qui attaque ; « When this Unit or Legend is spent » (Zetatech
+    // Faceplate) équipé à l'attaquant, pas à une autre Unit.
+    let mut state = main_state();
+    state["seats"][0]["zones"]["field"][0]["card"] = json!("rita-wheeler-no-stupid-questions");
+    assert!(not_migrated(&answer(&state, 0, "attack:s0-m90,s1-gig")));
+    let mut state = main_state();
+    state["seats"][0]["zones"]["field"][1]["card"] = json!("zetatech-faceplate");
+    assert!(not_migrated(&answer(&state, 0, "attack:s0-m90,s1-gig")));
+    state["seats"][0]["zones"]["field"][3]["state"] = json!("ready");
+    assert!(!not_migrated(&answer(&state, 0, "attack:s0-m92,s1-gig")));
+}
+
+#[test]
+fn une_permission_d_attaquer_n_est_pas_lue() {
+    // « This Unit can't attack » (Corpo Security) sur l'attaquant ; sur une autre Unit, elle ne couvre qu'elle-même.
+    let mut state = main_state();
+    state["seats"][0]["zones"]["field"][0]["card"] = json!("corpo-security");
+    assert!(not_migrated(&answer(&state, 0, "attack:s0-m90,s1-gig")));
+    let mut state = main_state();
+    state["seats"][0]["zones"]["field"][3]["card"] = json!("corpo-security");
+    assert!(!not_migrated(&answer(&state, 0, "attack:s0-m90,s1-gig")));
+
+    // « Rival Units can't attack the turn they're played » (MaxTac Suppression Team) : sans Lag, l'attaque est servie
+    // (le vecteur, `maxtac`) ; avec Lag, la ligne n'est pas lue (fiche 3.27).
+    let mut state = main_state();
+    let maxtac = json!({"id": "s1-m93", "card": "maxtac-suppression-team", "owner": 1, "faceUp": true, "state": "ready", "lag": false, "equippedTo": null});
+    state["seats"][1]["zones"]["field"].as_array_mut().unwrap().push(maxtac);
+    assert!(not_migrated(&answer(&state, 0, "attack:s0-m94,s1-gig")));
+
+    // Un effet de Chrome Reverie (« A rival Unit can't attack until your next turn ») qui nomme l'attaquant le lui
+    // interdit (2.6, le vecteur, `reverie`) ; sans carte nommée, sa classe n'est pas lue.
+    let mut state = main_state();
+    state["effects"]["lasting"] = json!([{
+        "source": {"id": "s1-m40", "card": "chrome-reverie", "owner": 1, "seat": 1, "zone": "trash", "faceUp": true, "power": null},
+        "controller": 1, "line": 0, "at": "effects.0", "cards": [], "amount": null,
+        "duration": "until_your_next_turn", "while": null, "turn": 2
+    }]);
+    assert!(not_migrated(&answer(&state, 0, "attack:s0-m90,s1-gig")));
+
+    // Adrenaline Converter (« … this Unit has {Adrenaline} ») équipé à une Unit qui a Lag : `had()` n'est pas lu.
+    let mut state = main_state();
+    state["seats"][0]["zones"]["field"][1]["card"] = json!("adrenaline-converter");
+    state["seats"][0]["zones"]["field"][1]["equippedTo"] = json!("s0-m91");
+    assert!(not_migrated(&answer(&state, 0, "attack:s0-m91,s1-gig")));
+}

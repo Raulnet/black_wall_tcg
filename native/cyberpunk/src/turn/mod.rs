@@ -22,6 +22,8 @@
 //! | `program` | `Turn\PlayACard::enter()` d'un Program : son texte ([`program::text`], le point d'entrée des effets), sinon le trash | 3.9 ; 3.18 : le texte |
 //! | `call_rules` | `Request\Turn\CallRules::refusal()` : `call_legend`, ses refus, jugé sans l'offre entière ; le coût (`callCost`) quand rien ne le change | 3.10 |
 //! | `call` | `Turn\CallALegend::consequence()` : le coût payé, la Legend retournée face visible, `calledThisTurn` (11.14) | 3.10 |
+//! | `attack_rules` | `Request\Turn\AttackRules` : `attack`, ses refus, jugé sans l'offre entière ; les permissions d'`AttackPermits` reconnues sans être lues | 3.12 ; 3.27 : les permissions |
+//! | `attack` | `Turn\AttackAnswers::declare()` (9.3, 9.4) et `AttackSteps::next()` jusqu'à `open_react_step` (9.6, 9.7) | 3.12 ; 3.13 → 3.15 : la suite |
 //!
 //! <a id="ce-qui-est-servi"></a>
 //! **Ce que l'arbitre sert du tour à la fiche 3.5** : `check_seven_gigs`, `ready`, `draw`, `open_main_phase` (la Start
@@ -53,10 +55,17 @@
 //! dernier de la zone de son porteur ([`gear`](self::gear)) ; les mêmes temps restent « non portés », et une ligne
 //! héritée non exécutée (fiche 3.25).
 //!
+//! **La réponse `attack` à la fiche 3.12** : jugée par `AttackRules::refusal()` sans l'offre entière
+//! ([`attack_rules`](self::attack_rules)), l'attaquant dépensé et l'attaque déclarée ([`attack`](self::attack)), puis le
+//! pas `open_react_step` servi par `advance` ; son `{ATTACK}`, un `attack` ou une dépense entendus restent « non portés »
+//! (fiche 3.29), une permission d'attaquer aussi (3.27). L'offre de la demande `react` est la fiche 3.13.
+//!
 //! **La demande `roll_in` à la fiche 3.4** : son offre et la réponse `roll_gig` (`roll_in_rules`, `roll_in`), servies par
 //! `Referee::offer()` et `Referee::answer()` ; un jet qu'une carte entendrait reste « non porté » (3.29).
 
+mod attack;
 mod attack_reading;
+mod attack_rules;
 mod call;
 mod call_rules;
 mod end;
@@ -73,6 +82,7 @@ mod sell;
 mod sell_rules;
 mod start;
 
+pub(crate) use attack::declare as declare_attack;
 pub use attack_reading::left;
 pub(crate) use call::consequence as call_legend;
 pub(crate) use end::pass;
@@ -197,9 +207,9 @@ pub fn next(state: &GameState) -> Result<Option<StepTaken>, Unserved> {
 
     match state.phase {
         Some(Phase::Start) => start::next(state).map(Some),
-        // En PHP : l'attaque en cours (`AttackSteps`, fiches 3.12 → 3.15), ou la demande `main_phase` rouverte après
-        // un geste (`EffectEngine`, `resume_main_phase`, fiche 3.18).
-        Some(Phase::Main) => Err(not_ported("les pas de la Main Phase (fiches 3.12 → 3.15, 3.18)")),
+        // En PHP : l'attaque en cours (`AttackSteps`, fiche 3.12 pour `open_react_step`, 3.13 → 3.15 ensuite), ou la
+        // demande `main_phase` rouverte après un geste (`EffectEngine`, `resume_main_phase`, fiche 3.18).
+        Some(Phase::Main) => attack::next(state).map(Some),
         Some(Phase::End) => end::next(state).map(Some),
         None => Ok(None),
     }

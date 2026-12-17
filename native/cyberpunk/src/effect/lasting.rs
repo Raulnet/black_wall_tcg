@@ -3,10 +3,11 @@
 //! carte prend fin. Une carte tenue par ses seuls effets (un Program en résolution, 4.14.2, `HeldCards`) n'est pas
 //! partie. L'arbitre PHP l'applique après chaque pas et chaque réponse (`Referee::kept()`), et le Rust de même.
 //!
-//! Le reste de `Lasting` (les durées qui finissent, `ended()`, `attacked()`, `fought()`) est la fiche 3.25.
+//! `attacked()` est porté par la fiche 3.12 ; le reste de `Lasting` (les durées qui finissent, `ended()`, `fought()`)
+//! est la fiche 3.25.
 
 use crate::invariants::{held_cards, zone_of};
-use crate::state::GameState;
+use crate::state::{EffectDuration, GameState};
 
 /// L'état dont chaque effet à durée ne nomme plus que des cartes en jeu ou tenues ; l'état tel quel quand aucune
 /// n'est partie — le PHP rend alors le MÊME objet, et l'écriture est donc la même.
@@ -46,4 +47,39 @@ pub fn kept(mut state: GameState) -> GameState {
         .collect();
 
     state
+}
+
+/// `Lasting::attacked()` (E8/2.23.2, fiche 3.12) : « the next time this Unit attacks this turn » est arrivé — chaque
+/// effet `next_time_this_turn` qui nomme l'attaquant prend fin, sauf ceux qu'un déclencheur créé a bornés (leur place
+/// est de la forme `effects.N.effects.M`), qui finissent à son combat (`Lasting::fought()`, fiche 3.14).
+pub fn attacked(mut state: GameState, attacker: &str) -> GameState {
+    state.effects.lasting.retain(|lasting| {
+        lasting.duration != EffectDuration::NextTimeThisTurn
+            || bounded(&lasting.at)
+            || !lasting.cards.iter().any(|card| card == attacker)
+    });
+
+    state
+}
+
+/// `preg_match('/^effects\.\d+\.effects\.\d+$/', $at)` : deux places `effects.N` l'une dans l'autre, rien d'autre.
+fn bounded(at: &str) -> bool {
+    let parts: Vec<&str> = at.split('.').collect();
+    let number = |part: &str| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit());
+    matches!(parts.as_slice(), ["effects", n, "effects", m] if number(n) && number(m))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::bounded;
+
+    #[test]
+    fn une_place_bornee_est_deux_effets_l_un_dans_l_autre() {
+        assert!(bounded("effects.0.effects.1"));
+        assert!(bounded("effects.12.effects.0"));
+        assert!(!bounded("effects.0"));
+        assert!(!bounded("effects.0.options.0.effects.0"));
+        assert!(!bounded("effects.0.effects."));
+        assert!(!bounded("keywords.0"));
+    }
 }

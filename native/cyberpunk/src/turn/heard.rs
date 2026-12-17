@@ -127,6 +127,107 @@ static SPENDING_AN_EQUIPPED_LEGEND: LazyLock<Listening> =
 static SPENDING_A_LEGEND: LazyLock<Listening> =
     LazyLock::new(|| listening(TRACKED, &["spend"], &|event| typed_as(event, "legend")).without_equipped(TRACKED));
 
+/// Fiche 3.12 : les cartes qui pourraient entendre qu'une Unit attaque (`new Occurrence('attack', $seat, $seen)`,
+/// `AttackAnswers::declare()`) — tout évènement ou condition qui porte le verbe `attack`, sans lire sa cible ni son
+/// acteur (« a friendly ARASAKA Unit attacks » est gardé quelle que soit l'Unit) : prudent.
+static ATTACKING: LazyLock<Listening> = LazyLock::new(|| listening(TRACKED, &["attack"], &|_| true));
+
+/// Fiche 3.12 : qui pourrait entendre qu'une Unit est dépensée pour attaquer (`Triggering::spent([$attacker])`, 9.4).
+/// Trois familles, relevées dans les déclencheurs `spend` dont la cible peut être une Unit (`typed_as(…, "unit")`) :
+///
+/// - `this` : la cible est la carte elle-même (`ref: this`, « When this Unit is spent ») — elle n'entend que sa
+///   propre dépense ;
+/// - `holder` : la cible est la pièce qui porte le Gear (`designates: equipped_card`, « When this Unit or Legend is
+///   spent ») — le Gear n'entend que la dépense de son porteur ;
+/// - `others` : tout le reste, déclencheurs et conditions, lu comme [`may_hear`] le lit, moins les cartes dont chaque
+///   cible doit être équipée (`states: ["equipped"]`) ; `others_equipped` les garde, pour un attaquant qui porte un
+///   Gear.
+struct SpendingAUnit {
+    this: BTreeSet<String>,
+    holder: BTreeSet<String>,
+    others: Listening,
+    others_equipped: Listening,
+}
+
+static SPENDING_A_UNIT: LazyLock<SpendingAUnit> = LazyLock::new(|| spending_a_unit(TRACKED));
+
+fn spending_a_unit(json: &str) -> SpendingAUnit {
+    let document: Value = serde_json::from_str(json).unwrap_or(Value::Null);
+    let mut this = BTreeSet::new();
+    let mut holder = BTreeSet::new();
+    for card in document["cards"].as_array().into_iter().flatten() {
+        let Some(slug) = card["printed"]["slug"].as_str() else {
+            continue;
+        };
+        let triggers = card["ast"]["lines"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .flat_map(|line| line["ability"]["triggers"].as_array().into_iter().flatten());
+        for trigger in triggers {
+            let event = &trigger["event"];
+            if !mentions(event, &["spend"]) || !typed_as(event, "unit") {
+                continue;
+            }
+            if event["target"]["designates"] == "equipped_card" {
+                holder.insert(slug.to_owned());
+            } else if event["target"]["ref"] == "this" {
+                this.insert(slug.to_owned());
+            }
+        }
+    }
+    // Une cible `this` ou `equipped_card` est lue ci-dessus ; une condition (`test: event`) qui en nommerait une serait
+    // écartée aussi, et aucune carte du corpus n'en écrit (le test du module tient le relevé).
+    let other = |event: &Value| {
+        typed_as(event, "unit") && event["target"]["designates"] != "equipped_card" && event["target"]["ref"] != "this"
+    };
+    // `without_equipped` (fiche 3.7) écarte une carte dont CHAQUE déclencheur `spend` veut une cible équipée.
+    let others = listening(json, &["spend"], &other).without_equipped(json);
+    let others_equipped = listening(json, &["spend"], &other);
+
+    SpendingAUnit {
+        this,
+        holder,
+        others,
+        others_equipped,
+    }
+}
+
+/// Fiche 3.12 : la carte de l'état d'après la déclaration (`$reached->state`) qui pourrait entendre que l'Unit
+/// `attacker` du siège `player` attaque (`heard('attack')`), `None` quand aucune.
+pub(super) fn may_hear_an_attack(after: &GameState, player: i64) -> Option<String> {
+    may_hear(after, player, &ATTACKING)
+}
+
+/// Fiche 3.12 : la carte de l'état d'après qui pourrait entendre que l'attaquant `attacker` du siège `player` est
+/// dépensé pour attaquer (`Triggering::spent([$attacker])`, 9.4), `None` quand aucune — l'attaquant lui-même s'il
+/// imprime « When this Unit is spent », un Gear qui lui est équipé s'il imprime « When this Unit or Legend is
+/// spent », et toute autre carte relevée, les cibles équipées seulement si l'attaquant porte un Gear.
+pub(super) fn may_hear_an_attacker_spent(after: &GameState, player: i64, attacker: &str) -> Option<String> {
+    let spending = &*SPENDING_A_UNIT;
+    let seat = after.seats.iter().find(|one| one.seat == player)?;
+    let field = &seat.zones.field;
+    if let Some(card) = field
+        .iter()
+        .find(|card| card.id == attacker && spending.this.contains(&card.card))
+    {
+        return Some(card.card.clone());
+    }
+    let gears: Vec<_> = field
+        .iter()
+        .filter(|card| card.equipped_to.as_deref() == Some(attacker))
+        .collect();
+    if let Some(gear) = gears.iter().find(|gear| spending.holder.contains(&gear.card)) {
+        return Some(gear.card.clone());
+    }
+    let others = if gears.is_empty() {
+        &spending.others
+    } else {
+        &spending.others_equipped
+    };
+    may_hear(after, player, others)
+}
+
 /// `true` quand une carte de l'état pourrait entendre le jet du siège `roller` : alors le Rust ne le sert pas.
 pub(super) fn may_hear_a_roll(state: &GameState, roller: i64) -> bool {
     may_hear(state, roller, &LISTENING).is_some()
@@ -372,5 +473,47 @@ mod tests {
         assert_eq!(names(&program.yours_in_play), ["judy-a-lvarez-braindance-maestro"]);
         assert!(program.in_play.is_empty() && program.yours_anywhere.is_empty());
         assert_eq!(names(&program.anywhere), ["jacked-in-voodoo-boy"]);
+    }
+
+    #[test]
+    fn attaquer_s_entend_des_cartes_relevees_et_la_depense_de_l_attaquant_par_famille() {
+        let names = |set: &std::collections::BTreeSet<String>| set.iter().cloned().collect::<Vec<_>>();
+        let attacking = &*super::ATTACKING;
+        assert_eq!(
+            (
+                names(&attacking.yours_in_play),
+                names(&attacking.in_play),
+                names(&attacking.anywhere),
+                names(&attacking.yours_anywhere)
+            ),
+            (
+                vec![],
+                vec![],
+                vec!["yorinobu-arasaka-embracing-destruction".to_owned()],
+                vec![]
+            )
+        );
+        let spending = &*super::SPENDING_A_UNIT;
+        assert_eq!(
+            (
+                names(&spending.this),
+                names(&spending.holder),
+                names(&spending.others.in_play),
+                names(&spending.others_equipped.in_play)
+            ),
+            (
+                vec!["rita-wheeler-no-stupid-questions".to_owned()],
+                vec![
+                    "arasaka-emergency-radioport".to_owned(),
+                    "netwatch-netdriver".to_owned(),
+                    "tetratronic-rippler".to_owned(),
+                    "zetatech-faceplate".to_owned()
+                ],
+                vec![],
+                vec!["alt-cunningham-mother-of-daemons".to_owned()]
+            )
+        );
+        let others = &spending.others;
+        assert!(others.yours_in_play.is_empty() && others.anywhere.is_empty() && others.yours_anywhere.is_empty());
     }
 }

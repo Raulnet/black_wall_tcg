@@ -13,11 +13,12 @@
 //! | un identifiant illisible, ou d'une action d'une autre demande | refus de la règle de la demande | aucune action de l'offre ne porte cet identifiant |
 //! | `pass_turn:…` (une désignation) | refus de 8.9, l'arité | l'offre n'a que `pass_turn` nu ; `PassRules` est la règle de ce genre |
 //! | `pass_turn`, aucune Unit obligée d'attaquer | accepté | `PassRules::refusal()` rend `null` : `pass_turn` est dans l'offre |
-//! | `pass_turn`, une Unit obligée d'attaquer | « non porté » (fiche 3.12) | le refus dépend des attaques que l'offre accepte (`AttackRules`) |
+//! | `pass_turn`, une Unit obligée d'attaquer | le refus de 2.1 si une de ses attaques est acceptée, sinon accepté (fiche 3.12) | `PassRules` ne lit que les candidats d'`attack` et `AttackRules::refusal()`, [portés](super::attack_rules) |
 //! | `sell_for_turn:…` | accepté, ou le refus de `SellRules` | [`SellRules` seule en décide](super::sell_rules#sans-l-offre-entiere) (fiche 3.6) |
 //! | `play_unit:…`, `play_program:…` | le verdict de `PlayRules::refusal()` (fiches 3.7, 3.9) | [`play_rules`](super::play_rules) : « dans l'offre » équivaut à « pas de refus » |
 //! | `call_legend:…` | accepté, ou le refus de `CallRules` | [`CallRules` seule en décide](super::call_rules#sans-l-offre-entiere) (fiche 3.10) |
 //! | `play_gear:…` | le verdict de `PlayRules::refusal()`, son porteur compris (fiche 3.8) | le même |
+//! | `attack:…` | le verdict de `AttackRules::refusal()` (fiche 3.12) | [`attack_rules`](super::attack_rules) : « dans l'offre » équivaut à « pas de refus » |
 //! | une autre action de la Main Phase | « non porté », sa fiche nommée | sa présence dans l'offre est sa règle |
 //!
 //! L'obligation d'attaquer (E8/2.23.2, FAQ A92, A93) est lue par [`obliged`](super::restrictions::obliged).
@@ -77,6 +78,9 @@ pub(crate) fn judge(
     if action.kind() == ActionKind::CallLegend {
         return super::call_rules::judge(state, seat, action); // fiche 3.10
     }
+    if action.kind() == ActionKind::Attack {
+        return super::attack_rules::judge(state, seat, action); // fiche 3.12
+    }
     if action.kind() != ActionKind::PassTurn {
         return Err(NotPorted::new(format!(
             "la réponse `{}` à la demande `main_phase` ({})",
@@ -91,15 +95,24 @@ pub(crate) fn judge(
             format!("`pass_turn` designates 0 piece(s), not {}.", action.designates().len()),
         ));
     }
-    match obliged(state, index(seat)) {
-        Some(obliged) if obliged.is_empty() => Ok(ActionVerdict::accept(action)),
-        Some(_) => Err(NotPorted::new(
-            "`pass_turn` quand une Unit doit attaquer si elle le peut (`AttackRules`, fiche 3.12)".to_owned(),
-        )),
-        None => Err(NotPorted::new(
+    let Some(obliged) = obliged(state, index(seat)) else {
+        return Err(NotPorted::new(
             "une obligation d'attaquer d'une forme que ce port ne lit pas (fiche 3.27)".to_owned(),
-        )),
+        ));
+    };
+    // Fiche 3.12, `PassRules::refusal()` : la première attaque candidate d'une Unit obligée qu'`AttackRules` accepte
+    // refuse le tour ; `refusal()` n'est demandé que pour une Unit obligée, comme le `&&` du PHP.
+    for attack in super::attack_rules::candidates(state, seat) {
+        let attacker = &attack.designates()[0];
+        if obliged.contains(attacker) && super::attack_rules::refusal(state, seat, &attack)?.is_none() {
+            return Ok(ActionVerdict::refuse(
+                "2.1",
+                format!("{attacker} must attack this turn if it can, and it can."),
+            ));
+        }
     }
+
+    Ok(ActionVerdict::accept(action))
 }
 
 /// La fiche E11 qui porte la règle d'une action de la Main Phase.
