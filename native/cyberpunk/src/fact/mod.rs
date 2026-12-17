@@ -6,7 +6,7 @@
 //! | [`Fact`] | `Fact` : le siège qui a répondu, la demande répondue, l'option choisie, ce qu'elle désigne, l'identifiant |
 //! | [`FactLog`] | `FactLog` : l'origine et les faits dans leur ordre, ce qui suffit à rejouer une partie |
 //! | [`FactApplier`] | `FactApplier` : l'interface qu'implémente `Engine\Referee` |
-//! | [`ActionKind`], [`REQUEST_KINDS`] | `Request\ActionKind`, `Request\RequestKind` : les deux listes fermées qu'un fait nomme |
+//! | [`ActionKind`], [`REQUEST_KINDS`] | `Request\ActionKind`, `Request\RequestKind` : les deux listes fermées qu'un fait nomme, portées par [`crate::request`] (fiche 2.3) et reprises ici |
 //! | [`InvalidFact`] | l'`InvalidArgumentException` (ou la `ValueError`) que lève la construction ou la relecture d'un fait |
 //!
 //! **Aucune implémentation de [`FactApplier`] n'est livrée ici** : en PHP, appliquer un fait est `Referee::apply()`
@@ -18,14 +18,12 @@
 //! La lecture suit l'ordre de `Fact::fromArray()` et lève les mêmes refus, au même texte (une `ValueError` du PHP
 //! comprise) ; l'écriture est celle de `json_encode($fact->toArray())`, à l'octet ([`crate::state::to_php_json`]).
 
-mod action_kind;
 mod answer;
 mod log;
-mod php_array;
 
 use std::fmt;
 
-pub use action_kind::{ActionKind, REQUEST_KINDS, request_from_str, request_rule, request_str};
+pub use crate::request::{ActionKind, REQUEST_KINDS, request_from_str, request_rule, request_str};
 pub use answer::Fact;
 pub use log::{FactApplier, FactLog, FactNotApplied};
 
@@ -42,6 +40,13 @@ impl fmt::Display for InvalidFact {
 }
 
 impl std::error::Error for InvalidFact {}
+
+/// Un refus des lectures communes ([`crate::php_array`]) devient un `InvalidFact` par `?`.
+impl From<String> for InvalidFact {
+    fn from(message: String) -> InvalidFact {
+        InvalidFact { message }
+    }
+}
 
 fn invalid(message: String) -> InvalidFact {
     InvalidFact { message }

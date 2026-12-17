@@ -50,12 +50,15 @@ final class NativeFacts
     }
 
     /**
-     * The log of a fixture game up to its last recorded point.
+     * The log of a fixture game up to its last recorded point, and the declared game that played it — whose referee
+     * replays it for the offers ([`NativeOffers`](NativeOffers.php#le-corpus-des-offres)).
      *
      * @param array<mixed>             $fixture a `tests/js/e2e/fixtures/cyberpunk-*.json`, decoded
      * @param array<string, GameDeck> $decks   the tracked lists, by the name their first line gives
+     *
+     * @return array{0: FactLog, 1: DeclaredGame}
      */
-    public static function fixture(array $fixture, array $decks, AbilityCharacteristics $cards): FactLog
+    public static function fixture(array $fixture, array $decks, AbilityCharacteristics $cards): array
     {
         [$first, $second] = array_map(
             static fn (mixed $name): GameDeck => $decks[(string) $name]
@@ -67,7 +70,7 @@ final class NativeFacts
         $points = (array) $fixture['record']['points'];
         $last = (array) end($points);
 
-        return $game->reach(GameStateVersion::read((string) $last['schemaVersion'], (array) $last['state']));
+        return [$game->reach(GameStateVersion::read((string) $last['schemaVersion'], (array) $last['state'])), $game];
     }
 
     /**

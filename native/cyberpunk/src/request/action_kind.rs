@@ -4,8 +4,11 @@
 //! son nom en `snake_case` (`GoFirst` ↔ `go_first`). Une chaîne hors de la liste ne se convertit pas ([`ActionKind::parse`]
 //! rend `None`), comme `ActionKind::from()` lève une `ValueError` en PHP.
 //!
-//! Seul ce qu'un fait lit est porté ici : la chaîne et [`ActionKind::request`]. La règle d'une action (`rule()`), ses
-//! mots (`label()`) et ce qu'elle désigne appartiennent à l'offre (fiche 2.3).
+//! Né avec les faits (fiche 2.1, qui n'en portait que la chaîne et [`ActionKind::request`]), déplacé ici par la fiche
+//! 2.3 avec ce que l'offre lit en plus : la règle d'une action ([`ActionKind::rule`]) et ses mots
+//! ([`ActionKind::label`]). Les fonctions `request_*` sont celles de `Request\RequestKind`, écrites en fonctions
+//! libres parce que l'`enum` [`RequestKind`] est celui de l'état (fiche 1.2) ; [`super::request_kind`] les reprend en
+//! méthodes.
 
 use crate::state::RequestKind;
 
@@ -74,6 +77,77 @@ action_kinds! {
 }
 
 impl ActionKind {
+    /// La règle qui fonde cette réponse — `ActionKind::rule()`, celle que cite son refus quand aucune condition plus
+    /// étroite ne le dit.
+    pub fn rule(self) -> &'static str {
+        use ActionKind::*;
+        match self {
+            GoFirst | GoSecond => "7.5.2",
+            KeepHand => "7.9.2",
+            UseMulligan => "7.9.3",
+            RollGig => "8.6.5.1",
+            SellForTurn => "8.11.1",
+            CallLegend => "11.14.2.1",
+            PlayUnit => "4.6",
+            PlayGear => "4.10",
+            PlayProgram => "4.14",
+            PlayLegend => "4.5",
+            Attack => "9.3",
+            PassTurn => "8.9",
+            ReactCallLegend => "11.14.2.2",
+            EndReactStep => "9.12",
+            GoSolo => "11.29.1",
+            Block => "9.9",
+            ReactPlayProgram => "9.10.1",
+            ReactActivate => "9.10",
+            StealGig => "11.5.1.4.2",
+            Activate => "10.18",
+            ApplyEffect | DeclineEffect => "2.1.1",
+            ChooseTargets => "10.31.2",
+            ChooseNoTarget => "2.8",
+            ChooseOption => "10.31",
+            ChooseNumber => "10.31.3",
+            ResolveEffect => "10.12",
+            ApplyReplacement => "10.28.1",
+        }
+    }
+
+    /// Les mots d'un bouton — `ActionKind::label()`, recopiés mot pour mot (accents compris : le PHP les écrit en
+    /// `\uXXXX`, [`crate::state::to_php_json`] aussi).
+    pub fn label(self) -> &'static str {
+        use ActionKind::*;
+        match self {
+            GoFirst => "Jouer premier",
+            GoSecond => "Jouer second",
+            KeepHand => "Garder sa main",
+            UseMulligan => "Mulligan",
+            RollGig => "Lancer ce dé",
+            SellForTurn => "Sell for Turn",
+            CallLegend | ReactCallLegend => "Call a Legend",
+            PlayUnit => "Jouer sur le field",
+            PlayGear => "Équiper",
+            PlayProgram => "Jouer",
+            PlayLegend => "Jouer la Legend au field",
+            Attack => "Attaquer",
+            PassTurn => "Passer le tour",
+            EndReactStep => "Clore le React Step",
+            GoSolo => "Go Solo",
+            Block => "Bloquer",
+            ReactPlayProgram => "Jouer en réaction",
+            ReactActivate => "Activer en réaction",
+            StealGig => "Voler",
+            Activate => "Activer",
+            ApplyEffect => "Appliquer",
+            DeclineEffect => "Ne pas appliquer",
+            ChooseTargets => "Choisir",
+            ChooseNoTarget => "Ne choisir aucune cible",
+            ChooseOption => "Choisir cet effet",
+            ChooseNumber => "Choisir ce nombre",
+            ResolveEffect => "Résoudre cet effet",
+            ApplyReplacement => "Appliquer ce remplacement",
+        }
+    }
+
     /// L'unique demande à laquelle cette réponse répond — `ActionKind::request()`, recopié `match` pour `match`.
     pub fn request(self) -> RequestKind {
         use ActionKind::*;

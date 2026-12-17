@@ -11,17 +11,15 @@
 use serde::Serialize;
 use serde_json::Value;
 
-use super::action_kind::{ActionKind, request_from_str, request_rule, request_str};
-use super::php_array::{array, exact_keys, int, object, string};
 use super::{InvalidFact, invalid};
+use crate::php_array::{array, exact_keys, int, object, string};
+use crate::request::{
+    ACTION_KIND_CLASS, ActionKind, LegalAction, REQUEST_KIND_CLASS, request_from_str, request_rule, request_str,
+};
 use crate::state::{RequestKind, to_php_json};
 
 /// Les clefs d'un fait, dans l'ordre où `Fact::toArray()` les écrit.
 const KEYS: [&str; 5] = ["seat", "kind", "option", "designates", "actionId"];
-
-/// Le FQCN que cite la `ValueError` de `ActionKind::from()` / `RequestKind::from()` en PHP.
-const ACTION_KIND_CLASS: &str = "App\\Plugin\\CyberpunkTCG\\Game\\Request\\ActionKind";
-const REQUEST_KIND_CLASS: &str = "App\\Plugin\\CyberpunkTCG\\Game\\Request\\RequestKind";
 
 /// Un fait : le siège qui a répondu, la demande répondue, et l'action choisie (son genre, ce qu'elle désigne, son
 /// identifiant dérivé).
@@ -175,21 +173,10 @@ fn identities(designates: &Value) -> Result<Vec<String>, InvalidFact> {
         .collect()
 }
 
-/// `new LegalAction($kind, $designates)` : chaque identité non vide et sans blanc, `:`, `,` ni `=` (l'expression
-/// `/[\s:,=]/` du PHP, où `\s` est, sans le drapeau `u`, l'un des six octets espace, `\t`, `\n`, `\v`, `\f`, `\r`) ;
-/// puis l'identifiant DÉRIVÉ — le genre, puis `:` et les identités jointes par `,` quand il y en a.
+/// `new LegalAction($kind, $designates)` ([`LegalAction::new`], fiche 2.3) : chaque identité vérifiée, puis
+/// l'identifiant DÉRIVÉ. Le refus garde le message de l'`InvalidArgumentException` du PHP.
 fn action_id(option: ActionKind, designates: &[String]) -> Result<String, InvalidFact> {
-    for identity in designates {
-        let forbidden = |byte: &u8| matches!(byte, b' ' | b'\t' | b'\n' | 0x0b | 0x0c | b'\r' | b':' | b',' | b'=');
-        if identity.is_empty() || identity.as_bytes().iter().any(forbidden) {
-            return Err(invalid(format!(
-                "The action \"{}\" designates \"{identity}\", which is not an identity.",
-                option.as_str()
-            )));
-        }
-    }
-    if designates.is_empty() {
-        return Ok(option.as_str().to_owned());
-    }
-    Ok(format!("{}:{}", option.as_str(), designates.join(",")))
+    LegalAction::new(option, designates.to_vec())
+        .map(|action| action.id().to_owned())
+        .map_err(|refused| invalid(refused.message))
 }

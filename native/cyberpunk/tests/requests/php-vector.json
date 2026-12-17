@@ -1,0 +1,137 @@
+{
+    "empty": {
+        "raised": "LogicException",
+        "message": "The `mulligan` request offers no action."
+    },
+    "twice": {
+        "raised": "LogicException",
+        "message": "The action \"keep_hand\" is offered twice."
+    },
+    "other": {
+        "raised": "LogicException",
+        "message": "The action \"go_first\" answers a `first_or_second` request, not `mulligan`."
+    },
+    "identity": {
+        "raised": "InvalidArgumentException",
+        "message": "The action \"go_first\" designates \"s0-m1,s0-m2\", which is not an identity."
+    },
+    "identity_empty": {
+        "raised": "InvalidArgumentException",
+        "message": "The action \"attack\" designates \"\", which is not an identity."
+    },
+    "seat": {
+        "raised": "InvalidArgumentException",
+        "message": "A request is asked to seat 0 or 1, not 2."
+    },
+    "from_keys": {
+        "raised": "InvalidArgumentException",
+        "message": "A pending request carries exactly the keys [kind, seat], not [seat]."
+    },
+    "from_kind": {
+        "raised": "ValueError",
+        "message": "\"pass\" is not a valid backing value for enum App\\Plugin\\CyberpunkTCG\\Game\\Request\\RequestKind"
+    },
+    "from_seat": {
+        "raised": "InvalidArgumentException",
+        "message": "State key \"seat\" must be an integer."
+    },
+    "from_seat3": {
+        "raised": "InvalidArgumentException",
+        "message": "A request is asked to seat 0 or 1, not 3."
+    },
+    "pending": "{\"seat\":1,\"kind\":\"order_effects\"}",
+    "parse": {
+        "go_first": {
+            "id": "go_first",
+            "kind": "go_first",
+            "label": "Jouer premier",
+            "rule": "7.5.2",
+            "designates": []
+        },
+        "attack:s0-m12,s1-gig": {
+            "id": "attack:s0-m12,s1-gig",
+            "kind": "attack",
+            "label": "Attaquer",
+            "rule": "9.3",
+            "designates": [
+                "s0-m12",
+                "s1-gig"
+            ]
+        },
+        "nope": null,
+        "attack:": null,
+        "attack:a b": null,
+        "attack:s0-m1:x": null,
+        "pass_turn\n": null,
+        "keep_hand:s0-m1": {
+            "id": "keep_hand:s0-m1",
+            "kind": "keep_hand",
+            "label": "Garder sa main",
+            "rule": "7.9.2",
+            "designates": [
+                "s0-m1"
+            ]
+        },
+        "activate:s0-m05,l2": {
+            "id": "activate:s0-m05,l2",
+            "kind": "activate",
+            "label": "Activer",
+            "rule": "10.18",
+            "designates": [
+                "s0-m05",
+                "l2"
+            ]
+        },
+        ":x": null
+    },
+    "designation": {
+        "die": {
+            "s0-d6": [
+                0,
+                "d6"
+            ],
+            "s1-d20": [
+                1,
+                "d20"
+            ],
+            "s1-d4\n": [
+                1,
+                "d4"
+            ],
+            "s0-d7": null,
+            "s2-d6": null,
+            "s0-d06": null,
+            "s0-d": null,
+            "xs0-d6": null,
+            "s0-d6\n\n": null
+        },
+        "gig": {
+            "s0-gig": 0,
+            "s1-gig": 1,
+            "s1-gig\n": 1,
+            "s2-gig": null,
+            "s1-gigs": null
+        },
+        "index": {
+            "n|n3": 3,
+            "n|n-1": -1,
+            "e|e-1": null,
+            "e|e4": 4,
+            "o|o12": 12,
+            "l|l2\n": 2,
+            "n|n99999999999999999999": 9223372036854775807,
+            "n|n-99999999999999999999": -9223372036854775808,
+            "r|r": null,
+            "o|o1a": null
+        },
+        "write": [
+            "s1-d12",
+            "s0-gig",
+            "e4",
+            "o1",
+            "n-1",
+            "r2",
+            "l3"
+        ]
+    }
+}

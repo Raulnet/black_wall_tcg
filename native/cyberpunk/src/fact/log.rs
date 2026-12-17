@@ -9,8 +9,8 @@ use serde::Serialize;
 use serde_json::Value;
 
 use super::answer::{Fact, FactPayload};
-use super::php_array::{exact_keys, list_of_arrays, object};
 use super::{InvalidFact, invalid};
+use crate::php_array::{exact_keys, list_of_arrays, object};
 use crate::state::{self, GameState, to_php_json};
 
 /// Les clefs d'un journal, dans l'ordre où `FactLog::toArray()` les écrit.

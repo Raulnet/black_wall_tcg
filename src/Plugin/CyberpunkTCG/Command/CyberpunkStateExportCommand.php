@@ -13,11 +13,13 @@ use App\Plugin\CyberpunkTCG\Game\Measure\GameMeasure;
 use App\Plugin\CyberpunkTCG\Game\Measure\SetupCampaign;
 use App\Plugin\CyberpunkTCG\Game\Measure\SetupReport;
 use App\Plugin\CyberpunkTCG\Game\Policy\CpuBehaviour;
+use App\Plugin\CyberpunkTCG\Game\Request\Offer;
 use App\Plugin\CyberpunkTCG\Game\Setup\GameOrigin;
 use App\Plugin\CyberpunkTCG\Game\State\GameResult;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\GameStateVersion;
 use App\Plugin\CyberpunkTCG\Service\Native\NativeFacts;
+use App\Plugin\CyberpunkTCG\Service\Native\NativeOffers;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -43,7 +45,9 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * again; `manifest.json`, the contract version, and for each file its count of states and the SHA-256 of its bytes.
  * The same engine, the same corpus and the same lists give the same bytes: two exports compare by their manifest.
  * Beside them, without touching them, `facts/` and `facts.json`: the fact log of each of these games (cyberpunk
- * E11/2.1, [`NativeFacts`](../Service/Native/NativeFacts.php#le-corpus-des-faits)).
+ * E11/2.1, [`NativeFacts`](../Service/Native/NativeFacts.php#le-corpus-des-faits)); `offers/` and `offers.json`: the
+ * offer at rest before each fact and what the PHP answers to identifiers judged against it (cyberpunk E11/2.3,
+ * [`NativeOffers`](../Service/Native/NativeOffers.php#le-corpus-des-offres)).
  *
  * <a id="la-preuve"></a>
  * **It proves it exports the measured games**: the loop is `GameMeasure`'s (no database, no network, the code of
@@ -63,6 +67,9 @@ final class CyberpunkStateExportCommand extends Command
     /** @var list<array{path: string, facts: int, byOption: array<string, int>, sha256: string}> */
     private array $facts = [];
 
+    /** @var list<array{path: string, states: int, offers: int, probes: int, read: int, raised: int, sha256: string}> */
+    private array $offers = [];
+
     public function __construct(private readonly string $projectDir)
     {
         parent::__construct();
@@ -77,13 +84,15 @@ final class CyberpunkStateExportCommand extends Command
     {
         $io = new SymfonyStyle($input, $output);
         $dir = $this->projectDir . '/' . trim((string) $input->getOption('output'), '/');
-        foreach (['games', 'fixtures', NativeFacts::DIR . '/games', NativeFacts::DIR . '/fixtures'] as $group) {
+        $groups = ['games', 'fixtures', NativeFacts::DIR . '/games', NativeFacts::DIR . '/fixtures'];
+        foreach ([...$groups, NativeOffers::DIR . '/games', NativeOffers::DIR . '/fixtures'] as $group) {
             array_map('unlink', glob($dir . '/' . $group . '/*.json*') ?: []);
             if (!is_dir($dir . '/' . $group)) {
                 mkdir($dir . '/' . $group, 0o775, true);
             }
         }
         $this->facts = [];
+        $this->offers = [];
         $files = [...$this->games($dir, $io), ...$this->fixtures($dir, $io)];
         $manifest = ['version' => GameStateVersion::CURRENT, 'files' => $files];
         file_put_contents($dir . '/manifest.json', json_encode($manifest, \JSON_PRETTY_PRINT | \JSON_THROW_ON_ERROR));
@@ -91,6 +100,18 @@ final class CyberpunkStateExportCommand extends Command
             $dir . '/' . NativeFacts::MANIFEST,
             json_encode(NativeFacts::manifest($this->facts), \JSON_PRETTY_PRINT | \JSON_THROW_ON_ERROR),
         );
+        file_put_contents(
+            $dir . '/' . NativeOffers::MANIFEST,
+            json_encode(NativeOffers::manifest($this->offers), \JSON_PRETTY_PRINT | \JSON_THROW_ON_ERROR),
+        );
+        $io->writeln(sprintf(
+            '%d fichiers d\'offres, %d états, %d offres, %d identifiants jugés, dont %d lus par la règle',
+            count($this->offers),
+            array_sum(array_column($this->offers, 'states')),
+            array_sum(array_column($this->offers, 'offers')),
+            array_sum(array_column($this->offers, 'probes')),
+            array_sum(array_column($this->offers, 'read')),
+        ));
         $io->writeln(sprintf(
             '%d journaux de faits, %d faits',
             count($this->facts),
@@ -137,6 +158,13 @@ final class CyberpunkStateExportCommand extends Command
                 [$lines, $fingerprint, $log] = self::play($referee, $origin, sprintf('%s contre %s', $first, $second));
                 $path = sprintf('games/%02d-%s-%s.jsonl', count($files), $first, $second);
                 $this->facts[] = NativeFacts::write($dir, substr($path, 0, -1), $log);
+                $this->offers[] = NativeOffers::write(
+                    $dir,
+                    substr($path, 0, -6),
+                    $referee,
+                    $log,
+                    static fn (Offer $offer): string => CpuBehaviour::Baseline->profile()->answer($offer)->actionId,
+                );
                 $key = $first . '|' . $second . '|' . $seed;
                 $failure = str_starts_with($fingerprint, $published[$key] ?? '-') ? null : sprintf(
                     '%s : empreinte %s, le rapport suivi publie %s',
@@ -199,8 +227,16 @@ final class CyberpunkStateExportCommand extends Command
         foreach ($paths as $path) {
             $fixture = json_decode((string) file_get_contents($path), true, 512, \JSON_THROW_ON_ERROR);
             \assert(\is_array($fixture));
-            $log = NativeFacts::fixture($fixture, $decks, $cards);
+            [$log, $game] = NativeFacts::fixture($fixture, $decks, $cards);
             $this->facts[] = NativeFacts::write($dir, 'fixtures/' . basename($path), $log);
+            $answers = $game->answers;
+            $this->offers[] = NativeOffers::write(
+                $dir,
+                'fixtures/' . basename($path, '.json'),
+                $game->referee,
+                $log,
+                static fn (Offer $offer, FactLog $played): ?string => $answers->next($played, $offer->request->seat),
+            );
             $lines = [];
             $failure = null;
             foreach ($fixture['record']['points'] as $point) {
