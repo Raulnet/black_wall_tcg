@@ -15,7 +15,7 @@
 //! | `pass_turn`, aucune Unit obligée d'attaquer | accepté | `PassRules::refusal()` rend `null` : `pass_turn` est dans l'offre |
 //! | `pass_turn`, une Unit obligée d'attaquer | « non porté » (fiche 3.12) | le refus dépend des attaques que l'offre accepte (`AttackRules`) |
 //! | `sell_for_turn:…` | accepté, ou le refus de `SellRules` | [`SellRules` seule en décide](super::sell_rules#sans-l-offre-entiere) (fiche 3.6) |
-//! | `play_unit:…` | le verdict de `PlayRules::refusal()` (fiche 3.7) | [`play_rules`](super::play_rules) : « dans l'offre » équivaut à « pas de refus » |
+//! | `play_unit:…`, `play_program:…` | le verdict de `PlayRules::refusal()` (fiches 3.7, 3.9) | [`play_rules`](super::play_rules) : « dans l'offre » équivaut à « pas de refus » |
 //! | `call_legend:…` | accepté, ou le refus de `CallRules` | [`CallRules` seule en décide](super::call_rules#sans-l-offre-entiere) (fiche 3.10) |
 //! | `play_gear:…` | le verdict de `PlayRules::refusal()`, son porteur compris (fiche 3.8) | le même |
 //! | une autre action de la Main Phase | « non porté », sa fiche nommée | sa présence dans l'offre est sa règle |
@@ -63,8 +63,11 @@ pub(crate) fn judge(
     if action.kind() == ActionKind::SellForTurn {
         return super::sell_rules::judge(state, seat, action); // fiche 3.6
     }
-    if action.kind() == ActionKind::PlayUnit || action.kind() == ActionKind::PlayGear {
-        // Fiches 3.7, 3.8 : `PlayRules::refusal()` décide seul de `play_unit` et de `play_gear`
+    if matches!(
+        action.kind(),
+        ActionKind::PlayUnit | ActionKind::PlayGear | ActionKind::PlayProgram
+    ) {
+        // Fiches 3.7, 3.8, 3.9 : `PlayRules::refusal()` décide seul de `play_unit`, de `play_gear` et de `play_program`
         // ([`play_rules`](super::play_rules)).
         return Ok(match super::play_rules::refusal(state, seat, &action)? {
             Some(refused) => refused,

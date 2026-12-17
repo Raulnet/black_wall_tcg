@@ -5,9 +5,9 @@
 //!
 //! **Le geste est commun** : un Gear (fiche 3.8) et un Program (fiche 3.9) passent par les mêmes trois temps — la
 //! carte retirée de la main, le coût payé, la carte révélée — et ne diffèrent que par l'entrée. Un Gear (fiche 3.8)
-//! est équipé à son porteur, le second identifiant de l'action ([`super::gear::equip`]) ; un Program rend « non porté »
-//! (fiche 3.9). Équiper un Gear dont une ligne héritée n'est pas exécutée la sauterait (`SkippedGenre::Equip`) : rendu
-//! « non porté » ([`super::gear`]).
+//! est équipé à son porteur, le second identifiant de l'action ([`super::gear::equip`]) ; un Program suit
+//! [`super::program::enter`] (fiche 3.9). Équiper un Gear dont une ligne héritée n'est pas exécutée la sauterait
+//! (`SkippedGenre::Equip`) : rendu « non porté » ([`super::gear`]).
 //!
 //! <a id="ce-qui-n-est-pas-porte"></a>
 //! **Ce que l'entrée déclencherait n'est pas de cette fiche** : le PHP, après avoir posé la carte, écrit les marques
@@ -40,7 +40,7 @@ use crate::state::{GameState, Readiness};
 use super::gear::{equip, skips_on_equip};
 use super::heard::{may_hear_a_payment, may_hear_a_play};
 use super::index;
-use super::play_rules::{book, characteristics, cost, in_hand, type_name};
+use super::play_rules::{book, characteristics, cost, in_hand};
 
 /// `Turn\Played` : l'état que la conséquence laisse et les cartes qui ont payé, dans l'ordre où elles ont été
 /// dépensées. `skipped` est toujours vide ici : un état qui en remplirait un est « non porté ».
@@ -62,12 +62,6 @@ pub(crate) fn consequence(state: &GameState, fact: &Fact) -> Result<Played, NotP
         .ok_or_else(|| NotPorted::new(format!("{id}, absente de la main du siège {seat}")))?
         .clone();
     let printed = characteristics(&card.card)?;
-    if printed.card_type != CardType::Unit && printed.card_type != CardType::Gear {
-        return Err(NotPorted::new(format!(
-            "l'entrée d'un {} joué de la main (fiche 3.9)",
-            type_name(printed.card_type)
-        )));
-    }
     if printed.card_type == CardType::Gear && skips_on_equip(&card.card) {
         return Err(NotPorted::new(format!(
             "la ligne héritée non exécutée de `{}`, sautée à l'équipement (`SkippedGenre::Equip`, fiche 3.25)",
@@ -85,10 +79,13 @@ pub(crate) fn consequence(state: &GameState, fact: &Fact) -> Result<Played, NotP
         Spent::Short(message) | Spent::Unreadable(message) => NotPorted::new(format!("le paiement ({message})")),
     })?;
 
-    // `enter()` : révélée, puis selon son type — une Unit dernière du terrain, prête, avec Lag ; un Gear dernier de la
-    // zone de son porteur (`PlayACard::equip()`, fiche 3.8).
+    // `enter()` : révélée, puis selon son type — un Program suit son propre chemin (fiche 3.9) ; une Unit dernière du
+    // terrain, prête, avec Lag ; un Gear dernier de la zone de son porteur (`PlayACard::equip()`, fiche 3.8).
     let mut revealed = card;
     revealed.face_up = true;
+    if printed.card_type == CardType::Program {
+        return super::program::enter(state, owner, seat, revealed, &printed, paid);
+    }
     if printed.card_type == CardType::Gear {
         let holder = fact
             .designates()

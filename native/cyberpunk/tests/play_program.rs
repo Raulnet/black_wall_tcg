@@ -1,0 +1,104 @@
+//! Jouer un Program (cyberpunk E11/3.9) : la réponse `play_program` à la demande `main_phase`, servie par la route
+//! `answer`, contre le vecteur que le moteur PHP a rendu (`tests/turn/play-program-vector.json`, écrit par
+//! `tests/turn/play-program-vector.php`) — chaque refus (`422`, sa règle et son message, dans l'ordre de `PlayRules`),
+//! et chaque réponse que ce port ne sert pas (`501`, la fiche nommée par l'arbitre) : un Program accepté, dont le PHP
+//! met le texte en attente et ferme la demande (fiche 3.18), et un coût qu'un effet change (fiche 3.25), que le PHP
+//! l'accepte ou le refuse.
+
+use engine_core::{EngineRequest, GameEngine, GameRoute, Outcome, Refusal};
+use engine_cyberpunk::CyberpunkEngine;
+use engine_cyberpunk::chance::Chance;
+use engine_cyberpunk::referee::{Referee, Unserved};
+use engine_cyberpunk::state::{self, CURRENT};
+use serde_json::{Value, json};
+
+fn vector() -> Value {
+    let path = format!("{}/tests/turn/play-program-vector.json", env!("CARGO_MANIFEST_DIR"));
+    serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
+}
+
+fn answer(payload: &Value, seat: i64, action: &str) -> Outcome {
+    let body = json!({
+        "state": { "version": CURRENT, "payload": payload },
+        "declared": null,
+        "seat": seat,
+        "action": action
+    });
+    let Value::Object(body) = body else { unreachable!() };
+    CyberpunkEngine.handle(&EngineRequest {
+        route: GameRoute::Answer,
+        body,
+    })
+}
+
+/// Ce que l'arbitre dit ne pas porter, directement (`Referee::answer()` : `Unserved::NotPorted`) ; la route ne recopie
+/// pas ce nom dans son corps `501`.
+fn not_ported_by_the_referee(payload: &Value, seat: i64, action: &str) -> String {
+    let state = state::read(CURRENT, &payload.to_string()).unwrap();
+    let referee = Referee::new(Chance::for_game(state.seed, None).unwrap());
+    match referee.answer(&state, seat, action) {
+        Err(Unserved::NotPorted(not_ported)) => not_ported.what,
+        other => panic!("{action} : {other:?}"),
+    }
+}
+
+#[test]
+fn les_refus_sont_ceux_du_php_et_un_program_joue_attend_les_effets() {
+    let (mut refused, mut not_ported) = (0, 0);
+    for (name, case) in vector().as_object().unwrap() {
+        let payload: Value = serde_json::from_str(case["state"].as_str().unwrap()).unwrap();
+        for expected in case["answers"].as_array().unwrap() {
+            let seat = expected["seat"].as_i64().unwrap();
+            let action = expected["action"].as_str().unwrap();
+            let outcome = answer(&payload, seat, action);
+            if let Some(card) = expected["notPorted"].as_str() {
+                assert!(
+                    matches!(outcome, Outcome::NotMigrated { .. }),
+                    "{name}, {action} : {outcome:?}"
+                );
+                let what = not_ported_by_the_referee(&payload, seat, action);
+                assert!(what.contains(&format!("fiche {card}")), "{name}, {action} : {what}");
+                not_ported += 1;
+                continue;
+            }
+            let refusal = &expected["refusal"];
+            assert_eq!(
+                outcome,
+                Outcome::Refused(Refusal {
+                    code: "action_refused".to_owned(),
+                    rule: refusal["rule"].as_str().map(str::to_owned),
+                    message: refusal["message"].as_str().unwrap().to_owned(),
+                }),
+                "{name}, {action}"
+            );
+            refused += 1;
+        }
+    }
+    // Treize refus servis (ceux de la demande, l'arité, la main, le type, le coût) ; cinq réponses non portées.
+    assert_eq!((refused, not_ported), (13, 5));
+}
+
+#[test]
+fn le_php_met_le_texte_du_program_en_attente_et_ferme_la_demande() {
+    // Ce que le PHP rend pour Synapse Burnout payé d'une Eddie : la carte n'est ni en main ni au trash, son texte est
+    // un effet en attente dont la source n'est dans aucune zone, la demande est fermée — la fiche 3.18.
+    let vector = vector();
+    let played = &vector["main"]["answers"][8];
+    assert_eq!(played["action"], "play_program:s0-m34");
+    let result: Value = serde_json::from_str(played["result"].as_str().unwrap()).unwrap();
+    assert_eq!(result["paid"], json!(["s0-m02"]));
+    let payload = &result["state"]["payload"];
+    assert_eq!(payload["request"], Value::Null);
+    let pending = &payload["effects"]["pending"];
+    assert_eq!(pending[0]["source"]["id"], "s0-m34");
+    assert_eq!(pending[0]["source"]["zone"], Value::Null);
+    let zones = &payload["seats"][0]["zones"];
+    let held = |zone: &str| {
+        zones[zone]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|card| card["id"] == "s0-m34")
+    };
+    assert!(!held("hand") && !held("trash"));
+}

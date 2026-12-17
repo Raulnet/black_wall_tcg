@@ -1,5 +1,5 @@
-//! `Request\Turn\PlayRules` — jouer une carte de la main (8.13, 11.7), porté pour `play_unit` (fiche 3.7) et
-//! `play_gear` (fiche 3.8).
+//! `Request\Turn\PlayRules` — jouer une carte de la main (8.13, 11.7), porté pour `play_unit` (fiche 3.7),
+//! `play_gear` (fiche 3.8) et `play_program` (fiche 3.9).
 //!
 //! **Le verdict ne dépend pas de l'offre entière.** En PHP, l'offre de `play_unit` est faite d'un candidat par Unit de
 //! la main (`candidates()`), gardé quand `refusal()` rend `null` ; et une réponse absente de l'offre est jugée par ce
@@ -27,7 +27,9 @@
 //! par une ligne persistante d'une autre carte (`Gestures::playCost()`, « Play your first … each turn for -N €$ », et
 //! « your next Program » pour un Program). Ce port lit le coût imprimé seul, et rend « non porté » (fiche 3.25) dès
 //! qu'une de ces lectures POURRAIT le changer : la carte jouée imprime un `costChanges`, ou une carte de la partie
-//! imprime une ligne « your first … each turn » dont le type est celui de la carte jouée. C'est prudent : le PHP ne
+//! imprime une ligne « your first … each turn » dont le type est celui de la carte jouée, ou — pour un Program
+//! (`Gestures::next()`, fiche 3.9) — un effet à durée du siège qui ne nomme aucune carte et porte un montant (« Your
+//! next Program this turn plays for -1 €$ … », Alt Cunningham: Soulkiller Architect). C'est prudent : le PHP ne
 //! change le coût que si la ligne est exécutée (son registre) et sa condition tenue ; le Rust ne dit jamais « coût
 //! imprimé » quand le PHP en lirait un autre.
 
@@ -167,6 +169,18 @@ pub(super) fn cost(state: &GameState, slug: &str, card_type: CardType, printed: 
         return Err(NotPorted::new(format!(
             "le coût de `{slug}` sous « your first … each turn » de `{}` (`Gestures::playCost()`, fiche 3.25)",
             card.card
+        )));
+    }
+    // Fiche 3.9 : « Your next Program this turn plays for -1 €$ … » (`Gestures::next()`) — un effet à durée du siège
+    // qui ne nomme aucune carte et porte un montant. Prudent : tout effet de cette forme rend « non porté », quel que
+    // soit son siège et que sa ligne soit ou non « your next Program ».
+    if card_type == CardType::Program
+        && let Some(next) =
+            (state.effects.lasting.iter()).find(|lasting| lasting.cards.is_empty() && lasting.amount.is_some())
+    {
+        return Err(NotPorted::new(format!(
+            "le coût de `{slug}` sous « your next Program » de `{}` (`Gestures::playCost()`, fiche 3.25)",
+            next.source.card
         )));
     }
 

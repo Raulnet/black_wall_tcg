@@ -203,9 +203,9 @@ fn answer_main_phase(
                 .ok_or_else(|| NotPorted::new("une vente d'une carte absente de la main".to_owned()))?;
             (sold, Vec::new())
         }
-        // Fiche 3.7 : `PlayACard::consequence()`, les cartes payées rendues sous `paid`.
+        // Fiches 3.7, 3.9 : `PlayACard::consequence()`, les cartes payées rendues sous `paid`.
         // Fiche 3.8 : le même geste pour `play_gear`, le Gear équipé à son porteur.
-        ActionKind::PlayUnit | ActionKind::PlayGear => {
+        ActionKind::PlayUnit | ActionKind::PlayGear | ActionKind::PlayProgram => {
             let played = turn::play_from_hand(state, &fact)?;
             (played.state, played.paid)
         }

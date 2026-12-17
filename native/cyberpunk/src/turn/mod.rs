@@ -17,8 +17,9 @@
 //! | `sell` | `Turn\SellForTurn::consequence()` : la carte vendue, de la main à l'Eddies area (8.11, 11.12) | 3.6 |
 //! | `heard` | si une carte entendrait le jet (`Triggering::heard()`, `roll_in`, `roll`), reconnu sans rien exécuter | 3.4 ; 3.7 : `play`, `spend` (3.10 le lit pour un appel) ; 3.29 : l'exécution |
 //! | `play_rules` | `Request\Turn\PlayRules::refusal()` pour une carte de la main, et le coût (`ProgramCost::of()`) quand rien ne le change | 3.7 : `play_unit` ; 3.8, 3.9 : Gear, Program |
-//! | `play` | `Turn\PlayACard::fromHand()`, `enter()` : la carte payée, révélée, posée par son type | 3.7 : une Unit ; 3.8 : un Gear ; 3.9 |
+//! | `play` | `Turn\PlayACard::fromHand()`, `enter()` : la carte payée, révélée, posée par son type | 3.7 : une Unit ; 3.8 : un Gear ; 3.9 : un Program |
 //! | `gear` | `PlayRules::holders()`, `holder()`, `PlayACard::equip()` : le porteur d'un Gear, son équipement | 3.8 |
+//! | `program` | `Turn\PlayACard::enter()` d'un Program : son texte ([`program::text`], le point d'entrée des effets), sinon le trash | 3.9 ; 3.18 : le texte |
 //! | `call_rules` | `Request\Turn\CallRules::refusal()` : `call_legend`, ses refus, jugé sans l'offre entière ; le coût (`callCost`) quand rien ne le change | 3.10 |
 //! | `call` | `Turn\CallALegend::consequence()` : le coût payé, la Legend retournée face visible, `calledThisTurn` (11.14) | 3.10 |
 //!
@@ -38,6 +39,10 @@
 //! **La réponse `play_unit` à la fiche 3.7** : jugée par `PlayRules::refusal()` sans l'offre entière, payée par
 //! [`crate::pay::spend`], l'Unit posée au terrain avec Lag ; son `{Play}`, une carte qui entendrait `play` ou une Legend
 //! dépensée, et un coût que changerait un effet restent « non portés » (fiches 3.29, 3.25).
+//!
+//! **La réponse `play_program` à la fiche 3.9** : jugée par `PlayRules::refusal()` sans l'offre entière, chacun de ses
+//! refus servi ; acceptée, payée par [`crate::pay::spend`] puis rendue « non portée » à [son texte](self::program) —
+//! chaque Program du corpus pose ses effets en attente (fiche 3.18) —, et un coût qu'un effet change aussi (3.25).
 //!
 //! **La réponse `call_legend` à la fiche 3.10** : jugée par `CallRules::refusal()` sans l'offre entière
 //! ([`call_rules`](self::call_rules)), payée par [`crate::pay::spend`], la Legend retournée face visible
@@ -60,6 +65,7 @@ mod heard;
 mod pass_rules;
 mod play;
 mod play_rules;
+mod program;
 mod restrictions;
 mod roll_in;
 mod roll_in_rules;

@@ -111,6 +111,12 @@ fn playing(typed: &str) -> BTreeMap<Option<String>, Listening> {
         .collect()
 }
 
+/// Fiche 3.9 : les cartes qui pourraient entendre « you play a Program » — un évènement `play` dont la cible ne nomme
+/// aucun type ou nomme `program`. Prudent : ni la couleur ni la classification de la cible (« a BRAINDANCE Program »)
+/// n'écartent une carte.
+static PLAYING_A_PROGRAM: LazyLock<Listening> =
+    LazyLock::new(|| listening(TRACKED, &["play"], &|event| typed_as(event, "program")));
+
 /// Fiche 3.7 : les cartes qui pourraient entendre qu'une Legend est dépensée pour payer (`Triggering::spent()`,
 /// `new Occurrence('spend', $seat, target: …)`) — un évènement `spend` dont la cible ne nomme aucun type, ou `legend`.
 /// `SPENDING_AN_EQUIPPED_LEGEND` les relève toutes ; `SPENDING_A_LEGEND` écarte celles dont la cible doit être équipée
@@ -128,7 +134,7 @@ pub(super) fn may_hear_a_roll(state: &GameState, roller: i64) -> bool {
 
 /// Fiche 3.7 : la carte de l'état (celui d'après l'entrée, `$reached->state` en PHP) qui pourrait entendre que le
 /// siège `player` joue une carte de type `played` et de couleur `color` (en minuscules) ; `None` quand aucune. Une
-/// Unit (fiche 3.7) et un Gear (fiche 3.8) sont relevés aujourd'hui.
+/// Unit (fiche 3.7), un Gear (fiche 3.8) et un Program (fiche 3.9) sont relevés aujourd'hui.
 pub(super) fn may_hear_a_play(
     state: &GameState,
     player: i64,
@@ -140,11 +146,14 @@ pub(super) fn may_hear_a_play(
         CardType::Gear => Some(&*PLAYING_A_GEAR),
         _ => None,
     };
-    let by_color = by_type.and_then(|by_type| by_type.get(&color.map(str::to_owned)));
+    let by_color = match played {
+        CardType::Program => Some(&*PLAYING_A_PROGRAM), // fiche 3.9, toutes couleurs
+        _ => by_type.and_then(|by_type| by_type.get(&color.map(str::to_owned))),
+    };
     match by_color {
         Some(listening) => may_hear(state, player, listening),
-        // Un Program joué (fiche 3.9), ou une couleur que le corpus n'imprime pas : on ne dit jamais « personne
-        // n'entend » sans l'avoir relevé.
+        // Une couleur que le corpus n'imprime pas, ou une Legend : on ne dit jamais « personne n'entend » sans
+        // l'avoir relevé.
         None => Some("une carte que ce port n'a pas relevée".to_owned()),
     }
 }
@@ -352,5 +361,16 @@ mod tests {
             ]
         );
         assert!(super::SPENDING_AN_EQUIPPED_LEGEND.anywhere.is_empty());
+    }
+
+    #[test]
+    fn jouer_un_program_s_entend_de_judy_alvarez_en_jeu_et_de_jacked_in_voodoo_boy_partout() {
+        // Judy Álvarez: Braindance Maestro (« When you play a BRAINDANCE Program ») en jeu, et la condition de
+        // Jacked-In Voodoo Boy qui regarde ce tour en arrière, de partout.
+        let names = |set: &std::collections::BTreeSet<String>| set.iter().cloned().collect::<Vec<_>>();
+        let program = &*super::PLAYING_A_PROGRAM;
+        assert_eq!(names(&program.yours_in_play), ["judy-a-lvarez-braindance-maestro"]);
+        assert!(program.in_play.is_empty() && program.yours_anywhere.is_empty());
+        assert_eq!(names(&program.anywhere), ["jacked-in-voodoo-boy"]);
     }
 }
