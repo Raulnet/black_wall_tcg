@@ -77,9 +77,3 @@ src/Plugin/Riftbound/document/tmp/
 docs/books/mathematics-of-winning-positions/document/*
 !docs/books/mathematics-of-winning-positions/document/BOOK_INDEX.md
 
-# Binaires natifs compilés depuis les sources C++ de `native/` — jamais versionnés : un binaire
-# commité ne dit pas de quelle source il vient. `bash native/build.sh` régénère le moteur ;
-# les exécutables de test sont recompilés depuis leur source `*_test.cpp` (g++). La règle
-# `*_test` ne matche pas les `*_test.cpp` : un pattern gitignore doit couvrir le nom entier.
-/native/native-engine
-/native/plugins/*/*_test
