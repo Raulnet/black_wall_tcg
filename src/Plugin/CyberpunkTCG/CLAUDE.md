@@ -115,10 +115,12 @@ de la mise en place à la victoire.
   [la fiche](../../../docs/tasks/cyberpunk/E11-moteur-rust/2.3-les-offres-et-le-verdict-d-une-action.md#livree).
 - **Son paiement est porté en Rust**, une fonction pure que rien n'appelle encore, prouvée sur chaque paiement des
   parties : `make cyberpunk-rust-pay-check` — [la fiche](../../../docs/tasks/cyberpunk/E11-moteur-rust/2.4-le-paiement.md#livree).
-- **Sa mise en place et le début du tour sont portés en Rust** : de l'origine à l'ouverture de la Main Phase — jets,
-  mélanges, mulligans, Legends dépensées, la Start Phase sans ses effets — et `begin_overtime`, `begin_turn`, servis par
-  l'arbitre (`native/cyberpunk/src/referee/`, `native/cyberpunk/src/turn/`), chaque autre état restant `501` —
-  [la fiche](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.3-le-debut-du-tour.md#livree).
+- **Sa mise en place, le début du tour, le Roll In et le passage du tour sont portés en Rust** : jets, mélanges,
+  mulligans, Legends dépensées, la Start Phase sans ses effets, `roll_in` et `roll_gig` (sauf un jet qu'une carte en jeu
+  entend), `pass_turn` (sauf sous une obligation d'attaquer), `lose_lag`, `reset_turn_actions`, `begin_overtime`,
+  `begin_turn`, servis par l'arbitre (`native/cyberpunk/src/referee/`, `native/cyberpunk/src/turn/`), chaque autre état
+  restant `501` — les fiches [3.4](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.4-le-roll-in.md#livree) et
+  [3.5](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.5-passer-le-tour.md#livree).
 - **Le moteur lit un deck sans base** : le port du corpus imprimé servi par `Cards/cards.json`, une liste lue en trois
   Legends et un main deck tenus à 7.3, et l'état d'origine d'une partie — [le deck d'une
   partie](document/engine/README.md#le-deck).
