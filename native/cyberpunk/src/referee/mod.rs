@@ -5,11 +5,11 @@
 //! <a id="porte-ou-non"></a>
 //! **Ce qui est porté répond, le reste le dit.** Chaque méthode rend `Err(Unserved::NotPorted(…))` pour un état dont la
 //! règle n'est pas encore écrite en Rust, en nommant ce qui manque ; la route traduit cela en `501 not_migrated`.
-//! Une fiche E11/3.x ajoute sa règle en remplaçant une de ces branches, jamais en devinant. À la fiche 3.2 :
+//! Une fiche E11/3.x ajoute sa règle en remplaçant une de ces branches, jamais en devinant. À la fiche 3.3 :
 //!
 //! | Méthode | Servi | « Non porté » |
 //! |---|---|---|
-//! | `advance` | les cinq pas de la mise en place (tour 0, aucune demande), jusqu'à `begin_first_turn` | tout pas du tour (fiche 3.3 et suivantes) |
+//! | `advance` | les cinq pas de la mise en place, jusqu'à `begin_first_turn` ; la Start Phase sans ses effets, `begin_overtime` et `begin_turn` ([ce qui est servi](crate::turn)) | les autres pas du tour, nommés par [`turn::next`] |
 //! | `offer` | `first_or_second`, `mulligan` | une autre demande |
 //! | `answer` | une réponse à `first_or_second` ou à `mulligan`, acceptée ou refusée | une autre demande, ou aucune |
 //!
@@ -25,10 +25,12 @@ pub use answer::Answer;
 pub use step_taken::{ImposedStep, Revealed, StepTaken};
 
 use crate::chance::{Chance, ChanceError};
+use crate::effect::lasting;
 use crate::fact::{Fact, FactApplier, FactNotApplied};
 use crate::request::{ActionVerdict, LegalAction, Offer};
 use crate::setup;
 use crate::state::GameState;
+use crate::turn;
 
 /// Une règle que l'état appelle et que le Rust ne porte pas encore : `what` la nomme (« le pas imposé
 /// `shuffle_and_draw` (fiche 3.2) »). Jamais une erreur : une réponse nommée, que la route rend en `501`.
@@ -83,23 +85,23 @@ impl Referee {
         Referee { chance }
     }
 
-    /// `advance()` : UN pas imposé, ou `Ok(None)` quand l'état est au repos (une demande ouverte, ou la partie finie).
+    /// `advance()` : UN pas imposé — ceux de la mise en place jusqu'au premier tour, puis ceux du tour
+    /// ([`turn::next`]) —, ou `Ok(None)` quand l'état est au repos (une demande ouverte, ou la partie finie).
     ///
-    /// En PHP le pas pris passe par `Lasting::kept()`, qui rend l'état tel quel tant qu'aucun effet durable n'est
-    /// gardé — toujours le cas pendant la mise en place ; un état qui en porte est « non porté » ici plutôt que deviné.
+    /// Le pas pris passe par [`kept`], comme en PHP : la boucle est le seul endroit que chaque mouvement traverse.
     pub fn advance(&self, state: &GameState) -> Result<Option<StepTaken>, Unserved> {
         if state.result.is_some() {
             return Ok(None); // 1.13, 1.17 : la partie est finie
         }
-        if state.turn > 0 {
-            return Err(NotPorted::new("les pas imposés du tour (fiche 3.3 et suivantes)".to_owned()).into());
-        }
-        let step = setup::next(state, &self.chance)?;
-        if step.as_ref().is_some_and(|step| !step.state.effects.lasting.is_empty()) {
-            return Err(NotPorted::new("`Lasting::kept()` sur un effet durable (fiche 3.25)".to_owned()).into());
-        }
+        let step = match setup::next(state, &self.chance)? {
+            Some(step) => Some(step),
+            None => turn::next(state)?,
+        };
 
-        Ok(step)
+        Ok(step.map(|step| StepTaken {
+            state: kept(step.state),
+            ..step
+        }))
     }
 
     /// `offer()` : l'offre de la demande ouverte ; `Ok(None)` quand personne n'est demandé.
@@ -153,11 +155,21 @@ impl Referee {
     }
 }
 
+/// `Referee::kept()` : ce que chaque pas laisse derrière lui — une attaque dont l'attaquant ou l'Unit qui défend a
+/// quitté le terrain finit aussitôt (9.13, [`turn::left`]), puis les effets à durée ne nomment plus que des cartes en
+/// jeu ([`lasting::kept`]). Les deux rendent l'état tel quel quand rien n'est parti, ce qui est toujours le cas pendant
+/// la mise en place et la Start Phase portées ici.
+///
+/// En PHP, une réponse acceptée du tour y passe aussi ; aucune n'est encore portée (fiches 3.4 et suivantes).
+fn kept(state: GameState) -> GameState {
+    lasting::kept(turn::left(state))
+}
+
 /// `Referee::apply()`, le `FactApplier` du rejeu : l'état avancé jusqu'au repos, le fait jugé contre l'offre (un fait
 /// qui n'y est pas légal est refusé : un journal qui ne se rejoue pas n'est pas une partie), sa conséquence, puis de
 /// nouveau le repos. Ce qui n'est pas porté sur ce chemin refuse aussi, en le nommant : depuis la fiche 3.2, les faits
 /// de la mise en place s'appliquent jusqu'au repos suivant (`go_first` jusqu'à la demande `mulligan`) ; le dernier
-/// `keep_hand` traverse `begin_first_turn` et bute sur la Start Phase (fiche 3.3).
+/// `keep_hand` traverse `begin_first_turn` et `check_seven_gigs`, puis bute sur `start_of_turn_effects` (fiche 3.29).
 impl FactApplier for Referee {
     fn apply(&self, state: &GameState, fact: &Fact) -> Result<GameState, FactNotApplied> {
         let not_applied = |why: String| FactNotApplied {

@@ -118,7 +118,7 @@ final readonly class ParityGames
     /** @return \Generator<ParityGame> the declared games of the harness, in the order of their catalogue */
     public function declarations(): \Generator
     {
-        foreach (ParityDeclarations::GAMES as $name => $game) {
+        foreach (ParityDeclarations::games() as $name => $game) {
             yield $this->declared($name, 'declared', $game['decks'], $game['declaration'], []);
         }
     }

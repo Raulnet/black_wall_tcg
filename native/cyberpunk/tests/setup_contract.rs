@@ -216,10 +216,14 @@ fn ce_qui_n_est_pas_porte_repond_non_migre() {
     let not_migrated = |outcome: Outcome| matches!(outcome, Outcome::NotMigrated { .. });
     let declared = declaration(json!([[14, 9]]));
 
-    // Le premier tour a commencé : sa Start Phase est la fiche 3.3.
+    // Le premier tour a commencé : `check_seven_gigs` est servi (fiche 3.3), `start_of_turn_effects` non (fiche 3.29).
+    let first_turn: Value = serde_json::from_str(&tracked("setup-first-turn")).unwrap();
+    let checked = advance(&wrapped(&tracked("setup-first-turn")));
+    assert_eq!(checked["step"]["step"], "check_seven_gigs");
+    assert_ne!(checked["state"]["payload"], first_turn);
     assert!(not_migrated(handle(
         GameRoute::Advance,
-        json!({ "state": wrapped(&tracked("setup-first-turn")), "declared": declared.clone() })
+        json!({ "state": checked["state"], "declared": declared.clone() })
     )));
     // Un état au repos : la forme `{"step": null}` attend la fiche 4.1.
     assert!(not_migrated(handle(
@@ -384,11 +388,12 @@ fn appliquer_un_fait_avance_jusqu_au_repos_suivant_comme_le_php() {
 
     let keep = Fact::new(0, RequestKind::Mulligan, ActionKind::KeepHand, Vec::new()).unwrap();
     let asked = referee.apply(&mulligan, &keep).unwrap();
-    // Le dernier `keep_hand` traverse `spend_legends` et `begin_first_turn`, puis bute sur la Start Phase (fiche 3.3).
+    // Le dernier `keep_hand` traverse `spend_legends`, `begin_first_turn` et `check_seven_gigs`, puis bute sur
+    // `start_of_turn_effects` (fiche 3.29).
     let last = Fact::new(1, RequestKind::Mulligan, ActionKind::KeepHand, Vec::new()).unwrap();
     assert_eq!(
         referee.apply(&asked, &last).unwrap_err().message,
-        "The fact \"keep_hand\" of seat 1 does not replay here: les pas imposés du tour (fiche 3.3 et suivantes) n'est pas encore porté en Rust"
+        "The fact \"keep_hand\" of seat 1 does not replay here: le pas imposé `start_of_turn_effects` (fiche 3.29) n'est pas encore porté en Rust"
     );
 
     let wrong_seat = Fact::new(1, RequestKind::FirstOrSecond, ActionKind::GoFirst, Vec::new()).unwrap();

@@ -5,25 +5,25 @@
     "games": {
         "measured": 81,
         "fixtures": 6,
-        "declared": 2
+        "declared": 3
     },
     "requests": {
         "advance": {
-            "occurrences": 24977,
-            "compared": 364,
-            "notMigrated": 24613,
+            "occurrences": 25598,
+            "compared": 6028,
+            "notMigrated": 19570,
             "gaps": 0
         },
         "legal-actions": {
-            "occurrences": 12206,
-            "compared": 267,
-            "notMigrated": 11939,
+            "occurrences": 12289,
+            "compared": 270,
+            "notMigrated": 12019,
             "gaps": 0
         },
         "answer": {
-            "occurrences": 12206,
-            "compared": 267,
-            "notMigrated": 11939,
+            "occurrences": 12289,
+            "compared": 270,
+            "notMigrated": 12019,
             "gaps": 0
         },
         "play": {
@@ -34,25 +34,25 @@
         }
     },
     "states": {
-        "migrated": 11,
+        "migrated": 17,
         "partial": 0,
-        "not_migrated": 94
+        "not_migrated": 88
     },
     "lines": {
         "setup_step": [
             {
                 "line": "roll_for_chooser",
                 "state": "migrated",
-                "occurrences": 95,
-                "compared": 95,
+                "occurrences": 96,
+                "compared": 96,
                 "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "shuffle_and_draw",
                 "state": "migrated",
-                "occurrences": 89,
-                "compared": 89,
+                "occurrences": 90,
+                "compared": 90,
                 "notMigrated": 0,
                 "gaps": 0
             },
@@ -67,16 +67,16 @@
             {
                 "line": "spend_legends",
                 "state": "migrated",
-                "occurrences": 89,
-                "compared": 89,
+                "occurrences": 90,
+                "compared": 90,
                 "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "begin_first_turn",
                 "state": "migrated",
-                "occurrences": 89,
-                "compared": 89,
+                "occurrences": 90,
+                "compared": 90,
                 "notMigrated": 0,
                 "gaps": 0
             }
@@ -84,42 +84,42 @@
         "turn_step": [
             {
                 "line": "check_seven_gigs",
-                "state": "not_migrated",
-                "occurrences": 1106,
-                "compared": 0,
-                "notMigrated": 1106,
+                "state": "migrated",
+                "occurrences": 1175,
+                "compared": 1175,
+                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "start_of_turn_effects",
                 "state": "not_migrated",
-                "occurrences": 1055,
+                "occurrences": 1124,
                 "compared": 0,
-                "notMigrated": 1055,
+                "notMigrated": 1124,
                 "gaps": 0
             },
             {
                 "line": "ready",
-                "state": "not_migrated",
-                "occurrences": 1055,
-                "compared": 0,
-                "notMigrated": 1055,
+                "state": "migrated",
+                "occurrences": 1124,
+                "compared": 1124,
+                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "draw",
-                "state": "not_migrated",
-                "occurrences": 1055,
-                "compared": 0,
-                "notMigrated": 1055,
+                "state": "migrated",
+                "occurrences": 1124,
+                "compared": 1124,
+                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "open_main_phase",
-                "state": "not_migrated",
-                "occurrences": 1051,
-                "compared": 0,
-                "notMigrated": 1051,
+                "state": "migrated",
+                "occurrences": 1119,
+                "compared": 1119,
+                "notMigrated": 0,
                 "gaps": 0
             },
             {
@@ -165,41 +165,41 @@
             {
                 "line": "end_of_turn_effects",
                 "state": "not_migrated",
-                "occurrences": 1040,
+                "occurrences": 1108,
                 "compared": 0,
-                "notMigrated": 1040,
+                "notMigrated": 1108,
                 "gaps": 0
             },
             {
                 "line": "lose_lag",
                 "state": "not_migrated",
-                "occurrences": 1040,
+                "occurrences": 1108,
                 "compared": 0,
-                "notMigrated": 1040,
+                "notMigrated": 1108,
                 "gaps": 0
             },
             {
                 "line": "reset_turn_actions",
                 "state": "not_migrated",
-                "occurrences": 1040,
+                "occurrences": 1108,
                 "compared": 0,
-                "notMigrated": 1040,
+                "notMigrated": 1108,
                 "gaps": 0
             },
             {
                 "line": "begin_overtime",
-                "state": "not_migrated",
-                "occurrences": 32,
-                "compared": 0,
-                "notMigrated": 32,
+                "state": "migrated",
+                "occurrences": 33,
+                "compared": 33,
+                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "begin_turn",
-                "state": "not_migrated",
-                "occurrences": 1017,
-                "compared": 0,
-                "notMigrated": 1017,
+                "state": "migrated",
+                "occurrences": 1085,
+                "compared": 1085,
+                "notMigrated": 0,
                 "gaps": 0
             }
         ],
@@ -555,33 +555,33 @@
             {
                 "line": "first_or_second",
                 "state": "migrated",
-                "occurrences": 89,
-                "compared": 89,
+                "occurrences": 90,
+                "compared": 90,
                 "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "mulligan",
                 "state": "migrated",
-                "occurrences": 178,
-                "compared": 178,
+                "occurrences": 180,
+                "compared": 180,
                 "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "roll_in",
                 "state": "not_migrated",
-                "occurrences": 972,
+                "occurrences": 984,
                 "compared": 0,
-                "notMigrated": 972,
+                "notMigrated": 984,
                 "gaps": 0
             },
             {
                 "line": "main_phase",
                 "state": "not_migrated",
-                "occurrences": 5615,
+                "occurrences": 5683,
                 "compared": 0,
-                "notMigrated": 5615,
+                "notMigrated": 5683,
                 "gaps": 0
             },
             {
@@ -653,8 +653,8 @@
             {
                 "line": "go_first",
                 "state": "migrated",
-                "occurrences": 88,
-                "compared": 88,
+                "occurrences": 89,
+                "compared": 89,
                 "notMigrated": 0,
                 "gaps": 0
             },
@@ -669,8 +669,8 @@
             {
                 "line": "keep_hand",
                 "state": "migrated",
-                "occurrences": 176,
-                "compared": 176,
+                "occurrences": 178,
+                "compared": 178,
                 "notMigrated": 0,
                 "gaps": 0
             },
@@ -685,9 +685,9 @@
             {
                 "line": "roll_gig",
                 "state": "not_migrated",
-                "occurrences": 972,
+                "occurrences": 984,
                 "compared": 0,
-                "notMigrated": 972,
+                "notMigrated": 984,
                 "gaps": 0
             },
             {
@@ -749,9 +749,9 @@
             {
                 "line": "pass_turn",
                 "state": "not_migrated",
-                "occurrences": 1040,
+                "occurrences": 1108,
                 "compared": 0,
-                "notMigrated": 1040,
+                "notMigrated": 1108,
                 "gaps": 0
             },
             {

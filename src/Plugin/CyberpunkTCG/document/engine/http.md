@@ -24,6 +24,7 @@ ce qui est porté ; ce qui l'est, fiche par fiche :
 |---|---|---|
 | `advance` | `roll_for_chooser` : tour 0, personne de choisi, aucune demande | [E11/3.1](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/3.1-la-mise-en-place-qui-commence.md#livree) |
 | `advance` | `shuffle_and_draw`, `mulligan_redraw`, `spend_legends`, `begin_first_turn` : tour 0, le premier joueur fixé, aucune demande — la mise en place jusqu'au tour 1, sa Start Phase exclue | [E11/3.2](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/3.2-la-mise-en-place-le-mulligan.md#livree) |
+| `advance` | `check_seven_gigs`, `ready`, `draw`, `open_main_phase` : la Start Phase, aucune demande, aucun effet en attente ni en cours — sauf `start_of_turn_effects` (E11/3.29) et un `ready` qu'un effet à durée de Memory Relapse ou de Pacifica Netrunner pourrait interdire (E11/3.27) ; `begin_overtime`, `begin_turn` : la fin du tour après `reset_turn_actions` ; chacun avec la fin de partie qu'il prononce | [E11/3.3](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/3.3-le-debut-du-tour.md#livree) |
 | `legal-actions` | la demande `first_or_second` ; la demande `mulligan` | E11/3.1 ; E11/3.2 |
 | `answer` | une réponse à `first_or_second` (`go_first`, `go_second`) ou à `mulligan` (`keep_hand`, `use_mulligan`), ou son refus | E11/3.1 ; E11/3.2 |
 | `play` | — | [E11/4.2](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/4.2-la-partie-entiere-jouee-en-rust.md) |

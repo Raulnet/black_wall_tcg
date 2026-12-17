@@ -1,0 +1,94 @@
+//! `Turn\EndOfTurnSteps::next()` : la fin du tour (8.16 → 8.18). **L'état seul nomme le pas suivant**
+//! (`GameState::$phaseStep`) :
+//!
+//! | Dernier pas | Pas suivant | Fiche |
+//! |---|---|---|
+//! | aucun | `end_of_turn_triggers` quand un déclencheur est dû, sinon `end_of_turn_effects` | 3.29 |
+//! | `end_of_turn_triggers` | `end_of_turn_effects` | 3.29 |
+//! | `end_of_turn_effects` | `lose_lag` | 3.5 |
+//! | `lose_lag` | `reset_turn_actions` | 3.5 |
+//! | `reset_turn_actions` | `begin_overtime` quand ses conditions sont réunies, sinon `begin_turn` | **3.3** |
+//! | `begin_overtime` | `begin_turn` (la partie déjà gagnée, aucun pas : l'arbitre s'arrête sur le résultat) | **3.3** |
+//!
+//! Seules les deux dernières lignes sont portées ici : `begin_overtime` et `begin_turn` ouvrent le tour suivant, d'où
+//! leur place dans la fiche du début du tour ; le choix entier est écrit, les autres branches nommées.
+
+use super::{TurnStep, active, not_ported, taken};
+use crate::referee::{ImposedStep, Revealed, StepTaken, Unserved};
+use crate::state::{GameEnd, GameResult, GameState, Phase, PhaseStep};
+
+/// 1.11, 1.11.2 : sept dés de Gig ou plus dans le Gig area d'un joueur.
+const WINNING_GIGS: usize = 7;
+
+/// 1.11.1 : l'overtime commence après deux tours d'affilée commencés les deux Fixer areas vides.
+const OVERTIME_AFTER: i64 = 2;
+
+/// `EndOfTurnSteps::next()` : le pas suivant, l'état dans sa fin de tour.
+pub(super) fn next(state: &GameState) -> Result<StepTaken, Unserved> {
+    let seat = active(state);
+
+    match state.phase_step {
+        None | Some(PhaseStep::EndOfTurnTriggers) => Err(not_ported(
+            "les pas imposés `end_of_turn_triggers` et `end_of_turn_effects` (fiche 3.29)",
+        )),
+        Some(PhaseStep::EndOfTurnEffects) => Err(not_ported("le pas imposé `lose_lag` (fiche 3.5)")),
+        Some(PhaseStep::LoseLag) => Err(not_ported("le pas imposé `reset_turn_actions` (fiche 3.5)")),
+        Some(PhaseStep::ResetTurnActions) if overtime_begins(state) => Ok(begin_overtime(state, seat)),
+        Some(PhaseStep::ResetTurnActions) | Some(PhaseStep::BeginOvertime) => Ok(begin_turn(state, seat)),
+        // En PHP, un `LogicException` : « The step `…` is not one of the End of Turn check (8.16 → 8.18). »
+        Some(other) => Err(not_ported(&format!(
+            "un pas `{other:?}` dans la fin du tour, que le PHP refuse en levant"
+        ))),
+    }
+}
+
+/// 8.17, 1.11.1 : l'overtime n'a pas commencé, et les deux derniers tours ont commencé les deux Fixer areas vides.
+fn overtime_begins(state: &GameState) -> bool {
+    !state.overtime && state.empty_fixer_turns >= OVERTIME_AFTER
+}
+
+/// 8.17 : l'overtime commence ; 1.11.2 : un joueur qui a déjà sept Gigs ou plus gagne aussitôt (1.13). Les deux ne le
+/// peuvent pas ensemble : une partie a douze dés de Gig. `revealed.gigs` porte le compte des deux sièges.
+fn begin_overtime(state: &GameState, seat: i64) -> StepTaken {
+    let mut after = state.clone();
+    // `withOvertime($state->emptyFixerTurns, true)`.
+    after.overtime = true;
+    let gigs = [state.seats[0].zones.gig.len(), state.seats[1].zones.gig.len()];
+    // `foreach ($gigs as $index => $count)` : siège 0 puis siège 1, le dernier gagnant écrit restant.
+    for (index, count) in gigs.iter().enumerate() {
+        if *count >= WINNING_GIGS {
+            after.result = Some(GameResult {
+                winner: Some(index as i64),
+                cause: GameEnd::Overtime,
+            });
+        }
+    }
+
+    taken(
+        TurnStep::BeginOvertime,
+        seat,
+        after,
+        Revealed::GigsBySeat([gigs[0] as i64, gigs[1] as i64]),
+    )
+}
+
+/// 8.18 : le tour du Rival commence, dans sa Start Phase, aucun pas pris ; les marques « the first time … each turn »
+/// partent avec le tour qui finit. Le pas parle du Rival, qui devient le siège actif.
+fn begin_turn(state: &GameState, seat: i64) -> StepTaken {
+    let rival = 1 - seat;
+    let mut after = state.clone();
+    after.effects.once_per_turn.clear();
+    // `withTurn($state->turn + 1, $rival, Phase::Start)` : le pas de la phase revient à `null`.
+    after.turn = state.turn + 1;
+    after.active_seat = Some(rival);
+    after.phase = Some(Phase::Start);
+    after.phase_step = None;
+
+    StepTaken {
+        step: ImposedStep::Turn(TurnStep::BeginTurn),
+        seat: Some(rival),
+        state: after,
+        revealed: Revealed::Nothing,
+        draws: Vec::new(),
+    }
+}

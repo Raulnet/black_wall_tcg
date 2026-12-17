@@ -23,9 +23,20 @@ namespace App\Plugin\CyberpunkTCG\Native\Parity;
  *   and both seats use their mulligan (7.9.3), the first player first: one redraw per seat. The deck of seat 0 after
  *   its mulligan has a declared top (`mulligans`), seat 1's follows its list, and the Legends of seat 1 a declared top
  *   (`legends`): the orders a declaration names by cards (`Declared\PileOrder`) are read on both phases of a shuffle.
+ * - `an-empty-deck-loses` — no measured game nor fixture draws from an empty deck (8.6.4.1, 1.14: `baseline` wins by
+ *   its Gigs long before), so the loss of `draw` had no occurrence (cyberpunk E11/3.3). Both seats roll their six Gigs
+ *   in and pass every turn, nobody attacking: overtime begins after two turns begun with both fixer areas empty (8.17,
+ *   nobody with seven Gigs, 1.11.2), and the game goes on until seat 0, which draws first, finds its deck empty on
+ *   turn 69. Its answers are written by {@see emptyDeck()}, a list of seventy being no clearer spelled out.
  */
 final class ParityDeclarations
 {
+    /** The six Gig dice of a seat, in the order a fixture rolls them in (8.6.5.2). */
+    private const array DICE = ['d4', 'd6', 'd8', 'd10', 'd12', 'd20'];
+
+    /** 7.9.1: six cards of a forty-card deck in the opening hand, so thirty-four turns of draws for each seat. */
+    private const int TURNS_EACH = 34;
+
     /** @var array<string, array{decks: list<string>, declaration: array<string, mixed>}> */
     public const array GAMES = [
         'go-second-after-a-tie' => [
@@ -45,4 +56,48 @@ final class ParityDeclarations
             ],
         ],
     ];
+
+    /**
+     * Every declared game, the literal ones then those whose answers are written by a loop.
+     *
+     * @return array<string, array{decks: list<string>, declaration: array<string, mixed>}>
+     */
+    public static function games(): array
+    {
+        return [...self::GAMES, 'an-empty-deck-loses' => self::emptyDeck()];
+    }
+
+    /** @return array{decks: list<string>, declaration: array<string, mixed>} */
+    private static function emptyDeck(): array
+    {
+        return [
+            'decks' => ['gig control', 'Hanako Control'],
+            'declaration' => [
+                'rolls' => [[14, 9]],
+                'answers' => [
+                    ['go_first', 'keep_hand', ...self::turns(0)],
+                    ['keep_hand', ...self::turns(1)],
+                ],
+                'gigs' => [[3, 5, 7, 9, 11, 20], [2, 4, 6, 8, 10, 12]],
+            ],
+        ];
+    }
+
+    /**
+     * A seat's turns: a Gig rolled in while its fixer area holds one (8.6.5.1), then the turn passed (8.9).
+     *
+     * @return list<string>
+     */
+    private static function turns(int $seat): array
+    {
+        $answers = [];
+        for ($turn = 0; $turn < self::TURNS_EACH; ++$turn) {
+            if (isset(self::DICE[$turn])) {
+                $answers[] = sprintf('roll_gig:s%d-%s', $seat, self::DICE[$turn]);
+            }
+            $answers[] = 'pass_turn';
+        }
+
+        return $answers;
+    }
 }

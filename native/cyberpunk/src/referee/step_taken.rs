@@ -9,25 +9,28 @@ use serde::{Serialize, Serializer};
 
 use crate::setup::SetupStep;
 use crate::state::{CURRENT, GameState, to_php_json};
+use crate::turn::TurnStep;
 
 /// L'interface PHP `ImposedStep` : un pas de la mise en place, du tour ou d'un effet. En Rust, un `enum` dont chaque
-/// variante porte l'`enum` de sa famille ; la fiche qui porte le premier pas du tour (3.3) ajoute `Turn`, celle des
-/// effets (3.18) `Effect`.
+/// variante porte l'`enum` de sa famille : `Setup` (3.1), `Turn` (3.3) ; celle des effets (3.18) ajoutera `Effect`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ImposedStep {
     Setup(SetupStep),
+    Turn(TurnStep),
 }
 
 impl ImposedStep {
     pub fn as_str(self) -> &'static str {
         match self {
             ImposedStep::Setup(step) => step.as_str(),
+            ImposedStep::Turn(step) => step.as_str(),
         }
     }
 
     pub fn rules(self) -> &'static [&'static str] {
         match self {
             ImposedStep::Setup(step) => step.rules(),
+            ImposedStep::Turn(step) => step.rules(),
         }
     }
 }
@@ -40,6 +43,12 @@ pub enum Revealed {
     Nothing,
     /// `['rolls' => [d20 du siège 0, d20 du siège 1], 'chooser' => siège ou null]` : un jet de 7.5.1.
     Throw { rolls: [i64; 2], chooser: Option<i64> },
+    /// `['gigs' => $gigs]` : le nombre de Gigs du joueur du tour, `check_seven_gigs` (8.6.1).
+    Gigs(i64),
+    /// `['gigs' => [siège 0, siège 1]]` : le nombre de Gigs de chaque siège, `begin_overtime` (1.11.2).
+    GigsBySeat([i64; 2]),
+    /// `['kept' => [identités]]` : les cartes qu'une interdiction a gardées dépensées, `ready` (8.6.3, E8/2.23.2).
+    Kept(Vec<String>),
 }
 
 impl Serialize for Revealed {
@@ -51,6 +60,21 @@ impl Serialize for Revealed {
                 let mut map = serializer.serialize_map(Some(2))?;
                 map.serialize_entry("rolls", rolls)?;
                 map.serialize_entry("chooser", chooser)?;
+                map.end()
+            }
+            Revealed::Gigs(gigs) => {
+                let mut map = serializer.serialize_map(Some(1))?;
+                map.serialize_entry("gigs", gigs)?;
+                map.end()
+            }
+            Revealed::GigsBySeat(gigs) => {
+                let mut map = serializer.serialize_map(Some(1))?;
+                map.serialize_entry("gigs", gigs)?;
+                map.end()
+            }
+            Revealed::Kept(cards) => {
+                let mut map = serializer.serialize_map(Some(1))?;
+                map.serialize_entry("kept", cards)?;
                 map.end()
             }
         }
@@ -97,7 +121,7 @@ impl<'a> Versioned<'a> {
 #[derive(Serialize)]
 struct AdvancePayload<'a> {
     step: StepPayload<'a>,
-    /// `$skipped`, les effets que le pas a atteints sans les résoudre : aucun pas de la mise en place n'en saute. Le
+    /// `$skipped`, les effets que le pas a atteints sans les résoudre : aucun pas porté n'en saute. Le
     /// champ prendra son type (`SkippedEffect`) avec la première fiche dont un pas en saute (3.14).
     skipped: [(); 0],
     state: Versioned<'a>,

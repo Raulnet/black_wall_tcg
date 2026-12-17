@@ -1,0 +1,164 @@
+//! Les pas imposés du tour, portés depuis `src/Plugin/CyberpunkTCG/Game/Turn/` — règle par règle, une fiche E11/3.x à
+//! la fois, sur [le patron de la mise en place](crate::setup) : le CHOIX du pas est porté entier, chaque branche dont
+//! le corps n'est pas encore écrit rend [`NotPorted`] en la nommant.
+//!
+//! | Rust | PHP | Fiche |
+//! |---|---|---|
+//! | [`TurnStep`] | `Turn\TurnStep` : les quinze pas imposés du tour, leur nom, leurs règles | 3.3 (les quinze déclarés) |
+//! | [`next`] | `Turn\TurnSteps::next()` : quelle famille de pas l'état appelle | 3.3 |
+//! | `start` | `Turn\StartPhaseSteps` : la Start Phase (8.6) | 3.3 : tout sauf `start_of_turn_effects` (3.29) |
+//! | `end` | `Turn\EndOfTurnSteps::next()` : la fin du tour (8.16 → 8.18) | 3.3 : `begin_overtime`, `begin_turn` ; 3.5 : `lose_lag`, `reset_turn_actions` ; 3.29 : les deux autres |
+//! | `restrictions` | `Effect\Restriction\Restrictions::forbids('ready', …)` | 3.3 : un effet à durée qui nomme ses cartes ; 3.27 : le reste |
+//! | `attack_reading` | `Turn\AttackReading::left()` : l'attaque finie dès qu'une de ses cartes quitte le terrain (9.13) | 3.3 |
+//!
+//! <a id="ce-qui-est-servi"></a>
+//! **Ce que l'arbitre sert du tour à la fiche 3.3** : `check_seven_gigs`, `ready`, `draw`, `open_main_phase` (la Start
+//! Phase moins ses effets), `begin_overtime` et `begin_turn` (la fin de la fin du tour), chacun avec la fin de partie
+//! qu'il prononce (sept Gigs, l'overtime, un deck vide). Tout le reste rend « non porté » : un effet en attente ou en
+//! cours (fiche 3.18), la Main Phase (une attaque, 3.12 → 3.15 ; la demande rouverte après un effet, 3.18), les autres
+//! pas de la fin du tour (3.5, 3.29), `start_of_turn_effects` (3.29), un `ready` dont l'interdiction se lit autrement
+//! que par un effet à durée qui nomme ses cartes (3.27).
+
+mod attack_reading;
+mod end;
+mod restrictions;
+mod start;
+
+pub use attack_reading::left;
+
+use crate::referee::{ImposedStep, NotPorted, Revealed, StepTaken, Unserved};
+use crate::state::{GameState, Phase};
+
+/// `Turn\TurnStep` : les pas imposés du tour, dans l'ordre des `case` de l'enum PHP.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TurnStep {
+    CheckSevenGigs,
+    StartOfTurnEffects,
+    Ready,
+    Draw,
+    OpenMainPhase,
+    OpenReactStep,
+    Fight,
+    OpenStealStep,
+    Steal,
+    EndOfTurnTriggers,
+    EndOfTurnEffects,
+    LoseLag,
+    ResetTurnActions,
+    BeginOvertime,
+    BeginTurn,
+}
+
+impl TurnStep {
+    /// La `value` du `case` PHP, celle que `StepTaken::toArray()` écrit sous `step`.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            TurnStep::CheckSevenGigs => "check_seven_gigs",
+            TurnStep::StartOfTurnEffects => "start_of_turn_effects",
+            TurnStep::Ready => "ready",
+            TurnStep::Draw => "draw",
+            TurnStep::OpenMainPhase => "open_main_phase",
+            TurnStep::OpenReactStep => "open_react_step",
+            TurnStep::Fight => "fight",
+            TurnStep::OpenStealStep => "open_steal_step",
+            TurnStep::Steal => "steal",
+            TurnStep::EndOfTurnTriggers => "end_of_turn_triggers",
+            TurnStep::EndOfTurnEffects => "end_of_turn_effects",
+            TurnStep::LoseLag => "lose_lag",
+            TurnStep::ResetTurnActions => "reset_turn_actions",
+            TurnStep::BeginOvertime => "begin_overtime",
+            TurnStep::BeginTurn => "begin_turn",
+        }
+    }
+
+    /// `TurnStep::rules()` : les règles numérotées que le pas applique, dans l'ordre où il les applique.
+    pub fn rules(self) -> &'static [&'static str] {
+        match self {
+            TurnStep::CheckSevenGigs => &["1.11.1", "8.6.1", "1.10", "1.10.1"],
+            TurnStep::StartOfTurnEffects => &["8.6.2"],
+            TurnStep::Ready => &["8.6.3", "7.7.4"],
+            TurnStep::Draw => &["8.6.4", "8.6.4.1", "1.14"],
+            TurnStep::OpenMainPhase => &["8.8"],
+            TurnStep::OpenReactStep => &["9.6", "9.7"],
+            TurnStep::Fight => &["9.16", "11.4", "11.6", "9.17", "9.24"],
+            TurnStep::OpenStealStep => &["9.20", "9.20.1"],
+            TurnStep::Steal => &["11.5.1.6", "9.20.2", "9.24", "1.11", "1.13"],
+            TurnStep::EndOfTurnTriggers => &["8.16", "8.16.1"],
+            TurnStep::EndOfTurnEffects => &["8.16", "8.16.1", "8.16.2"],
+            TurnStep::LoseLag => &["11.3.2"],
+            TurnStep::ResetTurnActions => &["8.11.1", "11.12.1.1", "11.14.2"],
+            TurnStep::BeginOvertime => &["8.17", "1.11.1", "1.11.2"],
+            TurnStep::BeginTurn => &["8.18"],
+        }
+    }
+
+    /// `TurnStep::leaves()` : ce que l'état garde du pas pris (`GameState::$phaseStep`) — `PhaseStep::tryFrom()`, donc
+    /// `None` pour un pas qui n'est pas un pas de phase (`open_main_phase`, `begin_turn`, ceux d'une attaque).
+    pub(crate) fn leaves(self) -> Option<crate::state::PhaseStep> {
+        use crate::state::PhaseStep;
+        match self {
+            TurnStep::CheckSevenGigs => Some(PhaseStep::CheckSevenGigs),
+            TurnStep::StartOfTurnEffects => Some(PhaseStep::StartOfTurnEffects),
+            TurnStep::Ready => Some(PhaseStep::Ready),
+            TurnStep::Draw => Some(PhaseStep::Draw),
+            TurnStep::EndOfTurnTriggers => Some(PhaseStep::EndOfTurnTriggers),
+            TurnStep::EndOfTurnEffects => Some(PhaseStep::EndOfTurnEffects),
+            TurnStep::LoseLag => Some(PhaseStep::LoseLag),
+            TurnStep::ResetTurnActions => Some(PhaseStep::ResetTurnActions),
+            TurnStep::BeginOvertime => Some(PhaseStep::BeginOvertime),
+            _ => None,
+        }
+    }
+}
+
+/// `TurnSteps::next()` : le pas imposé suivant du tour, pris — `Ok(None)` avant le premier tour, quand un siège est
+/// demandé ou que la partie est finie (1.13, 1.17).
+///
+/// **Les effets d'abord** (10.11.1) : en PHP, `EffectEngine::next()` prend le pas d'un effet en cours ou en attente
+/// avant tout pas de la phase. Ici, un tel état est « non porté » (fiche 3.18) : il est reconnu par l'état seul
+/// (`effects.resolving`, `effects.pending`), sans rien lire des effets.
+pub fn next(state: &GameState) -> Result<Option<StepTaken>, Unserved> {
+    if state.turn == 0 || state.request.is_some() || state.result.is_some() {
+        return Ok(None);
+    }
+    if state.effects.resolving.is_some() || !state.effects.pending.is_empty() {
+        return Err(not_ported("les pas d'un effet en attente ou en cours (fiche 3.18)"));
+    }
+
+    match state.phase {
+        Some(Phase::Start) => start::next(state).map(Some),
+        // En PHP : l'attaque en cours (`AttackSteps`, fiches 3.12 → 3.15), ou la demande `main_phase` rouverte après
+        // un geste (`EffectEngine`, `resume_main_phase`, fiche 3.18).
+        Some(Phase::Main) => Err(not_ported("les pas de la Main Phase (fiches 3.12 → 3.15, 3.18)")),
+        Some(Phase::End) => end::next(state).map(Some),
+        None => Ok(None),
+    }
+}
+
+/// « Non porté », nommé : la route le rend en `501`.
+fn not_ported(what: &str) -> Unserved {
+    NotPorted::new(what.to_owned()).into()
+}
+
+/// Le siège actif : `(int) $state->activeSeat` du PHP, où `null` vaudrait `0` (un tour a toujours son siège actif).
+fn active(state: &GameState) -> i64 {
+    state.active_seat.unwrap_or_default()
+}
+
+/// Un siège (`0` ou `1`) comme indice de `seats`.
+fn index(seat: i64) -> usize {
+    usize::from(seat == 1)
+}
+
+/// `StartPhaseSteps::taken()`, `EndOfTurnSteps::taken()` : le pas pris, l'état gardant ce pas (`withPhaseStep($step->leaves())`).
+fn taken(step: TurnStep, seat: i64, mut state: GameState, revealed: Revealed) -> StepTaken {
+    state.phase_step = step.leaves();
+
+    StepTaken {
+        step: ImposedStep::Turn(step),
+        seat: Some(seat),
+        state,
+        revealed,
+        draws: Vec::new(),
+    }
+}

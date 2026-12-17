@@ -3,13 +3,14 @@
 //!
 //! Le moteur PHP (`src/Plugin/CyberpunkTCG/Game/`) fait foi ; ses règles sont portées une fiche E11/3.x à la fois,
 //! dans l'ordre d'une partie (ADR 0817). Portés : le paiement ([`pay`], fiche 2.4, une fonction pure que rien
-//! n'appelle encore) et le début de la mise en place ([`setup`], fiche 3.1 : le jet des d20, l'offre et les réponses
-//! de `first_or_second`), que l'arbitre ([`referee`]) sert. Les quatre routes du contrat HTTP (fiche 1.5) lisent leur
+//! n'appelle encore), la mise en place entière ([`setup`], fiches 3.1 et 3.2) et le début du tour ([`turn`], fiche
+//! 3.3 : la Start Phase sans ses effets, `begin_overtime`, `begin_turn`), que l'arbitre ([`referee`]) sert. Les quatre routes du contrat HTTP (fiche 1.5) lisent leur
 //! corps entièrement ([`routes`]), répondent `200` pour un état dont la règle est portée, et `501 not_migrated` — une
 //! réponse nommée, distincte d'une erreur et d'un refus de règle — pour tout autre.
 
 pub mod cards;
 pub mod chance;
+pub mod effect;
 pub mod fact;
 pub mod invariants;
 pub mod pay;
@@ -19,6 +20,7 @@ pub mod request;
 pub mod routes;
 pub mod setup;
 pub mod state;
+pub mod turn;
 
 use engine_core::{EngineRequest, GameEngine, Outcome};
 
