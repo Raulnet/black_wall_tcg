@@ -1,0 +1,2194 @@
+{
+    "seats": {
+        "main": {
+            "seat": {
+                "seat": 0,
+                "zones": {
+                    "hand": [
+                        {
+                            "id": "s0-m1",
+                            "card": "unit-2",
+                            "owner": 0,
+                            "faceUp": false,
+                            "state": null,
+                            "lag": false,
+                            "equippedTo": null
+                        },
+                        {
+                            "id": "s0-m2",
+                            "card": "unit-9",
+                            "owner": 0,
+                            "faceUp": false,
+                            "state": null,
+                            "lag": false,
+                            "equippedTo": null
+                        },
+                        {
+                            "id": "s0-m3",
+                            "card": "gear-1-sell",
+                            "owner": 0,
+                            "faceUp": false,
+                            "state": null,
+                            "lag": false,
+                            "equippedTo": null
+                        },
+                        {
+                            "id": "s0-m4",
+                            "card": "program-3-sell",
+                            "owner": 0,
+                            "faceUp": false,
+                            "state": null,
+                            "lag": false,
+                            "equippedTo": null
+                        }
+                    ],
+                    "deck": [
+                        {
+                            "id": "s0-m11",
+                            "card": "unit-1-c",
+                            "owner": 0,
+                            "faceUp": false,
+                            "state": null,
+                            "lag": false,
+                            "equippedTo": null
+                        }
+                    ],
+                    "field": [
+                        {
+                            "id": "s0-m5",
+                            "card": "unit-3",
+                            "owner": 0,
+                            "faceUp": true,
+                            "state": "ready",
+                            "lag": false,
+                            "equippedTo": null
+                        },
+                        {
+                            "id": "s0-m6",
+                            "card": "unit-3",
+                            "owner": 0,
+                            "faceUp": true,
+                            "state": "ready",
+                            "lag": true,
+                            "equippedTo": null
+                        },
+                        {
+                            "id": "s0-m7",
+                            "card": "unit-3",
+                            "owner": 0,
+                            "faceUp": true,
+                            "state": "spent",
+                            "lag": false,
+                            "equippedTo": null
+                        },
+                        {
+                            "id": "s0-m10",
+                            "card": "gear-2",
+                            "owner": 0,
+                            "faceUp": true,
+                            "state": null,
+                            "lag": false,
+                            "equippedTo": "s0-m5"
+                        }
+                    ],
+                    "legends": [
+                        {
+                            "id": "s0-l1",
+                            "card": "legend-x-sell",
+                            "owner": 0,
+                            "faceUp": false,
+                            "state": "ready",
+                            "lag": false,
+                            "equippedTo": null
+                        },
+                        {
+                            "id": "s0-l2",
+                            "card": "legend-4-sell",
+                            "owner": 0,
+                            "faceUp": true,
+                            "state": "ready",
+                            "lag": false,
+                            "equippedTo": null
+                        },
+                        {
+                            "id": "s0-l3",
+                            "card": "legend-2",
+                            "owner": 0,
+                            "faceUp": true,
+                            "state": "ready",
+                            "lag": false,
+                            "equippedTo": null
+                        }
+                    ],
+                    "eddies": [
+                        {
+                            "id": "s0-m8",
+                            "card": "unit-1",
+                            "owner": 0,
+                            "faceUp": false,
+                            "state": "ready",
+                            "lag": false,
+                            "equippedTo": null
+                        },
+                        {
+                            "id": "s0-m9",
+                            "card": "unit-1-b",
+                            "owner": 0,
+                            "faceUp": false,
+                            "state": "spent",
+                            "lag": false,
+                            "equippedTo": null
+                        }
+                    ],
+                    "trash": [],
+                    "fixer": [
+                        {
+                            "owner": 0,
+                            "shape": "d20",
+                            "value": 20
+                        },
+                        {
+                            "owner": 0,
+                            "shape": "d12",
+                            "value": 12
+                        },
+                        {
+                            "owner": 0,
+                            "shape": "d10",
+                            "value": 10
+                        },
+                        {
+                            "owner": 0,
+                            "shape": "d8",
+                            "value": 8
+                        },
+                        {
+                            "owner": 0,
+                            "shape": "d6",
+                            "value": 6
+                        },
+                        {
+                            "owner": 0,
+                            "shape": "d4",
+                            "value": 4
+                        }
+                    ],
+                    "gig": [],
+                    "removed": []
+                },
+                "soldThisTurn": null,
+                "calledThisTurn": null
+            },
+            "sellTags": {
+                "legend-x-sell": true,
+                "legend-4-sell": true,
+                "legend-2": false
+            }
+        },
+        "broke": {
+            "seat": {
+                "seat": 0,
+                "zones": {
+                    "hand": [
+                        {
+                            "id": "s0-m1",
+                            "card": "unit-2",
+                            "owner": 0,
+                            "faceUp": false,
+                            "state": null,
+                            "lag": false,
+                            "equippedTo": null
+                        },
+                        {
+                            "id": "s0-m2",
+                            "card": "unit-9",
+                            "owner": 0,
+                            "faceUp": false,
+                            "state": null,
+                            "lag": false,
+                            "equippedTo": null
+                        },
+                        {
+                            "id": "s0-m3",
+                            "card": "gear-1-sell",
+                            "owner": 0,
+                            "faceUp": false,
+                            "state": null,
+                            "lag": false,
+                            "equippedTo": null
+                        },
+                        {
+                            "id": "s0-m4",
+                            "card": "program-3-sell",
+                            "owner": 0,
+                            "faceUp": false,
+                            "state": null,
+                            "lag": false,
+                            "equippedTo": null
+                        }
+                    ],
+                    "deck": [
+                        {
+                            "id": "s0-m11",
+                            "card": "unit-1-c",
+                            "owner": 0,
+                            "faceUp": false,
+                            "state": null,
+                            "lag": false,
+                            "equippedTo": null
+                        }
+                    ],
+                    "field": [
+                        {
+                            "id": "s0-m5",
+                            "card": "unit-3",
+                            "owner": 0,
+                            "faceUp": true,
+                            "state": "ready",
+                            "lag": false,
+                            "equippedTo": null
+                        },
+                        {
+                            "id": "s0-m6",
+                            "card": "unit-3",
+                            "owner": 0,
+                            "faceUp": true,
+                            "state": "ready",
+                            "lag": true,
+                            "equippedTo": null
+                        },
+                        {
+                            "id": "s0-m7",
+                            "card": "unit-3",
+                            "owner": 0,
+                            "faceUp": true,
+                            "state": "spent",
+                            "lag": false,
+                            "equippedTo": null
+                        },
+                        {
+                            "id": "s0-m10",
+                            "card": "gear-2",
+                            "owner": 0,
+                            "faceUp": true,
+                            "state": null,
+                            "lag": false,
+                            "equippedTo": "s0-m5"
+                        }
+                    ],
+                    "legends": [
+                        {
+                            "id": "s0-l1",
+                            "card": "legend-x-sell",
+                            "owner": 0,
+                            "faceUp": false,
+                            "state": "spent",
+                            "lag": false,
+                            "equippedTo": null
+                        },
+                        {
+                            "id": "s0-l2",
+                            "card": "legend-4-sell",
+                            "owner": 0,
+                            "faceUp": true,
+                            "state": "spent",
+                            "lag": false,
+                            "equippedTo": null
+                        },
+                        {
+                            "id": "s0-l3",
+                            "card": "legend-2",
+                            "owner": 0,
+                            "faceUp": true,
+                            "state": "ready",
+                            "lag": false,
+                            "equippedTo": null
+                        }
+                    ],
+                    "eddies": [
+                        {
+                            "id": "s0-m8",
+                            "card": "unit-1",
+                            "owner": 0,
+                            "faceUp": false,
+                            "state": "spent",
+                            "lag": false,
+                            "equippedTo": null
+                        },
+                        {
+                            "id": "s0-m9",
+                            "card": "unit-1-b",
+                            "owner": 0,
+                            "faceUp": false,
+                            "state": "spent",
+                            "lag": false,
+                            "equippedTo": null
+                        }
+                    ],
+                    "trash": [],
+                    "fixer": [
+                        {
+                            "owner": 0,
+                            "shape": "d20",
+                            "value": 20
+                        },
+                        {
+                            "owner": 0,
+                            "shape": "d12",
+                            "value": 12
+                        },
+                        {
+                            "owner": 0,
+                            "shape": "d10",
+                            "value": 10
+                        },
+                        {
+                            "owner": 0,
+                            "shape": "d8",
+                            "value": 8
+                        },
+                        {
+                            "owner": 0,
+                            "shape": "d6",
+                            "value": 6
+                        },
+                        {
+                            "owner": 0,
+                            "shape": "d4",
+                            "value": 4
+                        }
+                    ],
+                    "gig": [],
+                    "removed": []
+                },
+                "soldThisTurn": null,
+                "calledThisTurn": null
+            },
+            "sellTags": {
+                "legend-x-sell": true,
+                "legend-4-sell": true,
+                "legend-2": false
+            }
+        },
+        "sold": {
+            "seat": {
+                "seat": 0,
+                "zones": {
+                    "hand": [
+                        {
+                            "id": "s0-m1",
+                            "card": "unit-2",
+                            "owner": 0,
+                            "faceUp": false,
+                            "state": null,
+                            "lag": false,
+                            "equippedTo": null
+                        },
+                        {
+                            "id": "s0-m2",
+                            "card": "unit-9",
+                            "owner": 0,
+                            "faceUp": false,
+                            "state": null,
+                            "lag": false,
+                            "equippedTo": null
+                        },
+                        {
+                            "id": "s0-m4",
+                            "card": "program-3-sell",
+                            "owner": 0,
+                            "faceUp": false,
+                            "state": null,
+                            "lag": false,
+                            "equippedTo": null
+                        }
+                    ],
+                    "deck": [
+                        {
+                            "id": "s0-m11",
+                            "card": "unit-1-c",
+                            "owner": 0,
+                            "faceUp": false,
+                            "state": null,
+                            "lag": false,
+                            "equippedTo": null
+                        }
+                    ],
+                    "field": [
+                        {
+                            "id": "s0-m5",
+                            "card": "unit-3",
+                            "owner": 0,
+                            "faceUp": true,
+                            "state": "ready",
+                            "lag": false,
+                            "equippedTo": null
+                        },
+                        {
+                            "id": "s0-m6",
+                            "card": "unit-3",
+                            "owner": 0,
+                            "faceUp": true,
+                            "state": "ready",
+                            "lag": true,
+                            "equippedTo": null
+                        },
+                        {
+                            "id": "s0-m7",
+                            "card": "unit-3",
+                            "owner": 0,
+                            "faceUp": true,
+                            "state": "spent",
+                            "lag": false,
+                            "equippedTo": null
+                        },
+                        {
+                            "id": "s0-m10",
+                            "card": "gear-2",
+                            "owner": 0,
+                            "faceUp": true,
+                            "state": null,
+                            "lag": false,
+                            "equippedTo": "s0-m5"
+                        }
+                    ],
+                    "legends": [
+                        {
+                            "id": "s0-l1",
+                            "card": "legend-x-sell",
+                            "owner": 0,
+                            "faceUp": false,
+                            "state": "ready",
+                            "lag": false,
+                            "equippedTo": null
+                        },
+                        {
+                            "id": "s0-l2",
+                            "card": "legend-4-sell",
+                            "owner": 0,
+                            "faceUp": true,
+                            "state": "ready",
+                            "lag": false,
+                            "equippedTo": null
+                        },
+                        {
+                            "id": "s0-l3",
+                            "card": "legend-2",
+                            "owner": 0,
+                            "faceUp": true,
+                            "state": "ready",
+                            "lag": false,
+                            "equippedTo": null
+                        }
+                    ],
+                    "eddies": [
+                        {
+                            "id": "s0-m8",
+                            "card": "unit-1",
+                            "owner": 0,
+                            "faceUp": false,
+                            "state": "ready",
+                            "lag": false,
+                            "equippedTo": null
+                        },
+                        {
+                            "id": "s0-m9",
+                            "card": "unit-1-b",
+                            "owner": 0,
+                            "faceUp": false,
+                            "state": "spent",
+                            "lag": false,
+                            "equippedTo": null
+                        },
+                        {
+                            "id": "s0-m3",
+                            "card": "gear-1-sell",
+                            "owner": 0,
+                            "faceUp": true,
+                            "state": "ready",
+                            "lag": false,
+                            "equippedTo": null
+                        }
+                    ],
+                    "trash": [],
+                    "fixer": [
+                        {
+                            "owner": 0,
+                            "shape": "d20",
+                            "value": 20
+                        },
+                        {
+                            "owner": 0,
+                            "shape": "d12",
+                            "value": 12
+                        },
+                        {
+                            "owner": 0,
+                            "shape": "d10",
+                            "value": 10
+                        },
+                        {
+                            "owner": 0,
+                            "shape": "d8",
+                            "value": 8
+                        },
+                        {
+                            "owner": 0,
+                            "shape": "d6",
+                            "value": 6
+                        },
+                        {
+                            "owner": 0,
+                            "shape": "d4",
+                            "value": 4
+                        }
+                    ],
+                    "gig": [],
+                    "removed": []
+                },
+                "soldThisTurn": "s0-m3",
+                "calledThisTurn": null
+            },
+            "sellTags": {
+                "legend-x-sell": true,
+                "legend-4-sell": true,
+                "legend-2": false
+            }
+        },
+        "unknown": {
+            "seat": {
+                "seat": 0,
+                "zones": {
+                    "hand": [
+                        {
+                            "id": "s0-m1",
+                            "card": "unit-2",
+                            "owner": 0,
+                            "faceUp": false,
+                            "state": null,
+                            "lag": false,
+                            "equippedTo": null
+                        },
+                        {
+                            "id": "s0-m2",
+                            "card": "unit-9",
+                            "owner": 0,
+                            "faceUp": false,
+                            "state": null,
+                            "lag": false,
+                            "equippedTo": null
+                        },
+                        {
+                            "id": "s0-m3",
+                            "card": "gear-1-sell",
+                            "owner": 0,
+                            "faceUp": false,
+                            "state": null,
+                            "lag": false,
+                            "equippedTo": null
+                        },
+                        {
+                            "id": "s0-m4",
+                            "card": "program-3-sell",
+                            "owner": 0,
+                            "faceUp": false,
+                            "state": null,
+                            "lag": false,
+                            "equippedTo": null
+                        }
+                    ],
+                    "deck": [
+                        {
+                            "id": "s0-m11",
+                            "card": "unit-1-c",
+                            "owner": 0,
+                            "faceUp": false,
+                            "state": null,
+                            "lag": false,
+                            "equippedTo": null
+                        }
+                    ],
+                    "field": [
+                        {
+                            "id": "s0-m5",
+                            "card": "unit-3",
+                            "owner": 0,
+                            "faceUp": true,
+                            "state": "ready",
+                            "lag": false,
+                            "equippedTo": null
+                        },
+                        {
+                            "id": "s0-m6",
+                            "card": "unit-3",
+                            "owner": 0,
+                            "faceUp": true,
+                            "state": "ready",
+                            "lag": true,
+                            "equippedTo": null
+                        },
+                        {
+                            "id": "s0-m7",
+                            "card": "unit-3",
+                            "owner": 0,
+                            "faceUp": true,
+                            "state": "spent",
+                            "lag": false,
+                            "equippedTo": null
+                        },
+                        {
+                            "id": "s0-m10",
+                            "card": "gear-2",
+                            "owner": 0,
+                            "faceUp": true,
+                            "state": null,
+                            "lag": false,
+                            "equippedTo": "s0-m5"
+                        }
+                    ],
+                    "legends": [
+                        {
+                            "id": "s0-l1",
+                            "card": "legend-x-sell",
+                            "owner": 0,
+                            "faceUp": false,
+                            "state": "ready",
+                            "lag": false,
+                            "equippedTo": null
+                        },
+                        {
+                            "id": "s0-l2",
+                            "card": "legend-4-sell",
+                            "owner": 0,
+                            "faceUp": true,
+                            "state": "ready",
+                            "lag": false,
+                            "equippedTo": null
+                        },
+                        {
+                            "id": "s0-l3",
+                            "card": "no-such-card",
+                            "owner": 0,
+                            "faceUp": true,
+                            "state": "ready",
+                            "lag": false,
+                            "equippedTo": null
+                        }
+                    ],
+                    "eddies": [
+                        {
+                            "id": "s0-m8",
+                            "card": "unit-1",
+                            "owner": 0,
+                            "faceUp": false,
+                            "state": "ready",
+                            "lag": false,
+                            "equippedTo": null
+                        },
+                        {
+                            "id": "s0-m9",
+                            "card": "unit-1-b",
+                            "owner": 0,
+                            "faceUp": false,
+                            "state": "spent",
+                            "lag": false,
+                            "equippedTo": null
+                        }
+                    ],
+                    "trash": [],
+                    "fixer": [
+                        {
+                            "owner": 0,
+                            "shape": "d20",
+                            "value": 20
+                        },
+                        {
+                            "owner": 0,
+                            "shape": "d12",
+                            "value": 12
+                        },
+                        {
+                            "owner": 0,
+                            "shape": "d10",
+                            "value": 10
+                        },
+                        {
+                            "owner": 0,
+                            "shape": "d8",
+                            "value": 8
+                        },
+                        {
+                            "owner": 0,
+                            "shape": "d6",
+                            "value": 6
+                        },
+                        {
+                            "owner": 0,
+                            "shape": "d4",
+                            "value": 4
+                        }
+                    ],
+                    "gig": [],
+                    "removed": []
+                },
+                "soldThisTurn": null,
+                "calledThisTurn": null
+            },
+            "sellTags": {
+                "legend-x-sell": true,
+                "legend-4-sell": true,
+                "no-such-card": {
+                    "raised": "No card no-such-card for this reader."
+                }
+            }
+        },
+        "face_down_unknown": {
+            "seat": {
+                "seat": 0,
+                "zones": {
+                    "hand": [
+                        {
+                            "id": "s0-m1",
+                            "card": "unit-2",
+                            "owner": 0,
+                            "faceUp": false,
+                            "state": null,
+                            "lag": false,
+                            "equippedTo": null
+                        },
+                        {
+                            "id": "s0-m2",
+                            "card": "unit-9",
+                            "owner": 0,
+                            "faceUp": false,
+                            "state": null,
+                            "lag": false,
+                            "equippedTo": null
+                        },
+                        {
+                            "id": "s0-m3",
+                            "card": "gear-1-sell",
+                            "owner": 0,
+                            "faceUp": false,
+                            "state": null,
+                            "lag": false,
+                            "equippedTo": null
+                        },
+                        {
+                            "id": "s0-m4",
+                            "card": "program-3-sell",
+                            "owner": 0,
+                            "faceUp": false,
+                            "state": null,
+                            "lag": false,
+                            "equippedTo": null
+                        }
+                    ],
+                    "deck": [
+                        {
+                            "id": "s0-m11",
+                            "card": "unit-1-c",
+                            "owner": 0,
+                            "faceUp": false,
+                            "state": null,
+                            "lag": false,
+                            "equippedTo": null
+                        }
+                    ],
+                    "field": [
+                        {
+                            "id": "s0-m5",
+                            "card": "unit-3",
+                            "owner": 0,
+                            "faceUp": true,
+                            "state": "ready",
+                            "lag": false,
+                            "equippedTo": null
+                        },
+                        {
+                            "id": "s0-m6",
+                            "card": "unit-3",
+                            "owner": 0,
+                            "faceUp": true,
+                            "state": "ready",
+                            "lag": true,
+                            "equippedTo": null
+                        },
+                        {
+                            "id": "s0-m7",
+                            "card": "unit-3",
+                            "owner": 0,
+                            "faceUp": true,
+                            "state": "spent",
+                            "lag": false,
+                            "equippedTo": null
+                        },
+                        {
+                            "id": "s0-m10",
+                            "card": "gear-2",
+                            "owner": 0,
+                            "faceUp": true,
+                            "state": null,
+                            "lag": false,
+                            "equippedTo": "s0-m5"
+                        }
+                    ],
+                    "legends": [
+                        {
+                            "id": "s0-l1",
+                            "card": "no-such-card",
+                            "owner": 0,
+                            "faceUp": false,
+                            "state": "ready",
+                            "lag": false,
+                            "equippedTo": null
+                        },
+                        {
+                            "id": "s0-l2",
+                            "card": "legend-4-sell",
+                            "owner": 0,
+                            "faceUp": true,
+                            "state": "ready",
+                            "lag": false,
+                            "equippedTo": null
+                        },
+                        {
+                            "id": "s0-l3",
+                            "card": "legend-2",
+                            "owner": 0,
+                            "faceUp": true,
+                            "state": "ready",
+                            "lag": false,
+                            "equippedTo": null
+                        }
+                    ],
+                    "eddies": [
+                        {
+                            "id": "s0-m8",
+                            "card": "unit-1",
+                            "owner": 0,
+                            "faceUp": false,
+                            "state": "ready",
+                            "lag": false,
+                            "equippedTo": null
+                        },
+                        {
+                            "id": "s0-m9",
+                            "card": "unit-1-b",
+                            "owner": 0,
+                            "faceUp": false,
+                            "state": "spent",
+                            "lag": false,
+                            "equippedTo": null
+                        }
+                    ],
+                    "trash": [],
+                    "fixer": [
+                        {
+                            "owner": 0,
+                            "shape": "d20",
+                            "value": 20
+                        },
+                        {
+                            "owner": 0,
+                            "shape": "d12",
+                            "value": 12
+                        },
+                        {
+                            "owner": 0,
+                            "shape": "d10",
+                            "value": 10
+                        },
+                        {
+                            "owner": 0,
+                            "shape": "d8",
+                            "value": 8
+                        },
+                        {
+                            "owner": 0,
+                            "shape": "d6",
+                            "value": 6
+                        },
+                        {
+                            "owner": 0,
+                            "shape": "d4",
+                            "value": 4
+                        }
+                    ],
+                    "gig": [],
+                    "removed": []
+                },
+                "soldThisTurn": null,
+                "calledThisTurn": null
+            },
+            "sellTags": {
+                "no-such-card": {
+                    "raised": "No card no-such-card for this reader."
+                },
+                "legend-4-sell": true,
+                "legend-2": false
+            }
+        },
+        "after_three": {
+            "seat": {
+                "seat": 0,
+                "zones": {
+                    "hand": [
+                        {
+                            "id": "s0-m1",
+                            "card": "unit-2",
+                            "owner": 0,
+                            "faceUp": false,
+                            "state": null,
+                            "lag": false,
+                            "equippedTo": null
+                        },
+                        {
+                            "id": "s0-m2",
+                            "card": "unit-9",
+                            "owner": 0,
+                            "faceUp": false,
+                            "state": null,
+                            "lag": false,
+                            "equippedTo": null
+                        },
+                        {
+                            "id": "s0-m3",
+                            "card": "gear-1-sell",
+                            "owner": 0,
+                            "faceUp": false,
+                            "state": null,
+                            "lag": false,
+                            "equippedTo": null
+                        },
+                        {
+                            "id": "s0-m4",
+                            "card": "program-3-sell",
+                            "owner": 0,
+                            "faceUp": false,
+                            "state": null,
+                            "lag": false,
+                            "equippedTo": null
+                        }
+                    ],
+                    "deck": [
+                        {
+                            "id": "s0-m11",
+                            "card": "unit-1-c",
+                            "owner": 0,
+                            "faceUp": false,
+                            "state": null,
+                            "lag": false,
+                            "equippedTo": null
+                        }
+                    ],
+                    "field": [
+                        {
+                            "id": "s0-m5",
+                            "card": "unit-3",
+                            "owner": 0,
+                            "faceUp": true,
+                            "state": "ready",
+                            "lag": false,
+                            "equippedTo": null
+                        },
+                        {
+                            "id": "s0-m6",
+                            "card": "unit-3",
+                            "owner": 0,
+                            "faceUp": true,
+                            "state": "ready",
+                            "lag": true,
+                            "equippedTo": null
+                        },
+                        {
+                            "id": "s0-m7",
+                            "card": "unit-3",
+                            "owner": 0,
+                            "faceUp": true,
+                            "state": "spent",
+                            "lag": false,
+                            "equippedTo": null
+                        },
+                        {
+                            "id": "s0-m10",
+                            "card": "gear-2",
+                            "owner": 0,
+                            "faceUp": true,
+                            "state": null,
+                            "lag": false,
+                            "equippedTo": "s0-m5"
+                        }
+                    ],
+                    "legends": [
+                        {
+                            "id": "s0-l1",
+                            "card": "legend-x-sell",
+                            "owner": 0,
+                            "faceUp": false,
+                            "state": "spent",
+                            "lag": false,
+                            "equippedTo": null
+                        },
+                        {
+                            "id": "s0-l2",
+                            "card": "legend-4-sell",
+                            "owner": 0,
+                            "faceUp": true,
+                            "state": "spent",
+                            "lag": false,
+                            "equippedTo": null
+                        },
+                        {
+                            "id": "s0-l3",
+                            "card": "legend-2",
+                            "owner": 0,
+                            "faceUp": true,
+                            "state": "ready",
+                            "lag": false,
+                            "equippedTo": null
+                        }
+                    ],
+                    "eddies": [
+                        {
+                            "id": "s0-m8",
+                            "card": "unit-1",
+                            "owner": 0,
+                            "faceUp": false,
+                            "state": "spent",
+                            "lag": false,
+                            "equippedTo": null
+                        },
+                        {
+                            "id": "s0-m9",
+                            "card": "unit-1-b",
+                            "owner": 0,
+                            "faceUp": false,
+                            "state": "spent",
+                            "lag": false,
+                            "equippedTo": null
+                        }
+                    ],
+                    "trash": [],
+                    "fixer": [
+                        {
+                            "owner": 0,
+                            "shape": "d20",
+                            "value": 20
+                        },
+                        {
+                            "owner": 0,
+                            "shape": "d12",
+                            "value": 12
+                        },
+                        {
+                            "owner": 0,
+                            "shape": "d10",
+                            "value": 10
+                        },
+                        {
+                            "owner": 0,
+                            "shape": "d8",
+                            "value": 8
+                        },
+                        {
+                            "owner": 0,
+                            "shape": "d6",
+                            "value": 6
+                        },
+                        {
+                            "owner": 0,
+                            "shape": "d4",
+                            "value": 4
+                        }
+                    ],
+                    "gig": [],
+                    "removed": []
+                },
+                "soldThisTurn": null,
+                "calledThisTurn": null
+            },
+            "sellTags": {
+                "legend-x-sell": true,
+                "legend-4-sell": true,
+                "legend-2": false
+            }
+        }
+    },
+    "cases": [
+        {
+            "name": "main_spend_3",
+            "seat": "main",
+            "call": "spend",
+            "cost": 3,
+            "what": null,
+            "except": null,
+            "ok": {
+                "after": {
+                    "seat": 0,
+                    "zones": {
+                        "hand": [
+                            {
+                                "id": "s0-m1",
+                                "card": "unit-2",
+                                "owner": 0,
+                                "faceUp": false,
+                                "state": null,
+                                "lag": false,
+                                "equippedTo": null
+                            },
+                            {
+                                "id": "s0-m2",
+                                "card": "unit-9",
+                                "owner": 0,
+                                "faceUp": false,
+                                "state": null,
+                                "lag": false,
+                                "equippedTo": null
+                            },
+                            {
+                                "id": "s0-m3",
+                                "card": "gear-1-sell",
+                                "owner": 0,
+                                "faceUp": false,
+                                "state": null,
+                                "lag": false,
+                                "equippedTo": null
+                            },
+                            {
+                                "id": "s0-m4",
+                                "card": "program-3-sell",
+                                "owner": 0,
+                                "faceUp": false,
+                                "state": null,
+                                "lag": false,
+                                "equippedTo": null
+                            }
+                        ],
+                        "deck": [
+                            {
+                                "id": "s0-m11",
+                                "card": "unit-1-c",
+                                "owner": 0,
+                                "faceUp": false,
+                                "state": null,
+                                "lag": false,
+                                "equippedTo": null
+                            }
+                        ],
+                        "field": [
+                            {
+                                "id": "s0-m5",
+                                "card": "unit-3",
+                                "owner": 0,
+                                "faceUp": true,
+                                "state": "ready",
+                                "lag": false,
+                                "equippedTo": null
+                            },
+                            {
+                                "id": "s0-m6",
+                                "card": "unit-3",
+                                "owner": 0,
+                                "faceUp": true,
+                                "state": "ready",
+                                "lag": true,
+                                "equippedTo": null
+                            },
+                            {
+                                "id": "s0-m7",
+                                "card": "unit-3",
+                                "owner": 0,
+                                "faceUp": true,
+                                "state": "spent",
+                                "lag": false,
+                                "equippedTo": null
+                            },
+                            {
+                                "id": "s0-m10",
+                                "card": "gear-2",
+                                "owner": 0,
+                                "faceUp": true,
+                                "state": null,
+                                "lag": false,
+                                "equippedTo": "s0-m5"
+                            }
+                        ],
+                        "legends": [
+                            {
+                                "id": "s0-l1",
+                                "card": "legend-x-sell",
+                                "owner": 0,
+                                "faceUp": false,
+                                "state": "spent",
+                                "lag": false,
+                                "equippedTo": null
+                            },
+                            {
+                                "id": "s0-l2",
+                                "card": "legend-4-sell",
+                                "owner": 0,
+                                "faceUp": true,
+                                "state": "spent",
+                                "lag": false,
+                                "equippedTo": null
+                            },
+                            {
+                                "id": "s0-l3",
+                                "card": "legend-2",
+                                "owner": 0,
+                                "faceUp": true,
+                                "state": "ready",
+                                "lag": false,
+                                "equippedTo": null
+                            }
+                        ],
+                        "eddies": [
+                            {
+                                "id": "s0-m8",
+                                "card": "unit-1",
+                                "owner": 0,
+                                "faceUp": false,
+                                "state": "spent",
+                                "lag": false,
+                                "equippedTo": null
+                            },
+                            {
+                                "id": "s0-m9",
+                                "card": "unit-1-b",
+                                "owner": 0,
+                                "faceUp": false,
+                                "state": "spent",
+                                "lag": false,
+                                "equippedTo": null
+                            }
+                        ],
+                        "trash": [],
+                        "fixer": [
+                            {
+                                "owner": 0,
+                                "shape": "d20",
+                                "value": 20
+                            },
+                            {
+                                "owner": 0,
+                                "shape": "d12",
+                                "value": 12
+                            },
+                            {
+                                "owner": 0,
+                                "shape": "d10",
+                                "value": 10
+                            },
+                            {
+                                "owner": 0,
+                                "shape": "d8",
+                                "value": 8
+                            },
+                            {
+                                "owner": 0,
+                                "shape": "d6",
+                                "value": 6
+                            },
+                            {
+                                "owner": 0,
+                                "shape": "d4",
+                                "value": 4
+                            }
+                        ],
+                        "gig": [],
+                        "removed": []
+                    },
+                    "soldThisTurn": null,
+                    "calledThisTurn": null
+                },
+                "paid": [
+                    "s0-m8",
+                    "s0-l1",
+                    "s0-l2"
+                ]
+            }
+        },
+        {
+            "name": "after_three_payable",
+            "seat": "after_three",
+            "call": "payable",
+            "cost": null,
+            "what": null,
+            "except": null,
+            "ok": 0
+        },
+        {
+            "name": "main_spend_4",
+            "seat": "main",
+            "call": "spend",
+            "cost": 4,
+            "what": null,
+            "except": null,
+            "raised": "LogicException",
+            "message": "Seat 0 cannot pay 4 €$ in full (11.1.2): the offer refuses that cost."
+        },
+        {
+            "name": "broke_call",
+            "seat": "broke",
+            "call": "shortfall",
+            "cost": 1,
+            "what": "Call a Legend",
+            "except": null,
+            "ok": {
+                "rule": "11.1.2",
+                "reason": "Missing 1 €$: Call a Legend costs 1, seat 0 has 0 €$ payable. A cost is paid in full."
+            }
+        },
+        {
+            "name": "main_play_unit_9",
+            "seat": "main",
+            "call": "shortfall",
+            "cost": 9,
+            "what": "s0-m2",
+            "except": null,
+            "ok": {
+                "rule": "11.1.2",
+                "reason": "Missing 6 €$: s0-m2 costs 9, seat 0 has 3 €$ payable. A cost is paid in full."
+            }
+        },
+        {
+            "name": "main_play_legend",
+            "seat": "main",
+            "call": "shortfall",
+            "cost": 4,
+            "what": "s0-l2",
+            "except": "s0-l2",
+            "ok": {
+                "rule": "11.1.2",
+                "reason": "Missing 2 €$: s0-l2 costs 4, seat 0 has 2 €$ payable. A cost is paid in full."
+            }
+        },
+        {
+            "name": "main_payers_except",
+            "seat": "main",
+            "call": "payers",
+            "cost": null,
+            "what": null,
+            "except": "s0-l2",
+            "ok": [
+                "s0-m8",
+                "s0-l1"
+            ]
+        },
+        {
+            "name": "sold_payers",
+            "seat": "sold",
+            "call": "payers",
+            "cost": null,
+            "what": null,
+            "except": null,
+            "ok": [
+                "s0-m8",
+                "s0-m3",
+                "s0-l1",
+                "s0-l2"
+            ]
+        },
+        {
+            "name": "sold_spend_4",
+            "seat": "sold",
+            "call": "spend",
+            "cost": 4,
+            "what": null,
+            "except": null,
+            "ok": {
+                "after": {
+                    "seat": 0,
+                    "zones": {
+                        "hand": [
+                            {
+                                "id": "s0-m1",
+                                "card": "unit-2",
+                                "owner": 0,
+                                "faceUp": false,
+                                "state": null,
+                                "lag": false,
+                                "equippedTo": null
+                            },
+                            {
+                                "id": "s0-m2",
+                                "card": "unit-9",
+                                "owner": 0,
+                                "faceUp": false,
+                                "state": null,
+                                "lag": false,
+                                "equippedTo": null
+                            },
+                            {
+                                "id": "s0-m4",
+                                "card": "program-3-sell",
+                                "owner": 0,
+                                "faceUp": false,
+                                "state": null,
+                                "lag": false,
+                                "equippedTo": null
+                            }
+                        ],
+                        "deck": [
+                            {
+                                "id": "s0-m11",
+                                "card": "unit-1-c",
+                                "owner": 0,
+                                "faceUp": false,
+                                "state": null,
+                                "lag": false,
+                                "equippedTo": null
+                            }
+                        ],
+                        "field": [
+                            {
+                                "id": "s0-m5",
+                                "card": "unit-3",
+                                "owner": 0,
+                                "faceUp": true,
+                                "state": "ready",
+                                "lag": false,
+                                "equippedTo": null
+                            },
+                            {
+                                "id": "s0-m6",
+                                "card": "unit-3",
+                                "owner": 0,
+                                "faceUp": true,
+                                "state": "ready",
+                                "lag": true,
+                                "equippedTo": null
+                            },
+                            {
+                                "id": "s0-m7",
+                                "card": "unit-3",
+                                "owner": 0,
+                                "faceUp": true,
+                                "state": "spent",
+                                "lag": false,
+                                "equippedTo": null
+                            },
+                            {
+                                "id": "s0-m10",
+                                "card": "gear-2",
+                                "owner": 0,
+                                "faceUp": true,
+                                "state": null,
+                                "lag": false,
+                                "equippedTo": "s0-m5"
+                            }
+                        ],
+                        "legends": [
+                            {
+                                "id": "s0-l1",
+                                "card": "legend-x-sell",
+                                "owner": 0,
+                                "faceUp": false,
+                                "state": "spent",
+                                "lag": false,
+                                "equippedTo": null
+                            },
+                            {
+                                "id": "s0-l2",
+                                "card": "legend-4-sell",
+                                "owner": 0,
+                                "faceUp": true,
+                                "state": "spent",
+                                "lag": false,
+                                "equippedTo": null
+                            },
+                            {
+                                "id": "s0-l3",
+                                "card": "legend-2",
+                                "owner": 0,
+                                "faceUp": true,
+                                "state": "ready",
+                                "lag": false,
+                                "equippedTo": null
+                            }
+                        ],
+                        "eddies": [
+                            {
+                                "id": "s0-m8",
+                                "card": "unit-1",
+                                "owner": 0,
+                                "faceUp": false,
+                                "state": "spent",
+                                "lag": false,
+                                "equippedTo": null
+                            },
+                            {
+                                "id": "s0-m9",
+                                "card": "unit-1-b",
+                                "owner": 0,
+                                "faceUp": false,
+                                "state": "spent",
+                                "lag": false,
+                                "equippedTo": null
+                            },
+                            {
+                                "id": "s0-m3",
+                                "card": "gear-1-sell",
+                                "owner": 0,
+                                "faceUp": true,
+                                "state": "spent",
+                                "lag": false,
+                                "equippedTo": null
+                            }
+                        ],
+                        "trash": [],
+                        "fixer": [
+                            {
+                                "owner": 0,
+                                "shape": "d20",
+                                "value": 20
+                            },
+                            {
+                                "owner": 0,
+                                "shape": "d12",
+                                "value": 12
+                            },
+                            {
+                                "owner": 0,
+                                "shape": "d10",
+                                "value": 10
+                            },
+                            {
+                                "owner": 0,
+                                "shape": "d8",
+                                "value": 8
+                            },
+                            {
+                                "owner": 0,
+                                "shape": "d6",
+                                "value": 6
+                            },
+                            {
+                                "owner": 0,
+                                "shape": "d4",
+                                "value": 4
+                            }
+                        ],
+                        "gig": [],
+                        "removed": []
+                    },
+                    "soldThisTurn": "s0-m3",
+                    "calledThisTurn": null
+                },
+                "paid": [
+                    "s0-m8",
+                    "s0-m3",
+                    "s0-l1",
+                    "s0-l2"
+                ]
+            }
+        },
+        {
+            "name": "sold_spend_except",
+            "seat": "sold",
+            "call": "spend",
+            "cost": 3,
+            "what": null,
+            "except": "s0-l2",
+            "ok": {
+                "after": {
+                    "seat": 0,
+                    "zones": {
+                        "hand": [
+                            {
+                                "id": "s0-m1",
+                                "card": "unit-2",
+                                "owner": 0,
+                                "faceUp": false,
+                                "state": null,
+                                "lag": false,
+                                "equippedTo": null
+                            },
+                            {
+                                "id": "s0-m2",
+                                "card": "unit-9",
+                                "owner": 0,
+                                "faceUp": false,
+                                "state": null,
+                                "lag": false,
+                                "equippedTo": null
+                            },
+                            {
+                                "id": "s0-m4",
+                                "card": "program-3-sell",
+                                "owner": 0,
+                                "faceUp": false,
+                                "state": null,
+                                "lag": false,
+                                "equippedTo": null
+                            }
+                        ],
+                        "deck": [
+                            {
+                                "id": "s0-m11",
+                                "card": "unit-1-c",
+                                "owner": 0,
+                                "faceUp": false,
+                                "state": null,
+                                "lag": false,
+                                "equippedTo": null
+                            }
+                        ],
+                        "field": [
+                            {
+                                "id": "s0-m5",
+                                "card": "unit-3",
+                                "owner": 0,
+                                "faceUp": true,
+                                "state": "ready",
+                                "lag": false,
+                                "equippedTo": null
+                            },
+                            {
+                                "id": "s0-m6",
+                                "card": "unit-3",
+                                "owner": 0,
+                                "faceUp": true,
+                                "state": "ready",
+                                "lag": true,
+                                "equippedTo": null
+                            },
+                            {
+                                "id": "s0-m7",
+                                "card": "unit-3",
+                                "owner": 0,
+                                "faceUp": true,
+                                "state": "spent",
+                                "lag": false,
+                                "equippedTo": null
+                            },
+                            {
+                                "id": "s0-m10",
+                                "card": "gear-2",
+                                "owner": 0,
+                                "faceUp": true,
+                                "state": null,
+                                "lag": false,
+                                "equippedTo": "s0-m5"
+                            }
+                        ],
+                        "legends": [
+                            {
+                                "id": "s0-l1",
+                                "card": "legend-x-sell",
+                                "owner": 0,
+                                "faceUp": false,
+                                "state": "spent",
+                                "lag": false,
+                                "equippedTo": null
+                            },
+                            {
+                                "id": "s0-l2",
+                                "card": "legend-4-sell",
+                                "owner": 0,
+                                "faceUp": true,
+                                "state": "ready",
+                                "lag": false,
+                                "equippedTo": null
+                            },
+                            {
+                                "id": "s0-l3",
+                                "card": "legend-2",
+                                "owner": 0,
+                                "faceUp": true,
+                                "state": "ready",
+                                "lag": false,
+                                "equippedTo": null
+                            }
+                        ],
+                        "eddies": [
+                            {
+                                "id": "s0-m8",
+                                "card": "unit-1",
+                                "owner": 0,
+                                "faceUp": false,
+                                "state": "spent",
+                                "lag": false,
+                                "equippedTo": null
+                            },
+                            {
+                                "id": "s0-m9",
+                                "card": "unit-1-b",
+                                "owner": 0,
+                                "faceUp": false,
+                                "state": "spent",
+                                "lag": false,
+                                "equippedTo": null
+                            },
+                            {
+                                "id": "s0-m3",
+                                "card": "gear-1-sell",
+                                "owner": 0,
+                                "faceUp": true,
+                                "state": "spent",
+                                "lag": false,
+                                "equippedTo": null
+                            }
+                        ],
+                        "trash": [],
+                        "fixer": [
+                            {
+                                "owner": 0,
+                                "shape": "d20",
+                                "value": 20
+                            },
+                            {
+                                "owner": 0,
+                                "shape": "d12",
+                                "value": 12
+                            },
+                            {
+                                "owner": 0,
+                                "shape": "d10",
+                                "value": 10
+                            },
+                            {
+                                "owner": 0,
+                                "shape": "d8",
+                                "value": 8
+                            },
+                            {
+                                "owner": 0,
+                                "shape": "d6",
+                                "value": 6
+                            },
+                            {
+                                "owner": 0,
+                                "shape": "d4",
+                                "value": 4
+                            }
+                        ],
+                        "gig": [],
+                        "removed": []
+                    },
+                    "soldThisTurn": "s0-m3",
+                    "calledThisTurn": null
+                },
+                "paid": [
+                    "s0-m8",
+                    "s0-m3",
+                    "s0-l1"
+                ]
+            }
+        },
+        {
+            "name": "main_spend_0",
+            "seat": "main",
+            "call": "spend",
+            "cost": 0,
+            "what": null,
+            "except": null,
+            "ok": {
+                "after": {
+                    "seat": 0,
+                    "zones": {
+                        "hand": [
+                            {
+                                "id": "s0-m1",
+                                "card": "unit-2",
+                                "owner": 0,
+                                "faceUp": false,
+                                "state": null,
+                                "lag": false,
+                                "equippedTo": null
+                            },
+                            {
+                                "id": "s0-m2",
+                                "card": "unit-9",
+                                "owner": 0,
+                                "faceUp": false,
+                                "state": null,
+                                "lag": false,
+                                "equippedTo": null
+                            },
+                            {
+                                "id": "s0-m3",
+                                "card": "gear-1-sell",
+                                "owner": 0,
+                                "faceUp": false,
+                                "state": null,
+                                "lag": false,
+                                "equippedTo": null
+                            },
+                            {
+                                "id": "s0-m4",
+                                "card": "program-3-sell",
+                                "owner": 0,
+                                "faceUp": false,
+                                "state": null,
+                                "lag": false,
+                                "equippedTo": null
+                            }
+                        ],
+                        "deck": [
+                            {
+                                "id": "s0-m11",
+                                "card": "unit-1-c",
+                                "owner": 0,
+                                "faceUp": false,
+                                "state": null,
+                                "lag": false,
+                                "equippedTo": null
+                            }
+                        ],
+                        "field": [
+                            {
+                                "id": "s0-m5",
+                                "card": "unit-3",
+                                "owner": 0,
+                                "faceUp": true,
+                                "state": "ready",
+                                "lag": false,
+                                "equippedTo": null
+                            },
+                            {
+                                "id": "s0-m6",
+                                "card": "unit-3",
+                                "owner": 0,
+                                "faceUp": true,
+                                "state": "ready",
+                                "lag": true,
+                                "equippedTo": null
+                            },
+                            {
+                                "id": "s0-m7",
+                                "card": "unit-3",
+                                "owner": 0,
+                                "faceUp": true,
+                                "state": "spent",
+                                "lag": false,
+                                "equippedTo": null
+                            },
+                            {
+                                "id": "s0-m10",
+                                "card": "gear-2",
+                                "owner": 0,
+                                "faceUp": true,
+                                "state": null,
+                                "lag": false,
+                                "equippedTo": "s0-m5"
+                            }
+                        ],
+                        "legends": [
+                            {
+                                "id": "s0-l1",
+                                "card": "legend-x-sell",
+                                "owner": 0,
+                                "faceUp": false,
+                                "state": "ready",
+                                "lag": false,
+                                "equippedTo": null
+                            },
+                            {
+                                "id": "s0-l2",
+                                "card": "legend-4-sell",
+                                "owner": 0,
+                                "faceUp": true,
+                                "state": "ready",
+                                "lag": false,
+                                "equippedTo": null
+                            },
+                            {
+                                "id": "s0-l3",
+                                "card": "legend-2",
+                                "owner": 0,
+                                "faceUp": true,
+                                "state": "ready",
+                                "lag": false,
+                                "equippedTo": null
+                            }
+                        ],
+                        "eddies": [
+                            {
+                                "id": "s0-m8",
+                                "card": "unit-1",
+                                "owner": 0,
+                                "faceUp": false,
+                                "state": "ready",
+                                "lag": false,
+                                "equippedTo": null
+                            },
+                            {
+                                "id": "s0-m9",
+                                "card": "unit-1-b",
+                                "owner": 0,
+                                "faceUp": false,
+                                "state": "spent",
+                                "lag": false,
+                                "equippedTo": null
+                            }
+                        ],
+                        "trash": [],
+                        "fixer": [
+                            {
+                                "owner": 0,
+                                "shape": "d20",
+                                "value": 20
+                            },
+                            {
+                                "owner": 0,
+                                "shape": "d12",
+                                "value": 12
+                            },
+                            {
+                                "owner": 0,
+                                "shape": "d10",
+                                "value": 10
+                            },
+                            {
+                                "owner": 0,
+                                "shape": "d8",
+                                "value": 8
+                            },
+                            {
+                                "owner": 0,
+                                "shape": "d6",
+                                "value": 6
+                            },
+                            {
+                                "owner": 0,
+                                "shape": "d4",
+                                "value": 4
+                            }
+                        ],
+                        "gig": [],
+                        "removed": []
+                    },
+                    "soldThisTurn": null,
+                    "calledThisTurn": null
+                },
+                "paid": []
+            }
+        },
+        {
+            "name": "main_spend_minus_1",
+            "seat": "main",
+            "call": "spend",
+            "cost": -1,
+            "what": null,
+            "except": null,
+            "ok": {
+                "after": {
+                    "seat": 0,
+                    "zones": {
+                        "hand": [
+                            {
+                                "id": "s0-m1",
+                                "card": "unit-2",
+                                "owner": 0,
+                                "faceUp": false,
+                                "state": null,
+                                "lag": false,
+                                "equippedTo": null
+                            },
+                            {
+                                "id": "s0-m2",
+                                "card": "unit-9",
+                                "owner": 0,
+                                "faceUp": false,
+                                "state": null,
+                                "lag": false,
+                                "equippedTo": null
+                            },
+                            {
+                                "id": "s0-m3",
+                                "card": "gear-1-sell",
+                                "owner": 0,
+                                "faceUp": false,
+                                "state": null,
+                                "lag": false,
+                                "equippedTo": null
+                            },
+                            {
+                                "id": "s0-m4",
+                                "card": "program-3-sell",
+                                "owner": 0,
+                                "faceUp": false,
+                                "state": null,
+                                "lag": false,
+                                "equippedTo": null
+                            }
+                        ],
+                        "deck": [
+                            {
+                                "id": "s0-m11",
+                                "card": "unit-1-c",
+                                "owner": 0,
+                                "faceUp": false,
+                                "state": null,
+                                "lag": false,
+                                "equippedTo": null
+                            }
+                        ],
+                        "field": [
+                            {
+                                "id": "s0-m5",
+                                "card": "unit-3",
+                                "owner": 0,
+                                "faceUp": true,
+                                "state": "ready",
+                                "lag": false,
+                                "equippedTo": null
+                            },
+                            {
+                                "id": "s0-m6",
+                                "card": "unit-3",
+                                "owner": 0,
+                                "faceUp": true,
+                                "state": "ready",
+                                "lag": true,
+                                "equippedTo": null
+                            },
+                            {
+                                "id": "s0-m7",
+                                "card": "unit-3",
+                                "owner": 0,
+                                "faceUp": true,
+                                "state": "spent",
+                                "lag": false,
+                                "equippedTo": null
+                            },
+                            {
+                                "id": "s0-m10",
+                                "card": "gear-2",
+                                "owner": 0,
+                                "faceUp": true,
+                                "state": null,
+                                "lag": false,
+                                "equippedTo": "s0-m5"
+                            }
+                        ],
+                        "legends": [
+                            {
+                                "id": "s0-l1",
+                                "card": "legend-x-sell",
+                                "owner": 0,
+                                "faceUp": false,
+                                "state": "spent",
+                                "lag": false,
+                                "equippedTo": null
+                            },
+                            {
+                                "id": "s0-l2",
+                                "card": "legend-4-sell",
+                                "owner": 0,
+                                "faceUp": true,
+                                "state": "ready",
+                                "lag": false,
+                                "equippedTo": null
+                            },
+                            {
+                                "id": "s0-l3",
+                                "card": "legend-2",
+                                "owner": 0,
+                                "faceUp": true,
+                                "state": "ready",
+                                "lag": false,
+                                "equippedTo": null
+                            }
+                        ],
+                        "eddies": [
+                            {
+                                "id": "s0-m8",
+                                "card": "unit-1",
+                                "owner": 0,
+                                "faceUp": false,
+                                "state": "spent",
+                                "lag": false,
+                                "equippedTo": null
+                            },
+                            {
+                                "id": "s0-m9",
+                                "card": "unit-1-b",
+                                "owner": 0,
+                                "faceUp": false,
+                                "state": "spent",
+                                "lag": false,
+                                "equippedTo": null
+                            }
+                        ],
+                        "trash": [],
+                        "fixer": [
+                            {
+                                "owner": 0,
+                                "shape": "d20",
+                                "value": 20
+                            },
+                            {
+                                "owner": 0,
+                                "shape": "d12",
+                                "value": 12
+                            },
+                            {
+                                "owner": 0,
+                                "shape": "d10",
+                                "value": 10
+                            },
+                            {
+                                "owner": 0,
+                                "shape": "d8",
+                                "value": 8
+                            },
+                            {
+                                "owner": 0,
+                                "shape": "d6",
+                                "value": 6
+                            },
+                            {
+                                "owner": 0,
+                                "shape": "d4",
+                                "value": 4
+                            }
+                        ],
+                        "gig": [],
+                        "removed": []
+                    },
+                    "soldThisTurn": null,
+                    "calledThisTurn": null
+                },
+                "paid": [
+                    "s0-m8",
+                    "s0-l1"
+                ]
+            }
+        },
+        {
+            "name": "main_shortfall_paid",
+            "seat": "main",
+            "call": "shortfall",
+            "cost": 3,
+            "what": "Call a Legend",
+            "except": null,
+            "ok": null
+        },
+        {
+            "name": "unknown_payers",
+            "seat": "unknown",
+            "call": "payers",
+            "cost": null,
+            "what": null,
+            "except": null,
+            "raised": "InvalidArgumentException",
+            "message": "No card no-such-card for this reader."
+        },
+        {
+            "name": "face_down_unknown_payers",
+            "seat": "face_down_unknown",
+            "call": "payers",
+            "cost": null,
+            "what": null,
+            "except": null,
+            "ok": [
+                "s0-m8",
+                "s0-l1",
+                "s0-l2"
+            ]
+        }
+    ]
+}

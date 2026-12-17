@@ -20,6 +20,7 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\GameStateVersion;
 use App\Plugin\CyberpunkTCG\Service\Native\NativeFacts;
 use App\Plugin\CyberpunkTCG\Service\Native\NativeOffers;
+use App\Plugin\CyberpunkTCG\Service\Native\NativePayments;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -70,6 +71,12 @@ final class CyberpunkStateExportCommand extends Command
     /** @var list<array{path: string, states: int, offers: int, probes: int, read: int, raised: int, sha256: string}> */
     private array $offers = [];
 
+    /**
+     * @var list<array{path: string, payments: int, byCaller: array<string, int>, refusedByEffect: int,
+     *     unexplained: array<string, int>, sha256: string}>
+     */
+    private array $payments = [];
+
     public function __construct(private readonly string $projectDir)
     {
         parent::__construct();
@@ -85,7 +92,8 @@ final class CyberpunkStateExportCommand extends Command
         $io = new SymfonyStyle($input, $output);
         $dir = $this->projectDir . '/' . trim((string) $input->getOption('output'), '/');
         $groups = ['games', 'fixtures', NativeFacts::DIR . '/games', NativeFacts::DIR . '/fixtures'];
-        foreach ([...$groups, NativeOffers::DIR . '/games', NativeOffers::DIR . '/fixtures'] as $group) {
+        $groups = [...$groups, NativeOffers::DIR . '/games', NativeOffers::DIR . '/fixtures'];
+        foreach ([...$groups, NativePayments::DIR . '/games', NativePayments::DIR . '/fixtures'] as $group) {
             array_map('unlink', glob($dir . '/' . $group . '/*.json*') ?: []);
             if (!is_dir($dir . '/' . $group)) {
                 mkdir($dir . '/' . $group, 0o775, true);
@@ -93,6 +101,7 @@ final class CyberpunkStateExportCommand extends Command
         }
         $this->facts = [];
         $this->offers = [];
+        $this->payments = [];
         $files = [...$this->games($dir, $io), ...$this->fixtures($dir, $io)];
         $manifest = ['version' => GameStateVersion::CURRENT, 'files' => $files];
         file_put_contents($dir . '/manifest.json', json_encode($manifest, \JSON_PRETTY_PRINT | \JSON_THROW_ON_ERROR));
@@ -111,6 +120,15 @@ final class CyberpunkStateExportCommand extends Command
             array_sum(array_column($this->offers, 'offers')),
             array_sum(array_column($this->offers, 'probes')),
             array_sum(array_column($this->offers, 'read')),
+        ));
+        file_put_contents(
+            $dir . '/' . NativePayments::MANIFEST,
+            json_encode(NativePayments::manifest($this->payments), \JSON_PRETTY_PRINT | \JSON_THROW_ON_ERROR),
+        );
+        $io->writeln(sprintf(
+            '%d fichiers de paiements, %d paiements rebâtis et égaux à ceux du moteur',
+            count($this->payments),
+            array_sum(array_column($this->payments, 'payments')),
         ));
         $io->writeln(sprintf(
             '%d journaux de faits, %d faits',
@@ -162,6 +180,14 @@ final class CyberpunkStateExportCommand extends Command
                     $dir,
                     substr($path, 0, -6),
                     $referee,
+                    $log,
+                    static fn (Offer $offer): string => CpuBehaviour::Baseline->profile()->answer($offer)->actionId,
+                );
+                $this->payments[] = NativePayments::write(
+                    $dir,
+                    substr($path, 0, -6),
+                    $referee,
+                    $cards,
                     $log,
                     static fn (Offer $offer): string => CpuBehaviour::Baseline->profile()->answer($offer)->actionId,
                 );
@@ -234,6 +260,14 @@ final class CyberpunkStateExportCommand extends Command
                 $dir,
                 'fixtures/' . basename($path, '.json'),
                 $game->referee,
+                $log,
+                static fn (Offer $offer, FactLog $played): ?string => $answers->next($played, $offer->request->seat),
+            );
+            $this->payments[] = NativePayments::write(
+                $dir,
+                'fixtures/' . basename($path, '.json'),
+                $game->referee,
+                $cards,
                 $log,
                 static fn (Offer $offer, FactLog $played): ?string => $answers->next($played, $offer->request->seat),
             );
