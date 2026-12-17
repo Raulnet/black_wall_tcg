@@ -20,7 +20,7 @@ mod randomizer;
 mod seeded;
 mod xoshiro;
 
-pub use declared::{Declared, DrawList};
+pub use declared::{Declared, DrawList, GigRoll, GigRolls};
 pub use randomizer::Randomizer;
 pub use xoshiro::Xoshiro256StarStar;
 
@@ -64,9 +64,12 @@ impl fmt::Display for ChanceError {
 }
 
 /// La source du hasard d'une partie, choisie UNE fois quand la partie est composée (`ChanceSource::for`).
+///
+/// Une partie déclarée porte deux lectures de sa déclaration : par rang ([`DrawList`], la mise en place) et, pour les
+/// jets du tour, à l'état ([`GigRolls`], vide tant que [`Chance::with_gig_rolls`] ne les donne pas).
 pub enum Chance {
     Seeded,
-    Declared(DrawList),
+    Declared(DrawList, GigRolls),
 }
 
 impl Chance {
@@ -75,7 +78,7 @@ impl Chance {
     pub fn for_game(seed: Option<i64>, declared: Option<DrawList>) -> Result<Self, ChanceError> {
         match (seed, declared) {
             (Some(_), None) => Ok(Chance::Seeded),
-            (None, Some(draws)) => Ok(Chance::Declared(draws)),
+            (None, Some(draws)) => Ok(Chance::Declared(draws, GigRolls::default())),
             (None, None) => Err(ChanceError::Invalid(
                 "A game without a seed draws from its declaration, and none is given (ADR 0665).".to_owned(),
             )),
@@ -89,7 +92,7 @@ impl Chance {
     pub fn shuffle<T: Clone>(&self, draw: Draw, items: &[T]) -> Result<Vec<T>, ChanceError> {
         match self {
             Chance::Seeded => seeded::shuffle(draw, items),
-            Chance::Declared(draws) => declared::shuffle(draws, draw, items, None),
+            Chance::Declared(draws, _) => declared::shuffle(draws, draw, items, None),
         }
     }
 
@@ -103,10 +106,28 @@ impl Chance {
     ) -> Result<Vec<T>, ChanceError> {
         match self {
             Chance::Seeded => seeded::shuffle(draw, items),
-            Chance::Declared(draws) => {
+            Chance::Declared(draws, _) => {
                 let ids: Vec<&str> = items.iter().map(identity).collect();
                 declared::shuffle(draws, draw, items, Some(&ids))
             }
+        }
+    }
+
+    /// Les jets du tour d'une partie déclarée (`DeclaredGigRolls`) ; une partie à graine n'en a pas et les ignore.
+    pub fn with_gig_rolls(self, rolls: GigRolls) -> Chance {
+        match self {
+            Chance::Declared(draws, _) => Chance::Declared(draws, rolls),
+            Chance::Seeded => Chance::Seeded,
+        }
+    }
+
+    /// `Chance::between($state, 1, $sides)` d'une Roll In (8.6.5.2, ADR 0688) : à graine, le même tirage que
+    /// [`Chance::between`] au rang de l'état ; déclarée, la valeur que `gigs` donne au siège actif pour son
+    /// `rolled`-ième jet ([`GigRoll`]), lue à l'état et non au rang.
+    pub fn roll_in(&self, draw: Draw, roll: GigRoll, sides: i64) -> Result<i64, ChanceError> {
+        match self {
+            Chance::Seeded => self.between(draw, 1, sides),
+            Chance::Declared(_, rolls) => declared::roll_in(rolls, draw, roll, sides),
         }
     }
 
@@ -117,7 +138,7 @@ impl Chance {
         }
         match self {
             Chance::Seeded => seeded::between(draw, min, max),
-            Chance::Declared(draws) => declared::between(draws, draw, min, max),
+            Chance::Declared(draws, _) => declared::between(draws, draw, min, max),
         }
     }
 }

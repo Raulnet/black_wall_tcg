@@ -8,8 +8,8 @@
 //!
 //! La déclaration est lue **par rang** (`DrawList`). Un ordre nommé par cartes (`Declared\PileOrder`, fiche 3.2) y
 //! prend la place d'un rang ([`Declared::Pile`]) et lit les identités des cartes mélangées, que l'appelant donne
-//! ([`super::Chance::shuffle_identified`]). Les jets du tour (`Declared\DeclaredGigRolls`), lus à l'état et non au
-//! rang, arrivent avec la fiche qui les sert (3.4).
+//! ([`super::Chance::shuffle_identified`]). Les jets du tour (`Declared\DeclaredGigRolls`) sont lus à l'état et non au
+//! rang ([`GigRolls`], fiche 3.4).
 
 use super::{ChanceError, Draw};
 use crate::setup::PileOrder;
@@ -35,6 +35,52 @@ impl DrawList {
     fn at(&self, rank: u64) -> Option<&Declared> {
         usize::try_from(rank).ok().and_then(|index| self.0.get(index))
     }
+}
+
+/// `Declared\DeclaredGigRolls` (fiche 3.4) : les `gigs` d'une déclaration, par siège, les valeurs de ses Roll In dans
+/// l'ordre où il les roule. En PHP, `DeclaredSetupDraws::at()` les lit pour TOUT tirage d'un état du tour (au tour 1 ou
+/// plus) ; au palier B le seul tirage du tour est une Roll In, et c'est le seul que le Rust porte
+/// ([`super::Chance::roll_in`]).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct GigRolls(pub [Vec<i64>; 2]);
+
+/// Ce que `DeclaredGigRolls::at()` lit de l'état : le siège actif (`None` ne déclare rien, comme `null` en PHP) et
+/// combien de Gigs il a déjà roulés — ses six dés (7.2) moins ceux encore dans sa Fixer area.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct GigRoll {
+    pub seat: Option<i64>,
+    pub rolled: usize,
+}
+
+/// `DeclaredChance::between($state, 1, $sides)` d'une Roll In : la valeur déclarée pour ce jet, gardée seulement dans
+/// `[1, sides]` ; rien de déclaré est refusé avec le message d'`UndeclaredDraw::rank()`, comme un rang absent.
+pub(super) fn roll_in(rolls: &GigRolls, draw: Draw, roll: GigRoll, sides: i64) -> Result<i64, ChanceError> {
+    if let Some(seed) = draw.seed {
+        let why = format!("the game has the seed {seed} and draws from it, never from a declaration.");
+        return Err(ChanceError::refused(draw.rank, why));
+    }
+    // `$this->gigs[$seat][$rolled] ?? null` : un siège hors de 0 et 1, ou un rang au-delà de la liste, ne déclare rien.
+    let declared = roll
+        .seat
+        .and_then(|seat| usize::try_from(seat).ok())
+        .and_then(|seat| rolls.0.get(seat))
+        .and_then(|values| values.get(roll.rolled))
+        .copied();
+    let Some(value) = declared else {
+        return Err(ChanceError::Undeclared {
+            rank: draw.rank,
+            message: format!(
+                "Draw {}: the declaration of the game declares no draw at this rank.",
+                draw.rank
+            ),
+        });
+    };
+    if !(1..=sides).contains(&value) {
+        let why = format!("the declaration gives {value}; the game draws an integer in [1, {sides}].");
+        return Err(ChanceError::refused(draw.rank, why));
+    }
+
+    Ok(value)
 }
 
 /// `DeclaredChance::shuffle()` ; `ids` sont les identités des éléments mélangés quand ce sont des cartes, `None`

@@ -10,8 +10,8 @@
 //! | Méthode | Servi | « Non porté » |
 //! |---|---|---|
 //! | `advance` | les cinq pas de la mise en place, jusqu'à `begin_first_turn` ; la Start Phase sans ses effets, `lose_lag`, `reset_turn_actions`, `begin_overtime` et `begin_turn` ([ce qui est servi](crate::turn)) | les autres pas du tour, nommés par [`turn::next`] |
-//! | `offer` | `first_or_second`, `mulligan` | une autre demande |
-//! | `answer` | une réponse à `first_or_second` ou à `mulligan`, acceptée ou refusée ; `pass_turn` à `main_phase` (fiche 3.5, [ses refus](crate::turn)) | une autre demande, une autre réponse à `main_phase`, ou aucune demande |
+//! | `offer` | `first_or_second`, `mulligan` ; `roll_in` (3.4) | une autre demande |
+//! | `answer` | une réponse à `first_or_second` ou à `mulligan`, acceptée ou refusée ; à `roll_in` (3.4), refusée, ou acceptée quand aucune carte n'entend le jet ; `pass_turn` à `main_phase` (fiche 3.5, [ses refus](crate::turn)) | une autre demande, une autre réponse à `main_phase`, ou aucune demande ; un jet entendu (3.29) |
 //!
 //! Le hasard est composé UNE fois, avec l'arbitre (`Referee::for()` → `ChanceSource::for()`), depuis la graine de
 //! l'état ou la déclaration d'une partie déclarée.
@@ -113,6 +113,12 @@ impl Referee {
         let Some(request) = &state.request else {
             return Ok(None);
         };
+        if request.kind == RequestKind::RollIn {
+            // `TurnOffer::offer()` (fiche 3.4). Une offre vide, que le PHP refuse en levant, n'est jamais servie.
+            return turn::roll_in_offer(state, request)
+                .map(Some)
+                .ok_or_else(|| NotPorted::new("une offre `roll_in` vide, que le PHP refuse en levant".to_owned()));
+        }
         if !request.kind.is_setup() {
             return Err(NotPorted::new(format!("l'offre de `{}`", request.kind.as_str())));
         }
@@ -126,18 +132,26 @@ impl Referee {
     /// `answer()` : la réponse d'un siège jugée par l'offre de l'état (`Offer::judge()`, la seule définition de
     /// « légal ») ; refusée, l'état reste tel quel ; acceptée, elle devient un [`Fact`] et sa conséquence est appliquée,
     /// SANS les pas imposés qui suivent.
-    pub fn answer(&self, state: &GameState, seat: i64, action_id: &str) -> Result<Answer, NotPorted> {
+    ///
+    /// Une réponse du TOUR est jugée avec la lecture de ses règles (la `\Closure` de `TurnOffer`) — `roll_in` par
+    /// son offre (fiche 3.4), `main_phase` sans son offre entière (fiche 3.5) —, et l'état que sa conséquence laisse
+    /// passe par [`kept`], comme en PHP ; une réponse de la mise en place n'y passe pas.
+    pub fn answer(&self, state: &GameState, seat: i64, action_id: &str) -> Result<Answer, Unserved> {
         // Fiche 3.5 : la demande `main_phase` se juge sans son offre entière, `pass_turn` seul servi.
         if let Some(request) = &state.request
             && request.kind == RequestKind::MainPhase
         {
-            return answer_main_phase(state, request, seat, action_id);
+            return Ok(answer_main_phase(state, request, seat, action_id)?);
         }
         let Some(offer) = self.offer(state)? else {
             // Aucune demande : `ActionVerdict::nothing_asked` le dirait (7.4, 8.1), sans occurrence à comparer.
-            return Err(NotPorted::new("une réponse quand personne n'est demandé".to_owned()));
+            return Err(NotPorted::new("une réponse quand personne n'est demandé".to_owned()).into());
         };
-        let verdict = offer.judge(seat, action_id);
+        let asked = offer.request().seat;
+        let verdict = match offer.request().kind {
+            RequestKind::RollIn => offer.judge_reading(seat, action_id, &turn::RollInReading { state, seat: asked }),
+            _ => offer.judge(seat, action_id),
+        };
         let Some(action) = verdict.action() else {
             return Ok(Answer::refused(verdict, state.clone()));
         };
@@ -145,7 +159,12 @@ impl Referee {
         // Le siège est celui de la demande (le jugement l'a vérifié) et l'action est de cette demande : `Fact::new`
         // ne refuse donc rien ici.
         let fact = Fact::new(seat, kind, action.kind(), action.designates().to_vec()).expect("un fait accepté");
-        let after = setup::consequence(state, &fact)?;
+        let after = if kind.is_setup() {
+            setup::consequence(state, &fact)?
+        } else {
+            // `$this->answers->consequence()` puis `self::kept()` : seule `roll_gig` est portée parmi les réponses du tour.
+            kept(turn::roll_in(state, &fact, &self.chance)?)
+        };
 
         Ok(Answer::accepted(verdict, fact, after))
     }
@@ -185,7 +204,8 @@ fn answer_main_phase(
 /// jeu ([`lasting::kept`]). Les deux rendent l'état tel quel quand rien n'est parti, ce qui est toujours le cas pendant
 /// la mise en place et la Start Phase portées ici.
 ///
-/// En PHP, une réponse acceptée du tour y passe aussi : depuis la fiche 3.5, `pass_turn` ([`answer_main_phase`]).
+/// Une réponse acceptée du tour y passe aussi : `roll_gig` ([`Referee::answer`], fiche 3.4) et `pass_turn`
+/// ([`answer_main_phase`], fiche 3.5).
 fn kept(state: GameState) -> GameState {
     lasting::kept(turn::left(state))
 }
@@ -209,7 +229,7 @@ impl FactApplier for Referee {
             .map_err(|unserved| not_applied(unserved.to_string()))?;
         let answer = self
             .answer(&settled, fact.seat(), fact.action_id())
-            .map_err(|not_ported| not_applied(not_ported.to_string()))?;
+            .map_err(|unserved| not_applied(unserved.to_string()))?;
         match (&answer.fact, &answer.verdict) {
             (Some(applied), _) if applied.kind() == fact.kind() => {}
             (_, ActionVerdict::Refused { reason, .. }) => return Err(not_applied(reason.clone())),

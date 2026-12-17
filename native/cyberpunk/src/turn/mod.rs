@@ -11,6 +11,9 @@
 //! | `pass_rules` | `Request\Turn\PassRules`, et `Offer::judge()` de la demande `main_phase` pour `pass_turn` | 3.5 ; les autres réponses : 3.6 et suivantes |
 //! | `restrictions` | `Effect\Restriction\Restrictions::forbids('ready', …)`, `obliged()` | 3.3, 3.5 : un effet à durée qui nomme ses cartes ; 3.27 : le reste |
 //! | `attack_reading` | `Turn\AttackReading::left()` : l'attaque finie dès qu'une de ses cartes quitte le terrain (9.13) | 3.3 |
+//! | `roll_in_rules` | `Request\Turn\RollInRules` et l'offre de `roll_in` (`TurnOffer`) : `roll_gig`, ses refus | 3.4 |
+//! | `roll_in` | `Turn\RollIn::consequence()` : le Gig choisi roulé et posé (8.6.5) | 3.4 |
+//! | `heard` | si une carte entendrait le jet (`Triggering::heard()`, `roll_in`, `roll`), reconnu sans rien exécuter | 3.4 ; 3.29 : l'exécution |
 //!
 //! <a id="ce-qui-est-servi"></a>
 //! **Ce que l'arbitre sert du tour à la fiche 3.5** : `check_seven_gigs`, `ready`, `draw`, `open_main_phase` (la Start
@@ -21,16 +24,24 @@
 //! 3.18 ; l'offre de la demande et ses autres réponses, 3.6 et suivantes), `end_of_turn_triggers` /
 //! `end_of_turn_effects` et `start_of_turn_effects` (3.29), un `ready` ou une obligation d'attaquer qui se lit
 //! autrement que par un effet à durée qui nomme ses cartes (3.27).
+//!
+//! **La demande `roll_in` à la fiche 3.4** : son offre et la réponse `roll_gig` (`roll_in_rules`, `roll_in`), servies par
+//! `Referee::offer()` et `Referee::answer()` ; un jet qu'une carte entendrait reste « non porté » (3.29).
 
 mod attack_reading;
 mod end;
+mod heard;
 mod pass_rules;
 mod restrictions;
+mod roll_in;
+mod roll_in_rules;
 mod start;
 
 pub use attack_reading::left;
 pub(crate) use end::pass;
 pub(crate) use pass_rules::judge as judge_main_phase;
+pub(crate) use roll_in::consequence as roll_in;
+pub(crate) use roll_in_rules::{Reading as RollInReading, offer as roll_in_offer};
 
 use crate::referee::{ImposedStep, NotPorted, Revealed, StepTaken, Unserved};
 use crate::state::{GameState, Phase};

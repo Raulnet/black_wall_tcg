@@ -24,7 +24,7 @@ mod declaration;
 mod steps;
 
 pub use answers::consequence;
-pub use declaration::{PileOrder, declared_draws};
+pub use declaration::{PileOrder, declared_draws, declared_gig_rolls};
 pub use steps::{SetupStep, next};
 
 pub use crate::referee::NotPorted;

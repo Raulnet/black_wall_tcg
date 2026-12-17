@@ -23,7 +23,7 @@ use std::sync::Arc;
 
 use serde_json::{Map, Value};
 
-use crate::chance::{ChanceError, Declared, DrawList};
+use crate::chance::{ChanceError, Declared, DrawList, GigRolls};
 use crate::state::{CardInstance, GameState};
 
 /// Les clefs de `Declaration::KEYS`, dans leur ordre.
@@ -191,8 +191,8 @@ impl PileOrder {
 ///
 /// La liste rendue porte, rang par rang, les jets (deux entiers par jet), les quatre mélanges (un [`PileOrder`] de la
 /// mise en place) et les deux mulligans (un [`PileOrder`] de mulligan) ; au-delà, rien n'est déclaré. Les jets du tour
-/// (`gigs`, lus par `DeclaredGigRolls` à l'état et non au rang) sont vérifiés en forme mais pas traduits : ils arrivent
-/// avec la Roll In (fiche 3.4) : sur un état du tour, la liste rendue est vide.
+/// (`gigs`, lus par `DeclaredGigRolls` à l'état et non au rang) sont vérifiés ici et rendus par [`declared_gig_rolls`]
+/// (fiche 3.4) : sur un état du tour, la liste rendue est vide.
 pub fn declared_draws(declaration: &Map<String, Value>, state: &GameState) -> Result<DrawList, String> {
     let unknown: Vec<&str> = declaration
         .keys()
@@ -215,7 +215,7 @@ pub fn declared_draws(declaration: &Map<String, Value>, state: &GameState) -> Re
     gigs(declaration.get("gigs"))?;
 
     // `DeclaredSetupDraws::at()` : un tirage du tour (l'état au tour 1 ou plus) est une Roll In, lue à l'état et non au
-    // rang (`DeclaredGigRolls`, fiche 3.4) ; aucun rang n'y est déclaré ici. L'origine n'est relue que pendant la mise
+    // rang ([`declared_gig_rolls`], fiche 3.4) ; aucun rang n'y est déclaré ici. L'origine n'est relue que pendant la mise
     // en place (voir [l'origine](self#l-origine)).
     if state.turn > 0 {
         return Ok(DrawList::default());
@@ -411,10 +411,12 @@ fn strings(value: Option<&Value>, place: &str) -> Result<Vec<String>, String> {
         .collect()
 }
 
-/// `Declaration::gigs()` : par siège, les valeurs de ses Roll In, chacune de 1 à 20 (8.6.5.2, 6.3.3). Vérifiées
-/// seulement : leur lecture est celle de `DeclaredGigRolls` (fiche 3.4).
-fn gigs(value: Option<&Value>) -> Result<(), String> {
+/// `Declaration::gigs()` : par siège, les valeurs de ses Roll In, chacune de 1 à 20 (8.6.5.2, 6.3.3), vérifiées puis
+/// rendues ; leur lecture est celle de `DeclaredGigRolls` ([`GigRolls`], fiche 3.4). Un siège absent ou `{}` n'en
+/// déclare aucune.
+fn gigs(value: Option<&Value>) -> Result<GigRolls, String> {
     let [zero, one] = seats(value, "gigs")?;
+    let mut rolls = GigRolls::default();
     for (seat, values) in [zero, one].into_iter().enumerate() {
         let place = format!("gigs.{seat}");
         let values = match values {
@@ -423,15 +425,23 @@ fn gigs(value: Option<&Value>) -> Result<(), String> {
             Some(Value::Array(values)) => values,
             Some(_) => return Err(refused(&place, "a list of values is expected.")),
         };
-        if values
+        let read: Option<Vec<i64>> = values
             .iter()
-            .any(|roll| !roll.as_i64().is_some_and(|roll| (1..=20).contains(&roll)))
-        {
+            .map(|roll| roll.as_i64().filter(|roll| (1..=20).contains(roll)))
+            .collect();
+        let Some(read) = read else {
             return Err(refused(&place, "a Gig shows a value from 1 to 20 (6.3.3)."));
-        }
+        };
+        rolls.0[seat] = read;
     }
 
-    Ok(())
+    Ok(rolls)
+}
+
+/// Les jets du tour d'une déclaration (`gigs`) — à lire APRÈS [`declared_draws`], qui refuse une déclaration fausse
+/// avec le message du premier défaut que le PHP lirait.
+pub fn declared_gig_rolls(declaration: &Map<String, Value>) -> Result<GigRolls, String> {
+    gigs(declaration.get("gigs"))
 }
 
 /// `Declaration::rolls()` — 7.5.1, ADR 0670 : un jet au moins, chaque d20 dans [1, 20], chaque jet sauf le dernier une

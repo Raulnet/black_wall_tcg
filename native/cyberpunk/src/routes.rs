@@ -107,11 +107,15 @@ fn serve_offer(state: &GameState) -> Read<Option<Outcome>> {
     })
 }
 
-/// `Referee::answer()` : acceptée → `200` ; refusée par la règle → `422 refusal`, code `action_refused`.
+/// `Referee::answer()` : acceptée → `200` ; refusée par la règle → `422 refusal`, code `action_refused` ; un tirage que
+/// la déclaration ne donne pas → `400 bad_request`, comme pour `advance`.
 fn serve_answer(read: &AnswerRequest) -> Read<Option<Outcome>> {
     let referee = Referee::new(chance(&read.state, read.declared.as_ref())?);
-    let Ok(answer) = referee.answer(&read.state, read.seat, &read.action) else {
-        return Ok(None);
+    let answer = match referee.answer(&read.state, read.seat, &read.action) {
+        Ok(answer) => answer,
+        Err(Unserved::NotPorted(_)) => return Ok(None),
+        // Un jet que la déclaration ne donne pas (la Roll In d'une partie déclarée) : comme pour `advance`.
+        Err(Unserved::Chance(error)) => return Err(bad_request(error.to_string())),
     };
     if let Some(result) = answer.write() {
         return Ok(Some(Outcome::Answered(RawJson::new(result))));
@@ -229,8 +233,9 @@ fn declared(body: &Map<String, Value>, state: &GameState) -> Read<Option<Map<Str
 }
 
 /// Le hasard de la partie (`ChanceSource::for()`) : la graine de l'état, ou la déclaration traduite en rangs
-/// ([`setup::declared_draws`]). Le contrôle « graine OU déclaration » passe d'abord, avec son message ; une
-/// déclaration refusée l'est ensuite avec celui de `DeclarationRefused` — tous deux `400 bad_request`.
+/// ([`setup::declared_draws`]) et ses jets du tour ([`setup::declared_gig_rolls`]). Le contrôle « graine OU
+/// déclaration » passe d'abord, avec son message ; une déclaration refusée l'est ensuite avec celui de
+/// `DeclarationRefused` — tous deux `400 bad_request`.
 fn chance(state: &GameState, declared: Option<&Map<String, Value>>) -> Read<Chance> {
     Chance::for_game(state.seed, declared.map(|_| DrawList::default()))
         .map_err(|error| bad_request(error.to_string()))?;
@@ -238,8 +243,16 @@ fn chance(state: &GameState, declared: Option<&Map<String, Value>>) -> Read<Chan
         .map(|declared| setup::declared_draws(declared, state))
         .transpose()
         .map_err(bad_request)?;
+    // Les jets du tour (`gigs`), lus à l'état par la Roll In (fiche 3.4) ; une partie à graine n'en a pas.
+    let rolls = declared
+        .map(setup::declared_gig_rolls)
+        .transpose()
+        .map_err(bad_request)?
+        .unwrap_or_default();
 
-    Chance::for_game(state.seed, draws).map_err(|error| bad_request(error.to_string()))
+    Chance::for_game(state.seed, draws)
+        .map(|chance| chance.with_gig_rolls(rolls))
+        .map_err(|error| bad_request(error.to_string()))
 }
 
 fn integer(body: &Map<String, Value>, key: &str) -> Read<i64> {

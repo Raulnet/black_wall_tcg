@@ -28,7 +28,9 @@ ce qui est porté ; ce qui l'est, fiche par fiche :
 | `advance` | `lose_lag`, `reset_turn_actions` : la fin du tour après `end_of_turn_effects` (`end_of_turn_triggers` et `end_of_turn_effects` restent E11/3.29) | [E11/3.5](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/3.5-passer-le-tour.md#livree) |
 | `legal-actions` | la demande `first_or_second` ; la demande `mulligan` | E11/3.1 ; E11/3.2 |
 | `answer` | une réponse à `first_or_second` (`go_first`, `go_second`) ou à `mulligan` (`keep_hand`, `use_mulligan`), ou son refus | E11/3.1 ; E11/3.2 |
+| `legal-actions` | la demande `roll_in` | [E11/3.4](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/3.4-le-roll-in.md#livree) |
 | `answer` | `pass_turn` à la demande `main_phase`, sauf quand un effet oblige une Unit du siège à attaquer ; les refus qui ne dépendent pas de l'offre entière (un autre siège, un identifiant d'une autre demande ou illisible, `pass_turn` qui désigne) — l'offre de `main_phase` et ses autres réponses restent `501` | [E11/3.5](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/3.5-passer-le-tour.md#livree) |
+| `answer` | une réponse à `roll_in` (`roll_gig`) ou son refus — sauf un jet qu'une carte en jeu entendrait (Kerry Eurodyne face visible, E11/3.29) ; un jet qu'une déclaration ne donne pas rend `400 bad_request`, comme à `advance` | [E11/3.4](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/3.4-le-roll-in.md#livree) |
 | `play` | — | [E11/4.2](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/4.2-la-partie-entiere-jouee-en-rust.md) |
 
 Un état au repos rend encore `501` à `advance` (la forme `{"step": null}`) et à `legal-actions` (`{"offer": null}`) :
