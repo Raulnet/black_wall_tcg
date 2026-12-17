@@ -55,7 +55,7 @@ chaîne de requête (`?…`) est ignorée.
 Le corps d'une route de jeu est **un objet JSON** qui porte `contract` et `content`, puis les clefs du contenu :
 
 ```json
-{"contract":"1.0","content":"1.0","state":{"version":"1.14","payload":{"seed":15,"…":"…"}},"declared":null}
+{"contract":"1.0","content":"1.0","state":{"version":"1.15","payload":{"seed":15,"…":"…"}},"declared":null}
 ```
 
 Le core retire `contract` et `content` et remet **le reste de l'objet** au moteur (`EngineRequest::body`), avec la

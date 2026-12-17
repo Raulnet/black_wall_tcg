@@ -115,7 +115,7 @@ fn repondre_a_first_or_second_rend_200_et_a_une_demande_non_portee_501() {
     }));
     let (status, reply) = post("answer", &body);
     assert_eq!(status, 200);
-    assert!(reply.starts_with(r#"{"contract":"1.0","content":"1.0","result":{"fact":{"seat":0,"kind":"first_or_second","option":"go_first","designates":[],"actionId":"go_first"},"paid":[],"skipped":[],"state":{"version":"1.14","payload":{"seed":null,"randomDraws":2,"turn":0,"firstPlayer":0,"#));
+    assert!(reply.starts_with(r#"{"contract":"1.0","content":"1.0","result":{"fact":{"seat":0,"kind":"first_or_second","option":"go_first","designates":[],"actionId":"go_first"},"paid":[],"skipped":[],"state":{"version":"1.15","payload":{"seed":null,"randomDraws":2,"turn":0,"firstPlayer":0,"#));
 
     let refused = request(json!({
         "state": state("setup-first-or-second"),

@@ -76,7 +76,7 @@ final class ParityBodies
             . ',"fingerprint":' . self::json($fingerprint) . ',"trace":null}';
     }
 
-    /** `{"version":"1.14","payload":…}`, the state as it travels. */
+    /** `{"version":"1.15","payload":…}`, the state as it travels. */
     private static function state(string $payload): string
     {
         return '{"version":' . self::json(GameStateVersion::CURRENT) . ',"payload":' . $payload . '}';
