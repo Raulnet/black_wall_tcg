@@ -216,6 +216,11 @@ make cyberpunk-rust-lint                                          # cargo fmt --
 # Its seeded chance reproduced in Rust (E11/1.3): the tracked test vector, drawn by PHP and replayed by `cargo test`
 php bin/console cyberpunk:chance:vector --check                   # native/cyberpunk/tests/chance-vector.json; its header names the PHP version
 make cyberpunk-chance-vector                                      # rewrites it; make cyberpunk-chance-vector-check is its guard
+# Its state contract proved in Rust (E11/1.2): every state of the 81 measured games and of the fixture points, exported
+# one JSON per line into the gitignored `var/cyberpunk/state-corpus/`, then read back and rewritten to the byte
+php bin/console cyberpunk:state:export
+make cyberpunk-state-export
+make cyberpunk-rust-state-check                                   # the export, then the Rust check; non-zero on the first difference
 # Its English card text, counted family by family (cyberpunk E2/0.1): the tracked corpus and the rulebook read, no
 # database, no network; its output is `src/Plugin/CyberpunkTCG/document/ast/census.md`
 php bin/console cyberpunk:ast:census --family=verbs --limit=0     # --format=table|json|markdown, --output, --top

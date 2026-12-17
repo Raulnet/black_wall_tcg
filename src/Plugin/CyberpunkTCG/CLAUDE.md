@@ -93,6 +93,9 @@ de la mise en place à la victoire.
   hasard](document/engine/README.md#le-hasard).
 - **Son tirage avec graine est reproduit en Rust**, prouvé par un vecteur suivi que `cyberpunk:chance:vector --check`
   garde — [la fiche](../../../docs/tasks/cyberpunk/E11-moteur-rust/1.3-le-contrat-du-tirage-seededchance-reproduit.md#livree).
+- **Son contrat d'état se relit en Rust à l'octet** : `cyberpunk:state:export` exporte chaque état des parties mesurées
+  et des fixtures, `make cyberpunk-rust-state-check` les relit et les réécrit —
+  [la fiche](../../../docs/tasks/cyberpunk/E11-moteur-rust/1.2-le-contrat-d-etat-le-json-relu-et-reecrit-a-l-octet.md#livree).
 - **Le moteur lit un deck sans base** : le port du corpus imprimé servi par `Cards/cards.json`, une liste lue en trois
   Legends et un main deck tenus à 7.3, et l'état d'origine d'une partie — [le deck d'une
   partie](document/engine/README.md#le-deck).
