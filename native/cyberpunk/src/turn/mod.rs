@@ -13,6 +13,8 @@
 //! | `attack_reading` | `Turn\AttackReading::left()` : l'attaque finie dès qu'une de ses cartes quitte le terrain (9.13) | 3.3 |
 //! | `roll_in_rules` | `Request\Turn\RollInRules` et l'offre de `roll_in` (`TurnOffer`) : `roll_gig`, ses refus | 3.4 |
 //! | `roll_in` | `Turn\RollIn::consequence()` : le Gig choisi roulé et posé (8.6.5) | 3.4 |
+//! | `sell_rules` | `Request\Turn\SellRules` : `sell_for_turn`, ses quatre refus, jugé sans l'offre entière | 3.6 |
+//! | `sell` | `Turn\SellForTurn::consequence()` : la carte vendue, de la main à l'Eddies area (8.11, 11.12) | 3.6 |
 //! | `heard` | si une carte entendrait le jet (`Triggering::heard()`, `roll_in`, `roll`), reconnu sans rien exécuter | 3.4 ; 3.29 : l'exécution |
 //!
 //! <a id="ce-qui-est-servi"></a>
@@ -25,6 +27,9 @@
 //! `end_of_turn_effects` et `start_of_turn_effects` (3.29), un `ready` ou une obligation d'attaquer qui se lit
 //! autrement que par un effet à durée qui nomme ses cartes (3.27).
 //!
+//! **La réponse `sell_for_turn` à la fiche 3.6** : jugée entière, acceptée ou refusée ([`sell_rules`](self::sell_rules)),
+//! et sa conséquence ([`sell`](self::sell)), servies par `Referee::answer()` ; la demande `main_phase` reste ouverte.
+//!
 //! **La demande `roll_in` à la fiche 3.4** : son offre et la réponse `roll_gig` (`roll_in_rules`, `roll_in`), servies par
 //! `Referee::offer()` et `Referee::answer()` ; un jet qu'une carte entendrait reste « non porté » (3.29).
 
@@ -35,6 +40,8 @@ mod pass_rules;
 mod restrictions;
 mod roll_in;
 mod roll_in_rules;
+mod sell;
+mod sell_rules;
 mod start;
 
 pub use attack_reading::left;
@@ -42,6 +49,7 @@ pub(crate) use end::pass;
 pub(crate) use pass_rules::judge as judge_main_phase;
 pub(crate) use roll_in::consequence as roll_in;
 pub(crate) use roll_in_rules::{Reading as RollInReading, offer as roll_in_offer};
+pub(crate) use sell::consequence as sell;
 
 use crate::referee::{ImposedStep, NotPorted, Revealed, StepTaken, Unserved};
 use crate::state::{GameState, Phase};

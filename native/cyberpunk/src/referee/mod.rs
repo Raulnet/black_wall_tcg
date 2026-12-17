@@ -11,7 +11,7 @@
 //! |---|---|---|
 //! | `advance` | les cinq pas de la mise en place, jusqu'à `begin_first_turn` ; la Start Phase sans ses effets, `lose_lag`, `reset_turn_actions`, `begin_overtime` et `begin_turn` ([ce qui est servi](crate::turn)) | les autres pas du tour, nommés par [`turn::next`] |
 //! | `offer` | `first_or_second`, `mulligan` ; `roll_in` (3.4) | une autre demande |
-//! | `answer` | une réponse à `first_or_second` ou à `mulligan`, acceptée ou refusée ; à `roll_in` (3.4), refusée, ou acceptée quand aucune carte n'entend le jet ; `pass_turn` à `main_phase` (fiche 3.5, [ses refus](crate::turn)) | une autre demande, une autre réponse à `main_phase`, ou aucune demande ; un jet entendu (3.29) |
+//! | `answer` | une réponse à `first_or_second` ou à `mulligan`, acceptée ou refusée ; à `roll_in` (3.4), refusée, ou acceptée quand aucune carte n'entend le jet ; `pass_turn` à `main_phase` (fiche 3.5, [ses refus](crate::turn)) ; `sell_for_turn`, acceptée ou refusée (fiche 3.6) | une autre demande, une autre réponse à `main_phase`, ou aucune demande ; un jet entendu (3.29) |
 //!
 //! Le hasard est composé UNE fois, avec l'arbitre (`Referee::for()` → `ChanceSource::for()`), depuis la graine de
 //! l'état ou la déclaration d'une partie déclarée.
@@ -27,7 +27,7 @@ pub use step_taken::{ImposedStep, Revealed, StepTaken};
 use crate::chance::{Chance, ChanceError};
 use crate::effect::lasting;
 use crate::fact::{Fact, FactApplier, FactNotApplied};
-use crate::request::{ActionVerdict, LegalAction, Offer, PendingRequest, RequestKind};
+use crate::request::{ActionKind, ActionVerdict, LegalAction, Offer, PendingRequest, RequestKind};
 use crate::setup;
 use crate::state::GameState;
 use crate::turn;
@@ -180,9 +180,9 @@ impl Referee {
     }
 }
 
-/// `answer()` sur la demande `main_phase` (fiche 3.5) : le verdict de `turn::judge_main_phase` ; accepté — `pass_turn`,
-/// la seule réponse portée —, le fait et sa conséquence (`EndOfTurnSteps::pass()`), passée par [`kept`] comme toute
-/// réponse du tour en PHP (`self::kept($played->state)`). Ni paiement ni effet sauté.
+/// `answer()` sur la demande `main_phase` (fiche 3.5) : le verdict de `turn::judge_main_phase` ; accepté, le fait et
+/// sa conséquence — `EndOfTurnSteps::pass()` (3.5), `SellForTurn::consequence()` (3.6) —, passée par [`kept`] comme
+/// toute réponse du tour en PHP (`self::kept($played->state)`). Ni l'une ni l'autre ne paie ni ne saute d'effet.
 fn answer_main_phase(
     state: &GameState,
     request: &PendingRequest,
@@ -193,8 +193,14 @@ fn answer_main_phase(
     let Some(action) = verdict.action() else {
         return Ok(Answer::refused(verdict, state.clone()));
     };
-    let fact = Fact::new(seat, request.kind, action.kind(), Vec::new()).expect("un fait accepté");
-    let after = kept(turn::pass(state));
+    let fact = Fact::new(seat, request.kind, action.kind(), action.designates().to_vec()).expect("un fait accepté");
+    let after = match action.kind() {
+        // Fiche 3.6 : le jugement a trouvé la carte dans la main ; le PHP lèverait sinon.
+        ActionKind::SellForTurn => turn::sell(state, seat, &action.designates()[0])
+            .ok_or_else(|| NotPorted::new("une vente d'une carte absente de la main".to_owned()))?,
+        _ => turn::pass(state),
+    };
+    let after = kept(after);
 
     Ok(Answer::accepted(verdict, fact, after))
 }
@@ -204,8 +210,8 @@ fn answer_main_phase(
 /// jeu ([`lasting::kept`]). Les deux rendent l'état tel quel quand rien n'est parti, ce qui est toujours le cas pendant
 /// la mise en place et la Start Phase portées ici.
 ///
-/// Une réponse acceptée du tour y passe aussi : `roll_gig` ([`Referee::answer`], fiche 3.4) et `pass_turn`
-/// ([`answer_main_phase`], fiche 3.5).
+/// Une réponse acceptée du tour y passe aussi : `roll_gig` ([`Referee::answer`], fiche 3.4), `pass_turn` et
+/// `sell_for_turn` ([`answer_main_phase`], fiches 3.5 et 3.6).
 fn kept(state: GameState) -> GameState {
     lasting::kept(turn::left(state))
 }

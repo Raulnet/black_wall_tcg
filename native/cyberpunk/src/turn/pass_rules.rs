@@ -1,5 +1,5 @@
-//! `Request\Turn\PassRules` et le jugement d'une réponse à la demande `main_phase` (8.10), porté pour `pass_turn` seul
-//! (fiche 3.5).
+//! `Request\Turn\PassRules` et le jugement d'une réponse à la demande `main_phase` (8.10), porté pour `pass_turn`
+//! (fiche 3.5) et `sell_for_turn` (fiche 3.6, [`super::sell_rules`]).
 //!
 //! <a id="sans-l-offre-entiere"></a>
 //! **Juger sans calculer l'offre entière.** En PHP, `Offer::judge()` cherche l'identifiant dans l'offre COMPLÈTE de la
@@ -14,6 +14,7 @@
 //! | `pass_turn:…` (une désignation) | refus de 8.9, l'arité | l'offre n'a que `pass_turn` nu ; `PassRules` est la règle de ce genre |
 //! | `pass_turn`, aucune Unit obligée d'attaquer | accepté | `PassRules::refusal()` rend `null` : `pass_turn` est dans l'offre |
 //! | `pass_turn`, une Unit obligée d'attaquer | « non porté » (fiche 3.12) | le refus dépend des attaques que l'offre accepte (`AttackRules`) |
+//! | `sell_for_turn:…` | accepté, ou le refus de `SellRules` | [`SellRules` seule en décide](super::sell_rules#sans-l-offre-entiere) (fiche 3.6) |
 //! | une autre action de la Main Phase | « non porté », sa fiche nommée | sa présence dans l'offre est sa règle |
 //!
 //! L'obligation d'attaquer (E8/2.23.2, FAQ A92, A93) est lue par [`obliged`](super::restrictions::obliged).
@@ -56,6 +57,9 @@ pub(crate) fn judge(
             ));
         }
     };
+    if action.kind() == ActionKind::SellForTurn {
+        return super::sell_rules::judge(state, seat, action); // fiche 3.6
+    }
     if action.kind() != ActionKind::PassTurn {
         return Err(NotPorted::new(format!(
             "la réponse `{}` à la demande `main_phase` ({})",
