@@ -145,7 +145,7 @@ Les réponses écrites d'avance, pour traverser le mulligan et le second joueur 
 
 Les mêmes paires et les mêmes graines que la mise en place ([`SetupCampaign`](../../Game/Measure/SetupCampaign.php#les-parties)), puis `baseline` contre `baseline` jusqu'à une fin, les effets que le moteur exécute résolus, les autres sautés (ADR 0692). Ce que chaque colonne compte : [`GameRun`](../../Game/Measure/GameRun.php#les-mesures) ; le rejeu à l'octet et la borne de 200 tours : [`GameMeasure`](../../Game/Measure/GameMeasure.php#le-rejeu).
 
-**Parties : 81, toutes finies. Rejeu à l'octet : 81 sur 81.** Empreinte : `42adb683fcc934683e78cea1ee80f510fdcb505df73e2fec591691e8977d9887`.
+**Parties : 81, toutes finies. Rejeu à l'octet : 81 sur 81.** Empreinte : `a1f03999332c1a8ad13cde6c7831df2fec8d2203950a0362125097cac1dcc802`.
 
 <a id="issues"></a>
 ## Les issues
@@ -174,7 +174,7 @@ Le premier joueur (7.5.2) gagne **47 parties sur 81** ; le siège 0 joue premier
 | effets exécutés | 7 | 26 | 57 | 2 122 |
 | remplacements appliqués | 0 | 0 | 1 | 6 |
 | attaques en Lag (Adrenaline, Go Solo) | 0 | 0 | 3 | 19 |
-| état final (octets) | 10 747 | 11 082 | 11 912 | 903 670 |
+| état final (octets) | 10 747 | 11 082 | 11 912 | 903 790 |
 | suite des faits (octets) | 7 621 | 15 938 | 24 586 | 1 272 019 |
 
 <a id="actions"></a>
@@ -363,7 +363,7 @@ Les effets résolus jusqu'au bout (E8/2.12, le pas `finish_effect`) : **2122**, 
 | `ola_rrg` | `yyr` | 35 | 0 | 1 | `seven_gigs` | 14 | 132 | 269 | 11 | 0 | 0 | 11 101 | `ee82fc8c0e8b` | oui |
 | `ola_rrg_jackie` | `gig_control` | 36 | 1 | 0 | `overtime` | 14 | 207 | 396 | 33 | 1 | 0 | 10 848 | `40b9c2734328` | oui |
 | `ola_rrg_jackie` | `hanako_control` | 37 | 1 | 1 | `seven_gigs` | 11 | 108 | 233 | 10 | 2 | 0 | 10 886 | `06c1dbabcd8e` | oui |
-| `ola_rrg_jackie` | `ideal_blue_mono` | 38 | 1 | 0 | `overtime` | 14 | 162 | 329 | 19 | 1 | 0 | 11 257 | `b4d6fbe1eac5` | oui |
+| `ola_rrg_jackie` | `ideal_blue_mono` | 38 | 1 | 0 | `overtime` | 14 | 162 | 329 | 19 | 1 | 0 | 11 377 | `1627a86a78a5` | oui |
 | `ola_rrg_jackie` | `ola_rrg` | 39 | 0 | 0 | `seven_gigs` | 11 | 90 | 179 | 8 | 2 | 0 | 10 957 | `7b9c4ab18d99` | oui |
 | `ola_rrg_jackie` | `ola_rrg_jackie` | 40 | 1 | 1 | `overtime` | 15 | 164 | 303 | 21 | 0 | 0 | 10 942 | `f0273b586b3d` | oui |
 | `ola_rrg_jackie` | `ola_rry` | 41 | 1 | 1 | `seven_gigs` | 11 | 90 | 178 | 8 | 1 | 0 | 10 954 | `888088eb75c0` | oui |

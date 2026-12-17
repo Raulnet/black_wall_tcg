@@ -61,7 +61,8 @@ final class Moves
         $taken = [];
         $moved = [];
         foreach ($ids as $id) {
-            foreach (self::take($state, $id) as [$state, $card, $from]) {
+            [$state, $out, $from] = self::take($state, $id);
+            foreach ($out as $card) {
                 $legend = CardType::Legend === $cards?->characteristics($card->card)->type;
                 if ($legend) {
                     $owner = $state->seat($card->owner);
@@ -101,9 +102,11 @@ final class Moves
     }
 
     /**
-     * The card out of its area, then each Gear equipped to it there, each with the state after it left.
+     * The state after the card and each Gear equipped to it left their area, the card first, then the Gears, and that
+     * area. One state for them all: a Legend removed from the game is added to it before its Gears are placed, and a
+     * state taken per card would drop that addition (E11/2.2.1, ADR 0878).
      *
-     * @return list<array{0: GameState, 1: CardInstance, 2: ZoneKind}>
+     * @return array{0: GameState, 1: list<CardInstance>, 2: ZoneKind}
      */
     private static function take(GameState $state, string $id): array
     {
@@ -119,9 +122,8 @@ final class Moves
                 $goes ? $out[] = self::loose($card) : $left[] = $card;
             }
             usort($out, static fn (CardInstance $a, CardInstance $b): int => ($b->id === $id) <=> ($a->id === $id));
-            $state = $state->withSeat($seat->withCards($zone, $left));
 
-            return array_map(static fn (CardInstance $card): array => [$state, $card, $zone], $out);
+            return [$state->withSeat($seat->withCards($zone, $left)), $out, $zone];
         }
 
         throw new \LogicException(sprintf('The card %s lies in no area.', $id));
