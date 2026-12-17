@@ -15,7 +15,7 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | Règles distinctes citées | 1 990 |
 | Fichiers citants | 1 824 |
 | Citations vers un numéro **inexistant** | 2 957 |
-| Candidats que la grammaire ne classe pas | 21 145 |
+| Candidats que la grammaire ne classe pas | 21 151 |
 
 ## Par racine
 
@@ -34,11 +34,11 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 45 270 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
-| tableau-de-mesure | 17 787 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| millier | 13 891 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 9 845 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 9 157 | une date `AAAA-MM-JJ` |
+| carte | 45 282 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| tableau-de-mesure | 17 803 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
+| millier | 13 927 | un séparateur de milliers (« 1 072 cartes ») |
+| pas-un-numero-du-reglement | 9 850 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 9 159 | une date `AAAA-MM-JJ` |
 | unite | 516 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 152 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 101 | un pourcentage |
@@ -5046,7 +5046,7 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 |---|---|---|
 | 422 | 346 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
 | 155 | 335 | `docs/tasks/cyberpunk/E8-moteur/4.7-les-parties-de-fixture-du-tour.md` — \| `make db-e2e` \| **vert, 173,7… |
-| 200 | 292 | `CLAUDE.md` — # `200` for a state whose rule is ported (so far the whole setup, up to the first turn), `501… |
+| 200 | 293 | `CLAUDE.md` — # `200` for a state whose rule is ported (so far the setup and the start of a turn), `501… |
 | 154 | 290 | `docs/Mistral/features/cyberpunk-natif/feature.md` — - Données de test : graines 1..30, 154 CardAst… |
 | 150 | 289 | `docs/adr/0069-schema-1-48-un-token-sans-carte-de-corpus.md` — `create_token:undescribed_types:{nom}` (150,… |
 | 108 | 270 | `docs/CLAUDE_CODE_HANDOFF.md` — **Traité cette session : les 3 mots-clés Vendetta** (108 des 239 diagnostics,… |
