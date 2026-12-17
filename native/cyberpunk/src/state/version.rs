@@ -1,7 +1,7 @@
 //! La relecture d'un payload d'une version ANTÉRIEURE du contrat — le portage de `GameStateVersion::read()`, avant
 //! `GameState::fromArray()`.
 //!
-//! Le PHP relit `1.0` à `1.14` : une version plus ancienne reçoit, avant la lecture, les clefs que les versions
+//! Le PHP relit `1.0` à `1.15` : une version plus ancienne reçoit, avant la lecture, les clefs que les versions
 //! suivantes ont ajoutées, chacune à la seule valeur qui dit « rien encore » ; et lève quand un payload porte déjà ce
 //! qu'une version plus récente a ajouté. Ce module fait la même chose sur le JSON brut (`serde_json::Value`, un
 //! tableau PHP décodé), fonction par fonction, dans le même ordre ; la lecture typée vient après.
@@ -14,12 +14,13 @@ use serde_json::{Value, json};
 use super::check::dollar;
 
 /// `GameStateVersion::READ`, dans l'ordre : chaque version que ce moteur relit. La dernière est `CURRENT`.
-pub const READ: [&str; 15] = [
+pub const READ: [&str; 16] = [
     "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14",
+    "1.15",
 ];
 
 /// `GameStateVersion::CURRENT` — la version qu'un état écrit porte, à côté du payload et jamais dedans.
-pub const CURRENT: &str = "1.14";
+pub const CURRENT: &str = "1.15";
 
 /// Le rang d'une version connue dans [`READ`] : `1.0` vaut 0, `1.14` vaut 14. Comparer deux rangs dit « depuis ».
 fn rank(version: &str) -> Option<usize> {
@@ -65,6 +66,7 @@ pub fn lift(version: &str, payload: Value) -> Result<Value, String> {
     holder_place_since_1_11(version, rank, read.get("effects"))?;
     places_since_1_12(version, rank, read.get("effects"))?;
     places_since_1_14(version, rank, &read)?;
+    fight_since_1_15(version, rank, at_path(&read, &["effects", "replaced"]))?;
     let step = read.get("phaseStep").and_then(Value::as_str);
     if rank < 8 && step == Some("end_of_turn_triggers") {
         return Err(format!(
@@ -314,6 +316,17 @@ fn places_since_1_14(version: &str, rank: usize, read: &Value) -> Result<(), Str
         return Err(format!(
             "A {version} payload gives nothing for a while to a card no area holds ({}): it is written since 1.14.",
             held.join(", ")
+        ));
+    }
+    Ok(())
+}
+
+/// `fightSince115()` : avant la 1.15, aucune marque de remplacement ne retient le fight qu'un perdant a perdu (`fight`,
+/// E11/2.2.2, ADR 0880).
+fn fight_since_1_15(version: &str, rank: usize, replaced: Option<&Value>) -> Result<(), String> {
+    if rank < 15 && elements(replaced).into_iter().any(|mark| mark.get("fight").is_some()) {
+        return Err(format!(
+            "A {version} payload retains no fight on a replaced mark: a loser keeps its fight since 1.15."
         ));
     }
     Ok(())

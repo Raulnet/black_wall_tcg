@@ -1,4 +1,4 @@
-# Le contrat d'état 1.14 — ce qu'un snapshot Cyberpunk porte
+# Le contrat d'état 1.15 — ce qu'un snapshot Cyberpunk porte
 
 <a id="contrat"></a>
 
@@ -18,16 +18,17 @@ tour depuis la [E8/2.18](../../../../../docs/tasks/cyberpunk/E8-moteur/2.18-les-
 [E8/2.21](../../../../../docs/tasks/cyberpunk/E8-moteur/2.21-les-remplacements.md#livree), le mot-clef d'une ligne donné
 pour un temps depuis la [E8/2.22](../../../../../docs/tasks/cyberpunk/E8-moteur/2.22-les-mots-clefs-d-effet.md#livree), le porteur d'un Gear joué par un effet
 depuis la [E8/2.23](../../../../../docs/tasks/cyberpunk/E8-moteur/2.23-le-corpus-entier.md#livree), le Gig mesuré, la réponse
-d'un siège et la mémoire d'un Program depuis la [E8/2.23.1](../../../../../docs/tasks/cyberpunk/E8-moteur/2.23.1-les-formes-des-verbes-ecrits.md#livree) ; ses versions sont dans
+d'un siège et la mémoire d'un Program depuis la [E8/2.23.1](../../../../../docs/tasks/cyberpunk/E8-moteur/2.23.1-les-formes-des-verbes-ecrits.md#livree), le fight qu'un
+perdant en attente garde depuis la [E11/2.2.2](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/2.2.2-l-attaque-prend-fin-des-qu-une-de-ses-cartes-quitte-le-terrain.md#livree) ; ses versions sont dans
 [`.agent/database.md`](../../.agent/database.md#versions).
 
 ## La version
 
 <a id="version"></a>
 
-- **`1.14`** est `GameStateVersion::CURRENT`, ce que `game_snapshots.schema_version` reçoit — **à côté** du payload,
+- **`1.15`** est `GameStateVersion::CURRENT`, ce que `game_snapshots.schema_version` reçoit — **à côté** du payload,
   jamais dedans ; le `$comment` du schéma nomme la même, et un test tient les deux ensemble.
-- **La relecture lit `1.0` à `1.14`, et lève** (`GameStateVersion::read()`, `UnreadableState`) sur une autre version,
+- **La relecture lit `1.0` à `1.15`, et lève** (`GameStateVersion::read()`, `UnreadableState`) sur une autre version,
   et sur un payload qu'elle ne réécrirait pas à l'identique : une clef manquante ou en trop, un type faux, une valeur
   hors d'un vocabulaire fermé, un dé au-delà de ses faces. Les objets se comparent clefs triées, l'ordre d'une liste
   compte.
@@ -61,6 +62,11 @@ d'un siège et la mémoire d'un Program depuis la [E8/2.23.1](../../../../../doc
   qui nomme un Program qu'aucune zone ne tient, envoyé sous le deck une fois résolu (`11.15.3`)
   ([ADR 0711](../../../../../docs/adr/0711-le-porteur-d-un-gear-vaincu-et-le-program-envoye-sous-le-deck-sont-deux-places-du-contrat-1-14.md)).
   Un payload d'avant la 1.14 qui en porte une lève.
+- **Un payload d'avant la `1.15` se relit tel quel** : la 1.15 ajoute une clef facultative, `fight` sur une marque de
+  `effects.replaced` — le fight qu'un perdant dont la défaite attend un remplacement a perdu, ses bonus « while
+  fighting » et « while attacking » gardés jusqu'à sa défaite quand l'attaque a pris fin avant elle (`9.13`,
+  `11.4.2.3.1`, `11.23.3`) ([ADR 0880](../../../../../docs/adr/0880-le-perdant-d-un-fight-garde-son-bonus-de-combat-jusqu-a-sa-defaite-meme-apres-la-fin-de-l-attaque.md)).
+  Avant la 1.15 aucune attaque ne finissait pendant qu'un perdant attendait : un tel payload qui en porte une lève.
 - **La validation contre le schéma** est une seconde vérification, de la FORME seule : `Schema/GameStateSchema`, par le
   contrat `JsonSchemaValidatorInterface` du Core, que `Schema/CyberpunkJsonSchemaValidator` implémente. Elle vit hors
   de `Game/` parce que le moteur n'importe aucun contrat du Core
@@ -264,7 +270,7 @@ fiches du palier C.
 | `delayed` | les déclencheurs qu'un effet a créés, en attente de leur moment | `10.16`, `8.16.1` |
 | `oncePerTurn` | les « first time … each turn » déjà passées ce tour | FAQ Q127, Q227 → Q229, Q299, Q303 |
 | `resolver` | le siège qui résout ses effets en attente, `null` quand rien n'attend ni ne se résout : il les finit tous, nouveaux compris, avant son Rival | `10.14.1` |
-| `replaced` | les remplacements offerts à une action qui n'a pas encore eu lieu, chacun `{card, line, verb, cards, dice, applied}` : la carte et la ligne du remplacement, l'action (`defeat` d'une carte, `steal` d'un dé), `applied` `null` à offrir, `true` appliqué, `false` refusé ou impossible ; vidé quand l'action est réglée | `10.25`, `10.28`, `10.29.1` |
+| `replaced` | les remplacements offerts à une action qui n'a pas encore eu lieu, chacun `{card, line, verb, cards, dice, applied}` : la carte et la ligne du remplacement, l'action (`defeat` d'une carte, `steal` d'un dé), `applied` `null` à offrir, `true` appliqué, `false` refusé ou impossible ; vidé quand l'action est réglée. La marque de la défaite d'un perdant de fight porte en plus `fight`, `{attacker, target}`, le fight perdu, que sa Power lit tant qu'il attend (1.15, ADR 0880) ; aucune autre marque ne l'écrit | `10.25`, `10.28`, `10.29.1` |
 | `suspended` | l'effet dont l'instruction attend un remplacement, `{effect, next, done}` comme `resolving`, `null` sinon : il reprend la même instruction quand le remplacement a fini | `10.25` |
 
 **Un effet** (`pending[i]`, `resolving.effect`) est `{id, controller, source, line, trigger, node, bound}` : son rang
@@ -318,7 +324,7 @@ lié à l'action qu'il remplace (`effects.0.condition.event.target` ou `triggers
 pas du tour ou d'une instruction, n'a lieu qu'une fois chacun de ses remplacements décidé
 ([les remplacements](../../Game/Effect/Replacement/Replacements.php#les-remplacements)).
 
-## Ce que la 1.14 ne porte pas
+## Ce que la 1.15 ne porte pas
 
 <a id="hors-1-1"></a>
 

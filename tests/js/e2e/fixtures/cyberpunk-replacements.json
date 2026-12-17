@@ -293,23 +293,23 @@
     "harvestedFrom": "une partie déclarée des remplacements (cyberpunk E9/5.39, ADR 0861) : humain OLA RRG Jackie contre CPU gig control (baseline) ; tour 1 l'appel de Jackie Welles: Mama's Favorite, tour 3 Meredith Stout, tour 5 deux Deadman Transmitter équipés sur elle, tour 8 la MaxTac AV du CPU attaque, Meredith bloque et perd le Fight (8 contre 7) : deux remplacements pour la même défaite, l'humain choisit le second Deadman (10.28.1) ; tour 9 l'autre Meredith attaque la MaxTac AV dépensée et perd (6 contre 8) : Jackie propose de payer 1 €$ pour être vaincue à sa place (10.26), l'humain accepte. Aucun effet suspendu : aucune carte des deux listes ne vainc une Unit de l'humain par un effet.",
     "record": {
         "provenance": {
-            "revision": "43f01db3a",
-            "date": "2026-12-15",
+            "revision": "f1f2b79d2",
+            "date": "2026-12-17",
             "schemaVersions": [
-                "1.14"
+                "1.15"
             ],
             "lastRank": 229,
             "end": "the last gesture played, nothing pending for a CPU"
         },
         "sizes": {
-            "points": 82475,
-            "allRanks": 10276014
+            "points": 82952,
+            "allRanks": 10278114
         },
         "points": [
             {
                 "name": "replace-order",
                 "rank": 203,
-                "schemaVersion": "1.14",
+                "schemaVersion": "1.15",
                 "turnNumber": 8,
                 "phase": "main",
                 "state": {
@@ -1233,7 +1233,11 @@
                                     "s0-m02"
                                 ],
                                 "dice": [],
-                                "applied": null
+                                "applied": null,
+                                "fight": {
+                                    "attacker": "s1-m09",
+                                    "target": "s0-m02"
+                                }
                             },
                             {
                                 "card": "s0-m19",
@@ -1243,7 +1247,11 @@
                                     "s0-m02"
                                 ],
                                 "dice": [],
-                                "applied": null
+                                "applied": null,
+                                "fight": {
+                                    "attacker": "s1-m09",
+                                    "target": "s0-m02"
+                                }
                             }
                         ],
                         "suspended": null
@@ -1253,7 +1261,7 @@
             {
                 "name": "replace-may",
                 "rank": 224,
-                "schemaVersion": "1.14",
+                "schemaVersion": "1.15",
                 "turnNumber": 9,
                 "phase": "main",
                 "state": {
@@ -2209,7 +2217,11 @@
                                     "s0-m03"
                                 ],
                                 "dice": [],
-                                "applied": null
+                                "applied": null,
+                                "fight": {
+                                    "attacker": "s0-m03",
+                                    "target": "s1-m09"
+                                }
                             }
                         ],
                         "suspended": null
@@ -2218,5 +2230,5 @@
             }
         ]
     },
-    "fingerprint": "d5a74a66b7c0cd258f42fae98a71a7838bc901e91aae21b02779c0ef21f7fa71"
+    "fingerprint": "77c84f451d68c695722e1efe3c0d05999795084b13b20b2b058a4ba242dbd324"
 }

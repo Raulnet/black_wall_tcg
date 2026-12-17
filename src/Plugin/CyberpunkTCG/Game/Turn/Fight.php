@@ -12,6 +12,7 @@ use App\Plugin\CyberpunkTCG\Game\Effect\Replacement\Action;
 use App\Plugin\CyberpunkTCG\Game\Effect\Replacement\ReplacementOrder;
 use App\Plugin\CyberpunkTCG\Game\Effect\Replacement\Replacements;
 use App\Plugin\CyberpunkTCG\Game\Engine\StepTaken;
+use App\Plugin\CyberpunkTCG\Game\State\Effect\ReplacedMark;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
 
@@ -75,6 +76,7 @@ final readonly class Fight
         $skipped = [...$skipped, ...$onDefeat];
         if (null !== $opened) { // E8/2.21, 10.25: a loser's defeat waits for its replacement, the attack goes on
             $revealed['replacement'] = $opened;
+            $after = self::stamped($after, ['attacker' => $attack->attacker, 'target' => (string) $attack->target]);
 
             return new StepTaken(TurnStep::Fight, $active, $after, $revealed, [], $skipped);
         }
@@ -206,6 +208,8 @@ final readonly class Fight
         $pass = $replacing->pass($state, $waiting);
         if (null !== $pass->open && null !== $pass->for) {
             [$opened, $revealed] = $replacing->open($pass->state, $pass->open, $pass->for);
+            $fight = self::fight($state);
+            $opened = null === $fight ? $opened : self::stamped($opened, $fight);
 
             $step = ReplacementOrder::step($revealed); // E8/2.23.4: or asked, 10.28.1
 
@@ -249,6 +253,44 @@ final readonly class Fight
             'defeated' => [],
             'replaced' => [],
         ]);
+    }
+
+    /**
+     * Contract 1.15, ADR 0880: every mark of a loser's defeat still without its fight carries the fight it lost —
+     * the attack may end while it waits (9.13), and that loser keeps its bonuses of the fight until its defeat
+     * ([`Attack::fought()`](../State/Attack.php#le-fight-retenu)). A Fight Step resolves nothing else, so every defeat
+     * mark it leaves is a loser's.
+     *
+     * @param array{attacker: string, target: string} $fight
+     */
+    private static function stamped(GameState $state, array $fight): GameState
+    {
+        $marks = array_map(
+            static fn (ReplacedMark $mark): ReplacedMark => null === $mark->fight && 'defeat' === $mark->verb
+                ? $mark->withFight($fight) : $mark,
+            $state->effects->replaced,
+        );
+
+        return $state->withEffects($state->effects->withReplaced($marks));
+    }
+
+    /**
+     * The fight the losers waiting lost: the attack in progress, or the one their marks retained.
+     *
+     * @return array{attacker: string, target: string}|null
+     */
+    private static function fight(GameState $state): ?array
+    {
+        if (null !== $state->attack) {
+            return ['attacker' => $state->attack->attacker, 'target' => (string) $state->attack->target];
+        }
+        foreach ($state->effects->replaced as $mark) {
+            if (null !== $mark->fight) {
+                return $mark->fight;
+            }
+        }
+
+        return null;
     }
 
     /**

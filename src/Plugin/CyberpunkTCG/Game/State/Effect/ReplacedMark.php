@@ -18,6 +18,11 @@ use App\Plugin\CyberpunkTCG\Game\State\StateReader;
  *   `true` once applied (the action does not happen, 10.25), `false` once declined (10.26) or found impossible
  *   (10.27).
  *
+ * - `fight` — contract 1.15, E11/2.2.2, ADR 0880: on the mark of a fight's loser only, the fight it lost
+ *   (`{attacker, target}`), written once the fight declares its losers. The attack may end while the loser still waits
+ *   (9.13); its Power keeps the bonuses of that fight until its defeat (11.4.2.3.1, 11.23.3,
+ *   [`Attack::fought()`](../Attack.php#le-fight-retenu)). Absent from every other mark, and from the written array.
+ *
  * A mark lives as long as its action waits: the gesture that performs the action, or replaces it, clears them.
  */
 final readonly class ReplacedMark
@@ -26,9 +31,12 @@ final readonly class ReplacedMark
 
     private const array KEYS = ['card', 'line', 'verb', 'cards', 'dice', 'applied'];
 
+    private const array FIGHT_KEYS = ['attacker', 'target'];
+
     /**
-     * @param list<string>      $cards
-     * @param list<DieIdentity> $dice
+     * @param list<string>                                $cards
+     * @param list<DieIdentity>                           $dice
+     * @param array{attacker: string, target: string}|null $fight
      */
     public function __construct(
         public string $card,
@@ -37,6 +45,7 @@ final readonly class ReplacedMark
         public array $cards,
         public array $dice,
         public ?bool $applied = null,
+        public ?array $fight = null,
     ) {
         if ('' === $card) {
             throw new \InvalidArgumentException('A replacement is the line of a piece, named by its identity.');
@@ -66,16 +75,23 @@ final readonly class ReplacedMark
 
     public function decided(bool $applied): self
     {
-        return new self($this->card, $this->line, $this->verb, $this->cards, $this->dice, $applied);
+        return new self($this->card, $this->line, $this->verb, $this->cards, $this->dice, $applied, $this->fight);
+    }
+
+    /** @param array{attacker: string, target: string} $fight the fight its loser lost (1.15) */
+    public function withFight(array $fight): self
+    {
+        return new self($this->card, $this->line, $this->verb, $this->cards, $this->dice, $this->applied, $fight);
     }
 
     /**
      * @return array{card: string, line: int, verb: string, cards: list<string>,
-     *     dice: list<array{owner: int, shape: string}>, applied: ?bool}
+     *     dice: list<array{owner: int, shape: string}>, applied: ?bool,
+     *     fight?: array{attacker: string, target: string}}
      */
     public function toArray(): array
     {
-        return [
+        $mark = [
             'card' => $this->card,
             'line' => $this->line,
             'verb' => $this->verb,
@@ -83,11 +99,26 @@ final readonly class ReplacedMark
             'dice' => array_map(static fn (DieIdentity $die): array => $die->toArray(), $this->dice),
             'applied' => $this->applied,
         ];
+        if (null !== $this->fight) {
+            $mark['fight'] = $this->fight; // 1.15: written only on a loser's mark, after `applied`
+        }
+
+        return $mark;
     }
 
     /** @param array<mixed> $data */
     public static function fromArray(array $data): self
     {
+        $fight = null;
+        if (\array_key_exists('fight', $data)) {
+            $read = StateReader::array($data, 'fight');
+            StateReader::exactKeys($read, self::FIGHT_KEYS, 'fight of a replaced mark');
+            $fight = [
+                'attacker' => StateReader::string($read, 'attacker'),
+                'target' => StateReader::string($read, 'target'),
+            ];
+            unset($data['fight']);
+        }
         StateReader::exactKeys($data, self::KEYS, 'replaced mark');
         $applied = $data['applied'];
         if (null !== $applied && !\is_bool($applied)) {
@@ -101,6 +132,7 @@ final readonly class ReplacedMark
             AbilityPath::identities($data, 'cards'),
             array_map(DieIdentity::fromArray(...), StateReader::listOfArrays($data, 'dice')),
             $applied,
+            $fight,
         );
     }
 }

@@ -10,7 +10,7 @@ use App\Plugin\CyberpunkTCG\Game\State\Effect\Effects;
  * The version of the state contract (cyberpunk E8/1.3, ADR 0662; 1.1 by E8/1.4; 1.2 by E8/1.5; 1.3 by E8/2.6; 1.4 by
  * E8/2.10; 1.5 by E8/1.7; 1.6 by E8/1.8;
  * 1.7 by E8/2.13; 1.8 by E8/2.18; 1.9 by E8/2.21; 1.10 by E8/2.22; 1.11 by E8/2.23; 1.12 by E8/2.23.1; 1.13 by
- * E8/2.23.4; 1.14 by E8/2.23.5), and the one re-read that knows it.
+ * E8/2.23.4; 1.14 by E8/2.23.5; 1.15 by E11/2.2.2), and the one re-read that knows it.
  *
  * <a id="version"></a>
  * **`CURRENT` is what `game_snapshots.schema_version` receives**, BESIDE the payload and never inside it: the payload
@@ -101,6 +101,12 @@ use App\Plugin\CyberpunkTCG\Game\State\Effect\Effects;
  * the Program played that « Bottom-deck it after you play it » sends under its owner's deck once resolved (11.15.3),
  * which a payload before sent to the trash. A payload before 1.14 that carries one is not of its version and throws.
  *
+ * <a id="relecture-1-14"></a>
+ * **A payload before 1.15 reads exactly too**: 1.15 adds one optional key, `fight` on a mark of `effects.replaced`
+ * (E11/2.2.2, ADR 0880) — the fight a loser whose defeat waits for a replacement lost, whose bonuses it keeps until its
+ * defeat once the attack has ended (9.13, 11.4.2.3.1); a payload before never ended an attack while a loser waited, so
+ * its marks carry none. A payload before 1.15 that carries one is not of its version and throws.
+ *
  * It does NOT validate against the JSON schema — `Game/` imports no Core contract (ADR 0662): that is
  * `Schema/GameStateSchema`, through `JsonSchemaValidatorInterface` — and it does not check the invariants, which say
  * whether the rules allow a state and not whether it reads (`GameStateInvariants`).
@@ -112,7 +118,7 @@ final class GameStateVersion
      * reading the same; a MAJOR one (2.0) removes a key or changes what one means.
      */
     public const int MAJOR = 1;
-    public const int MINOR = 14;
+    public const int MINOR = 15;
     public const string CURRENT = self::MAJOR . '.' . self::MINOR;
 
     /** The first contract, the palier A's (E8/1.3). */
@@ -157,6 +163,9 @@ final class GameStateVersion
     /** The contract of the order of the replacements (E8/2.23.4), before the holder kept and the Program sent under. */
     public const string REPLACEMENT_ORDER = self::MAJOR . '.13';
 
+    /** The contract of the holder kept and the Program sent under (E8/2.23.5), before the fight a loser keeps. */
+    public const string HOLDER_KEPT = self::MAJOR . '.14';
+
     /** The versions this engine reads. */
     public const array READ = [
         self::FIRST,
@@ -173,6 +182,7 @@ final class GameStateVersion
         self::HOLDER_PLACE,
         self::WRITTEN_PLACES,
         self::REPLACEMENT_ORDER,
+        self::HOLDER_KEPT,
         self::CURRENT,
     ];
 
@@ -229,6 +239,7 @@ final class GameStateVersion
             self::HOLDER_PLACE,
             self::WRITTEN_PLACES,
             self::REPLACEMENT_ORDER,
+            self::HOLDER_KEPT,
             self::CURRENT,
         ];
         $since15 = [self::EFFECTS, self::EFFECT_REQUESTS, ...$since17];
@@ -241,7 +252,7 @@ final class GameStateVersion
             $read['effects'] = self::added($read['effects'], ['resolver' => null], 'effects', '1.7');
         }
         $since19 = [self::REPLACEMENTS, self::KEYWORD_PLACES, self::HOLDER_PLACE, self::WRITTEN_PLACES,
-            self::REPLACEMENT_ORDER, self::CURRENT];
+            self::REPLACEMENT_ORDER, self::HOLDER_KEPT, self::CURRENT];
         if (in_array($version, $since15, true) && !in_array($version, $since19, true)
             && is_array($read['effects'] ?? null)) {
             $read['effects'] = self::added($read['effects'], self::EFFECTS_SINCE_1_9, 'effects', '1.9');
@@ -250,6 +261,7 @@ final class GameStateVersion
         self::holderPlaceSince111($version, $read['effects'] ?? []);
         self::placesSince112($version, $read['effects'] ?? []);
         self::placesSince114($version, $read);
+        self::fightSince115($version, $read['effects']['replaced'] ?? []);
         $step = $read['phaseStep'] ?? null;
         self::triggersStepSince18($version, $step);
         $endSteps = in_array($version, [self::END_OF_TURN, ...$since15], true);
@@ -281,7 +293,7 @@ final class GameStateVersion
     private static function keywordPlaceSince110(string $version, mixed $lasting): void
     {
         $since110 = [self::KEYWORD_PLACES, self::HOLDER_PLACE, self::WRITTEN_PLACES, self::REPLACEMENT_ORDER,
-            self::CURRENT];
+            self::HOLDER_KEPT, self::CURRENT];
         if (in_array($version, $since110, true) || !is_array($lasting)) {
             return;
         }
@@ -300,7 +312,8 @@ final class GameStateVersion
     /** [Before 1.11](#relecture-1-10), no binding lies at the holder of a Gear an effect plays (`effects.N.holder`). */
     private static function holderPlaceSince111(string $version, mixed $effects): void
     {
-        $since111 = [self::HOLDER_PLACE, self::WRITTEN_PLACES, self::REPLACEMENT_ORDER, self::CURRENT];
+        $since111 = [self::HOLDER_PLACE, self::WRITTEN_PLACES, self::REPLACEMENT_ORDER, self::HOLDER_KEPT,
+            self::CURRENT];
         if (in_array($version, $since111, true) || !is_array($effects)) {
             return;
         }
@@ -325,7 +338,7 @@ final class GameStateVersion
      */
     private static function placesSince112(string $version, mixed $effects): void
     {
-        $since112 = [self::WRITTEN_PLACES, self::REPLACEMENT_ORDER, self::CURRENT];
+        $since112 = [self::WRITTEN_PLACES, self::REPLACEMENT_ORDER, self::HOLDER_KEPT, self::CURRENT];
         if (in_array($version, $since112, true) || !is_array($effects)) {
             return;
         }
@@ -360,7 +373,7 @@ final class GameStateVersion
     private static function placesSince114(string $version, array $read): void
     {
         $effects = is_array($read['effects'] ?? null) ? $read['effects'] : [];
-        if (self::CURRENT === $version || [] === $effects) {
+        if (in_array($version, [self::HOLDER_KEPT, self::CURRENT], true) || [] === $effects) {
             return;
         }
         $bindings = [];
@@ -388,6 +401,22 @@ final class GameStateVersion
                 $version,
                 implode(', ', $held),
             ));
+        }
+    }
+
+    /** [Before 1.15](#relecture-1-14), no mark of a loser's defeat retains the fight it lost (`fight`). */
+    private static function fightSince115(string $version, mixed $replaced): void
+    {
+        if (self::CURRENT === $version || !is_array($replaced)) {
+            return;
+        }
+        foreach ($replaced as $mark) {
+            if (is_array($mark) && array_key_exists('fight', $mark)) {
+                throw new UnreadableState(sprintf(
+                    'A %s payload retains no fight on a replaced mark: a loser keeps its fight since 1.15.',
+                    $version,
+                ));
+            }
         }
     }
 
@@ -433,7 +462,7 @@ final class GameStateVersion
     private static function triggersStepSince18(string $version, mixed $step): void
     {
         $since18 = [self::END_TRIGGERS, self::REPLACEMENTS, self::KEYWORD_PLACES, self::HOLDER_PLACE,
-            self::WRITTEN_PLACES, self::REPLACEMENT_ORDER, self::CURRENT];
+            self::WRITTEN_PLACES, self::REPLACEMENT_ORDER, self::HOLDER_KEPT, self::CURRENT];
         if (!in_array($version, $since18, true) && 'end_of_turn_triggers' === $step) {
             throw new UnreadableState(sprintf(
                 'A %s payload takes no step `end_of_turn_triggers`: it is taken since 1.8.',
@@ -505,7 +534,7 @@ final class GameStateVersion
                 $kind,
             ));
         }
-        $since113 = in_array($version, [self::REPLACEMENT_ORDER, self::CURRENT], true);
+        $since113 = in_array($version, [self::REPLACEMENT_ORDER, self::HOLDER_KEPT, self::CURRENT], true);
         if (!$since113 && 'order_replacements' === $kind) { // [before 1.13](#relecture-1-12)
             throw new UnreadableState(sprintf(
                 'A %s payload asks no order of the replacements: `order_replacements` is asked since 1.13.',

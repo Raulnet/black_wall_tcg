@@ -196,7 +196,7 @@ fn exact_keys(object: &Map<String, Value>, keys: &[&str]) -> Read<()> {
     )))
 }
 
-/// `{"version": "1.14", "payload": {…}}` relu par le contrat d'état : la version à côté du payload, comme
+/// `{"version": "1.15", "payload": {…}}` relu par le contrat d'état : la version à côté du payload, comme
 /// `game_snapshots.schema_version` à côté de `game_snapshots.state`.
 fn game_state(body: &Map<String, Value>) -> Read<GameState> {
     let Value::Object(wrapped) = &body["state"] else {

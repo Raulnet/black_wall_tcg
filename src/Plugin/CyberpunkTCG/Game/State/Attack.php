@@ -73,4 +73,26 @@ final readonly class Attack
             array_map(DieIdentity::fromArray(...), StateReader::listOfArrays($data, 'chosen')),
         );
     }
+
+    /**
+     * <a id="le-fight-retenu"></a>
+     * The attack a power reading of `$card` sees — E11/2.2.2, ADR 0880: the attack in progress, or, once it has ended
+     * (9.13) while `$card` lost its fight and its defeat waits for a replacement, **the fight that loser lost**, read
+     * from the mark of its defeat (`ReplacedMark::$fight`, 1.15), at its Fight Step: its « while fighting » and
+     * « while attacking » bonuses stay until its defeat (11.4.2.3.1, 11.23.3). `null` otherwise. Only that loser's
+     * reads see it: the invariants still forbid an attack whose piece left the field (9.13).
+     */
+    public static function fought(GameState $state, string $card): ?self
+    {
+        if (null !== $state->attack) {
+            return $state->attack;
+        }
+        foreach ($state->effects->replaced as $mark) {
+            if (null !== $mark->fight && \in_array($card, $mark->cards, true)) {
+                return new self($mark->fight['attacker'], $mark->fight['target'], AttackStep::Fight);
+            }
+        }
+
+        return null;
+    }
 }

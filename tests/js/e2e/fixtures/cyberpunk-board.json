@@ -280,10 +280,10 @@
     "harvestedFrom": "la partie de test du plateau (cyberpunk E9/4.1, ADR 0725, 0726) : humain gig control contre CPU Hanako Control, chaque point pris juste avant le geste de l'humain qu'une fiche d'écran du palier B joue ; tour 1 la vente de Take Control, Corpo Security jouée, puis Augmented Negotiators qu'il manque des €$ pour jouer (le refus) ; tour 3 l'appel de Hanako Arasaka: Daughter of the Emperor (aucun {Call}) et Augmented Negotiators ; tour 4 le CPU joue Peace Offering, attaque le Gig area et vole le d4 ; tour 5 Riot Shield équipé sur Augmented Negotiators, qui attaque Jacked-In Voodoo Boy dépensé et le vainc (3 contre 2) ; tour 7 l'attaque du Gig area, le vol du d4 rival, passer ; le design B3, B4, B5, B6, B8, B9, B10 (cp-anim-kit)",
     "record": {
         "provenance": {
-            "revision": "2025087c9",
-            "date": "2026-12-13",
+            "revision": "f1f2b79d2",
+            "date": "2026-12-17",
             "schemaVersions": [
-                "1.14"
+                "1.15"
             ],
             "lastRank": 137,
             "end": "the last gesture played, nothing pending for a CPU"
@@ -296,7 +296,7 @@
             {
                 "name": "sell",
                 "rank": 13,
-                "schemaVersion": "1.14",
+                "schemaVersion": "1.15",
                 "turnNumber": 1,
                 "phase": "main",
                 "state": {
@@ -1208,7 +1208,7 @@
             {
                 "name": "play-unit",
                 "rank": 14,
-                "schemaVersion": "1.14",
+                "schemaVersion": "1.15",
                 "turnNumber": 1,
                 "phase": "main",
                 "state": {
@@ -2121,7 +2121,7 @@
             {
                 "name": "refused",
                 "rank": 15,
-                "schemaVersion": "1.14",
+                "schemaVersion": "1.15",
                 "turnNumber": 1,
                 "phase": "main",
                 "state": {
@@ -3035,7 +3035,7 @@
             {
                 "name": "call-legend",
                 "rank": 38,
-                "schemaVersion": "1.14",
+                "schemaVersion": "1.15",
                 "turnNumber": 3,
                 "phase": "main",
                 "state": {
@@ -3951,7 +3951,7 @@
             {
                 "name": "play-gear",
                 "rank": 78,
-                "schemaVersion": "1.14",
+                "schemaVersion": "1.15",
                 "turnNumber": 5,
                 "phase": "main",
                 "state": {
@@ -4868,7 +4868,7 @@
             {
                 "name": "attack-unit",
                 "rank": 79,
-                "schemaVersion": "1.14",
+                "schemaVersion": "1.15",
                 "turnNumber": 5,
                 "phase": "main",
                 "state": {
@@ -5785,7 +5785,7 @@
             {
                 "name": "attack-gig",
                 "rank": 108,
-                "schemaVersion": "1.14",
+                "schemaVersion": "1.15",
                 "turnNumber": 7,
                 "phase": "main",
                 "state": {
@@ -6701,7 +6701,7 @@
             {
                 "name": "pass",
                 "rank": 114,
-                "schemaVersion": "1.14",
+                "schemaVersion": "1.15",
                 "turnNumber": 7,
                 "phase": "main",
                 "state": {
@@ -7616,5 +7616,5 @@
             }
         ]
     },
-    "fingerprint": "91f0fcfedb6ff00b3f897b56f4580a21cf2230aeb6a5426fb296affad148c717"
+    "fingerprint": "7f9bea37416c7d7d580029b31abe151ec83a572cd7b25bd58cadc1e52c12689b"
 }

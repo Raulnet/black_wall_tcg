@@ -6,6 +6,7 @@ namespace App\Plugin\CyberpunkTCG\Game\Card;
 
 use App\Plugin\CyberpunkTCG\Game\Effect\Persistent\PersistentPower;
 use App\Plugin\CyberpunkTCG\Game\Effect\Persistent\Persistents;
+use App\Plugin\CyberpunkTCG\Game\State\Attack;
 use App\Plugin\CyberpunkTCG\Game\State\AttackStep;
 use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
 use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectWhile;
@@ -102,7 +103,7 @@ final readonly class CurrentPower
     /** 10.23: the moment within its duration the effect applies at — always, while attacking, while fighting. */
     private static function applies(GameState $state, LastingEffect $lasting, string $cardId): bool
     {
-        $attack = $state->attack;
+        $attack = Attack::fought($state, $cardId); // ADR 0880: a loser waiting keeps its fight
 
         return match ($lasting->while) {
             null => true,

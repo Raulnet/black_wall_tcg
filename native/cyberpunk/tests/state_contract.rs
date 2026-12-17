@@ -75,7 +75,7 @@ fn l_ordre_des_clefs_est_celui_du_php_quel_que_soit_celui_du_payload() {
 
 #[test]
 fn une_version_inconnue_est_refusee() {
-    for version in ["1.15", "2.0", "1.014", "", "1.14 "] {
+    for version in ["1.16", "2.0", "1.014", "", "1.15 "] {
         let refusal = state::read(version, &bytes("setup-first-or-second")).expect_err(version);
         assert!(
             refusal.message.contains("is unknown"),
@@ -172,6 +172,13 @@ fn une_clef_en_trop_est_refusee() {
             Box::new(|p| p["effects"]["suspended"]["done"][0]["label"] = json!("")),
         ),
         ("overtime-won", Box::new(|p| p["result"]["rule"] = json!("1.11"))),
+        (
+            "replacement-suspended",
+            Box::new(|p| {
+                p["effects"]["replaced"][0]["fight"] =
+                    json!({"attacker": "s0-m01", "target": "s1-m02", "step": "fight"})
+            }),
+        ),
     ];
     for (name, alter) in cases {
         let refusal = refused(name, alter);
@@ -391,6 +398,24 @@ fn une_liaison_qui_nomme_des_sieges_se_relit() {
 }
 
 /// Un payload 1.0 : l'état de la mise en place privé de tout ce que les versions suivantes ont ajouté.
+/// La 1.15 (E11/2.2.2, ADR 0880) : le fight retenu par la marque d'un perdant se relit et se réécrit à l'octet, après
+/// `applied` comme le PHP l'écrit ; une marque sans lui n'en écrit aucun.
+#[test]
+fn le_fight_retenu_par_un_perdant_se_relit_a_l_octet() {
+    let before = bytes("replacement-suspended");
+    assert!(!before.contains("\"fight\""));
+    let at = before.find("\"replaced\":[{").expect("une marque");
+    let applied = at + before[at..].find("\"applied\":").expect("son applied");
+    let end = applied + before[applied..].find('}').expect("la fin de la marque");
+    let written = format!(
+        "{},\"fight\":{{\"attacker\":\"s0-m01\",\"target\":\"s1-m02\"}}{}",
+        &before[..end],
+        &before[end..]
+    );
+    let read = state::read(CURRENT, &written).expect("1.15");
+    assert_eq!(state::write(&read), written);
+}
+
 fn first_payload(p: &mut Value) {
     let root = p.as_object_mut().unwrap();
     for key in [
@@ -531,6 +556,12 @@ fn une_version_anterieure_qui_porte_ce_qui_vient_apres_elle_est_refusee() {
             "lasting-while",
             "since 1.14",
             Box::new(|p| p["effects"]["lasting"][0]["cards"] = json!(["nowhere"])),
+        ),
+        (
+            "1.14",
+            "replacement-suspended",
+            "since 1.15",
+            Box::new(|p| p["effects"]["replaced"][0]["fight"] = json!({"attacker": "s0-m01", "target": "s1-m02"})),
         ),
     ];
     for (version, name, expected, alter) in cases {

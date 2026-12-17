@@ -7,6 +7,7 @@ namespace App\Plugin\CyberpunkTCG\Game\Effect\Persistent;
 use App\Plugin\CyberpunkTCG\Game\Card\CardType;
 use App\Plugin\CyberpunkTCG\Game\Card\CharacteristicsReader;
 use App\Plugin\CyberpunkTCG\Game\Request\Turn\Board;
+use App\Plugin\CyberpunkTCG\Game\State\Attack;
 use App\Plugin\CyberpunkTCG\Game\State\AttackStep;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
@@ -79,7 +80,7 @@ final readonly class PersistentPower
         if ('during_your_turn' === ($fields['duration'] ?? null) && $state->activeSeat !== $active->controller) {
             return false;
         }
-        $attack = $state->attack;
+        $attack = Attack::fought($state, $cardId); // ADR 0880: a loser waiting keeps its fight
 
         return match ($fields['while'] ?? null) {
             null => true,

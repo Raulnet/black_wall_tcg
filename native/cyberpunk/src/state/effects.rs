@@ -133,6 +133,18 @@ pub struct ReplacedMark {
     pub dice: Vec<DieIdentity>,
     #[serde(deserialize_with = "Option::deserialize")]
     pub applied: Option<bool>,
+    /// La 1.15 (E11/2.2.2, ADR 0880) : sur la seule marque du perdant d'un fight, le fight qu'il a perdu, écrite
+    /// seulement quand elle existe.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fight: Option<FoughtFight>,
+}
+
+/// `ReplacedMark::$fight` — l'attaquant et la cible du fight qu'un perdant en attente a perdu (1.15).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FoughtFight {
+    pub attacker: String,
+    pub target: String,
 }
 
 impl Effects {
