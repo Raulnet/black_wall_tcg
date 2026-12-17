@@ -47,8 +47,9 @@ is the only one a decision chain plays. One Piece Card Game has its rulebook and
 its deck lists with their legality checklist and their analysis, all loaded by `make db`, and a PHP engine
 (`src/Plugin/CyberpunkTCG/Game/`) that plays a game CPU against CPU from the setup to the win under the named
 policy `baseline` ([its roadmap](docs/tasks/cyberpunk/ROADMAP.md),
-[its engine](docs/tasks/cyberpunk/E8-moteur/README.md)). **That PHP engine is the only Cyberpunk engine**: `native/`
-is a C++ skeleton that plays no card, and nothing may be measured or labelled `native` on it.
+[its engine](docs/tasks/cyberpunk/E8-moteur/README.md)). **That PHP engine is the only Cyberpunk engine**: nothing
+may be measured or labelled `native` until its Rust port ([E11](docs/tasks/cyberpunk/E11-moteur-rust/README.md)) proves
+parity.
 Magic exists as a **rulebook only** — `src/Plugin/Magic/` holds a `document/` folder and a thirty-line
 import command, nothing else: no card entity, no corpus, none of the four plugin interfaces.
 That is enough to give it a `game` row and a navigable rulebook, and it is deliberately the
@@ -391,7 +392,7 @@ make game-measure
 make test                      # les quatre suites, un processus chacune ; un bilan par suite, sortie non nulle si l'une est rouge (ADR 0833)
 make test ARGS=tests/Plugin/Riftbound/Command/RiftboundDiscoverKeywordsCommandTest.php
 make test SUITE=engine         # un seul domaine : engine | cardast | deck | core
-make test-suites-check         # chaque test dans exactement une suite (11 989 = 5016+509+936+5528)
+make test-suites-check         # chaque test dans exactement une suite (12 011 = 5016+509+936+5550)
 make db-test                   # rebuild the test database (schema + fixtures + cards)
 
 # Les tests JAVASCRIPT — voir docs/tasks/task-17-conteneur-js-playwright.md

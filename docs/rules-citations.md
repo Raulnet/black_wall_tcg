@@ -34,16 +34,16 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 45 029 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| carte | 45 044 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 17 529 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| millier | 13 586 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 9 760 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 9 099 | une date `AAAA-MM-JJ` |
+| millier | 13 603 | un séparateur de milliers (« 1 072 cartes ») |
+| pas-un-numero-du-reglement | 9 764 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 9 102 | une date `AAAA-MM-JJ` |
 | unite | 506 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 152 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 101 | un pourcentage |
 | url | 64 | une adresse |
-| flottant | 3 | un flottant PHP (`200.0`) — aucune règle ne porte un segment `0` |
+| flottant | 4 | un flottant PHP (`200.0`) — aucune règle ne porte un segment `0` |
 
 ## Les 25 règles les plus citées
 
@@ -5078,10 +5078,10 @@ C'est une règle du dépôt, écrite dans ce fichier même : « *le moment où l
 
 | Ligne | Règle | Contexte |
 |---|---|---|
-| 445 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
-| 447 | 475 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
-| 447 | 482 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
-| 454 | 480 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 454 | 481 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 454 | 479.2 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 456 | 479.4.b | cost. Snapshotting (479.4.b) is written since task-92 and moves no schema: what the rule remembers |
+| 446 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
+| 448 | 475 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
+| 448 | 482 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
+| 455 | 480 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 455 | 481 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 455 | 479.2 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 457 | 479.4.b | cost. Snapshotting (479.4.b) is written since task-92 and moves no schema: what the rule remembers |
