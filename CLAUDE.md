@@ -213,6 +213,9 @@ make cyberpunk-engine-coverage    # its engine register, per card line and per S
 make cyberpunk-rust-build                                         # the engine image; `make start` builds it too
 make cyberpunk-rust-test                                          # cargo test --workspace --locked
 make cyberpunk-rust-lint                                          # cargo fmt --check, cargo clippy -D warnings
+# Its seeded chance reproduced in Rust (E11/1.3): the tracked test vector, drawn by PHP and replayed by `cargo test`
+php bin/console cyberpunk:chance:vector --check                   # native/cyberpunk/tests/chance-vector.json; its header names the PHP version
+make cyberpunk-chance-vector                                      # rewrites it; make cyberpunk-chance-vector-check is its guard
 # Its English card text, counted family by family (cyberpunk E2/0.1): the tracked corpus and the rulebook read, no
 # database, no network; its output is `src/Plugin/CyberpunkTCG/document/ast/census.md`
 php bin/console cyberpunk:ast:census --family=verbs --limit=0     # --format=table|json|markdown, --output, --top
@@ -398,7 +401,7 @@ make game-measure
 make test                      # les quatre suites, un processus chacune ; un bilan par suite, sortie non nulle si l'une est rouge (ADR 0833)
 make test ARGS=tests/Plugin/Riftbound/Command/RiftboundDiscoverKeywordsCommandTest.php
 make test SUITE=engine         # un seul domaine : engine | cardast | deck | core
-make test-suites-check         # chaque test dans exactement une suite (12 011 = 5016+509+936+5550)
+make test-suites-check         # chaque test dans exactement une suite (12 015 = 5016+509+936+5554)
 make db-test                   # rebuild the test database (schema + fixtures + cards)
 
 # Les tests JAVASCRIPT — voir docs/tasks/task-17-conteneur-js-playwright.md
