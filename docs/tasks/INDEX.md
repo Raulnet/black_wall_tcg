@@ -16,7 +16,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E7 | les interactions d'un deck Cyberpunk se lisent en trois vues : la liste offre / demande, une matrice cartes × clefs, un Sankey cartes → clef → cartes. | 7/8 | [README](cyberpunk/E7-vues-des-interactions/README.md) |
 | E8 | une partie de Cyberpunk TCG à deux joueurs se démarre sur deux listes de decks importées, puis se joue CPU contre CPU de la mise en place à la victoire, avec un état sérialisé et versionné. | 64/64 | [README](cyberpunk/E8-moteur/README.md) |
 | E9 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session du Core. | 63/63 | [README](cyberpunk/E9-plateau/README.md) |
-| E11 | le moteur de Cyberpunk TCG est réécrit en Rust, action par action dans l'ordre d'une partie, chaque action prouvée identique à l'octet au moteur PHP, jusqu'à jouer une partie entière CPU contre CPU sans PHP. | 9/46 | [README](cyberpunk/E11-moteur-rust/README.md) |
+| E11 | le moteur de Cyberpunk TCG est réécrit en Rust, action par action dans l'ordre d'une partie, chaque action prouvée identique à l'octet au moteur PHP, jusqu'à jouer une partie entière CPU contre CPU sans PHP. | 10/46 | [README](cyberpunk/E11-moteur-rust/README.md) |
 
 ### Cyberpunk — E0 : Règlement
 
@@ -285,7 +285,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [1.5](cyberpunk/E11-moteur-rust/1.5-le-contrat-http-du-service.md) — Le contrat HTTP du service · V1
 - [x] [1.6](cyberpunk/E11-moteur-rust/1.6-le-harnais-de-parite-et-son-registre.md) — Le harnais de parité et son registre · V1
 - [x] [2.1](cyberpunk/E11-moteur-rust/2.1-les-faits-et-leur-application.md) — Les faits et leur application · V2
-- [ ] [2.2](cyberpunk/E11-moteur-rust/2.2-les-invariants-de-l-etat.md) — Les invariants de l'état · V2
+- [x] [2.2](cyberpunk/E11-moteur-rust/2.2-les-invariants-de-l-etat.md) — Les invariants de l'état · V2
 - [ ] [2.3](cyberpunk/E11-moteur-rust/2.3-les-offres-et-le-verdict-d-une-action.md) — Les offres et le verdict d'une action · V2
 - [ ] [2.4](cyberpunk/E11-moteur-rust/2.4-le-paiement.md) — Le paiement · V2
 - [ ] [3.1](cyberpunk/E11-moteur-rust/3.1-la-mise-en-place-qui-commence.md) — La mise en place : qui commence · V3
