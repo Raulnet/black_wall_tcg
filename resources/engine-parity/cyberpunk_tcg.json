@@ -16,14 +16,14 @@
         },
         "legal-actions": {
             "occurrences": 12289,
-            "compared": 270,
-            "notMigrated": 12019,
+            "compared": 1254,
+            "notMigrated": 11035,
             "gaps": 0
         },
         "answer": {
             "occurrences": 12289,
-            "compared": 1370,
-            "notMigrated": 10919,
+            "compared": 2286,
+            "notMigrated": 10003,
             "gaps": 0
         },
         "play": {
@@ -34,9 +34,9 @@
         }
     },
     "states": {
-        "migrated": 19,
-        "partial": 1,
-        "not_migrated": 85
+        "migrated": 20,
+        "partial": 2,
+        "not_migrated": 83
     },
     "lines": {
         "setup_step": [
@@ -570,10 +570,10 @@
             },
             {
                 "line": "roll_in",
-                "state": "not_migrated",
+                "state": "migrated",
                 "occurrences": 984,
-                "compared": 0,
-                "notMigrated": 984,
+                "compared": 984,
+                "notMigrated": 0,
                 "gaps": 0
             },
             {
@@ -684,10 +684,10 @@
             },
             {
                 "line": "roll_gig",
-                "state": "not_migrated",
+                "state": "partial",
                 "occurrences": 984,
-                "compared": 0,
-                "notMigrated": 984,
+                "compared": 916,
+                "notMigrated": 68,
                 "gaps": 0
             },
             {
