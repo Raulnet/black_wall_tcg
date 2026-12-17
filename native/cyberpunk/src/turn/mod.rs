@@ -15,7 +15,9 @@
 //! | `roll_in` | `Turn\RollIn::consequence()` : le Gig choisi roulé et posé (8.6.5) | 3.4 |
 //! | `sell_rules` | `Request\Turn\SellRules` : `sell_for_turn`, ses quatre refus, jugé sans l'offre entière | 3.6 |
 //! | `sell` | `Turn\SellForTurn::consequence()` : la carte vendue, de la main à l'Eddies area (8.11, 11.12) | 3.6 |
-//! | `heard` | si une carte entendrait le jet (`Triggering::heard()`, `roll_in`, `roll`), reconnu sans rien exécuter | 3.4 ; 3.29 : l'exécution |
+//! | `heard` | si une carte entendrait le jet (`Triggering::heard()`, `roll_in`, `roll`), reconnu sans rien exécuter | 3.4 ; 3.7 : `play`, `spend` ; 3.29 : l'exécution |
+//! | `play_rules` | `Request\Turn\PlayRules::refusal()` pour une carte de la main, et le coût (`ProgramCost::of()`) quand rien ne le change | 3.7 : `play_unit` ; 3.8, 3.9 : Gear, Program |
+//! | `play` | `Turn\PlayACard::fromHand()`, `enter()` : la carte payée, révélée, posée par son type | 3.7 : une Unit ; 3.8, 3.9 |
 //!
 //! <a id="ce-qui-est-servi"></a>
 //! **Ce que l'arbitre sert du tour à la fiche 3.5** : `check_seven_gigs`, `ready`, `draw`, `open_main_phase` (la Start
@@ -30,6 +32,10 @@
 //! **La réponse `sell_for_turn` à la fiche 3.6** : jugée entière, acceptée ou refusée ([`sell_rules`](self::sell_rules)),
 //! et sa conséquence ([`sell`](self::sell)), servies par `Referee::answer()` ; la demande `main_phase` reste ouverte.
 //!
+//! **La réponse `play_unit` à la fiche 3.7** : jugée par `PlayRules::refusal()` sans l'offre entière, payée par
+//! [`crate::pay::spend`], l'Unit posée au terrain avec Lag ; son `{Play}`, une carte qui entendrait `play` ou une Legend
+//! dépensée, et un coût que changerait un effet restent « non portés » (fiches 3.29, 3.25).
+//!
 //! **La demande `roll_in` à la fiche 3.4** : son offre et la réponse `roll_gig` (`roll_in_rules`, `roll_in`), servies par
 //! `Referee::offer()` et `Referee::answer()` ; un jet qu'une carte entendrait reste « non porté » (3.29).
 
@@ -37,6 +43,8 @@ mod attack_reading;
 mod end;
 mod heard;
 mod pass_rules;
+mod play;
+mod play_rules;
 mod restrictions;
 mod roll_in;
 mod roll_in_rules;
@@ -47,12 +55,27 @@ mod start;
 pub use attack_reading::left;
 pub(crate) use end::pass;
 pub(crate) use pass_rules::judge as judge_main_phase;
+pub(crate) use play::consequence as play_from_hand;
 pub(crate) use roll_in::consequence as roll_in;
 pub(crate) use roll_in_rules::{Reading as RollInReading, offer as roll_in_offer};
 pub(crate) use sell::consequence as sell;
 
+use std::sync::LazyLock;
+
+use crate::cards::CardBook;
 use crate::referee::{ImposedStep, NotPorted, Revealed, StepTaken, Unserved};
 use crate::state::{GameState, Phase};
+
+/// Les cartes suivies (`data/cards.json`, le même export que lit le PHP), lues une fois par processus au premier usage
+/// — le `CharacteristicsReader` que `SellRules`, `PlayRules` et `Payment` reçoivent en PHP, partagé par les règles du
+/// tour (fiches 3.6, 3.7). `None` si l'export ne se lit pas (`cards_contract.rs` le tient lisible) : chaque règle rend
+/// alors « non porté », en le nommant.
+static CARDS: LazyLock<Option<CardBook>> = LazyLock::new(|| CardBook::tracked().ok());
+
+/// Le livre des cartes suivies, `None` s'il ne se lit pas.
+fn cards() -> Option<&'static CardBook> {
+    CARDS.as_ref()
+}
 
 /// `Turn\TurnStep` : les pas imposés du tour, dans l'ordre des `case` de l'enum PHP.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

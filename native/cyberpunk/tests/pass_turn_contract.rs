@@ -126,7 +126,7 @@ fn les_refus_qui_ne_lisent_pas_l_offre_entiere_sont_ceux_du_php() {
 fn les_autres_reponses_de_la_main_phase_ne_sont_pas_portees() {
     let state = main_phase();
 
-    for action in ["attack:s0-m01,s1-gig", "play_unit:s0-m04", "call_legend:s0-l1"] {
+    for action in ["attack:s0-m01,s1-gig", "play_program:s0-m34", "call_legend:s0-l1"] {
         assert!(not_migrated(&answer(&state, 0, action)), "{action}");
     }
     // L'offre entière de la Main Phase : fiches 3.6 et suivantes.

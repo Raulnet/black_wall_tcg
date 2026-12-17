@@ -20,12 +20,13 @@
 //! l'acteur « you » (`EventMatch::actor()` : `$event->seat === $listener->seat`) : une telle copie n'entend que les
 //! jets du siège dont elle est en jeu — le siège qui la contrôle (`controllerOf()`, au terrain ou au Legends area).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::LazyLock;
 
 use serde_json::Value;
 
 use crate::cards::TRACKED;
+use crate::cards::ast::CardType;
 use crate::state::GameState;
 
 /// Les verbes des deux évènements d'un jet.
@@ -37,14 +38,123 @@ struct Listening {
     yours_in_play: BTreeSet<String>,
     in_play: BTreeSet<String>,
     anywhere: BTreeSet<String>,
+    /// Fiche 3.7 : un déclencheur qui n'est pas `when` (« The first time you … each turn ») et dont l'acteur est
+    /// « you » : il écrit sa marque de partout, mais seulement pour un évènement du siège qui tient la copie.
+    yours_anywhere: BTreeSet<String>,
+}
+
+impl Listening {
+    /// Les mêmes cartes, moins celles dont CHAQUE déclencheur relevé veut une cible équipée.
+    fn without_equipped(mut self, json: &str) -> Listening {
+        let document: Value = serde_json::from_str(json).unwrap_or(Value::Null);
+        let only_equipped = |slug: &String| {
+            let card = document["cards"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .find(|card| card["printed"]["slug"] == slug.as_str());
+            let events: Vec<&Value> = card
+                .into_iter()
+                .flat_map(|card| card["ast"]["lines"].as_array().into_iter().flatten())
+                .flat_map(|line| line["ability"]["triggers"].as_array().into_iter().flatten())
+                .map(|trigger| &trigger["event"])
+                .filter(|event| mentions(event, &["spend"]))
+                .collect();
+            !events.is_empty() && events.iter().all(|event| equipped_target(event))
+        };
+        self.yours_in_play.retain(|slug| !only_equipped(slug));
+        self.in_play.retain(|slug| !only_equipped(slug));
+        self.anywhere.retain(|slug| !only_equipped(slug));
+        self.yours_anywhere.retain(|slug| !only_equipped(slug));
+        self
+    }
+}
+
+/// Une cible qui doit être équipée : `states` porte `equipped`, ou la cible est la pièce qui porte le Gear.
+fn equipped_target(event: &Value) -> bool {
+    let target = &event["target"];
+    target["designates"] == "equipped_card"
+        || target["states"]
+            .as_array()
+            .is_some_and(|states| states.iter().any(|state| state == "equipped"))
 }
 
 /// `LazyLock` : calculé au premier usage, une fois par processus (une propriété mise en cache en PHP).
-static LISTENING: LazyLock<Listening> = LazyLock::new(|| listening(TRACKED));
+static LISTENING: LazyLock<Listening> = LazyLock::new(|| listening(TRACKED, &ROLLS, &|_| true));
+
+/// Fiche 3.7 : les cartes qui pourraient entendre « you play a Unit » (`new Occurrence('play', $seat, target: …)`,
+/// `PlayACard::events()`), par couleur de l'Unit jouée — un évènement `play` dont la cible ne nomme aucun type ou nomme
+/// `unit`, et ne nomme aucune couleur ou nomme celle-là (`EventMatch::coloured()`). La clef `None` est l'Unit sans
+/// couleur, qu'une cible colorée n'atteint pas.
+static PLAYING_A_UNIT: LazyLock<BTreeMap<Option<String>, Listening>> = LazyLock::new(|| {
+    let document: Value = serde_json::from_str(TRACKED).unwrap_or(Value::Null);
+    let colors: BTreeSet<Option<String>> = document["cards"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|card| card["printed"]["color"].as_str().map(str::to_lowercase))
+        .collect();
+    colors
+        .into_iter()
+        .map(|color| {
+            let keep = |event: &Value| typed_as(event, "unit") && coloured(event, color.as_deref());
+            let found = listening(TRACKED, &["play"], &keep);
+            (color, found)
+        })
+        .collect()
+});
+
+/// Fiche 3.7 : les cartes qui pourraient entendre qu'une Legend est dépensée pour payer (`Triggering::spent()`,
+/// `new Occurrence('spend', $seat, target: …)`) — un évènement `spend` dont la cible ne nomme aucun type, ou `legend`.
+/// `SPENDING_AN_EQUIPPED_LEGEND` les relève toutes ; `SPENDING_A_LEGEND` écarte celles dont la cible doit être équipée
+/// (`states: ["equipped"]`, « a friendly equipped Unit or Legend », ou `designates: "equipped_card"`, la ligne d'un Gear
+/// sur la pièce qui le porte) : une Legend qui ne porte aucun Gear ne les rencontre pas.
+static SPENDING_AN_EQUIPPED_LEGEND: LazyLock<Listening> =
+    LazyLock::new(|| listening(TRACKED, &["spend"], &|event| typed_as(event, "legend")));
+static SPENDING_A_LEGEND: LazyLock<Listening> =
+    LazyLock::new(|| listening(TRACKED, &["spend"], &|event| typed_as(event, "legend")).without_equipped(TRACKED));
 
 /// `true` quand une carte de l'état pourrait entendre le jet du siège `roller` : alors le Rust ne le sert pas.
 pub(super) fn may_hear_a_roll(state: &GameState, roller: i64) -> bool {
-    state.seats.iter().any(|seat| {
+    may_hear(state, roller, &LISTENING).is_some()
+}
+
+/// Fiche 3.7 : la carte de l'état (celui d'après l'entrée, `$reached->state` en PHP) qui pourrait entendre que le
+/// siège `player` joue une carte de type `played` et de couleur `color` (en minuscules) ; `None` quand aucune. Seule
+/// une Unit est relevée aujourd'hui.
+pub(super) fn may_hear_a_play(
+    state: &GameState,
+    player: i64,
+    played: CardType,
+    color: Option<&str>,
+) -> Option<String> {
+    let by_color = (played == CardType::Unit)
+        .then(|| PLAYING_A_UNIT.get(&color.map(str::to_owned)))
+        .flatten();
+    match by_color {
+        Some(listening) => may_hear(state, player, listening),
+        // Un Gear ou un Program joué (fiches 3.8, 3.9), ou une couleur que le corpus n'imprime pas : on ne dit jamais
+        // « personne n'entend » sans l'avoir relevé.
+        None => Some("une carte que ce port n'a pas relevée".to_owned()),
+    }
+}
+
+/// Fiche 3.7 : la carte de l'état qui pourrait entendre qu'une Legend du siège `player` est dépensée — `equipped` dit
+/// si l'une des Legends dépensées porte un Gear.
+pub(super) fn may_hear_a_spend(state: &GameState, player: i64, equipped: bool) -> Option<String> {
+    let listening = if equipped {
+        &SPENDING_AN_EQUIPPED_LEGEND
+    } else {
+        &SPENDING_A_LEGEND
+    };
+    may_hear(state, player, listening)
+}
+
+/// La première carte de l'état, relevée dans `listening`, qui est à une place où elle pourrait entendre l'évènement du
+/// siège `actor` ; son slug, ou `None`.
+fn may_hear(state: &GameState, actor: i64, listening: &Listening) -> Option<String> {
+    let roller = actor;
+    state.seats.iter().find_map(|seat| {
         let zones = &seat.zones;
         let everywhere = [
             &zones.hand,
@@ -55,26 +165,35 @@ pub(super) fn may_hear_a_roll(state: &GameState, roller: i64) -> bool {
             &zones.trash,
             &zones.removed,
         ];
-        let anywhere = everywhere
-            .iter()
-            .any(|area| area.iter().any(|card| LISTENING.anywhere.contains(&card.card)));
+        let anywhere = everywhere.iter().flat_map(|area| area.iter()).find(|card| {
+            listening.anywhere.contains(&card.card)
+                || (seat.seat == roller && listening.yours_anywhere.contains(&card.card))
+        });
         // En jeu : le terrain, et le Legends area face visible (FAQ A178 : une Legend face cachée n'entend rien).
         let hears = |slug: &String| {
-            LISTENING.in_play.contains(slug) || (seat.seat == roller && LISTENING.yours_in_play.contains(slug))
+            listening.in_play.contains(slug) || (seat.seat == roller && listening.yours_in_play.contains(slug))
         };
-        let in_play = zones.field.iter().any(|card| hears(&card.card))
-            || zones.legends.iter().any(|card| card.face_up && hears(&card.card));
-        anywhere || in_play
+        let in_play = zones
+            .field
+            .iter()
+            .find(|card| hears(&card.card))
+            .or_else(|| zones.legends.iter().find(|card| card.face_up && hears(&card.card)));
+        anywhere.or(in_play).map(|card| card.card.clone())
     })
 }
 
 /// Relève les cartes de l'export : `cards[*].ast.lines[*].ability`, un déclencheur dont l'évènement porte un verbe de
 /// jet — `when` en jeu seulement, toute autre forme de partout — et une condition `event` qui en porte un, de partout.
-fn listening(json: &str) -> Listening {
+///
+/// `verbs` sont les verbes de l'évènement ; `keep` écarte un évènement que la carte de l'évènement ne peut pas
+/// rencontrer (« you play a BRAINDANCE Program » n'entend pas une Unit jouée : `EventMatch` lit le type et la couleur
+/// de la cible).
+fn listening(json: &str, verbs: &[&str], keep: &dyn Fn(&Value) -> bool) -> Listening {
     let mut found = Listening {
         yours_in_play: BTreeSet::new(),
         in_play: BTreeSet::new(),
         anywhere: BTreeSet::new(),
+        yours_anywhere: BTreeSet::new(),
     };
     let document: Value = serde_json::from_str(json).unwrap_or(Value::Null);
     for card in document["cards"].as_array().into_iter().flatten() {
@@ -84,13 +203,14 @@ fn listening(json: &str) -> Listening {
         for line in card["ast"]["lines"].as_array().into_iter().flatten() {
             let ability = &line["ability"];
             for trigger in ability["triggers"].as_array().into_iter().flatten() {
-                if !mentions_a_roll(&trigger["event"]) {
+                if !mentions(&trigger["event"], verbs) || !keep(&trigger["event"]) {
                     continue;
                 }
                 let set = match (trigger["timing"] == "when", trigger["event"]["actor"]["ref"] == "you") {
                     (true, true) => &mut found.yours_in_play,
                     (true, false) => &mut found.in_play,
-                    (false, _) => &mut found.anywhere,
+                    (false, true) => &mut found.yours_anywhere,
+                    (false, false) => &mut found.anywhere,
                 };
                 set.insert(slug.to_owned());
             }
@@ -102,7 +222,7 @@ fn listening(json: &str) -> Listening {
                     .map(|effect| &effect["condition"]),
             );
             for condition in conditions {
-                if condition["test"] == "event" && mentions_a_roll(condition) {
+                if condition["test"] == "event" && mentions(condition, verbs) && keep(&condition["event"]) {
                     found.anywhere.insert(slug.to_owned());
                 }
             }
@@ -112,17 +232,36 @@ fn listening(json: &str) -> Listening {
     found
 }
 
-/// Un tableau `verbs` qui porte `roll_in` ou `roll`, quelque part dans cette valeur.
-fn mentions_a_roll(value: &Value) -> bool {
+/// Un tableau `verbs` qui porte l'un des `wanted`, quelque part dans cette valeur.
+fn mentions(value: &Value, wanted: &[&str]) -> bool {
     match value {
         Value::Object(map) => {
             let verbs = map.get("verbs").and_then(Value::as_array);
-            verbs.is_some_and(|verbs| verbs.iter().any(|verb| ROLLS.iter().any(|roll| verb == roll)))
-                || map.values().any(mentions_a_roll)
+            verbs.is_some_and(|verbs| verbs.iter().any(|verb| wanted.iter().any(|one| verb == one)))
+                || map.values().any(|inner| mentions(inner, wanted))
         }
-        Value::Array(list) => list.iter().any(mentions_a_roll),
+        Value::Array(list) => list.iter().any(|inner| mentions(inner, wanted)),
         _ => false,
     }
+}
+
+/// Si la cible de l'évènement `event` peut être une carte de type `typed` : vrai sans cible ou sans `types` à la cible
+/// (prudent : rien n'écarte alors le déclencheur).
+fn typed_as(event: &Value, typed: &str) -> bool {
+    event["target"]["types"]
+        .as_array()
+        .is_none_or(|types| types.iter().any(|one| one == typed))
+}
+
+/// `EventMatch::coloured()` : une cible qui ne nomme aucune couleur, ou qui nomme `color` (en minuscules).
+fn coloured(event: &Value, color: Option<&str>) -> bool {
+    let colors: Vec<String> = event["target"]["colors"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|one| one.as_str().map(str::to_lowercase))
+        .collect();
+    colors.is_empty() || color.is_some_and(|color| colors.iter().any(|one| one == color))
 }
 
 #[cfg(test)]
@@ -137,5 +276,32 @@ mod tests {
         );
         assert!(LISTENING.in_play.is_empty());
         assert!(LISTENING.anywhere.is_empty());
+    }
+
+    #[test]
+    fn jouer_une_unit_ne_s_entend_que_de_jackie_welles_et_payer_d_une_legend_que_des_gears_et_d_alt() {
+        let names = |set: &std::collections::BTreeSet<String>| set.iter().cloned().collect::<Vec<_>>();
+        let blue = &super::PLAYING_A_UNIT[&Some("blue".to_owned())];
+        assert!(blue.yours_in_play.is_empty() && blue.in_play.is_empty() && blue.anywhere.is_empty());
+        assert_eq!(names(&blue.yours_anywhere), ["jackie-welles-pour-one-out-for-me"]);
+        for (color, listening) in super::PLAYING_A_UNIT.iter() {
+            let heard = listening.yours_in_play.len()
+                + listening.in_play.len()
+                + listening.anywhere.len()
+                + listening.yours_anywhere.len();
+            assert_eq!(heard, usize::from(color.as_deref() == Some("blue")), "{color:?}");
+        }
+        assert!(super::SPENDING_A_LEGEND.in_play.is_empty());
+        assert_eq!(
+            names(&super::SPENDING_AN_EQUIPPED_LEGEND.in_play),
+            [
+                "alt-cunningham-mother-of-daemons",
+                "arasaka-emergency-radioport",
+                "netwatch-netdriver",
+                "tetratronic-rippler",
+                "zetatech-faceplate",
+            ]
+        );
+        assert!(super::SPENDING_AN_EQUIPPED_LEGEND.anywhere.is_empty());
     }
 }

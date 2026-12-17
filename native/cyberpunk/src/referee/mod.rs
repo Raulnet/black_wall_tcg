@@ -11,7 +11,7 @@
 //! |---|---|---|
 //! | `advance` | les cinq pas de la mise en place, jusqu'à `begin_first_turn` ; la Start Phase sans ses effets, `lose_lag`, `reset_turn_actions`, `begin_overtime` et `begin_turn` ([ce qui est servi](crate::turn)) | les autres pas du tour, nommés par [`turn::next`] |
 //! | `offer` | `first_or_second`, `mulligan` ; `roll_in` (3.4) | une autre demande |
-//! | `answer` | une réponse à `first_or_second` ou à `mulligan`, acceptée ou refusée ; à `roll_in` (3.4), refusée, ou acceptée quand aucune carte n'entend le jet ; `pass_turn` à `main_phase` (fiche 3.5, [ses refus](crate::turn)) ; `sell_for_turn`, acceptée ou refusée (fiche 3.6) | une autre demande, une autre réponse à `main_phase`, ou aucune demande ; un jet entendu (3.29) |
+//! | `answer` | une réponse à `first_or_second` ou à `mulligan`, acceptée ou refusée ; à `roll_in` (3.4), refusée, ou acceptée quand aucune carte n'entend le jet ; `pass_turn` à `main_phase` (fiche 3.5, [ses refus](crate::turn)) ; `sell_for_turn`, acceptée ou refusée (fiche 3.6) ; `play_unit` (fiche 3.7) | une autre demande, une autre réponse à `main_phase`, ou aucune demande ; un jet entendu, un `{Play}` ou un `play` entendu (3.29) ; un coût changé (3.25) |
 //!
 //! Le hasard est composé UNE fois, avec l'arbitre (`Referee::for()` → `ChanceSource::for()`), depuis la graine de
 //! l'état ou la déclaration d'une partie déclarée.
@@ -181,8 +181,9 @@ impl Referee {
 }
 
 /// `answer()` sur la demande `main_phase` (fiche 3.5) : le verdict de `turn::judge_main_phase` ; accepté, le fait et
-/// sa conséquence — `EndOfTurnSteps::pass()` (3.5), `SellForTurn::consequence()` (3.6) —, passée par [`kept`] comme
-/// toute réponse du tour en PHP (`self::kept($played->state)`). Ni l'une ni l'autre ne paie ni ne saute d'effet.
+/// sa conséquence — `EndOfTurnSteps::pass()` (3.5) et `SellForTurn::consequence()` (3.6), qui ne paient ni ne sautent
+/// d'effet, ou `PlayACard::consequence()` (3.7), les cartes payées sous `paid` —, passée par [`kept`] comme toute
+/// réponse du tour en PHP (`self::kept($played->state)`).
 fn answer_main_phase(
     state: &GameState,
     request: &PendingRequest,
@@ -194,15 +195,24 @@ fn answer_main_phase(
         return Ok(Answer::refused(verdict, state.clone()));
     };
     let fact = Fact::new(seat, request.kind, action.kind(), action.designates().to_vec()).expect("un fait accepté");
-    let after = match action.kind() {
+    let (after, paid) = match action.kind() {
         // Fiche 3.6 : le jugement a trouvé la carte dans la main ; le PHP lèverait sinon.
-        ActionKind::SellForTurn => turn::sell(state, seat, &action.designates()[0])
-            .ok_or_else(|| NotPorted::new("une vente d'une carte absente de la main".to_owned()))?,
-        _ => turn::pass(state),
+        ActionKind::SellForTurn => {
+            let sold = turn::sell(state, seat, &action.designates()[0])
+                .ok_or_else(|| NotPorted::new("une vente d'une carte absente de la main".to_owned()))?;
+            (sold, Vec::new())
+        }
+        // Fiche 3.7 : `PlayACard::consequence()`, les cartes payées rendues sous `paid`.
+        ActionKind::PlayUnit => {
+            let played = turn::play_from_hand(state, &fact)?;
+            (played.state, played.paid)
+        }
+        _ => (turn::pass(state), Vec::new()),
     };
-    let after = kept(after);
+    let mut answer = Answer::accepted(verdict, fact, kept(after));
+    answer.paid = paid;
 
-    Ok(Answer::accepted(verdict, fact, after))
+    Ok(answer)
 }
 
 /// `Referee::kept()` : ce que chaque pas laisse derrière lui — une attaque dont l'attaquant ou l'Unit qui défend a

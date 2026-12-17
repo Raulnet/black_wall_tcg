@@ -15,6 +15,7 @@
 //! | `pass_turn`, aucune Unit obligée d'attaquer | accepté | `PassRules::refusal()` rend `null` : `pass_turn` est dans l'offre |
 //! | `pass_turn`, une Unit obligée d'attaquer | « non porté » (fiche 3.12) | le refus dépend des attaques que l'offre accepte (`AttackRules`) |
 //! | `sell_for_turn:…` | accepté, ou le refus de `SellRules` | [`SellRules` seule en décide](super::sell_rules#sans-l-offre-entiere) (fiche 3.6) |
+//! | `play_unit:…` | le verdict de `PlayRules::refusal()` (fiche 3.7) | [`play_rules`](super::play_rules) : « dans l'offre » équivaut à « pas de refus » |
 //! | une autre action de la Main Phase | « non porté », sa fiche nommée | sa présence dans l'offre est sa règle |
 //!
 //! L'obligation d'attaquer (E8/2.23.2, FAQ A92, A93) est lue par [`obliged`](super::restrictions::obliged).
@@ -59,6 +60,13 @@ pub(crate) fn judge(
     };
     if action.kind() == ActionKind::SellForTurn {
         return super::sell_rules::judge(state, seat, action); // fiche 3.6
+    }
+    if action.kind() == ActionKind::PlayUnit {
+        // Fiche 3.7 : `PlayRules::refusal()` décide seul de `play_unit` ([`play_rules`](super::play_rules)).
+        return Ok(match super::play_rules::refusal(state, seat, &action)? {
+            Some(refused) => refused,
+            None => ActionVerdict::accept(action),
+        });
     }
     if action.kind() != ActionKind::PassTurn {
         return Err(NotPorted::new(format!(

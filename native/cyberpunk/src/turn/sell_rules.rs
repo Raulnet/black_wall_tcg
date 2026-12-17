@@ -10,23 +10,15 @@
 //! l'identifiant à l'identique) ⇔ elle est acceptée ; sinon le verdict est ce refus. Aucune autre règle de la Main
 //! Phase n'y prend part : c'est le seul genre de la demande que ce port juge entier sans construire l'`Offer`.
 
-use std::sync::LazyLock;
-
 use super::index;
-use crate::cards::CardBook;
 use crate::pay::SellTags;
 use crate::referee::NotPorted;
 use crate::request::{ActionKind, ActionVerdict, LegalAction};
 use crate::state::GameState;
 
-/// Les cartes suivies (`data/cards.json`, le même export que lit le PHP), lues une fois par processus au premier
-/// usage ; `None` si l'export ne se lit pas (`cards_contract.rs` le tient lisible).
-static CARDS: LazyLock<Option<CardBook>> = LazyLock::new(|| CardBook::tracked().ok());
-
 /// Le verdict de `sell_for_turn` à la demande `main_phase` du siège `seat` (déjà vérifié : c'est le siège demandé).
 pub(crate) fn judge(state: &GameState, seat: i64, action: LegalAction) -> Result<ActionVerdict, NotPorted> {
-    let cards = CARDS
-        .as_ref()
+    let cards = super::cards()
         .ok_or_else(|| NotPorted::new("une vente quand l'export suivi des cartes ne se lit pas".to_owned()))?;
     Ok(match refusal(state, seat, &action, cards)? {
         Some(refused) => refused,
