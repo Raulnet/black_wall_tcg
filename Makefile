@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails onepiece-game-create onepiece-cards-import onepiece-decks-import cyberpunk-game-create cyberpunk-decks-import cyberpunk-game-init cyberpunk-game-measure cyberpunk-game-measure-check cyberpunk-rust-build cyberpunk-rust-test cyberpunk-rust-lint cyberpunk-chance-vector cyberpunk-chance-vector-check cyberpunk-cards-fetch cyberpunk-cards-import cyberpunk-ast-census cyberpunk-keywords-discover cyberpunk-ast-generate cyberpunk-ast-report cyberpunk-ast-coverage cyberpunk-ast-coverage-check cyberpunk-engine-coverage cyberpunk-engine-coverage-check rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-memory test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-index deck-index-check deck-analyse deck-baseline deck-position kpi-coverage scenario-agreement effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover onepiece-keywords-discover onepiece-keywords-long-forms onepiece-ast-census onepiece-ast-generate onepiece-ast-report onepiece-ast-coverage onepiece-ast-coverage-check onepiece-ast-ledger onepiece-ast-verify onepiece-index-build onepiece-interactions-report onepiece-faq-fetch onepiece-faq onepiece-game-draft onepiece-game-skipped onepiece-draft-measure onepiece-engine-coverage onepiece-step-closure keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full js-e2e-onepiece js-e2e-cyberpunk e2e-server e2e-server-stop onepiece-human-closure cyberpunk-state-export cyberpunk-rust-state-check cyberpunk-cards-native cyberpunk-cards-native-check cyberpunk-rust-fact-check cyberpunk-rust-offer-check cyberpunk-rust-pay-check cyberpunk-rust-parity cyberpunk-rust-parity-check cyberpunk-invariants-vector cyberpunk-rust-invariant-check
+.PHONY: help start stop db db-reset db-diff db-update docker-logs docker-clean log-clean game-create card-thumbnails onepiece-game-create onepiece-cards-import onepiece-decks-import cyberpunk-game-create cyberpunk-decks-import cyberpunk-game-init cyberpunk-game-measure cyberpunk-game-measure-check cyberpunk-rust-build cyberpunk-rust-test cyberpunk-rust-lint cyberpunk-chance-vector cyberpunk-chance-vector-check cyberpunk-cards-fetch cyberpunk-cards-import cyberpunk-ast-census cyberpunk-keywords-discover cyberpunk-ast-generate cyberpunk-ast-report cyberpunk-ast-coverage cyberpunk-ast-coverage-check cyberpunk-engine-coverage cyberpunk-engine-coverage-check rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-memory test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-index deck-index-check deck-analyse deck-baseline deck-position kpi-coverage scenario-agreement effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover onepiece-keywords-discover onepiece-keywords-long-forms onepiece-ast-census onepiece-ast-generate onepiece-ast-report onepiece-ast-coverage onepiece-ast-coverage-check onepiece-ast-ledger onepiece-ast-verify onepiece-index-build onepiece-interactions-report onepiece-faq-fetch onepiece-faq onepiece-game-draft onepiece-game-skipped onepiece-draft-measure onepiece-engine-coverage onepiece-step-closure keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full js-e2e-onepiece js-e2e-cyberpunk e2e-server e2e-server-stop onepiece-human-closure cyberpunk-state-export cyberpunk-rust-state-check cyberpunk-cards-native cyberpunk-cards-native-check cyberpunk-rust-fact-check cyberpunk-rust-offer-check cyberpunk-rust-pay-check cyberpunk-rust-parity cyberpunk-rust-parity-check cyberpunk-invariants-vector cyberpunk-rust-invariant-check
 
 GAME ?= riftbound
 # Les quatre domaines de `phpunit.dist.xml`, listés ici parce que `test-suites-check` les
@@ -76,6 +76,22 @@ db-update: ## Run pending Doctrine migrations on the local environment
 ## docker-logs: Follow logs of all running Docker containers
 docker-logs: ## Follow logs of all running Docker containers
 	docker compose logs -f
+
+## docker-clean: Remove stopped containers and dangling images (orphans)
+# Ne touche ni aux conteneurs en cours, ni aux volumes : les données des bases
+# de vieux projets sont préservées. Les conteneurs arrêtés ne consomment plus de
+# RAM, mais ils occupent du disque ; les images dangling s'accumulent à chaque build.
+docker-clean: ## Remove stopped containers and dangling images (orphans)
+	docker container prune -f
+	docker image prune -f
+
+## log-clean: Truncate project log files (var/log/*.log)
+# Le handler dev est en rotating_file (max_files: 5) depuis la config Monolog,
+# mais un log peut grossir entre deux rotations ou dans un worktree : cette cible
+# les vide sans les supprimer.
+log-clean: ## Truncate project log files (var/log/*.log)
+	@find var/log -name '*.log' -type f -exec truncate -s 0 {} \; -print 2>/dev/null
+	@echo "Logs truncated."
 
 ## game-create: Create a game, its CardSets and import its cards (usage: make game-create GAME=riftbound)
 game-create: ## Create a game, its CardSets and import its cards (usage: make game-create GAME=riftbound)

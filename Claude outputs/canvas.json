@@ -1,0 +1,15 @@
+{
+ "v": 3,
+ "createdOnFiles": {"v": 1, "at": "2026-11-25T11:55:00Z"},
+ "title": "Plateau Riftbound",
+ "launch": {"view": "canvas"},
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {"x": 0, "y": 0, "w": 1600, "h": 900, "title": "Riftbound — Plateau avec panneau latéral", "is_interactive": true}
+ },
+ "order": ["Main.dc.html"],
+ "notes": {
+  "repris": {"x": 1680, "y": 0, "w": 420, "fill": "teal", "size": "s", "text": "Repris du prototype (templates/session) :\n• deux niveaux par joueur, colonnes inversées entre les sièges (rotation 180°)\n• niveau 1 : Deck runes · Runes dispo · Runes · Trash ; niveau 2 : Champion · Legend · Base · Main deck — la case Runes dispo tombe sous la Legend\n• champs de bataille au centre, garnison adverse / votre garnison, zone cachée sous la carte du lieu\n• colonne d'outils à gauche, piste de score 0–8 à droite des outils\n• thème Neon Rift (jaune = votre décision, cyan = ce qui répond, rose = adversaire)\n\nRepris du plateau One Piece : panneau latéral (journal, en jeu, la demande en bas), fil d'Ariane dans la phase allumée, « la question ouverte gagne »."}
+ },
+ "designSystems": []
+}
