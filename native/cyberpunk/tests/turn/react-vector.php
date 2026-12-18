@@ -1,0 +1,179 @@
+<?php
+
+/*
+ * Le vecteur PHP de la React Step (cyberpunk E11/3.13) : l'offre de la demande `react` et les verdicts de ses
+ * réponses — `react_call_legend`, `end_react_step`, `block`, `react_play_program` — rendus par le moteur PHP tel
+ * qu'il est (`Engine\Referee`, composé comme le harnais de parité compose une partie mesurée) sur des états écrits
+ * à la main ; relu par `native/cyberpunk/tests/react.rs`. Il se rejoue dans le conteneur php :
+ *
+ *   docker compose exec -T php php native/cyberpunk/tests/turn/react-vector.php \
+ *       > native/cyberpunk/tests/turn/react-vector.json
+ *
+ * Les états partent du tour 1 suivi (`tests/states/setup-first-turn.json`), passé au tour 3 du siège 0, une attaque
+ * de `s0-m90` (Animals Wrecker, dépensé) au pas `react` et la demande `react` ouverte au siège 1 qui défend. Son
+ * terrain porte Rockn Rockerboy `s1-m90` dépensée, Psycho Squad `s1-m91` prête et Secondhand Bombus `s1-m95` prête
+ * ({Blocker} imprimée) ; sa main deux Programs, Detonate `s1-m96` ({Quick}) et All Is Lost `s1-m97` ; deux Eddies
+ * prêtes paient. `unit` vise une Unit (`s1-m90`) au lieu du Gig area ; `targeted` vise `s1-m95` ; `called` a déjà
+ * appelé `s1-l1` ce tour ; `broke` n'a rien de prêt à payer ; `given` donne {Blocker} à `s1-m91` par un effet à
+ * durée de Goro Takemura: Vengeful Bodyguard ; `quick-activated` retourne `s1-l1` face visible en Goro Takemura
+ * (une ligne {Quick} activée) ; `mt0d12` fait attaquer MT0D12 Flathead (« this Unit can't be blocked ») ;
+ * `heard` et `heard-spent` font bloquer augmented-negotiators (« When this Unit uses {Blocker} ») et Rita Wheeler
+ * (« When this Unit is spent »). Une réponse marquée `notPorted` (ou une offre marquée `offerNotPorted`) est rendue
+ * « non portée » par le Rust, la fiche nommée : le texte d'un Program accepté (3.18), `react_activate` (3.28), une
+ * ligne persistante non lue (3.25), ce qu'un blocage ferait entendre (3.29). Aucun fichier de `Game/` n'est modifié.
+ */
+
+declare(strict_types=1);
+
+require __DIR__ . '/../../../../vendor/autoload.php';
+
+use App\Plugin\CyberpunkTCG\Game\Card\AbilityCharacteristics;
+use App\Plugin\CyberpunkTCG\Game\Engine\Referee;
+use App\Plugin\CyberpunkTCG\Game\Measure\SetupCampaign;
+use App\Plugin\CyberpunkTCG\Game\State\GameState;
+use App\Plugin\CyberpunkTCG\Native\Parity\ParityBodies;
+
+$cards = AbilityCharacteristics::inPlugin(__DIR__ . '/../../../../src/Plugin/CyberpunkTCG', SetupCampaign::CORPUS);
+$base = json_decode((string) file_get_contents(__DIR__ . '/../states/setup-first-turn.json'), true, 512, JSON_THROW_ON_ERROR);
+$base['seed'] = 7;
+$base['turn'] = 3;
+$base['phase'] = 'main';
+$base['phaseStep'] = null;
+$base['request'] = ['seat' => 1, 'kind' => 'react'];
+$base['attack'] = ['attacker' => 's0-m90', 'target' => null, 'step' => 'react', 'chosen' => []];
+$card = static fn (int $owner, string $id, string $slug, ?string $state, bool $faceUp = true, bool $lag = false, ?string $to = null): array => [
+    'id' => $id, 'card' => $slug, 'owner' => $owner, 'faceUp' => $faceUp, 'state' => $state, 'lag' => $lag,
+    'equippedTo' => $to,
+];
+$base['seats'][0]['zones']['hand'] = [];
+$base['seats'][0]['zones']['field'] = [$card(0, 's0-m90', 'animals-wrecker', 'spent')];
+$base['seats'][1]['zones']['hand'] = [
+    $card(1, 's1-m96', 'detonate', null, false),
+    $card(1, 's1-m97', 'all-is-lost', null, false),
+];
+$base['seats'][1]['zones']['field'] = [
+    $card(1, 's1-m90', 'rockn-rockerboy', 'spent'),
+    $card(1, 's1-m91', 'psycho-squad', 'ready'),
+    $card(1, 's1-m95', 'secondhand-bombus', 'ready'),
+];
+// Deux Eddies prêtes pour payer (1 €$ l'appel, 1 €$ Detonate), prises sur ledeck comme le vecteur de la 3.9.
+$deck = $base['seats'][1]['zones']['deck'];
+$eddies = array_map(static fn (array $one): array => ['state' => 'ready'] + $one, array_splice($deck, 0, 2));
+$base['seats'][1]['zones']['deck'] = $deck;
+$base['seats'][1]['zones']['eddies'] = $eddies;
+
+$main = $base;
+$unit = $base;
+$unit['attack']['target'] = 's1-m90';
+$targeted = $base;
+$targeted['attack']['target'] = 's1-m95';
+$called = $base;
+$called['seats'][1]['calledThisTurn'] = 's1-l1';
+$broke = $base;
+$broke['seats'][1]['zones']['eddies'] = [];
+foreach ($broke['seats'][1]['zones']['legends'] as &$legend) {
+    $legend['state'] = 'spent';
+}
+unset($legend);
+$given = $base;
+$given['effects']['lasting'][] = [
+    'source' => ['id' => 's1-m98', 'card' => 'goro-takemura-vengeful-bodyguard', 'owner' => 1, 'seat' => 1,
+        'zone' => 'trash', 'faceUp' => true, 'power' => null],
+    'controller' => 1, 'line' => 0, 'at' => 'effects.0', 'cards' => ['s1-m91'], 'amount' => null,
+    'duration' => 'this_turn', 'while' => null, 'turn' => 3,
+];
+$quickActivated = $base;
+$quickActivated['seats'][1]['zones']['legends'][0]['card'] = 'goro-takemura-vengeful-bodyguard';
+$quickActivated['seats'][1]['zones']['legends'][0]['faceUp'] = true;
+$mt0d12 = $base;
+$mt0d12['seats'][0]['zones']['field'][0]['card'] = 'mt0d12-flathead';
+$heard = $base;
+$heard['seats'][1]['zones']['field'][2]['card'] = 'augmented-negotiators';
+$heardSpent = $base;
+$heardSpent['seats'][1]['zones']['field'][2]['card'] = 'rita-wheeler-no-stupid-questions';
+
+$cases = [
+    'main' => [$main, null, [
+        [0, 'end_react_step'],
+        [1, 'end_react_step:s1-m90'],
+        [1, 'pass_turn'],
+        [1, 'react_call_legend'],
+        [1, 'react_call_legend:s1-l9'],
+        [1, 'react_call_legend:s1-l1'],
+        [1, 'block'],
+        [1, 'block:s1-m95'],
+        [1, 'block:s1-m91'],
+        [1, 'block:s1-m90'],
+        [1, 'block:s1-m96'],
+        [1, 'block:s9-x'],
+        [1, 'react_play_program'],
+        [1, 'react_play_program:s1-m90'],
+        [1, 'react_play_program:s1-m96,s1-m97'],
+        [1, 'react_play_program:s1-m97'],
+        [1, 'react_play_program:s1-m96', '3.18'],
+        [1, 'react_activate:s1-l1,l0', '3.28'],
+        [1, 'end_react_step'],
+    ]],
+    'unit' => [$unit, null, [
+        [1, 'end_react_step'],
+        [1, 'block:s1-m95'],
+    ]],
+    'targeted' => [$targeted, null, [
+        [1, 'block:s1-m95'],
+    ]],
+    'called' => [$called, null, [
+        [1, 'react_call_legend:s1-l2'],
+    ]],
+    'broke' => [$broke, null, [
+        [1, 'react_call_legend:s1-l1'],
+        [1, 'react_play_program:s1-m96'],
+    ]],
+    'given' => [$given, null, [
+        [1, 'block:s1-m91'],
+    ]],
+    'quick-activated' => [$quickActivated, '3.28', [
+        [1, 'react_activate:s1-l1,l0', '3.28'],
+        [1, 'end_react_step'],
+    ]],
+    'mt0d12' => [$mt0d12, '3.25', [
+        [1, 'block:s1-m95', '3.25'],
+        [1, 'end_react_step'],
+    ]],
+    'heard' => [$heard, null, [
+        [1, 'block:s1-m95', '3.29'],
+    ]],
+    'heard-spent' => [$heardSpent, null, [
+        [1, 'block:s1-m95', '3.29'],
+    ]],
+];
+
+$out = [];
+foreach ($cases as $name => [$payload, $offerNotPorted, $answers]) {
+    $state = GameState::fromArray($payload);
+    $json = ParityBodies::json($state->toArray());
+    $referee = Referee::for($state, null, $cards, $cards->abilities());
+    $case = ['state' => $json, 'offer' => ParityBodies::offer($referee->offer($state)), 'answers' => []];
+    if (null !== $offerNotPorted) {
+        $case['offerNotPorted'] = $offerNotPorted;
+    }
+    foreach ($answers as $one) {
+        [$seat, $action] = $one;
+        $answer = $referee->answer($state, $seat, $action);
+        $entry = null === $answer->fact
+            ? ['seat' => $seat, 'action' => $action, 'refusal' => [
+                'rule' => $answer->verdict->rule,
+                'message' => $answer->verdict->reason,
+            ]]
+            : ['seat' => $seat, 'action' => $action, 'result' => ParityBodies::answered(
+                $answer,
+                ParityBodies::json($answer->state->toArray()),
+            )];
+        if (isset($one[2])) {
+            $entry['notPorted'] = $one[2];
+        }
+        $case['answers'][] = $entry;
+    }
+    $out[$name] = $case;
+}
+
+echo json_encode($out, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), "\n";

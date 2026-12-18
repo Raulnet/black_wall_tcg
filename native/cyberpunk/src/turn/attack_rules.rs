@@ -323,8 +323,9 @@ fn prints_adrenaline(state: &GameState, id: &str) -> bool {
 
 /// `Persistents::given()` : les mots-clefs que les effets à durée qui nomment `id` lui donnent — le mot-clef de la
 /// ligne pour une place `keywords.N`, le champ `keyword` de l'instruction pour une place `effects.N` (sauf `use`, un
-/// mot-clef utilisé moins cher). « Non porté » pour une autre forme de place (`Paths::node()`, fiche 3.25).
-fn given(state: &GameState, id: &str) -> Result<Vec<String>, NotPorted> {
+/// mot-clef utilisé moins cher). « Non porté » pour une autre forme de place (`Paths::node()`, fiche 3.25). Partagé
+/// avec {Blocker} (fiche 3.13, [`super::react_rules`]).
+pub(super) fn given(state: &GameState, id: &str) -> Result<Vec<String>, NotPorted> {
     let mut given = Vec::new();
     for lasting in &state.effects.lasting {
         if lasting.amount.is_some() || !lasting.cards.iter().any(|card| card == id) {

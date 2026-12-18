@@ -16,14 +16,14 @@
         },
         "legal-actions": {
             "occurrences": 12289,
-            "compared": 1254,
-            "notMigrated": 11035,
+            "compared": 1801,
+            "notMigrated": 10488,
             "gaps": 0
         },
         "answer": {
             "occurrences": 12289,
-            "compared": 5239,
-            "notMigrated": 7050,
+            "compared": 6715,
+            "notMigrated": 5574,
             "gaps": 0
         },
         "play": {
@@ -34,9 +34,9 @@
         }
     },
     "states": {
-        "migrated": 23,
-        "partial": 5,
-        "not_migrated": 77
+        "migrated": 25,
+        "partial": 8,
+        "not_migrated": 72
     },
     "lines": {
         "setup_step": [
@@ -586,10 +586,10 @@
             },
             {
                 "line": "react",
-                "state": "not_migrated",
+                "state": "partial",
                 "occurrences": 1396,
-                "compared": 0,
-                "notMigrated": 1396,
+                "compared": 547,
+                "notMigrated": 849,
                 "gaps": 0
             },
             {
@@ -732,10 +732,10 @@
             },
             {
                 "line": "play_legend",
-                "state": "not_migrated",
+                "state": "partial",
                 "occurrences": 120,
-                "compared": 0,
-                "notMigrated": 120,
+                "compared": 81,
+                "notMigrated": 39,
                 "gaps": 0
             },
             {
@@ -764,10 +764,10 @@
             },
             {
                 "line": "go_solo",
-                "state": "not_migrated",
+                "state": "migrated",
                 "occurrences": 1,
-                "compared": 0,
-                "notMigrated": 1,
+                "compared": 1,
+                "notMigrated": 0,
                 "gaps": 0
             },
             {
@@ -780,18 +780,18 @@
             },
             {
                 "line": "end_react_step",
-                "state": "not_migrated",
+                "state": "migrated",
                 "occurrences": 1393,
-                "compared": 0,
-                "notMigrated": 1393,
+                "compared": 1393,
+                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "block",
-                "state": "not_migrated",
+                "state": "partial",
                 "occurrences": 3,
-                "compared": 0,
-                "notMigrated": 3,
+                "compared": 1,
+                "notMigrated": 2,
                 "gaps": 0
             },
             {

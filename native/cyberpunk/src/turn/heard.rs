@@ -94,6 +94,12 @@ static PLAYING_A_GEAR: LazyLock<BTreeMap<Option<String>, Listening>> = LazyLock:
 
 /// Les cartes qui pourraient entendre qu'une carte de type `typed` est jouée, par couleur de cette carte.
 fn playing(typed: &str) -> BTreeMap<Option<String>, Listening> {
+    playing_matching(&|event, color| typed_as(event, typed) && coloured(event, color))
+}
+
+/// Les cartes qui pourraient entendre qu'une carte est jouée, par couleur de la carte jouée : `keep` dit si la cible
+/// de l'évènement peut être cette carte (le type qu'elle est là où elle entre, sa couleur).
+fn playing_matching(keep: &dyn Fn(&Value, Option<&str>) -> bool) -> BTreeMap<Option<String>, Listening> {
     let document: Value = serde_json::from_str(TRACKED).unwrap_or(Value::Null);
     let colors: BTreeSet<Option<String>> = document["cards"]
         .as_array()
@@ -104,8 +110,7 @@ fn playing(typed: &str) -> BTreeMap<Option<String>, Listening> {
     colors
         .into_iter()
         .map(|color| {
-            let keep = |event: &Value| typed_as(event, typed) && coloured(event, color.as_deref());
-            let found = listening(TRACKED, &["play"], &keep);
+            let found = listening(TRACKED, &["play"], &|event| keep(event, color.as_deref()));
             (color, found)
         })
         .collect()
@@ -116,6 +121,25 @@ fn playing(typed: &str) -> BTreeMap<Option<String>, Listening> {
 /// n'écartent une carte.
 static PLAYING_A_PROGRAM: LazyLock<Listening> =
     LazyLock::new(|| listening(TRACKED, &["play"], &|event| typed_as(event, "program")));
+
+/// Fiche 3.11 : les cartes qui pourraient entendre qu'une Legend est jouée au field (`PlayACard::legend()` puis
+/// `events()`) — un évènement `play` dont la cible peut être une Legend DU FIELD : elle y est aussi une Unit
+/// (4.2.1, ADR 0802, `EventMatch::typed()`), donc un déclencheur dont la cible nomme `unit` ou `legend` la
+/// rencontre, sa couleur imprimée parmi celles nommées (`EventMatch::coloured()`).
+static PLAYING_A_LEGEND: LazyLock<BTreeMap<Option<String>, Listening>> = LazyLock::new(|| {
+    playing_matching(&|event, color| (typed_as(event, "unit") || typed_as(event, "legend")) && coloured(event, color))
+});
+
+/// Fiche 3.11 : la carte de l'état d'après l'entrée qui pourrait entendre que le siège `player` joue une Legend au
+/// field, de couleur `color` (en minuscules) ; `None` quand aucune. Une Legend du field est aussi une Unit
+/// (4.2.1, ADR 0802) : le relevé lit les déclencheurs `play` dont la cible nomme `unit` ou `legend`.
+pub(super) fn may_hear_a_legend_played(state: &GameState, player: i64, color: Option<&str>) -> Option<String> {
+    match PLAYING_A_LEGEND.get(&color.map(str::to_owned)) {
+        Some(listening) => may_hear(state, player, listening),
+        // Une couleur que le corpus n'imprime pas : on ne dit jamais « personne n'entend » sans l'avoir relevé.
+        None => Some("une carte que ce port n'a pas relevée".to_owned()),
+    }
+}
 
 /// Fiche 3.7 : les cartes qui pourraient entendre qu'une Legend est dépensée pour payer (`Triggering::spent()`,
 /// `new Occurrence('spend', $seat, target: …)`) — un évènement `spend` dont la cible ne nomme aucun type, ou `legend`.
@@ -204,18 +228,24 @@ pub(super) fn may_hear_an_attack(after: &GameState, player: i64) -> Option<Strin
 /// imprime « When this Unit is spent », un Gear qui lui est équipé s'il imprime « When this Unit or Legend is
 /// spent », et toute autre carte relevée, les cibles équipées seulement si l'attaquant porte un Gear.
 pub(super) fn may_hear_an_attacker_spent(after: &GameState, player: i64, attacker: &str) -> Option<String> {
+    may_hear_a_unit_spent(after, player, attacker)
+}
+
+/// Fiche 3.13 : la même lecture pour l'Unit bloquante dépensée (`Triggering::spent([$unit])`,
+/// `Block::consequence()`), l'évènement `spend` étant le même (10.16.3).
+pub(super) fn may_hear_a_unit_spent(after: &GameState, player: i64, unit: &str) -> Option<String> {
     let spending = &*SPENDING_A_UNIT;
     let seat = after.seats.iter().find(|one| one.seat == player)?;
     let field = &seat.zones.field;
     if let Some(card) = field
         .iter()
-        .find(|card| card.id == attacker && spending.this.contains(&card.card))
+        .find(|card| card.id == unit && spending.this.contains(&card.card))
     {
         return Some(card.card.clone());
     }
     let gears: Vec<_> = field
         .iter()
-        .filter(|card| card.equipped_to.as_deref() == Some(attacker))
+        .filter(|card| card.equipped_to.as_deref() == Some(unit))
         .collect();
     if let Some(gear) = gears.iter().find(|gear| spending.holder.contains(&gear.card)) {
         return Some(gear.card.clone());
@@ -226,6 +256,128 @@ pub(super) fn may_hear_an_attacker_spent(after: &GameState, player: i64, attacke
         &spending.others_equipped
     };
     may_hear(after, player, others)
+}
+
+/// Fiche 3.13 : les cartes qui pourraient entendre qu'une Unit utilise {Blocker} — `new Occurrence('use', $seat,
+/// $seen, keyword: 'blocker')` de `Block::consequence()` (11.28.2), entendu par `Triggering::heard()`. Trois
+/// familles, relevées dans les déclencheurs dont l'évènement porte le verbe `use` et le mot-clef `blocker`, et dans
+/// les conditions `event` qui en portent un :
+///
+/// - `this` : l'acteur est « this Unit » (`ref: this`, « When this Unit uses {Blocker} ») — la carte n'entend que
+///   SON propre usage, et seulement en jeu (`timing` `when`) ;
+/// - `friendly` : l'acteur est « a friendly Unit » (`allegiance: friendly`, « When a friendly Unit uses {Blocker} ») —
+///   une carte en jeu n'entend que l'usage d'une Unit de SON siège ;
+/// - `anywhere` : tout autre acteur, un déclencheur qui n'est pas `when` (« The first time … each turn », qui écrit
+///   sa marque de partout) ou une condition `event` — lu de partout, prudent.
+struct BlockUse {
+    this: BTreeSet<String>,
+    friendly: BTreeSet<String>,
+    anywhere: BTreeSet<String>,
+}
+
+static BLOCK_USE: LazyLock<BlockUse> = LazyLock::new(|| block_use(TRACKED));
+
+fn block_use(json: &str) -> BlockUse {
+    let mut found = BlockUse {
+        this: BTreeSet::new(),
+        friendly: BTreeSet::new(),
+        anywhere: BTreeSet::new(),
+    };
+    let document: Value = serde_json::from_str(json).unwrap_or(Value::Null);
+    for card in document["cards"].as_array().into_iter().flatten() {
+        let Some(slug) = card["printed"]["slug"].as_str() else {
+            continue;
+        };
+        for line in card["ast"]["lines"].as_array().into_iter().flatten() {
+            let ability = &line["ability"];
+            for trigger in ability["triggers"].as_array().into_iter().flatten() {
+                let event = &trigger["event"];
+                if !mentions(event, &["use"]) || event["keyword"] != "blocker" {
+                    continue;
+                }
+                let actor = &event["actor"];
+                let set = match (
+                    trigger["timing"] == "when",
+                    actor["ref"] == "this",
+                    actor["allegiance"] == "friendly",
+                ) {
+                    (true, true, _) => &mut found.this,
+                    (true, _, true) => &mut found.friendly,
+                    _ => &mut found.anywhere,
+                };
+                set.insert(slug.to_owned());
+            }
+            let conditions = std::iter::once(&ability["condition"]).chain(
+                ability["effects"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .map(|effect| &effect["condition"]),
+            );
+            for condition in conditions {
+                if condition["test"] == "event"
+                    && mentions(condition, &["use"])
+                    && condition["event"]["keyword"] == "blocker"
+                {
+                    found.anywhere.insert(slug.to_owned());
+                }
+            }
+        }
+    }
+
+    found
+}
+
+/// Fiche 3.13 : la carte de l'état d'après le blocage qui pourrait entendre que l'Unit `unit` du siège `player`
+/// utilise {Blocker} (`Triggering::heard()` de l'évènement `use`), `None` quand aucune — l'Unit elle-même si elle
+/// imprime « When this Unit uses {Blocker} », une carte « a friendly Unit uses {Blocker} » en jeu de SON siège, et
+/// le reste lu de partout. `None` aussi quand l'Unit n'est nulle part : `Seen::of()` rend alors `null` et le PHP
+/// n'émet pas l'évènement.
+pub(super) fn may_hear_a_block_use(after: &GameState, player: i64, unit: &str) -> Option<String> {
+    let heard = &*BLOCK_USE;
+    let slug = after
+        .seats
+        .iter()
+        .flat_map(everywhere)
+        .find(|card| card.id == unit)
+        .map(|card| card.card.clone());
+    if let Some(slug) = slug
+        && heard.this.contains(&slug)
+    {
+        return Some(slug);
+    }
+    // En jeu : le terrain, et le Legends area face visible (FAQ A178 : une Legend face cachée n'entend rien).
+    let seat = after.seats.iter().find(|one| one.seat == player)?;
+    let mut in_play = seat
+        .zones
+        .field
+        .iter()
+        .chain(seat.zones.legends.iter().filter(|card| card.face_up));
+    if let Some(card) = in_play.find(|card| heard.friendly.contains(&card.card)) {
+        return Some(card.card.clone());
+    }
+    after
+        .seats
+        .iter()
+        .flat_map(everywhere)
+        .find(|card| heard.anywhere.contains(&card.card))
+        .map(|card| card.card.clone())
+}
+
+/// `SeatState::allCards()` : chaque carte du siège, dés exclus.
+fn everywhere(seat: &crate::state::SeatState) -> impl Iterator<Item = &crate::state::CardInstance> {
+    let zones = &seat.zones;
+    [
+        &zones.hand,
+        &zones.deck,
+        &zones.field,
+        &zones.legends,
+        &zones.eddies,
+        &zones.trash,
+        &zones.removed,
+    ]
+    .into_iter()
+    .flat_map(|area| area.iter())
 }
 
 /// `true` quand une carte de l'état pourrait entendre le jet du siège `roller` : alors le Rust ne le sert pas.
@@ -265,12 +417,21 @@ pub(super) fn may_hear_a_play(
 /// Legends area (une Eddie n'est pas une pièce), et si l'un d'eux porte un Gear — seule une telle Legend rencontre les
 /// lignes qui veulent une cible équipée. Pour une Unit jouée (3.7) et une Legend appelée (3.10), le paiement ni
 /// l'entrée ne déplacent ni n'équipent une Legend : avant ou après, c'est la même lecture ; pour un Gear (3.8), celui
-/// qui vient d'être équipé à une Legend qui a payé en fait partie. Partagé par les trois.
+/// qui vient d'être équipé à une Legend qui a payé en fait partie. Fiche 3.11 : les payeurs se lisent au Legends
+/// area COMME au field — la Legend qui a payé son propre {Go Solo} (FAQ A10) y est entrée, et `Triggering::spent()`
+/// la lit sur l'état d'après, où elle est au field. Partagé par les quatre.
 pub(super) fn may_hear_a_payment(after: &GameState, player: i64, paid: &[String]) -> Option<String> {
     let seat = after.seats.iter().find(|one| one.seat == player)?;
+    // Fiche 3.11 : au Legends area comme au field (la Legend qui a payé son propre {Go Solo} y est entrée).
     let legends: Vec<&String> = paid
         .iter()
-        .filter(|payer| seat.zones.legends.iter().any(|one| one.id == **payer))
+        .filter(|payer| {
+            seat.zones
+                .legends
+                .iter()
+                .chain(&seat.zones.field)
+                .any(|one| one.id == **payer)
+        })
         .collect();
     if legends.is_empty() {
         return None;
@@ -473,6 +634,21 @@ mod tests {
         assert_eq!(names(&program.yours_in_play), ["judy-a-lvarez-braindance-maestro"]);
         assert!(program.in_play.is_empty() && program.yours_anywhere.is_empty());
         assert_eq!(names(&program.anywhere), ["jacked-in-voodoo-boy"]);
+    }
+
+    #[test]
+    fn utiliser_blocker_s_entend_de_l_unit_elimeme_et_d_un_goro_takemura_du_meme_siege() {
+        let names = |set: &std::collections::BTreeSet<String>| set.iter().cloned().collect::<Vec<_>>();
+        let heard = &*super::BLOCK_USE;
+        assert_eq!(
+            names(&heard.this),
+            [
+                "augmented-negotiators".to_owned(),
+                "la-llorona-ghost-of-the-past".to_owned()
+            ]
+        );
+        assert_eq!(names(&heard.friendly), ["goro-takemura-vengeful-bodyguard".to_owned()]);
+        assert!(heard.anywhere.is_empty());
     }
 
     #[test]

@@ -17,6 +17,8 @@
 //! | `sell_for_turn:…` | accepté, ou le refus de `SellRules` | [`SellRules` seule en décide](super::sell_rules#sans-l-offre-entiere) (fiche 3.6) |
 //! | `play_unit:…`, `play_program:…` | le verdict de `PlayRules::refusal()` (fiches 3.7, 3.9) | [`play_rules`](super::play_rules) : « dans l'offre » équivaut à « pas de refus » |
 //! | `call_legend:…` | accepté, ou le refus de `CallRules` | [`CallRules` seule en décide](super::call_rules#sans-l-offre-entiere) (fiche 3.10) |
+//! | `play_legend:…` | accepté, ou le refus de `PlayRules::legend()` (fiche 3.11) | [`play_rules`](super::play_rules) : « dans l'offre » équivaut à « pas de refus » |
+//! | `go_solo:…` | accepté, ou le refus de `GoSoloRules` | [`GoSoloRules` seule en décide](super::go_solo_rules#sans-l-offre-entiere) (fiche 3.11) |
 //! | `play_gear:…` | le verdict de `PlayRules::refusal()`, son porteur compris (fiche 3.8) | le même |
 //! | `attack:…` | le verdict de `AttackRules::refusal()` (fiche 3.12) | [`attack_rules`](super::attack_rules) : « dans l'offre » équivaut à « pas de refus » |
 //! | une autre action de la Main Phase | « non porté », sa fiche nommée | sa présence dans l'offre est sa règle |
@@ -77,6 +79,16 @@ pub(crate) fn judge(
     }
     if action.kind() == ActionKind::CallLegend {
         return super::call_rules::judge(state, seat, action); // fiche 3.10
+    }
+    if action.kind() == ActionKind::PlayLegend {
+        // Fiche 3.11 : `PlayRules::legend()` décide seul de `play_legend` ([`play_rules`](super::play_rules)).
+        return Ok(match super::play_rules::legend_refusal(state, seat, &action)? {
+            Some(refused) => refused,
+            None => ActionVerdict::accept(action),
+        });
+    }
+    if action.kind() == ActionKind::GoSolo {
+        return super::go_solo_rules::judge(state, seat, action); // fiche 3.11
     }
     if action.kind() == ActionKind::Attack {
         return super::attack_rules::judge(state, seat, action); // fiche 3.12
