@@ -10,8 +10,8 @@
 //! | Méthode | Servi | « Non porté » |
 //! |---|---|---|
 //! | `advance` | les cinq pas de la mise en place, jusqu'à `begin_first_turn` ; la Start Phase sans ses effets, `lose_lag`, `reset_turn_actions`, `begin_overtime`, `begin_turn` et `open_react_step` (fiche 3.12, [ce qui est servi](crate::turn)) | les autres pas du tour, nommés par [`turn::next`] |
-//! | `offer` | `first_or_second`, `mulligan` ; `roll_in` (3.4) | une autre demande |
-//! | `answer` | une réponse à `first_or_second` ou à `mulligan`, acceptée ou refusée ; à `roll_in` (3.4), refusée, ou acceptée quand aucune carte n'entend le jet ; `pass_turn` à `main_phase` (fiche 3.5, [ses refus](crate::turn)) ; `sell_for_turn`, acceptée ou refusée (fiche 3.6) ; `play_unit` (fiche 3.7) ; `play_gear` (fiche 3.8) ; `call_legend` (fiche 3.10) ; `play_legend` et `go_solo` (fiche 3.11) ; `attack` (fiche 3.12) | une autre demande, une autre réponse à `main_phase`, ou aucune demande ; un jet entendu, un `{Play}`, un `{Call}`, un `play` entendu ou une Legend dépensée entendue (3.29) ; un coût changé, une ligne héritée non exécutée, un appel qui pourrait être gratuit (3.25) |
+//! | `offer` | `first_or_second`, `mulligan` ; `roll_in` (3.4) ; `react` (3.13) | une autre demande |
+//! | `answer` | une réponse à `first_or_second` ou à `mulligan`, acceptée ou refusée ; à `roll_in` (3.4), refusée, ou acceptée quand aucune carte n'entend le jet ; `pass_turn` à `main_phase` (fiche 3.5, [ses refus](crate::turn)) ; `sell_for_turn`, acceptée ou refusée (fiche 3.6) ; `play_unit` (fiche 3.7) ; `play_gear` (fiche 3.8) ; `call_legend` (fiche 3.10) ; `play_legend` et `go_solo` (fiche 3.11) ; `attack` (fiche 3.12) ; `react_call_legend`, `end_react_step`, `block` et `react_play_program` à `react` (fiche 3.13) | une autre demande, une autre réponse à `main_phase` ou à `react`, ou aucune demande ; un jet entendu, un `{Play}`, un `{Call}`, un `play` entendu ou une Legend dépensée entendue (3.29) ; un coût changé, une ligne héritée non exécutée, un appel qui pourrait être gratuit (3.25) ; `react_activate` (3.28) |
 //!
 //! Le hasard est composé UNE fois, avec l'arbitre (`Referee::for()` → `ChanceSource::for()`), depuis la graine de
 //! l'état ou la déclaration d'une partie déclarée.
@@ -119,6 +119,10 @@ impl Referee {
                 .map(Some)
                 .ok_or_else(|| NotPorted::new("une offre `roll_in` vide, que le PHP refuse en levant".to_owned()));
         }
+        if request.kind == RequestKind::React {
+            // `TurnOffer::offer()` (fiche 3.13) : l'offre entière de la React Step, servie ou « non portée » entière.
+            return turn::react_offer(state, request).map(Some);
+        }
         if !request.kind.is_setup() {
             return Err(NotPorted::new(format!("l'offre de `{}`", request.kind.as_str())));
         }
@@ -134,14 +138,20 @@ impl Referee {
     /// SANS les pas imposés qui suivent.
     ///
     /// Une réponse du TOUR est jugée avec la lecture de ses règles (la `\Closure` de `TurnOffer`) — `roll_in` par
-    /// son offre (fiche 3.4), `main_phase` sans son offre entière (fiche 3.5) —, et l'état que sa conséquence laisse
-    /// passe par [`kept`], comme en PHP ; une réponse de la mise en place n'y passe pas.
+    /// son offre (fiche 3.4), `main_phase` et `react` sans leur offre entière (fiches 3.5 et 3.13) —, et l'état que sa
+    /// conséquence laisse passe par [`kept`], comme en PHP ; une réponse de la mise en place n'y passe pas.
     pub fn answer(&self, state: &GameState, seat: i64, action_id: &str) -> Result<Answer, Unserved> {
         // Fiche 3.5 : la demande `main_phase` se juge sans son offre entière, `pass_turn` seul servi.
         if let Some(request) = &state.request
             && request.kind == RequestKind::MainPhase
         {
             return Ok(answer_main_phase(state, request, seat, action_id)?);
+        }
+        // Fiche 3.13 : la demande `react` se juge sans son offre entière ([`turn::judge_react`]).
+        if let Some(request) = &state.request
+            && request.kind == RequestKind::React
+        {
+            return Ok(answer_react(state, request, seat, action_id)?);
         }
         let Some(offer) = self.offer(state)? else {
             // Aucune demande : `ActionVerdict::nothing_asked` le dirait (7.4, 8.1), sans occurrence à comparer.
@@ -229,13 +239,49 @@ fn answer_main_phase(
     Ok(answer)
 }
 
+/// `answer()` sur la demande `react` (fiche 3.13) : le verdict de `turn::judge_react` ; accepté, le fait et sa
+/// conséquence — `CallALegend::consequence()` pour `react_call_legend` (fiche 3.10, la demande `react` restant
+/// ouverte, 9.8), `AttackAnswers::endReactStep()` pour `end_react_step`, `Block::consequence()` pour `block`, et
+/// `PlayACard::fromHand()` pour `react_play_program`, joué comme un `play_program` (11.30.3, fiche 3.9) —, passée par
+/// [`kept`] comme toute réponse du tour en PHP (`self::kept($played->state)`).
+fn answer_react(state: &GameState, request: &PendingRequest, seat: i64, action_id: &str) -> Result<Answer, NotPorted> {
+    let verdict = turn::judge_react(state, request, seat, action_id)?;
+    let Some(action) = verdict.action() else {
+        return Ok(Answer::refused(verdict, state.clone()));
+    };
+    let fact = Fact::new(seat, request.kind, action.kind(), action.designates().to_vec()).expect("un fait accepté");
+    let (after, paid) = match action.kind() {
+        // Fiche 3.10 : `CallALegend::consequence()`, les cartes payées rendues sous `paid`.
+        ActionKind::ReactCallLegend => {
+            let called = turn::call_legend(state, &fact)?;
+            (called.state, called.paid)
+        }
+        // `AttackAnswers::endReactStep()`, qui ne paie rien.
+        ActionKind::EndReactStep => (turn::end_react_step(state)?, Vec::new()),
+        // `Block::consequence()`, qui ne paie rien (11.28.1 : spending the Unit is its cost).
+        ActionKind::Block => (turn::block_unit(state, &fact)?, Vec::new()),
+        // Fiche 3.9 : `PlayACard::fromHand()` d'un Program, les cartes payées rendues sous `paid`.
+        ActionKind::ReactPlayProgram => {
+            let played = turn::play_from_hand(state, &fact)?;
+            (played.state, played.paid)
+        }
+        // `judge_react` n'accepte que ces quatre genres (`react_activate` rend « non porté », fiche 3.28).
+        _ => unreachable!("une réponse acceptée de la demande `react`"),
+    };
+    let mut answer = Answer::accepted(verdict, fact, kept(after));
+    answer.paid = paid;
+
+    Ok(answer)
+}
+
 /// `Referee::kept()` : ce que chaque pas laisse derrière lui — une attaque dont l'attaquant ou l'Unit qui défend a
 /// quitté le terrain finit aussitôt (9.13, [`turn::left`]), puis les effets à durée ne nomment plus que des cartes en
 /// jeu ([`lasting::kept`]). Les deux rendent l'état tel quel quand rien n'est parti, ce qui est toujours le cas pendant
 /// la mise en place et la Start Phase portées ici.
 ///
 /// Une réponse acceptée du tour y passe aussi : `roll_gig` ([`Referee::answer`], fiche 3.4), `pass_turn` et
-/// `sell_for_turn` ([`answer_main_phase`], fiches 3.5 et 3.6).
+/// `sell_for_turn` ([`answer_main_phase`], fiches 3.5 et 3.6), et les réponses de la React Step ([`answer_react`],
+/// fiche 3.13).
 fn kept(state: GameState) -> GameState {
     lasting::kept(turn::left(state))
 }

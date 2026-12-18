@@ -27,6 +27,8 @@
 //! | `legend` | `Turn\PlayACard::legend()` puis `soloed()` : le coût payé, la Legend et ses Gears au field, Lag (prête pour un {Go Solo}), l'effet à durée « It can attack this turn » | 3.11 |
 //! | `attack_rules` | `Request\Turn\AttackRules` : `attack`, ses refus, jugé sans l'offre entière ; les permissions d'`AttackPermits` reconnues sans être lues | 3.12 ; 3.27 : les permissions |
 //! | `attack` | `Turn\AttackAnswers::declare()` (9.3, 9.4) et `AttackSteps::next()` jusqu'à `open_react_step` (9.6, 9.7) | 3.12 ; 3.13 → 3.15 : la suite |
+//! | `react_rules` | `Request\Turn\BlockRules`, `QuickRules` (sa branche `react_play_program`), `GestureRules` (`end_react_step`) et le jugement d'une réponse à la demande `react`, sans l'offre entière ; l'offre de `react` | 3.13 ; 3.28 : `react_activate` |
+//! | `react` | `Turn\AttackAnswers::endReactStep()` (9.12, 9.14) et `Turn\Block::consequence()` (9.9, 11.28) | 3.13 |
 //!
 //! <a id="ce-qui-est-servi"></a>
 //! **Ce que l'arbitre sert du tour à la fiche 3.5** : `check_seven_gigs`, `ready`, `draw`, `open_main_phase` (la Start
@@ -69,7 +71,16 @@
 //! **La réponse `attack` à la fiche 3.12** : jugée par `AttackRules::refusal()` sans l'offre entière
 //! ([`attack_rules`](self::attack_rules)), l'attaquant dépensé et l'attaque déclarée ([`attack`](self::attack)), puis le
 //! pas `open_react_step` servi par `advance` ; son `{ATTACK}`, un `attack` ou une dépense entendus restent « non portés »
-//! (fiche 3.29), une permission d'attaquer aussi (3.27). L'offre de la demande `react` est la fiche 3.13.
+//! (fiche 3.29), une permission d'attaquer aussi (3.27).
+//!
+//! **La demande `react` à la fiche 3.13** : son offre servie par `Referee::offer()` ([`react_rules::offer`](self::react_rules) —
+//! `react_call_legend`, `block`, `react_play_program`, `end_react_step`, triés par identifiant), et ses réponses jugées
+//! sans l'offre entière par [`react_rules::judge`](self::react_rules) puis jouées : `react_call_legend` comme un appel
+//! (fiche 3.10, la demande `react` restant ouverte, 9.8), `end_react_step` ([`react::end_react_step`](self::react)),
+//! `block` ([`react::block`](self::react), la demande restant ouverte si rien n'est entendu, 9.7) et `react_play_program`
+//! comme un `play_program` (fiche 3.9, 11.30.3) ; `react_activate` reste « non porté » (fiche 3.28), et l'offre ne se
+//! sert pas dès qu'une ligne {Quick} activée pourrait être offerte. Ce qu'un blocage ferait entendre (`spend`, `use`
+//! {Blocker}) reste « non porté » (fiche 3.29) ; les pas `fight` (3.14) et `steal` (3.15) aussi.
 //!
 //! **La demande `roll_in` à la fiche 3.4** : son offre et la réponse `roll_gig` (`roll_in_rules`, `roll_in`), servies par
 //! `Referee::offer()` et `Referee::answer()` ; un jet qu'une carte entendrait reste « non porté » (3.29).
@@ -88,6 +99,8 @@ mod pass_rules;
 mod play;
 mod play_rules;
 mod program;
+mod react;
+mod react_rules;
 mod restrictions;
 mod roll_in;
 mod roll_in_rules;
@@ -102,6 +115,9 @@ pub(crate) use end::pass;
 pub(crate) use legend::consequence as play_legend;
 pub(crate) use pass_rules::judge as judge_main_phase;
 pub(crate) use play::consequence as play_from_hand;
+pub(crate) use react::block as block_unit;
+pub(crate) use react::end_react_step;
+pub(crate) use react_rules::{judge as judge_react, offer as react_offer};
 pub(crate) use roll_in::consequence as roll_in;
 pub(crate) use roll_in_rules::{Reading as RollInReading, offer as roll_in_offer};
 pub(crate) use sell::consequence as sell;

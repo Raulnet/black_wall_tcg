@@ -111,7 +111,8 @@ fn la_declaration_depense_l_attaquant_nomme_l_attaque_et_ferme_la_demande() {
     reacting["attack"]["step"] = json!("react");
     reacting["request"] = json!({"seat": 1, "kind": "react"});
     assert_eq!(step["state"]["payload"], reacting);
-    // L'offre de la React Step et ses réponses : fiche 3.13.
+    // L'offre de la React Step et ses réponses sont servies depuis la fiche 3.13 : prouvées à l'octet par
+    // `tests/react.rs` contre le vecteur `tests/turn/react-vector.json`.
     let Value::Object(body) = json!({"state": {"version": CURRENT, "payload": reacting}}) else {
         unreachable!()
     };
@@ -119,8 +120,8 @@ fn la_declaration_depense_l_attaquant_nomme_l_attaque_et_ferme_la_demande() {
         route: GameRoute::LegalActions,
         body,
     });
-    assert!(not_migrated(&offer), "{offer:?}");
-    assert!(not_migrated(&answer(&reacting, 1, "end_react_step")));
+    assert!(!not_migrated(&offer), "{offer:?}");
+    assert!(!not_migrated(&answer(&reacting, 1, "end_react_step")));
 }
 
 #[test]

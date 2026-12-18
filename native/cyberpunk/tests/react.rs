@@ -1,0 +1,219 @@
+//! La React Step (cyberpunk E11/3.13) : l'offre de la demande `react` servie par la route `legal-actions`, et ses
+//! réponses — `react_call_legend`, `end_react_step`, `block`, `react_play_program` — servies par la route `answer`,
+//! contre le vecteur que le moteur PHP a rendu (`tests/turn/react-vector.json`, écrit par
+//! `tests/turn/react-vector.php`) — chaque offre à l'octet, chaque refus (`422`, sa règle et son message), chaque
+//! réponse acceptée (`200` : le fait, `paid`, `skipped`, l'état) ; puis ce que ce port reconnaît sans l'exécuter et
+//! rend `501`, la fiche nommée par l'arbitre : le texte d'un Program joué en réaction (3.18), `react_activate`
+//! (3.28), une ligne persistante « can't be blocked » non lue (3.25), ce qu'un blocage ferait entendre (3.29).
+
+use engine_core::{EngineRequest, GameEngine, GameRoute, Outcome, Refusal};
+use engine_cyberpunk::CyberpunkEngine;
+use engine_cyberpunk::chance::Chance;
+use engine_cyberpunk::referee::{Referee, Unserved};
+use engine_cyberpunk::state::{self, CURRENT};
+use serde_json::{Value, json};
+
+fn vector() -> Value {
+    let path = format!("{}/tests/turn/react-vector.json", env!("CARGO_MANIFEST_DIR"));
+    serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
+}
+
+fn handle(route: GameRoute, payload: &Value, extra: Value) -> Outcome {
+    // `legal-actions` ne lit que l'état ; `advance` et `answer` lisent aussi la déclaration.
+    let mut body = json!({ "state": { "version": CURRENT, "payload": payload } });
+    if route != GameRoute::LegalActions {
+        body.as_object_mut().unwrap().insert("declared".to_owned(), Value::Null);
+    }
+    if let Value::Object(more) = extra {
+        body.as_object_mut().unwrap().extend(more);
+    }
+    let Value::Object(body) = body else { unreachable!() };
+    CyberpunkEngine.handle(&EngineRequest { route, body })
+}
+
+fn answer(payload: &Value, seat: i64, action: &str) -> Outcome {
+    handle(GameRoute::Answer, payload, json!({"seat": seat, "action": action}))
+}
+
+fn offer(payload: &Value) -> Outcome {
+    handle(GameRoute::LegalActions, payload, json!({}))
+}
+
+fn advance(payload: &Value) -> Outcome {
+    handle(GameRoute::Advance, payload, json!({}))
+}
+
+fn not_migrated(outcome: &Outcome) -> bool {
+    matches!(outcome, Outcome::NotMigrated { .. })
+}
+
+fn text(outcome: Outcome) -> String {
+    let Outcome::Answered(text) = outcome else {
+        panic!("{outcome:?}")
+    };
+    text.as_str().to_owned()
+}
+
+fn result(outcome: Outcome) -> Value {
+    serde_json::from_str(&text(outcome)).unwrap()
+}
+
+/// Ce que l'arbitre dit ne pas porter, directement (`Referee::answer()` puis `Referee::offer()` :
+/// `Unserved::NotPorted`) ; la route ne recopie pas ce nom dans son corps `501`.
+fn not_ported_by_the_referee(payload: &Value, seat: i64, action: &str) -> String {
+    let state = state::read(CURRENT, &payload.to_string()).unwrap();
+    let referee = Referee::new(Chance::for_game(state.seed, None).unwrap());
+    match referee.answer(&state, seat, action) {
+        Err(Unserved::NotPorted(not_ported)) => not_ported.what,
+        other => panic!("{action} : {other:?}"),
+    }
+}
+
+fn offer_not_ported_by_the_referee(payload: &Value) -> String {
+    let state = state::read(CURRENT, &payload.to_string()).unwrap();
+    let referee = Referee::new(Chance::for_game(state.seed, None).unwrap());
+    match referee.offer(&state) {
+        Err(not_ported) => not_ported.what,
+        other => panic!("l'offre : {other:?}"),
+    }
+}
+
+/// L'état `main` du vecteur : le tour 3 du siège 0, l'attaque de `s0-m90` au pas `react` contre le Gig area, la
+/// demande `react` ouverte au siège 1.
+fn main_state() -> Value {
+    serde_json::from_str(vector()["main"]["state"].as_str().unwrap()).unwrap()
+}
+
+#[test]
+fn les_offres_et_les_reponses_sont_celles_du_php() {
+    let vector = vector();
+    let (mut offers, mut offers_not_ported, mut refused, mut served, mut not_ported) = (0, 0, 0, 0, 0);
+    for (name, case) in vector.as_object().unwrap() {
+        let payload: Value = serde_json::from_str(case["state"].as_str().unwrap()).unwrap();
+        if let Some(fiche) = case["offerNotPorted"].as_str() {
+            let outcome = offer(&payload);
+            assert!(not_migrated(&outcome), "{name}, l'offre : {outcome:?}");
+            let what = offer_not_ported_by_the_referee(&payload);
+            assert!(what.contains(&format!("fiche {fiche}")), "{name}, l'offre : {what}");
+            offers_not_ported += 1;
+        } else {
+            assert_eq!(
+                text(offer(&payload)),
+                case["offer"].as_str().unwrap(),
+                "{name}, l'offre"
+            );
+            offers += 1;
+        }
+        for expected in case["answers"].as_array().unwrap() {
+            let seat = expected["seat"].as_i64().unwrap();
+            let action = expected["action"].as_str().unwrap();
+            let outcome = answer(&payload, seat, action);
+            if let Some(fiche) = expected["notPorted"].as_str() {
+                assert!(not_migrated(&outcome), "{name}, {action} : {outcome:?}");
+                let what = not_ported_by_the_referee(&payload, seat, action);
+                assert!(what.contains(&format!("fiche {fiche}")), "{name}, {action} : {what}");
+                not_ported += 1;
+                continue;
+            }
+            if let Some(result) = expected["result"].as_str() {
+                assert_eq!(text(outcome), result, "{name}, {action}");
+                served += 1;
+                continue;
+            }
+            let refusal = &expected["refusal"];
+            assert_eq!(
+                outcome,
+                Outcome::Refused(Refusal {
+                    code: "action_refused".to_owned(),
+                    rule: refusal["rule"].as_str().map(str::to_owned),
+                    message: refusal["message"].as_str().unwrap().to_owned(),
+                }),
+                "{name}, {action}"
+            );
+            refused += 1;
+        }
+    }
+    // Huit offres comparées à l'octet, deux « non portées » (une ligne {Quick} activée, 3.28 ; un attaquant
+    // « can't be blocked », 3.25) ; dix-huit refus servis, huit réponses acceptées comparées, six « non portées ».
+    assert_eq!((offers, offers_not_ported), (8, 2));
+    assert_eq!((refused, served, not_ported), (18, 8, 6));
+}
+
+#[test]
+fn clore_la_react_step_passe_l_attaque_au_combat_ou_au_vol_et_ferme_la_demande() {
+    let state = main_state();
+    // Contre le Gig area (`target` nulle) : le pas `steal` (9.14), la demande fermée.
+    let closed = result(answer(&state, 1, "end_react_step"));
+    assert_eq!(closed["paid"], json!([]));
+    assert_eq!(closed["skipped"], json!([]));
+    let mut expected = state.clone();
+    expected["attack"]["step"] = json!("steal");
+    expected["request"] = Value::Null;
+    assert_eq!(closed["state"]["payload"], expected);
+    // Le pas qui suit est la fiche 3.15.
+    assert!(not_migrated(&advance(&expected)));
+
+    // Contre une Unit : le pas `fight`, puis la fiche 3.14.
+    let mut unit = state.clone();
+    unit["attack"]["target"] = json!("s1-m90");
+    let closed = result(answer(&unit, 1, "end_react_step"));
+    let mut expected = unit.clone();
+    expected["attack"]["step"] = json!("fight");
+    expected["request"] = Value::Null;
+    assert_eq!(closed["state"]["payload"], expected);
+    assert!(not_migrated(&advance(&expected)));
+}
+
+#[test]
+fn bloquer_depense_l_unit_la_cible_et_laisse_la_demande_ouverte() {
+    let state = main_state();
+    let blocked = result(answer(&state, 1, "block:s1-m95"));
+    assert_eq!(blocked["paid"], json!([]));
+    assert_eq!(blocked["skipped"], json!([]));
+    let mut expected = state.clone();
+    expected["seats"][1]["zones"]["field"][2]["state"] = json!("spent");
+    expected["attack"]["target"] = json!("s1-m95");
+    // 9.7 : la demande `react` reste ouverte, bloquer deux fois est permis (FAQ A3, A153).
+    assert_eq!(blocked["state"]["payload"], expected);
+
+    // L'appel d'une Legend en réaction paie, la retourne face visible et laisse la demande ouverte (9.8).
+    let called = result(answer(&state, 1, "react_call_legend:s1-l1"));
+    assert_eq!(called["paid"], json!(["s1-m07"]));
+    let mut expected = state.clone();
+    expected["seats"][1]["zones"]["eddies"][0]["state"] = json!("spent");
+    expected["seats"][1]["zones"]["legends"][0]["faceUp"] = json!(true);
+    expected["seats"][1]["calledThisTurn"] = json!("s1-l1");
+    assert_eq!(called["state"]["payload"], expected);
+}
+
+#[test]
+fn ce_que_la_react_step_ne_port_pas_est_nomme() {
+    let state = main_state();
+    // `react_activate` lit `ActivateRules` (fiche 3.28), quand bien même le PHP refuserait.
+    let what = not_ported_by_the_referee(&state, 1, "react_activate:s1-l1,l0");
+    assert!(what.contains("fiche 3.28"), "{what}");
+    // Un Program {Quick} accepté : son texte devient en attente (fiche 3.18), comme en Main Phase (3.9).
+    let what = not_ported_by_the_referee(&state, 1, "react_play_program:s1-m96");
+    assert!(what.contains("fiche 3.18"), "{what}");
+    // Un attaquant « can't be blocked » imprimé (MT0D12 Flathead) : la ligne persistante n'est pas lue (3.25).
+    let mut mt0d12 = state.clone();
+    mt0d12["seats"][0]["zones"]["field"][0]["card"] = json!("mt0d12-flathead");
+    let what = not_ported_by_the_referee(&mt0d12, 1, "block:s1-m95");
+    assert!(what.contains("fiche 3.25"), "{what}");
+    assert!(not_migrated(&offer(&mt0d12)));
+    // Ce qu'un blocage ferait entendre : l'usage de {Blocker} (augmented-negotiators) ou la dépense (Rita Wheeler).
+    let mut heard = state.clone();
+    heard["seats"][1]["zones"]["field"][2]["card"] = json!("augmented-negotiators");
+    let what = not_ported_by_the_referee(&heard, 1, "block:s1-m95");
+    assert!(what.contains("fiche 3.29"), "{what}");
+    let mut heard = state.clone();
+    heard["seats"][1]["zones"]["field"][2]["card"] = json!("rita-wheeler-no-stupid-questions");
+    let what = not_ported_by_the_referee(&heard, 1, "block:s1-m95");
+    assert!(what.contains("fiche 3.29"), "{what}");
+    // Une ligne {Quick} activée en jeu rend l'offre « non portée » (fiche 3.28).
+    let mut goro = state.clone();
+    goro["seats"][1]["zones"]["legends"][0]["card"] = json!("goro-takemura-vengeful-bodyguard");
+    goro["seats"][1]["zones"]["legends"][0]["faceUp"] = json!(true);
+    let what = offer_not_ported_by_the_referee(&goro);
+    assert!(what.contains("fiche 3.28"), "{what}");
+}
