@@ -127,8 +127,8 @@ fn les_autres_reponses_de_la_main_phase_ne_sont_pas_portees() {
     let state = main_phase();
 
     // `play_program:s0-m34` est jugé depuis la fiche 3.9 (Synapse Burnout, payable) : accepté, son texte attend les
-    // effets (fiche 3.18).
-    for action in ["play_program:s0-m34", "play_legend:s0-l1"] {
+    // effets (fiche 3.18). `activate:…` attend la fiche 3.28.
+    for action in ["play_program:s0-m34", "activate:s0-m01,l0"] {
         assert!(not_migrated(&answer(&state, 0, action)), "{action}");
     }
     // L'offre entière de la Main Phase : fiches 3.6 et suivantes.
