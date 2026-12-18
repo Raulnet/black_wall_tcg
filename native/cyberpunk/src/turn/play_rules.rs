@@ -1,5 +1,6 @@
 //! `Request\Turn\PlayRules` — jouer une carte de la main (8.13, 11.7), porté pour `play_unit` (fiche 3.7),
-//! `play_gear` (fiche 3.8) et `play_program` (fiche 3.9).
+//! `play_gear` (fiche 3.8) et `play_program` (fiche 3.9), et une Legend du Legends area au field (fiche 3.11,
+//! [`legend_refusal`]).
 //!
 //! **Le verdict ne dépend pas de l'offre entière.** En PHP, l'offre de `play_unit` est faite d'un candidat par Unit de
 //! la main (`candidates()`), gardé quand `refusal()` rend `null` ; et une réponse absente de l'offre est jugée par ce
@@ -185,6 +186,65 @@ pub(super) fn cost(state: &GameState, slug: &str, card_type: CardType, printed: 
     }
 
     Ok(printed)
+}
+
+/// `PlayRules::refusal()` pour `play_legend` (fiche 3.11) — 4.5 : une Legend FACE VISIBLE du Legends area jouée au
+/// field comme une Unit, jamais une à coût `null` (4.5.3), jamais une face cachée (5.7.4.1, ADR 0694 : son joueur ne
+/// peut pas la regarder, l'offre le dirait). Ses refus, dans l'ordre du PHP : l'arité, une carte qui n'est pas une
+/// Legend du Legends area du siège (ou qui y est un Gear équipé), une Legend face cachée, un coût `null`, un coût
+/// qui ne se paie pas en entier — **la Legend elle-même exclue des payeurs** (`$except`, fiche E8/1.5). Le coût est
+/// le imprimé seul : `PlayRules::legend()` ne passe ni par `ProgramCost` ni par `Gestures`, contrairement à une carte
+/// de la main. `Err` quand le lecteur des cartes ne sait pas décrire la Legend (le PHP lève).
+///
+/// Jugé sans l'offre entière comme une carte de la main : les candidats de `play_legend` sont les corps du Legends
+/// area (`PlayRules::candidates()`), gardés quand `refusal()` rend `null`, et `PlayRules` est la seule règle de ce
+/// genre — « dans l'offre » équivaut à « pas de refus ».
+pub(crate) fn legend_refusal(
+    state: &GameState,
+    seat: i64,
+    action: &LegalAction,
+) -> Result<Option<ActionVerdict>, NotPorted> {
+    let designates = action.designates();
+    if designates.len() != 1 {
+        // `Board::arity($action, 1)`.
+        return Ok(Some(ActionVerdict::refuse(
+            action.kind().rule(),
+            format!(
+                "`{}` designates 1 piece(s), not {}.",
+                action.kind().as_str(),
+                designates.len()
+            ),
+        )));
+    }
+    let owner = &state.seats[index(seat)];
+    let wanted = &designates[0];
+    let Some(legend) =
+        super::call_rules::legend(&owner.zones.legends, wanted).filter(|card| card.equipped_to.is_none())
+    else {
+        return Ok(Some(ActionVerdict::refuse(
+            "4.5",
+            format!("{wanted} is not a Legend of the Legends area of seat {seat}."),
+        )));
+    };
+    if !legend.face_up {
+        return Ok(Some(ActionVerdict::refuse(
+            "5.7.4.1",
+            format!(
+                "{wanted} is face down: a Legend is played to the field face up only, its player not knowing it (ADR 0694)."
+            ),
+        )));
+    }
+    let printed = characteristics(&legend.card)?;
+    let Some(printed_cost) = printed.cost else {
+        return Ok(Some(ActionVerdict::refuse(
+            "4.5.3",
+            format!("{wanted} has a null cost: it cannot be played to the field."),
+        )));
+    };
+
+    Payment::new(book()?)
+        .shortfall(owner, printed_cost, wanted, Some(wanted.as_str()))
+        .map_err(|why| NotPorted::new(format!("la Sell Tag d'une Legend que le lecteur refuse ({why})")))
 }
 
 /// `Board::card($owner, ZoneKind::Hand, $id)`.
