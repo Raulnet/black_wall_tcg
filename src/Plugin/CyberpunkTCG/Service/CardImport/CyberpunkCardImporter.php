@@ -23,7 +23,8 @@ use Doctrine\ORM\EntityManagerInterface;
  * The ban flag, the foil flag and the per-format legality tables are curated by hand and are never touched; the
  * source's `legalities` are a characteristic of the card (`CardCyberpunk::$legalities`, cyberpunk E4/3.1), derived and
  * rewritten like the cost. The image is the mirrored file when it is on disk, `null` otherwise: an import never
- * downloads, and a missing image never fails it.
+ * downloads, and a missing image never fails it. {@see attachImages()} points the rows at the images a mirror
+ * brought AFTER the import — the cards first, then their images (ADR 0881).
  *
  * **The characteristics include the card's AST facets** (`astKeywords`, `astGenres`, `astVerbs` — cyberpunk E2/5.1),
  * compiled from the corpus being imported by `CyberpunkCardFacets`: compared and rewritten like any other field, so a
@@ -42,9 +43,16 @@ final readonly class CyberpunkCardImporter
     ) {
     }
 
-    /** @param array<string, mixed> $corpus */
-    public function import(Game $game, array $corpus, bool $dryRun): CyberpunkCardImportReport
-    {
+    /**
+     * @param array<string, mixed> $corpus
+     * @param (callable(int): void)|null $onProgress called once per printing read, with their count, for the CLI
+     */
+    public function import(
+        Game $game,
+        array $corpus,
+        bool $dryRun,
+        ?callable $onProgress = null,
+    ): CyberpunkCardImportReport {
         $report = new CyberpunkCardImportReport($dryRun);
         $rows = self::rows($corpus, $this->facets->of($corpus));
         $wanted = [];
@@ -65,6 +73,9 @@ final readonly class CyberpunkCardImporter
                 && !$dryRun && ++$pending % self::BATCH === 0) {
                 $this->entityManager->flush();
             }
+            if ($onProgress !== null) {
+                $onProgress(\count($rows));
+            }
         }
         if (!$dryRun) {
             $this->entityManager->flush();
@@ -73,6 +84,32 @@ final readonly class CyberpunkCardImporter
         $report->absent = array_values(array_diff(array_map('strval', array_keys($existing)), array_keys($rows)));
 
         return $report;
+    }
+
+    /**
+     * The images brought after the import: each printing's row pointed at its file, the report's counts following.
+     *
+     * @param array<string, string> $files printing id => the file now on disk
+     */
+    public function attachImages(Game $game, array $files, CyberpunkCardImportReport $report): void
+    {
+        if ($files === []) {
+            return;
+        }
+        foreach ($this->existing($game) as $printing => $card) {
+            $file = $files[$printing] ?? null;
+            if ($file === null) {
+                continue;
+            }
+            $card->setImgUrl(CyberpunkCardImages::webPath($file));
+            $language = (string) $card->getLanguage();
+            $report->imagesLocal[$language] = ($report->imagesLocal[$language] ?? 0) + 1;
+            $report->imagesMissing[$language] = array_values(
+                array_diff($report->imagesMissing[$language] ?? [], [$printing]),
+            );
+        }
+        ksort($report->imagesLocal);
+        $this->entityManager->flush();
     }
 
     /** Creates or updates one row; true when something is to be written. */

@@ -9,6 +9,7 @@ use App\Plugin\CyberpunkTCG\CyberpunkGame;
 /**
  * The mirrored images: one file per printing, `{printing id}.{extension}`, under
  * `public/images/game/cyberpunk_tcg/cards/` — gitignored (`/public/images/game/*\/cards/`), never in the corpus.
+ * An empty file is not an image: {@see has()} does not count it, so the next import asks for it again.
  */
 final readonly class CyberpunkCardImages
 {
@@ -35,16 +36,30 @@ final readonly class CyberpunkCardImages
 
     public function has(string $file): bool
     {
-        return is_file($this->path($file));
+        $path = $this->path($file);
+
+        return is_file($path) && filesize($path) > 0;
     }
 
+    /**
+     * Written whole or not at all: the bytes go to a `.part` beside the file, then take its name — an interrupted or
+     * short write never leaves a truncated image that {@see has()} would take for a mirrored one.
+     *
+     * @throws CyberpunkCardImageUnwritable when the folder cannot be created or the file cannot be written
+     */
     public function write(string $file, string $bytes): void
     {
-        $directory = \dirname($this->path($file));
-        if (!is_dir($directory) && !mkdir($directory, 0o775, true) && !is_dir($directory)) {
-            throw new \RuntimeException(\sprintf('Impossible de créer « %s ».', $directory));
+        $path = $this->path($file);
+        $directory = \dirname($path);
+        if (!is_dir($directory) && !@mkdir($directory, 0o775, true) && !is_dir($directory)) {
+            throw new CyberpunkCardImageUnwritable(\sprintf('Impossible de créer « %s ».', $directory));
         }
-        file_put_contents($this->path($file), $bytes);
+        $part = $path . '.part';
+        if (@file_put_contents($part, $bytes) !== \strlen($bytes) || !@rename($part, $path)) {
+            @unlink($part);
+
+            throw new CyberpunkCardImageUnwritable(\sprintf('Impossible d\'écrire « %s ».', $path));
+        }
     }
 
     private function path(string $file): string

@@ -15,32 +15,47 @@ namespace App\Plugin\CyberpunkTCG\Service\CardImport;
  * on — unless the source REFUSES, which stops everything ({@see CyberpunkCardListUnavailable::$refused}).
  *
  * **The cache answers by default** (ADR 0506): {@see harvest()} asks the source only when the cache holds no page or
- * when it is told to refresh, and a refresh overwrites the cache. A replay names every image not on disk with the
- * only way to get it — a refresh, since the URLs the cache holds have expired.
+ * when it is told to refresh, and a refresh overwrites the cache — and every image already on disk (ADR 0881). A
+ * replay downloads nothing, the URLs the cache holds having expired: {@see mirror()} is what brings the missing
+ * images of a corpus, by asking the source's pages again for their URLs and writing no cache.
  */
 final readonly class CyberpunkCardHarvester
 {
-    public const REFRESH_HINT = 'absente du disque ; les URL du cache ont expiré : `--refresh` refait la récolte';
+    public const REFRESH_HINT = 'absente du disque ; les URL du cache ont expiré : l\'import la redemande à la source';
 
     public function __construct(private CyberpunkCardListClient $client, private CyberpunkCardImages $images)
     {
     }
 
     /**
-     * The cache when it has pages and no refresh is asked — zero request —, the source otherwise.
+     * The cache when it has pages and no refresh is asked — zero request —, the source otherwise. A refresh overwrites
+     * the images already on disk.
      *
      * @param int $pauseMs between two requests, page or image — 0 only in a test
+     * @param (\Closure(): void)|null $onImage called after each image request, downloaded or failed
      */
-    public function harvest(CyberpunkCardListCache $cache, bool $refresh, int $pauseMs): CyberpunkHarvest
-    {
-        return !$refresh && $cache->hasPages() ? $this->replay($cache) : $this->fetch($cache, $pauseMs);
+    public function harvest(
+        CyberpunkCardListCache $cache,
+        bool $refresh,
+        int $pauseMs,
+        ?\Closure $onImage = null,
+    ): CyberpunkHarvest {
+        return !$refresh && $cache->hasPages()
+            ? $this->replay($cache)
+            : $this->fetch($cache, $pauseMs, $refresh, $onImage);
     }
 
     /**
      * @param int $pauseMs between two requests, page or image — 0 only in a test
+     * @param bool $overwrite ask again for the images already on disk and overwrite them
+     * @param (\Closure(): void)|null $onImage called after each image request, downloaded or failed
      */
-    public function fetch(CyberpunkCardListCache $cache, int $pauseMs): CyberpunkHarvest
-    {
+    public function fetch(
+        CyberpunkCardListCache $cache,
+        int $pauseMs,
+        bool $overwrite = false,
+        ?\Closure $onImage = null,
+    ): CyberpunkHarvest {
         $harvest = new CyberpunkHarvest();
         $offset = 0;
         $written = [];
@@ -49,11 +64,55 @@ final readonly class CyberpunkCardHarvester
             $page = CyberpunkCardListCache::decode($body, \sprintf('page %d', $offset));
             $written[] = $cache->write($offset, $body);
             $harvest->pages[] = $page;
-            $this->downloadImages($page, $harvest, $pauseMs);
+            foreach (self::printings($page) as $printing) {
+                $url = self::url($printing);
+                $file = CyberpunkCardImages::fileName((string) $printing['id'], $url);
+                if (!$overwrite && $this->images->has($file)) {
+                    ++$harvest->imagesPresent;
+
+                    continue;
+                }
+                $this->download($file, $url, $harvest, $pauseMs, $onImage);
+            }
             $offset += \count($page['items']);
             usleep($pauseMs * 1000);
         } while ($page['items'] !== [] && $offset < $page['total']);
         $cache->keepOnly($written);
+
+        return $harvest;
+    }
+
+    /**
+     * The images a corpus names and the disk does not hold: the source's pages asked again, page by page, for the
+     * signed URL of each — no cache written, no corpus touched —, and it stops asking once every one was met.
+     *
+     * @param array<string, string> $wanted printing id => the file its corpus names
+     * @param int $pauseMs between two requests, page or image — 0 only in a test
+     * @param (\Closure(): void)|null $onImage called after each image request, downloaded or failed
+     */
+    public function mirror(array $wanted, int $pauseMs, ?\Closure $onImage = null): CyberpunkHarvest
+    {
+        $harvest = new CyberpunkHarvest();
+        $offset = 0;
+        while ($wanted !== []) {
+            $page = CyberpunkCardListCache::decode($this->client->page($offset), \sprintf('page %d', $offset));
+            foreach (self::printings($page) as $printing) {
+                $file = $wanted[(string) $printing['id']] ?? null;
+                if ($file === null) {
+                    continue;
+                }
+                unset($wanted[(string) $printing['id']]);
+                $this->download($file, self::url($printing), $harvest, $pauseMs, $onImage);
+            }
+            $offset += \count($page['items']);
+            usleep($pauseMs * 1000);
+            if ($page['items'] === [] || $offset >= $page['total']) {
+                break;
+            }
+        }
+        foreach ($wanted as $file) {
+            $harvest->imagesFailed[$file] = 'absente de la liste de la source';
+        }
 
         return $harvest;
     }
@@ -65,8 +124,7 @@ final readonly class CyberpunkCardHarvester
         $harvest->fromCache = true;
         foreach ($harvest->pages as $page) {
             foreach (self::printings($page) as $printing) {
-                $url = \is_string($printing['image_url'] ?? null) ? $printing['image_url'] : null;
-                $file = CyberpunkCardImages::fileName((string) $printing['id'], $url);
+                $file = CyberpunkCardImages::fileName((string) $printing['id'], self::url($printing));
                 if ($this->images->has($file)) {
                     ++$harvest->imagesPresent;
                 } else {
@@ -78,33 +136,38 @@ final readonly class CyberpunkCardHarvester
         return $harvest;
     }
 
-    /** @param array<string, mixed> $page */
-    private function downloadImages(array $page, CyberpunkHarvest $harvest, int $pauseMs): void
-    {
-        foreach (self::printings($page) as $printing) {
-            $url = \is_string($printing['image_url'] ?? null) ? $printing['image_url'] : null;
-            $file = CyberpunkCardImages::fileName((string) $printing['id'], $url);
-            if ($this->images->has($file)) {
-                ++$harvest->imagesPresent;
+    /** One image asked from its signed URL and written over whatever the disk held under that name. */
+    private function download(
+        string $file,
+        ?string $url,
+        CyberpunkHarvest $harvest,
+        int $pauseMs,
+        ?\Closure $onImage,
+    ): void {
+        if ($url === null) {
+            $harvest->imagesFailed[$file] = 'aucune URL';
 
-                continue;
-            }
-            if ($url === null) {
-                $harvest->imagesFailed[$file] = 'aucune URL';
-
-                continue;
-            }
-            try {
-                $this->images->write($file, $this->client->image($url));
-                $harvest->imagesDownloaded[] = $file;
-            } catch (CyberpunkCardListUnavailable $unavailable) {
-                if ($unavailable->refused) {
-                    throw $unavailable;
-                }
-                $harvest->imagesFailed[$file] = $unavailable->getMessage();
-            }
-            usleep($pauseMs * 1000);
+            return;
         }
+        try {
+            $this->images->write($file, $this->client->image($url));
+            $harvest->imagesDownloaded[] = $file;
+        } catch (CyberpunkCardListUnavailable $unavailable) {
+            if ($unavailable->refused) {
+                throw $unavailable;
+            }
+            $harvest->imagesFailed[$file] = $unavailable->getMessage();
+        }
+        if ($onImage !== null) {
+            $onImage();
+        }
+        usleep($pauseMs * 1000);
+    }
+
+    /** @param array<string, mixed> $printing */
+    private static function url(array $printing): ?string
+    {
+        return \is_string($printing['image_url'] ?? null) ? $printing['image_url'] : null;
     }
 
     /**

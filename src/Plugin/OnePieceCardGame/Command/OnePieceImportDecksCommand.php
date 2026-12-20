@@ -23,6 +23,7 @@ use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
+use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
@@ -87,10 +88,18 @@ final class OnePieceImportDecksCommand extends Command
             return Command::FAILURE;
         }
 
+        // The lines of each list are held back while the bar runs, then printed under it in the order of the files.
+        $held = new BufferedOutput($output->getVerbosity(), $output->isDecorated(), $output->getFormatter());
+        $log = new SymfonyStyle($input, $held);
         $rows = [];
         $names = [];
-        foreach ($files as $file) {
-            $rows[] = $this->importFile($io, $file, $game, $dryRun, $names);
+        try {
+            foreach ($io->progressIterate($files) as $file) {
+                $rows[] = $this->importFile($log, $file, $game, $dryRun, $names);
+            }
+        } finally {
+            // Also when a list throws: what the earlier ones said is not lost under a half-drawn bar.
+            $output->write($held->fetch(), false, OutputInterface::OUTPUT_RAW);
         }
         if ($dryRun) {
             $this->entityManager->clear();

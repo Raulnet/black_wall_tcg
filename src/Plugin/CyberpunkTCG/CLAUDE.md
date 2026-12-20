@@ -9,8 +9,9 @@ Un `document/`, une commande d'import du règlement et son parseur, chargés par
 interfaces de plugin (`.agent/plugin.md`) ; son texte anglais est compilé hors ligne, et son moteur PHP (`Game/`) joue une partie
 de la mise en place à la victoire.
 
-- **Les cartes sont en base** : `make db` crée le jeu `cyberpunk_tcg` et importe, sans requête, le corpus suivi
-  `Cards/cards.json` par `cyberpunk:game:create` — ses Sets (`card_set.origin_id` = le code de la source), et **une
+- **Les cartes sont en base** : `make db` crée le jeu `cyberpunk_tcg` et importe le corpus suivi
+  `Cards/cards.json` par `cyberpunk:game:create`, qui télécharge ensuite les images absentes du disque, sous une barre
+  de progression, et ne fait aucune requête quand il n'en manque aucune ou sous `--no-images` (ADR 0881) — ses Sets (`card_set.origin_id` = le code de la source), et **une
   ligne `card` par impression** (`Entity/CardCyberpunk`, table `card_cyberpunk`), chaque langue gardée (ADR 0502) ;
   les mots-clefs d'une carte sont tous les termes entre accolades de son texte anglais (ADR 0503, ADR 0504).
 - **`Card::$originId` est le code du Set et le numéro de collection de l'impression**
@@ -28,9 +29,9 @@ de la mise en place à la victoire.
   `cyberpunk_rules_markup()` — [la fiche](../../../docs/tasks/cyberpunk/E1-corpus/1.4-la-fiche-detail-cyberpunk-suit-son-guide-de-design.md).
 - **Le corpus vient d'une API tierce** (netdeck.gg), dont les réponses sont gardées telles quelles dans un cache
   ignoré (`var/cyberpunk/cardlist-cache/*.json`) : `cyberpunk:cards:fetch` le relit sans requête et réécrit le
-  corpus à l'octet ; `--refresh` (là ou sur `cyberpunk:cards:import`) interroge la source, écrase le cache et
-  télécharge les images manquantes, signées cinq minutes, dans `public/images/game/cyberpunk_tcg/cards/` (ignoré par
-  git) (ADR 0506) — [la fiche](../../../docs/tasks/cyberpunk/E1-corpus/1.1-le-corpus-cyberpunk-ses-sets-et-ses-images.md).
+  corpus à l'octet ; `--refresh` (là, sur `cyberpunk:cards:import` ou sur `cyberpunk:game:create`) interroge la
+  source, écrase le cache et retélécharge chaque image, signée cinq minutes, par-dessus celle du disque, dans
+  `public/images/game/cyberpunk_tcg/cards/` (ignoré par git) (ADR 0506, ADR 0881) — [la fiche](../../../docs/tasks/cyberpunk/E1-corpus/1.1-le-corpus-cyberpunk-ses-sets-et-ses-images.md).
 - **Le texte anglais des cartes est recensé** : `cyberpunk:ast:census` compte ses formes famille par
   famille, publie le résidu mot pour mot et rapproche chaque terme entre accolades et chaque verbe du règlement, lu et
   jamais écrit à la main ; sa sortie est `document/ast/census.md` — [la
@@ -116,12 +117,14 @@ de la mise en place à la victoire.
 - **Son paiement est porté en Rust**, une fonction pure qu'appellent `play_unit`, `play_gear` et `call_legend`, prouvée sur chaque paiement des
   parties : `make cyberpunk-rust-pay-check` — [la fiche](../../../docs/tasks/cyberpunk/E11-moteur-rust/2.4-le-paiement.md#livree).
 - **Sa mise en place, le début du tour, le Roll In, la vente d'une carte, une Unit ou un Gear joués, l'appel d'une
-  Legend, la déclaration d'une attaque et le passage du tour sont portés en Rust** : jets, mélanges, mulligans, Legends
+  Legend, une Legend jouée au field, la déclaration d'une attaque et le passage du tour sont portés en Rust** : jets, mélanges, mulligans, Legends
   dépensées, la Start Phase sans ses effets, `roll_in` et `roll_gig` (sauf un jet qu'une carte en jeu entend),
   `sell_for_turn`, `play_unit` payé par son coût imprimé (sauf un `{Play}`, un évènement qu'une carte en jeu entend ou
   un coût qu'un effet change), `play_gear` équipé à son porteur (mêmes exceptions, et une ligne héritée non exécutée),
   `call_legend` payé 1 €$ (sauf un `{Call}`, une Legend payeuse qu'une carte entend ou un appel qu'un effet rendrait
-  gratuit), `play_program` jugé et ses refus servis (un Program accepté reste `501` : son texte attend les effets),
+  gratuit), `play_legend` et `go_solo` joués au field avec leurs Gears équipés et leur coût payé (sauf un `{Play}`, un
+  évènement `play` ou une Legend dépensée qu'une carte entend, ou un coût `go_solo` que le rival ou un effet à durée
+  changerait), `play_program` jugé et ses refus servis (un Program accepté reste `501` : son texte attend les effets),
   `attack` déclaré et la React Step ouverte par `open_react_step` (sauf un `{ATTACK}`, une dépense ou un évènement
   qu'une carte entend, ou une permission d'attaquer que ce port ne lit pas), `pass_turn` et son obligation d'attaquer,
   `lose_lag`, `reset_turn_actions`, `begin_overtime`, `begin_turn`, servis par l'arbitre
@@ -132,7 +135,8 @@ de la mise en place à la victoire.
   [3.7](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.7-jouer-une-unit.md#livree),
   [3.8](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.8-jouer-un-gear.md#livree),
   [3.9](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.9-jouer-un-program.md#livree),
-  [3.10](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.10-appeler-une-legend.md#livree) et
+  [3.10](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.10-appeler-une-legend.md#livree),
+  [3.11](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.11-une-legend-au-field.md#livree) et
   [3.12](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.12-attaquer.md#livree).
 - **Le moteur lit un deck sans base** : le port du corpus imprimé servi par `Cards/cards.json`, une liste lue en trois
   Legends et un main deck tenus à 7.3, et l'état d'origine d'une partie — [le deck d'une

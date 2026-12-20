@@ -26,7 +26,7 @@
 //! nœud n'est pas un mot-clef (`keywords.N`, que `useCost()` ne lit jamais comme une instruction). Il ne sert
 //! jamais un coût faux.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::LazyLock;
 
 use serde_json::Value;
@@ -143,17 +143,33 @@ pub(super) fn cost(state: &GameState, seat: i64, legend: &str, printed: i64) -> 
 
 /// `GoSoloRules::printsGoSolo()` et `PlayACard::soloed()` lisent la même ligne : la ligne `keyword` de la carte dont
 /// les mot-clefs portent `go_solo`, son index et la place du mot-clef dans les siens (`keywords.N`, contrat 1.10) —
-/// `None` quand la carte ne l'imprime pas, `Err` quand l'export ne se lit pas.
+/// `None` quand la carte ne l'imprime pas, `Err` quand l'export ne se lit pas ou que la carte y est absente.
 pub(super) fn go_solo_line(slug: &str) -> Result<Option<(i64, i64)>, NotPorted> {
-    let document: Value = serde_json::from_str(TRACKED).map_err(|error| {
-        NotPorted::new(format!(
-            "le jeu quand l'export suivi des cartes ne se lit pas ({error})"
-        ))
-    })?;
+    match &*GO_SOLO_LINES {
+        Ok(lines) => match lines.get(slug) {
+            Some(line) => Ok(*line),
+            None => Err(NotPorted::new(format!("la carte `{slug}`, absente du corpus suivi"))),
+        },
+        Err(why) => Err(NotPorted::new(why.clone())),
+    }
+}
+
+/// Le relevé de [`go_solo_line`] : chaque slug de l'export suivi, sa ligne {Go Solo} — l'index de la ligne `keyword`
+/// et la place du mot-clef dans les siens —, ou `None` quand la carte ne l'imprime pas.
+type GoSoloLines = BTreeMap<String, Option<(i64, i64)>>;
+
+/// Relevé une fois par processus, comme `GO_SOLO_TOLLS` (review 3.11) ; `Err` quand l'export suivi ne se lit pas.
+static GO_SOLO_LINES: LazyLock<Result<GoSoloLines, String>> = LazyLock::new(|| go_solo_lines(TRACKED));
+
+fn go_solo_lines(json: &str) -> Result<GoSoloLines, String> {
+    let document: Value = serde_json::from_str(json)
+        .map_err(|error| format!("le jeu quand l'export suivi des cartes ne se lit pas ({error})"))?;
+    let mut found = BTreeMap::new();
     for card in document["cards"].as_array().into_iter().flatten() {
-        if card["printed"]["slug"].as_str() != Some(slug) {
+        let Some(slug) = card["printed"]["slug"].as_str() else {
             continue;
-        }
+        };
+        let mut printed = None;
         for line in card["ast"]["lines"].as_array().into_iter().flatten() {
             if line["genre"] != "keyword" {
                 continue;
@@ -164,14 +180,14 @@ pub(super) fn go_solo_line(slug: &str) -> Result<Option<(i64, i64)>, NotPorted> 
                 .flatten()
                 .position(|keyword| keyword == "go_solo")
             {
-                return Ok(Some((line["index"].as_i64().unwrap_or_default(), at as i64)));
+                printed = Some((line["index"].as_i64().unwrap_or_default(), at as i64));
+                break;
             }
         }
-
-        return Ok(None);
+        found.insert(slug.to_owned(), printed);
     }
 
-    Err(NotPorted::new(format!("la carte `{slug}`, absente du corpus suivi")))
+    Ok(found)
 }
 
 /// Relève les cartes de l'export qui impriment une ligne persistante dont une instruction `use` porte le mot-clef

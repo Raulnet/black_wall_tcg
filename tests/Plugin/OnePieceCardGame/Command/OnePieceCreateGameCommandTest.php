@@ -28,7 +28,7 @@ use Symfony\Component\HttpClient\Response\MockResponse;
 
 /**
  * `onepiece:game:create` on the test database (one-piece E1/4.2): the `game` row created or found, the six cards of
- * the 1.2 fixture imported, and no image requested unless `--with-images` asks. A {@see MockHttpClient} records every
+ * the 1.2 fixture imported, the missing images downloaded unless `--no-images` asks for none (ADR 0881). A {@see MockHttpClient} records every
  * request, a {@see MockClock} sleeps by advancing, and a temporary project directory stands for `public/`. Every test
  * runs inside a transaction `tearDown()` rolls back: `make db-test` loads no One Piece row (⚖️ E1-8).
  */
@@ -93,13 +93,13 @@ final class OnePieceCreateGameCommandTest extends KernelTestCase
 
     public function test_it_creates_the_game_and_imports_the_corpus_without_a_single_request(): void
     {
-        $tester = $this->create([]);
+        $tester = $this->create(['--no-images' => true]);
 
         self::assertSame(Command::SUCCESS, $tester->getStatusCode(), $tester->getDisplay());
         $game = $this->game();
         self::assertSame(OnePieceGame::NAME, $game->getName());
         self::assertCount(self::CARDS, $this->cards($game));
-        self::assertSame([], $this->requests(), 'no image requested by default');
+        self::assertSame([], $this->requests(), 'no image requested under --no-images');
         foreach ($this->cards($game) as $card) {
             self::assertStringStartsWith('https://fr.onepiece-cardgame.com/', (string) $card->getImgUrl());
         }
@@ -107,16 +107,16 @@ final class OnePieceCreateGameCommandTest extends KernelTestCase
         self::assertStringContainsString('créé, id', $display);
         self::assertMatchesRegularExpression('/622116\s+OP-16\s+10\s+0\s+0\s+0\s+0\s+0\s+0\s+10/u', $display);
         self::assertStringContainsString('0 locale(s) sur 10', $display);
-        self::assertStringContainsString('make onepiece-cards-import', $display);
+        self::assertStringContainsString('sans --no-images', $display);
     }
 
     public function test_a_second_run_finds_the_game_and_writes_nothing(): void
     {
-        $this->create([]);
+        $this->create(['--no-images' => true]);
         $id = $this->game()->getId();
         $this->flushed = ['insertions' => 0, 'updates' => 0];
 
-        $tester = $this->create([]);
+        $tester = $this->create(['--no-images' => true]);
 
         self::assertSame(Command::SUCCESS, $tester->getStatusCode());
         self::assertStringContainsString(\sprintf('retrouvé, id %d', $id), $tester->getDisplay());
@@ -130,7 +130,7 @@ final class OnePieceCreateGameCommandTest extends KernelTestCase
         self::assertSame(Command::SUCCESS, $this->rules()->getStatusCode());
         $id = $this->game()->getId();
 
-        $tester = $this->create([]);
+        $tester = $this->create(['--no-images' => true]);
 
         self::assertSame(Command::SUCCESS, $tester->getStatusCode());
         self::assertSame(1, $this->rowsOfTheGame());
@@ -140,7 +140,7 @@ final class OnePieceCreateGameCommandTest extends KernelTestCase
 
     public function test_the_rules_import_finds_the_game_this_command_created(): void
     {
-        $this->create([]);
+        $this->create(['--no-images' => true]);
         $id = $this->game()->getId();
 
         $rules = $this->rules();
@@ -156,7 +156,7 @@ final class OnePieceCreateGameCommandTest extends KernelTestCase
         mkdir($this->project . self::MIRROR, 0o775, true);
         file_put_contents($this->project . self::MIRROR . '/OP16-019.webp', self::webp());
 
-        $tester = $this->create([]);
+        $tester = $this->create(['--no-images' => true]);
 
         self::assertSame(Command::SUCCESS, $tester->getStatusCode(), $tester->getDisplay());
         self::assertSame([], $this->requests());
@@ -166,14 +166,15 @@ final class OnePieceCreateGameCommandTest extends KernelTestCase
         self::assertStringContainsString('1 locale(s) sur 10 ; les 9 autre(s)', $tester->getDisplay());
     }
 
-    public function test_with_images_downloads_and_limit_images_caps_it(): void
+    public function test_the_missing_images_are_downloaded_by_default_and_limit_images_caps_it(): void
     {
-        $limited = $this->create(['--with-images' => true, '--limit-images' => '2']);
+        $limited = $this->create(['--limit-images' => '2']);
         self::assertSame(Command::SUCCESS, $limited->getStatusCode(), $limited->getDisplay());
         self::assertCount(2, $this->requests());
+        self::assertStringContainsString('Images : 2 à télécharger', $limited->getDisplay());
 
         $this->requests = [];
-        $all = $this->create(['--with-images' => true]);
+        $all = $this->create([]);
 
         self::assertSame(Command::SUCCESS, $all->getStatusCode());
         self::assertCount(8, $this->requests(), 'the two already mirrored are not requested again');
@@ -181,20 +182,39 @@ final class OnePieceCreateGameCommandTest extends KernelTestCase
             self::assertStringStartsWith('/images/game/one_piece/cards/', (string) $card->getImgUrl());
         }
         self::assertStringContainsString('10 locale(s) sur 10', $all->getDisplay());
+
+        $this->requests = [];
+        $again = $this->create([]);
+        self::assertSame([], $this->requests(), 'a second run requests nothing');
+        self::assertStringNotContainsString('à télécharger', $again->getDisplay());
     }
 
-    public function test_limit_images_without_with_images_is_refused(): void
+    public function test_refresh_requests_again_the_images_already_mirrored(): void
     {
-        $tester = $this->create(['--limit-images' => '5']);
+        $this->create([]);
+        $this->requests = [];
 
-        self::assertSame(Command::FAILURE, $tester->getStatusCode());
-        self::assertStringContainsString('--with-images', $tester->getDisplay());
-        self::assertSame(0, $this->rowsOfTheGame());
+        $tester = $this->create(['--refresh' => true]);
+
+        self::assertSame(Command::SUCCESS, $tester->getStatusCode(), $tester->getDisplay());
+        self::assertCount(self::CARDS, $this->requests());
+        self::assertStringContainsString('celles du disque sont écrasées', $tester->getDisplay());
+    }
+
+    public function test_no_images_refuses_limit_images_and_refresh(): void
+    {
+        foreach ([['--limit-images' => '5'], ['--refresh' => true]] as $option) {
+            $tester = $this->create(['--no-images' => true, ...$option]);
+
+            self::assertSame(Command::FAILURE, $tester->getStatusCode());
+            self::assertStringContainsString('--no-images', $tester->getDisplay());
+            self::assertSame(0, $this->rowsOfTheGame());
+        }
     }
 
     public function test_dry_run_creates_nothing_writes_nothing_and_requests_nothing(): void
     {
-        $tester = $this->create(['--dry-run' => true, '--with-images' => true]);
+        $tester = $this->create(['--dry-run' => true]);
 
         self::assertSame(Command::SUCCESS, $tester->getStatusCode(), $tester->getDisplay());
         self::assertStringContainsString('serait créé', $tester->getDisplay());
@@ -206,13 +226,13 @@ final class OnePieceCreateGameCommandTest extends KernelTestCase
 
     public function test_a_ban_set_by_hand_survives_a_second_run(): void
     {
-        $this->create([]);
+        $this->create(['--no-images' => true]);
         $card = $this->card('OP16-034');
         $card->setBanned(true);
         $this->entityManager->flush();
         $this->entityManager->clear();
 
-        $this->create([]);
+        $this->create(['--no-images' => true]);
 
         self::assertTrue($this->card('OP16-034')->isBanned());
     }

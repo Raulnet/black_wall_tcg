@@ -9,17 +9,31 @@ use App\Plugin\CyberpunkTCG\CyberpunkGame;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * The tracked corpus read, imported and reported — what `cyberpunk:game:create` and `cyberpunk:cards:import` share,
- * so neither reads a card on its own.
+ * The tracked corpus read, imported, its missing images brought and attached to their rows, then reported — what
+ * `cyberpunk:game:create` and `cyberpunk:cards:import` share, so neither reads a card on its own. A progress bar
+ * follows the printings, one step each.
  */
 final readonly class CyberpunkCorpusImport
 {
-    public function __construct(private string $projectDir, private CyberpunkCardImporter $importer)
-    {
+    public function __construct(
+        private string $projectDir,
+        private CyberpunkCardImporter $importer,
+        private CyberpunkImageMirror $mirror,
+    ) {
     }
 
-    public function run(SymfonyStyle $io, Game $game, ?string $corpusPath, bool $dryRun): CyberpunkCardImportReport
-    {
+    /**
+     * @param int|null $imagesPauseMs null: no image is asked for (`--no-images`); otherwise the images the disk does
+     *                                not hold are downloaded AFTER the cards are imported, this many ms between two
+     *                                requests, and each row is then pointed at its image
+     */
+    public function run(
+        SymfonyStyle $io,
+        Game $game,
+        ?string $corpusPath,
+        bool $dryRun,
+        ?int $imagesPauseMs = null,
+    ): CyberpunkCardImportReport {
         $path = $corpusPath ?? CyberpunkGame::CORPUS_PATH;
         $path = str_starts_with($path, '/') ? $path : $this->projectDir . '/' . $path;
         if (!is_file($path)) {
@@ -30,7 +44,28 @@ final readonly class CyberpunkCorpusImport
             throw new \InvalidArgumentException(\sprintf('%s n\'est pas un corpus.', $path));
         }
         /** @var array<string, mixed> $corpus */
-        $report = $this->importer->import($game, $corpus, $dryRun);
+        $started = false;
+        try {
+            $report = $this->importer->import(
+                $game,
+                $corpus,
+                $dryRun,
+                static function (int $total) use ($io, &$started): void {
+                    if (!$started) {
+                        $io->progressStart($total);
+                        $started = true;
+                    }
+                    $io->progressAdvance();
+                },
+            );
+        } finally {
+            if ($started) {
+                $io->progressFinish();
+            }
+        }
+        if ($imagesPauseMs !== null) {
+            $this->importer->attachImages($game, $this->mirror->run($io, $corpus, $imagesPauseMs, $dryRun), $report);
+        }
         $this->report($io, $report);
 
         return $report;
@@ -70,7 +105,7 @@ final readonly class CyberpunkCorpusImport
                 \count($report->imagesMissing[$language] ?? []),
                 ($report->imagesMissing[$language] ?? []) === []
                     ? '.'
-                    : ' — les URL du cache ont expiré : `cyberpunk:cards:import --refresh` refait la récolte.',
+                    : ' — l\'import relancé sans --no-images les redemande à la source.',
             ));
         }
     }

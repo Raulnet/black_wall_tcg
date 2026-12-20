@@ -183,12 +183,12 @@ final class OnePieceImportCardsCommandTest extends KernelTestCase
         );
     }
 
-    public function test_force_requests_again_the_images_already_mirrored(): void
+    public function test_refresh_requests_again_the_images_already_mirrored(): void
     {
         $this->import([]);
         $this->requests = [];
 
-        $tester = $this->import(['--force' => true]);
+        $tester = $this->import(['--refresh' => true]);
 
         self::assertSame(Command::SUCCESS, $tester->getStatusCode());
         self::assertCount(10, $this->requests());

@@ -104,6 +104,24 @@ final class CyberpunkCardImporterTest extends KernelTestCase
         self::assertSame(['fr' => 1], $report->imagesLocal);
     }
 
+    public function test_an_image_brought_after_the_import_is_attached_to_its_row(): void
+    {
+        $report = $this->importer->import($this->game, $this->corpus(), false);
+        (new CyberpunkCardImages($this->directory))->write(self::V_STREETKID . '.webp', 'webp');
+
+        $this->importer->attachImages($this->game, [self::V_STREETKID => self::V_STREETKID . '.webp'], $report);
+        $this->entityManager->clear();
+
+        self::assertSame(
+            '/images/game/cyberpunk_tcg/cards/' . self::V_STREETKID . '.webp',
+            $this->card(self::V_STREETKID)->getImgUrl(),
+        );
+        self::assertSame(['en' => 2, 'fr' => 1], array_map('count', $report->imagesMissing));
+        self::assertSame(['en' => 1, 'fr' => 1], $report->imagesLocal);
+        $second = $this->importer->import($this->game, $this->corpus(), false);
+        self::assertSame([], $second->updated, 'the next import finds the row already pointed at its image');
+    }
+
     public function test_every_printing_carries_its_cards_ast_facets_and_a_lost_facet_goes(): void
     {
         $this->importer->import($this->game, $this->corpus(), false);

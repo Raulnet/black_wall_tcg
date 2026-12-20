@@ -26,8 +26,12 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * `card.set.value` (originId = value.id, name = value.label) found in the corpus, linked
  * to that Game. Finally it imports the cards themselves through `RiftboundCardImporter`,
  * which also creates the unique `Domain` and `Classification` vocabulary rows and mirrors
- * the card artwork into `public/images/game/riftbound/cards` (use `--skip-images` to keep
- * the remote CDN urls instead).
+ * the card artwork into `public/images/game/riftbound/cards`.
+ *
+ * **The images follow the rule every game's card import follows** (ADR 0881): the ones missing
+ * on disk are downloaded, `--refresh` downloads again and overwrites the ones already there,
+ * and `--no-images` (its older name `--skip-images` still answers) asks for none and keeps the
+ * remote CDN urls.
  *
  * Idempotent: re-running does not create duplicate Game/CardSet/Card/vocabulary rows —
  * existing ones are updated in place, and already downloaded images are not fetched again.
@@ -49,17 +53,24 @@ final class RiftboundCreateGameCommand extends Command
     protected function configure(): void
     {
         $this->addOption(
-            'skip-images',
+            'no-images',
             null,
             InputOption::VALUE_NONE,
             'Import cards without mirroring their artwork (keeps the remote CDN url)',
+        );
+        $this->addOption('skip-images', null, InputOption::VALUE_NONE, 'The older name of --no-images');
+        $this->addOption(
+            'refresh',
+            null,
+            InputOption::VALUE_NONE,
+            'Download again the images already on disk and overwrite them',
         );
         $this->addOption(
             'image-width',
             null,
             InputOption::VALUE_REQUIRED,
             'Width in pixels asked from the image CDN, 0 for the printed original. '
-                . 'Images already on disk are kept as-is: empty the folder to resize them.',
+                . 'Images already on disk are kept as-is: --refresh resizes them.',
             RiftboundCardImageDownloader::DEFAULT_WIDTH,
         );
     }
@@ -78,6 +89,15 @@ final class RiftboundCreateGameCommand extends Command
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $io = new SymfonyStyle($input, $output);
+
+        // Judged before the first write: a refused pair of options leaves no Game and no CardSet behind.
+        $withImages = !$input->getOption('no-images') && !$input->getOption('skip-images');
+        $refresh = (bool) $input->getOption('refresh');
+        if ($refresh && !$withImages) {
+            $io->error('--refresh downloads every image again, --no-images asks for none: one or the other.');
+
+            return Command::FAILURE;
+        }
 
         $cards = $this->loadCards($io);
         if ($cards === null) {
@@ -99,12 +119,12 @@ final class RiftboundCreateGameCommand extends Command
             count($sets),
         ));
 
-        $withImages = !$input->getOption('skip-images');
         $imageWidth = max(0, (int) $input->getOption('image-width'));
         if ($withImages) {
             $io->writeln(sprintf(
-                'Mirroring card images into <info>public%s</info> (missing ones only, width: %s).',
+                'Mirroring card images into <info>public%s</info> (%s, width: %s).',
                 self::IMAGES_PATH,
+                $refresh ? 'every one, overwriting' : 'missing ones only',
                 $imageWidth > 0 ? $imageWidth . 'px' : 'printed original',
             ));
         }
@@ -117,6 +137,7 @@ final class RiftboundCreateGameCommand extends Command
             $withImages,
             $imageWidth,
             static fn () => $io->progressAdvance(),
+            $refresh,
         );
         $io->progressFinish();
 

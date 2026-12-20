@@ -224,15 +224,18 @@ pub(super) fn may_hear_an_attack(after: &GameState, player: i64) -> Option<Strin
 }
 
 /// Fiche 3.12 : la carte de l'état d'après qui pourrait entendre que l'attaquant `attacker` du siège `player` est
-/// dépensé pour attaquer (`Triggering::spent([$attacker])`, 9.4), `None` quand aucune — l'attaquant lui-même s'il
-/// imprime « When this Unit is spent », un Gear qui lui est équipé s'il imprime « When this Unit or Legend is
-/// spent », et toute autre carte relevée, les cibles équipées seulement si l'attaquant porte un Gear.
+/// dépensé pour attaquer (`Triggering::spent([$attacker])`, 9.4) — la lecture partagée [`may_hear_a_unit_spent`].
 pub(super) fn may_hear_an_attacker_spent(after: &GameState, player: i64, attacker: &str) -> Option<String> {
     may_hear_a_unit_spent(after, player, attacker)
 }
 
-/// Fiche 3.13 : la même lecture pour l'Unit bloquante dépensée (`Triggering::spent([$unit])`,
-/// `Block::consequence()`), l'évènement `spend` étant le même (10.16.3).
+/// La carte de l'état d'après qui pourrait entendre que la pièce `unit` du siège `player`, trouvée au field, vient
+/// d'être dépensée (`Triggering::spent([$unit])`), `None` quand aucune : elle-même si elle imprime « When this Unit
+/// is spent », un Gear qui lui est équipé s'il imprime « When this Unit or Legend is spent », et toute autre carte
+/// relevée, les cibles équipées seulement si `unit` porte un Gear. Une Legend du field est aussi une Unit (4.2.1,
+/// ADR 0802, `EventMatch::typed()`) : un payeur au field rencontre cette lecture (fiche 3.11, review), comme un
+/// attaquant (fiche 3.12) et l'Unit bloquante dépensée (fiche 3.13, `Block::consequence()`) — l'évènement `spend`
+/// étant le même (10.16.3). Prudente sur la cible : ni ses tags ni sa couleur n'écartent une carte relevée.
 pub(super) fn may_hear_a_unit_spent(after: &GameState, player: i64, unit: &str) -> Option<String> {
     let spending = &*SPENDING_A_UNIT;
     let seat = after.seats.iter().find(|one| one.seat == player)?;
@@ -419,7 +422,10 @@ pub(super) fn may_hear_a_play(
 /// l'entrée ne déplacent ni n'équipent une Legend : avant ou après, c'est la même lecture ; pour un Gear (3.8), celui
 /// qui vient d'être équipé à une Legend qui a payé en fait partie. Fiche 3.11 : les payeurs se lisent au Legends
 /// area COMME au field — la Legend qui a payé son propre {Go Solo} (FAQ A10) y est entrée, et `Triggering::spent()`
-/// la lit sur l'état d'après, où elle est au field. Partagé par les quatre.
+/// la lit sur l'état d'après, où elle est au field. Review 3.11 : au field, cette Legend est AUSSI une Unit (4.2.1,
+/// ADR 0802) — `EventMatch::typed()` rencontre alors une cible qui ne nomme que `unit`, qu'un déclencheur `spend`
+/// de ce genre entend en PHP ; sa lecture est celle de [`may_hear_a_unit_spent`], après la lecture `legend` (une
+/// Legend est une Legend partout). Partagé par les quatre.
 pub(super) fn may_hear_a_payment(after: &GameState, player: i64, paid: &[String]) -> Option<String> {
     let seat = after.seats.iter().find(|one| one.seat == player)?;
     // Fiche 3.11 : au Legends area comme au field (la Legend qui a payé son propre {Go Solo} y est entrée).
@@ -443,7 +449,15 @@ pub(super) fn may_hear_a_payment(after: &GameState, player: i64, paid: &[String]
             .chain(&seat.zones.field)
             .any(|one| one.equipped_to.as_deref() == Some(legend.as_str()))
     });
-    may_hear_a_spend(after, player, equipped)
+    // Une Legend est une Legend partout : la lecture `legend`, d'abord.
+    if let Some(listener) = may_hear_a_spend(after, player, equipped) {
+        return Some(listener);
+    }
+    // Review 3.11 : au field, une Legend est AUSSI une Unit (4.2.1, ADR 0802) — la lecture de
+    // [`may_hear_a_unit_spent`] pour chaque payeur qui y est trouvé ; au Legends area, une Legend n'est pas une Unit.
+    paid.iter()
+        .filter(|payer| seat.zones.field.iter().any(|one| one.id == **payer))
+        .find_map(|payer| may_hear_a_unit_spent(after, player, payer))
 }
 
 /// Fiche 3.7 : la carte de l'état qui pourrait entendre qu'une Legend du siège `player` est dépensée — `equipped` dit
@@ -691,5 +705,15 @@ mod tests {
         );
         let others = &spending.others;
         assert!(others.yours_in_play.is_empty() && others.anywhere.is_empty() && others.yours_anywhere.is_empty());
+        // Review 3.11 : un payeur trouvé au field (la Legend qui a payé son propre {Go Solo}) rencontre AUSSI cette
+        // lecture, `EventMatch::typed()` le lisant comme une Unit (4.2.1, ADR 0802). Aucun déclencheur `spend` du
+        // corpus ne nomme `unit` seul et ne pourrait entendre une Legend : Rita Wheeler (cible `this`, une Unit),
+        // les quatre Gears et Alt Cunningham nomment « Unit or Legend », déjà relevés par la lecture `legend`.
+        // Ces assertions épinglent le relevé : le jour où une carte imprime « When a friendly Unit is spent », elles
+        // cassent et rappellent de porter le cas.
+        let equipped = &spending.others_equipped;
+        assert!(
+            equipped.yours_in_play.is_empty() && equipped.anywhere.is_empty() && equipped.yours_anywhere.is_empty()
+        );
     }
 }

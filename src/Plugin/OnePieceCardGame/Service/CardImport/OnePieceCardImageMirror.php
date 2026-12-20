@@ -37,38 +37,41 @@ final readonly class OnePieceCardImageMirror
     }
 
     /**
-     * @param array<string, string> $images printing id => remote URL of its image, the import report's
+     * How many requests {@see mirror()} will send for these images: the ones not on disk (every one under `force`),
+     * capped by the limit — what the command announces before its progress bar (ADR 0881).
+     *
+     * @param array<string, string> $images printing id => remote URL of its image
      */
-    public function mirror(Game $game, array $images, OnePieceImageMirrorOptions $options): OnePieceImageMirrorReport
+    public function pending(array $images, OnePieceImageMirrorOptions $options): int
     {
+        $pending = 0;
+        foreach ($images as $number => $url) {
+            $pending += $options->force || !$this->isMirrored((string) $number, $url) ? 1 : 0;
+        }
+
+        return $options->limit === null ? $pending : min($pending, $options->limit);
+    }
+
+    /**
+     * @param array<string, string> $images printing id => remote URL of its image, the import report's
+     * @param (callable(int): void)|null $onProgress called once per image handled, with their count, for the CLI
+     */
+    public function mirror(
+        Game $game,
+        array $images,
+        OnePieceImageMirrorOptions $options,
+        ?callable $onProgress = null,
+    ): OnePieceImageMirrorReport {
         $report = new OnePieceImageMirrorReport($options->dryRun);
         $pending = 0;
         ksort($images, \SORT_STRING);
         foreach ($images as $number => $url) {
-            $number = (string) $number;
-            $onDisk = !$options->force && $this->isMirrored($number, $url);
-            if ($onDisk && $options->dryRun) {
-                $report->record($number, OnePieceImageMirrorReport::SKIPPED);
-
-                continue;
-            }
-            if (!$onDisk && $options->limit !== null && $report->requests >= $options->limit) {
-                $report->record($number, OnePieceImageMirrorReport::DEFERRED);
-
-                continue;
-            }
-            if ($options->dryRun) {
-                $report->record($number, OnePieceImageMirrorReport::DOWNLOADED);
-                ++$report->requests;
-
-                continue;
-            }
-            if (!$onDisk && $report->requests > 0) {
-                $this->clock->sleep($options->delay);
-            }
-            if ($this->fetch($game, $number, $url, $options->force, $report)
+            if ($this->one($game, (string) $number, $url, $options, $report)
                 && ++$pending % $options->batchSize === 0) {
                 $this->entityManager->flush();
+            }
+            if ($onProgress !== null) {
+                $onProgress(\count($images));
             }
         }
         if (!$options->dryRun) {
@@ -76,6 +79,38 @@ final readonly class OnePieceCardImageMirror
         }
 
         return $report;
+    }
+
+    /** One image: skipped, deferred, counted by a dry run, or fetched after the pause; true when `imgUrl` changed. */
+    private function one(
+        Game $game,
+        string $number,
+        string $url,
+        OnePieceImageMirrorOptions $options,
+        OnePieceImageMirrorReport $report,
+    ): bool {
+        $onDisk = !$options->force && $this->isMirrored($number, $url);
+        if ($onDisk && $options->dryRun) {
+            $report->record($number, OnePieceImageMirrorReport::SKIPPED);
+
+            return false;
+        }
+        if (!$onDisk && $options->limit !== null && $report->requests >= $options->limit) {
+            $report->record($number, OnePieceImageMirrorReport::DEFERRED);
+
+            return false;
+        }
+        if ($options->dryRun) {
+            $report->record($number, OnePieceImageMirrorReport::DOWNLOADED);
+            ++$report->requests;
+
+            return false;
+        }
+        if (!$onDisk && $report->requests > 0) {
+            $this->clock->sleep($options->delay);
+        }
+
+        return $this->fetch($game, $number, $url, $options->force, $report);
     }
 
     /** Downloads one image, derives its thumbnail, points `imgUrl` at it; true when `imgUrl` changed. */

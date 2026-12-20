@@ -26,18 +26,20 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * the row this command created. Both name it from {@see OnePieceGame}, so neither order makes two rows.
  *
  * **The import is `onepiece:cards:import`'s**, through the same {@see OnePieceCorpusImport}: nothing here reads a
- * card. **The images are not downloaded by default** (⚖️ E1-7): the mirror runs with a limit of zero requests, so an
- * image already in `public/images/game/one_piece/cards/` gets its local `imgUrl` back, and every other card keeps the
- * remote URL of the official site — which a browser REFUSES to show on another page (`cross-origin-resource-policy:
- * same-site`). `--with-images` (and `--limit-images`) lets the mirror download the missing ones, one request a
- * second; `make db` passes it, so its first run pays ≈ 39 minutes and the next ones nothing (ADR 0190).
+ * card. **The images follow the rule every game's card import follows** (ADR 0881): the ones missing in
+ * `public/images/game/one_piece/cards/` are downloaded, one request a second, a progress bar counting them — the
+ * first run of a machine pays ≈ 39 minutes and the next ones nothing (ADR 0190) ; `--refresh` downloads again and
+ * overwrites the ones already there ; `--no-images` sends no request, an image already on disk still getting its
+ * local `imgUrl` and every other card keeping the remote URL of the official site — which a browser REFUSES to show
+ * on another page (`cross-origin-resource-policy: same-site`). `--limit-images` caps the requests of one run.
  *
- * **Idempotent**: a second run writes no row and requests nothing. `banned` and the legality tables are never
+ * **Idempotent**: a second run writes no row and requests nothing — its images are there. `banned` and the legality
+ * tables are never
  * written — the importer guarantees it. `--dry-run` creates no game, writes no row and requests nothing.
  */
 #[AsCommand(
     name: 'onepiece:game:create',
-    description: 'Creates (or finds) the One Piece Card Game and imports its card corpus, images left remote',
+    description: 'Creates (or finds) the One Piece Card Game, imports its cards and its missing images',
 )]
 final class OnePieceCreateGameCommand extends Command
 {
@@ -53,8 +55,9 @@ final class OnePieceCreateGameCommand extends Command
     {
         $this
             ->addOption('corpus', null, InputOption::VALUE_REQUIRED, 'Another normalized corpus than the tracked one')
-            ->addOption('with-images', null, InputOption::VALUE_NONE, 'Download the images not yet mirrored')
-            ->addOption('limit-images', null, InputOption::VALUE_REQUIRED, 'With --with-images: at most N downloads')
+            ->addOption('no-images', null, InputOption::VALUE_NONE, 'Send no request: only the images on disk')
+            ->addOption('refresh', null, InputOption::VALUE_NONE, 'Download again the images already mirrored')
+            ->addOption('limit-images', null, InputOption::VALUE_REQUIRED, 'At most N downloads in this run')
             ->addOption('dry-run', null, InputOption::VALUE_NONE, 'Create nothing, write nothing, download nothing');
     }
 
@@ -91,22 +94,27 @@ final class OnePieceCreateGameCommand extends Command
         return Command::SUCCESS;
     }
 
-    /** Without `--with-images`, a limit of zero: no request, the images already on disk still found. */
+    /** `--no-images` is a limit of zero: no request, the images already on disk still found. */
     private function imageOptions(InputInterface $input, bool $dryRun): OnePieceImageMirrorOptions
     {
         $limit = $input->getOption('limit-images');
         if ($limit !== null && (!\is_string($limit) || !ctype_digit($limit))) {
             throw new \InvalidArgumentException('--limit-images : un entier positif.');
         }
-        if (!$input->getOption('with-images')) {
-            if ($limit !== null) {
-                throw new \InvalidArgumentException('--limit-images ne vaut qu\'avec --with-images.');
+        $refresh = (bool) $input->getOption('refresh');
+        if ($input->getOption('no-images')) {
+            if ($limit !== null || $refresh) {
+                throw new \InvalidArgumentException(
+                    '--no-images ne demande aucune image : ni --limit-images, ni --refresh.',
+                );
             }
 
             return new OnePieceImageMirrorOptions(limit: 0, dryRun: $dryRun);
         }
 
-        return new OnePieceImageMirrorOptions(limit: $limit === null ? null : (int) $limit, dryRun: $dryRun);
+        $limit = $limit === null ? null : (int) $limit;
+
+        return new OnePieceImageMirrorOptions($refresh, limit: $limit, dryRun: $dryRun);
     }
 
     private function game(SymfonyStyle $io, bool $dryRun): Game
@@ -140,7 +148,7 @@ final class OnePieceCreateGameCommand extends Command
         $remote = array_sum($totals) - $local;
         $io->text(\sprintf(
             '%s : %d locale(s) sur %d ; les %d autre(s) gardent l\'URL du site officiel — '
-            . '`make onepiece-cards-import` les télécharge, une par seconde.',
+            . 'la commande relancée sans --no-images les télécharge, une par seconde.',
             $images->dryRun ? 'Images (à blanc)' : 'Images',
             $local,
             $local + $remote,
