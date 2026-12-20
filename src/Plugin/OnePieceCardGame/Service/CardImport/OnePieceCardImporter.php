@@ -44,6 +44,7 @@ final readonly class OnePieceCardImporter
 
     /**
      * @param array<mixed> $document the decoded `cards.normalized.json`
+     * @param (callable(int): void)|null $onProgress called once per printing written or compared, with their count
      *
      * @throws OnePieceCardImporterRefusedDocument before any write
      */
@@ -51,6 +52,7 @@ final readonly class OnePieceCardImporter
         Game $game,
         array $document,
         OnePieceCardImportOptions $options = new OnePieceCardImportOptions(),
+        ?callable $onProgress = null,
     ): OnePieceCardImportReport {
         $sets = $this->validator->sets($document);
         /** @var list<mixed> $cards */
@@ -62,7 +64,7 @@ final readonly class OnePieceCardImporter
         $cited = array_intersect_key($sets, array_flip(array_map(static fn ($row) => $row->set, $rows)));
         $syncedSets = $this->sets->sync($game, $cited, !$options->dryRun);
         $existing = $this->existing($game);
-        $outcome = $this->write($game, $rows, $existing, $syncedSets['sets'], $options);
+        $outcome = $this->write($game, $rows, $existing, $syncedSets['sets'], $options, $onProgress);
 
         $known = array_map('strval', array_keys($counts['printings']));
         $absent = array_values(array_diff(array_map('strval', array_keys($existing)), $known));
@@ -126,6 +128,7 @@ final readonly class OnePieceCardImporter
      * @param list<OnePieceCardImporterRow> $rows
      * @param array<string, CardOnePiece>   $existing
      * @param array<string, CardSet>        $sets
+     * @param (callable(int): void)|null    $onProgress
      * @return array{created: list<string>, updated: array<string, list<string>>, unchanged: list<string>}
      */
     private function write(
@@ -134,6 +137,7 @@ final readonly class OnePieceCardImporter
         array $existing,
         array $sets,
         OnePieceCardImportOptions $options,
+        ?callable $onProgress,
     ): array {
         $outcome = ['created' => [], 'updated' => [], 'unchanged' => []];
         $pending = 0;
@@ -153,6 +157,9 @@ final readonly class OnePieceCardImporter
             }
             if ($changed !== [] && !$options->dryRun && ++$pending % $options->batchSize === 0) {
                 $this->entityManager->flush();
+            }
+            if ($onProgress !== null) {
+                $onProgress(\count($rows));
             }
         }
         if (!$options->dryRun) {

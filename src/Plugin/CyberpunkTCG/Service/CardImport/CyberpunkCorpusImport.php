@@ -10,7 +10,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
  * The tracked corpus read, imported and reported — what `cyberpunk:game:create` and `cyberpunk:cards:import` share,
- * so neither reads a card on its own.
+ * so neither reads a card on its own. A progress bar follows the printings, one step each.
  */
 final readonly class CyberpunkCorpusImport
 {
@@ -30,7 +30,25 @@ final readonly class CyberpunkCorpusImport
             throw new \InvalidArgumentException(\sprintf('%s n\'est pas un corpus.', $path));
         }
         /** @var array<string, mixed> $corpus */
-        $report = $this->importer->import($game, $corpus, $dryRun);
+        $started = false;
+        try {
+            $report = $this->importer->import(
+                $game,
+                $corpus,
+                $dryRun,
+                static function (int $total) use ($io, &$started): void {
+                    if (!$started) {
+                        $io->progressStart($total);
+                        $started = true;
+                    }
+                    $io->progressAdvance();
+                },
+            );
+        } finally {
+            if ($started) {
+                $io->progressFinish();
+            }
+        }
         $this->report($io, $report);
 
         return $report;

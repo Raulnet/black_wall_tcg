@@ -13,7 +13,8 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * `onepiece:game:create` (4.2) both run, so neither rewrites the other: the corpus file read, the cards through
  * {@see OnePieceCardImporter}, then (when asked) their images through {@see OnePieceCardImageMirror}, and the report
  * printed by {@see OnePieceCardImportReporter}. Which images to request is the caller's: `null` mirrors nothing, a
- * `limit` of 0 requests nothing but still points `imgUrl` at an image already in the mirror.
+ * `limit` of 0 requests nothing but still points `imgUrl` at an image already in the mirror. Each of the two passes
+ * is followed by its own progress bar, one step per printing then one per image.
  */
 final readonly class OnePieceCorpusImport
 {
@@ -39,11 +40,48 @@ final readonly class OnePieceCorpusImport
         ?OnePieceImageMirrorOptions $imageOptions,
     ): array {
         $document = $this->document($corpus);
-        $cards = $this->importer->import($game, $document, $cardOptions);
-        $images = $imageOptions === null ? null : $this->mirror->mirror($game, $cards->images, $imageOptions);
+        $cards = self::followed(
+            $io,
+            'Impressions',
+            fn (callable $step): OnePieceCardImportReport
+                => $this->importer->import($game, $document, $cardOptions, $step),
+        );
+        $images = $imageOptions === null ? null : self::followed(
+            $io,
+            'Images',
+            fn (callable $step): OnePieceImageMirrorReport
+                => $this->mirror->mirror($game, $cards->images, $imageOptions, $step),
+        );
         $this->reporter->print($io, $cards, $images, self::codes($document));
 
         return [$cards, $images];
+    }
+
+    /**
+     * Runs one pass under a labelled progress bar, started at the first step the pass reports — a pass that refuses before
+     * any step, or has nothing to do, shows none — and finished even when the pass throws.
+     *
+     * @template T
+     * @param callable(callable(int): void): T $pass given the step to call once per item, with the items' count
+     * @return T
+     */
+    private static function followed(SymfonyStyle $io, string $label, callable $pass): mixed
+    {
+        $started = false;
+        try {
+            return $pass(static function (int $total) use ($io, $label, &$started): void {
+                if (!$started) {
+                    $io->text($label . ' :');
+                    $io->progressStart($total);
+                    $started = true;
+                }
+                $io->progressAdvance();
+            });
+        } finally {
+            if ($started) {
+                $io->progressFinish();
+            }
+        }
     }
 
     /**

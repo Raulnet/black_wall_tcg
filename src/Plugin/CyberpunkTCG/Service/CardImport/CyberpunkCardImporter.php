@@ -42,9 +42,16 @@ final readonly class CyberpunkCardImporter
     ) {
     }
 
-    /** @param array<string, mixed> $corpus */
-    public function import(Game $game, array $corpus, bool $dryRun): CyberpunkCardImportReport
-    {
+    /**
+     * @param array<string, mixed> $corpus
+     * @param (callable(int): void)|null $onProgress called once per printing read, with their count, for the CLI
+     */
+    public function import(
+        Game $game,
+        array $corpus,
+        bool $dryRun,
+        ?callable $onProgress = null,
+    ): CyberpunkCardImportReport {
         $report = new CyberpunkCardImportReport($dryRun);
         $rows = self::rows($corpus, $this->facets->of($corpus));
         $wanted = [];
@@ -64,6 +71,9 @@ final readonly class CyberpunkCardImporter
             if ($this->write($game, $row, $existing[$row->printing] ?? null, $synced['sets'][$row->setCode], $report)
                 && !$dryRun && ++$pending % self::BATCH === 0) {
                 $this->entityManager->flush();
+            }
+            if ($onProgress !== null) {
+                $onProgress(\count($rows));
             }
         }
         if (!$dryRun) {
