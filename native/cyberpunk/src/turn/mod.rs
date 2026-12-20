@@ -34,6 +34,7 @@
 //! | `fight` | `Turn\Fight::step()` : la comparaison des powers, les perdants, les défaites, la fin de l'attaque — chaque garde nomme ce qui n'est pas porté | 3.14 |
 //! | `steal_rules` | `Request\Turn\StealRules` et l'offre de `steal` : chaque dé adverse non déjà choisi, les refus de `steal_gig` | 3.15 |
 //! | `steal` | `Turn\Steal` et `Turn\AttackAnswers::steal()` : l'ouverture, les choix, les remplacements déjà décidés, le déplacement groupé, l'overtime et la fin de l'attaque — chaque garde nomme ce qui n'est pas porté | 3.15 |
+//! | [`overtime`] | `Turn\OvertimeWin` : la victoire d'overtime (1.11, 1.13), lue là où un dé change de Gig area — le vol ([`steal`]) et, après chaque instruction, l'exécuteur des effets | 3.15 au vol ; 3.16 : le module partagé que l'exécuteur appellera (3.18+) |
 //!
 //! <a id="ce-qui-est-servi"></a>
 //! **Ce que l'arbitre sert du tour à la fiche 3.5** : `check_seven_gigs`, `ready`, `draw`, `open_main_phase` (la Start
@@ -108,6 +109,13 @@
 //! écrit `revealed.stolen` et, s'il y en a, `revealed.prevented`, puis prononce la victoire d'overtime ou rouvre
 //! `main_phase`. Restent « non portés », chacun nommé : lecteurs persistants de power et `StealsFewer` (3.25),
 //! remplacements nouveaux ou en attente (3.26), restrictions (3.27), déclencheurs, marques et déclencheurs créés (3.29).
+//!
+//! **La fin de partie à la fiche 3.16** : les conditions de fin étaient déjà servies — sept Gigs à la Start Phase et
+//! un deck vide à la pioche (3.3, [`start`]), `begin_overtime` et sa victoire instantanée (3.3, [`end`]), la victoire
+//! d'overtime au vol (3.15, [`steal`]) —, chacune comparée à l'octet par le harnais sur les parties qui la rencontrent.
+//! La fiche 3.16 en fait le module partagé [`overtime`] (`OvertimeWin::winner()` / `checked()`, que l'exécuteur des
+//! effets appellera, 3.18+) et porte la concession ([`crate::referee::concession`]), prouvée par son vecteur déclaré :
+//! aucune des 90 parties rejouées ne concède.
 
 mod attack;
 mod attack_reading;
@@ -121,6 +129,7 @@ mod gear;
 mod go_solo_rules;
 mod heard;
 mod legend;
+mod overtime;
 mod pass_rules;
 mod play;
 mod play_rules;
