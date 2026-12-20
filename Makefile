@@ -44,7 +44,7 @@ db: ## Drop, recreate the database, run all Doctrine migrations and load fixture
 	$(MAKE) game-create GAME=$(GAME)
 	$(MAKE) card-thumbnails
 	$(MAKE) rules-import GAME=$(GAME)
-	$(MAKE) onepiece-game-create ARGS="--with-images"
+	$(MAKE) onepiece-game-create
 	$(MAKE) onepiece-decks-import
 	$(MAKE) onepiece-ast-generate
 	$(MAKE) onepiece-index-build
@@ -109,20 +109,22 @@ card-thumbnails: ## Generate the Riftbound card thumbnails used by the deck buil
 ## onepiece-game-create: Create (or find) the One Piece Card Game and import its card corpus
 # Wired into `db`, before `rules-import GAME=onepiece`, which then finds the row: both name it
 # from `OnePieceGame`. A target of its own and not `game-create GAME=onepiece`: `db` keeps
-# `GAME ?= riftbound` for every other target. Alone it requests no image; `db` passes
-# `ARGS="--with-images"`, because a browser cannot show the official site's images on another
-# page (ADR 0190): the first `make db` downloads the corpus into the gitignored
+# `GAME ?= riftbound` for every other target. It downloads the images missing on disk, under a
+# progress bar, because a browser cannot show the official site's images on another page
+# (ADR 0190, ADR 0881): the first `make db` downloads the corpus into the gitignored
 # `public/images/game/one_piece/cards/` (≈ 39 min), every later one finds them on disk.
-onepiece-game-create: ## Create the One Piece game and import its cards (ARGS="--with-images --dry-run")
+# ARGS="--refresh" overwrites them, ARGS="--no-images" sends no request (what `db-e2e` runs).
+onepiece-game-create: ## Create the One Piece game, import its cards and missing images (ARGS="--refresh --no-images --dry-run")
 	docker compose exec php php bin/console onepiece:game:create $(ARGS)
 
 ## onepiece-cards-import: Import the One Piece Card Game corpus and mirror its card images (ARGS="--set=OP-16 …")
 # A target of its own and not a `cards-import GAME=…`: no target of that name resolves by GAME
-# today (Riftbound's cards enter through `game-create`). NOT wired into `db`: it is the one that
-# downloads the images (`db` runs `onepiece-game-create`, which does not). The `game` row must
-# exist — `onepiece-game-create` creates it. One request per missing image, in series, one
-# second apart: the whole corpus is a long run, `ARGS="--limit-images=200"` advances by pieces.
-onepiece-cards-import: ## Import the One Piece cards, texts, characteristics and images (ARGS="--set=OP-16 --no-images")
+# today (Riftbound's cards enter through `game-create`). NOT wired into `db`, which runs
+# `onepiece-game-create`: both mirror the missing images the same way (ADR 0881), this one adds
+# `--set`, `--card` and `--delay`. The `game` row must exist — `onepiece-game-create` creates it.
+# One request per missing image, in series, one second apart, under a progress bar: the whole
+# corpus is a long run, `ARGS="--limit-images=200"` advances by pieces.
+onepiece-cards-import: ## Import the One Piece cards, texts, characteristics and images (ARGS="--set=OP-16 --refresh --no-images")
 	docker compose exec php php bin/console onepiece:cards:import $(ARGS)
 
 ## onepiece-decks-import: Import the One Piece deck lists of Resources/Decks as imported decks (ARGS="--dry-run --file=…")
@@ -134,9 +136,10 @@ onepiece-decks-import: ## Import the One Piece deck lists as imported decks (ARG
 	docker compose exec php php bin/console onepiece:decks:import $(ARGS)
 
 ## cyberpunk-game-create: Create (or find) Cyberpunk TCG and import its tracked corpus (cyberpunk E1/1.1)
-# Wired into `db`, `db-test` and `db-e2e`, never with `--refresh`: no request. The images are those a harvest mirrored
-# into the gitignored `public/images/game/cyberpunk_tcg/cards/`; a missing one leaves its card without one, and says so.
-cyberpunk-game-create: ## Create the Cyberpunk TCG game and import its cards, no request (ARGS="--dry-run")
+# Wired into `db`, and into `db-test` and `db-e2e` with `--no-images` (no request). The images the gitignored
+# `public/images/game/cyberpunk_tcg/cards/` does not hold are asked from the source under a progress bar, and nothing
+# is asked when none is missing; ARGS="--refresh" redoes the harvest and overwrites them (ADR 0881).
+cyberpunk-game-create: ## Create the Cyberpunk TCG game, import its cards and missing images (ARGS="--refresh --no-images --dry-run")
 	docker compose exec php php bin/console cyberpunk:game:create $(ARGS)
 
 ## cyberpunk-decks-import: Import the Cyberpunk deck lists of Resources/Decks with their checklist (cyberpunk E4/4.1)
@@ -277,12 +280,12 @@ cyberpunk-rust-invariant-check: cyberpunk-state-export ## Prove the Rust state i
 ## cyberpunk-cards-fetch: The Cyberpunk TCG card list → the tracked corpus, through the API cache (cyberpunk E1/1.1)
 # Cache first (ADR 0506): the gitignored `var/cyberpunk/cardlist-cache/*.json` answers, no request, same corpus byte
 # for byte. ARGS="--refresh" asks the third-party source and overwrites the cache, one request at a time, a pause
-# between two, and downloads the missing images then — they are signed for five minutes.
+# between two, and downloads every image again over the one on disk — they are signed for five minutes (ADR 0881).
 cyberpunk-cards-fetch: ## The Cyberpunk corpus from the API cache; ARGS="--refresh" asks the source (images too)
 	docker compose exec php php bin/console cyberpunk:cards:fetch $(ARGS)
 
 ## cyberpunk-cards-import: Import the tracked Cyberpunk TCG corpus into the game `cyberpunk-game-create` made
-cyberpunk-cards-import: ## Import the Cyberpunk Sets and one card row per printing (ARGS="--dry-run" or "--refresh")
+cyberpunk-cards-import: ## Import the Cyberpunk printings and their missing images (ARGS="--dry-run", "--refresh", "--no-images")
 	docker compose exec php php bin/console cyberpunk:cards:import $(ARGS)
 
 ## rules-import: Import a game's rulebook as GameRule/GameRuleText rows (usage: make rules-import GAME=riftbound)
@@ -849,7 +852,7 @@ db-test: ## Rebuild the test database (schema + fixtures + cards + rules)
 # ses poids, donc sans cette ligne les tests du profil qui NOTE se sauteraient au lieu de garder.
 	docker compose exec -e APP_ENV=test php php bin/console $(GAME):ai:profiles:import
 # Le corpus Cyberpunk (cyberpunk E1/1.1) : sans requête, ses tests d'import le relisent en base.
-	docker compose exec -e APP_ENV=test php php bin/console cyberpunk:game:create
+	docker compose exec -e APP_ENV=test php php bin/console cyberpunk:game:create --no-images
 # Ses listes de decks (cyberpunk E4/4.1), après les cartes qu'elles nomment : le deck de référence et sa checklist.
 	docker compose exec -e APP_ENV=test php php bin/console cyberpunk:decks:import
 # Ses CardAst (cyberpunk E8/1.6) : une partie lit les capacités d'une carte de son artefact, jamais recompilé en partie.
@@ -919,12 +922,12 @@ db-e2e: ## Rebuild the e2e database (schema + fixtures + cards + rules + DECK LI
 	docker compose exec -e DATABASE_URL="$(E2E_DATABASE_URL)" php php bin/console $(GAME):decks:import
 	docker compose exec -e DATABASE_URL="$(E2E_DATABASE_URL)" php php bin/console $(GAME):ai:profiles:import
 # Le corpus One Piece, pour le parcours de son constructeur (`deck-build-onepiece.spec.js`, one-piece E2/5.2) :
-# `onepiece:game:create` SANS option ne télécharge aucune image (le parcours n'en lit aucune). Mesuré : 2,8 s.
-	docker compose exec -e DATABASE_URL="$(E2E_DATABASE_URL)" php php bin/console onepiece:game:create
+# `onepiece:game:create --no-images` ne télécharge aucune image (le parcours n'en lit aucune). Mesuré : 2,8 s.
+	docker compose exec -e DATABASE_URL="$(E2E_DATABASE_URL)" php php bin/console onepiece:game:create --no-images
 # Ses listes de decks, pour le parcours de création d'une partie One Piece (`session-new-onepiece.spec.js`, E6/4.1).
 	docker compose exec -e DATABASE_URL="$(E2E_DATABASE_URL)" php php bin/console onepiece:decks:import
 # Le corpus Cyberpunk (cyberpunk E1/1.1), sans requête : `/cards` le montre par le chemin commun.
-	docker compose exec -e DATABASE_URL="$(E2E_DATABASE_URL)" php php bin/console cyberpunk:game:create
+	docker compose exec -e DATABASE_URL="$(E2E_DATABASE_URL)" php php bin/console cyberpunk:game:create --no-images
 # Ses listes de decks (cyberpunk E4/4.1), après les cartes qu'elles nomment.
 	docker compose exec -e DATABASE_URL="$(E2E_DATABASE_URL)" php php bin/console cyberpunk:decks:import
 # Ses CardAst (cyberpunk E8/1.6), que ses parties et ses parties de fixture lisent : sans base, fichiers ignorés.
@@ -981,10 +984,10 @@ e2e-fixtures: ## Record the e2e fixture games (SLUG=one-slug), on their own test
 	docker compose exec -T -e APP_ENV=test -e DATABASE_URL="$(E2E_FIXTURE_DATABASE_URL)" php php bin/console doctrine:database:create --no-interaction
 	docker compose exec -T -e APP_ENV=test -e DATABASE_URL="$(E2E_FIXTURE_DATABASE_URL)" php php bin/console doctrine:migrations:migrate --no-interaction -q
 	docker compose exec -T -e APP_ENV=test -e DATABASE_URL="$(E2E_FIXTURE_DATABASE_URL)" php php bin/console hautelook:fixtures:load --no-interaction -q
-	docker compose exec -T -e APP_ENV=test -e DATABASE_URL="$(E2E_FIXTURE_DATABASE_URL)" php php bin/console onepiece:game:create
+	docker compose exec -T -e APP_ENV=test -e DATABASE_URL="$(E2E_FIXTURE_DATABASE_URL)" php php bin/console onepiece:game:create --no-images
 	docker compose exec -T -e APP_ENV=test -e DATABASE_URL="$(E2E_FIXTURE_DATABASE_URL)" php php bin/console onepiece:decks:import
 # Le corpus et les listes de Cyberpunk (cyberpunk E8/4.5), sans requête : ses fixtures se jouent sur `gig control`.
-	docker compose exec -T -e APP_ENV=test -e DATABASE_URL="$(E2E_FIXTURE_DATABASE_URL)" php php bin/console cyberpunk:game:create
+	docker compose exec -T -e APP_ENV=test -e DATABASE_URL="$(E2E_FIXTURE_DATABASE_URL)" php php bin/console cyberpunk:game:create --no-images
 	docker compose exec -T -e APP_ENV=test -e DATABASE_URL="$(E2E_FIXTURE_DATABASE_URL)" php php bin/console cyberpunk:decks:import
 	docker compose exec -T -e APP_ENV=test -e DATABASE_URL="$(E2E_FIXTURE_DATABASE_URL)" php php -d memory_limit=1G bin/console app:e2e:fixture:record --no-debug --revision=$(shell git rev-parse --short HEAD) $(if $(SLUG),--fixture=$(SLUG))
 

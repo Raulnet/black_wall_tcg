@@ -33,10 +33,14 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * **The game must already exist**: the command refuses and says to run `onepiece:game:create` (which `make db`
  * runs). It does not create it: creating the `game` row is `onepiece:game:create`'s, and the rules import's.
  *
+ * **The images follow the rule every game's card import follows** (ADR 0881): the ones missing on disk are
+ * downloaded, a progress bar counting them ; `--refresh` downloads again and overwrites the ones already there ;
+ * `--no-images` mirrors nothing and leaves every `imgUrl` as it is.
+ *
  * **Idempotent**: a second run writes no row and requests no image. **Never written**: `banned` and the legality
  * tables — the importer guarantees it. An image failure is reported and stops nothing (exit 0); a refused corpus, an
- * option naming nothing, or a refused card exit non-zero. `make db` runs `onepiece:game:create`, never this command:
- * it is the one that downloads the images.
+ * option naming nothing, or a refused card exit non-zero. `make db` runs `onepiece:game:create`, which mirrors the
+ * same way; this command adds `--set`, `--card` and `--delay`.
  */
 #[AsCommand(
     name: 'onepiece:cards:import',
@@ -59,7 +63,7 @@ final class OnePieceImportCardsCommand extends Command
             ->addOption('set', null, InputOption::VALUE_REQUIRED, 'Only this Set (seriesId or code, e.g. OP-16)')
             ->addOption('card', null, InputOption::VALUE_REQUIRED, 'Only this card number (e.g. OP16-001)')
             ->addOption('no-images', null, InputOption::VALUE_NONE, 'Download no image (cards keep their imgUrl)')
-            ->addOption('force', null, InputOption::VALUE_NONE, 'Download again the images already mirrored')
+            ->addOption('refresh', null, InputOption::VALUE_NONE, 'Download again the images already mirrored')
             ->addOption('dry-run', null, InputOption::VALUE_NONE, 'Write nothing, download nothing: say what would be')
             ->addOption('delay', null, InputOption::VALUE_REQUIRED, 'Seconds between two downloads (>= 0.5)', $delay)
             ->addOption('limit-images', null, InputOption::VALUE_REQUIRED, 'At most this many downloads in this run');
@@ -107,6 +111,12 @@ final class OnePieceImportCardsCommand extends Command
             $dryRun,
         );
         if ($input->getOption('no-images')) {
+            if ($input->getOption('refresh')) {
+                throw new \InvalidArgumentException(
+                    '--no-images ne demande aucune image : pas de --refresh avec lui.',
+                );
+            }
+
             return [$cards, null];
         }
         $delay = $input->getOption('delay');
@@ -119,9 +129,9 @@ final class OnePieceImportCardsCommand extends Command
         }
         $limit = $limit === null ? null : (int) $limit;
 
-        $force = (bool) $input->getOption('force');
+        $refresh = (bool) $input->getOption('refresh');
 
-        return [$cards, new OnePieceImageMirrorOptions($force, (float) $delay, $limit, $dryRun)];
+        return [$cards, new OnePieceImageMirrorOptions($refresh, (float) $delay, $limit, $dryRun)];
     }
 
     private function game(): Game

@@ -6,7 +6,8 @@ namespace App\Plugin\CyberpunkTCG\Command;
 
 use App\Core\Game\Entity\Game;
 use App\Plugin\CyberpunkTCG\CyberpunkGame;
-use App\Plugin\CyberpunkTCG\Service\CardImport\CyberpunkCorpusImport;
+use App\Plugin\CyberpunkTCG\Service\CardImport\CyberpunkCardListUnavailable;
+use App\Plugin\CyberpunkTCG\Service\CardImport\CyberpunkImportFlow;
 use App\Repository\GameRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -20,21 +21,24 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * `php bin/console cyberpunk:game:create` — the `game` row of Cyberpunk TCG (`cyberpunk_tcg`), created or found, then
  * the tracked corpus imported into it (cyberpunk E1/1.1): what `make db` runs.
  *
- * **No request, ever**: the images are mirrored by `cyberpunk:cards:fetch`, the only moment their signed URLs are
- * alive; an image already on disk gets its local path, the others none, and nothing fails for it. **Idempotent**: a
- * second run writes no row. `--dry-run` creates no game and writes no row. The rules are NOT imported here — the
- * plugin's rulebook stays unwired (ADR 0086).
+ * **The images follow the rule every game's card import follows** (ADR 0881, {@see CyberpunkImportFlow}): the ones the
+ * disk does not hold are asked from the source before the import, a progress bar counting them — the source's pages
+ * are read again for that, the signed URL of an image living five minutes — and nothing is asked when none is
+ * missing ; `--refresh` redoes the harvest and overwrites every image ; `--no-images` sends no request at all, which is what the
+ * test bases run. A source that does not answer fails nothing: the printings left without an image are named.
+ * **Idempotent**: a second run writes no row and sends no request. `--dry-run` creates no game, writes no row and
+ * downloads nothing.
  */
 #[AsCommand(
     name: 'cyberpunk:game:create',
-    description: 'Creates (or finds) the Cyberpunk TCG game and imports its card corpus, without any request',
+    description: 'Creates (or finds) the Cyberpunk TCG game and imports its card corpus and its missing images',
 )]
 final class CyberpunkCreateGameCommand extends Command
 {
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly GameRepository $gameRepository,
-        private readonly CyberpunkCorpusImport $corpusImport,
+        private readonly CyberpunkImportFlow $flow,
     ) {
         parent::__construct();
     }
@@ -43,17 +47,17 @@ final class CyberpunkCreateGameCommand extends Command
     {
         $this
             ->addOption('corpus', null, InputOption::VALUE_REQUIRED, 'Another corpus than the tracked one')
-            ->addOption('dry-run', null, InputOption::VALUE_NONE, 'Create nothing, write nothing');
+            ->addOption('dry-run', null, InputOption::VALUE_NONE, 'Create nothing, write nothing, download nothing');
+        CyberpunkImportFlow::configure($this);
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $io = new SymfonyStyle($input, $output);
         $dryRun = (bool) $input->getOption('dry-run');
-        $corpus = $input->getOption('corpus');
         try {
-            $this->corpusImport->run($io, $this->game($io, $dryRun), \is_string($corpus) ? $corpus : null, $dryRun);
-        } catch (\InvalidArgumentException | \JsonException $exception) {
+            $this->flow->run($io, $input, $this->game($io, $dryRun));
+        } catch (CyberpunkCardListUnavailable | \InvalidArgumentException | \JsonException $exception) {
             $io->error($exception->getMessage());
 
             return Command::FAILURE;

@@ -130,4 +130,84 @@ final class CyberpunkCardHarvesterTest extends TestCase
         self::assertFalse($harvester->harvest($empty, false, 0)->fromCache);
         self::assertSame(7, $client->getRequestsCount(), 'an empty cache asks the source; the images are on disk');
     }
+
+    public function test_a_refresh_overwrites_an_image_already_on_disk(): void
+    {
+        $images = new CyberpunkCardImages($this->directory);
+        $images->write('3fc63c58-5954-4744-a5af-047bfc5cb159.webp', 'already');
+        $steps = 0;
+
+        $harvest = $this->harvester($images)->harvest(
+            new CyberpunkCardListCache($this->directory . '/cache'),
+            true,
+            0,
+            static function () use (&$steps): void {
+                ++$steps;
+            },
+        );
+
+        self::assertSame(0, $harvest->imagesPresent);
+        self::assertCount(5, $harvest->imagesDownloaded);
+        self::assertSame(5, $steps, 'one step per image request');
+        self::assertStringEqualsFile(
+            $this->directory . '/public/images/game/cyberpunk_tcg/cards/3fc63c58-5954-4744-a5af-047bfc5cb159.webp',
+            'RIFF-webp',
+        );
+    }
+
+    public function test_the_mirror_downloads_only_the_wanted_images_and_writes_no_cache(): void
+    {
+        $images = new CyberpunkCardImages($this->directory);
+        $client = $this->source();
+        $harvester = new CyberpunkCardHarvester(new CyberpunkCardListClient($client), $images);
+        $steps = 0;
+
+        $harvest = $harvester->mirror(
+            [
+                '3fc63c58-5954-4744-a5af-047bfc5cb159' => '3fc63c58-5954-4744-a5af-047bfc5cb159.webp',
+                '1c3de235-c8a3-4d05-8f8a-7e9c12b799b2' => '1c3de235-c8a3-4d05-8f8a-7e9c12b799b2.webp',
+                'unknown-printing' => 'unknown-printing.webp',
+            ],
+            0,
+            static function () use (&$steps): void {
+                ++$steps;
+            },
+        );
+
+        self::assertSame(3, $client->getRequestsCount(), 'one page, the two wanted images it carries');
+        self::assertSame(2, $steps);
+        self::assertCount(2, $harvest->imagesDownloaded);
+        self::assertSame(['unknown-printing.webp'], array_keys($harvest->imagesFailed));
+        self::assertTrue($images->has('1c3de235-c8a3-4d05-8f8a-7e9c12b799b2.webp'));
+        self::assertFalse($images->has('3e2e228b-dbfb-484b-b82d-6972ff184aab.webp'), 'not wanted, not asked');
+        self::assertDirectoryDoesNotExist($this->directory . '/cache');
+    }
+
+    public function test_the_mirror_asks_nothing_when_nothing_is_wanted(): void
+    {
+        $client = new MockHttpClient(static fn () => throw new \LogicException('no request when nothing is missing'));
+        $harvester = new CyberpunkCardHarvester(
+            new CyberpunkCardListClient($client),
+            new CyberpunkCardImages($this->directory),
+        );
+
+        self::assertSame([], $harvester->mirror([], 0)->imagesDownloaded);
+        self::assertSame(0, $client->getRequestsCount());
+    }
+
+    private function harvester(CyberpunkCardImages $images): CyberpunkCardHarvester
+    {
+        return new CyberpunkCardHarvester(new CyberpunkCardListClient($this->source()), $images);
+    }
+
+    private function source(): MockHttpClient
+    {
+        return new MockHttpClient(static function (string $method, string $url): MockResponse {
+            return str_starts_with($url, CyberpunkCardListClient::LIST_URL)
+                ? new MockResponse((string) file_get_contents(self::PAGE), [
+                    'response_headers' => ['content-type' => 'application/json'],
+                ])
+                : new MockResponse('RIFF-webp', ['response_headers' => ['content-type' => 'image/webp']]);
+        });
+    }
 }

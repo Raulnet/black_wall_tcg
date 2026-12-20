@@ -40,10 +40,38 @@ final readonly class OnePieceCorpusImport
     ): array {
         $document = $this->document($corpus);
         $cards = $this->importer->import($game, $document, $cardOptions);
-        $images = $imageOptions === null ? null : $this->mirror->mirror($game, $cards->images, $imageOptions);
+        $images = $imageOptions === null ? null : $this->mirror($io, $game, $cards->images, $imageOptions);
         $this->reporter->print($io, $cards, $images, self::codes($document));
 
         return [$cards, $images];
+    }
+
+    /**
+     * The mirror, under a progress bar when it has a request to send: one step per image asked from the source.
+     *
+     * @param array<string, string> $images printing id => remote URL of its image
+     */
+    private function mirror(
+        SymfonyStyle $io,
+        Game $game,
+        array $images,
+        OnePieceImageMirrorOptions $options,
+    ): OnePieceImageMirrorReport {
+        $pending = $options->dryRun ? 0 : $this->mirror->pending($images, $options);
+        if ($pending === 0) {
+            return $this->mirror->mirror($game, $images, $options);
+        }
+        $io->text(\sprintf(
+            'Images : %d à télécharger%s, une requête à la fois, %s s entre deux.',
+            $pending,
+            $options->force ? ' (celles du disque sont écrasées)' : '',
+            $options->delay,
+        ));
+        $io->progressStart($pending);
+        $report = $this->mirror->mirror($game, $images, $options, static fn () => $io->progressAdvance());
+        $io->progressFinish();
+
+        return $report;
     }
 
     /**

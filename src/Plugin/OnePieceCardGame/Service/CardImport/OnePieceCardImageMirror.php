@@ -23,6 +23,8 @@ use Symfony\Component\Clock\ClockInterface;
  * - **`--limit-images`** caps the real requests; the images it leaves are `deferred`, never silently dropped.
  * - **A dry run requests nothing, writes nothing**: an image not on disk (or every image under `force`) is reported
  *   as what WOULD be downloaded.
+ * - **The run can be followed**: {@see pending()} counts the requests a run will send, and `$onRequest` is called
+ *   after each one — what the command's progress bar is made of (ADR 0881).
  */
 final readonly class OnePieceCardImageMirror
 {
@@ -37,10 +39,31 @@ final readonly class OnePieceCardImageMirror
     }
 
     /**
-     * @param array<string, string> $images printing id => remote URL of its image, the import report's
+     * How many requests {@see mirror()} will send for these images: the ones not on disk (every one under `force`),
+     * capped by the limit.
+     *
+     * @param array<string, string> $images printing id => remote URL of its image
      */
-    public function mirror(Game $game, array $images, OnePieceImageMirrorOptions $options): OnePieceImageMirrorReport
+    public function pending(array $images, OnePieceImageMirrorOptions $options): int
     {
+        $pending = 0;
+        foreach ($images as $number => $url) {
+            $pending += $options->force || !$this->isMirrored((string) $number, $url) ? 1 : 0;
+        }
+
+        return $options->limit === null ? $pending : min($pending, $options->limit);
+    }
+
+    /**
+     * @param array<string, string> $images printing id => remote URL of its image, the import report's
+     * @param (\Closure(): void)|null $onRequest called after each real request, downloaded or failed
+     */
+    public function mirror(
+        Game $game,
+        array $images,
+        OnePieceImageMirrorOptions $options,
+        ?\Closure $onRequest = null,
+    ): OnePieceImageMirrorReport {
         $report = new OnePieceImageMirrorReport($options->dryRun);
         $pending = 0;
         ksort($images, \SORT_STRING);
@@ -66,9 +89,13 @@ final readonly class OnePieceCardImageMirror
             if (!$onDisk && $report->requests > 0) {
                 $this->clock->sleep($options->delay);
             }
+            $requests = $report->requests;
             if ($this->fetch($game, $number, $url, $options->force, $report)
                 && ++$pending % $options->batchSize === 0) {
                 $this->entityManager->flush();
+            }
+            if ($onRequest !== null && $report->requests > $requests) {
+                $onRequest();
             }
         }
         if (!$options->dryRun) {

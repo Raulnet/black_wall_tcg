@@ -186,11 +186,14 @@ php bin/console cyberpunk:rules:import --dry-run                  # its own pars
 # cache answers by default, `--refresh` asks the source, overwrites the cache and mirrors the images (signed five
 # minutes) into the gitignored `public/images/game/cyberpunk_tcg/cards/`. One row per printing, every language kept,
 # its Set and collection number in `originId` and the card's default printing marked (ADR 0509, ADR 0510);
-# `make db` creates the game and imports from the tracked corpus, without any request
+# `make db` creates the game and imports from the tracked corpus. A card import of ANY game downloads the images the
+# disk does not hold, under a progress bar, `--refresh` overwrites the ones it holds, `--no-images` asks none (ADR 0881)
 php bin/console cyberpunk:cards:fetch                             # the cache → Cards/cards.json, no request
-php bin/console cyberpunk:cards:fetch --refresh                   # network: pages and images, a pause between two
-php bin/console cyberpunk:game:create                             # what `make db` runs; --dry-run
-php bin/console cyberpunk:cards:import --refresh                  # the harvest redone, then the import
+php bin/console cyberpunk:cards:fetch --refresh                   # network: pages and every image, a pause between two
+php bin/console cyberpunk:game:create                             # what `make db` runs: network only for a missing image
+php bin/console cyberpunk:game:create --no-images                 # no request (the test bases); --dry-run
+php bin/console cyberpunk:cards:import --refresh                  # the harvest redone, images overwritten, then the import
+php bin/console riftbound:game:create --refresh                   # the same rule: --no-images, --image-width
 make cyberpunk-cards-fetch ARGS="--refresh"
 make cyberpunk-cards-import
 # Its deck lists (`Resources/Decks/*.txt`) as imported decks, after the cards in `make db`, `db-test` and `db-e2e`, each
@@ -265,7 +268,7 @@ make rules-import-all                                             # magic only; 
 # into the tracked `Cards/*.json`, then imported (card, rules text,
 # characteristics, image). `make db` creates the game and imports these cards, downloading the images not yet in the
 # gitignored `public/images/game/one_piece/cards/` from either list's host (ADR 0190)
-php bin/console onepiece:game:create --with-images                # what `make db` runs; without the flag, no request
+php bin/console onepiece:game:create                              # what `make db` runs; --refresh, --no-images (no request)
 php bin/console onepiece:cards:fetch --from-cache=var/onepiece/onepiece-cardlist-cache   # replay, no network
 php bin/console onepiece:cards:fetch --from-cache=… --from-cache-en=var/onepiece/onepiece-cardlist-cache-en   # both, no network
 php bin/console onepiece:cards:fetch --from-cache=… --fetch-en    # the English supplement only, resumed on its cache
