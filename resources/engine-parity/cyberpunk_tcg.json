@@ -22,8 +22,8 @@
         },
         "answer": {
             "occurrences": 12289,
-            "compared": 5239,
-            "notMigrated": 7050,
+            "compared": 5321,
+            "notMigrated": 6968,
             "gaps": 0
         },
         "play": {
@@ -34,9 +34,9 @@
         }
     },
     "states": {
-        "migrated": 23,
-        "partial": 5,
-        "not_migrated": 77
+        "migrated": 24,
+        "partial": 6,
+        "not_migrated": 75
     },
     "lines": {
         "setup_step": [
@@ -732,10 +732,10 @@
             },
             {
                 "line": "play_legend",
-                "state": "not_migrated",
+                "state": "partial",
                 "occurrences": 120,
-                "compared": 0,
-                "notMigrated": 120,
+                "compared": 81,
+                "notMigrated": 39,
                 "gaps": 0
             },
             {
@@ -764,10 +764,10 @@
             },
             {
                 "line": "go_solo",
-                "state": "not_migrated",
+                "state": "migrated",
                 "occurrences": 1,
-                "compared": 0,
-                "notMigrated": 1,
+                "compared": 1,
+                "notMigrated": 0,
                 "gaps": 0
             },
             {

@@ -13,8 +13,8 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  *
  * A card is downloaded only when its file is missing, which makes re-running the import
  * cheap: the first run fetches ~950 images, the next ones fetch none. The flip side is
- * that changing the width does NOT refresh what is already on disk — empty the folder to
- * re-download in another size.
+ * that changing the width does NOT touch what is already on disk — the import's `--refresh`
+ * downloads again and overwrites (ADR 0881).
  */
 final class RiftboundCardImageDownloader
 {

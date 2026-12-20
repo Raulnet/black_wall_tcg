@@ -37,6 +37,22 @@ final readonly class OnePieceCardImageMirror
     }
 
     /**
+     * How many requests {@see mirror()} will send for these images: the ones not on disk (every one under `force`),
+     * capped by the limit — what the command announces before its progress bar (ADR 0881).
+     *
+     * @param array<string, string> $images printing id => remote URL of its image
+     */
+    public function pending(array $images, OnePieceImageMirrorOptions $options): int
+    {
+        $pending = 0;
+        foreach ($images as $number => $url) {
+            $pending += $options->force || !$this->isMirrored((string) $number, $url) ? 1 : 0;
+        }
+
+        return $options->limit === null ? $pending : min($pending, $options->limit);
+    }
+
+    /**
      * @param array<string, string> $images printing id => remote URL of its image, the import report's
      * @param (callable(int): void)|null $onProgress called once per image handled, with their count, for the CLI
      */

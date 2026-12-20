@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace App\Plugin\CyberpunkTCG\Command;
 
 use App\Plugin\CyberpunkTCG\CyberpunkGame;
-use App\Plugin\CyberpunkTCG\Service\CardImport\CyberpunkCardListCache;
 use App\Plugin\CyberpunkTCG\Service\CardImport\CyberpunkCardListUnavailable;
-use App\Plugin\CyberpunkTCG\Service\CardImport\CyberpunkCorpusHarvest;
-use App\Plugin\CyberpunkTCG\Service\CardImport\CyberpunkCorpusImport;
+use App\Plugin\CyberpunkTCG\Service\CardImport\CyberpunkImportFlow;
 use App\Repository\GameRepository;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -22,9 +20,11 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * (cyberpunk E1/1.1): its Sets, then one row per printing attached to its Set, with its text, its characteristics and
  * the path of its mirrored image. Idempotent; neither the ban flag nor the legality tables are written.
  *
- * **No request by default.** `--refresh` first redoes the harvest exactly as `cyberpunk:cards:fetch --refresh` does
- * — the same {@see CyberpunkCorpusHarvest}: the source asked, its cache overwritten, the tracked corpus rewritten, the
- * missing images downloaded — then imports (ADR 0506). `make db` never passes it.
+ * **The images follow the rule every game's card import follows** (ADR 0881, {@see CyberpunkImportFlow}): the ones the
+ * disk does not hold are asked from the source first, a progress bar counting them, and nothing is asked when none is
+ * missing ; `--refresh` first redoes the harvest exactly as `cyberpunk:cards:fetch --refresh` does — the source asked,
+ * its cache overwritten, the tracked corpus rewritten, every image downloaded again over the one on disk (ADR 0506) ;
+ * `--no-images` sends no request at all.
  */
 #[AsCommand(
     name: 'cyberpunk:cards:import',
@@ -34,8 +34,7 @@ final class CyberpunkImportCardsCommand extends Command
 {
     public function __construct(
         private readonly GameRepository $gameRepository,
-        private readonly CyberpunkCorpusImport $corpusImport,
-        private readonly CyberpunkCorpusHarvest $corpusHarvest,
+        private readonly CyberpunkImportFlow $flow,
     ) {
         parent::__construct();
     }
@@ -44,9 +43,8 @@ final class CyberpunkImportCardsCommand extends Command
     {
         $this
             ->addOption('corpus', null, InputOption::VALUE_REQUIRED, 'Another corpus than the tracked one')
-            ->addOption('refresh', null, InputOption::VALUE_NONE, 'Redo the harvest first (source, cache, corpus)')
-            ->addOption('pause-ms', null, InputOption::VALUE_REQUIRED, 'With --refresh: ms between requests', '1000')
-            ->addOption('dry-run', null, InputOption::VALUE_NONE, 'Write nothing');
+            ->addOption('dry-run', null, InputOption::VALUE_NONE, 'Write nothing, download nothing');
+        CyberpunkImportFlow::configure($this);
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -58,20 +56,8 @@ final class CyberpunkImportCardsCommand extends Command
 
             return Command::FAILURE;
         }
-        $corpus = $input->getOption('corpus');
-        $dryRun = (bool) $input->getOption('dry-run');
-        if ($input->getOption('refresh') && ($dryRun || \is_string($corpus))) {
-            $io->error('--refresh réécrit le corpus suivi : ni --dry-run, ni --corpus avec lui.');
-
-            return Command::FAILURE;
-        }
         try {
-            if ($input->getOption('refresh')) {
-                $pause = CyberpunkFetchCardsCommand::pause($input);
-                $cache = CyberpunkCardListCache::DEFAULT_DIRECTORY;
-                $this->corpusHarvest->run($io, $cache, true, false, $pause, CyberpunkGame::CORPUS_PATH);
-            }
-            $this->corpusImport->run($io, $game, \is_string($corpus) ? $corpus : null, $dryRun);
+            $this->flow->run($io, $input, $game);
         } catch (CyberpunkCardListUnavailable | \InvalidArgumentException | \JsonException $exception) {
             $io->error($exception->getMessage());
 

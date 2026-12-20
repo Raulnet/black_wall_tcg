@@ -46,6 +46,7 @@ final readonly class OnePieceCorpusImport
             fn (callable $step): OnePieceCardImportReport
                 => $this->importer->import($game, $document, $cardOptions, $step),
         );
+        $this->announce($io, $cards->images, $imageOptions);
         $images = $imageOptions === null ? null : self::followed(
             $io,
             'Images',
@@ -55,6 +56,28 @@ final readonly class OnePieceCorpusImport
         $this->reporter->print($io, $cards, $images, self::codes($document));
 
         return [$cards, $images];
+    }
+
+    /**
+     * Says how many images the mirror is about to ask from the source, when it has any to ask (ADR 0881).
+     *
+     * @param array<string, string> $images printing id => remote URL of its image
+     */
+    private function announce(SymfonyStyle $io, array $images, ?OnePieceImageMirrorOptions $options): void
+    {
+        if ($options === null || $options->dryRun) {
+            return;
+        }
+        $pending = $this->mirror->pending($images, $options);
+        if ($pending === 0) {
+            return;
+        }
+        $io->text(\sprintf(
+            'Images : %d à télécharger%s, une requête à la fois, %s s entre deux.',
+            $pending,
+            $options->force ? ' (celles du disque sont écrasées)' : '',
+            $options->delay,
+        ));
     }
 
     /**

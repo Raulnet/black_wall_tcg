@@ -22,6 +22,9 @@
 //! | `program` | `Turn\PlayACard::enter()` d'un Program : son texte ([`program::text`], le point d'entrée des effets), sinon le trash | 3.9 ; 3.18 : le texte |
 //! | `call_rules` | `Request\Turn\CallRules::refusal()` : `call_legend`, ses refus, jugé sans l'offre entière ; le coût (`callCost`) quand rien ne le change | 3.10 |
 //! | `call` | `Turn\CallALegend::consequence()` : le coût payé, la Legend retournée face visible, `calledThisTurn` (11.14) | 3.10 |
+//! | `play_rules` (aussi) | `Request\Turn\PlayRules::legend()` : `play_legend`, ses refus, jugé sans l'offre entière | 3.11 |
+//! | `go_solo_rules` | `Request\Turn\GoSoloRules::refusal()` : `go_solo`, ses refus, jugé sans l'offre entière ; le coût (`Persistents::useCost()`) quand rien ne le change | 3.11 |
+//! | `legend` | `Turn\PlayACard::legend()` puis `soloed()` : le coût payé, la Legend et ses Gears au field, Lag (prête pour un {Go Solo}), l'effet à durée « It can attack this turn » | 3.11 |
 //! | `attack_rules` | `Request\Turn\AttackRules` : `attack`, ses refus, jugé sans l'offre entière ; les permissions d'`AttackPermits` reconnues sans être lues | 3.12 ; 3.27 : les permissions |
 //! | `attack` | `Turn\AttackAnswers::declare()` (9.3, 9.4) et `AttackSteps::next()` jusqu'à `open_react_step` (9.6, 9.7) | 3.12 ; 3.13 → 3.15 : la suite |
 //!
@@ -55,6 +58,14 @@
 //! dernier de la zone de son porteur ([`gear`](self::gear)) ; les mêmes temps restent « non portés », et une ligne
 //! héritée non exécutée (fiche 3.25).
 //!
+//! **Les réponses `play_legend` et `go_solo` à la fiche 3.11** : une Legend face visible du Legends area jouée au
+//! field, jugée par `PlayRules::legend()` et `GoSoloRules::refusal()` sans l'offre entière, payée par
+//! [`crate::pay::spend`] (sans elle-même pour `play_legend`, elle-même comprise pour `go_solo`), posée dernière du
+//! field avec ses Gears, avec Lag — prête pour un {Go Solo}, qui écrit aussi l'effet à durée « It can attack this
+//! turn » ([`legend`](self::legend)) ; son `{Play}`, un évènement `play` ou une Legend dépensée qu'une carte
+//! entendrait (une Legend du field est aussi une Unit, 4.2.1) et un coût que le rival ou un effet à durée changerait
+//! restent « non portés » (fiches 3.29, 3.25).
+//!
 //! **La réponse `attack` à la fiche 3.12** : jugée par `AttackRules::refusal()` sans l'offre entière
 //! ([`attack_rules`](self::attack_rules)), l'attaquant dépensé et l'attaque déclarée ([`attack`](self::attack)), puis le
 //! pas `open_react_step` servi par `advance` ; son `{ATTACK}`, un `attack` ou une dépense entendus restent « non portés »
@@ -70,7 +81,9 @@ mod call;
 mod call_rules;
 mod end;
 mod gear;
+mod go_solo_rules;
 mod heard;
+mod legend;
 mod pass_rules;
 mod play;
 mod play_rules;
@@ -86,6 +99,7 @@ pub(crate) use attack::declare as declare_attack;
 pub use attack_reading::left;
 pub(crate) use call::consequence as call_legend;
 pub(crate) use end::pass;
+pub(crate) use legend::consequence as play_legend;
 pub(crate) use pass_rules::judge as judge_main_phase;
 pub(crate) use play::consequence as play_from_hand;
 pub(crate) use roll_in::consequence as roll_in;

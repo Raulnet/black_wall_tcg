@@ -9,8 +9,9 @@ Un `document/`, une commande d'import du règlement et son parseur, chargés par
 interfaces de plugin (`.agent/plugin.md`) ; son texte anglais est compilé hors ligne, et son moteur PHP (`Game/`) joue une partie
 de la mise en place à la victoire.
 
-- **Les cartes sont en base** : `make db` crée le jeu `cyberpunk_tcg` et importe, sans requête, le corpus suivi
-  `Cards/cards.json` par `cyberpunk:game:create` — ses Sets (`card_set.origin_id` = le code de la source), et **une
+- **Les cartes sont en base** : `make db` crée le jeu `cyberpunk_tcg` et importe le corpus suivi
+  `Cards/cards.json` par `cyberpunk:game:create`, qui télécharge d'abord les images absentes du disque, sous une barre
+  de progression, et ne fait aucune requête quand il n'en manque aucune ou sous `--no-images` (ADR 0881) — ses Sets (`card_set.origin_id` = le code de la source), et **une
   ligne `card` par impression** (`Entity/CardCyberpunk`, table `card_cyberpunk`), chaque langue gardée (ADR 0502) ;
   les mots-clefs d'une carte sont tous les termes entre accolades de son texte anglais (ADR 0503, ADR 0504).
 - **`Card::$originId` est le code du Set et le numéro de collection de l'impression**
@@ -28,9 +29,9 @@ de la mise en place à la victoire.
   `cyberpunk_rules_markup()` — [la fiche](../../../docs/tasks/cyberpunk/E1-corpus/1.4-la-fiche-detail-cyberpunk-suit-son-guide-de-design.md).
 - **Le corpus vient d'une API tierce** (netdeck.gg), dont les réponses sont gardées telles quelles dans un cache
   ignoré (`var/cyberpunk/cardlist-cache/*.json`) : `cyberpunk:cards:fetch` le relit sans requête et réécrit le
-  corpus à l'octet ; `--refresh` (là ou sur `cyberpunk:cards:import`) interroge la source, écrase le cache et
-  télécharge les images manquantes, signées cinq minutes, dans `public/images/game/cyberpunk_tcg/cards/` (ignoré par
-  git) (ADR 0506) — [la fiche](../../../docs/tasks/cyberpunk/E1-corpus/1.1-le-corpus-cyberpunk-ses-sets-et-ses-images.md).
+  corpus à l'octet ; `--refresh` (là, sur `cyberpunk:cards:import` ou sur `cyberpunk:game:create`) interroge la
+  source, écrase le cache et retélécharge chaque image, signée cinq minutes, par-dessus celle du disque, dans
+  `public/images/game/cyberpunk_tcg/cards/` (ignoré par git) (ADR 0506, ADR 0881) — [la fiche](../../../docs/tasks/cyberpunk/E1-corpus/1.1-le-corpus-cyberpunk-ses-sets-et-ses-images.md).
 - **Le texte anglais des cartes est recensé** : `cyberpunk:ast:census` compte ses formes famille par
   famille, publie le résidu mot pour mot et rapproche chaque terme entre accolades et chaque verbe du règlement, lu et
   jamais écrit à la main ; sa sortie est `document/ast/census.md` — [la

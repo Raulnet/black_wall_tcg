@@ -94,6 +94,12 @@ static PLAYING_A_GEAR: LazyLock<BTreeMap<Option<String>, Listening>> = LazyLock:
 
 /// Les cartes qui pourraient entendre qu'une carte de type `typed` est jouée, par couleur de cette carte.
 fn playing(typed: &str) -> BTreeMap<Option<String>, Listening> {
+    playing_matching(&|event, color| typed_as(event, typed) && coloured(event, color))
+}
+
+/// Les cartes qui pourraient entendre qu'une carte est jouée, par couleur de la carte jouée : `keep` dit si la cible
+/// de l'évènement peut être cette carte (le type qu'elle est là où elle entre, sa couleur).
+fn playing_matching(keep: &dyn Fn(&Value, Option<&str>) -> bool) -> BTreeMap<Option<String>, Listening> {
     let document: Value = serde_json::from_str(TRACKED).unwrap_or(Value::Null);
     let colors: BTreeSet<Option<String>> = document["cards"]
         .as_array()
@@ -104,8 +110,7 @@ fn playing(typed: &str) -> BTreeMap<Option<String>, Listening> {
     colors
         .into_iter()
         .map(|color| {
-            let keep = |event: &Value| typed_as(event, typed) && coloured(event, color.as_deref());
-            let found = listening(TRACKED, &["play"], &keep);
+            let found = listening(TRACKED, &["play"], &|event| keep(event, color.as_deref()));
             (color, found)
         })
         .collect()
@@ -116,6 +121,25 @@ fn playing(typed: &str) -> BTreeMap<Option<String>, Listening> {
 /// n'écartent une carte.
 static PLAYING_A_PROGRAM: LazyLock<Listening> =
     LazyLock::new(|| listening(TRACKED, &["play"], &|event| typed_as(event, "program")));
+
+/// Fiche 3.11 : les cartes qui pourraient entendre qu'une Legend est jouée au field (`PlayACard::legend()` puis
+/// `events()`) — un évènement `play` dont la cible peut être une Legend DU FIELD : elle y est aussi une Unit
+/// (4.2.1, ADR 0802, `EventMatch::typed()`), donc un déclencheur dont la cible nomme `unit` ou `legend` la
+/// rencontre, sa couleur imprimée parmi celles nommées (`EventMatch::coloured()`).
+static PLAYING_A_LEGEND: LazyLock<BTreeMap<Option<String>, Listening>> = LazyLock::new(|| {
+    playing_matching(&|event, color| (typed_as(event, "unit") || typed_as(event, "legend")) && coloured(event, color))
+});
+
+/// Fiche 3.11 : la carte de l'état d'après l'entrée qui pourrait entendre que le siège `player` joue une Legend au
+/// field, de couleur `color` (en minuscules) ; `None` quand aucune. Une Legend du field est aussi une Unit
+/// (4.2.1, ADR 0802) : le relevé lit les déclencheurs `play` dont la cible nomme `unit` ou `legend`.
+pub(super) fn may_hear_a_legend_played(state: &GameState, player: i64, color: Option<&str>) -> Option<String> {
+    match PLAYING_A_LEGEND.get(&color.map(str::to_owned)) {
+        Some(listening) => may_hear(state, player, listening),
+        // Une couleur que le corpus n'imprime pas : on ne dit jamais « personne n'entend » sans l'avoir relevé.
+        None => Some("une carte que ce port n'a pas relevée".to_owned()),
+    }
+}
 
 /// Fiche 3.7 : les cartes qui pourraient entendre qu'une Legend est dépensée pour payer (`Triggering::spent()`,
 /// `new Occurrence('spend', $seat, target: …)`) — un évènement `spend` dont la cible ne nomme aucun type, ou `legend`.
@@ -265,12 +289,21 @@ pub(super) fn may_hear_a_play(
 /// Legends area (une Eddie n'est pas une pièce), et si l'un d'eux porte un Gear — seule une telle Legend rencontre les
 /// lignes qui veulent une cible équipée. Pour une Unit jouée (3.7) et une Legend appelée (3.10), le paiement ni
 /// l'entrée ne déplacent ni n'équipent une Legend : avant ou après, c'est la même lecture ; pour un Gear (3.8), celui
-/// qui vient d'être équipé à une Legend qui a payé en fait partie. Partagé par les trois.
+/// qui vient d'être équipé à une Legend qui a payé en fait partie. Fiche 3.11 : les payeurs se lisent au Legends
+/// area COMME au field — la Legend qui a payé son propre {Go Solo} (FAQ A10) y est entrée, et `Triggering::spent()`
+/// la lit sur l'état d'après, où elle est au field. Partagé par les quatre.
 pub(super) fn may_hear_a_payment(after: &GameState, player: i64, paid: &[String]) -> Option<String> {
     let seat = after.seats.iter().find(|one| one.seat == player)?;
+    // Fiche 3.11 : au Legends area comme au field (la Legend qui a payé son propre {Go Solo} y est entrée).
     let legends: Vec<&String> = paid
         .iter()
-        .filter(|payer| seat.zones.legends.iter().any(|one| one.id == **payer))
+        .filter(|payer| {
+            seat.zones
+                .legends
+                .iter()
+                .chain(&seat.zones.field)
+                .any(|one| one.id == **payer)
+        })
         .collect();
     if legends.is_empty() {
         return None;

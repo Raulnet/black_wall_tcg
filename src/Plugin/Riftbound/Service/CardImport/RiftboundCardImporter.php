@@ -82,6 +82,8 @@ final class RiftboundCardImporter
 
     private int $imageWidth = RiftboundCardImageDownloader::DEFAULT_WIDTH;
 
+    private bool $refreshImages = false;
+
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly RiftboundCardNormalizer $normalizer,
@@ -96,6 +98,8 @@ final class RiftboundCardImporter
      *                                                   `Card::$imgUrl` at the local copy
      * @param int                        $imageWidth    width asked from the CDN; 0 = original
      * @param (callable(): void)|null    $onProgress    called once per raw card, for the CLI
+     * @param bool                       $refreshImages download again the artwork already mirrored and
+     *                                                   overwrite it (ADR 0881)
      */
     public function import(
         array $rawCards,
@@ -104,8 +108,10 @@ final class RiftboundCardImporter
         bool $downloadImages = true,
         int $imageWidth = RiftboundCardImageDownloader::DEFAULT_WIDTH,
         ?callable $onProgress = null,
+        bool $refreshImages = false,
     ): RiftboundImportReport {
         $this->downloadImages = $downloadImages;
+        $this->refreshImages = $refreshImages;
         $this->imageWidth = $imageWidth;
         $this->primeVocabularies($game);
         $existing = $this->indexExistingCards($game);
@@ -210,7 +216,8 @@ final class RiftboundCardImporter
     /**
      * Points `Card::$imgUrl` at the local mirror as soon as the file is on disk, and falls
      * back to the remote URL when the download is disabled or fails — a missing image must
-     * never cost us the card row.
+     * never cost us the card row. A refresh asks again for a mirrored image and overwrites it;
+     * when that request fails the file already on disk stays, and stays the card's image.
      */
     private function resolveImageUrl(string $cardId, mixed $remoteUrl): ?string
     {
@@ -219,7 +226,8 @@ final class RiftboundCardImporter
             return $remoteUrl;
         }
 
-        if ($this->imageDownloader->exists($cardId, $remoteUrl)) {
+        $mirrored = $this->imageDownloader->exists($cardId, $remoteUrl);
+        if ($mirrored && !$this->refreshImages) {
             $this->imagesReused++;
 
             return $this->imageDownloader->publicPath($cardId, $remoteUrl);
@@ -233,7 +241,7 @@ final class RiftboundCardImporter
         } catch (Throwable) {
             $this->imagesFailed++;
 
-            return $remoteUrl;
+            return $mirrored ? $this->imageDownloader->publicPath($cardId, $remoteUrl) : $remoteUrl;
         }
     }
 

@@ -6,9 +6,9 @@ namespace App\Plugin\OnePieceCardGame\Service\CardImport;
 
 /**
  * What {@see OnePieceCardImageMirror::mirror()} is asked to do (one-piece E1/4.4); `onepiece:cards:import` builds it
- * from `--force`, `--delay`, `--limit-images` and `--dry-run`.
+ * from `--refresh`, `--delay`, `--limit-images` and `--dry-run`.
  *
- * - `$force`: request again an image the mirror already holds;
+ * - `$force`: request again an image the mirror already holds and overwrite it (`--refresh`, ADR 0881);
  * - `$delay`: seconds slept between two REAL requests, never less than {@see self::MIN_DELAY} — an image already on
  *   disk costs no request, so no pause;
  * - `$limit`: at most this many real requests in this run (`null`: no limit), to fill the mirror by pieces;
