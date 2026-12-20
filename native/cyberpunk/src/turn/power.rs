@@ -1,0 +1,91 @@
+//! `Card\CurrentPower::of()` (3.17.2, fiche 3.14) : la power COURANTE d'une pièce, relue de l'état à chaque lecture,
+//! jamais stockée — la power imprimée (3.17.4), plus celle de chaque Gear équipé dans la même zone (3.17.3.1,
+//! 3.17.3.2), plus chaque modificateur qui la nomme et s'applique maintenant, le total planché à zéro (2.10.1 :
+//! la somme d'abord, le plancher ensuite).
+//!
+//! **Ce que ce port lit** : les modificateurs des effets à durée (`effects.lasting`) — un montant figé qui nomme la
+//! carte, comptant tant que son `while` tient (10.23 : `while_attacking`, la carte est l'attaquant ; `while_fighting`,
+//! le pas `fight` et la carte parmi les deux combattants — [`Attack::fought`](crate::state), l'attaque en cours ou,
+//! un perdant en attente, le combat retenu sur la marque de sa défaite, ADR 0880).
+//!
+//! **Ce que ce port ne lit pas** et qui rend « non porté » (fiche 3.25) : les modificateurs des effets PERSISTANTS
+//! (`Effect\Persistent\PersistentPower` — « This Unit has +2 power while fighting a Legend », « Friendly ARASAKA
+//! Units have +1 power while attacking », « During your turn… », « Other friendly Units… ») et le combat gagné par
+//! un effet (`Gestures::winsFight()`, « This Unit wins all fights against CORPO Units ») : leurs lignes se lisent
+//! dans le CardAst de cartes en jeu, conditions comprises (`Persistents::active()`, `Standing::holds()`), que ce
+//! port ne monte pas. Le relevé de ces cartes est tenu égal à l'export par les tests de [`super::heard`].
+
+use crate::cards::ast::CardType;
+use crate::referee::NotPorted;
+use crate::state::{EffectWhile, GameState};
+
+use super::play_rules::characteristics;
+
+/// `CurrentPower::of($state, $cardId)` sur le chemin servi : la pièce trouvée dans une zone d'un siège ou de
+/// l'autre (le PHP la cherche partout et lève si nulle part), jamais un Program (une power n'en a pas, 3.17.2).
+pub(super) fn of(state: &GameState, id: &str) -> Result<i64, NotPorted> {
+    for seat in &state.seats {
+        for area in [
+            &seat.zones.hand,
+            &seat.zones.deck,
+            &seat.zones.field,
+            &seat.zones.legends,
+            &seat.zones.eddies,
+            &seat.zones.trash,
+            &seat.zones.removed,
+        ] {
+            let Some(card) = area.iter().find(|card| card.id == id) else {
+                continue;
+            };
+            let read = characteristics(&card.card)?;
+            if read.card_type == CardType::Program {
+                return Err(NotPorted::new(format!(
+                    "la power de `{id}`, un Program : une power n'en a pas (3.17.2, le PHP lève)"
+                )));
+            }
+            let mut total = read.power.unwrap_or(0);
+            if read.card_type != CardType::Gear {
+                // 3.17.3.1 : la power imprimée de chaque Gear équipé à la pièce, dans la même zone (11.9.1.3).
+                for gear in area.iter().filter(|gear| gear.equipped_to.as_deref() == Some(id)) {
+                    total += characteristics(&gear.card)?.power.unwrap_or(0);
+                }
+            }
+            // Les modificateurs des effets à durée qui nomment la carte et s'appliquent maintenant (10.23).
+            for lasting in &state.effects.lasting {
+                let Some(amount) = lasting.amount else {
+                    continue;
+                };
+                if lasting.cards.is_empty() || !lasting.cards.iter().any(|card| card == id) {
+                    continue;
+                }
+                if applies(state, lasting.while_, id) {
+                    total += amount;
+                }
+            }
+
+            return Ok(total.max(0));
+        }
+    }
+
+    Err(NotPorted::new(format!(
+        "la power de `{id}`, dans aucune zone des deux sièges (le PHP lève)"
+    )))
+}
+
+/// `CurrentPower::applies()` (10.23) sur le chemin servi : le moment dans la durée où l'effet s'applique — toujours,
+/// tant que la carte attaque, tant qu'elle combat. L'attaque lue est celle de l'état (`Attack::fought()` rend
+/// l'attaque en cours quel que soit la carte lue ; un perdant en attente d'un remplacement n'est pas de ce chemin,
+/// les marques rendent « non porté », fiche 3.26).
+fn applies(state: &GameState, while_: Option<EffectWhile>, id: &str) -> bool {
+    let Some(attack) = &state.attack else {
+        return while_.is_none();
+    };
+    match while_ {
+        None => true,
+        Some(EffectWhile::WhileAttacking) => attack.attacker == id,
+        Some(EffectWhile::WhileFighting) => {
+            attack.step == crate::state::AttackStep::Fight
+                && (attack.attacker == id || attack.target.as_deref() == Some(id))
+        }
+    }
+}

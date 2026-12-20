@@ -153,7 +153,8 @@ fn clore_la_react_step_passe_l_attaque_au_combat_ou_au_vol_et_ferme_la_demande()
     // Le pas qui suit est la fiche 3.15.
     assert!(not_migrated(&advance(&expected)));
 
-    // Contre une Unit : le pas `fight`, puis la fiche 3.14.
+    // Contre une Unit : le pas `fight`, servi depuis la fiche 3.14 — le pas lui-même est comparé à l'octet dans
+    // `tests/fight.rs`.
     let mut unit = state.clone();
     unit["attack"]["target"] = json!("s1-m90");
     let closed = result(answer(&unit, 1, "end_react_step"));
@@ -161,7 +162,7 @@ fn clore_la_react_step_passe_l_attaque_au_combat_ou_au_vol_et_ferme_la_demande()
     expected["attack"]["step"] = json!("fight");
     expected["request"] = Value::Null;
     assert_eq!(closed["state"]["payload"], expected);
-    assert!(not_migrated(&advance(&expected)));
+    assert!(!not_migrated(&advance(&expected)), "fight servi depuis la 3.14");
 }
 
 #[test]

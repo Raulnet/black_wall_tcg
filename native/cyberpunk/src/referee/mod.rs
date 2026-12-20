@@ -9,7 +9,7 @@
 //!
 //! | Méthode | Servi | « Non porté » |
 //! |---|---|---|
-//! | `advance` | les cinq pas de la mise en place, jusqu'à `begin_first_turn` ; la Start Phase sans ses effets, `lose_lag`, `reset_turn_actions`, `begin_overtime`, `begin_turn` et `open_react_step` (fiche 3.12, [ce qui est servi](crate::turn)) | les autres pas du tour, nommés par [`turn::next`] |
+//! | `advance` | les cinq pas de la mise en place, jusqu'à `begin_first_turn` ; la Start Phase sans ses effets, `lose_lag`, `reset_turn_actions`, `begin_overtime`, `begin_turn` et `open_react_step` (fiche 3.12, [ce qui est servi](crate::turn)), le pas `fight` (fiche 3.14) | les autres pas du tour, nommés par [`turn::next`] |
 //! | `offer` | `first_or_second`, `mulligan` ; `roll_in` (3.4) ; `react` (3.13) | une autre demande |
 //! | `answer` | une réponse à `first_or_second` ou à `mulligan`, acceptée ou refusée ; à `roll_in` (3.4), refusée, ou acceptée quand aucune carte n'entend le jet ; `pass_turn` à `main_phase` (fiche 3.5, [ses refus](crate::turn)) ; `sell_for_turn`, acceptée ou refusée (fiche 3.6) ; `play_unit` (fiche 3.7) ; `play_gear` (fiche 3.8) ; `call_legend` (fiche 3.10) ; `play_legend` et `go_solo` (fiche 3.11) ; `attack` (fiche 3.12) ; `react_call_legend`, `end_react_step`, `block` et `react_play_program` à `react` (fiche 3.13) | une autre demande, une autre réponse à `main_phase` ou à `react`, ou aucune demande ; un jet entendu, un `{Play}`, un `{Call}`, un `play` entendu ou une Legend dépensée entendue (3.29) ; un coût changé, une ligne héritée non exécutée, un appel qui pourrait être gratuit (3.25) ; `react_activate` (3.28) |
 //!
@@ -22,7 +22,7 @@ mod step_taken;
 use std::fmt;
 
 pub use answer::Answer;
-pub use step_taken::{ImposedStep, Revealed, StepTaken};
+pub use step_taken::{FightDefeated, ImposedStep, Powers, Revealed, StepTaken};
 
 use crate::chance::{Chance, ChanceError};
 use crate::effect::lasting;

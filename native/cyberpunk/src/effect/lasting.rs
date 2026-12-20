@@ -3,8 +3,8 @@
 //! carte prend fin. Une carte tenue par ses seuls effets (un Program en résolution, 4.14.2, `HeldCards`) n'est pas
 //! partie. L'arbitre PHP l'applique après chaque pas et chaque réponse (`Referee::kept()`), et le Rust de même.
 //!
-//! `attacked()` est porté par la fiche 3.12 ; le reste de `Lasting` (les durées qui finissent, `ended()`, `fought()`)
-//! est la fiche 3.25.
+//! `attacked()` est porté par la fiche 3.12 ; `fought()` par la fiche 3.14 ; le reste de `Lasting` (les durées qui
+//! finissent, `ended()`) est la fiche 3.25.
 
 use crate::invariants::{held_cards, zone_of};
 use crate::state::{EffectDuration, GameState};
@@ -67,6 +67,21 @@ fn bounded(at: &str) -> bool {
     let parts: Vec<&str> = at.split('.').collect();
     let number = |part: &str| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit());
     matches!(parts.as_slice(), ["effects", n, "effects", m] if number(n) && number(m))
+}
+
+/// `Lasting::fought()` (E8/2.23.3, ADR 0702, fiche 3.14) : « the next time a rival Unit fights this turn » est
+/// arrivé — chaque effet `next_time_this_turn` qu'un déclencheur créé a BORNÉ (sa place est de la forme
+/// `effects.N.effects.M`) et qui nomme l'un des combattants prend fin une fois le combat fought, après y avoir
+/// appliqué pendant lui. Les autres durées, les effets non bornés (endus à l'attaque, [`attacked`]) et ceux qui ne
+/// nomment aucun combattant sont conservés ; rien retiré, l'état est tel quel.
+pub fn fought(mut state: GameState, fighters: &[&str]) -> GameState {
+    state.effects.lasting.retain(|lasting| {
+        lasting.duration != EffectDuration::NextTimeThisTurn
+            || !bounded(&lasting.at)
+            || !lasting.cards.iter().any(|card| fighters.contains(&card.as_str()))
+    });
+
+    state
 }
 
 #[cfg(test)]

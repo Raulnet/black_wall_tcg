@@ -29,6 +29,9 @@
 //! | `attack` | `Turn\AttackAnswers::declare()` (9.3, 9.4) et `AttackSteps::next()` jusqu'à `open_react_step` (9.6, 9.7) | 3.12 ; 3.13 → 3.15 : la suite |
 //! | `react_rules` | `Request\Turn\BlockRules`, `QuickRules` (sa branche `react_play_program`), `GestureRules` (`end_react_step`) et le jugement d'une réponse à la demande `react`, sans l'offre entière ; l'offre de `react` | 3.13 ; 3.28 : `react_activate` |
 //! | `react` | `Turn\AttackAnswers::endReactStep()` (9.12, 9.14) et `Turn\Block::consequence()` (9.9, 11.28) | 3.13 |
+//! | `power` | `Card\CurrentPower::of()` : la power courante relue de l'état — imprimée, Gears équipés, modificateurs des effets à durée ; les lecteurs persistants rendent « non porté » | 3.14 ; 3.25 : les persistants |
+//! | `defeat` | `Turn\Defeat::of()` : la pièce vaincue et ses Gears au trash de leur propriétaire, une Legend retirée du jeu | 3.14 |
+//! | `fight` | `Turn\Fight::step()` : la comparaison des powers, les perdants, les défaites, la fin de l'attaque — chaque garde nomme ce qui n'est pas porté | 3.14 |
 //!
 //! <a id="ce-qui-est-servi"></a>
 //! **Ce que l'arbitre sert du tour à la fiche 3.5** : `check_seven_gigs`, `ready`, `draw`, `open_main_phase` (la Start
@@ -84,13 +87,24 @@
 //!
 //! **La demande `roll_in` à la fiche 3.4** : son offre et la réponse `roll_gig` (`roll_in_rules`, `roll_in`), servies par
 //! `Referee::offer()` et `Referee::answer()` ; un jet qu'une carte entendrait reste « non porté » (3.29).
+//!
+//! **Le pas `fight` à la fiche 3.14** : servi par `advance` quand l'attaque est au pas `fight` contre une Unit et que
+//! rien de ce que le pas entend ou rencontre n'est porté — les powers comparées ([`power`]), les perdants (la power
+//! décide, 11.4.1), chaque perdant vaincu par l'Unit adverse si celle-ci a power positive ([`defeat`], 11.4.2.3),
+//! `Lasting::fought()` ([`crate::effect::lasting`]), l'attaque finie et la demande `main_phase` rouverte, `revealed`
+//! (`powers`, `losers`, `defeated`) à l'octet. Restent « non portés », chacun nommé par sa garde ([`fight`]) : un
+//! remplacement en attente ou rencontrant une défaite (3.26), un déclencheur créé qui entendrait un événement de
+//! combat (3.29), un lecteur persistant en jeu — combat gagné ou power (3.25), une interdiction de défaite (3.27),
+//! un {DEFEATED} ou un événement `fight`/`win_fight`/`lose_fight`/`defeat` qu'une carte entendrait (3.29).
 
 mod attack;
 mod attack_reading;
 mod attack_rules;
 mod call;
 mod call_rules;
+mod defeat;
 mod end;
+mod fight;
 mod gear;
 mod go_solo_rules;
 mod heard;
@@ -98,6 +112,7 @@ mod legend;
 mod pass_rules;
 mod play;
 mod play_rules;
+mod power;
 mod program;
 mod react;
 mod react_rules;
@@ -112,6 +127,7 @@ pub(crate) use attack::declare as declare_attack;
 pub use attack_reading::left;
 pub(crate) use call::consequence as call_legend;
 pub(crate) use end::pass;
+pub(crate) use fight::step as fight_step;
 pub(crate) use legend::consequence as play_legend;
 pub(crate) use pass_rules::judge as judge_main_phase;
 pub(crate) use play::consequence as play_from_hand;

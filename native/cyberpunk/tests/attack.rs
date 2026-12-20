@@ -142,10 +142,13 @@ fn une_attaque_dont_une_piece_a_quitte_le_terrain_prend_fin_au_pas_qui_ouvrirait
 }
 
 #[test]
-fn les_pas_suivants_de_l_attaque_ne_sont_pas_portes() {
+fn les_pas_suivants_de_l_attaque() {
     let mut state = main_state();
     state["request"] = Value::Null;
-    for step in ["fight", "steal", "react"] {
+    // `fight` est servi depuis la fiche 3.14 — le vecteur de la 3.14 (`tests/fight.rs`) le compare à l'octet.
+    state["attack"] = json!({"attacker": "s0-m90", "target": "s1-m90", "step": "fight", "chosen": []});
+    assert!(!not_migrated(&advance(&state)), "fight");
+    for step in ["steal", "react"] {
         state["attack"] = json!({"attacker": "s0-m90", "target": "s1-m90", "step": step, "chosen": []});
         assert!(not_migrated(&advance(&state)), "{step}");
     }

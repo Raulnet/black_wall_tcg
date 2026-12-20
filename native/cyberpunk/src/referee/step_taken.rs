@@ -51,6 +51,30 @@ pub enum Revealed {
     Kept(Vec<String>),
     /// `['ended' => '9.6']` : l'attaque a pris fin au lieu d'ouvrir la React Step, `open_react_step` (9.6, fiche 3.12).
     Ended(&'static str),
+    /// `['powers' => ['attacker' => int, 'defender' => int], 'losers' => [identités], 'defeated' => [{card, zone,
+    /// gears}]]` : le pas `fight` (11.4, fiche 3.14) — les powers comparées, les perdants dans l'ordre des côtés,
+    /// chaque pièce vaincue avec la zone où elle est allée et les Gears qui l'ont suivie.
+    Fight {
+        powers: Powers,
+        losers: Vec<String>,
+        defeated: Vec<FightDefeated>,
+    },
+}
+
+/// `revealed.powers` du pas `fight` : `{attacker, defender}`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Powers {
+    pub attacker: i64,
+    pub defender: i64,
+}
+
+/// Une pièce vaincue du pas `fight` : `{card, zone, gears}` — la zone où elle est allée (`trash` ou `removed`) et
+/// les Gears qui l'ont suivie, dans leur ordre.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FightDefeated {
+    pub card: String,
+    pub zone: &'static str,
+    pub gears: Vec<String>,
 }
 
 impl Serialize for Revealed {
@@ -84,7 +108,38 @@ impl Serialize for Revealed {
                 map.serialize_entry("ended", rule)?;
                 map.end()
             }
+            Revealed::Fight {
+                powers,
+                losers,
+                defeated,
+            } => {
+                // Les clefs dans l'ordre du tableau PHP : `powers`, `losers`, `defeated`.
+                let mut map = serializer.serialize_map(Some(3))?;
+                map.serialize_entry("powers", powers)?;
+                map.serialize_entry("losers", losers)?;
+                map.serialize_entry("defeated", defeated)?;
+                map.end()
+            }
         }
+    }
+}
+
+impl Serialize for Powers {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let mut map = serializer.serialize_map(Some(2))?;
+        map.serialize_entry("attacker", &self.attacker)?;
+        map.serialize_entry("defender", &self.defender)?;
+        map.end()
+    }
+}
+
+impl Serialize for FightDefeated {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let mut map = serializer.serialize_map(Some(3))?;
+        map.serialize_entry("card", &self.card)?;
+        map.serialize_entry("zone", &self.zone)?;
+        map.serialize_entry("gears", &self.gears)?;
+        map.end()
     }
 }
 
@@ -128,8 +183,9 @@ impl<'a> Versioned<'a> {
 #[derive(Serialize)]
 struct AdvancePayload<'a> {
     step: StepPayload<'a>,
-    /// `$skipped`, les effets que le pas a atteints sans les résoudre : aucun pas porté n'en saute. Le
-    /// champ prendra son type (`SkippedEffect`) avec la première fiche dont un pas en saute (3.14).
+    /// `$skipped`, les effets que le pas a atteints sans les résoudre : le chemin servi de chaque pas porté n'en
+    /// saute aucun — une rencontre qui en sauterait un rend « non porté » (fiches 3.29). Le champ prendra son type
+    /// (`SkippedEffect`) avec la première fiche dont un pas servi en saute une (3.29).
     skipped: [(); 0],
     state: Versioned<'a>,
 }

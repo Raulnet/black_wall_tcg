@@ -10,8 +10,8 @@
     "requests": {
         "advance": {
             "occurrences": 25598,
-            "compared": 9637,
-            "notMigrated": 15961,
+            "compared": 9657,
+            "notMigrated": 15941,
             "gaps": 0
         },
         "legal-actions": {
@@ -35,8 +35,8 @@
     },
     "states": {
         "migrated": 25,
-        "partial": 8,
-        "not_migrated": 72
+        "partial": 9,
+        "not_migrated": 71
     },
     "lines": {
         "setup_step": [
@@ -132,10 +132,10 @@
             },
             {
                 "line": "fight",
-                "state": "not_migrated",
+                "state": "partial",
                 "occurrences": 43,
-                "compared": 0,
-                "notMigrated": 43,
+                "compared": 20,
+                "notMigrated": 23,
                 "gaps": 0
             },
             {
