@@ -15,6 +15,7 @@ pub mod fact;
 pub mod invariants;
 pub mod pay;
 mod php_array;
+pub mod policy;
 pub mod referee;
 pub mod request;
 pub mod routes;
