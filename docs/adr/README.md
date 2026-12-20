@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**806 ADR.**
+**811 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -812,3 +812,8 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0880](0880-le-perdant-d-un-fight-garde-son-bonus-de-combat-jusqu-a-sa-defaite-meme-apres-la-fin-de-l-attaque.md) | 2026-12-17 | acceptée | Le perdant d'un fight garde son bonus de combat jusqu'à sa défaite, même après la fin de l'attaque |
 | [0881](0881-un-import-de-cartes-telecharge-les-images-absentes-refresh-ecrase-les-existantes.md) | 2026-12-20 | acceptée | Un import de cartes télécharge les images absentes ; `refresh` écrase les existantes |
 | [0882](0882-le-texte-alternatif-des-icones-cyberpunk-se-lit-dans-le-pdf.md) | 2026-12-20 | acceptée | Le texte alternatif des icônes Cyberpunk se lit dans le PDF, pas dans la sortie de `pdfinfo` |
+| [0883](0883-le-plan-d-un-deck-a-une-racine-au-core-et-une-entite-enfant-par-plugin.md) | 2026-12-20 | acceptée | Le plan d'un deck a une racine au Core et une entité enfant par plugin |
+| [0884](0884-aucun-llm-dans-le-depot-un-llm-exterieur-peut-interpreter-les-resultats-publies.md) | 2026-12-20 | acceptée | Aucun LLM dans le dépôt ; un LLM extérieur peut interpréter les résultats publiés |
+| [0885](0885-le-kpi-brut-d-un-deck-et-le-kpi-d-un-deck-sur-x-parties-sont-deux-choses.md) | 2026-12-20 | acceptée | Le KPI brut d'un deck et le KPI d'un deck sur X parties sont deux choses |
+| [0886](0886-un-deck-a-plusieurs-plans-de-jeu-selon-l-archetype-rencontre.md) | 2026-12-20 | acceptée | Un deck a plusieurs plans de jeu, selon l'archétype rencontré |
+| [0887](0887-la-circularite-arrete-la-simulation-et-la-recherche-sans-plan-la-confirme.md) | 2026-12-20 | acceptée | La circularité arrête la simulation, et la recherche sans plan la confirme |
