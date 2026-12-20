@@ -1,0 +1,342 @@
+{
+    "go-first": {
+        "seat": 1,
+        "kind": "first_or_second",
+        "ids": [
+            "go_first",
+            "go_second"
+        ],
+        "actionId": "go_first",
+        "decidedBy": "go_first"
+    },
+    "go-first-reversed": {
+        "seat": 1,
+        "kind": "first_or_second",
+        "ids": [
+            "go_second",
+            "go_first"
+        ],
+        "actionId": "go_first",
+        "decidedBy": "go_first"
+    },
+    "keep-hand": {
+        "seat": 0,
+        "kind": "mulligan",
+        "ids": [
+            "keep_hand",
+            "use_mulligan"
+        ],
+        "actionId": "keep_hand",
+        "decidedBy": "keep_hand"
+    },
+    "keep-hand-rival": {
+        "seat": 1,
+        "kind": "mulligan",
+        "ids": [
+            "use_mulligan",
+            "keep_hand"
+        ],
+        "actionId": "keep_hand",
+        "decidedBy": "keep_hand"
+    },
+    "end-react-step": {
+        "seat": 0,
+        "kind": "react",
+        "ids": [
+            "end_react_step",
+            "block:s0-m1",
+            "react_call_legend:s0-l1"
+        ],
+        "actionId": "end_react_step",
+        "decidedBy": "end_react_step"
+    },
+    "apply-effect": {
+        "seat": 0,
+        "kind": "optional_effect",
+        "ids": [
+            "apply_effect",
+            "decline_effect"
+        ],
+        "actionId": "apply_effect",
+        "decidedBy": "apply_effect"
+    },
+    "apply-effect-reversed": {
+        "seat": 0,
+        "kind": "optional_effect",
+        "ids": [
+            "decline_effect",
+            "apply_effect"
+        ],
+        "actionId": "apply_effect",
+        "decidedBy": "apply_effect"
+    },
+    "only-legal-action": {
+        "seat": 1,
+        "kind": "first_or_second",
+        "ids": [
+            "go_second"
+        ],
+        "actionId": "go_second",
+        "decidedBy": "only_legal_action"
+    },
+    "only-legal-action-steal": {
+        "seat": 0,
+        "kind": "steal",
+        "ids": [
+            "steal_gig:s0-d6"
+        ],
+        "actionId": "steal_gig:s0-d6",
+        "decidedBy": "only_legal_action"
+    },
+    "roll-smallest-gig": {
+        "seat": 0,
+        "kind": "roll_in",
+        "ids": [
+            "roll_gig:s0-d10",
+            "roll_gig:s0-d4",
+            "roll_gig:s0-d12"
+        ],
+        "actionId": "roll_gig:s0-d4",
+        "decidedBy": "roll_smallest_gig"
+    },
+    "roll-smallest-gig-reversed": {
+        "seat": 0,
+        "kind": "roll_in",
+        "ids": [
+            "roll_gig:s0-d12",
+            "roll_gig:s0-d4",
+            "roll_gig:s0-d10"
+        ],
+        "actionId": "roll_gig:s0-d4",
+        "decidedBy": "roll_smallest_gig"
+    },
+    "steal-first-gig": {
+        "seat": 0,
+        "kind": "steal",
+        "ids": [
+            "steal_gig:s1-d10",
+            "steal_gig:s1-d4",
+            "steal_gig:s0-d4",
+            "steal_gig:s0-d20"
+        ],
+        "actionId": "steal_gig:s0-d4",
+        "decidedBy": "steal_first_gig"
+    },
+    "steal-first-gig-reversed": {
+        "seat": 0,
+        "kind": "steal",
+        "ids": [
+            "steal_gig:s0-d20",
+            "steal_gig:s0-d4",
+            "steal_gig:s1-d4",
+            "steal_gig:s1-d10"
+        ],
+        "actionId": "steal_gig:s0-d4",
+        "decidedBy": "steal_first_gig"
+    },
+    "sell-before-play": {
+        "seat": 0,
+        "kind": "main_phase",
+        "ids": [
+            "play_unit:s0-m1",
+            "sell_for_turn:s0-m9",
+            "sell_for_turn:s0-m4",
+            "pass_turn"
+        ],
+        "actionId": "sell_for_turn:s0-m4",
+        "decidedBy": "sell_call_play_activate_attack_pass"
+    },
+    "sell-before-play-reversed": {
+        "seat": 0,
+        "kind": "main_phase",
+        "ids": [
+            "pass_turn",
+            "sell_for_turn:s0-m4",
+            "sell_for_turn:s0-m9",
+            "play_unit:s0-m1"
+        ],
+        "actionId": "sell_for_turn:s0-m4",
+        "decidedBy": "sell_call_play_activate_attack_pass"
+    },
+    "call-before-play": {
+        "seat": 0,
+        "kind": "main_phase",
+        "ids": [
+            "play_unit:s0-m1",
+            "call_legend:s0-l2",
+            "call_legend:s0-l1",
+            "pass_turn"
+        ],
+        "actionId": "call_legend:s0-l1",
+        "decidedBy": "sell_call_play_activate_attack_pass"
+    },
+    "play-first-card": {
+        "seat": 0,
+        "kind": "main_phase",
+        "ids": [
+            "play_unit:s0-m2",
+            "play_gear:s0-m3,s0-m2",
+            "play_legend:s0-l3",
+            "attack:s0-m2,s1-gig",
+            "pass_turn"
+        ],
+        "actionId": "play_legend:s0-l3",
+        "decidedBy": "sell_call_play_activate_attack_pass"
+    },
+    "gear-first-holder": {
+        "seat": 0,
+        "kind": "main_phase",
+        "ids": [
+            "play_gear:s0-m3,s0-m5",
+            "play_gear:s0-m3,s0-l2",
+            "pass_turn"
+        ],
+        "actionId": "play_gear:s0-m3,s0-l2",
+        "decidedBy": "sell_call_play_activate_attack_pass"
+    },
+    "activate-after-play": {
+        "seat": 0,
+        "kind": "main_phase",
+        "ids": [
+            "activate:s0-m2,l0",
+            "play_program:s0-m7",
+            "pass_turn"
+        ],
+        "actionId": "play_program:s0-m7",
+        "decidedBy": "sell_call_play_activate_attack_pass"
+    },
+    "activate-before-attack": {
+        "seat": 0,
+        "kind": "main_phase",
+        "ids": [
+            "attack:s0-m2,s1-gig",
+            "activate:s0-m4,l1",
+            "pass_turn"
+        ],
+        "actionId": "activate:s0-m4,l1",
+        "decidedBy": "sell_call_play_activate_attack_pass"
+    },
+    "activate-first-line-by-index": {
+        "seat": 0,
+        "kind": "main_phase",
+        "ids": [
+            "activate:s0-m4,l10",
+            "activate:s0-m4,l2",
+            "activate:s0-m5,l0",
+            "pass_turn"
+        ],
+        "actionId": "activate:s0-m4,l2",
+        "decidedBy": "sell_call_play_activate_attack_pass"
+    },
+    "attack-gig-area-first": {
+        "seat": 0,
+        "kind": "main_phase",
+        "ids": [
+            "attack:s0-m2,s1-m1",
+            "attack:s0-m5,s1-gig",
+            "attack:s0-m2,s1-gig",
+            "pass_turn"
+        ],
+        "actionId": "attack:s0-m2,s1-gig",
+        "decidedBy": "sell_call_play_activate_attack_pass"
+    },
+    "attack-spent-unit-else": {
+        "seat": 0,
+        "kind": "main_phase",
+        "ids": [
+            "attack:s0-m5,s1-m1",
+            "attack:s0-m2,s1-m4",
+            "pass_turn"
+        ],
+        "actionId": "attack:s0-m2,s1-m4",
+        "decidedBy": "sell_call_play_activate_attack_pass"
+    },
+    "pass-turn-last": {
+        "seat": 0,
+        "kind": "main_phase",
+        "ids": [
+            "go_solo:s0-l1",
+            "pass_turn"
+        ],
+        "actionId": "pass_turn",
+        "decidedBy": "sell_call_play_activate_attack_pass"
+    },
+    "first-targets": {
+        "seat": 0,
+        "kind": "choose_targets",
+        "ids": [
+            "choose_targets:s1-m9",
+            "choose_targets:s1-m1",
+            "choose_no_target"
+        ],
+        "actionId": "choose_targets:s1-m9",
+        "decidedBy": "first_targets"
+    },
+    "first-option": {
+        "seat": 0,
+        "kind": "choose_option",
+        "ids": [
+            "choose_option:o1",
+            "choose_option:o0"
+        ],
+        "actionId": "choose_option:o1",
+        "decidedBy": "first_option"
+    },
+    "first-arrived-effect": {
+        "seat": 0,
+        "kind": "order_effects",
+        "ids": [
+            "resolve_effect:e7",
+            "resolve_effect:e2"
+        ],
+        "actionId": "resolve_effect:e7",
+        "decidedBy": "first_arrived_effect"
+    },
+    "first-met-replacement": {
+        "seat": 0,
+        "kind": "order_replacements",
+        "ids": [
+            "apply_replacement:r1",
+            "apply_replacement:r0"
+        ],
+        "actionId": "apply_replacement:r1",
+        "decidedBy": "first_met_replacement"
+    },
+    "highest-number": {
+        "seat": 0,
+        "kind": "choose_number",
+        "ids": [
+            "choose_number:n0",
+            "choose_number:n-3",
+            "choose_number:n2",
+            "choose_number:n3",
+            "choose_number:n1"
+        ],
+        "actionId": "choose_number:n3",
+        "decidedBy": "highest_number"
+    },
+    "highest-number-reversed": {
+        "seat": 0,
+        "kind": "choose_number",
+        "ids": [
+            "choose_number:n1",
+            "choose_number:n3",
+            "choose_number:n2",
+            "choose_number:n-3",
+            "choose_number:n0"
+        ],
+        "actionId": "choose_number:n3",
+        "decidedBy": "highest_number"
+    },
+    "highest-number-signed": {
+        "seat": 0,
+        "kind": "choose_number",
+        "ids": [
+            "choose_number:n-1",
+            "choose_number:n0",
+            "choose_number:n1"
+        ],
+        "actionId": "choose_number:n1",
+        "decidedBy": "highest_number"
+    }
+}

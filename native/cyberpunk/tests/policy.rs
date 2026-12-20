@@ -144,10 +144,7 @@ fn the_closed_list_of_behaviours_and_its_default() {
 #[test]
 fn an_unknown_behaviour_is_refused() {
     let error = CpuBehaviour::from_name("keep").unwrap_err();
-    assert_eq!(
-        error.message,
-        "Unknown CPU behaviour \"keep\": expected baseline."
-    );
+    assert_eq!(error.message, "Unknown CPU behaviour \"keep\": expected baseline.");
 }
 
 #[test]
@@ -248,12 +245,23 @@ fn the_main_phase_order_whatever_the_order_the_offer_was_built_in() {
     let cases: &[(&str, &[&str], &str)] = &[
         (
             "sell before play",
-            &["play_unit:s0-m1", "sell_for_turn:s0-m9", "sell_for_turn:s0-m4", "pass_turn"],
+            &[
+                "play_unit:s0-m1",
+                "sell_for_turn:s0-m9",
+                "sell_for_turn:s0-m4",
+                "pass_turn",
+            ],
             "sell_for_turn:s0-m4",
         ),
         (
             "play the first card",
-            &["play_unit:s0-m2", "play_gear:s0-m3,s0-m2", "play_legend:s0-l3", "attack:s0-m2,s1-gig", "pass_turn"],
+            &[
+                "play_unit:s0-m2",
+                "play_gear:s0-m3,s0-m2",
+                "play_legend:s0-l3",
+                "attack:s0-m2,s1-gig",
+                "pass_turn",
+            ],
             "play_legend:s0-l3",
         ),
         (
@@ -263,7 +271,12 @@ fn the_main_phase_order_whatever_the_order_the_offer_was_built_in() {
         ),
         (
             "the Gig area first",
-            &["attack:s0-m2,s1-m1", "attack:s0-m5,s1-gig", "attack:s0-m2,s1-gig", "pass_turn"],
+            &[
+                "attack:s0-m2,s1-m1",
+                "attack:s0-m5,s1-gig",
+                "attack:s0-m2,s1-gig",
+                "pass_turn",
+            ],
             "attack:s0-m2,s1-gig",
         ),
         (
@@ -293,7 +306,12 @@ fn the_main_phase_order_whatever_the_order_the_offer_was_built_in() {
         ),
         (
             "the first line by index",
-            &["activate:s0-m4,l10", "activate:s0-m4,l2", "activate:s0-m5,l0", "pass_turn"],
+            &[
+                "activate:s0-m4,l10",
+                "activate:s0-m4,l2",
+                "activate:s0-m5,l0",
+                "pass_turn",
+            ],
             "activate:s0-m4,l2",
         ),
     ];
@@ -318,7 +336,12 @@ fn the_main_phase_order_whatever_the_order_the_offer_was_built_in() {
 #[test]
 fn the_first_die_whatever_the_order_the_offer_was_built_in() {
     let profile = baseline();
-    let steal = ["steal_gig:s1-d10", "steal_gig:s1-d4", "steal_gig:s0-d4", "steal_gig:s0-d20"];
+    let steal = [
+        "steal_gig:s1-d10",
+        "steal_gig:s1-d4",
+        "steal_gig:s0-d4",
+        "steal_gig:s0-d20",
+    ];
     let roll = ["roll_gig:s0-d12", "roll_gig:s0-d6", "roll_gig:s0-d8"];
 
     // Steal : ordre direct puis inverse — `array_reverse($ids)` du PHP.
@@ -410,10 +433,7 @@ fn a_policy_that_follows_an_order_is_not_an_admission_of_one_answer() {
     }
 
     let error = FirstDie::new(PolicyName::EndReactStep).unwrap_err();
-    assert_eq!(
-        error.message,
-        "The policy `end_react_step` does not choose a die."
-    );
+    assert_eq!(error.message, "The policy `end_react_step` does not choose a die.");
 }
 
 // ─── EffectPoliciesTest.php ──────────────────────────────────────────────────────────────────────────────────────────
@@ -421,10 +441,7 @@ fn a_policy_that_follows_an_order_is_not_an_admission_of_one_answer() {
 #[test]
 fn it_applies_every_optional_effect() {
     let profile = baseline();
-    for ids in [
-        ["apply_effect", "decline_effect"],
-        ["decline_effect", "apply_effect"],
-    ] {
+    for ids in [["apply_effect", "decline_effect"], ["decline_effect", "apply_effect"]] {
         let offer = make_offer(0, RequestKind::OptionalEffect, &ids);
         let answer = profile.answer(&offer).unwrap();
         assert_eq!(answer.action_id, "apply_effect");
@@ -449,12 +466,7 @@ fn the_first_served_is_the_place_in_the_offer_not_the_identifier() {
     ];
     for (kind, ids) in cases {
         let offer = make_offer(0, *kind, ids);
-        assert_eq!(
-            profile.answer(&offer).unwrap().action_id,
-            ids[0],
-            "{}",
-            kind.as_str()
-        );
+        assert_eq!(profile.answer(&offer).unwrap().action_id, ids[0], "{}", kind.as_str());
     }
 }
 
@@ -507,10 +519,7 @@ fn the_first_served_is_only_the_policy_of_a_served_request() {
 #[test]
 fn first_served_refuses_a_name_that_does_not_follow_the_served_order() {
     let error = FirstServed::new(PolicyName::GoFirst).unwrap_err();
-    assert_eq!(
-        error.message,
-        "The policy `go_first` does not take the first served."
-    );
+    assert_eq!(error.message, "The policy `go_first` does not take the first served.");
 }
 
 // ─── PolicyName ──────────────────────────────────────────────────────────────────────────────────────────────────────

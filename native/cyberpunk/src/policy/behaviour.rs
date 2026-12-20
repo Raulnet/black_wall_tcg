@@ -31,11 +31,6 @@ impl CpuBehaviour {
         }
     }
 
-    /// Le comportement qu'un siège CPU reçoit quand aucun n'est nommé — `CpuBehaviour::default()`.
-    pub fn default() -> CpuBehaviour {
-        CpuBehaviour::Baseline
-    }
-
     /// Le comportement que nomme une chaîne — `CpuBehaviour::fromName()`, qui lève `UnknownCpuBehaviour` hors de la
     /// liste.
     pub fn from_name(name: &str) -> Result<CpuBehaviour, UnknownCpuBehaviour> {
@@ -90,6 +85,13 @@ impl CpuBehaviour {
 impl fmt::Display for CpuBehaviour {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str(self.as_str())
+    }
+}
+
+impl Default for CpuBehaviour {
+    /// `CpuBehaviour::default()` — le comportement qu'un siège CPU reçoit quand aucun n'est nommé.
+    fn default() -> CpuBehaviour {
+        CpuBehaviour::Baseline
     }
 }
 
