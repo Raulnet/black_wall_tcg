@@ -27,10 +27,7 @@ fn les_politiques_baseline_sont_celles_du_php() {
             .iter()
             .map(|id| id.as_str().unwrap())
             .collect();
-        let actions: Vec<LegalAction> = ids
-            .iter()
-            .map(|id| LegalAction::parse(id).unwrap())
-            .collect();
+        let actions: Vec<LegalAction> = ids.iter().map(|id| LegalAction::parse(id).unwrap()).collect();
         let offer = Offer::new(PendingRequest { seat, kind }, actions, None).unwrap();
         let answer = profile.answer(&offer).unwrap();
         assert_eq!(answer.action_id, case["actionId"].as_str().unwrap(), "{name}");
@@ -56,10 +53,7 @@ fn une_offre_d_une_seule_action_n_est_pas_une_decision() {
             .iter()
             .map(|id| id.as_str().unwrap())
             .collect();
-        let actions: Vec<LegalAction> = ids
-            .iter()
-            .map(|id| LegalAction::parse(id).unwrap())
-            .collect();
+        let actions: Vec<LegalAction> = ids.iter().map(|id| LegalAction::parse(id).unwrap()).collect();
         let offer = Offer::new(PendingRequest { seat, kind }, actions, None).unwrap();
         let answer = profile.answer(&offer).unwrap();
         assert_eq!(answer.decided_by, "only_legal_action", "{name}");
@@ -92,10 +86,7 @@ fn l_ordre_de_construction_ne_change_pas_la_reponse() {
                 .iter()
                 .map(|id| id.as_str().unwrap())
                 .collect();
-            let actions: Vec<LegalAction> = ids
-                .iter()
-                .map(|id| LegalAction::parse(id).unwrap())
-                .collect();
+            let actions: Vec<LegalAction> = ids.iter().map(|id| LegalAction::parse(id).unwrap()).collect();
             let offer = Offer::new(PendingRequest { seat, kind }, actions, None).unwrap();
             profile.answer(&offer).unwrap()
         };

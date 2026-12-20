@@ -25,10 +25,7 @@ pub struct SeatProfile {
 
 impl SeatProfile {
     /// Le constructeur PHP : indexe les politiques par genre de demande, refuse deux politiques pour le même genre.
-    pub fn new(
-        behaviour: CpuBehaviour,
-        policies: Vec<Box<dyn SeatPolicy>>,
-    ) -> Result<SeatProfile, PolicyError> {
+    pub fn new(behaviour: CpuBehaviour, policies: Vec<Box<dyn SeatPolicy>>) -> Result<SeatProfile, PolicyError> {
         let mut by_request: HashMap<RequestKind, Box<dyn SeatPolicy>> = HashMap::new();
         for policy in policies {
             let kind = policy.name().answers();

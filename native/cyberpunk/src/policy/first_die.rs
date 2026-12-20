@@ -25,10 +25,7 @@ impl FirstDie {
             PolicyName::RollSmallestGig => ActionKind::RollGig,
             PolicyName::StealFirstGig => ActionKind::StealGig,
             _ => {
-                return Err(error(format!(
-                    "The policy `{}` does not choose a die.",
-                    name.as_str()
-                )));
+                return Err(error(format!("The policy `{}` does not choose a die.", name.as_str())));
             }
         };
         Ok(FirstDie { name, gesture })
