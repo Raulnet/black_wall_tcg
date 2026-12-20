@@ -1,6 +1,6 @@
 # `tools/rules/cyberpunk/` — l'outillage du règlement CYBERPUNK TCG
 
-Six scripts, Python 3 de la **bibliothèque standard**, écrits pour **un seul document** : les
+Six scripts et un module (`pdf_figures.py`), Python 3 de la **bibliothèque standard**, écrits pour **un seul document** : les
 Comprehensive Rules officielles de Cyberpunk TCG (révision « NOV 17, 2026 »), dont le PDF suivi est
 `src/Plugin/CyberpunkTCG/document/RULECyberpunkTCG_EN_2026-11-17.pdf` et la conversion
 `src/Plugin/CyberpunkTCG/document/RULE_Cyberpunk_TCG_EN_2026.md` (1 042 lignes).
@@ -18,6 +18,7 @@ fonction, pas une regex, pas une constante. Ce qui se partage est le contrat `ma
 | `diff-rulebook.py` | deux révisions comparées règle par règle, renumérotations suivies | à la main |
 | `convert-faq.py` | le PDF de la FAQ officielle → `FAQ_Cyberpunk_TCG_EN.md`, une entrée `Qn`/`An` par question | `make rules-index GAME=cyberpunk`, `make rules-check` |
 | `index-faq.py` | `FAQ_INDEX.md` : chaque section de carte rattachée au corpus, les questions générales par icône | idem |
+| `pdf_figures.py` | le **texte alternatif** de chaque `Figure`, lu dans le PDF lui-même dans l'ordre de l'arbre balisé, posé sur l'arbre de `pdfinfo -struct-text` ; importé par les deux conversions | — |
 | `rules.mk` | la recette, chargée par le `Makefile` racine | — |
 
 ---
@@ -25,12 +26,20 @@ fonction, pas une regex, pas une constante. Ce qui se partage est le contrat `ma
 ## La conversion — deux lectures du même PDF
 
 Le PDF est la page officielle imprimée par un navigateur (57 pages). `convert-rulebook.py` le lit
-deux fois, par **poppler** sur l'hôte, et chaque lecture sert à ce qu'elle sait faire :
+deux fois, par **poppler** sur l'hôte, et chaque lecture sert à ce qu'elle sait faire ; le texte
+alternatif des icônes, lui, est lu dans le PDF même :
 
 | Lecture | Ce qu'elle donne | Ce qu'elle ne donne pas |
 |---|---|---|
 | `pdftotext -layout` | le **texte** et sa mise en page : le numéro dans sa colonne, le texte dans la sienne, les sous-titres en retrait, les espaces entre les mots | les **icônes**, qui sont des images : il reste un blanc à leur place |
-| `pdfinfo -struct-text` | l'arbre **balisé** de la page, dont le **texte alternatif** de chaque icône (`Figure ["BLOCKER"]`) | un texte fiable : les éléments `Strong`/`Em` y manquent (l'étiquette `EXAMPLE:`), les lignes y sont collées sans espace |
+| `pdfinfo -struct-text` | l'arbre **balisé** de la page : ses blocs, ses feuilles de texte, la place de chaque `Figure` | un texte fiable : les éléments `Strong`/`Em` y manquent (l'étiquette `EXAMPLE:`), les lignes y sont collées sans espace ; ni le texte alternatif d'une `Figure`, que la version de poppler imprime ou non |
+| `pdf_figures.py` | le `/Alt` de chaque `/Figure`, lu dans les objets du PDF en parcourant l'arbre depuis `/StructTreeRoot`, la n-ième posée sur la n-ième `Figure` de l'arbre de `pdfinfo` | ce qu'un lecteur des PDF de Skia ne lit pas — table d'objets en flux, mise à jour incrémentale, `/Alt` hors ASCII sans marque UTF-16 — et qu'il **refuse** en le nommant |
+
+**Un désaccord arrête la conversion** (sortie 2, `ÉCHEC : …`) : un nombre de `Figure` différent dans l'arbre de
+`pdfinfo` et dans le PDF, un texte que poppler imprime encore et qui n'est pas celui du PDF, un objet introuvable.
+Une icône perdue ou décalée ne s'écrit jamais en silence. Mesuré : 70 `Figure` au règlement (66 `/Alt` en chaîne
+littérale, 4 en UTF-16BE hexadécimal — les quatre schémas), 166 à la FAQ, toutes avec leur `/Alt`
+([ADR 0882](../../../docs/adr/0882-le-texte-alternatif-des-icones-cyberpunk-se-lit-dans-le-pdf.md)).
 
 **Une icône est posée là où son contexte la désigne** : le texte de l'arbre qui la précède et celui
 qui la suit sont contigus dans le texte de la mise en page, une fois les blancs retirés, et la
@@ -138,7 +147,8 @@ Le motif est un **coût en tokens** et pas une insuffisance du `grep`, qui reste
 La FAQ (« Rules FAQ », révision « NOVEMBER 9, 2026 », 51 pages) a son PDF suivi
 (`document/FAQ_Cyberpunk_TCG_EN_2026-11-09.pdf`) et deux dérivés. **Sa conversion prend les deux lectures dans
 l'autre sens que le règlement** : l'arbre balisé y est propre (un `H2` par section, un `H3` par carte, un `LI` par
-entrée, la question dans son `P`, la réponse après) et donne la structure et les icônes ; la mise en page ne sert
+entrée, la question dans son `P`, la réponse après) et donne la structure et la place des icônes, leur texte
+alternatif étant lu dans le PDF par `pdf_figures.py` comme au règlement ; la mise en page ne sert
 qu'à rendre l'espace que l'arbre colle à chaque coupure de ligne. Une icône collée à son texte sur une coupure de
 ligne reste collée et est listée — un navigateur coupe aussi contre une image sans espace. Mesuré : 310 questions,
 141 sections de carte, 166 icônes, 5 icônes collées listées, rien de non rangé

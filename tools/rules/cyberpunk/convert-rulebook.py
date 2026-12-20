@@ -11,10 +11,15 @@ déjà — `## 01 GAME OVERVIEW`, `##### TITRE`, `##### 3.9 NAME`, une règle pa
 - `pdftotext -layout` donne le TEXTE et sa mise en page : le numéro dans sa colonne, le texte
   dans la sienne, les sous-titres en retrait, les espaces entre les mots ;
 - `pdfinfo -struct-text` donne l'arbre BALISÉ de la page, et une chose que la première ne voit
-  pas : **le texte alternatif des icônes** (`Figure ["BLOCKER"]`, `Figure ["Spend Icon"]`).
-  Huit sous-titres du glossaire ne sont QUE une icône (`11.22`, `11.27`…) ; sans cette lecture,
-  ils n'auraient pas de titre. Elle n'est pas la source du texte : poppler n'y rend pas les
-  éléments `Strong`/`Em` (l'étiquette `EXAMPLE:` y manque) et y colle les lignes sans espace.
+  pas : **la place des icônes**, une `Figure` entre deux feuilles de texte. Elle n'est pas la
+  source du texte : poppler n'y rend pas les éléments `Strong`/`Em` (l'étiquette `EXAMPLE:` y
+  manque) et y colle les lignes sans espace.
+
+**Le texte alternatif d'une icône est lu dans le PDF lui-même** (`pdf_figures.py`) : le `/Alt` de
+chaque `/Figure`, dans l'ordre de l'arbre, posé sur la n-ième `Figure` de l'arbre de `pdfinfo`
+(`Figure ["BLOCKER"]`), quelle que soit la forme que la version de poppler lui donne. Huit
+sous-titres du glossaire ne sont QUE une icône (`11.22`, `11.27`…) ; sans lui, ils n'auraient pas de
+titre. Un désaccord — un compte de `Figure` différent, un objet introuvable — arrête la conversion.
 
 Une icône s'écrit `{ALT}` dans le texte, son texte alternatif tel quel entre accolades — la
 notation des icônes du corpus de cartes. Un sous-titre qui n'est qu'une icône prend son texte
@@ -36,6 +41,8 @@ import argparse
 import re
 import subprocess
 import sys
+
+import pdf_figures
 
 # L'en-tête et le pied de chaque page imprimée par le navigateur.
 PAGE_HEADER = re.compile(r'^\d{1,2}/\d{1,2}/\d{2}, \d{1,2}:\d{2} [AP]M\s+Official Comprehensive Rules \| '
@@ -401,7 +408,7 @@ def extract(pdf: str) -> tuple[str, str]:
     struct = subprocess.run(['pdfinfo', '-struct-text', pdf],
                             check=True, capture_output=True, text=True).stdout
 
-    return layout, struct
+    return layout, pdf_figures.read(pdf, struct)
 
 
 def main() -> int:
@@ -414,7 +421,11 @@ def main() -> int:
     parser.add_argument('--report', action='store_true', help='imprime le rapport de conversion')
     args = parser.parse_args()
 
-    rendered, report = convert(*extract(args.pdf))
+    try:
+        rendered, report = convert(*extract(args.pdf))
+    except pdf_figures.FigureAltError as error:
+        print(f'ÉCHEC : {args.pdf} — {error}', file=sys.stderr)
+        return 2
     if args.report or args.write:
         print('\n'.join(report.lines()), file=sys.stderr)
 

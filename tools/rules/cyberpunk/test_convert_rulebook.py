@@ -195,6 +195,10 @@ class TrackedDocumentTest(unittest.TestCase):
         self.assertEqual(56, self.report.icons_placed)
         self.assertEqual(8, len(self.report.heading_icons))
 
+    def test_the_eight_glossary_headings_that_are_only_an_icon_take_the_alt_read_in_the_pdf(self):
+        self.assertEqual(['11.22 CALL', '11.23 DEFEATED', '11.24 PLAY', '11.25 ATTACK', '11.27 ADRENALINE',
+                          '11.28 BLOCKER', '11.29 GO SOLO', '11.30 QUICK'], self.report.heading_icons)
+
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)

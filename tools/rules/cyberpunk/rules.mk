@@ -16,7 +16,9 @@
 #   - **pas d'`impact`** : rien ne cite un numéro, donc rien à croiser avec un diff ;
 #   - **une conversion** (`convert-rulebook.py`, depuis la révision « NOV 17, 2026 ») : le PDF suivi
 #     est la source, le markdown en DÉRIVE. Elle lit le PDF par `pdftotext` et `pdfinfo` (poppler,
-#     sur l'hôte) ; sans eux, elle est sautée et le dit, les deux autres dérivés restant vérifiés ;
+#     sur l'hôte) ; sans eux, elle est sautée et le dit, les deux autres dérivés restant vérifiés.
+#     Le texte alternatif des icônes est lu dans le PDF lui-même (`pdf_figures.py`), jamais dans la
+#     forme que `pdfinfo` donne à une `Figure` : un désaccord arrête la conversion (ADR 0882) ;
 #   - **la FAQ officielle** (`convert-faq.py`, `index-faq.py`, cyberpunk E0/1.2) : son PDF suivi est
 #     converti par la même voie, et son index rattache chaque section de carte au corpus suivi
 #     (`Cards/cards.json`) — un corpus qui change de nom de carte fait donc rougir l'index.

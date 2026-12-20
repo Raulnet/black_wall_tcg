@@ -18,10 +18,11 @@ numéro : `grep -n "^Q12 "` et `grep -n "^A12 "` les retrouvent.
 **Deux lectures du même PDF, et chacune pour ce qu'elle sait faire** — la leçon de
 `convert-rulebook.py`, prise ici dans l'autre sens :
 
-- `pdfinfo -struct-text` donne la STRUCTURE et les ICÔNES : la page est balisée proprement (`H2`
-  par section, `H3` par carte, `LI` par entrée, la question dans son `P`, la réponse après), et
-  chaque mot-clef imprimé en image y porte son texte alternatif (`Figure ["Go Solo"]`). Mais
-  poppler y COLLE les lignes d'un paragraphe sans espace (« redirectthat ») ;
+- `pdfinfo -struct-text` donne la STRUCTURE et la place des ICÔNES : la page est balisée proprement
+  (`H2` par section, `H3` par carte, `LI` par entrée, la question dans son `P`, la réponse après),
+  et chaque mot-clef imprimé en image y est une `Figure`, dont le texte alternatif est lu dans le
+  PDF lui-même par `pdf_figures.py` (`Figure ["Go Solo"]`), un désaccord arrêtant la conversion.
+  Mais poppler y COLLE les lignes d'un paragraphe sans espace (« redirectthat ») ;
 - `pdftotext -layout` donne les ESPACES : il sait où une ligne a été coupée, mais laisse un blanc à
   la place de chaque icône (« If a Unit has            , can I use its      … »).
 
@@ -39,7 +40,8 @@ espace : rien ne dit si la page en portait une). Ce qui est RETIRÉ est compté 
 pieds de page de l'impression.
 
 **N'importe rien d'un autre plugin, ni de `convert-rulebook.py`** ([ADR 0064]) : écrit pour CE
-document, qui n'a pas la forme du règlement.
+document, qui n'a pas la forme du règlement. Il partage avec lui `pdf_figures.py`, qui lit le PDF
+et non la forme d'un document.
 
     python3 tools/rules/cyberpunk/convert-faq.py FAQ.pdf --output FAQ.md [--write|--check] [--report]
 
@@ -49,6 +51,8 @@ import argparse
 import re
 import subprocess
 import sys
+
+import pdf_figures
 
 # L'en-tête et le pied de chaque page imprimée par le navigateur.
 PAGE_HEADER = re.compile(r'^\d{1,2}/\d{1,2}/\d{2}, \d{1,2}:\d{2} [AP]M\s+Rules FAQ \| Cyberpunk TCG$')
@@ -320,7 +324,7 @@ def extract(pdf: str) -> tuple[str, str]:
     struct = subprocess.run(['pdfinfo', '-struct-text', pdf],
                             check=True, capture_output=True, text=True).stdout
 
-    return layout, struct
+    return layout, pdf_figures.read(pdf, struct)
 
 
 def main() -> int:
@@ -333,7 +337,11 @@ def main() -> int:
     parser.add_argument('--report', action='store_true', help='imprime le rapport de conversion')
     args = parser.parse_args()
 
-    rendered, report = convert(*extract(args.pdf))
+    try:
+        rendered, report = convert(*extract(args.pdf))
+    except pdf_figures.FigureAltError as error:
+        print(f'ÉCHEC : {args.pdf} — {error}', file=sys.stderr)
+        return 2
     if args.report or args.write:
         print('\n'.join(report.lines()), file=sys.stderr)
 
