@@ -9,9 +9,9 @@ use App\Plugin\CyberpunkTCG\CyberpunkGame;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * The tracked corpus read, its missing images brought, then imported and reported — what `cyberpunk:game:create` and
- * `cyberpunk:cards:import` share, so neither reads a card on its own. A progress bar follows the printings, one step
- * each.
+ * The tracked corpus read, imported, its missing images brought and attached to their rows, then reported — what
+ * `cyberpunk:game:create` and `cyberpunk:cards:import` share, so neither reads a card on its own. A progress bar
+ * follows the printings, one step each.
  */
 final readonly class CyberpunkCorpusImport
 {
@@ -24,7 +24,8 @@ final readonly class CyberpunkCorpusImport
 
     /**
      * @param int|null $imagesPauseMs null: no image is asked for (`--no-images`); otherwise the images the disk does
-     *                                not hold are downloaded first, this many ms between two requests
+     *                                not hold are downloaded AFTER the cards are imported, this many ms between two
+     *                                requests, and each row is then pointed at its image
      */
     public function run(
         SymfonyStyle $io,
@@ -43,9 +44,6 @@ final readonly class CyberpunkCorpusImport
             throw new \InvalidArgumentException(\sprintf('%s n\'est pas un corpus.', $path));
         }
         /** @var array<string, mixed> $corpus */
-        if ($imagesPauseMs !== null) {
-            $this->mirror->run($io, $corpus, $imagesPauseMs, $dryRun);
-        }
         $started = false;
         try {
             $report = $this->importer->import(
@@ -64,6 +62,9 @@ final readonly class CyberpunkCorpusImport
             if ($started) {
                 $io->progressFinish();
             }
+        }
+        if ($imagesPauseMs !== null) {
+            $this->importer->attachImages($game, $this->mirror->run($io, $corpus, $imagesPauseMs, $dryRun), $report);
         }
         $this->report($io, $report);
 

@@ -16,8 +16,8 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * The three image options of a Cyberpunk card import and what each one runs — what `cyberpunk:game:create` and
  * `cyberpunk:cards:import` share, so the rule is written once (ADR 0881):
  *
- * - by default, the images the disk does not hold are asked from the source before the import ({@see
- *   CyberpunkImageMirror}), and nothing is asked when none is missing;
+ * - by default, the cards are imported, then the images the disk does not hold are asked from the source ({@see
+ *   CyberpunkImageMirror}) and each row is pointed at its own; nothing is asked when none is missing;
  * - `--refresh` first redoes the harvest ({@see CyberpunkCorpusHarvest}, ADR 0506): the source asked, its cache
  *   overwritten, the tracked corpus rewritten, **every image downloaded again over the one on disk**;
  * - `--no-images` sends no request at all: an image already on disk still gets its local path.

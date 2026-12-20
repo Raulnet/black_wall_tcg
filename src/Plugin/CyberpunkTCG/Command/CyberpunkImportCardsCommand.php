@@ -21,10 +21,10 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * the path of its mirrored image. Idempotent; neither the ban flag nor the legality tables are written.
  *
  * **The images follow the rule every game's card import follows** (ADR 0881, {@see CyberpunkImportFlow}): the ones the
- * disk does not hold are asked from the source first, a progress bar counting them, and nothing is asked when none is
- * missing ; `--refresh` first redoes the harvest exactly as `cyberpunk:cards:fetch --refresh` does — the source asked,
- * its cache overwritten, the tracked corpus rewritten, every image downloaded again over the one on disk (ADR 0506) ;
- * `--no-images` sends no request at all.
+ * disk does not hold are asked from the source once the cards are imported, a progress bar counting them, and nothing
+ * is asked when none is missing ; `--refresh` first redoes the harvest exactly as `cyberpunk:cards:fetch --refresh`
+ * does — the source asked, its cache overwritten, the tracked corpus rewritten, every image downloaded again over the
+ * one on disk (ADR 0506) ; `--no-images` sends no request at all.
  */
 #[AsCommand(
     name: 'cyberpunk:cards:import',

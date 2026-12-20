@@ -16,7 +16,7 @@ use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
 /**
- * The images a corpus names and the disk does not hold, brought before the import (ADR 0881): only the missing ones
+ * The images a corpus names and the disk does not hold, brought after the import (ADR 0881): only the missing ones
  * are asked for, nothing is asked when none is missing or on a dry run, and a silent source fails nothing.
  */
 final class CyberpunkImageMirrorTest extends TestCase
@@ -47,8 +47,9 @@ final class CyberpunkImageMirrorTest extends TestCase
     {
         $client = $this->source();
 
-        $this->mirror($client)->run($this->io(), self::corpus([self::ON_DISK, self::MISSING]), 0, false);
+        $brought = $this->mirror($client)->run($this->io(), self::corpus([self::ON_DISK, self::MISSING]), 0, false);
 
+        self::assertSame([self::MISSING => self::MISSING . '.webp'], $brought, 'what the rows are pointed at');
         self::assertSame(2, $client->getRequestsCount(), 'one page, one image');
         self::assertTrue($this->images->has(self::MISSING . '.webp'));
         self::assertStringEqualsFile($this->path(self::ON_DISK), 'already', 'the one on disk is left as it is');

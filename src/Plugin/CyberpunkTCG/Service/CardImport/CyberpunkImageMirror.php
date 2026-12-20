@@ -7,13 +7,13 @@ namespace App\Plugin\CyberpunkTCG\Service\CardImport;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * The images of a corpus that the disk does not hold, brought before its import (ADR 0881): what
+ * The images of a corpus that the disk does not hold, brought once its cards are imported (ADR 0881): what
  * `cyberpunk:game:create` and `cyberpunk:cards:import` do by default, under a progress bar.
  *
  * **Zero request when nothing is missing.** Otherwise the source's pages are asked again — the signed URL of an image
  * lives five minutes, so the cache cannot give it — and only the missing files are downloaded; neither the cache nor
- * the tracked corpus is written. **A source that does not answer fails nothing**: it is said, the import goes on, and
- * its report names the printings left without an image.
+ * the tracked corpus is written. **A source that does not answer fails nothing**: it is said, the images it had the
+ * time to give are kept, and the import's report names the printings left without one.
  */
 final readonly class CyberpunkImageMirror
 {
@@ -24,17 +24,18 @@ final readonly class CyberpunkImageMirror
     /**
      * @param array<string, mixed> $corpus
      * @param int $pauseMs between two requests, page or image
+     * @return array<string, string> printing id => the file this run put on disk, for the rows to be pointed at
      */
-    public function run(SymfonyStyle $io, array $corpus, int $pauseMs, bool $dryRun): void
+    public function run(SymfonyStyle $io, array $corpus, int $pauseMs, bool $dryRun): array
     {
         $missing = $this->missing($corpus);
         if ($missing === []) {
-            return;
+            return [];
         }
         if ($dryRun) {
             $io->text(\sprintf('(à blanc) Images : %d absente(s) du disque, non demandée(s).', \count($missing)));
 
-            return;
+            return [];
         }
         $io->text(\sprintf(
             'Images : %d absente(s) du disque, demandée(s) à la source, une requête à la fois.',
@@ -51,7 +52,7 @@ final readonly class CyberpunkImageMirror
                 $exception->getMessage(),
             ));
 
-            return;
+            return $this->brought($missing);
         }
         $bar->finish();
         $io->newLine(2);
@@ -63,6 +64,17 @@ final readonly class CyberpunkImageMirror
         foreach ($harvest->imagesFailed as $file => $reason) {
             $io->text(\sprintf('  manquante : %s — %s', $file, $reason));
         }
+
+        return $this->brought($missing);
+    }
+
+    /**
+     * @param array<string, string> $missing printing id => file, as they were before the run
+     * @return array<string, string> the ones now on disk
+     */
+    private function brought(array $missing): array
+    {
+        return array_filter($missing, fn (string $file): bool => $this->images->has($file));
     }
 
     /**

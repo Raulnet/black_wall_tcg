@@ -10,7 +10,7 @@ interfaces de plugin (`.agent/plugin.md`) ; son texte anglais est compilé hors 
 de la mise en place à la victoire.
 
 - **Les cartes sont en base** : `make db` crée le jeu `cyberpunk_tcg` et importe le corpus suivi
-  `Cards/cards.json` par `cyberpunk:game:create`, qui télécharge d'abord les images absentes du disque, sous une barre
+  `Cards/cards.json` par `cyberpunk:game:create`, qui télécharge ensuite les images absentes du disque, sous une barre
   de progression, et ne fait aucune requête quand il n'en manque aucune ou sous `--no-images` (ADR 0881) — ses Sets (`card_set.origin_id` = le code de la source), et **une
   ligne `card` par impression** (`Entity/CardCyberpunk`, table `card_cyberpunk`), chaque langue gardée (ADR 0502) ;
   les mots-clefs d'une carte sont tous les termes entre accolades de son texte anglais (ADR 0503, ADR 0504).

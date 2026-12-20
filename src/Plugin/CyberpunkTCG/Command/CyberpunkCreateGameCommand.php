@@ -22,10 +22,10 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * the tracked corpus imported into it (cyberpunk E1/1.1): what `make db` runs.
  *
  * **The images follow the rule every game's card import follows** (ADR 0881, {@see CyberpunkImportFlow}): the ones the
- * disk does not hold are asked from the source before the import, a progress bar counting them — the source's pages
- * are read again for that, the signed URL of an image living five minutes — and nothing is asked when none is
- * missing ; `--refresh` redoes the harvest and overwrites every image ; `--no-images` sends no request at all, which is what the
- * test bases run. A source that does not answer fails nothing: the printings left without an image are named.
+ * disk does not hold are asked from the source once the cards are imported, a progress bar counting them — the
+ * source's pages are read again for that, the signed URL of an image living five minutes — and nothing is asked when
+ * none is missing ; `--refresh` redoes the harvest and overwrites every image ; `--no-images` sends no request at
+ * all, which is what the test bases run. A source that does not answer fails nothing: the printings left without an image are named.
  * **Idempotent**: a second run writes no row and sends no request. `--dry-run` creates no game, writes no row and
  * downloads nothing.
  */

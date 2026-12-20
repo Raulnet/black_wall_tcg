@@ -22,6 +22,7 @@ Raulnet, le 2026-12-20 : « Pour les command d'import de cartes, 'tout les jeux)
 - Lecture de Fable : `--with-images` de `onepiece:game:create` est retirée, et `--force` de `onepiece:cards:import` devient `--refresh`.
 - Lecture de Fable : pour Cyberpunk, une image absente redemande les pages de la source — l'URL signée d'une image vit cinq minutes, le cache ne peut pas la donner — sans écrire ni le cache ni le corpus suivi ; `make db` fait donc des requêtes vers le service tiers tant qu'une image manque, et une source qui ne répond pas ne fait pas échouer l'import.
 - Lecture de Fable : la miniature d'une image Riftbound écrasée se régénère par `riftbound:cards:thumbnails --force`.
+- Raulnet, le même jour, sur l'ordre de l'import Cyberpunk : « importe les cartes d'abord, puis les images, comme One Piece » — les cartes sont en base avant la première requête d'image, et chaque ligne reçoit son image une fois téléchargée.
 - Amende ADR 0190 (`onepiece:game:create` sans option télécharge désormais) et ADR 0506 (un `--refresh` écrase aussi les images).
 
 ## Corps
