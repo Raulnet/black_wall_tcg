@@ -18,13 +18,16 @@
  * est RETIRÉE DU JEU, son Gear va au trash. `while-fighting` / `while-attacking` : un effet à durée modifie la power
  * de l'attaquant. `floor` : un modificateur négatif plancher la power à zéro — l'attaquant perd et est vaincu.
  * `fought` : un effet borné `next_time_this_turn` nommant l'attaquant finit au combat (`Lasting::fought()`), un non
- * borné reste. Les cas marqués `notPorted` sont rendus « non porté » par le Rust, la fiche nommée : un perdant qui
- * entend sa défaite (maelstrom-zealots, 3.29), un {DEFEATED} imprimé (screw-lovelorn-fool, 3.29), un lecteur
- * persistant (johnny-silverhand 3.25, meredith-stout contre une Legend 3.25, saburo-arasaka 3.25), un remplacement
- * (jackie-welles-mama-s-favorite 3.26, deadman-transmitter 3.26, une marque en attente 3.26), un événement `defeat`
- * entendu (yorinobu-arasaka-steel-dragon 3.29, river-ward-detective-on-the-hunt 3.29), un déclencheur créé
- * (reboot-optics 3.29), une interdiction de défaite (muamar-reyes-el-capita-n 3.27), un Gear hérité qui entend la
- * victoire de son porteur (satori-sword-of-saburo 3.29). Aucun fichier de `Game/` n'est modifié.
+ * borné reste. `yorinobu-known` : la marque `first_time_each_turn` de yorinobu-arasaka-steel-dragon est DéJÀ connue
+ * du tour — la seule branche de la garde `defeat` de partout qui SERT, comparée à l'octet. Les cas marqués
+ * `notPorted` sont rendus « non porté » par le Rust, la fiche nommée et le fragment du message épinglé : un perdant
+ * qui entend sa défaite (maelstrom-zealots, 3.29), un {DEFEATED} imprimé (screw-lovelorn-fool, 3.29), un lecteur
+ * persistant (johnny-silverhand 3.25, meredith-stout contre une Legend 3.25, saburo-arasaka 3.25 — attaquant
+ * Arasaka adam-smasher, et saburo-arasaka LUI-MÊME combattant au terrain, review 3.14 —, royce-psycho pendant son
+ * tour 3.25), un remplacement (jackie-welles-mama-s-favorite 3.26, deadman-transmitter 3.26, une marque en attente
+ * 3.26), un événement `defeat` entendu (yorinobu-arasaka-steel-dragon 3.29, river-ward-detective-on-the-hunt 3.29),
+ * un déclencheur créé (reboot-optics 3.29), une interdiction de défaite (muamar-reyes-el-capita-n 3.27), un Gear
+ * hérité qui entend la victoire de son porteur (satori-sword-of-saburo 3.29). Aucun fichier de `Game/` n'est modifié.
  */
 
 declare(strict_types=1);
@@ -127,6 +130,14 @@ $yorinobu = $base;
 $yorinobu['seats'][1]['zones']['field'] = [$card(1, 's1-m90', 'hanako-arasaka-daughter-of-the-emperor', 'spent')];
 $yorinobu['seats'][1]['zones']['deck'][] = $card(1, 's1-m95', 'yorinobu-arasaka-steel-dragon', null, false);
 
+// Review 3.14 : la marque de yorinobu DéJÀ connue du tour — `TurnMark::key()` « carte#ligne@siège:- », le siège lu
+// comme `Hearing::listener()` (contrôleur, sinon siège de la zone — la deck n'est pas contrôlée, siège 1). La garde
+// ne bloque plus : le pas est SERVU et comparé à l'octet.
+$yorinobuKnown = $yorinobu;
+$yorinobuKnown['effects']['oncePerTurn'][] = [
+    'card' => 'yorinobu-arasaka-steel-dragon', 'line' => 1, 'seat' => 1, 'about' => null, 'turn' => 3,
+];
+
 $riverWard = $base;
 $riverWard['seats'][1]['zones']['field'][] = $card(1, 's1-m91', 'river-ward-detective-on-the-hunt', 'spent');
 
@@ -144,8 +155,24 @@ $satori = $base;
 $satori['seats'][0]['zones']['field'][] = $card(0, 's0-m94', 'satori-sword-of-saburo', null, true, false, 's0-m90');
 
 $saburo = $base;
+// Review 3.14 : un attaquant ARASAKA (adam-smasher, classifications Arasaka/Merc) — la classe de saburo le couvre
+// vraiment, contrairement à animals-wrecker (Animal/Ganger) qui ne recevrait pas le +1 dans tous les cas.
+$saburo['seats'][0]['zones']['field'] = [$card(0, 's0-m90', 'adam-smasher-ender-of-legends', 'spent')];
 $saburo['seats'][0]['zones']['legends'][] = $card(0, 's0-l4', 'saburo-arasaka-stubborn-patriarch', 'ready');
 
+// Review 3.14 : saburo LUI-MÊME combattant au terrain, face visible — le trou de la garde `power_class` (le test de
+// la classe précédait le filtre des combattants) : « Friendly ARASAKA Units » le couvre lui-même (une Legend du
+// terrain est une Unit, 4.2.1).
+$saburoFighter = $base;
+$saburoFighter['seats'][0]['zones']['field'] = [$card(0, 's0-m90', 'saburo-arasaka-stubborn-patriarch', 'spent')];
+
+// Review 3.14 : royce-psycho-on-the-edge combattant face visible pendant le tour de son contrôleur (siège 0, actif)
+// — la garde `during_your_turn` sans cas jusqu'ici.
+$royce = $base;
+$royce['seats'][0]['zones']['field'] = [$card(0, 's0-m90', 'royce-psycho-on-the-edge', 'spent')];
+
+// Review 3.14 : chaque cas `notPorted` épingle AUSSI un fragment du message de l'arbitre (le slug de la carte en
+// cause), pas seulement le numéro de fiche — six messages distincts nomment la 3.29, trois la 3.26.
 $cases = [
     'main' => [$main, null],
     'equal' => [$equal, null],
@@ -155,23 +182,28 @@ $cases = [
     'while-attacking' => [$whileAttacking, null],
     'floor' => [$floor, null],
     'fought' => [$fought, null],
-    'maelstrom' => [$maelstrom, '3.29'],
-    'defeated-trigger' => [$defeatedTrigger, '3.29'],
-    'johnny' => [$johnny, '3.25'],
-    'meredith-legend' => [$meredithLegend, '3.25'],
-    'jackie' => [$jackie, '3.26'],
-    'deadman' => [$deadman, '3.26'],
-    'marks' => [$marks, '3.26'],
-    'yorinobu' => [$yorinobu, '3.29'],
-    'river-ward' => [$riverWard, '3.29'],
-    'delayed' => [$delayed, '3.29'],
-    'muamar' => [$muamar, '3.27'],
-    'satori' => [$satori, '3.29'],
-    'saburo' => [$saburo, '3.25'],
+    'yorinobu-known' => [$yorinobuKnown, null],
+    'maelstrom' => [$maelstrom, '3.29', 'maelstrom-zealots'],
+    'defeated-trigger' => [$defeatedTrigger, '3.29', 'screw-lovelorn-fool'],
+    'johnny' => [$johnny, '3.25', 'johnny-silverhand-never-stop-fighting'],
+    'meredith-legend' => [$meredithLegend, '3.25', 'meredith-stout-stone-cold-corpo'],
+    'jackie' => [$jackie, '3.26', 'jackie-welles-mama-s-favorite'],
+    'deadman' => [$deadman, '3.26', 'deadman-transmitter'],
+    'marks' => [$marks, '3.26', 'Fight::resumed()'],
+    'yorinobu' => [$yorinobu, '3.29', 'yorinobu-arasaka-steel-dragon'],
+    'river-ward' => [$riverWard, '3.29', 'river-ward-detective-on-the-hunt'],
+    'delayed' => [$delayed, '3.29', 'reboot-optics'],
+    'muamar' => [$muamar, '3.27', 'muamar-reyes-el-capita-n'],
+    'satori' => [$satori, '3.29', 'satori-sword-of-saburo'],
+    'saburo' => [$saburo, '3.25', 'saburo-arasaka-stubborn-patriarch'],
+    'saburo-fighter' => [$saburoFighter, '3.25', 'saburo-arasaka-stubborn-patriarch'],
+    'royce' => [$royce, '3.25', 'royce-psycho-on-the-edge'],
 ];
 
 $out = [];
-foreach ($cases as $name => [$payload, $notPorted]) {
+foreach ($cases as $name => $parts) {
+    [$payload, $notPorted] = $parts;
+    $fragment = $parts[2] ?? null;
     $state = GameState::fromArray($payload);
     $json = ParityBodies::json($state->toArray());
     $referee = Referee::for($state, null, $cards, $cards->abilities());
@@ -182,6 +214,7 @@ foreach ($cases as $name => [$payload, $notPorted]) {
     ];
     if (null !== $notPorted) {
         $case['notPorted'] = $notPorted;
+        $case['fragment'] = $fragment;
     }
     $out[$name] = $case;
 }

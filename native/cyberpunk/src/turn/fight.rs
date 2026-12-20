@@ -149,7 +149,8 @@ pub(crate) fn step(state: &GameState) -> Result<StepTaken, Unserved> {
 /// `PersistentPower::modifiers()` ne modifie qu'une copie `this` combattante face visible, et seulement quand sa
 /// condition est tenue ([`PowerSelf`](super::heard::PowerSelf)) — l'adversaire Legend imprimée, le tour du
 /// contrôleur — ou n'importe quel combattant couvert par une classe (`power_class`, dès qu'une copie face visible
-/// est en jeu — `Persistents::active()` exige face visible).
+/// est en jeu, combattante ou non — `Persistents::active()` exige face visible ; review 3.14 : le test de la
+/// classe précède le filtre des combattants, une copie ELLE-MÊME combattante ne doit pas le traverser).
 fn persistent_readers(state: &GameState, attacker: &str, target: &str) -> Result<(), NotPorted> {
     let fighters = [attacker, target];
     let readers = &*FIGHT_PERSISTENT_READERS;
@@ -163,13 +164,13 @@ fn persistent_readers(state: &GameState, attacker: &str, target: &str) -> Result
                         card.card
                     )));
                 }
+                if card.face_up && readers.power_class.contains(&card.card) {
+                    return Err(NotPorted::new(format!(
+                        "la ligne persistante de power de `{}`, une classe qui couvrirait un combattant (`PersistentPower::modifiers()`, fiche 3.25)",
+                        card.card
+                    )));
+                }
                 if !fighter || !card.face_up {
-                    if card.face_up && readers.power_class.contains(&card.card) {
-                        return Err(NotPorted::new(format!(
-                            "la ligne persistante de power de `{}`, une classe qui couvrirait un combattant (`PersistentPower::modifiers()`, fiche 3.25)",
-                            card.card
-                        )));
-                    }
                     continue;
                 }
                 let self_readers = &readers.power_self;
@@ -319,7 +320,7 @@ fn replacements_met(state: &GameState, actions: &[(i64, String)]) -> Result<(), 
 /// Ce que chaque défaite ferait ENTENDRE (fiche 3.29), lu sur l'état d'avant elle (`$before`, 10.10.1) : le
 /// {DEFEATED} imprimé par la pièce ou un de ses Gears (`Triggering::reach()`), puis l'occurrence `defeat` — une
 /// copie relevée en jeu du siège de la pièce qui entend une Unit équipée vaincue (river-ward-detective-on-the-hunt),
-/// une copie relevée DE PARTOUT dont la marque s'écrirait si la pièce vaincue porte le tag demanded
+/// une copie relevée DE PARTOUT dont la marque s'écrirait si la pièce vaincue porte le tag demandé
 /// (yorinobu-arasaka-steel-dragon, `first_time_each_turn` lu de partout, FAQ A127).
 fn defeat_heard(state: &GameState, seat: i64, id: &str) -> Result<(), NotPorted> {
     let field = &state.seats[index(seat)].zones.field;
@@ -363,22 +364,24 @@ fn defeat_heard(state: &GameState, seat: i64, id: &str) -> Result<(), NotPorted>
             }
         }
         // `first_time_each_turn` se lit de PARTOUT : toute copie, toute zone, face visible ou non. La marque ne
-        // s'écrit que si elle n'est pas déjà connue (`TurnMark::key()` : carte, ligne, siège lu, pièce « this » —
-        // nulle ici, `-`).
-        for (zone, area) in card_areas(&one.zones) {
+        // s'écrit que si elle n'est pas déjà connue (`TurnMark::key()` : carte, ligne du relevé, siège lu, pièce
+        // « this » — nulle ici, `-`).
+        for (_, area) in card_areas(&one.zones) {
             for card in area {
                 for (tag, slugs) in &FIGHT_HEARERS.defeat_tagged {
-                    if !slugs.contains(&card.card) || !unit {
+                    let Some(&line) = slugs.get(&card.card) else {
+                        continue;
+                    };
+                    if !unit {
                         continue;
                     }
                     if !read.tags.iter().any(|one| one.eq_ignore_ascii_case(tag)) {
                         continue;
                     }
                     let controller = controller_of(state, &card.id).unwrap_or(one.seat);
-                    let key = format!("{}#1@{}:-", card.card, controller);
+                    let key = format!("{}#{}@{}:-", card.card, line, controller);
                     let known = state.effects.once_per_turn.iter().any(|mark| mark_key(mark) == key);
                     if !known {
-                        let _ = zone;
                         return Err(NotPorted::new(format!(
                             "la défaite de `{id}` que `{}` entendrait de partout (`Triggering::heard()`, fiche 3.29)",
                             card.card

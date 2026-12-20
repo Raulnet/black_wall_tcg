@@ -649,7 +649,11 @@ const FIGHT_VERBS: [&str; 4] = ["fight", "win_fight", "lose_fight", "defeat"];
 ///   n'entend que la défaite d'une Unit équipée de SON siège (river-ward-detective-on-the-hunt) ;
 /// - `defeat_tagged` : `first_time_each_turn`, verbe `defeat`, cible à tags — lu de PARTOUT, la marque s'écrit pour
 ///   toute copie quand la pièce vaincue porte le tag, et la ligne se pend si la copie est en jeu
-///   (yorinobu-arasaka-steel-dragon, tag `arasaka`) ; par tag (en minuscules), les slugs qui le demandent.
+///   (yorinobu-arasaka-steel-dragon, tag `arasaka`) ; par tag (en minuscules), le slug qui le demande et la ligne
+///   de son déclencheur — celle que `TurnMark::key()` écrit dans la marque ;
+/// - `unclassified` : tout déclencheur de ces verbes rangé dans AUCUNE famille ci-dessus, au lieu d'être ignoré
+///   en silence — tenu égal par les tests, chaque entrée y est expliquée (aujourd'hui : la L0 de
+///   johnny-silverhand-never-stop-fighting, couverte par [`FIGHT_PERSISTENT_READERS`]).
 ///
 /// Ce qui n'est PAS relevé, et pourquoi : la condition de cyberpsychosis (« If that Unit steals or fights ») est
 /// portée par un nœud `delayed` et lie l'événement à l'antécédent de sa résolution (`Awaited::mark()`) — couverte par
@@ -662,7 +666,8 @@ pub(super) struct FightHearers {
     pub lose_fight_this: BTreeSet<String>,
     pub win_fight_holder: BTreeSet<String>,
     pub defeat_friendly_equipped: BTreeSet<String>,
-    pub defeat_tagged: BTreeMap<String, BTreeSet<String>>,
+    pub defeat_tagged: BTreeMap<String, BTreeMap<String, i64>>,
+    pub unclassified: BTreeSet<String>,
 }
 
 pub(super) static FIGHT_HEARERS: LazyLock<FightHearers> = LazyLock::new(|| fight_hearers(TRACKED));
@@ -674,13 +679,14 @@ fn fight_hearers(json: &str) -> FightHearers {
         win_fight_holder: BTreeSet::new(),
         defeat_friendly_equipped: BTreeSet::new(),
         defeat_tagged: BTreeMap::new(),
+        unclassified: BTreeSet::new(),
     };
     let document: Value = serde_json::from_str(json).unwrap_or(Value::Null);
     for card in document["cards"].as_array().into_iter().flatten() {
         let Some(slug) = card["printed"]["slug"].as_str() else {
             continue;
         };
-        for line in card["ast"]["lines"].as_array().into_iter().flatten() {
+        for (line_index, line) in card["ast"]["lines"].as_array().into_iter().flatten().enumerate() {
             // Toute FORME d'événement des verbes de combat, n'importe où dans la ligne : la source d'un
             // déclencheur créé qui pourrait entendre le pas. Seul un nœud `kind: "event"` compte — les `verbs`
             // d'un antécédent décrivent une référence, pas un événement attendu (heywood-ripperdoc).
@@ -692,6 +698,7 @@ fn fight_hearers(json: &str) -> FightHearers {
                 if !mentions(event, &FIGHT_VERBS) {
                     continue;
                 }
+                let mut classified = false;
                 let verbs: Vec<&str> = event["verbs"]
                     .as_array()
                     .into_iter()
@@ -707,12 +714,14 @@ fn fight_hearers(json: &str) -> FightHearers {
                             && actor["designates"] != "equipped_card"
                         {
                             found.lose_fight_this.insert(slug.to_owned());
+                            classified = true;
                         }
                         if verbs.contains(&"win_fight")
                             && actor["ref"] == "this"
                             && actor["designates"] == "equipped_card"
                         {
                             found.win_fight_holder.insert(slug.to_owned());
+                            classified = true;
                         }
                         if verbs.contains(&"defeat")
                             && target["allegiance"] == "friendly"
@@ -721,6 +730,7 @@ fn fight_hearers(json: &str) -> FightHearers {
                                 .is_some_and(|states| states.iter().any(|state| state == "equipped"))
                         {
                             found.defeat_friendly_equipped.insert(slug.to_owned());
+                            classified = true;
                         }
                     }
                     Some("first_time_each_turn") if verbs.contains(&"defeat") => {
@@ -734,10 +744,16 @@ fn fight_hearers(json: &str) -> FightHearers {
                                 .defeat_tagged
                                 .entry(tag.to_lowercase())
                                 .or_default()
-                                .insert(slug.to_owned());
+                                .insert(slug.to_owned(), line_index as i64);
+                            classified = true;
                         }
                     }
                     _ => {}
+                }
+                // Review 3.14 : une forme inconnue ne doit pas être ignorée en silence — elle atterrit dans
+                // `unclassified`, que les tests tiennent égal.
+                if !classified {
+                    found.unclassified.insert(format!("{slug}#{line_index}"));
                 }
             }
         }
@@ -847,7 +863,7 @@ fn mentions_verb(value: &Value, verb: &str) -> bool {
 /// de défaite en combat (`Restrictions::forbids('defeat', …)`, lu par `AttackReading::defeatedInFight()`) : une ligne
 /// persistante en jeu, ou un effet à durée de telle source, que ce port ne lit pas (fiche 3.27) — le nœud se relit
 /// dans le CardAst à `line`/`at`, et les formes du corpus (une option, un nœud borné `effects.N.effects.M`) ne sont
-/// pas de la forme `effects.N` que [`super::restrictions`] sait lire. Relevant ausi les lignes persistantes (aucune
+/// pas de la forme `effects.N` que [`super::restrictions`] sait lire. Relevant aussi les lignes persistantes (aucune
 /// aujourd'hui), tenues égales à l'export par les tests.
 pub(super) struct DefeatCannot {
     pub sources: BTreeSet<String>,
@@ -1225,8 +1241,19 @@ mod tests {
             ["arasaka".to_owned()]
         );
         assert_eq!(
-            names(&heard.defeat_tagged["arasaka"]),
+            heard.defeat_tagged["arasaka"].keys().cloned().collect::<Vec<_>>(),
             ["yorinobu-arasaka-steel-dragon".to_owned()]
+        );
+        // La ligne du déclencheur, celle que `TurnMark::key()` écrit dans la marque.
+        assert_eq!(heard.defeat_tagged["arasaka"]["yorinobu-arasaka-steel-dragon"], 1);
+        // Review 3.14 : toute forme de déclencheur de combat inconnue atterrit dans `unclassified` au lieu d'être
+        // ignorée en silence. Aujourd'hui une seule entrée, expliquée : la L0 de johnny-silverhand
+        // (`first_time_each_turn`, `win_fight` « this ») ne rencontre que SA copie combattante, déjà « non portée "
+        // par le relevé des lecteurs persistants — le jour où une carte imprime une forme nouvelle, cette
+        // assertion casse et rappelle de la ranger ou de l'expliquer.
+        assert_eq!(
+            names(&heard.unclassified),
+            ["johnny-silverhand-never-stop-fighting#0".to_owned()]
         );
     }
 

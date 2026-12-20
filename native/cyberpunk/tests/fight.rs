@@ -62,16 +62,26 @@ fn le_pas_fight_est_celui_du_php() {
             assert!(not_migrated(&outcome), "{name} : {outcome:?}");
             let what = not_ported_by_the_referee(&payload);
             assert!(what.contains(&format!("fiche {fiche}")), "{name} : {what}");
+            // Review 3.14 : le fragment du message est épinglé aussi — six messages distincts nomment la 3.29,
+            // trois la 3.26 ; un cas ne doit pas pouvoir passer par une autre garde que celle qu'il épingle.
+            let fragment = case["fragment"]
+                .as_str()
+                .unwrap_or_else(|| panic!("{name} : fragment manquant"));
+            assert!(
+                what.contains(fragment),
+                "{name} : `{what}` ne contient pas `{fragment}`"
+            );
             not_ported += 1;
             continue;
         }
         assert_eq!(text(outcome), case["advance"].as_str().unwrap(), "{name}");
         served += 1;
     }
-    // Huit pas servis comparés à l'octet (le défenseur vaincu et ses Gears, deux perdants, deux powers nulles sans
+    // Neuf pas servis comparés à l'octet (le défenseur vaincu et ses Gears, deux perdants, deux powers nulles sans
     // défaite, une Legend retirée du jeu, un modificateur while_fighting, while_attacking, le plancher à zéro, la
-    // borne dépensée) ; treize « non portés », chacun sa fiche nommée.
-    assert_eq!((served, not_ported), (8, 13));
+    // borne dépensée, la marque de yorinobu déjà connue) ; quinze « non portés », chacun sa fiche nommée et le
+    // fragment de son message épinglé.
+    assert_eq!((served, not_ported), (9, 15));
 }
 
 #[test]
@@ -117,7 +127,7 @@ fn deux_powers_nulles_perdent_sans_etre_vaincues() {
 }
 
 #[test]
-fn une_legend_vaincue_est_retirree_du_jeu_ses_gears_vont_au_trash() {
+fn une_legend_vaincue_est_retiree_du_jeu_ses_gears_vont_au_trash() {
     // 4.4.1 : le trash est une zone invalide pour une Legend — `legend` : Hanako Arasaka rejoint `removed`, son
     // Gear le trash.
     let vector = vector();
