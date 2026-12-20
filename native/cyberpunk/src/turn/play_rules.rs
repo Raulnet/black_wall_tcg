@@ -193,7 +193,7 @@ pub(super) fn cost(state: &GameState, slug: &str, card_type: CardType, printed: 
 /// peut pas la regarder, l'offre le dirait). Ses refus, dans l'ordre du PHP : l'arité, une carte qui n'est pas une
 /// Legend du Legends area du siège (ou qui y est un Gear équipé), une Legend face cachée, un coût `null`, un coût
 /// qui ne se paie pas en entier — **la Legend elle-même exclue des payeurs** (`$except`, fiche E8/1.5). Le coût est
-/// le imprimé seul : `PlayRules::legend()` ne passe ni par `ProgramCost` ni par `Gestures`, contrairement à une carte
+/// l'imprimé seul : `PlayRules::legend()` ne passe ni par `ProgramCost` ni par `Gestures`, contrairement à une carte
 /// de la main. `Err` quand le lecteur des cartes ne sait pas décrire la Legend (le PHP lève).
 ///
 /// Jugé sans l'offre entière comme une carte de la main : les candidats de `play_legend` sont les corps du Legends
