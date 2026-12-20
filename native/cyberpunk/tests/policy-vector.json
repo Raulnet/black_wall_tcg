@@ -338,5 +338,23 @@
         ],
         "actionId": "choose_number:n1",
         "decidedBy": "highest_number"
+    },
+    "refused-no-end-react-step": {
+        "seat": 0,
+        "kind": "react",
+        "ids": [
+            "block:s0-m1",
+            "react_call_legend:s0-l1"
+        ],
+        "error": "The policy `end_react_step` finds no `end_react_step` action in the `react` offer."
+    },
+    "refused-no-ordered-action": {
+        "seat": 0,
+        "kind": "main_phase",
+        "ids": [
+            "go_solo:s0-l1",
+            "go_solo:s0-l2"
+        ],
+        "error": "The policy `sell_call_play_activate_attack_pass` finds no action of its order in the `main_phase` offer."
     }
 }

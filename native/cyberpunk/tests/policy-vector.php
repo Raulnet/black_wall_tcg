@@ -10,11 +10,15 @@
  *
  * Chaque cas écrit une offre à la main (le siège, le genre de demande, les identifiants d'actions dans l'ordre où
  * l'offre les sert), puis la réponse du profil `baseline` : l'identifiant de l'action choisie et le nom de CE QUI a
- * répondu (`decided_by`). Les cas couvrent les douze genres de demande et les deux formes d'aveu : ceux qui rendent
- * toujours la même réponse (`GivesAnswer`) et ceux qui suivent un ordre écrit (`FirstServed`, `FirstDie`,
- * `HighestNumber`, `SellCallPlayActivateAttackPass`), chacun dans les deux ordres de construction de l'offre quand
- * l'ordre ne fait pas partie du contrat. Aucune route ne sert encore le profil (le branchement est la fiche 4.1/4.2) :
- * le vecteur est la parité. Aucun fichier de `Game/` n'est modifié.
+ * répondu (`decided_by`), ou le message du refus. Les cas couvrent les douze genres de demande et les deux formes
+ * d'aveu : ceux qui rendent toujours la même réponse (`GivesAnswer`) et ceux qui suivent un ordre écrit (`FirstServed`,
+ * `FirstDie`, `HighestNumber`, `SellCallPlayActivateAttackPass`). Les cas « reversed » rejouent la même offre dans
+ * l'ordre inverse de construction : le constructeur `Offer` TRIE par identifiant toute offre qui n'est pas une offre
+ * d'effet, donc sur une demande triée les deux ordres arrivent identiques à la politique (c'est le tri qui est prouvé,
+ * pas elle) ; seules les offres servies (d'effet, non triées) l'exercent dans deux ordres réellement différents. Ce
+ * qui prouve l'ordre propre des politiques, ce sont les cas où il contredit l'ordre des octets (`d4` avant `d10`,
+ * `l2` avant `l10`). Aucune route ne sert encore le profil (le branchement est la fiche 4.1/4.2) : le vecteur est la
+ * parité. Aucun fichier de `Game/` n'est modifié.
  */
 
 declare(strict_types=1);
@@ -113,5 +117,12 @@ $case($out, 'highest-number', 0, RequestKind::ChooseNumber, ['choose_number:n0',
 $case($out, 'highest-number-reversed', 0, RequestKind::ChooseNumber, ['choose_number:n1', 'choose_number:n3', 'choose_number:n2', 'choose_number:n-3', 'choose_number:n0']);
 // Un ajustement signé : « by up to 1 » se choisit à +1 (n1), le plus grand.
 $case($out, 'highest-number-signed', 0, RequestKind::ChooseNumber, ['choose_number:n-1', 'choose_number:n0', 'choose_number:n1']);
+
+// ─── Les refus du profil, épinglés au message du PHP ─────────────────────────────────────────────────────────────
+
+// `GivesAnswer` (end_react_step) ne trouve pas son action dans une offre `react` qui ne l'offre pas.
+$case($out, 'refused-no-end-react-step', 0, RequestKind::React, ['block:s0-m1', 'react_call_legend:s0-l1']);
+// `SellCallPlayActivateAttackPass` ne trouve aucune action de son ordre : `go_solo` n'a pas de rang.
+$case($out, 'refused-no-ordered-action', 0, RequestKind::MainPhase, ['go_solo:s0-l1', 'go_solo:s0-l2']);
 
 echo json_encode($out, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), "\n";

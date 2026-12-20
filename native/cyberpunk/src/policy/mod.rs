@@ -8,7 +8,7 @@
 //! | [`PolicyName`] | `PolicyName` : la liste fermée des politiques, ce à quoi chacune répond |
 //! | [`PolicyAnswer`] | `PolicyAnswer` : l'identifiant choisi et le nom de CE QUI a répondu |
 //! | [`SeatPolicy`] | `SeatPolicy` : le contrat d'une politique — `name()`, `choose()` |
-//! | [`ordered`] | `OrderedPolicy` : ce que les politiques qui suivent un ordre partagent |
+//! | [`RankKey`] | `OrderedPolicy` (module privé `ordered`) : ce que les politiques qui suivent un ordre partagent — `check()`, `first()`, `none()` |
 //! | [`FirstServed`] | `FirstServed` : la première action servie (l'ordre de l'offre EST l'ordre) |
 //! | [`FirstDie`] | `FirstDie` : le premier dé dans l'ordre des dés (moins de faces d'abord, puis le siège) |
 //! | [`HighestNumber`] | `HighestNumber` : le plus grand nombre offert, lu de sa désignation |
