@@ -13,7 +13,9 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * **Zero request when nothing is missing.** Otherwise the source's pages are asked again — the signed URL of an image
  * lives five minutes, so the cache cannot give it — and only the missing files are downloaded; neither the cache nor
  * the tracked corpus is written. **A source that does not answer fails nothing**: it is said, the images it had the
- * time to give are kept, and the import's report names the printings left without one.
+ * time to give are kept, and the import's report names the printings left without one. **Neither does a disk that
+ * refuses a file** ({@see CyberpunkCardImageUnwritable}): the pass stops at the first one, the next would meet the
+ * same disk.
  */
 final readonly class CyberpunkImageMirror
 {
@@ -50,6 +52,14 @@ final readonly class CyberpunkImageMirror
             $io->warning(\sprintf(
                 'Images : la source ne répond pas (%s). L\'import continue.',
                 $exception->getMessage(),
+            ));
+
+            return $this->brought($missing);
+        } catch (CyberpunkCardImageUnwritable $unwritable) {
+            $io->newLine(2);
+            $io->warning(\sprintf(
+                'Images : le disque refuse l\'écriture (%s). Plus aucune n\'est demandée, l\'import continue.',
+                $unwritable->getMessage(),
             ));
 
             return $this->brought($missing);

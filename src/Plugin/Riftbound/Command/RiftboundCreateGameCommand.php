@@ -90,6 +90,15 @@ final class RiftboundCreateGameCommand extends Command
     {
         $io = new SymfonyStyle($input, $output);
 
+        // Judged before the first write: a refused pair of options leaves no Game and no CardSet behind.
+        $withImages = !$input->getOption('no-images') && !$input->getOption('skip-images');
+        $refresh = (bool) $input->getOption('refresh');
+        if ($refresh && !$withImages) {
+            $io->error('--refresh downloads every image again, --no-images asks for none: one or the other.');
+
+            return Command::FAILURE;
+        }
+
         $cards = $this->loadCards($io);
         if ($cards === null) {
             return Command::FAILURE;
@@ -110,13 +119,6 @@ final class RiftboundCreateGameCommand extends Command
             count($sets),
         ));
 
-        $withImages = !$input->getOption('no-images') && !$input->getOption('skip-images');
-        $refresh = (bool) $input->getOption('refresh');
-        if ($refresh && !$withImages) {
-            $io->error('--refresh downloads every image again, --no-images asks for none: one or the other.');
-
-            return Command::FAILURE;
-        }
         $imageWidth = max(0, (int) $input->getOption('image-width'));
         if ($withImages) {
             $io->writeln(sprintf(

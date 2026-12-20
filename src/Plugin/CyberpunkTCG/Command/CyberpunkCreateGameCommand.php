@@ -6,6 +6,7 @@ namespace App\Plugin\CyberpunkTCG\Command;
 
 use App\Core\Game\Entity\Game;
 use App\Plugin\CyberpunkTCG\CyberpunkGame;
+use App\Plugin\CyberpunkTCG\Service\CardImport\CyberpunkCardImageUnwritable;
 use App\Plugin\CyberpunkTCG\Service\CardImport\CyberpunkCardListUnavailable;
 use App\Plugin\CyberpunkTCG\Service\CardImport\CyberpunkImportFlow;
 use App\Repository\GameRepository;
@@ -26,7 +27,9 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * source's pages are read again for that, the signed URL of an image living five minutes — and nothing is asked when
  * none is missing ; `--refresh` redoes the harvest and overwrites every image ; `--no-images` sends no request at
  * all, which is what the test bases run. A source that does not answer fails nothing: the printings left without an image are named.
- * **Idempotent**: a second run writes no row and sends no request. `--dry-run` creates no game, writes no row and
+ * **Idempotent**: a second run writes no row, and sends no request ONCE EVERY IMAGE IS ON DISK — while one is missing
+ * (the source no longer lists it, gives it no URL, or its download failed) each run reads the source's pages again
+ * and names it, which ADR 0881 accepts. `--dry-run` creates no game, writes no row and
  * downloads nothing.
  */
 #[AsCommand(
@@ -56,8 +59,12 @@ final class CyberpunkCreateGameCommand extends Command
         $io = new SymfonyStyle($input, $output);
         $dryRun = (bool) $input->getOption('dry-run');
         try {
+            CyberpunkImportFlow::guard($input);
             $this->flow->run($io, $input, $this->game($io, $dryRun));
-        } catch (CyberpunkCardListUnavailable | \InvalidArgumentException | \JsonException $exception) {
+        } catch (
+            CyberpunkCardListUnavailable | CyberpunkCardImageUnwritable
+            | \InvalidArgumentException | \JsonException $exception
+        ) {
             $io->error($exception->getMessage());
 
             return Command::FAILURE;

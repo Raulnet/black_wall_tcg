@@ -93,10 +93,14 @@ final class OnePieceImportDecksCommand extends Command
         $log = new SymfonyStyle($input, $held);
         $rows = [];
         $names = [];
-        foreach ($io->progressIterate($files) as $file) {
-            $rows[] = $this->importFile($log, $file, $game, $dryRun, $names);
+        try {
+            foreach ($io->progressIterate($files) as $file) {
+                $rows[] = $this->importFile($log, $file, $game, $dryRun, $names);
+            }
+        } finally {
+            // Also when a list throws: what the earlier ones said is not lost under a half-drawn bar.
+            $output->write($held->fetch(), false, OutputInterface::OUTPUT_RAW);
         }
-        $output->write($held->fetch(), false, OutputInterface::OUTPUT_RAW);
         if ($dryRun) {
             $this->entityManager->clear();
         }

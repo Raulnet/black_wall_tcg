@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\CyberpunkTCG\Command;
 
 use App\Plugin\CyberpunkTCG\CyberpunkGame;
+use App\Plugin\CyberpunkTCG\Service\CardImport\CyberpunkCardImageUnwritable;
 use App\Plugin\CyberpunkTCG\Service\CardImport\CyberpunkCardListCache;
 use App\Plugin\CyberpunkTCG\Service\CardImport\CyberpunkCardListUnavailable;
 use App\Plugin\CyberpunkTCG\Service\CardImport\CyberpunkCorpusHarvest;
@@ -83,7 +84,10 @@ final class CyberpunkFetchCardsCommand extends Command
                 self::pause($input),
                 $input->getOption('dry-run') ? null : (string) $input->getOption('output'),
             );
-        } catch (CyberpunkCardListUnavailable | \InvalidArgumentException | \JsonException $exception) {
+        } catch (
+            CyberpunkCardListUnavailable | CyberpunkCardImageUnwritable
+            | \InvalidArgumentException | \JsonException $exception
+        ) {
             $io->error($exception->getMessage());
 
             return Command::FAILURE;

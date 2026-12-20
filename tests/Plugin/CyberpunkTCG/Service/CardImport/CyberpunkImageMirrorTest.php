@@ -77,6 +77,21 @@ final class CyberpunkImageMirrorTest extends TestCase
         self::assertFalse($this->images->has(self::MISSING . '.webp'));
     }
 
+    public function test_a_disk_that_refuses_a_file_fails_nothing_and_stops_asking(): void
+    {
+        $blocked = $this->directory . '/blocked';
+        mkdir($blocked);
+        touch($blocked . '/public');
+        $this->images = new CyberpunkCardImages($blocked);
+        $client = $this->source();
+
+        $brought = $this->mirror($client)->run($this->io(), self::corpus([self::ON_DISK, self::MISSING]), 0, false);
+
+        self::assertSame([], $brought, 'no row is pointed at an image the disk does not hold');
+        self::assertSame(2, $client->getRequestsCount(), 'one page, the first image, then no other');
+        self::assertStringContainsString('le disque refuse', $this->output->fetch());
+    }
+
     private function mirror(MockHttpClient $client): CyberpunkImageMirror
     {
         return new CyberpunkImageMirror(

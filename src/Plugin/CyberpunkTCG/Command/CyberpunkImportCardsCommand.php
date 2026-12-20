@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\CyberpunkTCG\Command;
 
 use App\Plugin\CyberpunkTCG\CyberpunkGame;
+use App\Plugin\CyberpunkTCG\Service\CardImport\CyberpunkCardImageUnwritable;
 use App\Plugin\CyberpunkTCG\Service\CardImport\CyberpunkCardListUnavailable;
 use App\Plugin\CyberpunkTCG\Service\CardImport\CyberpunkImportFlow;
 use App\Repository\GameRepository;
@@ -58,7 +59,10 @@ final class CyberpunkImportCardsCommand extends Command
         }
         try {
             $this->flow->run($io, $input, $game);
-        } catch (CyberpunkCardListUnavailable | \InvalidArgumentException | \JsonException $exception) {
+        } catch (
+            CyberpunkCardListUnavailable | CyberpunkCardImageUnwritable
+            | \InvalidArgumentException | \JsonException $exception
+        ) {
             $io->error($exception->getMessage());
 
             return Command::FAILURE;

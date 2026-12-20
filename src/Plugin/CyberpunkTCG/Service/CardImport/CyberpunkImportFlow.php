@@ -38,7 +38,26 @@ final readonly class CyberpunkImportFlow
     }
 
     /**
+     * The options that cannot go together, refused before anything is written: a command that creates its game calls
+     * this BEFORE it does, so a refused run leaves no row behind.
+     *
+     * @throws \InvalidArgumentException
+     */
+    public static function guard(InputInterface $input): void
+    {
+        if (!$input->getOption('refresh')) {
+            return;
+        }
+        if ($input->getOption('dry-run') || \is_string($input->getOption('corpus')) || $input->getOption('no-images')) {
+            throw new \InvalidArgumentException(
+                '--refresh réécrit le corpus suivi et ses images : ni --dry-run, ni --corpus, ni --no-images.',
+            );
+        }
+    }
+
+    /**
      * @throws \InvalidArgumentException|\JsonException|CyberpunkCardListUnavailable
+     * @throws CyberpunkCardImageUnwritable when `--refresh` meets a disk that refuses an image
      */
     public function run(SymfonyStyle $io, InputInterface $input, Game $game): CyberpunkCardImportReport
     {
@@ -47,12 +66,8 @@ final readonly class CyberpunkImportFlow
         $dryRun = (bool) $input->getOption('dry-run');
         $noImages = (bool) $input->getOption('no-images');
         $pause = CyberpunkFetchCardsCommand::pause($input);
+        self::guard($input);
         if ($input->getOption('refresh')) {
-            if ($dryRun || $corpus !== null || $noImages) {
-                throw new \InvalidArgumentException(
-                    '--refresh réécrit le corpus suivi et ses images : ni --dry-run, ni --corpus, ni --no-images.',
-                );
-            }
             $cache = CyberpunkCardListCache::DEFAULT_DIRECTORY;
             $this->harvest->run($io, $cache, true, false, $pause, CyberpunkGame::CORPUS_PATH);
         }
