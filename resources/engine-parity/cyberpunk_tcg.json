@@ -9,21 +9,21 @@
     },
     "requests": {
         "advance": {
-            "occurrences": 25598,
-            "compared": 9657,
-            "notMigrated": 15941,
+            "occurrences": 25636,
+            "compared": 9672,
+            "notMigrated": 15964,
             "gaps": 0
         },
         "legal-actions": {
-            "occurrences": 12289,
-            "compared": 1801,
-            "notMigrated": 10488,
+            "occurrences": 12320,
+            "compared": 1809,
+            "notMigrated": 10511,
             "gaps": 0
         },
         "answer": {
-            "occurrences": 12289,
-            "compared": 6715,
-            "notMigrated": 5574,
+            "occurrences": 12320,
+            "compared": 6731,
+            "notMigrated": 5589,
             "gaps": 0
         },
         "play": {
@@ -93,40 +93,40 @@
             {
                 "line": "start_of_turn_effects",
                 "state": "not_migrated",
-                "occurrences": 1124,
+                "occurrences": 1125,
                 "compared": 0,
-                "notMigrated": 1124,
+                "notMigrated": 1125,
                 "gaps": 0
             },
             {
                 "line": "ready",
                 "state": "migrated",
-                "occurrences": 1124,
-                "compared": 1124,
+                "occurrences": 1125,
+                "compared": 1125,
                 "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "draw",
                 "state": "migrated",
-                "occurrences": 1124,
-                "compared": 1124,
+                "occurrences": 1125,
+                "compared": 1125,
                 "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "open_main_phase",
                 "state": "migrated",
-                "occurrences": 1119,
-                "compared": 1119,
+                "occurrences": 1120,
+                "compared": 1120,
                 "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "open_react_step",
                 "state": "migrated",
-                "occurrences": 1393,
-                "compared": 1393,
+                "occurrences": 1400,
+                "compared": 1400,
                 "notMigrated": 0,
                 "gaps": 0
             },
@@ -141,17 +141,17 @@
             {
                 "line": "open_steal_step",
                 "state": "not_migrated",
-                "occurrences": 1212,
+                "occurrences": 1218,
                 "compared": 0,
-                "notMigrated": 1212,
+                "notMigrated": 1218,
                 "gaps": 0
             },
             {
                 "line": "steal",
                 "state": "not_migrated",
-                "occurrences": 1357,
+                "occurrences": 1364,
                 "compared": 0,
-                "notMigrated": 1357,
+                "notMigrated": 1364,
                 "gaps": 0
             },
             {
@@ -165,32 +165,32 @@
             {
                 "line": "end_of_turn_effects",
                 "state": "not_migrated",
-                "occurrences": 1108,
+                "occurrences": 1110,
                 "compared": 0,
-                "notMigrated": 1108,
+                "notMigrated": 1110,
                 "gaps": 0
             },
             {
                 "line": "lose_lag",
                 "state": "migrated",
-                "occurrences": 1108,
-                "compared": 1108,
+                "occurrences": 1110,
+                "compared": 1110,
                 "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "reset_turn_actions",
                 "state": "migrated",
-                "occurrences": 1108,
-                "compared": 1108,
+                "occurrences": 1110,
+                "compared": 1110,
                 "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "begin_overtime",
                 "state": "migrated",
-                "occurrences": 33,
-                "compared": 33,
+                "occurrences": 34,
+                "compared": 34,
                 "notMigrated": 0,
                 "gaps": 0
             },
@@ -215,9 +215,9 @@
             {
                 "line": "open_effect",
                 "state": "not_migrated",
-                "occurrences": 1531,
+                "occurrences": 1533,
                 "compared": 0,
-                "notMigrated": 1531,
+                "notMigrated": 1533,
                 "gaps": 0
             },
             {
@@ -239,9 +239,9 @@
             {
                 "line": "ask_choice",
                 "state": "not_migrated",
-                "occurrences": 2501,
+                "occurrences": 2504,
                 "compared": 0,
-                "notMigrated": 2501,
+                "notMigrated": 2504,
                 "gaps": 0
             },
             {
@@ -255,9 +255,9 @@
             {
                 "line": "finish_effect",
                 "state": "not_migrated",
-                "occurrences": 2155,
+                "occurrences": 2157,
                 "compared": 0,
-                "notMigrated": 2155,
+                "notMigrated": 2157,
                 "gaps": 0
             },
             {
@@ -297,9 +297,9 @@
             {
                 "line": "attack",
                 "state": "not_migrated",
-                "occurrences": 32,
+                "occurrences": 31,
                 "compared": 0,
-                "notMigrated": 32,
+                "notMigrated": 31,
                 "gaps": 0
             },
             {
@@ -529,9 +529,9 @@
             {
                 "line": "swap",
                 "state": "not_migrated",
-                "occurrences": 117,
+                "occurrences": 118,
                 "compared": 0,
-                "notMigrated": 117,
+                "notMigrated": 118,
                 "gaps": 0
             },
             {
@@ -579,41 +579,41 @@
             {
                 "line": "main_phase",
                 "state": "not_migrated",
-                "occurrences": 5683,
+                "occurrences": 5694,
                 "compared": 0,
-                "notMigrated": 5683,
+                "notMigrated": 5694,
                 "gaps": 0
             },
             {
                 "line": "react",
                 "state": "partial",
-                "occurrences": 1396,
-                "compared": 547,
-                "notMigrated": 849,
+                "occurrences": 1403,
+                "compared": 555,
+                "notMigrated": 848,
                 "gaps": 0
             },
             {
                 "line": "steal",
                 "state": "not_migrated",
-                "occurrences": 1234,
+                "occurrences": 1244,
                 "compared": 0,
-                "notMigrated": 1234,
+                "notMigrated": 1244,
                 "gaps": 0
             },
             {
                 "line": "optional_effect",
                 "state": "not_migrated",
-                "occurrences": 476,
+                "occurrences": 477,
                 "compared": 0,
-                "notMigrated": 476,
+                "notMigrated": 477,
                 "gaps": 0
             },
             {
                 "line": "choose_targets",
                 "state": "not_migrated",
-                "occurrences": 1553,
+                "occurrences": 1555,
                 "compared": 0,
-                "notMigrated": 1553,
+                "notMigrated": 1555,
                 "gaps": 0
             },
             {
@@ -693,8 +693,8 @@
             {
                 "line": "sell_for_turn",
                 "state": "migrated",
-                "occurrences": 969,
-                "compared": 969,
+                "occurrences": 970,
+                "compared": 970,
                 "notMigrated": 0,
                 "gaps": 0
             },
@@ -709,8 +709,8 @@
             {
                 "line": "play_unit",
                 "state": "partial",
-                "occurrences": 694,
-                "compared": 404,
+                "occurrences": 695,
+                "compared": 405,
                 "notMigrated": 290,
                 "gaps": 0
             },
@@ -741,16 +741,16 @@
             {
                 "line": "attack",
                 "state": "partial",
-                "occurrences": 1393,
-                "compared": 1086,
-                "notMigrated": 307,
+                "occurrences": 1400,
+                "compared": 1091,
+                "notMigrated": 309,
                 "gaps": 0
             },
             {
                 "line": "pass_turn",
                 "state": "migrated",
-                "occurrences": 1108,
-                "compared": 1108,
+                "occurrences": 1110,
+                "compared": 1110,
                 "notMigrated": 0,
                 "gaps": 0
             },
@@ -781,8 +781,8 @@
             {
                 "line": "end_react_step",
                 "state": "migrated",
-                "occurrences": 1393,
-                "compared": 1393,
+                "occurrences": 1400,
+                "compared": 1400,
                 "notMigrated": 0,
                 "gaps": 0
             },
@@ -813,17 +813,17 @@
             {
                 "line": "steal_gig",
                 "state": "not_migrated",
-                "occurrences": 1234,
+                "occurrences": 1244,
                 "compared": 0,
-                "notMigrated": 1234,
+                "notMigrated": 1244,
                 "gaps": 0
             },
             {
                 "line": "apply_effect",
                 "state": "not_migrated",
-                "occurrences": 474,
+                "occurrences": 475,
                 "compared": 0,
-                "notMigrated": 474,
+                "notMigrated": 475,
                 "gaps": 0
             },
             {
@@ -837,9 +837,9 @@
             {
                 "line": "choose_targets",
                 "state": "not_migrated",
-                "occurrences": 1553,
+                "occurrences": 1555,
                 "compared": 0,
-                "notMigrated": 1553,
+                "notMigrated": 1555,
                 "gaps": 0
             },
             {

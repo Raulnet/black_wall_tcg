@@ -71,7 +71,13 @@ final readonly class PersistentPower
             return false;
         }
 
-        return [] === array_diff((array) ($actor['tags'] ?? []), $this->cards->characteristics($unit->card)->tags);
+        // Review E11/3.14, tranché par Raulnet : la comparaison des tags est INSENSIBLE À LA CASSE, comme
+        // `EventMatch` le fait déjà pour les déclencheurs — la ligne de saburo-arasaka demande « ARASAKA » quand les
+        // classifications impriment « Arasaka » ; le `array_diff` sensible à la casse ne couvrait personne (coquille).
+        $wanted = array_map(static fn (mixed $tag): string => strtolower((string) $tag), (array) ($actor['tags'] ?? []));
+        $printed = array_map(strtolower(...), $this->cards->characteristics($unit->card)->tags);
+
+        return [] === array_diff($wanted, $printed);
     }
 
     private function applies(GameState $state, ActivePersistent $active, string $cardId): bool

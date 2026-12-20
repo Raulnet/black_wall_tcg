@@ -27,7 +27,9 @@
  * tour 3.25), un remplacement (jackie-welles-mama-s-favorite 3.26, deadman-transmitter 3.26, une marque en attente
  * 3.26), un événement `defeat` entendu (yorinobu-arasaka-steel-dragon 3.29, river-ward-detective-on-the-hunt 3.29),
  * un déclencheur créé (reboot-optics 3.29), une interdiction de défaite (muamar-reyes-el-capita-n 3.27), un Gear
- * hérité qui entend la victoire de son porteur (satori-sword-of-saburo 3.29). Aucun fichier de `Game/` n'est modifié.
+ * hérité qui entend la victoire de son porteur (satori-sword-of-saburo 3.29). Seul `PersistentPower::covers()`
+ * (comparaison des tags sans casse, correction sabouro tranchée en review 3.14) touche `Game/` sur cette branche,
+ * dans son commit dédié.
  */
 
 declare(strict_types=1);

@@ -145,19 +145,19 @@ Les réponses écrites d'avance, pour traverser le mulligan et le second joueur 
 
 Les mêmes paires et les mêmes graines que la mise en place ([`SetupCampaign`](../../Game/Measure/SetupCampaign.php#les-parties)), puis `baseline` contre `baseline` jusqu'à une fin, les effets que le moteur exécute résolus, les autres sautés (ADR 0692). Ce que chaque colonne compte : [`GameRun`](../../Game/Measure/GameRun.php#les-mesures) ; le rejeu à l'octet et la borne de 200 tours : [`GameMeasure`](../../Game/Measure/GameMeasure.php#le-rejeu).
 
-**Parties : 81, toutes finies. Rejeu à l'octet : 81 sur 81.** Empreinte : `3af9ef4f3a2342ff6a0954adb56526d0fb633be175c585da7c193e73921449b6`.
+**Parties : 81, toutes finies. Rejeu à l'octet : 81 sur 81.** Empreinte : `7ae579380bc1353c7ba80062901f34e07c8e67f5bb8f3fa2ab0c765f960285ed`.
 
 <a id="issues"></a>
 ## Les issues
 
 | Cause | Règle | Siège 0 | Siège 1 | Égalité | Total |
 |---|---|---:|---:|---:|---:|
-| `seven_gigs` | 1.10 | 28 | 22 | 0 | 50 |
-| `overtime` | 1.11 | 19 | 12 | 0 | 31 |
+| `seven_gigs` | 1.10 | 28 | 21 | 0 | 49 |
+| `overtime` | 1.11 | 20 | 12 | 0 | 32 |
 | `empty_deck` | 1.14 | 0 | 0 | 0 | 0 |
 | `concession` | 1.16 | 0 | 0 | 0 | 0 |
 
-Le premier joueur (7.5.2) gagne **47 parties sur 81** ; le siège 0 joue premier dans 51.
+Le premier joueur (7.5.2) gagne **46 parties sur 81** ; le siège 0 joue premier dans 51.
 
 <a id="durees"></a>
 ## Les durées
@@ -165,17 +165,17 @@ Le premier joueur (7.5.2) gagne **47 parties sur 81** ; le siège 0 joue premier
 | Mesure | Min | Médiane | Max | Total |
 |---|---:|---:|---:|---:|
 | tour de fin | 9 | 13 | 15 | 1 048 |
-| faits (réponses acceptées) | 73 | 150 | 231 | 11 961 |
-| pas imposés | 161 | 309 | 481 | 24 273 |
-| Gigs volés au combat | 3 | 14 | 34 | 1 229 |
+| faits (réponses acceptées) | 73 | 150 | 231 | 11 992 |
+| pas imposés | 161 | 309 | 481 | 24 311 |
+| Gigs volés au combat | 3 | 15 | 34 | 1 239 |
 | Gigs volés par un effet | 0 | 0 | 1 | 1 |
-| dés touchés par un effet | 0 | 6 | 30 | 666 |
+| dés touchés par un effet | 0 | 6 | 30 | 668 |
 | effets sautés | 0 | 0 | 0 | 0 |
-| effets exécutés | 7 | 26 | 57 | 2 122 |
+| effets exécutés | 7 | 26 | 57 | 2 124 |
 | remplacements appliqués | 0 | 0 | 1 | 6 |
 | attaques en Lag (Adrenaline, Go Solo) | 0 | 0 | 3 | 19 |
-| état final (octets) | 10 747 | 11 082 | 11 912 | 903 790 |
-| suite des faits (octets) | 7 621 | 15 938 | 24 586 | 1 272 019 |
+| état final (octets) | 10 747 | 11 082 | 11 912 | 903 800 |
+| suite des faits (octets) | 7 621 | 15 938 | 24 586 | 1 275 235 |
 
 <a id="actions"></a>
 ## Les actions et les pas de l'attaque
@@ -187,35 +187,35 @@ Le premier joueur (7.5.2) gagne **47 parties sur 81** ; le siège 0 joue premier
 | `keep_hand` | 2 | 2 | 2 | 162 |
 | `use_mulligan` | 0 | 0 | 0 | 0 |
 | `roll_gig` | 8 | 12 | 12 | 922 |
-| `sell_for_turn` | 8 | 12 | 15 | 955 |
+| `sell_for_turn` | 8 | 12 | 15 | 956 |
 | `call_legend` | 6 | 6 | 6 | 486 |
-| `play_unit` | 4 | 9 | 13 | 676 |
+| `play_unit` | 4 | 9 | 13 | 677 |
 | `play_gear` | 0 | 2 | 7 | 173 |
 | `play_program` | 0 | 4 | 11 | 328 |
 | `play_legend` | 0 | 1 | 4 | 120 |
-| `attack` | 3 | 17 | 36 | 1 382 |
-| `pass_turn` | 8 | 12 | 14 | 990 |
+| `attack` | 3 | 17 | 36 | 1 389 |
+| `pass_turn` | 8 | 12 | 14 | 992 |
 | `activate` | 0 | 5 | 18 | 390 |
 | `go_solo` | 0 | 0 | 0 | 0 |
 | `react_call_legend` | 0 | 0 | 0 | 0 |
-| `end_react_step` | 3 | 17 | 36 | 1 382 |
+| `end_react_step` | 3 | 17 | 36 | 1 389 |
 | `block` | 0 | 0 | 0 | 0 |
 | `react_play_program` | 0 | 0 | 0 | 0 |
 | `react_activate` | 0 | 0 | 0 | 0 |
-| `steal_gig` | 3 | 14 | 34 | 1 229 |
-| `apply_effect` | 0 | 6 | 14 | 467 |
+| `steal_gig` | 3 | 15 | 34 | 1 239 |
+| `apply_effect` | 0 | 6 | 14 | 468 |
 | `decline_effect` | 0 | 0 | 0 | 0 |
-| `choose_targets` | 3 | 18 | 44 | 1 535 |
+| `choose_targets` | 3 | 18 | 44 | 1 537 |
 | `choose_no_target` | 0 | 0 | 0 | 0 |
 | `choose_option` | 0 | 1 | 5 | 68 |
 | `choose_number` | 0 | 4 | 20 | 398 |
 | `resolve_effect` | 0 | 2 | 9 | 217 |
 | `apply_replacement` | 0 | 0 | 0 | 0 |
-| pas `open_react_step` | 3 | 17 | 36 | 1 382 |
+| pas `open_react_step` | 3 | 17 | 36 | 1 389 |
 | pas `fight` | 0 | 0 | 4 | 35 |
-| pas `open_steal_step` | 3 | 14 | 31 | 1 207 |
-| pas `steal` | 3 | 17 | 36 | 1 352 |
-| pas `begin_overtime` | 0 | 0 | 1 | 31 |
+| pas `open_steal_step` | 3 | 15 | 31 | 1 213 |
+| pas `steal` | 3 | 17 | 36 | 1 359 |
+| pas `begin_overtime` | 0 | 0 | 1 | 32 |
 
 <a id="effets-sautes"></a>
 ## Les effets sautés, par genre
@@ -247,7 +247,7 @@ Toutes les cartes dont un effet a été sauté, de la plus sautée à la moins s
 <a id="effets-executes"></a>
 ## Les effets exécutés, par carte
 
-Les effets résolus jusqu'au bout (E8/2.12, le pas `finish_effect`) : **2122**, contre **0** sautés.
+Les effets résolus jusqu'au bout (E8/2.12, le pas `finish_effect`) : **2124**, contre **0** sautés.
 
 | Carte | Effets exécutés |
 |---|---:|
@@ -282,7 +282,7 @@ Les effets résolus jusqu'au bout (E8/2.12, le pas `finish_effect`) : **2122**, 
 | `lizzy-wizzy-delicate-weapon` | 29 |
 | `maelstrom-zealots` | 2 |
 | `maman-brigitte-spirit-of-death` | 29 |
-| `maxtac-av` | 46 |
+| `maxtac-av` | 47 |
 | `maxtac-squadron` | 37 |
 | `memory-relapse` | 17 |
 | `meredith-stout-stone-cold-corpo` | 26 |
@@ -296,7 +296,7 @@ Les effets résolus jusqu'au bout (E8/2.12, le pas `finish_effect`) : **2122**, 
 | `over-the-edge` | 9 |
 | `padre-man-of-the-cross` | 60 |
 | `peace-offering` | 42 |
-| `pepe-najarro-working-doubles` | 119 |
+| `pepe-najarro-working-doubles` | 121 |
 | `pyramid-song` | 17 |
 | `reboot-optics` | 5 |
 | `rita-wheeler-no-stupid-questions` | 23 |
@@ -317,7 +317,7 @@ Les effets résolus jusqu'au bout (E8/2.12, le pas `finish_effect`) : **2122**, 
 | `unlikely-bond` | 4 |
 | `v-streetkid` | 54 |
 | `viktor-vektor-sit-down-and-relax` | 36 |
-| `yorinobu-arasaka-steel-dragon` | 14 |
+| `yorinobu-arasaka-steel-dragon` | 13 |
 | `zetatech-faceplate` | 138 |
 
 <a id="parties"></a>
@@ -355,11 +355,11 @@ Les effets résolus jusqu'au bout (E8/2.12, le pas `finish_effect`) : **2122**, 
 | `ola_rrg` | `gig_control` | 27 | 0 | 1 | `overtime` | 14 | 157 | 382 | 14 | 2 | 0 | 10 847 | `fec0c278b08d` | oui |
 | `ola_rrg` | `hanako_control` | 28 | 1 | 1 | `seven_gigs` | 11 | 109 | 244 | 4 | 0 | 0 | 10 896 | `a3e0e351b741` | oui |
 | `ola_rrg` | `ideal_blue_mono` | 29 | 1 | 1 | `seven_gigs` | 13 | 141 | 261 | 19 | 0 | 0 | 11 652 | `c4cc0b551b04` | oui |
-| `ola_rrg` | `ola_rrg` | 30 | 1 | 0 | `overtime` | 14 | 131 | 272 | 15 | 0 | 0 | 10 983 | `ccedf41c577c` | oui |
-| `ola_rrg` | `ola_rrg_jackie` | 31 | 1 | 1 | `seven_gigs` | 13 | 107 | 213 | 13 | 0 | 0 | 10 972 | `86c191772e94` | oui |
+| `ola_rrg` | `ola_rrg` | 30 | 1 | 0 | `overtime` | 14 | 132 | 272 | 16 | 0 | 0 | 10 983 | `94929d88c4a4` | oui |
+| `ola_rrg` | `ola_rrg_jackie` | 31 | 1 | 0 | `overtime` | 14 | 140 | 265 | 22 | 0 | 0 | 10 972 | `a4615c645b4a` | oui |
 | `ola_rrg` | `ola_rry` | 32 | 0 | 1 | `seven_gigs` | 12 | 92 | 180 | 9 | 0 | 0 | 11 219 | `5e70f9e53c3c` | oui |
 | `ola_rrg` | `rare_totem_s_yyr` | 33 | 1 | 1 | `seven_gigs` | 11 | 80 | 180 | 4 | 0 | 0 | 11 067 | `53a1cfffa5ee` | oui |
-| `ola_rrg` | `relic_smasher` | 34 | 0 | 0 | `overtime` | 15 | 175 | 350 | 26 | 1 | 0 | 11 235 | `f8cdb22c6b6b` | oui |
+| `ola_rrg` | `relic_smasher` | 34 | 0 | 0 | `overtime` | 14 | 172 | 336 | 26 | 1 | 0 | 11 245 | `98db8a39bf62` | oui |
 | `ola_rrg` | `yyr` | 35 | 0 | 1 | `seven_gigs` | 14 | 132 | 269 | 11 | 0 | 0 | 11 101 | `ee82fc8c0e8b` | oui |
 | `ola_rrg_jackie` | `gig_control` | 36 | 1 | 0 | `overtime` | 14 | 207 | 396 | 33 | 1 | 0 | 10 848 | `40b9c2734328` | oui |
 | `ola_rrg_jackie` | `hanako_control` | 37 | 1 | 1 | `seven_gigs` | 11 | 108 | 233 | 10 | 2 | 0 | 10 886 | `231fdccd1dad` | oui |

@@ -55,6 +55,32 @@ final class PersistentEffectsTest extends TestCase
         self::assertSame($printed, $power->of($gone, 's0-b'), 'its source gone, it no longer applies (10.22)');
     }
 
+    /**
+     * Review E11/3.14, tranché par Raulnet : « Friendly ARASAKA Units have +1 power while attacking » couvre une Unit
+     * classée « Arasaka » — la comparaison des tags est insensible à la casse, comme `EventMatch` (la coquille
+     * `array_diff` sensible à la casse ne couvrait personne : « ARASAKA » contre « Arasaka »).
+     */
+    public function test_saburo_arasaka_gives_arasaka_tagged_units_one_power_while_attacking(): void
+    {
+        $power = new CurrentPower(self::cards());
+        $saburo = self::unit('s0-l', 'saburo-arasaka-stubborn-patriarch');
+        $adam = self::unit('s0-a', 'adam-smasher-ender-of-legends'); // classifications : Arasaka, Merc
+        $wrecker = self::unit('s0-w', 'animals-wrecker'); // classifications : Animal, Ganger
+        $state = self::state([$adam, $wrecker], []);
+        $state = $state->withSeat($state->seat(0)->withCards(ZoneKind::Legends, [$saburo]));
+        $attacking = $state->withAttack(new Attack('s0-a', 's1-x', AttackStep::Fight));
+
+        $printed = (int) Corpus::tracked()->printed('adam-smasher-ender-of-legends')->power;
+        self::assertSame($printed, $power->of($state, 's0-a'), 'not attacking');
+        self::assertSame($printed + 1, $power->of($attacking, 's0-a'), 'Arasaka tagged, attacking: +1');
+        $wreckerAttacking = $state->withAttack(new Attack('s0-w', 's1-x', AttackStep::Fight));
+        self::assertSame(
+            (int) Corpus::tracked()->printed('animals-wrecker')->power,
+            $power->of($wreckerAttacking, 's0-w'),
+            'not Arasaka tagged: no +1',
+        );
+    }
+
     /** 9.3.1.1, 2.6: Nadia's permission opens the Gig area to a Unit with Lag; MaxTac's « can't » beats it. */
     public function test_a_permission_changes_the_attack_offer_and_a_prohibition_beats_it(): void
     {
