@@ -15,8 +15,15 @@
 //!
 //! Le hasard est composé UNE fois, avec l'arbitre (`Referee::for()` → `ChanceSource::for()`), depuis la graine de
 //! l'état ou la déclaration d'une partie déclarée.
+//!
+//! **La concession à la fiche 3.16** : [`concession::of`] porte `Concession::of()` en fonction pure — l'état gelé où il
+//! en est, `result` écrit (le Rival gagnant, cause `concession`) et la demande fermée, les deux refus du PHP avec leur
+//! message. Servie par aucune route : le contrat HTTP (fiche 1.5) n'a pas de route de concession et le harnais de
+//! parité ne la rencontre jamais (aucune des 90 parties rejouées ne concède) ; sa parité est prouvée par le vecteur
+//! déclaré `tests/concession-vector.json`. Le branchement par le PHP est la fiche 4.3.
 
 mod answer;
+pub mod concession;
 mod step_taken;
 
 use std::fmt;

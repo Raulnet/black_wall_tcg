@@ -19,13 +19,12 @@ use crate::fact::Fact;
 use crate::referee::{ImposedStep, NotPorted, PreventedDie, Revealed, StepTaken, StolenDie, Unserved};
 use crate::request::designation;
 use crate::state::{
-    Attack, CardInstance, DieIdentity, DieShape, GameEnd, GameResult, GameState, GigDie, PendingRequest, ReplacedVerb,
-    RequestKind, Zones,
+    Attack, CardInstance, DieIdentity, DieShape, GameState, GigDie, PendingRequest, ReplacedVerb, RequestKind, Zones,
 };
 
 use super::heard::FIGHT_PERSISTENT_READERS;
 use super::play_rules::characteristics;
-use super::{TurnStep, active, index, not_ported, power};
+use super::{TurnStep, active, index, not_ported, overtime, power};
 
 /// Les lignes du corpus qui parlent de `steal`, et les familles reconnues sans exécuter les effets.
 struct Printed {
@@ -171,15 +170,12 @@ fn move_chosen(state: &GameState, attack: &Attack) -> Result<StepTaken, Unserved
         })
         .collect();
 
-    // `OvertimeWin::winner($after)` puis `checked($after->withAttack(null))` : la victoire est instantanée et le vol
-    // n'est pas entendu. Sinon `heard()` lit les déclencheurs sur l'état après le déplacement, avant la fin de l'attaque.
-    if let Some(winner) = overtime_winner(&after) {
+    // `OvertimeWin::winner($after)` puis `checked($after->withAttack(null))` ([`overtime`], fiche 3.16) : la victoire
+    // est instantanée et le vol n'est pas entendu. Sinon `heard()` lit les déclencheurs sur l'état après le
+    // déplacement, avant la fin de l'attaque.
+    if overtime::winner(&after).is_some() {
         after.attack = None;
-        after.request = None;
-        after.result = Some(GameResult {
-            winner: Some(winner),
-            cause: GameEnd::Overtime,
-        });
+        after = overtime::checked(after);
     } else {
         steal_heard(&after, &attack.attacker, &moved)?;
         after.attack = None;
@@ -505,18 +501,6 @@ fn instruction_at<'a>(line: &'a Value, at: &str) -> Option<&'a Value> {
         };
     }
     current.get("effects")?.get(index)
-}
-
-/// `OvertimeWin::winner()` : en overtime et partie non finie, le premier siège qui tient sept Gigs ou plus.
-fn overtime_winner(state: &GameState) -> Option<i64> {
-    if !state.overtime || state.result.is_some() {
-        return None;
-    }
-    state
-        .seats
-        .iter()
-        .find(|seat| seat.zones.gig.len() >= 7)
-        .map(|seat| seat.seat)
 }
 
 /// Une pièce telle que `Seen::of()` la lit pour l'événement : zone, siège de la zone, Gears équipés et power sur le board.

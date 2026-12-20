@@ -53,6 +53,14 @@ le harnais n'envoie jamais ces états, et la
 [E11/4.1](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/4.1-le-moteur-cyberpunk-servi-par-les-routes-de-jeu.md)
 les prouvera.
 
+La fin de partie ([E11/3.16](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/3.16-la-fin-de-partie.md#livree)) ne
+sert rien de nouveau sur ces routes : ses conditions étaient déjà servies — sept Gigs à la Start Phase et deck vide à
+la pioche (E11/3.3), `begin_overtime` et sa victoire instantanée (E11/3.3), victoire d'overtime au vol (E11/3.15) — et
+la concession, qui n'est pas une réponse à une demande (1.16), est portée en fonction pure
+(`native/cyberpunk/src/referee/concession.rs`), prouvée par son vecteur déclaré
+(`native/cyberpunk/tests/concession-vector.json`, relu à l'octet par `tests/concession.rs`) et servie par aucune route ;
+le branchement par le PHP est [E11/4.3](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/4.3-le-pont-php.md).
+
 <a id="ecriture"></a>
 ## L'écriture à l'octet
 

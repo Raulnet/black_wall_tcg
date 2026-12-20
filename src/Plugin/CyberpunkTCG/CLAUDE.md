@@ -151,7 +151,10 @@ de la mise en place à la victoire.
   [3.12](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.12-attaquer.md#livree),
   [3.13](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.13-la-react-step.md#livree),
   [3.14](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.14-le-combat.md#livree) et
-  [3.15](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.15-le-vol-d-un-gig.md#livree).
+  [3.15](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.15-le-vol-d-un-gig.md#livree). La fin de partie est portée par la
+  [3.16](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.16-la-fin-de-partie.md#livree) : `OvertimeWin` en module
+  partagé (`native/cyberpunk/src/turn/overtime.rs`) et la concession (`native/cyberpunk/src/referee/concession.rs`),
+  prouvée par son vecteur déclaré et servie par aucune route (branchement par le PHP : 4.3).
 - **Le moteur lit un deck sans base** : le port du corpus imprimé servi par `Cards/cards.json`, une liste lue en trois
   Legends et un main deck tenus à 7.3, et l'état d'origine d'une partie — [le deck d'une
   partie](document/engine/README.md#le-deck).
