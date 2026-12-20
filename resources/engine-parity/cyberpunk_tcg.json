@@ -10,20 +10,20 @@
     "requests": {
         "advance": {
             "occurrences": 25636,
-            "compared": 9672,
-            "notMigrated": 15964,
+            "compared": 11591,
+            "notMigrated": 14045,
             "gaps": 0
         },
         "legal-actions": {
             "occurrences": 12320,
-            "compared": 1809,
-            "notMigrated": 10511,
+            "compared": 3053,
+            "notMigrated": 9267,
             "gaps": 0
         },
         "answer": {
             "occurrences": 12320,
-            "compared": 6731,
-            "notMigrated": 5589,
+            "compared": 7713,
+            "notMigrated": 4607,
             "gaps": 0
         },
         "play": {
@@ -34,9 +34,9 @@
         }
     },
     "states": {
-        "migrated": 25,
-        "partial": 9,
-        "not_migrated": 71
+        "migrated": 26,
+        "partial": 12,
+        "not_migrated": 67
     },
     "lines": {
         "setup_step": [
@@ -140,18 +140,18 @@
             },
             {
                 "line": "open_steal_step",
-                "state": "not_migrated",
+                "state": "partial",
                 "occurrences": 1218,
-                "compared": 0,
-                "notMigrated": 1218,
+                "compared": 962,
+                "notMigrated": 256,
                 "gaps": 0
             },
             {
                 "line": "steal",
-                "state": "not_migrated",
+                "state": "partial",
                 "occurrences": 1364,
-                "compared": 0,
-                "notMigrated": 1364,
+                "compared": 957,
+                "notMigrated": 407,
                 "gaps": 0
             },
             {
@@ -594,10 +594,10 @@
             },
             {
                 "line": "steal",
-                "state": "not_migrated",
+                "state": "migrated",
                 "occurrences": 1244,
-                "compared": 0,
-                "notMigrated": 1244,
+                "compared": 1244,
+                "notMigrated": 0,
                 "gaps": 0
             },
             {
@@ -812,10 +812,10 @@
             },
             {
                 "line": "steal_gig",
-                "state": "not_migrated",
+                "state": "partial",
                 "occurrences": 1244,
-                "compared": 0,
-                "notMigrated": 1244,
+                "compared": 982,
+                "notMigrated": 262,
                 "gaps": 0
             },
             {

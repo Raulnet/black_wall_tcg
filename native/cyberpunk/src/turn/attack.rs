@@ -23,9 +23,9 @@
 //! demandé) : les effets en attente d'abord (fiche 3.18), puis `AttackSteps::next()` selon le pas de l'attaque —
 //! `declare` → `open_react_step`, servi ici : l'attaque passe au pas `react` et le joueur qui défend est demandé
 //! (`react`, 9.7). L'offre de cette demande et ses réponses sont la fiche 3.13 ; `fight` est servi depuis la
-//! fiche 3.14 ([`super::fight`]) et `steal` reste « non porté » (3.15), comme `resume_react_step` (une demande
-//! `react` rouverte après un effet, 3.13 et 3.18), le reste d'un combat (`effects.replaced`, 3.26) et
-//! `resume_main_phase` (3.18).
+//! fiche 3.14 ([`super::fight`]) et `open_steal_step` / `steal` depuis la fiche 3.15 ([`super::steal`]) ;
+//! `resume_react_step` (une demande `react` rouverte après un effet, 3.13 et 3.18), les remplacements d'un combat
+//! (`effects.replaced`, 3.26) et `resume_main_phase` (3.18) restent « non portés ».
 
 use crate::effect::lasting;
 use crate::fact::Fact;
@@ -101,7 +101,7 @@ pub(super) fn next(state: &GameState) -> Result<StepTaken, Unserved> {
         AttackStep::Declare => Ok(open_react_step(state, attack)),
         AttackStep::React => Err(not_ported("le pas `resume_react_step` (fiches 3.13, 3.18)")),
         AttackStep::Fight => super::fight_step(state),
-        AttackStep::Steal => Err(not_ported("les pas `open_steal_step` et `steal` (fiche 3.15)")),
+        AttackStep::Steal => super::steal_step(state),
     }
 }
 

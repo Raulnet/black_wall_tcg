@@ -9,9 +9,9 @@
 //!
 //! | Méthode | Servi | « Non porté » |
 //! |---|---|---|
-//! | `advance` | les cinq pas de la mise en place, jusqu'à `begin_first_turn` ; la Start Phase sans ses effets, `lose_lag`, `reset_turn_actions`, `begin_overtime`, `begin_turn` et `open_react_step` (fiche 3.12, [ce qui est servi](crate::turn)), le pas `fight` (fiche 3.14) | les autres pas du tour, nommés par [`turn::next`] |
-//! | `offer` | `first_or_second`, `mulligan` ; `roll_in` (3.4) ; `react` (3.13) | une autre demande |
-//! | `answer` | une réponse à `first_or_second` ou à `mulligan`, acceptée ou refusée ; à `roll_in` (3.4), refusée, ou acceptée quand aucune carte n'entend le jet ; `pass_turn` à `main_phase` (fiche 3.5, [ses refus](crate::turn)) ; `sell_for_turn`, acceptée ou refusée (fiche 3.6) ; `play_unit` (fiche 3.7) ; `play_gear` (fiche 3.8) ; `call_legend` (fiche 3.10) ; `play_legend` et `go_solo` (fiche 3.11) ; `attack` (fiche 3.12) ; `react_call_legend`, `end_react_step`, `block` et `react_play_program` à `react` (fiche 3.13) | une autre demande, une autre réponse à `main_phase` ou à `react`, ou aucune demande ; un jet entendu, un `{Play}`, un `{Call}`, un `play` entendu ou une Legend dépensée entendue (3.29) ; un coût changé, une ligne héritée non exécutée, un appel qui pourrait être gratuit (3.25) ; `react_activate` (3.28) |
+//! | `advance` | les cinq pas de la mise en place, jusqu'à `begin_first_turn` ; la Start Phase sans ses effets, `lose_lag`, `reset_turn_actions`, `begin_overtime`, `begin_turn` et `open_react_step` (fiche 3.12, [ce qui est servi](crate::turn)), le pas `fight` (fiche 3.14), `open_steal_step` et `steal` (fiche 3.15) | les autres pas du tour, nommés par [`turn::next`] |
+//! | `offer` | `first_or_second`, `mulligan` ; `roll_in` (3.4) ; `react` (3.13) ; `steal` (3.15) | une autre demande |
+//! | `answer` | une réponse à `first_or_second` ou à `mulligan`, acceptée ou refusée ; à `roll_in` (3.4), refusée, ou acceptée quand aucune carte n'entend le jet ; `pass_turn` à `main_phase` (fiche 3.5, [ses refus](crate::turn)) ; `sell_for_turn`, acceptée ou refusée (fiche 3.6) ; `play_unit` (fiche 3.7) ; `play_gear` (fiche 3.8) ; `call_legend` (fiche 3.10) ; `play_legend` et `go_solo` (fiche 3.11) ; `attack` (fiche 3.12) ; `react_call_legend`, `end_react_step`, `block` et `react_play_program` à `react` (fiche 3.13) ; `steal_gig` à `steal` (fiche 3.15) | une autre demande, une autre réponse à `main_phase`, `react` ou `steal`, ou aucune demande ; un jet entendu, un `{Play}`, un `{Call}`, un `play` entendu ou une Legend dépensée entendue (3.29) ; un coût changé, une ligne héritée non exécutée, un appel qui pourrait être gratuit (3.25) ; `react_activate` (3.28) ; au vol, un lecteur persistant ou un nombre réduit (3.25), une restriction (3.27), un remplacement nouveau ou en attente (3.26), un déclencheur ou une marque (3.29) |
 //!
 //! Le hasard est composé UNE fois, avec l'arbitre (`Referee::for()` → `ChanceSource::for()`), depuis la graine de
 //! l'état ou la déclaration d'une partie déclarée.
@@ -22,7 +22,7 @@ mod step_taken;
 use std::fmt;
 
 pub use answer::Answer;
-pub use step_taken::{FightDefeated, ImposedStep, Powers, Revealed, StepTaken};
+pub use step_taken::{FightDefeated, ImposedStep, Powers, PreventedDie, Revealed, StepTaken, StolenDie};
 
 use crate::chance::{Chance, ChanceError};
 use crate::effect::lasting;
@@ -123,6 +123,10 @@ impl Referee {
             // `TurnOffer::offer()` (fiche 3.13) : l'offre entière de la React Step, servie ou « non portée » entière.
             return turn::react_offer(state, request).map(Some);
         }
+        if request.kind == RequestKind::Steal {
+            // `TurnOffer::offer()` (fiche 3.15) : chaque dé adverse non déjà choisi, trié par identifiant.
+            return turn::steal_offer(state, request).map(Some);
+        }
         if !request.kind.is_setup() {
             return Err(NotPorted::new(format!("l'offre de `{}`", request.kind.as_str())));
         }
@@ -138,7 +142,7 @@ impl Referee {
     /// SANS les pas imposés qui suivent.
     ///
     /// Une réponse du TOUR est jugée avec la lecture de ses règles (la `\Closure` de `TurnOffer`) — `roll_in` par
-    /// son offre (fiche 3.4), `main_phase` et `react` sans leur offre entière (fiches 3.5 et 3.13) —, et l'état que sa
+    /// son offre (fiche 3.4), `main_phase`, `react` et `steal` sans leur offre entière (fiches 3.5, 3.13 et 3.15) —, et l'état que sa
     /// conséquence laisse passe par [`kept`], comme en PHP ; une réponse de la mise en place n'y passe pas.
     pub fn answer(&self, state: &GameState, seat: i64, action_id: &str) -> Result<Answer, Unserved> {
         // Fiche 3.5 : la demande `main_phase` se juge sans son offre entière, `pass_turn` seul servi.
@@ -152,6 +156,12 @@ impl Referee {
             && request.kind == RequestKind::React
         {
             return Ok(answer_react(state, request, seat, action_id)?);
+        }
+        // Fiche 3.15 : la demande `steal` se juge par `StealRules`, sans lire la power pour construire ses candidats.
+        if let Some(request) = &state.request
+            && request.kind == RequestKind::Steal
+        {
+            return Ok(answer_steal(state, request, seat, action_id)?);
         }
         let Some(offer) = self.offer(state)? else {
             // Aucune demande : `ActionVerdict::nothing_asked` le dirait (7.4, 8.1), sans occurrence à comparer.
@@ -272,6 +282,19 @@ fn answer_react(state: &GameState, request: &PendingRequest, seat: i64, action_i
     answer.paid = paid;
 
     Ok(answer)
+}
+
+/// `answer()` sur la demande `steal` (fiche 3.15) : le verdict de `StealRules`, puis `AttackAnswers::steal()` qui
+/// ajoute le dé à `attack.chosen` sans le déplacer et rouvre la demande tant qu'il reste un choix. Passé par `kept()`.
+fn answer_steal(state: &GameState, request: &PendingRequest, seat: i64, action_id: &str) -> Result<Answer, NotPorted> {
+    let verdict = turn::judge_steal(state, request, seat, action_id);
+    let Some(action) = verdict.action() else {
+        return Ok(Answer::refused(verdict, state.clone()));
+    };
+    let fact = Fact::new(seat, request.kind, action.kind(), action.designates().to_vec()).expect("un fait accepté");
+    let after = turn::choose_steal(state, &fact)?;
+
+    Ok(Answer::accepted(verdict, fact, kept(after)))
 }
 
 /// `Referee::kept()` : ce que chaque pas laisse derrière lui — une attaque dont l'attaquant ou l'Unit qui défend a

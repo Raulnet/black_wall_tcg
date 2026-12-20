@@ -59,6 +59,15 @@ pub enum Revealed {
         losers: Vec<String>,
         defeated: Vec<FightDefeated>,
     },
+    /// `['power' => int, 'steals' => int, 'toChoose' => int]` : l'ouverture du Steal Step (9.20.1, fiche 3.15).
+    /// `steals` est la formule brute ; `toChoose` tient compte des Gigs volables et des effets qui réduisent le compte.
+    OpenSteal { power: i64, steals: i64, to_choose: i64 },
+    /// `['stolen' => [{die, owner, value}], 'prevented' => [{owner, shape}]]` : le pas `steal` (11.5.1.6, fiche 3.15).
+    /// `prevented` est absente quand aucun remplacement décidé n'a empêché un dé de bouger, comme le tableau PHP.
+    Steal {
+        stolen: Vec<StolenDie>,
+        prevented: Vec<PreventedDie>,
+    },
 }
 
 /// `revealed.powers` du pas `fight` : `{attacker, defender}`.
@@ -75,6 +84,21 @@ pub struct FightDefeated {
     pub card: String,
     pub zone: &'static str,
     pub gears: Vec<String>,
+}
+
+/// Un Gig déplacé par le pas `steal` : sa désignation, son propriétaire inchangé et sa valeur conservée.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StolenDie {
+    pub die: String,
+    pub owner: i64,
+    pub value: i64,
+}
+
+/// Un Gig choisi dont un remplacement déjà appliqué a empêché le vol : `{owner, shape}`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PreventedDie {
+    pub owner: i64,
+    pub shape: String,
 }
 
 impl Serialize for Revealed {
@@ -120,6 +144,27 @@ impl Serialize for Revealed {
                 map.serialize_entry("defeated", defeated)?;
                 map.end()
             }
+            Revealed::OpenSteal {
+                power,
+                steals,
+                to_choose,
+            } => {
+                // Les clefs dans l'ordre du tableau PHP : `power`, `steals`, `toChoose`.
+                let mut map = serializer.serialize_map(Some(3))?;
+                map.serialize_entry("power", power)?;
+                map.serialize_entry("steals", steals)?;
+                map.serialize_entry("toChoose", to_choose)?;
+                map.end()
+            }
+            Revealed::Steal { stolen, prevented } => {
+                // `stolen` toujours, `prevented` seulement quand le PHP l'écrit (non vide).
+                let mut map = serializer.serialize_map(Some(if prevented.is_empty() { 1 } else { 2 }))?;
+                map.serialize_entry("stolen", stolen)?;
+                if !prevented.is_empty() {
+                    map.serialize_entry("prevented", prevented)?;
+                }
+                map.end()
+            }
         }
     }
 }
@@ -139,6 +184,25 @@ impl Serialize for FightDefeated {
         map.serialize_entry("card", &self.card)?;
         map.serialize_entry("zone", &self.zone)?;
         map.serialize_entry("gears", &self.gears)?;
+        map.end()
+    }
+}
+
+impl Serialize for StolenDie {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let mut map = serializer.serialize_map(Some(3))?;
+        map.serialize_entry("die", &self.die)?;
+        map.serialize_entry("owner", &self.owner)?;
+        map.serialize_entry("value", &self.value)?;
+        map.end()
+    }
+}
+
+impl Serialize for PreventedDie {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let mut map = serializer.serialize_map(Some(2))?;
+        map.serialize_entry("owner", &self.owner)?;
+        map.serialize_entry("shape", &self.shape)?;
         map.end()
     }
 }

@@ -117,7 +117,7 @@ de la mise en place à la victoire.
 - **Son paiement est porté en Rust**, une fonction pure qu'appellent `play_unit`, `play_gear` et `call_legend`, prouvée sur chaque paiement des
   parties : `make cyberpunk-rust-pay-check` — [la fiche](../../../docs/tasks/cyberpunk/E11-moteur-rust/2.4-le-paiement.md#livree).
 - **Sa mise en place, le début du tour, le Roll In, la vente d'une carte, une Unit ou un Gear joués, l'appel d'une
-  Legend, une Legend jouée au field, la déclaration d'une attaque, la React Step, le combat et le passage du tour sont portés en Rust** : jets, mélanges, mulligans, Legends
+  Legend, une Legend jouée au field, la déclaration d'une attaque, la React Step, le combat, le Steal Step et le passage du tour sont portés en Rust** : jets, mélanges, mulligans, Legends
   dépensées, la Start Phase sans ses effets, `roll_in` et `roll_gig` (sauf un jet qu'une carte en jeu entend),
   `sell_for_turn`, `play_unit` payé par son coût imprimé (sauf un `{Play}`, un évènement qu'une carte en jeu entend ou
   un coût qu'un effet change), `play_gear` équipé à son porteur (mêmes exceptions, et une ligne héritée non exécutée),
@@ -134,7 +134,10 @@ de la mise en place à la victoire.
   qui le suivent, une Legend vaincue retirée du jeu, la borne `next_time_this_turn` dépensée, l'attaque finie et la
   demande `main_phase` rouverte ; sauf un remplacement en attente ou rencontrant une défaite, un lecteur
   persistant en jeu — combat gagné ou power —, une interdiction de défaite, ou ce qu'un combattant ou une défaite
-  ferait entendre), `pass_turn` et son obligation d'attaquer,
+  ferait entendre), le Steal Step (`open_steal_step`, l'offre `steal`, les choix `steal_gig` et le déplacement groupé
+  des dés, propriétaire et valeur conservés, remplacements déjà décidés appliqués, victoire d'overtime instantanée ;
+  sauf lecteurs persistants et `StealsFewer` (3.25), remplacements nouveaux ou en attente (3.26), restrictions (3.27),
+  déclencheurs et marques (3.29)), `pass_turn` et son obligation d'attaquer,
   `lose_lag`, `reset_turn_actions`, `begin_overtime`, `begin_turn`, servis par l'arbitre
   (`native/cyberpunk/src/referee/`, `native/cyberpunk/src/turn/`), chaque autre état restant `501` — les fiches
   [3.4](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.4-le-roll-in.md#livree),
@@ -146,8 +149,9 @@ de la mise en place à la victoire.
   [3.10](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.10-appeler-une-legend.md#livree),
   [3.11](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.11-une-legend-au-field.md#livree),
   [3.12](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.12-attaquer.md#livree),
-  [3.13](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.13-la-react-step.md#livree) et
-  [3.14](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.14-le-combat.md#livree).
+  [3.13](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.13-la-react-step.md#livree),
+  [3.14](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.14-le-combat.md#livree) et
+  [3.15](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.15-le-vol-d-un-gig.md#livree).
 - **Le moteur lit un deck sans base** : le port du corpus imprimé servi par `Cards/cards.json`, une liste lue en trois
   Legends et un main deck tenus à 7.3, et l'état d'origine d'une partie — [le deck d'une
   partie](document/engine/README.md#le-deck).

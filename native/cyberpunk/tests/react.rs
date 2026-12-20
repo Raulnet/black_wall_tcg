@@ -150,8 +150,8 @@ fn clore_la_react_step_passe_l_attaque_au_combat_ou_au_vol_et_ferme_la_demande()
     expected["attack"]["step"] = json!("steal");
     expected["request"] = Value::Null;
     assert_eq!(closed["state"]["payload"], expected);
-    // Le pas qui suit est la fiche 3.15.
-    assert!(not_migrated(&advance(&expected)));
+    // Le pas qui suit est servi depuis la fiche 3.15 — `tests/steal.rs` le compare à l'octet.
+    assert!(!not_migrated(&advance(&expected)), "steal servi depuis la 3.15");
 
     // Contre une Unit : le pas `fight`, servi depuis la fiche 3.14 — le pas lui-même est comparé à l'octet dans
     // `tests/fight.rs`.

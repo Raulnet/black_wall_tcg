@@ -26,12 +26,14 @@
 //! | `go_solo_rules` | `Request\Turn\GoSoloRules::refusal()` : `go_solo`, ses refus, jugé sans l'offre entière ; le coût (`Persistents::useCost()`) quand rien ne le change | 3.11 |
 //! | `legend` | `Turn\PlayACard::legend()` puis `soloed()` : le coût payé, la Legend et ses Gears au field, Lag (prête pour un {Go Solo}), l'effet à durée « It can attack this turn » | 3.11 |
 //! | `attack_rules` | `Request\Turn\AttackRules` : `attack`, ses refus, jugé sans l'offre entière ; les permissions d'`AttackPermits` reconnues sans être lues | 3.12 ; 3.27 : les permissions |
-//! | `attack` | `Turn\AttackAnswers::declare()` (9.3, 9.4) et `AttackSteps::next()` jusqu'à `open_react_step` (9.6, 9.7) | 3.12 ; 3.13 → 3.15 : la suite |
+//! | `attack` | `Turn\AttackAnswers::declare()` (9.3, 9.4) et `AttackSteps::next()` jusqu'à `open_react_step` (9.6, 9.7) | 3.12 ; 3.13 : `react` ; 3.14 : `fight` ; 3.15 : `open_steal_step`, `steal` |
 //! | `react_rules` | `Request\Turn\BlockRules`, `QuickRules` (sa branche `react_play_program`), `GestureRules` (`end_react_step`) et le jugement d'une réponse à la demande `react`, sans l'offre entière ; l'offre de `react` | 3.13 ; 3.28 : `react_activate` |
 //! | `react` | `Turn\AttackAnswers::endReactStep()` (9.12, 9.14) et `Turn\Block::consequence()` (9.9, 11.28) | 3.13 |
 //! | `power` | `Card\CurrentPower::of()` : la power courante relue de l'état — imprimée, Gears équipés, modificateurs des effets à durée ; les lecteurs persistants rendent « non porté » | 3.14 ; 3.25 : les persistants |
 //! | `defeat` | `Turn\Defeat::of()` : la pièce vaincue et ses Gears au trash de leur propriétaire, une Legend retirée du jeu | 3.14 |
 //! | `fight` | `Turn\Fight::step()` : la comparaison des powers, les perdants, les défaites, la fin de l'attaque — chaque garde nomme ce qui n'est pas porté | 3.14 |
+//! | `steal_rules` | `Request\Turn\StealRules` et l'offre de `steal` : chaque dé adverse non déjà choisi, les refus de `steal_gig` | 3.15 |
+//! | `steal` | `Turn\Steal` et `Turn\AttackAnswers::steal()` : l'ouverture, les choix, les remplacements déjà décidés, le déplacement groupé, l'overtime et la fin de l'attaque — chaque garde nomme ce qui n'est pas porté | 3.15 |
 //!
 //! <a id="ce-qui-est-servi"></a>
 //! **Ce que l'arbitre sert du tour à la fiche 3.5** : `check_seven_gigs`, `ready`, `draw`, `open_main_phase` (la Start
@@ -83,7 +85,7 @@
 //! `block` ([`react::block`](self::react), la demande restant ouverte si rien n'est entendu, 9.7) et `react_play_program`
 //! comme un `play_program` (fiche 3.9, 11.30.3) ; `react_activate` reste « non porté » (fiche 3.28), et l'offre ne se
 //! sert pas dès qu'une ligne {Quick} activée pourrait être offerte. Ce qu'un blocage ferait entendre (`spend`, `use`
-//! {Blocker}) reste « non porté » (fiche 3.29) ; les pas `fight` (3.14) et `steal` (3.15) aussi.
+//! {Blocker}) reste « non porté » (fiche 3.29).
 //!
 //! **La demande `roll_in` à la fiche 3.4** : son offre et la réponse `roll_gig` (`roll_in_rules`, `roll_in`), servies par
 //! `Referee::offer()` et `Referee::answer()` ; un jet qu'une carte entendrait reste « non porté » (3.29).
@@ -96,6 +98,16 @@
 //! remplacement en attente ou rencontrant une défaite (3.26), un déclencheur créé qui entendrait un événement de
 //! combat (3.29), un lecteur persistant en jeu — combat gagné ou power (3.25), une interdiction de défaite (3.27),
 //! un {DEFEATED} ou un événement `fight`/`win_fight`/`lose_fight`/`defeat` qu'une carte entendrait (3.29).
+//!
+//! **Le Steal Step à la fiche 3.15** : `open_steal_step` montre la power, le nombre brut de vols et `toChoose`, puis
+//! ouvre la demande `steal` ; son offre ([`steal_rules`]) contient chaque dé adverse non déjà choisi, trié par
+//! identifiant — comme en PHP, les restrictions limitent le COMPTE à choisir, pas les candidats. `steal_gig` est jugée
+//! par [`steal_rules::judge`](self::steal_rules) puis ajoute le dé à `attack.chosen` sans le déplacer
+//! ([`steal::choose`](self::steal)). Quand les choix sont clos, [`steal::step`](self::steal) applique les remplacements
+//! DÉJÀ décidés, efface leurs marques, déplace les dés ensemble dans l'ordre choisi en gardant propriétaire et valeur,
+//! écrit `revealed.stolen` et, s'il y en a, `revealed.prevented`, puis prononce la victoire d'overtime ou rouvre
+//! `main_phase`. Restent « non portés », chacun nommé : lecteurs persistants de power et `StealsFewer` (3.25),
+//! remplacements nouveaux ou en attente (3.26), restrictions (3.27), déclencheurs, marques et déclencheurs créés (3.29).
 
 mod attack;
 mod attack_reading;
@@ -122,6 +134,8 @@ mod roll_in_rules;
 mod sell;
 mod sell_rules;
 mod start;
+mod steal;
+mod steal_rules;
 
 pub(crate) use attack::declare as declare_attack;
 pub use attack_reading::left;
@@ -137,6 +151,8 @@ pub(crate) use react_rules::{judge as judge_react, offer as react_offer};
 pub(crate) use roll_in::consequence as roll_in;
 pub(crate) use roll_in_rules::{Reading as RollInReading, offer as roll_in_offer};
 pub(crate) use sell::consequence as sell;
+pub(crate) use steal::{choose as choose_steal, step as steal_step};
+pub(crate) use steal_rules::{judge as judge_steal, offer as steal_offer};
 
 use std::sync::LazyLock;
 

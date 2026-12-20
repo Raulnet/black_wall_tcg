@@ -148,10 +148,12 @@ fn les_pas_suivants_de_l_attaque() {
     // `fight` est servi depuis la fiche 3.14 — le vecteur de la 3.14 (`tests/fight.rs`) le compare à l'octet.
     state["attack"] = json!({"attacker": "s0-m90", "target": "s1-m90", "step": "fight", "chosen": []});
     assert!(!not_migrated(&advance(&state)), "fight");
-    for step in ["steal", "react"] {
-        state["attack"] = json!({"attacker": "s0-m90", "target": "s1-m90", "step": step, "chosen": []});
-        assert!(not_migrated(&advance(&state)), "{step}");
-    }
+    // `steal` est servi depuis la fiche 3.15 contre le Gig area (`target` nulle) — le vecteur dédié le compare à l'octet.
+    state["attack"] = json!({"attacker": "s0-m90", "target": null, "step": "steal", "chosen": []});
+    assert!(!not_migrated(&advance(&state)), "steal");
+    // La reprise de la React Step reste « non portée ».
+    state["attack"] = json!({"attacker": "s0-m90", "target": "s1-m90", "step": "react", "chosen": []});
+    assert!(not_migrated(&advance(&state)), "react");
     // Sans attaque, la demande `main_phase` rouverte (fiche 3.18).
     state["attack"] = Value::Null;
     assert!(not_migrated(&advance(&state)));

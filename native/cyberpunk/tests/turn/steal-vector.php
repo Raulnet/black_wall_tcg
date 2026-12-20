@@ -1,0 +1,442 @@
+<?php
+
+/*
+ * Le vecteur PHP du Steal Step (cyberpunk E11/3.15) : `open_steal_step`, l'offre et les réponses `steal_gig`, puis le
+ * pas `steal`, rendus par le moteur PHP tel qu'il est (`Engine\Referee`, composé comme le harnais de parité) sur des
+ * états écrits à la main. Relu par `native/cyberpunk/tests/steal.rs`. Il se rejoue dans le conteneur php :
+ *
+ *   docker compose exec -T php php native/cyberpunk/tests/turn/steal-vector.php \
+ *       > native/cyberpunk/tests/turn/steal-vector.json
+ *
+ * Les cas servis comparent les octets : power 0, un et deux choix, plafond ou Gig area vide, propriétaire conservé
+ * y compris pour un dé d'un autre propriétaire, overtime et hors overtime, remplacements déjà refusés ou appliqués,
+ * un vol mixte empêché/déplacé, un nouveau remplacement après un refus, marques déjà connues, filtre de power de
+ * Rogue non rencontré et déclencheurs qui ne rencontrent pas le dé. Les cas `notPorted` nomment la fiche et un fragment du message que le Rust doit rendre :
+ * lecteurs persistants et StealsFewer (3.25), remplacement nouveau ou en attente (3.26), restrictions (3.27),
+ * déclencheurs, marques rétrospectives et déclencheur créé (3.29). Aucun fichier de `Game/` n'est modifié.
+ */
+
+declare(strict_types=1);
+
+require __DIR__ . '/../../../../vendor/autoload.php';
+
+use App\Plugin\CyberpunkTCG\Game\Card\AbilityCharacteristics;
+use App\Plugin\CyberpunkTCG\Game\Engine\Referee;
+use App\Plugin\CyberpunkTCG\Game\Measure\SetupCampaign;
+use App\Plugin\CyberpunkTCG\Game\State\GameState;
+use App\Plugin\CyberpunkTCG\Native\Parity\ParityBodies;
+
+$cards = AbilityCharacteristics::inPlugin(__DIR__ . '/../../../../src/Plugin/CyberpunkTCG', SetupCampaign::CORPUS);
+$base = json_decode((string) file_get_contents(__DIR__ . '/../states/setup-first-turn.json'), true, 512, JSON_THROW_ON_ERROR);
+$base['seed'] = 7;
+$base['turn'] = 3;
+$base['phase'] = 'main';
+$base['phaseStep'] = null;
+$base['request'] = null;
+$base['attack'] = ['attacker' => 's0-m90', 'target' => null, 'step' => 'steal', 'chosen' => []];
+$card = static fn (int $owner, string $id, string $slug, ?string $state, bool $faceUp = true, bool $lag = false, ?string $to = null): array => [
+    'id' => $id, 'card' => $slug, 'owner' => $owner, 'faceUp' => $faceUp, 'state' => $state, 'lag' => $lag,
+    'equippedTo' => $to,
+];
+$die = static fn (int $owner, string $shape, int $value): array => ['owner' => $owner, 'shape' => $shape, 'value' => $value];
+$identity = static fn (int $owner, string $shape): array => ['owner' => $owner, 'shape' => $shape];
+$lasting = static fn (string $id, string $slug, int $owner, int $seat, string $zone, array $cards, ?int $amount, string $at, string $duration, ?string $while = null): array => [
+    'source' => ['id' => $id, 'card' => $slug, 'owner' => $owner, 'seat' => $seat, 'zone' => $zone,
+        'faceUp' => true, 'power' => null],
+    'controller' => $seat, 'line' => 0, 'at' => $at, 'cards' => $cards, 'amount' => $amount,
+    'duration' => $duration, 'while' => $while, 'turn' => 3,
+];
+$fixer0 = $base['seats'][0]['zones']['fixer'];
+$fixer1 = $base['seats'][1]['zones']['fixer'];
+foreach ($base['seats'] as &$seat) {
+    foreach (['hand', 'deck', 'field', 'legends', 'eddies', 'trash', 'removed'] as $zone) {
+        $seat['zones'][$zone] = [];
+    }
+}
+unset($seat);
+$base['seats'][0]['zones']['field'] = [$card(0, 's0-m90', 'psycho-squad', 'spent')];
+$base['seats'][0]['zones']['fixer'] = $fixer0;
+$base['seats'][0]['zones']['gig'] = [];
+$base['seats'][1]['zones']['fixer'] = array_values(array_filter(
+    $fixer1,
+    static fn (array $one): bool => $one['shape'] !== 'd4',
+));
+$base['seats'][1]['zones']['gig'] = [$die(1, 'd4', 3)];
+
+$makeBase = static function (int $power = 6) use ($base, $lasting): array {
+    $state = $base;
+    if ($power !== 6) {
+        $state['effects']['lasting'][] = $lasting(
+            's0-m95',
+            'synapse-burnout',
+            0,
+            0,
+            'trash',
+            ['s0-m90'],
+            $power - 6,
+            'effects.0',
+            'this_turn',
+        );
+    }
+
+    return $state;
+};
+$withDice = static function (array $state, array $dice) use ($fixer1): array {
+    $state['seats'][1]['zones']['gig'] = $dice;
+    $state['seats'][1]['zones']['fixer'] = array_values(array_filter(
+        $fixer1,
+        static fn (array $one): bool => [] === array_filter(
+            $dice,
+            static fn (array $die): bool => $die['owner'] === $one['owner'] && $die['shape'] === $one['shape'],
+        ),
+    ));
+
+    return $state;
+};
+$withChosen = static function (array $state, array $chosen): array {
+    $state['attack']['chosen'] = $chosen;
+    $state['request'] = null;
+
+    return $state;
+};
+$withAttacker = static function (array $state, string $slug): array {
+    $state['seats'][0]['zones']['field'][0]['card'] = $slug;
+
+    return $state;
+};
+
+/** Ajoute un cas `advance` et rend l'état PHP après le pas, pour en dériver les choix suivants. */
+$advanceCase = static function (
+    array &$out,
+    AbilityCharacteristics $cards,
+    string $name,
+    array $payload,
+    ?string $notPorted = null,
+    ?string $fragment = null,
+): GameState {
+    $state = GameState::fromArray($payload);
+    $referee = Referee::for($state, null, $cards, $cards->abilities());
+    $step = $referee->advance($state) ?? throw new LogicException("$name : aucun pas pris");
+    $case = [
+        'state' => ParityBodies::json($state->toArray()),
+        'advance' => ParityBodies::stepTaken($step, ParityBodies::json($step->state->toArray())),
+    ];
+    if (null !== $notPorted) {
+        $case['notPorted'] = $notPorted;
+        $case['fragment'] = $fragment;
+    }
+    $out[$name] = $case;
+
+    return $step->state;
+};
+
+/** Ajoute un cas `legal-actions` + `answer`, chaque réponse avec son résultat ou son refus PHP. */
+$answerCase = static function (
+    array &$out,
+    AbilityCharacteristics $cards,
+    string $name,
+    array $payload,
+    array $answers,
+): void {
+    $state = GameState::fromArray($payload);
+    $referee = Referee::for($state, null, $cards, $cards->abilities());
+    $case = [
+        'state' => ParityBodies::json($state->toArray()),
+        'offer' => ParityBodies::offer($referee->offer($state)),
+        'answers' => [],
+    ];
+    foreach ($answers as $one) {
+        [$seat, $action] = $one;
+        $answer = $referee->answer($state, $seat, $action);
+        $entry = null === $answer->fact
+            ? ['seat' => $seat, 'action' => $action, 'refusal' => [
+                'rule' => $answer->verdict->rule,
+                'message' => $answer->verdict->reason,
+            ]]
+            : ['seat' => $seat, 'action' => $action, 'result' => ParityBodies::answered(
+                $answer,
+                ParityBodies::json($answer->state->toArray()),
+            )];
+        if (isset($one[2])) {
+            $entry['notPorted'] = $one[2];
+            $entry['fragment'] = $one[3] ?? null;
+        }
+        $case['answers'][] = $entry;
+    }
+    $out[$name] = $case;
+};
+
+/** L'état après une réponse acceptée, pour dériver le cas suivant sans écrire ses compteurs à la main. */
+$answerState = static function (
+    AbilityCharacteristics $cards,
+    array $payload,
+    int $seat,
+    string $action,
+): GameState {
+    $state = GameState::fromArray($payload);
+    $referee = Referee::for($state, null, $cards, $cards->abilities());
+    $answer = $referee->answer($state, $seat, $action);
+    if (null === $answer->fact) {
+        throw new LogicException("$action refusé : " . $answer->verdict->reason);
+    }
+
+    return $answer->state;
+};
+
+$out = [];
+
+$zero = $makeBase(0);
+$advanceCase($out, $cards, 'zero-power', $zero);
+
+$one = $makeBase(6);
+$opened = $advanceCase($out, $cards, 'open-one', $one);
+$answerCase($out, $cards, 'choice-one', $opened->toArray(), [
+    [1, 'steal_gig:s1-d4'],
+    [0, 'steal_gig'],
+    [0, 'steal_gig:s1-d4,s1-d4'],
+    [0, 'steal_gig:s1-d6'],
+    [0, 'pass_turn'],
+    [0, 'steal_gig:s1-d4'],
+]);
+$chosen = $answerState($cards, $opened->toArray(), 0, 'steal_gig:s1-d4');
+$advanceCase($out, $cards, 'move-one', $chosen->toArray());
+
+$two = $withDice($makeBase(12), [$die(1, 'd4', 3), $die(1, 'd6', 5)]);
+$opened = $advanceCase($out, $cards, 'open-two', $two);
+$answerCase($out, $cards, 'choice-first', $opened->toArray(), [[0, 'steal_gig:s1-d6']]);
+$first = $answerState($cards, $opened->toArray(), 0, 'steal_gig:s1-d6');
+$answerCase($out, $cards, 'choice-second', $first->toArray(), [
+    [0, 'steal_gig:s1-d6'],
+    [0, 'steal_gig:s1-d4'],
+]);
+$second = $answerState($cards, $first->toArray(), 0, 'steal_gig:s1-d4');
+$advanceCase($out, $cards, 'move-two', $second->toArray());
+
+$crossOwner = $withDice($makeBase(6), [$die(0, 'd6', 5)]);
+$opened = $advanceCase($out, $cards, 'open-cross-owner', $crossOwner);
+$answerCase($out, $cards, 'choice-cross-owner', $opened->toArray(), [[0, 'steal_gig:s0-d6']]);
+$chosen = $answerState($cards, $opened->toArray(), 0, 'steal_gig:s0-d6');
+$advanceCase($out, $cards, 'move-cross-owner', $chosen->toArray());
+
+$advanceCase($out, $cards, 'capped-by-area', $makeBase(25));
+$advanceCase($out, $cards, 'empty-area-positive-power', $withDice($makeBase(6), []));
+
+$sixGigs = $makeBase(6);
+$sixGigs['seats'][0]['zones']['gig'] = array_map(
+    static fn (array $one): array => $die($one['owner'], $one['shape'], 1),
+    $fixer0,
+);
+$sixGigs['seats'][0]['zones']['fixer'] = [];
+$overtime = $sixGigs;
+$overtime['emptyFixerTurns'] = 2;
+$overtime['overtime'] = true;
+$advanceCase($out, $cards, 'overtime-win', $withChosen($overtime, [$identity(1, 'd4')]));
+$advanceCase($out, $cards, 'seven-outside-overtime', $withChosen($sixGigs, [$identity(1, 'd4')]));
+
+$fewer = $makeBase(12);
+$fewer['effects']['lasting'][] = $lasting(
+    's1-m95',
+    'take-control',
+    1,
+    1,
+    'trash',
+    ['s0-m90'],
+    null,
+    'effects.0',
+    'this_turn',
+);
+$opened = $advanceCase($out, $cards, 'fewer-not-ported', $fewer, '3.25', 'take-control');
+$answerCase($out, $cards, 'fewer-choice-not-ported', $opened->toArray(), [
+    [0, 'steal_gig:s1-d4', '3.25', 'take-control'],
+]);
+
+$chrome = $withDice($makeBase(6), [$die(1, 'd4', 3), $die(1, 'd8', 7)]);
+$chrome['effects']['lasting'][] = $lasting(
+    's1-m95',
+    'chrome-fang',
+    1,
+    1,
+    'trash',
+    [],
+    null,
+    'effects.0',
+    'until_your_next_turn',
+);
+$opened = $advanceCase($out, $cards, 'restriction-not-ported', $chrome, '3.27', 'chrome-fang');
+$answerCase($out, $cards, 'restriction-choice-not-ported', $opened->toArray(), [
+    [0, 'steal_gig:s1-d4', '3.27', 'chrome-fang'],
+]);
+
+$saburo = $withAttacker($makeBase(6), 'saburo-arasaka-stubborn-patriarch');
+$advanceCase($out, $cards, 'persistent-power-not-ported', $saburo, '3.25', 'saburo-arasaka-stubborn-patriarch');
+
+$alt = $makeBase(6);
+$alt['seats'][1]['zones']['field'] = [$card(1, 's1-m90', 'alt-cunningham-mother-of-daemons', 'ready')];
+$advanceCase(
+    $out,
+    $cards,
+    'replacement-new-not-ported',
+    $withChosen($alt, [$identity(1, 'd4')]),
+    '3.26',
+    'alt-cunningham-mother-of-daemons',
+);
+$mark = [
+    'card' => 's1-m90',
+    'line' => 1,
+    'verb' => 'steal',
+    'cards' => [],
+    'dice' => [$identity(1, 'd4')],
+    'applied' => null,
+];
+$waiting = $alt;
+$waiting['effects']['replaced'][] = $mark;
+$advanceCase(
+    $out,
+    $cards,
+    'replacement-waiting-not-ported',
+    $withChosen($waiting, [$identity(1, 'd4')]),
+    '3.26',
+    'remplacement en attente',
+);
+$prevented = $waiting;
+$prevented['effects']['replaced'][0]['applied'] = true;
+$advanceCase($out, $cards, 'replacement-prevented', $withChosen($prevented, [$identity(1, 'd4')]));
+$declined = $waiting;
+$declined['effects']['replaced'][0]['applied'] = false;
+$advanceCase($out, $cards, 'replacement-declined', $withChosen($declined, [$identity(1, 'd4')]));
+$secondAlt = $declined;
+$secondAlt['seats'][1]['zones']['field'][] = $card(1, 's1-m91', 'alt-cunningham-mother-of-daemons', 'ready');
+$advanceCase(
+    $out,
+    $cards,
+    'replacement-declined-then-new-not-ported',
+    $withChosen($secondAlt, [$identity(1, 'd4')]),
+    '3.26',
+    'alt-cunningham-mother-of-daemons',
+);
+$mixed = $withDice($makeBase(12), [$die(1, 'd4', 3), $die(1, 'd6', 5)]);
+$mixed['seats'][1]['zones']['field'] = [$card(1, 's1-m90', 'alt-cunningham-mother-of-daemons', 'ready')];
+$preventedMark = $mark;
+$preventedMark['applied'] = true;
+$declinedMark = $mark;
+$declinedMark['dice'] = [$identity(1, 'd6')];
+$declinedMark['applied'] = false;
+$mixed['effects']['replaced'] = [$preventedMark, $declinedMark];
+$advanceCase(
+    $out,
+    $cards,
+    'replacement-mixed',
+    $withChosen($mixed, [$identity(1, 'd4'), $identity(1, 'd6')]),
+);
+
+$own = $withAttacker($makeBase(6), 'v-roamer-of-the-badlands');
+$advanceCase(
+    $out,
+    $cards,
+    'own-trigger-not-ported',
+    $withChosen($own, [$identity(1, 'd4')]),
+    '3.29',
+    'v-roamer-of-the-badlands',
+);
+
+$other = $withDice($makeBase(6), [$die(1, 'd4', 3), $die(1, 'd6', 5)]);
+$other['seats'][0]['zones']['field'][] = $card(0, 's0-m91', '6th-street-recruits', 'ready');
+$advanceCase(
+    $out,
+    $cards,
+    'other-trigger-d6-not-ported',
+    $withChosen($other, [$identity(1, 'd6')]),
+    '3.29',
+    '6th-street-recruits',
+);
+$advanceCase($out, $cards, 'other-trigger-d4-served', $withChosen($other, [$identity(1, 'd4')]));
+
+$rogue = $withDice($makeBase(4), [$die(1, 'd6', 5)]);
+$rogue['seats'][0]['zones']['field'][] = $card(0, 's0-m91', 'rogue-amendiares-queen-of-the-afterlife', 'ready');
+$advanceCase($out, $cards, 'rogue-filter-not-met-served', $withChosen($rogue, [$identity(1, 'd6')]));
+$rogueMet = $withDice($makeBase(6), [$die(1, 'd6', 5)]);
+$rogueMet['seats'][0]['zones']['field'][] = $card(0, 's0-m91', 'rogue-amendiares-queen-of-the-afterlife', 'ready');
+$advanceCase(
+    $out,
+    $cards,
+    'rogue-filter-met-not-ported',
+    $withChosen($rogueMet, [$identity(1, 'd6')]),
+    '3.29',
+    'rogue-amendiares-queen-of-the-afterlife',
+);
+
+$gorilla = $makeBase(6);
+$gorilla['seats'][0]['zones']['field'][] = $card(0, 's0-m93', 'gorilla-arms', null, true, false, 's0-m90');
+$advanceCase(
+    $out,
+    $cards,
+    'first-time-not-ported',
+    $withChosen($gorilla, [$identity(1, 'd4')]),
+    '3.29',
+    'gorilla-arms',
+);
+$known = $gorilla;
+$known['effects']['oncePerTurn'][] = [
+    'card' => 'gorilla-arms',
+    'line' => 1,
+    'seat' => 0,
+    'about' => 's0-m90',
+    'turn' => 3,
+];
+$advanceCase($out, $cards, 'first-time-known-served', $withChosen($known, [$identity(1, 'd4')]));
+
+$lookedBack = $withAttacker($makeBase(6), 'delamain-cab');
+$advanceCase(
+    $out,
+    $cards,
+    'looked-back-not-ported',
+    $withChosen($lookedBack, [$identity(1, 'd4')]),
+    '3.29',
+    'delamain-cab',
+);
+$known = $lookedBack;
+$known['effects']['oncePerTurn'][] = [
+    'card' => 'delamain-cab',
+    'line' => 0,
+    'seat' => 0,
+    'about' => 's0-m90',
+    'turn' => 3,
+];
+$advanceCase($out, $cards, 'looked-back-known-served', $withChosen($known, [$identity(1, 'd4')]));
+
+$delayed = $makeBase(6);
+$delayed['effects']['delayed'][] = [
+    'source' => ['id' => 's0-m95', 'card' => 'cyberpsychosis', 'owner' => 0, 'seat' => 0, 'zone' => 'trash',
+        'faceUp' => true, 'power' => null],
+    'controller' => 0,
+    'line' => 0,
+    'at' => 'effects.0',
+    'timing' => 'next_time_this_turn',
+    'turn' => 3,
+    'bound' => [],
+];
+$advanceCase(
+    $out,
+    $cards,
+    'delayed-not-ported',
+    $withChosen($delayed, [$identity(1, 'd4')]),
+    '3.29',
+    'cyberpsychosis',
+);
+
+$evelyn = $makeBase(6);
+$evelyn['seats'][0]['zones']['legends'] = [
+    $card(0, 's0-l1', 'evelyn-parker-beautiful-enigma', 'ready'),
+];
+$advanceCase($out, $cards, 'tag-not-matched-served', $withChosen($evelyn, [$identity(1, 'd4')]));
+$evelyn = $withAttacker($evelyn, '6th-street-recruits');
+$advanceCase(
+    $out,
+    $cards,
+    'tag-matched-not-ported',
+    $withChosen($evelyn, [$identity(1, 'd4')]),
+    '3.29',
+    'evelyn-parker-beautiful-enigma',
+);
+
+echo json_encode($out, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), "\n";
