@@ -495,7 +495,83 @@ fn reactions(json: &str) -> Reactions {
 mod tests {
     use serde_json::Value;
 
-    use super::REACTIONS;
+    use super::{REACTIONS, has_blocker};
+    use crate::state::{
+        self, CURRENT, CardInstance, EffectDuration, EffectSource, GameState, LastingEffect, Readiness, ZoneKind,
+    };
+
+    /// L'état du premier tour, toutes zones vidées : de quoi construire à la main l'état qu'un test veut lire.
+    fn état_vide() -> GameState {
+        let path = format!("{}/tests/states/setup-first-turn.json", env!("CARGO_MANIFEST_DIR"));
+        let mut state = state::read(CURRENT, &std::fs::read_to_string(path).unwrap()).unwrap();
+        for seat in &mut state.seats {
+            seat.zones.hand.clear();
+            seat.zones.deck.clear();
+            seat.zones.field.clear();
+            seat.zones.legends.clear();
+            seat.zones.eddies.clear();
+            seat.zones.trash.clear();
+            seat.zones.removed.clear();
+        }
+        state
+    }
+
+    /// Une carte au terrain du siège 0, prête et face visible.
+    fn au_field(id: &str, slug: &str) -> CardInstance {
+        CardInstance {
+            id: id.to_owned(),
+            card: slug.to_owned(),
+            owner: 0,
+            face_up: true,
+            state: Some(Readiness::Ready),
+            lag: false,
+            equipped_to: None,
+        }
+    }
+
+    /// Un effet à durée qui nomme `id` par une place que `given()` ne lit pas (`Paths::node()`, fiche 3.25) :
+    /// `at: "cost"` n'est ni `keywords.N` ni `effects.N`. Le PHP ne produirait pas cet état — il sert à prouver
+    /// l'ordre de court-circuit de `has_blocker`.
+    fn place_illisible(id: &str) -> LastingEffect {
+        LastingEffect {
+            source: EffectSource {
+                id: "s0-source".to_owned(),
+                card: "augmented-negotiators".to_owned(),
+                owner: 0,
+                seat: Some(0),
+                zone: Some(ZoneKind::Field),
+                face_up: true,
+                power: None,
+            },
+            controller: 0,
+            line: 1,
+            at: "cost".to_owned(),
+            cards: vec![id.to_owned()],
+            amount: None,
+            duration: EffectDuration::ThisTurn,
+            while_: None,
+            turn: 1,
+        }
+    }
+
+    #[test]
+    fn has_blocker_court_circuite_comme_le_php_dès_l_imprime() {
+        // Review 3.13 : `Persistents::hasKeyword()` court-circuite (`printsKeyword() || given() || had()`). Une
+        // Unit qui imprime {Blocker} répond true SANS lire `given()` — rendu « non porté » ici par la place
+        // illisible : l'ancien ordre servait 501, l'ordre du PHP sert true.
+        let mut state = état_vide();
+        state.seats[0]
+            .zones
+            .field
+            .push(au_field("s0-blocker", "augmented-negotiators"));
+        state.effects.lasting.push(place_illisible("s0-blocker"));
+        assert!(has_blocker(&state, "s0-blocker").unwrap());
+        // Témoin : sans l'imprimé, la même place illisible reste « non porté » — `given()` est bien lu.
+        let mut state = état_vide();
+        state.seats[0].zones.field.push(au_field("s0-unit", "v-streetkid"));
+        state.effects.lasting.push(place_illisible("s0-unit"));
+        assert!(has_blocker(&state, "s0-unit").is_err());
+    }
 
     #[test]
     fn les_reactions_du_corpus_sont_relevees() {

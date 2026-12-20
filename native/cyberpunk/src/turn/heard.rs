@@ -350,7 +350,13 @@ fn block_use(json: &str) -> BlockUse {
 /// (review 3.13), une carte « a friendly Unit uses {Blocker} » en jeu de SON siège, et le reste lu de partout.
 /// `None` aussi quand l'Unit n'est nulle part : `Seen::of()` rend alors `null` et le PHP n'émet pas l'évènement.
 pub(super) fn may_hear_a_block_use(after: &GameState, player: i64, unit: &str) -> Option<String> {
-    let heard = &*BLOCK_USE;
+    may_hear_a_block_use_with(after, player, unit, &BLOCK_USE)
+}
+
+/// La lecture de [`may_hear_a_block_use`] sur un relevé donné — séparée pour la tester sur un relevé synthétique :
+/// le corpus n'imprime aujourd'hui aucune ligne héritée « this Unit uses {Blocker} » (review 3.13), le chemin
+/// `holder` est donc inatteignable avec le seul relevé réel.
+fn may_hear_a_block_use_with(after: &GameState, player: i64, unit: &str, heard: &BlockUse) -> Option<String> {
     let slug = after
         .seats
         .iter()
@@ -610,7 +616,122 @@ fn coloured(event: &Value, color: Option<&str>) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::LISTENING;
+    use std::collections::BTreeSet;
+
+    use super::{
+        BlockUse, LISTENING, block_use, may_hear_a_block_use_with, may_hear_a_payment, may_hear_a_unit_spent,
+    };
+    use crate::state::{self, CURRENT, CardInstance, GameState, Readiness};
+
+    /// L'état du premier tour, toutes zones vidées : de quoi construire à la main l'état qu'un test veut lire.
+    fn état_vide() -> GameState {
+        let path = format!("{}/tests/states/setup-first-turn.json", env!("CARGO_MANIFEST_DIR"));
+        let mut state = state::read(CURRENT, &std::fs::read_to_string(path).unwrap()).unwrap();
+        for seat in &mut state.seats {
+            seat.zones.hand.clear();
+            seat.zones.deck.clear();
+            seat.zones.field.clear();
+            seat.zones.legends.clear();
+            seat.zones.eddies.clear();
+            seat.zones.trash.clear();
+            seat.zones.removed.clear();
+        }
+        state
+    }
+
+    /// Une carte au terrain du siège 0, prête et face visible.
+    fn au_field(id: &str, slug: &str) -> CardInstance {
+        CardInstance {
+            id: id.to_owned(),
+            card: slug.to_owned(),
+            owner: 0,
+            face_up: true,
+            state: Some(Readiness::Ready),
+            lag: false,
+            equipped_to: None,
+        }
+    }
+
+    #[test]
+    fn une_ligne_heritee_uses_blocker_est_relevee_en_holder_pas_en_this() {
+        // Review 3.13 : le « this Unit » d'une ligne HÉRITÉE d'un Gear (`bearer.by: equipped_card`, 4.11.3) est le
+        // porteur — le relevé le range en `holder`, pas en `this`. Le corpus n'en imprime aucune aujourd'hui :
+        // le relevé est lu ici sur un document synthétique.
+        // JSON validé : une ligne héritée portant le déclencheur, une ligne simple portant le même.
+        let json = r#"{"cards": [{"printed": {"slug": "gear-synthetique"}, "ast": {"lines": [{"index": 0, "genre": "triggered", "bearer": {"by": "equipped_card", "rule": "4.11.3"}, "ability": {"triggers": [{"timing": "when", "event": {"verbs": ["use"], "keyword": "blocker", "actor": {"ref": "this", "types": ["unit"]}}}]}}]}}, {"printed": {"slug": "unit-synthetique"}, "ast": {"lines": [{"index": 0, "genre": "triggered", "ability": {"triggers": [{"timing": "when", "event": {"verbs": ["use"], "keyword": "blocker", "actor": {"ref": "this", "types": ["unit"]}}}]}}]}}]}"#;
+        let found = block_use(json);
+        assert!(found.holder.contains("gear-synthetique") && !found.this.contains("gear-synthetique"));
+        assert!(found.this.contains("unit-synthetique") && !found.holder.contains("unit-synthetique"));
+    }
+
+    #[test]
+    fn utiliser_blocker_s_entend_d_un_gear_equipe_dont_la_ligne_heritee_le_dit() {
+        // Review 3.13 : la lecture `holder` — un Gear équipé à l'Unit bloquante dont une ligne héritée dit
+        // « When this Unit uses {Blocker} » l'entend ; équipé à une autre Unit, non. Relevé synthétique, le
+        // corpus n'imprimant aucune telle ligne (voir le test d'épinglage).
+        let mut state = état_vide();
+        state.seats[0].zones.field.push(au_field("s0-unit", "unit-synthetique"));
+        let mut gear = au_field("s0-gear", "gear-synthetique");
+        gear.equipped_to = Some("s0-unit".to_owned());
+        state.seats[0].zones.field.push(gear);
+        let heard = BlockUse {
+            this: BTreeSet::new(),
+            holder: BTreeSet::from(["gear-synthetique".to_owned()]),
+            friendly: BTreeSet::new(),
+            anywhere: BTreeSet::new(),
+        };
+        assert_eq!(
+            may_hear_a_block_use_with(&state, 0, "s0-unit", &heard),
+            Some("gear-synthetique".to_owned())
+        );
+        // Témoin : équipé à une autre Unit, le même Gear n'entend pas.
+        state.seats[0].zones.field[1].equipped_to = Some("s0-autre".to_owned());
+        assert_eq!(may_hear_a_block_use_with(&state, 0, "s0-unit", &heard), None);
+    }
+
+    #[test]
+    fn payer_trouve_au_field_est_aussi_lu_comme_une_unit() {
+        // Review 3.11 : un payeur trouvé au field rencontre la lecture `unit` (4.2.1, ADR 0802), après la lecture
+        // `legend`. Rita Wheeler — seule carte du corpus dans la famille `this` de SPENDING_A_UNIT — sert de payeur
+        // artificiel : en partie réelle les payeurs sont des Legends, et le test d'épinglage tient qu'aucun
+        // déclencheur `unit` seul ne pourrait entendre une Legend. Si cet état existait, le PHP l'entendrait
+        // (« When this Unit is spent », ref: this) : le Rust doit dire la même chose, et l'ancien code servait.
+        let mut state = état_vide();
+        state.seats[0]
+            .zones
+            .field
+            .push(au_field("s0-rita", "rita-wheeler-no-stupid-questions"));
+        assert_eq!(
+            may_hear_a_payment(&state, 0, &["s0-rita".to_owned()]),
+            Some("rita-wheeler-no-stupid-questions".to_owned())
+        );
+        // Témoin : au Legends area, une Legend n'est pas une Unit — la lecture `unit` ne s'applique pas.
+        let mut state = état_vide();
+        state.seats[0]
+            .zones
+            .legends
+            .push(au_field("s0-rita", "rita-wheeler-no-stupid-questions"));
+        assert_eq!(may_hear_a_payment(&state, 0, &["s0-rita".to_owned()]), None);
+    }
+
+    #[test]
+    fn depenser_une_unit_s_entend_d_un_gear_equipe_dont_la_ligne_le_dit() {
+        // La famille `holder` de SPENDING_A_UNIT, lue avec le corpus réel : arasaka-emergency-radioport imprime
+        // « When this Unit or Legend is spent » en ligne héritée — équipé à l'Unit dépensée, le Gear l'entend ;
+        // équipé à une autre, non. C'est la lecture que la review 3.11 réutilise pour un payeur au field.
+        let mut state = état_vide();
+        state.seats[0].zones.field.push(au_field("s0-unit", "v-streetkid"));
+        let mut gear = au_field("s0-gear", "arasaka-emergency-radioport");
+        gear.equipped_to = Some("s0-unit".to_owned());
+        state.seats[0].zones.field.push(gear);
+        assert_eq!(
+            may_hear_a_unit_spent(&state, 0, "s0-unit"),
+            Some("arasaka-emergency-radioport".to_owned())
+        );
+        // Témoin : équipé à une autre Unit, le Gear n'entend pas.
+        state.seats[0].zones.field[1].equipped_to = Some("s0-autre".to_owned());
+        assert_eq!(may_hear_a_unit_spent(&state, 0, "s0-unit"), None);
+    }
 
     #[test]
     fn seule_kerry_eurodyne_entend_un_jet_en_jeu_et_seulement_ceux_de_son_siege() {
