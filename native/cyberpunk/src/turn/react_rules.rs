@@ -260,10 +260,19 @@ pub(super) fn block_refusal(
 /// `Persistents::hasKeyword($state, $id, 'blocker')` : imprimée par la carte elle-même ou héritée d'un Gear qui lui
 /// est équipé ([`prints_keyword`]), donnée par un effet à durée ([`given`](super::attack_rules::given)), ou eue par
 /// une ligne persistante — lue « non porté » quand une carte relevée en jeu pourrait la donner (fiche 3.25).
+/// L'ordre est celui du PHP, qui court-circuite (`printsKeyword() || given() || had()`, review 3.13) : une Unit qui
+/// imprime {Blocker} répond `true` sans que `given()` ni `had()` soient lus.
 fn has_blocker(state: &GameState, id: &str) -> Result<bool, NotPorted> {
-    let reactions = &*REACTIONS;
+    if prints_keyword(state, id) {
+        return Ok(true);
+    }
+    let given = super::attack_rules::given(state, id)?;
+    if given.iter().any(|keyword| keyword == "blocker") {
+        return Ok(true);
+    }
     // `had()` : une ligne persistante « … has {Blocker} » en jeu qui couvre la carte. Le relevé ne retient que les
     // lignes dont le champ `keyword` vaut `blocker` ; aucune carte du corpus n'en imprime (le test du module).
+    let reactions = &*REACTIONS;
     for seat in &state.seats {
         for card in seat.zones.field.iter().chain(&seat.zones.legends) {
             if reactions
@@ -278,9 +287,8 @@ fn has_blocker(state: &GameState, id: &str) -> Result<bool, NotPorted> {
             }
         }
     }
-    let given = super::attack_rules::given(state, id)?;
 
-    Ok(prints_keyword(state, id) || given.iter().any(|keyword| keyword == "blocker"))
+    Ok(false)
 }
 
 /// `Persistents::printsKeyword()` pour {Blocker} : la carte elle-même l'imprime dans une de ses lignes, ou un Gear

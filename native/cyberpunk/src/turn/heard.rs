@@ -262,18 +262,22 @@ pub(super) fn may_hear_a_unit_spent(after: &GameState, player: i64, unit: &str) 
 }
 
 /// Fiche 3.13 : les cartes qui pourraient entendre qu'une Unit utilise {Blocker} — `new Occurrence('use', $seat,
-/// $seen, keyword: 'blocker')` de `Block::consequence()` (11.28.2), entendu par `Triggering::heard()`. Trois
+/// $seen, keyword: 'blocker')` de `Block::consequence()` (11.28.2), entendu par `Triggering::heard()`. Quatre
 /// familles, relevées dans les déclencheurs dont l'évènement porte le verbe `use` et le mot-clef `blocker`, et dans
 /// les conditions `event` qui en portent un :
 ///
 /// - `this` : l'acteur est « this Unit » (`ref: this`, « When this Unit uses {Blocker} ») — la carte n'entend que
 ///   SON propre usage, et seulement en jeu (`timing` `when`) ;
+/// - `holder` : la même ligne portée par un Gear en ligne HÉRITÉE (`bearer.by: equipped_card`, 4.11.3) — son
+///   « this Unit » est le porteur : le Gear n'entend que l'usage de SON porteur (review 3.13), comme la famille
+///   `holder` de [`SPENDING_A_UNIT`] pour la dépense ;
 /// - `friendly` : l'acteur est « a friendly Unit » (`allegiance: friendly`, « When a friendly Unit uses {Blocker} ») —
 ///   une carte en jeu n'entend que l'usage d'une Unit de SON siège ;
 /// - `anywhere` : tout autre acteur, un déclencheur qui n'est pas `when` (« The first time … each turn », qui écrit
 ///   sa marque de partout) ou une condition `event` — lu de partout, prudent.
 struct BlockUse {
     this: BTreeSet<String>,
+    holder: BTreeSet<String>,
     friendly: BTreeSet<String>,
     anywhere: BTreeSet<String>,
 }
@@ -283,6 +287,7 @@ static BLOCK_USE: LazyLock<BlockUse> = LazyLock::new(|| block_use(TRACKED));
 fn block_use(json: &str) -> BlockUse {
     let mut found = BlockUse {
         this: BTreeSet::new(),
+        holder: BTreeSet::new(),
         friendly: BTreeSet::new(),
         anywhere: BTreeSet::new(),
     };
@@ -293,6 +298,8 @@ fn block_use(json: &str) -> BlockUse {
         };
         for line in card["ast"]["lines"].as_array().into_iter().flatten() {
             let ability = &line["ability"];
+            // Une ligne héritée d'un Gear (`bearer.by: equipped_card`, 4.11.3) : son « this Unit » est le porteur.
+            let inherited = line["bearer"]["by"] == "equipped_card";
             for trigger in ability["triggers"].as_array().into_iter().flatten() {
                 let event = &trigger["event"];
                 if !mentions(event, &["use"]) || event["keyword"] != "blocker" {
@@ -304,7 +311,13 @@ fn block_use(json: &str) -> BlockUse {
                     actor["ref"] == "this",
                     actor["allegiance"] == "friendly",
                 ) {
-                    (true, true, _) => &mut found.this,
+                    (true, true, _) => {
+                        if inherited {
+                            &mut found.holder
+                        } else {
+                            &mut found.this
+                        }
+                    }
                     (true, _, true) => &mut found.friendly,
                     _ => &mut found.anywhere,
                 };
@@ -333,9 +346,9 @@ fn block_use(json: &str) -> BlockUse {
 
 /// Fiche 3.13 : la carte de l'état d'après le blocage qui pourrait entendre que l'Unit `unit` du siège `player`
 /// utilise {Blocker} (`Triggering::heard()` de l'évènement `use`), `None` quand aucune — l'Unit elle-même si elle
-/// imprime « When this Unit uses {Blocker} », une carte « a friendly Unit uses {Blocker} » en jeu de SON siège, et
-/// le reste lu de partout. `None` aussi quand l'Unit n'est nulle part : `Seen::of()` rend alors `null` et le PHP
-/// n'émet pas l'évènement.
+/// imprime « When this Unit uses {Blocker} », un Gear qui lui est équipé si une de ses lignes héritées le dit
+/// (review 3.13), une carte « a friendly Unit uses {Blocker} » en jeu de SON siège, et le reste lu de partout.
+/// `None` aussi quand l'Unit n'est nulle part : `Seen::of()` rend alors `null` et le PHP n'émet pas l'évènement.
 pub(super) fn may_hear_a_block_use(after: &GameState, player: i64, unit: &str) -> Option<String> {
     let heard = &*BLOCK_USE;
     let slug = after
@@ -349,8 +362,18 @@ pub(super) fn may_hear_a_block_use(after: &GameState, player: i64, unit: &str) -
     {
         return Some(slug);
     }
-    // En jeu : le terrain, et le Legends area face visible (FAQ A178 : une Legend face cachée n'entend rien).
     let seat = after.seats.iter().find(|one| one.seat == player)?;
+    // Review 3.13 : un Gear équipé à l'Unit dont une ligne héritée dit « When this Unit uses {Blocker} » n'entend
+    // que l'usage de SON porteur — la famille `holder`, comme [`may_hear_a_unit_spent`] pour la dépense.
+    if let Some(gear) = seat
+        .zones
+        .field
+        .iter()
+        .find(|card| card.equipped_to.as_deref() == Some(unit) && heard.holder.contains(&card.card))
+    {
+        return Some(gear.card.clone());
+    }
+    // En jeu : le terrain, et le Legends area face visible (FAQ A178 : une Legend face cachée n'entend rien).
     let mut in_play = seat
         .zones
         .field
@@ -663,6 +686,9 @@ mod tests {
         );
         assert_eq!(names(&heard.friendly), ["goro-takemura-vengeful-bodyguard".to_owned()]);
         assert!(heard.anywhere.is_empty());
+        // Review 3.13 : aucune ligne héritée d'un Gear ne dit « When this Unit uses {Blocker} » aujourd'hui — le
+        // jour où une carte l'imprime, cette assertion casse et rappelle de porter la famille `holder`.
+        assert!(heard.holder.is_empty());
     }
 
     #[test]
