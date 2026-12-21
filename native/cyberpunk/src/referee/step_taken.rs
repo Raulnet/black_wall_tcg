@@ -7,16 +7,18 @@
 use serde::ser::{SerializeMap, SerializeSeq};
 use serde::{Serialize, Serializer};
 
+use crate::effect::EffectStep;
 use crate::setup::SetupStep;
 use crate::state::{CURRENT, GameState, to_php_json};
 use crate::turn::TurnStep;
 
 /// L'interface PHP `ImposedStep` : un pas de la mise en place, du tour ou d'un effet. En Rust, un `enum` dont chaque
-/// variante porte l'`enum` de sa famille : `Setup` (3.1), `Turn` (3.3) ; celle des effets (3.18) ajoutera `Effect`.
+/// variante porte l'`enum` de sa famille : `Setup` (3.1), `Turn` (3.3), `Effect` (3.18).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ImposedStep {
     Setup(SetupStep),
     Turn(TurnStep),
+    Effect(EffectStep),
 }
 
 impl ImposedStep {
@@ -24,6 +26,7 @@ impl ImposedStep {
         match self {
             ImposedStep::Setup(step) => step.as_str(),
             ImposedStep::Turn(step) => step.as_str(),
+            ImposedStep::Effect(step) => step.as_str(),
         }
     }
 
@@ -31,6 +34,7 @@ impl ImposedStep {
         match self {
             ImposedStep::Setup(step) => step.rules(),
             ImposedStep::Turn(step) => step.rules(),
+            ImposedStep::Effect(step) => step.rules(),
         }
     }
 }
@@ -68,6 +72,50 @@ pub enum Revealed {
         stolen: Vec<StolenDie>,
         prevented: Vec<PreventedDie>,
     },
+    /// `['effects' => [ids]]` : les effets en attente du siège servi, dont l'ordre est demandé — `ask_effect_order`
+    /// (10.12, fiche 3.18).
+    EffectOrder { effects: Vec<i64> },
+    /// `['effect' => id, 'card' => identité, 'printed' => carte, 'line' => ligne, 'condition' => null|bool]` :
+    /// l'ouverture d'un effet (10.11.3, fiche 3.18). `condition` est la condition de tête lue — `null` quand aucune
+    /// ne se lit, et le socle ne sert que ce cas (la lire est la fiche 3.19).
+    OpenEffect {
+        effect: i64,
+        card: String,
+        printed: String,
+        line: i64,
+        condition: Option<bool>,
+    },
+    /// `['effect' => id, 'card' => identité, 'printed' => carte, 'program' => {card, printed, to}]` : la fin d'un
+    /// effet (10.11.3, fiche 3.18) — `program` seulement quand un Program tenu entre au trash ou sous le deck.
+    FinishEffect {
+        effect: i64,
+        card: String,
+        printed: String,
+        program: Option<RevealedProgram>,
+    },
+    /// `['effect' => id, 'at' => place, 'request' => genre, 'instead' => place]` : une question ouverte —
+    /// `ask_choice` (2.1.1, fiche 3.18). `instead` n'est écrite que pour un « may … instead » demandé avant.
+    AskChoice {
+        effect: i64,
+        at: String,
+        request: &'static str,
+        instead: Option<String>,
+    },
+    /// `['effect' => id, 'at' => place, 'passed' => cause]` : une instruction passée over — `resolve_instruction`
+    /// sans rien faire (10.6, 10.7, fiche 3.18).
+    PassedInstruction {
+        effect: i64,
+        at: String,
+        passed: &'static str,
+    },
+}
+
+/// `revealed.program` du pas `finish_effect` : le Program rendu à son propriétaire — `{card, printed, to}`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RevealedProgram {
+    pub card: String,
+    pub printed: String,
+    pub to: &'static str,
 }
 
 /// `revealed.powers` du pas `fight` : `{attacker, defender}`.
@@ -165,7 +213,75 @@ impl Serialize for Revealed {
                 }
                 map.end()
             }
+            Revealed::EffectOrder { effects } => {
+                let mut map = serializer.serialize_map(Some(1))?;
+                map.serialize_entry("effects", effects)?;
+                map.end()
+            }
+            Revealed::OpenEffect {
+                effect,
+                card,
+                printed,
+                line,
+                condition,
+            } => {
+                // Les clefs dans l'ordre du tableau PHP ; `condition` toujours écrite, `null` comprise.
+                let mut map = serializer.serialize_map(Some(5))?;
+                map.serialize_entry("effect", effect)?;
+                map.serialize_entry("card", card)?;
+                map.serialize_entry("printed", printed)?;
+                map.serialize_entry("line", line)?;
+                map.serialize_entry("condition", condition)?;
+                map.end()
+            }
+            Revealed::FinishEffect {
+                effect,
+                card,
+                printed,
+                program,
+            } => {
+                let mut map = serializer.serialize_map(Some(if program.is_some() { 4 } else { 3 }))?;
+                map.serialize_entry("effect", effect)?;
+                map.serialize_entry("card", card)?;
+                map.serialize_entry("printed", printed)?;
+                if let Some(program) = program {
+                    map.serialize_entry("program", program)?;
+                }
+                map.end()
+            }
+            Revealed::AskChoice {
+                effect,
+                at,
+                request,
+                instead,
+            } => {
+                let mut map = serializer.serialize_map(Some(if instead.is_some() { 4 } else { 3 }))?;
+                map.serialize_entry("effect", effect)?;
+                map.serialize_entry("at", at)?;
+                map.serialize_entry("request", request)?;
+                if let Some(instead) = instead {
+                    map.serialize_entry("instead", instead)?;
+                }
+                map.end()
+            }
+            Revealed::PassedInstruction { effect, at, passed } => {
+                let mut map = serializer.serialize_map(Some(3))?;
+                map.serialize_entry("effect", effect)?;
+                map.serialize_entry("at", at)?;
+                map.serialize_entry("passed", passed)?;
+                map.end()
+            }
         }
+    }
+}
+
+impl Serialize for RevealedProgram {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let mut map = serializer.serialize_map(Some(3))?;
+        map.serialize_entry("card", &self.card)?;
+        map.serialize_entry("printed", &self.printed)?;
+        map.serialize_entry("to", self.to)?;
+        map.end()
     }
 }
 

@@ -151,12 +151,27 @@ fn les_pas_suivants_de_l_attaque() {
     // `steal` est servi depuis la fiche 3.15 contre le Gig area (`target` nulle) — le vecteur dédié le compare à l'octet.
     state["attack"] = json!({"attacker": "s0-m90", "target": null, "step": "steal", "chosen": []});
     assert!(!not_migrated(&advance(&state)), "steal");
-    // La reprise de la React Step reste « non portée ».
+    // La reprise de la React Step est servie depuis la fiche 3.18 : `resume_react_step` rouvre la demande `react`
+    // du siège qui défend (9.11).
     state["attack"] = json!({"attacker": "s0-m90", "target": "s1-m90", "step": "react", "chosen": []});
-    assert!(not_migrated(&advance(&state)), "react");
-    // Sans attaque, la demande `main_phase` rouverte (fiche 3.18).
+    let step = result(advance(&state));
+    assert_eq!(
+        step["step"],
+        json!({"step": "resume_react_step", "rules": ["9.11", "9.7"], "seat": 1, "revealed": [], "draws": []})
+    );
+    let mut expected = state.clone();
+    expected["request"] = json!({"seat": 1, "kind": "react"});
+    assert_eq!(step["state"]["payload"], expected);
+    // Sans attaque, la demande `main_phase` rouverte (fiche 3.18) : `resume_main_phase` (10.11.1, 8.10).
     state["attack"] = Value::Null;
-    assert!(not_migrated(&advance(&state)));
+    let step = result(advance(&state));
+    assert_eq!(
+        step["step"],
+        json!({"step": "resume_main_phase", "rules": ["10.11.1", "8.10"], "seat": 0, "revealed": [], "draws": []})
+    );
+    let mut expected = state.clone();
+    expected["request"] = json!({"seat": 0, "kind": "main_phase"});
+    assert_eq!(step["state"]["payload"], expected);
 }
 
 #[test]

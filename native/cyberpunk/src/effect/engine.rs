@@ -1,0 +1,65 @@
+//! `Effect\EffectEngine` — le moteur des effets composé par l'arbitre (cyberpunk E8/2.12) : ses pas imposés venir
+//! AVANT ceux de la phase (10.11.1) — la file avec rien qui se résout, l'exécuteur avec un effet qui se résout, et
+//! `resume_main_phase` une fois plus rien en attente dans une Main Phase sans attaque (la demande que le geste a
+//! fermée rouverte), ou `resume_react_step` dans une React Step (9.11).
+//!
+//! La rencontre d'un déclencheur (`pend()`, `heard()`, `moment()`) et l'activation sont les fiches 3.28 et 3.29.
+
+use super::EffectStep;
+use crate::cards::CardBook;
+use crate::referee::NotPorted;
+use crate::referee::{ImposedStep, Revealed, StepTaken};
+use crate::request::{PendingRequest, RequestKind};
+use crate::state::{AttackStep, GameState, Phase};
+
+use super::{executor, queue};
+
+/// `EffectEngine::next()` : le pas des effets, `None` quand aucun ne s'applique — la phase suit alors.
+pub fn next(state: &GameState, book: Option<&CardBook>) -> Result<Option<StepTaken>, NotPorted> {
+    if state.effects.resolving.is_some() {
+        let book =
+            book.ok_or_else(|| NotPorted::new("la résolution d'un effet lit le CardAst de sa source".to_owned()))?;
+        return executor::next(state.clone(), book).map(Some);
+    }
+    if !state.effects.pending.is_empty() {
+        return queue::next(state, book);
+    }
+    if state.phase != Some(Phase::Main) || state.active_seat.is_none() {
+        return Ok(None);
+    }
+    let seat = state.active_seat.expect("le siège actif vient d'être lu");
+    if let Some(attack) = &state.attack {
+        // 9.6, 9.17 : l'attaque continue, ou finit, par ses propres pas.
+        if attack.step != AttackStep::React {
+            return Ok(None);
+        }
+        let mut state = state.clone();
+        state.request = Some(PendingRequest {
+            seat: 1 - seat,
+            kind: RequestKind::React,
+        });
+        return Ok(Some(StepTaken {
+            step: ImposedStep::Effect(EffectStep::ResumeReactStep),
+            seat: Some(1 - seat),
+            state,
+            revealed: Revealed::Nothing,
+            draws: Vec::new(),
+        }));
+    }
+    if !state.effects.replaced.is_empty() {
+        // E11/2.2.2, 9.13 : l'attaque a fini, un perdant de son combat attend encore.
+        return Ok(None);
+    }
+    let mut state = state.clone();
+    state.request = Some(PendingRequest {
+        seat,
+        kind: RequestKind::MainPhase,
+    });
+    Ok(Some(StepTaken {
+        step: ImposedStep::Effect(EffectStep::ResumeMainPhase),
+        seat: Some(seat),
+        state,
+        revealed: Revealed::Nothing,
+        draws: Vec::new(),
+    }))
+}

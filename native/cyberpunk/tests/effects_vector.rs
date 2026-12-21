@@ -1,0 +1,160 @@
+//! Le socle des effets (cyberpunk E11/3.18) comparé à l'octet au vecteur écrit par le moteur PHP
+//! (`tests/effects-vector.json`, script du même nom) : les pas de la file et de l'exécuteur, les offres
+//! `order_effects` et `optional_effect`, les réponses `resolve_effect`, `apply_effect` et `decline_effect` — cette
+//! dernière n'a ZERO occurrence comparée au harnais de parité : c'est l'aveu nommé que ce vecteur couvre —, les
+//! refus du PHP avec leur règle et leur raison, les treize genres d'effet sauté et `Reached::closed()`.
+//!
+//! Les cas que le socle ne porte pas encore y épinglent ce que le PHP rend : le test assert le « non porté » qui
+//! nomme la fiche qui les portera (conditions 3.19, cibles 3.20, verbes 3.21 à 3.24), et leur compte.
+
+use engine_cyberpunk::chance::Chance;
+use engine_cyberpunk::referee::{Referee, Unserved};
+use engine_cyberpunk::state::{self, CURRENT};
+use engine_cyberpunk::turn::skipped::{Reached, SkippedEffect, SkippedGenre};
+use serde_json::Value;
+
+fn vector() -> Value {
+    let path = format!("{}/tests/effects-vector.json", env!("CARGO_MANIFEST_DIR"));
+    serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
+}
+
+fn referee(state: &engine_cyberpunk::state::GameState) -> Referee {
+    Referee::new(Chance::for_game(state.seed, None).unwrap())
+}
+
+/// Les cas que le socle ne porte pas encore, et la fiche qui les portera — le « non porté » doit la nommer.
+const NOT_SERVED: &[(&str, &str)] = &[
+    ("open-effect-head-condition", "3.19"),
+    ("ask-choice-targets", "3.20"),
+    ("verb-draw", "3.21"),
+];
+
+#[test]
+fn les_pas_du_socle_sont_ceux_du_php() {
+    let vector = vector();
+    let cases = vector["advance"].as_object().unwrap();
+    let (mut served, mut not_served) = (0, 0);
+    for (name, case) in cases {
+        let state = state::read(CURRENT, case["state"].as_str().unwrap()).unwrap();
+        let expected = case["result"].as_str().unwrap();
+        match referee(&state).advance(&state) {
+            Ok(Some(step)) => {
+                assert!(
+                    !NOT_SERVED.iter().any(|(not, _)| not == name),
+                    "{name} : servi ici, le vecteur l'épinglera comme non porté"
+                );
+                assert_eq!(step.write(), expected, "{name}");
+                served += 1;
+            }
+            Ok(None) => panic!("{name} : aucun pas rendu"),
+            Err(Unserved::NotPorted(not_ported)) => {
+                let fiche = NOT_SERVED
+                    .iter()
+                    .find(|(not, _)| not == name)
+                    .unwrap_or_else(|| panic!("{name} : non porté inattendu ({})", not_ported.what));
+                assert!(
+                    not_ported.what.contains(fiche.1),
+                    "{name} : « {} » ne nomme pas la fiche {}",
+                    not_ported.what,
+                    fiche.1
+                );
+                not_served += 1;
+            }
+            Err(other) => panic!("{name} : {other}"),
+        }
+    }
+    // Treize cas écrits à la main : dix pas servis comparés à l'octet, trois non_portés nommés.
+    assert_eq!((served, not_served), (10, 3));
+    assert_eq!(cases.len(), 13);
+}
+
+#[test]
+fn les_offres_du_socle_sont_celles_du_php() {
+    let vector = vector();
+    let cases = vector["offer"].as_object().unwrap();
+    let mut served = 0;
+    for (name, case) in cases {
+        let state = state::read(CURRENT, case["state"].as_str().unwrap()).unwrap();
+        let expected = case["result"].as_str().unwrap();
+        let offer = referee(&state)
+            .offer(&state)
+            .unwrap_or_else(|not_ported| panic!("{name} : {not_ported}"))
+            .unwrap_or_else(|| panic!("{name} : aucune offre"));
+        assert_eq!(format!("{{\"offer\":{}}}", offer.write()), expected, "{name}");
+        served += 1;
+    }
+    assert_eq!(served, 2);
+}
+
+#[test]
+fn les_reponses_du_socle_sont_celles_du_php() {
+    let vector = vector();
+    let cases = vector["answer"].as_object().unwrap();
+    let (mut served, mut refused) = (0, 0);
+    for (name, case) in cases {
+        let state = state::read(CURRENT, case["state"].as_str().unwrap()).unwrap();
+        let seat = case["seat"].as_i64().unwrap();
+        let action = case["action"].as_str().unwrap();
+        let answer = referee(&state)
+            .answer(&state, seat, action)
+            .unwrap_or_else(|unserved| panic!("{name} : {unserved}"));
+        match case.get("result") {
+            Some(result) => {
+                assert_eq!(answer.write().unwrap(), result.as_str().unwrap(), "{name}");
+                served += 1;
+            }
+            None => {
+                let refusal = &case["refusal"];
+                assert_eq!(answer.verdict.rule(), refusal["rule"].as_str(), "{name}");
+                assert_eq!(answer.verdict.reason(), refusal["reason"].as_str(), "{name}");
+                assert!(answer.fact.is_none(), "{name}");
+                refused += 1;
+            }
+        }
+    }
+    // Six cas : trois réponses acceptées comparées à l'octet — `decline_effect` comprise, que le harnais ne
+    // rencontre jamais servie —, trois refus épinglés à leur règle et leur raison.
+    assert_eq!((served, refused), (3, 3));
+}
+
+#[test]
+fn les_genres_d_effet_saute_sont_ceux_du_php() {
+    let vector = vector();
+    let cases = vector["skipped"].as_object().unwrap();
+    assert_eq!(cases.len(), 13);
+    for (genre, expected) in cases {
+        let genre = SkippedGenre::ALL
+            .iter()
+            .find(|one| one.as_str() == genre.as_str())
+            .unwrap_or_else(|| panic!("genre inconnu {genre}"));
+        let skipped = SkippedEffect::new("s0-m05".to_owned(), "gorilla-arms".to_owned(), *genre);
+        assert_eq!(skipped.write(), expected.as_str().unwrap(), "{}", genre.as_str());
+    }
+}
+
+#[test]
+fn reached_ferme_la_demande_quand_un_effet_est_en_attente() {
+    let vector = vector();
+    let cases = vector["reached"].as_object().unwrap();
+    let state = state::read(
+        CURRENT,
+        vector["answer"]["answer-resolve-effect"]["state"].as_str().unwrap(),
+    )
+    .unwrap();
+    // `closed()` sur un compte nul garde l'état tel quel ; sur un effet en attente, il ferme la demande (10.11.1).
+    let kept = Reached {
+        state: state.clone(),
+        count: 0,
+        skipped: Vec::new(),
+    }
+    .closed();
+    assert_eq!(state::write(&kept), cases["kept"].as_str().unwrap());
+    let closed = Reached {
+        state,
+        count: 1,
+        skipped: Vec::new(),
+    }
+    .closed();
+    assert_eq!(state::write(&closed), cases["closed"].as_str().unwrap());
+    assert_eq!(closed.request, None);
+}

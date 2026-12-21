@@ -16,7 +16,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E7 | les interactions d'un deck Cyberpunk se lisent en trois vues : la liste offre / demande, une matrice cartes × clefs, un Sankey cartes → clef → cartes. | 7/8 | [README](cyberpunk/E7-vues-des-interactions/README.md) |
 | E8 | une partie de Cyberpunk TCG à deux joueurs se démarre sur deux listes de decks importées, puis se joue CPU contre CPU de la mise en place à la victoire, avec un état sérialisé et versionné. | 64/64 | [README](cyberpunk/E8-moteur/README.md) |
 | E9 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session du Core. | 63/63 | [README](cyberpunk/E9-plateau/README.md) |
-| E11 | le moteur de Cyberpunk TCG est réécrit en Rust, action par action dans l'ordre d'une partie, chaque action prouvée identique à l'octet au moteur PHP, jusqu'à jouer une partie entière CPU contre CPU sans PHP. | 31/48 | [README](cyberpunk/E11-moteur-rust/README.md) |
+| E11 | le moteur de Cyberpunk TCG est réécrit en Rust, action par action dans l'ordre d'une partie, chaque action prouvée identique à l'octet au moteur PHP, jusqu'à jouer une partie entière CPU contre CPU sans PHP. | 32/48 | [README](cyberpunk/E11-moteur-rust/README.md) |
 
 ### Cyberpunk — E0 : Règlement
 
@@ -307,7 +307,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [3.15](cyberpunk/E11-moteur-rust/3.15-le-vol-d-un-gig.md) — Le vol d'un Gig · V3
 - [x] [3.16](cyberpunk/E11-moteur-rust/3.16-la-fin-de-partie.md) — La fin de partie · V3
 - [x] [3.17](cyberpunk/E11-moteur-rust/3.17-baseline-en-rust.md) — baseline en Rust · V3
-- [ ] [3.18](cyberpunk/E11-moteur-rust/3.18-le-socle-des-effets.md) — Le socle des effets · V3
+- [x] [3.18](cyberpunk/E11-moteur-rust/3.18-le-socle-des-effets.md) — Le socle des effets · V3
 - [ ] [3.19](cyberpunk/E11-moteur-rust/3.19-les-conditions.md) — Les conditions · V3
 - [ ] [3.20](cyberpunk/E11-moteur-rust/3.20-les-cibles-et-les-comptes.md) — Les cibles et les comptes · V3
 - [ ] [3.21](cyberpunk/E11-moteur-rust/3.21-les-verbes-de-zone.md) — Les verbes de zone · V3

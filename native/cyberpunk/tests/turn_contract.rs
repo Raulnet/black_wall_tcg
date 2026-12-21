@@ -229,9 +229,20 @@ fn ce_qui_n_est_pas_porte_repond_non_migre() {
         state["phaseStep"] = step;
         assert!(not_migrated(&state));
     }
-    // La Main Phase sans demande (une attaque, ou la demande rouverte après un effet).
+    // La Main Phase sans demande ni attaque : la demande `main_phase` rouverte par `resume_main_phase`
+    // (fiche 3.18, 10.11.1).
     let mut main = first_turn();
     main["phase"] = json!("main");
+    let step = advance(&main);
+    assert_eq!(step["step"]["step"], json!("resume_main_phase"));
+    assert_eq!(
+        step["state"]["payload"]["request"],
+        json!({"seat": 0, "kind": "main_phase"})
+    );
+    // Une attaque au pas `fight` contre le Gig area : c'est le pas `steal` (fiche 3.15), non porté ici.
+    let mut main = first_turn();
+    main["phase"] = json!("main");
+    main["attack"] = json!({"attacker": "s0-m90", "target": null, "step": "fight", "chosen": []});
     assert!(not_migrated(&main));
 
     // Un `ready` qu'un effet à durée interdit sans nommer ses cartes (« a rival Unit ») : sa classe se lit des

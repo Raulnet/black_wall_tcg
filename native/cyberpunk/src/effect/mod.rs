@@ -1,5 +1,24 @@
-//! Les effets, portés depuis `src/Plugin/CyberpunkTCG/Game/Effect/` — à la fiche 3.3, la seule chose que la boucle de
-//! l'arbitre fait des effets après CHAQUE pas : [`lasting::kept`] (`Effect\Lasting::kept()`). Le socle des effets
-//! (leur file, leur résolution) est la fiche 3.18, leurs durées la 3.25.
+//! Les effets, portés depuis `src/Plugin/CyberpunkTCG/Game/Effect/` et `Game/State/Effect/` — le socle de la fiche
+//! 3.18 : une capacité lue dans le CardAst ([`ability`]), les places des instructions ([`paths`]), l'instruction
+//! demandée ([`asked`]), la file des effets en attente ([`queue`]), l'exécuteur ([`executor`]), les offres
+//! ([`offer`]) et les réponses ([`answers`]) des demandes `order_effects` et `optional_effect`, les pas imposés
+//! ([`step`]) et le moteur qui les ordonne avant la phase ([`engine`]).
+//!
+//! À la fiche 3.3, la seule chose que la boucle de l'arbitre faisait des effets après CHAQUE pas était
+//! [`lasting::kept`] (`Effect\Lasting::kept()`). Ce que le socle ne porte pas rend « non porté » en nommant la fiche
+//! qui le portera : les conditions (3.19), les cibles et les comptes (3.20), les verbes (3.21 à 3.24), les effets
+//! persistants et les durées (3.25), les remplacements (3.26), les restrictions (3.27), l'activation (3.28) et les
+//! déclencheurs entendus (3.29).
 
+pub mod ability;
+pub mod answers;
+pub mod asked;
+pub mod engine;
+pub mod executor;
 pub mod lasting;
+pub mod offer;
+pub mod paths;
+pub mod queue;
+pub mod step;
+
+pub use step::EffectStep;

@@ -99,10 +99,34 @@ fn declaration() -> Value {
 }
 
 #[test]
-fn avancer_lit_l_etat_puis_repond_non_migre() {
+fn avancer_lit_l_etat_puis_sert_le_socle_des_effets() {
+    // L'état `delayed-trigger` a un effet qui se résout, `next` après sa dernière instruction : la fiche 3.18 sert
+    // le pas `finish_effect` — le Program tenu entre au trash de son propriétaire (4.14.2), rendu par le moteur PHP
+    // (`tests/effects-vector.json`, cas `finish-program-held`).
     let body = request(json!({ "state": state("delayed-trigger"), "declared": null }));
 
-    assert_eq!(post("advance", &body), not_migrated("advance"));
+    let (status, payload) = post("advance", &body);
+    assert_eq!(status, 200, "{payload}");
+    let result: Value = serde_json::from_str(&payload).unwrap();
+    assert_eq!(
+        result["result"]["step"],
+        json!({
+            "step": "finish_effect",
+            "rules": ["10.11.3", "10.2.5"],
+            "seat": 1,
+            "revealed": {
+                "effect": 11,
+                "card": "s1-m34",
+                "printed": "cyberpsychosis",
+                "program": {"card": "s1-m34", "printed": "cyberpsychosis", "to": "trash"}
+            },
+            "draws": []
+        })
+    );
+    let payload = &result["result"]["state"]["payload"];
+    assert_eq!(payload["effects"]["resolving"], Value::Null);
+    assert_eq!(payload["effects"]["resolver"], Value::Null);
+    assert_eq!(payload["seats"][1]["zones"]["trash"][0]["id"], json!("s1-m34"));
 }
 
 #[test]

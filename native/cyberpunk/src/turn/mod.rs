@@ -142,6 +142,7 @@ mod roll_in;
 mod roll_in_rules;
 mod sell;
 mod sell_rules;
+pub mod skipped;
 mod start;
 mod steal;
 mod steal_rules;
@@ -176,7 +177,7 @@ use crate::state::{GameState, Phase};
 static CARDS: LazyLock<Option<CardBook>> = LazyLock::new(|| CardBook::tracked().ok());
 
 /// Le livre des cartes suivies, `None` s'il ne se lit pas.
-fn cards() -> Option<&'static CardBook> {
+pub(crate) fn cards() -> Option<&'static CardBook> {
     CARDS.as_ref()
 }
 
@@ -265,21 +266,20 @@ impl TurnStep {
 /// `TurnSteps::next()` : le pas imposé suivant du tour, pris — `Ok(None)` avant le premier tour, quand un siège est
 /// demandé ou que la partie est finie (1.13, 1.17).
 ///
-/// **Les effets d'abord** (10.11.1) : en PHP, `EffectEngine::next()` prend le pas d'un effet en cours ou en attente
-/// avant tout pas de la phase. Ici, un tel état est « non porté » (fiche 3.18) : il est reconnu par l'état seul
-/// (`effects.resolving`, `effects.pending`), sans rien lire des effets.
+/// **Les effets d'abord** (10.11.1) : `EffectEngine::next()` prend le pas d'un effet en cours ou en attente avant
+/// tout pas de la phase ([`crate::effect::engine`], fiche 3.18) — la file, l'exécuteur, et la demande de la Main
+/// Phase ou de la React Step rouverte une fois plus rien en attente.
 pub fn next(state: &GameState) -> Result<Option<StepTaken>, Unserved> {
     if state.turn == 0 || state.request.is_some() || state.result.is_some() {
         return Ok(None);
     }
-    if state.effects.resolving.is_some() || !state.effects.pending.is_empty() {
-        return Err(not_ported("les pas d'un effet en attente ou en cours (fiche 3.18)"));
+    if let Some(step) = crate::effect::engine::next(state, cards())? {
+        return Ok(Some(step));
     }
 
     match state.phase {
         Some(Phase::Start) => start::next(state).map(Some),
-        // En PHP : l'attaque en cours (`AttackSteps`, fiche 3.12 pour `open_react_step`, 3.13 → 3.15 ensuite), ou la
-        // demande `main_phase` rouverte après un geste (`EffectEngine`, `resume_main_phase`, fiche 3.18).
+        // En PHP : l'attaque en cours (`AttackSteps`, fiche 3.12 pour `open_react_step`, 3.13 → 3.15 ensuite).
         Some(Phase::Main) => attack::next(state).map(Some),
         Some(Phase::End) => end::next(state).map(Some),
         None => Ok(None),

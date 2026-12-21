@@ -157,7 +157,15 @@ de la mise en place à la victoire.
   prouvée par son vecteur déclaré et servie par aucune route (branchement par le PHP : 4.3). Le comportement CPU
   `baseline` est porté par la [3.17](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.17-baseline-en-rust.md#livree) :
   les douze politiques de `Game/Policy/` en `native/cyberpunk/src/policy/`, prouvées par leur vecteur déclaré
-  (33 offres, servis et refus) et servies par aucune route (branchement : 4.1/4.2).
+  (33 offres, servis et refus) et servies par aucune route (branchement : 4.1/4.2). Le socle des effets est porté
+  par la [3.18](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.18-le-socle-des-effets.md#livree) : la file et
+  l'exécuteur de `Game/Effect/` en `native/cyberpunk/src/effect/` — `ask_effect_order`, `open_effect` (sans
+  condition de tête, 3.19), `order_effects` et `resolve_effect`, `optional_effect` (`apply_effect`,
+  `decline_effect`), `ask_choice`, `resolve_instruction` passée over, `finish_effect`, `resume_main_phase` et
+  `resume_react_step`, un effet sauté et sa cause (`SkippedEffect`, `SkippedGenre`) —, prouvés par le harnais et
+  son vecteur déclaré (36 cas, `decline_effect` y compris, que le harnais ne rencontre jamais servi) ; ce qui
+  demande conditions (3.19), cibles et comptes (3.20), verbes (3.21 à 3.24), persistants (3.25), remplacements
+  (3.26), restrictions (3.27), activation (3.28) ou déclencheurs (3.29) reste `501`.
 - **Le moteur lit un deck sans base** : le port du corpus imprimé servi par `Cards/cards.json`, une liste lue en trois
   Legends et un main deck tenus à 7.3, et l'état d'origine d'une partie — [le deck d'une
   partie](document/engine/README.md#le-deck).

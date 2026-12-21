@@ -29,7 +29,9 @@ mod step_taken;
 use std::fmt;
 
 pub use answer::Answer;
-pub use step_taken::{FightDefeated, ImposedStep, Powers, PreventedDie, Revealed, StepTaken, StolenDie};
+pub use step_taken::{
+    FightDefeated, ImposedStep, Powers, PreventedDie, Revealed, RevealedProgram, StepTaken, StolenDie,
+};
 
 use crate::chance::{Chance, ChanceError};
 use crate::effect::lasting;
@@ -134,6 +136,14 @@ impl Referee {
             // `TurnOffer::offer()` (fiche 3.15) : chaque dé adverse non déjà choisi, trié par identifiant.
             return turn::steal_offer(state, request).map(Some);
         }
+        if request.kind.is_effect() {
+            // `EffectOffer::offer()` (fiche 3.18) : `order_effects` et `optional_effect` servis, les autres
+            // demandes d'effet « non portées » en nommant leur fiche (3.20, 3.26).
+            let book = turn::cards().ok_or_else(|| {
+                NotPorted::new("l'offre d'une demande d'effet lit les cartes et leur CardAst".to_owned())
+            })?;
+            return crate::effect::offer::offer(state, request, book).map(|served| served.map(|served| served.offer));
+        }
         if !request.kind.is_setup() {
             return Err(NotPorted::new(format!("l'offre de `{}`", request.kind.as_str())));
         }
@@ -152,6 +162,12 @@ impl Referee {
     /// son offre (fiche 3.4), `main_phase`, `react` et `steal` sans leur offre entière (fiches 3.5, 3.13 et 3.15) —, et l'état que sa
     /// conséquence laisse passe par [`kept`], comme en PHP ; une réponse de la mise en place n'y passe pas.
     pub fn answer(&self, state: &GameState, seat: i64, action_id: &str) -> Result<Answer, Unserved> {
+        // Fiche 3.18 : une demande d'effet se juge par son offre reconstruite, puis `EffectAnswers::consequence()`.
+        if let Some(request) = &state.request
+            && request.kind.is_effect()
+        {
+            return Ok(answer_effect(state, request, seat, action_id)?);
+        }
         // Fiche 3.5 : la demande `main_phase` se juge sans son offre entière, `pass_turn` seul servi.
         if let Some(request) = &state.request
             && request.kind == RequestKind::MainPhase
@@ -289,6 +305,33 @@ fn answer_react(state: &GameState, request: &PendingRequest, seat: i64, action_i
     answer.paid = paid;
 
     Ok(answer)
+}
+
+/// `answer()` sur une demande d'effet (fiche 3.18) : l'offre reconstruite de l'état (`LegalActions::offer()`),
+/// jugée par elle (`Offer::judge()`, la seule définition de « légal »), puis `EffectAnswers::consequence()` — passé
+/// par `kept()` comme toute réponse en PHP (`Referee::answer()`).
+fn answer_effect(
+    state: &GameState,
+    request: &PendingRequest,
+    seat: i64,
+    action_id: &str,
+) -> Result<Answer, NotPorted> {
+    let book = turn::cards()
+        .ok_or_else(|| NotPorted::new("la réponse à une demande d'effet lit les cartes et leur CardAst".to_owned()))?;
+    let Some(served) = crate::effect::offer::offer(state, request, book)? else {
+        return Err(NotPorted::new(format!(
+            "The `{}` request is open with no legal option: 10.7 asks nothing.",
+            request.kind.as_str()
+        )));
+    };
+    let verdict = served.offer.judge_reading(seat, action_id, &served.listed);
+    let Some(action) = verdict.action() else {
+        return Ok(Answer::refused(verdict, state.clone()));
+    };
+    // Le siège est celui de la demande (le jugement l'a vérifié) et l'action est de cette demande.
+    let fact = Fact::new(seat, request.kind, action.kind(), action.designates().to_vec()).expect("un fait accepté");
+    let after = crate::effect::answers::consequence(state, &fact, served.offer.ask(), book)?;
+    Ok(Answer::accepted(verdict, fact, kept(after)))
 }
 
 /// `answer()` sur la demande `steal` (fiche 3.15) : le verdict de `StealRules`, puis `AttackAnswers::steal()` qui
