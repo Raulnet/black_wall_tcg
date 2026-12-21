@@ -159,12 +159,16 @@ de la mise en place à la victoire.
   les douze politiques de `Game/Policy/` en `native/cyberpunk/src/policy/`, prouvées par leur vecteur déclaré
   (33 offres, servis et refus) et servies par aucune route (branchement : 4.1/4.2). Le socle des effets est porté
   par la [3.18](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.18-le-socle-des-effets.md#livree) : la file et
-  l'exécuteur de `Game/Effect/` en `native/cyberpunk/src/effect/` — `ask_effect_order`, `open_effect` (sans
-  condition de tête, 3.19), `order_effects` et `resolve_effect`, `optional_effect` (`apply_effect`,
+  l'exécuteur de `Game/Effect/` en `native/cyberpunk/src/effect/` — `ask_effect_order`, `open_effect`,
+  `order_effects` et `resolve_effect`, `optional_effect` (`apply_effect`,
   `decline_effect`), `ask_choice`, `resolve_instruction` passée over, `finish_effect`, `resume_main_phase` et
   `resume_react_step`, un effet sauté et sa cause (`SkippedEffect`, `SkippedGenre`) —, prouvés par le harnais et
-  son vecteur déclaré (36 cas, `decline_effect` y compris, que le harnais ne rencontre jamais servi) ; ce qui
-  demande conditions (3.19), cibles et comptes (3.20), verbes (3.21 à 3.24), persistants (3.25), remplacements
+  son vecteur déclaré (36 cas, `decline_effect` y compris, que le harnais ne rencontre jamais servi). Les
+  conditions sont portées par la [3.19](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.19-les-conditions.md#livree) :
+  les dix gestionnaires de `Game/Effect/Handler/*Condition.php` en `native/cyberpunk/src/effect/condition.rs`,
+  lus à la tête d'`open_effect`, dans `ahead()` et dans les causes de `passed()` — prouvés par le harnais
+  (28 334 comparées, 0 écart) et leur vecteur déclaré (38 cas, 29 verdicts servis, 9 refus nommant la 3.20) ;
+  ce qui demande cibles et comptes (3.20), verbes (3.21 à 3.24), persistants (3.25), remplacements
   (3.26), restrictions (3.27), activation (3.28) ou déclencheurs (3.29) reste `501`.
 - **Le moteur lit un deck sans base** : le port du corpus imprimé servi par `Cards/cards.json`, une liste lue en trois
   Legends et un main deck tenus à 7.3, et l'état d'origine d'une partie — [le deck d'une
