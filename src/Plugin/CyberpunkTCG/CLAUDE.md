@@ -164,16 +164,24 @@ de la mise en place à la victoire.
   conditions sont portées par la [3.19](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.19-les-conditions.md#livree) :
   les dix gestionnaires de `Game/Effect/Handler/*Condition.php` en `native/cyberpunk/src/effect/condition.rs`,
   lus à la tête d'`open_effect`, dans `ahead()` et dans les causes de `passed()` — prouvés par le harnais
-  (28 334 comparées, 0 écart) et leur vecteur déclaré (77 cas, 66 verdicts servis, 11 refus nommant leur
-  fiche, dont la garde des lecteurs persistants de power et du combat retenu que `CurrentPower::of()` lit
-  sans nous, 3.25 et 3.26). Les évènements entendus sont portés par la
+  (28 334 comparées, 0 écart) et leur vecteur déclaré (77 cas, 75 verdicts servis, 2 refus nommant leur
+  fiche, 3.25 et 3.26 — la garde des lecteurs persistants de power et du combat retenu que
+  `CurrentPower::of()` lit sans nous). Les cibles et les comptes sont portés par la
+  [3.20](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.20-les-cibles-et-les-comptes.md#livree) :
+  `choose_targets`, `choose_no_target`, `choose_option` et `choose_number` servis par l'offre, l'exécuteur
+  et les réponses, `Counting`, `Counted`, `Designated`, `GigValues`, `TargetSpan` et `TargetRules` en
+  `native/cyberpunk/src/effect/` (`targets.rs`, `target_rules.rs`, `gig_values.rs`, `counting.rs`,
+  `designated.rs`), les douze formes de condition qui les demandaient servies — prouvés par le harnais
+  (36 411 comparées, 0 écart) et les vecteurs déclarés, `choose_no_target` (zéro occurrence au harnais,
+  aveu nommé) couvert par le vecteur des effets. Les évènements entendus sont portés par la
   [3.29](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.29-les-evenements-entendus.md#livree) : `Seen`, `EventMatch`,
   `Hearing`, `Awaited` et `Triggered` de `Game/Effect/Event/` en `native/cyberpunk/src/effect/event/` et
   `native/cyberpunk/src/turn/triggering.rs` — les déclencheurs `{Play}`, `{Call}`, `{ATTACK}`, `{DEFEATED}` et ceux
   écrits en mots, les pas `start_of_turn_effects`, `end_of_turn_triggers` et `end_of_turn_effects`, les marques
   `first_time_each_turn` et rétrospectives, les lignes rencontrées pendantes ou sautées et nommées —, prouvés par le
-  harnais et son vecteur déclaré (44 cas) ; ce qui demande cibles et comptes (3.20), verbes (3.21 à 3.24),
-  persistants (3.25), remplacements (3.26), restrictions (3.27) ou activation (3.28) reste `501`.
+  harnais et son vecteur déclaré (44 cas) ;
+  verbes (3.21 à 3.24), persistants (3.25), remplacements (3.26), restrictions (3.27) ou activation (3.28)
+  reste `501`.
 - **Le moteur lit un deck sans base** : le port du corpus imprimé servi par `Cards/cards.json`, une liste lue en trois
   Legends et un main deck tenus à 7.3, et l'état d'origine d'une partie — [le deck d'une
   partie](document/engine/README.md#le-deck).

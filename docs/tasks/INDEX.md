@@ -309,7 +309,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [3.17](cyberpunk/E11-moteur-rust/3.17-baseline-en-rust.md) — baseline en Rust · V3
 - [x] [3.18](cyberpunk/E11-moteur-rust/3.18-le-socle-des-effets.md) — Le socle des effets · V3
 - [x] [3.19](cyberpunk/E11-moteur-rust/3.19-les-conditions.md) — Les conditions · V3
-- [ ] [3.20](cyberpunk/E11-moteur-rust/3.20-les-cibles-et-les-comptes.md) — Les cibles et les comptes · V3
+- [x] [3.20](cyberpunk/E11-moteur-rust/3.20-les-cibles-et-les-comptes.md) — Les cibles et les comptes · V3
 - [ ] [3.21](cyberpunk/E11-moteur-rust/3.21-les-verbes-de-zone.md) — Les verbes de zone · V3
 - [ ] [3.22](cyberpunk/E11-moteur-rust/3.22-les-verbes-du-terrain.md) — Les verbes du terrain · V3
 - [ ] [3.23](cyberpunk/E11-moteur-rust/3.23-les-verbes-des-gigs-et-des-eddies.md) — Les verbes des Gigs et des Eddies · V3
