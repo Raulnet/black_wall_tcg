@@ -9,9 +9,9 @@
 //! |---|---|
 //! | une option finie (`Paths::onward()`) | servie : la marche dans le CardAst |
 //! | plus d'instruction (`finish_effect`) | servie, sauf une ligne de remplacement (3.26) et un Program tenu dont un effet à durée nomme la carte (3.21) |
-//! | un « may … instead » demandé avant (`ahead()`) | non porté : sa condition (3.19) et son offre (3.20) |
+//! | un « may … instead » demandé avant (`ahead()`) | sa condition lue (3.19) ; fausse, l'instruction se poursuit ; tenante, son offre reste non portée (3.20), comme la pièce qu'il nomme choisie d'abord |
 //! | des effets donnés (`GivenEffects`) | non porté : le verbe `give` (3.21 à 3.24) |
-//! | une instruction passée (`passed()`) | servie quand sa cause se lit sans évaluer de condition ; sinon non porté (3.19) |
+//! | une instruction passée (`passed()`) | servie, ses conditions évaluées (3.19) ; une forme qui demande les cibles reste non portée (3.20) |
 //! | l'Unit qu'un « the next time » attend (`awaited()`) | non porté : les cibles (3.20) |
 //! | un choix, un déclencheur créé, un nœud non lu | non porté : 3.20, 3.25 et 3.29 |
 //! | une instruction d'une ligne de remplacement | non porté : 3.26 |
@@ -26,7 +26,7 @@ use crate::referee::NotPorted;
 use crate::referee::{ImposedStep, Revealed, RevealedProgram, StepTaken};
 use crate::state::{Binding, EffectInstance, GameState, Resolution};
 
-use super::{ability, asked, paths, queue};
+use super::{ability, asked, condition, paths, queue};
 
 /// `Resolving::moved()` : l'état avec l'effet qui se résout avancé — `next` la place de la prochaine instruction,
 /// `$binding` ajouté à ce qu'il a fait.
@@ -89,15 +89,37 @@ pub fn next(state: GameState, book: &CardBook) -> Result<StepTaken, NotPorted> {
         && instead_may(following)
         && bound(&resolution, &format!("{following_at}.modality")).is_none()
     {
-        return Err(match asked::node_condition(following) {
-            Some(_) => NotPorted::new(
-                "la condition du « may … instead » qui suit, lue avant l'instruction qu'il remplace (fiche 3.19)"
-                    .to_owned(),
-            ),
-            None => NotPorted::new(
+        // E8/2.23.5 : la pièce que le « instead » nomme est choisie d'abord (FAQ A263, A264) — `refers()` puis
+        // sa question (`asked()`) : les offres sont la fiche 3.20.
+        if matches!(node, Node::Instruction(_)) && condition::refers_node(following, &format!("{at}.")) {
+            return Err(NotPorted::new(
+                "la pièce qu'un « may … instead » nomme, choisie d'abord puis demandée (fiche 3.20)".to_owned(),
+            ));
+        }
+        // Sa condition, lue maintenant — portée par la fiche 3.19. `Executor::holds()` : sans condition, elle tient.
+        let holds = match asked::node_condition(following) {
+            Some(node_condition) => {
+                let context = condition::Resolving {
+                    state: &state,
+                    book,
+                    effect: &resolution.effect,
+                    ability,
+                    line_index: resolution.effect.line,
+                    line_bearer: line.bearer.is_some(),
+                    next: &at,
+                    done: &resolution.done,
+                };
+                condition::holds(&context, node_condition)?
+            }
+            None => true,
+        };
+        if holds {
+            // Sa condition tient : son « may » se demande avant l'instruction qu'il remplace — l'offre est 3.20.
+            return Err(NotPorted::new(
                 "l'offre du « may … instead » demandé avant l'instruction qu'il remplace (fiche 3.20)".to_owned(),
-            ),
-        });
+            ));
+        }
+        // Sa condition est fausse : `ahead()` rend null et l'instruction se poursuit.
     }
 
     // E8/2.23.2 : « Give a friendly Unit these effects ».
@@ -107,8 +129,8 @@ pub fn next(state: GameState, book: &CardBook) -> Result<StepTaken, NotPorted> {
         ));
     }
 
-    // Une instruction passée over — sa cause lue sans évaluer de condition.
-    if let Some(why) = passed(&resolution, ability, node, &at)? {
+    // Une instruction passée over — sa cause lue, les conditions évaluées par la fiche 3.19.
+    if let Some(why) = passed(&state, &resolution, ability, node, &at, book, line)? {
         let after = paths::after(&at);
         let state = moved(&state, &effect, after, resolution.done.clone());
         return Ok(taken(
@@ -156,29 +178,57 @@ fn taken(state: GameState, effect: &EffectInstance, revealed: Revealed) -> StepT
     }
 }
 
-/// `Executor::passed()` : pourquoi l'instruction est passée over, `None` quand elle ne l'est pas. Une cause qui
-/// demande d'évaluer une condition rend « non porté » en nommant la fiche 3.19.
+/// `Executor::passed()` : pourquoi l'instruction est passée over, `None` quand elle ne l'est pas. Les conditions
+/// y sont évaluées dans l'ordre du PHP — la précédente pour un « otherwise », celle de l'`instead` qui suit AVANT
+/// de savoir s'il a été refusé (`holds()` premier dans son `&&`), la sienne en dernier — portées par la fiche
+/// 3.19 ; une forme qui demande la mécanique des cibles propage son « non porté » (3.20).
 fn passed(
+    state: &GameState,
     resolution: &Resolution,
     ability: &Ability,
     node: &Node,
     at: &str,
+    book: &CardBook,
+    line: &crate::cards::ast::Line,
 ) -> Result<Option<&'static str>, NotPorted> {
-    let declined =
-        |place: &str| bound(resolution, &format!("{place}.modality")).and_then(|binding| binding.option) == Some(0);
+    let context = condition::Resolving {
+        state,
+        book,
+        effect: &resolution.effect,
+        ability,
+        line_index: resolution.effect.line,
+        line_bearer: line.bearer.is_some(),
+        next: at,
+        done: &resolution.done,
+    };
+    let declined = |place: &str| {
+        context
+            .bound(&format!("{place}.modality"))
+            .and_then(|binding| binding.option)
+            == Some(0)
+    };
     let before = paths::before(at);
-    let did = before
-        .as_deref()
-        .is_some_and(|before| bound(resolution, before).is_some());
+    let mut did = before.as_deref().is_some_and(|before| context.bound(before).is_some());
     // E8/2.23.1 : « If it's …, add it … Otherwise » — la condition de la précédente fait foi.
     if asked::node_link(node) == Some(crate::cards::ast::Link::Otherwise)
         && let Some(before) = &before
         && let Some(previous) = paths::node(ability, before)
-        && asked::node_condition(previous).is_some()
+        && let Some(previous_condition) = asked::node_condition(previous)
     {
-        return Err(NotPorted::new(
-            "la condition de l'instruction précédente, lue pour un « otherwise » (fiche 3.19)".to_owned(),
-        ));
+        did = condition::holds(&context, previous_condition)?;
+    }
+    // L'instruction suivie d'un « instead » : sa condition lue AVANT de savoir si le « instead » a été refusé
+    // (`holds()` premier dans son `&&`). `Executor::holds()` : sans condition, elle tient.
+    let following_at = paths::after(at);
+    let mut replaced = false;
+    if let Some(following) = paths::node(ability, &following_at)
+        && asked::node_link(following) == Some(crate::cards::ast::Link::Instead)
+    {
+        let holds = match asked::node_condition(following) {
+            Some(following_condition) => condition::holds(&context, following_condition)?,
+            None => true,
+        };
+        replaced = holds && !declined(&following_at);
     }
 
     if declined(at) {
@@ -190,20 +240,14 @@ fn passed(
     if asked::node_link(node) == Some(crate::cards::ast::Link::Otherwise) && did {
         return Ok(Some("otherwise"));
     }
-    // L'instruction suivie d'un « instead » : les neuf nœuds `instead` du corpus portent une condition — la
-    // lire est la fiche 3.19, et le PHP lit cette condition AVANT de savoir si le « instead » a été refusé
-    // (`holds()` premier dans son `&&`). La cause « instead » n'est donc servie nulle part à ce palier.
-    let following_at = paths::after(at);
-    if let Some(following) = paths::node(ability, &following_at)
-        && asked::node_link(following) == Some(crate::cards::ast::Link::Instead)
-    {
-        return Err(NotPorted::new(
-            "la condition de l'instruction « instead » qui suit (fiche 3.19)".to_owned(),
-        ));
+    if replaced {
+        return Ok(Some("instead"));
     }
-    // Sa propre condition, lue maintenant (10.3.3) — la lire est la fiche 3.19.
-    if asked::node_condition(node).is_some() {
-        return Err(NotPorted::new("la condition de l'instruction (fiche 3.19)".to_owned()));
+    // Sa propre condition, lue maintenant (10.3.3).
+    if let Some(own) = asked::node_condition(node)
+        && !condition::holds(&context, own)?
+    {
+        return Ok(Some("condition"));
     }
     Ok(None)
 }

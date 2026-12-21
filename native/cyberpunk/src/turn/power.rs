@@ -23,7 +23,7 @@ use super::play_rules::characteristics;
 
 /// `CurrentPower::of($state, $cardId)` sur le chemin servi : la pièce trouvée dans une zone d'un siège ou de
 /// l'autre (le PHP la cherche partout et lève si nulle part), jamais un Program (une power n'en a pas, 3.17.2).
-pub(super) fn of(state: &GameState, id: &str) -> Result<i64, NotPorted> {
+pub(crate) fn of(state: &GameState, id: &str) -> Result<i64, NotPorted> {
     for seat in &state.seats {
         for area in [
             &seat.zones.hand,

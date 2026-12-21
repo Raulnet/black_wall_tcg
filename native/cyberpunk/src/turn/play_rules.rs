@@ -84,7 +84,7 @@ pub(super) fn book() -> Result<&'static CardBook, NotPorted> {
 
 /// `$this->cards->characteristics($slug)` : ce que le moteur lit d'une carte, ou « non porté » quand le corpus suivi ne
 /// la décrit pas (le PHP lève).
-pub(super) fn characteristics(slug: &str) -> Result<Characteristics, NotPorted> {
+pub(crate) fn characteristics(slug: &str) -> Result<Characteristics, NotPorted> {
     let book = book()?;
     let card = book
         .card_of(slug)

@@ -9,9 +9,9 @@
 //! l'exécuteur l'efface quand plus rien n'est en attente.
 //!
 //! **L'ouverture lit la condition de tête** (`Ability::$condition`, 10.16.1.1 : lue à la résolution, pas au
-//! déclenchement) : fausse, l'effet se résout sans rien faire. Lire une condition est la fiche 3.19 : tant qu'elle
-//! n'est pas portée, un effet dont la tête en porte une rend « non porté » en la nommant ; sans condition, l'ouverture
-//! est servie.
+//! déclenchement) : fausse, l'effet se résout sans rien faire, sa prochaine place passée à la dernière instruction
+//! ([`paths::end`]). Les conditions sont portées par la fiche 3.19 ([`condition`]) ; une forme qui demande la
+//! mécanique des cibles et des comptes rend « non porté » en nommant la fiche 3.20.
 
 use super::EffectStep;
 use crate::cards::CardBook;
@@ -20,7 +20,7 @@ use crate::referee::{ImposedStep, Revealed, StepTaken};
 use crate::request::{PendingRequest, RequestKind};
 use crate::state::{EffectInstance, Effects, GameState, Resolution};
 
-use super::{ability, asked, paths};
+use super::{ability, asked, condition, paths};
 
 /// `EffectQueue::served()` : le siège dont les effets en attente passent — le résolveur tant qu'il en a un (10.14.1),
 /// sinon le joueur du tour tant qu'il en a un (10.13), sinon son Rival.
@@ -121,7 +121,8 @@ pub fn open(state: &GameState, effect: &EffectInstance, book: &CardBook) -> Resu
     let mut state = state.clone();
     state.effects = effects;
 
-    // La condition de tête, lue maintenant (10.16.1.1) — la lire est la fiche 3.19.
+    // La condition de tête, lue maintenant (10.16.1.1) — portée par la fiche 3.19 : fausse, l'effet se résout
+    // sans rien faire, sa prochaine place passée à la dernière instruction (`Paths::end`).
     let line = ability::line(book, &effect.source.card, effect.line, effect.id)?;
     let ability = line.ability.as_ref().ok_or_else(|| {
         NotPorted::new(format!(
@@ -129,10 +130,27 @@ pub fn open(state: &GameState, effect: &EffectInstance, book: &CardBook) -> Resu
             effect.source.card, effect.line, effect.id
         ))
     })?;
-    if head_condition(ability, effect)?.is_some() {
-        return Err(NotPorted::new(
-            "la condition de tête d'un effet qui s'ouvre (fiche 3.19)".to_owned(),
-        ));
+    let mut holds = None;
+    if let Some(node) = head_condition(ability, effect)? {
+        let verdict = {
+            let context = condition::Resolving {
+                state: &state,
+                book,
+                effect,
+                ability,
+                line_index: effect.line,
+                line_bearer: line.bearer.is_some(),
+                next: &first,
+                done: &[],
+            };
+            condition::holds(&context, node)?
+        };
+        holds = Some(verdict);
+        if !verdict {
+            let end = paths::end(ability, &first)
+                .ok_or_else(|| NotPorted::new(format!("The place \"{first}\" names no list of the ability.")))?;
+            state = super::executor::moved(&state, effect, end, Vec::new());
+        }
     }
 
     Ok((
@@ -142,7 +160,7 @@ pub fn open(state: &GameState, effect: &EffectInstance, book: &CardBook) -> Resu
             card: effect.source.id.clone(),
             printed: effect.source.card.clone(),
             line: effect.line,
-            condition: None,
+            condition: holds,
         },
     ))
 }

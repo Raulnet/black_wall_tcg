@@ -7,8 +7,10 @@
 //! (`Held::remembered`), les treize genres d'effet sauté et `Reached::closed()`.
 //!
 //! Les cas que le socle ne porte pas encore y épinglent ce que le PHP rend : le test assert le « non porté » qui
-//! nomme la fiche qui les portera (conditions 3.19 — dont l'instruction suivie d'un « instead » —, cibles 3.20,
-//! verbes 3.21 à 3.24), et leur compte.
+//! nomme la fiche qui les portera (cibles 3.20 — dont la condition `control` de l'instruction suivie d'un
+//! « instead », que la 3.19 évalue mais ne peut compter —, verbes 3.21 à 3.24), et leur compte. Les conditions
+//! sont lues depuis la 3.19 : `open-effect-head-condition` (l'événement de ce tour de delamain-cab) y est servi
+//! et comparé à l'octet.
 
 use engine_cyberpunk::chance::Chance;
 use engine_cyberpunk::referee::{Referee, Unserved};
@@ -27,10 +29,9 @@ fn referee(state: &engine_cyberpunk::state::GameState) -> Referee {
 
 /// Les cas que le socle ne porte pas encore, et la fiche qui les portera — le « non porté » doit la nommer.
 const NOT_SERVED: &[(&str, &str)] = &[
-    ("open-effect-head-condition", "3.19"),
     ("ask-choice-targets", "3.20"),
     ("verb-draw", "3.21"),
-    ("passed-instead-condition", "3.19"),
+    ("passed-instead-condition", "3.20"),
 ];
 
 #[test]
@@ -67,8 +68,9 @@ fn les_pas_du_socle_sont_ceux_du_php() {
             Err(other) => panic!("{name} : {other}"),
         }
     }
-    // Seize cas écrits à la main : douze pas servis comparés à l'octet, quatre non_portés nommés.
-    assert_eq!((served, not_served), (12, 4));
+    // Seize cas écrits à la main : treize pas servis comparés à l'octet — dont `open-effect-head-condition`,
+    // la condition de tête lue depuis la 3.19 —, trois non_portés nommés.
+    assert_eq!((served, not_served), (13, 3));
     assert_eq!(cases.len(), 16);
 }
 

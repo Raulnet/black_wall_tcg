@@ -13,6 +13,7 @@
 pub mod ability;
 pub mod answers;
 pub mod asked;
+pub mod condition;
 pub mod engine;
 pub mod executor;
 pub mod lasting;
