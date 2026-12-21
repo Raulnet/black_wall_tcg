@@ -14,28 +14,31 @@
 //! 3. **« It can attack this turn »** (`go_solo` seul, `soloed()`) : une entrée de `effects.lasting` qui nomme la
 //!    Legend, son nœud le mot-clef `go_solo` de sa propre ligne (`keywords.N`, contrat 1.10), durée `this_turn` —
 //!    lue par `Persistents::soloed()` et par l'attaque portée (fiche 3.12), finie avec le tour ;
-//! 4. **ce que l'entrée déclencherait** : le `{Play}` de la Legend (`Triggering::reach(SkippedGenre::Play, [$legend])`),
-//!    puis l'évènement `play` (`Triggering::heard()`) et `spend` pour chaque Legend qui a payé
-//!    (`Triggering::spent($paid)`). Ce port les RECONNAÎT sans les exécuter et rend alors « non porté » (fiche 3.29) ;
-//!    quand aucun ne peut rien faire, l'état est celui du PHP, la demande `main_phase` reste ouverte
-//!    (`Reached::closed()` ne la ferme que si un effet devient en attente) et `skipped` est vide. Une Legend du field
-//!    est aussi une Unit pour ces lectures (4.2.1, ADR 0802) : c'est [`heard::may_hear_a_legend_played`] qui le
-//!    relève, et [`heard::may_hear_a_payment`] lit les payeurs au field comme au Legends area.
+//! 4. **ce que l'entrée déclenche** (fiche 3.29) : le `{Play}` de la Legend (`Triggering::reach(SkippedGenre::Play,
+//!    [$legend])`, la copie d'AVANT le paiement passée au reach), puis — si la Legend se tient quelque part —
+//!    l'évènement `play` (`Triggering::heard()`) et `spend` pour chaque Legend qui a payé
+//!    (`Triggering::spent($paid)`), sur l'état que le temps précédent a laissé. Un effet rendu en attente ferme la
+//!    demande (`Reached::closed()`, 10.11.1) ; une ligne non exécutée rencontrée reste sautée et nommée. Une Legend du
+//!    field est aussi une Unit pour ces lectures (4.2.1, ADR 0802).
 //!
 //! « If it leaves the field, remove it from the game » est 4.4.1 pour toute Legend (`Moves`, `Defeat`) : pas un temps
 //! de cette conséquence.
 
+use std::collections::BTreeMap;
+
+use crate::effect::event::seen::Seen;
 use crate::fact::Fact;
 use crate::pay::{Payment, Spent, spend};
 use crate::referee::NotPorted;
 use crate::request::ActionKind;
 use crate::state::{EffectDuration, EffectSource, GameState, LastingEffect, Readiness, ZoneKind};
+use crate::turn::skipped::SkippedGenre;
 
 use super::go_solo_rules::{cost as solo_cost, go_solo_line};
-use super::heard::{may_hear_a_legend_played, may_hear_a_payment};
 use super::index;
-use super::play::Played;
+use super::play::{Played, events};
 use super::play_rules::{book, characteristics};
+use super::triggering::Triggering;
 
 /// `PlayACard::consequence()` d'un fait accepté `play_legend` ou `go_solo` — jugé avant par
 /// [`legend_refusal`](super::play_rules::legend_refusal) ou [`refusal`](super::go_solo_rules::refusal) : la Legend
@@ -118,26 +121,20 @@ pub(crate) fn consequence(state: &GameState, fact: &Fact) -> Result<Played, NotP
         });
     }
 
-    // `Triggering::reach($entered, SkippedGenre::Play, [$legend])` : le {Play} de la Legend, lu par son slug.
-    if printed.play {
-        return Err(NotPorted::new(format!(
-            "le {{Play}} de `{}` (`Triggering::reach()`, fiche 3.29)",
-            legend.card
-        )));
+    let triggering = Triggering::new(book);
+    // `Triggering::reach($entered, SkippedGenre::Play, [$legend])` : le {Play} de la Legend — la copie d'AVANT le
+    // paiement passée au reach, lue sur l'état où elle est entrée au field.
+    let mut reached = triggering.reach(&after, SkippedGenre::Play, &[legend], None, &BTreeMap::new())?;
+    // `$played = $this->triggering->seen($reached->state, $id)` puis `events()` — seulement si la Legend se tient
+    // quelque part (`null === $played ? $reached : …` en PHP).
+    if let Some(played) = Seen::of(&reached.state, id)? {
+        reached = events(&triggering, reached, seat, played, &paid)?;
     }
-    // `Triggering::heard()` de l'évènement `play` : une Legend du field est aussi une Unit (4.2.1, ADR 0802).
-    if let Some(listener) = may_hear_a_legend_played(&after, seat, printed.color.as_deref()) {
-        return Err(NotPorted::new(format!(
-            "l'évènement `play` que `{listener}` pourrait entendre (`Triggering::heard()`, fiche 3.29)"
-        )));
-    }
-    // `Triggering::spent($paid)` : seule une pièce du field ou du Legends area entend qu'elle est dépensée — parmi
-    // les payeurs, une Legend, y compris celle qui a payé son propre {Go Solo} et vient d'entrer au field.
-    if let Some(listener) = may_hear_a_payment(&after, seat, &paid) {
-        return Err(NotPorted::new(format!(
-            "une Legend dépensée que `{listener}` pourrait entendre (`Triggering::spent()`, fiche 3.29)"
-        )));
-    }
+    let skipped = reached.skipped.clone();
 
-    Ok(Played { state: after, paid })
+    Ok(Played {
+        state: reached.closed(),
+        paid,
+        skipped,
+    })
 }

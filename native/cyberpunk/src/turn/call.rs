@@ -8,29 +8,34 @@
 //!    ADR 0695) ;
 //! 2. **la Legend retournée face visible**, dans l'orientation que le paiement lui a laissée, et gardée comme l'appel du
 //!    tour (`withTurnActions($owner->soldThisTurn, $legend->id)` : `calledThisTurn`, 8.12.1, 11.14.2) ;
-//! 3. **ce que l'appel déclencherait** : son `{Call}` (`Triggering::reach(SkippedGenre::Call, [$legend])`) et, pour
-//!    chaque Legend qui a payé, l'évènement `spend` (`Triggering::spent($paid)`). Ce port les RECONNAÎT sans les exécuter
-//!    et rend alors « non porté » (fiche 3.29) ; quand aucun ne peut rien faire, l'état est celui du PHP, la demande
-//!    `main_phase` reste ouverte (`Reached::closed()` ne la ferme que si un effet est en attente) et `skipped` est vide.
+//! 3. **ce que l'appel déclenche** (fiche 3.29) : son `{Call}` (`Triggering::reach(SkippedGenre::Call, [$legend])`, la
+//!    Legend telle qu'elle était AVANT le paiement, lue sur l'état retourné), puis pour chaque Legend qui a payé
+//!    l'évènement `spend` (`Triggering::spent($paid)`), sur l'état que le temps précédent a laissé. Un effet rendu en
+//!    attente ferme la demande (`Reached::closed()`, 10.11.1) ; une ligne non exécutée rencontrée reste sautée et
+//!    nommée.
 //!
 //! Un appel n'est pas un jeu : le `{Play}` de la Legend ne se déclenche pas (FAQ A27), et le PHP n'émet aucun évènement
 //! « call » (`Occurrence::VERBS` ne le porte pas) : aucune carte n'entend un appel en tant que tel.
+
+use std::collections::BTreeMap;
 
 use crate::fact::Fact;
 use crate::pay::{Payment, Spent, spend};
 use crate::referee::NotPorted;
 use crate::state::GameState;
+use crate::turn::skipped::{SkippedEffect, SkippedGenre};
 
 use super::call_rules::{cost, legend};
-use super::heard::may_hear_a_payment;
 use super::index;
-use super::play_rules::{book, characteristics};
+use super::play_rules::book;
+use super::triggering::Triggering;
 
-/// Ce que l'appel laisse : l'état, et les cartes qui ont payé dans l'ordre où elles ont été dépensées (`Played` du PHP,
-/// `$paid`). `skipped` est toujours vide ici : un état qui en remplirait un est « non porté ».
+/// Ce que l'appel laisse : l'état, les cartes qui ont payé dans l'ordre où elles ont été dépensées (`Played` du PHP,
+/// `$paid`), et les effets rencontrés sans être résolus (`$skipped`).
 pub(crate) struct Called {
     pub state: GameState,
     pub paid: Vec<String>,
+    pub skipped: Vec<SkippedEffect>,
 }
 
 /// `CallALegend::consequence()` d'un fait accepté `call_legend` — jugé avant par
@@ -63,21 +68,19 @@ pub(crate) fn consequence(state: &GameState, fact: &Fact) -> Result<Called, NotP
     let mut after = state.clone();
     after.seats[index(seat)] = owner;
 
-    // `Triggering::reach($state, SkippedGenre::Call, [$legend])` : la Legend telle qu'elle était, lue par son slug.
-    let printed = characteristics(&called.card)?;
-    if printed.call {
-        return Err(NotPorted::new(format!(
-            "le {{Call}} de `{}` (`Triggering::reach()`, fiche 3.29)",
-            called.card
-        )));
-    }
-    // `$triggering->spent($reached->state, $paid)` : seule une pièce du terrain ou du Legends area entend qu'elle est
-    // dépensée — parmi les payeurs, une Legend.
-    if let Some(listener) = may_hear_a_payment(&after, seat, &paid) {
-        return Err(NotPorted::new(format!(
-            "une Legend dépensée que `{listener}` pourrait entendre (`Triggering::spent()`, fiche 3.29)"
-        )));
-    }
+    let triggering = Triggering::new(book);
+    // `Triggering::reach($state->withSeat($owner), SkippedGenre::Call, [$legend])` : le {Call} de la Legend, la
+    // copie d'AVANT le paiement passée au reach, lue sur l'état retourné.
+    let reached = triggering.reach(&after, SkippedGenre::Call, &[called], None, &BTreeMap::new())?;
+    // `$reached->then($triggering->spent($reached->state, $paid))` : chaque Legend payée entendue dépensée, sur
+    // l'état que le reach a laissé (E8/2.18).
+    let paid_state = reached.state.clone();
+    let reached = reached.then(Some(triggering.spent(&paid_state, &paid)?));
+    let skipped = reached.skipped.clone();
 
-    Ok(Called { state: after, paid })
+    Ok(Called {
+        state: reached.closed(),
+        paid,
+        skipped,
+    })
 }

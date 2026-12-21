@@ -151,17 +151,17 @@ $cases = [
         [0, 'play_legend:s0-l2'],
         [0, 'play_legend:s0-l3'],
         [0, 'go_solo:s0-l3'],
-        [0, 'go_solo:s0-l2', '3.29'],
+        [0, 'go_solo:s0-l2'],
     ]],
     'jackie' => [$jackie, [
-        [0, 'play_legend:s0-l3', '3.29'],
+        [0, 'play_legend:s0-l3'],
         [0, 'play_legend:s0-l2'],
-        [0, 'go_solo:s0-l3', '3.29'],
+        [0, 'go_solo:s0-l3'],
         [0, 'go_solo:s0-l2'],
     ]],
     'adam' => [$adam, [
-        [0, 'play_legend:s0-l5', '3.29'],
-        [0, 'go_solo:s0-l5', '3.29'],
+        [0, 'play_legend:s0-l5'],
+        [0, 'go_solo:s0-l5'],
     ]],
     'riot' => [$riot, [
         [0, 'go_solo'],

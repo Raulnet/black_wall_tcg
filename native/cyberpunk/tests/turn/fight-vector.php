@@ -20,14 +20,15 @@
  * `fought` : un effet borné `next_time_this_turn` nommant l'attaquant finit au combat (`Lasting::fought()`), un non
  * borné reste. `yorinobu-known` : la marque `first_time_each_turn` de yorinobu-arasaka-steel-dragon est DéJÀ connue
  * du tour — la seule branche de la garde `defeat` de partout qui SERT, comparée à l'octet. Les cas marqués
- * `notPorted` sont rendus « non porté » par le Rust, la fiche nommée et le fragment du message épinglé : un perdant
- * qui entend sa défaite (maelstrom-zealots, 3.29), un {DEFEATED} imprimé (screw-lovelorn-fool, 3.29), un lecteur
+ * `notPorted` sont rendus « non porté » par le Rust, la fiche nommée et le fragment du message épinglé : un lecteur
  * persistant (johnny-silverhand 3.25, meredith-stout contre une Legend 3.25, saburo-arasaka 3.25 — attaquant
  * Arasaka adam-smasher, et saburo-arasaka LUI-MÊME combattant au terrain, review 3.14 —, royce-psycho pendant son
  * tour 3.25), un remplacement (jackie-welles-mama-s-favorite 3.26, deadman-transmitter 3.26, une marque en attente
- * 3.26), un événement `defeat` entendu (yorinobu-arasaka-steel-dragon 3.29, river-ward-detective-on-the-hunt 3.29),
- * un déclencheur créé (reboot-optics 3.29), une interdiction de défaite (muamar-reyes-el-capita-n 3.27), un Gear
- * hérité qui entend la victoire de son porteur (satori-sword-of-saburo 3.29). Seul `PersistentPower::covers()`
+ * 3.26), une interdiction de défaite (muamar-reyes-el-capita-n 3.27). **Depuis la fiche 3.29**, ce que les gardes
+ * reconnaissaient sans l'exécuter est SERVU et comparé à l'octet : un perdant qui entend sa défaite
+ * (maelstrom-zealots), un {DEFEATED} imprimé (screw-lovelorn-fool), un événement `defeat` entendu
+ * (yorinobu-arasaka-steel-dragon, river-ward-detective-on-the-hunt), un déclencheur créé (reboot-optics), un Gear
+ * hérité qui entend la victoire de son porteur (satori-sword-of-saburo). Seul `PersistentPower::covers()`
  * (comparaison des tags sans casse, correction sabouro tranchée en review 3.14) touche `Game/` sur cette branche,
  * dans son commit dédié.
  */
@@ -174,7 +175,7 @@ $royce = $base;
 $royce['seats'][0]['zones']['field'] = [$card(0, 's0-m90', 'royce-psycho-on-the-edge', 'spent')];
 
 // Review 3.14 : chaque cas `notPorted` épingle AUSSI un fragment du message de l'arbitre (le slug de la carte en
-// cause), pas seulement le numéro de fiche — six messages distincts nomment la 3.29, trois la 3.26.
+// cause), pas seulement le numéro de fiche — trois messages distincts nomment la 3.26.
 $cases = [
     'main' => [$main, null],
     'equal' => [$equal, null],
@@ -185,18 +186,18 @@ $cases = [
     'floor' => [$floor, null],
     'fought' => [$fought, null],
     'yorinobu-known' => [$yorinobuKnown, null],
-    'maelstrom' => [$maelstrom, '3.29', 'maelstrom-zealots'],
-    'defeated-trigger' => [$defeatedTrigger, '3.29', 'screw-lovelorn-fool'],
+    'maelstrom' => [$maelstrom, null],
+    'defeated-trigger' => [$defeatedTrigger, null],
     'johnny' => [$johnny, '3.25', 'johnny-silverhand-never-stop-fighting'],
     'meredith-legend' => [$meredithLegend, '3.25', 'meredith-stout-stone-cold-corpo'],
     'jackie' => [$jackie, '3.26', 'jackie-welles-mama-s-favorite'],
     'deadman' => [$deadman, '3.26', 'deadman-transmitter'],
     'marks' => [$marks, '3.26', 'Fight::resumed()'],
-    'yorinobu' => [$yorinobu, '3.29', 'yorinobu-arasaka-steel-dragon'],
-    'river-ward' => [$riverWard, '3.29', 'river-ward-detective-on-the-hunt'],
-    'delayed' => [$delayed, '3.29', 'reboot-optics'],
+    'yorinobu' => [$yorinobu, null],
+    'river-ward' => [$riverWard, null],
+    'delayed' => [$delayed, null],
     'muamar' => [$muamar, '3.27', 'muamar-reyes-el-capita-n'],
-    'satori' => [$satori, '3.29', 'satori-sword-of-saburo'],
+    'satori' => [$satori, null],
     'saburo' => [$saburo, '3.25', 'saburo-arasaka-stubborn-patriarch'],
     'saburo-fighter' => [$saburoFighter, '3.25', 'saburo-arasaka-stubborn-patriarch'],
     'royce' => [$royce, '3.25', 'royce-psycho-on-the-edge'],

@@ -216,15 +216,21 @@ fn ce_qui_n_est_pas_porte_repond_non_migre() {
     let not_migrated = |outcome: Outcome| matches!(outcome, Outcome::NotMigrated { .. });
     let declared = declaration(json!([[14, 9]]));
 
-    // Le premier tour a commencé : `check_seven_gigs` est servi (fiche 3.3), `start_of_turn_effects` non (fiche 3.29).
+    // Le premier tour a commencé : `check_seven_gigs` est servi (fiche 3.3), puis `start_of_turn_effects` l'est
+    // depuis la fiche 3.29 — rien dû au tour 1 (les Legends sont face cachée), le pas n'y change que `phaseStep`,
+    // épinglé à l'octet par le vecteur des événements entendus (cas `start-first-turn-nothing-due`).
     let first_turn: Value = serde_json::from_str(&tracked("setup-first-turn")).unwrap();
     let checked = advance(&wrapped(&tracked("setup-first-turn")));
     assert_eq!(checked["step"]["step"], "check_seven_gigs");
     assert_ne!(checked["state"]["payload"], first_turn);
-    assert!(not_migrated(handle(
-        GameRoute::Advance,
-        json!({ "state": checked["state"], "declared": declared.clone() })
-    )));
+    let affected = advance(&checked["state"]);
+    assert_eq!(
+        affected["step"],
+        json!({"step": "start_of_turn_effects", "rules": ["8.6.2"], "seat": 0, "revealed": [], "draws": []})
+    );
+    let mut expected = checked["state"]["payload"].clone();
+    expected["phaseStep"] = json!("start_of_turn_effects");
+    assert_eq!(affected["state"]["payload"], expected);
     // Un état au repos : la forme `{"step": null}` attend la fiche 4.1.
     assert!(not_migrated(handle(
         GameRoute::Advance,
@@ -388,13 +394,17 @@ fn appliquer_un_fait_avance_jusqu_au_repos_suivant_comme_le_php() {
 
     let keep = Fact::new(0, RequestKind::Mulligan, ActionKind::KeepHand, Vec::new()).unwrap();
     let asked = referee.apply(&mulligan, &keep).unwrap();
-    // Le dernier `keep_hand` traverse `spend_legends`, `begin_first_turn` et `check_seven_gigs`, puis bute sur
-    // `start_of_turn_effects` (fiche 3.29).
+    // Le dernier `keep_hand` traverse `spend_legends`, `begin_first_turn`, `check_seven_gigs`,
+    // `start_of_turn_effects` (servi depuis la fiche 3.29), `ready` et `draw`, puis se repose sur la demande
+    // `roll_in` — chaque pas est épinglé à l'octet par `turn_contract.rs` et le vecteur des événements entendus
+    // (cas `start-first-turn-nothing-due`), et comparé par le registre de parité sur la partie déclarée.
     let last = Fact::new(1, RequestKind::Mulligan, ActionKind::KeepHand, Vec::new()).unwrap();
-    assert_eq!(
-        referee.apply(&asked, &last).unwrap_err().message,
-        "The fact \"keep_hand\" of seat 1 does not replay here: le pas imposé `start_of_turn_effects` (fiche 3.29) n'est pas encore porté en Rust"
-    );
+    let rested = referee.apply(&asked, &last).unwrap();
+    let payload: Value = serde_json::from_str(&state::write(&rested)).unwrap();
+    assert_eq!(payload["turn"], json!(1));
+    assert_eq!(payload["phase"], json!("start"));
+    assert_eq!(payload["phaseStep"], json!("draw"));
+    assert_eq!(payload["request"], json!({"seat": 0, "kind": "roll_in"}));
 
     let wrong_seat = Fact::new(1, RequestKind::FirstOrSecond, ActionKind::GoFirst, Vec::new()).unwrap();
     assert_eq!(

@@ -1,9 +1,9 @@
 //! Le pas `fight` (cyberpunk E11/3.14) : le pas servi par la route `advance` contre le vecteur que le moteur PHP a
 //! rendu (`tests/turn/fight-vector.json`, écrit par `tests/turn/fight-vector.php`) — chaque pas comparé à l'octet
-//! (`200` : le pas, `revealed` — powers, losers, defeated —, `skipped`, l'état) ; puis ce que ce port reconnaît sans
-//! l'exécuter et rend `501`, la fiche nommée par l'arbitre : un remplacement en attente ou rencontrant une défaite
-//! (3.26), un lecteur persistant (3.25), une interdiction de défaite (3.27), ce que le combat ou une défaite
-//! feraient entendre (3.29).
+//! (`200` : le pas, `revealed` — powers, losers, defeated —, `skipped`, l'état) ; puis ce que ce port ne lit pas
+//! encore et rend `501`, la fiche nommée par l'arbitre : un remplacement en attente ou rencontrant une défaite
+//! (3.26), un lecteur persistant (3.25), une interdiction de défaite (3.27). Ce que le combat ou une défaite
+//! font entendre est exécuté depuis la fiche 3.29 et comparé à l'octet.
 
 use engine_core::{EngineRequest, GameEngine, GameRoute, Outcome};
 use engine_cyberpunk::CyberpunkEngine;
@@ -62,8 +62,8 @@ fn le_pas_fight_est_celui_du_php() {
             assert!(not_migrated(&outcome), "{name} : {outcome:?}");
             let what = not_ported_by_the_referee(&payload);
             assert!(what.contains(&format!("fiche {fiche}")), "{name} : {what}");
-            // Review 3.14 : le fragment du message est épinglé aussi — six messages distincts nomment la 3.29,
-            // trois la 3.26 ; un cas ne doit pas pouvoir passer par une autre garde que celle qu'il épingle.
+            // Review 3.14 : le fragment du message est épinglé aussi — trois messages distincts nomment la 3.26 ;
+            // un cas ne doit pas pouvoir passer par une autre garde que celle qu'il épingle.
             let fragment = case["fragment"]
                 .as_str()
                 .unwrap_or_else(|| panic!("{name} : fragment manquant"));
@@ -77,11 +77,14 @@ fn le_pas_fight_est_celui_du_php() {
         assert_eq!(text(outcome), case["advance"].as_str().unwrap(), "{name}");
         served += 1;
     }
-    // Neuf pas servis comparés à l'octet (le défenseur vaincu et ses Gears, deux perdants, deux powers nulles sans
-    // défaite, une Legend retirée du jeu, un modificateur while_fighting, while_attacking, le plancher à zéro, la
-    // borne dépensée, la marque de yorinobu déjà connue) ; quinze « non portés », chacun sa fiche nommée et le
-    // fragment de son message épinglé.
-    assert_eq!((served, not_ported), (9, 15));
+    // Quinze pas servis comparés à l'octet : les neuf de la fiche 3.14 (le défenseur vaincu et ses Gears, deux
+    // perdants, deux powers nulles sans défaite, une Legend retirée du jeu, un modificateur while_fighting,
+    // while_attacking, le plancher à zéro, la borne dépensée, la marque de yorinobu déjà connue) et, depuis la
+    // fiche 3.29, six que les gardes reconnaissaient sans les exécuter — un perdant qui entend sa défaite
+    // (maelstrom), un {DEFEATED} imprimé (defeated-trigger), un événement `defeat` entendu (yorinobu, river-ward),
+    // un déclencheur créé (delayed), un Gear hérité qui entend la victoire de son porteur (satori) ; neuf
+    // « non portés », chacun sa fiche nommée et le fragment de son message épinglé (3.25, 3.26, 3.27).
+    assert_eq!((served, not_ported), (15, 9));
 }
 
 #[test]

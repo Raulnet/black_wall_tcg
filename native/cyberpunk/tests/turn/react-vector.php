@@ -140,10 +140,10 @@ $cases = [
         [1, 'end_react_step'],
     ]],
     'heard' => [$heard, null, [
-        [1, 'block:s1-m95', '3.29'],
+        [1, 'block:s1-m95'],
     ]],
     'heard-spent' => [$heardSpent, null, [
-        [1, 'block:s1-m95', '3.29'],
+        [1, 'block:s1-m95'],
     ]],
 ];
 

@@ -1,8 +1,9 @@
 //! Appeler une Legend (cyberpunk E11/3.10) : la réponse `call_legend` à la demande `main_phase`, servie par la route
 //! `answer`, contre le vecteur que le moteur PHP a rendu (`tests/turn/call-vector.json`, écrit par
 //! `tests/turn/call-vector.php`) — chaque refus (`422`, sa règle et son message, dans l'ordre de `CallRules`), chaque
-//! appel accepté (`200`, à l'octet), et chaque appel que le PHP accepte mais que ce port ne sert pas (`501`, la fiche
-//! nommée) : un `{Call}`, une Legend dépensée qu'un Gear entend (3.29), un appel qui pourrait être gratuit (3.25).
+//! appel accepté (`200`, à l'octet) — le {Call} et la Legend dépensée entendue sont exécutés depuis la fiche 3.29 —,
+//! et chaque appel que le PHP accepte mais que ce port ne sert pas (`501`, la fiche nommée) : un appel qui pourrait
+//! être gratuit (3.25).
 
 use engine_core::{EngineRequest, GameEngine, GameRoute, Outcome, Refusal};
 use engine_cyberpunk::CyberpunkEngine;
@@ -87,8 +88,10 @@ fn les_refus_et_les_appels_sont_ceux_du_php() {
             refused += 1;
         }
     }
-    // Les quatre refus de `CallRules` et ceux de la demande ; quatre appels servis ; trois non portés.
-    assert_eq!((accepted, refused, not_ported), (4, 17, 3));
+    // Les refus de `CallRules` et ceux de la demande ; six appels servis — dont, depuis la fiche 3.29, le {Call}
+    // de la Legend appelée et la Legend dépensée qu'un Gear equipped entend, comparés à l'octet ; un non porté
+    // (3.25).
+    assert_eq!((accepted, refused, not_ported), (6, 17, 1));
 }
 
 #[test]

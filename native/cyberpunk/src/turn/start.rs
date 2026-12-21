@@ -10,10 +10,14 @@
 //! la mise en place ne se redressent pas au premier tour.
 
 use super::restrictions::forbids_ready;
-use super::{TurnStep, active, index, not_ported, taken};
+use super::triggering::Triggering;
+use super::{TurnStep, active, cards, index, not_ported, taken};
+use crate::cards::ast::Timing;
+use crate::effect::lasting;
 use crate::referee::{ImposedStep, Revealed, StepTaken, Unserved};
 use crate::state::{
-    CardInstance, GameEnd, GameResult, GameState, PendingRequest, Phase, PhaseStep, Readiness, RequestKind,
+    CardInstance, EffectDuration, GameEnd, GameResult, GameState, PendingRequest, Phase, PhaseStep, Readiness,
+    RequestKind,
 };
 
 /// 1.10 : sept dés de Gig ou plus au début du tour.
@@ -26,7 +30,7 @@ pub(super) fn next(state: &GameState) -> Result<StepTaken, Unserved> {
     match state.phase_step {
         None => Ok(check_seven_gigs(state, seat)),
         // 8.6.2 : les effets « until your next turn » qui finissent, puis les lignes « At the start of your turn ».
-        Some(PhaseStep::CheckSevenGigs) => Err(not_ported("le pas imposé `start_of_turn_effects` (fiche 3.29)")),
+        Some(PhaseStep::CheckSevenGigs) => start_of_turn_effects(state, seat),
         Some(PhaseStep::StartOfTurnEffects) => ready(state, seat),
         Some(PhaseStep::Ready) => Ok(draw(state, seat)),
         Some(PhaseStep::Draw) => Ok(open_main_phase(state, seat)),
@@ -54,6 +58,35 @@ fn check_seven_gigs(state: &GameState, seat: i64) -> StepTaken {
     }
 
     taken(TurnStep::CheckSevenGigs, seat, after, Revealed::Gigs(gigs as i64))
+}
+
+/// 8.6.2.1 (E8/2.15) : les effets qui durent « until your next turn » finissent, ceux du joueur du tour commencés
+/// avant ce tour (`Lasting::ended`, servis `expired` seulement quand l'un a fini) ; puis 8.6.2.2 (E8/2.18) : les
+/// lignes « At the start of your turn » des pièces en jeu du joueur du tour deviennent en attente
+/// (`Triggering::moment`), résolues avant `ready` (10.11.1) — les effets d'abord, par l'arbitre.
+fn start_of_turn_effects(state: &GameState, seat: i64) -> Result<StepTaken, Unserved> {
+    let (after, ended) = lasting::ended(state, EffectDuration::UntilYourNextTurn, seat);
+    let book =
+        cards().ok_or_else(|| not_ported("le pas imposé `start_of_turn_effects` lit le CardAst des cartes en jeu"))?;
+    let reached = Triggering::new(book)
+        .moment(&after, Timing::StartOfYourTurn, seat)
+        .map_err(Unserved::from)?;
+    let mut after = reached.state;
+    after.phase_step = Some(PhaseStep::StartOfTurnEffects);
+    let revealed = if ended.is_empty() {
+        Revealed::Nothing
+    } else {
+        Revealed::Expired(ended)
+    };
+
+    Ok(StepTaken {
+        step: ImposedStep::Turn(TurnStep::StartOfTurnEffects),
+        seat: Some(seat),
+        state: after,
+        revealed,
+        draws: Vec::new(),
+        skipped: reached.skipped,
+    })
 }
 
 /// 8.6.3 : chaque carte dépensée du Legends area, du terrain et de l'Eddies area du joueur du tour redressée — sauf
@@ -141,5 +174,6 @@ fn open_main_phase(state: &GameState, seat: i64) -> StepTaken {
         state: after,
         revealed: Revealed::Nothing,
         draws: Vec::new(),
+        skipped: Vec::new(),
     }
 }

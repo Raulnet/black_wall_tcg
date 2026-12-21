@@ -11,6 +11,7 @@ use crate::effect::EffectStep;
 use crate::setup::SetupStep;
 use crate::state::{CURRENT, GameState, to_php_json};
 use crate::turn::TurnStep;
+use crate::turn::skipped::SkippedEffect;
 
 /// L'interface PHP `ImposedStep` : un pas de la mise en place, du tour ou d'un effet. En Rust, un `enum` dont chaque
 /// variante porte l'`enum` de sa famille : `Setup` (3.1), `Turn` (3.3), `Effect` (3.18).
@@ -108,6 +109,51 @@ pub enum Revealed {
         at: String,
         passed: &'static str,
     },
+    /// `['expired' => [{source, card, cards, duration}]]` : les effets à durée qui finissent —
+    /// `start_of_turn_effects` (8.6.2.1, fiche 3.29). Vide, le pas n'écrit que `[]`.
+    Expired(Vec<EndedEffect>),
+    /// `['fired' => [{card, printed, at, timing, controller, effect}]]` : les déclencheurs créés dus à la fin du
+    /// tour, rendus en attente — `end_of_turn_triggers` (8.16.1, fiche 3.29). Vide, le pas n'écrit que `[]`.
+    Fired(Vec<FiredTrigger>),
+    /// `['expired' => [...], 'lapsed' => [...]]` : `end_of_turn_effects` (8.16.2, fiche 3.29) — les effets « this
+    /// turn » qui finissent et les déclencheurs créés dont le moment ne peut plus venir. Chaque clef n'est écrite
+    /// que quand sa liste ne l'est pas ; les deux vides, le pas n'écrit que `[]`.
+    EndEffects {
+        expired: Vec<EndedEffect>,
+        lapsed: Vec<LapsedTrigger>,
+    },
+}
+
+/// `revealed.expired[]` — un effet à durée qui finit : `{source, card, cards, duration}`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EndedEffect {
+    pub source: String,
+    pub card: String,
+    pub cards: Vec<String>,
+    pub duration: &'static str,
+}
+
+/// `revealed.fired[]` — un déclencheur créé dû, avec l'effet qu'il apporte : `{card, printed, at, timing,
+/// controller, effect}`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FiredTrigger {
+    pub card: String,
+    pub printed: String,
+    pub at: String,
+    pub timing: &'static str,
+    pub controller: i64,
+    pub effect: i64,
+}
+
+/// `revealed.lapsed[]` — un déclencheur créé dont le moment ne peut plus venir : `{card, printed, at, timing,
+/// controller}`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LapsedTrigger {
+    pub card: String,
+    pub printed: String,
+    pub at: String,
+    pub timing: &'static str,
+    pub controller: i64,
 }
 
 /// `revealed.program` du pas `finish_effect` : le Program rendu à son propriétaire — `{card, printed, to}`.
@@ -271,7 +317,77 @@ impl Serialize for Revealed {
                 map.serialize_entry("passed", passed)?;
                 map.end()
             }
+            Revealed::Expired(ended) => {
+                if ended.is_empty() {
+                    serializer.serialize_seq(Some(0))?.end()
+                } else {
+                    let mut map = serializer.serialize_map(Some(1))?;
+                    map.serialize_entry("expired", ended)?;
+                    map.end()
+                }
+            }
+            Revealed::Fired(fired) => {
+                if fired.is_empty() {
+                    serializer.serialize_seq(Some(0))?.end()
+                } else {
+                    let mut map = serializer.serialize_map(Some(1))?;
+                    map.serialize_entry("fired", fired)?;
+                    map.end()
+                }
+            }
+            Revealed::EndEffects { expired, lapsed } => {
+                if expired.is_empty() && lapsed.is_empty() {
+                    serializer.serialize_seq(Some(0))?.end()
+                } else {
+                    // Les clefs dans l'ordre du tableau PHP : `expired` puis `lapsed`, chacune absente quand vide.
+                    let mut map = serializer
+                        .serialize_map(Some(usize::from(!expired.is_empty()) + usize::from(!lapsed.is_empty())))?;
+                    if !expired.is_empty() {
+                        map.serialize_entry("expired", expired)?;
+                    }
+                    if !lapsed.is_empty() {
+                        map.serialize_entry("lapsed", lapsed)?;
+                    }
+                    map.end()
+                }
+            }
         }
+    }
+}
+
+impl Serialize for EndedEffect {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let mut map = serializer.serialize_map(Some(4))?;
+        map.serialize_entry("source", &self.source)?;
+        map.serialize_entry("card", &self.card)?;
+        map.serialize_entry("cards", &self.cards)?;
+        map.serialize_entry("duration", self.duration)?;
+        map.end()
+    }
+}
+
+impl Serialize for FiredTrigger {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let mut map = serializer.serialize_map(Some(6))?;
+        map.serialize_entry("card", &self.card)?;
+        map.serialize_entry("printed", &self.printed)?;
+        map.serialize_entry("at", &self.at)?;
+        map.serialize_entry("timing", self.timing)?;
+        map.serialize_entry("controller", &self.controller)?;
+        map.serialize_entry("effect", &self.effect)?;
+        map.end()
+    }
+}
+
+impl Serialize for LapsedTrigger {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let mut map = serializer.serialize_map(Some(5))?;
+        map.serialize_entry("card", &self.card)?;
+        map.serialize_entry("printed", &self.printed)?;
+        map.serialize_entry("at", &self.at)?;
+        map.serialize_entry("timing", self.timing)?;
+        map.serialize_entry("controller", &self.controller)?;
+        map.end()
     }
 }
 
@@ -331,6 +447,8 @@ pub struct StepTaken {
     pub revealed: Revealed,
     /// Les rangs des tirages pris au hasard de la partie, dans l'ordre (`$draws`).
     pub draws: Vec<i64>,
+    /// `$skipped` : les effets que le pas a rencontrés sans les résoudre (fiche 3.29).
+    pub skipped: Vec<SkippedEffect>,
 }
 
 /// `StepTaken::toArray()`, ses clefs dans l'ordre PHP.
@@ -363,10 +481,8 @@ impl<'a> Versioned<'a> {
 #[derive(Serialize)]
 struct AdvancePayload<'a> {
     step: StepPayload<'a>,
-    /// `$skipped`, les effets que le pas a atteints sans les résoudre : le chemin servi de chaque pas porté n'en
-    /// saute aucun — une rencontre qui en sauterait un rend « non porté » (fiches 3.29). Le champ prendra son type
-    /// (`SkippedEffect`) avec la première fiche dont un pas servi en saute une (3.29).
-    skipped: [(); 0],
+    /// `$skipped`, les effets que le pas a rencontrés sans les résoudre (fiche 3.29).
+    skipped: &'a [SkippedEffect],
     state: Versioned<'a>,
 }
 
@@ -382,7 +498,7 @@ impl StepTaken {
                 revealed: &self.revealed,
                 draws: &self.draws,
             },
-            skipped: [],
+            skipped: &self.skipped,
             state: Versioned::of(&self.state),
         })
     }

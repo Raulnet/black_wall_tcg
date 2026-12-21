@@ -83,6 +83,7 @@ pub fn next(state: &GameState, book: Option<&CardBook>) -> Result<Option<StepTak
                 effects: own.iter().map(|effect| effect.id).collect(),
             },
             draws: Vec::new(),
+            skipped: Vec::new(),
         }));
     }
     let book = book
@@ -94,6 +95,7 @@ pub fn next(state: &GameState, book: Option<&CardBook>) -> Result<Option<StepTak
         state: opened,
         revealed,
         draws: Vec::new(),
+        skipped: Vec::new(),
     }))
 }
 

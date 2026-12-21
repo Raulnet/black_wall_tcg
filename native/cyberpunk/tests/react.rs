@@ -134,9 +134,10 @@ fn les_offres_et_les_reponses_sont_celles_du_php() {
         }
     }
     // Huit offres comparées à l'octet, deux « non portées » (une ligne {Quick} activée, 3.28 ; un attaquant
-    // « can't be blocked », 3.25) ; dix-huit refus servis, huit réponses acceptées comparées, six « non portées ».
+    // « can't be blocked », 3.25) ; dix-huit refus servis, dix réponses acceptées comparées — dont, depuis la
+    // fiche 3.29, ce qu'un blocage entend (l'usage de {Blocker}, la dépense) —, quatre « non portées ».
     assert_eq!((offers, offers_not_ported), (8, 2));
-    assert_eq!((refused, served, not_ported), (18, 8, 6));
+    assert_eq!((refused, served, not_ported), (18, 10, 4));
 }
 
 #[test]
@@ -202,15 +203,8 @@ fn ce_que_la_react_step_ne_port_pas_est_nomme() {
     let what = not_ported_by_the_referee(&mt0d12, 1, "block:s1-m95");
     assert!(what.contains("fiche 3.25"), "{what}");
     assert!(not_migrated(&offer(&mt0d12)));
-    // Ce qu'un blocage ferait entendre : l'usage de {Blocker} (augmented-negotiators) ou la dépense (Rita Wheeler).
-    let mut heard = state.clone();
-    heard["seats"][1]["zones"]["field"][2]["card"] = json!("augmented-negotiators");
-    let what = not_ported_by_the_referee(&heard, 1, "block:s1-m95");
-    assert!(what.contains("fiche 3.29"), "{what}");
-    let mut heard = state.clone();
-    heard["seats"][1]["zones"]["field"][2]["card"] = json!("rita-wheeler-no-stupid-questions");
-    let what = not_ported_by_the_referee(&heard, 1, "block:s1-m95");
-    assert!(what.contains("fiche 3.29"), "{what}");
+    // Ce qu'un blocage entend — l'usage de {Blocker} (augmented-negotiators), la dépense (Rita Wheeler) — est
+    // exécuté depuis la fiche 3.29 : les cas `heard` et `heard-spent` du vecteur le comparent à l'octet.
     // Une ligne {Quick} activée en jeu rend l'offre « non portée » (fiche 3.28).
     let mut goro = state.clone();
     goro["seats"][1]["zones"]["legends"][0]["card"] = json!("goro-takemura-vengeful-bodyguard");

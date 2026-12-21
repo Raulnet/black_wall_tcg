@@ -30,7 +30,8 @@ use std::fmt;
 
 pub use answer::Answer;
 pub use step_taken::{
-    FightDefeated, ImposedStep, Powers, PreventedDie, Revealed, RevealedProgram, StepTaken, StolenDie,
+    EndedEffect, FightDefeated, FiredTrigger, ImposedStep, LapsedTrigger, Powers, PreventedDie, Revealed,
+    RevealedProgram, StepTaken, StolenDie,
 };
 
 use crate::chance::{Chance, ChanceError};
@@ -202,14 +203,18 @@ impl Referee {
         // Le siège est celui de la demande (le jugement l'a vérifié) et l'action est de cette demande : `Fact::new`
         // ne refuse donc rien ici.
         let fact = Fact::new(seat, kind, action.kind(), action.designates().to_vec()).expect("un fait accepté");
-        let after = if kind.is_setup() {
-            setup::consequence(state, &fact)?
+        let (after, skipped) = if kind.is_setup() {
+            (setup::consequence(state, &fact)?, Vec::new())
         } else {
             // `$this->answers->consequence()` puis `self::kept()` : seule `roll_gig` est portée parmi les réponses du tour.
-            kept(turn::roll_in(state, &fact, &self.chance)?)
+            let played = turn::roll_in(state, &fact, &self.chance)?;
+            (kept(played.state), played.skipped)
         };
 
-        Ok(Answer::accepted(verdict, fact, after))
+        let mut answer = Answer::accepted(verdict, fact, after);
+        answer.skipped = skipped;
+
+        Ok(answer)
     }
 
     /// `settle()` : les pas imposés jusqu'au repos.
@@ -239,35 +244,40 @@ fn answer_main_phase(
         return Ok(Answer::refused(verdict, state.clone()));
     };
     let fact = Fact::new(seat, request.kind, action.kind(), action.designates().to_vec()).expect("un fait accepté");
-    let (after, paid) = match action.kind() {
+    let (after, paid, skipped) = match action.kind() {
         // Fiche 3.6 : le jugement a trouvé la carte dans la main ; le PHP lèverait sinon.
         ActionKind::SellForTurn => {
             let sold = turn::sell(state, seat, &action.designates()[0])
                 .ok_or_else(|| NotPorted::new("une vente d'une carte absente de la main".to_owned()))?;
-            (sold, Vec::new())
+            (sold, Vec::new(), Vec::new())
         }
-        // Fiches 3.7, 3.9 : `PlayACard::consequence()`, les cartes payées rendues sous `paid`.
+        // Fiches 3.7, 3.9 : `PlayACard::consequence()`, les cartes payées rendues sous `paid`, les effets
+        // rencontrés sans être résolus sous `skipped` (fiche 3.29).
         // Fiche 3.8 : le même geste pour `play_gear`, le Gear équipé à son porteur.
         ActionKind::PlayUnit | ActionKind::PlayGear | ActionKind::PlayProgram => {
             let played = turn::play_from_hand(state, &fact)?;
-            (played.state, played.paid)
+            (played.state, played.paid, played.skipped)
         }
         // Fiche 3.10 : `CallALegend::consequence()`, les cartes payées rendues sous `paid`.
         ActionKind::CallLegend => {
             let called = turn::call_legend(state, &fact)?;
-            (called.state, called.paid)
+            (called.state, called.paid, called.skipped)
         }
         // Fiche 3.11 : `PlayACard::legend()`, la Legend et ses Gears au field, les cartes payées sous `paid`.
         ActionKind::PlayLegend | ActionKind::GoSolo => {
             let played = turn::play_legend(state, &fact)?;
-            (played.state, played.paid)
+            (played.state, played.paid, played.skipped)
         }
         // Fiche 3.12 : `AttackAnswers::declare()`, qui ne paie rien (9.3.3).
-        ActionKind::Attack => (turn::declare_attack(state, &fact)?, Vec::new()),
-        _ => (turn::pass(state), Vec::new()),
+        ActionKind::Attack => {
+            let played = turn::declare_attack(state, &fact)?;
+            (played.state, played.paid, played.skipped)
+        }
+        _ => (turn::pass(state), Vec::new(), Vec::new()),
     };
     let mut answer = Answer::accepted(verdict, fact, kept(after));
     answer.paid = paid;
+    answer.skipped = skipped;
 
     Ok(answer)
 }
@@ -283,26 +293,30 @@ fn answer_react(state: &GameState, request: &PendingRequest, seat: i64, action_i
         return Ok(Answer::refused(verdict, state.clone()));
     };
     let fact = Fact::new(seat, request.kind, action.kind(), action.designates().to_vec()).expect("un fait accepté");
-    let (after, paid) = match action.kind() {
+    let (after, paid, skipped) = match action.kind() {
         // Fiche 3.10 : `CallALegend::consequence()`, les cartes payées rendues sous `paid`.
         ActionKind::ReactCallLegend => {
             let called = turn::call_legend(state, &fact)?;
-            (called.state, called.paid)
+            (called.state, called.paid, called.skipped)
         }
         // `AttackAnswers::endReactStep()`, qui ne paie rien.
-        ActionKind::EndReactStep => (turn::end_react_step(state)?, Vec::new()),
+        ActionKind::EndReactStep => (turn::end_react_step(state)?, Vec::new(), Vec::new()),
         // `Block::consequence()`, qui ne paie rien (11.28.1 : spending the Unit is its cost).
-        ActionKind::Block => (turn::block_unit(state, &fact)?, Vec::new()),
+        ActionKind::Block => {
+            let played = turn::block_unit(state, &fact)?;
+            (played.state, played.paid, played.skipped)
+        }
         // Fiche 3.9 : `PlayACard::fromHand()` d'un Program, les cartes payées rendues sous `paid`.
         ActionKind::ReactPlayProgram => {
             let played = turn::play_from_hand(state, &fact)?;
-            (played.state, played.paid)
+            (played.state, played.paid, played.skipped)
         }
         // `judge_react` n'accepte que ces quatre genres (`react_activate` rend « non porté », fiche 3.28).
         _ => unreachable!("une réponse acceptée de la demande `react`"),
     };
     let mut answer = Answer::accepted(verdict, fact, kept(after));
     answer.paid = paid;
+    answer.skipped = skipped;
 
     Ok(answer)
 }

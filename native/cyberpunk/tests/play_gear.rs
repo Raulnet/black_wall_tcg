@@ -2,7 +2,8 @@
 //! contre le vecteur que le moteur PHP a rendu (`tests/turn/play-gear-vector.json`, écrit par
 //! `tests/turn/play-gear-vector.php`) — chaque refus (`422`, sa règle et son message, le porteur compris) et chaque
 //! Gear équipé (`200` : le fait, `paid`, `skipped`, l'état), à l'octet ; le relevé des Gears dont l'équipement sauterait
-//! une ligne héritée, égal à celui du PHP. Puis ce que ce port reconnaît sans l'exécuter et rend `501`.
+//! une ligne héritée, égal à celui du PHP. Les évènements `play` ou `spend` qu'une carte entend sont servis depuis la
+//! fiche 3.29 (comparés à l'octet par `tests/events_vector.rs`) ; reste « non porté » un coût qu'une ligne changerait.
 
 use engine_core::{EngineRequest, GameEngine, GameRoute, Outcome, Refusal};
 use engine_cyberpunk::CyberpunkEngine;
@@ -115,9 +116,12 @@ fn un_cout_change_n_est_pas_porte() {
 }
 
 #[test]
-fn un_evenement_qu_une_carte_entendrait_n_est_pas_porte() {
-    // Le siège 1 tient Jackie Welles: Pour One Out For Me (« The first time you play a Blue Unit or Blue Gear each
-    // turn ») : elle entend qu'il équipe un Gear bleu (Tetratronic Rippler), pas un rouge (Mantis Blades).
+fn un_evenement_qu_une_carte_entend_est_servi() {
+    // Servi depuis la fiche 3.29, comparé à l'octet par le vecteur des événements entendus : le siège 1 tient
+    // Jackie Welles: Pour One Out For Me (« The first time you play a Blue Unit or Blue Gear each turn »), face
+    // cachée au Legends area — la marque s'écrit, rien ne pend, elle n'est pas en jeu (cas `play-gear-jackie`).
+    // Elle entend qu'il équipe un Gear bleu (Tetratronic Rippler), pas un rouge (Mantis Blades). Le porteur
+    // `s1-l1` est redressé face visible pour que l'équipement soit legal.
     let mut state = main_state();
     state["activeSeat"] = json!(1);
     state["request"] = json!({"seat": 1, "kind": "main_phase"});
@@ -125,7 +129,7 @@ fn un_evenement_qu_une_carte_entendrait_n_est_pas_porte() {
     state["seats"][1]["zones"]["eddies"] = json!([card("s1-m90", "corpo-security", 1, true)]);
     state["seats"][1]["zones"]["hand"][0]["card"] = json!("tetratronic-rippler");
     state["seats"][1]["zones"]["hand"][1]["card"] = json!("mantis-blades");
-    assert!(not_migrated(&answer(&state, 1, "play_gear:s1-m01,s1-l1")));
+    assert!(!not_migrated(&answer(&state, 1, "play_gear:s1-m01,s1-l1")));
     let Outcome::Answered(text) = answer(&state, 1, "play_gear:s1-m02,s1-l1") else {
         panic!("Mantis Blades est servi")
     };
@@ -136,14 +140,15 @@ fn un_evenement_qu_une_carte_entendrait_n_est_pas_porte() {
     let last = &legends[legends.as_array().unwrap().len() - 1];
     assert_eq!(last["equippedTo"], json!("s1-l1"));
 
-    // Un Gear qui entend « this Unit or Legend is spent » porté par `s0-l3` : la Legend dépensée pour payer Deadman
-    // Transmitter (3 €$) serait entendue (fiche 3.29) ; Riot Shield, payé par les seules Eddies, est servi.
+    // Un Gear qui entend « this Unit or Legend is spent » porté par `s0-l3` : la Legend dépensée pour payer
+    // Deadman Transmitter (3 €$) est entendue (le chemin `play-gear-heard-spent` du même vecteur) ; Riot Shield,
+    // payé par les seules Eddies, est servi.
     let mut state = main_state();
     let mut gear = card("s0-m80", "zetatech-faceplate", 0, false);
     gear["faceUp"] = json!(true);
     gear["equippedTo"] = json!("s0-l3");
     state["seats"][0]["zones"]["legends"].as_array_mut().unwrap().push(gear);
-    assert!(not_migrated(&answer(&state, 0, "play_gear:s0-m92,s0-m90")));
+    assert!(!not_migrated(&answer(&state, 0, "play_gear:s0-m92,s0-m90")));
     assert!(matches!(
         answer(&state, 0, "play_gear:s0-m19,s0-m90"),
         Outcome::Answered(_)

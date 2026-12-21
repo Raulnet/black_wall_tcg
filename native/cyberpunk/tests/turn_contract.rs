@@ -1,6 +1,6 @@
-//! Le début du tour (cyberpunk E11/3.3), par la route `advance` de `CyberpunkEngine::handle` : la Start Phase sans ses
-//! effets (`check_seven_gigs`, `ready`, `draw`, `open_main_phase`), `begin_overtime` et `begin_turn`, les fins de partie
-//! qu'ils prononcent, et ce qui reste « non porté ».
+//! Le début du tour (cyberpunk E11/3.3), par la route `advance` de `CyberpunkEngine::handle` : la Start Phase
+//! (`check_seven_gigs`, `start_of_turn_effects` servi depuis la fiche 3.29, `ready`, `draw`, `open_main_phase`),
+//! `begin_overtime` et `begin_turn`, les fins de partie qu'ils prononcent, et ce qui reste « non porté ».
 //!
 //! L'état de départ est `setup-first-turn.json`, écrit par le PHP (la partie de fixture `cyberpunk-setup`, après
 //! `begin_first_turn`) ; les états suivants sont ce même payload modifié champ par champ, pour atteindre une branche
@@ -50,7 +50,7 @@ fn not_migrated(payload: &Value) -> bool {
 }
 
 #[test]
-fn la_start_phase_du_tour_1_sans_ses_effets() {
+fn la_start_phase_du_tour_1_et_son_pas_d_effets_sans_rien_du() {
     let start = first_turn();
 
     // 8.6.1 : aucun Gig, les Fixer areas pleines — le compte des tours commencés vides reste à zéro.
@@ -64,9 +64,16 @@ fn la_start_phase_du_tour_1_sans_ses_effets() {
     expected["phaseStep"] = json!("check_seven_gigs");
     assert_eq!(checked["state"]["payload"], expected);
 
-    // `start_of_turn_effects` est la fiche 3.29 ; sans effet, le PHP n'y change que `phaseStep`.
-    assert!(not_migrated(&expected));
+    // `start_of_turn_effects` est servi depuis la fiche 3.29 : rien dû au tour 1 (les Legends sont face cachée),
+    // le pas n'y change que `phaseStep` — épinglé à l'octet par le vecteur des événements entendus (cas
+    // `start-first-turn-nothing-due`).
+    let affected = advance(&expected);
+    assert_eq!(
+        affected["step"],
+        json!({"step": "start_of_turn_effects", "rules": ["8.6.2"], "seat": 0, "revealed": [], "draws": []})
+    );
     expected["phaseStep"] = json!("start_of_turn_effects");
+    assert_eq!(affected["state"]["payload"], expected);
 
     // 8.6.3, 7.7.4 : au tour 1, les Legends dépensées le restent.
     let readied = advance(&expected);
@@ -223,11 +230,21 @@ fn le_tour_du_rival_commence() {
 
 #[test]
 fn ce_qui_n_est_pas_porte_repond_non_migre() {
-    // La fin du tour avant `lose_lag` : fiche 3.29 (`lose_lag` et `reset_turn_actions` : `pass_turn_contract.rs`).
+    // La fin du tour avant `lose_lag` est servie depuis la fiche 3.29 : rien dû, les deux états vont droit à
+    // `end_of_turn_effects` et n'y changent que `phaseStep` (épinglé à l'octet par le vecteur des événements
+    // entendus, cas `end-first-turn-nothing-due` et `end-first-turn-triggers-passed`) ; `lose_lag` et
+    // `reset_turn_actions` restent dans `pass_turn_contract.rs`.
     for step in [Value::Null, json!("end_of_turn_triggers")] {
         let mut state = turn_ending(0, false);
         state["phaseStep"] = step;
-        assert!(not_migrated(&state));
+        let taken = advance(&state);
+        assert_eq!(
+            taken["step"],
+            json!({"step": "end_of_turn_effects", "rules": ["8.16", "8.16.1", "8.16.2"], "seat": 0, "revealed": [], "draws": []})
+        );
+        let mut expected = state.clone();
+        expected["phaseStep"] = json!("end_of_turn_effects");
+        assert_eq!(taken["state"]["payload"], expected);
     }
     // La Main Phase sans demande ni attaque : la demande `main_phase` rouverte par `resume_main_phase`
     // (fiche 3.18, 10.11.1).

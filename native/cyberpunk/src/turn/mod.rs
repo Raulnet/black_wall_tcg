@@ -146,6 +146,7 @@ pub mod skipped;
 mod start;
 mod steal;
 mod steal_rules;
+pub(crate) mod triggering;
 
 pub(crate) use attack::declare as declare_attack;
 pub use attack_reading::left;
@@ -311,5 +312,6 @@ fn taken(step: TurnStep, seat: i64, mut state: GameState, revealed: Revealed) ->
         state,
         revealed,
         draws: Vec::new(),
+        skipped: Vec::new(),
     }
 }

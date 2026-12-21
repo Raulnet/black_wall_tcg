@@ -1,9 +1,9 @@
 //! Jouer une Unit (cyberpunk E11/3.7) : la réponse `play_unit` à la demande `main_phase`, servie par la route `answer`,
 //! contre le vecteur que le moteur PHP a rendu (`tests/turn/play-unit-vector.json`, écrit par
 //! `tests/turn/play-unit-vector.php`) — chaque refus (`422`, sa règle et son message) et chaque résultat accepté
-//! (`200` : le fait, `paid`, `skipped`, l'état), à l'octet. Puis ce que ce port reconnaît sans l'exécuter et rend
-//! `501` : le `{Play}` d'une Unit, un coût qu'une ligne changerait, un évènement `play` ou `spend` qu'une carte
-//! entendrait.
+//! (`200` : le fait, `paid`, `skipped`, l'état), à l'octet. Le `{Play}` d'une Unit et les évènements `play` ou
+//! `spend` qu'une carte entend sont servis depuis la fiche 3.29 (comparés à l'octet par `tests/events_vector.rs`) ;
+//! reste « non porté » un coût qu'une ligne changerait.
 
 use engine_core::{EngineRequest, GameEngine, GameRoute, Outcome, Refusal};
 use engine_cyberpunk::CyberpunkEngine;
@@ -77,8 +77,9 @@ fn les_refus_et_les_unites_jouees_sont_ceux_du_php() {
 }
 
 #[test]
-fn le_play_d_une_unit_et_un_cout_change_ne_sont_pas_portes() {
-    // MaxTac AV imprime `{Play}` (fiche 3.29) : payable en entier ici, avec trois Eddies de plus.
+fn le_play_d_une_unit_et_son_declencheur_sont_servis() {
+    // MaxTac AV imprime `{Play}` : servi depuis la fiche 3.29, payable en entier ici avec trois Eddies de plus —
+    // comparé à l'octet par le vecteur des événements entendus (cas `play-maxtac-av`).
     let mut state = main_state();
     for (index, id) in ["s0-m90", "s0-m91", "s0-m92"].iter().enumerate() {
         let eddie = card(id, "corpo-security", 0, true);
@@ -87,8 +88,11 @@ fn le_play_d_une_unit_et_un_cout_change_ne_sont_pas_portes() {
             .unwrap()
             .insert(index, eddie);
     }
-    assert!(not_migrated(&answer(&state, 0, "play_unit:s0-m09")));
+    assert!(!not_migrated(&answer(&state, 0, "play_unit:s0-m09")));
+}
 
+#[test]
+fn un_cout_change_n_est_pas_porte() {
     // Octant imprime « Play this Unit for -1 €$ for each … » : son coût est `ProgramCost` (fiche 3.25).
     let mut state = main_state();
     state["seats"][0]["zones"]["hand"][0]["card"] = json!("octant");
@@ -96,28 +100,30 @@ fn le_play_d_une_unit_et_un_cout_change_ne_sont_pas_portes() {
 }
 
 #[test]
-fn un_evenement_qu_une_carte_entendrait_n_est_pas_porte() {
-    // Le siège 1 tient Jackie Welles: Pour One Out For Me (« The first time you play a Blue Unit or Blue Gear each
-    // turn »), face cachée au Legends area : elle entend qu'il joue une Unit bleue (Jacked-In Voodoo Boy), pas une
-    // verte (Pepe Najarro), et pas une Unit bleue du siège 0.
+fn un_evenement_qu_une_carte_entend_est_servi() {
+    // Servi depuis la fiche 3.29, comparé à l'octet par le vecteur des événements entendus : le siège 1 tient
+    // Jackie Welles: Pour One Out For Me (« The first time you play a Blue Unit or Blue Gear each turn »), face
+    // cachée au Legends area — la marque s'écrit de partout, rien ne pend, elle n'est pas en jeu (cas
+    // `play-jackie-face-down`). Elle entend qu'il joue une Unit bleue (Jacked-In Voodoo Boy), pas une verte
+    // (Pepe Najarro).
     let mut state = main_state();
     state["activeSeat"] = json!(1);
     state["request"] = json!({"seat": 1, "kind": "main_phase"});
     state["seats"][1]["zones"]["eddies"] = json!([card("s1-m90", "corpo-security", 1, true)]);
-    assert!(not_migrated(&answer(&state, 1, "play_unit:s1-m01")));
+    assert!(!not_migrated(&answer(&state, 1, "play_unit:s1-m01")));
     let Outcome::Answered(text) = answer(&state, 1, "play_unit:s1-m04") else {
         panic!("Pepe Najarro est servi")
     };
     let played: Value = serde_json::from_str(text.as_str()).unwrap();
     assert_eq!(played["paid"], json!(["s1-m90", "s1-l1", "s1-l2", "s1-l3"]));
 
-    // Un Gear qui entend « this Unit or Legend is spent » porté par `s0-l3` : la Legend dépensée pour payer serait
-    // entendue (fiche 3.29) ; une Unit payée par les seules Eddies est servie.
+    // Un Gear qui entend « this Unit or Legend is spent » porté par `s0-l3` : la Legend dépensée pour payer est
+    // entendue (cas `play-gear-heard-spent` du même vecteur) ; une Unit payée par les seules Eddies est servie.
     let mut state = main_state();
     let mut gear = card("s0-m90", "zetatech-faceplate", 0, false);
     gear["faceUp"] = json!(true);
     gear["equippedTo"] = json!("s0-l3");
     state["seats"][0]["zones"]["legends"].as_array_mut().unwrap().push(gear);
-    assert!(not_migrated(&answer(&state, 0, "play_unit:s0-m04")));
+    assert!(!not_migrated(&answer(&state, 0, "play_unit:s0-m04")));
     assert!(matches!(answer(&state, 0, "play_unit:s0-m01"), Outcome::Answered(_)));
 }

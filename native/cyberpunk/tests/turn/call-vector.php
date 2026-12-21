@@ -109,7 +109,7 @@ $cases = [
         [0, 'call_legend:s1-l1'],
         [0, 'call_legend:s0-l1'],
         [0, 'call_legend:s0-l2'],
-        [0, 'call_legend:s0-l3', '3.29'],
+        [0, 'call_legend:s0-l3'],
     ]],
     'called-this-turn' => [$called, [
         [0, 'call_legend'],
@@ -134,7 +134,7 @@ $cases = [
     'geared' => [$geared, [
         [0, 'call_legend:s0-m51'],
         [0, 'call_legend:s0-l1'],
-        [0, 'call_legend:s0-l2', '3.29'],
+        [0, 'call_legend:s0-l2'],
     ]],
 ];
 

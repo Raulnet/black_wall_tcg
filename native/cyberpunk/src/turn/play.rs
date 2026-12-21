@@ -1,7 +1,7 @@
 //! `Turn\PlayACard::fromHand()` puis `enter()` — la conséquence d'une carte jouée de la main (8.13, 11.7), portée pour
 //! une Unit (fiche 3.7) : la carte sort de la main, son coût est payé ([`pay::spend`]), elle est révélée (face visible
 //! dès lors) et suit son type (11.7.1). Une Unit entre dernière du terrain, prête, avec Lag (4.6, 4.7, 5.6.4). La
-//! demande `main_phase` reste ouverte.
+//! demande `main_phase` reste ouverte, sauf qu'un effet rendu en attente la ferme (`Reached::closed()`, 10.11.1).
 //!
 //! **Le geste est commun** : un Gear (fiche 3.8) et un Program (fiche 3.9) passent par les mêmes trois temps — la
 //! carte retirée de la main, le coût payé, la carte révélée — et ne diffèrent que par l'entrée. Un Gear (fiche 3.8)
@@ -9,44 +9,45 @@
 //! [`super::program::enter`] (fiche 3.9). Équiper un Gear dont une ligne héritée n'est pas exécutée la sauterait
 //! (`SkippedGenre::Equip`) : rendu « non porté » ([`super::gear`]).
 //!
-//! <a id="ce-qui-n-est-pas-porte"></a>
-//! **Ce que l'entrée déclencherait n'est pas de cette fiche** : le PHP, après avoir posé la carte, écrit les marques
-//! « your first … each turn » (`Gestures::played()`), rend en attente le `{Play}` de la carte (`Triggering::reach()`),
-//! fait entendre l'évènement `play` (`Triggering::heard()`), puis `spend` pour chaque Legend qui a payé
-//! (`Triggering::spent()`). Chacun de ces temps peut changer l'état ou remplir `skipped`. Ce port les RECONNAÎT sans
-//! les exécuter et rend alors « non porté », la fiche nommée ; quand aucun ne peut rien faire, l'état est celui du PHP,
-//! `skipped` vide (une Unit n'a ni texte de Program ni texte de Gear, `PlayACard::skipped()`).
+//! **Ce que l'entrée déclenche est porté par la fiche 3.29** : le `{Play}` de la carte (`Triggering::reach()`),
+//! l'évènement `play` entendu (`Triggering::heard()`), puis `spend` pour chaque Legend qui a payé
+//! (`Triggering::spent()`), dans cet ordre et sur l'état que le temps précédent a laissé. `Gestures::played()`
+//! (3.25) est gardé par le coût : une carte sous « your first … each turn » est déjà « non portée » au paiement.
 //!
-//! | Temps PHP | Reconnu ici quand | Fiche |
+//! | Temps PHP | Porté ici | Fiche |
 //! |---|---|---|
-//! | `Gestures::played()` | une carte de la partie imprime « your first … each turn » du type joué | 3.25 |
-//! | `Triggering::reach(Play)` | la carte imprime `{Play}` (`Characteristics::$play`) | 3.29 |
-//! | `heard(play)` | une carte de l'état d'après POURRAIT entendre « you play a Unit » ou « … a Gear » ([`heard`](super::heard)) | 3.29 |
-//! | `spent($paid)` | une Legend a payé et une carte de l'état d'après POURRAIT entendre qu'elle est dépensée (une ligne qui veut une cible équipée, seulement si cette Legend porte un Gear) | 3.29 |
+//! | `Gestures::played()` | gardé par le coût (une carte qu'il marquerait est déjà refusée) | 3.25 |
+//! | `Triggering::reach(Play)` | exécuté : les lignes `{Play}` en attente ou sautées | 3.29 |
+//! | `heard(play)` | exécuté : l'évènement `play` entendu | 3.29 |
+//! | `spent($paid)` | exécuté : chaque payeur du terrain ou du Legends area entendu | 3.29 |
 //!
 //! Les déclencheurs créés par un effet (`effects.delayed`, `Awaited`) n'attendent, dans le corpus, que `fight`,
 //! `win_fight`, `lose_fight` (« the next time ») et les verbes d'une condition « depuis la résolution » (`steal`,
-//! `fight`) : ni `play` ni `spend`, ce port n'a rien à en lire.
+//! `fight`) : ni `play` ni `spend`.
 //!
 //! Pour un Gear, `spent($paid)` est lu sur l'état d'APRÈS l'équipement, comme en PHP : le Gear qui vient d'être équipé
 //! à une Legend qui a payé entend qu'elle est dépensée (« When this Unit or Legend is spent »).
 
-use crate::cards::ast::CardType;
+use crate::cards::ast::{CardType, Verb};
+use crate::effect::event::Occurrence;
+use crate::effect::event::seen::Seen;
 use crate::fact::Fact;
 use crate::pay::{Payment, Spent, spend};
 use crate::referee::NotPorted;
 use crate::state::{GameState, Readiness};
+use crate::turn::skipped::{Reached, SkippedEffect, SkippedGenre};
 
 use super::gear::{equip, skips_on_equip};
-use super::heard::{may_hear_a_payment, may_hear_a_play};
 use super::index;
 use super::play_rules::{book, characteristics, cost, in_hand};
+use super::triggering::Triggering;
 
-/// `Turn\Played` : l'état que la conséquence laisse et les cartes qui ont payé, dans l'ordre où elles ont été
-/// dépensées. `skipped` est toujours vide ici : un état qui en remplirait un est « non porté ».
+/// `Turn\Played` : l'état que la conséquence laisse, les cartes qui ont payé dans l'ordre où elles ont été dépensées,
+/// et les effets rencontrés sans être résolus (`$skipped`).
 pub(crate) struct Played {
     pub state: GameState,
     pub paid: Vec<String>,
+    pub skipped: Vec<SkippedEffect>,
 }
 
 /// `PlayACard::consequence()` d'un fait accepté `play_unit` ou `play_gear` (fiches 3.7, 3.8) — jugé avant par
@@ -102,26 +103,103 @@ pub(crate) fn consequence(state: &GameState, fact: &Fact) -> Result<Played, NotP
         owner.zones.field.push(revealed.clone());
     }
 
-    let mut after = state.clone();
-    after.seats[index(seat)] = owner;
-    if printed.play {
-        return Err(NotPorted::new(format!(
-            "le {{Play}} de `{}` (`Triggering::reach()`, fiche 3.29)",
-            revealed.card
-        )));
+    let mut entered = state.clone();
+    entered.seats[index(seat)] = owner;
+    let triggering = Triggering::new(book);
+    // `reach($state->withSeat($owner), SkippedGenre::Play, $entered)` : le {Play} de la carte entrée.
+    let reached = triggering.reach(
+        &entered,
+        SkippedGenre::Play,
+        &[revealed.clone()],
+        None,
+        &std::collections::BTreeMap::new(),
+    )?;
+    // `$played = $this->triggering->seen($reached->state, $id)` puis `events()` : l'évènement `play` entendu, puis
+    // chaque Legend payée entendue dépensée — sur l'état que le temps précédent a laissé.
+    let played = Seen::of(&reached.state, id)?.unwrap_or_else(|| Seen {
+        id: id.clone(),
+        card: revealed.card.clone(),
+        seat,
+        equipped: false,
+        face_up: revealed.face_up,
+        zone: Some(crate::state::ZoneKind::Field),
+    });
+    let reached = events(&triggering, reached, seat, played, &paid)?;
+    let mut skipped = reached.skipped.clone();
+    skipped.extend(skipped_of(&revealed, &printed, book)?);
+
+    Ok(Played {
+        state: reached.closed(),
+        paid,
+        skipped,
+    })
+}
+
+/// `PlayACard::skipped()` — ce que l'entrée aurait RÉSOLU outre son {Play} : le texte d'un Program (4.14), le
+/// texte hérité d'un Gear (11.9.4) — une carte avec une ligne de capacité (`Characteristics::$effectText`). Une
+/// ligne héritée que le moteur n'exécute pas est sautée, nommée `equip` (`Persistents::inheritsUnexecuted()`, lu ici
+/// dans l'export suivi des verdicts, comme le PHP le lit).
+pub(crate) fn skipped_of(
+    card: &crate::state::CardInstance,
+    printed: &crate::cards::Characteristics,
+    book: &crate::cards::CardBook,
+) -> Result<Vec<SkippedEffect>, NotPorted> {
+    let mut genres = Vec::new();
+    if printed.effect_text && printed.card_type == CardType::Program {
+        genres.push(SkippedGenre::Program);
     }
-    if let Some(listener) = may_hear_a_play(&after, seat, printed.card_type, printed.color.as_deref()) {
-        return Err(NotPorted::new(format!(
-            "l'évènement `play` que `{listener}` pourrait entendre (`Triggering::heard()`, fiche 3.29)"
-        )));
-    }
-    // `spent($paid)` : seule une pièce du terrain ou du Legends area entend qu'elle est dépensée — ici une Legend.
-    // Lu sur l'état d'après, comme en PHP : un Gear vient peut-être d'être équipé à une Legend qui a payé.
-    if let Some(listener) = may_hear_a_payment(&after, seat, &paid) {
-        return Err(NotPorted::new(format!(
-            "une Legend dépensée que `{listener}` pourrait entendre (`Triggering::spent()`, fiche 3.29)"
-        )));
+    if printed.effect_text && printed.card_type == CardType::Gear && inherits_unexecuted(book, &card.card)? {
+        genres.push(SkippedGenre::Equip);
     }
 
-    Ok(Played { state: after, paid })
+    Ok(genres
+        .into_iter()
+        .map(|genre| SkippedEffect::new(card.id.clone(), card.card.clone(), genre))
+        .collect())
+}
+
+/// `Persistents::inheritsUnexecuted()` : une ligne `persistent` portée par `equipped_card` dont le verdict n'est pas
+/// `executed`.
+fn inherits_unexecuted(book: &crate::cards::CardBook, slug: &str) -> Result<bool, NotPorted> {
+    let card = book
+        .card_of(slug)
+        .ok_or_else(|| NotPorted::new(format!("la carte `{slug}`, absente du corpus suivi")))?;
+    for line in &card.ast.lines {
+        let inherited = line
+            .bearer
+            .as_ref()
+            .is_some_and(|bearer| bearer.by == crate::cards::ast::BearerBy::EquippedCard);
+        if line.genre == crate::cards::ast::LineGenre::Persistent
+            && inherited
+            && !crate::cards::coverage::executed(slug, line.index)?
+        {
+            return Ok(true);
+        }
+    }
+
+    Ok(false)
+}
+
+/// `PlayACard::events()` (E8/2.18) : la carte jouée entendue (« When you play a BRAINDANCE Program »), puis chaque
+/// Legend dépensée pour payer (« When this Unit or Legend is spent », FAQ A192, A310).
+pub(crate) fn events(
+    triggering: &Triggering,
+    reached: Reached,
+    seat: i64,
+    played: Seen,
+    paid: &[String],
+) -> Result<Reached, NotPorted> {
+    let event = Occurrence {
+        verb: Verb::Play,
+        seat,
+        actor: None,
+        target: Some(played),
+        dice: Vec::new(),
+        keyword: None,
+    };
+    let state = reached.state.clone();
+    let reached = reached.then(Some(triggering.heard(&state, &event, None)?));
+    let state = reached.state.clone();
+
+    Ok(reached.then(Some(triggering.spent(&state, paid)?)))
 }

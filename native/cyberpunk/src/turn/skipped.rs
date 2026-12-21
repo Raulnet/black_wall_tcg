@@ -120,6 +120,19 @@ impl SkippedEffect {
     }
 }
 
+impl Serialize for SkippedEffect {
+    /// `SkippedEffect::toArray()` dans une liste — les clefs dans l'ordre PHP : `card`, `printed`, `genre`, `rule`.
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        SkippedPayload {
+            card: &self.card,
+            printed: &self.printed,
+            genre: self.genre.as_str(),
+            rule: self.genre.rule(),
+        }
+        .serialize(serializer)
+    }
+}
+
 /// `Turn\Reached` — ce qu'un mot-clef de déclencheur rencontré a laissé : l'état avec les effets rendus en attente,
 /// combien, et les effets laissés sautés. Un geste qui en a rendu un en attente ou plus ferme sa demande (10.11.1).
 ///

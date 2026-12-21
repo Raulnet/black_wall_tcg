@@ -23,6 +23,9 @@ use super::play_rules::characteristics;
 
 /// `CurrentPower::of($state, $cardId)` sur le chemin servi : la pièce trouvée dans une zone d'un siège ou de
 /// l'autre (le PHP la cherche partout et lève si nulle part), jamais un Program (une power n'en a pas, 3.17.2).
+///
+/// Les lecteurs PERSISTANTS que le PHP lirait aussi sont gardés par [`crate::effect::event::seen::current_power`]
+/// (fiche 3.29) : l'appeler ici directement, c'est accepter une Power sous-estimée.
 pub(crate) fn of(state: &GameState, id: &str) -> Result<i64, NotPorted> {
     for seat in &state.seats {
         for area in [

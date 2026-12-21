@@ -2,9 +2,9 @@
 //! `main_phase`, servies par la route `answer`, contre le vecteur que le moteur PHP a rendu
 //! (`tests/turn/legend-vector.json`, écrit par `tests/turn/legend-vector.php`) — chaque refus (`422`, sa règle et son
 //! message, dans l'ordre de `PlayRules::legend()` et de `GoSoloRules::refusal()`), chaque Legend jouée acceptée
-//! (`200`, à l'octet), et chaque réponse que le PHP accepte mais que ce port ne sert pas (`501`, la fiche nommée) :
-//! un `{Play}` (Adam Smasher), un évènement `play` entendu (Jackie Welles et une Legend bleue), une Legend dépensée
-//! qu'un Gear entend (3.29), un coût que le rival ou un effet à durée pourrait changer (3.25).
+//! (`200`, à l'octet) — le {Play}, l'évènement `play` entendu et la Legend dépensée entendue sont exécutés depuis la
+//! fiche 3.29 —, et chaque réponse que le PHP accepte mais que ce port ne sert pas (`501`, la fiche nommée) : un
+//! coût que le rival ou un effet à durée pourrait changer (3.25).
 
 use engine_core::{EngineRequest, GameEngine, GameRoute, Outcome, Refusal};
 use engine_cyberpunk::CyberpunkEngine;
@@ -89,9 +89,10 @@ fn les_refus_et_les_legends_jouees_sont_ceux_du_php() {
             refused += 1;
         }
     }
-    // Les refus de `PlayRules::legend()`, de `GoSoloRules` et ceux de la demande ; onze Legends jouées servies ;
-    // huit non portées.
-    assert_eq!((accepted, refused, not_ported), (11, 22, 8));
+    // Les refus de `PlayRules::legend()`, de `GoSoloRules` et ceux de la demande ; seize Legends jouées servies —
+    // dont, depuis la fiche 3.29, le {Play} d'Adam Smasher, l'évènement `play` entendu par Jackie Welles et la
+    // Legend dépensée qu'un Gear entend, comparés à l'octet ; trois non portées (3.25).
+    assert_eq!((accepted, refused, not_ported), (16, 22, 3));
 }
 
 #[test]

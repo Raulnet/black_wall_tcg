@@ -12,18 +12,21 @@ use std::sync::LazyLock;
 
 use serde_json::Value;
 
-use crate::cards::Characteristics;
 use crate::cards::TRACKED;
-use crate::cards::ast::CardType;
+use crate::cards::ast::{CardType, Verb};
+use crate::effect::event::occurrence::{EventDie, Occurrence};
+use crate::effect::event::seen::Seen;
 use crate::fact::Fact;
 use crate::referee::{ImposedStep, NotPorted, PreventedDie, Revealed, StepTaken, StolenDie, Unserved};
 use crate::request::designation;
 use crate::state::{
     Attack, CardInstance, DieIdentity, DieShape, GameState, GigDie, PendingRequest, ReplacedVerb, RequestKind, Zones,
 };
+use crate::turn::skipped::SkippedEffect;
 
 use super::heard::FIGHT_PERSISTENT_READERS;
-use super::play_rules::characteristics;
+use super::play_rules::{book, characteristics};
+use super::triggering::Triggering;
 use super::{TurnStep, active, index, not_ported, overtime, power};
 
 /// Les lignes du corpus qui parlent de `steal`, et les familles reconnues sans exécuter les effets.
@@ -31,7 +34,6 @@ struct Printed {
     lines: BTreeMap<String, Vec<Value>>,
     persistent_restrictions: BTreeSet<String>,
     replacements: BTreeSet<String>,
-    delayed_sources: BTreeSet<String>,
 }
 
 static PRINTED: LazyLock<Printed> = LazyLock::new(|| printed(TRACKED));
@@ -82,6 +84,7 @@ fn open(state: &GameState, reading: Reading) -> StepTaken {
             to_choose: reading.to_choose,
         },
         draws: Vec::new(),
+        skipped: Vec::new(),
     }
 }
 
@@ -171,18 +174,16 @@ fn move_chosen(state: &GameState, attack: &Attack) -> Result<StepTaken, Unserved
         .collect();
 
     // `OvertimeWin::winner($after)` puis `checked($after->withAttack(null))` ([`overtime`], fiche 3.16) : la victoire
-    // est instantanée et le vol n'est pas entendu. Sinon `heard()` lit les déclencheurs sur l'état après le
-    // déplacement, avant la fin de l'attaque.
+    // est instantanée et le vol n'est pas entendu. Sinon `Steal::heard()` ENTEND le vol sur l'état après le
+    // déplacement, avant la fin de l'attaque (fiche 3.29).
+    let mut skipped: Vec<SkippedEffect> = Vec::new();
     if overtime::winner(&after).is_some() {
         after.attack = None;
         after = overtime::checked(after);
     } else {
-        steal_heard(&after, &attack.attacker, &moved)?;
-        after.attack = None;
-        after.request = Some(PendingRequest {
-            seat,
-            kind: RequestKind::MainPhase,
-        });
+        let (heard, heard_skipped) = steal_heard(&after, &attack.attacker, &moved, seat)?;
+        after = heard;
+        skipped = heard_skipped;
     }
 
     Ok(StepTaken {
@@ -194,6 +195,7 @@ fn move_chosen(state: &GameState, attack: &Attack) -> Result<StepTaken, Unserved
             prevented: protected.prevented,
         },
         draws: Vec::new(),
+        skipped,
     })
 }
 
@@ -503,381 +505,70 @@ fn instruction_at<'a>(line: &'a Value, at: &str) -> Option<&'a Value> {
     current.get("effects")?.get(index)
 }
 
-/// Une pièce telle que `Seen::of()` la lit pour l'événement : zone, siège de la zone, Gears équipés et power sur le board.
-struct SeenPiece {
-    id: String,
-    seat: i64,
-    zone: &'static str,
-    equipped: bool,
-    power: Option<i64>,
-    printed: Characteristics,
-}
-
-/// Une copie qui écoute, avec le « this » de sa ligne (le porteur pour une ligne héritée d'un Gear).
-struct Listener {
-    card: String,
-    seat: i64,
-    self_id: String,
-    in_play: bool,
-}
-
-/// Un dé de l'occurrence `steal` : `seat` est la Gig area d'où il vient, pas nécessairement son propriétaire.
-struct EventDie {
-    identity: DieIdentity,
-    value: i64,
-    seat: i64,
-}
-
-/// `Triggering::heard()` : tout déclencheur ou marque que le vol rencontrerait est reconnu sans être exécuté (3.29).
-/// Une marque `first_time_each_turn` déjà connue ne change rien et ne pend rien : ce chemin reste servi, comme en PHP.
-fn steal_heard(state: &GameState, attacker: &str, moved: &[GigDie]) -> Result<(), NotPorted> {
+/// `Steal::heard()` (E8/2.18, 11.5.1.7, 9.20.2) : les Gigs déplacés, le vol ENTENDU — l'attaquant acteur, chaque dé
+/// avec sa valeur APRÈS et le siège qui le controlled AVANT (`1 - $active`, 11.5.1.6.2) — puis l'attaque finie.
+/// Chaque ligne rencontrée devient en attente ou reste sautée et nommée ; la demande rouverte par
+/// `AttackReading::ended()` reste fermée si un effet est en attente (`$heard->count > 0`, 9.23, 9.24, 10.11.1).
+fn steal_heard(
+    state: &GameState,
+    attacker: &str,
+    moved: &[GigDie],
+    active: i64,
+) -> Result<(GameState, Vec<SkippedEffect>), NotPorted> {
+    // `[] === $moved` : rien à entendre, l'attaque finit (`AttackReading::ended($after)`).
     if moved.is_empty() {
-        return Ok(());
+        return Ok((ended(state, active), Vec::new()));
     }
-    let Some(actor) = seen_piece(state, attacker)? else {
-        return Err(NotPorted::new(format!(
-            "l'attaquant `{attacker}`, absent de l'état après le vol (`Seen::of()` le nulle, fiche 3.29)"
-        )));
-    };
+    let book = book()?;
+    let triggering = Triggering::new(book);
+    // `$dice = array_map(fn ($die) => ['die' => new DieIdentity($die->owner, $die->shape), 'value' => $die->value,
+    // 'seat' => 1 - $active], $moved)`.
     let dice: Vec<EventDie> = moved
         .iter()
         .map(|die| EventDie {
-            identity: DieIdentity {
+            die: DieIdentity {
                 owner: die.owner,
                 shape: die.shape,
             },
             value: die.value,
-            seat: 1 - active(state),
+            seat: 1 - active,
         })
         .collect();
-
-    for seat in &state.seats {
-        for (zone, area) in card_areas(&seat.zones) {
-            for card in area {
-                let Some(lines) = PRINTED.lines.get(&card.card) else {
-                    continue;
-                };
-                let printed = characteristics(&card.card)?;
-                for line in lines.iter().filter(|line| line["genre"] == "triggered") {
-                    let listener = listener(state, seat.seat, zone, card, &printed, line);
-                    for trigger in line["ability"]["triggers"].as_array().into_iter().flatten() {
-                        let timing = trigger["timing"].as_str().unwrap_or_default();
-                        if !matches!(timing, "when" | "first_time_each_turn") {
-                            continue;
-                        }
-                        let event = &trigger["event"];
-                        if !mentions(event, &["steal"]) || (timing == "when" && !listener.in_play) {
-                            continue;
-                        }
-                        if !event_matches(event, &actor, &dice, &listener)? {
-                            continue;
-                        }
-                        let line_index = line["index"].as_i64().unwrap_or_default();
-                        if timing == "first_time_each_turn" {
-                            if mark_known(state, &listener, line_index, event) {
-                                continue;
-                            }
-                            return Err(NotPorted::new(format!(
-                                "la marque de `{}` que le vol de `{attacker}` écrirait (`Hearing::heard()`, fiche 3.29)",
-                                card.card
-                            )));
-                        }
-                        return Err(NotPorted::new(format!(
-                            "le vol de `{attacker}` que `{}` entendrait (`Triggering::heard()`, fiche 3.29)",
-                            card.card
-                        )));
-                    }
-                }
-                // Les conditions qui regardent en arrière écrivent une marque pour toute copie, sans pendre de ligne.
-                for line in lines {
-                    let listener = listener(state, seat.seat, zone, card, &printed, line);
-                    let line_index = line["index"].as_i64().unwrap_or_default();
-                    for condition in looked_back_conditions(line) {
-                        let event = &condition["event"];
-                        if !mentions(event, &["steal"]) || !event_matches(event, &actor, &dice, &listener)? {
-                            continue;
-                        }
-                        if !mark_known(state, &listener, line_index, event) {
-                            return Err(NotPorted::new(format!(
-                                "la marque rétrospective de `{}` que le vol de `{attacker}` écrirait (`Hearing::lookedBackMarks()`, fiche 3.29)",
-                                card.card
-                            )));
-                        }
-                    }
-                }
-            }
-        }
-    }
-    // `Awaited::heard()` lit le nœud créé et ses liaisons ; le relevé prudent nomme sa source (cyberpsychosis).
-    for delayed in &state.effects.delayed {
-        if PRINTED.delayed_sources.contains(&delayed.source.card) {
-            return Err(NotPorted::new(format!(
-                "le déclencheur créé de `{}` qui pourrait entendre le vol (`Awaited::heard()`, fiche 3.29)",
-                delayed.source.card
-            )));
-        }
-    }
-
-    Ok(())
-}
-
-/// Le listener de `Hearing::listener()` pour une copie et une ligne.
-fn listener(
-    state: &GameState,
-    zone_seat: i64,
-    zone: &str,
-    card: &CardInstance,
-    printed: &Characteristics,
-    line: &Value,
-) -> Listener {
-    let borne = printed.card_type == CardType::Gear && line["bearer"].is_object();
-    let self_id = if borne {
-        card.equipped_to.clone().unwrap_or_else(|| card.id.clone())
-    } else {
-        card.id.clone()
-    };
-    let board = zone == "field" || (zone == "legends" && card.face_up);
-    let in_play = board
-        && printed.card_type != CardType::Program
-        && (printed.card_type != CardType::Gear || card.equipped_to.is_some());
-
-    Listener {
-        card: card.card.clone(),
-        seat: controller_of(state, &card.id).unwrap_or(zone_seat),
-        self_id,
-        in_play,
-    }
-}
-
-/// `Seen::of()` sur l'état après le déplacement.
-fn seen_piece(state: &GameState, id: &str) -> Result<Option<SeenPiece>, NotPorted> {
-    for seat in &state.seats {
-        for (zone, area) in card_areas(&seat.zones) {
-            let Some(card) = area.iter().find(|card| card.id == id) else {
-                continue;
-            };
-            let equipped = area.iter().any(|one| one.equipped_to.as_deref() == Some(id));
-            let power = matches!(zone, "field" | "legends")
-                .then(|| power::of(state, id))
-                .transpose()?;
-            return Ok(Some(SeenPiece {
-                id: card.id.clone(),
-                seat: seat.seat,
-                zone,
-                equipped,
-                power,
-                printed: characteristics(&card.card)?,
-            }));
-        }
-    }
-
-    Ok(None)
-}
-
-/// `EventMatch::times()` pour une occurrence `steal` : l'acteur puis chaque dé cible, avec les filtres de power.
-fn event_matches(event: &Value, actor: &SeenPiece, dice: &[EventDie], listener: &Listener) -> Result<bool, NotPorted> {
-    if !mentions(event, &["steal"]) {
-        return Ok(false);
-    }
-    if !event["actor"].is_null() && !piece_matches(&event["actor"], actor, listener)? {
-        return Ok(false);
-    }
-    let target = &event["target"];
-    if target.is_null() {
-        return Ok(true);
-    }
-    let dice_target = target.get("dice").is_some()
-        || target["types"]
-            .as_array()
-            .is_some_and(|types| types.len() == 1 && types[0] == "gig");
-    if !dice_target {
+    // `$seen = $this->triggering?->seen($after, $attacker)` ; `$event = null === $seen ? null : new
+    // Occurrence('steal', $active, $seen, null, $dice)` — l'attaquant ACTEUR, aucune cible.
+    let Some(seen) = Seen::of(state, attacker)? else {
+        // Le chemin « palier B » du PHP (`AttackReading::skipped()`) : corpus-mort, l'attaquant est au terrain.
         return Err(NotPorted::new(format!(
-            "la cible non-dés de l'événement `{}` (`EventMatch::unread()`, fiche 3.29)",
-            event["text"].as_str().unwrap_or("?")
+            "l'attaquant `{attacker}`, absent de l'état après le vol (`Seen::of()` le nulle, fiche 3.29)"
         )));
-    }
-
-    gigs_match(target, actor.power, dice, listener)
-}
-
-/// `EventMatch::piece()` pour l'acteur de l'événement.
-fn piece_matches(node: &Value, piece: &SeenPiece, listener: &Listener) -> Result<bool, NotPorted> {
-    if let Some(reference) = node["ref"].as_str() {
-        if reference != "this" {
-            return Err(NotPorted::new(format!(
-                "la référence `{reference}` d'un acteur (`EventMatch::unread()`, fiche 3.29)"
-            )));
-        }
-        return Ok(piece.id == listener.self_id);
-    }
-    if node["quantifier"] == "another" && piece.id == listener.self_id {
-        return Ok(false);
-    }
-    let allied = match node["allegiance"].as_str() {
-        Some("friendly") => piece.seat == listener.seat,
-        Some("rival") => piece.seat != listener.seat,
-        None => true,
-        Some(_) => false,
     };
-    if !allied {
-        return Ok(false);
-    }
-    let types = string_list(&node["types"]);
-    if !types.is_empty() {
-        let printed = type_str(piece.printed.card_type);
-        let unit = types.contains(&"unit") && is_unit_in(piece.printed.card_type, piece.zone);
-        if !types.contains(&printed) && !unit {
-            return Ok(false);
-        }
-    }
-    let tags = string_list(&node["tags"]);
-    if !tags.is_empty() {
-        let own: Vec<String> = piece.printed.tags.iter().map(|tag| tag.to_lowercase()).collect();
-        if !tags.iter().any(|tag| own.iter().any(|one| one == &tag.to_lowercase())) {
-            return Ok(false);
-        }
-    }
-    let colors = string_list(&node["colors"]);
-    if !colors.is_empty() {
-        let color = piece.printed.color.as_deref().unwrap_or("").to_lowercase();
-        if !colors.iter().any(|one| one.to_lowercase() == color) {
-            return Ok(false);
-        }
-    }
-    for state in string_list(&node["states"]) {
-        if state != "equipped" {
-            return Err(NotPorted::new(format!(
-                "l'état `{state}` d'un acteur (`EventMatch::unread()`, fiche 3.29)"
-            )));
-        }
-        if !piece.equipped {
-            return Ok(false);
-        }
-    }
-    if node["filters"].as_array().is_some_and(|filters| !filters.is_empty()) {
-        return Err(NotPorted::new(
-            "un filtre sur un acteur qui n'est pas un dé (`EventMatch::unread()`, fiche 3.29)".to_owned(),
-        ));
-    }
-
-    Ok(true)
-}
-
-/// `EventMatch::gigs()` : chaque dé est une occurrence, sauf `at_least` qui n'en fait qu'une si le compte est atteint.
-fn gigs_match(
-    node: &Value,
-    actor_power: Option<i64>,
-    dice: &[EventDie],
-    listener: &Listener,
-) -> Result<bool, NotPorted> {
-    let shapes = string_list(&node["dice"]);
-    let mut matched = 0;
-    'dice: for die in dice {
-        let allied = match node["allegiance"].as_str() {
-            Some("friendly") => die.seat == listener.seat,
-            Some("rival") => die.seat != listener.seat,
-            None => true,
-            Some(_) => false,
-        };
-        if !allied {
-            continue;
-        }
-        if !shapes.is_empty() && !shapes.contains(&shape_str(die.identity.shape)) {
-            continue;
-        }
-        let states = string_list(&node["states"]);
-        if !states.is_empty() {
-            // `EventMatch::faced()` accepte min OU max, pas les deux à la fois.
-            let mut held = false;
-            for state in states {
-                match state {
-                    "min" => held |= die.value == 1,
-                    "max" => held |= die.value == die.identity.shape.sides(),
-                    _ => {
-                        return Err(NotPorted::new(format!(
-                            "l'état `{state}` d'un dé (`EventMatch::unread()`, fiche 3.29)"
-                        )));
-                    }
-                }
-            }
-            if !held {
-                continue 'dice;
-            }
-        }
-        let mut filtered = true;
-        for filter in node["filters"].as_array().into_iter().flatten() {
-            let comparison = filter["comparison"].as_str().unwrap_or("eq");
-            let reference = &filter["reference"];
-            let antecedent = &reference["of"]["antecedent"];
-            let read = filter["property"] == "value"
-                && reference["property"] == "power"
-                && antecedent["at"].as_str().is_some_and(|at| at.ends_with(".event.actor"))
-                && matches!(comparison, "lt" | "le" | "gt" | "ge" | "eq");
-            if !read {
-                return Err(NotPorted::new(
-                    "un filtre de dé non lu par `EventMatch::powerFilter()` (fiche 3.29)".to_owned(),
-                ));
-            }
-            let Some(power) = actor_power else {
-                filtered = false;
-                break;
-            };
-            filtered = match comparison {
-                "lt" => die.value < power,
-                "le" => die.value <= power,
-                "gt" => die.value > power,
-                "ge" => die.value >= power,
-                _ => die.value == power,
-            };
-            if !filtered {
-                break;
-            }
-        }
-        if filtered {
-            matched += 1;
-        }
-    }
-    if node["quantifier"] == "at_least" {
-        return Ok(matched >= node["count"].as_i64().unwrap_or(1));
-    }
-    if node["quantifier"] != "a" {
-        return Err(NotPorted::new(format!(
-            "le quantificateur `{}` d'une cible de dés (`EventMatch::unread()`, fiche 3.29)",
-            node["quantifier"].as_str().unwrap_or("?")
-        )));
-    }
-
-    Ok(matched > 0)
-}
-
-/// Les conditions `test: event` avec `duration: this_turn` que `EventCondition::lookedBack()` transforme en trigger.
-fn looked_back_conditions(line: &Value) -> Vec<&Value> {
-    let ability = &line["ability"];
-    std::iter::once(&ability["condition"])
-        .chain(
-            ability["effects"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .map(|effect| &effect["condition"]),
-        )
-        .filter(|condition| condition["test"] == "event" && condition["event"]["duration"] == "this_turn")
-        .collect()
-}
-
-/// La marque `TurnMark::key()` est-elle déjà connue ? La clé ne contient pas le tour, les marques étant effacées à chaque tour.
-fn mark_known(state: &GameState, listener: &Listener, line: i64, event: &Value) -> bool {
-    let about = if event["actor"]["ref"] == "this" || event["target"]["ref"] == "this" {
-        Some(listener.self_id.clone())
-    } else {
-        None
+    let event = Occurrence {
+        verb: Verb::Steal,
+        seat: active,
+        actor: Some(seen),
+        target: None,
+        dice,
+        keyword: None,
     };
-    state.effects.once_per_turn.iter().any(|mark| {
-        mark.card == listener.card
-            && mark.line == line
-            && mark.seat == listener.seat
-            && mark.about.as_deref() == about.as_deref()
-    })
+    let heard = triggering.heard(state, &event, None)?;
+    // `$ended = AttackReading::ended($heard->state)` ; `$heard->count > 0 ? $ended->withRequest(null) : $ended`.
+    let mut after = ended(&heard.state, active);
+    if heard.count > 0 {
+        after.request = None;
+    }
+
+    Ok((after, heard.skipped))
+}
+
+/// `AttackReading::ended()` : l'attaque finie, la demande `main_phase` du joueur du tour rouverte (9.21 → 9.24).
+fn ended(state: &GameState, active: i64) -> GameState {
+    let mut after = state.clone();
+    after.attack = None;
+    after.request = Some(PendingRequest {
+        seat: active,
+        kind: RequestKind::MainPhase,
+    });
+    after
 }
 
 /// La pièce, sa zone et le siège de sa zone dans tout l'état.
@@ -901,16 +592,6 @@ fn controller_of(state: &GameState, id: &str) -> Option<i64> {
 /// Une Legend du field est aussi une Unit (4.2.1).
 fn is_unit_in(card_type: CardType, zone: &str) -> bool {
     card_type == CardType::Unit || (card_type == CardType::Legend && zone == "field")
-}
-
-/// Le nom minuscule du type imprimé utilisé par les rôles du CardAst.
-fn type_str(card_type: CardType) -> &'static str {
-    match card_type {
-        CardType::Unit => "unit",
-        CardType::Legend => "legend",
-        CardType::Gear => "gear",
-        CardType::Program => "program",
-    }
 }
 
 /// Les sept zones de cartes, dans l'ordre de `ZoneKind::cases()` une fois les zones de dés exclues.
@@ -943,16 +624,6 @@ fn shape_str(shape: DieShape) -> &'static str {
     }
 }
 
-/// Une liste de chaînes d'un nœud JSON, vide quand la clef est absente.
-fn string_list(value: &Value) -> Vec<&str> {
-    value
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter_map(Value::as_str)
-        .collect()
-}
-
 /// Un verbe parmi ceux que porte un événement ou une instruction, quelque part dans la valeur.
 fn mentions(value: &Value, verbs: &[&str]) -> bool {
     match value {
@@ -970,25 +641,6 @@ fn mentions(value: &Value, verbs: &[&str]) -> bool {
                 || map.values().any(|inner| mentions(inner, verbs))
         }
         Value::Array(list) => list.iter().any(|inner| mentions(inner, verbs)),
-        _ => false,
-    }
-}
-
-/// Un événement `kind: event` portant un de ces verbes, par opposition à une simple instruction ou un antécédent.
-fn mentions_event(value: &Value, verbs: &[&str]) -> bool {
-    match value {
-        Value::Object(map) => {
-            (map.get("kind") == Some(&Value::from("event"))
-                && map
-                    .get("verbs")
-                    .and_then(Value::as_array)
-                    .into_iter()
-                    .flatten()
-                    .filter_map(Value::as_str)
-                    .any(|verb| verbs.contains(&verb)))
-                || map.values().any(|inner| mentions_event(inner, verbs))
-        }
-        Value::Array(list) => list.iter().any(|inner| mentions_event(inner, verbs)),
         _ => false,
     }
 }
@@ -1011,7 +663,6 @@ fn printed(json: &str) -> Printed {
         lines: BTreeMap::new(),
         persistent_restrictions: BTreeSet::new(),
         replacements: BTreeSet::new(),
-        delayed_sources: BTreeSet::new(),
     };
     let document: Value = serde_json::from_str(json).unwrap_or(Value::Null);
     for card in document["cards"].as_array().into_iter().flatten() {
@@ -1037,9 +688,6 @@ fn printed(json: &str) -> Printed {
         }) {
             found.replacements.insert(slug.to_owned());
         }
-        if relevant.iter().any(|line| mentions_event(line, &["steal"])) {
-            found.delayed_sources.insert(slug.to_owned());
-        }
         found.lines.insert(slug.to_owned(), lines.clone());
     }
 
@@ -1048,8 +696,7 @@ fn printed(json: &str) -> Printed {
 
 #[cfg(test)]
 mod tests {
-    use super::{EventDie, Listener, PRINTED, gigs_match, instruction_at};
-    use crate::state::{DieIdentity, DieShape};
+    use super::{PRINTED, instruction_at};
     use serde_json::json;
 
     #[test]
@@ -1059,7 +706,6 @@ mod tests {
             PRINTED.replacements.iter().cloned().collect::<Vec<_>>(),
             ["alt-cunningham-mother-of-daemons".to_owned()]
         );
-        assert!(PRINTED.delayed_sources.contains("cyberpsychosis"));
         for slug in [
             "6th-street-recruits",
             "chrome-fang",
@@ -1087,28 +733,5 @@ mod tests {
         );
         assert!(instruction_at(&line, "effects.0.options.0.effects.1").is_none());
         assert!(instruction_at(&line, "keywords.0").is_none());
-    }
-
-    #[test]
-    fn min_et_max_sont_alternatifs_comme_dans_event_match() {
-        let node = json!({"states": ["min", "max"], "quantifier": "a"});
-        let listener = Listener {
-            card: "test".to_owned(),
-            seat: 0,
-            self_id: "s0-m90".to_owned(),
-            in_play: true,
-        };
-        let die = |value| EventDie {
-            identity: DieIdentity {
-                owner: 1,
-                shape: DieShape::D6,
-            },
-            value,
-            seat: 1,
-        };
-
-        assert!(gigs_match(&node, None, &[die(1)], &listener).unwrap());
-        assert!(gigs_match(&node, None, &[die(6)], &listener).unwrap());
-        assert!(!gigs_match(&node, None, &[die(3)], &listener).unwrap());
     }
 }

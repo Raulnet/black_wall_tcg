@@ -44,6 +44,7 @@ pub fn next(state: &GameState, book: Option<&CardBook>) -> Result<Option<StepTak
             state,
             revealed: Revealed::Nothing,
             draws: Vec::new(),
+            skipped: Vec::new(),
         }));
     }
     if !state.effects.replaced.is_empty() {
@@ -61,5 +62,6 @@ pub fn next(state: &GameState, book: Option<&CardBook>) -> Result<Option<StepTak
         state,
         revealed: Revealed::Nothing,
         draws: Vec::new(),
+        skipped: Vec::new(),
     }))
 }

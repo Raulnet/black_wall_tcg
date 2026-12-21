@@ -10,6 +10,7 @@ use super::step_taken::Versioned;
 use crate::fact::{Fact, FactPayload};
 use crate::request::ActionVerdict;
 use crate::state::{GameState, to_php_json};
+use crate::turn::skipped::SkippedEffect;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Answer {
@@ -20,16 +21,16 @@ pub struct Answer {
     /// ni `roll_gig`, ni `pass_turn`, ni `sell_for_turn` ne paie ; `play_unit` (fiche 3.7), `play_gear` (fiche 3.8) et
     /// `call_legend` (fiche 3.10) le remplissent.
     pub paid: Vec<String>,
+    /// `$skipped` : les effets que la réponse a rencontrés sans les résoudre (fiche 3.29).
+    pub skipped: Vec<SkippedEffect>,
 }
 
 #[derive(Serialize)]
 struct AnsweredPayload<'a> {
     fact: FactPayload<'a>,
     paid: &'a [String],
-    /// `$skipped` : aucune réponse de la mise en place ne saute d'effet (voir `StepTaken`) ; `roll_gig` n'est servie
-    /// que quand aucune carte n'entend le jet (`turn::heard`), donc sans rien sauter ; `play_unit`, `play_gear`
-    /// (`turn::play`) et `call_legend` (`turn::call`) que quand rien ne serait sauté.
-    skipped: [(); 0],
+    /// `$skipped` : les effets que la réponse a rencontrés sans les résoudre (fiche 3.29).
+    skipped: &'a [SkippedEffect],
     state: Versioned<'a>,
 }
 
@@ -40,6 +41,7 @@ impl Answer {
             fact: None,
             state,
             paid: Vec::new(),
+            skipped: Vec::new(),
         }
     }
 
@@ -49,6 +51,7 @@ impl Answer {
             fact: Some(fact),
             state,
             paid: Vec::new(),
+            skipped: Vec::new(),
         }
     }
 
@@ -59,7 +62,7 @@ impl Answer {
         Some(to_php_json(&AnsweredPayload {
             fact: fact.payload(),
             paid: &self.paid,
-            skipped: [],
+            skipped: &self.skipped,
             state: Versioned::of(&self.state),
         }))
     }

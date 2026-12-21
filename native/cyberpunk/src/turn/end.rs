@@ -16,9 +16,12 @@
 //! `end_of_turn_triggers` et `end_of_turn_effects` lit les déclencheurs (`Delayed::fired()`, `Triggering::moment()`),
 //! et `end_of_turn_effects` finit les effets « this turn » (`Lasting::ended()`, `Delayed::lapsed()`).
 
-use super::{TurnStep, active, index, not_ported, taken};
+use super::triggering::Triggering;
+use super::{TurnStep, active, cards, index, not_ported, taken};
+use crate::cards::ast::Timing;
+use crate::effect::{delayed, lasting};
 use crate::referee::{ImposedStep, Revealed, StepTaken, Unserved};
-use crate::state::{GameEnd, GameResult, GameState, Phase, PhaseStep};
+use crate::state::{EffectDuration, GameEnd, GameResult, GameState, Phase, PhaseStep};
 
 /// 1.11, 1.11.2 : sept dés de Gig ou plus dans le Gig area d'un joueur.
 const WINNING_GIGS: usize = 7;
@@ -31,9 +34,11 @@ pub(super) fn next(state: &GameState) -> Result<StepTaken, Unserved> {
     let seat = active(state);
 
     match state.phase_step {
-        None | Some(PhaseStep::EndOfTurnTriggers) => Err(not_ported(
-            "les pas imposés `end_of_turn_triggers` et `end_of_turn_effects` (fiche 3.29)",
-        )),
+        None => match end_of_turn_triggers(state, seat)? {
+            Some(step) => Ok(step),
+            None => end_of_turn_effects(state, seat),
+        },
+        Some(PhaseStep::EndOfTurnTriggers) => end_of_turn_effects(state, seat),
         Some(PhaseStep::EndOfTurnEffects) => Ok(lose_lag(state, seat)),
         Some(PhaseStep::LoseLag) => Ok(reset_turn_actions(state, seat)),
         Some(PhaseStep::ResetTurnActions) if overtime_begins(state) => Ok(begin_overtime(state, seat)),
@@ -54,6 +59,58 @@ pub(crate) fn pass(state: &GameState) -> GameState {
     after.phase_step = None;
     after.request = None; // `withRequest(null)`
     after
+}
+
+/// 8.16.1 (E8/2.17, E8/2.18) : les déclencheurs dus à la fin de ce tour, tous en attente à la fois (10.16.2) —
+/// ceux que les effets ont créés (`Delayed::fired`, servis `fired`) et les lignes « At the end of your turn » des
+/// pièces en jeu du joueur du tour (`Triggering::moment`, servis `pending` et `skipped`). Pris seulement quand l'un
+/// est dû (contrat 1.8), ses effets résolus avant 8.16.2 (10.11.1) ; `None` sinon, et la vérification va droit à
+/// 8.16.2.
+fn end_of_turn_triggers(state: &GameState, seat: i64) -> Result<Option<StepTaken>, Unserved> {
+    let (firing, fired) = delayed::fired(state);
+    let book =
+        cards().ok_or_else(|| not_ported("le pas imposé `end_of_turn_triggers` lit le CardAst des cartes en jeu"))?;
+    let reached = Triggering::new(book)
+        .moment(&firing, Timing::EndOfYourTurn, seat)
+        .map_err(Unserved::from)?;
+    if fired.is_empty() && reached.skipped.is_empty() && reached.count == 0 {
+        return Ok(None);
+    }
+    let mut after = reached.state;
+    after.phase_step = Some(PhaseStep::EndOfTurnTriggers);
+    let revealed = if fired.is_empty() {
+        Revealed::Nothing
+    } else {
+        Revealed::Fired(fired)
+    };
+
+    Ok(Some(StepTaken {
+        step: ImposedStep::Turn(TurnStep::EndOfTurnTriggers),
+        seat: Some(seat),
+        state: after,
+        revealed,
+        draws: Vec::new(),
+        skipped: reached.skipped,
+    }))
+}
+
+/// 8.16.2 (E8/2.15) : les effets qui durent « this turn » finissent (`Lasting::ended`) et les déclencheurs créés
+/// dont le moment ne peut plus venir périment (`Delayed::lapsed`) — `expired` et `lapsed` servis seulement quand
+/// l'un a lieu.
+fn end_of_turn_effects(state: &GameState, seat: i64) -> Result<StepTaken, Unserved> {
+    let (after, ended) = lasting::ended(state, EffectDuration::ThisTurn, seat);
+    let (after, lapsed) = delayed::lapsed(&after);
+    let mut after = after;
+    after.phase_step = Some(PhaseStep::EndOfTurnEffects);
+
+    Ok(StepTaken {
+        step: ImposedStep::Turn(TurnStep::EndOfTurnEffects),
+        seat: Some(seat),
+        state: after,
+        revealed: Revealed::EndEffects { expired: ended, lapsed },
+        draws: Vec::new(),
+        skipped: Vec::new(),
+    })
 }
 
 /// 11.3.2 : « *At the end of each turn, all Units lose the "Lag" condition* » — le terrain des DEUX sièges.
@@ -137,5 +194,6 @@ fn begin_turn(state: &GameState, seat: i64) -> StepTaken {
         state: after,
         revealed: Revealed::Nothing,
         draws: Vec::new(),
+        skipped: Vec::new(),
     }
 }

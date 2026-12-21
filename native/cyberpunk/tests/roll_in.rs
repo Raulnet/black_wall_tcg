@@ -1,7 +1,8 @@
 //! La Roll In (cyberpunk E11/3.4) : l'offre de `roll_in` et la réponse `roll_gig`, servies par les routes
 //! `legal-actions` et `answer`, contre le vecteur que le moteur PHP a rendu (`tests/turn/roll-in-vector.json`, écrit par
 //! `tests/turn/roll-in-vector.php`) — l'offre, chaque refus (`422`, sa règle et son message) et le résultat accepté
-//! (`200`), à l'octet. Puis ce que le PHP ne rejoue pas ici : une partie déclarée, un jet qu'une carte entendrait.
+//! (`200`), à l'octet. Puis ce que le PHP ne rejoue pas ici : une partie déclarée. Un jet qu'une carte entend est
+//! servi depuis la fiche 3.29 (comparé à l'octet par `tests/events_vector.rs`, cas `roll-kerry`).
 
 use engine_core::{EngineRequest, GameEngine, GameRoute, Outcome, Refusal};
 use engine_cyberpunk::CyberpunkEngine;
@@ -134,7 +135,7 @@ fn un_jet_que_la_declaration_ne_donne_pas_est_une_requete_fausse() {
 }
 
 #[test]
-fn un_jet_que_kerry_eurodyne_entend_n_est_pas_servi() {
+fn un_jet_que_kerry_eurodyne_entend_est_servi() {
     let case = &vector()["six-dice"];
     let mut payload: Value = serde_json::from_str(case["state"].as_str().unwrap()).unwrap();
     // Face cachée au Legends area, elle n'entend rien (FAQ A178) : le jet est servi.
@@ -142,7 +143,8 @@ fn un_jet_que_kerry_eurodyne_entend_n_est_pas_servi() {
         answer(&payload, Value::Null, 0, "roll_gig:s0-d4"),
         Outcome::Answered(_)
     ));
-    // Appelée, face visible : `roll_in` l'atteint, l'évènement entendu est la fiche 3.29.
+    // Appelée, face visible : `roll_in` l'atteint — servi depuis la fiche 3.29, comparé à l'octet par le vecteur
+    // des événements entendus (cas `roll-kerry`, `roll_in` puis `roll` entendus).
     let legends = payload["seats"][0]["zones"]["legends"].as_array_mut().unwrap();
     let kerry = legends
         .iter_mut()
@@ -151,7 +153,7 @@ fn un_jet_que_kerry_eurodyne_entend_n_est_pas_servi() {
     kerry["faceUp"] = json!(true);
     assert!(matches!(
         answer(&payload, Value::Null, 0, "roll_gig:s0-d4"),
-        Outcome::NotMigrated { .. }
+        Outcome::Answered(_)
     ));
     // Son offre, elle, ne lit rien de ce qu'on entend : servie.
     let body = json!({ "state": wrapped(&payload) });

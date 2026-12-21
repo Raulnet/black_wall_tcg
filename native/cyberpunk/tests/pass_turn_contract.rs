@@ -90,8 +90,17 @@ fn passer_le_tour_ferme_la_main_phase() {
     expected["request"] = Value::Null;
     assert_eq!(passed["state"]["payload"], expected);
 
-    // Le pas suivant choisit entre `end_of_turn_triggers` et `end_of_turn_effects` : fiche 3.29.
-    assert!(not_migrated(&handle(GameRoute::Advance, &expected, json!({}))));
+    // Le pas suivant est servi depuis la fiche 3.29 : rien dû à la fin du tour, il va droit à
+    // `end_of_turn_effects` et n'y change que `phaseStep` (épinglé à l'octet par le vecteur des événements
+    // entendus, cas `end-first-turn-nothing-due`).
+    let step = result(handle(GameRoute::Advance, &expected, json!({})));
+    assert_eq!(
+        step["step"],
+        json!({"step": "end_of_turn_effects", "rules": ["8.16", "8.16.1", "8.16.2"], "seat": 0, "revealed": [], "draws": []})
+    );
+    let mut ended = expected.clone();
+    ended["phaseStep"] = json!("end_of_turn_effects");
+    assert_eq!(step["state"]["payload"], ended);
 }
 
 #[test]

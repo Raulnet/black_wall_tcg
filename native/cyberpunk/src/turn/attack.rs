@@ -9,14 +9,11 @@
 //!    [`lasting::attacked`]) ;
 //! 3. l'attaque est nommée — l'attaquant, la cible (`null` pour le Gig area), le pas `declare` (9.4), aucun Gig
 //!    choisi — et la demande `main_phase` est fermée : `phaseStep` ne bouge pas ;
-//! 4. le `{ATTACK}` de l'attaquant et des Gears qui lui sont équipés devient en attente (`Triggering::reach()`,
-//!    11.25.2), l'évènement `attack` est entendu (`heard()`), puis la dépense de l'attaquant (`spent()`, 9.4).
-//!
-//! **Le temps 4 n'est pas de cette fiche** : ce port le RECONNAÎT sans rien exécuter et rend « non porté » (fiche
-//! 3.29) dès qu'une carte pourrait y répondre ([`super::heard`]) ; sinon l'état est celui du PHP et `skipped` vide.
-//! Les déclencheurs créés (`effects.delayed`) n'entendent ni `attack` ni `spend` : `Awaited` n'attend que `fight`,
-//! `win_fight`, `lose_fight`, et la seule condition « depuis la résolution » du corpus (Cyberpsychosis) lit `steal` et
-//! `fight`.
+//! 4. **ce que la déclaration déclenche** (fiche 3.29) : le `{ATTACK}` de l'attaquant et des Gears qui lui sont
+//!    équipés devient en attente (`Triggering::reach()`, 11.25.2), l'évènement `attack` est entendu (`heard()`,
+//!    l'attaquant ACTEUR), puis la dépense de l'attaquant (`spent()`, 9.4) — chacun sur l'état que le temps
+//!    précédent a laissé. Le PHP rend `Played($reached->state, [], $reached->skipped)` SANS `closed()` : la demande
+//!    est déjà fermée au temps 3.
 //!
 //! <a id="les-pas"></a>
 //! **Les pas que l'arbitre sert ensuite** (`TurnSteps::next()` en Main Phase, une attaque en cours et personne de
@@ -27,25 +24,32 @@
 //! `resume_react_step` (une demande `react` rouverte après un effet, 3.13 et 3.18), les remplacements d'un combat
 //! (`effects.replaced`, 3.26) et `resume_main_phase` (3.18) restent « non portés ».
 
+use std::collections::BTreeMap;
+
+use crate::cards::ast::Verb;
+use crate::effect::event::occurrence::Occurrence;
+use crate::effect::event::seen::Seen;
 use crate::effect::lasting;
 use crate::fact::Fact;
 use crate::invariants::zone_of;
 use crate::referee::{ImposedStep, NotPorted, Revealed, StepTaken, Unserved};
 use crate::request::designation;
-use crate::state::{Attack, AttackStep, GameState, PendingRequest, Readiness, RequestKind};
+use crate::state::{Attack, AttackStep, CardInstance, GameState, PendingRequest, Readiness, RequestKind};
+use crate::turn::skipped::SkippedGenre;
 
-use super::heard::{may_hear_an_attack, may_hear_an_attacker_spent};
-use super::play_rules::characteristics;
+use super::play::Played;
+use super::play_rules::book;
+use super::triggering::Triggering;
 use super::{TurnStep, active, index, not_ported};
-use crate::cards::AttackTrigger;
 
 /// `AttackAnswers::declare()` d'un fait `attack` accepté — jugé avant par [`super::attack_rules::refusal`] :
 /// l'attaquant est une Unit prête du terrain du siège, la cible valide.
-pub(crate) fn declare(state: &GameState, fact: &Fact) -> Result<GameState, NotPorted> {
+pub(crate) fn declare(state: &GameState, fact: &Fact) -> Result<Played, NotPorted> {
     let seat = fact.seat();
     let [attacker, target] = fact.designates() else {
         return Err(NotPorted::new("une attaque qui ne désigne pas deux pièces".to_owned()));
     };
+    let book = book()?;
     let mut after = lasting::attacked(state.clone(), attacker);
     let field = &mut after.seats[index(seat)].zones.field;
     for card in field.iter_mut().filter(|card| card.id == *attacker) {
@@ -60,32 +64,42 @@ pub(crate) fn declare(state: &GameState, fact: &Fact) -> Result<GameState, NotPo
     });
     after.request = None;
 
-    // `reach(SkippedGenre::Attack, AttackReading::piece($field, $attacker))` : l'attaquant et ses Gears.
-    let piece = after.seats[index(seat)]
+    let triggering = Triggering::new(book);
+    // `reach($declared, SkippedGenre::Attack, AttackReading::piece($owner->cards(ZoneKind::Field), $attacker))` :
+    // l'attaquant et les Gears qui lui sont équipés, dans l'ordre du field.
+    let piece: Vec<CardInstance> = after.seats[index(seat)]
         .zones
         .field
         .iter()
-        .filter(|card| card.id == *attacker || card.equipped_to.as_deref() == Some(attacker.as_str()));
-    for card in piece {
-        if characteristics(&card.card)?.triggers.contains(&AttackTrigger::Attack) {
-            return Err(NotPorted::new(format!(
-                "le {{ATTACK}} de `{}` (`Triggering::reach()`, fiche 3.29)",
-                card.card
-            )));
-        }
+        .filter(|card| card.id == *attacker || card.equipped_to.as_deref() == Some(attacker.as_str()))
+        .cloned()
+        .collect();
+    let mut reached = triggering.reach(&after, SkippedGenre::Attack, &piece, None, &BTreeMap::new())?;
+    // `$seen = $this->triggering->seen($reached->state, $attacker)` puis `heard()` de l'évènement `attack` —
+    // l'attaquant ACTEUR (« a friendly ARASAKA Unit attacks », E8/2.18).
+    if let Some(seen) = Seen::of(&reached.state, attacker)? {
+        let event = Occurrence {
+            verb: Verb::Attack,
+            seat,
+            actor: Some(seen),
+            target: None,
+            dice: Vec::new(),
+            keyword: None,
+        };
+        let heard_on = reached.state.clone();
+        reached = reached.then(Some(triggering.heard(&heard_on, &event, None)?));
     }
-    if let Some(listener) = may_hear_an_attack(&after, seat) {
-        return Err(NotPorted::new(format!(
-            "l'évènement `attack` que `{listener}` pourrait entendre (`Triggering::heard()`, fiche 3.29)"
-        )));
-    }
-    if let Some(listener) = may_hear_an_attacker_spent(&after, seat, attacker) {
-        return Err(NotPorted::new(format!(
-            "l'attaquant dépensé que `{listener}` pourrait entendre (`Triggering::spent()`, fiche 3.29)"
-        )));
-    }
+    // `$reached->then($this->triggering->spent($reached->state, [$attacker]))` (9.4 : dépensé pour déclarer).
+    let spent_on = reached.state.clone();
+    let reached = reached.then(Some(triggering.spent(&spent_on, std::slice::from_ref(attacker))?));
+    let skipped = reached.skipped.clone();
 
-    Ok(after)
+    // `new Played($reached->state, [], $reached->skipped)` — SANS `closed()` : la demande est déjà fermée.
+    Ok(Played {
+        state: reached.state,
+        paid: Vec::new(),
+        skipped,
+    })
 }
 
 /// `TurnSteps::next()` en Main Phase, personne de demandé et aucun effet en attente (voir [les pas](self#les-pas)).
@@ -144,5 +158,6 @@ fn open_react_step(state: &GameState, attack: &Attack) -> StepTaken {
         state: after,
         revealed,
         draws: Vec::new(),
+        skipped: Vec::new(),
     }
 }

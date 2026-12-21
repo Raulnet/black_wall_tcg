@@ -121,6 +121,7 @@ fn roll_for_chooser(state: &GameState, chance: &Chance) -> Result<StepTaken, Uns
         state: after,
         revealed: Revealed::Throw { rolls, chooser },
         draws: vec![zero.1, one.1],
+        skipped: Vec::new(),
     })
 }
 
@@ -192,6 +193,7 @@ fn taken(step: SetupStep, seat: Option<i64>, state: GameState, draws: Vec<i64>) 
         state,
         revealed: Revealed::Nothing,
         draws,
+        skipped: Vec::new(),
     }
 }
 

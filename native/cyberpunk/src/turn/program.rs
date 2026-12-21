@@ -6,30 +6,33 @@
 //! 1. `Gestures::played()` écrit la marque des lignes « your first … each turn » d'un Program et retire les effets
 //!    « your next Program » du siège. **Ici, rien à écrire** : [le coût](super::play_rules#le-cout) a déjà rendu
 //!    « non porté » toute partie où l'une de ces lignes ou l'un de ces effets existe — le jugement passe avant.
-//! 2. `EffectEngine::program()` (`Triggered::played()`) : chaque ligne `program_effect` que le moteur exécute devient un
-//!    effet en attente du siège, sa source la carte hors de toute zone (`seat`, `zone` nuls, face visible) ; la carte
-//!    n'est alors **nulle part** (ni main, ni trash : elle est tenue par ses effets, `Held`), et la demande `main_phase`
-//!    est FERMÉE (`withRequest(null)`) jusqu'à ce que la file soit vidée. C'est [`text`], le point d'entrée où les
-//!    fiches d'effets se brancheront ; aujourd'hui il rend « non porté » (fiche 3.18) dès que la carte imprime une
-//!    ligne `program_effect`, ce que fait **chaque Program du corpus** (34 sur 34, toutes exécutées par le registre
-//!    `resources/engine-coverage/cyberpunk_tcg.json`).
-//! 3. Sinon (aucune ligne mise en attente) : la carte au SOMMET du trash (index 0, 5.9.4), puis l'évènement `play`
-//!    entendu (`Triggering::heard()`), puis chaque Legend payeuse dépensée (`Triggering::spent()`), et le texte sauté
-//!    compté (`SkippedGenre::Program`, quand la carte a un texte d'effet). Un Program n'a pas de `{Play}` (4.14) :
-//!    `reach()` reçoit une liste vide.
-//!
-//! Le point 3 est écrit, reconnu prudemment (un évènement qu'une carte POURRAIT entendre, un texte sauté : « non
-//! porté »), mais aucune carte du corpus ne l'atteint : un Program sans aucune ligne d'effet n'existe pas.
+//! 2. `EffectEngine::program()` (`Triggered::played()`) : chaque ligne `program_effect` que le moteur EXÉCUTE devient
+//!    un effet en attente du siège, sa source la carte hors de toute zone (`seat`, `zone` nuls, face visible) ; la
+//!    carte n'est alors **nulle part** (ni main, ni trash : elle est tenue par ses effets, `Held`), et la demande
+//!    `main_phase` est FERMÉE (`withRequest(null)`) jusqu'à ce que la file soit vidée. C'est le point d'entrée où les
+//!    fiches d'effets se branchent ; aujourd'hui il rend « non porté » (fiche 3.18) dès que la carte a une ligne
+//!    `program_effect` exécutée, ce que fait **chaque Program du corpus** (34 sur 34, toutes exécutées par le
+//!    registre `resources/engine-coverage/cyberpunk_tcg.json`). Le PHP fait encore entendre `play` et `spent` sur cet
+//!    état puis ferme la demande : la suite de la fiche 3.18.
+//! 3. Sinon (aucune ligne mise en attente) : la carte au SOMMET du trash (index 0, 5.9.4), puis ce que l'entrée
+//!    déclenche (fiche 3.29) — `reach()` reçoit une liste VIDE (un Program n'a pas de `{Play}`, 4.14), l'évènement
+//!    `play` entendu (`Triggering::heard()`), chaque Legend payeuse dépensée (`Triggering::spent()`), et le texte
+//!    sauté compté (`SkippedGenre::Program`, quand la carte a un texte d'effet). Ce chemin n'est atteint par aucune
+//!    carte du corpus : un Program sans aucune ligne d'effet exécutée n'existe pas.
 
-use crate::cards::Characteristics;
-use crate::cards::ast::{CardType, LineGenre};
+use std::collections::BTreeMap;
+
+use crate::cards::ast::LineGenre;
+use crate::cards::{CardBook, Characteristics, coverage};
+use crate::effect::event::seen::Seen;
 use crate::referee::NotPorted;
-use crate::state::{CardInstance, GameState, SeatState};
+use crate::state::{CardInstance, GameState, SeatState, ZoneKind};
+use crate::turn::skipped::SkippedGenre;
 
-use super::heard::{may_hear_a_payment, may_hear_a_play};
 use super::index;
-use super::play::Played;
+use super::play::{Played, events, skipped_of};
 use super::play_rules::book;
+use super::triggering::Triggering;
 
 /// `enter()` d'un Program : `owner` est le siège déjà payé, la carte retirée de sa main ; `revealed` la carte face
 /// visible ; `paid` les cartes dépensées, dans l'ordre.
@@ -41,62 +44,58 @@ pub(super) fn enter(
     printed: &Characteristics,
     paid: Vec<String>,
 ) -> Result<Played, NotPorted> {
+    let book = book()?;
     let mut paid_state = state.clone();
-    paid_state.seats[index(seat)] = owner.clone();
-    if text(&paid_state, &revealed, seat)?.is_some() {
-        // Les effets en attente posés, le PHP fait encore entendre `play` et `spent` sur cet état, puis ferme la
-        // demande : la suite de la fiche 3.18.
+    paid_state.seats[index(seat)] = owner;
+    // `$text = $this->effects?->program($state->withSeat($owner), $revealed, $seat)` puis `null !== $text &&
+    // $text->count > 0` : des effets en attente, la carte tenue par eux — la suite est la fiche 3.18.
+    if pended(book, &revealed.card)? > 0 {
         return Err(NotPorted::new(format!(
             "la suite du texte en attente de `{}` (fiche 3.18)",
             revealed.card
         )));
     }
-    if printed.effect_text {
-        return Err(NotPorted::new(format!(
-            "le texte sauté de `{}` (`SkippedGenre::Program`, fiche 3.18)",
-            revealed.card
-        )));
-    }
 
-    let after = to_trash(&paid_state, seat, revealed);
-    if let Some(listener) = may_hear_a_play(&after, seat, CardType::Program, printed.color.as_deref()) {
-        return Err(NotPorted::new(format!(
-            "l'évènement `play` que `{listener}` pourrait entendre (`Triggering::heard()`, fiche 3.29)"
-        )));
-    }
-    if let Some(listener) = may_hear_a_payment(&after, seat, &paid) {
-        return Err(NotPorted::new(format!(
-            "une Legend dépensée que `{listener}` pourrait entendre (`Triggering::spent()`, fiche 3.29)"
-        )));
-    }
+    // Aucune ligne en attente : la carte au sommet du trash, puis ce que l'entrée déclenche (fiche 3.29).
+    let after = to_trash(&paid_state, seat, revealed.clone());
+    let triggering = Triggering::new(book);
+    // `$entered = ActionKind::PlayProgram === $kind ? [] : [$revealed]` : une liste vide — un Program n'a pas de
+    // {Play} (4.14).
+    let reached = triggering.reach(&after, SkippedGenre::Play, &[], None, &BTreeMap::new())?;
+    // `$played = $this->triggering->seen($reached->state, $id) ?? new Seen($id, $card->card, $seat, zone: Field)`.
+    let played = Seen::of(&reached.state, &revealed.id)?.unwrap_or_else(|| Seen {
+        id: revealed.id.clone(),
+        card: revealed.card.clone(),
+        seat,
+        equipped: false,
+        face_up: revealed.face_up,
+        zone: Some(ZoneKind::Field),
+    });
+    let reached = events(&triggering, reached, seat, played, &paid)?;
+    let mut skipped = reached.skipped.clone();
+    skipped.extend(skipped_of(&revealed, printed, book)?);
 
-    Ok(Played { state: after, paid })
+    Ok(Played {
+        state: reached.closed(),
+        paid,
+        skipped,
+    })
 }
 
-/// <a id="le-texte"></a>
-/// **Le point d'entrée du texte d'un Program** — `EffectEngine::program()`, `Triggered::played()` (4.14.2) : l'état où
-/// chaque ligne `program_effect` exécutée est devenue un effet en attente du siège `seat` (`Some`), ou `None` quand
-/// aucune ne l'est (la carte part alors au trash). La fiche 3.18 l'écrira ; d'ici là, une carte qui imprime une telle
-/// ligne rend « non porté », et une carte qui n'en imprime aucune rend `None` comme le PHP.
-pub(super) fn text(_state: &GameState, revealed: &CardInstance, _seat: i64) -> Result<Option<GameState>, NotPorted> {
-    let card = book()?
-        .card_of(&revealed.card)
-        .ok_or_else(|| NotPorted::new(format!("la carte `{}`, absente du corpus suivi", revealed.card)))?;
-    let lines = card
-        .ast
-        .lines
-        .iter()
-        .filter(|line| line.genre == LineGenre::ProgramEffect)
-        .count();
-    if lines > 0 {
-        return Err(NotPorted::new(format!(
-            "le texte de `{}` : {lines} ligne(s) `program_effect` en attente, la demande fermée \
-             (`EffectEngine::program()`, fiche 3.18)",
-            revealed.card
-        )));
+/// Combien de lignes `program_effect` le moteur EXÉCUTE — le `$text->count` de `EffectEngine::program()`, lu dans
+/// l'export suivi des verdicts ([`coverage`]), exactement ce que `Triggered::executes()` lit.
+fn pended(book: &CardBook, slug: &str) -> Result<i64, NotPorted> {
+    let card = book
+        .card_of(slug)
+        .ok_or_else(|| NotPorted::new(format!("la carte `{slug}`, absente du corpus suivi")))?;
+    let mut count = 0;
+    for line in &card.ast.lines {
+        if line.genre == LineGenre::ProgramEffect && coverage::executed(slug, line.index)? {
+            count += 1;
+        }
     }
 
-    Ok(None)
+    Ok(count)
 }
 
 /// `$owner->withCards(ZoneKind::Trash, [$revealed, ...$owner->cards(ZoneKind::Trash)])` : la carte au sommet du trash
@@ -109,7 +108,7 @@ fn to_trash(state: &GameState, seat: i64, revealed: CardInstance) -> GameState {
 
 #[cfg(test)]
 mod tests {
-    use super::{text, to_trash};
+    use super::{pended, to_trash};
     use crate::state::{self, CURRENT, CardInstance};
 
     fn state() -> crate::state::GameState {
@@ -144,12 +143,8 @@ mod tests {
             .collect();
         assert_eq!(programs.len(), 34);
         for slug in programs {
-            let card = CardInstance {
-                card: slug.to_owned(),
-                ..state.seats[0].zones.hand[4].clone()
-            };
-            let what = text(&state, &card, 0).unwrap_err().what;
-            assert!(what.contains("fiche 3.18"), "{slug} : {what}");
+            assert!(pended(book, slug).unwrap() > 0, "{slug}");
         }
+        let _ = state;
     }
 }

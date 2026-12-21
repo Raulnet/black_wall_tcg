@@ -10,6 +10,8 @@ use App\Plugin\CyberpunkTCG\Game\Card\AbilityCharacteristics;
 use App\Plugin\CyberpunkTCG\Game\Card\Characteristics;
 use App\Plugin\CyberpunkTCG\Game\Card\TrackedPrintedCorpus;
 use App\Plugin\CyberpunkTCG\Game\Card\Trigger;
+use App\Plugin\CyberpunkTCG\Game\Coverage\EngineCapabilities;
+use App\Plugin\CyberpunkTCG\Game\Coverage\EngineCoverage;
 
 /**
  * <a id="l-export"></a>
@@ -25,6 +27,10 @@ use App\Plugin\CyberpunkTCG\Game\Card\Trigger;
  * - {@see VECTOR} — **what the PHP engine reads of them**, the expected answer of the Rust test: the blind census of
  *   the artifacts ({@see CardAstCensus}) and, per card, the displayed name, the RAM and the {@see Characteristics} a
  *   game reads (`AbilityCharacteristics`), or the message the PHP engine throws for a card it cannot describe.
+ * - {@see COVERAGE} — **the verdict of each printed line**, what `Effect\Triggered` reads to decide a line executed
+ *   or skipped (`EngineCoverage::verdict()`, the raw verdict, before the `choice_options` adjustment the register
+ *   applies): one entry per card, one per line, its state and its cause. Written since E11/3.29, which pends the
+ *   lines a trigger meets.
  *
  * The CardAst is compiled in memory from the tracked corpus, as the coverage guard does, never read from the
  * gitignored artifacts: the guard sees the grammar of now. An artifact the schema refuses stops the export.
@@ -33,6 +39,7 @@ final class NativeCards
 {
     public const string EXPORT = 'native/cyberpunk/data/cards.json';
     public const string VECTOR = 'native/cyberpunk/tests/cards-vector.json';
+    public const string COVERAGE = 'native/cyberpunk/data/coverage.json';
 
     /** The fields of a corpus card the engine reads (`TrackedPrintedCorpus::entry()`, `CorpusCharacteristics`). */
     public const array PRINTED = [
@@ -44,7 +51,7 @@ final class NativeCards
      * @param list<array{card: AstCard, artifact: array<string, mixed>, errors: list<string>}> $compiled
      * @param array<mixed>                                                               $schema   the CardAst schema
      *
-     * @return array{export: string, vector: string, cards: int, census: array<string, mixed>}
+     * @return array{export: string, vector: string, coverage: string, cards: int, census: array<string, mixed>}
      */
     public static function write(array $corpus, array $compiled, array $schema): array
     {
@@ -60,13 +67,16 @@ final class NativeCards
         foreach ((array) ($corpus['cards'] ?? []) as $entry) {
             $entries[(string) ($entry['slug'] ?? '')] = (array) $entry;
         }
+        $abilities = new ArtifactAbilities($artifacts);
         $characteristics = new AbilityCharacteristics(
             TrackedPrintedCorpus::fromArray($corpus),
-            new ArtifactAbilities($artifacts),
+            $abilities,
         );
         $census = CardAstCensus::count(array_values($artifacts));
+        $coverage = new EngineCoverage(EngineCapabilities::declared());
         $exported = [];
         $read = [];
+        $verdicts = [];
         foreach ($artifacts as $slug => $artifact) {
             $entry = $entries[$slug] ?? throw new \RuntimeException(sprintf('No corpus card %s.', $slug));
             $printed = [];
@@ -75,12 +85,20 @@ final class NativeCards
             }
             $exported[] = ['printed' => $printed, 'ast' => $artifact];
             $read[] = self::read($characteristics, $slug);
+            $lines = [];
+            foreach ($abilities->abilities($slug)->lines as $line) {
+                $lines[] = $coverage->verdict($line)->toArray();
+            }
+            $verdicts[] = ['card' => $slug, 'lines' => $lines];
         }
 
         return [
             'export' => self::document(self::header($schema, \count($exported)), 'cards', $exported),
             'vector' => self::document(['writtenBy' => 'php bin/console cyberpunk:cards:native',
                 'export' => self::EXPORT, 'count' => \count($read), 'census' => $census], 'cards', $read),
+            'coverage' => self::document(['writtenBy' => 'php bin/console cyberpunk:cards:native',
+                'export' => self::COVERAGE, 'count' => \count($verdicts),
+                'read' => 'EngineCoverage::verdict(), the raw verdict Effect\\Triggered reads'], 'cards', $verdicts),
             'cards' => \count($exported),
             'census' => $census,
         ];

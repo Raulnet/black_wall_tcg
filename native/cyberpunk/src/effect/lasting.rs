@@ -3,10 +3,12 @@
 //! carte prend fin. Une carte tenue par ses seuls effets (un Program en résolution, 4.14.2, `HeldCards`) n'est pas
 //! partie. L'arbitre PHP l'applique après chaque pas et chaque réponse (`Referee::kept()`), et le Rust de même.
 //!
-//! `attacked()` est porté par la fiche 3.12 ; `fought()` par la fiche 3.14 ; le reste de `Lasting` (les durées qui
-//! finissent, `ended()`) est la fiche 3.25.
+//! `attacked()` est porté par la fiche 3.12 ; `fought()` par la fiche 3.14 ; `ended()` par la fiche 3.29, dans les
+//! pas `start_of_turn_effects` et `end_of_turn_effects` qui l'appellent (le reste de `Lasting` — les effets
+//! persistants et leurs durées — est la fiche 3.25).
 
 use crate::invariants::{held_cards, zone_of};
+use crate::referee::EndedEffect;
 use crate::state::{EffectDuration, GameState};
 
 /// L'état dont chaque effet à durée ne nomme plus que des cartes en jeu ou tenues ; l'état tel quel quand aucune
@@ -82,6 +84,49 @@ pub fn fought(mut state: GameState, fighters: &[&str]) -> GameState {
     });
 
     state
+}
+
+/// `Lasting::ended()` (E8/2.15, fiche 3.29) : les effets à durée qui finissent au moment que `$duration` nomme —
+/// à `until_your_next_turn`, ceux que `$seat` contrôle et qui ont commencé avant ce tour ; à `this_turn`, chaque
+/// effet `this_turn`, `turn_played` et `next_time_this_turn`, et les `next_turn` commencés avant ce tour. Rend
+/// l'état et chaque effet fini, dans l'ordre des `effects.lasting`.
+pub fn ended(state: &GameState, duration: EffectDuration, seat: i64) -> (GameState, Vec<EndedEffect>) {
+    let mut kept = Vec::new();
+    let mut ended = Vec::new();
+    for lasting in &state.effects.lasting {
+        if !ends(lasting, duration, seat, state.turn) {
+            kept.push(lasting.clone());
+            continue;
+        }
+        ended.push(EndedEffect {
+            source: lasting.source.id.clone(),
+            card: lasting.source.card.clone(),
+            cards: lasting.cards.clone(),
+            duration: lasting.duration.as_str(),
+        });
+    }
+    if ended.is_empty() {
+        return (state.clone(), ended);
+    }
+    let mut after = state.clone();
+    after.effects.lasting = kept;
+
+    (after, ended)
+}
+
+/// `Lasting::ends()` — l'effet finit-il au moment `$moment`.
+fn ends(lasting: &crate::state::LastingEffect, moment: EffectDuration, seat: i64, turn: i64) -> bool {
+    if moment == EffectDuration::UntilYourNextTurn {
+        return lasting.duration == moment && lasting.controller == seat && lasting.turn < turn;
+    }
+
+    match lasting.duration {
+        EffectDuration::ThisTurn | EffectDuration::TurnPlayed | EffectDuration::NextTimeThisTurn => {
+            moment == EffectDuration::ThisTurn
+        }
+        EffectDuration::NextTurn => moment == EffectDuration::ThisTurn && lasting.turn < turn,
+        _ => false,
+    }
 }
 
 #[cfg(test)]

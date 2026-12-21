@@ -9,25 +9,31 @@
 //! Dans les deux cas, `randomDraws` compte un tirage de plus (`Drawn::at`), et le jet n'est pas montré à part : la
 //! valeur est celle du dé posé dans l'état.
 //!
-//! **Le jet est entendu** en PHP (`Triggering::heard()`, `roll_in` puis `roll`) : ce port ne le sert que quand
-//! aucune carte ne peut l'entendre ([`super::heard`]) — l'état est alors celui du PHP, `skipped` vide. Sinon il est
-//! « non porté » (fiche 3.29).
+//! **Le jet est entendu** (fiche 3.29, E8/2.23.3) : `roll_in` (« When you roll in a Gig from your fixer area ») puis
+//! `roll` (« When you roll a min or max value on a Gig »), le Gig posé, sa valeur celle du jet — chaque ligne
+//! rencontrée devient en attente ou reste sautée et nommée, sur l'état que l'évènement précédent a laissé. Le PHP
+//! rend `Played($heard->state, [], $heard->skipped)` SANS `closed()` : la demande est déjà fermée.
 
-use super::heard::may_hear_a_roll;
-use super::roll_in_rules::names;
-use super::{index, not_ported};
+use crate::cards::ast::Verb;
 use crate::chance::{Chance, Draw, GigRoll};
+use crate::effect::event::occurrence::{EventDie, Occurrence};
 use crate::fact::Fact;
 use crate::referee::Unserved;
 use crate::request::designation;
-use crate::state::{GameState, GigDie};
+use crate::state::{DieIdentity, GameState, GigDie};
+
+use super::play::Played;
+use super::play_rules::book;
+use super::roll_in_rules::names;
+use super::triggering::Triggering;
+use super::{index, not_ported};
 
 /// `count(DieShape::cases())` : les six dés de Gig qu'un joueur apporte (7.2).
 const DICE: usize = 6;
 
 /// `RollIn::consequence()` : l'état après le jet, la demande fermée, AVANT les pas imposés qui suivent. Le fait est
 /// légal (l'arbitre l'a jugé contre l'offre) : ce que le PHP refuse en levant est « non porté » ici, sans occurrence.
-pub(crate) fn consequence(state: &GameState, fact: &Fact, chance: &Chance) -> Result<GameState, Unserved> {
+pub(crate) fn consequence(state: &GameState, fact: &Fact, chance: &Chance) -> Result<Played, Unserved> {
     let seat = fact.seat();
     let Some(die) = fact.designates().first().and_then(|one| designation::die_of(one)) else {
         return Err(not_ported(
@@ -61,21 +67,56 @@ pub(crate) fn consequence(state: &GameState, fact: &Fact, chance: &Chance) -> Re
         .map_err(Unserved::Chance)?;
 
     // `$state->with…(…)` : une copie modifiée, l'état reçu restant intact.
+    let placed = GigDie {
+        owner: die.owner,
+        shape: die.shape,
+        value,
+    };
     let mut after = state.clone();
     after.random_draws += 1;
     let zones = &mut after.seats[index(seat)].zones;
     zones.fixer = kept;
-    zones.gig.push(GigDie {
-        owner: die.owner,
-        shape: die.shape,
-        value,
-    });
+    zones.gig.push(placed.clone());
     after.request = None;
-    if may_hear_a_roll(&after, seat) {
-        return Err(not_ported(
-            "un jet de Gig qu'une carte entend (`roll_in`, `roll` : Kerry Eurodyne), les évènements entendus (fiche 3.29)",
-        ));
-    }
 
-    Ok(after)
+    // `$dice = [['die' => GigMoves::identity($placed), 'value' => $placed->value, 'seat' => $seat]]`.
+    let dice = vec![EventDie {
+        die: DieIdentity {
+            owner: placed.owner,
+            shape: placed.shape,
+        },
+        value: placed.value,
+        seat,
+    }];
+    let book = book().map_err(Unserved::from)?;
+    let triggering = Triggering::new(book);
+    // `$heard = $this->triggering?->heard($rolledIn, new Occurrence('roll_in', $seat, dice: $dice))`.
+    let roll_in = Occurrence {
+        verb: Verb::RollIn,
+        seat,
+        actor: None,
+        target: None,
+        dice: dice.clone(),
+        keyword: None,
+    };
+    let heard = triggering.heard(&after, &roll_in, None).map_err(Unserved::from)?;
+    // `$heard?->then($this->triggering?->heard($heard->state, new Occurrence('roll', $seat, dice: $dice)))`.
+    let roll = Occurrence {
+        verb: Verb::Roll,
+        seat,
+        actor: None,
+        target: None,
+        dice,
+        keyword: None,
+    };
+    let heard_on = heard.state.clone();
+    let heard = heard.then(Some(triggering.heard(&heard_on, &roll, None).map_err(Unserved::from)?));
+    let skipped = heard.skipped.clone();
+
+    // `new Played($heard->state ?? $rolledIn, [], $heard->skipped ?? [])` — SANS `closed()`.
+    Ok(Played {
+        state: heard.state,
+        paid: Vec::new(),
+        skipped,
+    })
 }

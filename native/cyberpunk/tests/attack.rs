@@ -190,31 +190,35 @@ fn un_effet_next_time_borne_reste_a_la_declaration() {
 }
 
 #[test]
-fn ce_que_l_attaque_ferait_entendre_n_est_pas_porte() {
-    // Le {ATTACK} de l'attaquant (Pepe Najarro), ou d'un Gear qui lui est équipé (Kiroshi Optics) : fiche 3.29.
+fn ce_que_l_attaque_fait_entendre_est_servi() {
+    // Servi depuis la fiche 3.29, comparé à l'octet par le vecteur des événements entendus
+    // (`tests/events_vector.rs`) : le {ATTACK} de l'attaquant (Pepe Najarro, cas `attack-pepe`), celui d'un Gear
+    // qui lui est équipé (Kiroshi Optics, `attack-kiroshi`), « When a friendly ARASAKA Unit attacks » (Yorinobu
+    // Arasaka: Embracing Destruction, `attack-yorinobu-friendly` et `attack-yorinobu-rival`), « When this Unit is
+    // spent » (Rita Wheeler, `attack-rita`) et « When this Unit or Legend is spent » d'un Gear equipped à
+    // l'attaquant (Zetatech Faceplate, `attack-gear-heard-spent`).
     let mut state = main_state();
     state["seats"][0]["zones"]["field"][0]["card"] = json!("pepe-najarro-working-doubles");
-    assert!(not_migrated(&answer(&state, 0, "attack:s0-m90,s1-gig")));
+    assert!(!not_migrated(&answer(&state, 0, "attack:s0-m90,s1-gig")));
     let mut state = main_state();
     state["seats"][0]["zones"]["field"][1]["card"] = json!("kiroshi-optics");
-    assert!(not_migrated(&answer(&state, 0, "attack:s0-m90,s1-gig")));
+    assert!(!not_migrated(&answer(&state, 0, "attack:s0-m90,s1-gig")));
     // Psycho Squad `s0-m92`, sans Gear, attaquerait sans rien faire entendre : Kiroshi Optics ne l'atteint pas.
     state["seats"][0]["zones"]["field"][3]["state"] = json!("ready");
     assert!(!not_migrated(&answer(&state, 0, "attack:s0-m92,s1-gig")));
 
-    // « When a friendly ARASAKA Unit attacks » (Yorinobu Arasaka: Embracing Destruction) en jeu : `heard('attack')`.
+    // Yorinobu au siège Rival : l'attaquant n'est pas une Unit friendly la sienne, rien n'est entendu.
     let mut state = main_state();
     state["seats"][1]["zones"]["field"][2]["card"] = json!("yorinobu-arasaka-embracing-destruction");
-    assert!(not_migrated(&answer(&state, 0, "attack:s0-m90,s1-gig")));
+    assert!(!not_migrated(&answer(&state, 0, "attack:s0-m90,s1-gig")));
 
-    // « When this Unit is spent » (Rita Wheeler) qui attaque ; « When this Unit or Legend is spent » (Zetatech
-    // Faceplate) équipé à l'attaquant, pas à une autre Unit.
+    // Rita Wheeler qui attaque ; Zetatech Faceplate équipé à l'attaquant, pas à une autre Unit.
     let mut state = main_state();
     state["seats"][0]["zones"]["field"][0]["card"] = json!("rita-wheeler-no-stupid-questions");
-    assert!(not_migrated(&answer(&state, 0, "attack:s0-m90,s1-gig")));
+    assert!(!not_migrated(&answer(&state, 0, "attack:s0-m90,s1-gig")));
     let mut state = main_state();
     state["seats"][0]["zones"]["field"][1]["card"] = json!("zetatech-faceplate");
-    assert!(not_migrated(&answer(&state, 0, "attack:s0-m90,s1-gig")));
+    assert!(!not_migrated(&answer(&state, 0, "attack:s0-m90,s1-gig")));
     state["seats"][0]["zones"]["field"][3]["state"] = json!("ready");
     assert!(!not_migrated(&answer(&state, 0, "attack:s0-m92,s1-gig")));
 }

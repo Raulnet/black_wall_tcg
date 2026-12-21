@@ -16,8 +16,8 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
  * `php bin/console cyberpunk:cards:native` — **the cards the Rust engine reads** (cyberpunk E11/1.4): the tracked
- * export `native/cyberpunk/data/cards.json` and the tracked vector `native/cyberpunk/tests/cards-vector.json`
- * ({@see NativeCards}).
+ * export `native/cyberpunk/data/cards.json`, the tracked vector `native/cyberpunk/tests/cards-vector.json` and, since
+ * E11/3.29, the tracked verdicts of `native/cyberpunk/data/coverage.json` ({@see NativeCards}).
  *
  * ```bash
  * php bin/console cyberpunk:cards:native            # rewrites both files
@@ -54,7 +54,11 @@ final class CyberpunkCardsNativeCommand extends Command
             $this->run->compile(),
             self::json($this->projectDir . '/' . CyberpunkAstRun::SCHEMA),
         );
-        $files = [NativeCards::EXPORT => $written['export'], NativeCards::VECTOR => $written['vector']];
+        $files = [
+            NativeCards::EXPORT => $written['export'],
+            NativeCards::VECTOR => $written['vector'],
+            NativeCards::COVERAGE => $written['coverage'],
+        ];
         if ($input->getOption('check')) {
             $stale = array_keys(array_filter(
                 $files,

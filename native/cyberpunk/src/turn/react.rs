@@ -8,17 +8,23 @@
 //!
 //! **`block`** (9.9, 11.28, kit B7) : l'Unit est dépensée à sa place du terrain (11.28.1), elle devient la cible de
 //! l'attaque, remplaçant entièrement la précédente (9.9.1, 11.28.3), et « utilise {Blocker} ». Ce que les deux
-//! évènements — la dépense (`spend`, 10.16.3) et l'usage (`use`, mot-clef `blocker`, 11.28.2) — feraient entendre est
-//! RECONNU sans être exécuté et rend « non porté » (fiche 3.29, [`super::heard`]) ; quand personne ne peut rien
-//! faire, l'état est celui du PHP et la demande `react` RESTE ouverte (9.7 : bloquer deux fois est permis, FAQ A3,
-//! A153 — `Reached::closed()` ne ferme que si un effet est en attente).
+//! évènements entendent est EXÉCUTÉ (fiche 3.29) : la dépense (`spend`, 10.16.3) d'abord, puis l'usage (`use`,
+//! mot-clef `blocker`, 11.28.2, l'Unit ACTRICE), chacun sur l'état que le temps précédent a laissé. Un effet rendu en
+//! attente ferme la demande `react` (`Reached::closed()`, 9.11) ; rien en attente, elle RESTE ouverte (9.7 : bloquer
+//! deux fois est permis, FAQ A3, A153).
 
+use crate::cards::ast::{Keyword, Verb};
+use crate::effect::event::occurrence::Occurrence;
+use crate::effect::event::seen::Seen;
 use crate::fact::Fact;
 use crate::referee::NotPorted;
 use crate::state::{Attack, AttackStep, GameState, Readiness};
+use crate::turn::skipped::Reached;
 
-use super::heard::{may_hear_a_block_use, may_hear_a_unit_spent};
 use super::index;
+use super::play::Played;
+use super::play_rules::book;
+use super::triggering::Triggering;
 
 /// `AttackAnswers::endReactStep()` d'un fait `end_react_step` accepté — jugé avant par
 /// [`super::react_rules::judge`] : l'attaque passe au pas `fight` (une Unit défend) ou `steal` (le Gig area), la
@@ -45,12 +51,13 @@ pub(crate) fn end_react_step(state: &GameState) -> Result<GameState, NotPorted> 
 
 /// `Block::consequence()` d'un fait `block` accepté — jugé avant par
 /// [`super::react_rules::block_refusal`] : l'Unit est une Unit prête du terrain du siège, qui a {Blocker}.
-pub(crate) fn block(state: &GameState, fact: &Fact) -> Result<GameState, NotPorted> {
+pub(crate) fn block(state: &GameState, fact: &Fact) -> Result<Played, NotPorted> {
     let seat = fact.seat();
     let unit = fact
         .designates()
         .first()
         .ok_or_else(|| NotPorted::new("un blocage qui ne désigne aucune Unit".to_owned()))?;
+    let book = book()?;
     let mut after = state.clone();
     // 11.28.1 : « spend this Unit », à sa place du terrain.
     for card in after.seats[index(seat)]
@@ -72,18 +79,35 @@ pub(crate) fn block(state: &GameState, fact: &Fact) -> Result<GameState, NotPort
         ..attack.clone()
     });
 
-    // `Triggering::spent($blocked, [$unit])` (10.16.3), puis `seen()` et `heard()` de l'évènement `use` au mot-clef
-    // `blocker` (11.28.2) : reconnus sans être exécutés (fiche 3.29).
-    if let Some(listener) = may_hear_a_unit_spent(&after, seat, unit) {
-        return Err(NotPorted::new(format!(
-            "l'Unit bloquante dépensée que `{listener}` pourrait entendre (`Triggering::spent()`, fiche 3.29)"
-        )));
+    let triggering = Triggering::new(book);
+    // `(new Reached($blocked, 0, []))->then($this->triggering->spent($blocked, [$unit]))` (10.16.3) : la dépense
+    // entendue D'ABORD.
+    let blocked = Reached {
+        state: after.clone(),
+        count: 0,
+        skipped: Vec::new(),
+    };
+    let mut reached = blocked.then(Some(triggering.spent(&after, std::slice::from_ref(unit))?));
+    // `$seen = $this->triggering->seen($reached->state, $unit)` puis `heard()` de l'évènement `use` au mot-clef
+    // `blocker` (11.28.2) — l'Unit ACTRICE (« When this Unit uses {Blocker} »).
+    if let Some(seen) = Seen::of(&reached.state, unit)? {
+        let event = Occurrence {
+            verb: Verb::Use,
+            seat,
+            actor: Some(seen),
+            target: None,
+            dice: Vec::new(),
+            keyword: Some(Keyword::Blocker),
+        };
+        let heard_on = reached.state.clone();
+        reached = reached.then(Some(triggering.heard(&heard_on, &event, None)?));
     }
-    if let Some(listener) = may_hear_a_block_use(&after, seat, unit) {
-        return Err(NotPorted::new(format!(
-            "l'usage de {{Blocker}} que `{listener}` pourrait entendre (`Triggering::heard()`, fiche 3.29)"
-        )));
-    }
+    let skipped = reached.skipped.clone();
 
-    Ok(after)
+    // `new Played($reached->closed(), [], $reached->skipped)` : la demande `react` fermée si un effet est en attente.
+    Ok(Played {
+        state: reached.closed(),
+        paid: Vec::new(),
+        skipped,
+    })
 }

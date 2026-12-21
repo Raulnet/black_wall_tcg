@@ -178,6 +178,7 @@ fn taken(state: GameState, effect: &EffectInstance, revealed: Revealed) -> StepT
         state,
         revealed,
         draws: Vec::new(),
+        skipped: Vec::new(),
     }
 }
 
@@ -276,6 +277,7 @@ fn finish(state: &GameState, resolution: &Resolution) -> Result<StepTaken, NotPo
             program,
         },
         draws: Vec::new(),
+        skipped: Vec::new(),
     })
 }
 
@@ -437,6 +439,7 @@ fn asked_optional(
                 instead: None,
             },
             draws: Vec::new(),
+            skipped: Vec::new(),
         }),
     }
 }

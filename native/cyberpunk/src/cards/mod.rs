@@ -13,6 +13,7 @@
 
 pub mod ast;
 pub mod census;
+pub mod coverage;
 pub mod printed;
 pub mod vector;
 

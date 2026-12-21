@@ -143,6 +143,20 @@ pub enum EffectDuration {
     NextTimeThisTurn,
 }
 
+impl EffectDuration {
+    /// La `value` du `case` PHP.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            EffectDuration::ThisTurn => "this_turn",
+            EffectDuration::UntilYourNextTurn => "until_your_next_turn",
+            EffectDuration::TurnPlayed => "turn_played",
+            EffectDuration::DuringYourTurn => "during_your_turn",
+            EffectDuration::NextTurn => "next_turn",
+            EffectDuration::NextTimeThisTurn => "next_time_this_turn",
+        }
+    }
+}
+
 /// `Effect\EffectWhile` — la condition `while` d'un effet à durée.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -158,6 +172,25 @@ pub enum DelayedTiming {
     NextTimeThisTurn,
     EndOfThisTurn,
     EndOfYourTurn,
+}
+
+impl DelayedTiming {
+    /// La `value` du `case` PHP.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            DelayedTiming::NextTimeThisTurn => "next_time_this_turn",
+            DelayedTiming::EndOfThisTurn => "end_of_this_turn",
+            DelayedTiming::EndOfYourTurn => "end_of_your_turn",
+        }
+    }
+
+    /// `DelayedTiming::turnsAtMost()` — les tours que le déclencheur peut encore attendre.
+    pub fn turns_at_most(self) -> i64 {
+        match self {
+            DelayedTiming::EndOfYourTurn => 2,
+            _ => 0,
+        }
+    }
 }
 
 /// `ReplacedMark::VERBS` — l'action qu'un remplacement attend. Une liste de chaînes en PHP, un `enum` ici : la

@@ -11,9 +11,11 @@
  * Les cas servis comparent les octets : power 0, un et deux choix, plafond ou Gig area vide, propriétaire conservé
  * y compris pour un dé d'un autre propriétaire, overtime et hors overtime, remplacements déjà refusés ou appliqués,
  * un vol mixte empêché/déplacé, un nouveau remplacement après un refus, marques déjà connues, filtre de power de
- * Rogue non rencontré et déclencheurs qui ne rencontrent pas le dé. Les cas `notPorted` nomment la fiche et un fragment du message que le Rust doit rendre :
- * lecteurs persistants et StealsFewer (3.25), remplacement nouveau ou en attente (3.26), restrictions (3.27),
- * déclencheurs, marques rétrospectives et déclencheur créé (3.29). Aucun fichier de `Game/` n'est modifié.
+ * Rogue non rencontré et déclencheurs qui ne rencontrent pas le dé. Les cas `notPorted` nomment la fiche et un
+ * fragment du message que le Rust doit rendre : lecteurs persistants et StealsFewer (3.25), remplacement nouveau
+ * ou en attente (3.26), restrictions (3.27). **Depuis la fiche 3.29**, déclencheurs entendus, marques
+ * `first_time_each_turn`, marques rétrospectives, filtre de power rencontré et déclencheur créé sont SERVUS et
+ * comparés à l'octet. Aucun fichier de `Game/` n'est modifié.
  */
 
 declare(strict_types=1);
@@ -333,22 +335,16 @@ $own = $withAttacker($makeBase(6), 'v-roamer-of-the-badlands');
 $advanceCase(
     $out,
     $cards,
-    'own-trigger-not-ported',
-    $withChosen($own, [$identity(1, 'd4')]),
-    '3.29',
-    'v-roamer-of-the-badlands',
-);
+    'own-trigger',
+    $withChosen($own, [$identity(1, 'd4')]));
 
 $other = $withDice($makeBase(6), [$die(1, 'd4', 3), $die(1, 'd6', 5)]);
 $other['seats'][0]['zones']['field'][] = $card(0, 's0-m91', '6th-street-recruits', 'ready');
 $advanceCase(
     $out,
     $cards,
-    'other-trigger-d6-not-ported',
-    $withChosen($other, [$identity(1, 'd6')]),
-    '3.29',
-    '6th-street-recruits',
-);
+    'other-trigger-d6',
+    $withChosen($other, [$identity(1, 'd6')]));
 $advanceCase($out, $cards, 'other-trigger-d4-served', $withChosen($other, [$identity(1, 'd4')]));
 
 $rogue = $withDice($makeBase(4), [$die(1, 'd6', 5)]);
@@ -359,22 +355,16 @@ $rogueMet['seats'][0]['zones']['field'][] = $card(0, 's0-m91', 'rogue-amendiares
 $advanceCase(
     $out,
     $cards,
-    'rogue-filter-met-not-ported',
-    $withChosen($rogueMet, [$identity(1, 'd6')]),
-    '3.29',
-    'rogue-amendiares-queen-of-the-afterlife',
-);
+    'rogue-filter-met',
+    $withChosen($rogueMet, [$identity(1, 'd6')]));
 
 $gorilla = $makeBase(6);
 $gorilla['seats'][0]['zones']['field'][] = $card(0, 's0-m93', 'gorilla-arms', null, true, false, 's0-m90');
 $advanceCase(
     $out,
     $cards,
-    'first-time-not-ported',
-    $withChosen($gorilla, [$identity(1, 'd4')]),
-    '3.29',
-    'gorilla-arms',
-);
+    'first-time',
+    $withChosen($gorilla, [$identity(1, 'd4')]));
 $known = $gorilla;
 $known['effects']['oncePerTurn'][] = [
     'card' => 'gorilla-arms',
@@ -389,11 +379,8 @@ $lookedBack = $withAttacker($makeBase(6), 'delamain-cab');
 $advanceCase(
     $out,
     $cards,
-    'looked-back-not-ported',
-    $withChosen($lookedBack, [$identity(1, 'd4')]),
-    '3.29',
-    'delamain-cab',
-);
+    'looked-back',
+    $withChosen($lookedBack, [$identity(1, 'd4')]));
 $known = $lookedBack;
 $known['effects']['oncePerTurn'][] = [
     'card' => 'delamain-cab',
@@ -418,11 +405,8 @@ $delayed['effects']['delayed'][] = [
 $advanceCase(
     $out,
     $cards,
-    'delayed-not-ported',
-    $withChosen($delayed, [$identity(1, 'd4')]),
-    '3.29',
-    'cyberpsychosis',
-);
+    'delayed',
+    $withChosen($delayed, [$identity(1, 'd4')]));
 
 $evelyn = $makeBase(6);
 $evelyn['seats'][0]['zones']['legends'] = [
@@ -433,10 +417,7 @@ $evelyn = $withAttacker($evelyn, '6th-street-recruits');
 $advanceCase(
     $out,
     $cards,
-    'tag-matched-not-ported',
-    $withChosen($evelyn, [$identity(1, 'd4')]),
-    '3.29',
-    'evelyn-parker-beautiful-enigma',
-);
+    'tag-matched',
+    $withChosen($evelyn, [$identity(1, 'd4')]));
 
 echo json_encode($out, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), "\n";

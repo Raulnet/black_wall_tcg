@@ -5,34 +5,39 @@
 //! les deux et restent. Puis l'attaque prend fin dans ce même pas (9.17, 9.21 → 9.24) : l'Unit qui défend a quitté le
 //! terrain, plus d'attaque (9.13), et la demande `main_phase` se rouvre.
 //!
-//! **Le chemin servi** reproduit le PHP à l'octet quand rien de ce que le pas fait entendre ou rencontrer n'est porté
-//! — chaque garde ci-dessous rend [`NotPorted`] en nommant la fiche, sur le patron des fiches précédentes :
+//! **Ce que le pas entend est exécuté** (fiche 3.29), dans l'ordre du PHP : `Fight::compared()` entend `fight` puis
+//! `win_fight`/`lose_fight` de chaque combattant — l'acteur le combattant, sa cible l'Unit adverse —, chaque côté sur
+//! l'état que le précédent a laissé, AVANT toute défaite (FAQ A164) ; `Fight::defeated()` atteint chaque pièce vaincue
+//! de son {DEFEATED} (`Triggering::reach()`, la pièce et ses Gears tels qu'ils ÉTAIENT, contrôleur le siège dont le
+//! terrain les tenait, power celle du terrain — 11.23.2, 11.23.3, 10.10.1) puis entend l'évènement `defeat`
+//! (`Triggering::defeated()`, lu sur ce qu'elle était AVANT d'avoir bougé). Un effet rendu en attente garde la demande
+//! fermée (`$pending + $byDefeat > 0`, 9.23, 9.24, 10.11.1) ; une ligne non exécutée rencontrée reste sautée et nommée.
+//!
+//! **Restent « non portés », chacun nommé par sa garde** :
 //!
 //! | Garde | Ce que le PHP lirait | Fiche |
 //! |---|---|---|
 //! | des marques `effects.replaced` | `Fight::waiting()` puis `resumed()` / `remainder()` : un remplacement décidé | 3.26 |
-//! | un déclencheur créé (`effects.delayed`) d'une source relevée | `Awaited::heard()` : pend ou marque | 3.29 |
 //! | un lecteur persistant en jeu (combat gagné, power) | `Gestures::winsFight()`, `PersistentPower::modifiers()` | 3.25 |
 //! | une interdiction de défaite (ligne persistante, effet à durée de source relevée) | `Restrictions::forbids('defeat', …)` dans `AttackReading::defeatedInFight()` | 3.27 |
-//! | un perdant relevé qui entend sa défaite au combat, un Gear relevé équipé à un vainqueur | `Triggering::heard()` des occurrences `lose_fight` / `win_fight` | 3.29 |
 //! | un remplacement rencontrant une défaite (deadman-transmitter, jackie-welles-mama-s-favorite) | `Replacements::pass()` / `met()` | 3.26 |
-//! | un {DEFEATED} imprimé par la pièce vaincue ou un de ses Gears | `Triggering::reach()` | 3.29 |
-//! | une copie relevée qui entend l'événement `defeat` (river-ward, yorinobu) | `Triggering::defeated()` → `heard()` | 3.29 |
 //!
-//! Sur le chemin servi, rien n'est entendu ni rencontré : `skipped` est vide, aucun effet ne se pend, et le pas
-//! s'écrit à l'octet — `revealed` (`powers`, `losers`, `defeated`), l'état après les défaites, `Lasting::fought()`
-//! ([`crate::effect::lasting`]), l'attaque finie et la demande `main_phase` rouverte. Ce que le corpus ne produit
-//! pas (powers égales à zéro, une Legend vaincue, des Gears qui suivent, un modificateur `while_fighting`) est
-//! produit par le vecteur déclaré (`tests/turn/fight-vector.php`).
+//! Ce que le corpus ne produit pas (powers égales à zéro, une Legend vaincue, des Gears qui suivent, un modificateur
+//! `while_fighting`) est produit par le vecteur déclaré (`tests/turn/fight-vector.php`).
 
-use crate::cards::AttackTrigger;
-use crate::cards::ast::CardType;
+use std::collections::BTreeMap;
+
+use crate::cards::ast::{CardType, Verb};
+use crate::effect::event::occurrence::Occurrence;
+use crate::effect::event::seen::Seen;
 use crate::effect::lasting;
 use crate::referee::{FightDefeated, ImposedStep, NotPorted, Powers, Revealed, StepTaken, Unserved};
 use crate::state::{CardInstance, GameState, PendingRequest, RequestKind, Zones};
+use crate::turn::skipped::{SkippedEffect, SkippedGenre};
 
-use super::heard::{DEFEAT_CANNOT, DEFEAT_REPLACEMENTS, FIGHT_HEARERS, FIGHT_PERSISTENT_READERS};
-use super::play_rules::characteristics;
+use super::heard::{DEFEAT_CANNOT, DEFEAT_REPLACEMENTS, FIGHT_PERSISTENT_READERS};
+use super::play_rules::{book, characteristics};
+use super::triggering::Triggering;
 use super::{TurnStep, active, index, not_ported};
 use super::{defeat, power};
 
@@ -57,58 +62,110 @@ pub(crate) fn step(state: &GameState) -> Result<StepTaken, Unserved> {
             "un remplacement en attente d'une défaite (`Fight::resumed()` et `remainder()`, fiche 3.26)",
         ));
     }
-    // `Awaited::heard()` : un déclencheur créé d'une source qui porte un événement de combat pourrait entendre le
-    // pas (pendre une ligne ou écrire une marque).
-    for delayed in &state.effects.delayed {
-        if FIGHT_HEARERS.event_sources.contains(&delayed.source.card) {
-            return Err(not_ported(&format!(
-                "le déclencheur créé de `{}` à `{}`, qui pourrait entendre un événement de combat (`Awaited::heard()`, fiche 3.29)",
-                delayed.source.card, delayed.at
-            )));
-        }
-    }
     // `Gestures::winsFight()` et `PersistentPower::modifiers()` : une ligne persistante en jeu que ce port ne lit pas.
     persistent_readers(state, &attacker, &target)?;
     // `Restrictions::forbids('defeat', …)` dans `AttackReading::defeatedInFight()`.
     defeat_restrictions(state)?;
 
-    // 11.4.2.2 : la power courante de chaque côté, relue de l'état.
+    let book = book()?;
+    let triggering = Triggering::new(book);
+
+    // 11.4.2.2 : la power courante de chaque côté, lue UNE fois sur l'état d'arrivée — le `$sides` du PHP.
     let attacker_power = power::of(state, &attacker)?;
     let defender_power = power::of(state, &target)?;
+    let sides = [
+        (seat, attacker.clone(), attacker_power),
+        (defending, target.clone(), defender_power),
+    ];
 
-    // 11.4.1.1 → 11.4.1.3 : sans lecteur persistant, la power décide — égale, les deux perdent.
-    let attacker_lost = attacker_power <= defender_power;
-    let defender_lost = defender_power <= attacker_power;
-    let mut losers: Vec<(i64, String)> = Vec::new();
-    if attacker_lost {
-        losers.push((seat, attacker.clone()));
-    }
-    if defender_lost {
-        losers.push((defending, target.clone()));
-    }
-    // 11.4.2.3.2 : un perdant n'est vaincu que si l'Unit adverse a une power strictement positive ; sans
-    // interdiction lue (gardes ci-dessus), `defeatedInFight()` ne refuse rien.
-    let mut actions: Vec<(i64, String)> = Vec::new();
-    if attacker_lost && defender_power > 0 {
-        actions.push((seat, attacker.clone()));
-    }
-    if defender_lost && attacker_power > 0 {
-        actions.push((defending, target.clone()));
+    // `Fight::compared()` : chaque côté dans l'ordre [0, 1], sur l'état que le côté précédent a laissé.
+    let mut compared = state.clone();
+    let mut losers: Vec<(i64, String, bool)> = Vec::new();
+    let mut pending = 0i64;
+    let mut skipped: Vec<SkippedEffect> = Vec::new();
+    for side in 0..2 {
+        let (side_seat, id, side_power) = &sides[side];
+        let (_, opposing_id, opposing_power) = &sides[1 - side];
+        // `lost()` : sans lecteur persistant (garde ci-dessus), la power décide — égale, les deux perdent
+        // (11.4.1.2, 11.4.1.3).
+        let lost = side_power <= opposing_power;
+        // `fought()` : `seen()` de l'acteur et de sa cible sur l'état courant, puis `fight` entendu, puis
+        // `win_fight`/`lose_fight` sur l'état que `fight` a laissé (E8/2.18, 11.4.2.2.1, FAQ A164, A244).
+        let Some(actor) = Seen::of(&compared, id)? else {
+            return Err(NotPorted::new(format!(
+                "le combattant `{id}`, nulle part dans l'état (`Seen::of()` le nulle)"
+            ))
+            .into());
+        };
+        let opposing = Seen::of(&compared, opposing_id)?;
+        let fight = Occurrence {
+            verb: Verb::Fight,
+            seat: *side_seat,
+            actor: Some(actor.clone()),
+            target: opposing.clone(),
+            dice: Vec::new(),
+            keyword: None,
+        };
+        let heard = triggering.heard(&compared, &fight, None)?;
+        let won = Occurrence {
+            verb: if lost { Verb::LoseFight } else { Verb::WinFight },
+            seat: *side_seat,
+            actor: Some(actor),
+            target: opposing,
+            dice: Vec::new(),
+            keyword: None,
+        };
+        let heard_on = heard.state.clone();
+        let heard = heard.then(Some(triggering.heard(&heard_on, &won, None)?));
+        compared = heard.state.clone();
+        pending += heard.count;
+        skipped.extend(heard.skipped);
+        if lost {
+            // 11.4.2.3.2 : un perdant n'est vaincu que si l'Unit adverse a une power strictement positive ; sans
+            // interdiction lue (garde ci-dessus), `defeatedInFight()` ne refuse rien.
+            losers.push((*side_seat, id.clone(), *opposing_power > 0));
+        }
     }
 
-    // `Fight::compared()` entend `fight` puis `win_fight`/`lose_fight` de chaque combattant, avant toute défaite.
-    fight_heard(state, &losers, &attacker, &target)?;
-    // `Replacements::pass()` rencontre les remplacements de chaque défaite, avant qu'aucune n'ait lieu.
+    // `Replacements::pass()` rencontre les remplacements de chaque défaite, avant qu'aucune n'ait lieu (garde 3.26).
+    let actions: Vec<(i64, String)> = losers
+        .iter()
+        .filter(|(_, _, defeats)| *defeats)
+        .map(|(seat, id, _)| (*seat, id.clone()))
+        .collect();
     replacements_met(state, &actions)?;
 
     // `Fight::defeated()` : chaque action, dans l'ordre, sa pièce vaincue puis ce qu'elle fait entendre — lus sur
     // l'état d'avant CETTE défaite (`$before`), les actions précédentes étant déjà jouées.
-    let mut after = state.clone();
+    let mut after = compared;
     let mut defeated: Vec<FightDefeated> = Vec::new();
+    let mut by_defeat = 0i64;
     for (action_seat, id) in &actions {
-        defeat_heard(&after, *action_seat, id)?;
+        // `AttackReading::piece($state->seat($seat)->cards(ZoneKind::Field), $id)` : la pièce et les Gears qui lui
+        // sont équipés, dans l'ordre de la zone, tels qu'ils ÉTAIENT ; `$power = $this->reading->power($state, $id)`.
+        let piece: Vec<CardInstance> = after.seats[index(*action_seat)]
+            .zones
+            .field
+            .iter()
+            .filter(|card| card.id == *id || card.equipped_to.as_deref() == Some(id.as_str()))
+            .cloned()
+            .collect();
+        let piece_power = power::of(&after, id)?;
+        let before = after.clone();
         let one = defeat::of(&after, *action_seat, id)?;
         after = one.state;
+        // `reach($state, SkippedGenre::Defeated, $piece, $seat, [$id => $power])` : sur l'état APRÈS le déplacement,
+        // la copie d'avant passée au reach, contrôleur le siège dont le terrain la tenait (11.23.2, 11.23.3).
+        let mut powers = BTreeMap::new();
+        powers.insert(id.clone(), piece_power);
+        let reached = triggering.reach(&after, SkippedGenre::Defeated, &piece, Some(*action_seat), &powers)?;
+        // `$reached->then($this->triggering->defeated($before, $reached->state, $id, 1 - $seat))` : l'évènement
+        // `defeat` entendu, lu sur ce que la pièce ÉTAIT avant d'avoir bougé (10.10.1).
+        let defeated_on = reached.state.clone();
+        let reached = reached.then(triggering.defeated(&before, &defeated_on, id, 1 - action_seat)?);
+        after = reached.state.clone();
+        by_defeat += reached.count;
+        skipped.extend(reached.skipped);
         defeated.push(FightDefeated {
             card: id.clone(),
             zone: one.zone,
@@ -119,13 +176,17 @@ pub(crate) fn step(state: &GameState) -> Result<StepTaken, Unserved> {
     // E8/2.23.3, ADR 0702 : le combat fought, la borne est dépensée.
     after = lasting::fought(after, &[&attacker, &target]);
 
-    // 9.21 → 9.24 : l'attaque prend fin, la demande `main_phase` du joueur du tour se rouvre — aucun effet en
-    // attente sur le chemin servi, elle ne reste donc pas fermée (9.23, 9.24, 10.11.1).
+    // 9.21 → 9.24 : `AttackReading::ended()` — l'attaque finie, la demande `main_phase` du joueur du tour rouverte —
+    // puis `$pending + $byDefeat > 0 ? $ended->withRequest(null) : $ended` : fermée de nouveau si un effet est en
+    // attente (9.23, 9.24, 10.11.1).
     after.attack = None;
     after.request = Some(PendingRequest {
         seat,
         kind: RequestKind::MainPhase,
     });
+    if pending + by_defeat > 0 {
+        after.request = None;
+    }
 
     Ok(StepTaken {
         step: ImposedStep::Turn(TurnStep::Fight),
@@ -136,10 +197,11 @@ pub(crate) fn step(state: &GameState) -> Result<StepTaken, Unserved> {
                 attacker: attacker_power,
                 defender: defender_power,
             },
-            losers: losers.into_iter().map(|(_, id)| id).collect(),
+            losers: losers.into_iter().map(|(_, id, _)| id).collect(),
             defeated,
         },
         draws: Vec::new(),
+        skipped,
     })
 }
 
@@ -245,47 +307,6 @@ fn defeat_restrictions(state: &GameState) -> Result<(), NotPorted> {
     Ok(())
 }
 
-/// Ce que `Fight::compared()` ferait ENTENDRE (fiche 3.29) : le `lose_fight` d'un perdant relevé en jeu
-/// (maelstrom-zealots), le `win_fight` d'un vainqueur dont un Gear relevé hérité entend la victoire de son porteur
-/// (satori-sword-of-saburo). L'occurrence `fight` elle-même n'a aucun déclencheur écrit dans le corpus (seuls des
-/// déclencheurs créés la lisent — garde des `effects.delayed`).
-fn fight_heard(state: &GameState, losers: &[(i64, String)], attacker: &str, target: &str) -> Result<(), NotPorted> {
-    let winners: Vec<&str> = [attacker, target]
-        .into_iter()
-        .filter(|id| !losers.iter().any(|(_, loser)| loser == id))
-        .collect();
-    for seat in &state.seats {
-        for (zone, area) in [("field", &seat.zones.field), ("legends", &seat.zones.legends)] {
-            for card in area {
-                // `Hearing::listener()` : en jeu, le terrain (face visible ou non) et le Legends area face visible.
-                if zone != "field" && !card.face_up {
-                    continue;
-                }
-                if losers.iter().any(|(_, id)| id == &card.id) && FIGHT_HEARERS.lose_fight_this.contains(&card.card) {
-                    return Err(NotPorted::new(format!(
-                        "la défaite au combat de `{}` que `{}` entendrait (`Triggering::heard()`, fiche 3.29)",
-                        card.id, card.card
-                    )));
-                }
-                if card
-                    .equipped_to
-                    .as_deref()
-                    .is_some_and(|holder| winners.contains(&holder))
-                    && FIGHT_HEARERS.win_fight_holder.contains(&card.card)
-                {
-                    return Err(NotPorted::new(format!(
-                        "la victoire au combat de `{}` que `{}` entendrait (`Triggering::heard()`, fiche 3.29)",
-                        card.equipped_to.as_deref().unwrap_or("?"),
-                        card.card
-                    )));
-                }
-            }
-        }
-    }
-
-    Ok(())
-}
-
 /// `Replacements::met()` (fiche 3.26) : un remplacement relevée qui rencontrerait la défaite d'un perdant —
 /// deadman-transmitter équipé à la pièce vaincue (sa cible est `this`, le porteur), jackie-welles-mama-s-favorite
 /// face visible du siège du perdant (sa cible est « a friendly Unit », une Legend n'étant une Unit que au terrain —
@@ -317,84 +338,6 @@ fn replacements_met(state: &GameState, actions: &[(i64, String)]) -> Result<(), 
     Ok(())
 }
 
-/// Ce que chaque défaite ferait ENTENDRE (fiche 3.29), lu sur l'état d'avant elle (`$before`, 10.10.1) : le
-/// {DEFEATED} imprimé par la pièce ou un de ses Gears (`Triggering::reach()`), puis l'occurrence `defeat` — une
-/// copie relevée en jeu du siège de la pièce qui entend une Unit équipée vaincue (river-ward-detective-on-the-hunt),
-/// une copie relevée DE PARTOUT dont la marque s'écrirait si la pièce vaincue porte le tag demandé
-/// (yorinobu-arasaka-steel-dragon, `first_time_each_turn` lu de partout, FAQ A127).
-fn defeat_heard(state: &GameState, seat: i64, id: &str) -> Result<(), NotPorted> {
-    let field = &state.seats[index(seat)].zones.field;
-    // `AttackReading::piece()` : la pièce et les Gears qui lui sont équipés, dans l'ordre de la zone.
-    for card in field
-        .iter()
-        .filter(|card| card.id == id || card.equipped_to.as_deref() == Some(id))
-    {
-        if characteristics(&card.card)?.triggers.contains(&AttackTrigger::Defeated) {
-            return Err(NotPorted::new(format!(
-                "le {{DEFEATED}} de `{id}` imprimé par `{}` (`Triggering::reach()`, fiche 3.29)",
-                card.card
-            )));
-        }
-    }
-    let Some(piece) = field.iter().find(|card| card.id == id) else {
-        return Err(NotPorted::new(format!(
-            "la défaite de `{id}`, absente du terrain du siège {seat} (le PHP lève)"
-        )));
-    };
-    let read = characteristics(&piece.card)?;
-    // `EventMatch::typed()` : une Legend du terrain est aussi une Unit (4.2.1, ADR 0802) — les combattants y sont.
-    let unit = matches!(read.card_type, CardType::Unit | CardType::Legend);
-    let equipped = field.iter().any(|card| card.equipped_to.as_deref() == Some(id));
-    for one in &state.seats {
-        for (zone, area) in [("field", &one.zones.field), ("legends", &one.zones.legends)] {
-            for card in area {
-                // `Hearing::listener()` : en jeu, le terrain (face visible ou non) et le Legends area face visible.
-                let in_play = zone == "field" || card.face_up;
-                if in_play
-                    && one.seat == seat
-                    && unit
-                    && equipped
-                    && FIGHT_HEARERS.defeat_friendly_equipped.contains(&card.card)
-                {
-                    return Err(NotPorted::new(format!(
-                        "la défaite de `{id}` que `{}` entendrait (`Triggering::heard()`, fiche 3.29)",
-                        card.card
-                    )));
-                }
-            }
-        }
-        // `first_time_each_turn` se lit de PARTOUT : toute copie, toute zone, face visible ou non. La marque ne
-        // s'écrit que si elle n'est pas déjà connue (`TurnMark::key()` : carte, ligne du relevé, siège lu, pièce
-        // « this » — nulle ici, `-`).
-        for (_, area) in card_areas(&one.zones) {
-            for card in area {
-                for (tag, slugs) in &FIGHT_HEARERS.defeat_tagged {
-                    let Some(&line) = slugs.get(&card.card) else {
-                        continue;
-                    };
-                    if !unit {
-                        continue;
-                    }
-                    if !read.tags.iter().any(|one| one.eq_ignore_ascii_case(tag)) {
-                        continue;
-                    }
-                    let controller = controller_of(state, &card.id).unwrap_or(one.seat);
-                    let key = format!("{}#{}@{}:-", card.card, line, controller);
-                    let known = state.effects.once_per_turn.iter().any(|mark| mark_key(mark) == key);
-                    if !known {
-                        return Err(NotPorted::new(format!(
-                            "la défaite de `{id}` que `{}` entendrait de partout (`Triggering::heard()`, fiche 3.29)",
-                            card.card
-                        )));
-                    }
-                }
-            }
-        }
-    }
-
-    Ok(())
-}
-
 /// Les zones de cartes d'un siège, dans l'ordre de `ZoneKind::cases()` (dés exclus), avec leur nom.
 fn card_areas(zones: &Zones) -> [(&'static str, &Vec<CardInstance>); 7] {
     [
@@ -406,30 +349,4 @@ fn card_areas(zones: &Zones) -> [(&'static str, &Vec<CardInstance>); 7] {
         ("trash", &zones.trash),
         ("removed", &zones.removed),
     ]
-}
-
-/// `GameState::controllerOf()` : le siège qui contrôle la pièce — la zone qui la tient est contrôlée (1.7.2 :
-/// terrain, Legends area, Eddies area, Gig area), sinon `None`.
-fn controller_of(state: &GameState, id: &str) -> Option<i64> {
-    for seat in &state.seats {
-        for (zone, area) in card_areas(&seat.zones) {
-            let controlled = matches!(zone, "field" | "legends" | "eddies");
-            if controlled && area.iter().any(|card| card.id == id) {
-                return Some(seat.seat);
-            }
-        }
-    }
-
-    None
-}
-
-/// `TurnMark::key()` — `card#line@seat:about`, la pièce « this » valant `-` quand l'événement n'en nomme aucune.
-fn mark_key(mark: &crate::state::TurnMark) -> String {
-    format!(
-        "{}#{}@{}:{}",
-        mark.card,
-        mark.line,
-        mark.seat,
-        mark.about.as_deref().unwrap_or("-")
-    )
 }
