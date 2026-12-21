@@ -63,11 +63,7 @@ pub fn times<'a>(context: &Resolving<'a>, node: &'a Node, at: &'a str) -> Result
     if let Some(for_each) = for_each.as_ref()
         && gig_values::pair_form(for_each)
     {
-        return Ok(gig_values::pairs(
-            context.state,
-            context.effect.controller,
-            for_each,
-        ));
+        return Ok(gig_values::pairs(context.state, context.effect.controller, for_each));
     }
     if let Some(for_each) = for_each.as_ref()
         && for_each.reference.is_some()
@@ -82,14 +78,7 @@ pub fn times<'a>(context: &Resolving<'a>, node: &'a Node, at: &'a str) -> Result
         context.line_index,
         context.effect.id,
     )?;
-    let asked = Asked::at_resolution(
-        context.effect,
-        line,
-        context.ability,
-        at,
-        node,
-        context.done,
-    );
+    let asked = Asked::at_resolution(context.effect, line, context.ability, at, node, context.done);
     let reading = Reading::of(context.state, context.book, &asked)?;
     Ok(reading.printed_candidates("forEach")?.designations.len() as i64)
 }
@@ -131,10 +120,7 @@ pub fn merged(subject: &Target, object: Option<&Target>) -> Target {
             }
         }
         if let Some(tags) = &object.tags {
-            merged
-                .tags
-                .get_or_insert_with(Vec::new)
-                .extend(tags.iter().cloned());
+            merged.tags.get_or_insert_with(Vec::new).extend(tags.iter().cloned());
         }
     }
     merged

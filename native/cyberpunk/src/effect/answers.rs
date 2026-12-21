@@ -200,9 +200,7 @@ fn option_index(designation: &str) -> Result<i64, NotPorted> {
             return Ok(rank as i64);
         }
     }
-    Err(NotPorted::new(format!(
-        "« {designation} » names no option (10.31)."
-    )))
+    Err(NotPorted::new(format!("« {designation} » names no option (10.31).")))
 }
 
 /// `EffectAnswers::number()` : le montant d'un `choose_number` — jamais négatif (10.31.3) : `n-1` est le

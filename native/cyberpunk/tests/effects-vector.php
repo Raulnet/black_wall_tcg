@@ -198,6 +198,94 @@ $answer('answer-decline-effect-each-player', $memoriesAsked, 0, 'decline_effect'
 $answer('answer-decline-effect-refused-seat', $asked, 1, 'decline_effect');
 $answer('answer-apply-effect-refused-action', $asked, 0, 'decline_effect:x');
 
+/*
+ * Les choix (fiche 3.20) : les offres `choose_targets` (dont `choose_no_target`, que le harnais ne rencontre
+ * JAMAIS — zéro occurrence, l'aveu nommé que ces cas couvrent), `choose_option` (d'un choix, d'un type de
+ * carte) et `choose_number` (d'un « up to », signé d'un `adjust`), leurs réponses acceptées et refusées à
+ * leur règle et leur raison, et les pas de l'exécuteur qui les demandent ou les prennent (un choix « both »,
+ * une option liée).
+ */
+$gear = static fn (string $id, string $card): array => [
+    'id' => $id, 'card' => $card, 'owner' => 0, 'faceUp' => true, 'state' => 'ready', 'lag' => false, 'equippedTo' => null,
+];
+$die = static fn (string $shape, int $value): array => ['owner' => 0, 'shape' => $shape, 'value' => $value];
+$saul = $source('s0-m96', 'saul-bright-stormrider');
+$pyramid = $held('s0-m97', 'pyramid-song');
+$misty = $source('s0-m98', 'misty-olszewski-mender-of-broken-spirits');
+$jackie = $source('s0-m99', 'jackie-welles-pour-one-out-for-me');
+$afterparty = $held('s0-m100', 'afterparty-at-lizzie-s');
+
+// `choose_targets` de dum-dum (« You may defeat a friendly Gear », le « may » déjà appliqué) : un Gear ami.
+$withGear = $main;
+$withGear['seats'][0]['zones']['field'] = [$gear('s0-g1', 'mandibular-upgrade')];
+$chooseTargets = $resolving($withGear, $effect(1, $dumdum), 'effects.0', [
+    ['at' => 'effects.0.modality', 'cards' => [], 'dice' => [], 'seats' => [], 'amount' => null, 'option' => null],
+]);
+$chooseTargets['request'] = ['seat' => 0, 'kind' => 'choose_targets'];
+
+// `choose_targets` de saul-bright-stormrider (« ready up to 3 friendly Units ») : le span autorise 0,
+// `choose_no_target` est offert en dernier. Des Units DÉPENSÉES — une cible de `ready` est une carte qui
+// peut tourner, une déjà prête n'en est pas une (PieceFilter::turnable, 10.5).
+$withUnits = $main;
+$withUnits['seats'][0]['zones']['field'] = [
+    ['id' => 's0-u1', 'card' => 'corpo-security', 'owner' => 0, 'faceUp' => true, 'state' => 'spent', 'lag' => false, 'equippedTo' => null],
+    ['id' => 's0-u2', 'card' => 'augmented-negotiators', 'owner' => 0, 'faceUp' => true, 'state' => 'spent', 'lag' => false, 'equippedTo' => null],
+];
+$chooseNoTarget = $resolving($withUnits, $effect(1, $saul, 1), 'effects.0');
+$chooseNoTarget['request'] = ['seat' => 0, 'kind' => 'choose_targets'];
+
+// `choose_option` du choix de pyramid-song (« Choose one effect »), et le type de carte de misty.
+$chooseOption = $resolving($main, $effect(1, $pyramid), 'effects.0');
+$chooseOption['request'] = ['seat' => 0, 'kind' => 'choose_option'];
+$chooseCardType = $resolving($main, $effect(1, $misty, 1), 'effects.0');
+$chooseCardType['request'] = ['seat' => 0, 'kind' => 'choose_option'];
+
+// `choose_number` de jackie-welles (« decrease a friendly Gig by up to 2 », le « may » et le dé liés), et
+// l'`adjust` signé d'afterparty (« Adjust a Gig by up to 1 », le dé lié).
+$withDie = $main;
+$withDie['seats'][0]['zones']['gig'] = [$die('d6', 3)];
+$chooseNumber = $resolving($withDie, $effect(1, $jackie), 'effects.0', [
+    ['at' => 'effects.0.modality', 'cards' => [], 'dice' => [], 'seats' => [], 'amount' => null, 'option' => null],
+    ['at' => 'effects.0.target', 'cards' => [], 'dice' => [['owner' => 0, 'shape' => 'd6']], 'seats' => [], 'amount' => null, 'option' => null],
+]);
+$chooseNumber['request'] = ['seat' => 0, 'kind' => 'choose_number'];
+$chooseSigned = $resolving($withDie, $effect(1, $afterparty), 'effects.0', [
+    ['at' => 'effects.0.target', 'cards' => [], 'dice' => [['owner' => 0, 'shape' => 'd6']], 'seats' => [], 'amount' => null, 'option' => null],
+]);
+$chooseSigned['request'] = ['seat' => 0, 'kind' => 'choose_number'];
+
+$offer('offer-choose-targets', $chooseTargets);
+$offer('offer-choose-no-target', $chooseNoTarget);
+$offer('offer-choose-option', $chooseOption);
+$offer('offer-choose-option-card-type', $chooseCardType);
+$offer('offer-choose-number', $chooseNumber);
+$offer('offer-choose-number-signed', $chooseSigned);
+
+$answer('answer-choose-targets', $chooseTargets, 0, 'choose_targets:s0-g1');
+$answer('answer-choose-targets-refused-piece', $chooseTargets, 0, 'choose_targets:s0-m99');
+$answer('answer-choose-no-target', $chooseNoTarget, 0, 'choose_no_target');
+$answer('answer-choose-no-target-refused', $chooseTargets, 0, 'choose_no_target');
+$answer('answer-choose-option', $chooseOption, 0, 'choose_option:o1');
+$answer('answer-choose-option-refused', $chooseOption, 0, 'choose_option:o9');
+$answer('answer-choose-option-card-type', $chooseCardType, 0, 'choose_option:gear');
+$answer('answer-choose-number', $chooseNumber, 0, 'choose_number:n2');
+$answer('answer-choose-number-decrease', $chooseSigned, 0, 'choose_number:n-1');
+
+// Les pas de l'exécuteur autour des choix : la demande `choose_option` d'un choix, la demande
+// `choose_number` d'un montant, le choix « both » pris (sa condition `is` à sujet décrit lue, 3.20), une
+// option liée reprise.
+$advance('advance-ask-choice-option', $resolving($main, $effect(1, $pyramid), 'effects.0'));
+$advance('advance-ask-choice-number', $resolving($withDie, $effect(1, $jackie), 'effects.0', [
+    ['at' => 'effects.0.modality', 'cards' => [], 'dice' => [], 'seats' => [], 'amount' => null, 'option' => null],
+    ['at' => 'effects.0.target', 'cards' => [], 'dice' => [['owner' => 0, 'shape' => 'd6']], 'seats' => [], 'amount' => null, 'option' => null],
+]));
+$withMinD4 = $main;
+$withMinD4['seats'][0]['zones']['gig'] = [$die('d4', 1)];
+$advance('advance-choice-both', $resolving($withMinD4, $effect(1, $pyramid), 'effects.1'));
+$advance('advance-choice-taken', $resolving($main, $effect(1, $pyramid), 'effects.0', [
+    ['at' => 'effects.0', 'cards' => [], 'dice' => [], 'seats' => [], 'amount' => null, 'option' => 1],
+]));
+
 // Les treize genres d'effet sauté, et ce que `Reached::closed()` ferme.
 foreach (SkippedGenre::cases() as $genre) {
     $out['skipped'][$genre->value] = ParityBodies::json((new SkippedEffect('s0-m05', 'gorilla-arms', $genre))->toArray());

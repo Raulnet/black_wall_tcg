@@ -45,12 +45,7 @@ pub fn role_of(node: &Node, role: &str) -> Option<Target> {
 }
 
 /// `Designated::cards()` : les identités des cartes du rôle, dans l'ordre choisi, rencontré ou écrit.
-pub fn cards<'a>(
-    context: &Resolving<'a>,
-    node: &'a Node,
-    at: &'a str,
-    role: &str,
-) -> Result<Vec<String>, NotPorted> {
+pub fn cards<'a>(context: &Resolving<'a>, node: &'a Node, at: &'a str, role: &str) -> Result<Vec<String>, NotPorted> {
     // 1. choisie — la liaison à `{at}.{role}` (une liaison vide est « rien trouvé », 11.17.4.1).
     if let Some(chosen) = context.bound(&format!("{at}.{role}")) {
         return Ok(chosen.cards.clone());
@@ -100,11 +95,7 @@ pub fn cards<'a>(
 /// montant lit « that card's cost » ou « this Unit's power » de (E8/2.15). `actors` est qui agit dans le
 /// nœud lu : les acteurs de l'instruction pour `cards()` et `Counted`, le seul contrôleur pour le nœud
 /// synthétique d'`IsCondition::ids()` (son `actor` est absent, `Chooser::seats()` rend le contrôleur).
-pub fn referred_by(
-    context: &Resolving,
-    actors: &[i64],
-    target: &Target,
-) -> Result<Vec<String>, NotPorted> {
+pub fn referred_by(context: &Resolving, actors: &[i64], target: &Target) -> Result<Vec<String>, NotPorted> {
     if target.reference.is_none() {
         return Ok(Vec::new());
     }
@@ -112,11 +103,7 @@ pub fn referred_by(
 }
 
 /// `Designated::referred()` : la lecture d'un `ref`, dans l'ordre du `match` du PHP.
-fn referred(
-    context: &Resolving,
-    actors: &[i64],
-    target: &Target,
-) -> Result<Vec<String>, NotPorted> {
+fn referred(context: &Resolving, actors: &[i64], target: &Target) -> Result<Vec<String>, NotPorted> {
     match target.reference {
         Some(Ref::This) => self_cards(context, target),
         Some(Ref::Its) => its(context, target),
@@ -166,11 +153,8 @@ fn given_holder(context: &Resolving) -> Result<Option<Vec<String>>, NotPorted> {
 /// `GivenEffects::given()` : la place du `give` de ces effets à qui les options à `parent` appartiennent —
 /// le nœud lui-même, ou le `give` que suit un choix `instead`.
 fn given(context: &Resolving, parent: &str) -> Result<Option<String>, NotPorted> {
-    let node = paths::at(context.ability, parent).ok_or_else(|| {
-        NotPorted::new(format!(
-            "The place \"{parent}\" names no node of the ability."
-        ))
-    })?;
+    let node = paths::at(context.ability, parent)
+        .ok_or_else(|| NotPorted::new(format!("The place \"{parent}\" names no node of the ability.")))?;
     if paths::given_effects(node) {
         return Ok(Some(parent.to_owned()));
     }

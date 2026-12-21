@@ -36,9 +36,7 @@ impl TargetSpan {
         }
         let count = target.count;
         match target.quantifier {
-            Some(Quantifier::A | Quantifier::Another | Quantifier::OneOf) => {
-                Some(TargetSpan { min: 1, max: Some(1) })
-            }
+            Some(Quantifier::A | Quantifier::Another | Quantifier::OneOf) => Some(TargetSpan { min: 1, max: Some(1) }),
             Some(Quantifier::UpTo) => Some(TargetSpan {
                 min: 0,
                 max: Some(count.unwrap_or(1)),

@@ -37,8 +37,7 @@ pub fn referred_at(quantity: &crate::cards::ast::Quantity) -> Option<&str> {
     let of = quantity.of.as_deref()?;
     let at = of.antecedent.as_ref().map(|antecedent| antecedent.at.as_str())?;
     // E8/2.23.5 : « the Gig's value » — le même Gig, sans `ref`.
-    let named = of.reference == Some(Ref::That)
-        || (of.reference.is_none() && of.quantifier == Some(Quantifier::The));
+    let named = of.reference == Some(Ref::That) || (of.reference.is_none() && of.quantifier == Some(Quantifier::The));
     if !named || of.types.as_deref() != Some([TargetType::Gig].as_slice()) {
         return None;
     }
@@ -138,11 +137,7 @@ pub fn chosen(reading: &Reading, role: &str) -> Result<Option<DieIdentity>, crat
     };
     let bound = reading.bound(&at).or_else(|| {
         let stripped = strip_role_segment(&at);
-        if stripped == at {
-            None
-        } else {
-            reading.bound(&stripped)
-        }
+        if stripped == at { None } else { reading.bound(&stripped) }
     });
     Ok(bound.and_then(|binding| binding.dice.first().cloned()))
 }

@@ -9,8 +9,8 @@
 //! faces du dé choisi) — les cibles, options et nombres sont la fiche 3.20 ([`super::targets`],
 //! [`super::target_rules`], [`super::gig_values`]). `order_replacements` reste la fiche 3.26.
 
-use crate::cards::ast::{ChoiceMode, Verb};
 use crate::cards::CardBook;
+use crate::cards::ast::{ChoiceMode, Verb};
 use crate::referee::NotPorted;
 use crate::request::{
     ActionKind, ActionVerdict, EffectAsk, LegalAction, Offer, PendingRequest, RefusalReading, RequestKind,
@@ -20,7 +20,7 @@ use crate::state::GameState;
 use super::asked::{self, Asked};
 use super::gig_values::adjustment;
 use super::target_rules::TargetRules;
-use super::targets::{AskedNode, Reading, AWAITED, HOLDER, MEASURED};
+use super::targets::{AWAITED, AskedNode, HOLDER, MEASURED, Reading};
 
 /// Une offre servie, avec la lecture de refus de ses règles et la place de sa question.
 pub struct ServedOffer {
@@ -82,11 +82,7 @@ impl RefusalReading for ListedRules {
 /// `LegalActions::effect()` — l'offre d'une demande d'effet ouverte. `Ok(None)` est 10.7 : le PHP lève alors
 /// (« The %s request is open with no legal option: 10.7 asks nothing. »), ce qu'une partie jouée ne rencontre
 /// pas ; ici, un « non porté » défensif.
-pub fn offer(
-    state: &GameState,
-    request: &PendingRequest,
-    book: &CardBook,
-) -> Result<Option<ServedOffer>, NotPorted> {
+pub fn offer(state: &GameState, request: &PendingRequest, book: &CardBook) -> Result<Option<ServedOffer>, NotPorted> {
     match request.kind {
         RequestKind::OrderEffects => order(state, request),
         RequestKind::OptionalEffect => optional(state, request.seat, book),
@@ -170,9 +166,7 @@ pub fn optional_of(
     book: &CardBook,
 ) -> Result<Option<ServedOffer>, NotPorted> {
     let place = asked.place("modality");
-    if asked::node_modality(asked.node) != Some(crate::cards::ast::Modality::May)
-        || asked.bound(&place).is_some()
-    {
+    if asked::node_modality(asked.node) != Some(crate::cards::ast::Modality::May) || asked.bound(&place).is_some() {
         return Err(NotPorted::new(format!(
             "« {} » asks no « may » to answer.",
             asked::node_text(asked.node)
@@ -214,11 +208,7 @@ pub fn optional_of(
 /// `EffectOffer::choose()` (10.31.2) : les pièces du premier rôle de l'instruction qui reste à choisir, dans
 /// l'ordre écrit (10.32) — `actor`, `target`, `object`, puis les rôles implicites `holder`, `measured` et
 /// `trigger.event.actor`. Une offre vide (10.7) ne se demande pas.
-fn choose(
-    state: &GameState,
-    request: &PendingRequest,
-    book: &CardBook,
-) -> Result<Option<ServedOffer>, NotPorted> {
+fn choose(state: &GameState, request: &PendingRequest, book: &CardBook) -> Result<Option<ServedOffer>, NotPorted> {
     let asked = Asked::of(state, book)?.for_seat(request.seat);
     let reading = Reading::of(state, book, &asked)?;
     for role in ["actor", "target", "object", HOLDER, MEASURED, AWAITED] {
@@ -249,8 +239,8 @@ fn choose(
             return Err(asked_to_wrong_seat(request, &seats));
         }
         let ask = asked.ask(place.clone(), "10.31.2", Some(bounded.min), Some(bounded.max));
-        let offer = Offer::new(request.clone(), actions, Some(ask))
-            .map_err(|error| NotPorted::new(error.to_string()))?;
+        let offer =
+            Offer::new(request.clone(), actions, Some(ask)).map_err(|error| NotPorted::new(error.to_string()))?;
         return Ok(Some(ServedOffer {
             offer,
             rules: EffectRules::Targets(rules),
@@ -266,11 +256,7 @@ fn choose(
 
 /// `EffectOffer::option()` (10.31) : une option d'un choix (FAQ A79 : chacune est offerte, valide ou non),
 /// ou un type de carte (« choose a card type » — les quatre types dans l'ordre du PHP, FAQ A176).
-fn option(
-    state: &GameState,
-    request: &PendingRequest,
-    book: &CardBook,
-) -> Result<Option<ServedOffer>, NotPorted> {
+fn option(state: &GameState, request: &PendingRequest, book: &CardBook) -> Result<Option<ServedOffer>, NotPorted> {
     let asked = Asked::of(state, book)?;
     let reading = Reading::of(state, book, &asked)?;
     let turn = state.active_seat.unwrap_or(asked.effect.controller);
@@ -295,8 +281,8 @@ fn option(
             }
             let listed = ListedRules::new(&actions, "10.31");
             let ask = asked.ask(asked.next.to_owned(), "10.31", None, None);
-            let offer = Offer::new(request.clone(), actions, Some(ask))
-                .map_err(|error| NotPorted::new(error.to_string()))?;
+            let offer =
+                Offer::new(request.clone(), actions, Some(ask)).map_err(|error| NotPorted::new(error.to_string()))?;
             Ok(Some(ServedOffer {
                 offer,
                 rules: EffectRules::Listed(listed),
@@ -306,9 +292,9 @@ fn option(
         AskedNode::Instruction(instruction) => {
             let target = reading.role_node("target")?;
             let card_type = instruction.verb == Verb::Choose
-                && target
-                    .as_ref()
-                    .is_some_and(|target| target.types.as_deref() == Some([crate::cards::ast::TargetType::CardType].as_slice()));
+                && target.as_ref().is_some_and(|target| {
+                    target.types.as_deref() == Some([crate::cards::ast::TargetType::CardType].as_slice())
+                });
             if !card_type {
                 // Le PHP lève : la demande est ouverte sur une instruction qui n'offre aucune option.
                 return Err(NotPorted::new(format!(
@@ -334,8 +320,8 @@ fn option(
             let listed = ListedRules::new(&actions, "10.31");
             let place = reading.place("target");
             let ask = asked.ask(place.clone(), "10.31", None, None);
-            let offer = Offer::new(request.clone(), actions, Some(ask))
-                .map_err(|error| NotPorted::new(error.to_string()))?;
+            let offer =
+                Offer::new(request.clone(), actions, Some(ask)).map_err(|error| NotPorted::new(error.to_string()))?;
             Ok(Some(ServedOffer {
                 offer,
                 rules: EffectRules::Listed(listed),
@@ -352,11 +338,7 @@ fn option(
 /// `EffectOffer::number()` (10.31.3, 2.8) : « by up to N », « draw up to N » — un nombre non négatif, signé
 /// pour un ajustement (6.4), et pour un Gig borné par les faces du dé choisi (E8/2.16). `None` quand il ne
 /// reste que 0 (10.7 : pas de choix — un dé à sa borne).
-fn number(
-    state: &GameState,
-    request: &PendingRequest,
-    book: &CardBook,
-) -> Result<Option<ServedOffer>, NotPorted> {
+fn number(state: &GameState, request: &PendingRequest, book: &CardBook) -> Result<Option<ServedOffer>, NotPorted> {
     let asked = Asked::of(state, book)?;
     let reading = Reading::of(state, book, &asked)?;
     let AskedNode::Instruction(instruction) = &reading.node else {
@@ -375,7 +357,9 @@ fn number(
     let mut die: Option<&crate::state::GigDie> = None;
     if matches!(instruction.verb, Verb::Adjust | Verb::Increase | Verb::Decrease) {
         let chosen = super::gig_values::chosen(&reading, "target")?;
-        die = chosen.and_then(|identity| super::gig_values::located(state, &identity)).map(|(_, die)| die);
+        die = chosen
+            .and_then(|identity| super::gig_values::located(state, &identity))
+            .map(|(_, die)| die);
         if die.is_none() {
             // Pas de dé à ajuster : 10.7.
             return Ok(None);
@@ -391,12 +375,7 @@ fn number(
     }
     let actions: Vec<LegalAction> = numbers
         .iter()
-        .map(|n| {
-            LegalAction::new(
-                ActionKind::ChooseNumber,
-                vec![crate::request::designation::number(*n)],
-            )
-        })
+        .map(|n| LegalAction::new(ActionKind::ChooseNumber, vec![crate::request::designation::number(*n)]))
         .collect::<Result<_, _>>()
         .map_err(|error| NotPorted::new(error.to_string()))?;
     let seats = asked::actors(state, asked.effect, asked.node);
@@ -408,8 +387,7 @@ fn number(
     let min = numbers.iter().min().copied().unwrap_or(0);
     let max = numbers.iter().max().copied().unwrap_or(0);
     let ask = asked.ask(place.clone(), "10.31.3", Some(min), Some(max));
-    let offer = Offer::new(request.clone(), actions, Some(ask))
-        .map_err(|error| NotPorted::new(error.to_string()))?;
+    let offer = Offer::new(request.clone(), actions, Some(ask)).map_err(|error| NotPorted::new(error.to_string()))?;
     Ok(Some(ServedOffer {
         offer,
         rules: EffectRules::Listed(listed),
@@ -444,9 +422,7 @@ fn possible(state: &GameState, asked: &Asked, seat: i64, book: &CardBook) -> Res
             // `EffectOffer::all()` : un compte fixe sans quantificateur se fait en entier, tout autre span
             // demande une pièce au moins.
             let all = match reading.role_node(role)? {
-                Some(target) if target.quantifier.is_none() && target.count.is_some() => {
-                    target.count.unwrap_or(1)
-                }
+                Some(target) if target.quantifier.is_none() && target.count.is_some() => target.count.unwrap_or(1),
                 _ => 1,
             };
             if there == 0 || span.max == Some(0) || there < all {

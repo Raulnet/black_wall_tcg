@@ -20,11 +20,11 @@
 //! | le verbe de l'instruction (`Handlers`) | non porté : 3.21 à 3.24 ; un verbe sans gestionnaire lève au PHP, garde défensive ici |
 
 use super::EffectStep;
-use crate::cards::ast::{
-    Ability, CardType, Choice, ChoiceMode, Instruction, Line, LineGenre, Link, Modality, Node, Owner,
-    Quantifier, TargetType, Verb,
-};
 use crate::cards::CardBook;
+use crate::cards::ast::{
+    Ability, CardType, Choice, ChoiceMode, Instruction, Line, LineGenre, Link, Modality, Node, Owner, Quantifier,
+    TargetType, Verb,
+};
 use crate::referee::NotPorted;
 use crate::referee::{ChoiceRevealed, ImposedStep, Revealed, RevealedProgram, StepTaken};
 use crate::request::{PendingRequest, RequestKind};
@@ -196,10 +196,11 @@ fn ahead<'a>(
         return Ok(None);
     }
     // E8/2.23.5 : la pièce que le « instead » nomme est choisie d'abord (FAQ A263, A264).
-    if matches!(node, Node::Instruction(_)) && condition::refers_node(following, &format!("{at}.")) {
-        if let Some(step) = asked(state, resolution, ability, node, at, book, line)? {
-            return Ok(Some(step));
-        }
+    if matches!(node, Node::Instruction(_))
+        && condition::refers_node(following, &format!("{at}."))
+        && let Some(step) = asked(state, resolution, ability, node, at, book, line)?
+    {
+        return Ok(Some(step));
     }
     if !holds(state, resolution, ability, following, at, book, line)? {
         return Ok(None);
@@ -218,10 +219,7 @@ fn ahead<'a>(
             // 10.7, 10.27 : aucune option légale — le « may » est refusé, `next` revient ici.
             let mut done = resolution.done.clone();
             done.push(empty_binding(format!("{then}.modality"), Some(DECLINED)));
-            Ok(Some(next(
-                moved(state, &resolution.effect, at.to_owned(), done),
-                book,
-            )?))
+            Ok(Some(next(moved(state, &resolution.effect, at.to_owned(), done), book)?))
         }
         Some(_) => Ok(Some(StepTaken {
             step: ImposedStep::Effect(EffectStep::AskChoice),
@@ -282,9 +280,7 @@ fn passed(
     line: &Line,
 ) -> Result<Option<&'static str>, NotPorted> {
     let declined = |place: &str| {
-        bound(resolution, &format!("{place}.modality"))
-            .and_then(|binding| binding.option)
-            == Some(DECLINED)
+        bound(resolution, &format!("{place}.modality")).and_then(|binding| binding.option) == Some(DECLINED)
     };
     let before = paths::before(at);
     let mut did = before
@@ -306,8 +302,7 @@ fn passed(
     if let Some(following) = paths::node(ability, &following_at)
         && asked::node_link(following) == Some(Link::Instead)
     {
-        replaced = holds(state, resolution, ability, following, at, book, line)?
-            && !declined(&following_at);
+        replaced = holds(state, resolution, ability, following, at, book, line)? && !declined(&following_at);
     }
 
     if declined(at) {
@@ -395,12 +390,7 @@ fn choice_node(
     if choice.mode == ChoiceMode::Both {
         let mut done = resolution.done.clone();
         done.push(empty_binding(at.to_owned(), None));
-        let state = moved(
-            state,
-            effect,
-            format!("{at}.options.0.effects.0"),
-            done,
-        );
+        let state = moved(state, effect, format!("{at}.options.0.effects.0"), done);
         return Ok(taken(
             state,
             effect,
@@ -488,15 +478,11 @@ fn asked<'a>(
         vec![None]
     };
     for seat in seats {
-        let Some((kind, place)) = unanswered(state, resolution, ability, node, at, seat, book, line)?
-        else {
+        let Some((kind, place)) = unanswered(state, resolution, ability, node, at, seat, book, line)? else {
             continue;
         };
         let asked_seat = seat.unwrap_or_else(|| asked::actors(state, &resolution.effect, node)[0]);
-        let request = PendingRequest {
-            seat: asked_seat,
-            kind,
-        };
+        let request = PendingRequest { seat: asked_seat, kind };
         let asking = with_request(state, request.clone());
         match offer::offer(&asking, &request, book)? {
             None if seat.is_some() => {
@@ -504,10 +490,7 @@ fn asked<'a>(
                 let option = (kind == RequestKind::OptionalEffect).then_some(DECLINED);
                 let mut done = resolution.done.clone();
                 done.push(empty_binding(place, option));
-                return Ok(Some(next(
-                    moved(state, &resolution.effect, at.to_owned(), done),
-                    book,
-                )?));
+                return Ok(Some(next(moved(state, &resolution.effect, at.to_owned(), done), book)?));
             }
             None => {
                 let after = paths::after(at);
@@ -560,9 +543,7 @@ fn unanswered(
     if asked::node_modality(node) == Some(Modality::May) && bound(resolution, &modality).is_none() {
         return Ok(Some((RequestKind::OptionalEffect, modality)));
     }
-    if seat.is_some()
-        && bound(resolution, &modality).and_then(|binding| binding.option) == Some(DECLINED)
-    {
+    if seat.is_some() && bound(resolution, &modality).and_then(|binding| binding.option) == Some(DECLINED) {
         return Ok(None);
     }
     if let Some(role) = unchosen(state, resolution, ability, node, at, seat, book, line)? {
@@ -604,10 +585,11 @@ fn unchosen(
     }
     // `LaterRoles` : le seul gestionnaire qui l'implémente est celui du verbe `play` — pas celui qu'une
     // modalité choisit (`RestrictionHandler`).
-    if !restriction_applies(node) && asked::node_verb(node) == Some(Verb::Play) {
-        if let Some(role) = later(state, resolution, ability, node, at, book, line)? {
-            return Ok(Some(role.to_owned()));
-        }
+    if !restriction_applies(node)
+        && asked::node_verb(node) == Some(Verb::Play)
+        && let Some(role) = later(state, resolution, ability, node, at, book, line)?
+    {
+        return Ok(Some(role.to_owned()));
     }
     Ok(None)
 }
@@ -640,8 +622,7 @@ fn later(
     for id in designated::cards(&context, node, at, "target")? {
         for seat in &state.seats {
             for card in targets::all_cards(seat) {
-                if card.id == id && targets::characteristics(book, &card.card)?.card_type == CardType::Gear
-                {
+                if card.id == id && targets::characteristics(book, &card.card)?.card_type == CardType::Gear {
                     return Ok(Some(HOLDER));
                 }
             }
@@ -772,11 +753,7 @@ fn next_program(instruction: &Instruction) -> bool {
 
 /// `StealHandler::fewer()` : « steal fewer Gigs » — c'est l'acteur qui se choisit.
 fn fewer(instruction: &Instruction) -> bool {
-    instruction
-        .amount
-        .as_ref()
-        .and_then(|amount| amount.fewer)
-        == Some(true)
+    instruction.amount.as_ref().and_then(|amount| amount.fewer) == Some(true)
 }
 
 /// Le nom d'un verbe comme le JSON du CardAst l'écrit (`win_fight`).

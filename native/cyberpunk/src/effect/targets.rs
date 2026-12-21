@@ -18,8 +18,7 @@
 //! (`holder`, `measured`, `trigger.event.actor`) que `Asked::role()` synthétise.
 
 use crate::cards::ast::{
-    Allegiance, Instruction, Line, Node, Owner, Property, Quantifier, Ref, State, Target, TargetType, Verb,
-    Zone,
+    Allegiance, Instruction, Line, Node, Owner, Property, Quantifier, Ref, State, Target, TargetType, Verb, Zone,
 };
 use crate::cards::{CardBook, Characteristics};
 use crate::pay::Payment;
@@ -47,7 +46,7 @@ pub enum AskedNode<'a> {
     Instruction(&'a Instruction),
     Choice(&'a crate::cards::ast::Choice),
     Delayed(&'a crate::cards::ast::Delayed),
-    Counted { text: String, target: Target },
+    Counted { text: String, target: Box<Target> },
 }
 
 /// Le contexte de lecture des cibles — l'`Asked` du PHP augmenté de l'état et du livre, que
@@ -118,7 +117,7 @@ impl<'a> Reading<'a> {
             next,
             node: AskedNode::Counted {
                 text: text.to_owned(),
-                target,
+                target: Box::new(target),
             },
             done,
             received: &effect.bound,
@@ -186,35 +185,35 @@ impl<'a> Reading<'a> {
         };
         let mut node = match &self.node {
             // Le nœud synthétique de `Counting` : seule sa cible décrite se lit, au rôle `target`.
-            AskedNode::Counted { target, .. } if role == "target" => Some(target.clone()),
+            AskedNode::Counted { target, .. } if role == "target" => Some(target.as_ref().clone()),
             _ => match role {
                 "actor" => instruction.and_then(|i| i.actor.clone()),
                 "target" => instruction.and_then(|i| i.target.clone()),
                 "object" => instruction.and_then(|i| i.object.clone()),
                 "forEach" => instruction.and_then(|i| i.for_each.clone()),
-            HOLDER => {
-                let Some(instruction) = instruction else {
-                    return Ok(None);
-                };
-                if instruction.verb != Verb::Play {
-                    return Ok(None);
+                HOLDER => {
+                    let Some(instruction) = instruction else {
+                        return Ok(None);
+                    };
+                    if instruction.verb != Verb::Play {
+                        return Ok(None);
+                    }
+                    // `Asked::holds()` : l'`object` de l'instruction suivante quand elle étroit « Equip it only
+                    // to … » (`EquipHandler::narrows`), sinon la forme que la règle écrit (4.10.1).
+                    let following = paths::node(self.ability, &paths::after(self.next));
+                    let narrowed = match following {
+                        Some(Node::Instruction(next)) if equip_narrows(next) => next.object.clone(),
+                        _ => None,
+                    };
+                    Some(narrowed.unwrap_or_else(holds_form))
                 }
-                // `Asked::holds()` : l'`object` de l'instruction suivante quand elle étroit « Equip it only
-                // to … » (`EquipHandler::narrows`), sinon la forme que la règle écrit (4.10.1).
-                let following = paths::node(self.ability, &paths::after(self.next));
-                let narrowed = match following {
-                    Some(Node::Instruction(next)) if equip_narrows(next) => next.object.clone(),
+                MEASURED => instruction.and_then(measured_form).cloned(),
+                AWAITED => match &self.node {
+                    AskedNode::Delayed(delayed) => awaited_form(delayed),
                     _ => None,
-                };
-                Some(narrowed.unwrap_or_else(holds_form))
-            }
-            MEASURED => instruction.and_then(measured_form).cloned(),
-            AWAITED => match &self.node {
-                AskedNode::Delayed(delayed) => awaited_form(delayed),
+                },
                 _ => None,
             },
-            _ => None,
-        },
         };
         // E8/2.23.3, 11.5.1 : « it also steals a Gig » — la cible d'un `steal` sans allégeance est rivale,
         // par la règle.
@@ -236,12 +235,7 @@ impl<'a> Reading<'a> {
         let for_each = self.role_node("forEach")?;
         let counts = match &self.node {
             AskedNode::Instruction(instruction) => {
-                instruction.power.is_some()
-                    || instruction
-                        .amount
-                        .as_ref()
-                        .and_then(|amount| amount.value)
-                        .is_some()
+                instruction.power.is_some() || instruction.amount.as_ref().and_then(|amount| amount.value).is_some()
             }
             _ => false,
         };
@@ -276,8 +270,8 @@ impl<'a> Reading<'a> {
             .map_err(NotPorted::new)?;
         let mut kept = Vec::new();
         for id in &inner.designations {
-            let card = find_card(self.state, id)
-                .ok_or_else(|| NotPorted::new(format!("{id} is a candidate of no seat.")))?;
+            let card =
+                find_card(self.state, id).ok_or_else(|| NotPorted::new(format!("{id} is a candidate of no seat.")))?;
             let read = characteristics(self.book, &card.card)?;
             // `PayableTargets::cost()` : un coût `null` ne se paie pas (3.11.2.1), `PHP_INT_MAX` en PHP.
             let cost = match read.cost {
@@ -568,10 +562,7 @@ pub(crate) fn measured_form(instruction: &Instruction) -> Option<&Target> {
         .as_ref()
         .and_then(|amount| amount.equal_to.as_ref())
         .and_then(|quantity| quantity.of.as_deref())
-        .filter(|of| {
-            of.types.as_deref() == Some([TargetType::Gig].as_slice())
-                && of.quantifier == Some(Quantifier::A)
-        })
+        .filter(|of| of.types.as_deref() == Some([TargetType::Gig].as_slice()) && of.quantifier == Some(Quantifier::A))
 }
 
 /// Une pièce qu'une cible peut désigner, là où elle gist — une carte ou un dé, le siège dont la zone la
@@ -713,11 +704,7 @@ pub fn located<'a>(state: &'a GameState, id: &str) -> Option<Piece<'a>> {
 
 /// La première carte de cet id, tous sièges et toutes zones.
 pub fn find_card<'a>(state: &'a GameState, id: &str) -> Option<&'a CardInstance> {
-    state
-        .seats
-        .iter()
-        .flat_map(all_cards)
-        .find(|card| card.id == id)
+    state.seats.iter().flat_map(all_cards).find(|card| card.id == id)
 }
 
 /// `SeatState::allCards()` : chaque carte du siège, dés exclus.
@@ -980,7 +967,10 @@ fn filters_hold(reading: &Reading, role: &str, target: &Target, piece: &Piece) -
             Some(quantity) => reference_values(reading, quantity)?,
             None => Some(Vec::new()),
         };
-        let readable = matches!(filter.property, Some(Property::Cost | Property::Power | Property::Value));
+        let readable = matches!(
+            filter.property,
+            Some(Property::Cost | Property::Power | Property::Value)
+        );
         if !readable || among.is_none() {
             return Err(reading.unread(role, &format!("the filter « {} »", filter.text)));
         }
@@ -1055,12 +1045,7 @@ fn against(
 
 /// `PieceFilter::compares()` : la comparaison d'une valeur à un nombre — une comparaison que le port ne lit
 /// pas lève `UnreadTarget` en PHP.
-fn compares(
-    reading: &Reading,
-    role: &str,
-    value: i64,
-    filter: &crate::cards::ast::Filter,
-) -> Result<bool, NotPorted> {
+fn compares(reading: &Reading, role: &str, value: i64, filter: &crate::cards::ast::Filter) -> Result<bool, NotPorted> {
     use crate::cards::ast::Comparison;
     let than = filter.value.unwrap_or(0);
     match filter.comparison {
@@ -1156,9 +1141,7 @@ pub(crate) fn power_guard(state: &GameState, seat: i64, zone: ZoneKind, card: &C
                     continue;
                 }
                 let self_readers = &readers.power_self;
-                if self_readers.during_your_turn.contains(&reader.card)
-                    && one.seat == crate::turn::active(state)
-                {
+                if self_readers.during_your_turn.contains(&reader.card) && one.seat == crate::turn::active(state) {
                     return Err(NotPorted::new(format!(
                         "la ligne persistante de power de `{}` pendant son tour (`PersistentPower::modifiers()`, fiche 3.25)",
                         reader.card
@@ -1282,9 +1265,7 @@ fn same(reading: &Reading, role: &str, piece: &Piece) -> Result<bool, NotPorted>
 fn turnable(reading: &Reading, role: &str, target: &Target, piece: &Piece) -> bool {
     let to = match reading.verb() {
         Some(Verb::Ready) => Some(crate::state::Readiness::Ready),
-        Some(Verb::Spend) if target.allegiance != Some(Allegiance::Rival) => {
-            Some(crate::state::Readiness::Spent)
-        }
+        Some(Verb::Spend) if target.allegiance != Some(Allegiance::Rival) => Some(crate::state::Readiness::Spent),
         _ => None,
     };
     let Some(to) = to else {
@@ -1302,10 +1283,7 @@ fn turnable(reading: &Reading, role: &str, target: &Target, piece: &Piece) -> bo
 /// `Reference::values()` : les nombres qu'une référence représente — les valeurs des Gigs d'un côté, les
 /// powers courantes des Units d'un côté, le coût de la carte écartée par le `discard` le plus proche.
 /// `Ok(None)` pour une forme non lue (le PHP lève alors `UnreadTarget`).
-fn reference_values(
-    reading: &Reading,
-    quantity: &crate::cards::ast::Quantity,
-) -> Result<Option<Vec<i64>>, NotPorted> {
+fn reference_values(reading: &Reading, quantity: &crate::cards::ast::Quantity) -> Result<Option<Vec<i64>>, NotPorted> {
     if let Some(of) = gig_values::reference_of(quantity) {
         return Ok(Some(gig_values::values_of(
             reading.state,

@@ -28,10 +28,7 @@ fn referee(state: &engine_cyberpunk::state::GameState) -> Referee {
 }
 
 /// Les cas que le socle ne porte pas encore, et la fiche qui les portera — le « non porté » doit la nommer.
-const NOT_SERVED: &[(&str, &str)] = &[
-    ("verb-draw", "3.21"),
-    ("passed-instead-condition", "3.21"),
-];
+const NOT_SERVED: &[(&str, &str)] = &[("verb-draw", "3.21"), ("passed-instead-condition", "3.21")];
 
 #[test]
 fn les_pas_du_socle_sont_ceux_du_php() {
@@ -67,11 +64,11 @@ fn les_pas_du_socle_sont_ceux_du_php() {
             Err(other) => panic!("{name} : {other}"),
         }
     }
-    // Seize cas écrits à la main : quatorze pas servis comparés à l'octet — dont `open-effect-head-condition`,
-    // la condition de tête lue depuis la 3.19, et `ask-choice-targets`, le `choose_targets` servi depuis la
+    // Vingt cas écrits à la main : dix-huit pas servis comparés à l'octet — dont `open-effect-head-condition`,
+    // la condition de tête lue depuis la 3.19, `ask-choice-targets` et les pas des choix servis depuis la
     // 3.20 —, deux non_portés nommés.
-    assert_eq!((served, not_served), (14, 2));
-    assert_eq!(cases.len(), 16);
+    assert_eq!((served, not_served), (18, 2));
+    assert_eq!(cases.len(), 20);
 }
 
 #[test]
@@ -89,7 +86,7 @@ fn les_offres_du_socle_sont_celles_du_php() {
         assert_eq!(format!("{{\"offer\":{}}}", offer.write()), expected, "{name}");
         served += 1;
     }
-    assert_eq!(served, 3);
+    assert_eq!(served, 9);
 }
 
 #[test]
@@ -118,10 +115,12 @@ fn les_reponses_du_socle_sont_celles_du_php() {
             }
         }
     }
-    // Huit cas : cinq réponses acceptées comparées à l'octet — `decline_effect` simple, d'un « may … instead »
-    // demandé avant et d'un « each player … may » (sa place `.by.{seat}`), que le harnais ne rencontre jamais
-    // servie —, trois refus épinglés à leur règle et leur raison.
-    assert_eq!((served, refused), (5, 3));
+    // Dix-sept cas : onze réponses acceptées comparées à l'octet — `decline_effect` simple, d'un « may …
+    // instead » demandé avant et d'un « each player … may » (sa place `.by.{seat}`), que le harnais ne
+    // rencontre jamais servie, et depuis la 3.20 les choix (`choose_targets`, `choose_no_target` — zéro
+    // occurrence au harnais, l'aveu nommé couvert —, `choose_option`, `choose_number` signé compris) —, six
+    // refus épinglés à leur règle et leur raison.
+    assert_eq!((served, refused), (11, 6));
 }
 
 #[test]

@@ -451,9 +451,7 @@ fn number(
             let die = context.bound(at).and_then(|binding| binding.dice.first());
             match die {
                 None => Ok(None),
-                Some(identity) => {
-                    Ok(gig_values::located(context.state, identity).map(|(_, die)| die.value))
-                }
+                Some(identity) => Ok(gig_values::located(context.state, identity).map(|(_, die)| die.value)),
             }
         }
         Some(Side::Discards) => Ok(Some(discards(context)?)),
