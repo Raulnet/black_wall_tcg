@@ -9,12 +9,15 @@
  *       > native/cyberpunk/tests/effects-vector.json
  *
  * Les cas servis comparent les octets : la file (`ask_effect_order`, `open_effect`), l'exécuteur (`ask_choice`,
- * `resolve_instruction` passée over, `finish_effect`, `resume_main_phase`, `resume_react_step`), les offres
- * (`order_effects`, `optional_effect`) et les réponses (`resolve_effect`, `apply_effect`, `decline_effect` — cette
- * dernière n'a ZERO occurrence comparée au harnais : c'est l'aveu nommé que ce vecteur couvre), refus compris. Les
- * cas que le socle ne porte pas encore épinglent ce que le PHP rend, et le test Rust assert le « non porté » qui
- * nomme la fiche (3.19, 3.20, 3.21). Les treize genres d'effet sauté et `Reached::closed()` y sont aussi. Aucun
- * fichier de `Game/` n'est modifié.
+ * `resolve_instruction` passée over — causes `if_you_do`, `otherwise` et `declined` —, `finish_effect` dont la
+ * mémoire d'un Program (`Held::remembered`), `resume_main_phase`, `resume_react_step`), les offres
+ * (`order_effects`, `optional_effect` dont le « each player … may » et sa place `.by.{seat}`) et les réponses
+ * (`resolve_effect`, `apply_effect`, `decline_effect` — simple, d'un « may … instead » demandé avant, d'un
+ * « each player … may » ; `decline_effect` n'a ZERO occurrence comparée au harnais : c'est l'aveu nommé que ce
+ * vecteur couvre), refus compris. Les cas que le socle ne porte pas encore épinglent ce que le PHP rend, et le
+ * test Rust assert le « non porté » qui nomme la fiche (3.19 — dont l'instruction suivie d'un « instead », dont
+ * la condition se lit —, 3.20, 3.21). Les treize genres d'effet sauté et `Reached::closed()` y sont aussi.
+ * Aucun fichier de `Game/` n'est modifié.
  */
 
 declare(strict_types=1);
@@ -63,6 +66,13 @@ $resolving = static fn (array $state, array $effect, string $next, array $done =
 $sombrero = $source('s0-m90', 'el-sombrero-n-la-venganza-lenta');
 $dumdum = $source('s0-m91', 'dum-dum-maelstrom-triggerman');
 $delamain = $source('s0-m92', 'delamain-cab');
+// Un Program tenu par ses effets : sa source est dans aucune zone (4.14.2, Held) — seat et zone null.
+$held = static fn (string $id, string $card): array => [
+    'id' => $id, 'card' => $card, 'owner' => 0, 'seat' => null, 'zone' => null, 'faceUp' => true, 'power' => null,
+];
+$heist = $held('s0-m94', 'the-heist');
+$memories = $held('s0-m93', 'shattered-memories');
+$lucyna = $source('s0-m95', 'lucyna-kushinada-fresh-beginnings');
 
 // Deux effets en attente du siège 0, puis l'ordre demandé.
 $two = $with($main, ['sequence' => 2, 'pending' => [$effect(1, $sombrero), $effect(2, $sombrero)]]);
@@ -79,6 +89,43 @@ $payable['seats'][0]['zones']['eddies'] = [
 ];
 $asked = $payable;
 $asked['request'] = ['seat' => 0, 'kind' => 'optional_effect'];
+
+// Le « may … instead » de the-heist (« you may play it for free instead », effects.2) demandé AVANT
+// l'instruction qu'il remplace (Executor::ahead) : next sur le nœud « instead », la demande optional_effect
+// ouverte — l'état que le PHP produit, que l'exécuteur Rust ne produit pas (sa branche ahead est 3.19/3.20).
+$heistAsked = $resolving($main, $effect(1, $heist), 'effects.2');
+$heistAsked['request'] = ['seat' => 0, 'kind' => 'optional_effect'];
+// Le « each player … may » de shattered-memories (« may draw 5 », effects.1, acteur each/player) : la demande
+// optional_effect ouverte, dont la place de réponse porte le .by.{seat} (Asked::placeOf, E8/2.23.1).
+$memoriesAsked = $resolving($main, $effect(1, $memories), 'effects.1');
+$memoriesAsked['request'] = ['seat' => 0, 'kind' => 'optional_effect'];
+// Une instruction passée `declined` : le « may … instead » de the-heist refusé — sa liaison DECLINED à
+// effects.2.modality (EffectAnswers::DECLINED) —, l'instruction remplacée (effects.1) déjà faite ; next est
+// revenu sur le nœud « instead », que l'exécuteur passe over de la cause `declined`.
+$passedDeclined = $resolving($main, $effect(1, $heist), 'effects.2', [
+    ['at' => 'effects.1', 'cards' => ['s0-m19'], 'dice' => [], 'seats' => [], 'amount' => null, 'option' => null],
+    ['at' => 'effects.2.modality', 'cards' => [], 'dice' => [], 'seats' => [], 'amount' => null, 'option' => 0],
+]);
+// L'instruction suivie d'un « instead » dont la condition se lit (lucyna, « draw 2 instead ») : le PHP la
+// lit, le socle la rend « non porté » en nommant la fiche 3.19 — tous les nœuds `instead` du corpus en
+// portent une.
+$passedInstead = $resolving($main, $effect(1, $lucyna), 'effects.0');
+// La mémoire d'un Program (Held::remembered) : la ligne 0 de shattered-memories finit (next après sa
+// dernière instruction), ce qu'elle a lié (le discard à effects.0) est donné à la ligne 1 en attente de la
+// MÊME carte tenue, chaque place préfixée par sa ligne (`lines.0.effects.0`) ; le Program reste tenu par
+// l'effet en attente — aucun `program` rendu.
+$remembered = $with($main, [
+    'sequence' => 2,
+    'pending' => [$effect(2, $memories, 1)],
+    'resolving' => [
+        'effect' => $effect(1, $memories),
+        'next' => 'effects.2',
+        'done' => [
+            ['at' => 'effects.0', 'cards' => ['s0-m01', 's0-m04', 's0-m09', 's0-m19', 's0-m34', 's0-m37'], 'dice' => [], 'seats' => [], 'amount' => null, 'option' => null],
+        ],
+    ],
+    'resolver' => 0,
+]);
 
 $out = ['advance' => [], 'offer' => [], 'answer' => [], 'skipped' => [], 'reached' => []];
 
@@ -127,6 +174,9 @@ $advance('verb-draw', $resolving($main, $effect(1, $dumdum), 'effects.1', [
 ]));
 $advance('finish-effect', $resolving($main, $effect(1, $sombrero), 'effects.2'));
 $advance('finish-program-held', json_decode((string) file_get_contents(__DIR__ . '/states/delayed-trigger.json'), true, 512, JSON_THROW_ON_ERROR));
+$advance('finish-program-remembered', $remembered);
+$advance('passed-declined', $passedDeclined);
+$advance('passed-instead-condition', $passedInstead);
 $advance('resume-main-phase', $main);
 $react = $main;
 $react['attack'] = ['attacker' => 's0-m90', 'target' => 's1-m90', 'step' => 'react', 'chosen' => []];
@@ -135,12 +185,15 @@ $advance('resume-react-step', $react);
 // Les offres.
 $offer('offer-order-effects', $order);
 $offer('offer-optional', $asked);
+$offer('offer-optional-each-player', $memoriesAsked);
 
 // Les réponses.
 $answer('answer-resolve-effect', $order, 0, 'resolve_effect:e2');
 $answer('answer-resolve-effect-refused', $order, 0, 'resolve_effect:e99');
 $answer('answer-apply-effect', $asked, 0, 'apply_effect');
 $answer('answer-decline-effect', $asked, 0, 'decline_effect');
+$answer('answer-decline-effect-instead', $heistAsked, 0, 'decline_effect');
+$answer('answer-decline-effect-each-player', $memoriesAsked, 0, 'decline_effect');
 $answer('answer-decline-effect-refused-seat', $asked, 1, 'decline_effect');
 $answer('answer-apply-effect-refused-action', $asked, 0, 'decline_effect:x');
 

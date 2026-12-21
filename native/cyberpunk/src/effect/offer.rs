@@ -81,7 +81,7 @@ pub fn offer(state: &GameState, request: &PendingRequest, book: &CardBook) -> Re
 }
 
 /// `EffectOffer::order()` (10.12) : quel effet en attente le siège résout ensuite — demandé seulement quand il en a
-/// plusieurs, dans leur ordre d'arrivée. Luke de l'état seul.
+/// plusieurs, dans leur ordre d'arrivée. Lue de l'état seul.
 fn order(state: &GameState, request: &PendingRequest) -> Result<Option<ServedOffer>, NotPorted> {
     if state.effects.resolving.is_some() {
         return Err(NotPorted::new(

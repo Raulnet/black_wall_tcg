@@ -147,8 +147,9 @@ pub fn open(state: &GameState, effect: &EffectInstance, book: &CardBook) -> Resu
     ))
 }
 
-/// `EffectQueue::condition()` : la condition lue à l'ouverture — la condition de tête de la ligne, ou, pour un effet
-/// qu'un déclencheur créé apporte, la sienne quand elle se lit à sa résolution (`checkedAt: resolution`, ADR 0544).
+/// `EffectQueue::condition()` : la condition lue à l'ouverture — la condition de tête de la ligne (10.16.1.1) ;
+/// pour un effet qu'un déclencheur créé apporte (son `node`), la sienne, SAUF une déjà lue à la création du
+/// déclencheur (`checkedAt: resolution`, ADR 0544), qui renvoie à la condition de tête — comme le PHP.
 /// `None` quand aucune ne se lit : l'ouverture ne bouge alors pas `next`.
 fn head_condition<'a>(
     ability: &'a crate::cards::ast::Ability,

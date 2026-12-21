@@ -190,19 +190,16 @@ fn passed(
     if asked::node_link(node) == Some(crate::cards::ast::Link::Otherwise) && did {
         return Ok(Some("otherwise"));
     }
-    // L'instruction suivie d'un « instead » dont la condition tient — la lire est la fiche 3.19.
+    // L'instruction suivie d'un « instead » : les neuf nœuds `instead` du corpus portent une condition — la
+    // lire est la fiche 3.19, et le PHP lit cette condition AVANT de savoir si le « instead » a été refusé
+    // (`holds()` premier dans son `&&`). La cause « instead » n'est donc servie nulle part à ce palier.
     let following_at = paths::after(at);
     if let Some(following) = paths::node(ability, &following_at)
         && asked::node_link(following) == Some(crate::cards::ast::Link::Instead)
     {
-        if asked::node_condition(following).is_some() {
-            return Err(NotPorted::new(
-                "la condition de l'instruction « instead » qui suit (fiche 3.19)".to_owned(),
-            ));
-        }
-        if !declined(&following_at) {
-            return Ok(Some("instead"));
-        }
+        return Err(NotPorted::new(
+            "la condition de l'instruction « instead » qui suit (fiche 3.19)".to_owned(),
+        ));
     }
     // Sa propre condition, lue maintenant (10.3.3) — la lire est la fiche 3.19.
     if asked::node_condition(node).is_some() {

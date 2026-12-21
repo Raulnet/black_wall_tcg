@@ -1,11 +1,14 @@
 //! Le socle des effets (cyberpunk E11/3.18) comparé à l'octet au vecteur écrit par le moteur PHP
 //! (`tests/effects-vector.json`, script du même nom) : les pas de la file et de l'exécuteur, les offres
-//! `order_effects` et `optional_effect`, les réponses `resolve_effect`, `apply_effect` et `decline_effect` — cette
-//! dernière n'a ZERO occurrence comparée au harnais de parité : c'est l'aveu nommé que ce vecteur couvre —, les
-//! refus du PHP avec leur règle et leur raison, les treize genres d'effet sauté et `Reached::closed()`.
+//! `order_effects` et `optional_effect` (dont le « each player … may » et sa place `.by.{seat}`), les réponses
+//! `resolve_effect`, `apply_effect` et `decline_effect` — simple, d'un « may … instead » demandé avant, d'un
+//! « each player … may » ; `decline_effect` n'a ZERO occurrence comparée au harnais de parité : c'est l'aveu
+//! nommé que ce vecteur couvre —, les refus du PHP avec leur règle et leur raison, la mémoire d'un Program
+//! (`Held::remembered`), les treize genres d'effet sauté et `Reached::closed()`.
 //!
 //! Les cas que le socle ne porte pas encore y épinglent ce que le PHP rend : le test assert le « non porté » qui
-//! nomme la fiche qui les portera (conditions 3.19, cibles 3.20, verbes 3.21 à 3.24), et leur compte.
+//! nomme la fiche qui les portera (conditions 3.19 — dont l'instruction suivie d'un « instead » —, cibles 3.20,
+//! verbes 3.21 à 3.24), et leur compte.
 
 use engine_cyberpunk::chance::Chance;
 use engine_cyberpunk::referee::{Referee, Unserved};
@@ -27,6 +30,7 @@ const NOT_SERVED: &[(&str, &str)] = &[
     ("open-effect-head-condition", "3.19"),
     ("ask-choice-targets", "3.20"),
     ("verb-draw", "3.21"),
+    ("passed-instead-condition", "3.19"),
 ];
 
 #[test]
@@ -63,9 +67,9 @@ fn les_pas_du_socle_sont_ceux_du_php() {
             Err(other) => panic!("{name} : {other}"),
         }
     }
-    // Treize cas écrits à la main : dix pas servis comparés à l'octet, trois non_portés nommés.
-    assert_eq!((served, not_served), (10, 3));
-    assert_eq!(cases.len(), 13);
+    // Seize cas écrits à la main : douze pas servis comparés à l'octet, quatre non_portés nommés.
+    assert_eq!((served, not_served), (12, 4));
+    assert_eq!(cases.len(), 16);
 }
 
 #[test]
@@ -83,7 +87,7 @@ fn les_offres_du_socle_sont_celles_du_php() {
         assert_eq!(format!("{{\"offer\":{}}}", offer.write()), expected, "{name}");
         served += 1;
     }
-    assert_eq!(served, 2);
+    assert_eq!(served, 3);
 }
 
 #[test]
@@ -112,9 +116,10 @@ fn les_reponses_du_socle_sont_celles_du_php() {
             }
         }
     }
-    // Six cas : trois réponses acceptées comparées à l'octet — `decline_effect` comprise, que le harnais ne
-    // rencontre jamais servie —, trois refus épinglés à leur règle et leur raison.
-    assert_eq!((served, refused), (3, 3));
+    // Huit cas : cinq réponses acceptées comparées à l'octet — `decline_effect` simple, d'un « may … instead »
+    // demandé avant et d'un « each player … may » (sa place `.by.{seat}`), que le harnais ne rencontre jamais
+    // servie —, trois refus épinglés à leur règle et leur raison.
+    assert_eq!((served, refused), (5, 3));
 }
 
 #[test]
