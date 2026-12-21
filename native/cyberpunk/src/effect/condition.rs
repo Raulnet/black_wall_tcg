@@ -16,10 +16,10 @@
 //! | `empty` | `zone: fixer_area` | une autre forme (le PHP ne la lit pas) |
 //! | `control_more` | `subject.players: [rival]`, `than.ref: you`, `object.types: [gig]`, `margin` ou `comparison: gt` | une autre forme (le PHP ne la lit pas) |
 //! | `becomes` | l'antécédent `effects.N.target`, l'objet `gig` `min` ou `max` | une autre forme (le PHP ne la lit pas) |
-//! | `compare` | `street_cred` de `you` et de `rival` (dont `difference`), `even`/`odd`, le coût du `discard` précédent, le compte des `discard`, la power de `this` | `holder`, `referred`, `gig`, le côté droit `gigs` (3.20 : `Designated`, `GigValues`) |
+//! | `compare` | `street_cred` de `you` et de `rival` (dont `difference`), `even`/`odd`, le coût du `discard` précédent, le compte des `discard`, la power de `this` | `holder`, `referred`, `gig`, le côté droit `gigs` (3.20 : `Designated`, `GigValues`) ; la power courante de `this` sous un lecteur persistant de power ou un combat retenu sur une marque (3.25, 3.26 — la garde de `turn/fight.rs`, review 3.19) |
 //! | `is` | le sujet nommé `this` (sans `designates`), les formes `dice` (« it's a d20 ») et `ref: chosen` | sujet décrit (`Counting`), antécédent (`Designated::referredBy`), `designates: equipped_card` (`Designated::holder`) — 3.20 |
 //! | `control` | le filtre `comparison: different` (« Gigs with different values ») | `value_pair` (`GigValues::pairs`), les objets comptés (`Counting`) — 3.20 |
-//! | `event` | `since: resolution`, « within this effect » (verbes `DONE`), `this_turn` sur une ligne sans porteur | `this_turn` sur une ligne à porteur (`Designated::holder`) — 3.20 ; la lecture de forme `EventMatch` est la 3.29 |
+//! | `event` | `since: resolution`, « within this effect » (verbes `DONE`), `this_turn` (sur une ligne à porteur, seulement quand `this` nomme l'acteur ou la cible — le PHP calcule le porteur sans s'en servir sinon, review 3.19) | `this_turn` sur une ligne à porteur quand `this` la nomme (`Designated::holder`) — 3.20 ; la lecture de forme `EventMatch` est la 3.29 |
 //! | `has` | le sujet `this` (sans `designates`), un mot-clef de `Handlers::KEYWORDS` | sujet à antécédent ou `designates` (3.20) |
 //! | `named` | le sujet `this` (sans `designates`) | sujet à antécédent ou `designates` (3.20) |
 //! | `all` / `any` | la jointure, chaque membre par son gestionnaire, dans l'ordre et avec le court-circuit du PHP | un membre « non porté » propage son « non porté » |
@@ -419,7 +419,7 @@ fn number(context: &Resolving, side: Option<Side>) -> Result<Option<i64>, NotPor
         Some(Side::Gig) => Err(NotPorted::new(
             "la valeur du dé qu'un antécédent nomme pour un « compare » (GigValues::located, fiche 3.20)".to_owned(),
         )),
-        Some(Side::Discards) => Ok(Some(discards(context))),
+        Some(Side::Discards) => Ok(Some(discards(context)?)),
         Some(Side::Holder) => Err(NotPorted::new(
             "le porteur d'un Gear pour un « compare » (Designated::holder, fiche 3.20)".to_owned(),
         )),
@@ -433,11 +433,106 @@ fn number(context: &Resolving, side: Option<Side>) -> Result<Option<i64>, NotPor
                 // 10.10.1, 11.23.3 : la power qu'elle avait quand elle y était encore (`EffectSource::$power`).
                 return Ok(source.power);
             }
+            // `CurrentPower::of()` lit aussi les lecteurs persistants de power et le combat retenu sur une marque
+            // de défaite (`Attack::fought()`) : la même garde que `turn/fight.rs` et `turn/steal.rs` posent à leurs
+            // lectures (review 3.19, remarque 1).
+            power_readers(context)?;
             crate::turn::power::of(context.state, &source.id).map(Some)
         }
         // `you` — et tout côté que `number()` ne distingue pas : le Street Cred du contrôleur.
         _ => Ok(street_cred(context.state, context.controller())),
     }
+}
+
+/// Les lecteurs que `CurrentPower::of()` lirait et que ce port ne lit pas — la même garde que
+/// `turn/fight.rs` (`persistent_readers`) et `turn/steal.rs` (`persistent_power_readers`) posent à leurs
+/// lectures, posée ici pour la power de `this` lue par un « compare » (review 3.19, remarque 1) :
+///
+/// - le combat retenu sur la marque de défaite de la source, que `Attack::fought()` lirait quand l'état n'a
+///   plus d'attaque (ADR 0880 : un perdant en attente garde son combat) et que `power::of` ne lit pas — il ne
+///   changerait le verdict que par un modificateur `while_attacking` / `while_fighting` ou une ligne
+///   persistante « while fighting » (fiche 3.26) ;
+/// - une ligne persistante de power qui pourrait couvrir la source (`PersistentPower::modifiers()`) : une
+///   classe face visible du siège de la source, la source au terrain — `covers()` lit le terrain du
+///   contrôleur, les tags et la condition de la ligne se lisant en 3.25 —, ou la ligne « this » de la source
+///   elle-même, face visible (fiche 3.25).
+fn power_readers(context: &Resolving) -> Result<(), NotPorted> {
+    let source = &context.effect.source;
+    let state = context.state;
+    // `Attack::fought()` : l'attaque en cours d'abord, sinon le combat retenu sur la marque du perdant.
+    if state.attack.is_none()
+        && state
+            .effects
+            .replaced
+            .iter()
+            .any(|mark| mark.fight.is_some() && mark.cards.iter().any(|id| id == &source.id))
+    {
+        return Err(NotPorted::new(format!(
+            "le combat retenu sur la marque de défaite de `{}` (`Attack::fought()`, fiche 3.26)",
+            source.id
+        )));
+    }
+    let readers = &*crate::turn::heard::FIGHT_PERSISTENT_READERS;
+    for seat in &state.seats {
+        for area in [&seat.zones.field, &seat.zones.legends] {
+            for card in area {
+                // `PersistentPower::covers()` sur une classe : le terrain du contrôleur de la ligne — les tags
+                // et la condition de la ligne se lisent en 3.25, la garde refuse dès qu'elle pourrait couvrir.
+                if card.face_up
+                    && readers.power_class.contains(&card.card)
+                    && source.seat == Some(seat.seat)
+                    && source.zone == Some(ZoneKind::Field)
+                {
+                    return Err(NotPorted::new(format!(
+                        "la ligne persistante de power de `{}`, une classe qui pourrait couvrir la source (`PersistentPower::modifiers()`, fiche 3.25)",
+                        card.card
+                    )));
+                }
+                if card.id != source.id || !card.face_up {
+                    continue;
+                }
+                let self_readers = &readers.power_self;
+                if self_readers.during_your_turn.contains(&card.card) && seat.seat == crate::turn::active(state) {
+                    return Err(NotPorted::new(format!(
+                        "la ligne persistante de power de `{}` pendant son tour (`PersistentPower::modifiers()`, fiche 3.25)",
+                        card.card
+                    )));
+                }
+                if self_readers.other.contains(&card.card) {
+                    return Err(NotPorted::new(format!(
+                        "la ligne persistante de power de `{}` (`PersistentPower::modifiers()`, fiche 3.25)",
+                        card.card
+                    )));
+                }
+                if self_readers.while_fighting_legend.contains(&card.card)
+                    && let Some(attack) = &state.attack
+                    && attack.step == crate::state::AttackStep::Fight
+                {
+                    // `PersistentPower::applies()` : au pas `fight`, l'adversaire une Legend IMPRIMÉE
+                    // (`PersistentPower::legend()` lit le type, pas `isUnitIn`). Le combat retenu sur une
+                    // marque est couvert par la garde 3.26 ci-dessus.
+                    let opponent = if attack.attacker == card.id {
+                        attack.target.as_deref()
+                    } else {
+                        Some(attack.attacker.as_str())
+                    };
+                    let legend = match opponent.and_then(|id| find_card(state, id)) {
+                        Some(instance) => {
+                            crate::turn::play_rules::characteristics(&instance.card)?.card_type == CardType::Legend
+                        }
+                        None => false,
+                    };
+                    if legend {
+                        return Err(NotPorted::new(format!(
+                            "la ligne persistante de power de `{}` contre une Legend (`PersistentPower::modifiers()`, fiche 3.25)",
+                            card.card
+                        )));
+                    }
+                }
+            }
+        }
+    }
+    Ok(())
 }
 
 /// `StreetCred::of()` — la somme des valeurs des Gigs du Gig area, `null` s'il n'y en a aucun (11.2.3).
@@ -461,11 +556,13 @@ fn discarded(context: &Resolving) -> Result<Option<i64>, NotPorted> {
             let Some(id) = card else {
                 return Ok(None);
             };
-            return Ok(find_card(context.state, id).and_then(|instance| {
-                crate::turn::play_rules::characteristics(&instance.card)
-                    .ok()
-                    .and_then(|read| read.cost)
-            }));
+            // Le PHP rend `null` quand la carte n'est nulle part, et lève pour une carte que le corpus ne
+            // décrit pas (`characteristics()` la nomme) — « non porté » plutôt qu'une valeur silencieuse
+            // (review 3.19, nit).
+            return match find_card(context.state, id) {
+                Some(instance) => Ok(crate::turn::play_rules::characteristics(&instance.card)?.cost),
+                None => Ok(None),
+            };
         }
         place = paths::before(&at);
     }
@@ -475,7 +572,7 @@ fn discarded(context: &Resolving) -> Result<Option<i64>, NotPorted> {
 /// `CompareCondition::discards()` — « the total number of discarded cards » (Shattered Memories) : les cartes
 /// que chaque `discard` de la résolution a écartées, ceux de cette ligne et ceux des lignes précédentes du même
 /// Program, que sa mémoire donne à `lines.{L}.effects.{N}`.
-fn discards(context: &Resolving) -> i64 {
+fn discards(context: &Resolving) -> Result<i64, NotPorted> {
     let mut count = 0;
     for (index, effect) in context.ability.effects.iter().enumerate() {
         if super::asked::node_verb(effect) == Some(Verb::Discard) {
@@ -507,9 +604,9 @@ fn discards(context: &Resolving) -> i64 {
         let Ok(line) = line.parse::<i64>() else {
             continue;
         };
-        let Ok(lines) = super::ability::lines(context.book, &context.effect.source.card) else {
-            continue;
-        };
+        // `Abilities::abilities()` lève pour une carte sans artefact lisible — « non porté » plutôt qu'un
+        // silence (review 3.19, nit).
+        let lines = super::ability::lines(context.book, &context.effect.source.card)?;
         for candidate in lines {
             if candidate.index != line {
                 continue;
@@ -522,7 +619,7 @@ fn discards(context: &Resolving) -> i64 {
             }
         }
     }
-    count
+    Ok(count)
 }
 
 /// `IsCondition` — ce qu'une pièce EST maintenant (E8/2.20, 10.3.3).
@@ -613,10 +710,12 @@ fn is(context: &Resolving, condition: &Condition) -> Result<bool, NotPorted> {
             }
         }
         let ids = is_ids(context, subject.expect("lu plus haut"), named)?;
-        let not = ids
-            .iter()
-            .filter(|id| !is_piece(context.state, id, &types, &states, &tags))
-            .count();
+        let mut not = 0;
+        for id in &ids {
+            if !is_piece(context.state, id, &types, &states, &tags)? {
+                not += 1;
+            }
+        }
         return Ok(!ids.is_empty() && not == 0);
     }
     // Un sujet décrit : les pièces que `Counting` compte (fiche 3.20).
@@ -798,7 +897,13 @@ fn referred_not_ported(what: &str) -> NotPorted {
 }
 
 /// `IsCondition::is()` — la pièce trouvée dans une zone d'un siège ou de l'autre, typée et dans l'état dit.
-fn is_piece(state: &GameState, id: &str, types: &[TargetType], states: &[State], tags: &[String]) -> bool {
+fn is_piece(
+    state: &GameState,
+    id: &str,
+    types: &[TargetType],
+    states: &[State],
+    tags: &[String],
+) -> Result<bool, NotPorted> {
     for seat in &state.seats {
         let Some(zone) = zone_of(seat, id) else {
             continue;
@@ -806,19 +911,18 @@ fn is_piece(state: &GameState, id: &str, types: &[TargetType], states: &[State],
         let area = cards_of(seat, zone);
         for card in area {
             if card.id == id {
-                return typed(card, zone, types, tags) && stated(card, area, states);
+                return Ok(typed(card, zone, types, tags)? && stated(card, area, states));
             }
         }
     }
-    false
+    Ok(false)
 }
 
 /// `IsCondition::typed()` — les types (« unit » : `isUnitIn`, 4.2.1 ; « card » : toujours ; les autres : le type
-/// imprimé) et les tags, l'un d'eux nommé, la casse à part (E8/2.23.1, 3.13).
-fn typed(card: &CardInstance, zone: ZoneKind, types: &[TargetType], tags: &[String]) -> bool {
-    let Ok(read) = crate::turn::play_rules::characteristics(&card.card) else {
-        return false;
-    };
+/// imprimé) et les tags, l'un d'eux nommé, la casse à part (E8/2.23.1, 3.13). `characteristics()` lève pour une
+/// carte que le corpus ne décrit pas : « non porté » plutôt qu'un faux silencieux (review 3.19, nit).
+fn typed(card: &CardInstance, zone: ZoneKind, types: &[TargetType], tags: &[String]) -> Result<bool, NotPorted> {
+    let read = crate::turn::play_rules::characteristics(&card.card)?;
     for target_type in types {
         let holds = match target_type {
             TargetType::Unit => {
@@ -831,16 +935,17 @@ fn typed(card: &CardInstance, zone: ZoneKind, types: &[TargetType], tags: &[Stri
             _ => false,
         };
         if !holds {
-            return false;
+            return Ok(false);
         }
     }
     if tags.is_empty() {
-        return true;
+        return Ok(true);
     }
     let lowered: Vec<String> = read.tags.iter().map(|tag| tag.to_lowercase()).collect();
-    tags.iter()
+    Ok(tags
+        .iter()
         .map(|tag| tag.to_lowercase())
-        .any(|tag| lowered.contains(&tag))
+        .any(|tag| lowered.contains(&tag)))
 }
 
 /// `IsCondition::stated()` — ready, spent, face up ou down, équipé — le `default` du PHP est « pas équipé ».
@@ -1110,10 +1215,6 @@ fn this_turn(context: &Resolving, condition: &Condition) -> Result<bool, NotPort
         return Err(unread("event", "son événement"));
     }
     let source = &context.effect.source;
-    // `$self = null === $context->line->bearer ? $source->id : Designated::holder($context)`
-    if context.line_bearer {
-        return Err(holder_not_ported("un « event » de ce tour"));
-    }
     let named = event
         .actor
         .as_ref()
@@ -1122,6 +1223,13 @@ fn this_turn(context: &Resolving, condition: &Condition) -> Result<bool, NotPort
             .target
             .as_ref()
             .is_some_and(|target| target.reference == Some(Ref::This));
+    // `$self = null === $context->line->bearer ? $source->id : Designated::holder($context)` : le PHP calcule le
+    // porteur sur une ligne à porteur SANS s'en servir quand ni l'acteur ni la cible n'est `this` (`$about` vaut
+    // alors null) — `Designated::holder()` ne lève jamais, il rend null. Le porteur ne se lit (3.20) que quand
+    // `this` le nomme (review 3.19, nit).
+    if named && context.line_bearer {
+        return Err(holder_not_ported("un « event » de ce tour"));
+    }
     let about = named.then(|| source.id.clone());
     let marked = context.state.effects.once_per_turn.iter().any(|mark| {
         mark.card == source.card
@@ -1154,7 +1262,7 @@ fn has(context: &Resolving, condition: &Condition) -> Result<bool, NotPorted> {
         let Some(instance) = find_card(context.state, id) else {
             return Ok(false);
         };
-        if !prints(context, &instance.card, keyword) {
+        if !prints(context, &instance.card, keyword)? {
             return Ok(false);
         }
     }
@@ -1181,18 +1289,17 @@ fn effect_keyword(keyword: Keyword) -> bool {
     )
 }
 
-/// `HasCondition::prints()` — une ligne de genre `keyword` porte le mot-clef.
-fn prints(context: &Resolving, card: &str, keyword: Keyword) -> bool {
-    let Ok(lines) = super::ability::lines(context.book, card) else {
-        return false;
-    };
-    lines.iter().any(|line| {
+/// `HasCondition::prints()` — une ligne de genre `keyword` porte le mot-clef. `Abilities::abilities()` lève pour
+/// une carte sans artefact lisible : « non porté » plutôt qu'un faux silencieux (review 3.19, nit).
+fn prints(context: &Resolving, card: &str, keyword: Keyword) -> Result<bool, NotPorted> {
+    let lines = super::ability::lines(context.book, card)?;
+    Ok(lines.iter().any(|line| {
         line.genre == LineGenre::Keyword
             && line
                 .keywords
                 .as_ref()
                 .is_some_and(|keywords| keywords.contains(&keyword))
-    })
+    }))
 }
 
 /// `NamedCondition` — « if this Unit is named "V" » (E8/2.23.3, 3.9) : le nom imprimé de la pièce nommée, la
@@ -1212,11 +1319,13 @@ fn named(context: &Resolving, condition: &Condition) -> Result<bool, NotPorted> 
     let name = condition.name.as_ref().expect("lu plus haut").to_lowercase();
     let ids = named_piece_ids(context, condition.subject.as_ref().expect("lu plus haut"))?;
     for id in &ids {
-        let printed = find_card(context.state, id).and_then(|instance| {
-            crate::turn::play_rules::characteristics(&instance.card)
-                .ok()
-                .map(|read| read.name)
-        });
+        // Le PHP rend faux quand la pièce n'est nulle part (`NamedPiece::card()` null), et lève pour une carte
+        // que le corpus ne décrit pas (`characteristics()` la nomme) — « non porté » plutôt qu'un silence
+        // (review 3.19, nit).
+        let printed = match find_card(context.state, id) {
+            Some(instance) => Some(crate::turn::play_rules::characteristics(&instance.card)?.name),
+            None => None,
+        };
         match printed {
             Some(printed) if printed.to_lowercase() == name => {}
             _ => return Ok(false),

@@ -167,7 +167,9 @@ de la mise en place à la victoire.
   conditions sont portées par la [3.19](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.19-les-conditions.md#livree) :
   les dix gestionnaires de `Game/Effect/Handler/*Condition.php` en `native/cyberpunk/src/effect/condition.rs`,
   lus à la tête d'`open_effect`, dans `ahead()` et dans les causes de `passed()` — prouvés par le harnais
-  (28 334 comparées, 0 écart) et leur vecteur déclaré (38 cas, 29 verdicts servis, 9 refus nommant la 3.20) ;
+  (28 334 comparées, 0 écart) et leur vecteur déclaré (77 cas, 66 verdicts servis, 11 refus nommant leur
+  fiche, dont la garde des lecteurs persistants de power et du combat retenu que `CurrentPower::of()` lit
+  sans nous, 3.25 et 3.26) ;
   ce qui demande cibles et comptes (3.20), verbes (3.21 à 3.24), persistants (3.25), remplacements
   (3.26), restrictions (3.27), activation (3.28) ou déclencheurs (3.29) reste `501`.
 - **Le moteur lit un deck sans base** : le port du corpus imprimé servi par `Cards/cards.json`, une liste lue en trois

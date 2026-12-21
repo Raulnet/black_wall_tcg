@@ -11,7 +11,7 @@
 //! | plus d'instruction (`finish_effect`) | servie, sauf une ligne de remplacement (3.26) et un Program tenu dont un effet à durée nomme la carte (3.21) |
 //! | un « may … instead » demandé avant (`ahead()`) | sa condition lue (3.19) ; fausse, l'instruction se poursuit ; tenante, son offre reste non portée (3.20), comme la pièce qu'il nomme choisie d'abord |
 //! | des effets donnés (`GivenEffects`) | non porté : le verbe `give` (3.21 à 3.24) |
-//! | une instruction passée (`passed()`) | servie, ses conditions évaluées (3.19) ; une forme qui demande les cibles reste non portée (3.20) |
+//! | une instruction passée (`passed()`) | servie, ses conditions évaluées (3.19) ; une forme qui demande les cibles reste non portée (3.20), et la condition de la précédente pour un « otherwise » aussi (aucune carte du corpus ne la porte sous une forme servie — review 3.19) |
 //! | l'Unit qu'un « the next time » attend (`awaited()`) | non porté : les cibles (3.20) |
 //! | un choix, un déclencheur créé, un nœud non lu | non porté : 3.20, 3.25 et 3.29 |
 //! | une instruction d'une ligne de remplacement | non porté : 3.26 |
@@ -90,10 +90,13 @@ pub fn next(state: GameState, book: &CardBook) -> Result<StepTaken, NotPorted> {
         && bound(&resolution, &format!("{following_at}.modality")).is_none()
     {
         // E8/2.23.5 : la pièce que le « instead » nomme est choisie d'abord (FAQ A263, A264) — `refers()` puis
-        // sa question (`asked()`) : les offres sont la fiche 3.20.
+        // sa question (`asked()`) : les offres sont la fiche 3.20. Quand l'instruction a déjà lié ses rôles, le
+        // PHP tombe through sur la condition puis sur l'offre — tout cela reste de la 3.20, et la condition
+        // fausse qui laisserait poursuivre l'instruction n'est rencontrée par aucune carte du corpus (review
+        // 3.19, nit : le sur-refus est dit dans la fiche).
         if matches!(node, Node::Instruction(_)) && condition::refers_node(following, &format!("{at}.")) {
             return Err(NotPorted::new(
-                "la pièce qu'un « may … instead » nomme, choisie d'abord puis demandée (fiche 3.20)".to_owned(),
+                "la pièce qu'un « may … instead » nomme et son offre : choisie d'abord puis demandée, ou offerte quand l'instruction l'a déjà liée (fiche 3.20)".to_owned(),
             ));
         }
         // Sa condition, lue maintenant — portée par la fiche 3.19. `Executor::holds()` : sans condition, elle tient.
@@ -208,14 +211,20 @@ fn passed(
             == Some(0)
     };
     let before = paths::before(at);
-    let mut did = before.as_deref().is_some_and(|before| context.bound(before).is_some());
-    // E8/2.23.1 : « If it's …, add it … Otherwise » — la condition de la précédente fait foi.
+    let did = before.as_deref().is_some_and(|before| context.bound(before).is_some());
+    // E8/2.23.1 : « If it's …, add it … Otherwise » — la condition de la précédente fait foi. Aucune carte du
+    // corpus ne la porte sous une forme que ce port sait évaluer : misty est la seule, et sa condition est un
+    // `is` à antécédent (`Designated::referredBy`, fiche 3.20) — et nulle partie ne rencontre le site
+    // (recensement : 0 appel). Rien ne pouvant le prouver servi à ce palier, il rend « non porté »
+    // (review 3.19, remarque 2).
     if asked::node_link(node) == Some(crate::cards::ast::Link::Otherwise)
         && let Some(before) = &before
         && let Some(previous) = paths::node(ability, before)
-        && let Some(previous_condition) = asked::node_condition(previous)
+        && asked::node_condition(previous).is_some()
     {
-        did = condition::holds(&context, previous_condition)?;
+        return Err(NotPorted::new(
+            "la condition de l'instruction précédente, lue pour un « otherwise » : aucune carte du corpus ne la porte sous une forme servie, le seul cas (misty) demandant Designated (fiche 3.20)".to_owned(),
+        ));
     }
     // L'instruction suivie d'un « instead » : sa condition lue AVANT de savoir si le « instead » a été refusé
     // (`holds()` premier dans son `&&`). `Executor::holds()` : sans condition, elle tient.

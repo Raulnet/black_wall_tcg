@@ -771,7 +771,7 @@ fn fight_hearers(json: &str) -> FightHearers {
 /// - `during_your_turn` : « During your turn… » (royce-psycho-on-the-edge) — ne modifie que pendant le tour de son
 ///   contrôleur ;
 /// - `other` : toute autre forme, prudente — dès que la copie combattante est face visible.
-pub(super) struct PowerSelf {
+pub(crate) struct PowerSelf {
     pub while_fighting_legend: BTreeSet<String>,
     pub during_your_turn: BTreeSet<String>,
     pub other: BTreeSet<String>,
@@ -791,13 +791,13 @@ pub(super) struct PowerSelf {
 ///   « Other friendly Units ») — elle peut modifier la power de n'importe quel combattant couvert :
 ///   saburo-arasaka-stubborn-patriarch, saul-bright-stormrider, lues dès qu'une copie face visible est au terrain
 ///   ou au Legends area.
-pub(super) struct FightPersistentReaders {
+pub(crate) struct FightPersistentReaders {
     pub wins_fight: BTreeSet<String>,
     pub power_self: PowerSelf,
     pub power_class: BTreeSet<String>,
 }
 
-pub(super) static FIGHT_PERSISTENT_READERS: LazyLock<FightPersistentReaders> =
+pub(crate) static FIGHT_PERSISTENT_READERS: LazyLock<FightPersistentReaders> =
     LazyLock::new(|| fight_persistent_readers(TRACKED));
 
 fn fight_persistent_readers(json: &str) -> FightPersistentReaders {

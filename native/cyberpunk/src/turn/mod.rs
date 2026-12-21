@@ -127,7 +127,7 @@ mod end;
 mod fight;
 mod gear;
 mod go_solo_rules;
-mod heard;
+pub(crate) mod heard;
 mod legend;
 mod overtime;
 mod pass_rules;
@@ -292,7 +292,7 @@ fn not_ported(what: &str) -> Unserved {
 }
 
 /// Le siège actif : `(int) $state->activeSeat` du PHP, où `null` vaudrait `0` (un tour a toujours son siège actif).
-fn active(state: &GameState) -> i64 {
+pub(crate) fn active(state: &GameState) -> i64 {
     state.active_seat.unwrap_or_default()
 }
 

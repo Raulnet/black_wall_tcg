@@ -10,13 +10,18 @@
  *       > native/cyberpunk/tests/conditions-vector.json
  *
  * Les cas servis comparent le verdict à l'octet ; les cas que la 3.19 ne porte pas — les formes qui demandent
- * `Counting`, `Designated` ou `GigValues`, livrable de la 3.20 — épinglent ce que le PHP rend, et le test Rust
- * assert le « non porté » qui nomme la fiche 3.20, refus compris. Les formes portées que le harnais de parité ne
- * rencontre jamais y sont produites : `empty`, le `control_more` par `comparison: gt`, le `becomes` `max`, la
- * power de `this` (courante et gardée), le coût du `discard` précédent, le compte des `discard` (mémoire d'un
- * Program comprise), le Street Cred `odd`, le type choisi, l'événement « within this effect », l'événement de ce
- * tour `negated`, `has` et `named` sur `this`, les jointures `all`/`any` (court-circuit compris) — et le cas
- * `advance` de l'`otherwise` dont la précédente porte une condition (misty), que nulle partie ne rencontre.
+ * `Counting`, `Designated` ou `GigValues`, livrable de la 3.20, et depuis la review les lectures que
+ * `CurrentPower::of()` fait sans nous (lecteurs persistants de power, 3.25 ; combat retenu sur une marque de
+ * défaite, 3.26) — épinglent ce que le PHP rend, et le test Rust assert le « non porté » qui nomme la fiche
+ * portée dans le cas (`fiche`), refus compris. Les formes portées que le harnais de parité ne
+ * rencontre jamais y sont produites : `empty`, le `control_more` par `comparison: gt` et par `margin`, le
+ * `becomes` `min` et `max` (liaison vide, dé absent, dernière valeur gardée compris), la power de `this`
+ * (courante, gardée, hors du terrain), le coût du `discard` précédent, le compte des `discard` (mémoire d'un
+ * Program comprise), le Street Cred `odd`, `even` et nul, la `difference` et le côté droit `rival`, le type
+ * choisi, `is` sur `this` en états, types, tags et forme `dice`, le `control` « different », l'événement
+ * « within this effect » (option d'un choix comprise), `since: resolution` (création et marque), l'événement de
+ * ce tour nié et non nié, `has` et `named` sur `this`, les jointures `all`/`any` (court-circuits compris) — et le
+ * cas `advance` de l'`otherwise` dont la précédente porte une condition (misty), que nulle partie ne rencontre.
  * Aucun fichier de `Game/` n'est modifié.
  */
 
@@ -98,16 +103,21 @@ $node = static function (string $slug, string $text) use ($plugin): array {
 
 $out = ['holds' => [], 'advance' => []];
 
-// Le verdict d'une condition, rendu par les gestionnaires du moteur PHP sur l'état déclaré.
-$holds = static function (string $name, array $payload, array $condition) use (&$out, $cards): void {
+// Le verdict d'une condition, rendu par les gestionnaires du moteur PHP sur l'état déclaré. `fiche` épingle,
+// pour un cas refusé, la fiche que le « non porté » du Rust doit nommer.
+$holds = static function (string $name, array $payload, array $condition, ?string $fiche = null) use (&$out, $cards): void {
     $state = GameState::fromArray($payload);
     $context = Resolving::of($state, $cards->abilities(), $cards);
     $verdict = Handlers::standard()->condition((string) ($condition['test'] ?? ''))->holds($context, $condition);
-    $out['holds'][$name] = [
+    $case = [
         'state' => ParityBodies::json($state->toArray()),
         'condition' => $condition,
         'verdict' => $verdict,
     ];
+    if (null !== $fiche) {
+        $case['fiche'] = $fiche;
+    }
+    $out['holds'][$name] = $case;
 };
 
 $advance = static function (string $name, array $payload) use (&$out, $referee): void {
@@ -301,12 +311,191 @@ $holds('combined-any-court-circuit', $patch($fixerVide, ['effects' => $ctx($somb
 ]);
 
 /*
+ * Les branches servies que le harnais ne rencontre pas, prouvées ici (review 3.19, remarque 2) : chaque cas est
+ * rendu par le moteur PHP, le test Rust compare le verdict à l'octet.
+ */
+
+// `is` sur `this` avec états, types et tags — maxtac-squadron imprime « this Unit is spent » en tête de ligne.
+['line' => $maxtacLine, 'condition' => $maxtacSpent] = $node('maxtac-squadron', 'this Unit is spent');
+$maxtac = $source('s0-f5', 'maxtac-squadron');
+$maxtacDepense = $main;
+$maxtacDepense['seats'][0]['zones']['field'] = [$instance('s0-f5', 'maxtac-squadron', 'spent')];
+$holds('is-this-etat-vrai', $patch($ctx($maxtac, $maxtacLine), ['seats' => $maxtacDepense['seats']]), $maxtacSpent);
+$maxtacPret = $main;
+$maxtacPret['seats'][0]['zones']['field'] = [$instance('s0-f5', 'maxtac-squadron')];
+$holds('is-this-etat-faux', $patch($ctx($maxtac, $maxtacLine), ['seats' => $maxtacPret['seats']]), $maxtacSpent);
+// Types : « unit » lit `isUnitIn` (4.2.1) — une Legend au terrain est une Unit, dans le Legends area non.
+$isUnit = [
+    'kind' => 'condition', 'test' => 'is',
+    'subject' => ['ref' => 'this', 'text' => 'this'],
+    'object' => ['types' => ['unit'], 'text' => 'a Unit'],
+    'text' => 'this is a Unit',
+];
+$holds('is-this-type-vrai', $patch($ctx($maxtac, $maxtacLine), ['seats' => $maxtacPret['seats']]), $isUnit);
+$adamTerrain = $main;
+$adamTerrain['seats'][0]['zones']['field'] = [$instance('s0-f3', 'adam-smasher-ender-of-legends')];
+$holds('is-this-type-legende-terrain', $patch($ctx($adam, 1), ['seats' => $adamTerrain['seats']]), $isUnit);
+$holds('is-this-type-faux', $patch($ctx($adam, 1), ['seats' => $adamLegendes['seats']]), $isUnit);
+// Tags : l'un d'eux nommé, la casse à part (E8/2.23.1, 3.13) — corpo-security imprime le tag « Corpo ».
+$corpoTag = $source('s0-f9', 'corpo-security');
+$corpoTerrain = $main;
+$corpoTerrain['seats'][0]['zones']['field'] = [$instance('s0-f9', 'corpo-security')];
+$isTag = static fn (string $tag): array => [
+    'kind' => 'condition', 'test' => 'is',
+    'subject' => ['ref' => 'this', 'text' => 'this'],
+    'object' => ['tags' => [$tag], 'text' => $tag],
+    'text' => 'this is ' . $tag,
+];
+$holds('is-this-tag-vrai', $patch($ctx($corpoTag), ['seats' => $corpoTerrain['seats']]), $isTag('corpo'));
+$holds('is-this-tag-faux', $patch($ctx($corpoTag), ['seats' => $corpoTerrain['seats']]), $isTag('arasaka'));
+
+// `is` forme `dice` — kerry-eurodyne imprime « it's a d20 » sur le dé que son déclencheur a lié.
+['line' => $kerryLine, 'condition' => $kerryD20] = $node('kerry-eurodyne-axe-attitude-audience', "it's a d20");
+$kerry = $source('s0-l9', 'kerry-eurodyne-axe-attitude-audience');
+$kerryD20Lie = $ctx($kerry, $kerryLine, 'effects.1', [], [$binding('triggers.0.event.target', [], [['owner' => 0, 'shape' => 'd20']])]);
+$holds('is-dice-vrai', $kerryD20Lie, $kerryD20);
+$kerryD6Lie = $ctx($kerry, $kerryLine, 'effects.1', [], [$binding('triggers.0.event.target', [], [['owner' => 0, 'shape' => 'd6']])]);
+$holds('is-dice-faux', $kerryD6Lie, $kerryD20);
+
+// `control` au filtre « different » — afterparty imprime « 2 or more Gigs with different values ».
+['line' => $afterpartyLine, 'condition' => $differentValues] = $node('afterparty-at-lizzie-s', 'you control 2 or more Gigs with different values');
+$afterparty = $source('s0-m95', 'afterparty-at-lizzie-s');
+$memesValeurs = $main;
+$memesValeurs['seats'][0]['zones']['gig'] = [$die('d6', 3), $die('d4', 3)];
+$holds('control-different-faux', $patch($ctx($afterparty, $afterpartyLine, 'effects.1'), ['seats' => $memesValeurs['seats']]), $differentValues);
+$valeursDistinctes = $main;
+$valeursDistinctes['seats'][0]['zones']['gig'] = [$die('d6', 3), $die('d6', 5)];
+$holds('control-different-vrai', $patch($ctx($afterparty, $afterpartyLine, 'effects.1'), ['seats' => $valeursDistinctes['seats']]), $differentValues);
+
+// `event` `since: resolution` — cyberpsychosis : vrai à la création du déclencheur (`node` null), puis la marque
+// de la pièce que l'antécédent nomme.
+['line' => $cyberLine, 'condition' => $sinceNode] = $node('cyberpsychosis', 'that Unit steals or fights');
+$cyber = $source('s0-m96', 'cyberpsychosis');
+$holds('event-since-creation', $ctx($cyber, $cyberLine, 'effects.1'), $sinceNode);
+$cyberApporte = $ctx($cyber, $cyberLine, 'effects.1', [], [$binding('effects.0.target', ['s0-u1'])]);
+$cyberApporte['effects']['resolving']['effect']['node'] = 'effects.1';
+$cyberMarque = $cyberApporte;
+$cyberMarque['effects']['oncePerTurn'] = [['card' => 'cyberpsychosis', 'line' => $cyberLine, 'seat' => 0, 'about' => 's0-u1', 'turn' => 3]];
+$holds('event-since-marque', $cyberMarque, $sinceNode);
+$holds('event-since-sans-marque', $cyberApporte, $sinceNode);
+
+// `event` de ce tour non nié — la forme niée est couverte plus haut.
+$thisTurn = $thisTurnNegated;
+unset($thisTurn['negated']);
+$thisTurn['text'] = 'this Unit stole a Gig this turn';
+$holds('event-this-turn-vrai', $marque, $thisTurn);
+$holds('event-this-turn-faux', $ctx($delamain), $thisTurn);
+
+// `event` « within this effect » dans une option d'un choix — fool-on-the-hill : « A Rival chooses whether you add
+// them to your hand or trash them ».
+['line' => $foolLine, 'condition' => $withinFool] = $node('fool-on-the-hill', 'you trash them');
+$fool = $source('s0-m97', 'fool-on-the-hill');
+$foolTrashe = $ctx($fool, $foolLine, 'effects.2', [$binding('effects.1.options.1.effects.0', ['s0-m01', 's0-m02'])]);
+$holds('event-within-option-vrai', $foolTrashe, $withinFool);
+$holds('event-within-option-faux', $ctx($fool, $foolLine, 'effects.2'), $withinFool);
+
+// `compare` : `difference` (dexter-deshawn), côté droit `rival` (royce), `even` (memory-relapse), Street Cred nul.
+['line' => $dexterLine, 'condition' => $differenceNode] = $node('dexter-deshawn-one-last-chance', 'your ☆ (Street Cred) differs from a Rival\'s by 10+');
+$dexter = $source('s0-f8', 'dexter-deshawn-one-last-chance');
+$ecartVrai = $main;
+$ecartVrai['seats'][0]['zones']['gig'] = [$die('d6', 6), $die('d6', 6), $die('d4', 3)];
+$ecartVrai['seats'][1]['zones']['gig'] = [$die('d4', 3, 1)];
+$holds('compare-difference-vrai', $patch($ctx($dexter, $dexterLine), ['seats' => $ecartVrai['seats']]), $differenceNode);
+$ecartFaux = $main;
+$ecartFaux['seats'][0]['zones']['gig'] = [$die('d6', 6), $die('d6', 6)];
+$ecartFaux['seats'][1]['zones']['gig'] = [$die('d6', 5, 1)];
+$holds('compare-difference-faux', $patch($ctx($dexter, $dexterLine), ['seats' => $ecartFaux['seats']]), $differenceNode);
+['line' => $royceLine, 'condition' => $plusQueRival] = $node('royce-don-t-call-me-simon', 'you have more ☆ (Street Cred) than a Rival');
+$royceDon = $source('s0-f10', 'royce-don-t-call-me-simon');
+$plusQueRivalVrai = $main;
+$plusQueRivalVrai['seats'][0]['zones']['gig'] = [$die('d6', 5), $die('d6', 5)];
+$plusQueRivalVrai['seats'][1]['zones']['gig'] = [$die('d6', 5, 1)];
+$holds('compare-rival-vrai', $patch($ctx($royceDon, $royceLine, 'effects.1'), ['seats' => $plusQueRivalVrai['seats']]), $plusQueRival);
+$plusQueRivalFaux = $main;
+$plusQueRivalFaux['seats'][0]['zones']['gig'] = [$die('d6', 5)];
+$plusQueRivalFaux['seats'][1]['zones']['gig'] = [$die('d6', 5, 1), $die('d6', 5, 1)];
+$holds('compare-rival-faux', $patch($ctx($royceDon, $royceLine, 'effects.1'), ['seats' => $plusQueRivalFaux['seats']]), $plusQueRival);
+['line' => $relapseLine, 'condition' => $evenNode] = $node('memory-relapse', 'your ☆ (Street Cred) is an even number');
+$relapse = $source('s0-m98', 'memory-relapse');
+$pairCred = $main;
+$pairCred['seats'][0]['zones']['gig'] = [$die('d6', 2), $die('d4', 2)];
+$holds('compare-even-vrai', $patch($ctx($relapse, $relapseLine, 'effects.2'), ['seats' => $pairCred['seats']]), $evenNode);
+$impairCred = $main;
+$impairCred['seats'][0]['zones']['gig'] = [$die('d6', 3)];
+$holds('compare-even-faux', $patch($ctx($relapse, $relapseLine, 'effects.2'), ['seats' => $impairCred['seats']]), $evenNode);
+// 11.2.3, 2.10.2 : Null is no number — ni pair ni impair.
+$holds('compare-street-cred-nul', $ctx($relapse, $relapseLine, 'effects.2'), $evenNode);
+
+// `control_more` avec `margin` — bonnie-and-clyde imprime « at least 2 Gigs more ».
+['line' => $bonnieLine, 'condition' => $marginNode] = $node('bonnie-and-clyde', 'a Rival controls at least 2 Gigs more than you');
+$bonnie = $source('s0-m99', 'bonnie-and-clyde');
+$margeVraie = $main;
+$margeVraie['seats'][1]['zones']['gig'] = [$die('d6', 1, 1), $die('d6', 1, 1), $die('d6', 1, 1)];
+$margeVraie['seats'][0]['zones']['gig'] = [$die('d6', 1)];
+$holds('control-more-margin-vrai', $patch($ctx($bonnie, $bonnieLine, 'effects.1'), ['seats' => $margeVraie['seats']]), $marginNode);
+$margeFausse = $main;
+$margeFausse['seats'][1]['zones']['gig'] = [$die('d6', 1, 1), $die('d6', 1, 1)];
+$margeFausse['seats'][0]['zones']['gig'] = [$die('d6', 1)];
+$holds('control-more-margin-faux', $patch($ctx($bonnie, $bonnieLine, 'effects.1'), ['seats' => $margeFausse['seats']]), $marginNode);
+
+// `compare` power de `this` au terrain mais parti (10.10.1, 11.23.3) : la power gardée fait foi.
+$horsTerrain = $source('s0-f9', 'corpo-security');
+$horsTerrain['power'] = 5;
+$auTrashTerrain = $main;
+$auTrashTerrain['seats'][0]['zones']['trash'] = [$instance('s0-f9', 'corpo-security')];
+$holds('compare-this-power-hors-terrain', $patch($ctx($horsTerrain), ['seats' => $auTrashTerrain['seats']]), $powerThis('ge', 5));
+
+// `becomes` au `min` (jackie-welles), liaison vide, dé absent, et le doute de la dernière valeur gardée.
+['line' => $jackieLine, 'condition' => $becomesMin] = $node('jackie-welles-pour-one-out-for-me', 'it becomes a min Gig');
+$jackiePour = $source('s0-l8', 'jackie-welles-pour-one-out-for-me');
+$becomesLie = static fn (array $state, array $dice): array => $patch(
+    $ctx($jackiePour, $jackieLine, 'effects.1', [$binding('effects.0', [], $dice)]),
+    ['seats' => $state['seats']],
+);
+$minAtteint = $main;
+$minAtteint['seats'][0]['zones']['gig'] = [$die('d6', 1)];
+$holds('becomes-min-vrai', $becomesLie($minAtteint, [['owner' => 0, 'shape' => 'd6']]), $becomesMin);
+$minManque = $main;
+$minManque['seats'][0]['zones']['gig'] = [$die('d6', 3)];
+$holds('becomes-min-faux', $becomesLie($minManque, [['owner' => 0, 'shape' => 'd6']]), $becomesMin);
+$holds('becomes-liaison-vide', $becomesLie($minAtteint, []), $becomesMin);
+$sansD6 = $main;
+$sansD6['seats'][0]['zones']['gig'] = [$die('d4', 1)];
+$holds('becomes-de-absent', $becomesLie($sansD6, [['owner' => 0, 'shape' => 'd6']]), $becomesMin);
+// Le PHP parcourt les deux sièges et garde la DERNIÈRE valeur trouvée à identité égale : l'ordre de la zone fait
+// le verdict — le doute est épinglé tel quel, non tranché.
+$derniereDabord = $main;
+$derniereDabord['seats'][0]['zones']['gig'] = [$die('d6', 6), $die('d6', 1)];
+$holds('becomes-derniere-valeur-vrai', $becomesLie($derniereDabord, [['owner' => 0, 'shape' => 'd6']]), $becomesMin);
+$derniereEnsuite = $main;
+$derniereEnsuite['seats'][0]['zones']['gig'] = [$die('d6', 1), $die('d6', 6)];
+$holds('becomes-derniere-valeur-faux', $becomesLie($derniereEnsuite, [['owner' => 0, 'shape' => 'd6']]), $becomesMin);
+
+// Les jointures : court-circuit d'`all` sur un premier faux (le second, non portable, n'est pas évalué), `any`
+// tout faux, `any` vrai au second membre.
+$holds('combined-all-court-circuit', $ctx($sombrero), [
+    'kind' => 'condition', 'test' => 'all',
+    'conditions' => [$emptyNode, $valuePair['condition']],
+    'text' => 'all',
+]);
+$holds('combined-any-tout-faux', $patch($ctx($sombrero), ['seats' => $egaux['seats']]), [
+    'kind' => 'condition', 'test' => 'any',
+    'conditions' => [$emptyNode, $controlMoreGt],
+    'text' => 'any',
+]);
+$holds('combined-any-vrai-au-second', $patch($ctx($sombrero), ['seats' => $rivalDevant['seats']]), [
+    'kind' => 'condition', 'test' => 'any',
+    'conditions' => [$emptyNode, $controlMoreGt],
+    'text' => 'any',
+]);
+
+/*
  * Les formes que la 3.19 ne porte pas : la mécanique des cibles et des comptes est la fiche 3.20. Le PHP rend
  * son verdict, épinglé ici pour que la 3.20 le compare ; le test Rust assert le « non porté » qui nomme 3.20.
  */
-$refus = static function (string $name, string $slug, string $text) use (&$holds, $node, $source, $ctx): void {
+$refus = static function (string $name, string $slug, string $text, string $fiche = '3.20') use (&$holds, $node, $source, $ctx): void {
     ['line' => $line, 'condition' => $condition] = $node($slug, $text);
-    $holds($name, $ctx($source('s0-r1', $slug), $line), $condition);
+    $holds($name, $ctx($source('s0-r1', $slug), $line), $condition, $fiche);
 };
 $refus('refus-control-value-pair', 'pepe-najarro-working-doubles', 'you control a value-pair of Gigs');
 $refus('refus-control-compte', 'industrial-assembly', 'you control a Gig with 8+ value');
@@ -321,7 +510,56 @@ $holds('refus-combined-propage', $patch($fixerVide, ['effects' => $ctx($sombrero
     'kind' => 'condition', 'test' => 'all',
     'conditions' => [$emptyNode, $valuePair['condition']],
     'text' => 'all',
-]);
+], '3.20');
+
+/*
+ * Review 3.19, remarque 1 : `CurrentPower::of()` lit les lecteurs persistants de power et le combat retenu sur
+ * une marque de défaite — le Rust rend « non porté » en nommant la fiche, le PHP rend son verdict épinglé ici.
+ */
+// Un lecteur persistant de power couvre la source : swordwise-huscle (power imprimée 3) au terrain, saul-bright-
+// stormrider face visible du même côté (« Other friendly Units have +2 power while attacking »), l'attaque en
+// cours la portant — le PHP lit 5, la condition « power 5+ » est vraie.
+['line' => $swordLine, 'condition' => $swordPower] = $node('swordwise-huscle', 'this Unit has power 5+');
+$swordwise = $source('s0-f6', 'swordwise-huscle');
+$saul = $source('s0-f7', 'saul-bright-stormrider');
+$avecSaul = $main;
+$avecSaul['seats'][0]['zones']['field'] = [
+    $instance('s0-f6', 'swordwise-huscle'),
+    $instance('s0-f7', 'saul-bright-stormrider'),
+];
+$avecSaul['attack'] = ['attacker' => 's0-f6', 'target' => null, 'step' => 'declare', 'chosen' => []];
+$holds(
+    'refus-compare-this-power-persistent',
+    $patch($ctx($swordwise, $swordLine), ['seats' => $avecSaul['seats'], 'attack' => $avecSaul['attack']]),
+    $swordPower,
+    '3.25',
+);
+// Un combat retenu sur la marque de défaite de la source : plus d'attaque dans l'état, un modificateur
+// `while_attacking` de +2 la nomme, la marque de sa défaite garde le combat qu'elle a perdu — `Attack::fought()`
+// le lit, le PHP compte le +2 et la condition est vraie.
+$retenu = $ctx($swordwise, $swordLine);
+$retenu['seats'][0]['zones']['field'] = [$instance('s0-f6', 'swordwise-huscle')];
+$retenu['effects']['lasting'] = [[
+    'source' => ['id' => 's0-x1', 'card' => 'memory-relapse', 'owner' => 0, 'seat' => null, 'zone' => null, 'faceUp' => true, 'power' => null],
+    'controller' => 0,
+    'line' => 0,
+    'at' => 'effects.0',
+    'cards' => ['s0-f6'],
+    'amount' => 2,
+    'duration' => 'until_your_next_turn',
+    'while' => 'while_attacking',
+    'turn' => 3,
+]];
+$retenu['effects']['replaced'] = [[
+    'card' => 'deadman-transmitter',
+    'line' => 0,
+    'verb' => 'defeat',
+    'cards' => ['s0-f6'],
+    'dice' => [],
+    'applied' => null,
+    'fight' => ['attacker' => 's0-f6', 'target' => 's0-e1'],
+]];
+$holds('refus-compare-this-power-fight-retenu', $retenu, $swordPower, '3.26');
 
 /*
  * Le pas `advance` de l'`otherwise` dont la précédente porte une condition — nulle partie ne le rencontre :
