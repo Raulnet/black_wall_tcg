@@ -22,7 +22,11 @@
  * « within this effect » (option d'un choix comprise), `since: resolution` (création et marque), l'événement de
  * ce tour nié et non nié, `has` et `named` sur `this`, les jointures `all`/`any` (court-circuits compris) — et le
  * cas `advance` de l'`otherwise` dont la précédente porte une condition (misty), que nulle partie ne rencontre.
- * Aucun fichier de `Game/` n'est modifié.
+ * Depuis la 3.20 s'y ajoutent les formes qui demandaient `Counting`, `Designated` ou `GigValues` (lus dans les
+ * CardAst suivis) et les quatre formes que NULLE carte du corpus ne porte — `compare` en `holder`, `is` à
+ * `designates: equipped_card`, `named` sur antécédent, `event` `this_turn` sur une ligne à porteur où `this`
+ * nomme la cible —, prouvées par des nœuds écrits à la main sur l'état déclaré de dying-night équipé (review
+ * 3.19 : une branche que rien ne prouve n'est pas servie). Aucun fichier de `Game/` n'est modifié.
  */
 
 declare(strict_types=1);
@@ -511,6 +515,55 @@ $holds('combined-all-second-membre', $patch($fixerVide, ['effects' => $ctx($somb
     'kind' => 'condition', 'test' => 'all',
     'conditions' => [$emptyNode, $valuePair['condition']],
     'text' => 'all',
+]);
+
+/*
+ * Les formes que NULLE carte du corpus ne porte — le recensement mesure zéro appel à leur site et le harnais ne
+ * les rencontre jamais. Des nœuds écrits à la main sur des états déclarés, rendus par le moteur PHP, prouvent
+ * que le Rust les lit comme lui (review 3.19 : une branche que rien ne prouve n'est pas servie). Le contexte est
+ * dying-night-v-s-pistol à sa ligne à porteur (4.11.3), le Gear équipé à une Unit — le porteur existe.
+ */
+$dn = $source('s0-r2', 'dying-night-v-s-pistol');
+$dnEquipe = $main;
+$dnEquipe['seats'][0]['zones']['field'] = [
+    ['id' => 's0-f1', 'card' => 'corpo-security', 'owner' => 0, 'faceUp' => true, 'state' => 'ready', 'lag' => false, 'equippedTo' => null],
+    ['id' => 's0-r2', 'card' => 'dying-night-v-s-pistol', 'owner' => 0, 'faceUp' => true, 'state' => 'ready', 'lag' => false, 'equippedTo' => 's0-f1'],
+];
+$dnCtx = static fn (array $done = []): array => $patch($dnEquipe, ['effects' => $ctx($dn, 1, 'effects.0', $done)['effects']]);
+
+// `compare` en `holder` — la power du porteur lue par `designates: equipped_card` dans le `of` (CompareCondition).
+$holds('compare-holder', $dnCtx(), [
+    'kind' => 'condition', 'test' => 'compare',
+    'left' => ['property' => 'power', 'of' => ['ref' => 'this', 'designates' => 'equipped_card', 'text' => 'this Unit'], 'text' => "this Unit's power"],
+    'comparison' => 'ge', 'value' => 2,
+    'text' => "this Unit's power is ge 2",
+]);
+
+// `is` sur `this` à `designates: equipped_card` — le porteur, pas la source (IsCondition::ids).
+$holds('is-designates', $dnCtx(), [
+    'kind' => 'condition', 'test' => 'is',
+    'subject' => ['ref' => 'this', 'types' => ['unit'], 'designates' => 'equipped_card', 'text' => 'this Unit'],
+    'object' => ['states' => ['ready'], 'text' => 'ready'],
+    'text' => 'this Unit is ready',
+]);
+
+// `named` sur un antécédent — le sujet pronominal dont l'antécédent est une instruction de la ligne.
+$dnAdam = $dnEquipe;
+$dnAdam['seats'][0]['zones']['field'][] = ['id' => 's0-f3', 'card' => 'adam-smasher-ender-of-legends', 'owner' => 0, 'faceUp' => true, 'state' => 'ready', 'lag' => false, 'equippedTo' => null];
+$holds('named-antecedent', $patch($dnAdam, ['effects' => $ctx($dn, 1, 'effects.0', [$binding('effects.0.target', ['s0-f3'])])['effects']]), [
+    'kind' => 'condition', 'test' => 'named',
+    'subject' => ['ref' => 'that', 'types' => ['unit'], 'antecedent' => ['at' => 'effects.0.target', 'role' => 'target', 'verbs' => ['look_at'], 'quantifier' => 'a', 'allegiance' => 'friendly', 'types' => ['unit'], 'text' => 'a friendly Unit'], 'text' => 'that Unit'],
+    'name' => 'Adam Smasher', 'checkedAt' => 'resolution',
+    'text' => 'that Unit is named "Adam Smasher"',
+]);
+
+// `event` `this_turn` sur une ligne à porteur où `this` nomme la cible — le porteur lu pour `about`.
+$holds('event-holder', $dnCtx(), [
+    'kind' => 'condition', 'test' => 'event',
+    'event' => ['kind' => 'event', 'verbs' => ['defeat'], 'duration' => 'this_turn',
+        'target' => ['ref' => 'this', 'types' => ['unit'], 'designates' => 'equipped_card', 'text' => 'this Unit'],
+        'text' => 'this Unit was defeated this turn'],
+    'text' => 'this Unit was defeated this turn',
 ]);
 
 /*

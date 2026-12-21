@@ -64,11 +64,13 @@ fn les_pas_du_socle_sont_ceux_du_php() {
             Err(other) => panic!("{name} : {other}"),
         }
     }
-    // Vingt cas écrits à la main : dix-huit pas servis comparés à l'octet — dont `open-effect-head-condition`,
-    // la condition de tête lue depuis la 3.19, `ask-choice-targets` et les pas des choix servis depuis la
-    // 3.20 —, deux non_portés nommés.
-    assert_eq!((served, not_served), (18, 2));
-    assert_eq!(cases.len(), 20);
+    // Vingt-deux cas écrits à la main : vingt pas servis comparés à l'octet — dont `open-effect-head-condition`,
+    // la condition de tête lue depuis la 3.19, `ask-choice-targets`, les pas des choix servis depuis la
+    // 3.20, `advance-ask-choice-card-type` (le « choose a card type » que le harnais ne rencontre jamais) et
+    // `advance-ask-choice-each-player-no-candidate` (l'offre nulle d'un siège d'un « each player », zéro
+    // occurrence au harnais — les deux aveux nommés que ces cas couvrent) —, deux non_portés nommés.
+    assert_eq!((served, not_served), (20, 2));
+    assert_eq!(cases.len(), 22);
 }
 
 #[test]

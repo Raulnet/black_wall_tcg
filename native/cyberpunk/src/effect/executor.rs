@@ -13,7 +13,7 @@
 //! | des effets donnés (`GivenEffects`) | l'Unit choisie d'abord (`asked()`) ; le verbe `give` reste 3.21 à 3.24 |
 //! | une instruction passée (`passed()`) | servie, ses conditions évaluées dans l'ordre exact du PHP — la précédente pour un « otherwise » comprise |
 //! | l'Unit qu'un « the next time » attend (`awaited()`) | servie : le `choose_targets` à `{at}.trigger.event.actor`, offre nulle ⇒ passée `no_choice` ; la création du déclencheur reste 3.25 et 3.27 |
-//! | un choix (`EffectNodes::choice`) | servi : « both » sans demande, l'option liée reprise, le `choose_option` offert ou passé `no_choice` |
+//! | un choix (`EffectNodes::choice`) | servi : « both » sans demande, l'option liée reprise, le `choose_option` offert ; l'offre nulle y est défensive des deux côtés — `ListedRules` lève sur une liste vide et « both » est pris avant l'offre —, passée `no_choice` comme le PHP, qu'aucune carte du corpus n'atteint |
 //! | un déclencheur créé (`EffectNodes::delayed`) | non porté : 3.25 et 3.27 (durée, RestrictionHandler borné) |
 //! | une instruction d'une ligne de remplacement (`prevents()` compris) | non porté : 3.26 — la garde de genre en tête de `next()` la précède |
 //! | une question sans réponse (`asked()` → `unanswered()`) | servie : le « may » (`optional_effect`), le premier rôle que le gestionnaire du verbe choisit (`choose_targets`, ou `choose_option` pour « choose a card type »), le nombre d'un montant (`choose_number`) — chaque siège d'un « each player » à son tour, offre nulle ⇒ réponse « rien » puis reprise, ou instruction passée `no_choice` |

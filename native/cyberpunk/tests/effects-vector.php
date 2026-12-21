@@ -203,7 +203,9 @@ $answer('answer-apply-effect-refused-action', $asked, 0, 'decline_effect:x');
  * JAMAIS — zéro occurrence, l'aveu nommé que ces cas couvrent), `choose_option` (d'un choix, d'un type de
  * carte) et `choose_number` (d'un « up to », signé d'un `adjust`), leurs réponses acceptées et refusées à
  * leur règle et leur raison, et les pas de l'exécuteur qui les demandent ou les prennent (un choix « both »,
- * une option liée).
+ * une option liée, le « choose a card type » et l'offre nulle d'un siège d'un « each player » — deux chemins
+ * que le harnais ne rencontre jamais non plus, zéro occurrence, les aveux nommés que les deux derniers cas
+ * `advance` couvrent).
  */
 $gear = static fn (string $id, string $card): array => [
     'id' => $id, 'card' => $card, 'owner' => 0, 'faceUp' => true, 'state' => 'ready', 'lag' => false, 'equippedTo' => null,
@@ -275,6 +277,19 @@ $answer('answer-choose-number-decrease', $chooseSigned, 0, 'choose_number:n-1');
 // `choose_number` d'un montant, le choix « both » pris (sa condition `is` à sujet décrit lue, 3.20), une
 // option liée reprise.
 $advance('advance-ask-choice-option', $resolving($main, $effect(1, $pyramid), 'effects.0'));
+// Le « choose a card type » de misty demandé par l'exécuteur lui-même (unanswered → asksOption) : le harnais ne
+// rencontre jamais ce chemin (zéro occurrence), ce cas le prouve.
+$advance('advance-ask-choice-card-type', $resolving($main, $effect(1, $misty, 1), 'effects.0'));
+// « Each player defeats one of their Units » (live-with-the-aftermath) : le siège 0 n'a aucune Unit, son offre
+// est nulle — sa réponse est « rien », liée à `.by.0` (ADR 0765) — et la lecture reprend au siège 1, qui a une
+// Unit. Le harnais ne rencontre jamais ce chemin (zéro occurrence), ce cas le prouve.
+$livewire = $source('s0-m101', 'live-with-the-aftermath');
+$noUnit0 = $main;
+$noUnit0['seats'][0]['zones']['field'] = [];
+$noUnit0['seats'][1]['zones']['field'] = [
+    ['id' => 's1-u1', 'card' => 'corpo-security', 'owner' => 1, 'faceUp' => true, 'state' => 'ready', 'lag' => false, 'equippedTo' => null],
+];
+$advance('advance-ask-choice-each-player-no-candidate', $resolving($noUnit0, $effect(1, $livewire), 'effects.0'));
 $advance('advance-ask-choice-number', $resolving($withDie, $effect(1, $jackie), 'effects.0', [
     ['at' => 'effects.0.modality', 'cards' => [], 'dice' => [], 'seats' => [], 'amount' => null, 'option' => null],
     ['at' => 'effects.0.target', 'cards' => [], 'dice' => [['owner' => 0, 'shape' => 'd6']], 'seats' => [], 'amount' => null, 'option' => null],

@@ -14,7 +14,10 @@
 //! non nié, `has`/`named` sur `this`, les jointures `all`/`any` (court-circuits compris) — et depuis la 3.20
 //! les formes qui demandaient `Counting`, `Designated` ou `GigValues` : `control` en `value_pair` et objet
 //! compté, `is` à sujet décrit ou à antécédent, `has`/`named` sur antécédent ou `designates`, `compare` en
-//! `referred` ou `gig`, la jointure qui évalue son second membre. Le cas `advance` épingle l'`otherwise`
+//! `referred` ou `gig`, la jointure qui évalue son second membre — et les quatre formes que nulle carte du
+//! corpus ne porte (`compare` en `holder`, `is` à `designates: equipped_card`, `named` sur antécédent,
+//! `event` `this_turn` sur une ligne à porteur), prouvées par des nœuds écrits à la main rendus par le PHP.
+//! Le cas `advance` épingle l'`otherwise`
 //! dont la précédente porte une condition (misty, seule carte du corpus en ce cas), que nulle partie ne
 //! rencontre : la condition est lue depuis la 3.20, le Rust s'arrête au verbe `trash` (3.21 à 3.24).
 
@@ -85,11 +88,13 @@ fn les_verdicts_des_conditions_sont_ceux_du_php() {
             }
         }
     }
-    // Soixante-dix-sept cas : soixante-quinze verdicts servis comparés — les neuf formes qui demandaient
-    // `Counting`, `Designated` ou `GigValues` comprises, servies depuis la 3.20 —, deux refus nommant leur
-    // fiche (3.25 et 3.26 — review 3.19).
-    assert_eq!((served, refused), (75, 2));
-    assert_eq!(cases.len(), 77);
+    // Quatre-vingt-un cas : soixante-dix-neuf verdicts servis comparés — les neuf formes qui demandaient
+    // `Counting`, `Designated` ou `GigValues` comprises, servies depuis la 3.20, et les quatre formes que
+    // nulle carte du corpus ne porte (compare en `holder`, `is` à `designates: equipped_card`, `named` sur
+    // antécédent, `event` `this_turn` sur une ligne à porteur), prouvées par des nœuds écrits à la main
+    // rendus par le PHP —, deux refus nommant leur fiche (3.25 et 3.26 — review 3.19).
+    assert_eq!((served, refused), (79, 2));
+    assert_eq!(cases.len(), 81);
 }
 
 #[test]
