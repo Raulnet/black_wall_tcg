@@ -15,7 +15,7 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | Règles distinctes citées | 1 990 |
 | Fichiers citants | 1 824 |
 | Citations vers un numéro **inexistant** | 2 957 |
-| Candidats que la grammaire ne classe pas | 21 226 |
+| Candidats que la grammaire ne classe pas | 21 233 |
 
 ## Par racine
 
@@ -34,10 +34,10 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 45 411 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| carte | 45 417 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 18 034 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| millier | 14 227 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 10 046 | un nombre hors de toute plage du règlement, sans preuve |
+| millier | 14 231 | un séparateur de milliers (« 1 072 cartes ») |
+| pas-un-numero-du-reglement | 10 048 | un nombre hors de toute plage du règlement, sans preuve |
 | date | 9 208 | une date `AAAA-MM-JJ` |
 | unite | 509 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 152 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
@@ -5059,8 +5059,8 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 102 | 203 | `docs/CARDAST.md` — « here » **postnominal** (102 artefacts), et que le moteur lit depuis la task-40 tranche… |
 | 103 | 191 | `.agent/mesures.md` — <a id="cible-declenchee-remesure"></a>**`#cible-declenchee-remesure`** (2026-08-27) →… |
 | 124 | 184 | `.agent/mesures.md` — <a id="static-arithmetic-remesure"></a>**`#static-arithmetic-remesure`** (2026-08-30) →… |
+| 120 | 182 | `.agent/ai.md` — (méthodes < 50 lignes, lignes < 120 caractères, < 10 méthodes par classe, ≤ 10 |
 | 115 | 180 | `docs/getdesign.md` — \| 115 \| Ordre du tour \| **Aléatoire** \| Modale de révélation \| |
-| 120 | 179 | `.agent/ai.md` — (méthodes < 50 lignes, lignes < 120 caractères, < 10 méthodes par classe, ≤ 10 |
 | 136 | 178 | `.agent/mesures.md` — <a id="une-seule-ecoute"></a>**`#une-seule-ecoute`** (—) →… |
 | 206 | 177 | `docs/adr/0004-les-runes-qui-reviennent-d-une-reprise.md` — `.agent/moteur.md` (lignes 206–211), au commit… |
 | 404 | 175 | `.agent/plugin.md` — \| `GameSessionScreenlessInterface` \| qu'un jeu qui sait démarrer une partie n'a pas… |

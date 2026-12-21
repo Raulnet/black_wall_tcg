@@ -118,26 +118,23 @@ de la mise en place à la victoire.
   parties : `make cyberpunk-rust-pay-check` — [la fiche](../../../docs/tasks/cyberpunk/E11-moteur-rust/2.4-le-paiement.md#livree).
 - **Sa mise en place, le début du tour, le Roll In, la vente d'une carte, une Unit ou un Gear joués, l'appel d'une
   Legend, une Legend jouée au field, la déclaration d'une attaque, la React Step, le combat, le Steal Step et le passage du tour sont portés en Rust** : jets, mélanges, mulligans, Legends
-  dépensées, la Start Phase sans ses effets, `roll_in` et `roll_gig` (sauf un jet qu'une carte en jeu entend),
-  `sell_for_turn`, `play_unit` payé par son coût imprimé (sauf un `{Play}`, un évènement qu'une carte en jeu entend ou
-  un coût qu'un effet change), `play_gear` équipé à son porteur (mêmes exceptions, et une ligne héritée non exécutée),
-  `call_legend` payé 1 €$ (sauf un `{Call}`, une Legend payeuse qu'une carte entend ou un appel qu'un effet rendrait
-  gratuit), `play_legend` et `go_solo` joués au field avec leurs Gears équipés et leur coût payé (sauf un `{Play}`, un
-  évènement `play` ou une Legend dépensée qu'une carte entend, ou un coût `go_solo` que le rival ou un effet à durée
-  changerait), `play_program` jugé et ses refus servis (un Program accepté reste `501` : son texte attend les effets),
-  `attack` déclaré et la React Step ouverte par `open_react_step` (sauf un `{ATTACK}`, une dépense ou un évènement
-  qu'une carte entend, ou une permission d'attaquer que ce port ne lit pas), la demande `react` offerte entière et
-  `react_call_legend`, `block`, `react_play_program` et `end_react_step` jugés et joués (sauf ce qu'un blocage
-  ferait entendre, un attaquant « can't be blocked » par une ligne non lue, ou {Blocker} donné par une ligne non
+  dépensées, la Start Phase, `roll_in` et `roll_gig`,
+  `sell_for_turn`, `play_unit` payé par son coût imprimé (sauf un coût qu'un effet change),
+  `play_gear` équipé à son porteur (mêmes exceptions, et une ligne héritée non exécutée),
+  `call_legend` payé 1 €$ (sauf un appel qu'un effet rendrait
+  gratuit), `play_legend` et `go_solo` joués au field avec leurs Gears équipés et leur coût payé (sauf un coût `go_solo`
+  que le rival ou un effet à durée changerait), `play_program` jugé et ses refus servis (un Program accepté reste `501` : son texte attend les effets),
+  `attack` déclaré et la React Step ouverte par `open_react_step` (sauf une permission d'attaquer que ce port ne lit pas), la demande `react` offerte entière et
+  `react_call_legend`, `block`, `react_play_program` et `end_react_step` jugés et joués (sauf un attaquant
+  « can't be blocked » par une ligne non lue, ou {Blocker} donné par une ligne non
   lue ; `react_activate` reste `501`), le pas `fight` servi (les powers comparées, les perdants — la power décide,
   des powers égales font perdre les deux —, chaque perdant vaincu par l'Unit adverse de power positive, ses Gears
   qui le suivent, une Legend vaincue retirée du jeu, la borne `next_time_this_turn` dépensée, l'attaque finie et la
   demande `main_phase` rouverte ; sauf un remplacement en attente ou rencontrant une défaite, un lecteur
-  persistant en jeu — combat gagné ou power —, une interdiction de défaite, ou ce qu'un combattant ou une défaite
-  ferait entendre), le Steal Step (`open_steal_step`, l'offre `steal`, les choix `steal_gig` et le déplacement groupé
+  persistant en jeu — combat gagné ou power —, ou une interdiction de défaite), le Steal Step (`open_steal_step`,
+  l'offre `steal`, les choix `steal_gig` et le déplacement groupé
   des dés, propriétaire et valeur conservés, remplacements déjà décidés appliqués, victoire d'overtime instantanée ;
-  sauf lecteurs persistants et `StealsFewer` (3.25), remplacements nouveaux ou en attente (3.26), restrictions (3.27),
-  déclencheurs et marques (3.29)), `pass_turn` et son obligation d'attaquer,
+  sauf lecteurs persistants et `StealsFewer` (3.25), remplacements nouveaux ou en attente (3.26), restrictions (3.27)), `pass_turn` et son obligation d'attaquer,
   `lose_lag`, `reset_turn_actions`, `begin_overtime`, `begin_turn`, servis par l'arbitre
   (`native/cyberpunk/src/referee/`, `native/cyberpunk/src/turn/`), chaque autre état restant `501` — les fiches
   [3.4](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.4-le-roll-in.md#livree),
@@ -169,9 +166,14 @@ de la mise en place à la victoire.
   lus à la tête d'`open_effect`, dans `ahead()` et dans les causes de `passed()` — prouvés par le harnais
   (28 334 comparées, 0 écart) et leur vecteur déclaré (77 cas, 66 verdicts servis, 11 refus nommant leur
   fiche, dont la garde des lecteurs persistants de power et du combat retenu que `CurrentPower::of()` lit
-  sans nous, 3.25 et 3.26) ;
-  ce qui demande cibles et comptes (3.20), verbes (3.21 à 3.24), persistants (3.25), remplacements
-  (3.26), restrictions (3.27), activation (3.28) ou déclencheurs (3.29) reste `501`.
+  sans nous, 3.25 et 3.26). Les évènements entendus sont portés par la
+  [3.29](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.29-les-evenements-entendus.md#livree) : `Seen`, `EventMatch`,
+  `Hearing`, `Awaited` et `Triggered` de `Game/Effect/Event/` en `native/cyberpunk/src/effect/event/` et
+  `native/cyberpunk/src/turn/triggering.rs` — les déclencheurs `{Play}`, `{Call}`, `{ATTACK}`, `{DEFEATED}` et ceux
+  écrits en mots, les pas `start_of_turn_effects`, `end_of_turn_triggers` et `end_of_turn_effects`, les marques
+  `first_time_each_turn` et rétrospectives, les lignes rencontrées pendantes ou sautées et nommées —, prouvés par le
+  harnais et son vecteur déclaré (28 cas) ; ce qui demande cibles et comptes (3.20), verbes (3.21 à 3.24),
+  persistants (3.25), remplacements (3.26), restrictions (3.27) ou activation (3.28) reste `501`.
 - **Le moteur lit un deck sans base** : le port du corpus imprimé servi par `Cards/cards.json`, une liste lue en trois
   Legends et un main deck tenus à 7.3, et l'état d'origine d'une partie — [le deck d'une
   partie](document/engine/README.md#le-deck).
