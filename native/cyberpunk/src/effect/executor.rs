@@ -9,24 +9,34 @@
 //! |---|---|
 //! | une option finie (`Paths::onward()`) | servie : la marche dans le CardAst |
 //! | plus d'instruction (`finish_effect`) | servie, sauf une ligne de remplacement (3.26) et un Program tenu dont un effet à durée nomme la carte (3.21) |
-//! | un « may … instead » demandé avant (`ahead()`) | sa condition lue (3.19) ; fausse, l'instruction se poursuit ; tenante, son offre reste non portée (3.20), comme la pièce qu'il nomme choisie d'abord |
-//! | des effets donnés (`GivenEffects`) | non porté : le verbe `give` (3.21 à 3.24) |
-//! | une instruction passée (`passed()`) | servie, ses conditions évaluées (3.19) ; une forme qui demande les cibles reste non portée (3.20), et la condition de la précédente pour un « otherwise » aussi (aucune carte du corpus ne la porte sous une forme servie — review 3.19) |
-//! | l'Unit qu'un « the next time » attend (`awaited()`) | non porté : le `choose_targets` qui la choisit (3.20) |
-//! | un choix, un déclencheur créé, un nœud non lu | non porté : 3.20, 3.25 et 3.27 |
-//! | une instruction d'une ligne de remplacement | non porté : 3.26 |
-//! | un « may » sans réponse (`asked()` → `optional_effect`) | servi quand l'offre se lit sans les cibles (3.20) ; sinon non porté |
-//! | une cible, une option, un nombre à demander | non porté : 3.20 |
-//! | le verbe de l'instruction (`Handlers`) | non porté : 3.21 à 3.24 |
+//! | un « may … instead » demandé avant (`ahead()`) | servi : la pièce qu'il nomme choisie d'abord (`asked()`), sa condition lue, son offre `optional_effect` servie, refusée (liaison `declined`) ou ouverte ; le verbe de l'instruction remplacée reste 3.21 à 3.24 |
+//! | des effets donnés (`GivenEffects`) | l'Unit choisie d'abord (`asked()`) ; le verbe `give` reste 3.21 à 3.24 |
+//! | une instruction passée (`passed()`) | servie, ses conditions évaluées dans l'ordre exact du PHP — la précédente pour un « otherwise » comprise |
+//! | l'Unit qu'un « the next time » attend (`awaited()`) | servie : le `choose_targets` à `{at}.trigger.event.actor`, offre nulle ⇒ passée `no_choice` ; la création du déclencheur reste 3.25 et 3.27 |
+//! | un choix (`EffectNodes::choice`) | servi : « both » sans demande, l'option liée reprise, le `choose_option` offert ou passé `no_choice` |
+//! | un déclencheur créé (`EffectNodes::delayed`) | non porté : 3.25 et 3.27 (durée, RestrictionHandler borné) |
+//! | une instruction d'une ligne de remplacement (`prevents()` compris) | non porté : 3.26 — la garde de genre en tête de `next()` la précède |
+//! | une question sans réponse (`asked()` → `unanswered()`) | servie : le « may » (`optional_effect`), le premier rôle que le gestionnaire du verbe choisit (`choose_targets`, ou `choose_option` pour « choose a card type »), le nombre d'un montant (`choose_number`) — chaque siège d'un « each player » à son tour, offre nulle ⇒ réponse « rien » puis reprise, ou instruction passée `no_choice` |
+//! | le verbe de l'instruction (`Handlers`) | non porté : 3.21 à 3.24 ; un verbe sans gestionnaire lève au PHP, garde défensive ici |
 
 use super::EffectStep;
+use crate::cards::ast::{
+    Ability, CardType, Choice, ChoiceMode, Instruction, Line, LineGenre, Link, Modality, Node, Owner,
+    Quantifier, TargetType, Verb,
+};
 use crate::cards::CardBook;
-use crate::cards::ast::{Ability, LineGenre, Modality, Node};
 use crate::referee::NotPorted;
-use crate::referee::{ImposedStep, Revealed, RevealedProgram, StepTaken};
+use crate::referee::{ChoiceRevealed, ImposedStep, Revealed, RevealedProgram, StepTaken};
+use crate::request::{PendingRequest, RequestKind};
 use crate::state::{Binding, EffectInstance, GameState, Resolution};
 
-use super::{ability, asked, condition, event, paths, queue};
+use super::gig_values::adjustment;
+use super::target_rules::TargetSpan;
+use super::targets::{self, HOLDER, MEASURED};
+use super::{ability, asked, condition, designated, offer, paths, queue};
+
+/// `EffectAnswers::DECLINED` — l'option de la liaison qu'un « may » refusé écrit à sa modalité.
+const DECLINED: i64 = super::answers::DECLINED;
 
 /// `Resolving::moved()` : l'état avec l'effet qui se résout avancé — `next` la place de la prochaine instruction,
 /// `$binding` ajouté à ce qu'il a fait.
@@ -41,6 +51,13 @@ pub fn moved(state: &GameState, effect: &EffectInstance, next: String, done: Vec
     state
 }
 
+/// L'état avec la demande ouverte (`GameState::withRequest()`).
+fn with_request(state: &GameState, request: PendingRequest) -> GameState {
+    let mut state = state.clone();
+    state.request = Some(request);
+    state
+}
+
 /// La liaison écrite à cette place — dans ce que l'effet a fait, puis dans ce qu'il a reçu (`Resolving::bound()`).
 fn bound<'a>(resolution: &'a Resolution, at: &str) -> Option<&'a Binding> {
     resolution
@@ -48,6 +65,18 @@ fn bound<'a>(resolution: &'a Resolution, at: &str) -> Option<&'a Binding> {
         .iter()
         .chain(resolution.effect.bound.iter())
         .find(|binding| binding.at == at)
+}
+
+/// Une liaison vide à cette place — « rien trouvé » (11.17.4.1), ou le refus d'un « may ».
+fn empty_binding(at: String, option: Option<i64>) -> Binding {
+    Binding {
+        at,
+        cards: Vec::new(),
+        dice: Vec::new(),
+        seats: Vec::new(),
+        amount: None,
+        option,
+    }
 }
 
 /// `Executor::next()` : le pas de l'effet qui se résout.
@@ -63,7 +92,8 @@ pub fn next(state: GameState, book: &CardBook) -> Result<StepTaken, NotPorted> {
             effect.source.card, effect.line, effect.id
         ))
     })?;
-    // Une ligne de remplacement se résout par la mécanique des remplacements (10.24 à 10.29).
+    // Une ligne de remplacement se résout par la mécanique des remplacements (10.24 à 10.29) — `prevents()`
+    // comprise, que cette garde précède.
     if line.genre == LineGenre::Replacement {
         return Err(NotPorted::new(
             "la résolution d'une ligne de remplacement (fiche 3.26)".to_owned(),
@@ -84,51 +114,17 @@ pub fn next(state: GameState, book: &CardBook) -> Result<StepTaken, NotPorted> {
     let node = node.expect("un nœud à la place lue");
 
     // E8/2.17 : un « may … instead » se demande AVANT l'instruction qu'il remplace.
-    let following_at = paths::after(&at);
-    if let Some(following) = paths::node(ability, &following_at)
-        && instead_may(following)
-        && bound(&resolution, &format!("{following_at}.modality")).is_none()
-    {
-        // E8/2.23.5 : la pièce que le « instead » nomme est choisie d'abord (FAQ A263, A264) — `refers()` puis
-        // sa question (`asked()`) : les offres sont la fiche 3.20. Quand l'instruction a déjà lié ses rôles, le
-        // PHP tombe through sur la condition puis sur l'offre — tout cela reste de la 3.20, et la condition
-        // fausse qui laisserait poursuivre l'instruction n'est rencontrée par aucune carte du corpus (review
-        // 3.19, nit : le sur-refus est dit dans la fiche).
-        if matches!(node, Node::Instruction(_)) && condition::refers_node(following, &format!("{at}.")) {
-            return Err(NotPorted::new(
-                "la pièce qu'un « may … instead » nomme et son offre : choisie d'abord puis demandée, ou offerte quand l'instruction l'a déjà liée (fiche 3.20)".to_owned(),
-            ));
-        }
-        // Sa condition, lue maintenant — portée par la fiche 3.19. `Executor::holds()` : sans condition, elle tient.
-        let holds = match asked::node_condition(following) {
-            Some(node_condition) => {
-                let context = condition::Resolving {
-                    state: &state,
-                    book,
-                    effect: &resolution.effect,
-                    ability,
-                    line_index: resolution.effect.line,
-                    line_bearer: line.bearer.is_some(),
-                    next: &at,
-                    done: &resolution.done,
-                };
-                condition::holds(&context, node_condition)?
-            }
-            None => true,
-        };
-        if holds {
-            // Sa condition tient : son « may » se demande avant l'instruction qu'il remplace — l'offre est 3.20.
-            return Err(NotPorted::new(
-                "l'offre du « may … instead » demandé avant l'instruction qu'il remplace (fiche 3.20)".to_owned(),
-            ));
-        }
-        // Sa condition est fausse : `ahead()` rend null et l'instruction se poursuit.
+    if let Some(step) = ahead(&state, &resolution, ability, node, &at, book, line)? {
+        return Ok(step);
     }
 
-    // E8/2.23.2 : « Give a friendly Unit these effects ».
+    // E8/2.23.2 : « Give a friendly Unit these effects » — l'Unit choisie d'abord, puis le verbe `give`.
     if paths::given_effects(node) {
+        if let Some(step) = asked(&state, &resolution, ability, node, &at, book, line)? {
+            return Ok(step);
+        }
         return Err(NotPorted::new(
-            "des effets donnés par « Give a friendly Unit these effects » (fiches 3.21 à 3.24)".to_owned(),
+            "le verbe `give` de « Give a friendly Unit these effects » (fiches 3.21 à 3.24)".to_owned(),
         ));
     }
 
@@ -147,37 +143,648 @@ pub fn next(state: GameState, book: &CardBook) -> Result<StepTaken, NotPorted> {
         ));
     }
 
+    // E8/2.23.3 : l'Unit qu'un « the next time … » attend se choisit d'abord (FAQ A42, A237).
+    if let Some(step) = awaited(&state, &resolution, node, &at, book)? {
+        return Ok(step);
+    }
+
     match node {
-        // E8/2.23.3 : la pièce qu'un « the next time … this turn » attend se choisit d'abord (FAQ A42, A237) —
-        // le PHP ouvre `choose_targets` tant qu'elle n'est pas liée à `{at}.trigger.event.actor`.
-        Node::Delayed(_) => {
-            let place = format!("{at}.trigger.event.actor");
-            if event::awaited::awaited(node).is_some() && bound(&resolution, &place).is_none() {
-                return Err(NotPorted::new(
-                    "le choix de la pièce qu'un « the next time … this turn » attend (choose_targets, fiche 3.20)"
-                        .to_owned(),
-                ));
-            }
-            Err(NotPorted::new(
-                "un déclencheur créé par un effet (Designated::holder fiche 3.20, durée fiche 3.25, RestrictionHandler borné fiche 3.27)".to_owned(),
-            ))
-        }
-        Node::Choice(_) => Err(NotPorted::new(
-            "un choix d'effets et son option (fiche 3.20)".to_owned(),
+        Node::Choice(choice) => choice_node(&state, &resolution, choice, &at, book),
+        Node::Delayed(_) => Err(NotPorted::new(
+            "un déclencheur créé par un effet (durée fiche 3.25, RestrictionHandler borné fiche 3.27)".to_owned(),
         )),
         Node::Unparsed(_) => Err(NotPorted::new(format!(
             "« {} » is no choice nor created trigger.",
             asked::node_text(node)
         ))),
-        Node::Instruction(_) => asked_or_verb(state, resolution, node, &at, book),
+        Node::Instruction(instruction) => {
+            // Une question sans réponse d'abord — un « may », un rôle à choisir, un nombre.
+            if let Some(step) = asked(&state, &resolution, ability, node, &at, book, line)? {
+                return Ok(step);
+            }
+            // Le verbe de l'instruction.
+            Err(NotPorted::new(format!(
+                "le verbe `{}` de l'instruction (fiches 3.21 à 3.24)",
+                verb_name(instruction.verb)
+            )))
+        }
     }
 }
 
-/// La forme « may … instead » : le nœud qui suit est une instruction `instead` optionnelle.
-fn instead_may(node: &Node) -> bool {
-    asked::node_link(node) == Some(crate::cards::ast::Link::Instead)
-        && asked::node_modality(node) == Some(Modality::May)
-        && matches!(node, Node::Instruction(_))
+/// `Executor::ahead()` (E8/2.17) : un « may … instead » demandé avant l'instruction qu'il remplace — la
+/// pièce qu'il nomme choisie d'abord (E8/2.23.5, FAQ A263, A264), sa condition lue, puis son offre ;
+/// aucune option légale le fait refuser (10.7, 10.27) et l'instruction se poursuit ici.
+#[allow(clippy::too_many_arguments)]
+fn ahead<'a>(
+    state: &'a GameState,
+    resolution: &'a Resolution,
+    ability: &'a Ability,
+    node: &'a Node,
+    at: &'a str,
+    book: &'a CardBook,
+    line: &'a Line,
+) -> Result<Option<StepTaken>, NotPorted> {
+    let then = paths::after(at);
+    let Some(following) = paths::node(ability, &then) else {
+        return Ok(None);
+    };
+    if asked::node_link(following) != Some(Link::Instead)
+        || asked::node_modality(following) != Some(Modality::May)
+        || !matches!(following, Node::Instruction(_))
+        || bound(resolution, &format!("{then}.modality")).is_some()
+    {
+        return Ok(None);
+    }
+    // E8/2.23.5 : la pièce que le « instead » nomme est choisie d'abord (FAQ A263, A264).
+    if matches!(node, Node::Instruction(_)) && condition::refers_node(following, &format!("{at}.")) {
+        if let Some(step) = asked(state, resolution, ability, node, at, book, line)? {
+            return Ok(Some(step));
+        }
+    }
+    if !holds(state, resolution, ability, following, at, book, line)? {
+        return Ok(None);
+    }
+    let seat = asked::actors(state, &resolution.effect, following)[0];
+    let request = PendingRequest {
+        seat,
+        kind: RequestKind::OptionalEffect,
+    };
+    let asking = with_request(
+        &moved(state, &resolution.effect, then.clone(), resolution.done.clone()),
+        request.clone(),
+    );
+    match offer::offer(&asking, &request, book)? {
+        None => {
+            // 10.7, 10.27 : aucune option légale — le « may » est refusé, `next` revient ici.
+            let mut done = resolution.done.clone();
+            done.push(empty_binding(format!("{then}.modality"), Some(DECLINED)));
+            Ok(Some(next(
+                moved(state, &resolution.effect, at.to_owned(), done),
+                book,
+            )?))
+        }
+        Some(_) => Ok(Some(StepTaken {
+            step: ImposedStep::Effect(EffectStep::AskChoice),
+            seat: Some(seat),
+            state: asking,
+            revealed: Revealed::AskChoice {
+                effect: resolution.effect.id,
+                at: format!("{then}.modality"),
+                request: "optional_effect",
+                instead: Some(at.to_owned()),
+            },
+            draws: Vec::new(),
+            skipped: Vec::new(),
+        }))
+    }
+}
+
+/// `Executor::holds()` (10.3.3) : la condition d'un nœud, lue maintenant — aucune ne tient. Le « would »
+/// d'une ligne de remplacement est 3.26, que la garde de genre de `next()` précède.
+#[allow(clippy::too_many_arguments)]
+fn holds(
+    state: &GameState,
+    resolution: &Resolution,
+    ability: &Ability,
+    node: &Node,
+    at: &str,
+    book: &CardBook,
+    line: &Line,
+) -> Result<bool, NotPorted> {
+    let Some(node_condition) = asked::node_condition(node) else {
+        return Ok(true);
+    };
+    let context = condition::Resolving {
+        state,
+        book,
+        effect: &resolution.effect,
+        ability,
+        line_index: resolution.effect.line,
+        line_bearer: line.bearer.is_some(),
+        next: at,
+        done: &resolution.done,
+    };
+    condition::holds(&context, node_condition)
+}
+
+/// `Executor::passed()` : pourquoi l'instruction est passée over, `None` quand elle ne l'est pas. Les
+/// conditions y sont évaluées dans l'ordre du PHP — la précédente pour un « otherwise », celle de
+/// l'`instead` qui suit AVANT de savoir s'il a été refusé (`holds()` premier dans son `&&`), la sienne en
+/// dernier.
+#[allow(clippy::too_many_arguments)]
+fn passed(
+    state: &GameState,
+    resolution: &Resolution,
+    ability: &Ability,
+    node: &Node,
+    at: &str,
+    book: &CardBook,
+    line: &Line,
+) -> Result<Option<&'static str>, NotPorted> {
+    let declined = |place: &str| {
+        bound(resolution, &format!("{place}.modality"))
+            .and_then(|binding| binding.option)
+            == Some(DECLINED)
+    };
+    let before = paths::before(at);
+    let mut did = before
+        .as_deref()
+        .is_some_and(|before| bound(resolution, before).is_some());
+    // E8/2.23.1 : « If it's …, add it … Otherwise » — la condition de la précédente fait foi, lue à la
+    // place de l'instruction courante (`Resolving::$next` n'a pas bougé).
+    if asked::node_link(node) == Some(Link::Otherwise)
+        && let Some(before) = &before
+        && let Some(previous) = paths::node(ability, before)
+        && asked::node_condition(previous).is_some()
+    {
+        did = holds(state, resolution, ability, previous, at, book, line)?;
+    }
+    // L'instruction suivie d'un « instead » : sa condition lue AVANT de savoir si le « instead » a été
+    // refusé (`holds()` premier dans son `&&`).
+    let following_at = paths::after(at);
+    let mut replaced = false;
+    if let Some(following) = paths::node(ability, &following_at)
+        && asked::node_link(following) == Some(Link::Instead)
+    {
+        replaced = holds(state, resolution, ability, following, at, book, line)?
+            && !declined(&following_at);
+    }
+
+    if declined(at) {
+        return Ok(Some("declined"));
+    }
+    if asked::node_link(node) == Some(Link::IfYouDo) && !did {
+        return Ok(Some("if_you_do"));
+    }
+    if asked::node_link(node) == Some(Link::Otherwise) && did {
+        return Ok(Some("otherwise"));
+    }
+    if replaced {
+        return Ok(Some("instead"));
+    }
+    // Sa propre condition, lue maintenant (10.3.3).
+    if !holds(state, resolution, ability, node, at, book, line)? {
+        return Ok(Some("condition"));
+    }
+    Ok(None)
+}
+
+/// `Executor::awaited()` (E8/2.23.3) : « The next time a friendly Unit … this turn » — l'Unit attendue se
+/// choisit d'abord (`choose_targets`, FAQ A42, A237, ADR 0573), liée à `{at}.trigger.event.actor` ; rien à
+/// choisir, rien n'est créé (10.6.1) et l'instruction est passée `no_choice`.
+fn awaited(
+    state: &GameState,
+    resolution: &Resolution,
+    node: &Node,
+    at: &str,
+    book: &CardBook,
+) -> Result<Option<StepTaken>, NotPorted> {
+    let place = format!("{at}.{}", targets::AWAITED);
+    let awaits = matches!(node, Node::Delayed(delayed) if targets::awaited_form(delayed).is_some());
+    if !awaits || bound(resolution, &place).is_some() {
+        return Ok(None);
+    }
+    let seat = resolution.effect.controller;
+    let request = PendingRequest {
+        seat,
+        kind: RequestKind::ChooseTargets,
+    };
+    let asking = with_request(state, request.clone());
+    match offer::offer(&asking, &request, book)? {
+        None => {
+            let after = paths::after(at);
+            let state = moved(state, &resolution.effect, after, resolution.done.clone());
+            Ok(Some(taken(
+                state,
+                &resolution.effect,
+                Revealed::PassedInstruction {
+                    effect: resolution.effect.id,
+                    at: at.to_owned(),
+                    passed: "no_choice",
+                },
+            )))
+        }
+        Some(served) => Ok(Some(StepTaken {
+            step: ImposedStep::Effect(EffectStep::AskChoice),
+            seat: Some(seat),
+            state: asking,
+            revealed: Revealed::AskChoice {
+                effect: resolution.effect.id,
+                at: served.ask_at,
+                request: "choose_targets",
+                instead: None,
+            },
+            draws: Vec::new(),
+            skipped: Vec::new(),
+        }))
+    }
+}
+
+/// `EffectNodes::choice()` (10.31) : un choix d'effets — « choose both » ne demande rien, ses options se
+/// résolvent dans l'ordre imprimé (FAQ A215, A269) ; une option liée est reprise ; sinon le `choose_option`
+/// de son choisisseur (`chooser`, else le contrôleur, 10.1.6, 10.2.2), chaque option offerte (FAQ A79,
+/// A194) — aucune offre, passé `no_choice`.
+fn choice_node(
+    state: &GameState,
+    resolution: &Resolution,
+    choice: &Choice,
+    at: &str,
+    book: &CardBook,
+) -> Result<StepTaken, NotPorted> {
+    let effect = &resolution.effect;
+    if choice.mode == ChoiceMode::Both {
+        let mut done = resolution.done.clone();
+        done.push(empty_binding(at.to_owned(), None));
+        let state = moved(
+            state,
+            effect,
+            format!("{at}.options.0.effects.0"),
+            done,
+        );
+        return Ok(taken(
+            state,
+            effect,
+            Revealed::ChoiceTaken {
+                effect: effect.id,
+                at: at.to_owned(),
+                choice: ChoiceRevealed::Both,
+            },
+        ));
+    }
+    if let Some(chosen) = bound(resolution, at).and_then(|binding| binding.option) {
+        let state = moved(
+            state,
+            effect,
+            format!("{at}.options.{chosen}.effects.0"),
+            resolution.done.clone(),
+        );
+        return Ok(taken(
+            state,
+            effect,
+            Revealed::ChoiceTaken {
+                effect: effect.id,
+                at: at.to_owned(),
+                choice: ChoiceRevealed::Option(chosen),
+            },
+        ));
+    }
+    let turn = state.active_seat.unwrap_or(effect.controller);
+    let seat = asked::chooser_seats(choice.chooser.as_ref(), effect.controller, turn)[0];
+    let request = PendingRequest {
+        seat,
+        kind: RequestKind::ChooseOption,
+    };
+    let asking = with_request(state, request.clone());
+    match offer::offer(&asking, &request, book)? {
+        None => {
+            let after = paths::after(at);
+            let state = moved(state, effect, after, resolution.done.clone());
+            Ok(taken(
+                state,
+                effect,
+                Revealed::PassedInstruction {
+                    effect: effect.id,
+                    at: at.to_owned(),
+                    passed: "no_choice",
+                },
+            ))
+        }
+        Some(_) => Ok(StepTaken {
+            step: ImposedStep::Effect(EffectStep::AskChoice),
+            seat: Some(seat),
+            state: asking,
+            revealed: Revealed::AskChoice {
+                effect: effect.id,
+                at: at.to_owned(),
+                request: "choose_option",
+                instead: None,
+            },
+            draws: Vec::new(),
+            skipped: Vec::new(),
+        })
+    }
+}
+
+/// `Executor::asked()` : la première question de l'instruction sans réponse — chaque siège d'un « each
+/// player » à son tour, le joueur du tour d'abord (E8/2.23.1, 10.2.2, 10.33). Une offre nulle pour un
+/// siège est sa réponse « rien » (ou le refus de son « may »), et la lecture reprend ici ; nulle pour
+/// l'instruction, elle est passée `no_choice` (10.7, 10.6.1, 10.31.1).
+#[allow(clippy::too_many_arguments)]
+fn asked<'a>(
+    state: &'a GameState,
+    resolution: &'a Resolution,
+    ability: &'a Ability,
+    node: &'a Node,
+    at: &'a str,
+    book: &'a CardBook,
+    line: &'a Line,
+) -> Result<Option<StepTaken>, NotPorted> {
+    let seats: Vec<Option<i64>> = if asked::each_acts(node) {
+        asked::actors(state, &resolution.effect, node)
+            .into_iter()
+            .map(Some)
+            .collect()
+    } else {
+        vec![None]
+    };
+    for seat in seats {
+        let Some((kind, place)) = unanswered(state, resolution, ability, node, at, seat, book, line)?
+        else {
+            continue;
+        };
+        let asked_seat = seat.unwrap_or_else(|| asked::actors(state, &resolution.effect, node)[0]);
+        let request = PendingRequest {
+            seat: asked_seat,
+            kind,
+        };
+        let asking = with_request(state, request.clone());
+        match offer::offer(&asking, &request, book)? {
+            None if seat.is_some() => {
+                // 10.7 : rien pour ce siège — sa réponse est « rien », ou le refus de son « may ».
+                let option = (kind == RequestKind::OptionalEffect).then_some(DECLINED);
+                let mut done = resolution.done.clone();
+                done.push(empty_binding(place, option));
+                return Ok(Some(next(
+                    moved(state, &resolution.effect, at.to_owned(), done),
+                    book,
+                )?));
+            }
+            None => {
+                let after = paths::after(at);
+                let state = moved(state, &resolution.effect, after, resolution.done.clone());
+                return Ok(Some(taken(
+                    state,
+                    &resolution.effect,
+                    Revealed::PassedInstruction {
+                        effect: resolution.effect.id,
+                        at: at.to_owned(),
+                        passed: "no_choice",
+                    },
+                )));
+            }
+            Some(served) => {
+                return Ok(Some(StepTaken {
+                    step: ImposedStep::Effect(EffectStep::AskChoice),
+                    seat: Some(asked_seat),
+                    state: asking,
+                    revealed: Revealed::AskChoice {
+                        effect: resolution.effect.id,
+                        at: served.ask_at,
+                        request: kind.as_str(),
+                        instead: None,
+                    },
+                    draws: Vec::new(),
+                    skipped: Vec::new(),
+                }));
+            }
+        }
+    }
+    Ok(None)
+}
+
+/// `Executor::unanswered()` : la première question de l'instruction sans réponse — le « may » d'abord, un
+/// siège qui a refusé le sien ne demandant plus rien, puis le premier rôle à choisir, puis le nombre d'un
+/// montant — et la place où la réponse se liera.
+#[allow(clippy::too_many_arguments)]
+fn unanswered(
+    state: &GameState,
+    resolution: &Resolution,
+    ability: &Ability,
+    node: &Node,
+    at: &str,
+    seat: Option<i64>,
+    book: &CardBook,
+    line: &Line,
+) -> Result<Option<(RequestKind, String)>, NotPorted> {
+    let modality = asked::place_of(at, "modality", node, seat);
+    if asked::node_modality(node) == Some(Modality::May) && bound(resolution, &modality).is_none() {
+        return Ok(Some((RequestKind::OptionalEffect, modality)));
+    }
+    if seat.is_some()
+        && bound(resolution, &modality).and_then(|binding| binding.option) == Some(DECLINED)
+    {
+        return Ok(None);
+    }
+    if let Some(role) = unchosen(state, resolution, ability, node, at, seat, book, line)? {
+        // E8/2.23.1 : « choose a card type », une option.
+        let kind = if asks_option(node) {
+            RequestKind::ChooseOption
+        } else {
+            RequestKind::ChooseTargets
+        };
+        return Ok(Some((kind, asked::place_of(at, &role, node, seat))));
+    }
+    let Node::Instruction(instruction) = node else {
+        return Ok(None);
+    };
+    if adjustment::asks(instruction) && bound(resolution, &format!("{at}.amount")).is_none() {
+        return Ok(Some((RequestKind::ChooseNumber, format!("{at}.amount"))));
+    }
+    Ok(None)
+}
+
+/// `Executor::unchosen()` : le premier rôle que le siège choisit qui n'est pas encore lié — les rôles du
+/// gestionnaire du verbe, puis ceux qu'il demande une fois les précédents liés (E8/2.23 : un Gear joué
+/// demande son porteur, `PlayHandler::later()`).
+#[allow(clippy::too_many_arguments)]
+fn unchosen(
+    state: &GameState,
+    resolution: &Resolution,
+    ability: &Ability,
+    node: &Node,
+    at: &str,
+    seat: Option<i64>,
+    book: &CardBook,
+    line: &Line,
+) -> Result<Option<String>, NotPorted> {
+    for role in roles(node)? {
+        if bound(resolution, &asked::place_of(at, role, node, seat)).is_none() {
+            return Ok(Some(role.to_owned()));
+        }
+    }
+    // `LaterRoles` : le seul gestionnaire qui l'implémente est celui du verbe `play` — pas celui qu'une
+    // modalité choisit (`RestrictionHandler`).
+    if !restriction_applies(node) && asked::node_verb(node) == Some(Verb::Play) {
+        if let Some(role) = later(state, resolution, ability, node, at, book, line)? {
+            return Ok(Some(role.to_owned()));
+        }
+    }
+    Ok(None)
+}
+
+/// `PlayHandler::later()` (E8/2.23) : un Gear joué demande son porteur une fois sa carte choisie — le
+/// premier des rôles `holder` tant que `{at}.holder` n'est pas lié.
+#[allow(clippy::too_many_arguments)]
+fn later(
+    state: &GameState,
+    resolution: &Resolution,
+    ability: &Ability,
+    node: &Node,
+    at: &str,
+    book: &CardBook,
+    line: &Line,
+) -> Result<Option<&'static str>, NotPorted> {
+    if bound(resolution, &format!("{at}.{HOLDER}")).is_some() {
+        return Ok(None);
+    }
+    let context = condition::Resolving {
+        state,
+        book,
+        effect: &resolution.effect,
+        ability,
+        line_index: resolution.effect.line,
+        line_bearer: line.bearer.is_some(),
+        next: at,
+        done: &resolution.done,
+    };
+    for id in designated::cards(&context, node, at, "target")? {
+        for seat in &state.seats {
+            for card in targets::all_cards(seat) {
+                if card.id == id && targets::characteristics(book, &card.card)?.card_type == CardType::Gear
+                {
+                    return Ok(Some(HOLDER));
+                }
+            }
+        }
+    }
+    Ok(None)
+}
+
+/// `Handlers::handler()` : le gestionnaire d'un nœud — celui que la modalité choisit quand elle donne une
+/// interdiction, une permission ou une obligation pour un moment (`RestrictionHandler::applies()`), celui
+/// de son verbe sinon.
+fn restriction_applies(node: &Node) -> bool {
+    let modality = asked::node_modality(node);
+    if matches!(modality, Some(Modality::Can | Modality::Cannot)) {
+        return true;
+    }
+    if modality != Some(Modality::Must) {
+        return false;
+    }
+    matches!(node, Node::Instruction(instruction) if instruction.duration.is_some())
+}
+
+/// `VerbHandler::roles()` : les rôles que le siège choisit pour ce nœud, dans l'ordre du gestionnaire du
+/// PHP. Un verbe sans gestionnaire lève au PHP (« No handler executes the verb « %s ». ») — garde
+/// défensive ici.
+fn roles(node: &Node) -> Result<Vec<&'static str>, NotPorted> {
+    let Node::Instruction(instruction) = node else {
+        return Err(NotPorted::new(format!(
+            "No handler executes the verb of « {} ».",
+            asked::node_text(node)
+        )));
+    };
+    if restriction_applies(node) {
+        // `RestrictionHandler::roles()` : le rôle que la passivité choisit.
+        let role = if instruction.passive == Some(true) {
+            "target"
+        } else {
+            "actor"
+        };
+        return Ok(span_role(node, role));
+    }
+    match instruction.verb {
+        Verb::Choose => Ok(vec!["target"]),
+        Verb::Move | Verb::Set | Verb::Swap => Ok(vec!["target", "object"]),
+        Verb::Have | Verb::Use => Ok(span_role(node, "actor")),
+        Verb::GainPower | Verb::LosePower => {
+            let mut roles = span_role(node, "actor");
+            if targets::measured_form(instruction).is_some() {
+                roles.push(MEASURED);
+            }
+            Ok(roles)
+        }
+        Verb::Play => Ok(if next_program(instruction) {
+            vec![]
+        } else {
+            chosen(node)
+        }),
+        Verb::Steal => Ok(if fewer(instruction) {
+            vec!["actor"]
+        } else {
+            chosen(node)
+        }),
+        Verb::Draw | Verb::Equip | Verb::Ignore | Verb::Pay | Verb::Search => Ok(vec![]),
+        Verb::Add
+        | Verb::Adjust
+        | Verb::BottomDeck
+        | Verb::Call
+        | Verb::Defeat
+        | Verb::Discard
+        | Verb::Give
+        | Verb::LookAt
+        | Verb::Ready
+        | Verb::Spend
+        | Verb::Increase
+        | Verb::Decrease
+        | Verb::Reroll
+        | Verb::Return
+        | Verb::Reveal
+        | Verb::Sell
+        | Verb::Trash => Ok(chosen(node)),
+        verb => Err(NotPorted::new(format!(
+            "No handler executes the verb « {} ».",
+            verb_name(verb)
+        ))),
+    }
+}
+
+/// `NodeForm::chosen()` : le rôle `target` quand son nœud demande un choix (1.8), aucun sinon.
+fn chosen(node: &Node) -> Vec<&'static str> {
+    span_role(node, "target")
+}
+
+/// Les rôles d'un rôle dont le nœud a un span (`TargetSpan::of()` non nul).
+fn span_role(node: &Node, role: &'static str) -> Vec<&'static str> {
+    match designated::role_of(node, role) {
+        Some(target) if TargetSpan::of(Some(&target)).is_some() => vec![role],
+        _ => vec![],
+    }
+}
+
+/// `ChooseHandler::asksOption()` : « choose a card type » — une option, pas des cibles.
+fn asks_option(node: &Node) -> bool {
+    let Node::Instruction(instruction) = node else {
+        return false;
+    };
+    instruction.verb == Verb::Choose
+        && designated::role_of(node, "target").is_some_and(|target| {
+            target.types.as_deref() == Some([TargetType::CardType].as_slice())
+                && target.quantifier == Some(Quantifier::A)
+        })
+}
+
+/// `Gestures::nextProgram()` : « your next Program » — `minimum` est typé entier dans le CardAst : absent
+/// il vaut 1 (`?? 1`), présent il est entier, si bien que le test du PHP est toujours vrai.
+fn next_program(instruction: &Instruction) -> bool {
+    instruction.verb == Verb::Play
+        && instruction.actor.as_ref().is_some_and(|actor| {
+            actor.quantifier == Some(Quantifier::Next)
+                && actor.owner == Some(Owner::You)
+                && actor.types.as_deref() == Some([TargetType::Program].as_slice())
+        })
+        && instruction
+            .cost_change
+            .as_ref()
+            .and_then(|change| change.value)
+            .is_some()
+}
+
+/// `StealHandler::fewer()` : « steal fewer Gigs » — c'est l'acteur qui se choisit.
+fn fewer(instruction: &Instruction) -> bool {
+    instruction
+        .amount
+        .as_ref()
+        .and_then(|amount| amount.fewer)
+        == Some(true)
+}
+
+/// Le nom d'un verbe comme le JSON du CardAst l'écrit (`win_fight`).
+fn verb_name(verb: Verb) -> String {
+    match serde_json::to_value(verb) {
+        Ok(serde_json::Value::String(name)) => name,
+        _ => format!("{verb:?}"),
+    }
 }
 
 /// `Executor::taken()` d'une instruction passée over : le pas `resolve_instruction`, ce qu'il montre.
@@ -190,86 +797,6 @@ fn taken(state: GameState, effect: &EffectInstance, revealed: Revealed) -> StepT
         draws: Vec::new(),
         skipped: Vec::new(),
     }
-}
-
-/// `Executor::passed()` : pourquoi l'instruction est passée over, `None` quand elle ne l'est pas. Les conditions
-/// y sont évaluées dans l'ordre du PHP — la précédente pour un « otherwise », celle de l'`instead` qui suit AVANT
-/// de savoir s'il a été refusé (`holds()` premier dans son `&&`), la sienne en dernier — portées par la fiche
-/// 3.19 ; une forme qui demande la mécanique des cibles propage son « non porté » (3.20).
-fn passed(
-    state: &GameState,
-    resolution: &Resolution,
-    ability: &Ability,
-    node: &Node,
-    at: &str,
-    book: &CardBook,
-    line: &crate::cards::ast::Line,
-) -> Result<Option<&'static str>, NotPorted> {
-    let context = condition::Resolving {
-        state,
-        book,
-        effect: &resolution.effect,
-        ability,
-        line_index: resolution.effect.line,
-        line_bearer: line.bearer.is_some(),
-        next: at,
-        done: &resolution.done,
-    };
-    let declined = |place: &str| {
-        context
-            .bound(&format!("{place}.modality"))
-            .and_then(|binding| binding.option)
-            == Some(0)
-    };
-    let before = paths::before(at);
-    let did = before.as_deref().is_some_and(|before| context.bound(before).is_some());
-    // E8/2.23.1 : « If it's …, add it … Otherwise » — la condition de la précédente fait foi. Aucune carte du
-    // corpus ne la porte sous une forme que ce port sait évaluer : misty est la seule, et sa condition est un
-    // `is` à antécédent (`Designated::referredBy`, fiche 3.20) — et nulle partie ne rencontre le site
-    // (recensement : 0 appel). Rien ne pouvant le prouver servi à ce palier, il rend « non porté »
-    // (review 3.19, remarque 2).
-    if asked::node_link(node) == Some(crate::cards::ast::Link::Otherwise)
-        && let Some(before) = &before
-        && let Some(previous) = paths::node(ability, before)
-        && asked::node_condition(previous).is_some()
-    {
-        return Err(NotPorted::new(
-            "la condition de l'instruction précédente, lue pour un « otherwise » : aucune carte du corpus ne la porte sous une forme servie, le seul cas (misty) demandant Designated (fiche 3.20)".to_owned(),
-        ));
-    }
-    // L'instruction suivie d'un « instead » : sa condition lue AVANT de savoir si le « instead » a été refusé
-    // (`holds()` premier dans son `&&`). `Executor::holds()` : sans condition, elle tient.
-    let following_at = paths::after(at);
-    let mut replaced = false;
-    if let Some(following) = paths::node(ability, &following_at)
-        && asked::node_link(following) == Some(crate::cards::ast::Link::Instead)
-    {
-        let holds = match asked::node_condition(following) {
-            Some(following_condition) => condition::holds(&context, following_condition)?,
-            None => true,
-        };
-        replaced = holds && !declined(&following_at);
-    }
-
-    if declined(at) {
-        return Ok(Some("declined"));
-    }
-    if asked::node_link(node) == Some(crate::cards::ast::Link::IfYouDo) && !did {
-        return Ok(Some("if_you_do"));
-    }
-    if asked::node_link(node) == Some(crate::cards::ast::Link::Otherwise) && did {
-        return Ok(Some("otherwise"));
-    }
-    if replaced {
-        return Ok(Some("instead"));
-    }
-    // Sa propre condition, lue maintenant (10.3.3).
-    if let Some(own) = asked::node_condition(node)
-        && !condition::holds(&context, own)?
-    {
-        return Ok(Some("condition"));
-    }
-    Ok(None)
 }
 
 /// `Executor::finish()` : plus d'instruction — l'effet cesse de se résoudre (10.11.3, 10.2.5).
@@ -381,75 +908,3 @@ fn remembered(state: &GameState, resolution: &Resolution) -> Vec<EffectInstance>
         .collect()
 }
 
-/// `Executor::asked()` sur une instruction : la question sans réponse d'abord — un « may » sans réponse ouvre
-/// `optional_effect` quand son offre se lit ; toute autre question (cibles, option, nombre) et le verbe de
-/// l'instruction restent « non porté » en nommant leur fiche.
-fn asked_or_verb(
-    state: GameState,
-    resolution: Resolution,
-    node: &Node,
-    at: &str,
-    book: &CardBook,
-) -> Result<StepTaken, NotPorted> {
-    // E8/2.23.1 : « Each player … » — chaque siège à son tour, le joueur du tour d'abord.
-    if asked::each_acts(node) {
-        return Err(NotPorted::new(
-            "un « each player » dont chaque siège choisit (fiche 3.20)".to_owned(),
-        ));
-    }
-    let modality = asked::place_of(at, "modality", node, None);
-    if asked::node_modality(node) == Some(Modality::May) && bound(&resolution, &modality).is_none() {
-        return asked_optional(state, resolution, node, at, book);
-    }
-    Err(NotPorted::new(
-        "une cible, une option ou un nombre à demander (fiche 3.20), ou le verbe de l'instruction (fiches 3.21 à 3.24)"
-            .to_owned(),
-    ))
-}
-
-/// Le pas `ask_choice` qui ouvre `optional_effect` — ou l'instruction passée over quand l'offre est vide (10.7).
-fn asked_optional(
-    state: GameState,
-    resolution: Resolution,
-    node: &Node,
-    at: &str,
-    book: &CardBook,
-) -> Result<StepTaken, NotPorted> {
-    let effect = resolution.effect.clone();
-    let seats = asked::actors(&state, &effect, node);
-    let asked_seat = seats[0];
-    let mut asking = state.clone();
-    asking.request = Some(crate::state::PendingRequest {
-        seat: asked_seat,
-        kind: crate::request::RequestKind::OptionalEffect,
-    });
-    match super::offer::optional(&asking, asked_seat, book)? {
-        None => {
-            // 10.7 : aucune option légale, la question ne se pose pas — l'instruction est passée over.
-            let after = paths::after(at);
-            let state = moved(&state, &effect, after, resolution.done.clone());
-            Ok(taken(
-                state,
-                &effect,
-                Revealed::PassedInstruction {
-                    effect: effect.id,
-                    at: at.to_owned(),
-                    passed: "no_choice",
-                },
-            ))
-        }
-        Some(served) => Ok(StepTaken {
-            step: ImposedStep::Effect(EffectStep::AskChoice),
-            seat: Some(asked_seat),
-            state: asking,
-            revealed: Revealed::AskChoice {
-                effect: effect.id,
-                at: served.ask_at,
-                request: "optional_effect",
-                instead: None,
-            },
-            draws: Vec::new(),
-            skipped: Vec::new(),
-        }),
-    }
-}

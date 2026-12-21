@@ -106,6 +106,12 @@ impl DieShape {
             DieShape::D20 => 20,
         }
     }
+
+    /// `DieShape::allows()` (6.3.3) : une valeur est de 1 à ses faces — un nombre qui sortirait des faces
+    /// n'est pas offert (fiche 3.20, `Adjustment::numbers()`).
+    pub fn allows(self, value: i64) -> bool {
+        1 <= value && value <= self.sides()
+    }
 }
 
 /// `ZoneKind` — une zone d'un siège. Ici seulement pour la zone d'une source d'effet (`EffectSource::$zone`) : les

@@ -170,7 +170,7 @@ pub fn onward(ability: &Ability, path: &str) -> Option<String> {
 }
 
 /// La forme `…(parent).options(N).effects(M)` : le parent et l'index de l'option.
-fn in_option(path: &str) -> Option<(String, usize)> {
+pub(crate) fn in_option(path: &str) -> Option<(String, usize)> {
     let (head, last) = path.rsplit_once(".effects.")?;
     index_of(last)?;
     let (parent, option) = head.rsplit_once(".options.")?;

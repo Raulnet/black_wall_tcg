@@ -613,7 +613,7 @@ pub struct Condition {
 }
 
 /// Un groupe nominal : ce qu'une instruction vise, qui agit, ce qu'une condition lit.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Default, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct Target {
     #[serde(rename = "ref")]
@@ -642,7 +642,7 @@ pub struct Target {
     pub text: String,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Antecedent {
     pub at: String,
@@ -660,7 +660,7 @@ pub struct Antecedent {
     pub text: String,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RuledAllegiance {
     pub allegiance: RuledSide,
@@ -668,7 +668,7 @@ pub struct RuledAllegiance {
     pub faq: String,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Filter {
     pub property: Option<Property>,
@@ -679,7 +679,7 @@ pub struct Filter {
     pub text: String,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Quantity {
     pub property: Property,
@@ -687,7 +687,7 @@ pub struct Quantity {
     pub text: String,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct Amount {
     pub value: Option<i64>,

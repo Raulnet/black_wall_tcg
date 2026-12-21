@@ -152,8 +152,9 @@ pub(crate) fn refusal(state: &GameState, seat: i64, action: &LegalAction) -> Res
 }
 
 /// `ProgramCost::of()` : les €$ à payer pour jouer `slug` de la main, son coût imprimé `printed` — ce coût lui-même
-/// quand rien ne peut le changer, « non porté » sinon ([le coût](self#le-cout)).
-pub(super) fn cost(state: &GameState, slug: &str, card_type: CardType, printed: i64) -> Result<i64, NotPorted> {
+/// quand rien ne peut le changer, « non porté » sinon ([le coût](self#le-cout)). Lu aussi par les cibles d'un
+/// `play` d'effet (fiche 3.20, `PayableTargets`).
+pub(crate) fn cost(state: &GameState, slug: &str, card_type: CardType, printed: i64) -> Result<i64, NotPorted> {
     if COST_READERS.own.iter().any(|own| own == slug) {
         return Err(NotPorted::new(format!(
             "le coût de `{slug}`, changé par sa propre ligne (`ProgramCost`, fiche 3.25)"

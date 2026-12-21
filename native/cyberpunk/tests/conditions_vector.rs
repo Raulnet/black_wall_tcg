@@ -1,10 +1,9 @@
-//! Les conditions (cyberpunk E11/3.19) comparées au vecteur écrit par le moteur PHP
-//! (`tests/conditions-vector.json`, script du même nom) : le verdict de chaque gestionnaire de
+//! Les conditions (cyberpunk E11/3.19, cibles et comptes depuis la 3.20) comparées au vecteur écrit par le
+//! moteur PHP (`tests/conditions-vector.json`, script du même nom) : le verdict de chaque gestionnaire de
 //! `Game/Effect/Handler/*Condition.php` sur des états déclarés, lus par `condition::holds`.
 //!
 //! Les cas servis comparent le verdict ; les cas `refus-*` épinglent ce que le PHP rend et assert le
-//! « non porté » qui nomme la fiche portée dans le cas (`fiche`, 3.20 par défaut) — les formes qui demandent
-//! `Counting`, `Designated` ou `GigValues`, livrable de la 3.20, et depuis la review 3.19 les lectures que
+//! « non porté » qui nomme la fiche portée dans le cas (`fiche`) — depuis la review 3.19 les lectures que
 //! `CurrentPower::of()` fait sans nous : lecteurs persistants de power (3.25) et combat retenu sur une marque
 //! de défaite (3.26), dont les cas épinglent un verdict VRAI côté PHP. Les formes portées que le harnais de
 //! parité ne rencontre jamais y sont produites : `empty`, le `control_more` par `gt` et par `margin`, le
@@ -12,9 +11,12 @@
 //! gardée, hors du terrain), le coût et le compte des `discard`, le Street Cred `odd`/`even`/nul, la
 //! `difference` et le côté `rival`, le type choisi, `is` sur `this` (états, types, tags, forme `dice`), le
 //! `control` « different », « within this effect » (option comprise), `since: resolution`, `this_turn` nié et
-//! non nié, `has`/`named` sur `this`, les jointures `all`/`any` (court-circuits compris). Le cas `advance`
-//! épingle l'`otherwise` dont la précédente porte une condition (misty, seule carte du corpus en ce cas),
-//! que nulle partie ne rencontre et que le Rust rend « non porté » (3.20).
+//! non nié, `has`/`named` sur `this`, les jointures `all`/`any` (court-circuits compris) — et depuis la 3.20
+//! les formes qui demandaient `Counting`, `Designated` ou `GigValues` : `control` en `value_pair` et objet
+//! compté, `is` à sujet décrit ou à antécédent, `has`/`named` sur antécédent ou `designates`, `compare` en
+//! `referred` ou `gig`, la jointure qui évalue son second membre. Le cas `advance` épingle l'`otherwise`
+//! dont la précédente porte une condition (misty, seule carte du corpus en ce cas), que nulle partie ne
+//! rencontre : la condition est lue depuis la 3.20, le Rust s'arrête au verbe `trash` (3.21 à 3.24).
 
 use engine_cyberpunk::cards::CardBook;
 use engine_cyberpunk::cards::ast::ConditionNode;
@@ -72,7 +74,7 @@ fn les_verdicts_des_conditions_sont_ceux_du_php() {
                     "{name} : non porté inattendu ({})",
                     not_ported.what
                 );
-                // La fiche que le « non porté » doit nommer : celle portée dans le cas, 3.20 par défaut.
+                // La fiche que le « non porté » doit nommer : celle portée dans le cas.
                 let fiche = case["fiche"].as_str().unwrap_or("3.20");
                 assert!(
                     not_ported.what.contains(fiche),
@@ -83,28 +85,30 @@ fn les_verdicts_des_conditions_sont_ceux_du_php() {
             }
         }
     }
-    // Soixante-dix-sept cas : soixante-six verdicts servis comparés, onze refus nommant leur fiche
-    // (neuf 3.20, un 3.25, un 3.26 — review 3.19).
-    assert_eq!((served, refused), (66, 11));
+    // Soixante-dix-sept cas : soixante-quinze verdicts servis comparés — les neuf formes qui demandaient
+    // `Counting`, `Designated` ou `GigValues` comprises, servies depuis la 3.20 —, deux refus nommant leur
+    // fiche (3.25 et 3.26 — review 3.19).
+    assert_eq!((served, refused), (75, 2));
     assert_eq!(cases.len(), 77);
 }
 
 #[test]
-fn le_otherwise_dont_la_precedente_porte_une_condition_nomme_sa_fiche() {
+fn le_otherwise_dont_la_precedente_porte_une_condition_s_arrête_au_verbe() {
     let vector = vector();
     let case = &vector["advance"]["advance-otherwise-condition"];
-    // Le PHP rend son pas — épinglé ici pour que la fiche 3.20 le compare.
+    // Le PHP rend son pas — épinglé ici pour que les fiches 3.21 à 3.24 le comparent ; la condition de la
+    // précédente est lue depuis la 3.20, le Rust s'arrête au verbe `trash`.
     assert!(case["result"].is_string());
     let state = state::read(CURRENT, case["state"].as_str().unwrap()).unwrap();
     let referee = Referee::new(Chance::for_game(state.seed, None).unwrap());
     match referee.advance(&state) {
         Err(Unserved::NotPorted(not_ported)) => {
             assert!(
-                not_ported.what.contains("3.20"),
-                "« {} » ne nomme pas la fiche 3.20",
+                not_ported.what.contains("3.21"),
+                "« {} » ne nomme pas les fiches 3.21 à 3.24",
                 not_ported.what
             );
         }
-        other => panic!("advance-otherwise-condition : attendu un non porté 3.20, rendu {other:?}"),
+        other => panic!("advance-otherwise-condition : attendu un non porté 3.21, rendu {other:?}"),
     }
 }

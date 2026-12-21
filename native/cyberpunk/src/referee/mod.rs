@@ -30,8 +30,8 @@ use std::fmt;
 
 pub use answer::Answer;
 pub use step_taken::{
-    EndedEffect, FightDefeated, FiredTrigger, ImposedStep, LapsedTrigger, Powers, PreventedDie, Revealed,
-    RevealedProgram, StepTaken, StolenDie,
+    ChoiceRevealed, EndedEffect, FightDefeated, FiredTrigger, ImposedStep, LapsedTrigger, Powers, PreventedDie,
+    Revealed, RevealedProgram, StepTaken, StolenDie,
 };
 
 use crate::chance::{Chance, ChanceError};
@@ -338,7 +338,7 @@ fn answer_effect(
             request.kind.as_str()
         )));
     };
-    let verdict = served.offer.judge_reading(seat, action_id, &served.listed);
+    let verdict = served.offer.judge_reading(seat, action_id, &served.rules);
     let Some(action) = verdict.action() else {
         return Ok(Answer::refused(verdict, state.clone()));
     };

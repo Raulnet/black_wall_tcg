@@ -122,6 +122,14 @@ pub enum Revealed {
         expired: Vec<EndedEffect>,
         lapsed: Vec<LapsedTrigger>,
     },
+    /// `['effect' => id, 'at' => place, 'choice' => 'both'|int]` : l'option d'un choix prise —
+    /// `resolve_instruction` (10.31, FAQ A215, A269, fiche 3.20) ; `both` pour « choose both », qui ne
+    /// demande rien, le rang de l'option sinon.
+    ChoiceTaken {
+        effect: i64,
+        at: String,
+        choice: ChoiceRevealed,
+    },
 }
 
 /// `revealed.expired[]` — un effet à durée qui finit : `{source, card, cards, duration}`.
@@ -154,6 +162,13 @@ pub struct LapsedTrigger {
     pub at: String,
     pub timing: &'static str,
     pub controller: i64,
+}
+
+/// `revealed.choice` du pas d'un choix : `both` ou le rang de l'option prise.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ChoiceRevealed {
+    Both,
+    Option(i64),
 }
 
 /// `revealed.program` du pas `finish_effect` : le Program rendu à son propriétaire — `{card, printed, to}`.
@@ -350,6 +365,21 @@ impl Serialize for Revealed {
                     }
                     map.end()
                 }
+            }
+            Revealed::ChoiceTaken {
+                effect,
+                at,
+                choice,
+            } => {
+                // Les clefs dans l'ordre du tableau PHP ; `choice` écrit « both » ou le rang de l'option.
+                let mut map = serializer.serialize_map(Some(3))?;
+                map.serialize_entry("effect", effect)?;
+                map.serialize_entry("at", at)?;
+                match choice {
+                    ChoiceRevealed::Both => map.serialize_entry("choice", "both")?,
+                    ChoiceRevealed::Option(option) => map.serialize_entry("choice", option)?,
+                }
+                map.end()
             }
         }
     }

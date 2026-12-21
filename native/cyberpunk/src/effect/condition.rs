@@ -5,23 +5,22 @@
 //!
 //! **Ce que ce port lit, et ce qui reste « non porté ».** Une condition ne se rencontre à la résolution que dans
 //! une ligne que le PHP a jugée lue entière (`Handlers::unread()`, `null`) — sinon la ligne est sautée et
-//! l'effet ne devient jamais en attente. Chaque gestionnaire ci-dessous reproduit sa lecture : les formes
-//! évaluées sont celles que le PHP lit SANS la mécanique des cibles et des comptes ; une forme qui demande
-//! `Counting`, `Designated` ou `GigValues` — le livrable de la fiche 3.20 — rend « non porté » en nommant
-//! cette fiche, comme le socle le fait pour ses branches. Les formes que le PHP ne lit pas ne se rencontrent
-//! jamais : le « non porté » défensif qui les rencontre le dit, sans fiche.
+//! l'effet ne devient jamais en attente. Chaque gestionnaire ci-dessous reproduit sa lecture ; depuis la fiche
+//! 3.20, les formes qui demandent `Counting`, `Designated` ou `GigValues` sont servies par
+//! [`super::counting`], [`super::designated`] et [`super::gig_values`]. Les formes que le PHP ne lit pas ne se
+//! rencontrent jamais : le « non porté » défensif qui les rencontre le dit, sans fiche.
 //!
 //! | Gestionnaire | Formes évaluées ici | Formes « non portées » (fiche) |
 //! |---|---|---|
 //! | `empty` | `zone: fixer_area` | une autre forme (le PHP ne la lit pas) |
 //! | `control_more` | `subject.players: [rival]`, `than.ref: you`, `object.types: [gig]`, `margin` ou `comparison: gt` | une autre forme (le PHP ne la lit pas) |
 //! | `becomes` | l'antécédent `effects.N.target`, l'objet `gig` `min` ou `max` | une autre forme (le PHP ne la lit pas) |
-//! | `compare` | `street_cred` de `you` et de `rival` (dont `difference`), `even`/`odd`, le coût du `discard` précédent, le compte des `discard`, la power de `this` | `holder`, `referred`, `gig`, le côté droit `gigs` (3.20 : `Designated`, `GigValues`) ; la power courante de `this` sous un lecteur persistant de power ou un combat retenu sur une marque (3.25, 3.26 — la garde de `turn/fight.rs`, review 3.19) |
-//! | `is` | le sujet nommé `this` (sans `designates`), les formes `dice` (« it's a d20 ») et `ref: chosen` | sujet décrit (`Counting`), antécédent (`Designated::referredBy`), `designates: equipped_card` (`Designated::holder`) — 3.20 |
-//! | `control` | le filtre `comparison: different` (« Gigs with different values ») | `value_pair` (`GigValues::pairs`), les objets comptés (`Counting`) — 3.20 |
-//! | `event` | `since: resolution`, « within this effect » (verbes `DONE`), `this_turn` (sur une ligne à porteur, seulement quand `this` nomme l'acteur ou la cible — le PHP calcule le porteur sans s'en servir sinon, review 3.19) | `this_turn` sur une ligne à porteur quand `this` la nomme (`Designated::holder`) — 3.20 ; la lecture de forme `EventMatch` est la 3.29 |
-//! | `has` | le sujet `this` (sans `designates`), un mot-clef de `Handlers::KEYWORDS` | sujet à antécédent ou `designates` (3.20) |
-//! | `named` | le sujet `this` (sans `designates`) | sujet à antécédent ou `designates` (3.20) |
+//! | `compare` | `street_cred` de `you` et de `rival` (dont `difference`), `even`/`odd`, le coût du `discard` précédent, le compte des `discard`, la power de `this`, depuis la 3.20 le côté droit `gigs` (`GigValues::of`), le coût `referred` et la valeur `gig` d'un antécédent, la power du porteur `holder` | la power courante (de `this` ou du porteur) sous un lecteur persistant de power ou un combat retenu sur une marque (3.25, 3.26 — la garde de `turn/fight.rs`, review 3.19) |
+//! | `is` | le sujet nommé `this` (sans `designates`), les formes `dice` (« it's a d20 ») et `ref: chosen`, depuis la 3.20 le sujet décrit (`Counting`), l'antécédent (`Designated::referredBy`) et `designates: equipped_card` (`Designated::holder`) | une autre forme (le PHP ne la lit pas) |
+//! | `control` | le filtre `comparison: different` (« Gigs with different values »), depuis la 3.20 le `value_pair` (`GigValues::pairs`) et les objets comptés (`Counting`) | une autre forme (le PHP ne la lit pas) |
+//! | `event` | `since: resolution`, « within this effect » (verbes `DONE`), `this_turn` — sur une ligne à porteur, le porteur lu depuis la 3.20 quand `this` nomme l'acteur ou la cible (le PHP calcule le porteur sans s'en servir sinon, review 3.19) | la lecture de forme `EventMatch` est la 3.29 |
+//! | `has` | le sujet `this` (sans `designates`), un mot-clef de `Handlers::KEYWORDS`, depuis la 3.20 le sujet à antécédent ou `designates` | une autre forme (le PHP ne la lit pas) |
+//! | `named` | le sujet `this` (sans `designates`), depuis la 3.20 le sujet à antécédent ou `designates` | une autre forme (le PHP ne la lit pas) |
 //! | `all` / `any` | la jointure, chaque membre par son gestionnaire, dans l'ordre et avec le court-circuit du PHP | un membre « non porté » propage son « non porté » |
 
 use crate::cards::CardBook;
@@ -34,7 +33,7 @@ use crate::state::{
     Binding, CardInstance, DieIdentity, DieShape, EffectInstance, GameState, GigDie, Readiness, SeatState, ZoneKind,
 };
 
-use super::paths;
+use super::{counting, designated, gig_values, paths, targets};
 
 /// Les clefs d'une condition au-delà de celles que le gestionnaire lit — `array_diff(array_keys($condition),
 /// KEYS)` : un champ `Some` est une clef présente (les artefacts n'écrivent pas les champs nuls).
@@ -289,14 +288,18 @@ fn compare(context: &Resolving, condition: &Condition) -> Result<bool, NotPorted
     }
 
     // `holds()` : le nombre de gauche, `null` — 11.2.3, 2.10.2 : Null is no number.
-    let Some(left) = number(context, left_side)? else {
+    let Some(left) = number(context, left_side, condition.left.as_ref())? else {
         return Ok(false);
     };
     if condition.right.as_ref().and_then(|right| side(Some(right))) == Some(Side::Gigs) {
-        // « the value of a friendly Gig » — les valeurs des Gigs d'un côté (GigValues::of, fiche 3.20).
-        return Err(NotPorted::new(
-            "les valeurs des Gigs d'un côté pour un « compare » (GigValues::of, fiche 3.20)".to_owned(),
-        ));
+        // « the value of a friendly Gig » — les valeurs des Gigs d'un côté (`GigValues::of()`, E8/2.14 :
+        // `eq` contre l'une d'elles).
+        let of = condition
+            .right
+            .as_ref()
+            .and_then(gig_values::reference_of)
+            .ok_or_else(|| unread("compare", "son côté droit"))?;
+        return Ok(gig_values::values_of(context.state, context.controller(), of).contains(&left));
     }
     let right: Option<i64> = match condition.right.as_ref() {
         None => condition.value,
@@ -409,20 +412,64 @@ fn gigs_reference(of: &Target) -> bool {
 }
 
 /// `CompareCondition::number()` : le nombre du côté gauche.
-fn number(context: &Resolving, side: Option<Side>) -> Result<Option<i64>, NotPorted> {
+fn number(
+    context: &Resolving,
+    side: Option<Side>,
+    left: Option<&crate::cards::ast::Quantity>,
+) -> Result<Option<i64>, NotPorted> {
     match side {
         Some(Side::Discarded) => discarded(context),
-        Some(Side::Referred) => Err(NotPorted::new(
-            "le coût de la carte qu'un antécédent nomme pour un « compare » (Designated::referredBy, fiche 3.20)"
-                .to_owned(),
-        )),
-        Some(Side::Gig) => Err(NotPorted::new(
-            "la valeur du dé qu'un antécédent nomme pour un « compare » (GigValues::located, fiche 3.20)".to_owned(),
-        )),
+        Some(Side::Referred) => {
+            // E8/2.23 : le coût imprimé de la carte qu'une instruction plus tôt a rencontrée — « If its
+            // cost equals the value of a friendly Gig » (Heywood Ripperdoc : le Gear vaincu, au trash),
+            // `null` quand elle n'en a rencontré aucune (10.6.1). Le nœud synthétique du PHP n'a pas
+            // d'acteur : `Chooser::seats()` rend le contrôleur.
+            let target = Target {
+                reference: Some(Ref::That),
+                antecedent: left
+                    .and_then(|quantity| quantity.of.as_deref())
+                    .and_then(|of| of.antecedent.clone()),
+                ..Target::default()
+            };
+            for id in designated::referred_by(context, &[context.controller()], &target)? {
+                if let Some(card) = targets::find_card(context.state, &id) {
+                    return Ok(targets::characteristics(context.book, &card.card)?.cost);
+                }
+            }
+            Ok(None)
+        }
+        Some(Side::Gig) => {
+            // E8/2.23.1 : la valeur du Gig qu'un antécédent nomme — « if its value is even » (Rogue
+            // Amendiares : Preem Solo, le Gig que son événement a volé), lue où le dé gist maintenant
+            // (11.5.1.2 : un Gig volé garde sa valeur) ; `null` quand la liaison ne nomme aucun dé
+            // encore en zone de Gig (10.6.1).
+            let at = left
+                .and_then(|quantity| quantity.of.as_deref())
+                .and_then(|of| of.antecedent.as_ref())
+                .map(|antecedent| antecedent.at.as_str())
+                .unwrap_or("");
+            let die = context.bound(at).and_then(|binding| binding.dice.first());
+            match die {
+                None => Ok(None),
+                Some(identity) => {
+                    Ok(gig_values::located(context.state, identity).map(|(_, die)| die.value))
+                }
+            }
+        }
         Some(Side::Discards) => Ok(Some(discards(context)?)),
-        Some(Side::Holder) => Err(NotPorted::new(
-            "le porteur d'un Gear pour un « compare » (Designated::holder, fiche 3.20)".to_owned(),
-        )),
+        Some(Side::Holder) => {
+            // `Designated::holder()` puis `CurrentPower::of()` du porteur — la même garde que la power
+            // de `this` (review 3.19, remarque 1), posée pour le porteur.
+            let Some(holder) = designated::holder(context) else {
+                return Ok(None);
+            };
+            if let Some(piece) = targets::located(context.state, &holder)
+                && let Some(card) = piece.card
+            {
+                targets::power_guard(context.state, piece.seat, piece.zone, card)?;
+            }
+            crate::turn::power::of(context.state, &holder).map(Some)
+        }
         Some(Side::This) => {
             let source = &context.effect.source;
             let board = matches!(source.zone, Some(ZoneKind::Field) | Some(ZoneKind::Legends));
@@ -718,10 +765,53 @@ fn is(context: &Resolving, condition: &Condition) -> Result<bool, NotPorted> {
         }
         return Ok(!ids.is_empty() && not == 0);
     }
-    // Un sujet décrit : les pièces que `Counting` compte (fiche 3.20).
-    Err(NotPorted::new(
-        "les pièces qu'une condition « is » décrit (Counting, fiche 3.20)".to_owned(),
-    ))
+    // Un sujet décrit : les pièces que `Counting` compte (E8/2.20). `unread()` du PHP d'abord, dans son
+    // ordre : le sujet et l'objet sont des tableaux, les clefs de l'objet parmi `quantifier, text,
+    // states, types, tags`, le quantificateur du sujet parmi `a, all, at_least` — les formes que
+    // `Counting` ne lit pas propagent leur garde dans `count()`.
+    let (Some(subject), Some(object)) = (subject, object) else {
+        return Err(unread("is", "son objet"));
+    };
+    if extra_target_keys!(
+        object,
+        [
+            reference,
+            other,
+            count,
+            players,
+            owner,
+            allegiance,
+            colors,
+            dice,
+            keyword,
+            verb,
+            name,
+            filters,
+            zone,
+            position,
+            chosen_at,
+            designates,
+            antecedent,
+            allegiance_by_rule
+        ]
+    ) {
+        return Err(unread("is", "son objet"));
+    }
+    if !matches!(
+        subject.quantifier,
+        Some(Quantifier::A | Quantifier::All | Quantifier::AtLeast)
+    ) {
+        return Err(unread("is", "son sujet"));
+    }
+    let are = counting::count(context, &counting::merged(subject, Some(object)))?;
+    if subject.quantifier == Some(Quantifier::All) {
+        let all = counting::count(context, &counting::merged(subject, None))?;
+        return Ok(all == are && (all > 0 || condition.when_none != Some(false)));
+    }
+    Ok(match subject.quantifier {
+        Some(Quantifier::AtLeast) => are >= subject.count.unwrap_or(1),
+        _ => are >= 1,
+    })
 }
 
 /// `IsCondition::shapes()` — « If it's a d20 » (Kerry Eurodyne) : la place de la liaison et les formes lues.
@@ -854,9 +944,10 @@ enum Named {
     Antecedent,
 }
 
-/// `IsCondition::ids()` sur les formes que ce port lit : `this` sans `designates` — le `designates` se lit dans
-/// le sujet PUIS dans son antécédent. Un `designates: equipped_card` ou un antécédent demande `Designated`
-/// (fiche 3.20).
+/// `IsCondition::ids()` : `this` — la source, ou le porteur d'un Gear pour son « this Unit »
+/// (`designates: equipped_card`, lu dans le sujet PUIS dans son antécédent) ; un antécédent — les pièces
+/// que la liaison de son instruction désigne (`Designated::referredBy`, le nœud synthétique du PHP n'ayant
+/// pas d'acteur, `Chooser::seats()` rend le contrôleur).
 fn is_ids(context: &Resolving, subject: &Target, named: Named) -> Result<Vec<String>, NotPorted> {
     match named {
         Named::This => {
@@ -864,36 +955,37 @@ fn is_ids(context: &Resolving, subject: &Target, named: Named) -> Result<Vec<Str
                 .designates
                 .or(subject.antecedent.as_ref().and_then(|antecedent| antecedent.designates));
             if designates == Some(Designates::EquippedCard) {
-                return Err(holder_not_ported("une condition « is »"));
+                return Ok(designated::holder(context).into_iter().collect());
             }
             Ok(vec![context.effect.source.id.clone()])
         }
-        Named::Antecedent => Err(referred_not_ported("une condition « is »")),
+        Named::Antecedent => designated::referred_by(context, &[context.controller()], subject),
     }
 }
 
-/// `NamedPiece::ids()` sur les formes que ce port lit — pour `has` et `named` : le `designates` se lit dans le
-/// sujet SEUL, contrairement à `IsCondition::ids()`.
+/// `NamedPiece::ids()` — pour `has` et `named` : le `designates` se lit dans le sujet SEUL, contrairement
+/// à `IsCondition::ids()`, et le porteur se replie sur celui que le déclencheur créé a lié
+/// (`NamedPiece::held()`, 10.10.1).
 fn named_piece_ids(context: &Resolving, subject: &Target) -> Result<Vec<String>, NotPorted> {
     if subject.reference == Some(Ref::This) {
         if subject.designates == Some(Designates::EquippedCard) {
-            return Err(holder_not_ported("une condition"));
+            return Ok(designated::holder(context)
+                .or_else(|| held(context))
+                .into_iter()
+                .collect());
         }
         return Ok(vec![context.effect.source.id.clone()]);
     }
-    Err(referred_not_ported("une condition"))
+    designated::referred_by(context, &[context.controller()], subject)
 }
 
-fn holder_not_ported(what: &str) -> NotPorted {
-    NotPorted::new(format!(
-        "le porteur d'un Gear pour {what} (Designated::holder, fiche 3.20)"
-    ))
-}
-
-fn referred_not_ported(what: &str) -> NotPorted {
-    NotPorted::new(format!(
-        "la pièce qu'un antécédent désigne pour {what} (Designated::referredBy, fiche 3.20)"
-    ))
+/// `NamedPiece::held()` (10.10.1) : le porteur qu'un Gear avait quand le déclencheur qui apporte cet
+/// effet a été créé, lié à `{node}.holder` — `None` pour un effet qu'aucun déclencheur créé n'apporte.
+fn held(context: &Resolving) -> Option<String> {
+    let node = context.effect.node.as_ref()?;
+    context
+        .bound(&format!("{node}.holder"))
+        .and_then(|binding| binding.cards.first().cloned())
 }
 
 /// `IsCondition::is()` — la pièce trouvée dans une zone d'un siège ou de l'autre, typée et dans l'état dit.
@@ -1021,10 +1113,12 @@ fn control(context: &Resolving, condition: &Condition) -> Result<bool, NotPorted
         if object.quantifier != Some(Quantifier::A) {
             return Err(unread("control", "ses paires de valeur"));
         }
-        // « a value-pair of Gigs » (6.6) — GigValues::pairs(), fiche 3.20.
-        return Err(NotPorted::new(
-            "les paires de valeur des Gigs pour un « control » (GigValues::pairs, fiche 3.20)".to_owned(),
-        ));
+        // « a value-pair of Gigs » (6.6) — `GigValues::pairs()` sur le côté ami, au moins une paire.
+        let friendly = Target {
+            allegiance: Some(crate::cards::ast::Allegiance::Friendly),
+            ..Target::default()
+        };
+        return Ok(gig_values::pairs(context.state, controller, &friendly) >= 1);
     }
     if distinct(object).is_some() {
         if object.types.as_deref() != Some([TargetType::Gig].as_slice()) {
@@ -1041,10 +1135,11 @@ fn control(context: &Resolving, condition: &Condition) -> Result<bool, NotPorted
         values.dedup();
         return Ok(values.len() as i64 >= least);
     }
-    // Les objets que `Counting` compte — fiche 3.20.
-    Err(NotPorted::new(
-        "les pièces qu'une condition « control » compte (Counting, fiche 3.20)".to_owned(),
-    ))
+    // Les objets que `Counting` compte : l'objet augmenté de l'allégeance amie (`['allegiance' =>
+    // 'friendly', ...$object]` du PHP — l'objet n'en porte pas, `unread()` l'interdit).
+    let mut counted = object.clone();
+    counted.allegiance = Some(crate::cards::ast::Allegiance::Friendly);
+    Ok(counting::count(context, &counted)? >= least)
 }
 
 /// `ControlCondition::distinct()` — le filtre « with different values », `None` quand l'objet n'en a pas.
@@ -1205,14 +1300,19 @@ fn this_turn(context: &Resolving, condition: &Condition) -> Result<bool, NotPort
             .target
             .as_ref()
             .is_some_and(|target| target.reference == Some(Ref::This));
-    // `$self = null === $context->line->bearer ? $source->id : Designated::holder($context)` : le PHP calcule le
-    // porteur sur une ligne à porteur SANS s'en servir quand ni l'acteur ni la cible n'est `this` (`$about` vaut
-    // alors null) — `Designated::holder()` ne lève jamais, il rend null. Le porteur ne se lit (3.20) que quand
-    // `this` le nomme (review 3.19, nit).
-    if named && context.line_bearer {
-        return Err(holder_not_ported("un « event » de ce tour"));
-    }
-    let about = named.then(|| source.id.clone());
+    // `$self = null === $context->line->bearer ? $source->id : Designated::holder($context)` : le PHP
+    // calcule le porteur sur une ligne à porteur SANS s'en servir quand ni l'acteur ni la cible n'est
+    // `this` (`$about` vaut alors null) — `Designated::holder()` ne lève jamais, il rend null. Le porteur
+    // ne se lit (3.20) que quand `this` le nomme (review 3.19, nit) ; absent, `about` est null comme au PHP.
+    let about: Option<String> = if named {
+        if context.line_bearer {
+            designated::holder(context)
+        } else {
+            Some(source.id.clone())
+        }
+    } else {
+        None
+    };
     let marked = context.state.effects.once_per_turn.iter().any(|mark| {
         mark.card == source.card
             && mark.line == context.line_index

@@ -4,8 +4,8 @@
 //!
 //! Ne sont portés ici que ce que le socle des effets lit : la place d'une réponse (`placeOf`, avec le `.by.{seat}`
 //! d'un « each player »), les sièges qui choisissent (`Chooser::seats`), le nombre de pièces qu'un rôle demande
-//! (`TargetSpan::of`) — de quoi décider si une instruction « may » PEUT avoir lieu (`EffectOffer::possible()`) sans
-//! lire les cibles, que la fiche 3.20 portera.
+//! (`TargetSpan::of`) — de quoi décider si une instruction « may » PEUT avoir lieu (`EffectOffer::possible()`). La
+//! lecture des candidats eux-mêmes est la fiche 3.20 ([`super::targets`]).
 
 use crate::cards::CardBook;
 use crate::cards::ast::{Ability, Line, Link, Modality, Node, Player, Quantifier, Target};
@@ -22,6 +22,10 @@ pub struct Asked<'a> {
     pub next: &'a str,
     pub node: &'a Node,
     pub done: &'a [Binding],
+    /// Ce que l'événement de l'effet a lié (`EffectInstance::$bound`) — lu après `done`, comme le
+    /// `[...$resolution->done, ...$effect->bound]` de `Designated::asked()` ; `Asked::of()` ne le remplit pas,
+    /// comme le PHP.
+    pub received: &'a [Binding],
     /// Le siège dont on lit la question (`forSeat()`), `None` pour la lecture générale.
     pub seat: Option<i64>,
 }
@@ -56,8 +60,31 @@ impl<'a> Asked<'a> {
             next: &resolution.next,
             node,
             done: &resolution.done,
+            received: &[],
             seat: None,
         })
+    }
+
+    /// `Designated::asked()` (fiche 3.20) : l'`Asked` d'une instruction lue À SA RÉSOLUTION — sa place `at` pour
+    /// `next`, le nœud sous les yeux, et ce que l'effet a fait PUIS ce que son événement a lié.
+    pub fn at_resolution(
+        effect: &'a EffectInstance,
+        line: &'a Line,
+        ability: &'a Ability,
+        next: &'a str,
+        node: &'a Node,
+        done: &'a [Binding],
+    ) -> Asked<'a> {
+        Asked {
+            effect,
+            line,
+            ability,
+            next,
+            node,
+            done,
+            received: &effect.bound,
+            seat: None,
+        }
     }
 
     /// `Asked::forSeat()` : la question d'un siège — dont les « their » il lit, et où sa réponse se lie.
@@ -66,9 +93,13 @@ impl<'a> Asked<'a> {
         self
     }
 
-    /// `Asked::bound()` : la liaison écrite à cette place, `None` quand aucune ne l'est.
+    /// `Asked::bound()` : la liaison écrite à cette place, `None` quand aucune ne l'est — dans ce que l'effet a
+    /// fait, puis dans ce que son événement a lié (`Resolving::bound()` du PHP).
     pub fn bound(&self, at: &str) -> Option<&'a Binding> {
-        self.done.iter().find(|binding| binding.at == at)
+        self.done
+            .iter()
+            .chain(self.received.iter())
+            .find(|binding| binding.at == at)
     }
 
     /// `Asked::place()` : la place de la réponse d'un rôle — `effects.0.target`, ou `effects.0.target.by.1` pour le
@@ -92,8 +123,14 @@ impl<'a> Asked<'a> {
     }
 
     /// `Asked::ask()` : ce que la demande demande — l'effet, sa source, la place, le texte imprimé, la règle de CE
-    /// choix.
-    pub fn ask(&self, at: String, rule: &'static str) -> crate::request::EffectAsk {
+    /// choix, et combien de pièces ou quels nombres la réponse peut nommer.
+    pub fn ask(
+        &self,
+        at: String,
+        rule: &'static str,
+        min: Option<i64>,
+        max: Option<i64>,
+    ) -> crate::request::EffectAsk {
         crate::request::EffectAsk {
             effect: self.effect.id,
             source: self.effect.source.id.clone(),
@@ -102,8 +139,8 @@ impl<'a> Asked<'a> {
             at,
             text: node_text(self.node).to_owned(),
             rule: rule.to_owned(),
-            min: None,
-            max: None,
+            min,
+            max,
         }
     }
 }
@@ -163,23 +200,6 @@ pub fn actors(state: &GameState, effect: &EffectInstance, node: &Node) -> Vec<i6
     };
     let turn_player = state.active_seat.unwrap_or(effect.controller);
     chooser_seats(actor, effect.controller, turn_player)
-}
-
-/// `TargetSpan::of()` : combien de pièces un rôle demande — `None` quand le nœud désigne par lui-même (un `ref`, des
-/// `players`, `each`, `all`, `the`, un pluriel sans nombre) : aucune demande de cibles.
-pub fn target_span(target: Option<&Target>) -> Option<(i64, Option<i64>)> {
-    let target = target?;
-    if target.reference.is_some() || target.players.is_some() {
-        return None;
-    }
-    let count = target.count;
-    match target.quantifier {
-        Some(Quantifier::A | Quantifier::Another | Quantifier::OneOf) => Some((1, Some(1))),
-        Some(Quantifier::UpTo) => Some((0, Some(count.unwrap_or(1)))),
-        Some(Quantifier::AnyNumber) => Some((0, None)),
-        None => count.map(|count| (count, Some(count))),
-        _ => None,
-    }
 }
 
 /// Le `link` d'un nœud (`Effect::$link` du PHP, typé sur les instructions, choix et déclencheurs créés).

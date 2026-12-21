@@ -490,27 +490,28 @@ $holds('combined-any-vrai-au-second', $patch($ctx($sombrero), ['seats' => $rival
 ]);
 
 /*
- * Les formes que la 3.19 ne porte pas : la mécanique des cibles et des comptes est la fiche 3.20. Le PHP rend
- * son verdict, épinglé ici pour que la 3.20 le compare ; le test Rust assert le « non porté » qui nomme 3.20.
+ * Les formes que la 3.19 ne portait pas : la mécanique des cibles et des comptes est la fiche 3.20, servie
+ * depuis — le PHP rend son verdict, comparé ici. Restent épinglés en « non porté » les lecteurs que
+ * `CurrentPower::of()` fait sans nous (review 3.19, remarque 1) plus bas.
  */
-$refus = static function (string $name, string $slug, string $text, string $fiche = '3.20') use (&$holds, $node, $source, $ctx): void {
+$cibler = static function (string $name, string $slug, string $text) use (&$holds, $node, $source, $ctx): void {
     ['line' => $line, 'condition' => $condition] = $node($slug, $text);
-    $holds($name, $ctx($source('s0-r1', $slug), $line), $condition, $fiche);
+    $holds($name, $ctx($source('s0-r1', $slug), $line), $condition);
 };
-$refus('refus-control-value-pair', 'pepe-najarro-working-doubles', 'you control a value-pair of Gigs');
-$refus('refus-control-compte', 'industrial-assembly', 'you control a Gig with 8+ value');
-$refus('refus-is-decrit', 'pyramid-song', 'a friendly d4 is a min Gig');
-$refus('refus-is-antecedent', 'arasaka-emergency-radioport', 'that Legend is ARASAKA');
-$refus('refus-has-antecedent', 'arasaka-emergency-radioport', 'that Legend has {Go Solo}');
-$refus('refus-named-designates', 'dying-night-v-s-pistol', 'this Unit is named "V"');
-$refus('refus-compare-referred', 'the-heist', "that Gear's cost equals the value of a friendly Gig");
-$refus('refus-compare-gig', 'rogue-amendiares-preem-solo', 'its value is even');
-// La jointure propage le « non porté » de son membre évalué.
-$holds('refus-combined-propage', $patch($fixerVide, ['effects' => $ctx($sombrero)['effects']]), [
+$cibler('control-value-pair', 'pepe-najarro-working-doubles', 'you control a value-pair of Gigs');
+$cibler('control-compte', 'industrial-assembly', 'you control a Gig with 8+ value');
+$cibler('is-decrit', 'pyramid-song', 'a friendly d4 is a min Gig');
+$cibler('is-antecedent', 'arasaka-emergency-radioport', 'that Legend is ARASAKA');
+$cibler('has-antecedent', 'arasaka-emergency-radioport', 'that Legend has {Go Solo}');
+$cibler('named-designates', 'dying-night-v-s-pistol', 'this Unit is named "V"');
+$cibler('compare-referred', 'the-heist', "that Gear's cost equals the value of a friendly Gig");
+$cibler('compare-gig', 'rogue-amendiares-preem-solo', 'its value is even');
+// La jointure évalue son second membre — servi depuis la 3.20.
+$holds('combined-all-second-membre', $patch($fixerVide, ['effects' => $ctx($sombrero)['effects']]), [
     'kind' => 'condition', 'test' => 'all',
     'conditions' => [$emptyNode, $valuePair['condition']],
     'text' => 'all',
-], '3.20');
+]);
 
 /*
  * Review 3.19, remarque 1 : `CurrentPower::of()` lit les lecteurs persistants de power et le combat retenu sur
@@ -564,7 +565,7 @@ $holds('refus-compare-this-power-fight-retenu', $retenu, $swordPower, '3.26');
 /*
  * Le pas `advance` de l'`otherwise` dont la précédente porte une condition — nulle partie ne le rencontre :
  * misty est la seule carte du corpus dont un `otherwise` suit une instruction conditionnée. Le PHP rend son
- * pas ; le Rust rend « non porté » en nommant la fiche 3.20 (la condition est un `is` à antécédent).
+ * pas ; la condition est lue depuis la 3.20, le Rust s'arrête au verbe `trash` (fiches 3.21 à 3.24).
  */
 $mistyOtherwise = $ctx($misty, 1, 'effects.4', [$binding('effects.0.target', [], [], 1)]);
 $advance('advance-otherwise-condition', $mistyOtherwise);

@@ -2,10 +2,14 @@
 //! `Turn\TurnAnswers` : la demande fermée, et la réponse gardée où l'exécuteur la lit ; l'instruction elle-même
 //! reprend au pas suivant.
 //!
-//! Le socle porte trois réponses : `resolve_effect` (l'effet nommé s'ouvre, sa condition de tête lue — la lire est la
-//! fiche 3.19), `apply_effect` (une liaison à `{next}.modality`) et `decline_effect` (l'instruction passée over,
-//! `next` avancé — ou, pour un « may … instead » demandé avant, la liaison du refus et `next` revenu en arrière).
-//! `apply_replacement` est la fiche 3.26, les choix (cibles, option, nombre) la 3.20.
+//! Le socle porte `resolve_effect` (l'effet nommé s'ouvre, sa condition de tête lue — 3.19), `apply_effect` (une
+//! liaison à `{next}.modality`) et `decline_effect` (l'instruction passée over, `next` avancé — ou, pour un
+//! « may … instead » demandé avant, la liaison du refus et `next` revenu en arrière). La fiche 3.20 porte les
+//! choix : `choose_targets` (une liaison au rôle, les cartes, les dés et les zones de Gig choisis),
+//! `choose_no_target` (une liaison VIDE au rôle — le choix fait, de rien, pour ne pas être redemandé, 10.31.1),
+//! `choose_option` (l'option à `EffectAsk::$at`, un type de carte par son rang) et `choose_number` (le montant à
+//! `{next}.amount`, jamais négatif : `n-1` est le nombre 1 et la direction « decrease », `option: 1`).
+//! `apply_replacement` est la fiche 3.26.
 
 use crate::cards::CardBook;
 use crate::fact::Fact;
@@ -108,11 +112,112 @@ pub fn consequence(
             state.effects = queue::queued(&state.effects, state.effects.pending.clone(), Some(resolution));
             Ok(state)
         }
+        // Fiche 3.20 : les choix — une liaison au rôle (éventuellement vide pour `choose_no_target`, 10.31.1),
+        // à l'option ou au montant ; `next` ne bouge pas, la liaison empêchant de redemander.
+        ActionKind::ChooseNoTarget
+        | ActionKind::ChooseTargets
+        | ActionKind::ChooseOption
+        | ActionKind::ChooseNumber => {
+            let Some(resolution) = state.effects.resolving.clone() else {
+                return Err(NotPorted::new(format!(
+                    "« {} » answers an instruction: no effect resolves (10.2).",
+                    fact.action_id()
+                )));
+            };
+            let Some(ask) = ask else {
+                return Err(NotPorted::new(
+                    "An answer to an instruction has what it asks about.".to_owned(),
+                ));
+            };
+            let at = ask.at.clone();
+            let binding = match fact.option() {
+                ActionKind::ChooseNoTarget => empty_binding(&at),
+                ActionKind::ChooseTargets => chosen_binding(&at, fact.designates()),
+                ActionKind::ChooseOption => {
+                    let designation = fact.designates().first().map(String::as_str).unwrap_or("");
+                    Binding {
+                        option: Some(option_index(designation)?),
+                        ..empty_binding(&at)
+                    }
+                }
+                ActionKind::ChooseNumber => {
+                    let designation = fact.designates().first().map(String::as_str).unwrap_or("");
+                    number_binding(&at, designation)?
+                }
+                _ => unreachable!("seuls les choix passent ici"),
+            };
+            let mut done = resolution.done.clone();
+            done.push(binding);
+            let resolution = Resolution {
+                effect: resolution.effect.clone(),
+                next: resolution.next.clone(),
+                done,
+            };
+            state.effects = queue::queued(&state.effects, state.effects.pending.clone(), Some(resolution));
+            Ok(state)
+        }
         _ => Err(NotPorted::new(format!(
-            "« {} » answers no effect request of the socle (fiches 3.20 et 3.26)",
+            "« {} » answers no effect request of the socle (fiche 3.26)",
             fact.action_id()
         ))),
     }
+}
+
+/// `EffectAnswers::chosen()` : la liaison d'un `choose_targets` — chaque désignation est un dé (`s0-d6`), une
+/// zone de Gig (`s1-gig`, par son siège) ou une carte.
+fn chosen_binding(at: &str, designates: &[String]) -> Binding {
+    let mut cards = Vec::new();
+    let mut dice = Vec::new();
+    let mut seats = Vec::new();
+    for designation in designates {
+        if let Some(die) = crate::request::designation::die_of(designation) {
+            dice.push(die);
+        } else if let Some(seat) = crate::request::designation::gig_area_of(designation) {
+            seats.push(seat);
+        } else {
+            cards.push(designation.clone());
+        }
+    }
+    Binding {
+        at: at.to_owned(),
+        cards,
+        dice,
+        seats,
+        amount: None,
+        option: None,
+    }
+}
+
+/// `EffectAnswers::option()` : le rang d'une option `o{i}`, ou d'un type de carte par son rang dans
+/// `CardType::cases()` du PHP — Legend, Unit, Gear, Program. Le PHP lève pour une désignation qui ne nomme
+/// aucune option ; ici, un « non porté » défensif.
+fn option_index(designation: &str) -> Result<i64, NotPorted> {
+    if let Some(index) = crate::request::designation::index_of("o", designation) {
+        return Ok(index);
+    }
+    for (rank, name) in ["legend", "unit", "gear", "program"].iter().enumerate() {
+        if *name == designation {
+            return Ok(rank as i64);
+        }
+    }
+    Err(NotPorted::new(format!(
+        "« {designation} » names no option (10.31)."
+    )))
+}
+
+/// `EffectAnswers::number()` : le montant d'un `choose_number` — jamais négatif (10.31.3) : `n-1` est le
+/// nombre 1 et la direction « decrease », écrite `option: 1` (`Adjustment::DECREASE`).
+fn number_binding(at: &str, designation: &str) -> Result<Binding, NotPorted> {
+    let number = crate::request::designation::index_of("n", designation)
+        .ok_or_else(|| NotPorted::new(format!("« {designation} » names no number.")))?;
+    Ok(Binding {
+        at: at.to_owned(),
+        cards: Vec::new(),
+        dice: Vec::new(),
+        seats: Vec::new(),
+        amount: Some(number.abs()),
+        option: (number < 0).then_some(super::gig_values::adjustment::DECREASE),
+    })
 }
 
 /// Une liaison vide à cette place — `new Binding($at)`.

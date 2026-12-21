@@ -108,8 +108,8 @@ $passedDeclined = $resolving($main, $effect(1, $heist), 'effects.2', [
     ['at' => 'effects.2.modality', 'cards' => [], 'dice' => [], 'seats' => [], 'amount' => null, 'option' => 0],
 ]);
 // L'instruction suivie d'un « instead » dont la condition se lit (lucyna, « draw 2 instead ») : le PHP la
-// lit — un `control` que `Counting` compte —, le socle la rend « non porté » en nommant la fiche 3.20 depuis
-// que la 3.19 évalue les conditions.
+// lit — un `control` que `Counting` compte, servi depuis la 3.20 —, le socle s'arrête au verbe `draw`
+// (fiches 3.21 à 3.24).
 $passedInstead = $resolving($main, $effect(1, $lucyna), 'effects.0');
 // La mémoire d'un Program (Held::remembered) : la ligne 0 de shattered-memories finit (next après sa
 // dernière instruction), ce qu'elle a lié (le discard à effects.0) est donné à la ligne 1 en attente de la
