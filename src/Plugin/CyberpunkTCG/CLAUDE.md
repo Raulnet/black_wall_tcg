@@ -173,7 +173,9 @@ de la mise en place à la victoire.
   `native/cyberpunk/src/effect/` (`targets.rs`, `target_rules.rs`, `gig_values.rs`, `counting.rs`,
   `designated.rs`), les douze formes de condition qui les demandaient servies — prouvés par le harnais
   (36 411 comparées, 0 écart) et les vecteurs déclarés, `choose_no_target` (zéro occurrence au harnais,
-  aveu nommé) couvert par le vecteur des effets. Les évènements entendus sont portés par la
+  aveu nommé) couvert par le vecteur des effets ; relue en review : `seat_of` lit le contrôleur de zone
+  (`GameState::controllerOf()`), jamais le propriétaire, chaque branche servie prouvée par un cas de vecteur
+  discriminant ou une occurrence comptée. Les évènements entendus sont portés par la
   [3.29](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.29-les-evenements-entendus.md#livree) : `Seen`, `EventMatch`,
   `Hearing`, `Awaited` et `Triggered` de `Game/Effect/Event/` en `native/cyberpunk/src/effect/event/` et
   `native/cyberpunk/src/turn/triggering.rs` — les déclencheurs `{Play}`, `{Call}`, `{ATTACK}`, `{DEFEATED}` et ceux
