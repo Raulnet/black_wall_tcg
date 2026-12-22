@@ -11,7 +11,9 @@
 //! moteur PHP — `Handlers::persistentUnread()` y a déjà jugé chaque forme (coût changé par `ProgramCost::unread()`,
 //! instruction par `PersistentForms::unread()`, condition par un gestionnaire), si bien qu'une ligne au verdict
 //! `executed` ne porte que des formes lues, et les censures de formes que le PHP fait avant toute partie ne sont
-//! pas reportées ici.
+//! pas reportées ici. En retour, le lecteur ne sert QUE les formes que le recensement suivi épingle
+//! ([`reader`], review 3.25) : une forme qu'aucune carte du corpus n'imprime et qu'aucun cas ne prouve rend
+//! « non porté » (garde défensive), jamais le silence.
 //!
 //! **Ce qui reste « non porté ».** Les permissions d'attaque (`AttackPermits::forbidding()`, `restricted()`,
 //! `grants()` hors mot-clef) lisent `Effect\Restriction\Restrictions`, fiche 3.27 ; le combat retenu sur la

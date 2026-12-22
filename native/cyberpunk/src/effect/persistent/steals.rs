@@ -28,8 +28,11 @@ pub fn of(state: &GameState, book: &CardBook, card_id: &str) -> Result<i64, NotP
             let Some(ability) = line.ability.as_ref() else {
                 continue;
             };
-            // `$node?->verb` du PHP : une place qui ne nomme rien ne donne rien.
-            let Some(node) = paths::node(ability, &lasting.at) else {
+            // `Paths::node()` du PHP : une place mal formée lève (le message de la `LogicException`, mot
+            // pour mot), une place après la dernière instruction de sa liste ne nomme rien — `$node?->verb`
+            // nul, le PHP ne compte rien.
+            let node = paths::node_or_raise(ability, &lasting.at)?;
+            let Some(node) = node else {
                 continue;
             };
             let Node::Instruction(instruction) = node else {

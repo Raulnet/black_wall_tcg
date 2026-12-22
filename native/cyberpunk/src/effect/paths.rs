@@ -6,9 +6,11 @@
 //!
 //! Le PHP lève une `LogicException` quand un chemin ne nomme pas un nœud (`AbilityNode::at()`) ou n'indexe pas une
 //! liste d'effets (`Paths::siblings()`) : l'état et le CardAst ne s'accorderaient pas, ce qui n'arrive pas dans une
-//! partie jouée. Ici ces lectures rendent `None`, et l'appelant le transforme en « non porté » défensif.
+//! partie jouée. `node()` et `at()` rendent `None` là où le PHP lève ; [`node_or_raise`] distingue les deux
+//! réponses du PHP pour les appelants qui doivent rendre la sienne (review 3.25).
 
 use crate::cards::ast::{Ability, ChoiceOption, Node};
+use crate::referee::NotPorted;
 use crate::state::EffectInstance;
 
 /// Les effets d'un nœud : ceux d'un `delayed`, rien pour les autres — `Effect::$effects` du PHP, que
@@ -103,6 +105,46 @@ fn siblings<'a>(ability: &'a Ability, path: &str) -> Option<&'a [Node]> {
 pub fn node<'a>(ability: &'a Ability, path: &str) -> Option<&'a Node> {
     let index = index_of(path.rsplit('.').next()?)?;
     siblings(ability, path)?.get(index)
+}
+
+/// `Paths::node()` en distinguant les DEUX réponses du PHP : `Err` porte le message de la `LogicException`
+/// que `Paths::siblings()` ou `AbilityNode::at()` lèvent sur une place mal formée (l'état et le CardAst ne
+/// s'accorderaient pas), `Ok(None)` rend le `?? null` du PHP après la dernière instruction de la liste.
+/// Les appelants qui lisaient `node()` en « non porté » défensif ou en « ne nomme rien » doivent utiliser
+/// celle-ci : une seule réponse, celle du PHP (review 3.25).
+pub fn node_or_raise<'a>(ability: &'a Ability, path: &str) -> Result<Option<&'a Node>, NotPorted> {
+    // `self::siblings($ability, $path)[(int) end($segments)] ?? null` — le `(int)` d'un index non
+    // numérique vaut 0 sans lever.
+    let mut segments: Vec<&str> = path.split('.').collect();
+    let index = index_of(segments.pop().unwrap_or_default()).unwrap_or(0);
+    if segments.pop() != Some("effects") {
+        return Err(NotPorted::new(format!(
+            "The place \"{path}\" is not an instruction of a list of effects."
+        )));
+    }
+    let list: &[Node] = if segments.is_empty() {
+        &ability.effects
+    } else {
+        let count = segments.len();
+        if count >= 2 && segments[count - 2] == "options" {
+            let choice = at_or_raise(ability, &segments[..count - 2].join("."))?;
+            let option = index_of(segments[count - 1]).unwrap_or(0);
+            match node_options(choice).get(option) {
+                Some(option) => &option.effects,
+                None => &[], // le `?? []` du PHP : une option absente donne la liste vide
+            }
+        } else {
+            node_effects(at_or_raise(ability, &segments.join("."))?)
+        }
+    };
+    Ok(list.get(index))
+}
+
+/// `AbilityNode::at()` qui lève : `Err` porte le message de la `LogicException` du PHP, qui nomme la
+/// place passée à `at()` (un sous-chemin quand `Paths::siblings()` l'appelle).
+fn at_or_raise<'a>(ability: &'a Ability, path: &str) -> Result<&'a Node, NotPorted> {
+    at(ability, path)
+        .ok_or_else(|| NotPorted::new(format!("The place \"{path}\" names no node of the ability.")))
 }
 
 /// `Paths::first()` : la première instruction d'un effet — les `effects` de sa ligne, ou ceux du déclencheur créé

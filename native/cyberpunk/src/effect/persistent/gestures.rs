@@ -183,7 +183,11 @@ fn next<'a>(
             let Some(ability) = line.ability.as_ref() else {
                 continue;
             };
-            let Some(node) = crate::effect::paths::node(ability, &lasting.at) else {
+            // `Paths::node()` du PHP : une place mal formée lève (le message de la `LogicException`, mot
+            // pour mot), une place après la dernière instruction de sa liste ne nomme rien (`null !== $node`
+            // faux, le PHP ne retient pas l'effet).
+            let node = crate::effect::paths::node_or_raise(ability, &lasting.at)?;
+            let Some(node) = node else {
                 continue;
             };
             let Node::Instruction(instruction) = node else {

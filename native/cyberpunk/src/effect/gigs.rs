@@ -11,7 +11,6 @@
 //!
 //! | Garde | Ce que le PHP lirait | Fiche |
 //! |---|---|---|
-//! | un « steals N fewer Gig » en vigueur qui nomme l'acteur d'un `steal` | `StealsFewer::of()` (`StealHandler`) | 3.25 |
 //! | un remplacement rencontrant une action d'un `steal`, nouveau ou en attente | `Replaced::of()` puis `Replacements::pass()` (`StealHandler`) | 3.26 |
 //! | un tirage qu'une déclaration refuse ou ne donne pas, dans un `reroll` | `Chance::between()` (`RerollHandler`) | le contrat des routes (1.5) : 400 |
 //!
@@ -106,7 +105,8 @@ fn steal(context: &Resolving, instruction: &Instruction, node: &Node, at: &str) 
         .bound(&format!("{at}.target"))
         .map(|bound| bound.dice.clone())
         .unwrap_or_default();
-    // `StealsFewer::of()` : le nombre de Gigs que l'acteur vole en moins — lecture persistante (3.25).
+    // `StealsFewer::of()` : le nombre de Gigs que l'acteur vole en moins — lecture persistante servie
+    // depuis la fiche 3.25.
     let fewer = match &actor {
         None => 0,
         Some(actor) => stealing::steals_fewer(context.state, actor)?,

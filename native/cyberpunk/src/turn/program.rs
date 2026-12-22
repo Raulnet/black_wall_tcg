@@ -4,9 +4,11 @@
 //!
 //! **Le chemin du PHP** (`PlayACard.php`, `enter()`), dans l'ordre :
 //!
-//! 1. `Gestures::played()` écrit la marque des lignes « your first … each turn » d'un Program et retire les effets
-//!    « your next Program » du siège. **Ici, rien à écrire** : [le coût](super::play_rules#le-cout) a déjà rendu
-//!    « non porté » toute partie où l'une de ces lignes ou l'un de ces effets existe — le jugement passe avant.
+//! 1. `Gestures::played()` écrit la marque des lignes « your first … each turn » et retire les effets
+//!    « your next Program » du siège — exécuté en AMONT, dans [`super::play::consequence`], avant la
+//!    dispersion par type, sur l'état d'arrivée comme le PHP (fiche 3.25, livrée) : `enter()` reçoit
+//!    l'état déjà marqué. [Le coût](super::play_rules#le-cout) ne refuse plus ces parties : il lit les
+//!    mêmes lignes (fiche 3.25, livrée).
 //! 2. `EffectEngine::program()` (`Triggered::played()`) : chaque ligne `program_effect` que le moteur EXÉCUTE devient
 //!    un effet en attente du siège, sa source la carte hors de toute zone (`seat`, `zone` nuls, face visible) ; la
 //!    carte n'est alors **nulle part** (ni main, ni trash : elle est tenue par ses effets, `Held`), et la demande

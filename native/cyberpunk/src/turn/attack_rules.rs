@@ -243,10 +243,23 @@ fn permits_of(state: &GameState, unit: &CardInstance) -> Result<Option<ActionVer
     }
 }
 
-/// `Restrictions::node()` : l'instruction qu'un effet à durée écrit — lu depuis la fiche 3.25 par
-/// [`crate::effect::persistent::lasting_node`], qui résout toute place que `Paths::node()` résout (une option,
-/// un nœud imbriqué), pas seulement `effects.N`.
+/// `Restrictions::node()` : l'instruction qu'un effet à durée écrit. Le PHP résout TOUTE place
+/// (`Paths::node()`, une option ou un nœud imbriqué compris), mais cette lecture est le portfolio de la
+/// fiche 3.27 (`Restrictions`) : seule la place `effects.N` est servie ici, toute autre rend « non porté »
+/// en nommant la 3.27 (garde remontée par la review 3.25, qui ne doit pas marcher sur la 3.27).
 fn lasting_node(lasting: &LastingEffect) -> Result<Option<&'static crate::cards::ast::Node>, NotPorted> {
+    let Some(rest) = lasting.at.strip_prefix("effects.") else {
+        return Err(NotPorted::new(format!(
+            "la place `{}` d'un effet à durée de `{}` (lecture de `Restrictions`, fiche 3.27)",
+            lasting.at, lasting.source.card
+        )));
+    };
+    if rest.is_empty() || !rest.bytes().all(|b| b.is_ascii_digit()) {
+        return Err(NotPorted::new(format!(
+            "la place `{}` d'un effet à durée de `{}` (lecture de `Restrictions`, fiche 3.27)",
+            lasting.at, lasting.source.card
+        )));
+    }
     let book = super::play_rules::book()?;
     crate::effect::persistent::lasting_node(book, lasting)
 }

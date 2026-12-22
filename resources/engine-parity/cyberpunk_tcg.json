@@ -10,20 +10,20 @@
     "requests": {
         "advance": {
             "occurrences": 25636,
-            "compared": 24970,
-            "notMigrated": 666,
+            "compared": 25553,
+            "notMigrated": 83,
             "gaps": 0
         },
         "legal-actions": {
             "occurrences": 12320,
-            "compared": 6298,
-            "notMigrated": 6022,
+            "compared": 6625,
+            "notMigrated": 5695,
             "gaps": 0
         },
         "answer": {
             "occurrences": 12320,
-            "compared": 11915,
-            "notMigrated": 405,
+            "compared": 12272,
+            "notMigrated": 48,
             "gaps": 0
         },
         "play": {
@@ -34,8 +34,8 @@
         }
     },
     "states": {
-        "migrated": 72,
-        "partial": 16,
+        "migrated": 82,
+        "partial": 6,
         "not_migrated": 17
     },
     "lines": {
@@ -134,24 +134,24 @@
                 "line": "fight",
                 "state": "partial",
                 "occurrences": 43,
-                "compared": 24,
-                "notMigrated": 19,
+                "compared": 29,
+                "notMigrated": 14,
                 "gaps": 0
             },
             {
                 "line": "open_steal_step",
-                "state": "partial",
+                "state": "migrated",
                 "occurrences": 1218,
-                "compared": 962,
-                "notMigrated": 256,
+                "compared": 1218,
+                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "steal",
-                "state": "partial",
+                "state": "migrated",
                 "occurrences": 1364,
-                "compared": 1084,
-                "notMigrated": 280,
+                "compared": 1364,
+                "notMigrated": 0,
                 "gaps": 0
             },
             {
@@ -240,16 +240,16 @@
                 "line": "ask_choice",
                 "state": "partial",
                 "occurrences": 2504,
-                "compared": 2493,
-                "notMigrated": 11,
+                "compared": 2497,
+                "notMigrated": 7,
                 "gaps": 0
             },
             {
                 "line": "resolve_instruction",
                 "state": "partial",
                 "occurrences": 3361,
-                "compared": 3279,
-                "notMigrated": 82,
+                "compared": 3317,
+                "notMigrated": 44,
                 "gaps": 0
             },
             {
@@ -288,10 +288,10 @@
             },
             {
                 "line": "adjust",
-                "state": "partial",
+                "state": "migrated",
                 "occurrences": 270,
-                "compared": 269,
-                "notMigrated": 1,
+                "compared": 270,
+                "notMigrated": 0,
                 "gaps": 0
             },
             {
@@ -346,8 +346,8 @@
                 "line": "defeat",
                 "state": "partial",
                 "occurrences": 72,
-                "compared": 51,
-                "notMigrated": 21,
+                "compared": 59,
+                "notMigrated": 13,
                 "gaps": 0
             },
             {
@@ -448,10 +448,10 @@
             },
             {
                 "line": "play",
-                "state": "partial",
+                "state": "migrated",
                 "occurrences": 164,
-                "compared": 163,
-                "notMigrated": 1,
+                "compared": 164,
+                "notMigrated": 0,
                 "gaps": 0
             },
             {
@@ -528,10 +528,10 @@
             },
             {
                 "line": "swap",
-                "state": "partial",
+                "state": "migrated",
                 "occurrences": 118,
-                "compared": 92,
-                "notMigrated": 26,
+                "compared": 118,
+                "notMigrated": 0,
                 "gaps": 0
             },
             {
@@ -586,10 +586,10 @@
             },
             {
                 "line": "react",
-                "state": "partial",
+                "state": "migrated",
                 "occurrences": 1403,
-                "compared": 1080,
-                "notMigrated": 323,
+                "compared": 1403,
+                "notMigrated": 0,
                 "gaps": 0
             },
             {
@@ -610,10 +610,10 @@
             },
             {
                 "line": "choose_targets",
-                "state": "partial",
+                "state": "migrated",
                 "occurrences": 1555,
-                "compared": 1551,
-                "notMigrated": 4,
+                "compared": 1555,
+                "notMigrated": 0,
                 "gaps": 0
             },
             {
@@ -724,10 +724,10 @@
             },
             {
                 "line": "play_program",
-                "state": "partial",
+                "state": "migrated",
                 "occurrences": 333,
-                "compared": 301,
-                "notMigrated": 32,
+                "compared": 333,
+                "notMigrated": 0,
                 "gaps": 0
             },
             {
@@ -742,8 +742,8 @@
                 "line": "attack",
                 "state": "partial",
                 "occurrences": 1400,
-                "compared": 1294,
-                "notMigrated": 106,
+                "compared": 1353,
+                "notMigrated": 47,
                 "gaps": 0
             },
             {
@@ -812,10 +812,10 @@
             },
             {
                 "line": "steal_gig",
-                "state": "partial",
+                "state": "migrated",
                 "occurrences": 1244,
-                "compared": 982,
-                "notMigrated": 262,
+                "compared": 1244,
+                "notMigrated": 0,
                 "gaps": 0
             },
             {
@@ -836,10 +836,10 @@
             },
             {
                 "line": "choose_targets",
-                "state": "partial",
+                "state": "migrated",
                 "occurrences": 1555,
-                "compared": 1551,
-                "notMigrated": 4,
+                "compared": 1555,
+                "notMigrated": 0,
                 "gaps": 0
             },
             {

@@ -19,8 +19,13 @@
 //! maintenant par [`standing_holds`] (`Standing::holds()`) — et seule une ligne que le registre dit exécutée
 //! s'applique (ADR 0692) : [`lines`] la filtre par le verdict suivi.
 
+use std::collections::BTreeMap;
+use std::sync::LazyLock;
+
+use serde::Serialize;
+
 use crate::cards::ast::{
-    BearerBy, CardType, ConditionNode, Instruction, Keyword, Line, LineGenre, Node, Ref, Target, Verb,
+    Ability, BearerBy, CardType, ConditionNode, Instruction, Keyword, Line, LineGenre, Node, Ref, Target, Verb,
 };
 use crate::cards::{CardBook, Characteristics, coverage};
 use crate::effect::{ability, condition, paths};
@@ -158,6 +163,10 @@ fn applying<'a>(
                 card.card
             )));
         };
+        // Recensement suivi (review 3.25) : une forme hors de l'ensemble épinglé n'est PAS servie — le jour
+        // où une carte du corpus l'imprime, le test de recensement casse et cette garde refuse tant que la
+        // forme n'a pas été portée et prouvée (harnais ou cas de vecteur discriminant).
+        check_served(&form_of(line, ability, effect.as_ref()), &card.card, line.index)?;
         let at = format!("effects.{index}");
         let mut holds = true;
         for condition in [ability.condition.as_ref(), effect.condition.as_ref()]
@@ -187,6 +196,192 @@ fn applying<'a>(
     }
 
     Ok(())
+}
+
+/// La FORME d'une instruction d'une ligne persistante exécutée — ce que le recensement suivi épingle
+/// (review 3.25) : ce que l'instruction fait (un `have` distingué selon ce qu'il donne), le porteur de la
+/// ligne, la forme de l'acteur champ par champ, le `while`, la durée, et les conditions (celle de la
+/// capacité puis celle de l'instruction). Une forme hors de l'ensemble épinglé n'est pas servie.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+struct Form {
+    what: String,
+    bearer: String,
+    actor: String,
+    during: String,
+    duration: String,
+    conditions: String,
+}
+
+impl std::fmt::Display for Form {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            formatter,
+            "{} | porteur {} | acteur {} | while {} | durée {} | conditions {}",
+            self.what, self.bearer, self.actor, self.during, self.duration, self.conditions
+        )
+    }
+}
+
+/// Le nom JSON d'une valeur d'enum (`Verb::Attack` → `attack`), tel que serde l'écrit.
+fn name<T: Serialize>(value: &T) -> String {
+    match serde_json::to_value(value) {
+        Ok(serde_json::Value::String(name)) => name,
+        other => panic!("une valeur d'enum s'écrit comme une chaîne, pas {other:?}"),
+    }
+}
+
+/// La forme d'un acteur, champ par champ dans l'ordre du schéma (le texte imprimé excepté) : deux acteurs
+/// de même forme ont la même clef, et toute différence de forme la change.
+fn actor_key(actor: Option<&Target>) -> String {
+    let Some(actor) = actor else {
+        return "-".to_owned();
+    };
+    macro_rules! field {
+        ($parts:ident, $name:literal, $field:ident) => {
+            if let Some(value) = &actor.$field {
+                $parts.push(format!(concat!($name, "={:?}"), value));
+            }
+        };
+    }
+    let mut parts: Vec<String> = Vec::new();
+    field!(parts, "ref", reference);
+    field!(parts, "quantifier", quantifier);
+    field!(parts, "other", other);
+    field!(parts, "count", count);
+    field!(parts, "players", players);
+    field!(parts, "owner", owner);
+    field!(parts, "allegiance", allegiance);
+    field!(parts, "types", types);
+    field!(parts, "states", states);
+    field!(parts, "tags", tags);
+    field!(parts, "colors", colors);
+    field!(parts, "dice", dice);
+    field!(parts, "keyword", keyword);
+    field!(parts, "verb", verb);
+    field!(parts, "name", name);
+    field!(parts, "filters", filters);
+    field!(parts, "zone", zone);
+    field!(parts, "position", position);
+    field!(parts, "chosenAt", chosen_at);
+    field!(parts, "designates", designates);
+    field!(parts, "antecedent", antecedent);
+    field!(parts, "allegianceByRule", allegiance_by_rule);
+    if parts.is_empty() {
+        // Un acteur que seul son texte imprimé distingue.
+        parts.push(format!("text={:?}", actor.text));
+    }
+    parts.join(",")
+}
+
+/// La forme d'une instruction de ligne persistante — [`Form`], lue dans le CardAst.
+fn form_of(line: &Line, ability: &Ability, instruction: &Instruction) -> Form {
+    let what = match instruction.verb {
+        Verb::Have if instruction.power.is_some() => "have power".to_owned(),
+        Verb::Have if instruction.keyword.is_some() => "have keyword".to_owned(),
+        verb => name(&verb),
+    };
+    Form {
+        what,
+        bearer: line
+            .bearer
+            .as_ref()
+            .map(|bearer| name(&bearer.by))
+            .unwrap_or_else(|| "own".to_owned()),
+        actor: actor_key(instruction.actor.as_ref()),
+        during: instruction.during.as_ref().map(name).unwrap_or_else(|| "-".to_owned()),
+        duration: instruction
+            .duration
+            .as_ref()
+            .map(name)
+            .unwrap_or_else(|| "-".to_owned()),
+        conditions: format!(
+            "{}:{}",
+            if ability.condition.is_some() { "condition" } else { "-" },
+            if instruction.condition.is_some() { "condition" } else { "-" },
+        ),
+    }
+}
+
+/// L'ENSEMBLE épinglé des formes persistantes exécutées du corpus suivi, avec le compte de chacune — la
+/// liste que le test `les_formes_persistantes_execuees_sont_celles_du_recensement` confronte à l'export
+/// suivi, dans les deux sens (review 3.25) : le jour où une carte imprime une forme nouvelle ou change une
+/// forme, le test casse et [`applying`] refuse de la servir tant que personne ne l'a portée et prouvée.
+static SERVED_FORMS: LazyLock<BTreeMap<Form, usize>> = LazyLock::new(|| {
+    let pinned: &[(&str, &str, &str, &str, &str, &str, usize)] = &[
+        // what, bearer, actor, while, duration, conditions, compte
+        ("attack", "own", "allegiance=Rival,types=[Unit]", "-", "turn_played", "-:-", 1),
+        ("attack", "own", "ref=This,types=[Unit]", "-", "-", "-:-", 3),
+        ("attack", "own", "ref=This,types=[Unit]", "-", "-", "-:condition", 2),
+        ("attack", "own", "ref=This,types=[Unit]", "-", "turn_played", "-:-", 1),
+        ("attack", "own", "ref=This,types=[Unit]", "-", "turn_played", "-:condition", 1),
+        ("block", "own", "-", "-", "-", "-:condition", 1),
+        ("call", "own", "-", "-", "during_your_turn", "-:-", 1),
+        (
+            "have keyword",
+            "equipped_card",
+            "ref=This,types=[Unit],designates=EquippedCard",
+            "-",
+            "-",
+            "-:condition",
+            1,
+        ),
+        (
+            "have power",
+            "own",
+            "allegiance=Friendly,types=[Unit],tags=[\"ARASAKA\"]",
+            "while_attacking",
+            "-",
+            "-:-",
+            1,
+        ),
+        (
+            "have power",
+            "own",
+            "other=true,allegiance=Friendly,types=[Unit]",
+            "while_attacking",
+            "-",
+            "-:-",
+            1,
+        ),
+        ("have power", "own", "ref=This,types=[Legend]", "-", "during_your_turn", "-:-", 1),
+        ("have power", "own", "ref=This,types=[Unit]", "while_fighting", "-", "-:-", 1),
+        ("play", "own", "-", "-", "-", "-:-", 1),
+        ("use", "equipped_card", "players=[Rival]", "-", "-", "-:-", 1),
+        ("win_fight", "own", "ref=This,types=[Unit]", "-", "-", "-:-", 1),
+    ];
+    pinned
+        .iter()
+        .map(|(what, bearer, actor, during, duration, conditions, count)| {
+            (
+                Form {
+                    what: (*what).to_owned(),
+                    bearer: (*bearer).to_owned(),
+                    actor: (*actor).to_owned(),
+                    during: (*during).to_owned(),
+                    duration: (*duration).to_owned(),
+                    conditions: (*conditions).to_owned(),
+                },
+                *count,
+            )
+        })
+        .collect()
+});
+
+/// L'ensemble épinglé des formes servies.
+fn served_forms() -> &'static BTreeMap<Form, usize> {
+    &SERVED_FORMS
+}
+
+/// La garde du recensement (review 3.25) : une forme hors de l'ensemble épinglé rend « non porté » — une
+/// forme sans carte au corpus ni cas de vecteur n'est pas servie, le silence serait un écart.
+fn check_served(form: &Form, card: &str, line: i64) -> Result<(), NotPorted> {
+    if served_forms().contains_key(form) {
+        return Ok(());
+    }
+    Err(NotPorted::new(format!(
+        "la forme persistante `{form}` de `{card}` (ligne {line}) : hors du recensement suivi, une forme sans \
+         carte ni cas n'est pas servie (garde défensive, aucune fiche)"
+    )))
 }
 
 /// `Standing::holds()` : une condition d'une ligne qui ne se résout jamais, lue maintenant (10.4.3) — par les
@@ -328,12 +523,13 @@ pub fn given(state: &GameState, book: &CardBook, id: &str) -> Result<Vec<Keyword
             let Some(ability) = line.ability.as_ref() else {
                 continue;
             };
-            let node = paths::node(ability, &lasting.at).ok_or_else(|| {
-                NotPorted::new(format!(
-                    "la place `{}` d'un effet à durée de `{}` (`Paths::node()`, le PHP lève)",
-                    lasting.at, lasting.source.card
-                ))
-            })?;
+            // `Paths::node()` du PHP : une place mal formée lève (le message de la `LogicException`, mot
+            // pour mot), une place après la dernière instruction de sa liste ne nomme rien — le PHP ne
+            // donne alors aucun mot-clef (`null !== $node` faux).
+            let node = paths::node_or_raise(ability, &lasting.at)?;
+            let Some(node) = node else {
+                continue;
+            };
             let Node::Instruction(instruction) = node else {
                 continue;
             };
@@ -452,14 +648,15 @@ fn use_more(state: &GameState, book: &CardBook, seat: i64, keyword: Keyword) -> 
 }
 
 /// `Persistents::lastingNode()` : l'instruction qu'un effet à durée écrit, `None` pour un mot-clef d'une ligne
-/// ou une place qui ne nomme rien.
+/// ou une place qui ne nomme rien — une place mal formée rend le message de la `LogicException` du PHP
+/// (`Paths::node()`), mot pour mot.
 pub fn lasting_node<'a>(book: &'a CardBook, lasting: &LastingEffect) -> Result<Option<&'a Node>, NotPorted> {
     for line in ability::lines(book, &lasting.source.card)? {
         if line.index == lasting.line && !lasting.at.starts_with("keywords.") {
             let Some(ability) = line.ability.as_ref() else {
                 continue;
             };
-            return Ok(paths::node(ability, &lasting.at));
+            return paths::node_or_raise(ability, &lasting.at);
         }
     }
 
@@ -526,4 +723,108 @@ pub(crate) fn all_cards(seat: &SeatState) -> impl Iterator<Item = &CardInstance>
 /// Un siège (`0` ou `1`) comme indice de `seats`.
 pub(crate) fn index(seat: i64) -> usize {
     usize::from(seat == 1)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::cards::CardBook;
+
+    /// Le recensement des formes persistantes EXECUTEES de l'export suivi, compté comme [`applying`] le
+    /// fait : lignes `persistent` au verdict `executed`, instruction par instruction.
+    fn recensements() -> BTreeMap<Form, usize> {
+        let book = CardBook::tracked().unwrap();
+        let mut counts: BTreeMap<Form, usize> = BTreeMap::new();
+        for card in book.cards() {
+            let slug = &card.printed.slug;
+            for line in &card.ast.lines {
+                if line.genre != LineGenre::Persistent {
+                    continue;
+                }
+                if !coverage::executed(slug, line.index).unwrap() {
+                    continue;
+                }
+                let Some(ability) = line.ability.as_ref() else {
+                    continue;
+                };
+                for node in &ability.effects {
+                    let Node::Instruction(instruction) = node else {
+                        panic!("un nœud qui n'est pas une instruction chez {slug}");
+                    };
+                    *counts
+                        .entry(form_of(line, ability, instruction.as_ref()))
+                        .or_insert(0) += 1;
+                }
+            }
+        }
+        counts
+    }
+
+    #[test]
+    fn les_formes_persistantes_execuees_sont_celles_du_recensement() {
+        // Épinglé contre l'export suivi, dans les deux sens (review 3.25) : le jour où une carte imprime une
+        // forme nouvelle ou change une forme, le test casse et rappelle de la porter et de la prouver.
+        let found = recensements();
+        assert_eq!(found, *served_forms());
+        // Les comptes par verbe, ceux de la review : 8 `attack`, 4 `have power`, 1 `have keyword`,
+        // 1 `win_fight`, 1 `block`, 1 `use`, 1 `call`, 1 `play` — 18 instructions, 15 formes.
+        let par_verbe = |what: &str| -> usize {
+            found
+                .iter()
+                .filter(|(form, _)| form.what == what)
+                .map(|(_, count)| count)
+                .sum()
+        };
+        assert_eq!(par_verbe("attack"), 8);
+        assert_eq!(par_verbe("have power"), 4);
+        assert_eq!(par_verbe("have keyword"), 1);
+        assert_eq!(par_verbe("win_fight"), 1);
+        assert_eq!(par_verbe("block"), 1);
+        assert_eq!(par_verbe("use"), 1);
+        assert_eq!(par_verbe("call"), 1);
+        assert_eq!(par_verbe("play"), 1);
+        assert_eq!(found.values().sum::<usize>(), 18);
+        assert_eq!(found.len(), 15);
+    }
+
+    #[test]
+    fn le_lecteur_refuse_une_forme_hors_du_recensement() {
+        // Une forme que AUCUNE carte du corpus n'imprime et qu'aucun cas ne prouve n'est pas servie :
+        // « have power » d'une classe sans `while`, hérité d'un Gear, ou donné par `had()` — les formes que
+        // le lecteur général saurait lire mais que rien n'éprouve (review 3.25, B2/B3).
+        let hors_recensement = [
+            Form {
+                what: "have power".to_owned(),
+                bearer: "own".to_owned(),
+                actor: "allegiance=Friendly,types=[Unit]".to_owned(),
+                during: "-".to_owned(),
+                duration: "-".to_owned(),
+                conditions: "-:-".to_owned(),
+            },
+            Form {
+                what: "have power".to_owned(),
+                bearer: "equipped_card".to_owned(),
+                actor: "ref=This,types=[Unit]".to_owned(),
+                during: "-".to_owned(),
+                duration: "-".to_owned(),
+                conditions: "-:-".to_owned(),
+            },
+            Form {
+                what: "have keyword".to_owned(),
+                bearer: "own".to_owned(),
+                actor: "ref=This,types=[Unit]".to_owned(),
+                during: "-".to_owned(),
+                duration: "-".to_owned(),
+                conditions: "-:-".to_owned(),
+            },
+        ];
+        for form in &hors_recensement {
+            assert!(!served_forms().contains_key(form), "{form}");
+            let refus = check_served(form, "synthetique", 0).unwrap_err();
+            assert!(refus.what.contains("hors du recensement suivi"), "{}", refus.what);
+        }
+        // Une forme épinglée passe la garde.
+        let epinglee = served_forms().keys().next().unwrap();
+        assert!(check_served(epinglee, "synthetique", 0).is_ok());
+    }
 }

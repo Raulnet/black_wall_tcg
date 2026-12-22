@@ -11,18 +11,20 @@
 //! (`effects.lasting`, son `amount` nul, le nœud à `at` disant ce qu'il interdit) et lie les pièces que
 //! son rôle désigne. Restent « non porté » en nommant leur fiche : la restriction LUE par un autre geste
 //! (`Restrictions`, `PassRules`, `StealRules`, `Turn\Fight`, `OrientHandler::turnable`, et
-//! `AttackPermits::forbidding()` / `obliged()` qui délèguent à `Restrictions` — fiche 3.27 ; les
-//! permissions d'attaque qu'`AttackPermits::grants()` lit, FAQ A170, vivent dans `Effect/Persistent/` et
-//! relèvent de la fiche 3.25), les formes de restriction portées par une ligne PERSISTANTE, lues par
-//! `PersistentForms` sans jamais se résoudre (fiche 3.25), et ce que l'effet écrit fait lire ensuite
-//! (`Persistents::useCost()` pour le {Go Solo} de `use` — fiche 3.25).
+//! `AttackPermits::forbidding()` / `obliged()` qui délèguent à `Restrictions` — fiche 3.27 ; des
+//! permissions d'attaque qu'`AttackPermits::grants()` lit, FAQ A170, seule la levée de Lag — {Adrenaline}
+//! ou {Go Solo} donné — est servie depuis la fiche 3.25, livrée, le reste délègue à `Restrictions`), et les
+//! formes de restriction portées par une ligne PERSISTANTE : elles ne se résolvent jamais et
+//! `PersistentForms` n'est pas porté en Rust — le verdict de lecture de chaque forme vient de l'export
+//! suivi [`crate::cards::coverage`], écrit par le moteur PHP qui les a déjà jugées. Servi depuis la fiche
+//! 3.25, livrée : ce que l'effet écrit fait lire ensuite (`Persistents::useCost()` pour le {Go Solo} de
+//! `use`).
 //!
 //! **Ce que ces verbes lisent et qui reste « non porté »**, chaque garde nommant sa fiche :
 //!
 //! | Garde | Ce que le PHP lirait | Fiche |
 //! |---|---|---|
-//! | le coût de {Go Solo} changé par l'effet que `use` écrit | `Persistents::useCost()` | 3.25 |
-//! | un déclencheur créé (`EffectNodes::delayed`), que `ignore` ne peut rencontrer qu'en attente | sa création et sa durée | 3.25, 3.27 |
+//! | un déclencheur créé (`EffectNodes::delayed`), que `ignore` ne peut rencontrer qu'en attente | sa création et sa durée | 3.27 (borné) ; création sans fiche assignée (doute rapporté par la 3.25) |
 
 use crate::cards::ast::{BoundTiming, CardType, Duration, Instruction, Modality, Node, OnlyEvent, Ref, Verb};
 use crate::referee::{InstructionBody, NotPorted};
@@ -98,7 +100,7 @@ fn card_type_value(type_: CardType) -> &'static str {
 /// `UseHandler::resolve()` — le verbe `use` dans sa seule forme lue : « A friendly Legend may use
 /// {Go Solo} for -2 €$ this turn » (Nocturne Op55 N1). La Legend choisie (le rôle `actor`) est nommée
 /// par un effet à durée `this_turn`, son `amount` nul — seul le €$ que son {Go Solo} coûte change, lu par
-/// `Persistents::useCost()` (fiche 3.25) —, liée à `{at}` et montrée sous `used`. Aucune Legend, rien
+/// `Persistents::useCost()` (fiche 3.25, livrée) —, liée à `{at}` et montrée sous `used`. Aucune Legend, rien
 /// n'est écrit ni lié (10.6.1).
 fn use_verb(context: &Resolving, node: &Node, instruction: &Instruction, at: &str) -> Result<Resolved, NotPorted> {
     let cards = designated::cards(context, node, at, "actor")?;
@@ -241,7 +243,8 @@ fn rolled(context: &Resolving, pending: &EffectInstance, dice: &[DieIdentity]) -
 ///
 /// Ce que ce port ne fait PAS : lire la restriction écrite — c'est la fiche 3.27 (`Restrictions`,
 /// `AttackPermits`, `PassRules`, `StealRules`, `Turn\Fight`) ; les formes portées par une ligne
-/// persistante ne se résolvent jamais, elles sont lues par `PersistentForms` (fiche 3.25).
+/// persistante ne se résolvent jamais — `PersistentForms` n'est pas porté en Rust, le verdict de lecture
+/// de chaque forme vient de l'export suivi [`crate::cards::coverage`], écrit par le moteur PHP.
 pub fn restriction(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, NotPorted> {
     let Node::Instruction(instruction) = node else {
         return Err(NotPorted::new(format!(
@@ -330,7 +333,7 @@ pub fn restriction(context: &Resolving, node: &Node, at: &str) -> Result<Resolve
 /// `until_your_next_turn`, `turn_played`, `next_turn`, `nextAttack` et `spares`), si bien que la ligne
 /// serait non lue (`unparsed`) et jamais exécutée — et le recensement du corpus n'en compte aucun nœud.
 /// `during_your_turn` : le PHP ÉCRIRAIT l'effet (`EffectDuration::DuringYourTurn` existe, `from()` ne
-/// lève pas) — sa lecture (la durée d'une restriction, `Lasting`) reste aux fiches 3.25 et 3.27, nommées
+/// lève pas) — sa lecture (la durée d'une restriction, `Lasting`) reste à la fiche 3.27, nommée
 /// dans le refus. Une durée absente : le PHP lève (`EffectDuration::from('')`, `ValueError`), refus fidèle.
 fn duration_of(instruction: &Instruction) -> Result<EffectDuration, NotPorted> {
     if next_attack(instruction) || spares(instruction) {
@@ -342,7 +345,7 @@ fn duration_of(instruction: &Instruction) -> Result<EffectDuration, NotPorted> {
         Some(Duration::TurnPlayed) => Ok(EffectDuration::TurnPlayed),
         Some(Duration::NextTurn) => Ok(EffectDuration::NextTurn),
         Some(Duration::DuringYourTurn) => Err(NotPorted::new(format!(
-            "« {} » : la durée `during_your_turn` d'une restriction (fiches 3.25 et 3.27 — garde défensive, aucun nœud du corpus ne l'imprime)",
+            "« {} » : la durée `during_your_turn` d'une restriction (fiche 3.27 — garde défensive, aucun nœud du corpus ne l'imprime)",
             instruction.text
         ))),
         None => Err(NotPorted::new(format!(
