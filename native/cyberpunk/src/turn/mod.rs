@@ -148,7 +148,7 @@ mod sell;
 mod sell_rules;
 pub mod skipped;
 mod start;
-mod steal;
+pub(crate) mod steal;
 mod steal_rules;
 pub(crate) mod triggering;
 
@@ -275,8 +275,8 @@ impl TurnStep {
 /// **Les effets d'abord** (10.11.1) : `EffectEngine::next()` prend le pas d'un effet en cours ou en attente avant
 /// tout pas de la phase ([`crate::effect::engine`], fiche 3.18) — la file, l'exécuteur, et la demande de la Main
 /// Phase ou de la React Step rouverte une fois plus rien en attente. Le hasard composé par l'arbitre est
-/// threadé jusqu'aux gestionnaires d'effets qui mélangent (fiche 3.21, le bas de deck), comme
-/// `Resolving::$chance` du PHP.
+/// threadé jusqu'aux gestionnaires d'effets qui mélangent (fiche 3.21, le bas de deck) ou tirent (fiche
+/// 3.23, le `reroll`), comme `Resolving::$chance` du PHP.
 pub fn next(state: &GameState, chance: Option<&crate::chance::Chance>) -> Result<Option<StepTaken>, Unserved> {
     if state.turn == 0 || state.request.is_some() || state.result.is_some() {
         return Ok(None);

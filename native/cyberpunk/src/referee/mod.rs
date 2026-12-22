@@ -31,7 +31,8 @@ use std::fmt;
 pub use answer::Answer;
 pub use step_taken::{
     ChoiceRevealed, EndedEffect, FightDefeated, FiredTrigger, ImposedStep, InstructionBody, InstructionDefeated,
-    InstructionMoved, LapsedTrigger, Powers, PreventedDie, Revealed, RevealedProgram, StepTaken, StolenDie,
+    InstructionGig, InstructionMoved, InstructionReplaced, InstructionReplacedDie, LapsedTrigger, Powers,
+    PreventedDie, Revealed, RevealedProgram, StepTaken, StolenDie,
 };
 
 use crate::chance::{Chance, ChanceError};

@@ -204,12 +204,15 @@ pub enum InstructionBody {
         pending: i64,
     },
     /// `['given' => ['cards' => […], 'amount' => int, 'duration' => string]]` (`PowerGift::given`) ou
-    /// `['given' => ['cards' => […], 'keyword' => string, 'duration' => string]]` (`PowerGift::keyword`) :
-    /// les verbes `give`, `have`, `gain_power` et `lose_power`.
+    /// `['given' => ['cards' => […], 'keyword' => string, 'duration' => string]]` (`PowerGift::keyword`) ou
+    /// `['given' => ['cards' => […], 'fewer' => int, 'duration' => string]]` (`PowerGift::fewer`, le
+    /// « steals 1 fewer Gig » d'un `steal`) : les verbes `give`, `have`, `gain_power`, `lose_power` et la
+    /// forme « fewer » de `steal` (fiche 3.23).
     Given {
         cards: Vec<String>,
         amount: Option<i64>,
         keyword: Option<&'static str>,
+        fewer: Option<i64>,
         duration: &'static str,
     },
     /// `['played' => ['cards' => […], 'holder' => string|null]]` : le verbe `play` (`PlayHandler`).
@@ -221,10 +224,10 @@ pub enum InstructionBody {
     /// Le `give` de « Give a friendly Unit these effects » : `['passed' => 'instead']` quand le choix qui
     /// suit l'instruction tient (`Executor::given()`).
     GivenEffects { passed: Option<&'static str> },
-    /// `['moved' => [{card, from, to, seat}]]` : les verbes qui déplacent (`discard`, `trash`,
-    /// `bottom_deck`, `return` — fiche 3.21), chaque carte déplacée avec la zone quittée, celle
-    /// atteinte (`removed` pour une Legend retirée du jeu) et son propriétaire. La clef est écrite
-    /// même quand la liste est vide, comme le tableau du PHP.
+    /// `['moved' => [{card, from, to, seat}]]` : les verbes qui déplacent des cartes (`discard`,
+    /// `trash`, `bottom_deck`, `return` — fiche 3.21 ; `add`, `sell` — fiche 3.23), chaque carte
+    /// déplacée avec la zone quittée, celle atteinte (`removed` pour une Legend retirée du jeu) et
+    /// son propriétaire. La clef est écrite même quand la liste est vide, comme le tableau du PHP.
     Moved { moved: Vec<InstructionMoved> },
     /// `['moved' => […], 'afterPlayed' => […]]` : « Bottom-deck it after you play it »
     /// (`BottomDeckHandler::after`, fiche 3.21) — les cartes déplacées maintenant, et les Programs
@@ -239,16 +242,64 @@ pub enum InstructionBody {
     /// `['shown' => {cards, seats}]` : les verbes qui ne déplacent rien (`search`, `look_at`,
     /// `reveal` — `Shown::resolve`, fiche 3.21), les cartes montrées et les sièges qui les voient.
     Shown { cards: Vec<String>, seats: Vec<i64> },
+    /// `['gigs' => [{die, owner, from, to, before, after}], 'pending' => int, 'replaced' => […]]` : les
+    /// verbes des Gigs — `set`, `swap`, `reroll`, `adjust`, `increase`, `decrease` et `steal` (fiche 3.23,
+    /// `GigMoves::seen()`). `gigs` est absente quand aucun dé n'a bougé (un `steal` dont chaque action a
+    /// été remplacée) ; `pending` est écrite quand le verbe entend son évènement — toujours, dans le moteur
+    /// composé — ; `replaced` n'est écrite que pour un `steal` dont des actions décidées ont été remplacées
+    /// (`Replaced::revealed()`), dans l'ordre des clefs du tableau PHP.
+    Gigs {
+        gigs: Option<Vec<InstructionGig>>,
+        pending: Option<i64>,
+        replaced: Vec<InstructionReplaced>,
+    },
+    /// `['paid' => int, 'spent' => [identités], 'pending' => int]` : le verbe `pay` (fiche 3.23,
+    /// `PayHandler`). `spent` est absente quand le paiement ne se fait pas en entier (11.1.2 : le corps
+    /// vaut `['paid' => 0]` seul) ; `pending` est écrite quand le paiement entend les cartes dépensées.
+    Paid {
+        paid: i64,
+        spent: Option<Vec<String>>,
+        pending: Option<i64>,
+    },
 }
 
-/// Une carte déplacée par un verbe de zone : `{card, from, to, seat}` — `Moves::move()` rend
-/// `[card, from, to, seat]` par carte, what the view of the step serves as `moved`.
+/// Une carte déplacée par un verbe de zone (fiche 3.21) ou par `add`/`sell` (fiche 3.23) — `Moves::move()`
+/// rend `[card, from, to, seat]` par carte, ce que la vue du pas sert comme `moved`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct InstructionMoved {
     pub card: String,
     pub from: String,
     pub to: String,
     pub seat: i64,
+}
+
+/// Un Gig changé ou déplacé par un verbe de la fiche 3.23 — `GigMoves::seen()` : `{die, owner, from, to,
+/// before, after}`, tout public (5.11.2, 5.12.2).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InstructionGig {
+    pub die: String,
+    pub owner: i64,
+    pub from: String,
+    pub to: String,
+    pub before: i64,
+    pub after: i64,
+}
+
+/// Une action d'un `steal` remplacée par un remplacement déjà décidé — `Action::toArray()` :
+/// `{verb, seat, cards, dice}` (`Replaced::revealed()`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InstructionReplaced {
+    pub verb: &'static str,
+    pub seat: i64,
+    pub cards: Vec<String>,
+    pub dice: Vec<InstructionReplacedDie>,
+}
+
+/// Le dé d'une action remplacée — `DieIdentity::toArray()` : `{owner, shape}`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InstructionReplacedDie {
+    pub owner: i64,
+    pub shape: &'static str,
 }
 
 /// Une pièce vaincue par le verbe `defeat` : `{card, zone, gears, seat}`.
@@ -489,6 +540,18 @@ impl Serialize for Revealed {
                     }
                     InstructionBody::Equipped { .. } => 1,
                     InstructionBody::Shown { .. } => 1,
+                    InstructionBody::Gigs {
+                        gigs,
+                        pending,
+                        replaced,
+                    } => {
+                        usize::from(gigs.is_some())
+                            + usize::from(pending.is_some())
+                            + usize::from(!replaced.is_empty())
+                    }
+                    InstructionBody::Paid { spent, pending, .. } => {
+                        1 + usize::from(spent.is_some()) + usize::from(pending.is_some())
+                    }
                 };
                 let mut map = serializer.serialize_map(Some(4 + extra))?;
                 map.serialize_entry("effect", effect)?;
@@ -511,6 +574,7 @@ impl Serialize for Revealed {
                         cards,
                         amount,
                         keyword,
+                        fewer,
                         duration,
                     } => {
                         map.serialize_entry(
@@ -519,6 +583,7 @@ impl Serialize for Revealed {
                                 cards,
                                 amount,
                                 keyword,
+                                fewer,
                                 duration,
                             },
                         )?;
@@ -565,6 +630,32 @@ impl Serialize for Revealed {
                     }
                     InstructionBody::Shown { cards, seats } => {
                         map.serialize_entry("shown", &ShownBody { cards, seats })?;
+                    }
+                    InstructionBody::Gigs {
+                        gigs,
+                        pending,
+                        replaced,
+                    } => {
+                        // Les clefs dans l'ordre du tableau PHP : `gigs`, `pending`, `replaced`.
+                        if let Some(gigs) = gigs {
+                            map.serialize_entry("gigs", gigs)?;
+                        }
+                        if let Some(pending) = pending {
+                            map.serialize_entry("pending", pending)?;
+                        }
+                        if !replaced.is_empty() {
+                            map.serialize_entry("replaced", replaced)?;
+                        }
+                    }
+                    InstructionBody::Paid { paid, spent, pending } => {
+                        // Les clefs dans l'ordre du tableau PHP : `paid`, `spent`, `pending`.
+                        map.serialize_entry("paid", paid)?;
+                        if let Some(spent) = spent {
+                            map.serialize_entry("spent", spent)?;
+                        }
+                        if let Some(pending) = pending {
+                            map.serialize_entry("pending", pending)?;
+                        }
                     }
                 }
                 map.end()
@@ -714,18 +805,22 @@ impl Serialize for ShownBody<'_> {
 }
 
 /// `revealed.given` : `['cards' => […], 'amount' => int, 'duration' => string]`, ou `keyword` à la place
-/// d'`amount` pour un mot-clef donné — chaque clef absente quand elle ne s'écrit pas.
+/// d'`amount` pour un mot-clef donné, ou `fewer` pour un « steals N fewer Gig » — chaque clef absente
+/// quand elle ne s'écrit pas.
 struct GivenBody<'a> {
     cards: &'a Vec<String>,
     amount: &'a Option<i64>,
     keyword: &'a Option<&'static str>,
+    fewer: &'a Option<i64>,
     duration: &'a &'static str,
 }
 
 impl Serialize for GivenBody<'_> {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         let mut map = serializer.serialize_map(Some(
-            2 + usize::from(self.amount.is_some()) + usize::from(self.keyword.is_some()),
+            2 + usize::from(self.amount.is_some())
+                + usize::from(self.keyword.is_some())
+                + usize::from(self.fewer.is_some()),
         ))?;
         map.serialize_entry("cards", self.cards)?;
         if let Some(amount) = self.amount {
@@ -733,6 +828,9 @@ impl Serialize for GivenBody<'_> {
         }
         if let Some(keyword) = self.keyword {
             map.serialize_entry("keyword", keyword)?;
+        }
+        if let Some(fewer) = self.fewer {
+            map.serialize_entry("fewer", fewer)?;
         }
         map.serialize_entry("duration", self.duration)?;
         map.end()
@@ -780,6 +878,42 @@ impl Serialize for CalledBody<'_> {
         let mut map = serializer.serialize_map(Some(2))?;
         map.serialize_entry("card", self.card)?;
         map.serialize_entry("pending", &self.pending)?;
+        map.end()
+    }
+}
+
+impl Serialize for InstructionGig {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        // Les clefs dans l'ordre du tableau PHP : `die`, `owner`, `from`, `to`, `before`, `after`.
+        let mut map = serializer.serialize_map(Some(6))?;
+        map.serialize_entry("die", &self.die)?;
+        map.serialize_entry("owner", &self.owner)?;
+        map.serialize_entry("from", &self.from)?;
+        map.serialize_entry("to", &self.to)?;
+        map.serialize_entry("before", &self.before)?;
+        map.serialize_entry("after", &self.after)?;
+        map.end()
+    }
+}
+
+impl Serialize for InstructionReplaced {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        // Les clefs dans l'ordre du tableau PHP : `verb`, `seat`, `cards`, `dice`.
+        let mut map = serializer.serialize_map(Some(4))?;
+        map.serialize_entry("verb", self.verb)?;
+        map.serialize_entry("seat", &self.seat)?;
+        map.serialize_entry("cards", &self.cards)?;
+        map.serialize_entry("dice", &self.dice)?;
+        map.end()
+    }
+}
+
+impl Serialize for InstructionReplacedDie {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        // Les clefs dans l'ordre du tableau PHP : `owner`, `shape`.
+        let mut map = serializer.serialize_map(Some(2))?;
+        map.serialize_entry("owner", &self.owner)?;
+        map.serialize_entry("shape", self.shape)?;
         map.end()
     }
 }

@@ -3,7 +3,9 @@
 //! `BottomDeckHandler` (`bottom_deck`, « Bottom-deck it after you play it » compris), `ReturnHandler`
 //! (`return`), `MoveHandler` (`move`), et les trois verbes qui ne déplacent rien — `SearchHandler`
 //! (`search`), `LookAtHandler` (`look_at`), `RevealHandler` (`reveal`) — par `Shown`, avec `Moves` le
-//! déplacement commun. Chaque gestionnaire reproduit sa lecture du PHP, messages compris ; ce qu'il
+//! déplacement commun. Ce port de `Moves` est PARTAGÉ avec la fiche 3.23 : ses verbes `sell` et `add`
+//! y poussent les cartes vers l'Eddies area ou la main (`MoveTo::Eddies`, `MoveTo::Hand`) — un seul
+//! port, aucun doublon. Chaque gestionnaire reproduit sa lecture du PHP, messages compris ; ce qu'il
 //! lirait et que le Rust ne porte pas encore rend `NotPorted` en nommant la fiche qui le portera.
 //!
 //! **Les gardes sont amont, pas dans ce module** (review 3.21) : aucun de ces gestionnaires PHP ne lit
@@ -27,7 +29,9 @@ use crate::cards::ast::{
 use crate::chance::{Chance, Draw, GigRoll};
 use crate::effect::event::seen;
 use crate::referee::{InstructionBody, InstructionMoved, NotPorted, Unserved};
-use crate::state::{CardInstance, EffectDuration, GameEnd, GameResult, GameState, LastingEffect, ZoneKind};
+use crate::state::{
+    CardInstance, EffectDuration, GameEnd, GameResult, GameState, LastingEffect, Readiness, ZoneKind,
+};
 
 use super::condition::Resolving;
 use super::verbs::{self, Resolved};
@@ -60,13 +64,15 @@ pub fn resolve(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, U
     }
 }
 
-/// La destination d'un `Moves::move()` — les clefs de `Moves::TO` que cette fiche sert ; celle de
-/// l'Eddies area arrive avec le verbe `sell` (fiche 3.23).
+/// La destination d'un `Moves::move()` — les clefs de `Moves::TO` que les fiches 3.21 et 3.23 servent :
+/// `trash`, `hand` et `bottom` par les verbes de zone (3.21), `eddies` par les verbes `sell` et `add`
+/// des Gigs et des Eddies (3.23), qui partagent ce port.
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum MoveTo {
+pub(crate) enum MoveTo {
     Trash,
     Hand,
     Bottom,
+    Eddies,
 }
 
 impl MoveTo {
@@ -76,17 +82,20 @@ impl MoveTo {
             MoveTo::Trash => "trash",
             MoveTo::Hand => "hand",
             MoveTo::Bottom => "deck",
+            MoveTo::Eddies => "eddies",
         }
     }
 }
 
 /// `Moves::move()` — les cartes (et les Gears qui les suivent) déplacées vers la zone de leur
 /// PROPRIÉTAIRE (1.7.3), perdant ce que leur vieille zone leur donnait seulement (`Moves::loose`) :
-/// une Legend envoyée à une main, un deck ou un trash est retirée du jeu à la place (E8/2.22, 4.4,
-/// ADR 0878) ; le trash la reçoit face visible au sommet, la main face cachée en dernier, le bas du
-/// deck face cachée sous la dernière carte, dans un ordre tiré au hasard quand deux cartes ou plus
-/// d'un même propriétaire y vont ensemble (11.15.1.3). Each move answers `[card, from, to, seat]`.
-fn moves(
+/// une Legend envoyée à une main, un deck, un trash ou l'Eddies area est retirée du jeu à la place
+/// (E8/2.22, 4.4, ADR 0878) ; le trash la reçoit face visible au sommet, la main face cachée en
+/// dernier, l'Eddies area face cachée et prête en dernière (11.12.1.1, 11.12.2.1, ADR 0690 — les
+/// verbes `sell` et `add` de la fiche 3.23), le bas du deck face cachée sous la dernière carte, dans
+/// un ordre tiré au hasard quand deux cartes ou plus d'un même propriétaire y vont ensemble
+/// (11.15.1.3). Each move answers `[card, from, to, seat]`.
+pub(crate) fn moves(
     state: &GameState,
     ids: &[String],
     to: MoveTo,
@@ -131,12 +140,20 @@ fn moves(
                 card.face_up = false;
                 owner.zones.hand.push(card);
             }
+            // 11.12.1.1, 11.12.2.1, ADR 0690 : face cachée et PRÊTE, dernière de sa liste.
+            MoveTo::Eddies => {
+                let mut card = card;
+                card.face_up = false;
+                card.state = Some(Readiness::Ready);
+                owner.zones.eddies.push(card);
+            }
             // 5.9.3, 5.9.4 : face visible, AU SOMMET (index 0), chaque carte sur celle d'avant.
-            _ => {
+            MoveTo::Trash => {
                 let mut card = card;
                 card.face_up = true;
                 owner.zones.trash.insert(0, card);
             }
+            MoveTo::Bottom => unreachable!("le bas de deck est rendu plus haut"),
         }
     }
     Ok((state, moved))

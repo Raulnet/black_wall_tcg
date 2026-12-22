@@ -259,7 +259,7 @@ fn protected(state: &GameState, attack: &Attack) -> Result<Protected, NotPorted>
 }
 
 /// Une marque de remplacement nomme-t-elle le vol de CE dé (`Action::names()` : verbe, cartes et dés, pas la source) ?
-fn mark_about(mark: &crate::state::ReplacedMark, identity: &DieIdentity) -> bool {
+pub(crate) fn mark_about(mark: &crate::state::ReplacedMark, identity: &DieIdentity) -> bool {
     mark.verb == ReplacedVerb::Steal
         && mark.cards.is_empty()
         && mark.dice.len() == 1
@@ -269,7 +269,7 @@ fn mark_about(mark: &crate::state::ReplacedMark, identity: &DieIdentity) -> bool
 
 /// `Replacements::met()` pour un vol : une ligne `replacement` active dont l'événement « would steal » rencontre
 /// l'attaquant. Le corpus ne l'imprime aujourd'hui que par Alt Cunningham ; toute autre forme active est nommée.
-fn replacement_met(state: &GameState, identity: &DieIdentity, attacker: &str) -> Result<(), NotPorted> {
+pub(crate) fn replacement_met(state: &GameState, identity: &DieIdentity, attacker: &str) -> Result<(), NotPorted> {
     for seat in &state.seats {
         for area in [&seat.zones.field, &seat.zones.legends] {
             for card in area {
@@ -461,7 +461,7 @@ fn stealable(state: &GameState, attack: &Attack) -> Result<usize, NotPorted> {
 
 /// `StealsFewer::of()` appartient aux lecteurs persistants de la fiche 3.25 : tant qu'elle n'est pas portée, un effet
 /// `steal` avec `amount.fewer: true` qui nomme l'attaquant est nommé, sur l'ouverture comme sur chaque choix.
-fn steals_fewer(state: &GameState, attacker: &str) -> Result<i64, NotPorted> {
+pub(crate) fn steals_fewer(state: &GameState, attacker: &str) -> Result<i64, NotPorted> {
     for lasting in &state.effects.lasting {
         if lasting.amount.is_some() || !lasting.cards.iter().any(|id| id == attacker) {
             continue;
@@ -615,7 +615,7 @@ fn names(identity: &DieIdentity, die: &GigDie) -> bool {
 }
 
 /// La chaîne de `DieShape`, celle des désignations et du JSON.
-fn shape_str(shape: DieShape) -> &'static str {
+pub(crate) fn shape_str(shape: DieShape) -> &'static str {
     match shape {
         DieShape::D4 => "d4",
         DieShape::D6 => "d6",

@@ -9,7 +9,7 @@
 //! |---|---|
 //! | une option finie (`Paths::onward()`) | servie : la marche dans le CardAst |
 //! | plus d'instruction (`finish_effect`) | servie, sauf une ligne de remplacement (3.26) et un Program tenu dont un effet à durée nomme la carte (3.21) |
-//! | un « may … instead » demandé avant (`ahead()`) | servi : la pièce qu'il nomme choisie d'abord (`asked()`), sa condition lue, son offre `optional_effect` servie, refusée (liaison `declined`) ou ouverte ; le verbe de l'instruction remplacée est servi depuis 3.22 pour les verbes du terrain, reste 3.21, 3.23, 3.24 pour les autres |
+//! | un « may … instead » demandé avant (`ahead()`) | servi : la pièce qu'il nomme choisie d'abord (`asked()`), sa condition lue, son offre `optional_effect` servie, refusée (liaison `declined`) ou ouverte ; le verbe de l'instruction remplacée est servi pour les verbes du terrain (3.22), de zone (3.21) et des Gigs et des Eddies (3.23), reste 3.24 pour les autres |
 //! | des effets donnés (`GivenEffects`) | servi depuis 3.22 : l'Unit choisie d'abord (`asked()`), liée, puis les options dans l'ordre ou le choix `instead` qui suit, sa condition lue |
 //! | une instruction passée (`passed()`) | servie, ses conditions évaluées dans l'ordre exact du PHP — la précédente pour un « otherwise » comprise |
 //! | l'Unit qu'un « the next time » attend (`awaited()`) | servie : le `choose_targets` à `{at}.trigger.event.actor`, offre nulle ⇒ passée `no_choice` ; la création du déclencheur reste 3.25 et 3.27 |
@@ -17,7 +17,7 @@
 //! | un déclencheur créé (`EffectNodes::delayed`) | non porté : 3.25 et 3.27 (durée, RestrictionHandler borné) |
 //! | une instruction d'une ligne de remplacement (`prevents()` compris) | non porté : 3.26 — la garde de genre en tête de `next()` la précède |
 //! | une question sans réponse (`asked()` → `unanswered()`) | servie : le « may » (`optional_effect`), le premier rôle que le gestionnaire du verbe choisit (`choose_targets`, ou `choose_option` pour « choose a card type »), le nombre d'un montant (`choose_number`) — chaque siège d'un « each player » à son tour, offre nulle ⇒ réponse « rien » puis reprise, ou instruction passée `no_choice` |
-//! | le verbe de l'instruction (`Handlers`) | les verbes du terrain servis depuis 3.22 (`ready`, `spend`, `defeat`, `gain_power`, `lose_power`, `give`, `have`, `equip`, `play`, `call`) ; les autres non portés : 3.21, 3.23, 3.24, chacun nommé par `fiche_of` ; un verbe sans gestionnaire lève au PHP, garde défensive ici |
+//! | le verbe de l'instruction (`Handlers`) | les verbes du terrain servis depuis 3.22 (`ready`, `spend`, `defeat`, `gain_power`, `lose_power`, `give`, `have`, `equip`, `play`, `call`), ceux de zone depuis 3.21 (`draw`, `discard`, `trash`, `bottom_deck`, `return`, `move`, `search`, `look_at`, `reveal`) et ceux des Gigs et des Eddies depuis 3.23 (`steal`, `set`, `swap`, `reroll`, `adjust`, `increase`, `decrease`, `add`, `sell`, `pay`) ; les autres non portés : 3.24, nommée par `fiche_of` ; un verbe sans gestionnaire lève au PHP, garde défensive ici |
 
 use super::EffectStep;
 use crate::cards::CardBook;
@@ -25,12 +25,11 @@ use crate::cards::ast::{
     Ability, CardType, Choice, ChoiceMode, Instruction, Line, LineGenre, Link, Modality, Node, Owner, Quantifier,
     TargetType, Verb,
 };
+use crate::chance::Chance;
 use crate::referee::NotPorted;
 use crate::referee::{ChoiceRevealed, ImposedStep, Revealed, RevealedProgram, StepTaken, Unserved};
 use crate::request::{PendingRequest, RequestKind};
 use crate::state::{Binding, EffectInstance, GameState, Resolution};
-
-use crate::chance::Chance;
 
 use super::gig_values::adjustment;
 use super::target_rules::TargetSpan;
@@ -81,7 +80,10 @@ fn empty_binding(at: String, option: Option<i64>) -> Binding {
     }
 }
 
-/// `Executor::next()` : le pas de l'effet qui se résout.
+/// `Executor::next()` : le pas de l'effet qui se résout. Le hasard de la partie y voyage comme en PHP
+/// (`Executor::$chance`, composé par l'arbitre) : un gestionnaire y mélange (fiche 3.21, le bas de deck)
+/// ou tire (un `reroll`, fiche 3.23), et un tirage qu'une déclaration refuse remonte `Unserved::Chance` —
+/// la route le rend 400, comme le PHP lève.
 pub fn next(state: GameState, book: &CardBook, chance: Option<&Chance>) -> Result<StepTaken, Unserved> {
     let Some(resolution) = state.effects.resolving.clone() else {
         return Err(NotPorted::new("No effect resolves (10.2).".to_owned()).into());
@@ -228,8 +230,9 @@ pub fn next(state: GameState, book: &CardBook, chance: Option<&Chance>) -> Resul
                 .into());
             }
             match instruction.verb {
-                // Les verbes du terrain (fiche 3.22) et les verbes de zone (fiche 3.21) sont servis ;
-                // les autres restent « non porté » en nommant leur fiche (`fiche_of`).
+                // Les verbes du terrain (fiche 3.22), de zone (fiche 3.21) et des Gigs et des Eddies
+                // (fiche 3.23) sont servis ; les autres restent « non porté » en nommant leur fiche
+                // (`fiche_of`).
                 Verb::Ready
                 | Verb::Spend
                 | Verb::Defeat
@@ -248,7 +251,17 @@ pub fn next(state: GameState, book: &CardBook, chance: Option<&Chance>) -> Resul
                 | Verb::Move
                 | Verb::Search
                 | Verb::LookAt
-                | Verb::Reveal => {
+                | Verb::Reveal
+                | Verb::Steal
+                | Verb::Set
+                | Verb::Swap
+                | Verb::Reroll
+                | Verb::Adjust
+                | Verb::Increase
+                | Verb::Decrease
+                | Verb::Add
+                | Verb::Sell
+                | Verb::Pay => {
                     let context = condition::Resolving {
                         state: &state,
                         book,
@@ -916,21 +929,11 @@ fn verb_name(verb: Verb) -> String {
     }
 }
 
-/// La fiche qui portera un verbe que ces fiches ne portent pas — 3.23 ceux des Gigs et des Eddies,
-/// 3.24 ceux de choix et de permission ; les verbes de zone (3.21) et du terrain (3.22) sont servis ;
-/// les verbes d'événement ne sont jamais des instructions résolues (garde défensive).
+/// La fiche qui portera un verbe que ces fiches ne portent pas — 3.24 ceux de choix et de permission ;
+/// les verbes de zone (3.21), du terrain (3.22) et des Gigs et des Eddies (3.23) sont servis ; les
+/// verbes d'événement ne sont jamais des instructions résolues (garde défensive).
 fn fiche_of(verb: Verb) -> Option<&'static str> {
     match verb {
-        Verb::Steal
-        | Verb::Set
-        | Verb::Swap
-        | Verb::Reroll
-        | Verb::Adjust
-        | Verb::Increase
-        | Verb::Decrease
-        | Verb::Add
-        | Verb::Sell
-        | Verb::Pay => Some("3.23"),
         Verb::Choose | Verb::Use | Verb::Ignore => Some("3.24"),
         _ => None,
     }

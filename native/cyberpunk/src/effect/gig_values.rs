@@ -173,6 +173,23 @@ pub mod adjustment {
     /// `Adjustment::DECREASE` — l'option d'une liaison qui dit « decrease » pour un ajustement signé (6.4.2).
     pub const DECREASE: i64 = 1;
 
+    /// `Adjustment::delta()` : le changement qu'un nombre choisi (`amount`, `option`) ou imprime fait pour
+    /// ce verbe — `decrease` négativement, `adjust` selon la direction de la liaison (`option` =
+    /// [`DECREASE`]), `increase` positivement (6.4.1, 6.4.2).
+    pub fn delta(verb: Verb, amount: i64, option: Option<i64>) -> i64 {
+        match verb {
+            Verb::Decrease => -amount,
+            Verb::Adjust => {
+                if option == Some(DECREASE) {
+                    -amount
+                } else {
+                    amount
+                }
+            }
+            _ => amount,
+        }
+    }
+
     /// `Adjustment::asks()` : l'instruction demande-t-elle un nombre — « up to N », ou la direction d'un
     /// `adjust` (6.4).
     pub fn asks(instruction: &Instruction) -> bool {

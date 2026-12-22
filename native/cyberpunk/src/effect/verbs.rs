@@ -46,29 +46,43 @@ pub struct Resolved {
     pub skipped: Vec<SkippedEffect>,
 }
 
-/// `Handlers::handler()->resolve()` pour les verbes de cette fiche. L'exécuteur a déjà écarté une ligne
-/// de remplacement (3.26) et une instruction que la modalité confie à `RestrictionHandler` (3.24).
-pub fn resolve(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, NotPorted> {
+/// `Handlers::handler()->resolve()` pour les verbes de cette fiche et ceux de la fiche 3.23 — l'exécuteur
+/// a déjà écarté une ligne de remplacement (3.26) et une instruction que la modalité confie à
+/// `RestrictionHandler` (3.24). Les verbes des Gigs et des Eddies (3.23) sont dispatchés vers
+/// [`super::gigs`], qui rend aussi les erreurs de hasard d'un `reroll`.
+pub fn resolve(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, crate::referee::Unserved> {
     let Node::Instruction(instruction) = node else {
         return Err(NotPorted::new(format!(
             "« {} » n'est pas une instruction (garde défensive)",
             asked::node_text(node)
-        )));
+        ))
+        .into());
     };
     match instruction.verb {
-        Verb::Ready => orient(context, node, at, Readiness::Ready),
-        Verb::Spend => orient(context, node, at, Readiness::Spent),
-        Verb::Defeat => defeat_verb(context, node, at),
-        Verb::GainPower => power(context, node, at, false),
-        Verb::LosePower => power(context, node, at, true),
-        Verb::Give => give(context, node, at),
-        Verb::Have => have(context, node, at),
-        Verb::Equip => equip(context, node, at),
-        Verb::Play => play_verb(context, node, at),
-        Verb::Call => call(context, node, at),
+        Verb::Steal
+        | Verb::Set
+        | Verb::Swap
+        | Verb::Reroll
+        | Verb::Adjust
+        | Verb::Increase
+        | Verb::Decrease
+        | Verb::Add
+        | Verb::Sell
+        | Verb::Pay => super::gigs::resolve(context, node, at),
+        Verb::Ready => orient(context, node, at, Readiness::Ready).map_err(Into::into),
+        Verb::Spend => orient(context, node, at, Readiness::Spent).map_err(Into::into),
+        Verb::Defeat => defeat_verb(context, node, at).map_err(Into::into),
+        Verb::GainPower => power(context, node, at, false).map_err(Into::into),
+        Verb::LosePower => power(context, node, at, true).map_err(Into::into),
+        Verb::Give => give(context, node, at).map_err(Into::into),
+        Verb::Have => have(context, node, at).map_err(Into::into),
+        Verb::Equip => equip(context, node, at).map_err(Into::into),
+        Verb::Play => play_verb(context, node, at).map_err(Into::into),
+        Verb::Call => call(context, node, at).map_err(Into::into),
         verb => Err(NotPorted::new(format!(
             "le verbe `{verb:?}` de l'instruction (garde défensive, aucune fiche)"
-        ))),
+        ))
+        .into()),
     }
 }
 
@@ -435,7 +449,7 @@ fn have(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, NotPorte
 
 /// `PowerGift::duration()` : la durée du nœud, `None` quand ce n'est pas une de celles que le moteur
 /// finit (`Lasting::ENDED` — `during_your_turn` n'en est pas, et la ligne reste sautée en amont).
-fn duration_of(instruction: &crate::cards::ast::Instruction) -> Option<EffectDuration> {
+pub(crate) fn duration_of(instruction: &crate::cards::ast::Instruction) -> Option<EffectDuration> {
     match instruction.duration? {
         crate::cards::ast::Duration::ThisTurn => Some(EffectDuration::ThisTurn),
         crate::cards::ast::Duration::UntilYourNextTurn => Some(EffectDuration::UntilYourNextTurn),
@@ -447,7 +461,7 @@ fn duration_of(instruction: &crate::cards::ast::Instruction) -> Option<EffectDur
 
 /// `PowerGift::body()` : une Unit ou une Legend du terrain ou du Legends area — ce qui a une power à
 /// modifier (3.17.2).
-fn body(context: &Resolving, id: &str) -> Result<bool, NotPorted> {
+pub(crate) fn body(context: &Resolving, id: &str) -> Result<bool, NotPorted> {
     for seat in &context.state.seats {
         for zone in [ZoneKind::Field, ZoneKind::Legends] {
             if let Some(card) = targets::cards_of(seat, zone).iter().find(|card| card.id == id) {
@@ -517,6 +531,7 @@ fn power_gift(
             cards,
             amount,
             keyword: None,
+            fewer: None,
             duration: duration.as_str(),
         },
         skipped: Vec::new(),
@@ -594,6 +609,7 @@ fn power_gift_keyword(
             cards,
             amount: None,
             keyword: Some(keyword_name(keyword)),
+            fewer: None,
             duration: duration.as_str(),
         },
         skipped: Vec::new(),
