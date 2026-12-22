@@ -1,7 +1,10 @@
 //! `Request\Turn\ActivateRules` et la branche `react_activate` de `Request\Turn\QuickRules` (fiche 3.28) :
 //! `activate` (8.14, 10.18 à 10.21) et `react_activate` (9.10, 11.30), jugés sans l'offre entière sur [le patron de
-//! la 3.5](super::pass_rules) — `refusal()` rend `null` si et seulement si l'action est dans l'offre, `ActivateRules`
-//! et `QuickRules` étant les seules règles de leur genre.
+//! la 3.5](super::pass_rules). `refusal()` rendu `null` ne suffit pas à accepter : `Offer::judge()` n'accepte que par
+//! égalité d'identifiant avec une action de l'offre, et l'offre ne contient que la forme canonique `l{index}`
+//! (`Designation::line()`) — `Designation::indexOf()` lit `l00` comme 0 et `refusal()` rend alors `null`, mais le PHP
+//! tombe sur le refus générique de la demande. D'où [`canonical_line`], vérifié par [`judge`] et par la branche
+//! `react_activate` de [`super::react_rules::judge`].
 //!
 //! Les refus d'`activate`, dans l'ordre du PHP (`ActivateRules::refusal()`) :
 //!
@@ -34,19 +37,58 @@ use crate::effect::event::seen::zone_of_seat;
 use crate::effect::{ability, asked, paths};
 use crate::pay::Payment;
 use crate::referee::NotPorted;
-use crate::request::{ActionKind, ActionVerdict, LegalAction, designation};
+use crate::request::{ActionKind, ActionVerdict, LegalAction, PendingRequest, designation};
 use crate::state::{CardInstance, GameState, GigDie, Readiness, SeatState, ZoneKind};
 
 use super::index;
 use super::play_rules::{all_cards, characteristics};
 
-/// Le verdict d'`activate` à la demande `main_phase` du siège `seat` (déjà vérifié : c'est le siège demandé) —
-/// [`refusal`] décide seul, comme [`super::sell_rules::judge`].
-pub(crate) fn judge(state: &GameState, seat: i64, action: LegalAction) -> Result<ActionVerdict, NotPorted> {
-    Ok(match refusal(state, seat, &action)? {
+/// Le verdict d'`activate` à la demande `request` du siège `seat` (déjà vérifié : c'est le siège demandé).
+/// [`refusal`] décide seul du refus ; accepté, encore faut-il la forme canonique de l'offre — [`canonical_line`],
+/// sinon le refus générique de la demande, comme `Offer::judge()` quand l'identifiant n'y figure pas.
+pub(crate) fn judge(
+    state: &GameState,
+    request: &PendingRequest,
+    seat: i64,
+    action_id: &str,
+    action: &LegalAction,
+) -> Result<ActionVerdict, NotPorted> {
+    let book = super::play_rules::book()?;
+    Ok(match refusal(state, seat, action)? {
         Some(refused) => refused,
-        None => ActionVerdict::accept(action),
+        None if canonical_line(state, seat, action, book)? => ActionVerdict::accept(action.clone()),
+        None => ActionVerdict::refuse(
+            request.kind.rule(),
+            format!(
+                "\"{action_id}\" is not a legal action of the `{}` request.",
+                request.kind.as_str()
+            ),
+        ),
     })
+}
+
+/// La forme canonique de la désignation de ligne de l'action : `Designation::indexOf()` lit `l00` comme 0 et
+/// [`refusal`] rend `null`, mais `Offer::judge()` n'accepte que l'identifiant exact d'une action de l'offre, et
+/// `TurnOffer` ne construit que `activate:{carte},l{index}` (`Designation::line()`). Une désignation lue par un
+/// nombre mais non canonique tombe donc sur le refus générique de la demande, mot pour mot.
+pub(crate) fn canonical_line(
+    state: &GameState,
+    seat: i64,
+    action: &LegalAction,
+    book: &CardBook,
+) -> Result<bool, NotPorted> {
+    let owner = &state.seats[index(seat)];
+    let designates = action.designates();
+    let (Some(id), Some(des)) = (designates.first(), designates.get(1)) else {
+        return Ok(false);
+    };
+    let Some(card) = friendly(owner, id) else {
+        return Ok(false);
+    };
+    let Some(line) = line(book, card, des)? else {
+        return Ok(false);
+    };
+    Ok(des == &designation::line(line.index))
 }
 
 /// `ActivateRules::refusal()`, ses refus dans l'ordre du PHP. `Ok(None)` quand l'action est dans l'offre.

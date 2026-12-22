@@ -95,7 +95,7 @@ pub(crate) fn judge(
         return super::attack_rules::judge(state, seat, action); // fiche 3.12
     }
     if action.kind() == ActionKind::Activate {
-        return super::activate_rules::judge(state, seat, action); // fiche 3.28
+        return super::activate_rules::judge(state, request, seat, action_id, &action); // fiche 3.28
     }
     if action.kind() != ActionKind::PassTurn {
         return Err(NotPorted::new(format!(

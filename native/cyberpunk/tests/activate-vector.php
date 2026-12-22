@@ -181,6 +181,9 @@ $cases['alt-cunningham-l1'] = [$main([$card('s0-m91', 'alt-cunningham-soulkiller
 
 $cases['kerry'] = [$main([$card('s0-m91', 'kerry-eurodyne-the-last-rockerboy', 0, 'ready')]), null, [
     [0, 'activate:s0-m91,l0'],
+    // `Designation::indexOf()` lit `l00` comme 0, mais `Offer::judge()` n'accepte que l'identifiant de l'offre :
+    // refus générique de la demande, mot pour mot (review 3.28, remarque 1).
+    [0, 'activate:s0-m91,l00'],
 ]];
 $cases['kerry-heard-spent'] = [$main([
     $card('s0-m91', 'kerry-eurodyne-the-last-rockerboy', 0, 'ready'),
@@ -263,6 +266,8 @@ $cases['react-river-ward-field'] = [$react(
     $base['seats'][1]['zones']['legends'],
 ), null, [
     [1, 'react_activate:s1-m91,l0'],
+    // Même trou pour `react_activate` : `l00` lu comme 0, refus générique de la demande `react` (review 3.28).
+    [1, 'react_activate:s1-m91,l00'],
 ]];
 $cases['react-river-ward-legends'] = [$react(
     [],

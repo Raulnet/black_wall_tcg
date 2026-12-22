@@ -130,8 +130,9 @@ fn les_refus_et_les_activations_sont_ceux_du_php() {
         }
     }
     // 8 offres de `react` comparées à l'octet dont celles qui offrent ou refusent `react_activate`, aucune
-    // « non portée », 20 offres de `main_phase` non servies ; 19 refus servis — dont les 10.20.1 du contrôle de
-    // validité lisant les cibles —, 13 activations acceptées comparées à l'octet, aucune « non portée ».
+    // « non portée », 20 offres de `main_phase` non servies ; 21 refus servis — dont les 10.20.1 du contrôle de
+    // validité lisant les cibles et les deux refus génériques de désignation non canonique (`l00`, review 3.28) —,
+    // 13 activations acceptées comparées à l'octet, aucune « non portée ».
     assert_eq!((offers, offers_not_ported, offers_not_served), (8, 0, 20));
-    assert_eq!((refused, served, not_ported), (19, 13, 0));
+    assert_eq!((refused, served, not_ported), (21, 13, 0));
 }

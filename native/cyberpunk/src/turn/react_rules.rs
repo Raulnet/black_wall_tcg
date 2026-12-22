@@ -147,10 +147,21 @@ pub(crate) fn judge(
             None => ActionVerdict::accept(action),
         }),
         // Fiche 3.28 : `QuickRules::refusal()` pour `react_activate` — le zonage, le jugement d'`activate`
-        // ([`super::activate_rules`]) et la ligne {Quick} décident seuls.
+        // ([`super::activate_rules`]) et la ligne {Quick} décident seuls. Rendu `null`, encore faut-il la forme
+        // canonique de l'offre ([`super::activate_rules::canonical_line`]) : `Offer::judge()` n'accepte que par
+        // égalité d'identifiant, et `l00` lu comme 0 tombe sur le refus générique de la demande.
         ActionKind::ReactActivate => Ok(match super::activate_rules::quick_refusal(state, seat, &action)? {
             Some(refused) => refused,
-            None => ActionVerdict::accept(action),
+            None if super::activate_rules::canonical_line(state, seat, &action, super::play_rules::book()?)? => {
+                ActionVerdict::accept(action)
+            }
+            None => ActionVerdict::refuse(
+                kind.rule(),
+                format!(
+                    "\"{action_id}\" is not a legal action of the `{}` request.",
+                    kind.as_str()
+                ),
+            ),
         }),
         // Les cinq genres de la demande sont ci-dessus (`ActionKind::request()`).
         _ => unreachable!("une action de la demande `react`"),

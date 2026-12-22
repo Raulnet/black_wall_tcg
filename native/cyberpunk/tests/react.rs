@@ -224,5 +224,9 @@ fn ce_que_la_react_step_ne_port_pas_est_nomme() {
         text(answer(&goro, 1, "react_activate:s1-l1,l0")),
         vector()["quick-activated"]["answers"][0]["result"].as_str().unwrap()
     );
-    assert!(!not_migrated(&offer(&goro)));
+    // L'offre servie aussi, comparée à l'octet au rendu du PHP (nit de la review 3.28).
+    assert_eq!(
+        text(offer(&goro)),
+        vector()["quick-activated"]["offer"].as_str().unwrap()
+    );
 }
