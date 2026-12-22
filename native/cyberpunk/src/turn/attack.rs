@@ -111,11 +111,13 @@ pub(super) fn next(state: &GameState) -> Result<StepTaken, Unserved> {
         if !state.effects.replaced.is_empty() {
             return super::fight::remainder(state);
         }
-        return Err(not_ported("le pas `resume_main_phase` (fiche 3.18)"));
+        return Err(not_ported(
+            "le pas `resume_main_phase` sans attaque en cours (fiche 4.1)",
+        ));
     };
     match attack.step {
         AttackStep::Declare => Ok(open_react_step(state, attack)),
-        AttackStep::React => Err(not_ported("le pas `resume_react_step` (fiches 3.13, 3.18)")),
+        AttackStep::React => Err(not_ported("le pas `resume_react_step` (fiche 4.1)")),
         AttackStep::Fight => super::fight_step(state),
         AttackStep::Steal => super::steal_step(state),
     }

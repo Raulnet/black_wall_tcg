@@ -1,42 +1,55 @@
 //! `Effect\Restriction\Restrictions` — le lecteur unique de ce qu'un effet interdit, restreint, permet ou
-//! oblige (cyberpunk E8/2.23.2, 2.6, 9.3.2.3, 10.22, 10.23, 11.5.1.3), porté pour sa moitié **effet à durée**
-//! (`effects.lasting`) : « can't attack », « can't ready », « can't be defeated », « can't steal », « must
-//! attack », et leur durée (`started()`). Sa moitié **ligne persistante** (`Persistents::active()`, lue dans
-//! `Game/Effect/Persistent/`) reste « non portée » en nommant la fiche 3.27 : chaque lecteur ci-dessous pose
-//! la garde [`persistent_in_play`] avant de lire les effets à durée, et `turn/attack_rules` garde sa garde
-//! raffinée pour les permissions d'attaque.
+//! oblige (cyberpunk E8/2.23.2, 2.6, 9.3.2.3, 10.22, 10.23, 11.5.1.3), porté pour ses DEUX moitiés :
+//! l'effet à durée (`effects.lasting`, écrit par `RestrictionHandler`, fiche 3.24) ET la ligne persistante
+//! (`Persistents::active()`, lu dans `Game/Effect/Persistent/`, fiche 3.25 pour son socle) — « can't attack »,
+//! « can't ready », « can't be defeated », « can't steal », « must attack », et leur durée (`started()`).
+//! En PHP, `inForce($state, $verb, $modality)` rend les instructions en vigueur **persistantes d'abord**,
+//! puis les effets à durée dans l'ordre de `effects.lasting` : c'est l'ordre reproduit ici.
 //!
-//! En PHP, `inForce($state, $verb, $modality)` rend les instructions en vigueur **persistantes d'abord**, puis
-//! les effets à durée dans l'ordre de `effects.lasting` : le nœud y est relu dans le CardAst de sa source à
-//! `line`/`at` ([`lasting_node`], `Paths::node()` — le port unique de lecture de place du crate,
-//! [`crate::effect::paths::node_or_raise`]), jamais pour un montant (`amount`) ni un mot-clef (`at` en
-//! `keywords.`), et l'effet n'est en vigueur que s'il a commencé ([`started`] : `next_turn` au tour suivant
-//! celui où il est né, toute autre durée aussitôt — `during_your_turn` comprise, que le PHP ne fait finir
-//! nulle part, `Lasting::ENDED` ne la déclarant pas). `covers()` dit si l'instruction couvre la pièce :
-//! les cartes qu'un effet à durée NOMME (`cards` non vide), sinon la classe lue des caractéristiques à chaque
-//! lecture ([`of_class`] : le côté de l'allégeance du rôle contre le contrôleur — jamais le propriétaire —,
-//! la zone de la pièce, le type imprimé en minuscules plus `unit` pour une Legend du field, 4.2.1).
+//! En PHP, `inForce($state, $verb, $modality)` rend les instructions en vigueur **persistantes d'abord**,
+//! puis les effets à durée dans l'ordre de `effects.lasting` : c'est l'ordre reproduit ici. Le nœud d'un
+//! effet à durée y est relu dans le CardAst de sa source à `line`/`at` ([`lasting_node`], `Paths::node()` —
+//! le port unique de lecture de place du crate, [`crate::effect::paths::node_or_raise`]), jamais pour un
+//! montant (`amount`) ni un mot-clef (`at` en `keywords.`), et l'effet n'est en vigueur que s'il a commencé
+//! ([`started`] : `next_turn` au tour suivant celui où il est né, toute autre durée aussitôt —
+//! `during_your_turn` comprise, que le PHP ne fait finir nulle part, `Lasting::ENDED` ne la déclarant pas).
+//! `covers()` dit si l'instruction couvre la pièce : une ligne persistante couvre sa carte quand son acteur
+//! est « this » ([`self_form`], le porteur d'un Gear compris), sinon les pièces du camp adverse de son
+//! contrôleur ; un effet à durée couvre les cartes qu'il NOMME (`cards` non vide), sinon la classe lue des
+//! caractéristiques à chaque lecture ([`of_class`] : le côté de l'allégeance du rôle contre le contrôleur —
+//! jamais le propriétaire —, la zone de la pièce, le type imprimé en minuscules plus `unit` pour une Legend
+//! du field, 4.2.1).
 //!
 //! Les consommateurs, chacun comme le PHP le demande :
 //!
 //! | Lecteur | Consommateur PHP | Consommateur Rust |
 //! |---|---|---|
 //! | [`forbids`] `ready` | `Turn\StartPhaseSteps::ready()` (8.6.3), `OrientHandler::turnable()` | `turn/start`, `effect/verbs` |
-//! | [`forbids`] `attack` / `cannot` | `AttackPermits::forbidding()` (2.6) | `turn/attack_rules` (sa garde persistante raffinée) |
-//! | [`in_force`] `attack` / `can` | `AttackPermits::grants()` (FAQ A170) — fiche 3.27 | garde de `turn/attack_rules` |
+//! | [`in_force`] `attack` / `cannot` | `AttackPermits::forbidding()` (2.6) | `turn/attack_rules` |
+//! | [`in_force`] `attack` / `only` | `AttackPermits::restricted()` (9.3.2.3) | `turn/attack_rules` |
+//! | [`in_force`] `attack` / `can` | `AttackPermits::grants()` (FAQ A170) | `turn/attack_rules` |
 //! | [`obliged`] | `Restrictions::obliged()` lu par `PassRules` (FAQ A92, A93) | `turn/pass_rules` |
 //! | [`bars_steal`] | `Restrictions::barsSteal()` et `StealFilter` lus par `AttackReading::stealable()` (11.5.1.3) | `turn/steal` |
 //! | [`forbids`] `defeat` | `AttackReading::defeatedInFight()` (11.4.2.3.3, 11.4.2.3.4, ADR 0702) | `turn/fight` |
 //!
+//! Une forme de ligne persistante hors du recensement suivi de `effect/persistent/reader` (`check_served`)
+//! rend « non porté » avant d'atteindre ces lecteurs : le garde-fou est celui de la fiche 3.25, les ensembles
+//! épinglés par le recensement du module de tests ci-dessous documentant quelles lignes le corpus imprime.
+//!
 //! `StealHandler` (le vol par EFFET) ne lit aucune interdiction de vol en vigueur : seule l'attaque les lit
 //! (`Turn/AttackReading.php`) — écart de règle du PHP rapporté à Raulnet, reproduit tel quel.
 
+use serde::Serialize;
+
+#[cfg(test)]
 use std::collections::{BTreeMap, BTreeSet};
+#[cfg(test)]
 use std::sync::LazyLock;
 
-use serde::Serialize;
+#[cfg(test)]
 use serde_json::Value;
 
+#[cfg(test)]
 use crate::cards::TRACKED;
 use crate::cards::ast::{Allegiance, Comparison, Instruction, Modality, Node, Target, Verb};
 use crate::effect::event::matching::{target_type_name, type_name};
@@ -47,19 +60,30 @@ use crate::state::{EffectDuration, GameState, GigDie, LastingEffect, ZoneKind};
 use super::index;
 use super::play_rules::{book, characteristics};
 
-/// `Effect\Restriction\InForce` pour un effet à durée : l'instruction relue dans le CardAst de sa source,
-/// le siège qui le contrôle, la carte source et les cartes qu'il nomme — `[]` est une classe, lue à chaque
-/// lecture. `self` est toujours nul pour un effet à durée (`InForce::$self`) : les lignes persistantes, qui
-/// le portent, sont gardées par les appelants (fiche 3.27).
+/// `Effect\Restriction\InForce` — une instruction en vigueur, lue par `Restrictions::inForce()` : une ligne
+/// persistante d'abord (`Persistents::active()`, [`crate::effect::persistent::active`]) — `self` la carte que
+/// « this » y est (le porteur d'un Gear, 4.11.3), `cards` nul —, puis un effet à durée (`effects.lasting`) —
+/// `self` nul, `cards` les pièces qu'il nomme, `[]` étant une classe lue à chaque lecture.
 pub(crate) struct InForce<'a> {
     pub node: &'static Instruction,
     pub controller: i64,
-    pub card: &'a str,
-    pub cards: &'a [String],
+    pub card: String,
+    pub self_: Option<String>,
+    pub cards: Option<&'a [String]>,
+}
+
+impl InForce<'_> {
+    /// `InForce::lasting()` : un effet à durée porte `cards` (même vide), une ligne persistante `null`.
+    pub(crate) fn lasting(&self) -> bool {
+        self.cards.is_some()
+    }
 }
 
 /// Les cartes qui impriment une instruction `verb`/`modality` dans une ligne de genre `persistent`, par
-/// couple — ce que `Persistents::active()` lirait (fiche 3.27), relevé une fois dans l'export suivi.
+/// couple — ce que `Persistents::active()` lit maintenant que [`in_force`] sert les lignes persistantes,
+/// relevé une fois dans l'export suivi et épinglé par le test du module : le jour où une carte imprime une
+/// ligne nouvelle, le recensement de `effect/persistent/reader` (`check_served`) rougit d'abord.
+#[cfg(test)]
 static PERSISTENT: LazyLock<BTreeMap<(Verb, Modality), BTreeSet<String>>> = LazyLock::new(|| persistent(TRACKED));
 
 /// Le nom JSON d'une valeur d'enum (`Verb::Attack` → `attack`), tel que serde l'écrit.
@@ -70,10 +94,10 @@ fn name<T: Serialize>(value: &T) -> String {
     }
 }
 
-/// `Restrictions::inForce()` réduit aux effets à durée, dans l'ordre de `effects.lasting` : le nœud relu à
-/// `line`/`at` par le port unique [`lasting_node`] (`Paths::node()`), l'instruction du verbe et de la
-/// modalité demandés, l'effet commencé. Sans garde persistante : les appelants qui la doivent la posent
-/// avant ([`persistent_in_play`], ou la garde raffinée de `turn/attack_rules`).
+/// `Restrictions::inForce()` : les instructions du verbe et de la modalité demandés en vigueur MAINTENANT —
+/// les lignes persistantes d'abord (`Persistents::active()`, relues de l'état à chaque lecture, 10.22), puis
+/// les effets à durée dans l'ordre de `effects.lasting`, le nœud relu à `line`/`at` par le port unique
+/// [`lasting_node`] (`Paths::node()`), l'effet commencé.
 pub(crate) fn in_force<'a>(
     state: &'a GameState,
     verb: Verb,
@@ -81,6 +105,20 @@ pub(crate) fn in_force<'a>(
 ) -> Result<Vec<InForce<'a>>, NotPorted> {
     let book = book()?;
     let mut found = Vec::new();
+    // Les lignes persistantes, dans l'ordre du PHP : siège par siège, zone par zone (terrain puis Legends
+    // area), carte par carte, ligne par ligne, instruction par instruction.
+    for active in crate::effect::persistent::active(state, book)? {
+        if active.effect.verb != verb || active.effect.modality != Some(modality) {
+            continue;
+        }
+        found.push(InForce {
+            node: active.effect,
+            controller: active.controller,
+            card: active.source_card.clone(),
+            self_: Some(active.self_id().to_owned()),
+            cards: None,
+        });
+    }
     for lasting in &state.effects.lasting {
         // `Restrictions::node()` : un montant ou un mot-clef n'est pas une instruction.
         if lasting.amount.is_some() || lasting.at.starts_with("keywords.") {
@@ -101,19 +139,30 @@ pub(crate) fn in_force<'a>(
         found.push(InForce {
             node: instruction,
             controller: lasting.controller,
-            card: &lasting.source.card,
-            cards: &lasting.cards,
+            card: lasting.source.card.clone(),
+            self_: None,
+            cards: Some(&lasting.cards),
         });
     }
 
     Ok(found)
 }
 
-/// `Restrictions::covers()` pour un effet à durée : les cartes qu'il nomme, sinon la classe lue des
-/// caractéristiques — le rôle est `target` pour une passive (« can't be defeated »), `actor` sinon.
+/// `Restrictions::covers()` : une ligne persistante couvre sa carte quand son acteur est « this »
+/// ([`self_form`] — le porteur d'un Gear compris), sinon les pièces du camp adverse de son contrôleur ; un
+/// effet à durée couvre les cartes qu'il nomme, sinon la classe lue des caractéristiques — le rôle est
+/// `target` pour une passive (« can't be defeated »), `actor` sinon.
 pub(crate) fn covers(state: &GameState, in_force: &InForce, id: &str, seat: i64) -> Result<bool, NotPorted> {
-    if !in_force.cards.is_empty() {
-        return Ok(in_force.cards.iter().any(|card| card == id));
+    if !in_force.lasting() {
+        return Ok(if crate::effect::persistent::self_form(in_force.node.actor.as_ref()) {
+            in_force.self_.as_deref() == Some(id)
+        } else {
+            seat != in_force.controller
+        });
+    }
+    let cards = in_force.cards.unwrap_or(&[]);
+    if !cards.is_empty() {
+        return Ok(cards.iter().any(|card| card == id));
     }
     let passive = in_force.node.passive == Some(true);
     let role = if passive {
@@ -130,8 +179,8 @@ pub(crate) fn covers(state: &GameState, in_force: &InForce, id: &str, seat: i64)
 
 /// `Restrictions::forbids()` : la première interdiction `cannot` du verbe qui couvre la pièce — « can't »
 /// gagne (2.6) —, avec `passive` seulement celles qui l'interdisent à la subir (`Some(true)`, « can't be
-/// defeated ») ou à la faire (`Some(false)`, « it doesn't defeat », ADR 0702). Garde persistante posée
-/// ([`persistent_in_play`], fiche 3.27).
+/// defeated ») ou à la faire (`Some(false)`, « it doesn't defeat », ADR 0702). Ligne persistante et effet à
+/// durée répondent ensemble, dans l'ordre du PHP.
 pub(crate) fn forbids<'a>(
     state: &'a GameState,
     verb: Verb,
@@ -139,7 +188,6 @@ pub(crate) fn forbids<'a>(
     seat: i64,
     passive: Option<bool>,
 ) -> Result<Option<InForce<'a>>, NotPorted> {
-    persistent_guard(state, verb, Modality::Cannot)?;
     for in_force in in_force(state, verb, Modality::Cannot)? {
         let undergoes = in_force.node.passive == Some(true);
         if (passive.is_none() || passive == Some(undergoes)) && covers(state, &in_force, id, seat)? {
@@ -153,7 +201,6 @@ pub(crate) fn forbids<'a>(
 /// `Restrictions::barsSteal()` (11.5.1.3) : l'interdiction de vol qui retient l'acteur `id` de `seat`, de power
 /// `power`, de voler `die` — « rival Units can't steal friendly Gigs with value higher than their power »
 /// —, lue avec sa power MAINTENANT, jamais figée (FAQ A59 : une valeur égale à la power reste volable).
-/// Garde persistante posée (fiche 3.27).
 pub(crate) fn bars_steal<'a>(
     state: &'a GameState,
     id: &str,
@@ -161,7 +208,6 @@ pub(crate) fn bars_steal<'a>(
     power: i64,
     die: &GigDie,
 ) -> Result<Option<InForce<'a>>, NotPorted> {
-    persistent_guard(state, Verb::Steal, Modality::Cannot)?;
     for in_force in in_force(state, Verb::Steal, Modality::Cannot)? {
         if covers(state, &in_force, id, seat)? && steal_filter_matches(in_force.node, die, power)? {
             return Ok(Some(in_force));
@@ -187,7 +233,7 @@ fn steal_filter_matches(node: &Instruction, die: &GigDie, power: i64) -> Result<
             Some(Comparison::Lt) => die.value < power,
             other => {
                 return Err(NotPorted::new(format!(
-                    "la comparaison `{}` d'un filtre de vol, que le PHP lirait `StealFilter::matches()` — aucun nœud `steal`/`cannot` du corpus ne l'imprime (recensement du module, fiche 3.27)",
+                    "la comparaison `{}` d'un filtre de vol, que le PHP lirait `StealFilter::matches()` — aucun nœud `steal`/`cannot` du corpus ne l'imprime (recensement du module, fiche 4.1)",
                     other.map(|comparison| name(&comparison)).as_deref().unwrap_or("nulle")
                 )));
             }
@@ -202,9 +248,8 @@ fn steal_filter_matches(node: &Instruction, die: &GigDie, power: i64) -> Result<
 
 /// `Restrictions::obliged()` (FAQ A92, A93) : les pièces du terrain de `seat` qu'un effet en vigueur oblige
 /// à attaquer maintenant s'il le peut, dans l'ordre du PHP (effet par effet, puis le terrain), chacune une
-/// fois (`array_unique`). Garde persistante posée (fiche 3.27).
+/// fois (`array_unique`).
 pub(crate) fn obliged(state: &GameState, seat: i64) -> Result<Vec<String>, NotPorted> {
-    persistent_guard(state, Verb::Attack, Modality::Must)?;
     let mut obliged: Vec<String> = Vec::new();
     for in_force in in_force(state, Verb::Attack, Modality::Must)? {
         for card in &state.seats[index(seat)].zones.field {
@@ -215,35 +260,6 @@ pub(crate) fn obliged(state: &GameState, seat: i64) -> Result<Vec<String>, NotPo
     }
 
     Ok(obliged)
-}
-
-/// La garde des lignes persistantes : une carte du terrain ou du Legends area, d'un siège ou de l'autre,
-/// qui imprime l'instruction dans une ligne de genre `persistent` la lirait (`Persistents::active()`, fiche
-/// 3.27) — « non porté » au lieu d'approximer ce qu'elle couvre.
-fn persistent_guard(state: &GameState, verb: Verb, modality: Modality) -> Result<(), NotPorted> {
-    if persistent_in_play(state, verb, modality) {
-        return Err(NotPorted::new(format!(
-            "une ligne persistante en jeu imprime `{}` / `{}` (`Persistents::active()`, fiche 3.27)",
-            name(&verb),
-            name(&modality)
-        )));
-    }
-
-    Ok(())
-}
-
-/// Une carte du terrain ou du Legends area imprime-t-elle l'instruction dans une ligne persistante ?
-pub(crate) fn persistent_in_play(state: &GameState, verb: Verb, modality: Modality) -> bool {
-    let Some(slugs) = PERSISTENT.get(&(verb, modality)) else {
-        return false;
-    };
-    state.seats.iter().any(|seat| {
-        seat.zones
-            .field
-            .iter()
-            .chain(&seat.zones.legends)
-            .any(|card| slugs.contains(&card.card))
-    })
 }
 
 /// `Restrictions::started()` : `next_turn` commence au tour suivant celui où l'effet est né, toute autre
@@ -306,6 +322,7 @@ fn zone_kind(zone: &str) -> ZoneKind {
 }
 
 /// Les cartes qui impriment chaque couple `verb`/`modality` dans une ligne de genre `persistent`.
+#[cfg(test)]
 fn persistent(json: &str) -> BTreeMap<(Verb, Modality), BTreeSet<String>> {
     let mut found: BTreeMap<(Verb, Modality), BTreeSet<String>> = BTreeMap::new();
     let document: Value = serde_json::from_str(json).unwrap_or(Value::Null);
@@ -332,6 +349,7 @@ fn persistent(json: &str) -> BTreeMap<(Verb, Modality), BTreeSet<String>> {
 }
 
 /// Les couples `verb`/`modality` d'une valeur, à toute profondeur.
+#[cfg(test)]
 fn instruction_pairs(value: &Value, found: &mut BTreeSet<(String, String)>) {
     match value {
         Value::Object(map) => {
@@ -427,12 +445,13 @@ mod tests {
                 .unwrap_or_default()
         };
         // Aucune ligne persistante n'interdit de redresser, d'attaquer (obligation), de subir une défaite
-        // ou de voler : les gardes de ces lectures sont défensives aujourd'hui.
+        // ou de voler : ces lectures n'ont donc aucune ligne persistante à servir aujourd'hui, le
+        // recensement rougissant si une carte en imprime une.
         assert!(slugs(Verb::Ready, Modality::Cannot).is_empty());
         assert!(slugs(Verb::Attack, Modality::Must).is_empty());
         assert!(slugs(Verb::Defeat, Modality::Cannot).is_empty());
         assert!(slugs(Verb::Steal, Modality::Cannot).is_empty());
-        // Les permissions et interdictions d'attaque persistent, elles (fiche 3.27) :
+        // Les permissions et interdictions d'attaque persistent, elles, et sont servies par [`in_force`] :
         assert_eq!(
             slugs(Verb::Attack, Modality::Cannot),
             [

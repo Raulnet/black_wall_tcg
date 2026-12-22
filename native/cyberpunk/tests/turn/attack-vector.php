@@ -27,8 +27,23 @@
  * MaxTac Suppression Team au terrain du siège 1 (« Rival Units can't attack the turn they're played ») ;
  * `next-time` un effet « next time this turn » qui nomme `s0-m90` ; `adrenaline` Adrenaline Converter
  * (« … this Unit has {Adrenaline} », lu par `Persistents::had()`, fiche 3.25) équipé à Emergency Atlus `s0-m91`,
- * qui a Lag — l'attaque est servie depuis la fiche 3.25, rendue par le PHP et comparée à l'octet. Aucun fichier
- * de `Game/` n'est modifié.
+ * qui a Lag — l'attaque est servie depuis la fiche 3.25, rendue par le PHP et comparée à l'octet.
+ *
+ * Rebase 3.27 (B1) : les lignes persistantes d'attaque sont LUES par `Restrictions::inForce()` — chaque cas
+ * ci-dessous est rendu par le moteur PHP et comparé à l'octet. `corpo-self` Corpo Security comme attaquant
+ * (« This Unit can't attack », refus 2.6) et une autre Unit attaquante qu'elle ne couvre pas ; `jacked-in`
+ * Jacked-in Voodoo Boy comme attaquant, sa condition lue ; `maxtac` étendu à l'attaquant qui a Lag (refus 2.6,
+ * `played || lag`) ; `sandayu` Sandayu Oda comme attaquant avec Lag (« … can attack rival Units the turn it's
+ * played » : Lag levé contre une Unit, pas contre le Gig area) ; `nadia` Nadia comme attaquante avec Lag
+ * (« … their Gig area the turn it's played » : Lag levé contre le Gig area, pas contre une Unit) ; `ruthless`
+ * Ruthless Lowlife comme attaquant (« can only attack rival Units » : refus 9.3.2.3 vers le Gig area, accepté
+ * vers une Unit) ; `valentino`/`valentino-no-blocker` Valentino Guerrera (« … ready Units with {Blocker ») :
+ * sa condition de Street Cred tenue (un Gig de valeur 20 au siège 0, un de valeur 4 au siège 1), la cible
+ * prête avec {Blocker} (Rita Wheeler) acceptée, sans {Blocker} (Psycho Squad) refusée 9.3.2.1 ; `gunpoint`
+ * l'effet à durée de Gunpoint Diplomacy (« The next time this Unit attacks this turn, it may attack ready
+ * Units », ADR 0543) qui nomme `s0-m90` — la permission READY_UNITS accepte une cible prête ; `order-persistent`
+ * Corpo Security sur l'attaquant ET Chrome Reverie qui le nomme : la ligne persistante répond AVANT l'effet à
+ * durée, le message nomme corpo-security. Aucun fichier de `Game/` n'est modifié.
  */
 
 declare(strict_types=1);
@@ -153,6 +168,41 @@ $reverieTwo['effects']['lasting'][] = [
     'duration' => 'until_your_next_turn', 'while' => null, 'turn' => 2,
 ];
 
+// Rebase 3.27 (B1) : les lignes persistantes d'attaque lues par `Restrictions::inForce()` (persistantes
+// d'abord, puis `effects.lasting`).
+$corpoSelf = $main;
+$corpoSelf['seats'][0]['zones']['field'][0]['card'] = 'corpo-security';
+$jackedIn = $main;
+$jackedIn['seats'][0]['zones']['field'][0]['card'] = 'jacked-in-voodoo-boy';
+$sandayu = $main;
+$sandayu['seats'][0]['zones']['field'][4]['card'] = 'sandayu-oda-hanako-s-guardian'; // s0-m94, prête avec Lag
+$nadia = $main;
+$nadia['seats'][0]['zones']['field'][4]['card'] = 'nadia-fighting-through-grief'; // s0-m94, prête avec Lag
+$ruthless = $main;
+$ruthless['seats'][0]['zones']['field'][0]['card'] = 'ruthless-lowlife'; // s0-m90 prête
+// Valentino Guerrera : sa condition (« you have more ☆ than a Rival ») doit tenir — un Gig de valeur 20 au
+// siège 0, un de valeur 4 au siège 1 ; `valentino` donne à la cible prête {Blocker} (Rita Wheeler),
+// `valentino-no-blocker` la laisse sans (Psycho Squad).
+$valentino = $main;
+$valentino['seats'][0]['zones']['field'][4]['card'] = 'valentino-guerrera'; // s0-m94 prête
+$valentino['seats'][0]['zones']['field'][4]['lag'] = false;
+$valentino['seats'][0]['zones']['gig'] = [['owner' => 0, 'shape' => 'd20', 'value' => 20]];
+$valentino['seats'][1]['zones']['gig'] = [['owner' => 1, 'shape' => 'd4', 'value' => 4]];
+$valentinoNoBlocker = $valentino;
+$valentino['seats'][1]['zones']['field'][2]['card'] = 'rita-wheeler-no-stupid-questions'; // s1-m91 prête, {Blocker}
+// Gunpoint Diplomacy (ADR 0543) : l'effet à durée « The next time this Unit attacks this turn, it may attack
+// ready Units » qui nomme s0-m90 — la permission READY_UNITS lue par `AttackPermits::grants()`.
+$gunpoint = array_merge($main, ['effects' => array_merge($main['effects'], ['lasting' => [[
+    'source' => ['id' => 's0-m97', 'card' => 'gunpoint-diplomacy', 'owner' => 0, 'seat' => 0, 'zone' => 'trash',
+        'faceUp' => true, 'power' => null],
+    'controller' => 0, 'line' => 0, 'at' => 'effects.0.options.0.effects.0', 'cards' => ['s0-m90'], 'amount' => null,
+    'duration' => 'next_time_this_turn', 'while' => null, 'turn' => 3,
+]]])]);
+// L'ordre du PHP : une ligne persistante répond AVANT un effet à durée — Corpo Security sur l'attaquant et
+// Chrome Reverie qui le nomme, le message nomme corpo-security.
+$orderPersistent = $reverie;
+$orderPersistent['seats'][0]['zones']['field'][0]['card'] = 'corpo-security';
+
 $cases = [
     'main' => [$main, [
         [1, 'attack:s0-m90,s1-gig'],
@@ -221,6 +271,38 @@ $cases = [
         [0, 'pass_turn'],
     ]],
     'maxtac' => [$maxtac, [
+        [0, 'attack:s0-m90,s1-gig'],
+        [0, 'attack:s0-m94,s1-gig'],
+    ]],
+    'corpo-self' => [$corpoSelf, [
+        [0, 'attack:s0-m90,s1-gig'],
+        [0, 'attack:s0-m91,s1-m90'],
+    ]],
+    'jacked-in' => [$jackedIn, [
+        [0, 'attack:s0-m90,s1-gig'],
+    ]],
+    'sandayu' => [$sandayu, [
+        [0, 'attack:s0-m94,s1-m90'],
+        [0, 'attack:s0-m94,s1-gig'],
+    ]],
+    'nadia' => [$nadia, [
+        [0, 'attack:s0-m94,s1-gig'],
+        [0, 'attack:s0-m94,s1-m90'],
+    ]],
+    'ruthless' => [$ruthless, [
+        [0, 'attack:s0-m90,s1-gig'],
+        [0, 'attack:s0-m90,s1-m90'],
+    ]],
+    'valentino' => [$valentino, [
+        [0, 'attack:s0-m94,s1-m91'],
+    ]],
+    'valentino-no-blocker' => [$valentinoNoBlocker, [
+        [0, 'attack:s0-m94,s1-m91'],
+    ]],
+    'gunpoint' => [$gunpoint, [
+        [0, 'attack:s0-m90,s1-m91'],
+    ]],
+    'order-persistent' => [$orderPersistent, [
         [0, 'attack:s0-m90,s1-gig'],
     ]],
     'next-time' => [$nextTime, [

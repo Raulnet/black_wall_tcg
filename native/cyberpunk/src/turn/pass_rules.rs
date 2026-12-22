@@ -25,7 +25,7 @@
 //! | une autre action de la Main Phase | « non porté », sa fiche nommée | sa présence dans l'offre est sa règle |
 //!
 //! L'obligation d'attaquer (E8/2.23.2, FAQ A92, A93) est lue par [`obliged`](super::restrictions::obliged), le
-//! lecteur des restrictions (fiche 3.27) — sa ligne persistante restant gardée fiche 3.25.
+//! lecteur des restrictions (fiche 3.27), ligne persistante comprise.
 
 use super::restrictions::obliged;
 use crate::referee::NotPorted;
@@ -99,9 +99,8 @@ pub(crate) fn judge(
     }
     if action.kind() != ActionKind::PassTurn {
         return Err(NotPorted::new(format!(
-            "la réponse `{}` à la demande `main_phase` ({})",
-            action.kind().as_str(),
-            card_of(action.kind())
+            "la réponse `{}` à la demande `main_phase` (fiche 4.1)",
+            action.kind().as_str()
         )));
     }
     if !action.designates().is_empty() {
@@ -125,19 +124,4 @@ pub(crate) fn judge(
     }
 
     Ok(ActionVerdict::accept(action))
-}
-
-/// La fiche E11 qui porte la règle d'une action de la Main Phase.
-fn card_of(kind: ActionKind) -> &'static str {
-    match kind {
-        ActionKind::SellForTurn => "fiche 3.6",
-        ActionKind::PlayUnit => "fiche 3.7",
-        ActionKind::PlayGear => "fiche 3.8",
-        ActionKind::PlayProgram => "fiche 3.9",
-        ActionKind::CallLegend => "fiche 3.10",
-        ActionKind::PlayLegend | ActionKind::GoSolo => "fiche 3.11",
-        ActionKind::Attack => "fiche 3.12",
-        ActionKind::Activate => "fiche 3.28",
-        _ => "fiches 3.6 et suivantes",
-    }
 }

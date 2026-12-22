@@ -77,31 +77,32 @@
 //!
 //! **La réponse `attack` à la fiche 3.12** : jugée par `AttackRules::refusal()` sans l'offre entière
 //! ([`attack_rules`](self::attack_rules)), l'attaquant dépensé et l'attaque déclarée ([`attack`](self::attack)), puis le
-//! pas `open_react_step` servi par `advance` ; son `{ATTACK}`, un `attack` ou une dépense entendus restent « non portés »
-//! (fiche 3.29), une permission d'attaquer aussi (3.27) ; l'interdiction d'attaquer d'un effet à durée est lue
-//! depuis la 3.27 ([`restrictions`](self::restrictions)).
+//! pas `open_react_step` servi par `advance` ; son `{ATTACK}`, un `attack` ou une dépense entendus le sont depuis la
+//! fiche 3.29, une permission d'attaquer est lue depuis la 3.27 comme l'interdiction
+//! ([`restrictions`](self::restrictions), ligne persistante comprise).
 //!
 //! **La demande `react` à la fiche 3.13** : son offre servie par `Referee::offer()` ([`react_rules::offer`](self::react_rules) —
 //! `react_call_legend`, `block`, `react_play_program`, `end_react_step`, triés par identifiant), et ses réponses jugées
 //! sans l'offre entière par [`react_rules::judge`](self::react_rules) puis jouées : `react_call_legend` comme un appel
 //! (fiche 3.10, la demande `react` restant ouverte, 9.8), `end_react_step` ([`react::end_react_step`](self::react)),
 //! `block` ([`react::block`](self::react), la demande restant ouverte si rien n'est entendu, 9.7) et `react_play_program`
-//! comme un `play_program` (fiche 3.9, 11.30.3) ; `react_activate` reste « non porté » (fiche 3.28), et l'offre ne se
-//! sert pas dès qu'une ligne {Quick} activée pourrait être offerte. Ce qu'un blocage ferait entendre (`spend`, `use`
-//! {Blocker}) reste « non porté » (fiche 3.29).
+//! comme un `play_program` (fiche 3.9, 11.30.3) ; `react_activate` est jugée depuis la fiche 3.28
+//! ([`activate_rules::quick_refusal`](self::activate_rules)), et l'offre ne se sert pas dès qu'une ligne {Quick}
+//! activée pourrait être offerte. Ce qu'un blocage ferait entendre (`spend`, `use` {Blocker}) est exécuté depuis la
+//! fiche 3.29.
 //!
 //! **La demande `roll_in` à la fiche 3.4** : son offre et la réponse `roll_gig` (`roll_in_rules`, `roll_in`), servies par
-//! `Referee::offer()` et `Referee::answer()` ; un jet qu'une carte entendrait reste « non porté » (3.29).
+//! `Referee::offer()` et `Referee::answer()` ; un jet qu'une carte entendrait est exécuté depuis la 3.29.
 //!
 //! **Le pas `fight` à la fiche 3.14** : servi par `advance` quand l'attaque est au pas `fight` contre une Unit et que
 //! rien de ce que le pas entend ou rencontre n'est porté — les powers comparées ([`power`]), les perdants (la power
 //! décide, 11.4.1), chaque perdant vaincu par l'Unit adverse si celle-ci a power positive ([`defeat`], 11.4.2.3),
 //! `Lasting::fought()` ([`crate::effect::lasting`]), l'attaque finie et la demande `main_phase` rouverte, `revealed`
 //! (`powers`, `losers`, `defeated`) à l'octet, les remplacements en attente ou rencontrant une défaite compris
-//! (servis depuis la fiche 3.26). Restent « non portés », chacun nommé par sa garde ([`fight`]) : une interdiction
-//! de défaite portée par une ligne persistante (3.27) — celle d'un effet à durée est lue depuis la 3.27
-//! ([`restrictions`](self::restrictions)) ; les lecteurs persistants (combat gagné, power) sont lus depuis la 3.25,
-//! le combat retenu sur une marque depuis la 3.26, et ce qu'une carte entend est exécuté depuis la 3.29.
+//! (servis depuis la fiche 3.26). L'interdiction de défaite est lue depuis la 3.27
+//! ([`restrictions`](self::restrictions)), ligne persistante comprise ; les lecteurs persistants (combat gagné,
+//! power) sont lus depuis la 3.25, le combat retenu sur une marque depuis la 3.26, et ce qu'une carte entend est
+//! exécuté depuis la 3.29.
 //!
 //! **Le Steal Step à la fiche 3.15** : `open_steal_step` montre la power, le nombre brut de vols et `toChoose`, puis
 //! ouvre la demande `steal` ; son offre ([`steal_rules`]) contient chaque dé adverse non déjà choisi, trié par
@@ -110,10 +111,10 @@
 //! ([`steal::choose`](self::steal)). Quand les choix sont clos, [`steal::step`](self::steal) applique les remplacements
 //! DÉJÀ décidés, efface leurs marques, déplace les dés ensemble dans l'ordre choisi en gardant propriétaire et valeur,
 //! écrit `revealed.stolen` et, s'il y en a, `revealed.prevented`, puis prononce la victoire d'overtime ou rouvre
-//! `main_phase`, les remplacements nouveaux ou en attente compris (servis depuis la fiche 3.26). Restent
-//! « non portés », chacun nommé : restrictions portées par une ligne persistante (3.27) — celles d'un effet à
-//! durée sont lues depuis la 3.27 ([`restrictions`](self::restrictions)) ; les lecteurs persistants de power et
-//! `StealsFewer` sont lus depuis la 3.25, les déclencheurs et marques d'événements servis depuis la 3.29.
+//! `main_phase`, les remplacements nouveaux ou en attente compris (servis depuis la fiche 3.26). Les restrictions de
+//! vol sont lues depuis la 3.27 ([`restrictions`](self::restrictions)), ligne persistante comprise ; les lecteurs
+//! persistants de power et `StealsFewer` sont lus depuis la 3.25, les déclencheurs et marques d'événements servis
+//! depuis la 3.29.
 //!
 //! **La fin de partie à la fiche 3.16** : les conditions de fin étaient déjà servies — sept Gigs à la Start Phase et
 //! un deck vide à la pioche (3.3, [`start`]), `begin_overtime` et sa victoire instantanée (3.3, [`end`]), la victoire

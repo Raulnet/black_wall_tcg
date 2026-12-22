@@ -79,7 +79,7 @@ pub(crate) fn characteristics(slug: &str) -> Result<Characteristics, NotPorted> 
 pub(crate) fn refusal(state: &GameState, seat: i64, action: &LegalAction) -> Result<Option<ActionVerdict>, NotPorted> {
     let Some(wanted) = hand_type(action.kind()) else {
         return Err(NotPorted::new(format!(
-            "le jugement de `{}` (fiche 3.11)",
+            "le jugement de `{}` (fiche 4.1)",
             action.kind().as_str()
         )));
     };

@@ -94,7 +94,7 @@ fn start_of_turn_effects(state: &GameState, seat: i64) -> Result<StepTaken, Unse
 /// Netrunner), qui reste dépensée et que `revealed.kept` nomme, dans l'ordre des zones puis de la zone.
 ///
 /// Chaque carte dépensée est demandée à [`forbids`](super::restrictions::forbids) — l'interdiction lue par le
-/// lecteur des restrictions (fiche 3.27), ligne persistante comprise, gardée fiche 3.25. L'interdiction est lue
+/// lecteur des restrictions (fiche 3.27), ligne persistante comprise. L'interdiction est lue
 /// sur l'état AVANT le pas, comme en PHP (`$state`).
 fn ready(state: &GameState, seat: i64) -> Result<StepTaken, Unserved> {
     let mut after = state.clone();

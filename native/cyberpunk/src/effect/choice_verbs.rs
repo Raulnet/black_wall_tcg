@@ -9,22 +9,18 @@
 //! **La frontière de cette fiche** (PHP à l'appui, `RestrictionHandler` et `Handlers::handler()`) : ce
 //! port sert le verbe `restriction` qui ÉCRIT — `RestrictionHandler::resolve()` écrit l'effet à durée
 //! (`effects.lasting`, son `amount` nul, le nœud à `at` disant ce qu'il interdit) et lie les pièces que
-//! son rôle désigne. Restent « non porté » en nommant leur fiche : la restriction LUE par un autre geste
-//! (`Restrictions`, `PassRules`, `StealRules`, `Turn\Fight`, `OrientHandler::turnable`, et
-//! `AttackPermits::forbidding()` / `obliged()` qui délèguent à `Restrictions` — servis depuis la fiche
-//! 3.27 pour ce qu'un effet à durée écrit ; des permissions d'attaque qu'`AttackPermits::grants()` lit,
-//! FAQ A170, seule la levée de Lag — {Adrenaline} ou {Go Solo} donné — est servie depuis la fiche 3.25,
-//! livrée, le reste délègue à `Restrictions`), et les formes de restriction portées par une ligne
-//! PERSISTANTE : elles ne se résolvent jamais et `PersistentForms` n'est pas porté en Rust — le verdict
-//! de lecture de chaque forme vient de l'export suivi [`crate::cards::coverage`], écrit par le moteur PHP
-//! qui les a déjà jugées (fiche 3.27 pour les lire). Servi depuis la fiche 3.25, livrée : ce que l'effet
-//! écrit fait lire ensuite (`Persistents::useCost()` pour le {Go Solo} de `use`).
+//! son rôle désigne. La restriction LUE par un autre geste (`Restrictions`, `PassRules`, `StealRules`,
+//! `Turn\Fight`, `OrientHandler::turnable`, et `AttackPermits::forbidding()` / `restricted()` / `grants()` /
+//! `obliged()` qui délèguent à `Restrictions`) est servie depuis la fiche 3.27 par
+//! [`crate::turn::restrictions`], pour ce qu'un effet à durée écrit comme pour une ligne persistante.
+//! Servi depuis la fiche 3.25, livrée : ce que l'effet écrit fait lire ensuite (`Persistents::useCost()`
+//! pour le {Go Solo} de `use`).
 //!
 //! **Ce que ces verbes lisent et qui reste « non porté »**, chaque garde nommant sa fiche :
 //!
 //! | Garde | Ce que le PHP lirait | Fiche |
 //! |---|---|---|
-//! | un déclencheur créé (`EffectNodes::delayed`), que `ignore` ne peut rencontrer qu'en attente | sa création et sa durée | 3.27 (borné et création simple) |
+//! | un déclencheur créé (`EffectNodes::delayed`), que `ignore` ne peut rencontrer qu'en attente | sa création et sa durée | servi depuis la 3.27 (borné et création simple, [`crate::effect::executor`]) |
 
 use crate::cards::ast::{BoundTiming, CardType, Duration, Instruction, Modality, Node, OnlyEvent, Ref, Verb};
 use crate::referee::{InstructionBody, NotPorted};
@@ -243,10 +239,8 @@ fn rolled(context: &Resolving, pending: &EffectInstance, dice: &[DieIdentity]) -
 ///
 /// Ce que ce port ne fait PAS : lire la restriction écrite — servie depuis la fiche 3.27
 /// (`Restrictions`, `AttackPermits`, `PassRules`, `StealRules`, `Turn\Fight`,
-/// [`crate::turn::restrictions`]) pour ce qu'un effet à durée écrit ; les formes portées par une ligne
-/// persistante ne se résolvent jamais — `PersistentForms` n'est pas porté en Rust, le verdict de lecture
-/// de chaque forme vient de l'export suivi [`crate::cards::coverage`], écrit par le moteur PHP (fiche 3.27
-/// pour les lire).
+/// [`crate::turn::restrictions`]), pour ce qu'un effet à durée écrit comme pour une ligne persistante
+/// (lue par `Persistents::active()`, fiche 3.25).
 pub fn restriction(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, NotPorted> {
     let Node::Instruction(instruction) = node else {
         return Err(NotPorted::new(format!(
@@ -365,7 +359,7 @@ fn duration_of(instruction: &Instruction) -> Result<EffectDuration, NotPorted> {
 /// `RestrictionHandler::nextAttack()` : une permission bornée au prochain attack de « this Unit » ce
 /// tour-ci (ADR 0543) — `bound`, son timing `next_time_this_turn`, son événement les verbes `attack`
 /// seuls et l'acteur `ref: this`, sans autre clef que `kind`, `verbs`, `actor`, `text`.
-fn next_attack(instruction: &Instruction) -> bool {
+pub(crate) fn next_attack(instruction: &Instruction) -> bool {
     let Some(bound) = instruction.bound.as_ref() else {
         return false;
     };

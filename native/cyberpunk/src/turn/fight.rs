@@ -13,19 +13,19 @@
 //! (`Triggering::defeated()`, lu sur ce qu'elle était AVANT d'avoir bougé). Un effet rendu en attente garde la demande
 //! fermée (`$pending + $byDefeat > 0`, 9.23, 9.24, 10.11.1) ; une ligne non exécutée rencontrée reste sautée et nommée.
 //!
-//! **Restent « non portés », chacun nommé par sa garde** :
-//!
-//! | Garde | Ce que le PHP lirait | Fiche |
-//! |---|---|---|
-//! | une interdiction de défaite portée par une ligne persistante en jeu | `Restrictions::forbids('defeat', …)` dans `AttackReading::defeatedInFight()` | 3.27 |
+//! **Restent « non portés », chacun nommé par sa garde** : aucune garde de lecture ici — l'interdiction de
+//! défaite, portée par une ligne persistante comme par un effet à durée, est lue par
+//! [`super::restrictions`] ([`defeated_in_fight`], fiche 3.27) ; une forme de ligne persistante hors du
+//! recensement suivi rend « non porté » avant d'atteindre la lecture (`check_served`, review 3.25).
 //!
 //! Les remplacements sont servis depuis la fiche 3.26 : des marques `effects.replaced` (`Fight::waiting()` puis
 //! `resumed()` / `remainder()` : un remplacement décidé) et un remplacement rencontrant une défaite
 //! (deadman-transmitter, jackie-welles-mama-s-favorite — `Replacements::pass()` / `met()`). Les lecteurs
 //! persistants en jeu (combat gagné, power) sont lus depuis la fiche 3.25.
 //!
-//! L'interdiction de défaite portée par un EFFET À DURÉE est lue depuis la fiche 3.27
-//! ([`defeated_in_fight`], [`super::restrictions`]) : le perdant qu'elle couvre reste au terrain.
+//! L'interdiction de défaite est lue depuis la fiche 3.27 ([`defeated_in_fight`],
+//! [`super::restrictions`]), portée par un effet à durée comme par une ligne persistante : le perdant
+//! qu'elle couvre reste au terrain.
 //!
 //! Ce que le corpus ne produit pas (powers égales à zéro, une Legend vaincue, des Gears qui suivent, un modificateur
 //! `while_fighting`) est produit par le vecteur déclaré (`tests/turn/fight-vector.php`).
@@ -55,7 +55,7 @@ pub(crate) fn step(state: &GameState) -> Result<StepTaken, Unserved> {
     };
     let Some(target) = attack.target.clone() else {
         return Err(not_ported(
-            "le pas `fight` contre le Gig area : c'est le pas `steal` (fiche 3.15)",
+            "le pas `fight` contre le Gig area : c'est le pas `steal` (garde défensive, aucune fiche)",
         ));
     };
     let attacker = attack.attacker.clone();
@@ -137,7 +137,7 @@ pub(crate) fn step(state: &GameState) -> Result<StepTaken, Unserved> {
             // 11.4.2.3.2 : un perdant n'est vaincu que si l'Unit adverse a une power strictement positive ;
             // `AttackReading::defeatedInFight()` demande ensuite à `Restrictions` si une interdiction de défaite
             // en vigueur le couvre (« can't be defeated », passive) ou couvre l'adversaire (« doesn't defeat »,
-            // ADR 0702) — lue par le lecteur des restrictions (fiche 3.27), sa ligne persistante gardée 3.27.
+            // ADR 0702) — lue par le lecteur des restrictions (fiche 3.27), ligne persistante comprise.
             let defeats = *opposing_power > 0 && defeated_in_fight(&compared, id, *side_seat, opposing_id)?;
             losers.push((*side_seat, id.clone(), defeats));
         }
@@ -419,8 +419,8 @@ fn ended(state: GameState, seat: i64) -> GameState {
 /// `AttackReading::defeatedInFight()` (E8/2.23.2, 11.4.2.3.3, 11.4.2.3.4) : le perdant `id` de `seat` est-il
 /// vaincu par l'Unit adverse `by` — pas quand un effet dit qu'il « can't be defeated in a fight » (passive,
 /// `forbids('defeat', $id, $seat, true)`) ni quand l'adverse « doesn't defeat » (`forbids('defeat', $by,
-/// 1 - $seat, false)`, ADR 0702). Lu par [`super::restrictions`] (fiche 3.27) ; une ligne persistante
-/// d'interdiction de défaite en jeu reste « non portée » (fiche 3.27).
+/// 1 - $seat, false)`, ADR 0702). Lu par [`super::restrictions`] (fiche 3.27), ligne persistante et effet à
+/// durée ensemble.
 fn defeated_in_fight(state: &GameState, id: &str, seat: i64, by: &str) -> Result<bool, NotPorted> {
     Ok(
         super::restrictions::forbids(state, Verb::Defeat, id, seat, Some(true))?.is_none()

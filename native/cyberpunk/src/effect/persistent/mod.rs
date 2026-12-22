@@ -15,10 +15,11 @@
 //! ([`reader`], review 3.25) : une forme qu'aucune carte du corpus n'imprime et qu'aucun cas ne prouve rend
 //! « non porté » (garde défensive), jamais le silence.
 //!
-//! **Ce qui reste « non porté ».** Les permissions d'attaque (`AttackPermits::forbidding()`, `restricted()`,
-//! `grants()` hors mot-clef) lisent `Effect\Restriction\Restrictions`, fiche 3.27. Le combat retenu sur la
+//! **Ce qui reste « non porté ».** Le combat retenu sur la
 //! marque d'une défaite (`Attack::fought()`, branche des marques) est lu depuis la fiche 3.26 — [`power::fought`]
-//! appelle le port unique [`crate::state::Attack::fought`].
+//! appelle le port unique [`crate::state::Attack::fought`]. Les permissions d'attaque (`AttackPermits`) sont
+//! lues depuis la fiche 3.27 par [`crate::turn::restrictions`], qui sert les lignes persistantes par ce
+//! même lecteur.
 
 mod cost;
 mod gestures;
@@ -29,6 +30,7 @@ mod steals;
 pub use cost::{gigs_by, matches, of as program_cost};
 pub use gestures::{call_cost, next_program, play_cost, played, unblockable, wins_fight};
 pub use power::{fought, modifiers};
+pub(crate) use reader::self_form;
 pub use reader::{
     Active, active, given, has_keyword, inherits_unexecuted, lasting_node, soloed, standing_holds, use_cost,
 };

@@ -4,8 +4,10 @@
 //! message), chaque attaque déclarée (`200` : le fait, `paid`, `skipped`, l'état) et le pas qui la suit, à l'octet ;
 //! l'obligation d'attaquer de `pass_turn`. Un mot-clef qu'une ligne persistante donne (« this Unit has
 //! {Adrenaline} », lu par `Persistents::had()`) est servi depuis la fiche 3.25 — le cas `adrenaline` du vecteur
-//! y est comparé à l'octet. Puis ce que ce port reconnaît sans l'exécuter et rend `501` (les permissions
-//! d'attaquer lues via `Restrictions`, fiche 3.27).
+//! y est comparé à l'octet. Depuis le rebase de la fiche 3.27 (B1), les lignes persistantes d'attaque et les
+//! permissions (`AttackPermits`) sont lues par `Restrictions::inForce()` — les cas `corpo-self`, `jacked-in`,
+//! `maxtac`, `sandayu`, `nadia`, `ruthless`, `valentino`, `gunpoint` et `order-persistent` du vecteur, rendus
+//! par le PHP, les comparent à l'octet.
 
 use engine_core::{EngineRequest, GameEngine, GameRoute, Outcome, Refusal};
 use engine_cyberpunk::CyberpunkEngine;
@@ -102,7 +104,7 @@ fn les_refus_les_attaques_declarees_et_le_pas_qui_suit_sont_ceux_du_php() {
             );
         }
     }
-    assert_eq!(served, 16);
+    assert_eq!(served, 21);
 }
 
 #[test]
@@ -271,23 +273,111 @@ fn la_classe_sans_allegeance_et_l_ordre_des_interdictions_sont_ceux_du_php() {
 }
 
 #[test]
-fn une_permission_d_attaquer_n_est_pas_lue() {
-    // Les permissions d'attaquer lues via `Restrictions` restent « non porté » : fiche 3.27.
-    // « This Unit can't attack » (Corpo Security) sur l'attaquant ; sur une autre Unit, elle ne couvre qu'elle-même.
-    // Ligne persistante : fiche 3.27.
-    let mut state = main_state();
-    state["seats"][0]["zones"]["field"][0]["card"] = json!("corpo-security");
-    assert!(not_migrated(&answer(&state, 0, "attack:s0-m90,s1-gig")));
-    let mut state = main_state();
-    state["seats"][0]["zones"]["field"][3]["card"] = json!("corpo-security");
-    assert!(!not_migrated(&answer(&state, 0, "attack:s0-m90,s1-gig")));
+fn les_lignes_persistantes_d_attaque_et_les_permissions_sont_lues() {
+    // Rebase 3.27 (B1) : `Restrictions::inForce()` lit les lignes persistantes AVANT les effets à durée, et
+    // `AttackPermits` (forbidding, restricted, grants) les sert — chaque verdict ci-dessous est celui du
+    // vecteur, rendu par le moteur PHP et comparé à l'octet par
+    // `les_refus_les_attaques_declarees_et_le_pas_qui_suit_sont_ceux_du_php`. Les paires de réponses
+    // discriminent : la même attaque change de verdict selon ce que la lecture fauxirait.
+    let vector = vector();
+    let payload = |name: &str| -> Value { serde_json::from_str(vector[name]["state"].as_str().unwrap()).unwrap() };
+    let refused = |name: &str, action: &str, rule: &str, message: &str| {
+        assert_eq!(
+            answer(&payload(name), 0, action),
+            Outcome::Refused(Refusal {
+                code: "action_refused".to_owned(),
+                rule: Some(rule.to_owned()),
+                message: message.to_owned(),
+            }),
+            "{name}, {action}"
+        );
+    };
+    let accepted = |name: &str, action: &str| {
+        let outcome = answer(&payload(name), 0, action);
+        assert!(!not_migrated(&outcome), "{name}, {action} : {outcome:?}");
+        assert!(
+            matches!(outcome, Outcome::Answered(_)),
+            "{name}, {action} : {outcome:?}"
+        );
+    };
 
-    // « Rival Units can't attack the turn they're played » (MaxTac Suppression Team) : sans Lag, l'attaque est servie
-    // (le vecteur, `maxtac`) ; avec Lag, la ligne n'est pas lue (fiche 3.27).
-    let mut state = main_state();
-    let maxtac = json!({"id": "s1-m93", "card": "maxtac-suppression-team", "owner": 1, "faceUp": true, "state": "ready", "lag": false, "equippedTo": null});
-    state["seats"][1]["zones"]["field"].as_array_mut().unwrap().push(maxtac);
-    assert!(not_migrated(&answer(&state, 0, "attack:s0-m94,s1-gig")));
+    // « This Unit can't attack » (Corpo Security) couvre SON attaquant (2.6) et pas une autre Unit —
+    // s0-m91 garde son refus de Lag (9.3.1.1), pas le 2.6 qu'une couverture large lui donnerait.
+    refused(
+        "corpo-self",
+        "attack:s0-m90,s1-gig",
+        "2.6",
+        "s0-m90 can't attack: « This Unit can't attack » (corpo-security) takes precedence.",
+    );
+    refused(
+        "corpo-self",
+        "attack:s0-m91,s1-m90",
+        "9.3.1.1",
+        "s0-m91 is lagging: a lagging Unit can't attack.",
+    );
+    // Jacked-in Voodoo Boy : sa condition est lue par `Persistents::active()` — tenue ici, refus 2.6.
+    refused(
+        "jacked-in",
+        "attack:s0-m90,s1-gig",
+        "2.6",
+        "s0-m90 can't attack: « This Unit can't attack » (jacked-in-voodoo-boy) takes precedence.",
+    );
+    // MaxTac (« Rival Units can't attack the turn they're played ») : `played || lag` — sans Lag l'attaque
+    // est servie, avec Lag le refus 2.6.
+    accepted("maxtac", "attack:s0-m90,s1-gig");
+    refused(
+        "maxtac",
+        "attack:s0-m94,s1-gig",
+        "2.6",
+        "s0-m94 can't attack: « Rival Units can't attack the turn they're played » (maxtac-suppression-team) takes precedence.",
+    );
+    // Sandayu (« … can attack rival Units the turn it's played ») : Lag levé (LAGGING_UNITS) contre une
+    // Unit, pas contre le Gig area — la même attaque avec Lag change de verdict selon la cible.
+    accepted("sandayu", "attack:s0-m94,s1-m90");
+    refused(
+        "sandayu",
+        "attack:s0-m94,s1-gig",
+        "9.3.1.1",
+        "s0-m94 is lagging: a lagging Unit can't attack.",
+    );
+    // Nadia (« … their Gig area the turn it's played ») : Lag levé (LAGGING_GIG_AREA) contre le Gig area,
+    // pas contre une Unit.
+    accepted("nadia", "attack:s0-m94,s1-gig");
+    refused(
+        "nadia",
+        "attack:s0-m94,s1-m90",
+        "9.3.1.1",
+        "s0-m94 is lagging: a lagging Unit can't attack.",
+    );
+    // Ruthless Lowlife (« can only attack rival Units ») : refus 9.3.2.3 vers le Gig area, accepté vers
+    // une Unit.
+    refused(
+        "ruthless",
+        "attack:s0-m90,s1-gig",
+        "9.3.2.3",
+        "s0-m90 can only attack rival Units.",
+    );
+    accepted("ruthless", "attack:s0-m90,s1-m90");
+    // Valentino (« … ready Units with {Blocker ») : sa condition de Street Cred tenue dans les deux cas,
+    // la cible prête est acceptée quand elle a {Blocker} (Rita Wheeler), refusée 9.3.2.1 sans (Psycho Squad).
+    accepted("valentino", "attack:s0-m94,s1-m91");
+    refused(
+        "valentino-no-blocker",
+        "attack:s0-m94,s1-m91",
+        "9.3.2.1",
+        "s1-m91 is ready: only a spent rival Unit is a valid attack target.",
+    );
+    // Gunpoint Diplomacy (ADR 0543) : l'effet à durée borné au prochain attack donne READY_UNITS — la
+    // cible prête est acceptée (le cas `main` la refuse 9.3.2.1 sans la permission).
+    accepted("gunpoint", "attack:s0-m90,s1-m91");
+    // L'ordre du PHP : la ligne persistante répond AVANT l'effet à durée — Corpo Security sur l'attaquant
+    // et Chrome Reverie qui le nomme, le message nomme corpo-security (le cas `reverie` nomme chrome-reverie).
+    refused(
+        "order-persistent",
+        "attack:s0-m90,s1-gig",
+        "2.6",
+        "s0-m90 can't attack: « This Unit can't attack » (corpo-security) takes precedence.",
+    );
 
     // Un effet de Chrome Reverie (« A rival Unit can't attack until your next turn ») qui nomme l'attaquant le lui
     // interdit (2.6, le vecteur, `reverie`) ; sans carte nommée, sa CLASSE est lue depuis la fiche 3.27 et couvre

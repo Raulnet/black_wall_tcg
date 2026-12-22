@@ -3,8 +3,8 @@
 //! ne compte pas : les restrictions limitent le nombre à choisir, pas les candidats de l'offre.
 //!
 //! Le chemin servi reproduit l'état, `revealed` et la demande suivante à l'octet. Ce que les fiches ultérieures portent
-//! reste nommé : restrictions portées par une ligne persistante (3.27) — celles d'un effet à durée sont lues
-//! depuis la fiche 3.27 ([`super::restrictions`]) ; les lecteurs persistants de power et `StealsFewer` sont lus
+//! reste nommé : les restrictions — ligne persistante comme effet à durée — sont lues depuis la fiche 3.27
+//! ([`super::restrictions`]) ; les lecteurs persistants de power et `StealsFewer` sont lus
 //! depuis la fiche 3.25, les déclencheurs et marques d'événements servis depuis la fiche 3.29, les remplacements
 //! (nouveaux, en attente ou déjà décidés) depuis la fiche 3.26 : `false` laisse le dé partir, `true` l'écrit dans
 //! `revealed.prevented` et le laisse à sa place, nouveau ou en attente il ouvre le pas `open_replacement`.
@@ -38,7 +38,7 @@ pub(crate) fn step(state: &GameState) -> Result<StepTaken, Unserved> {
     };
     if attack.target.is_some() {
         return Err(not_ported(
-            "le pas `steal` contre une Unit : c'est le pas `fight` (fiche 3.14)",
+            "le pas `steal` contre une Unit : c'est le pas `fight` (garde défensive, aucune fiche)",
         ));
     }
     let reading = reading(state, &attack)?;
@@ -284,8 +284,8 @@ fn protected(state: &GameState, attack: &Attack, book: &CardBook) -> Result<Prot
 
 /// `AttackReading::stealable()` (E8/2.23.2, 11.5.1.3) : les Gigs de la Gig area défensive que l'attaquant peut
 /// voler — tous, sauf ceux qu'une interdiction de vol en vigueur lui barre (`Restrictions::barsSteal()` et
-/// `StealFilter`, lus par le lecteur des restrictions [`super::restrictions`], fiche 3.27 ; sa ligne
-/// persistante reste « non portée », fiche 3.27). Une attaque sur la Gig area est toujours déclarée (FAQ A60) :
+/// `StealFilter`, lus par le lecteur des restrictions [`super::restrictions`], fiche 3.27, ligne persistante
+/// comprise). Une attaque sur la Gig area est toujours déclarée (FAQ A60) :
 /// elle vole moins, ou rien. Le compte seulement est lu ici, comme `toSteal()` ne le compte.
 fn stealable(state: &GameState, attack: &Attack, power: i64) -> Result<usize, NotPorted> {
     let active = active(state);

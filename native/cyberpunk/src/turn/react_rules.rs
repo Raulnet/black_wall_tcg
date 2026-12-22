@@ -156,7 +156,7 @@ pub(crate) fn judge(
 /// (`react_call_legend`), les corps du terrain (`block`), les Programs {Quick} de la main (`react_play_program`),
 /// les lignes {Quick} activées jugées ([`super::activate_rules::quick_refusal`], fiche 3.28), `end_react_step`
 /// toujours —, triés par identifiant par [`Offer::new`]. `Err` quand une règle ne peut pas dire si un candidat est
-/// dans l'offre : le jugement d'une ligne {Quick} activée qui demande une règle non portée (fiches 3.20, 3.24) —
+/// dans l'offre : le jugement d'une ligne {Quick} activée qui demande une règle non portée —
 /// l'offre étant comparée à l'octet, elle ne se sert pas incomplète. Les coûts sont lus en entier depuis la
 /// fiche 3.25 ([`super::play_rules::cost`]).
 pub(crate) fn offer(state: &GameState, request: &PendingRequest) -> Result<Offer, NotPorted> {
