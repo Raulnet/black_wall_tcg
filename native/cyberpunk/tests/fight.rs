@@ -94,7 +94,7 @@ fn le_pas_fight_est_celui_du_php() {
     // « A friendly Unit » du rôle `target` d'une passive, lue sans carte nommée) et reboot-loser (C3 : powers
     // égales, le nœud non passif nommant un perdant — `Some(true)` l'écarte, `Some(false)` le retient :
     // l'attaquant nommé est vaincu, le défenseur épargné) ; aucun « non porté ».
-    assert_eq!((served, not_ported), (38, 0));
+    assert_eq!((served, not_ported), (39, 0));
 }
 
 #[test]

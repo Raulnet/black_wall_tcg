@@ -11,13 +11,14 @@
  * Les cas servis comparent les octets : power 0, un et deux choix, plafond ou Gig area vide, propriétaire conservé
  * y compris pour un dé d'un autre propriétaire, overtime et hors overtime, remplacements déjà refusés ou appliqués,
  * un vol mixte empêché/déplacé, un nouveau remplacement après un refus, marques déjà connues, filtre de power de
- * Rogue non rencontré et déclencheurs qui ne rencontrent pas le dé. Les cas `notPorted` nomment la fiche et un
- * fragment du message que le Rust doit rendre : restrictions portées par une ligne persistante (3.27).
+ * Rogue non rencontré et déclencheurs qui ne rencontrent pas le dé.
  * **Depuis la fiche 3.25**, la power persistante de l'attaquant et StealsFewer sont SERVIS et comparés à l'octet.
  * **Depuis la fiche 3.26**, les remplacements nouveaux ou en attente d'un `steal` ouvrent leur pas
  * `open_replacement`, servis et comparés à l'octet.
- * **Depuis la fiche 3.27**, l'interdiction de vol d'un effet à durée est LUE et servie :
- * `restriction`, `restriction-choice`, `restriction-legend`, `restriction-unit`, `restriction-legend-unit`.
+ * **Depuis la fiche 3.27**, l'interdiction de vol est LUE et servie, effet à durée comme ligne persistante :
+ * `restriction`, `restriction-choice`, `restriction-legend`, `restriction-unit`, `restriction-legend-unit`,
+ * et `restriction-fewer` / `restriction-fewer-capped` (croisement du rebase : restriction de vol ET
+ * StealsFewer sur la même attaque, un cas discriminant chacun).
  * **Depuis la fiche 3.29**, déclencheurs entendus, marques `first_time_each_turn`, marques rétrospectives,
  * filtre de power rencontré et déclencheur créé sont SERVIS et comparés à l'octet. Aucun fichier de `Game/`
  * n'est modifié.
@@ -306,6 +307,28 @@ $advanceCase(
     $cards,
     'restriction-gt-low',
     $chromeFang($withDice($makeBase(12), [$die(1, 'd4', 3), $die(1, 'd20', 20)])),
+);
+
+// Croisement né du rebase (fiche 3.27, exigence C) : restriction de vol (chrome-fang, bras `gt`) ET
+// StealsFewer (take-control, fiche 3.25) sur la même attaque. `toChoose` vaut
+// `max(0, min(steals(power) - StealsFewer, volables))` (`AttackReading::toSteal()`) : les deux mécanismes ne
+// peuvent pas lier en même temps, aussi le croisement a deux cas, chacun discriminant l'un pendant que
+// l'autre est actif. `restriction-fewer` : power 12 (2 vols), StealsFewer 1, trois dés dont le d20 barré
+// (20 > 12) — deux volables, `toChoose` 1 au pas `open_steal_step` ; StealsFewer cassé, il monterait à 2.
+// `restriction-fewer-capped` : power 12, StealsFewer 1, le seul dé d20 barré — aucun volable, `toChoose` 0
+// et le pas va droit au déplacement (`steal`, `stolen` vide) ; la restriction cassée, il ouvrirait le choix
+// (`open_steal_step`, `toChoose` 1).
+$advanceCase(
+    $out,
+    $cards,
+    'restriction-fewer',
+    $chromeFang($withDice($fewer, [$die(1, 'd20', 20), $die(1, 'd12', 12), $die(1, 'd4', 3)])),
+);
+$advanceCase(
+    $out,
+    $cards,
+    'restriction-fewer-capped',
+    $chromeFang($withDice($fewer, [$die(1, 'd20', 20)])),
 );
 
 $westbrook = static function (array $state) use ($lasting): array {

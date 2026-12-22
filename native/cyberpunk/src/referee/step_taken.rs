@@ -158,6 +158,23 @@ pub enum Revealed {
     /// (`Executor::prevented()`, E8/2.21, ADR 0528, fiche 3.26) — l'action de l'événement empêchée, liée sans
     /// gestionnaire ; pas de `done`, la liaison est celle de la cible de l'événement.
     PreventedInstruction { effect: i64, at: String, verb: String },
+    /// `['effect' => id, 'at' => place, 'restricted' => [{cards, verb, modality, duration}, …]]` : le nœud
+    /// `delayed` BORNÉ (`EffectNodes::bounded()`, E8/2.23.3, ADR 0702, fiche 3.27) — chaque effet du
+    /// déclencheur résolu par `RestrictionHandler::resolve()` à `{at}.effects.N`, les entrées nulles
+    /// filtrées (aucune pièce désignée, FAQ A184) ; pas de `verb` ni de `done`, comme le tableau du PHP.
+    DelayedRestricted {
+        effect: i64,
+        at: String,
+        restricted: Vec<RestrictedEntry>,
+    },
+    /// `['effect' => id, 'at' => place, 'created' => {card, printed, at, timing}]` : le nœud `delayed` qui
+    /// CRÉE un déclencheur (`EffectNodes::delayed()`, 10.16, 8.16.1, fiche 3.27) — l'entrée ajoutée à
+    /// `effects.delayed`, qui tirera à la fin d'un tour (fiche 3.29).
+    TriggerCreated {
+        effect: i64,
+        at: String,
+        created: CreatedTrigger,
+    },
     /// Un remplacement ouvert par ce pas — `open_replacement` ou `ask_replacement_order` (10.24, 10.25, 10.28,
     /// fiche 3.26), ouvert par le pas `fight` repris, le pas `steal` ou l'exécuteur. `at` n'est écrit que par
     /// l'exécuteur, qui ouvre depuis une instruction (`['at' => $at, ...$revealed]` du PHP).
@@ -165,6 +182,25 @@ pub enum Revealed {
         at: Option<String>,
         opened: ReplacementOpened,
     },
+}
+
+/// `revealed.restricted[]` du nœud `delayed` borné — une restriction écrite par `RestrictionHandler` :
+/// `{cards, verb, modality, duration}`, les quatre clefs toujours écrites, dans l'ordre du tableau PHP.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RestrictedEntry {
+    pub cards: Vec<String>,
+    pub verb: String,
+    pub modality: Option<&'static str>,
+    pub duration: &'static str,
+}
+
+/// `revealed.created` du nœud `delayed` — le déclencheur créé : `{card, printed, at, timing}`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CreatedTrigger {
+    pub card: String,
+    pub printed: String,
+    pub at: String,
+    pub timing: &'static str,
 }
 
 /// `revealed.expired[]` — un effet à durée qui finit : `{source, card, cards, duration}`.
@@ -829,6 +865,23 @@ impl Serialize for Revealed {
                 map.serialize_entry("prevented", &true)?;
                 map.end()
             }
+            Revealed::DelayedRestricted { effect, at, restricted } => {
+                // Les clefs dans l'ordre du tableau PHP : `effect`, `at`, `restricted` — pas de `verb` ni
+                // de `done` (`EffectNodes::step()` du PHP).
+                let mut map = serializer.serialize_map(Some(3))?;
+                map.serialize_entry("effect", effect)?;
+                map.serialize_entry("at", at)?;
+                map.serialize_entry("restricted", restricted)?;
+                map.end()
+            }
+            Revealed::TriggerCreated { effect, at, created } => {
+                // Les clefs dans l'ordre du tableau PHP : `effect`, `at`, `created`.
+                let mut map = serializer.serialize_map(Some(3))?;
+                map.serialize_entry("effect", effect)?;
+                map.serialize_entry("at", at)?;
+                map.serialize_entry("created", created)?;
+                map.end()
+            }
             Revealed::ReplacementOpened { at, opened } => {
                 // `at` d'abord quand l'exécuteur l'écrit (`['at' => $at, ...$revealed]`), puis les clefs de la forme.
                 let extra = usize::from(at.is_some());
@@ -1201,6 +1254,29 @@ impl Serialize for RestrictedBody<'_> {
         map.serialize_entry("verb", self.verb)?;
         map.serialize_entry("modality", self.modality)?;
         map.serialize_entry("duration", self.duration)?;
+        map.end()
+    }
+}
+
+impl Serialize for RestrictedEntry {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let mut map = serializer.serialize_map(Some(4))?;
+        map.serialize_entry("cards", &self.cards)?;
+        map.serialize_entry("verb", &self.verb)?;
+        map.serialize_entry("modality", &self.modality)?;
+        map.serialize_entry("duration", &self.duration)?;
+        map.end()
+    }
+}
+
+impl Serialize for CreatedTrigger {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        // Les clefs dans l'ordre du tableau PHP : `card`, `printed`, `at`, `timing`.
+        let mut map = serializer.serialize_map(Some(4))?;
+        map.serialize_entry("card", &self.card)?;
+        map.serialize_entry("printed", &self.printed)?;
+        map.serialize_entry("at", &self.at)?;
+        map.serialize_entry("timing", &self.timing)?;
         map.end()
     }
 }

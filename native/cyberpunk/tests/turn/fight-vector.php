@@ -30,9 +30,11 @@
  * couvre pas : le perdant est vaincu), `muamar-class-friendly` et `muamar-class-rival` (review 3.27, C2 : la
  * classe « A friendly Unit » du rôle `target` d'une passive, lue sans carte nommée, couvre le perdant ami du
  * contrôleur et pas le rival), `reboot` (la forme active « doesn't defeat », ADR 0702) et `reboot-loser`
- * (review 3.27, C3 : powers égales, le nœud non passif nommant un perdant — `Some(true)` l'écarte, `Some(false)`
- * le retient : l'attaquant nommé est vaincu, le défenseur épargné) ; sa ligne persistante reste « non portée »
- * (3.27). **Depuis la fiche 3.29**, ce que les gardes
+ * (review 3.27, C3 : powers égales, double défaite — le filtre `passive` discrimine : `Some(true)` écarte le
+ * nœud non passif nommant un perdant, `Some(false)` le retient ; l'attaquant nommé est vaincu, le défenseur
+ * épargné), `muamar-deadman` (croisement du rebase : défaite interdite par muamar ET remplacement
+ * deadman-transmitter rencontré — l'interdiction lue AVANT le remplacement, ordre du PHP ; sa ligne
+ * persistante est lue depuis le rebase de la 3.27, B1). **Depuis la fiche 3.29**, ce que les gardes
  * reconnaissaient sans l'exécuter est SERVU et comparé à l'octet : un perdant qui entend sa défaite
  * (maelstrom-zealots), un {DEFEATED} imprimé (screw-lovelorn-fool), un événement `defeat` entendu
  * (yorinobu-arasaka-steel-dragon, river-ward-detective-on-the-hunt), un déclencheur créé (reboot-optics), un Gear
@@ -218,6 +220,15 @@ $muamarClassRival['effects']['lasting'][] = $lasting('s0-l1', 'muamar-reyes-el-c
 $rebootLoser = $equal;
 $rebootLoser['effects']['lasting'][] = $lasting('s0-m95', 'reboot-optics', 0, 0, 'trash', ['s0-m90'], null, 'effects.0.effects.0', 'next_time_this_turn', null);
 
+// Croisement né du rebase (fiche 3.27, exigence C) : défaite INTERDITE (muamar-reyes, sa passive couvre le
+// défenseur s1-m90) ET remplacement rencontré (deadman-transmitter équipé au défenseur, fiche 3.26) —
+// l'interdiction est lue AVANT le remplacement (ordre du PHP, Fight.php) : le défenseur est épargné, aucun
+// remplacement ne s'ouvre. Lu dans l'ordre inverse, le remplacement de `deadman` s'ouvrirait comme dans le
+// cas `deadman` ; l'interdiction ignorée, le défenseur partirait au trash comme dans `main`.
+
+$muamarDeadman = $deadman;
+$muamarDeadman['effects']['lasting'][] = $lasting('s1-l1', 'muamar-reyes-el-capita-n', 1, 1, 'legends', ['s1-m90'], null, 'effects.0.options.0.effects.0', 'this_turn', null);
+
 $satori = $base;
 $satori['seats'][0]['zones']['field'][] = $card(0, 's0-m94', 'satori-sword-of-saburo', null, true, false, 's0-m90');
 
@@ -353,6 +364,7 @@ $cases = [
     'muamar-class-rival' => [$muamarClassRival, null],
     'reboot' => [$reboot, null],
     'reboot-loser' => [$rebootLoser, null],
+    'muamar-deadman' => [$muamarDeadman, null],
     'satori' => [$satori, null],
     'saburo' => [$saburo, null],
     'saburo-fighter' => [$saburoFighter, null],

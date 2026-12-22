@@ -148,7 +148,7 @@ fn les_pas_les_offres_et_les_reponses_sont_ceux_du_php() {
     // C1 et C5 : des dés qui discriminent chaque lecture fausse du filtre, et le nœud sans filtres qui barre
     // tout dé) ; six offres, six refus et sept réponses acceptées, aucune « non portée » — choisir le dé barré
     // reste accepté, le PHP faisant foi (les restrictions limitent le compte à choisir, pas les candidats).
-    assert_eq!((advances, advances_not_ported), (39, 0));
+    assert_eq!((advances, advances_not_ported), (41, 0));
     assert_eq!(offers, 6);
     assert_eq!((refused, answered, answers_not_ported), (6, 7, 0));
 }

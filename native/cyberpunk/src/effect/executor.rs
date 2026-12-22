@@ -12,9 +12,9 @@
 //! | un « may … instead » demandé avant (`ahead()`) | servi : la pièce qu'il nomme choisie d'abord (`asked()`), sa condition lue, son offre `optional_effect` servie, refusée (liaison `declined`) ou ouverte ; le verbe de l'instruction remplacée est servi pour les verbes du terrain (3.22), de zone (3.21), des Gigs et des Eddies (3.23) et de choix et de permission (3.24) |
 //! | des effets donnés (`GivenEffects`) | servi depuis 3.22 : l'Unit choisie d'abord (`asked()`), liée, puis les options dans l'ordre ou le choix `instead` qui suit, sa condition lue |
 //! | une instruction passée (`passed()`) | servie, ses conditions évaluées dans l'ordre exact du PHP — la précédente pour un « otherwise » comprise |
-//! | l'Unit qu'un « the next time » attend (`awaited()`) | servie : le `choose_targets` à `{at}.trigger.event.actor`, offre nulle ⇒ passée `no_choice` ; la création du déclencheur reste non portée (voir plus bas) |
+//! | l'Unit qu'un « the next time » attend (`awaited()`) | servie : le `choose_targets` à `{at}.trigger.event.actor`, offre nulle ⇒ passée `no_choice` |
 //! | un choix (`EffectNodes::choice`) | servi : « both » sans demande, l'option liée reprise, le `choose_option` offert ; l'offre nulle y est défensive des deux côtés — `ListedRules` lève sur une liste vide et « both » est pris avant l'offre —, passée `no_choice` comme le PHP, qu'aucune carte du corpus n'atteint |
-//! | un déclencheur créé (`EffectNodes::delayed`) | non porté : le borné (`RestrictionHandler::applies()`) et la création simple d'un `DelayedTrigger` sont la fiche 3.27 |
+//! | un déclencheur créé (`EffectNodes::delayed`) | servi depuis la fiche 3.27 : la forme bornée ([`bounding`], ADR 0702) écrit chaque restriction par `RestrictionHandler::resolve()`, la création simple ajoute un `DelayedTrigger` à `effects.delayed` (lu par la fiche 3.29) ; une échéance hors des trois cas du PHP lève, garde défensive ici |
 //! | une instruction d'une ligne de remplacement (`prevents()` compris) | servie depuis la 3.26 : la ligne se résout par ce même exécuteur, son « would » tient (`holds()`), `prevents()` lie la cible de l'événement |
 //! | une question sans réponse (`asked()` → `unanswered()`) | servie : le « may » (`optional_effect`), le premier rôle que le gestionnaire du verbe choisit (`choose_targets`, ou `choose_option` pour « choose a card type »), le nombre d'un montant (`choose_number`) — chaque siège d'un « each player » à son tour, offre nulle ⇒ réponse « rien » puis reprise, ou instruction passée `no_choice` |
 //! | le verbe de l'instruction (`Handlers`) | les verbes du terrain servis depuis 3.22 (`ready`, `spend`, `defeat`, `gain_power`, `lose_power`, `give`, `have`, `equip`, `play`, `call`), ceux de zone depuis 3.21 (`draw`, `discard`, `trash`, `bottom_deck`, `return`, `move`, `search`, `look_at`, `reveal`), ceux des Gigs et des Eddies depuis 3.23 (`steal`, `set`, `swap`, `reroll`, `adjust`, `increase`, `decrease`, `add`, `sell`, `pay`) et ceux de choix et de permission depuis 3.24 (`choose`, `use`, `ignore`, et le gestionnaire `RestrictionHandler` que la modalité choisit, qui ÉCRIT la restriction — sa lecture par un autre geste est servie depuis la 3.27) ; un verbe sans gestionnaire lève au PHP, garde défensive ici |
@@ -22,14 +22,17 @@
 use super::EffectStep;
 use crate::cards::CardBook;
 use crate::cards::ast::{
-    Ability, CardType, Choice, ChoiceMode, Instruction, Line, LineGenre, Link, Modality, Node, Owner, Quantifier,
-    TargetType, Verb,
+    Ability, CardType, Choice, ChoiceMode, Delayed, Instruction, Line, LineGenre, Link, Modality, Node, OnlyText,
+    Owner, Quantifier, TargetType, Timing, Verb,
 };
 use crate::chance::Chance;
 use crate::referee::NotPorted;
-use crate::referee::{ChoiceRevealed, ImposedStep, Revealed, RevealedProgram, StepTaken, Unserved};
+use crate::referee::{
+    ChoiceRevealed, CreatedTrigger, ImposedStep, InstructionBody, RestrictedEntry, Revealed, RevealedProgram,
+    StepTaken, Unserved,
+};
 use crate::request::{PendingRequest, RequestKind};
-use crate::state::{Binding, EffectInstance, GameState, Resolution};
+use crate::state::{Binding, DelayedTiming, DelayedTrigger, EffectInstance, GameState, Resolution};
 
 use super::gig_values::adjustment;
 use super::target_rules::TargetSpan;
@@ -203,10 +206,9 @@ pub fn next(state: GameState, book: &CardBook, chance: Option<&Chance>) -> Resul
 
     match node {
         Node::Choice(choice) => choice_node(&state, &resolution, choice, &at, book).map_err(Unserved::from),
-        Node::Delayed(_) => Err(NotPorted::new(
-            "un déclencheur créé par un effet (RestrictionHandler borné, fiche 3.27)".to_owned(),
-        )
-        .into()),
+        Node::Delayed(delayed) => {
+            delayed_node(&state, &resolution, delayed, &at, book, line, ability, chance).map_err(Unserved::from)
+        }
         Node::Unparsed(_) => Err(NotPorted::new(format!(
             "« {} » is no choice nor created trigger.",
             asked::node_text(node)
@@ -563,6 +565,190 @@ fn awaited(
             draws: Vec::new(),
             skipped: Vec::new(),
         })),
+    }
+}
+
+/// `EffectNodes::delayed()` (10.16, 8.16.1) : un déclencheur créé par un effet — la forme BORNÉE
+/// ([`bounding`], E8/2.23.3, ADR 0702 : « the next time … this turn » dont tous les effets sont une
+/// interdiction, une permission ou une obligation) écrit chaque restriction par `RestrictionHandler` ;
+/// la création simple ajoute un `DelayedTrigger` à `effects.delayed`, qui tirera à la fin d'un tour
+/// (fiche 3.29, [`crate::effect::delayed`]).
+#[allow(clippy::too_many_arguments)]
+fn delayed_node(
+    state: &GameState,
+    resolution: &Resolution,
+    delayed: &Delayed,
+    at: &str,
+    book: &CardBook,
+    line: &Line,
+    ability: &Ability,
+    chance: Option<&Chance>,
+) -> Result<StepTaken, NotPorted> {
+    let effect = &resolution.effect;
+    // `DelayedTiming::from((string) $node->trigger?->timing)` : une échéance hors des trois cas du PHP
+    // lève (`ValueError`) — garde défensive, aucun nœud `delayed` du corpus ne l'imprime.
+    let OnlyText::Text(trigger) = &delayed.trigger;
+    let timing = match trigger.timing {
+        Timing::NextTimeThisTurn => DelayedTiming::NextTimeThisTurn,
+        Timing::EndOfThisTurn => DelayedTiming::EndOfThisTurn,
+        Timing::EndOfYourTurn => DelayedTiming::EndOfYourTurn,
+        other => {
+            return Err(NotPorted::new(format!(
+                "« {} » : l'échéance `{}` d'un déclencheur créé (le PHP lève, `DelayedTiming::from()` ; \
+                 garde défensive, aucune fiche)",
+                delayed.text,
+                timing_name(other)
+            )));
+        }
+    };
+    if bounding(delayed) {
+        return bounded(state, resolution, delayed, at, book, line, ability, chance);
+    }
+    // La création simple (10.16) : le déclencheur rejoint `effects.delayed` avec ce que l'effet a lié,
+    // ce que la résolution a fait, et le porteur d'une ligne de Gear (`{at}.holder`, 10.10.1, FAQ A87).
+    let context = condition::Resolving {
+        state,
+        book,
+        effect,
+        ability,
+        line_index: effect.line,
+        line_bearer: line.bearer.is_some(),
+        next: at,
+        done: &resolution.done,
+        chance,
+    };
+    let holder = if line.bearer.is_some() {
+        designated::holder(&context)
+    } else {
+        None
+    };
+    let mut bound = effect.bound.clone();
+    bound.extend(resolution.done.iter().cloned());
+    if let Some(holder) = holder {
+        bound.push(Binding {
+            at: format!("{at}.holder"),
+            cards: vec![holder],
+            dice: Vec::new(),
+            seats: Vec::new(),
+            amount: None,
+            option: None,
+        });
+    }
+    let mut after = state.clone();
+    after.effects.delayed.push(DelayedTrigger {
+        source: effect.source.clone(),
+        controller: effect.controller,
+        line: effect.line,
+        at: at.to_owned(),
+        timing,
+        turn: state.turn,
+        bound,
+    });
+    let mut done = resolution.done.clone();
+    done.push(empty_binding(at.to_owned(), None));
+    let moved = moved(&after, effect, paths::after(at), done);
+    Ok(StepTaken {
+        step: ImposedStep::Effect(EffectStep::ResolveInstruction),
+        seat: Some(effect.controller),
+        state: moved,
+        revealed: Revealed::TriggerCreated {
+            effect: effect.id,
+            at: at.to_owned(),
+            created: CreatedTrigger {
+                card: effect.source.id.clone(),
+                printed: effect.source.card.clone(),
+                at: at.to_owned(),
+                timing: timing.as_str(),
+            },
+        },
+        draws: Vec::new(),
+        skipped: Vec::new(),
+    })
+}
+
+/// `EffectNodes::bounding()` (E8/2.23.3, ADR 0702) : « the next time … this turn » dont TOUS les effets
+/// sont une interdiction, une permission ou une obligation (`RestrictionHandler::applies()`) — la forme
+/// bornée, appliquée PENDANT l'occurrence, au lieu d'un déclencheur créé.
+fn bounding(delayed: &Delayed) -> bool {
+    let OnlyText::Text(trigger) = &delayed.trigger;
+    if trigger.timing != Timing::NextTimeThisTurn || delayed.effects.is_empty() {
+        return false;
+    }
+    delayed.effects.iter().all(restriction_applies)
+}
+
+/// `EffectNodes::bounded()` (ADR 0702) : chaque effet du déclencheur borné résolu par
+/// `RestrictionHandler::resolve()` à `{at}.effects.N` — une interdiction, une permission ou une obligation
+/// écrite comme un effet à durée `next_time_this_turn`, qui finit par cette occurrence ou par le tour
+/// (`Effect\Lasting::fought()`) ; le pas montre `restricted`, les entrées nulles filtrées (FAQ A184 :
+/// aucune pièce désignée, rien n'est écrit ni lié).
+#[allow(clippy::too_many_arguments)]
+fn bounded(
+    state: &GameState,
+    resolution: &Resolution,
+    delayed: &Delayed,
+    at: &str,
+    book: &CardBook,
+    line: &Line,
+    ability: &Ability,
+    chance: Option<&Chance>,
+) -> Result<StepTaken, NotPorted> {
+    let effect = &resolution.effect;
+    let mut state = state.clone();
+    let mut restricted: Vec<RestrictedEntry> = Vec::new();
+    for (index, node) in delayed.effects.iter().enumerate() {
+        let place = format!("{at}.effects.{index}");
+        let context = condition::Resolving {
+            state: &state,
+            book,
+            effect,
+            ability,
+            line_index: effect.line,
+            line_bearer: line.bearer.is_some(),
+            next: &place,
+            done: &resolution.done,
+            chance,
+        };
+        let resolved = choice_verbs::restriction(&context, node, &place)?;
+        state = resolved.state;
+        // `array_filter` du PHP : une entrée nulle (aucune pièce désignée, FAQ A184) est omise.
+        if let InstructionBody::Restricted {
+            cards,
+            verb,
+            modality,
+            duration,
+        } = resolved.body
+        {
+            restricted.push(RestrictedEntry {
+                cards,
+                verb,
+                modality,
+                duration,
+            });
+        }
+    }
+    let mut done = resolution.done.clone();
+    done.push(empty_binding(at.to_owned(), None));
+    let moved = moved(&state, effect, paths::after(at), done);
+    Ok(StepTaken {
+        step: ImposedStep::Effect(EffectStep::ResolveInstruction),
+        seat: Some(effect.controller),
+        state: moved,
+        revealed: Revealed::DelayedRestricted {
+            effect: effect.id,
+            at: at.to_owned(),
+            restricted,
+        },
+        draws: Vec::new(),
+        skipped: Vec::new(),
+    })
+}
+
+/// Le nom JSON d'une `Timing` (`NextTimeThisTurn` → `next_time_this_turn`), tel que serde l'écrit.
+fn timing_name(timing: Timing) -> String {
+    match serde_json::to_value(timing) {
+        Ok(serde_json::Value::String(name)) => name,
+        _ => format!("{timing:?}"),
     }
 }
 
