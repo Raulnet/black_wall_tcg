@@ -698,6 +698,10 @@ fn bounded(
     let mut restricted: Vec<RestrictedEntry> = Vec::new();
     for (index, node) in delayed.effects.iter().enumerate() {
         let place = format!("{at}.effects.{index}");
+        // Le PHP passe `$context->resolution` TEL QUEL à `RestrictionHandler::resolve()`
+        // (`EffectNodes::bounded()`) : `resolution->next` reste la place du nœud `delayed` (`at`), pas
+        // `{at}.effects.N` — les lecteurs de `next` (`CompareCondition::discarded()`, `GivenEffects`,
+        // `Counting`) marchent depuis `at`, comme le PHP.
         let context = condition::Resolving {
             state: &state,
             book,
@@ -705,7 +709,7 @@ fn bounded(
             ability,
             line_index: effect.line,
             line_bearer: line.bearer.is_some(),
-            next: &place,
+            next: at,
             done: &resolution.done,
             chance,
         };
