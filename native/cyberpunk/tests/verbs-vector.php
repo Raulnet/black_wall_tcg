@@ -6,8 +6,8 @@
  * qu'il est sur des états écrits à la main, relus par `native/cyberpunk/tests/verbs_vector.rs`. Il se rejoue dans
  * le conteneur php :
  *
- *   docker compose exec -T php php native/cyberpunk/tests/verbes-vector.php \
- *       > native/cyberpunk/tests/verbes-vector.json
+ *   docker compose exec -T php php native/cyberpunk/tests/verbs-vector.php \
+ *       > native/cyberpunk/tests/verbs-vector.json
  *
  * Les cas servis comparent les octets du pas `resolve_instruction` (l'état moved, le revealed dans l'ordre des
  * clefs du PHP). Ils couvrent les branches que le harnais de parité ne rencontre JAMAIS — zéro occurrence,
@@ -22,8 +22,8 @@
  *
  * Les cas que ce port ne sert pas épinglent ce que le PHP rend, et le test Rust assert le « non porté » qui
  * nomme la fiche : le `ready` sous une interdiction lue par une classe (3.27), la défaite rencontrant le
- * remplacement du DEADMAN TRANSMITTER (3.26), le texte d'un Program joué (attribution rapportée dans la fiche
- * 3.22), la marque « your first … each turn » à écrire (3.25).
+ * remplacement du DEADMAN TRANSMITTER (3.26), le texte d'un Program joué (rattaché à la 3.21, proposition de la
+ * review 3.22), la marque « your first … each turn » à écrire (3.25).
  *
  * Les liaisons (`done`) sont écrites à la main, comme les états : une liaison qui nomme une carte que le nœud ne
  * désignerait pas (le `play` payé d'une Unit sur un nœud « a Program », la défaite de « all other Units » liant
@@ -327,8 +327,8 @@ $advance('verb-defeat-deadman-guard', $resolving($deadman, $effect(1, $caliber),
 /*
  * `play` d'un Program en payant — « Play a Program from your trash » (alt-cunningham-soulkiller-architect L1,
  * effects.0, pas « for free ») : le coût est payé comme de la main, puis le texte du Program se pend
- * (`EffectEngine::program()`), ce que ce port ne sert pas — l'attribution de ce pending est rapportée dans la
- * fiche 3.22. Ce que le PHP rend (le pas servi, le texte en attente) est épinglé. Zéro occurrence au harnais.
+ * (`EffectEngine::program()`), ce que ce port ne sert pas — ce pending est rattaché à la fiche 3.21 (proposition de
+ * la review 3.22). Ce que le PHP rend (le pas servi, le texte en attente) est épinglé. Zéro occurrence au harnais.
  */
 $altSkin = $source('s0-l1', 'alt-cunningham-soulkiller-architect', 0, 'legends');
 // La Legend source est dépensée (le {Spend} du coût de son ability) : une Legend dépensée ne paie pas.
@@ -448,6 +448,96 @@ $giveInstead['seats'][0]['zones']['gig'] = [['owner' => 0, 'shape' => 'd6', 'val
 $giveInstead['seats'][1]['zones']['gig'] = [['owner' => 1, 'shape' => 'd8', 'value' => 5]];
 $advance('verb-give-these-effects-instead', $resolving($giveInstead, $effect(1, $gunpoint), 'effects.0', [
     $binding('effects.0.target', ['s0-u1']),
+]));
+
+/*
+ * Review 3.22, section 2.1 — `Counted::times()` branche `ref` : « Give a friendly Unit +1 power this turn for
+ * each of its equipped Gear » (dum-dum-maelstrom-triggerman L1, effects.0). Les Gears ÉQUIPÉS à l'Unit choisie
+ * comptent (2 ici), celui qui ne l'est pas ne compte pas : montant 1 × 2 = +2. Les 27 `give.foreach` du harnais
+ * sont tous de la branche `PrintedTargets` (jackie-welles-ride-or-die-choom) : cette branche `ref` n'y a aucune
+ * occurrence, ce cas la prouve.
+ */
+$dumdum = $source('s0-l1', 'dum-dum-maelstrom-triggerman', 0, 'legends');
+$foreachRef = $blank($main);
+$foreachRef['seats'][0]['zones']['legends'] = [$instance('s0-l1', 'dum-dum-maelstrom-triggerman', 0)];
+$foreachRef['seats'][0]['zones']['field'] = [
+    $instance('s0-u1', 'corpo-security', 0),
+    $instance('s0-g1', 'kiroshi-optics', 0, 'ready', true, 's0-u1'),
+    $instance('s0-g2', 'mandibular-upgrade', 0, 'ready', true, 's0-u1'),
+    $instance('s0-g3', 'riot-shield', 0), // non équipé : ne compte pas
+];
+$advance('verb-give-foreach-ref', $resolving($foreachRef, $effect(1, $dumdum, 1), 'effects.0', [
+    $binding('effects.0.target', ['s0-u1']),
+]));
+
+/*
+ * Review 3.22, section 2.2 — la power COURANTE de la source d'un `lose_power` : « A rival Unit loses power equal
+ * to this Unit's power this turn » (rogue-amendiares-queen-of-the-afterlife L1, effects.0), la source AU TERRAIN
+ * avec un Gear équipé (kiroshi-optics, power 1) : `CurrentPower::of()` vaut 4 + 1 = 5, pas la power imprimée 4.
+ * Les 8 occurrences du harnais donnent −4 (power imprimée) : une lecture « imprimée » passerait, ce cas
+ * discrimine.
+ */
+$rogueThere = $source('s0-m90', 'rogue-amendiares-queen-of-the-afterlife');
+$current = $blank($main);
+$current['seats'][0]['zones']['field'] = [
+    $instance('s0-m90', 'rogue-amendiares-queen-of-the-afterlife', 0),
+    $instance('s0-g1', 'kiroshi-optics', 0, 'ready', true, 's0-m90'),
+];
+$current['seats'][1]['zones']['field'] = [$instance('s1-u1', 'corpo-security', 1)];
+$advance('verb-lose-power-current', $resolving($current, $effect(1, $rogueThere, 1), 'effects.0', [
+    $binding('effects.0.actor', ['s1-u1']),
+]));
+
+/*
+ * Review 3.22, section 2.3 — un Gear joué par effet qui saute une ligne héritée : « Reveal the top card of your
+ * deck. You may play it for free » (judy-a-lvarez-nothing-to-doubt L0, effects.1, le « may » appliqué) sur
+ * zhuo-maine-s-answer, dont la ligne héritée `[CHROME 2]` est `unparsed`. Le PHP SERT le jeu et rapporte
+ * `skipped` du genre `equip` (`PlayACard::skipped()`, lu par `enter()` sur les deux chemins) ; le chemin de la
+ * main Rust refuse le même Gear (refus de trop livré en 3.8, hors de cette fiche). Ce cas prouve le canal
+ * `skipped` du chemin effet.
+ */
+$judyZhuo = $source('s0-m90', 'judy-a-lvarez-nothing-to-doubt');
+$zhuo = $blank($main);
+$zhuo['seats'][0]['zones']['field'] = [
+    $instance('s0-m90', 'judy-a-lvarez-nothing-to-doubt', 0),
+    $instance('s0-u1', 'corpo-security', 0),
+];
+$zhuo['seats'][0]['zones']['deck'] = array_merge(
+    [$hidden('s0-g1', 'zhuo-maine-s-answer', 0)],
+    $zhuo['seats'][0]['zones']['deck'],
+);
+$advance('verb-play-gear-skipped-equip', $resolving($zhuo, $effect(1, $judyZhuo), 'effects.1', [
+    $binding('effects.0.target', ['s0-g1']),
+    $binding('effects.1.modality'),
+    $binding('effects.1.target', ['s0-g1']),
+    $binding('effects.1.holder', ['s0-u1']),
+]));
+
+/*
+ * Review 3.22, section 1 — la dépense des effets « your next Program » qu'un `play` de Program GRATUIT ferait :
+ * « You may play it for free » (judy-a-lvarez-nothing-to-doubt L0, effects.1) sur synapse-burnout, avec l'effet à
+ * durée d'alt-cunningham-soulkiller-architect L0 (« Your next Program this turn plays for -1 €$ … ») en vigueur.
+ * Le PHP dépense cet effet dans `Gestures::played()` AVANT de pendre le texte (`EffectEngine::program()`) — la
+ * divergence latente est fermée par la garde qui refuse ici en nommant la fiche 3.25, dans l'ordre de lecture du
+ * PHP. Ce que le PHP rend (l'effet dépensé, le texte pendu) est épinglé.
+ */
+$judyNext = $source('s0-m90', 'judy-a-lvarez-nothing-to-doubt');
+$nextProgram = $blank($main);
+$nextProgram['seats'][0]['zones']['field'] = [$instance('s0-m90', 'judy-a-lvarez-nothing-to-doubt', 0)];
+$nextProgram['seats'][0]['zones']['legends'] = [$instance('s0-l2', 'alt-cunningham-soulkiller-architect', 0, 'spent')];
+$nextProgram['seats'][0]['zones']['deck'] = array_merge(
+    [$hidden('s0-p1', 'synapse-burnout', 0)],
+    $nextProgram['seats'][0]['zones']['deck'],
+);
+$nextProgram['effects']['lasting'] = [[
+    'source' => ['id' => 's0-l2', 'card' => 'alt-cunningham-soulkiller-architect', 'owner' => 0, 'seat' => 0, 'zone' => 'legends', 'faceUp' => true, 'power' => null],
+    'controller' => 0, 'line' => 0, 'at' => 'effects.0', 'cards' => [], 'amount' => -1,
+    'duration' => 'this_turn', 'while' => null, 'turn' => 3,
+]];
+$advance('verb-play-program-next-program', $resolving($nextProgram, $effect(1, $judyNext), 'effects.1', [
+    $binding('effects.0.target', ['s0-p1']),
+    $binding('effects.1.modality'),
+    $binding('effects.1.target', ['s0-p1']),
 ]));
 
 echo json_encode($out, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), "\n";

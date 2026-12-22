@@ -19,7 +19,7 @@
 //! | `play_rules` | `Request\Turn\PlayRules::refusal()` pour une carte de la main, et le coût (`ProgramCost::of()`) quand rien ne le change | 3.7 : `play_unit` ; 3.8, 3.9 : Gear, Program |
 //! | `play` | `Turn\PlayACard::fromHand()`, `enter()` : la carte payée, révélée, posée par son type | 3.7 : une Unit ; 3.8 : un Gear ; 3.9 : un Program |
 //! | `gear` | `PlayRules::holders()`, `holder()`, `PlayACard::equip()` : le porteur d'un Gear, son équipement | 3.8 |
-//! | `program` | `Turn\PlayACard::enter()` d'un Program : son texte ([`program::text`], le point d'entrée des effets), sinon le trash | 3.9 ; 3.18 : le texte |
+//! | `program` | `Turn\PlayACard::enter()` d'un Program : son texte ([`program::text`], le point d'entrée des effets), sinon le trash | 3.9 ; 3.21 : le texte (proposition de la review 3.22) |
 //! | `call_rules` | `Request\Turn\CallRules::refusal()` : `call_legend`, ses refus, jugé sans l'offre entière ; le coût (`callCost`) quand rien ne le change | 3.10 |
 //! | `call` | `Turn\CallALegend::consequence()` : le coût payé, la Legend retournée face visible, `calledThisTurn` (11.14) | 3.10 |
 //! | `play_rules` (aussi) | `Request\Turn\PlayRules::legend()` : `play_legend`, ses refus, jugé sans l'offre entière | 3.11 |
@@ -57,7 +57,7 @@
 //!
 //! **La réponse `play_program` à la fiche 3.9** : jugée par `PlayRules::refusal()` sans l'offre entière, chacun de ses
 //! refus servi ; acceptée, payée par [`crate::pay::spend`] puis rendue « non portée » à [son texte](self::program) —
-//! chaque Program du corpus pose ses effets en attente (fiche 3.18) —, et un coût qu'un effet change aussi (3.25).
+//! chaque Program du corpus pose ses effets en attente (fiche 3.21, proposition de la review 3.22) —, et un coût qu'un effet change aussi (3.25).
 //!
 //! **La réponse `call_legend` à la fiche 3.10** : jugée par `CallRules::refusal()` sans l'offre entière
 //! ([`call_rules`](self::call_rules)), payée par [`crate::pay::spend`], la Legend retournée face visible

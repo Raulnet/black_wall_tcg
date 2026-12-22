@@ -10,10 +10,10 @@
 //!    un effet en attente du siège, sa source la carte hors de toute zone (`seat`, `zone` nuls, face visible) ; la
 //!    carte n'est alors **nulle part** (ni main, ni trash : elle est tenue par ses effets, `Held`), et la demande
 //!    `main_phase` est FERMÉE (`withRequest(null)`) jusqu'à ce que la file soit vidée. C'est le point d'entrée où les
-//!    fiches d'effets se branchent ; aujourd'hui il rend « non porté » (fiche 3.18) dès que la carte a une ligne
-//!    `program_effect` exécutée, ce que fait **chaque Program du corpus** (34 sur 34, toutes exécutées par le
-//!    registre `resources/engine-coverage/cyberpunk_tcg.json`). Le PHP fait encore entendre `play` et `spent` sur cet
-//!    état puis ferme la demande : la suite de la fiche 3.18.
+//!    fiches d'effets se branchent ; aujourd'hui il rend « non porté » (fiche 3.21, proposition de la review 3.22)
+//!    dès que la carte a une ligne `program_effect` exécutée, ce que fait **chaque Program du corpus** (34 sur 34,
+//!    toutes exécutées par le registre `resources/engine-coverage/cyberpunk_tcg.json`). Le PHP fait encore entendre
+//!    `play` et `spent` sur cet état puis ferme la demande : la suite de la fiche 3.21.
 //! 3. Sinon (aucune ligne mise en attente) : la carte au SOMMET du trash (index 0, 5.9.4), puis ce que l'entrée
 //!    déclenche (fiche 3.29) — `reach()` reçoit une liste VIDE (un Program n'a pas de `{Play}`, 4.14), l'évènement
 //!    `play` entendu (`Triggering::heard()`), chaque Legend payeuse dépensée (`Triggering::spent()`), et le texte
@@ -48,10 +48,11 @@ pub(super) fn enter(
     let mut paid_state = state.clone();
     paid_state.seats[index(seat)] = owner;
     // `$text = $this->effects?->program($state->withSeat($owner), $revealed, $seat)` puis `null !== $text &&
-    // $text->count > 0` : des effets en attente, la carte tenue par eux — la suite est la fiche 3.18.
+    // $text->count > 0` : des effets en attente, la carte tenue par eux — la suite est la fiche 3.21
+    // (proposition de la review 3.22, rattacher le texte d'un Program joué à la 3.21).
     if pended(book, &revealed.card)? > 0 {
         return Err(NotPorted::new(format!(
-            "la suite du texte en attente de `{}` (fiche 3.18)",
+            "la suite du texte en attente de `{}` (fiche 3.21)",
             revealed.card
         )));
     }

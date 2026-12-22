@@ -11,8 +11,8 @@
 //! | `ready` sous une interdiction lue autrement que par un effet à durée qui nomme ses cartes | `Restrictions::forbids('ready', …)` (`OrientHandler::turnable`) | 3.27 |
 //! | une défaite rencontrant un remplacement, nouveau ou décidé | `Replaced::of()` puis `Replacements::pass()` (`DefeatHandler`) | 3.26 |
 //! | une power lue sous un lecteur persistant ou un combat retenu | `CurrentPower::of()` (`DefeatHandler`, `PowerHandler`) | 3.25, 3.26 |
-//! | un coût changé ou une marque « your first … each turn » à écrire | `EffectEngine::costs()`, `Gestures::played()` (`PlayACard::byEffect()` puis `enter()`) | 3.25 |
-//! | le texte d'un Program joué | `EffectEngine::program()` (`PlayACard::enter()`) | voir la fiche, doute rapporté |
+//! | un coût changé, une marque « your first … each turn » à écrire ou la dépense des effets « your next Program » du siège | `EffectEngine::costs()`, `Gestures::played()` puis `Gestures::next()` (`PlayACard::byEffect()` puis `enter()`) | 3.25 |
+//! | le texte d'un Program joué | `EffectEngine::program()` (`PlayACard::enter()`) | 3.21 (proposition de la review 3.22) |
 //!
 //! Le recensement des cartes qui imprimeraient ces lectures est tenu égal à l'export suivi par les tests
 //! de ce module, sur le patron de `turn/heard.rs`.
@@ -383,7 +383,12 @@ fn power_amount(context: &Resolving, node: &Node, at: &str) -> Result<Option<i64
             }
             Ok(None)
         }
-        _ => Ok(None),
+        // Le PHP tomberait dans la branche coût (`Designated::referredBy`) pour toute autre propriété :
+        // aucune carte du corpus n'en porte une sur un `gain_power`/`lose_power` — garde défensive.
+        _ => Err(NotPorted::new(
+            "le montant `equalTo` d'une propriété autre que valeur, power ou coût (garde défensive, aucune fiche)"
+                .to_owned(),
+        )),
     }
 }
 
@@ -810,35 +815,36 @@ fn enter(
     // `Gestures::played()` (E8/2.23.4) : la marque d'une ligne « your first … each turn » — fiche 3.25.
     gestures_played_guard(state, seat, &card.card, printed)?;
     if kind == ActionKind::PlayProgram {
+        // `Gestures::played()` dépense aussi, pour un Program, les effets « your next Program » du siège
+        // (`Gestures::next()` : contrôleur du siège, aucune carte nommée, un montant) — lecture que ce port ne
+        // fait pas (fiche 3.25), dans l'ordre du PHP : les marques ci-dessus, puis cette dépense, puis le texte.
+        // Prudent : tout effet à durée de cette forme rend « non porté », que sa ligne soit ou non « your next
+        // Program » (le même prudent que `play_rules::cost()`).
+        if let Some(next) = state
+            .effects
+            .lasting
+            .iter()
+            .find(|lasting| lasting.controller == seat && lasting.cards.is_empty() && lasting.amount.is_some())
+        {
+            return Err(NotPorted::new(format!(
+                "la dépense de l'effet « your next Program » de `{}` que `Gestures::played()` ferait (`Gestures::next()`, fiche 3.25)",
+                next.source.card
+            )));
+        }
         // `EffectEngine::program()` : chaque ligne `program_effect` exécutée devient un effet en attente,
-        // la carte tenue par eux — ce que ce port ne sert pas (voir la fiche, doute rapporté).
+        // la carte tenue par eux — ce que ce port ne sert pas (fiche 3.21, proposition de la review 3.22).
         if program::pended(book, &revealed.card)? > 0 {
             return Err(NotPorted::new(format!(
-                "le texte en attente de `{}` joué par un effet (`EffectEngine::program()`, attribution rapportée dans la fiche 3.22)",
+                "le texte en attente de `{}` joué par un effet (`EffectEngine::program()`, fiche 3.21)",
                 revealed.card
             )));
         }
-        // Aucune ligne en attente : la carte au sommet du trash, puis ce que l'entrée déclenche.
-        owner.zones.trash.insert(0, revealed.clone());
-        let mut after = state.clone();
-        after.seats[seat as usize] = owner;
-        let reached = triggering.reach(&after, SkippedGenre::Play, &[], None, &BTreeMap::new())?;
-        let played_seen = Seen::of(&reached.state, &id)?.unwrap_or_else(|| Seen {
-            id: id.clone(),
-            card: revealed.card.clone(),
-            seat,
-            equipped: false,
-            face_up: revealed.face_up,
-            zone: Some(ZoneKind::Field),
-        });
-        let reached = play::events(triggering, reached, seat, played_seen, &paid)?;
-        let mut skipped = reached.skipped.clone();
-        skipped.extend(play::skipped_of(&revealed, printed, book)?);
-        return Ok(play::Played {
-            state: reached.closed(),
-            paid,
-            skipped,
-        });
+        // Aucune ligne ne pend : les 34 Programs du corpus en exécutent tous au moins une (coverage.json) —
+        // branche atteinte par aucune occurrence du harnais ni aucun cas de vecteur, non servie.
+        return Err(NotPorted::new(format!(
+            "un Program joué par un effet dont aucune ligne ne pend (`{}`) : la suite de `PlayACard::enter()` n'est atteinte par aucun Program du corpus (garde défensive, aucune fiche)",
+            revealed.card
+        )));
     }
     match kind {
         ActionKind::PlayGear => {
@@ -954,18 +960,20 @@ struct FirstReaders {
     lines: Vec<(String, i64, String, Vec<String>)>,
 }
 
-static FIRST_READERS: LazyLock<FirstReaders> = LazyLock::new(|| first_readers(TRACKED));
+static FIRST_READERS: LazyLock<Result<FirstReaders, String>> = LazyLock::new(|| first_readers(TRACKED));
 
-fn first_readers(json: &str) -> FirstReaders {
+fn first_readers(json: &str) -> Result<FirstReaders, String> {
     let mut found = FirstReaders { lines: Vec::new() };
-    let document: Value = serde_json::from_str(json).unwrap_or(Value::Null);
+    // Un export illisible ne désarme pas la garde en silence : « non porté » (review 3.22, nits).
+    let document: Value =
+        serde_json::from_str(json).map_err(|error| format!("l'export suivi des cartes ne se lit pas ({error})"))?;
     for card in document["cards"].as_array().into_iter().flatten() {
         let Some(slug) = card["printed"]["slug"].as_str() else {
             continue;
         };
         for line in card["ast"]["lines"].as_array().into_iter().flatten() {
             if line["genre"] != "persistent"
-                || !coverage::executed(slug, line["index"].as_i64().unwrap_or(-1)).unwrap_or(false)
+                || !coverage::executed(slug, line["index"].as_i64().unwrap_or(-1)).map_err(|error| error.what)?
             {
                 continue;
             }
@@ -993,7 +1001,7 @@ fn first_readers(json: &str) -> FirstReaders {
             }
         }
     }
-    found
+    Ok(found)
 }
 
 /// `Gestures::first()` : les clefs du nœud bornées à celles lues, `frequency: each_turn`, un `costChange`
@@ -1040,7 +1048,10 @@ fn gestures_played_guard(
     slug: &str,
     printed: &crate::cards::Characteristics,
 ) -> Result<(), NotPorted> {
-    let readers = &*FIRST_READERS;
+    let readers = match &*FIRST_READERS {
+        Ok(readers) => readers,
+        Err(message) => return Err(NotPorted::new(message.clone())),
+    };
     if readers.lines.is_empty() {
         return Ok(());
     }
@@ -1085,7 +1096,7 @@ mod tests {
 
     #[test]
     fn une_seule_carte_du_corpus_imprime_une_ligne_your_first_each_turn() {
-        let readers = &*FIRST_READERS;
+        let readers = FIRST_READERS.as_ref().expect("l'export suivi des cartes se lit");
         let names: Vec<&str> = readers.lines.iter().map(|(slug, _, _, _)| slug.as_str()).collect();
         assert_eq!(names, ["viktor-vektor-drop-your-illusions"]);
         let (_, _, kind, tags) = &readers.lines[0];
@@ -1097,7 +1108,7 @@ mod tests {
     fn la_forme_first_du_recensement_est_celle_de_gestures() {
         // Le nœud de viktor-vektor-drop-your-illusions L0 passe `Gestures::first()`.
         let document: serde_json::Value =
-            serde_json::from_str(crate::cards::TRACKED).unwrap_or(serde_json::Value::Null);
+            serde_json::from_str(crate::cards::TRACKED).expect("l'export suivi des cartes se lit");
         let mut found = 0;
         for card in document["cards"].as_array().into_iter().flatten() {
             if card["printed"]["slug"] != "viktor-vektor-drop-your-illusions" {

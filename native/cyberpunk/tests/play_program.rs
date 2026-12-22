@@ -2,8 +2,8 @@
 //! `answer`, contre le vecteur que le moteur PHP a rendu (`tests/turn/play-program-vector.json`, écrit par
 //! `tests/turn/play-program-vector.php`) — chaque refus (`422`, sa règle et son message, dans l'ordre de `PlayRules`),
 //! et chaque réponse que ce port ne sert pas (`501`, la fiche nommée par l'arbitre) : un Program accepté, dont le PHP
-//! met le texte en attente et ferme la demande (fiche 3.18), et un coût qu'un effet change (fiche 3.25), que le PHP
-//! l'accepte ou le refuse.
+//! met le texte en attente et ferme la demande (fiche 3.21 — proposition de la review 3.22), et un coût qu'un effet
+//! change (fiche 3.25), que le PHP l'accepte ou le refuse.
 
 use engine_core::{EngineRequest, GameEngine, GameRoute, Outcome, Refusal};
 use engine_cyberpunk::CyberpunkEngine;
@@ -81,7 +81,7 @@ fn les_refus_sont_ceux_du_php_et_un_program_joue_attend_les_effets() {
 #[test]
 fn le_php_met_le_texte_du_program_en_attente_et_ferme_la_demande() {
     // Ce que le PHP rend pour Synapse Burnout payé d'une Eddie : la carte n'est ni en main ni au trash, son texte est
-    // un effet en attente dont la source n'est dans aucune zone, la demande est fermée — la fiche 3.18.
+    // un effet en attente dont la source n'est dans aucune zone, la demande est fermée — la fiche 3.21.
     let vector = vector();
     let played = &vector["main"]["answers"][8];
     assert_eq!(played["action"], "play_program:s0-m34");
