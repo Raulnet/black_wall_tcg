@@ -142,7 +142,8 @@ de la mise en place à la victoire.
   remplacements nouveaux ou en attente servis depuis la 3.26, lecteurs persistants et `StealsFewer` lus depuis la
   3.25, les restrictions de vol lues depuis la 3.27, ligne persistante comprise), `pass_turn` et son obligation d'attaquer,
   `lose_lag`, `reset_turn_actions`, `begin_overtime`, `begin_turn`, servis par l'arbitre
-  (`native/cyberpunk/src/referee/`, `native/cyberpunk/src/turn/`), chaque autre état restant `501` — les fiches
+  (`native/cyberpunk/src/referee/`, `native/cyberpunk/src/turn/`), les états que le PHP sert tous servis depuis la
+  [4.1](../../../docs/tasks/cyberpunk/E11-moteur-rust/4.1-le-moteur-cyberpunk-servi-par-les-routes-de-jeu.md#livree) — les fiches
   [3.4](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.4-le-roll-in.md#livree),
   [3.5](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.5-passer-le-tour.md#livree),
   [3.6](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.6-vendre-une-carte.md#livree),
@@ -286,7 +287,20 @@ de la mise en place à la victoire.
   imprimé, la carte dépensée, les déclencheurs `spend` entendus, l'effet ouvert aussitôt, la carte lue par son
   contrôleur (zone contrôlée, jamais le propriétaire) —, prouvés par le harnais (392 activations comparées, 0 écart)
   et son vecteur déclaré (28 cas, dont le cas contrôleur/propriétaire discriminant) ;
-  les restrictions que la lecture des candidats rencontre sont lues depuis la 3.27, ligne persistante comprise.
+  les restrictions que la lecture des candidats rencontre sont lues depuis la 3.27, ligne persistante comprise ;
+  le moteur est servi par les routes de jeu depuis la
+  [4.1](../../../docs/tasks/cyberpunk/E11-moteur-rust/4.1-le-moteur-cyberpunk-servi-par-les-routes-de-jeu.md#livree) :
+  l'offre entière de la demande `main_phase` (`TurnOffer::offer()` en `native/cyberpunk/src/turn/main_phase_offer.rs`,
+  les candidats des sept règles jugés par le refus de chacune, triés par identifiant), l'état au repos (`advance`
+  rend `{"step":null,"skipped":[],"state":…}`, `legal-actions` `{"offer":null}`) et `answer` sans demande (le
+  refus `nothing_asked`, règle `7.4` au tour 0, `8.1` ensuite), une garde où le PHP lève sur le même état rendue
+  `400 bad_request` avec son message (`Unserved::Raised`, famille « paths » prouvée par les cas d'erreur du
+  vecteur `restrictions`) — prouvés par le harnais (registre re-mesuré : `legal-actions` 12 421/12 421 dont les
+  5 742 `main_phase` (5 694 autrefois refusées), famille `rest` 12 436 comparées, 0 écart) et les vecteurs (20 offres
+  `main_phase` du vecteur `activate`, 68 offres ajoutées aux vecteurs de tour, le vecteur `main-phase` de 14 cas
+  sur cartes réelles avec contre-cas) ; ne restent « non migrées » que `play` (fiche 4.2) et `verb:cost`
+  (jamais une instruction résolue, soumis à Raulnet), les autres gardes gardant leur refus (formes non lues ou
+  sans carte du corpus, invariants de typage sans équivalent PHP — listés dans la fiche 4.1).
 - **Le moteur lit un deck sans base** : le port du corpus imprimé servi par `Cards/cards.json`, une liste lue en trois
   Legends et un main deck tenus à 7.3, et l'état d'origine d'une partie — [le deck d'une
   partie](document/engine/README.md#le-deck).
