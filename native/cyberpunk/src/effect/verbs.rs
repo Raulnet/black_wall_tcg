@@ -836,7 +836,7 @@ fn enter(
         // le même chemin que la main ([`program::held_path`]).
         let mut paid_state = state.clone();
         paid_state.seats[seat as usize] = owner;
-        if let Some(played) = program::held_path(&paid_state, seat, &revealed, printed, &paid, book)? {
+        if let Some(played) = program::held_path(&paid_state, seat, &revealed, &paid, book)? {
             return Ok(played);
         }
         // Aucune ligne ne pend : les 34 Programs du corpus en exécutent tous au moins une (coverage.json) —

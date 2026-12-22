@@ -5,8 +5,9 @@
 //! réponse acceptée (`200` : le fait, `paid`, `skipped`, l'état) ; puis ce que ce port reconnaît sans l'exécuter et
 //! rend `501`, la fiche nommée par l'arbitre : une ligne persistante non lue (3.25), ce qu'un blocage ferait
 //! entendre (3.29). Le texte d'un Program joué en réaction est servi depuis la 3.21 (proposition de la review
-//! 3.22) et comparé à l'octet ; `react_activate` est jugée depuis la 3.28, son contrôle de validité lisant les
-//! cibles depuis la 3.20.
+//! 3.22) et comparé à l'octet, sa suite aussi — chaque pas de la résolution jusqu'à la reprise de la React Step
+//! (review 3.21, point 5, le cas `program-suite` du vecteur) ; `react_activate` est jugée depuis la 3.28, son
+//! contrôle de validité lisant les cibles depuis la 3.20.
 
 use engine_core::{EngineRequest, GameEngine, GameRoute, Outcome, Refusal};
 use engine_cyberpunk::CyberpunkEngine;
@@ -91,6 +92,11 @@ fn les_offres_et_les_reponses_sont_celles_du_php() {
     let vector = vector();
     let (mut offers, mut offers_not_ported, mut refused, mut served, mut not_ported) = (0, 0, 0, 0, 0);
     for (name, case) in vector.as_object().unwrap() {
+        // `program-suite` a une forme à part (une réponse acceptée puis les pas chaînés) : elle est relue par
+        // le test dédié `la_suite_d_un_program_joue_en_reaction_est_celle_du_php`.
+        if !case["answers"].is_array() {
+            continue;
+        }
         let payload: Value = serde_json::from_str(case["state"].as_str().unwrap()).unwrap();
         if let Some(fiche) = case["offerNotPorted"].as_str() {
             let outcome = offer(&payload);
@@ -237,4 +243,66 @@ fn ce_que_la_react_step_ne_port_pas_est_nomme() {
         text(offer(&goro)),
         vector()["quick-activated"]["offer"].as_str().unwrap()
     );
+}
+
+/// La suite d'un Program {Quick} joué en réaction (review 3.21, point 5) : la réponse `react_play_program:s1-m96`
+/// acceptée sur l'état `main`, puis chaque pas de la résolution de son texte jusqu'à la reprise de la React Step —
+/// comparés à l'octet au rendu du PHP (le cas `program-suite` du vecteur, une forme à part).
+#[test]
+fn la_suite_d_un_program_joue_en_reaction_est_celle_du_php() {
+    let vector = vector();
+    let suite = &vector["program-suite"];
+    let mut payload: Value = serde_json::from_str(suite["state"].as_str().unwrap()).unwrap();
+    // La réponse acceptée : le texte du Program pend (source hors de toute zone), la demande se ferme.
+    let served = text(answer(
+        &payload,
+        suite["answer"]["seat"].as_i64().unwrap(),
+        suite["answer"]["action"].as_str().unwrap(),
+    ));
+    assert_eq!(
+        served,
+        suite["answer"]["result"].as_str().unwrap(),
+        "la réponse acceptée"
+    );
+    let answered: Value = serde_json::from_str(&served).unwrap();
+    payload = answered["state"]["payload"].clone();
+
+    // Chaque pas chaîné : l'état d'entrée est le résultat du pas précédent, comme dans la boucle du PHP.
+    let advances = suite["advances"].as_array().unwrap();
+    assert_eq!(advances.len(), 4, "quatre pas jusqu'à la reprise de la React Step");
+    let mut taken = Vec::new();
+    for (index, entry) in advances.iter().enumerate() {
+        let expected_in: Value = serde_json::from_str(entry["state"].as_str().unwrap()).unwrap();
+        assert_eq!(payload, expected_in, "l'état d'entrée du pas {index}");
+        let served = text(advance(&payload));
+        assert_eq!(served, entry["result"].as_str().unwrap(), "le pas {index}");
+        let step: Value = serde_json::from_str(&served).unwrap();
+        payload = step["state"]["payload"].clone();
+        taken.push(step);
+    }
+    let names: Vec<&str> = taken
+        .iter()
+        .map(|step| step["step"]["step"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        names,
+        [
+            "open_effect",
+            "resolve_instruction",
+            "finish_effect",
+            "resume_react_step"
+        ]
+    );
+
+    // Le texte de Detonate (« Defeat a rival Gear with power 2 or less ») n'a aucune cible sur le terrain du
+    // siège 0 : l'instruction est passée `no_choice`, sans demande.
+    assert_eq!(taken[1]["step"]["revealed"]["passed"], json!("no_choice"));
+    // La carte tenue par son effet va au trash (`Held::finished`), puis la demande `react` rouvre au siège 1
+    // (9.11, 9.7) — la React Step reprend.
+    assert_eq!(taken[2]["step"]["revealed"]["program"]["to"], json!("trash"));
+    assert_eq!(payload["seats"][1]["zones"]["trash"][0]["id"], json!("s1-m96"));
+    assert_eq!(payload["seats"][1]["zones"]["trash"][0]["faceUp"], json!(true));
+    assert_eq!(payload["request"], json!({"seat": 1, "kind": "react"}));
+    // La chaîne s'arrête là, comme le `null` du PHP : la demande ouverte attend une réponse.
+    assert!(not_migrated(&advance(&payload)));
 }

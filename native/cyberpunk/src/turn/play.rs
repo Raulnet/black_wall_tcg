@@ -85,7 +85,7 @@ pub(crate) fn consequence(state: &GameState, fact: &Fact) -> Result<Played, NotP
     let mut revealed = card;
     revealed.face_up = true;
     if printed.card_type == CardType::Program {
-        return super::program::enter(state, owner, seat, revealed, &printed, paid);
+        return super::program::enter(state, owner, seat, revealed, paid);
     }
     if printed.card_type == CardType::Gear {
         let holder = fact

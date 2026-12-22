@@ -6,17 +6,18 @@
 //! déplacement commun. Chaque gestionnaire reproduit sa lecture du PHP, messages compris ; ce qu'il
 //! lirait et que le Rust ne porte pas encore rend `NotPorted` en nommant la fiche qui le portera.
 //!
-//! **Ce que ces verbes lisent et qui reste « non porté »**, chaque garde nommant sa fiche :
+//! **Les gardes sont amont, pas dans ce module** (review 3.21) : aucun de ces gestionnaires PHP ne lit
+//! `Restrictions`, `Gestures`, `Replaced` ni `Replacements` au niveau du verbe. Les gardes qui précèdent
+//! [`resolve`] sont celles de l'exécuteur ([`super::executor`]) : la garde de genre en tête de `next()` écarte
+//! une ligne de remplacement (3.26), et `restriction_applies` écarte une instruction que la modalité confie à
+//! `RestrictionHandler` (3.24). Les refus de ce module sont défensifs : une forme que le registre des verdicts
+//! a déjà écartée à la pendaison, le message du PHP à l'appui.
 //!
-//! | Garde | Ce que le PHP lirait | Fiche |
-//! |---|---|---|
-//! | un déplacement rencontrant un remplacement | `Replaced::of()` puis `Replacements::pass()` (10.25) | 3.26 |
-//! | une interdiction, une permission ou une obligation à durée sur le verbe | `Restrictions::forbids()` lu là où le verbe se fait | 3.27 |
-//! | un coût changé ou une marque « your first … each turn » qu'un déplacement écrirait | `Gestures::played()` | 3.25 |
-//!
-//! Le hasard du mélange du bas de deck (11.15.1.3) est celui que l'arbitre a composé Une fois et
-//! threadé jusqu'ici (`Resolving::$chance` du PHP) ; une partie déclarée y lit l'ordre de sa
-//! déclaration, comme la mise en place.
+//! Le hasard du mélange du bas de deck (11.15.1.3) est celui que l'arbitre a composé une fois et threadé
+//! jusqu'ici (`Resolving::$chance` du PHP). Une partie déclarée n'y déclare aucun rang en cours de tour :
+//! `declared_draws` rend une liste vide au tour 1 ou plus, comme `DeclaredSetupDraws::at()` qui ne lit alors
+//! que les jets du tour — le mélange y est refusé des deux côtés, et aucun cas de vecteur ne peut le produire
+//! (le PHP le refuse avant de rendre quoi que ce soit).
 
 use crate::cards::CardBook;
 use crate::cards::ast::{
@@ -199,7 +200,9 @@ fn bottom(state: &GameState, taken: Vec<CardInstance>, chance: Option<&Chance>) 
                 seed: state.seed,
                 rank: u64::try_from(state.random_draws).unwrap_or_default(),
             };
-            // Une partie déclarée lit l'ordre de ses cartes dans sa déclaration, comme la mise en place.
+            // Une partie déclarée en cours de tour n'y déclare aucun rang : `declared_draws` rend une liste
+            // vide au tour 1 ou plus (`DeclaredSetupDraws::at()` ne lit alors que les jets), si bien que le
+            // mélange y est refusé des deux côtés.
             let shuffled = chance
                 .shuffle_identified(draw, &own, |card| card.id.as_str())
                 .map_err(|error| NotPorted::new(format!("le mélange du bas de deck ({error})")))?;

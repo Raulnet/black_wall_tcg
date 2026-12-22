@@ -501,4 +501,113 @@ $advance('verb-reveal-up-to', $resolving($revealUpTo, $effect(1, $viktor, 0), 'e
     $binding('effects.1.target', ['s0-g1', 's0-g2']),
 ]));
 
+/*
+ * La liaison `amount` d'un `draw` — « Draw 2 » (delamain-rideshare-ai L0, effects.0) dont `done` porte la
+ * liaison `effects.0.amount` à 1 : le nombre choisi est lu (`DrawHandler::resolve()`, `$context->bound($at .
+ * '.amount')->amount ?? value`), pas la valeur imprimée — une carte piochée, pas deux. Aucune carte du corpus
+ * n'imprime un `draw` « up to » : la liaison est écrite à la main, comme les liaisons des vecteurs voisins,
+ * que le PHP lit sans la re-valider. Discriminant : ignorer la liaison pioche 2.
+ */
+$delamainBound = $source('s0-m92', 'delamain-rideshare-ai');
+$drawBound = $blank($main);
+$drawBound['seats'][0]['zones']['field'] = [$instance('s0-m92', 'delamain-rideshare-ai', 0)];
+$advance('verb-draw-amount-bound', $resolving($drawBound, $effect(1, $delamainBound), 'effects.0', [
+    $binding('effects.0.amount', [], [], 1),
+]));
+
+/*
+ * La liaison `amount` d'un `trash` — « Trash 3 » (all-is-lost L0, effects.0) dont `done` porte la liaison
+ * `effects.0.amount` à 1 : `TrashHandler::top()` lit le nombre choisi (`$context->bound($at . '.amount')->amount
+ * ?? value`), pas la valeur imprimée — une carte mise au trash, pas trois. Aucune carte du corpus n'imprime un
+ * `trash` « up to » : liaison écrite à la main. Discriminant : ignorer la liaison trash 3.
+ */
+$trashBound = $blank($main);
+$advance('verb-trash-amount-bound', $resolving($trashBound, $effect(3, $allIsLost), 'effects.0', [
+    $binding('effects.0.amount', [], [], 1),
+]));
+
+/*
+ * `draw` « each player » dont le PREMIER siège perd en piochant — « Each player may draw 5 »
+ * (shattered-memories L0, effects.1), les deux sièges acceptent (liaisons vides à `.modality.by.0` et `.by.1`),
+ * le deck du joueur du tour ne tient que 2 cartes : il pioche ces 2 cartes puis perd aussitôt par `empty_deck`
+ * (11.8.2.3), et le rival ne pioche RIEN (`null === $state->result` dans la boucle de `DrawHandler::resolve()`).
+ * Discriminant : retirer le contrôle du résultat fait piocher 5 cartes au rival.
+ */
+$firstLoses = $blank($main);
+$firstLoses['seats'][0]['zones']['deck'] = [
+    $hidden('s0-k1', 'corpo-security', 0),
+    $hidden('s0-k2', 'corpo-security', 0),
+];
+$advance('verb-draw-each-first-loses', $resolving($firstLoses, $effect(4, $held('s0-m94', 'shattered-memories'), 0), 'effects.1', [
+    $binding('effects.1.modality.by.0'),
+    $binding('effects.1.modality.by.1'),
+]));
+
+/*
+ * `Moves::bottom` avec DEUX propriétaires ayant chacun 2 cartes — « Bottom-deck the rest in a random order »
+ * (viktor-vektor-sit-down-and-relax L0, effects.3) : la recherche à `effects.0` a lié 4 cartes, 2 du siège 0
+ * encore dans son deck, 2 du siège 1 encore dans le sien (liaison écrite à la main, que le PHP lit sans
+ * re-valider) ; « the rest » les lit toutes, et `Moves::bottom()` mélange CHAQUE groupe de son propriétaire
+ * (`Moves.php:135-152` : la boucle `foreach ([0, 1] as $owner)`) — deux tirages du hasard, rangs `randomDraws`
+ * 0 puis 1, sièges 0 puis 1, `randomDraws` passant de 0 à 2. Discriminant : ne traiter que le premier
+ * propriétaire perd les cartes du second ; ne pas incrémenter le rang change l'état rendu.
+ */
+$twoOwners = $blank($main);
+$twoOwners['seats'][0]['zones']['legends'] = [$instance('s0-l1', 'viktor-vektor-sit-down-and-relax', 0)];
+$twoOwners['seats'][0]['zones']['deck'] = array_merge(
+    [$hidden('s0-k1', 'corpo-security', 0), $hidden('s0-k2', 'corpo-security', 0)],
+    $twoOwners['seats'][0]['zones']['deck'],
+);
+$twoOwners['seats'][1]['zones']['deck'] = array_merge(
+    [$hidden('s1-k1', 'corpo-security', 1), $hidden('s1-k2', 'corpo-security', 1)],
+    $twoOwners['seats'][1]['zones']['deck'],
+);
+$advance('verb-bottom-deck-two-owners', $resolving($twoOwners, $effect(5, $viktor, 0), 'effects.3', [
+    $binding('effects.0', ['s0-k1', 's0-k2', 's1-k1', 's1-k2']),
+]));
+
+/*
+ * `Held::finished` dont un effet à durée NOMME le Program tenu sans être la forme `after` — le dernier effet
+ * du Programme tenu `s0-p1` finit, et l'effet à durée de memory-relapse (sa ligne 0, son `effects.1`, une
+ * instruction `ready`) le nomme sans être « Bottom-deck it after you play it » : `Held::afterPlayed()` rend
+ * null et le PHP envoie la carte au trash de son propriétaire (`Held.php:54-94` : le trash est inconditionnel
+ * quand aucun `afterPlay` ne la nomme), l'effet à durée n'étant PAS consommé. Aucune carte du corpus ne
+ * produit cette configuration (les effets à durée qui nomment une carte sont les restrictions sur des Units et
+ * le `after` lui-même) : l'état est écrit à la main, comme les liaisons des vecteurs voisins. Discriminant :
+ * consommer l'effet à durée ou envoyer la carte sous le deck change le pas rendu.
+ */
+$finishNamed = $blank($main);
+$finishNamed['effects']['lasting'] = [[
+    'source' => ['id' => 's0-m93', 'card' => 'memory-relapse', 'owner' => 0, 'seat' => null, 'zone' => null, 'faceUp' => true, 'power' => null],
+    'controller' => 0, 'line' => 0, 'at' => 'effects.1', 'cards' => ['s0-p1'], 'amount' => null,
+    'duration' => 'until_your_next_turn', 'while' => null, 'turn' => 3,
+]];
+$advance('verb-finish-named-not-after', $resolving($finishNamed, $effect(6, $held('s0-p1', 'synapse-burnout'), 0), 'effects.1'));
+
+/*
+ * « Bottom-deck it after you play it » dont la carte liée n'est NI tenue NI au trash — (alt-cunningham-soulkiller-architect
+ * L1, effects.1) : la liaison du `play` nomme une carte de la main ; ni tenue ni au trash, rien ne se passe
+ * (`BottomDeckHandler::after()` : le contrôle `ZoneKind::Trash === $card`). Discriminant : élargir le
+ * contrôle à toute zone déplacé la carte de la main sous le deck.
+ */
+$afterHand = $blank($main);
+$afterHand['seats'][0]['zones']['legends'] = [$instance('s0-l1', 'alt-cunningham-soulkiller-architect', 0)];
+$afterHand['seats'][0]['zones']['hand'][] = $hidden('s0-c9', 'corpo-security', 0);
+$advance('verb-bottom-deck-after-hand', $resolving($afterHand, $effect(7, $alt, 1), 'effects.1', [
+    $binding('effects.0', ['s0-c9']),
+]));
+
+/*
+ * `move` dont le Gear lié est INTROUVABLE — (panam-palmer-nomad-cavalry L0, effects.0) : la liaison
+ * `effects.0.target` nomme une carte dans aucune zone ; `MoveHandler::where()` ne la trouve pas, rien ne se
+ * passe (10.6.1). Discriminant : franchir le garde `else` fait paniker le test.
+ */
+$moveGearNowhere = $blank($main);
+$moveGearNowhere['seats'][0]['zones']['legends'] = [$instance('s0-l1', 'panam-palmer-nomad-cavalry', 0)];
+$moveGearNowhere['seats'][0]['zones']['field'] = [$instance('s0-u1', 'corpo-security', 0)];
+$advance('verb-move-gear-nowhere', $resolving($moveGearNowhere, $effect(8, $panam, 0), 'effects.0', [
+    $binding('effects.0.target', ['s0-x9']),
+    $binding('effects.0.object', ['s0-u1']),
+]));
+
 echo json_encode($out, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), "\n";

@@ -22,7 +22,9 @@
  * « non portée » par le Rust, la fiche nommée : `react_activate` jugée depuis la 3.28 (ses refus servis, le
  * contrôle de validité lisant les cibles depuis la 3.20), une ligne persistante non lue (3.25), ce qu'un
  * blocage ferait entendre (3.29). Le texte d'un Program accepté (3.21 — proposition de la review 3.22) est
- * servi depuis la 3.21 : sa réponse est comparée à l'octet. Aucun fichier de `Game/` n'est modifié.
+ * servi depuis la 3.21 : sa réponse est comparée à l'octet, et le cas `program-suite` (une forme à part, ignorée
+ * par la boucle des cas) en rend la suite — chaque pas de la résolution jusqu'à la reprise de la React Step
+ * (review 3.21, point 5). Aucun fichier de `Game/` n'est modifié.
  */
 
 declare(strict_types=1);
@@ -176,6 +178,35 @@ foreach ($cases as $name => [$payload, $offerNotPorted, $answers]) {
         $case['answers'][] = $entry;
     }
     $out[$name] = $case;
+}
+
+/*
+ * La suite d'un Program {Quick} joué en réaction (review 3.21, point 5) : la réponse `react_play_program:s1-m96`
+ * acceptée sur l'état `main`, puis chaque pas de la résolution de son texte jusqu'à la reprise de la React Step,
+ * rendus par le moteur PHP et relus par `tests/react.rs`. Le texte de Detonate (« Defeat a rival Gear with power 2
+ * or less ») n'a aucune cible sur le terrain du siège 0 : l'instruction est passée `no_choice`, la carte tenue
+ * va au trash (`finish_effect`) et la demande `react` rouvre (`resume_react_step`). Une forme à part, que la
+ * boucle ci-dessus ignore : `state`, la réponse acceptée, puis les pas chaînés (`state` d'entrée, `result`).
+ */
+$referee = static fn (GameState $state): Referee => Referee::for($state, null, $cards, $cards->abilities());
+$suite = GameState::fromArray($main);
+$answer = $referee($suite)->answer($suite, 1, 'react_play_program:s1-m96');
+$out['program-suite'] = [
+    'state' => ParityBodies::json($suite->toArray()),
+    'answer' => [
+        'seat' => 1,
+        'action' => 'react_play_program:s1-m96',
+        'result' => ParityBodies::answered($answer, ParityBodies::json($answer->state->toArray())),
+    ],
+    'advances' => [],
+];
+$suite = $answer->state;
+while (null !== ($step = $referee($suite)->advance($suite))) {
+    $out['program-suite']['advances'][] = [
+        'state' => ParityBodies::json($suite->toArray()),
+        'result' => ParityBodies::stepTaken($step, ParityBodies::json($step->state->toArray())),
+    ];
+    $suite = $step->state;
 }
 
 echo json_encode($out, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), "\n";

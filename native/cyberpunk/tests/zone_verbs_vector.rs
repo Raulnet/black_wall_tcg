@@ -51,13 +51,13 @@ fn les_verbes_de_zone_sont_ceux_du_php() {
             Err(other) => panic!("{name} : {other}"),
         }
     }
-    // Vingt-huit cas écrits à la main, tous servis et comparés à l'octet — dont le verbe `move` entier et son
+    // Trente-cinq cas écrits à la main, tous servis et comparés à l'octet — dont le verbe `move` entier et son
     // corps `equipped` (zéro occurrence au harnais), les trois issues de « Bottom-deck it after you play it » et
     // le résidu du `finish_effect` (`program.to: bottom`), la Legend retirée du jeu, les Gears qui suivent leur
     // porteur, les mélanges du bas de deck, la perte sur deck vide du `draw` et l'absence de perte du `trash`, le
     // « may » refusé d'un « each player », le filtre du `return` chez le contrôleur, les sauts du `move` et
     // l'écart du `move` dont l'Unit gît hors du terrain, les corps `shown` et la destination lue chez le
     // propriétaire.
-    assert_eq!(served, 28);
-    assert_eq!(cases.len(), 28);
+    assert_eq!(served, 35);
+    assert_eq!(cases.len(), 35);
 }
