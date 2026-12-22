@@ -10,8 +10,8 @@
     "requests": {
         "advance": {
             "occurrences": 25636,
-            "compared": 24015,
-            "notMigrated": 1621,
+            "compared": 24854,
+            "notMigrated": 782,
             "gaps": 0
         },
         "legal-actions": {
@@ -34,9 +34,9 @@
         }
     },
     "states": {
-        "migrated": 62,
-        "partial": 15,
-        "not_migrated": 28
+        "migrated": 69,
+        "partial": 17,
+        "not_migrated": 19
     },
     "lines": {
         "setup_step": [
@@ -248,8 +248,8 @@
                 "line": "resolve_instruction",
                 "state": "partial",
                 "occurrences": 3361,
-                "compared": 2324,
-                "notMigrated": 1037,
+                "compared": 3163,
+                "notMigrated": 198,
                 "gaps": 0
             },
             {
@@ -280,18 +280,18 @@
         "verb": [
             {
                 "line": "add",
-                "state": "not_migrated",
+                "state": "migrated",
                 "occurrences": 181,
-                "compared": 0,
-                "notMigrated": 181,
+                "compared": 181,
+                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "adjust",
-                "state": "not_migrated",
+                "state": "partial",
                 "occurrences": 270,
-                "compared": 0,
-                "notMigrated": 270,
+                "compared": 269,
+                "notMigrated": 1,
                 "gaps": 0
             },
             {
@@ -336,10 +336,10 @@
             },
             {
                 "line": "decrease",
-                "state": "not_migrated",
+                "state": "migrated",
                 "occurrences": 91,
-                "compared": 0,
-                "notMigrated": 91,
+                "compared": 91,
+                "notMigrated": 0,
                 "gaps": 0
             },
             {
@@ -408,10 +408,10 @@
             },
             {
                 "line": "increase",
-                "state": "not_migrated",
+                "state": "migrated",
                 "occurrences": 41,
-                "compared": 0,
-                "notMigrated": 41,
+                "compared": 41,
+                "notMigrated": 0,
                 "gaps": 0
             },
             {
@@ -464,10 +464,10 @@
             },
             {
                 "line": "reroll",
-                "state": "not_migrated",
+                "state": "migrated",
                 "occurrences": 68,
-                "compared": 0,
-                "notMigrated": 68,
+                "compared": 68,
+                "notMigrated": 0,
                 "gaps": 0
             },
             {
@@ -496,18 +496,18 @@
             },
             {
                 "line": "sell",
-                "state": "not_migrated",
+                "state": "migrated",
                 "occurrences": 7,
-                "compared": 0,
-                "notMigrated": 7,
+                "compared": 7,
+                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "set",
-                "state": "not_migrated",
+                "state": "migrated",
                 "occurrences": 78,
-                "compared": 0,
-                "notMigrated": 78,
+                "compared": 78,
+                "notMigrated": 0,
                 "gaps": 0
             },
             {
@@ -520,18 +520,18 @@
             },
             {
                 "line": "steal",
-                "state": "not_migrated",
+                "state": "migrated",
                 "occurrences": 12,
-                "compared": 0,
-                "notMigrated": 12,
+                "compared": 12,
+                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "swap",
-                "state": "not_migrated",
+                "state": "partial",
                 "occurrences": 118,
-                "compared": 0,
-                "notMigrated": 118,
+                "compared": 92,
+                "notMigrated": 26,
                 "gaps": 0
             },
             {

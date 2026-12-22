@@ -29,9 +29,7 @@ use crate::cards::ast::{
 use crate::chance::{Chance, Draw, GigRoll};
 use crate::effect::event::seen;
 use crate::referee::{InstructionBody, InstructionMoved, NotPorted, Unserved};
-use crate::state::{
-    CardInstance, EffectDuration, GameEnd, GameResult, GameState, LastingEffect, Readiness, ZoneKind,
-};
+use crate::state::{CardInstance, EffectDuration, GameEnd, GameResult, GameState, LastingEffect, Readiness, ZoneKind};
 
 use super::condition::Resolving;
 use super::verbs::{self, Resolved};

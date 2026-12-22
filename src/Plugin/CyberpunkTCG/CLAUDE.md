@@ -214,7 +214,8 @@ de la mise en place à la victoire.
   trois), `add`, `sell`, `pay` de `Game/Effect/Handler/` en `native/cyberpunk/src/effect/gigs.rs`, avec
   `GigMoves` en `effect/gig_moves.rs` et le `Moves::move` commun (main et Eddies area) de `effect/zone_verbs.rs`, port partagé avec la 3.21, dispatchés
   par l'exécuteur, le hasard de la partie threadé jusqu'au `reroll` et révélés dans l'ordre des clefs du PHP —
-  prouvés par le harnais (2 227/3 361 `resolve_instruction` comparées, 0 écart) et leur vecteur déclaré
+  prouvés par le harnais (3 163/3 361 `resolve_instruction` comparées, 0 écart, registre re-mesuré après le
+  rebase sur la 3.21) et leur vecteur déclaré
   (29 cas, les branches à zéro occurrence au harnais — le `pay` entier, refusé en amont par la garde de genre
   des remplacements — y compris) ; les remplacements déjà décidés d'un `steal` y sont servis, les lectures
   `StealsFewer`, remplacements nouveaux ou en attente et power courante restant « non porté » en nommant leur
