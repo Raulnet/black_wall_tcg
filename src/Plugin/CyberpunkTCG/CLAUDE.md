@@ -192,6 +192,18 @@ de la mise en place à la victoire.
   l'exécuteur (le « Give a friendly Unit these effects » compris) et révélés dans l'ordre des clefs du PHP —
   prouvés par le harnais (1 388/3 361 `resolve_instruction` comparées, 0 écart) et leur vecteur déclaré
   (28 cas, les branches à zéro occurrence au harnais — `equip` et `gain_power` verbes entiers — y compris) ;
+  les verbes de zone sont portés par la
+  [3.21](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.21-les-verbes-de-zone.md#livree) :
+  `draw`, `discard`, `trash`, `bottom_deck`, `return`, `move`, `search`, `look_at`, `reveal` et le déplacement
+  commun `Moves` de `Game/Effect/Handler/` en `native/cyberpunk/src/effect/zone_verbs.rs`, dispatchés par
+  l'exécuteur et révélés dans l'ordre des clefs du PHP (`moved`, `afterPlayed`, `equipped`, `shown`) — une
+  Legend déplacée retirée du jeu, les Gears suivant leur porteur, le bas de deck mélangé au hasard du jeu, le
+  « Bottom-deck it after you play it » et son résidu au `finish_effect` —, et le texte d'un Program joué
+  (`Triggered::played()`, proposition de la review 3.22) en `native/cyberpunk/src/effect/event/triggered.rs` et
+  `native/cyberpunk/src/turn/program.rs`, qui conditionne `play_program`, `react_play_program` et le `play` par
+  effet d'un Program — prouvés par le harnais (2 324/3 361 `resolve_instruction` comparées, 0 écart, les neuf
+  lignes de verbes « migrées » sauf `move` à zéro occurrence) et leur vecteur déclaré (28 cas, le verbe `move`
+  entier et les branches à zéro occurrence au harnais y compris) ;
   l'activation d'un effet est portée par la
   [3.28](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.28-activer-un-effet.md#livree) : `ActivateRules`, `QuickRules`
   (sa branche `react_activate`, le field et le Legends area, ADR 0801, ADR 0810) et `ActivateAnEffect` en
@@ -201,7 +213,7 @@ de la mise en place à la victoire.
   imprimé, la carte dépensée, les déclencheurs `spend` entendus, l'effet ouvert aussitôt, la carte lue par son
   contrôleur (zone contrôlée, jamais le propriétaire) —, prouvés par le harnais (392 activations comparées, 0 écart)
   et son vecteur déclaré (28 cas, dont le cas contrôleur/propriétaire discriminant) ;
-  verbes de zone (3.21), des Gigs et des Eddies (3.23), de choix et de permission (3.24), persistants (3.25),
+  verbes des Gigs et des Eddies (3.23), de choix et de permission (3.24), persistants (3.25),
   remplacements (3.26) ou restrictions (3.27) reste `501`.
 - **Le moteur lit un deck sans base** : le port du corpus imprimé servi par `Cards/cards.json`, une liste lue en trois
   Legends et un main deck tenus à 7.3, et l'état d'origine d'une partie — [le deck d'une
