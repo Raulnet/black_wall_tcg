@@ -127,10 +127,10 @@ de la mise en place à la victoire.
   `attack` déclaré et la React Step ouverte par `open_react_step` (sauf une permission d'attaquer que ce port ne lit pas), la demande `react` offerte entière et
   `react_call_legend`, `block`, `react_play_program`, `react_activate` et `end_react_step` jugés et joués (sauf un attaquant
   « can't be blocked » par une ligne non lue, {Blocker} donné par une ligne non
-  lue, ou le contrôle de validité d'une ligne activée qui lit les cibles — 3.20), `activate` à la Main Phase jugé et joué
+  lue), `activate` à la Main Phase jugé et joué
   (les coûts payés dans l'ordre imprimé, la carte dépensée — le porteur d'un Gear avec elle, ADR 0559 —, les déclencheurs
-  `spend` entendus, l'effet ouvert aussitôt et la demande fermée ; sauf le contrôle de validité qui lit les cibles — 3.20 —,
-  un coût qu'un effet change — 3.25 —, un lecteur persistant de power ou le combat retenu — 3.25, 3.26), le pas `fight` servi (les powers comparées, les perdants — la power décide,
+  `spend` entendus, l'effet ouvert aussitôt et la demande fermée, le contrôle de validité lisant les candidats depuis la
+  3.20 ; sauf un coût qu'un effet change — 3.25 —, un lecteur persistant de power ou le combat retenu — 3.25, 3.26), le pas `fight` servi (les powers comparées, les perdants — la power décide,
   des powers égales font perdre les deux —, chaque perdant vaincu par l'Unit adverse de power positive, ses Gears
   qui le suivent, une Legend vaincue retirée du jeu, la borne `next_time_this_turn` dépensée, l'attaque finie et la
   demande `main_phase` rouverte ; sauf un remplacement en attente ou rencontrant une défaite, un lecteur
@@ -188,10 +188,12 @@ de la mise en place à la victoire.
   harnais et son vecteur déclaré (44 cas) ; l'activation d'un effet est portée par la
   [3.28](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.28-activer-un-effet.md#livree) : `ActivateRules`, `QuickRules`
   (sa branche `react_activate`, le field et le Legends area, ADR 0801, ADR 0810) et `ActivateAnEffect` en
-  `native/cyberpunk/src/turn/activate_rules.rs` et `native/cyberpunk/src/turn/activate.rs` — les refus servis, les coûts
-  payés dans l'ordre imprimé, la carte dépensée, les déclencheurs `spend` entendus, l'effet ouvert aussitôt —, prouvés par
-  le harnais (217 activations comparées, 0 écart) et son vecteur déclaré (27 cas) ; ce qui demande cibles et comptes (3.20),
-  verbes (3.21 à 3.24), persistants (3.25), remplacements (3.26) ou restrictions (3.27) reste `501`.
+  `native/cyberpunk/src/turn/activate_rules.rs` et `native/cyberpunk/src/turn/activate.rs` — les refus servis, le contrôle
+  de validité lisant les candidats depuis la 3.20 (`EffectOffer::possible()` réutilisé), les coûts payés dans l'ordre
+  imprimé, la carte dépensée, les déclencheurs `spend` entendus, l'effet ouvert aussitôt, la carte lue par son
+  contrôleur (zone contrôlée, jamais le propriétaire) —, prouvés par le harnais (392 activations comparées, 0 écart)
+  et son vecteur déclaré (28 cas, dont le cas contrôleur/propriétaire discriminant) ; ce qui demande verbes (3.21 à
+  3.24), persistants (3.25), remplacements (3.26) ou restrictions (3.27) reste `501`.
 - **Le moteur lit un deck sans base** : le port du corpus imprimé servi par `Cards/cards.json`, une liste lue en trois
   Legends et un main deck tenus à 7.3, et l'état d'origine d'une partie — [le deck d'une
   partie](document/engine/README.md#le-deck).
