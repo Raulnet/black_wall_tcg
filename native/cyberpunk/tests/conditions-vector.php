@@ -677,9 +677,19 @@ $holds(
 );
 // Un combat retenu sur la marque de défaite de la source : plus d'attaque dans l'état, un modificateur
 // `while_attacking` de +2 la nomme, la marque de sa défaite garde le combat qu'elle a perdu — `Attack::fought()`
-// le lit, le PHP compte le +2 et la condition est vraie.
+// le lit, le PHP compte le +2 et la condition est vraie. La marque est réaliste (review 3.26) : son `card`
+// est l'identifiant d'INSTANCE du Gear porteur du remplacement (pas son slug), sa ligne est la ligne de
+// remplacement (1), et le Gear comme l'adversaire du combat perdu sont en jeu.
 $retenu = $ctx($swordwise, $swordLine);
-$retenu['seats'][0]['zones']['field'] = [$instance('s0-f6', 'swordwise-huscle')];
+$retenu['seats'][0]['zones']['field'] = [
+    $instance('s0-f6', 'swordwise-huscle'),
+    // Le Gear porteur du remplacement, équipé à la source (owner 0, face visible).
+    ['id' => 's0-g1', 'card' => 'deadman-transmitter', 'owner' => 0, 'faceUp' => true, 'state' => 'ready', 'lag' => false, 'equippedTo' => 's0-f6'],
+];
+// L'adversaire du combat perdu (owner 1).
+$retenu['seats'][1]['zones']['field'] = [
+    ['id' => 's1-u1', 'card' => 'corpo-security', 'owner' => 1, 'faceUp' => true, 'state' => 'ready', 'lag' => false, 'equippedTo' => null],
+];
 $retenu['effects']['lasting'] = [[
     'source' => ['id' => 's0-x1', 'card' => 'memory-relapse', 'owner' => 0, 'seat' => null, 'zone' => null, 'faceUp' => true, 'power' => null],
     'controller' => 0,
@@ -692,13 +702,13 @@ $retenu['effects']['lasting'] = [[
     'turn' => 3,
 ]];
 $retenu['effects']['replaced'] = [[
-    'card' => 'deadman-transmitter',
-    'line' => 0,
+    'card' => 's0-g1',
+    'line' => 1,
     'verb' => 'defeat',
     'cards' => ['s0-f6'],
     'dice' => [],
     'applied' => null,
-    'fight' => ['attacker' => 's0-f6', 'target' => 's0-e1'],
+    'fight' => ['attacker' => 's0-f6', 'target' => 's1-u1'],
 ]];
 $holds('compare-this-power-fight-retenu', $retenu, $swordPower);
 

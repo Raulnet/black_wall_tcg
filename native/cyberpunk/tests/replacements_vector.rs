@@ -18,6 +18,15 @@
 //! les octets. Les réponses épinglent le jugement des offres : `r0` et `r1` gardent des marques
 //! différentes, `r5` hors offre et le mauvais siège sont refusés, le `choose_targets` du `discard` retient
 //! la carte dont le coût égale la valeur du Gig et refuse l'autre.
+//!
+//! Ajoutés par la review : la chaîne DEADMAN jusqu'au bout (`deadman-open` → `deadman-defeat-gear` →
+//! `deadman-finished` appliquée sans « may » → `deadman-resumed`, l'effet suspendu repris et sa défaite
+//! remplacée) ; l'ordre pour une DÉFAITE par l'exécuteur (`deadman-order-asked`) et au premier passage du
+//! combat (`deadman-order-fight`, enveloppé dans le pas `fight`) avec offre, réponses et reprise
+//! (`deadman-order-fight-open` sans `at` → `deadman-order-fight-resumed` toutes marques décidées) ;
+//! l'ouverture du remplacement choisi après `apply_replacement:r1` (`order-chosen-open`) ; et les
+//! désignations non canoniques (`r00`, `r01`, `r2`, nue, deux-points vide, deux désignations) refusées avec
+//! le message exact du PHP.
 
 use engine_core::{EngineRequest, GameEngine, GameRoute, Outcome, Refusal};
 use engine_cyberpunk::CyberpunkEngine;
@@ -85,12 +94,16 @@ fn les_pas_des_remplacements_sont_ceux_du_php() {
         );
         served += 1;
     }
-    // Dix pas servis comparés à l'octet : les deux `ask_replacement_order` que le harnais ne meet jamais
-    // (par l'exécuteur et par le pas de vol), et la chaîne d'un remplacement unique — ouverture, « may »
+    // Vingt et un pas servis comparés à l'octet : les deux `ask_replacement_order` que le harnais ne meet
+    // jamais (par l'exécuteur et par le pas de vol), la chaîne d'un remplacement unique — ouverture, « may »
     // demandé, `choose_targets` du `discard`, `discard` résolu, « the Gig isn't stolen » empêché, fin
-    // appliquée — avec son jumeau refusé (instruction liée passée, fin refusée).
-    assert_eq!(served, 10);
-    assert_eq!(cases.len(), 10);
+    // appliquée — avec son jumeau refusé (instruction liée passée, fin refusée), la chaîne DEADMAN jusqu'au
+    // bout (ouverture, défaite du Gear, fin appliquée sans « may », effet suspendu repris et défaite
+    // remplacée), l'ordre pour une défaite par l'exécuteur et au combat avec sa reprise (ouverture sans
+    // `at`, défaite du Gear, fin appliquée, combat repris toutes marques décidées), et l'ouverture du
+    // remplacement choisi après `apply_replacement:r1`.
+    assert_eq!(served, 21);
+    assert_eq!(cases.len(), 21);
 }
 
 #[test]
@@ -163,12 +176,122 @@ fn les_offres_et_les_reponses_sont_celles_du_php() {
             refused += 1;
         }
     }
-    // Trois offres comparées à l'octet : l'ordre des remplacements (r0, r1 offerts), le « may »
-    // (apply_effect, decline_effect) et le `choose_targets` du `discard` (la carte au coût égal à la
-    // valeur du Gig, `choose_no_target` en dernier) ; cinq réponses acceptées comparées à l'octet et
-    // quatre refusés — r5 hors offre, les deux mauvais sièges, la carte au coût différent.
-    assert_eq!(offers, 3);
-    assert_eq!((answered, refused), (5, 4));
+    // Cinq offres comparées à l'octet : l'ordre des remplacements d'un vol (r0, r1 offerts), le « may »
+    // (apply_effect, decline_effect), le `choose_targets` du `discard` (la carte au coût égal à la valeur
+    // du Gig, `choose_no_target` en dernier), l'ordre pour une défaite par l'exécuteur et celui du combat ;
+    // neuf réponses acceptées comparées à l'octet et onze refusées — r5 et r2 hors offre, les désignations
+    // non canoniques (r00, r01, nue, deux-points vide, deux désignations), les mauvais sièges, la carte au
+    // coût différent.
+    assert_eq!(offers, 5);
+    assert_eq!((answered, refused), (9, 11));
+}
+
+#[test]
+fn la_chaine_deadman_va_jusquau_bout_sans_may() {
+    // Review 3.26, point 2 : le remplacement OBLIGATOIRE du DEADMAN TRANSMITTER résolu jusqu'au bout.
+    let vector = vector();
+    let opened = step_served(&vector["advance"]["deadman-open"]);
+    assert_eq!(opened["step"], json!("open_replacement"));
+    assert_eq!(opened["revealed"]["optional"], json!(false), "sans « may » nulle part");
+    assert_eq!(
+        opened["revealed"]["suspended"],
+        json!(true),
+        "l'effet de la défaite suspendu"
+    );
+    // L'instruction « defeat its DEADMAN TRANSMITTER instead » résout : le Gear part au trash.
+    let gear = step_served(&vector["advance"]["deadman-defeat-gear"]);
+    assert_eq!(gear["step"], json!("resolve_instruction"));
+    assert_eq!(gear["revealed"]["verb"], json!("defeat"));
+    assert_eq!(gear["revealed"]["defeated"][0]["card"], json!("s1-g1"));
+    // `finished()` décide la marque APPLICÉE (effect/replacement.rs ↔ Replacements.php:236).
+    let finished = step_served(&vector["advance"]["deadman-finished"]);
+    assert_eq!(finished["step"], json!("finish_effect"));
+    assert_eq!(finished["revealed"]["replacement"]["applied"], json!(true));
+    // L'effet suspendu reprend : sa défaite est REMPLACÉE, la Unit n'est pas vaincue.
+    let resumed = step_served(&vector["advance"]["deadman-resumed"]);
+    assert_eq!(resumed["step"], json!("resolve_instruction"));
+    assert_eq!(resumed["revealed"]["defeated"], json!([]));
+    assert_eq!(resumed["revealed"]["replaced"][0]["verb"], json!("defeat"));
+}
+
+#[test]
+fn l_ordre_pour_une_defaite_est_demande_par_effet_et_au_combat() {
+    // Review 3.26, point 3 : `order_replacements` pour une DÉFAITE, deux chemins.
+    let vector = vector();
+    // Par l'exécuteur (effect/verbs.rs -> replaced_of) : le pas `ask_replacement_order`.
+    let asked = step_served(&vector["advance"]["deadman-order-asked"]);
+    assert_eq!(asked["step"], json!("ask_replacement_order"));
+    assert_eq!(asked["revealed"]["action"]["verb"], json!("defeat"));
+    assert_eq!(asked["revealed"]["replacements"].as_array().unwrap().len(), 2);
+    // Au premier passage du combat (turn/fight.rs ↔ Turn/Fight.php:56-96) : le pas `fight` ENVELOPPE la
+    // demande — revealed.replacement porte request, les marques gardent le combat perdu dans `fight`.
+    let fight = step_served(&vector["advance"]["deadman-order-fight"]);
+    assert_eq!(fight["step"], json!("fight"));
+    assert_eq!(fight["revealed"]["replacement"]["request"], json!("order_replacements"));
+    // Les marques de l'ÉTAT gardent le combat perdu dans `fight` (1.15) — le revealed ne le montre pas.
+    let taken: Value =
+        serde_json::from_str(&text(advance(&payload(&vector["advance"]["deadman-order-fight"])))).unwrap();
+    assert_eq!(
+        taken["state"]["payload"]["effects"]["replaced"][0]["fight"]["attacker"],
+        json!("s0-m90")
+    );
+    // Après la réponse r0, la reprise du combat ouvre le choisi SANS `at` (rien à suspendre)…
+    let open = step_served(&vector["advance"]["deadman-order-fight-open"]);
+    assert_eq!(open["step"], json!("open_replacement"));
+    assert!(
+        open["revealed"].get("at").is_none(),
+        "pas de `at` sur le chemin du combat"
+    );
+    assert_eq!(open["revealed"]["suspended"], json!(false));
+    assert_eq!(open["revealed"]["card"], json!("s1-g1"));
+    // … puis le combat REPREND toutes marques décidées (Fight::resumed, turn/fight.rs:283) : la défaite
+    // du perdant est remplacée, `defeated` vide.
+    let resumed = step_served(&vector["advance"]["deadman-order-fight-resumed"]);
+    assert_eq!(resumed["step"], json!("fight"));
+    assert_eq!(resumed["revealed"]["defeated"], json!([]));
+    assert_eq!(resumed["revealed"]["replaced"][0]["verb"], json!("defeat"));
+}
+
+#[test]
+fn la_reponse_choisie_ouvre_le_remplacement_choisi() {
+    // Review 3.26, point 4 : après `apply_replacement:r1` sur l'ordre d'un vol, l'ÉTAT garde la marque
+    // choisie (comparé à l'octet dans les_offres_et_les_reponses) et le pas suivant OUVRE ce remplacement.
+    let vector = vector();
+    let opened = step_served(&vector["advance"]["order-chosen-open"]);
+    assert_eq!(opened["step"], json!("open_replacement"));
+    assert_eq!(
+        opened["revealed"]["card"],
+        json!("s1-m91"),
+        "le choisi, pas le premier rencontré"
+    );
+    assert_eq!(opened["revealed"]["suspended"], json!(true));
+}
+
+#[test]
+fn les_designations_non_canoniques_sont_refusees_au_message_du_php() {
+    // Review 3.26, point 5 : `Offer::judge()` n'accepte que l'égalité d'identifiant avec une action de
+    // l'offre — r00, r01, r2, l'action nue, le deux-points vide et deux désignations sont refusés, avec
+    // les deux messages exacts du PHP (comparés octet par octet dans les_offres_et_les_reponses).
+    let vector = vector();
+    let case = &vector["offer"]["deadman-order-offer"];
+    let payload = payload(case);
+    // Ce que le moteur SERT pour chaque réponse, comparé au message EXACT du PHP, action par action :
+    // une désignation non canonique est refusée, jamais acceptée, et le refus nomme l'action fautive.
+    let mut refused = 0;
+    for expected in case["answers"].as_array().unwrap() {
+        let action = expected["action"].as_str().unwrap();
+        let seat = expected["seat"].as_i64().unwrap();
+        let outcome = answer(&payload, seat, action);
+        if let Some(r) = expected["refusal"].as_object() {
+            let Outcome::Refused(refusal) = outcome else {
+                panic!("{action} : accepté alors que le PHP refuse ({outcome:?})")
+            };
+            assert_eq!(refusal.message, r["message"].as_str().unwrap(), "{action}");
+            assert_eq!(refusal.rule.as_deref(), r["rule"].as_str(), "{action}");
+            refused += 1;
+        }
+    }
+    assert_eq!(refused, 7, "sept refus épinglés dans ce cas");
 }
 
 #[test]
