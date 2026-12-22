@@ -136,11 +136,13 @@ de la mise en place à la victoire.
   qui le suivent, une Legend vaincue retirée du jeu, la borne `next_time_this_turn` dépensée, l'attaque finie et la
   demande `main_phase` rouverte, les remplacements en attente ou rencontrant une défaite et le combat retenu sur une
   marque servis depuis la 3.26, les lecteurs persistants (combat gagné ou power) lus depuis la 3.25 ; sauf une
-  interdiction de défaite (3.27)), le Steal Step (`open_steal_step`,
+  interdiction de défaite portée par une ligne persistante (3.27) — celle d'un effet à durée est lue depuis la
+  3.27), le Steal Step (`open_steal_step`,
   l'offre `steal`, les choix `steal_gig` et le déplacement groupé
   des dés, propriétaire et valeur conservés, remplacements déjà décidés appliqués, victoire d'overtime instantanée,
   remplacements nouveaux ou en attente servis depuis la 3.26, lecteurs persistants et `StealsFewer` lus depuis la
-  3.25 ; sauf restrictions (3.27)), `pass_turn` et son obligation d'attaquer,
+  3.25 ; sauf restrictions portées par une ligne persistante (3.27) — la restriction de vol d'un effet à durée y
+  est lue depuis la 3.27), `pass_turn` et son obligation d'attaquer,
   `lose_lag`, `reset_turn_actions`, `begin_overtime`, `begin_turn`, servis par l'arbitre
   (`native/cyberpunk/src/referee/`, `native/cyberpunk/src/turn/`), chaque autre état restant `501` — les fiches
   [3.4](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.4-le-roll-in.md#livree),
@@ -226,7 +228,8 @@ de la mise en place à la victoire.
   les verbes de choix et de permission sont portés par la
   [3.24](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.24-les-verbes-de-choix-et-de-permission.md#livree) :
   `choose`, `use`, `ignore` et le gestionnaire `RestrictionHandler` que la modalité choisit — qui ÉCRIT
-  l'interdiction, la permission ou l'obligation, sa lecture par un autre geste restant la 3.27 — de
+  l'interdiction, la permission ou l'obligation, sa lecture par un autre geste servie depuis la
+  [3.27](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.27-les-restrictions.md#livree) — de
   `Game/Effect/Handler/` en `native/cyberpunk/src/effect/choice_verbs.rs`, dispatchés par l'exécuteur et
   révélés dans l'ordre des clefs du PHP (`chosen`, `used`, `ignored`, `restricted`) — prouvés par le
   harnais (3 279/3 361 `resolve_instruction` comparées, 0 écart, les lignes `attack`, `ignore` et `ready`
@@ -272,7 +275,8 @@ de la mise en place à la victoire.
   imprimé, la carte dépensée, les déclencheurs `spend` entendus, l'effet ouvert aussitôt, la carte lue par son
   contrôleur (zone contrôlée, jamais le propriétaire) —, prouvés par le harnais (392 activations comparées, 0 écart)
   et son vecteur déclaré (28 cas, dont le cas contrôleur/propriétaire discriminant) ;
-  ce qui demande restrictions (3.27) reste `501`.
+  ce qui demande une restriction portée par une ligne persistante (3.27) reste `501` — la lecture des candidats
+  ne rencontre aucune restriction d'effet à durée, servie depuis la 3.27.
 - **Le moteur lit un deck sans base** : le port du corpus imprimé servi par `Cards/cards.json`, une liste lue en trois
   Legends et un main deck tenus à 7.3, et l'état d'origine d'une partie — [le deck d'une
   partie](document/engine/README.md#le-deck).
