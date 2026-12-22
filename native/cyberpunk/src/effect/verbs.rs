@@ -68,7 +68,7 @@ pub fn resolve(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, c
         | Verb::Decrease
         | Verb::Add
         | Verb::Sell
-        | Verb::Pay => super::gigs::resolve(context, node, at),
+        | Verb::Pay => super::gigs::resolve(context, instruction, node, at),
         Verb::Ready => orient(context, node, at, Readiness::Ready).map_err(Into::into),
         Verb::Spend => orient(context, node, at, Readiness::Spent).map_err(Into::into),
         Verb::Defeat => defeat_verb(context, node, at).map_err(Into::into),

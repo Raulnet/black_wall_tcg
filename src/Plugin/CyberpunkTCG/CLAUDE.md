@@ -215,7 +215,7 @@ de la mise en place à la victoire.
   `GigMoves` en `effect/gig_moves.rs` et le `Moves::move` commun (main et Eddies area) de `effect/zone_verbs.rs`, port partagé avec la 3.21, dispatchés
   par l'exécuteur, le hasard de la partie threadé jusqu'au `reroll` et révélés dans l'ordre des clefs du PHP —
   prouvés par le harnais (2 227/3 361 `resolve_instruction` comparées, 0 écart) et leur vecteur déclaré
-  (23 cas, les branches à zéro occurrence au harnais — le `pay` entier, refusé en amont par la garde de genre
+  (29 cas, les branches à zéro occurrence au harnais — le `pay` entier, refusé en amont par la garde de genre
   des remplacements — y compris) ; les remplacements déjà décidés d'un `steal` y sont servis, les lectures
   `StealsFewer`, remplacements nouveaux ou en attente et power courante restant « non porté » en nommant leur
   fiche (3.25, 3.26) ;

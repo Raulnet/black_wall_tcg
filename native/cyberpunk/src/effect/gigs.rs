@@ -19,7 +19,7 @@
 //! (fiche 3.15) : une marque `true` remplace l'action — le dé ne bouge pas, le corps le montre `replaced` —,
 //! une marque `false` la laisse avoir lieu, et les marques de ces actions sont effacées.
 
-use crate::cards::ast::{CardType, Node, Verb};
+use crate::cards::ast::{CardType, Instruction, Node, Verb};
 use crate::chance::{Chance, ChanceError, Draw, GigRoll};
 use crate::effect::event::occurrence::{EventDie, Occurrence};
 use crate::effect::event::seen::Seen;
@@ -33,24 +33,24 @@ use super::condition::Resolving;
 use super::{ability, asked, designated, gig_moves, gig_values, targets, verbs, zone_verbs};
 
 /// `Handlers::handler()->resolve()` pour les verbes de cette fiche. L'exécuteur a déjà écarté une ligne
-/// de remplacement (3.26) et une instruction que la modalité confie à `RestrictionHandler` (3.24).
-pub fn resolve(context: &Resolving, node: &Node, at: &str) -> Result<verbs::Resolved, Unserved> {
-    let Node::Instruction(instruction) = node else {
-        return Err(NotPorted::new(format!(
-            "« {} » n'est pas une instruction (garde défensive)",
-            asked::node_text(node)
-        ))
-        .into());
-    };
+/// de remplacement (3.26) et une instruction que la modalité confie à `RestrictionHandler` (3.24), et
+/// `verbs::resolve` a déjà lu le nœud comme une instruction — l'`instruction` est passée avec le nœud,
+/// sans garde dupliquée ici.
+pub fn resolve(
+    context: &Resolving,
+    instruction: &Instruction,
+    node: &Node,
+    at: &str,
+) -> Result<verbs::Resolved, Unserved> {
     match instruction.verb {
-        Verb::Steal => steal(context, node, at),
+        Verb::Steal => steal(context, instruction, node, at),
         Verb::Set => set(context, node, at),
         Verb::Swap => swap(context, node, at),
         Verb::Reroll => reroll(context, node, at),
-        Verb::Adjust | Verb::Increase | Verb::Decrease => adjust(context, node, at, instruction.verb),
+        Verb::Adjust | Verb::Increase | Verb::Decrease => adjust(context, instruction, node, at, instruction.verb),
         Verb::Add => add(context, node, at, zone_verbs::MoveTo::Hand),
         Verb::Sell => add(context, node, at, zone_verbs::MoveTo::Eddies),
-        Verb::Pay => pay(context, node, at),
+        Verb::Pay => pay(context, instruction, at),
         verb => Err(NotPorted::new(format!(
             "le verbe `{verb:?}` de l'instruction (garde défensive, aucune fiche)"
         ))
@@ -93,14 +93,11 @@ fn binding(at: &str, dice: Vec<DieIdentity>) -> Binding {
 /// de l'effet, chacun gardant sa valeur (11.5.1.2) et son propriétaire (1.7.3) ; le vol est entendu
 /// (11.5.1.7) une fois les dés déplacés. La forme « steals N fewer Gig » (`amount.fewer`) n'est pas un
 /// vol : un effet à durée qui nomme l'Unit choisie, écrit par [`steal_fewer`].
-fn steal(context: &Resolving, node: &Node, at: &str) -> Result<verbs::Resolved, Unserved> {
-    let Node::Instruction(instruction) = node else {
-        return Err(NotPorted::new("un `steal` qui n'est pas une instruction (garde défensive)".to_owned()).into());
-    };
+fn steal(context: &Resolving, instruction: &Instruction, node: &Node, at: &str) -> Result<verbs::Resolved, Unserved> {
     if instruction.amount.as_ref().and_then(|amount| amount.fewer) == Some(true) {
         // E8/2.23.1 : l'Unit choisie volera N Gigs de moins tant que dure l'effet — `PowerGift::fewer()`.
         let units = designated::cards(context, node, at, "actor")?;
-        return steal_fewer(context, node, at, units);
+        return steal_fewer(context, instruction, at, units);
     }
     let controller = context.effect.controller;
     let actor = steal_actor(context, node, at)?;
@@ -213,17 +210,28 @@ fn steal_actor(context: &Resolving, node: &Node, at: &str) -> Result<Option<Stri
     match printed.card_type {
         CardType::Gear => Ok(designated::holder(context)),
         CardType::Program => Ok(None),
-        _ => Ok(Some(source.id.clone())),
+        // Le PHP sert l'identité de la source (`StealHandler::actor()`) pour une Unit ou une Legend sans
+        // rôle `actor`. Aucune carte du corpus n'atteint ce bras — les six instructions `steal` du corpus
+        // ont un rôle `actor` (appetite-for-destruction, chrome-fang, westbrook-netrunner), une source
+        // Gear (gorilla-arms) ou Program (take-control), ou gisent dans une ligne de remplacement dont
+        // l'instruction est `cannot`, prévenue avant le gestionnaire (alt-cunningham, fiche 3.26) — :
+        // garde défensive, le refus nomme ce que le PHP servirait.
+        _ => Err(NotPorted::new(format!(
+            "un `steal` dont la source `{}` est une Unit ou une Legend sans rôle `actor` : le PHP sert son identité (`StealHandler::actor()`), aucune carte du corpus n'atteint ce bras (garde défensive)",
+            source.id
+        ))),
     }
 }
 
 /// `PowerGift::fewer()` — « A rival Unit steals 1 fewer Gig this turn » (E8/2.23.1, Take Control) : le même
 /// effet à durée que le don de power, son `amount` nul, ce qui est modifié se lisant dans le nœud à `at`
 /// (`StealsFewer`, fiche 3.25) ; le corps sert `given` avec `fewer` à la place d'`amount`.
-fn steal_fewer(context: &Resolving, node: &Node, at: &str, ids: Vec<String>) -> Result<verbs::Resolved, Unserved> {
-    let Node::Instruction(instruction) = node else {
-        return Err(NotPorted::new("un don qui n'est pas une instruction (garde défensive)".to_owned()).into());
-    };
+fn steal_fewer(
+    context: &Resolving,
+    instruction: &Instruction,
+    at: &str,
+    ids: Vec<String>,
+) -> Result<verbs::Resolved, Unserved> {
     let mut cards = Vec::new();
     for id in ids {
         if verbs::body(context, &id)? {
@@ -458,11 +466,15 @@ fn reroll(context: &Resolving, node: &Node, at: &str) -> Result<verbs::Resolved,
             skipped: Vec::new(),
         });
     };
-    // `$chance = $context->chance ?? throw new \LogicException(...)` : un moteur composé sans hasard ne
-    // peut pas rouler — l'arbitre en compose toujours un.
-    let chance = context
-        .chance
-        .ok_or_else(|| NotPorted::new("A reroll draws from the chance of the game (6.2).".to_owned()))?;
+    // `$chance = $context->chance ?? throw new \LogicException('A reroll draws from the chance of the
+    // game (6.2).')` : le PHP lève une LogicException qu'aucune route n'attrape. Garde défensive —
+    // l'arbitre compose toujours un hasard (`ChanceSource::for`) —, le Rust refuse au lieu de planter.
+    let chance = context.chance.ok_or_else(|| {
+        NotPorted::new(
+            "A reroll draws from the chance of the game (6.2). (le PHP lève une LogicException, garde défensive : l'arbitre compose toujours un hasard)"
+                .to_owned(),
+        )
+    })?;
     let rolled = draw_between(chance, context.state, die.shape.sides())?;
     // `Drawn::at()` : l'état avec un tirage de plus, puis la nouvelle valeur posée sur place.
     let mut drawn = context.state.clone();
@@ -523,10 +535,13 @@ fn draw_between(chance: &Chance, state: &GameState, sides: i64) -> Result<i64, U
 /// celui qu'un `ref` nomme) change de valeur du montant choisi (`choose_number`, lié à `{at}.amount`) ou
 /// imprime, signé par le verbe et la direction de la liaison ; un changement nul ou qui sortirait des
 /// faces ne fait rien (6.4.3, 6.3.3) ; l'ajustement est entendu (`adjust`).
-fn adjust(context: &Resolving, node: &Node, at: &str, verb: Verb) -> Result<verbs::Resolved, Unserved> {
-    let Node::Instruction(instruction) = node else {
-        return Err(NotPorted::new("un ajustement qui n'est pas une instruction (garde défensive)".to_owned()).into());
-    };
+fn adjust(
+    context: &Resolving,
+    instruction: &Instruction,
+    node: &Node,
+    at: &str,
+    verb: Verb,
+) -> Result<verbs::Resolved, Unserved> {
     let located = gig_die(context, node, at, "target")?;
     let bound = context.bound(&format!("{at}.amount"));
     let amount = bound
@@ -608,10 +623,7 @@ fn add(context: &Resolving, node: &Node, at: &str, to: zone_verbs::MoveTo) -> Re
 /// comme chaque coût du jeu se paie — ses Eddies prêts d'abord, puis ses Legends prêtes qui paient —, EN
 /// ENTIER OU PAS DU TOUT (11.1.2) : à découvert, rien n'est payé et le corps vaut `['paid' => 0]` ; chaque
 /// carte dépensée est un évènement `spend` entendu.
-fn pay(context: &Resolving, node: &Node, at: &str) -> Result<verbs::Resolved, Unserved> {
-    let Node::Instruction(instruction) = node else {
-        return Err(NotPorted::new("un `pay` qui n'est pas une instruction (garde défensive)".to_owned()).into());
-    };
+fn pay(context: &Resolving, instruction: &Instruction, at: &str) -> Result<verbs::Resolved, Unserved> {
     let amount = instruction.amount.as_ref().and_then(|amount| amount.value).unwrap_or(0);
     let seat = context.effect.controller;
     let payment = Payment::new(context.book);

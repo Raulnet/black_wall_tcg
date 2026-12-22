@@ -13,12 +13,19 @@
  * des clefs du PHP). Ils couvrent les branches que le harnais de parité ne rencontre JAMAIS — zéro
  * occurrence, l'aveu nommé que ce vecteur couvre : le `steal` par un joueur (sans acteur), le `steal` dont
  * l'acteur est le porteur d'un Gear, le `steal` entendu qui pend des lignes, le `steal` sans dé adverse, le
- * `steal` rencontrant une marque de remplacement DÉCIDÉE (appliquée ou refusée), la forme « fewer » sans
- * corps, le `swap` des deux dés d'un même côté (FAQ A113), l'ajustement qui sortirait des faces, la
- * direction « decrease » lue dans l'option de la liaison, le montant imprime sans liaison, la cible `ref`
- * d'un Gig, le `reroll` entendu (min ou max), l'`add` vide, l'`add` d'une Legend (retirée du jeu) et d'une
- * Unit avec ses Gears, le `sell` vide, et le verbe `pay` entier (payé, à découvert, entendu) — les 7
- * occurrences du harnais sont toutes refusées en amont par la garde de genre des remplacements (3.26).
+ * `steal` rencontrant une marque de remplacement DÉCIDÉE (appliquée ou refusée, ou ne nommant qu'un des
+ * deux dés choisis — le corps à trois clefs `gigs` + `pending` + `replaced`), le `steal` qui fait gagner en
+ * overtime et son jumeau hors overtime (1.11, 1.13, lus par l'exécuteur après l'instruction), la forme
+ * « fewer » sans corps, le `swap` des deux dés d'un même côté (FAQ A113), l'ajustement qui sortirait des
+ * faces, la direction « decrease » lue dans l'option de la liaison, le montant imprime sans liaison, la
+ * cible `ref` d'un Gig, le `reroll` entendu (min ou max), l'`add` vide, l'`add` d'une Legend (retirée du
+ * jeu) et d'une Unit avec ses Gears, le `sell` vide, et le verbe `pay` entier (payé, à découvert,
+ * entendu) — les 7 occurrences du harnais sont toutes refusées en amont par la garde de genre des
+ * remplacements (3.26).
+ *
+ * Ajoutés par la review : le `reroll` sous hasard DÉCLARÉ — valeur valide servie, valeur hors des faces et
+ * rien de déclaré épinglés dans `error` (classe et message de l'exception du PHP, que le test Rust assert
+ * à l'identique : aucune valeur silencieuse là où le PHP lève).
  *
  * Les cas que ce port ne sert pas épinglent ce que le PHP rend, et le test Rust assert le « non porté » qui
  * nomme la fiche : le `steal` d'un acteur que « steals 1 fewer Gig » réduit (lecture `StealsFewer`, 3.25),
@@ -37,6 +44,11 @@ declare(strict_types=1);
 require __DIR__ . '/../../../vendor/autoload.php';
 
 use App\Plugin\CyberpunkTCG\Game\Card\AbilityCharacteristics;
+use App\Plugin\CyberpunkTCG\Game\Chance\RefusedDraw;
+use App\Plugin\CyberpunkTCG\Game\Chance\UndeclaredDraw;
+use App\Plugin\CyberpunkTCG\Game\Declared\DeclaredSetupDraws;
+use App\Plugin\CyberpunkTCG\Game\Declared\DeclaredTops;
+use App\Plugin\CyberpunkTCG\Game\Declared\Declaration;
 use App\Plugin\CyberpunkTCG\Game\Engine\Referee;
 use App\Plugin\CyberpunkTCG\Game\Measure\SetupCampaign;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
@@ -109,13 +121,31 @@ $blank = static function (array $state): array {
 
 $out = ['advance' => []];
 
-$advance = static function (string $name, array $payload) use (&$out, $referee): void {
+$advance = static function (string $name, array $payload, ?array $declared = null) use (&$out, $referee, $cards): void {
     $state = GameState::fromArray($payload);
-    $step = $referee($state)->advance($state);
-    $out['advance'][$name] = [
-        'state' => ParityBodies::json($state->toArray()),
-        'result' => null === $step ? null : ParityBodies::stepTaken($step, ParityBodies::json($step->state->toArray())),
-    ];
+    $case = ['state' => ParityBodies::json($state->toArray())];
+    if (null !== $declared) {
+        $case['declared'] = $declared;
+    }
+    try {
+        if (null === $declared) {
+            $ref = $referee($state);
+        } else {
+            // Une partie déclarée, composée comme `DeclaredGame::of()` le fait : le referee sur les
+            // tirages traduits de la déclaration (`DeclaredSetupDraws`), le hasard lu dedans.
+            $declaration = Declaration::fromArray($declared);
+            $draws = new DeclaredSetupDraws($declaration, new DeclaredTops($declaration, $state));
+            $ref = Referee::for($state, $draws, $cards, $cards->abilities());
+        }
+        $step = $ref->advance($state);
+        $case['result'] = null === $step ? null : ParityBodies::stepTaken($step, ParityBodies::json($step->state->toArray()));
+    } catch (RefusedDraw | UndeclaredDraw $e) {
+        // Le PHP lève : le cas épingle l'exception (sa classe et son message), le test Rust assert le
+        // même refus du même message — aucune valeur silencieuse là où le PHP lève.
+        $case['result'] = null;
+        $case['error'] = ['class' => (new \ReflectionClass($e))->getShortName(), 'message' => $e->getMessage()];
+    }
+    $out['advance'][$name] = $case;
 };
 
 /*
@@ -390,6 +420,92 @@ $payHeard['seats'][0]['zones']['legends'] = [
 $advance('gig-pay-heard', $resolving($payHeard, $effect(1, $sombrero), 'effects.0', [
     $binding('effects.0.modality'),
 ]));
+
+/*
+ * A2 (review) — `steal` qui fait GAGNER en overtime — 1.11, 1.13 : sept dés ou plus dans la zone de Gig
+ * amie, en overtime, font gagner aussitôt, même au milieu de la résolution d'un effet
+ * (`OvertimeWin::checked()` lu par l'exécuteur après chaque instruction). Le siège 0 tient six dés, le
+ * `steal` de gorilla-arms équipé à corps-security y importe un septième : le pas sert le corps du vol ET
+ * l'état porte `result {winner, cause: overtime}`, `request: null`. Zéro occurrence au harnais.
+ */
+$sixGigs = [
+    $die(0, 'd4', 2), $die(0, 'd6', 3), $die(0, 'd8', 5),
+    $die(0, 'd10', 7), $die(0, 'd12', 9), $die(0, 'd20', 11),
+];
+$overtimeWin = $blank($main);
+$overtimeWin['overtime'] = true;
+$overtimeWin['seats'][0]['zones']['field'] = [
+    $instance('s0-u1', 'corpo-security', 0),
+    $instance('s0-g90', 'gorilla-arms', 0, 'ready', true, 's0-u1'),
+];
+$overtimeWin['seats'][0]['zones']['gig'] = $sixGigs;
+$overtimeWin['seats'][1]['zones']['gig'] = [$die(1, 'd6', 4)];
+$advance('gig-steal-overtime-win', $resolving($overtimeWin, $effect(1, $gorillaHeld, 1), 'effects.0', [
+    $binding('effects.0.target', [], [$identity(1, 'd6')]),
+]));
+
+/*
+ * A2 (review), jumeau — le MÊME `steal` hors overtime : le septième dé entre dans la zone, aucun
+ * résultat n'est écrit (1.10 attend la Start Phase). Le cas discrimine la lecture du drapeau
+ * `overtime` : un moteur qui vérifierait toujours écrirait un résultat ici.
+ */
+$overtimeTwin = $overtimeWin;
+$overtimeTwin['overtime'] = false;
+$advance('gig-steal-overtime-twin', $resolving($overtimeTwin, $effect(1, $gorillaHeld, 1), 'effects.0', [
+    $binding('effects.0.target', [], [$identity(1, 'd6')]),
+]));
+
+/*
+ * A3a (review) — `steal` dont les deux dés choisis ont des sorts DIFFÉRENTS : une marque décidée
+ * appliquée ne nomme que le d8, le d6 part. Le corps sert les TROIS clefs — `gigs` (le d6 déplacé),
+ * `pending`, `replaced` (l'action du d8, `Action::toArray()`) —, la liaison ne lie que le d6 et la
+ * marque est effacée. Zéro occurrence au harnais.
+ */
+$splitFate = $blank($main);
+$splitFate['seats'][0]['zones']['trash'] = [$hidden('s0-g90', 'gorilla-arms', 0)];
+$splitFate['seats'][1]['zones']['gig'] = [$die(1, 'd6', 2), $die(1, 'd8', 5)];
+$splitFate['effects']['replaced'] = [[
+    'card' => 's1-m90', 'line' => 1, 'verb' => 'steal', 'cards' => [],
+    'dice' => [$identity(1, 'd8')], 'applied' => true,
+]];
+$advance('gig-steal-split-fate', $resolving($splitFate, $effect(1, $gorillaAway, 1), 'effects.0', [
+    $binding('effects.0.target', [], [$identity(1, 'd6'), $identity(1, 'd8')]),
+]));
+
+/*
+ * A4 (review) — `reroll` sous hasard DÉCLARÉ — la même instruction que `gig-reroll-heard` (kerry
+ * L0.effects.1, lien `if_you_do` tenu par la liaison de l'`ignore` au chemin `effects.0`), mais la
+ * partie n'a pas de graine : le referee est composé sur la déclaration, comme `DeclaredGame::of()`.
+ * Au tour commencé, `DeclaredSetupDraws::at()` lit les `gigs` du siège actif à l'état
+ * (`DeclaredGigRolls::at()`) : six dés moins ceux encore en Fixer area, soit l'index 0 ici.
+ */
+$declaredMain = $main;
+$declaredMain['seed'] = null;
+$rerollDeclared = $blank($declaredMain);
+$rerollDeclared['seats'][0]['zones']['legends'] = [$instance('s0-l2', 'kerry-eurodyne-axe-attitude-audience', 0)];
+$rerollDeclared['seats'][0]['zones']['gig'] = [$die(0, 'd6', 3)];
+$kerryDeclared = $effect(1, $kerry, 0, [
+    $binding('triggers.0.event.target', [], [$identity(0, 'd6')]),
+    $binding('effects.0', [], [$identity(0, 'd6')]),
+]);
+
+// Valeur valide : la déclaration donne 5 au premier jet du siège actif, dans [1, 6] — le d6 passe de
+// 3 à 5, un tirage de plus, le jet entendu (5 n'est ni min ni max : rien ne pend).
+$advance('gig-reroll-declared-valid', $resolving($rerollDeclared, $kerryDeclared, 'effects.1'), [
+    'rolls' => [[7, 3]], 'gigs' => [[5], []],
+]);
+
+// Valeur hors des faces : la déclaration donne 9, le d6 tire dans [1, 6] — le PHP lève `RefusedDraw`
+// (« Draw 0: the declaration gives 9; the game draws an integer in [1, 6]. »), épinglé dans `error`.
+$advance('gig-reroll-declared-refused', $resolving($rerollDeclared, $kerryDeclared, 'effects.1'), [
+    'rolls' => [[7, 3]], 'gigs' => [[9], []],
+]);
+
+// Rien de déclaré : les `gigs` du siège actif sont vides — le PHP lève `UndeclaredDraw`
+// (« Draw 0: the declaration of the game declares no draw at this rank. »), épinglé dans `error`.
+$advance('gig-reroll-declared-undeclared', $resolving($rerollDeclared, $kerryDeclared, 'effects.1'), [
+    'rolls' => [[7, 3]], 'gigs' => [[], []],
+]);
 
 /*
  * CAS NON SERVES — ce que le PHP rend est épinglé, le test Rust assert le « non porté » qui nomme la fiche.
