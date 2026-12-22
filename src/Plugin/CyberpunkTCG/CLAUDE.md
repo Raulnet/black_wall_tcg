@@ -185,7 +185,14 @@ de la mise en place à la victoire.
   `native/cyberpunk/src/turn/triggering.rs` — les déclencheurs `{Play}`, `{Call}`, `{ATTACK}`, `{DEFEATED}` et ceux
   écrits en mots, les pas `start_of_turn_effects`, `end_of_turn_triggers` et `end_of_turn_effects`, les marques
   `first_time_each_turn` et rétrospectives, les lignes rencontrées pendantes ou sautées et nommées —, prouvés par le
-  harnais et son vecteur déclaré (44 cas) ; l'activation d'un effet est portée par la
+  harnais et son vecteur déclaré (44 cas) ; les verbes du terrain sont portés par la
+  [3.22](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.22-les-verbes-du-terrain.md#livree) :
+  `ready`, `spend`, `defeat`, `gain_power`, `lose_power`, `give`, `have`, `equip`, `play`, `call` et le don de
+  power commun `PowerGift` de `Game/Effect/Handler/` en `native/cyberpunk/src/effect/verbs.rs`, dispatchés par
+  l'exécuteur (le « Give a friendly Unit these effects » compris) et révélés dans l'ordre des clefs du PHP —
+  prouvés par le harnais (1 388/3 361 `resolve_instruction` comparées, 0 écart) et leur vecteur déclaré
+  (28 cas, les branches à zéro occurrence au harnais — `equip` et `gain_power` verbes entiers — y compris) ;
+  l'activation d'un effet est portée par la
   [3.28](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.28-activer-un-effet.md#livree) : `ActivateRules`, `QuickRules`
   (sa branche `react_activate`, le field et le Legends area, ADR 0801, ADR 0810) et `ActivateAnEffect` en
   `native/cyberpunk/src/turn/activate_rules.rs` et `native/cyberpunk/src/turn/activate.rs` — les refus servis, la forme
@@ -193,8 +200,9 @@ de la mise en place à la victoire.
   candidats depuis la 3.20 (`EffectOffer::possible()` réutilisé), les coûts payés dans l'ordre
   imprimé, la carte dépensée, les déclencheurs `spend` entendus, l'effet ouvert aussitôt, la carte lue par son
   contrôleur (zone contrôlée, jamais le propriétaire) —, prouvés par le harnais (392 activations comparées, 0 écart)
-  et son vecteur déclaré (28 cas, dont le cas contrôleur/propriétaire discriminant) ; ce qui demande verbes (3.21 à
-  3.24), persistants (3.25), remplacements (3.26) ou restrictions (3.27) reste `501`.
+  et son vecteur déclaré (28 cas, dont le cas contrôleur/propriétaire discriminant) ;
+  verbes de zone (3.21), des Gigs et des Eddies (3.23), de choix et de permission (3.24), persistants (3.25),
+  remplacements (3.26) ou restrictions (3.27) reste `501`.
 - **Le moteur lit un deck sans base** : le port du corpus imprimé servi par `Cards/cards.json`, une liste lue en trois
   Legends et un main deck tenus à 7.3, et l'état d'origine d'une partie — [le deck d'une
   partie](document/engine/README.md#le-deck).
