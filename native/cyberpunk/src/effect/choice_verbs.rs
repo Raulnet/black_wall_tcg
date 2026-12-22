@@ -10,10 +10,12 @@
 //! port sert le verbe `restriction` qui ÉCRIT — `RestrictionHandler::resolve()` écrit l'effet à durée
 //! (`effects.lasting`, son `amount` nul, le nœud à `at` disant ce qu'il interdit) et lie les pièces que
 //! son rôle désigne. Restent « non porté » en nommant leur fiche : la restriction LUE par un autre geste
-//! (`Restrictions`, `AttackPermits`, `PassRules`, `StealRules`, `Turn\Fight`, `OrientHandler::turnable` —
-//! fiche 3.27), les formes de restriction portées par une ligne PERSISTANTE, lues par `PersistentForms`
-//! sans jamais se résoudre (fiche 3.25), et ce que l'effet écrit fait lire ensuite (`Persistents::useCost()`
-//! pour le {Go Solo} de `use` — fiche 3.25).
+//! (`Restrictions`, `PassRules`, `StealRules`, `Turn\Fight`, `OrientHandler::turnable`, et
+//! `AttackPermits::forbidding()` / `obliged()` qui délèguent à `Restrictions` — fiche 3.27 ; les
+//! permissions d'attaque qu'`AttackPermits::grants()` lit, FAQ A170, vivent dans `Effect/Persistent/` et
+//! relèvent de la fiche 3.25), les formes de restriction portées par une ligne PERSISTANTE, lues par
+//! `PersistentForms` sans jamais se résoudre (fiche 3.25), et ce que l'effet écrit fait lire ensuite
+//! (`Persistents::useCost()` pour le {Go Solo} de `use` — fiche 3.25).
 //!
 //! **Ce que ces verbes lisent et qui reste « non porté »**, chaque garde nommant sa fiche :
 //!
@@ -321,11 +323,15 @@ pub fn restriction(context: &Resolving, node: &Node, at: &str) -> Result<Resolve
 
 /// La durée de l'effet écrit : `next_time_this_turn` pour une permission bornée au prochain attack
 /// (`nextAttack`, ADR 0543) ou une défaite épargnée (`spares`, ADR 0702), sinon la durée du nœud lue comme
-/// `EffectDuration::from()` du PHP. `during_your_turn` et une durée absente rendent « non porté »
-/// défensif : aucune forme lue par `RestrictionHandler::unread()` ne les imprime (`formRead()` borne les
-/// durées à `this_turn`, `until_your_next_turn`, `turn_played`, `next_turn`, `nextAttack` et `spares`),
-/// si bien qu'aucune ligne exécutée ne les résout — le PHP y lève (`EffectDuration::from()`) ou écrirait
-/// une durée que rien ne lit.
+/// `EffectDuration::from()` du PHP (`RestrictionHandler::resolve()`) — quand une sous-condition stricte de
+/// `next_attack` échoue, le prédicat est faux et l'instruction est SERVIE avec la durée du nœud, comme le
+/// PHP. Deux durées restent un refus défensif, inatteignables : aucune forme lue par
+/// `RestrictionHandler::unread()` ne les imprime (`formRead()` borne les durées à `this_turn`,
+/// `until_your_next_turn`, `turn_played`, `next_turn`, `nextAttack` et `spares`), si bien que la ligne
+/// serait non lue (`unparsed`) et jamais exécutée — et le recensement du corpus n'en compte aucun nœud.
+/// `during_your_turn` : le PHP ÉCRIRAIT l'effet (`EffectDuration::DuringYourTurn` existe, `from()` ne
+/// lève pas) — sa lecture (la durée d'une restriction, `Lasting`) reste aux fiches 3.25 et 3.27, nommées
+/// dans le refus. Une durée absente : le PHP lève (`EffectDuration::from('')`, `ValueError`), refus fidèle.
 fn duration_of(instruction: &Instruction) -> Result<EffectDuration, NotPorted> {
     if next_attack(instruction) || spares(instruction) {
         return Ok(EffectDuration::NextTimeThisTurn);
@@ -335,8 +341,12 @@ fn duration_of(instruction: &Instruction) -> Result<EffectDuration, NotPorted> {
         Some(Duration::UntilYourNextTurn) => Ok(EffectDuration::UntilYourNextTurn),
         Some(Duration::TurnPlayed) => Ok(EffectDuration::TurnPlayed),
         Some(Duration::NextTurn) => Ok(EffectDuration::NextTurn),
-        Some(Duration::DuringYourTurn) | None => Err(NotPorted::new(format!(
-            "« {} » : une durée que aucune forme lue n'imprime (garde défensive, aucune fiche)",
+        Some(Duration::DuringYourTurn) => Err(NotPorted::new(format!(
+            "« {} » : la durée `during_your_turn` d'une restriction (fiches 3.25 et 3.27 — garde défensive, aucun nœud du corpus ne l'imprime)",
+            instruction.text
+        ))),
+        None => Err(NotPorted::new(format!(
+            "« {} » : pas de durée (le PHP lève, `EffectDuration::from('')` ; garde défensive, aucune fiche)",
             instruction.text
         ))),
     }

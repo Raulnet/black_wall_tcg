@@ -106,6 +106,25 @@ $advance = static function (string $name, array $payload) use (&$out, $referee):
         'result' => null === $step ? null : ParityBodies::stepTaken($step, ParityBodies::json($step->state->toArray())),
     ];
 };
+$offer = static function (string $name, array $payload) use (&$out, $referee): void {
+    $state = GameState::fromArray($payload);
+    $offer = $referee($state)->offer($state);
+    $out['offer'][$name] = [
+        'state' => ParityBodies::json($state->toArray()),
+        'result' => null === $offer ? null : ParityBodies::offer($offer),
+    ];
+};
+$answer = static function (string $name, array $payload, int $seat, string $action) use (&$out, $referee): void {
+    $state = GameState::fromArray($payload);
+    $answer = $referee($state)->answer($state, $seat, $action);
+    $entry = ['state' => ParityBodies::json($state->toArray()), 'seat' => $seat, 'action' => $action];
+    if (null !== $answer->fact) {
+        $entry['result'] = ParityBodies::answered($answer, ParityBodies::json($answer->state->toArray()));
+    } else {
+        $entry['refusal'] = ['rule' => $answer->verdict->rule, 'reason' => $answer->verdict->reason];
+    }
+    $out['answer'][$name] = $entry;
+};
 
 /*
  * `choose` — « At the end of your turn, choose a card type » (misty-olszewski L1, effects.0) : le type
@@ -202,14 +221,17 @@ $advance('verb-ignore-nothing', $resolving(
 ));
 
 // Des dés entendus, mais aucun effet retiré : un effet SANS déclencheur n'est jamais retiré, un dé de
-// même forme mais d'AUTRE propriétaire ne correspond pas, et le déclencheur de la L0 de kerry attend un
-// `roll_in`, pas un `roll` — `ignored` 0, la liaison des dés écrite quand même (`done` vrai). Le cas
-// discrimine le propriétaire lu, le garde du déclencheur nul et le verbe du déclencheur lu.
+// même forme mais d'AUTRE propriétaire ne correspond pas, le déclencheur de la L0 de kerry attend un
+// `roll_in` pas un `roll`, et un effet qui lie le MÊME dé à une AUTRE place que `triggers.N.event.target`
+// (ici `triggers.0.event.actor`) n'est pas retiré non plus — le filtre `$binding->at === $place` d'`IgnoreHandler::rolled()`.
+// `ignored` 0, la liaison des dés écrite quand même (`done` vrai). Le cas discrimine le propriétaire lu,
+// le garde du déclencheur nul, le verbe du déclencheur lu et le filtre de place.
 $advance('verb-ignore-kept', $resolving(
     $with($ignore, ['pending' => [
         $effect(4, $kerry, 1),
         $effect(5, $kerry, 1, 0, [$binding('triggers.0.event.target', [], [$die(1, 'd6')])]),
         $effect(6, $kerry, 0, 0, [$binding('triggers.0.event.target', [], [$die(0, 'd6')])]),
+        $effect(7, $kerry, 1, 0, [$binding('triggers.0.event.actor', [], [$die(0, 'd6')])]),
     ]]),
     $kerryHeard,
     'effects.0',
@@ -311,5 +333,68 @@ $turnPlayed['seats'][0]['zones']['field'] = [$instance('s0-u1', 'corpo-security'
 $advance('verb-restrict-turn-played', $resolving($turnPlayed, $effect(1, $johnny), 'effects.0', [
     $binding('effects.0.actor', ['s0-u1']),
 ]));
+
+/*
+ * Review 3.24 — la garde `restriction_applies` de l'exécuteur reste AVANT le match des verbes : une
+ * instruction `steal` + `cannot` est une restriction ÉCRITE, pas un vol. « Until your next turn, rival
+ * Legends can't steal Gigs with value lower than their power » (westbrook-netrunner L0, effects.0) :
+ * forme « classe » (aucun span ni `ref` sur le rôle), l'effet à durée est écrit avec `cards` vide et une
+ * liaison VIDE (`done` vrai). Zéro occurrence au harnais. Si la garde passait après le match, le `steal`
+ * partirait au gestionnaire des Gigs (3.23) et le cas échouerait.
+ */
+$westbrook = $source('s0-m90', 'westbrook-netrunner');
+$stealCannot = $blank($main);
+$stealCannot['seats'][0]['zones']['field'] = [$instance('s0-m90', 'westbrook-netrunner', 0)];
+$advance('verb-restrict-steal-cannot', $resolving($stealCannot, $effect(1, $westbrook), 'effects.0'));
+
+// Le second bloc de gunpoint-diplomacy — « The next time this Unit attacks this turn, it may attack ready
+// Units » sous le choix `instead` (effects.1.options.0.effects.0) : l'Unit à qui les effets ont été donnés
+// est lue par la seconde branche de `GivenEffects::given()` — le parent est le choix `instead`, le `give`
+// qui le PRECède (effects.0) donne la place, et `GivenEffects::holder()` lit la liaison à `effects.0.target`.
+// Zéro occurrence au harnais ; le cas discrimine la seconde branche (sans elle, « this Unit » ne lirait
+// rien et rien ne serait écrit).
+$advance('verb-restrict-next-attack-instead', $resolving($nextAttack, $effect(1, $gunpoint), 'effects.1.options.0.effects.0', [
+    $binding('effects.0', ['s0-u1']),
+    $binding('effects.0.target', ['s0-u1']),
+    $binding('effects.1', [], [], null, 0),
+]));
+
+/*
+ * Review 3.24 — les demandes en amont de `use` et de la restriction passive : advance-ask, offre et
+ * réponse, comme `advance-ask-choice-card-type` pour `choose`.
+ *
+ * (i) `use` — nocturne-op55-n1 L0, effects.0.options.2.effects.0 : le choix pris (option 2), le « may »
+ * demande l'`optional_effect`, puis le rôle `actor` demande le `choose_targets` de la Legend.
+ */
+$useAsked = $resolving($use, $effect(1, $nocturne), $useAt, [
+    $binding('effects.0', [], [], null, 2),
+]);
+$advance('advance-ask-use-modality', $useAsked);
+$offerUseModality = $useAsked;
+$offerUseModality['request'] = ['seat' => 0, 'kind' => 'optional_effect'];
+$offer('offer-use-modality', $offerUseModality);
+$answer('answer-use-modality-apply', $offerUseModality, 0, 'apply_effect');
+
+$useActorAsked = $resolving($use, $effect(1, $nocturne), $useAt, [
+    $binding('effects.0', [], [], null, 2),
+    $binding($useAt . '.modality'),
+]);
+$advance('advance-ask-use-actor', $useActorAsked);
+$offerUseActor = $useActorAsked;
+$offerUseActor['request'] = ['seat' => 0, 'kind' => 'choose_targets'];
+$offer('offer-use-actor', $offerUseActor);
+$answer('answer-use-actor', $offerUseActor, 0, 'choose_targets:s0-l1');
+
+// (ii) la restriction passive — muamar-reyes-el-capita-n L0, effects.0.options.0.effects.0 : le choix pris
+// (option 0), le rôle `target` (« A friendly Unit ») demande le `choose_targets`, l'offre NON nulle (deux
+// Units amies au terrain).
+$passiveAsked = $resolving($passive, $effect(1, $muamar), 'effects.0.options.0.effects.0', [
+    $binding('effects.0', [], [], null, 0),
+]);
+$advance('advance-ask-restrict-passive-target', $passiveAsked);
+$offerPassiveTarget = $passiveAsked;
+$offerPassiveTarget['request'] = ['seat' => 0, 'kind' => 'choose_targets'];
+$offer('offer-restrict-passive-target', $offerPassiveTarget);
+$answer('answer-restrict-passive-target', $offerPassiveTarget, 0, 'choose_targets:s0-u1');
 
 echo json_encode($out, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), "\n";

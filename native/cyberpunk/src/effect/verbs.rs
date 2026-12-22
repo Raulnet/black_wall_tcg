@@ -47,9 +47,10 @@ pub struct Resolved {
 }
 
 /// `Handlers::handler()->resolve()` pour les verbes de cette fiche et ceux de la fiche 3.23 — l'exécuteur
-/// a déjà écarté une ligne de remplacement (3.26) et une instruction que la modalité confie à
-/// `RestrictionHandler` (3.24). Les verbes des Gigs et des Eddies (3.23) sont dispatchés vers
-/// [`super::gigs`], qui rend aussi les erreurs de hasard d'un `reroll`.
+/// a déjà écarté une ligne de remplacement (3.26) et servi AVANT le match des verbes une instruction que la
+/// modalité confie à `RestrictionHandler` (3.24, [`super::choice_verbs`], qui ÉCRIT la restriction). Les
+/// verbes des Gigs et des Eddies (3.23) sont dispatchés vers [`super::gigs`], qui rend aussi les erreurs de
+/// hasard d'un `reroll`.
 pub fn resolve(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, crate::referee::Unserved> {
     let Node::Instruction(instruction) = node else {
         return Err(NotPorted::new(format!(

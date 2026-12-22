@@ -10,8 +10,8 @@
     "requests": {
         "advance": {
             "occurrences": 25636,
-            "compared": 24854,
-            "notMigrated": 782,
+            "compared": 24970,
+            "notMigrated": 666,
             "gaps": 0
         },
         "legal-actions": {
@@ -34,9 +34,9 @@
         }
     },
     "states": {
-        "migrated": 69,
-        "partial": 17,
-        "not_migrated": 19
+        "migrated": 72,
+        "partial": 16,
+        "not_migrated": 17
     },
     "lines": {
         "setup_step": [
@@ -248,8 +248,8 @@
                 "line": "resolve_instruction",
                 "state": "partial",
                 "occurrences": 3361,
-                "compared": 3163,
-                "notMigrated": 198,
+                "compared": 3279,
+                "notMigrated": 82,
                 "gaps": 0
             },
             {
@@ -296,10 +296,10 @@
             },
             {
                 "line": "attack",
-                "state": "not_migrated",
+                "state": "migrated",
                 "occurrences": 31,
-                "compared": 0,
-                "notMigrated": 31,
+                "compared": 31,
+                "notMigrated": 0,
                 "gaps": 0
             },
             {
@@ -400,10 +400,10 @@
             },
             {
                 "line": "ignore",
-                "state": "not_migrated",
+                "state": "migrated",
                 "occurrences": 68,
-                "compared": 0,
-                "notMigrated": 68,
+                "compared": 68,
+                "notMigrated": 0,
                 "gaps": 0
             },
             {
@@ -456,10 +456,10 @@
             },
             {
                 "line": "ready",
-                "state": "partial",
+                "state": "migrated",
                 "occurrences": 121,
-                "compared": 104,
-                "notMigrated": 17,
+                "compared": 121,
+                "notMigrated": 0,
                 "gaps": 0
             },
             {
