@@ -2,8 +2,10 @@
 //! demande `react`, contre le vecteur que le moteur PHP a rendu (`tests/activate-vector.json`, écrit par
 //! `tests/activate-vector.php`) — chaque refus servis (`422`, sa règle et son message), chaque activation acceptée
 //! (`200` : le fait, `paid`, `skipped`, l'état ouvert à l'octet), et l'offre de `react` quand une ligne {Quick}
-//! activée y a sa place ; puis ce que ce port rend « non porté » en nommant la fiche : le contrôle de validité qui
-//! lit les cibles (`EffectOffer::possible()`, fiche 3.20).
+//! activée y a sa place. Le contrôle de validité lit les cibles par la fiche 3.20 (`EffectOffer::possible()`,
+//! réutilisé) : le refus 10.20.1 quand aucune instruction seule ne trouve de pièce, l'acceptation quand une en
+//! trouve ; le cas `kerry-controlled-not-owned` épingle la lecture contrôleur/propriétaire (la zone contrôlée,
+//! jamais le propriétaire).
 //!
 //! L'offre de la demande `main_phase` n'est pas servie (fiches 3.6 et suivantes) : seuls les cas `react` comparent
 //! leur offre à l'octet, les autres l'assertent « non portée ».
@@ -127,9 +129,9 @@ fn les_refus_et_les_activations_sont_ceux_du_php() {
             refused += 1;
         }
     }
-    // 7 offres de `react` comparées à l'octet dont celles qui offrent ou refusent `react_activate`, 1 « non
-    // portée » (goro, 3.20), 19 offres de `main_phase` non servies ; 16 refus servis, 11 activations acceptées
-    // comparées à l'octet, 4 « non portées » nommant la fiche 3.20.
-    assert_eq!((offers, offers_not_ported, offers_not_served), (7, 1, 19));
-    assert_eq!((refused, served, not_ported), (16, 11, 4));
+    // 8 offres de `react` comparées à l'octet dont celles qui offrent ou refusent `react_activate`, aucune
+    // « non portée », 20 offres de `main_phase` non servies ; 19 refus servis — dont les 10.20.1 du contrôle de
+    // validité lisant les cibles —, 13 activations acceptées comparées à l'octet, aucune « non portée ».
+    assert_eq!((offers, offers_not_ported, offers_not_served), (8, 0, 20));
+    assert_eq!((refused, served, not_ported), (19, 13, 0));
 }

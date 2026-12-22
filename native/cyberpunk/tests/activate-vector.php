@@ -15,8 +15,7 @@
  * l'attaque de `s0-m90` au pas `react`, comme le vecteur de la 3.13. Les identités des cartes posées à la main
  * sont hors de celles du deck (`s0-m9x`, `s1-m9x`), et une carte mise dans l'Eddies area y est prélevée dans le
  * deck, comme une vente le fait. Une réponse marquée `notPorted` (ou une offre marquée `offerNotPorted`) est
- * rendue « non porté » par le Rust, la fiche nommée : les candidats des rôles d'une instruction dans le contrôle
- * de validité (3.20), qu'aucune des 90 parties rejouées ne rencontre sur ces états écrits à la main.
+ * rendue « non porté » par le Rust, la fiche nommée.
  *
  * Les cas servis : les refus (8.14 carte absente ou face cachée, arité, un Gear dont le porteur n'est pas dans la
  * même zone ; 10.18 pas de ligne activée ; 8.14 ligne non exécutée, wired-reaver ; 10.19.2 carte dépensée, ou le
@@ -30,9 +29,13 @@
  * depuis le field puis depuis le Legends area (ADR 0801), overwatch depuis le Legends area (ADR 0810) — et
  * l'offre de `react` qui offre `react_activate` quand la ligne {Quick} est jugée acceptée.
  *
- * Les cas « non portés » épinglent ce que le PHP sert et que le Rust rend « non porté » en nommant la fiche
- * 3.20 : le contrôle de validité lit les cibles (`EffectOffer::possible()`), qu'une instruction seule porte un
- * rôle à choisir (dexter-deshawn, alt-cunningham L1, johnny-silverhand accepté, goro-takemura en réaction).
+ * Le contrôle de validité lit les cibles depuis la fiche 3.20 (`EffectOffer::possible()`, réutilisé) : une
+ * instruction seule qui ne trouve aucune pièce à choisir rend le refus 10.20.1 (dexter-deshawn, alt-cunningham L1,
+ * goro-takemura en réaction), une qui en trouve rend l'activation acceptée (johnny-silverhand, ses Gigs 8+ comptés
+ * dans le coût). Le cas `kerry-controlled-not-owned` épingle la lecture contrôleur/propriétaire : une carte
+ * possédée par le rival mais tenue dans la zone du siège qui répond s'active depuis CETTE zone
+ * (`GameState::controllerOf()`, jamais le propriétaire), la source de l'effet ouvert portant `owner` = le
+ * propriétaire de la carte.
  * Aucun fichier de `Game/` n'est modifié.
  */
 
@@ -165,13 +168,13 @@ $cases['refused-gear-holder-lag'] = [$main(
     [0, 'activate:s0-m92,l1'],
 ]];
 
-// — Le contrôle de validité lit les cibles : « non porté » 3.20, le PHP rendu épinglé —
+// — Le contrôle de validité lit les cibles (fiche 3.20 réutilisée) : aucune pièce à choisir, le refus 10.20.1 —
 
 $cases['refused-invalid'] = [$main([$card('s0-m91', 'dexter-deshawn-off-the-grid', 0, 'ready')]), null, [
-    [0, 'activate:s0-m91,l2', '3.20'],
+    [0, 'activate:s0-m91,l2'],
 ]];
 $cases['alt-cunningham-l1'] = [$main([$card('s0-m91', 'alt-cunningham-soulkiller-architect', 0, 'ready')]), null, [
-    [0, 'activate:s0-m91,l1', '3.20'],
+    [0, 'activate:s0-m91,l1'],
 ]];
 
 // — Les activations acceptées, comparées à l'octet —
@@ -215,12 +218,19 @@ $cases['johnny-refused-shortfall'] = [$main(
 ), null, [
     [0, 'activate:s0-m91,l0'],
 ]];
-$cases['johnny-not-ported'] = [$main(
+$cases['johnny-accepted'] = [$main(
     [$card('s0-m91', 'johnny-silverhand-rocking-renegade', 0, 'ready')],
     eddieRanks: [0, 1],
     gig: [$die(0, 'd20', 8), $die(0, 'd12', 9)],
 ), null, [
-    [0, 'activate:s0-m91,l0', '3.20'],
+    [0, 'activate:s0-m91,l0'],
+]];
+// Le contrôleur n'est pas le propriétaire : une carte du rival tenue dans la zone du siège qui répond s'active
+// depuis CETTE zone, la source de l'effet ouvert portant owner = le propriétaire de la carte.
+$cases['kerry-controlled-not-owned'] = [$main([
+    $card('s0-m91', 'kerry-eurodyne-the-last-rockerboy', 1, 'ready'),
+]), null, [
+    [0, 'activate:s0-m91,l0'],
 ]];
 
 // — `react_activate` : les refus servis —
@@ -280,12 +290,12 @@ $cases['react-offer-river-ward'] = [$react(
     [1, 'react_activate:s1-m91,l0'],
     [1, 'end_react_step'],
 ]];
-$cases['react-goro-not-ported'] = [$react(
+$cases['react-goro-refused'] = [$react(
     [$card('s1-m91', 'goro-takemura-vengeful-bodyguard', 1, 'ready')],
     $base['seats'][1]['zones']['legends'],
     eddieRanks: [0],
-), '3.20', [
-    [1, 'react_activate:s1-m91,l0', '3.20'],
+), null, [
+    [1, 'react_activate:s1-m91,l0'],
 ]];
 
 $out = [];

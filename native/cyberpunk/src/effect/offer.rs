@@ -402,8 +402,8 @@ fn number(state: &GameState, request: &PendingRequest, book: &CardBook) -> Resul
 /// `EffectOffer::possible()` : l'instruction peut-elle avoir lieu — un coût payé en entier (11.1.2), une
 /// pièce pour chaque rôle à choisir. FAQ A165 (E8/2.14) : une instruction optionnelle d'un compte fixe
 /// (`count: N`, sans quantificateur) se fait en entier ou pas du tout ; tout autre span demande une pièce au
-/// moins.
-fn possible(state: &GameState, asked: &Asked, seat: i64, book: &CardBook) -> Result<bool, NotPorted> {
+/// moins. Lu aussi par le contrôle de validité d'une activation (`turn::activate_rules::invalid()`, fiche 3.28).
+pub(crate) fn possible(state: &GameState, asked: &Asked, seat: i64, book: &CardBook) -> Result<bool, NotPorted> {
     let reading = Reading::of(state, book, asked)?;
     if let AskedNode::Instruction(instruction) = &reading.node
         && instruction.verb == Verb::Pay

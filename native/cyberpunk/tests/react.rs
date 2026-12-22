@@ -3,9 +3,9 @@
 //! contre le vecteur que le moteur PHP a rendu (`tests/turn/react-vector.json`, écrit par
 //! `tests/turn/react-vector.php`) — chaque offre à l'octet, chaque refus (`422`, sa règle et son message), chaque
 //! réponse acceptée (`200` : le fait, `paid`, `skipped`, l'état) ; puis ce que ce port reconnaît sans l'exécuter et
-//! rend `501`, la fiche nommée par l'arbitre : le texte d'un Program joué en réaction (3.18), le contrôle de
-//! validité d'une ligne {Quick} activée qui lit les cibles (3.20, `react_activate` jugée depuis la 3.28), une ligne
-//! persistante « can't be blocked » non lue (3.25), ce qu'un blocage ferait entendre (3.29).
+//! rend `501`, la fiche nommée par l'arbitre : le texte d'un Program joué en réaction (3.18), une ligne
+//! persistante « can't be blocked » non lue (3.25), ce qu'un blocage ferait entendre (3.29) — `react_activate`
+//! est jugée depuis la 3.28, son contrôle de validité lisant les cibles depuis la 3.20.
 
 use engine_core::{EngineRequest, GameEngine, GameRoute, Outcome, Refusal};
 use engine_cyberpunk::CyberpunkEngine;
@@ -134,13 +134,12 @@ fn les_offres_et_les_reponses_sont_celles_du_php() {
             refused += 1;
         }
     }
-    // Huit offres comparées à l'octet, deux « non portées » (une ligne {Quick} activée dont le contrôle de
-    // validité lit les cibles, 3.20 ; un attaquant « can't be blocked », 3.25) ; dix-neuf refus servis — dont
-    // celui d'`react_activate` sur une Legend face cachée, jugé depuis la fiche 3.28 —, dix réponses acceptées
-    // comparées — dont, depuis la fiche 3.29, ce qu'un blocage entend (l'usage de {Blocker}, la dépense) —,
-    // trois « non portées ».
-    assert_eq!((offers, offers_not_ported), (8, 2));
-    assert_eq!((refused, served, not_ported), (19, 10, 3));
+    // Neuf offres comparées à l'octet, une « non portée » (un attaquant « can't be blocked », 3.25) ; dix-neuf
+    // refus servis — dont celui d'`react_activate` sur une Legend face cachée, jugé depuis la fiche 3.28 —, onze
+    // réponses acceptées comparées — dont, depuis la fiche 3.29, ce qu'un blocage entend (l'usage de {Blocker},
+    // la dépense), et depuis la 3.20 branchée à la 3.28 l'activation de goro-takemura —, deux « non portées ».
+    assert_eq!((offers, offers_not_ported), (9, 1));
+    assert_eq!((refused, served, not_ported), (19, 11, 2));
 }
 
 #[test]
@@ -215,13 +214,15 @@ fn ce_que_la_react_step_ne_port_pas_est_nomme() {
     assert!(not_migrated(&offer(&mt0d12)));
     // Ce qu'un blocage entend — l'usage de {Blocker} (augmented-negotiators), la dépense (Rita Wheeler) — est
     // exécuté depuis la fiche 3.29 : les cas `heard` et `heard-spent` du vecteur le comparent à l'octet.
-    // Une ligne {Quick} activée en jeu (goro-takemura) : son jugement lit les cibles du contrôle de validité,
-    // rendu « non porté » en nommant la fiche 3.20 — la réponse comme l'offre.
+    // Une ligne {Quick} activée en jeu (goro-takemura) : son jugement lit les cibles du contrôle de validité
+    // depuis la fiche 3.20 — la réponse est servie (acceptée, l'effet ouvert, comparée à l'octet par le cas
+    // `quick-activated` du vecteur) et l'offre aussi.
     let mut goro = state.clone();
     goro["seats"][1]["zones"]["legends"][0]["card"] = json!("goro-takemura-vengeful-bodyguard");
     goro["seats"][1]["zones"]["legends"][0]["faceUp"] = json!(true);
-    let what = not_ported_by_the_referee(&goro, 1, "react_activate:s1-l1,l0");
-    assert!(what.contains("fiche 3.20"), "{what}");
-    let what = offer_not_ported_by_the_referee(&goro);
-    assert!(what.contains("fiche 3.20"), "{what}");
+    assert_eq!(
+        text(answer(&goro, 1, "react_activate:s1-l1,l0")),
+        vector()["quick-activated"]["answers"][0]["result"].as_str().unwrap()
+    );
+    assert!(!not_migrated(&offer(&goro)));
 }

@@ -19,7 +19,7 @@
  * (une ligne {Quick} activée) ; `mt0d12` fait attaquer MT0D12 Flathead (« this Unit can't be blocked ») ;
  * `heard` et `heard-spent` font bloquer augmented-negotiators (« When this Unit uses {Blocker} ») et Rita Wheeler
  * (« When this Unit is spent »). Une réponse marquée `notPorted` (ou une offre marquée `offerNotPorted`) est rendue
- * « non portée » par le Rust, la fiche nommée : le texte d'un Program accepté (3.18), `react_activate` jugée depuis la 3.28 (ses refus servis, le contrôle de validité qui lit les cibles rendu « non porté » 3.20), une
+ * « non portée » par le Rust, la fiche nommée : le texte d'un Program accepté (3.18), `react_activate` jugée depuis la 3.28 (ses refus servis, le contrôle de validité lisant les cibles depuis la 3.20), une
  * ligne persistante non lue (3.25), ce qu'un blocage ferait entendre (3.29). Aucun fichier de `Game/` n'est modifié.
  */
 
@@ -131,8 +131,8 @@ $cases = [
     'given' => [$given, null, [
         [1, 'block:s1-m91'],
     ]],
-    'quick-activated' => [$quickActivated, '3.20', [
-        [1, 'react_activate:s1-l1,l0', '3.20'],
+    'quick-activated' => [$quickActivated, null, [
+        [1, 'react_activate:s1-l1,l0'],
         [1, 'end_react_step'],
     ]],
     'mt0d12' => [$mt0d12, '3.25', [

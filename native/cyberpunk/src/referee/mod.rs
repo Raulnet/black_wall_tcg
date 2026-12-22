@@ -138,8 +138,9 @@ impl Referee {
             return turn::steal_offer(state, request).map(Some);
         }
         if request.kind.is_effect() {
-            // `EffectOffer::offer()` (fiche 3.18) : `order_effects` et `optional_effect` servis, les autres
-            // demandes d'effet « non portées » en nommant leur fiche (3.20, 3.26).
+            // `EffectOffer::offer()` (fiche 3.18) : `order_effects`, `optional_effect` et, depuis la fiche 3.20,
+            // `choose_targets`, `choose_option` et `choose_number` servis ; `order_replacements` reste « non porté »
+            // en nommant la fiche 3.26.
             let book = turn::cards().ok_or_else(|| {
                 NotPorted::new("l'offre d'une demande d'effet lit les cartes et leur CardAst".to_owned())
             })?;

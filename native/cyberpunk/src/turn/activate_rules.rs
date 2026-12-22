@@ -15,9 +15,10 @@
 //! | `N €$` non payable en entier, la carte dépensée pour `{Spend}` mise à part | `11.1.2` | [`crate::pay::Payment::shortfall`] |
 //! | un effet invalide (10.20.1, 10.7) : aucune instruction seule n'a de pièce à choisir | `10.20.1` | « Line N of slug has no piece to choose: the effect is invalid (10.7) and cannot be activated. » |
 //!
-//! **Ce que ce port ne lit pas** rend « non porté » en nommant sa fiche : les candidats des rôles d'une instruction
-//! (`EffectOffer::possible()`, fiche 3.20) dans le contrôle de validité ; un changement de coût d'une forme que
-//! `ActivationCost` ne lit pas (le PHP lève) ; la Power de la source, lue à l'ouverture par
+//! **Ce que ce port ne lit pas** rend « non porté » en nommant sa fiche : dans le contrôle de validité, ce que la
+//! lecture des candidats ne porte pas encore (verbes 3.21 à 3.24, persistants 3.25, remplacements 3.26,
+//! restrictions 3.27 — [`crate::effect::offer::possible`], fiche 3.20) ; un changement de coût d'une forme que
+//! `ActivationCost` ne lit pas (le PHP lève, fiche 3.25) ; la Power de la source, lue à l'ouverture par
 //! [`crate::effect::engine::activate`] avec les gardes de [`crate::effect::event::seen::current_power`] (3.25, 3.26).
 //!
 //! `react_activate` juge d'abord le zonage de `QuickRules::activatedFrom()` (le field, ou le Legends area pour une
@@ -282,8 +283,9 @@ fn spender<'a>(owner: &'a SeatState, card: &'a CardInstance) -> &'a CardInstance
 /// `ActivateRules::invalid()` (E8/2.19, 10.20.1, 10.5 à 10.7) : un effet qui ne peut pas s'appliquer n'est pas
 /// activé — lu comme « chaque instruction qui choisit une pièce n'en a aucune à choisir ». Chaque instruction qui
 /// se tient seule est demandée (`EffectOffer::applies()`, l'effet se résolvant là sur une copie de l'état) : une qui
-/// peut s'appliquer rend l'effet valide (10.6.2 : le reste est ignoré). `Err` quand la lecture demande les cibles
-/// (fiche 3.20).
+/// peut s'appliquer rend l'effet valide (10.6.2 : le reste est ignoré). Les candidats se lisent par la fiche 3.20
+/// ([`crate::effect::offer::possible`]) ; ce qu'elle ne lit pas encore (verbes 3.21 à 3.24, persistants 3.25,
+/// remplacements 3.26, restrictions 3.27) rend « non porté » en nommant sa fiche.
 fn invalid(
     state: &GameState,
     seat: i64,
@@ -292,6 +294,26 @@ fn invalid(
     ability: &crate::cards::ast::Ability,
     book: &CardBook,
 ) -> Result<Option<ActionVerdict>, NotPorted> {
+    // La source et l'effet que le PHP construit pour la copie : `new EffectSource($card->id, $card->card,
+    // $card->owner, $seat, $zone, true)` — le propriétaire de la CARTE, le siège qui répond, face visible tenue
+    // pour vraie, sans power — puis `new EffectInstance($state->effects->sequence + 1, $seat, $source, $line->index)`.
+    let effect = crate::state::EffectInstance {
+        id: state.effects.sequence + 1,
+        controller: seat,
+        source: crate::state::EffectSource {
+            id: card.id.clone(),
+            card: card.card.clone(),
+            owner: card.owner,
+            seat: Some(seat),
+            zone: zone_of_seat(&state.seats[index(seat)], &card.id),
+            face_up: true,
+            power: None,
+        },
+        line: line.index,
+        trigger: None,
+        node: None,
+        bound: Vec::new(),
+    };
     let mut asked_any = false;
     for (index, _) in ability.effects.iter().enumerate() {
         let place = format!("effects.{index}");
@@ -304,8 +326,16 @@ fn invalid(
             continue;
         }
         asked_any = true;
-        // `EffectOffer::applies()` sur la copie où l'effet se résout à `effects.{index}` — le nœu lu est celui-ci.
-        if possible(state, seat, node, book)? {
+        // `$resolving = $state->withEffects($state->effects->queued($state->effects->pending, $at))` : la copie où
+        // l'effet se résout à `effects.{index}` ; `applies()` y lit `Asked::of()` puis `EffectOffer::possible()`.
+        let mut resolving = state.clone();
+        resolving.effects.resolving = Some(crate::state::Resolution {
+            effect: effect.clone(),
+            next: place.clone(),
+            done: Vec::new(),
+        });
+        let asked = asked::Asked::of(&resolving, book)?;
+        if crate::effect::offer::possible(&resolving, &asked, seat, book)? {
             return Ok(None);
         }
     }
@@ -371,44 +401,16 @@ fn form_is_discarded(reference: Option<&Quantity>) -> bool {
     of.verb == Some(Verb::Discard) && of.quantifier == Some(crate::cards::ast::Quantifier::The)
 }
 
-/// `EffectOffer::possible()` pour le contrôle de validité : un coût `pay` payable en entier (11.1.2), sinon une
-/// pièce pour chaque rôle à choisir. Un rôle qui demande des pièces se lit dans les cibles, que la fiche 3.20
-/// portera : tant qu'elle n'est pas portée, une telle instruction rend « non porté » en la nommant — le PHP lit
-/// `Targets::candidates()` dès que le rôle a une fourchette, quel que soit le verdict qu'il en tire.
-fn possible(state: &GameState, seat: i64, node: &Node, book: &CardBook) -> Result<bool, NotPorted> {
-    let Node::Instruction(instruction) = node else {
-        return Ok(true);
-    };
-    if instruction.verb == Verb::Pay
-        && let Some(amount) = instruction.amount.as_ref().and_then(|amount| amount.value)
-    {
-        return Payment::new(book)
-            .shortfall(&state.seats[index(seat)], amount, "the cost", None)
-            .map(|shortfall| shortfall.is_none())
-            .map_err(NotPorted::new);
-    }
-    for role in [&instruction.actor, &instruction.target, &instruction.object] {
-        if asked::target_span(role.as_ref()).is_some() {
-            return Err(NotPorted::new(format!(
-                "les candidats d'un rôle de l'instruction « {} » (fiche 3.20)",
-                instruction.text
-            )));
-        }
-    }
-
-    Ok(true)
-}
-
 /// `ActivationCost::eddies()` (E8/2.23.2) : les €$ que la ligne demande — le imprimé `N €$`, changé par ses
 /// `costChanges` (« This effect costs -1 €$ for each friendly Gig with 8+ value »), jamais sous 0 (FAQ A137).
-/// Une forme que `ActivationCost::unread()` ne lit pas lève en PHP : « non porté » ici, en la nommant.
+/// Une forme que `ActivationCost::unread()` ne lit pas lève en PHP : « non porté » ici, en nommant la fiche 3.25.
 pub(crate) fn eddies(ability: &crate::cards::ast::Ability, owner: &SeatState) -> Result<i64, NotPorted> {
     let mut total = ability.cost.as_ref().and_then(|cost| cost.eddies).unwrap_or(0);
     for change in ability.cost_changes.as_deref().unwrap_or(&[]) {
         let OnlyInstruction::Instruction(change) = change;
         if let Some(unread) = unread_cost_change(change) {
             return Err(NotPorted::new(format!(
-                "« {} »: not read, the line is not executed ({unread})",
+                "« {} »: not read, the line is not executed ({unread}, fiche 3.25)",
                 change.text
             )));
         }
@@ -417,7 +419,7 @@ pub(crate) fn eddies(ability: &crate::cards::ast::Ability, owner: &SeatState) ->
             None => 1,
             Some(None) => {
                 return Err(NotPorted::new(format!(
-                    "« {} »: not read, the line is not executed (un change de coût d'une forme que `ProgramCost::gigsBy()` ne lit pas)",
+                    "« {} »: not read, the line is not executed (un change de coût d'une forme que `ProgramCost::gigsBy()` ne lit pas, fiche 3.25)",
                     change.text
                 )));
             }

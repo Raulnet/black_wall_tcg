@@ -10,8 +10,8 @@
 //!
 //! **L'ouverture lit la condition de tête** (`Ability::$condition`, 10.16.1.1 : lue à la résolution, pas au
 //! déclenchement) : fausse, l'effet se résout sans rien faire, sa prochaine place passée à la dernière instruction
-//! ([`paths::end`]). Les conditions sont portées par la fiche 3.19 ([`condition`]) ; une forme qui demande la
-//! mécanique des cibles et des comptes rend « non porté » en nommant la fiche 3.20.
+//! ([`paths::end`]). Les conditions sont portées par la fiche 3.19 ([`condition`]), les formes qui demandent la
+//! mécanique des cibles et des comptes servies depuis la fiche 3.20.
 
 use super::EffectStep;
 use crate::cards::CardBook;
