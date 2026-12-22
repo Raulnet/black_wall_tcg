@@ -107,8 +107,12 @@ pub fn next(state: GameState, book: &CardBook, chance: Option<&Chance>) -> Resul
     let node = paths::node(ability, &at);
     if node.is_none() {
         // 10.31 : une option finie — on va à la suite, et on relit depuis là.
-        let onward = paths::onward(ability, &at)
-            .ok_or_else(|| NotPorted::new(format!("The place \"{at}\" names no node of the ability.")))?;
+        let onward = paths::onward(ability, &at).ok_or_else(|| {
+            NotPorted::raised(
+                "LogicException",
+                format!("The place \"{at}\" names no node of the ability."),
+            )
+        })?;
         if onward != at {
             return next(moved(&state, &effect, onward, resolution.done.clone()), book, chance);
         }

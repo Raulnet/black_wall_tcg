@@ -4,7 +4,8 @@
 //! lue des caractéristiques (`ofClass()`), la forme qui nomme ses cartes, la durée `next_turn` (`started()`),
 //! la durée `during_your_turn`, en vigueur aussitôt — et, depuis la review 3.27 (B1), la lecture de place dans
 //! les deux sens : les trois cas où le PHP rend `null` (l'effet sauté, le pas servi) et les cinq formes où le
-//! PHP LÈVE une `LogicException`, que le Rust rend « non porté » (501) portant le même texte.
+//! PHP LÈVE une `LogicException`, que le Rust rend depuis la fiche 4.1 — `400 bad_request` portant le message
+//! du PHP, la classe portée par `Unserved::Raised`.
 
 use engine_core::{EngineRequest, GameEngine, GameRoute, Outcome};
 use engine_cyberpunk::CyberpunkEngine;
@@ -37,12 +38,13 @@ fn text(outcome: Outcome) -> String {
     text.as_str().to_owned()
 }
 
-/// Ce que l'arbitre refuse intérieurement — le « non porté » et son message.
-fn not_ported(payload: &Value) -> String {
+/// Ce que l'arbitre refuse intérieurement quand le PHP lève — la classe et le message de son exception
+/// (`Unserved::Raised`, fiche 4.1).
+fn raised(payload: &Value) -> (String, String) {
     let state = state::read(CURRENT, &payload.to_string()).unwrap();
     let referee = Referee::new(Chance::for_game(state.seed, None).unwrap());
     match referee.advance(&state) {
-        Err(Unserved::NotPorted(not_ported)) => not_ported.what,
+        Err(Unserved::Raised(raised)) => (raised.class, raised.message),
         other => panic!("{other:?}"),
     }
 }
@@ -54,21 +56,16 @@ fn le_pas_ready_sous_une_restriction_est_celui_du_php() {
     for (name, case) in vector.as_object().unwrap() {
         let payload: Value = serde_json::from_str(case["state"].as_str().unwrap()).unwrap();
         if let Some(error) = case.get("error") {
-            // Le PHP lève : la route refuse (501, le « non porté » dont le message interne porte le texte
-            // de la LogicException du PHP — le 501 HTTP est générique, comme pour tout « non porté »).
+            // Le PHP lève : la route rend `400 bad_request` avec le message de son exception (fiche 4.1),
+            // et l'arbitre porte la classe et le message dans `Unserved::Raised`.
             let outcome = advance(&payload);
-            assert!(
-                matches!(outcome, Outcome::NotMigrated { .. }),
-                "{name} : le PHP lève, le Rust doit refuser (501), pas servir ({outcome:?})"
-            );
             let class = error["class"].as_str().unwrap();
             let expected = error["message"].as_str().unwrap();
-            assert_eq!(class, "LogicException", "{name}");
-            let what = not_ported(&payload);
-            assert!(
-                what.contains(expected),
-                "{name} : le « non porté » « {what} » ne porte pas le texte du PHP « {expected} »"
-            );
+            let Outcome::BadRequest { message } = outcome else {
+                panic!("{name} : le PHP lève, le Rust doit rendre 400 bad_request, pas ({outcome:?})")
+            };
+            assert_eq!(message, expected, "{name}");
+            assert_eq!(raised(&payload), (class.to_owned(), expected.to_owned()), "{name}");
             errors += 1;
             continue;
         }
@@ -87,8 +84,8 @@ fn le_pas_ready_sous_une_restriction_est_celui_du_php() {
     // puis en vigueur (`ready-next-turn-started`), les trois cas `null` de la lecture de place
     // (`ready-null-overflow`, `ready-nested-null`, `ready-null-delayed` — l'effet sauté, le pas servi) et
     // `during_your_turn`, en vigueur aussitôt (`ready-during-your-turn`) — et cinq formes où le PHP lève,
-    // refusées (501) portant le texte de sa LogicException (`ready-error-shape`, `ready-error-index`,
-    // `ready-error-choice`, `ready-error-key`, `ready-error-deep`).
+    // rendues `400 bad_request` avec le message de sa LogicException, classe comprise (`ready-error-shape`,
+    // `ready-error-index`, `ready-error-choice`, `ready-error-key`, `ready-error-deep`).
     assert_eq!((served, errors), (10, 5));
     assert_eq!(vector.as_object().unwrap().len(), 15);
 }

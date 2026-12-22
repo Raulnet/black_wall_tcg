@@ -364,9 +364,10 @@ fn invalid(
     for (index, _) in ability.effects.iter().enumerate() {
         let place = format!("effects.{index}");
         let Some(node) = paths::at(ability, &place) else {
-            return Err(NotPorted::new(format!(
-                "The place \"{place}\" names no node of the ability."
-            )));
+            return Err(NotPorted::raised(
+                "LogicException",
+                format!("The place \"{place}\" names no node of the ability."),
+            ));
         };
         if !stands_alone(node) {
             continue;

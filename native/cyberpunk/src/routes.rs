@@ -83,7 +83,8 @@ pub fn handle(request: &EngineRequest) -> Outcome {
 /// `Referee::advance()` : un pas pris → `200` ; un état au repos (aucun pas : une demande ouverte, ou la partie
 /// finie) → `200` avec la forme `{"step":null,"skipped":[],"state":…}` (fiche 4.1, [`crate::referee::write_rest`]) ;
 /// un tirage que la déclaration ne donne pas → `400 bad_request` : l'état et la déclaration envoyés ne sont pas ceux
-/// d'une même partie (le PHP lève `UndeclaredDraw` ou `RefusedDraw`).
+/// d'une même partie (le PHP lève `UndeclaredDraw` ou `RefusedDraw`) ; un état sur lequel le PHP lève → `400
+/// bad_request` avec le message de son exception (fiche 4.1, [`Unserved::Raised`]).
 fn serve_advance(read: &StepRequest) -> Read<Option<Outcome>> {
     let referee = Referee::new(chance(&read.state, read.declared.as_ref())?);
     match referee.advance(&read.state) {
@@ -91,11 +92,13 @@ fn serve_advance(read: &StepRequest) -> Read<Option<Outcome>> {
         Ok(None) => Ok(Some(Outcome::Answered(RawJson::new(write_rest(&read.state))))),
         Err(Unserved::NotPorted(_)) => Ok(None),
         Err(Unserved::Chance(error)) => Err(bad_request(error.to_string())),
+        Err(Unserved::Raised(raised)) => Err(bad_request(raised.message)),
     }
 }
 
 /// `Referee::offer()` : `{"offer": …}` d'une demande portée ; `{"offer": null}` quand personne n'est demandé
-/// (`LegalActions.php:46-48`, fiche 4.1) ; « non porté » pour une demande dont l'offre ne se sert pas.
+/// (`LegalActions.php:46-48`, fiche 4.1) ; « non porté » pour une demande dont l'offre ne se sert pas ; un état sur
+/// lequel le PHP lève → `400 bad_request` avec le message de son exception (fiche 4.1).
 fn serve_offer(state: &GameState) -> Read<Option<Outcome>> {
     // Une offre ne tire jamais : le hasard de l'arbitre est celui de la graine, ou une déclaration sans tirage.
     let source = Chance::for_game(state.seed, state.seed.is_none().then(DrawList::default));
@@ -106,12 +109,16 @@ fn serve_offer(state: &GameState) -> Read<Option<Outcome>> {
             offer.write()
         )))),
         Ok(None) => Some(Outcome::Answered(RawJson::new("{\"offer\":null}".to_owned()))),
-        Err(_) => None,
+        Err(not_ported) => match not_ported.raised {
+            Some(raised) => return Err(bad_request(raised.message)),
+            None => None,
+        },
     })
 }
 
 /// `Referee::answer()` : acceptée → `200` ; refusée par la règle → `422 refusal`, code `action_refused` ; un tirage que
-/// la déclaration ne donne pas → `400 bad_request`, comme pour `advance`.
+/// la déclaration ne donne pas → `400 bad_request`, comme pour `advance` ; un état sur lequel le PHP lève → `400
+/// bad_request` avec le message de son exception (fiche 4.1).
 fn serve_answer(read: &AnswerRequest) -> Read<Option<Outcome>> {
     let referee = Referee::new(chance(&read.state, read.declared.as_ref())?);
     let answer = match referee.answer(&read.state, read.seat, &read.action) {
@@ -119,6 +126,7 @@ fn serve_answer(read: &AnswerRequest) -> Read<Option<Outcome>> {
         Err(Unserved::NotPorted(_)) => return Ok(None),
         // Un jet que la déclaration ne donne pas (la Roll In d'une partie déclarée) : comme pour `advance`.
         Err(Unserved::Chance(error)) => return Err(bad_request(error.to_string())),
+        Err(Unserved::Raised(raised)) => return Err(bad_request(raised.message)),
     };
     if let Some(result) = answer.write() {
         return Ok(Some(Outcome::Answered(RawJson::new(result))));

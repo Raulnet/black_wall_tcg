@@ -48,10 +48,10 @@ impl<'a> Asked<'a> {
             ))
         })?;
         let node = paths::at(ability, &resolution.next).ok_or_else(|| {
-            NotPorted::new(format!(
-                "The place \"{}\" names no node of the ability.",
-                resolution.next
-            ))
+            NotPorted::raised(
+                "LogicException",
+                format!("The place \"{}\" names no node of the ability.", resolution.next),
+            )
         })?;
         Ok(Asked {
             effect,

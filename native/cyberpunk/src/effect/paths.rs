@@ -142,9 +142,11 @@ pub fn node_or_raise<'a>(ability: &'a Ability, path: &str) -> Result<Option<&'a 
     let mut segments: Vec<&str> = path.split('.').collect();
     let index = php_int(segments.pop().unwrap_or_default());
     if segments.pop() != Some("effects") {
-        return Err(NotPorted::new(format!(
-            "The place \"{path}\" is not an instruction of a list of effects."
-        )));
+        // `Paths::siblings()` lève une `LogicException` (Paths.php:97) : la garde la porte (fiche 4.1).
+        return Err(NotPorted::raised(
+            "LogicException",
+            format!("The place \"{path}\" is not an instruction of a list of effects."),
+        ));
     }
     let list: &[Node] = if segments.is_empty() {
         &ability.effects
@@ -172,10 +174,15 @@ pub fn node_or_raise<'a>(ability: &'a Ability, path: &str) -> Result<Option<&'a 
     Ok(list.get(index as usize))
 }
 
-/// `AbilityNode::at()` qui lève : `Err` porte le message de la `LogicException` du PHP, qui nomme la
-/// place passée à `at()` (un sous-chemin quand `Paths::siblings()` l'appelle).
+/// `AbilityNode::at()` qui lève : `Err` porte la `LogicException` du PHP (AbilityNode.php:69), classe et message,
+/// qui nomme la place passée à `at()` (un sous-chemin quand `Paths::siblings()` l'appelle) — fiche 4.1.
 fn at_or_raise<'a>(ability: &'a Ability, path: &str) -> Result<&'a Node, NotPorted> {
-    at(ability, path).ok_or_else(|| NotPorted::new(format!("The place \"{path}\" names no node of the ability.")))
+    at(ability, path).ok_or_else(|| {
+        NotPorted::raised(
+            "LogicException",
+            format!("The place \"{path}\" names no node of the ability."),
+        )
+    })
 }
 
 /// `Paths::first()` : la première instruction d'un effet — les `effects` de sa ligne, ou ceux du déclencheur créé

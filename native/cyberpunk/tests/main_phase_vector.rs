@@ -14,10 +14,7 @@ use engine_cyberpunk::state::CURRENT;
 use serde_json::{Value, json};
 
 fn vector() -> Value {
-    let path = format!(
-        "{}/tests/turn/main-phase-vector.json",
-        env!("CARGO_MANIFEST_DIR")
-    );
+    let path = format!("{}/tests/turn/main-phase-vector.json", env!("CARGO_MANIFEST_DIR"));
     serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
 }
 
@@ -81,10 +78,16 @@ fn l_offre_de_la_main_phase_est_celle_du_php() {
             other => panic!("cas inconnu : {other}"),
         };
         for id in present {
-            assert!(served.iter().any(|one| one == id), "{name} : {id} devrait être offert ({served:?})");
+            assert!(
+                served.iter().any(|one| one == id),
+                "{name} : {id} devrait être offert ({served:?})"
+            );
         }
         for id in absent {
-            assert!(!served.iter().any(|one| one == id), "{name} : {id} ne devrait pas être offert ({served:?})");
+            assert!(
+                !served.iter().any(|one| one == id),
+                "{name} : {id} ne devrait pas être offert ({served:?})"
+            );
         }
     }
     // Quatorze cas D.1, quatorze offres comparées à l'octet, chaque discrimination épinglée.

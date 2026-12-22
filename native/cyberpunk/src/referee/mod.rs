@@ -46,14 +46,39 @@ use crate::turn;
 
 /// Une règle que l'état appelle et que le Rust ne porte pas encore : `what` la nomme (« le pas imposé
 /// `shuffle_and_draw` (fiche 3.2) »). Jamais une erreur : une réponse nommée, que la route rend en `501`.
+///
+/// `raised` porte l'exception que le PHP LÈVE sur le même état (fiche 4.1) — classe et message, rendus mot
+/// pour mot : la garde n'est alors plus « non portée », la route rend `400 bad_request` avec le message du
+/// PHP, comme pour un tirage qu'une déclaration refuse (le PHP lève aussi, `http.md`). Le contrat fermé ne
+/// donne au moteur aucun `500` — celui du core perdrait le message dans un texte générique —, et ces gardes
+/// sont des défauts de l'appelant (fiche 3.18) : un état que le moteur ne peut pas traiter.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NotPorted {
     pub what: String,
+    pub raised: Option<Raised>,
+}
+
+/// L'exception que le PHP lève sur le même état (fiche 4.1) : sa classe et son message, mot pour mot.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Raised {
+    pub class: String,
+    pub message: String,
 }
 
 impl NotPorted {
     pub fn new(what: String) -> NotPorted {
-        NotPorted { what }
+        NotPorted { what, raised: None }
+    }
+
+    /// Le PHP lève sur le même état : la garde porte son exception, classe et message (fiche 4.1).
+    pub fn raised(class: &str, message: String) -> NotPorted {
+        NotPorted {
+            what: message.clone(),
+            raised: Some(Raised {
+                class: class.to_owned(),
+                message,
+            }),
+        }
     }
 }
 
@@ -63,17 +88,23 @@ impl fmt::Display for NotPorted {
     }
 }
 
-/// Pourquoi l'arbitre ne sert pas un état : la règle n'est pas portée, ou le hasard refuse le tirage (une partie
-/// déclarée dont la déclaration ne donne pas ce tirage — en PHP, `UndeclaredDraw` ou `RefusedDraw`, levées).
+/// Pourquoi l'arbitre ne sert pas un état : la règle n'est pas portée, le hasard refuse le tirage (une partie
+/// déclarée dont la déclaration ne donne pas ce tirage — en PHP, `UndeclaredDraw` ou `RefusedDraw`, levées),
+/// ou le PHP lève sur cet état (`Raised`, fiche 4.1).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Unserved {
     NotPorted(NotPorted),
     Chance(ChanceError),
+    Raised(Raised),
 }
 
 impl From<NotPorted> for Unserved {
     fn from(not_ported: NotPorted) -> Unserved {
-        Unserved::NotPorted(not_ported)
+        let NotPorted { what, raised } = not_ported;
+        match raised {
+            Some(raised) => Unserved::Raised(raised),
+            None => Unserved::NotPorted(NotPorted { what, raised: None }),
+        }
     }
 }
 
@@ -88,6 +119,7 @@ impl fmt::Display for Unserved {
         match self {
             Unserved::NotPorted(not_ported) => not_ported.fmt(formatter),
             Unserved::Chance(error) => error.fmt(formatter),
+            Unserved::Raised(raised) => formatter.write_str(&raised.message),
         }
     }
 }

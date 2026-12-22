@@ -153,8 +153,12 @@ fn given_holder(context: &Resolving) -> Result<Option<Vec<String>>, NotPorted> {
 /// `GivenEffects::given()` : la place du `give` de ces effets à qui les options à `parent` appartiennent —
 /// le nœud lui-même, ou le `give` que suit un choix `instead`.
 fn given(context: &Resolving, parent: &str) -> Result<Option<String>, NotPorted> {
-    let node = paths::at(context.ability, parent)
-        .ok_or_else(|| NotPorted::new(format!("The place \"{parent}\" names no node of the ability.")))?;
+    let node = paths::at(context.ability, parent).ok_or_else(|| {
+        NotPorted::raised(
+            "LogicException",
+            format!("The place \"{parent}\" names no node of the ability."),
+        )
+    })?;
     if paths::given_effects(node) {
         return Ok(Some(parent.to_owned()));
     }

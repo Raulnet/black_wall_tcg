@@ -110,6 +110,15 @@ fn les_verbes_des_gigs_et_des_eddies_sont_ceux_du_php() {
                 assert!(same, "{name} : « {error} » n'est pas le {class} « {message} » du PHP");
                 refused += 1;
             }
+            Err(Unserved::Raised(raised)) => {
+                // Le PHP lève une exception qui n'est pas un tirage (fiche 4.1) : même classe, même message.
+                let expected = case["error"]
+                    .as_object()
+                    .unwrap_or_else(|| panic!("{name} : refus inattendu ({})", raised.message));
+                assert_eq!(raised.class, expected["class"].as_str().unwrap(), "{name}");
+                assert_eq!(raised.message, expected["message"].as_str().unwrap(), "{name}");
+                refused += 1;
+            }
         }
     }
     // Vingt-neuf cas écrits à la main : vingt-cinq pas servis comparés à l'octet — dont le `steal` par un
