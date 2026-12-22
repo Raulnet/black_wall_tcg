@@ -125,7 +125,7 @@ de la mise en place à la victoire.
   `play_legend` et `go_solo` joués au field avec leurs Gears équipés et leur coût payé (un coût `go_solo` que le rival
   ou un effet à durée changerait est lu depuis la 3.25), `play_program` jugé, ses refus servis et un Program accepté
   servi (son texte en attente, 3.21 ; un coût qu'une ligne ou « your next Program » changerait est lu depuis la 3.25),
-  `attack` déclaré et la React Step ouverte par `open_react_step` (sauf une permission d'attaquer que ce port ne lit pas), la demande `react` offerte entière et
+  `attack` déclaré et la React Step ouverte par `open_react_step` (les permissions d'attaque lues depuis la 3.27, ligne persistante comprise), la demande `react` offerte entière et
   `react_call_legend`, `block`, `react_play_program`, `react_activate` et `end_react_step` jugés et joués (un attaquant
   « can't be blocked » et {Blocker} donné par une ligne persistante sont lus depuis la 3.25), `activate` à la Main Phase jugé et joué
   (les coûts payés dans l'ordre imprimé, la carte dépensée — le porteur d'un Gear avec elle, ADR 0559 —, les déclencheurs
@@ -135,14 +135,12 @@ de la mise en place à la victoire.
   des powers égales font perdre les deux —, chaque perdant vaincu par l'Unit adverse de power positive, ses Gears
   qui le suivent, une Legend vaincue retirée du jeu, la borne `next_time_this_turn` dépensée, l'attaque finie et la
   demande `main_phase` rouverte, les remplacements en attente ou rencontrant une défaite et le combat retenu sur une
-  marque servis depuis la 3.26, les lecteurs persistants (combat gagné ou power) lus depuis la 3.25 ; sauf une
-  interdiction de défaite portée par une ligne persistante (3.27) — celle d'un effet à durée est lue depuis la
-  3.27), le Steal Step (`open_steal_step`,
+  marque servis depuis la 3.26, les lecteurs persistants (combat gagné ou power) lus depuis la 3.25, l'interdiction
+  de défaite lue depuis la 3.27, ligne persistante comprise), le Steal Step (`open_steal_step`,
   l'offre `steal`, les choix `steal_gig` et le déplacement groupé
   des dés, propriétaire et valeur conservés, remplacements déjà décidés appliqués, victoire d'overtime instantanée,
   remplacements nouveaux ou en attente servis depuis la 3.26, lecteurs persistants et `StealsFewer` lus depuis la
-  3.25 ; sauf restrictions portées par une ligne persistante (3.27) — la restriction de vol d'un effet à durée y
-  est lue depuis la 3.27), `pass_turn` et son obligation d'attaquer,
+  3.25, les restrictions de vol lues depuis la 3.27, ligne persistante comprise), `pass_turn` et son obligation d'attaquer,
   `lose_lag`, `reset_turn_actions`, `begin_overtime`, `begin_turn`, servis par l'arbitre
   (`native/cyberpunk/src/referee/`, `native/cyberpunk/src/turn/`), chaque autre état restant `501` — les fiches
   [3.4](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.4-le-roll-in.md#livree),
@@ -232,7 +230,7 @@ de la mise en place à la victoire.
   [3.27](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.27-les-restrictions.md#livree) — de
   `Game/Effect/Handler/` en `native/cyberpunk/src/effect/choice_verbs.rs`, dispatchés par l'exécuteur et
   révélés dans l'ordre des clefs du PHP (`chosen`, `used`, `ignored`, `restricted`) — prouvés par le
-  harnais (3 279/3 361 `resolve_instruction` comparées, 0 écart, les lignes `attack`, `ignore` et `ready`
+  harnais (3 361/3 361 `resolve_instruction` comparées, 0 écart, les lignes `attack`, `ignore` et `ready`
   « migrées ») et leur vecteur déclaré (28 cas — 22 pas, 3 offres, 3 réponses —, les verbes `choose` et
   `use` entiers, leurs demandes en amont et les formes de restriction à zéro occurrence au harnais —
   classe, `steal` + `cannot`, permission bornée au prochain attack dont le second bloc sous le choix
@@ -248,9 +246,9 @@ de la mise en place à la victoire.
   (imprimé, hérité, donné, eu) et `soloed()`, `inheritsUnexecuted()` — prouvés par le harnais (registre re-mesuré,
   0 écart) et leurs vecteurs, dont le vecteur déclaré `persistent-vector` (14 cas discriminants depuis la review,
   vérifiés en cassant chaque lecture) ; le lecteur ne sert que les formes que le recensement suivi épingle, toute
-  forme hors de l'ensemble rendu « non porté » (garde défensive) ; restent « non porté » ce que la 3.27
-  (permissions d'attaque lues par `Restrictions`, restrictions, interdictions de défaite) porte, le combat retenu
-  sur une marque et les remplacements étant servis depuis la 3.26 ;
+  forme hors de l'ensemble rendu « non porté » (garde défensive) ; ce que la 3.27 lit (permissions d'attaque lues
+  par `Restrictions`, restrictions, interdictions de défaite), ligne persistante comprise, est servi depuis son
+  rebase sur main, le combat retenu sur une marque et les remplacements étant servis depuis la 3.26 ;
 
 
   les remplacements sont portés par la
@@ -266,6 +264,19 @@ de la mise en place à la victoire.
   `open-one` → `prevents-cannot` → `finished-applied` avec son jumeau refusé, la chaîne DEADMAN Transmitter
   jusqu'au bout sans « may » et l'ordre demandé pour une défaite par l'exécuteur et au premier passage du
   combat, review 3.26) ;
+  les restrictions sont portées par la
+  [3.27](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.27-les-restrictions.md#livree) :
+  `Game/Effect/Restriction/` (`Restrictions`, `InForce`, `StealFilter`) en `native/cyberpunk/src/turn/restrictions.rs`,
+  la lecture de place unique sur `native/cyberpunk/src/effect/paths.rs` — la restriction LUE par un autre geste
+  (`Restrictions::forbids`, « can't attack », « can't ready », leur durée ; `PassRules`, `StealRules`/`StealFilter`,
+  `Turn\Fight`, `turnable`, `AttackPermits::forbidding()`/`restricted()`/`obliged()` et les permissions `can` de
+  `grants()`), y compris portée par une ligne persistante (`Restrictions::inForce()` sur `Persistents::active()`,
+  livrée par la 3.25, lignes persistantes insérées avant les effets à durée dans l'ordre du PHP) et le nœud
+  `delayed` (`EffectNodes::delayed()` : la forme bornée de `RestrictionHandler` et la création simple d'un
+  `DelayedTrigger`) —, prouvés par le harnais après rebase sur main (registre re-mesuré : `answer` 12 320/12 320
+  comparées dont les 47 `attack` autrefois refusées, `action/attack` 1 400/1 400, `effect_step/resolve_instruction`
+  3 361/3 361, 0 écart) et leurs vecteurs déclarés (attack 25 cas, fight 39 pas, steal 47 cas, effects 24 pas),
+  chaque branche servie épinglée par un cas discriminant vérifié en cassant le code ;
   l'activation d'un effet est portée par la
   [3.28](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.28-activer-un-effet.md#livree) : `ActivateRules`, `QuickRules`
   (sa branche `react_activate`, le field et le Legends area, ADR 0801, ADR 0810) et `ActivateAnEffect` en
@@ -275,8 +286,7 @@ de la mise en place à la victoire.
   imprimé, la carte dépensée, les déclencheurs `spend` entendus, l'effet ouvert aussitôt, la carte lue par son
   contrôleur (zone contrôlée, jamais le propriétaire) —, prouvés par le harnais (392 activations comparées, 0 écart)
   et son vecteur déclaré (28 cas, dont le cas contrôleur/propriétaire discriminant) ;
-  ce qui demande une restriction portée par une ligne persistante (3.27) reste `501` — la lecture des candidats
-  ne rencontre aucune restriction d'effet à durée, servie depuis la 3.27.
+  les restrictions que la lecture des candidats rencontre sont lues depuis la 3.27, ligne persistante comprise.
 - **Le moteur lit un deck sans base** : le port du corpus imprimé servi par `Cards/cards.json`, une liste lue en trois
   Legends et un main deck tenus à 7.3, et l'état d'origine d'une partie — [le deck d'une
   partie](document/engine/README.md#le-deck).
