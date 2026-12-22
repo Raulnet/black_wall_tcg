@@ -66,8 +66,10 @@ ce qui est porté ; ce qui l'est, fiche par fiche :
 
 Depuis E11/4.1, plus aucune des trois routes pas à pas ne rend `501` sur un état que le PHP sert : l'offre de
 `main_phase` est servie entière, le repos rend ses formes (`{"step":null,…}`, `{"offer":null}`) et `answer` sans
-demande le refus `nothing_asked`. Ne restent `501` que `play` (fiche 4.2) et les gardes listées dans la fiche 4.1
-(formes non lues ou sans carte du corpus, invariants de typage Rust sans équivalent PHP).
+demande le refus `nothing_asked`. Ne restent `501` que `play` (fiche 4.2) et les gardes listées dans la fiche 4.1 :
+la famille la plus nombreuse, « le PHP lève » non convertie — **146 sites** (153 recensés à l'inventaire, 6 rendus
+en `400 bad_request` avec le message du PHP, 1 reclassé : `turn/activate_rules.rs`, où le PHP itère les nœuds sans
+jamais lever) —, les formes non lues ou sans carte du corpus, et les invariants de typage Rust sans équivalent PHP.
 
 La fin de partie ([E11/3.16](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/3.16-la-fin-de-partie.md#livree)) ne
 sert rien de nouveau sur ces routes : ses conditions étaient déjà servies — sept Gigs à la Start Phase et deck vide à

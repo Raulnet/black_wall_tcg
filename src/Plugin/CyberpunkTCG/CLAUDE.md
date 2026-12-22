@@ -295,10 +295,12 @@ de la mise en place à la victoire.
   rend `{"step":null,"skipped":[],"state":…}`, `legal-actions` `{"offer":null}`) et `answer` sans demande (le
   refus `nothing_asked`, règle `7.4` au tour 0, `8.1` ensuite), une garde où le PHP lève sur le même état rendue
   `400 bad_request` avec son message (`Unserved::Raised`, famille « paths » prouvée par les cas d'erreur du
-  vecteur `restrictions`) — prouvés par le harnais (registre re-mesuré : `legal-actions` 12 421/12 421 dont les
-  5 742 `main_phase` (5 694 autrefois refusées), famille `rest` 12 436 comparées, 0 écart) et les vecteurs (20 offres
-  `main_phase` du vecteur `activate`, 68 offres ajoutées aux vecteurs de tour, le vecteur `main-phase` de 14 cas
-  sur cartes réelles avec contre-cas) ; ne restent « non migrées » que `play` (fiche 4.2) et `verb:cost`
+  vecteur `restrictions`) — prouvés par le harnais (registre re-mesuré : `legal-actions` 12 436/12 436 dont les
+  5 749 `main_phase` (5 694 autrefois refusées), famille `rest` 12 436 comparées, 0 écart) et les vecteurs (20 offres
+  `main_phase` du vecteur `activate`, 68 offres ajoutées aux vecteurs de tour, le vecteur `main-phase` : 15 cas
+  sur cartes réelles avec contre-cas et le balayage des 63 cartes hors listes (118 offres, 0 non servie), le
+  vecteur `restrictions` (20 cas dont 10 erreurs rendues par le PHP) et le `rest-vector` (5 cas) ; ne restent
+  « non migrées » que `play` (fiche 4.2) et `verb:cost`
   (jamais une instruction résolue, soumis à Raulnet), les autres gardes gardant leur refus (formes non lues ou
   sans carte du corpus, invariants de typage sans équivalent PHP — listés dans la fiche 4.1).
 - **Le moteur lit un deck sans base** : le port du corpus imprimé servi par `Cards/cards.json`, une liste lue en trois
