@@ -261,6 +261,27 @@ pub enum InstructionBody {
         spent: Option<Vec<String>>,
         pending: Option<i64>,
     },
+    /// `['chosen' => string|null]` : le verbe `choose` (`ChooseHandler`, fiche 3.24) — le type choisi,
+    /// `null` quand la liaison ne nomme aucun des quatre types.
+    Chosen { type_: Option<&'static str> },
+    /// `['used' => ['cards' => […], 'keyword' => string|null]]` : le verbe `use` (`UseHandler`,
+    /// fiche 3.24) — les Legendes nommées par l'effet à durée écrit et le mot-clef lu brut.
+    Used {
+        cards: Vec<String>,
+        keyword: Option<&'static str>,
+    },
+    /// `['ignored' => int]` : le verbe `ignore` (`IgnoreHandler`, fiche 3.24) — le compte des effets
+    /// que le jet écarté avait rendus en attente et qui en sont retirés.
+    Ignored { ignored: i64 },
+    /// `['restricted' => ['cards' => […], 'verb' => string, 'modality' => string|null, 'duration' => string]]` :
+    /// le gestionnaire `RestrictionHandler` (fiche 3.24) — l'interdiction, la permission ou l'obligation
+    /// ÉCRITE : les pièces qu'elle nomme (aucune pour une classe), son verbe, sa modalité et sa durée.
+    Restricted {
+        cards: Vec<String>,
+        verb: String,
+        modality: Option<&'static str>,
+        duration: &'static str,
+    },
 }
 
 /// Une carte déplacée par un verbe de zone (fiche 3.21) ou par `add`/`sell` (fiche 3.23) — `Moves::move()`
@@ -552,6 +573,10 @@ impl Serialize for Revealed {
                     InstructionBody::Paid { spent, pending, .. } => {
                         1 + usize::from(spent.is_some()) + usize::from(pending.is_some())
                     }
+                    InstructionBody::Chosen { .. } => 1,
+                    InstructionBody::Used { .. } => 1,
+                    InstructionBody::Ignored { .. } => 1,
+                    InstructionBody::Restricted { .. } => 1,
                 };
                 let mut map = serializer.serialize_map(Some(4 + extra))?;
                 map.serialize_entry("effect", effect)?;
@@ -656,6 +681,32 @@ impl Serialize for Revealed {
                         if let Some(pending) = pending {
                             map.serialize_entry("pending", pending)?;
                         }
+                    }
+                    InstructionBody::Chosen { type_ } => {
+                        // `chosen` toujours écrit, `null` comprise, comme le tableau du PHP.
+                        map.serialize_entry("chosen", type_)?;
+                    }
+                    InstructionBody::Used { cards, keyword } => {
+                        map.serialize_entry("used", &UsedBody { cards, keyword })?;
+                    }
+                    InstructionBody::Ignored { ignored } => {
+                        map.serialize_entry("ignored", ignored)?;
+                    }
+                    InstructionBody::Restricted {
+                        cards,
+                        verb,
+                        modality,
+                        duration,
+                    } => {
+                        map.serialize_entry(
+                            "restricted",
+                            &RestrictedBody {
+                                cards,
+                                verb,
+                                modality,
+                                duration,
+                            },
+                        )?;
                     }
                 }
                 map.end()
@@ -914,6 +965,43 @@ impl Serialize for InstructionReplacedDie {
         let mut map = serializer.serialize_map(Some(2))?;
         map.serialize_entry("owner", &self.owner)?;
         map.serialize_entry("shape", self.shape)?;
+        map.end()
+    }
+}
+
+/// `revealed.used` du verbe `use` : `['cards' => […], 'keyword' => string|null]` — les deux clefs
+/// toujours écrites, `keyword` nulle comprise, comme le tableau du PHP.
+struct UsedBody<'a> {
+    cards: &'a Vec<String>,
+    keyword: &'a Option<&'static str>,
+}
+
+impl Serialize for UsedBody<'_> {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let mut map = serializer.serialize_map(Some(2))?;
+        map.serialize_entry("cards", self.cards)?;
+        map.serialize_entry("keyword", self.keyword)?;
+        map.end()
+    }
+}
+
+/// `revealed.restricted` du gestionnaire `RestrictionHandler` : `['cards' => […], 'verb' => string,
+/// 'modality' => string|null, 'duration' => string]` — les quatre clefs toujours écrites, dans l'ordre
+/// du tableau du PHP.
+struct RestrictedBody<'a> {
+    cards: &'a Vec<String>,
+    verb: &'a str,
+    modality: &'a Option<&'static str>,
+    duration: &'a &'static str,
+}
+
+impl Serialize for RestrictedBody<'_> {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let mut map = serializer.serialize_map(Some(4))?;
+        map.serialize_entry("cards", self.cards)?;
+        map.serialize_entry("verb", self.verb)?;
+        map.serialize_entry("modality", self.modality)?;
+        map.serialize_entry("duration", self.duration)?;
         map.end()
     }
 }

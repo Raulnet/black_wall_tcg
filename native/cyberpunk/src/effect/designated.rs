@@ -283,7 +283,7 @@ fn opposing(context: &Resolving) -> Result<Vec<String>, NotPorted> {
 /// `AbilityTrigger::eventVerbs()` : les verbes de l'événement d'un déclencheur en clair — aucun pour un
 /// mot-clef ; `None` pour un déclencheur non lu, que l'appelant lit comme `[]` (le PHP n'a pas de clef
 /// `verbs` et n'en lève pas).
-fn event_verbs(trigger: &Trigger) -> Option<&[Verb]> {
+pub(crate) fn event_verbs(trigger: &Trigger) -> Option<&[Verb]> {
     match trigger {
         Trigger::Text(text) => match &text.event {
             Some(EventNode::Event(event)) => Some(&event.verbs),

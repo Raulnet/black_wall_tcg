@@ -13,6 +13,7 @@
 pub mod ability;
 pub mod answers;
 pub mod asked;
+pub mod choice_verbs;
 pub mod condition;
 pub mod counting;
 pub mod delayed;

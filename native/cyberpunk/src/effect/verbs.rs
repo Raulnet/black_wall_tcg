@@ -539,7 +539,7 @@ fn power_gift(
 }
 
 /// Le nom d'un mot-clef comme le JSON du CardAst l'écrit (`adrenaline`).
-fn keyword_name(keyword: Keyword) -> &'static str {
+pub(crate) fn keyword_name(keyword: Keyword) -> &'static str {
     match keyword {
         Keyword::Spend => "spend",
         Keyword::Call => "call",
