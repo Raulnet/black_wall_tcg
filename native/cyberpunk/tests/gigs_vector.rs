@@ -115,7 +115,7 @@ fn les_verbes_des_gigs_et_des_eddies_sont_ceux_du_php() {
     // Vingt-neuf cas écrits à la main : vingt-cinq pas servis comparés à l'octet — dont le `steal` par un
     // joueur, le `steal` du porteur d'un Gear et le `steal` entendu, le `steal` sans dé adverse, celui
     // rencontrant une marque décidée (appliquée, refusée, ou ne nommant qu'un des deux dés), la forme
-// « fewer » sans corps, le `steal` réduit par « steals 1 fewer Gig » et le `swap` entendu par
+    // « fewer » sans corps, le `steal` réduit par « steals 1 fewer Gig » et le `swap` entendu par
     // meredith-stout (servis depuis la fiche 3.25), le `steal` qui gagne en overtime et son jumeau hors
     // overtime, le `swap` des deux dés d'un même côté, l'ajustement hors des faces et sa direction lue dans
     // l'option, la cible `ref` d'un Gig, le `reroll` entendu et sous hasard déclaré, l'`add` vide, d'une

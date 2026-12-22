@@ -266,7 +266,7 @@ fn defeat_verb(context: &Resolving, node: &Node, at: &str) -> Result<Outcome, No
             .ok_or_else(|| NotPorted::new(format!("{id} n'est pas dans sa zone (le PHP lève)")))?;
         let printed = play_rules::characteristics(&card.card)?;
         let gear = printed.card_type == CardType::Gear;
-// `CurrentPower::of()` sur une pièce qui n'est pas un Gear, lue avant qu'elle ne parte ; les lecteurs
+        // `CurrentPower::of()` sur une pièce qui n'est pas un Gear, lue avant qu'elle ne parte ; les lecteurs
         // persistants y sont lus (3.25) et le combat retenu sur une marque aussi (3.26).
         let power = if gear {
             None

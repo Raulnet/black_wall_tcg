@@ -83,9 +83,9 @@ fn le_pas_fight_est_celui_du_php() {
         assert_eq!(text(outcome), case["advance"].as_str().unwrap(), "{name}");
         served += 1;
     }
-    // Vingt-huit pas servis comparés à l'octet : les neuf de la fiche 3.14 (le défenseur vaincu et ses Gears, deux
+    // Trente-et-un pas servis comparés à l'octet : les neuf de la fiche 3.14 (le défenseur vaincu et ses Gears, deux
     // perdants, deux powers nulles sans défaite, une Legend retirée du jeu, un modificateur while_fighting,
-// while_attacking, le plancher à zéro, la borne dépensée, la marque de yorinobu déjà connue), six que les gardes
+    // while_attacking, le plancher à zéro, la borne dépensée, la marque de yorinobu déjà connue), six que les gardes
     // reconnaissaient sans les exécuter depuis la fiche 3.29 — un perdant qui entend sa défaite (maelstrom), un
     // {DEFEATED} imprimé (defeated-trigger), un événement `defeat` entendu (yorinobu, river-ward), un déclencheur
     // créé (delayed), un Gear hérité qui entend la victoire de son porteur (satori) —, et, depuis la fiche 3.25,

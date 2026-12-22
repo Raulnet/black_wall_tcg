@@ -5,10 +5,11 @@
 //! ([`step`]) et le moteur qui les ordonne avant la phase ([`engine`]).
 //!
 //! À la fiche 3.3, la seule chose que la boucle de l'arbitre faisait des effets après CHAQUE pas était
-//! [`lasting::kept`] (`Effect\Lasting::kept()`). Ce que le socle ne porte pas rend « non porté » en nommant la fiche
-//! qui le portera : les cibles et les comptes (3.20), les verbes (3.21, 3.22 le terrain, 3.23, 3.24) et les
-//! restrictions (3.27). Les effets persistants (3.25) sont portés par [`persistent`], les remplacements servis
-//! depuis la 3.26. L'activation (3.28) est servie par [`engine::activate`], jugée par `turn::activate_rules`.
+//! [`lasting::kept`] (`Effect\Lasting::kept()`). Ce que le socle ne portait à sa livraison rendait « non porté »
+//! en nommant la fiche qui le porterait : les cibles et les comptes (3.20) et les verbes (3.21, 3.22 le terrain,
+//! 3.23, 3.24), tous servis depuis, et les restrictions (3.27), seules encore « non portées ». Les effets
+//! persistants (3.25) sont portés par [`persistent`], les remplacements servis depuis la 3.26. L'activation
+//! (3.28) est servie par [`engine::activate`], jugée par `turn::activate_rules`.
 
 pub mod ability;
 pub mod answers;
