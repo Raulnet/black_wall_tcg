@@ -208,6 +208,17 @@ de la mise en place à la victoire.
   exacte du PHP, `RefusedDraw` ou `UndeclaredDraw` selon le jet déclaré à l'état), la suite d'un Program joué
   en réaction étant prouvée par le cas `program-suite` du vecteur `react` (4 pas chaînés jusqu'à la reprise de
   la React Step) ;
+  les verbes des Gigs et des Eddies sont portés par la
+  [3.23](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.23-les-verbes-des-gigs-et-des-eddies.md#livree) :
+  `steal`, `set`, `swap`, `reroll`, `adjust`, `increase`, `decrease` (`AdjustHandler`, la même classe pour les
+  trois), `add`, `sell`, `pay` de `Game/Effect/Handler/` en `native/cyberpunk/src/effect/gigs.rs`, avec
+  `GigMoves` en `effect/gig_moves.rs` et le `Moves::move` commun (main et Eddies area) de `effect/zone_verbs.rs`, port partagé avec la 3.21, dispatchés
+  par l'exécuteur, le hasard de la partie threadé jusqu'au `reroll` et révélés dans l'ordre des clefs du PHP —
+  prouvés par le harnais (2 227/3 361 `resolve_instruction` comparées, 0 écart) et leur vecteur déclaré
+  (23 cas, les branches à zéro occurrence au harnais — le `pay` entier, refusé en amont par la garde de genre
+  des remplacements — y compris) ; les remplacements déjà décidés d'un `steal` y sont servis, les lectures
+  `StealsFewer`, remplacements nouveaux ou en attente et power courante restant « non porté » en nommant leur
+  fiche (3.25, 3.26) ;
   l'activation d'un effet est portée par la
   [3.28](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.28-activer-un-effet.md#livree) : `ActivateRules`, `QuickRules`
   (sa branche `react_activate`, le field et le Legends area, ADR 0801, ADR 0810) et `ActivateAnEffect` en
@@ -217,7 +228,7 @@ de la mise en place à la victoire.
   imprimé, la carte dépensée, les déclencheurs `spend` entendus, l'effet ouvert aussitôt, la carte lue par son
   contrôleur (zone contrôlée, jamais le propriétaire) —, prouvés par le harnais (392 activations comparées, 0 écart)
   et son vecteur déclaré (28 cas, dont le cas contrôleur/propriétaire discriminant) ;
-  verbes des Gigs et des Eddies (3.23), de choix et de permission (3.24), persistants (3.25),
+  ce qui demande choix et permission (3.24), persistants (3.25),
   remplacements (3.26) ou restrictions (3.27) reste `501`.
 - **Le moteur lit un deck sans base** : le port du corpus imprimé servi par `Cards/cards.json`, une liste lue en trois
   Legends et un main deck tenus à 7.3, et l'état d'origine d'une partie — [le deck d'une
