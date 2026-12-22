@@ -1,10 +1,10 @@
 //! Le pas `fight` (cyberpunk E11/3.14) : le pas servi par la route `advance` contre le vecteur que le moteur PHP a
 //! rendu (`tests/turn/fight-vector.json`, écrit par `tests/turn/fight-vector.php`) — chaque pas comparé à l'octet
-//! (`200` : le pas, `revealed` — powers, losers, defeated —, `skipped`, l'état) ; puis ce que ce port ne lit pas
-//! encore et rend `501`, la fiche nommée par l'arbitre : un remplacement en attente ou rencontrant une défaite
-//! (3.26), un lecteur persistant (3.25). L'interdiction de défaite d'un effet à durée est lue depuis la fiche 3.27
-//! et comparée à l'octet (muamar, muamar-winner, reboot) ; ce que le combat ou une défaite font entendre est
-//! exécuté depuis la fiche 3.29 et comparé à l'octet.
+//! (`200` : le pas, `revealed` — powers, losers, defeated —, `skipped`, l'état) ; ce que ce port ne lit pas rend
+//! `501` en nommant sa fiche. Servis et comparés à l'octet : les remplacements (3.26), les lecteurs persistants
+//! (3.25) et l'interdiction de défaite lue depuis la fiche 3.27 — effet à durée ET ligne persistante depuis le
+//! rebase sur main — (muamar, muamar-winner, reboot, muamar-deadman) ; ce que le combat ou une défaite font
+//! entendre est exécuté depuis la fiche 3.29 et comparé à l'octet.
 
 use engine_core::{EngineRequest, GameEngine, GameRoute, Outcome};
 use engine_cyberpunk::CyberpunkEngine;
@@ -78,7 +78,7 @@ fn le_pas_fight_est_celui_du_php() {
         assert_eq!(text(outcome), case["advance"].as_str().unwrap(), "{name}");
         served += 1;
     }
-    // Vingt et un pas servis comparés à l'octet : les neuf de la fiche 3.14 (le défenseur vaincu et ses Gears, deux
+    // Trente-neuf pas servis comparés à l'octet : les neuf de la fiche 3.14 (le défenseur vaincu et ses Gears, deux
     // perdants, deux powers nulles sans défaite, une Legend retirée du jeu, un modificateur while_fighting,
     // while_attacking, le plancher à zéro, la borne dépensée, la marque de yorinobu déjà connue), six que les gardes
     // reconnaissaient sans les exécuter depuis la fiche 3.29 — un perdant qui entend sa défaite
@@ -87,13 +87,14 @@ fn le_pas_fight_est_celui_du_php() {
     // depuis la fiche 3.25 (winsFight johnny, la power persistante contre une Legend meredith-legend, une classe
     // saburo et saburo-fighter, pendant son tour royce, et depuis la review 3.25 lot 3 : saul-himself, saul-other,
     // royce-your-turn, royce-rival-turn, nadia-held, nadia-not-held, valentino-held, valentino-not-held), quatre
-    // depuis la fiche 3.26 (jackie, deadman, marks et le croisement remainder-saul) et six depuis la fiche 3.27 :
+    // depuis la fiche 3.26 (jackie, deadman, marks et le croisement remainder-saul) et sept depuis la fiche 3.27 :
     // l'interdiction de défaite d'un effet à durée (muamar, le perdant couvert reste au terrain ; muamar-winner,
     // le gagnant nommé ne couvre pas le perdant, vaincu ; reboot, la forme active « doesn't defeat » de
     // l'attaquant, ADR 0702) et, review 3.27, muamar-class-friendly et muamar-class-rival (C2 : la classe
     // « A friendly Unit » du rôle `target` d'une passive, lue sans carte nommée) et reboot-loser (C3 : powers
     // égales, le nœud non passif nommant un perdant — `Some(true)` l'écarte, `Some(false)` le retient :
-    // l'attaquant nommé est vaincu, le défenseur épargné) ; aucun « non porté ».
+    // l'attaquant nommé est vaincu, le défenseur épargné), plus le croisement du rebase muamar-deadman
+    // (l'interdiction lue AVANT le remplacement rencontré, ordre du PHP) ; aucun « non porté ».
     assert_eq!((served, not_ported), (39, 0));
 }
 

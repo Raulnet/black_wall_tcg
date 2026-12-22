@@ -264,7 +264,8 @@ fn pas_servis_et_non_portes_du_tour() {
 
     // Un `ready` qu'un effet à durée interdit sans nommer ses cartes (« a rival Unit ») : sa classe est lue des
     // caractéristiques depuis la fiche 3.27 — l'Unit dépensée du terrain, couverte, reste dépensée et `kept` la
-    // nomme, pendant que les Legends se redressent (rejoué sur le PHP, qui rend ce pas).
+    // nomme, pendant que les Legends se redressent — même scénario que le cas `ready-class-kept` du vecteur
+    // `restrictions`, rendu par le PHP et comparé à l'octet (les asserts ici sont ceux du contrat Rust).
     let mut state = can_t_ready(json!([]));
     let mut unit = state["seats"][0]["zones"]["hand"][0].clone();
     unit["state"] = json!("spent");
@@ -286,7 +287,8 @@ fn pas_servis_et_non_portes_du_tour() {
         assert_eq!(legend["state"], json!("ready"));
     }
     // Une place qui ne résout pas dans le CardAst de la source : le PHP rend `null` (`Paths::node()`) et ne lit
-    // rien — le pas est servi, rien n'est gardé (rejoué sur le PHP).
+    // rien — le pas est servi, rien n'est gardé — même scénario que le cas `ready-nested-null` du vecteur
+    // `restrictions` (mêmes `cards` et même `at`), rendu par le PHP et comparé à l'octet.
     let mut state = can_t_ready(json!(["s0-l1"]));
     state["effects"]["lasting"][0]["at"] = json!("effects.0.options.0.effects.0");
     let readied = advance(&state);

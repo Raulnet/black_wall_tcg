@@ -9,7 +9,7 @@
 //! | `start` | `Turn\StartPhaseSteps` : la Start Phase (8.6) | 3.3 : tout sauf `start_of_turn_effects` (3.29) |
 //! | `end` | `Turn\EndOfTurnSteps` : `pass()` (8.9) et la fin du tour (8.16 → 8.18) | 3.3 : `begin_overtime`, `begin_turn` ; 3.5 : `pass()`, `lose_lag`, `reset_turn_actions` ; 3.29 : les deux autres |
 //! | `pass_rules` | `Request\Turn\PassRules`, et `Offer::judge()` de la demande `main_phase` pour `pass_turn` | 3.5 ; les autres réponses : 3.6 et suivantes |
-//! | `restrictions` | `Effect\Restriction\Restrictions` : `inForce`, `covers`, `forbids`, `barsSteal`, `obliged` — la moitié effet à durée ; la ligne persistante reste 3.27 | 3.3, 3.5 : un effet à durée qui nomme ses cartes ; 3.27 : le lecteur entier (effets à durée) |
+//! | `restrictions` | `Effect\Restriction\Restrictions` : `inForce`, `covers`, `forbids`, `barsSteal`, `obliged` — le lecteur entier, effets à durée ET lignes persistantes (rebase 3.27 sur main) | 3.3, 3.5 : un effet à durée qui nomme ses cartes ; 3.27 : le lecteur entier |
 //! | `attack_reading` | `Turn\AttackReading::left()` : l'attaque finie dès qu'une de ses cartes quitte le terrain (9.13) | 3.3 |
 //! | `roll_in_rules` | `Request\Turn\RollInRules` et l'offre de `roll_in` (`TurnOffer`) : `roll_gig`, ses refus | 3.4 |
 //! | `roll_in` | `Turn\RollIn::consequence()` : le Gig choisi roulé et posé (8.6.5) | 3.4 |
@@ -24,7 +24,7 @@
 //! | `play_rules` (aussi) | `Request\Turn\PlayRules::legend()` : `play_legend`, ses refus, jugé sans l'offre entière | 3.11 |
 //! | `go_solo_rules` | `Request\Turn\GoSoloRules::refusal()` : `go_solo`, ses refus, jugé sans l'offre entière ; le coût (`Persistents::useCost()`) quand rien ne le change | 3.11 |
 //! | `legend` | `Turn\PlayACard::legend()` puis `soloed()` : le coût payé, la Legend et ses Gears au field, Lag (prête pour un {Go Solo}), l'effet à durée « It can attack this turn » | 3.11 |
-//! | `attack_rules` | `Request\Turn\AttackRules` : `attack`, ses refus, jugé sans l'offre entière ; l'interdiction d'`AttackPermits::forbidding()` lue depuis la 3.27, les permissions (`grants()`) reconnues sans être lues | 3.12 ; 3.27 : l'interdiction ; 3.25 : les permissions |
+//! | `attack_rules` | `Request\Turn\AttackRules` : `attack`, ses refus, jugé sans l'offre entière ; l'interdiction, la restriction et les permissions d'`AttackPermits` lues depuis la 3.27 (rebase sur main : lignes persistantes comprises), {Adrenaline} et {Go Solo} depuis la 3.25 | 3.12 ; 3.27 : interdictions, restrictions, permissions ; 3.25 : les mots-clefs |
 //! | `attack` | `Turn\AttackAnswers::declare()` (9.3, 9.4) et `AttackSteps::next()` jusqu'à `open_react_step` (9.6, 9.7) | 3.12 ; 3.13 : `react` ; 3.14 : `fight` ; 3.15 : `open_steal_step`, `steal` |
 //! | `react_rules` | `Request\Turn\BlockRules`, `QuickRules` (ses branches `react_play_program` et `react_activate`), `GestureRules` (`end_react_step`) et le jugement d'une réponse à la demande `react`, sans l'offre entière ; l'offre de `react` | 3.13 ; 3.28 : `react_activate` |
 //! | `activate_rules` | `Request\Turn\ActivateRules` : `activate`, ses refus jugés sans l'offre entière, le coût (`ActivationCost::eddies`) et le contrôle de validité ; la branche `react_activate` de `QuickRules` | 3.28 |
@@ -44,8 +44,8 @@
 //! avec la fin de partie qu'il prononce (sept Gigs, l'overtime, un deck vide). Tout le reste rend « non porté » : un effet
 //! en attente ou en cours (fiche 3.18), la Main Phase (une attaque, 3.12 → 3.15 ; la demande rouverte après un effet,
 //! 3.18 ; l'offre de la demande et ses autres réponses, 3.6 et suivantes), `end_of_turn_triggers` /
-//! `end_of_turn_effects` et `start_of_turn_effects` (3.29), un `ready` ou une obligation d'attaquer qui se lit
-//! autrement que par un effet à durée (3.27, [`restrictions`](self::restrictions)) — sa ligne persistante restant 3.27.
+//! `end_of_turn_effects` et `start_of_turn_effects` (3.29), un `ready` ou une obligation d'attaquer sous une
+//! forme que [`restrictions`](self::restrictions) ne lit pas (3.27, garde défensive).
 //!
 //! **La réponse `sell_for_turn` à la fiche 3.6** : jugée entière, acceptée ou refusée ([`sell_rules`](self::sell_rules)),
 //! et sa conséquence ([`sell`](self::sell)), servies par `Referee::answer()` ; la demande `main_phase` reste ouverte.

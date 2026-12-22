@@ -4,9 +4,6 @@
 //! (`Persistents::active()`, lu dans `Game/Effect/Persistent/`, fiche 3.25 pour son socle) — « can't attack »,
 //! « can't ready », « can't be defeated », « can't steal », « must attack », et leur durée (`started()`).
 //! En PHP, `inForce($state, $verb, $modality)` rend les instructions en vigueur **persistantes d'abord**,
-//! puis les effets à durée dans l'ordre de `effects.lasting` : c'est l'ordre reproduit ici.
-//!
-//! En PHP, `inForce($state, $verb, $modality)` rend les instructions en vigueur **persistantes d'abord**,
 //! puis les effets à durée dans l'ordre de `effects.lasting` : c'est l'ordre reproduit ici. Le nœud d'un
 //! effet à durée y est relu dans le CardAst de sa source à `line`/`at` ([`lasting_node`], `Paths::node()` —
 //! le port unique de lecture de place du crate, [`crate::effect::paths::node_or_raise`]), jamais pour un
