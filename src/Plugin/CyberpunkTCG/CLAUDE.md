@@ -121,23 +121,26 @@ de la mise en place à la victoire.
   dépensées, la Start Phase, `roll_in` et `roll_gig`,
   `sell_for_turn`, `play_unit` payé par son coût imprimé (sauf un coût qu'un effet change),
   `play_gear` équipé à son porteur (mêmes exceptions, et une ligne héritée non exécutée),
-  `call_legend` payé 1 €$ (sauf un appel qu'un effet rendrait
-  gratuit), `play_legend` et `go_solo` joués au field avec leurs Gears équipés et leur coût payé (sauf un coût `go_solo`
-  que le rival ou un effet à durée changerait), `play_program` jugé et ses refus servis (un Program accepté reste `501` : son texte attend les effets),
+  `call_legend` payé 1 €$ (un appel qu'un effet rend gratuit est lu depuis la 3.25),
+  `play_legend` et `go_solo` joués au field avec leurs Gears équipés et leur coût payé (un coût `go_solo` que le rival
+  ou un effet à durée changerait est lu depuis la 3.25), `play_program` jugé, ses refus servis et un Program accepté
+  servi (son texte en attente, 3.21 ; un coût qu'une ligne ou « your next Program » changerait est lu depuis la 3.25),
   `attack` déclaré et la React Step ouverte par `open_react_step` (sauf une permission d'attaquer que ce port ne lit pas), la demande `react` offerte entière et
-  `react_call_legend`, `block`, `react_play_program`, `react_activate` et `end_react_step` jugés et joués (sauf un attaquant
-  « can't be blocked » par une ligne non lue, {Blocker} donné par une ligne non
-  lue), `activate` à la Main Phase jugé et joué
+  `react_call_legend`, `block`, `react_play_program`, `react_activate` et `end_react_step` jugés et joués (un attaquant
+  « can't be blocked » et {Blocker} donné par une ligne persistante sont lus depuis la 3.25), `activate` à la Main Phase jugé et joué
   (les coûts payés dans l'ordre imprimé, la carte dépensée — le porteur d'un Gear avec elle, ADR 0559 —, les déclencheurs
   `spend` entendus, l'effet ouvert aussitôt et la demande fermée, le contrôle de validité lisant les candidats depuis la
-  3.20 ; sauf un coût qu'un effet change — 3.25 —, un lecteur persistant de power ou le combat retenu — 3.25, 3.26), le pas `fight` servi (les powers comparées, les perdants — la power décide,
+  3.20 ; sauf le combat retenu sur une marque — 3.26 —, un coût qu'un effet change et les lecteurs persistants de power
+  étant lus depuis la 3.25), le pas `fight` servi (les powers comparées, les perdants — la power décide,
   des powers égales font perdre les deux —, chaque perdant vaincu par l'Unit adverse de power positive, ses Gears
   qui le suivent, une Legend vaincue retirée du jeu, la borne `next_time_this_turn` dépensée, l'attaque finie et la
-  demande `main_phase` rouverte ; sauf un remplacement en attente ou rencontrant une défaite, un lecteur
-  persistant en jeu — combat gagné ou power —, ou une interdiction de défaite), le Steal Step (`open_steal_step`,
+  demande `main_phase` rouverte ; sauf un remplacement en attente ou rencontrant une défaite (3.26), le combat retenu
+  sur une marque (3.26) ou une interdiction de défaite (3.27) — les lecteurs persistants, combat gagné ou power, sont
+  lus depuis la 3.25), le Steal Step (`open_steal_step`,
   l'offre `steal`, les choix `steal_gig` et le déplacement groupé
   des dés, propriétaire et valeur conservés, remplacements déjà décidés appliqués, victoire d'overtime instantanée ;
-  sauf lecteurs persistants et `StealsFewer` (3.25), remplacements nouveaux ou en attente (3.26), restrictions (3.27)), `pass_turn` et son obligation d'attaquer,
+  sauf remplacements nouveaux ou en attente (3.26) et restrictions (3.27) — lecteurs persistants et `StealsFewer` lus
+  depuis la 3.25), `pass_turn` et son obligation d'attaquer,
   `lose_lag`, `reset_turn_actions`, `begin_overtime`, `begin_turn`, servis par l'arbitre
   (`native/cyberpunk/src/referee/`, `native/cyberpunk/src/turn/`), chaque autre état restant `501` — les fiches
   [3.4](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.4-le-roll-in.md#livree),
@@ -168,9 +171,9 @@ de la mise en place à la victoire.
   conditions sont portées par la [3.19](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.19-les-conditions.md#livree) :
   les dix gestionnaires de `Game/Effect/Handler/*Condition.php` en `native/cyberpunk/src/effect/condition.rs`,
   lus à la tête d'`open_effect`, dans `ahead()` et dans les causes de `passed()` — prouvés par le harnais
-  (28 334 comparées, 0 écart) et leur vecteur déclaré (77 cas, 75 verdicts servis, 2 refus nommant leur
-  fiche, 3.25 et 3.26 — la garde des lecteurs persistants de power et du combat retenu que
-  `CurrentPower::of()` lit sans nous). Les cibles et les comptes sont portés par la
+  (28 334 comparées, 0 écart) et leur vecteur déclaré (92 cas, 91 verdicts servis, 1 refus nommant la 3.26 — le
+  combat retenu sur une marque ; les lecteurs persistants de power que `CurrentPower::of()` lit sont servis depuis
+  la 3.25). Les cibles et les comptes sont portés par la
   [3.20](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.20-les-cibles-et-les-comptes.md#livree) :
   `choose_targets`, `choose_no_target`, `choose_option` et `choose_number` servis par l'offre, l'exécuteur
   et les réponses, `Counting`, `Counted`, `Designated`, `GigValues`, `TargetSpan` et `TargetRules` en
@@ -217,9 +220,9 @@ de la mise en place à la victoire.
   prouvés par le harnais (3 163/3 361 `resolve_instruction` comparées, 0 écart, registre re-mesuré après le
   rebase sur la 3.21) et leur vecteur déclaré
   (29 cas, les branches à zéro occurrence au harnais — le `pay` entier, refusé en amont par la garde de genre
-  des remplacements — y compris) ; les remplacements déjà décidés d'un `steal` y sont servis, les lectures
-  `StealsFewer`, remplacements nouveaux ou en attente et power courante restant « non porté » en nommant leur
-  fiche (3.25, 3.26) ;
+  des remplacements — y compris) ; les remplacements déjà décidés d'un `steal` y sont servis, `StealsFewer` et les
+  lecteurs persistants de power étant lus depuis la 3.25, les remplacements nouveaux ou en attente et le combat
+  retenu restant « non porté » en nommant leur fiche (3.26) ;
   les verbes de choix et de permission sont portés par la
   [3.24](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.24-les-verbes-de-choix-et-de-permission.md#livree) :
   `choose`, `use`, `ignore` et le gestionnaire `RestrictionHandler` que la modalité choisit — qui ÉCRIT
@@ -231,6 +234,19 @@ de la mise en place à la victoire.
   `use` entiers, leurs demandes en amont et les formes de restriction à zéro occurrence au harnais —
   classe, `steal` + `cannot`, permission bornée au prochain attack dont le second bloc sous le choix
   `instead`, défaite épargnée, passive, `turn_played` — y compris) ;
+  les effets persistants sont portés par la
+  [3.25](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.25-les-effets-persistants.md#livree) :
+  `Game/Effect/Persistent/` (`Persistents`, `ActivePersistent`, `PersistentPower`, `Gestures`, `Standing`,
+  `StealsFewer`, `Placed`) et `Game/Effect/ProgramCost.php` en `native/cyberpunk/src/effect/persistent/` (nouveau :
+  `mod.rs`, `reader.rs`, `power.rs`, `gestures.rs`, `cost.rs`, `steals.rs`), relus à chaque lecture de l'état — la
+  power courante sous `PersistentPower::modifiers()` (conditions lues debout par `Standing::holds`, « for each » des
+  Gears), `Gestures::winsFight()` dans `Fight::lost()`, `StealsFewer::of()` au vol, les coûts sous `ProgramCost::of()`
+  et `Gestures::playCost()`/`played()`/`next()`, `callCost()`, `useCost()` (péage, minimum), `hasKeyword()`
+  (imprimé, hérité, donné, eu) et `soloed()`, `inheritsUnexecuted()` — prouvés par le harnais (registre re-mesuré,
+  0 écart) et leurs vecteurs, dont le vecteur déclaré `persistent-vector` (7 cas discriminants, vérifiés en cassant
+  chaque lecture) ; restent « non porté » ce que la 3.26 (combat retenu sur une marque, remplacements) et la 3.27
+  (permissions d'attaque lues par `Restrictions`, restrictions, interdictions de défaite) portent ;
+
   l'activation d'un effet est portée par la
   [3.28](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.28-activer-un-effet.md#livree) : `ActivateRules`, `QuickRules`
   (sa branche `react_activate`, le field et le Legends area, ADR 0801, ADR 0810) et `ActivateAnEffect` en
@@ -240,8 +256,7 @@ de la mise en place à la victoire.
   imprimé, la carte dépensée, les déclencheurs `spend` entendus, l'effet ouvert aussitôt, la carte lue par son
   contrôleur (zone contrôlée, jamais le propriétaire) —, prouvés par le harnais (392 activations comparées, 0 écart)
   et son vecteur déclaré (28 cas, dont le cas contrôleur/propriétaire discriminant) ;
-  ce qui demande persistants (3.25),
-  remplacements (3.26) ou restrictions (3.27) reste `501`.
+  ce qui demande remplacements (3.26) ou restrictions (3.27) reste `501`.
 - **Le moteur lit un deck sans base** : le port du corpus imprimé servi par `Cards/cards.json`, une liste lue en trois
   Legends et un main deck tenus à 7.3, et l'état d'origine d'une partie — [le deck d'une
   partie](document/engine/README.md#le-deck).
