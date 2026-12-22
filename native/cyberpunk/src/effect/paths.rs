@@ -143,8 +143,7 @@ pub fn node_or_raise<'a>(ability: &'a Ability, path: &str) -> Result<Option<&'a 
 /// `AbilityNode::at()` qui lève : `Err` porte le message de la `LogicException` du PHP, qui nomme la
 /// place passée à `at()` (un sous-chemin quand `Paths::siblings()` l'appelle).
 fn at_or_raise<'a>(ability: &'a Ability, path: &str) -> Result<&'a Node, NotPorted> {
-    at(ability, path)
-        .ok_or_else(|| NotPorted::new(format!("The place \"{path}\" names no node of the ability.")))
+    at(ability, path).ok_or_else(|| NotPorted::new(format!("The place \"{path}\" names no node of the ability.")))
 }
 
 /// `Paths::first()` : la première instruction d'un effet — les `effects` de sa ligne, ou ceux du déclencheur créé

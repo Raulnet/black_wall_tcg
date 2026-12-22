@@ -297,7 +297,11 @@ fn form_of(line: &Line, ability: &Ability, instruction: &Instruction) -> Form {
         conditions: format!(
             "{}:{}",
             if ability.condition.is_some() { "condition" } else { "-" },
-            if instruction.condition.is_some() { "condition" } else { "-" },
+            if instruction.condition.is_some() {
+                "condition"
+            } else {
+                "-"
+            },
         ),
     }
 }
@@ -309,11 +313,27 @@ fn form_of(line: &Line, ability: &Ability, instruction: &Instruction) -> Form {
 static SERVED_FORMS: LazyLock<BTreeMap<Form, usize>> = LazyLock::new(|| {
     let pinned: &[(&str, &str, &str, &str, &str, &str, usize)] = &[
         // what, bearer, actor, while, duration, conditions, compte
-        ("attack", "own", "allegiance=Rival,types=[Unit]", "-", "turn_played", "-:-", 1),
+        (
+            "attack",
+            "own",
+            "allegiance=Rival,types=[Unit]",
+            "-",
+            "turn_played",
+            "-:-",
+            1,
+        ),
         ("attack", "own", "ref=This,types=[Unit]", "-", "-", "-:-", 3),
         ("attack", "own", "ref=This,types=[Unit]", "-", "-", "-:condition", 2),
         ("attack", "own", "ref=This,types=[Unit]", "-", "turn_played", "-:-", 1),
-        ("attack", "own", "ref=This,types=[Unit]", "-", "turn_played", "-:condition", 1),
+        (
+            "attack",
+            "own",
+            "ref=This,types=[Unit]",
+            "-",
+            "turn_played",
+            "-:condition",
+            1,
+        ),
         ("block", "own", "-", "-", "-", "-:condition", 1),
         ("call", "own", "-", "-", "during_your_turn", "-:-", 1),
         (
@@ -343,8 +363,24 @@ static SERVED_FORMS: LazyLock<BTreeMap<Form, usize>> = LazyLock::new(|| {
             "-:-",
             1,
         ),
-        ("have power", "own", "ref=This,types=[Legend]", "-", "during_your_turn", "-:-", 1),
-        ("have power", "own", "ref=This,types=[Unit]", "while_fighting", "-", "-:-", 1),
+        (
+            "have power",
+            "own",
+            "ref=This,types=[Legend]",
+            "-",
+            "during_your_turn",
+            "-:-",
+            1,
+        ),
+        (
+            "have power",
+            "own",
+            "ref=This,types=[Unit]",
+            "while_fighting",
+            "-",
+            "-:-",
+            1,
+        ),
         ("play", "own", "-", "-", "-", "-:-", 1),
         ("use", "equipped_card", "players=[Rival]", "-", "-", "-:-", 1),
         ("win_fight", "own", "ref=This,types=[Unit]", "-", "-", "-:-", 1),
@@ -751,9 +787,7 @@ mod tests {
                     let Node::Instruction(instruction) = node else {
                         panic!("un nœud qui n'est pas une instruction chez {slug}");
                     };
-                    *counts
-                        .entry(form_of(line, ability, instruction.as_ref()))
-                        .or_insert(0) += 1;
+                    *counts.entry(form_of(line, ability, instruction.as_ref())).or_insert(0) += 1;
                 }
             }
         }
