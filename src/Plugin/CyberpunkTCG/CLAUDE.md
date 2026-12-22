@@ -172,7 +172,7 @@ de la mise en place à la victoire.
   et les réponses, `Counting`, `Counted`, `Designated`, `GigValues`, `TargetSpan` et `TargetRules` en
   `native/cyberpunk/src/effect/` (`targets.rs`, `target_rules.rs`, `gig_values.rs`, `counting.rs`,
   `designated.rs`), les douze formes de condition qui les demandaient servies — prouvés par le harnais
-  (36 411 comparées, 0 écart) et les vecteurs déclarés, `choose_no_target` (zéro occurrence au harnais,
+  (39 620 comparées, 0 écart, registre re-mesuré après le rebase sur la 3.29) et les vecteurs déclarés, `choose_no_target` (zéro occurrence au harnais,
   aveu nommé) couvert par le vecteur des effets ; relue en review : `seat_of` lit le contrôleur de zone
   (`GameState::controllerOf()`), jamais le propriétaire, chaque branche servie prouvée par un cas de vecteur
   discriminant ou une occurrence comptée. Les évènements entendus sont portés par la
