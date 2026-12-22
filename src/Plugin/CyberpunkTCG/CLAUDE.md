@@ -275,7 +275,7 @@ de la mise en place à la victoire.
   `delayed` (`EffectNodes::delayed()` : la forme bornée de `RestrictionHandler` et la création simple d'un
   `DelayedTrigger`) —, prouvés par le harnais après rebase sur main (registre re-mesuré : `answer` 12 320/12 320
   comparées dont les 47 `attack` autrefois refusées, `action/attack` 1 400/1 400, `effect_step/resolve_instruction`
-  3 361/3 361, 0 écart) et leurs vecteurs déclarés (attack 25 cas, fight 39 pas, steal 47 cas, effects 24 pas),
+  3 361/3 361, 0 écart) et leurs vecteurs déclarés (attack 27 cas, fight 39 pas, steal 47 cas, effects 26 pas),
   chaque branche servie épinglée par un cas discriminant vérifié en cassant le code ;
   l'activation d'un effet est portée par la
   [3.28](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.28-activer-un-effet.md#livree) : `ActivateRules`, `QuickRules`
