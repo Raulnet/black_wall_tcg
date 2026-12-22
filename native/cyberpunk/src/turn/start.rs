@@ -12,7 +12,7 @@
 use super::restrictions::forbids;
 use super::triggering::Triggering;
 use super::{TurnStep, active, cards, index, not_ported, taken};
-use crate::cards::ast::Timing;
+use crate::cards::ast::{Timing, Verb};
 use crate::effect::lasting;
 use crate::referee::{ImposedStep, Revealed, StepTaken, Unserved};
 use crate::state::{
@@ -111,7 +111,7 @@ fn ready(state: &GameState, seat: i64) -> Result<StepTaken, Unserved> {
         if card.state != Some(Readiness::Spent) {
             continue;
         }
-        match forbids(state, "ready", &card.id, seat, None) {
+        match forbids(state, Verb::Ready, &card.id, seat, None) {
             Ok(Some(_)) => kept.push(card.id.clone()),
             Ok(None) => card.state = Some(Readiness::Ready),
             Err(ported) => return Err(ported.into()),

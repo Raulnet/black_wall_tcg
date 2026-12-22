@@ -188,7 +188,7 @@ fn turnable(context: &Resolving, ids: Vec<String>) -> Result<Vec<String>, NotPor
             kept.push(id);
             continue;
         };
-        if restrictions::forbids(context.state, "ready", &id, seat.seat, None)?.is_none() {
+        if restrictions::forbids(context.state, Verb::Ready, &id, seat.seat, None)?.is_none() {
             kept.push(id);
         }
     }

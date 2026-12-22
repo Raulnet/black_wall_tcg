@@ -52,6 +52,7 @@ use std::sync::LazyLock;
 use serde_json::Value;
 
 use crate::cards::TRACKED;
+use crate::cards::ast::{Modality, Verb};
 use crate::referee::NotPorted;
 use crate::request::{ActionKind, ActionVerdict, LegalAction, designation};
 use crate::state::{CardInstance, GameState, Readiness};
@@ -206,15 +207,13 @@ fn permits_of(state: &GameState, seat: i64, unit: &CardInstance) -> Result<Optio
     }
     // Les effets à durée, dans l'ordre de `effects.lasting` : la première interdiction qui couvre l'attaquant
     // l'emporte (2.6) — qui le nomme ou qui le couvre par sa classe, lue par `Restrictions` (fiche 3.27).
-    for in_force in restrictions::in_force(state, "attack", "cannot")? {
+    for in_force in restrictions::in_force(state, Verb::Attack, Modality::Cannot)? {
         if restrictions::covers(state, &in_force, &unit.id, seat)? {
             return Ok(Some(ActionVerdict::refuse(
                 "2.6",
                 format!(
                     "{} can't attack: « {} » ({}) takes precedence.",
-                    unit.id,
-                    in_force.node["text"].as_str().unwrap_or_default(),
-                    in_force.card
+                    unit.id, in_force.node.text, in_force.card
                 ),
             )));
         }
@@ -222,7 +221,7 @@ fn permits_of(state: &GameState, seat: i64, unit: &CardInstance) -> Result<Optio
     // Une permission qui couvre l'attaquant changerait le verdict (`grants()` lève Lag ou ajoute des cibles,
     // FAQ A170) : fiche 3.27. Une restriction `only` d'un effet à durée ne restreint personne
     // (`restricted()` compare à `self`, nul pour un effet à durée) : rien à garder.
-    for in_force in restrictions::in_force(state, "attack", "can")? {
+    for in_force in restrictions::in_force(state, Verb::Attack, Modality::Can)? {
         if restrictions::covers(state, &in_force, &unit.id, seat)? {
             return Err(unread(format!(
                 "un effet à durée de `{}` lui donne une permission (`AttackPermits::grants()`)",

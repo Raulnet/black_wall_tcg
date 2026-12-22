@@ -81,7 +81,7 @@ pub(crate) fn type_name(card_type: crate::cards::ast::CardType) -> &'static str 
 }
 
 /// Le nom d'un type visé par un nœud, en minuscules.
-fn target_type_name(target_type: TargetType) -> &'static str {
+pub(crate) fn target_type_name(target_type: TargetType) -> &'static str {
     match target_type {
         TargetType::Unit => "unit",
         TargetType::Legend => "legend",

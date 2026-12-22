@@ -423,7 +423,7 @@ fn ended(state: GameState, seat: i64) -> GameState {
 /// d'interdiction de défaite en jeu reste « non portée » (fiche 3.27).
 fn defeated_in_fight(state: &GameState, id: &str, seat: i64, by: &str) -> Result<bool, NotPorted> {
     Ok(
-        super::restrictions::forbids(state, "defeat", id, seat, Some(true))?.is_none()
-            && super::restrictions::forbids(state, "defeat", by, 1 - seat, Some(false))?.is_none(),
+        super::restrictions::forbids(state, Verb::Defeat, id, seat, Some(true))?.is_none()
+            && super::restrictions::forbids(state, Verb::Defeat, by, 1 - seat, Some(false))?.is_none(),
     )
 }

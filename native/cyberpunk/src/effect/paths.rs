@@ -39,6 +39,25 @@ fn index_of(segment: &str) -> Option<usize> {
         .flatten()
 }
 
+/// Le `(int)` du PHP sur un segment : le signe puis les chiffres du début, 0 sans chiffres (« 12abc »
+/// vaut 12, « abc » vaut 0, « -1 » vaut -1) — ce que `Paths::node()` fait de l'indice final,
+/// `Paths::siblings()` et `AbilityNode::at()` de l'indice d'option, contrairement à
+/// `AbilityNode::index()` qui exige des chiffres (`preg_match`). Review 3.27 : les trois sites de
+/// lecture par cast du PHP lisaient ici des chiffres seuls, un « -1 » valant 0 au lieu de -1.
+fn php_int(segment: &str) -> i64 {
+    let trimmed = segment.trim_start();
+    let (sign, rest) = match trimmed.strip_prefix('-') {
+        Some(rest) => (-1, rest),
+        None => (1, trimmed.strip_prefix('+').unwrap_or(trimmed)),
+    };
+    let digits: String = rest.chars().take_while(|char| char.is_ascii_digit()).collect();
+    if digits.is_empty() {
+        0
+    } else {
+        sign * digits.parse::<i64>().unwrap_or(i64::MAX)
+    }
+}
+
 /// L'élément d'une liste au segment courant, le segment consommé.
 fn take_index<'a>(list: &'a [Node], segments: &mut Vec<&str>) -> Option<&'a Node> {
     let segment = segments.first()?;
@@ -59,13 +78,18 @@ pub fn at<'a>(ability: &'a Ability, path: &str) -> Option<&'a Node> {
     while !segments.is_empty() {
         match segments.remove(0) {
             "options" => {
-                let option = index_of(segments.first()?)?;
+                // L'indice de l'option est lu comme le `(int)` du PHP (0 sans chiffres, le signe compris) ;
+                // l'option absente lève.
+                let option = php_int(segments.first()?);
                 segments.remove(0);
                 if segments.first() != Some(&"effects") {
                     return None;
                 }
                 segments.remove(0);
-                let choice = node_options(node).get(option)?;
+                if option < 0 {
+                    return None;
+                }
+                let choice = node_options(node).get(option as usize)?;
                 node = take_index(&choice.effects, &mut segments)?;
             }
             "effects" => {
@@ -113,10 +137,10 @@ pub fn node<'a>(ability: &'a Ability, path: &str) -> Option<&'a Node> {
 /// Les appelants qui lisaient `node()` en « non porté » défensif ou en « ne nomme rien » doivent utiliser
 /// celle-ci : une seule réponse, celle du PHP (review 3.25).
 pub fn node_or_raise<'a>(ability: &'a Ability, path: &str) -> Result<Option<&'a Node>, NotPorted> {
-    // `self::siblings($ability, $path)[(int) end($segments)] ?? null` — le `(int)` d'un index non
-    // numérique vaut 0 sans lever.
+    // `self::siblings($ability, $path)[(int) end($segments)] ?? null` — l'indice final est lu comme le
+    // `(int)` du PHP : un non numérique vaut 0 sans lever, un négatif déborde en `null`.
     let mut segments: Vec<&str> = path.split('.').collect();
-    let index = index_of(segments.pop().unwrap_or_default()).unwrap_or(0);
+    let index = php_int(segments.pop().unwrap_or_default());
     if segments.pop() != Some("effects") {
         return Err(NotPorted::new(format!(
             "The place \"{path}\" is not an instruction of a list of effects."
@@ -128,8 +152,13 @@ pub fn node_or_raise<'a>(ability: &'a Ability, path: &str) -> Result<Option<&'a 
         let count = segments.len();
         if count >= 2 && segments[count - 2] == "options" {
             let choice = at_or_raise(ability, &segments[..count - 2].join("."))?;
-            let option = index_of(segments[count - 1]).unwrap_or(0);
-            match node_options(choice).get(option) {
+            // L'indice de l'option est lu comme le `(int)` du PHP ; une option absente donne la liste
+            // vide (`?? []`), un indice négatif aussi.
+            let option = php_int(segments[count - 1]);
+            match (option >= 0)
+                .then(|| node_options(choice).get(option as usize))
+                .flatten()
+            {
                 Some(option) => &option.effects,
                 None => &[], // le `?? []` du PHP : une option absente donne la liste vide
             }
@@ -137,7 +166,10 @@ pub fn node_or_raise<'a>(ability: &'a Ability, path: &str) -> Result<Option<&'a 
             node_effects(at_or_raise(ability, &segments.join("."))?)
         }
     };
-    Ok(list.get(index))
+    if index < 0 {
+        return Ok(None); // le `?? null` du PHP : un indice négatif ne nomme rien
+    }
+    Ok(list.get(index as usize))
 }
 
 /// `AbilityNode::at()` qui lève : `Err` porte le message de la `LogicException` du PHP, qui nomme la
