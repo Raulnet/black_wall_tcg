@@ -125,9 +125,12 @@ de la mise en place à la victoire.
   gratuit), `play_legend` et `go_solo` joués au field avec leurs Gears équipés et leur coût payé (sauf un coût `go_solo`
   que le rival ou un effet à durée changerait), `play_program` jugé et ses refus servis (un Program accepté reste `501` : son texte attend les effets),
   `attack` déclaré et la React Step ouverte par `open_react_step` (sauf une permission d'attaquer que ce port ne lit pas), la demande `react` offerte entière et
-  `react_call_legend`, `block`, `react_play_program` et `end_react_step` jugés et joués (sauf un attaquant
-  « can't be blocked » par une ligne non lue, ou {Blocker} donné par une ligne non
-  lue ; `react_activate` reste `501`), le pas `fight` servi (les powers comparées, les perdants — la power décide,
+  `react_call_legend`, `block`, `react_play_program`, `react_activate` et `end_react_step` jugés et joués (sauf un attaquant
+  « can't be blocked » par une ligne non lue, {Blocker} donné par une ligne non
+  lue, ou le contrôle de validité d'une ligne activée qui lit les cibles — 3.20), `activate` à la Main Phase jugé et joué
+  (les coûts payés dans l'ordre imprimé, la carte dépensée — le porteur d'un Gear avec elle, ADR 0559 —, les déclencheurs
+  `spend` entendus, l'effet ouvert aussitôt et la demande fermée ; sauf le contrôle de validité qui lit les cibles — 3.20 —,
+  un coût qu'un effet change — 3.25 —, un lecteur persistant de power ou le combat retenu — 3.25, 3.26), le pas `fight` servi (les powers comparées, les perdants — la power décide,
   des powers égales font perdre les deux —, chaque perdant vaincu par l'Unit adverse de power positive, ses Gears
   qui le suivent, une Legend vaincue retirée du jeu, la borne `next_time_this_turn` dépensée, l'attaque finie et la
   demande `main_phase` rouverte ; sauf un remplacement en attente ou rencontrant une défaite, un lecteur
@@ -148,7 +151,8 @@ de la mise en place à la victoire.
   [3.12](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.12-attaquer.md#livree),
   [3.13](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.13-la-react-step.md#livree),
   [3.14](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.14-le-combat.md#livree) et
-  [3.15](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.15-le-vol-d-un-gig.md#livree). La fin de partie est portée par la
+  [3.15](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.15-le-vol-d-un-gig.md#livree), l'activation d'un effet portée par la
+  [3.28](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.28-activer-un-effet.md#livree). La fin de partie est portée par la
   [3.16](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.16-la-fin-de-partie.md#livree) : `OvertimeWin` en module
   partagé (`native/cyberpunk/src/turn/overtime.rs`) et la concession (`native/cyberpunk/src/referee/concession.rs`),
   prouvée par son vecteur déclaré et servie par aucune route (branchement par le PHP : 4.3). Le comportement CPU
@@ -181,9 +185,13 @@ de la mise en place à la victoire.
   `native/cyberpunk/src/turn/triggering.rs` — les déclencheurs `{Play}`, `{Call}`, `{ATTACK}`, `{DEFEATED}` et ceux
   écrits en mots, les pas `start_of_turn_effects`, `end_of_turn_triggers` et `end_of_turn_effects`, les marques
   `first_time_each_turn` et rétrospectives, les lignes rencontrées pendantes ou sautées et nommées —, prouvés par le
-  harnais et son vecteur déclaré (44 cas) ;
-  verbes (3.21 à 3.24), persistants (3.25), remplacements (3.26), restrictions (3.27) ou activation (3.28)
-  reste `501`.
+  harnais et son vecteur déclaré (44 cas) ; l'activation d'un effet est portée par la
+  [3.28](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.28-activer-un-effet.md#livree) : `ActivateRules`, `QuickRules`
+  (sa branche `react_activate`, le field et le Legends area, ADR 0801, ADR 0810) et `ActivateAnEffect` en
+  `native/cyberpunk/src/turn/activate_rules.rs` et `native/cyberpunk/src/turn/activate.rs` — les refus servis, les coûts
+  payés dans l'ordre imprimé, la carte dépensée, les déclencheurs `spend` entendus, l'effet ouvert aussitôt —, prouvés par
+  le harnais (217 activations comparées, 0 écart) et son vecteur déclaré (27 cas) ; ce qui demande cibles et comptes (3.20),
+  verbes (3.21 à 3.24), persistants (3.25), remplacements (3.26) ou restrictions (3.27) reste `501`.
 - **Le moteur lit un deck sans base** : le port du corpus imprimé servi par `Cards/cards.json`, une liste lue en trois
   Legends et un main deck tenus à 7.3, et l'état d'origine d'une partie — [le deck d'une
   partie](document/engine/README.md#le-deck).

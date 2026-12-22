@@ -317,7 +317,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [ ] [3.25](cyberpunk/E11-moteur-rust/3.25-les-effets-persistants.md) — Les effets persistants · V3
 - [ ] [3.26](cyberpunk/E11-moteur-rust/3.26-les-remplacements.md) — Les remplacements · V3
 - [ ] [3.27](cyberpunk/E11-moteur-rust/3.27-les-restrictions.md) — Les restrictions · V3
-- [ ] [3.28](cyberpunk/E11-moteur-rust/3.28-activer-un-effet.md) — Activer un effet · V3
+- [x] [3.28](cyberpunk/E11-moteur-rust/3.28-activer-un-effet.md) — Activer un effet · V3
 - [x] [3.29](cyberpunk/E11-moteur-rust/3.29-les-evenements-entendus.md) — Les événements entendus · V3
 - [ ] [4.1](cyberpunk/E11-moteur-rust/4.1-le-moteur-cyberpunk-servi-par-les-routes-de-jeu.md) — Le moteur Cyberpunk servi par les routes de jeu · V4
 - [ ] [4.2](cyberpunk/E11-moteur-rust/4.2-la-partie-entiere-jouee-en-rust.md) — La partie entière jouée en Rust · V4
