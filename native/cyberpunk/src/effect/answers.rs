@@ -208,12 +208,17 @@ fn option_index(designation: &str) -> Result<i64, NotPorted> {
 fn number_binding(at: &str, designation: &str) -> Result<Binding, NotPorted> {
     let number = crate::request::designation::index_of("n", designation)
         .ok_or_else(|| NotPorted::new(format!("« {designation} » names no number.")))?;
+    // `abs()` du PHP : sur le minimum entier il rend un flottant que le typage strict refuse — lever plutôt
+    // que paniquer (review 3.20, nit ; inatteignable, `ListedRules` refuse la désignation avant).
+    let amount = number
+        .checked_abs()
+        .ok_or_else(|| NotPorted::new(format!("« {designation} » names a number too large.")))?;
     Ok(Binding {
         at: at.to_owned(),
         cards: Vec::new(),
         dice: Vec::new(),
         seats: Vec::new(),
-        amount: Some(number.abs()),
+        amount: Some(amount),
         option: (number < 0).then_some(super::gig_values::adjustment::DECREASE),
     })
 }

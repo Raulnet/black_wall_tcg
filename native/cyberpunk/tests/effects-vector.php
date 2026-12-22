@@ -256,12 +256,118 @@ $chooseSigned = $resolving($withDie, $effect(1, $afterparty), 'effects.0', [
 ]);
 $chooseSigned['request'] = ['seat' => 0, 'kind' => 'choose_number'];
 
+// `another_player` sur une liaison de CARTE (review, section 1) : padre-man-of-the-cross L2 (« Set a player's
+// Gig to the same value as another player's Gig ») est la seule carte du corpus à porter `another_player`, et
+// son objet vise un Gig — la branche carte de `PieceFilter::seatOf()` n'est atteinte par nulle partie. Deux
+// états écrits à la main l'épinglent, où le propriétaire et le contrôleur de zone divergent : la carte liée
+// en main (controllerOf null, le PHP garde tous les dés — l'ancien `card.owner` n'en gardait que ceux du
+// rival) et sur le terrain adverse (controllerOf = le siège du terrain, pas le propriétaire).
+$padre = $source('s0-m102', 'padre-man-of-the-cross');
+$anotherDice = static function (array $state): array {
+    $state['seats'][0]['zones']['gig'] = [['owner' => 0, 'shape' => 'd6', 'value' => 3]];
+    $state['seats'][1]['zones']['gig'] = [['owner' => 1, 'shape' => 'd8', 'value' => 5]];
+
+    return $state;
+};
+$anotherBinding = [['at' => 'effects.0.target', 'cards' => ['s0-x1'], 'dice' => [], 'seats' => [], 'amount' => null, 'option' => null]];
+// La carte liée en main du siège 0 (propriétaire 0) : controllerOf null — tous les dés sont offerts.
+$anotherHand = $anotherDice($main);
+$anotherHand['seats'][0]['zones']['hand'][] = ['id' => 's0-x1', 'card' => 'corpo-security', 'owner' => 0, 'faceUp' => false, 'state' => null, 'lag' => false, 'equippedTo' => null];
+$offerAnotherHand = $resolving($anotherHand, $effect(1, $padre, 2), 'effects.0', $anotherBinding);
+$offerAnotherHand['request'] = ['seat' => 0, 'kind' => 'choose_targets'];
+// La carte liée sur le terrain du siège 1, propriétaire 0 : controllerOf = 1 — seuls les dés du siège 0.
+$anotherField = $anotherDice($main);
+$anotherField['seats'][1]['zones']['field'] = [['id' => 's0-x1', 'card' => 'corpo-security', 'owner' => 0, 'faceUp' => true, 'state' => 'ready', 'lag' => false, 'equippedTo' => null]];
+$offerAnotherField = $resolving($anotherField, $effect(1, $padre, 2), 'effects.0', $anotherBinding);
+$offerAnotherField['request'] = ['seat' => 0, 'kind' => 'choose_targets'];
+
 $offer('offer-choose-targets', $chooseTargets);
 $offer('offer-choose-no-target', $chooseNoTarget);
 $offer('offer-choose-option', $chooseOption);
 $offer('offer-choose-option-card-type', $chooseCardType);
 $offer('offer-choose-number', $chooseNumber);
 $offer('offer-choose-number-signed', $chooseSigned);
+$offer('offer-another-player-card-hand', $offerAnotherHand);
+$offer('offer-another-player-card-field', $offerAnotherField);
+
+/*
+ * Review, section 3 : les branches de `targets.rs` / `target_rules.rs` que nulle partie des neuf listes
+ * n'atteint — chacune son cas rendu par le PHP.
+ */
+// `equipped_to_source` — « a Gear from this Legend » (panam-palmer-nomad-cavalry L0) : les Gears équipés à la
+// source de l'effet, là où ils gisent ; le Gear non équipé n'est pas candidat.
+$panam = $source('s0-l9', 'panam-palmer-nomad-cavalry');
+$withPanamGears = $main;
+$withPanamGears['seats'][0]['zones']['field'] = [
+    ['id' => 's0-g1', 'card' => 'kiroshi-optics', 'owner' => 0, 'faceUp' => true, 'state' => 'ready', 'lag' => false, 'equippedTo' => 's0-l9'],
+    ['id' => 's0-g2', 'card' => 'riot-shield', 'owner' => 0, 'faceUp' => true, 'state' => 'ready', 'lag' => false, 'equippedTo' => 's0-l9'],
+    ['id' => 's0-g3', 'card' => 'mandibular-upgrade', 'owner' => 0, 'faceUp' => true, 'state' => 'ready', 'lag' => false, 'equippedTo' => null],
+];
+$offerEquippedSource = $resolving($withPanamGears, $effect(1, $panam, 0), 'effects.0');
+$offerEquippedSource['request'] = ['seat' => 0, 'kind' => 'choose_targets'];
+
+// Rôle implicite `measured` — « power equal to a friendly max Gig » (el-sombrero L0, effects.1) : le `of` du
+// montant est lu comme une cible ; seul le dé à sa face maximale est candidat.
+$withMaxGig = $main;
+$withMaxGig['seats'][0]['zones']['gig'] = [$die('d6', 6), $die('d8', 3)];
+$offerMeasured = $resolving($withMaxGig, $effect(1, $sombrero, 0), 'effects.1', [
+    ['at' => 'effects.0.modality', 'cards' => [], 'dice' => [], 'seats' => [], 'amount' => null, 'option' => null],
+]);
+$offerMeasured['request'] = ['seat' => 0, 'kind' => 'choose_targets'];
+
+// Porteur étroit par « Equip it only to … » (viktor-vektor L0) : le `play` lié, l'offre lit le rôle `holder`
+// étroit par l'`object` de l'`equip` qui suit — les Units amies, pas le Gear joué. Viktor lui-même est sur le
+// terrain pour discriminer : l'`object` est quantifié `another` (la source est exclue, `PieceFilter::same`),
+// le porteur large de 4.10.1 est quantifié `a` et l'offrirait.
+$viktor = $source('s0-m103', 'viktor-vektor-you-might-feel-a-little-pinch');
+$withViktorUnits = $main;
+$withViktorUnits['seats'][0]['zones']['field'] = [
+    ['id' => 's0-f1', 'card' => 'corpo-security', 'owner' => 0, 'faceUp' => true, 'state' => 'ready', 'lag' => false, 'equippedTo' => null],
+    ['id' => 's0-f4', 'card' => 'augmented-negotiators', 'owner' => 0, 'faceUp' => true, 'state' => 'ready', 'lag' => false, 'equippedTo' => null],
+    ['id' => 's0-g9', 'card' => 'kiroshi-optics', 'owner' => 0, 'faceUp' => true, 'state' => 'ready', 'lag' => false, 'equippedTo' => null],
+    ['id' => 's0-m103', 'card' => 'viktor-vektor-you-might-feel-a-little-pinch', 'owner' => 0, 'faceUp' => true, 'state' => 'ready', 'lag' => false, 'equippedTo' => null],
+];
+$offerHolderNarrow = $resolving($withViktorUnits, $effect(1, $viktor, 0), 'effects.0', [
+    ['at' => 'effects.0.target', 'cards' => ['s0-g9'], 'dice' => [], 'seats' => [], 'amount' => null, 'option' => null],
+]);
+$offerHolderNarrow['request'] = ['seat' => 0, 'kind' => 'choose_targets'];
+
+// Filtre `eq` sur « the Gig's value » (wraith-marauders L0) : la valeur du Gig lié à `triggers.0.event.target`
+// (4) — seules les Units amies de power 4 sont candidates. Le verbe est `ready` : une Unit déjà prête n'est pas
+// une cible (`PieceFilter::turnable`), les Units du terrain sont donc dépensées ; corpo-security porte
+// dying-night (+2) et vaut 4, v-roamer vaut 6.
+$wraith = $source('s0-m104', 'wraith-marauders');
+$withStolenGig = $main;
+$withStolenGig['seats'][0]['zones']['gig'] = [['owner' => 0, 'shape' => 'd6', 'value' => 4]];
+$withStolenGig['seats'][0]['zones']['field'] = [
+    ['id' => 's0-f1', 'card' => 'corpo-security', 'owner' => 0, 'faceUp' => true, 'state' => 'spent', 'lag' => false, 'equippedTo' => null],
+    ['id' => 's0-r2', 'card' => 'dying-night-v-s-pistol', 'owner' => 0, 'faceUp' => true, 'state' => 'ready', 'lag' => false, 'equippedTo' => 's0-f1'],
+    ['id' => 's0-u9', 'card' => 'v-roamer-of-the-badlands', 'owner' => 0, 'faceUp' => true, 'state' => 'spent', 'lag' => false, 'equippedTo' => null],
+];
+$offerGigValue = $resolving($withStolenGig, $effect(1, $wraith, 0), 'effects.0', [
+    ['at' => 'triggers.0.event.target', 'cards' => [], 'dice' => [['owner' => 0, 'shape' => 'd6']], 'seats' => [], 'amount' => null, 'option' => null],
+]);
+$offerGigValue['request'] = ['seat' => 0, 'kind' => 'choose_targets'];
+
+// `reference_discarded` (overwatch-panam-s-gift L1) : le coût de la carte écartée par le `discard` précédent
+// (corpo-security, 2) borne les cibles — l'Unit rivale dépensée de coût 2 est candidate, celle de coût 3 non.
+$overwatch = $source('s0-m105', 'overwatch-panam-s-gift');
+$withDiscarded = $main;
+$withDiscarded['seats'][0]['zones']['trash'] = [['id' => 's0-m01', 'card' => 'corpo-security', 'owner' => 0, 'faceUp' => false, 'state' => null, 'lag' => false, 'equippedTo' => null]];
+$withDiscarded['seats'][1]['zones']['field'] = [
+    ['id' => 's1-u1', 'card' => 'corpo-security', 'owner' => 1, 'faceUp' => true, 'state' => 'spent', 'lag' => false, 'equippedTo' => null],
+    ['id' => 's1-u2', 'card' => 'augmented-negotiators', 'owner' => 1, 'faceUp' => true, 'state' => 'spent', 'lag' => false, 'equippedTo' => null],
+];
+$offerDiscarded = $resolving($withDiscarded, $effect(1, $overwatch, 1), 'effects.1', [
+    ['at' => 'effects.0', 'cards' => ['s0-m01'], 'dice' => [], 'seats' => [], 'amount' => null, 'option' => null],
+]);
+$offerDiscarded['request'] = ['seat' => 0, 'kind' => 'choose_targets'];
+
+$offer('offer-equipped-to-source', $offerEquippedSource);
+$offer('offer-measured', $offerMeasured);
+$offer('offer-holder-narrow', $offerHolderNarrow);
+$offer('offer-filter-gig-value', $offerGigValue);
+$offer('offer-reference-discarded', $offerDiscarded);
 
 $answer('answer-choose-targets', $chooseTargets, 0, 'choose_targets:s0-g1');
 $answer('answer-choose-targets-refused-piece', $chooseTargets, 0, 'choose_targets:s0-m99');
@@ -272,6 +378,20 @@ $answer('answer-choose-option-refused', $chooseOption, 0, 'choose_option:o9');
 $answer('answer-choose-option-card-type', $chooseCardType, 0, 'choose_option:gear');
 $answer('answer-choose-number', $chooseNumber, 0, 'choose_number:n2');
 $answer('answer-choose-number-decrease', $chooseSigned, 0, 'choose_number:n-1');
+
+// Review, section 3 : les deux refus de `TargetRules` que le vecteur n'épinglait pas — pièces nommées dans
+// le désordre, et compte hors du span (deux Gears candidats, span 1..1 de dum-dum).
+$twoGears = $main;
+$twoGears['seats'][0]['zones']['field'] = [
+    ['id' => 's0-g1', 'card' => 'kiroshi-optics', 'owner' => 0, 'faceUp' => true, 'state' => 'ready', 'lag' => false, 'equippedTo' => null],
+    ['id' => 's0-g2', 'card' => 'riot-shield', 'owner' => 0, 'faceUp' => true, 'state' => 'ready', 'lag' => false, 'equippedTo' => null],
+];
+$chooseTwoGears = $resolving($twoGears, $effect(1, $dumdum), 'effects.0', [
+    ['at' => 'effects.0.modality', 'cards' => [], 'dice' => [], 'seats' => [], 'amount' => null, 'option' => null],
+]);
+$chooseTwoGears['request'] = ['seat' => 0, 'kind' => 'choose_targets'];
+$answer('answer-choose-targets-refused-ordre', $chooseTwoGears, 0, 'choose_targets:s0-g2,s0-g1');
+$answer('answer-choose-targets-refused-count', $chooseTwoGears, 0, 'choose_targets:s0-g1,s0-g2');
 
 // Les pas de l'exécuteur autour des choix : la demande `choose_option` d'un choix, la demande
 // `choose_number` d'un montant, le choix « both » pris (sa condition `is` à sujet décrit lue, 3.20), une

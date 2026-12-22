@@ -135,6 +135,15 @@ impl ZoneKind {
     pub fn holds_dice(self) -> bool {
         matches!(self, ZoneKind::Fixer | ZoneKind::Gig)
     }
+
+    /// `ZoneKind::isControlled()` (1.7.2) : le field, les Legends, les Eddies et la zone de Gig sont contrôlés ;
+    /// la main, le deck, le trash et le hors-jeu ne le sont pas.
+    pub fn is_controlled(self) -> bool {
+        matches!(
+            self,
+            ZoneKind::Field | ZoneKind::Legends | ZoneKind::Eddies | ZoneKind::Gig
+        )
+    }
 }
 
 /// `Effect\EffectDuration` — la durée d'un effet à durée.

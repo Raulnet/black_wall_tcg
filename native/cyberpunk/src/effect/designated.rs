@@ -264,12 +264,9 @@ fn opposing(context: &Resolving) -> Result<Vec<String>, NotPorted> {
         }
     }
     for (index, trigger) in context.ability.triggers.iter().enumerate() {
-        let Some(verbs) = event_verbs(trigger) else {
-            // Un déclencheur non lu du CardAst : le PHP lirait ses verbes dans le tableau brut.
-            return Err(NotPorted::new(
-                "un déclencheur non lu du CardAst, que le PHP refuse en levant".to_owned(),
-            ));
-        };
+        // `AbilityTrigger::eventVerbs()` lit les verbes du tableau brut : `[]` pour un déclencheur non lu
+        // (aucune clef `verbs`) — aucun verbe de combat, la boucle continue sans lever (review 3.20, nit).
+        let verbs = event_verbs(trigger).unwrap_or(&[]);
         let fight = verbs
             .iter()
             .any(|verb| matches!(verb, Verb::WinFight | Verb::LoseFight));
@@ -284,7 +281,8 @@ fn opposing(context: &Resolving) -> Result<Vec<String>, NotPorted> {
 }
 
 /// `AbilityTrigger::eventVerbs()` : les verbes de l'événement d'un déclencheur en clair — aucun pour un
-/// mot-clef ; `None` pour un déclencheur non lu.
+/// mot-clef ; `None` pour un déclencheur non lu, que l'appelant lit comme `[]` (le PHP n'a pas de clef
+/// `verbs` et n'en lève pas).
 fn event_verbs(trigger: &Trigger) -> Option<&[Verb]> {
     match trigger {
         Trigger::Text(text) => match &text.event {

@@ -167,3 +167,70 @@ fn une_autre_version_du_schema_une_autre_carte_ou_un_doublon_sont_refuses() {
     assert_eq!(duplicate.card.as_deref(), Some("6th-street-recruits"));
     assert_eq!(duplicate.reason, "elle est deux fois dans l'export");
 }
+
+/// Les chemins d'une valeur JSON dont la feuille est `would: true`.
+fn woulds(value: &serde_json::Value, path: &str, found: &mut Vec<String>) {
+    match value {
+        serde_json::Value::Object(map) => {
+            for (key, child) in map {
+                let at = format!("{path}/{key}");
+                if key == "would" && child.as_bool() == Some(true) {
+                    found.push(at.clone());
+                }
+                woulds(child, &at, found);
+            }
+        }
+        serde_json::Value::Array(items) => {
+            for (index, child) in items.iter().enumerate() {
+                woulds(child, &format!("{path}[{index}]"), found);
+            }
+        }
+        _ => {}
+    }
+}
+
+#[test]
+fn les_gardes_que_le_corpus_tient_sont_prouvees_par_l_export() {
+    // Review 3.20, nits : la garde de genre `Replacement` en tête de `next()` vaut parce que toute ligne
+    // portant un « would » est du genre remplacement — `prevents()` et le « would » de `holds()` du PHP ne
+    // lisent que de telles lignes ; le `continue` de `Designated::opposing()` sur un déclencheur non lu
+    // vaut parce que le corpus n'en compte aucun — `eventVerbs()` du PHP y rend `[]` et continue.
+    // Les comptes mesurés (156 cartes, 4 « would », 94 déclencheurs) rendent la garde non vacuuse.
+    let (mut cards, mut would_count, mut triggers) = (0, 0, 0);
+    for line in TRACKED.lines() {
+        if !line.trim_start().starts_with("{\"printed\"") {
+            continue; // l'en-tête de l'export, sur ses propres lignes
+        }
+        let card: serde_json::Value =
+            serde_json::from_str(line.trim_end().trim_end_matches(',')).expect("une carte de l'export");
+        cards += 1;
+        let slug = card["printed"]["slug"].as_str().unwrap_or("?").to_owned();
+        for (index, ast_line) in card["ast"]["lines"].as_array().into_iter().flatten().enumerate() {
+            let mut found = Vec::new();
+            woulds(&ast_line["ability"], "", &mut found);
+            would_count += found.len();
+            if !found.is_empty() {
+                assert_eq!(
+                    ast_line["genre"].as_str(),
+                    Some("replacement"),
+                    "{slug} ligne {index} : un « would » hors remplacement ({})",
+                    found.join(", ")
+                );
+            }
+            for trigger in ast_line["ability"]["triggers"].as_array().into_iter().flatten() {
+                triggers += 1;
+                assert_ne!(
+                    trigger["kind"].as_str(),
+                    Some("unparsed"),
+                    "{slug} ligne {index} : un déclencheur non lu"
+                );
+                assert_ne!(
+                    trigger["event"]["kind"].as_str(),
+                    Some("unparsed"),
+                    "{slug} ligne {index} : un événement de déclencheur non lu"
+                );
+            }
+        }
+    }
+    assert_eq!((cards, would_count, triggers), (156, 4, 94));
+}

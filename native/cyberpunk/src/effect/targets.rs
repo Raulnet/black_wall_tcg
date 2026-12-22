@@ -886,7 +886,8 @@ fn side(reading: &Reading, role: &str, target: &Target, piece: &Piece) -> Result
 }
 
 /// `PieceFilter::seatOf()` : le siège dont la zone tient la première pièce d'une liaison — la zone de Gig
-/// d'un dé (6.8), le contrôleur d'une carte.
+/// d'un dé (6.8), le contrôleur d'une carte (`GameState::controllerOf()`, 1.7.2 : le siège dont une zone
+/// CONTRÔLÉE tient la carte, `null` en main, deck, trash, hors jeu ou nulle part — jamais le propriétaire).
 fn seat_of(state: &GameState, chosen: &Binding) -> Option<i64> {
     for seat in &state.seats {
         for die in &seat.zones.gig {
@@ -895,10 +896,8 @@ fn seat_of(state: &GameState, chosen: &Binding) -> Option<i64> {
             }
         }
     }
-    chosen
-        .cards
-        .first()
-        .and_then(|id| find_card(state, id).map(|card| card.owner))
+    let piece = located(state, chosen.cards.first()?)?;
+    piece.zone.is_controlled().then_some(piece.seat)
 }
 
 /// L'identité d'un dé nomme un dé : propriétaire et forme, valeur ignorée (`DieIdentity::names()`).

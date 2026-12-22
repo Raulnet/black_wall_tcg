@@ -173,14 +173,18 @@ pub fn optional_of(
         )));
     }
     let seats = asked::actors(state, asked.effect, asked.node);
+    // Le PHP calcule d'abord le choix (`optional()` : `possible()` qui rend nulle l'offre), et ne teste le
+    // siège qu'ensuite dans `offer()` — un siège hors des acteurs reçoit l'offre nulle, pas une erreur
+    // (review 3.20, nit ; inatteignable depuis l'exécuteur, qui ne demande que les sièges que le texte laisse
+    // choisir).
+    if !possible(state, asked, asked.seat.unwrap_or(seats[0]), book)? {
+        return Ok(None);
+    }
     if !seats.contains(&seat) {
         return Err(NotPorted::new(format!(
             "The `optional_effect` request is asked to seat {seat}: the text lets seat(s) {} choose (10.1.6, 10.2.2).",
             seats.iter().map(i64::to_string).collect::<Vec<_>>().join(", ")
         )));
-    }
-    if !possible(state, asked, asked.seat.unwrap_or(seats[0]), book)? {
-        return Ok(None);
     }
     let rule = match asked.line.genre {
         crate::cards::ast::LineGenre::Replacement => "10.26",

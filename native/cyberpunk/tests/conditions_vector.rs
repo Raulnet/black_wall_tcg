@@ -88,13 +88,13 @@ fn les_verdicts_des_conditions_sont_ceux_du_php() {
             }
         }
     }
-    // Quatre-vingt-un cas : soixante-dix-neuf verdicts servis comparés — les neuf formes qui demandaient
-    // `Counting`, `Designated` ou `GigValues` comprises, servies depuis la 3.20, et les quatre formes que
-    // nulle carte du corpus ne porte (compare en `holder`, `is` à `designates: equipped_card`, `named` sur
-    // antécédent, `event` `this_turn` sur une ligne à porteur), prouvées par des nœuds écrits à la main
-    // rendus par le PHP —, deux refus nommant leur fiche (3.25 et 3.26 — review 3.19).
-    assert_eq!((served, refused), (79, 2));
-    assert_eq!(cases.len(), 81);
+    // Quatre-vingt-douze cas : quatre-vingt-dix verdicts servis comparés — les neuf formes qui demandaient
+    // `Counting`, `Designated` ou `GigValues` comprises, servies depuis la 3.20, les quatre formes que
+    // nulle carte du corpus ne porte (nœuds écrits à la main), les deux marques de `event-holder` et les
+    // neuf cas VRAIS exigés par la review (section 2 : chaque cas doit discriminer) —, deux refus nommant
+    // leur fiche (3.25 et 3.26 — review 3.19).
+    assert_eq!((served, refused), (90, 2));
+    assert_eq!(cases.len(), 92);
 }
 
 #[test]
@@ -115,5 +115,21 @@ fn le_otherwise_dont_la_precedente_porte_une_condition_s_arrête_au_verbe() {
             );
         }
         other => panic!("advance-otherwise-condition : attendu un non porté 3.21, rendu {other:?}"),
+    }
+}
+
+#[test]
+fn le_otherwise_dont_la_condition_tient_est_passe_otherwise_a_loctet() {
+    let vector = vector();
+    let case = &vector["advance"]["advance-otherwise-condition-tenante"];
+    // Review, section 2 : la carte révélée EST du type choisi — la condition de la précédente TIENT, `did`
+    // est vrai et le pas rendu est `resolve_instruction` passée `otherwise`, comparé à l'octet (le cas
+    // faux ci-dessus s'arrêtait au verbe sans discriminer la relecture).
+    assert!(case["result"].is_string());
+    let state = state::read(CURRENT, case["state"].as_str().unwrap()).unwrap();
+    let referee = Referee::new(Chance::for_game(state.seed, None).unwrap());
+    match referee.advance(&state) {
+        Ok(Some(step)) => assert_eq!(step.write(), case["result"].as_str().unwrap()),
+        other => panic!("advance-otherwise-condition-tenante : attendu un pas servi, rendu {other:?}"),
     }
 }

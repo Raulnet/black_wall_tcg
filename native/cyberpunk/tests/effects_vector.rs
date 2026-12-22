@@ -88,7 +88,12 @@ fn les_offres_du_socle_sont_celles_du_php() {
         assert_eq!(format!("{{\"offer\":{}}}", offer.write()), expected, "{name}");
         served += 1;
     }
-    assert_eq!(served, 9);
+    // Seize offres : les neuf du socle et des choix, les deux `another_player` sur liaison de carte
+    // (review, section 1) qui épinglent `controllerOf` — en main tous les dés, sur le terrain adverse ceux
+    // du siège contrôleur, jamais le propriétaire —, et les cinq de la review section 3, chacune une
+    // branche de `targets.rs` que nul autre cas n'atteint : `equipped_to_source`, le rôle `measured`, le
+    // porteur étroit par l'`object` de l'`equip`, le filtre `eq` sur « the Gig's value », `reference_discarded`.
+    assert_eq!(served, 16);
 }
 
 #[test]
@@ -117,12 +122,13 @@ fn les_reponses_du_socle_sont_celles_du_php() {
             }
         }
     }
-    // Dix-sept cas : onze réponses acceptées comparées à l'octet — `decline_effect` simple, d'un « may …
+    // Dix-neuf cas : onze réponses acceptées comparées à l'octet — `decline_effect` simple, d'un « may …
     // instead » demandé avant et d'un « each player … may » (sa place `.by.{seat}`), que le harnais ne
     // rencontre jamais servie, et depuis la 3.20 les choix (`choose_targets`, `choose_no_target` — zéro
-    // occurrence au harnais, l'aveu nommé couvert —, `choose_option`, `choose_number` signé compris) —, six
-    // refus épinglés à leur règle et leur raison.
-    assert_eq!((served, refused), (11, 6));
+    // occurrence au harnais, l'aveu nommé couvert —, `choose_option`, `choose_number` signé compris) —, huit
+    // refus épinglés à leur règle et leur raison, dont les deux de la review section 3 : pièces nommées dans
+    // le désordre, et compte hors du span.
+    assert_eq!((served, refused), (11, 8));
 }
 
 #[test]

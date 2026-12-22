@@ -532,19 +532,23 @@ $dnEquipe['seats'][0]['zones']['field'] = [
 $dnCtx = static fn (array $done = []): array => $patch($dnEquipe, ['effects' => $ctx($dn, 1, 'effects.0', $done)['effects']]);
 
 // `compare` en `holder` — la power du porteur lue par `designates: equipped_card` dans le `of` (CompareCondition).
+// Seuil ge 4 (review, section 2) : vrai pour le porteur AVEC son Gear (2 imprimés + 2 du Gear équipé), faux pour
+// le Gear lu comme `this` (2) et pour le porteur sans son Gear (2) — le cas discrimine la lecture.
 $holds('compare-holder', $dnCtx(), [
     'kind' => 'condition', 'test' => 'compare',
     'left' => ['property' => 'power', 'of' => ['ref' => 'this', 'designates' => 'equipped_card', 'text' => 'this Unit'], 'text' => "this Unit's power"],
-    'comparison' => 'ge', 'value' => 2,
-    'text' => "this Unit's power is ge 2",
+    'comparison' => 'ge', 'value' => 4,
+    'text' => "this Unit's power is ge 4",
 ]);
 
-// `is` sur `this` à `designates: equipped_card` — le porteur, pas la source (IsCondition::ids).
+// `is` sur `this` à `designates: equipped_card` — le porteur, pas la source (IsCondition::ids). Objet `types:
+// [unit]` (review, section 2) : vrai pour le porteur Unit, faux pour le Gear source lu comme `this` (un Gear
+// équipé n'est pas une Unit) et pour un porteur nul — le cas discrimine la lecture.
 $holds('is-designates', $dnCtx(), [
     'kind' => 'condition', 'test' => 'is',
     'subject' => ['ref' => 'this', 'types' => ['unit'], 'designates' => 'equipped_card', 'text' => 'this Unit'],
-    'object' => ['states' => ['ready'], 'text' => 'ready'],
-    'text' => 'this Unit is ready',
+    'object' => ['types' => ['unit'], 'text' => 'a Unit'],
+    'text' => 'this Unit is a Unit',
 ]);
 
 // `named` sur un antécédent — le sujet pronominal dont l'antécédent est une instruction de la ligne.
@@ -558,12 +562,93 @@ $holds('named-antecedent', $patch($dnAdam, ['effects' => $ctx($dn, 1, 'effects.0
 ]);
 
 // `event` `this_turn` sur une ligne à porteur où `this` nomme la cible — le porteur lu pour `about`.
+// Sans marque, faux quel que soit `about` ; les deux cas à marque (review, section 2) discriminent la lecture :
+// une marque sur le porteur (vrai) et une sur une autre carte (faux) — lu comme la source, les verdicts
+// s'inversent.
 $holds('event-holder', $dnCtx(), [
     'kind' => 'condition', 'test' => 'event',
     'event' => ['kind' => 'event', 'verbs' => ['defeat'], 'duration' => 'this_turn',
         'target' => ['ref' => 'this', 'types' => ['unit'], 'designates' => 'equipped_card', 'text' => 'this Unit'],
         'text' => 'this Unit was defeated this turn'],
     'text' => 'this Unit was defeated this turn',
+]);
+$eventHolder = [
+    'kind' => 'condition', 'test' => 'event',
+    'event' => ['kind' => 'event', 'verbs' => ['defeat'], 'duration' => 'this_turn',
+        'target' => ['ref' => 'this', 'types' => ['unit'], 'designates' => 'equipped_card', 'text' => 'this Unit'],
+        'text' => 'this Unit was defeated this turn'],
+    'text' => 'this Unit was defeated this turn',
+];
+$marquePorteur = $dnCtx();
+$marquePorteur['effects']['oncePerTurn'] = [['card' => 'dying-night-v-s-pistol', 'line' => 1, 'seat' => 0, 'about' => 's0-f1', 'turn' => 3]];
+$holds('event-holder-marque-porteur', $marquePorteur, $eventHolder);
+$marqueAutre = $dnCtx();
+$marqueAutre['effects']['oncePerTurn'] = [['card' => 'dying-night-v-s-pistol', 'line' => 1, 'seat' => 0, 'about' => 's0-r2', 'turn' => 3]];
+$holds('event-holder-marque-autre', $marqueAutre, $eventHolder);
+
+/*
+ * Review, section 2 : les neuf formes reprises de la 3.19 n'avaient que des cas FAUX (état sans Gig ni
+ * liaison) — un cas vrai par forme, pour que chaque cas discrimine la lecture.
+ */
+// `control` value-pair : deux dés de même valeur dans la zone de Gig du contrôleur — une paire.
+$avecPaire = $main;
+$avecPaire['seats'][0]['zones']['gig'] = [$die('d6', 3), $die('d8', 3)];
+$holds('control-value-pair-vrai', $patch($avecPaire, ['effects' => $ctx($source('s0-r3', 'pepe-najarro-working-doubles'), $valuePair['line'])['effects']]), $valuePair['condition']);
+
+// `control` objet compté : un Gig de valeur 8+ chez le contrôleur.
+['line' => $iaLine, 'condition' => $iaCond] = $node('industrial-assembly', 'you control a Gig with 8+ value');
+$avecHuit = $main;
+$avecHuit['seats'][0]['zones']['gig'] = [$die('d10', 9)];
+$holds('control-compte-vrai', $patch($avecHuit, ['effects' => $ctx($source('s0-r4', 'industrial-assembly'), $iaLine)['effects']]), $iaCond);
+
+// `is` sujet décrit : un d4 ami montrant sa face minimale (1) est un Gig min.
+['line' => $psLine, 'condition' => $psCond] = $node('pyramid-song', 'a friendly d4 is a min Gig');
+$avecD4Min = $main;
+$avecD4Min['seats'][0]['zones']['gig'] = [$die('d4', 1)];
+$holds('is-decrit-vrai', $patch($avecD4Min, ['effects' => $ctx($source('s0-r5', 'pyramid-song'), $psLine)['effects']]), $psCond);
+
+// `is` antécédent : la Legend liée est ARASAKA (classification lue en tag).
+['line' => $aerLine, 'condition' => $aerIsCond] = $node('arasaka-emergency-radioport', 'that Legend is ARASAKA');
+$avecSaburo = $main;
+$avecSaburo['seats'][0]['zones']['legends'] = [['id' => 's0-l1', 'card' => 'saburo-arasaka-stubborn-patriarch', 'owner' => 0, 'faceUp' => true, 'state' => 'ready', 'lag' => false, 'equippedTo' => null]];
+$holds('is-antecedent-vrai', $patch($avecSaburo, ['effects' => $ctx($source('s0-r6', 'arasaka-emergency-radioport'), $aerLine, 'effects.0', [$binding('effects.0.target', ['s0-l1'])])['effects']]), $aerIsCond);
+
+// `has` antécédent : la Legend liée imprime {Go Solo}.
+['line' => $aerLine2, 'condition' => $aerHasCond] = $node('arasaka-emergency-radioport', 'that Legend has {Go Solo}');
+$avecAdam = $main;
+$avecAdam['seats'][0]['zones']['legends'] = [['id' => 's0-l2', 'card' => 'adam-smasher-ender-of-legends', 'owner' => 0, 'faceUp' => true, 'state' => 'ready', 'lag' => false, 'equippedTo' => null]];
+$holds('has-antecedent-vrai', $patch($avecAdam, ['effects' => $ctx($source('s0-r7', 'arasaka-emergency-radioport'), $aerLine2, 'effects.0', [$binding('effects.0.target', ['s0-l2'])])['effects']]), $aerHasCond);
+
+// `named` this + designates : le porteur s'appelle vraiment « V » (v-roamer-of-the-badlands, Unit).
+['line' => $dnLine, 'condition' => $dnNamedCond] = $node('dying-night-v-s-pistol', 'this Unit is named "V"');
+$dnV = $main;
+$dnV['seats'][0]['zones']['field'] = [
+    ['id' => 's0-u9', 'card' => 'v-roamer-of-the-badlands', 'owner' => 0, 'faceUp' => true, 'state' => 'ready', 'lag' => false, 'equippedTo' => null],
+    ['id' => 's0-r2', 'card' => 'dying-night-v-s-pistol', 'owner' => 0, 'faceUp' => true, 'state' => 'ready', 'lag' => false, 'equippedTo' => 's0-u9'],
+];
+$holds('named-designates-vrai', $patch($dnV, ['effects' => $ctx($source('s0-r2', 'dying-night-v-s-pistol'), $dnLine)['effects']]), $dnNamedCond);
+
+// `compare` referred : le coût du Gear lié (1) égale la valeur d'un Gig ami (1).
+['line' => $heistLine, 'condition' => $heistCond] = $node('the-heist', "that Gear's cost equals the value of a friendly Gig");
+$avecCout = $main;
+$avecCout['seats'][0]['zones']['field'] = [['id' => 's0-g1', 'card' => 'mandibular-upgrade', 'owner' => 0, 'faceUp' => true, 'state' => 'ready', 'lag' => false, 'equippedTo' => null]];
+$avecCout['seats'][0]['zones']['gig'] = [$die('d4', 1)];
+$holds('compare-referred-vrai', $patch($avecCout, ['effects' => $ctx($source('s0-r8', 'the-heist'), $heistLine, 'effects.0', [$binding('effects.1.target', ['s0-g1'])])['effects']]), $heistCond);
+
+// `compare` gig : la valeur du dé lié (4) est paire.
+['line' => $raLine, 'condition' => $raCond] = $node('rogue-amendiares-preem-solo', 'its value is even');
+$avecDeQuatre = $main;
+$avecDeQuatre['seats'][0]['zones']['gig'] = [['owner' => 0, 'shape' => 'd6', 'value' => 4]];
+$holds('compare-gig-vrai', $patch($avecDeQuatre, ['effects' => $ctx($source('s0-r9', 'rogue-amendiares-preem-solo'), $raLine, 'effects.0', [$binding('triggers.0.event.target', [], [['owner' => 0, 'shape' => 'd6']])])['effects']]), $raCond);
+
+// La jointure `all` évalue son second membre : fixer vide (vrai) ET paire de valeur (vrai) — les deux membres
+// tenus, le verdict est vrai (le cas faux de la 3.19 avait le second membre faux).
+$avecPaireVide = $avecPaire;
+$avecPaireVide['seats'][0]['zones']['fixer'] = [];
+$holds('combined-all-second-membre-vrai', $patch($avecPaireVide, ['effects' => $ctx($sombrero)['effects']]), [
+    'kind' => 'condition', 'test' => 'all',
+    'conditions' => [$emptyNode, $valuePair['condition']],
+    'text' => 'all',
 ]);
 
 /*
@@ -622,5 +707,18 @@ $holds('refus-compare-this-power-fight-retenu', $retenu, $swordPower, '3.26');
  */
 $mistyOtherwise = $ctx($misty, 1, 'effects.4', [$binding('effects.0.target', [], [], 1)]);
 $advance('advance-otherwise-condition', $mistyOtherwise);
+
+// Review, section 2 : le cas ci-dessus n'a pas de liaison effects.3 — `did` est faux avec ou sans relecture de
+// la condition. Ici la carte révélée EST du type choisi (Gear choisi, mandibular-upgrade révélé) : la condition
+// de la précédente TIENT, `did` est vrai et l'instruction « Otherwise » est passée `otherwise` — le pas
+// `resolve_instruction` est comparé à l'octet, pas seulement le « non porté » au verbe.
+$mistyRevealed = $main;
+$mistyRevealed['seats'][0]['zones']['field'] = [['id' => 's0-g1', 'card' => 'mandibular-upgrade', 'owner' => 0, 'faceUp' => true, 'state' => 'ready', 'lag' => false, 'equippedTo' => null]];
+$mistyTenante = $ctx($misty, 1, 'effects.4', [
+    $binding('effects.0.target', [], [], 2),
+    $binding('effects.1.target', ['s0-g1']),
+]);
+$mistyTenante['seats'][0]['zones']['field'] = $mistyRevealed['seats'][0]['zones']['field'];
+$advance('advance-otherwise-condition-tenante', $mistyTenante);
 
 echo json_encode($out, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), "\n";
