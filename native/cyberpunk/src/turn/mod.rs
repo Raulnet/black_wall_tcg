@@ -27,7 +27,9 @@
 //! | `legend` | `Turn\PlayACard::legend()` puis `soloed()` : le coût payé, la Legend et ses Gears au field, Lag (prête pour un {Go Solo}), l'effet à durée « It can attack this turn » | 3.11 |
 //! | `attack_rules` | `Request\Turn\AttackRules` : `attack`, ses refus, jugé sans l'offre entière ; les permissions d'`AttackPermits` reconnues sans être lues | 3.12 ; 3.27 : les permissions |
 //! | `attack` | `Turn\AttackAnswers::declare()` (9.3, 9.4) et `AttackSteps::next()` jusqu'à `open_react_step` (9.6, 9.7) | 3.12 ; 3.13 : `react` ; 3.14 : `fight` ; 3.15 : `open_steal_step`, `steal` |
-//! | `react_rules` | `Request\Turn\BlockRules`, `QuickRules` (sa branche `react_play_program`), `GestureRules` (`end_react_step`) et le jugement d'une réponse à la demande `react`, sans l'offre entière ; l'offre de `react` | 3.13 ; 3.28 : `react_activate` |
+//! | `react_rules` | `Request\Turn\BlockRules`, `QuickRules` (ses branches `react_play_program` et `react_activate`), `GestureRules` (`end_react_step`) et le jugement d'une réponse à la demande `react`, sans l'offre entière ; l'offre de `react` | 3.13 ; 3.28 : `react_activate` |
+//! | `activate_rules` | `Request\Turn\ActivateRules` : `activate`, ses refus jugés sans l'offre entière, le coût (`ActivationCost::eddies`) et le contrôle de validité ; la branche `react_activate` de `QuickRules` | 3.28 |
+//! | `activate` | `Turn\ActivateAnEffect::consequence()` : les coûts payés dans l'ordre imprimé, la carte dépensée, les déclencheurs `spend` entendus, l'effet ouvert aussitôt | 3.28 |
 //! | `react` | `Turn\AttackAnswers::endReactStep()` (9.12, 9.14) et `Turn\Block::consequence()` (9.9, 11.28) | 3.13 |
 //! | `power` | `Card\CurrentPower::of()` : la power courante relue de l'état — imprimée, Gears équipés, modificateurs des effets à durée ; les lecteurs persistants rendent « non porté » | 3.14 ; 3.25 : les persistants |
 //! | `defeat` | `Turn\Defeat::of()` : la pièce vaincue et ses Gears au trash de leur propriétaire, une Legend retirée du jeu | 3.14 |
@@ -117,6 +119,8 @@
 //! effets appellera, 3.18+) et porte la concession ([`crate::referee::concession`]), prouvée par son vecteur déclaré :
 //! aucune des 90 parties rejouées ne concède.
 
+mod activate;
+mod activate_rules;
 mod attack;
 mod attack_reading;
 mod attack_rules;
@@ -148,6 +152,7 @@ mod steal;
 mod steal_rules;
 pub(crate) mod triggering;
 
+pub(crate) use activate::consequence as activate_effect;
 pub(crate) use attack::declare as declare_attack;
 pub use attack_reading::left;
 pub(crate) use call::consequence as call_legend;

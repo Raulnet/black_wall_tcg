@@ -132,14 +132,21 @@ fn les_refus_qui_ne_lisent_pas_l_offre_entiere_sont_ceux_du_php() {
 }
 
 #[test]
-fn les_autres_reponses_de_la_main_phase_ne_sont_pas_portees() {
+fn ce_que_la_main_phase_ne_port_pas_encore_est_nomme() {
     let state = main_phase();
 
     // `play_program:s0-m34` est jugé depuis la fiche 3.9 (Synapse Burnout, payable) : accepté, son texte attend les
-    // effets (fiche 3.18). `activate:…` attend la fiche 3.28.
-    for action in ["play_program:s0-m34", "activate:s0-m01,l0"] {
-        assert!(not_migrated(&answer(&state, 0, action)), "{action}");
-    }
+    // effets (fiche 3.18).
+    assert!(not_migrated(&answer(&state, 0, "play_program:s0-m34")));
+    // `activate` est jugée depuis la fiche 3.28 : la carte du terrain est face cachée (venue de la main), le refus
+    // 8.14 est servi — le même que le cas `refused-not-friendly` du vecteur de la fiche, rendu par le PHP.
+    assert_eq!(
+        answer(&state, 0, "activate:s0-m01,l0"),
+        refused(
+            "8.14",
+            "`activate:s0-m01,l0` does not name a friendly face-up Unit or Legend, or a Gear equipped to one, and a line."
+        )
+    );
     // L'offre entière de la Main Phase : fiches 3.6 et suivantes.
     let Value::Object(body) = json!({"state": {"version": CURRENT, "payload": state}}) else {
         unreachable!()

@@ -198,6 +198,40 @@ impl<'a> Triggered<'a> {
         Ok(Some(after))
     }
 
+    /// `Triggered::activated()` — E8/2.19, 10.20 : la ligne ACTIVÉE `$line` de `$cardId` comme un effet de `$seat`,
+    /// rangée après la dernière (`effects.sequence`), sa source la carte où elle se tient maintenant avec sa Power —
+    /// ce que 10.21 résout même si la source quitte cette zone. Jamais en attente : l'activation l'ouvre aussitôt
+    /// (10.20.6, 11.19.3), par [`crate::effect::engine::activate`]. Le contrôleur est le siège qui active (`$seat`),
+    /// comme le PHP le passe à `EffectInstance` — pas le `controllerOf()` de la carte.
+    pub fn activated(
+        &self,
+        state: &GameState,
+        card_id: &str,
+        line: i64,
+        seat: i64,
+    ) -> Result<EffectInstance, NotPorted> {
+        let (holder, zone, card) = located(state, card_id)?;
+        let source = EffectSource {
+            id: card.id.clone(),
+            card: card.card.clone(),
+            owner: card.owner,
+            seat: Some(holder),
+            zone: Some(zone),
+            face_up: card.face_up,
+            power: self.power(state, card, zone)?,
+        };
+
+        Ok(EffectInstance {
+            id: state.effects.sequence + 1,
+            controller: seat,
+            source,
+            line,
+            trigger: None,
+            node: None,
+            bound: Vec::new(),
+        })
+    }
+
     /// `Triggered::power()` — la Power gardée en source : lue sur le terrain et le Legends area, pour une Unit ou
     /// une Legend seulement, `None` ailleurs.
     fn power(&self, state: &GameState, card: &CardInstance, zone: ZoneKind) -> Result<Option<i64>, NotPorted> {

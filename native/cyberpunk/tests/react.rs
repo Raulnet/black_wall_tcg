@@ -3,8 +3,9 @@
 //! contre le vecteur que le moteur PHP a rendu (`tests/turn/react-vector.json`, écrit par
 //! `tests/turn/react-vector.php`) — chaque offre à l'octet, chaque refus (`422`, sa règle et son message), chaque
 //! réponse acceptée (`200` : le fait, `paid`, `skipped`, l'état) ; puis ce que ce port reconnaît sans l'exécuter et
-//! rend `501`, la fiche nommée par l'arbitre : le texte d'un Program joué en réaction (3.18), `react_activate`
-//! (3.28), une ligne persistante « can't be blocked » non lue (3.25), ce qu'un blocage ferait entendre (3.29).
+//! rend `501`, la fiche nommée par l'arbitre : le texte d'un Program joué en réaction (3.18), le contrôle de
+//! validité d'une ligne {Quick} activée qui lit les cibles (3.20, `react_activate` jugée depuis la 3.28), une ligne
+//! persistante « can't be blocked » non lue (3.25), ce qu'un blocage ferait entendre (3.29).
 
 use engine_core::{EngineRequest, GameEngine, GameRoute, Outcome, Refusal};
 use engine_cyberpunk::CyberpunkEngine;
@@ -133,11 +134,13 @@ fn les_offres_et_les_reponses_sont_celles_du_php() {
             refused += 1;
         }
     }
-    // Huit offres comparées à l'octet, deux « non portées » (une ligne {Quick} activée, 3.28 ; un attaquant
-    // « can't be blocked », 3.25) ; dix-huit refus servis, dix réponses acceptées comparées — dont, depuis la
-    // fiche 3.29, ce qu'un blocage entend (l'usage de {Blocker}, la dépense) —, quatre « non portées ».
+    // Huit offres comparées à l'octet, deux « non portées » (une ligne {Quick} activée dont le contrôle de
+    // validité lit les cibles, 3.20 ; un attaquant « can't be blocked », 3.25) ; dix-neuf refus servis — dont
+    // celui d'`react_activate` sur une Legend face cachée, jugé depuis la fiche 3.28 —, dix réponses acceptées
+    // comparées — dont, depuis la fiche 3.29, ce qu'un blocage entend (l'usage de {Blocker}, la dépense) —,
+    // trois « non portées ».
     assert_eq!((offers, offers_not_ported), (8, 2));
-    assert_eq!((refused, served, not_ported), (18, 10, 4));
+    assert_eq!((refused, served, not_ported), (19, 10, 3));
 }
 
 #[test]
@@ -191,9 +194,16 @@ fn bloquer_depense_l_unit_la_cible_et_laisse_la_demande_ouverte() {
 #[test]
 fn ce_que_la_react_step_ne_port_pas_est_nomme() {
     let state = main_state();
-    // `react_activate` lit `ActivateRules` (fiche 3.28), quand bien même le PHP refuserait.
-    let what = not_ported_by_the_referee(&state, 1, "react_activate:s1-l1,l0");
-    assert!(what.contains("fiche 3.28"), "{what}");
+    // `react_activate` est jugée depuis la fiche 3.28 : sur une Legend face cachée du Legends area, le refus
+    // d'`activate` est servi (8.14, le message nommant l'action intérieure `activate:…`, comme le PHP).
+    assert_eq!(
+        answer(&state, 1, "react_activate:s1-l1,l0"),
+        Outcome::Refused(Refusal {
+            code: "action_refused".to_owned(),
+            rule: Some("8.14".to_owned()),
+            message: "`activate:s1-l1,l0` does not name a friendly face-up Unit or Legend, or a Gear equipped to one, and a line.".to_owned(),
+        })
+    );
     // Un Program {Quick} accepté : son texte devient en attente (fiche 3.18), comme en Main Phase (3.9).
     let what = not_ported_by_the_referee(&state, 1, "react_play_program:s1-m96");
     assert!(what.contains("fiche 3.18"), "{what}");
@@ -205,10 +215,13 @@ fn ce_que_la_react_step_ne_port_pas_est_nomme() {
     assert!(not_migrated(&offer(&mt0d12)));
     // Ce qu'un blocage entend — l'usage de {Blocker} (augmented-negotiators), la dépense (Rita Wheeler) — est
     // exécuté depuis la fiche 3.29 : les cas `heard` et `heard-spent` du vecteur le comparent à l'octet.
-    // Une ligne {Quick} activée en jeu rend l'offre « non portée » (fiche 3.28).
+    // Une ligne {Quick} activée en jeu (goro-takemura) : son jugement lit les cibles du contrôle de validité,
+    // rendu « non porté » en nommant la fiche 3.20 — la réponse comme l'offre.
     let mut goro = state.clone();
     goro["seats"][1]["zones"]["legends"][0]["card"] = json!("goro-takemura-vengeful-bodyguard");
     goro["seats"][1]["zones"]["legends"][0]["faceUp"] = json!(true);
+    let what = not_ported_by_the_referee(&goro, 1, "react_activate:s1-l1,l0");
+    assert!(what.contains("fiche 3.20"), "{what}");
     let what = offer_not_ported_by_the_referee(&goro);
-    assert!(what.contains("fiche 3.28"), "{what}");
+    assert!(what.contains("fiche 3.20"), "{what}");
 }

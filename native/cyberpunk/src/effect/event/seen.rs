@@ -42,7 +42,12 @@ pub const CARD_ZONES: [ZoneKind; 7] = [
 
 /// `SeatState::zoneOf()` : la zone de ce siège qui tient la carte, dans l'ordre des zones qui tiennent des cartes.
 pub fn zone_of(state: &GameState, seat: usize, id: &str) -> Option<ZoneKind> {
-    let zones = &state.seats[seat].zones;
+    zone_of_seat(&state.seats[seat], id)
+}
+
+/// `SeatState::zoneOf()` sur le siège déjà sous les yeux — la même lecture que [`zone_of`].
+pub fn zone_of_seat(seat: &crate::state::SeatState, id: &str) -> Option<ZoneKind> {
+    let zones = &seat.zones;
     let area = |zone: ZoneKind| -> &Vec<crate::state::CardInstance> {
         match zone {
             ZoneKind::Hand => &zones.hand,

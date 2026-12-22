@@ -10,20 +10,20 @@
     "requests": {
         "advance": {
             "occurrences": 25636,
-            "compared": 22625,
-            "notMigrated": 3011,
+            "compared": 19364,
+            "notMigrated": 6272,
             "gaps": 0
         },
         "legal-actions": {
             "occurrences": 12320,
-            "compared": 5773,
-            "notMigrated": 6547,
+            "compared": 3880,
+            "notMigrated": 8440,
             "gaps": 0
         },
         "answer": {
             "occurrences": 12320,
-            "compared": 11222,
-            "notMigrated": 1098,
+            "compared": 9031,
+            "notMigrated": 3289,
             "gaps": 0
         },
         "play": {
@@ -34,9 +34,9 @@
         }
     },
     "states": {
-        "migrated": 48,
-        "partial": 11,
-        "not_migrated": 46
+        "migrated": 40,
+        "partial": 13,
+        "not_migrated": 52
     },
     "lines": {
         "setup_step": [
@@ -214,10 +214,10 @@
             },
             {
                 "line": "open_effect",
-                "state": "migrated",
+                "state": "partial",
                 "occurrences": 1533,
-                "compared": 1533,
-                "notMigrated": 0,
+                "compared": 1412,
+                "notMigrated": 121,
                 "gaps": 0
             },
             {
@@ -240,16 +240,16 @@
                 "line": "ask_choice",
                 "state": "partial",
                 "occurrences": 2504,
-                "compared": 2493,
-                "notMigrated": 11,
+                "compared": 70,
+                "notMigrated": 2434,
                 "gaps": 0
             },
             {
                 "line": "resolve_instruction",
                 "state": "partial",
                 "occurrences": 3361,
-                "compared": 959,
-                "notMigrated": 2402,
+                "compared": 242,
+                "notMigrated": 3119,
                 "gaps": 0
             },
             {
@@ -588,8 +588,8 @@
                 "line": "react",
                 "state": "partial",
                 "occurrences": 1403,
-                "compared": 555,
-                "notMigrated": 848,
+                "compared": 1070,
+                "notMigrated": 333,
                 "gaps": 0
             },
             {
@@ -602,34 +602,34 @@
             },
             {
                 "line": "optional_effect",
-                "state": "migrated",
+                "state": "partial",
                 "occurrences": 477,
-                "compared": 477,
-                "notMigrated": 0,
+                "compared": 92,
+                "notMigrated": 385,
                 "gaps": 0
             },
             {
                 "line": "choose_targets",
-                "state": "partial",
+                "state": "not_migrated",
                 "occurrences": 1555,
-                "compared": 1551,
-                "notMigrated": 4,
+                "compared": 0,
+                "notMigrated": 1555,
                 "gaps": 0
             },
             {
                 "line": "choose_option",
-                "state": "migrated",
+                "state": "not_migrated",
                 "occurrences": 70,
-                "compared": 70,
-                "notMigrated": 0,
+                "compared": 0,
+                "notMigrated": 70,
                 "gaps": 0
             },
             {
                 "line": "choose_number",
-                "state": "migrated",
+                "state": "not_migrated",
                 "occurrences": 402,
-                "compared": 402,
-                "notMigrated": 0,
+                "compared": 0,
+                "notMigrated": 402,
                 "gaps": 0
             },
             {
@@ -756,10 +756,10 @@
             },
             {
                 "line": "activate",
-                "state": "not_migrated",
+                "state": "partial",
                 "occurrences": 392,
-                "compared": 0,
-                "notMigrated": 392,
+                "compared": 217,
+                "notMigrated": 175,
                 "gaps": 0
             },
             {
@@ -820,26 +820,26 @@
             },
             {
                 "line": "apply_effect",
-                "state": "migrated",
+                "state": "partial",
                 "occurrences": 475,
-                "compared": 475,
-                "notMigrated": 0,
+                "compared": 92,
+                "notMigrated": 383,
                 "gaps": 0
             },
             {
                 "line": "decline_effect",
-                "state": "migrated",
+                "state": "not_migrated",
                 "occurrences": 2,
-                "compared": 2,
-                "notMigrated": 0,
+                "compared": 0,
+                "notMigrated": 2,
                 "gaps": 0
             },
             {
                 "line": "choose_targets",
-                "state": "partial",
+                "state": "not_migrated",
                 "occurrences": 1555,
-                "compared": 1551,
-                "notMigrated": 4,
+                "compared": 0,
+                "notMigrated": 1555,
                 "gaps": 0
             },
             {
@@ -852,18 +852,18 @@
             },
             {
                 "line": "choose_option",
-                "state": "migrated",
+                "state": "not_migrated",
                 "occurrences": 70,
-                "compared": 70,
-                "notMigrated": 0,
+                "compared": 0,
+                "notMigrated": 70,
                 "gaps": 0
             },
             {
                 "line": "choose_number",
-                "state": "migrated",
+                "state": "not_migrated",
                 "occurrences": 402,
-                "compared": 402,
-                "notMigrated": 0,
+                "compared": 0,
+                "notMigrated": 402,
                 "gaps": 0
             },
             {

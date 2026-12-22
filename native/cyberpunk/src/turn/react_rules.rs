@@ -17,7 +17,7 @@
 //! | `end_react_step:…` (une désignation) | refus de 9.12, l'arité | l'offre n'a que `end_react_step` nu |
 //! | `block:…` | accepté, ou le refus de `BlockRules` | [ci-dessous](self#bloquer) : « dans l'offre » équivaut à « pas de refus » |
 //! | `react_play_program:…` | accepté, ou le refus de `QuickRules` | [ci-dessous](self#quick) : le zonage, le jugement de `PlayRules` et la ligne {Quick} décident seuls |
-//! | `react_activate:…` | « non porté », fiche 3.28 nommée | son jugement lit `ActivateRules`, que ce port n'a pas |
+//! | `react_activate:…` | accepté, ou le refus de `QuickRules` (fiche 3.28) | [ci-dessous](self#quick) : le zonage, le jugement d'`activate` et la ligne {Quick} décident seuls |
 //!
 //! <a id="bloquer"></a>
 //! **`block`** (9.9, 11.28) : une Unit prête du terrain du siège qui a {Blocker} NOW — imprimée, héritée d'un Gear
@@ -33,9 +33,10 @@
 //! ([`super::play_rules`], coût compris), dont une ligne `program_effect` est {Quick} et exécute le registre
 //! (`EngineCoverage`). Les lignes {Quick} du corpus sont relevées une fois dans l'export suivi, le test du module
 //! les tenant égales à l'export ; qu'elles soient `executed` est prouvé par le vecteur de la fiche, qui compare à
-//! l'octet les offres que le PHP rend sur des états qui les portent, et par le harnais de parité. `react_activate`, l'autre branche de `QuickRules`, lit
-//! `ActivateRules` : « non porté » (fiche 3.28), et [l'offre](self::offer) refuse de se servir dès qu'une ligne
-//! {Quick} activée POURRAIT être offerte.
+//! l'octet les offres que le PHP rend sur des états qui les portent, et par le harnais de parité. `react_activate`,
+//! l'autre branche de `QuickRules`, est jugée par [`super::activate_rules`] depuis la fiche 3.28 : le zonage
+//! ([`activatedFrom`](QuickRules)), le jugement d'`activate` et la ligne {Quick} décident seuls, et
+//! [l'offre](self::offer) sert les candidats {Quick} que ce jugement accepte.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::LazyLock;
@@ -65,10 +66,11 @@ struct Reactions {
     /// « this » ; `inherited` : une ligne héritée (`bearer.by: equipped_card`), qui couvre son porteur.
     unblockable: BTreeMap<String, Reach>,
     /// Les cartes dont une ligne `program_effect` est {Quick} (`QuickRules::quick()`), et celles dont une ligne
-    /// `activated` l'est — cette dernière rend l'offre « non portée » (fiche 3.28). Pour chaque carte, les index des
-    /// lignes relevées : le test du module les tient égaux au corpus, et le vecteur de la fiche compare les offres que
-    /// le PHP rend sur des états qui les portent — une ligne {Quick} que le registre ne dirait plus `executed`
-    /// s'y verrait aussitôt (le PHP ne l'offrirait plus).
+    /// `activated` l'est — les candidats `react_activate` de l'offre, jugés par
+    /// [`super::activate_rules::quick_refusal`] (fiche 3.28). Pour chaque carte, les index des lignes relevées : le
+    /// test du module les tient égaux au corpus, et le vecteur de la fiche compare les offres que le PHP rend sur
+    /// des états qui les portent — une ligne {Quick} que le registre ne dirait plus `executed` s'y verrait aussitôt
+    /// (le PHP ne l'offrirait plus).
     quick_programs: BTreeMap<String, Vec<i64>>,
     quick_activated: BTreeMap<String, Vec<i64>>,
 }
@@ -83,8 +85,8 @@ struct Reach {
 static REACTIONS: LazyLock<Reactions> = LazyLock::new(|| reactions(TRACKED));
 
 /// Le jugement d'une réponse à la demande `react` ouverte (`request`), pour l'action `action_id` du siège `seat` —
-/// `Err` quand le verdict demande une règle que ce port n'a pas encore (`react_activate`, fiche 3.28 ; une ligne
-/// persistante lue fiche 3.25 ou 3.27).
+/// `Err` quand le verdict demande une règle que ce port n'a pas encore (le jugement d'`activate` d'une ligne
+/// {Quick} — fiches 3.20, 3.25 — ; une ligne persistante lue fiche 3.25 ou 3.27).
 pub(crate) fn judge(
     state: &GameState,
     request: &PendingRequest,
@@ -144,9 +146,12 @@ pub(crate) fn judge(
             Some(refused) => refused,
             None => ActionVerdict::accept(action),
         }),
-        ActionKind::ReactActivate => Err(NotPorted::new(
-            "la réponse `react_activate` à la demande `react` (`ActivateRules`, fiche 3.28)".to_owned(),
-        )),
+        // Fiche 3.28 : `QuickRules::refusal()` pour `react_activate` — le zonage, le jugement d'`activate`
+        // ([`super::activate_rules`]) et la ligne {Quick} décident seuls.
+        ActionKind::ReactActivate => Ok(match super::activate_rules::quick_refusal(state, seat, &action)? {
+            Some(refused) => refused,
+            None => ActionVerdict::accept(action),
+        }),
         // Les cinq genres de la demande sont ci-dessus (`ActionKind::request()`).
         _ => unreachable!("une action de la demande `react`"),
     }
@@ -154,10 +159,11 @@ pub(crate) fn judge(
 
 /// `TurnOffer::offer()` pour `react` : les candidats que chaque règle laisse passer — les Legends du Legends area
 /// (`react_call_legend`), les corps du terrain (`block`), les Programs {Quick} de la main (`react_play_program`),
-/// `end_react_step` toujours —, triés par identifiant par [`Offer::new`]. `Err` quand une règle ne peut pas dire si
-/// un candidat est dans l'offre : une ligne {Quick} activée qui pourrait être offerte (`react_activate`, fiche
-/// 3.28), un coût qu'un effet changerait (fiche 3.25), une ligne persistante non lue (fiches 3.25, 3.27) — l'offre
-/// étant comparée à l'octet, elle ne se sert pas incomplète.
+/// les lignes {Quick} activées jugées ([`super::activate_rules::quick_refusal`], fiche 3.28), `end_react_step`
+/// toujours —, triés par identifiant par [`Offer::new`]. `Err` quand une règle ne peut pas dire si un candidat est
+/// dans l'offre : le jugement d'une ligne {Quick} activée qui demande une règle non portée (fiches 3.20, 3.25),
+/// un coût qu'un effet changerait (fiche 3.25), une ligne persistante non lue (fiches 3.25, 3.27) — l'offre étant
+/// comparée à l'octet, elle ne se sert pas incomplète.
 pub(crate) fn offer(state: &GameState, request: &PendingRequest) -> Result<Offer, NotPorted> {
     let seat = request.seat;
     let owner = &state.seats[index(seat)];
@@ -178,9 +184,29 @@ pub(crate) fn offer(state: &GameState, request: &PendingRequest) -> Result<Offer
             legal.push(action);
         }
     }
-    // `QuickRules::candidates()` : les candidats de `PlayRules` et d'`ActivateRules` renommés — seuls les Programs
-    // de la main deviennent `react_play_program` ; une ligne {Quick} activée possible rend l'offre « non portée ».
-    react_activate_guard(state, seat)?;
+    // `QuickRules::candidates()` : les candidats d'`ActivateRules` renommés en `react_activate`. Seule une ligne
+    // {Quick} peut être offerte — le contrôle {Quick} de `QuickRules::refusal()` refuse toutes les autres — : le
+    // relevé `quick_activated` dit quelles lignes le sont, et chaque candidat est jugé par
+    // [`super::activate_rules::quick_refusal`], offert quand le jugement l'accepte. Un jugement qui demande une
+    // règle non portée rend l'offre entière « non portée », elle étant comparée à l'octet.
+    for card in owner.zones.field.iter().chain(&owner.zones.legends) {
+        if !card.face_up {
+            continue;
+        }
+        let Some(indices) = REACTIONS.quick_activated.get(&card.card) else {
+            continue;
+        };
+        for index in indices {
+            let action = LegalAction::new(
+                ActionKind::ReactActivate,
+                vec![card.id.clone(), crate::request::designation::line(*index)],
+            )
+            .expect("une ligne désignée");
+            if super::activate_rules::quick_refusal(state, seat, &action)?.is_none() {
+                legal.push(action);
+            }
+        }
+    }
     for card in &owner.zones.hand {
         // `PlayRules::candidates()` lit le type de CHAQUE carte de la main (le PHP lève sur une carte inconnue).
         let printed = characteristics(&card.card)?;
@@ -385,41 +411,6 @@ fn quick_program(state: &GameState, seat: i64, id: &str) -> Result<bool, NotPort
     characteristics(&card.card)?;
 
     Ok(REACTIONS.quick_programs.contains_key(&card.card))
-}
-
-/// Ce qui rendrait l'offre incomplète : une ligne {Quick} ACTIVÉE que `ActivateRules` jugée (fiche 3.28) pourrait
-/// offrir en `react_activate` — une carte face visible du terrain du siège demandé, ou du Legends area pour une
-/// Legend elle-même face visible ou un Gear équipé à une Legend face visible y ([`activatedFrom`](QuickRules)).
-fn react_activate_guard(state: &GameState, seat: i64) -> Result<(), NotPorted> {
-    let owner = &state.seats[index(seat)];
-    for card in owner.zones.field.iter().chain(&owner.zones.legends) {
-        if !card.face_up {
-            continue;
-        }
-        // `ActivateRules::candidates()` lit les lignes de CHAQUE carte face visible (le PHP lève sur une inconnue).
-        let printed = characteristics(&card.card)?;
-        if !REACTIONS.quick_activated.contains_key(&card.card) {
-            continue;
-        }
-        let in_legends = owner.zones.legends.iter().any(|one| one.id == card.id);
-        let from = if !in_legends {
-            true // le terrain
-        } else if let Some(holder) = &card.equipped_to {
-            // un Gear équipé à une Legend face visible du Legends area (ADR 0810, FAQ A232)
-            owner.zones.legends.iter().any(|one| one.id == *holder && one.face_up)
-        } else {
-            printed.card_type == CardType::Legend // la Legend elle-même (ADR 0801, FAQ A107)
-        };
-        if from {
-            return Err(NotPorted::new(format!(
-                "l'offre de `react` quand `{}` pourrait offrir sa ligne {{Quick}} activée en `react_activate` \
-                 (`ActivateRules`, fiche 3.28)",
-                card.card
-            )));
-        }
-    }
-
-    Ok(())
 }
 
 /// `Board::bodies()` : les cartes de la zone qui ne sont pas un Gear équipé.

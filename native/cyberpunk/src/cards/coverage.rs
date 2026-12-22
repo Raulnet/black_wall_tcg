@@ -40,7 +40,7 @@ struct Entry {
 }
 
 /// `Game\Coverage\LineVerdict` — l'état d'une ligne, son genre et sa cause quand elle est sautée.
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Verdict {
     index: i64,
@@ -49,7 +49,6 @@ struct Verdict {
     #[serde(rename = "state")]
     state: State,
     /// La cause d'une ligne sautée (`unparsed` aujourd'hui), absente des lignes exécutées.
-    #[allow(dead_code)]
     cause: Option<String>,
     /// Ce que la ligne sautée ne lit pas (`dimension:value`), émis par `LineVerdict::toArray()` dès que la
     /// liste n'est pas vide — absente des lignes exécutées et, aujourd'hui, de tout le corpus suivi.
@@ -68,7 +67,7 @@ enum State {
 
 /// Les verdicts lus, indexés par carte puis par ligne.
 struct Read {
-    by_card: BTreeMap<String, BTreeMap<i64, State>>,
+    by_card: BTreeMap<String, BTreeMap<i64, Verdict>>,
 }
 
 static READ: LazyLock<Result<Read, String>> = LazyLock::new(|| {
@@ -78,8 +77,9 @@ static READ: LazyLock<Result<Read, String>> = LazyLock::new(|| {
     for entry in document.cards {
         let mut lines = BTreeMap::new();
         for verdict in entry.lines {
-            if lines.insert(verdict.index, verdict.state).is_some() {
-                return Err(format!("la ligne {} de {} est en double", verdict.index, entry.card));
+            let index = verdict.index;
+            if lines.insert(index, verdict).is_some() {
+                return Err(format!("la ligne {index} de {} est en double", entry.card));
             }
         }
         if by_card.insert(entry.card.clone(), lines).is_some() {
@@ -93,18 +93,43 @@ static READ: LazyLock<Result<Read, String>> = LazyLock::new(|| {
 /// que le PHP lit, `state === 'executed'`. Une carte absente de l'export, ou une ligne absente de la sienne, est un
 /// défaut de l'export : « non porté » en le nommant, comme le `LogicException` du PHP sur une carte illisible.
 pub fn executed(card: &str, line: i64) -> Result<bool, NotPorted> {
+    Ok(verdict(card, line)?.executed)
+}
+
+/// Le verdict brut d'une ligne — `EngineCoverage::verdict()` tel que l'export suivi l'écrit : son état
+/// (`executed`, `skipped`, `not_ability`) et sa cause quand elle est sautée, celle que le message de refus
+/// d'`ActivateRules` écrit (`$verdict->cause->value ?? $verdict->state`, fiche 3.28).
+pub struct LineVerdict {
+    /// `state === 'executed'`.
+    pub executed: bool,
+    /// Le `state` du verdict, tel que le PHP l'écrit.
+    pub state: &'static str,
+    /// La cause d'une ligne sautée, `None` pour une ligne exécutée ou qui n'est pas une capacité.
+    pub cause: Option<String>,
+}
+
+/// `EngineCoverage::verdict()` sur la ligne `$line` de la carte `$card`, lu dans l'export suivi.
+pub fn verdict(card: &str, line: i64) -> Result<LineVerdict, NotPorted> {
     let read = READ.as_ref().map_err(|error| NotPorted::new(error.clone()))?;
     let lines = read
         .by_card
         .get(card)
         .ok_or_else(|| NotPorted::new(format!("la carte `{card}` est absente de l'export des verdicts suivi")))?;
-    let state = lines.get(&line).ok_or_else(|| {
+    let verdict = lines.get(&line).ok_or_else(|| {
         NotPorted::new(format!(
             "la ligne {line} de `{card}` est absente de l'export des verdicts suivi"
         ))
     })?;
 
-    Ok(*state == State::Executed)
+    Ok(LineVerdict {
+        executed: verdict.state == State::Executed,
+        state: match verdict.state {
+            State::Executed => "executed",
+            State::Skipped => "skipped",
+            State::NotAbility => "not_ability",
+        },
+        cause: verdict.cause.clone(),
+    })
 }
 
 #[cfg(test)]

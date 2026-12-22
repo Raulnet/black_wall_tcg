@@ -21,6 +21,7 @@
 //! | `go_solo:…` | accepté, ou le refus de `GoSoloRules` | [`GoSoloRules` seule en décide](super::go_solo_rules#sans-l-offre-entiere) (fiche 3.11) |
 //! | `play_gear:…` | le verdict de `PlayRules::refusal()`, son porteur compris (fiche 3.8) | le même |
 //! | `attack:…` | le verdict de `AttackRules::refusal()` (fiche 3.12) | [`attack_rules`](super::attack_rules) : « dans l'offre » équivaut à « pas de refus » |
+//! | `activate:…` | le verdict d'`ActivateRules::refusal()` (fiche 3.28) | [`activate_rules`](super::activate_rules) : « dans l'offre » équivaut à « pas de refus » |
 //! | une autre action de la Main Phase | « non porté », sa fiche nommée | sa présence dans l'offre est sa règle |
 //!
 //! L'obligation d'attaquer (E8/2.23.2, FAQ A92, A93) est lue par [`obliged`](super::restrictions::obliged).
@@ -92,6 +93,9 @@ pub(crate) fn judge(
     }
     if action.kind() == ActionKind::Attack {
         return super::attack_rules::judge(state, seat, action); // fiche 3.12
+    }
+    if action.kind() == ActionKind::Activate {
+        return super::activate_rules::judge(state, seat, action); // fiche 3.28
     }
     if action.kind() != ActionKind::PassTurn {
         return Err(NotPorted::new(format!(

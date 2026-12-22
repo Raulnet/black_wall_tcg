@@ -11,7 +11,7 @@
 //! |---|---|---|
 //! | `advance` | les cinq pas de la mise en place, jusqu'à `begin_first_turn` ; la Start Phase entière (ses effets depuis la fiche 3.29), `lose_lag`, `reset_turn_actions`, `begin_overtime`, `begin_turn` et `open_react_step` (fiche 3.12, [ce qui est servi](crate::turn)), le pas `fight` (fiche 3.14), `open_steal_step` et `steal` (fiche 3.15), `end_of_turn_triggers` et `end_of_turn_effects` (fiche 3.29) | les autres pas du tour, nommés par [`turn::next`] |
 //! | `offer` | `first_or_second`, `mulligan` ; `roll_in` (3.4) ; `react` (3.13) ; `steal` (3.15) | une autre demande |
-//! | `answer` | une réponse à `first_or_second` ou à `mulligan`, acceptée ou refusée ; à `roll_in` (3.4), refusée, ou acceptée quand aucune carte n'entend le jet ; `pass_turn` à `main_phase` (fiche 3.5, [ses refus](crate::turn)) ; `sell_for_turn`, acceptée ou refusée (fiche 3.6) ; `play_unit` (fiche 3.7) ; `play_gear` (fiche 3.8) ; `call_legend` (fiche 3.10) ; `play_legend` et `go_solo` (fiche 3.11) ; `attack` (fiche 3.12) ; `react_call_legend`, `end_react_step`, `block` et `react_play_program` à `react` (fiche 3.13) ; `steal_gig` à `steal` (fiche 3.15) ; un jet entendu, un `{Play}`, un `{Call}`, un `play` entendu ou une Legend dépensée entendue (fiche 3.29) | une autre demande, une autre réponse à `main_phase`, `react` ou `steal`, ou aucune demande ; un coût changé, une ligne héritée non exécutée, un appel qui pourrait être gratuit (3.25) ; `react_activate` (3.28) ; au vol, un lecteur persistant ou un nombre réduit (3.25), une restriction (3.27), un remplacement nouveau ou en attente (3.26) |
+//! | `answer` | une réponse à `first_or_second` ou à `mulligan`, acceptée ou refusée ; à `roll_in` (3.4), refusée, ou acceptée quand aucune carte n'entend le jet ; `pass_turn` à `main_phase` (fiche 3.5, [ses refus](crate::turn)) ; `sell_for_turn`, acceptée ou refusée (fiche 3.6) ; `play_unit` (fiche 3.7) ; `play_gear` (fiche 3.8) ; `call_legend` (fiche 3.10) ; `play_legend` et `go_solo` (fiche 3.11) ; `attack` (fiche 3.12) ; `react_call_legend`, `end_react_step`, `block` et `react_play_program` à `react` (fiche 3.13) ; `steal_gig` à `steal` (fiche 3.15) ; un jet entendu, un `{Play}`, un `{Call}`, un `play` entendu ou une Legend dépensée entendue (fiche 3.29) ; `activate` à `main_phase` et `react_activate` à `react` (fiche 3.28) | une autre demande, une autre réponse à `main_phase`, `react` ou `steal`, ou aucune demande ; un coût changé, une ligne héritée non exécutée, un appel qui pourrait être gratuit (3.25) ; au vol, un lecteur persistant ou un nombre réduit (3.25), une restriction (3.27), un remplacement nouveau ou en attente (3.26) |
 //!
 //! Le hasard est composé UNE fois, avec l'arbitre (`Referee::for()` → `ChanceSource::for()`), depuis la graine de
 //! l'état ou la déclaration d'une partie déclarée.
@@ -232,7 +232,8 @@ impl Referee {
 /// sa conséquence — `EndOfTurnSteps::pass()` (3.5) et `SellForTurn::consequence()` (3.6), qui ne paient ni ne sautent
 /// d'effet, ou `PlayACard::consequence()` (3.7 pour une Unit, 3.8 pour un Gear), `PlayACard::legend()` (3.11 pour une
 /// Legend au field) et `CallALegend::consequence()` (3.10), les cartes payées sous `paid`, et `AttackAnswers::declare()`
-/// (3.12) —, passée par [`kept`] comme toute réponse du tour en PHP (`self::kept($played->state)`).
+/// (3.12) —, `ActivateAnEffect::consequence()` (3.28) pour `activate`, passée par [`kept`] comme toute réponse du
+/// tour en PHP (`self::kept($played->state)`).
 fn answer_main_phase(
     state: &GameState,
     request: &PendingRequest,
@@ -273,6 +274,12 @@ fn answer_main_phase(
             let played = turn::declare_attack(state, &fact)?;
             (played.state, played.paid, played.skipped)
         }
+        // Fiche 3.28 : `ActivateAnEffect::consequence()` — les coûts payés dans l'ordre imprimé, la carte
+        // dépensée, les déclencheurs `spend` entendus, l'effet ouvert aussitôt, la demande fermée.
+        ActionKind::Activate => {
+            let played = turn::activate_effect(state, &fact)?;
+            (played.state, played.paid, played.skipped)
+        }
         _ => (turn::pass(state), Vec::new(), Vec::new()),
     };
     let mut answer = Answer::accepted(verdict, fact, kept(after));
@@ -285,8 +292,9 @@ fn answer_main_phase(
 /// `answer()` sur la demande `react` (fiche 3.13) : le verdict de `turn::judge_react` ; accepté, le fait et sa
 /// conséquence — `CallALegend::consequence()` pour `react_call_legend` (fiche 3.10, la demande `react` restant
 /// ouverte, 9.8), `AttackAnswers::endReactStep()` pour `end_react_step`, `Block::consequence()` pour `block`, et
-/// `PlayACard::fromHand()` pour `react_play_program`, joué comme un `play_program` (11.30.3, fiche 3.9) —, passée par
-/// [`kept`] comme toute réponse du tour en PHP (`self::kept($played->state)`).
+/// `PlayACard::fromHand()` pour `react_play_program`, joué comme un `play_program` (11.30.3, fiche 3.9) —,
+/// `ActivateAnEffect::consequence()` pour `react_activate` (fiche 3.28), passée par [`kept`] comme toute réponse du
+/// tour en PHP (`self::kept($played->state)`).
 fn answer_react(state: &GameState, request: &PendingRequest, seat: i64, action_id: &str) -> Result<Answer, NotPorted> {
     let verdict = turn::judge_react(state, request, seat, action_id)?;
     let Some(action) = verdict.action() else {
@@ -311,7 +319,12 @@ fn answer_react(state: &GameState, request: &PendingRequest, seat: i64, action_i
             let played = turn::play_from_hand(state, &fact)?;
             (played.state, played.paid, played.skipped)
         }
-        // `judge_react` n'accepte que ces quatre genres (`react_activate` rend « non porté », fiche 3.28).
+        // Fiche 3.28 : `ActivateAnEffect::consequence()` pour `react_activate`, comme pour `activate`.
+        ActionKind::ReactActivate => {
+            let played = turn::activate_effect(state, &fact)?;
+            (played.state, played.paid, played.skipped)
+        }
+        // `judge_react` n'accepte que ces cinq genres.
         _ => unreachable!("une réponse acceptée de la demande `react`"),
     };
     let mut answer = Answer::accepted(verdict, fact, kept(after));

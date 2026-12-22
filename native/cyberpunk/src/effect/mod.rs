@@ -7,7 +7,8 @@
 //! À la fiche 3.3, la seule chose que la boucle de l'arbitre faisait des effets après CHAQUE pas était
 //! [`lasting::kept`] (`Effect\Lasting::kept()`). Ce que le socle ne porte pas rend « non porté » en nommant la fiche
 //! qui le portera : les cibles et les comptes (3.20), les verbes (3.21 à 3.24), les effets
-//! persistants et les durées (3.25), les remplacements (3.26), les restrictions (3.27) et l'activation (3.28).
+//! persistants et les durées (3.25), les remplacements (3.26) et les restrictions (3.27). L'activation (3.28) est
+//! servie par [`engine::activate`], jugée par `turn::activate_rules`.
 
 pub mod ability;
 pub mod answers;

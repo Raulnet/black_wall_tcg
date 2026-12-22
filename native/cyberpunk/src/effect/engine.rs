@@ -4,7 +4,7 @@
 //! fermée rouverte), ou `resume_react_step` dans une React Step (9.11).
 //!
 //! La rencontre d'un déclencheur (`pend()`, `heard()`, `moment()`) est servie depuis la fiche 3.29 ; l'activation
-//! reste la 3.28.
+//! (`activate`) est servie depuis la fiche 3.28.
 
 use super::EffectStep;
 use crate::cards::CardBook;
@@ -14,6 +14,27 @@ use crate::request::{PendingRequest, RequestKind};
 use crate::state::{AttackStep, GameState, Phase};
 
 use super::{executor, queue};
+
+/// `EffectEngine::activate()` (fiche 3.28) — E8/2.19, 10.20.6 : la ligne activée `$line` de `$cardId` s'ouvre
+/// AUSSIOTÔT, avant les effets que le paiement a pu rendre en attente (11.19.3.1, FAQ A191, A261, A309) : l'effet
+/// n'est jamais en attente, il passe droit dans `effects.resolving` à sa première instruction, sa condition de tête
+/// lue maintenant ([`queue::open`]), `effects.sequence` rangé à son rang (`Effects::queued(…, $effect->id)`).
+/// Rend l'état ouvert ; ce que l'ouverture montre (`Revealed`) est jeté par l'appelant, comme `ActivateAnEffect`
+/// qui ne garde que l'état.
+pub fn activate(
+    state: &GameState,
+    card_id: &str,
+    line: i64,
+    seat: i64,
+    book: &CardBook,
+) -> Result<GameState, NotPorted> {
+    let effect = super::event::triggered::Triggered::new(book).activated(state, card_id, line, seat)?;
+    let mut state = state.clone();
+    state.effects.sequence = effect.id;
+    let (opened, _) = queue::open(&state, &effect, book)?;
+
+    Ok(opened)
+}
 
 /// `EffectEngine::next()` : le pas des effets, `None` quand aucun ne s'applique — la phase suit alors.
 pub fn next(state: &GameState, book: Option<&CardBook>) -> Result<Option<StepTaken>, NotPorted> {
