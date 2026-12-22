@@ -1,12 +1,16 @@
 //! Les restrictions (cyberpunk E11/3.27) : le pas `ready` servi par la route `advance` contre le vecteur que le
 //! moteur PHP a rendu (`tests/turn/restrictions-vector.json`, écrit par `tests/turn/restrictions-vector.php`) —
 //! chaque pas comparé à l'octet. Les branches que le harnais de parité n'atteint pas y sont épinglées : la classe
-//! lue des caractéristiques (`ofClass()`), la forme qui nomme ses cartes, la durée `next_turn` (`started()`), une
-//! place qui ne résout pas (le PHP rend `null` et ne lit rien) et la durée `during_your_turn`, en vigueur aussitôt.
+//! lue des caractéristiques (`ofClass()`), la forme qui nomme ses cartes, la durée `next_turn` (`started()`),
+//! la durée `during_your_turn`, en vigueur aussitôt — et, depuis la review 3.27 (B1), la lecture de place dans
+//! les deux sens : les trois cas où le PHP rend `null` (l'effet sauté, le pas servi) et les cinq formes où le
+//! PHP LÈVE une `LogicException`, que le Rust rend « non porté » (501) portant le même texte.
 
 use engine_core::{EngineRequest, GameEngine, GameRoute, Outcome};
 use engine_cyberpunk::CyberpunkEngine;
-use engine_cyberpunk::state::CURRENT;
+use engine_cyberpunk::chance::Chance;
+use engine_cyberpunk::referee::{Referee, Unserved};
+use engine_cyberpunk::state::{self, CURRENT};
 use serde_json::Value;
 
 fn vector() -> Value {
@@ -33,12 +37,41 @@ fn text(outcome: Outcome) -> String {
     text.as_str().to_owned()
 }
 
+/// Ce que l'arbitre refuse intérieurement — le « non porté » et son message.
+fn not_ported(payload: &Value) -> String {
+    let state = state::read(CURRENT, &payload.to_string()).unwrap();
+    let referee = Referee::new(Chance::for_game(state.seed, None).unwrap());
+    match referee.advance(&state) {
+        Err(Unserved::NotPorted(not_ported)) => not_ported.what,
+        other => panic!("{other:?}"),
+    }
+}
+
 #[test]
 fn le_pas_ready_sous_une_restriction_est_celui_du_php() {
     let vector = vector();
-    let mut served = 0;
+    let (mut served, mut errors) = (0, 0);
     for (name, case) in vector.as_object().unwrap() {
         let payload: Value = serde_json::from_str(case["state"].as_str().unwrap()).unwrap();
+        if let Some(error) = case.get("error") {
+            // Le PHP lève : la route refuse (501, le « non porté » dont le message interne porte le texte
+            // de la LogicException du PHP — le 501 HTTP est générique, comme pour tout « non porté »).
+            let outcome = advance(&payload);
+            assert!(
+                matches!(outcome, Outcome::NotMigrated { .. }),
+                "{name} : le PHP lève, le Rust doit refuser (501), pas servir ({outcome:?})"
+            );
+            let class = error["class"].as_str().unwrap();
+            let expected = error["message"].as_str().unwrap();
+            assert_eq!(class, "LogicException", "{name}");
+            let what = not_ported(&payload);
+            assert!(
+                what.contains(expected),
+                "{name} : le « non porté » « {what} » ne porte pas le texte du PHP « {expected} »"
+            );
+            errors += 1;
+            continue;
+        }
         let outcome = advance(&payload);
         assert!(
             !matches!(outcome, Outcome::NotMigrated { .. }),
@@ -47,14 +80,17 @@ fn le_pas_ready_sous_une_restriction_est_celui_du_php() {
         assert_eq!(text(outcome), case["advance"].as_str().unwrap(), "{name}");
         served += 1;
     }
-    // Huit cas écrits à la main, tous servis et comparés à l'octet : la classe qui couvre l'Unit du terrain
-    // (`ready-class-kept`), la classe qui ne couvre ni les Legends du Legends area (`ready-class-legends-only`)
-    // ni le propre terrain du contrôleur (`ready-class-friendly`), la forme qui nomme (`ready-named-kept`),
-    // `next_turn` pas encore en vigueur (`ready-next-turn-unstarted`) puis en vigueur
-    // (`ready-next-turn-started`), une place qui ne résout pas, lue `null` comme le PHP (`ready-nested-null`),
-    // et `during_your_turn`, en vigueur aussitôt (`ready-during-your-turn`).
-    assert_eq!(served, 8);
-    assert_eq!(vector.as_object().unwrap().len(), 8);
+    // Quinze cas écrits à la main : dix servis et comparés à l'octet — la classe qui couvre l'Unit du
+    // terrain (`ready-class-kept`), la classe qui ne couvre ni les Legends du Legends area
+    // (`ready-class-legends-only`) ni le propre terrain du contrôleur (`ready-class-friendly`), la forme
+    // qui nomme (`ready-named-kept`), `next_turn` pas encore en vigueur (`ready-next-turn-unstarted`)
+    // puis en vigueur (`ready-next-turn-started`), les trois cas `null` de la lecture de place
+    // (`ready-null-overflow`, `ready-nested-null`, `ready-null-delayed` — l'effet sauté, le pas servi) et
+    // `during_your_turn`, en vigueur aussitôt (`ready-during-your-turn`) — et cinq formes où le PHP lève,
+    // refusées (501) portant le texte de sa LogicException (`ready-error-shape`, `ready-error-index`,
+    // `ready-error-choice`, `ready-error-key`, `ready-error-deep`).
+    assert_eq!((served, errors), (10, 5));
+    assert_eq!(vector.as_object().unwrap().len(), 15);
 }
 
 #[test]

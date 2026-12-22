@@ -148,7 +148,7 @@ pub(crate) fn bars_steal<'a>(
 ) -> Result<Option<InForce<'a>>, NotPorted> {
     persistent_guard(state, "steal", "cannot")?;
     for in_force in in_force(state, "steal", "cannot")? {
-        if covers(state, &in_force, id, seat)? && steal_filter_matches(in_force.node, die, power) {
+        if covers(state, &in_force, id, seat)? && steal_filter_matches(in_force.node, die, power)? {
             return Ok(Some(in_force));
         }
     }
@@ -157,20 +157,32 @@ pub(crate) fn bars_steal<'a>(
 }
 
 /// `StealFilter::matches()` : chaque filtre de valeur du nœud doit tenir — la valeur du dé contre la power
-/// de l'acteur (« their »). Les comparaisons `ge`, `le` et le défaut `eq` n'ont aucun nœud au corpus
-/// (recensement des filtres `steal` : `gt` de chrome-fang, `lt` de westbrook-netrunner) : branches
-/// défensives, transcrites telles quelles ; une cible sans filtres ne filtre rien (`?? []` du PHP).
-fn steal_filter_matches(node: &Value, die: &GigDie, power: i64) -> bool {
+/// de l'acteur (« their »). Seules les comparaisons `gt` et `lt` sont imprimées au corpus sur un nœud
+/// `steal`/`cannot` (le recensement du module de tests les épingle) : toute autre — `ge`, `le`, `eq`
+/// et le défaut que le PHP lirait comme `eq` — rend « non porté » au lieu de l'approximer, le recensement
+/// rougissant si un nœud l'imprime un jour. Une cible sans filtres ne filtre rien (`?? []` du PHP) : tout
+/// dé d'un acteur couvert est barré.
+fn steal_filter_matches(node: &Value, die: &GigDie, power: i64) -> Result<bool, NotPorted> {
     let Some(filters) = node["target"]["filters"].as_array() else {
-        return true;
+        return Ok(true);
     };
-    filters.iter().all(|filter| match filter["comparison"].as_str() {
-        Some("gt") => die.value > power,
-        Some("ge") => die.value >= power,
-        Some("lt") => die.value < power,
-        Some("le") => die.value <= power,
-        _ => die.value == power,
-    })
+    for filter in filters {
+        let holds = match filter["comparison"].as_str() {
+            Some("gt") => die.value > power,
+            Some("lt") => die.value < power,
+            other => {
+                return Err(NotPorted::new(format!(
+                    "la comparaison `{}` d'un filtre de vol, que le PHP lirait `StealFilter::matches()` — aucun nœud `steal`/`cannot` du corpus ne l'imprime (recensement du module, fiche 3.27)",
+                    other.unwrap_or("nulle")
+                )));
+            }
+        };
+        if !holds {
+            return Ok(false);
+        }
+    }
+
+    Ok(true)
 }
 
 /// `Restrictions::obliged()` (FAQ A92, A93) : les pièces du terrain de `seat` qu'un effet en vigueur oblige
@@ -217,11 +229,9 @@ pub(crate) fn persistent_in_play(state: &GameState, verb: &str, modality: &str) 
     })
 }
 
-/// `Restrictions::node()` puis `Paths::node()` : l'instruction de la ligne `line` à la place `at` —
-/// `effects.N`, une option (`effects.N.options.M.effects.P`) ou un nœud imbriqué. `Ok(None)` quand la ligne
-/// n'a pas d'ability ou que la place ne résout pas (`?? null` du PHP) ; `Err` quand la forme de la place est
-/// illisible, où le PHP lève (`Paths::node()` et `AbilityNode::at`, `LogicException`) — inatteignable sur un
-/// état écrit par le PHP, qui n'écrit que des places qui nomment une instruction.
+/// `Restrictions::node()` puis `Paths::node()` : l'instruction de la ligne `line` à la place `at`.
+/// `Ok(None)` quand la ligne n'a pas d'ability, et dans les trois cas où le PHP rend `null` (voir
+/// [`path_node`]) ; `Err` portant le texte de la `LogicException` du PHP partout où le PHP lève.
 fn node(lines: &'static [Value], lasting: &LastingEffect) -> Result<Option<&'static Value>, NotPorted> {
     let Some(line) = lines
         .iter()
@@ -233,37 +243,152 @@ fn node(lines: &'static [Value], lasting: &LastingEffect) -> Result<Option<&'sta
     path_node(&line["ability"], &lasting.at)
 }
 
-/// `Paths::node()` sur le CardAst brut : les segments avant l'indice final marchent dans l'ability, le
-/// avant-dernier doit être `effects` (sinon le PHP lève), l'indice final déborde en `null`.
-fn path_node<'a>(ability: &'a Value, at: &str) -> Result<Option<&'a Value>, NotPorted> {
-    let segments: Vec<&str> = at.split('.').collect();
-    let unread = || {
+/// Le `(int)` du PHP sur un segment de place : le signe puis les chiffres du début, 0 sans chiffres
+/// (« 12abc » vaut 12, « abc » vaut 0) — ce que `Paths::node()` fait de l'indice final et
+/// `Paths::siblings()` de l'indice d'option, contrairement à `AbilityNode::index()` qui exige des chiffres.
+fn php_int(segment: &str) -> i64 {
+    let trimmed = segment.trim_start();
+    let (sign, rest) = match trimmed.strip_prefix('-') {
+        Some(rest) => (-1, rest),
+        None => (1, trimmed.strip_prefix('+').unwrap_or(trimmed)),
+    };
+    let digits: String = rest.chars().take_while(|char| char.is_ascii_digit()).collect();
+    if digits.is_empty() {
+        0
+    } else {
+        sign * digits.parse::<i64>().unwrap_or(i64::MAX)
+    }
+}
+
+/// `AbilityNode::index()` : l'élément d'une liste au segment courant, consommé — des chiffres seulement
+/// (`preg_match('/^\d+$/')`) et dans la liste, sinon le PHP lève.
+fn take_index<'a>(list: Option<&'a Vec<Value>>, segments: &mut Vec<&str>) -> Option<&'a Value> {
+    let segment = segments.first()?;
+    if segment.is_empty() || !segment.bytes().all(|byte| byte.is_ascii_digit()) {
+        return None;
+    }
+    let index = segment.parse::<usize>().ok()?;
+    segments.remove(0);
+    list.and_then(|list| list.get(index))
+}
+
+/// `AbilityNode::at()` sur le CardAst brut : le nœud d'une capacité à une place. `Err` porte le texte de
+/// la `LogicException` du PHP (« The place "%s" names no node of the ability. ») là où le PHP lève — un
+/// intermédiaire qui ne résout pas, un indice hors de sa liste, une clef inconnue, les `effects` d'un
+/// nœud non `delayed` (vides) indexés.
+fn at_node<'a>(ability: &'a Value, path: &str) -> Result<&'a Value, NotPorted> {
+    let none = || {
         NotPorted::new(format!(
-            "la place `{at}` n'est pas une instruction d'une liste d'effets (le PHP lève, `Paths::node()`)"
+            "la place `{path}` ne nomme aucun nœud de la capacité : le PHP lève LogicException « The place \"{path}\" names no node of the ability. » (`AbilityNode::at()`)"
         ))
     };
-    if segments.len() < 2 || segments[segments.len() - 2] != "effects" {
-        return Err(unread());
+    let mut segments: Vec<&str> = path.split('.').collect();
+    // `AbilityNode::step()` : la place commence par `effects`.
+    if segments.first() != Some(&"effects") {
+        return Err(none());
     }
-    let Ok(index) = segments[segments.len() - 1].parse::<usize>() else {
-        return Err(unread());
-    };
-    let mut current = ability;
-    for segment in &segments[..segments.len() - 2] {
-        let next = if let Ok(index) = segment.parse::<usize>() {
-            current.get(index)
-        } else {
-            current.get(*segment)
-        };
-        let Some(next) = next else {
-            // Une place qui ne résout pas : le PHP rend `null` (`?? null`, `?? []`) ou lève selon la forme —
-            // inatteignable sur un état écrit par le PHP ; rendre `null` ne refuse jamais ce qu'il sert.
-            return Ok(None);
-        };
-        current = next;
+    segments.remove(0);
+    let mut node = take_index(ability.get("effects").and_then(Value::as_array), &mut segments).ok_or_else(none)?;
+    while !segments.is_empty() {
+        match segments.remove(0) {
+            "options" => {
+                // L'indice de l'option est lu comme le `(int)` du PHP (0 sans chiffres) ; l'option
+                // absente lève. Le segment `effects` qui suit est une forme vérifiée, pas une liste relue.
+                let option = segments.first().map(|segment| php_int(segment)).unwrap_or(0);
+                if !segments.is_empty() {
+                    segments.remove(0);
+                }
+                let Some(option) = (option >= 0)
+                    .then(|| node.get("options").and_then(Value::as_array))
+                    .flatten()
+                    .and_then(|options| options.get(option as usize))
+                else {
+                    return Err(none());
+                };
+                if segments.first() != Some(&"effects") {
+                    return Err(none());
+                }
+                segments.remove(0);
+                node = take_index(option.get("effects").and_then(Value::as_array), &mut segments).ok_or_else(none)?;
+            }
+            "effects" => {
+                // Les `effects` d'un nœud non `delayed` sont vides (`Effect::$effects`) : tout indice y lève.
+                let list = (node.get("kind").and_then(Value::as_str) == Some("delayed"))
+                    .then(|| node.get("effects").and_then(Value::as_array))
+                    .flatten();
+                node = take_index(list, &mut segments).ok_or_else(none)?;
+            }
+            _ => return Err(none()),
+        }
     }
 
-    Ok(current.get("effects").and_then(|effects| effects.get(index)))
+    Ok(node)
+}
+
+/// `Paths::node()` sur le CardAst brut — la lecture de place de ce module, une pour tout le crate tant
+/// que les autres lecteurs ( [`crate::effect::paths`], le lecteur persistant de la 3.25) confondent
+/// « lève » et « null » dans leur `None`. Le PHP ne rend `null` que dans trois cas : l'indice final qui
+/// déborde sa liste (`?? null`), l'option absente (`?? []`), les `effects` d'un nœud non `delayed`
+/// (vides) — et LÈVE une `LogicException` partout ailleurs. Ici : `Ok(None)` dans ces trois cas,
+/// `Err(NotPorted)` portant le texte de l'exception partout où le PHP lève — jamais un `null`
+/// silencieux là où le PHP lève.
+fn path_node<'a>(ability: &'a Value, at: &str) -> Result<Option<&'a Value>, NotPorted> {
+    let segments: Vec<&str> = at.split('.').collect();
+    let shape = || {
+        NotPorted::new(format!(
+            "la place `{at}` n'indexe pas une liste d'effets : le PHP lève LogicException « The place \"{at}\" is not an instruction of a list of effects. » (`Paths::siblings()`)"
+        ))
+    };
+    // `Paths::siblings()` : l'avant-dernier segment doit être `effects` — le PHP lève sinon, y compris
+    // sur une place d'un seul segment (le second `array_pop` y rend null).
+    if segments.len() < 2 || segments[segments.len() - 2] != "effects" {
+        return Err(shape());
+    }
+    let final_index = php_int(segments[segments.len() - 1]);
+    let rest = &segments[..segments.len() - 2];
+    // La liste que la place indexe.
+    let list: &[Value] = if rest.is_empty() {
+        ability
+            .get("effects")
+            .and_then(Value::as_array)
+            .map(Vec::as_slice)
+            .unwrap_or(&[])
+    } else if rest.len() >= 2 && rest[rest.len() - 2] == "options" {
+        // Une option d'un choix : le nœud du choix doit résoudre (`AbilityNode::at()` lève sinon) ;
+        // l'option absente rend la liste vide (`?? []` du PHP).
+        let choice = at_node(ability, &rest[..rest.len() - 2].join("."))?;
+        let option = php_int(rest[rest.len() - 1]);
+        if option < 0 {
+            &[]
+        } else {
+            choice
+                .get("options")
+                .and_then(Value::as_array)
+                .and_then(|options| options.get(option as usize))
+                .and_then(|option| option.get("effects"))
+                .and_then(Value::as_array)
+                .map(Vec::as_slice)
+                .unwrap_or(&[])
+        }
+    } else {
+        // Un nœud imbriqué : `AbilityNode::at()` lève sur un intermédiaire qui ne résout pas ; les
+        // `effects` d'un nœud non `delayed` sont vides.
+        let node = at_node(ability, &rest.join("."))?;
+        if node.get("kind").and_then(Value::as_str) == Some("delayed") {
+            node.get("effects")
+                .and_then(Value::as_array)
+                .map(Vec::as_slice)
+                .unwrap_or(&[])
+        } else {
+            &[]
+        }
+    };
+    // `Paths::node()` : l'indice final, lu comme le `(int)` du PHP, déborde en `null` (`?? null`).
+    if final_index < 0 || final_index as usize >= list.len() {
+        return Ok(None);
+    }
+
+    Ok(Some(&list[final_index as usize]))
 }
 
 /// `Restrictions::started()` : `next_turn` commence au tour suivant celui où l'effet est né, toute autre
@@ -379,10 +504,68 @@ fn instruction_pairs(value: &Value, found: &mut BTreeSet<(String, String)>) {
     }
 }
 
+/// Les filtres des nœuds `steal`/`cannot` de l'export, par carte source : les comparaisons imprimées,
+/// ou `None` pour un nœud dont la cible ne porte aucun filtre. Vit dans le module de tests : c'est le
+/// recensement qui épingle ce que `steal_filter_matches` sert.
+#[cfg(test)]
+fn steal_filters(json: &str) -> BTreeMap<String, Option<BTreeSet<String>>> {
+    let mut found: BTreeMap<String, Option<BTreeSet<String>>> = BTreeMap::new();
+    let document: Value = serde_json::from_str(json).unwrap_or(Value::Null);
+    for card in document["cards"].as_array().into_iter().flatten() {
+        let (Some(slug), Some(lines)) = (card["printed"]["slug"].as_str(), card["ast"]["lines"].as_array()) else {
+            continue;
+        };
+        for line in lines {
+            collect_steal_filters(&line["ability"], slug, &mut found);
+        }
+    }
+
+    found
+}
+
+/// Les filtres des nœuds `steal`/`cannot` d'une valeur, à toute profondeur.
+#[cfg(test)]
+fn collect_steal_filters(value: &Value, slug: &str, found: &mut BTreeMap<String, Option<BTreeSet<String>>>) {
+    match value {
+        Value::Object(map) => {
+            if map.get("verb").and_then(Value::as_str) == Some("steal")
+                && map.get("modality").and_then(Value::as_str) == Some("cannot")
+            {
+                let comparisons = map["target"]["filters"].as_array().map(|filters| {
+                    filters
+                        .iter()
+                        .filter_map(|filter| filter["comparison"].as_str().map(str::to_owned))
+                        .collect::<BTreeSet<String>>()
+                });
+                found.entry(slug.to_owned()).or_insert(comparisons);
+            }
+            for inner in map.values() {
+                collect_steal_filters(inner, slug, found);
+            }
+        }
+        Value::Array(list) => {
+            for inner in list {
+                collect_steal_filters(inner, slug, found);
+            }
+        }
+        _ => {}
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{LINES, PERSISTENT, path_node};
+    use super::{LINES, PERSISTENT, path_node, steal_filters};
+    use crate::cards::TRACKED;
     use serde_json::json;
+    use std::collections::{BTreeMap, BTreeSet};
+    use std::sync::LazyLock;
+
+    /// Les filtres des nœuds `steal`/`cannot` du corpus, par carte source : les comparaisons imprimées
+    /// (`Some`), ou `None` pour un nœud sans filtres (une cible sans filtres barre tout dé d'un acteur
+    /// couvert, `?? []` du PHP). Épinglé par un test : un nouveau filtre ou un nouveau nœud sans filtres
+    /// rougit ici avant d'atteindre `steal_filter_matches`.
+    static STEAL_FILTERS: LazyLock<BTreeMap<String, Option<BTreeSet<String>>>> =
+        LazyLock::new(|| steal_filters(TRACKED));
 
     #[test]
     fn les_lignes_persistantes_d_interdiction_du_corpus_sont_relevees() {
@@ -436,16 +619,81 @@ mod tests {
     }
 
     #[test]
-    fn les_places_imbriquees_se_lisent_dans_le_cardast() {
+    fn les_filtres_de_vol_du_corpus_sont_epingles() {
+        // Review 3.27 (C5) : seules `gt` (chrome-fang) et `lt` (westbrook-netrunner) sont imprimées sur un
+        // nœud `steal`/`cannot` ; alt-cunningham-mother-of-daemons en imprime un SANS filtres (tout dé
+        // barré). Toute autre comparaison (`ge`, `le`, `eq`, défaut) rend « non porté » dans
+        // `steal_filter_matches` — ce recensement rougit si un nœud l'imprime un jour.
+        let expected: BTreeMap<String, Option<BTreeSet<String>>> = [
+            ("alt-cunningham-mother-of-daemons".to_owned(), None),
+            ("chrome-fang".to_owned(), Some(["gt".to_owned()].into_iter().collect())),
+            (
+                "westbrook-netrunner".to_owned(),
+                Some(["lt".to_owned()].into_iter().collect()),
+            ),
+        ]
+        .into_iter()
+        .collect();
+        assert_eq!(*STEAL_FILTERS, expected, "un nouveau filtre de vol doit rougir ici");
+    }
+
+    #[test]
+    fn les_places_se_lisent_comme_le_php() {
         let ability = json!({"effects": [{"options": [{"effects": [{"verb": "defeat", "modality": "cannot"}]}]}]});
+        // Une option qui résout : l'instruction est lue.
         assert_eq!(
             path_node(&ability, "effects.0.options.0.effects.0").unwrap().unwrap()["verb"],
             "defeat"
         );
-        // L'indice final qui déborde rend `null`, comme le `?? null` du PHP.
+        // Les trois cas où le PHP rend `null` :
+        // 1. l'indice final déborde sa liste (`?? null`) ;
         assert!(path_node(&ability, "effects.0.options.0.effects.1").unwrap().is_none());
-        // Une forme qui n'est pas une place d'instruction lève au PHP : refus défensif.
+        assert!(path_node(&ability, "effects.9").unwrap().is_none());
+        // 2. l'option est absente (`?? []`) ;
+        assert!(path_node(&ability, "effects.0.options.9.effects.0").unwrap().is_none());
+        // 3. les `effects` d'un nœud non `delayed` sont vides.
+        let plain = json!({"effects": [{"kind": "instruction", "verb": "ready"}]});
+        assert!(path_node(&plain, "effects.0.effects.0").unwrap().is_none());
+        // Partout ailleurs le PHP LÈVE, et le port refuse en portant son texte :
+        // une place qui n'indexe pas une liste d'effets ;
+        let error = path_node(&ability, "effects.0.options.0").unwrap_err();
+        assert!(
+            error
+                .what
+                .contains("The place \"effects.0.options.0\" is not an instruction of a list of effects."),
+            "{error:?}"
+        );
         assert!(path_node(&ability, "keywords.0").is_err());
-        assert!(path_node(&ability, "effects.0.options.0").is_err());
+        // un intermédiaire hors de sa liste, dans la branche simple comme dans la branche `options` ;
+        let error = path_node(&ability, "effects.9.effects.0").unwrap_err();
+        assert!(
+            error
+                .what
+                .contains("The place \"effects.9\" names no node of the ability."),
+            "{error:?}"
+        );
+        let error = path_node(&ability, "effects.9.options.0.effects.0").unwrap_err();
+        assert!(
+            error
+                .what
+                .contains("The place \"effects.9\" names no node of the ability."),
+            "{error:?}"
+        );
+        // une clef inconnue ;
+        let error = path_node(&ability, "effects.0.actor.effects.0").unwrap_err();
+        assert!(
+            error
+                .what
+                .contains("The place \"effects.0.actor\" names no node of the ability."),
+            "{error:?}"
+        );
+        // les `effects` d'un nœud non `delayed` indexés en intermédiaire (à distinguer du `null` ci-dessus).
+        let error = path_node(&plain, "effects.0.effects.0.effects.0").unwrap_err();
+        assert!(
+            error
+                .what
+                .contains("The place \"effects.0.effects.0\" names no node of the ability."),
+            "{error:?}"
+        );
     }
 }

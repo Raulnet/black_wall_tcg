@@ -12,9 +12,19 @@
  * Les branches servies que le harnais de parité n'atteint pas y sont épinglées à l'octet : la classe lue des
  * caractéristiques (`ofClass()` — `ready-class-kept`, `ready-class-legends-only`, `ready-class-friendly`), la forme
  * qui nomme ses cartes (`ready-named-kept`), la durée `next_turn` pas encore en vigueur puis en vigueur
- * (`ready-next-turn-unstarted`, `ready-next-turn-started` — `started()`), une place qui ne résout pas dans le
- * CardAst de la source, que le PHP rend `null` et ne lit pas (`ready-nested-null`), et la durée `during_your_turn`,
- * en vigueur aussitôt et jamais finie (`ready-during-your-turn`). Aucun fichier de `Game/` n'est modifié.
+ * (`ready-next-turn-unstarted`, `ready-next-turn-started` — `started()`), et la durée `during_your_turn`,
+ * en vigueur aussitôt et jamais finie (`ready-during-your-turn`).
+ *
+ * **Review 3.27 (B1)** — la lecture de place (`Paths::node()` / `AbilityNode::at()`) y est prouvée dans les
+ * deux sens. Le PHP ne rend `null` que dans trois cas, servis ici (`ready-null-overflow` : l'indice final
+ * déborde, `?? null` ; `ready-nested-null` : l'option est absente, `?? []` ; `ready-null-delayed` : les
+ * `effects` d'un nœud non `delayed` sont vides) — l'effet est sauté, le pas servi. Partout ailleurs le PHP
+ * LÈVE une `LogicException` : chaque forme y épingle l'exception (clef `error`, classe et message) que le
+ * test Rust assert rendue « non porté » (501) portant le même texte — `ready-error-shape` (la place
+ * n'indexe pas une liste d'effets), `ready-error-index` et `ready-error-choice` (un intermédiaire hors de
+ * sa liste, branche simple et branche `options`), `ready-error-key` (une clef inconnue),
+ * `ready-error-deep` (les `effects` d'un nœud non `delayed` indexés en intermédiaire).
+ * Aucun fichier de `Game/` n'est modifié.
  */
 
 declare(strict_types=1);
@@ -40,7 +50,6 @@ $restriction = static fn (int $controller, array $cards, string $at, string $dur
     'controller' => $controller, 'line' => 0, 'at' => $at, 'cards' => $cards, 'amount' => null,
     'duration' => $duration, 'while' => null, 'turn' => $born,
 ]];
-
 /** Une Unit dépensée au terrain du siège 0, prise de sa main. */
 $withUnit = static function (array $state): array {
     $unit = $state['seats'][0]['zones']['hand'][0];
@@ -61,12 +70,18 @@ $under = static function (array $state, array $lasting): array {
 $out = [];
 $advance = static function (string $name, array $payload) use (&$out, $cards): void {
     $state = GameState::fromArray($payload);
-    $referee = Referee::for($state, null, $cards, $cards->abilities());
-    $step = $referee->advance($state) ?? throw new LogicException("$name : aucun pas pris");
-    $out[$name] = [
-        'state' => ParityBodies::json($state->toArray()),
-        'advance' => ParityBodies::stepTaken($step, ParityBodies::json($step->state->toArray())),
-    ];
+    $case = ['state' => ParityBodies::json($state->toArray())];
+    try {
+        $referee = Referee::for($state, null, $cards, $cards->abilities());
+        $step = $referee->advance($state) ?? throw new LogicException("$name : aucun pas pris");
+        $case['advance'] = ParityBodies::stepTaken($step, ParityBodies::json($step->state->toArray()));
+    } catch (LogicException $e) {
+        // Le PHP lève : le cas épingle l'exception (sa classe et son message), le test Rust assert le
+        // même refus (501) portant le même texte — aucune valeur silencieuse là où le PHP lève.
+        $case['advance'] = null;
+        $case['error'] = ['class' => (new \ReflectionClass($e))->getShortName(), 'message' => $e->getMessage()];
+    }
+    $out[$name] = $case;
 };
 
 $unitId = $base['seats'][0]['zones']['hand'][0]['id'];
@@ -91,9 +106,27 @@ $advance('ready-next-turn-unstarted', $withUnit($under($base, $restriction(1, []
 // `next_turn` né au tour précédent : en vigueur, l'Unit reste dépensée.
 $advance('ready-next-turn-started', $withUnit($under($base, $restriction(1, [], 'effects.0', 'next_turn', 2))));
 
-// Une place qui ne résout pas dans le CardAst de la source : le PHP rend `null` (`Paths::node()`) et ne lit rien —
-// le pas est servi, rien n'est gardé.
+// Review 3.27 (B1) — les trois cas où le PHP rend `null` à la lecture de la place : l'effet est sauté,
+// le pas servi. `ready-null-overflow` : l'indice final déborde la liste des `effects` de la ligne
+// (`?? null` de `Paths::node()`) ; `ready-nested-null` : l'option est absente du nœud (`?? []` de
+// `Paths::siblings()`, la cible n'a pas d'`options`) ; `ready-null-delayed` : les `effects` d'un nœud
+// non `delayed` sont vides (`Effect::$effects`).
+$advance('ready-null-overflow', $withUnit($under($base, $restriction(1, [], 'effects.9', 'until_your_next_turn', 2))));
 $advance('ready-nested-null', $under($base, $restriction(1, ['s0-l1'], 'effects.0.options.0.effects.0', 'until_your_next_turn', 2)));
+$advance('ready-null-delayed', $withUnit($under($base, $restriction(1, [], 'effects.0.effects.0', 'until_your_next_turn', 2))));
+
+// Review 3.27 (B1) — partout ailleurs le PHP LÈVE une `LogicException` à la lecture de la place : chaque
+// forme épingle l'exception (clef `error`), que le Rust rend « non porté » (501) portant le même texte.
+// `ready-error-shape` : la place n'indexe pas une liste d'effets (l'avant-dernier segment n'est pas
+// `effects`) ; `ready-error-index` : un intermédiaire hors de sa liste, branche simple ;
+// `ready-error-choice` : le nœud du choix est hors de sa liste, branche `options` ; `ready-error-key` :
+// une clef inconnue dans la marche ; `ready-error-deep` : les `effects` d'un nœud non `delayed` indexés
+// en intermédiaire (à distinguer de `ready-null-delayed`, où ils sont la liste FINALE, vide donc `null`).
+$advance('ready-error-shape', $withUnit($under($base, $restriction(1, [], 'effects.0.options.0', 'until_your_next_turn', 2))));
+$advance('ready-error-index', $withUnit($under($base, $restriction(1, [], 'effects.9.effects.0', 'until_your_next_turn', 2))));
+$advance('ready-error-choice', $withUnit($under($base, $restriction(1, [], 'effects.9.options.0.effects.0', 'until_your_next_turn', 2))));
+$advance('ready-error-key', $withUnit($under($base, $restriction(1, [], 'effects.0.actor.effects.0', 'until_your_next_turn', 2))));
+$advance('ready-error-deep', $withUnit($under($base, $restriction(1, [], 'effects.0.effects.0.effects.0', 'until_your_next_turn', 2))));
 
 // `during_your_turn` : en vigueur aussitôt (`started()` ne diffère que `next_turn`) et jamais finie
 // (`Lasting::ENDED` ne la déclare pas) — l'Unit reste dépensée.

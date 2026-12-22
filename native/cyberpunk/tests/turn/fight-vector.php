@@ -27,8 +27,12 @@
  * remplacements le sont aussi (jackie-welles-mama-s-favorite, deadman-transmitter, une marque en attente).
  * **Depuis la fiche 3.27**, l'interdiction de défaite d'un effet à durée est LUE et servie : `muamar`
  * (le perdant couvert par la passive reste au terrain), `muamar-winner` (le gagnant nommé, la passive ne le
- * couvre pas : le perdant est vaincu) et `reboot` (la forme active « doesn't defeat », ADR 0702) ; sa ligne
- * persistante reste « non portée » (3.27). **Depuis la fiche 3.29**, ce que les gardes
+ * couvre pas : le perdant est vaincu), `muamar-class-friendly` et `muamar-class-rival` (review 3.27, C2 : la
+ * classe « A friendly Unit » du rôle `target` d'une passive, lue sans carte nommée, couvre le perdant ami du
+ * contrôleur et pas le rival), `reboot` (la forme active « doesn't defeat », ADR 0702) et `reboot-loser`
+ * (review 3.27, C3 : powers égales, le nœud non passif nommant un perdant — `Some(true)` l'écarte, `Some(false)`
+ * le retient : l'attaquant nommé est vaincu, le défenseur épargné) ; sa ligne persistante reste « non portée »
+ * (3.27). **Depuis la fiche 3.29**, ce que les gardes
  * reconnaissaient sans l'exécuter est SERVU et comparé à l'octet : un perdant qui entend sa défaite
  * (maelstrom-zealots), un {DEFEATED} imprimé (screw-lovelorn-fool), un événement `defeat` entendu
  * (yorinobu-arasaka-steel-dragon, river-ward-detective-on-the-hunt), un déclencheur créé (reboot-optics), un Gear
@@ -200,6 +204,20 @@ $muamarWinner['effects']['lasting'][] = $lasting('s1-l1', 'muamar-reyes-el-capit
 $reboot = $base;
 $reboot['effects']['lasting'][] = $lasting('s0-m95', 'reboot-optics', 0, 0, 'trash', ['s0-m90'], null, 'effects.0.effects.0', 'next_time_this_turn', null);
 
+// Review 3.27 (C2) : la classe lue SANS carte nommée — `muamar-class-friendly` : muamar controlled par le
+// siège 1, le rôle `target` de sa passive (« A friendly Unit ») couvre le perdant du siège 1, ami de son
+// contrôleur — il reste au terrain ; `muamar-class-rival` : controlled par le siège 0, la même classe ne
+// couvre pas le perdant du siège 1 — il est vaincu. Review 3.27 (C3) : `reboot-loser` — powers égales
+// (double défaite), reboot-optics nommant l'ATTAQUANT, un perdant : le filtre `passive` écarte le nœud non
+// passif pour `Some(true)` (l'attaquant nommé est vaincu) et le retient pour `Some(false)` (le défenseur
+// est épargné) — « le PHP vainc l'attaquant nommé et épargne le défenseur ».
+$muamarClassFriendly = $base;
+$muamarClassFriendly['effects']['lasting'][] = $lasting('s1-l1', 'muamar-reyes-el-capita-n', 1, 1, 'legends', [], null, 'effects.0.options.0.effects.0', 'this_turn', null);
+$muamarClassRival = $base;
+$muamarClassRival['effects']['lasting'][] = $lasting('s0-l1', 'muamar-reyes-el-capita-n', 0, 0, 'legends', [], null, 'effects.0.options.0.effects.0', 'this_turn', null);
+$rebootLoser = $equal;
+$rebootLoser['effects']['lasting'][] = $lasting('s0-m95', 'reboot-optics', 0, 0, 'trash', ['s0-m90'], null, 'effects.0.effects.0', 'next_time_this_turn', null);
+
 $satori = $base;
 $satori['seats'][0]['zones']['field'][] = $card(0, 's0-m94', 'satori-sword-of-saburo', null, true, false, 's0-m90');
 
@@ -331,7 +349,10 @@ $cases = [
     'delayed' => [$delayed, null],
     'muamar' => [$muamar, null],
     'muamar-winner' => [$muamarWinner, null],
+    'muamar-class-friendly' => [$muamarClassFriendly, null],
+    'muamar-class-rival' => [$muamarClassRival, null],
     'reboot' => [$reboot, null],
+    'reboot-loser' => [$rebootLoser, null],
     'satori' => [$satori, null],
     'saburo' => [$saburo, null],
     'saburo-fighter' => [$saburoFighter, null],

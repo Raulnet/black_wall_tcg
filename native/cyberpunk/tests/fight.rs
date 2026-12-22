@@ -1,15 +1,10 @@
 //! Le pas `fight` (cyberpunk E11/3.14) : le pas servi par la route `advance` contre le vecteur que le moteur PHP a
 //! rendu (`tests/turn/fight-vector.json`, écrit par `tests/turn/fight-vector.php`) — chaque pas comparé à l'octet
 //! (`200` : le pas, `revealed` — powers, losers, defeated —, `skipped`, l'état) ; puis ce que ce port ne lit pas
-//! encore et rend `501`, la fiche nommée par l'arbitre : une interdiction de défaite (3.27). Depuis la fiche
-//! 3.25, les lecteurs persistants (combat gagné, power) sont lus et comparés à l'octet ; depuis la fiche 3.26,
-//! les remplacements du combat (une défaite qui en rencontre un, un combat repris par sa marque) le sont aussi.
-//! Ce que le combat ou une défaite font entendre est exécuté depuis la fiche 3.29 et comparé à l'octet. Depuis
-//! la review 3.25 (lot 3), huit cas de plus comparés à l'octet : le `other: true` de saul-bright-stormrider
-//! (saul-himself, saul-other), le `during_your_turn` de royce-psycho-on-the-edge (royce-your-turn,
-//! royce-rival-turn) et l'évaluation des conditions des lignes `attack` de nadia-fighting-through-grief et
-//! valentino-guerrera pendant une lecture servie (nadia-held, nadia-not-held, valentino-held,
-//! valentino-not-held).
+//! encore et rend `501`, la fiche nommée par l'arbitre : un remplacement en attente ou rencontrant une défaite
+//! (3.26), un lecteur persistant (3.25). L'interdiction de défaite d'un effet à durée est lue depuis la fiche 3.27
+//! et comparée à l'octet (muamar, muamar-winner, reboot) ; ce que le combat ou une défaite font entendre est
+//! exécuté depuis la fiche 3.29 et comparé à l'octet.
 
 use engine_core::{EngineRequest, GameEngine, GameRoute, Outcome};
 use engine_cyberpunk::CyberpunkEngine;
@@ -68,8 +63,8 @@ fn le_pas_fight_est_celui_du_php() {
             assert!(not_migrated(&outcome), "{name} : {outcome:?}");
             let what = not_ported_by_the_referee(&payload);
             assert!(what.contains(&format!("fiche {fiche}")), "{name} : {what}");
-            // Review 3.14 : le fragment du message est épinglé aussi — un cas ne doit pas pouvoir passer par une
-            // autre garde que celle qu'il épingle.
+            // Review 3.14 : le fragment du message est épinglé aussi — trois messages distincts nomment la 3.26 ;
+            // un cas ne doit pas pouvoir passer par une autre garde que celle qu'il épingle.
             let fragment = case["fragment"]
                 .as_str()
                 .unwrap_or_else(|| panic!("{name} : fragment manquant"));
@@ -83,28 +78,20 @@ fn le_pas_fight_est_celui_du_php() {
         assert_eq!(text(outcome), case["advance"].as_str().unwrap(), "{name}");
         served += 1;
     }
-    // Trente-deux pas servis comparés à l'octet : les neuf de la fiche 3.14 (le défenseur vaincu et ses Gears, deux
+    // Vingt et un pas servis comparés à l'octet : les neuf de la fiche 3.14 (le défenseur vaincu et ses Gears, deux
     // perdants, deux powers nulles sans défaite, une Legend retirée du jeu, un modificateur while_fighting,
     // while_attacking, le plancher à zéro, la borne dépensée, la marque de yorinobu déjà connue), six que les gardes
-    // reconnaissaient sans les exécuter depuis la fiche 3.29 — un perdant qui entend sa défaite (maelstrom), un
-    // {DEFEATED} imprimé (defeated-trigger), un événement `defeat` entendu (yorinobu, river-ward), un déclencheur
-    // créé (delayed), un Gear hérité qui entend la victoire de son porteur (satori) —, et, depuis la fiche 3.25,
-    // treize lecteurs persistants — winsFight (johnny), la power persistante contre une Legend (meredith-legend),
-    // une classe (saburo, saburo-fighter) et pendant son tour (royce), et depuis la review 3.25 (lot 3) huit de
-    // plus : le `other: true` de saul excluant la source (saul-himself : 14 contre 15 il perd ; saul-other : une
-    // autre Unit amie reçoit le +2, 16 contre 15 elle gagne), le `during_your_turn` de royce avec 2 Gears équipés
-    // (royce-your-turn : 12 contre 9 il gagne ; royce-rival-turn : il défend au tour du rival, 8 contre 9 il perd),
-    // et l'évaluation des conditions des lignes `attack` de nadia et valentino pendant une lecture servie
-    // (nadia-held / nadia-not-held, valentino-held / valentino-not-held — la vérité de la condition ne change pas
-    // le rendu, ces lignes ne modifiant ni power ni mot-clef ; la permission d'attaquer reste la fiche 3.27) —,
-    // et, depuis la fiche 3.26, trois que les gardes écartaient — un remplacement qui rencontre une défaite
-    // (jackie), une défaite qui rencontre un remplacement (deadman), un combat repris par sa marque (marks) —,
-    // et le croisement 3.25 × 3.26 (remainder-saul : l'attaque finie, la marque refusée de jackie retient le
-    // combat perdu en attaquant par screw-lovelorn-fool, qui imprime {Defeated} ; la power lue par defeated()
-    // sous la ligne de saul porte le +2 de la branche des marques dans source.power des octets — review du
-    // rebase, cassée temporairement pour le prouver) ;
-    // un « non porté », sa fiche nommée et le fragment de son message épinglés (3.27, muamar).
-    assert_eq!((served, not_ported), (32, 1));
+    // reconnaissaient sans les exécuter depuis la fiche 3.29 — un perdant qui entend sa défaite
+    // (maelstrom), un {DEFEATED} imprimé (defeated-trigger), un événement `defeat` entendu (yorinobu, river-ward),
+    // un déclencheur créé (delayed), un Gear hérité qui entend la victoire de son porteur (satori) —, et six lus
+    // depuis la fiche 3.27 : l'interdiction de défaite d'un effet à durée (muamar, le perdant couvert reste au
+    // terrain ; muamar-winner, le gagnant nommé ne couvre pas le perdant, vaincu ; reboot, la forme active
+    // « doesn't defeat » de l'attaquant, ADR 0702) et, review 3.27, muamar-class-friendly et muamar-class-rival
+    // (C2 : la classe « A friendly Unit » du rôle `target` d'une passive, lue sans carte nommée) et reboot-loser
+    // (C3 : powers égales, le nœud non passif nommant un perdant — `Some(true)` l'écarte, `Some(false)` le
+    // retient : l'attaquant nommé est vaincu, le défenseur épargné) ; huit « non portés », chacun sa fiche nommée
+    // et le fragment de son message épinglé (3.25, 3.26).
+    assert_eq!((served, not_ported), (21, 8));
 }
 
 #[test]

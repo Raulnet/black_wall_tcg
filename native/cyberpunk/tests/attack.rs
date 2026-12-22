@@ -241,6 +241,36 @@ fn ce_que_l_attaque_fait_entendre_est_servi() {
 }
 
 #[test]
+fn la_classe_sans_allegeance_et_l_ordre_des_interdictions_sont_ceux_du_php() {
+    // Review 3.27 (C2) : `nocturne-class` — nocturne-op55-n1 (« A Unit can't attack until your next turn »,
+    // L0, `effects.0.options.1.effects.0`) controlled par le siège 0, sans carte nommée : le bras SANS
+    // allégeance de `ofClass()` (le côté vaut vrai par défaut) couvre l'attaquant du propre siège du
+    // contrôleur — refus 2.6, et l'option 1 est résolue.
+    let vector = vector();
+    let payload: Value = serde_json::from_str(vector["nocturne-class"]["state"].as_str().unwrap()).unwrap();
+    assert_eq!(
+        answer(&payload, 0, "attack:s0-m90,s1-gig"),
+        Outcome::Refused(Refusal {
+            code: "action_refused".to_owned(),
+            rule: Some("2.6".to_owned()),
+            message: "s0-m90 can't attack: « A Unit can't attack until your next turn » (nocturne-op55-n1) takes precedence.".to_owned(),
+        })
+    );
+    // Review 3.27 (C6) : `reverie-two` — deux interdictions `attack`/`cannot` en vigueur couvrant le même
+    // attaquant (chrome-reverie qui le nomme, puis nocturne-op55-n1 en classe) : c'est la PREMIÈRE de
+    // `effects.lasting` qui l'emporte (2.6) — le message nomme chrome-reverie, pas nocturne-op55-n1.
+    let payload: Value = serde_json::from_str(vector["reverie-two"]["state"].as_str().unwrap()).unwrap();
+    assert_eq!(
+        answer(&payload, 0, "attack:s0-m90,s1-gig"),
+        Outcome::Refused(Refusal {
+            code: "action_refused".to_owned(),
+            rule: Some("2.6".to_owned()),
+            message: "s0-m90 can't attack: « A rival Unit can't attack until your next turn » (chrome-reverie) takes precedence.".to_owned(),
+        })
+    );
+}
+
+#[test]
 fn une_permission_d_attaquer_n_est_pas_lue() {
     // Les permissions d'attaquer lues via `Restrictions` restent « non porté » : fiche 3.27.
     // « This Unit can't attack » (Corpo Security) sur l'attaquant ; sur une autre Unit, elle ne couvre qu'elle-même.

@@ -47,10 +47,10 @@ $card = static fn (int $owner, string $id, string $slug, ?string $state, bool $f
 ];
 $die = static fn (int $owner, string $shape, int $value): array => ['owner' => $owner, 'shape' => $shape, 'value' => $value];
 $identity = static fn (int $owner, string $shape): array => ['owner' => $owner, 'shape' => $shape];
-$lasting = static fn (string $id, string $slug, int $owner, int $seat, string $zone, array $cards, ?int $amount, string $at, string $duration, ?string $while = null): array => [
+$lasting = static fn (string $id, string $slug, int $owner, int $seat, string $zone, array $cards, ?int $amount, string $at, string $duration, ?string $while = null, int $line = 0): array => [
     'source' => ['id' => $id, 'card' => $slug, 'owner' => $owner, 'seat' => $seat, 'zone' => $zone,
         'faceUp' => true, 'power' => null],
-    'controller' => $seat, 'line' => 0, 'at' => $at, 'cards' => $cards, 'amount' => $amount,
+    'controller' => $seat, 'line' => $line, 'at' => $at, 'cards' => $cards, 'amount' => $amount,
     'duration' => $duration, 'while' => $while, 'turn' => 3,
 ];
 $fixer0 = $base['seats'][0]['zones']['fixer'];
@@ -258,13 +258,22 @@ $answerCase($out, $cards, 'fewer-choice', $opened->toArray(), [
 ]);
 
 // Depuis la fiche 3.27, l'interdiction de vol d'un effet à durée est LUE (`Restrictions::barsSteal()` et
-// `StealFilter`, classe lue des caractéristiques) : `restriction` — chrome-fang (classe « rival Units », filtre
-// `gt`) barre le d20 de valeur 20 contre une power 12, pas le d12 de valeur 12 (FAQ A59 : une valeur égale à la
-// power reste volable) ; `restriction-legend` — westbrook-netrunner (classe « rival Legends », filtre `lt`)
-// avec une Legend attaquante, couverte ; `restriction-unit` — le même avec une Unit attaquante, que la classe
-// « rival Legends » ne couvre pas ; `restriction-legend-unit` — chrome-fang avec une Legend attaquante, qu'une
-// Legend du field couvre comme une Unit (4.2.1). Les candidats de l'offre ne sont PAS filtrés (le PHP fait foi,
-// les restrictions limitent le compte à choisir) : choisir le dé barré reste accepté.
+// `StealFilter`, classe lue des caractéristiques). Review 3.27 (C1) : les dés y DISCRIMINENT chaque lecture
+// fausse du filtre — le compte seul (`toChoose`) ne sépare pas toujours deux lectures, aussi chaque bras a
+// ses configurations. Bras `gt` (chrome-fang, power 12, deux vols) : `restriction` (d20=20, d12=12 — la
+// valeur égale à la power reste volable, FAQ A59 ; lu `ge`, le d12 serait barré et `toChoose` tomberait à
+// 0, lu `lt` rien ne le serait et il monterait à 2) ; `restriction-gt-mixed` (d4=3, d12=12, d20=20 — lu
+// `le` ou `ge`, le d12 serait barré et `toChoose` tomberait à 1) ; `restriction-gt-low` (d4=3, d20=20 —
+// lu `eq`, rien ne serait barré et `toChoose` monterait à 2). Bras `lt` (westbrook-netrunner, power 12) :
+// `restriction-legend` (d4=3, d12=12, d20=20 avec une Legend attaquante — lu `le` ou `ge`, le d12 serait
+// barré et `toChoose` tomberait à 1) et `restriction-legend-low` (d4=3, d6=4, d20=20 — lu `gt`, c'est le
+// d20 qui serait barré et non le couple 3/4, et `toChoose` monterait à 2). `restriction-unit` : la classe
+// « rival Legends » ne couvre pas une Unit attaquante ; `restriction-legend-unit` : une Legend du field
+// est une Unit (4.2.1). Review 3.27 (C5) : `restriction-no-filters` — le nœud `steal`/`cannot` SANS
+// filtres d'alt-cunningham-mother-of-daemons (L1, `effects.1`) nommant l'attaquant barre TOUT dé
+// (`?? []` du PHP) : `toChoose` 0, le pas va droit au déplacement. Les candidats de l'offre ne sont PAS
+// filtrés (le PHP fait foi, les restrictions limitent le compte à choisir) : choisir le dé barré reste
+// accepté (`restriction-choice`).
 $chromeFang = static function (array $state) use ($lasting): array {
     $state['effects']['lasting'][] = $lasting(
         's1-m95',
@@ -286,6 +295,18 @@ $answerCase($out, $cards, 'restriction-choice', $opened->toArray(), [
     [0, 'steal_gig:s1-d12'],
     [0, 'steal_gig:s1-d20'],
 ]);
+$advanceCase(
+    $out,
+    $cards,
+    'restriction-gt-mixed',
+    $chromeFang($withDice($makeBase(12), [$die(1, 'd4', 3), $die(1, 'd12', 12), $die(1, 'd20', 20)])),
+);
+$advanceCase(
+    $out,
+    $cards,
+    'restriction-gt-low',
+    $chromeFang($withDice($makeBase(12), [$die(1, 'd4', 3), $die(1, 'd20', 20)])),
+);
 
 $westbrook = static function (array $state) use ($lasting): array {
     $state['effects']['lasting'][] = $lasting(
@@ -306,7 +327,13 @@ $advanceCase(
     $out,
     $cards,
     'restriction-legend',
-    $westbrook($withDice($withAttacker($makeBase(12), 'v-streetkid'), [$die(1, 'd4', 3), $die(1, 'd20', 20)])),
+    $westbrook($withDice($withAttacker($makeBase(12), 'v-streetkid'), [$die(1, 'd4', 3), $die(1, 'd12', 12), $die(1, 'd20', 20)])),
+);
+$advanceCase(
+    $out,
+    $cards,
+    'restriction-legend-low',
+    $westbrook($withDice($withAttacker($makeBase(12), 'v-streetkid'), [$die(1, 'd4', 3), $die(1, 'd6', 4), $die(1, 'd20', 20)])),
 );
 $advanceCase(
     $out,
@@ -320,6 +347,28 @@ $advanceCase(
     'restriction-legend-unit',
     $chromeFang($withDice($withAttacker($makeBase(12), 'v-streetkid'), [$die(1, 'd20', 20), $die(1, 'd12', 12)])),
 );
+
+// Review 3.27 (C5) : le nœud `steal`/`cannot` SANS filtres — « the Gig isn't stolen » d'alt-cunningham-
+// mother-of-daemons (L1, `effects.1`, passive) nommant l'attaquant : `StealFilter::matches()` ne lit
+// aucun filtre (`?? []`) et barre tout dé de l'acteur couvert — `toChoose` 0, personne n'est demandé.
+$noFilters = static function (array $state) use ($lasting): array {
+    $state['effects']['lasting'][] = $lasting(
+        's1-m97',
+        'alt-cunningham-mother-of-daemons',
+        1,
+        1,
+        'trash',
+        ['s0-m90'],
+        null,
+        'effects.1',
+        'until_your_next_turn',
+        null,
+        1,
+    );
+
+    return $state;
+};
+$advanceCase($out, $cards, 'restriction-no-filters', $noFilters($makeBase(6)));
 
 $saburo = $withAttacker($makeBase(6), 'saburo-arasaka-stubborn-patriarch');
 $advanceCase($out, $cards, 'persistent-power', $saburo);

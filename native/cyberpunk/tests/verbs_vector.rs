@@ -82,10 +82,14 @@ fn les_verbes_du_terrain_sont_ceux_du_php() {
             Err(other) => panic!("{name} : {other}"),
         }
     }
-    // Vingt-neuf cas écrits à la main : vingt-neuf pas servis comparés à l'octet — dont le verbe `equip`
+    // Trente-deux cas écrits à la main : trente-deux pas servis comparés à l'octet — dont le verbe `equip`
     // entier, les deux formes de `gain_power`, le `call` qui retourne une Legend, le `spend` entendu avec
     // un effet en attente, le `ready` exclu par une interdiction qui nomme ses cartes, le `ready` sous une
-    // interdiction lue par une classe (depuis la 3.27, `verb-ready-forbidden-class`), le `play` payé et
+    // interdiction lue par une classe (depuis la 3.27, `verb-ready-forbidden-class`, et depuis la review
+    // 3.27 C4 `verb-ready-forbidden-class-rival`, `verb-ready-forbidden-class-friendly` et
+    // `verb-ready-forbidden-class-seat` — la classe « rival Units » de pacifica-netrunner lue sans carte
+    // nommée, qui couvre l'Unit rivale du contrôleur, pas son amie, le siège passé à `forbids` étant celui
+    // de la carte), le `play` payé et
     // ses refus, le `give` de « these effects » avec le choix `instead` tenu ou non, depuis la review
     // 3.22 la branche `ref` de `Counted::times` (`verb-give-foreach-ref`), la power courante d'une source
     // avec Gear équipé (`verb-lose-power-current`) et le canal `skipped` d'un Gear à ligne héritée non
@@ -96,8 +100,8 @@ fn les_verbes_du_terrain_sont_ceux_du_php() {
     // de la review, section 1, fermée dans l'ordre de lecture du PHP) et, depuis la review 3.25 (A5.2), le
     // paiement RÉDUIT d'un `play` payant sous « your next Program » (`verb-play-paid-reduced`), et depuis la fiche 3.26 le `defeat` qui rencontre le remplacement du DEADMAN TRANSMITTER (`verb-defeat-deadman-open`) —, aucun non
     // porté.
-    assert_eq!((served, not_served), (29, 0));
-    assert_eq!(cases.len(), 29);
+    assert_eq!((served, not_served), (32, 0));
+    assert_eq!(cases.len(), 32);
 }
 
 #[test]

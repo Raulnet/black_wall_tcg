@@ -309,6 +309,46 @@ $advance('verb-ready-forbidden-class', $resolving($unread, $effect(1, $saul, 1),
 ]));
 
 /*
+ * Review 3.27 (C4) : le même `ready` sous l'interdiction de pacifica-netrunner (« a rival Unit can't ready
+ * until your next turn », L0, `effects.0`) SANS carte nommée — la classe « rival Units » est lue
+ * (`ofClass()`, fiche 3.27), elle couvre vraiment. `verb-ready-forbidden-class-rival` : pacifica controlled
+ * par le Rival (siège 1), l'Unit du siège 0 est rivale de son contrôleur — couverte, elle reste dépensée.
+ * `verb-ready-forbidden-class-friendly` : pacifica controlled par le siège 0, l'Unit du siège 0 est amie de
+ * son contrôleur — non couverte, elle est redressée. `verb-ready-forbidden-class-seat` : pacifica controlled
+ * par le siège 1 et la liaison nomme une Unit du siège 1 (écrite à la main, le PHP la lit sans re-valider,
+ * comme les autres liaisons de ce vecteur) — `OrientHandler::turnable()` passe le siège de la CARTE à
+ * `forbids`, pas celui de l'effet : amie du contrôleur, elle est redressée ; passer le siège de l'effet la
+ * laisserait dépensée.
+ */
+$pacifica = static fn (int $controller): array => [[
+    'source' => ['id' => "s$controller-m93", 'card' => 'pacifica-netrunner', 'owner' => $controller, 'seat' => $controller,
+        'zone' => 'field', 'faceUp' => true, 'power' => 3],
+    'controller' => $controller, 'line' => 0, 'at' => 'effects.0', 'cards' => [], 'amount' => null,
+    'duration' => 'until_your_next_turn', 'while' => null, 'turn' => 3,
+]];
+$classRival = $blank($main);
+$classRival['seats'][0]['zones']['field'] = [
+    $instance('s0-u1', 'corpo-security', 0, 'spent'),
+    $instance('s0-m90', 'saul-bright-stormrider', 0),
+];
+$classRival['effects']['lasting'] = $pacifica(1);
+$advance('verb-ready-forbidden-class-rival', $resolving($classRival, $effect(1, $saul, 1), 'effects.0', [
+    $binding('effects.0.target', ['s0-u1']),
+]));
+$classFriendly = $classRival;
+$classFriendly['effects']['lasting'] = $pacifica(0);
+$advance('verb-ready-forbidden-class-friendly', $resolving($classFriendly, $effect(1, $saul, 1), 'effects.0', [
+    $binding('effects.0.target', ['s0-u1']),
+]));
+$classSeat = $blank($main);
+$classSeat['seats'][0]['zones']['field'] = [$instance('s0-m90', 'saul-bright-stormrider', 0)];
+$classSeat['seats'][1]['zones']['field'] = [$instance('s1-u1', 'corpo-security', 1, 'spent')];
+$classSeat['effects']['lasting'] = $pacifica(1);
+$advance('verb-ready-forbidden-class-seat', $resolving($classSeat, $effect(1, $saul, 1), 'effects.0', [
+    $binding('effects.0.target', ['s1-u1']),
+]));
+
+/*
  * `defeat` d'une pièce déjà partie — « Defeat all other Units » (adam-smasher-metal-over-meat L0, effects.0) :
  * la liaison nomme une Unit rivale ET le Gear équipé à elle ; la défaite de l'Unit emporte son Gear au trash,
  * la seconde action ne trouve plus la pièce en jeu et ne fait rien (10.6.2). Zéro occurrence au harnais.

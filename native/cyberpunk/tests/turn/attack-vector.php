@@ -20,11 +20,15 @@
  * dont la classe « rival » n'oblige pas son propre terrain ; `reverie` un effet de Chrome Reverie (« A rival Unit
  * can't attack until your next turn ») qui nomme `s0-m90` ; `reverie-class` le même sans carte nommée (une classe,
  * lue des caractéristiques — fiche 3.27), controlled par le Rival ; `reverie-class-friendly` controlled par le
- * siège 0, dont la classe « rival » ne couvre pas son propre terrain ; `maxtac` MaxTac Suppression Team au terrain
- * du siège 1 (« Rival Units can't attack the turn they're played ») ; `next-time` un effet « next time this turn »
- * qui nomme `s0-m90` ; `adrenaline` Adrenaline Converter (« … this Unit has {Adrenaline} », lu par
- * `Persistents::had()`, fiche 3.25) équipé à Emergency Atlus `s0-m91`, qui a Lag — l'attaque est servie depuis la
- * fiche 3.25, rendue par le PHP et comparée à l'octet. Aucun fichier de `Game/` n'est modifié.
+ * siège 0, dont la classe « rival » ne couvre pas son propre terrain ; `nocturne-class` (review 3.27, C2) :
+ * nocturne-op55-n1 sans allégeance ni carte nommée, controlled par le siège 0 — le bras sans allégeance de
+ * `ofClass()` couvre l'attaquant du propre siège du contrôleur ; `reverie-two` (review 3.27, C6) : deux
+ * interdictions en vigueur couvrant le même attaquant, la première de `effects.lasting` l'emporte ; `maxtac`
+ * MaxTac Suppression Team au terrain du siège 1 (« Rival Units can't attack the turn they're played ») ;
+ * `next-time` un effet « next time this turn » qui nomme `s0-m90` ; `adrenaline` Adrenaline Converter
+ * (« … this Unit has {Adrenaline} », lu par `Persistents::had()`, fiche 3.25) équipé à Emergency Atlus `s0-m91`,
+ * qui a Lag — l'attaque est servie depuis la fiche 3.25, rendue par le PHP et comparée à l'octet. Aucun fichier
+ * de `Game/` n'est modifié.
  */
 
 declare(strict_types=1);
@@ -129,6 +133,26 @@ $adrenaline = $main;
 $adrenaline['seats'][0]['zones']['field'][1]['card'] = 'adrenaline-converter';
 $adrenaline['seats'][0]['zones']['field'][1]['equippedTo'] = 's0-m91';
 
+// Review 3.27 (C2) : le bras SANS allégeance de `ofClass()` — nocturne-op55-n1 (« A Unit can't attack until
+// your next turn », L0, `effects.0.options.1.effects.0`, une option résolue) controlled par le siège 0, sans
+// carte nommée : le côté vaut vrai par défaut, sa classe couvre l'attaquant du PROPRE siège du contrôleur —
+// refus 2.6. Review 3.27 (C6) : `reverie-two` — deux interdictions `attack`/`cannot` en vigueur couvrant le
+// même attaquant : c'est la PREMIÈRE de `effects.lasting` qui l'emporte (2.6), le message épinglé nomme
+// chrome-reverie, pas nocturne-op55-n1.
+$nocturne = array_merge($main, ['effects' => array_merge($main['effects'], ['lasting' => [[
+    'source' => ['id' => 's0-m96', 'card' => 'nocturne-op55-n1', 'owner' => 0, 'seat' => 0, 'zone' => 'trash',
+        'faceUp' => true, 'power' => null],
+    'controller' => 0, 'line' => 0, 'at' => 'effects.0.options.1.effects.0', 'cards' => [], 'amount' => null,
+    'duration' => 'until_your_next_turn', 'while' => null, 'turn' => 2,
+]]])]);
+$reverieTwo = $reverie;
+$reverieTwo['effects']['lasting'][] = [
+    'source' => ['id' => 's1-m97', 'card' => 'nocturne-op55-n1', 'owner' => 1, 'seat' => 1, 'zone' => 'trash',
+        'faceUp' => true, 'power' => null],
+    'controller' => 1, 'line' => 0, 'at' => 'effects.0.options.1.effects.0', 'cards' => [], 'amount' => null,
+    'duration' => 'until_your_next_turn', 'while' => null, 'turn' => 2,
+];
+
 $cases = [
     'main' => [$main, [
         [1, 'attack:s0-m90,s1-gig'],
@@ -184,6 +208,13 @@ $cases = [
         [0, 'attack:s0-m91,s1-gig'],
     ]],
     'reverie-class-friendly' => [$reverieClassFriendly, [
+        [0, 'attack:s0-m90,s1-gig'],
+    ]],
+    'nocturne-class' => [$nocturne, [
+        [0, 'attack:s0-m90,s1-gig'],
+        [0, 'attack:s0-m94,s1-gig'],
+    ]],
+    'reverie-two' => [$reverieTwo, [
         [0, 'attack:s0-m90,s1-gig'],
     ]],
     'reverie-obliged' => [$mox($reverie, 's0-m90'), [
