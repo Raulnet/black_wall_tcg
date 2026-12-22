@@ -104,15 +104,15 @@ pub fn next(state: GameState, book: &CardBook, chance: Option<&Chance>) -> Resul
     // (`finish()` → `Replacements::finished()`).
 
     let at = resolution.next.clone();
-    let node = paths::node(ability, &at);
+    // `Paths::node()` du PHP, qui LÈVE sur une place mal formée — « is not an instruction of a list of effects »
+    // (Paths.php:97, la place entière) ou « names no node of the ability » (AbilityNode.php:69, le SOUS-CHEMIN
+    // parent que `Paths::siblings()` passe à `at()`) —, et ne rend `null` qu'après la dernière instruction de sa
+    // liste. La même lecture, pas un `None` silencieux (review 4.1 B1).
+    let node = paths::node_or_raise(ability, &at).map_err(Unserved::from)?;
     if node.is_none() {
-        // 10.31 : une option finie — on va à la suite, et on relit depuis là.
-        let onward = paths::onward(ability, &at).ok_or_else(|| {
-            NotPorted::raised(
-                "LogicException",
-                format!("The place \"{at}\" names no node of the ability."),
-            )
-        })?;
+        // 10.31 : une option finie — on va à la suite, et on relit depuis là. `Paths::onward()` du PHP relit
+        // `node()` à chaque tour de sa boucle et `AbilityNode::at()` sur le parent : elle lève aussi.
+        let onward = paths::onward_or_raise(ability, &at).map_err(Unserved::from)?;
         if onward != at {
             return next(moved(&state, &effect, onward, resolution.done.clone()), book, chance);
         }

@@ -151,14 +151,14 @@ fn given_holder(context: &Resolving) -> Result<Option<Vec<String>>, NotPorted> {
 }
 
 /// `GivenEffects::given()` : la place du `give` de ces effets à qui les options à `parent` appartiennent —
-/// le nœud lui-même, ou le `give` que suit un choix `instead`.
+/// le nœud lui-même, ou le `give` que suit un choix `instead`. Le PHP appelle `AbilityNode::at()` ici, qui lève —
+/// mais ce même `at()` est toujours lu AVANT, à l'identique, par `Paths::node()` de l'exécuteur (sa branche
+/// `options` appelle `at()` sur le même parent) ou par `Asked::of()` sur la place entière dont le parent est un
+/// préfixe : aucun état ne l'atteint avec un parent qui ne nomme pas de nœud (review 4.1 B1). Refus défensif,
+/// pas une exception que le PHP écrirait ici.
 fn given(context: &Resolving, parent: &str) -> Result<Option<String>, NotPorted> {
-    let node = paths::at(context.ability, parent).ok_or_else(|| {
-        NotPorted::raised(
-            "LogicException",
-            format!("The place \"{parent}\" names no node of the ability."),
-        )
-    })?;
+    let node = paths::at(context.ability, parent)
+        .ok_or_else(|| NotPorted::new(format!("The place \"{parent}\" names no node of the ability.")))?;
     if paths::given_effects(node) {
         return Ok(Some(parent.to_owned()));
     }

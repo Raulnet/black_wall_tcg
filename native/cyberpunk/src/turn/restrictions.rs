@@ -230,7 +230,7 @@ fn steal_filter_matches(node: &Instruction, die: &GigDie, power: i64) -> Result<
             Some(Comparison::Lt) => die.value < power,
             other => {
                 return Err(NotPorted::new(format!(
-                    "la comparaison `{}` d'un filtre de vol, que le PHP lirait `StealFilter::matches()` — aucun nœud `steal`/`cannot` du corpus ne l'imprime (recensement du module, fiche 4.1)",
+                    "la comparaison `{}` d'un filtre de vol, que le PHP lirait `StealFilter::matches()` — aucun nœud `steal`/`cannot` du corpus ne l'imprime (recensement du module)",
                     other.map(|comparison| name(&comparison)).as_deref().unwrap_or("nulle")
                 )));
             }

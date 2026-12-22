@@ -41,7 +41,7 @@ use crate::turn::skipped::SkippedGenre;
 use super::play::Played;
 use super::play_rules::book;
 use super::triggering::Triggering;
-use super::{TurnStep, active, index, not_ported};
+use super::{TurnStep, active, index};
 
 /// `AttackAnswers::declare()` d'un fait `attack` accepté — jugé avant par [`super::attack_rules::refusal`] :
 /// l'attaquant est une Unit prête du terrain du siège, la cible valide.
@@ -118,7 +118,11 @@ pub(super) fn next(state: &GameState) -> Result<Option<StepTaken>, Unserved> {
     };
     match attack.step {
         AttackStep::Declare => Ok(Some(open_react_step(state, attack))),
-        AttackStep::React => Err(not_ported("le pas `resume_react_step` (fiche 4.1)")),
+        // `AttackSteps.php:62` : le PHP LÈVE — la React Step ne se termine que par une réponse, un `advance` sur
+        // un état qui la tient sans la boucle de l'arbitre tombe sur cette `LogicException` (review 4.1).
+        AttackStep::React => {
+            Err(NotPorted::raised("LogicException", "The React Step ends by an answer (9.12).".to_owned()).into())
+        }
         AttackStep::Fight => super::fight_step(state).map(Some),
         AttackStep::Steal => super::steal_step(state).map(Some),
     }

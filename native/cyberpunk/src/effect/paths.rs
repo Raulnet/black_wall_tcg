@@ -224,6 +224,31 @@ pub fn end(ability: &Ability, path: &str) -> Option<String> {
     Some(segments.join("."))
 }
 
+/// `Paths::onward()` qui lève comme le PHP (review 4.1 B1) : sa boucle relit `node()` à chaque tour — les deux
+/// messages de `node_or_raise` propagent —, et `AbilityNode::at()` sur le parent `$m[1]` lève « names no node »
+/// en nommant ce SOUS-CHEMIN, pas la place entière. `Err` porte la `LogicException` du PHP, classe et message.
+pub fn onward_or_raise(ability: &Ability, path: &str) -> Result<String, NotPorted> {
+    let mut path = path.to_owned();
+    loop {
+        // La condition du `while` du PHP évalue `self::node()` D'ABORD : ses lèvent propagent.
+        if node_or_raise(ability, &path)?.is_some() {
+            return Ok(path);
+        }
+        let Some((parent, option)) = in_option(&path) else {
+            return Ok(path);
+        };
+        // `AbilityNode::at($ability, $m[1])` : lève en nommant le parent, pas la place entière.
+        let choice = at_or_raise(ability, &parent)?;
+        let next_option = option + 1;
+        let both = matches!(choice, Node::Choice(choice) if choice.mode == crate::cards::ast::ChoiceMode::Both)
+            || given_effects(choice);
+        path = match both && node_options(choice).get(next_option).is_some() {
+            true => format!("{parent}.options.{next_option}.effects.0"),
+            false => after(&parent),
+        };
+    }
+}
+
 /// `Paths::onward()` : où aller une fois `$path` passé après la dernière instruction d'une option (E8/2.17, 10.31,
 /// FAQ A215, A269) — l'option suivante d'un choix « both » ou d'effets donnés, dans l'ordre imprimé, sinon le nœud
 /// après le choix, en remontant tant que celui-là est passé après sa liste aussi. Une place hors de toute option est

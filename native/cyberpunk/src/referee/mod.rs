@@ -189,7 +189,20 @@ impl Referee {
             let book = turn::cards().ok_or_else(|| {
                 NotPorted::new("l'offre d'une demande d'effet lit les cartes et leur CardAst".to_owned())
             })?;
-            return crate::effect::offer::offer(state, request, book).map(|served| served.map(|served| served.offer));
+            return match crate::effect::offer::offer(state, request, book)? {
+                Some(served) => Ok(Some(served.offer)),
+                // `LegalActions.php:76` : le PHP LÈVE — une demande d'effet ouverte sans option légale (10.7)
+                // ne rend pas `{"offer":null}`, elle lève sa `LogicException` (review 4.1, P3 : le cas
+                // `offer-measured-rival-max` l'épingle). Le `None` reste légal dans l'exécuteur, qui lit
+                // l'offre pour ses « may » et ses « no_choice ».
+                None => Err(NotPorted::raised(
+                    "LogicException",
+                    format!(
+                        "The `{}` request is open with no legal option: 10.7 asks nothing.",
+                        request.kind.as_str()
+                    ),
+                )),
+            };
         }
         if !request.kind.is_setup() {
             return Err(NotPorted::new(format!("l'offre de `{}`", request.kind.as_str())));
@@ -397,10 +410,15 @@ fn answer_effect(
     let book = turn::cards()
         .ok_or_else(|| NotPorted::new("la réponse à une demande d'effet lit les cartes et leur CardAst".to_owned()))?;
     let Some(served) = crate::effect::offer::offer(state, request, book)? else {
-        return Err(NotPorted::new(format!(
-            "The `{}` request is open with no legal option: 10.7 asks nothing.",
-            request.kind.as_str()
-        )));
+        // `Referee::answer()` calcule l'offre d'abord (`LegalActions::offer()`), qui lève (LegalActions.php:76) :
+        // la même `LogicException`, portée (review 4.1, P3).
+        return Err(NotPorted::raised(
+            "LogicException",
+            format!(
+                "The `{}` request is open with no legal option: 10.7 asks nothing.",
+                request.kind.as_str()
+            ),
+        ));
     };
     let verdict = served.offer.judge_reading(seat, action_id, &served.rules);
     let Some(action) = verdict.action() else {

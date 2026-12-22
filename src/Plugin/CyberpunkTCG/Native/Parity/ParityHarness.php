@@ -122,10 +122,9 @@ final readonly class ParityHarness
                 ? false
                 : throw new \LogicException($game->name . ' : le moteur ne demande rien.');
         }
-        $actionId = ($game->answerer)($replay->state, $offer, $replay->log);
-        if (null === $actionId) {
-            return false;
-        }
+        // L'offre est jugée AVANT que le répondant ne réponde (review 4.1, P3) : une partie posée, dont le
+        // répondant n'a aucune réponse, voit quand même l'offre de sa première demande comparée à l'octet —
+        // le harnais compare plus, jamais moins.
         $this->judge->judge(
             'legal-actions',
             ParityBodies::legalActions($replay->json),
@@ -133,6 +132,10 @@ final readonly class ParityHarness
             [['request', $offer->request->kind->value]],
             $replay->rank,
         );
+        $actionId = ($game->answerer)($replay->state, $offer, $replay->log);
+        if (null === $actionId) {
+            return false;
+        }
         $seat = $offer->request->seat;
         $answer = $game->referee->answer($replay->state, $seat, $actionId);
         $fact = $answer->fact ?? throw new \LogicException(sprintf(

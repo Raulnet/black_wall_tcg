@@ -329,7 +329,7 @@ pub fn restriction(context: &Resolving, node: &Node, at: &str) -> Result<Resolve
 /// `until_your_next_turn`, `turn_played`, `next_turn`, `nextAttack` et `spares`), si bien que la ligne
 /// serait non lue (`unparsed`) et jamais exécutée — et le recensement du corpus n'en compte aucun nœud.
 /// `during_your_turn` : le PHP ÉCRIRAIT l'effet (`EffectDuration::DuringYourTurn` existe, `from()` ne
-/// lève pas) — ce refus défensif est nommé pour la fiche 4.1 qui le reprendra : aucune forme lue ne
+/// lève pas) — ce refus défensif garde sa raison, sans nommer de fiche (review 4.1) : aucune forme lue ne
 /// l'imprime (`formRead()` borne les durées), la ligne serait `unparsed` et jamais exécutée, et le
 /// recensement n'en compte aucun nœud, si bien qu'aucun cas rendu par le PHP ne peut le prouver. Sa
 /// LECTURE est servie depuis la 3.27 : `Restrictions::started()` la prend en vigueur aussitôt (seul
@@ -346,7 +346,7 @@ fn duration_of(instruction: &Instruction) -> Result<EffectDuration, NotPorted> {
         Some(Duration::TurnPlayed) => Ok(EffectDuration::TurnPlayed),
         Some(Duration::NextTurn) => Ok(EffectDuration::NextTurn),
         Some(Duration::DuringYourTurn) => Err(NotPorted::new(format!(
-            "« {} » : la durée `during_your_turn` d'une restriction (fiche 4.1 — garde défensive, aucun nœud du corpus ne l'imprime ; sa lecture est servie depuis la 3.27)",
+            "« {} » : la durée `during_your_turn` d'une restriction (garde défensive, aucun nœud du corpus ne l'imprime ; sa lecture est servie depuis la 3.27)",
             instruction.text
         ))),
         None => Err(NotPorted::new(format!(

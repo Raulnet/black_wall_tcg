@@ -78,8 +78,10 @@ pub(crate) fn characteristics(slug: &str) -> Result<Characteristics, NotPorted> 
 /// `Ok(Some(refus))` sinon, `Err` quand le verdict demande une règle que ce port n'a pas.
 pub(crate) fn refusal(state: &GameState, seat: i64, action: &LegalAction) -> Result<Option<ActionVerdict>, NotPorted> {
     let Some(wanted) = hand_type(action.kind()) else {
+        // Défensif : l'offre et le jugement ne dispatchent que les quatre actions jouées depuis la main,
+        // `hand_type` les couvre toutes (review 4.1 : aucun refus ne nomme sa fiche).
         return Err(NotPorted::new(format!(
-            "le jugement de `{}` (fiche 4.1)",
+            "le jugement de `{}` : aucune règle de jeu depuis la main ne le juge",
             action.kind().as_str()
         )));
     };

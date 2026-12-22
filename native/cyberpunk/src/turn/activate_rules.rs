@@ -37,7 +37,7 @@ use crate::cards::ast::{
 use crate::cards::{CardBook, coverage};
 use crate::effect::event::seen::zone_of_seat;
 use crate::effect::persistent::{gigs_by, matches as gig_matches};
-use crate::effect::{ability, asked, paths};
+use crate::effect::{ability, asked};
 use crate::pay::Payment;
 use crate::referee::NotPorted;
 use crate::request::{ActionKind, ActionVerdict, LegalAction, PendingRequest, designation};
@@ -361,14 +361,11 @@ fn invalid(
         bound: Vec::new(),
     };
     let mut asked_any = false;
-    for (index, _) in ability.effects.iter().enumerate() {
+    // Le PHP itère les nœuds eux-mêmes (`foreach ($line->ability->effects ?? [] as $index => $node)`) et n'appelle
+    // jamais `at()` ici : le nœud de l'itération est celui qu'il lit, aucune exception ne se lève à cette place
+    // (review 4.1 B1).
+    for (index, node) in ability.effects.iter().enumerate() {
         let place = format!("effects.{index}");
-        let Some(node) = paths::at(ability, &place) else {
-            return Err(NotPorted::raised(
-                "LogicException",
-                format!("The place \"{place}\" names no node of the ability."),
-            ));
-        };
         if !stands_alone(node) {
             continue;
         }

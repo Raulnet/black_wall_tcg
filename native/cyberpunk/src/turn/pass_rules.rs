@@ -98,8 +98,10 @@ pub(crate) fn judge(
         return super::activate_rules::judge(state, request, seat, action_id, &action); // fiche 3.28
     }
     if action.kind() != ActionKind::PassTurn {
+        // Défensif : le jugement dispatche toutes les actions de la demande (review 4.1 : aucun refus ne
+        // nomme sa fiche).
         return Err(NotPorted::new(format!(
-            "la réponse `{}` à la demande `main_phase` (fiche 4.1)",
+            "la réponse `{}` à la demande `main_phase` : aucune règle ne la juge",
             action.kind().as_str()
         )));
     }

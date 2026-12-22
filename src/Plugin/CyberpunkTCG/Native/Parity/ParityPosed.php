@@ -18,12 +18,15 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
  *
  * Each state is the one its vector already proves (`choice-verbs-vector`, `verbs-vector`, `zone-verbs-vector`): an
  * effect RESOLVING at the instruction of the verb, its roles bound by hand, under the seed 7 — the chance of a posed
- * state is its seed, never a declaration. The replay judges every step the PHP takes from there — the
+ * state is its SEED, never a declaration. The replay judges every step the PHP takes from there — the
  * `resolve_instruction` of the verb counts its line — then the offer of the first ask, where the game stops (its
- * answerer has no answer): a posed game proves the chain, not a policy.
+ * answerer has no answer): a posed game proves the chain, not a policy. Since review 4.1 (P3), that offer IS
+ * compared — the harness judges `legal-actions` before the answerer is asked.
  *
- * They are yielded as `declared` games ({@see ParityGames::declarations()}) — a game without a seed posed from a
- * state, as the fiche names it — and they touch nothing of `Game/`.
+ * They are yielded as `declared` games ({@see ParityGames::declarations()}) because the register counts only the
+ * measured, fixture and declared kinds — a posed game is neither measured nor a fixture — even though they carry
+ * a SEED (7): their kind says how the game is replayed (an answerer that answers from a declaration, here one
+ * that answers nothing), not where its chance comes from. They touch nothing of `Game/`.
  */
 final class ParityPosed
 {
