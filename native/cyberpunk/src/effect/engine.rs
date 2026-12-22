@@ -9,7 +9,7 @@
 use super::EffectStep;
 use crate::cards::CardBook;
 use crate::referee::NotPorted;
-use crate::referee::{ImposedStep, Revealed, StepTaken};
+use crate::referee::{ImposedStep, Revealed, StepTaken, Unserved};
 use crate::request::{PendingRequest, RequestKind};
 use crate::state::{AttackStep, GameState, Phase};
 
@@ -43,14 +43,14 @@ pub fn next(
     state: &GameState,
     book: Option<&CardBook>,
     chance: Option<&crate::chance::Chance>,
-) -> Result<Option<StepTaken>, NotPorted> {
+) -> Result<Option<StepTaken>, Unserved> {
     if state.effects.resolving.is_some() {
         let book =
             book.ok_or_else(|| NotPorted::new("la résolution d'un effet lit le CardAst de sa source".to_owned()))?;
         return executor::next(state.clone(), book, chance).map(Some);
     }
     if !state.effects.pending.is_empty() {
-        return queue::next(state, book, chance);
+        return queue::next(state, book, chance).map_err(Unserved::from);
     }
     if state.phase != Some(Phase::Main) || state.active_seat.is_none() {
         return Ok(None);

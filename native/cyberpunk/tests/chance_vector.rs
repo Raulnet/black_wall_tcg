@@ -35,7 +35,7 @@ fn chaque_tirage_du_vecteur_php_est_rendu_a_l_identique() {
             let size = int(size);
             sizes.insert(size);
             let items: Vec<i64> = (0..size).collect();
-            let shuffled = Chance::Seeded.shuffle(draw, &items).expect("un mélange");
+            let shuffled = Chance::Seeded.shuffle(draw, None, &items).expect("un mélange");
             (format!("shuffle({size})"), Value::from(shuffled))
         } else {
             let (min, max) = (int(&entry["between"][0]), int(&entry["between"][1]));

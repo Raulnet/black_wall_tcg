@@ -28,9 +28,6 @@ use super::roll_in_rules::names;
 use super::triggering::Triggering;
 use super::{index, not_ported};
 
-/// `count(DieShape::cases())` : les six dés de Gig qu'un joueur apporte (7.2).
-const DICE: usize = 6;
-
 /// `RollIn::consequence()` : l'état après le jet, la demande fermée, AVANT les pas imposés qui suivent. Le fait est
 /// légal (l'arbitre l'a jugé contre l'offre) : ce que le PHP refuse en levant est « non porté » ici, sans occurrence.
 pub(crate) fn consequence(state: &GameState, fact: &Fact, chance: &Chance) -> Result<Played, Unserved> {
@@ -48,15 +45,13 @@ pub(crate) fn consequence(state: &GameState, fact: &Fact, chance: &Chance) -> Re
         ));
     }
     // `between()` lit l'état AVANT le jet : le dé choisi est encore dans la Fixer area (`DeclaredGigRolls`).
-    let roll = GigRoll {
-        seat: state.active_seat,
-        rolled: DICE.saturating_sub(
-            state.seats[index(state.active_seat.unwrap_or_default())]
-                .zones
-                .fixer
-                .len(),
-        ),
-    };
+    let roll = GigRoll::of(
+        state.active_seat,
+        state.seats[index(state.active_seat.unwrap_or_default())]
+            .zones
+            .fixer
+            .len(),
+    );
     let draw = Draw {
         seed: state.seed,
         // Un rang négatif ne se relit pas (`check` de la 1.2 le refuse) : la conversion ne peut pas échouer ici.

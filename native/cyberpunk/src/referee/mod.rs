@@ -75,6 +75,12 @@ impl From<NotPorted> for Unserved {
     }
 }
 
+impl From<ChanceError> for Unserved {
+    fn from(error: ChanceError) -> Unserved {
+        Unserved::Chance(error)
+    }
+}
+
 impl fmt::Display for Unserved {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {

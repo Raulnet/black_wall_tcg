@@ -26,7 +26,7 @@ use crate::cards::ast::{
     TargetType, Verb,
 };
 use crate::referee::NotPorted;
-use crate::referee::{ChoiceRevealed, ImposedStep, Revealed, RevealedProgram, StepTaken};
+use crate::referee::{ChoiceRevealed, ImposedStep, Revealed, RevealedProgram, StepTaken, Unserved};
 use crate::request::{PendingRequest, RequestKind};
 use crate::state::{Binding, EffectInstance, GameState, Resolution};
 
@@ -82,9 +82,9 @@ fn empty_binding(at: String, option: Option<i64>) -> Binding {
 }
 
 /// `Executor::next()` : le pas de l'effet qui se résout.
-pub fn next(state: GameState, book: &CardBook, chance: Option<&Chance>) -> Result<StepTaken, NotPorted> {
+pub fn next(state: GameState, book: &CardBook, chance: Option<&Chance>) -> Result<StepTaken, Unserved> {
     let Some(resolution) = state.effects.resolving.clone() else {
-        return Err(NotPorted::new("No effect resolves (10.2).".to_owned()));
+        return Err(NotPorted::new("No effect resolves (10.2).".to_owned()).into());
     };
     let effect = resolution.effect.clone();
     let line = ability::line(book, &effect.source.card, effect.line, effect.id)?;
@@ -97,9 +97,7 @@ pub fn next(state: GameState, book: &CardBook, chance: Option<&Chance>) -> Resul
     // Une ligne de remplacement se résout par la mécanique des remplacements (10.24 à 10.29) — `prevents()`
     // comprise, que cette garde précède.
     if line.genre == LineGenre::Replacement {
-        return Err(NotPorted::new(
-            "la résolution d'une ligne de remplacement (fiche 3.26)".to_owned(),
-        ));
+        return Err(NotPorted::new("la résolution d'une ligne de remplacement (fiche 3.26)".to_owned()).into());
     }
 
     let at = resolution.next.clone();
@@ -111,7 +109,7 @@ pub fn next(state: GameState, book: &CardBook, chance: Option<&Chance>) -> Resul
         if onward != at {
             return next(moved(&state, &effect, onward, resolution.done.clone()), book, chance);
         }
-        return finish(&state, &resolution, book);
+        return finish(&state, &resolution, book).map_err(Unserved::from);
     }
     let node = node.expect("un nœud à la place lue");
 
@@ -204,14 +202,16 @@ pub fn next(state: GameState, book: &CardBook, chance: Option<&Chance>) -> Resul
     }
 
     match node {
-        Node::Choice(choice) => choice_node(&state, &resolution, choice, &at, book),
+        Node::Choice(choice) => choice_node(&state, &resolution, choice, &at, book).map_err(Unserved::from),
         Node::Delayed(_) => Err(NotPorted::new(
             "un déclencheur créé par un effet (durée fiche 3.25, RestrictionHandler borné fiche 3.27)".to_owned(),
-        )),
+        )
+        .into()),
         Node::Unparsed(_) => Err(NotPorted::new(format!(
             "« {} » is no choice nor created trigger.",
             asked::node_text(node)
-        ))),
+        ))
+        .into()),
         Node::Instruction(instruction) => {
             // Une question sans réponse d'abord — un « may », un rôle à choisir, un nombre.
             if let Some(step) = asked(&state, &resolution, ability, node, &at, book, line, chance)? {
@@ -224,7 +224,8 @@ pub fn next(state: GameState, book: &CardBook, chance: Option<&Chance>) -> Resul
                 return Err(NotPorted::new(
                     "le gestionnaire `RestrictionHandler` d'une interdiction, permission ou obligation (fiche 3.24)"
                         .to_owned(),
-                ));
+                )
+                .into());
             }
             match instruction.verb {
                 // Les verbes du terrain (fiche 3.22) et les verbes de zone (fiche 3.21) sont servis ;
@@ -298,7 +299,8 @@ pub fn next(state: GameState, book: &CardBook, chance: Option<&Chance>) -> Resul
                     "le verbe `{}` de l'instruction (fiche {})",
                     verb_name(verb),
                     fiche_of(verb).unwrap_or("aucune — garde défensive")
-                ))),
+                ))
+                .into()),
             }
         }
     }
@@ -317,7 +319,7 @@ fn ahead<'a>(
     book: &'a CardBook,
     line: &'a Line,
     chance: Option<&Chance>,
-) -> Result<Option<StepTaken>, NotPorted> {
+) -> Result<Option<StepTaken>, Unserved> {
     let then = paths::after(at);
     let Some(following) = paths::node(ability, &then) else {
         return Ok(None);
@@ -610,7 +612,7 @@ fn asked<'a>(
     book: &'a CardBook,
     line: &'a Line,
     chance: Option<&Chance>,
-) -> Result<Option<StepTaken>, NotPorted> {
+) -> Result<Option<StepTaken>, Unserved> {
     let seats: Vec<Option<i64>> = if asked::each_acts(node) {
         asked::actors(state, &resolution.effect, node)
             .into_iter()

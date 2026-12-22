@@ -13,7 +13,8 @@
 //! d'interface Rust (`dyn Trait`) refuserait.
 //!
 //! **Le rang** est `GameState::$randomDraws` avant le tirage. Le contrat d'état est la fiche 1.2 : ce module ne lit que
-//! les deux moitiés du hasard ([`Draw`]), et c'est l'appelant qui avance le compteur d'un cran, comme `Drawn::at`.
+//! les moitiés du hasard que l'appelant lui donne ([`Draw`], et [`GigRoll`] pour les jets d'une partie déclarée en cours
+//! de tour), et c'est l'appelant qui avance le compteur d'un cran, comme `Drawn::at`.
 
 mod declared;
 mod randomizer;
@@ -89,26 +90,32 @@ impl Chance {
     }
 
     /// `Chance::shuffle()` : la liste dans un nouvel ordre, le sommet d'abord quand c'est une pile.
-    pub fn shuffle<T: Clone>(&self, draw: Draw, items: &[T]) -> Result<Vec<T>, ChanceError> {
+    ///
+    /// `roll` est la lecture à l'état d'une partie déclarée EN COURS DE TOUR ([`GigRoll`] — `DeclaredSetupDraws::at()`
+    /// au tour 1 ou plus ne lit que les jets de Gig, jamais au rang) ; `None` à la mise en place, où la déclaration se
+    /// lit par rang. Une partie à graine l'ignore dans les deux cas.
+    pub fn shuffle<T: Clone>(&self, draw: Draw, roll: Option<GigRoll>, items: &[T]) -> Result<Vec<T>, ChanceError> {
         match self {
             Chance::Seeded => seeded::shuffle(draw, items),
-            Chance::Declared(draws, _) => declared::shuffle(draws, draw, items, None),
+            Chance::Declared(draws, rolls) => declared::shuffle(draws, rolls, draw, roll, items, None),
         }
     }
 
     /// `Chance::shuffle()` d'une liste de CARTES : `identity` rend l'identité de chacune (`$card->id`), qu'un ordre
-    /// déclaré par cartes lit ([`Declared::Pile`]) ; une partie à graine l'ignore. Le même tirage que [`Chance::shuffle`].
+    /// déclaré par cartes lit ([`Declared::Pile`]) ; une partie à graine l'ignore. Le même tirage que
+    /// [`Chance::shuffle`], avec la même lecture `roll`.
     pub fn shuffle_identified<T: Clone>(
         &self,
         draw: Draw,
+        roll: Option<GigRoll>,
         items: &[T],
         identity: impl Fn(&T) -> &str,
     ) -> Result<Vec<T>, ChanceError> {
         match self {
             Chance::Seeded => seeded::shuffle(draw, items),
-            Chance::Declared(draws, _) => {
+            Chance::Declared(draws, rolls) => {
                 let ids: Vec<&str> = items.iter().map(identity).collect();
-                declared::shuffle(draws, draw, items, Some(&ids))
+                declared::shuffle(draws, rolls, draw, roll, items, Some(&ids))
             }
         }
     }

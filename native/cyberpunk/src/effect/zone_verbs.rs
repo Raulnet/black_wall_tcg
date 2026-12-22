@@ -14,18 +14,19 @@
 //! a déjà écartée à la pendaison, le message du PHP à l'appui.
 //!
 //! Le hasard du mélange du bas de deck (11.15.1.3) est celui que l'arbitre a composé une fois et threadé
-//! jusqu'ici (`Resolving::$chance` du PHP). Une partie déclarée n'y déclare aucun rang en cours de tour :
-//! `declared_draws` rend une liste vide au tour 1 ou plus, comme `DeclaredSetupDraws::at()` qui ne lit alors
-//! que les jets du tour — le mélange y est refusé des deux côtés, et aucun cas de vecteur ne peut le produire
-//! (le PHP le refuse avant de rendre quoi que ce soit).
+//! jusqu'ici (`Resolving::$chance` du PHP). En cours de tour, une partie déclarée lit ses jets de Gig À L'ÉTAT
+//! (`DeclaredSetupDraws::at()` au tour 1 ou plus, jamais au rang) : le mélange y est refusé avec l'erreur
+//! exacte du PHP — `RefusedDraw` si un jet y est déclaré, `UndeclaredDraw` sinon — que [`bottom`] fait
+//! remonter par le canal du hasard (`Unserved::Chance`), prouvée par les deux cas d'erreur du vecteur
+//! (review 3.21, doute 5 fermé).
 
 use crate::cards::CardBook;
 use crate::cards::ast::{
     CardType, Instruction, Link, Node, Order, Position, Ref, Resolution, Role, TargetType, Verb, Zone, ZoneOwner,
 };
-use crate::chance::{Chance, Draw};
+use crate::chance::{Chance, Draw, GigRoll};
 use crate::effect::event::seen;
-use crate::referee::{InstructionBody, InstructionMoved, NotPorted};
+use crate::referee::{InstructionBody, InstructionMoved, NotPorted, Unserved};
 use crate::state::{CardInstance, EffectDuration, GameEnd, GameResult, GameState, LastingEffect, ZoneKind};
 
 use super::condition::Resolving;
@@ -34,26 +35,28 @@ use super::{asked, counting, designated, targets};
 
 /// `Handlers::handler()->resolve()` pour les verbes de cette fiche. L'exécuteur a déjà écarté une ligne
 /// de remplacement (3.26) et une instruction que la modalité confie à `RestrictionHandler` (3.24).
-pub fn resolve(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, NotPorted> {
+pub fn resolve(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, Unserved> {
     let Node::Instruction(instruction) = node else {
         return Err(NotPorted::new(format!(
             "« {} » n'est pas une instruction (garde défensive)",
             asked::node_text(node)
-        )));
+        ))
+        .into());
     };
     match instruction.verb {
-        Verb::Draw => draw(context, node, at),
+        Verb::Draw => draw(context, node, at).map_err(Unserved::from),
         Verb::Discard => discard(context, node, at),
         Verb::Trash => trash(context, node, at),
         Verb::BottomDeck => bottom_deck(context, node, at),
         Verb::Return => return_verb(context, node, at),
         Verb::Move => move_verb(context, node, at),
-        Verb::Search => shown(context, node, at, vec![context.effect.controller]),
-        Verb::LookAt => shown(context, node, at, vec![context.effect.controller]),
-        Verb::Reveal => shown(context, node, at, vec![0, 1]),
+        Verb::Search => shown(context, node, at, vec![context.effect.controller]).map_err(Unserved::from),
+        Verb::LookAt => shown(context, node, at, vec![context.effect.controller]).map_err(Unserved::from),
+        Verb::Reveal => shown(context, node, at, vec![0, 1]).map_err(Unserved::from),
         verb => Err(NotPorted::new(format!(
             "le verbe `{verb:?}` de l'instruction (garde défensive, aucune fiche)"
-        ))),
+        ))
+        .into()),
     }
 }
 
@@ -89,7 +92,7 @@ fn moves(
     to: MoveTo,
     chance: Option<&Chance>,
     book: &CardBook,
-) -> Result<(GameState, Vec<InstructionMoved>), NotPorted> {
+) -> Result<(GameState, Vec<InstructionMoved>), Unserved> {
     let mut state = state.clone();
     let mut taken: Vec<CardInstance> = Vec::new();
     let mut moved: Vec<InstructionMoved> = Vec::new();
@@ -185,7 +188,7 @@ fn loose(card: CardInstance) -> CardInstance {
 /// (11.15.1, 11.15.1.1, 11.15.1.3) — jamais un choix : aucune carte du corpus n'imprime « in any
 /// order » (11.15.2). Le `LogicException` du PHP quand aucun hasard n'est composé est rendu
 /// « non porté » défensif : l'arbitre compose toujours le sien.
-fn bottom(state: &GameState, taken: Vec<CardInstance>, chance: Option<&Chance>) -> Result<GameState, NotPorted> {
+fn bottom(state: &GameState, taken: Vec<CardInstance>, chance: Option<&Chance>) -> Result<GameState, Unserved> {
     let mut state = state.clone();
     for owner in [0i64, 1] {
         let own: Vec<CardInstance> = taken.iter().filter(|card| card.owner == owner).cloned().collect();
@@ -200,12 +203,17 @@ fn bottom(state: &GameState, taken: Vec<CardInstance>, chance: Option<&Chance>) 
                 seed: state.seed,
                 rank: u64::try_from(state.random_draws).unwrap_or_default(),
             };
-            // Une partie déclarée en cours de tour n'y déclare aucun rang : `declared_draws` rend une liste
-            // vide au tour 1 ou plus (`DeclaredSetupDraws::at()` ne lit alors que les jets), si bien que le
-            // mélange y est refusé des deux côtés.
+            // `DeclaredSetupDraws::at()` : au tour 1 ou plus, une partie déclarée lit ses jets de Gig À L'ÉTAT
+            // (`DeclaredGigRolls`), jamais au rang — le mélange y est refusé avec l'erreur exacte du PHP
+            // (`RefusedDraw` si un jet y est déclaré, `UndeclaredDraw` sinon, review 3.21) ; à la mise en place,
+            // la déclaration se lit par rang (`None`).
+            let roll = (state.turn > 0).then(|| {
+                let seat = usize::try_from(state.active_seat.unwrap_or_default()).unwrap_or_default();
+                GigRoll::of(state.active_seat, state.seats[seat].zones.fixer.len())
+            });
             let shuffled = chance
-                .shuffle_identified(draw, &own, |card| card.id.as_str())
-                .map_err(|error| NotPorted::new(format!("le mélange du bas de deck ({error})")))?;
+                .shuffle_identified(draw, roll, &own, |card| card.id.as_str())
+                .map_err(Unserved::Chance)?;
             state.random_draws += 1;
             shuffled
         } else {
@@ -338,7 +346,7 @@ fn drawn_cards(state: &GameState, seat: i64, times: i64) -> (GameState, Vec<Stri
 /// main de leur joueur vers le trash de leur propriétaire, face visible, au sommet (5.9.3, 5.9.4) —
 /// par `Moves`. Sa liaison liste les cartes designatees ; aucune, aucune (10.6.1). Le déplacement est
 /// montré (`moved`).
-fn discard(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, NotPorted> {
+fn discard(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, Unserved> {
     let cards = designated::cards(context, node, at, "target")?;
     let (state, moved) = moves(context.state, &cards, MoveTo::Trash, None, context.book)?;
     let binding = (!cards.is_empty()).then(|| verbs::binding(at, cards));
@@ -358,11 +366,9 @@ fn discard(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, NotPo
 /// (1.14 lit un tirage) — ; « trash 1 », « trash it » (une cible) les cartes qu'une recherche a
 /// rencontrées ou les pièces d'un antécédent, vers le trash de leur propriétaire. Sa liaison liste
 /// les cartes mises au trash, dans l'ordre ; aucune, aucune (10.6.1).
-fn trash(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, NotPorted> {
+fn trash(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, Unserved> {
     let Node::Instruction(instruction) = node else {
-        return Err(NotPorted::new(
-            "un `trash` qui n'est pas une instruction (garde défensive)".to_owned(),
-        ));
+        return Err(NotPorted::new("un `trash` qui n'est pas une instruction (garde défensive)".to_owned()).into());
     };
     // `TrashHandler::unread()` : un montant SANS cible, ou une cible SANS montant — les deux formes
     // seulement. Écartées par le registre des verdicts à la pendaison ; la garde est défensive.
@@ -370,13 +376,15 @@ fn trash(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, NotPort
         return Err(NotPorted::new(format!(
             "« {} » : trash: its amount (le PHP le nomme non lu, `TrashHandler::unread()`)",
             instruction.text
-        )));
+        ))
+        .into());
     }
     if instruction.amount.is_none() && instruction.target.is_none() {
         return Err(NotPorted::new(format!(
             "« {} » : trash: neither an amount nor a target (le PHP le nomme non lu, `TrashHandler::unread()`)",
             instruction.text
-        )));
+        ))
+        .into());
     }
     let cards = if instruction.amount.is_some() {
         trash_top(context, instruction, at)?
@@ -426,11 +434,11 @@ fn trash_top(context: &Resolving, instruction: &Instruction, at: &str) -> Result
 /// rest » — les cartes que la ligne a cherchées et qui gisent encore dans un deck — se lit par
 /// `Designated` (3.20). « Bottom-deck it after you play it » (le lien `after`, 11.15.3) suit
 /// [`bottom_after`]. Sa liaison liste les cartes mises sous le deck, Gears à part.
-fn bottom_deck(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, NotPorted> {
+fn bottom_deck(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, Unserved> {
     let Node::Instruction(instruction) = node else {
-        return Err(NotPorted::new(
-            "un `bottom_deck` qui n'est pas une instruction (garde défensive)".to_owned(),
-        ));
+        return Err(
+            NotPorted::new("un `bottom_deck` qui n'est pas une instruction (garde défensive)".to_owned()).into(),
+        );
     };
     if after_play(instruction) {
         return bottom_after(context, instruction, at);
@@ -441,7 +449,8 @@ fn bottom_deck(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, N
         return Err(NotPorted::new(format!(
             "« {} » : bottom_deck: its order (le PHP le nomme non lu, `BottomDeckHandler::unread()`)",
             instruction.text
-        )));
+        ))
+        .into());
     }
     let cards = designated::cards(context, node, at, "target")?;
     let (state, moved) = moves(context.state, &cards, MoveTo::Bottom, context.chance, context.book)?;
@@ -483,7 +492,7 @@ pub(crate) fn after_play(instruction: &Instruction) -> bool {
 /// effet à durée qui la nomme (`effects.lasting`, sa place à elle), que `Held::finished` lira — porté
 /// dans `executor::held_finished`. Un Program dont aucune ligne ne s'est résolue est déjà au trash :
 /// il y va sous le deck MAINTENANT. Pas joué, rien ne se passe (10.6.1).
-fn bottom_after(context: &Resolving, instruction: &Instruction, at: &str) -> Result<Resolved, NotPorted> {
+fn bottom_after(context: &Resolving, instruction: &Instruction, at: &str) -> Result<Resolved, Unserved> {
     let antecedent = instruction
         .target
         .as_ref()
@@ -564,11 +573,9 @@ fn bottom_after(context: &Resolving, instruction: &Instruction, at: &str) -> Res
 /// propriétaire avec ses Gears équipés, qui n'y sont plus équipés (4.12, 4.12.1) — par `Moves`. Une
 /// source déjà partie ne rend rien (10.6.1) : le filtre du PHP lit la zone de la carte chez son
 /// CONTRÔLEUR (`controllerOf`, 1.7.2), jamais chez son propriétaire.
-fn return_verb(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, NotPorted> {
+fn return_verb(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, Unserved> {
     let Node::Instruction(instruction) = node else {
-        return Err(NotPorted::new(
-            "un `return` qui n'est pas une instruction (garde défensive)".to_owned(),
-        ));
+        return Err(NotPorted::new("un `return` qui n'est pas une instruction (garde défensive)".to_owned()).into());
     };
     // `ReturnHandler::unread()` : la destination lue — la main, du propriétaire. Écartée par le
     // registre des verdicts ; la garde est défensive.
@@ -576,7 +583,8 @@ fn return_verb(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, N
         return Err(NotPorted::new(format!(
             "« {} » : return: where to (le PHP le nomme non lu, `ReturnHandler::unread()`)",
             instruction.text
-        )));
+        ))
+        .into());
     }
     let designated = designated::cards(context, node, at, "target")?;
     // `ZoneKind::Field === $state->seat((int) $state->controllerOf($id))->zoneOf($id)` : `(int) null`
@@ -606,11 +614,9 @@ fn return_verb(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, N
 /// l'Unit (11.9.1.3), son `equippedTo` l'Unit (4.10), son orientation et sa face conservées. Un Gear
 /// qui n'est plus équipé à la source, ou une Unit qui n'est plus en jeu, ne fait rien. Sa liaison
 /// liste le Gear déplacé ; le déplacement est montré (`equipped`).
-fn move_verb(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, NotPorted> {
+fn move_verb(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, Unserved> {
     let Node::Instruction(instruction) = node else {
-        return Err(NotPorted::new(
-            "un `move` qui n'est pas une instruction (garde défensive)".to_owned(),
-        ));
+        return Err(NotPorted::new("un `move` qui n'est pas une instruction (garde défensive)".to_owned()).into());
     };
     // `MoveHandler::unread()` : la seule forme lue — un Gear DE CETTE CARTE (`source: this`, le champ brut
     // de l'instruction, que `Designated::role()` lit sans la synthèse d'`Asked`). Écartée
@@ -625,7 +631,8 @@ fn move_verb(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, Not
         return Err(NotPorted::new(format!(
             "move: « {} », not a Gear from this card (le PHP le nomme non lu, `MoveHandler::unread()`)",
             instruction.text
-        )));
+        ))
+        .into());
     }
     let gear = context
         .bound(&format!("{at}.target"))

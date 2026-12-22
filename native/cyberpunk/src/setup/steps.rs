@@ -206,8 +206,9 @@ fn shuffle(state: &mut GameState, chance: &Chance, seat: usize, pile: Pile) -> R
         Pile::Deck => &mut zones.deck,
         Pile::Legends => &mut zones.legends,
     };
+    // Mise en place (tour 0) : la déclaration se lit par rang, jamais à l'état.
     *cards = chance
-        .shuffle_identified(draw, cards, |card| card.id.as_str())
+        .shuffle_identified(draw, None, cards, |card| card.id.as_str())
         .map_err(Unserved::Chance)?;
     state.random_draws += 1;
 

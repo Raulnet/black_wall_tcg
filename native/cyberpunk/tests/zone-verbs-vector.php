@@ -26,7 +26,9 @@
  * terrain (sa main, par exemple) déplace le Gear DANS CETTE ZONE — le code de `MoveHandler::where()` cherche
  * toutes les zones, que son docblock dise « a Unit no longer in play does nothing » ; et le branchements
  * `{at}.amount` du `draw` (« up to ») n'a aucune forme imprimée au corpus, la garde du gestionnaire reste
- * défensive. Aucun fichier de `Game/` n'est modifié.
+ * défensive. Deux cas d'ERREUR sous hasard déclaré (clefs `declared` + `error`, seconde review 3.21) : le
+ * mélange du bas de deck en cours de tour lit les jets de Gig à l'état et refuse avec l'exception exacte du
+ * PHP — `RefusedDraw` si un jet y est déclaré, `UndeclaredDraw` sinon. Aucun fichier de `Game/` n'est modifié.
  */
 
 declare(strict_types=1);
@@ -34,6 +36,11 @@ declare(strict_types=1);
 require __DIR__ . '/../../../vendor/autoload.php';
 
 use App\Plugin\CyberpunkTCG\Game\Card\AbilityCharacteristics;
+use App\Plugin\CyberpunkTCG\Game\Chance\RefusedDraw;
+use App\Plugin\CyberpunkTCG\Game\Chance\UndeclaredDraw;
+use App\Plugin\CyberpunkTCG\Game\Declared\Declaration;
+use App\Plugin\CyberpunkTCG\Game\Declared\DeclaredSetupDraws;
+use App\Plugin\CyberpunkTCG\Game\Declared\DeclaredTops;
 use App\Plugin\CyberpunkTCG\Game\Engine\Referee;
 use App\Plugin\CyberpunkTCG\Game\Measure\SetupCampaign;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
@@ -110,6 +117,34 @@ $advance = static function (string $name, array $payload) use (&$out, $referee):
         'state' => ParityBodies::json($state->toArray()),
         'result' => null === $step ? null : ParityBodies::stepTaken($step, ParityBodies::json($step->state->toArray())),
     ];
+};
+
+// Un cas d'ERREUR sous hasard DÉCLARÉ : la déclaration est composée comme le harnais compose une partie déclarée
+// (`Declaration::fromArray()` puis `DeclaredSetupDraws`), et l'exception du moteur est rendue — clefs `declared`
+// (la déclaration) et `error` (classe + message), que le test Rust affirme.
+$advanceDeclared = static function (string $name, array $payload, array $declared) use (&$out, $cards): void {
+    $state = GameState::fromArray($payload);
+    $declaration = Declaration::fromArray($declared);
+    $referee = Referee::for(
+        $state,
+        new DeclaredSetupDraws($declaration, new DeclaredTops($declaration, $state)),
+        $cards,
+        $cards->abilities(),
+    );
+    try {
+        $step = $referee->advance($state);
+        $out['advance'][$name] = [
+            'state' => ParityBodies::json($state->toArray()),
+            'declared' => $declared,
+            'result' => null === $step ? null : ParityBodies::stepTaken($step, ParityBodies::json($step->state->toArray())),
+        ];
+    } catch (RefusedDraw | UndeclaredDraw $e) {
+        $out['advance'][$name] = [
+            'state' => ParityBodies::json($state->toArray()),
+            'declared' => $declared,
+            'error' => ['class' => (new \ReflectionClass($e))->getShortName(), 'message' => $e->getMessage()],
+        ];
+    }
 };
 
 /*
@@ -609,5 +644,35 @@ $advance('verb-move-gear-nowhere', $resolving($moveGearNowhere, $effect(8, $pana
     $binding('effects.0.target', ['s0-x9']),
     $binding('effects.0.object', ['s0-u1']),
 ]));
+
+/*
+ * Le mélange du bas de deck sous hasard DÉCLARÉ en cours de tour (doute 5, fermé par la review) :
+ * `DeclaredSetupDraws::at()` au tour 1 ou plus ne lit QUE les jets de Gig, À L'ÉTAT — `DeclaredChance::shuffle()`
+ * lève `RefusedDraw` (« the declaration gives the integer X; the game shuffles a list. ») quand un jet y est
+ * déclaré, `UndeclaredDraw::rank()` sinon. Deux cas d'erreur (clefs `declared` + `error`), affirmés par le test
+ * Rust ; discriminants : ignorer le jet déclaré fait lever `UndeclaredDraw` au premier cas, donner un jet absent
+ * fait lever `RefusedDraw` au second, et retirer la lecture à l'état du `bottom` fait lever `UndeclaredDraw` au
+ * premier. L'état : sans graine, tour 3, siège actif 0 aux six dés en Fixer area (aucun Gig roulé : c'est
+ * `gigs[0][0]` que `DeclaredGigRolls::at()` lit), rang `randomDraws` 0, deux cartes d'un même propriétaire sous
+ * le deck (« Bottom-deck the rest in a random order », viktor-vektor L0 effects.3).
+ */
+$declaredShuffle = $blank($main);
+$declaredShuffle['seed'] = null;
+$declaredShuffle['seats'][0]['zones']['legends'] = [$instance('s0-l1', 'viktor-vektor-sit-down-and-relax', 0)];
+$declaredShuffle['seats'][0]['zones']['deck'] = array_merge(
+    [$hidden('s0-k1', 'corpo-security', 0), $hidden('s0-k2', 'corpo-security', 0)],
+    $declaredShuffle['seats'][0]['zones']['deck'],
+);
+$declaredState = $resolving($declaredShuffle, $effect(9, $viktor, 0), 'effects.3', [
+    $binding('effects.0', ['s0-k1', 's0-k2']),
+]);
+$advanceDeclared('verb-bottom-deck-declared-gig', $declaredState, [
+    'rolls' => [[14, 9]], 'decks' => [[], []], 'legends' => [[], []], 'mulligans' => [[], []],
+    'answers' => [[], []], 'gigs' => [[17], []],
+]);
+$advanceDeclared('verb-bottom-deck-declared-none', $declaredState, [
+    'rolls' => [[14, 9]], 'decks' => [[], []], 'legends' => [[], []], 'mulligans' => [[], []],
+    'answers' => [[], []], 'gigs' => [[], []],
+]);
 
 echo json_encode($out, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), "\n";
