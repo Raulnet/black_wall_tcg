@@ -172,7 +172,7 @@ de la mise en place à la victoire.
   `native/cyberpunk/src/turn/triggering.rs` — les déclencheurs `{Play}`, `{Call}`, `{ATTACK}`, `{DEFEATED}` et ceux
   écrits en mots, les pas `start_of_turn_effects`, `end_of_turn_triggers` et `end_of_turn_effects`, les marques
   `first_time_each_turn` et rétrospectives, les lignes rencontrées pendantes ou sautées et nommées —, prouvés par le
-  harnais et son vecteur déclaré (28 cas) ; ce qui demande cibles et comptes (3.20), verbes (3.21 à 3.24),
+  harnais et son vecteur déclaré (44 cas) ; ce qui demande cibles et comptes (3.20), verbes (3.21 à 3.24),
   persistants (3.25), remplacements (3.26), restrictions (3.27) ou activation (3.28) reste `501`.
 - **Le moteur lit un deck sans base** : le port du corpus imprimé servi par `Cards/cards.json`, une liste lue en trois
   Legends et un main deck tenus à 7.3, et l'état d'origine d'une partie — [le deck d'une
