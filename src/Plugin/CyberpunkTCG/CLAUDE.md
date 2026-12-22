@@ -220,6 +220,16 @@ de la mise en place à la victoire.
   des remplacements — y compris) ; les remplacements déjà décidés d'un `steal` y sont servis, les lectures
   `StealsFewer`, remplacements nouveaux ou en attente et power courante restant « non porté » en nommant leur
   fiche (3.25, 3.26) ;
+  les verbes de choix et de permission sont portés par la
+  [3.24](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.24-les-verbes-de-choix-et-de-permission.md#livree) :
+  `choose`, `use`, `ignore` et le gestionnaire `RestrictionHandler` que la modalité choisit — qui ÉCRIT
+  l'interdiction, la permission ou l'obligation, sa lecture par un autre geste restant la 3.27 — de
+  `Game/Effect/Handler/` en `native/cyberpunk/src/effect/choice_verbs.rs`, dispatchés par l'exécuteur et
+  révélés dans l'ordre des clefs du PHP (`chosen`, `used`, `ignored`, `restricted`) — prouvés par le
+  harnais (2 440/3 361 `resolve_instruction` comparées, 0 écart, les lignes `attack`, `ignore` et `ready`
+  « migrées ») et leur vecteur déclaré (17 cas, les verbes `choose` et `use` entiers et les formes de
+  restriction à zéro occurrence au harnais — classe, permission bornée au prochain attack, défaite
+  épargnée, passive, `turn_played` — y compris) ;
   l'activation d'un effet est portée par la
   [3.28](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.28-activer-un-effet.md#livree) : `ActivateRules`, `QuickRules`
   (sa branche `react_activate`, le field et le Legends area, ADR 0801, ADR 0810) et `ActivateAnEffect` en
@@ -229,7 +239,7 @@ de la mise en place à la victoire.
   imprimé, la carte dépensée, les déclencheurs `spend` entendus, l'effet ouvert aussitôt, la carte lue par son
   contrôleur (zone contrôlée, jamais le propriétaire) —, prouvés par le harnais (392 activations comparées, 0 écart)
   et son vecteur déclaré (28 cas, dont le cas contrôleur/propriétaire discriminant) ;
-  ce qui demande choix et permission (3.24), persistants (3.25),
+  ce qui demande persistants (3.25),
   remplacements (3.26) ou restrictions (3.27) reste `501`.
 - **Le moteur lit un deck sans base** : le port du corpus imprimé servi par `Cards/cards.json`, une liste lue en trois
   Legends et un main deck tenus à 7.3, et l'état d'origine d'une partie — [le deck d'une
