@@ -137,17 +137,20 @@ fn les_pas_les_offres_et_les_reponses_sont_ceux_du_php() {
             }
         }
     }
-    // Trente-quatre pas servis et cinq « non portés » : les sept que les gardes de la fiche 3.15 reconnaissaient
+    // Trente-neuf pas servis et aucun « non porté » : les sept que les gardes de la fiche 3.15 reconnaissaient
     // sans les exécuter (déclencheur propre, déclencheur d'un autre, filtre de power rencontré, première fois,
     // marque rétrospective, déclencheur créé, tag rencontré) sont servis depuis la fiche 3.29 et comparés à
-    // l'octet, et les huit lus depuis la fiche 3.27 (restriction, restriction-gt-mixed, restriction-gt-low,
-    // restriction-legend, restriction-legend-low, restriction-unit, restriction-legend-unit,
-    // restriction-no-filters — review 3.27, C1 et C5 : des dés qui discriminent chaque lecture fausse du
-    // filtre, et le nœud sans filtres qui barre tout dé) ; six offres, six refus, six réponses acceptées et
-    // une « non portée ».
-    assert_eq!((advances, advances_not_ported), (34, 5));
+    // l'octet, la power persistante de l'attaquant et StealsFewer depuis la fiche 3.25 (fewer, fewer-choice,
+    // persistent-power), les remplacements depuis la fiche 3.26 (replacement-new-open, replacement-waiting-open,
+    // replacement-declined, replacement-declined-then-new-open, replacement-prevented) et les huit lus depuis la
+    // fiche 3.27 (restriction, restriction-choice, restriction-gt-mixed, restriction-gt-low, restriction-legend,
+    // restriction-legend-low, restriction-unit, restriction-legend-unit, restriction-no-filters — review 3.27,
+    // C1 et C5 : des dés qui discriminent chaque lecture fausse du filtre, et le nœud sans filtres qui barre
+    // tout dé) ; six offres, six refus et sept réponses acceptées, aucune « non portée » — choisir le dé barré
+    // reste accepté, le PHP faisant foi (les restrictions limitent le compte à choisir, pas les candidats).
+    assert_eq!((advances, advances_not_ported), (39, 0));
     assert_eq!(offers, 6);
-    assert_eq!((refused, answered, answers_not_ported), (6, 6, 1));
+    assert_eq!((refused, answered, answers_not_ported), (6, 7, 0));
 }
 
 #[test]

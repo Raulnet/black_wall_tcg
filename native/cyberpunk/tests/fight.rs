@@ -83,15 +83,18 @@ fn le_pas_fight_est_celui_du_php() {
     // while_attacking, le plancher à zéro, la borne dépensée, la marque de yorinobu déjà connue), six que les gardes
     // reconnaissaient sans les exécuter depuis la fiche 3.29 — un perdant qui entend sa défaite
     // (maelstrom), un {DEFEATED} imprimé (defeated-trigger), un événement `defeat` entendu (yorinobu, river-ward),
-    // un déclencheur créé (delayed), un Gear hérité qui entend la victoire de son porteur (satori) —, et six lus
-    // depuis la fiche 3.27 : l'interdiction de défaite d'un effet à durée (muamar, le perdant couvert reste au
-    // terrain ; muamar-winner, le gagnant nommé ne couvre pas le perdant, vaincu ; reboot, la forme active
-    // « doesn't defeat » de l'attaquant, ADR 0702) et, review 3.27, muamar-class-friendly et muamar-class-rival
-    // (C2 : la classe « A friendly Unit » du rôle `target` d'une passive, lue sans carte nommée) et reboot-loser
-    // (C3 : powers égales, le nœud non passif nommant un perdant — `Some(true)` l'écarte, `Some(false)` le
-    // retient : l'attaquant nommé est vaincu, le défenseur épargné) ; huit « non portés », chacun sa fiche nommée
-    // et le fragment de son message épinglé (3.25, 3.26).
-    assert_eq!((served, not_ported), (21, 8));
+    // un déclencheur créé (delayed), un Gear hérité qui entend la victoire de son porteur (satori) —, treize lus
+    // depuis la fiche 3.25 (winsFight johnny, la power persistante contre une Legend meredith-legend, une classe
+    // saburo et saburo-fighter, pendant son tour royce, et depuis la review 3.25 lot 3 : saul-himself, saul-other,
+    // royce-your-turn, royce-rival-turn, nadia-held, nadia-not-held, valentino-held, valentino-not-held), quatre
+    // depuis la fiche 3.26 (jackie, deadman, marks et le croisement remainder-saul) et six depuis la fiche 3.27 :
+    // l'interdiction de défaite d'un effet à durée (muamar, le perdant couvert reste au terrain ; muamar-winner,
+    // le gagnant nommé ne couvre pas le perdant, vaincu ; reboot, la forme active « doesn't defeat » de
+    // l'attaquant, ADR 0702) et, review 3.27, muamar-class-friendly et muamar-class-rival (C2 : la classe
+    // « A friendly Unit » du rôle `target` d'une passive, lue sans carte nommée) et reboot-loser (C3 : powers
+    // égales, le nœud non passif nommant un perdant — `Some(true)` l'écarte, `Some(false)` le retient :
+    // l'attaquant nommé est vaincu, le défenseur épargné) ; aucun « non porté ».
+    assert_eq!((served, not_ported), (38, 0));
 }
 
 #[test]
