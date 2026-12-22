@@ -243,8 +243,9 @@ de la mise en place à la victoire.
   Gears), `Gestures::winsFight()` dans `Fight::lost()`, `StealsFewer::of()` au vol, les coûts sous `ProgramCost::of()`
   et `Gestures::playCost()`/`played()`/`next()`, `callCost()`, `useCost()` (péage, minimum), `hasKeyword()`
   (imprimé, hérité, donné, eu) et `soloed()`, `inheritsUnexecuted()` — prouvés par le harnais (registre re-mesuré,
-  0 écart) et leurs vecteurs, dont le vecteur déclaré `persistent-vector` (7 cas discriminants, vérifiés en cassant
-  chaque lecture) ; restent « non porté » ce que la 3.26 (combat retenu sur une marque, remplacements) et la 3.27
+  0 écart) et leurs vecteurs, dont le vecteur déclaré `persistent-vector` (14 cas discriminants depuis la review,
+  vérifiés en cassant chaque lecture) ; le lecteur ne sert que les formes que le recensement suivi épingle, toute
+  forme hors de l'ensemble rendu « non porté » (garde défensive) ; restent « non porté » ce que la 3.26 (combat retenu sur une marque, remplacements) et la 3.27
   (permissions d'attaque lues par `Restrictions`, restrictions, interdictions de défaite) portent ;
 
   l'activation d'un effet est portée par la
