@@ -258,9 +258,11 @@ de la mise en place à la victoire.
   `apply_replacement`, ADR 0710, 0774, 0775), ce qui empêche (`prevents()`, E8/2.21, ADR 0528) et ce qui finit
   (`finished()`), le combat retenu sur une marque de défaite (`Attack::fought()`, 1.15, ADR 0880) —, prouvés par
   le harnais (les lignes `open_replacement`, `finish_effect`, `pay`, `order_replacements` et
-  `apply_replacement` migrées, 0 écart) et leur vecteur déclaré (10 pas et 3 offres, dont le pas
-  `ask_replacement_order` à zéro occurrence au harnais, aveu nommé, et la chaîne `open-one` →
-  `prevents-cannot` → `finished-applied` avec son jumeau refusé) ;
+  `apply_replacement` migrées, 0 écart) et leur vecteur déclaré (21 pas et 5 offres — 9 réponses acceptées,
+  11 refusées —, dont le pas `ask_replacement_order` à zéro occurrence au harnais, aveu nommé, la chaîne
+  `open-one` → `prevents-cannot` → `finished-applied` avec son jumeau refusé, la chaîne DEADMAN Transmitter
+  jusqu'au bout sans « may » et l'ordre demandé pour une défaite par l'exécuteur et au premier passage du
+  combat, review 3.26) ;
   l'activation d'un effet est portée par la
   [3.28](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.28-activer-un-effet.md#livree) : `ActivateRules`, `QuickRules`
   (sa branche `react_activate`, le field et le Legends area, ADR 0801, ADR 0810) et `ActivateAnEffect` en
