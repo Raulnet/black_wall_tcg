@@ -12,9 +12,10 @@
 //! « During your turn… », « Other friendly Units… »), lus dans le CardAst des cartes en jeu, conditions comprises
 //! (`Persistents::active()`, `Standing::holds()`).
 //!
-//! **Ce que ce port ne lit pas** et qui rend « non porté » : le combat gagné par un
-//! effet (`Gestures::winsFight()`), qui ne change pas la power mais le perdant — lu par [`super::fight`]. Le combat
-//! retenu sur la marque d'une défaite est lu depuis la fiche 3.26 ([`crate::state::Attack::fought`]).
+//! **Ce que ce port ne lit pas** : rien ne reste « non porté » ici — le combat gagné par un effet
+//! (`Gestures::winsFight()`), qui ne change pas la power mais le perdant, est lu par [`super::fight`] depuis la
+//! fiche 3.25 ; le combat retenu sur la marque d'une défaite est lu depuis la fiche 3.26
+//! ([`crate::state::Attack::fought`]), modificateurs persistants compris.
 
 use crate::cards::ast::CardType;
 use crate::referee::NotPorted;

@@ -461,8 +461,8 @@ fn number(
         }
         Some(Side::Discards) => Ok(Some(discards(context)?)),
         Some(Side::Holder) => {
-            // `Designated::holder()` puis `CurrentPower::of()` du porteur — la même garde que la power
-            // de `this` (review 3.19, remarque 1, levée par les fiches 3.25 et 3.26), posée pour le porteur.
+            // `Designated::holder()` puis `CurrentPower::of()` du porteur — la power du porteur est lue comme celle de
+            // `this` : la garde de la review 3.19 (remarque 1) est levée par les fiches 3.25 et 3.26.
             let Some(holder) = designated::holder(context) else {
                 return Ok(None);
             };

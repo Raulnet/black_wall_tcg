@@ -713,6 +713,87 @@ $retenu['effects']['replaced'] = [[
 $holds('compare-this-power-fight-retenu', $retenu, $swordPower);
 
 /*
+ * Review du rebase sur la 3.25 : le CROISEMENT des deux fiches, servi sans cas dédié jusqu'ici — un lecteur
+ * persistant de power dont le `while` est lu par la branche des marques d'`Attack::fought()`
+ * (`effect/persistent/power.rs`, `applies()`). Le harnais ne le rencontre jamais (diagnostic jetable sur les
+ * 90 parties : les requêtes à marque retenue et attaque nulle n'ont aucun lecteur persistant en jeu, et
+ * celles qui en ont gardent l'attaque vivante — la branche des marques n'y est lue nulle part avec un
+ * lecteur en jeu) ; ces trois cas l'y produisent, chacun discriminant par casse temporaire : la branche des
+ * marques ignorée par `persistent::power` rougit `conditions_vector`.
+ */
+// Meredith-stout `this` (5 imprimés, + 1 du DEADMAN équipé) et sa PROPRE ligne « This Unit has +2 power while
+// fighting a Legend » : attaque nulle, la marque de sa défaite retient le combat perdu — elle était la
+// défenseure, l'attaquant est une Legend (adam-smasher) — `Attack::fought()` lit la marque, le +2 compte :
+// 8 ≥ 8 vrai ; la branche des marques ignorée, 6 < 8 faux. Nœud écrit à la main : nulle carte du corpus ne
+// porte de condition de power sur meredith-stout (précédent `compare-holder`, formes que nulle carte ne
+// porte), marques réalistes (review 3.26 : `card` est l'instance du Gear porteur, `line` sa ligne de
+// remplacement).
+$meredithRetenu = $ctx($source('s0-f6', 'meredith-stout-stone-cold-corpo'), 1);
+$meredithRetenu['seats'][0]['zones']['field'] = [
+    $instance('s0-f6', 'meredith-stout-stone-cold-corpo'),
+    ['id' => 's0-g1', 'card' => 'deadman-transmitter', 'owner' => 0, 'faceUp' => true, 'state' => 'ready', 'lag' => false, 'equippedTo' => 's0-f6'],
+];
+$meredithRetenu['seats'][0]['zones']['legends'] = [];
+$meredithRetenu['seats'][1]['zones']['field'] = [
+    ['id' => 's1-l9', 'card' => 'adam-smasher-ender-of-legends', 'owner' => 1, 'faceUp' => true, 'state' => 'ready', 'lag' => false, 'equippedTo' => null],
+];
+$meredithRetenu['seats'][1]['zones']['legends'] = [];
+$meredithRetenu['effects']['replaced'] = [[
+    'card' => 's0-g1', 'line' => 1, 'verb' => 'defeat', 'cards' => ['s0-f6'], 'dice' => [], 'applied' => null,
+    'fight' => ['attacker' => 's1-l9', 'target' => 's0-f6'],
+]];
+$holds('compare-this-power-retenu-meredith', $meredithRetenu, [
+    'kind' => 'condition', 'test' => 'compare',
+    'left' => ['property' => 'power', 'of' => ['ref' => 'this', 'types' => ['unit'], 'text' => 'this Unit'], 'text' => 'this Unit'],
+    'comparison' => 'ge', 'value' => 8, 'text' => 'this Unit has power 8+',
+]);
+// Swordwise-huscle `this` (3 imprimés, + 1 du DEADMAN équipé, sa condition « power 5+ » lue dans le CardAst
+// suivi) sous la ligne de saul-bright-stormrider (« Other friendly Units have +2 power while attacking », face
+// visible du même côté) : attaque nulle, la marque retient le combat perdu — swordwise était l'ATTAQUANT — le
+// +2 de saul compte par la branche des marques : 6 ≥ 5 vrai ; ignorée, 4 < 5 faux.
+$saulRetenu = $ctx($swordwise, $swordLine);
+$saulRetenu['seats'][0]['zones']['field'] = [
+    $instance('s0-f6', 'swordwise-huscle'),
+    $instance('s0-f7', 'saul-bright-stormrider'),
+    ['id' => 's0-g1', 'card' => 'deadman-transmitter', 'owner' => 0, 'faceUp' => true, 'state' => 'ready', 'lag' => false, 'equippedTo' => 's0-f6'],
+];
+$saulRetenu['seats'][0]['zones']['legends'] = [];
+$saulRetenu['seats'][1]['zones']['field'] = [
+    ['id' => 's1-u1', 'card' => 'corpo-security', 'owner' => 1, 'faceUp' => true, 'state' => 'ready', 'lag' => false, 'equippedTo' => null],
+];
+$saulRetenu['seats'][1]['zones']['legends'] = [];
+$saulRetenu['effects']['replaced'] = [[
+    'card' => 's0-g1', 'line' => 1, 'verb' => 'defeat', 'cards' => ['s0-f6'], 'dice' => [], 'applied' => null,
+    'fight' => ['attacker' => 's0-f6', 'target' => 's1-u1'],
+]];
+$holds('compare-this-power-retenu-saul', $saulRetenu, $swordPower);
+// Minotaur `this` (9 imprimés, + 1 du DEADMAN équipé, Arasaka) sous la ligne de
+// saburo-arasaka-stubborn-patriarch (« Friendly ARASAKA Units have +1 power while attacking », face visible du
+// Legends area) : même croisement par `while_attacking` — 11 ≥ 11 vrai ; la branche ignorée, 10 < 11 faux.
+// Nœud écrit à la main : nulle carte Arasaka du corpus ne porte de condition de power.
+$minotaurRetenu = $ctx($source('s0-f9', 'minotaur'), 0);
+$minotaurRetenu['seats'][0]['zones']['field'] = [
+    $instance('s0-f9', 'minotaur'),
+    ['id' => 's0-g1', 'card' => 'deadman-transmitter', 'owner' => 0, 'faceUp' => true, 'state' => 'ready', 'lag' => false, 'equippedTo' => 's0-f9'],
+];
+$minotaurRetenu['seats'][0]['zones']['legends'] = [
+    ['id' => 's0-l4', 'card' => 'saburo-arasaka-stubborn-patriarch', 'owner' => 0, 'faceUp' => true, 'state' => 'ready', 'lag' => false, 'equippedTo' => null],
+];
+$minotaurRetenu['seats'][1]['zones']['field'] = [
+    ['id' => 's1-u1', 'card' => 'corpo-security', 'owner' => 1, 'faceUp' => true, 'state' => 'ready', 'lag' => false, 'equippedTo' => null],
+];
+$minotaurRetenu['seats'][1]['zones']['legends'] = [];
+$minotaurRetenu['effects']['replaced'] = [[
+    'card' => 's0-g1', 'line' => 1, 'verb' => 'defeat', 'cards' => ['s0-f9'], 'dice' => [], 'applied' => null,
+    'fight' => ['attacker' => 's0-f9', 'target' => 's1-u1'],
+]];
+$holds('compare-this-power-retenu-saburo', $minotaurRetenu, [
+    'kind' => 'condition', 'test' => 'compare',
+    'left' => ['property' => 'power', 'of' => ['ref' => 'this', 'types' => ['unit'], 'text' => 'this Unit'], 'text' => 'this Unit'],
+    'comparison' => 'ge', 'value' => 11, 'text' => 'this Unit has power 11+',
+]);
+
+/*
  * Le pas `advance` de l'`otherwise` dont la précédente porte une condition — nulle partie ne le rencontre :
  * misty est la seule carte du corpus dont un `otherwise` suit une instruction conditionnée. Le PHP rend son
  * pas ; la condition est lue depuis la 3.20, le verbe `trash` est servi depuis la 3.21 : le pas est comparé à

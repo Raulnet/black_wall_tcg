@@ -83,7 +83,7 @@ fn le_pas_fight_est_celui_du_php() {
         assert_eq!(text(outcome), case["advance"].as_str().unwrap(), "{name}");
         served += 1;
     }
-    // Trente-et-un pas servis comparés à l'octet : les neuf de la fiche 3.14 (le défenseur vaincu et ses Gears, deux
+    // Trente-deux pas servis comparés à l'octet : les neuf de la fiche 3.14 (le défenseur vaincu et ses Gears, deux
     // perdants, deux powers nulles sans défaite, une Legend retirée du jeu, un modificateur while_fighting,
     // while_attacking, le plancher à zéro, la borne dépensée, la marque de yorinobu déjà connue), six que les gardes
     // reconnaissaient sans les exécuter depuis la fiche 3.29 — un perdant qui entend sa défaite (maelstrom), un
@@ -98,9 +98,13 @@ fn le_pas_fight_est_celui_du_php() {
     // (nadia-held / nadia-not-held, valentino-held / valentino-not-held — la vérité de la condition ne change pas
     // le rendu, ces lignes ne modifiant ni power ni mot-clef ; la permission d'attaquer reste la fiche 3.27) —,
     // et, depuis la fiche 3.26, trois que les gardes écartaient — un remplacement qui rencontre une défaite
-    // (jackie), une défaite qui rencontre un remplacement (deadman), un combat repris par sa marque (marks) ;
+    // (jackie), une défaite qui rencontre un remplacement (deadman), un combat repris par sa marque (marks) —,
+    // et le croisement 3.25 × 3.26 (remainder-saul : l'attaque finie, la marque refusée de jackie retient le
+    // combat perdu en attaquant par screw-lovelorn-fool, qui imprime {Defeated} ; la power lue par defeated()
+    // sous la ligne de saul porte le +2 de la branche des marques dans source.power des octets — review du
+    // rebase, cassée temporairement pour le prouver) ;
     // un « non porté », sa fiche nommée et le fragment de son message épinglés (3.27, muamar).
-    assert_eq!((served, not_ported), (31, 1));
+    assert_eq!((served, not_ported), (32, 1));
 }
 
 #[test]

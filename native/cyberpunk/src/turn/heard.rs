@@ -1,13 +1,13 @@
-//! Les lecteurs que les pas du tour ne lisent pas encore — relevés UNE fois dans l'export suivi des cartes
-//! (`data/cards.json`, le même que celui que lit le PHP), tenus égaux par les tests, chaque rencontre rendant
+//! Le lecteur que les pas du tour ne lisent pas encore — relevé UNE fois dans l'export suivi des cartes
+//! (`data/cards.json`, le même que celui que lit le PHP), tenu égal par les tests, chaque rencontre rendant
 //! « non porté » en nommant la fiche qui portera la lecture :
 //!
 //! - [`DEFEAT_CANNOT`] : `Restrictions::forbids('defeat', …)` dans `AttackReading::defeatedInFight()` (3.27) ;
 //!
-//! Ce que ces fiches reconnaissaient sans l'exécuter — un déclencheur écrit en mots entendu, une marque
-//! `first_time_each_turn`, une condition qui regarde en arrière, un déclencheur créé (`Awaited`) — est désormais
-//! EXÉCUTÉ par la fiche 3.29 ([`crate::effect::event`], [`super::triggering`]) : les anciens gardes `may_hear_*`
-//! sont morts et ont été retirés.
+//! Note historique : ce que les ANCIENNES fiches reconnaissaient sans l'exécuter — un déclencheur écrit en mots
+//! entendu, une marque `first_time_each_turn`, une condition qui regarde en arrière, un déclencheur créé
+//! (`Awaited`) — est désormais EXÉCUTÉ par la fiche 3.29 ([`crate::effect::event`], [`super::triggering`]) :
+//! les anciens gardes `may_hear_*` sont morts et ont été retirés. Seul [`DEFEAT_CANNOT`] (fiche 3.27) demeure.
 
 use std::collections::BTreeSet;
 use std::sync::LazyLock;

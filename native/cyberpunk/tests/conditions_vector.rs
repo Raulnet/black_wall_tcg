@@ -5,8 +5,10 @@
 //! Les cas servis comparent le verdict ; les cas `refus-*` épinglent ce que le PHP rend et assert le
 //! « non porté » qui nomme la fiche portée dans le cas (`fiche`) — depuis la review 3.19 les lectures que
 //! `CurrentPower::of()` fait sans nous : lecteurs persistants de power (servis depuis la 3.25,
-//! `compare-this-power-persistent`, verdict comparé à l'octet) et combat retenu sur une marque de défaite
-//! (servi depuis la 3.26, `compare-this-power-fight-retenu`, verdict comparé) — aucun cas ne rend « non porté ».
+//! `compare-this-power-persistent`, verdict comparé à l'octet), combat retenu sur une marque de défaite
+//! (servi depuis la 3.26, `compare-this-power-fight-retenu`, verdict comparé) et leur croisement (servi
+//! depuis le rebase sur la 3.25, `compare-this-power-retenu-meredith` / `-saul` / `-saburo`, verdicts
+//! comparés) — aucun cas ne rend « non porté ».
 //! Les formes portées que le harnais de
 //! parité ne rencontre jamais y sont produites : `empty`, le `control_more` par `gt` et par `margin`, le
 //! `becomes` `min`/`max` (liaison vide, dé absent, dernière valeur gardée), la power de `this` (courante,
@@ -93,14 +95,18 @@ fn les_verdicts_des_conditions_sont_ceux_du_php() {
             }
         }
     }
-    // Quatre-vingt-douze cas : quatre-vingt-douze verdicts servis comparés — les neuf formes qui demandaient
+    // Quatre-vingt-quinze cas : quatre-vingt-quinze verdicts servis comparés — les neuf formes qui demandaient
     // `Counting`, `Designated` ou `GigValues` comprises, servies depuis la 3.20, les quatre formes que
     // nulle carte du corpus ne porte (nœuds écrits à la main), les deux marques de `event-holder`, les
     // neuf cas VRAIS exigés par la review (section 2 : chaque cas doit discriminer), le lecteur persistant
-    // de power servi depuis la 3.25 (`compare-this-power-persistent`, review 3.19 remarque 1) et le combat
-    // retenu sur une marque de défaite servi depuis la 3.26 (`compare-this-power-fight-retenu`) —, aucun refus.
-    assert_eq!((served, refused), (92, 0));
-    assert_eq!(cases.len(), 92);
+    // de power servi depuis la 3.25 (`compare-this-power-persistent`, review 3.19 remarque 1), le combat
+    // retenu sur une marque de défaite servi depuis la 3.26 (`compare-this-power-fight-retenu`) et le
+    // croisement des deux fiches servi depuis le rebase (`compare-this-power-retenu-meredith`,
+    // `compare-this-power-retenu-saul`, `compare-this-power-retenu-saburo` : le `while` d'un lecteur
+    // persistant lu par la branche des marques d'`Attack::fought()`, cassé temporairement pour le prouver) —,
+    // aucun refus.
+    assert_eq!((served, refused), (95, 0));
+    assert_eq!(cases.len(), 95);
 }
 
 #[test]

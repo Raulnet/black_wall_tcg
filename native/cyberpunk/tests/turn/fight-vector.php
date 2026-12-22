@@ -137,6 +137,30 @@ $marks['effects']['replaced'][] = [
     'card' => 's1-l1', 'line' => 1, 'verb' => 'defeat', 'cards' => ['s1-m90'], 'dice' => [], 'applied' => null,
 ];
 
+// Review du rebase 3.26 × 3.25 : le croisement dans le pas de combat — `Fight::remainder()` puis `resumed()`
+// (turn/fight.rs) avec un lecteur persistant en jeu, servi sans cas dédié jusqu'ici. L'attaque a fini (la
+// cible est partie du terrain), la marque de jackie — refusée — retient le combat que screw-lovelorn-fool a
+// perdu EN ATTAQUANT ; le perdant, qui imprime {Defeated}, est vaincu maintenant et la power lue par
+// `defeated()` doit compter le +2 de saul (« Other friendly Units have +2 power while attacking », lu par la
+// branche des marques d'`Attack::fought()`) : l'effet {Defeated} mis en attente porte `source.power` 9
+// (7 imprimés + 2) dans les octets de l'état — la branche des marques ignorée par `persistent::power`, 7, et
+// le cas rougit. Le harnais ne rencontre pas ce croisement (diagnostic jetable : aucune requête à marque
+// retenue et attaque nulle n'a de lecteur persistant en jeu).
+$remainderSaul = $base;
+$remainderSaul['attack'] = null;
+$remainderSaul['seats'][0]['zones']['field'] = [
+    $card(0, 's0-f7', 'saul-bright-stormrider', 'ready'),
+    $card(0, 's0-f6', 'screw-lovelorn-fool', 'spent'),
+    $card(0, 's0-l9', 'jackie-welles-mama-s-favorite', 'ready'),
+];
+$remainderSaul['seats'][0]['zones']['legends'] = [];
+$remainderSaul['seats'][1]['zones']['field'] = [];
+$remainderSaul['seats'][1]['zones']['legends'] = [];
+$remainderSaul['effects']['replaced'] = [[
+    'card' => 's0-l9', 'line' => 1, 'verb' => 'defeat', 'cards' => ['s0-f6'], 'dice' => [], 'applied' => false,
+    'fight' => ['attacker' => 's0-f6', 'target' => 's1-u1'],
+]];
+
 $yorinobu = $base;
 $yorinobu['seats'][1]['zones']['field'] = [$card(1, 's1-m90', 'hanako-arasaka-daughter-of-the-emperor', 'spent')];
 $yorinobu['seats'][1]['zones']['deck'][] = $card(1, 's1-m95', 'yorinobu-arasaka-steel-dragon', null, false);
@@ -287,6 +311,7 @@ $cases = [
     'jackie' => [$jackie, null],
     'deadman' => [$deadman, null],
     'marks' => [$marks, null],
+    'remainder-saul' => [$remainderSaul, null],
     'yorinobu' => [$yorinobu, null],
     'river-ward' => [$riverWard, null],
     'delayed' => [$delayed, null],
