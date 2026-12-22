@@ -22,8 +22,9 @@
  *
  * Les cas que ce port ne sert pas épinglent ce que le PHP rend, et le test Rust assert le « non porté » qui
  * nomme la fiche : le `ready` sous une interdiction lue par une classe (3.27), la défaite rencontrant le
- * remplacement du DEADMAN TRANSMITTER (3.26), le texte d'un Program joué (rattaché à la 3.21, proposition de la
- * review 3.22), la marque « your first … each turn » à écrire (3.25).
+ * remplacement du DEADMAN TRANSMITTER (3.26), la marque « your first … each turn » à écrire (3.25). Le texte
+ * d'un Program joué, rattaché à la 3.21 (proposition de la review 3.22), y est servi depuis la 3.21 et comparé
+ * à l'octet.
  *
  * Les liaisons (`done`) sont écrites à la main, comme les états : une liaison qui nomme une carte que le nœud ne
  * désignerait pas (le `play` payé d'une Unit sur un nœud « a Program », la défaite de « all other Units » liant
@@ -327,8 +328,8 @@ $advance('verb-defeat-deadman-guard', $resolving($deadman, $effect(1, $caliber),
 /*
  * `play` d'un Program en payant — « Play a Program from your trash » (alt-cunningham-soulkiller-architect L1,
  * effects.0, pas « for free ») : le coût est payé comme de la main, puis le texte du Program se pend
- * (`EffectEngine::program()`), ce que ce port ne sert pas — ce pending est rattaché à la fiche 3.21 (proposition de
- * la review 3.22). Ce que le PHP rend (le pas servi, le texte en attente) est épinglé. Zéro occurrence au harnais.
+ * (`EffectEngine::program()`), servi depuis la fiche 3.21 (proposition de la review 3.22) : le pas servi et le
+ * texte en attente sont comparés à l'octet. Zéro occurrence au harnais.
  */
 $altSkin = $source('s0-l1', 'alt-cunningham-soulkiller-architect', 0, 'legends');
 // La Legend source est dépensée (le {Spend} du coût de son ability) : une Legend dépensée ne paie pas.

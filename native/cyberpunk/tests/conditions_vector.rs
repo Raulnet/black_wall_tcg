@@ -19,13 +19,14 @@
 //! `event` `this_turn` sur une ligne à porteur), prouvées par des nœuds écrits à la main rendus par le PHP.
 //! Le cas `advance` épingle l'`otherwise`
 //! dont la précédente porte une condition (misty, seule carte du corpus en ce cas), que nulle partie ne
-//! rencontre : la condition est lue depuis la 3.20, le Rust s'arrête au verbe `trash` (3.21 à 3.24).
+//! rencontre : la condition est lue depuis la 3.20, le verbe `trash` est servi depuis la 3.21 et le pas comparé
+//! à l'octet.
 
 use engine_cyberpunk::cards::CardBook;
 use engine_cyberpunk::cards::ast::ConditionNode;
 use engine_cyberpunk::chance::Chance;
 use engine_cyberpunk::effect::{ability, condition};
-use engine_cyberpunk::referee::{Referee, Unserved};
+use engine_cyberpunk::referee::Referee;
 use engine_cyberpunk::state::{self, CURRENT, GameState};
 use serde_json::Value;
 
@@ -49,6 +50,8 @@ fn context<'a>(state: &'a GameState, book: &'a CardBook) -> condition::Resolving
         line_bearer: line.bearer.is_some(),
         next: &resolution.next,
         done: &resolution.done,
+        // Le vecteur des conditions ne mélange rien : pas de hasard threadé (`Resolving::$chance` nul).
+        chance: None,
     }
 }
 
@@ -98,23 +101,17 @@ fn les_verdicts_des_conditions_sont_ceux_du_php() {
 }
 
 #[test]
-fn le_otherwise_dont_la_precedente_porte_une_condition_s_arrête_au_verbe() {
+fn le_otherwise_dont_la_precedente_porte_une_condition_est_compare_a_loctet() {
     let vector = vector();
     let case = &vector["advance"]["advance-otherwise-condition"];
-    // Le PHP rend son pas — épinglé ici pour que les fiches 3.21 à 3.24 le comparent ; la condition de la
-    // précédente est lue depuis la 3.20, le Rust s'arrête au verbe `trash`.
+    // Le PHP rend son pas — la condition de la précédente est lue depuis la 3.20, et le verbe `trash` est servi
+    // depuis la 3.21 : le pas est comparé à l'octet (il s'arrêtait au verbe tant que la 3.21 ne le portait pas).
     assert!(case["result"].is_string());
     let state = state::read(CURRENT, case["state"].as_str().unwrap()).unwrap();
     let referee = Referee::new(Chance::for_game(state.seed, None).unwrap());
     match referee.advance(&state) {
-        Err(Unserved::NotPorted(not_ported)) => {
-            assert!(
-                not_ported.what.contains("3.21"),
-                "« {} » ne nomme pas les fiches 3.21 à 3.24",
-                not_ported.what
-            );
-        }
-        other => panic!("advance-otherwise-condition : attendu un non porté 3.21, rendu {other:?}"),
+        Ok(Some(step)) => assert_eq!(step.write(), case["result"].as_str().unwrap()),
+        other => panic!("advance-otherwise-condition : attendu un pas servi, rendu {other:?}"),
     }
 }
 

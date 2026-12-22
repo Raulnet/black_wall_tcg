@@ -30,10 +30,12 @@ use crate::referee::{ChoiceRevealed, ImposedStep, Revealed, RevealedProgram, Ste
 use crate::request::{PendingRequest, RequestKind};
 use crate::state::{Binding, EffectInstance, GameState, Resolution};
 
+use crate::chance::Chance;
+
 use super::gig_values::adjustment;
 use super::target_rules::TargetSpan;
 use super::targets::{self, HOLDER, MEASURED};
-use super::{ability, asked, condition, designated, offer, paths, queue, verbs};
+use super::{ability, asked, condition, designated, offer, paths, queue, verbs, zone_verbs};
 
 /// `EffectAnswers::DECLINED` — l'option de la liaison qu'un « may » refusé écrit à sa modalité.
 const DECLINED: i64 = super::answers::DECLINED;
@@ -80,7 +82,7 @@ fn empty_binding(at: String, option: Option<i64>) -> Binding {
 }
 
 /// `Executor::next()` : le pas de l'effet qui se résout.
-pub fn next(state: GameState, book: &CardBook) -> Result<StepTaken, NotPorted> {
+pub fn next(state: GameState, book: &CardBook, chance: Option<&Chance>) -> Result<StepTaken, NotPorted> {
     let Some(resolution) = state.effects.resolving.clone() else {
         return Err(NotPorted::new("No effect resolves (10.2).".to_owned()));
     };
@@ -107,21 +109,21 @@ pub fn next(state: GameState, book: &CardBook) -> Result<StepTaken, NotPorted> {
         let onward = paths::onward(ability, &at)
             .ok_or_else(|| NotPorted::new(format!("The place \"{at}\" names no node of the ability.")))?;
         if onward != at {
-            return next(moved(&state, &effect, onward, resolution.done.clone()), book);
+            return next(moved(&state, &effect, onward, resolution.done.clone()), book, chance);
         }
-        return finish(&state, &resolution);
+        return finish(&state, &resolution, book);
     }
     let node = node.expect("un nœud à la place lue");
 
     // E8/2.17 : un « may … instead » se demande AVANT l'instruction qu'il remplace.
-    if let Some(step) = ahead(&state, &resolution, ability, node, &at, book, line)? {
+    if let Some(step) = ahead(&state, &resolution, ability, node, &at, book, line, chance)? {
         return Ok(step);
     }
 
     // E8/2.23.2 : « Give a friendly Unit these effects » — l'Unit choisie d'abord, puis le verbe `give`
     // (fiche 3.22) : sa liaison, puis les options dans l'ordre imprimé, ou le choix `instead` qui suit.
     if paths::given_effects(node) {
-        if let Some(step) = asked(&state, &resolution, ability, node, &at, book, line)? {
+        if let Some(step) = asked(&state, &resolution, ability, node, &at, book, line, chance)? {
             return Ok(step);
         }
         let context = condition::Resolving {
@@ -133,6 +135,7 @@ pub fn next(state: GameState, book: &CardBook) -> Result<StepTaken, NotPorted> {
             line_bearer: line.bearer.is_some(),
             next: &at,
             done: &resolution.done,
+            chance,
         };
         // `GiveHandler::resolve()` sur cette forme : les cartes désignées liées à la place, rien montré.
         let ids = designated::cards(&context, node, &at, "target")?;
@@ -152,7 +155,7 @@ pub fn next(state: GameState, book: &CardBook) -> Result<StepTaken, NotPorted> {
         let following_at = paths::after(&at);
         let replaced = match paths::node(ability, &following_at) {
             Some(following) if asked::node_link(following) == Some(Link::Instead) => {
-                holds(&state, &resolution, ability, following, &at, book, line)?
+                holds(&state, &resolution, ability, following, &at, book, line, chance)?
             }
             _ => false,
         };
@@ -181,7 +184,7 @@ pub fn next(state: GameState, book: &CardBook) -> Result<StepTaken, NotPorted> {
     }
 
     // Une instruction passée over — sa cause lue, les conditions évaluées par la fiche 3.19.
-    if let Some(why) = passed(&state, &resolution, ability, node, &at, book, line)? {
+    if let Some(why) = passed(&state, &resolution, ability, node, &at, book, line, chance)? {
         let after = paths::after(&at);
         let state = moved(&state, &effect, after, resolution.done.clone());
         return Ok(taken(
@@ -211,7 +214,7 @@ pub fn next(state: GameState, book: &CardBook) -> Result<StepTaken, NotPorted> {
         ))),
         Node::Instruction(instruction) => {
             // Une question sans réponse d'abord — un « may », un rôle à choisir, un nombre.
-            if let Some(step) = asked(&state, &resolution, ability, node, &at, book, line)? {
+            if let Some(step) = asked(&state, &resolution, ability, node, &at, book, line, chance)? {
                 return Ok(step);
             }
             // Le verbe de l'instruction — ceux de la fiche 3.22 servis, les autres « non portés » en
@@ -224,6 +227,8 @@ pub fn next(state: GameState, book: &CardBook) -> Result<StepTaken, NotPorted> {
                 ));
             }
             match instruction.verb {
+                // Les verbes du terrain (fiche 3.22) et les verbes de zone (fiche 3.21) sont servis ;
+                // les autres restent « non porté » en nommant leur fiche (`fiche_of`).
                 Verb::Ready
                 | Verb::Spend
                 | Verb::Defeat
@@ -233,7 +238,16 @@ pub fn next(state: GameState, book: &CardBook) -> Result<StepTaken, NotPorted> {
                 | Verb::Have
                 | Verb::Equip
                 | Verb::Play
-                | Verb::Call => {
+                | Verb::Call
+                | Verb::Draw
+                | Verb::Discard
+                | Verb::Trash
+                | Verb::BottomDeck
+                | Verb::Return
+                | Verb::Move
+                | Verb::Search
+                | Verb::LookAt
+                | Verb::Reveal => {
                     let context = condition::Resolving {
                         state: &state,
                         book,
@@ -243,8 +257,20 @@ pub fn next(state: GameState, book: &CardBook) -> Result<StepTaken, NotPorted> {
                         line_bearer: line.bearer.is_some(),
                         next: &at,
                         done: &resolution.done,
+                        chance,
                     };
-                    let resolved = verbs::resolve(&context, node, &at)?;
+                    let resolved = match instruction.verb {
+                        Verb::Draw
+                        | Verb::Discard
+                        | Verb::Trash
+                        | Verb::BottomDeck
+                        | Verb::Return
+                        | Verb::Move
+                        | Verb::Search
+                        | Verb::LookAt
+                        | Verb::Reveal => zone_verbs::resolve(&context, node, &at)?,
+                        _ => verbs::resolve(&context, node, &at)?,
+                    };
                     let done_flag = resolved.binding.is_some();
                     let mut done = resolution.done.clone();
                     if let Some(binding) = resolved.binding {
@@ -290,6 +316,7 @@ fn ahead<'a>(
     at: &'a str,
     book: &'a CardBook,
     line: &'a Line,
+    chance: Option<&Chance>,
 ) -> Result<Option<StepTaken>, NotPorted> {
     let then = paths::after(at);
     let Some(following) = paths::node(ability, &then) else {
@@ -305,11 +332,11 @@ fn ahead<'a>(
     // E8/2.23.5 : la pièce que le « instead » nomme est choisie d'abord (FAQ A263, A264).
     if matches!(node, Node::Instruction(_))
         && condition::refers_node(following, &format!("{at}."))
-        && let Some(step) = asked(state, resolution, ability, node, at, book, line)?
+        && let Some(step) = asked(state, resolution, ability, node, at, book, line, chance)?
     {
         return Ok(Some(step));
     }
-    if !holds(state, resolution, ability, following, at, book, line)? {
+    if !holds(state, resolution, ability, following, at, book, line, chance)? {
         return Ok(None);
     }
     let seat = asked::actors(state, &resolution.effect, following)[0];
@@ -326,7 +353,11 @@ fn ahead<'a>(
             // 10.7, 10.27 : aucune option légale — le « may » est refusé, `next` revient ici.
             let mut done = resolution.done.clone();
             done.push(empty_binding(format!("{then}.modality"), Some(DECLINED)));
-            Ok(Some(next(moved(state, &resolution.effect, at.to_owned(), done), book)?))
+            Ok(Some(next(
+                moved(state, &resolution.effect, at.to_owned(), done),
+                book,
+                chance,
+            )?))
         }
         Some(_) => Ok(Some(StepTaken {
             step: ImposedStep::Effect(EffectStep::AskChoice),
@@ -355,6 +386,7 @@ fn holds(
     at: &str,
     book: &CardBook,
     line: &Line,
+    chance: Option<&Chance>,
 ) -> Result<bool, NotPorted> {
     let Some(node_condition) = asked::node_condition(node) else {
         return Ok(true);
@@ -368,6 +400,7 @@ fn holds(
         line_bearer: line.bearer.is_some(),
         next: at,
         done: &resolution.done,
+        chance,
     };
     condition::holds(&context, node_condition)
 }
@@ -385,6 +418,7 @@ fn passed(
     at: &str,
     book: &CardBook,
     line: &Line,
+    chance: Option<&Chance>,
 ) -> Result<Option<&'static str>, NotPorted> {
     let declined = |place: &str| {
         bound(resolution, &format!("{place}.modality")).and_then(|binding| binding.option) == Some(DECLINED)
@@ -400,7 +434,7 @@ fn passed(
         && let Some(previous) = paths::node(ability, before)
         && asked::node_condition(previous).is_some()
     {
-        did = holds(state, resolution, ability, previous, at, book, line)?;
+        did = holds(state, resolution, ability, previous, at, book, line, chance)?;
     }
     // L'instruction suivie d'un « instead » : sa condition lue AVANT de savoir si le « instead » a été
     // refusé (`holds()` premier dans son `&&`).
@@ -409,7 +443,7 @@ fn passed(
     if let Some(following) = paths::node(ability, &following_at)
         && asked::node_link(following) == Some(Link::Instead)
     {
-        replaced = holds(state, resolution, ability, following, at, book, line)? && !declined(&following_at);
+        replaced = holds(state, resolution, ability, following, at, book, line, chance)? && !declined(&following_at);
     }
 
     if declined(at) {
@@ -425,7 +459,7 @@ fn passed(
         return Ok(Some("instead"));
     }
     // Sa propre condition, lue maintenant (10.3.3).
-    if !holds(state, resolution, ability, node, at, book, line)? {
+    if !holds(state, resolution, ability, node, at, book, line, chance)? {
         return Ok(Some("condition"));
     }
     Ok(None)
@@ -575,6 +609,7 @@ fn asked<'a>(
     at: &'a str,
     book: &'a CardBook,
     line: &'a Line,
+    chance: Option<&Chance>,
 ) -> Result<Option<StepTaken>, NotPorted> {
     let seats: Vec<Option<i64>> = if asked::each_acts(node) {
         asked::actors(state, &resolution.effect, node)
@@ -585,7 +620,7 @@ fn asked<'a>(
         vec![None]
     };
     for seat in seats {
-        let Some((kind, place)) = unanswered(state, resolution, ability, node, at, seat, book, line)? else {
+        let Some((kind, place)) = unanswered(state, resolution, ability, node, at, seat, book, line, chance)? else {
             continue;
         };
         let asked_seat = seat.unwrap_or_else(|| asked::actors(state, &resolution.effect, node)[0]);
@@ -597,7 +632,11 @@ fn asked<'a>(
                 let option = (kind == RequestKind::OptionalEffect).then_some(DECLINED);
                 let mut done = resolution.done.clone();
                 done.push(empty_binding(place, option));
-                return Ok(Some(next(moved(state, &resolution.effect, at.to_owned(), done), book)?));
+                return Ok(Some(next(
+                    moved(state, &resolution.effect, at.to_owned(), done),
+                    book,
+                    chance,
+                )?));
             }
             None => {
                 let after = paths::after(at);
@@ -645,6 +684,7 @@ fn unanswered(
     seat: Option<i64>,
     book: &CardBook,
     line: &Line,
+    chance: Option<&Chance>,
 ) -> Result<Option<(RequestKind, String)>, NotPorted> {
     let modality = asked::place_of(at, "modality", node, seat);
     if asked::node_modality(node) == Some(Modality::May) && bound(resolution, &modality).is_none() {
@@ -653,7 +693,7 @@ fn unanswered(
     if seat.is_some() && bound(resolution, &modality).and_then(|binding| binding.option) == Some(DECLINED) {
         return Ok(None);
     }
-    if let Some(role) = unchosen(state, resolution, ability, node, at, seat, book, line)? {
+    if let Some(role) = unchosen(state, resolution, ability, node, at, seat, book, line, chance)? {
         // E8/2.23.1 : « choose a card type », une option.
         let kind = if asks_option(node) {
             RequestKind::ChooseOption
@@ -684,6 +724,7 @@ fn unchosen(
     seat: Option<i64>,
     book: &CardBook,
     line: &Line,
+    chance: Option<&Chance>,
 ) -> Result<Option<String>, NotPorted> {
     for role in roles(node)? {
         if bound(resolution, &asked::place_of(at, role, node, seat)).is_none() {
@@ -694,7 +735,7 @@ fn unchosen(
     // modalité choisit (`RestrictionHandler`).
     if !restriction_applies(node)
         && asked::node_verb(node) == Some(Verb::Play)
-        && let Some(role) = later(state, resolution, ability, node, at, book, line)?
+        && let Some(role) = later(state, resolution, ability, node, at, book, line, chance)?
     {
         return Ok(Some(role.to_owned()));
     }
@@ -712,6 +753,7 @@ fn later(
     at: &str,
     book: &CardBook,
     line: &Line,
+    chance: Option<&Chance>,
 ) -> Result<Option<&'static str>, NotPorted> {
     if bound(resolution, &format!("{at}.{HOLDER}")).is_some() {
         return Ok(None);
@@ -725,6 +767,7 @@ fn later(
         line_bearer: line.bearer.is_some(),
         next: at,
         done: &resolution.done,
+        chance,
     };
     for id in designated::cards(&context, node, at, "target")? {
         for seat in &state.seats {
@@ -871,20 +914,11 @@ fn verb_name(verb: Verb) -> String {
     }
 }
 
-/// La fiche qui portera un verbe que cette fiche ne porte pas — 3.21 les verbes de zone, 3.23 ceux des
-/// Gigs et des Eddies, 3.24 ceux de choix et de permission ; les verbes d'événement ne sont jamais des
-/// instructions résolues (garde défensive).
+/// La fiche qui portera un verbe que ces fiches ne portent pas — 3.23 ceux des Gigs et des Eddies,
+/// 3.24 ceux de choix et de permission ; les verbes de zone (3.21) et du terrain (3.22) sont servis ;
+/// les verbes d'événement ne sont jamais des instructions résolues (garde défensive).
 fn fiche_of(verb: Verb) -> Option<&'static str> {
     match verb {
-        Verb::Draw
-        | Verb::Discard
-        | Verb::Trash
-        | Verb::BottomDeck
-        | Verb::Return
-        | Verb::Move
-        | Verb::Search
-        | Verb::LookAt
-        | Verb::Reveal => Some("3.21"),
         Verb::Steal
         | Verb::Set
         | Verb::Swap
@@ -913,9 +947,9 @@ fn taken(state: GameState, effect: &EffectInstance, revealed: Revealed) -> StepT
 }
 
 /// `Executor::finish()` : plus d'instruction — l'effet cesse de se résoudre (10.11.3, 10.2.5).
-fn finish(state: &GameState, resolution: &Resolution) -> Result<StepTaken, NotPorted> {
+fn finish(state: &GameState, resolution: &Resolution, book: &CardBook) -> Result<StepTaken, NotPorted> {
     let effect = &resolution.effect;
-    let (finished, program) = held_finished(state, resolution)?;
+    let (finished, program) = held_finished(state, resolution, book)?;
     Ok(StepTaken {
         step: ImposedStep::Effect(EffectStep::FinishEffect),
         seat: Some(effect.controller),
@@ -933,10 +967,12 @@ fn finish(state: &GameState, resolution: &Resolution) -> Result<StepTaken, NotPo
 
 /// `Held::finished()` : l'effet cesse de se résoudre ; plus personne ne résout quand rien n'est en attente
 /// (10.14.1) ; un Program tenu par aucune zone et par aucun autre effet entre au trash de son propriétaire (4.14.2),
-/// ou sous son deck quand un « Bottom-deck it after you play it » le nomme — le lire est la fiche 3.21.
+/// ou sous son deck quand un « Bottom-deck it after you play it » le nomme (11.15.3) — servi depuis la
+/// fiche 3.21 par [`after_played`].
 fn held_finished(
     state: &GameState,
     resolution: &Resolution,
+    book: &CardBook,
 ) -> Result<(GameState, Option<RevealedProgram>), NotPorted> {
     let before = crate::invariants::held_cards(state);
     // E8/2.23.1 : la mémoire d'un Program — ce que l'effet qui finit a lié est donné aux effets en attente de la
@@ -953,16 +989,22 @@ fn held_finished(
     // Le PHP parcourt `array_diff_key($before, $after)` et rend au premier : une seule carte peut être tenue par
     // l'effet qui finit.
     if let Some(card) = before.iter().find(|card| !after.iter().any(|one| one.id == card.id)) {
-        // Un effet à durée qui nomme la carte peut l'envoyer sous le deck (« Bottom-deck it after you play it »,
-        // 11.15.3) — le lire dans le CardAst est la fiche 3.21.
-        if state
-            .effects
-            .lasting
-            .iter()
-            .any(|lasting| lasting.cards.iter().any(|one| one == &card.id))
-        {
-            return Err(NotPorted::new(
-                "un « Bottom-deck it after you play it » qui nomme le Program tenu (fiche 3.21)".to_owned(),
+        // « Bottom-deck it after you play it » (11.15.3, E8/2.23.5) : l'effet à durée qui nomme la carte
+        // l'envoie sous le deck de son propriétaire AU LIEU du trash (FAQ A160 : il n'y entre jamais) —
+        // servi depuis la fiche 3.21.
+        if let Some(rank) = after_played(&state, &card.id, book)? {
+            state.effects.lasting.remove(rank);
+            let (id, printed, owner) = (card.id.clone(), card.card.clone(), card.owner);
+            let mut card = card.clone();
+            card.face_up = false;
+            state.seats[owner as usize].zones.deck.push(card);
+            return Ok((
+                state,
+                Some(RevealedProgram {
+                    card: id,
+                    printed,
+                    to: "bottom",
+                }),
             ));
         }
         let owner = &mut state.seats[card.owner as usize];
@@ -979,6 +1021,36 @@ fn held_finished(
         ));
     }
     Ok((state, None))
+}
+
+/// `Held::afterPlayed()` : le rang de l'effet à durée que « Bottom-deck it after you play it » a écrit
+/// pour la carte ([`BottomDeckHandler::afterPlay`], fiche 3.21) — le nœud à SA place, dans la ligne de
+/// sa carte source, est la forme `after` du verbe `bottom_deck`. `None` quand aucun ne la nomme.
+fn after_played(state: &GameState, card: &str, book: &CardBook) -> Result<Option<usize>, NotPorted> {
+    for (rank, lasting) in state.effects.lasting.iter().enumerate() {
+        if !lasting.cards.iter().any(|one| one == card) {
+            continue;
+        }
+        let ast = book
+            .card_of(&lasting.source.card)
+            .ok_or_else(|| NotPorted::new(format!("la carte `{}`, absente du corpus suivi", lasting.source.card)))?;
+        // `foreach ($abilities->abilities($one->source->card)->lines as $line)` : seule la ligne de
+        // l'effet à durée est lue, son ability nulle ne donne aucun nœud.
+        for line in &ast.ast.lines {
+            if line.index != lasting.line {
+                continue;
+            }
+            let Some(ability) = line.ability.as_ref() else {
+                continue;
+            };
+            if let Some(Node::Instruction(instruction)) = paths::node(ability, &lasting.at)
+                && zone_verbs::after_play(instruction)
+            {
+                return Ok(Some(rank));
+            }
+        }
+    }
+    Ok(None)
 }
 
 /// `Held::remembered()` : les effets en attente, ceux de la même carte tenue recevant ce que l'effet qui finit a

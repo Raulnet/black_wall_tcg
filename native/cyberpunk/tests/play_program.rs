@@ -1,9 +1,9 @@
 //! Jouer un Program (cyberpunk E11/3.9) : la réponse `play_program` à la demande `main_phase`, servie par la route
 //! `answer`, contre le vecteur que le moteur PHP a rendu (`tests/turn/play-program-vector.json`, écrit par
 //! `tests/turn/play-program-vector.php`) — chaque refus (`422`, sa règle et son message, dans l'ordre de `PlayRules`),
-//! et chaque réponse que ce port ne sert pas (`501`, la fiche nommée par l'arbitre) : un Program accepté, dont le PHP
-//! met le texte en attente et ferme la demande (fiche 3.21 — proposition de la review 3.22), et un coût qu'un effet
-//! change (fiche 3.25), que le PHP l'accepte ou le refuse.
+//! chaque Program accepté comparé à l'octet (son texte pend et la demande se ferme — servi depuis la fiche 3.21,
+//! proposition de la review 3.22), et chaque réponse que ce port ne sert pas (`501`, la fiche nommée par l'arbitre) :
+//! un coût qu'un effet change (fiche 3.25), que le PHP l'accepte ou le refuse.
 
 use engine_core::{EngineRequest, GameEngine, GameRoute, Outcome, Refusal};
 use engine_cyberpunk::CyberpunkEngine;
@@ -44,7 +44,7 @@ fn not_ported_by_the_referee(payload: &Value, seat: i64, action: &str) -> String
 
 #[test]
 fn les_refus_sont_ceux_du_php_et_un_program_joue_attend_les_effets() {
-    let (mut refused, mut not_ported) = (0, 0);
+    let (mut refused, mut not_ported, mut served) = (0, 0, 0);
     for (name, case) in vector().as_object().unwrap() {
         let payload: Value = serde_json::from_str(case["state"].as_str().unwrap()).unwrap();
         for expected in case["answers"].as_array().unwrap() {
@@ -61,6 +61,15 @@ fn les_refus_sont_ceux_du_php_et_un_program_joue_attend_les_effets() {
                 not_ported += 1;
                 continue;
             }
+            if let Some(result) = expected["result"].as_str() {
+                // Un Program accepté, servi depuis la 3.21 : sa réponse est comparée à l'octet.
+                let Outcome::Answered(text) = outcome else {
+                    panic!("{name}, {action} : la réponse est servie : {outcome:?}")
+                };
+                assert_eq!(text.as_str(), result, "{name}, {action}");
+                served += 1;
+                continue;
+            }
             let refusal = &expected["refusal"];
             assert_eq!(
                 outcome,
@@ -74,14 +83,17 @@ fn les_refus_sont_ceux_du_php_et_un_program_joue_attend_les_effets() {
             refused += 1;
         }
     }
-    // Treize refus servis (ceux de la demande, l'arité, la main, le type, le coût) ; cinq réponses non portées.
-    assert_eq!((refused, not_ported), (13, 5));
+    // Treize refus servis (ceux de la demande, l'arité, la main, le type, le coût) ; trois Programs acceptés
+    // comparés à l'octet depuis la 3.21 (leur texte pend, la demande se ferme) ; deux réponses non portées,
+    // un coût qu'un effet change (3.25).
+    assert_eq!((refused, not_ported, served), (13, 2, 3));
 }
 
 #[test]
 fn le_php_met_le_texte_du_program_en_attente_et_ferme_la_demande() {
     // Ce que le PHP rend pour Synapse Burnout payé d'une Eddie : la carte n'est ni en main ni au trash, son texte est
-    // un effet en attente dont la source n'est dans aucune zone, la demande est fermée — la fiche 3.21.
+    // un effet en attente dont la source n'est dans aucune zone, la demande est fermée — servi depuis la fiche 3.21
+    // et comparé à l'octet dans le test ci-dessus.
     let vector = vector();
     let played = &vector["main"]["answers"][8];
     assert_eq!(played["action"], "play_program:s0-m34");

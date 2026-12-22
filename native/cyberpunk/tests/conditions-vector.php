@@ -703,7 +703,8 @@ $holds('refus-compare-this-power-fight-retenu', $retenu, $swordPower, '3.26');
 /*
  * Le pas `advance` de l'`otherwise` dont la précédente porte une condition — nulle partie ne le rencontre :
  * misty est la seule carte du corpus dont un `otherwise` suit une instruction conditionnée. Le PHP rend son
- * pas ; la condition est lue depuis la 3.20, le Rust s'arrête au verbe `trash` (fiches 3.21 à 3.24).
+ * pas ; la condition est lue depuis la 3.20, le verbe `trash` est servi depuis la 3.21 : le pas est comparé à
+ * l'octet.
  */
 $mistyOtherwise = $ctx($misty, 1, 'effects.4', [$binding('effects.0.target', [], [], 1)]);
 $advance('advance-otherwise-condition', $mistyOtherwise);

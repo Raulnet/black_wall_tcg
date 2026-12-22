@@ -198,6 +198,60 @@ impl<'a> Triggered<'a> {
         Ok(Some(after))
     }
 
+    /// `Triggered::played()` — [le texte d'un Program](fiche 3.21) : E8/2.17, 4.14, 4.14.2 — chaque ligne
+    /// `program_effect` que le moteur EXÉCUTE devient un effet en attente du siège qui l'a joué, sa source
+    /// la carte hors de toute zone (`seat` et `zone` nuls, face visible, sans Power — le Program est tenu
+    /// par ses effets, `Held`). `Pended::left` dit qu'une ligne est sautée. La file est réécrite
+    /// (`Effects::queued`) : les effets en attente remplacés, celui qui se résout gardé, la séquence rangée,
+    /// le résolveur inchangé.
+    pub fn played(&self, state: &GameState, card: &CardInstance, seat: i64) -> Result<Pended, NotPorted> {
+        let source = EffectSource {
+            id: card.id.clone(),
+            card: card.card.clone(),
+            owner: card.owner,
+            seat: None,
+            zone: None,
+            face_up: true,
+            power: None,
+        };
+        let ast = self
+            .book
+            .card_of(&card.card)
+            .ok_or_else(|| NotPorted::new(format!("la carte `{}`, absente du corpus suivi", card.card)))?;
+        let mut pending = state.effects.pending.clone();
+        let mut sequence = state.effects.sequence;
+        let mut left = false;
+        for line in &ast.ast.lines {
+            if line.genre != crate::cards::ast::LineGenre::ProgramEffect {
+                continue;
+            }
+            if !coverage::executed(&card.card, line.index)? {
+                left = true;
+                continue;
+            }
+            sequence += 1;
+            pending.push(EffectInstance {
+                id: sequence,
+                controller: seat,
+                source: source.clone(),
+                line: line.index,
+                trigger: None,
+                node: None,
+                bound: Vec::new(),
+            });
+        }
+        let count = pending.len() as i64 - state.effects.pending.len() as i64;
+        let mut after = state.clone();
+        after.effects.pending = pending;
+        after.effects.sequence = sequence;
+
+        Ok(Pended {
+            state: after,
+            count,
+            left,
+        })
+    }
+
     /// `Triggered::activated()` — E8/2.19, 10.20 : la ligne ACTIVÉE `$line` de `$cardId` comme un effet de `$seat`,
     /// rangée après la dernière (`effects.sequence`), sa source la carte où elle se tient maintenant avec sa Power —
     /// ce que 10.21 résout même si la source quitte cette zone. Jamais en attente : l'activation l'ouvre aussitôt

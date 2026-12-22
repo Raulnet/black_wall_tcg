@@ -31,20 +31,26 @@ pub fn activate(
     let effect = super::event::triggered::Triggered::new(book).activated(state, card_id, line, seat)?;
     let mut state = state.clone();
     state.effects.sequence = effect.id;
-    let (opened, _) = queue::open(&state, &effect, book)?;
+    // L'activation n'a pas le hasard de l'arbitre threadé : `Resolving::$chance` nul, comme le PHP.
+    let (opened, _) = queue::open(&state, &effect, book, None)?;
 
     Ok(opened)
 }
 
 /// `EffectEngine::next()` : le pas des effets, `None` quand aucun ne s'applique — la phase suit alors.
-pub fn next(state: &GameState, book: Option<&CardBook>) -> Result<Option<StepTaken>, NotPorted> {
+/// Le hasard de l'arbitre est threadé jusqu'à l'exécuteur et à la file (`Resolving::$chance` du PHP).
+pub fn next(
+    state: &GameState,
+    book: Option<&CardBook>,
+    chance: Option<&crate::chance::Chance>,
+) -> Result<Option<StepTaken>, NotPorted> {
     if state.effects.resolving.is_some() {
         let book =
             book.ok_or_else(|| NotPorted::new("la résolution d'un effet lit le CardAst de sa source".to_owned()))?;
-        return executor::next(state.clone(), book).map(Some);
+        return executor::next(state.clone(), book, chance).map(Some);
     }
     if !state.effects.pending.is_empty() {
-        return queue::next(state, book);
+        return queue::next(state, book, chance);
     }
     if state.phase != Some(Phase::Main) || state.active_seat.is_none() {
         return Ok(None);

@@ -43,7 +43,9 @@ pub fn consequence(
                 .find(|effect| effect.id == id)
                 .cloned()
                 .ok_or_else(|| NotPorted::new(format!("« {designation} » names no pending effect (10.12).")))?;
-            let (opened, _) = queue::open(&state, &effect, book)?;
+            // La réponse à une demande d'effet n'a pas le hasard de l'arbitre threadé (`Resolving::$chance`
+            // nul, comme le PHP).
+            let (opened, _) = queue::open(&state, &effect, book, None)?;
             Ok(opened)
         }
         ActionKind::ApplyReplacement => Err(NotPorted::new("la réponse `apply_replacement` (fiche 3.26)".to_owned())),

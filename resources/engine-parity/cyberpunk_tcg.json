@@ -10,8 +10,8 @@
     "requests": {
         "advance": {
             "occurrences": 25636,
-            "compared": 23054,
-            "notMigrated": 2582,
+            "compared": 24015,
+            "notMigrated": 1621,
             "gaps": 0
         },
         "legal-actions": {
@@ -22,8 +22,8 @@
         },
         "answer": {
             "occurrences": 12320,
-            "compared": 11614,
-            "notMigrated": 706,
+            "compared": 11915,
+            "notMigrated": 405,
             "gaps": 0
         },
         "play": {
@@ -34,9 +34,9 @@
         }
     },
     "states": {
-        "migrated": 54,
-        "partial": 14,
-        "not_migrated": 37
+        "migrated": 62,
+        "partial": 15,
+        "not_migrated": 28
     },
     "lines": {
         "setup_step": [
@@ -248,16 +248,16 @@
                 "line": "resolve_instruction",
                 "state": "partial",
                 "occurrences": 3361,
-                "compared": 1388,
-                "notMigrated": 1973,
+                "compared": 2324,
+                "notMigrated": 1037,
                 "gaps": 0
             },
             {
                 "line": "finish_effect",
                 "state": "partial",
                 "occurrences": 2157,
-                "compared": 2120,
-                "notMigrated": 37,
+                "compared": 2145,
+                "notMigrated": 12,
                 "gaps": 0
             },
             {
@@ -304,10 +304,10 @@
             },
             {
                 "line": "bottom_deck",
-                "state": "not_migrated",
+                "state": "migrated",
                 "occurrences": 156,
-                "compared": 0,
-                "notMigrated": 156,
+                "compared": 156,
+                "notMigrated": 0,
                 "gaps": 0
             },
             {
@@ -352,18 +352,18 @@
             },
             {
                 "line": "discard",
-                "state": "not_migrated",
+                "state": "migrated",
                 "occurrences": 46,
-                "compared": 0,
-                "notMigrated": 46,
+                "compared": 46,
+                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "draw",
-                "state": "not_migrated",
+                "state": "migrated",
                 "occurrences": 442,
-                "compared": 0,
-                "notMigrated": 442,
+                "compared": 442,
+                "notMigrated": 0,
                 "gaps": 0
             },
             {
@@ -416,10 +416,10 @@
             },
             {
                 "line": "look_at",
-                "state": "not_migrated",
+                "state": "migrated",
                 "occurrences": 11,
-                "compared": 0,
-                "notMigrated": 11,
+                "compared": 11,
+                "notMigrated": 0,
                 "gaps": 0
             },
             {
@@ -450,8 +450,8 @@
                 "line": "play",
                 "state": "partial",
                 "occurrences": 164,
-                "compared": 138,
-                "notMigrated": 26,
+                "compared": 163,
+                "notMigrated": 1,
                 "gaps": 0
             },
             {
@@ -472,26 +472,26 @@
             },
             {
                 "line": "return",
-                "state": "not_migrated",
+                "state": "migrated",
                 "occurrences": 1,
-                "compared": 0,
-                "notMigrated": 1,
+                "compared": 1,
+                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "reveal",
-                "state": "not_migrated",
+                "state": "migrated",
                 "occurrences": 79,
-                "compared": 0,
-                "notMigrated": 79,
+                "compared": 79,
+                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "search",
-                "state": "not_migrated",
+                "state": "migrated",
                 "occurrences": 100,
-                "compared": 0,
-                "notMigrated": 100,
+                "compared": 100,
+                "notMigrated": 0,
                 "gaps": 0
             },
             {
@@ -536,10 +536,10 @@
             },
             {
                 "line": "trash",
-                "state": "not_migrated",
+                "state": "migrated",
                 "occurrences": 76,
-                "compared": 0,
-                "notMigrated": 76,
+                "compared": 76,
+                "notMigrated": 0,
                 "gaps": 0
             },
             {
@@ -724,10 +724,10 @@
             },
             {
                 "line": "play_program",
-                "state": "not_migrated",
+                "state": "partial",
                 "occurrences": 333,
-                "compared": 0,
-                "notMigrated": 333,
+                "compared": 301,
+                "notMigrated": 32,
                 "gaps": 0
             },
             {

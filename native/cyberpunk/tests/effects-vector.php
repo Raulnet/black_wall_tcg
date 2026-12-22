@@ -16,7 +16,8 @@
  * « each player … may » ; `decline_effect` n'a ZERO occurrence comparée au harnais : c'est l'aveu nommé que ce
  * vecteur couvre), refus compris. Les cas que le socle ne porte pas encore épinglent ce que le PHP rend, et le
  * test Rust assert le « non porté » qui nomme la fiche (3.20 — dont l'instruction suivie d'un « instead » dont
- * la condition `control` se lit depuis la 3.19 mais se compte en 3.20 —, 3.21). Les treize genres d'effet sauté
+ * la condition `control` se lit depuis la 3.19 mais se compte en 3.20). Depuis la 3.21, `verb-draw` et
+ * `passed-instead-condition` y sont servis et comparés à l'octet. Les treize genres d'effet sauté
  * et `Reached::closed()` y sont aussi.
  * Aucun fichier de `Game/` n'est modifié.
  */
@@ -108,8 +109,8 @@ $passedDeclined = $resolving($main, $effect(1, $heist), 'effects.2', [
     ['at' => 'effects.2.modality', 'cards' => [], 'dice' => [], 'seats' => [], 'amount' => null, 'option' => 0],
 ]);
 // L'instruction suivie d'un « instead » dont la condition se lit (lucyna, « draw 2 instead ») : le PHP la
-// lit — un `control` que `Counting` compte, servi depuis la 3.20 —, le socle s'arrête au verbe `draw`
-// (fiches 3.21 à 3.24).
+// lit — un `control` que `Counting` compte, servi depuis la 3.20 —, et le verbe `draw` est servi depuis la 3.21 :
+// le pas est comparé à l'octet.
 $passedInstead = $resolving($main, $effect(1, $lucyna), 'effects.0');
 // La mémoire d'un Program (Held::remembered) : la ligne 0 de shattered-memories finit (next après sa
 // dernière instruction), ce qu'elle a lié (le discard à effects.0) est donné à la ligne 1 en attente de la

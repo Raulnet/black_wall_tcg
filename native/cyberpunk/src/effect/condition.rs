@@ -65,6 +65,10 @@ pub struct Resolving<'a> {
     pub next: &'a str,
     /// `Resolution::$done` — ce que l'effet a fait.
     pub done: &'a [Binding],
+    /// `Resolving::$chance` — le hasard que l'arbitre a composé UNE fois et threadé jusqu'ici, celui
+    /// qu'un gestionnaire mélange avec (11.15.1.3, E8/2.14 — fiche 3.21, le bas de deck) ; `None` pour
+    /// un moteur composé sans lui (l'activation, la réponse à une demande d'effet), comme le PHP.
+    pub chance: Option<&'a crate::chance::Chance>,
 }
 
 impl<'a> Resolving<'a> {

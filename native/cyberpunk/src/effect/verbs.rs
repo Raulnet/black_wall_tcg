@@ -12,7 +12,7 @@
 //! | une défaite rencontrant un remplacement, nouveau ou décidé | `Replaced::of()` puis `Replacements::pass()` (`DefeatHandler`) | 3.26 |
 //! | une power lue sous un lecteur persistant ou un combat retenu | `CurrentPower::of()` (`DefeatHandler`, `PowerHandler`) | 3.25, 3.26 |
 //! | un coût changé, une marque « your first … each turn » à écrire ou la dépense des effets « your next Program » du siège | `EffectEngine::costs()`, `Gestures::played()` puis `Gestures::next()` (`PlayACard::byEffect()` puis `enter()`) | 3.25 |
-//! | le texte d'un Program joué | `EffectEngine::program()` (`PlayACard::enter()`) | 3.21 (proposition de la review 3.22) |
+//! | le texte d'un Program joué | `EffectEngine::program()` (`PlayACard::enter()`) | servi depuis la 3.21 ([`program::held_path`], proposition de la review 3.22) |
 //!
 //! Le recensement des cartes qui imprimeraient ces lectures est tenu égal à l'export suivi par les tests
 //! de ce module, sur le patron de `turn/heard.rs`.
@@ -73,7 +73,7 @@ pub fn resolve(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, N
 }
 
 /// La zone de cartes d'un siège, mutable — les neuf zones de `Zones`, dans l'ordre de `ZoneKind`.
-fn cards_of_mut(seat: &mut SeatState, zone: ZoneKind) -> &mut Vec<CardInstance> {
+pub(crate) fn cards_of_mut(seat: &mut SeatState, zone: ZoneKind) -> &mut Vec<CardInstance> {
     match zone {
         ZoneKind::Hand => &mut seat.zones.hand,
         ZoneKind::Deck => &mut seat.zones.deck,
@@ -87,7 +87,7 @@ fn cards_of_mut(seat: &mut SeatState, zone: ZoneKind) -> &mut Vec<CardInstance> 
 }
 
 /// Une liaison à cette place, sans dés ni montant.
-fn binding(at: &str, cards: Vec<String>) -> Binding {
+pub(crate) fn binding(at: &str, cards: Vec<String>) -> Binding {
     Binding {
         at: at.to_owned(),
         cards,
@@ -832,12 +832,12 @@ fn enter(
             )));
         }
         // `EffectEngine::program()` : chaque ligne `program_effect` exécutée devient un effet en attente,
-        // la carte tenue par eux — ce que ce port ne sert pas (fiche 3.21, proposition de la review 3.22).
-        if program::pended(book, &revealed.card)? > 0 {
-            return Err(NotPorted::new(format!(
-                "le texte en attente de `{}` joué par un effet (`EffectEngine::program()`, fiche 3.21)",
-                revealed.card
-            )));
+        // la carte tenue par eux (4.14.2) — servi depuis la fiche 3.21 (proposition de la review 3.22),
+        // le même chemin que la main ([`program::held_path`]).
+        let mut paid_state = state.clone();
+        paid_state.seats[seat as usize] = owner;
+        if let Some(played) = program::held_path(&paid_state, seat, &revealed, printed, &paid, book)? {
+            return Ok(played);
         }
         // Aucune ligne ne pend : les 34 Programs du corpus en exécutent tous au moins une (coverage.json) —
         // branche atteinte par aucune occurrence du harnais ni aucun cas de vecteur, non servie.

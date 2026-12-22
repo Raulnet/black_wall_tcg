@@ -131,7 +131,7 @@ pub enum Revealed {
         choice: ChoiceRevealed,
     },
     /// `['effect' => id, 'at' => place, 'verb' => verbe, 'done' => bool, …]` : une instruction résolue par
-    /// le gestionnaire de son verbe — `resolve_instruction` (10.2.1, 10.10, fiche 3.22). `done` dit si
+    /// le gestionnaire de son verbe — `resolve_instruction` (10.2.1, 10.10, fiches 3.21 et 3.22). `done` dit si
     /// l'instruction a lié quel que chose à sa place (10.6.1) ; le corps porte ce que le gestionnaire a
     /// montré en plus, dans l'ordre des clefs du tableau PHP.
     InstructionResolved {
@@ -183,7 +183,8 @@ pub enum ChoiceRevealed {
 }
 
 /// Le corps du `revealed` d'une instruction résolue — ce que le gestionnaire du verbe a montré outre
-/// `effect`, `at`, `verb` et `done`, chaque variante dans l'ordre des clefs du tableau PHP (fiche 3.22).
+/// `effect`, `at`, `verb` et `done`, chaque variante dans l'ordre des clefs du tableau PHP (fiches 3.21
+/// et 3.22).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum InstructionBody {
     /// Rien de plus : le verbe `equip`, un don sans carte ni montant (`PowerGift::given` sur rien).
@@ -220,6 +221,34 @@ pub enum InstructionBody {
     /// Le `give` de « Give a friendly Unit these effects » : `['passed' => 'instead']` quand le choix qui
     /// suit l'instruction tient (`Executor::given()`).
     GivenEffects { passed: Option<&'static str> },
+    /// `['moved' => [{card, from, to, seat}]]` : les verbes qui déplacent (`discard`, `trash`,
+    /// `bottom_deck`, `return` — fiche 3.21), chaque carte déplacée avec la zone quittée, celle
+    /// atteinte (`removed` pour une Legend retirée du jeu) et son propriétaire. La clef est écrite
+    /// même quand la liste est vide, comme le tableau du PHP.
+    Moved { moved: Vec<InstructionMoved> },
+    /// `['moved' => […], 'afterPlayed' => […]]` : « Bottom-deck it after you play it »
+    /// (`BottomDeckHandler::after`, fiche 3.21) — les cartes déplacées maintenant, et les Programs
+    /// tenus nommés pour plus tard (`afterPlayed`, écrit seulement quand il y en a).
+    MovedAfterPlayed {
+        moved: Vec<InstructionMoved>,
+        after_played: Vec<String>,
+    },
+    /// `['equipped' => {card, from, to}]` : le verbe `move` (`MoveHandler`, fiche 3.21) — le Gear
+    /// déplacé, la source dont il était équipé, l'Unit à qui il l'est maintenant.
+    Equipped { card: String, from: String, to: String },
+    /// `['shown' => {cards, seats}]` : les verbes qui ne déplacent rien (`search`, `look_at`,
+    /// `reveal` — `Shown::resolve`, fiche 3.21), les cartes montrées et les sièges qui les voient.
+    Shown { cards: Vec<String>, seats: Vec<i64> },
+}
+
+/// Une carte déplacée par un verbe de zone : `{card, from, to, seat}` — `Moves::move()` rend
+/// `[card, from, to, seat]` par carte, what the view of the step serves as `moved`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InstructionMoved {
+    pub card: String,
+    pub from: String,
+    pub to: String,
+    pub seat: i64,
 }
 
 /// Une pièce vaincue par le verbe `defeat` : `{card, zone, gears, seat}`.
@@ -454,6 +483,12 @@ impl Serialize for Revealed {
                     InstructionBody::NextProgram { .. } => 1,
                     InstructionBody::Called { .. } => 1,
                     InstructionBody::GivenEffects { passed } => usize::from(passed.is_some()),
+                    InstructionBody::Moved { .. } => 1,
+                    InstructionBody::MovedAfterPlayed { after_played, .. } => {
+                        1 + usize::from(!after_played.is_empty())
+                    }
+                    InstructionBody::Equipped { .. } => 1,
+                    InstructionBody::Shown { .. } => 1,
                 };
                 let mut map = serializer.serialize_map(Some(4 + extra))?;
                 map.serialize_entry("effect", effect)?;
@@ -513,6 +548,23 @@ impl Serialize for Revealed {
                         if let Some(passed) = passed {
                             map.serialize_entry("passed", passed)?;
                         }
+                    }
+                    InstructionBody::Moved { moved } => {
+                        map.serialize_entry("moved", moved)?;
+                    }
+                    InstructionBody::MovedAfterPlayed { moved, after_played } => {
+                        // Les clefs dans l'ordre du tableau PHP : `moved` puis `afterPlayed`, cette
+                        // dernière seulement quand le PHP l'écrit (non vide).
+                        map.serialize_entry("moved", moved)?;
+                        if !after_played.is_empty() {
+                            map.serialize_entry("afterPlayed", after_played)?;
+                        }
+                    }
+                    InstructionBody::Equipped { card, from, to } => {
+                        map.serialize_entry("equipped", &EquippedBody { card, from, to })?;
+                    }
+                    InstructionBody::Shown { cards, seats } => {
+                        map.serialize_entry("shown", &ShownBody { cards, seats })?;
                     }
                 }
                 map.end()
@@ -613,6 +665,50 @@ impl Serialize for InstructionDefeated {
         map.serialize_entry("zone", self.zone)?;
         map.serialize_entry("gears", &self.gears)?;
         map.serialize_entry("seat", &self.seat)?;
+        map.end()
+    }
+}
+
+impl Serialize for InstructionMoved {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        // Les clefs dans l'ordre du tableau PHP : `card`, `from`, `to`, `seat`.
+        let mut map = serializer.serialize_map(Some(4))?;
+        map.serialize_entry("card", &self.card)?;
+        map.serialize_entry("from", &self.from)?;
+        map.serialize_entry("to", &self.to)?;
+        map.serialize_entry("seat", &self.seat)?;
+        map.end()
+    }
+}
+
+/// `revealed.equipped` du verbe `move` : `['card' => string, 'from' => string, 'to' => string]`.
+struct EquippedBody<'a> {
+    card: &'a str,
+    from: &'a str,
+    to: &'a str,
+}
+
+impl Serialize for EquippedBody<'_> {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let mut map = serializer.serialize_map(Some(3))?;
+        map.serialize_entry("card", self.card)?;
+        map.serialize_entry("from", self.from)?;
+        map.serialize_entry("to", self.to)?;
+        map.end()
+    }
+}
+
+/// `revealed.shown` des verbes qui ne déplacent rien : `['cards' => […], 'seats' => […]]`.
+struct ShownBody<'a> {
+    cards: &'a Vec<String>,
+    seats: &'a Vec<i64>,
+}
+
+impl Serialize for ShownBody<'_> {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let mut map = serializer.serialize_map(Some(2))?;
+        map.serialize_entry("cards", self.cards)?;
+        map.serialize_entry("seats", self.seats)?;
         map.end()
     }
 }

@@ -6,9 +6,10 @@
 //! nommé que ce vecteur couvre —, les refus du PHP avec leur règle et leur raison, la mémoire d'un Program
 //! (`Held::remembered`), les treize genres d'effet sauté et `Reached::closed()`.
 //!
-//! Les cas que le socle ne porte pas encore y épinglent ce que le PHP rend : le test assert le « non porté » qui
-//! nomme la fiche qui les portera (verbes 3.21 à 3.24 — dont le `draw` de lucyna, dont la condition `control`
-//! est comptée depuis la 3.20), et leur compte. Les conditions sont lues depuis la 3.19 et les cibles demandées
+//! Les cas que le socle ne portait pas y épinglaient ce que le PHP rend : le test assertait le « non porté » qui
+//! nommait la fiche qui les porterait (verbes 3.21 à 3.24 — dont le `draw` de lucyna, dont la condition
+//! `control` est comptée depuis la 3.20). Depuis la 3.21, `verb-draw` et `passed-instead-condition` sont servis
+//! et comparés à l'octet. Les conditions sont lues depuis la 3.19 et les cibles demandées
 //! depuis la 3.20 : `open-effect-head-condition` (l'événement de ce tour de delamain-cab) et `ask-choice-targets`
 //! (le `choose_targets` servi) y sont servis et comparés à l'octet.
 
@@ -28,7 +29,9 @@ fn referee(state: &engine_cyberpunk::state::GameState) -> Referee {
 }
 
 /// Les cas que le socle ne porte pas encore, et la fiche qui les portera — le « non porté » doit la nommer.
-const NOT_SERVED: &[(&str, &str)] = &[("verb-draw", "3.21"), ("passed-instead-condition", "3.21")];
+/// Vides depuis la 3.21 : `verb-draw` et `passed-instead-condition`, que le socle épinglait « non porté
+/// 3.21 », sont servis et comparés à l'octet.
+const NOT_SERVED: &[(&str, &str)] = &[];
 
 #[test]
 fn les_pas_du_socle_sont_ceux_du_php() {
@@ -64,12 +67,13 @@ fn les_pas_du_socle_sont_ceux_du_php() {
             Err(other) => panic!("{name} : {other}"),
         }
     }
-    // Vingt-deux cas écrits à la main : vingt pas servis comparés à l'octet — dont `open-effect-head-condition`,
+    // Vingt-deux cas écrits à la main, tous servis comparés à l'octet — dont `open-effect-head-condition`,
     // la condition de tête lue depuis la 3.19, `ask-choice-targets`, les pas des choix servis depuis la
     // 3.20, `advance-ask-choice-card-type` (le « choose a card type » que le harnais ne rencontre jamais) et
     // `advance-ask-choice-each-player-no-candidate` (l'offre nulle d'un siège d'un « each player », zéro
-    // occurrence au harnais — les deux aveux nommés que ces cas couvrent) —, deux non_portés nommés.
-    assert_eq!((served, not_served), (20, 2));
+    // occurrence au harnais — les deux aveux nommés que ces cas couvrent) —, et depuis la 3.21 `verb-draw`
+    // et `passed-instead-condition`, que le socle épinglait « non porté 3.21 ».
+    assert_eq!((served, not_served), (22, 0));
     assert_eq!(cases.len(), 22);
 }
 

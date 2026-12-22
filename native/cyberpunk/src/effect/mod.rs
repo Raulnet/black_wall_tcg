@@ -29,5 +29,6 @@ pub mod step;
 pub mod target_rules;
 pub mod targets;
 pub mod verbs;
+pub mod zone_verbs;
 
 pub use step::EffectStep;

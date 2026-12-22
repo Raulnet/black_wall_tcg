@@ -135,9 +135,15 @@ fn les_refus_qui_ne_lisent_pas_l_offre_entiere_sont_ceux_du_php() {
 fn ce_que_la_main_phase_ne_port_pas_encore_est_nomme() {
     let state = main_phase();
 
-    // `play_program:s0-m34` est jugé depuis la fiche 3.9 (Synapse Burnout, payable) : accepté, son texte attend les
-    // effets (fiche 3.18).
-    assert!(not_migrated(&answer(&state, 0, "play_program:s0-m34")));
+    // `play_program:s0-m34` est jugé depuis la fiche 3.9 (Synapse Burnout, payable) : accepté, son texte pend et la
+    // demande se ferme — servi depuis la fiche 3.21, comparé à l'octet par le vecteur de la 3.9
+    // (`tests/play_program.rs`) ; ici, la réponse est servie et la carte tenue par ses effets.
+    let played = result(answer(&state, 0, "play_program:s0-m34"));
+    assert_eq!(played["state"]["payload"]["request"], Value::Null);
+    let pending = played["state"]["payload"]["effects"]["pending"].as_array().unwrap();
+    assert!(!pending.is_empty(), "le texte du Program pend");
+    assert_eq!(pending[0]["source"]["id"], "s0-m34");
+    assert_eq!(pending[0]["source"]["zone"], Value::Null);
     // `activate` est jugée depuis la fiche 3.28 : la carte du terrain est face cachée (venue de la main), le refus
     // 8.14 est servi — le même que le cas `refused-not-friendly` du vecteur de la fiche, rendu par le PHP.
     assert_eq!(

@@ -61,8 +61,13 @@ pub fn resolved_by(effects: &Effects, seat: Option<i64>) -> Effects {
 }
 
 /// `EffectQueue::next()` : le pas de la file — `None` quand rien n'est en attente. Deux effets du siège servi ou
-/// plus demandent `order_effects` ; un seul s'ouvre.
-pub fn next(state: &GameState, book: Option<&CardBook>) -> Result<Option<StepTaken>, NotPorted> {
+/// plus demandent `order_effects` ; un seul s'ouvre. Le hasard de l'arbitre est threadé jusqu'à
+/// l'ouverture (`Resolving::$chance` du PHP).
+pub fn next(
+    state: &GameState,
+    book: Option<&CardBook>,
+    chance: Option<&crate::chance::Chance>,
+) -> Result<Option<StepTaken>, NotPorted> {
     let pending = &state.effects.pending;
     if pending.is_empty() {
         return Ok(None);
@@ -88,7 +93,7 @@ pub fn next(state: &GameState, book: Option<&CardBook>) -> Result<Option<StepTak
     }
     let book = book
         .ok_or_else(|| NotPorted::new("l'ouverture d'un effet en attente lit le CardAst de sa source".to_owned()))?;
-    let (opened, revealed) = open(state, own[0], book)?;
+    let (opened, revealed) = open(state, own[0], book, chance)?;
     Ok(Some(StepTaken {
         step: ImposedStep::Effect(EffectStep::OpenEffect),
         seat: Some(seat),
@@ -101,7 +106,12 @@ pub fn next(state: &GameState, book: Option<&CardBook>) -> Result<Option<StepTak
 
 /// `EffectQueue::open()` : l'effet en attente se résout — hors de `effects.pending`, dans `effects.resolving` à sa
 /// première instruction, sa condition de tête lue maintenant. Rend l'état et ce que le pas montre.
-pub fn open(state: &GameState, effect: &EffectInstance, book: &CardBook) -> Result<(GameState, Revealed), NotPorted> {
+pub fn open(
+    state: &GameState,
+    effect: &EffectInstance,
+    book: &CardBook,
+    chance: Option<&crate::chance::Chance>,
+) -> Result<(GameState, Revealed), NotPorted> {
     let pending: Vec<EffectInstance> = state
         .effects
         .pending
@@ -144,6 +154,7 @@ pub fn open(state: &GameState, effect: &EffectInstance, book: &CardBook) -> Resu
                 line_bearer: line.bearer.is_some(),
                 next: &first,
                 done: &[],
+                chance,
             };
             condition::holds(&context, node)?
         };

@@ -31,7 +31,7 @@ use std::fmt;
 pub use answer::Answer;
 pub use step_taken::{
     ChoiceRevealed, EndedEffect, FightDefeated, FiredTrigger, ImposedStep, InstructionBody, InstructionDefeated,
-    LapsedTrigger, Powers, PreventedDie, Revealed, RevealedProgram, StepTaken, StolenDie,
+    InstructionMoved, LapsedTrigger, Powers, PreventedDie, Revealed, RevealedProgram, StepTaken, StolenDie,
 };
 
 use crate::chance::{Chance, ChanceError};
@@ -105,7 +105,7 @@ impl Referee {
         }
         let step = match setup::next(state, &self.chance)? {
             Some(step) => Some(step),
-            None => turn::next(state)?,
+            None => turn::next(state, Some(&self.chance))?,
         };
 
         Ok(step.map(|step| StepTaken {
