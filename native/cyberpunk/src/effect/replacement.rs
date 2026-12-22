@@ -464,8 +464,14 @@ impl Pass {
 /// `Replacements::pass()` — les actions d'un geste, avant qu'aucune n'ait lieu : les remplacements de chacune
 /// marqués (ceux d'une sorte à la fois, les autres une fois refusés — 10.29), `open` le premier encore à offrir,
 /// ceux qui ont lieu (aucun rencontré, ou tous refusés) et ceux remplacés (10.25 : ils n'ont pas lieu du tout).
+/// Une marque dont la carte est partie depuis n'est pas appliquée : son remplacement est impossible (10.27, E8/2.23.13).
 pub fn pass(state: &GameState, actions: &[Action], book: &CardBook) -> Result<Pass, NotPorted> {
     let mut marks = state.effects.replaced.clone();
+    for mark in &mut marks {
+        if mark.applied.is_none() && area(state, &mark.card).is_none() {
+            mark.applied = Some(false);
+        }
+    }
     let mut happen = Vec::new();
     let mut replaced = Vec::new();
     for action in actions {
@@ -509,36 +515,50 @@ pub fn pass(state: &GameState, actions: &[Action], book: &CardBook) -> Result<Pa
     })
 }
 
-/// `Replacements::cleared()` — les marques de ces actions effacées : faites ou remplacées, elles n'attendent plus.
+/// `Replacements::cleared()` — les marques de ces actions effacées : faites ou remplacées, elles n'attendent plus —
+/// et celles que [`gone`] dit sans objet (E8/2.23.13).
 pub fn cleared(state: &GameState, actions: &[Action]) -> GameState {
-    let mut state = state.clone();
-    state
+    let mut cleared = state.clone();
+    cleared
         .effects
         .replaced
-        .retain(|mark| !actions.iter().any(|action| action.names(mark)));
-    state
+        .retain(|mark| !gone(state, mark) && !actions.iter().any(|action| action.names(mark)));
+    cleared
 }
 
 /// `Replacements::located()` — la pièce, son siège et son aire, dans une aire où un remplacement est actif.
 fn located<'a>(state: &'a GameState, id: &str) -> Result<(i64, ZoneKind, &'a CardInstance), NotPorted> {
-    for seat in &state.seats {
-        for zone in [ZoneKind::Field, ZoneKind::Legends] {
-            let area = match zone {
-                ZoneKind::Field => &seat.zones.field,
-                ZoneKind::Legends => &seat.zones.legends,
-                _ => unreachable!("seules ces deux aires sont lues"),
-            };
-            if let Some(card) = area.iter().find(|card| card.id == id) {
-                return Ok((seat.seat, zone, card));
-            }
-        }
-    }
-    // Le PHP lève ici, sur de vraies cartes (fiche 4.2) : Jackie Welles: Mama's Favorite vaincue à la place d'une Unit,
-    // ses remplacements des autres défaites d'Adam Smasher: Metal Over Meat encore en attente.
-    Err(NotPorted::raised(
-        "LogicException",
-        format!("{id} is in no area where a replacement is active."),
-    ))
+    area(state, id).ok_or_else(|| {
+        NotPorted::raised(
+            "LogicException",
+            format!("{id} is in no area where a replacement is active."),
+        )
+    })
+}
+
+/// `Replacements::area()`.
+fn area<'a>(state: &'a GameState, id: &str) -> Option<(i64, ZoneKind, &'a CardInstance)> {
+    state.seats.iter().find_map(|seat| {
+        [
+            (ZoneKind::Field, &seat.zones.field),
+            (ZoneKind::Legends, &seat.zones.legends),
+        ]
+        .into_iter()
+        .find_map(|(zone, cards)| {
+            cards
+                .iter()
+                .find(|card| card.id == id)
+                .map(|card| (seat.seat, zone, card))
+        })
+    })
+}
+
+/// `Replacements::gone()` — une marque non appliquée dont la carte et les pièces ont toutes quitté le jeu.
+fn gone(state: &GameState, mark: &ReplacedMark) -> bool {
+    mark.applied != Some(true)
+        && !mark.cards.is_empty()
+        && area(state, &mark.card).is_none()
+        && mark.cards.iter().all(|id| area(state, id).is_none())
 }
 
 /// `Replacements::open()` — le remplacement `mark` s'ouvre comme l'effet qui se résout, à sa première instruction,

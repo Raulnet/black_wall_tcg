@@ -314,22 +314,6 @@ fn jouer_une_partie_la_rend_de_l_origine_a_la_fin() {
 }
 
 #[test]
-fn une_partie_sur_laquelle_le_php_leve_est_un_500_et_le_service_continue() {
-    let case = whole_games()["raises"][0].clone();
-    let mut body = play();
-    body["decks"] = case["decks"].clone();
-    body["seed"] = case["seed"].clone();
-    assert_eq!(
-        post("play", &request(body)),
-        (
-            500,
-            r#"{"contract":"1.0","error":{"code":"engine_failure","message":"le moteur a échoué en traitant la route play (voir le journal du service)"}}"#.to_owned()
-        )
-    );
-    assert_eq!(post("play", &request(play())).0, 200);
-}
-
-#[test]
 fn une_liste_refusee_est_un_422_avec_sa_regle() {
     let mut body = play();
     body["decks"][1]["list"] = json!("# court\n// Legends\n1 Padre: Man of the Cross\n");

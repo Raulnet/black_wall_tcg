@@ -9,7 +9,6 @@ use engine_cyberpunk::cards::{Card, CardBook, TRACKED};
 use engine_cyberpunk::deck;
 use engine_cyberpunk::policy::CpuBehaviour;
 use engine_cyberpunk::setup;
-use engine_cyberpunk::state::CURRENT;
 use engine_cyberpunk::whole_game::{self, Interrupted, MAX_TURNS};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -137,29 +136,4 @@ fn une_partie_sans_fin_dans_sa_borne_est_un_defaut_nomme() {
     let game = whole_game::play(origin.clone(), BASELINE, false, "", MAX_TURNS).unwrap();
     assert!(whole_game::play(origin.clone(), BASELINE, false, "", game.end.turn).is_ok());
     assert!(whole_game::play(origin, BASELINE, false, "", game.end.turn - 1).is_err());
-}
-
-#[test]
-fn une_partie_sur_laquelle_le_php_leve_est_un_defaut_au_meme_message() {
-    let book = book(&json!({}));
-    let vector = vector();
-    let raises = vector["raises"].as_array().unwrap();
-    assert_eq!(raises.len(), 1);
-    for case in raises {
-        let read = |seat: usize| deck::read(case["decks"][seat]["list"].as_str().unwrap(), &book).unwrap();
-        let origin = setup::origin(&read(0), &read(1), case["seed"].as_i64().unwrap());
-        let message = case["message"].as_str().unwrap().to_owned();
-        assert_eq!(
-            whole_game::play(origin, BASELINE, false, "", MAX_TURNS).unwrap_err(),
-            Interrupted::Defect(message.clone())
-        );
-
-        // Le même état envoyé à `advance` vient de l'appelant : `400`, le message du PHP (fiche 4.1).
-        let body = json!({ "state": { "version": CURRENT, "payload": case["state"] }, "declared": null });
-        let outcome = CyberpunkEngine.handle(&EngineRequest {
-            route: GameRoute::Advance,
-            body: body.as_object().unwrap().clone(),
-        });
-        assert_eq!(outcome, Outcome::BadRequest { message });
-    }
 }

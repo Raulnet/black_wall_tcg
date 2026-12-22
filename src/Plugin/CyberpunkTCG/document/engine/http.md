@@ -191,8 +191,7 @@ servi), ou `{"offer": null}` quand aucune demande n'est ouverte.
 
 **`422 refusal`** — une liste refusée par `GameDeckReader` : `code` `deck_refused`, `rule` la première règle de
 `DeckRefused::rules()` ou `null` quand la faute n'en a pas (une ligne illisible, un nom inconnu), `message` celui de
-`DeckRefused`. Une partie qui ne finit pas dans sa borne (`GameMeasure::MAX_TURNS`), ou sur laquelle le moteur PHP lève
-([un cas réel](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/4.2-la-partie-entiere-jouee-en-rust.md#ecart)), est
+`DeckRefused`. Une partie qui ne finit pas dans sa borne (`GameMeasure::MAX_TURNS`), ou sur laquelle le moteur PHP lèverait, est
 un défaut du moteur : ici `500 engine_failure`, le message au journal du service.
 
 <a id="exemples"></a>

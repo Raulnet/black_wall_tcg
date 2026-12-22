@@ -186,6 +186,49 @@ final class ReplacementsTest extends TestCase
         self::assertContains('s1-j', self::ids($settled->state, 1, ZoneKind::Legends));
     }
 
+    /**
+     * 10.27 (E8/2.23.13): « Defeat all other Units » meets Jackie once per friendly Unit; defeated instead of the
+     * first, she is in no area any more — the others are defeated, nobody asked, and none of her marks remains.
+     */
+    #[DataProvider('jackieAreas')]
+    public function test_jackie_welles_gone_replaces_none_of_the_other_defeats(ZoneKind $area): void
+    {
+        [$referee, $settled] = self::smashed($area);
+        self::assertSame('optional_effect', $settled->state->request?->kind->value);
+
+        $after = $referee->settle($referee->answer($settled->state, 1, 'apply_effect')->state);
+        self::assertSame('main_phase', $after->state->request?->kind->value, 'nothing more asked');
+        self::assertSame(['s1-x'], self::ids($after->state, 1, ZoneKind::Field), 'the first replaced, the others not');
+        self::assertSame([], self::ids($after->state, 1, ZoneKind::Legends));
+        self::assertSame(['s1-j'], self::ids($after->state, 1, ZoneKind::Removed));
+        self::assertEqualsCanonicalizing(['s1-y', 's1-z'], self::ids($after->state, 1, ZoneKind::Trash));
+        self::assertSame(2, self::ready($after->state, 1), 'one €$ paid, once');
+        self::assertSame([], $after->state->effects->replaced);
+        self::assertNull($after->state->effects->suspended);
+    }
+
+    /** Declined for one Unit, she is still offered for the next (10.29.1: that same action only). */
+    #[DataProvider('jackieAreas')]
+    public function test_jackie_welles_declined_is_offered_for_the_next_defeat(ZoneKind $area): void
+    {
+        [$referee, $settled] = self::smashed($area);
+        $next = $referee->settle($referee->answer($settled->state, 1, 'decline_effect')->state);
+        self::assertSame('optional_effect', $next->state->request?->kind->value, 'offered again');
+
+        $after = $referee->settle($referee->answer($next->state, 1, 'apply_effect')->state);
+        $saved = ZoneKind::Field === $area ? [] : ['s1-y'];
+        self::assertSame($saved, self::ids($after->state, 1, ZoneKind::Field), 'on the field, her own defeat is next');
+        self::assertSame(['s1-j'], self::ids($after->state, 1, ZoneKind::Removed));
+        self::assertSame([], $after->state->effects->replaced);
+    }
+
+    /** @return iterable<string, array{ZoneKind}> */
+    public static function jackieAreas(): iterable
+    {
+        yield 'on the field' => [ZoneKind::Field];
+        yield 'in the Legends area' => [ZoneKind::Legends];
+    }
+
     /** 11.5.1.5, ADR 0528: Alt Cunningham discards a card of that Gig's value — the die does not move. */
     public function test_alt_cunningham_prevents_the_steal_and_the_die_stays(): void
     {
@@ -231,6 +274,42 @@ final class ReplacementsTest extends TestCase
         self::assertIsArray($stored);
 
         self::assertEquals($settled->state, GameStateVersion::read(GameStateVersion::CURRENT, $stored));
+    }
+
+    /**
+     * Adam Smasher, Metal Over Meat, played by seat 0 against `s1-x`, Jackie in `$area`, `s1-y`, `s1-z`, three Eddies.
+     *
+     * @return array{Referee, Settled}
+     */
+    private static function smashed(ZoneKind $area): array
+    {
+        $jackie = new CardInstance(
+            's1-j',
+            'jackie-welles-mama-s-favorite',
+            1,
+            true,
+            ZoneKind::Field === $area ? Readiness::Ready : null,
+        );
+        $units = [self::unit('s1-x', self::SMALL), self::unit('s1-y', self::BIG), self::unit('s1-z', self::SMALL)];
+        if (ZoneKind::Field === $area) {
+            array_splice($units, 1, 0, [$jackie]);
+        }
+        $state = self::state([], $units);
+        $eddies = static fn (int $seat, int $count): array => array_map(
+            static fn (int $i): CardInstance => self::eddie(sprintf('s%d-e%d', $seat, $i), $seat),
+            range(1, $count),
+        );
+        $zero = $state->seat(0)
+            ->withCards(ZoneKind::Hand, [new CardInstance('s0-h', 'adam-smasher-metal-over-meat', 0)])
+            ->withCards(ZoneKind::Eddies, $eddies(0, 9));
+        $one = $state->seat(1)
+            ->withCards(ZoneKind::Legends, ZoneKind::Legends === $area ? [$jackie] : [])
+            ->withCards(ZoneKind::Eddies, $eddies(1, 3));
+        $state = $state->withSeat($zero)->withSeat($one)
+            ->withRequest(new PendingRequest(0, RequestKind::MainPhase));
+        $referee = self::referee($state);
+
+        return [$referee, $referee->settle($referee->answer($state, 0, 'play_unit:s0-h')->state)];
     }
 
     /** `s1-x` fights and loses, Jackie Welles face up in seat 1's Legends area, `$eddies` ready Eddies there. */

@@ -11,11 +11,9 @@
  * - `decks` : des textes de liste lus par `GameDeckReader` — acceptés (le titre, les cartes par exemplaire) ou refusés
  *   (le message entier de `DeckRefused`, sa première règle). `renamed` renomme des cartes du corpus, pour la règle
  *   3.9.3 qu'aucun nom imprimé n'exerce aujourd'hui (l'esperluette) ;
- * - `games` : des parties rejouées avec leur trace ENTIÈRE, sur des graines hors des 81 mesurées ; le vecteur garde le
+ * - `games` : des parties rejouées avec leur trace ENTIÈRE, sur des graines hors des 81 mesurées, dont
+ *   deux où Jackie Welles: Mama's Favorite quitte le jeu devant Adam Smasher: Metal Over Meat (E8/2.23.13) ; le vecteur garde le
  *   SHA-256 du `result` attendu, dont la trace pèse plusieurs mégaoctets.
- * - `raises` : une partie sur laquelle le PHP LÈVE — Adam Smasher: Metal Over Meat vainc toutes les Units d'en face,
- *   Jackie Welles: Mama's Favorite est vaincue à la place de l'une d'elles, et le remplacement qu'elle offrait encore
- *   aux autres ne se retrouve dans aucune aire. Un défaut du moteur PHP, rapporté par la fiche 4.2 et reproduit tel quel.
  *
  * Aucun fichier de `Game/` n'est modifié.
  */
@@ -147,27 +145,21 @@ $deck('every-rule', "# all\n// Legends\n2 V: Streetkid\n1 Corpo Security\n// Uni
 
 // ─── Des parties entières, leur trace gardée ───────────────────────────────────────────────────────────────────────
 
-$raises = [];
 $games = [];
-foreach ([['ola_rrg_jackie', 'relic_smasher', 5610], ['gig_control', 'hanako_control', 1001], ['ideal_blue_mono', 'yyr', -7], ['relic_smasher', 'ola_rrg', PHP_INT_MAX]] as [$first, $second, $seed]) {
+foreach ([
+    ['gig_control', 'hanako_control', 1001],
+    ['ideal_blue_mono', 'yyr', -7],
+    ['relic_smasher', 'ola_rrg', PHP_INT_MAX],
+    ['ola_rrg_jackie', 'relic_smasher', 5610],
+    ['ola_rrg_jackie', 'relic_smasher', 6663],
+] as [$first, $second, $seed]) {
     $reader = new GameDeckReader($cards->corpus());
     $origin = GameOrigin::of($reader->read($list($first)), $reader->read($list($second)), $seed);
     $referee = Referee::for($origin, null, $cards, $cards->abilities());
     $replay = new ParityReplay($origin);
     $trace = [];
     while (null === $replay->state->result) {
-        try {
-            $step = $referee->advance($replay->state);
-        } catch (LogicException $raised) {
-            $raises[] = [
-                'decks' => [['name' => $first, 'list' => $list($first)], ['name' => $second, 'list' => $list($second)]],
-                'seed' => $seed,
-                'turn' => $replay->state->turn,
-                'message' => $raised->getMessage(),
-                'state' => $replay->state->toArray(),
-            ];
-            continue 2;
-        }
+        $step = $referee->advance($replay->state);
         if (null !== $step) {
             [$state, $fact, $moved] = [$step->state, null, '{"step":' . ParityBodies::json($step->toArray())];
         } else {
@@ -200,6 +192,6 @@ foreach ([['ola_rrg_jackie', 'relic_smasher', 5610], ['gig_control', 'hanako_con
 }
 
 echo json_encode(
-    ['decks' => $decks, 'games' => $games, 'raises' => $raises],
+    ['decks' => $decks, 'games' => $games],
     JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
 ), "\n";

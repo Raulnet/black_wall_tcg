@@ -122,11 +122,18 @@ final class Replacements
      * 10.28.1 and 10.28.2 let the affected player choose among several of the same kind
      * ([the order](ReplacementOrder.php#l-ordre), E8/2.23.4): FAQ A72, two Deadman Transmitters on one piece.
      *
+     * A mark whose card has left since is impossible, so not applied (10.27, E8/2.23.13): Jackie Welles, Mama's
+     * Favorite, defeated instead of one Unit, replaces no other defeat of « Defeat all other Units ».
+     *
      * @param list<Action> $actions
      */
     public function pass(GameState $state, array $actions): Pass
     {
-        $marks = $state->effects->replaced;
+        $marks = array_map(
+            static fn (ReplacedMark $mark): ReplacedMark => null === $mark->applied
+                && null === self::area($state, $mark->card) ? $mark->decided(false) : $mark,
+            $state->effects->replaced,
+        );
         $happen = [];
         $replaced = [];
         foreach ($actions as $action) {
@@ -155,7 +162,8 @@ final class Replacements
     }
 
     /**
-     * The marks of these actions cleared: done or replaced, they wait no more.
+     * The marks of these actions cleared: done or replaced, they wait no more — and those not applied whose card and
+     * whose pieces have all left, such as Jackie Welles' on her own defeat (E8/2.23.13): that action comes no more.
      *
      * @param list<Action> $actions
      */
@@ -163,7 +171,10 @@ final class Replacements
     {
         $kept = array_values(array_filter(
             $state->effects->replaced,
-            static function (ReplacedMark $mark) use ($actions): bool {
+            static function (ReplacedMark $mark) use ($state, $actions): bool {
+                if (self::gone($state, $mark)) {
+                    return false;
+                }
                 foreach ($actions as $action) {
                     if ($action->names($mark)) {
                         return false;
@@ -338,8 +349,29 @@ final class Replacements
         return false;
     }
 
+    private static function gone(GameState $state, ReplacedMark $mark): bool
+    {
+        if (true === $mark->applied || [] === $mark->cards) {
+            return false;
+        }
+        foreach ([$mark->card, ...$mark->cards] as $id) {
+            if (null !== self::area($state, $id)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     /** @return array{0: int, 1: ZoneKind, 2: CardInstance} */
     private static function located(GameState $state, string $id): array
+    {
+        return self::area($state, $id)
+            ?? throw new \LogicException(sprintf('%s is in no area where a replacement is active.', $id));
+    }
+
+    /** @return array{0: int, 1: ZoneKind, 2: CardInstance}|null */
+    private static function area(GameState $state, string $id): ?array
     {
         foreach ($state->seats as $seat) {
             foreach ([ZoneKind::Field, ZoneKind::Legends] as $zone) {
@@ -351,7 +383,7 @@ final class Replacements
             }
         }
 
-        throw new \LogicException(sprintf('%s is in no area where a replacement is active.', $id));
+        return null;
     }
 
     private function power(GameState $state, CardInstance $card): ?int
