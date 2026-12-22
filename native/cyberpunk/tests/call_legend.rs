@@ -2,8 +2,8 @@
 //! `answer`, contre le vecteur que le moteur PHP a rendu (`tests/turn/call-vector.json`, écrit par
 //! `tests/turn/call-vector.php`) — chaque refus (`422`, sa règle et son message, dans l'ordre de `CallRules`), chaque
 //! appel accepté (`200`, à l'octet) — le {Call} et la Legend dépensée entendue sont exécutés depuis la fiche 3.29 —,
-//! et chaque appel que le PHP accepte mais que ce port ne sert pas (`501`, la fiche nommée) : un appel qui pourrait
-//! être gratuit (3.25).
+//! et depuis la fiche 3.25 l'appel gratuit que Panam Palmer permet (`Gestures::callCost()` lu), comparé à l'octet :
+//! plus aucun appel n'est rendu `501` dans ce vecteur.
 
 use engine_core::{EngineRequest, GameEngine, GameRoute, Outcome, Refusal};
 use engine_cyberpunk::CyberpunkEngine;
@@ -88,10 +88,10 @@ fn les_refus_et_les_appels_sont_ceux_du_php() {
             refused += 1;
         }
     }
-    // Les refus de `CallRules` et ceux de la demande ; six appels servis — dont, depuis la fiche 3.29, le {Call}
-    // de la Legend appelée et la Legend dépensée qu'un Gear equipped entend, comparés à l'octet ; un non porté
-    // (3.25).
-    assert_eq!((accepted, refused, not_ported), (6, 17, 1));
+    // Les refus de `CallRules` et ceux de la demande ; sept appels servis — dont, depuis la fiche 3.29, le {Call}
+    // de la Legend appelée et la Legend dépensée qu'un Gear equipped entend, et depuis la fiche 3.25 l'appel
+    // gratuit de Panam Palmer (cas `panam`, payé de rien), comparés à l'octet ; plus aucun non porté.
+    assert_eq!((accepted, refused, not_ported), (7, 17, 0));
 }
 
 #[test]

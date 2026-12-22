@@ -9,20 +9,21 @@
 //! l'aveu nommé que ce vecteur couvre : le `steal` par un joueur (sans acteur), le `steal` dont l'acteur est
 //! le porteur d'un Gear, le `steal` entendu qui pend des lignes, le `steal` sans dé adverse, le `steal`
 //! rencontrant une marque de remplacement DÉCIDÉE (appliquée, refusée, ou ne nommant qu'un des deux dés —
-//! le corps à trois clefs `gigs` + `pending` + `replaced`), la forme « fewer » sans corps, le `steal` qui
-//! fait gagner en overtime et son jumeau hors overtime (1.11, 1.13), le `swap` des deux dés d'un même côté
-//! (FAQ A113), l'ajustement qui sortirait des faces, la direction « decrease » lue dans l'option de la
-//! liaison, la cible `ref` d'un Gig, le `reroll` entendu (min ou max) et sous hasard déclaré (valeur
+//! le corps à trois clefs `gigs` + `pending` + `replaced`), la forme « fewer » sans corps, le `steal` réduit
+//! par « steals 1 fewer Gig » et le `swap` entendu par meredith-stout (servis depuis la fiche 3.25), le
+//! `steal` qui fait gagner en overtime et son jumeau hors overtime (1.11, 1.13), le `swap` des deux dés d'un
+//! même côté (FAQ A113), l'ajustement qui sortirait des faces, la direction « decrease » lue dans l'option de
+//! la liaison, la cible `ref` d'un Gig, le `reroll` entendu (min ou max) et sous hasard déclaré (valeur
 //! valide), l'`add` vide, l'`add` d'une Legend (retirée du jeu) et d'une Unit avec ses Gears, le `sell`
 //! vide, et le verbe `pay` entier (payé, à découvert, entendu) — les 7 occurrences du harnais sont toutes
 //! refusées en amont par la garde de genre des remplacements (3.26).
 //!
 //! Les cas que ce port ne sert pas y épinglent ce que le PHP rend : le test assert le « non porté » qui
-//! nomme la fiche qui les portera — le `steal` d'un acteur que « steals 1 fewer Gig » réduit (lecture
-//! `StealsFewer`, 3.25), le `steal` rencontrant le remplacement d'Alt Cunningham, nouveau ou en attente
-//! (3.26), et le `swap` entendu par meredith-stout, dont la lecture de power est la garde 3.25. Les cas où
-//! le PHP lève (`RefusedDraw`, `UndeclaredDraw` d'un `reroll` déclaré) épinglent l'exception : le test
-//! assert le refus Rust de la même classe et du même message.
+//! nomme la fiche qui les portera — le `steal` rencontrant le remplacement d'Alt Cunningham, nouveau ou en
+//! attente (3.26). Depuis la fiche 3.25, le `steal` d'un acteur que « steals 1 fewer Gig » réduit (lecture
+//! `StealsFewer`) et le `swap` entendu par meredith-stout (lecture de power persistante) sont servis et
+//! comparés à l'octet. Les cas où le PHP lève (`RefusedDraw`, `UndeclaredDraw` d'un `reroll` déclaré)
+//! épinglent l'exception : le test assert le refus Rust de la même classe et du même message.
 
 use engine_cyberpunk::chance::{Chance, ChanceError};
 use engine_cyberpunk::referee::{Referee, Unserved};
@@ -52,10 +53,8 @@ fn referee(state: &GameState, declared: Option<&Map<String, Value>>) -> Referee 
 /// Les cas que ce port ne sert pas, et ce que le « non porté » doit nommer — la fiche qui portera la
 /// lecture.
 const NOT_SERVED: &[(&str, &str)] = &[
-    ("gig-steal-fewer-guard", "3.25"),
     ("gig-steal-replacement-met", "3.26"),
     ("gig-steal-replacement-waiting", "3.26"),
-    ("gig-swap-heard-guard", "3.25"),
 ];
 
 #[test]
@@ -114,15 +113,16 @@ fn les_verbes_des_gigs_et_des_eddies_sont_ceux_du_php() {
             }
         }
     }
-    // Vingt-neuf cas écrits à la main : vingt-trois pas servis comparés à l'octet — dont le `steal` par un
+    // Vingt-neuf cas écrits à la main : vingt-cinq pas servis comparés à l'octet — dont le `steal` par un
     // joueur, le `steal` du porteur d'un Gear et le `steal` entendu, le `steal` sans dé adverse, celui
     // rencontrant une marque décidée (appliquée, refusée, ou ne nommant qu'un des deux dés), la forme
-    // « fewer » sans corps, le `steal` qui gagne en overtime et son jumeau hors overtime, le `swap` des
-    // deux dés d'un même côté, l'ajustement hors des faces et sa direction lue dans l'option, la cible
-    // `ref` d'un Gig, le `reroll` entendu et sous hasard déclaré, l'`add` vide, d'une Legend et d'une Unit
-    // avec ses Gears, le `sell` vide, et le verbe `pay` entier —, quatre non portés nommant leur fiche
-    // (3.25 et 3.26), et deux refus qui sont les exceptions du PHP, même classe et même message
+    // « fewer » sans corps, le `steal` réduit par « steals 1 fewer Gig » et le `swap` entendu par
+    // meredith-stout (servis depuis la fiche 3.25), le `steal` qui gagne en overtime et son jumeau hors
+    // overtime, le `swap` des deux dés d'un même côté, l'ajustement hors des faces et sa direction lue dans
+    // l'option, la cible `ref` d'un Gig, le `reroll` entendu et sous hasard déclaré, l'`add` vide, d'une
+    // Legend et d'une Unit avec ses Gears, le `sell` vide, et le verbe `pay` entier —, deux non portés
+    // nommant leur fiche (3.26), et deux refus qui sont les exceptions du PHP, même classe et même message
     // (`RefusedDraw` et `UndeclaredDraw` d'un `reroll` déclaré).
-    assert_eq!((served, not_served, refused), (23, 4, 2));
+    assert_eq!((served, not_served, refused), (25, 2, 2));
     assert_eq!(cases.len(), 29);
 }

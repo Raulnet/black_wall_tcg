@@ -11,8 +11,9 @@
  *
  * Les cas servis comparent le verdict à l'octet ; les cas que la 3.19 ne porte pas — les formes qui demandent
  * `Counting`, `Designated` ou `GigValues`, livrable de la 3.20, et depuis la review les lectures que
- * `CurrentPower::of()` fait sans nous (lecteurs persistants de power, 3.25 ; combat retenu sur une marque de
- * défaite, 3.26) — épinglent ce que le PHP rend, et le test Rust assert le « non porté » qui nomme la fiche
+ * `CurrentPower::of()` fait sans nous (combat retenu sur une marque de défaite, 3.26 ; les lecteurs persistants
+ * de power, autrefois refusés en nommant la 3.25, y sont SERVUS depuis elle et comparés à l'octet) — épinglent
+ * ce que le PHP rend, et le test Rust assert le « non porté » qui nomme la fiche
  * portée dans le cas (`fiche`), refus compris. Les formes portées que le harnais de parité ne
  * rencontre jamais y sont produites : `empty`, le `control_more` par `comparison: gt` et par `margin`, le
  * `becomes` `min` et `max` (liaison vide, dé absent, dernière valeur gardée compris), la power de `this`
@@ -653,11 +654,14 @@ $holds('combined-all-second-membre-vrai', $patch($avecPaireVide, ['effects' => $
 
 /*
  * Review 3.19, remarque 1 : `CurrentPower::of()` lit les lecteurs persistants de power et le combat retenu sur
- * une marque de défaite — le Rust rend « non porté » en nommant la fiche, le PHP rend son verdict épinglé ici.
+ * une marque de défaite. Les lecteurs persistants sont lus depuis la fiche 3.25 — le verdict du PHP y est comparé
+ * à l'octet — ; le combat retenu sur une marque reste « non porté » en nommant la fiche 3.26, le PHP rend son
+ * verdict épinglé ici.
  */
 // Un lecteur persistant de power couvre la source : swordwise-huscle (power imprimée 3) au terrain, saul-bright-
 // stormrider face visible du même côté (« Other friendly Units have +2 power while attacking »), l'attaque en
-// cours la portant — le PHP lit 5, la condition « power 5+ » est vraie.
+// cours la portant — le PHP lit 5, la condition « power 5+ » est vraie ; servie depuis la fiche 3.25
+// (`PersistentPower::modifiers()`), le verdict est comparé à l'octet.
 ['line' => $swordLine, 'condition' => $swordPower] = $node('swordwise-huscle', 'this Unit has power 5+');
 $swordwise = $source('s0-f6', 'swordwise-huscle');
 $saul = $source('s0-f7', 'saul-bright-stormrider');
@@ -668,10 +672,9 @@ $avecSaul['seats'][0]['zones']['field'] = [
 ];
 $avecSaul['attack'] = ['attacker' => 's0-f6', 'target' => null, 'step' => 'declare', 'chosen' => []];
 $holds(
-    'refus-compare-this-power-persistent',
+    'compare-this-power-persistent',
     $patch($ctx($swordwise, $swordLine), ['seats' => $avecSaul['seats'], 'attack' => $avecSaul['attack']]),
     $swordPower,
-    '3.25',
 );
 // Un combat retenu sur la marque de défaite de la source : plus d'attaque dans l'état, un modificateur
 // `while_attacking` de +2 la nomme, la marque de sa défaite garde le combat qu'elle a perdu — `Attack::fought()`

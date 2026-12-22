@@ -2,7 +2,10 @@
 //! pas `open_react_step` servi par `advance`, contre le vecteur que le moteur PHP a rendu
 //! (`tests/turn/attack-vector.json`, écrit par `tests/turn/attack-vector.php`) — chaque refus (`422`, sa règle et son
 //! message), chaque attaque déclarée (`200` : le fait, `paid`, `skipped`, l'état) et le pas qui la suit, à l'octet ;
-//! l'obligation d'attaquer de `pass_turn`. Puis ce que ce port reconnaît sans l'exécuter et rend `501`.
+//! l'obligation d'attaquer de `pass_turn`. Un mot-clef qu'une ligne persistante donne (« this Unit has
+//! {Adrenaline} », lu par `Persistents::had()`) est servi depuis la fiche 3.25 — le cas `adrenaline` du vecteur
+//! y est comparé à l'octet. Puis ce que ce port reconnaît sans l'exécuter et rend `501` (les permissions
+//! d'attaquer lues via `Restrictions`, fiche 3.27).
 
 use engine_core::{EngineRequest, GameEngine, GameRoute, Outcome, Refusal};
 use engine_cyberpunk::CyberpunkEngine;
@@ -239,6 +242,7 @@ fn ce_que_l_attaque_fait_entendre_est_servi() {
 
 #[test]
 fn une_permission_d_attaquer_n_est_pas_lue() {
+    // Les permissions d'attaquer lues via `Restrictions` restent « non porté » : fiche 3.27.
     // « This Unit can't attack » (Corpo Security) sur l'attaquant ; sur une autre Unit, elle ne couvre qu'elle-même.
     let mut state = main_state();
     state["seats"][0]["zones"]["field"][0]["card"] = json!("corpo-security");
@@ -255,7 +259,7 @@ fn une_permission_d_attaquer_n_est_pas_lue() {
     assert!(not_migrated(&answer(&state, 0, "attack:s0-m94,s1-gig")));
 
     // Un effet de Chrome Reverie (« A rival Unit can't attack until your next turn ») qui nomme l'attaquant le lui
-    // interdit (2.6, le vecteur, `reverie`) ; sans carte nommée, sa classe n'est pas lue.
+    // interdit (2.6, le vecteur, `reverie`) ; sans carte nommée, sa classe n'est pas lue (fiche 3.27).
     let mut state = main_state();
     state["effects"]["lasting"] = json!([{
         "source": {"id": "s1-m40", "card": "chrome-reverie", "owner": 1, "seat": 1, "zone": "trash", "faceUp": true, "power": null},
@@ -264,9 +268,9 @@ fn une_permission_d_attaquer_n_est_pas_lue() {
     }]);
     assert!(not_migrated(&answer(&state, 0, "attack:s0-m90,s1-gig")));
 
-    // Adrenaline Converter (« … this Unit has {Adrenaline} ») équipé à une Unit qui a Lag : `had()` n'est pas lu.
-    let mut state = main_state();
-    state["seats"][0]["zones"]["field"][1]["card"] = json!("adrenaline-converter");
-    state["seats"][0]["zones"]["field"][1]["equippedTo"] = json!("s0-m91");
-    assert!(not_migrated(&answer(&state, 0, "attack:s0-m91,s1-gig")));
+    // Adrenaline Converter (« … this Unit has {Adrenaline} ») équipé à une Unit qui a Lag est servi depuis la
+    // fiche 3.25 (`Persistents::had()`) : le cas `adrenaline` du vecteur épingle ce que le PHP rend — la ligne
+    // du Converter est conditionnée (« If a Rival controls at least 2 more Gigs than you »), non tenue ici, et
+    // le PHP refuse l'attaque du Lag (9.3.1.1) — comparé à l'octet par
+    // `les_refus_les_attaques_declarees_et_le_pas_qui_suit_sont_ceux_du_php`.
 }

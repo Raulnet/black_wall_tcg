@@ -10,17 +10,18 @@
 //! Eurodyne (`roll_in` puis `roll`) et le jet du Rival, l'usage de {Blocker} entendu par
 //! goro-takemura-vengeful-bodyguard (même siège) et non entendu (Rival) —, et un refus épinglé à sa règle et sa
 //! raison. Ces chemins ont ZERO occurrence comparée au harnais de parité : c'est l'aveu nommé que ce vecteur couvre.
-//! Le cas `attack-pepe-saburo` épingle ce que le PHP sert et que le Rust rend « non porté » en nommant la fiche
-//! 3.25 (la Power de la source pendante que saburo-arasaka modifierait), et `play-gear-inherited-skipped` le
-//! canal `skipped` non vide : le PHP sert le jeu de Zhuo: Maine's Answer et nomme sa ligne héritée sautée
-//! (`genre: equip`, 11.9.4), le Rust rend « non porté » en nommant la fiche 3.25 (la garde de la 3.8). S'y ajoutent les pas du tour 1 sans rien
+//! Les cas `attack-pepe-saburo` (la Power de la source pendante que saburo-arasaka modifie, lue par
+//! `PersistentPower::modifiers()`) et `play-gear-inherited-skipped` (le canal `skipped` non vide : le PHP sert le
+//! jeu de Zhuo: Maine's Answer et nomme sa ligne héritée sautée, `genre: equip`, 11.9.4, lu par
+//! `Persistents::inheritsUnexecuted()`), autrefois « non porté » en nommant la fiche 3.25, y sont SERVUS depuis
+//! elle et comparés à l'octet. S'y ajoutent les pas du tour 1 sans rien
 //! dû (`start-first-turn-nothing-due`, `end-first-turn-nothing-due`, `end-first-turn-triggers-passed`), le Gear
 //! equipped à l'attaquant qui entend sa dépense (`attack-gear-heard-spent`), le {Play} de MaxTac AV
 //! (`play-maxtac-av`) et Jackie Welles face cachée entendant un jeu d'Unit ou de Gear bleu (`play-jackie-face-down`,
 //! `play-gear-jackie`).
 
 use engine_cyberpunk::chance::Chance;
-use engine_cyberpunk::referee::{Referee, Unserved};
+use engine_cyberpunk::referee::Referee;
 use engine_cyberpunk::state::{self, CURRENT};
 use serde_json::Value;
 
@@ -32,9 +33,6 @@ fn vector() -> Value {
 fn referee(state: &engine_cyberpunk::state::GameState) -> Referee {
     Referee::new(Chance::for_game(state.seed, None).unwrap())
 }
-
-/// Les cas que le Rust ne sert pas, et la fiche qui les portera — le « non porté » doit la nommer.
-const NOT_SERVED: &[(&str, &str)] = &[("attack-pepe-saburo", "3.25"), ("play-gear-inherited-skipped", "3.25")];
 
 #[test]
 fn les_pas_de_fin_et_de_debut_de_tour_sont_ceux_du_php() {
@@ -69,31 +67,11 @@ fn les_pas_de_fin_et_de_debut_de_tour_sont_ceux_du_php() {
 fn les_reponses_qui_entendent_sont_celles_du_php() {
     let vector = vector();
     let cases = vector["answer"].as_object().unwrap();
-    let (mut served, mut refused, mut not_served) = (0, 0, 0);
+    let (mut served, mut refused) = (0, 0);
     for (name, case) in cases {
         let state = state::read(CURRENT, case["state"].as_str().unwrap()).unwrap();
         let seat = case["seat"].as_i64().unwrap();
         let action = case["action"].as_str().unwrap();
-        if let Some(fiche) = case["notPorted"].as_str() {
-            // Le PHP sert ce cas ; le Rust doit rendre « non porté » en nommant la fiche épinglée.
-            assert_eq!(
-                NOT_SERVED.iter().find(|(not, _)| not == name).map(|(_, f)| *f),
-                Some(fiche),
-                "{name}"
-            );
-            match referee(&state).answer(&state, seat, action) {
-                Err(Unserved::NotPorted(not_ported)) => {
-                    assert!(
-                        not_ported.what.contains(&format!("fiche {fiche}")),
-                        "{name} : « {} » ne nomme pas la fiche {fiche}",
-                        not_ported.what
-                    );
-                    not_served += 1;
-                }
-                other => panic!("{name} : servi ici, le vecteur l'épinglera comme non porté ({other:?})"),
-            }
-            continue;
-        }
         let answer = referee(&state)
             .answer(&state, seat, action)
             .unwrap_or_else(|unserved| panic!("{name} : {unserved}"));
@@ -111,10 +89,10 @@ fn les_reponses_qui_entendent_sont_celles_du_php() {
             }
         }
     }
-    // Vingt-quatre cas : vingt et une réponses acceptées comparées à l'octet, un refus épinglé à sa règle et sa
-    // raison, et deux rendus « non porté » en nommant la fiche 3.25 — `attack-pepe-saburo` et
-    // `play-gear-inherited-skipped`, ce dernier épinglant le canal `skipped` non vide que le PHP rend (la ligne
-    // héritée de Zhuo sautée, `genre: equip`, 11.9.4) et que la garde de la 3.8 refuse ici.
-    assert_eq!((served, refused, not_served), (21, 1, 2));
+    // Vingt-quatre cas : vingt-trois réponses acceptées comparées à l'octet — dont `attack-pepe-saburo` (la Power
+    // de la source pendante lue modifiée, `PersistentPower::modifiers()`) et `play-gear-inherited-skipped` (le
+    // canal `skipped` non vide que le PHP rend : la ligne héritée de Zhuo sautée, `genre: equip`, 11.9.4), servis
+    // depuis la fiche 3.25 —, et un refus épinglé à sa règle et sa raison.
+    assert_eq!((served, refused), (23, 1));
     assert_eq!(cases.len(), 24);
 }

@@ -4,7 +4,7 @@
 //! attendent ([`Awaited`]).
 //!
 //! Le moteur PHP fait foi : chaque lecture est reproduite telle qu'elle, messages compris. Ce que ce module ne lit
-//! pas rend « non porté » en nommant la fiche qui le portera : les lecteurs persistants de power (3.25). Les
+//! pas rend « non porté » en nommant la fiche qui le portera. Les
 //! lectures syntaxiques que `Hearing` et `Awaited` font dans `EventCondition` (`lookedBack()`, `since()`) sont
 //! portées avec eux — sans elles l'audition ne peut pas être servie ; l'évaluation d'une condition est la fiche
 //! 3.19 ([`condition`](crate::effect::condition)), qui lit les marques que ce module écrit.

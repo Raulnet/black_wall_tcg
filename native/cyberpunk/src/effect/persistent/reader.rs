@@ -1,0 +1,529 @@
+//! `Effect\Persistent\Persistents` et `Standing` — le lecteur des effets persistants (cyberpunk E8/2.20, 10.22) :
+//! ce qui s'applique MAINTENANT, relu de l'état à chaque lecture, jamais stocké. Ses consommateurs lui demandent,
+//! jamais au CardAst directement : la power ([`super::power`], par `Card\CurrentPower`), les gestes du tour
+//! ([`super::gestures`]), le coût d'utilisation d'un mot-clef (`Persistents::useCost()`), les mots-clefs
+//! (`Persistents::hasKeyword()`, `soloed()`) et la ligne héritée non exécutée (`inheritsUnexecuted()`).
+//!
+//! **Où une ligne est active (10.22.3)** — le règlement ne liste pas les zones, on lit :
+//!
+//! - la ligne d'une Unit : au terrain (5.6.2.2), jamais en main, deck ou trash (FAQ A171) ;
+//! - la ligne d'une Legend : au terrain ou face visible du Legends area (FAQ A233) ; une Legend face cachée
+//!   n'a aucune ligne (3.4.1) ;
+//! - la ligne HÉRITÉE d'un Gear (`bearer: equipped_card`, 3.18.3, 4.11.3) : tant que le Gear est équipé à une
+//!   carte du terrain ou du Legends area, lue comme imprimée sur cette carte — elle suit le porteur et le quitte
+//!   avec le Gear ; une ligne du Gear lui-même (`bearer: gear`) est un changement de coût, lu de la main
+//!   (`ProgramCost`, [`super::cost`]) ;
+//! - la ligne d'un Program : aucune — un changement de coût du Program lui-même, lu quand il est payé.
+//!
+//! Une instruction s'applique tant que sa condition tient (10.4.3), celle de la ligne et la sienne, lues
+//! maintenant par [`standing_holds`] (`Standing::holds()`) — et seule une ligne que le registre dit exécutée
+//! s'applique (ADR 0692) : [`lines`] la filtre par le verdict suivi.
+
+use crate::cards::ast::{
+    BearerBy, CardType, ConditionNode, Instruction, Keyword, Line, LineGenre, Node, Ref, Target, Verb,
+};
+use crate::cards::{CardBook, Characteristics, coverage};
+use crate::effect::{ability, condition, paths};
+use crate::referee::NotPorted;
+use crate::state::{CardInstance, EffectInstance, EffectSource, GameState, LastingEffect, SeatState, ZoneKind};
+
+/// `Effect\Persistent\ActivePersistent` — une instruction persistante qui s'applique maintenant : son contrôleur
+/// (le siège dont une zone tient sa source, 3.18.2), sa source, le porteur d'une ligne héritée d'un Gear
+/// (4.11.3, `None` pour une ligne de la carte elle-même), sa ligne et l'instruction à sa place. Jamais stockée :
+/// une nouvelle lecture la reconstruit de l'état (10.22).
+pub struct Active<'a> {
+    /// Le siège dont une zone tient la source.
+    pub controller: i64,
+    /// L'identité de la carte source.
+    pub source_id: String,
+    /// Le slug de la carte source.
+    pub source_card: String,
+    /// Le porteur d'une ligne héritée, `None` pour une ligne de la carte elle-même.
+    pub holder: Option<String>,
+    /// L'index de la ligne.
+    pub line: i64,
+    /// L'instruction, dans la capacité de la ligne.
+    pub effect: &'a Instruction,
+    /// Sa place (`effects.N`).
+    pub at: String,
+}
+
+impl Active<'_> {
+    /// « this » : la carte que la ligne lit comme imprimée dessus — le porteur d'un Gear, sinon la source.
+    pub fn self_id(&self) -> &str {
+        self.holder.as_deref().unwrap_or(&self.source_id)
+    }
+}
+
+/// Où la ligne d'une carte est active — `holder()` du PHP : `Skip` quand aucune ne l'est (une carte face cachée,
+/// un Gear équipé à rien ou à une carte face cachée), `Own` pour les lignes de la carte elle-même, `Inherited`
+/// pour celles d'un Gear, lues sur son porteur.
+enum Holder {
+    Skip,
+    Own,
+    Inherited(String),
+}
+
+/// `Persistents::active()` : ce qui s'applique maintenant, siège par siège, zone par zone, dans l'ordre des zones
+/// (terrain puis Legends area).
+pub fn active<'a>(state: &GameState, book: &'a CardBook) -> Result<Vec<Active<'a>>, NotPorted> {
+    let mut found = Vec::new();
+    for seat in &state.seats {
+        for zone in [ZoneKind::Field, ZoneKind::Legends] {
+            let area = area(seat, zone);
+            for card in area {
+                match holder(book, card, area)? {
+                    Holder::Skip => continue,
+                    holder => {
+                        for line in lines(book, &card.card)? {
+                            applying(state, book, seat.seat, zone, card, &holder, line, &mut found)?;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    Ok(found)
+}
+
+/// `Persistents::holder()` : où les lignes de la carte sont actives.
+fn holder(book: &CardBook, card: &CardInstance, area: &[CardInstance]) -> Result<Holder, NotPorted> {
+    if !card.face_up {
+        return Ok(Holder::Skip);
+    }
+    if characteristics(book, &card.card)?.card_type != CardType::Gear {
+        return Ok(Holder::Own);
+    }
+    for one in area {
+        if one.face_up && card.equipped_to.as_deref() == Some(one.id.as_str()) {
+            return Ok(Holder::Inherited(one.id.clone()));
+        }
+    }
+
+    Ok(Holder::Skip)
+}
+
+/// `Persistents::lines()` : les lignes persistantes de la carte que le registre dit exécutées, avec un effet.
+fn lines<'a>(book: &'a CardBook, slug: &str) -> Result<Vec<&'a Line>, NotPorted> {
+    let mut found = Vec::new();
+    for line in ability::lines(book, slug)? {
+        if line.genre != LineGenre::Persistent {
+            continue;
+        }
+        if !line.ability.as_ref().is_some_and(|ability| !ability.effects.is_empty()) {
+            continue;
+        }
+        if coverage::executed(slug, line.index)? {
+            found.push(line);
+        }
+    }
+
+    Ok(found)
+}
+
+/// `Persistents::applying()` : les instructions de la ligne qui s'appliquent maintenant — le porteur doit
+/// correspondre au porteur de la ligne (un Gear ne prête ses lignes héritées qu'équipé, une carte ne prête que
+/// les siennes), et chaque condition tenir, celle de la capacité puis celle de l'instruction.
+#[allow(clippy::too_many_arguments)]
+fn applying<'a>(
+    state: &GameState,
+    book: &'a CardBook,
+    seat: i64,
+    zone: ZoneKind,
+    card: &CardInstance,
+    holder: &Holder,
+    line: &'a Line,
+    found: &mut Vec<Active<'a>>,
+) -> Result<(), NotPorted> {
+    let inherited = matches!(holder, Holder::Inherited(_));
+    let equipped_card = line
+        .bearer
+        .as_ref()
+        .is_some_and(|bearer| bearer.by == BearerBy::EquippedCard);
+    if inherited != equipped_card {
+        return Ok(());
+    }
+    let ability = line.ability.as_ref().ok_or_else(|| {
+        NotPorted::new(format!(
+            "la ligne persistante {} de `{}`, sans capacité (le PHP lève)",
+            line.index, card.card
+        ))
+    })?;
+    for (index, node) in ability.effects.iter().enumerate() {
+        let Node::Instruction(effect) = node else {
+            return Err(NotPorted::new(format!(
+                "un nœud qui n'est pas une instruction dans la ligne persistante exécutée de `{}` (le registre \
+                 ne dit exécutée que des formes lues)",
+                card.card
+            )));
+        };
+        let at = format!("effects.{index}");
+        let mut holds = true;
+        for condition in [ability.condition.as_ref(), effect.condition.as_ref()]
+            .into_iter()
+            .flatten()
+        {
+            if !standing_holds(state, book, card, seat, zone, line, &at, condition)? {
+                holds = false;
+                break;
+            }
+        }
+        if !holds {
+            continue;
+        }
+        found.push(Active {
+            controller: seat,
+            source_id: card.id.clone(),
+            source_card: card.card.clone(),
+            holder: match holder {
+                Holder::Inherited(id) => Some(id.clone()),
+                _ => None,
+            },
+            line: line.index,
+            effect: effect.as_ref(),
+            at,
+        });
+    }
+
+    Ok(())
+}
+
+/// `Standing::holds()` : une condition d'une ligne qui ne se résout jamais, lue maintenant (10.4.3) — par les
+/// mêmes gestionnaires qu'une résolution, sur la ligne posée comme si elle se résolvait à `at` depuis sa source
+/// ([`standing_effect`]), un effet qui n'est jamais écrit dans l'état.
+#[allow(clippy::too_many_arguments)]
+pub fn standing_holds(
+    state: &GameState,
+    book: &CardBook,
+    card: &CardInstance,
+    seat: i64,
+    zone: ZoneKind,
+    line: &Line,
+    at: &str,
+    condition: &ConditionNode,
+) -> Result<bool, NotPorted> {
+    let ability = line.ability.as_ref().ok_or_else(|| {
+        NotPorted::new(format!(
+            "The card {} has no ability at line {}: a standing line cannot read its condition.",
+            card.card, line.index
+        ))
+    })?;
+    let effect = standing_effect(state, card, seat, zone, line);
+    let context = condition::Resolving {
+        state,
+        book,
+        effect: &effect,
+        ability,
+        line_index: line.index,
+        line_bearer: line.bearer.is_some(),
+        next: at,
+        done: &[],
+        chance: None,
+    };
+
+    condition::holds(&context, condition)
+}
+
+/// `Standing::context()` : l'effet synthétique d'une ligne posée comme se résolvant — sa source telle qu'elle
+/// est maintenant, son contrôleur le siège de la zone qui la tient, son rang la suite de la séquence.
+pub(crate) fn standing_effect(
+    state: &GameState,
+    card: &CardInstance,
+    seat: i64,
+    zone: ZoneKind,
+    line: &Line,
+) -> EffectInstance {
+    EffectInstance {
+        id: state.effects.sequence + 1,
+        controller: seat,
+        source: EffectSource {
+            id: card.id.clone(),
+            card: card.card.clone(),
+            owner: card.owner,
+            seat: Some(seat),
+            zone: Some(zone),
+            face_up: card.face_up,
+            power: None,
+        },
+        line: line.index,
+        trigger: None,
+        node: None,
+        bound: Vec::new(),
+    }
+}
+
+/// `Persistents::hasKeyword()` (E8/2.22, 11.26) : la carte a-t-elle ce mot-clef maintenant — imprimé sur elle ou
+/// hérité d'un Gear équipé (4.11.3), donné par un effet à durée qui la nomme, ou eu par une ligne persistante
+/// exécutée qui s'applique (« … this Unit has {Adrenaline} »).
+pub fn has_keyword(state: &GameState, book: &CardBook, id: &str, keyword: Keyword) -> Result<bool, NotPorted> {
+    Ok(prints_keyword(state, book, id, keyword)?
+        || given(state, book, id)?.contains(&keyword)
+        || had(state, book, id, keyword)?)
+}
+
+/// `Persistents::soloed()` (E8/2.22, 11.29.1) : la carte a-t-elle été jouée par {Go Solo} ce tour — « It can
+/// attack this turn », une entrée de `effects.lasting` qui la nomme, son nœud le mot-clef `go_solo`.
+pub fn soloed(state: &GameState, book: &CardBook, id: &str) -> Result<bool, NotPorted> {
+    Ok(given(state, book, id)?.contains(&Keyword::GoSolo))
+}
+
+/// `Persistents::printsKeyword()` : imprimé sur la carte, ou hérité d'un Gear qui lui est équipé (4.11.3) — où
+/// qu'ils soient, comme le PHP parcourt `allCards()`.
+fn prints_keyword(state: &GameState, book: &CardBook, id: &str, keyword: Keyword) -> Result<bool, NotPorted> {
+    for seat in &state.seats {
+        for card in all_cards(seat) {
+            let own = card.id == id;
+            if !own && card.equipped_to.as_deref() != Some(id) {
+                continue;
+            }
+            for line in ability::lines(book, &card.card)? {
+                let inherited = own
+                    || line
+                        .bearer
+                        .as_ref()
+                        .is_some_and(|bearer| bearer.by == BearerBy::EquippedCard);
+                if inherited
+                    && line
+                        .keywords
+                        .as_ref()
+                        .is_some_and(|keywords| keywords.contains(&keyword))
+                {
+                    return Ok(true);
+                }
+            }
+        }
+    }
+
+    Ok(false)
+}
+
+/// `Persistents::given()` : les mots-clefs que les effets à durée qui nomment la carte lui donnent — le mot-clef
+/// de la ligne pour une place `keywords.N`, le champ `keyword` de l'instruction pour une place `effects.N` (sauf
+/// `use`, un mot-clef utilisé moins cher, E8/2.23.3).
+pub fn given(state: &GameState, book: &CardBook, id: &str) -> Result<Vec<Keyword>, NotPorted> {
+    let mut given = Vec::new();
+    for lasting in &state.effects.lasting {
+        if lasting.amount.is_some() || !lasting.cards.iter().any(|card| card == id) {
+            continue;
+        }
+        for line in ability::lines(book, &lasting.source.card)? {
+            if line.index != lasting.line {
+                continue;
+            }
+            if let Some(index) = lasting.at.strip_prefix("keywords.") {
+                // `(int) substr($at, 9)` puis `$line->keywords[…] ?? ''` — une place mal formée ne passe pas le
+                // contrat d'état ; le PHP y lirait l'index 0, ici c'est un défaut nommé.
+                let index = index.parse::<usize>().map_err(|_| {
+                    NotPorted::new(format!(
+                        "la place `{}` d'un effet à durée de `{}` (`Persistents::given()`, le PHP lève)",
+                        lasting.at, lasting.source.card
+                    ))
+                })?;
+                if let Some(keyword) = line.keywords.as_ref().and_then(|keywords| keywords.get(index)) {
+                    given.push(*keyword);
+                }
+                continue;
+            }
+            let Some(ability) = line.ability.as_ref() else {
+                continue;
+            };
+            let node = paths::node(ability, &lasting.at).ok_or_else(|| {
+                NotPorted::new(format!(
+                    "la place `{}` d'un effet à durée de `{}` (`Paths::node()`, le PHP lève)",
+                    lasting.at, lasting.source.card
+                ))
+            })?;
+            let Node::Instruction(instruction) = node else {
+                continue;
+            };
+            if instruction.verb == Verb::Use {
+                continue;
+            }
+            if let Some(keyword) = instruction.keyword {
+                given.push(keyword);
+            }
+        }
+    }
+
+    Ok(given)
+}
+
+/// `Persistents::had()` : « this Unit has {Adrenaline} » (`have` avec un `keyword`), s'appliquant maintenant à
+/// la carte.
+fn had(state: &GameState, book: &CardBook, id: &str, keyword: Keyword) -> Result<bool, NotPorted> {
+    for active in active(state, book)? {
+        if active.effect.verb == Verb::Have
+            && active.effect.keyword == Some(keyword)
+            && self_form(active.effect.actor.as_ref())
+            && id == active.self_id()
+        {
+            return Ok(true);
+        }
+    }
+
+    Ok(false)
+}
+
+/// `PersistentForms::self()` : « this Unit », « this Legend » — le `ref` vaut `this` et aucune clef au-delà de
+/// `ref`, `types`, `designates` et `text` (toujours présente) n'est écrite.
+pub(crate) fn self_form(actor: Option<&Target>) -> bool {
+    let Some(actor) = actor else {
+        return false;
+    };
+    actor.reference == Some(Ref::This)
+        && actor.quantifier.is_none()
+        && actor.other.is_none()
+        && actor.count.is_none()
+        && actor.players.is_none()
+        && actor.owner.is_none()
+        && actor.allegiance.is_none()
+        && actor.states.is_none()
+        && actor.tags.is_none()
+        && actor.colors.is_none()
+        && actor.dice.is_none()
+        && actor.keyword.is_none()
+        && actor.verb.is_none()
+        && actor.name.is_none()
+        && actor.filters.is_none()
+        && actor.zone.is_none()
+        && actor.position.is_none()
+        && actor.chosen_at.is_none()
+        && actor.antecedent.is_none()
+        && actor.allegiance_by_rule.is_none()
+}
+
+/// `Persistents::useCost()` (E8/2.22, 11.29, 11.1.2.1) : ce que `$seat` paie pour utiliser `$keyword`, coût
+/// imprimé `cost` — « Rivals must pay +2 €$ to use {Go Solo} », chaque ligne qui s'applique de son rival ; puis,
+/// pour la carte `card_id`, « A friendly Legend may use {Go Solo} for -2 €$ this turn, to a minimum of 1 €$
+/// » (E8/2.23.3, `UseHandler`), jamais sous son minimum ni 0.
+pub fn use_cost(
+    state: &GameState,
+    book: &CardBook,
+    seat: i64,
+    keyword: Keyword,
+    cost: i64,
+    card_id: Option<&str>,
+) -> Result<i64, NotPorted> {
+    let mut paid = cost + use_more(state, book, seat, keyword)?;
+    if let Some(card_id) = card_id {
+        for lasting in &state.effects.lasting {
+            if !lasting.cards.iter().any(|card| card == card_id) {
+                continue;
+            }
+            let Some(node) = lasting_node(book, lasting)? else {
+                continue;
+            };
+            let Node::Instruction(instruction) = node else {
+                continue;
+            };
+            if instruction.verb == Verb::Use && instruction.keyword == Some(keyword) {
+                let minimum = instruction.minimum.unwrap_or(0);
+                let changed = paid
+                    + instruction
+                        .cost_change
+                        .as_ref()
+                        .and_then(|change| change.value)
+                        .unwrap_or(0);
+                paid = paid.min(minimum).max(changed);
+            }
+        }
+    }
+
+    Ok(paid.max(0))
+}
+
+/// `Persistents::useMore()` : ce que `$seat` paie en plus pour utiliser `$keyword` — chaque ligne qui
+/// s'applique de son rival.
+fn use_more(state: &GameState, book: &CardBook, seat: i64, keyword: Keyword) -> Result<i64, NotPorted> {
+    let mut more = 0;
+    for active in active(state, book)? {
+        if active.effect.verb == Verb::Use && active.effect.keyword == Some(keyword) && seat != active.controller {
+            more += active
+                .effect
+                .cost_change
+                .as_ref()
+                .and_then(|change| change.value)
+                .unwrap_or(0);
+        }
+    }
+
+    Ok(more)
+}
+
+/// `Persistents::lastingNode()` : l'instruction qu'un effet à durée écrit, `None` pour un mot-clef d'une ligne
+/// ou une place qui ne nomme rien.
+pub fn lasting_node<'a>(book: &'a CardBook, lasting: &LastingEffect) -> Result<Option<&'a Node>, NotPorted> {
+    for line in ability::lines(book, &lasting.source.card)? {
+        if line.index == lasting.line && !lasting.at.starts_with("keywords.") {
+            let Some(ability) = line.ability.as_ref() else {
+                continue;
+            };
+            return Ok(paths::node(ability, &lasting.at));
+        }
+    }
+
+    Ok(None)
+}
+
+/// `Persistents::inheritsUnexecuted()` (11.9.4) : le texte du bas d'un Gear tient-il une ligne persistante
+/// héritée que le registre ne dit pas exécutée — sautée entière, elle ne s'appliquera jamais.
+pub fn inherits_unexecuted(book: &CardBook, card: &str) -> Result<bool, NotPorted> {
+    for line in ability::lines(book, card)? {
+        if line.genre == LineGenre::Persistent
+            && line
+                .bearer
+                .as_ref()
+                .is_some_and(|bearer| bearer.by == BearerBy::EquippedCard)
+            && !coverage::executed(card, line.index)?
+        {
+            return Ok(true);
+        }
+    }
+
+    Ok(false)
+}
+
+/// `CharacteristicsReader::characteristics()` : ce que le moteur lit d'une carte, « non porté » quand le corpus
+/// suivi ne la décrit pas (le PHP lève) — les mêmes messages que `turn::play_rules::characteristics`.
+pub(crate) fn characteristics(book: &CardBook, slug: &str) -> Result<Characteristics, NotPorted> {
+    let card = book
+        .card_of(slug)
+        .ok_or_else(|| NotPorted::new(format!("la carte `{slug}`, absente du corpus suivi")))?;
+    card.characteristics()
+        .map_err(|error| NotPorted::new(format!("la carte `{slug}` ({error})")))
+}
+
+/// La zone d'un siège qui tient des cartes, par son genre.
+pub(crate) fn area(seat: &SeatState, zone: ZoneKind) -> &Vec<CardInstance> {
+    match zone {
+        ZoneKind::Hand => &seat.zones.hand,
+        ZoneKind::Deck => &seat.zones.deck,
+        ZoneKind::Field => &seat.zones.field,
+        ZoneKind::Legends => &seat.zones.legends,
+        ZoneKind::Eddies => &seat.zones.eddies,
+        ZoneKind::Trash => &seat.zones.trash,
+        ZoneKind::Removed => &seat.zones.removed,
+        ZoneKind::Fixer | ZoneKind::Gig => unreachable!("une zone de dés ne tient pas de carte"),
+    }
+}
+
+/// `SeatState::allCards()` : chaque carte du siège, dés exclus.
+pub(crate) fn all_cards(seat: &SeatState) -> impl Iterator<Item = &CardInstance> {
+    [
+        &seat.zones.hand,
+        &seat.zones.deck,
+        &seat.zones.field,
+        &seat.zones.legends,
+        &seat.zones.eddies,
+        &seat.zones.trash,
+        &seat.zones.removed,
+    ]
+    .into_iter()
+    .flatten()
+}
+
+/// Un siège (`0` ou `1`) comme indice de `seats`.
+pub(crate) fn index(seat: i64) -> usize {
+    usize::from(seat == 1)
+}

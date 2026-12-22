@@ -14,7 +14,12 @@
  * ouverte : `main` a deux Eddies prêtes (`s0-m02`, `s0-m03`), la Legend face cachée `s0-l3` prête (3 €$ payables),
  * Hanako `s0-l1` retournée face visible (dépensée), une Unit au terrain (`s0-m90`) qui porte déjà Kiroshi Optics
  * (`s0-m94`), et trois Gears de plus en main (Gorilla Arms 4 €$, Deadman Transmitter 3 €$, Mantis Blades 1 €$) ;
- * `broke` est le même sans ses Eddies. Aucun fichier de `Game/` n'est modifié.
+ * `broke` est le même sans ses Eddies. S'y ajoutent, servis depuis la fiche 3.25 et comparés à l'octet :
+ * `zetatech-berserk` (Zetatech Berserk en main, « Play this Gear for -1 €$ for each friendly face-up Legend »,
+ * coût lu par `ProgramCost::of()`), `riot-shield-viktor` (Viktor Vektor: Drop Your Illusions dans la partie,
+ * le coût de Riot Shield n'est plus le coût imprimé — `Gestures::playCost()`) et `zhuo-inherited-skipped`
+ * (Zhuo: Maine's Answer, seul Gear dont une ligne héritée n'est pas exécutée — `Persistents::inheritsUnexecuted()`,
+ * le jeu servi nomme la ligne sautée dans `skipped`). Aucun fichier de `Game/` n'est modifié.
  */
 
 declare(strict_types=1);
@@ -61,6 +66,20 @@ $main['seats'][0]['zones']['eddies'] = array_map(
     static fn (array $card): array => array_merge($card, ['state' => 'ready']),
     $eddies,
 );
+// Zetatech Berserk à la place de Riot Shield en main (`s0-m19`) : « Play this Gear for -1 €$ for each friendly
+// face-up Legend », le coût changé lu par `ProgramCost::of()` (fiche 3.25).
+$berserk = $main;
+$berserk['seats'][0]['zones']['hand'][3]['card'] = 'zetatech-berserk';
+// Viktor Vektor: Drop Your Illusions (« Play your first Gear each turn for -N €$ ») dans la partie : le coût de
+// Riot Shield (`s0-m19`) n'est plus son coût imprimé — `Gestures::playCost()` (fiche 3.25), où que Viktor soit.
+$viktor = $main;
+$viktor['seats'][1]['zones']['deck'][0]['card'] = 'viktor-vektor-drop-your-illusions';
+// Zhuo: Maine's Answer à la place de Riot Shield en main : le seul Gear dont une ligne héritée n'est pas
+// exécutée (`Persistents::inheritsUnexecuted()`, fiche 3.25) — le jeu est servi et nomme la ligne sautée dans
+// `skipped` ; un Eddie prêt de plus (`s0-m80`) rend les 4 €$ payables.
+$zhuo = $main;
+$zhuo['seats'][0]['zones']['hand'][3]['card'] = 'zhuo-maine-s-answer';
+$zhuo['seats'][0]['zones']['eddies'][] = $card('s0-m80', 'corpo-security', false, 'ready');
 
 $cases = [
     'main' => [$main, [
@@ -88,6 +107,15 @@ $cases = [
     'broke' => [$broke, [
         [0, 'play_gear:s0-m19,s0-l1'],
         [0, 'play_gear:s0-m93,s0-m90'],
+    ]],
+    'zetatech-berserk' => [$berserk, [
+        [0, 'play_gear:s0-m19,s0-m90'],
+    ]],
+    'riot-shield-viktor' => [$viktor, [
+        [0, 'play_gear:s0-m19,s0-m90'],
+    ]],
+    'zhuo-inherited-skipped' => [$zhuo, [
+        [0, 'play_gear:s0-m19,s0-m90'],
     ]],
 ];
 

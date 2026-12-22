@@ -32,7 +32,7 @@ pub struct Triggered<'a> {
 /// D'où vient la Power gardée en source d'un effet rendu pending : `$power` donné — lu PARESSEUSEMENT sur l'état où
 /// la pièce a été vue ([`Seen::power`]), retombant sur la lecture là où elle se tient maintenant quand il est nul,
 /// comme le `$power ?? $this->power(...)` du PHP — ou lu là où elle se tient ([`PowerSource::Here`], un moment du
-/// tour, `$read` nul). Une Power que personne ne lit ne se lit pas : la garde de fiche 3.25 ne mord que ici.
+/// tour, `$read` nul). Une Power que personne ne lit ne se lit pas : elle ne se lit que ici.
 pub enum PowerSource<'a> {
     Given(&'a GameState, &'a Seen),
     Here,
@@ -292,7 +292,7 @@ impl<'a> Triggered<'a> {
         let printed = characteristics(self.book, &card.card)?;
         let board = matches!(zone, ZoneKind::Field | ZoneKind::Legends);
         if board && matches!(printed.card_type, CardType::Unit | CardType::Legend) {
-            return Ok(Some(current_power(state, &card.id, &card.card, card.face_up)?));
+            return Ok(Some(current_power(state, &card.id)?));
         }
 
         Ok(None)

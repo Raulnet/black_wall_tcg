@@ -6,14 +6,15 @@
 //! **Ce que ce port lit** : les modificateurs des effets à durée (`effects.lasting`) — un montant figé qui nomme la
 //! carte, comptant tant que son `while` tient (10.23 : `while_attacking`, la carte est l'attaquant ; `while_fighting`,
 //! le pas `fight` et la carte parmi les deux combattants — [`Attack::fought`](crate::state), l'attaque en cours ou,
-//! un perdant en attente, le combat retenu sur la marque de sa défaite, ADR 0880).
+//! un perdant en attente, le combat retenu sur la marque de sa défaite, ADR 0880) — et, depuis la fiche 3.25, les
+//! modificateurs des effets PERSISTANTS ([`crate::effect::persistent::modifiers`], `PersistentPower::modifiers()` :
+//! « This Unit has +2 power while fighting a Legend », « Friendly ARASAKA Units have +1 power while attacking »,
+//! « During your turn… », « Other friendly Units… »), lus dans le CardAst des cartes en jeu, conditions comprises
+//! (`Persistents::active()`, `Standing::holds()`).
 //!
-//! **Ce que ce port ne lit pas** et qui rend « non porté » (fiche 3.25) : les modificateurs des effets PERSISTANTS
-//! (`Effect\Persistent\PersistentPower` — « This Unit has +2 power while fighting a Legend », « Friendly ARASAKA
-//! Units have +1 power while attacking », « During your turn… », « Other friendly Units… ») et le combat gagné par
-//! un effet (`Gestures::winsFight()`, « This Unit wins all fights against CORPO Units ») : leurs lignes se lisent
-//! dans le CardAst de cartes en jeu, conditions comprises (`Persistents::active()`, `Standing::holds()`), que ce
-//! port ne monte pas. Le relevé de ces cartes est tenu égal à l'export par les tests de [`super::heard`].
+//! **Ce que ce port ne lit pas** et qui rend « non porté » : le combat retenu sur la marque d'une défaite quand un
+//! modificateur à `while` le lirait (fiche 3.26, [`crate::effect::persistent::fought`]), et le combat gagné par un
+//! effet (`Gestures::winsFight()`), qui ne change pas la power mais le perdant — lu par [`super::fight`].
 
 use crate::cards::ast::CardType;
 use crate::referee::NotPorted;
@@ -24,8 +25,9 @@ use super::play_rules::characteristics;
 /// `CurrentPower::of($state, $cardId)` sur le chemin servi : la pièce trouvée dans une zone d'un siège ou de
 /// l'autre (le PHP la cherche partout et lève si nulle part), jamais un Program (une power n'en a pas, 3.17.2).
 ///
-/// Les lecteurs PERSISTANTS que le PHP lirait aussi sont gardés par [`crate::effect::event::seen::current_power`]
-/// (fiche 3.29) : l'appeler ici directement, c'est accepter une Power sous-estimée.
+/// Les lecteurs PERSISTANTS que le PHP lirait aussi y sont lus depuis la fiche 3.25
+/// ([`crate::effect::persistent::modifiers`]) ; seul le combat retenu sur une marque reste gardé
+/// (fiche 3.26, [`crate::effect::persistent::fought`]).
 pub(crate) fn of(state: &GameState, id: &str) -> Result<i64, NotPorted> {
     for seat in &state.seats {
         for area in [
@@ -64,6 +66,12 @@ pub(crate) fn of(state: &GameState, id: &str) -> Result<i64, NotPorted> {
                 if applies(state, lasting.while_, id) {
                     total += amount;
                 }
+            }
+            // Les modificateurs des effets PERSISTANTS qui s'appliquent maintenant (fiche 3.25, 10.22) —
+            // `CurrentPower::modifiers()` les lit après ceux des effets à durée, la somme ne dépend pas de l'ordre.
+            let book = super::play_rules::book()?;
+            for modifier in crate::effect::persistent::modifiers(state, book, id)? {
+                total += modifier.amount;
             }
 
             return Ok(total.max(0));

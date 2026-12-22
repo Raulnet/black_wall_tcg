@@ -9,10 +9,10 @@
 //! `discard`, les types que le port place, les références de `Reference` (`gigs`, `units`, `discarded`).
 //!
 //! **Ce que ce port ne lit pas** rend « non porté » : une clef hors de `READ` (le PHP lève `UnreadTarget`,
-//! la ligne serait sautée en amont — garde défensive, sans fiche), une power courante qu'un lecteur
-//! persistant pourrait changer (fiche 3.25, la même garde que `turn/fight.rs` et `effect/condition.rs`
-//! posent, review 3.19), un combat retenu sur une marque de défaite (fiche 3.26), un coût qu'une ligne
-//! pourrait changer (fiche 3.25, `turn/play_rules::cost`).
+//! la ligne serait sautée en amont — garde défensive, sans fiche), un combat retenu sur une marque de défaite
+//! (fiche 3.26) — une power courante qu'un lecteur persistant pourrait changer est lue depuis la fiche 3.25
+//! (la même garde que `turn/fight.rs` et `effect/condition.rs` posaient, review 3.19), et un coût qu'une ligne
+//! pourrait changer est lu depuis la fiche 3.25 (`turn/play_rules::cost`).
 //!
 //! Le contexte de lecture est [`Reading`] : l'`Asked` du PHP pour les cibles, avec les rôles implicites
 //! (`holder`, `measured`, `trigger.event.actor`) que `Asked::role()` synthétise.
@@ -209,7 +209,7 @@ impl<'a> Reading<'a> {
                 }
                 MEASURED => instruction.and_then(measured_form).cloned(),
                 AWAITED => match &self.node {
-                    AskedNode::Delayed(delayed) => awaited_form(delayed),
+                    AskedNode::Delayed(delayed) => crate::effect::event::awaited::awaited(delayed),
                     _ => None,
                 },
                 _ => None,
@@ -276,7 +276,7 @@ impl<'a> Reading<'a> {
             // `PayableTargets::cost()` : un coût `null` ne se paie pas (3.11.2.1), `PHP_INT_MAX` en PHP.
             let cost = match read.cost {
                 None => i64::MAX,
-                Some(printed) => play_rules::cost(self.state, &card.card, read.card_type, printed)?,
+                Some(printed) => play_rules::cost(self.state, seat, &card.card, printed)?,
             };
             if cost <= payable {
                 kept.push(id.clone());
@@ -510,48 +510,6 @@ fn holds_form() -> Target {
         text: "a friendly Unit or face-up Legend".to_owned(),
         ..Target::default()
     }
-}
-
-/// `Awaited::awaited()` puis `Awaited::chosen()` : la pièce qu'un « the next time » attend — l'acteur de
-/// l'événement du déclencheur créé, sa forme lue (`chosenAt: resolution`, `a`, `unit`, une allégeance, rien
-/// d'autre), rendu sans son `chosenAt`.
-pub(crate) fn awaited_form(delayed: &crate::cards::ast::Delayed) -> Option<Target> {
-    let crate::cards::ast::OnlyText::Text(trigger) = &delayed.trigger;
-    if trigger.timing != crate::cards::ast::Timing::NextTimeThisTurn {
-        return None;
-    }
-    let Some(crate::cards::ast::EventNode::Event(event)) = &trigger.event else {
-        return None;
-    };
-    let actor = event.actor.as_ref()?;
-    let read = actor.chosen_at.is_some()
-        && actor.quantifier == Some(Quantifier::A)
-        && actor.types.as_deref() == Some([TargetType::Unit].as_slice())
-        && matches!(actor.allegiance, Some(Allegiance::Friendly | Allegiance::Rival))
-        && actor.reference.is_none()
-        && actor.other.is_none()
-        && actor.count.is_none()
-        && actor.players.is_none()
-        && actor.owner.is_none()
-        && actor.states.is_none()
-        && actor.tags.is_none()
-        && actor.colors.is_none()
-        && actor.dice.is_none()
-        && actor.keyword.is_none()
-        && actor.verb.is_none()
-        && actor.name.is_none()
-        && actor.filters.is_none()
-        && actor.zone.is_none()
-        && actor.position.is_none()
-        && actor.designates.is_none()
-        && actor.antecedent.is_none()
-        && actor.allegiance_by_rule.is_none();
-    if !read {
-        return None;
-    }
-    let mut node = actor.clone();
-    node.chosen_at = None;
-    Some(node)
 }
 
 /// `Asked::measured()` : le nœud `of` d'un montant « equal to a Gig » (`types: [gig]`, `quantifier: a`) —
@@ -1082,9 +1040,8 @@ fn value(reading: &Reading, piece: &Piece, property: Property) -> Result<Option<
 
 /// `PieceFilter::power()` : la power courante au field ou au Legends area (3.17.2, la power d'un Gear par
 /// 3.17.3.2), l'imprimée ailleurs, `None` pour un Program. La power courante se lit par `turn::power::of`,
-/// précédée de la même garde que `turn/fight.rs` et `effect/condition.rs` posent (review 3.19) : un lecteur
-/// persistant qui pourrait couvrir la carte (fiche 3.25), un combat retenu sur une marque de défaite
-/// (fiche 3.26).
+/// précédée de la même garde que `turn/fight.rs` et `effect/condition.rs` posaient (review 3.19) : un combat
+/// retenu sur une marque de défaite (fiche 3.26) — les lecteurs persistants sont lus depuis la fiche 3.25.
 fn power(reading: &Reading, piece: &Piece, read: &Characteristics) -> Result<Option<i64>, NotPorted> {
     if read.card_type == crate::cards::ast::CardType::Program {
         return Ok(None);
@@ -1095,18 +1052,16 @@ fn power(reading: &Reading, piece: &Piece, read: &Characteristics) -> Result<Opt
     if !matches!(piece.zone, ZoneKind::Field | ZoneKind::Legends) {
         return Ok(read.power);
     }
-    power_guard(reading.state, piece.seat, piece.zone, card)?;
+    power_guard(reading.state, card)?;
     crate::turn::power::of(reading.state, &card.id).map(Some)
 }
 
 /// La garde des lectures que `CurrentPower::of()` fait sans nous, posée pour la carte lue — la
-/// généralisation de `effect/condition.rs::power_readers()` à une pièce quelconque :
-/// - le combat retenu sur la marque de défaite de la carte, que `Attack::fought()` lirait quand l'état n'a
-///   plus d'attaque (ADR 0880) — fiche 3.26 ;
-/// - une ligne persistante de power qui pourrait couvrir la carte (`PersistentPower::modifiers()`) : une
-///   classe face visible du siège de la carte, la carte au terrain, ou la ligne « this » de la carte
-///   elle-même, face visible — fiche 3.25.
-pub(crate) fn power_guard(state: &GameState, seat: i64, zone: ZoneKind, card: &CardInstance) -> Result<(), NotPorted> {
+/// généralisation de `effect/condition.rs::power_readers()` à une pièce quelconque : le combat retenu sur la
+/// marque de défaite de la carte, que `Attack::fought()` lirait quand l'état n'a plus d'attaque (ADR 0880) —
+/// fiche 3.26. Les lignes persistantes de power sont lues depuis la fiche 3.25 par
+/// [`crate::turn::power::of`].
+pub(crate) fn power_guard(state: &GameState, card: &CardInstance) -> Result<(), NotPorted> {
     if state.attack.is_none()
         && state
             .effects
@@ -1118,67 +1073,6 @@ pub(crate) fn power_guard(state: &GameState, seat: i64, zone: ZoneKind, card: &C
             "le combat retenu sur la marque de défaite de `{}` (`Attack::fought()`, fiche 3.26)",
             card.id
         )));
-    }
-    let readers = &*crate::turn::heard::FIGHT_PERSISTENT_READERS;
-    for one in &state.seats {
-        for area in [&one.zones.field, &one.zones.legends] {
-            for reader in area {
-                // `PersistentPower::covers()` sur une classe : le terrain du contrôleur de la ligne — les
-                // tags et la condition de la ligne se lisent en 3.25, la garde refuse dès qu'elle pourrait
-                // couvrir.
-                if reader.face_up
-                    && readers.power_class.contains(&reader.card)
-                    && one.seat == seat
-                    && zone == ZoneKind::Field
-                {
-                    return Err(NotPorted::new(format!(
-                        "la ligne persistante de power de `{}`, une classe qui pourrait couvrir `{}` (`PersistentPower::modifiers()`, fiche 3.25)",
-                        reader.card, card.id
-                    )));
-                }
-                if reader.id != card.id || !reader.face_up {
-                    continue;
-                }
-                let self_readers = &readers.power_self;
-                if self_readers.during_your_turn.contains(&reader.card) && one.seat == crate::turn::active(state) {
-                    return Err(NotPorted::new(format!(
-                        "la ligne persistante de power de `{}` pendant son tour (`PersistentPower::modifiers()`, fiche 3.25)",
-                        reader.card
-                    )));
-                }
-                if self_readers.other.contains(&reader.card) {
-                    return Err(NotPorted::new(format!(
-                        "la ligne persistante de power de `{}` (`PersistentPower::modifiers()`, fiche 3.25)",
-                        reader.card
-                    )));
-                }
-                if self_readers.while_fighting_legend.contains(&reader.card)
-                    && let Some(attack) = &state.attack
-                    && attack.step == crate::state::AttackStep::Fight
-                {
-                    // `PersistentPower::applies()` : au pas `fight`, l'adversaire une Legend IMPRIMÉE
-                    // (`PersistentPower::legend()` lit le type, pas `isUnitIn`).
-                    let opponent = if attack.attacker == card.id {
-                        attack.target.as_deref()
-                    } else {
-                        Some(attack.attacker.as_str())
-                    };
-                    let legend = match opponent.and_then(|id| find_card(state, id)) {
-                        Some(instance) => {
-                            play_rules::characteristics(&instance.card)?.card_type
-                                == crate::cards::ast::CardType::Legend
-                        }
-                        None => false,
-                    };
-                    if legend {
-                        return Err(NotPorted::new(format!(
-                            "la ligne persistante de power de `{}` contre une Legend (`PersistentPower::modifiers()`, fiche 3.25)",
-                            reader.card
-                        )));
-                    }
-                }
-            }
-        }
     }
     Ok(())
 }
@@ -1344,7 +1238,7 @@ fn reference_units(reading: &Reading, of: &Target) -> Result<Vec<i64>, NotPorted
         for card in &reading.state.seats[seat as usize].zones.field {
             let read = characteristics(reading.book, &card.card)?;
             if card.equipped_to.is_none() && is_unit_in(&read, ZoneKind::Field) {
-                power_guard(reading.state, seat, ZoneKind::Field, card)?;
+                power_guard(reading.state, card)?;
                 powers.push(crate::turn::power::of(reading.state, &card.id)?);
             }
         }

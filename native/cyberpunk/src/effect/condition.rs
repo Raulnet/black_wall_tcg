@@ -15,7 +15,7 @@
 //! | `empty` | `zone: fixer_area` | une autre forme (le PHP ne la lit pas) |
 //! | `control_more` | `subject.players: [rival]`, `than.ref: you`, `object.types: [gig]`, `margin` ou `comparison: gt` | une autre forme (le PHP ne la lit pas) |
 //! | `becomes` | l'antécédent `effects.N.target`, l'objet `gig` `min` ou `max` | une autre forme (le PHP ne la lit pas) |
-//! | `compare` | `street_cred` de `you` et de `rival` (dont `difference`), `even`/`odd`, le coût du `discard` précédent, le compte des `discard`, la power de `this`, depuis la 3.20 le côté droit `gigs` (`GigValues::of`), le coût `referred` et la valeur `gig` d'un antécédent, la power du porteur `holder` | la power courante (de `this` ou du porteur) sous un lecteur persistant de power ou un combat retenu sur une marque (3.25, 3.26 — la garde de `turn/fight.rs`, review 3.19) |
+//! | `compare` | `street_cred` de `you` et de `rival` (dont `difference`), `even`/`odd`, le coût du `discard` précédent, le compte des `discard`, la power de `this`, depuis la 3.20 le côté droit `gigs` (`GigValues::of`), le coût `referred` et la valeur `gig` d'un antécédent, la power du porteur `holder` | le combat retenu sur une marque sous la power courante de `this` ou du porteur (3.26 — la garde de `turn/fight.rs`, review 3.19 ; les lecteurs persistants sont lus, 3.25) |
 //! | `is` | le sujet nommé `this` (sans `designates`), les formes `dice` (« it's a d20 ») et `ref: chosen`, depuis la 3.20 le sujet décrit (`Counting`), l'antécédent (`Designated::referredBy`) et `designates: equipped_card` (`Designated::holder`) | une autre forme (le PHP ne la lit pas) |
 //! | `control` | le filtre `comparison: different` (« Gigs with different values »), depuis la 3.20 le `value_pair` (`GigValues::pairs`) et les objets comptés (`Counting`) | une autre forme (le PHP ne la lit pas) |
 //! | `event` | `since: resolution`, « within this effect » (verbes `DONE`), `this_turn` — sur une ligne à porteur, le porteur lu depuis la 3.20 quand `this` nomme l'acteur ou la cible (le PHP calcule le porteur sans s'en servir sinon, review 3.19) | la lecture de forme `EventMatch` est la 3.29 |
@@ -469,7 +469,7 @@ fn number(
             if let Some(piece) = targets::located(context.state, &holder)
                 && let Some(card) = piece.card
             {
-                targets::power_guard(context.state, piece.seat, piece.zone, card)?;
+                targets::power_guard(context.state, card)?;
             }
             crate::turn::power::of(context.state, &holder).map(Some)
         }
@@ -494,18 +494,13 @@ fn number(
     }
 }
 
-/// Les lecteurs que `CurrentPower::of()` lirait et que ce port ne lit pas — la même garde que
-/// `turn/fight.rs` (`persistent_readers`) et `turn/steal.rs` (`persistent_power_readers`) posent à leurs
-/// lectures, posée ici pour la power de `this` lue par un « compare » (review 3.19, remarque 1) :
-///
-/// - le combat retenu sur la marque de défaite de la source, que `Attack::fought()` lirait quand l'état n'a
-///   plus d'attaque (ADR 0880 : un perdant en attente garde son combat) et que `power::of` ne lit pas — il ne
-///   changerait le verdict que par un modificateur `while_attacking` / `while_fighting` ou une ligne
-///   persistante « while fighting » (fiche 3.26) ;
-/// - une ligne persistante de power qui pourrait couvrir la source (`PersistentPower::modifiers()`) : une
-///   classe face visible du siège de la source, la source au terrain — `covers()` lit le terrain du
-///   contrôleur, les tags et la condition de la ligne se lisant en 3.25 —, ou la ligne « this » de la source
-///   elle-même, face visible (fiche 3.25).
+/// Le combat retenu que `CurrentPower::of()` lirait et que ce port ne lit pas — la même garde que
+/// `turn/fight.rs` et `turn/steal.rs` posent à leurs lectures, posée ici pour la power de `this` lue par un
+/// « compare » (review 3.19, remarque 1) : la marque de défaite de la source, que `Attack::fought()` lirait quand
+/// l'état n'a plus d'attaque (ADR 0880 : un perdant en attente garde son combat) et que `power::of` ne lit pas —
+/// il ne changerait le verdict que par un modificateur `while_attacking` / `while_fighting` ou une ligne
+/// persistante « while fighting » (fiche 3.26). Les lignes persistantes de power sont lues depuis la fiche 3.25
+/// par [`crate::turn::power::of`].
 fn power_readers(context: &Resolving) -> Result<(), NotPorted> {
     let source = &context.effect.source;
     let state = context.state;
@@ -521,66 +516,6 @@ fn power_readers(context: &Resolving) -> Result<(), NotPorted> {
             "le combat retenu sur la marque de défaite de `{}` (`Attack::fought()`, fiche 3.26)",
             source.id
         )));
-    }
-    let readers = &*crate::turn::heard::FIGHT_PERSISTENT_READERS;
-    for seat in &state.seats {
-        for area in [&seat.zones.field, &seat.zones.legends] {
-            for card in area {
-                // `PersistentPower::covers()` sur une classe : le terrain du contrôleur de la ligne — les tags
-                // et la condition de la ligne se lisent en 3.25, la garde refuse dès qu'elle pourrait couvrir.
-                if card.face_up
-                    && readers.power_class.contains(&card.card)
-                    && source.seat == Some(seat.seat)
-                    && source.zone == Some(ZoneKind::Field)
-                {
-                    return Err(NotPorted::new(format!(
-                        "la ligne persistante de power de `{}`, une classe qui pourrait couvrir la source (`PersistentPower::modifiers()`, fiche 3.25)",
-                        card.card
-                    )));
-                }
-                if card.id != source.id || !card.face_up {
-                    continue;
-                }
-                let self_readers = &readers.power_self;
-                if self_readers.during_your_turn.contains(&card.card) && seat.seat == crate::turn::active(state) {
-                    return Err(NotPorted::new(format!(
-                        "la ligne persistante de power de `{}` pendant son tour (`PersistentPower::modifiers()`, fiche 3.25)",
-                        card.card
-                    )));
-                }
-                if self_readers.other.contains(&card.card) {
-                    return Err(NotPorted::new(format!(
-                        "la ligne persistante de power de `{}` (`PersistentPower::modifiers()`, fiche 3.25)",
-                        card.card
-                    )));
-                }
-                if self_readers.while_fighting_legend.contains(&card.card)
-                    && let Some(attack) = &state.attack
-                    && attack.step == crate::state::AttackStep::Fight
-                {
-                    // `PersistentPower::applies()` : au pas `fight`, l'adversaire une Legend IMPRIMÉE
-                    // (`PersistentPower::legend()` lit le type, pas `isUnitIn`). Le combat retenu sur une
-                    // marque est couvert par la garde 3.26 ci-dessus.
-                    let opponent = if attack.attacker == card.id {
-                        attack.target.as_deref()
-                    } else {
-                        Some(attack.attacker.as_str())
-                    };
-                    let legend = match opponent.and_then(|id| find_card(state, id)) {
-                        Some(instance) => {
-                            crate::turn::play_rules::characteristics(&instance.card)?.card_type == CardType::Legend
-                        }
-                        None => false,
-                    };
-                    if legend {
-                        return Err(NotPorted::new(format!(
-                            "la ligne persistante de power de `{}` contre une Legend (`PersistentPower::modifiers()`, fiche 3.25)",
-                            card.card
-                        )));
-                    }
-                }
-            }
-        }
     }
     Ok(())
 }

@@ -20,11 +20,11 @@
  * `fought` : un effet borné `next_time_this_turn` nommant l'attaquant finit au combat (`Lasting::fought()`), un non
  * borné reste. `yorinobu-known` : la marque `first_time_each_turn` de yorinobu-arasaka-steel-dragon est DéJÀ connue
  * du tour — la seule branche de la garde `defeat` de partout qui SERT, comparée à l'octet. Les cas marqués
- * `notPorted` sont rendus « non porté » par le Rust, la fiche nommée et le fragment du message épinglé : un lecteur
- * persistant (johnny-silverhand 3.25, meredith-stout contre une Legend 3.25, saburo-arasaka 3.25 — attaquant
- * Arasaka adam-smasher, et saburo-arasaka LUI-MÊME combattant au terrain, review 3.14 —, royce-psycho pendant son
- * tour 3.25), un remplacement (jackie-welles-mama-s-favorite 3.26, deadman-transmitter 3.26, une marque en attente
- * 3.26), une interdiction de défaite (muamar-reyes-el-capita-n 3.27). **Depuis la fiche 3.29**, ce que les gardes
+ * `notPorted` sont rendus « non porté » par le Rust, la fiche nommée et le fragment du message épinglé : un
+ * remplacement (jackie-welles-mama-s-favorite 3.26, deadman-transmitter 3.26, une marque en attente 3.26), une
+ * interdiction de défaite (muamar-reyes-el-capita-n 3.27). **Depuis la fiche 3.25**, les lecteurs persistants sont
+ * SERVUS et comparés à l'octet : johnny-silverhand (winsFight), meredith-stout contre une Legend, saburo-arasaka
+ * (attaquant Arasaka adam-smasher, et LUI-MÊME combattant au terrain, review 3.14), royce-psycho pendant son tour. **Depuis la fiche 3.29**, ce que les gardes
  * reconnaissaient sans l'exécuter est SERVU et comparé à l'octet : un perdant qui entend sa défaite
  * (maelstrom-zealots), un {DEFEATED} imprimé (screw-lovelorn-fool), un événement `defeat` entendu
  * (yorinobu-arasaka-steel-dragon, river-ward-detective-on-the-hunt), un déclencheur créé (reboot-optics), un Gear
@@ -188,8 +188,8 @@ $cases = [
     'yorinobu-known' => [$yorinobuKnown, null],
     'maelstrom' => [$maelstrom, null],
     'defeated-trigger' => [$defeatedTrigger, null],
-    'johnny' => [$johnny, '3.25', 'johnny-silverhand-never-stop-fighting'],
-    'meredith-legend' => [$meredithLegend, '3.25', 'meredith-stout-stone-cold-corpo'],
+    'johnny' => [$johnny, null],
+    'meredith-legend' => [$meredithLegend, null],
     'jackie' => [$jackie, '3.26', 'jackie-welles-mama-s-favorite'],
     'deadman' => [$deadman, '3.26', 'deadman-transmitter'],
     'marks' => [$marks, '3.26', 'Fight::resumed()'],
@@ -198,9 +198,9 @@ $cases = [
     'delayed' => [$delayed, null],
     'muamar' => [$muamar, '3.27', 'muamar-reyes-el-capita-n'],
     'satori' => [$satori, null],
-    'saburo' => [$saburo, '3.25', 'saburo-arasaka-stubborn-patriarch'],
-    'saburo-fighter' => [$saburoFighter, '3.25', 'saburo-arasaka-stubborn-patriarch'],
-    'royce' => [$royce, '3.25', 'royce-psycho-on-the-edge'],
+    'saburo' => [$saburo, null],
+    'saburo-fighter' => [$saburoFighter, null],
+    'royce' => [$royce, null],
 ];
 
 $out = [];

@@ -3,7 +3,10 @@
 //! `tests/turn/play-gear-vector.php`) — chaque refus (`422`, sa règle et son message, le porteur compris) et chaque
 //! Gear équipé (`200` : le fait, `paid`, `skipped`, l'état), à l'octet ; le relevé des Gears dont l'équipement sauterait
 //! une ligne héritée, égal à celui du PHP. Les évènements `play` ou `spend` qu'une carte entend sont servis depuis la
-//! fiche 3.29 (comparés à l'octet par `tests/events_vector.rs`) ; reste « non porté » un coût qu'une ligne changerait.
+//! fiche 3.29 (comparés à l'octet par `tests/events_vector.rs`) ; un coût qu'une ligne changerait
+//! (`ProgramCost::of()`, `Gestures::playCost()`) et une ligne héritée non exécutée
+//! (`Persistents::inheritsUnexecuted()`) sont servis depuis la fiche 3.25 — les cas `zetatech-berserk`,
+//! `riot-shield-viktor` et `zhuo-inherited-skipped` du vecteur y sont comparés à l'octet.
 
 use engine_core::{EngineRequest, GameEngine, GameRoute, Outcome, Refusal};
 use engine_cyberpunk::CyberpunkEngine;
@@ -27,10 +30,6 @@ fn answer(payload: &Value, seat: i64, action: &str) -> Outcome {
         route: GameRoute::Answer,
         body,
     })
-}
-
-fn not_migrated(outcome: &Outcome) -> bool {
-    matches!(outcome, Outcome::NotMigrated { .. })
 }
 
 /// La réponse servie, son corps relu — un refus (422) ou un 400 ne la satisfait pas.
@@ -67,9 +66,16 @@ fn card(id: &str, slug: &str, owner: i64, ready: bool) -> Value {
 
 #[test]
 fn les_refus_et_les_gears_equipes_sont_ceux_du_php() {
+    // Tous les cas du vecteur, le relevé `inheritsUnexecuted` excepté (asserté plus bas) : `main`, `broke` et,
+    // servis depuis la fiche 3.25, `zetatech-berserk` (coût changé par `ProgramCost::of()`, impayable ici :
+    // le refus 11.1.2 du PHP), `riot-shield-viktor` (coût lu par `Gestures::playCost()`) et
+    // `zhuo-inherited-skipped` (ligne héritée non exécutée lue par `Persistents::inheritsUnexecuted()`, le jeu
+    // servi nomme la ligne sautée dans `skipped`).
     let vector = vector();
-    for name in ["main", "broke"] {
-        let case = &vector[name];
+    for (name, case) in vector.as_object().unwrap() {
+        if name == "inheritsUnexecuted" {
+            continue;
+        }
         let payload: Value = serde_json::from_str(case["state"].as_str().unwrap()).unwrap();
         for expected in case["answers"].as_array().unwrap() {
             let seat = expected["seat"].as_i64().unwrap();
@@ -97,8 +103,10 @@ fn les_refus_et_les_gears_equipes_sont_ceux_du_php() {
 }
 
 #[test]
-fn une_ligne_heritee_non_executee_n_est_pas_portee() {
+fn le_releve_des_lignes_heritees_non_executees_est_celui_du_php() {
     // `Persistents::inheritsUnexecuted()` du PHP : seul Zhuo: Maine's Answer, dont la ligne héritée n'est pas lue.
+    // Servi depuis la fiche 3.25 — le jeu de Zhuo lui-même est le cas `zhuo-inherited-skipped` du vecteur,
+    // comparé à l'octet par `les_refus_et_les_gears_equipes_sont_ceux_du_php`.
     let vector = vector();
     let inherits = vector["inheritsUnexecuted"].as_object().unwrap();
     assert_eq!(inherits.len(), 19);
@@ -108,28 +116,6 @@ fn une_ligne_heritee_non_executee_n_est_pas_portee() {
         .map(|(k, _)| k)
         .collect();
     assert_eq!(skipped, ["zhuo-maine-s-answer"]);
-
-    let mut state = main_state();
-    state["seats"][0]["zones"]["hand"][3]["card"] = json!("zhuo-maine-s-answer");
-    state["seats"][0]["zones"]["eddies"]
-        .as_array_mut()
-        .unwrap()
-        .push(card("s0-m80", "corpo-security", 0, true));
-    assert!(not_migrated(&answer(&state, 0, "play_gear:s0-m19,s0-m90")));
-}
-
-#[test]
-fn un_cout_change_n_est_pas_porte() {
-    // Zetatech Berserk imprime « Play this Gear for -1 €$ for each friendly face-up Legend » (fiche 3.25).
-    let mut state = main_state();
-    state["seats"][0]["zones"]["hand"][3]["card"] = json!("zetatech-berserk");
-    assert!(not_migrated(&answer(&state, 0, "play_gear:s0-m19,s0-m90")));
-
-    // Viktor Vektor: Drop Your Illusions (« Play your first Gear each turn for -N €$ ») dans la partie : le coût de
-    // Riot Shield n'est plus son coût imprimé (`Gestures::playCost()`, fiche 3.25), où que Viktor soit.
-    let mut state = main_state();
-    state["seats"][1]["zones"]["deck"][0]["card"] = json!("viktor-vektor-drop-your-illusions");
-    assert!(not_migrated(&answer(&state, 0, "play_gear:s0-m19,s0-m90")));
 }
 
 #[test]

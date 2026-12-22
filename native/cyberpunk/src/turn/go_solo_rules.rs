@@ -18,15 +18,10 @@
 //! ajoutent (`Persistents::useCost()` → `useMore()` : chaque ligne persistante ACTIVE contrôlée par l'autre siège
 //! dont l'instruction est `use` du mot-clef `go_solo` — « Rivals must pay +2 €$ to use {Go Solo} », imprimée par Riot
 //! Shield), puis changé par un effet à durée qui nomme la Legend et dont le nœud est une instruction `use` de ce
-//! mot-clef (« A friendly Legend may use {Go Solo} for -2 €$ this turn », E8/2.23.3). Ce port ne lit ni
-//! `Persistents` (la condition d'une ligne, le registre d'exécution : fiche 3.25) ni les nœuds des effets à durée :
-//! il rend « non porté » dès qu'une de ces lectures POURRAIT changer le coût — une copie relevée face visible au
-//! terrain ou au Legends area du RIVAL (un sur-ensemble de ce que `Persistents::active()` retient : un Gear lâche ou
-//! équipé à une carte face cachée n'y est pas actif, `holder()`), ou un effet à durée qui nomme la Legend dont le
-//! nœud n'est pas un mot-clef (`keywords.N`, que `useCost()` ne lit jamais comme une instruction). Il ne sert
-//! jamais un coût faux.
+//! mot-clef (« A friendly Legend may use {Go Solo} for -2 €$ this turn », E8/2.23.3) — lus depuis la fiche 3.25
+//! par [`crate::effect::persistent::use_cost`], conditions et porteur compris (`Persistents::active()`).
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
 use serde_json::Value;
@@ -37,11 +32,6 @@ use crate::pay::Payment;
 use crate::referee::NotPorted;
 use crate::request::{ActionVerdict, LegalAction};
 use crate::state::GameState;
-
-/// Les cartes du corpus qui impriment une ligne persistante dont une instruction `use` porte le mot-clef `go_solo`
-/// (« Rivals must pay +2 €$ to use {Go Solo} ») : relevées une fois dans l'export suivi, comme le fait
-/// `call_rules.rs` pour « Call a Legend for free ».
-static GO_SOLO_TOLLS: LazyLock<BTreeSet<String>> = LazyLock::new(|| go_solo_tolls(TRACKED));
 
 /// Le verdict de `go_solo` à la demande `main_phase` du siège `seat` (déjà vérifié : c'est le siège demandé).
 pub(crate) fn judge(state: &GameState, seat: i64, action: LegalAction) -> Result<ActionVerdict, NotPorted> {
@@ -105,40 +95,20 @@ pub(crate) fn refusal(state: &GameState, seat: i64, action: &LegalAction) -> Res
         .map_err(|why| NotPorted::new(format!("la Sell Tag d'une Legend que le lecteur refuse ({why})")))
 }
 
-/// `GoSoloRules::cost()` — [le coût](self#le-cout) : le coût imprimé `printed`, ou « non porté » quand une ligne du
-/// rival ou un effet à durée POURRAIT le changer.
+/// `GoSoloRules::cost()` — [le coût](self#le-cout) : le coût imprimé `printed`, changé par ce que
+/// `Persistents::useCost()` lit — portée depuis la fiche 3.25 par [`crate::effect::persistent::use_cost`] : chaque
+/// ligne « Rivals must pay … to use {Go Solo} » qui s'applique du rival, puis les effets à durée `use` qui nomment
+/// la Legend.
 pub(super) fn cost(state: &GameState, seat: i64, legend: &str, printed: i64) -> Result<i64, NotPorted> {
-    // `Persistents::useMore()` : chaque ligne active du RIVAL. Lu sur les zones du siège adverse seul : une ligne
-    // contrôlée par le siège qui paie ne compte pas (`$seat !== $active->controller`).
-    let rival = &state.seats[index(1 - seat)];
-    let tolling = rival
-        .zones
-        .field
-        .iter()
-        .chain(&rival.zones.legends)
-        .find(|card| card.face_up && GO_SOLO_TOLLS.contains(&card.card));
-    if let Some(card) = tolling {
-        return Err(NotPorted::new(format!(
-            "le coût de `{legend}`, majoré par « Rivals must pay … to use {{Go Solo}} » de `{}` (`Persistents::useCost()`, fiche 3.25)",
-            card.card
-        )));
-    }
-    // `Persistents::useCost()` pour la Legend : un effet à durée qui la nomme, son nœud une instruction `use` du
-    // mot-clef. Un nœud `keywords.N` n'est jamais une instruction (`lastingNode()` le rend `null`) : seul un autre
-    // nœud rend « non porté ».
-    if let Some(lasting) = state
-        .effects
-        .lasting
-        .iter()
-        .find(|lasting| lasting.cards.iter().any(|card| card == legend) && !lasting.at.starts_with("keywords."))
-    {
-        return Err(NotPorted::new(format!(
-            "le coût de `{legend}`, changé par l'effet à durée de `{}` en `{}` (`Persistents::useCost()`, fiche 3.25)",
-            lasting.source.card, lasting.at
-        )));
-    }
-
-    Ok(printed)
+    let book = super::play_rules::book()?;
+    crate::effect::persistent::use_cost(
+        state,
+        book,
+        seat,
+        crate::cards::ast::Keyword::GoSolo,
+        printed,
+        Some(legend),
+    )
 }
 
 /// `GoSoloRules::printsGoSolo()` et `PlayACard::soloed()` lisent la même ligne : la ligne `keyword` de la carte dont
@@ -158,7 +128,7 @@ pub(super) fn go_solo_line(slug: &str) -> Result<Option<(i64, i64)>, NotPorted> 
 /// et la place du mot-clef dans les siens —, ou `None` quand la carte ne l'imprime pas.
 type GoSoloLines = BTreeMap<String, Option<(i64, i64)>>;
 
-/// Relevé une fois par processus, comme `GO_SOLO_TOLLS` (review 3.11) ; `Err` quand l'export suivi ne se lit pas.
+/// Relevé une fois par processus (review 3.11) ; `Err` quand l'export suivi ne se lit pas.
 static GO_SOLO_LINES: LazyLock<Result<GoSoloLines, String>> = LazyLock::new(|| go_solo_lines(TRACKED));
 
 fn go_solo_lines(json: &str) -> Result<GoSoloLines, String> {
@@ -190,43 +160,9 @@ fn go_solo_lines(json: &str) -> Result<GoSoloLines, String> {
     Ok(found)
 }
 
-/// Relève les cartes de l'export qui impriment une ligne persistante dont une instruction `use` porte le mot-clef
-/// `go_solo` — un sur-ensemble de ce que `Persistents::useMore()` retient (qui exige encore la ligne exécutée, sa
-/// condition tenue et un porteur actif).
-fn go_solo_tolls(json: &str) -> BTreeSet<String> {
-    let document: Value = serde_json::from_str(json).unwrap_or(Value::Null);
-    let mut found = BTreeSet::new();
-    for card in document["cards"].as_array().into_iter().flatten() {
-        let Some(slug) = card["printed"]["slug"].as_str() else {
-            continue;
-        };
-        let persistent = card["ast"]["lines"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter(|line| line["genre"] == "persistent");
-        let tolls = persistent
-            .flat_map(|line| line["ability"]["effects"].as_array().into_iter().flatten())
-            .any(|effect| effect["verb"] == "use" && effect["keyword"] == "go_solo");
-        if tolls {
-            found.insert(slug.to_owned());
-        }
-    }
-
-    found
-}
-
 #[cfg(test)]
 mod tests {
-    use super::{GO_SOLO_TOLLS, go_solo_line};
-
-    #[test]
-    fn seul_riot_shield_fait_payer_plus_cher_le_go_solo_du_rival() {
-        assert_eq!(
-            GO_SOLO_TOLLS.iter().map(String::as_str).collect::<Vec<_>>(),
-            ["riot-shield"]
-        );
-    }
+    use super::go_solo_line;
 
     #[test]
     fn la_ligne_go_solo_est_celle_du_corpus() {

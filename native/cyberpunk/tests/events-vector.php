@@ -28,12 +28,12 @@
  * goro-takemura-vengeful-bodyguard (même siège, sa ligne se pend) et non entendu (Rival). Un refus y est épinglé
  * pour la forme.
  *
- * Le cas `attack-pepe-saburo` épingle ce que le PHP sert et que le Rust rend « non porté » en nommant la fiche 3.25 :
- * saburo-arasaka en jeu, la Power de la source de l'effet pendant que pepe-najarro fait pendant la lirait modifiée.
- * Le cas `play-gear-inherited-skipped` épingle le canal `skipped` non vide : le PHP sert le jeu de Zhuo: Maine's
- * Answer (seul Gear à ligne héritée non exécutée) et nomme la ligne sautée (`genre: equip`, 11.9.4) ; le Rust rend
- * « non porté » en nommant la fiche 3.25 (la garde de la 3.8 sur ce seul jeu).
- * Aucun fichier de `Game/` n'est modifié.
+ * Les cas `attack-pepe-saburo` et `play-gear-inherited-skipped`, autrefois épinglés « non porté » en nommant la
+ * fiche 3.25, y sont SERVUS depuis elle et comparés à l'octet : `attack-pepe-saburo` a saburo-arasaka en jeu, la
+ * Power de la source de l'effet pendant que pepe-najarro fait pendant lue modifiée (`PersistentPower::modifiers()`) ;
+ * `play-gear-inherited-skipped` épingle le canal `skipped` non vide : le PHP sert le jeu de Zhuo: Maine's Answer
+ * (seul Gear à ligne héritée non exécutée) et nomme la ligne sautée (`genre: equip`, 11.9.4), lu par
+ * `Persistents::inheritsUnexecuted()`. Aucun fichier de `Game/` n'est modifié.
  */
 
 declare(strict_types=1);
@@ -72,7 +72,7 @@ $advance = static function (string $name, array $payload) use (&$out, $referee):
     ];
 };
 
-$answer = static function (string $name, array $payload, int $seat, string $action, ?string $notPorted = null) use (&$out, $referee): void {
+$answer = static function (string $name, array $payload, int $seat, string $action) use (&$out, $referee): void {
     $state = GameState::fromArray($payload);
     $answer = $referee($state)->answer($state, $seat, $action);
     $entry = ['state' => ParityBodies::json($state->toArray()), 'seat' => $seat, 'action' => $action];
@@ -80,9 +80,6 @@ $answer = static function (string $name, array $payload, int $seat, string $acti
         $entry['result'] = ParityBodies::answered($answer, ParityBodies::json($answer->state->toArray()));
     } else {
         $entry['refusal'] = ['rule' => $answer->verdict->rule, 'reason' => $answer->verdict->reason];
-    }
-    if (null !== $notPorted) {
-        $entry['notPorted'] = $notPorted;
     }
     $out['answer'][$name] = $entry;
 };
@@ -355,10 +352,11 @@ $yorinobuRival = $attackMain;
 $yorinobuRival['seats'][1]['zones']['field'][] = $card('s1-m96', 'yorinobu-arasaka-embracing-destruction', 1, 'ready');
 $answer('attack-yorinobu-rival', $yorinobuRival, 0, 'attack:s0-m90,s1-gig');
 
-// saburo-arasaka en jeu : le PHP sert (il lit la Power modifiée) ; le Rust rend « non porté » (fiche 3.25).
+// saburo-arasaka en jeu : la Power de la source pendante est lue modifiée (`PersistentPower::modifiers()`, fiche
+// 3.25) — le cas est servi et comparé à l'octet.
 $saburo = $pepe;
 $saburo['seats'][1]['zones']['legends'][] = $card('s1-l9', 'saburo-arasaka-stubborn-patriarch', 1, 'ready');
-$answer('attack-pepe-saburo', $saburo, 0, 'attack:s0-m90,s1-gig', '3.25');
+$answer('attack-pepe-saburo', $saburo, 0, 'attack:s0-m90,s1-gig');
 
 // Une Legend au terrain est une Unit (4.2.1, 4.5) : saburo-arasaka ATTAQUANT est entendu par
 // yorinobu-arasaka-embracing-destruction (« The first time a friendly ARASAKA Unit attacks each turn », types
@@ -492,13 +490,12 @@ $answer('play-gear-heard-spent', $gearSpent, 0, 'play_gear:s0-m92,s0-m90');
 // Le canal `skipped` non vide, rendu par le PHP : Zhuo: Maine's Answer, le seul Gear de l'export dont une ligne
 // héritée (`persistent`, `bearer.by: equipped_card`) n'est pas exécutée (unparsed). Le PHP sert le jeu, paie et
 // équipe, et nomme la ligne sautée — `skipped: [{card, printed, genre: equip, rule: 11.9.4}]` (`PlayACard::skipped()`,
-// `Persistents::inheritsUnexecuted()`). Le Rust rend « non porté » en nommant la fiche 3.25 (la garde de la 3.8
-// sur ce seul jeu) : le cas épingle ce que le PHP sert et que le Rust refuse, refus compris. Un Eddie prêt de
+// `Persistents::inheritsUnexecuted()`) : servi depuis la fiche 3.25, le cas est comparé à l'octet. Un Eddie prêt de
 // plus (`s0-m96`) rend les 4 €$ du Gear payables.
 $gearZhuo = $base('play-gear-vector', 'main');
 $gearZhuo['seats'][0]['zones']['hand'][0]['id'] = 's0-m95';
 $gearZhuo['seats'][0]['zones']['hand'][0]['card'] = 'zhuo-maine-s-answer';
 $gearZhuo['seats'][0]['zones']['eddies'][] = $card('s0-m96', 'corpo-security', 0, 'ready', false);
-$answer('play-gear-inherited-skipped', $gearZhuo, 0, 'play_gear:s0-m95,s0-m90', '3.25');
+$answer('play-gear-inherited-skipped', $gearZhuo, 0, 'play_gear:s0-m95,s0-m90');
 
 echo json_encode($out, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), "\n";

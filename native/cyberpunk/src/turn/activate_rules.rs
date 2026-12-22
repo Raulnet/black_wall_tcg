@@ -21,24 +21,25 @@
 //! **Ce que ce port ne lit pas** rend « non porté » en nommant sa fiche : dans le contrôle de validité, ce que la
 //! lecture des candidats ne porte pas encore (verbes 3.21 à 3.24, persistants 3.25, remplacements 3.26,
 //! restrictions 3.27 — [`crate::effect::offer::possible`], fiche 3.20) ; un changement de coût d'une forme que
-//! `ActivationCost` ne lit pas (le PHP lève, fiche 3.25) ; la Power de la source, lue à l'ouverture par
-//! [`crate::effect::engine::activate`] avec les gardes de [`crate::effect::event::seen::current_power`] (3.25, 3.26).
+//! `ActivationCost` ne lit pas (le PHP lève, ligne sautée par le registre) ; la Power de la source, lue à
+//! l'ouverture par [`crate::effect::engine::activate`] via [`crate::effect::event::seen::current_power`]
+//! (persistants lus, 3.25 ; combat retenu sur une marque, 3.26).
 //!
 //! `react_activate` juge d'abord le zonage de `QuickRules::activatedFrom()` (le field, ou le Legends area pour une
 //! Legend elle-même ou un Gear équipé à une Legend face visible y — ADR 0801, ADR 0810), puis le jugement
 //! d'`activate` ci-dessus, puis la ligne {Quick} que le registre exécute (11.30.1).
 
 use crate::cards::ast::{
-    Allegiance, CardType, Comparison, LineGenre, Link, Node, OnlyInstruction, Property, Quantity, Ref, Target,
-    TargetType, Verb, Zone,
+    CardType, LineGenre, Link, Node, OnlyInstruction, Property, Quantity, Ref, TargetType, Verb, Zone,
 };
 use crate::cards::{CardBook, coverage};
 use crate::effect::event::seen::zone_of_seat;
+use crate::effect::persistent::{gigs_by, matches as gig_matches};
 use crate::effect::{ability, asked, paths};
 use crate::pay::Payment;
 use crate::referee::NotPorted;
 use crate::request::{ActionKind, ActionVerdict, LegalAction, PendingRequest, designation};
-use crate::state::{CardInstance, GameState, GigDie, Readiness, SeatState, ZoneKind};
+use crate::state::{CardInstance, GameState, Readiness, SeatState, ZoneKind};
 
 use super::index;
 use super::play_rules::{all_cards, characteristics};
@@ -445,14 +446,17 @@ fn form_is_discarded(reference: Option<&Quantity>) -> bool {
 
 /// `ActivationCost::eddies()` (E8/2.23.2) : les €$ que la ligne demande — le imprimé `N €$`, changé par ses
 /// `costChanges` (« This effect costs -1 €$ for each friendly Gig with 8+ value »), jamais sous 0 (FAQ A137).
-/// Une forme que `ActivationCost::unread()` ne lit pas lève en PHP : « non porté » ici, en nommant la fiche 3.25.
+/// Une forme que `ActivationCost::unread()` ne lit pas lève en PHP une `LogicException` (« %s: not read, the line
+/// is not executed. ») : le Rust la rend mot pour mot. Aucune ligne activée du corpus n'en porte une — garde
+/// défensive, occurrence nulle au harnais.
 pub(crate) fn eddies(ability: &crate::cards::ast::Ability, owner: &SeatState) -> Result<i64, NotPorted> {
     let mut total = ability.cost.as_ref().and_then(|cost| cost.eddies).unwrap_or(0);
     for change in ability.cost_changes.as_deref().unwrap_or(&[]) {
         let OnlyInstruction::Instruction(change) = change;
-        if let Some(unread) = unread_cost_change(change) {
+        if unread_cost_change(change).is_some() {
+            // La `LogicException` du PHP, mot pour mot (aucune fiche : la forme est illisible, pas « non portée »).
             return Err(NotPorted::new(format!(
-                "« {} »: not read, the line is not executed ({unread}, fiche 3.25)",
+                "« {} »: not read, the line is not executed.",
                 change.text
             )));
         }
@@ -460,8 +464,10 @@ pub(crate) fn eddies(ability: &crate::cards::ast::Ability, owner: &SeatState) ->
         let times = match filters {
             None => 1,
             Some(None) => {
+                // `ActivationCost::unread()` tient le `forEach` pour illisible quand `ProgramCost::gigsBy()` rend
+                // null : la même `LogicException` du PHP.
                 return Err(NotPorted::new(format!(
-                    "« {} »: not read, the line is not executed (un change de coût d'une forme que `ProgramCost::gigsBy()` ne lit pas, fiche 3.25)",
+                    "« {} »: not read, the line is not executed.",
                     change.text
                 )));
             }
@@ -527,55 +533,6 @@ fn unread_cost_change(change: &crate::cards::ast::Instruction) -> Option<&'stati
     }
 
     None
-}
-
-/// `ProgramCost::gigsBy()` : les filtres d'un `forEach` sur les Gigs amis — `types: [gig]`, `allegiance: friendly`,
-/// pas d'`states`, chaque filtre sur la `value` entière. `None` quand la forme n'est pas lue.
-fn gigs_by(for_each: &Target) -> Option<Vec<(String, i64)>> {
-    if for_each.types.as_deref() != Some([TargetType::Gig].as_slice())
-        || for_each.allegiance != Some(Allegiance::Friendly)
-        || for_each.states.is_some()
-    {
-        return None;
-    }
-    let mut filters = Vec::new();
-    for filter in for_each.filters.as_deref().unwrap_or(&[]) {
-        if filter.property != Some(Property::Value) {
-            return None;
-        }
-        let value = filter.value?;
-        filters.push((comparison_str(filter.comparison), value));
-    }
-
-    Some(filters)
-}
-
-/// Le `comparison` du filtre, tel que le PHP le lit (`(string) ($filter['comparison'] ?? '')`).
-fn comparison_str(comparison: Option<Comparison>) -> String {
-    match comparison {
-        None => String::new(),
-        Some(Comparison::Le) => "le".to_owned(),
-        Some(Comparison::Ge) => "ge".to_owned(),
-        Some(Comparison::Lt) => "lt".to_owned(),
-        Some(Comparison::Gt) => "gt".to_owned(),
-        Some(Comparison::Eq) => "eq".to_owned(),
-        Some(Comparison::Even) => "even".to_owned(),
-        Some(Comparison::Odd) => "odd".to_owned(),
-        Some(Comparison::Different) => "different".to_owned(),
-        Some(Comparison::NotShared) => "not_shared".to_owned(),
-    }
-}
-
-/// `ProgramCost::matches()` : chaque filtre tient sur la valeur du dé — une comparaison inconnue ne tient pas.
-fn gig_matches(die: &GigDie, filters: &[(String, i64)]) -> bool {
-    filters.iter().all(|(comparison, value)| match comparison.as_str() {
-        "ge" => die.value >= *value,
-        "le" => die.value <= *value,
-        "gt" => die.value > *value,
-        "lt" => die.value < *value,
-        "eq" => die.value == *value,
-        _ => false,
-    })
 }
 
 /// Les cartes d'une zone du siège — `SeatState::cards($zone)`.

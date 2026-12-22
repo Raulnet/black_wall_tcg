@@ -13,8 +13,10 @@
  * `main_phase` ouverte, Corpo Security (`s0-m01`) au terrain, cinq Eddies prêtes. Au Legends area du siège 0 :
  * Hanako (`s0-l1`, face cachée, dépensée, coût nul), Royce (`s0-l2`, face visible, prête, {Go Solo}, 6 €$),
  * Sasha (`s0-l3`, face visible, dépensée, {Go Solo}, 5 €$) et Kerry (`s0-l4`, face visible, prête, coût nul).
- * Une réponse marquée `notPorted` est acceptée par le PHP et rendue « non portée » par le Rust, la fiche nommée.
- * Aucun fichier de `Game/` n'est modifié.
+ * Depuis la fiche 3.25, le coût d'utilisation d'un mot-clef est lu (`Persistents::useCost()`, la lecture typée du
+ * nœud d'une ligne persistante comprise) : les {Go Solo} dont le coût change sont servis, comparés à l'octet —
+ * une réponse marquée `notPorted` serait rendue « non portée » par le Rust, la fiche nommée, il n'en reste aucune
+ * dans ce vecteur. Aucun fichier de `Game/` n'est modifié.
  */
 
 declare(strict_types=1);
@@ -97,15 +99,16 @@ $adam = $variant($base, static function (array $state) use ($card): array {
 
     return $state;
 });
-// Un Riot Shield face visible au terrain du rival (« Rivals must pay +2 €$ to use {Go Solo »», fiche 3.25), et
-// quatre Eddies de plus : le PHP paie le coût qu'il lit, +2 ou non.
+// Un Riot Shield face visible au terrain du rival (« Rivals must pay +2 €$ to use {Go Solo} », lu depuis la
+// fiche 3.25), et quatre Eddies de plus : le PHP paie le coût qu'il lit, +2 ou non.
 $riot = $variant($adam, static function (array $state) use ($card): array {
     $state['seats'][1]['zones']['field'][] = $card('s1-m50', 'riot-shield', true, 'ready', null, 1);
 
     return $state;
 });
-// Un effet à durée qui nomme Sasha, son nœud une instruction (`effects.0`, pas `keywords.N`) : `Persistents::useCost()`
-// pourrait y lire un coût changé (fiche 3.25). Le PHP n'y lit rien (le nœud n'est pas un `use`).
+// Un effet à durée qui nomme Sasha, son nœud une instruction (`effects.0`, pas `keywords.N`) : depuis la fiche
+// 3.25, `Persistents::useCost()` y lit le nœud typé — le PHP n'y lit rien (le nœud n'est pas un `use`), le port
+// lit la même chose : le cas est servi tel quel, comparé à l'octet.
 $lasting = $variant($base, static function (array $state): array {
     $state['effects']['lasting'][] = [
         'source' => [
@@ -167,12 +170,12 @@ $cases = [
         [0, 'go_solo'],
         [0, 'go_solo:s0-l1'],
         [0, 'go_solo:s0-l4'],
-        [0, 'go_solo:s0-l3', '3.25'],
-        [0, 'go_solo:s0-l2', '3.25'],
+        [0, 'go_solo:s0-l3'],
+        [0, 'go_solo:s0-l2'],
         [0, 'play_legend:s0-l3'],
     ]],
     'lasting' => [$lasting, [
-        [0, 'go_solo:s0-l3', '3.25'],
+        [0, 'go_solo:s0-l3'],
         [0, 'play_legend:s0-l3'],
     ]],
 ];

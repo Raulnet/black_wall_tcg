@@ -31,7 +31,7 @@
 //! | `activate_rules` | `Request\Turn\ActivateRules` : `activate`, ses refus jugés sans l'offre entière, le coût (`ActivationCost::eddies`) et le contrôle de validité ; la branche `react_activate` de `QuickRules` | 3.28 |
 //! | `activate` | `Turn\ActivateAnEffect::consequence()` : les coûts payés dans l'ordre imprimé, la carte dépensée, les déclencheurs `spend` entendus, l'effet ouvert aussitôt | 3.28 |
 //! | `react` | `Turn\AttackAnswers::endReactStep()` (9.12, 9.14) et `Turn\Block::consequence()` (9.9, 11.28) | 3.13 |
-//! | `power` | `Card\CurrentPower::of()` : la power courante relue de l'état — imprimée, Gears équipés, modificateurs des effets à durée ; les lecteurs persistants rendent « non porté » | 3.14 ; 3.25 : les persistants |
+//! | `power` | `Card\CurrentPower::of()` : la power courante relue de l'état — imprimée, Gears équipés, modificateurs des effets à durée et des effets persistants | 3.14 ; 3.25 : les persistants |
 //! | `defeat` | `Turn\Defeat::of()` : la pièce vaincue et ses Gears au trash de leur propriétaire, une Legend retirée du jeu | 3.14 |
 //! | `fight` | `Turn\Fight::step()` : la comparaison des powers, les perdants, les défaites, la fin de l'attaque — chaque garde nomme ce qui n'est pas porté | 3.14 |
 //! | `steal_rules` | `Request\Turn\StealRules` et l'offre de `steal` : chaque dé adverse non déjà choisi, les refus de `steal_gig` | 3.15 |
@@ -53,28 +53,28 @@
 //!
 //! **La réponse `play_unit` à la fiche 3.7** : jugée par `PlayRules::refusal()` sans l'offre entière, payée par
 //! [`crate::pay::spend`], l'Unit posée au terrain avec Lag ; son `{Play}`, une carte qui entendrait `play` ou une Legend
-//! dépensée, et un coût que changerait un effet restent « non portés » (fiches 3.29, 3.25).
+//! dépensée sont entendus (fiche 3.29), et un coût que changerait un effet est lu (fiche 3.25).
 //!
 //! **La réponse `play_program` à la fiche 3.9** : jugée par `PlayRules::refusal()` sans l'offre entière, chacun de ses
-//! refus servi ; acceptée, payée par [`crate::pay::spend`] puis rendue « non portée » à [son texte](self::program) —
-//! chaque Program du corpus pose ses effets en attente (fiche 3.21, proposition de la review 3.22) —, et un coût qu'un effet change aussi (3.25).
+//! refus servi ; acceptée, payée par [`crate::pay::spend`], chaque Program du corpus pose ses effets en attente
+//! (fiche 3.21, proposition de la review 3.22), et un coût qu'un effet change est lu (fiche 3.25).
 //!
 //! **La réponse `call_legend` à la fiche 3.10** : jugée par `CallRules::refusal()` sans l'offre entière
 //! ([`call_rules`](self::call_rules)), payée par [`crate::pay::spend`], la Legend retournée face visible
 //! ([`call`](self::call)) ; son `{Call}`, une Legend dépensée qu'une carte entendrait et un coût qu'un effet rendrait
-//! nul restent « non portés » (fiches 3.29, 3.25).
+//! nul sont servis (fiches 3.29, 3.25).
 //!
 //! **La réponse `play_gear` à la fiche 3.8** : le même geste, son porteur jugé (4.10.1, 4.10.2) et le Gear équipé
-//! dernier de la zone de son porteur ([`gear`](self::gear)) ; les mêmes temps restent « non portés », et une ligne
-//! héritée non exécutée (fiche 3.25).
+//! dernier de la zone de son porteur ([`gear`](self::gear)) ; les mêmes temps sont servis (fiches 3.29, 3.25), et
+//! une ligne héritée non exécutée est lue (fiche 3.25).
 //!
 //! **Les réponses `play_legend` et `go_solo` à la fiche 3.11** : une Legend face visible du Legends area jouée au
 //! field, jugée par `PlayRules::legend()` et `GoSoloRules::refusal()` sans l'offre entière, payée par
 //! [`crate::pay::spend`] (sans elle-même pour `play_legend`, elle-même comprise pour `go_solo`), posée dernière du
 //! field avec ses Gears, avec Lag — prête pour un {Go Solo}, qui écrit aussi l'effet à durée « It can attack this
 //! turn » ([`legend`](self::legend)) ; son `{Play}`, un évènement `play` ou une Legend dépensée qu'une carte
-//! entendrait (une Legend du field est aussi une Unit, 4.2.1) et un coût que le rival ou un effet à durée changerait
-//! restent « non portés » (fiches 3.29, 3.25).
+//! entendrait (une Legend du field est aussi une Unit, 4.2.1) sont entendus (fiche 3.29), et un coût que le rival ou
+//! un effet à durée changerait est lu (fiche 3.25).
 //!
 //! **La réponse `attack` à la fiche 3.12** : jugée par `AttackRules::refusal()` sans l'offre entière
 //! ([`attack_rules`](self::attack_rules)), l'attaquant dépensé et l'attaque déclarée ([`attack`](self::attack)), puis le
@@ -98,9 +98,9 @@
 //! décide, 11.4.1), chaque perdant vaincu par l'Unit adverse si celle-ci a power positive ([`defeat`], 11.4.2.3),
 //! `Lasting::fought()` ([`crate::effect::lasting`]), l'attaque finie et la demande `main_phase` rouverte, `revealed`
 //! (`powers`, `losers`, `defeated`) à l'octet. Restent « non portés », chacun nommé par sa garde ([`fight`]) : un
-//! remplacement en attente ou rencontrant une défaite (3.26), un déclencheur créé qui entendrait un événement de
-//! combat (3.29), un lecteur persistant en jeu — combat gagné ou power (3.25), une interdiction de défaite (3.27),
-//! un {DEFEATED} ou un événement `fight`/`win_fight`/`lose_fight`/`defeat` qu'une carte entendrait (3.29).
+//! remplacement en attente ou rencontrant une défaite (3.26), le combat retenu lu sur une marque de défaite (3.26)
+//! et une interdiction de défaite (3.27) — les lecteurs persistants (combat gagné, power) sont lus depuis la 3.25
+//! et ce qu'une carte entend est exécuté depuis la 3.29.
 //!
 //! **Le Steal Step à la fiche 3.15** : `open_steal_step` montre la power, le nombre brut de vols et `toChoose`, puis
 //! ouvre la demande `steal` ; son offre ([`steal_rules`]) contient chaque dé adverse non déjà choisi, trié par
@@ -109,8 +109,9 @@
 //! ([`steal::choose`](self::steal)). Quand les choix sont clos, [`steal::step`](self::steal) applique les remplacements
 //! DÉJÀ décidés, efface leurs marques, déplace les dés ensemble dans l'ordre choisi en gardant propriétaire et valeur,
 //! écrit `revealed.stolen` et, s'il y en a, `revealed.prevented`, puis prononce la victoire d'overtime ou rouvre
-//! `main_phase`. Restent « non portés », chacun nommé : lecteurs persistants de power et `StealsFewer` (3.25),
-//! remplacements nouveaux ou en attente (3.26), restrictions (3.27), déclencheurs, marques et déclencheurs créés (3.29).
+//! `main_phase`. Restent « non portés », chacun nommé : remplacements nouveaux ou en attente (3.26) et restrictions
+//! (3.27) — les lecteurs persistants de power et `StealsFewer` sont lus depuis la 3.25, les déclencheurs et marques
+//! d'événements servis depuis la 3.29.
 //!
 //! **La fin de partie à la fiche 3.16** : les conditions de fin étaient déjà servies — sept Gigs à la Start Phase et
 //! un deck vide à la pioche (3.3, [`start`]), `begin_overtime` et sa victoire instantanée (3.3, [`end`]), la victoire

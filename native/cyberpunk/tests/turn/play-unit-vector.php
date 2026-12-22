@@ -11,7 +11,9 @@
  *
  * Les états partent du tour 1 suivi (`tests/states/setup-first-turn.json`), passé au tour 3 du siège 0, la Main Phase
  * ouverte : `main` a deux Eddies prêtes (`s0-m02`, `s0-m03`) et la Legend face cachée `s0-l3` prête, soit 3 €$
- * payables ; `broke` n'a que `s0-l3`. Aucun fichier de `Game/` n'est modifié.
+ * payables ; `broke` n'a que `s0-l3` ; `octant` est `main` dont la première carte de la main est Octant, qui
+ * imprime « Play this Unit for -1 €$ for each … » — son coût changée est lu par `ProgramCost::of()`, servi
+ * depuis la fiche 3.25. Aucun fichier de `Game/` n'est modifié.
  */
 
 declare(strict_types=1);
@@ -40,6 +42,10 @@ $main['seats'][0]['zones']['eddies'] = array_map(
     static fn (array $card): array => array_merge($card, ['state' => 'ready']),
     $eddies,
 );
+// Octant en tête de main : « Play this Unit for -1 €$ for each … », le coût changé lu par `ProgramCost::of()`
+// (fiche 3.25) — servi depuis elle, rendu par le PHP et comparé à l'octet.
+$octant = $main;
+$octant['seats'][0]['zones']['hand'][0]['card'] = 'octant';
 
 $cases = [
     'main' => [$main, [
@@ -55,6 +61,9 @@ $cases = [
         [0, 'play_unit:s0-m04'],
     ]],
     'broke' => [$broke, [
+        [0, 'play_unit:s0-m01'],
+    ]],
+    'octant' => [$octant, [
         [0, 'play_unit:s0-m01'],
     ]],
 ];

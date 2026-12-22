@@ -16,7 +16,8 @@
  * `steal` rencontrant une marque de remplacement DÉCIDÉE (appliquée ou refusée, ou ne nommant qu'un des
  * deux dés choisis — le corps à trois clefs `gigs` + `pending` + `replaced`), le `steal` qui fait gagner en
  * overtime et son jumeau hors overtime (1.11, 1.13, lus par l'exécuteur après l'instruction), la forme
- * « fewer » sans corps, le `swap` des deux dés d'un même côté (FAQ A113), l'ajustement qui sortirait des
+ * « fewer » sans corps, le `steal` réduit par « steals 1 fewer Gig » et le `swap` entendu par meredith-stout
+ * (servis depuis la fiche 3.25), le `swap` des deux dés d'un même côté (FAQ A113), l'ajustement qui sortirait des
  * faces, la direction « decrease » lue dans l'option de la liaison, le montant imprime sans liaison, la
  * cible `ref` d'un Gig, le `reroll` entendu (min ou max), l'`add` vide, l'`add` d'une Legend (retirée du
  * jeu) et d'une Unit avec ses Gears, le `sell` vide, et le verbe `pay` entier (payé, à découvert,
@@ -28,10 +29,9 @@
  * à l'identique : aucune valeur silencieuse là où le PHP lève).
  *
  * Les cas que ce port ne sert pas épinglent ce que le PHP rend, et le test Rust assert le « non porté » qui
- * nomme la fiche : le `steal` d'un acteur que « steals 1 fewer Gig » réduit (lecture `StealsFewer`, 3.25),
- * le `steal` rencontrant le remplacement d'Alt Cunningham, nouveau ou en attente (3.26), et le `swap`
- * entendu par meredith-stout, dont la lecture de power est la garde 3.25 — les 26 `swap` et 1 `adjust`
- * refusés du harnais sont exactement ce garde.
+ * nomme la fiche : le `steal` rencontrant le remplacement d'Alt Cunningham, nouveau ou en attente (3.26).
+ * **Depuis la fiche 3.25**, le `steal` d'un acteur que « steals 1 fewer Gig » réduit (lecture `StealsFewer`)
+ * et le `swap` entendu par meredith-stout (lecture de power persistante) sont SERVUS et comparés à l'octet.
  *
  * Les liaisons (`done`, `bound`) et les marques sont écrites à la main, comme les états : une liaison qui
  * nomme un dé que le nœud ne désignerait pas (un `swap` des deux dés du même côté, un `add` liant une
@@ -508,29 +508,46 @@ $advance('gig-reroll-declared-undeclared', $resolving($rerollDeclared, $kerryDec
 ]);
 
 /*
- * CAS NON SERVES — ce que le PHP rend est épinglé, le test Rust assert le « non porté » qui nomme la fiche.
- */
-
-/*
  * `steal` d'un acteur que « steals 1 fewer Gig » réduit — l'effet à durée de take-control (L0, effects.0,
  * `amount` nul) nomme wraith-marauders, et le `steal` de gorilla-arms équipé à wraith choisit DEUX dés :
- * le PHP lit `StealsFewer::of()` et n'en déplace qu'un ; ce port ne lit pas le lecteur persistant et
- * refuse en nommant la fiche 3.25.
+ * le PHP lit `StealsFewer::of()` et n'en déplace qu'un. Servi depuis la fiche 3.25 (lecture persistante
+ * `StealsFewer`), comparé à l'octet.
  */
-$fewerGuard = $blank($main);
-$fewerGuard['seats'][0]['zones']['field'] = [
+$fewerActor = $blank($main);
+$fewerActor['seats'][0]['zones']['field'] = [
     $instance('s0-u1', 'wraith-marauders', 0),
     $instance('s0-g90', 'gorilla-arms', 0, 'ready', true, 's0-u1'),
 ];
-$fewerGuard['seats'][1]['zones']['gig'] = [$die(1, 'd6', 2), $die(1, 'd8', 5)];
-$fewerGuard['effects']['lasting'] = [[
+$fewerActor['seats'][1]['zones']['gig'] = [$die(1, 'd6', 2), $die(1, 'd8', 5)];
+$fewerActor['effects']['lasting'] = [[
     'source' => ['id' => 's0-m94', 'card' => 'take-control', 'owner' => 0, 'seat' => null, 'zone' => null, 'faceUp' => true, 'power' => null],
     'controller' => 0, 'line' => 0, 'at' => 'effects.0', 'cards' => ['s0-u1'], 'amount' => null,
     'duration' => 'this_turn', 'while' => null, 'turn' => 3,
 ]];
-$advance('gig-steal-fewer-guard', $resolving($fewerGuard, $effect(1, $gorillaHeld, 1), 'effects.0', [
+$advance('gig-steal-fewer', $resolving($fewerActor, $effect(1, $gorillaHeld, 1), 'effects.0', [
     $binding('effects.0.target', [], [$identity(1, 'd6'), $identity(1, 'd8')]),
 ]));
+
+/*
+ * `swap` ENTENDU par meredith-stout — « When a Rival adjusts or swaps 1 or more friendly Gigs »
+ * (meredith-stout L2, exécuté) en jeu face visible chez le rival, et le `swap` de maxtac-av qui échange
+ * un de ses Gigs : le PHP pend la ligne (sa power se lit, sa ligne persistante comprise). Servi depuis la
+ * fiche 3.25 (lecture de power persistante), comparé à l'octet.
+ */
+$swapHeard = $blank($main);
+$swapHeard['seats'][0]['zones']['field'] = [$instance('s0-u2', 'maxtac-av', 0)];
+$swapHeard['seats'][0]['zones']['gig'] = [$die(0, 'd6', 3)];
+$swapHeard['seats'][1]['zones']['field'] = [$instance('s1-u7', 'meredith-stout-stone-cold-corpo', 1)];
+$swapHeard['seats'][1]['zones']['gig'] = [$die(1, 'd8', 5)];
+$advance('gig-swap-heard', $resolving($swapHeard, $effect(1, $maxtac), 'effects.0', [
+    $binding('effects.0.modality'),
+    $binding('effects.0.target', [], [$identity(0, 'd6')]),
+    $binding('effects.0.object', [], [$identity(1, 'd8')]),
+]));
+
+/*
+ * CAS NON SERVES — ce que le PHP rend est épinglé, le test Rust assert le « non porté » qui nomme la fiche.
+ */
 
 /*
  * `steal` rencontrant le remplacement d'Alt Cunningham, NOUVEAU — « When a rival Unit would steal a Gig »
@@ -559,24 +576,6 @@ $altWaiting['effects']['replaced'] = [[
 ]];
 $advance('gig-steal-replacement-waiting', $resolving($altWaiting, $effect(1, $gorillaHeld, 1), 'effects.0', [
     $binding('effects.0.target', [], [$identity(1, 'd6')]),
-]));
-
-/*
- * `swap` ENTENDU par meredith-stout — « When a Rival adjusts or swaps 1 or more friendly Gigs »
- * (meredith-stout L2, exécuté) en jeu face visible chez le rival, et le `swap` de maxtac-av qui échange
- * un de ses Gigs : le PHP pend la ligne (sa power se lit, sa ligne persistante comprise) ; ce port pose
- * la même garde que les autres appelants de `CurrentPower::of()` et refuse en nommant la fiche 3.25 —
- * c'est exactement le garde des 26 `swap` et 1 `adjust` refusés du harnais.
- */
-$swapHeard = $blank($main);
-$swapHeard['seats'][0]['zones']['field'] = [$instance('s0-u2', 'maxtac-av', 0)];
-$swapHeard['seats'][0]['zones']['gig'] = [$die(0, 'd6', 3)];
-$swapHeard['seats'][1]['zones']['field'] = [$instance('s1-u7', 'meredith-stout-stone-cold-corpo', 1)];
-$swapHeard['seats'][1]['zones']['gig'] = [$die(1, 'd8', 5)];
-$advance('gig-swap-heard-guard', $resolving($swapHeard, $effect(1, $maxtac), 'effects.0', [
-    $binding('effects.0.modality'),
-    $binding('effects.0.target', [], [$identity(0, 'd6')]),
-    $binding('effects.0.object', [], [$identity(1, 'd8')]),
 ]));
 
 echo json_encode($out, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), "\n";

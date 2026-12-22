@@ -3,8 +3,9 @@
 //! (`tests/turn/legend-vector.json`, écrit par `tests/turn/legend-vector.php`) — chaque refus (`422`, sa règle et son
 //! message, dans l'ordre de `PlayRules::legend()` et de `GoSoloRules::refusal()`), chaque Legend jouée acceptée
 //! (`200`, à l'octet) — le {Play}, l'évènement `play` entendu et la Legend dépensée entendue sont exécutés depuis la
-//! fiche 3.29 —, et chaque réponse que le PHP accepte mais que ce port ne sert pas (`501`, la fiche nommée) : un
-//! coût que le rival ou un effet à durée pourrait changer (3.25).
+//! fiche 3.29 —, et depuis la fiche 3.25 le coût d'utilisation d'un mot-clef lu (`Persistents::useCost()`, la lecture
+//! typée du nœud d'une ligne persistante comprise) : les {Go Solo} des cas `riot` et `lasting` sont servis, comparés
+//! à l'octet — plus aucune réponse n'est rendue `501` dans ce vecteur.
 
 use engine_core::{EngineRequest, GameEngine, GameRoute, Outcome, Refusal};
 use engine_cyberpunk::CyberpunkEngine;
@@ -89,10 +90,12 @@ fn les_refus_et_les_legends_jouees_sont_ceux_du_php() {
             refused += 1;
         }
     }
-    // Les refus de `PlayRules::legend()`, de `GoSoloRules` et ceux de la demande ; seize Legends jouées servies —
-    // dont, depuis la fiche 3.29, le {Play} d'Adam Smasher, l'évènement `play` entendu par Jackie Welles et la
-    // Legend dépensée qu'un Gear entend, comparés à l'octet ; trois non portées (3.25).
-    assert_eq!((accepted, refused, not_ported), (16, 22, 3));
+    // Les refus de `PlayRules::legend()`, de `GoSoloRules` et ceux de la demande ; dix-neuf réponses acceptées
+    // comparées à l'octet — dont, depuis la fiche 3.29, le {Play} d'Adam Smasher, l'évènement `play` entendu par
+    // Jackie Welles et la Legend dépensée qu'un Gear entend, et depuis la fiche 3.25 les {Go Solo} des cas `riot`
+    // (le coût que le PHP lit, le +2 de Riot Shield ou non) et `lasting` (le nœud de l'effet à durée n'est pas un
+    // `use`, le PHP n'y lit rien et le port lit la même chose) ; plus aucune non portée.
+    assert_eq!((accepted, refused, not_ported), (19, 22, 0));
 }
 
 #[test]

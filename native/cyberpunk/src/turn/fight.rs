@@ -18,7 +18,7 @@
 //! | Garde | Ce que le PHP lirait | Fiche |
 //! |---|---|---|
 //! | des marques `effects.replaced` | `Fight::waiting()` puis `resumed()` / `remainder()` : un remplacement décidé | 3.26 |
-//! | un lecteur persistant en jeu (combat gagné, power) | `Gestures::winsFight()`, `PersistentPower::modifiers()` | 3.25 |
+//! | un lecteur persistant en jeu (combat gagné, power) | `Gestures::winsFight()`, `PersistentPower::modifiers()` | lus depuis la 3.25 |
 //! | une interdiction de défaite (ligne persistante, effet à durée de source relevée) | `Restrictions::forbids('defeat', …)` dans `AttackReading::defeatedInFight()` | 3.27 |
 //! | un remplacement rencontrant une défaite (deadman-transmitter, jackie-welles-mama-s-favorite) | `Replacements::pass()` / `met()` | 3.26 |
 //!
@@ -27,16 +27,16 @@
 
 use std::collections::BTreeMap;
 
-use crate::cards::ast::{CardType, Verb};
+use crate::cards::ast::Verb;
 use crate::effect::event::occurrence::Occurrence;
 use crate::effect::event::seen::Seen;
 use crate::effect::lasting;
 use crate::referee::{FightDefeated, ImposedStep, NotPorted, Powers, Revealed, StepTaken, Unserved};
-use crate::state::{CardInstance, GameState, PendingRequest, RequestKind, Zones};
+use crate::state::{CardInstance, GameState, PendingRequest, RequestKind};
 use crate::turn::skipped::{SkippedEffect, SkippedGenre};
 
-use super::heard::{DEFEAT_CANNOT, DEFEAT_REPLACEMENTS, FIGHT_PERSISTENT_READERS};
-use super::play_rules::{book, characteristics};
+use super::heard::{DEFEAT_CANNOT, DEFEAT_REPLACEMENTS};
+use super::play_rules::book;
 use super::triggering::Triggering;
 use super::{TurnStep, active, index, not_ported};
 use super::{defeat, power};
@@ -62,8 +62,6 @@ pub(crate) fn step(state: &GameState) -> Result<StepTaken, Unserved> {
             "un remplacement en attente d'une défaite (`Fight::resumed()` et `remainder()`, fiche 3.26)",
         ));
     }
-    // `Gestures::winsFight()` et `PersistentPower::modifiers()` : une ligne persistante en jeu que ce port ne lit pas.
-    persistent_readers(state, &attacker, &target)?;
     // `Restrictions::forbids('defeat', …)` dans `AttackReading::defeatedInFight()`.
     defeat_restrictions(state)?;
 
@@ -86,9 +84,17 @@ pub(crate) fn step(state: &GameState) -> Result<StepTaken, Unserved> {
     for side in 0..2 {
         let (side_seat, id, side_power) = &sides[side];
         let (_, opposing_id, opposing_power) = &sides[1 - side];
-        // `lost()` : sans lecteur persistant (garde ci-dessus), la power décide — égale, les deux perdent
-        // (11.4.1.2, 11.4.1.3).
-        let lost = side_power <= opposing_power;
+        // `lost()` (11.4.1.2, 11.4.1.3, 11.4.1.4) : un effet qui dit qui gagne décide — « This Unit wins all
+        // fights against CORPO Units » (`Gestures::winsFight()`, fiche 3.25) —, deux effets qui feraient gagner
+        // chaque côté s'annulent et la power décide ; égale, les deux perdent. Lu sur l'état que le côté
+        // précédent a laissé, comme le PHP.
+        let wins = crate::effect::persistent::wins_fight(&compared, book, id, opposing_id)?;
+        let loses = crate::effect::persistent::wins_fight(&compared, book, opposing_id, id)?;
+        let lost = if wins != loses {
+            loses
+        } else {
+            side_power <= opposing_power
+        };
         // `fought()` : `seen()` de l'acteur et de sa cible sur l'état courant, puis `fight` entendu, puis
         // `win_fight`/`lose_fight` sur l'état que `fight` a laissé (E8/2.18, 11.4.2.2.1, FAQ A164, A244).
         let Some(actor) = Seen::of(&compared, id)? else {
@@ -206,80 +212,6 @@ pub(crate) fn step(state: &GameState) -> Result<StepTaken, Unserved> {
     })
 }
 
-/// Les lecteurs persistants en jeu que le pas ne lit pas (fiche 3.25), lus aussi précisément que le PHP les
-/// rencontrerait : `Gestures::winsFight()` n'exige `$unit === $active->self()` que quand la copie est ELLE-MÊME
-/// combattante (au terrain, face visible ou non — son déclencheur « this » la fait entendre dans les deux cas) ;
-/// `PersistentPower::modifiers()` ne modifie qu'une copie `this` combattante face visible, et seulement quand sa
-/// condition est tenue ([`PowerSelf`](super::heard::PowerSelf)) — l'adversaire Legend imprimée, le tour du
-/// contrôleur — ou n'importe quel combattant couvert par une classe (`power_class`, dès qu'une copie face visible
-/// est en jeu, combattante ou non — `Persistents::active()` exige face visible ; review 3.14 : le test de la
-/// classe précède le filtre des combattants, une copie ELLE-MÊME combattante ne doit pas le traverser).
-fn persistent_readers(state: &GameState, attacker: &str, target: &str) -> Result<(), NotPorted> {
-    let fighters = [attacker, target];
-    let readers = &*FIGHT_PERSISTENT_READERS;
-    for seat in &state.seats {
-        for (zone, area) in [("field", &seat.zones.field), ("legends", &seat.zones.legends)] {
-            for card in area {
-                let fighter = fighters.contains(&card.id.as_str());
-                if fighter && zone == "field" && readers.wins_fight.contains(&card.card) {
-                    return Err(NotPorted::new(format!(
-                        "la ligne persistante de `{}` (`Gestures::winsFight()` et son déclencheur `win_fight`, fiche 3.25)",
-                        card.card
-                    )));
-                }
-                if card.face_up && readers.power_class.contains(&card.card) {
-                    return Err(NotPorted::new(format!(
-                        "la ligne persistante de power de `{}`, une classe qui couvrirait un combattant (`PersistentPower::modifiers()`, fiche 3.25)",
-                        card.card
-                    )));
-                }
-                if !fighter || !card.face_up {
-                    continue;
-                }
-                let self_readers = &readers.power_self;
-                if self_readers.while_fighting_legend.contains(&card.card) {
-                    // `PersistentPower::legend()` : le type IMPRIMÉ de l'adversaire, pas `isUnitIn`.
-                    let opponent = if card.id == attacker { target } else { attacker };
-                    let legend = find_slug(state, opponent)
-                        .and_then(|slug| characteristics(slug).ok())
-                        .is_some_and(|read| read.card_type == CardType::Legend);
-                    if legend {
-                        return Err(NotPorted::new(format!(
-                            "la ligne persistante de power de `{}` contre une Legend (`PersistentPower::modifiers()`, fiche 3.25)",
-                            card.card
-                        )));
-                    }
-                }
-                if self_readers.during_your_turn.contains(&card.card) && seat.seat == active(state) {
-                    return Err(NotPorted::new(format!(
-                        "la ligne persistante de power de `{}` pendant son tour (`PersistentPower::modifiers()`, fiche 3.25)",
-                        card.card
-                    )));
-                }
-                if self_readers.other.contains(&card.card) {
-                    return Err(NotPorted::new(format!(
-                        "la ligne persistante de power de `{}` (`PersistentPower::modifiers()`, fiche 3.25)",
-                        card.card
-                    )));
-                }
-            }
-        }
-    }
-
-    Ok(())
-}
-
-/// Le slug de la carte d'identité `id`, cherchée dans toutes les zones (`Seen::of()` la cherche partout).
-fn find_slug<'a>(state: &'a GameState, id: &str) -> Option<&'a str> {
-    state
-        .seats
-        .iter()
-        .flat_map(|seat| card_areas(&seat.zones).into_iter().map(|(_, area)| area))
-        .flat_map(|area| area.iter())
-        .find(|card| card.id == id)
-        .map(|card| card.card.as_str())
-}
-
 /// `Restrictions::forbids('defeat', …)` (fiche 3.27) : une ligne persistante relevée en jeu, ou un effet à durée
 /// d'une source relevée — les formes du corpus (une option, un nœud borné `effects.N.effects.M`) ne sont pas de la
 /// forme `effects.N` que [`super::restrictions`] sait lire.
@@ -337,17 +269,4 @@ fn replacements_met(state: &GameState, actions: &[(i64, String)]) -> Result<(), 
     }
 
     Ok(())
-}
-
-/// Les zones de cartes d'un siège, dans l'ordre de `ZoneKind::cases()` (dés exclus), avec leur nom.
-fn card_areas(zones: &Zones) -> [(&'static str, &Vec<CardInstance>); 7] {
-    [
-        ("hand", &zones.hand),
-        ("deck", &zones.deck),
-        ("field", &zones.field),
-        ("legends", &zones.legends),
-        ("eddies", &zones.eddies),
-        ("trash", &zones.trash),
-        ("removed", &zones.removed),
-    ]
 }

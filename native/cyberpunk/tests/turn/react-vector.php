@@ -16,13 +16,18 @@
  * prêtes paient. `unit` vise une Unit (`s1-m90`) au lieu du Gig area ; `targeted` vise `s1-m95` ; `called` a déjà
  * appelé `s1-l1` ce tour ; `broke` n'a rien de prêt à payer ; `given` donne {Blocker} à `s1-m91` par un effet à
  * durée de Goro Takemura: Vengeful Bodyguard ; `quick-activated` retourne `s1-l1` face visible en Goro Takemura
- * (une ligne {Quick} activée) ; `mt0d12` fait attaquer MT0D12 Flathead (« this Unit can't be blocked ») ;
+ * (une ligne {Quick} activée) ; `mt0d12` fait attaquer MT0D12 Flathead (« If you have less ☆ than a Rival, this
+ * Unit can't be blocked ») ; `mt0d12-cred` y ajoute des Gigs (2 ☆ contre 5) pour que la condition tienne ;
  * `heard` et `heard-spent` font bloquer augmented-negotiators (« When this Unit uses {Blocker} ») et Rita Wheeler
- * (« When this Unit is spent »). Une réponse marquée `notPorted` (ou une offre marquée `offerNotPorted`) est rendue
- * « non portée » par le Rust, la fiche nommée : `react_activate` jugée depuis la 3.28 (ses refus servis, le
- * contrôle de validité lisant les cibles depuis la 3.20), une ligne persistante non lue (3.25), ce qu'un
- * blocage ferait entendre (3.29). Le texte d'un Program accepté (3.21 — proposition de la review 3.22) est
- * servi depuis la 3.21 : sa réponse est comparée à l'octet, et le cas `program-suite` (une forme à part, ignorée
+ * (« When this Unit is spent »). Depuis la fiche 3.25, la ligne persistante d'un attaquant « can't be blocked »
+ * est lue (`Gestures::unblockable()`, condition comprise) : `mt0d12` et `mt0d12-cred` sont servis, comparés à
+ * l'octet — sur `mt0d12` aucun Gig, « Null is no number » (11.2.3, 2.10.2), la condition ne tient pas et le PHP
+ * accepte le blocage ; sur `mt0d12-cred` elle tient et le PHP le refuse par la règle ordinaire 10.22. Une réponse
+ * marquée `notPorted` (ou une offre marquée `offerNotPorted`) serait rendue « non portée » par le Rust, la fiche
+ * nommée — il n'en reste aucune dans ce vecteur : `react_activate` est jugée depuis la 3.28 (ses refus servis, le
+ * contrôle de validité lisant les cibles depuis la 3.20) et ce qu'un blocage fait entendre est exécuté depuis la
+ * 3.29. Le texte d'un Program accepté (3.21 — proposition de la review 3.22) est servi depuis la 3.21 : sa réponse
+ * est comparée à l'octet, et le cas `program-suite` (une forme à part, ignorée
  * par la boucle des cas) en rend la suite — chaque pas de la résolution jusqu'à la reprise de la React Step
  * (review 3.21, point 5). Aucun fichier de `Game/` n'est modifié.
  */
@@ -91,6 +96,10 @@ $quickActivated['seats'][1]['zones']['legends'][0]['card'] = 'goro-takemura-veng
 $quickActivated['seats'][1]['zones']['legends'][0]['faceUp'] = true;
 $mt0d12 = $base;
 $mt0d12['seats'][0]['zones']['field'][0]['card'] = 'mt0d12-flathead';
+// Des Gigs qui donnent 2 ☆ au siège 0 contre 5 au rival : la condition de MT0D12 tient, sa ligne est active.
+$mt0d12Cred = $mt0d12;
+$mt0d12Cred['seats'][0]['zones']['gig'] = [['owner' => 0, 'shape' => 'd4', 'value' => 2]];
+$mt0d12Cred['seats'][1]['zones']['gig'] = [['owner' => 1, 'shape' => 'd6', 'value' => 5]];
 $heard = $base;
 $heard['seats'][1]['zones']['field'][2]['card'] = 'augmented-negotiators';
 $heardSpent = $base;
@@ -139,8 +148,13 @@ $cases = [
         [1, 'react_activate:s1-l1,l0'],
         [1, 'end_react_step'],
     ]],
-    'mt0d12' => [$mt0d12, '3.25', [
-        [1, 'block:s1-m95', '3.25'],
+    'mt0d12' => [$mt0d12, null, [
+        [1, 'block:s1-m95'],
+        [1, 'end_react_step'],
+    ]],
+    'mt0d12-cred' => [$mt0d12Cred, null, [
+        [1, 'block:s1-m95'],
+        [1, 'block:s1-m91'],
         [1, 'end_react_step'],
     ]],
     'heard' => [$heard, null, [

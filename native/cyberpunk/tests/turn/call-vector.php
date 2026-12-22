@@ -11,9 +11,10 @@
  *
  * Les états partent du tour 1 suivi (`tests/states/setup-first-turn.json`) : le tour 3 du siège 0, la demande
  * `main_phase` ouverte, Corpo Security (`s0-m01`) au terrain. Au Legends area du siège 0 : Hanako Arasaka (`s0-l1`, une
- * Sell Tag), Kerry Eurodyne (`s0-l2`) et Padre (`s0-l3`, qui imprime `{Call}`), face cachée. Une réponse marquée
- * `notPorted` est acceptée par le PHP et rendue « non portée » par le Rust, la fiche nommée. Aucun fichier de `Game/`
- * n'est modifié.
+ * Sell Tag), Kerry Eurodyne (`s0-l2`) et Padre (`s0-l3`, qui imprime `{Call}`), face cachée. Depuis la fiche 3.25,
+ * le coût de l'appel est lu (`Gestures::callCost()`) : l'appel gratuit que Panam Palmer permet (cas `panam`) est
+ * servi, comparé à l'octet — une réponse marquée `notPorted` serait rendue « non portée » par le Rust, la fiche
+ * nommée, il n'en reste aucune dans ce vecteur. Aucun fichier de `Game/` n'est modifié.
  */
 
 declare(strict_types=1);
@@ -77,7 +78,7 @@ $broke = $variant($selfPaid, static function (array $state): array {
 
     return $state;
 });
-// Panam Palmer au terrain : « During your turn, you may Call a Legend for free » (fiche 3.25).
+// Panam Palmer au terrain : « During your turn, you may Call a Legend for free » (lu depuis la fiche 3.25).
 $panam = $variant($broke, static function (array $state): array {
     $state['seats'][0]['zones']['field'][] = [
         'id' => 's0-m50', 'card' => 'panam-palmer-strength-through-family', 'owner' => 0, 'faceUp' => true,
@@ -129,7 +130,7 @@ $cases = [
     ]],
     'panam' => [$panam, [
         [0, 'call_legend:s0-m50'],
-        [0, 'call_legend:s0-l1', '3.25'],
+        [0, 'call_legend:s0-l1'],
     ]],
     'geared' => [$geared, [
         [0, 'call_legend:s0-m51'],

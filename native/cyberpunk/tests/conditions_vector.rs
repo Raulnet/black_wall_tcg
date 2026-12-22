@@ -4,8 +4,9 @@
 //!
 //! Les cas servis comparent le verdict ; les cas `refus-*` épinglent ce que le PHP rend et assert le
 //! « non porté » qui nomme la fiche portée dans le cas (`fiche`) — depuis la review 3.19 les lectures que
-//! `CurrentPower::of()` fait sans nous : lecteurs persistants de power (3.25) et combat retenu sur une marque
-//! de défaite (3.26), dont les cas épinglent un verdict VRAI côté PHP. Les formes portées que le harnais de
+//! `CurrentPower::of()` fait sans nous : le combat retenu sur une marque de défaite (3.26), dont le cas épingle
+//! un verdict VRAI côté PHP ; les lecteurs persistants de power, autrefois refusés en nommant la 3.25, y sont
+//! SERVUS depuis elle (`compare-this-power-persistent`, verdict comparé à l'octet). Les formes portées que le harnais de
 //! parité ne rencontre jamais y sont produites : `empty`, le `control_more` par `gt` et par `margin`, le
 //! `becomes` `min`/`max` (liaison vide, dé absent, dernière valeur gardée), la power de `this` (courante,
 //! gardée, hors du terrain), le coût et le compte des `discard`, le Street Cred `odd`/`even`/nul, la
@@ -91,12 +92,13 @@ fn les_verdicts_des_conditions_sont_ceux_du_php() {
             }
         }
     }
-    // Quatre-vingt-douze cas : quatre-vingt-dix verdicts servis comparés — les neuf formes qui demandaient
+    // Quatre-vingt-douze cas : quatre-vingt-onze verdicts servis comparés — les neuf formes qui demandaient
     // `Counting`, `Designated` ou `GigValues` comprises, servies depuis la 3.20, les quatre formes que
-    // nulle carte du corpus ne porte (nœuds écrits à la main), les deux marques de `event-holder` et les
-    // neuf cas VRAIS exigés par la review (section 2 : chaque cas doit discriminer) —, deux refus nommant
-    // leur fiche (3.25 et 3.26 — review 3.19).
-    assert_eq!((served, refused), (90, 2));
+    // nulle carte du corpus ne porte (nœuds écrits à la main), les deux marques de `event-holder`, les
+    // neuf cas VRAIS exigés par la review (section 2 : chaque cas doit discriminer) et, depuis la fiche
+    // 3.25, le lecteur persistant de power (`compare-this-power-persistent`, review 3.19 remarque 1) —,
+    // un refus nommant sa fiche (3.26, le combat retenu sur une marque de défaite — review 3.19).
+    assert_eq!((served, refused), (91, 1));
     assert_eq!(cases.len(), 92);
 }
 

@@ -22,7 +22,9 @@
  *
  * Les cas que ce port ne sert pas épinglent ce que le PHP rend, et le test Rust assert le « non porté » qui
  * nomme la fiche : le `ready` sous une interdiction lue par une classe (3.27), la défaite rencontrant le
- * remplacement du DEADMAN TRANSMITTER (3.26), la marque « your first … each turn » à écrire (3.25). Le texte
+ * remplacement du DEADMAN TRANSMITTER (3.26). La marque « your first … each turn » à écrire et la dépense des
+ * effets « your next Program », autrefois refusés en nommant la fiche 3.25, y sont SERVUS depuis elle
+ * (`Gestures::played()` puis `Gestures::next()`) et comparés à l'octet. Le texte
  * d'un Program joué, rattaché à la 3.21 (proposition de la review 3.22), y est servi depuis la 3.21 et comparé
  * à l'octet.
  *
@@ -342,10 +344,10 @@ $advance('verb-play-program-text', $resolving($program, $effect(1, $altSkin, 1),
 ]));
 
 /*
- * `play` d'un Gear qui écrirait la marque « your first … each turn » — « Play a Gear with cost 2 or less from
+ * `play` d'un Gear qui écrit la marque « your first … each turn » — « Play a Gear with cost 2 or less from
  * your hand for free » (river-ward L0, effects.0, le porteur choisi) : viktor-vektor-drop-your-illusions est au
- * terrain et le Gear joué est CYBERWARE — `Gestures::played()` écrirait la marque (`effects.oncePerTurn`), ce
- * que ce port n'écrit pas (fiche 3.25). Ce que le PHP rend est épinglé. Zéro occurrence au harnais.
+ * terrain et le Gear joué est CYBERWARE — `Gestures::played()` écrit la marque (`effects.oncePerTurn`), servi
+ * depuis la fiche 3.25 : le pas rendu est comparé à l'octet. Zéro occurrence au harnais.
  */
 $river = $source('s0-l1', 'river-ward-detective-on-the-hunt', 0, 'legends');
 $gesture = $blank($main);
@@ -515,12 +517,12 @@ $advance('verb-play-gear-skipped-equip', $resolving($zhuo, $effect(1, $judyZhuo)
 ]));
 
 /*
- * Review 3.22, section 1 — la dépense des effets « your next Program » qu'un `play` de Program GRATUIT ferait :
+ * Review 3.22, section 1 — la dépense des effets « your next Program » qu'un `play` de Program GRATUIT fait :
  * « You may play it for free » (judy-a-lvarez-nothing-to-doubt L0, effects.1) sur synapse-burnout, avec l'effet à
  * durée d'alt-cunningham-soulkiller-architect L0 (« Your next Program this turn plays for -1 €$ … ») en vigueur.
- * Le PHP dépense cet effet dans `Gestures::played()` AVANT de pendre le texte (`EffectEngine::program()`) — la
- * divergence latente est fermée par la garde qui refuse ici en nommant la fiche 3.25, dans l'ordre de lecture du
- * PHP. Ce que le PHP rend (l'effet dépensé, le texte pendu) est épinglé.
+ * Le PHP dépense cet effet dans `Gestures::played()` AVANT de pendre le texte (`EffectEngine::program()`) — servi
+ * depuis la fiche 3.25 (`Gestures::played()` puis `Gestures::next()`), dans l'ordre de lecture du PHP : le pas
+ * rendu (l'effet dépensé, le texte pendu) est comparé à l'octet.
  */
 $judyNext = $source('s0-m90', 'judy-a-lvarez-nothing-to-doubt');
 $nextProgram = $blank($main);

@@ -3,7 +3,9 @@
 //! `tests/turn/play-unit-vector.php`) — chaque refus (`422`, sa règle et son message) et chaque résultat accepté
 //! (`200` : le fait, `paid`, `skipped`, l'état), à l'octet. Le `{Play}` d'une Unit et les évènements `play` ou
 //! `spend` qu'une carte entend sont servis depuis la fiche 3.29 (comparés à l'octet par `tests/events_vector.rs`) ;
-//! reste « non porté » un coût qu'une ligne changerait.
+//! un coût qu'une ligne changerait (`ProgramCost::of()`) est servi depuis la fiche 3.25 — le cas `octant` du
+//! vecteur (Octant, « Play this Unit for -1 €$ for each … », impayable ici : le refus 11.1.2 du PHP) y est comparé
+//! à l'octet.
 
 use engine_core::{EngineRequest, GameEngine, GameRoute, Outcome, Refusal};
 use engine_cyberpunk::CyberpunkEngine;
@@ -27,10 +29,6 @@ fn answer(payload: &Value, seat: i64, action: &str) -> Outcome {
         route: GameRoute::Answer,
         body,
     })
-}
-
-fn not_migrated(outcome: &Outcome) -> bool {
-    matches!(outcome, Outcome::NotMigrated { .. })
 }
 
 /// La réponse servie, son corps relu — un refus (422) ou un 400 ne la satisfait pas.
@@ -112,14 +110,6 @@ fn le_play_d_une_unit_et_son_declencheur_sont_servis() {
         played["paid"],
         json!(["s0-m90", "s0-m91", "s0-m92", "s0-m02", "s0-m03"])
     );
-}
-
-#[test]
-fn un_cout_change_n_est_pas_porte() {
-    // Octant imprime « Play this Unit for -1 €$ for each … » : son coût est `ProgramCost` (fiche 3.25).
-    let mut state = main_state();
-    state["seats"][0]["zones"]["hand"][0]["card"] = json!("octant");
-    assert!(not_migrated(&answer(&state, 0, "play_unit:s0-m01")));
 }
 
 #[test]

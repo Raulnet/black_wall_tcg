@@ -2,12 +2,15 @@
 //! réponses — `react_call_legend`, `end_react_step`, `block`, `react_play_program` — servies par la route `answer`,
 //! contre le vecteur que le moteur PHP a rendu (`tests/turn/react-vector.json`, écrit par
 //! `tests/turn/react-vector.php`) — chaque offre à l'octet, chaque refus (`422`, sa règle et son message), chaque
-//! réponse acceptée (`200` : le fait, `paid`, `skipped`, l'état) ; puis ce que ce port reconnaît sans l'exécuter et
-//! rend `501`, la fiche nommée par l'arbitre : une ligne persistante non lue (3.25), ce qu'un blocage ferait
-//! entendre (3.29). Le texte d'un Program joué en réaction est servi depuis la 3.21 (proposition de la review
-//! 3.22) et comparé à l'octet, sa suite aussi — chaque pas de la résolution jusqu'à la reprise de la React Step
-//! (review 3.21, point 5, le cas `program-suite` du vecteur) ; `react_activate` est jugée depuis la 3.28, son
-//! contrôle de validité lisant les cibles depuis la 3.20.
+//! réponse acceptée (`200` : le fait, `paid`, `skipped`, l'état). La ligne persistante d'un attaquant « can't be
+//! blocked » est lue depuis la fiche 3.25 (`Gestures::unblockable()`, condition comprise) : le cas `mt0d12` (aucun
+//! Gig, « Null is no number », la condition ne tient pas, le PHP accepte le blocage) et le cas `mt0d12-cred` (2 ☆
+//! contre 5, la condition tient, le PHP refuse par la règle ordinaire 10.22 et ne l'offre pas) sont comparés à
+//! l'octet, l'offre comprise ; ce qu'un blocage fait entendre est exécuté depuis la fiche 3.29. Le texte d'un
+//! Program joué en réaction est servi depuis la 3.21 (proposition de la review 3.22) et comparé à l'octet, sa suite
+//! aussi — chaque pas de la résolution jusqu'à la reprise de la React Step (review 3.21, point 5, le cas
+//! `program-suite` du vecteur) ; `react_activate` est jugée depuis la 3.28, son contrôle de validité lisant les
+//! cibles depuis la 3.20.
 
 use engine_core::{EngineRequest, GameEngine, GameRoute, Outcome, Refusal};
 use engine_cyberpunk::CyberpunkEngine;
@@ -141,13 +144,15 @@ fn les_offres_et_les_reponses_sont_celles_du_php() {
             refused += 1;
         }
     }
-    // Neuf offres comparées à l'octet, une « non portée » (un attaquant « can't be blocked », 3.25) ; dix-neuf
-    // refus servis — dont celui d'`react_activate` sur une Legend face cachée, jugé depuis la fiche 3.28 —, douze
-    // réponses acceptées comparées — dont, depuis la fiche 3.29, ce qu'un blocage entend (l'usage de {Blocker},
-    // la dépense), depuis la 3.20 branchée à la 3.28 l'activation de goro-takemura, et depuis la 3.21 le texte
-    // d'un Program {Quick} joué en réaction —, une « non portée » (une ligne persistante non lue, 3.25).
-    assert_eq!((offers, offers_not_ported), (9, 1));
-    assert_eq!((refused, served, not_ported), (19, 12, 1));
+    // Onze offres comparées à l'octet, aucune « non portée » ; vingt et un refus servis — dont celui
+    // d'`react_activate` sur une Legend face cachée, jugé depuis la fiche 3.28, et depuis la fiche 3.25 celui du blocage sur un
+    // attaquant « can't be blocked » dont la condition tient (`mt0d12-cred`, règle 10.22) —, quatorze réponses
+    // acceptées comparées — dont, depuis la fiche 3.29, ce qu'un blocage entend (l'usage de {Blocker}, la
+    // dépense), depuis la 3.20 branchée à la 3.28 l'activation de goro-takemura, depuis la 3.21 le texte d'un
+    // Program {Quick} joué en réaction, et depuis la 3.25 le blocage sur un attaquant « can't be blocked » dont la
+    // condition ne tient pas (`mt0d12`) —, aucune réponse « non portée ».
+    assert_eq!((offers, offers_not_ported), (11, 0));
+    assert_eq!((refused, served, not_ported), (21, 14, 0));
 }
 
 #[test]
@@ -199,7 +204,7 @@ fn bloquer_depense_l_unit_la_cible_et_laisse_la_demande_ouverte() {
 }
 
 #[test]
-fn ce_que_la_react_step_ne_port_pas_est_nomme() {
+fn les_jugements_particuliers_de_la_react_step_sont_ceux_du_php() {
     let state = main_state();
     // `react_activate` est jugée depuis la fiche 3.28 : sur une Legend face cachée du Legends area, le refus
     // d'`activate` est servi (8.14, le message nommant l'action intérieure `activate:…`, comme le PHP).
@@ -220,12 +225,32 @@ fn ce_que_la_react_step_ne_port_pas_est_nomme() {
     let pending = payload["state"]["payload"]["effects"]["pending"].as_array().unwrap();
     assert_eq!(pending[0]["source"]["id"], "s1-m96");
     assert_eq!(pending[0]["source"]["zone"], Value::Null);
-    // Un attaquant « can't be blocked » imprimé (MT0D12 Flathead) : la ligne persistante n'est pas lue (3.25).
-    let mut mt0d12 = state.clone();
-    mt0d12["seats"][0]["zones"]["field"][0]["card"] = json!("mt0d12-flathead");
-    let what = not_ported_by_the_referee(&mt0d12, 1, "block:s1-m95");
-    assert!(what.contains("fiche 3.25"), "{what}");
-    assert!(not_migrated(&offer(&mt0d12)));
+    // Un attaquant « can't be blocked » imprimé (MT0D12 Flathead) : sa ligne persistante est lue depuis la fiche
+    // 3.25 (`Gestures::unblockable()`, condition comprise). Sur `mt0d12`, aucun Gig : « Null is no number »
+    // (11.2.3, 2.10.2), la condition ne tient pas et le PHP accepte le blocage — servi, comparé à l'octet,
+    // l'offre comprise. Sur `mt0d12-cred` (2 ☆ contre 5), la condition tient : le PHP refuse le blocage par la
+    // règle ordinaire 10.22 et ne l'offre pas — servi aussi, comparé à l'octet. Les attendus viennent du vecteur.
+    let mt0d12: Value = serde_json::from_str(vector()["mt0d12"]["state"].as_str().unwrap()).unwrap();
+    let expected = &vector()["mt0d12"]["answers"][0];
+    assert_eq!(expected["action"], "block:s1-m95");
+    assert_eq!(
+        text(answer(&mt0d12, 1, "block:s1-m95")),
+        expected["result"].as_str().unwrap()
+    );
+    assert_eq!(text(offer(&mt0d12)), vector()["mt0d12"]["offer"].as_str().unwrap());
+    let cred: Value = serde_json::from_str(vector()["mt0d12-cred"]["state"].as_str().unwrap()).unwrap();
+    let expected = &vector()["mt0d12-cred"]["answers"][0];
+    assert_eq!(expected["action"], "block:s1-m95");
+    let refusal = &expected["refusal"];
+    assert_eq!(
+        answer(&cred, 1, "block:s1-m95"),
+        Outcome::Refused(Refusal {
+            code: "action_refused".to_owned(),
+            rule: refusal["rule"].as_str().map(str::to_owned),
+            message: refusal["message"].as_str().unwrap().to_owned(),
+        })
+    );
+    assert_eq!(text(offer(&cred)), vector()["mt0d12-cred"]["offer"].as_str().unwrap());
     // Ce qu'un blocage entend — l'usage de {Blocker} (augmented-negotiators), la dépense (Rita Wheeler) — est
     // exécuté depuis la fiche 3.29 : les cas `heard` et `heard-spent` du vecteur le comparent à l'octet.
     // Une ligne {Quick} activée en jeu (goro-takemura) : son jugement lit les cibles du contrôle de validité

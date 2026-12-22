@@ -9,20 +9,11 @@
 //!   sans orientation (`state: null`), `equippedTo` son porteur, son Lag inchangé ;
 //! - **ce qu'il saute** (11.9.4) : `SkippedGenre::Equip` quand son texte du bas tient une ligne persistante que le
 //!   porteur hérite (`bearer.by: equipped_card`) et que le registre d'exécution ne dit pas `executed`
-//!   (`Persistents::inheritsUnexecuted()`). Ce port ne lit pas ce registre : il relève ces lignes dans l'export suivi
-//!   par leur seule lecture (une ligne non lue, ou un effet `unparsed`), le vecteur PHP de la fiche tenant ce relevé
-//!   égal à celui du PHP carte par carte, et rend alors « non porté » plutôt que de remplir `skipped`.
+//!   (`Persistents::inheritsUnexecuted()`) — nommé par [`super::play::skipped_of`], lu depuis la fiche 3.25 dans
+//!   l'export suivi des verdicts.
 
-use std::sync::LazyLock;
-
-use serde_json::Value;
-
-use crate::cards::TRACKED;
 use crate::request::ActionVerdict;
 use crate::state::{CardInstance, SeatState};
-
-/// Les Gears du corpus dont l'équipement saute une ligne héritée (voir l'en-tête), lus une fois par processus.
-static INHERITS_UNEXECUTED: LazyLock<Vec<String>> = LazyLock::new(|| inherits_unexecuted(TRACKED));
 
 /// `PlayRules::holders()` : les identités que le siège peut désigner comme porteur, dans l'ordre du PHP — ses Units
 /// du terrain, puis ses Legends face visible, aucune qui soit elle-même équipée à une autre.
@@ -99,44 +90,4 @@ fn zone_of_mut<'a>(zones: &'a mut crate::state::Zones, holder: &str) -> Option<&
         return Some(&mut zones.legends);
     }
     None
-}
-
-/// `Persistents::inheritsUnexecuted()` relevé dans l'export (voir l'en-tête) : `true` quand équiper ce Gear sauterait
-/// une ligne héritée.
-pub(crate) fn skips_on_equip(slug: &str) -> bool {
-    INHERITS_UNEXECUTED.iter().any(|one| one == slug)
-}
-
-/// Les slugs dont une ligne `persistent` portée par `equipped_card` n'est pas lue en entier (`status` autre que
-/// `read`, ou un effet `unparsed`).
-fn inherits_unexecuted(json: &str) -> Vec<String> {
-    let document: Value = serde_json::from_str(json).unwrap_or(Value::Null);
-    let mut found = Vec::new();
-    for card in document["cards"].as_array().into_iter().flatten() {
-        let Some(slug) = card["printed"]["slug"].as_str() else {
-            continue;
-        };
-        let unread = card["ast"]["lines"].as_array().into_iter().flatten().any(|line| {
-            let effects = line["ability"]["effects"].as_array();
-            line["genre"] == "persistent"
-                && line["bearer"]["by"] == "equipped_card"
-                && (line["status"] != "read"
-                    || effects.is_some_and(|all| all.iter().any(|effect| effect["kind"] == "unparsed")))
-        });
-        if unread {
-            found.push(slug.to_owned());
-        }
-    }
-
-    found
-}
-
-#[cfg(test)]
-mod tests {
-    use super::INHERITS_UNEXECUTED;
-
-    #[test]
-    fn seul_zhuo_saute_une_ligne_heritee() {
-        assert_eq!(*INHERITS_UNEXECUTED, ["zhuo-maine-s-answer"]);
-    }
 }

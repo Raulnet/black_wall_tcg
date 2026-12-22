@@ -77,14 +77,16 @@ fn le_pas_fight_est_celui_du_php() {
         assert_eq!(text(outcome), case["advance"].as_str().unwrap(), "{name}");
         served += 1;
     }
-    // Quinze pas servis comparés à l'octet : les neuf de la fiche 3.14 (le défenseur vaincu et ses Gears, deux
+    // Vingt pas servis comparés à l'octet : les neuf de la fiche 3.14 (le défenseur vaincu et ses Gears, deux
     // perdants, deux powers nulles sans défaite, une Legend retirée du jeu, un modificateur while_fighting,
-    // while_attacking, le plancher à zéro, la borne dépensée, la marque de yorinobu déjà connue) et, depuis la
-    // fiche 3.29, six que les gardes reconnaissaient sans les exécuter — un perdant qui entend sa défaite
-    // (maelstrom), un {DEFEATED} imprimé (defeated-trigger), un événement `defeat` entendu (yorinobu, river-ward),
-    // un déclencheur créé (delayed), un Gear hérité qui entend la victoire de son porteur (satori) ; neuf
-    // « non portés », chacun sa fiche nommée et le fragment de son message épinglé (3.25, 3.26, 3.27).
-    assert_eq!((served, not_ported), (15, 9));
+    // while_attacking, le plancher à zéro, la borne dépensée, la marque de yorinobu déjà connue), six que les gardes
+    // reconnaissaient sans les exécuter depuis la fiche 3.29 — un perdant qui entend sa défaite (maelstrom), un
+    // {DEFEATED} imprimé (defeated-trigger), un événement `defeat` entendu (yorinobu, river-ward), un déclencheur
+    // créé (delayed), un Gear hérité qui entend la victoire de son porteur (satori) —, et, depuis la fiche 3.25,
+    // cinq lecteurs persistants — winsFight (johnny), la power persistante contre une Legend (meredith-legend),
+    // une classe (saburo, saburo-fighter) et pendant son tour (royce) ; quatre « non portés », chacun sa fiche
+    // nommée et le fragment de son message épinglé (3.26, 3.27).
+    assert_eq!((served, not_ported), (20, 4));
 }
 
 #[test]

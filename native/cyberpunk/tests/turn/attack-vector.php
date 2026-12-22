@@ -17,8 +17,10 @@
  * le même sans ce Gig. `obliged` et `obliged-spent` ajoutent un effet de Mox Inciters (« A rival Unit must attack next
  * turn if it can ») qui nomme `s0-m90`, puis `s0-m92` ; `reverie` un effet de Chrome Reverie (« A rival Unit can't attack
  * until your next turn ») qui nomme `s0-m90` ; `maxtac` MaxTac Suppression Team au terrain du siège 1 (« Rival Units
- * can't attack the turn they're played ») ; `next-time` un effet « next time this turn » qui nomme `s0-m90`.
- * Aucun fichier de `Game/` n'est modifié.
+ * can't attack the turn they're played ») ; `next-time` un effet « next time this turn » qui nomme `s0-m90` ;
+ * `adrenaline` Adrenaline Converter (« … this Unit has {Adrenaline} », lu par `Persistents::had()`, fiche 3.25)
+ * équipé à Emergency Atlus `s0-m91`, qui a Lag — l'attaque est servie depuis la fiche 3.25, rendue par le PHP et
+ * comparée à l'octet. Aucun fichier de `Game/` n'est modifié.
  */
 
 declare(strict_types=1);
@@ -84,6 +86,12 @@ $reverie = array_merge($main, ['effects' => array_merge($main['effects'], ['last
 ]]])]);
 $maxtac = $main;
 $maxtac['seats'][1]['zones']['field'][] = $card(1, 's1-m93', 'maxtac-suppression-team', 'ready');
+// Adrenaline Converter (« … this Unit has {Adrenaline} ») à la place de Mantis Blades, équipé à Emergency
+// Atlus `s0-m91` qui a Lag : le mot-clef donné est lu par `Persistents::had()` (fiche 3.25) — l'attaque est
+// servie depuis elle.
+$adrenaline = $main;
+$adrenaline['seats'][0]['zones']['field'][1]['card'] = 'adrenaline-converter';
+$adrenaline['seats'][0]['zones']['field'][1]['equippedTo'] = 's0-m91';
 
 $cases = [
     'main' => [$main, [
@@ -136,6 +144,9 @@ $cases = [
     ]],
     'next-time' => [$nextTime, [
         [0, 'attack:s0-m90,s1-gig'],
+    ]],
+    'adrenaline' => [$adrenaline, [
+        [0, 'attack:s0-m91,s1-gig'],
     ]],
 ];
 

@@ -205,14 +205,11 @@ fn bound(trigger: &DelayedTrigger, at: &str) -> Vec<String> {
 }
 
 /// `Awaited::awaited()` — la pièce qu'un « the next time … this turn » attend, choisie quand l'effet se
-/// résout : le nœud acteur, `None` quand le nœud n'en attend aucune. Lecture syntaxique câblée dans
-/// l'[exécuteur](crate::effect::executor), qui ouvre le `choose_targets` du PHP (fiche 3.20) quand elle est
-/// rendue et que la pièce n'est pas encore liée à `{at}.trigger.event.actor` ; le nœud rendu est aussi ce que
-/// `Asked::role('trigger.event.actor')` lie à la réponse.
-pub fn awaited(node: &Node) -> Option<&Target> {
-    let Node::Delayed(delayed) = node else {
-        return None;
-    };
+/// résout : le nœud acteur SANS sa clef `chosenAt`, `None` quand le nœud n'en attend aucune. Lecture syntaxique
+/// câblée dans l'[exécuteur](crate::effect::executor), qui ouvre le `choose_targets` du PHP (fiche 3.20) quand
+/// elle est rendue et que la pièce n'est pas encore liée à `{at}.trigger.event.actor` ; le nœud rendu est aussi
+/// ce que `Asked::role('trigger.event.actor')` lie à la réponse ([`crate::effect::targets`]).
+pub fn awaited(delayed: &crate::cards::ast::Delayed) -> Option<Target> {
     let OnlyText::Text(trigger) = &delayed.trigger;
     if trigger.timing != Timing::NextTimeThisTurn {
         return None;
@@ -224,10 +221,9 @@ pub fn awaited(node: &Node) -> Option<&Target> {
 }
 
 /// `Awaited::chosen()` — le nœud acteur d'une pièce choisie à la résolution (`chosenAt: resolution`,
-/// quantifieur `a`, types `[unit]`, allégeance `friendly` ou `rival`, aucune autre clef que `text`), `None`
-/// pour toute autre forme. Le PHP rend le nœud sans `chosenAt` ; retirer la clef et lier la réponse sont la
-/// fiche 3.20.
-fn chosen(actor: &Target) -> Option<&Target> {
+/// quantifieur `a`, types `[unit]`, allégeance `friendly` ou `rival`, aucune autre clef que `text`), rendu
+/// SANS sa clef `chosenAt` comme le PHP le rend, `None` pour toute autre forme.
+fn chosen(actor: &Target) -> Option<Target> {
     // Les clefs que le PHP autorise : quantifier, allegiance, types, chosenAt, text.
     let others_absent = actor.reference.is_none()
         && actor.other.is_none()
@@ -252,6 +248,10 @@ fn chosen(actor: &Target) -> Option<&Target> {
         && actor.types.as_deref() == Some([TargetType::Unit].as_slice())
         && matches!(actor.allegiance, Some(Allegiance::Friendly) | Some(Allegiance::Rival))
         && others_absent;
-
-    read.then_some(actor)
+    if !read {
+        return None;
+    }
+    let mut node = actor.clone();
+    node.chosen_at = None;
+    Some(node)
 }

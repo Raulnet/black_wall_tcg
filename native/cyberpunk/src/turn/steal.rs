@@ -3,8 +3,9 @@
 //! ne compte pas : les restrictions limitent le nombre à choisir, pas les candidats de l'offre.
 //!
 //! Le chemin servi reproduit l'état, `revealed` et la demande suivante à l'octet. Ce que les fiches ultérieures portent
-//! reste nommé : lecteurs persistants de power (3.25), remplacements nouveaux (3.26), formes de restrictions non lues
-//! (3.27) — les déclencheurs et marques d'événements sont servis depuis la fiche 3.29. Un remplacement DÉJÀ décidé est
+//! reste nommé : remplacements nouveaux (3.26), formes de restrictions non lues (3.27) — les lecteurs persistants
+//! de power et `StealsFewer` sont lus depuis la fiche 3.25, les déclencheurs et marques d'événements servis depuis
+//! la fiche 3.29. Un remplacement DÉJÀ décidé est
 //! en revanche appliqué : `false`
 //! laisse le dé partir, `true` l'écrit dans `revealed.prevented` et le laisse à sa place.
 
@@ -25,7 +26,6 @@ use crate::state::{
 };
 use crate::turn::skipped::SkippedEffect;
 
-use super::heard::FIGHT_PERSISTENT_READERS;
 use super::play_rules::{book, characteristics};
 use super::triggering::Triggering;
 use super::{TurnStep, active, index, not_ported, overtime, power};
@@ -116,7 +116,7 @@ pub(crate) fn choose(state: &GameState, fact: &Fact) -> Result<GameState, NotPor
 
 /// `AttackReading::toSteal()` et la power relue pour `open_steal_step`.
 fn reading(state: &GameState, attack: &Attack) -> Result<Reading, NotPorted> {
-    persistent_power_readers(state, &attack.attacker)?;
+    // Les lecteurs persistants de power sont lus par `power::of` depuis la fiche 3.25.
     let power = power::of(state, &attack.attacker)?;
     let steals = steals(power);
     let stealable = stealable(state, attack)?;
@@ -379,41 +379,6 @@ fn replacement_event(line: &Value) -> Option<&Value> {
     (condition["test"] == "event" && condition["event"]["would"] == true).then_some(&condition["event"])
 }
 
-/// `CurrentPower::of()` lit aussi les lignes persistantes. Celles qui peuvent modifier l'attaquant au Steal Step sont
-/// reconnues sans être exécutées (3.25) ; « while fighting a Legend » ne s'applique pas hors du Fight Step.
-fn persistent_power_readers(state: &GameState, attacker: &str) -> Result<(), NotPorted> {
-    let readers = &*FIGHT_PERSISTENT_READERS;
-    for seat in &state.seats {
-        for area in [&seat.zones.field, &seat.zones.legends] {
-            for card in area {
-                if card.face_up && readers.power_class.contains(&card.card) {
-                    return Err(NotPorted::new(format!(
-                        "la ligne persistante de power de `{}`, une classe qui pourrait couvrir l'attaquant (`PersistentPower::modifiers()`, fiche 3.25)",
-                        card.card
-                    )));
-                }
-                if card.id != attacker || !card.face_up {
-                    continue;
-                }
-                if readers.power_self.during_your_turn.contains(&card.card) && seat.seat == active(state) {
-                    return Err(NotPorted::new(format!(
-                        "la ligne persistante de power de `{}` pendant son tour (`PersistentPower::modifiers()`, fiche 3.25)",
-                        card.card
-                    )));
-                }
-                if readers.power_self.other.contains(&card.card) {
-                    return Err(NotPorted::new(format!(
-                        "la ligne persistante de power de `{}` (`PersistentPower::modifiers()`, fiche 3.25)",
-                        card.card
-                    )));
-                }
-            }
-        }
-    }
-
-    Ok(())
-}
-
 /// `AttackReading::stealable()` : le compte que `Restrictions::barsSteal()` laisserait. Le lecteur des restrictions est
 /// la fiche 3.27 : une ligne persistante ou un effet à durée `steal` / `cannot` qui pourrait couvrir l'attaquant rend
 /// « non porté », au lieu d'approximer sa classe ou son filtre de valeur.
@@ -459,32 +424,11 @@ fn stealable(state: &GameState, attack: &Attack) -> Result<usize, NotPorted> {
     Ok(state.seats[index(1 - active(state))].zones.gig.len())
 }
 
-/// `StealsFewer::of()` appartient aux lecteurs persistants de la fiche 3.25 : tant qu'elle n'est pas portée, un effet
-/// `steal` avec `amount.fewer: true` qui nomme l'attaquant est nommé, sur l'ouverture comme sur chaque choix.
+/// `StealsFewer::of()` (fiche 3.25) : combien de Gigs l'attaquant vole en moins maintenant — porté par
+/// [`crate::effect::persistent::steals_fewer`].
 pub(crate) fn steals_fewer(state: &GameState, attacker: &str) -> Result<i64, NotPorted> {
-    for lasting in &state.effects.lasting {
-        if lasting.amount.is_some() || !lasting.cards.iter().any(|id| id == attacker) {
-            continue;
-        }
-        let Some(lines) = PRINTED.lines.get(&lasting.source.card) else {
-            continue;
-        };
-        for line in lines.iter().filter(|line| {
-            line["index"] == lasting.line && !line["ability"].is_null() && !lasting.at.starts_with("keywords.")
-        }) {
-            let Some(node) = instruction_at(line, &lasting.at) else {
-                continue;
-            };
-            if node["verb"] == "steal" && node["amount"]["fewer"] == true {
-                return Err(NotPorted::new(format!(
-                    "le nombre de Gigs réduit par `{}` (`StealsFewer::of()`, fiche 3.25)",
-                    lasting.source.card
-                )));
-            }
-        }
-    }
-
-    Ok(0)
+    let book = super::play_rules::book()?;
+    crate::effect::persistent::steals_fewer(state, book, attacker)
 }
 
 /// `Paths::node()` pour les listes d'instructions : `effects.N`, une option ou un nœud imbriqué. `None` après la

@@ -15,9 +15,11 @@
 //!
 //! Les cas que ce port ne sert pas y épinglent ce que le PHP rend : le test assert le « non porté » qui nomme
 //! la fiche qui les portera — le `ready` sous une interdiction lue par une classe (3.27), la défaite
-//! rencontrant le remplacement du DEADMAN TRANSMITTER (3.26), la marque « your first … each turn » (3.25). Le
-//! texte d'un Program joué, rattaché à la 3.21 (proposition de la review 3.22), y est servi depuis la 3.21 et
-//! comparé à l'octet.
+//! rencontrant le remplacement du DEADMAN TRANSMITTER (3.26). La marque « your first … each turn » à écrire
+//! (`verb-play-gestures-guard`) et la dépense des effets « your next Program » (`verb-play-program-next-program`),
+//! autrefois refusés en nommant la fiche 3.25, y sont SERVUS depuis elle (`Gestures::played()` puis
+//! `Gestures::next()`) et comparés à l'octet. Le texte d'un Program joué, rattaché à la 3.21 (proposition de la
+//! review 3.22), y est servi depuis la 3.21 et comparé à l'octet.
 
 use engine_cyberpunk::chance::Chance;
 use engine_cyberpunk::referee::{Referee, Unserved};
@@ -39,8 +41,6 @@ fn referee(state: &engine_cyberpunk::state::GameState) -> Referee {
 const NOT_SERVED: &[(&str, &str)] = &[
     ("verb-ready-forbidden-unread", "3.27"),
     ("verb-defeat-deadman-guard", "3.26"),
-    ("verb-play-gestures-guard", "3.25"),
-    ("verb-play-program-next-program", "3.25"),
 ];
 
 #[test]
@@ -77,16 +77,18 @@ fn les_verbes_du_terrain_sont_ceux_du_php() {
             Err(other) => panic!("{name} : {other}"),
         }
     }
-    // Vingt-huit cas écrits à la main : vingt-quatre pas servis comparés à l'octet — dont le verbe `equip`
+    // Vingt-huit cas écrits à la main : vingt-six pas servis comparés à l'octet — dont le verbe `equip`
     // entier, les deux formes de `gain_power`, le `call` qui retourne une Legend, le `spend` entendu avec
     // un effet en attente, le `ready` exclu par une interdiction qui nomme ses cartes, le `play` payé et
     // ses refus, le `give` de « these effects » avec le choix `instead` tenu ou non, depuis la review
     // 3.22 la branche `ref` de `Counted::times` (`verb-give-foreach-ref`), la power courante d'une source
     // avec Gear équipé (`verb-lose-power-current`) et le canal `skipped` d'un Gear à ligne héritée non
-    // exécutée (`verb-play-gear-skipped-equip`), et depuis la 3.21 le texte d'un Program joué par un
-    // effet (`verb-play-program-text`, proposition de la review 3.22) —, quatre non portés nommant leur
-    // fiche, dont `verb-play-program-next-program` (la dépense « your next Program » que
-    // `Gestures::played()` ferait, 3.25 — la divergence latente de la review, section 1).
-    assert_eq!((served, not_served), (24, 4));
+    // exécutée (`verb-play-gear-skipped-equip`), depuis la 3.21 le texte d'un Program joué par un
+    // effet (`verb-play-program-text`, proposition de la review 3.22), et depuis la fiche 3.25 la marque
+    // « your first … each turn » écrite par `Gestures::played()` (`verb-play-gestures-guard`) et la
+    // dépense des effets « your next Program » (`verb-play-program-next-program`, la divergence latente
+    // de la review, section 1, fermée dans l'ordre de lecture du PHP) —, deux non portés nommant leur
+    // fiche (3.27 et 3.26).
+    assert_eq!((served, not_served), (26, 2));
     assert_eq!(cases.len(), 28);
 }

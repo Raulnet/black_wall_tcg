@@ -24,38 +24,19 @@
 //!
 //! <a id="le-cout"></a>
 //! **Le coût** est celui que `ProgramCost::of()` rend (`PlayRules.php` l. 117, `PlayACard.php` l. 92) : le coût
-//! imprimé, changé par les lignes de la carte elle-même (`costChanges`, « Play this Unit for -1 €$ for each … ») puis
-//! par une ligne persistante d'une autre carte (`Gestures::playCost()`, « Play your first … each turn for -N €$ », et
-//! « your next Program » pour un Program). Ce port lit le coût imprimé seul, et rend « non porté » (fiche 3.25) dès
-//! qu'une de ces lectures POURRAIT le changer : la carte jouée imprime un `costChanges`, ou une carte de la partie
-//! imprime une ligne « your first … each turn » dont le type est celui de la carte jouée, ou — pour un Program
-//! (`Gestures::next()`, fiche 3.9) — un effet à durée du siège qui ne nomme aucune carte et porte un montant (« Your
-//! next Program this turn plays for -1 €$ … », Alt Cunningham: Soulkiller Architect). C'est prudent : le PHP ne
-//! change le coût que si la ligne est exécutée (son registre) et sa condition tenue ; le Rust ne dit jamais « coût
-//! imprimé » quand le PHP en lirait un autre.
-
-use std::sync::LazyLock;
-
-use serde_json::Value;
+//! imprimé, changé par les lignes de la carte elle-même (`costChanges`, « Play this Unit for -1 €$ for each … »,
+//! conditions lues debout) puis par une ligne persistante d'une autre carte (`Gestures::playCost()`, « Play your
+//! first … each turn for -N €$ », et « your next Program » pour un Program) — portés depuis la fiche 3.25 par
+//! [`crate::effect::persistent::program_cost`].
 
 use crate::cards::ast::CardType;
-use crate::cards::{CardBook, Characteristics, TRACKED};
+use crate::cards::{CardBook, Characteristics};
 use crate::pay::Payment;
 use crate::referee::NotPorted;
 use crate::request::{ActionKind, ActionVerdict, LegalAction};
 use crate::state::{CardInstance, GameState};
 
 use super::index;
-
-/// Ce que le coût d'une carte peut lire en plus de son coût imprimé (voir [le coût](self#le-cout)) : les slugs qui
-/// impriment un `costChanges`, et pour chaque type (`unit`, `gear`, `program`) les slugs qui impriment une ligne
-/// « your first … each turn » de ce type.
-struct CostReaders {
-    own: Vec<String>,
-    first_of: Vec<(String, String)>,
-}
-
-static COST_READERS: LazyLock<CostReaders> = LazyLock::new(|| cost_readers(TRACKED));
 
 /// Le genre d'action et le type de carte qu'il joue de la main — `match ($action->kind)` de `refusal()`.
 pub(super) fn hand_type(kind: ActionKind) -> Option<CardType> {
@@ -143,7 +124,7 @@ pub(crate) fn refusal(state: &GameState, seat: i64, action: &LegalAction) -> Res
             format!("{id} has a null cost, which cannot be paid."),
         )));
     };
-    let cost = cost(state, &card.card, printed.card_type, printed_cost)?;
+    let cost = cost(state, seat, &card.card, printed_cost)?;
     let book = book()?;
 
     Payment::new(book)
@@ -151,42 +132,13 @@ pub(crate) fn refusal(state: &GameState, seat: i64, action: &LegalAction) -> Res
         .map_err(|error| NotPorted::new(format!("le paiement ({error})")))
 }
 
-/// `ProgramCost::of()` : les €$ à payer pour jouer `slug` de la main, son coût imprimé `printed` — ce coût lui-même
-/// quand rien ne peut le changer, « non porté » sinon ([le coût](self#le-cout)). Lu aussi par les cibles d'un
-/// `play` d'effet (fiche 3.20, `PayableTargets`).
-pub(crate) fn cost(state: &GameState, slug: &str, card_type: CardType, printed: i64) -> Result<i64, NotPorted> {
-    if COST_READERS.own.iter().any(|own| own == slug) {
-        return Err(NotPorted::new(format!(
-            "le coût de `{slug}`, changé par sa propre ligne (`ProgramCost`, fiche 3.25)"
-        )));
-    }
-    let wanted = type_name(card_type).to_lowercase();
-    let reducing = state.seats.iter().flat_map(all_cards).find(|card| {
-        COST_READERS
-            .first_of
-            .iter()
-            .any(|(slug, kind)| *slug == card.card && *kind == wanted)
-    });
-    if let Some(card) = reducing {
-        return Err(NotPorted::new(format!(
-            "le coût de `{slug}` sous « your first … each turn » de `{}` (`Gestures::playCost()`, fiche 3.25)",
-            card.card
-        )));
-    }
-    // Fiche 3.9 : « Your next Program this turn plays for -1 €$ … » (`Gestures::next()`) — un effet à durée du siège
-    // qui ne nomme aucune carte et porte un montant. Prudent : tout effet de cette forme rend « non porté », quel que
-    // soit son siège et que sa ligne soit ou non « your next Program ».
-    if card_type == CardType::Program
-        && let Some(next) =
-            (state.effects.lasting.iter()).find(|lasting| lasting.cards.is_empty() && lasting.amount.is_some())
-    {
-        return Err(NotPorted::new(format!(
-            "le coût de `{slug}` sous « your next Program » de `{}` (`Gestures::playCost()`, fiche 3.25)",
-            next.source.card
-        )));
-    }
-
-    Ok(printed)
+/// `ProgramCost::of()` : les €$ à payer pour jouer `slug` de la main du siège `seat`, son coût imprimé `printed`
+/// (11.1.2) — porté depuis la fiche 3.25 par [`crate::effect::persistent::program_cost`] : les changements de coût
+/// de la carte elle-même (lignes exécutées, conditions lues debout, « for each » compté), puis les lignes
+/// persistantes des autres cartes (`Gestures::playCost()`).
+pub(crate) fn cost(state: &GameState, seat: i64, slug: &str, printed: i64) -> Result<i64, NotPorted> {
+    let book = book()?;
+    crate::effect::persistent::program_cost(state, book, seat, slug, printed)
 }
 
 /// `PlayRules::refusal()` pour `play_legend` (fiche 3.11) — 4.5 : une Legend FACE VISIBLE du Legends area jouée au
@@ -267,70 +219,4 @@ pub(super) fn all_cards(seat: &crate::state::SeatState) -> impl Iterator<Item = 
     ]
     .into_iter()
     .flatten()
-}
-
-/// Relève les cartes de l'export (`cards[*].ast.lines[*].ability`) : un `costChanges` non vide, et une instruction
-/// `play` « your first … each turn » (`Gestures::first()` : `target.quantifier` `first`, `frequency` `each_turn`)
-/// avec chacun de ses types.
-fn cost_readers(json: &str) -> CostReaders {
-    let mut found = CostReaders {
-        own: Vec::new(),
-        first_of: Vec::new(),
-    };
-    let document: Value = serde_json::from_str(json).unwrap_or(Value::Null);
-    for card in document["cards"].as_array().into_iter().flatten() {
-        let Some(slug) = card["printed"]["slug"].as_str() else {
-            continue;
-        };
-        for line in card["ast"]["lines"].as_array().into_iter().flatten() {
-            let ability = &line["ability"];
-            if ability["costChanges"]
-                .as_array()
-                .is_some_and(|changes| !changes.is_empty())
-            {
-                found.own.push(slug.to_owned());
-            }
-            for effect in ability["effects"].as_array().into_iter().flatten() {
-                let first = effect["verb"] == "play"
-                    && effect["target"]["quantifier"] == "first"
-                    && effect["frequency"] == "each_turn";
-                for kind in effect["target"]["types"].as_array().into_iter().flatten() {
-                    if let (true, Some(kind)) = (first, kind.as_str()) {
-                        found.first_of.push((slug.to_owned(), kind.to_owned()));
-                    }
-                }
-            }
-        }
-    }
-
-    found
-}
-
-#[cfg(test)]
-mod tests {
-    use super::COST_READERS;
-
-    #[test]
-    fn le_releve_des_couts_est_celui_du_corpus() {
-        let mut own = COST_READERS.own.clone();
-        own.sort();
-        own.dedup();
-        assert_eq!(
-            own,
-            [
-                "carnage-at-the-colosseum",
-                "johnny-silverhand-rocking-renegade",
-                "maxtac-heavy",
-                "nocturne-op55-n1",
-                "octant",
-                "trauma-team-operatives",
-                "we-gotta-live-together",
-                "zetatech-berserk",
-            ]
-        );
-        assert_eq!(
-            COST_READERS.first_of,
-            [("viktor-vektor-drop-your-illusions".to_owned(), "gear".to_owned())]
-        );
-    }
 }

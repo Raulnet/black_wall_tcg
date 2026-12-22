@@ -2,8 +2,9 @@
 //! `answer`, contre le vecteur que le moteur PHP a rendu (`tests/turn/play-program-vector.json`, écrit par
 //! `tests/turn/play-program-vector.php`) — chaque refus (`422`, sa règle et son message, dans l'ordre de `PlayRules`),
 //! chaque Program accepté comparé à l'octet (son texte pend et la demande se ferme — servi depuis la fiche 3.21,
-//! proposition de la review 3.22), et chaque réponse que ce port ne sert pas (`501`, la fiche nommée par l'arbitre) :
-//! un coût qu'un effet change (fiche 3.25), que le PHP l'accepte ou le refuse.
+//! proposition de la review 3.22), et depuis la fiche 3.25 le coût qu'un effet change lu (`ProgramCost::of()` puis
+//! `Gestures::playCost()`) : servi que le PHP l'accepte (`next-program`) ou le refuse (`own-cost`), comparé à
+//! l'octet — plus aucune réponse n'est rendue `501` dans ce vecteur.
 
 use engine_core::{EngineRequest, GameEngine, GameRoute, Outcome, Refusal};
 use engine_cyberpunk::CyberpunkEngine;
@@ -83,10 +84,12 @@ fn les_refus_sont_ceux_du_php_et_un_program_joue_attend_les_effets() {
             refused += 1;
         }
     }
-    // Treize refus servis (ceux de la demande, l'arité, la main, le type, le coût) ; trois Programs acceptés
-    // comparés à l'octet depuis la 3.21 (leur texte pend, la demande se ferme) ; deux réponses non portées,
-    // un coût qu'un effet change (3.25).
-    assert_eq!((refused, not_ported, served), (13, 2, 3));
+    // Quatorze refus servis (ceux de la demande, l'arité, la main, le type, le coût — dont, depuis la fiche 3.25,
+    // celui du cas `own-cost` où le PHP refuse le Program au coût que la lecture laisse à 6 €$) ; quatre Programs
+    // acceptés comparés à l'octet — trois depuis la 3.21 (leur texte pend, la demande se ferme) et, depuis la
+    // fiche 3.25, celui du cas `next-program` au coût réduit par l'effet « your next Program » — ; plus aucune
+    // réponse non portée.
+    assert_eq!((refused, not_ported, served), (14, 0, 4));
 }
 
 #[test]

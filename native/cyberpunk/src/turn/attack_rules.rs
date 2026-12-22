@@ -38,8 +38,7 @@
 //! | l'une ou l'autre, chaque instruction de durée `turn_played`, et l'attaquant n'a pas Lag | rien ne change (`forbidding()` exige Lag, `granted()` ne fait que le lever) |
 //! | un effet à durée de source relevée qui nomme l'attaquant, son instruction `attack` / `cannot` à la place `effects.N`, en vigueur | le refus de 2.6, le premier dans l'ordre de `effects.lasting` |
 //! | un autre effet à durée de source relevée qui nomme l'attaquant (une permission), ou qui ne nomme aucune carte (une classe) | « non porté » |
-//! | l'attaquant a Lag, et un effet à durée qui le nomme donne un mot-clef d'une forme que ce port ne lit pas, ou une ligne persistante « … has {Adrenaline} » le couvre | « non porté » |
-//! | l'attaquant a Lag : {Adrenaline} imprimée par lui ou héritée d'un Gear équipé, donnée par un effet à durée (`keywords.N` ou `effects.N`), ou {Go Solo} donnée | Lag levé |
+//! | l'attaquant a Lag : {Adrenaline} imprimée par lui ou héritée d'un Gear équipé, donnée par un effet à durée (`keywords.N` ou `effects.N`), eue par une ligne persistante, ou {Go Solo} donnée | Lag levé (lus depuis la 3.25, `Persistents::hasKeyword()` et `soloed()`) |
 //! | rien de cela | le verdict du PHP, sans permission |
 //!
 //! Un effet à durée qui nomme d'AUTRES cartes ne couvre pas l'attaquant (`covers()`) ; une restriction ne vaut que pour
@@ -64,14 +63,6 @@ struct Permits {
     persistent: BTreeMap<String, Reach>,
     /// Les cartes qui impriment `attack` / `cannot|only|can` n'importe où : la source possible d'un effet à durée.
     sources: BTreeSet<String>,
-    /// Par slug, les lignes de la carte (CardAst brut), pour lire le mot-clef qu'un effet à durée donne.
-    lines: BTreeMap<String, Vec<Value>>,
-    /// Les cartes qui impriment {Adrenaline} dans une de leurs lignes, et celles dont une ligne héritée
-    /// (`bearer.by: equipped_card`) l'imprime.
-    adrenaline: BTreeSet<String>,
-    adrenaline_inherited: BTreeSet<String>,
-    /// Par slug, les cartes dont une ligne `persistent` imprime `have` {Adrenaline} : `true` quand l'acteur est « this ».
-    had: BTreeMap<String, bool>,
 }
 
 /// Ce qu'une carte couvre par ses lignes persistantes `attack` (`Restrictions::covers()`, `AttackPermits`).
@@ -228,14 +219,16 @@ fn permits_of(state: &GameState, unit: &CardInstance) -> Result<Option<ActionVer
         };
         let started = lasting.duration != EffectDuration::NextTurn || state.turn > lasting.turn;
         match node {
-            Some(node) if node["verb"] == "attack" && node["modality"] == "cannot" && started => {
+            Some(crate::cards::ast::Node::Instruction(instruction))
+                if instruction.verb == crate::cards::ast::Verb::Attack
+                    && instruction.modality == Some(crate::cards::ast::Modality::Cannot)
+                    && started =>
+            {
                 return Ok(Some(ActionVerdict::refuse(
                     "2.6",
                     format!(
                         "{} can't attack: « {} » ({}) takes precedence.",
-                        unit.id,
-                        node["text"].as_str().unwrap_or_default(),
-                        lasting.source.card
+                        unit.id, instruction.text, lasting.source.card
                     ),
                 )));
             }
@@ -250,136 +243,23 @@ fn permits_of(state: &GameState, unit: &CardInstance) -> Result<Option<ActionVer
     }
 }
 
-/// `Restrictions::node()` pour une place `effects.N` : l'instruction de la ligne de la source ; « non porté » pour une
-/// autre forme de place (`Paths::node()`, fiche 3.25).
-fn lasting_node(lasting: &LastingEffect) -> Result<Option<&'static Value>, NotPorted> {
-    let lines = card_lines(&lasting.source.card)?;
-    let Some(index) = lasting
-        .at
-        .strip_prefix("effects.")
-        .and_then(|rest| rest.parse::<usize>().ok())
-    else {
-        return Err(NotPorted::new(format!(
-            "la place `{}` d'un effet à durée de `{}` (`Paths::node()`, fiche 3.25)",
-            lasting.at, lasting.source.card
-        )));
-    };
-    let line = lines
-        .iter()
-        .find(|line| line["index"] == lasting.line && !line["ability"].is_null());
-
-    Ok(line.and_then(|line| line["ability"]["effects"].get(index)))
+/// `Restrictions::node()` : l'instruction qu'un effet à durée écrit — lu depuis la fiche 3.25 par
+/// [`crate::effect::persistent::lasting_node`], qui résout toute place que `Paths::node()` résout (une option,
+/// un nœud imbriqué), pas seulement `effects.N`.
+fn lasting_node(lasting: &LastingEffect) -> Result<Option<&'static crate::cards::ast::Node>, NotPorted> {
+    let book = super::play_rules::book()?;
+    crate::effect::persistent::lasting_node(book, lasting)
 }
 
 /// `grants()` réduit à ce qui lève Lag quand aucune permission `can` ne couvre l'attaquant : {Adrenaline}
-/// (`Persistents::hasKeyword()` : imprimée, héritée, donnée, eue) ou {Go Solo} donnée (`soloed()`).
+/// (`Persistents::hasKeyword()` : imprimée, héritée, donnée, eue) ou {Go Solo} donnée (`soloed()`) — lus depuis
+/// la fiche 3.25 par [`crate::effect::persistent::has_keyword`] et [`crate::effect::persistent::soloed`].
 fn lag_lifted(state: &GameState, unit: &CardInstance) -> Result<bool, NotPorted> {
-    let permits = &*PERMITS;
-    // `had()` : une ligne persistante « … has {Adrenaline} » en jeu qui couvre l'attaquant.
-    for seat in &state.seats {
-        for card in seat.zones.field.iter().chain(&seat.zones.legends) {
-            let Some(only_self) = permits.had.get(&card.card) else {
-                continue;
-            };
-            if !only_self || card.id == unit.id || card.equipped_to.as_deref() == Some(unit.id.as_str()) {
-                return Err(NotPorted::new(format!(
-                    "{} a Lag et `{}` pourrait lui donner {{Adrenaline}} (`Persistents::had()`, fiche 3.25)",
-                    unit.id, card.card
-                )));
-            }
-        }
-    }
-    let given = given(state, &unit.id)?;
-
-    Ok(prints_adrenaline(state, &unit.id)
-        || given
-            .iter()
-            .any(|keyword| keyword == "adrenaline" || keyword == "go_solo"))
-}
-
-/// `printsKeyword($state, $id, 'adrenaline')` : la carte elle-même l'imprime dans une de ses lignes, ou un Gear qui
-/// lui est équipé dans une ligne héritée (4.11.3) — où qu'ils soient, comme le PHP parcourt `allCards()`.
-fn prints_adrenaline(state: &GameState, id: &str) -> bool {
-    let permits = &*PERMITS;
-    state.seats.iter().any(|seat| {
-        let zones = &seat.zones;
-        [
-            &zones.hand,
-            &zones.deck,
-            &zones.field,
-            &zones.legends,
-            &zones.eddies,
-            &zones.trash,
-            &zones.removed,
-        ]
-        .iter()
-        .flat_map(|area| area.iter())
-        .any(|card| {
-            (card.id == id && permits.adrenaline.contains(&card.card))
-                || (card.equipped_to.as_deref() == Some(id) && permits.adrenaline_inherited.contains(&card.card))
-        })
-    })
-}
-
-/// `Persistents::given()` : les mots-clefs que les effets à durée qui nomment `id` lui donnent — le mot-clef de la
-/// ligne pour une place `keywords.N`, le champ `keyword` de l'instruction pour une place `effects.N` (sauf `use`, un
-/// mot-clef utilisé moins cher). « Non porté » pour une autre forme de place (`Paths::node()`, fiche 3.25). Partagé
-/// avec {Blocker} (fiche 3.13, [`super::react_rules`]).
-pub(super) fn given(state: &GameState, id: &str) -> Result<Vec<String>, NotPorted> {
-    let mut given = Vec::new();
-    for lasting in &state.effects.lasting {
-        if lasting.amount.is_some() || !lasting.cards.iter().any(|card| card == id) {
-            continue;
-        }
-        let lines = card_lines(&lasting.source.card)?;
-        for line in lines.iter().filter(|line| line["index"] == lasting.line) {
-            given.extend(keyword_given(line, lasting)?);
-        }
-    }
-
-    Ok(given)
-}
-
-/// Le mot-clef qu'une ligne donne par l'effet à durée `lasting`, s'il en donne un.
-fn keyword_given(line: &Value, lasting: &LastingEffect) -> Result<Option<String>, NotPorted> {
-    if let Some(index) = lasting.at.strip_prefix("keywords.") {
-        // `(int) substr($at, 9)` puis `$line->keywords[…] ?? ''`.
-        let keyword = index
-            .parse::<usize>()
-            .ok()
-            .and_then(|index| line["keywords"].get(index))
-            .and_then(Value::as_str)
-            .unwrap_or_default();
-        return Ok(Some(keyword.to_owned()));
-    }
-    if line["ability"].is_null() {
-        return Ok(None);
-    }
-    let unread = || {
-        NotPorted::new(format!(
-            "la place `{}` d'un effet à durée de `{}` (`Paths::node()`, fiche 3.25)",
-            lasting.at, lasting.source.card
-        ))
-    };
-    let index: usize = lasting
-        .at
-        .strip_prefix("effects.")
-        .and_then(|rest| rest.parse().ok())
-        .ok_or_else(unread)?;
-    let node = line["ability"]["effects"].get(index).ok_or_else(unread)?;
-    if node["verb"] == "use" {
-        return Ok(None);
-    }
-
-    Ok(Some(node["keyword"].as_str().unwrap_or_default().to_owned()))
-}
-
-/// Les lignes (CardAst brut) d'une carte du corpus ; « non porté » pour une carte absente.
-fn card_lines(slug: &str) -> Result<&'static Vec<Value>, NotPorted> {
-    PERMITS
-        .lines
-        .get(slug)
-        .ok_or_else(|| NotPorted::new(format!("la carte `{slug}`, absente du corpus suivi")))
+    let book = super::play_rules::book()?;
+    Ok(
+        crate::effect::persistent::has_keyword(state, book, &unit.id, crate::cards::ast::Keyword::Adrenaline)?
+            || crate::effect::persistent::soloed(state, book, &unit.id)?,
+    )
 }
 
 /// Relève l'export (voir [`Permits`]).
@@ -387,17 +267,12 @@ fn permits(json: &str) -> Permits {
     let mut found = Permits {
         persistent: BTreeMap::new(),
         sources: BTreeSet::new(),
-        lines: BTreeMap::new(),
-        adrenaline: BTreeSet::new(),
-        adrenaline_inherited: BTreeSet::new(),
-        had: BTreeMap::new(),
     };
     let document: Value = serde_json::from_str(json).unwrap_or(Value::Null);
     for card in document["cards"].as_array().into_iter().flatten() {
         let (Some(slug), Some(lines)) = (card["printed"]["slug"].as_str(), card["ast"]["lines"].as_array()) else {
             continue;
         };
-        found.lines.insert(slug.to_owned(), lines.clone());
         for line in lines {
             let attacks = instructions(line, &|node| {
                 node["verb"] == "attack" && MODALITIES.iter().any(|m| node["modality"] == *m)
@@ -415,19 +290,6 @@ fn permits(json: &str) -> Permits {
                 });
                 entry.only_self &= only_self;
                 entry.lag_only &= lag_only;
-            }
-            let had = instructions(line, &|node| node["verb"] == "have" && node["keyword"] == "adrenaline");
-            if persistent && !had.is_empty() {
-                let only_self = had.iter().all(|node| node["actor"]["ref"] == "this");
-                let entry = found.had.entry(slug.to_owned()).or_insert(true);
-                *entry = *entry && only_self;
-            }
-            let keywords = line["keywords"].as_array();
-            if keywords.is_some_and(|keywords| keywords.iter().any(|keyword| keyword == "adrenaline")) {
-                found.adrenaline.insert(slug.to_owned());
-                if line["bearer"]["by"] == "equipped_card" {
-                    found.adrenaline_inherited.insert(slug.to_owned());
-                }
             }
         }
     }
@@ -482,10 +344,5 @@ mod tests {
                 ("valentino-guerrera", true, false),
             ]
         );
-        let had: Vec<(&str, bool)> = PERMITS.had.iter().map(|(slug, one)| (slug.as_str(), *one)).collect();
-        assert_eq!(had, [("adrenaline-converter", true)]);
-        let adrenaline: Vec<&str> = PERMITS.adrenaline.iter().map(String::as_str).collect();
-        assert_eq!(adrenaline, ["modded-kusanagi", "riding-nomad"]);
-        assert!(PERMITS.adrenaline_inherited.is_empty());
     }
 }

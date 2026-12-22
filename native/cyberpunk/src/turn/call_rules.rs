@@ -16,17 +16,10 @@
 //! `Gestures::callCost()` met à 0 quand le siège qui appelle est le siège actif et qu'une ligne persistante ACTIVE qu'il
 //! contrôle dit « During your turn, you may Call a Legend for free » (E8/2.23.4, FAQ A209). Une telle ligne n'est
 //! active que d'une carte face visible de son terrain ou de son Legends area (`Persistents::active()`), et seule une
-//! carte du corpus l'imprime (Panam Palmer: Strength Through Family). Ce port ne lit pas `Persistents` (sa condition,
-//! le registre d'exécution : fiche 3.25) : il rend « non porté » dès qu'une telle ligne POURRAIT être active, et ne
-//! sert jamais un coût faux.
-
-use std::collections::BTreeSet;
-use std::sync::LazyLock;
-
-use serde_json::Value;
+//! carte du corpus l'imprime (Panam Palmer: Strength Through Family) — lue depuis la fiche 3.25 par
+//! [`crate::effect::persistent::call_cost`].
 
 use super::index;
-use crate::cards::TRACKED;
 use crate::pay::Payment;
 use crate::referee::NotPorted;
 use crate::request::{ActionVerdict, LegalAction};
@@ -34,10 +27,6 @@ use crate::state::{CardInstance, GameState};
 
 /// `CallRules::COST` — 11.14.1 : « you pay 1 €$ to flip a face-down Legend face-up ».
 const COST: i64 = 1;
-
-/// Les cartes du corpus qui impriment une ligne persistante « … Call a Legend for free » (`genre: persistent`, une
-/// instruction `call` qui porte `free`) : relevées une fois dans l'export suivi, comme le fait `heard.rs`.
-static FREE_CALLS: LazyLock<BTreeSet<String>> = LazyLock::new(|| free_calls(TRACKED));
 
 /// Le verdict de `call_legend` à la demande `main_phase` du siège `seat` (déjà vérifié : c'est le siège demandé).
 pub(crate) fn judge(state: &GameState, seat: i64, action: LegalAction) -> Result<ActionVerdict, NotPorted> {
@@ -90,63 +79,10 @@ pub(super) fn legend<'a>(legends: &'a [CardInstance], id: &str) -> Option<&'a Ca
     legends.iter().find(|card| card.id == id)
 }
 
-/// `$this->gestures?->callCost($state, $seat, self::COST) ?? self::COST` — [le coût](self#le-cout) : 1 €$, ou « non
-/// porté » quand une ligne « Call a Legend for free » pourrait le rendre nul. `callCost()` rend le coût imprimé pour un
-/// siège qui n'est pas le siège actif ; sinon, une copie relevée face visible au terrain ou au Legends area du siège
-/// suffit à ne pas servir.
+/// `$this->gestures?->callCost($state, $seat, self::COST) ?? self::COST` — [le coût](self#le-cout) : 1 €$, ou 0 au
+/// tour du siège sous une ligne « Call a Legend for free » qui s'applique — portée depuis la fiche 3.25 par
+/// [`crate::effect::persistent::call_cost`].
 pub(super) fn cost(state: &GameState, seat: i64) -> Result<i64, NotPorted> {
-    if Some(seat) != state.active_seat {
-        return Ok(COST);
-    }
-    let zones = &state.seats[index(seat)].zones;
-    let free = zones
-        .field
-        .iter()
-        .chain(&zones.legends)
-        .find(|card| card.face_up && FREE_CALLS.contains(&card.card));
-    match free {
-        Some(card) => Err(NotPorted::new(format!(
-            "un appel que « Call a Legend for free » de `{}` pourrait rendre gratuit (`Gestures::callCost()`, fiche 3.25)",
-            card.card
-        ))),
-        None => Ok(COST),
-    }
-}
-
-/// Relève les cartes de l'export qui impriment une ligne persistante dont une instruction `call` porte `free` — un
-/// sur-ensemble de ce que `Gestures::reads()` accepte (qui exige aussi `during_your_turn` et une cible `legend`).
-fn free_calls(json: &str) -> BTreeSet<String> {
-    let document: Value = serde_json::from_str(json).unwrap_or(Value::Null);
-    let mut found = BTreeSet::new();
-    for card in document["cards"].as_array().into_iter().flatten() {
-        let Some(slug) = card["printed"]["slug"].as_str() else {
-            continue;
-        };
-        let persistent = card["ast"]["lines"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter(|line| line["genre"] == "persistent");
-        let free = persistent
-            .flat_map(|line| line["ability"]["effects"].as_array().into_iter().flatten())
-            .any(|effect| effect["verb"] == "call" && effect["free"] == true);
-        if free {
-            found.insert(slug.to_owned());
-        }
-    }
-
-    found
-}
-
-#[cfg(test)]
-mod tests {
-    use super::FREE_CALLS;
-
-    #[test]
-    fn seule_panam_palmer_appelle_une_legend_gratuitement() {
-        assert_eq!(
-            FREE_CALLS.iter().map(String::as_str).collect::<Vec<_>>(),
-            ["panam-palmer-strength-through-family"]
-        );
-    }
+    let book = super::play_rules::book()?;
+    crate::effect::persistent::call_cost(state, book, seat, COST)
 }

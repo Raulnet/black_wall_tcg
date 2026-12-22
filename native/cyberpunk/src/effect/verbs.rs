@@ -10,20 +10,13 @@
 //! |---|---|---|
 //! | `ready` sous une interdiction lue autrement que par un effet à durée qui nomme ses cartes | `Restrictions::forbids('ready', …)` (`OrientHandler::turnable`) | 3.27 |
 //! | une défaite rencontrant un remplacement, nouveau ou décidé | `Replaced::of()` puis `Replacements::pass()` (`DefeatHandler`) | 3.26 |
-//! | une power lue sous un lecteur persistant ou un combat retenu | `CurrentPower::of()` (`DefeatHandler`, `PowerHandler`) | 3.25, 3.26 |
-//! | un coût changé, une marque « your first … each turn » à écrire ou la dépense des effets « your next Program » du siège | `EffectEngine::costs()`, `Gestures::played()` puis `Gestures::next()` (`PlayACard::byEffect()` puis `enter()`) | 3.25 |
+//! | une power lue sous un combat retenu | `CurrentPower::of()` (`DefeatHandler`, `PowerHandler`) — les lecteurs persistants sont lus depuis la 3.25 | 3.26 |
+//! | un coût changé, une marque « your first … each turn » à écrire ou la dépense des effets « your next Program » du siège | `EffectEngine::costs()`, `Gestures::played()` puis `Gestures::next()` (`PlayACard::byEffect()` puis `enter()`) — servis depuis la 3.25 | servi |
 //! | le texte d'un Program joué | `EffectEngine::program()` (`PlayACard::enter()`) | servi depuis la 3.21 ([`program::held_path`], proposition de la review 3.22) |
 //!
-//! Le recensement des cartes qui imprimeraient ces lectures est tenu égal à l'export suivi par les tests
-//! de ce module, sur le patron de `turn/heard.rs`.
-
 use std::collections::BTreeMap;
-use std::sync::LazyLock;
-
-use serde_json::Value;
 
 use crate::cards::ast::{CardType, Keyword, Node, Property, Verb, While};
-use crate::cards::{TRACKED, coverage};
 use crate::effect::event::seen::{self, Seen};
 use crate::pay::{Payment, Spent, spend};
 use crate::referee::{InstructionBody, InstructionDefeated, NotPorted};
@@ -243,12 +236,12 @@ fn defeat_verb(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, N
             .ok_or_else(|| NotPorted::new(format!("{id} n'est pas dans sa zone (le PHP lève)")))?;
         let printed = play_rules::characteristics(&card.card)?;
         let gear = printed.card_type == CardType::Gear;
-        // `CurrentPower::of()` sur une pièce qui n'est pas un Gear, lue avant qu'elle ne parte ; les
-        // lecteurs persistants et le combat retenu sur une marque rendent « non porté » (3.25, 3.26).
+        // `CurrentPower::of()` sur une pièce qui n'est pas un Gear, lue avant qu'elle ne parte ; le combat
+        // retenu sur une marque rend « non porté » (3.26), les lecteurs persistants sont lus (3.25).
         let power = if gear {
             None
         } else {
-            Some(seen::current_power(&state, id, &card.card, card.face_up)?)
+            Some(seen::current_power(&state, id)?)
         };
         // `AttackReading::piece($area, $id)` : la pièce et ses Gears tels qu'ils ÉTAIENT.
         let piece: Vec<CardInstance> = targets::cards_of(&state.seats[seat as usize], zone)
@@ -376,8 +369,9 @@ fn power_amount(context: &Resolving, node: &Node, at: &str) -> Result<Option<i64
                 )
             });
             if there {
-                // `CurrentPower::of()` — les lecteurs persistants rendent « non porté » (3.25).
-                seen::current_power(context.state, &source.id, &source.card, source.face_up).map(Some)
+                // `CurrentPower::of()` — les lecteurs persistants sont lus (3.25), le combat retenu sur une
+                // marque rend « non porté » (3.26).
+                seen::current_power(context.state, &source.id).map(Some)
             } else {
                 Ok(source.power)
             }
@@ -791,7 +785,7 @@ fn by_effect(
     if !free {
         // E8/2.23.5 : « (You still pay its cost.) » — ce que les effets sur son coût donnent (11.11.2),
         // gardé comme le geste de la main le garde (fiche 3.25).
-        let cost = play_rules::cost(state, &card.card, printed.card_type, printed.cost.unwrap_or_default())?;
+        let cost = play_rules::cost(state, seat, &card.card, printed.cost.unwrap_or_default())?;
         if Payment::new(book).payable(&owner, None).map_err(NotPorted::new)? < cost {
             return Ok(None); // 11.7.1.1, 11.7.1.2 : impayable, la tentative est défaites
         }
@@ -829,29 +823,15 @@ fn enter(
     let mut revealed = card.clone();
     revealed.face_up = true;
     revealed.lag = false; // `$card->withLag(false)` de `byEffect()`
-    // `Gestures::played()` (E8/2.23.4) : la marque d'une ligne « your first … each turn » — fiche 3.25.
-    gestures_played_guard(state, seat, &card.card, printed)?;
+    // `Gestures::played()` (E8/2.23.4, fiche 3.25) : les marques « your first … each turn » des copies du siège
+    // et, pour un Program, les effets « your next Program » dépensés — lus sur l'état d'arrivée, comme le PHP
+    // (`enter()` les écrit après la révélation, avant l'entrée par type).
+    let marked = crate::effect::persistent::played(state, book, seat, &card.card)?;
     if kind == ActionKind::PlayProgram {
-        // `Gestures::played()` dépense aussi, pour un Program, les effets « your next Program » du siège
-        // (`Gestures::next()` : contrôleur du siège, aucune carte nommée, un montant) — lecture que ce port ne
-        // fait pas (fiche 3.25), dans l'ordre du PHP : les marques ci-dessus, puis cette dépense, puis le texte.
-        // Prudent : tout effet à durée de cette forme rend « non porté », que sa ligne soit ou non « your next
-        // Program » (le même prudent que `play_rules::cost()`).
-        if let Some(next) = state
-            .effects
-            .lasting
-            .iter()
-            .find(|lasting| lasting.controller == seat && lasting.cards.is_empty() && lasting.amount.is_some())
-        {
-            return Err(NotPorted::new(format!(
-                "la dépense de l'effet « your next Program » de `{}` que `Gestures::played()` ferait (`Gestures::next()`, fiche 3.25)",
-                next.source.card
-            )));
-        }
         // `EffectEngine::program()` : chaque ligne `program_effect` exécutée devient un effet en attente,
         // la carte tenue par eux (4.14.2) — servi depuis la fiche 3.21 (proposition de la review 3.22),
         // le même chemin que la main ([`program::held_path`]).
-        let mut paid_state = state.clone();
+        let mut paid_state = marked.clone();
         paid_state.seats[seat as usize] = owner;
         if let Some(played) = program::held_path(&paid_state, seat, &revealed, &paid, book)? {
             return Ok(played);
@@ -879,7 +859,7 @@ fn enter(
             owner.zones.field.push(revealed.clone());
         }
     }
-    let mut after = state.clone();
+    let mut after = marked.clone();
     after.seats[seat as usize] = owner;
     // `$entered = [$revealed]` : le {PLAY} de la carte entrée.
     let reached = triggering.reach(&after, SkippedGenre::Play, &[revealed.clone()], None, &BTreeMap::new())?;
@@ -967,178 +947,4 @@ fn flipped(
     )?;
     let paid_state = reached.state.clone();
     Ok(reached.then(Some(triggering.spent(&paid_state, paid)?)))
-}
-
-/// Les cartes qui impriment une ligne « your first … each turn » exécutée (`Gestures::first()`) : le slug,
-/// la ligne, et le genre nommé — le type et les Tags que `Gestures::kind()` lit pour savoir si la carte
-/// jouée est de ce genre. Une seule carte du corpus : viktor-vektor-drop-your-illusions.
-struct FirstReaders {
-    /// (slug, index de ligne, type nommé, tags nommés).
-    lines: Vec<(String, i64, String, Vec<String>)>,
-}
-
-static FIRST_READERS: LazyLock<Result<FirstReaders, String>> = LazyLock::new(|| first_readers(TRACKED));
-
-fn first_readers(json: &str) -> Result<FirstReaders, String> {
-    let mut found = FirstReaders { lines: Vec::new() };
-    // Un export illisible ne désarme pas la garde en silence : « non porté » (review 3.22, nits).
-    let document: Value =
-        serde_json::from_str(json).map_err(|error| format!("l'export suivi des cartes ne se lit pas ({error})"))?;
-    for card in document["cards"].as_array().into_iter().flatten() {
-        let Some(slug) = card["printed"]["slug"].as_str() else {
-            continue;
-        };
-        for line in card["ast"]["lines"].as_array().into_iter().flatten() {
-            if line["genre"] != "persistent"
-                || !coverage::executed(slug, line["index"].as_i64().unwrap_or(-1)).map_err(|error| error.what)?
-            {
-                continue;
-            }
-            for effect in line["ability"]["effects"].as_array().into_iter().flatten() {
-                if effect["verb"] != "play" || !is_first(effect) {
-                    continue;
-                }
-                let target = &effect["target"];
-                let kind = target["types"]
-                    .as_array()
-                    .and_then(|types| types.first())
-                    .and_then(Value::as_str)
-                    .unwrap_or("")
-                    .to_owned();
-                let tags = target["tags"]
-                    .as_array()
-                    .into_iter()
-                    .flatten()
-                    .filter_map(Value::as_str)
-                    .map(str::to_owned)
-                    .collect();
-                found
-                    .lines
-                    .push((slug.to_owned(), line["index"].as_i64().unwrap_or(-1), kind, tags));
-            }
-        }
-    }
-    Ok(found)
-}
-
-/// `Gestures::first()` : les clefs du nœud bornées à celles lues, `frequency: each_turn`, un `costChange`
-/// entier, un `minimum` entier, une cible `first` de `you` d'exactement un type.
-fn is_first(effect: &Value) -> bool {
-    let Some(map) = effect.as_object() else {
-        return false;
-    };
-    let read = ["kind", "verb", "target", "costChange", "minimum", "frequency", "text"];
-    if map.keys().any(|key| !read.contains(&key.as_str())) {
-        return false;
-    }
-    if effect["frequency"] != "each_turn" {
-        return false;
-    }
-    if !effect["costChange"]["value"].is_i64() {
-        return false;
-    }
-    if !(effect["minimum"].is_i64() || effect["minimum"].is_null()) {
-        return false;
-    }
-    let target = &effect["target"];
-    if !target.is_object() {
-        return false;
-    }
-    let target_read = ["quantifier", "owner", "tags", "types", "text"];
-    if target
-        .as_object()
-        .is_some_and(|map| map.keys().any(|key| !target_read.contains(&key.as_str())))
-    {
-        return false;
-    }
-    target["quantifier"] == "first"
-        && target["owner"] == "you"
-        && target["types"].as_array().is_some_and(|types| types.len() == 1)
-}
-
-/// La garde de `Gestures::played()` (E8/2.23.4, fiche 3.25) : une ligne « your first … each turn » d'une
-/// copie du siège dont le genre est celui de la carte jouée écrirait une marque (`effects.oncePerTurn`) —
-/// ce que ce port n'écrit pas. Une copie déjà marquée ce tour n'écrit rien : la garde ne mord pas.
-fn gestures_played_guard(
-    state: &GameState,
-    seat: i64,
-    slug: &str,
-    printed: &crate::cards::Characteristics,
-) -> Result<(), NotPorted> {
-    let readers = match &*FIRST_READERS {
-        Ok(readers) => readers,
-        Err(message) => return Err(NotPorted::new(message.clone())),
-    };
-    if readers.lines.is_empty() {
-        return Ok(());
-    }
-    let played_type = play_rules::type_name(printed.card_type).to_lowercase();
-    let mut copies: Vec<&str> = Vec::new();
-    for card in targets::all_cards(&state.seats[seat as usize]) {
-        if !copies.contains(&card.card.as_str()) {
-            copies.push(&card.card);
-        }
-    }
-    for copy in copies {
-        for (reader, line, kind, tags) in &readers.lines {
-            if reader != copy || kind != &played_type {
-                continue;
-            }
-            // `Gestures::tags()` : chaque Tag nommé est porté, sans casse.
-            let named: Vec<String> = tags.iter().map(|tag| tag.to_lowercase()).collect();
-            let carried: Vec<String> = printed.tags.iter().map(|tag| tag.to_lowercase()).collect();
-            if named.iter().any(|tag| !carried.contains(tag)) {
-                continue;
-            }
-            let marked = state.effects.once_per_turn.iter().any(|mark| {
-                mark.card == *copy
-                    && mark.line == *line
-                    && mark.seat == seat
-                    && mark.about.is_none()
-                    && mark.turn == state.turn
-            });
-            if !marked {
-                return Err(NotPorted::new(format!(
-                    "la marque « your first … each turn » de `{copy}` que jouer `{slug}` écrirait (`Gestures::played()`, fiche 3.25)"
-                )));
-            }
-        }
-    }
-    Ok(())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{FIRST_READERS, is_first};
-
-    #[test]
-    fn une_seule_carte_du_corpus_imprime_une_ligne_your_first_each_turn() {
-        let readers = FIRST_READERS.as_ref().expect("l'export suivi des cartes se lit");
-        let names: Vec<&str> = readers.lines.iter().map(|(slug, _, _, _)| slug.as_str()).collect();
-        assert_eq!(names, ["viktor-vektor-drop-your-illusions"]);
-        let (_, _, kind, tags) = &readers.lines[0];
-        assert_eq!(kind, "gear");
-        assert_eq!(tags, &["CYBERWARE".to_owned()]);
-    }
-
-    #[test]
-    fn la_forme_first_du_recensement_est_celle_de_gestures() {
-        // Le nœud de viktor-vektor-drop-your-illusions L0 passe `Gestures::first()`.
-        let document: serde_json::Value =
-            serde_json::from_str(crate::cards::TRACKED).expect("l'export suivi des cartes se lit");
-        let mut found = 0;
-        for card in document["cards"].as_array().into_iter().flatten() {
-            if card["printed"]["slug"] != "viktor-vektor-drop-your-illusions" {
-                continue;
-            }
-            for line in card["ast"]["lines"].as_array().into_iter().flatten() {
-                for effect in line["ability"]["effects"].as_array().into_iter().flatten() {
-                    if effect["verb"] == "play" && is_first(effect) {
-                        found += 1;
-                    }
-                }
-            }
-        }
-        assert_eq!(found, 1);
-    }
 }

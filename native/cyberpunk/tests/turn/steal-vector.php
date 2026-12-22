@@ -12,10 +12,11 @@
  * y compris pour un dé d'un autre propriétaire, overtime et hors overtime, remplacements déjà refusés ou appliqués,
  * un vol mixte empêché/déplacé, un nouveau remplacement après un refus, marques déjà connues, filtre de power de
  * Rogue non rencontré et déclencheurs qui ne rencontrent pas le dé. Les cas `notPorted` nomment la fiche et un
- * fragment du message que le Rust doit rendre : lecteurs persistants et StealsFewer (3.25), remplacement nouveau
- * ou en attente (3.26), restrictions (3.27). **Depuis la fiche 3.29**, déclencheurs entendus, marques
- * `first_time_each_turn`, marques rétrospectives, filtre de power rencontré et déclencheur créé sont SERVUS et
- * comparés à l'octet. Aucun fichier de `Game/` n'est modifié.
+ * fragment du message que le Rust doit rendre : remplacement nouveau ou en attente (3.26), restrictions (3.27).
+ * **Depuis la fiche 3.25**, la power persistante de l'attaquant et StealsFewer sont SERVUS et comparés à l'octet.
+ * **Depuis la fiche 3.29**, déclencheurs entendus, marques `first_time_each_turn`, marques rétrospectives,
+ * filtre de power rencontré et déclencheur créé sont SERVUS et comparés à l'octet. Aucun fichier de `Game/`
+ * n'est modifié.
  */
 
 declare(strict_types=1);
@@ -247,9 +248,9 @@ $fewer['effects']['lasting'][] = $lasting(
     'effects.0',
     'this_turn',
 );
-$opened = $advanceCase($out, $cards, 'fewer-not-ported', $fewer, '3.25', 'take-control');
-$answerCase($out, $cards, 'fewer-choice-not-ported', $opened->toArray(), [
-    [0, 'steal_gig:s1-d4', '3.25', 'take-control'],
+$opened = $advanceCase($out, $cards, 'fewer', $fewer);
+$answerCase($out, $cards, 'fewer-choice', $opened->toArray(), [
+    [0, 'steal_gig:s1-d4'],
 ]);
 
 $chrome = $withDice($makeBase(6), [$die(1, 'd4', 3), $die(1, 'd8', 7)]);
@@ -270,7 +271,7 @@ $answerCase($out, $cards, 'restriction-choice-not-ported', $opened->toArray(), [
 ]);
 
 $saburo = $withAttacker($makeBase(6), 'saburo-arasaka-stubborn-patriarch');
-$advanceCase($out, $cards, 'persistent-power-not-ported', $saburo, '3.25', 'saburo-arasaka-stubborn-patriarch');
+$advanceCase($out, $cards, 'persistent-power', $saburo);
 
 $alt = $makeBase(6);
 $alt['seats'][1]['zones']['field'] = [$card(1, 's1-m90', 'alt-cunningham-mother-of-daemons', 'ready')];

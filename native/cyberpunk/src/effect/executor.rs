@@ -12,9 +12,9 @@
 //! | un « may … instead » demandé avant (`ahead()`) | servi : la pièce qu'il nomme choisie d'abord (`asked()`), sa condition lue, son offre `optional_effect` servie, refusée (liaison `declined`) ou ouverte ; le verbe de l'instruction remplacée est servi pour les verbes du terrain (3.22), de zone (3.21), des Gigs et des Eddies (3.23) et de choix et de permission (3.24) |
 //! | des effets donnés (`GivenEffects`) | servi depuis 3.22 : l'Unit choisie d'abord (`asked()`), liée, puis les options dans l'ordre ou le choix `instead` qui suit, sa condition lue |
 //! | une instruction passée (`passed()`) | servie, ses conditions évaluées dans l'ordre exact du PHP — la précédente pour un « otherwise » comprise |
-//! | l'Unit qu'un « the next time » attend (`awaited()`) | servie : le `choose_targets` à `{at}.trigger.event.actor`, offre nulle ⇒ passée `no_choice` ; la création du déclencheur reste 3.25 et 3.27 |
+//! | l'Unit qu'un « the next time » attend (`awaited()`) | servie : le `choose_targets` à `{at}.trigger.event.actor`, offre nulle ⇒ passée `no_choice` ; la création du déclencheur reste non portée (voir plus bas) |
 //! | un choix (`EffectNodes::choice`) | servi : « both » sans demande, l'option liée reprise, le `choose_option` offert ; l'offre nulle y est défensive des deux côtés — `ListedRules` lève sur une liste vide et « both » est pris avant l'offre —, passée `no_choice` comme le PHP, qu'aucune carte du corpus n'atteint |
-//! | un déclencheur créé (`EffectNodes::delayed`) | non porté : 3.25 et 3.27 (durée, RestrictionHandler borné) |
+//! | un déclencheur créé (`EffectNodes::delayed`) | non porté : le borné (`RestrictionHandler::applies()`) est la fiche 3.27 ; la création elle-même, qui ne lit aucun effet persistant, n'a pas de fiche assignée — doute rapporté par la 3.25, occurrence nulle au harnais |
 //! | une instruction d'une ligne de remplacement (`prevents()` compris) | non porté : 3.26 — la garde de genre en tête de `next()` la précède |
 //! | une question sans réponse (`asked()` → `unanswered()`) | servie : le « may » (`optional_effect`), le premier rôle que le gestionnaire du verbe choisit (`choose_targets`, ou `choose_option` pour « choose a card type »), le nombre d'un montant (`choose_number`) — chaque siège d'un « each player » à son tour, offre nulle ⇒ réponse « rien » puis reprise, ou instruction passée `no_choice` |
 //! | le verbe de l'instruction (`Handlers`) | les verbes du terrain servis depuis 3.22 (`ready`, `spend`, `defeat`, `gain_power`, `lose_power`, `give`, `have`, `equip`, `play`, `call`), ceux de zone depuis 3.21 (`draw`, `discard`, `trash`, `bottom_deck`, `return`, `move`, `search`, `look_at`, `reveal`), ceux des Gigs et des Eddies depuis 3.23 (`steal`, `set`, `swap`, `reroll`, `adjust`, `increase`, `decrease`, `add`, `sell`, `pay`) et ceux de choix et de permission depuis 3.24 (`choose`, `use`, `ignore`, et le gestionnaire `RestrictionHandler` que la modalité choisit, qui ÉCRIT la restriction — sa lecture par un autre geste reste 3.27) ; un verbe sans gestionnaire lève au PHP, garde défensive ici |
@@ -206,7 +206,7 @@ pub fn next(state: GameState, book: &CardBook, chance: Option<&Chance>) -> Resul
     match node {
         Node::Choice(choice) => choice_node(&state, &resolution, choice, &at, book).map_err(Unserved::from),
         Node::Delayed(_) => Err(NotPorted::new(
-            "un déclencheur créé par un effet (durée fiche 3.25, RestrictionHandler borné fiche 3.27)".to_owned(),
+            "un déclencheur créé par un effet (RestrictionHandler borné, fiche 3.27)".to_owned(),
         )
         .into()),
         Node::Unparsed(_) => Err(NotPorted::new(format!(
@@ -494,7 +494,7 @@ fn awaited(
     book: &CardBook,
 ) -> Result<Option<StepTaken>, NotPorted> {
     let place = format!("{at}.{}", targets::AWAITED);
-    let awaits = matches!(node, Node::Delayed(delayed) if targets::awaited_form(delayed).is_some());
+    let awaits = matches!(node, Node::Delayed(delayed) if crate::effect::event::awaited::awaited(delayed).is_some());
     if !awaits || bound(resolution, &place).is_some() {
         return Ok(None);
     }

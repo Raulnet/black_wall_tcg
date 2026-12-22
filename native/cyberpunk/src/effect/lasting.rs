@@ -4,8 +4,8 @@
 //! partie. L'arbitre PHP l'applique après chaque pas et chaque réponse (`Referee::kept()`), et le Rust de même.
 //!
 //! `attacked()` est porté par la fiche 3.12 ; `fought()` par la fiche 3.14 ; `ended()` par la fiche 3.29, dans les
-//! pas `start_of_turn_effects` et `end_of_turn_effects` qui l'appellent (le reste de `Lasting` — les effets
-//! persistants et leurs durées — est la fiche 3.25).
+//! pas `start_of_turn_effects` et `end_of_turn_effects` qui l'appellent : les quatre méthodes de `Lasting` sont
+//! portées, il n'en reste aucune.
 
 use crate::invariants::{held_cards, zone_of};
 use crate::referee::EndedEffect;

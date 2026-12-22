@@ -6,17 +6,16 @@
 //! **Le geste est commun** : un Gear (fiche 3.8) et un Program (fiche 3.9) passent par les mêmes trois temps — la
 //! carte retirée de la main, le coût payé, la carte révélée — et ne diffèrent que par l'entrée. Un Gear (fiche 3.8)
 //! est équipé à son porteur, le second identifiant de l'action ([`super::gear::equip`]) ; un Program suit
-//! [`super::program::enter`] (fiche 3.9). Équiper un Gear dont une ligne héritée n'est pas exécutée la sauterait
-//! (`SkippedGenre::Equip`) : rendu « non porté » ([`super::gear`]).
+//! [`super::program::enter`] (fiche 3.9). Équiper un Gear dont une ligne héritée n'est pas exécutée la saute,
+//! nommée `SkippedGenre::Equip` ([`skipped_of`], `Persistents::inheritsUnexecuted()` lu dans l'export suivi).
 //!
 //! **Ce que l'entrée déclenche est porté par la fiche 3.29** : le `{Play}` de la carte (`Triggering::reach()`),
 //! l'évènement `play` entendu (`Triggering::heard()`), puis `spend` pour chaque Legend qui a payé
-//! (`Triggering::spent()`), dans cet ordre et sur l'état que le temps précédent a laissé. `Gestures::played()`
-//! (3.25) est gardé par le coût : une carte sous « your first … each turn » est déjà « non portée » au paiement.
+//! (`Triggering::spent()`), dans cet ordre et sur l'état que le temps précédent a laissé.
 //!
 //! | Temps PHP | Porté ici | Fiche |
 //! |---|---|---|
-//! | `Gestures::played()` | gardé par le coût (une carte qu'il marquerait est déjà refusée) | 3.25 |
+//! | `Gestures::played()` | exécuté : marques « your first … each turn » et effets « your next Program » dépensés, lus sur l'état d'arrivée | 3.25 |
 //! | `Triggering::reach(Play)` | exécuté : les lignes `{Play}` en attente ou sautées | 3.29 |
 //! | `heard(play)` | exécuté : l'évènement `play` entendu | 3.29 |
 //! | `spent($paid)` | exécuté : chaque payeur du terrain ou du Legends area entendu | 3.29 |
@@ -37,7 +36,7 @@ use crate::referee::NotPorted;
 use crate::state::{GameState, Readiness};
 use crate::turn::skipped::{Reached, SkippedEffect, SkippedGenre};
 
-use super::gear::{equip, skips_on_equip};
+use super::gear::equip;
 use super::index;
 use super::play_rules::{book, characteristics, cost, in_hand};
 use super::triggering::Triggering;
@@ -63,14 +62,9 @@ pub(crate) fn consequence(state: &GameState, fact: &Fact) -> Result<Played, NotP
         .ok_or_else(|| NotPorted::new(format!("{id}, absente de la main du siège {seat}")))?
         .clone();
     let printed = characteristics(&card.card)?;
-    if printed.card_type == CardType::Gear && skips_on_equip(&card.card) {
-        return Err(NotPorted::new(format!(
-            "la ligne héritée non exécutée de `{}`, sautée à l'équipement (`SkippedGenre::Equip`, fiche 3.25)",
-            card.card
-        )));
-    }
-    // `(int) $printed->cost`, puis `costs()->of()` : le coût imprimé, « non porté » s'il pouvait changer.
-    let cost = cost(state, &card.card, printed.card_type, printed.cost.unwrap_or_default())?;
+    // `(int) $printed->cost`, puis `costs()->of()` : le coût imprimé changé par ce que les effets lui donnent
+    // (fiche 3.25, `ProgramCost::of()`).
+    let cost = cost(state, seat, &card.card, printed.cost.unwrap_or_default())?;
 
     // `$owner->withCards(ZoneKind::Hand, $hand)` puis `$this->pay->spend($owner, $cost)`.
     let mut owner = owner.clone();
@@ -80,12 +74,15 @@ pub(crate) fn consequence(state: &GameState, fact: &Fact) -> Result<Played, NotP
         Spent::Short(message) | Spent::Unreadable(message) => NotPorted::new(format!("le paiement ({message})")),
     })?;
 
-    // `enter()` : révélée, puis selon son type — un Program suit son propre chemin (fiche 3.9) ; une Unit dernière du
-    // terrain, prête, avec Lag ; un Gear dernier de la zone de son porteur (`PlayACard::equip()`, fiche 3.8).
+    // `enter()` : révélée, puis `Gestures::played()` (fiche 3.25) — les marques « your first … each turn » et,
+    // pour un Program, les effets « your next Program » dépensés, lus sur l'état d'arrivée comme le PHP —, puis
+    // selon son type : un Program suit son propre chemin (fiche 3.9) ; une Unit dernière du terrain, prête, avec
+    // Lag ; un Gear dernier de la zone de son porteur (`PlayACard::equip()`, fiche 3.8).
     let mut revealed = card;
     revealed.face_up = true;
+    let marked = crate::effect::persistent::played(state, book, seat, &revealed.card)?;
     if printed.card_type == CardType::Program {
-        return super::program::enter(state, owner, seat, revealed, paid);
+        return super::program::enter(&marked, owner, seat, revealed, paid);
     }
     if printed.card_type == CardType::Gear {
         let holder = fact
@@ -103,7 +100,7 @@ pub(crate) fn consequence(state: &GameState, fact: &Fact) -> Result<Played, NotP
         owner.zones.field.push(revealed.clone());
     }
 
-    let mut entered = state.clone();
+    let mut entered = marked.clone();
     entered.seats[index(seat)] = owner;
     let triggering = Triggering::new(book);
     // `reach($state->withSeat($owner), SkippedGenre::Play, $entered)` : le {Play} de la carte entrée.
@@ -137,8 +134,8 @@ pub(crate) fn consequence(state: &GameState, fact: &Fact) -> Result<Played, NotP
 
 /// `PlayACard::skipped()` — ce que l'entrée aurait RÉSOLU outre son {Play} : le texte d'un Program (4.14), le
 /// texte hérité d'un Gear (11.9.4) — une carte avec une ligne de capacité (`Characteristics::$effectText`). Une
-/// ligne héritée que le moteur n'exécute pas est sautée, nommée `equip` (`Persistents::inheritsUnexecuted()`, lu ici
-/// dans l'export suivi des verdicts, comme le PHP le lit).
+/// ligne héritée que le moteur n'exécute pas est sautée, nommée `equip`
+/// ([`crate::effect::persistent::inherits_unexecuted`], fiche 3.25).
 pub(crate) fn skipped_of(
     card: &crate::state::CardInstance,
     printed: &crate::cards::Characteristics,
@@ -148,7 +145,10 @@ pub(crate) fn skipped_of(
     if printed.effect_text && printed.card_type == CardType::Program {
         genres.push(SkippedGenre::Program);
     }
-    if printed.effect_text && printed.card_type == CardType::Gear && inherits_unexecuted(book, &card.card)? {
+    if printed.effect_text
+        && printed.card_type == CardType::Gear
+        && crate::effect::persistent::inherits_unexecuted(book, &card.card)?
+    {
         genres.push(SkippedGenre::Equip);
     }
 
@@ -156,28 +156,6 @@ pub(crate) fn skipped_of(
         .into_iter()
         .map(|genre| SkippedEffect::new(card.id.clone(), card.card.clone(), genre))
         .collect())
-}
-
-/// `Persistents::inheritsUnexecuted()` : une ligne `persistent` portée par `equipped_card` dont le verdict n'est pas
-/// `executed`.
-fn inherits_unexecuted(book: &crate::cards::CardBook, slug: &str) -> Result<bool, NotPorted> {
-    let card = book
-        .card_of(slug)
-        .ok_or_else(|| NotPorted::new(format!("la carte `{slug}`, absente du corpus suivi")))?;
-    for line in &card.ast.lines {
-        let inherited = line
-            .bearer
-            .as_ref()
-            .is_some_and(|bearer| bearer.by == crate::cards::ast::BearerBy::EquippedCard);
-        if line.genre == crate::cards::ast::LineGenre::Persistent
-            && inherited
-            && !crate::cards::coverage::executed(slug, line.index)?
-        {
-            return Ok(true);
-        }
-    }
-
-    Ok(false)
 }
 
 /// `PlayACard::events()` (E8/2.18) : la carte jouée entendue (« When you play a BRAINDANCE Program »), puis chaque

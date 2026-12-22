@@ -25,8 +25,8 @@
 //! [`given`](super::attack_rules::given), comme {Adrenaline} à la 3.12), ou eue par une ligne persistante —, qui n'est
 //! pas déjà la cible de l'attaque (11.28.3.1) et dont l'attaquant n'est pas « can't be blocked » NOW
 //! (`Gestures::unblockable()`). Lag ne l'interdit pas (FAQ A2, A107). Ce port lit l'imprimé, l'hérité et le donné ;
-//! une ligne persistante « … has {Blocker} » ou « … can't be blocked » en jeu que la condition tenue rendrait active
-//! rend « non porté » (fiches 3.25, 3.27) : les cartes qui les impriment sont relevées une fois dans l'export suivi.
+//! les lignes persistantes « … has {Blocker} » et « … can't be blocked » sont lues (fiche 3.25) : les cartes qui les
+//! impriment sont relevées une fois dans l'export suivi.
 //!
 //! <a id="quick"></a>
 //! **`react_play_program`** (9.10.1, 11.30.1.1) : un Program de la main jugé comme `play_program`
@@ -38,7 +38,7 @@
 //! ([`activatedFrom`](QuickRules)), le jugement d'`activate` et la ligne {Quick} décident seuls, et
 //! [l'offre](self::offer) sert les candidats {Quick} que ce jugement accepte.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
 use serde_json::Value;
@@ -52,19 +52,10 @@ use crate::state::{CardInstance, GameState, Readiness};
 use super::index;
 use super::play_rules::characteristics;
 
-/// Ce que l'export des cartes dit de {Blocker}, de « can't be blocked » et des lignes {Quick}, relevé une fois.
+/// Ce que l'export des cartes dit des lignes {Quick}, relevé une fois — les candidats `react_activate` de
+/// l'offre, jugés par [`super::activate_rules::quick_refusal`] (fiche 3.28). {Blocker} et « can't be blocked »
+/// sont lus depuis la fiche 3.25 par [`crate::effect::persistent`], plus relevés ici.
 struct Reactions {
-    /// Les cartes qui impriment {Blocker} dans une de leurs lignes (`printsKeyword()` : la carte elle-même, où
-    /// qu'elle soit), et celles dont une ligne héritée (`bearer.by: equipped_card`) l'imprime.
-    blocker: BTreeSet<String>,
-    blocker_inherited: BTreeSet<String>,
-    /// Les cartes dont une ligne persistante imprime `have` avec le champ `keyword` : `Persistents::had()`, lu
-    /// « non porté » quand une telle carte en jeu pourrait donner {Blocker} (aucune au corpus).
-    had: BTreeMap<String, String>,
-    /// Les cartes dont une ligne persistante imprime `block` / `cannot` : `Gestures::unblockable()`, lu « non porté »
-    /// quand une telle carte en jeu pourrait couvrir l'attaquant. `only_self` : chaque instruction a la cible
-    /// « this » ; `inherited` : une ligne héritée (`bearer.by: equipped_card`), qui couvre son porteur.
-    unblockable: BTreeMap<String, Reach>,
     /// Les cartes dont une ligne `program_effect` est {Quick} (`QuickRules::quick()`), et celles dont une ligne
     /// `activated` l'est — les candidats `react_activate` de l'offre, jugés par
     /// [`super::activate_rules::quick_refusal`] (fiche 3.28). Pour chaque carte, les index des lignes relevées : le
@@ -75,18 +66,11 @@ struct Reactions {
     quick_activated: BTreeMap<String, Vec<i64>>,
 }
 
-/// Ce qu'une ligne « can't be blocked » couvre (`Gestures::unblockable()` compare à `self()`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct Reach {
-    only_self: bool,
-    inherited: bool,
-}
-
 static REACTIONS: LazyLock<Reactions> = LazyLock::new(|| reactions(TRACKED));
 
 /// Le jugement d'une réponse à la demande `react` ouverte (`request`), pour l'action `action_id` du siège `seat` —
 /// `Err` quand le verdict demande une règle que ce port n'a pas encore (le jugement d'`activate` d'une ligne
-/// {Quick} — fiches 3.20, 3.25 — ; une ligne persistante lue fiche 3.25 ou 3.27).
+/// {Quick} — fiches 3.20, 3.24).
 pub(crate) fn judge(
     state: &GameState,
     request: &PendingRequest,
@@ -172,9 +156,9 @@ pub(crate) fn judge(
 /// (`react_call_legend`), les corps du terrain (`block`), les Programs {Quick} de la main (`react_play_program`),
 /// les lignes {Quick} activées jugées ([`super::activate_rules::quick_refusal`], fiche 3.28), `end_react_step`
 /// toujours —, triés par identifiant par [`Offer::new`]. `Err` quand une règle ne peut pas dire si un candidat est
-/// dans l'offre : le jugement d'une ligne {Quick} activée qui demande une règle non portée (fiches 3.20, 3.25),
-/// un coût qu'un effet changerait (fiche 3.25), une ligne persistante non lue (fiches 3.25, 3.27) — l'offre étant
-/// comparée à l'octet, elle ne se sert pas incomplète.
+/// dans l'offre : le jugement d'une ligne {Quick} activée qui demande une règle non portée (fiches 3.20, 3.24) —
+/// l'offre étant comparée à l'octet, elle ne se sert pas incomplète. Les coûts sont lus en entier depuis la
+/// fiche 3.25 ([`super::play_rules::cost`]).
 pub(crate) fn offer(state: &GameState, request: &PendingRequest) -> Result<Offer, NotPorted> {
     let seat = request.seat;
     let owner = &state.seats[index(seat)];
@@ -239,8 +223,8 @@ pub(crate) fn offer(state: &GameState, request: &PendingRequest) -> Result<Offer
 
 /// `BlockRules::refusal()`, ses refus dans l'ordre du PHP : l'arité, une Unit prête du terrain du siège (jamais un
 /// Gear équipé, 9.9), {Blocker} NOW (11.28.1), un attaquant « can't be blocked » (10.22, FAQ A183), la cible déjà
-/// nommée (11.28.3.1, FAQ A4, A277). `Err` quand {Blocker} ou l'interdiction pourraient venir d'une ligne
-/// persistante que ce port ne lit pas (fiches 3.25, 3.27).
+/// nommée (11.28.3.1, FAQ A4, A277). {Blocker} NOW et « can't be blocked » viennent aussi des lignes persistantes
+/// actives, lues par la fiche 3.25 ([`super::super::effect::persistent`]).
 pub(super) fn block_refusal(
     state: &GameState,
     seat: i64,
@@ -294,91 +278,23 @@ pub(super) fn block_refusal(
     Ok(None)
 }
 
-/// `Persistents::hasKeyword($state, $id, 'blocker')` : imprimée par la carte elle-même ou héritée d'un Gear qui lui
-/// est équipé ([`prints_keyword`]), donnée par un effet à durée ([`given`](super::attack_rules::given)), ou eue par
-/// une ligne persistante — lue « non porté » quand une carte relevée en jeu pourrait la donner (fiche 3.25).
-/// L'ordre est celui du PHP, qui court-circuite (`printsKeyword() || given() || had()`, review 3.13) : une Unit qui
-/// imprime {Blocker} répond `true` sans que `given()` ni `had()` soient lus.
+/// `Persistents::hasKeyword($state, $id, 'blocker')` : imprimée par la carte elle-même ou héritée d'un Gear qui
+/// lui est équipé (4.11.3), donnée par un effet à durée, ou eue par une ligne persistante — lu depuis la fiche
+/// 3.25 par [`crate::effect::persistent::has_keyword`], dans l'ordre du PHP qui court-circuite
+/// (`printsKeyword() || given() || had()`, review 3.13).
 fn has_blocker(state: &GameState, id: &str) -> Result<bool, NotPorted> {
-    if prints_keyword(state, id) {
-        return Ok(true);
-    }
-    let given = super::attack_rules::given(state, id)?;
-    if given.iter().any(|keyword| keyword == "blocker") {
-        return Ok(true);
-    }
-    // `had()` : une ligne persistante « … has {Blocker} » en jeu qui couvre la carte. Le relevé ne retient que les
-    // lignes dont le champ `keyword` vaut `blocker` ; aucune carte du corpus n'en imprime (le test du module).
-    let reactions = &*REACTIONS;
-    for seat in &state.seats {
-        for card in seat.zones.field.iter().chain(&seat.zones.legends) {
-            if reactions
-                .had
-                .get(&card.card)
-                .is_some_and(|keyword| keyword == "blocker")
-            {
-                return Err(NotPorted::new(format!(
-                    "{id} pourrait avoir {{Blocker}} par `had()` de `{}` (`Persistents::had()`, fiche 3.25)",
-                    card.card
-                )));
-            }
-        }
-    }
-
-    Ok(false)
+    let book = super::play_rules::book()?;
+    crate::effect::persistent::has_keyword(state, book, id, crate::cards::ast::Keyword::Blocker)
 }
 
-/// `Persistents::printsKeyword()` pour {Blocker} : la carte elle-même l'imprime dans une de ses lignes, ou un Gear
-/// qui lui est équipé dans une ligne héritée (4.11.3) — où qu'ils soient, comme le PHP parcourt `allCards()`.
-fn prints_keyword(state: &GameState, id: &str) -> bool {
-    let reactions = &*REACTIONS;
-    state.seats.iter().any(|seat| {
-        let zones = &seat.zones;
-        [
-            &zones.hand,
-            &zones.deck,
-            &zones.field,
-            &zones.legends,
-            &zones.eddies,
-            &zones.trash,
-            &zones.removed,
-        ]
-        .iter()
-        .flat_map(|area| area.iter())
-        .any(|card| {
-            (card.id == id && reactions.blocker.contains(&card.card))
-                || (card.equipped_to.as_deref() == Some(id) && reactions.blocker_inherited.contains(&card.card))
-        })
-    })
-}
-
-/// `Gestures::unblockable($state, $attacker)` : une ligne persistante ACTIVE `block` / `cannot` dont `self()` est
-/// l'attaquant. Ce port ne lit ni les lignes ni leurs conditions : il rend « non porté » dès qu'une carte relevée en
-/// jeu POURRAIT couvrir l'attaquant — la carte elle-même pour une cible « this », son porteur pour une ligne héritée,
-/// n'importe qui pour une cible de classe (fiche 3.25, la condition ; 3.27, la ligne).
+/// `Gestures::unblockable($state, $attacker)` : une ligne persistante ACTIVE `block` / `cannot` dont `self()`
+/// est l'attaquant — lue depuis la fiche 3.25 par [`crate::effect::persistent::unblockable`], condition comprise.
 fn unblockable(state: &GameState, attacker: &str) -> Result<bool, NotPorted> {
     if attacker.is_empty() {
         return Ok(false); // `(string) $state->attack?->attacker` sans attaque : aucune carte ne porte ce nom.
     }
-    for seat in &state.seats {
-        for card in seat.zones.field.iter().chain(&seat.zones.legends) {
-            let Some(reach) = REACTIONS.unblockable.get(&card.card) else {
-                continue;
-            };
-            let covers = !reach.only_self
-                || card.id == attacker
-                || (reach.inherited && card.equipped_to.as_deref() == Some(attacker));
-            if covers {
-                return Err(NotPorted::new(format!(
-                    "l'attaque de {attacker} quand `{}` imprime une ligne persistante `block` / `cannot` \
-                     (`Gestures::unblockable()`, fiche 3.25 pour sa condition, 3.27 pour la ligne)",
-                    card.card
-                )));
-            }
-        }
-    }
-
-    Ok(false)
+    let book = super::play_rules::book()?;
+    crate::effect::persistent::unblockable(state, book, attacker)
 }
 
 /// `QuickRules::refusal()` pour `react_play_program` : la carte est dans la main du siège (9.10.1), le jugement de
@@ -432,10 +348,6 @@ fn bodies(zone: &[CardInstance]) -> impl Iterator<Item = &CardInstance> {
 /// Relève l'export suivi (voir [`Reactions`]).
 fn reactions(json: &str) -> Reactions {
     let mut found = Reactions {
-        blocker: BTreeSet::new(),
-        blocker_inherited: BTreeSet::new(),
-        had: BTreeMap::new(),
-        unblockable: BTreeMap::new(),
         quick_programs: BTreeMap::new(),
         quick_activated: BTreeMap::new(),
     };
@@ -445,13 +357,6 @@ fn reactions(json: &str) -> Reactions {
             continue;
         };
         for line in card["ast"]["lines"].as_array().into_iter().flatten() {
-            let keywords = line["keywords"].as_array();
-            if keywords.is_some_and(|keywords| keywords.iter().any(|keyword| keyword == "blocker")) {
-                found.blocker.insert(slug.to_owned());
-                if line["bearer"]["by"] == "equipped_card" {
-                    found.blocker_inherited.insert(slug.to_owned());
-                }
-            }
             let ability = &line["ability"];
             if ability.is_null() {
                 continue;
@@ -466,25 +371,6 @@ fn reactions(json: &str) -> Reactions {
                         found.quick_activated.entry(slug.to_owned()).or_default().push(index);
                     }
                     _ => {}
-                }
-            }
-            if line["genre"] != "persistent" {
-                continue;
-            }
-            for effect in ability["effects"].as_array().into_iter().flatten() {
-                if effect["verb"] == "have"
-                    && let Some(keyword) = effect["keyword"].as_str()
-                {
-                    found.had.insert(slug.to_owned(), keyword.to_owned());
-                }
-                if effect["verb"] == "block" && effect["modality"] == "cannot" {
-                    let only_self = effect["target"]["ref"] == "this";
-                    let entry = found.unblockable.entry(slug.to_owned()).or_insert(Reach {
-                        only_self: true,
-                        inherited: false,
-                    });
-                    entry.only_self &= only_self;
-                    entry.inherited |= line["bearer"]["by"] == "equipped_card";
                 }
             }
         }
@@ -531,7 +417,7 @@ mod tests {
         }
     }
 
-    /// Un effet à durée qui nomme `id` par une place que `given()` ne lit pas (`Paths::node()`, fiche 3.25) :
+    /// Un effet à durée qui nomme `id` par une place que `Persistents::given()` ne lit pas (`Paths::node()`) :
     /// `at: "cost"` n'est ni `keywords.N` ni `effects.N`. Le PHP ne produirait pas cet état — il sert à prouver
     /// l'ordre de court-circuit de `has_blocker`.
     fn place_illisible(id: &str) -> LastingEffect {
@@ -577,35 +463,6 @@ mod tests {
 
     #[test]
     fn les_reactions_du_corpus_sont_relevees() {
-        let mut blocker: Vec<&str> = REACTIONS.blocker.iter().map(String::as_str).collect();
-        blocker.sort_unstable();
-        assert_eq!(
-            blocker,
-            [
-                "augmented-negotiators",
-                "corpo-security",
-                "goro-takemura-hands-unclean",
-                "la-llorona-ghost-of-the-past",
-                "lizzy-wizzy-delicate-weapon",
-                "mandibular-upgrade",
-                "meredith-stout-stone-cold-corpo",
-                "mox-inciters",
-                "riot-shield",
-                "rita-wheeler-no-stupid-questions",
-                "secondhand-bombus",
-            ]
-        );
-        let mut inherited: Vec<&str> = REACTIONS.blocker_inherited.iter().map(String::as_str).collect();
-        inherited.sort_unstable();
-        assert_eq!(inherited, ["mandibular-upgrade", "riot-shield"]);
-        // Aucune carte du corpus ne donne {Blocker} par une ligne persistante « … has … ».
-        assert!(REACTIONS.had.values().all(|keyword| keyword != "blocker"));
-        let unblockable: Vec<(&str, bool, bool)> = REACTIONS
-            .unblockable
-            .iter()
-            .map(|(slug, reach)| (slug.as_str(), reach.only_self, reach.inherited))
-            .collect();
-        assert_eq!(unblockable, [("mt0d12-flathead", true, false)]);
         let mut programs: Vec<(&str, &Vec<i64>)> = REACTIONS
             .quick_programs
             .iter()

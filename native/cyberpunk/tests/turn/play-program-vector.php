@@ -14,8 +14,10 @@
  * 2 €$). `main` a deux Eddies prêtes (`s0-m02`, `s0-m03`) et la Legend face cachée `s0-l3` prête, soit 3 €$ payables ;
  * `broke` n'a que `s0-l3` ; `spent` n'a rien de prêt. `next-program` ajoute à `broke` l'effet « Your next Program this
  * turn plays for -1 €$ » d'Alt Cunningham: Soulkiller Architect ; `own-cost` met Carnage at the Colosseum (« Play this
- * Program for -1 €$ for each … ») en main. Une réponse marquée `notPorted` est rendue « non portée » par le Rust, la
- * fiche nommée : un coût qu'un effet change (fiche 3.25), que le PHP l'accepte ou le refuse. Chaque Program accepté
+ * Program for -1 €$ for each … ») en main. Depuis la fiche 3.25, le coût d'un Program est lu (`ProgramCost::of()`
+ * puis `Gestures::playCost()`) : un coût qu'un effet change est servi, que le PHP l'accepte (`next-program`) ou le
+ * refuse (`own-cost`), comparé à l'octet — une réponse marquée `notPorted` serait rendue « non portée » par le
+ * Rust, la fiche nommée, il n'en reste aucune dans ce vecteur. Chaque Program accepté
  * (son texte devient en attente, fiche 3.21 — proposition de la review 3.22) est servi depuis la 3.21 : sa réponse
  * est comparée à l'octet. Aucun fichier de `Game/` n'est modifié.
  */
@@ -88,10 +90,10 @@ $cases = [
     'next-program' => [$nextProgram, [
         [0, 'play_program:s0-m05'],
         [0, 'play_program:s0-m01'],
-        [0, 'play_program:s0-m37', '3.25'],
+        [0, 'play_program:s0-m37'],
     ]],
     'own-cost' => [$ownCost, [
-        [0, 'play_program:s0-m37', '3.25'],
+        [0, 'play_program:s0-m37'],
     ]],
 ];
 
