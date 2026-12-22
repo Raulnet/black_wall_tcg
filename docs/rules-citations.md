@@ -8,14 +8,14 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 
 | Mesure | Valeur |
 |---|---|
-| Citations retenues | 62 780 |
+| Citations retenues | 62 782 |
 | — structurelles | 6 640 |
 | — documentaires | 39 099 |
-| — historiques | 17 041 |
+| — historiques | 17 043 |
 | Règles distinctes citées | 1 990 |
-| Fichiers citants | 1 825 |
+| Fichiers citants | 1 826 |
 | Citations vers un numéro **inexistant** | 2 957 |
-| Candidats que la grammaire ne classe pas | 21 316 |
+| Candidats que la grammaire ne classe pas | 21 317 |
 
 ## Par racine
 
@@ -23,22 +23,22 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 |---|---|
 | .agent | 61 |
 | CLAUDE.md | 7 |
-| docs | 19 471 |
+| docs | 19 473 |
 | src/Plugin/Riftbound | 29 863 |
 | tests/Api | 1 759 |
 | tests/Plugin/Riftbound | 11 619 |
 
 ## Ce que la grammaire écarte, et sous quel nom
 
-Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 62 780.
+Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 62 782.
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 45 545 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| carte | 45 553 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 18 114 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
 | millier | 14 333 | un séparateur de milliers (« 1 072 cartes ») |
 | pas-un-numero-du-reglement | 10 089 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 9 225 | une date `AAAA-MM-JJ` |
+| date | 9 227 | une date `AAAA-MM-JJ` |
 | unite | 509 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 152 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 100 | un pourcentage |
@@ -241,7 +241,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 133.8 | Tags | 11 | 0 | 8 | 3 | `src/Plugin/Riftbound/Game/Play/OfferedAdditionalCost.php`, `docs/tasks/task-205-les-faits-du-tour-que-la-grammaire-perd.md`,… |
 | 133.8.a | Tags | 64 | 6 | 40 | 18 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`, `src/Plugin/Riftbound/Game/Play/TargetRequirement.php`,… |
 | 134 | Domain | 14 | 0 | 3 | 11 | `docs/tasks/journal-plans-24-a-34.md`, `docs/tasks/task-135-jouer-depuis-la-face-cachee.md`,… |
-| 135 | Rules Text | 22 | 0 | 2 | 20 | `docs/tasks/task-144-si-ca-la-tue-le-cout-de-la-defaussee-legion-en-remise-et-en-activee-hidden-here-et-la-revelation-dun-autre-deck.md`,… |
+| 135 | Rules Text | 23 | 0 | 2 | 21 | `docs/tasks/task-144-si-ca-la-tue-le-cout-de-la-defaussee-legion-en-remise-et-en-activee-hidden-here-et-la-revelation-dun-autre-deck.md`,… |
 | 135.2.b | Instructions | 33 | 1 | 24 | 8 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`, `docs/tasks/task-81-les-couts-en-resolution.md`,… |
 | 135.2.b.5.a | — | 1 | 0 | 1 | 0 | `docs/getdesign.md` |
 | 135.2.b.5.b | — | 2 | 0 | 1 | 1 | `docs/rules-diff-2026-10-09.md`, `docs/tasks/task-217-accompagner-rup5.md` |
@@ -337,7 +337,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 151 | Gear | 39 | 0 | 2 | 37 | `docs/tasks/journal-plans-24-a-34.md`,… |
 | 151.1 | Activated Abilities | 1 | 0 | 0 | 1 | `docs/tasks/task-166-tianna-crownguard-bubble-bot-frostcoat-cub-et-les-sept-suivantes-de-sfd.md` |
 | 151.2 | — | 22 | 2 | 14 | 6 | `docs/tasks/task-29-capacites-activees.md`, `src/Plugin/Riftbound/Game/Play/PlayCard.php`,… |
-| 152 | Gear | 10 | 0 | 0 | 10 | `docs/tasks/task-153-le-contexte-se-charge-par-domaine-de-travail.md`,… |
+| 152 | Gear | 11 | 0 | 0 | 11 | `docs/tasks/task-153-le-contexte-se-charge-par-domaine-de-travail.md`, `docs/tasks/cyberpunk/E11-moteur-rust/3.21-les-verbes-de-zone.md`,… |
 | 152.1 | — | 6 | 0 | 4 | 2 | `docs/tasks/task-222-deploy-le-mot-clef-et-le-jeton-bomb.md`, `src/Plugin/Riftbound/Game/Battlefield.php`,… |
 | 152.2 | Non-Unit Gear | 20 | 3 | 7 | 10 | `docs/tasks/task-214-rad-rangs-145-a-181-de-lady-of-clockwork-a-yone.md`,… |
 | 153 | Spells | 7 | 1 | 1 | 5 | `docs/tasks/journal-plans-24-a-34.md`, `src/Plugin/Riftbound/Ast/Index/Classification/Cadence.php`,… |
