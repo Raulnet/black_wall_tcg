@@ -188,8 +188,9 @@ de la mise en place à la victoire.
   harnais et son vecteur déclaré (44 cas) ; l'activation d'un effet est portée par la
   [3.28](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.28-activer-un-effet.md#livree) : `ActivateRules`, `QuickRules`
   (sa branche `react_activate`, le field et le Legends area, ADR 0801, ADR 0810) et `ActivateAnEffect` en
-  `native/cyberpunk/src/turn/activate_rules.rs` et `native/cyberpunk/src/turn/activate.rs` — les refus servis, le contrôle
-  de validité lisant les candidats depuis la 3.20 (`EffectOffer::possible()` réutilisé), les coûts payés dans l'ordre
+  `native/cyberpunk/src/turn/activate_rules.rs` et `native/cyberpunk/src/turn/activate.rs` — les refus servis, la forme
+  canonique de la désignation de ligne exigée (`Offer::judge()`, review 3.28), le contrôle de validité lisant les
+  candidats depuis la 3.20 (`EffectOffer::possible()` réutilisé), les coûts payés dans l'ordre
   imprimé, la carte dépensée, les déclencheurs `spend` entendus, l'effet ouvert aussitôt, la carte lue par son
   contrôleur (zone contrôlée, jamais le propriétaire) —, prouvés par le harnais (392 activations comparées, 0 écart)
   et son vecteur déclaré (28 cas, dont le cas contrôleur/propriétaire discriminant) ; ce qui demande verbes (3.21 à
