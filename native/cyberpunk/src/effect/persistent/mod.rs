@@ -16,9 +16,9 @@
 //! « non porté » (garde défensive), jamais le silence.
 //!
 //! **Ce qui reste « non porté ».** Les permissions d'attaque (`AttackPermits::forbidding()`, `restricted()`,
-//! `grants()` hors mot-clef) lisent `Effect\Restriction\Restrictions`, fiche 3.27 ; le combat retenu sur la
-//! marque d'une défaite (`Attack::fought()`, branche des marques) est la fiche 3.26 — [`power::fought`] le rend
-//! « non porté » en la nommant quand un modificateur à `while` le lirait.
+//! `grants()` hors mot-clef) lisent `Effect\Restriction\Restrictions`, fiche 3.27. Le combat retenu sur la
+//! marque d'une défaite (`Attack::fought()`, branche des marques) est lu depuis la fiche 3.26 — [`power::fought`]
+//! appelle le port unique [`crate::state::Attack::fought`].
 
 mod cost;
 mod gestures;

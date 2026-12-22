@@ -12,10 +12,12 @@
  * y compris pour un dé d'un autre propriétaire, overtime et hors overtime, remplacements déjà refusés ou appliqués,
  * un vol mixte empêché/déplacé, un nouveau remplacement après un refus, marques déjà connues, filtre de power de
  * Rogue non rencontré et déclencheurs qui ne rencontrent pas le dé. Les cas `notPorted` nomment la fiche et un
- * fragment du message que le Rust doit rendre : remplacement nouveau ou en attente (3.26), restrictions (3.27).
- * **Depuis la fiche 3.25**, la power persistante de l'attaquant et StealsFewer sont SERVUS et comparés à l'octet.
+ * fragment du message que le Rust doit rendre : restrictions (3.27).
+ * **Depuis la fiche 3.25**, la power persistante de l'attaquant et StealsFewer sont SERVIS et comparés à l'octet.
+ * **Depuis la fiche 3.26**, les remplacements nouveaux ou en attente d'un `steal` ouvrent leur pas
+ * `open_replacement`, servis et comparés à l'octet.
  * **Depuis la fiche 3.29**, déclencheurs entendus, marques `first_time_each_turn`, marques rétrospectives,
- * filtre de power rencontré et déclencheur créé sont SERVUS et comparés à l'octet. Aucun fichier de `Game/`
+ * filtre de power rencontré et déclencheur créé sont SERVIS et comparés à l'octet. Aucun fichier de `Game/`
  * n'est modifié.
  */
 
@@ -278,10 +280,8 @@ $alt['seats'][1]['zones']['field'] = [$card(1, 's1-m90', 'alt-cunningham-mother-
 $advanceCase(
     $out,
     $cards,
-    'replacement-new-not-ported',
+    'replacement-new-open',
     $withChosen($alt, [$identity(1, 'd4')]),
-    '3.26',
-    'alt-cunningham-mother-of-daemons',
 );
 $mark = [
     'card' => 's1-m90',
@@ -296,10 +296,8 @@ $waiting['effects']['replaced'][] = $mark;
 $advanceCase(
     $out,
     $cards,
-    'replacement-waiting-not-ported',
+    'replacement-waiting-open',
     $withChosen($waiting, [$identity(1, 'd4')]),
-    '3.26',
-    'remplacement en attente',
 );
 $prevented = $waiting;
 $prevented['effects']['replaced'][0]['applied'] = true;
@@ -312,10 +310,8 @@ $secondAlt['seats'][1]['zones']['field'][] = $card(1, 's1-m91', 'alt-cunningham-
 $advanceCase(
     $out,
     $cards,
-    'replacement-declined-then-new-not-ported',
+    'replacement-declined-then-new-open',
     $withChosen($secondAlt, [$identity(1, 'd4')]),
-    '3.26',
-    'alt-cunningham-mother-of-daemons',
 );
 $mixed = $withDice($makeBase(12), [$die(1, 'd4', 3), $die(1, 'd6', 5)]);
 $mixed['seats'][1]['zones']['field'] = [$card(1, 's1-m90', 'alt-cunningham-mother-of-daemons', 'ready')];

@@ -3,30 +3,28 @@
 //! ne compte pas : les restrictions limitent le nombre à choisir, pas les candidats de l'offre.
 //!
 //! Le chemin servi reproduit l'état, `revealed` et la demande suivante à l'octet. Ce que les fiches ultérieures portent
-//! reste nommé : remplacements nouveaux (3.26), formes de restrictions non lues (3.27) — les lecteurs persistants
-//! de power et `StealsFewer` sont lus depuis la fiche 3.25, les déclencheurs et marques d'événements servis depuis
-//! la fiche 3.29. Un remplacement DÉJÀ décidé est
-//! en revanche appliqué : `false`
-//! laisse le dé partir, `true` l'écrit dans `revealed.prevented` et le laisse à sa place.
+//! reste nommé : formes de restrictions non lues (3.27) — les lecteurs persistants de power et `StealsFewer` sont lus
+//! depuis la fiche 3.25, les déclencheurs et marques d'événements servis depuis la fiche 3.29, les remplacements
+//! (nouveaux, en attente ou déjà décidés) depuis la fiche 3.26 : `false` laisse le dé partir, `true` l'écrit dans
+//! `revealed.prevented` et le laisse à sa place, nouveau ou en attente il ouvre le pas `open_replacement`.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::LazyLock;
 
 use serde_json::Value;
 
+use crate::cards::CardBook;
 use crate::cards::TRACKED;
-use crate::cards::ast::{CardType, Verb};
+use crate::cards::ast::Verb;
 use crate::effect::event::occurrence::{EventDie, Occurrence};
 use crate::effect::event::seen::Seen;
 use crate::fact::Fact;
 use crate::referee::{ImposedStep, NotPorted, PreventedDie, Revealed, StepTaken, StolenDie, Unserved};
 use crate::request::designation;
-use crate::state::{
-    Attack, CardInstance, DieIdentity, DieShape, GameState, GigDie, PendingRequest, ReplacedVerb, RequestKind, Zones,
-};
+use crate::state::{Attack, DieIdentity, DieShape, GameState, GigDie, PendingRequest, RequestKind};
 use crate::turn::skipped::SkippedEffect;
 
-use super::play_rules::{book, characteristics};
+use super::play_rules::book;
 use super::triggering::Triggering;
 use super::{TurnStep, active, index, not_ported, overtime, power};
 
@@ -34,7 +32,6 @@ use super::{TurnStep, active, index, not_ported, overtime, power};
 struct Printed {
     lines: BTreeMap<String, Vec<Value>>,
     persistent_restrictions: BTreeSet<String>,
-    replacements: BTreeSet<String>,
 }
 
 static PRINTED: LazyLock<Printed> = LazyLock::new(|| printed(TRACKED));
@@ -135,11 +132,25 @@ fn steals(power: i64) -> i64 {
     if power == 0 { 0 } else { power / 10 + 1 }
 }
 
-/// `Steal::move()` : appliquer les remplacements déjà décidés, déplacer les dés choisis dans leur ordre à la fin de
-/// la Gig area de l'attaquant, puis gagner en overtime ou entendre le vol et finir l'attaque.
+/// `Steal::move()` : appliquer les remplacements des dés choisis (`Steal::protected()`, fiche 3.26), déplacer
+/// les dés qui ont lieu dans leur ordre à la fin de la Gig area de l'attaquant, puis gagner en overtime ou
+/// entendre le vol et finir l'attaque.
 fn move_chosen(state: &GameState, attack: &Attack) -> Result<StepTaken, Unserved> {
     let seat = active(state);
-    let protected = protected(state, attack)?;
+    let book = book()?;
+    let protected = protected(state, attack, book)?;
+    // E8/2.21, 11.5.1.5 : un remplacement s'ouvre avant que le moindre dé ne bouge — le pas est celui du
+    // remplacement, l'attaque attendant à ce pas.
+    if let Some(open) = protected.open {
+        return Ok(StepTaken {
+            step: ImposedStep::Effect(open.step),
+            seat: Some(open.seat),
+            state: open.state,
+            revealed: crate::effect::replacement::revealed_opened(open.opened),
+            draws: Vec::new(),
+            skipped: Vec::new(),
+        });
+    }
     let mut after = protected.state;
     let defending = index(1 - seat);
     let area = after.seats[defending].zones.gig.clone();
@@ -200,183 +211,88 @@ fn move_chosen(state: &GameState, attack: &Attack) -> Result<StepTaken, Unserved
     })
 }
 
-/// Le résultat de `Steal::protected()` sur le chemin où aucun nouveau remplacement ne doit être ouvert.
+/// Le résultat de `Steal::protected()` — l'état épuré de ses marques, les dés dont le vol a lieu, ceux empêchés,
+/// et le remplacement ouvert s'il y en a un.
 struct Protected {
     state: GameState,
     chosen: Vec<DieIdentity>,
     prevented: Vec<PreventedDie>,
+    open: Option<OpenedSteal>,
 }
 
-/// Les marques déjà décidées sont appliquées et effacées ; une marque encore ouverte ou un remplacement nouveau rend
-/// « non porté » (3.26). Les actions sont traitées dans l'ordre choisi, avant que le moindre dé ne bouge.
-fn protected(state: &GameState, attack: &Attack) -> Result<Protected, NotPorted> {
+/// Un remplacement ouvert par le pas `steal` — le pas à prendre, le siège qu'il montre, l'état ouvert et ce
+/// qu'il montre.
+struct OpenedSteal {
+    step: crate::effect::EffectStep,
+    seat: i64,
+    state: GameState,
+    opened: crate::referee::ReplacementOpened,
+}
+
+/// `Steal::protected()` (E8/2.21, 11.5.1.5, 11.5.1.6, ADR 0528) : chaque Gig choisi, **avant que aucun ne
+/// bouge**, rencontre ses remplacements « would be stolen » (`Replacements::pass()`) : le premier encore à
+/// décider s'ouvre (`open_replacement`, ou `order_replacements` demandé, 10.28.1), l'attaque attendant à ce
+/// pas ; tous décidés, un Gig dont le vol a été remplacé reste où il est et les autres bougent ensemble.
+fn protected(state: &GameState, attack: &Attack, book: &CardBook) -> Result<Protected, Unserved> {
     if attack.chosen.is_empty() {
         return Ok(Protected {
             state: state.clone(),
             chosen: Vec::new(),
             prevented: Vec::new(),
+            open: None,
         });
     }
-    let mut after = state.clone();
-    let mut chosen = Vec::new();
-    let mut prevented = Vec::new();
-    for identity in &attack.chosen {
-        let own: Vec<_> = state
-            .effects
-            .replaced
-            .iter()
-            .filter(|mark| mark_about(mark, identity))
-            .collect();
-        if own.iter().any(|mark| mark.applied.is_none()) {
-            return Err(NotPorted::new(format!(
-                "le remplacement en attente du vol de `{}` (`Replacements::pass()` et `open()`, fiche 3.26)",
-                designation::die(identity)
-            )));
-        }
-        if own.iter().any(|mark| mark.applied == Some(true)) {
-            prevented.push(PreventedDie {
-                owner: identity.owner,
-                shape: shape_str(identity.shape).to_owned(),
-            });
-            continue;
-        }
-        // `Replacements::pass()` appelle `met()` quand aucun remplacement n'est appliqué ou en attente, y compris
-        // après un refus : une marque `false` ne masque pas une autre ligne qui rencontre le même vol.
-        replacement_met(state, identity, &attack.attacker)?;
-        chosen.push(identity.clone());
+    let seat = 1 - active(state);
+    let actions: Vec<crate::effect::replacement::Action> = attack
+        .chosen
+        .iter()
+        .map(|die| crate::effect::replacement::Action::steal(seat, die.clone(), Some(attack.attacker.clone())))
+        .collect();
+    let pass = crate::effect::replacement::pass(state, &actions, book)?;
+    if let (Some(mark), Some(for_action)) = (pass.open.clone(), pass.for_action.clone()) {
+        let (opened, revealed) = crate::effect::replacement::open(&pass.state, &mark, &for_action, book)?;
+        let step = revealed.step();
+        let controller = revealed.controller();
+        return Ok(Protected {
+            state: opened.clone(),
+            chosen: attack.chosen.clone(),
+            prevented: Vec::new(),
+            open: Some(OpenedSteal {
+                step,
+                seat: controller,
+                state: opened,
+                opened: revealed,
+            }),
+        });
     }
-    // `Replacements::cleared($pass->state, $actions)` porte sur les actions INITIALES, y compris celles empêchées.
-    after
-        .effects
+    // `array_values(array_filter($chosen, fn ($die) => !$pass->replaces(Action::steal($seat, $die, $attacker))))`.
+    let kept: Vec<DieIdentity> = attack
+        .chosen
+        .iter()
+        .filter(|die| {
+            let action =
+                crate::effect::replacement::Action::steal(seat, (*die).clone(), Some(attack.attacker.clone()));
+            !pass.replaces(&action)
+        })
+        .cloned()
+        .collect();
+    // `$prevented = array_map(fn (Action $action) => $action->toArray()['dice'][0], $pass->replaced)`.
+    let prevented: Vec<PreventedDie> = pass
         .replaced
-        .retain(|mark| !attack.chosen.iter().any(|identity| mark_about(mark, identity)));
+        .iter()
+        .filter_map(|action| action.die.as_ref())
+        .map(|die| PreventedDie {
+            owner: die.owner,
+            shape: shape_str(die.shape).to_owned(),
+        })
+        .collect();
 
     Ok(Protected {
-        state: after,
-        chosen,
+        state: crate::effect::replacement::cleared(&pass.state, &actions),
+        chosen: kept,
         prevented,
+        open: None,
     })
-}
-
-/// Une marque de remplacement nomme-t-elle le vol de CE dé (`Action::names()` : verbe, cartes et dés, pas la source) ?
-pub(crate) fn mark_about(mark: &crate::state::ReplacedMark, identity: &DieIdentity) -> bool {
-    mark.verb == ReplacedVerb::Steal
-        && mark.cards.is_empty()
-        && mark.dice.len() == 1
-        && mark.dice[0].owner == identity.owner
-        && mark.dice[0].shape == identity.shape
-}
-
-/// `Replacements::met()` pour un vol : une ligne `replacement` active dont l'événement « would steal » rencontre
-/// l'attaquant. Le corpus ne l'imprime aujourd'hui que par Alt Cunningham ; toute autre forme active est nommée.
-pub(crate) fn replacement_met(state: &GameState, identity: &DieIdentity, attacker: &str) -> Result<(), NotPorted> {
-    for seat in &state.seats {
-        for area in [&seat.zones.field, &seat.zones.legends] {
-            for card in area {
-                if !PRINTED.replacements.contains(&card.card) {
-                    continue;
-                }
-                let Some(lines) = PRINTED.lines.get(&card.card) else {
-                    continue;
-                };
-                for line in lines.iter().filter(|line| line["genre"] == "replacement") {
-                    let Some(event) = replacement_event(line) else {
-                        continue;
-                    };
-                    if !mentions(event, &["steal"]) {
-                        continue;
-                    }
-                    let printed = characteristics(&card.card)?;
-                    // `Replacements::holder()` : face visible, et pour un Gear son porteur face visible dans la zone.
-                    let holder = if !card.face_up {
-                        None
-                    } else if printed.card_type == CardType::Gear {
-                        area.iter()
-                            .find(|one| one.id == card.equipped_to.clone().unwrap_or_default() && one.face_up)
-                            .map(|one| Some(one.id.clone()))
-                    } else {
-                        Some(None)
-                    };
-                    let Some(holder) = holder else {
-                        continue;
-                    };
-                    let inherited = line["bearer"]["by"] == "equipped_card";
-                    if holder.is_some() != inherited {
-                        continue;
-                    }
-                    if !replacement_matches(state, event, seat.seat, attacker)? {
-                        continue;
-                    }
-                    let line_index = line["index"].as_i64().unwrap_or_default();
-                    let marked = state
-                        .effects
-                        .replaced
-                        .iter()
-                        .any(|mark| mark.card == card.id && mark.line == line_index && mark_about(mark, identity));
-                    if marked {
-                        continue;
-                    }
-                    return Err(NotPorted::new(format!(
-                        "le remplacement de `{}` qui rencontrerait le vol de `{}` (`Replacements::met()`, fiche 3.26)",
-                        card.card,
-                        designation::die(identity)
-                    )));
-                }
-            }
-        }
-    }
-
-    Ok(())
-}
-
-/// `ReplacementForms::meets()` pour `steal` : l'acteur est une Unit du côté nommé par la ligne.
-fn replacement_matches(state: &GameState, event: &Value, controller: i64, attacker: &str) -> Result<bool, NotPorted> {
-    let actor = &event["actor"];
-    let target = &event["target"];
-    let valid_actor = actor["types"]
-        .as_array()
-        .is_some_and(|types| types.len() == 1 && types[0] == "unit")
-        && actor["quantifier"] == "a"
-        && matches!(actor["allegiance"].as_str(), Some("friendly" | "rival"));
-    let valid_target = target["types"]
-        .as_array()
-        .is_some_and(|types| types.len() == 1 && types[0] == "gig")
-        && target.get("ref").is_none()
-        && target.get("allegiance").is_none();
-    if !valid_actor || !valid_target {
-        return Err(NotPorted::new(format!(
-            "la forme du remplacement `steal` de `{}` (`ReplacementForms::eventUnread()`, fiche 3.26)",
-            event["text"].as_str().unwrap_or("?")
-        )));
-    }
-    let Some((piece, zone, _)) = locate(state, attacker) else {
-        return Ok(false);
-    };
-    let printed = characteristics(&piece.card)?;
-    if !is_unit_in(printed.card_type, zone) {
-        return Ok(false);
-    }
-    let attacker_seat = controller_of(state, attacker);
-    let side = match (actor["allegiance"].as_str(), attacker_seat) {
-        (_, None) => false,
-        (Some("friendly"), Some(seat)) => seat == controller,
-        (Some("rival"), Some(seat)) => seat != controller,
-        _ => false,
-    };
-
-    Ok(side)
-}
-
-/// L'événement « would » d'une ligne de remplacement, à sa trigger unique ou à la condition de sa première instruction.
-fn replacement_event(line: &Value) -> Option<&Value> {
-    let ability = &line["ability"];
-    let triggers = ability["triggers"].as_array()?;
-    if let Some(trigger) = triggers.first() {
-        let event = &trigger["event"];
-        return (triggers.len() == 1 && trigger["timing"] == "when" && event["would"] == true).then_some(event);
-    }
-    let condition = &ability["effects"][0]["condition"];
-    (condition["test"] == "event" && condition["event"]["would"] == true).then_some(&condition["event"])
 }
 
 /// `AttackReading::stealable()` : le compte que `Restrictions::barsSteal()` laisserait. Le lecteur des restrictions est
@@ -517,42 +433,6 @@ fn ended(state: &GameState, active: i64) -> GameState {
     after
 }
 
-/// La pièce, sa zone et le siège de sa zone dans tout l'état.
-fn locate<'a>(state: &'a GameState, id: &str) -> Option<(&'a CardInstance, &'static str, i64)> {
-    for seat in &state.seats {
-        for (zone, area) in card_areas(&seat.zones) {
-            if let Some(card) = area.iter().find(|card| card.id == id) {
-                return Some((card, zone, seat.seat));
-            }
-        }
-    }
-    None
-}
-
-/// `GameState::controllerOf()` : field, Legends area ou Eddies area ; ailleurs, aucun contrôleur.
-fn controller_of(state: &GameState, id: &str) -> Option<i64> {
-    let (_, zone, seat) = locate(state, id)?;
-    matches!(zone, "field" | "legends" | "eddies").then_some(seat)
-}
-
-/// Une Legend du field est aussi une Unit (4.2.1).
-fn is_unit_in(card_type: CardType, zone: &str) -> bool {
-    card_type == CardType::Unit || (card_type == CardType::Legend && zone == "field")
-}
-
-/// Les sept zones de cartes, dans l'ordre de `ZoneKind::cases()` une fois les zones de dés exclues.
-fn card_areas(zones: &Zones) -> [(&'static str, &Vec<CardInstance>); 7] {
-    [
-        ("hand", &zones.hand),
-        ("deck", &zones.deck),
-        ("field", &zones.field),
-        ("legends", &zones.legends),
-        ("eddies", &zones.eddies),
-        ("trash", &zones.trash),
-        ("removed", &zones.removed),
-    ]
-}
-
 /// `DieIdentity::names()` : même propriétaire et même forme.
 fn names(identity: &DieIdentity, die: &GigDie) -> bool {
     identity.owner == die.owner && identity.shape == die.shape
@@ -608,7 +488,6 @@ fn printed(json: &str) -> Printed {
     let mut found = Printed {
         lines: BTreeMap::new(),
         persistent_restrictions: BTreeSet::new(),
-        replacements: BTreeSet::new(),
     };
     let document: Value = serde_json::from_str(json).unwrap_or(Value::Null);
     for card in document["cards"].as_array().into_iter().flatten() {
@@ -629,11 +508,6 @@ fn printed(json: &str) -> Printed {
         {
             found.persistent_restrictions.insert(slug.to_owned());
         }
-        if relevant.iter().any(|line| {
-            line["genre"] == "replacement" && replacement_event(line).is_some_and(|event| mentions(event, &["steal"]))
-        }) {
-            found.replacements.insert(slug.to_owned());
-        }
         found.lines.insert(slug.to_owned(), lines.clone());
     }
 
@@ -648,10 +522,6 @@ mod tests {
     #[test]
     fn le_corpus_du_vol_est_releve_sans_ligne_persistante_de_restriction() {
         assert!(PRINTED.persistent_restrictions.is_empty());
-        assert_eq!(
-            PRINTED.replacements.iter().cloned().collect::<Vec<_>>(),
-            ["alt-cunningham-mother-of-daemons".to_owned()]
-        );
         for slug in [
             "6th-street-recruits",
             "chrome-fang",

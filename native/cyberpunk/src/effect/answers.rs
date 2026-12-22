@@ -9,7 +9,7 @@
 //! `choose_no_target` (une liaison VIDE au rôle — le choix fait, de rien, pour ne pas être redemandé, 10.31.1),
 //! `choose_option` (l'option à `EffectAsk::$at`, un type de carte par son rang) et `choose_number` (le montant à
 //! `{next}.amount`, jamais négatif : `n-1` est le nombre 1 et la direction « decrease », `option: 1`).
-//! `apply_replacement` est la fiche 3.26.
+//! `apply_replacement` est servi depuis la fiche 3.26 ([`super::replacement::order::chosen`]).
 
 use crate::cards::CardBook;
 use crate::fact::Fact;
@@ -48,7 +48,16 @@ pub fn consequence(
             let (opened, _) = queue::open(&state, &effect, book, None)?;
             Ok(opened)
         }
-        ActionKind::ApplyReplacement => Err(NotPorted::new("la réponse `apply_replacement` (fiche 3.26)".to_owned())),
+        ActionKind::ApplyReplacement => {
+            // `EffectAnswers::consequence()` sur `apply_replacement` `r{i}` (10.28.1, E8/2.23.4) : la marque
+            // nommée par sa place dans `effects.replaced` est gardée, les autres non décidées de la même
+            // action retirées (`ReplacementOrder::chosen()`, fiche 3.26).
+            let designation = fact.designates().first().map(String::as_str).unwrap_or("");
+            let index = crate::request::designation::index_of("r", designation)
+                .ok_or_else(|| NotPorted::new(format!("« {} » names no replacement (10.28.1).", fact.action_id())))?;
+            let after = super::replacement::order::chosen(&state, index as usize)?;
+            Ok(after)
+        }
         ActionKind::ApplyEffect | ActionKind::DeclineEffect => {
             let Some(resolution) = state.effects.resolving.clone() else {
                 return Err(NotPorted::new(format!(
@@ -159,7 +168,7 @@ pub fn consequence(
             Ok(state)
         }
         _ => Err(NotPorted::new(format!(
-            "« {} » answers no effect request of the socle (fiche 3.26)",
+            "« {} » answers no effect request of the socle",
             fact.action_id()
         ))),
     }

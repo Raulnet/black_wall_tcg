@@ -8,14 +8,14 @@
 //! | Branche du PHP | Ici |
 //! |---|---|
 //! | une option finie (`Paths::onward()`) | servie : la marche dans le CardAst |
-//! | plus d'instruction (`finish_effect`) | servie, sauf une ligne de remplacement (3.26) et un Program tenu dont un effet à durée nomme la carte (3.21) |
+//! | plus d'instruction (`finish_effect`) | servie, une ligne de remplacement comprise (fiche 3.26) ; reste un Program tenu dont un effet à durée nomme la carte (3.21) |
 //! | un « may … instead » demandé avant (`ahead()`) | servi : la pièce qu'il nomme choisie d'abord (`asked()`), sa condition lue, son offre `optional_effect` servie, refusée (liaison `declined`) ou ouverte ; le verbe de l'instruction remplacée est servi pour les verbes du terrain (3.22), de zone (3.21), des Gigs et des Eddies (3.23) et de choix et de permission (3.24) |
 //! | des effets donnés (`GivenEffects`) | servi depuis 3.22 : l'Unit choisie d'abord (`asked()`), liée, puis les options dans l'ordre ou le choix `instead` qui suit, sa condition lue |
 //! | une instruction passée (`passed()`) | servie, ses conditions évaluées dans l'ordre exact du PHP — la précédente pour un « otherwise » comprise |
 //! | l'Unit qu'un « the next time » attend (`awaited()`) | servie : le `choose_targets` à `{at}.trigger.event.actor`, offre nulle ⇒ passée `no_choice` ; la création du déclencheur reste non portée (voir plus bas) |
 //! | un choix (`EffectNodes::choice`) | servi : « both » sans demande, l'option liée reprise, le `choose_option` offert ; l'offre nulle y est défensive des deux côtés — `ListedRules` lève sur une liste vide et « both » est pris avant l'offre —, passée `no_choice` comme le PHP, qu'aucune carte du corpus n'atteint |
 //! | un déclencheur créé (`EffectNodes::delayed`) | non porté : le borné (`RestrictionHandler::applies()`) est la fiche 3.27 ; la création elle-même, qui ne lit aucun effet persistant, n'a pas de fiche assignée — doute rapporté par la 3.25, occurrence nulle au harnais |
-//! | une instruction d'une ligne de remplacement (`prevents()` compris) | non porté : 3.26 — la garde de genre en tête de `next()` la précède |
+//! | une instruction d'une ligne de remplacement (`prevents()` compris) | servie depuis la 3.26 : la ligne se résout par ce même exécuteur, son « would » tient (`holds()`), `prevents()` lie la cible de l'événement |
 //! | une question sans réponse (`asked()` → `unanswered()`) | servie : le « may » (`optional_effect`), le premier rôle que le gestionnaire du verbe choisit (`choose_targets`, ou `choose_option` pour « choose a card type »), le nombre d'un montant (`choose_number`) — chaque siège d'un « each player » à son tour, offre nulle ⇒ réponse « rien » puis reprise, ou instruction passée `no_choice` |
 //! | le verbe de l'instruction (`Handlers`) | les verbes du terrain servis depuis 3.22 (`ready`, `spend`, `defeat`, `gain_power`, `lose_power`, `give`, `have`, `equip`, `play`, `call`), ceux de zone depuis 3.21 (`draw`, `discard`, `trash`, `bottom_deck`, `return`, `move`, `search`, `look_at`, `reveal`), ceux des Gigs et des Eddies depuis 3.23 (`steal`, `set`, `swap`, `reroll`, `adjust`, `increase`, `decrease`, `add`, `sell`, `pay`) et ceux de choix et de permission depuis 3.24 (`choose`, `use`, `ignore`, et le gestionnaire `RestrictionHandler` que la modalité choisit, qui ÉCRIT la restriction — sa lecture par un autre geste reste 3.27) ; un verbe sans gestionnaire lève au PHP, garde défensive ici |
 
@@ -96,11 +96,9 @@ pub fn next(state: GameState, book: &CardBook, chance: Option<&Chance>) -> Resul
             effect.source.card, effect.line, effect.id
         ))
     })?;
-    // Une ligne de remplacement se résout par la mécanique des remplacements (10.24 à 10.29) — `prevents()`
-    // comprise, que cette garde précède.
-    if line.genre == LineGenre::Replacement {
-        return Err(NotPorted::new("la résolution d'une ligne de remplacement (fiche 3.26)".to_owned()).into());
-    }
+    // Une ligne de remplacement se résout par ce même exécuteur (fiche 3.26) : son « would » tient (`holds()`),
+    // son « the Gig isn't stolen » est servi avant toute question (`prevents()`), et sa fin décide sa marque
+    // (`finish()` → `Replacements::finished()`).
 
     let at = resolution.next.clone();
     let node = paths::node(ability, &at);
@@ -111,7 +109,7 @@ pub fn next(state: GameState, book: &CardBook, chance: Option<&Chance>) -> Resul
         if onward != at {
             return next(moved(&state, &effect, onward, resolution.done.clone()), book, chance);
         }
-        return finish(&state, &resolution, book).map_err(Unserved::from);
+        return finish(&state, &resolution, line, book).map_err(Unserved::from);
     }
     let node = node.expect("un nœud à la place lue");
 
@@ -215,6 +213,13 @@ pub fn next(state: GameState, book: &CardBook, chance: Option<&Chance>) -> Resul
         ))
         .into()),
         Node::Instruction(instruction) => {
+            // E8/2.21, ADR 0528 : « the Gig isn't stolen » — l'action de l'événement empêchée, servie AVANT
+            // toute question et avant le gestionnaire que la modalité choisirait (fiche 3.26), comme
+            // `Effect/Executor.php:113` : sans cet ordre, le `steal` + `cannot` d'alt-cunningham écrirait
+            // une restriction (3.24) au lieu de rendre `prevented`.
+            if super::replacement::prevents(node, line) {
+                return prevented(&state, &resolution, node, &at, line).map_err(Unserved::from);
+            }
             // Une question sans réponse d'abord — un « may », un rôle à choisir, un nombre.
             if let Some(step) = asked(&state, &resolution, ability, node, &at, book, line, chance)? {
                 return Ok(step);
@@ -223,8 +228,7 @@ pub fn next(state: GameState, book: &CardBook, chance: Option<&Chance>) -> Resul
             // « non portés » en nommant leur fiche ; une instruction que la modalité confie à
             // `RestrictionHandler` est servie AVANT le match par la fiche 3.24
             // ([`choice_verbs::restriction`], qui ÉCRIT la restriction ; sa lecture par un autre geste
-            // reste la 3.27) — avant le match, sinon le `steal` + `cannot` de chrome-fang et de
-            // westbrook-netrunner partirait au `steal` de la 3.23.
+            // reste la 3.27) — après `prevents()` (3.26), comme le PHP.
             let context = condition::Resolving {
                 state: &state,
                 book,
@@ -236,8 +240,11 @@ pub fn next(state: GameState, book: &CardBook, chance: Option<&Chance>) -> Resul
                 done: &resolution.done,
                 chance,
             };
-            let resolved = if restriction_applies(node) {
-                choice_verbs::restriction(&context, node, &at)?
+            let outcome = if restriction_applies(node) {
+                verbs::Outcome {
+                    resolved: choice_verbs::restriction(&context, node, &at)?,
+                    open: None,
+                }
             } else {
                 match instruction.verb {
                     // Les verbes du terrain (fiche 3.22), de zone (fiche 3.21), des Gigs et des Eddies
@@ -283,8 +290,14 @@ pub fn next(state: GameState, book: &CardBook, chance: Option<&Chance>) -> Resul
                         | Verb::Move
                         | Verb::Search
                         | Verb::LookAt
-                        | Verb::Reveal => zone_verbs::resolve(&context, node, &at)?,
-                        Verb::Choose | Verb::Use | Verb::Ignore => choice_verbs::resolve(&context, node, &at)?,
+                        | Verb::Reveal => verbs::Outcome {
+                            resolved: zone_verbs::resolve(&context, node, &at)?,
+                            open: None,
+                        },
+                        Verb::Choose | Verb::Use | Verb::Ignore => verbs::Outcome {
+                            resolved: choice_verbs::resolve(&context, node, &at)?,
+                            open: None,
+                        },
                         _ => verbs::resolve(&context, node, &at)?,
                     },
                     verb => {
@@ -297,6 +310,20 @@ pub fn next(state: GameState, book: &CardBook, chance: Option<&Chance>) -> Resul
                     }
                 }
             };
+            // E8/2.21, 10.25 : un remplacement d'abord — l'instruction est suspendue et se refera
+            // une fois le remplacement fini. Le pas montre `['at' => $at, ...$revealed]`, les
+            // effets sautés du gestionnaire sont jetés, comme le PHP.
+            if let Some(open) = outcome.open {
+                return Ok(StepTaken {
+                    step: ImposedStep::Effect(open.step),
+                    seat: Some(open.seat),
+                    state: outcome.resolved.state,
+                    revealed: super::replacement::revealed_opened_at(&at, open.opened),
+                    draws: Vec::new(),
+                    skipped: Vec::new(),
+                });
+            }
+            let resolved = outcome.resolved;
             let done_flag = resolved.binding.is_some();
             let mut done = resolution.done.clone();
             if let Some(binding) = resolved.binding {
@@ -394,7 +421,7 @@ fn ahead<'a>(
 }
 
 /// `Executor::holds()` (10.3.3) : la condition d'un nœud, lue maintenant — aucune ne tient. Le « would »
-/// d'une ligne de remplacement est 3.26, que la garde de genre de `next()` précède.
+/// d'une ligne de remplacement tient : le remplacement s'est ouvert parce que l'action est venue (E8/2.21).
 #[allow(clippy::too_many_arguments)]
 fn holds(
     state: &GameState,
@@ -409,6 +436,9 @@ fn holds(
     let Some(node_condition) = asked::node_condition(node) else {
         return Ok(true);
     };
+    if line.genre == LineGenre::Replacement && super::replacement::would(node_condition) {
+        return Ok(true);
+    }
     let context = condition::Resolving {
         state,
         book,
@@ -951,9 +981,73 @@ fn taken(state: GameState, effect: &EffectInstance, revealed: Revealed) -> StepT
     }
 }
 
-/// `Executor::finish()` : plus d'instruction — l'effet cesse de se résoudre (10.11.3, 10.2.5).
-fn finish(state: &GameState, resolution: &Resolution, book: &CardBook) -> Result<StepTaken, NotPorted> {
+/// `Executor::prevented()` (E8/2.21, ADR 0528) : « the Gig isn't stolen » — rien n'est fait ici ; l'instruction
+/// lie le Gig de l'événement, ce qui fait le remplacement appliqué, et le vol laisse ce dé à sa place.
+fn prevented(
+    state: &GameState,
+    resolution: &Resolution,
+    node: &Node,
+    at: &str,
+    line: &Line,
+) -> Result<StepTaken, NotPorted> {
+    let Node::Instruction(instruction) = node else {
+        return Err(NotPorted::new(
+            "« the Gig isn't stolen » sur un nœud qui n'est pas une instruction".to_owned(),
+        ));
+    };
     let effect = &resolution.effect;
+    let Some((place, _)) = super::replacement::event(line) else {
+        return Err(NotPorted::new("A replacement waits for « would ».".to_owned()));
+    };
+    // `$prevented = $context->bound($event . '.target')` — nul, `?? []` du PHP sur ses cartes et ses dés.
+    let prevented = bound(resolution, &format!("{place}.target"));
+    let binding = Binding {
+        at: at.to_owned(),
+        cards: prevented.map(|bound| bound.cards.clone()).unwrap_or_default(),
+        dice: prevented.map(|bound| bound.dice.clone()).unwrap_or_default(),
+        seats: Vec::new(),
+        amount: None,
+        option: None,
+    };
+    let mut done = resolution.done.clone();
+    done.push(binding);
+    let moved = moved(state, effect, paths::after(at), done);
+    Ok(StepTaken {
+        step: ImposedStep::Effect(EffectStep::ResolveInstruction),
+        seat: Some(effect.controller),
+        state: moved,
+        revealed: Revealed::PreventedInstruction {
+            effect: effect.id,
+            at: at.to_owned(),
+            verb: verb_name(instruction.verb),
+        },
+        draws: Vec::new(),
+        skipped: Vec::new(),
+    })
+}
+
+/// `Executor::finish()` : plus d'instruction — l'effet cesse de se résoudre (10.11.3, 10.2.5). Une ligne de
+/// remplacement finit par `Replacements::finished()` : sa marque décidée, appliquée quand sa dernière
+/// instruction a été faite (fiche 3.26).
+fn finish(state: &GameState, resolution: &Resolution, line: &Line, book: &CardBook) -> Result<StepTaken, NotPorted> {
+    let effect = &resolution.effect;
+    if line.genre == LineGenre::Replacement {
+        let (finished, replacement) = super::replacement::finished(state, resolution, line)?;
+        return Ok(StepTaken {
+            step: ImposedStep::Effect(EffectStep::FinishEffect),
+            seat: Some(effect.controller),
+            state: finished,
+            revealed: Revealed::FinishEffect {
+                effect: effect.id,
+                card: effect.source.id.clone(),
+                printed: effect.source.card.clone(),
+                program: None,
+                replacement: Some(replacement),
+            },
+            draws: Vec::new(),
+            skipped: Vec::new(),
+        });
+    }
     let (finished, program) = held_finished(state, resolution, book)?;
     Ok(StepTaken {
         step: ImposedStep::Effect(EffectStep::FinishEffect),
@@ -964,6 +1058,7 @@ fn finish(state: &GameState, resolution: &Resolution, book: &CardBook) -> Result
             card: effect.source.id.clone(),
             printed: effect.source.card.clone(),
             program,
+            replacement: None,
         },
         draws: Vec::new(),
         skipped: Vec::new(),

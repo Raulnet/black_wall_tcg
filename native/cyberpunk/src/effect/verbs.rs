@@ -9,8 +9,8 @@
 //! | Garde | Ce que le PHP lirait | Fiche |
 //! |---|---|---|
 //! | `ready` sous une interdiction lue autrement que par un effet à durée qui nomme ses cartes | `Restrictions::forbids('ready', …)` (`OrientHandler::turnable`) | 3.27 |
-//! | une défaite rencontrant un remplacement, nouveau ou décidé | `Replaced::of()` puis `Replacements::pass()` (`DefeatHandler`) | 3.26 |
-//! | une power lue sous un combat retenu | `CurrentPower::of()` (`DefeatHandler`, `PowerHandler`) — les lecteurs persistants sont lus depuis la 3.25 | 3.26 |
+//! | une défaite rencontrant un remplacement, nouveau ou décidé | `Replaced::of()` puis `Replacements::pass()` (`DefeatHandler`) | servi depuis la 3.26 |
+//! | une power lue sous un lecteur persistant ou un combat retenu | `CurrentPower::of()` (`DefeatHandler`, `PowerHandler`) | servi — lecteurs persistants depuis la 3.25, combat retenu depuis la 3.26 |
 //! | un coût changé, une marque « your first … each turn » à écrire ou la dépense des effets « your next Program » du siège | `EffectEngine::costs()`, `Gestures::played()` puis `Gestures::next()` (`PlayACard::byEffect()` puis `enter()`) — servis depuis la 3.25 | servi |
 //! | le texte d'un Program joué | `EffectEngine::program()` (`PlayACard::enter()`) | servi depuis la 3.21 ([`program::held_path`], proposition de la review 3.22) |
 //!
@@ -39,12 +39,13 @@ pub struct Resolved {
     pub skipped: Vec<SkippedEffect>,
 }
 
-/// `Handlers::handler()->resolve()` pour les verbes de cette fiche et ceux de la fiche 3.23 — l'exécuteur
-/// a déjà écarté une ligne de remplacement (3.26) et servi AVANT le match des verbes une instruction que la
-/// modalité confie à `RestrictionHandler` (3.24, [`super::choice_verbs`], qui ÉCRIT la restriction). Les
-/// verbes des Gigs et des Eddies (3.23) sont dispatchés vers [`super::gigs`], qui rend aussi les erreurs de
-/// hasard d'un `reroll`.
-pub fn resolve(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, crate::referee::Unserved> {
+/// `Handlers::handler()->resolve()` pour les verbes de cette fiche et ceux de la fiche 3.23 — l'exécuteur a
+/// déjà servi AVANT le match des verbes une instruction que la modalité confie à `RestrictionHandler`
+/// (3.24, [`super::choice_verbs`], qui ÉCRIT la restriction), après `prevents()` (3.26). Les verbes des Gigs
+/// et des Eddies (3.23) sont dispatchés vers [`super::gigs`], qui rend aussi les erreurs de hasard d'un
+/// `reroll`. Un remplacement rencontré par les actions de l'instruction s'ouvre avant elle (fiche 3.26) :
+/// rendu dans `Outcome::open`, l'instruction est suspendue et se refera.
+pub fn resolve(context: &Resolving, node: &Node, at: &str) -> Result<Outcome, crate::referee::Unserved> {
     let Node::Instruction(instruction) = node else {
         return Err(NotPorted::new(format!(
             "« {} » n'est pas une instruction (garde défensive)",
@@ -63,21 +64,37 @@ pub fn resolve(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, c
         | Verb::Add
         | Verb::Sell
         | Verb::Pay => super::gigs::resolve(context, instruction, node, at),
-        Verb::Ready => orient(context, node, at, Readiness::Ready).map_err(Into::into),
-        Verb::Spend => orient(context, node, at, Readiness::Spent).map_err(Into::into),
+        Verb::Ready => orient(context, node, at, Readiness::Ready)
+            .map(wrap)
+            .map_err(Into::into),
+        Verb::Spend => orient(context, node, at, Readiness::Spent)
+            .map(wrap)
+            .map_err(Into::into),
         Verb::Defeat => defeat_verb(context, node, at).map_err(Into::into),
-        Verb::GainPower => power(context, node, at, false).map_err(Into::into),
-        Verb::LosePower => power(context, node, at, true).map_err(Into::into),
-        Verb::Give => give(context, node, at).map_err(Into::into),
-        Verb::Have => have(context, node, at).map_err(Into::into),
-        Verb::Equip => equip(context, node, at).map_err(Into::into),
-        Verb::Play => play_verb(context, node, at).map_err(Into::into),
-        Verb::Call => call(context, node, at).map_err(Into::into),
+        Verb::GainPower => power(context, node, at, false).map(wrap).map_err(Into::into),
+        Verb::LosePower => power(context, node, at, true).map(wrap).map_err(Into::into),
+        Verb::Give => give(context, node, at).map(wrap).map_err(Into::into),
+        Verb::Have => have(context, node, at).map(wrap).map_err(Into::into),
+        Verb::Equip => equip(context, node, at).map(wrap).map_err(Into::into),
+        Verb::Play => play_verb(context, node, at).map(wrap).map_err(Into::into),
+        Verb::Call => call(context, node, at).map(wrap).map_err(Into::into),
         verb => Err(NotPorted::new(format!(
             "le verbe `{verb:?}` de l'instruction (garde défensive, aucune fiche)"
         ))
         .into()),
     }
+}
+
+/// Ce que le gestionnaire d'un verbe rend — l'instruction résolue, et le remplacement ouvert s'il y en a un
+/// (fiche 3.26) : l'instruction est alors suspendue et se refera une fois le remplacement fini.
+pub struct Outcome {
+    pub resolved: Resolved,
+    pub open: Option<super::replacement::OpenedStep>,
+}
+
+/// Une instruction résolue sans remplacement ouvert.
+pub fn wrap(resolved: Resolved) -> Outcome {
+    Outcome { resolved, open: None }
 }
 
 /// La zone de cartes d'un siège, mutable — les neuf zones de `Zones`, dans l'ordre de `ZoneKind`.
@@ -204,30 +221,43 @@ fn printed_in<'a>(state: &'a GameState, seat: i64, zone: ZoneKind, id: &str) -> 
 }
 
 /// `DefeatHandler::resolve()` — le verbe `defeat` (11.6) : chaque pièce que le rôle désigne qui gît
-/// encore au terrain ou au Legends area est vaincue par `Turn\Defeat`, le même processus que le combat ;
-/// sa power du terrain est lue AVANT qu'elle ne parte (11.6.2, 10.10.1), son {DEFEATED} est atteint puis
-/// l'évènement `defeat` entendu, contrôleur de l'effet qui vainc (E8/2.18). Un Gear vaincu seul ne
-/// déclenche rien : sa power n'est pas lue.
-fn defeat_verb(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, NotPorted> {
+/// encore au terrain ou au Legends area rencontre SES remplacements d'abord (E8/2.21, 10.25,
+/// [`super::replacement::replaced_of`]) — un remplacement rencontré s'ouvre et cette instruction attend,
+/// suspendue, à être refaite ; une pièce dont la défaite a été remplacée n'est pas vaincue. Chaque pièce
+/// qui a lieu est vaincue par `Turn\Defeat`, le même processus que le combat ; sa power du terrain est lue
+/// AVANT qu'elle ne parte (11.6.2, 10.10.1), son {DEFEATED} est atteint puis l'évènement `defeat` entendu,
+/// contrôleur de l'effet qui vainc (E8/2.18). Un Gear vaincu seul ne déclenche rien : sa power n'est pas lue.
+fn defeat_verb(context: &Resolving, node: &Node, at: &str) -> Result<Outcome, NotPorted> {
     let book = play_rules::book()?;
     let triggering = triggering::Triggering::new(book);
     // `DefeatHandler::actions()` : une action par pièce désignée encore en jeu.
-    let mut actions: Vec<(i64, String)> = Vec::new();
+    let mut actions: Vec<super::replacement::Action> = Vec::new();
     for id in designated::cards(context, node, at, "target")? {
         if let Some((seat, _)) = in_play(context.state, &id) {
-            actions.push((seat, id));
+            actions.push(super::replacement::Action::defeat(seat, &id));
         }
     }
-    // `Replaced::of()` : chaque défaite rencontre ses remplacements d'abord (E8/2.21, 10.25) — la fiche
-    // 3.26. Une marque qui nomme une action, décidée ou en attente, et un remplacement en jeu qui la
-    // rencontrerait rendent « non porté".
-    replacements_guard(context.state, &actions)?;
+    // `Replaced::of()` : chaque défaite rencontre ses remplacements d'abord (E8/2.21, 10.25).
+    let replaced = super::replacement::replaced_of(context, &actions, book)?;
+    if let Some(open) = replaced.open {
+        // E8/2.21, 10.25 : un remplacement d'abord, cette instruction suspendue et refaite après.
+        return Ok(Outcome {
+            resolved: Resolved {
+                state: replaced.state,
+                binding: None,
+                body: InstructionBody::Nothing,
+                skipped: Vec::new(),
+            },
+            open: Some(open),
+        });
+    }
 
-    let mut state = context.state.clone();
+    let mut state = replaced.state;
     let mut defeated: Vec<InstructionDefeated> = Vec::new();
     let mut skipped: Vec<SkippedEffect> = Vec::new();
     let mut pending = 0i64;
-    for (_, id) in &actions {
+    for action in &replaced.happen {
+        let id = action.card.as_deref().unwrap_or_default();
         // 10.6.2 : partie déjà — une défaite précédente de cette instruction l'a emportée avec son porteur.
         let Some((seat, zone)) = in_play(&state, id) else {
             continue;
@@ -236,8 +266,8 @@ fn defeat_verb(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, N
             .ok_or_else(|| NotPorted::new(format!("{id} n'est pas dans sa zone (le PHP lève)")))?;
         let printed = play_rules::characteristics(&card.card)?;
         let gear = printed.card_type == CardType::Gear;
-        // `CurrentPower::of()` sur une pièce qui n'est pas un Gear, lue avant qu'elle ne parte ; le combat
-        // retenu sur une marque rend « non porté » (3.26), les lecteurs persistants sont lus (3.25).
+// `CurrentPower::of()` sur une pièce qui n'est pas un Gear, lue avant qu'elle ne parte ; les lecteurs
+        // persistants y sont lus (3.25) et le combat retenu sur une marque aussi (3.26).
         let power = if gear {
             None
         } else {
@@ -246,7 +276,7 @@ fn defeat_verb(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, N
         // `AttackReading::piece($area, $id)` : la pièce et ses Gears tels qu'ils ÉTAIENT.
         let piece: Vec<CardInstance> = targets::cards_of(&state.seats[seat as usize], zone)
             .iter()
-            .filter(|one| one.id == *id || one.equipped_to.as_deref() == Some(id.as_str()))
+            .filter(|one| one.id == id || one.equipped_to.as_deref() == Some(id))
             .cloned()
             .collect();
         let before = state.clone();
@@ -254,9 +284,9 @@ fn defeat_verb(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, N
         state = one.state;
         if let Some(power) = power {
             let mut powers = BTreeMap::new();
-            powers.insert(id.clone(), power);
+            powers.insert(id.to_owned(), power);
             let reached = triggering.reach(&state, SkippedGenre::Defeated, &piece, Some(seat), &powers)?;
-            // `Triggering::defeated($before, …, $id, $by)` : l'évènement entendnu sur ce qu'elle ÉTAIT,
+            // `Triggering::defeated($before, …, $id, $by)` : l'évènement entendu sur ce qu'elle ÉTAIT,
             // vaincue par le contrôleur de l'effet (10.2.2).
             let on = reached.state.clone();
             let reached = reached.then(triggering.defeated(&before, &on, id, context.effect.controller)?);
@@ -265,7 +295,7 @@ fn defeat_verb(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, N
             skipped.extend(reached.skipped);
         }
         defeated.push(InstructionDefeated {
-            card: id.clone(),
+            card: id.to_owned(),
             zone: one.zone,
             gears: one.gears,
             seat,
@@ -274,57 +304,16 @@ fn defeat_verb(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, N
     let ids: Vec<String> = defeated.iter().map(|one| one.card.clone()).collect();
     let binding = (!ids.is_empty()).then(|| binding(at, ids));
 
-    Ok(Resolved {
+    Ok(wrap(Resolved {
         state,
         binding,
-        body: InstructionBody::Defeated { defeated, pending },
+        body: InstructionBody::Defeated {
+            defeated,
+            pending,
+            replaced: super::replacement::revealed_replaced(&replaced.replaced),
+        },
         skipped,
-    })
-}
-
-/// La garde des remplacements d'une défaite (`Replaced::of()` → `Replacements::pass()`, fiche 3.26) :
-/// une marque qui nomme une action, et un remplacement en jeu qui la rencontrerait. Le recensement
-/// [`DEFEAT_REPLACEMENTS`] dit quelles cartes impriment une telle ligne — deadman-transmitter (cible
-/// `this`, héritée du porteur) et jackie-welles-mama-s-favorite (cible « a friendly Unit ») — tenu égal
-/// à l'export par les tests.
-fn replacements_guard(state: &GameState, actions: &[(i64, String)]) -> Result<(), NotPorted> {
-    if actions.is_empty() {
-        return Ok(());
-    }
-    for mark in &state.effects.replaced {
-        for (_, id) in actions {
-            if mark.verb == crate::state::ReplacedVerb::Defeat
-                && mark.cards.as_slice() == [id.as_str()]
-                && mark.dice.is_empty()
-            {
-                return Err(NotPorted::new(format!(
-                    "le remplacement décidé ou en attente qui nomme la défaite de `{id}` (`Replacements::pass()`, fiche 3.26)"
-                )));
-            }
-        }
-    }
-    let census = &*crate::turn::heard::DEFEAT_REPLACEMENTS;
-    for (seat, id) in actions {
-        for one in &state.seats {
-            for area in [&one.zones.field, &one.zones.legends] {
-                for card in area {
-                    if card.equipped_to.as_deref() == Some(id.as_str()) && census.this_holder.contains(&card.card) {
-                        return Err(NotPorted::new(format!(
-                            "le remplacement de `{}` qui rencontrerait la défaite de `{id}` (`Replacements::met()`, fiche 3.26)",
-                            card.card
-                        )));
-                    }
-                    if one.seat == *seat && card.face_up && census.friendly_unit.contains(&card.card) {
-                        return Err(NotPorted::new(format!(
-                            "le remplacement de `{}` qui rencontrerait la défaite de `{id}` (`Replacements::met()`, fiche 3.26)",
-                            card.card
-                        )));
-                    }
-                }
-            }
-        }
-    }
-    Ok(())
+    }))
 }
 
 /// `PowerHandler::resolve()` — les verbes `gain_power` et `lose_power` : le montant lu à la résolution
@@ -369,8 +358,8 @@ fn power_amount(context: &Resolving, node: &Node, at: &str) -> Result<Option<i64
                 )
             });
             if there {
-                // `CurrentPower::of()` — les lecteurs persistants sont lus (3.25), le combat retenu sur une
-                // marque rend « non porté » (3.26).
+                // `CurrentPower::of()` — les lecteurs persistants y sont lus (3.25), le combat retenu sur une
+                // marque aussi (3.26).
                 seen::current_power(context.state, &source.id).map(Some)
             } else {
                 Ok(source.power)

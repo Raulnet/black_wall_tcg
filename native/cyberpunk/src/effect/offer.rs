@@ -7,7 +7,8 @@
 //! fiche 3.20), `choose_targets` (les pièces du premier rôle à choisir, `TargetRules`), `choose_option`
 //! (les options d'un choix ou les types de carte), `choose_number` (les nombres d'un montant, bornés par les
 //! faces du dé choisi) — les cibles, options et nombres sont la fiche 3.20 ([`super::targets`],
-//! [`super::target_rules`], [`super::gig_values`]). `order_replacements` reste la fiche 3.26.
+//! [`super::target_rules`], [`super::gig_values`]) — et `order_replacements` depuis la fiche 3.26
+//! ([`super::replacement`]).
 
 use crate::cards::CardBook;
 use crate::cards::ast::{ChoiceMode, Verb};
@@ -89,9 +90,7 @@ pub fn offer(state: &GameState, request: &PendingRequest, book: &CardBook) -> Re
         RequestKind::ChooseTargets => choose(state, request, book),
         RequestKind::ChooseOption => option(state, request, book),
         RequestKind::ChooseNumber => number(state, request, book),
-        RequestKind::OrderReplacements => Err(NotPorted::new(
-            "l'offre de `order_replacements` (fiche 3.26)".to_owned(),
-        )),
+        RequestKind::OrderReplacements => order_replacements(state, request),
         _ => Err(NotPorted::new(format!(
             "`{}` is not an effect request.",
             request.kind.as_str()
@@ -108,6 +107,33 @@ fn asked_to_wrong_seat(request: &PendingRequest, seats: &[i64]) -> NotPorted {
         request.seat,
         seats.iter().map(i64::to_string).collect::<Vec<_>>().join(", ")
     ))
+}
+
+/// `EffectOffer::replacements()` (10.28.1, 10.28.2) : quel remplacement d'une action rencontrée s'applique
+/// en premier — demandé seulement quand elle en rencontre plusieurs de même sorte, dans l'ordre rencontré.
+/// Lue de l'état seul (`ReplacementOrder::ordered()`) ; aucune, l'offre est nulle (10.7).
+fn order_replacements(state: &GameState, request: &PendingRequest) -> Result<Option<ServedOffer>, NotPorted> {
+    let indices = super::replacement::order::ordered(state);
+    if indices.is_empty() {
+        return Ok(None);
+    }
+    let actions: Vec<LegalAction> = indices
+        .iter()
+        .map(|&index| {
+            LegalAction::new(
+                ActionKind::ApplyReplacement,
+                vec![crate::request::designation::replacement(index as i64)],
+            )
+        })
+        .collect::<Result<_, _>>()
+        .map_err(|error| NotPorted::new(error.to_string()))?;
+    let listed = ListedRules::new(&actions, "10.28.1");
+    let offer = Offer::new(request.clone(), actions, None).map_err(|error| NotPorted::new(error.to_string()))?;
+    Ok(Some(ServedOffer {
+        offer,
+        rules: EffectRules::Listed(listed),
+        ask_at: String::new(),
+    }))
 }
 
 /// `EffectOffer::order()` (10.12) : quel effet en attente le siège résout ensuite — demandé seulement quand

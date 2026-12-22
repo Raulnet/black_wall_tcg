@@ -9,10 +9,10 @@
 //! `discard`, les types que le port place, les références de `Reference` (`gigs`, `units`, `discarded`).
 //!
 //! **Ce que ce port ne lit pas** rend « non porté » : une clef hors de `READ` (le PHP lève `UnreadTarget`,
-//! la ligne serait sautée en amont — garde défensive, sans fiche), un combat retenu sur une marque de défaite
-//! (fiche 3.26) — une power courante qu'un lecteur persistant pourrait changer est lue depuis la fiche 3.25
-//! (la même garde que `turn/fight.rs` et `effect/condition.rs` posaient, review 3.19), et un coût qu'une ligne
-//! pourrait changer est lu depuis la fiche 3.25 (`turn/play_rules::cost`).
+//! la ligne serait sautée en amont — garde défensive, sans fiche) ; une power courante se lit entièrement —
+//! lecteurs persistants depuis la fiche 3.25, combat retenu sur une marque de défaite depuis la fiche 3.26
+//! (la garde que `turn/fight.rs` et `effect/condition.rs` posaient, review 3.19, est levée) —, et un coût
+//! qu'une ligne pourrait changer est lu depuis la fiche 3.25 (`turn/play_rules::cost`).
 //!
 //! Le contexte de lecture est [`Reading`] : l'`Asked` du PHP pour les cibles, avec les rôles implicites
 //! (`holder`, `measured`, `trigger.event.actor`) que `Asked::role()` synthétise.
@@ -1040,8 +1040,8 @@ fn value(reading: &Reading, piece: &Piece, property: Property) -> Result<Option<
 
 /// `PieceFilter::power()` : la power courante au field ou au Legends area (3.17.2, la power d'un Gear par
 /// 3.17.3.2), l'imprimée ailleurs, `None` pour un Program. La power courante se lit par `turn::power::of`,
-/// précédée de la même garde que `turn/fight.rs` et `effect/condition.rs` posaient (review 3.19) : un combat
-/// retenu sur une marque de défaite (fiche 3.26) — les lecteurs persistants sont lus depuis la fiche 3.25.
+/// qui lit `Attack::fought()` (1.15, ADR 0880, combat retenu sur une marque compris depuis la fiche 3.26) et
+/// les lecteurs persistants (fiche 3.25) — la garde de la review 3.19 est levée.
 fn power(reading: &Reading, piece: &Piece, read: &Characteristics) -> Result<Option<i64>, NotPorted> {
     if read.card_type == crate::cards::ast::CardType::Program {
         return Ok(None);
@@ -1052,29 +1052,7 @@ fn power(reading: &Reading, piece: &Piece, read: &Characteristics) -> Result<Opt
     if !matches!(piece.zone, ZoneKind::Field | ZoneKind::Legends) {
         return Ok(read.power);
     }
-    power_guard(reading.state, card)?;
     crate::turn::power::of(reading.state, &card.id).map(Some)
-}
-
-/// La garde des lectures que `CurrentPower::of()` fait sans nous, posée pour la carte lue — la
-/// généralisation de `effect/condition.rs::power_readers()` à une pièce quelconque : le combat retenu sur la
-/// marque de défaite de la carte, que `Attack::fought()` lirait quand l'état n'a plus d'attaque (ADR 0880) —
-/// fiche 3.26. Les lignes persistantes de power sont lues depuis la fiche 3.25 par
-/// [`crate::turn::power::of`].
-pub(crate) fn power_guard(state: &GameState, card: &CardInstance) -> Result<(), NotPorted> {
-    if state.attack.is_none()
-        && state
-            .effects
-            .replaced
-            .iter()
-            .any(|mark| mark.fight.is_some() && mark.cards.iter().any(|id| id == &card.id))
-    {
-        return Err(NotPorted::new(format!(
-            "le combat retenu sur la marque de défaite de `{}` (`Attack::fought()`, fiche 3.26)",
-            card.id
-        )));
-    }
-    Ok(())
 }
 
 /// `PieceFilter::tagged()` : une carte qui imprime l'un des tags nommés, la casse à part (3.13, E8/2.14).
@@ -1238,7 +1216,6 @@ fn reference_units(reading: &Reading, of: &Target) -> Result<Vec<i64>, NotPorted
         for card in &reading.state.seats[seat as usize].zones.field {
             let read = characteristics(reading.book, &card.card)?;
             if card.equipped_to.is_none() && is_unit_in(&read, ZoneKind::Field) {
-                power_guard(reading.state, card)?;
                 powers.push(crate::turn::power::of(reading.state, &card.id)?);
             }
         }

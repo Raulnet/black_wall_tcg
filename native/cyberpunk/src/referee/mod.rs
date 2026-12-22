@@ -11,7 +11,7 @@
 //! |---|---|---|
 //! | `advance` | les cinq pas de la mise en place, jusqu'à `begin_first_turn` ; la Start Phase entière (ses effets depuis la fiche 3.29), `lose_lag`, `reset_turn_actions`, `begin_overtime`, `begin_turn` et `open_react_step` (fiche 3.12, [ce qui est servi](crate::turn)), le pas `fight` (fiche 3.14), `open_steal_step` et `steal` (fiche 3.15), `end_of_turn_triggers` et `end_of_turn_effects` (fiche 3.29) | les autres pas du tour, nommés par [`turn::next`] |
 //! | `offer` | `first_or_second`, `mulligan` ; `roll_in` (3.4) ; `react` (3.13) ; `steal` (3.15) | une autre demande |
-//! | `answer` | une réponse à `first_or_second` ou à `mulligan`, acceptée ou refusée ; à `roll_in` (3.4), refusée, ou acceptée quand aucune carte n'entend le jet ; `pass_turn` à `main_phase` (fiche 3.5, [ses refus](crate::turn)) ; `sell_for_turn`, acceptée ou refusée (fiche 3.6) ; `play_unit` (fiche 3.7) ; `play_gear` (fiche 3.8) ; `call_legend` (fiche 3.10) ; `play_legend` et `go_solo` (fiche 3.11) ; `attack` (fiche 3.12) ; `react_call_legend`, `end_react_step`, `block` et `react_play_program` à `react` (fiche 3.13) ; `steal_gig` à `steal` (fiche 3.15) ; un jet entendu, un `{Play}`, un `{Call}`, un `play` entendu ou une Legend dépensée entendue (fiche 3.29) ; `activate` à `main_phase` et `react_activate` à `react` (fiche 3.28) | une autre demande, une autre réponse à `main_phase`, `react` ou `steal`, ou aucune demande ; au vol, une restriction (3.27), un remplacement nouveau ou en attente (3.26) |
+//! | `answer` | une réponse à `first_or_second` ou à `mulligan`, acceptée ou refusée ; à `roll_in` (3.4), refusée, ou acceptée quand aucune carte n'entend le jet ; `pass_turn` à `main_phase` (fiche 3.5, [ses refus](crate::turn)) ; `sell_for_turn`, acceptée ou refusée (fiche 3.6) ; `play_unit` (fiche 3.7) ; `play_gear` (fiche 3.8) ; `call_legend` (fiche 3.10) ; `play_legend` et `go_solo` (fiche 3.11) ; `attack` (fiche 3.12) ; `react_call_legend`, `end_react_step`, `block` et `react_play_program` à `react` (fiche 3.13) ; `steal_gig` à `steal` (fiche 3.15) ; un jet entendu, un `{Play}`, un `{Call}`, un `play` entendu ou une Legend dépensée entendue (fiche 3.29) ; `activate` à `main_phase` et `react_activate` à `react` (fiche 3.28) | une autre demande, une autre réponse à `main_phase`, `react` ou `steal`, ou aucune demande ; au vol, une restriction (3.27) |
 //!
 //! Le hasard est composé UNE fois, avec l'arbitre (`Referee::for()` → `ChanceSource::for()`), depuis la graine de
 //! l'état ou la déclaration d'une partie déclarée.
@@ -31,8 +31,8 @@ use std::fmt;
 pub use answer::Answer;
 pub use step_taken::{
     ChoiceRevealed, EndedEffect, FightDefeated, FiredTrigger, ImposedStep, InstructionBody, InstructionDefeated,
-    InstructionGig, InstructionMoved, InstructionReplaced, InstructionReplacedDie, LapsedTrigger, Powers,
-    PreventedDie, Revealed, RevealedProgram, StepTaken, StolenDie,
+    InstructionGig, InstructionMoved, InstructionReplaced, InstructionReplacedDie, LapsedTrigger, MarkRevealed,
+    Powers, PreventedDie, ReplacementOpened, Revealed, RevealedProgram, StepTaken, StolenDie,
 };
 
 use crate::chance::{Chance, ChanceError};
@@ -146,8 +146,8 @@ impl Referee {
         }
         if request.kind.is_effect() {
             // `EffectOffer::offer()` (fiche 3.18) : `order_effects`, `optional_effect` et, depuis la fiche 3.20,
-            // `choose_targets`, `choose_option` et `choose_number` servis ; `order_replacements` reste « non porté »
-            // en nommant la fiche 3.26.
+            // `choose_targets`, `choose_option` et `choose_number` servis ; `order_replacements` servi depuis la
+            // fiche 3.26.
             let book = turn::cards().ok_or_else(|| {
                 NotPorted::new("l'offre d'une demande d'effet lit les cartes et leur CardAst".to_owned())
             })?;

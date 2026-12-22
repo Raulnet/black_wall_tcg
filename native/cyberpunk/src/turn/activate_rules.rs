@@ -19,11 +19,12 @@
 //! | un effet invalide (10.20.1, 10.7) : aucune instruction seule n'a de pièce à choisir | `10.20.1` | « Line N of slug has no piece to choose: the effect is invalid (10.7) and cannot be activated. » |
 //!
 //! **Ce que ce port ne lit pas** rend « non porté » en nommant sa fiche : dans le contrôle de validité, ce que la
-//! lecture des candidats ne porte pas encore (remplacements 3.26, restrictions 3.27 — les verbes 3.21 à 3.24 et
-//! les persistants 3.25 sont livrés ; [`crate::effect::offer::possible`], fiche 3.20) ; un changement de coût d'une
-//! forme que `ActivationCost` ne lit pas (le PHP lève, ligne sautée par le registre) ; la Power de la source, lue à
-//! l'ouverture par [`crate::effect::engine::activate`] via [`crate::effect::event::seen::current_power`]
-//! (persistants lus, 3.25 livrée ; combat retenu sur une marque, 3.26).
+//! lecture des candidats ne porte pas encore (restrictions 3.27 — les verbes 3.21 à 3.24, les persistants 3.25
+//! et les remplacements 3.26 sont livrés ; [`crate::effect::offer::possible`], fiche 3.20) ; un changement de
+//! coût d'une forme que `ActivationCost` ne lit pas (le PHP lève, ligne sautée par le registre) ; la Power de la
+//! source, lue à l'ouverture par [`crate::effect::engine::activate`] via
+//! [`crate::effect::event::seen::current_power`] (persistants lus depuis la 3.25, combat retenu sur une marque
+//! depuis la 3.26).
 //!
 //! `react_activate` juge d'abord le zonage de `QuickRules::activatedFrom()` (le field, ou le Legends area pour une
 //! Legend elle-même ou un Gear équipé à une Legend face visible y — ADR 0801, ADR 0810), puis le jugement
@@ -327,8 +328,8 @@ fn spender<'a>(owner: &'a SeatState, card: &'a CardInstance) -> &'a CardInstance
 /// activé — lu comme « chaque instruction qui choisit une pièce n'en a aucune à choisir ». Chaque instruction qui
 /// se tient seule est demandée (`EffectOffer::applies()`, l'effet se résolvant là sur une copie de l'état) : une qui
 /// peut s'appliquer rend l'effet valide (10.6.2 : le reste est ignoré). Les candidats se lisent par la fiche 3.20
-/// ([`crate::effect::offer::possible`]) ; ce qu'elle ne lit pas encore (remplacements 3.26, restrictions 3.27 —
-/// les verbes 3.21 à 3.24 et les persistants 3.25 sont livrés) rend « non porté » en nommant sa fiche.
+/// ([`crate::effect::offer::possible`]) ; ce qu'elle ne lit pas encore (restrictions 3.27 — les verbes 3.21 à
+/// 3.24, les persistants 3.25 et les remplacements 3.26 sont livrés) rend « non porté » en nommant sa fiche.
 fn invalid(
     state: &GameState,
     seat: i64,

@@ -71,24 +71,9 @@ pub fn controller_of(state: &GameState, id: &str) -> Option<i64> {
 /// `Card\CurrentPower::of()` sur le chemin servi : la Power de la pièce `id` telle que le PHP la lit — imprimée,
 /// Gears équipés, modificateurs des effets à durée et, depuis la fiche 3.25, modificateurs des effets
 /// PERSISTANTS (lus par [`crate::turn::power::of`]). Le combat retenu sur la marque d'une défaite
-/// (`Attack::fought()`, branche des marques) reste « non porté » (fiche 3.26).
+/// (`Attack::fought()`, branche des marques) y est lu depuis la fiche 3.26 : [`crate::turn::power::of`] le lit
+/// par [`crate::state::Attack::fought`], l'attaque en cours ou le combat que le perdant en attente a perdu.
 pub fn current_power(state: &GameState, id: &str) -> Result<i64, NotPorted> {
-    // `Attack::fought()` : l'attaque en cours d'abord, sinon le combat retenu sur la marque de défaite de la
-    // pièce (1.15, ADR 0880 : un perdant en attente garde son combat) — que `power::of` ne lit pas et qu'un
-    // modificateur `while_attacking` / `while_fighting` ou une ligne « while fighting » lirait (fiche 3.26) ;
-    // la même garde que `condition.rs::power_readers` (review 3.19, remarque 1).
-    if state.attack.is_none()
-        && state
-            .effects
-            .replaced
-            .iter()
-            .any(|mark| mark.fight.is_some() && mark.cards.iter().any(|one| one == id))
-    {
-        return Err(NotPorted::new(format!(
-            "le combat retenu sur la marque de défaite de `{id}` (`Attack::fought()`, fiche 3.26)"
-        )));
-    }
-
     crate::turn::power::of(state, id)
 }
 

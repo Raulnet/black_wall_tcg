@@ -9,7 +9,7 @@ use serde::{Serialize, Serializer};
 
 use crate::effect::EffectStep;
 use crate::setup::SetupStep;
-use crate::state::{CURRENT, GameState, to_php_json};
+use crate::state::{CURRENT, FoughtFight, GameState, ReplacedVerb, to_php_json};
 use crate::turn::TurnStep;
 use crate::turn::skipped::SkippedEffect;
 
@@ -42,7 +42,7 @@ impl ImposedStep {
 
 /// `$revealed` : ce que le pas a montré et que l'état oublie. Un `array` PHP, donc un objet quand il a des clefs et
 /// `[]` quand il est vide — `json_encode([])` écrit une liste, jamais `{}`.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Revealed {
     /// `[]` : un pas qui ne montre rien (un mélange, 7.6.1).
     Nothing,
@@ -57,12 +57,22 @@ pub enum Revealed {
     /// `['ended' => '9.6']` : l'attaque a pris fin au lieu d'ouvrir la React Step, `open_react_step` (9.6, fiche 3.12).
     Ended(&'static str),
     /// `['powers' => ['attacker' => int, 'defender' => int], 'losers' => [identités], 'defeated' => [{card, zone,
-    /// gears}]]` : le pas `fight` (11.4, fiche 3.14) — les powers comparées, les perdants dans l'ordre des côtés,
-    /// chaque pièce vaincue avec la zone où elle est allée et les Gears qui l'ont suivie.
+    /// gears}], 'replacement' => […]]` : le pas `fight` (11.4, fiche 3.14) — les powers comparées, les perdants dans
+    /// l'ordre des côtés, chaque pièce vaincue avec la zone où elle est allée et les Gears qui l'ont suivie.
+    /// `replacement` n'est écrit que quand un remplacement s'ouvre à ce pas (`Fight::step()`, fiche 3.26) — le pas
+    /// reste `fight`, le remplacement montré dans `revealed`.
     Fight {
         powers: Powers,
         losers: Vec<String>,
         defeated: Vec<FightDefeated>,
+        replacement: Option<ReplacementOpened>,
+    },
+    /// `['defeated' => [{card, zone, gears}], 'replaced' => [{verb, seat, cards, dice}]]` : le pas `fight` REPRIS
+    /// (`Fight::resumed()` et `Fight::remainder()`, fiche 3.26) — les pièces vaincues maintenant et les actions
+    /// remplacées, sans les powers ni les perdants, que le premier pas a montrés.
+    FightResumed {
+        defeated: Vec<FightDefeated>,
+        replaced: Vec<InstructionReplaced>,
     },
     /// `['power' => int, 'steals' => int, 'toChoose' => int]` : l'ouverture du Steal Step (9.20.1, fiche 3.15).
     /// `steals` est la formule brute ; `toChoose` tient compte des Gigs volables et des effets qui réduisent le compte.
@@ -88,11 +98,14 @@ pub enum Revealed {
     },
     /// `['effect' => id, 'card' => identité, 'printed' => carte, 'program' => {card, printed, to}]` : la fin d'un
     /// effet (10.11.3, fiche 3.18) — `program` seulement quand un Program tenu entre au trash ou sous le deck.
+    /// `replacement` est écrit à la place de `program` pour une ligne de remplacement qui finit
+    /// (`Replacements::finished()`, fiche 3.26) : `{effect, card, printed, replacement}`.
     FinishEffect {
         effect: i64,
         card: String,
         printed: String,
         program: Option<RevealedProgram>,
+        replacement: Option<MarkRevealed>,
     },
     /// `['effect' => id, 'at' => place, 'request' => genre, 'instead' => place]` : une question ouverte —
     /// `ask_choice` (2.1.1, fiche 3.18). `instead` n'est écrite que pour un « may … instead » demandé avant.
@@ -140,6 +153,17 @@ pub enum Revealed {
         verb: String,
         done: bool,
         body: InstructionBody,
+    },
+    /// `['effect' => id, 'at' => place, 'verb' => verbe, 'prevented' => true]` : « the Gig isn't stolen »
+    /// (`Executor::prevented()`, E8/2.21, ADR 0528, fiche 3.26) — l'action de l'événement empêchée, liée sans
+    /// gestionnaire ; pas de `done`, la liaison est celle de la cible de l'événement.
+    PreventedInstruction { effect: i64, at: String, verb: String },
+    /// Un remplacement ouvert par ce pas — `open_replacement` ou `ask_replacement_order` (10.24, 10.25, 10.28,
+    /// fiche 3.26), ouvert par le pas `fight` repris, le pas `steal` ou l'exécuteur. `at` n'est écrit que par
+    /// l'exécuteur, qui ouvre depuis une instruction (`['at' => $at, ...$revealed]` du PHP).
+    ReplacementOpened {
+        at: Option<String>,
+        opened: ReplacementOpened,
     },
 }
 
@@ -196,12 +220,14 @@ pub enum InstructionBody {
         turned: Vec<String>,
         pending: Option<i64>,
     },
-    /// `['defeated' => [{card, zone, gears, seat}], 'pending' => int]` : le verbe `defeat`
-    /// (`DefeatHandler`), chaque pièce vaincue avec la zone où elle est allée, les Gears qui l'ont suivie
-    /// et le siège qui la tenait.
+    /// `['defeated' => [{card, zone, gears, seat}], 'pending' => int, 'replaced' => [{verb, seat, cards, dice}]]` :
+    /// le verbe `defeat` (`DefeatHandler`), chaque pièce vaincue avec la zone où elle est allée, les Gears qui
+    /// l'ont suivie et le siège qui la tenait ; `replaced` n'est écrit que quand des actions décidées ont été
+    /// remplacées (`Replaced::revealed()`, fiche 3.26), après `pending`.
     Defeated {
         defeated: Vec<InstructionDefeated>,
         pending: i64,
+        replaced: Vec<InstructionReplaced>,
     },
     /// `['given' => ['cards' => […], 'amount' => int, 'duration' => string]]` (`PowerGift::given`) ou
     /// `['given' => ['cards' => […], 'keyword' => string, 'duration' => string]]` (`PowerGift::keyword`) ou
@@ -323,6 +349,64 @@ pub struct InstructionReplacedDie {
     pub shape: &'static str,
 }
 
+/// `ReplacedMark::toArray()` — une marque de remplacement montrée (`ReplacementOrder::asked()`,
+/// `Replacements::finished()`, fiche 3.26) : `{card, line, verb, cards, dice, applied, fight?}` — `fight`
+/// seulement sur la marque d'un perdant qui a perdu son combat (1.15), écrite après `applied`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct MarkRevealed {
+    pub card: String,
+    pub line: i64,
+    pub verb: ReplacedVerb,
+    pub cards: Vec<String>,
+    pub dice: Vec<InstructionReplacedDie>,
+    pub applied: Option<bool>,
+    pub fight: Option<FoughtFight>,
+}
+
+/// Ce qu'un remplacement ouvert montre — `Replacements::open()` ou `ReplacementOrder::asked()` (fiche 3.26).
+/// `step()` est le `ReplacementOrder::step()` du PHP : la clef `request` de la forme demandée fait le pas
+/// `ask_replacement_order`, sinon `open_replacement`.
+#[derive(Debug, Clone, PartialEq)]
+pub enum ReplacementOpened {
+    /// `['effect' => id, 'controller' => siège, 'card' => identité, 'printed' => carte, 'line' => ligne,
+    /// 'optional' => bool, 'action' => {verb, seat, cards, dice}, 'suspended' => bool]` : le remplacement
+    /// s'ouvre comme l'effet qui se résout, l'effet déjà en cours suspendu.
+    Open {
+        effect: i64,
+        controller: i64,
+        card: String,
+        printed: String,
+        line: i64,
+        optional: bool,
+        action: InstructionReplaced,
+        suspended: bool,
+    },
+    /// `['controller' => siège, 'request' => 'order_replacements', 'action' => {…}, 'replacements' => [marques]]` :
+    /// deux remplacements ou plus de même sorte rencontrent l'action, le joueur affecté choisit (10.28.1, 10.28.2).
+    Asked {
+        controller: i64,
+        action: InstructionReplaced,
+        replacements: Vec<MarkRevealed>,
+    },
+}
+
+impl ReplacementOpened {
+    /// `ReplacementOrder::step()` : la clef `request` de la forme demandée fait le pas `ask_replacement_order`.
+    pub fn step(&self) -> EffectStep {
+        match self {
+            ReplacementOpened::Open { .. } => EffectStep::OpenReplacement,
+            ReplacementOpened::Asked { .. } => EffectStep::AskReplacementOrder,
+        }
+    }
+
+    /// Le siège que le pas montre (`$revealed['controller']`).
+    pub fn controller(&self) -> i64 {
+        match self {
+            ReplacementOpened::Open { controller, .. } | ReplacementOpened::Asked { controller, .. } => *controller,
+        }
+    }
+}
+
 /// Une pièce vaincue par le verbe `defeat` : `{card, zone, gears, seat}`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct InstructionDefeated {
@@ -406,12 +490,24 @@ impl Serialize for Revealed {
                 powers,
                 losers,
                 defeated,
+                replacement,
             } => {
-                // Les clefs dans l'ordre du tableau PHP : `powers`, `losers`, `defeated`.
-                let mut map = serializer.serialize_map(Some(3))?;
+                // Les clefs dans l'ordre du tableau PHP : `powers`, `losers`, `defeated`, puis `replacement`
+                // seulement quand un remplacement s'ouvre à ce pas.
+                let mut map = serializer.serialize_map(Some(if replacement.is_some() { 4 } else { 3 }))?;
                 map.serialize_entry("powers", powers)?;
                 map.serialize_entry("losers", losers)?;
                 map.serialize_entry("defeated", defeated)?;
+                if let Some(replacement) = replacement {
+                    map.serialize_entry("replacement", replacement)?;
+                }
+                map.end()
+            }
+            Revealed::FightResumed { defeated, replaced } => {
+                // Les clefs dans l'ordre du tableau PHP : `defeated` puis `replaced`, écrites même vides.
+                let mut map = serializer.serialize_map(Some(2))?;
+                map.serialize_entry("defeated", defeated)?;
+                map.serialize_entry("replaced", replaced)?;
                 map.end()
             }
             Revealed::OpenSteal {
@@ -461,11 +557,17 @@ impl Serialize for Revealed {
                 card,
                 printed,
                 program,
+                replacement,
             } => {
-                let mut map = serializer.serialize_map(Some(if program.is_some() { 4 } else { 3 }))?;
+                let extra = usize::from(program.is_some()) + usize::from(replacement.is_some());
+                let mut map = serializer.serialize_map(Some(3 + extra))?;
                 map.serialize_entry("effect", effect)?;
                 map.serialize_entry("card", card)?;
                 map.serialize_entry("printed", printed)?;
+                // `replacement` (une ligne de remplacement qui finit, fiche 3.26) ou `program`, jamais les deux.
+                if let Some(replacement) = replacement {
+                    map.serialize_entry("replacement", replacement)?;
+                }
                 if let Some(program) = program {
                     map.serialize_entry("program", program)?;
                 }
@@ -549,7 +651,7 @@ impl Serialize for Revealed {
                 let extra = match body {
                     InstructionBody::Nothing => 0,
                     InstructionBody::Turned { pending, .. } => 1 + usize::from(pending.is_some()),
-                    InstructionBody::Defeated { .. } => 2,
+                    InstructionBody::Defeated { replaced, .. } => 2 + usize::from(!replaced.is_empty()),
                     InstructionBody::Given { .. } => 1,
                     InstructionBody::Played { .. } => 1,
                     InstructionBody::NextProgram { .. } => 1,
@@ -591,9 +693,16 @@ impl Serialize for Revealed {
                             map.serialize_entry("pending", pending)?;
                         }
                     }
-                    InstructionBody::Defeated { defeated, pending } => {
+                    InstructionBody::Defeated {
+                        defeated,
+                        pending,
+                        replaced,
+                    } => {
                         map.serialize_entry("defeated", defeated)?;
                         map.serialize_entry("pending", pending)?;
+                        if !replaced.is_empty() {
+                            map.serialize_entry("replaced", replaced)?;
+                        }
                     }
                     InstructionBody::Given {
                         cards,
@@ -711,7 +820,97 @@ impl Serialize for Revealed {
                 }
                 map.end()
             }
+            Revealed::PreventedInstruction { effect, at, verb } => {
+                // Les clefs dans l'ordre du tableau PHP : `effect`, `at`, `verb`, `prevented` — pas de `done`.
+                let mut map = serializer.serialize_map(Some(4))?;
+                map.serialize_entry("effect", effect)?;
+                map.serialize_entry("at", at)?;
+                map.serialize_entry("verb", verb)?;
+                map.serialize_entry("prevented", &true)?;
+                map.end()
+            }
+            Revealed::ReplacementOpened { at, opened } => {
+                // `at` d'abord quand l'exécuteur l'écrit (`['at' => $at, ...$revealed]`), puis les clefs de la forme.
+                let extra = usize::from(at.is_some());
+                let mut map = serializer.serialize_map(Some(opened.len() + extra))?;
+                if let Some(at) = at {
+                    map.serialize_entry("at", at)?;
+                }
+                opened.serialize_entries(&mut map)?;
+                map.end()
+            }
         }
+    }
+}
+
+impl ReplacementOpened {
+    /// Le nombre de clefs de la forme, `request` comprise pour la forme demandée.
+    fn len(&self) -> usize {
+        match self {
+            ReplacementOpened::Open { .. } => 8,
+            ReplacementOpened::Asked { .. } => 4,
+        }
+    }
+
+    /// Les clefs de la forme, dans l'ordre du tableau PHP, sans `at`.
+    fn serialize_entries<S: SerializeMap>(&self, map: &mut S) -> Result<(), S::Error> {
+        match self {
+            ReplacementOpened::Open {
+                effect,
+                controller,
+                card,
+                printed,
+                line,
+                optional,
+                action,
+                suspended,
+            } => {
+                map.serialize_entry("effect", effect)?;
+                map.serialize_entry("controller", controller)?;
+                map.serialize_entry("card", card)?;
+                map.serialize_entry("printed", printed)?;
+                map.serialize_entry("line", line)?;
+                map.serialize_entry("optional", optional)?;
+                map.serialize_entry("action", action)?;
+                map.serialize_entry("suspended", suspended)?;
+            }
+            ReplacementOpened::Asked {
+                controller,
+                action,
+                replacements,
+            } => {
+                map.serialize_entry("controller", controller)?;
+                map.serialize_entry("request", "order_replacements")?;
+                map.serialize_entry("action", action)?;
+                map.serialize_entry("replacements", replacements)?;
+            }
+        }
+        Ok(())
+    }
+}
+
+impl Serialize for ReplacementOpened {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let mut map = serializer.serialize_map(Some(self.len()))?;
+        self.serialize_entries(&mut map)?;
+        map.end()
+    }
+}
+
+impl Serialize for MarkRevealed {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        // Les clefs dans l'ordre du tableau PHP ; `fight` seulement quand la marque le porte, après `applied`.
+        let mut map = serializer.serialize_map(Some(if self.fight.is_some() { 7 } else { 6 }))?;
+        map.serialize_entry("card", &self.card)?;
+        map.serialize_entry("line", &self.line)?;
+        map.serialize_entry("verb", &self.verb)?;
+        map.serialize_entry("cards", &self.cards)?;
+        map.serialize_entry("dice", &self.dice)?;
+        map.serialize_entry("applied", &self.applied)?;
+        if let Some(fight) = &self.fight {
+            map.serialize_entry("fight", fight)?;
+        }
+        map.end()
     }
 }
 

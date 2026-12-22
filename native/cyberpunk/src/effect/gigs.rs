@@ -11,28 +11,30 @@
 //!
 //! | Garde | Ce que le PHP lirait | Fiche |
 //! |---|---|---|
-//! | un remplacement rencontrant une action d'un `steal`, nouveau ou en attente | `Replaced::of()` puis `Replacements::pass()` (`StealHandler`) | 3.26 |
+//! | un remplacement rencontrant une action d'un `steal`, nouveau ou en attente | `Replaced::of()` puis `Replacements::pass()` (`StealHandler`) | servi depuis la 3.26 |
+//! | un « steals N fewer Gig » en vigueur qui nomme l'acteur d'un `steal` | `StealsFewer::of()` (`StealHandler`) | servi depuis la 3.25 |
 //! | un tirage qu'une déclaration refuse ou ne donne pas, dans un `reroll` | `Chance::between()` (`RerollHandler`) | le contrat des routes (1.5) : 400 |
 //!
-//! Les remplacements DÉJÀ décidés d'un `steal` sont en revanche appliqués, comme au vol d'une attaque
-//! (fiche 3.15) : une marque `true` remplace l'action — le dé ne bouge pas, le corps le montre `replaced` —,
-//! une marque `false` la laisse avoir lieu, et les marques de ces actions sont effacées.
+//! Les remplacements d'un `steal` sont servis depuis la fiche 3.26 ([`super::replacement`]) : nouveaux ou
+//! en attente, ils s'ouvrent avant l'action (l'instruction est suspendue et se refera) ; décidés, une
+//! marque `true` remplace l'action — le dé ne bouge pas, le corps le montre `replaced` —, une marque
+//! `false` la laisse avoir lieu, et les marques de ces actions sont effacées.
 
 use crate::cards::ast::{CardType, Instruction, Node, Verb};
 use crate::chance::{Chance, ChanceError, Draw, GigRoll};
 use crate::effect::event::occurrence::{EventDie, Occurrence};
 use crate::effect::event::seen::Seen;
 use crate::pay::{Payment, Spent, spend};
-use crate::referee::{InstructionBody, InstructionReplaced, InstructionReplacedDie, NotPorted, Unserved};
-use crate::request::designation;
+use crate::referee::{InstructionBody, NotPorted, Unserved};
 use crate::state::{Binding, DieIdentity, GameState, GigDie};
 use crate::turn::{steal as stealing, triggering};
 
 use super::condition::Resolving;
 use super::{ability, asked, designated, gig_moves, gig_values, targets, verbs, zone_verbs};
 
-/// `Handlers::handler()->resolve()` pour les verbes de cette fiche. L'exécuteur a déjà écarté une ligne
-/// de remplacement (3.26) et une instruction que la modalité confie à `RestrictionHandler` (3.24), et
+/// `Handlers::handler()->resolve()` pour les verbes de cette fiche. L'exécuteur a déjà résolu une ligne
+/// de remplacement (servie depuis la 3.26) et écarté une instruction que la modalité confie à
+/// `RestrictionHandler` (3.24), et
 /// `verbs::resolve` a déjà lu le nœud comme une instruction — l'`instruction` est passée avec le nœud,
 /// sans garde dupliquée ici.
 pub fn resolve(
@@ -40,16 +42,18 @@ pub fn resolve(
     instruction: &Instruction,
     node: &Node,
     at: &str,
-) -> Result<verbs::Resolved, Unserved> {
+) -> Result<verbs::Outcome, Unserved> {
     match instruction.verb {
         Verb::Steal => steal(context, instruction, node, at),
-        Verb::Set => set(context, node, at),
-        Verb::Swap => swap(context, node, at),
-        Verb::Reroll => reroll(context, node, at),
-        Verb::Adjust | Verb::Increase | Verb::Decrease => adjust(context, instruction, node, at, instruction.verb),
-        Verb::Add => add(context, node, at, zone_verbs::MoveTo::Hand),
-        Verb::Sell => add(context, node, at, zone_verbs::MoveTo::Eddies),
-        Verb::Pay => pay(context, instruction, at),
+        Verb::Set => set(context, node, at).map(verbs::wrap),
+        Verb::Swap => swap(context, node, at).map(verbs::wrap),
+        Verb::Reroll => reroll(context, node, at).map(verbs::wrap),
+        Verb::Adjust | Verb::Increase | Verb::Decrease => {
+            adjust(context, instruction, node, at, instruction.verb).map(verbs::wrap)
+        }
+        Verb::Add => add(context, node, at, zone_verbs::MoveTo::Hand).map(verbs::wrap),
+        Verb::Sell => add(context, node, at, zone_verbs::MoveTo::Eddies).map(verbs::wrap),
+        Verb::Pay => pay(context, instruction, at).map(verbs::wrap),
         verb => Err(NotPorted::new(format!(
             "le verbe `{verb:?}` de l'instruction (garde défensive, aucune fiche)"
         ))
@@ -88,15 +92,18 @@ fn binding(at: &str, dice: Vec<DieIdentity>) -> Binding {
 }
 
 /// `StealHandler::resolve()` — le verbe `steal` par un effet (6.8, 11.5) : les dés rivaux choisis
-/// (`choose_targets`, liés à `{at}.target`) se déplacent ENSEMBLE à la fin de la zone de Gig du contrôleur
-/// de l'effet, chacun gardant sa valeur (11.5.1.2) et son propriétaire (1.7.3) ; le vol est entendu
-/// (11.5.1.7) une fois les dés déplacés. La forme « steals N fewer Gig » (`amount.fewer`) n'est pas un
-/// vol : un effet à durée qui nomme l'Unit choisie, écrit par [`steal_fewer`].
-fn steal(context: &Resolving, instruction: &Instruction, node: &Node, at: &str) -> Result<verbs::Resolved, Unserved> {
+/// (`choose_targets`, liés à `{at}.target`) rencontrent LEURS remplacements d'abord (E8/2.21, 11.5.1.5,
+/// [`super::replacement::replaced_of`]) — un remplacement rencontré s'ouvre et cette instruction attend,
+/// suspendue, à être refaite ; un dé dont le vol a été remplacé ne bouge pas. Les dés qui ont lieu se
+/// déplacent ENSEMBLE à la fin de la zone de Gig du contrôleur de l'effet, chacun gardant sa valeur
+/// (11.5.1.2) et son propriétaire (1.7.3) ; le vol est entendu (11.5.1.7) une fois les dés déplacés.
+/// La forme « steals N fewer Gig » (`amount.fewer`) n'est pas un vol : un effet à durée qui nomme l'Unit
+/// choisie, écrit par [`steal_fewer`].
+fn steal(context: &Resolving, instruction: &Instruction, node: &Node, at: &str) -> Result<verbs::Outcome, Unserved> {
     if instruction.amount.as_ref().and_then(|amount| amount.fewer) == Some(true) {
         // E8/2.23.1 : l'Unit choisie volera N Gigs de moins tant que dure l'effet — `PowerGift::fewer()`.
         let units = designated::cards(context, node, at, "actor")?;
-        return steal_fewer(context, instruction, at, units);
+        return steal_fewer(context, instruction, at, units).map(verbs::wrap);
     }
     let controller = context.effect.controller;
     let actor = steal_actor(context, node, at)?;
@@ -113,43 +120,64 @@ fn steal(context: &Resolving, instruction: &Instruction, node: &Node, at: &str) 
     };
     // `Action::steal(1 - $controller, $identity, $actor)` pour chaque dé choisi encore dans la zone adverse.
     let keep = (chosen.len() as i64 - fewer).max(0) as usize;
-    let mut actions: Vec<(DieIdentity, Option<String>)> = Vec::new();
+    let mut actions: Vec<super::replacement::Action> = Vec::new();
     for identity in chosen.iter().take(keep) {
         if let Some((seat, _)) = gig_values::located(context.state, identity)
             && seat == 1 - controller
         {
-            actions.push((identity.clone(), actor.clone()));
+            actions.push(super::replacement::Action::steal(
+                1 - controller,
+                identity.clone(),
+                actor.clone(),
+            ));
         }
     }
-    let (mut state, happen, replaced) = replaced_of(context, &actions)?;
+    // `Replaced::of()` : chaque vol rencontre ses remplacements d'abord (E8/2.21, 11.5.1.5).
+    let replaced = super::replacement::replaced_of(context, &actions, context.book)?;
+    if let Some(open) = replaced.open {
+        // E8/2.21, 11.5.1.5 : une protection d'abord, cette instruction suspendue et refaite après.
+        return Ok(verbs::Outcome {
+            resolved: verbs::Resolved {
+                state: replaced.state,
+                binding: None,
+                body: InstructionBody::Nothing,
+                skipped: Vec::new(),
+            },
+            open: Some(open),
+        });
+    }
+    let mut state = replaced.state;
     // Les dés des actions qui ont lieu, relus sur l'état que les marques ont laissé, puis déplacés.
     let mut moved: Vec<GigDie> = Vec::new();
-    for identity in &happen {
-        if let Some((_, die)) = gig_values::located(&state, identity) {
+    for action in &replaced.happen {
+        if let Some(die) = &action.die
+            && let Some((_, die)) = gig_values::located(&state, die)
+        {
             moved.push(die.clone());
         }
     }
     for die in &moved {
         state = gig_moves::moved(&state, 1 - controller, controller, die);
     }
+    let replaced_revealed = super::replacement::revealed_replaced(&replaced.replaced);
     if moved.is_empty() {
         // `new Resolved($state, null, $replacing->revealed())` : rien n'a bougé, le corps ne montre que
         // les actions remplacées — rien du tout quand aucune ne l'a été.
-        let body = if replaced.is_empty() {
+        let body = if replaced_revealed.is_empty() {
             InstructionBody::Nothing
         } else {
             InstructionBody::Gigs {
                 gigs: None,
                 pending: None,
-                replaced,
+                replaced: replaced_revealed,
             }
         };
-        return Ok(verbs::Resolved {
+        return Ok(verbs::wrap(verbs::Resolved {
             state,
             binding: None,
             body,
             skipped: Vec::new(),
-        });
+        }));
     }
     // `StealHandler::heard()` : le vol entendu une fois les dés déplacés — l'acteur la pièce que
     // l'instruction nomme, else la pièce dont est la ligne (le porteur d'un Gear), else le joueur.
@@ -180,16 +208,16 @@ fn steal(context: &Resolving, instruction: &Instruction, node: &Node, at: &str) 
         .collect();
     let identities = moved.iter().map(gig_moves::identity).collect();
 
-    Ok(verbs::Resolved {
+    Ok(verbs::wrap(verbs::Resolved {
         state: heard.state,
         binding: Some(binding(at, identities)),
         body: InstructionBody::Gigs {
             gigs: Some(gigs),
             pending: Some(heard.count),
-            replaced,
+            replaced: replaced_revealed,
         },
         skipped: heard.skipped,
-    })
+    }))
 }
 
 /// `StealHandler::actor()` : la pièce qui vole — celle que le rôle `actor` désigne, sinon la source si
@@ -214,8 +242,8 @@ fn steal_actor(context: &Resolving, node: &Node, at: &str) -> Result<Option<Stri
         // rôle `actor`. Aucune carte du corpus n'atteint ce bras — les six instructions `steal` du corpus
         // ont un rôle `actor` (appetite-for-destruction, chrome-fang, westbrook-netrunner), une source
         // Gear (gorilla-arms) ou Program (take-control), ou gisent dans une ligne de remplacement dont
-        // l'instruction est `cannot`, prévenue avant le gestionnaire (alt-cunningham, fiche 3.26) — :
-        // garde défensive, le refus nomme ce que le PHP servirait.
+        // l'instruction est `cannot`, servie avant le gestionnaire (`prevents()`, alt-cunningham,
+        // fiche 3.26) — : garde défensive, le refus nomme ce que le PHP servirait.
         _ => Err(NotPorted::new(format!(
             "un `steal` dont la source `{}` est une Unit ou une Legend sans rôle `actor` : le PHP sert son identité (`StealHandler::actor()`), aucune carte du corpus n'atteint ce bras (garde défensive)",
             source.id
@@ -287,70 +315,6 @@ fn steal_fewer(
         },
         skipped: Vec::new(),
     })
-}
-
-/// `Replaced::of()` pour les actions d'un `steal` — les remplacements décidés d'abord (E8/2.21, 10.25) :
-/// une marque encore ouverte ou un remplacement nouveau qui rencontrerait une action rend « non porté »
-/// (fiche 3.26) ; une marque décidée `true` remplace l'action (elle n'a pas lieu), une marque `false` la
-/// laisse avoir lieu ; les marques de ces actions sont effacées (`Replacements::cleared()`). Rend l'état
-/// épuré, les dés dont l'action a lieu et les actions remplacées (le `replaced` du corps).
-fn replaced_of(
-    context: &Resolving,
-    actions: &[(DieIdentity, Option<String>)],
-) -> Result<(GameState, Vec<DieIdentity>, Vec<InstructionReplaced>), Unserved> {
-    if actions.is_empty() {
-        // `Replaced::of()` ne lit rien quand il n'y a aucune action.
-        return Ok((context.state.clone(), Vec::new(), Vec::new()));
-    }
-    let controller = context.effect.controller;
-    let mut happen: Vec<DieIdentity> = Vec::new();
-    let mut replaced: Vec<InstructionReplaced> = Vec::new();
-    for (identity, actor) in actions {
-        let own: Vec<&crate::state::ReplacedMark> = context
-            .state
-            .effects
-            .replaced
-            .iter()
-            .filter(|mark| stealing::mark_about(mark, identity))
-            .collect();
-        if own.iter().any(|mark| mark.applied == Some(true)) {
-            // `Action::toArray()` de l'action remplacée — elle n'a pas lieu.
-            replaced.push(InstructionReplaced {
-                verb: "steal",
-                seat: 1 - controller,
-                cards: Vec::new(),
-                dice: vec![InstructionReplacedDie {
-                    owner: identity.owner,
-                    shape: stealing::shape_str(identity.shape),
-                }],
-            });
-            continue;
-        }
-        let waiting = own.iter().any(|mark| mark.applied.is_none());
-        if !waiting {
-            // `Replacements::met()` : une ligne de remplacement active qui rencontrerait ce vol — un
-            // acteur nul (le joueur vole) n'en rencontre aucune (`ReplacementForms::meets()`).
-            if let Some(actor) = actor {
-                stealing::replacement_met(context.state, identity, actor)?;
-            }
-        }
-        if waiting {
-            return Err(NotPorted::new(format!(
-                "le remplacement en attente du vol de `{}` (`Replacements::pass()` et `open()`, fiche 3.26)",
-                designation::die(identity)
-            ))
-            .into());
-        }
-        happen.push(identity.clone());
-    }
-    // `Replacements::cleared()` : les marques de ces actions — y compris celles remplacées — effacées.
-    let mut state = context.state.clone();
-    state
-        .effects
-        .replaced
-        .retain(|mark| !actions.iter().any(|(identity, _)| stealing::mark_about(mark, identity)));
-
-    Ok((state, happen, replaced))
 }
 
 /// `SetHandler::resolve()` — le verbe `set` (6.5) : le dé choisi montre la valeur de l'autre dé choisi,

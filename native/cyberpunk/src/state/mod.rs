@@ -25,7 +25,8 @@ use std::fmt;
 use serde_json::Value;
 
 pub use effects::{
-    Binding, DelayedTrigger, EffectInstance, EffectSource, Effects, LastingEffect, ReplacedMark, Resolution, TurnMark,
+    Binding, DelayedTrigger, EffectInstance, EffectSource, Effects, FoughtFight, LastingEffect, ReplacedMark,
+    Resolution, TurnMark,
 };
 pub use model::{Attack, CardInstance, DieIdentity, GameResult, GameState, GigDie, PendingRequest, SeatState, Zones};
 pub use php_json::to_php_json;

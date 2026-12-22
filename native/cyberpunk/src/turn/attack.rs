@@ -21,8 +21,9 @@
 //! `declare` → `open_react_step`, servi ici : l'attaque passe au pas `react` et le joueur qui défend est demandé
 //! (`react`, 9.7). L'offre de cette demande et ses réponses sont la fiche 3.13 ; `fight` est servi depuis la
 //! fiche 3.14 ([`super::fight`]) et `open_steal_step` / `steal` depuis la fiche 3.15 ([`super::steal`]) ;
-//! `resume_react_step` (une demande `react` rouverte après un effet, 3.13 et 3.18), les remplacements d'un combat
-//! (`effects.replaced`, 3.26) et `resume_main_phase` (3.18) restent « non portés ».
+//! `resume_react_step` (une demande `react` rouverte après un effet, 3.13 et 3.18) et `resume_main_phase`
+//! (3.18) restent « non portés » ; les remplacements d'un combat (`effects.replaced`) sont servis depuis la
+//! fiche 3.26.
 
 use std::collections::BTreeMap;
 
@@ -105,11 +106,12 @@ pub(crate) fn declare(state: &GameState, fact: &Fact) -> Result<Played, NotPorte
 /// `TurnSteps::next()` en Main Phase, personne de demandé et aucun effet en attente (voir [les pas](self#les-pas)).
 pub(super) fn next(state: &GameState) -> Result<StepTaken, Unserved> {
     let Some(attack) = &state.attack else {
-        return Err(not_ported(if state.effects.replaced.is_empty() {
-            "le pas `resume_main_phase` (fiche 3.18)"
-        } else {
-            "le reste d'un combat dont l'attaque a pris fin (`Fight::remainder()`, fiche 3.26 : un remplacement en attente)"
-        }));
+        // 9.13, E11/2.2.2 : l'attaque a fini pendant qu'un perdant de son combat attend encore son
+        // remplacement — le reste de ce combat (`Fight::remainder()`, fiche 3.26).
+        if !state.effects.replaced.is_empty() {
+            return super::fight::remainder(state);
+        }
+        return Err(not_ported("le pas `resume_main_phase` (fiche 3.18)"));
     };
     match attack.step {
         AttackStep::Declare => Ok(open_react_step(state, attack)),

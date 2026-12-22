@@ -191,11 +191,11 @@ fn woulds(value: &serde_json::Value, path: &str, found: &mut Vec<String>) {
 
 #[test]
 fn les_gardes_que_le_corpus_tient_sont_prouvees_par_l_export() {
-    // Review 3.20, nits : la garde de genre `Replacement` en tête de `next()` vaut parce que toute ligne
-    // portant un « would » est du genre remplacement — `prevents()` et le « would » de `holds()` du PHP ne
-    // lisent que de telles lignes ; le `continue` de `Designated::opposing()` sur un déclencheur non lu
-    // vaut parce que le corpus n'en compte aucun — `eventVerbs()` du PHP y rend `[]` et continue.
-    // Les comptes mesurés (156 cartes, 4 « would », 94 déclencheurs) rendent la garde non vacuuse.
+    // Review 3.20, nits : toute ligne portant un « would » est du genre remplacement — `prevents()` et le
+    // « would » de `holds()` du PHP ne lisent que de telles lignes, que l'exécuteur résout depuis la 3.26 ;
+    // le `continue` de `Designated::opposing()` sur un déclencheur non lu vaut parce que le corpus n'en
+    // compte aucun — `eventVerbs()` du PHP y rend `[]` et continue. Les comptes mesurés (156 cartes,
+    // 4 « would », 94 déclencheurs) rendent ces lectures non vacuuses.
     let (mut cards, mut would_count, mut triggers) = (0, 0, 0);
     for line in TRACKED.lines() {
         if !line.trim_start().starts_with("{\"printed\"") {

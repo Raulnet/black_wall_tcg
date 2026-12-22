@@ -1,13 +1,15 @@
 //! Le pas `fight` (cyberpunk E11/3.14) : le pas servi par la route `advance` contre le vecteur que le moteur PHP a
 //! rendu (`tests/turn/fight-vector.json`, écrit par `tests/turn/fight-vector.php`) — chaque pas comparé à l'octet
 //! (`200` : le pas, `revealed` — powers, losers, defeated —, `skipped`, l'état) ; puis ce que ce port ne lit pas
-//! encore et rend `501`, la fiche nommée par l'arbitre : un remplacement en attente ou rencontrant une défaite
-//! (3.26), un lecteur persistant (3.25), une interdiction de défaite (3.27). Ce que le combat ou une défaite
-//! font entendre est exécuté depuis la fiche 3.29 et comparé à l'octet. Depuis la review 3.25 (lot 3), huit cas
-//! de plus comparés à l'octet : le `other: true` de saul-bright-stormrider (saul-himself, saul-other), le
-//! `during_your_turn` de royce-psycho-on-the-edge (royce-your-turn, royce-rival-turn) et l'évaluation des
-//! conditions des lignes `attack` de nadia-fighting-through-grief et valentino-guerrera pendant une lecture servie
-//! (nadia-held, nadia-not-held, valentino-held, valentino-not-held).
+//! encore et rend `501`, la fiche nommée par l'arbitre : une interdiction de défaite (3.27). Depuis la fiche
+//! 3.25, les lecteurs persistants (combat gagné, power) sont lus et comparés à l'octet ; depuis la fiche 3.26,
+//! les remplacements du combat (une défaite qui en rencontre un, un combat repris par sa marque) le sont aussi.
+//! Ce que le combat ou une défaite font entendre est exécuté depuis la fiche 3.29 et comparé à l'octet. Depuis
+//! la review 3.25 (lot 3), huit cas de plus comparés à l'octet : le `other: true` de saul-bright-stormrider
+//! (saul-himself, saul-other), le `during_your_turn` de royce-psycho-on-the-edge (royce-your-turn,
+//! royce-rival-turn) et l'évaluation des conditions des lignes `attack` de nadia-fighting-through-grief et
+//! valentino-guerrera pendant une lecture servie (nadia-held, nadia-not-held, valentino-held,
+//! valentino-not-held).
 
 use engine_core::{EngineRequest, GameEngine, GameRoute, Outcome};
 use engine_cyberpunk::CyberpunkEngine;
@@ -66,8 +68,8 @@ fn le_pas_fight_est_celui_du_php() {
             assert!(not_migrated(&outcome), "{name} : {outcome:?}");
             let what = not_ported_by_the_referee(&payload);
             assert!(what.contains(&format!("fiche {fiche}")), "{name} : {what}");
-            // Review 3.14 : le fragment du message est épinglé aussi — trois messages distincts nomment la 3.26 ;
-            // un cas ne doit pas pouvoir passer par une autre garde que celle qu'il épingle.
+            // Review 3.14 : le fragment du message est épinglé aussi — un cas ne doit pas pouvoir passer par une
+            // autre garde que celle qu'il épingle.
             let fragment = case["fragment"]
                 .as_str()
                 .unwrap_or_else(|| panic!("{name} : fragment manquant"));
@@ -83,7 +85,7 @@ fn le_pas_fight_est_celui_du_php() {
     }
     // Vingt-huit pas servis comparés à l'octet : les neuf de la fiche 3.14 (le défenseur vaincu et ses Gears, deux
     // perdants, deux powers nulles sans défaite, une Legend retirée du jeu, un modificateur while_fighting,
-    // while_attacking, le plancher à zéro, la borne dépensée, la marque de yorinobu déjà connue), six que les gardes
+// while_attacking, le plancher à zéro, la borne dépensée, la marque de yorinobu déjà connue), six que les gardes
     // reconnaissaient sans les exécuter depuis la fiche 3.29 — un perdant qui entend sa défaite (maelstrom), un
     // {DEFEATED} imprimé (defeated-trigger), un événement `defeat` entendu (yorinobu, river-ward), un déclencheur
     // créé (delayed), un Gear hérité qui entend la victoire de son porteur (satori) —, et, depuis la fiche 3.25,
@@ -94,9 +96,11 @@ fn le_pas_fight_est_celui_du_php() {
     // (royce-your-turn : 12 contre 9 il gagne ; royce-rival-turn : il défend au tour du rival, 8 contre 9 il perd),
     // et l'évaluation des conditions des lignes `attack` de nadia et valentino pendant une lecture servie
     // (nadia-held / nadia-not-held, valentino-held / valentino-not-held — la vérité de la condition ne change pas
-    // le rendu, ces lignes ne modifiant ni power ni mot-clef ; la permission d'attaquer reste la fiche 3.27) ;
-    // quatre « non portés », chacun sa fiche nommée et le fragment de son message épinglé (3.26, 3.27).
-    assert_eq!((served, not_ported), (28, 4));
+    // le rendu, ces lignes ne modifiant ni power ni mot-clef ; la permission d'attaquer reste la fiche 3.27) —,
+    // et, depuis la fiche 3.26, trois que les gardes écartaient — un remplacement qui rencontre une défaite
+    // (jackie), une défaite qui rencontre un remplacement (deadman), un combat repris par sa marque (marks) ;
+    // un « non porté », sa fiche nommée et le fragment de son message épinglés (3.27, muamar).
+    assert_eq!((served, not_ported), (31, 1));
 }
 
 #[test]

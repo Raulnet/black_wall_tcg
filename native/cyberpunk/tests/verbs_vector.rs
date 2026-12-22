@@ -14,15 +14,16 @@
 //! suit, tenu ou non.
 //!
 //! Les cas que ce port ne sert pas y épinglent ce que le PHP rend : le test assert le « non porté » qui nomme
-//! la fiche qui les portera — le `ready` sous une interdiction lue par une classe (3.27), la défaite
-//! rencontrant le remplacement du DEADMAN TRANSMITTER (3.26). La marque « your first … each turn » à écrire
-//! (`verb-play-gestures-guard`) et la dépense des effets « your next Program » (`verb-play-program-next-program`),
-//! autrefois refusés en nommant la fiche 3.25, y sont SERVUS depuis elle (`Gestures::played()` puis
-//! `Gestures::next()`) et comparés à l'octet. Le texte d'un Program joué, rattaché à la 3.21 (proposition de la
-//! review 3.22), y est servi depuis la 3.21 et comparé à l'octet. Depuis la review 3.25 (A5), le `play` payant y
-//! est prouvé sous un coût changé : son offre `choose_targets` filtrée par `PayableTargets` au coût que les
-//! effets donnent (`offer-play-payable-changed`, section `offer`) et son paiement réduit
-//! (`verb-play-paid-reduced`).
+//! la fiche qui les portera — le `ready` sous une interdiction lue par une classe (3.27). La défaite
+//! rencontrant le remplacement du DEADMAN TRANSMITTER, autrefois refusée en nommant la fiche 3.26, y est
+//! SERVIE depuis elle (`verb-defeat-deadman-open`) et comparée à l'octet. La marque « your first … each turn »
+//! à écrire (`verb-play-gestures-guard`) et la dépense des effets « your next Program »
+//! (`verb-play-program-next-program`), autrefois refusés en nommant la fiche 3.25, y sont SERVIS depuis elle
+//! (`Gestures::played()` puis `Gestures::next()`) et comparés à l'octet. Le texte d'un Program joué, rattaché
+//! à la 3.21 (proposition de la review 3.22), y est servi depuis la 3.21 et comparé à l'octet. Depuis la
+//! review 3.25 (A5), le `play` payant y est prouvé sous un coût changé : son offre `choose_targets` filtrée
+//! par `PayableTargets` au coût que les effets donnent (`offer-play-payable-changed`, section `offer`) et son
+//! paiement réduit (`verb-play-paid-reduced`).
 
 use engine_cyberpunk::chance::Chance;
 use engine_cyberpunk::referee::{Referee, Unserved};
@@ -41,10 +42,7 @@ fn referee(state: &engine_cyberpunk::state::GameState) -> Referee {
 /// Les cas que ce port ne sert pas, et ce que le « non porté » doit nommer — la fiche qui portera la
 /// lecture. `verb-play-program-text` n'y est plus depuis la 3.21 : le texte d'un Program joué par un
 /// effet y est servi (proposition de la review 3.22) et comparé à l'octet.
-const NOT_SERVED: &[(&str, &str)] = &[
-    ("verb-ready-forbidden-unread", "3.27"),
-    ("verb-defeat-deadman-guard", "3.26"),
-];
+const NOT_SERVED: &[(&str, &str)] = &[("verb-ready-forbidden-unread", "3.27")];
 
 #[test]
 fn les_verbes_du_terrain_sont_ceux_du_php() {
@@ -80,7 +78,7 @@ fn les_verbes_du_terrain_sont_ceux_du_php() {
             Err(other) => panic!("{name} : {other}"),
         }
     }
-    // Vingt-neuf cas écrits à la main : vingt-sept pas servis comparés à l'octet — dont le verbe `equip`
+    // Vingt-neuf cas écrits à la main : vingt-huit pas servis comparés à l'octet — dont le verbe `equip`
     // entier, les deux formes de `gain_power`, le `call` qui retourne une Legend, le `spend` entendu avec
     // un effet en attente, le `ready` exclu par une interdiction qui nomme ses cartes, le `play` payé et
     // ses refus, le `give` de « these effects » avec le choix `instead` tenu ou non, depuis la review
@@ -91,9 +89,9 @@ fn les_verbes_du_terrain_sont_ceux_du_php() {
     // « your first … each turn » écrite par `Gestures::played()` (`verb-play-gestures-guard`), la
     // dépense des effets « your next Program » (`verb-play-program-next-program`, la divergence latente
     // de la review, section 1, fermée dans l'ordre de lecture du PHP) et, depuis la review 3.25 (A5.2), le
-    // paiement RÉDUIT d'un `play` payant sous « your next Program » (`verb-play-paid-reduced`) —, deux non
-    // portés nommant leur fiche (3.27 et 3.26).
-    assert_eq!((served, not_served), (27, 2));
+    // paiement RÉDUIT d'un `play` payant sous « your next Program » (`verb-play-paid-reduced`), et depuis la fiche 3.26 le `defeat` qui rencontre le remplacement du DEADMAN TRANSMITTER (`verb-defeat-deadman-open`) —, un non
+    // porté nommant sa fiche (3.27).
+    assert_eq!((served, not_served), (28, 1));
     assert_eq!(cases.len(), 29);
 }
 

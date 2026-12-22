@@ -10,10 +10,10 @@
 //!
 //! **Les gardes sont amont, pas dans ce module** (review 3.21) : aucun de ces gestionnaires PHP ne lit
 //! `Restrictions`, `Gestures`, `Replaced` ni `Replacements` au niveau du verbe. Les gardes qui précèdent
-//! [`resolve`] sont celles de l'exécuteur ([`super::executor`]) : la garde de genre en tête de `next()` écarte
-//! une ligne de remplacement (3.26), et `restriction_applies` sert AVANT le match des verbes une instruction
-//! que la modalité confie à `RestrictionHandler` (3.24, qui ÉCRIT la restriction — [`super::choice_verbs`]).
-//! Les refus de ce module sont défensifs : une forme que le registre des verdicts
+//! [`resolve`] sont celles de l'exécuteur ([`super::executor`]) : une ligne de remplacement s'y résout depuis
+//! la fiche 3.26, et `restriction_applies` sert AVANT le match des verbes une instruction que la modalité
+//! confie à `RestrictionHandler` (3.24, qui ÉCRIT la restriction — [`super::choice_verbs`]), après
+//! `prevents()` (3.26). Les refus de ce module sont défensifs : une forme que le registre des verdicts
 //! a déjà écartée à la pendaison, le message du PHP à l'appui.
 //!
 //! Le hasard du mélange du bas de deck (11.15.1.3) est celui que l'arbitre a composé une fois et threadé
@@ -36,8 +36,9 @@ use super::condition::Resolving;
 use super::verbs::{self, Resolved};
 use super::{asked, counting, designated, targets};
 
-/// `Handlers::handler()->resolve()` pour les verbes de cette fiche. L'exécuteur a déjà écarté une ligne
-/// de remplacement (3.26) et une instruction que la modalité confie à `RestrictionHandler` (3.24).
+/// `Handlers::handler()->resolve()` pour les verbes de cette fiche. L'exécuteur a déjà résolu une ligne
+/// de remplacement (servie depuis la 3.26) et écarté une instruction que la modalité confie à
+/// `RestrictionHandler` (3.24).
 pub fn resolve(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, Unserved> {
     let Node::Instruction(instruction) = node else {
         return Err(NotPorted::new(format!(

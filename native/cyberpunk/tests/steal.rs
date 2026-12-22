@@ -137,12 +137,13 @@ fn les_pas_les_offres_et_les_reponses_sont_ceux_du_php() {
             }
         }
     }
-    // Vingt-huit pas servis et quatre « non portés » : les sept que les gardes de la fiche 3.15 reconnaissaient sans
+// Trente-et-un pas servis et un « non porté » : les sept que les gardes de la fiche 3.15 reconnaissaient sans
     // les exécuter (déclencheur propre, déclencheur d'un autre, filtre de power rencontré, première fois, marque
-    // rétrospective, déclencheur créé, tag rencontré) sont servis depuis la fiche 3.29, et la power persistante de
-    // l'attaquant comme StealsFewer le sont depuis la fiche 3.25, tous comparés à l'octet ; six offres, six refus,
-    // cinq réponses acceptées et une « non portée ».
-    assert_eq!((advances, advances_not_ported), (28, 4));
+    // rétrospective, déclencheur créé, tag rencontré) sont servis depuis la fiche 3.29, la power persistante de
+    // l'attaquant comme StealsFewer le sont depuis la fiche 3.25, et les trois remplacements que la fiche 3.26
+    // sert (nouveau, en attente, nouveau après un refus), tous comparés à l'octet ; six offres, six refus,
+    // cinq réponses acceptées et une « non portée » (3.27, chrome-fang).
+    assert_eq!((advances, advances_not_ported), (31, 1));
     assert_eq!(offers, 6);
     assert_eq!((refused, answered, answers_not_ported), (6, 5, 1));
 }

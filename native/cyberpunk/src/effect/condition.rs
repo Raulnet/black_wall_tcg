@@ -15,7 +15,7 @@
 //! | `empty` | `zone: fixer_area` | une autre forme (le PHP ne la lit pas) |
 //! | `control_more` | `subject.players: [rival]`, `than.ref: you`, `object.types: [gig]`, `margin` ou `comparison: gt` | une autre forme (le PHP ne la lit pas) |
 //! | `becomes` | l'antécédent `effects.N.target`, l'objet `gig` `min` ou `max` | une autre forme (le PHP ne la lit pas) |
-//! | `compare` | `street_cred` de `you` et de `rival` (dont `difference`), `even`/`odd`, le coût du `discard` précédent, le compte des `discard`, la power de `this`, depuis la 3.20 le côté droit `gigs` (`GigValues::of`), le coût `referred` et la valeur `gig` d'un antécédent, la power du porteur `holder` | le combat retenu sur une marque sous la power courante de `this` ou du porteur (3.26 — la garde de `turn/fight.rs`, review 3.19 ; les lecteurs persistants sont lus, 3.25) |
+//! | `compare` | `street_cred` de `you` et de `rival` (dont `difference`), `even`/`odd`, le coût du `discard` précédent, le compte des `discard`, la power de `this`, depuis la 3.20 le côté droit `gigs` (`GigValues::of`), le coût `referred` et la valeur `gig` d'un antécédent, la power du porteur `holder` | servi — les lecteurs persistants de power depuis la 3.25, le combat retenu sur une marque depuis la 3.26 (review 3.19, remarque 1, levée) |
 //! | `is` | le sujet nommé `this` (sans `designates`), les formes `dice` (« it's a d20 ») et `ref: chosen`, depuis la 3.20 le sujet décrit (`Counting`), l'antécédent (`Designated::referredBy`) et `designates: equipped_card` (`Designated::holder`) | une autre forme (le PHP ne la lit pas) |
 //! | `control` | le filtre `comparison: different` (« Gigs with different values »), depuis la 3.20 le `value_pair` (`GigValues::pairs`) et les objets comptés (`Counting`) | une autre forme (le PHP ne la lit pas) |
 //! | `event` | `since: resolution`, « within this effect » (verbes `DONE`), `this_turn` — sur une ligne à porteur, le porteur lu depuis la 3.20 quand `this` nomme l'acteur ou la cible (le PHP calcule le porteur sans s'en servir sinon, review 3.19) | la lecture de forme `EventMatch` est la 3.29 |
@@ -462,15 +462,10 @@ fn number(
         Some(Side::Discards) => Ok(Some(discards(context)?)),
         Some(Side::Holder) => {
             // `Designated::holder()` puis `CurrentPower::of()` du porteur — la même garde que la power
-            // de `this` (review 3.19, remarque 1), posée pour le porteur.
+            // de `this` (review 3.19, remarque 1, levée par les fiches 3.25 et 3.26), posée pour le porteur.
             let Some(holder) = designated::holder(context) else {
                 return Ok(None);
             };
-            if let Some(piece) = targets::located(context.state, &holder)
-                && let Some(card) = piece.card
-            {
-                targets::power_guard(context.state, card)?;
-            }
             crate::turn::power::of(context.state, &holder).map(Some)
         }
         Some(Side::This) => {
@@ -483,41 +478,14 @@ fn number(
                 // 10.10.1, 11.23.3 : la power qu'elle avait quand elle y était encore (`EffectSource::$power`).
                 return Ok(source.power);
             }
-            // `CurrentPower::of()` lit aussi les lecteurs persistants de power et le combat retenu sur une marque
-            // de défaite (`Attack::fought()`) : la même garde que `turn/fight.rs` et `turn/steal.rs` posent à leurs
-            // lectures (review 3.19, remarque 1).
-            power_readers(context)?;
+            // `CurrentPower::of()` — `power::of` lit les modificateurs des effets à durée, les lecteurs
+            // persistants (3.25) et le combat retenu sur une marque (3.26, via `Attack::fought`) : la garde
+            // de la review 3.19 (remarque 1) est levée par les fiches 3.25 et 3.26.
             crate::turn::power::of(context.state, &source.id).map(Some)
         }
         // `you` — et tout côté que `number()` ne distingue pas : le Street Cred du contrôleur.
         _ => Ok(street_cred(context.state, context.controller())),
     }
-}
-
-/// Le combat retenu que `CurrentPower::of()` lirait et que ce port ne lit pas — la même garde que
-/// `turn/fight.rs` et `turn/steal.rs` posent à leurs lectures, posée ici pour la power de `this` lue par un
-/// « compare » (review 3.19, remarque 1) : la marque de défaite de la source, que `Attack::fought()` lirait quand
-/// l'état n'a plus d'attaque (ADR 0880 : un perdant en attente garde son combat) et que `power::of` ne lit pas —
-/// il ne changerait le verdict que par un modificateur `while_attacking` / `while_fighting` ou une ligne
-/// persistante « while fighting » (fiche 3.26). Les lignes persistantes de power sont lues depuis la fiche 3.25
-/// par [`crate::turn::power::of`].
-fn power_readers(context: &Resolving) -> Result<(), NotPorted> {
-    let source = &context.effect.source;
-    let state = context.state;
-    // `Attack::fought()` : l'attaque en cours d'abord, sinon le combat retenu sur la marque du perdant.
-    if state.attack.is_none()
-        && state
-            .effects
-            .replaced
-            .iter()
-            .any(|mark| mark.fight.is_some() && mark.cards.iter().any(|id| id == &source.id))
-    {
-        return Err(NotPorted::new(format!(
-            "le combat retenu sur la marque de défaite de `{}` (`Attack::fought()`, fiche 3.26)",
-            source.id
-        )));
-    }
-    Ok(())
 }
 
 /// `StreetCred::of()` — la somme des valeurs des Gigs du Gig area, `null` s'il n'y en a aucun (11.2.3).

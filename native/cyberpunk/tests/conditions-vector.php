@@ -11,9 +11,9 @@
  *
  * Les cas servis comparent le verdict à l'octet ; les cas que la 3.19 ne porte pas — les formes qui demandent
  * `Counting`, `Designated` ou `GigValues`, livrable de la 3.20, et depuis la review les lectures que
- * `CurrentPower::of()` fait sans nous (combat retenu sur une marque de défaite, 3.26 ; les lecteurs persistants
- * de power, autrefois refusés en nommant la 3.25, y sont SERVUS depuis elle et comparés à l'octet) — épinglent
- * ce que le PHP rend, et le test Rust assert le « non porté » qui nomme la fiche
+ * `CurrentPower::of()` fait sans nous — lecteurs persistants de power servis depuis la 3.25, combat retenu sur
+ * une marque de défaite servi depuis la 3.26, tous deux comparés à l'octet ; le test Rust assert le refus qui
+ * nomme la fiche, refus compris.
  * portée dans le cas (`fiche`), refus compris. Les formes portées que le harnais de parité ne
  * rencontre jamais y sont produites : `empty`, le `control_more` par `comparison: gt` et par `margin`, le
  * `becomes` `min` et `max` (liaison vide, dé absent, dernière valeur gardée compris), la power de `this`
@@ -653,10 +653,9 @@ $holds('combined-all-second-membre-vrai', $patch($avecPaireVide, ['effects' => $
 ]);
 
 /*
- * Review 3.19, remarque 1 : `CurrentPower::of()` lit les lecteurs persistants de power et le combat retenu sur
- * une marque de défaite. Les lecteurs persistants sont lus depuis la fiche 3.25 — le verdict du PHP y est comparé
- * à l'octet — ; le combat retenu sur une marque reste « non porté » en nommant la fiche 3.26, le PHP rend son
- * verdict épinglé ici.
+ * Review 3.19, remarque 1 : `CurrentPower::of()` lit les lecteurs persistants de power (servis depuis la 3.25)
+ * et le combat retenu sur une marque de défaite (servi depuis la 3.26) — le PHP rend son verdict épinglé ici et
+ * le Rust le compare à l'octet.
  */
 // Un lecteur persistant de power couvre la source : swordwise-huscle (power imprimée 3) au terrain, saul-bright-
 // stormrider face visible du même côté (« Other friendly Units have +2 power while attacking »), l'attaque en
@@ -701,7 +700,7 @@ $retenu['effects']['replaced'] = [[
     'applied' => null,
     'fight' => ['attacker' => 's0-f6', 'target' => 's0-e1'],
 ]];
-$holds('refus-compare-this-power-fight-retenu', $retenu, $swordPower, '3.26');
+$holds('compare-this-power-fight-retenu', $retenu, $swordPower);
 
 /*
  * Le pas `advance` de l'`otherwise` dont la précédente porte une condition — nulle partie ne le rencontre :

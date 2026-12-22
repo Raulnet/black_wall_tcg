@@ -12,9 +12,9 @@
 //! « During your turn… », « Other friendly Units… »), lus dans le CardAst des cartes en jeu, conditions comprises
 //! (`Persistents::active()`, `Standing::holds()`).
 //!
-//! **Ce que ce port ne lit pas** et qui rend « non porté » : le combat retenu sur la marque d'une défaite quand un
-//! modificateur à `while` le lirait (fiche 3.26, [`crate::effect::persistent::fought`]), et le combat gagné par un
-//! effet (`Gestures::winsFight()`), qui ne change pas la power mais le perdant — lu par [`super::fight`].
+//! **Ce que ce port ne lit pas** et qui rend « non porté » : le combat gagné par un
+//! effet (`Gestures::winsFight()`), qui ne change pas la power mais le perdant — lu par [`super::fight`]. Le combat
+//! retenu sur la marque d'une défaite est lu depuis la fiche 3.26 ([`crate::state::Attack::fought`]).
 
 use crate::cards::ast::CardType;
 use crate::referee::NotPorted;
@@ -26,8 +26,8 @@ use super::play_rules::characteristics;
 /// l'autre (le PHP la cherche partout et lève si nulle part), jamais un Program (une power n'en a pas, 3.17.2).
 ///
 /// Les lecteurs PERSISTANTS que le PHP lirait aussi y sont lus depuis la fiche 3.25
-/// ([`crate::effect::persistent::modifiers`]) ; seul le combat retenu sur une marque reste gardé
-/// (fiche 3.26, [`crate::effect::persistent::fought`]).
+/// ([`crate::effect::persistent::modifiers`]) ; le combat retenu sur une marque y est lu depuis la fiche 3.26
+/// (via [`applies`], qui appelle [`crate::state::Attack::fought`]).
 pub(crate) fn of(state: &GameState, id: &str) -> Result<i64, NotPorted> {
     for seat in &state.seats {
         for area in [
@@ -84,19 +84,17 @@ pub(crate) fn of(state: &GameState, id: &str) -> Result<i64, NotPorted> {
 }
 
 /// `CurrentPower::applies()` (10.23) sur le chemin servi : le moment dans la durée où l'effet s'applique — toujours,
-/// tant que la carte attaque, tant qu'elle combat. L'attaque lue est celle de l'état (`Attack::fought()` rend
-/// l'attaque en cours quel que soit la carte lue ; un perdant en attente d'un remplacement n'est pas de ce chemin,
-/// les marques rendent « non porté », fiche 3.26).
+/// tant que la carte attaque, tant qu'elle combat. L'attaque lue est [`Attack::fought`](crate::state::Attack::fought)
+/// : l'attaque en cours, ou — l'attaque finie pendant qu'un perdant attend son remplacement — le combat retenu sur
+/// la marque de sa défaite (1.15, ADR 0880, fiche 3.26).
 fn applies(state: &GameState, while_: Option<EffectWhile>, id: &str) -> bool {
-    let Some(attack) = &state.attack else {
-        return while_.is_none();
-    };
+    let attack = crate::state::Attack::fought(state, id);
     match while_ {
         None => true,
-        Some(EffectWhile::WhileAttacking) => attack.attacker == id,
-        Some(EffectWhile::WhileFighting) => {
+        Some(EffectWhile::WhileAttacking) => attack.as_ref().is_some_and(|attack| attack.attacker == id),
+        Some(EffectWhile::WhileFighting) => attack.as_ref().is_some_and(|attack| {
             attack.step == crate::state::AttackStep::Fight
                 && (attack.attacker == id || attack.target.as_deref() == Some(id))
-        }
+        }),
     }
 }

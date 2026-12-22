@@ -61,6 +61,35 @@ pub fn resolved_by(effects: &Effects, seat: Option<i64>) -> Effects {
     }
 }
 
+/// `Effects::queued()` avec le rang de la séquence réécrit (`Effects::queued($pending, $resolving, $sequence)`).
+pub fn queued_with_sequence(
+    effects: &Effects,
+    pending: Vec<EffectInstance>,
+    resolving: Option<Resolution>,
+    sequence: i64,
+) -> Effects {
+    Effects {
+        sequence,
+        pending,
+        resolving,
+        ..effects.clone()
+    }
+}
+
+/// `Effects::replacing()` (E8/2.21, 10.25) : `$replacement` résout à la place de l'effet qui se résout, qui
+/// attend dans `suspended` — ou, avec `None`, l'effet suspendu se résout de nouveau.
+pub fn replacing(effects: &Effects, replacement: Option<Resolution>) -> Effects {
+    Effects {
+        resolving: replacement.clone().or_else(|| effects.suspended.clone()),
+        suspended: if replacement.is_some() {
+            effects.resolving.clone()
+        } else {
+            None
+        },
+        ..effects.clone()
+    }
+}
+
 /// `EffectQueue::next()` : le pas de la file — `None` quand rien n'est en attente. Deux effets du siège servi ou
 /// plus demandent `order_effects` ; un seul s'ouvre. Le hasard de l'arbitre est threadé jusqu'à
 /// l'ouverture (`Resolving::$chance` du PHP).

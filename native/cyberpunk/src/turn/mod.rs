@@ -97,10 +97,10 @@
 //! rien de ce que le pas entend ou rencontre n'est porté — les powers comparées ([`power`]), les perdants (la power
 //! décide, 11.4.1), chaque perdant vaincu par l'Unit adverse si celle-ci a power positive ([`defeat`], 11.4.2.3),
 //! `Lasting::fought()` ([`crate::effect::lasting`]), l'attaque finie et la demande `main_phase` rouverte, `revealed`
-//! (`powers`, `losers`, `defeated`) à l'octet. Restent « non portés », chacun nommé par sa garde ([`fight`]) : un
-//! remplacement en attente ou rencontrant une défaite (3.26), le combat retenu lu sur une marque de défaite (3.26)
-//! et une interdiction de défaite (3.27) — les lecteurs persistants (combat gagné, power) sont lus depuis la 3.25
-//! et ce qu'une carte entend est exécuté depuis la 3.29.
+//! (`powers`, `losers`, `defeated`) à l'octet, les remplacements en attente ou rencontrant une défaite compris
+//! (servis depuis la fiche 3.26). Restent « non portés », chacun nommé par sa garde ([`fight`]) : une interdiction
+//! de défaite (3.27) — les lecteurs persistants (combat gagné, power) sont lus depuis la 3.25, le combat retenu
+//! sur une marque depuis la 3.26, et ce qu'une carte entend est exécuté depuis la 3.29.
 //!
 //! **Le Steal Step à la fiche 3.15** : `open_steal_step` montre la power, le nombre brut de vols et `toChoose`, puis
 //! ouvre la demande `steal` ; son offre ([`steal_rules`]) contient chaque dé adverse non déjà choisi, trié par
@@ -109,9 +109,9 @@
 //! ([`steal::choose`](self::steal)). Quand les choix sont clos, [`steal::step`](self::steal) applique les remplacements
 //! DÉJÀ décidés, efface leurs marques, déplace les dés ensemble dans l'ordre choisi en gardant propriétaire et valeur,
 //! écrit `revealed.stolen` et, s'il y en a, `revealed.prevented`, puis prononce la victoire d'overtime ou rouvre
-//! `main_phase`. Restent « non portés », chacun nommé : remplacements nouveaux ou en attente (3.26) et restrictions
-//! (3.27) — les lecteurs persistants de power et `StealsFewer` sont lus depuis la 3.25, les déclencheurs et marques
-//! d'événements servis depuis la 3.29.
+//! `main_phase`, les remplacements nouveaux ou en attente compris (servis depuis la fiche 3.26). Restent
+//! « non portés », chacun nommé : restrictions (3.27) — les lecteurs persistants de power et `StealsFewer` sont
+//! lus depuis la 3.25, les déclencheurs et marques d'événements servis depuis la 3.29.
 //!
 //! **La fin de partie à la fiche 3.16** : les conditions de fin étaient déjà servies — sept Gigs à la Start Phase et
 //! un deck vide à la pioche (3.3, [`start`]), `begin_overtime` et sa victoire instantanée (3.3, [`end`]), la victoire

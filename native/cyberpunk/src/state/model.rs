@@ -131,6 +131,30 @@ pub struct Attack {
     pub chosen: Vec<DieIdentity>,
 }
 
+impl Attack {
+    /// `Attack::fought()` (1.15, ADR 0880) — l'attaque qu'une lecture de power de `card` voit : l'attaque en
+    /// cours, ou, une fois elle finie (9.13) pendant que `card` a perdu son combat et que sa défaite attend un
+    /// remplacement, **le combat que ce perdant a perdu**, lu sur la marque de sa défaite, au pas `fight` : ses
+    /// bonus « while fighting » et « while attacking » restent jusqu'à sa défaite (11.4.2.3.1, 11.23.3).
+    /// `None` sinon. Seules les lectures de ce perdant le voient.
+    pub fn fought(state: &GameState, card: &str) -> Option<Attack> {
+        if let Some(attack) = &state.attack {
+            return Some(attack.clone());
+        }
+        state.effects.replaced.iter().find_map(|mark| {
+            (mark.fight.is_some() && mark.cards.iter().any(|one| one == card)).then(|| {
+                let fight = mark.fight.clone().expect("la marque porte son combat, lu plus haut");
+                Attack {
+                    attacker: fight.attacker,
+                    target: Some(fight.target),
+                    step: AttackStep::Fight,
+                    chosen: Vec::new(),
+                }
+            })
+        })
+    }
+}
+
 /// `GameResult` — la fin de la partie ; `winner` à `null` pour une égalité.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

@@ -21,17 +21,18 @@
  * faces, la direction « decrease » lue dans l'option de la liaison, le montant imprime sans liaison, la
  * cible `ref` d'un Gig, le `reroll` entendu (min ou max), l'`add` vide, l'`add` d'une Legend (retirée du
  * jeu) et d'une Unit avec ses Gears, le `sell` vide, et le verbe `pay` entier (payé, à découvert,
- * entendu) — les 7 occurrences du harnais sont toutes refusées en amont par la garde de genre des
- * remplacements (3.26).
+ * entendu) — les 7 occurrences du harnais, refusées jadis par la garde de genre, sont servies depuis la
+ * 3.26 et comparées à l'octet.
  *
  * Ajoutés par la review : le `reroll` sous hasard DÉCLARÉ — valeur valide servie, valeur hors des faces et
  * rien de déclaré épinglés dans `error` (classe et message de l'exception du PHP, que le test Rust assert
  * à l'identique : aucune valeur silencieuse là où le PHP lève).
  *
  * Les cas que ce port ne sert pas épinglent ce que le PHP rend, et le test Rust assert le « non porté » qui
- * nomme la fiche : le `steal` rencontrant le remplacement d'Alt Cunningham, nouveau ou en attente (3.26).
- * **Depuis la fiche 3.25**, le `steal` d'un acteur que « steals 1 fewer Gig » réduit (lecture `StealsFewer`)
- * et le `swap` entendu par meredith-stout (lecture de power persistante) sont SERVUS et comparés à l'octet.
+ * nomme la fiche : aucun cas ne rend « non porté » depuis les fiches 3.25 et 3.26 — le `steal` d'un acteur
+ * que « steals 1 fewer Gig » réduit (lecture `StealsFewer`, servie depuis la 3.25), le `swap` entendu par
+ * meredith-stout (lecture de power persistante, servie depuis la 3.25) et le `steal` rencontrant le
+ * remplacement d'Alt Cunningham, nouveau ou en attente (servi depuis la 3.26), sont tous comparés à l'octet.
  *
  * Les liaisons (`done`, `bound`) et les marques sont écrites à la main, comme les états : une liaison qui
  * nomme un dé que le nœud ne désignerait pas (un `swap` des deux dés du même côté, un `add` liant une
@@ -379,8 +380,8 @@ $advance('gig-sell-empty', $resolving($sellEmpty, $effect(1, $bootleg), 'effects
 /*
  * `pay` PAYÉ — « You may pay 2 €$. If you do, … » (el-sombrero L0, effects.0, le « may » appliqué) :
  * deux Eddies prêtes paient, chacune dépensée, le corps sert `paid`, `spent` et `pending` (nul : une
- * Eddie n'entend pas). Zéro occurrence au harnais — les 7 y sont refusées en amont par la garde de genre
- * des remplacements (3.26), ce vecteur prouve le verbe entier.
+ * Eddie n'entend pas). Zéro occurrence au harnais sous cette forme — les 7 y sont servies depuis la 3.26
+ * (la garde de genre levée) et comparées à l'octet ; ce vecteur prouve le verbe entier.
  */
 $sombrero = $source('s0-u6', 'el-sombrero-n-la-venganza-lenta');
 $paid = $blank($main);
@@ -546,15 +547,16 @@ $advance('gig-swap-heard', $resolving($swapHeard, $effect(1, $maxtac), 'effects.
 ]));
 
 /*
- * CAS NON SERVES — ce que le PHP rend est épinglé, le test Rust assert le « non porté » qui nomme la fiche.
+ * Remplacements d'un `steal` — servis depuis la fiche 3.26 et comparés à l'octet (aucun cas ne rend
+ * « non porté » depuis les fiches 3.25 et 3.26).
  */
 
 /*
  * `steal` rencontrant le remplacement d'Alt Cunningham, NOUVEAU — « When a rival Unit would steal a Gig »
  * (alt-cunningham-mother-of-daemons L1, replacement) en jeu face visible chez le rival, et le `steal` de
  * gorilla-arms équipé à wraith (Unit du siège 0, rivale d'Alt) : `Replacements::met()` rencontre, le PHP
- * ouvre le pas `open_replacement` ; ce port refuse en nommant la fiche 3.26. Zéro occurrence au harnais
- * sur ce chemin.
+ * ouvre le pas `open_replacement`, servi depuis la fiche 3.26 et comparé à l'octet. Zéro occurrence au
+ * harnais sur ce chemin.
  */
 $altMet = $blank($main);
 $altMet['seats'][0]['zones']['field'] = [
@@ -563,18 +565,18 @@ $altMet['seats'][0]['zones']['field'] = [
 ];
 $altMet['seats'][1]['zones']['field'] = [$instance('s1-m90', 'alt-cunningham-mother-of-daemons', 1)];
 $altMet['seats'][1]['zones']['gig'] = [$die(1, 'd6', 4)];
-$advance('gig-steal-replacement-met', $resolving($altMet, $effect(1, $gorillaHeld, 1), 'effects.0', [
+$advance('gig-steal-replacement-met-open', $resolving($altMet, $effect(1, $gorillaHeld, 1), 'effects.0', [
     $binding('effects.0.target', [], [$identity(1, 'd6')]),
 ]));
 
 // Le même `steal` rencontrant une marque EN ATTENTE (`applied: null`) qui nomme le dé : `Replacements::pass()`
-// l'ouvre (`open()`), le PHP sert le pas `open_replacement` ; ce port refuse en nommant la fiche 3.26.
+// l'ouvre (`open()`), le PHP sert le pas `open_replacement`, servi depuis la fiche 3.26 et comparé à l'octet.
 $altWaiting = $altMet;
 $altWaiting['effects']['replaced'] = [[
     'card' => 's1-m90', 'line' => 1, 'verb' => 'steal', 'cards' => [],
     'dice' => [$identity(1, 'd6')], 'applied' => null,
 ]];
-$advance('gig-steal-replacement-waiting', $resolving($altWaiting, $effect(1, $gorillaHeld, 1), 'effects.0', [
+$advance('gig-steal-replacement-waiting-open', $resolving($altWaiting, $effect(1, $gorillaHeld, 1), 'effects.0', [
     $binding('effects.0.target', [], [$identity(1, 'd6')]),
 ]));
 

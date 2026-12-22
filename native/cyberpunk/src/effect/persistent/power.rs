@@ -104,9 +104,9 @@ fn applies(state: &GameState, book: &CardBook, active: &Active, card_id: &str) -
     if active.effect.duration == Some(Duration::DuringYourTurn) && state.active_seat != Some(active.controller) {
         return Ok(false);
     }
-    // `Attack::fought($state, $cardId)` (ADR 0880 : un perdant en attente garde son combat) — la branche des
-    // marques est la fiche 3.26, et ne se lit que si le `while` s'en sert.
-    let attack = fought(state, card_id, active.effect.during.is_some())?;
+    // `Attack::fought($state, $cardId)` (ADR 0880 : un perdant en attente garde son combat) — lu par le port
+    // unique [`fought`], branche des marques comprise depuis la fiche 3.26.
+    let attack = fought(state, card_id);
     match active.effect.during {
         None => Ok(true),
         Some(While::WhileAttacking) => Ok(attack.as_ref().is_some_and(|attack| attack.attacker == card_id)),
@@ -127,26 +127,9 @@ fn applies(state: &GameState, book: &CardBook, active: &Active, card_id: &str) -
 }
 
 /// `Attack::fought()` : l'attaque en cours, sinon le combat retenu sur la marque de défaite de la carte
-/// (1.15, ADR 0880). La branche des marques est la fiche 3.26 : tant qu'elle n'est pas portée, la lire rend
-/// « non porté » en la nommant — mais seulement quand un `while` s'en sert, sans quoi la lecture ne change
-/// rien (le PHP lit l'attaque dans tous les cas, le `match` sur `null` ne s'en sert pas).
-pub fn fought(state: &GameState, card_id: &str, while_matters: bool) -> Result<Option<Attack>, NotPorted> {
-    if let Some(attack) = &state.attack {
-        return Ok(Some(attack.clone()));
-    }
-    if while_matters
-        && state
-            .effects
-            .replaced
-            .iter()
-            .any(|mark| mark.fight.is_some() && mark.cards.iter().any(|id| id == card_id))
-    {
-        return Err(NotPorted::new(format!(
-            "le combat retenu sur la marque de défaite de `{card_id}` (`Attack::fought()`, fiche 3.26)"
-        )));
-    }
-
-    Ok(None)
+/// (1.15, ADR 0880). La branche des marques est lue depuis la fiche 3.26 — un seul port, [`crate::state::Attack::fought`].
+pub fn fought(state: &GameState, card_id: &str) -> Option<Attack> {
+    crate::state::Attack::fought(state, card_id)
 }
 
 /// `PersistentPower::legend()` : le type IMPRIMÉ de la carte, pas `isUnitIn`.

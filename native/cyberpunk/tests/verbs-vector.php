@@ -26,12 +26,12 @@
  * tenu ou non.
  *
  * Les cas que ce port ne sert pas épinglent ce que le PHP rend, et le test Rust assert le « non porté » qui
- * nomme la fiche : le `ready` sous une interdiction lue par une classe (3.27), la défaite rencontrant le
- * remplacement du DEADMAN TRANSMITTER (3.26). La marque « your first … each turn » à écrire et la dépense des
- * effets « your next Program », autrefois refusés en nommant la fiche 3.25, y sont SERVUS depuis elle
- * (`Gestures::played()` puis `Gestures::next()`) et comparés à l'octet. Le texte
- * d'un Program joué, rattaché à la 3.21 (proposition de la review 3.22), y est servi depuis la 3.21 et comparé
- * à l'octet.
+ * nomme la fiche : le `ready` sous une interdiction lue par une classe (3.27). La défaite rencontrant le
+ * remplacement du DEADMAN TRANSMITTER, autrefois refusée en nommant la fiche 3.26, y est SERVIE depuis elle et
+ * comparée à l'octet. La marque « your first … each turn » à écrire et la dépense des effets « your next
+ * Program », autrefois refusés en nommant la fiche 3.25, y sont SERVIS depuis elle (`Gestures::played()` puis
+ * `Gestures::next()`) et comparés à l'octet. Le texte d'un Program joué, rattaché à la 3.21 (proposition de la
+ * review 3.22), y est servi depuis la 3.21 et comparé à l'octet.
  *
  * Les liaisons (`done`) sont écrites à la main, comme les états : une liaison qui nomme une carte que le nœud ne
  * désignerait pas (le `play` payé d'une Unit sur un nœud « a Program », la défaite de « all other Units » liant
@@ -327,7 +327,8 @@ $advance('verb-defeat-already-gone', $resolving($gone, $effect(1, $adam), 'effec
  * `defeat` rencontrant le remplacement du DEADMAN TRANSMITTER — « Defeat a rival Unit with cost 2 or less »
  * (caliber-totentanz-s-top-dog L0, effects.0) : le Gear équipé à la cible imprime « If this Unit would be
  * defeated, defeat its DEADMAN TRANSMITTER instead » — le remplacement se rencontre (`Replacements::met()`),
- * le PHP ouvre le pas `open_replacement`, ce que ce port ne sert pas (fiche 3.26). Zéro occurrence au harnais.
+ * le PHP ouvre le pas `open_replacement`, servi depuis la fiche 3.26 et comparé à l'octet. Zéro occurrence au
+ * harnais.
  */
 $caliber = $source('s0-m90', 'caliber-totentanz-s-top-dog');
 $deadman = $blank($main);
@@ -336,7 +337,7 @@ $deadman['seats'][1]['zones']['field'] = [
     $instance('s1-u1', 'corpo-security', 1),
     $instance('s1-g1', 'deadman-transmitter', 1, 'ready', true, 's1-u1'),
 ];
-$advance('verb-defeat-deadman-guard', $resolving($deadman, $effect(1, $caliber), 'effects.0', [
+$advance('verb-defeat-deadman-open', $resolving($deadman, $effect(1, $caliber), 'effects.0', [
     $binding('effects.0.target', ['s1-u1']),
 ]));
 
