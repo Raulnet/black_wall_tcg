@@ -67,14 +67,16 @@ fn les_pas_du_socle_sont_ceux_du_php() {
             Err(other) => panic!("{name} : {other}"),
         }
     }
-    // Vingt-deux cas écrits à la main, tous servis comparés à l'octet — dont `open-effect-head-condition`,
+    // Vingt-quatre cas écrits à la main, tous servis comparés à l'octet — dont `open-effect-head-condition`,
     // la condition de tête lue depuis la 3.19, `ask-choice-targets`, les pas des choix servis depuis la
     // 3.20, `advance-ask-choice-card-type` (le « choose a card type » que le harnais ne rencontre jamais) et
     // `advance-ask-choice-each-player-no-candidate` (l'offre nulle d'un siège d'un « each player », zéro
-    // occurrence au harnais — les deux aveux nommés que ces cas couvrent) —, et depuis la 3.21 `verb-draw`
-    // et `passed-instead-condition`, que le socle épinglait « non porté 3.21 ».
-    assert_eq!((served, not_served), (22, 0));
-    assert_eq!(cases.len(), 22);
+    // occurrence au harnais — les deux aveux nommés que ces cas couvrent) —, depuis la 3.21 `verb-draw`
+    // et `passed-instead-condition`, que le socle épinglait « non porté 3.21 », et depuis le rebase de la
+    // 3.27 (B2) `advance-delayed-bounded` (reboot-optics, la forme bornée ADR 0702) et
+    // `advance-delayed-created` (safety-override, la création simple d'un DelayedTrigger).
+    assert_eq!((served, not_served), (24, 0));
+    assert_eq!(cases.len(), 24);
 }
 
 #[test]

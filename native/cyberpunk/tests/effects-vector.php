@@ -18,7 +18,10 @@
  * test Rust assert le « non porté » qui nomme la fiche (3.20 — dont l'instruction suivie d'un « instead » dont
  * la condition `control` se lit depuis la 3.19 mais se compte en 3.20). Depuis la 3.21, `verb-draw` et
  * `passed-instead-condition` y sont servis et comparés à l'octet. Les treize genres d'effet sauté
- * et `Reached::closed()` y sont aussi.
+ * et `Reached::closed()` y sont aussi. Depuis le rebase de la 3.27 (B2), le nœud `delayed` y est servi :
+ * `advance-delayed-bounded` (reboot-optics, la forme bornée ADR 0702 — le harnais ne l'atteint que par les
+ * parties ideal_blue_mono) et `advance-delayed-created` (safety-override, la création simple d'un
+ * DelayedTrigger), chacun rendu par le PHP et discriminant par casse.
  * Aucun fichier de `Game/` n'est modifié.
  */
 
@@ -421,6 +424,36 @@ $advance('advance-choice-both', $resolving($withMinD4, $effect(1, $pyramid), 'ef
 $advance('advance-choice-taken', $resolving($main, $effect(1, $pyramid), 'effects.0', [
     ['at' => 'effects.0', 'cards' => [], 'dice' => [], 'seats' => [], 'amount' => null, 'option' => 1],
 ]));
+
+// Le nœud `delayed` (rebase 3.27, B2) — le harnais le rencontre (16 occurrences devenues comparées) mais la
+// forme BORNÉE n'y est atteinte que par les parties ideal_blue_mono : ces deux cas écrits à la main la
+// prouvent, rendus par le PHP. `advance-delayed-bounded` : reboot-optics en résolution à effects.0, l'acteur
+// attendu (« a rival Unit », chosenAt resolution) DÉJÀ LIÉ — la forme bornée (bounding(), ADR 0702 : tous
+// les effets sont une interdiction) résout le defeat/cannot par RestrictionHandler::resolve() à
+// effects.0.effects.0 et montre `restricted` (durée next_time_this_turn, forme `spares` : acteur `it`
+// repris à l'attendu, cible `opposing`). `advance-delayed-created` : safety-override en résolution à
+// effects.0, acteur attendu lié — la création simple (l'effet defeat sans modalité n'est pas une
+// restriction) pousse un DelayedTrigger dans effects.delayed (timing next_time_this_turn, liaisons de
+// l'effet) et montre `created`.
+$rebootBound = $main;
+$rebootBound['seats'][1]['zones']['field'] = [
+    ['id' => 's1-u1', 'card' => 'psycho-squad', 'owner' => 1, 'faceUp' => true, 'state' => 'spent', 'lag' => false, 'equippedTo' => null],
+];
+$rebootEffect = $effect(1, $held('s0-m96', 'reboot-optics'));
+$rebootEffect['bound'] = [
+    ['at' => 'effects.0.trigger.event.actor', 'cards' => ['s1-u1'], 'dice' => [], 'seats' => [], 'amount' => null, 'option' => null],
+];
+$advance('advance-delayed-bounded', $resolving($rebootBound, $rebootEffect, 'effects.0'));
+
+$safetyBound = $main;
+$safetyBound['seats'][0]['zones']['field'] = [
+    ['id' => 's0-u1', 'card' => 'psycho-squad', 'owner' => 0, 'faceUp' => true, 'state' => 'spent', 'lag' => false, 'equippedTo' => null],
+];
+$safetyEffect = $effect(1, $held('s0-m97', 'safety-override'));
+$safetyEffect['bound'] = [
+    ['at' => 'effects.0.trigger.event.actor', 'cards' => ['s0-u1'], 'dice' => [], 'seats' => [], 'amount' => null, 'option' => null],
+];
+$advance('advance-delayed-created', $resolving($safetyBound, $safetyEffect, 'effects.0'));
 
 // Les treize genres d'effet sauté, et ce que `Reached::closed()` ferme.
 foreach (SkippedGenre::cases() as $genre) {
