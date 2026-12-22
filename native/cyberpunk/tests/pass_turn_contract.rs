@@ -185,8 +185,14 @@ fn une_unit_obligee_d_attaquer_est_jugee_par_ses_attaques() {
         result(answer(&must_attack(2, json!(["s0-m01"])), 0, "pass_turn"))["state"]["payload"]["phase"],
         "end"
     );
-    // Sans carte nommée, sa classe se lit des caractéristiques : fiche 3.27.
-    assert!(not_migrated(&answer(&must_attack(2, json!([])), 0, "pass_turn")));
+    // Sans carte nommée, sa classe est lue des caractéristiques depuis la fiche 3.27 : elle oblige chaque Unit
+    // rivale du contrôleur — ici `s0-m01`, posée sans `state`, dont aucune attaque n'est acceptée (9.3.1), le
+    // tour passe. Le refus de 2.1 sur une classe qui oblige une Unit qui PEUT attaquer est prouvé à l'octet par
+    // le vecteur PHP (`tests/attack.rs`, cas `obliged-class` et `obliged-class-friendly`).
+    assert_eq!(
+        result(answer(&must_attack(2, json!([])), 0, "pass_turn"))["state"]["payload"]["phase"],
+        "end"
+    );
 
     // `next_turn` né ce tour-ci : pas encore en vigueur (`started()`), le tour passe.
     let unstarted = must_attack(3, json!(["s0-m01"]));

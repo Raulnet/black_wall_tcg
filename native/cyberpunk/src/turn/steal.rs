@@ -3,18 +3,13 @@
 //! ne compte pas : les restrictions limitent le nombre à choisir, pas les candidats de l'offre.
 //!
 //! Le chemin servi reproduit l'état, `revealed` et la demande suivante à l'octet. Ce que les fiches ultérieures portent
-//! reste nommé : formes de restrictions non lues (3.27) — les lecteurs persistants de power et `StealsFewer` sont lus
+//! reste nommé : restrictions portées par une ligne persistante (3.27) — celles d'un effet à durée sont lues
+//! depuis la fiche 3.27 ([`super::restrictions`]) ; les lecteurs persistants de power et `StealsFewer` sont lus
 //! depuis la fiche 3.25, les déclencheurs et marques d'événements servis depuis la fiche 3.29, les remplacements
 //! (nouveaux, en attente ou déjà décidés) depuis la fiche 3.26 : `false` laisse le dé partir, `true` l'écrit dans
 //! `revealed.prevented` et le laisse à sa place, nouveau ou en attente il ouvre le pas `open_replacement`.
 
-use std::collections::{BTreeMap, BTreeSet};
-use std::sync::LazyLock;
-
-use serde_json::Value;
-
 use crate::cards::CardBook;
-use crate::cards::TRACKED;
 use crate::cards::ast::Verb;
 use crate::effect::event::occurrence::{EventDie, Occurrence};
 use crate::effect::event::seen::Seen;
@@ -27,14 +22,6 @@ use crate::turn::skipped::SkippedEffect;
 use super::play_rules::book;
 use super::triggering::Triggering;
 use super::{TurnStep, active, index, not_ported, overtime, power};
-
-/// Les lignes du corpus qui parlent de `steal`, et les familles reconnues sans exécuter les effets.
-struct Printed {
-    lines: BTreeMap<String, Vec<Value>>,
-    persistent_restrictions: BTreeSet<String>,
-}
-
-static PRINTED: LazyLock<Printed> = LazyLock::new(|| printed(TRACKED));
 
 /// Le compte lu par `AttackReading::toSteal()` et la power montrée par `open_steal_step`.
 #[derive(Debug, Clone, Copy)]
@@ -116,7 +103,7 @@ fn reading(state: &GameState, attack: &Attack) -> Result<Reading, NotPorted> {
     // Les lecteurs persistants de power sont lus par `power::of` depuis la fiche 3.25.
     let power = power::of(state, &attack.attacker)?;
     let steals = steals(power);
-    let stealable = stealable(state, attack)?;
+    let stealable = stealable(state, attack, power)?;
     let fewer = steals_fewer(state, &attack.attacker)?;
     let to_choose = (steals - fewer).max(0).min(stealable as i64);
 
@@ -295,49 +282,22 @@ fn protected(state: &GameState, attack: &Attack, book: &CardBook) -> Result<Prot
     })
 }
 
-/// `AttackReading::stealable()` : le compte que `Restrictions::barsSteal()` laisserait. Le lecteur des restrictions est
-/// la fiche 3.27 : une ligne persistante ou un effet à durée `steal` / `cannot` qui pourrait couvrir l'attaquant rend
-/// « non porté », au lieu d'approximer sa classe ou son filtre de valeur.
-fn stealable(state: &GameState, attack: &Attack) -> Result<usize, NotPorted> {
-    for one in &state.seats {
-        for card in one.zones.field.iter().chain(&one.zones.legends) {
-            if PRINTED.persistent_restrictions.contains(&card.card) {
-                return Err(NotPorted::new(format!(
-                    "la ligne persistante de `{}` qui restreint un vol (`Restrictions::barsSteal()`, fiche 3.27)",
-                    card.card
-                )));
-            }
-        }
-    }
-    for lasting in &state.effects.lasting {
-        if lasting.amount.is_some()
-            || lasting.at.starts_with("keywords.")
-            || (!lasting.cards.is_empty() && !lasting.cards.contains(&attack.attacker))
-        {
-            continue;
-        }
-        let Some(lines) = PRINTED.lines.get(&lasting.source.card) else {
-            continue;
-        };
-        let Some(line) = lines
-            .iter()
-            .find(|line| line["index"] == lasting.line && !line["ability"].is_null())
-        else {
-            continue;
-        };
-        let Some(node) = instruction_at(line, &lasting.at) else {
-            continue;
-        };
-        let started = lasting.duration != crate::state::EffectDuration::NextTurn || state.turn > lasting.turn;
-        if started && node["verb"] == "steal" && node["modality"] == "cannot" {
-            return Err(NotPorted::new(format!(
-                "la restriction de vol portée par `{}` (`Restrictions::barsSteal()` et `StealFilter`, fiche 3.27)",
-                lasting.source.card
-            )));
+/// `AttackReading::stealable()` (E8/2.23.2, 11.5.1.3) : les Gigs de la Gig area défensive que l'attaquant peut
+/// voler — tous, sauf ceux qu'une interdiction de vol en vigueur lui barre (`Restrictions::barsSteal()` et
+/// `StealFilter`, lus par le lecteur des restrictions [`super::restrictions`], fiche 3.27 ; sa ligne
+/// persistante reste « non portée », fiche 3.27). Une attaque sur la Gig area est toujours déclarée (FAQ A60) :
+/// elle vole moins, ou rien. Le compte seulement est lu ici, comme `toSteal()` ne le compte.
+fn stealable(state: &GameState, attack: &Attack, power: i64) -> Result<usize, NotPorted> {
+    let active = active(state);
+    let defending = &state.seats[index(1 - active)].zones.gig;
+    let mut count = 0;
+    for die in defending {
+        if super::restrictions::bars_steal(state, &attack.attacker, active, power, die)?.is_none() {
+            count += 1;
         }
     }
 
-    Ok(state.seats[index(1 - active(state))].zones.gig.len())
+    Ok(count)
 }
 
 /// `StealsFewer::of()` (fiche 3.25) : combien de Gigs l'attaquant vole en moins maintenant — porté par
@@ -345,25 +305,6 @@ fn stealable(state: &GameState, attack: &Attack) -> Result<usize, NotPorted> {
 pub(crate) fn steals_fewer(state: &GameState, attacker: &str) -> Result<i64, NotPorted> {
     let book = super::play_rules::book()?;
     crate::effect::persistent::steals_fewer(state, book, attacker)
-}
-
-/// `Paths::node()` pour les listes d'instructions : `effects.N`, une option ou un nœud imbriqué. `None` après la
-/// dernière instruction, comme le PHP ; les segments sont lus dans le CardAst brut de la ligne.
-fn instruction_at<'a>(line: &'a Value, at: &str) -> Option<&'a Value> {
-    let segments: Vec<&str> = at.split('.').collect();
-    if segments.len() < 2 || segments[segments.len() - 2] != "effects" {
-        return None;
-    }
-    let index = segments[segments.len() - 1].parse::<usize>().ok()?;
-    let mut current = &line["ability"];
-    for segment in &segments[..segments.len() - 2] {
-        current = if let Ok(index) = segment.parse::<usize>() {
-            current.get(index)?
-        } else {
-            current.get(*segment)?
-        };
-    }
-    current.get("effects")?.get(index)
 }
 
 /// `Steal::heard()` (E8/2.18, 11.5.1.7, 9.20.2) : les Gigs déplacés, le vol ENTENDU — l'attaquant acteur, chaque dé
@@ -447,107 +388,5 @@ pub(crate) fn shape_str(shape: DieShape) -> &'static str {
         DieShape::D10 => "d10",
         DieShape::D12 => "d12",
         DieShape::D20 => "d20",
-    }
-}
-
-/// Un verbe parmi ceux que porte un événement ou une instruction, quelque part dans la valeur.
-fn mentions(value: &Value, verbs: &[&str]) -> bool {
-    match value {
-        Value::Object(map) => {
-            map.get("verb")
-                .and_then(Value::as_str)
-                .is_some_and(|verb| verbs.contains(&verb))
-                || map
-                    .get("verbs")
-                    .and_then(Value::as_array)
-                    .into_iter()
-                    .flatten()
-                    .filter_map(Value::as_str)
-                    .any(|verb| verbs.contains(&verb))
-                || map.values().any(|inner| mentions(inner, verbs))
-        }
-        Value::Array(list) => list.iter().any(|inner| mentions(inner, verbs)),
-        _ => false,
-    }
-}
-
-/// Une instruction `verb` / `modality` quelque part dans la valeur.
-fn mentions_instruction(value: &Value, verb: &str, modality: &str) -> bool {
-    match value {
-        Value::Object(map) => {
-            (map.get("verb") == Some(&Value::from(verb)) && map.get("modality") == Some(&Value::from(modality)))
-                || map.values().any(|inner| mentions_instruction(inner, verb, modality))
-        }
-        Value::Array(list) => list.iter().any(|inner| mentions_instruction(inner, verb, modality)),
-        _ => false,
-    }
-}
-
-/// Relève l'export suivi une fois, comme les lecteurs statiques des fiches précédentes.
-fn printed(json: &str) -> Printed {
-    let mut found = Printed {
-        lines: BTreeMap::new(),
-        persistent_restrictions: BTreeSet::new(),
-    };
-    let document: Value = serde_json::from_str(json).unwrap_or(Value::Null);
-    for card in document["cards"].as_array().into_iter().flatten() {
-        let (Some(slug), Some(lines)) = (card["printed"]["slug"].as_str(), card["ast"]["lines"].as_array()) else {
-            continue;
-        };
-        let relevant: Vec<Value> = lines
-            .iter()
-            .filter(|line| mentions(line, &["steal"]))
-            .cloned()
-            .collect();
-        if relevant.is_empty() {
-            continue;
-        }
-        if relevant
-            .iter()
-            .any(|line| line["genre"] == "persistent" && mentions_instruction(line, "steal", "cannot"))
-        {
-            found.persistent_restrictions.insert(slug.to_owned());
-        }
-        found.lines.insert(slug.to_owned(), lines.clone());
-    }
-
-    found
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{PRINTED, instruction_at};
-    use serde_json::json;
-
-    #[test]
-    fn le_corpus_du_vol_est_releve_sans_ligne_persistante_de_restriction() {
-        assert!(PRINTED.persistent_restrictions.is_empty());
-        for slug in [
-            "6th-street-recruits",
-            "chrome-fang",
-            "delamain-cab",
-            "evelyn-parker-beautiful-enigma",
-            "gorilla-arms",
-            "maelstrom-goons",
-            "rogue-amendiares-preem-solo",
-            "rogue-amendiares-queen-of-the-afterlife",
-            "take-control",
-            "v-roamer-of-the-badlands",
-            "westbrook-netrunner",
-            "wraith-marauders",
-        ] {
-            assert!(PRINTED.lines.contains_key(slug), "{slug}");
-        }
-    }
-
-    #[test]
-    fn les_places_imbriquees_se_lisent_dans_le_cardast() {
-        let line = json!({"ability": {"effects": [{"options": [{"effects": [{"verb": "steal"}]}]}]}});
-        assert_eq!(
-            instruction_at(&line, "effects.0.options.0.effects.0").unwrap()["verb"],
-            "steal"
-        );
-        assert!(instruction_at(&line, "effects.0.options.0.effects.1").is_none());
-        assert!(instruction_at(&line, "keywords.0").is_none());
     }
 }

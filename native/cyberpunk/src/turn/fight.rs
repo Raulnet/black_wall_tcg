@@ -17,12 +17,15 @@
 //!
 //! | Garde | Ce que le PHP lirait | Fiche |
 //! |---|---|---|
-//! | une interdiction de défaite (ligne persistante, effet à durée de source relevée) | `Restrictions::forbids('defeat', …)` dans `AttackReading::defeatedInFight()` | 3.27 |
+//! | une interdiction de défaite portée par une ligne persistante en jeu | `Restrictions::forbids('defeat', …)` dans `AttackReading::defeatedInFight()` | 3.27 |
 //!
 //! Les remplacements sont servis depuis la fiche 3.26 : des marques `effects.replaced` (`Fight::waiting()` puis
 //! `resumed()` / `remainder()` : un remplacement décidé) et un remplacement rencontrant une défaite
 //! (deadman-transmitter, jackie-welles-mama-s-favorite — `Replacements::pass()` / `met()`). Les lecteurs
 //! persistants en jeu (combat gagné, power) sont lus depuis la fiche 3.25.
+//!
+//! L'interdiction de défaite portée par un EFFET À DURÉE est lue depuis la fiche 3.27
+//! ([`defeated_in_fight`], [`super::restrictions`]) : le perdant qu'elle couvre reste au terrain.
 //!
 //! Ce que le corpus ne produit pas (powers égales à zéro, une Legend vaincue, des Gears qui suivent, un modificateur
 //! `while_fighting`) est produit par le vecteur déclaré (`tests/turn/fight-vector.php`).
@@ -40,7 +43,6 @@ use crate::referee::{
 use crate::state::{CardInstance, FoughtFight, GameState, PendingRequest, ReplacedVerb, RequestKind};
 use crate::turn::skipped::{SkippedEffect, SkippedGenre};
 
-use super::heard::DEFEAT_CANNOT;
 use super::play_rules::book;
 use super::triggering::Triggering;
 use super::{TurnStep, active, index, not_ported};
@@ -66,8 +68,8 @@ pub(crate) fn step(state: &GameState) -> Result<StepTaken, Unserved> {
     if !waiting.is_empty() {
         return resumed(state, &waiting);
     }
-    // `Restrictions::forbids('defeat', …)` dans `AttackReading::defeatedInFight()`.
-    defeat_restrictions(state)?;
+    // `Restrictions::forbids('defeat', …)` dans `AttackReading::defeatedInFight()` : lu au moment de chaque
+    // défaite, par [`defeated_in_fight`] (fiche 3.27) — avant les remplacements rencontrés (3.26), ordre du PHP.
 
     let book = book()?;
     let triggering = Triggering::new(book);
@@ -132,9 +134,12 @@ pub(crate) fn step(state: &GameState) -> Result<StepTaken, Unserved> {
         pending += heard.count;
         skipped.extend(heard.skipped);
         if lost {
-            // 11.4.2.3.2 : un perdant n'est vaincu que si l'Unit adverse a une power strictement positive ; sans
-            // interdiction lue (garde ci-dessus), `defeatedInFight()` ne refuse rien.
-            losers.push((*side_seat, id.clone(), *opposing_power > 0));
+            // 11.4.2.3.2 : un perdant n'est vaincu que si l'Unit adverse a une power strictement positive ;
+            // `AttackReading::defeatedInFight()` demande ensuite à `Restrictions` si une interdiction de défaite
+            // en vigueur le couvre (« can't be defeated », passive) ou couvre l'adversaire (« doesn't defeat »,
+            // ADR 0702) — lue par le lecteur des restrictions (fiche 3.27), sa ligne persistante gardée 3.27.
+            let defeats = *opposing_power > 0 && defeated_in_fight(&compared, id, *side_seat, opposing_id)?;
+            losers.push((*side_seat, id.clone(), defeats));
         }
     }
 
@@ -411,30 +416,14 @@ fn ended(state: GameState, seat: i64) -> GameState {
     state
 }
 
-/// `Restrictions::forbids('defeat', …)` (fiche 3.27) : une ligne persistante relevée en jeu, ou un effet à durée
-/// d'une source relevée — les formes du corpus (une option, un nœud borné `effects.N.effects.M`) ne sont pas de la
-/// forme `effects.N` que [`super::restrictions`] sait lire.
-fn defeat_restrictions(state: &GameState) -> Result<(), NotPorted> {
-    for seat in &state.seats {
-        for area in [&seat.zones.field, &seat.zones.legends] {
-            for card in area.iter().filter(|card| card.face_up) {
-                if DEFEAT_CANNOT.persistent.contains(&card.card) {
-                    return Err(NotPorted::new(format!(
-                        "la ligne persistante de `{}` qui interdit une défaite (`Restrictions::forbids('defeat', …)`, fiche 3.27)",
-                        card.card
-                    )));
-                }
-            }
-        }
-    }
-    for lasting in &state.effects.lasting {
-        if DEFEAT_CANNOT.sources.contains(&lasting.source.card) {
-            return Err(NotPorted::new(format!(
-                "l'interdiction de défaite portée par l'effet à durée de `{}` à `{}` (`Restrictions::forbids('defeat', …)`, fiche 3.27)",
-                lasting.source.card, lasting.at
-            )));
-        }
-    }
-
-    Ok(())
+/// `AttackReading::defeatedInFight()` (E8/2.23.2, 11.4.2.3.3, 11.4.2.3.4) : le perdant `id` de `seat` est-il
+/// vaincu par l'Unit adverse `by` — pas quand un effet dit qu'il « can't be defeated in a fight » (passive,
+/// `forbids('defeat', $id, $seat, true)`) ni quand l'adverse « doesn't defeat » (`forbids('defeat', $by,
+/// 1 - $seat, false)`, ADR 0702). Lu par [`super::restrictions`] (fiche 3.27) ; une ligne persistante
+/// d'interdiction de défaite en jeu reste « non portée » (fiche 3.27).
+fn defeated_in_fight(state: &GameState, id: &str, seat: i64, by: &str) -> Result<bool, NotPorted> {
+    Ok(
+        super::restrictions::forbids(state, "defeat", id, seat, Some(true))?.is_none()
+            && super::restrictions::forbids(state, "defeat", by, 1 - seat, Some(false))?.is_none(),
+    )
 }

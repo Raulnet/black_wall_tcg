@@ -9,13 +9,12 @@
 //! | `start` | `Turn\StartPhaseSteps` : la Start Phase (8.6) | 3.3 : tout sauf `start_of_turn_effects` (3.29) |
 //! | `end` | `Turn\EndOfTurnSteps` : `pass()` (8.9) et la fin du tour (8.16 → 8.18) | 3.3 : `begin_overtime`, `begin_turn` ; 3.5 : `pass()`, `lose_lag`, `reset_turn_actions` ; 3.29 : les deux autres |
 //! | `pass_rules` | `Request\Turn\PassRules`, et `Offer::judge()` de la demande `main_phase` pour `pass_turn` | 3.5 ; les autres réponses : 3.6 et suivantes |
-//! | `restrictions` | `Effect\Restriction\Restrictions::forbids('ready', …)`, `obliged()` | 3.3, 3.5 : un effet à durée qui nomme ses cartes ; 3.27 : le reste |
+//! | `restrictions` | `Effect\Restriction\Restrictions` : `inForce`, `covers`, `forbids`, `barsSteal`, `obliged` — la moitié effet à durée ; la ligne persistante reste 3.27 | 3.3, 3.5 : un effet à durée qui nomme ses cartes ; 3.27 : le lecteur entier (effets à durée) |
 //! | `attack_reading` | `Turn\AttackReading::left()` : l'attaque finie dès qu'une de ses cartes quitte le terrain (9.13) | 3.3 |
 //! | `roll_in_rules` | `Request\Turn\RollInRules` et l'offre de `roll_in` (`TurnOffer`) : `roll_gig`, ses refus | 3.4 |
 //! | `roll_in` | `Turn\RollIn::consequence()` : le Gig choisi roulé et posé (8.6.5) | 3.4 |
 //! | `sell_rules` | `Request\Turn\SellRules` : `sell_for_turn`, ses quatre refus, jugé sans l'offre entière | 3.6 |
 //! | `sell` | `Turn\SellForTurn::consequence()` : la carte vendue, de la main à l'Eddies area (8.11, 11.12) | 3.6 |
-//! | `heard` | si une carte entendrait le jet (`Triggering::heard()`, `roll_in`, `roll`), reconnu sans rien exécuter | 3.4 ; 3.7 : `play`, `spend` (3.10 le lit pour un appel) ; 3.29 : l'exécution |
 //! | `play_rules` | `Request\Turn\PlayRules::refusal()` pour une carte de la main, et le coût (`ProgramCost::of()`) quand rien ne le change | 3.7 : `play_unit` ; 3.8, 3.9 : Gear, Program |
 //! | `play` | `Turn\PlayACard::fromHand()`, `enter()` : la carte payée, révélée, posée par son type | 3.7 : une Unit ; 3.8 : un Gear ; 3.9 : un Program |
 //! | `gear` | `PlayRules::holders()`, `holder()`, `PlayACard::equip()` : le porteur d'un Gear, son équipement | 3.8 |
@@ -25,7 +24,7 @@
 //! | `play_rules` (aussi) | `Request\Turn\PlayRules::legend()` : `play_legend`, ses refus, jugé sans l'offre entière | 3.11 |
 //! | `go_solo_rules` | `Request\Turn\GoSoloRules::refusal()` : `go_solo`, ses refus, jugé sans l'offre entière ; le coût (`Persistents::useCost()`) quand rien ne le change | 3.11 |
 //! | `legend` | `Turn\PlayACard::legend()` puis `soloed()` : le coût payé, la Legend et ses Gears au field, Lag (prête pour un {Go Solo}), l'effet à durée « It can attack this turn » | 3.11 |
-//! | `attack_rules` | `Request\Turn\AttackRules` : `attack`, ses refus, jugé sans l'offre entière ; les permissions d'`AttackPermits` reconnues sans être lues | 3.12 ; 3.27 : les permissions |
+//! | `attack_rules` | `Request\Turn\AttackRules` : `attack`, ses refus, jugé sans l'offre entière ; l'interdiction d'`AttackPermits::forbidding()` lue depuis la 3.27, les permissions (`grants()`) reconnues sans être lues | 3.12 ; 3.27 : l'interdiction ; 3.25 : les permissions |
 //! | `attack` | `Turn\AttackAnswers::declare()` (9.3, 9.4) et `AttackSteps::next()` jusqu'à `open_react_step` (9.6, 9.7) | 3.12 ; 3.13 : `react` ; 3.14 : `fight` ; 3.15 : `open_steal_step`, `steal` |
 //! | `react_rules` | `Request\Turn\BlockRules`, `QuickRules` (ses branches `react_play_program` et `react_activate`), `GestureRules` (`end_react_step`) et le jugement d'une réponse à la demande `react`, sans l'offre entière ; l'offre de `react` | 3.13 ; 3.28 : `react_activate` |
 //! | `activate_rules` | `Request\Turn\ActivateRules` : `activate`, ses refus jugés sans l'offre entière, le coût (`ActivationCost::eddies`) et le contrôle de validité ; la branche `react_activate` de `QuickRules` | 3.28 |
@@ -46,7 +45,7 @@
 //! en attente ou en cours (fiche 3.18), la Main Phase (une attaque, 3.12 → 3.15 ; la demande rouverte après un effet,
 //! 3.18 ; l'offre de la demande et ses autres réponses, 3.6 et suivantes), `end_of_turn_triggers` /
 //! `end_of_turn_effects` et `start_of_turn_effects` (3.29), un `ready` ou une obligation d'attaquer qui se lit
-//! autrement que par un effet à durée qui nomme ses cartes (3.27).
+//! autrement que par un effet à durée (3.27, [`restrictions`](self::restrictions)) — sa ligne persistante restant 3.27.
 //!
 //! **La réponse `sell_for_turn` à la fiche 3.6** : jugée entière, acceptée ou refusée ([`sell_rules`](self::sell_rules)),
 //! et sa conséquence ([`sell`](self::sell)), servies par `Referee::answer()` ; la demande `main_phase` reste ouverte.
@@ -79,7 +78,8 @@
 //! **La réponse `attack` à la fiche 3.12** : jugée par `AttackRules::refusal()` sans l'offre entière
 //! ([`attack_rules`](self::attack_rules)), l'attaquant dépensé et l'attaque déclarée ([`attack`](self::attack)), puis le
 //! pas `open_react_step` servi par `advance` ; son `{ATTACK}`, un `attack` ou une dépense entendus restent « non portés »
-//! (fiche 3.29), une permission d'attaquer aussi (3.27).
+//! (fiche 3.29), une permission d'attaquer aussi (3.27) ; l'interdiction d'attaquer d'un effet à durée est lue
+//! depuis la 3.27 ([`restrictions`](self::restrictions)).
 //!
 //! **La demande `react` à la fiche 3.13** : son offre servie par `Referee::offer()` ([`react_rules::offer`](self::react_rules) —
 //! `react_call_legend`, `block`, `react_play_program`, `end_react_step`, triés par identifiant), et ses réponses jugées
@@ -99,8 +99,9 @@
 //! `Lasting::fought()` ([`crate::effect::lasting`]), l'attaque finie et la demande `main_phase` rouverte, `revealed`
 //! (`powers`, `losers`, `defeated`) à l'octet, les remplacements en attente ou rencontrant une défaite compris
 //! (servis depuis la fiche 3.26). Restent « non portés », chacun nommé par sa garde ([`fight`]) : une interdiction
-//! de défaite (3.27) — les lecteurs persistants (combat gagné, power) sont lus depuis la 3.25, le combat retenu
-//! sur une marque depuis la 3.26, et ce qu'une carte entend est exécuté depuis la 3.29.
+//! de défaite portée par une ligne persistante (3.27) — celle d'un effet à durée est lue depuis la 3.27
+//! ([`restrictions`](self::restrictions)) ; les lecteurs persistants (combat gagné, power) sont lus depuis la 3.25,
+//! le combat retenu sur une marque depuis la 3.26, et ce qu'une carte entend est exécuté depuis la 3.29.
 //!
 //! **Le Steal Step à la fiche 3.15** : `open_steal_step` montre la power, le nombre brut de vols et `toChoose`, puis
 //! ouvre la demande `steal` ; son offre ([`steal_rules`]) contient chaque dé adverse non déjà choisi, trié par
@@ -110,8 +111,9 @@
 //! DÉJÀ décidés, efface leurs marques, déplace les dés ensemble dans l'ordre choisi en gardant propriétaire et valeur,
 //! écrit `revealed.stolen` et, s'il y en a, `revealed.prevented`, puis prononce la victoire d'overtime ou rouvre
 //! `main_phase`, les remplacements nouveaux ou en attente compris (servis depuis la fiche 3.26). Restent
-//! « non portés », chacun nommé : restrictions (3.27) — les lecteurs persistants de power et `StealsFewer` sont
-//! lus depuis la 3.25, les déclencheurs et marques d'événements servis depuis la 3.29.
+//! « non portés », chacun nommé : restrictions portées par une ligne persistante (3.27) — celles d'un effet à
+//! durée sont lues depuis la 3.27 ([`restrictions`](self::restrictions)) ; les lecteurs persistants de power et
+//! `StealsFewer` sont lus depuis la 3.25, les déclencheurs et marques d'événements servis depuis la 3.29.
 //!
 //! **La fin de partie à la fiche 3.16** : les conditions de fin étaient déjà servies — sept Gigs à la Start Phase et
 //! un deck vide à la pioche (3.3, [`start`]), `begin_overtime` et sa victoire instantanée (3.3, [`end`]), la victoire
@@ -132,7 +134,6 @@ mod end;
 mod fight;
 pub(crate) mod gear;
 mod go_solo_rules;
-pub(crate) mod heard;
 mod legend;
 pub(crate) mod overtime;
 mod pass_rules;

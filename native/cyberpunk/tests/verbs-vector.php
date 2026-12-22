@@ -26,12 +26,13 @@
  * tenu ou non.
  *
  * Les cas que ce port ne sert pas épinglent ce que le PHP rend, et le test Rust assert le « non porté » qui
- * nomme la fiche : le `ready` sous une interdiction lue par une classe (3.27). La défaite rencontrant le
- * remplacement du DEADMAN TRANSMITTER, autrefois refusée en nommant la fiche 3.26, y est SERVIE depuis elle et
- * comparée à l'octet. La marque « your first … each turn » à écrire et la dépense des effets « your next
- * Program », autrefois refusés en nommant la fiche 3.25, y sont SERVIS depuis elle (`Gestures::played()` puis
- * `Gestures::next()`) et comparés à l'octet. Le texte d'un Program joué, rattaché à la 3.21 (proposition de la
- * review 3.22), y est servi depuis la 3.21 et comparé à l'octet.
+ * nomme la fiche : le `ready` sous une interdiction portée par une ligne persistante (3.27). La défaite
+ * rencontrant le remplacement du DEADMAN TRANSMITTER, autrefois refusée en nommant la fiche 3.26, y est SERVIE
+ * depuis elle et comparée à l'octet. La marque « your first … each turn » à écrire et la dépense des effets
+ * « your next Program », autrefois refusés en nommant la fiche 3.25, y sont SERVIS depuis elle
+ * (`Gestures::played()` puis `Gestures::next()`) et comparés à l'octet. Le `ready` sous une interdiction lue
+ * par une classe y est servi depuis la 3.27 et comparé à l'octet, comme le texte d'un Program joué, rattaché à
+ * la 3.21 (proposition de la review 3.22).
  *
  * Les liaisons (`done`) sont écrites à la main, comme les états : une liaison qui nomme une carte que le nœud ne
  * désignerait pas (le `play` payé d'une Unit sur un nœud « a Program », la défaite de « all other Units » liant
@@ -289,9 +290,9 @@ $advance('verb-ready-forbidden', $resolving($forbidden, $effect(1, $saul, 1), 'e
 ]));
 
 /*
- * Le même `ready` sous la même interdiction SANS carte nommée : le PHP lit la classe du rôle (`ofClass()`) — ici
- * un `ref` sans types, qui ne couvre personne, l'Unit est redressée —, ce que ce port ne lit pas : le test Rust
- * assert le « non porté » qui nomme la fiche 3.27. Ce que le PHP rend est épinglé.
+ * Le même `ready` sous la même interdiction SANS carte nommée : le PHP lit la classe du rôle (`ofClass()`,
+ * fiche 3.27) — ici un `ref` sans types, qui ne couvre personne, l'Unit est redressée. Servi depuis la 3.27
+ * et comparé à l'octet ; ce que le PHP rend est épinglé.
  */
 $unread = $blank($main);
 $unread['seats'][0]['zones']['field'] = [
@@ -303,7 +304,7 @@ $unread['effects']['lasting'] = [[
     'controller' => 0, 'line' => 0, 'at' => 'effects.1', 'cards' => [], 'amount' => null,
     'duration' => 'until_your_next_turn', 'while' => null, 'turn' => 3,
 ]];
-$advance('verb-ready-forbidden-unread', $resolving($unread, $effect(1, $saul, 1), 'effects.0', [
+$advance('verb-ready-forbidden-class', $resolving($unread, $effect(1, $saul, 1), 'effects.0', [
     $binding('effects.0.target', ['s0-u1']),
 ]));
 

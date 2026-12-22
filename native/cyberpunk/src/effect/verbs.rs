@@ -8,7 +8,7 @@
 //!
 //! | Garde | Ce que le PHP lirait | Fiche |
 //! |---|---|---|
-//! | `ready` sous une interdiction lue autrement que par un effet à durée qui nomme ses cartes | `Restrictions::forbids('ready', …)` (`OrientHandler::turnable`) | 3.27 |
+//! | `ready` sous une interdiction en vigueur lue par un effet à durée | `Restrictions::forbids('ready', …)` (`OrientHandler::turnable`) | servi depuis la 3.27 ([`crate::turn::restrictions`]) ; sa ligne persistante reste 3.27 |
 //! | une défaite rencontrant un remplacement, nouveau ou décidé | `Replaced::of()` puis `Replacements::pass()` (`DefeatHandler`) | servi depuis la 3.26 |
 //! | une power lue sous un lecteur persistant ou un combat retenu | `CurrentPower::of()` (`DefeatHandler`, `PowerHandler`) | servi — lecteurs persistants depuis la 3.25, combat retenu depuis la 3.26 |
 //! | un coût changé, une marque « your first … each turn » à écrire ou la dépense des effets « your next Program » du siège | `EffectEngine::costs()`, `Gestures::played()` puis `Gestures::next()` (`PlayACard::byEffect()` puis `enter()`) — servis depuis la 3.25 | servi |
@@ -173,29 +173,23 @@ fn orient(context: &Resolving, node: &Node, at: &str, to: Readiness) -> Result<R
 }
 
 /// `OrientHandler::turnable()` pour `ready` : les cartes qu'une interdiction en vigueur couvre ne sont
-/// pas redressées. Le lecteur entier des interdictions est la fiche 3.27 ; ce port ne lit que la forme
-/// que [`restrictions::forbids_ready`] sait lire, et rend « non porté » pour les autres.
+/// pas redressées (`Restrictions::forbids('ready', …)`, fiche 3.27 — le lecteur des restrictions, sa garde
+/// de ligne persistante nommant la fiche 3.25). Le PHP cherche le premier siège dont UNE zone tient la
+/// carte, puis demande `forbids` pour lui ; une carte nulle part est gardée.
 fn turnable(context: &Resolving, ids: Vec<String>) -> Result<Vec<String>, NotPorted> {
     let mut kept = Vec::new();
     for id in ids {
-        // Le PHP cherche le premier siège dont UNE zone tient la carte, puis demande `forbids` pour lui.
         let held = context
             .state
             .seats
             .iter()
-            .any(|seat| crate::invariants::zone_of(seat, &id).is_some());
-        if !held {
+            .find(|seat| crate::invariants::zone_of(seat, &id).is_some());
+        let Some(seat) = held else {
             kept.push(id);
             continue;
-        }
-        match restrictions::forbids_ready(context.state, &id) {
-            None => {
-                return Err(NotPorted::new(format!(
-                    "l'interdiction de redresser qui couvrirait `{id}` (`Restrictions::forbids('ready', …)`, fiche 3.27)"
-                )));
-            }
-            Some(true) => {}
-            Some(false) => kept.push(id),
+        };
+        if restrictions::forbids(context.state, "ready", &id, seat.seat, None)?.is_none() {
+            kept.push(id);
         }
     }
     Ok(kept)

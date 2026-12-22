@@ -15,12 +15,16 @@
  * `s0-m92` dépensée, Riding Nomad `s0-m94` ({Adrenaline}) prête avec Lag ; au terrain du siège 1, Rockn Rockerboy
  * `s1-m90` dépensée (qui porte Guts `s1-m92`), Psycho Squad `s1-m91` prête ; un Gig au Gig area du siège 1. `nogig` est
  * le même sans ce Gig. `obliged` et `obliged-spent` ajoutent un effet de Mox Inciters (« A rival Unit must attack next
- * turn if it can ») qui nomme `s0-m90`, puis `s0-m92` ; `reverie` un effet de Chrome Reverie (« A rival Unit can't attack
- * until your next turn ») qui nomme `s0-m90` ; `maxtac` MaxTac Suppression Team au terrain du siège 1 (« Rival Units
- * can't attack the turn they're played ») ; `next-time` un effet « next time this turn » qui nomme `s0-m90` ;
- * `adrenaline` Adrenaline Converter (« … this Unit has {Adrenaline} », lu par `Persistents::had()`, fiche 3.25)
- * équipé à Emergency Atlus `s0-m91`, qui a Lag — l'attaque est servie depuis la fiche 3.25, rendue par le PHP et
- * comparée à l'octet. Aucun fichier de `Game/` n'est modifié.
+ * turn if it can ») qui nomme `s0-m90`, puis `s0-m92` ; `obliged-class` le même sans carte nommée (une classe, lue
+ * des caractéristiques — fiche 3.27), controlled par le Rival ; `obliged-class-friendly` controlled par le siège 0,
+ * dont la classe « rival » n'oblige pas son propre terrain ; `reverie` un effet de Chrome Reverie (« A rival Unit
+ * can't attack until your next turn ») qui nomme `s0-m90` ; `reverie-class` le même sans carte nommée (une classe,
+ * lue des caractéristiques — fiche 3.27), controlled par le Rival ; `reverie-class-friendly` controlled par le
+ * siège 0, dont la classe « rival » ne couvre pas son propre terrain ; `maxtac` MaxTac Suppression Team au terrain
+ * du siège 1 (« Rival Units can't attack the turn they're played ») ; `next-time` un effet « next time this turn »
+ * qui nomme `s0-m90` ; `adrenaline` Adrenaline Converter (« … this Unit has {Adrenaline} », lu par
+ * `Persistents::had()`, fiche 3.25) équipé à Emergency Atlus `s0-m91`, qui a Lag — l'attaque est servie depuis la
+ * fiche 3.25, rendue par le PHP et comparée à l'octet. Aucun fichier de `Game/` n'est modifié.
  */
 
 declare(strict_types=1);
@@ -71,6 +75,27 @@ $mox = static fn (array $state, string $named): array => array_merge($state, ['e
         'duration' => 'next_turn', 'while' => null, 'turn' => 2,
     ]]],
 )]);
+// La même obligation sans carte nommée : une CLASSE (« rival Units »), lue des caractéristiques à chaque lecture
+// (fiche 3.27) — `$moxClass` controlled par le Rival, qui oblige le terrain du siège 0 ; `$moxClassFriendly`
+// controlled par le siège 0, dont la classe « rival » n'oblige pas son propre terrain.
+$moxClass = static fn (array $state): array => array_merge($state, ['effects' => array_merge(
+    $state['effects'],
+    ['lasting' => [...$state['effects']['lasting'], [
+        'source' => ['id' => 's1-m04', 'card' => 'mox-inciters', 'owner' => 1, 'seat' => 1, 'zone' => 'field',
+            'faceUp' => true, 'power' => 2],
+        'controller' => 1, 'line' => 0, 'at' => 'effects.0', 'cards' => [], 'amount' => null,
+        'duration' => 'next_turn', 'while' => null, 'turn' => 2,
+    ]]],
+)]);
+$moxClassFriendly = static fn (array $state): array => array_merge($state, ['effects' => array_merge(
+    $state['effects'],
+    ['lasting' => [...$state['effects']['lasting'], [
+        'source' => ['id' => 's0-m04', 'card' => 'mox-inciters', 'owner' => 0, 'seat' => 0, 'zone' => 'field',
+            'faceUp' => true, 'power' => 2],
+        'controller' => 0, 'line' => 0, 'at' => 'effects.0', 'cards' => [], 'amount' => null,
+        'duration' => 'next_turn', 'while' => null, 'turn' => 2,
+    ]]],
+)]);
 $nextTime = array_merge($main, ['effects' => array_merge($main['effects'], ['lasting' => [[
     'source' => ['id' => 's0-m95', 'card' => 'emergency-atlus', 'owner' => 0, 'seat' => 0, 'zone' => 'trash',
         'faceUp' => true, 'power' => 4],
@@ -84,6 +109,17 @@ $reverie = array_merge($main, ['effects' => array_merge($main['effects'], ['last
     'controller' => 1, 'line' => 0, 'at' => 'effects.0', 'cards' => ['s0-m90'], 'amount' => null,
     'duration' => 'until_your_next_turn', 'while' => null, 'turn' => 2,
 ]]])]);
+// La même interdiction sans carte nommée : une CLASSE (« rival Units »), lue des caractéristiques à chaque
+// lecture (fiche 3.27) — `$reverieClass` controlled par le Rival, qui couvre le terrain du siège 0 ;
+// `$reverieClassFriendly` controlled par le siège 0, dont la classe « rival » ne couvre pas son propre terrain.
+$reverieClass = array_merge($main, ['effects' => array_merge($main['effects'], ['lasting' => [[
+    'source' => ['id' => 's1-m40', 'card' => 'chrome-reverie', 'owner' => 1, 'seat' => 1, 'zone' => 'trash',
+        'faceUp' => true, 'power' => null],
+    'controller' => 1, 'line' => 0, 'at' => 'effects.0', 'cards' => [], 'amount' => null,
+    'duration' => 'until_your_next_turn', 'while' => null, 'turn' => 2,
+]]])]);
+$reverieClassFriendly = $reverieClass;
+$reverieClassFriendly['effects']['lasting'][0]['controller'] = 0;
 $maxtac = $main;
 $maxtac['seats'][1]['zones']['field'][] = $card(1, 's1-m93', 'maxtac-suppression-team', 'ready');
 // Adrenaline Converter (« … this Unit has {Adrenaline} ») à la place de Mantis Blades, équipé à Emergency
@@ -132,9 +168,23 @@ $cases = [
     'obliged-nogig' => [$mox($nogig, 's0-m91'), [
         [0, 'pass_turn'],
     ]],
+    'obliged-class' => [$moxClass($main), [
+        [0, 'pass_turn'],
+        [0, 'attack:s0-m90,s1-m90'],
+    ]],
+    'obliged-class-friendly' => [$moxClassFriendly($main), [
+        [0, 'pass_turn'],
+    ]],
     'reverie' => [$reverie, [
         [0, 'attack:s0-m90,s1-gig'],
         [0, 'attack:s0-m94,s1-gig'],
+    ]],
+    'reverie-class' => [$reverieClass, [
+        [0, 'attack:s0-m90,s1-gig'],
+        [0, 'attack:s0-m91,s1-gig'],
+    ]],
+    'reverie-class-friendly' => [$reverieClassFriendly, [
+        [0, 'attack:s0-m90,s1-gig'],
     ]],
     'reverie-obliged' => [$mox($reverie, 's0-m90'), [
         [0, 'pass_turn'],

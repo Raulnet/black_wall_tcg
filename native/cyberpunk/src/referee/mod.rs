@@ -5,13 +5,13 @@
 //! <a id="porte-ou-non"></a>
 //! **Ce qui est porté répond, le reste le dit.** Chaque méthode rend `Err(Unserved::NotPorted(…))` pour un état dont la
 //! règle n'est pas encore écrite en Rust, en nommant ce qui manque ; la route traduit cela en `501 not_migrated`.
-//! Une fiche E11/3.x ajoute sa règle en remplaçant une de ces branches, jamais en devinant. À la fiche 3.3 :
+//! Une fiche E11/3.x ajoute sa règle en remplaçant une de ces branches, jamais en devinant. L'état courant :
 //!
 //! | Méthode | Servi | « Non porté » |
 //! |---|---|---|
 //! | `advance` | les cinq pas de la mise en place, jusqu'à `begin_first_turn` ; la Start Phase entière (ses effets depuis la fiche 3.29), `lose_lag`, `reset_turn_actions`, `begin_overtime`, `begin_turn` et `open_react_step` (fiche 3.12, [ce qui est servi](crate::turn)), le pas `fight` (fiche 3.14), `open_steal_step` et `steal` (fiche 3.15), `end_of_turn_triggers` et `end_of_turn_effects` (fiche 3.29) | les autres pas du tour, nommés par [`turn::next`] |
 //! | `offer` | `first_or_second`, `mulligan` ; `roll_in` (3.4) ; `react` (3.13) ; `steal` (3.15) | une autre demande |
-//! | `answer` | une réponse à `first_or_second` ou à `mulligan`, acceptée ou refusée ; à `roll_in` (3.4), refusée, ou acceptée quand aucune carte n'entend le jet ; `pass_turn` à `main_phase` (fiche 3.5, [ses refus](crate::turn)) ; `sell_for_turn`, acceptée ou refusée (fiche 3.6) ; `play_unit` (fiche 3.7) ; `play_gear` (fiche 3.8) ; `call_legend` (fiche 3.10) ; `play_legend` et `go_solo` (fiche 3.11) ; `attack` (fiche 3.12) ; `react_call_legend`, `end_react_step`, `block` et `react_play_program` à `react` (fiche 3.13) ; `steal_gig` à `steal` (fiche 3.15) ; un jet entendu, un `{Play}`, un `{Call}`, un `play` entendu ou une Legend dépensée entendue (fiche 3.29) ; `activate` à `main_phase` et `react_activate` à `react` (fiche 3.28) | une autre demande, une autre réponse à `main_phase`, `react` ou `steal`, ou aucune demande ; au vol, une restriction (3.27) |
+//! | `answer` | une réponse à `first_or_second` ou à `mulligan`, acceptée ou refusée ; à `roll_in` (3.4), refusée, ou acceptée quand aucune carte n'entend le jet ; `pass_turn` à `main_phase` (fiche 3.5, [ses refus](crate::turn)) ; `sell_for_turn`, acceptée ou refusée (fiche 3.6) ; `play_unit` (fiche 3.7) ; `play_gear` (fiche 3.8) ; `call_legend` (fiche 3.10) ; `play_legend` et `go_solo` (fiche 3.11) ; `attack` (fiche 3.12) ; `react_call_legend`, `end_react_step`, `block` et `react_play_program` à `react` (fiche 3.13) ; `steal_gig` à `steal` (fiche 3.15) ; un jet entendu, un `{Play}`, un `{Call}`, un `play` entendu ou une Legend dépensée entendue (fiche 3.29) ; `activate` à `main_phase` et `react_activate` à `react` (fiche 3.28) | une autre demande, une autre réponse à `main_phase`, `react` ou `steal`, ou aucune demande ; au vol, une restriction portée par une ligne persistante (3.27) — celle d'un effet à durée y est lue depuis la 3.27 |
 //!
 //! Le hasard est composé UNE fois, avec l'arbitre (`Referee::for()` → `ChanceSource::for()`), depuis la graine de
 //! l'état ou la déclaration d'une partie déclarée.
@@ -384,8 +384,7 @@ fn answer_steal(state: &GameState, request: &PendingRequest, seat: i64, action_i
 
 /// `Referee::kept()` : ce que chaque pas laisse derrière lui — une attaque dont l'attaquant ou l'Unit qui défend a
 /// quitté le terrain finit aussitôt (9.13, [`turn::left`]), puis les effets à durée ne nomment plus que des cartes en
-/// jeu ([`lasting::kept`]). Les deux rendent l'état tel quel quand rien n'est parti, ce qui est toujours le cas pendant
-/// la mise en place et la Start Phase portées ici.
+/// jeu ([`lasting::kept`]). Les deux rendent l'état tel quel quand rien n'est parti.
 ///
 /// Une réponse acceptée du tour y passe aussi : `roll_gig` ([`Referee::answer`], fiche 3.4), `pass_turn` et
 /// `sell_for_turn` ([`answer_main_phase`], fiches 3.5 et 3.6), et les réponses de la React Step ([`answer_react`],

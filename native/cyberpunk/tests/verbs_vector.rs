@@ -41,8 +41,12 @@ fn referee(state: &engine_cyberpunk::state::GameState) -> Referee {
 
 /// Les cas que ce port ne sert pas, et ce que le « non porté » doit nommer — la fiche qui portera la
 /// lecture. `verb-play-program-text` n'y est plus depuis la 3.21 : le texte d'un Program joué par un
-/// effet y est servi (proposition de la review 3.22) et comparé à l'octet.
-const NOT_SERVED: &[(&str, &str)] = &[("verb-ready-forbidden-unread", "3.27")];
+/// effet y est servi (proposition de la review 3.22) et comparé à l'octet ; `verb-ready-forbidden-class`
+/// n'y est plus depuis la 3.27 : le `ready` sous une interdiction lue par une classe y est servi et
+/// comparé à l'octet. Depuis les fiches 3.25 et 3.26, la marque « your first … each turn », la dépense
+/// « your next Program » et la défaite rencontrant un remplacement y sont servis aussi : plus aucun cas
+/// ne reste « non porté ».
+const NOT_SERVED: &[(&str, &str)] = &[];
 
 #[test]
 fn les_verbes_du_terrain_sont_ceux_du_php() {
@@ -78,9 +82,10 @@ fn les_verbes_du_terrain_sont_ceux_du_php() {
             Err(other) => panic!("{name} : {other}"),
         }
     }
-    // Vingt-neuf cas écrits à la main : vingt-huit pas servis comparés à l'octet — dont le verbe `equip`
+    // Vingt-neuf cas écrits à la main : vingt-neuf pas servis comparés à l'octet — dont le verbe `equip`
     // entier, les deux formes de `gain_power`, le `call` qui retourne une Legend, le `spend` entendu avec
-    // un effet en attente, le `ready` exclu par une interdiction qui nomme ses cartes, le `play` payé et
+    // un effet en attente, le `ready` exclu par une interdiction qui nomme ses cartes, le `ready` sous une
+    // interdiction lue par une classe (depuis la 3.27, `verb-ready-forbidden-class`), le `play` payé et
     // ses refus, le `give` de « these effects » avec le choix `instead` tenu ou non, depuis la review
     // 3.22 la branche `ref` de `Counted::times` (`verb-give-foreach-ref`), la power courante d'une source
     // avec Gear équipé (`verb-lose-power-current`) et le canal `skipped` d'un Gear à ligne héritée non
@@ -89,9 +94,9 @@ fn les_verbes_du_terrain_sont_ceux_du_php() {
     // « your first … each turn » écrite par `Gestures::played()` (`verb-play-gestures-guard`), la
     // dépense des effets « your next Program » (`verb-play-program-next-program`, la divergence latente
     // de la review, section 1, fermée dans l'ordre de lecture du PHP) et, depuis la review 3.25 (A5.2), le
-    // paiement RÉDUIT d'un `play` payant sous « your next Program » (`verb-play-paid-reduced`), et depuis la fiche 3.26 le `defeat` qui rencontre le remplacement du DEADMAN TRANSMITTER (`verb-defeat-deadman-open`) —, un non
-    // porté nommant sa fiche (3.27).
-    assert_eq!((served, not_served), (28, 1));
+    // paiement RÉDUIT d'un `play` payant sous « your next Program » (`verb-play-paid-reduced`), et depuis la fiche 3.26 le `defeat` qui rencontre le remplacement du DEADMAN TRANSMITTER (`verb-defeat-deadman-open`) —, aucun non
+    // porté.
+    assert_eq!((served, not_served), (29, 0));
     assert_eq!(cases.len(), 29);
 }
 

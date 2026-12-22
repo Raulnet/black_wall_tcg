@@ -12,10 +12,12 @@
  * y compris pour un dé d'un autre propriétaire, overtime et hors overtime, remplacements déjà refusés ou appliqués,
  * un vol mixte empêché/déplacé, un nouveau remplacement après un refus, marques déjà connues, filtre de power de
  * Rogue non rencontré et déclencheurs qui ne rencontrent pas le dé. Les cas `notPorted` nomment la fiche et un
- * fragment du message que le Rust doit rendre : restrictions (3.27).
+ * fragment du message que le Rust doit rendre : restrictions portées par une ligne persistante (3.27).
  * **Depuis la fiche 3.25**, la power persistante de l'attaquant et StealsFewer sont SERVIS et comparés à l'octet.
  * **Depuis la fiche 3.26**, les remplacements nouveaux ou en attente d'un `steal` ouvrent leur pas
  * `open_replacement`, servis et comparés à l'octet.
+ * **Depuis la fiche 3.27**, l'interdiction de vol d'un effet à durée est LUE et servie :
+ * `restriction`, `restriction-choice`, `restriction-legend`, `restriction-unit`, `restriction-legend-unit`.
  * **Depuis la fiche 3.29**, déclencheurs entendus, marques `first_time_each_turn`, marques rétrospectives,
  * filtre de power rencontré et déclencheur créé sont SERVIS et comparés à l'octet. Aucun fichier de `Game/`
  * n'est modifié.
@@ -255,22 +257,69 @@ $answerCase($out, $cards, 'fewer-choice', $opened->toArray(), [
     [0, 'steal_gig:s1-d4'],
 ]);
 
-$chrome = $withDice($makeBase(6), [$die(1, 'd4', 3), $die(1, 'd8', 7)]);
-$chrome['effects']['lasting'][] = $lasting(
-    's1-m95',
-    'chrome-fang',
-    1,
-    1,
-    'trash',
-    [],
-    null,
-    'effects.0',
-    'until_your_next_turn',
-);
-$opened = $advanceCase($out, $cards, 'restriction-not-ported', $chrome, '3.27', 'chrome-fang');
-$answerCase($out, $cards, 'restriction-choice-not-ported', $opened->toArray(), [
-    [0, 'steal_gig:s1-d4', '3.27', 'chrome-fang'],
+// Depuis la fiche 3.27, l'interdiction de vol d'un effet à durée est LUE (`Restrictions::barsSteal()` et
+// `StealFilter`, classe lue des caractéristiques) : `restriction` — chrome-fang (classe « rival Units », filtre
+// `gt`) barre le d20 de valeur 20 contre une power 12, pas le d12 de valeur 12 (FAQ A59 : une valeur égale à la
+// power reste volable) ; `restriction-legend` — westbrook-netrunner (classe « rival Legends », filtre `lt`)
+// avec une Legend attaquante, couverte ; `restriction-unit` — le même avec une Unit attaquante, que la classe
+// « rival Legends » ne couvre pas ; `restriction-legend-unit` — chrome-fang avec une Legend attaquante, qu'une
+// Legend du field couvre comme une Unit (4.2.1). Les candidats de l'offre ne sont PAS filtrés (le PHP fait foi,
+// les restrictions limitent le compte à choisir) : choisir le dé barré reste accepté.
+$chromeFang = static function (array $state) use ($lasting): array {
+    $state['effects']['lasting'][] = $lasting(
+        's1-m95',
+        'chrome-fang',
+        1,
+        1,
+        'trash',
+        [],
+        null,
+        'effects.0',
+        'until_your_next_turn',
+    );
+
+    return $state;
+};
+$chrome = $chromeFang($withDice($makeBase(12), [$die(1, 'd20', 20), $die(1, 'd12', 12)]));
+$opened = $advanceCase($out, $cards, 'restriction', $chrome);
+$answerCase($out, $cards, 'restriction-choice', $opened->toArray(), [
+    [0, 'steal_gig:s1-d12'],
+    [0, 'steal_gig:s1-d20'],
 ]);
+
+$westbrook = static function (array $state) use ($lasting): array {
+    $state['effects']['lasting'][] = $lasting(
+        's1-m96',
+        'westbrook-netrunner',
+        1,
+        1,
+        'trash',
+        [],
+        null,
+        'effects.0',
+        'until_your_next_turn',
+    );
+
+    return $state;
+};
+$advanceCase(
+    $out,
+    $cards,
+    'restriction-legend',
+    $westbrook($withDice($withAttacker($makeBase(12), 'v-streetkid'), [$die(1, 'd4', 3), $die(1, 'd20', 20)])),
+);
+$advanceCase(
+    $out,
+    $cards,
+    'restriction-unit',
+    $westbrook($withDice($makeBase(12), [$die(1, 'd4', 3), $die(1, 'd20', 20)])),
+);
+$advanceCase(
+    $out,
+    $cards,
+    'restriction-legend-unit',
+    $chromeFang($withDice($withAttacker($makeBase(12), 'v-streetkid'), [$die(1, 'd20', 20), $die(1, 'd12', 12)])),
+);
 
 $saburo = $withAttacker($makeBase(6), 'saburo-arasaka-stubborn-patriarch');
 $advanceCase($out, $cards, 'persistent-power', $saburo);

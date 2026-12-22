@@ -14,10 +14,10 @@
 //! | une instruction passée (`passed()`) | servie, ses conditions évaluées dans l'ordre exact du PHP — la précédente pour un « otherwise » comprise |
 //! | l'Unit qu'un « the next time » attend (`awaited()`) | servie : le `choose_targets` à `{at}.trigger.event.actor`, offre nulle ⇒ passée `no_choice` ; la création du déclencheur reste non portée (voir plus bas) |
 //! | un choix (`EffectNodes::choice`) | servi : « both » sans demande, l'option liée reprise, le `choose_option` offert ; l'offre nulle y est défensive des deux côtés — `ListedRules` lève sur une liste vide et « both » est pris avant l'offre —, passée `no_choice` comme le PHP, qu'aucune carte du corpus n'atteint |
-//! | un déclencheur créé (`EffectNodes::delayed`) | non porté : le borné (`RestrictionHandler::applies()`) est la fiche 3.27 ; la création elle-même, qui ne lit aucun effet persistant, n'a pas de fiche assignée — doute rapporté par la 3.25, occurrence nulle au harnais |
+//! | un déclencheur créé (`EffectNodes::delayed`) | non porté : le borné (`RestrictionHandler::applies()`) et la création simple d'un `DelayedTrigger` sont la fiche 3.27 |
 //! | une instruction d'une ligne de remplacement (`prevents()` compris) | servie depuis la 3.26 : la ligne se résout par ce même exécuteur, son « would » tient (`holds()`), `prevents()` lie la cible de l'événement |
 //! | une question sans réponse (`asked()` → `unanswered()`) | servie : le « may » (`optional_effect`), le premier rôle que le gestionnaire du verbe choisit (`choose_targets`, ou `choose_option` pour « choose a card type »), le nombre d'un montant (`choose_number`) — chaque siège d'un « each player » à son tour, offre nulle ⇒ réponse « rien » puis reprise, ou instruction passée `no_choice` |
-//! | le verbe de l'instruction (`Handlers`) | les verbes du terrain servis depuis 3.22 (`ready`, `spend`, `defeat`, `gain_power`, `lose_power`, `give`, `have`, `equip`, `play`, `call`), ceux de zone depuis 3.21 (`draw`, `discard`, `trash`, `bottom_deck`, `return`, `move`, `search`, `look_at`, `reveal`), ceux des Gigs et des Eddies depuis 3.23 (`steal`, `set`, `swap`, `reroll`, `adjust`, `increase`, `decrease`, `add`, `sell`, `pay`) et ceux de choix et de permission depuis 3.24 (`choose`, `use`, `ignore`, et le gestionnaire `RestrictionHandler` que la modalité choisit, qui ÉCRIT la restriction — sa lecture par un autre geste reste 3.27) ; un verbe sans gestionnaire lève au PHP, garde défensive ici |
+//! | le verbe de l'instruction (`Handlers`) | les verbes du terrain servis depuis 3.22 (`ready`, `spend`, `defeat`, `gain_power`, `lose_power`, `give`, `have`, `equip`, `play`, `call`), ceux de zone depuis 3.21 (`draw`, `discard`, `trash`, `bottom_deck`, `return`, `move`, `search`, `look_at`, `reveal`), ceux des Gigs et des Eddies depuis 3.23 (`steal`, `set`, `swap`, `reroll`, `adjust`, `increase`, `decrease`, `add`, `sell`, `pay`) et ceux de choix et de permission depuis 3.24 (`choose`, `use`, `ignore`, et le gestionnaire `RestrictionHandler` que la modalité choisit, qui ÉCRIT la restriction — sa lecture par un autre geste est servie depuis la 3.27) ; un verbe sans gestionnaire lève au PHP, garde défensive ici |
 
 use super::EffectStep;
 use crate::cards::CardBook;
@@ -227,8 +227,10 @@ pub fn next(state: GameState, book: &CardBook, chance: Option<&Chance>) -> Resul
             // Le verbe de l'instruction — ceux des fiches 3.21, 3.22, 3.23 et 3.24 servis, les autres
             // « non portés » en nommant leur fiche ; une instruction que la modalité confie à
             // `RestrictionHandler` est servie AVANT le match par la fiche 3.24
-            // ([`choice_verbs::restriction`], qui ÉCRIT la restriction ; sa lecture par un autre geste
-            // reste la 3.27) — après `prevents()` (3.26), comme le PHP.
+            // ([`choice_verbs::restriction`], qui ÉCRIT la restriction ; sa lecture par un autre geste est
+            // servie depuis la 3.27, [`crate::turn::restrictions`]) — après `prevents()` (3.26), comme le PHP,
+            // et avant le match, sinon le `steal` + `cannot` de chrome-fang et de westbrook-netrunner
+            // partirait au `steal` de la 3.23.
             let context = condition::Resolving {
                 state: &state,
                 book,

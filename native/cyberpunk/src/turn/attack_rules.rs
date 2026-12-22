@@ -16,8 +16,8 @@
 //! |---|---|---|
 //! | l'arité (`Board::arity`, deux désignations) | `9.3` | « `attack` designates 2 piece(s), not N. » |
 //! | l'attaquant n'est pas une Unit prête du terrain du siège (absente, un Gear équipé, dépensée) | `9.3.1` | « X is not a ready Unit of the field of seat N. » |
-//! | une interdiction (« A rival Unit can't attack until your next turn ») | `2.6` | « X can't attack: « texte » (carte) takes precedence. » pour un effet à durée qui nomme l'attaquant ; « non porté » pour une ligne persistante (fiche 3.27) |
-//! | une restriction (« can only attack rival Units ») vers le Gig area | `9.3.2.3` | « non porté » ici (fiche 3.27) |
+//! | une interdiction (« A rival Unit can't attack until your next turn ») | `2.6` | « X can't attack: « texte » (carte) takes precedence. » pour un effet à durée qui couvre l'attaquant — qui le nomme ou le couvre par sa classe —, servi depuis la fiche 3.27 ([`super::restrictions`]) ; « non porté » pour une ligne persistante (fiche 3.25) |
+//! | une restriction (« can only attack rival Units ») vers le Gig area | `9.3.2.3` | « non porté » ici (fiche 3.25) : `restricted()` ne compare qu'à `self`, qu'un effet à durée n'a pas — seule une ligne persistante la porte |
 //! | l'attaquant a Lag, et rien ne le lève | `9.3.1.1` | « X is lagging: a lagging Unit can't attack. » |
 //! | le Gig area du rival est vide | `9.3.2.2` | « The Gig area of seat N is empty. » |
 //! | la cible n'est ni une Unit du terrain du rival ni son Gig area | `9.3.2` | « X is neither a Unit of the field of seat N nor its Gig area. » |
@@ -26,18 +26,19 @@
 //! <a id="les-permissions"></a>
 //! **Ce que les effets changent** (`Effect\Persistent\AttackPermits`, 9.3.2.3) : une interdiction, une restriction ou
 //! une permission d'attaquer — une ligne persistante d'une carte en jeu, ou un effet à durée — et un mot-clef qui lève
-//! Lag ({Adrenaline}, 11.27.2 ; {Go Solo}, 11.29.1). Ce port ne LIT pas ces lignes : il reconnaît, sur le patron de
-//! [`super::restrictions`], quand l'une POURRAIT changer le verdict, et rend alors « non porté » (fiche 3.27). Les
-//! cartes qui impriment une instruction `attack` de modalité `cannot`, `only` ou `can` sont relevées une fois dans
-//! l'export suivi des cartes :
+//! Lag ({Adrenaline}, 11.27.2 ; {Go Solo}, 11.29.1). Depuis la fiche 3.27, ce port LIT les effets à durée par
+//! [`super::restrictions`] (l'interdiction de 2.6, qui couvre l'attaquant nommé ou par sa classe) ; il reconnaît
+//! encore, sur le patron d'avant, quand une ligne persistante ou une permission (`grants()`, fiche 3.27) POURRAIT
+//! changer le verdict, et rend alors « non porté ». Les cartes qui impriment une instruction `attack` de modalité
+//! `cannot`, `only` ou `can` sont relevées une fois dans l'export suivi des cartes :
 //!
 //! | Cas | Réponse |
 //! |---|---|
-//! | une carte du terrain ou du Legends area imprime une telle ligne persistante dont l'acteur est « this » (`Restrictions::covers()` : elle ne couvre qu'elle-même, ou le porteur d'un Gear), et c'est l'attaquant ou un Gear qui lui est équipé | « non porté » |
-//! | la même, dont l'acteur est une classe (« Rival Units can't attack the turn they're played ») | « non porté » |
+//! | une carte du terrain ou du Legends area imprime une telle ligne persistante dont l'acteur est « this » (`Restrictions::covers()` : elle ne couvre qu'elle-même, ou le porteur d'un Gear), et c'est l'attaquant ou un Gear qui lui est équipé | « non porté » (fiche 3.27) |
+//! | la même, dont l'acteur est une classe (« Rival Units can't attack the turn they're played ») | « non porté » (fiche 3.27) |
 //! | l'une ou l'autre, chaque instruction de durée `turn_played`, et l'attaquant n'a pas Lag | rien ne change (`forbidding()` exige Lag, `granted()` ne fait que le lever) |
-//! | un effet à durée de source relevée qui nomme l'attaquant, son instruction `attack` / `cannot` à la place `effects.N`, en vigueur | le refus de 2.6, le premier dans l'ordre de `effects.lasting` |
-//! | un autre effet à durée de source relevée qui nomme l'attaquant (une permission), ou qui ne nomme aucune carte (une classe) | « non porté » |
+//! | un effet à durée qui couvre l'attaquant — qui le nomme ou le couvre par sa classe —, son instruction `attack` / `cannot` en vigueur | le refus de 2.6, le premier dans l'ordre de `effects.lasting` (fiche 3.27) |
+//! | un effet à durée qui couvre l'attaquant d'une permission `attack` / `can` | « non porté » (fiche 3.27, `grants()`) |
 //! | l'attaquant a Lag : {Adrenaline} imprimée par lui ou héritée d'un Gear équipé, donnée par un effet à durée (`keywords.N` ou `effects.N`), eue par une ligne persistante, ou {Go Solo} donnée | Lag levé (lus depuis la 3.25, `Persistents::hasKeyword()` et `soloed()`) |
 //! | rien de cela | le verdict du PHP, sans permission |
 //!
@@ -45,7 +46,7 @@
 //! sa propre carte (`restricted()` compare à `self`, qu'un effet à durée n'a pas) ; une permission « ready Units with
 //! {Blocker} » n'est qu'une ligne persistante « this Unit » (Valentino Guerrera) : chacun est couvert par le tableau.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
 use serde_json::Value;
@@ -53,16 +54,15 @@ use serde_json::Value;
 use crate::cards::TRACKED;
 use crate::referee::NotPorted;
 use crate::request::{ActionKind, ActionVerdict, LegalAction, designation};
-use crate::state::{CardInstance, EffectDuration, GameState, LastingEffect, Readiness};
+use crate::state::{CardInstance, GameState, Readiness};
 
 use super::index;
+use super::restrictions;
 
 /// Ce que l'export des cartes dit des permissions d'attaquer, relevé une fois (voir [le module](self#les-permissions)).
 struct Permits {
     /// Par slug, les cartes dont une ligne `persistent` imprime `attack` / `cannot|only|can`, et ce qu'elles couvrent.
     persistent: BTreeMap<String, Reach>,
-    /// Les cartes qui impriment `attack` / `cannot|only|can` n'importe où : la source possible d'un effet à durée.
-    sources: BTreeSet<String>,
 }
 
 /// Ce qu'une carte couvre par ses lignes persistantes `attack` (`Restrictions::covers()`, `AttackPermits`).
@@ -120,7 +120,7 @@ pub(super) fn judge(state: &GameState, seat: i64, action: LegalAction) -> Result
 }
 
 /// `AttackRules::refusal()` : `Ok(None)` quand l'attaque est dans l'offre, `Ok(Some(refus))` sinon, `Err` quand le
-/// verdict demande une permission que ce port ne lit pas (fiche 3.27).
+/// verdict demande une permission que ce port ne lit pas (fiche 3.25).
 pub(super) fn refusal(state: &GameState, seat: i64, action: &LegalAction) -> Result<Option<ActionVerdict>, NotPorted> {
     let designates = action.designates();
     if designates.len() != 2 {
@@ -138,7 +138,7 @@ pub(super) fn refusal(state: &GameState, seat: i64, action: &LegalAction) -> Res
             format!("{attacker} is not a ready Unit of the field of seat {seat}."),
         )));
     };
-    if let Some(forbidden) = permits_of(state, unit)? {
+    if let Some(forbidden) = permits_of(state, seat, unit)? {
         return Ok(Some(forbidden));
     }
     if unit.lag && !lag_lifted(state, unit)? {
@@ -176,10 +176,11 @@ fn target_refusal(state: &GameState, rival: i64, target: &str) -> Option<ActionV
     })
 }
 
-/// `AttackPermits::forbidding()`, puis ce qui pourrait restreindre ou permettre l'attaque de `unit` (voir [le
-/// module](self#les-permissions)) : `Ok(Some(refus))` pour une interdiction lue (un effet à durée qui nomme
-/// l'attaquant, règle 2.6), `Ok(None)` quand rien ne change le verdict, `Err` quand ce port ne le lit pas (fiche 3.27).
-fn permits_of(state: &GameState, unit: &CardInstance) -> Result<Option<ActionVerdict>, NotPorted> {
+/// `AttackPermits::forbidding()` (`Restrictions::inForce('attack', 'cannot')` lu par `Restrictions`, fiche
+/// 3.27), puis ce qui pourrait permettre l'attaque de `unit` : `Ok(Some(refus))` pour une interdiction lue
+/// (règle 2.6), `Ok(None)` quand rien ne change le verdict, `Err` quand ce port ne le lit pas — une ligne
+/// persistante ou une permission (`AttackPermits::grants()`), fiche 3.27.
+fn permits_of(state: &GameState, seat: i64, unit: &CardInstance) -> Result<Option<ActionVerdict>, NotPorted> {
     let permits = &*PERMITS;
     let unread = |why: String| {
         NotPorted::new(format!(
@@ -187,8 +188,10 @@ fn permits_of(state: &GameState, unit: &CardInstance) -> Result<Option<ActionVer
             unit.id
         ))
     };
-    for seat in &state.seats {
-        for card in seat.zones.field.iter().chain(&seat.zones.legends) {
+    // Les lignes persistantes, sur la garde raffinée d'avant cette fiche (`Persistents::active()`, fiche 3.25) :
+    // une qui pourrait couvrir l'attaquant rend « non porté » au lieu d'approximer ce qu'elle couvre.
+    for one in &state.seats {
+        for card in one.zones.field.iter().chain(&one.zones.legends) {
             let Some(reach) = permits.persistent.get(&card.card) else {
                 continue;
             };
@@ -201,67 +204,34 @@ fn permits_of(state: &GameState, unit: &CardInstance) -> Result<Option<ActionVer
             }
         }
     }
-    // Les effets à durée, dans l'ordre de `effects.lasting` : la première interdiction qui nomme l'attaquant l'emporte
-    // (2.6) ; un effet qui ne nomme aucune carte (une classe) ou qui le nomme pour autre chose n'est pas lu.
-    let relevant = state
-        .effects
-        .lasting
-        .iter()
-        .filter(|lasting| lasting.amount.is_none() && !lasting.at.starts_with("keywords."))
-        .filter(|lasting| permits.sources.contains(&lasting.source.card))
-        .filter(|lasting| lasting.cards.is_empty() || lasting.cards.contains(&unit.id));
-    let mut unread_effect = None;
-    for lasting in relevant {
-        let node = if lasting.cards.is_empty() {
-            None
-        } else {
-            lasting_node(lasting)?
-        };
-        let started = lasting.duration != EffectDuration::NextTurn || state.turn > lasting.turn;
-        match node {
-            Some(crate::cards::ast::Node::Instruction(instruction))
-                if instruction.verb == crate::cards::ast::Verb::Attack
-                    && instruction.modality == Some(crate::cards::ast::Modality::Cannot)
-                    && started =>
-            {
-                return Ok(Some(ActionVerdict::refuse(
-                    "2.6",
-                    format!(
-                        "{} can't attack: « {} » ({}) takes precedence.",
-                        unit.id, instruction.text, lasting.source.card
-                    ),
-                )));
-            }
-            _ => {
-                unread_effect.get_or_insert_with(|| lasting.source.card.clone());
-            }
+    // Les effets à durée, dans l'ordre de `effects.lasting` : la première interdiction qui couvre l'attaquant
+    // l'emporte (2.6) — qui le nomme ou qui le couvre par sa classe, lue par `Restrictions` (fiche 3.27).
+    for in_force in restrictions::in_force(state, "attack", "cannot")? {
+        if restrictions::covers(state, &in_force, &unit.id, seat)? {
+            return Ok(Some(ActionVerdict::refuse(
+                "2.6",
+                format!(
+                    "{} can't attack: « {} » ({}) takes precedence.",
+                    unit.id,
+                    in_force.node["text"].as_str().unwrap_or_default(),
+                    in_force.card
+                ),
+            )));
         }
     }
-    match unread_effect {
-        Some(card) => Err(unread(format!("un effet à durée de `{card}` le couvre"))),
-        None => Ok(None),
+    // Une permission qui couvre l'attaquant changerait le verdict (`grants()` lève Lag ou ajoute des cibles,
+    // FAQ A170) : fiche 3.27. Une restriction `only` d'un effet à durée ne restreint personne
+    // (`restricted()` compare à `self`, nul pour un effet à durée) : rien à garder.
+    for in_force in restrictions::in_force(state, "attack", "can")? {
+        if restrictions::covers(state, &in_force, &unit.id, seat)? {
+            return Err(unread(format!(
+                "un effet à durée de `{}` lui donne une permission (`AttackPermits::grants()`)",
+                in_force.card
+            )));
+        }
     }
-}
 
-/// `Restrictions::node()` : l'instruction qu'un effet à durée écrit. Le PHP résout TOUTE place
-/// (`Paths::node()`, une option ou un nœud imbriqué compris), mais cette lecture est le portfolio de la
-/// fiche 3.27 (`Restrictions`) : seule la place `effects.N` est servie ici, toute autre rend « non porté »
-/// en nommant la 3.27 (garde remontée par la review 3.25, qui ne doit pas marcher sur la 3.27).
-fn lasting_node(lasting: &LastingEffect) -> Result<Option<&'static crate::cards::ast::Node>, NotPorted> {
-    let Some(rest) = lasting.at.strip_prefix("effects.") else {
-        return Err(NotPorted::new(format!(
-            "la place `{}` d'un effet à durée de `{}` (lecture de `Restrictions`, fiche 3.27)",
-            lasting.at, lasting.source.card
-        )));
-    };
-    if rest.is_empty() || !rest.bytes().all(|b| b.is_ascii_digit()) {
-        return Err(NotPorted::new(format!(
-            "la place `{}` d'un effet à durée de `{}` (lecture de `Restrictions`, fiche 3.27)",
-            lasting.at, lasting.source.card
-        )));
-    }
-    let book = super::play_rules::book()?;
-    crate::effect::persistent::lasting_node(book, lasting)
+    Ok(None)
 }
 
 /// `grants()` réduit à ce qui lève Lag quand aucune permission `can` ne couvre l'attaquant : {Adrenaline}
@@ -279,7 +249,6 @@ fn lag_lifted(state: &GameState, unit: &CardInstance) -> Result<bool, NotPorted>
 fn permits(json: &str) -> Permits {
     let mut found = Permits {
         persistent: BTreeMap::new(),
-        sources: BTreeSet::new(),
     };
     let document: Value = serde_json::from_str(json).unwrap_or(Value::Null);
     for card in document["cards"].as_array().into_iter().flatten() {
@@ -290,9 +259,6 @@ fn permits(json: &str) -> Permits {
             let attacks = instructions(line, &|node| {
                 node["verb"] == "attack" && MODALITIES.iter().any(|m| node["modality"] == *m)
             });
-            if !attacks.is_empty() {
-                found.sources.insert(slug.to_owned());
-            }
             let persistent = line["genre"] == "persistent";
             if persistent && !attacks.is_empty() {
                 let only_self = attacks.iter().all(|node| node["actor"]["ref"] == "this");

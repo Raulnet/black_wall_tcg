@@ -7,7 +7,8 @@
 //! À la fiche 3.3, la seule chose que la boucle de l'arbitre faisait des effets après CHAQUE pas était
 //! [`lasting::kept`] (`Effect\Lasting::kept()`). Ce que le socle ne portait à sa livraison rendait « non porté »
 //! en nommant la fiche qui le porterait : les cibles et les comptes (3.20) et les verbes (3.21, 3.22 le terrain,
-//! 3.23, 3.24), tous servis depuis, et les restrictions (3.27), seules encore « non portées ». Les effets
+//! 3.23, 3.24), tous servis depuis, et les restrictions (3.27), lues depuis par [`crate::turn::restrictions`] pour
+//! ce qu'un effet à durée écrit, sa ligne persistante restant « non portée ». Les effets
 //! persistants (3.25) sont portés par [`persistent`], les remplacements servis depuis la 3.26. L'activation
 //! (3.28) est servie par [`engine::activate`], jugée par `turn::activate_rules`.
 

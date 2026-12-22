@@ -10,9 +10,11 @@
 //!
 //! **L'ouverture lit la condition de tête** (`Ability::$condition`, 10.16.1.1 : lue à la résolution, pas au
 //! déclenchement) : fausse, l'effet se résout sans rien faire, sa prochaine place passée à la dernière instruction
-//! ([`paths::end`]). Les conditions sont portées par la fiche 3.19 ([`condition`]), les formes qui demandent la
-//! mécanique des cibles et des comptes servies depuis la fiche 3.20, les verbes depuis les fiches 3.21 à 3.23,
-//! les événements entendus depuis la 3.29 et les effets persistants depuis la 3.25.
+//! ([`paths::end`]) — pour un effet qu'un déclencheur créé apporte, la sienne, SAUF une déjà lue à la création
+//! (`checkedAt: resolution`, ADR 0544, [`head_condition`]). Les conditions sont portées par la fiche 3.19
+//! ([`condition`]), les formes qui demandent la mécanique des cibles et des comptes servies depuis la fiche 3.20,
+//! les verbes depuis les fiches 3.21 à 3.23, les événements entendus depuis la 3.29 et les effets persistants
+//! depuis la 3.25 ; l'exécution des instructions est celle de [`executor`](super::executor).
 
 use super::EffectStep;
 use crate::cards::CardBook;

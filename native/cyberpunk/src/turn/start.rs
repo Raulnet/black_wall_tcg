@@ -9,7 +9,7 @@
 //! **Le tour 1 est une Start Phase entière** (ADR 0691), à une exception près, 7.7.4 : les deux Legends dépensées par
 //! la mise en place ne se redressent pas au premier tour.
 
-use super::restrictions::forbids_ready;
+use super::restrictions::forbids;
 use super::triggering::Triggering;
 use super::{TurnStep, active, cards, index, not_ported, taken};
 use crate::cards::ast::Timing;
@@ -93,8 +93,9 @@ fn start_of_turn_effects(state: &GameState, seat: i64) -> Result<StepTaken, Unse
 /// les Legends au tour 1 (7.7.4) et sauf une carte qu'un effet dit « can't ready » (Memory Relapse, Pacifica
 /// Netrunner), qui reste dépensée et que `revealed.kept` nomme, dans l'ordre des zones puis de la zone.
 ///
-/// Chaque carte dépensée est demandée à [`forbids_ready`] ; une réponse qu'il ne sait pas donner (fiche 3.27) rend le
-/// pas entier « non porté ». L'interdiction est lue sur l'état AVANT le pas, comme en PHP (`$state`).
+/// Chaque carte dépensée est demandée à [`forbids`](super::restrictions::forbids) — l'interdiction lue par le
+/// lecteur des restrictions (fiche 3.27), ligne persistante comprise, gardée fiche 3.25. L'interdiction est lue
+/// sur l'état AVANT le pas, comme en PHP (`$state`).
 fn ready(state: &GameState, seat: i64) -> Result<StepTaken, Unserved> {
     let mut after = state.clone();
     let zones = &mut after.seats[index(seat)].zones;
@@ -110,15 +111,10 @@ fn ready(state: &GameState, seat: i64) -> Result<StepTaken, Unserved> {
         if card.state != Some(Readiness::Spent) {
             continue;
         }
-        match forbids_ready(state, &card.id) {
-            Some(true) => kept.push(card.id.clone()),
-            Some(false) => card.state = Some(Readiness::Ready),
-            None => {
-                return Err(not_ported(
-                    "le pas imposé `ready` quand une interdiction de redresser se lit par une ligne persistante, une \
-                     classe de cartes ou un nœud imbriqué (`Restrictions`, fiche 3.27)",
-                ));
-            }
+        match forbids(state, "ready", &card.id, seat, None) {
+            Ok(Some(_)) => kept.push(card.id.clone()),
+            Ok(None) => card.state = Some(Readiness::Ready),
+            Err(ported) => return Err(ported.into()),
         }
     }
     let revealed = if kept.is_empty() {

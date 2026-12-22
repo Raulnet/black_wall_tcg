@@ -262,14 +262,36 @@ fn pas_servis_et_non_portes_du_tour() {
     main["attack"] = json!({"attacker": "s0-m90", "target": null, "step": "fight", "chosen": []});
     assert!(not_migrated(&main));
 
-    // Un `ready` qu'un effet à durée interdit sans nommer ses cartes (« a rival Unit ») : sa classe se lit des
-    // caractéristiques, fiche 3.27.
+    // Un `ready` qu'un effet à durée interdit sans nommer ses cartes (« a rival Unit ») : sa classe est lue des
+    // caractéristiques depuis la fiche 3.27 — l'Unit dépensée du terrain, couverte, reste dépensée et `kept` la
+    // nomme, pendant que les Legends se redressent (rejoué sur le PHP, qui rend ce pas).
     let mut state = can_t_ready(json!([]));
-    assert!(not_migrated(&state));
-    // Une ligne d'une autre forme que `effects.N` : non portée non plus.
+    let mut unit = state["seats"][0]["zones"]["hand"][0].clone();
+    unit["state"] = json!("spent");
+    let unit_id = unit["id"].clone();
+    state["seats"][0]["zones"]["field"] = json!([unit]);
+    let hand = state["seats"][0]["zones"]["hand"].as_array().unwrap()[1..].to_vec();
+    state["seats"][0]["zones"]["hand"] = json!(hand);
+    let readied = advance(&state);
+    assert_eq!(readied["step"]["step"], json!("ready"));
+    assert_eq!(readied["step"]["revealed"], json!({"kept": [unit_id]}));
+    assert_eq!(
+        readied["state"]["payload"]["seats"][0]["zones"]["field"][0]["state"],
+        json!("spent")
+    );
+    for legend in readied["state"]["payload"]["seats"][0]["zones"]["legends"]
+        .as_array()
+        .unwrap()
+    {
+        assert_eq!(legend["state"], json!("ready"));
+    }
+    // Une place qui ne résout pas dans le CardAst de la source : le PHP rend `null` (`Paths::node()`) et ne lit
+    // rien — le pas est servi, rien n'est gardé (rejoué sur le PHP).
+    let mut state = can_t_ready(json!(["s0-l1"]));
     state["effects"]["lasting"][0]["at"] = json!("effects.0.options.0.effects.0");
-    state["effects"]["lasting"][0]["cards"] = json!(["s0-l1"]);
-    assert!(not_migrated(&state));
+    let readied = advance(&state);
+    assert_eq!(readied["step"]["step"], json!("ready"));
+    assert_eq!(readied["step"]["revealed"], json!([]));
 }
 
 /// Le tour 3 du siège 0, `start_of_turn_effects` pris, sous un effet de Pacifica Netrunner (« a rival Unit can't ready

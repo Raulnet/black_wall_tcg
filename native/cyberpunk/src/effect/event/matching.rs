@@ -71,7 +71,7 @@ pub fn timing_str(timing: Timing) -> &'static str {
 }
 
 /// Le nom d'un type de carte, en minuscules comme le PHP le compare (`strtolower($printed->type->value)`).
-fn type_name(card_type: crate::cards::ast::CardType) -> &'static str {
+pub(crate) fn type_name(card_type: crate::cards::ast::CardType) -> &'static str {
     match card_type {
         crate::cards::ast::CardType::Unit => "unit",
         crate::cards::ast::CardType::Legend => "legend",

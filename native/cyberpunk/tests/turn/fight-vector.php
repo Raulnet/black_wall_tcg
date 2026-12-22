@@ -20,11 +20,15 @@
  * `fought` : un effet borné `next_time_this_turn` nommant l'attaquant finit au combat (`Lasting::fought()`), un non
  * borné reste. `yorinobu-known` : la marque `first_time_each_turn` de yorinobu-arasaka-steel-dragon est DéJÀ connue
  * du tour — la seule branche de la garde `defeat` de partout qui SERT, comparée à l'octet. Les cas marqués
- * `notPorted` sont rendus « non porté » par le Rust, la fiche nommée et le fragment du message épinglé : un
- * remplacement (jackie-welles-mama-s-favorite 3.26, deadman-transmitter 3.26, une marque en attente 3.26), une
- * interdiction de défaite (muamar-reyes-el-capita-n 3.27). **Depuis la fiche 3.25**, les lecteurs persistants sont
- * SERVUS et comparés à l'octet : johnny-silverhand (winsFight), meredith-stout contre une Legend, saburo-arasaka
- * (attaquant Arasaka adam-smasher, et LUI-MÊME combattant au terrain, review 3.14), royce-psycho pendant son tour. **Depuis la fiche 3.29**, ce que les gardes
+ * `notPorted` sont rendus « non porté » par le Rust, la fiche nommée et le fragment du message épinglé.
+ * **Depuis la fiche 3.25**, les lecteurs persistants sont SERVUS et comparés à l'octet : johnny-silverhand
+ * (winsFight), meredith-stout contre une Legend, saburo-arasaka (attaquant Arasaka adam-smasher, et LUI-MÊME
+ * combattant au terrain, review 3.14), royce-psycho pendant son tour. **Depuis la fiche 3.26**, les
+ * remplacements le sont aussi (jackie-welles-mama-s-favorite, deadman-transmitter, une marque en attente).
+ * **Depuis la fiche 3.27**, l'interdiction de défaite d'un effet à durée est LUE et servie : `muamar`
+ * (le perdant couvert par la passive reste au terrain), `muamar-winner` (le gagnant nommé, la passive ne le
+ * couvre pas : le perdant est vaincu) et `reboot` (la forme active « doesn't defeat », ADR 0702) ; sa ligne
+ * persistante reste « non portée » (3.27). **Depuis la fiche 3.29**, ce que les gardes
  * reconnaissaient sans l'exécuter est SERVU et comparé à l'octet : un perdant qui entend sa défaite
  * (maelstrom-zealots), un {DEFEATED} imprimé (screw-lovelorn-fool), un événement `defeat` entendu
  * (yorinobu-arasaka-steel-dragon, river-ward-detective-on-the-hunt), un déclencheur créé (reboot-optics), un Gear
@@ -186,6 +190,16 @@ $delayed['effects']['delayed'][] = [
 $muamar = $base;
 $muamar['effects']['lasting'][] = $lasting('s1-l1', 'muamar-reyes-el-capita-n', 1, 1, 'legends', ['s1-m90'], null, 'effects.0.options.0.effects.0', 'this_turn', null);
 
+// Depuis la fiche 3.27, l'interdiction de défaite d'un effet à durée est LUE : `muamar` ci-dessus couvre le
+// perdant (passive, « can't be defeated in a fight ») — il reste au terrain ; `muamar-winner` nomme le GAGNANT,
+// que la passive ne couvre pas — le perdant est vaincu ; `reboot` est la forme active (« it doesn't defeat the
+// opposing friendly Unit », ADR 0702) qui nomme l'attaquant — le perdant n'est pas vaincu par lui.
+$muamarWinner = $base;
+$muamarWinner['effects']['lasting'][] = $lasting('s1-l1', 'muamar-reyes-el-capita-n', 1, 1, 'legends', ['s0-m90'], null, 'effects.0.options.0.effects.0', 'this_turn', null);
+
+$reboot = $base;
+$reboot['effects']['lasting'][] = $lasting('s0-m95', 'reboot-optics', 0, 0, 'trash', ['s0-m90'], null, 'effects.0.effects.0', 'next_time_this_turn', null);
+
 $satori = $base;
 $satori['seats'][0]['zones']['field'][] = $card(0, 's0-m94', 'satori-sword-of-saburo', null, true, false, 's0-m90');
 
@@ -315,7 +329,9 @@ $cases = [
     'yorinobu' => [$yorinobu, null],
     'river-ward' => [$riverWard, null],
     'delayed' => [$delayed, null],
-    'muamar' => [$muamar, '3.27', 'muamar-reyes-el-capita-n'],
+    'muamar' => [$muamar, null],
+    'muamar-winner' => [$muamarWinner, null],
+    'reboot' => [$reboot, null],
     'satori' => [$satori, null],
     'saburo' => [$saburo, null],
     'saburo-fighter' => [$saburoFighter, null],

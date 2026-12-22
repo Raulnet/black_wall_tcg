@@ -102,7 +102,7 @@ fn les_refus_les_attaques_declarees_et_le_pas_qui_suit_sont_ceux_du_php() {
             );
         }
     }
-    assert_eq!(served, 13);
+    assert_eq!(served, 16);
 }
 
 #[test]
@@ -244,6 +244,7 @@ fn ce_que_l_attaque_fait_entendre_est_servi() {
 fn une_permission_d_attaquer_n_est_pas_lue() {
     // Les permissions d'attaquer lues via `Restrictions` restent « non porté » : fiche 3.27.
     // « This Unit can't attack » (Corpo Security) sur l'attaquant ; sur une autre Unit, elle ne couvre qu'elle-même.
+    // Ligne persistante : fiche 3.27.
     let mut state = main_state();
     state["seats"][0]["zones"]["field"][0]["card"] = json!("corpo-security");
     assert!(not_migrated(&answer(&state, 0, "attack:s0-m90,s1-gig")));
@@ -259,14 +260,23 @@ fn une_permission_d_attaquer_n_est_pas_lue() {
     assert!(not_migrated(&answer(&state, 0, "attack:s0-m94,s1-gig")));
 
     // Un effet de Chrome Reverie (« A rival Unit can't attack until your next turn ») qui nomme l'attaquant le lui
-    // interdit (2.6, le vecteur, `reverie`) ; sans carte nommée, sa classe n'est pas lue (fiche 3.27).
+    // interdit (2.6, le vecteur, `reverie`) ; sans carte nommée, sa CLASSE est lue depuis la fiche 3.27 et couvre
+    // chaque Unit rivale du contrôleur — assertée SERVIE ici, le refus 2.6 du PHP (le vecteur, `reverie-class`,
+    // et `reverie-class-friendly` pour le côté que la classe ne couvre pas).
     let mut state = main_state();
     state["effects"]["lasting"] = json!([{
         "source": {"id": "s1-m40", "card": "chrome-reverie", "owner": 1, "seat": 1, "zone": "trash", "faceUp": true, "power": null},
         "controller": 1, "line": 0, "at": "effects.0", "cards": [], "amount": null,
         "duration": "until_your_next_turn", "while": null, "turn": 2
     }]);
-    assert!(not_migrated(&answer(&state, 0, "attack:s0-m90,s1-gig")));
+    assert_eq!(
+        answer(&state, 0, "attack:s0-m90,s1-gig"),
+        Outcome::Refused(Refusal {
+            code: "action_refused".to_owned(),
+            rule: Some("2.6".to_owned()),
+            message: "s0-m90 can't attack: « A rival Unit can't attack until your next turn » (chrome-reverie) takes precedence.".to_owned(),
+        })
+    );
 
     // Adrenaline Converter (« … this Unit has {Adrenaline} ») équipé à une Unit qui a Lag est servi depuis la
     // fiche 3.25 (`Persistents::had()`) : le cas `adrenaline` du vecteur épingle ce que le PHP rend — la ligne

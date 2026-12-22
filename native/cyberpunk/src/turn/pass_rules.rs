@@ -24,9 +24,9 @@
 //! | `activate:…` | le verdict d'`ActivateRules::refusal()` (fiche 3.28) | [`activate_rules`](super::activate_rules) : « dans l'offre » équivaut à « pas de refus » |
 //! | une autre action de la Main Phase | « non porté », sa fiche nommée | sa présence dans l'offre est sa règle |
 //!
-//! L'obligation d'attaquer (E8/2.23.2, FAQ A92, A93) est lue par [`obliged`](super::restrictions::obliged).
+//! L'obligation d'attaquer (E8/2.23.2, FAQ A92, A93) est lue par [`obliged`](super::restrictions::obliged), le
+//! lecteur des restrictions (fiche 3.27) — sa ligne persistante restant gardée fiche 3.25.
 
-use super::index;
 use super::restrictions::obliged;
 use crate::referee::NotPorted;
 use crate::request::{ActionKind, ActionVerdict, LegalAction, PendingRequest, RequestKind};
@@ -111,11 +111,7 @@ pub(crate) fn judge(
             format!("`pass_turn` designates 0 piece(s), not {}.", action.designates().len()),
         ));
     }
-    let Some(obliged) = obliged(state, index(seat)) else {
-        return Err(NotPorted::new(
-            "une obligation d'attaquer d'une forme que ce port ne lit pas (fiche 3.27)".to_owned(),
-        ));
-    };
+    let obliged = obliged(state, seat)?;
     // Fiche 3.12, `PassRules::refusal()` : la première attaque candidate d'une Unit obligée qu'`AttackRules` accepte
     // refuse le tour ; `refusal()` n'est demandé que pour une Unit obligée, comme le `&&` du PHP.
     for attack in super::attack_rules::candidates(state, seat) {
