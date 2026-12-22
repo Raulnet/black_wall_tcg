@@ -226,10 +226,11 @@ de la mise en place à la victoire.
   l'interdiction, la permission ou l'obligation, sa lecture par un autre geste restant la 3.27 — de
   `Game/Effect/Handler/` en `native/cyberpunk/src/effect/choice_verbs.rs`, dispatchés par l'exécuteur et
   révélés dans l'ordre des clefs du PHP (`chosen`, `used`, `ignored`, `restricted`) — prouvés par le
-  harnais (2 440/3 361 `resolve_instruction` comparées, 0 écart, les lignes `attack`, `ignore` et `ready`
-  « migrées ») et leur vecteur déclaré (17 cas, les verbes `choose` et `use` entiers et les formes de
-  restriction à zéro occurrence au harnais — classe, permission bornée au prochain attack, défaite
-  épargnée, passive, `turn_played` — y compris) ;
+  harnais (3 279/3 361 `resolve_instruction` comparées, 0 écart, les lignes `attack`, `ignore` et `ready`
+  « migrées ») et leur vecteur déclaré (28 cas — 22 pas, 3 offres, 3 réponses —, les verbes `choose` et
+  `use` entiers, leurs demandes en amont et les formes de restriction à zéro occurrence au harnais —
+  classe, `steal` + `cannot`, permission bornée au prochain attack dont le second bloc sous le choix
+  `instead`, défaite épargnée, passive, `turn_played` — y compris) ;
   l'activation d'un effet est portée par la
   [3.28](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.28-activer-un-effet.md#livree) : `ActivateRules`, `QuickRules`
   (sa branche `react_activate`, le field et le Legends area, ADR 0801, ADR 0810) et `ActivateAnEffect` en

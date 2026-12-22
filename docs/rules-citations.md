@@ -15,7 +15,7 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | Règles distinctes citées | 1 990 |
 | Fichiers citants | 1 826 |
 | Citations vers un numéro **inexistant** | 2 957 |
-| Candidats que la grammaire ne classe pas | 21 331 |
+| Candidats que la grammaire ne classe pas | 21 343 |
 
 ## Par racine
 
@@ -34,11 +34,11 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 45 603 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
-| tableau-de-mesure | 18 130 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| millier | 14 350 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 10 098 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 9 234 | une date `AAAA-MM-JJ` |
+| carte | 45 636 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| tableau-de-mesure | 18 146 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
+| millier | 14 365 | un séparateur de milliers (« 1 072 cartes ») |
+| pas-un-numero-du-reglement | 10 101 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 9 238 | une date `AAAA-MM-JJ` |
 | unite | 509 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 152 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 100 | un pourcentage |
