@@ -233,7 +233,7 @@ fn ahead<'a>(
             },
             draws: Vec::new(),
             skipped: Vec::new(),
-        }))
+        })),
     }
 }
 
@@ -371,7 +371,7 @@ fn awaited(
             },
             draws: Vec::new(),
             skipped: Vec::new(),
-        }))
+        })),
     }
 }
 
@@ -451,7 +451,7 @@ fn choice_node(
             },
             draws: Vec::new(),
             skipped: Vec::new(),
-        })
+        }),
     }
 }
 
@@ -884,4 +884,3 @@ fn remembered(state: &GameState, resolution: &Resolution) -> Vec<EffectInstance>
         })
         .collect()
 }
-

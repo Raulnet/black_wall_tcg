@@ -366,11 +366,7 @@ impl Serialize for Revealed {
                     map.end()
                 }
             }
-            Revealed::ChoiceTaken {
-                effect,
-                at,
-                choice,
-            } => {
+            Revealed::ChoiceTaken { effect, at, choice } => {
                 // Les clefs dans l'ordre du tableau PHP ; `choice` écrit « both » ou le rang de l'option.
                 let mut map = serializer.serialize_map(Some(3))?;
                 map.serialize_entry("effect", effect)?;
