@@ -16,14 +16,14 @@
         },
         "legal-actions": {
             "occurrences": 12320,
-            "compared": 5773,
-            "notMigrated": 6547,
+            "compared": 6298,
+            "notMigrated": 6022,
             "gaps": 0
         },
         "answer": {
             "occurrences": 12320,
-            "compared": 11222,
-            "notMigrated": 1098,
+            "compared": 11614,
+            "notMigrated": 706,
             "gaps": 0
         },
         "play": {
@@ -34,9 +34,9 @@
         }
     },
     "states": {
-        "migrated": 53,
+        "migrated": 54,
         "partial": 14,
-        "not_migrated": 38
+        "not_migrated": 37
     },
     "lines": {
         "setup_step": [
@@ -588,8 +588,8 @@
                 "line": "react",
                 "state": "partial",
                 "occurrences": 1403,
-                "compared": 555,
-                "notMigrated": 848,
+                "compared": 1080,
+                "notMigrated": 323,
                 "gaps": 0
             },
             {
@@ -756,10 +756,10 @@
             },
             {
                 "line": "activate",
-                "state": "not_migrated",
+                "state": "migrated",
                 "occurrences": 392,
-                "compared": 0,
-                "notMigrated": 392,
+                "compared": 392,
+                "notMigrated": 0,
                 "gaps": 0
             },
             {
