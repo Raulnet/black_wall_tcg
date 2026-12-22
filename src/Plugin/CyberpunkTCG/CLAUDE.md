@@ -130,17 +130,17 @@ de la mise en place à la victoire.
   « can't be blocked » et {Blocker} donné par une ligne persistante sont lus depuis la 3.25), `activate` à la Main Phase jugé et joué
   (les coûts payés dans l'ordre imprimé, la carte dépensée — le porteur d'un Gear avec elle, ADR 0559 —, les déclencheurs
   `spend` entendus, l'effet ouvert aussitôt et la demande fermée, le contrôle de validité lisant les candidats depuis la
-  3.20 ; sauf le combat retenu sur une marque — 3.26 —, un coût qu'un effet change et les lecteurs persistants de power
-  étant lus depuis la 3.25), le pas `fight` servi (les powers comparées, les perdants — la power décide,
+  3.20, un coût qu'un effet change et les lecteurs persistants de power lus depuis la 3.25, le combat retenu sur une
+  marque servi depuis la 3.26), le pas `fight` servi (les powers comparées, les perdants — la power décide,
   des powers égales font perdre les deux —, chaque perdant vaincu par l'Unit adverse de power positive, ses Gears
   qui le suivent, une Legend vaincue retirée du jeu, la borne `next_time_this_turn` dépensée, l'attaque finie et la
-  demande `main_phase` rouverte ; sauf un remplacement en attente ou rencontrant une défaite (3.26), le combat retenu
-  sur une marque (3.26) ou une interdiction de défaite (3.27) — les lecteurs persistants, combat gagné ou power, sont
-  lus depuis la 3.25), le Steal Step (`open_steal_step`,
+  demande `main_phase` rouverte, les remplacements en attente ou rencontrant une défaite et le combat retenu sur une
+  marque servis depuis la 3.26, les lecteurs persistants (combat gagné ou power) lus depuis la 3.25 ; sauf une
+  interdiction de défaite (3.27)), le Steal Step (`open_steal_step`,
   l'offre `steal`, les choix `steal_gig` et le déplacement groupé
-  des dés, propriétaire et valeur conservés, remplacements déjà décidés appliqués, victoire d'overtime instantanée ;
-  sauf remplacements nouveaux ou en attente (3.26) et restrictions (3.27) — lecteurs persistants et `StealsFewer` lus
-  depuis la 3.25), `pass_turn` et son obligation d'attaquer,
+  des dés, propriétaire et valeur conservés, remplacements déjà décidés appliqués, victoire d'overtime instantanée,
+  remplacements nouveaux ou en attente servis depuis la 3.26, lecteurs persistants et `StealsFewer` lus depuis la
+  3.25 ; sauf restrictions (3.27)), `pass_turn` et son obligation d'attaquer,
   `lose_lag`, `reset_turn_actions`, `begin_overtime`, `begin_turn`, servis par l'arbitre
   (`native/cyberpunk/src/referee/`, `native/cyberpunk/src/turn/`), chaque autre état restant `501` — les fiches
   [3.4](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.4-le-roll-in.md#livree),
@@ -171,9 +171,9 @@ de la mise en place à la victoire.
   conditions sont portées par la [3.19](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.19-les-conditions.md#livree) :
   les dix gestionnaires de `Game/Effect/Handler/*Condition.php` en `native/cyberpunk/src/effect/condition.rs`,
   lus à la tête d'`open_effect`, dans `ahead()` et dans les causes de `passed()` — prouvés par le harnais
-  (28 334 comparées, 0 écart) et leur vecteur déclaré (92 cas, 91 verdicts servis, 1 refus nommant la 3.26 — le
-  combat retenu sur une marque ; les lecteurs persistants de power que `CurrentPower::of()` lit sont servis depuis
-  la 3.25). Les cibles et les comptes sont portés par la
+  (28 334 comparées, 0 écart) et leur vecteur déclaré (92 cas, 92 verdicts servis, aucun refus — les lecteurs
+  persistants de power que `CurrentPower::of()` lit servis depuis la 3.25, le combat retenu sur une marque depuis la
+  3.26). Les cibles et les comptes sont portés par la
   [3.20](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.20-les-cibles-et-les-comptes.md#livree) :
   `choose_targets`, `choose_no_target`, `choose_option` et `choose_number` servis par l'offre, l'exécuteur
   et les réponses, `Counting`, `Counted`, `Designated`, `GigValues`, `TargetSpan` et `TargetRules` en
@@ -219,10 +219,10 @@ de la mise en place à la victoire.
   par l'exécuteur, le hasard de la partie threadé jusqu'au `reroll` et révélés dans l'ordre des clefs du PHP —
   prouvés par le harnais (3 163/3 361 `resolve_instruction` comparées, 0 écart, registre re-mesuré après le
   rebase sur la 3.21) et leur vecteur déclaré
-  (29 cas, les branches à zéro occurrence au harnais — le `pay` entier, refusé en amont par la garde de genre
-  des remplacements — y compris) ; les remplacements déjà décidés d'un `steal` y sont servis, `StealsFewer` et les
-  lecteurs persistants de power étant lus depuis la 3.25, les remplacements nouveaux ou en attente et le combat
-  retenu restant « non porté » en nommant leur fiche (3.26) ;
+  (29 cas, les branches à zéro occurrence au harnais — le `pay` entier, servi depuis la 3.26 après la levée de
+  la garde de genre — y compris) ; les remplacements d'un `steal` y sont servis — déjà décidés dès la 3.23,
+  nouveaux ou en attente depuis la 3.26 —, `StealsFewer` et les lecteurs persistants de power lus depuis la 3.25,
+  le combat retenu sur une marque servi depuis la 3.26 ;
   les verbes de choix et de permission sont portés par la
   [3.24](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.24-les-verbes-de-choix-et-de-permission.md#livree) :
   `choose`, `use`, `ignore` et le gestionnaire `RestrictionHandler` que la modalité choisit — qui ÉCRIT
@@ -245,9 +245,22 @@ de la mise en place à la victoire.
   (imprimé, hérité, donné, eu) et `soloed()`, `inheritsUnexecuted()` — prouvés par le harnais (registre re-mesuré,
   0 écart) et leurs vecteurs, dont le vecteur déclaré `persistent-vector` (14 cas discriminants depuis la review,
   vérifiés en cassant chaque lecture) ; le lecteur ne sert que les formes que le recensement suivi épingle, toute
-  forme hors de l'ensemble rendu « non porté » (garde défensive) ; restent « non porté » ce que la 3.26 (combat retenu sur une marque, remplacements) et la 3.27
-  (permissions d'attaque lues par `Restrictions`, restrictions, interdictions de défaite) portent ;
+  forme hors de l'ensemble rendu « non porté » (garde défensive) ; restent « non porté » ce que la 3.27
+  (permissions d'attaque lues par `Restrictions`, restrictions, interdictions de défaite) porte, le combat retenu
+  sur une marque et les remplacements étant servis depuis la 3.26 ;
 
+
+  les remplacements sont portés par la
+  [3.26](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.26-les-remplacements.md#livree) :
+  `Replacements`, `ReplacementOrder`, `ReplacementForms`, `Action`, `Replaced` et `Pass` de
+  `Game/Effect/Replacement/` en `native/cyberpunk/src/effect/replacement.rs` — la rencontre, le passage,
+  l'ouverture, l'ordre entre plusieurs remplacements d'une même action (`order_replacements`,
+  `apply_replacement`, ADR 0710, 0774, 0775), ce qui empêche (`prevents()`, E8/2.21, ADR 0528) et ce qui finit
+  (`finished()`), le combat retenu sur une marque de défaite (`Attack::fought()`, 1.15, ADR 0880) —, prouvés par
+  le harnais (les lignes `open_replacement`, `finish_effect`, `pay`, `order_replacements` et
+  `apply_replacement` migrées, 0 écart) et leur vecteur déclaré (10 pas et 3 offres, dont le pas
+  `ask_replacement_order` à zéro occurrence au harnais, aveu nommé, et la chaîne `open-one` →
+  `prevents-cannot` → `finished-applied` avec son jumeau refusé) ;
   l'activation d'un effet est portée par la
   [3.28](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.28-activer-un-effet.md#livree) : `ActivateRules`, `QuickRules`
   (sa branche `react_activate`, le field et le Legends area, ADR 0801, ADR 0810) et `ActivateAnEffect` en
@@ -257,7 +270,7 @@ de la mise en place à la victoire.
   imprimé, la carte dépensée, les déclencheurs `spend` entendus, l'effet ouvert aussitôt, la carte lue par son
   contrôleur (zone contrôlée, jamais le propriétaire) —, prouvés par le harnais (392 activations comparées, 0 écart)
   et son vecteur déclaré (28 cas, dont le cas contrôleur/propriétaire discriminant) ;
-  ce qui demande remplacements (3.26) ou restrictions (3.27) reste `501`.
+  ce qui demande restrictions (3.27) reste `501`.
 - **Le moteur lit un deck sans base** : le port du corpus imprimé servi par `Cards/cards.json`, une liste lue en trois
   Legends et un main deck tenus à 7.3, et l'état d'origine d'une partie — [le deck d'une
   partie](document/engine/README.md#le-deck).

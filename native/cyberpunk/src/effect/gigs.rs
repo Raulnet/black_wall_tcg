@@ -33,7 +33,7 @@ use super::condition::Resolving;
 use super::{ability, asked, designated, gig_moves, gig_values, targets, verbs, zone_verbs};
 
 /// `Handlers::handler()->resolve()` pour les verbes de cette fiche. L'exécuteur a déjà résolu une ligne
-/// de remplacement (servie depuis la 3.26) et écarté une instruction que la modalité confie à
+/// de remplacement (servie depuis la 3.26) et servi une instruction que la modalité confie à
 /// `RestrictionHandler` (3.24), et
 /// `verbs::resolve` a déjà lu le nœud comme une instruction — l'`instruction` est passée avec le nœud,
 /// sans garde dupliquée ici.

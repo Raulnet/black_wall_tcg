@@ -315,7 +315,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [3.23](cyberpunk/E11-moteur-rust/3.23-les-verbes-des-gigs-et-des-eddies.md) — Les verbes des Gigs et des Eddies · V3
 - [x] [3.24](cyberpunk/E11-moteur-rust/3.24-les-verbes-de-choix-et-de-permission.md) — Les verbes de choix et de permission · V3
 - [x] [3.25](cyberpunk/E11-moteur-rust/3.25-les-effets-persistants.md) — Les effets persistants · V3
-- [ ] [3.26](cyberpunk/E11-moteur-rust/3.26-les-remplacements.md) — Les remplacements · V3
+- [x] [3.26](cyberpunk/E11-moteur-rust/3.26-les-remplacements.md) — Les remplacements · V3
 - [ ] [3.27](cyberpunk/E11-moteur-rust/3.27-les-restrictions.md) — Les restrictions · V3
 - [x] [3.28](cyberpunk/E11-moteur-rust/3.28-activer-un-effet.md) — Activer un effet · V3
 - [x] [3.29](cyberpunk/E11-moteur-rust/3.29-les-evenements-entendus.md) — Les événements entendus · V3

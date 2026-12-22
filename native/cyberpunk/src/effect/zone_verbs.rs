@@ -37,7 +37,7 @@ use super::verbs::{self, Resolved};
 use super::{asked, counting, designated, targets};
 
 /// `Handlers::handler()->resolve()` pour les verbes de cette fiche. L'exécuteur a déjà résolu une ligne
-/// de remplacement (servie depuis la 3.26) et écarté une instruction que la modalité confie à
+/// de remplacement (servie depuis la 3.26) et servi une instruction que la modalité confie à
 /// `RestrictionHandler` (3.24).
 pub fn resolve(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, Unserved> {
     let Node::Instruction(instruction) = node else {
