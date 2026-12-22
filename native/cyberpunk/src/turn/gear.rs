@@ -78,7 +78,7 @@ pub(super) fn holder_refusal(seat: &SeatState, id: &str) -> Option<ActionVerdict
 
 /// `PlayACard::equip()` : le Gear `gear` (déjà révélé) posé dernier de la zone de son porteur `holder`, sans orientation,
 /// équipé à lui. `false` quand le porteur n'est ni au terrain ni au Legends area (le PHP lève : le jugement l'a écarté).
-pub(super) fn equip(seat: &mut SeatState, mut gear: CardInstance, holder: &str) -> bool {
+pub(crate) fn equip(seat: &mut SeatState, mut gear: CardInstance, holder: &str) -> bool {
     gear.state = None;
     gear.equipped_to = Some(holder.to_owned());
     let zones = &mut seat.zones;
@@ -103,7 +103,7 @@ fn zone_of_mut<'a>(zones: &'a mut crate::state::Zones, holder: &str) -> Option<&
 
 /// `Persistents::inheritsUnexecuted()` relevé dans l'export (voir l'en-tête) : `true` quand équiper ce Gear sauterait
 /// une ligne héritée.
-pub(super) fn skips_on_equip(slug: &str) -> bool {
+pub(crate) fn skips_on_equip(slug: &str) -> bool {
     INHERITS_UNEXECUTED.iter().any(|one| one == slug)
 }
 

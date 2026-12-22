@@ -17,14 +17,14 @@ use super::play_rules::characteristics;
 
 /// Le résultat d'une défaite : l'état, la zone où la pièce est allée (`trash` ou `removed`), les Gears qui l'ont
 /// suivie dans leur ordre.
-pub(super) struct Defeated {
+pub(crate) struct Defeated {
     pub state: GameState,
     pub zone: &'static str,
     pub gears: Vec<String>,
 }
 
 /// `Defeat::of($state, $seat, $id)` : la pièce `id` du siège `seat`, au terrain ou au Legends area, vaincue.
-pub(super) fn of(state: &GameState, seat: i64, id: &str) -> Result<Defeated, NotPorted> {
+pub(crate) fn of(state: &GameState, seat: i64, id: &str) -> Result<Defeated, NotPorted> {
     let area = crate::invariants::zone_of(&state.seats[index(seat)], id);
     if !matches!(area, Some("field") | Some("legends")) {
         return Err(NotPorted::new(format!(

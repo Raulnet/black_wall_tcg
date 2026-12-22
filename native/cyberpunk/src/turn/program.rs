@@ -84,7 +84,7 @@ pub(super) fn enter(
 
 /// Combien de lignes `program_effect` le moteur EXÉCUTE — le `$text->count` de `EffectEngine::program()`, lu dans
 /// l'export suivi des verdicts ([`coverage`]), exactement ce que `Triggered::executes()` lit.
-fn pended(book: &CardBook, slug: &str) -> Result<i64, NotPorted> {
+pub(crate) fn pended(book: &CardBook, slug: &str) -> Result<i64, NotPorted> {
     let card = book
         .card_of(slug)
         .ok_or_else(|| NotPorted::new(format!("la carte `{slug}`, absente du corpus suivi")))?;

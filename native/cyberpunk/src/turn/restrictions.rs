@@ -48,7 +48,7 @@ static MUST_ATTACK: LazyLock<Printed> = LazyLock::new(|| printed(TRACKED, "attac
 
 /// `forbids($state, 'ready', $id, $seat) !== null` : `Some(true)` interdit, `Some(false)` rien n'interdit, `None` quand
 /// la réponse demande ce qui n'est pas porté.
-pub(super) fn forbids_ready(state: &GameState, id: &str) -> Option<bool> {
+pub(crate) fn forbids_ready(state: &GameState, id: &str) -> Option<bool> {
     if in_play_persistent(state, &PRINTED) {
         return None;
     }

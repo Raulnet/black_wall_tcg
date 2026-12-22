@@ -130,6 +130,17 @@ pub enum Revealed {
         at: String,
         choice: ChoiceRevealed,
     },
+    /// `['effect' => id, 'at' => place, 'verb' => verbe, 'done' => bool, …]` : une instruction résolue par
+    /// le gestionnaire de son verbe — `resolve_instruction` (10.2.1, 10.10, fiche 3.22). `done` dit si
+    /// l'instruction a lié quel que chose à sa place (10.6.1) ; le corps porte ce que le gestionnaire a
+    /// montré en plus, dans l'ordre des clefs du tableau PHP.
+    InstructionResolved {
+        effect: i64,
+        at: String,
+        verb: String,
+        done: bool,
+        body: InstructionBody,
+    },
 }
 
 /// `revealed.expired[]` — un effet à durée qui finit : `{source, card, cards, duration}`.
@@ -169,6 +180,55 @@ pub struct LapsedTrigger {
 pub enum ChoiceRevealed {
     Both,
     Option(i64),
+}
+
+/// Le corps du `revealed` d'une instruction résolue — ce que le gestionnaire du verbe a montré outre
+/// `effect`, `at`, `verb` et `done`, chaque variante dans l'ordre des clefs du tableau PHP (fiche 3.22).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum InstructionBody {
+    /// Rien de plus : le verbe `equip`, un don sans carte ni montant (`PowerGift::given` sur rien).
+    Nothing,
+    /// `[$verbe => [identités], 'pending' => int]` : les cartes tournées par `ready` ou `spend`
+    /// (`OrientHandler`) ; `pending` n'est écrit que pour `spend`, qui entend ce qu'il dépense.
+    Turned {
+        verb: &'static str,
+        turned: Vec<String>,
+        pending: Option<i64>,
+    },
+    /// `['defeated' => [{card, zone, gears, seat}], 'pending' => int]` : le verbe `defeat`
+    /// (`DefeatHandler`), chaque pièce vaincue avec la zone où elle est allée, les Gears qui l'ont suivie
+    /// et le siège qui la tenait.
+    Defeated {
+        defeated: Vec<InstructionDefeated>,
+        pending: i64,
+    },
+    /// `['given' => ['cards' => […], 'amount' => int, 'duration' => string]]` (`PowerGift::given`) ou
+    /// `['given' => ['cards' => […], 'keyword' => string, 'duration' => string]]` (`PowerGift::keyword`) :
+    /// les verbes `give`, `have`, `gain_power` et `lose_power`.
+    Given {
+        cards: Vec<String>,
+        amount: Option<i64>,
+        keyword: Option<&'static str>,
+        duration: &'static str,
+    },
+    /// `['played' => ['cards' => […], 'holder' => string|null]]` : le verbe `play` (`PlayHandler`).
+    Played { cards: Vec<String>, holder: Option<String> },
+    /// `['nextProgram' => ['seat' => int, 'change' => int]]` : « your next Program … » (`PlayHandler::next`).
+    NextProgram { seat: i64, change: i64 },
+    /// `['called' => ['card' => string, 'pending' => int]]` : le verbe `call` (`CallHandler`).
+    Called { card: String, pending: i64 },
+    /// Le `give` de « Give a friendly Unit these effects » : `['passed' => 'instead']` quand le choix qui
+    /// suit l'instruction tient (`Executor::given()`).
+    GivenEffects { passed: Option<&'static str> },
+}
+
+/// Une pièce vaincue par le verbe `defeat` : `{card, zone, gears, seat}`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InstructionDefeated {
+    pub card: String,
+    pub zone: &'static str,
+    pub gears: Vec<String>,
+    pub seat: i64,
 }
 
 /// `revealed.program` du pas `finish_effect` : le Program rendu à son propriétaire — `{card, printed, to}`.
@@ -377,6 +437,86 @@ impl Serialize for Revealed {
                 }
                 map.end()
             }
+            Revealed::InstructionResolved {
+                effect,
+                at,
+                verb,
+                done,
+                body,
+            } => {
+                // Les clefs dans l'ordre du tableau PHP : `effect`, `at`, `verb`, `done`, puis le corps.
+                let extra = match body {
+                    InstructionBody::Nothing => 0,
+                    InstructionBody::Turned { pending, .. } => 1 + usize::from(pending.is_some()),
+                    InstructionBody::Defeated { .. } => 2,
+                    InstructionBody::Given { .. } => 1,
+                    InstructionBody::Played { .. } => 1,
+                    InstructionBody::NextProgram { .. } => 1,
+                    InstructionBody::Called { .. } => 1,
+                    InstructionBody::GivenEffects { passed } => usize::from(passed.is_some()),
+                };
+                let mut map = serializer.serialize_map(Some(4 + extra))?;
+                map.serialize_entry("effect", effect)?;
+                map.serialize_entry("at", at)?;
+                map.serialize_entry("verb", verb)?;
+                map.serialize_entry("done", done)?;
+                match body {
+                    InstructionBody::Nothing => {}
+                    InstructionBody::Turned { verb, turned, pending } => {
+                        map.serialize_entry(verb, turned)?;
+                        if let Some(pending) = pending {
+                            map.serialize_entry("pending", pending)?;
+                        }
+                    }
+                    InstructionBody::Defeated { defeated, pending } => {
+                        map.serialize_entry("defeated", defeated)?;
+                        map.serialize_entry("pending", pending)?;
+                    }
+                    InstructionBody::Given {
+                        cards,
+                        amount,
+                        keyword,
+                        duration,
+                    } => {
+                        map.serialize_entry(
+                            "given",
+                            &GivenBody {
+                                cards,
+                                amount,
+                                keyword,
+                                duration,
+                            },
+                        )?;
+                    }
+                    InstructionBody::Played { cards, holder } => {
+                        map.serialize_entry("played", &PlayedBody { cards, holder })?;
+                    }
+                    InstructionBody::NextProgram { seat, change } => {
+                        map.serialize_entry(
+                            "nextProgram",
+                            &NextProgramBody {
+                                seat: *seat,
+                                change: *change,
+                            },
+                        )?;
+                    }
+                    InstructionBody::Called { card, pending } => {
+                        map.serialize_entry(
+                            "called",
+                            &CalledBody {
+                                card,
+                                pending: *pending,
+                            },
+                        )?;
+                    }
+                    InstructionBody::GivenEffects { passed } => {
+                        if let Some(passed) = passed {
+                            map.serialize_entry("passed", passed)?;
+                        }
+                    }
+                }
+                map.end()
+            }
         }
     }
 }
@@ -461,6 +601,89 @@ impl Serialize for PreventedDie {
         let mut map = serializer.serialize_map(Some(2))?;
         map.serialize_entry("owner", &self.owner)?;
         map.serialize_entry("shape", &self.shape)?;
+        map.end()
+    }
+}
+
+impl Serialize for InstructionDefeated {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        // Les clefs dans l'ordre du tableau PHP : `card`, `zone`, `gears`, `seat`.
+        let mut map = serializer.serialize_map(Some(4))?;
+        map.serialize_entry("card", &self.card)?;
+        map.serialize_entry("zone", self.zone)?;
+        map.serialize_entry("gears", &self.gears)?;
+        map.serialize_entry("seat", &self.seat)?;
+        map.end()
+    }
+}
+
+/// `revealed.given` : `['cards' => […], 'amount' => int, 'duration' => string]`, ou `keyword` à la place
+/// d'`amount` pour un mot-clef donné — chaque clef absente quand elle ne s'écrit pas.
+struct GivenBody<'a> {
+    cards: &'a Vec<String>,
+    amount: &'a Option<i64>,
+    keyword: &'a Option<&'static str>,
+    duration: &'a &'static str,
+}
+
+impl Serialize for GivenBody<'_> {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let mut map = serializer.serialize_map(Some(
+            2 + usize::from(self.amount.is_some()) + usize::from(self.keyword.is_some()),
+        ))?;
+        map.serialize_entry("cards", self.cards)?;
+        if let Some(amount) = self.amount {
+            map.serialize_entry("amount", amount)?;
+        }
+        if let Some(keyword) = self.keyword {
+            map.serialize_entry("keyword", keyword)?;
+        }
+        map.serialize_entry("duration", self.duration)?;
+        map.end()
+    }
+}
+
+/// `revealed.played` : `['cards' => […], 'holder' => string|null]`.
+struct PlayedBody<'a> {
+    cards: &'a Vec<String>,
+    holder: &'a Option<String>,
+}
+
+impl Serialize for PlayedBody<'_> {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let mut map = serializer.serialize_map(Some(2))?;
+        map.serialize_entry("cards", self.cards)?;
+        map.serialize_entry("holder", self.holder)?;
+        map.end()
+    }
+}
+
+/// `revealed.nextProgram` : `['seat' => int, 'change' => int]`.
+struct NextProgramBody {
+    seat: i64,
+    change: i64,
+}
+
+impl Serialize for NextProgramBody {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let mut map = serializer.serialize_map(Some(2))?;
+        map.serialize_entry("seat", &self.seat)?;
+        map.serialize_entry("change", &self.change)?;
+        map.end()
+    }
+}
+
+/// `revealed.called` : `['card' => string, 'pending' => int]`.
+struct CalledBody<'a> {
+    card: &'a str,
+    pending: i64,
+}
+
+impl Serialize for CalledBody<'_> {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let mut map = serializer.serialize_map(Some(2))?;
+        map.serialize_entry("card", self.card)?;
+        map.serialize_entry("pending", &self.pending)?;
         map.end()
     }
 }

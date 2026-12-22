@@ -4,9 +4,9 @@
 //! le même `PrintedTargets` qu'un choix offre, sur le nœud synthétique d'une instruction sans verbe — une
 //! pièce comptée est une pièce qu'une instruction pourrait choisir.
 //!
-//! **Ce que ce port ne lit pas** : `Counted::times()` n'a qu'un appelant au PHP, le verbe `draw`
-//! (`DrawHandler::resolve`, fiches 3.21 à 3.24) — porté ici fidèle, aucune branche servie ne le prouve
-//! encore ; sa preuve viendra avec ce verbe.
+//! **Ce que ce port ne lit pas** : `Counted::times()` n'avait qu'un appelant au PHP, le verbe `draw`
+//! (`DrawHandler::resolve`, fiche 3.21) ; depuis la 3.22, `GiveHandler` et `HaveHandler` l'appellent aussi,
+//! servis et prouvés par le harnais (`give.foreach` 27, `have.foreach` 20 comparées) et le vecteur déclaré.
 
 use crate::cards::ast::{AntecedentRef, ConditionNode, ConditionTest, Node, Ref, Target};
 use crate::referee::NotPorted;
@@ -56,8 +56,8 @@ pub fn count(context: &Resolving, node: &Target) -> Result<i64, NotPorted> {
 
 /// `Counted::times()` : « for each … » compté à la résolution (`forEach`, `countedAt: resolution`) — les
 /// paires de valeur d'un côté (6.6, 6.6.1), les pièces que le `ref` du nœud désigne (E8/2.23.1 : « for
-/// each of its equipped Gear »), ou celles que son nœud désigne. Seul le verbe `draw` l'appelle au PHP
-/// (fiches 3.21 à 3.24).
+/// each of its equipped Gear »), ou celles que son nœud désigne. Au PHP, `DrawHandler` (fiche 3.21) et depuis
+/// la 3.22 `GiveHandler` et `HaveHandler` l'appellent.
 pub fn times<'a>(context: &Resolving<'a>, node: &'a Node, at: &'a str) -> Result<i64, NotPorted> {
     let for_each = designated::role_of(node, "forEach");
     if let Some(for_each) = for_each.as_ref()

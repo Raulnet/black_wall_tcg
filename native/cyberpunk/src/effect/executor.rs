@@ -9,15 +9,15 @@
 //! |---|---|
 //! | une option finie (`Paths::onward()`) | servie : la marche dans le CardAst |
 //! | plus d'instruction (`finish_effect`) | servie, sauf une ligne de remplacement (3.26) et un Program tenu dont un effet à durée nomme la carte (3.21) |
-//! | un « may … instead » demandé avant (`ahead()`) | servi : la pièce qu'il nomme choisie d'abord (`asked()`), sa condition lue, son offre `optional_effect` servie, refusée (liaison `declined`) ou ouverte ; le verbe de l'instruction remplacée reste 3.21 à 3.24 |
-//! | des effets donnés (`GivenEffects`) | l'Unit choisie d'abord (`asked()`) ; le verbe `give` reste 3.21 à 3.24 |
+//! | un « may … instead » demandé avant (`ahead()`) | servi : la pièce qu'il nomme choisie d'abord (`asked()`), sa condition lue, son offre `optional_effect` servie, refusée (liaison `declined`) ou ouverte ; le verbe de l'instruction remplacée est servi depuis 3.22 pour les verbes du terrain, reste 3.21, 3.23, 3.24 pour les autres |
+//! | des effets donnés (`GivenEffects`) | servi depuis 3.22 : l'Unit choisie d'abord (`asked()`), liée, puis les options dans l'ordre ou le choix `instead` qui suit, sa condition lue |
 //! | une instruction passée (`passed()`) | servie, ses conditions évaluées dans l'ordre exact du PHP — la précédente pour un « otherwise » comprise |
 //! | l'Unit qu'un « the next time » attend (`awaited()`) | servie : le `choose_targets` à `{at}.trigger.event.actor`, offre nulle ⇒ passée `no_choice` ; la création du déclencheur reste 3.25 et 3.27 |
 //! | un choix (`EffectNodes::choice`) | servi : « both » sans demande, l'option liée reprise, le `choose_option` offert ; l'offre nulle y est défensive des deux côtés — `ListedRules` lève sur une liste vide et « both » est pris avant l'offre —, passée `no_choice` comme le PHP, qu'aucune carte du corpus n'atteint |
 //! | un déclencheur créé (`EffectNodes::delayed`) | non porté : 3.25 et 3.27 (durée, RestrictionHandler borné) |
 //! | une instruction d'une ligne de remplacement (`prevents()` compris) | non porté : 3.26 — la garde de genre en tête de `next()` la précède |
 //! | une question sans réponse (`asked()` → `unanswered()`) | servie : le « may » (`optional_effect`), le premier rôle que le gestionnaire du verbe choisit (`choose_targets`, ou `choose_option` pour « choose a card type »), le nombre d'un montant (`choose_number`) — chaque siège d'un « each player » à son tour, offre nulle ⇒ réponse « rien » puis reprise, ou instruction passée `no_choice` |
-//! | le verbe de l'instruction (`Handlers`) | non porté : 3.21 à 3.24 ; un verbe sans gestionnaire lève au PHP, garde défensive ici |
+//! | le verbe de l'instruction (`Handlers`) | les verbes du terrain servis depuis 3.22 (`ready`, `spend`, `defeat`, `gain_power`, `lose_power`, `give`, `have`, `equip`, `play`, `call`) ; les autres non portés : 3.21, 3.23, 3.24, chacun nommé par `fiche_of` ; un verbe sans gestionnaire lève au PHP, garde défensive ici |
 
 use super::EffectStep;
 use crate::cards::CardBook;
@@ -33,7 +33,7 @@ use crate::state::{Binding, EffectInstance, GameState, Resolution};
 use super::gig_values::adjustment;
 use super::target_rules::TargetSpan;
 use super::targets::{self, HOLDER, MEASURED};
-use super::{ability, asked, condition, designated, offer, paths, queue};
+use super::{ability, asked, condition, designated, offer, paths, queue, verbs};
 
 /// `EffectAnswers::DECLINED` — l'option de la liaison qu'un « may » refusé écrit à sa modalité.
 const DECLINED: i64 = super::answers::DECLINED;
@@ -118,14 +118,66 @@ pub fn next(state: GameState, book: &CardBook) -> Result<StepTaken, NotPorted> {
         return Ok(step);
     }
 
-    // E8/2.23.2 : « Give a friendly Unit these effects » — l'Unit choisie d'abord, puis le verbe `give`.
+    // E8/2.23.2 : « Give a friendly Unit these effects » — l'Unit choisie d'abord, puis le verbe `give`
+    // (fiche 3.22) : sa liaison, puis les options dans l'ordre imprimé, ou le choix `instead` qui suit.
     if paths::given_effects(node) {
         if let Some(step) = asked(&state, &resolution, ability, node, &at, book, line)? {
             return Ok(step);
         }
-        return Err(NotPorted::new(
-            "le verbe `give` de « Give a friendly Unit these effects » (fiches 3.21 à 3.24)".to_owned(),
-        ));
+        let context = condition::Resolving {
+            state: &state,
+            book,
+            effect: &resolution.effect,
+            ability,
+            line_index: resolution.effect.line,
+            line_bearer: line.bearer.is_some(),
+            next: &at,
+            done: &resolution.done,
+        };
+        // `GiveHandler::resolve()` sur cette forme : les cartes désignées liées à la place, rien montré.
+        let ids = designated::cards(&context, node, &at, "target")?;
+        let done_flag = !ids.is_empty();
+        let mut done = resolution.done.clone();
+        if done_flag {
+            done.push(Binding {
+                at: at.clone(),
+                cards: ids,
+                dice: Vec::new(),
+                seats: Vec::new(),
+                amount: None,
+                option: None,
+            });
+        }
+        // `Executor::given()` : le choix `instead` qui suit tient-il ? alors il se résout, l'Unit déjà choisie.
+        let following_at = paths::after(&at);
+        let replaced = match paths::node(ability, &following_at) {
+            Some(following) if asked::node_link(following) == Some(Link::Instead) => {
+                holds(&state, &resolution, ability, following, &at, book, line)?
+            }
+            _ => false,
+        };
+        let next_place = if replaced {
+            following_at
+        } else {
+            format!("{at}.options.0.effects.0")
+        };
+        let moved = moved(&state, &effect, next_place, done);
+        return Ok(StepTaken {
+            step: ImposedStep::Effect(EffectStep::ResolveInstruction),
+            seat: Some(effect.controller),
+            state: moved,
+            revealed: Revealed::InstructionResolved {
+                effect: effect.id,
+                at: at.clone(),
+                verb: "give".to_owned(),
+                done: done_flag,
+                body: crate::referee::InstructionBody::GivenEffects {
+                    passed: replaced.then_some("instead"),
+                },
+            },
+            draws: Vec::new(),
+            skipped: Vec::new(),
+        });
     }
 
     // Une instruction passée over — sa cause lue, les conditions évaluées par la fiche 3.19.
@@ -162,11 +214,66 @@ pub fn next(state: GameState, book: &CardBook) -> Result<StepTaken, NotPorted> {
             if let Some(step) = asked(&state, &resolution, ability, node, &at, book, line)? {
                 return Ok(step);
             }
-            // Le verbe de l'instruction.
-            Err(NotPorted::new(format!(
-                "le verbe `{}` de l'instruction (fiches 3.21 à 3.24)",
-                verb_name(instruction.verb)
-            )))
+            // Le verbe de l'instruction — ceux de la fiche 3.22 servis, les autres « non portés » en
+            // nommant leur fiche ; une instruction que la modalité confie à `RestrictionHandler` reste
+            // la fiche 3.24.
+            if restriction_applies(node) {
+                return Err(NotPorted::new(
+                    "le gestionnaire `RestrictionHandler` d'une interdiction, permission ou obligation (fiche 3.24)"
+                        .to_owned(),
+                ));
+            }
+            match instruction.verb {
+                Verb::Ready
+                | Verb::Spend
+                | Verb::Defeat
+                | Verb::GainPower
+                | Verb::LosePower
+                | Verb::Give
+                | Verb::Have
+                | Verb::Equip
+                | Verb::Play
+                | Verb::Call => {
+                    let context = condition::Resolving {
+                        state: &state,
+                        book,
+                        effect: &resolution.effect,
+                        ability,
+                        line_index: resolution.effect.line,
+                        line_bearer: line.bearer.is_some(),
+                        next: &at,
+                        done: &resolution.done,
+                    };
+                    let resolved = verbs::resolve(&context, node, &at)?;
+                    let done_flag = resolved.binding.is_some();
+                    let mut done = resolution.done.clone();
+                    if let Some(binding) = resolved.binding {
+                        done.push(binding);
+                    }
+                    // `OvertimeWin::checked()` lu aussitôt après l'instruction (1.13).
+                    let moved =
+                        crate::turn::overtime::checked(moved(&resolved.state, &effect, paths::after(&at), done));
+                    Ok(StepTaken {
+                        step: ImposedStep::Effect(EffectStep::ResolveInstruction),
+                        seat: Some(effect.controller),
+                        state: moved,
+                        revealed: Revealed::InstructionResolved {
+                            effect: effect.id,
+                            at: at.clone(),
+                            verb: verb_name(instruction.verb),
+                            done: done_flag,
+                            body: resolved.body,
+                        },
+                        draws: Vec::new(),
+                        skipped: resolved.skipped,
+                    })
+                }
+                verb => Err(NotPorted::new(format!(
+                    "le verbe `{}` de l'instruction (fiche {})",
+                    verb_name(verb),
+                    fiche_of(verb).unwrap_or("aucune — garde défensive")
+                ))),
+            }
         }
     }
 }
@@ -737,7 +844,7 @@ fn asks_option(node: &Node) -> bool {
 
 /// `Gestures::nextProgram()` : « your next Program » — `minimum` est typé entier dans le CardAst : absent
 /// il vaut 1 (`?? 1`), présent il est entier, si bien que le test du PHP est toujours vrai.
-fn next_program(instruction: &Instruction) -> bool {
+pub(crate) fn next_program(instruction: &Instruction) -> bool {
     instruction.verb == Verb::Play
         && instruction.actor.as_ref().is_some_and(|actor| {
             actor.quantifier == Some(Quantifier::Next)
@@ -761,6 +868,35 @@ fn verb_name(verb: Verb) -> String {
     match serde_json::to_value(verb) {
         Ok(serde_json::Value::String(name)) => name,
         _ => format!("{verb:?}"),
+    }
+}
+
+/// La fiche qui portera un verbe que cette fiche ne porte pas — 3.21 les verbes de zone, 3.23 ceux des
+/// Gigs et des Eddies, 3.24 ceux de choix et de permission ; les verbes d'événement ne sont jamais des
+/// instructions résolues (garde défensive).
+fn fiche_of(verb: Verb) -> Option<&'static str> {
+    match verb {
+        Verb::Draw
+        | Verb::Discard
+        | Verb::Trash
+        | Verb::BottomDeck
+        | Verb::Return
+        | Verb::Move
+        | Verb::Search
+        | Verb::LookAt
+        | Verb::Reveal => Some("3.21"),
+        Verb::Steal
+        | Verb::Set
+        | Verb::Swap
+        | Verb::Reroll
+        | Verb::Adjust
+        | Verb::Increase
+        | Verb::Decrease
+        | Verb::Add
+        | Verb::Sell
+        | Verb::Pay => Some("3.23"),
+        Verb::Choose | Verb::Use | Verb::Ignore => Some("3.24"),
+        _ => None,
     }
 }
 

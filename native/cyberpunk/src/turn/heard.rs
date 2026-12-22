@@ -169,7 +169,7 @@ fn mentions_modality(value: &Value, verb: &str, modality: &str) -> bool {
 /// par leur ligne de genre `replacement` dont l'événement (`ReplacementForms::event()`) porte le verbe `defeat` :
 /// deadman-transmitter (obligatoire, héritée du porteur) et jackie-welles-mama-s-favorite (optionnelle). Le port ne
 /// lit pas ces lignes : toute rencontre possible rend « non porté » (fiche 3.26).
-pub(super) struct DefeatReplacements {
+pub(crate) struct DefeatReplacements {
     /// Remplacement dont la cible est `this` (designates `equipped_card` pour une ligne héritée) : rencontre ssi la
     /// pièce vaincue est le porteur — deadman-transmitter.
     pub this_holder: BTreeSet<String>,
@@ -178,7 +178,7 @@ pub(super) struct DefeatReplacements {
     pub friendly_unit: BTreeSet<String>,
 }
 
-pub(super) static DEFEAT_REPLACEMENTS: LazyLock<DefeatReplacements> = LazyLock::new(|| defeat_replacements(TRACKED));
+pub(crate) static DEFEAT_REPLACEMENTS: LazyLock<DefeatReplacements> = LazyLock::new(|| defeat_replacements(TRACKED));
 
 fn defeat_replacements(json: &str) -> DefeatReplacements {
     let mut found = DefeatReplacements {

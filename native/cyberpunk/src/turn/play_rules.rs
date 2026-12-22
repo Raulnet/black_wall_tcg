@@ -68,7 +68,7 @@ pub(super) fn hand_type(kind: ActionKind) -> Option<CardType> {
 }
 
 /// `CardType::$value` du PHP : le type tel que le corpus l'écrit.
-pub(super) fn type_name(card_type: CardType) -> &'static str {
+pub(crate) fn type_name(card_type: CardType) -> &'static str {
     match card_type {
         CardType::Unit => "Unit",
         CardType::Legend => "Legend",
@@ -78,7 +78,7 @@ pub(super) fn type_name(card_type: CardType) -> &'static str {
 }
 
 /// Le livre des cartes suivies ([`super::cards`]), « non porté » quand l'export ne se lit pas.
-pub(super) fn book() -> Result<&'static CardBook, NotPorted> {
+pub(crate) fn book() -> Result<&'static CardBook, NotPorted> {
     super::cards().ok_or_else(|| NotPorted::new("le jeu quand l'export suivi des cartes ne se lit pas".to_owned()))
 }
 
