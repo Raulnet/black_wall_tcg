@@ -8,12 +8,12 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 
 | Mesure | Valeur |
 |---|---|
-| Citations retenues | 62 778 |
+| Citations retenues | 62 780 |
 | — structurelles | 6 640 |
 | — documentaires | 39 099 |
-| — historiques | 17 039 |
+| — historiques | 17 041 |
 | Règles distinctes citées | 1 990 |
-| Fichiers citants | 1 824 |
+| Fichiers citants | 1 825 |
 | Citations vers un numéro **inexistant** | 2 957 |
 | Candidats que la grammaire ne classe pas | 21 264 |
 
@@ -23,22 +23,22 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 |---|---|
 | .agent | 61 |
 | CLAUDE.md | 7 |
-| docs | 19 469 |
+| docs | 19 471 |
 | src/Plugin/Riftbound | 29 863 |
 | tests/Api | 1 759 |
 | tests/Plugin/Riftbound | 11 619 |
 
 ## Ce que la grammaire écarte, et sous quel nom
 
-Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 62 778.
+Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 62 780.
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 45 493 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| carte | 45 496 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 18 082 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
 | millier | 14 296 | un séparateur de milliers (« 1 072 cartes ») |
 | pas-un-numero-du-reglement | 10 075 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 9 217 | une date `AAAA-MM-JJ` |
+| date | 9 219 | une date `AAAA-MM-JJ` |
 | unite | 509 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 152 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 100 | un pourcentage |
@@ -344,7 +344,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 154 | — | 15 | 0 | 2 | 13 | `docs/tasks/journal-plans-24-a-34.md`,… |
 | 155 | — | 19 | 0 | 1 | 18 | `docs/tasks/task-160-les-quatre-legends-unlicensed-armory-et-kraken-hunter.md`,… |
 | 156 | — | 14 | 0 | 0 | 14 | `docs/tasks/journal-plans-24-a-34.md`,… |
-| 157 | — | 24 | 0 | 0 | 24 | `docs/tasks/task-163-le-power-bi-domaine-ce-qui-compile-doit-etre-offert.md`,… |
+| 157 | — | 25 | 0 | 0 | 25 | `docs/tasks/task-163-le-power-bi-domaine-ce-qui-compile-doit-etre-offert.md`,… |
 | 158 | — | 19 | 0 | 0 | 19 | `docs/tasks/journal-plans-24-a-34.md`, `docs/tasks/task-41-empower.md`, `docs/tasks/task-43-static.md` |
 | 158.2 | — | 26 | 1 | 19 | 6 | `src/Plugin/Riftbound/Ast/Grammar/SequenceEffectParser.php`, `docs/CLAUDE_CODE_HANDOFF.md`, `docs/adr/0111-schema-1-77-la-phase-d-un-fait-du-tour.md` |
 | 159 | — | 21 | 0 | 0 | 21 | `docs/tasks/journal-plans-24-a-34.md`, `docs/tasks/task-170-rabadons-deathcrown-grandmaster-at-arms-counter-strike-et-les-sept-suivantes-de-sfd.md`,… |
@@ -402,7 +402,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 175 | Legends | 13 | 0 | 0 | 13 | `docs/tasks/task-189-void-hatchling-regarder-avant-de-reveler.md`, `docs/tasks/task-89-les-passives-qui-retirent-un-droit.md`,… |
 | 176 | Legends | 7 | 0 | 1 | 6 | `docs/tasks/task-178-les-retours-du-test-en-live.md`,… |
 | 177 | — | 12 | 0 | 0 | 12 | `docs/tasks/journal-plans-24-a-34.md`, `docs/tasks/cyberpunk/E6-design-de-l-analyse/README.md`, `docs/tasks/task-172-le-panneau-des-reponses.md` |
-| 178 | Game Objects | 7 | 0 | 1 | 6 | `docs/adr/0091-l-optimiseur-est-synchrone-et-joue-contre-le-defaut.md`,… |
+| 178 | Game Objects | 8 | 0 | 1 | 7 | `docs/adr/0091-l-optimiseur-est-synchrone-et-joue-contre-le-defaut.md`, `docs/tasks/cyberpunk/E11-moteur-rust/3.22-les-verbes-du-terrain.md`,… |
 | 178.1.a.1 | — | 3 | 0 | 1 | 2 | `docs/tasks/task-230-les-refus-de-radiance-4-un-fait-note-avant-l-entree.md`, `tests/Plugin/Riftbound/Service/GameSetup/RadianceEntryFactsTest.php` |
 | 178.1.a.1.a | — | 1 | 0 | 1 | 0 | `docs/rules-diff-2026-10-09.md` |
 | 179 | Tokens | 69 | 0 | 18 | 51 | `docs/tasks/task-180-unl-rangs-31-a-51-de-combat-experience-a-ivern-nurturer.md`,… |
