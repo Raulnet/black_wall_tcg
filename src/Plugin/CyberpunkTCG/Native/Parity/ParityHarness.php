@@ -50,8 +50,13 @@ final readonly class ParityHarness
             $step = $game->referee->advance($replay->state);
             if (null !== $step) {
                 $this->step($step, $replay, $declared);
-            } elseif (!$this->answer($game, $replay, $declared)) {
-                break; // a declared game: its declaration has no answer left for the seat asked
+            } else {
+                // L'état est au repos : `advance` y rend `{"step":null,"skipped":[],"state":…}` (fiche 4.1),
+                // comparé à l'octet avant que le siège demandé ne réponde.
+                $this->rest($replay, $declared);
+                if (!$this->answer($game, $replay, $declared)) {
+                    break; // a declared game: its declaration has no answer left for the seat asked
+                }
             }
             $reached += self::point($game, $replay);
         }
@@ -91,6 +96,21 @@ final readonly class ParityHarness
         );
         $entry = '{"step":' . ParityBodies::json($step->toArray()) . ',"state":' . $after . '}';
         $replay->moved($step->state, $after, $entry);
+    }
+
+    /* The state AT REST: `advance` on it renders `{"step":null,"skipped":[],"state":…}` (fiche 4.1), compared to the
+     * byte before the seat asked answers. `Referee::advance()` returns `null` there; no PHP encoder writes the
+     * shape, `ParityBodies::atRest()` writes it from that `null` and `http.md`.
+     */
+    private function rest(ParityReplay $replay, string $declared): void
+    {
+        $this->judge->judge(
+            'advance',
+            ParityBodies::advance($replay->json, $declared),
+            ParityBodies::atRest($replay->json),
+            [['rest', 'advance']],
+            $replay->rank,
+        );
     }
 
     /** The seat asked answers: `legal-actions`, then `answer`; `false` when a fixture's declaration has no more. */

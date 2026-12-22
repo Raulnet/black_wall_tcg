@@ -130,7 +130,7 @@ fn avancer_lit_l_etat_puis_sert_le_socle_des_effets() {
 }
 
 #[test]
-fn repondre_a_first_or_second_rend_200_et_a_une_demande_non_portee_501() {
+fn repondre_a_first_or_second_rend_200_et_sans_demande_le_refus_de_rien_demande() {
     let body = request(json!({
         "state": state("setup-first-or-second"),
         "declared": declaration(),
@@ -155,15 +155,122 @@ fn repondre_a_first_or_second_rend_200_et_a_une_demande_non_portee_501() {
         )
     );
 
+    // Fiche 4.1, D.2 : `steal-chosen` n'a AUCUNE demande ouverte (request null, tour 6) — `Referee::answer()`
+    // rend le refus de `ActionVerdict::nothing_asked` (Referee.php:137-143), règle 8.1 hors de la mise en place.
     let later = request(json!({ "state": state("steal-chosen"), "declared": null, "seat": 0, "action": "go_first" }));
-    assert_eq!(post("answer", &later), not_migrated("answer"));
+    assert_eq!(
+        post("answer", &later),
+        (
+            422,
+            r#"{"contract":"1.0","content":"1.0","refusal":{"code":"action_refused","rule":"8.1","message":"No seat is asked anything: \"go_first\" from seat 0 answers nothing."}}"#.to_owned()
+        )
+    );
+    // Contre-cas de borne (D.2) : le même état au tour 0 tombe sur la règle 7.4 — seul le tour de l'état décide.
+    let mut turn_zero = state("steal-chosen");
+    turn_zero["payload"]["turn"] = json!(0);
+    let at_zero = request(json!({ "state": turn_zero, "declared": null, "seat": 0, "action": "go_first" }));
+    assert_eq!(
+        post("answer", &at_zero),
+        (
+            422,
+            r#"{"contract":"1.0","content":"1.0","refusal":{"code":"action_refused","rule":"7.4","message":"No seat is asked anything: \"go_first\" from seat 0 answers nothing."}}"#.to_owned()
+        )
+    );
 }
 
 #[test]
-fn lister_les_actions_legales_lit_l_etat_puis_repond_non_migre() {
+fn lister_les_actions_legales_sans_demande_rend_offer_null() {
+    // Fiche 4.1, D.2 : `steal-chosen` n'a aucune demande ouverte — `LegalActions::offer()` rend null
+    // (LegalActions.php:46-48), la route rend `{"offer":null}` et non plus 501.
     let body = request(json!({ "state": state("steal-chosen") }));
 
-    assert_eq!(post("legal-actions", &body), not_migrated("legal-actions"));
+    assert_eq!(
+        post("legal-actions", &body),
+        (
+            200,
+            r#"{"contract":"1.0","content":"1.0","result":{"offer":null}}"#.to_owned()
+        )
+    );
+}
+
+/// Le payload d'un état suivi, tel que le fichier l'écrit (json_encode du PHP, l'ordre de `toArray()`).
+fn payload_bytes(name: &str) -> String {
+    let path = format!("{}/tests/states/{name}.json", env!("CARGO_MANIFEST_DIR"));
+    std::fs::read_to_string(path).unwrap().trim().to_owned()
+}
+
+/// La forme `{"step":null,"skipped":[],"state":…}` d'un `advance` au repos (fiche 4.1), l'état reçu réécrit
+/// sous sa version courante — ce que `ParityBodies::atRest()` écrit côté harnais.
+fn at_rest(name: &str) -> (u16, String) {
+    (
+        200,
+        format!(
+            "{{\"contract\":\"1.0\",\"content\":\"1.0\",\"result\":{{\"step\":null,\"skipped\":[],\"state\":{{\"version\":\"{CURRENT}\",\"payload\":{}}}}}}}",
+            payload_bytes(name)
+        ),
+    )
+}
+
+#[test]
+fn avancer_sur_un_etat_au_repos_rend_la_forme_step_null() {
+    // Fiche 4.1, D.2 : une demande ouverte (`setup-first-or-second`, partie déclarée) — `Referee::advance()`
+    // rend null, la route rend la forme au repos, l'état reçu réécrit à l'octet.
+    let resting = request(json!({
+        "state": state("setup-first-or-second"),
+        "declared": declaration()
+    }));
+    assert_eq!(post("advance", &resting), at_rest("setup-first-or-second"));
+
+    // Une partie FINIE (result non nul) est au repos aussi : `overtime-won`, graine posée pour que le hasard
+    // se compose sans déclaration (une partie finie ne tire jamais, la graine est inerte).
+    let mut finished = state("overtime-won");
+    finished["payload"]["seed"] = json!(15);
+    let done = request(json!({ "state": finished, "declared": null }));
+    let (status, reply) = post("advance", &done);
+    assert_eq!(status, 200, "{reply}");
+    let result: Value = serde_json::from_str(&reply).unwrap();
+    assert_eq!(result["result"]["step"], Value::Null);
+    assert_eq!(result["result"]["skipped"], json!([]));
+    assert_eq!(
+        result["result"]["state"]["payload"]["result"]["cause"],
+        json!("overtime")
+    );
+
+    // Contre-cas (D.2) : `delayed-trigger` (graine 15, aucune demande) PREND un pas — `finish_effect`, prouvé
+    // par le premier test de ce fichier —, tandis que le même état avec une demande ouverte se repose.
+    let mut asked = state("delayed-trigger");
+    asked["payload"]["request"] = json!({ "seat": 1, "kind": "main_phase" });
+    let resting = request(json!({ "state": asked, "declared": null }));
+    let (status, reply) = post("advance", &resting);
+    assert_eq!(status, 200, "{reply}");
+    let result: Value = serde_json::from_str(&reply).unwrap();
+    assert_eq!(result["result"]["step"], Value::Null);
+
+    // D.2, `activeSeat` nul contre `activeSeat = 0` (TurnSteps.php:65, la correction de `turn/attack.rs`) :
+    // Main Phase sans attaque ni remplacement ni demande — `activeSeat` nul, c'est le repos ;
+    // `activeSeat = 0`, `EffectEngine::next()` sert `resume_main_phase` avant.
+    let mut no_seat = state("delayed-trigger");
+    no_seat["payload"]["effects"]["resolving"] = Value::Null;
+    no_seat["payload"]["effects"]["resolver"] = Value::Null;
+    no_seat["payload"]["effects"]["pending"] = json!([]);
+    no_seat["payload"]["activeSeat"] = Value::Null;
+    let resting = request(json!({ "state": no_seat.clone(), "declared": null }));
+    let (status, reply) = post("advance", &resting);
+    assert_eq!(status, 200, "{reply}");
+    let result: Value = serde_json::from_str(&reply).unwrap();
+    assert_eq!(result["result"]["step"], Value::Null, "activeSeat nul : le repos");
+
+    let mut with_seat = no_seat;
+    with_seat["payload"]["activeSeat"] = json!(1);
+    let resuming = request(json!({ "state": with_seat, "declared": null }));
+    let (status, reply) = post("advance", &resuming);
+    assert_eq!(status, 200, "{reply}");
+    let result: Value = serde_json::from_str(&reply).unwrap();
+    assert_eq!(
+        result["result"]["step"]["step"],
+        json!("resume_main_phase"),
+        "activeSeat posé : resume_main_phase"
+    );
 }
 
 #[test]

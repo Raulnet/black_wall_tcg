@@ -16,8 +16,9 @@ use crate::request::ActionVerdict;
 use crate::state::{CardInstance, SeatState};
 
 /// `PlayRules::holders()` : les identités que le siège peut désigner comme porteur, dans l'ordre du PHP — ses Units
-/// du terrain, puis ses Legends face visible, aucune qui soit elle-même équipée à une autre.
-fn holders(seat: &SeatState) -> impl Iterator<Item = &CardInstance> {
+/// du terrain, puis ses Legends face visible, aucune qui soit elle-même équipée à une autre. Visible pour l'offre de
+/// la Main Phase (fiche 4.1), qui énumère les candidats `play_gear` sur cette liste sans la recopier.
+pub(super) fn holders(seat: &SeatState) -> impl Iterator<Item = &CardInstance> {
     let field = seat.zones.field.iter().filter(|card| card.equipped_to.is_none());
     let legends = seat
         .zones

@@ -144,7 +144,10 @@ foreach ($cases as $name => [$payload, $answers]) {
     $state = GameState::fromArray($payload);
     $json = ParityBodies::json($state->toArray());
     $referee = Referee::for($state, null, $cards, $cards->abilities());
-    $case = ['state' => $json, 'answers' => []];
+    // Fiche 4.1 : l'offre de la demande ouverte, rendue par le PHP, comparée à l'octet par le test Rust
+    // (null quand personne n'est demandé : la route rend alors {"offer":null}).
+    $offer = $referee->offer($state);
+    $case = ['state' => $json, 'offer' => null === $offer ? null : ParityBodies::offer($offer), 'answers' => []];
     foreach ($answers as $one) {
         [$seat, $action] = $one;
         $answer = $referee->answer($state, $seat, $action);

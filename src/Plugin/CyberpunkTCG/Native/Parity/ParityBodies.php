@@ -54,6 +54,17 @@ final class ParityBodies
             . ',"state":' . self::state($after) . '}';
     }
 
+    /**
+     * `{"step":null,"skipped":[],"state":…}`, the state AT REST rewritten (fiche 4.1): `Referee::advance()` returns
+     * `null` there, and no PHP encoder writes the shape — `http.md` describes it, this writes it from that `null`.
+     * The state is the one RECEIVED, rewritten: its current version beside its payload, like every answer
+     * (`http.md`, « une réponse porte toujours la version courante »).
+     */
+    public static function atRest(string $state): string
+    {
+        return '{"step":null,"skipped":[],"state":' . self::state($state) . '}';
+    }
+
     /** `{"offer"}`. */
     public static function offer(Offer $offer): string
     {

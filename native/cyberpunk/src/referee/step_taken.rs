@@ -1345,3 +1345,15 @@ impl StepTaken {
         })
     }
 }
+
+/// Le `result` de la route `advance` sur un état AU REPOS — `Referee::advance()` rend `null` (fiche 4.1) : la forme
+/// `{"step":null,"skipped":[],"state":…}` que `http.md` décrit, qu'aucun encodeur PHP n'écrit (`ParityBodies`
+/// l'écrit côté harnais à partir de ce `null`). L'état est **l'état reçu, réécrit** : sa version courante à côté de
+/// son payload, comme toute réponse (http.md, « une réponse porte toujours la version courante ») — le harnais
+/// compare à `json_encode($state->toArray())` sous `GameStateVersion::CURRENT`.
+pub fn write_rest(state: &GameState) -> String {
+    format!(
+        "{{\"step\":null,\"skipped\":[],\"state\":{}}}",
+        to_php_json(&Versioned::of(state))
+    )
+}

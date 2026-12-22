@@ -28,6 +28,16 @@ fn answer(payload: &Value, seat: i64, action: &str) -> Outcome {
     })
 }
 
+/// `legal-actions` sur l'état : l'offre de la demande ouverte (fiche 4.1), comparée à l'octet au vecteur.
+fn offer(payload: &Value) -> Outcome {
+    let body = json!({ "state": { "version": CURRENT, "payload": payload } });
+    let Value::Object(body) = body else { unreachable!() };
+    CyberpunkEngine.handle(&EngineRequest {
+        route: GameRoute::LegalActions,
+        body,
+    })
+}
+
 fn state_of(case: &Value) -> Value {
     serde_json::from_str(case["state"].as_str().unwrap()).unwrap()
 }
@@ -38,6 +48,14 @@ fn les_refus_et_les_ventes_sont_ceux_du_php() {
     let mut refused = 0;
     for (name, case) in vector().as_object().unwrap() {
         let payload = state_of(case);
+        // Fiche 4.1 : l'offre de la demande ouverte, rendue par le PHP, comparée à l'octet.
+        match offer(&payload) {
+            Outcome::Answered(text) => {
+                assert_eq!(text.as_str(), case["offer"].as_str().unwrap(), "{name}, l'offre")
+            }
+            other => panic!("{name}, l'offre : {other:?}"),
+        }
+
         for expected in case["answers"].as_array().unwrap() {
             let seat = expected["seat"].as_i64().unwrap();
             let action = expected["action"].as_str().unwrap();

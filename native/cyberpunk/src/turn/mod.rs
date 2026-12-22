@@ -136,6 +136,7 @@ mod fight;
 pub(crate) mod gear;
 mod go_solo_rules;
 mod legend;
+mod main_phase_offer;
 pub(crate) mod overtime;
 mod pass_rules;
 pub(crate) mod play;
@@ -162,6 +163,7 @@ pub(crate) use call::consequence as call_legend;
 pub(crate) use end::pass;
 pub(crate) use fight::step as fight_step;
 pub(crate) use legend::consequence as play_legend;
+pub(crate) use main_phase_offer::offer as main_phase_offer;
 pub(crate) use pass_rules::judge as judge_main_phase;
 pub(crate) use play::consequence as play_from_hand;
 pub(crate) use react::block as block_unit;
@@ -290,8 +292,9 @@ pub fn next(state: &GameState, chance: Option<&crate::chance::Chance>) -> Result
 
     match state.phase {
         Some(Phase::Start) => start::next(state).map(Some),
-        // En PHP : l'attaque en cours (`AttackSteps`, fiche 3.12 pour `open_react_step`, 3.13 → 3.15 ensuite).
-        Some(Phase::Main) => attack::next(state).map(Some),
+        // En PHP : l'attaque en cours (`AttackSteps`, fiche 3.12 pour `open_react_step`, 3.13 → 3.15 ensuite), ou le
+        // repos d'une Main Phase sans attaque ni remplacement en attente (`TurnSteps.php:65`, fiche 4.1).
+        Some(Phase::Main) => attack::next(state),
         Some(Phase::End) => end::next(state).map(Some),
         None => Ok(None),
     }

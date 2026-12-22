@@ -338,6 +338,13 @@ fn la_suite_d_un_program_joue_en_reaction_est_celle_du_php() {
     assert_eq!(payload["seats"][1]["zones"]["trash"][0]["id"], json!("s1-m96"));
     assert_eq!(payload["seats"][1]["zones"]["trash"][0]["faceUp"], json!(true));
     assert_eq!(payload["request"], json!({"seat": 1, "kind": "react"}));
-    // La chaîne s'arrête là, comme le `null` du PHP : la demande ouverte attend une réponse.
-    assert!(not_migrated(&advance(&payload)));
+    // La chaîne s'arrête là, comme le `null` du PHP : la demande ouverte attend une réponse — fiche 4.1,
+    // `advance` rend la forme au repos `{"step":null,"skipped":[],"state":…}`, l'état reçu réécrit.
+    let Outcome::Answered(rest) = advance(&payload) else {
+        panic!("l'avance au repos n'est pas servie : {payload:?}")
+    };
+    let rest: Value = serde_json::from_str(rest.as_str()).unwrap();
+    assert_eq!(rest["step"], Value::Null);
+    assert_eq!(rest["skipped"], json!([]));
+    assert_eq!(rest["state"]["payload"], payload);
 }

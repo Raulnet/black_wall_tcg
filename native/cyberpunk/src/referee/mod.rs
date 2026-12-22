@@ -33,7 +33,7 @@ pub use step_taken::{
     ChoiceRevealed, CreatedTrigger, EndedEffect, FightDefeated, FiredTrigger, ImposedStep, InstructionBody,
     InstructionDefeated, InstructionGig, InstructionMoved, InstructionReplaced, InstructionReplacedDie, LapsedTrigger,
     MarkRevealed, Powers, PreventedDie, ReplacementOpened, RestrictedEntry, Revealed, RevealedProgram, StepTaken,
-    StolenDie,
+    StolenDie, write_rest,
 };
 
 use crate::chance::{Chance, ChanceError};
@@ -145,6 +145,11 @@ impl Referee {
             // `TurnOffer::offer()` (fiche 3.15) : chaque dé adverse non déjà choisi, trié par identifiant.
             return turn::steal_offer(state, request).map(Some);
         }
+        if request.kind == RequestKind::MainPhase {
+            // `TurnOffer::offer()` (fiche 4.1) : l'offre entière de la Main Phase — les candidats de ses sept
+            // règles gardés par leurs refus, triés par identifiant —, servie ou « non portée » entière.
+            return turn::main_phase_offer(state, request).map(Some);
+        }
         if request.kind.is_effect() {
             // `EffectOffer::offer()` (fiche 3.18) : `order_effects`, `optional_effect` et, depuis la fiche 3.20,
             // `choose_targets`, `choose_option` et `choose_number` servis ; `order_replacements` servi depuis la
@@ -197,8 +202,13 @@ impl Referee {
             return Ok(answer_steal(state, request, seat, action_id)?);
         }
         let Some(offer) = self.offer(state)? else {
-            // Aucune demande : `ActionVerdict::nothing_asked` le dirait (7.4, 8.1), sans occurrence à comparer.
-            return Err(NotPorted::new("une réponse quand personne n'est demandé".to_owned()).into());
+            // `Referee::answer()` sans demande ouverte (`Referee.php:137-143`, fiche 4.1) : le refus de
+            // `ActionVerdict::nothing_asked` — 7.4 au tour 0, 8.1 ensuite, la partie finie comprise —, l'état
+            // inchangé. Ce n'est pas une levée : la route le rend en `422 refusal`.
+            return Ok(Answer::refused(
+                ActionVerdict::nothing_asked(state.turn, seat, action_id),
+                state.clone(),
+            ));
         };
         let asked = offer.request().seat;
         let verdict = match offer.request().kind {

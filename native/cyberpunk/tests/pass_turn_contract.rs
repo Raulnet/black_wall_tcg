@@ -69,10 +69,6 @@ fn refused(rule: &str, message: &str) -> Outcome {
     })
 }
 
-fn not_migrated(outcome: &Outcome) -> bool {
-    matches!(outcome, Outcome::NotMigrated { .. })
-}
-
 #[test]
 fn passer_le_tour_ferme_la_main_phase() {
     let state = main_phase();
@@ -132,7 +128,7 @@ fn les_refus_qui_ne_lisent_pas_l_offre_entiere_sont_ceux_du_php() {
 }
 
 #[test]
-fn ce_que_la_main_phase_ne_port_pas_encore_est_nomme() {
+fn la_main_phase_sert_ses_reponses_et_son_offre() {
     let state = main_phase();
 
     // `play_program:s0-m34` est jugé depuis la fiche 3.9 (Synapse Burnout, payable) : accepté, son texte pend et la
@@ -153,7 +149,8 @@ fn ce_que_la_main_phase_ne_port_pas_encore_est_nomme() {
             "`activate:s0-m01,l0` does not name a friendly face-up Unit or Legend, or a Gear equipped to one, and a line."
         )
     );
-    // L'offre entière de la Main Phase : fiches 3.6 et suivantes.
+    // L'offre entière de la Main Phase, servie depuis la fiche 4.1 : comparée à l'octet à ce que le PHP rend sur
+    // le même état (rejoué sur `Engine\Referee::offer()`, recopié ici tel quel).
     let Value::Object(body) = json!({"state": {"version": CURRENT, "payload": state}}) else {
         unreachable!()
     };
@@ -161,7 +158,13 @@ fn ce_que_la_main_phase_ne_port_pas_encore_est_nomme() {
         route: GameRoute::LegalActions,
         body,
     });
-    assert!(not_migrated(&offer), "{offer:?}");
+    let Outcome::Answered(text) = offer else {
+        panic!("{offer:?}")
+    };
+    assert_eq!(
+        text.as_str(),
+        r#"{"offer":{"request":{"seat":0,"kind":"main_phase","label":"Main Phase \u00b7 \u00e0 vous","rule":"8.10"},"legalActions":[{"id":"call_legend:s0-l1","kind":"call_legend","label":"Call a Legend","rule":"11.14.2.1","designates":["s0-l1"]},{"id":"call_legend:s0-l2","kind":"call_legend","label":"Call a Legend","rule":"11.14.2.1","designates":["s0-l2"]},{"id":"call_legend:s0-l3","kind":"call_legend","label":"Call a Legend","rule":"11.14.2.1","designates":["s0-l3"]},{"id":"pass_turn","kind":"pass_turn","label":"Passer le tour","rule":"8.9","designates":[]},{"id":"play_program:s0-m34","kind":"play_program","label":"Jouer","rule":"4.14","designates":["s0-m34"]},{"id":"sell_for_turn:s0-m19","kind":"sell_for_turn","label":"Sell for Turn","rule":"8.11.1","designates":["s0-m19"]},{"id":"sell_for_turn:s0-m34","kind":"sell_for_turn","label":"Sell for Turn","rule":"8.11.1","designates":["s0-m34"]},{"id":"sell_for_turn:s0-m37","kind":"sell_for_turn","label":"Sell for Turn","rule":"8.11.1","designates":["s0-m37"]}]}}"#
+    );
 }
 
 /// Un effet de Mox Inciters du siège 1 (« A rival Unit must attack next turn if it can »), né au tour `born`, qui

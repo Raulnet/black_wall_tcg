@@ -9,15 +9,15 @@
     },
     "requests": {
         "advance": {
-            "occurrences": 25636,
-            "compared": 25636,
+            "occurrences": 37962,
+            "compared": 37962,
             "notMigrated": 0,
             "gaps": 0
         },
         "legal-actions": {
             "occurrences": 12320,
-            "compared": 6626,
-            "notMigrated": 5694,
+            "compared": 12320,
+            "notMigrated": 0,
             "gaps": 0
         },
         "answer": {
@@ -34,9 +34,9 @@
         }
     },
     "states": {
-        "migrated": 92,
+        "migrated": 94,
         "partial": 0,
-        "not_migrated": 13
+        "not_migrated": 12
     },
     "lines": {
         "setup_step": [
@@ -578,10 +578,10 @@
             },
             {
                 "line": "main_phase",
-                "state": "not_migrated",
+                "state": "migrated",
                 "occurrences": 5694,
-                "compared": 0,
-                "notMigrated": 5694,
+                "compared": 5694,
+                "notMigrated": 0,
                 "gaps": 0
             },
             {
@@ -890,6 +890,16 @@
                 "occurrences": 81,
                 "compared": 0,
                 "notMigrated": 81,
+                "gaps": 0
+            }
+        ],
+        "rest": [
+            {
+                "line": "advance",
+                "state": "migrated",
+                "occurrences": 12326,
+                "compared": 12326,
+                "notMigrated": 0,
                 "gaps": 0
             }
         ]

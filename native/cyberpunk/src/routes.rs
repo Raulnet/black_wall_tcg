@@ -11,7 +11,7 @@ use engine_core::{EngineRequest, GameRoute, Outcome, RawJson, Refusal};
 use serde_json::{Map, Value};
 
 use crate::chance::{Chance, DrawList};
-use crate::referee::{Referee, Unserved};
+use crate::referee::{Referee, Unserved, write_rest};
 use crate::setup;
 use crate::state::{self, GameState};
 
@@ -80,20 +80,22 @@ pub fn handle(request: &EngineRequest) -> Outcome {
     }
 }
 
-/// `Referee::advance()` : un pas pris → `200` ; un état au repos (aucun pas, la forme `{"step": null}`) reste `501`
-/// jusqu'à la fiche 4.1, qui la prouve ; un tirage que la déclaration ne donne pas → `400 bad_request` : l'état et la
-/// déclaration envoyés ne sont pas ceux d'une même partie (le PHP lève `UndeclaredDraw` ou `RefusedDraw`).
+/// `Referee::advance()` : un pas pris → `200` ; un état au repos (aucun pas : une demande ouverte, ou la partie
+/// finie) → `200` avec la forme `{"step":null,"skipped":[],"state":…}` (fiche 4.1, [`crate::referee::write_rest`]) ;
+/// un tirage que la déclaration ne donne pas → `400 bad_request` : l'état et la déclaration envoyés ne sont pas ceux
+/// d'une même partie (le PHP lève `UndeclaredDraw` ou `RefusedDraw`).
 fn serve_advance(read: &StepRequest) -> Read<Option<Outcome>> {
     let referee = Referee::new(chance(&read.state, read.declared.as_ref())?);
     match referee.advance(&read.state) {
         Ok(Some(step)) => Ok(Some(Outcome::Answered(RawJson::new(step.write())))),
-        Ok(None) | Err(Unserved::NotPorted(_)) => Ok(None),
+        Ok(None) => Ok(Some(Outcome::Answered(RawJson::new(write_rest(&read.state))))),
+        Err(Unserved::NotPorted(_)) => Ok(None),
         Err(Unserved::Chance(error)) => Err(bad_request(error.to_string())),
     }
 }
 
-/// `Referee::offer()` : `{"offer": …}` d'une demande portée ; `{"offer": null}` (personne n'est demandé) reste `501`,
-/// sans occurrence que le harnais compare.
+/// `Referee::offer()` : `{"offer": …}` d'une demande portée ; `{"offer": null}` quand personne n'est demandé
+/// (`LegalActions.php:46-48`, fiche 4.1) ; « non porté » pour une demande dont l'offre ne se sert pas.
 fn serve_offer(state: &GameState) -> Read<Option<Outcome>> {
     // Une offre ne tire jamais : le hasard de l'arbitre est celui de la graine, ou une déclaration sans tirage.
     let source = Chance::for_game(state.seed, state.seed.is_none().then(DrawList::default));
@@ -103,7 +105,8 @@ fn serve_offer(state: &GameState) -> Read<Option<Outcome>> {
             "{{\"offer\":{}}}",
             offer.write()
         )))),
-        Ok(None) | Err(_) => None,
+        Ok(None) => Some(Outcome::Answered(RawJson::new("{\"offer\":null}".to_owned()))),
+        Err(_) => None,
     })
 }
 

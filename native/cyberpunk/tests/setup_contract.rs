@@ -212,8 +212,7 @@ fn un_siege_non_demande_et_une_action_hors_de_l_offre_sont_des_refus_de_regle() 
 }
 
 #[test]
-fn ce_qui_n_est_pas_porte_repond_non_migre() {
-    let not_migrated = |outcome: Outcome| matches!(outcome, Outcome::NotMigrated { .. });
+fn l_etat_au_repos_et_le_rien_demande_sont_servis() {
     let declared = declaration(json!([[14, 9]]));
 
     // Le premier tour a commencé : `check_seven_gigs` est servi (fiche 3.3), puis `start_of_turn_effects` l'est
@@ -231,20 +230,35 @@ fn ce_qui_n_est_pas_porte_repond_non_migre() {
     let mut expected = checked["state"]["payload"].clone();
     expected["phaseStep"] = json!("start_of_turn_effects");
     assert_eq!(affected["state"]["payload"], expected);
-    // Un état au repos : la forme `{"step": null}` attend la fiche 4.1.
-    assert!(not_migrated(handle(
-        GameRoute::Advance,
-        json!({ "state": wrapped(&at_rest()), "declared": declared.clone() })
-    )));
-    // Personne n'est demandé : ni offre, ni réponse servie.
-    assert!(not_migrated(handle(
-        GameRoute::LegalActions,
-        json!({ "state": wrapped(&chosen()) })
-    )));
-    assert!(not_migrated(handle(
-        GameRoute::Answer,
-        json!({ "state": wrapped(&chosen()), "declared": declared, "seat": 0, "action": "go_first" })
-    )));
+    // Fiche 4.1 : un état au repos (une demande ouverte) rend la forme `{"step":null,…}`, l'état reçu réécrit
+    // à l'octet sous sa version courante.
+    assert_eq!(
+        handle(
+            GameRoute::Advance,
+            json!({ "state": wrapped(&at_rest()), "declared": declared.clone() })
+        ),
+        answered(format!(
+            "{{\"step\":null,\"skipped\":[],\"state\":{{\"version\":\"{CURRENT}\",\"payload\":{}}}}}",
+            at_rest()
+        ))
+    );
+    // Fiche 4.1 : personne n'est demandé — `legal-actions` rend `{"offer":null}`, `answer` le refus de
+    // `ActionVerdict::nothing_asked` (7.4 au tour 0, 8.1 ensuite), l'état inchangé.
+    assert_eq!(
+        handle(GameRoute::LegalActions, json!({ "state": wrapped(&chosen()) })),
+        answered("{\"offer\":null}".to_owned())
+    );
+    assert_eq!(
+        handle(
+            GameRoute::Answer,
+            json!({ "state": wrapped(&chosen()), "declared": declared, "seat": 0, "action": "go_first" })
+        ),
+        Outcome::Refused(Refusal {
+            code: "action_refused".to_owned(),
+            rule: Some("7.4".to_owned()),
+            message: "No seat is asked anything: \"go_first\" from seat 0 answers nothing.".to_owned(),
+        })
+    );
 }
 
 #[test]

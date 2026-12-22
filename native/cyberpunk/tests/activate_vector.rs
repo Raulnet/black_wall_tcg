@@ -7,8 +7,8 @@
 //! trouve ; le cas `kerry-controlled-not-owned` épingle la lecture contrôleur/propriétaire (la zone contrôlée,
 //! jamais le propriétaire).
 //!
-//! L'offre de la demande `main_phase` n'est pas servie (fiches 3.6 et suivantes) : seuls les cas `react` comparent
-//! leur offre à l'octet, les autres l'assertent « non portée ».
+//! Depuis la fiche 4.1, l'offre de la demande `main_phase` EST servie : chaque cas compare son offre à l'octet,
+//! comme ceux de `react`.
 
 use engine_core::{EngineRequest, GameEngine, GameRoute, Outcome, Refusal};
 use engine_cyberpunk::CyberpunkEngine;
@@ -77,15 +77,19 @@ fn offer_not_ported_by_the_referee(payload: &Value) -> String {
 #[test]
 fn les_refus_et_les_activations_sont_ceux_du_php() {
     let vector = vector();
-    let (mut offers, mut offers_not_ported, mut offers_not_served, mut refused, mut served, mut not_ported) =
+    let (mut offers, mut offers_not_ported, offers_not_served, mut refused, mut served, mut not_ported) =
         (0, 0, 0, 0, 0, 0);
     for (name, case) in vector.as_object().unwrap() {
         let payload: Value = serde_json::from_str(case["state"].as_str().unwrap()).unwrap();
         let kind = payload["request"]["kind"].as_str().unwrap();
         if kind != "react" {
-            // L'offre entière de la Main Phase reste les fiches 3.6 et suivantes.
-            assert!(not_migrated(&offer(&payload)), "{name}, l'offre de `main_phase`");
-            offers_not_served += 1;
+            // Fiche 4.1 : l'offre entière de la Main Phase est servie, comparée à l'octet.
+            assert_eq!(
+                text(offer(&payload)),
+                case["offer"].as_str().unwrap(),
+                "{name}, l'offre de `main_phase`"
+            );
+            offers += 1;
         } else if let Some(fiche) = case["offerNotPorted"].as_str() {
             let outcome = offer(&payload);
             assert!(not_migrated(&outcome), "{name}, l'offre : {outcome:?}");
@@ -129,10 +133,10 @@ fn les_refus_et_les_activations_sont_ceux_du_php() {
             refused += 1;
         }
     }
-    // 8 offres de `react` comparées à l'octet dont celles qui offrent ou refusent `react_activate`, aucune
-    // « non portée », 20 offres de `main_phase` non servies ; 21 refus servis — dont les 10.20.1 du contrôle de
-    // validité lisant les cibles et les deux refus génériques de désignation non canonique (`l00`, review 3.28) —,
-    // 13 activations acceptées comparées à l'octet, aucune « non portée ».
-    assert_eq!((offers, offers_not_ported, offers_not_served), (8, 0, 20));
+    // 28 offres comparées à l'octet — les 8 de `react` dont celles qui offrent ou refusent `react_activate`, et les
+    // 20 de `main_phase` servies depuis la fiche 4.1 —, aucune « non portée » ; 21 refus servis — dont les 10.20.1
+    // du contrôle de validité lisant les cibles et les deux refus génériques de désignation non canonique (`l00`,
+    // review 3.28) —, 13 activations acceptées comparées à l'octet, aucune « non portée ».
+    assert_eq!((offers, offers_not_ported, offers_not_served), (28, 0, 0));
     assert_eq!((refused, served, not_ported), (21, 13, 0));
 }

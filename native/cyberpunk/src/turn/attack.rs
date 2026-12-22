@@ -104,22 +104,23 @@ pub(crate) fn declare(state: &GameState, fact: &Fact) -> Result<Played, NotPorte
 }
 
 /// `TurnSteps::next()` en Main Phase, personne de demandé et aucun effet en attente (voir [les pas](self#les-pas)).
-pub(super) fn next(state: &GameState) -> Result<StepTaken, Unserved> {
+/// `Ok(None)` quand il n'y a ni attaque ni remplacement en attente : le repos de `TurnSteps.php:65` — atteint quand
+/// `activeSeat` est nul, `EffectEngine::next()` servant `resume_main_phase` avant sinon (fiche 4.1).
+pub(super) fn next(state: &GameState) -> Result<Option<StepTaken>, Unserved> {
     let Some(attack) = &state.attack else {
         // 9.13, E11/2.2.2 : l'attaque a fini pendant qu'un perdant de son combat attend encore son
         // remplacement — le reste de ce combat (`Fight::remainder()`, fiche 3.26).
         if !state.effects.replaced.is_empty() {
-            return super::fight::remainder(state);
+            return super::fight::remainder(state).map(Some);
         }
-        return Err(not_ported(
-            "le pas `resume_main_phase` sans attaque en cours (fiche 4.1)",
-        ));
+        // `TurnSteps.php:65` : `null === $state->attack && [] === $state->effects->replaced ? null` — le repos.
+        return Ok(None);
     };
     match attack.step {
-        AttackStep::Declare => Ok(open_react_step(state, attack)),
+        AttackStep::Declare => Ok(Some(open_react_step(state, attack))),
         AttackStep::React => Err(not_ported("le pas `resume_react_step` (fiche 4.1)")),
-        AttackStep::Fight => super::fight_step(state),
-        AttackStep::Steal => super::steal_step(state),
+        AttackStep::Fight => super::fight_step(state).map(Some),
+        AttackStep::Steal => super::steal_step(state).map(Some),
     }
 }
 

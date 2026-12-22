@@ -29,6 +29,7 @@ use App\Plugin\CyberpunkTCG\Game\Turn\TurnStep;
  * | `request` | `RequestKind` | a request open, its offer asked | `legal-actions` |
  * | `action` | `ActionKind` | an answer accepted | `answer` |
  * | `game` | `play` | a measured game played whole | `play` |
+ * | `rest` | `advance` | an `advance` on a state at rest (fiche 4.1) | `advance` |
  *
  * **The PHP side attributes an occurrence**: it knows which step it has just taken and which answer it has just given,
  * and the contract carries none of that. A `resolve_instruction` that ran a verb counts on two lines, its step and its
@@ -68,6 +69,8 @@ final class ParityRegister
             'request' => array_column(RequestKind::cases(), 'value'),
             'action' => array_column(ActionKind::cases(), 'value'),
             'game' => ['play'],
+            // Fiche 4.1 : un `advance` sur un état au repos, que le harnais compare depuis cette fiche.
+            'rest' => ['advance'],
         ];
         foreach ($catalogue as $family => $names) {
             foreach ($names as $name) {

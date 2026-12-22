@@ -35,6 +35,17 @@ fn answer(payload: &Value, seat: i64, action: &str) -> Outcome {
     handle(GameRoute::Answer, payload, json!({"seat": seat, "action": action}))
 }
 
+/// `legal-actions` sur l'état : l'offre de la demande ouverte (fiche 4.1), comparée à l'octet au vecteur.
+/// `handle` y ajouterait `declared`, clef que la route ne lit pas.
+fn offer(payload: &Value) -> Outcome {
+    let body = json!({ "state": { "version": CURRENT, "payload": payload } });
+    let Value::Object(body) = body else { unreachable!() };
+    CyberpunkEngine.handle(&EngineRequest {
+        route: GameRoute::LegalActions,
+        body,
+    })
+}
+
 fn advance(payload: &Value) -> Outcome {
     handle(GameRoute::Advance, payload, json!({}))
 }
@@ -76,6 +87,14 @@ fn les_refus_les_attaques_declarees_et_le_pas_qui_suit_sont_ceux_du_php() {
     let mut served = 0;
     for (name, case) in vector.as_object().unwrap() {
         let payload: Value = serde_json::from_str(case["state"].as_str().unwrap()).unwrap();
+        // Fiche 4.1 : l'offre de la demande ouverte, rendue par le PHP, comparée à l'octet.
+        match offer(&payload) {
+            Outcome::Answered(text) => {
+                assert_eq!(text.as_str(), case["offer"].as_str().unwrap(), "{name}, l'offre")
+            }
+            other => panic!("{name}, l'offre : {other:?}"),
+        }
+
         for expected in case["answers"].as_array().unwrap() {
             let seat = expected["seat"].as_i64().unwrap();
             let action = expected["action"].as_str().unwrap();

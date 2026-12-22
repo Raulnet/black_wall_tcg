@@ -33,6 +33,16 @@ fn answer(payload: &Value, seat: i64, action: &str) -> Outcome {
     })
 }
 
+/// `legal-actions` sur l'état : l'offre de la demande ouverte (fiche 4.1), comparée à l'octet au vecteur.
+fn offer(payload: &Value) -> Outcome {
+    let body = json!({ "state": { "version": CURRENT, "payload": payload } });
+    let Value::Object(body) = body else { unreachable!() };
+    CyberpunkEngine.handle(&EngineRequest {
+        route: GameRoute::LegalActions,
+        body,
+    })
+}
+
 /// Ce que l'arbitre dit ne pas porter, directement (`Referee::answer()` : `Unserved::NotPorted`) ; la route ne recopie
 /// pas ce nom dans son corps `501`.
 fn not_ported_by_the_referee(payload: &Value, seat: i64, action: &str) -> String {
@@ -49,6 +59,14 @@ fn les_refus_sont_ceux_du_php_et_un_program_joue_attend_les_effets() {
     let (mut refused, mut not_ported, mut served) = (0, 0, 0);
     for (name, case) in vector().as_object().unwrap() {
         let payload: Value = serde_json::from_str(case["state"].as_str().unwrap()).unwrap();
+        // Fiche 4.1 : l'offre de la demande ouverte, rendue par le PHP, comparée à l'octet.
+        match offer(&payload) {
+            Outcome::Answered(text) => {
+                assert_eq!(text.as_str(), case["offer"].as_str().unwrap(), "{name}, l'offre")
+            }
+            other => panic!("{name}, l'offre : {other:?}"),
+        }
+
         for expected in case["answers"].as_array().unwrap() {
             let seat = expected["seat"].as_i64().unwrap();
             let action = expected["action"].as_str().unwrap();

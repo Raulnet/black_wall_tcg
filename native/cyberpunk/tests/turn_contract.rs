@@ -93,8 +93,12 @@ fn la_start_phase_du_tour_1_et_son_pas_d_effets_sans_rien_du() {
     assert_eq!(payload["request"], json!({"seat": 0, "kind": "roll_in"}));
     assert_eq!(payload["phaseStep"], "draw");
 
-    // La demande `roll_in` est la fiche 3.4 : un état au repos n'avance pas. Répondue, la Main Phase s'ouvre.
-    assert!(not_migrated(payload));
+    // La demande `roll_in` est la fiche 3.4 : un état au repos n'avance pas — fiche 4.1, la forme
+    // `{"step":null,"skipped":[],"state":…}`, l'état reçu réécrit. Répondue, la Main Phase s'ouvre.
+    let rest = advance(payload);
+    assert_eq!(rest["step"], Value::Null);
+    assert_eq!(rest["skipped"], json!([]));
+    assert_eq!(rest["state"]["payload"], *payload);
     let mut rolled = payload.clone();
     rolled["request"] = Value::Null;
     let opened = advance(&rolled);
@@ -135,8 +139,13 @@ fn sept_gigs_au_debut_du_tour_gagnent() {
         checked["state"]["payload"]["result"],
         json!({"winner": 0, "cause": "seven_gigs"})
     );
-    // 1.13 : la partie finie, aucun pas ne suit.
-    assert!(not_migrated(&checked["state"]["payload"]));
+    // 1.13 : la partie finie, aucun pas ne suit — fiche 4.1 : la forme au repos `{"step":null,…}`.
+    let rest = advance(&checked["state"]["payload"]);
+    assert_eq!(rest["step"], Value::Null);
+    assert_eq!(
+        rest["state"]["payload"]["result"],
+        json!({"winner": 0, "cause": "seven_gigs"})
+    );
 }
 
 #[test]

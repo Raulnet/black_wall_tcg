@@ -103,25 +103,36 @@ pub(crate) fn judge(
             action.kind().as_str()
         )));
     }
+    // `PassRules::refusal()` décide seul de `pass_turn` ([`refusal`], extrait pour l'offre de la Main Phase, fiche 4.1).
+    Ok(match refusal(state, seat, &action)? {
+        Some(refused) => refused,
+        None => ActionVerdict::accept(action),
+    })
+}
+
+/// `PassRules::refusal()` : l'arité (`Board::arity($action, 0)` — `pass_turn` ne désigne rien), puis l'obligation
+/// d'attaquer (E8/2.23.2, 2.1, FAQ A92, A93) : tant qu'une Unit obligée a une attaque qu'`AttackRules` accepte, le
+/// tour ne passe pas. Extrait du jugement pour que l'offre de la Main Phase appelle la MÊME version du refus
+/// (fiche 4.1) ; `Ok(None)` quand `pass_turn` est dans l'offre.
+pub(super) fn refusal(state: &GameState, seat: i64, action: &LegalAction) -> Result<Option<ActionVerdict>, NotPorted> {
     if !action.designates().is_empty() {
-        // `Board::arity($action, 0)` : `pass_turn` ne désigne rien.
-        return Ok(ActionVerdict::refuse(
+        return Ok(Some(ActionVerdict::refuse(
             ActionKind::PassTurn.rule(),
             format!("`pass_turn` designates 0 piece(s), not {}.", action.designates().len()),
-        ));
+        )));
     }
     let obliged = obliged(state, seat)?;
-    // Fiche 3.12, `PassRules::refusal()` : la première attaque candidate d'une Unit obligée qu'`AttackRules` accepte
-    // refuse le tour ; `refusal()` n'est demandé que pour une Unit obligée, comme le `&&` du PHP.
+    // Fiche 3.12 : la première attaque candidate d'une Unit obligée qu'`AttackRules` accepte refuse le tour ;
+    // `refusal()` n'est demandé que pour une Unit obligée, comme le `&&` du PHP.
     for attack in super::attack_rules::candidates(state, seat) {
         let attacker = &attack.designates()[0];
         if obliged.contains(attacker) && super::attack_rules::refusal(state, seat, &attack)?.is_none() {
-            return Ok(ActionVerdict::refuse(
+            return Ok(Some(ActionVerdict::refuse(
                 "2.1",
                 format!("{attacker} must attack this turn if it can, and it can."),
-            ));
+            )));
         }
     }
 
-    Ok(ActionVerdict::accept(action))
+    Ok(None)
 }
