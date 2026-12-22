@@ -1295,7 +1295,7 @@ pub struct StepTaken {
 
 /// `StepTaken::toArray()`, ses clefs dans l'ordre PHP.
 #[derive(Serialize)]
-struct StepPayload<'a> {
+pub(crate) struct StepPayload<'a> {
     step: &'static str,
     rules: &'static [&'static str],
     seat: Option<i64>,
@@ -1305,13 +1305,13 @@ struct StepPayload<'a> {
 
 /// Un état tel qu'il voyage : sa version à côté de son payload.
 #[derive(Serialize)]
-pub(super) struct Versioned<'a> {
+pub(crate) struct Versioned<'a> {
     version: &'static str,
     payload: &'a GameState,
 }
 
 impl<'a> Versioned<'a> {
-    pub(super) fn of(payload: &'a GameState) -> Versioned<'a> {
+    pub(crate) fn of(payload: &'a GameState) -> Versioned<'a> {
         Versioned {
             version: CURRENT,
             payload,
@@ -1331,18 +1331,22 @@ struct AdvancePayload<'a> {
 impl StepTaken {
     /// `json_encode()` du `result` d'`advance`, à l'octet.
     pub fn write(&self) -> String {
-        let imposed = self.step;
         to_php_json(&AdvancePayload {
-            step: StepPayload {
-                step: imposed.as_str(),
-                rules: imposed.rules(),
-                seat: self.seat,
-                revealed: &self.revealed,
-                draws: &self.draws,
-            },
+            step: self.payload(),
             skipped: &self.skipped,
             state: Versioned::of(&self.state),
         })
+    }
+
+    /// `StepTaken::toArray()` : le pas sans son état ni ses effets sautés.
+    pub(crate) fn payload(&self) -> StepPayload<'_> {
+        StepPayload {
+            step: self.step.as_str(),
+            rules: self.step.rules(),
+            seat: self.seat,
+            revealed: &self.revealed,
+            draws: &self.draws,
+        }
     }
 }
 

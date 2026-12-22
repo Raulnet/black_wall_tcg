@@ -62,12 +62,12 @@ ce qui est porté ; ce qui l'est, fiche par fiche :
 | `legal-actions` et `answer` | l'activation d'un effet : à la demande `react`, l'offre entière sert les candidats `react_activate` — chaque ligne {Quick} d'une carte du terrain ou du Legends area du siège qui répond, jugée par le refus `react_activate` ; à la demande `main_phase`, l'offre entière est servie depuis E11/4.1 (ligne plus bas), `activate` y compris. `activate` à la demande `main_phase` et `react_activate` à la demande `react` sont jugés pareils : arité et carte amie (8.14), ligne (10.18), verdict de couverture (8.14, avec sa cause), coût (10.19.2, 8.14.1, 11.1.2), invalide (10.20.1 — le contrôle de validité lisant les candidats depuis E11/3.20 : une instruction seule sans pièce à choisir refuse, une qui en trouve valide) ; une désignation de ligne non canonique (`l00`, lue comme 0) est refusée avec le refus générique de la demande, `Offer::judge()` n'acceptant que l'identifiant exact d'une action de l'offre (review E11/3.28) ; pour `react_activate` s'ajoutent la zone lue (11.30.1.2), le jugement interne puis le {Quick} (11.30.1). Acceptée, la ligne est activée comme le PHP : la carte lue par son contrôleur (`controllerOf`, zone contrôlée, jamais le propriétaire), le siège qui paie est le détenteur du Gear, le coût lu dans le texte (`spendFirst`) et payé, la ligne marquée dépensée, ce que l'activation fait entendre (`spend`, `activated`, la power lue sous garde) et l'effet ouvert aussitôt (la demande fermée, `effects.resolving` à sa première instruction, la séquence = l'identifiant de la ligne). Les restrictions que la lecture des candidats rencontre sont lues depuis E11/3.27, ligne persistante comprise (rebase sur main) —, les remplacements et une power sous combat retenu servis depuis E11/3.26 (ligne plus bas), les persistants et les coûts changés lus depuis E11/3.25, ligne plus bas ; une forme de coût qu'`ActivationCost::unread()` ne lit pas lève la `LogicException` du PHP, rendue mot pour mot | [E11/3.28](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/3.28-activer-un-effet.md#livree) |
 | `answer` | une réponse à `roll_in` (`roll_gig`) ou son refus — un jet qu'une carte en jeu entend (Kerry Eurodyne face visible) est servi depuis E11/3.29, ligne plus bas ; un jet qu'une déclaration ne donne pas rend `400 bad_request`, comme à `advance` | [E11/3.4](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/3.4-le-roll-in.md#livree) |
 | `legal-actions`, `advance` et `answer` | le moteur servi par les routes de jeu (E11/4.1) : à la demande `main_phase`, `legal-actions` rend l'offre entière de `TurnOffer::offer()` — les candidats des sept règles dans l'ordre du PHP (`sell_for_turn`, `call_legend`, `play_unit`, `play_gear`, `play_legend`, `play_program`, `go_solo`, `activate`, `attack`, `pass_turn`), chacun jugé par le refus de sa règle, l'offre triée par identifiant (`ksort(SORT_STRING)`) ; un état au repos (une demande ouverte, ou la partie finie) rend à `advance` la forme `{"step":null,"skipped":[],"state":…}` — `Referee::advance()` rend `null`, la forme est écrite par le harnais et le Rust depuis `http.md`, `state` étant l'état reçu réécrit sous sa version courante — et à `legal-actions` `{"offer":null}` (`LegalActions::offer()` rend `null`) ; `answer` sans demande est le refus servi de `ActionVerdict::nothing_asked` (règle `7.4` au tour 0, `8.1` ensuite, `Referee.php:137-143`) ; une garde où le PHP lève sur le même état (famille « paths », `AbilityNode.php:69`, `Paths.php:97`) rend `400 bad_request` avec le message du PHP, la classe portée par `Unserved::Raised` — comme le tirage qu'une déclaration refuse, le contrat fermé ne donnant au moteur aucun `500` qui porterait le message (décision de la fiche, soumise à Raulnet) ; les autres gardes gardent leur `501` (formes non lues, formes sans carte, invariants de typage sans équivalent PHP — listés dans la fiche) | [E11/4.1](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/4.1-le-moteur-cyberpunk-servi-par-les-routes-de-jeu.md#livree) |
-| `play` | — | [E11/4.2](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/4.2-la-partie-entiere-jouee-en-rust.md) |
+| `play` | une partie entière, des deux listes au résultat : les listes lues et tenues à 7.3 comme `GameDeckReader` (`422 deck_refused` sinon), l'origine, chaque pas et chaque réponse de `baseline`, l'empreinte et la trace | [E11/4.2](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/4.2-la-partie-entiere-jouee-en-rust.md#livree) |
 
 Depuis E11/4.1, plus aucune des trois routes pas à pas ne rend `501` sur un état que le PHP sert : l'offre de
 `main_phase` est servie entière, le repos rend ses formes (`{"step":null,…}`, `{"offer":null}`) et `answer` sans
-demande le refus `nothing_asked`. Ne restent `501` que `play` (fiche 4.2) et les gardes listées dans la fiche 4.1 :
-la famille la plus nombreuse, « le PHP lève » non convertie — **146 sites** (153 recensés à l'inventaire, 6 rendus
+demande le refus `nothing_asked`. `play` joue une partie entière depuis E11/4.2. Ne restent `501` que les gardes listées dans la fiche 4.1 :
+la famille la plus nombreuse, « le PHP lève » non convertie — **145 sites** (153 recensés à l'inventaire, 7 rendus
 en `400 bad_request` avec le message du PHP, 1 reclassé : `turn/activate_rules.rs`, où le PHP itère les nœuds sans
 jamais lever) —, les formes non lues ou sans carte du corpus, et les invariants de typage Rust sans équivalent PHP.
 
@@ -191,8 +191,9 @@ servi), ou `{"offer": null}` quand aucune demande n'est ouverte.
 
 **`422 refusal`** — une liste refusée par `GameDeckReader` : `code` `deck_refused`, `rule` la première règle de
 `DeckRefused::rules()` ou `null` quand la faute n'en a pas (une ligne illisible, un nom inconnu), `message` celui de
-`DeckRefused`. Une partie qui ne finit pas dans sa borne (`GameMeasure::MAX_TURNS`) est un défaut du moteur, que le PHP
-lève : ici `500 engine_failure`.
+`DeckRefused`. Une partie qui ne finit pas dans sa borne (`GameMeasure::MAX_TURNS`), ou sur laquelle le moteur PHP lève
+([un cas réel](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/4.2-la-partie-entiere-jouee-en-rust.md#ecart)), est
+un défaut du moteur : ici `500 engine_failure`, le message au journal du service.
 
 <a id="exemples"></a>
 ## Les exemples
@@ -212,11 +213,12 @@ fichier `native/cyberpunk/tests/states/{nom}.json` tel quel ; `DÉCLARATION` est
 | `answer` | le même, `"seat":1` | `422` |
 | `answer` | `"state":ÉTAT(steal-chosen),"declared":null,"seat":0,"action":"go_first"` | `422` (fiche 4.1 : aucune demande ouverte, le refus `nothing_asked` règle `8.1` ; au tour 0, règle `7.4`) |
 | `legal-actions` | `"state":ÉTAT(steal-chosen)` | `200 {"offer":null}` (fiche 4.1 : aucune demande ouverte) |
-| `play` | `"decks":[{"name":"gig_control","list":…},{"name":"hanako_control","list":…}],"seed":7,"behaviours":["baseline","baseline"],"trace":false` | `501` |
+| `play` | `"decks":[{"name":"gig_control","list":…},{"name":"hanako_control","list":…}],"seed":7,"behaviours":["baseline","baseline"],"trace":false` | `200` (fiche 4.2) |
+| `play` | le même, la seconde liste réduite à une Legend | `422` (`deck_refused`, règle `7.3`) |
 
 Le `200` est `{"contract":"1.0","content":"1.0","result":{"fact":{"seat":0,"kind":"first_or_second","option":"go_first","designates":[],"actionId":"go_first"},"paid":[],"skipped":[],"state":{…}}}`,
 le `422` porte le refus de [l'exemple du PHP](#exemples-du-php) (code `action_refused`, règle `7.5.2`) ;
-les routes de la mise en place sont tenues en détail par `native/cyberpunk/tests/setup_contract.rs`. Chaque `501` rend `{"contract":"1.0","content":"1.0","not_migrated":{"route":"{route}","message":"la route {route} de Cyberpunk TCG n'est pas encore migrée en Rust"}}`. Les erreurs que ce contenu ajoute :
+les routes de la mise en place sont tenues en détail par `native/cyberpunk/tests/setup_contract.rs`. Les erreurs que ce contenu ajoute :
 
 | Corps envoyé | Statut et corps rendu |
 |---|---|

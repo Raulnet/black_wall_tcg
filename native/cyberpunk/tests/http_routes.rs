@@ -1,7 +1,7 @@
 //! Le contrat HTTP de Cyberpunk TCG (cyberpunk E11/1.5), route par route, à travers le VRAI service : une requête
 //! écrite à la main traverse un socket, le core et `CyberpunkEngine`. Chaque route lit son corps (l'état par le
-//! contrat d'état de la 1.2), puis répond `200` pour ce qui est porté (fiche 3.1 : `tests/setup_contract.rs`) et
-//! `501 not_migrated` pour le reste ; un corps faux est une erreur, jamais « non migré ».
+//! contrat d'état de la 1.2), puis répond `200` pour ce qui est porté (fiche 3.1 : `tests/setup_contract.rs`) ; un corps
+//! faux est une erreur, jamais « non migré ».
 //! Les exemples de `src/Plugin/CyberpunkTCG/document/engine/http.md` sont ces requêtes et ces réponses.
 
 use std::io::{Read, Write};
@@ -39,8 +39,19 @@ fn post(route: &str, body: &Value) -> (u16, String) {
     let mut raw = String::new();
     stream.read_to_string(&mut raw).unwrap();
     let (head, payload) = raw.split_once("\r\n\r\n").unwrap();
+    let status = head.split(' ').nth(1).unwrap().parse().unwrap();
+    if !head.to_lowercase().contains("transfer-encoding: chunked") {
+        return (status, payload.to_owned());
+    }
+    // Une longue réponse (`play`) arrive par morceaux : sa taille en hexadécimal, puis ses octets (de l'ASCII).
+    let (mut rest, mut whole) = (payload, String::new());
+    while let Some((size, after)) = rest.split_once("\r\n") {
+        let size = usize::from_str_radix(size, 16).unwrap();
+        whole.push_str(&after[..size]);
+        rest = &after[(size + 2).min(after.len())..];
+    }
 
-    (head.split(' ').nth(1).unwrap().parse().unwrap(), payload.to_owned())
+    (status, whole)
 }
 
 /// Un état suivi par la 1.2 (`tests/states/`), enveloppé comme une route le reçoit.
@@ -59,25 +70,28 @@ fn request(content: Value) -> Value {
     body
 }
 
-fn not_migrated(route: &str) -> (u16, String) {
-    (
-        501,
-        format!(
-            r#"{{"contract":"1.0","content":"1.0","not_migrated":{{"route":"{route}","message":"la route {route} de Cyberpunk TCG n'est pas encore migrée en Rust"}}}}"#
-        ),
-    )
-}
-
 fn error(code: &str, message: &str) -> (u16, String) {
     let body = json!({ "code": code, "message": message }).to_string();
     (400, format!(r#"{{"contract":"1.0","error":{body}}}"#))
 }
 
+fn whole_games() -> Value {
+    let path = format!("{}/tests/whole-game-vector.json", env!("CARGO_MANIFEST_DIR"));
+    serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
+}
+
+/// Une liste suivie, telle que `tests/whole-game-vector.json` la porte.
+fn list(name: &str) -> Value {
+    let vector = whole_games();
+    let decks = vector["games"][0]["decks"].as_array().unwrap();
+    decks.iter().find(|deck| deck["name"] == name).unwrap()["list"].clone()
+}
+
 fn play() -> Value {
     json!({
         "decks": [
-            { "name": "gig_control", "list": "Legends\n1 Johnny Silverhand: Rockerboy\n" },
-            { "name": "hanako_control", "list": "Legends\n1 Hanako Arasaka: Heir\n" }
+            { "name": "gig_control", "list": list("gig_control") },
+            { "name": "hanako_control", "list": list("hanako_control") }
         ],
         "seed": 7,
         "behaviours": ["baseline", "baseline"],
@@ -274,8 +288,62 @@ fn avancer_sur_un_etat_au_repos_rend_la_forme_step_null() {
 }
 
 #[test]
-fn jouer_une_partie_lit_les_listes_la_graine_et_les_comportements_puis_repond_non_migre() {
-    assert_eq!(post("play", &request(play())), not_migrated("play"));
+fn jouer_une_partie_la_rend_de_l_origine_a_la_fin() {
+    // Fiche 4.2 : l'empreinte est comparée au PHP par `tests/whole_game_vector.rs` et par le harnais de parité ; ici,
+    // la forme du `result` à travers le socket.
+    let (status, reply) = post("play", &request(play()));
+    assert_eq!(status, 200, "{reply}");
+    assert!(reply.starts_with(
+        r#"{"contract":"1.0","content":"1.0","result":{"origin":{"version":"1.15","payload":{"seed":7,"randomDraws":0,"turn":0,"#
+    ));
+    assert!(reply.ends_with(r#"","trace":null}}"#));
+
+    let mut traced = play();
+    traced["trace"] = json!(true);
+    let (status, with_trace) = post("play", &request(traced));
+    assert_eq!(status, 200);
+    let read = |reply: &str| serde_json::from_str::<Value>(reply).unwrap()["result"].clone();
+    let (mut kept, result) = (read(&with_trace), read(&reply));
+    assert_eq!(kept["trace"][0]["step"]["step"], json!("roll_for_chooser"));
+    assert_eq!(
+        kept["trace"].as_array().unwrap().last().unwrap()["state"],
+        result["end"]["payload"]
+    );
+    kept["trace"] = Value::Null;
+    assert_eq!(kept, result, "la trace ne change rien d'autre");
+}
+
+#[test]
+fn une_partie_sur_laquelle_le_php_leve_est_un_500_et_le_service_continue() {
+    let case = whole_games()["raises"][0].clone();
+    let mut body = play();
+    body["decks"] = case["decks"].clone();
+    body["seed"] = case["seed"].clone();
+    assert_eq!(
+        post("play", &request(body)),
+        (
+            500,
+            r#"{"contract":"1.0","error":{"code":"engine_failure","message":"le moteur a échoué en traitant la route play (voir le journal du service)"}}"#.to_owned()
+        )
+    );
+    assert_eq!(post("play", &request(play())).0, 200);
+}
+
+#[test]
+fn une_liste_refusee_est_un_422_avec_sa_regle() {
+    let mut body = play();
+    body["decks"][1]["list"] = json!("# court\n// Legends\n1 Padre: Man of the Cross\n");
+    assert_eq!(
+        post("play", &request(body.clone())),
+        (
+            422,
+            r#"{"contract":"1.0","content":"1.0","refusal":{"code":"deck_refused","rule":"7.3","message":"The deck « court » is refused: rule 7.3: 1 Legend card(s), a deck contains 3 (line 3); rule 7.3.2: a main deck of 0 cards, not 40 to 50."}}"#.to_owned()
+        )
+    );
+    body["decks"][1]["list"] = json!("1 Padre: Man of the Cross\n");
+    let (status, reply) = post("play", &request(body));
+    assert_eq!(status, 422);
+    assert!(reply.contains(r#""code":"deck_refused","rule":null,"#), "{reply}");
 }
 
 #[test]

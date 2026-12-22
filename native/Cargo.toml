@@ -32,3 +32,6 @@ tiny_http = "0.12.0"
 sha2 = "0.11.3"
 # Les `derive` de sérialisation : l'état d'une partie (fiche 1.2) et les cartes (fiche 1.4) lus en `struct` typées.
 serde = { version = "1.0.230", features = ["derive"] }
+# La catégorie générale d'un caractère Unicode, sans dépendance : le `\p{L}` des en-têtes d'une liste de deck (fiche
+# 4.2), que la bibliothèque standard de Rust ne sait dire qu'à peu près (`is_alphabetic` admet « Ⅰ »).
+unicode-general-category = "1.1.0"

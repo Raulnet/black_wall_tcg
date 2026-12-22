@@ -1,0 +1,204 @@
+//! Une partie ENTIÈRE jouée sans aucun aller-retour avec le PHP (cyberpunk E11/4.2) — la boucle de
+//! `Game\Measure\GameMeasure::play()` : un pas imposé tant que l'arbitre en rend un, sinon le siège demandé répond par
+//! son comportement, jusqu'au résultat.
+//!
+//! <a id="empreinte"></a>
+//! **L'empreinte** est celle du PHP : le SHA-256 de `json_encode(origine)` puis, entrée par entrée, de
+//! `{"step": …, "state": …}` pour un pas et `{"fact": …, "state": …}` pour une réponse, l'état sans sa version.
+//! `document/engine/measure.md` en publie les douze premiers caractères par paire.
+//!
+//! <a id="la-borne"></a>
+//! **La borne** : une partie sans fin après [`MAX_TURNS`] tours est un défaut du moteur ou de la politique, jamais une
+//! longue partie ; de même un moteur qui ne demande rien sans avoir fini, ou une politique qui répond hors de son
+//! offre. Le PHP LÈVE dans chacun de ces cas ; ici, [`Interrupted::Defect`].
+
+use serde::Serialize;
+use sha2::{Digest, Sha256};
+
+use crate::chance::Chance;
+use crate::fact::{Fact, FactPayload};
+use crate::policy::{CpuBehaviour, PolicyError, SeatProfile};
+use crate::referee::{Referee, StepPayload, Unserved, Versioned};
+use crate::state::{GameState, to_php_json};
+
+/// `GameMeasure::MAX_TURNS`.
+pub const MAX_TURNS: i64 = 200;
+
+/// Une partie jouée jusqu'à son résultat.
+#[derive(Debug, Clone, PartialEq)]
+pub struct WholeGame {
+    pub origin: GameState,
+    pub facts: Vec<Fact>,
+    pub end: GameState,
+    /// Le SHA-256 hexadécimal de la trace ([l'empreinte](#empreinte)).
+    pub fingerprint: String,
+    /// Chaque entrée de la trace, déjà écrite, quand elle est demandée.
+    pub trace: Option<Vec<String>>,
+}
+
+/// Pourquoi une partie n'arrive pas à son résultat.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Interrupted {
+    /// Une règle que le Rust ne porte pas encore, nommée.
+    NotPorted(String),
+    /// Ce que le PHP lève : la borne dépassée, un moteur arrêté sans fin, une réponse hors de l'offre.
+    Defect(String),
+}
+
+impl From<Unserved> for Interrupted {
+    fn from(unserved: Unserved) -> Interrupted {
+        match unserved {
+            Unserved::NotPorted(not_ported) => Interrupted::NotPorted(not_ported.to_string()),
+            other => Interrupted::Defect(other.to_string()),
+        }
+    }
+}
+
+impl From<PolicyError> for Interrupted {
+    fn from(error: PolicyError) -> Interrupted {
+        Interrupted::Defect(error.message)
+    }
+}
+
+/// Une entrée de la trace : ce qui a bougé, puis l'état laissé.
+#[derive(Serialize)]
+#[serde(untagged)]
+enum Entry<'a> {
+    Step {
+        step: StepPayload<'a>,
+        state: &'a GameState,
+    },
+    Answer {
+        fact: FactPayload<'a>,
+        state: &'a GameState,
+    },
+}
+
+/// La trace en cours : hachée au fil de la partie, gardée seulement si elle est demandée.
+struct Trace {
+    hash: Sha256,
+    entries: Option<Vec<String>>,
+}
+
+impl Trace {
+    fn push(&mut self, entry: &Entry<'_>) {
+        let written = to_php_json(entry);
+        self.hash.update(&written);
+        if let Some(entries) = &mut self.entries {
+            entries.push(written);
+        }
+    }
+
+    fn fingerprint(self) -> (String, Option<Vec<String>>) {
+        let digest = self.hash.finalize();
+        (digest.iter().map(|byte| format!("{byte:02x}")).collect(), self.entries)
+    }
+}
+
+/// Joue l'origine jusqu'à son résultat, chaque siège répondant par son comportement. `pair` nomme la partie dans un
+/// défaut ; `max_turns` est [`MAX_TURNS`] hors des tests.
+pub fn play(
+    origin: GameState,
+    behaviours: [CpuBehaviour; 2],
+    keep_trace: bool,
+    pair: &str,
+    max_turns: i64,
+) -> Result<WholeGame, Interrupted> {
+    let chance = Chance::for_game(origin.seed, None).map_err(|error| Interrupted::Defect(error.to_string()))?;
+    let referee = Referee::new(chance);
+    let profiles = [behaviours[0].profile()?, behaviours[1].profile()?];
+    let mut trace = Trace {
+        hash: Sha256::new_with_prefix(to_php_json(&origin)),
+        entries: keep_trace.then(Vec::new),
+    };
+    let mut state = origin.clone();
+    let mut facts = Vec::new();
+    while state.result.is_none() {
+        if state.turn > max_turns {
+            return Err(Interrupted::Defect(format!(
+                "{pair} : aucune fin après {max_turns} tours."
+            )));
+        }
+        if let Some(step) = referee.advance(&state)? {
+            trace.push(&Entry::Step {
+                step: step.payload(),
+                state: &step.state,
+            });
+            state = step.state;
+            continue;
+        }
+        let (fact, after) = answer(&referee, &profiles, &state, pair)?;
+        trace.push(&Entry::Answer {
+            fact: fact.payload(),
+            state: &after,
+        });
+        facts.push(fact);
+        state = after;
+    }
+    let (fingerprint, trace) = trace.fingerprint();
+
+    Ok(WholeGame {
+        origin,
+        facts,
+        end: state,
+        fingerprint,
+        trace,
+    })
+}
+
+/// `GameMeasure::answer()` : l'offre de la demande ouverte, le choix du siège demandé, la réponse jugée.
+fn answer(
+    referee: &Referee,
+    profiles: &[SeatProfile; 2],
+    state: &GameState,
+    pair: &str,
+) -> Result<(Fact, GameState), Interrupted> {
+    let offer = referee
+        .offer(state)
+        .map_err(Unserved::from)?
+        .ok_or_else(|| Interrupted::Defect(format!("{pair}: nothing asked, no step, no end — the engine stalls.")))?;
+    let seat = offer.request().seat;
+    let profile = if seat == 0 { &profiles[0] } else { &profiles[1] };
+    let action = profile.answer(&offer)?.action_id;
+    let answer = referee.answer(state, seat, &action)?;
+    let reason = answer.verdict.reason().unwrap_or_default().to_owned();
+    let fact = answer
+        .fact
+        .ok_or_else(|| Interrupted::Defect(format!("{pair}: baseline answered off its offer: {reason}")))?;
+
+    Ok((fact, answer.state))
+}
+
+/// Le `result` de la route `play`, la trace à part : ses entrées sont déjà écrites.
+#[derive(Serialize)]
+struct PlayedPayload<'a> {
+    origin: Versioned<'a>,
+    facts: Vec<FactPayload<'a>>,
+    end: Versioned<'a>,
+    fingerprint: &'a str,
+}
+
+impl WholeGame {
+    /// `{"origin", "facts", "end", "fingerprint", "trace"}`, à l'octet de `json_encode()`.
+    pub fn write(&self) -> String {
+        let mut written = to_php_json(&PlayedPayload {
+            origin: Versioned::of(&self.origin),
+            facts: self.facts.iter().map(Fact::payload).collect(),
+            end: Versioned::of(&self.end),
+            fingerprint: &self.fingerprint,
+        });
+        written.pop(); // l'accolade fermante, remise après la trace
+        written.push_str(",\"trace\":");
+        match &self.trace {
+            None => written.push_str("null"),
+            Some(entries) => {
+                written.push('[');
+                written.push_str(&entries.join(","));
+                written.push(']');
+            }
+        }
+        written.push('}');
+
+        written
+    }
+}

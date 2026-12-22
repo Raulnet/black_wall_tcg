@@ -17,8 +17,8 @@
  * d'effet, donc sur une demande triée les deux ordres arrivent identiques à la politique (c'est le tri qui est prouvé,
  * pas elle) ; seules les offres servies (d'effet, non triées) l'exercent dans deux ordres réellement différents. Ce
  * qui prouve l'ordre propre des politiques, ce sont les cas où il contredit l'ordre des octets (`d4` avant `d10`,
- * `l2` avant `l10`). Aucune route ne sert encore le profil (le branchement est la fiche 4.1/4.2) : le vecteur est la
- * parité. Aucun fichier de `Game/` n'est modifié.
+ * `l2` avant `l10`). La route `play` sert ce profil (fiche 4.2) ; ce vecteur-ci couvre les
+ * demandes qu'une partie ne pose pas. Aucun fichier de `Game/` n'est modifié.
  */
 
 declare(strict_types=1);

@@ -35,6 +35,7 @@ pub use step_taken::{
     MarkRevealed, Powers, PreventedDie, ReplacementOpened, RestrictedEntry, Revealed, RevealedProgram, StepTaken,
     StolenDie, write_rest,
 };
+pub(crate) use step_taken::{StepPayload, Versioned};
 
 use crate::chance::{Chance, ChanceError};
 use crate::effect::lasting;

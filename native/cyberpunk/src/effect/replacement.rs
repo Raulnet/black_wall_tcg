@@ -533,9 +533,12 @@ fn located<'a>(state: &'a GameState, id: &str) -> Result<(i64, ZoneKind, &'a Car
             }
         }
     }
-    Err(NotPorted::new(format!(
-        "{id} is in no area where a replacement is active."
-    )))
+    // Le PHP lève ici, sur de vraies cartes (fiche 4.2) : Jackie Welles: Mama's Favorite vaincue à la place d'une Unit,
+    // ses remplacements des autres défaites d'Adam Smasher: Metal Over Meat encore en attente.
+    Err(NotPorted::raised(
+        "LogicException",
+        format!("{id} is in no area where a replacement is active."),
+    ))
 }
 
 /// `Replacements::open()` — le remplacement `mark` s'ouvre comme l'effet qui se résout, à sa première instruction,

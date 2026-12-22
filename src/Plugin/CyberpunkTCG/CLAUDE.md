@@ -299,10 +299,13 @@ de la mise en place à la victoire.
   5 749 `main_phase` (5 694 autrefois refusées), famille `rest` 12 436 comparées, 0 écart) et les vecteurs (20 offres
   `main_phase` du vecteur `activate`, 68 offres ajoutées aux vecteurs de tour, le vecteur `main-phase` : 15 cas
   sur cartes réelles avec contre-cas et le balayage des 63 cartes hors listes (118 offres, 0 non servie), le
-  vecteur `restrictions` (20 cas dont 10 erreurs rendues par le PHP) et le `rest-vector` (5 cas) ; ne restent
-  « non migrées » que `play` (fiche 4.2) et `verb:cost`
+  vecteur `restrictions` (20 cas dont 10 erreurs rendues par le PHP) et le `rest-vector` (5 cas) ; ne reste
+  « non migrée » que `verb:cost`
   (jamais une instruction résolue, soumis à Raulnet), les autres gardes gardant leur refus (formes non lues ou
   sans carte du corpus, invariants de typage sans équivalent PHP — listés dans la fiche 4.1).
+- **Une partie entière se joue en Rust sans aller-retour avec le PHP** : `POST /cyberpunk_tcg/play` lit deux listes, les
+  tient à 7.3 et joue jusqu'au résultat, l'empreinte étant celle du PHP —
+  [la fiche](../../../docs/tasks/cyberpunk/E11-moteur-rust/4.2-la-partie-entiere-jouee-en-rust.md#livree).
 - **Le moteur lit un deck sans base** : le port du corpus imprimé servi par `Cards/cards.json`, une liste lue en trois
   Legends et un main deck tenus à 7.3, et l'état d'origine d'une partie — [le deck d'une
   partie](document/engine/README.md#le-deck).

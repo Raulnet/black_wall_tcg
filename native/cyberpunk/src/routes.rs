@@ -5,21 +5,22 @@
 //! statuts, est `native/core/CONTRACT.md`). Chaque route lit son corps entièrement — clefs exactes, types, et l'état
 //! par le contrat d'état de la fiche 1.2 ([`state::read_value`]) —, puis demande à l'arbitre : un état dont la règle est
 //! portée reçoit `200` (ou `422` pour un refus de règle), écrit à l'octet comme le PHP ; tout autre reçoit `501
-//! not_migrated` ([le patron](crate::referee)). La route `play` répond `501` jusqu'à la fiche 4.2.
+//! not_migrated` ([le patron](crate::referee)). La route `play` joue la partie entière ([`whole_game`], fiche 4.2).
 
 use engine_core::{EngineRequest, GameRoute, Outcome, RawJson, Refusal};
 use serde_json::{Map, Value};
 
 use crate::chance::{Chance, DrawList};
+use crate::deck::{self, GameDeck};
+use crate::policy::CpuBehaviour;
 use crate::referee::{Referee, Unserved, write_rest};
 use crate::setup;
 use crate::state::{self, GameState};
+use crate::turn;
+use crate::whole_game::{self, Interrupted, MAX_TURNS};
 
 /// La version du contenu des routes de Cyberpunk, `MAJEUR.MINEUR` — celle du document `http.md`.
 pub const CONTENT: &str = "1.0";
-
-/// Les comportements de siège CPU que la route `play` accepte : la liste fermée de `Game/Policy/CpuBehaviour`.
-pub const BEHAVIOURS: [&str; 1] = ["baseline"];
 
 /// `advance` : l'état d'où avancer d'un pas, et la déclaration d'une partie sans graine.
 #[derive(Debug, Clone, PartialEq)]
@@ -52,7 +53,7 @@ pub struct DeckList {
 pub struct PlayRequest {
     pub decks: [DeckList; 2],
     pub seed: i64,
-    pub behaviours: [String; 2],
+    pub behaviours: [CpuBehaviour; 2],
     pub trace: bool,
 }
 
@@ -66,7 +67,7 @@ pub fn handle(request: &EngineRequest) -> Outcome {
         GameRoute::Advance => advance(body).and_then(|read| serve_advance(&read)),
         GameRoute::Answer => answer(body).and_then(|read| serve_answer(&read)),
         GameRoute::LegalActions => legal_actions(body).and_then(|state| serve_offer(&state)),
-        GameRoute::Play => play(body).map(|_| None),
+        GameRoute::Play => play(body).and_then(|read| serve_play(&read)).map(Some),
     };
 
     match served {
@@ -137,6 +138,36 @@ fn serve_answer(read: &AnswerRequest) -> Read<Option<Outcome>> {
         rule: answer.verdict.rule().map(str::to_owned),
         message: answer.verdict.reason().unwrap_or_default().to_owned(),
     })))
+}
+
+/// `GameMeasure::play()` sur `GameOrigin::of()` des deux listes : la partie jouée jusqu'à son résultat → `200` ; une
+/// liste que `GameDeckReader` refuse → `422 refusal`, code `deck_refused` ; une règle non portée rencontrée en route →
+/// `501`, qui la nomme.
+///
+/// # Panics
+///
+/// Sur un défaut du moteur ([`Interrupted::Defect`]), que le PHP lève : le core le rend en `500 engine_failure`, son
+/// message dans le journal du service. L'état vient du moteur, jamais de l'appelant : ce n'est pas un `400`.
+fn serve_play(read: &PlayRequest) -> Read<Outcome> {
+    let not_ported = |message: String| Outcome::NotMigrated { message };
+    let book = turn::cards().ok_or_else(|| not_ported("l'export des cartes ne se lit pas".to_owned()))?;
+    let deck = |list: &DeckList| -> Read<GameDeck<'static>> {
+        deck::read(&list.list, book).map_err(|refused| {
+            Outcome::Refused(Refusal {
+                code: "deck_refused".to_owned(),
+                rule: refused.rule().map(str::to_owned),
+                message: refused.to_string(),
+            })
+        })
+    };
+    let [first, second] = &read.decks;
+    let origin = setup::origin(&deck(first)?, &deck(second)?, read.seed);
+    let pair = format!("{} contre {}, graine {}", first.name, second.name, read.seed);
+    match whole_game::play(origin, read.behaviours, read.trace, &pair, MAX_TURNS) {
+        Ok(game) => Ok(Outcome::Answered(RawJson::new(game.write()))),
+        Err(Interrupted::NotPorted(what)) => Err(not_ported(what)),
+        Err(Interrupted::Defect(message)) => panic!("{message}"),
+    }
 }
 
 pub fn advance(body: &Map<String, Value>) -> Read<StepRequest> {
@@ -304,14 +335,8 @@ fn deck_list(value: &Value) -> Read<DeckList> {
 }
 
 /// Un comportement de la liste fermée, refusé sinon avec le message de `UnknownCpuBehaviour::named()`.
-fn behaviour(value: &Value) -> Read<String> {
+fn behaviour(value: &Value) -> Read<CpuBehaviour> {
     let name = string(value, "behaviours[]")?;
-    if !BEHAVIOURS.contains(&name.as_str()) {
-        return Err(bad_request(format!(
-            "Unknown CPU behaviour \"{name}\": expected {}.",
-            BEHAVIOURS.join(", ")
-        )));
-    }
 
-    Ok(name)
+    CpuBehaviour::from_name(&name).map_err(|unknown| bad_request(unknown.message))
 }

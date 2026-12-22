@@ -54,6 +54,8 @@ pub struct CardBook {
     pub header: Header,
     cards: Vec<Card>,
     by_slug: BTreeMap<String, usize>,
+    /// Par nom affiché en minuscules — `TrackedPrintedCorpus::$byName`, ce qu'une ligne de liste nomme.
+    by_name: BTreeMap<String, usize>,
 }
 
 /// L'en-tête de l'export : la version du schéma, et les vocabulaires fermés que le schéma déclare.
@@ -140,12 +142,17 @@ impl CardBook {
             header,
             cards: Vec::new(),
             by_slug: BTreeMap::new(),
+            by_name: BTreeMap::new(),
         };
         for entry in document.cards {
             let card = Self::card(entry)?;
             let slug = card.printed.slug.clone();
             if book.by_slug.insert(slug.clone(), book.cards.len()).is_some() {
                 return Err(refused(Some(&slug), "elle est deux fois dans l'export"));
+            }
+            let name = card.printed.display_name().to_lowercase();
+            if book.by_name.insert(name, book.cards.len()).is_some() {
+                return Err(refused(Some(&slug), "une autre carte porte le même nom affiché"));
             }
             book.cards.push(card);
         }
@@ -170,6 +177,13 @@ impl CardBook {
     /// La carte de ce slug, s'il y en a une.
     pub fn card_of(&self, slug: &str) -> Option<&Card> {
         self.by_slug.get(slug).map(|&index| &self.cards[index])
+    }
+
+    /// La carte de ce nom affiché (`Name: Subtitle`), la casse ignorée — `PrintedCorpus::named()`.
+    pub fn named(&self, display_name: &str) -> Option<&Card> {
+        self.by_name
+            .get(&display_name.to_lowercase())
+            .map(|&index| &self.cards[index])
     }
 
     /// Toutes les cartes, dans l'ordre du corpus.

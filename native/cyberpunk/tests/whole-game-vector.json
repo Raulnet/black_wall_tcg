@@ -1,0 +1,2064 @@
+{
+    "decks": {
+        "accepted": {
+            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "renamed": {},
+            "title": "gig control",
+            "legends": [
+                "hanako-arasaka-daughter-of-the-emperor",
+                "kerry-eurodyne-axe-attitude-audience",
+                "padre-man-of-the-cross"
+            ],
+            "main": [
+                "corpo-security",
+                "corpo-security",
+                "corpo-security",
+                "augmented-negotiators",
+                "augmented-negotiators",
+                "augmented-negotiators",
+                "maxtac-squadron",
+                "maxtac-squadron",
+                "maxtac-av",
+                "maxtac-av",
+                "maxtac-av",
+                "maxtac-suppression-team",
+                "maxtac-suppression-team",
+                "sandayu-oda-hanako-s-guardian",
+                "sandayu-oda-hanako-s-guardian",
+                "mandibular-upgrade",
+                "mandibular-upgrade",
+                "mandibular-upgrade",
+                "riot-shield",
+                "riot-shield",
+                "riot-shield",
+                "zetatech-faceplate",
+                "zetatech-faceplate",
+                "zetatech-faceplate",
+                "sandevistan",
+                "sandevistan",
+                "sandevistan",
+                "afterparty-at-lizzie-s",
+                "afterparty-at-lizzie-s",
+                "afterparty-at-lizzie-s",
+                "peace-offering",
+                "peace-offering",
+                "peace-offering",
+                "synapse-burnout",
+                "synapse-burnout",
+                "synapse-burnout",
+                "take-control",
+                "take-control",
+                "memory-relapse",
+                "memory-relapse"
+            ]
+        },
+        "accepted-sideboard": {
+            "text": "# OLA RRG\n\n// Legends (3)\n1 Saburo Arasaka: Stubborn Patriarch\n1 V: Streetkid\n1 Adam Smasher: Ender of Legends\n\n// Units (14)\n1 Maelstrom Zealots\n2 Meredith Stout: Stone Cold Corpo\n3 Pepe Najarro: Working Doubles\n2 MaxTac AV\n2 Johnny Silverhand: Never Stop Fighting\n1 Minotaur\n3 Yorinobu Arasaka: Steel Dragon\n\n// Gears (10)\n3 Mantis Blades\n2 Arasaka Emergency Radioport\n2 Riot Shield\n3 Satori: Sword of Saburo\n\n// Programs (16)\n3 Industrial Assembly\n3 Peace Offering\n3 Synapse Burnout\n2 Bonnie and Clyde\n3 Memory Relapse\n2 Carnage at the Colosseum\n\n// Sideboard (7)\n2 Minotaur\n1 Riot Shield\n2 Detonate\n1 Bonnie and Clyde\n1 Over the Edge\n",
+            "renamed": {},
+            "title": "OLA RRG",
+            "legends": [
+                "saburo-arasaka-stubborn-patriarch",
+                "v-streetkid",
+                "adam-smasher-ender-of-legends"
+            ],
+            "main": [
+                "maelstrom-zealots",
+                "meredith-stout-stone-cold-corpo",
+                "meredith-stout-stone-cold-corpo",
+                "pepe-najarro-working-doubles",
+                "pepe-najarro-working-doubles",
+                "pepe-najarro-working-doubles",
+                "maxtac-av",
+                "maxtac-av",
+                "johnny-silverhand-never-stop-fighting",
+                "johnny-silverhand-never-stop-fighting",
+                "minotaur",
+                "yorinobu-arasaka-steel-dragon",
+                "yorinobu-arasaka-steel-dragon",
+                "yorinobu-arasaka-steel-dragon",
+                "mantis-blades",
+                "mantis-blades",
+                "mantis-blades",
+                "arasaka-emergency-radioport",
+                "arasaka-emergency-radioport",
+                "riot-shield",
+                "riot-shield",
+                "satori-sword-of-saburo",
+                "satori-sword-of-saburo",
+                "satori-sword-of-saburo",
+                "industrial-assembly",
+                "industrial-assembly",
+                "industrial-assembly",
+                "peace-offering",
+                "peace-offering",
+                "peace-offering",
+                "synapse-burnout",
+                "synapse-burnout",
+                "synapse-burnout",
+                "bonnie-and-clyde",
+                "bonnie-and-clyde",
+                "memory-relapse",
+                "memory-relapse",
+                "memory-relapse",
+                "carnage-at-the-colosseum",
+                "carnage-at-the-colosseum"
+            ]
+        },
+        "accepted-crlf-bom": {
+            "text": "﻿# gig control\r\n\r\n// Legends (3)\r\n1 Hanako Arasaka: Daughter of the Emperor\r\n1 Kerry Eurodyne: Axe, Attitude, Audience\r\n1 Padre: Man of the Cross\r\n\r\n// Units (15)\r\n3 Corpo Security\r\n3 Augmented Negotiators\r\n2 MaxTac Squadron\r\n3 MaxTac AV\r\n2 MaxTac Suppression Team\r\n2 Sandayu Oda: Hanako's Guardian\r\n\r\n// Gears (12)\r\n3 Mandibular Upgrade\r\n3 Riot Shield\r\n3 Zetatech Faceplate\r\n3 Sandevistan\r\n\r\n// Programs (13)\r\n3 Afterparty at Lizzie's\r\n3 Peace Offering\r\n3 Synapse Burnout\r\n2 Take Control\r\n2 Memory Relapse\r\n",
+            "renamed": {},
+            "title": "gig control",
+            "legends": [
+                "hanako-arasaka-daughter-of-the-emperor",
+                "kerry-eurodyne-axe-attitude-audience",
+                "padre-man-of-the-cross"
+            ],
+            "main": [
+                "corpo-security",
+                "corpo-security",
+                "corpo-security",
+                "augmented-negotiators",
+                "augmented-negotiators",
+                "augmented-negotiators",
+                "maxtac-squadron",
+                "maxtac-squadron",
+                "maxtac-av",
+                "maxtac-av",
+                "maxtac-av",
+                "maxtac-suppression-team",
+                "maxtac-suppression-team",
+                "sandayu-oda-hanako-s-guardian",
+                "sandayu-oda-hanako-s-guardian",
+                "mandibular-upgrade",
+                "mandibular-upgrade",
+                "mandibular-upgrade",
+                "riot-shield",
+                "riot-shield",
+                "riot-shield",
+                "zetatech-faceplate",
+                "zetatech-faceplate",
+                "zetatech-faceplate",
+                "sandevistan",
+                "sandevistan",
+                "sandevistan",
+                "afterparty-at-lizzie-s",
+                "afterparty-at-lizzie-s",
+                "afterparty-at-lizzie-s",
+                "peace-offering",
+                "peace-offering",
+                "peace-offering",
+                "synapse-burnout",
+                "synapse-burnout",
+                "synapse-burnout",
+                "take-control",
+                "take-control",
+                "memory-relapse",
+                "memory-relapse"
+            ]
+        },
+        "accepted-unicode-breaks": {
+            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\f2 MaxTac Squadron\n3 MaxTac AV\f2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\u20283 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "renamed": {},
+            "title": "gig control",
+            "legends": [
+                "hanako-arasaka-daughter-of-the-emperor",
+                "kerry-eurodyne-axe-attitude-audience",
+                "padre-man-of-the-cross"
+            ],
+            "main": [
+                "corpo-security",
+                "corpo-security",
+                "corpo-security",
+                "augmented-negotiators",
+                "augmented-negotiators",
+                "augmented-negotiators",
+                "maxtac-squadron",
+                "maxtac-squadron",
+                "maxtac-av",
+                "maxtac-av",
+                "maxtac-av",
+                "maxtac-suppression-team",
+                "maxtac-suppression-team",
+                "sandayu-oda-hanako-s-guardian",
+                "sandayu-oda-hanako-s-guardian",
+                "mandibular-upgrade",
+                "mandibular-upgrade",
+                "mandibular-upgrade",
+                "riot-shield",
+                "riot-shield",
+                "riot-shield",
+                "zetatech-faceplate",
+                "zetatech-faceplate",
+                "zetatech-faceplate",
+                "sandevistan",
+                "sandevistan",
+                "sandevistan",
+                "afterparty-at-lizzie-s",
+                "afterparty-at-lizzie-s",
+                "afterparty-at-lizzie-s",
+                "peace-offering",
+                "peace-offering",
+                "peace-offering",
+                "synapse-burnout",
+                "synapse-burnout",
+                "synapse-burnout",
+                "take-control",
+                "take-control",
+                "memory-relapse",
+                "memory-relapse"
+            ]
+        },
+        "accepted-case-and-spaces": {
+            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n  3  \tcORPO sECURITY\t\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "renamed": {},
+            "title": "gig control",
+            "legends": [
+                "hanako-arasaka-daughter-of-the-emperor",
+                "kerry-eurodyne-axe-attitude-audience",
+                "padre-man-of-the-cross"
+            ],
+            "main": [
+                "corpo-security",
+                "corpo-security",
+                "corpo-security",
+                "augmented-negotiators",
+                "augmented-negotiators",
+                "augmented-negotiators",
+                "maxtac-squadron",
+                "maxtac-squadron",
+                "maxtac-av",
+                "maxtac-av",
+                "maxtac-av",
+                "maxtac-suppression-team",
+                "maxtac-suppression-team",
+                "sandayu-oda-hanako-s-guardian",
+                "sandayu-oda-hanako-s-guardian",
+                "mandibular-upgrade",
+                "mandibular-upgrade",
+                "mandibular-upgrade",
+                "riot-shield",
+                "riot-shield",
+                "riot-shield",
+                "zetatech-faceplate",
+                "zetatech-faceplate",
+                "zetatech-faceplate",
+                "sandevistan",
+                "sandevistan",
+                "sandevistan",
+                "afterparty-at-lizzie-s",
+                "afterparty-at-lizzie-s",
+                "afterparty-at-lizzie-s",
+                "peace-offering",
+                "peace-offering",
+                "peace-offering",
+                "synapse-burnout",
+                "synapse-burnout",
+                "synapse-burnout",
+                "take-control",
+                "take-control",
+                "memory-relapse",
+                "memory-relapse"
+            ]
+        },
+        "accepted-accents-case": {
+            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 GILDED MATÓN\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "renamed": {},
+            "title": "gig control",
+            "legends": [
+                "hanako-arasaka-daughter-of-the-emperor",
+                "kerry-eurodyne-axe-attitude-audience",
+                "padre-man-of-the-cross"
+            ],
+            "main": [
+                "gilded-mato-n",
+                "gilded-mato-n",
+                "gilded-mato-n",
+                "augmented-negotiators",
+                "augmented-negotiators",
+                "augmented-negotiators",
+                "maxtac-squadron",
+                "maxtac-squadron",
+                "maxtac-av",
+                "maxtac-av",
+                "maxtac-av",
+                "maxtac-suppression-team",
+                "maxtac-suppression-team",
+                "sandayu-oda-hanako-s-guardian",
+                "sandayu-oda-hanako-s-guardian",
+                "mandibular-upgrade",
+                "mandibular-upgrade",
+                "mandibular-upgrade",
+                "riot-shield",
+                "riot-shield",
+                "riot-shield",
+                "zetatech-faceplate",
+                "zetatech-faceplate",
+                "zetatech-faceplate",
+                "sandevistan",
+                "sandevistan",
+                "sandevistan",
+                "afterparty-at-lizzie-s",
+                "afterparty-at-lizzie-s",
+                "afterparty-at-lizzie-s",
+                "peace-offering",
+                "peace-offering",
+                "peace-offering",
+                "synapse-burnout",
+                "synapse-burnout",
+                "synapse-burnout",
+                "take-control",
+                "take-control",
+                "memory-relapse",
+                "memory-relapse"
+            ]
+        },
+        "accepted-colon-spacing": {
+            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda  :Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "renamed": {},
+            "title": "gig control",
+            "legends": [
+                "hanako-arasaka-daughter-of-the-emperor",
+                "kerry-eurodyne-axe-attitude-audience",
+                "padre-man-of-the-cross"
+            ],
+            "main": [
+                "corpo-security",
+                "corpo-security",
+                "corpo-security",
+                "augmented-negotiators",
+                "augmented-negotiators",
+                "augmented-negotiators",
+                "maxtac-squadron",
+                "maxtac-squadron",
+                "maxtac-av",
+                "maxtac-av",
+                "maxtac-av",
+                "maxtac-suppression-team",
+                "maxtac-suppression-team",
+                "sandayu-oda-hanako-s-guardian",
+                "sandayu-oda-hanako-s-guardian",
+                "mandibular-upgrade",
+                "mandibular-upgrade",
+                "mandibular-upgrade",
+                "riot-shield",
+                "riot-shield",
+                "riot-shield",
+                "zetatech-faceplate",
+                "zetatech-faceplate",
+                "zetatech-faceplate",
+                "sandevistan",
+                "sandevistan",
+                "sandevistan",
+                "afterparty-at-lizzie-s",
+                "afterparty-at-lizzie-s",
+                "afterparty-at-lizzie-s",
+                "peace-offering",
+                "peace-offering",
+                "peace-offering",
+                "synapse-burnout",
+                "synapse-burnout",
+                "synapse-burnout",
+                "take-control",
+                "take-control",
+                "memory-relapse",
+                "memory-relapse"
+            ]
+        },
+        "accepted-headings": {
+            "text": "# gig control\n\n// Legends \n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n//uNITS\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n//  Gears( 99 )\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "renamed": {},
+            "title": "gig control",
+            "legends": [
+                "hanako-arasaka-daughter-of-the-emperor",
+                "kerry-eurodyne-axe-attitude-audience",
+                "padre-man-of-the-cross"
+            ],
+            "main": [
+                "corpo-security",
+                "corpo-security",
+                "corpo-security",
+                "augmented-negotiators",
+                "augmented-negotiators",
+                "augmented-negotiators",
+                "maxtac-squadron",
+                "maxtac-squadron",
+                "maxtac-av",
+                "maxtac-av",
+                "maxtac-av",
+                "maxtac-suppression-team",
+                "maxtac-suppression-team",
+                "sandayu-oda-hanako-s-guardian",
+                "sandayu-oda-hanako-s-guardian",
+                "mandibular-upgrade",
+                "mandibular-upgrade",
+                "mandibular-upgrade",
+                "riot-shield",
+                "riot-shield",
+                "riot-shield",
+                "zetatech-faceplate",
+                "zetatech-faceplate",
+                "zetatech-faceplate",
+                "sandevistan",
+                "sandevistan",
+                "sandevistan",
+                "afterparty-at-lizzie-s",
+                "afterparty-at-lizzie-s",
+                "afterparty-at-lizzie-s",
+                "peace-offering",
+                "peace-offering",
+                "peace-offering",
+                "synapse-burnout",
+                "synapse-burnout",
+                "synapse-burnout",
+                "take-control",
+                "take-control",
+                "memory-relapse",
+                "memory-relapse"
+            ]
+        },
+        "accepted-comments": {
+            "text": "// comment first, the title after\n// (3)\n# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// sided in against Gigs\n//\n// Éa! no\n// 3 cards\n// Ⅰ\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "renamed": {},
+            "title": "gig control",
+            "legends": [
+                "hanako-arasaka-daughter-of-the-emperor",
+                "kerry-eurodyne-axe-attitude-audience",
+                "padre-man-of-the-cross"
+            ],
+            "main": [
+                "corpo-security",
+                "corpo-security",
+                "corpo-security",
+                "augmented-negotiators",
+                "augmented-negotiators",
+                "augmented-negotiators",
+                "maxtac-squadron",
+                "maxtac-squadron",
+                "maxtac-av",
+                "maxtac-av",
+                "maxtac-av",
+                "maxtac-suppression-team",
+                "maxtac-suppression-team",
+                "sandayu-oda-hanako-s-guardian",
+                "sandayu-oda-hanako-s-guardian",
+                "mandibular-upgrade",
+                "mandibular-upgrade",
+                "mandibular-upgrade",
+                "riot-shield",
+                "riot-shield",
+                "riot-shield",
+                "zetatech-faceplate",
+                "zetatech-faceplate",
+                "zetatech-faceplate",
+                "sandevistan",
+                "sandevistan",
+                "sandevistan",
+                "afterparty-at-lizzie-s",
+                "afterparty-at-lizzie-s",
+                "afterparty-at-lizzie-s",
+                "peace-offering",
+                "peace-offering",
+                "peace-offering",
+                "synapse-burnout",
+                "synapse-burnout",
+                "synapse-burnout",
+                "take-control",
+                "take-control",
+                "memory-relapse",
+                "memory-relapse"
+            ]
+        },
+        "accepted-quantity-zeros": {
+            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n003 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "renamed": {},
+            "title": "gig control",
+            "legends": [
+                "hanako-arasaka-daughter-of-the-emperor",
+                "kerry-eurodyne-axe-attitude-audience",
+                "padre-man-of-the-cross"
+            ],
+            "main": [
+                "corpo-security",
+                "corpo-security",
+                "corpo-security",
+                "augmented-negotiators",
+                "augmented-negotiators",
+                "augmented-negotiators",
+                "maxtac-squadron",
+                "maxtac-squadron",
+                "maxtac-av",
+                "maxtac-av",
+                "maxtac-av",
+                "maxtac-suppression-team",
+                "maxtac-suppression-team",
+                "sandayu-oda-hanako-s-guardian",
+                "sandayu-oda-hanako-s-guardian",
+                "mandibular-upgrade",
+                "mandibular-upgrade",
+                "mandibular-upgrade",
+                "riot-shield",
+                "riot-shield",
+                "riot-shield",
+                "zetatech-faceplate",
+                "zetatech-faceplate",
+                "zetatech-faceplate",
+                "sandevistan",
+                "sandevistan",
+                "sandevistan",
+                "afterparty-at-lizzie-s",
+                "afterparty-at-lizzie-s",
+                "afterparty-at-lizzie-s",
+                "peace-offering",
+                "peace-offering",
+                "peace-offering",
+                "synapse-burnout",
+                "synapse-burnout",
+                "synapse-burnout",
+                "take-control",
+                "take-control",
+                "memory-relapse",
+                "memory-relapse"
+            ]
+        },
+        "empty": {
+            "text": "",
+            "renamed": {},
+            "refused": "The deck « ? » is refused: a list opens with its title `# name`.",
+            "rule": null
+        },
+        "blank": {
+            "text": "\n",
+            "renamed": {},
+            "refused": "The deck « ? » is refused: a list opens with its title `# name`.",
+            "rule": null
+        },
+        "no-title": {
+            "text": "\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "renamed": {},
+            "refused": "The deck « ? » is refused: a list opens with its title `# name`.",
+            "rule": null
+        },
+        "empty-title": {
+            "text": "#  \n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "renamed": {},
+            "refused": "The deck « ? » is refused: a list opens with its title `# name`; the title is empty (line 1).",
+            "rule": null
+        },
+        "second-title": {
+            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n# again\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "renamed": {},
+            "refused": "The deck « gig control » is refused: a title (`# name`) only opens the list (line 8).",
+            "rule": null
+        },
+        "second-title-empty": {
+            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n#\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "renamed": {},
+            "refused": "The deck « gig control » is refused: a title (`# name`) only opens the list (line 8).",
+            "rule": null
+        },
+        "unknown-heading": {
+            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Eddies (5)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "renamed": {},
+            "refused": "The deck « gig control » is refused: this heading opens no section of a Cyberpunk deck (line 16); a card line needs a valid heading above it (line 17); a card line needs a valid heading above it (line 18); a card line needs a valid heading above it (line 19); a card line needs a valid heading above it (line 20).",
+            "rule": null
+        },
+        "unknown-heading-accent": {
+            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Équipements\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "renamed": {},
+            "refused": "The deck « gig control » is refused: this heading opens no section of a Cyberpunk deck (line 16); a card line needs a valid heading above it (line 17); a card line needs a valid heading above it (line 18); a card line needs a valid heading above it (line 19); a card line needs a valid heading above it (line 20).",
+            "rule": null
+        },
+        "unknown-heading-counted-by-a-word": {
+            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Eddies (x)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "renamed": {},
+            "refused": "The deck « gig control » is refused: this heading opens no section of a Cyberpunk deck (line 16); a card line needs a valid heading above it (line 17); a card line needs a valid heading above it (line 18); a card line needs a valid heading above it (line 19); a card line needs a valid heading above it (line 20).",
+            "rule": null
+        },
+        "malformed-heading-no-parenthesis": {
+            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears 12\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "renamed": {},
+            "refused": "The deck « gig control » is refused: a heading is `// Word (count)`, the count an integer (line 16); a card line needs a valid heading above it (line 17); a card line needs a valid heading above it (line 18); a card line needs a valid heading above it (line 19); a card line needs a valid heading above it (line 20).",
+            "rule": null
+        },
+        "malformed-heading-word": {
+            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (x)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "renamed": {},
+            "refused": "The deck « gig control » is refused: a heading is `// Word (count)`, the count an integer (line 16); a card line needs a valid heading above it (line 17); a card line needs a valid heading above it (line 18); a card line needs a valid heading above it (line 19); a card line needs a valid heading above it (line 20).",
+            "rule": null
+        },
+        "malformed-heading-empty": {
+            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears ()\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "renamed": {},
+            "refused": "The deck « gig control » is refused: a heading is `// Word (count)`, the count an integer (line 16); a card line needs a valid heading above it (line 17); a card line needs a valid heading above it (line 18); a card line needs a valid heading above it (line 19); a card line needs a valid heading above it (line 20).",
+            "rule": null
+        },
+        "malformed-heading-tail": {
+            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12) x\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "renamed": {},
+            "refused": "The deck « gig control » is refused: a heading is `// Word (count)`, the count an integer (line 16); a card line needs a valid heading above it (line 17); a card line needs a valid heading above it (line 18); a card line needs a valid heading above it (line 19); a card line needs a valid heading above it (line 20).",
+            "rule": null
+        },
+        "malformed-heading-open": {
+            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "renamed": {},
+            "refused": "The deck « gig control » is refused: a heading is `// Word (count)`, the count an integer (line 16); a card line needs a valid heading above it (line 17); a card line needs a valid heading above it (line 18); a card line needs a valid heading above it (line 19); a card line needs a valid heading above it (line 20).",
+            "rule": null
+        },
+        "malformed-heading-digits": {
+            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (١)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "renamed": {},
+            "refused": "The deck « gig control » is refused: a heading is `// Word (count)`, the count an integer (line 16); a card line needs a valid heading above it (line 17); a card line needs a valid heading above it (line 18); a card line needs a valid heading above it (line 19); a card line needs a valid heading above it (line 20).",
+            "rule": null
+        },
+        "no-heading": {
+            "text": "# gig control\n\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "renamed": {},
+            "refused": "The deck « gig control » is refused: a card line needs a valid heading above it (line 3); a card line needs a valid heading above it (line 4); a card line needs a valid heading above it (line 5).",
+            "rule": null
+        },
+        "quantity-missing": {
+            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\nCorpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "renamed": {},
+            "refused": "The deck « gig control » is refused: a card line starts with its quantity (line 9).",
+            "rule": null
+        },
+        "quantity-x3": {
+            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\nx3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "renamed": {},
+            "refused": "The deck « gig control » is refused: a card line starts with its quantity (line 9).",
+            "rule": null
+        },
+        "quantity-3x": {
+            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3x Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "renamed": {},
+            "refused": "The deck « gig control » is refused: a quantity is an integer (line 9).",
+            "rule": null
+        },
+        "quantity-decimal": {
+            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n2.5 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "renamed": {},
+            "refused": "The deck « gig control » is refused: a quantity is an integer (line 9).",
+            "rule": null
+        },
+        "quantity-arabic-digit": {
+            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n٣ Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "renamed": {},
+            "refused": "The deck « gig control » is refused: a card line starts with its quantity (line 9).",
+            "rule": null
+        },
+        "quantity-superscript": {
+            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n³ Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "renamed": {},
+            "refused": "The deck « gig control » is refused: a card line starts with its quantity (line 9).",
+            "rule": null
+        },
+        "quantity-zero": {
+            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n00 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "renamed": {},
+            "refused": "The deck « gig control » is refused: a quantity is at least 1 (line 9).",
+            "rule": null
+        },
+        "quantity-zero-no-name": {
+            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n0\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "renamed": {},
+            "refused": "The deck « gig control » is refused: a quantity is at least 1 (line 9).",
+            "rule": null
+        },
+        "leading-nbsp": {
+            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n 3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "renamed": {},
+            "refused": "The deck « gig control » is refused: a card line starts with its quantity (line 9).",
+            "rule": null
+        },
+        "name-missing": {
+            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "renamed": {},
+            "refused": "The deck « gig control » is refused: a card line is `quantity Name` or `quantity Name: Subtitle` (line 9).",
+            "rule": null
+        },
+        "name-missing-before-heading": {
+            "text": "# t\n3",
+            "renamed": {},
+            "refused": "The deck « t » is refused: a card line is `quantity Name` or `quantity Name: Subtitle` (line 2).",
+            "rule": null
+        },
+        "name-half": {
+            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda:\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "renamed": {},
+            "refused": "The deck « gig control » is refused: a card line is `quantity Name` or `quantity Name: Subtitle` (line 14).",
+            "rule": null
+        },
+        "name-other-half": {
+            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 : Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "renamed": {},
+            "refused": "The deck « gig control » is refused: a card line is `quantity Name` or `quantity Name: Subtitle` (line 14).",
+            "rule": null
+        },
+        "several-format-faults": {
+            "text": "3 Corpo Security\n# late\n// Eddies (5)\n1 a\n// Units (x)\n2.5 b\n",
+            "renamed": {},
+            "refused": "The deck « ? » is refused: a list opens with its title `# name`; a card line needs a valid heading above it (line 1); a title (`# name`) only opens the list (line 2); this heading opens no section of a Cyberpunk deck (line 3); a card line needs a valid heading above it (line 4); a heading is `// Word (count)`, the count an integer (line 5); a quantity is an integer (line 6).",
+            "rule": null
+        },
+        "unknown-cards": {
+            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Securité\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot: Shield: Again\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "renamed": {},
+            "refused": "The deck « gig control » is refused: « Corpo Securité » names no card of the corpus (line 9); « Riot: Shield: Again » names no card of the corpus (line 18).",
+            "rule": null
+        },
+        "unknown-in-sideboard": {
+            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n\n// Sideboard (1)\n1 Nobody\n",
+            "renamed": {},
+            "refused": "The deck « gig control » is refused: « Nobody » names no card of the corpus (line 30).",
+            "rule": null
+        },
+        "two-legends": {
+            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "renamed": {},
+            "refused": "The deck « gig control » is refused: rule 7.3: 2 Legend card(s), a deck contains 3 (line 4, 5); rule 7.3.4: over the RAM Limit of its colour (line 10, 19).",
+            "rule": "7.3"
+        },
+        "no-legend": {
+            "text": "# t\n// Units\n3 Corpo Security\n",
+            "renamed": {},
+            "refused": "The deck « t » is refused: rule 7.3: 0 Legend card(s), a deck contains 3; rule 7.3.2: a main deck of 3 cards, not 40 to 50 (line 3); rule 7.3.4: over the RAM Limit of its colour (line 3).",
+            "rule": "7.3"
+        },
+        "unit-in-legends": {
+            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Corpo Security\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "renamed": {},
+            "refused": "The deck « gig control » is refused: rule 7.3: not a Legend card (line 6); rule 7.3.4: over the RAM Limit of its colour (line 11, 20).",
+            "rule": "7.3"
+        },
+        "legend-in-main": {
+            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Padre: Man of the Cross\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "renamed": {},
+            "refused": "The deck « gig control » is refused: rule 7.3: a Legend in the main deck (line 14).",
+            "rule": "7.3"
+        },
+        "main-39": {
+            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n2 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "renamed": {},
+            "refused": "The deck « gig control » is refused: rule 7.3.2: a main deck of 39 cards, not 40 to 50 (line 9, 10, 11, 12, 13, 14, 17, 18, 19, 20, 23, 24, 25, 26, 27).",
+            "rule": "7.3.2"
+        },
+        "accepted-main-50": {
+            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n\n3 Gilded Matón\n3 Corporate Surveillance\n3 Cyberpsychosis\n1 Kiroshi Optics\n",
+            "renamed": {},
+            "title": "gig control",
+            "legends": [
+                "hanako-arasaka-daughter-of-the-emperor",
+                "kerry-eurodyne-axe-attitude-audience",
+                "padre-man-of-the-cross"
+            ],
+            "main": [
+                "corpo-security",
+                "corpo-security",
+                "corpo-security",
+                "augmented-negotiators",
+                "augmented-negotiators",
+                "augmented-negotiators",
+                "maxtac-squadron",
+                "maxtac-squadron",
+                "maxtac-av",
+                "maxtac-av",
+                "maxtac-av",
+                "maxtac-suppression-team",
+                "maxtac-suppression-team",
+                "sandayu-oda-hanako-s-guardian",
+                "sandayu-oda-hanako-s-guardian",
+                "mandibular-upgrade",
+                "mandibular-upgrade",
+                "mandibular-upgrade",
+                "riot-shield",
+                "riot-shield",
+                "riot-shield",
+                "zetatech-faceplate",
+                "zetatech-faceplate",
+                "zetatech-faceplate",
+                "sandevistan",
+                "sandevistan",
+                "sandevistan",
+                "afterparty-at-lizzie-s",
+                "afterparty-at-lizzie-s",
+                "afterparty-at-lizzie-s",
+                "peace-offering",
+                "peace-offering",
+                "peace-offering",
+                "synapse-burnout",
+                "synapse-burnout",
+                "synapse-burnout",
+                "take-control",
+                "take-control",
+                "memory-relapse",
+                "memory-relapse",
+                "gilded-mato-n",
+                "gilded-mato-n",
+                "gilded-mato-n",
+                "corporate-surveillance",
+                "corporate-surveillance",
+                "corporate-surveillance",
+                "cyberpsychosis",
+                "cyberpsychosis",
+                "cyberpsychosis",
+                "kiroshi-optics"
+            ]
+        },
+        "main-51": {
+            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n\n3 Gilded Matón\n3 Corporate Surveillance\n3 Cyberpsychosis\n2 Kiroshi Optics\n",
+            "renamed": {},
+            "refused": "The deck « gig control » is refused: rule 7.3.2: a main deck of 51 cards, not 40 to 50 (line 9, 10, 11, 12, 13, 14, 17, 18, 19, 20, 23, 24, 25, 26, 27, 29, 30, 31, 32).",
+            "rule": "7.3.2"
+        },
+        "four-copies": {
+            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n4 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "renamed": {},
+            "refused": "The deck « gig control » is refused: rule 7.3.3: 4 copies of « Corpo Security », at most 3 (rule 7.3.3) (line 9).",
+            "rule": "7.3.3"
+        },
+        "four-copies-in-two-lines": {
+            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n2 Riot Shield\n1 Mantis Blades\n2 riot shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "renamed": {},
+            "refused": "The deck « gig control » is refused: rule 7.3.3: 4 copies of « Riot Shield », at most 3 (rule 7.3.3) (line 18, 20); rule 7.3.4: over the RAM Limit of its colour (line 19).",
+            "rule": "7.3.3"
+        },
+        "four-copies-with-sideboard": {
+            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n\n// Sideboard (3)\n2 Take Control\n1 Memory Relapse\n2 Corpo Security\n",
+            "renamed": {},
+            "refused": "The deck « gig control » is refused: rule 7.3.3: 5 copies of « Corpo Security », at most 3 (rule 7.3.3) (line 9, 32); rule 7.3.3: 4 copies of « Take Control », at most 3 (rule 7.3.3) (line 26, 30).",
+            "rule": "7.3.3"
+        },
+        "huge-quantity": {
+            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n9000000000 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "renamed": {},
+            "refused": "The deck « gig control » is refused: rule 7.3.2: a main deck of 9000000037 cards, not 40 to 50 (line 9, 10, 11, 12, 13, 14, 17, 18, 19, 20, 23, 24, 25, 26, 27); rule 7.3.3: 9000000000 copies of « Corpo Security », at most 3 (rule 7.3.3) (line 9).",
+            "rule": "7.3.2"
+        },
+        "one-legend-twice": {
+            "text": "# gig control\n\n// Legends (3)\n2 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "renamed": {},
+            "refused": "The deck « gig control » is refused: rule 7.3.1: 2 Legends named « Hanako Arasaka » (Hanako Arasaka: Daughter of the Emperor), at most 1 (rule 7.3.1) (line 4).",
+            "rule": "7.3.1"
+        },
+        "two-legends-one-name": {
+            "text": "# gig control\n\n// Legends (3)\n1 V: Corporate Exile\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 V: Streetkid\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "renamed": {},
+            "refused": "The deck « gig control » is refused: rule 7.3.1: 2 Legends named « V » (V: Corporate Exile, V: Streetkid), at most 1 (rule 7.3.1) (line 4, 6); rule 7.3.4: over the RAM Limit of its colour (line 9, 11, 12, 14, 18, 20, 24, 25, 26, 27).",
+            "rule": "7.3.1"
+        },
+        "ampersand-first-half": {
+            "text": "# gig control\n\n// Legends (3)\n1 V: Streetkid\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre & V: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "renamed": {
+                "padre-man-of-the-cross": "Padre & V"
+            },
+            "refused": "The deck « gig control » is refused: rule 7.3.1: 2 Legends named « V » (V: Streetkid, Padre & V: Man of the Cross), at most 1 (rule 7.3.1) (line 4, 6); rule 7.3.4: over the RAM Limit of its colour (line 11, 20).",
+            "rule": "7.3.1"
+        },
+        "ampersand-no-shared-half": {
+            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre & V: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "renamed": {
+                "padre-man-of-the-cross": "Padre & V"
+            },
+            "title": "gig control",
+            "legends": [
+                "hanako-arasaka-daughter-of-the-emperor",
+                "kerry-eurodyne-axe-attitude-audience",
+                "padre-man-of-the-cross"
+            ],
+            "main": [
+                "corpo-security",
+                "corpo-security",
+                "corpo-security",
+                "augmented-negotiators",
+                "augmented-negotiators",
+                "augmented-negotiators",
+                "maxtac-squadron",
+                "maxtac-squadron",
+                "maxtac-av",
+                "maxtac-av",
+                "maxtac-av",
+                "maxtac-suppression-team",
+                "maxtac-suppression-team",
+                "sandayu-oda-hanako-s-guardian",
+                "sandayu-oda-hanako-s-guardian",
+                "mandibular-upgrade",
+                "mandibular-upgrade",
+                "mandibular-upgrade",
+                "riot-shield",
+                "riot-shield",
+                "riot-shield",
+                "zetatech-faceplate",
+                "zetatech-faceplate",
+                "zetatech-faceplate",
+                "sandevistan",
+                "sandevistan",
+                "sandevistan",
+                "afterparty-at-lizzie-s",
+                "afterparty-at-lizzie-s",
+                "afterparty-at-lizzie-s",
+                "peace-offering",
+                "peace-offering",
+                "peace-offering",
+                "synapse-burnout",
+                "synapse-burnout",
+                "synapse-burnout",
+                "take-control",
+                "take-control",
+                "memory-relapse",
+                "memory-relapse"
+            ]
+        },
+        "ram-over": {
+            "text": "# gig control\n\n// Legends (3)\n1 V: Streetkid\n1 Jackie Welles: Pour One Out For Me\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "renamed": {},
+            "refused": "The deck « gig control » is refused: rule 7.3.4: over the RAM Limit of its colour (line 10, 11, 13, 17, 19, 20, 23).",
+            "rule": "7.3.4"
+        },
+        "ram-none": {
+            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Rebecca: Having a Moment\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Guts: Rebecca's Carnage\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "renamed": {},
+            "refused": "The deck « gig control » is refused: rule 7.3.4: over the RAM Limit of its colour (line 11, 20); rule 7.3.4: a card without RAM (ADR 0571) (line 6, 18).",
+            "rule": "7.3.4"
+        },
+        "ram-none-in-sideboard": {
+            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n\n// Sideboard\n1 Guts: Rebecca's Carnage\n1 Padre: Man of the Cross\n",
+            "renamed": {},
+            "title": "gig control",
+            "legends": [
+                "hanako-arasaka-daughter-of-the-emperor",
+                "kerry-eurodyne-axe-attitude-audience",
+                "padre-man-of-the-cross"
+            ],
+            "main": [
+                "corpo-security",
+                "corpo-security",
+                "corpo-security",
+                "augmented-negotiators",
+                "augmented-negotiators",
+                "augmented-negotiators",
+                "maxtac-squadron",
+                "maxtac-squadron",
+                "maxtac-av",
+                "maxtac-av",
+                "maxtac-av",
+                "maxtac-suppression-team",
+                "maxtac-suppression-team",
+                "sandayu-oda-hanako-s-guardian",
+                "sandayu-oda-hanako-s-guardian",
+                "mandibular-upgrade",
+                "mandibular-upgrade",
+                "mandibular-upgrade",
+                "riot-shield",
+                "riot-shield",
+                "riot-shield",
+                "zetatech-faceplate",
+                "zetatech-faceplate",
+                "zetatech-faceplate",
+                "sandevistan",
+                "sandevistan",
+                "sandevistan",
+                "afterparty-at-lizzie-s",
+                "afterparty-at-lizzie-s",
+                "afterparty-at-lizzie-s",
+                "peace-offering",
+                "peace-offering",
+                "peace-offering",
+                "synapse-burnout",
+                "synapse-burnout",
+                "synapse-burnout",
+                "take-control",
+                "take-control",
+                "memory-relapse",
+                "memory-relapse"
+            ]
+        },
+        "every-rule": {
+            "text": "# all\n// Legends\n2 V: Streetkid\n1 Corpo Security\n// Units\n5 Guts: Rebecca's Carnage\n1 Padre: Man of the Cross\n",
+            "renamed": {},
+            "refused": "The deck « all » is refused: rule 7.3: not a Legend card (line 4); rule 7.3: a Legend in the main deck (line 7); rule 7.3.2: a main deck of 6 cards, not 40 to 50 (line 6, 7); rule 7.3.1: 2 Legends named « V » (V: Streetkid), at most 1 (rule 7.3.1) (line 3); rule 7.3.3: 5 copies of « Guts: Rebecca's Carnage », at most 3 (rule 7.3.3) (line 6); rule 7.3.4: over the RAM Limit of its colour (line 7); rule 7.3.4: a card without RAM (ADR 0571) (line 6).",
+            "rule": "7.3"
+        }
+    },
+    "games": [
+        {
+            "decks": [
+                {
+                    "name": "gig_control",
+                    "list": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n"
+                },
+                {
+                    "name": "hanako_control",
+                    "list": "# Hanako Control\n\n// Legends (3)\n1 Alt Cunningham: Soulkiller Architect\n1 Hanako Arasaka: Daughter of the Emperor\n1 Jackie Welles: Pour One Out For Me\n\n// Units (11)\n3 Jacked-In Voodoo Boy\n3 Pepe Najarro: Working Doubles\n2 Lizzy Wizzy: Delicate Weapon\n3 Maman Brigitte: Spirit of Death\n\n// Programs (29)\n2 Floor It\n3 Peace Offering\n3 Trust No One\n2 Take Control\n3 Three Mouths, One Desire\n3 Chrome Reverie\n3 Nocturne OP55 N1\n3 Pyramid Song\n2 Memory Relapse\n3 Les Élémens\n2 Towerfall\n\n// Sideboard (7)\n2 Valentino Street Racer\n2 Placide: Voodoo Sentinel\n3 Riot Shield\n"
+                }
+            ],
+            "seed": 1001,
+            "turn": 13,
+            "result": {
+                "winner": 1,
+                "cause": "seven_gigs"
+            },
+            "entries": 564,
+            "fingerprint": "cb28861baa8dbb9ba61d7d37cb1d434005aa05182ada7357dc85380e8058a3bf",
+            "traced": "76de452bea06593ec1fb1c1381082eed039eacc63e4535b8a84029853a8ec3cf",
+            "untraced": "7f1b7e5b5fa00f847da5b2e9e886dc27b001cdfea63fa19e7a18e255c6b484c5"
+        },
+        {
+            "decks": [
+                {
+                    "name": "ideal_blue_mono",
+                    "list": "# IDEAL BLUE MONO\n\n// Legends (3)\n1 Alt Cunningham: Soulkiller Architect\n1 Jackie Welles: Pour One Out For Me\n1 V: Corporate Exile\n\n// Units (19)\n2 Mox Inciters\n2 Psycho Squad\n2 Rita Wheeler: No Stupid Questions\n2 Lizzy Wizzy: Delicate Weapon\n2 Maman Brigitte: Spirit of Death\n1 MT0D12 Flathead\n2 Rogue Amendiares: Queen of the Afterlife\n2 Judy Álvarez: Nothing to Doubt\n2 Modded Kusanagi\n2 Placide: Voodoo Sentinel\n\n// Gears (5)\n1 Tetratronic Rippler\n2 Dying Night: V's Pistol\n2 NetWatch Netdriver\n\n// Programs (20)\n2 Floor It\n2 Trust No One\n2 Reboot Optics\n2 Three Mouths, One Desire\n2 Chrome Reverie\n2 Nocturne OP55 N1\n2 Pyramid Song\n2 Unlikely Bond\n2 Les Élémens\n2 Towerfall\n\n// Sideboard (7)\n1 Mox Inciters\n1 Rita Wheeler: No Stupid Questions\n2 Westbrook Netrunner\n1 Lizzy Wizzy: Delicate Weapon\n2 MT0D12 Flathead\n"
+                },
+                {
+                    "name": "yyr",
+                    "list": "# YYR\n\n// Legends (3)\n1 River Ward: Detective on the Hunt\n1 Viktor Vektor: Sit Down and Relax\n1 Adam Smasher: Ender of Legends\n\n// Units (16)\n3 Secondhand Bombus\n2 Sketchy Ripper\n2 Dexter DeShawn: One Last Chance\n2 6th Street Recruits\n2 Meredith Stout: Stone Cold Corpo\n2 Rockn' Rockerboy\n3 Johnny Silverhand: Never Stop Fighting\n\n// Gears (18)\n3 Mandibular Upgrade\n3 Mantis Blades\n3 Adrenaline Converter\n2 Arasaka Emergency Radioport\n3 Satori: Sword of Saburo\n3 Zetatech Faceplate\n1 Gorilla Arms\n\n// Programs (6)\n3 Live with the Aftermath\n3 Bootleg Black Sapphire Show\n\n// Sideboard (7)\n3 Royce: Don't Call Me Simon\n2 Heywood Ripperdoc\n2 Detonate\n"
+                }
+            ],
+            "seed": -7,
+            "turn": 14,
+            "result": {
+                "winner": 0,
+                "cause": "seven_gigs"
+            },
+            "entries": 371,
+            "fingerprint": "01ad815751fe5d85f2752157fce4a57763a424ad559a4c4fb5b2d6a0904102f0",
+            "traced": "ac718736160b9c0a2f3cfa6311856bef85e7e7119f2bf2835f607fd969a5e717",
+            "untraced": "3481d6dd3ed114af2487855356cd49d208e0bd961e9caf757323d6d1461dbcf4"
+        },
+        {
+            "decks": [
+                {
+                    "name": "relic_smasher",
+                    "list": "# Relic Smasher\n\n// Legends (3)\n1 Muamar Reyes: El Capitán\n1 River Ward: Detective on the Hunt\n1 Rogue Amendiares: Preem Solo\n\n// Units (18)\n3 Secondhand Bombus\n3 Augmented Negotiators\n2 Hanako Arasaka: In a Gilded Cage\n1 Caliber: Totentanz's Top Dog\n2 MaxTac Suppression Team\n3 Rockn' Rockerboy\n2 Jackie Welles: Ride or Die Choom\n2 Adam Smasher: Metal Over Meat\n\n// Gears (13)\n3 Mandibular Upgrade\n3 Adrenaline Converter\n3 Zetatech Faceplate\n2 Gorilla Arms\n2 The Relic: Experimental Biochip\n\n// Programs (11)\n2 Safety Override\n3 The Heist\n3 Live with the Aftermath\n3 Bootleg Black Sapphire Show\n\n// Sideboard (7)\n1 Offduty Malfini\n2 Caliber: Totentanz's Top Dog\n2 Heywood Ripperdoc\n1 Adam Smasher: Metal Over Meat\n1 Safety Override\n"
+                },
+                {
+                    "name": "ola_rrg",
+                    "list": "# OLA RRG\n\n// Legends (3)\n1 Saburo Arasaka: Stubborn Patriarch\n1 V: Streetkid\n1 Adam Smasher: Ender of Legends\n\n// Units (14)\n1 Maelstrom Zealots\n2 Meredith Stout: Stone Cold Corpo\n3 Pepe Najarro: Working Doubles\n2 MaxTac AV\n2 Johnny Silverhand: Never Stop Fighting\n1 Minotaur\n3 Yorinobu Arasaka: Steel Dragon\n\n// Gears (10)\n3 Mantis Blades\n2 Arasaka Emergency Radioport\n2 Riot Shield\n3 Satori: Sword of Saburo\n\n// Programs (16)\n3 Industrial Assembly\n3 Peace Offering\n3 Synapse Burnout\n2 Bonnie and Clyde\n3 Memory Relapse\n2 Carnage at the Colosseum\n\n// Sideboard (7)\n2 Minotaur\n1 Riot Shield\n2 Detonate\n1 Bonnie and Clyde\n1 Over the Edge\n"
+                }
+            ],
+            "seed": 9223372036854775807,
+            "turn": 11,
+            "result": {
+                "winner": 1,
+                "cause": "seven_gigs"
+            },
+            "entries": 215,
+            "fingerprint": "8f44245e61a283f116871db73e503f7b81a365c5c32cdccac906c1cf298dd345",
+            "traced": "decd08eb29ebf888b26ac2ffc04cf8355dba7418c3967326aa56815796f63498",
+            "untraced": "995762b646f194c8e8a0c483480aa8b22c6400154114b380b91c54d9b02286a2"
+        }
+    ],
+    "raises": [
+        {
+            "decks": [
+                {
+                    "name": "ola_rrg_jackie",
+                    "list": "# OLA RRG Jackie\n\n// Legends (3)\n1 Jackie Welles: Mama's Favorite\n1 V: Streetkid\n1 Adam Smasher: Ender of Legends\n\n// Units (14)\n1 Maelstrom Zealots\n2 Meredith Stout: Stone Cold Corpo\n3 Pepe Najarro: Working Doubles\n2 MaxTac AV\n2 Johnny Silverhand: Never Stop Fighting\n1 Minotaur\n3 Yorinobu Arasaka: Steel Dragon\n\n// Gears (10)\n3 Mantis Blades\n2 Deadman Transmitter\n2 Riot Shield\n3 Satori: Sword of Saburo\n\n// Programs (16)\n3 Industrial Assembly\n3 Peace Offering\n3 Synapse Burnout\n2 Bonnie and Clyde\n3 Memory Relapse\n2 Carnage at the Colosseum\n\n// Sideboard (7)\n2 Minotaur\n1 Riot Shield\n2 Detonate\n1 Bonnie and Clyde\n1 Over the Edge\n"
+                },
+                {
+                    "name": "relic_smasher",
+                    "list": "# Relic Smasher\n\n// Legends (3)\n1 Muamar Reyes: El Capitán\n1 River Ward: Detective on the Hunt\n1 Rogue Amendiares: Preem Solo\n\n// Units (18)\n3 Secondhand Bombus\n3 Augmented Negotiators\n2 Hanako Arasaka: In a Gilded Cage\n1 Caliber: Totentanz's Top Dog\n2 MaxTac Suppression Team\n3 Rockn' Rockerboy\n2 Jackie Welles: Ride or Die Choom\n2 Adam Smasher: Metal Over Meat\n\n// Gears (13)\n3 Mandibular Upgrade\n3 Adrenaline Converter\n3 Zetatech Faceplate\n2 Gorilla Arms\n2 The Relic: Experimental Biochip\n\n// Programs (11)\n2 Safety Override\n3 The Heist\n3 Live with the Aftermath\n3 Bootleg Black Sapphire Show\n\n// Sideboard (7)\n1 Offduty Malfini\n2 Caliber: Totentanz's Top Dog\n2 Heywood Ripperdoc\n1 Adam Smasher: Metal Over Meat\n1 Safety Override\n"
+                }
+            ],
+            "seed": 5610,
+            "turn": 14,
+            "message": "s0-l1 is in no area where a replacement is active.",
+            "state": {
+                "seed": 5610,
+                "randomDraws": 18,
+                "turn": 14,
+                "firstPlayer": 0,
+                "activeSeat": 1,
+                "phase": "main",
+                "seats": [
+                    {
+                        "seat": 0,
+                        "zones": {
+                            "hand": [
+                                {
+                                    "id": "s0-m09",
+                                    "card": "johnny-silverhand-never-stop-fighting",
+                                    "owner": 0,
+                                    "faceUp": false,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s0-m12",
+                                    "card": "yorinobu-arasaka-steel-dragon",
+                                    "owner": 0,
+                                    "faceUp": false,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s0-m14",
+                                    "card": "yorinobu-arasaka-steel-dragon",
+                                    "owner": 0,
+                                    "faceUp": false,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                }
+                            ],
+                            "deck": [
+                                {
+                                    "id": "s0-m23",
+                                    "card": "satori-sword-of-saburo",
+                                    "owner": 0,
+                                    "faceUp": false,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s0-m28",
+                                    "card": "peace-offering",
+                                    "owner": 0,
+                                    "faceUp": false,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s0-m07",
+                                    "card": "maxtac-av",
+                                    "owner": 0,
+                                    "faceUp": false,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s0-m16",
+                                    "card": "mantis-blades",
+                                    "owner": 0,
+                                    "faceUp": false,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s0-m11",
+                                    "card": "minotaur",
+                                    "owner": 0,
+                                    "faceUp": false,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s0-m15",
+                                    "card": "mantis-blades",
+                                    "owner": 0,
+                                    "faceUp": false,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s0-m26",
+                                    "card": "industrial-assembly",
+                                    "owner": 0,
+                                    "faceUp": false,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s0-m06",
+                                    "card": "pepe-najarro-working-doubles",
+                                    "owner": 0,
+                                    "faceUp": false,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s0-m13",
+                                    "card": "yorinobu-arasaka-steel-dragon",
+                                    "owner": 0,
+                                    "faceUp": false,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s0-m36",
+                                    "card": "memory-relapse",
+                                    "owner": 0,
+                                    "faceUp": false,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s0-m37",
+                                    "card": "memory-relapse",
+                                    "owner": 0,
+                                    "faceUp": false,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s0-m40",
+                                    "card": "carnage-at-the-colosseum",
+                                    "owner": 0,
+                                    "faceUp": false,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s0-m19",
+                                    "card": "deadman-transmitter",
+                                    "owner": 0,
+                                    "faceUp": false,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s0-m32",
+                                    "card": "synapse-burnout",
+                                    "owner": 0,
+                                    "faceUp": false,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s0-m34",
+                                    "card": "bonnie-and-clyde",
+                                    "owner": 0,
+                                    "faceUp": false,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s0-m05",
+                                    "card": "pepe-najarro-working-doubles",
+                                    "owner": 0,
+                                    "faceUp": false,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s0-m20",
+                                    "card": "riot-shield",
+                                    "owner": 0,
+                                    "faceUp": false,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s0-m17",
+                                    "card": "mantis-blades",
+                                    "owner": 0,
+                                    "faceUp": false,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s0-m18",
+                                    "card": "deadman-transmitter",
+                                    "owner": 0,
+                                    "faceUp": false,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s0-m04",
+                                    "card": "pepe-najarro-working-doubles",
+                                    "owner": 0,
+                                    "faceUp": false,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s0-m30",
+                                    "card": "peace-offering",
+                                    "owner": 0,
+                                    "faceUp": false,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s0-m27",
+                                    "card": "industrial-assembly",
+                                    "owner": 0,
+                                    "faceUp": false,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s0-m38",
+                                    "card": "memory-relapse",
+                                    "owner": 0,
+                                    "faceUp": false,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                }
+                            ],
+                            "field": [
+                                {
+                                    "id": "s0-m02",
+                                    "card": "meredith-stout-stone-cold-corpo",
+                                    "owner": 0,
+                                    "faceUp": true,
+                                    "state": "spent",
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s0-l2",
+                                    "card": "v-streetkid",
+                                    "owner": 0,
+                                    "faceUp": true,
+                                    "state": "spent",
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s0-m03",
+                                    "card": "meredith-stout-stone-cold-corpo",
+                                    "owner": 0,
+                                    "faceUp": true,
+                                    "state": "spent",
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s0-m08",
+                                    "card": "maxtac-av",
+                                    "owner": 0,
+                                    "faceUp": true,
+                                    "state": "ready",
+                                    "lag": false,
+                                    "equippedTo": null
+                                }
+                            ],
+                            "legends": [
+                                {
+                                    "id": "s0-l3",
+                                    "card": "adam-smasher-ender-of-legends",
+                                    "owner": 0,
+                                    "faceUp": true,
+                                    "state": "spent",
+                                    "lag": false,
+                                    "equippedTo": null
+                                }
+                            ],
+                            "eddies": [
+                                {
+                                    "id": "s0-m21",
+                                    "card": "riot-shield",
+                                    "owner": 0,
+                                    "faceUp": false,
+                                    "state": "spent",
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s0-m22",
+                                    "card": "satori-sword-of-saburo",
+                                    "owner": 0,
+                                    "faceUp": false,
+                                    "state": "spent",
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s0-m24",
+                                    "card": "satori-sword-of-saburo",
+                                    "owner": 0,
+                                    "faceUp": false,
+                                    "state": "spent",
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s0-m29",
+                                    "card": "peace-offering",
+                                    "owner": 0,
+                                    "faceUp": false,
+                                    "state": "spent",
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s0-m39",
+                                    "card": "carnage-at-the-colosseum",
+                                    "owner": 0,
+                                    "faceUp": false,
+                                    "state": "spent",
+                                    "lag": false,
+                                    "equippedTo": null
+                                }
+                            ],
+                            "trash": [
+                                {
+                                    "id": "s0-m35",
+                                    "card": "bonnie-and-clyde",
+                                    "owner": 0,
+                                    "faceUp": true,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s0-m25",
+                                    "card": "industrial-assembly",
+                                    "owner": 0,
+                                    "faceUp": true,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s0-m31",
+                                    "card": "synapse-burnout",
+                                    "owner": 0,
+                                    "faceUp": true,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s0-m10",
+                                    "card": "johnny-silverhand-never-stop-fighting",
+                                    "owner": 0,
+                                    "faceUp": true,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s0-m01",
+                                    "card": "maelstrom-zealots",
+                                    "owner": 0,
+                                    "faceUp": true,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s0-m33",
+                                    "card": "synapse-burnout",
+                                    "owner": 0,
+                                    "faceUp": true,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                }
+                            ],
+                            "fixer": [],
+                            "gig": [
+                                {
+                                    "owner": 0,
+                                    "shape": "d10",
+                                    "value": 8
+                                },
+                                {
+                                    "owner": 0,
+                                    "shape": "d12",
+                                    "value": 8
+                                },
+                                {
+                                    "owner": 1,
+                                    "shape": "d6",
+                                    "value": 5
+                                },
+                                {
+                                    "owner": 0,
+                                    "shape": "d20",
+                                    "value": 15
+                                },
+                                {
+                                    "owner": 1,
+                                    "shape": "d8",
+                                    "value": 8
+                                },
+                                {
+                                    "owner": 1,
+                                    "shape": "d10",
+                                    "value": 2
+                                },
+                                {
+                                    "owner": 0,
+                                    "shape": "d4",
+                                    "value": 4
+                                },
+                                {
+                                    "owner": 1,
+                                    "shape": "d4",
+                                    "value": 2
+                                },
+                                {
+                                    "owner": 0,
+                                    "shape": "d6",
+                                    "value": 5
+                                },
+                                {
+                                    "owner": 0,
+                                    "shape": "d8",
+                                    "value": 8
+                                }
+                            ],
+                            "removed": [
+                                {
+                                    "id": "s0-l1",
+                                    "card": "jackie-welles-mama-s-favorite",
+                                    "owner": 0,
+                                    "faceUp": true,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                }
+                            ]
+                        },
+                        "soldThisTurn": null,
+                        "calledThisTurn": null
+                    },
+                    {
+                        "seat": 1,
+                        "zones": {
+                            "hand": [
+                                {
+                                    "id": "s1-m29",
+                                    "card": "gorilla-arms",
+                                    "owner": 1,
+                                    "faceUp": false,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                }
+                            ],
+                            "deck": [
+                                {
+                                    "id": "s1-m27",
+                                    "card": "zetatech-faceplate",
+                                    "owner": 1,
+                                    "faceUp": false,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s1-m25",
+                                    "card": "zetatech-faceplate",
+                                    "owner": 1,
+                                    "faceUp": false,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s1-m08",
+                                    "card": "hanako-arasaka-in-a-gilded-cage",
+                                    "owner": 1,
+                                    "faceUp": false,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s1-m01",
+                                    "card": "secondhand-bombus",
+                                    "owner": 1,
+                                    "faceUp": false,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s1-m06",
+                                    "card": "augmented-negotiators",
+                                    "owner": 1,
+                                    "faceUp": false,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s1-m14",
+                                    "card": "rockn-rockerboy",
+                                    "owner": 1,
+                                    "faceUp": false,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s1-m03",
+                                    "card": "secondhand-bombus",
+                                    "owner": 1,
+                                    "faceUp": false,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s1-m31",
+                                    "card": "the-relic-experimental-biochip",
+                                    "owner": 1,
+                                    "faceUp": false,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s1-m04",
+                                    "card": "augmented-negotiators",
+                                    "owner": 1,
+                                    "faceUp": false,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s1-m39",
+                                    "card": "live-with-the-aftermath",
+                                    "owner": 1,
+                                    "faceUp": false,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s1-m37",
+                                    "card": "live-with-the-aftermath",
+                                    "owner": 1,
+                                    "faceUp": false,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s1-m23",
+                                    "card": "adrenaline-converter",
+                                    "owner": 1,
+                                    "faceUp": false,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s1-m10",
+                                    "card": "maxtac-suppression-team",
+                                    "owner": 1,
+                                    "faceUp": false,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s1-m36",
+                                    "card": "the-heist",
+                                    "owner": 1,
+                                    "faceUp": false,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s1-m19",
+                                    "card": "mandibular-upgrade",
+                                    "owner": 1,
+                                    "faceUp": false,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s1-m09",
+                                    "card": "caliber-totentanz-s-top-dog",
+                                    "owner": 1,
+                                    "faceUp": false,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s1-m33",
+                                    "card": "safety-override",
+                                    "owner": 1,
+                                    "faceUp": false,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s1-m35",
+                                    "card": "the-heist",
+                                    "owner": 1,
+                                    "faceUp": false,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s1-m22",
+                                    "card": "adrenaline-converter",
+                                    "owner": 1,
+                                    "faceUp": false,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s1-m38",
+                                    "card": "live-with-the-aftermath",
+                                    "owner": 1,
+                                    "faceUp": false,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s1-m42",
+                                    "card": "bootleg-black-sapphire-show",
+                                    "owner": 1,
+                                    "faceUp": false,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s1-m02",
+                                    "card": "secondhand-bombus",
+                                    "owner": 1,
+                                    "faceUp": false,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s1-m28",
+                                    "card": "gorilla-arms",
+                                    "owner": 1,
+                                    "faceUp": false,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                }
+                            ],
+                            "field": [
+                                {
+                                    "id": "s1-m11",
+                                    "card": "maxtac-suppression-team",
+                                    "owner": 1,
+                                    "faceUp": true,
+                                    "state": "ready",
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s1-m12",
+                                    "card": "rockn-rockerboy",
+                                    "owner": 1,
+                                    "faceUp": true,
+                                    "state": "ready",
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s1-l3",
+                                    "card": "rogue-amendiares-preem-solo",
+                                    "owner": 1,
+                                    "faceUp": true,
+                                    "state": "ready",
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s1-m13",
+                                    "card": "rockn-rockerboy",
+                                    "owner": 1,
+                                    "faceUp": true,
+                                    "state": "ready",
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s1-m17",
+                                    "card": "adam-smasher-metal-over-meat",
+                                    "owner": 1,
+                                    "faceUp": true,
+                                    "state": "ready",
+                                    "lag": true,
+                                    "equippedTo": null
+                                }
+                            ],
+                            "legends": [
+                                {
+                                    "id": "s1-l2",
+                                    "card": "river-ward-detective-on-the-hunt",
+                                    "owner": 1,
+                                    "faceUp": true,
+                                    "state": "spent",
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s1-l1",
+                                    "card": "muamar-reyes-el-capita-n",
+                                    "owner": 1,
+                                    "faceUp": true,
+                                    "state": "spent",
+                                    "lag": false,
+                                    "equippedTo": null
+                                }
+                            ],
+                            "eddies": [
+                                {
+                                    "id": "s1-m32",
+                                    "card": "safety-override",
+                                    "owner": 1,
+                                    "faceUp": false,
+                                    "state": "spent",
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s1-m24",
+                                    "card": "adrenaline-converter",
+                                    "owner": 1,
+                                    "faceUp": false,
+                                    "state": "spent",
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s1-m41",
+                                    "card": "bootleg-black-sapphire-show",
+                                    "owner": 1,
+                                    "faceUp": false,
+                                    "state": "spent",
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s1-m26",
+                                    "card": "zetatech-faceplate",
+                                    "owner": 1,
+                                    "faceUp": false,
+                                    "state": "spent",
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s1-m30",
+                                    "card": "the-relic-experimental-biochip",
+                                    "owner": 1,
+                                    "faceUp": false,
+                                    "state": "spent",
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s1-m40",
+                                    "card": "bootleg-black-sapphire-show",
+                                    "owner": 1,
+                                    "faceUp": false,
+                                    "state": "spent",
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s1-m21",
+                                    "card": "mandibular-upgrade",
+                                    "owner": 1,
+                                    "faceUp": true,
+                                    "state": "spent",
+                                    "lag": false,
+                                    "equippedTo": null
+                                }
+                            ],
+                            "trash": [
+                                {
+                                    "id": "s1-m07",
+                                    "card": "hanako-arasaka-in-a-gilded-cage",
+                                    "owner": 1,
+                                    "faceUp": true,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s1-m05",
+                                    "card": "augmented-negotiators",
+                                    "owner": 1,
+                                    "faceUp": true,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s1-m20",
+                                    "card": "mandibular-upgrade",
+                                    "owner": 1,
+                                    "faceUp": true,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s1-m34",
+                                    "card": "the-heist",
+                                    "owner": 1,
+                                    "faceUp": true,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s1-m16",
+                                    "card": "jackie-welles-ride-or-die-choom",
+                                    "owner": 1,
+                                    "faceUp": true,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s1-m18",
+                                    "card": "adam-smasher-metal-over-meat",
+                                    "owner": 1,
+                                    "faceUp": true,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                },
+                                {
+                                    "id": "s1-m15",
+                                    "card": "jackie-welles-ride-or-die-choom",
+                                    "owner": 1,
+                                    "faceUp": true,
+                                    "state": null,
+                                    "lag": false,
+                                    "equippedTo": null
+                                }
+                            ],
+                            "fixer": [],
+                            "gig": [
+                                {
+                                    "owner": 1,
+                                    "shape": "d12",
+                                    "value": 10
+                                },
+                                {
+                                    "owner": 1,
+                                    "shape": "d20",
+                                    "value": 16
+                                }
+                            ],
+                            "removed": []
+                        },
+                        "soldThisTurn": "s1-m21",
+                        "calledThisTurn": null
+                    }
+                ],
+                "request": null,
+                "attack": null,
+                "emptyFixerTurns": 2,
+                "overtime": false,
+                "result": null,
+                "phaseStep": null,
+                "effects": {
+                    "sequence": 15,
+                    "pending": [],
+                    "resolving": {
+                        "effect": {
+                            "id": 14,
+                            "controller": 1,
+                            "source": {
+                                "id": "s1-m17",
+                                "card": "adam-smasher-metal-over-meat",
+                                "owner": 1,
+                                "seat": 1,
+                                "zone": "field",
+                                "faceUp": true,
+                                "power": 15
+                            },
+                            "line": 0,
+                            "trigger": 0,
+                            "node": null,
+                            "bound": []
+                        },
+                        "next": "effects.0",
+                        "done": []
+                    },
+                    "lasting": [],
+                    "delayed": [],
+                    "oncePerTurn": [],
+                    "resolver": 1,
+                    "replaced": [
+                        {
+                            "card": "s0-l1",
+                            "line": 1,
+                            "verb": "defeat",
+                            "cards": [
+                                "s0-m02"
+                            ],
+                            "dice": [],
+                            "applied": true
+                        },
+                        {
+                            "card": "s0-l1",
+                            "line": 1,
+                            "verb": "defeat",
+                            "cards": [
+                                "s0-l1"
+                            ],
+                            "dice": [],
+                            "applied": null
+                        },
+                        {
+                            "card": "s0-l1",
+                            "line": 1,
+                            "verb": "defeat",
+                            "cards": [
+                                "s0-l2"
+                            ],
+                            "dice": [],
+                            "applied": null
+                        },
+                        {
+                            "card": "s0-l1",
+                            "line": 1,
+                            "verb": "defeat",
+                            "cards": [
+                                "s0-m03"
+                            ],
+                            "dice": [],
+                            "applied": null
+                        },
+                        {
+                            "card": "s0-l1",
+                            "line": 1,
+                            "verb": "defeat",
+                            "cards": [
+                                "s0-m08"
+                            ],
+                            "dice": [],
+                            "applied": null
+                        }
+                    ],
+                    "suspended": null
+                }
+            }
+        }
+    ]
+}

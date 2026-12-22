@@ -115,32 +115,26 @@ Les réponses ci-dessous sont celles du service tel qu'il tourne, sur le moteur 
 {"service":"engine","version":"0.1.0","contract":"1.0","games":{"cyberpunk_tcg":"1.0"}}
 ```
 
-`POST /cyberpunk_tcg/advance` → `501`
+`POST /cyberpunk_tcg/legal-actions`, un état où rien n'est demandé → `200`
 
 ```json
-{"contract":"1.0","content":"1.0","not_migrated":{"route":"advance","message":"la route advance de Cyberpunk TCG n'est pas encore migrée en Rust"}}
+{"contract":"1.0","content":"1.0","result":{"offer":null}}
 ```
 
-`POST /cyberpunk_tcg/answer` → `501`
+`POST /cyberpunk_tcg/play`, deux listes et une graine → `200`
 
 ```json
-{"contract":"1.0","content":"1.0","not_migrated":{"route":"answer","message":"la route answer de Cyberpunk TCG n'est pas encore migrée en Rust"}}
+{"contract":"1.0","content":"1.0","result":{"origin":{"…":"…"},"facts":[{"…":"…"}],"end":{"…":"…"},"fingerprint":"b20277b8b6bc…","trace":null}}
 ```
 
-`POST /cyberpunk_tcg/legal-actions` → `501`
+`POST /cyberpunk_tcg/play`, une liste trop courte → `422`
 
 ```json
-{"contract":"1.0","content":"1.0","not_migrated":{"route":"legal-actions","message":"la route legal-actions de Cyberpunk TCG n'est pas encore migrée en Rust"}}
+{"contract":"1.0","content":"1.0","refusal":{"code":"deck_refused","rule":"7.3","message":"The deck « court » is refused: rule 7.3: 1 Legend card(s), a deck contains 3 (line 3); rule 7.3.2: a main deck of 0 cards, not 40 to 50."}}
 ```
 
-`POST /cyberpunk_tcg/play` → `501`
-
-```json
-{"contract":"1.0","content":"1.0","not_migrated":{"route":"play","message":"la route play de Cyberpunk TCG n'est pas encore migrée en Rust"}}
-```
-
-Les formes `200 result` et `422 refusal` sont tenues par les tests du core sur un moteur factice ; l'exemple de
-chacune, pour Cyberpunk, est dans [son document](../../src/Plugin/CyberpunkTCG/document/engine/http.md#exemples). Les
+Les quatre formes, `501 not_migrated` comprise, sont tenues par les tests du core sur un moteur factice ; les
+exemples de chaque route, pour Cyberpunk, sont dans [son document](../../src/Plugin/CyberpunkTCG/document/engine/http.md#exemples). Les
 erreurs, telles que le service les rend :
 
 | Requête | Statut | Corps |

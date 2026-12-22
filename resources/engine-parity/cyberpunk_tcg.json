@@ -28,15 +28,15 @@
         },
         "play": {
             "occurrences": 81,
-            "compared": 0,
-            "notMigrated": 81,
+            "compared": 81,
+            "notMigrated": 0,
             "gaps": 0
         }
     },
     "states": {
-        "migrated": 104,
+        "migrated": 105,
         "partial": 0,
-        "not_migrated": 2
+        "not_migrated": 1
     },
     "lines": {
         "setup_step": [
@@ -886,10 +886,10 @@
         "game": [
             {
                 "line": "play",
-                "state": "not_migrated",
+                "state": "migrated",
                 "occurrences": 81,
-                "compared": 0,
-                "notMigrated": 81,
+                "compared": 81,
+                "notMigrated": 0,
                 "gaps": 0
             }
         ],
