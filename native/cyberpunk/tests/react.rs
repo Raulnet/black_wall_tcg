@@ -10,7 +10,12 @@
 //! Program joué en réaction est servi depuis la 3.21 (proposition de la review 3.22) et comparé à l'octet, sa suite
 //! aussi — chaque pas de la résolution jusqu'à la reprise de la React Step (review 3.21, point 5, le cas
 //! `program-suite` du vecteur) ; `react_activate` est jugée depuis la 3.28, son contrôle de validité lisant les
-//! cibles depuis la 3.20.
+//! cibles depuis la 3.20. Depuis la review 3.25 (lot 3, point A7), l'OFFRE sous coût changé est comparée à
+//! l'octet : `next-program` / `next-program-short` (un effet « your next Program » d'Alt Cunningham écrit en
+//! `effects.lasting` change le coût de Cyberpsychosis en main — offerte et payée de 2 €$ avec deux Eddies,
+//! refusée en nommant le coût changé 2 avec une seule) et `panam-rival-turn` / `panam-rival-turn-paid`
+//! (`react_call_legend` sous Panam chez le siège non actif : le coût normal 1 €$ est nommé au refus, payé d'une
+//! Eddie à l'acceptation — au tour de son contrôleur il serait gratuit, cas `panam` du vecteur d'appel).
 
 use engine_core::{EngineRequest, GameEngine, GameRoute, Outcome, Refusal};
 use engine_cyberpunk::CyberpunkEngine;
@@ -144,15 +149,20 @@ fn les_offres_et_les_reponses_sont_celles_du_php() {
             refused += 1;
         }
     }
-    // Onze offres comparées à l'octet, aucune « non portée » ; vingt et un refus servis — dont celui
+    // Quinze offres comparées à l'octet, aucune « non portée » ; vingt-quatre refus servis — dont celui
     // d'`react_activate` sur une Legend face cachée, jugé depuis la fiche 3.28, et depuis la fiche 3.25 celui du blocage sur un
-    // attaquant « can't be blocked » dont la condition tient (`mt0d12-cred`, règle 10.22) —, quatorze réponses
-    // acceptées comparées — dont, depuis la fiche 3.29, ce qu'un blocage entend (l'usage de {Blocker}, la
+    // attaquant « can't be blocked » dont la condition tient (`mt0d12-cred`, règle 10.22), et depuis la review 3.25
+    // (lot 3) le refus d'un `react_play_program` dont le coût changé (2 €$, « your next Program » d'Alt Cunningham)
+    // ne se paie pas (`next-program-short`, le message nommant le coût changé) et ceux de `react_call_legend`
+    // sous Panam au tour du rival (`panam-rival-turn`, le coût normal 1 €$ nommé) —, seize réponses acceptées
+    // comparées — dont, depuis la fiche 3.29, ce qu'un blocage entend (l'usage de {Blocker}, la
     // dépense), depuis la 3.20 branchée à la 3.28 l'activation de goro-takemura, depuis la 3.21 le texte d'un
     // Program {Quick} joué en réaction, et depuis la 3.25 le blocage sur un attaquant « can't be blocked » dont la
-    // condition ne tient pas (`mt0d12`) —, aucune réponse « non portée ».
-    assert_eq!((offers, offers_not_ported), (11, 0));
-    assert_eq!((refused, served, not_ported), (21, 14, 0));
+    // condition ne tient pas (`mt0d12`), et depuis la review 3.25 (lot 3) le `react_play_program` payé de son coût
+    // changé (`next-program`, 2 Eddies) et le `react_call_legend` payé du coût normal sous Panam au tour du rival
+    // (`panam-rival-turn-paid`, 1 Eddie) —, aucune réponse « non portée ».
+    assert_eq!((offers, offers_not_ported), (15, 0));
+    assert_eq!((refused, served, not_ported), (24, 16, 0));
 }
 
 #[test]

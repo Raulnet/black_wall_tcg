@@ -29,7 +29,13 @@
  * 3.29. Le texte d'un Program accepté (3.21 — proposition de la review 3.22) est servi depuis la 3.21 : sa réponse
  * est comparée à l'octet, et le cas `program-suite` (une forme à part, ignorée
  * par la boucle des cas) en rend la suite — chaque pas de la résolution jusqu'à la reprise de la React Step
- * (review 3.21, point 5). Aucun fichier de `Game/` n'est modifié.
+ * (review 3.21, point 5). **Review 3.25, lot 3 (A7)** : quatre cas de plus, l'OFFRE sous coût changé comparée à
+ * l'octet — `next-program` / `next-program-short` (un effet « your next Program » d'Alt Cunningham écrit à la main
+ * en `effects.lasting` change le coût de Cyberpsychosis en main : offerte et payée de 2 €$ avec deux Eddies
+ * prêtes, refusée en nommant le coût changé 2 avec une seule) et `panam-rival-turn` / `panam-rival-turn-paid`
+ * (`react_call_legend` sous Panam chez le siège NON actif, tour du rival : le coût NORMAL 1 €$ est nommé au refus
+ * quand rien ne paie, payé d'une Eddie à l'acceptation — au tour de son contrôleur il serait gratuit, cas `panam`
+ * du vecteur d'appel). Aucun fichier de `Game/` n'est modifié.
  */
 
 declare(strict_types=1);
@@ -105,6 +111,60 @@ $heard['seats'][1]['zones']['field'][2]['card'] = 'augmented-negotiators';
 $heardSpent = $base;
 $heardSpent['seats'][1]['zones']['field'][2]['card'] = 'rita-wheeler-no-stupid-questions';
 
+// Review 3.25, lot 3 (A7.1) : l'offre `react` sous un COÛT CHANGÉ — un effet « your next Program this turn plays
+// for -1 €, to a minimum of 1 €$ » (Alt Cunningham, L0) écrit à la main en `effects.lasting` (aucune carte nommée,
+// `amount` = la réduction comptée à la résolution, contrôleur le siège 1) : Cyberpsychosis (3 €$, {Quick}) en main
+// coûte 2 €$, payable avec les deux Eddies prêtes — l'offre liste `react_play_program:s1-m98` et la réponse paie
+// les 2 €$ changés ; sans l'effet (coût 3) elle ne la listerait pas. Alt elle-même est face visible et dépensée
+// (sa L0 {Spend} a écrit l'effet) ; les autres Legends du siège 1 sont dépensées : seuls les Eddies paient.
+$nextProgram = $base;
+$nextProgram['seats'][1]['zones']['hand'] = [$card(1, 's1-m98', 'cyberpsychosis', null, false)];
+foreach ($nextProgram['seats'][1]['zones']['legends'] as &$legend) {
+    $legend['state'] = 'spent';
+}
+unset($legend);
+$nextProgram['seats'][1]['zones']['legends'][0]['faceUp'] = true;
+$nextProgram['effects']['lasting'][] = [
+    'source' => ['id' => 's1-l1', 'card' => 'alt-cunningham-soulkiller-architect', 'owner' => 1, 'seat' => 1,
+        'zone' => 'legends', 'faceUp' => true, 'power' => null],
+    'controller' => 1, 'line' => 0, 'at' => 'effects.0', 'cards' => [], 'amount' => -1,
+    'duration' => 'this_turn', 'while' => null, 'turn' => 3,
+];
+
+// Review 3.25, lot 3 (A7.1) : le même état avec UNE seule Eddie prête — le coût changé (2 €$) ne se paie pas :
+// l'offre ne liste pas `react_play_program:s1-m98` et la réponse est refusée (11.1.2) en nommant le coût CHANGÉ
+// (2, pas 3 ni 1).
+$nextProgramShort = $nextProgram;
+$nextProgramShort['seats'][1]['zones']['eddies'] = array_slice($nextProgramShort['seats'][1]['zones']['eddies'], 0, 1);
+
+// Review 3.25, lot 3 (A7.2) : `react_call_legend` avec Panam chez le siège NON ACTIF — tour 4 du siège 1, son
+// Rockn Rockerboy attaque au pas `react`, la demande `react` ouverte au siège 0 qui défend ; panam-palmer-strength-
+// through-family (« During your turn, you may Call a Legend for free ») contrôlée par le siège 0 est au terrain,
+// et rien n'est prêt à payer au siège 0 (Legends dépensées, pas d'Eddie) : l'appel coûte son coût NORMAL
+// (`call_cost` rend le coût imprimé quand `state.active_seat != seat`, gestures.rs) — refusé (11.1.2) et absent de
+// l'offre ; au tour du siège 0 il serait gratuit (cas `panam` du vecteur d'appel, call-vector.php). Si la
+// condition de siège actif était mal lue, l'appel serait gratuit : offert et accepté sans rien payer.
+$panamRivalTurn = $base;
+$panamRivalTurn['turn'] = 4;
+$panamRivalTurn['activeSeat'] = 1;
+$panamRivalTurn['attack'] = ['attacker' => 's1-m90', 'target' => null, 'step' => 'react', 'chosen' => []];
+$panamRivalTurn['request'] = ['seat' => 0, 'kind' => 'react'];
+$panamRivalTurn['seats'][0]['zones']['field'] = [
+    $card(0, 's0-m50', 'panam-palmer-strength-through-family', 'ready'),
+];
+foreach ($panamRivalTurn['seats'][0]['zones']['legends'] as &$legend) {
+    $legend['state'] = 'spent';
+}
+unset($legend);
+$panamRivalTurn['seats'][0]['zones']['eddies'] = [];
+
+// Review 3.25, lot 3 (A7.2) : le même état avec UNE Eddie prête au siège 0 — l'appel est accepté et PAIE le coût
+// normal (1 €$, l'Eddie dépensée) ; gratuit, il ne paierait rien.
+$panamRivalTurnPaid = $panamRivalTurn;
+$eddie = array_shift($panamRivalTurnPaid['seats'][0]['zones']['deck']);
+$eddie['state'] = 'ready';
+$panamRivalTurnPaid['seats'][0]['zones']['eddies'] = [$eddie];
+
 $cases = [
     'main' => [$main, null, [
         [0, 'end_react_step'],
@@ -162,6 +222,19 @@ $cases = [
     ]],
     'heard-spent' => [$heardSpent, null, [
         [1, 'block:s1-m95'],
+    ]],
+    'next-program' => [$nextProgram, null, [
+        [1, 'react_play_program:s1-m98'],
+    ]],
+    'next-program-short' => [$nextProgramShort, null, [
+        [1, 'react_play_program:s1-m98'],
+    ]],
+    'panam-rival-turn' => [$panamRivalTurn, null, [
+        [0, 'react_call_legend:s0-l1'],
+        [0, 'react_call_legend:s0-l3'],
+    ]],
+    'panam-rival-turn-paid' => [$panamRivalTurnPaid, null, [
+        [0, 'react_call_legend:s0-l1'],
     ]],
 ];
 

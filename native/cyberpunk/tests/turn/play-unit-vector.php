@@ -13,7 +13,11 @@
  * ouverte : `main` a deux Eddies prêtes (`s0-m02`, `s0-m03`) et la Legend face cachée `s0-l3` prête, soit 3 €$
  * payables ; `broke` n'a que `s0-l3` ; `octant` est `main` dont la première carte de la main est Octant, qui
  * imprime « Play this Unit for -1 €$ for each … » — son coût changée est lu par `ProgramCost::of()`, servi
- * depuis la fiche 3.25. Aucun fichier de `Game/` n'est modifié.
+ * depuis la fiche 3.25. S'y ajoutent, servis depuis la fiche 3.25 et comparés à l'octet : `maxtac-heavy`
+ * (« for each of a Rival's Units », compté par `Counting::count()` — trois Units rivales au terrain, payé 4),
+ * `trauma-team` (« for each Unit in your trash » — deux Units au trash, payé 4), `octant-gigs` (deux Gigs
+ * amicaux de valeur 8+ qui comptent, payé 5) et `octant-floor` (huit Gigs 8+ : le brut descend sous 1, le
+ * plancher `minimum` de `ProgramCost::changed()` mord — rendu 1). Aucun fichier de `Game/` n'est modifié.
  */
 
 declare(strict_types=1);
@@ -47,6 +51,58 @@ $main['seats'][0]['zones']['eddies'] = array_map(
 $octant = $main;
 $octant['seats'][0]['zones']['hand'][0]['card'] = 'octant';
 
+/** Une carte d'un état écrit à la main. */
+$card = static fn (string $id, string $slug, int $owner, bool $faceUp, ?string $state, ?string $to = null): array => [
+    'id' => $id, 'card' => $slug, 'owner' => $owner, 'faceUp' => $faceUp, 'state' => $state, 'lag' => false,
+    'equippedTo' => $to,
+];
+/** Un dé d'un état écrit à la main. */
+$die = static fn (int $owner, string $shape, int $value): array => ['owner' => $owner, 'shape' => $shape, 'value' => $value];
+/** L'état avec `$count` Eddies prêtes prises dans le deck du siège 0. */
+$withEddies = static function (array $state, int $count): array {
+    $deck = $state['seats'][0]['zones']['deck'];
+    $taken = array_splice($deck, 0, $count);
+    $state['seats'][0]['zones']['deck'] = $deck;
+    $state['seats'][0]['zones']['eddies'] = array_map(
+        static fn (array $card): array => array_merge($card, ['state' => 'ready']),
+        $taken,
+    );
+
+    return $state;
+};
+
+// MaxTac Heavy (`s0-m41`, 7 €$) : « Play this Unit for -1 €$ for each of a Rival's Units, to a minimum of 1 €$
+// » — trois Units du rival au terrain comptent (`Counting::count()` sur `forEach.owner: rival`, fiche 3.25) :
+// payé 4, payable de trois Eddies prêtes et de `s0-l3`.
+$maxtacHeavy = $withEddies($base, 3);
+$maxtacHeavy['seats'][0]['zones']['hand'][] = $card('s0-m41', 'maxtac-heavy', 0, false, null);
+$maxtacHeavy['seats'][1]['zones']['field'] = [
+    $card('s1-m41', 'rockn-rockerboy', 1, true, 'ready'),
+    $card('s1-m42', 'psycho-squad', 1, true, 'ready'),
+    $card('s1-m43', 'corpo-security', 1, true, 'ready'),
+];
+// Trauma Team Operatives (`s0-m42`, 6 €$) : « for each Unit in your trash » (`forEach.zone: trash`, compté par
+// `Counting::count()`) — deux Units au trash du siège 0 comptent : payé 4.
+$traumaTeam = $withEddies($base, 3);
+$traumaTeam['seats'][0]['zones']['hand'][] = $card('s0-m42', 'trauma-team-operatives', 0, false, null);
+$traumaTeam['seats'][0]['zones']['trash'] = [
+    $card('s0-m43', 'corpo-security', 0, false, null),
+    $card('s0-m44', 'maxtac-av', 0, false, null),
+];
+// Octant (`s0-m41`) avec deux Gigs amicaux de valeur 8+ qui comptent (`ProgramCost::gigsBy()`) : payé 5,
+// payable de quatre Eddies prêtes et de `s0-l3`.
+$octantGigs = $withEddies($base, 4);
+$octantGigs['seats'][0]['zones']['hand'][] = $card('s0-m41', 'octant', 0, false, null);
+$octantGigs['seats'][0]['zones']['gig'] = [$die(0, 'd8', 8), $die(0, 'd10', 9)];
+// Octant avec huit Gigs amicaux 8+ : le brut descend sous 1 (7 - 8 = -1), le plancher `minimum` de
+// `ProgramCost::changed()` mord — rendu 1, payable de la seule Legend `s0-l3` (fiche 3.25).
+$octantFloor = $broke;
+$octantFloor['seats'][0]['zones']['hand'][] = $card('s0-m41', 'octant', 0, false, null);
+$octantFloor['seats'][0]['zones']['gig'] = [
+    $die(0, 'd8', 8), $die(0, 'd10', 8), $die(0, 'd10', 9), $die(0, 'd12', 8),
+    $die(0, 'd12', 9), $die(0, 'd20', 8), $die(0, 'd20', 9), $die(0, 'd20', 10),
+];
+
 $cases = [
     'main' => [$main, [
         [1, 'play_unit:s0-m01'],
@@ -65,6 +121,18 @@ $cases = [
     ]],
     'octant' => [$octant, [
         [0, 'play_unit:s0-m01'],
+    ]],
+    'maxtac-heavy' => [$maxtacHeavy, [
+        [0, 'play_unit:s0-m41'],
+    ]],
+    'trauma-team' => [$traumaTeam, [
+        [0, 'play_unit:s0-m42'],
+    ]],
+    'octant-gigs' => [$octantGigs, [
+        [0, 'play_unit:s0-m41'],
+    ]],
+    'octant-floor' => [$octantFloor, [
+        [0, 'play_unit:s0-m41'],
     ]],
 ];
 

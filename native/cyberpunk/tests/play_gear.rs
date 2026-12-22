@@ -6,7 +6,8 @@
 //! fiche 3.29 (comparés à l'octet par `tests/events_vector.rs`) ; un coût qu'une ligne changerait
 //! (`ProgramCost::of()`, `Gestures::playCost()`) et une ligne héritée non exécutée
 //! (`Persistents::inheritsUnexecuted()`) sont servis depuis la fiche 3.25 — les cas `zetatech-berserk`,
-//! `riot-shield-viktor` et `zhuo-inherited-skipped` du vecteur y sont comparés à l'octet.
+//! `viktor-first-cyberware`, `viktor-second-cyberware`, `viktor-rival` et `zhuo-inherited-skipped` du vecteur
+//! y sont comparés à l'octet.
 
 use engine_core::{EngineRequest, GameEngine, GameRoute, Outcome, Refusal};
 use engine_cyberpunk::CyberpunkEngine;
@@ -68,7 +69,11 @@ fn card(id: &str, slug: &str, owner: i64, ready: bool) -> Value {
 fn les_refus_et_les_gears_equipes_sont_ceux_du_php() {
     // Tous les cas du vecteur, le relevé `inheritsUnexecuted` excepté (asserté plus bas) : `main`, `broke` et,
     // servis depuis la fiche 3.25, `zetatech-berserk` (coût changé par `ProgramCost::of()`, impayable ici :
-    // le refus 11.1.2 du PHP), `riot-shield-viktor` (coût lu par `Gestures::playCost()`) et
+    // le refus 11.1.2 du PHP), les cas Viktor — `viktor-first-cyberware` (le premier Gear CYBERWARE paie -3 €$,
+    // tenu au plancher de 1 : `Gestures::playCost()` puis `reduced()` ; la marque `effects.oncePerTurn` écrite
+    // par `Gestures::played()` est dans l'état rendu ; Riot Shield, pas CYBERWARE, paie l'imprimé — `kind()`),
+    // `viktor-second-cyberware` (la marque déjà posée, le second Gear paie l'imprimé — `marked()`) et
+    // `viktor-rival` (Viktor au terrain du rival : pas de réduction pour le siège qui joue) — et
     // `zhuo-inherited-skipped` (ligne héritée non exécutée lue par `Persistents::inheritsUnexecuted()`, le jeu
     // servi nomme la ligne sautée dans `skipped`).
     let vector = vector();

@@ -19,7 +19,10 @@
 //! (`verb-play-gestures-guard`) et la dépense des effets « your next Program » (`verb-play-program-next-program`),
 //! autrefois refusés en nommant la fiche 3.25, y sont SERVUS depuis elle (`Gestures::played()` puis
 //! `Gestures::next()`) et comparés à l'octet. Le texte d'un Program joué, rattaché à la 3.21 (proposition de la
-//! review 3.22), y est servi depuis la 3.21 et comparé à l'octet.
+//! review 3.22), y est servi depuis la 3.21 et comparé à l'octet. Depuis la review 3.25 (A5), le `play` payant y
+//! est prouvé sous un coût changé : son offre `choose_targets` filtrée par `PayableTargets` au coût que les
+//! effets donnent (`offer-play-payable-changed`, section `offer`) et son paiement réduit
+//! (`verb-play-paid-reduced`).
 
 use engine_cyberpunk::chance::Chance;
 use engine_cyberpunk::referee::{Referee, Unserved};
@@ -77,7 +80,7 @@ fn les_verbes_du_terrain_sont_ceux_du_php() {
             Err(other) => panic!("{name} : {other}"),
         }
     }
-    // Vingt-huit cas écrits à la main : vingt-six pas servis comparés à l'octet — dont le verbe `equip`
+    // Vingt-neuf cas écrits à la main : vingt-sept pas servis comparés à l'octet — dont le verbe `equip`
     // entier, les deux formes de `gain_power`, le `call` qui retourne une Legend, le `spend` entendu avec
     // un effet en attente, le `ready` exclu par une interdiction qui nomme ses cartes, le `play` payé et
     // ses refus, le `give` de « these effects » avec le choix `instead` tenu ou non, depuis la review
@@ -85,10 +88,34 @@ fn les_verbes_du_terrain_sont_ceux_du_php() {
     // avec Gear équipé (`verb-lose-power-current`) et le canal `skipped` d'un Gear à ligne héritée non
     // exécutée (`verb-play-gear-skipped-equip`), depuis la 3.21 le texte d'un Program joué par un
     // effet (`verb-play-program-text`, proposition de la review 3.22), et depuis la fiche 3.25 la marque
-    // « your first … each turn » écrite par `Gestures::played()` (`verb-play-gestures-guard`) et la
+    // « your first … each turn » écrite par `Gestures::played()` (`verb-play-gestures-guard`), la
     // dépense des effets « your next Program » (`verb-play-program-next-program`, la divergence latente
-    // de la review, section 1, fermée dans l'ordre de lecture du PHP) —, deux non portés nommant leur
-    // fiche (3.27 et 3.26).
-    assert_eq!((served, not_served), (26, 2));
-    assert_eq!(cases.len(), 28);
+    // de la review, section 1, fermée dans l'ordre de lecture du PHP) et, depuis la review 3.25 (A5.2), le
+    // paiement RÉDUIT d'un `play` payant sous « your next Program » (`verb-play-paid-reduced`) —, deux non
+    // portés nommant leur fiche (3.27 et 3.26).
+    assert_eq!((served, not_served), (27, 2));
+    assert_eq!(cases.len(), 29);
+}
+
+#[test]
+fn l_offre_du_play_payant_est_filtree_au_cout_change() {
+    // Review 3.25, A5.1 — `offer-play-payable-changed` : le `choose_targets` du « Play a Program from your
+    // trash » (alt-cunningham L1) sous l'effet « your next Program » (−1, plancher 1) offre les DEUX Programs
+    // du trash — take-control (2 €$, coût changé 1) et appetite-for-destruction (3 €$, coût changé 2), 2 €$
+    // payables —, quand le coût imprimée écarterait appetite (3 > 2). Comparé à l'octet.
+    let vector = vector();
+    let cases = vector["offer"].as_object().unwrap();
+    let mut served = 0;
+    for (name, case) in cases {
+        let state = state::read(CURRENT, case["state"].as_str().unwrap()).unwrap();
+        let expected = case["result"].as_str().unwrap();
+        let offer = referee(&state)
+            .offer(&state)
+            .unwrap_or_else(|not_ported| panic!("{name} : {not_ported}"))
+            .unwrap_or_else(|| panic!("{name} : aucune offre"));
+        assert_eq!(format!("{{\"offer\":{}}}", offer.write()), expected, "{name}");
+        served += 1;
+    }
+    assert_eq!(served, 1);
+    assert_eq!(cases.len(), 1);
 }

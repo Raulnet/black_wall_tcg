@@ -3,7 +3,11 @@
 //! (`200` : le pas, `revealed` — powers, losers, defeated —, `skipped`, l'état) ; puis ce que ce port ne lit pas
 //! encore et rend `501`, la fiche nommée par l'arbitre : un remplacement en attente ou rencontrant une défaite
 //! (3.26), un lecteur persistant (3.25), une interdiction de défaite (3.27). Ce que le combat ou une défaite
-//! font entendre est exécuté depuis la fiche 3.29 et comparé à l'octet.
+//! font entendre est exécuté depuis la fiche 3.29 et comparé à l'octet. Depuis la review 3.25 (lot 3), huit cas
+//! de plus comparés à l'octet : le `other: true` de saul-bright-stormrider (saul-himself, saul-other), le
+//! `during_your_turn` de royce-psycho-on-the-edge (royce-your-turn, royce-rival-turn) et l'évaluation des
+//! conditions des lignes `attack` de nadia-fighting-through-grief et valentino-guerrera pendant une lecture servie
+//! (nadia-held, nadia-not-held, valentino-held, valentino-not-held).
 
 use engine_core::{EngineRequest, GameEngine, GameRoute, Outcome};
 use engine_cyberpunk::CyberpunkEngine;
@@ -77,16 +81,22 @@ fn le_pas_fight_est_celui_du_php() {
         assert_eq!(text(outcome), case["advance"].as_str().unwrap(), "{name}");
         served += 1;
     }
-    // Vingt pas servis comparés à l'octet : les neuf de la fiche 3.14 (le défenseur vaincu et ses Gears, deux
+    // Vingt-huit pas servis comparés à l'octet : les neuf de la fiche 3.14 (le défenseur vaincu et ses Gears, deux
     // perdants, deux powers nulles sans défaite, une Legend retirée du jeu, un modificateur while_fighting,
     // while_attacking, le plancher à zéro, la borne dépensée, la marque de yorinobu déjà connue), six que les gardes
     // reconnaissaient sans les exécuter depuis la fiche 3.29 — un perdant qui entend sa défaite (maelstrom), un
     // {DEFEATED} imprimé (defeated-trigger), un événement `defeat` entendu (yorinobu, river-ward), un déclencheur
     // créé (delayed), un Gear hérité qui entend la victoire de son porteur (satori) —, et, depuis la fiche 3.25,
-    // cinq lecteurs persistants — winsFight (johnny), la power persistante contre une Legend (meredith-legend),
-    // une classe (saburo, saburo-fighter) et pendant son tour (royce) ; quatre « non portés », chacun sa fiche
-    // nommée et le fragment de son message épinglé (3.26, 3.27).
-    assert_eq!((served, not_ported), (20, 4));
+    // treize lecteurs persistants — winsFight (johnny), la power persistante contre une Legend (meredith-legend),
+    // une classe (saburo, saburo-fighter) et pendant son tour (royce), et depuis la review 3.25 (lot 3) huit de
+    // plus : le `other: true` de saul excluant la source (saul-himself : 14 contre 15 il perd ; saul-other : une
+    // autre Unit amie reçoit le +2, 16 contre 15 elle gagne), le `during_your_turn` de royce avec 2 Gears équipés
+    // (royce-your-turn : 12 contre 9 il gagne ; royce-rival-turn : il défend au tour du rival, 8 contre 9 il perd),
+    // et l'évaluation des conditions des lignes `attack` de nadia et valentino pendant une lecture servie
+    // (nadia-held / nadia-not-held, valentino-held / valentino-not-held — la vérité de la condition ne change pas
+    // le rendu, ces lignes ne modifiant ni power ni mot-clef ; la permission d'attaquer reste la fiche 3.27) ;
+    // quatre « non portés », chacun sa fiche nommée et le fragment de son message épinglé (3.26, 3.27).
+    assert_eq!((served, not_ported), (28, 4));
 }
 
 #[test]

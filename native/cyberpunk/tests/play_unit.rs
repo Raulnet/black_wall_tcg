@@ -3,9 +3,12 @@
 //! `tests/turn/play-unit-vector.php`) — chaque refus (`422`, sa règle et son message) et chaque résultat accepté
 //! (`200` : le fait, `paid`, `skipped`, l'état), à l'octet. Le `{Play}` d'une Unit et les évènements `play` ou
 //! `spend` qu'une carte entend sont servis depuis la fiche 3.29 (comparés à l'octet par `tests/events_vector.rs`) ;
-//! un coût qu'une ligne changerait (`ProgramCost::of()`) est servi depuis la fiche 3.25 — le cas `octant` du
-//! vecteur (Octant, « Play this Unit for -1 €$ for each … », impayable ici : le refus 11.1.2 du PHP) y est comparé
-//! à l'octet.
+//! un coût qu'une ligne changerait (`ProgramCost::of()`) est servi depuis la fiche 3.25 — les cas `octant`
+//! (Octant, « Play this Unit for -1 €$ for each … », impayable ici : le refus 11.1.2 du PHP), `octant-gigs`
+//! (deux Gigs amicaux 8+ qui comptent, payé 5), `octant-floor` (huit Gigs 8+ : le brut sous 1, le plancher
+//! `minimum` de `ProgramCost::changed()` mord — rendu 1), `maxtac-heavy` (« for each of a Rival's Units »,
+//! trois Units rivales au terrain comptent — payé 4) et `trauma-team` (« for each Unit in your trash », deux
+//! Units au trash comptent — payé 4) du vecteur y sont comparés à l'octet.
 
 use engine_core::{EngineRequest, GameEngine, GameRoute, Outcome, Refusal};
 use engine_cyberpunk::CyberpunkEngine;

@@ -30,7 +30,15 @@
  * (yorinobu-arasaka-steel-dragon, river-ward-detective-on-the-hunt), un déclencheur créé (reboot-optics), un Gear
  * hérité qui entend la victoire de son porteur (satori-sword-of-saburo). Seul `PersistentPower::covers()`
  * (comparaison des tags sans casse, correction sabouro tranchée en review 3.14) touche `Game/` sur cette branche,
- * dans son commit dédié.
+ * dans son commit dédié. **Review 3.25, lot 3** : huit cas de plus, servis et comparés à l'octet —
+ * `saul-himself` et `saul-other` (B2.1 : le `other: true` de saul-bright-stormrider exclut la source — saul
+ * lui-même (14) perd contre un défenseur de 15, une autre Unit amie (14 + son +2 = 16) gagne contre le même) ;
+ * `royce-your-turn` et `royce-rival-turn` (B2.2 : le `during_your_turn` de royce-psycho-on-the-edge avec 2 Gears
+ * équipés — 12 contre 9 au tour de son contrôleur, 8 contre 9 au tour du rival où il défend) ; `nadia-held` /
+ * `nadia-not-held` et `valentino-held` / `valentino-not-held` (B5 : la CONDITION des lignes persistantes `attack`
+ * de nadia-fighting-through-grief et valentino-guerrera, évaluée à chaque lecture servie — la permission
+ * d'attaquer elle-même reste le portfolio de la 3.27 ; la vérité de la condition ne change pas le rendu du
+ * combat, ces lignes ne modifiant ni power ni mot-clef).
  */
 
 declare(strict_types=1);
@@ -174,6 +182,92 @@ $saburoFighter['seats'][0]['zones']['field'] = [$card(0, 's0-m90', 'saburo-arasa
 $royce = $base;
 $royce['seats'][0]['zones']['field'] = [$card(0, 's0-m90', 'royce-psycho-on-the-edge', 'spent')];
 
+// Review 3.25, lot 3 (B2.1) : saul-bright-stormrider LUI-MÊME attaquant — « Other friendly Units have +2 power
+// while attacking » (`other: true` exclut la source, power.rs `covers()`). Saul imprime 14 (sa power, pas son coût),
+// le défenseur adam-smasher-metal-over-meat 15 : SANS son +2 il perd (14 < 15) ; si le `other` était mal lu
+// (appliqué à lui-même), il gagnerait 16 contre 15. Le rendu PHP doit montrer sa défaite.
+$saulHimself = $base;
+$saulHimself['seats'][0]['zones']['field'] = [$card(0, 's0-m90', 'saul-bright-stormrider', 'spent')];
+$saulHimself['seats'][1]['zones']['field'] = [$card(1, 's1-m90', 'adam-smasher-metal-over-meat', 'spent')];
+
+// Review 3.25, lot 3 (B2.1) : une AUTRE Unit amie attaquant le même défenseur de 15 sous la ligne de saul —
+// Animals Wrecker 10 + Mantis Blades 2 + Guts 2 = 14, +2 de saul = 16 contre 15 : elle gagne ; sans la ligne,
+// 14 < 15 elle perdrait. Les deux cas ensemble prouvent l'exclusion de la source.
+$saulOther = $base;
+$saulOther['seats'][0]['zones']['field'] = [
+    $card(0, 's0-m90', 'animals-wrecker', 'spent'),
+    $card(0, 's0-m91', 'mantis-blades', null, true, false, 's0-m90'),
+    $card(0, 's0-m92', 'guts-rebecca-s-carnage', null, true, false, 's0-m90'),
+    $card(0, 's0-m93', 'saul-bright-stormrider', 'ready'),
+];
+$saulOther['seats'][1]['zones']['field'] = [$card(1, 's1-m90', 'adam-smasher-metal-over-meat', 'spent')];
+
+// Review 3.25, lot 3 (B2.2) : royce-psycho-on-the-edge avec 2 Gears équipés (Kiroshi Optics 1, Tetratronic
+// Rippler 1) au tour de son contrôleur (siège actif 0 = siège de royce) — « During your turn, this Legend has +2
+// power for each of its equipped Gear » : 6 + 1 + 1 (la power des Gears) + 2×2 = 12 contre un défenseur de 9
+// (Minotaur) : il gagne. Si le `during_your_turn` était mal lu (jamais appliqué), il aurait 8 et perdrait.
+$royceYourTurn = $base;
+$royceYourTurn['seats'][0]['zones']['field'] = [
+    $card(0, 's0-m90', 'royce-psycho-on-the-edge', 'spent'),
+    $card(0, 's0-m91', 'kiroshi-optics', null, true, false, 's0-m90'),
+    $card(0, 's0-m92', 'tetratronic-rippler', null, true, false, 's0-m90'),
+];
+$royceYourTurn['seats'][1]['zones']['field'] = [$card(1, 's1-m90', 'minotaur', 'spent')];
+
+// Review 3.25, lot 3 (B2.2) : le même royce DÉFENDANT au tour du RIVAL (tour 4, siège actif 1 ; c'est un Minotaur
+// de 9 du siège 1 qui attaque) — pas de +2 (`during_your_turn` faux, power.rs `applies()`) : 6 + 1 + 1 = 8 contre
+// 9, royce perd (une Legend vaincue est retirée du jeu). Si la durée était mal lue (toujours appliquée), il aurait
+// 12 et gagnerait.
+$royceRivalTurn = $base;
+$royceRivalTurn['turn'] = 4;
+$royceRivalTurn['activeSeat'] = 1;
+$royceRivalTurn['attack'] = ['attacker' => 's1-m90', 'target' => 's0-m90', 'step' => 'fight', 'chosen' => []];
+$royceRivalTurn['seats'][0]['zones']['field'] = [
+    $card(0, 's0-m90', 'royce-psycho-on-the-edge', 'spent'),
+    $card(0, 's0-m91', 'kiroshi-optics', null, true, false, 's0-m90'),
+    $card(0, 's0-m92', 'tetratronic-rippler', null, true, false, 's0-m90'),
+];
+$royceRivalTurn['seats'][1]['zones']['field'] = [$card(1, 's1-m90', 'minotaur', 'spent')];
+
+// Review 3.25, lot 3 (B5) : nadia-fighting-through-grief en combat — sa ligne persistante `attack` porte une
+// CONDITION (« If a Rival controls more Gigs than you ») évaluée à chaque lecture (`Persistents::active()` →
+// `Standing::holds()`, port `reader.rs::applying`/`standing_holds`). La PERMISSION d'attaquer elle-même est le
+// portfolio de la fiche 3.27 : ici est prouvée l'ÉVALUATION de la condition pendant une lecture servie (la power
+// du combat). Condition TENUE : le rival (siège 1) contrôle 2 Gigs contre 0. La vérité de la condition ne change
+// pas le rendu du combat (cette ligne ne modifie ni power ni mot-clef) : le cas prouve que la lecture est SERVIE
+// et identique au PHP à l'octet — la casse temporaire de l'évaluation de la condition fait échouer le cas.
+$nadiaHeld = $base;
+$nadiaHeld['seats'][0]['zones']['field'] = [$card(0, 's0-m90', 'nadia-fighting-through-grief', 'spent')];
+$nadiaHeld['seats'][1]['zones']['field'] = [$card(1, 's1-m90', 'minotaur', 'spent')];
+$nadiaHeld['seats'][0]['zones']['gig'] = [];
+$nadiaHeld['seats'][1]['zones']['gig'] = [
+    ['owner' => 1, 'shape' => 'd6', 'value' => 4],
+    ['owner' => 1, 'shape' => 'd4', 'value' => 2],
+];
+
+// Review 3.25, lot 3 (B5) : la même nadia, condition NON TENUE — le siège 0 contrôle 2 Gigs contre 0 au rival.
+$nadiaNotHeld = $nadiaHeld;
+$nadiaNotHeld['seats'][0]['zones']['gig'] = [
+    ['owner' => 0, 'shape' => 'd6', 'value' => 4],
+    ['owner' => 0, 'shape' => 'd4', 'value' => 2],
+];
+$nadiaNotHeld['seats'][1]['zones']['gig'] = [];
+
+// Review 3.25, lot 3 (B5) : valentino-guerrera en combat — sa ligne persistante `attack` conditionnée (« If you
+// have more ☆ (Street Cred) than a Rival »), évaluée à chaque lecture comme celle de nadia. Condition TENUE :
+// 5 ☆ (un d6 de valeur 5) contre 2 ☆ (un d4 de valeur 2).
+$valentinoHeld = $base;
+$valentinoHeld['seats'][0]['zones']['field'] = [$card(0, 's0-m90', 'valentino-guerrera', 'spent')];
+$valentinoHeld['seats'][1]['zones']['field'] = [$card(1, 's1-m90', 'minotaur', 'spent')];
+$valentinoHeld['seats'][0]['zones']['gig'] = [['owner' => 0, 'shape' => 'd6', 'value' => 5]];
+$valentinoHeld['seats'][1]['zones']['gig'] = [['owner' => 1, 'shape' => 'd4', 'value' => 2]];
+
+// Review 3.25, lot 3 (B5) : le même valentino, condition NON TENUE — aucun Gig au siège 0 : « Null is no number »
+// (11.2.3, 2.10.2), la comparaison est fausse.
+$valentinoNotHeld = $valentinoHeld;
+$valentinoNotHeld['seats'][0]['zones']['gig'] = [];
+$valentinoNotHeld['seats'][1]['zones']['gig'] = [['owner' => 1, 'shape' => 'd6', 'value' => 5]];
+
 // Review 3.14 : chaque cas `notPorted` épingle AUSSI un fragment du message de l'arbitre (le slug de la carte en
 // cause), pas seulement le numéro de fiche — trois messages distincts nomment la 3.26.
 $cases = [
@@ -201,6 +295,14 @@ $cases = [
     'saburo' => [$saburo, null],
     'saburo-fighter' => [$saburoFighter, null],
     'royce' => [$royce, null],
+    'saul-himself' => [$saulHimself, null],
+    'saul-other' => [$saulOther, null],
+    'royce-your-turn' => [$royceYourTurn, null],
+    'royce-rival-turn' => [$royceRivalTurn, null],
+    'nadia-held' => [$nadiaHeld, null],
+    'nadia-not-held' => [$nadiaNotHeld, null],
+    'valentino-held' => [$valentinoHeld, null],
+    'valentino-not-held' => [$valentinoNotHeld, null],
 ];
 
 $out = [];

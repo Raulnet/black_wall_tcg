@@ -10,15 +10,20 @@
  *       > native/cyberpunk/tests/verbs-vector.json
  *
  * Les cas servis comparent les octets du pas `resolve_instruction` (l'état moved, le revealed dans l'ordre des
- * clefs du PHP). Ils couvrent les branches que le harnais de parité ne rencontre JAMAIS — zéro occurrence,
+ * clefs du PHP) et, depuis la review 3.25, ceux de l'offre `choose_targets` d'un `play` payant (section `offer`).
+ * Ils couvrent les branches que le harnais de parité ne rencontre JAMAIS — zéro occurrence,
  * l'aveu nommé que ce vecteur couvre : le verbe `equip` entier (une seule carte du corpus l'imprime), les deux
  * formes de `gain_power` (valeur d'un Gig mesuré, coût de la carte nommée — zéro occurrence du verbe entier),
  * le repli de `power` sur la power mémorisée de la source partie, le `give` de mot-clef, le don vide
  * (`PowerGift` sans corps), le `have` sans `while` ni `forEach`, le `call` qui retourne une Legend (et ses deux
  * sauts : face visible, hors du Legends area), le `spend` entendu avec un effet en attente, le `ready` exclu par
  * une interdiction qui nomme ses cartes, la défaite d'une pièce déjà partie avec son porteur, le `play` payé
- * (toutes les occurrences du harnais sont gratuites), le `play` d'une Legend ou d'une carte hors main/trash/deck
- * ou impayable (non jouée), et le `give` de « these effects » avec le choix `instead` qui suit, tenu ou non.
+ * (toutes les occurrences du harnais sont gratuites) — dont, depuis la review 3.25 (A5), son offre filtrée par le
+ * COÛT CHANGÉ (`offer-play-payable-changed` : `PayableTargets` ne garde que les Programs payables au coût que
+ * les effets donnent, pas au coût imprimée) et son paiement RÉDUIT (`verb-play-paid-reduced` : une Eddie
+ * dépensée pour un Program de 2 €$ sous « your next Program » −1) —, le `play` d'une Legend ou d'une carte hors
+ * main/trash/deck ou impayable (non jouée), et le `give` de « these effects » avec le choix `instead` qui suit,
+ * tenu ou non.
  *
  * Les cas que ce port ne sert pas épinglent ce que le PHP rend, et le test Rust assert le « non porté » qui
  * nomme la fiche : le `ready` sous une interdiction lue par une classe (3.27), la défaite rencontrant le
@@ -106,7 +111,7 @@ $blank = static function (array $state): array {
     return $state;
 };
 
-$out = ['advance' => []];
+$out = ['advance' => [], 'offer' => []];
 
 $advance = static function (string $name, array $payload) use (&$out, $referee): void {
     $state = GameState::fromArray($payload);
@@ -114,6 +119,14 @@ $advance = static function (string $name, array $payload) use (&$out, $referee):
     $out['advance'][$name] = [
         'state' => ParityBodies::json($state->toArray()),
         'result' => null === $step ? null : ParityBodies::stepTaken($step, ParityBodies::json($step->state->toArray())),
+    ];
+};
+$offer = static function (string $name, array $payload) use (&$out, $referee): void {
+    $state = GameState::fromArray($payload);
+    $offer = $referee($state)->offer($state);
+    $out['offer'][$name] = [
+        'state' => ParityBodies::json($state->toArray()),
+        'result' => null === $offer ? null : ParityBodies::offer($offer),
     ];
 };
 
@@ -541,6 +554,53 @@ $advance('verb-play-program-next-program', $resolving($nextProgram, $effect(1, $
     $binding('effects.0.target', ['s0-p1']),
     $binding('effects.1.modality'),
     $binding('effects.1.target', ['s0-p1']),
+]));
+
+/*
+ * Review 3.25, A5.1 — l'offre `choose_targets` d'un `play` PAYANT filtrée par le COÛT CHANGÉ
+ * (`PayableTargets::cost()` → `ProgramCost::of()` puis `Gestures::playCost()`, E8/2.23.6, 11.7.1.1) : le même nœud
+ * « Play a Program from your trash » (alt-cunningham L1, effects.0) sous l'effet « your next Program » de sa L0 en
+ * vigueur (entrée `lasting` écrite à la main, `amount` −1). Le trash tient take-control (2 €$) et
+ * appetite-for-destruction (3 €$), le siège a 2 €$ payables : au coût CHANGÉ (−1, plancher 1) take-control coûte 1
+ * et appetite-for-destruction 2 — les DEUX sont offerts ; au coût imprimée appetite (3 > 2) ne le serait pas.
+ * Zéro occurrence au harnais (toutes ses occurrences de `play` sont gratuites, sans filtre de payable).
+ */
+$altSkin = $source('s0-l1', 'alt-cunningham-soulkiller-architect', 0, 'legends');
+$nextProgramLasting = [[
+    'source' => ['id' => 's0-l1', 'card' => 'alt-cunningham-soulkiller-architect', 'owner' => 0, 'seat' => 0, 'zone' => 'legends', 'faceUp' => true, 'power' => null],
+    'controller' => 0, 'line' => 0, 'at' => 'effects.0', 'cards' => [], 'amount' => -1,
+    'duration' => 'this_turn', 'while' => null, 'turn' => 3,
+]];
+$payableOffer = $blank($main);
+$payableOffer['seats'][0]['zones']['legends'] = [$instance('s0-l1', 'alt-cunningham-soulkiller-architect', 0, 'spent')];
+$payableOffer['seats'][0]['zones']['trash'] = [
+    $hidden('s0-p1', 'take-control', 0),
+    $hidden('s0-p2', 'appetite-for-destruction', 0),
+];
+$payableOffer['seats'][0]['zones']['eddies'] = [
+    $eddie('s0-e1', 'corpo-security', 0),
+    $eddie('s0-e2', 'corpo-security', 0),
+];
+$payableOffer['effects']['lasting'] = $nextProgramLasting;
+$payableOffer['request'] = ['seat' => 0, 'kind' => 'choose_targets'];
+$offer('offer-play-payable-changed', $resolving($payableOffer, $effect(1, $altSkin, 1), 'effects.0'));
+
+/*
+ * Review 3.25, A5.2 — le paiement RÉDUIT d'un `play` payant sous le même effet : take-control (2 €$ imprimés)
+ * joué depuis le trash sous « your next Program » (−1, plancher 1) coûte 1 — le pas rendu montre UNE Eddie
+ * dépensée (pas deux) et l'effet à durée DÉPESÉ par le Program joué (`Gestures::played()`). Sans la lecture du
+ * coût changé, deux Eddies seraient dépensées. Zéro occurrence au harnais.
+ */
+$reducedPayment = $blank($main);
+$reducedPayment['seats'][0]['zones']['legends'] = [$instance('s0-l1', 'alt-cunningham-soulkiller-architect', 0, 'spent')];
+$reducedPayment['seats'][0]['zones']['trash'] = [$hidden('s0-p1', 'take-control', 0)];
+$reducedPayment['seats'][0]['zones']['eddies'] = [
+    $eddie('s0-e1', 'corpo-security', 0),
+    $eddie('s0-e2', 'corpo-security', 0),
+];
+$reducedPayment['effects']['lasting'] = $nextProgramLasting;
+$advance('verb-play-paid-reduced', $resolving($reducedPayment, $effect(1, $altSkin, 1), 'effects.0', [
+    $binding('effects.0.target', ['s0-p1']),
 ]));
 
 echo json_encode($out, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), "\n";

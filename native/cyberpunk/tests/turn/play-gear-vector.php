@@ -16,8 +16,12 @@
  * (`s0-m94`), et trois Gears de plus en main (Gorilla Arms 4 €$, Deadman Transmitter 3 €$, Mantis Blades 1 €$) ;
  * `broke` est le même sans ses Eddies. S'y ajoutent, servis depuis la fiche 3.25 et comparés à l'octet :
  * `zetatech-berserk` (Zetatech Berserk en main, « Play this Gear for -1 €$ for each friendly face-up Legend »,
- * coût lu par `ProgramCost::of()`), `riot-shield-viktor` (Viktor Vektor: Drop Your Illusions dans la partie,
- * le coût de Riot Shield n'est plus le coût imprimé — `Gestures::playCost()`) et `zhuo-inherited-skipped`
+ * coût lu par `ProgramCost::of()`), les cas Viktor (Viktor Vektor: Drop Your Illusions, « Play your first
+ * CYBERWARE Gear each turn for -3 €$, to a minimum of 1 €$, face visible au terrain : `viktor-first-cyberware`
+ * paie le premier Gear CYBERWARE -3 €, tenu au plancher de 1 — `Gestures::playCost()` puis la marque
+ * `effects.oncePerTurn` écrite par `Gestures::played()` ; `viktor-second-cyberware` rejoue le même tour avec la
+ * marque déjà posée, le second Gear paie l'imprimé ; `viktor-rival` a Viktor au terrain du rival, sans réduction
+ * pour le siège qui joue) et `zhuo-inherited-skipped`
  * (Zhuo: Maine's Answer, seul Gear dont une ligne héritée n'est pas exécutée — `Persistents::inheritsUnexecuted()`,
  * le jeu servi nomme la ligne sautée dans `skipped`). Aucun fichier de `Game/` n'est modifié.
  */
@@ -70,10 +74,34 @@ $main['seats'][0]['zones']['eddies'] = array_map(
 // face-up Legend », le coût changé lu par `ProgramCost::of()` (fiche 3.25).
 $berserk = $main;
 $berserk['seats'][0]['zones']['hand'][3]['card'] = 'zetatech-berserk';
-// Viktor Vektor: Drop Your Illusions (« Play your first Gear each turn for -N €$ ») dans la partie : le coût de
-// Riot Shield (`s0-m19`) n'est plus son coût imprimé — `Gestures::playCost()` (fiche 3.25), où que Viktor soit.
-$viktor = $main;
-$viktor['seats'][1]['zones']['deck'][0]['card'] = 'viktor-vektor-drop-your-illusions';
+// Viktor Vektor: Drop Your Illusions (« Play your first CYBERWARE Gear each turn for -3 €$, to a minimum of
+// 1 €$ ») face visible au terrain du siège 0 (`s0-m41`) : le premier Gear CYBERWARE joué paie -3 €, tenu au
+// plancher — `Gestures::playCost()` (fiche 3.25), et la marque de la ligne (`effects.oncePerTurn`) est écrite
+// par `Gestures::played()` dans l'état rendu. Adrenaline Converter (`s0-m42`, 2 €$, CYBERWARE) s'ajoute en main.
+$viktorFirst = $main;
+$viktorFirst['seats'][0]['zones']['field'][] = $card('s0-m41', 'viktor-vektor-drop-your-illusions', true, 'ready');
+$viktorFirst['seats'][0]['zones']['hand'][] = $card('s0-m42', 'adrenaline-converter', false, null);
+// Le même état avec Viktor face visible au terrain du RIVAL (siège 1) : sa ligne ne s'applique pas au siège 0
+// (`Gestures::playCost()` filtre sur le contrôleur) — le coût reste l'imprimé.
+$viktorRival = $main;
+$viktorRival['seats'][1]['zones']['field'] = [
+    ['id' => 's1-m41', 'card' => 'viktor-vektor-drop-your-illusions', 'owner' => 1, 'faceUp' => true,
+        'state' => 'ready', 'lag' => false, 'equippedTo' => null],
+];
+// Le second Gear CYBERWARE du MÊME tour : l'état après le premier jeu (Gorilla Arms équipé à `s0-m90`, payé
+// 1 €$ — `s0-m02` dépensée —, la marque de la ligne de Viktor déjà posée dans `effects.oncePerTurn` par
+// `Gestures::played()`), écrit à la main d'après le rendu PHP du cas `viktor-first-cyberware`. La marque
+// interdisant la seconde réduction (`marked()`), le second Gear paie l'imprimé (fiche 3.25).
+$viktorSecond = $viktorFirst;
+$viktorSecond['seats'][0]['zones']['field'][] = $card('s0-m91', 'gorilla-arms', true, null, 's0-m90');
+$viktorSecond['seats'][0]['zones']['hand'] = array_values(array_filter(
+    $viktorSecond['seats'][0]['zones']['hand'],
+    static fn (array $one): bool => 's0-m91' !== $one['id'],
+));
+$viktorSecond['seats'][0]['zones']['eddies'][0]['state'] = 'spent';
+$viktorSecond['effects']['oncePerTurn'][] = [
+    'card' => 'viktor-vektor-drop-your-illusions', 'line' => 0, 'seat' => 0, 'about' => null, 'turn' => 3,
+];
 // Zhuo: Maine's Answer à la place de Riot Shield en main : le seul Gear dont une ligne héritée n'est pas
 // exécutée (`Persistents::inheritsUnexecuted()`, fiche 3.25) — le jeu est servi et nomme la ligne sautée dans
 // `skipped` ; un Eddie prêt de plus (`s0-m80`) rend les 4 €$ payables.
@@ -111,8 +139,27 @@ $cases = [
     'zetatech-berserk' => [$berserk, [
         [0, 'play_gear:s0-m19,s0-m90'],
     ]],
-    'riot-shield-viktor' => [$viktor, [
+    'viktor-first-cyberware' => [$viktorFirst, [
+        // Gorilla Arms (4 €$, CYBERWARE) : -3 €, tenu au plancher 1 — payé 1, pas 4.
+        [0, 'play_gear:s0-m91,s0-m90'],
+        // Adrenaline Converter (2 €$) : brut -1, le plancher mord — rendu 1.
+        [0, 'play_gear:s0-m42,s0-m90'],
+        // Mantis Blades (1 €$) : brut -2, coût déjà au minimum — rendu 1, ce qu'il était.
+        [0, 'play_gear:s0-m93,s0-m90'],
+        // Deadman Transmitter (3 €$) : brut 0, le plancher mord — rendu 1.
+        [0, 'play_gear:s0-m92,s0-m90'],
+        // Riot Shield (2 €$, pas CYBERWARE) : la cible lue par `kind()` ne le nomme pas — payé l'imprimé 2.
         [0, 'play_gear:s0-m19,s0-m90'],
+    ]],
+    'viktor-second-cyberware' => [$viktorSecond, [
+        // La marque est posée : Adrenaline Converter paie l'imprimé 2 (payable 2 : `s0-m03` et `s0-l3`).
+        [0, 'play_gear:s0-m42,s0-m90'],
+        // Deadman Transmitter paie l'imprimé 3 — refusé (payable 2), le message nomme le coût imprimé.
+        [0, 'play_gear:s0-m92,s0-m90'],
+    ]],
+    'viktor-rival' => [$viktorRival, [
+        // Viktor au terrain du rival : pas de réduction pour le siège 0 — Gorilla Arms refusé à l'imprimé 4.
+        [0, 'play_gear:s0-m91,s0-m90'],
     ]],
     'zhuo-inherited-skipped' => [$zhuo, [
         [0, 'play_gear:s0-m19,s0-m90'],

@@ -2,9 +2,12 @@
 //! nulle, aveu nommé — prouvées par le vecteur déclaré que le moteur PHP a rendu
 //! (`tests/persistent-vector.json`, écrit par `tests/persistent-vector.php`), comparées à l'octet : le pas `fight`
 //! sous `Gestures::winsFight()` (attaquant puis défenseur) et sous le « for each » de `PersistentPower::modifiers()`,
-//! les réponses `go_solo` sous le péage et le minimum de `Persistents::useCost()`, l'attaque sous `Persistents::had()`
-//! condition tenue, le `play_program` sous le coût fixé de `ProgramCost::of()` condition tenue. Chaque cas
-//! discrimine : casser la lecture change le rendu.
+//! les réponses `go_solo` sous le péage, la lecture de l'effet à durée, son plancher et l'ordre « péage puis
+//! plancher » de `Persistents::useCost()`, le riot-shield du siège qui paie (pas de péage), l'attaque sous
+//! `Persistents::had()` condition tenue, le `play_program` sous le coût fixé de `ProgramCost::of()` condition
+//! tenue, et la chaîne `use` → `use_cost` (le `use` de nocturne-op55-n1 qui ÉCRIT l'effet à durée, puis le
+//! `go_solo` qui le LIT au coût changé sur l'état rendu par le cas précédent). Chaque cas discrimine : casser la
+//! lecture change le rendu.
 
 use engine_core::{EngineRequest, GameEngine, GameRoute, Outcome, Refusal};
 use engine_cyberpunk::CyberpunkEngine;
@@ -76,10 +79,15 @@ fn les_branches_a_occurrence_nulle_sont_celles_du_php() {
             refused += 1;
         }
     }
-    // Sept cas, tous servis et comparés à l'octet : trois pas `fight` (winsFight() attaquant et défenseur, le
-    // « for each » des Gears) et quatre réponses (le péage et le minimum de useCost(), had() condition tenue, le
-    // coût fixé de ProgramCost::of() condition tenue) — tous acceptés, aucun refus.
-    assert_eq!((advances, accepted, refused), (3, 4, 0));
+    // Quatorze cas, tous servis et comparés à l'octet : quatre pas (trois `fight` — winsFight() attaquant et
+    // défenseur, le « for each » des Gears — et le `use` de nocturne qui écrit l'effet à durée) et dix réponses
+    // (le péage de useCost(), la lecture de l'effet à durée — `nocturne-minimum` ne prouve PAS le plancher, 4
+    // restant au-dessus du minimum 1 —, le plancher qui mord (`nocturne-floor-bites`) et tenu au minimum
+    // (`nocturne-floor-held`), péage et effet combinés (`toll-and-nocturne`) et leur ordre
+    // (`toll-nocturne-order`), le riot-shield du siège qui paie sans péage (`own-shield-no-toll`), had()
+    // condition tenue, le coût fixé de ProgramCost::of() condition tenue, et le go_solo de la chaîne lu au coût
+    // changé sur l'état rendu par le cas `use`) — tous acceptés, aucun refus.
+    assert_eq!((advances, accepted, refused), (4, 10, 0));
 }
 
 #[test]
@@ -96,6 +104,40 @@ fn wins_fight_fait_gagner_a_powers_egalees() {
     let payload: Value = serde_json::from_str(vector["johnny-defender"]["state"].as_str().unwrap()).unwrap();
     let after: Value = serde_json::from_str(&text(advance(&payload))).unwrap();
     assert_eq!(after["step"]["revealed"]["losers"], json!(["s0-m90"]));
+}
+
+#[test]
+fn la_chaine_use_ecrit_puis_use_cost_lit() {
+    // `use-writes-lasting` : le pas `resolve_instruction` du `use` de nocturne-op55-n1 (option 2, royce liée)
+    // ÉCRIT l'effet à durée — royce nommée, `amount` nul, au nœud `use` — et le montre sous `used`.
+    let vector = vector();
+    let payload: Value = serde_json::from_str(vector["use-writes-lasting"]["state"].as_str().unwrap()).unwrap();
+    let after: Value = serde_json::from_str(&text(advance(&payload))).unwrap();
+    let lasting = after["state"]["payload"]["effects"]["lasting"].as_array().unwrap();
+    assert_eq!(lasting.len(), 1);
+    assert_eq!(lasting[0]["cards"], json!(["s0-l2"]));
+    assert_eq!(lasting[0]["amount"], Value::Null);
+    assert_eq!(lasting[0]["at"], json!("effects.0.options.2.effects.0"));
+    assert_eq!(
+        after["step"]["revealed"]["used"],
+        json!({"cards": ["s0-l2"], "keyword": "go_solo"})
+    );
+
+    // `use-chained-go-solo` : l'état d'entrée est la SORTIE du cas précédent rendue par le PHP (le script la fait
+    // avancer jusqu'à la demande `main_phase`, la résolution du Program se terminant d'abord) — le même effet à
+    // durée y est, et le go_solo de royce y est payé 4 (6 − 2), payable exactement 4 : sans l'effet écrit par le
+    // cas précédent, le coût 6 dépasserait le payable et la réponse serait refusée.
+    let case = &vector["use-chained-go-solo"];
+    let payload: Value = serde_json::from_str(case["state"].as_str().unwrap()).unwrap();
+    let lasting = payload["effects"]["lasting"].as_array().unwrap();
+    assert_eq!(lasting.len(), 1);
+    assert_eq!(lasting[0]["cards"], json!(["s0-l2"]));
+    assert_eq!(lasting[0]["at"], json!("effects.0.options.2.effects.0"));
+    let Outcome::Answered(text) = answer(&payload, 0, "go_solo:s0-l2") else {
+        panic!("le go_solo de la chaîne n'est pas servi")
+    };
+    let result: Value = serde_json::from_str(text.as_str()).unwrap();
+    assert_eq!(result["paid"].as_array().unwrap().len(), 4);
 }
 
 #[test]
