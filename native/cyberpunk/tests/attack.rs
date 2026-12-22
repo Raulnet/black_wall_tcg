@@ -49,6 +49,15 @@ fn result(outcome: Outcome) -> Value {
     serde_json::from_str(&text(outcome)).unwrap()
 }
 
+/// Ce qu'une réponse servie a rendu en attente et marqué — (`effects.pending`, `effects.oncePerTurn`).
+fn heard(played: &Value) -> (usize, usize) {
+    let effects = &played["state"]["payload"]["effects"];
+    (
+        effects["pending"].as_array().unwrap().len(),
+        effects["oncePerTurn"].as_array().unwrap().len(),
+    )
+}
+
 /// L'état `main` du vecteur : le tour 3 du siège 0 ; au terrain du siège 0, Animals Wrecker `s0-m90` prête (qui porte
 /// Mantis Blades `s0-m93`), Emergency Atlus `s0-m91` avec Lag, Psycho Squad `s0-m92` dépensée, Riding Nomad `s0-m94`
 /// avec Lag ; au terrain du siège 1, Rockn Rockerboy `s1-m90` dépensée, Psycho Squad `s1-m91` prête ; un Gig au siège 1.
@@ -193,34 +202,39 @@ fn un_effet_next_time_borne_reste_a_la_declaration() {
 fn ce_que_l_attaque_fait_entendre_est_servi() {
     // Servi depuis la fiche 3.29, comparé à l'octet par le vecteur des événements entendus
     // (`tests/events_vector.rs`) : le {ATTACK} de l'attaquant (Pepe Najarro, cas `attack-pepe`), celui d'un Gear
-    // qui lui est équipé (Kiroshi Optics, `attack-kiroshi`), « When a friendly ARASAKA Unit attacks » (Yorinobu
-    // Arasaka: Embracing Destruction, `attack-yorinobu-friendly` et `attack-yorinobu-rival`), « When this Unit is
-    // spent » (Rita Wheeler, `attack-rita`) et « When this Unit or Legend is spent » d'un Gear equipped à
-    // l'attaquant (Zetatech Faceplate, `attack-gear-heard-spent`).
+    // qui lui est équipé (Kiroshi Optics, `attack-kiroshi`, et `attack-kiroshi-other` quand une autre Unit
+    // attaque), « When a friendly ARASAKA Unit attacks » (Yorinobu Arasaka: Embracing Destruction,
+    // `attack-yorinobu-friendly` et `attack-yorinobu-rival`), « When this Unit is spent » (Rita Wheeler,
+    // `attack-rita`) et « When this Unit or Legend is spent » d'un Gear equipped à l'attaquant (Zetatech
+    // Faceplate, `attack-gear-heard-spent`, et `attack-gear-other` pour une autre Unit). Ici la réponse SERVIE
+    // est assertée, ce qui pend et ce qui se marque compris : un refus (422) ou un 400 ne la satisfait pas.
     let mut state = main_state();
     state["seats"][0]["zones"]["field"][0]["card"] = json!("pepe-najarro-working-doubles");
-    assert!(!not_migrated(&answer(&state, 0, "attack:s0-m90,s1-gig")));
+    assert_eq!(heard(&result(answer(&state, 0, "attack:s0-m90,s1-gig"))), (1, 0));
     let mut state = main_state();
     state["seats"][0]["zones"]["field"][1]["card"] = json!("kiroshi-optics");
-    assert!(!not_migrated(&answer(&state, 0, "attack:s0-m90,s1-gig")));
-    // Psycho Squad `s0-m92`, sans Gear, attaquerait sans rien faire entendre : Kiroshi Optics ne l'atteint pas.
+    assert_eq!(heard(&result(answer(&state, 0, "attack:s0-m90,s1-gig"))), (1, 0));
+    // Psycho Squad `s0-m92` attaque, Kiroshi Optics étant equipped à `s0-m90` : le Gear n'entend pas cette attaque.
     state["seats"][0]["zones"]["field"][3]["state"] = json!("ready");
-    assert!(!not_migrated(&answer(&state, 0, "attack:s0-m92,s1-gig")));
+    assert_eq!(heard(&result(answer(&state, 0, "attack:s0-m92,s1-gig"))), (0, 0));
 
     // Yorinobu au siège Rival : l'attaquant n'est pas une Unit friendly la sienne, rien n'est entendu.
     let mut state = main_state();
-    state["seats"][1]["zones"]["field"][2]["card"] = json!("yorinobu-arasaka-embracing-destruction");
-    assert!(!not_migrated(&answer(&state, 0, "attack:s0-m90,s1-gig")));
+    state["seats"][1]["zones"]["field"].as_array_mut().unwrap().push(json!({
+        "id": "s1-m96", "card": "yorinobu-arasaka-embracing-destruction", "owner": 1,
+        "faceUp": true, "state": "ready", "lag": false, "equippedTo": Value::Null
+    }));
+    assert_eq!(heard(&result(answer(&state, 0, "attack:s0-m90,s1-gig"))), (0, 0));
 
     // Rita Wheeler qui attaque ; Zetatech Faceplate équipé à l'attaquant, pas à une autre Unit.
     let mut state = main_state();
     state["seats"][0]["zones"]["field"][0]["card"] = json!("rita-wheeler-no-stupid-questions");
-    assert!(!not_migrated(&answer(&state, 0, "attack:s0-m90,s1-gig")));
+    assert_eq!(heard(&result(answer(&state, 0, "attack:s0-m90,s1-gig"))), (1, 1));
     let mut state = main_state();
     state["seats"][0]["zones"]["field"][1]["card"] = json!("zetatech-faceplate");
-    assert!(!not_migrated(&answer(&state, 0, "attack:s0-m90,s1-gig")));
+    assert_eq!(heard(&result(answer(&state, 0, "attack:s0-m90,s1-gig"))), (1, 0));
     state["seats"][0]["zones"]["field"][3]["state"] = json!("ready");
-    assert!(!not_migrated(&answer(&state, 0, "attack:s0-m92,s1-gig")));
+    assert_eq!(heard(&result(answer(&state, 0, "attack:s0-m92,s1-gig"))), (0, 0));
 }
 
 #[test]

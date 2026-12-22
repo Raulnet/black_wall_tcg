@@ -11,7 +11,8 @@
 //!   déclenche, une fois.
 //! - **Un événement qu'une condition regarde en arrière ce tour** écrit la même marque pour chaque copie, et ne rend
 //!   rien en attente. La lecture syntaxique de ces conditions (`EventCondition::lookedBack()`) est portée ici avec
-//!   l'audition qui l'appelle ; leur ÉVALUATION est la fiche 3.19.
+//!   l'audition qui l'appelle ; leur évaluation est la fiche 3.19 ([`condition`](crate::effect::condition)), qui ne
+//!   fait que LIRE la marque écrite ici.
 //! - **Les déclencheurs que les effets ont créés** ([`Awaited`]) sont entendus avant les lignes des cartes, dans
 //!   l'ordre où ils ont été créés.
 //! - **Un moment du tour** (« At the start of your turn », « At the end of your turn ») : chaque ligne des pièces en
@@ -341,7 +342,7 @@ impl<'a> Hearing<'a> {
     /// `Hearing::lookedBack()` — `EventCondition::lookedBack()` : les conditions d'une ligne qui regardent ce tour en
     /// arrière (`test` `event`, durée `this_turn`), chacune comme le déclencheur « first time … each turn » qui
     /// l'attendrait, retenu quand [`EventMatch::unread`] le lit en entier. Lecture syntaxique portée avec
-    /// l'audition ; l'évaluation de la condition est la fiche 3.19.
+    /// l'audition ; l'évaluation de la condition est la fiche 3.19, qui lit la marque écrite ici.
     fn looked_back(&self, card: &str) -> Result<Vec<(&'a Line, LookedBack)>, NotPorted> {
         let mut found = Vec::new();
         let book = self.book;
@@ -353,7 +354,7 @@ impl<'a> Hearing<'a> {
                 continue;
             };
             let mut conditions: Vec<Option<&ConditionNode>> = vec![ability.condition.as_ref()];
-            conditions.extend(ability.effects.iter().map(node_condition));
+            conditions.extend(ability.effects.iter().map(crate::effect::asked::node_condition));
             for condition in conditions {
                 let Some(ConditionNode::Condition(condition)) = condition else {
                     continue;
@@ -431,14 +432,4 @@ fn worded_trigger(trigger: &Trigger) -> Option<Worded<'_>> {
         event,
         text: &text.text,
     })
-}
-
-/// La condition d'un nœud d'effet, telle que `EventCondition::lookedBack()` la lit (`$effect->fields['condition']`).
-fn node_condition(node: &crate::cards::ast::Node) -> Option<&ConditionNode> {
-    match node {
-        crate::cards::ast::Node::Instruction(instruction) => instruction.condition.as_ref(),
-        crate::cards::ast::Node::Choice(choice) => choice.condition.as_ref(),
-        crate::cards::ast::Node::Delayed(delayed) => delayed.condition.as_ref(),
-        crate::cards::ast::Node::Unparsed(_) => None,
-    }
 }

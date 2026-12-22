@@ -93,7 +93,8 @@ pub(crate) fn step(state: &GameState) -> Result<StepTaken, Unserved> {
         // `win_fight`/`lose_fight` sur l'état que `fight` a laissé (E8/2.18, 11.4.2.2.1, FAQ A164, A244).
         let Some(actor) = Seen::of(&compared, id)? else {
             return Err(NotPorted::new(format!(
-                "le combattant `{id}`, nulle part dans l'état (`Seen::of()` le nulle)"
+                "le combattant `{id}`, nulle part dans l'état (`Seen::of()` le nulle — le PHP bascule alors sur
+                la lecture sautée du palier B, non portée)"
             ))
             .into());
         };

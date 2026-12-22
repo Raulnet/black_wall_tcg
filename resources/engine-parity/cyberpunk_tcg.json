@@ -10,8 +10,8 @@
     "requests": {
         "advance": {
             "occurrences": 25636,
-            "compared": 16944,
-            "notMigrated": 8692,
+            "compared": 19364,
+            "notMigrated": 6272,
             "gaps": 0
         },
         "legal-actions": {
@@ -22,8 +22,8 @@
         },
         "answer": {
             "occurrences": 12320,
-            "compared": 8025,
-            "notMigrated": 4295,
+            "compared": 8814,
+            "notMigrated": 3506,
             "gaps": 0
         },
         "play": {
@@ -34,9 +34,9 @@
         }
     },
     "states": {
-        "migrated": 31,
-        "partial": 18,
-        "not_migrated": 56
+        "migrated": 40,
+        "partial": 12,
+        "not_migrated": 53
     },
     "lines": {
         "setup_step": [
@@ -92,10 +92,10 @@
             },
             {
                 "line": "start_of_turn_effects",
-                "state": "not_migrated",
+                "state": "migrated",
                 "occurrences": 1125,
-                "compared": 0,
-                "notMigrated": 1125,
+                "compared": 1125,
+                "notMigrated": 0,
                 "gaps": 0
             },
             {
@@ -134,8 +134,8 @@
                 "line": "fight",
                 "state": "partial",
                 "occurrences": 43,
-                "compared": 20,
-                "notMigrated": 23,
+                "compared": 24,
+                "notMigrated": 19,
                 "gaps": 0
             },
             {
@@ -150,24 +150,24 @@
                 "line": "steal",
                 "state": "partial",
                 "occurrences": 1364,
-                "compared": 957,
-                "notMigrated": 407,
+                "compared": 1084,
+                "notMigrated": 280,
                 "gaps": 0
             },
             {
                 "line": "end_of_turn_triggers",
-                "state": "not_migrated",
+                "state": "migrated",
                 "occurrences": 54,
-                "compared": 0,
-                "notMigrated": 54,
+                "compared": 54,
+                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "end_of_turn_effects",
-                "state": "not_migrated",
+                "state": "migrated",
                 "occurrences": 1110,
-                "compared": 0,
-                "notMigrated": 1110,
+                "compared": 1110,
+                "notMigrated": 0,
                 "gaps": 0
             },
             {
@@ -684,10 +684,10 @@
             },
             {
                 "line": "roll_gig",
-                "state": "partial",
+                "state": "migrated",
                 "occurrences": 984,
-                "compared": 916,
-                "notMigrated": 68,
+                "compared": 984,
+                "notMigrated": 0,
                 "gaps": 0
             },
             {
@@ -700,26 +700,26 @@
             },
             {
                 "line": "call_legend",
-                "state": "partial",
+                "state": "migrated",
                 "occurrences": 495,
-                "compared": 349,
-                "notMigrated": 146,
+                "compared": 495,
+                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "play_unit",
-                "state": "partial",
+                "state": "migrated",
                 "occurrences": 695,
-                "compared": 405,
-                "notMigrated": 290,
+                "compared": 695,
+                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "play_gear",
-                "state": "partial",
+                "state": "migrated",
                 "occurrences": 178,
-                "compared": 137,
-                "notMigrated": 41,
+                "compared": 178,
+                "notMigrated": 0,
                 "gaps": 0
             },
             {
@@ -732,18 +732,18 @@
             },
             {
                 "line": "play_legend",
-                "state": "partial",
+                "state": "migrated",
                 "occurrences": 120,
-                "compared": 81,
-                "notMigrated": 39,
+                "compared": 120,
+                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "attack",
                 "state": "partial",
                 "occurrences": 1400,
-                "compared": 1091,
-                "notMigrated": 309,
+                "compared": 1294,
+                "notMigrated": 106,
                 "gaps": 0
             },
             {
@@ -788,10 +788,10 @@
             },
             {
                 "line": "block",
-                "state": "partial",
+                "state": "migrated",
                 "occurrences": 3,
-                "compared": 1,
-                "notMigrated": 2,
+                "compared": 3,
+                "notMigrated": 0,
                 "gaps": 0
             },
             {

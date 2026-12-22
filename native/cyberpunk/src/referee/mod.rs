@@ -9,9 +9,9 @@
 //!
 //! | Méthode | Servi | « Non porté » |
 //! |---|---|---|
-//! | `advance` | les cinq pas de la mise en place, jusqu'à `begin_first_turn` ; la Start Phase sans ses effets, `lose_lag`, `reset_turn_actions`, `begin_overtime`, `begin_turn` et `open_react_step` (fiche 3.12, [ce qui est servi](crate::turn)), le pas `fight` (fiche 3.14), `open_steal_step` et `steal` (fiche 3.15) | les autres pas du tour, nommés par [`turn::next`] |
+//! | `advance` | les cinq pas de la mise en place, jusqu'à `begin_first_turn` ; la Start Phase entière (ses effets depuis la fiche 3.29), `lose_lag`, `reset_turn_actions`, `begin_overtime`, `begin_turn` et `open_react_step` (fiche 3.12, [ce qui est servi](crate::turn)), le pas `fight` (fiche 3.14), `open_steal_step` et `steal` (fiche 3.15), `end_of_turn_triggers` et `end_of_turn_effects` (fiche 3.29) | les autres pas du tour, nommés par [`turn::next`] |
 //! | `offer` | `first_or_second`, `mulligan` ; `roll_in` (3.4) ; `react` (3.13) ; `steal` (3.15) | une autre demande |
-//! | `answer` | une réponse à `first_or_second` ou à `mulligan`, acceptée ou refusée ; à `roll_in` (3.4), refusée, ou acceptée quand aucune carte n'entend le jet ; `pass_turn` à `main_phase` (fiche 3.5, [ses refus](crate::turn)) ; `sell_for_turn`, acceptée ou refusée (fiche 3.6) ; `play_unit` (fiche 3.7) ; `play_gear` (fiche 3.8) ; `call_legend` (fiche 3.10) ; `play_legend` et `go_solo` (fiche 3.11) ; `attack` (fiche 3.12) ; `react_call_legend`, `end_react_step`, `block` et `react_play_program` à `react` (fiche 3.13) ; `steal_gig` à `steal` (fiche 3.15) | une autre demande, une autre réponse à `main_phase`, `react` ou `steal`, ou aucune demande ; un jet entendu, un `{Play}`, un `{Call}`, un `play` entendu ou une Legend dépensée entendue (3.29) ; un coût changé, une ligne héritée non exécutée, un appel qui pourrait être gratuit (3.25) ; `react_activate` (3.28) ; au vol, un lecteur persistant ou un nombre réduit (3.25), une restriction (3.27), un remplacement nouveau ou en attente (3.26), un déclencheur ou une marque (3.29) |
+//! | `answer` | une réponse à `first_or_second` ou à `mulligan`, acceptée ou refusée ; à `roll_in` (3.4), refusée, ou acceptée quand aucune carte n'entend le jet ; `pass_turn` à `main_phase` (fiche 3.5, [ses refus](crate::turn)) ; `sell_for_turn`, acceptée ou refusée (fiche 3.6) ; `play_unit` (fiche 3.7) ; `play_gear` (fiche 3.8) ; `call_legend` (fiche 3.10) ; `play_legend` et `go_solo` (fiche 3.11) ; `attack` (fiche 3.12) ; `react_call_legend`, `end_react_step`, `block` et `react_play_program` à `react` (fiche 3.13) ; `steal_gig` à `steal` (fiche 3.15) ; un jet entendu, un `{Play}`, un `{Call}`, un `play` entendu ou une Legend dépensée entendue (fiche 3.29) | une autre demande, une autre réponse à `main_phase`, `react` ou `steal`, ou aucune demande ; un coût changé, une ligne héritée non exécutée, un appel qui pourrait être gratuit (3.25) ; `react_activate` (3.28) ; au vol, un lecteur persistant ou un nombre réduit (3.25), une restriction (3.27), un remplacement nouveau ou en attente (3.26) |
 //!
 //! Le hasard est composé UNE fois, avec l'arbitre (`Referee::for()` → `ChanceSource::for()`), depuis la graine de
 //! l'état ou la déclaration d'une partie déclarée.
@@ -377,7 +377,8 @@ fn kept(state: GameState) -> GameState {
 /// qui n'y est pas légal est refusé : un journal qui ne se rejoue pas n'est pas une partie), sa conséquence, puis de
 /// nouveau le repos. Ce qui n'est pas porté sur ce chemin refuse aussi, en le nommant : depuis la fiche 3.2, les faits
 /// de la mise en place s'appliquent jusqu'au repos suivant (`go_first` jusqu'à la demande `mulligan`) ; le dernier
-/// `keep_hand` traverse `begin_first_turn` et `check_seven_gigs`, puis bute sur `start_of_turn_effects` (fiche 3.29).
+/// `keep_hand` traverse `begin_first_turn` puis la Start Phase entière — `check_seven_gigs`, `start_of_turn_effects`
+/// (fiche 3.29), `ready`, `draw` — et se repose sur la demande `main_phase` qu'`open_main_phase` offre.
 impl FactApplier for Referee {
     fn apply(&self, state: &GameState, fact: &Fact) -> Result<GameState, FactNotApplied> {
         let not_applied = |why: String| FactNotApplied {

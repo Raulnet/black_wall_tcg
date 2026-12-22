@@ -229,7 +229,7 @@ fn le_tour_du_rival_commence() {
 }
 
 #[test]
-fn ce_qui_n_est_pas_porte_repond_non_migre() {
+fn pas_servis_et_non_portes_du_tour() {
     // La fin du tour avant `lose_lag` est servie depuis la fiche 3.29 : rien dû, les deux états vont droit à
     // `end_of_turn_effects` et n'y changent que `phaseStep` (épinglé à l'octet par le vecteur des événements
     // entendus, cas `end-first-turn-nothing-due` et `end-first-turn-triggers-passed`) ; `lose_lag` et

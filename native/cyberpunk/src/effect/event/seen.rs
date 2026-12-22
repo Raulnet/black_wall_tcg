@@ -76,11 +76,19 @@ pub fn controller_of(state: &GameState, id: &str) -> Option<i64> {
 /// - `ourselves` : une instruction `have` à `power` dont l'acteur est `this` — elle ne modifie que CETTE copie
 ///   (`PersistentPower::covers()` exige l'identité), lue quand la copie est face visible en jeu (meredith-stout,
 ///   royce) ;
+/// - `ourselves_inherited` : la même instruction sur une ligne HÉRITÉE d'un Gear (`bearer.by: equipped_card`) —
+///   elle modifierait la power du porteur, lue quand le Gear est equipped face visible (aucune carte
+///   aujourd'hui) ;
 /// - `class_attacking` / `class_fighting` / `class_always` : une instruction `have` à `power` dont l'acteur est une
 ///   CLASSE — elle peut modifier n'importe quelle pièce couverte, tant que la pièce attaque (`while_attacking` :
 ///   saburo, saul-bright), combat (`while_fighting`) ou toujours (aucune `while`, ou une forme autre).
 pub struct PowerReaders {
     pub ourselves: BTreeSet<String>,
+    /// Les Gears dont une ligne HÉRITÉE (`bearer.by: equipped_card`) est un « have power » dont l'acteur est
+    /// `this` : elle modifierait la power du PORTEUR, que la garde `ourselves` — clef sur le slug de la pièce
+    /// lue — manquerait. Aucune carte aujourd'hui : le recensement épingle l'ensemble vide et casse le jour
+    /// où une carte imprime une telle ligne.
+    pub ourselves_inherited: BTreeSet<String>,
     pub class_attacking: BTreeSet<String>,
     pub class_fighting: BTreeSet<String>,
     pub class_always: BTreeSet<String>,
@@ -91,6 +99,7 @@ pub static POWER_READERS: LazyLock<PowerReaders> = LazyLock::new(|| power_reader
 fn power_readers(json: &str) -> PowerReaders {
     let mut found = PowerReaders {
         ourselves: BTreeSet::new(),
+        ourselves_inherited: BTreeSet::new(),
         class_attacking: BTreeSet::new(),
         class_fighting: BTreeSet::new(),
         class_always: BTreeSet::new(),
@@ -104,12 +113,17 @@ fn power_readers(json: &str) -> PowerReaders {
             if line["genre"] != "persistent" {
                 continue;
             }
+            let inherited = line["bearer"]["by"].as_str() == Some("equipped_card");
             for effect in line["ability"]["effects"].as_array().into_iter().flatten() {
                 if effect["verb"] != "have" || effect.get("power").is_none() {
                     continue;
                 }
                 if effect["actor"]["ref"] == "this" {
-                    found.ourselves.insert(slug.to_owned());
+                    if inherited {
+                        found.ourselves_inherited.insert(slug.to_owned());
+                    } else {
+                        found.ourselves.insert(slug.to_owned());
+                    }
                     continue;
                 }
                 match effect["while"].as_str() {
@@ -144,10 +158,42 @@ fn face_up_in_play<'a>(state: &'a GameState, cards: &BTreeSet<String>) -> Option
 /// `Card\CurrentPower::of()` sur le chemin servi : la Power de la pièce `id` telle que le PHP la lit, ou « non porté »
 /// (fiche 3.25) quand un lecteur persistant pourrait la changer. `face_up` est celle de la copie lue, `card` son slug.
 pub fn current_power(state: &GameState, id: &str, card: &str, face_up: bool) -> Result<i64, NotPorted> {
+    // `Attack::fought()` : l'attaque en cours d'abord, sinon le combat retenu sur la marque de défaite de la
+    // pièce (1.15, ADR 0880 : un perdant en attente garde son combat) — que `power::of` ne lit pas et qu'un
+    // modificateur `while_attacking` / `while_fighting` ou une ligne « while fighting » lirait (fiche 3.26) ;
+    // la même garde que `condition.rs::power_readers` (review 3.19, remarque 1).
+    if state.attack.is_none()
+        && state
+            .effects
+            .replaced
+            .iter()
+            .any(|mark| mark.fight.is_some() && mark.cards.iter().any(|one| one == id))
+    {
+        return Err(NotPorted::new(format!(
+            "le combat retenu sur la marque de défaite de `{id}` (`Attack::fought()`, fiche 3.26)"
+        )));
+    }
     let readers = &*POWER_READERS;
     if face_up && readers.ourselves.contains(card) {
         return Err(NotPorted::new(format!(
             "la power de `{id}` (`{card}`), modifiée par sa propre ligne persistante (`PersistentPower`, fiche 3.25)"
+        )));
+    }
+    // Un Gear equipped dont la ligne héritée est un « have power » `this` modifierait la power du porteur :
+    // la garde `ourselves`, clef sur le slug lu, la manquerait.
+    if face_up
+        && state
+            .seats
+            .iter()
+            .flat_map(|seat| seat.zones.field.iter().chain(&seat.zones.legends))
+            .any(|one| {
+                one.face_up
+                    && one.equipped_to.as_deref() == Some(id)
+                    && readers.ourselves_inherited.contains(&one.card)
+            })
+    {
+        return Err(NotPorted::new(format!(
+            "la power de `{id}`, qu'une ligne héritée d'un Gear equipped (`PersistentPower`, fiche 3.25) pourrait changer"
         )));
     }
     if let Some(reader) = face_up_in_play(state, &readers.class_always) {
@@ -248,6 +294,7 @@ mod tests {
             readers.ourselves.iter().map(String::as_str).collect::<Vec<_>>(),
             ["meredith-stout-stone-cold-corpo", "royce-psycho-on-the-edge"]
         );
+        assert!(readers.ourselves_inherited.is_empty());
         assert_eq!(
             readers.class_attacking.iter().map(String::as_str).collect::<Vec<_>>(),
             ["saburo-arasaka-stubborn-patriarch", "saul-bright-stormrider"]
@@ -259,15 +306,21 @@ mod tests {
     #[test]
     fn le_recensement_refuse_une_forme_inconnue_plutot_que_de_l_ignorer() {
         // Une instruction `have` à `power` d'une ligne non persistante n'est pas un lecteur persistant ; une forme
-        // `while` inconnue atterrit dans `class_always`, jamais dans le silence.
+        // `while` inconnue atterrit dans `class_always`, jamais dans le silence ; une ligne héritée « have power »
+        // `this` atterrit dans `ourselves_inherited`, que la garde du porteur lirait.
         let json = r#"{"cards": [{"printed": {"slug": "synthetique"}, "ast": {"lines": [
             {"genre": "triggered", "ability": {"effects": [{"verb": "have", "power": {"value": 1}, "actor": {"ref": "this"}}]}},
             {"genre": "persistent", "ability": {"effects": [{"verb": "have", "power": {"value": 1}, "actor": {"ref": "this"}}]}},
+            {"genre": "persistent", "bearer": {"by": "equipped_card"}, "ability": {"effects": [{"verb": "have", "power": {"value": 1}, "actor": {"ref": "this"}}]}},
             {"genre": "persistent", "ability": {"effects": [{"verb": "have", "power": {"value": 1}, "actor": {"types": ["unit"]}, "while": "while_fighting"}]}}
         ]}}]}"#;
         let found = power_readers(json);
         assert_eq!(
             found.ourselves.iter().map(String::as_str).collect::<Vec<_>>(),
+            ["synthetique"]
+        );
+        assert_eq!(
+            found.ourselves_inherited.iter().map(String::as_str).collect::<Vec<_>>(),
             ["synthetique"]
         );
         assert_eq!(

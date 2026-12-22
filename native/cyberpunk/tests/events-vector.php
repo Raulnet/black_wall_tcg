@@ -22,13 +22,17 @@
  * (Rival), le Gear equipped à l'attaquant qui entend sa dépense (zetatech-faceplate), le {Play} de MaxTac AV, le
  * {Play} d'une Unit bleue entendu par Jackie Welles de la main (marque seule), du terrain (marque et pendant) et
  * face cachée au Legends area du siège qui joue (marque seule), un Gear bleu équipé entendu par elle, la Legend
- * dépensée entendue par un Gear equipped (zetatech-faceplate), le jet entendu par Kerry Eurodyne (`roll_in` puis
- * `roll`) et le jet du Rival qu'elle n'entend pas, l'usage de {Blocker} entendu par
+ * dépensée pour payer entendue par un Gear equipped (zetatech-faceplate), une Unit jouée (`play-unit-heard-spent`)
+ * comme un Gear (`play-gear-heard-spent`), le jet entendu par Kerry Eurodyne (`roll_in` puis `roll`) et le jet du
+ * Rival qu'elle n'entend pas, l'usage de {Blocker} entendu par
  * goro-takemura-vengeful-bodyguard (même siège, sa ligne se pend) et non entendu (Rival). Un refus y est épinglé
  * pour la forme.
  *
  * Le cas `attack-pepe-saburo` épingle ce que le PHP sert et que le Rust rend « non porté » en nommant la fiche 3.25 :
  * saburo-arasaka en jeu, la Power de la source de l'effet pendant que pepe-najarro fait pendant la lirait modifiée.
+ * Le cas `play-gear-inherited-skipped` épingle le canal `skipped` non vide : le PHP sert le jeu de Zhuo: Maine's
+ * Answer (seul Gear à ligne héritée non exécutée) et nomme la ligne sautée (`genre: equip`, 11.9.4) ; le Rust rend
+ * « non porté » en nommant la fiche 3.25 (la garde de la 3.8 sur ce seul jeu).
  * Aucun fichier de `Game/` n'est modifié.
  */
 
@@ -187,6 +191,137 @@ $triggersPassed = $firstEnd;
 $triggersPassed['phaseStep'] = 'end_of_turn_triggers';
 $advance('end-first-turn-triggers-passed', $triggersPassed);
 
+// — Les déclencheurs créés entendus (Awaited::heard) —
+
+$fightMain = $base('fight-vector', 'main');
+$bound = static fn (string $at, array $cards): array => [
+    'at' => $at, 'cards' => $cards, 'dice' => [], 'seats' => [], 'amount' => null, 'option' => null,
+];
+$delayedSource = static fn (string $id, string $slug, int $owner, int $seat): array => [
+    'id' => $id, 'card' => $slug, 'owner' => $owner, 'seat' => $seat, 'zone' => 'trash',
+    'faceUp' => true, 'power' => null,
+];
+
+// Un déclencheur créé dont l'acteur attendu est LIÉ rencontre l'événement `fight` qu'il attend (reboot-optics,
+// « The next time a rival Unit fights this turn ») : il pend (Awaited::met), lie la cible au nœud et quitte
+// effects.delayed — il ne tire qu'une fois.
+$awaitedMet = $fightMain;
+$awaitedMet['effects']['delayed'] = [[
+    'source' => $delayedSource('s1-m95', 'reboot-optics', 1, 1),
+    'controller' => 1, 'line' => 0, 'at' => 'effects.0', 'timing' => 'next_time_this_turn', 'turn' => 3,
+    'bound' => [$bound('effects.0.trigger.event.actor', ['s0-m90'])],
+]];
+$advance('fight-awaited-met', $awaitedMet);
+
+// La marge « wins a fight by 3+ power » (appetite-for-destruction) ATTEINTE : 12 contre 6, l'écart 6 >= 3 — le
+// déclencheur créé pend et part.
+$marginMet = $fightMain;
+$marginMet['seats'][1]['zones']['field'] = [
+    ['id' => 's1-m90', 'card' => 'psycho-squad', 'owner' => 1, 'faceUp' => true, 'state' => 'spent',
+        'lag' => false, 'equippedTo' => null],
+];
+$marginMet['effects']['delayed'] = [[
+    'source' => $delayedSource('s0-m95', 'appetite-for-destruction', 0, 0),
+    'controller' => 0, 'line' => 0, 'at' => 'effects.0', 'timing' => 'next_time_this_turn', 'turn' => 3,
+    'bound' => [$bound('effects.0.trigger.event.actor', ['s0-m90'])],
+]];
+$advance('fight-awaited-margin-met', $marginMet);
+
+// La même marge NON atteinte : 12 contre 10, l'écart 2 < 3 — rien ne pend, le déclencheur créé reste.
+$marginMissed = $fightMain;
+$marginMissed['effects']['delayed'] = [[
+    'source' => $delayedSource('s0-m95', 'appetite-for-destruction', 0, 0),
+    'controller' => 0, 'line' => 0, 'at' => 'effects.0', 'timing' => 'next_time_this_turn', 'turn' => 3,
+    'bound' => [$bound('effects.0.trigger.event.actor', ['s0-m90'])],
+]];
+$advance('fight-awaited-margin-missed', $marginMissed);
+
+// La marque « since: resolution » (cyberpsychosis, « that Unit steals or fights » depuis la résolution) :
+// l'événement `fight` fait par la pièce liée à effects.0.target écrit la marque que la condition lira au tir.
+$awaitedMark = $fightMain;
+$awaitedMark['effects']['delayed'] = [[
+    'source' => $delayedSource('s0-m97', 'cyberpsychosis', 0, 0),
+    'controller' => 0, 'line' => 0, 'at' => 'effects.1', 'timing' => 'end_of_this_turn', 'turn' => 3,
+    'bound' => [$bound('effects.0.target', ['s0-m90'])],
+]];
+$advance('fight-awaited-mark', $awaitedMark);
+
+// Un Gear à {DEFEATED} equipped à l'Unit vaincue (the-relic-experimental-biochip) : vaincu avec son porteur, il
+// pend avec la liaison `equippedTo` au déclencheur (E8/2.23.5, 11.6.3), contrôleur et power lus d'avant.
+$defeatedEquipped = $fightMain;
+$defeatedEquipped['seats'][1]['zones']['field'] = [
+    ['id' => 's1-m90', 'card' => 'psycho-squad', 'owner' => 1, 'faceUp' => true, 'state' => 'spent',
+        'lag' => false, 'equippedTo' => null],
+    ['id' => 's1-m93', 'card' => 'the-relic-experimental-biochip', 'owner' => 1, 'faceUp' => true, 'state' => null,
+        'lag' => false, 'equippedTo' => 's1-m90'],
+];
+$advance('fight-defeated-equipped', $defeatedEquipped);
+
+// Le quantifieur `another` s'exclut lui-même : rogue-amendiares-queen-of-the-afterlife VOLLE (seule copie en
+// jeu, acteur de l'événement `steal`) — « The first time another friendly Unit steals… » ne l'entend pas,
+// bien que le filtre de power soit tenu (valeur 3 < sa power 4) : rien ne s'écrit, rien ne pend.
+$rogueSelf = $base('steal-vector', 'rogue-filter-met');
+$rogueSelf['seats'][0]['zones']['field'] = [[
+    'id' => 's0-m90', 'card' => 'rogue-amendiares-queen-of-the-afterlife', 'owner' => 0, 'faceUp' => true,
+    'state' => 'spent', 'lag' => false, 'equippedTo' => null,
+]];
+$rogueSelf['seats'][1]['zones']['gig'][0]['value'] = 3;
+$advance('steal-rogue-self-served', $rogueSelf);
+
+// — Les échéances des déclencheurs créés (Delayed) et des effets à durée (Lasting::ended) —
+
+// « At the end of your turn » DÛ au sien (dying-night-v-s-pistol, contrôleur le siège actif) : le pas
+// `end_of_turn_triggers` le tire (`revealed.fired`).
+$yourTurnFired = $end;
+$yourTurnFired['effects']['delayed'] = [[
+    'source' => $delayedSource('s0-m95', 'dying-night-v-s-pistol', 0, 0),
+    'controller' => 0, 'line' => 1, 'at' => 'effects.1', 'timing' => 'end_of_your_turn', 'turn' => 3, 'bound' => [],
+]];
+$advance('end-your-turn-fired', $yourTurnFired);
+
+// « At the end of this turn » créé un AUTRE tour (turn 2, nous sommes au tour 3) : pas dû, le pas va droit à
+// `end_of_turn_effects` qui le lapse (`revealed.lapsed`).
+$thisTurnPassed = $end;
+$thisTurnPassed['effects']['delayed'] = [[
+    'source' => $delayedSource('s0-m95', 'reboot-optics', 0, 0),
+    'controller' => 0, 'line' => 0, 'at' => 'effects.0', 'timing' => 'end_of_this_turn', 'turn' => 2, 'bound' => [],
+]];
+$advance('end-this-turn-passed', $thisTurnPassed);
+
+// « At the end of your turn » du Rival qui EXPIRE : créé au tour 3 pour le siège 1, nous sommes au tour 5 —
+// son moment est passé deux tours, `end_of_turn_effects` le lapse.
+$yourTurnLapsed = $end;
+$yourTurnLapsed['turn'] = 5;
+$yourTurnLapsed['phaseStep'] = 'end_of_turn_triggers';
+$yourTurnLapsed['effects']['delayed'] = [[
+    'source' => $delayedSource('s1-m95', 'dying-night-v-s-pistol', 1, 1),
+    'controller' => 1, 'line' => 1, 'at' => 'effects.1', 'timing' => 'end_of_your_turn', 'turn' => 3, 'bound' => [],
+]];
+$advance('end-your-turn-lapsed', $yourTurnLapsed);
+
+// Une liste MÊLÉE d'effets à durée à `end_of_turn_effects` : `this_turn`, `turn_played`, `next_time_this_turn`
+// et un `next_turn` commencé avant finissent (`revealed.expired`, dans l'ordre) ; un `next_turn` commencé ce
+// tour et un « until your next turn » restent. La carte nommée (`s0-m90`) est au terrain : sans elle,
+// `Lasting::kept()` purgerait les effets qui la nomment après le pas.
+$lastingMelee = $end;
+$lastingMelee['phaseStep'] = 'end_of_turn_triggers';
+$lastingMelee['seats'][0]['zones']['field'] = [$card('s0-m90', 'animals-wrecker', 0, 'ready')];
+$lasting = static fn (string $id, string $slug, string $duration, int $turn, int $controller = 0): array => [
+    'source' => ['id' => $id, 'card' => $slug, 'owner' => 0, 'seat' => 0, 'zone' => 'trash',
+        'faceUp' => true, 'power' => null],
+    'controller' => $controller, 'line' => 0, 'at' => 'effects.0', 'cards' => ['s0-m90'], 'amount' => null,
+    'duration' => $duration, 'while' => null, 'turn' => $turn,
+];
+$lastingMelee['effects']['lasting'] = [
+    $lasting('s0-m91', 'synapse-burnout', 'this_turn', 3),
+    $lasting('s0-m92', 'synapse-burnout', 'turn_played', 3),
+    $lasting('s0-m93', 'emergency-atlus', 'next_time_this_turn', 3),
+    $lasting('s0-m94', 'emergency-atlus', 'next_turn', 2),
+    $lasting('s0-m95', 'emergency-atlus', 'next_turn', 3),
+    $lasting('s0-m96', 'el-sombrero-n-la-venganza-lenta', 'until_your_next_turn', 2),
+];
+$advance('end-lasting-melee', $lastingMelee);
+
 // — Les réponses : l'attaque et ce qu'elle entend —
 
 $attackMain = $base('attack-vector', 'main');
@@ -200,6 +335,12 @@ $answer('attack-refused', $pepe, 0, 'attack:s0-m99,s1-gig');
 $kiroshi = $attackMain;
 $kiroshi['seats'][0]['zones']['field'][1]['card'] = 'kiroshi-optics';
 $answer('attack-kiroshi', $kiroshi, 0, 'attack:s0-m90,s1-gig');
+
+// Le même Kiroshi Optics equipped à `s0-m90`, mais c'est Psycho Squad `s0-m92` qui attaque : le {ATTACK} d'un Gear
+// equipped n'entend que l'attaque de son porteur — rien n'est entendu, rien ne pend.
+$kiroshiOther = $kiroshi;
+$kiroshiOther['seats'][0]['zones']['field'][3]['state'] = 'ready';
+$answer('attack-kiroshi-other', $kiroshiOther, 0, 'attack:s0-m92,s1-gig');
 
 $rita = $attackMain;
 $rita['seats'][0]['zones']['field'][0]['card'] = 'rita-wheeler-no-stupid-questions';
@@ -218,6 +359,17 @@ $answer('attack-yorinobu-rival', $yorinobuRival, 0, 'attack:s0-m90,s1-gig');
 $saburo = $pepe;
 $saburo['seats'][1]['zones']['legends'][] = $card('s1-l9', 'saburo-arasaka-stubborn-patriarch', 1, 'ready');
 $answer('attack-pepe-saburo', $saburo, 0, 'attack:s0-m90,s1-gig', '3.25');
+
+// Une Legend au terrain est une Unit (4.2.1, 4.5) : saburo-arasaka ATTAQUANT est entendu par
+// yorinobu-arasaka-embracing-destruction (« The first time a friendly ARASAKA Unit attacks each turn », types
+// `unit`, tag ARASAKA) — la marque `first_time_each_turn` s'écrit et la ligne pend.
+$legendAttack = $base('attack-vector', 'main');
+$legendAttack['seats'][0]['zones']['field'][0] = [
+    'id' => 's0-m90', 'card' => 'saburo-arasaka-stubborn-patriarch', 'owner' => 0, 'faceUp' => true,
+    'state' => 'ready', 'lag' => false, 'equippedTo' => null,
+];
+$legendAttack['seats'][0]['zones']['field'][] = $card('s0-m96', 'yorinobu-arasaka-embracing-destruction', 0, 'ready');
+$answer('attack-legend-heard', $legendAttack, 0, 'attack:s0-m90,s1-gig');
 
 // — Les réponses : jouer une Unit et ce qu'on entend —
 
@@ -238,10 +390,11 @@ $jackieField['seats'][0]['zones']['hand'] = array_values(array_filter(
 $jackieField['seats'][0]['zones']['field'] = [$card('s0-m60', 'jackie-welles-pour-one-out-for-me', 0, 'ready')];
 $answer('play-jackie-field', $jackieField, 0, 'play_unit:s0-m01');
 
-// Un Gear equipped à une Legend qui paie entend qu'elle est dépensée (zetatech-faceplate, ligne héritée).
+// Un Gear equipped à une Legend qui paie entend qu'elle est dépensée (zetatech-faceplate, ligne héritée) —
+// une Unit jouée (play_unit), la Legend `s0-l3` dépensée pour payer entendue.
 $geared = $playMain;
 $geared['seats'][0]['zones']['legends'][] = $card('s0-m90', 'zetatech-faceplate', 0, null, true, false, 's0-l3');
-$answer('play-gear-heard-spent', $geared, 0, 'play_unit:s0-m04');
+$answer('play-unit-heard-spent', $geared, 0, 'play_unit:s0-m04');
 
 // — Les réponses : le jet et ce qu'on entend —
 
@@ -292,6 +445,12 @@ $gearAttacker = $attackMain;
 $gearAttacker['seats'][0]['zones']['field'][1]['card'] = 'zetatech-faceplate';
 $answer('attack-gear-heard-spent', $gearAttacker, 0, 'attack:s0-m90,s1-gig');
 
+// La même Zetatech Faceplate equipped à `s0-m90`, mais c'est Psycho Squad `s0-m92` qui attaque : « this Unit or
+// Legend is spent » ne désigne que le porteur — rien n'est entendu, rien ne pend.
+$gearOther = $gearAttacker;
+$gearOther['seats'][0]['zones']['field'][3]['state'] = 'ready';
+$answer('attack-gear-other', $gearOther, 0, 'attack:s0-m92,s1-gig');
+
 // Le {Play} de MaxTac AV, payable en entier avec trois Eddies de plus.
 $maxtac = $playMain;
 foreach (['s0-m90', 's0-m91', 's0-m92'] as $index => $id) {
@@ -317,5 +476,29 @@ $gearJackie['seats'][1]['zones']['legends'][0]['faceUp'] = true;
 $gearJackie['seats'][1]['zones']['eddies'] = [$card('s1-m90', 'corpo-security', 1, 'ready', false)];
 $gearJackie['seats'][1]['zones']['hand'][0]['card'] = 'tetratronic-rippler';
 $answer('play-gear-jackie', $gearJackie, 1, 'play_gear:s1-m01,s1-l1');
+
+// Le même état avec un Gear ROUGE en main (Mantis Blades, `s1-m02`) : Jackie n'entend que les Units et Gears
+// BLEUS — rien ne s'écrit, rien ne pend.
+$gearJackieRed = $gearJackie;
+$gearJackieRed['seats'][1]['zones']['hand'][1]['card'] = 'mantis-blades';
+$answer('play-gear-jackie-red', $gearJackieRed, 1, 'play_gear:s1-m02,s1-l1');
+
+// Le même Gear equipped à une Legend qui paie, mais un Gear joué (play_gear) : Deadman Transmitter (3 €$), la
+// Legend `s0-l3` dépensée pour payer entendue par la zetatech-faceplate qui lui est equipped.
+$gearSpent = $base('play-gear-vector', 'main');
+$gearSpent['seats'][0]['zones']['legends'][] = $card('s0-m80', 'zetatech-faceplate', 0, null, true, false, 's0-l3');
+$answer('play-gear-heard-spent', $gearSpent, 0, 'play_gear:s0-m92,s0-m90');
+
+// Le canal `skipped` non vide, rendu par le PHP : Zhuo: Maine's Answer, le seul Gear de l'export dont une ligne
+// héritée (`persistent`, `bearer.by: equipped_card`) n'est pas exécutée (unparsed). Le PHP sert le jeu, paie et
+// équipe, et nomme la ligne sautée — `skipped: [{card, printed, genre: equip, rule: 11.9.4}]` (`PlayACard::skipped()`,
+// `Persistents::inheritsUnexecuted()`). Le Rust rend « non porté » en nommant la fiche 3.25 (la garde de la 3.8
+// sur ce seul jeu) : le cas épingle ce que le PHP sert et que le Rust refuse, refus compris. Un Eddie prêt de
+// plus (`s0-m96`) rend les 4 €$ du Gear payables.
+$gearZhuo = $base('play-gear-vector', 'main');
+$gearZhuo['seats'][0]['zones']['hand'][0]['id'] = 's0-m95';
+$gearZhuo['seats'][0]['zones']['hand'][0]['card'] = 'zhuo-maine-s-answer';
+$gearZhuo['seats'][0]['zones']['eddies'][] = $card('s0-m96', 'corpo-security', 0, 'ready', false);
+$answer('play-gear-inherited-skipped', $gearZhuo, 0, 'play_gear:s0-m95,s0-m90', '3.25');
 
 echo json_encode($out, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), "\n";

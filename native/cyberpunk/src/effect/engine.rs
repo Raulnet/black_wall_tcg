@@ -3,7 +3,8 @@
 //! `resume_main_phase` une fois plus rien en attente dans une Main Phase sans attaque (la demande que le geste a
 //! fermée rouverte), ou `resume_react_step` dans une React Step (9.11).
 //!
-//! La rencontre d'un déclencheur (`pend()`, `heard()`, `moment()`) et l'activation sont les fiches 3.28 et 3.29.
+//! La rencontre d'un déclencheur (`pend()`, `heard()`, `moment()`) est servie depuis la fiche 3.29 ; l'activation
+//! reste la 3.28.
 
 use super::EffectStep;
 use crate::cards::CardBook;

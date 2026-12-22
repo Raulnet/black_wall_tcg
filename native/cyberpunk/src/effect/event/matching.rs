@@ -237,7 +237,7 @@ impl EventMatch {
         };
         let used = !use_alone || event.keyword == Some(Keyword::Blocker);
         if extra || !used {
-            return Some(format!("the event « {}»: a keyword or a duration", event.text));
+            return Some(format!("the event « {} »: a keyword or a duration", event.text));
         }
 
         Self::role_unread(event.actor.as_ref(), true).or_else(|| Self::role_unread(event.target.as_ref(), false))

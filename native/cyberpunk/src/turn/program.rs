@@ -133,7 +133,6 @@ mod tests {
 
     #[test]
     fn chaque_program_du_corpus_a_un_texte_que_la_fiche_3_18_resoudra() {
-        let state = state();
         let book = super::book().unwrap();
         let programs: Vec<&str> = book
             .cards()
@@ -145,6 +144,5 @@ mod tests {
         for slug in programs {
             assert!(pended(book, slug).unwrap() > 0, "{slug}");
         }
-        let _ = state;
     }
 }

@@ -4,7 +4,8 @@
 //!
 //! Le chemin servi reproduit l'état, `revealed` et la demande suivante à l'octet. Ce que les fiches ultérieures portent
 //! reste nommé : lecteurs persistants de power (3.25), remplacements nouveaux (3.26), formes de restrictions non lues
-//! (3.27), déclencheurs et marques d'événements (3.29). Un remplacement DÉJÀ décidé est en revanche appliqué : `false`
+//! (3.27) — les déclencheurs et marques d'événements sont servis depuis la fiche 3.29. Un remplacement DÉJÀ décidé est
+//! en revanche appliqué : `false`
 //! laisse le dé partir, `true` l'écrit dans `revealed.prevented` et le laisse à sa place.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -539,7 +540,8 @@ fn steal_heard(
     let Some(seen) = Seen::of(state, attacker)? else {
         // Le chemin « palier B » du PHP (`AttackReading::skipped()`) : corpus-mort, l'attaquant est au terrain.
         return Err(NotPorted::new(format!(
-            "l'attaquant `{attacker}`, absent de l'état après le vol (`Seen::of()` le nulle, fiche 3.29)"
+            "l'attaquant `{attacker}`, absent de l'état après le vol (`Seen::of()` le nulle — le PHP bascule
+            alors sur la lecture sautée du palier B, non portée)"
         )));
     };
     let event = Occurrence {

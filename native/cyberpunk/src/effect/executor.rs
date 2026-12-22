@@ -12,8 +12,8 @@
 //! | un « may … instead » demandé avant (`ahead()`) | sa condition lue (3.19) ; fausse, l'instruction se poursuit ; tenante, son offre reste non portée (3.20), comme la pièce qu'il nomme choisie d'abord |
 //! | des effets donnés (`GivenEffects`) | non porté : le verbe `give` (3.21 à 3.24) |
 //! | une instruction passée (`passed()`) | servie, ses conditions évaluées (3.19) ; une forme qui demande les cibles reste non portée (3.20), et la condition de la précédente pour un « otherwise » aussi (aucune carte du corpus ne la porte sous une forme servie — review 3.19) |
-//! | l'Unit qu'un « the next time » attend (`awaited()`) | non porté : les cibles (3.20) |
-//! | un choix, un déclencheur créé, un nœud non lu | non porté : 3.20, 3.25 et 3.29 |
+//! | l'Unit qu'un « the next time » attend (`awaited()`) | non porté : le `choose_targets` qui la choisit (3.20) |
+//! | un choix, un déclencheur créé, un nœud non lu | non porté : 3.20, 3.25 et 3.27 |
 //! | une instruction d'une ligne de remplacement | non porté : 3.26 |
 //! | un « may » sans réponse (`asked()` → `optional_effect`) | servi quand l'offre se lit sans les cibles (3.20) ; sinon non porté |
 //! | une cible, une option, un nombre à demander | non porté : 3.20 |
@@ -26,7 +26,7 @@ use crate::referee::NotPorted;
 use crate::referee::{ImposedStep, Revealed, RevealedProgram, StepTaken};
 use crate::state::{Binding, EffectInstance, GameState, Resolution};
 
-use super::{ability, asked, condition, paths, queue};
+use super::{ability, asked, condition, event, paths, queue};
 
 /// `Resolving::moved()` : l'état avec l'effet qui se résout avancé — `next` la place de la prochaine instruction,
 /// `$binding` ajouté à ce qu'il a fait.
@@ -148,10 +148,20 @@ pub fn next(state: GameState, book: &CardBook) -> Result<StepTaken, NotPorted> {
     }
 
     match node {
-        // E8/2.23.3 : l'Unit qu'un « the next time … » attend se choisit d'abord (FAQ A42, A237).
-        Node::Delayed(_) => Err(NotPorted::new(
-            "un déclencheur créé par un effet, ou l'Unit qu'il attend (fiches 3.20, 3.25 et 3.29)".to_owned(),
-        )),
+        // E8/2.23.3 : la pièce qu'un « the next time … this turn » attend se choisit d'abord (FAQ A42, A237) —
+        // le PHP ouvre `choose_targets` tant qu'elle n'est pas liée à `{at}.trigger.event.actor`.
+        Node::Delayed(_) => {
+            let place = format!("{at}.trigger.event.actor");
+            if event::awaited::awaited(node).is_some() && bound(&resolution, &place).is_none() {
+                return Err(NotPorted::new(
+                    "le choix de la pièce qu'un « the next time … this turn » attend (choose_targets, fiche 3.20)"
+                        .to_owned(),
+                ));
+            }
+            Err(NotPorted::new(
+                "un déclencheur créé par un effet (Designated::holder fiche 3.20, durée fiche 3.25, RestrictionHandler borné fiche 3.27)".to_owned(),
+            ))
+        }
         Node::Choice(_) => Err(NotPorted::new(
             "un choix d'effets et son option (fiche 3.20)".to_owned(),
         )),

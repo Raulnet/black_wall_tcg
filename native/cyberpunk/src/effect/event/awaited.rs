@@ -8,18 +8,20 @@
 //!   déclencheur s'en va (FAQ Q42 : il ne tire qu'une fois).
 //! - **« If that Unit steals or fights, defeat it at the end of this turn »** (`since: resolution`) : un événement
 //!   de ses verbes fait par la pièce que le déclencheur créé a liée écrit la marque que sa condition lira quand il
-//!   tire. La lecture syntaxique de cette condition (`EventCondition::since()`) est portée ici avec l'audition qui
-//!   l'appelle ; son ÉVALUATION est la fiche 3.19.
+//!   tire. La lecture syntaxique de cette condition (`EventCondition::since()`) comme son évaluation sont la fiche
+//!   3.19 ([`condition`](crate::effect::condition)) ; l'audition n'écrit que la marque qu'elle lira.
 
 use std::collections::HashSet;
 
 use crate::cards::CardBook;
-use crate::cards::ast::{ConditionNode, EventNode, Node, OnlyEvent, OnlyText, Ref, Resolution, Verb};
+use crate::cards::ast::{
+    Allegiance, ConditionNode, EventNode, Node, OnlyText, Quantifier, Resolution, Target, TargetType, Timing, Verb,
+};
 use crate::referee::NotPorted;
 use crate::state::{Binding, DelayedTiming, DelayedTrigger, EffectInstance, GameState, TurnMark};
 
 use super::hearing::{push_mark, turn_mark_key};
-use super::occurrence::{Occurrence, VERBS};
+use super::occurrence::Occurrence;
 
 /// `Effect\Event\Awaited`.
 pub struct Awaited<'a> {
@@ -173,8 +175,10 @@ impl<'a> Awaited<'a> {
     /// `Awaited::mark()` — la marque qu'un événement de les verbes « depuis la résolution » écrit pour la pièce que
     /// le déclencheur créé a liée.
     fn mark(&self, trigger: &DelayedTrigger, node: &Node, event: &Occurrence, turn: i64) -> Option<TurnMark> {
-        let condition = node_condition(node)?;
-        let (verbs, at) = since(condition)?;
+        let Some(ConditionNode::Condition(condition)) = crate::effect::asked::node_condition(node) else {
+            return None;
+        };
+        let (verbs, at) = crate::effect::condition::since(condition)?;
         let actor = event.actor.as_ref()?;
         if !verbs.contains(&event.verb) || !bound(trigger, &at).iter().any(|id| id == &actor.id) {
             return None;
@@ -200,61 +204,54 @@ fn bound(trigger: &DelayedTrigger, at: &str) -> Vec<String> {
         .unwrap_or_default()
 }
 
-/// La condition d'un nœud, telle que `Awaited::mark()` la lit (`$node->fields['condition']`).
-fn node_condition(node: &Node) -> Option<&ConditionNode> {
-    match node {
-        Node::Instruction(instruction) => instruction.condition.as_ref(),
-        Node::Choice(choice) => choice.condition.as_ref(),
-        Node::Delayed(delayed) => delayed.condition.as_ref(),
-        Node::Unparsed(_) => None,
+/// `Awaited::awaited()` — la pièce qu'un « the next time … this turn » attend, choisie quand l'effet se
+/// résout : le nœud acteur, `None` quand le nœud n'en attend aucune. Lecture syntaxique câblée dans
+/// l'[exécuteur](crate::effect::executor), qui ouvre le `choose_targets` du PHP (fiche 3.20) quand elle est
+/// rendue et que la pièce n'est pas encore liée à `{at}.trigger.event.actor` ; le nœud rendu est aussi ce que
+/// `Asked::role('trigger.event.actor')` lie à la réponse.
+pub fn awaited(node: &Node) -> Option<&Target> {
+    let Node::Delayed(delayed) = node else {
+        return None;
+    };
+    let OnlyText::Text(trigger) = &delayed.trigger;
+    if trigger.timing != Timing::NextTimeThisTurn {
+        return None;
     }
+    let Some(EventNode::Event(event)) = &trigger.event else {
+        return None;
+    };
+    chosen(event.actor.as_ref()?)
 }
 
-/// `EventCondition::since()` — les verbes attendus et la place qui désigne la pièce, pour une condition `event`
-/// `since: resolution` lue en entier ; `None` pour toute autre forme. Lecture syntaxique portée avec l'audition.
-fn since(condition: &ConditionNode) -> Option<(Vec<Verb>, String)> {
-    let ConditionNode::Condition(condition) = condition else {
-        return None;
-    };
-    if condition.test != crate::cards::ast::ConditionTest::Event || condition.since != Some(Resolution::Resolution) {
-        return None;
-    }
-    let Some(OnlyEvent::Event(event)) = &condition.event else {
-        return None;
-    };
-    if event.verbs.is_empty() || event.verbs.iter().any(|verb| !VERBS.contains(verb)) {
-        return None;
-    }
-    let actor = event.actor.as_ref()?;
-    if !matches!(actor.reference, Some(Ref::It) | Some(Ref::That)) {
-        return None;
-    }
-    let at = actor.antecedent.as_ref()?.at.clone();
-    if !is_effect_target(&at) {
-        return None;
-    }
-    // Les clefs que le PHP autorise : kind, verbs, actor, text.
-    if event.target.is_some()
-        || event.object.is_some()
-        || event.keyword.is_some()
-        || event.passive.is_some()
-        || event.would.is_some()
-        || event.margin.is_some()
-        || event.duration.is_some()
-    {
-        return None;
-    }
+/// `Awaited::chosen()` — le nœud acteur d'une pièce choisie à la résolution (`chosenAt: resolution`,
+/// quantifieur `a`, types `[unit]`, allégeance `friendly` ou `rival`, aucune autre clef que `text`), `None`
+/// pour toute autre forme. Le PHP rend le nœud sans `chosenAt` ; retirer la clef et lier la réponse sont la
+/// fiche 3.20.
+fn chosen(actor: &Target) -> Option<&Target> {
+    // Les clefs que le PHP autorise : quantifier, allegiance, types, chosenAt, text.
+    let others_absent = actor.reference.is_none()
+        && actor.other.is_none()
+        && actor.count.is_none()
+        && actor.players.is_none()
+        && actor.owner.is_none()
+        && actor.states.is_none()
+        && actor.tags.is_none()
+        && actor.colors.is_none()
+        && actor.dice.is_none()
+        && actor.keyword.is_none()
+        && actor.verb.is_none()
+        && actor.name.is_none()
+        && actor.filters.is_none()
+        && actor.zone.is_none()
+        && actor.position.is_none()
+        && actor.designates.is_none()
+        && actor.antecedent.is_none()
+        && actor.allegiance_by_rule.is_none();
+    let read = actor.chosen_at == Some(Resolution::Resolution)
+        && actor.quantifier == Some(Quantifier::A)
+        && actor.types.as_deref() == Some([TargetType::Unit].as_slice())
+        && matches!(actor.allegiance, Some(Allegiance::Friendly) | Some(Allegiance::Rival))
+        && others_absent;
 
-    Some((event.verbs.clone(), at))
-}
-
-/// `preg_match('/^effects\.\d+\.target$/', $at)` — une place `effects.N.target`.
-fn is_effect_target(at: &str) -> bool {
-    let Some(rest) = at.strip_prefix("effects.") else {
-        return false;
-    };
-    let Some((index, last)) = rest.split_once('.') else {
-        return false;
-    };
-    last == "target" && !index.is_empty() && index.bytes().all(|byte| byte.is_ascii_digit())
+    read.then_some(actor)
 }

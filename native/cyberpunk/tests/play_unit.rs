@@ -33,6 +33,23 @@ fn not_migrated(outcome: &Outcome) -> bool {
     matches!(outcome, Outcome::NotMigrated { .. })
 }
 
+/// La réponse servie, son corps relu — un refus (422) ou un 400 ne la satisfait pas.
+fn served(outcome: Outcome) -> Value {
+    let Outcome::Answered(text) = outcome else {
+        panic!("la réponse est servie : {outcome:?}")
+    };
+    serde_json::from_str(text.as_str()).unwrap()
+}
+
+/// Ce qu'une réponse servie a rendu en attente et marqué — (`effects.pending`, `effects.oncePerTurn`).
+fn heard(played: &Value) -> (usize, usize) {
+    let effects = &played["state"]["payload"]["effects"];
+    (
+        effects["pending"].as_array().unwrap().len(),
+        effects["oncePerTurn"].as_array().unwrap().len(),
+    )
+}
+
 /// L'état `main` du vecteur : le tour 3 du siège 0, deux Eddies prêtes et la Legend face cachée `s0-l3` prête.
 fn main_state() -> Value {
     serde_json::from_str(vector()["main"]["state"].as_str().unwrap()).unwrap()
@@ -79,7 +96,8 @@ fn les_refus_et_les_unites_jouees_sont_ceux_du_php() {
 #[test]
 fn le_play_d_une_unit_et_son_declencheur_sont_servis() {
     // MaxTac AV imprime `{Play}` : servi depuis la fiche 3.29, payable en entier ici avec trois Eddies de plus —
-    // comparé à l'octet par le vecteur des événements entendus (cas `play-maxtac-av`).
+    // comparé à l'octet par le vecteur des événements entendus (cas `play-maxtac-av`) ; ici la réponse servie est
+    // assertée, son {Play} pendant compris.
     let mut state = main_state();
     for (index, id) in ["s0-m90", "s0-m91", "s0-m92"].iter().enumerate() {
         let eddie = card(id, "corpo-security", 0, true);
@@ -88,7 +106,12 @@ fn le_play_d_une_unit_et_son_declencheur_sont_servis() {
             .unwrap()
             .insert(index, eddie);
     }
-    assert!(!not_migrated(&answer(&state, 0, "play_unit:s0-m09")));
+    let played = served(answer(&state, 0, "play_unit:s0-m09"));
+    assert_eq!(heard(&played), (1, 0));
+    assert_eq!(
+        played["paid"],
+        json!(["s0-m90", "s0-m91", "s0-m92", "s0-m02", "s0-m03"])
+    );
 }
 
 #[test]
@@ -110,7 +133,9 @@ fn un_evenement_qu_une_carte_entend_est_servi() {
     state["activeSeat"] = json!(1);
     state["request"] = json!({"seat": 1, "kind": "main_phase"});
     state["seats"][1]["zones"]["eddies"] = json!([card("s1-m90", "corpo-security", 1, true)]);
-    assert!(!not_migrated(&answer(&state, 1, "play_unit:s1-m01")));
+    let played = served(answer(&state, 1, "play_unit:s1-m01"));
+    assert_eq!(heard(&played), (0, 1));
+    assert_eq!(played["paid"], json!(["s1-m90", "s1-l1"]));
     let Outcome::Answered(text) = answer(&state, 1, "play_unit:s1-m04") else {
         panic!("Pepe Najarro est servi")
     };
@@ -118,12 +143,14 @@ fn un_evenement_qu_une_carte_entend_est_servi() {
     assert_eq!(played["paid"], json!(["s1-m90", "s1-l1", "s1-l2", "s1-l3"]));
 
     // Un Gear qui entend « this Unit or Legend is spent » porté par `s0-l3` : la Legend dépensée pour payer est
-    // entendue (cas `play-gear-heard-spent` du même vecteur) ; une Unit payée par les seules Eddies est servie.
+    // entendue (cas `play-unit-heard-spent` du même vecteur) ; une Unit payée par les seules Eddies est servie.
     let mut state = main_state();
     let mut gear = card("s0-m90", "zetatech-faceplate", 0, false);
     gear["faceUp"] = json!(true);
     gear["equippedTo"] = json!("s0-l3");
     state["seats"][0]["zones"]["legends"].as_array_mut().unwrap().push(gear);
-    assert!(!not_migrated(&answer(&state, 0, "play_unit:s0-m04")));
+    let played = served(answer(&state, 0, "play_unit:s0-m04"));
+    assert_eq!(heard(&played), (1, 0));
+    assert_eq!(played["paid"], json!(["s0-m02", "s0-m03", "s0-l3"]));
     assert!(matches!(answer(&state, 0, "play_unit:s0-m01"), Outcome::Answered(_)));
 }

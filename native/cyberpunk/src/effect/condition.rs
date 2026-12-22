@@ -1115,7 +1115,8 @@ fn within(condition: &Condition) -> Option<Vec<Verb>> {
 }
 
 /// `EventCondition::since()` — les verbes attendus et la place qui nomme la pièce, `None` pour une autre forme.
-fn since(condition: &Condition) -> Option<(Vec<Verb>, String)> {
+/// Lu aussi par `Effect\Event\Awaited` (fiche 3.29), qui écrit la marque que cette condition lira.
+pub(crate) fn since(condition: &Condition) -> Option<(Vec<Verb>, String)> {
     if condition.test != ConditionTest::Event || condition.since != Some(crate::cards::ast::Resolution::Resolution) {
         return None;
     }
@@ -1138,31 +1139,12 @@ fn since(condition: &Condition) -> Option<(Vec<Verb>, String)> {
     let rest = at.strip_prefix("effects.")?;
     let (index, suffix) = rest.split_once('.')?;
     let read = !verbs.is_empty()
-        && verbs.iter().all(|verb| occurrence_verbs().contains(verb))
+        && verbs.iter().all(|verb| crate::effect::event::VERBS.contains(verb))
         && matches!(actor.reference, Some(Ref::It) | Some(Ref::That))
         && suffix == "target"
         && !index.is_empty()
         && index.bytes().all(|byte| byte.is_ascii_digit());
     read.then_some((verbs, at.clone()))
-}
-
-/// `Occurrence::VERBS` — les événements que le moteur émet.
-fn occurrence_verbs() -> &'static [Verb] {
-    &[
-        Verb::Adjust,
-        Verb::Attack,
-        Verb::Defeat,
-        Verb::Fight,
-        Verb::LoseFight,
-        Verb::Play,
-        Verb::Roll,
-        Verb::RollIn,
-        Verb::Spend,
-        Verb::Steal,
-        Verb::Swap,
-        Verb::Use,
-        Verb::WinFight,
-    ]
 }
 
 /// `EventCondition::did()` — une instruction de ces verbes a eu lieu dans cet effet, une option d'un choix comprise.

@@ -51,6 +51,10 @@ struct Verdict {
     /// La cause d'une ligne sautée (`unparsed` aujourd'hui), absente des lignes exécutées.
     #[allow(dead_code)]
     cause: Option<String>,
+    /// Ce que la ligne sautée ne lit pas (`dimension:value`), émis par `LineVerdict::toArray()` dès que la
+    /// liste n'est pas vide — absente des lignes exécutées et, aujourd'hui, de tout le corpus suivi.
+    #[allow(dead_code)]
+    missing: Option<Vec<String>>,
 }
 
 /// Les états du vocabulaire fermé de `LineVerdict::STATES`.
