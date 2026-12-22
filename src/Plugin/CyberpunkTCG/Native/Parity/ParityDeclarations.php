@@ -28,6 +28,38 @@ namespace App\Plugin\CyberpunkTCG\Native\Parity;
  *   in and pass every turn, nobody attacking: overtime begins after two turns begun with both fixer areas empty (8.17,
  *   nobody with seven Gigs, 1.11.2), and the game goes on until seat 0, which draws first, finds its deck empty on
  *   turn 69. Its answers are written by {@see emptyDeck()}, a list of seventy being no clearer spelled out.
+ * - `a-reacted-attack` — `baseline` always ends the React Step at once (`end_react_step` had 1 400 occurrences, no
+ *   `react_call_legend`, `react_play_program` nor `react_activate`), so the three reactions had none (cyberpunk
+ *   E11/4.1). Seat 0 (YYR) sells a Mandibular Upgrade, plays a Secondhand Bombus and attacks the Gig area with it on
+ *   its second turn (power 0: it steals nothing, 11.12); seat 1 (gig control) holds Take Control ({Quick}, 2 $€$) and
+ *   a Peace Offering (no {Quick} line: never offered, the offer being compared to the byte), reacts by playing Take
+ *   Control on the attacker (a rival Unit, chosen), then calls Kerry Eurodyne as a reaction (1 $€$, paid by herself);
+ *   the React Step reopened after the call offers no `react_call_legend` (11.14.2, one call a turn). On its next turn
+ *   seat 1 rolls in a Gig: Kerry, face up, hears the roll and may reroll it — declined, a reroll being a draw of
+ *   chance no declaration gives (ADR 0692).
+ * - `a-reacted-activation` — the same attack, twice, against Relic Smasher (cyberpunk E11/4.1): the first React Step
+ *   finds River Ward face down and offers no `react_activate` (a face-down Legend has no active line); seat 1 calls
+ *   her on its turn (1 $€$, paid by Muamar Reyes, she stays ready), and the second React Step offers
+ *   `react_activate:s1-l2,l0` ({Quick} {Spend}, FAQ A219), taken: she is spent, and the Gear her line plays (a
+ *   Mandibular Upgrade in hand, offered) is not chosen — `choose_no_target`, the choice made of nothing (10.31.1) —,
+ *   the React Step reopened then offers no `react_activate` again (spent). No shuffle is drawn anywhere: a declared
+ *   game gives no chance but the rolls in (ADR 0692), which is why the attacker is a Secondhand Bombus, when the
+ *   {Attack} lines of other lists bottom-deck the rest in a random order.
+ * - `a-nocturne-chosen-twice` — no measured game nor fixture plays a Nocturne OP55 N1, so the `use` instruction of
+ *   its third option had no occurrence (cyberpunk E11/4.1). Seat 0 (Hanako Control) sells a Floor It then a Peace
+ *   Offering, plays a first Nocturne (3 $€$) on its second turn and chooses o2 — « A friendly Legend may use
+ *   {Go Solo} for -2 $:$ this turn » —, applied to Hanako Arasaka (s0-l2): the `use` instruction resolves, the
+ *   effect expiring at the end of the turn. On its third turn a second Nocturne chooses o0 (« Draw 2 ») : no `use`
+ *   resolves, the options being discriminated by the offer compared to the byte.
+ * - `an-order-of-replacements` — no measured game nor fixture meets two replacements of one action, so
+ *   `ask_replacement_order` had no occurrence (cyberpunk E11/4.1). Seat 0 (OLA RRG Jackie) plays a Maelstrom Zealots
+ *   and equips it with its two Deadman Transmitters; seat 1 (ola RRY) defeats it with a Bonnie and Clyde: two
+ *   mandatory replacements wait, the affected player chooses their order (10.28.1, FAQ A72 — two Deadman Transmitters
+ *   on one piece), `apply_replacement:r0` defeats the first instead and the Zealots survives. Read on execution, not
+ *   on the inventory: a Deadman Transmitter (mandatory) and Jackie Welles face up (optional, « may pay 1 $:$ ») do
+ *   NOT wait together — 10.28 meets the mandatory ones first, the optional ones only when there is none —, which the
+ *   second Bonnie and Clyde proves here: Jackie, called face up on seat 0's third turn, sees her replacement never
+ *   met while the remaining Deadman Transmitter covers the same defeat, and no order is asked (one replacement).
  */
 final class ParityDeclarations
 {
@@ -53,6 +85,110 @@ final class ParityDeclarations
                 'legends' => [[], ['s1-l2']],
                 'mulligans' => [['s0-m10', 's0-m03'], []],
                 'answers' => [['go_first', 'use_mulligan'], ['use_mulligan']],
+            ],
+        ],
+        'a-reacted-attack' => [
+            'decks' => ['YYR', 'gig control'],
+            'declaration' => [
+                'rolls' => [[18, 4]],
+                'decks' => [
+                    ['s0-m17', 's0-m01', 's0-m02', 's0-m03', 's0-m04', 's0-m05'],
+                    ['s1-m37', 's1-m31', 's1-m34', 's1-m28', 's1-m16', 's1-m19'],
+                ],
+                'answers' => [
+                    [
+                        'go_first', 'keep_hand', 'roll_gig:s0-d4', 'sell_for_turn:s0-m17', 'play_unit:s0-m01',
+                        'pass_turn', 'roll_gig:s0-d6', 'attack:s0-m01,s1-gig', 'pass_turn',
+                    ],
+                    [
+                        'keep_hand', 'roll_gig:s1-d4', 'sell_for_turn:s1-m16', 'pass_turn',
+                        'react_play_program:s1-m37', 'choose_targets:s0-m01', 'react_call_legend:s1-l2',
+                        'end_react_step', 'roll_gig:s1-d6', 'decline_effect', 'pass_turn',
+                    ],
+                ],
+                'gigs' => [[2, 3], [3, 4]],
+            ],
+        ],
+        'a-reacted-activation' => [
+            'decks' => ['YYR', 'Relic Smasher'],
+            'declaration' => [
+                'rolls' => [[18, 4]],
+                'decks' => [
+                    ['s0-m17', 's0-m01', 's0-m02', 's0-m03', 's0-m04', 's0-m05'],
+                    ['s1-m19', 's1-m01', 's1-m02', 's1-m03', 's1-m04', 's1-m05'],
+                ],
+                'answers' => [
+                    [
+                        'go_first', 'keep_hand', 'roll_gig:s0-d4', 'sell_for_turn:s0-m17', 'play_unit:s0-m01',
+                        'pass_turn', 'roll_gig:s0-d6', 'attack:s0-m01,s1-gig', 'pass_turn',
+                        'roll_gig:s0-d8', 'attack:s0-m01,s1-gig', 'pass_turn',
+                    ],
+                    [
+                        'keep_hand', 'roll_gig:s1-d4', 'pass_turn', 'end_react_step',
+                        'roll_gig:s1-d6', 'call_legend:s1-l2', 'pass_turn',
+                        'react_activate:s1-l2,l0', 'choose_no_target', 'end_react_step',
+                        'roll_gig:s1-d8', 'pass_turn',
+                    ],
+                ],
+                'gigs' => [[2, 3, 5], [3, 4, 5]],
+            ],
+        ],
+        'a-nocturne-chosen-twice' => [
+            'decks' => ['Hanako Control', 'gig control'],
+            'declaration' => [
+                'rolls' => [[18, 4]],
+                'decks' => [
+                    ['s0-m12', 's0-m14', 's0-m28', 's0-m29', 's0-m17', 's0-m01'],
+                    [],
+                ],
+                'answers' => [
+                    [
+                        'go_first', 'keep_hand', 'roll_gig:s0-d4', 'sell_for_turn:s0-m12', 'pass_turn',
+                        'roll_gig:s0-d6', 'sell_for_turn:s0-m14', 'play_program:s0-m28', 'choose_option:o2',
+                        'apply_effect', 'choose_targets:s0-l2', 'pass_turn',
+                        'roll_gig:s0-d8', 'sell_for_turn:s0-m17', 'play_program:s0-m29', 'choose_option:o0',
+                        'pass_turn',
+                    ],
+                    [
+                        'keep_hand', 'roll_gig:s1-d4', 'pass_turn', 'roll_gig:s1-d6', 'pass_turn',
+                        'roll_gig:s1-d8', 'pass_turn',
+                    ],
+                ],
+                'gigs' => [[2, 3, 5], [3, 4, 5]],
+            ],
+        ],
+        'an-order-of-replacements' => [
+            'decks' => ['OLA RRG Jackie', 'ola RRY'],
+            'declaration' => [
+                'rolls' => [[18, 4]],
+                'decks' => [
+                    [
+                        's0-m15', 's0-m16', 's0-m01', 's0-m17', 's0-m18', 's0-m19',
+                        's0-m02', 's0-m03', 's0-m04', 's0-m05',
+                    ],
+                    [
+                        's1-m32', 's1-m33', 's1-m01', 's1-m02', 's1-m03',
+                        's1-m04', 's1-m05', 's1-m06', 's1-m07', 's1-m08',
+                    ],
+                ],
+                'answers' => [
+                    [
+                        'go_first', 'keep_hand', 'roll_gig:s0-d4', 'sell_for_turn:s0-m15', 'pass_turn',
+                        'roll_gig:s0-d6', 'sell_for_turn:s0-m16', 'play_unit:s0-m01', 'pass_turn',
+                        'roll_gig:s0-d8', 'sell_for_turn:s0-m17',
+                        'play_gear:s0-m18,s0-m01', 'play_gear:s0-m19,s0-m01', 'pass_turn',
+                        'apply_replacement:r0',
+                        'roll_gig:s0-d10', 'call_legend:s0-l1', 'pass_turn',
+                        'roll_gig:s0-d12', 'pass_turn',
+                    ],
+                    [
+                        'keep_hand', 'roll_gig:s1-d4', 'pass_turn',
+                        'roll_gig:s1-d6', 'pass_turn',
+                        'roll_gig:s1-d8', 'play_program:s1-m32', 'choose_targets:s0-m01', 'pass_turn',
+                        'roll_gig:s1-d10', 'play_program:s1-m33', 'choose_targets:s0-m01', 'pass_turn',
+                    ],
+                ],
+                'gigs' => [[2, 3, 4, 5, 6], [3, 4, 5, 6]],
             ],
         ],
     ];

@@ -36,9 +36,9 @@ final class ParityHarnessTest extends TestCase
 
         $document = $register->toArray();
         self::assertSame([], $register->gaps());
-        self::assertSame(['migrated' => 0, 'partial' => 0, 'not_migrated' => 105], $document['states']);
+        self::assertSame(['migrated' => 0, 'partial' => 0, 'not_migrated' => 106], $document['states']);
         self::assertSame(
-            ['occurrences' => 8, 'compared' => 0, 'notMigrated' => 8, 'gaps' => 0],
+            ['occurrences' => 12, 'compared' => 0, 'notMigrated' => 12, 'gaps' => 0],
             $document['requests']['advance'],
         );
         self::assertSame(3, $document['requests']['answer']['occurrences']);
@@ -58,7 +58,7 @@ final class ParityHarnessTest extends TestCase
         $document = $register->toArray();
         self::assertSame([], $register->gaps());
         self::assertSame(
-            ['occurrences' => 8, 'compared' => 8, 'notMigrated' => 0, 'gaps' => 0],
+            ['occurrences' => 12, 'compared' => 12, 'notMigrated' => 0, 'gaps' => 0],
             $document['requests']['advance'],
         );
         self::assertSame('migrated', $document['lines']['setup_step'][0]['state']);
@@ -76,7 +76,7 @@ final class ParityHarnessTest extends TestCase
             }
             $result = json_decode($this->advanced($game, $body), false, 512, \JSON_THROW_ON_ERROR);
             \assert($result instanceof \stdClass);
-            if ('roll_for_chooser' === $result->step->step) {
+            if (null !== $result->step && 'roll_for_chooser' === $result->step->step) {
                 $result->step->draws[1] = 7;
             }
 
@@ -107,7 +107,7 @@ final class ParityHarnessTest extends TestCase
         self::assertCount(1, $register->gaps());
         self::assertSame(400, $register->gaps()[0]['status']);
         self::assertSame(
-            ['occurrences' => 8, 'compared' => 8, 'notMigrated' => 0, 'gaps' => 8],
+            ['occurrences' => 12, 'compared' => 12, 'notMigrated' => 0, 'gaps' => 12],
             $register->requests()['advance'],
         );
     }
@@ -136,13 +136,14 @@ final class ParityHarnessTest extends TestCase
 
     /** @param \Closure(string, array<string, mixed>): MockResponse $engine the faked service, by route */
     /**
-     * The declared games of the harness (cyberpunk E11/3.1) reach what no other game plays: `go-second-after-a-tie`
-     * throws twice (a tie, then seat 1 higher), seat 1 answers `go_second`, and seat 0 keeps its hand first.
+     * The declared games of the harness (cyberpunk E11/3.1, then 4.1) reach what no other game plays:
+     * `go-second-after-a-tie` throws twice (a tie, then seat 1 higher), seat 1 answers `go_second`, and seat 0 keeps
+     * its hand first.
      */
     public function test_the_declared_games_play_go_second_after_a_tie(): void
     {
         $games = iterator_to_array((new ParityGames(\dirname(__DIR__, 5)))->declarations(), false);
-        self::assertCount(3, $games);
+        self::assertCount(12, $games);
         self::assertSame(['go-second-after-a-tie', 'declared'], [$games[0]->name, $games[0]->kind]);
 
         $register = $this->replay(
@@ -187,12 +188,16 @@ final class ParityHarnessTest extends TestCase
      */
     public function test_the_declared_games_lose_on_an_empty_deck(): void
     {
-        $games = iterator_to_array((new ParityGames(\dirname(__DIR__, 5)))->declarations(), false);
-        self::assertSame(['an-empty-deck-loses', 'declared'], [$games[2]->name, $games[2]->kind]);
+        $games = [];
+        foreach ((new ParityGames(\dirname(__DIR__, 5)))->declarations() as $game) {
+            $games[$game->name] = $game;
+        }
+        $game = $games['an-empty-deck-loses'];
+        self::assertSame('declared', $game->kind);
 
         $register = $this->replay(
             static fn (string $route, array $body): MockResponse => self::notMigrated($route),
-            $games[2],
+            $game,
         );
 
         $lines = static fn (string $family): array => array_column(
@@ -205,6 +210,68 @@ final class ParityHarnessTest extends TestCase
         self::assertSame(1, $lines('turn_step')['begin_overtime']);
         self::assertSame(68, $lines('action')['pass_turn']);
         self::assertSame(12, $lines('action')['roll_gig']);
+    }
+
+    /**
+     * `a-reacted-attack` (cyberpunk E11/4.1) reaches what no measured game plays: the defender answers
+     * `react_play_program` (Take Control, {Quick}) then `react_call_legend` (Kerry Eurodyne) at the React Step of an
+     * attack, where `baseline` always ends the step at once.
+     */
+    public function test_the_declared_games_react_at_the_attack(): void
+    {
+        $games = [];
+        foreach ((new ParityGames(\dirname(__DIR__, 5)))->declarations() as $game) {
+            $games[$game->name] = $game;
+        }
+
+        $register = $this->replay(
+            static fn (string $route, array $body): MockResponse => self::notMigrated($route),
+            $games['a-reacted-attack'],
+        );
+
+        $lines = static fn (string $family): array => array_column(
+            $register->toArray()['lines'][$family],
+            'occurrences',
+            'line',
+        );
+        self::assertSame(1, $lines('action')['react_play_program']);
+        self::assertSame(1, $lines('action')['react_call_legend']);
+        self::assertSame(1, $lines('action')['end_react_step']);
+        self::assertSame(1, $lines('action')['choose_targets']);
+        self::assertSame(3, $lines('request')['react']);
+    }
+
+    /**
+     * The posed games (cyberpunk E11/4.1) meet the verbs whose only cards no list carries, each on its real card:
+     * `choose` (misty-olszewski), `equip` (viktor-vektor-you-might-feel-a-little-pinch), `gain_power` (el-sombrero,
+     * sasha-yakovleva) and `move` (panam-palmer-nomad-cavalry) — one occurrence each at the `resolve_instruction`
+     * of the posed state, the game stopping at its first ask.
+     */
+    public function test_the_posed_games_count_the_verbs_no_list_plays(): void
+    {
+        $expected = [
+            'posed-choose-misty' => 'choose',
+            'posed-equip-viktor' => 'equip',
+            'posed-gain-power-measured' => 'gain_power',
+            'posed-gain-power-cost' => 'gain_power',
+            'posed-move-panam' => 'move',
+        ];
+        $games = [];
+        foreach ((new ParityGames(\dirname(__DIR__, 5)))->declarations() as $game) {
+            $games[$game->name] = $game;
+        }
+
+        foreach ($expected as $name => $verb) {
+            $register = $this->replay(
+                static fn (string $route, array $body): MockResponse => self::notMigrated($route),
+                $games[$name],
+            );
+            $document = $register->toArray();
+            $verbs = array_column($document['lines']['verb'], 'occurrences', 'line');
+            $steps = array_column($document['lines']['effect_step'], 'occurrences', 'line');
+            self::assertSame(1, $verbs[$verb], $name);
+            self::assertGreaterThanOrEqual(1, $steps['resolve_instruction'], $name);
+        }
     }
 
     private function replay(\Closure $engine, ?ParityGame $game = null): ParityRegister
@@ -229,14 +296,19 @@ final class ParityHarnessTest extends TestCase
     }
 
     /**
-     * What `advance` on the state received gives, as PHP gives it: the fake Rust engine, the same referee.
+     * What `advance` on the state received gives, as PHP gives it: the fake Rust engine, the same referee. On a state
+     * AT REST, `advance` returns `null` and the form is the one of fiche 4.1 — `{"step":null,"skipped":[],"state":…}`,
+     * written by {@see ParityBodies::atRest()} from that `null`.
      *
      * @param array<string, mixed> $body
      */
     private function advanced(ParityGame $game, array $body): string
     {
         $state = GameStateVersion::read((string) $body['state']['version'], (array) $body['state']['payload']);
-        $step = $game->referee->advance($state) ?? self::fail('a step');
+        $step = $game->referee->advance($state);
+        if (null === $step) {
+            return ParityBodies::atRest(ParityBodies::json($state->toArray()));
+        }
 
         return ParityBodies::stepTaken($step, ParityBodies::json($step->state->toArray()));
     }

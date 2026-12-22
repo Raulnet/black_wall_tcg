@@ -115,11 +115,15 @@ final readonly class ParityGames
         );
     }
 
-    /** @return \Generator<ParityGame> the declared games of the harness, in the order of their catalogue */
+    /** @return \Generator<ParityGame> the declared games of the harness, in the order of their catalogue, then the posed ones */
     public function declarations(): \Generator
     {
         foreach (ParityDeclarations::games() as $name => $game) {
             yield $this->declared($name, 'declared', $game['decks'], $game['declaration'], []);
+        }
+        // Fiche 4.1 : les parties posées depuis un état, sur les cartes que aucune liste ne porte (D.4).
+        foreach (ParityPosed::games($this->cards, $this->projectDir) as $game) {
+            yield $game;
         }
     }
 
