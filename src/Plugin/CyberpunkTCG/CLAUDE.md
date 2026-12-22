@@ -202,10 +202,12 @@ de la mise en place à la victoire.
   (`Triggered::played()`, proposition de la review 3.22) en `native/cyberpunk/src/effect/event/triggered.rs` et
   `native/cyberpunk/src/turn/program.rs`, qui conditionne `play_program`, `react_play_program` et le `play` par
   effet d'un Program — prouvés par le harnais (2 324/3 361 `resolve_instruction` comparées, 0 écart, les neuf
-  lignes de verbes « migrées » sauf `move` à zéro occurrence) et leur vecteur déclaré (35 cas depuis la review
-  3.21, le verbe `move` entier et les branches à zéro occurrence au harnais y compris), la suite d'un Program
-  joué en réaction étant prouvée par le cas `program-suite` du vecteur `react` (4 pas chaînés jusqu'à la
-  reprise de la React Step) ;
+  lignes de verbes « migrées » sauf `move` à zéro occurrence) et leur vecteur déclaré (37 entrées depuis les
+  reviews 3.21 : 35 cas servis, le verbe `move` entier et les branches à zéro occurrence au harnais y compris,
+  et 2 cas d'erreur sous hasard déclaré — le mélange du bas de deck en cours de tour refuse avec l'exception
+  exacte du PHP, `RefusedDraw` ou `UndeclaredDraw` selon le jet déclaré à l'état), la suite d'un Program joué
+  en réaction étant prouvée par le cas `program-suite` du vecteur `react` (4 pas chaînés jusqu'à la reprise de
+  la React Step) ;
   l'activation d'un effet est portée par la
   [3.28](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.28-activer-un-effet.md#livree) : `ActivateRules`, `QuickRules`
   (sa branche `react_activate`, le field et le Legends area, ADR 0801, ADR 0810) et `ActivateAnEffect` en
