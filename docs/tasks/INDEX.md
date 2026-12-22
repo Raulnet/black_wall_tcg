@@ -16,7 +16,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E7 | les interactions d'un deck Cyberpunk se lisent en trois vues : la liste offre / demande, une matrice cartes × clefs, un Sankey cartes → clef → cartes. | 7/8 | [README](cyberpunk/E7-vues-des-interactions/README.md) |
 | E8 | une partie de Cyberpunk TCG à deux joueurs se démarre sur deux listes de decks importées, puis se joue CPU contre CPU de la mise en place à la victoire, avec un état sérialisé et versionné. | 64/64 | [README](cyberpunk/E8-moteur/README.md) |
 | E9 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session du Core. | 63/63 | [README](cyberpunk/E9-plateau/README.md) |
-| E11 | le moteur de Cyberpunk TCG est réécrit en Rust, action par action dans l'ordre d'une partie, chaque action prouvée identique à l'octet au moteur PHP, jusqu'à jouer une partie entière CPU contre CPU sans PHP. | 42/48 | [README](cyberpunk/E11-moteur-rust/README.md) |
+| E11 | le moteur de Cyberpunk TCG est réécrit en Rust, action par action dans l'ordre d'une partie, chaque action prouvée identique à l'octet au moteur PHP, jusqu'à jouer une partie entière CPU contre CPU sans PHP. | 43/48 | [README](cyberpunk/E11-moteur-rust/README.md) |
 
 ### Cyberpunk — E0 : Règlement
 
@@ -316,7 +316,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [3.24](cyberpunk/E11-moteur-rust/3.24-les-verbes-de-choix-et-de-permission.md) — Les verbes de choix et de permission · V3
 - [x] [3.25](cyberpunk/E11-moteur-rust/3.25-les-effets-persistants.md) — Les effets persistants · V3
 - [x] [3.26](cyberpunk/E11-moteur-rust/3.26-les-remplacements.md) — Les remplacements · V3
-- [ ] [3.27](cyberpunk/E11-moteur-rust/3.27-les-restrictions.md) — Les restrictions · V3
+- [x] [3.27](cyberpunk/E11-moteur-rust/3.27-les-restrictions.md) — Les restrictions · V3
 - [x] [3.28](cyberpunk/E11-moteur-rust/3.28-activer-un-effet.md) — Activer un effet · V3
 - [x] [3.29](cyberpunk/E11-moteur-rust/3.29-les-evenements-entendus.md) — Les événements entendus · V3
 - [ ] [4.1](cyberpunk/E11-moteur-rust/4.1-le-moteur-cyberpunk-servi-par-les-routes-de-jeu.md) — Le moteur Cyberpunk servi par les routes de jeu · V4
