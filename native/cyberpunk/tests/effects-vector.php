@@ -455,6 +455,30 @@ $safetyEffect['bound'] = [
 ];
 $advance('advance-delayed-created', $resolving($safetyBound, $safetyEffect, 'effects.0'));
 
+// Review du rebase 3.27 (point 4) : la création simple sur des cartes réelles qui portent les morceaux que
+// `advance-delayed-created` (safety-override) ne prouvait pas. `advance-delayed-created-holder` : dying-night-v-s-pistol
+// (Gear, L1 `effects.1`, échéance end_of_your_turn) équipée à Psycho Squad `s0-u1` — la liaison `{at}.holder` du
+// porteur (10.10.1, FAQ A87) entre dans `bound` du déclencheur créé. `advance-delayed-created-done` : cyberpsychosis
+// (L0 `effects.1`, échéance end_of_this_turn) en résolution APRÈS son `give` (effects.0) — le `resolution.done` non
+// vide (la liaison `effects.0.target`) est fusionné dans `bound`. Les deux échéances `end_of_*` du corpus sont
+// ainsi prouvées (cyberpsychosis end_of_this_turn, dying-night end_of_your_turn).
+$nightBound = $main;
+$nightBound['seats'][0]['zones']['field'] = [
+    ['id' => 's0-u1', 'card' => 'psycho-squad', 'owner' => 0, 'faceUp' => true, 'state' => 'ready', 'lag' => false, 'equippedTo' => null],
+    ['id' => 's0-m98', 'card' => 'dying-night-v-s-pistol', 'owner' => 0, 'faceUp' => true, 'state' => null, 'lag' => false, 'equippedTo' => 's0-u1'],
+];
+$nightEffect = $effect(1, $source('s0-m98', 'dying-night-v-s-pistol'), 1);
+$advance('advance-delayed-created-holder', $resolving($nightBound, $nightEffect, 'effects.1'));
+
+$psyBound = $main;
+$psyBound['seats'][0]['zones']['field'] = [
+    ['id' => 's0-u1', 'card' => 'psycho-squad', 'owner' => 0, 'faceUp' => true, 'state' => 'ready', 'lag' => false, 'equippedTo' => null],
+];
+$psyEffect = $effect(1, $held('s0-m99', 'cyberpsychosis'));
+$advance('advance-delayed-created-done', $resolving($psyBound, $psyEffect, 'effects.1', [
+    ['at' => 'effects.0.target', 'cards' => ['s0-u1'], 'dice' => [], 'seats' => [], 'amount' => null, 'option' => null],
+]));
+
 // Les treize genres d'effet sauté, et ce que `Reached::closed()` ferme.
 foreach (SkippedGenre::cases() as $genre) {
     $out['skipped'][$genre->value] = ParityBodies::json((new SkippedEffect('s0-m05', 'gorilla-arms', $genre))->toArray());

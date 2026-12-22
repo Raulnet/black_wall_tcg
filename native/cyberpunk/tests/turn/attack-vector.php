@@ -43,7 +43,15 @@
  * l'effet à durée de Gunpoint Diplomacy (« The next time this Unit attacks this turn, it may attack ready
  * Units », ADR 0543) qui nomme `s0-m90` — la permission READY_UNITS accepte une cible prête ; `order-persistent`
  * Corpo Security sur l'attaquant ET Chrome Reverie qui le nomme : la ligne persistante répond AVANT l'effet à
- * durée, le message nomme corpo-security. Aucun fichier de `Game/` n'est modifié.
+ * durée, le message nomme corpo-security.
+ *
+ * Review du rebase 3.27 : `ruthless` gagne une autre Unit prête sans Lag vers le Gig area, ACCEPTÉE
+ * (`restricted()` ne vaut que pour le « this » de la ligne) ; `sandayu`, `nadia` et `valentino` gagnent une
+ * autre Unit attaquante qui n'a PAS la permission du porteur (refus 9.3.1.1, 9.3.1.1 et 9.3.2.1) ; `maxtac-friendly`
+ * MaxTac au terrain du siège 0 — le bras « camp adverse du contrôleur » de `covers()` ne couvre pas son propre
+ * terrain (refus 9.3.1.1, pas 2.6) ; `yorinobu` l'effet à durée « It can attack rival Units this turn » qui nomme
+ * une Unit avec Lag — LAGGING_UNITS lève le Lag contre une Unit dépensée (acceptée), pas contre le Gig area
+ * (refus 9.3.1.1). Aucun fichier de `Game/` n'est modifié.
  */
 
 declare(strict_types=1);
@@ -180,6 +188,10 @@ $nadia = $main;
 $nadia['seats'][0]['zones']['field'][4]['card'] = 'nadia-fighting-through-grief'; // s0-m94, prête avec Lag
 $ruthless = $main;
 $ruthless['seats'][0]['zones']['field'][0]['card'] = 'ruthless-lowlife'; // s0-m90 prête
+// Review du rebase 3.27 (point 1) : dans `ruthless`, Emergency Atlus `s0-m91` passe SANS Lag — une autre Unit
+// prête qui attaquent le Gig area est ACCEPTÉE : `restricted()` ne vaut que pour le « this » de la ligne
+// (s0-m90), pas pour toute Unit tant qu'un `attack`/`only` est en vigueur.
+$ruthless['seats'][0]['zones']['field'][2]['lag'] = false;
 // Valentino Guerrera : sa condition (« you have more ☆ than a Rival ») doit tenir — un Gig de valeur 20 au
 // siège 0, un de valeur 4 au siège 1 ; `valentino` donne à la cible prête {Blocker} (Rita Wheeler),
 // `valentino-no-blocker` la laisse sans (Psycho Squad).
@@ -202,6 +214,21 @@ $gunpoint = array_merge($main, ['effects' => array_merge($main['effects'], ['las
 // Chrome Reverie qui le nomme, le message nomme corpo-security.
 $orderPersistent = $reverie;
 $orderPersistent['seats'][0]['zones']['field'][0]['card'] = 'corpo-security';
+// Review du rebase 3.27 (point 3) : le bras « camp adverse du contrôleur » de `covers()` persistant — MaxTac au
+// terrain du siège 0 ne couvre PAS son propre terrain : une Unit du siège 0 avec Lag est refusée 9.3.1.1 (Lag),
+// pas 2.6 (l'interdiction ne la couvre pas) — pendant persistant de `reverie-class-friendly`.
+$maxtacFriendly = $main;
+$maxtacFriendly['seats'][0]['zones']['field'][] = $card(0, 's0-m98', 'maxtac-suppression-team', 'ready');
+// Review du rebase 3.27 (point 5) : le bras à durée de `grants()` → LAGGING_UNITS — l'effet à durée de Yorinobu
+// (« It can attack rival Units this turn », L0 `effects.1`) qui nomme Emergency Atlus `s0-m91` avec Lag : Lag
+// levé contre une Unit rivale dépensée (acceptée), pas contre le Gig area (refus 9.3.1.1) — `next-time` ne
+// prouvait que le bras READY_UNITS.
+$yorinobu = array_merge($main, ['effects' => array_merge($main['effects'], ['lasting' => [[
+    'source' => ['id' => 's0-m99', 'card' => 'yorinobu-arasaka-steel-dragon', 'owner' => 0, 'seat' => 0, 'zone' => 'trash',
+        'faceUp' => true, 'power' => null],
+    'controller' => 0, 'line' => 0, 'at' => 'effects.1', 'cards' => ['s0-m91'], 'amount' => null,
+    'duration' => 'this_turn', 'while' => null, 'turn' => 3,
+]]])]);
 
 $cases = [
     'main' => [$main, [
@@ -274,6 +301,9 @@ $cases = [
         [0, 'attack:s0-m90,s1-gig'],
         [0, 'attack:s0-m94,s1-gig'],
     ]],
+    'maxtac-friendly' => [$maxtacFriendly, [
+        [0, 'attack:s0-m91,s1-gig'],
+    ]],
     'corpo-self' => [$corpoSelf, [
         [0, 'attack:s0-m90,s1-gig'],
         [0, 'attack:s0-m91,s1-m90'],
@@ -284,17 +314,25 @@ $cases = [
     'sandayu' => [$sandayu, [
         [0, 'attack:s0-m94,s1-m90'],
         [0, 'attack:s0-m94,s1-gig'],
+        // Review du rebase (point 2) : une AUTRE Unit avec Lag n'a pas la permission du porteur — refus 9.3.1.1.
+        [0, 'attack:s0-m91,s1-m90'],
     ]],
     'nadia' => [$nadia, [
         [0, 'attack:s0-m94,s1-gig'],
         [0, 'attack:s0-m94,s1-m90'],
+        // Review du rebase (point 2) : une autre Unit avec Lag vers le Gig area — refus 9.3.1.1.
+        [0, 'attack:s0-m91,s1-gig'],
     ]],
     'ruthless' => [$ruthless, [
         [0, 'attack:s0-m90,s1-gig'],
         [0, 'attack:s0-m90,s1-m90'],
+        // Review du rebase (point 1) : une autre Unit prête sans Lag vers le Gig area — ACCEPTÉE.
+        [0, 'attack:s0-m91,s1-gig'],
     ]],
     'valentino' => [$valentino, [
         [0, 'attack:s0-m94,s1-m91'],
+        // Review du rebase (point 2) : une autre Unit vers la cible prête {Blocker} — refus 9.3.2.1.
+        [0, 'attack:s0-m90,s1-m91'],
     ]],
     'valentino-no-blocker' => [$valentinoNoBlocker, [
         [0, 'attack:s0-m94,s1-m91'],
@@ -307,6 +345,10 @@ $cases = [
     ]],
     'next-time' => [$nextTime, [
         [0, 'attack:s0-m90,s1-gig'],
+    ]],
+    'yorinobu' => [$yorinobu, [
+        [0, 'attack:s0-m91,s1-m90'],
+        [0, 'attack:s0-m91,s1-gig'],
     ]],
     'adrenaline' => [$adrenaline, [
         [0, 'attack:s0-m91,s1-gig'],

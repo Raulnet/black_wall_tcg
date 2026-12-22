@@ -104,7 +104,9 @@ fn les_refus_les_attaques_declarees_et_le_pas_qui_suit_sont_ceux_du_php() {
             );
         }
     }
-    assert_eq!(served, 21);
+    // 23 servis : les 21 du rebase plus `ruthless` (une autre Unit sans Lag vers le Gig area, review point 1)
+    // et `yorinobu` (LAGGING_UNITS à durée contre une Unit dépensée, review point 5).
+    assert_eq!(served, 23);
 }
 
 #[test]
