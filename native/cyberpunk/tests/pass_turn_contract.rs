@@ -149,9 +149,20 @@ fn la_main_phase_sert_ses_reponses_et_son_offre() {
             "`activate:s0-m01,l0` does not name a friendly face-up Unit or Legend, or a Gear equipped to one, and a line."
         )
     );
-    // L'offre entière de la Main Phase, servie depuis la fiche 4.1 : comparée à l'octet à ce que le PHP rend sur
-    // le même état (rejoué sur `Engine\Referee::offer()`, recopié ici tel quel).
-    let Value::Object(body) = json!({"state": {"version": CURRENT, "payload": state}}) else {
+    // L'offre entière de la Main Phase, servie depuis la fiche 4.1 : comparée à l'octet à ce que le PHP rend
+    // sur le même état — le cas `pass-turn-contract-offre` du vecteur `main-phase`, écrit par son script PHP
+    // (review 4.1, P2 : plus rien de recopié à la main).
+    let vector: Value = serde_json::from_str(
+        &std::fs::read_to_string(format!(
+            "{}/tests/turn/main-phase-vector.json",
+            env!("CARGO_MANIFEST_DIR")
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    let case = &vector["pass-turn-contract-offre"];
+    let payload: Value = serde_json::from_str(case["state"].as_str().unwrap()).unwrap();
+    let Value::Object(body) = json!({"state": {"version": CURRENT, "payload": payload}}) else {
         unreachable!()
     };
     let offer = CyberpunkEngine.handle(&EngineRequest {
@@ -161,10 +172,7 @@ fn la_main_phase_sert_ses_reponses_et_son_offre() {
     let Outcome::Answered(text) = offer else {
         panic!("{offer:?}")
     };
-    assert_eq!(
-        text.as_str(),
-        r#"{"offer":{"request":{"seat":0,"kind":"main_phase","label":"Main Phase \u00b7 \u00e0 vous","rule":"8.10"},"legalActions":[{"id":"call_legend:s0-l1","kind":"call_legend","label":"Call a Legend","rule":"11.14.2.1","designates":["s0-l1"]},{"id":"call_legend:s0-l2","kind":"call_legend","label":"Call a Legend","rule":"11.14.2.1","designates":["s0-l2"]},{"id":"call_legend:s0-l3","kind":"call_legend","label":"Call a Legend","rule":"11.14.2.1","designates":["s0-l3"]},{"id":"pass_turn","kind":"pass_turn","label":"Passer le tour","rule":"8.9","designates":[]},{"id":"play_program:s0-m34","kind":"play_program","label":"Jouer","rule":"4.14","designates":["s0-m34"]},{"id":"sell_for_turn:s0-m19","kind":"sell_for_turn","label":"Sell for Turn","rule":"8.11.1","designates":["s0-m19"]},{"id":"sell_for_turn:s0-m34","kind":"sell_for_turn","label":"Sell for Turn","rule":"8.11.1","designates":["s0-m34"]},{"id":"sell_for_turn:s0-m37","kind":"sell_for_turn","label":"Sell for Turn","rule":"8.11.1","designates":["s0-m37"]}]}}"#
-    );
+    assert_eq!(text.as_str(), case["offer"].as_str().unwrap());
 }
 
 /// Un effet de Mox Inciters du siège 1 (« A rival Unit must attack next turn if it can »), né au tour `born`, qui

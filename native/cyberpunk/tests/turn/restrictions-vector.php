@@ -132,4 +132,92 @@ $advance('ready-error-deep', $withUnit($under($base, $restriction(1, [], 'effect
 // (`Lasting::ENDED` ne la déclare pas) — l'Unit reste dépensée.
 $advance('ready-during-your-turn', $withUnit($under($base, $restriction(1, [], 'effects.0', 'during_your_turn', 2))));
 
+/*
+ * Review 4.1 (B1) — les lectures de place de l'EXÉCUTEUR et d'`Asked::of()`, et le pas React de l'attaque :
+ * le PHP LÈVE, chaque cas épingle l'exception (clef `error`, classe et message, clef `route` pour les routes
+ * autres que `advance`). `executor-error-parent` : `Paths::node()` sur `next` dont le parent ne nomme pas de
+ * nœud lève en nommant le SOUS-CHEMIN parent (`Paths::siblings()` → `AbilityNode::at()`), pas la place entière ;
+ * `executor-error-shape` : l'avant-dernier segment n'est pas `effects` — « is not an instruction of a list of
+ * effects » (Paths.php:97), le cas voisin que le Rust servait en 200 (`finish_effect`) avant la review ;
+ * `attack-error-react` : un `advance` sur une attaque au pas React sans `activeSeat` (sinon `EffectEngine::next()`
+ * servirait `resume_react_step` avant) tombe sur la `LogicException` d'`AttackSteps.php:62` ;
+ * `asked-error-offer` et `asked-error-answer` : `Asked::of()` lit `AbilityNode::at()` sur la place ENTIÈRE de
+ * `next` — l'offre de la demande d'effet ouverte, puis la réponse (qui calcule l'offre d'abord, comme le PHP).
+ */
+
+/** Une route autre que `advance` : `legal-actions` (l'offre) ou `answer`, l'exception épinglée pareil. */
+$route = static function (string $name, string $routeName, array $payload, ?string $action = null) use (&$out, $cards): void {
+    $state = GameState::fromArray($payload);
+    $case = ['state' => ParityBodies::json($state->toArray()), 'route' => $routeName];
+    try {
+        $referee = Referee::for($state, null, $cards, $cards->abilities());
+        $rendered = match ($routeName) {
+            'legal-actions' => $referee->offer($state),
+            'answer' => $referee->answer($state, 0, $action ?? 'choose_option:unit'),
+            default => throw new LogicException("route inconnue : $routeName"),
+        };
+        $case[$routeName] = match ($routeName) {
+            'legal-actions' => null === $rendered ? null : ParityBodies::offer($rendered),
+            'answer' => ParityBodies::answered($rendered, ParityBodies::json($rendered->state->toArray())),
+        };
+    } catch (LogicException $e) {
+        $case[$routeName] = null;
+        $case['error'] = ['class' => (new \ReflectionClass($e))->getShortName(), 'message' => $e->getMessage()];
+    }
+    $out[$name] = $case;
+};
+
+$delayed = json_decode((string) file_get_contents(__DIR__ . '/../states/delayed-trigger.json'), true, 512, JSON_THROW_ON_ERROR);
+
+// L'exécuteur lit `Paths::node()` sur `next` : cyberpsychosis L0 a deux effets, `effects.9` ne nomme rien —
+// le parent de la place en option, pas la place entière.
+$parent = $delayed;
+$parent['effects']['resolving']['next'] = 'effects.9.options.0.effects.0';
+$advance('executor-error-parent', $parent);
+
+// L'avant-dernier segment n'est pas `effects` : Paths.php:97, la place entière dans le message.
+$shape = $delayed;
+$shape['effects']['resolving']['next'] = 'effects.0.target';
+$advance('executor-error-shape', $shape);
+
+// Le pas React sans `activeSeat` : `EffectEngine::next()` rend null (ligne 145), `AttackSteps::next()` lève.
+$react = json_decode((string) file_get_contents(__DIR__ . '/../states/setup-first-turn.json'), true, 512, JSON_THROW_ON_ERROR);
+$react['seed'] = 7;
+$react['turn'] = 3;
+$react['activeSeat'] = null;
+$react['phase'] = 'main';
+$react['phaseStep'] = null;
+$react['request'] = null;
+$attacker = $react['seats'][0]['zones']['hand'][0];
+$react['seats'][0]['zones']['field'] = [$attacker];
+$react['seats'][0]['zones']['hand'] = array_slice($react['seats'][0]['zones']['hand'], 1);
+$react['attack'] = ['attacker' => $attacker['id'], 'target' => null, 'step' => 'react', 'chosen' => []];
+$advance('attack-error-react', $react);
+
+// `Asked::of()` sur la place entière : la demande `choose_option` de misty-olszewski L1 ouverte, `next`
+// réécrit hors de sa liste (un seul effet).
+$asked = $base;
+$asked['phase'] = 'main';
+$asked['phaseStep'] = null;
+$asked['activeSeat'] = 0;
+$asked['seats'][0]['zones']['legends'] = [[
+    'id' => 's0-l1', 'card' => 'misty-olszewski-mender-of-broken-spirits', 'owner' => 0,
+    'faceUp' => true, 'state' => 'ready', 'lag' => false, 'equippedTo' => null,
+]];
+$asked['effects']['sequence'] = 1;
+$asked['effects']['resolving'] = [
+    'effect' => [
+        'id' => 1, 'controller' => 0,
+        'source' => ['id' => 's0-l1', 'card' => 'misty-olszewski-mender-of-broken-spirits', 'owner' => 0,
+            'seat' => 0, 'zone' => 'legends', 'faceUp' => true, 'power' => null],
+        'line' => 1, 'trigger' => null, 'node' => null, 'bound' => [],
+    ],
+    'next' => 'effects.9',
+    'done' => [],
+];
+$asked['effects']['resolver'] = 0;
+$asked['request'] = ['seat' => 0, 'kind' => 'choose_option'];
+$route('asked-error-offer', 'legal-actions', $asked);
+$route('asked-error-answer', 'answer', $asked);
+
 echo json_encode($out, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), "\n";

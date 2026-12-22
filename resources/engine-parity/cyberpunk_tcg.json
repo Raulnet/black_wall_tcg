@@ -15,8 +15,8 @@
             "gaps": 0
         },
         "legal-actions": {
-            "occurrences": 12421,
-            "compared": 12421,
+            "occurrences": 12436,
+            "compared": 12436,
             "notMigrated": 0,
             "gaps": 0
         },
@@ -571,16 +571,16 @@
             {
                 "line": "roll_in",
                 "state": "migrated",
-                "occurrences": 1009,
-                "compared": 1009,
+                "occurrences": 1017,
+                "compared": 1017,
                 "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "main_phase",
                 "state": "migrated",
-                "occurrences": 5742,
-                "compared": 5742,
+                "occurrences": 5749,
+                "compared": 5749,
                 "notMigrated": 0,
                 "gaps": 0
             },

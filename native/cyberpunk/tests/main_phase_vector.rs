@@ -43,6 +43,9 @@ fn l_offre_de_la_main_phase_est_celle_du_php() {
     let vector = vector();
     let mut compared = 0;
     for (name, case) in vector.as_object().unwrap() {
+        if name == "balayage" {
+            continue; // le balayage P1 a son propre test
+        }
         let payload: Value = serde_json::from_str(case["state"].as_str().unwrap()).unwrap();
         let Outcome::Answered(text) = offer(&payload) else {
             panic!("{name} : l'offre n'est pas servie")
@@ -75,6 +78,9 @@ fn l_offre_de_la_main_phase_est_celle_du_php() {
             "go-solo-sans-keyword" => (&[], &["go_solo:s0-l1", "play_legend:s0-l1"]),
             "nocturne-o2-nomme" => (&["go_solo:s0-l1"], &[]),
             "nocturne-o2-autre-legende" => (&[], &["go_solo:s0-l1"]),
+            // Review 4.1 (P2) : l'offre du contrat `pass_turn`, rendue par le script PHP — la comparaison
+            // à l'octet EST la preuve, aucune discrimination de plus.
+            "pass-turn-contract-offre" => (&[], &[]),
             other => panic!("cas inconnu : {other}"),
         };
         for id in present {
@@ -90,6 +96,41 @@ fn l_offre_de_la_main_phase_est_celle_du_php() {
             );
         }
     }
-    // Quatorze cas D.1, quatorze offres comparées à l'octet, chaque discrimination épinglée.
-    assert_eq!(compared, 14);
+    // Quinze cas hors balayage : quatorze cas D.1 et l'offre du contrat `pass_turn` (review 4.1, P2),
+    // toutes comparées à l'octet, chaque discrimination épinglée.
+    assert_eq!(compared, 15);
+}
+
+/// Review 4.1 (P1) — le balayage des cartes du corpus absentes des neuf listes : chaque absente posée là où
+/// son type le permet, son offre rendue par le PHP comparée À L'OCTET. Si la lecture Rust d'une de leurs
+/// lignes était plus étroite que celle du PHP, l'offre ENTIÈRE rendrait `501` : le compte l'assert.
+#[test]
+fn le_balayage_des_cartes_hors_listes_ne_rend_aucun_501() {
+    let vector = vector();
+    let balayage = &vector["balayage"];
+    // Le compte des absentes, calculé par le script PHP (jamais recopié) : 63 cartes.
+    assert_eq!(balayage["absentes"].as_i64().unwrap(), 63);
+    let cases = balayage["cas"].as_object().unwrap();
+    let (mut served, mut not_served) = (0, 0);
+    for (name, case) in cases {
+        let payload: Value = serde_json::from_str(case["state"].as_str().unwrap()).unwrap();
+        match offer(&payload) {
+            Outcome::Answered(text) => {
+                assert_eq!(text.as_str(), case["offer"].as_str().unwrap(), "{name}, l'offre");
+                served += 1;
+            }
+            Outcome::NotMigrated { .. } => {
+                not_served += 1;
+                eprintln!(
+                    "{name} ({} {}) : offre non servie",
+                    case["carte"].as_str().unwrap(),
+                    case["pose"].as_str().unwrap()
+                );
+            }
+            other => panic!("{name} : réponse inattendue ({other:?})"),
+        }
+    }
+    // 118 cas (49 en main, 36 au terrain, 5 équipées, 14 face cachée, 14 face visible), tous servis.
+    assert_eq!(cases.len(), 118);
+    assert_eq!((served, not_served), (118, 0));
 }

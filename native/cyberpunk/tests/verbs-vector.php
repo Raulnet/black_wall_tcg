@@ -178,6 +178,31 @@ $advance('verb-gain-power-cost', $resolving($costed, $effect(1, $sasha, 1), 'eff
 ]));
 
 /*
+ * Review 4.1 (P3) — le contre-cas du paiement : le `gain_power` d'el-sombrero (effects.1) est lié
+ * `if_you_do` au « You may pay 2 €$ » d'effects.0. Le pay REFUSÉ (la modalité liée `declined`, option 0 —
+ * `EffectAnswers::DECLINED`) : le gain est PASSÉ, `revealed.passed` dit `if_you_do`, aucune power ne bouge.
+ * Le cas `verb-gain-power-measured` ci-dessus lie le pay FAIT (amount 2) et gagne.
+ */
+$refused = $blank($main);
+$refused['seats'][0]['zones']['gig'] = [['owner' => 0, 'shape' => 'd6', 'value' => 5]];
+$refused['seats'][0]['zones']['field'] = [$instance('s0-m90', 'el-sombrero-n-la-venganza-lenta', 0)];
+$advance('verb-gain-power-pay-refused', $resolving($refused, $effect(1, $sombrero, 0), 'effects.1', [
+    $binding('effects.0.modality', [], [], null, 0), // declined
+    $binding('effects.1.measured', [], [['owner' => 0, 'shape' => 'd6']]),
+]));
+
+/*
+ * Review 4.1 (P3) — le contre-cas de sasha-yakovleva : le `gain_power` d'effects.2 lit le coût de « that
+ * card », l'antécédent `effects.0.target`. Sans la liaison, le PHP résout l'instruction avec `done: false`
+ * (rien à lire, rien gagné) — il ne lève pas, il ne passe pas non plus.
+ * (La review nommait ici un « paiement de 2 €$ refusé » : ce paiement est celui d'EL SOMBRERÓN, pas de
+ * sasha — cas `verb-gain-power-pay-refused` ci-dessus ; rapporté dans la fiche.)
+ */
+$unbound = $blank($main);
+$unbound['seats'][0]['zones']['legends'] = [$instance('s0-l1', 'sasha-yakovleva-won-t-let-you-down', 0)];
+$advance('verb-gain-power-cost-sans-liaison', $resolving($unbound, $effect(1, $sasha, 1), 'effects.2'));
+
+/*
  * `lose_power` dont la source a quitté le terrain — « A rival Unit loses power equal to this Unit's power this
  * turn » (rogue L1, effects.0) : la source gît au trash, la power lue est celle qu'elle mémorise en partant
  * (10.10.1) — 7, autre que sa power imprimée (4), pour discriminer la lecture —, pas une power courante.

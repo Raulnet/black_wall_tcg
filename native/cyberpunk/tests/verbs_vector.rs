@@ -98,10 +98,12 @@ fn les_verbes_du_terrain_sont_ceux_du_php() {
     // « your first … each turn » écrite par `Gestures::played()` (`verb-play-gestures-guard`), la
     // dépense des effets « your next Program » (`verb-play-program-next-program`, la divergence latente
     // de la review, section 1, fermée dans l'ordre de lecture du PHP) et, depuis la review 3.25 (A5.2), le
-    // paiement RÉDUIT d'un `play` payant sous « your next Program » (`verb-play-paid-reduced`), et depuis la fiche 3.26 le `defeat` qui rencontre le remplacement du DEADMAN TRANSMITTER (`verb-defeat-deadman-open`) —, aucun non
-    // porté.
-    assert_eq!((served, not_served), (32, 0));
-    assert_eq!(cases.len(), 32);
+    // paiement RÉDUIT d'un `play` payant sous « your next Program » (`verb-play-paid-reduced`), et depuis la fiche 3.26 le `defeat` qui rencontre le remplacement du DEADMAN TRANSMITTER (`verb-defeat-deadman-open`)
+    // —, et depuis la review 4.1 (P3) les deux contre-cas des parties posées : le pay REFUSÉ d'el-sombrero,
+    // le gain lié `if_you_do` passé (`verb-gain-power-pay-refused`), et le gain de sasha sans la liaison de
+    // son antécédent (`verb-gain-power-cost-sans-liaison`, `done: false`) —, aucun non porté.
+    assert_eq!((served, not_served), (34, 0));
+    assert_eq!(cases.len(), 34);
 }
 
 #[test]

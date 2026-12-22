@@ -86,9 +86,31 @@ fn les_pas_du_socle_sont_ceux_du_php() {
 fn les_offres_du_socle_sont_celles_du_php() {
     let vector = vector();
     let cases = vector["offer"].as_object().unwrap();
-    let mut served = 0;
+    let (mut served, mut errors) = (0, 0);
     for (name, case) in cases {
         let state = state::read(CURRENT, case["state"].as_str().unwrap()).unwrap();
+        if let Some(error) = case.get("error") {
+            // Le PHP lève (review 4.1, P3) : l'arbitre porte l'exception dans `NotPorted::raised`, classe
+            // et message — la route la rend `400 bad_request` (épinglé par restrictions_vector.rs).
+            let class = error["class"].as_str().unwrap();
+            let message = error["message"].as_str().unwrap();
+            match referee(&state).offer(&state) {
+                Err(not_ported) => {
+                    let raised = not_ported
+                        .raised
+                        .as_ref()
+                        .unwrap_or_else(|| panic!("{name} : {not_ported}"));
+                    assert_eq!(
+                        (raised.class.as_str(), raised.message.as_str()),
+                        (class, message),
+                        "{name}"
+                    );
+                }
+                other => panic!("{name} : le PHP lève, le Rust doit porter son exception ({other:?})"),
+            }
+            errors += 1;
+            continue;
+        }
         let expected = case["result"].as_str().unwrap();
         let offer = referee(&state)
             .offer(&state)
@@ -97,23 +119,44 @@ fn les_offres_du_socle_sont_celles_du_php() {
         assert_eq!(format!("{{\"offer\":{}}}", offer.write()), expected, "{name}");
         served += 1;
     }
-    // Seize offres : les neuf du socle et des choix, les deux `another_player` sur liaison de carte
+    // Dix-neuf offres : les neuf du socle et des choix, les deux `another_player` sur liaison de carte
     // (review, section 1) qui épinglent `controllerOf` — en main tous les dés, sur le terrain adverse ceux
-    // du siège contrôleur, jamais le propriétaire —, et les cinq de la review section 3, chacune une
+    // du siège contrôleur, jamais le propriétaire —, les cinq de la review section 3, chacune une
     // branche de `targets.rs` que nul autre cas n'atteint : `equipped_to_source`, le rôle `measured`, le
-    // porteur étroit par l'`object` de l'`equip`, le filtre `eq` sur « the Gig's value », `reference_discarded`.
-    assert_eq!(served, 16);
+    // porteur étroit par l'`object` de l'`equip`, le filtre `eq` sur « the Gig's value », `reference_discarded`
+    // —, et les trois de la review 4.1 (P3) : `offer-move-target-autre-legend` et
+    // `offer-move-object-deja-equipee` (les filtres du `move` de panam) servies à l'octet, et
+    // `offer-measured-rival-max` où le PHP LÈVE (le max Gig du rival ne compte pas, 10.7).
+    assert_eq!((served, errors), (18, 1));
+    assert_eq!(cases.len(), 19);
 }
 
 #[test]
 fn les_reponses_du_socle_sont_celles_du_php() {
     let vector = vector();
     let cases = vector["answer"].as_object().unwrap();
-    let (mut served, mut refused) = (0, 0);
+    let (mut served, mut refused, mut errors) = (0, 0, 0);
     for (name, case) in cases {
         let state = state::read(CURRENT, case["state"].as_str().unwrap()).unwrap();
         let seat = case["seat"].as_i64().unwrap();
         let action = case["action"].as_str().unwrap();
+        if let Some(error) = case.get("error") {
+            // Le PHP lève (review 4.1, P3) : `Referee::answer()` calcule l'offre d'abord, qui lève.
+            let class = error["class"].as_str().unwrap();
+            let message = error["message"].as_str().unwrap();
+            match referee(&state).answer(&state, seat, action) {
+                Err(Unserved::Raised(raised)) => {
+                    assert_eq!(
+                        (raised.class.as_str(), raised.message.as_str()),
+                        (class, message),
+                        "{name}"
+                    );
+                }
+                other => panic!("{name} : le PHP lève, le Rust doit porter son exception ({other:?})"),
+            }
+            errors += 1;
+            continue;
+        }
         let answer = referee(&state)
             .answer(&state, seat, action)
             .unwrap_or_else(|unserved| panic!("{name} : {unserved}"));
@@ -131,13 +174,14 @@ fn les_reponses_du_socle_sont_celles_du_php() {
             }
         }
     }
-    // Dix-neuf cas : onze réponses acceptées comparées à l'octet — `decline_effect` simple, d'un « may …
+    // Vingt cas : onze réponses acceptées comparées à l'octet — `decline_effect` simple, d'un « may …
     // instead » demandé avant et d'un « each player … may » (sa place `.by.{seat}`), que le harnais ne
     // rencontre jamais servie, et depuis la 3.20 les choix (`choose_targets`, `choose_no_target` — zéro
     // occurrence au harnais, l'aveu nommé couvert —, `choose_option`, `choose_number` signé compris) —, huit
     // refus épinglés à leur règle et leur raison, dont les deux de la review section 3 : pièces nommées dans
-    // le désordre, et compte hors du span.
-    assert_eq!((served, refused), (11, 8));
+    // le désordre, et compte hors du span — et `answer-measured-rival-max` (review 4.1, P3) où le PHP LÈVE.
+    assert_eq!((served, refused, errors), (11, 8, 1));
+    assert_eq!(cases.len(), 20);
 }
 
 #[test]

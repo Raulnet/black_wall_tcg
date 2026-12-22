@@ -144,20 +144,30 @@ $advance = static function (string $name, array $payload) use (&$out, $referee):
 };
 $offer = static function (string $name, array $payload) use (&$out, $referee): void {
     $state = GameState::fromArray($payload);
-    $offer = $referee($state)->offer($state);
-    $out['offer'][$name] = [
-        'state' => ParityBodies::json($state->toArray()),
-        'result' => null === $offer ? null : ParityBodies::offer($offer),
-    ];
+    $entry = ['state' => ParityBodies::json($state->toArray())];
+    try {
+        $offer = $referee($state)->offer($state);
+        $entry['result'] = null === $offer ? null : ParityBodies::offer($offer);
+    } catch (LogicException $e) {
+        // Le PHP lève (review 4.1, P3) : l'exception est épinglée, classe et message.
+        $entry['result'] = null;
+        $entry['error'] = ['class' => (new \ReflectionClass($e))->getShortName(), 'message' => $e->getMessage()];
+    }
+    $out['offer'][$name] = $entry;
 };
 $answer = static function (string $name, array $payload, int $seat, string $action) use (&$out, $referee): void {
     $state = GameState::fromArray($payload);
-    $answer = $referee($state)->answer($state, $seat, $action);
     $entry = ['state' => ParityBodies::json($state->toArray()), 'seat' => $seat, 'action' => $action];
-    if (null !== $answer->fact) {
-        $entry['result'] = ParityBodies::answered($answer, ParityBodies::json($answer->state->toArray()));
-    } else {
-        $entry['refusal'] = ['rule' => $answer->verdict->rule, 'reason' => $answer->verdict->reason];
+    try {
+        $answer = $referee($state)->answer($state, $seat, $action);
+        if (null !== $answer->fact) {
+            $entry['result'] = ParityBodies::answered($answer, ParityBodies::json($answer->state->toArray()));
+        } else {
+            $entry['refusal'] = ['rule' => $answer->verdict->rule, 'reason' => $answer->verdict->reason];
+        }
+    } catch (LogicException $e) {
+        // Le PHP lève (review 4.1, P3) : l'exception est épinglée, classe et message.
+        $entry['error'] = ['class' => (new \ReflectionClass($e))->getShortName(), 'message' => $e->getMessage()];
     }
     $out['answer'][$name] = $entry;
 };
@@ -478,6 +488,50 @@ $psyEffect = $effect(1, $held('s0-m99', 'cyberpsychosis'));
 $advance('advance-delayed-created-done', $resolving($psyBound, $psyEffect, 'effects.1', [
     ['at' => 'effects.0.target', 'cards' => ['s0-u1'], 'dice' => [], 'seats' => [], 'amount' => null, 'option' => null],
 ]));
+
+/*
+ * Review 4.1 (P3) — les contre-cas des parties posées, rendus par le PHP sur les mêmes cartes.
+ * `offer-measured-rival-max` : le rôle `measured` d'el-sombrero (« a friendly max Gig ») avec un max Gig
+ * RIVAL et un Gig ami hors de sa face max — le max du rival ne compte pas, aucune pièce n'est candidate,
+ * et le PHP LÈVE (LegalActions.php:76) au lieu de rendre une offre vide.
+ * `offer-move-target-autre-legend` : le rôle `target` du `move` de panam-palmer-nomad-cavalry (« a Gear from
+ * this Legend ») — le Gear équipé à la source est candidat, celui d'une AUTRE Legend ne l'est pas.
+ * `offer-move-object-deja-equipee` : le rôle `object` (« an unequipped friendly Unit »), le `target` déjà
+ * lié — l'Unit nue est candidate, celle déjà équipée ne l'est pas.
+ */
+$sombreroRival = $main;
+$sombreroRival['seats'][1]['zones']['gig'] = [['owner' => 1, 'shape' => 'd6', 'value' => 6]];
+$sombreroRival['seats'][0]['zones']['gig'] = [['owner' => 0, 'shape' => 'd8', 'value' => 3]];
+$sombreroRival['seats'][0]['zones']['field'] = [$gear('s0-m90', 'el-sombrero-n-la-venganza-lenta')];
+$offerMeasuredRival = $resolving($sombreroRival, $effect(1, $sombrero, 0), 'effects.1', [
+    ['at' => 'effects.0.modality', 'cards' => [], 'dice' => [], 'seats' => [], 'amount' => null, 'option' => null],
+]);
+$offerMeasuredRival['request'] = ['seat' => 0, 'kind' => 'choose_targets'];
+$offer('offer-measured-rival-max', $offerMeasuredRival);
+$answer('answer-measured-rival-max', $offerMeasuredRival, 0, 'choose_targets:s0-x1');
+
+$panamReview = $source('s0-l9', 'panam-palmer-nomad-cavalry');
+$moveReview = $main;
+$moveReview['seats'][0]['zones']['legends'] = [
+    ['id' => 's0-l9', 'card' => 'panam-palmer-nomad-cavalry', 'owner' => 0, 'faceUp' => true, 'state' => 'ready', 'lag' => false, 'equippedTo' => null],
+    ['id' => 's0-l8', 'card' => 'kerry-eurodyne-axe-attitude-audience', 'owner' => 0, 'faceUp' => true, 'state' => 'ready', 'lag' => false, 'equippedTo' => null],
+    ['id' => 's0-g1', 'card' => 'kiroshi-optics', 'owner' => 0, 'faceUp' => true, 'state' => 'ready', 'lag' => false, 'equippedTo' => 's0-l9'],
+    ['id' => 's0-g2', 'card' => 'riot-shield', 'owner' => 0, 'faceUp' => true, 'state' => 'ready', 'lag' => false, 'equippedTo' => 's0-l8'],
+];
+$moveReview['seats'][0]['zones']['field'] = [
+    ['id' => 's0-u1', 'card' => 'corpo-security', 'owner' => 0, 'faceUp' => true, 'state' => 'ready', 'lag' => false, 'equippedTo' => 's0-g9'],
+    ['id' => 's0-u2', 'card' => 'corpo-security', 'owner' => 0, 'faceUp' => true, 'state' => 'ready', 'lag' => false, 'equippedTo' => null],
+    ['id' => 's0-g9', 'card' => 'mandibular-upgrade', 'owner' => 0, 'faceUp' => true, 'state' => 'ready', 'lag' => false, 'equippedTo' => 's0-u1'],
+];
+$offerMoveTarget = $resolving($moveReview, $effect(1, $panamReview, 0), 'effects.0');
+$offerMoveTarget['request'] = ['seat' => 0, 'kind' => 'choose_targets'];
+$offer('offer-move-target-autre-legend', $offerMoveTarget);
+
+$offerMoveObject = $resolving($moveReview, $effect(1, $panamReview, 0), 'effects.0', [
+    ['at' => 'effects.0.target', 'cards' => ['s0-g1'], 'dice' => [], 'seats' => [], 'amount' => null, 'option' => null],
+]);
+$offerMoveObject['request'] = ['seat' => 0, 'kind' => 'choose_targets'];
+$offer('offer-move-object-deja-equipee', $offerMoveObject);
 
 // Les treize genres d'effet sauté, et ce que `Reached::closed()` ferme.
 foreach (SkippedGenre::cases() as $genre) {

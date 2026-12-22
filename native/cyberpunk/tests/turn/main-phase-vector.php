@@ -21,6 +21,7 @@ declare(strict_types=1);
 require __DIR__ . '/../../../../vendor/autoload.php';
 
 use App\Plugin\CyberpunkTCG\Game\Card\AbilityCharacteristics;
+use App\Plugin\CyberpunkTCG\Game\Chance\DrawList;
 use App\Plugin\CyberpunkTCG\Game\Engine\Referee;
 use App\Plugin\CyberpunkTCG\Game\Measure\SetupCampaign;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
@@ -171,7 +172,116 @@ $autre = $nocturne(['s0-l2']);
 $autre['seats'][0]['zones']['legends'][] = $card('s0-l2', 'padre-man-of-the-cross', 0, 'ready');
 $cases['nocturne-o2-autre-legende'] = $autre; // l'effet nomme une autre Legend : 5 > 3, non offert
 
+// — Review 4.1 (P2) : l'état du contrat `pass_turn` (tests/pass_turn_contract.rs), son offre rendue ici —
+// plus recopiée à la main dans le test Rust. L'état est celui de `main_phase()` du contrat : le fichier suivi
+// tel quel (graine nulle comprise), tour 3, phase `main`, la demande ouverte, la première carte de la main
+// posée au terrain.
+$contract = json_decode((string) file_get_contents(__DIR__ . '/../states/setup-first-turn.json'), true, 512, JSON_THROW_ON_ERROR);
+$contract['turn'] = 3;
+$contract['phase'] = 'main';
+$contract['phaseStep'] = null;
+$contract['request'] = ['seat' => 0, 'kind' => 'main_phase'];
+$posed = $contract['seats'][0]['zones']['hand'][0];
+$contract['seats'][0]['zones']['field'] = [$posed];
+$contract['seats'][0]['zones']['hand'] = array_slice($contract['seats'][0]['zones']['hand'], 1);
+$cases['pass-turn-contract-offre'] = $contract;
+
+// — Review 4.1 (P1) : le BALAYAGE des cartes du corpus absentes des neuf listes. La liste des absentes est
+// CALCULÉE ici (jamais recopiée) : chaque carte de `native/cyberpunk/data/cards.json` dont le nom complet
+// (name + subname) n'apparaît dans aucune ligne des neuf fichiers de `Resources/Decks/`. Chaque absente est
+// posée là où son type le permet, une fois par place : en main avec assez d'€$ pour être jouée (Unit, Gear,
+// Program), au terrain (Unit), équipée à une Unit amie (Gear), au Legends area face cachée puis face visible
+// (Legend) — chaque état avec le siège actif en `main_phase`, une Unit rivale au terrain et un Gig rival pour
+// que les cibles existent. Si la lecture Rust d'une de leurs lignes est plus étroite que celle du PHP,
+// l'offre ENTIÈRE rend 501 : le test Rust assert (servies, non servies) == (N, 0).
+$corpus = json_decode((string) file_get_contents(__DIR__ . '/../../data/cards.json'), true, 512, JSON_THROW_ON_ERROR);
+$listed = [];
+foreach (glob(__DIR__ . '/../../../../src/Plugin/CyberpunkTCG/Resources/Decks/*.txt') as $file) {
+    foreach (file($file, FILE_IGNORE_NEW_LINES) as $line) {
+        $line = trim($line);
+        if ('' === $line || str_starts_with($line, '#') || str_starts_with($line, '//')) {
+            continue;
+        }
+        if (1 === preg_match('/^\d+\s+(.+)$/', $line, $m)) {
+            $listed[trim($m[1])] = true;
+        }
+    }
+}
+$absent = [];
+foreach ($corpus['cards'] as $entry) {
+    $printed = $entry['printed'];
+    $full = $printed['name'] . (null !== ($printed['subname'] ?? null) ? ': ' . $printed['subname'] : '');
+    if (!isset($listed[$full])) {
+        $absent[] = $printed;
+    }
+}
+
+/** L'état du balayage : zones vidées, la demande `main_phase` du siège 0, une Unit rivale et un Gig rival. */
+$sweep = static function () use ($blank, $card, $die): array {
+    $state = $blank();
+    $state['seats'][1]['zones']['field'] = [$card('s1-x90', 'corpo-security', 1, 'ready')];
+    $state['seats'][1]['zones']['gig'] = [$die(1, 'd6', 4)];
+
+    return $state;
+};
+
+$balayage = ['absentes' => count($absent), 'cas' => []];
+foreach ($absent as $printed) {
+    $slug = $printed['slug'];
+    $type = $printed['card_type'];
+    $cost = $printed['cost'] ?? 0;
+    $poses = match ($type) {
+        'Unit' => ['main', 'terrain'],
+        'Gear' => ['main', 'equipee'],
+        'Legend' => ['face-cachee', 'face-visible'],
+        'Program' => ['main'],
+        default => throw new LogicException("type inattendu : $type ($slug)"),
+    };
+    foreach ($poses as $pose) {
+        $state = $sweep();
+        $id = 's0-x01';
+        switch ($pose) {
+            case 'main':
+                $state['seats'][0]['zones']['hand'] = [$card($id, $slug, 0, null, false)];
+                if ('Gear' === $type) {
+                    // un porteur amy pour que le Gear soit offert
+                    $state['seats'][0]['zones']['field'] = [$card('s0-x91', 'corpo-security', 0, 'ready')];
+                }
+                $takeEddies($state, 0, $cost);
+                break;
+            case 'terrain':
+                $state['seats'][0]['zones']['field'] = [$card($id, $slug, 0, 'ready')];
+                break;
+            case 'equipee':
+                $state['seats'][0]['zones']['field'] = [
+                    $card('s0-x91', 'corpo-security', 0, 'ready'),
+                    $card($id, $slug, 0, null, true, false, 's0-x91'),
+                ];
+                break;
+            case 'face-cachee':
+                $state['seats'][0]['zones']['legends'] = [$card($id, $slug, 0, 'ready', false)];
+                $takeEddies($state, 0, 1); // l'appel coûte 1 $€
+                break;
+            case 'face-visible':
+                $state['seats'][0]['zones']['legends'] = [$card($id, $slug, 0, 'ready')];
+                break;
+        }
+        $name = "balayage-$slug-$pose";
+        $balayage['cas'][$name] = ['state' => $state, 'carte' => $slug, 'pose' => $pose];
+    }
+}
+
 $out = [];
+// P2 : l'état du contrat `pass_turn` a sa graine NULLE — le référé se compose sur une déclaration vide
+// (DrawList), comme le corps `declared` du contrat ; l'offre ne tire jamais.
+$contractState = GameState::fromArray($cases['pass-turn-contract-offre']);
+$contractReferee = Referee::for($contractState, new DrawList([]), $cards, $cards->abilities());
+$contractOffer = $contractReferee->offer($contractState);
+$out['pass-turn-contract-offre'] = [
+    'state' => ParityBodies::json($contractState->toArray()),
+    'offer' => null === $contractOffer ? null : ParityBodies::offer($contractOffer),
+];
+unset($cases['pass-turn-contract-offre']);
 foreach ($cases as $name => $payload) {
     $state = GameState::fromArray($payload);
     $json = ParityBodies::json($state->toArray());
@@ -182,5 +292,17 @@ foreach ($cases as $name => $payload) {
         'offer' => null === $offer ? null : ParityBodies::offer($offer),
     ];
 }
+foreach ($balayage['cas'] as $name => $case) {
+    $state = GameState::fromArray($case['state']);
+    $referee = Referee::for($state, null, $cards, $cards->abilities());
+    $offer = $referee->offer($state);
+    $balayage['cas'][$name] = [
+        'state' => ParityBodies::json($state->toArray()),
+        'offer' => null === $offer ? null : ParityBodies::offer($offer),
+        'carte' => $case['carte'],
+        'pose' => $case['pose'],
+    ];
+}
+$out['balayage'] = $balayage;
 
 echo json_encode($out, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), "\n";
