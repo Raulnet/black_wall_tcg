@@ -47,10 +47,11 @@ is the only one a decision chain plays. One Piece Card Game has its rulebook and
 its deck lists with their legality checklist and their analysis, all loaded by `make db`, and a PHP engine
 (`src/Plugin/CyberpunkTCG/Game/`) that plays a game CPU against CPU from the setup to the win under the named
 policy `baseline` ([its roadmap](docs/tasks/cyberpunk/ROADMAP.md),
-[its engine](docs/tasks/cyberpunk/E8-moteur/README.md)). **That PHP engine is the only one that plays**:
-`native/` is the Rust workspace of [E11](docs/tasks/cyberpunk/E11-moteur-rust/README.md) (a core that routes a request to
-the engine of the named game, and `cyberpunk/`, which ports its rules one fiche at a time, in the order of a game), and nothing is measured or labelled `native`
-on it before its parity harness.
+[its engine](docs/tasks/cyberpunk/E8-moteur/README.md)). **That PHP engine is the reference, and the only one the board
+and the sessions play**: `native/` is the Rust workspace of [E11](docs/tasks/cyberpunk/E11-moteur-rust/README.md) (a core
+that routes a request to the engine of the named game, and `cyberpunk/`, its rules ported), which plays the 81 reference
+games to the byte. That is the first of the four criteria of [ADR 0814](docs/adr/0814-le-moteur-rust-est-valide-par-quatre-criteres-cumules.md);
+the three others and the removal of the PHP engine are E12, not framed.
 Magic exists as a **rulebook only** — `src/Plugin/Magic/` holds a `document/` folder and a thirty-line
 import command, nothing else: no card entity, no corpus, none of the four plugin interfaces.
 That is enough to give it a `game` row and a navigable rulebook, and it is deliberately the
@@ -211,7 +212,7 @@ php bin/console cyberpunk:game:measure --format=table              # --write rew
 make cyberpunk-game-measure ARGS="--format=table"
 php bin/console cyberpunk:game:measure --seed=7 --engine=rust     # that whole game (all without --seed) on the Rust engine, labelled
 php bin/console cyberpunk:game:measure --speed=5 --engine=rust    # the speed: the engine alone, the service, seen from PHP; without --engine, PHP's
-make cyberpunk-game-measure-check
+make cyberpunk-game-measure-check                                 # ENGINE=rust: its 81 whole games on the `engine` service, against the same report
 make cyberpunk-engine-coverage    # its engine register, per card line and per Set (resources/engine-coverage/), -check
 # Its Rust engine (E11), compiled by its own image (native/Dockerfile), never on the host: the `engine` service of
 # compose.yaml answers on http://engine:8080 inside the network (GET /health), cargo runs in the `cargo` container

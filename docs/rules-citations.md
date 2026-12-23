@@ -8,14 +8,14 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 
 | Mesure | Valeur |
 |---|---|
-| Citations retenues | 62 786 |
+| Citations retenues | 62 787 |
 | — structurelles | 6 640 |
 | — documentaires | 39 099 |
-| — historiques | 17 047 |
+| — historiques | 17 048 |
 | Règles distinctes citées | 1 990 |
-| Fichiers citants | 1 827 |
+| Fichiers citants | 1 828 |
 | Citations vers un numéro **inexistant** | 2 957 |
-| Candidats que la grammaire ne classe pas | 21 452 |
+| Candidats que la grammaire ne classe pas | 21 458 |
 
 ## Par racine
 
@@ -23,26 +23,26 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 |---|---|
 | .agent | 61 |
 | CLAUDE.md | 7 |
-| docs | 19 477 |
+| docs | 19 478 |
 | src/Plugin/Riftbound | 29 863 |
 | tests/Api | 1 759 |
 | tests/Plugin/Riftbound | 11 619 |
 
 ## Ce que la grammaire écarte, et sous quel nom
 
-Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 62 786.
+Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 62 787.
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 45 768 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| carte | 45 786 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 18 240 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| millier | 14 583 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 10 176 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 9 274 | une date `AAAA-MM-JJ` |
+| millier | 14 588 | un séparateur de milliers (« 1 072 cartes ») |
+| pas-un-numero-du-reglement | 10 179 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 9 278 | une date `AAAA-MM-JJ` |
 | unite | 509 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 152 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 100 | un pourcentage |
-| url | 57 | une adresse |
+| url | 58 | une adresse |
 | flottant | 3 | un flottant PHP (`200.0`) — aucune règle ne porte un segment `0` |
 
 ## Les 25 règles les plus citées
@@ -1173,7 +1173,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 421.3 | — | 11 | 0 | 8 | 3 | `src/Plugin/Riftbound/Ast/Index/ChainCeiling.php`, `docs/tasks/task-135-jouer-depuis-la-face-cachee.md`,… |
 | 421.3.a | — | 6 | 0 | 6 | 0 | `src/Plugin/Riftbound/Game/Action/StandardMove.php`, `docs/rules-diff-2026-10-09.md`, `src/Plugin/Riftbound/Ast/Index/ChainCeiling.php` |
 | 421.3.b | — | 1 | 0 | 1 | 0 | `docs/rules-diff-2026-10-09.md` |
-| 422 | Hide | 80 | 10 | 38 | 32 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundTurnActions.php`, `docs/tasks/task-127-une-defausse-sans-cible-et-un-si-sur-la-carte-revelee.md`,… |
+| 422 | Hide | 81 | 10 | 38 | 33 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundTurnActions.php`, `docs/tasks/task-127-une-defausse-sans-cible-et-un-si-sur-la-carte-revelee.md`,… |
 | 422.1 | Hiding | 29 | 4 | 14 | 11 | `docs/tasks/task-127-une-defausse-sans-cible-et-un-si-sur-la-carte-revelee.md`, `src/Plugin/Riftbound/Game/CardInstance.php`,… |
 | 422.2 | Hiding | 12 | 0 | 12 | 0 | `src/Plugin/Riftbound/Game/Action/Hide.php`, `src/Plugin/Riftbound/Game/Play/PlayCard.php`, `tests/Plugin/Riftbound/Game/Action/HideTest.php` |
 | 422.2.a | — | 42 | 8 | 28 | 6 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`, `src/Plugin/Riftbound/Game/Action/Hide.php`,… |
@@ -5044,7 +5044,7 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 
 | Nombre | Occurrences | Un exemple |
 |---|---|---|
-| 422 | 367 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
+| 422 | 368 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
 | 155 | 337 | `docs/tasks/cyberpunk/E11-moteur-rust/3.26-les-remplacements.md` — action of the `order_replacements`… |
 | 200 | 315 | `CLAUDE.md` — # `200` for a state whose rule is ported (so far the setup, the start of a turn, the Roll In,… |
 | 150 | 289 | `docs/adr/0069-schema-1-48-un-token-sans-carte-de-corpus.md` — `create_token:undescribed_types:{nom}` (150,… |
@@ -5078,10 +5078,10 @@ C'est une règle du dépôt, écrite dans ce fichier même : « *le moment où l
 
 | Ligne | Règle | Contexte |
 |---|---|---|
-| 483 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
-| 485 | 475 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
-| 485 | 482 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
-| 492 | 480 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 492 | 481 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 492 | 479.2 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 494 | 479.4.b | cost. Snapshotting (479.4.b) is written since task-92 and moves no schema: what the rule remembers |
+| 484 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
+| 486 | 475 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
+| 486 | 482 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
+| 493 | 480 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 493 | 481 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 493 | 479.2 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 495 | 479.4.b | cost. Snapshotting (479.4.b) is written since task-92 and moves no schema: what the rule remembers |

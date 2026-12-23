@@ -94,7 +94,7 @@ côté Core devrait énumérer celui de tous les jeux.
 |------------------|-------------------------------------------|-----------------------|
 | riftbound        | Plugin\Riftbound\RiftboundPlugin          | En cours              |
 | magic            | Plugin\Magic\MagicPlugin                  | Règlement seul        |
-| cyberpunk_tcg    | Plugin\CyberpunkTCG\CyberpunkPlugin       | Règlement, corpus de cartes, compilateur du texte, import, légalité, constructeur et analyse d'un deck, que sa fiche montre par `DeckSheetInterface`, moteur PHP (`Game/`) joué CPU contre CPU, plateau en cours |
+| cyberpunk_tcg    | Plugin\CyberpunkTCG\CyberpunkPlugin       | Règlement, corpus de cartes, compilateur du texte, import, légalité, constructeur et analyse d'un deck, que sa fiche montre par `DeckSheetInterface`, moteur PHP (`Game/`) joué CPU contre CPU, qui fait foi, moteur Rust (`native/`) qui joue les 81 parties de référence à l'octet et aucune session, plateau en cours |
 | one_piece        | Plugin\OnePieceCardGame\OnePiecePlugin    | Règlement, corpus, analyse de deck et compilateur du texte intégrés |
 | flesh_and_blood  | Plugin\FleshAndBlood\FaBPlugin            | Prévu                 |
 

@@ -16,6 +16,57 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 
 *Recopié mot pour mot de la feuille de route du chantier.*
 
+<a id="resultat"></a>
+**Étape fermée le 2026-12-23** : 48 tasks livrées sur 48. **Les 81 parties de référence jouées entièrement en Rust sont
+celles du PHP, 81 sur 81 à l'octet** ([5.1](5.1-les-81-parties-a-l-octet-en-rust.md#livree)), tenues par
+`make cyberpunk-game-measure-check ENGINE=rust` : le premier des quatre critères de
+[ADR 0814](../../../adr/0814-le-moteur-rust-est-valide-par-quatre-criteres-cumules.md), et lui seul. Le moteur PHP fait
+toujours foi ; aucune session ne passe par le Rust.
+
+| Le critère de sortie dit | L'état |
+|---|---|
+| plus aucune ligne « non migré » au registre | **105 lignes migrées, une reste « non migrée » : `verb:cost`**, 0 occurrence. Ce n'est jamais une instruction résolue ([4.1](4.1-le-moteur-cyberpunk-servi-par-les-routes-de-jeu.md)) : aucun code ne manque, mais la ligne est là. La garder ou la retirer du registre est soumis à Raulnet |
+| les 81 parties identiques à l'octet | tenu |
+| la vitesse du Rust publiée contre celle du PHP | tenu ([4.4](4.4-la-vitesse-mesuree.md#mesures)) |
+| le moteur PHP n'a pas bougé | **aucun portage ne l'a modifié, mais il a été corrigé pendant l'étape** : ADR 0878 (2.2.1), ADR 0879 et 0880 (2.2.2), les étiquettes comparées sans casse (review de la 3.14), [E8/2.23.13](../E8-moteur/2.23.13-un-remplacement-dont-la-carte-a-quitte-le-jeu-ne-s-offre-plus.md#livree) |
+| il reste celui des parties | tenu |
+
+La suite e2e n'est pas rejouée à cette fermeture : la 5.1 ne touche ni écran, ni route, ni session.
+
+<a id="reste-pour-e12"></a>
+### Ce qui reste pour E12
+
+**Les trois autres critères de l'ADR 0814**, puis le retrait :
+
+1. **Des parties en plus sur d'autres graines, à l'octet.** Leur nombre est à fixer au cadrage. `baseline` aux deux
+   sièges ne bloque, ne réagit, ne refuse un effet et ne prend de mulligan jamais
+   ([les actions](../../../../src/Plugin/CyberpunkTCG/document/engine/measure.md#actions)) : d'autres graines avec elle
+   seule n'exerceront pas ces gestes, que le harnais ne compare qu'une à trois fois chacun.
+2. **Les scénarios des tests du moteur rejoués contre le Rust.** Un trou constaté dit à quoi ils servent : un Rust qui
+   vole un Gig de trop à partir de 30 de power passe les 81 parties, le harnais de parité et tous les tests Rust
+   ([la casse](5.1-les-81-parties-a-l-octet-en-rust.md#casses)).
+3. **Le plateau joué sur le Rust.** Aucune session n'y passe.
+4. **Le retrait du moteur PHP**, une fois les quatre tenus. L'issue peut être un refus (ADR 0725). Le premier critère se
+   lit dans `measure.md`, que le PHP écrit, et le harnais de parité rejoue le PHP : le retrait devra dire ce qui les
+   remplace.
+
+**Les points ouverts**, relevés par les fiches et leurs reviews, non tranchés :
+
+- **La concession n'est branchée par aucune route.** Elle est portée et prouvée par son vecteur ; elle porte sur une
+  session, et la liste des routes est fermée ([3.16](3.16-la-fin-de-partie.md), [4.3](4.3-le-pont-php.md#livree)).
+- **145 sites où le PHP lève rendent encore `501 not_migrated`** au lieu de son message
+  ([le compte](../../../../src/Plugin/CyberpunkTCG/document/engine/http.md), inventaire de la 4.1, non recompté ici ; la
+  fiche 4.1 écrit 146 par endroits). Aucune partie rejouée n'en rencontre. S'y ajoutent les formes qu'aucune carte du
+  corpus n'imprime. Une garde convertie rend `400 bad_request` : ce choix de la 4.1 est soumis à Raulnet.
+- **La vitesse** : environ 23 ms par partie en Rust release, non profilé ; l'empreinte et ce qui entoure la partie font
+  environ 30 % du temps du service ; le service sert une requête à la fois
+  ([4.4](4.4-la-vitesse-mesuree.md#livree)).
+- **Une quantité de liste qui déborde l'entier du PHP** : `TypeError` en PHP, liste refusée en `422` par le Rust.
+- **Aucun refus de règle (`422`) n'est rejoué par le harnais** : il ne joue que des réponses acceptées. Les refus sont
+  prouvés par les vecteurs.
+- **Le vol de Gig par un effet ne lit aucune interdiction de vol**, en PHP comme en Rust ; seule l'attaque les lit
+  ([3.27](3.27-les-restrictions.md)). Écart de règle du PHP rapporté à Raulnet, reproduit tel quel.
+
 ## Tasks
 
 Quarante-six tasks cadrées par Fable le 2026-12-14, à la demande de Raulnet, sur ses sept réponses du jour (ADR 0812 à 0818). **Aucune ne se lance avant la fermeture du palier B du [plateau](../E9-plateau/README.md)** (ADR 0725), sauf la 0.2, qui ne touche ni au moteur ni à l'écran. Ce cadrage remplace celui du 2026-12-12 en C++ (vingt-sept fiches, jamais suivies dans git — ADR 0738).

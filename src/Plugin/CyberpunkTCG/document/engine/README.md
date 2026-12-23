@@ -760,6 +760,16 @@ joue ces parties sur le service Rust** et étiquette sa sortie : la partie par `
 `answer`, sans que le moteur PHP joue rien
 ([le rejeu](../../Native/Measure/NativeGameMeasure.php#le-rejeu)) ; un service arrêté fait échouer la commande.
 
+<a id="le-garde-rust"></a>
+**`make cyberpunk-game-measure-check ENGINE=rust` est le garde du moteur Rust** (`--check --engine=rust`) : les 81 parties
+jouées par le service, leur section réécrite et comparée à l'octet à celle de `measure.md`. Une partie qui diffère est
+nommée avec ses colonnes ([la comparaison](../../Native/Measure/NativeGameCheck.php#la-comparaison)) ; un service arrêté
+est un échec, jamais un repli. `--write` reste au PHP. La section de la mise en place n'est pas comparée : seul le PHP la
+mesure.
+- La cible reconstruit d'abord un service **démarré** sur `native/` tel qu'il est ; elle ne démarre pas un service arrêté.
+- **Il n'est dans aucun geste d'avant-merge** : ni `make test` ni `make cyberpunk-game-measure-check` seul ne demandent
+  le service. À jouer à la main, environ une minute, quand `native/`, `Native/` ou `Game/` bouge.
+
 <a id="la-vitesse"></a>
 **La vitesse du moteur se mesure à part**, `cyberpunk:game:measure --speed=N` : N passages sur les mêmes 81 paires et
 graines, chacun chronométrant séparément la mise en place seule, la partie entière jouée une fois sans trace ni JSON, et
