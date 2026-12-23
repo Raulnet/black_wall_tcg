@@ -237,6 +237,7 @@ make cyberpunk-chance-vector                                      # rewrites it;
 # one JSON per line into the gitignored `var/cyberpunk/state-corpus/`, then read back and rewritten to the byte
 php bin/console cyberpunk:state:export
 make cyberpunk-state-export
+make cyberpunk-view-export                                        # and what each seat is served of each of them, its journal too (E12/1.3; `--views`): 1.2 GB, eight minutes
 make cyberpunk-rust-state-check                                   # the export, then the Rust check; non-zero on the first difference
 make cyberpunk-rust-fact-check                                    # the same for every fact of those games (E11/2.1)
 make cyberpunk-rust-offer-check                                   # and for every open request, offer and verdict (E11/2.3)

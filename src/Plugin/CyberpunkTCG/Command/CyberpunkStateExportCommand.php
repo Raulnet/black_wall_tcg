@@ -21,6 +21,7 @@ use App\Plugin\CyberpunkTCG\Game\State\GameStateVersion;
 use App\Plugin\CyberpunkTCG\Service\Native\NativeFacts;
 use App\Plugin\CyberpunkTCG\Service\Native\NativeOffers;
 use App\Plugin\CyberpunkTCG\Service\Native\NativePayments;
+use App\Plugin\CyberpunkTCG\Service\Native\NativeViews;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -36,6 +37,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * ```bash
  * php bin/console cyberpunk:state:export                      # into var/cyberpunk/state-corpus/ (gitignored)
  * php bin/console cyberpunk:state:export --output=var/other   # elsewhere
+ * php bin/console cyberpunk:state:export --views              # and what each seat is served of each state (8 min)
  * ```
  *
  * <a id="le-corpus"></a>
@@ -48,7 +50,9 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * Beside them, without touching them, `facts/` and `facts.json`: the fact log of each of these games (cyberpunk
  * E11/2.1, [`NativeFacts`](../Service/Native/NativeFacts.php#le-corpus-des-faits)); `offers/` and `offers.json`: the
  * offer at rest before each fact and what the PHP answers to identifiers judged against it (cyberpunk E11/2.3,
- * [`NativeOffers`](../Service/Native/NativeOffers.php#le-corpus-des-offres)).
+ * [`NativeOffers`](../Service/Native/NativeOffers.php#le-corpus-des-offres)). With `--views` only, `views/`, `journals/`
+ * and `views.json`: each state as each seat is served it, and the journal of each game for each seat (cyberpunk
+ * E12/1.3, [`NativeViews`](../Service/Native/NativeViews.php#le-corpus-des-vues)); without it they are left as they are.
  *
  * <a id="la-preuve"></a>
  * **It proves it exports the measured games**: the loop is `GameMeasure`'s (no database, no network, the code of
@@ -77,6 +81,8 @@ final class CyberpunkStateExportCommand extends Command
      */
     private array $payments = [];
 
+    private ?NativeViews $views = null;
+
     public function __construct(private readonly string $projectDir)
     {
         parent::__construct();
@@ -84,7 +90,9 @@ final class CyberpunkStateExportCommand extends Command
 
     protected function configure(): void
     {
-        $this->addOption('output', null, InputOption::VALUE_REQUIRED, 'The directory written', self::OUTPUT);
+        $this
+            ->addOption('output', null, InputOption::VALUE_REQUIRED, 'The directory written', self::OUTPUT)
+            ->addOption('views', null, InputOption::VALUE_NONE, 'Write what each seat is served of each state too');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -102,6 +110,7 @@ final class CyberpunkStateExportCommand extends Command
         $this->facts = [];
         $this->offers = [];
         $this->payments = [];
+        $this->views = $input->getOption('views') ? new NativeViews($dir) : null;
         $files = [...$this->games($dir, $io), ...$this->fixtures($dir, $io)];
         $manifest = ['version' => GameStateVersion::CURRENT, 'files' => $files];
         file_put_contents($dir . '/manifest.json', json_encode($manifest, \JSON_PRETTY_PRINT | \JSON_THROW_ON_ERROR));
@@ -135,6 +144,9 @@ final class CyberpunkStateExportCommand extends Command
             count($this->facts),
             array_sum(array_column($this->facts, 'facts')),
         ));
+        if (null !== $this->views) {
+            $io->writeln($this->views->finish());
+        }
         $states = array_sum(array_column($files, 'states'));
         $failures = array_filter(array_column($files, 'failure'));
         $io->writeln(sprintf(
@@ -191,6 +203,7 @@ final class CyberpunkStateExportCommand extends Command
                     $log,
                     static fn (Offer $offer): string => CpuBehaviour::Baseline->profile()->answer($offer)->actionId,
                 );
+                $this->views?->game(substr($path, 0, -6), $referee, $log, $lines);
                 $key = $first . '|' . $second . '|' . $seed;
                 $failure = str_starts_with($fingerprint, $published[$key] ?? '-') ? null : sprintf(
                     '%s : empreinte %s, le rapport suivi publie %s',
@@ -271,6 +284,7 @@ final class CyberpunkStateExportCommand extends Command
                 $log,
                 static fn (Offer $offer, FactLog $played): ?string => $answers->next($played, $offer->request->seat),
             );
+            $this->views?->fixture('fixtures/' . basename($path, '.json'), $fixture, $game, $log);
             $lines = [];
             $failure = null;
             foreach ($fixture['record']['points'] as $point) {

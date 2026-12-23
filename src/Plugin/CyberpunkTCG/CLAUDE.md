@@ -100,6 +100,9 @@ de la mise en place à la victoire.
 - **Ses faits se relisent en Rust à l'octet** : `cyberpunk:state:export` écrit à côté des états le journal de faits de
   chaque partie, `make cyberpunk-rust-fact-check` les relit et les réécrit —
   [la fiche](../../../docs/tasks/cyberpunk/E11-moteur-rust/2.1-les-faits-et-leur-application.md#livree).
+- **Ce que chaque siège voit de ces états est exporté** : `make cyberpunk-view-export` appelle la projection et le journal
+  de l'écran pour chaque état et chaque siège, la référence à l'octet de la vue en Rust —
+  [la fiche](../../../docs/tasks/cyberpunk/E12-retrait-du-moteur-php/1.3-le-corpus-des-vues-ecrit-par-le-php.md#livree).
 - **Ses cartes sont lues en Rust** : un export suivi de leurs CardAst et de leurs champs imprimés, que
   `cyberpunk:cards:native --check` garde —
   [la fiche](../../../docs/tasks/cyberpunk/E11-moteur-rust/1.4-le-contrat-des-cartes-les-cardast-et-les-caracteristiques-lus.md#livree).
