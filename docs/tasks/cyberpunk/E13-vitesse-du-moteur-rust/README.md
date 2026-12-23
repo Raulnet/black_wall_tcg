@@ -81,6 +81,29 @@ Quatre points, chacun avec la recommandation de Fable. La 0.1 n'en dépend d'auc
 
 **Le retrait du moteur PHP vient après cette étape** (Raulnet, 2026-12-23 : « *On pouirra retirer le php à la fin de l'optimisation de Rust pour Cyberpunik* ») : E12 se cadre une fois E13 fermée.
 
+<a id="resultat"></a>
+### Résultat — fermée le 2026-12-23
+
+Treize fiches sur treize, chacune relue et mergée par Fable. Le critère de sortie est tenu : le profil est publié ([0.1](0.1-le-profil-d-une-partie-jouee-en-rust.md)), chaque optimisation porte sa mesure avant et après, [le débit est publié](../../../../src/Plugin/CyberpunkTCG/document/engine/speed.md) pour le moteur seul et pour le jeu en parallèle contre le PHP, les 81 parties sont identiques à l'octet après chaque fiche, et [le guide de migration](../../../../native/MIGRATION.md) existe.
+
+| | À la fermeture d'E11 | À la fermeture d'E13 |
+|---|---:|---:|
+| Moteur seul, un fil, ms par partie au banc | 22,3 | 1,96 |
+| Moteur seul, parties par seconde, un fil | 44 | 510 |
+| Moteur seul, parties par seconde, seize fils | — | environ 3 300 |
+| Vu de PHP, parties par seconde | 29 (avec empreinte) | environ 1 500 (sans empreinte, seize à la fois) |
+| Moteur PHP, parties par seconde | 12 | 12 (non remesuré) |
+
+Les nombres sont ceux de [`speed.md`](../../../../src/Plugin/CyberpunkTCG/document/engine/speed.md), mesurés sur une machine au repos ; une autre session en rend d'autres.
+
+**Ce que l'étape laisse ouvert** :
+
+- Une campagne longue sur seize fils retombe vers 2 000 parties par seconde quand le processeur chauffe.
+- La moitié du temps d'une partie sert à bâtir les offres et les verdicts ; aucune fiche ne l'a visé.
+- Le client PHP limite avant le moteur ; la route de campagne d'E14 le contourne ([ADR 0897](../../../adr/0897-les-simulations-se-cadrent-en-deux-etapes-apres-le-retrait-du-php-synthese-par-campagne-rien-de-brut.md)).
+- Le guide n'a été relu à froid par personne, et aucun second moteur ne l'a encore suivi.
+- Les contradictions entre fiches, ADR et commentaires du code que la [5.1](5.1-le-guide-de-migration-d-un-moteur-en-rust.md) a relevées sans les corriger.
+
 ## Hors périmètre
 
 - **Le plateau, les routes de session et la suite e2e** : la vitesse du plateau est suffisante (ADR 0891).
