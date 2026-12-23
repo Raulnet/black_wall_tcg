@@ -38,7 +38,17 @@ final readonly class NativeGamePlayer
      */
     public function play(MeasuredPair $pair, bool $fingerprint = true): NativeGameAnswer
     {
-        return $this->ask($pair, NativeGameRoute::Play, [
+        return $this->ask($pair, NativeGameRoute::Play, self::request($pair, $fingerprint));
+    }
+
+    /**
+     * What `play` is asked for this pair.
+     *
+     * @return array<string, mixed>
+     */
+    public static function request(MeasuredPair $pair, bool $fingerprint = true): array
+    {
+        return [
             'decks' => [
                 ['name' => $pair->first, 'list' => $pair->firstList],
                 ['name' => $pair->second, 'list' => $pair->secondList],
@@ -46,7 +56,7 @@ final readonly class NativeGamePlayer
             'seed' => $pair->seed,
             'behaviours' => [CpuBehaviour::Baseline->value, CpuBehaviour::Baseline->value],
             'trace' => false,
-        ] + ($fingerprint ? [] : ['fingerprint' => false]));
+        ] + ($fingerprint ? [] : ['fingerprint' => false]);
     }
 
     /**
@@ -61,6 +71,16 @@ final readonly class NativeGamePlayer
     {
         $answer = $this->engines->ask($this->game, $route, $request)
             ?? throw new NativeGameFailed(CyberpunkGame::NAME . ' n\'a pas de moteur natif enregistré.');
+
+        return self::served($pair, $route, $answer);
+    }
+
+    /** @throws NativeGameFailed the engine answered this game without playing it */
+    public static function served(
+        MeasuredPair $pair,
+        NativeGameRoute $route,
+        NativeGameAnswer $answer,
+    ): NativeGameAnswer {
         if (NativeGameOutcome::Served !== $answer->outcome) {
             throw new NativeGameFailed(sprintf(
                 '%s : la route « %s » du moteur natif répond « %s » : %s',

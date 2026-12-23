@@ -174,6 +174,16 @@ services:
         arguments:
             $environment: '%kernel.environment%'
 
+    # La mesure de vitesse qui demande plusieurs parties à la fois (cyberpunk E13/3.1) a son propre client HTTP : celui du
+    # framework n'ouvre que six connexions vers un même hôte (`max_host_connections`), et ce plafond serait celui de la
+    # mesure. `0` = sans plafond ; c'est `--parallel` qui borne.
+    App\Plugin\CyberpunkTCG\Native\Measure\NativeParallelSpeed:
+        arguments:
+            $http: !service
+                class: Symfony\Contracts\HttpClient\HttpClientInterface
+                factory: ['Symfony\Component\HttpClient\HttpClient', 'create']
+                arguments: [[], 0]
+
     # Cyberpunk E8/4.5 (ADR 0665) : sa fabrique de parties déclarées, `test` seul — rien de commun avec celles du dessus
     App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkDeclaredGames:
         arguments:

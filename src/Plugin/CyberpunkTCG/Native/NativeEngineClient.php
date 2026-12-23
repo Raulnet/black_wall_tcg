@@ -6,6 +6,7 @@ namespace App\Plugin\CyberpunkTCG\Native;
 
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
+use Symfony\Contracts\HttpClient\ResponseInterface;
 
 /**
  * <a id="le-client"></a>
@@ -18,6 +19,12 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  * ../../../../native/core/CONTRACT.md#versions)) — and returns the prefix every `200` body begins with. `post()` sends
  * a body already written and returns the status and the bytes, untouched. A service that does not answer, or answers
  * out of contract, is {@see NativeEngineUnavailable}: never a gap, never a count.
+ *
+ * <a id="plusieurs-a-la-fois"></a>
+ * `postAll()` keeps several requests open at once (cyberpunk E13/3.1), for a service that serves as many
+ * (`native/core/CONTRACT.md#fils`). One PHP process sends them and reads the answers one after the other: it waits for
+ * all of them together, it does not work in parallel. The HTTP client it is given bounds the connections to one host,
+ * six unless it was created otherwise: beyond that bound, a request waits on this side.
  */
 final readonly class NativeEngineClient
 {
@@ -81,6 +88,39 @@ final readonly class NativeEngineClient
         return $this->send('POST', '/' . self::GAME . '/' . $route, $body);
     }
 
+    /**
+     * The same as {@see post()} for each body, at most `$parallel` of them open at once; each reply comes as soon as it
+     * is whole, under the key of its body, so in no fixed order.
+     *
+     * @param list<string> $bodies
+     *
+     * @return \Generator<int, NativeEngineReply>
+     *
+     * @throws NativeEngineUnavailable
+     */
+    public function postAll(string $route, array $bodies, int $parallel): \Generator
+    {
+        $open = [];
+        $next = 0;
+        try {
+            while (true) {
+                while (\count($open) < $parallel && $next < \count($bodies)) {
+                    $open[$next] = $this->request('POST', '/' . self::GAME . '/' . $route, $bodies[$next]);
+                    ++$next;
+                }
+                if ([] === $open) {
+                    return;
+                }
+                $index = $this->firstWhole($open);
+                $reply = self::reply($open[$index]);
+                unset($open[$index]);
+                yield $index => $reply;
+            }
+        } catch (TransportExceptionInterface $failure) {
+            throw NativeEngineUnavailable::unreachable($this->url, $failure->getMessage());
+        }
+    }
+
     public function url(): string
     {
         return $this->url;
@@ -89,21 +129,54 @@ final readonly class NativeEngineClient
     /** @throws NativeEngineUnavailable */
     private function send(string $method, string $path, ?string $body): NativeEngineReply
     {
+        try {
+            return self::reply($this->request($method, $path, $body));
+        } catch (TransportExceptionInterface $failure) {
+            throw NativeEngineUnavailable::unreachable($this->url, $failure->getMessage());
+        }
+    }
+
+    /** @throws TransportExceptionInterface */
+    private function request(string $method, string $path, ?string $body): ResponseInterface
+    {
         $options = ['timeout' => 60];
         if (null !== $body) {
             $options += ['body' => $body, 'headers' => ['Content-Type' => 'application/json']];
         }
-        try {
-            $response = $this->http->request($method, rtrim($this->url, '/') . $path, $options);
 
-            return new NativeEngineReply(
-                $response->getStatusCode(),
-                $response->getContent(false),
-                self::timings($response->getHeaders(false)['server-timing'] ?? []),
-            );
-        } catch (TransportExceptionInterface $failure) {
-            throw NativeEngineUnavailable::unreachable($this->url, $failure->getMessage());
+        return $this->http->request($method, rtrim($this->url, '/') . $path, $options);
+    }
+
+    /** @throws TransportExceptionInterface */
+    private static function reply(ResponseInterface $response): NativeEngineReply
+    {
+        return new NativeEngineReply(
+            $response->getStatusCode(),
+            $response->getContent(false),
+            self::timings($response->getHeaders(false)['server-timing'] ?? []),
+        );
+    }
+
+    /**
+     * Waits until one of these responses is whole, and says which; the others keep what they have received.
+     *
+     * @param non-empty-array<int, ResponseInterface> $open
+     *
+     * @throws TransportExceptionInterface
+     */
+    private function firstWhole(array $open): int
+    {
+        foreach ($this->http->stream($open) as $response => $chunk) {
+            if ($chunk->isFirst()) {
+                // Asked for, a status of 4xx or 5xx is an answer like another; not asked for, the client throws on it.
+                $response->getStatusCode();
+            }
+            if ($chunk->isLast()) {
+                return (int) array_search($response, $open, true);
+            }
         }
+
+        throw new \LogicException('A stream of open responses ends with one of them whole.');
     }
 
     /**

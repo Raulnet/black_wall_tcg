@@ -8,6 +8,7 @@ use App\Plugin\CyberpunkTCG\Command\CyberpunkGameMeasureCommand;
 use App\Plugin\CyberpunkTCG\Native\Measure\NativeGameMeasure;
 use App\Plugin\CyberpunkTCG\Native\Measure\NativeGamePlayer;
 use App\Plugin\CyberpunkTCG\Native\Measure\NativeGameSpeed;
+use App\Plugin\CyberpunkTCG\Native\Measure\NativeParallelSpeed;
 use App\Tests\Plugin\CyberpunkTCG\Native\Measure\PublishedGames;
 use App\Tests\Plugin\CyberpunkTCG\Native\Measure\ServicePlayedInPhp;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -16,6 +17,7 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpClient\Exception\TransportException;
+use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
 /**
@@ -152,6 +154,34 @@ final class CyberpunkGameMeasureCommandTest extends TestCase
         self::assertSame(Command::SUCCESS, $status, $tester->getDisplay());
         self::assertSame(81, $refused);
         self::assertStringContainsString('une partie à la fois, sans son empreinte.', self::said($tester));
+    }
+
+    /** `--parallel=4`: the games asked at once by the client of that measure, one throughput, and the title says so. */
+    public function test_the_speed_of_several_games_at_once_is_a_throughput(): void
+    {
+        $asked = 0;
+        $service = static function (string $method, string $url, array $options) use (&$asked): MockResponse {
+            ++$asked;
+
+            return PublishedGames::answer($options, 'engine;dur=2, service;dur=5');
+        };
+        $tester = self::tester(parallel: $service);
+
+        $status = $tester->execute(['--engine' => 'rust', '--speed' => '2', '--parallel' => '4']);
+
+        $display = $tester->getDisplay();
+        self::assertSame(Command::SUCCESS, $status, $display);
+        self::assertSame(162, $asked);
+        self::assertStringContainsString('4 partie(s) à la fois.', self::said($tester));
+        self::assertSame(2, preg_match_all('/^ +[12] +81 +2\.000 +5\.000 +\d+\.\d{3} +\d+\.\d +162 /m', $display));
+        self::assertStringContainsString('Vu de PHP, parties/s sur 2 passage(s) : min ', $display);
+
+        $down = self::tester(parallel: static fn (): never => throw new TransportException('Connection refused'));
+        self::assertSame(
+            Command::FAILURE,
+            $down->execute(['--engine' => 'rust', '--speed' => '1', '--parallel' => '4', '--no-fingerprint' => true]),
+        );
+        self::assertStringContainsString('ne répond pas à http://engine:8080', self::said($down));
     }
 
     public function test_the_speed_of_a_service_stopped_fails_and_says_so(): void
@@ -291,6 +321,18 @@ final class CyberpunkGameMeasureCommandTest extends TestCase
                 '--no-fingerprint : seulement avec --speed et --engine=rust',
             ];
         }
+        foreach ([[], ['--speed' => '1'], ['--engine' => 'rust']] as $with) {
+            yield '--parallel and ' . json_encode($with, \JSON_THROW_ON_ERROR) => [
+                ['--parallel' => '4'] + $with,
+                '--parallel : un nombre de parties à la fois',
+            ];
+        }
+        foreach (['0', '-1', 'x'] as $count) {
+            yield '--parallel=' . $count => [
+                ['--engine' => 'rust', '--speed' => '1', '--parallel' => $count],
+                '--parallel : un nombre de parties à la fois',
+            ];
+        }
         yield 'a seed and --speed' => [['--seed' => '4', '--speed' => '1'], 'pas de --seed'];
         yield 'a seed and --write' => [['--seed' => '4', '--write' => true], '--write : le rapport suivi'];
         yield 'a seed and --check' => [['--seed' => '4', '--check' => true], '--check compare toutes les parties'];
@@ -303,6 +345,7 @@ final class CyberpunkGameMeasureCommandTest extends TestCase
         ?NativeGameMeasure $native = null,
         ?NativeGamePlayer $timed = null,
         string $project = self::ROOT,
+        ?\Closure $parallel = null,
     ): CommandTester {
         $silent = static fn (): never => self::fail('The native engine is asked.');
 
@@ -310,6 +353,10 @@ final class CyberpunkGameMeasureCommandTest extends TestCase
             $project,
             $native ?? ServicePlayedInPhp::over($silent),
             new NativeGameSpeed($timed ?? ServicePlayedInPhp::player($silent)),
+            new NativeParallelSpeed(
+                new MockHttpClient($parallel ?? $silent),
+                $timed ?? ServicePlayedInPhp::player($silent),
+            ),
         ));
     }
 }

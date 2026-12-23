@@ -52,8 +52,38 @@ final readonly class CyberpunkNativeGameEngine implements NativeGameEngineInterf
 
     public function ask(NativeGameRoute $route, array $request): NativeGameAnswer
     {
+        return $this->read($route, $this->client->post($route->value, self::body($request)));
+    }
+
+    /**
+     * Several questions at once ([how](NativeEngineClient.php#plusieurs-a-la-fois)), each answer under the key of its
+     * request, as soon as it comes. **This plugin's, not the Core's**: its contract asks one question at a time, and
+     * only the measure of the speed asks more (cyberpunk E13/3.1).
+     *
+     * @param list<array<string, mixed>> $requests
+     *
+     * @return \Generator<int, NativeGameAnswer>
+     *
+     * @throws NativeEngineUnavailable
+     */
+    public function askAll(NativeGameRoute $route, array $requests, int $parallel): \Generator
+    {
+        $replies = $this->client->postAll($route->value, array_map(self::body(...), $requests), $parallel);
+        foreach ($replies as $index => $reply) {
+            yield $index => $this->read($route, $reply);
+        }
+    }
+
+    /** @param array<string, mixed> $request */
+    private static function body(array $request): string
+    {
         $envelope = ['contract' => NativeEngineClient::CONTRACT, 'content' => NativeEngineClient::CONTENT];
-        $reply = $this->client->post($route->value, json_encode($envelope + $request, \JSON_THROW_ON_ERROR));
+
+        return json_encode($envelope + $request, \JSON_THROW_ON_ERROR);
+    }
+
+    private function read(NativeGameRoute $route, NativeEngineReply $reply): NativeGameAnswer
+    {
         [$outcome, $key] = self::OUTCOMES[$reply->status] ?? [null, ''];
         $body = json_decode($reply->body, true);
         $payload = \is_array($body) ? $body[$key] ?? null : null;

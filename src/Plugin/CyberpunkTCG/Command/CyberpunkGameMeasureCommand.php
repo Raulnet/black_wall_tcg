@@ -17,6 +17,7 @@ use App\Plugin\CyberpunkTCG\Native\Measure\NativeGameCheck;
 use App\Plugin\CyberpunkTCG\Native\Measure\NativeGameFailed;
 use App\Plugin\CyberpunkTCG\Native\Measure\NativeGameMeasure;
 use App\Plugin\CyberpunkTCG\Native\Measure\NativeGameSpeed;
+use App\Plugin\CyberpunkTCG\Native\Measure\NativeParallelSpeed;
 use App\Plugin\CyberpunkTCG\Native\Measure\NativeSpeedPass;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -38,6 +39,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * php bin/console cyberpunk:game:measure --speed=3          # the engine's speed only, three passes (E8/5.3)
  * php bin/console cyberpunk:game:measure --speed=3 --engine=rust   # the Rust engine's, on the same games (E11/4.4)
  * php bin/console cyberpunk:game:measure --speed=3 --engine=rust --no-fingerprint   # as a simulation asks them (E13/1.2)
+ * php bin/console cyberpunk:game:measure --speed=3 --engine=rust --parallel=8   # eight at once (E13/3.1)
  * php bin/console cyberpunk:game:measure --seed=7           # the whole game of that seed only
  * php bin/console cyberpunk:game:measure --engine=rust      # the whole games on the Rust engine (E11/4.3); --seed too
  * php bin/console cyberpunk:game:measure --check --engine=rust    # its guard: the 81 games on Rust, against the report
@@ -53,7 +55,9 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * ([what is counted](../Native/Measure/NativeGameSpeed.php#ce-qui-est-compte)). `--no-fingerprint` asks those games
  * without their fingerprint, as a simulation does ([how they are checked then](
  * ../Native/Measure/NativeGameSpeed.php#sans-empreinte)); nothing else takes it, the measure and its guard being the
- * fingerprint itself.
+ * fingerprint itself. `--parallel=K` keeps K of those games asked at once, with or without the fingerprint, and times
+ * the pass as a whole ([what is counted](../Native/Measure/NativeParallelSpeed.php#ce-qui-est-compte)): a throughput,
+ * bounded by the threads of the service (`ENGINE_THREADS`) and by this one PHP process. Without it, one at a time.
  *
  * <a id="le-moteur"></a>
  * **`--engine=rust` plays the whole games on the native engine** (cyberpunk E11/4.3), through the Core contract
@@ -92,6 +96,7 @@ final class CyberpunkGameMeasureCommand extends Command
         private readonly string $projectDir,
         private readonly NativeGameMeasure $native,
         private readonly NativeGameSpeed $nativeSpeed,
+        private readonly NativeParallelSpeed $parallelSpeed,
     ) {
         parent::__construct();
     }
@@ -104,6 +109,7 @@ final class CyberpunkGameMeasureCommand extends Command
             ->addOption('check', null, InputOption::VALUE_NONE, 'Write nothing; fail when the tracked report differs')
             ->addOption('speed', null, InputOption::VALUE_REQUIRED, 'Time the engine only, over N passes')
             ->addOption('no-fingerprint', null, InputOption::VALUE_NONE, 'Time the games without their fingerprint')
+            ->addOption('parallel', null, InputOption::VALUE_REQUIRED, 'Time K games asked at once to the service')
             ->addOption('engine', null, InputOption::VALUE_REQUIRED, 'Who plays the whole games: php or rust', 'php')
             ->addOption('seed', null, InputOption::VALUE_REQUIRED, 'Only the whole game of this seed of the measure');
     }
@@ -121,6 +127,12 @@ final class CyberpunkGameMeasureCommand extends Command
         $timesRust = 'rust' === $input->getOption('engine') && null !== $speed;
         if (true === $input->getOption('no-fingerprint') && !$timesRust) {
             $io->error('--no-fingerprint : seulement avec --speed et --engine=rust.');
+
+            return Command::INVALID;
+        }
+        $parallel = $input->getOption('parallel');
+        if (null !== $parallel && (!$timesRust || !ctype_digit($parallel) || (int) $parallel < 1)) {
+            $io->error('--parallel : un nombre de parties à la fois, au moins 1, avec --speed et --engine=rust.');
 
             return Command::INVALID;
         }
@@ -192,7 +204,12 @@ final class CyberpunkGameMeasureCommand extends Command
             return Command::INVALID;
         }
         if (null !== $speed) {
-            return $this->rustSpeed($io, $pairs, (int) $speed, true !== $input->getOption('no-fingerprint'));
+            $fingerprint = true !== $input->getOption('no-fingerprint');
+            $parallel = $input->getOption('parallel');
+
+            return null === $parallel
+                ? $this->rustSpeed($io, $pairs, (int) $speed, $fingerprint)
+                : $this->rustParallelSpeed($io, $pairs, (int) $speed, $fingerprint, (int) $parallel);
         }
         try {
             $runs = array_map($rust ? $this->native->measure(...) : $measured->reference(...), $pairs);
@@ -414,6 +431,51 @@ final class CyberpunkGameMeasureCommand extends Command
             $io->writeln(self::spread($name . ', parties/s', $list) . '.');
         }
         $io->writeln('Client : ' . self::environment() . '.');
+
+        return Command::SUCCESS;
+    }
+
+    /**
+     * `--speed=N --engine=rust --parallel=K`: N passes of `NativeParallelSpeed`, one row each. Its two announced
+     * durations are those of a game on its thread; only the last one is a share of the pass, so only it gives a rate.
+     *
+     * @param list<MeasuredPair> $pairs
+     */
+    private function rustParallelSpeed(
+        SymfonyStyle $io,
+        array $pairs,
+        int $passes,
+        bool $fingerprint,
+        int $parallel,
+    ): int {
+        if ($passes < 1) {
+            return self::noPass($io);
+        }
+        $report = (string) @file_get_contents($this->pluginDir() . '/' . SetupReport::PATH);
+        $rows = [];
+        $rates = [];
+        try {
+            for ($pass = 1; $pass <= $passes; ++$pass) {
+                $run = $this->parallelSpeed->pass($pairs, $report, $parallel, $fingerprint);
+                $rates[] = $run->gamesPerSecond($run->phpNs);
+                $rows[] = [$pass, $run->games, sprintf('%.3f', $run->perGame($run->engineNs)),
+                    sprintf('%.3f', $run->perGame($run->serviceNs)), sprintf('%.3f', $run->perGame($run->phpNs)),
+                    sprintf('%.1f', end($rates)), $run->facts];
+            }
+        } catch (NativeGameEngineUnavailable|NativeGameFailed $failed) {
+            $io->error($failed->getMessage());
+
+            return Command::FAILURE;
+        }
+        $io->writeln(sprintf(
+            'Moteur : rust (service `engine`), la route `play`, %d partie(s) à la fois%s.',
+            $parallel,
+            $fingerprint ? '' : ', sans leur empreinte',
+        ));
+        $io->table(['Passage', 'Parties', 'Moteur, à son fil (ms/partie)', 'Service, à son fil (ms/partie)',
+            'Vu de PHP, durée du passage (ms/partie)', 'Vu de PHP (parties/s)', 'Faits'], $rows);
+        $io->writeln(self::spread('Vu de PHP, parties/s', $rates) . '.');
+        $io->writeln('Client : un seul processus, ' . self::environment() . '.');
 
         return Command::SUCCESS;
     }

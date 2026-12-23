@@ -132,6 +132,46 @@ final class CyberpunkNativeGameEngineTest extends KernelTestCase
         yield 'a 200 without its result' => [200, '{"contract":"1.0","content":"1.0"}'];
     }
 
+    /** Two at a time out of four: a third is sent once one is answered, whatever the status, each under its own key. */
+    public function test_several_questions_are_open_at_once_and_each_answer_keeps_its_key(): void
+    {
+        $sent = [];
+        $statuses = [200, 422, 500, 200];
+        $engine = self::engine(static function (string $method, string $url, array $options) use (&$sent, $statuses) {
+            $seed = json_decode((string) $options['body'], true, flags: \JSON_THROW_ON_ERROR)['seed'];
+            $sent[] = $seed;
+            $key = [200 => 'result', 422 => 'refusal', 500 => 'error'][$statuses[$seed]];
+
+            return new MockResponse(
+                sprintf('{"contract":"1.0","content":"1.0","%s":{"seed":%d}}', $key, $seed),
+                ['http_code' => $statuses[$seed]],
+            );
+        });
+
+        $seen = [];
+        $requests = array_map(static fn (int $seed): array => ['seed' => $seed], range(0, 3));
+        foreach ($engine->askAll(NativeGameRoute::Play, $requests, 2) as $index => $answer) {
+            $seen[$index] = [$answer->outcome, $answer->payload['seed'], \count($sent)];
+        }
+        ksort($seen);
+
+        self::assertSame([
+            [NativeGameOutcome::Served, 0, 2],
+            [NativeGameOutcome::Refused, 1, 3],
+            [NativeGameOutcome::Failed, 2, 4],
+            [NativeGameOutcome::Served, 3, 4],
+        ], $seen);
+    }
+
+    public function test_several_questions_to_a_service_that_does_not_answer_are_unavailable(): void
+    {
+        $engine = self::engine(new MockResponse('', ['error' => 'Connection reset']));
+
+        $this->expectException(NativeGameEngineUnavailable::class);
+        $this->expectExceptionMessage('ne répond pas à http://engine:8080 (Connection reset)');
+        iterator_to_array($engine->askAll(NativeGameRoute::Play, [[]], 2));
+    }
+
     private static function engine(\Closure|MockResponse $service): CyberpunkNativeGameEngine
     {
         return new CyberpunkNativeGameEngine(new NativeEngineClient(new MockHttpClient($service)));
