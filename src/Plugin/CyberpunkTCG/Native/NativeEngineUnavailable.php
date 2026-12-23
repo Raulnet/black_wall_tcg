@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Native;
 
+use App\Core\Simulation\Native\NativeGameEngineUnavailable;
+
 /**
  * The Rust service (`engine`, cyberpunk E11/1.5) cannot be used: it does not answer, or answers outside its contract
  * (`native/core/CONTRACT.md`) — its `/health` unreadable, a contract or a content version this client does not speak,
- * no engine for `cyberpunk_tcg`. Never a gap of parity: nothing was compared, so a caller writes nothing.
+ * no engine for `cyberpunk_tcg`. Never a gap of parity: nothing was compared, so a caller writes nothing. It is the
+ * `NativeGameEngineUnavailable` of the Core contract: whoever asks through the Core catches that one.
  */
-final class NativeEngineUnavailable extends \RuntimeException
+final class NativeEngineUnavailable extends NativeGameEngineUnavailable
 {
     public static function unreachable(string $url, string $why): self
     {

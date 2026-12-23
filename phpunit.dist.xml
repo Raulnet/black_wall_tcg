@@ -113,6 +113,7 @@
             <directory>tests/Core/Rule</directory>
             <directory>tests/Core/Mechanics</directory>
             <directory>tests/Core/Evaluation</directory>
+            <directory>tests/Core/Simulation</directory>
             <directory>tests/Twig</directory>
             <!-- Le garde des `static` de donnée sous `tests/` (ADR 0467, son exception : ADR 0478). -->
             <directory>tests/Support</directory>

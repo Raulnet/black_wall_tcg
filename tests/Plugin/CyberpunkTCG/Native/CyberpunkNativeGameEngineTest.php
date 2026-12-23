@@ -1,0 +1,117 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Plugin\CyberpunkTCG\Native;
+
+use App\Core\Game\Entity\Game;
+use App\Core\Simulation\Native\NativeGameEngineUnavailable;
+use App\Core\Simulation\Native\NativeGameOutcome;
+use App\Core\Simulation\Native\NativeGameRoute;
+use App\Core\Simulation\Service\NativeGameEngineService;
+use App\Plugin\CyberpunkTCG\Native\CyberpunkNativeGameEngine;
+use App\Plugin\CyberpunkTCG\Native\NativeEngineClient;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\HttpClient\Exception\TransportException;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
+
+/**
+ * The native engine of Cyberpunk TCG behind the Core contract — cyberpunk E11/4.3: what it sends on each route, what it
+ * makes of each status of `native/core/CONTRACT.md`, and that a service absent or out of contract is « unavailable »,
+ * never an answer.
+ */
+final class CyberpunkNativeGameEngineTest extends KernelTestCase
+{
+    public function test_the_container_gives_this_game_its_engine_and_no_other_game(): void
+    {
+        $engines = self::getContainer()->get(NativeGameEngineService::class);
+        self::assertInstanceOf(NativeGameEngineService::class, $engines);
+
+        self::assertTrue($engines->supports((new Game())->setSlug('cyberpunk_tcg')));
+        self::assertFalse($engines->supports((new Game())->setSlug('magic')));
+    }
+
+    #[DataProvider('routes')]
+    public function test_each_route_is_posted_under_the_envelope(NativeGameRoute $route, string $path): void
+    {
+        $sent = [];
+        $engine = self::engine(static function (string $method, string $url, array $options) use (&$sent) {
+            $sent = [$method, $url, $options['body']];
+
+            return new MockResponse('{"contract":"1.0","content":"1.0","result":{}}');
+        });
+
+        $engine->ask($route, ['seed' => 7, 'decks' => []]);
+
+        self::assertSame(
+            ['POST', 'http://engine:8080/cyberpunk_tcg/' . $path,
+                '{"contract":"1.0","content":"1.0","seed":7,"decks":[]}'],
+            $sent,
+        );
+    }
+
+    /** @return iterable<string, array{NativeGameRoute, string}> */
+    public static function routes(): iterable
+    {
+        yield 'advance' => [NativeGameRoute::Advance, 'advance'];
+        yield 'answer' => [NativeGameRoute::Answer, 'answer'];
+        yield 'legal-actions' => [NativeGameRoute::LegalActions, 'legal-actions'];
+        yield 'play' => [NativeGameRoute::Play, 'play'];
+    }
+
+    #[DataProvider('statuses')]
+    public function test_each_status_is_its_outcome(int $status, string $key, NativeGameOutcome $outcome): void
+    {
+        $answer = self::engine(new MockResponse(
+            sprintf('{"contract":"1.0","content":"1.0","%s":{"message":"mot pour mot","rule":null}}', $key),
+            ['http_code' => $status],
+        ))->ask(NativeGameRoute::Play, []);
+
+        self::assertSame($outcome, $answer->outcome);
+        self::assertSame(['message' => 'mot pour mot', 'rule' => null], $answer->payload);
+    }
+
+    /** @return iterable<string, array{int, string, NativeGameOutcome}> */
+    public static function statuses(): iterable
+    {
+        yield '200' => [200, 'result', NativeGameOutcome::Served];
+        yield '422' => [422, 'refusal', NativeGameOutcome::Refused];
+        yield '501' => [501, 'not_migrated', NativeGameOutcome::NotMigrated];
+        yield '400' => [400, 'error', NativeGameOutcome::Rejected];
+        yield '500' => [500, 'error', NativeGameOutcome::Failed];
+    }
+
+    public function test_a_service_that_does_not_answer_is_unavailable_and_says_how_to_start_it(): void
+    {
+        $engine = self::engine(static fn (): never => throw new TransportException('Connection refused'));
+
+        $this->expectException(NativeGameEngineUnavailable::class);
+        $this->expectExceptionMessage('ne répond pas à http://engine:8080 (Connection refused). Démarrez-le par');
+        $engine->ask(NativeGameRoute::Play, []);
+    }
+
+    #[DataProvider('outOfContract')]
+    public function test_an_answer_out_of_contract_is_unavailable(int $status, string $body): void
+    {
+        $engine = self::engine(new MockResponse($body, ['http_code' => $status]));
+
+        $this->expectException(NativeGameEngineUnavailable::class);
+        $this->expectExceptionMessage(sprintf('hors contrat : /cyberpunk_tcg/play rend %d, %s', $status, $body));
+        $engine->ask(NativeGameRoute::Play, []);
+    }
+
+    /** @return iterable<string, array{int, string}> */
+    public static function outOfContract(): iterable
+    {
+        yield 'no engine for this game' => [404, '{"contract":"1.0","error":{"code":"no_engine","message":"…"}}'];
+        yield 'a body that is not JSON' => [200, '<html>'];
+        yield 'a 200 without its result' => [200, '{"contract":"1.0","content":"1.0"}'];
+    }
+
+    private static function engine(\Closure|MockResponse $service): CyberpunkNativeGameEngine
+    {
+        return new CyberpunkNativeGameEngine(new NativeEngineClient(new MockHttpClient($service)));
+    }
+}

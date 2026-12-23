@@ -5,9 +5,14 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\CyberpunkTCG\Command;
 
 use App\Plugin\CyberpunkTCG\Command\CyberpunkGameMeasureCommand;
+use App\Plugin\CyberpunkTCG\Native\Measure\NativeGameMeasure;
+use App\Tests\Plugin\CyberpunkTCG\Native\Measure\ServicePlayedInPhp;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\HttpClient\Exception\TransportException;
+use Symfony\Component\HttpClient\Response\MockResponse;
 
 /**
  * `cyberpunk:game:measure` (cyberpunk E8/5.1, E8/5.2) on the tracked corpus and lists: every ordered pair replays to
@@ -20,7 +25,7 @@ final class CyberpunkGameMeasureCommandTest extends TestCase
 
     public function test_every_pair_replays_to_the_byte_and_the_tracked_report_is_up_to_date(): void
     {
-        $tester = new CommandTester(new CyberpunkGameMeasureCommand(self::ROOT));
+        $tester = self::tester();
 
         $status = $tester->execute(['--format' => 'json', '--check' => true]);
 
@@ -38,20 +43,120 @@ final class CyberpunkGameMeasureCommandTest extends TestCase
         self::assertCount(81, $runs['games']);
         self::assertSame([null], array_values(array_unique(array_column($runs['games'], 'failure'))));
         self::assertNotContains(null, array_column($runs['games'], 'cause'), 'every game has ended');
+        self::assertSame(['baseline', 'plans', 'games'], array_keys($runs), 'no engine asked, no label');
     }
 
     public function test_an_unknown_format_is_refused(): void
     {
-        $tester = new CommandTester(new CyberpunkGameMeasureCommand(self::ROOT));
+        $tester = self::tester();
 
         self::assertSame(Command::INVALID, $tester->execute(['--format' => 'csv']));
     }
 
     public function test_a_speed_without_a_pass_is_refused(): void
     {
-        $tester = new CommandTester(new CyberpunkGameMeasureCommand(self::ROOT));
+        $tester = self::tester();
 
         self::assertSame(Command::INVALID, $tester->execute(['--speed' => '0']));
         self::assertStringContainsString('--speed', $tester->getDisplay());
+    }
+
+    /** `--engine=rust --seed=4` is the report of `--seed=4`, under its label, in each format. */
+    public function test_the_rust_engine_gives_the_report_of_php_labelled(): void
+    {
+        $label = '> Moteur : `rust` (service `engine`).';
+        foreach (['json', 'markdown', 'table'] as $format) {
+            $php = self::tester();
+            $rust = self::tester((new ServicePlayedInPhp())->measure());
+
+            self::assertSame(Command::SUCCESS, $php->execute(['--seed' => '4', '--format' => $format]));
+            $status = $rust->execute(['--engine' => 'rust', '--seed' => '4', '--format' => $format]);
+
+            self::assertSame(Command::SUCCESS, $status, $rust->getDisplay());
+            if ('json' === $format) {
+                $runs = json_decode($php->getDisplay(), true, flags: \JSON_THROW_ON_ERROR);
+                self::assertSame([[4, 'gig_control', 'ola_rrg_jackie']], array_map(
+                    static fn (array $run): array => [$run['seed'], $run['first'], $run['second']],
+                    $runs['games'],
+                ));
+                self::assertSame(
+                    ['engine' => 'rust'] + $runs,
+                    json_decode($rust->getDisplay(), true, flags: \JSON_THROW_ON_ERROR),
+                );
+                continue;
+            }
+            [$first, $report] = explode("\n\n", $rust->getDisplay(), 2);
+            self::assertStringStartsWith($label, $first);
+            self::assertSame($php->getDisplay(), $report);
+            self::assertStringNotContainsString($label, $php->getDisplay());
+            self::assertSame('markdown' === $format, str_contains($report, '<a id="parties"></a>'));
+        }
+    }
+
+    public function test_a_service_stopped_fails_and_says_so(): void
+    {
+        $tester = self::tester(ServicePlayedInPhp::over(
+            static fn (): never => throw new TransportException('Connection refused'),
+        ));
+
+        self::assertSame(Command::FAILURE, $tester->execute(['--engine' => 'rust']));
+        $display = (string) preg_replace('/\s+/', ' ', $tester->getDisplay());
+        self::assertStringContainsString('Le service Rust ne répond pas à http://engine:8080', $display);
+        self::assertStringNotContainsString('Parties :', $display, 'no report, and no fall back on PHP');
+    }
+
+    public function test_a_game_the_service_does_not_play_fails(): void
+    {
+        $tester = self::tester(ServicePlayedInPhp::over(new MockResponse(
+            '{"contract":"1.0","content":"1.0","not_migrated":{"message":"plus tard"}}',
+            ['http_code' => 501],
+        )));
+
+        self::assertSame(Command::FAILURE, $tester->execute(['--engine' => 'rust', '--seed' => '80']));
+        self::assertStringContainsString('not_migrated', $tester->getDisplay());
+    }
+
+    public function test_a_rust_game_that_does_not_replay_fails(): void
+    {
+        $alter = static fn (string $route, array $result): array
+            => 'play' === $route ? ['fingerprint' => 'autre'] + $result : $result;
+        $tester = self::tester((new ServicePlayedInPhp(true, $alter))->measure());
+
+        self::assertSame(Command::FAILURE, $tester->execute(['--engine' => 'rust', '--seed' => '80']));
+        self::assertStringContainsString(
+            'yyr contre yyr, graine 80, partie entière : the game resumed from JSON differs.',
+            (string) preg_replace('/\s+/', ' ', $tester->getDisplay()),
+        );
+    }
+
+    /** @param array<string, string|true> $options */
+    #[DataProvider('refusedOptions')]
+    public function test_an_option_that_makes_no_sense_is_refused(array $options, string $said): void
+    {
+        $tester = self::tester();
+
+        self::assertSame(Command::INVALID, $tester->execute($options));
+        self::assertStringContainsString($said, $tester->getDisplay());
+    }
+
+    /** @return iterable<string, array{array<string, string|true>, string}> */
+    public static function refusedOptions(): iterable
+    {
+        yield 'an engine unknown' => [['--engine' => 'go'], '--engine : php, rust'];
+        yield 'rust and --write' => [['--engine' => 'rust', '--write' => true], '--write, --check et --speed'];
+        yield 'rust and --check' => [['--engine' => 'rust', '--check' => true], '--write, --check et --speed'];
+        yield 'rust and --speed' => [['--engine' => 'rust', '--speed' => '1'], '--write, --check et --speed'];
+        yield 'a seed and --check' => [['--seed' => '4', '--check' => true], '--write, --check et --speed'];
+        yield 'a seed past the last pair' => [['--seed' => '81'], '--seed : une graine de la mesure, de 0 à 80'];
+        yield 'a seed that is no number' => [['--seed' => 'x'], '--seed : une graine de la mesure, de 0 à 80'];
+    }
+
+    /** The command, its native engine never answering unless one is given. */
+    private static function tester(?NativeGameMeasure $native = null): CommandTester
+    {
+        return new CommandTester(new CyberpunkGameMeasureCommand(
+            self::ROOT,
+            $native ?? ServicePlayedInPhp::over(static fn (): never => self::fail('The native engine is asked.')),
+        ));
     }
 }

@@ -4,12 +4,17 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Command;
 
+use App\Core\Simulation\Native\NativeGameEngineUnavailable;
 use App\Plugin\CyberpunkTCG\Game\Measure\GameReport;
 use App\Plugin\CyberpunkTCG\Game\Measure\GameRun;
 use App\Plugin\CyberpunkTCG\Game\Measure\SetupCampaign;
 use App\Plugin\CyberpunkTCG\Game\Measure\SetupPlan;
 use App\Plugin\CyberpunkTCG\Game\Measure\SetupReport;
 use App\Plugin\CyberpunkTCG\Game\Measure\SetupRun;
+use App\Plugin\CyberpunkTCG\Native\Measure\MeasuredPair;
+use App\Plugin\CyberpunkTCG\Native\Measure\MeasuredPairs;
+use App\Plugin\CyberpunkTCG\Native\Measure\NativeGameFailed;
+use App\Plugin\CyberpunkTCG\Native\Measure\NativeGameMeasure;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -28,6 +33,8 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * php bin/console cyberpunk:game:measure --write            # rewrites document/engine/measure.md
  * php bin/console cyberpunk:game:measure --check            # the guard: writes nothing, fails on any difference
  * php bin/console cyberpunk:game:measure --speed=3          # the engine's speed only, three passes (E8/5.3)
+ * php bin/console cyberpunk:game:measure --seed=7           # the whole game of that seed only
+ * php bin/console cyberpunk:game:measure --engine=rust      # the whole games on the Rust engine (E11/4.3); --seed too
  * ```
  *
  * <a id="la-vitesse"></a>
@@ -36,10 +43,18 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * ([what is counted](../Game/Measure/EngineSpeed.php#ce-qui-est-compte)); then the spread over the passes, PHP's
  * version, its JIT and the machine. A duration depends on the machine: it never enters the tracked report.
  *
- * No database and no network: the engine of `Game/` alone, on `Cards/cards.json` and `Resources/Decks/*.txt`. Both
- * seats answer as `baseline`; eight scripted plans cross the mulligan besides (`SetupPlan`). **It exits non-zero when a
- * setup or a game does not replay to the byte**, whatever the options, and with `--check` when the tracked report
- * differs; a game that does not end within its bound throws, naming its pair and its seed (`GameMeasure`).
+ * <a id="le-moteur"></a>
+ * **`--engine=rust` plays the whole games on the native engine** (cyberpunk E11/4.3), through the Core contract
+ * ([how a game is played and replayed](../Native/Measure/NativeGameMeasure.php#le-rejeu)), and LABELS its output: the
+ * section of the whole games under a line naming the engine, `{"engine": "rust", "games": …}` in JSON. The setup's
+ * section is absent, since only the PHP engine measures it. A service that does not answer is a failure that says so,
+ * never a fall back on PHP. `--write`, `--check` and `--speed` are the PHP engine's.
+ *
+ * Without `--engine=rust`, no database and no network: the engine of `Game/` alone, on `Cards/cards.json` and
+ * `Resources/Decks/*.txt`. Both seats answer as `baseline`; eight scripted plans cross the mulligan besides
+ * (`SetupPlan`). **It exits non-zero when a setup or a game does not replay to the byte**, whatever the options, and
+ * with `--check` when the tracked report differs; a game that does not end within its bound throws, naming its pair
+ * and its seed (`GameMeasure`).
  */
 #[AsCommand(
     name: 'cyberpunk:game:measure',
@@ -50,8 +65,15 @@ final class CyberpunkGameMeasureCommand extends Command
     private const int FLAGS = \JSON_PRETTY_PRINT | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES
         | \JSON_THROW_ON_ERROR;
 
-    public function __construct(private readonly string $projectDir)
-    {
+    /** The line above a report the native engine played. */
+    private const string RUST_LABEL = '> Moteur : `rust` (service `engine`). Chaque partie est jouée par la route '
+        . '`play`, puis rejouée de ses faits par les routes `advance` et `answer`, l\'état relu de son JSON à '
+        . 'chaque pas ; `baseline` n\'y répond pas une seconde fois.';
+
+    public function __construct(
+        private readonly string $projectDir,
+        private readonly NativeGameMeasure $native,
+    ) {
         parent::__construct();
     }
 
@@ -61,7 +83,9 @@ final class CyberpunkGameMeasureCommand extends Command
             ->addOption('format', null, InputOption::VALUE_REQUIRED, 'table, markdown or json', 'table')
             ->addOption('write', null, InputOption::VALUE_NONE, 'Rewrite the tracked report ' . SetupReport::PATH)
             ->addOption('check', null, InputOption::VALUE_NONE, 'Write nothing; fail when the tracked report differs')
-            ->addOption('speed', null, InputOption::VALUE_REQUIRED, 'Time the engine only, over N passes');
+            ->addOption('speed', null, InputOption::VALUE_REQUIRED, 'Time the engine only, over N passes')
+            ->addOption('engine', null, InputOption::VALUE_REQUIRED, 'Who plays the whole games: php or rust', 'php')
+            ->addOption('seed', null, InputOption::VALUE_REQUIRED, 'Only the whole game of this seed of the measure');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -72,6 +96,9 @@ final class CyberpunkGameMeasureCommand extends Command
             $io->error('--format : table, markdown, json');
 
             return Command::INVALID;
+        }
+        if ('php' !== $input->getOption('engine') || null !== $input->getOption('seed')) {
+            return $this->wholeGames($io, $input, $output, $format);
         }
         if (null !== $input->getOption('speed')) {
             $campaign = SetupCampaign::fromPluginDir($this->pluginDir());
@@ -105,6 +132,66 @@ final class CyberpunkGameMeasureCommand extends Command
         }
 
         return $this->conclude($io, $input, $report, new GameReport($games));
+    }
+
+    /** `--engine=rust`, `--seed=N`: the whole games alone, all or one, on the engine named. */
+    private function wholeGames(SymfonyStyle $io, InputInterface $input, OutputInterface $output, string $format): int
+    {
+        $rust = 'rust' === $input->getOption('engine');
+        if (!$rust && 'php' !== $input->getOption('engine')) {
+            $io->error('--engine : php, rust');
+
+            return Command::INVALID;
+        }
+        if ($input->getOption('write') || $input->getOption('check') || null !== $input->getOption('speed')) {
+            $io->error('--write, --check et --speed mesurent toutes les parties du moteur PHP : ni --engine=rust ni '
+                . '--seed avec elles.');
+
+            return Command::INVALID;
+        }
+        $measured = MeasuredPairs::inPlugin($this->pluginDir());
+        $pairs = self::pairs($measured, $input->getOption('seed'));
+        if ([] === $pairs) {
+            $io->error(sprintf('--seed : une graine de la mesure, de 0 à %d', count($measured->pairs) - 1));
+
+            return Command::INVALID;
+        }
+        try {
+            $runs = array_map($rust ? $this->native->measure(...) : $measured->reference(...), $pairs);
+        } catch (NativeGameEngineUnavailable|NativeGameFailed $failed) {
+            $io->error($failed->getMessage());
+
+            return Command::FAILURE;
+        }
+        $this->printGames($output, $format, $runs, $rust);
+
+        return $this->gameFailures($io, new GameReport($runs));
+    }
+
+    /** @param list<GameRun> $runs */
+    private function printGames(OutputInterface $output, string $format, array $runs, bool $rust): void
+    {
+        if ('json' === $format) {
+            $games = array_map(static fn (GameRun $run): array => $run->toArray(), $runs);
+            $output->writeln(json_encode(($rust ? ['engine' => 'rust'] : []) + ['games' => $games], self::FLAGS));
+
+            return;
+        }
+        $markdown = (new GameReport($runs))->markdown();
+        $output->write(($rust ? self::RUST_LABEL . "\n\n" : '') . ('table' === $format
+            ? self::upTo($markdown, '<a id="effets-sautes-par-carte"></a>')
+            : $markdown));
+    }
+
+    /** @return list<MeasuredPair> every pair, the one of the seed asked, or none when no pair has it */
+    private static function pairs(MeasuredPairs $measured, ?string $seed): array
+    {
+        if (null === $seed) {
+            return $measured->pairs;
+        }
+        $pair = ctype_digit($seed) ? $measured->seeded((int) $seed) : null;
+
+        return null === $pair ? [] : [$pair];
     }
 
     /**
@@ -144,7 +231,8 @@ final class CyberpunkGameMeasureCommand extends Command
         return substr($markdown, 0, (int) strpos($markdown, $anchor));
     }
 
-    private function conclude(SymfonyStyle $io, InputInterface $input, SetupReport $report, GameReport $games): int
+    /** Every whole game that did not replay to the byte, named. */
+    private function gameFailures(SymfonyStyle $io, GameReport $games): int
     {
         $status = Command::SUCCESS;
         foreach ($games->failures() as $run) {
@@ -157,6 +245,13 @@ final class CyberpunkGameMeasureCommand extends Command
             ));
             $status = Command::FAILURE;
         }
+
+        return $status;
+    }
+
+    private function conclude(SymfonyStyle $io, InputInterface $input, SetupReport $report, GameReport $games): int
+    {
+        $status = $this->gameFailures($io, $games);
         foreach ($report->failures() as $run) {
             $io->error(sprintf(
                 '%s contre %s, graine %d, plan %s : %s.',
