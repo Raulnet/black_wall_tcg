@@ -1,7 +1,7 @@
 # ADR 0895 — Le service natif sert plusieurs requêtes à la fois, sur une copie corrigée de `tiny_http`
 
 **Date** : 2026-12-23
-**Statut** : acceptée ; la copie corrigée de `tiny_http` reste à confirmer par Raulnet ([le choix](#copie))
+**Statut** : acceptée ; la copie corrigée de `tiny_http` confirmée par Raulnet le 2026-12-23 — « Oui on garde la copie corrigée » ([le choix](#copie))
 **Décideur** : Raulnet pour le jeu en parallèle dans `native/core` (⚖️ E13-2, confirmé le 2026-12-23) et pour le défaut à un fil (2026-12-23) ; sa forme et la copie de `tiny_http` par l'agent qui a livré la fiche, soumis à la review
 **Task** : `docs/tasks/cyberpunk/E13-vitesse-du-moteur-rust/3.1-les-parties-jouees-en-parallele.md`
 

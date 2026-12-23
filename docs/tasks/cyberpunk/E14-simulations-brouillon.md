@@ -95,31 +95,35 @@ Deux étapes plutôt qu'une ([E14-5](#e14-5)) : E14 livre les campagnes et leurs
 | V4 | Le plateau | un humain contre le MCTS, son délai mesuré |
 | V5 | Les trois scénarios | recherche contre recherche, plan contre recherche et l'inverse (ADR 0706) |
 
-## ⚖️ à trancher par Raulnet
+## ⚖️ tranchés par Raulnet le 2026-12-23
 
-Chacun porte une recommandation de Fable.
+Les huit points, tranchés un par un sur la recommandation de Fable — [ADR 0897](../../adr/0897-les-simulations-se-cadrent-en-deux-etapes-apres-le-retrait-du-php-synthese-par-campagne-rien-de-brut.md), qui porte ses réponses mot pour mot.
 
 <a id="e14-1"></a>
-- **⚖️ E14-1 — L'ordre.** Les campagnes et leurs synthèses d'abord, avec `baseline`, puis le MCTS. *Recommandation : oui.* Toute la chaîne (configuration, jeu, synthèse, écran) se valide sur un comportement connu avant d'y brancher la recherche.
+- **E14-1 — L'ordre** : les campagnes et leurs synthèses d'abord, avec `baseline`, puis le MCTS.
 <a id="e14-2"></a>
-- **⚖️ E14-2 — E12 avant ou après.** Retirer le moteur PHP avant E14. *Recommandation : avant.* Les simulations n'ont alors qu'un moteur à servir, et le plateau joue déjà sur le Rust quand le MCTS y arrive.
+- **E14-2 — E12 avant E14** : le moteur PHP est retiré avant les simulations.
 <a id="e14-3"></a>
-- **⚖️ E14-3 — Le budget du MCTS.** Le nombre de tirages par décision fixe la durée d'une campagne et le délai au plateau. *Recommandation : un réglage de la configuration, sans défaut choisi ; la première fiche d'E15 le mesure à plusieurs valeurs avant d'en retenir une.*
+- **E14-3 — Le budget du MCTS** : un nombre de tirages, jamais un temps, mesuré avant d'en retenir un ; `native_config.json` porte ce réglage pour le service, une campagne garde le sien.
 <a id="e14-4"></a>
-- **⚖️ E14-4 — Les combos.** La fenêtre maximale et ce qui fait d'une suite une combo. *Recommandation : quatre tours au plus, les suites proposées par le graphe d'interaction, et aucun seuil choisi : la synthèse publie l'écart de taux de victoire avec son échantillon, le lecteur juge.*
+- **E14-4 — Les combos** : quatre tours au plus, comptées à chaque longueur, aucun seuil ; une suite longue est le « drift » de son début ; chaque suite porte la puissance posée, les ressources utilisées et la puissance adverse éliminée.
 <a id="e14-5"></a>
-- **⚖️ E14-5 — Une ou deux étapes.** *Recommandation : deux, E14 puis E15.*
+- **E14-5 — Deux étapes** : E14 puis E15.
 <a id="e14-6"></a>
-- **⚖️ E14-6 — Où vit le brut.** Jamais stocké, rejoué depuis la graine. *Recommandation : oui ; un export du détail d'une campagne dans un fichier, à la demande, reste possible plus tard.*
+- **E14-6 — Rien de brut** : une graine par campagne, celle d'une partie dérivée de son rang ; le résultat d'une combo est enregistré par adversaire, avec quelques parties en exemple.
 <a id="e14-7"></a>
-- **⚖️ E14-7 — Le contrat du Core.** Une campagne passe par un contrat optionnel du Core que le plugin fournit, et la route par lot du service en est le moyen. *Recommandation : oui ; c'est ce que la [3.1 d'E13](E13-vitesse-du-moteur-rust/3.1-les-parties-jouees-en-parallele.md) a laissé ouvert.*
+- **E14-7 — La route de campagne et son contrat** : le service joue une campagne entière, un contrat optionnel du Core la lance.
 <a id="e14-8"></a>
-- **⚖️ E14-8 — Peu de listes.** Neuf listes aujourd'hui, donc une ou deux par signature. *Recommandation : commencer avec elles en le disant dans chaque synthèse, et importer d'autres listes quand une étude le demande.*
+- **E14-8 — Les neuf listes** : on commence avec elles, Raulnet en importera d'autres.
 
-## Ce qui est tranché depuis ce brouillon
+Tranchés avant le brouillon : l'étiquette d'un deck est la signature de ses domaines ; le pool de simulations est par jeu.
 
-- **L'étiquette d'un deck** : la signature de ses domaines, en attendant les KPI ([ce que Raulnet a dit](#dit)).
-- **Le pool de simulations est par jeu** : l'analyse d'un jeu n'est pas celle d'un autre ([la forme](#forme)).
+## Ce qu'il reste avant de cadrer en fiches
+
+- Cadrer E12 d'abord, avec Raulnet.
+- La forme exacte de `native_config.json` et ce qu'il porte au-delà du budget.
+- Si le hasard d'un deck et celui des dés se séparent, pour que deux scénarios de même graine restent comparables au-delà du départ.
+- Les Gigs volés comme quatrième mesure d'une suite (proposé par Fable, sans réponse).
 
 ## Hors périmètre proposé
 

@@ -29,7 +29,7 @@ tasks avec Raulnet **au moment de la démarrer**, jamais avant.
 | **E11** | [Moteur Rust](E11-moteur-rust/README.md) | réécrire le moteur en Rust, action par action, chaque action identique à l'octet au PHP | cadrée le 2026-12-14 (ADR 0812 à 0818) ; **fermée le 2026-12-23**, 48 fiches sur 48 |
 | **E12** | Comparaison et retrait du PHP | valider le Rust par quatre critères cumulés, y jouer le plateau, puis supprimer le moteur PHP | non cadrée |
 | **E13** | [Vitesse du moteur Rust](E13-vitesse-du-moteur-rust/README.md) | jouer ses simulations aussi vite que son profil le permet, et dire au jeu suivant comment migrer | cadrée le 2026-12-23 (treize fiches — ADR 0891, 0892, 0893, 0894, 0895), 11/13 |
-| **E14** | [Simulations](E14-simulations-brouillon.md) | décrire une campagne par une configuration, la jouer sur le Rust et comparer ses synthèses | non cadrée — brouillon de cadrage du 2026-12-23 |
+| **E14** | [Simulations](E14-simulations-brouillon.md) | décrire une campagne par une configuration, la jouer sur le Rust et comparer ses synthèses | non cadrée — brouillon du 2026-12-23, ses huit ⚖️ tranchés (ADR 0897) ; vient après E12 |
 
 **L'ordre est celui de Raulnet** (2026-12-08) : le moteur d'abord, et dans le moteur, le démarrage d'une partie
 d'abord. L'IA est le but ; elle est la dernière parce qu'elle décide dans une partie que le moteur doit savoir jouer.
@@ -112,7 +112,7 @@ d'abord. L'IA est le but ; elle est la dernière parce qu'elle décide dans une 
 
 - **Objectif proposé** : une campagne de simulations se décrit par une configuration, se joue sur le moteur Rust et rend une synthèse que l'on compare à celle d'une autre campagne, pour découvrir comment un deck doit se jouer selon son adversaire.
 - **Son brouillon** : [ce qui est décidé, la forme proposée, les fiches et les ⚖️](E14-simulations-brouillon.md). Le siège MCTS ([ADR 0896](../../adr/0896-le-mcts-peut-jouer-contre-un-humain-a-la-place-de-baseline.md)) y est proposé comme une étape E15 à part.
-- **Ce qu'elle attend** : la fermeture d'E13, et son cadrage avec Raulnet.
+- **Ce qu'elle attend** : le retrait du moteur PHP (E12), puis son cadrage en fiches avec Raulnet ([ADR 0897](../../adr/0897-les-simulations-se-cadrent-en-deux-etapes-apres-le-retrait-du-php-synthese-par-campagne-rien-de-brut.md)).
 
 ## Le design : le plateau Night City et ses animations, déposés avant le moteur
 
