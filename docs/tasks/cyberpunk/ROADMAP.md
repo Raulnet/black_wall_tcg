@@ -1,6 +1,6 @@
 # Cyberpunk TCG — feuille de route
 
-**Chantier :** `cyberpunk` · **Statut :** écrite le 2026-12-08, E0 → E6 fermées, E7 à une task de sa fermeture, E8 fermée le 2026-12-13, E9 en cours (paliers A et B cadrés), E10 décrite et non cadrée, E11 fermée le 2026-12-23, E12 décrite et non cadrée
+**Chantier :** `cyberpunk` · **Statut :** écrite le 2026-12-08, E0 → E6 fermées, E7 à une task de sa fermeture, E8 fermée le 2026-12-13, E9 en cours (paliers A et B cadrés), E10 décrite et non cadrée, E11 fermée le 2026-12-23, E12 décrite et non cadrée, E13 cadrée le 2026-12-23
 ([ADR 0661](../../adr/0661-cyberpunk-et-one-piece-recoivent-une-ia-cyberpunk-commence-par-son-moteur-et-le-demarrage-d-une-partie.md)) ·
 **Source :** demande Raulnet du 2026-12-08 (« *il va donc falloir prévoir une IA aussi pour cyberpunk et OnePiece* »,
 « *en premier il faut le moteur et démarer une partie* »), [`.agent/plugin.md`](../../../.agent/plugin.md)
@@ -28,6 +28,7 @@ tasks avec Raulnet **au moment de la démarrer**, jamais avant.
 | **E10** | IA | décider par la chaîne à quatre étages du plugin, écrite en Rust (ADR 0890) | non cadrée |
 | **E11** | [Moteur Rust](E11-moteur-rust/README.md) | réécrire le moteur en Rust, action par action, chaque action identique à l'octet au PHP | cadrée le 2026-12-14 (ADR 0812 à 0818) ; **fermée le 2026-12-23**, 48 fiches sur 48 |
 | **E12** | Comparaison et retrait du PHP | valider le Rust par quatre critères cumulés, y jouer le plateau, puis supprimer le moteur PHP | non cadrée |
+| **E13** | [Vitesse du moteur Rust](E13-vitesse-du-moteur-rust/README.md) | jouer ses simulations aussi vite que son profil le permet, et dire au jeu suivant comment migrer | cadrée le 2026-12-23 (sept fiches — ADR 0891) |
 
 **L'ordre est celui de Raulnet** (2026-12-08) : le moteur d'abord, et dans le moteur, le démarrage d'une partie
 d'abord. L'IA est le but ; elle est la dernière parce qu'elle décide dans une partie que le moteur doit savoir jouer.
@@ -98,6 +99,12 @@ d'abord. L'IA est le but ; elle est la dernière parce qu'elle décide dans une 
 - **Critère de sortie** : les quatre critères de l'ADR 0814 tenus ensemble — les 81 parties à l'octet, des parties en plus sur d'autres graines, les scénarios des tests du moteur rejoués contre le Rust, le plateau joué sur le Rust ; alors seulement le retrait. L'issue peut être un refus (ADR 0725).
 - **Ce qu'elle attend** : le nombre de graines en plus, à fixer à son cadrage, et les points ouverts qu'E11 lui laisse
   ([la liste](E11-moteur-rust/README.md#reste-pour-e12)).
+
+### E13 — Vitesse du moteur Rust (cadrée le 2026-12-23)
+
+- **Objectif** : le moteur Rust de Cyberpunk TCG joue ses simulations aussi vite que son profil le permet, chaque gain mesuré et gardé par les 81 parties à l'octet, et ce que la migration a appris est écrit pour le jeu suivant.
+- **Critère de sortie** : le profil d'une partie est publié ; chaque optimisation porte sa mesure avant et après ; le débit des simulations est publié pour le moteur seul et pour le jeu en parallèle, contre le PHP ; les 81 parties restent identiques à l'octet ; le guide de migration d'un moteur en Rust existe et ne nomme Cyberpunk que comme exemple.
+- **Ce qu'elle attend** : le moteur Rust fermé (E11). Elle ne dépend ni d'E12 ni d'E10, et ne touche pas au plateau ([ADR 0891](../../adr/0891-la-migration-rust-de-cyberpunk-sert-de-reference-aux-autres-jeux-sa-vitesse-recoit-une-etape.md)).
 
 ## Le design : le plateau Night City et ses animations, déposés avant le moteur
 

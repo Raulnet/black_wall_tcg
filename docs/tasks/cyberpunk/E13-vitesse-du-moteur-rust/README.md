@@ -1,0 +1,63 @@
+# Cyberpunk — E13 : Vitesse du moteur Rust
+
+**Chantier :** cyberpunk · **Étape :** E13 · **Source :** [`ROADMAP.md`](../ROADMAP.md#etapes) § E13, [ADR 0891](../../../adr/0891-la-migration-rust-de-cyberpunk-sert-de-reference-aux-autres-jeux-sa-vitesse-recoit-une-etape.md), [ADR 0700](../../../adr/0700-le-moteur-cyberpunk-sera-remplace-par-du-cpp-pour-la-vitesse-des-simulations.md), [ADR 0709](../../../adr/0709-le-moteur-natif-s-ecrit-en-rust-et-remplace-le-php-jeu-par-jeu.md)
+
+Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-readme-etape). Ce README est tenu par Fable ; l'index [`docs/tasks/INDEX.md`](../../INDEX.md) se génère depuis lui et les en-têtes des tasks.
+
+## Objectif
+
+> le moteur Rust de Cyberpunk TCG joue ses simulations aussi vite que son profil le permet, chaque gain mesuré et gardé par les 81 parties à l'octet, et ce que la migration a appris est écrit pour le jeu suivant.
+
+*Recopié mot pour mot de la feuille de route du chantier.*
+
+## Critère de sortie
+
+> le profil d'une partie est publié ; chaque optimisation porte sa mesure avant et après ; le débit des simulations est publié pour le moteur seul et pour le jeu en parallèle, contre le PHP ; les 81 parties restent identiques à l'octet ; le guide de migration d'un moteur en Rust existe et ne nomme Cyberpunk que comme exemple.
+
+*Recopié mot pour mot de la feuille de route du chantier.*
+
+## Tasks
+
+Sept tasks cadrées par Fable le 2026-12-23, à la demande de Raulnet (ADR 0891). **Les optimisations du moteur lui-même ne sont pas cadrées** : elles s'insèrent en `2.N` après la 0.1, sur son profil, une fiche par poste de temps.
+
+| Task | Titre | Vague |
+|---|---|---|
+| [0.1](0.1-le-profil-d-une-partie-jouee-en-rust.md) | Le profil d'une partie jouée en Rust | V0 |
+| [1.1](1.1-le-banc-de-vitesse-du-core.md) | Le banc de vitesse du core | V1 |
+| [1.2](1.2-la-partie-jouee-sans-empreinte.md) | La partie jouée sans empreinte | V1 |
+| [2.1](2.1-le-profil-de-compilation-release.md) | Le profil de compilation release | V2 |
+| [3.1](3.1-les-parties-jouees-en-parallele.md) | Les parties jouées en parallèle | V3 |
+| [4.1](4.1-le-debit-des-simulations-publie.md) | Le débit des simulations publié | V4 |
+| [5.1](5.1-le-guide-de-migration-d-un-moteur-en-rust.md) | Le guide de migration d'un moteur en Rust | V5 |
+
+**Ordre de lancement** : 0.1 ; puis 1.1 ; 2.1 et les `2.N` insérées, une à la fois (chacune se mesure sur une machine au repos) ; 1.2 ; 3.1 ; 4.1 ; 5.1. Une seule fiche tourne à la fois : deux mesures de vitesse en même temps se faussent l'une l'autre.
+
+## Vagues
+
+- **V0** questions ouvertes et décisions — 0.1
+- **V1** contrats — 1.1, 1.2
+- **V2** logique — 2.1, puis les optimisations du moteur à insérer après la 0.1
+- **V3** métier — 3.1
+- **V4** exposants — 4.1
+- **V5** consommateurs — 5.1
+
+## ⚖️ à trancher au cadrage de l'étape
+
+Quatre points, chacun avec la recommandation de Fable. La 0.1 n'en dépend d'aucun ; les fiches suivantes sont écrites sur la recommandation et se corrigent d'un mot de Raulnet avant leur lancement.
+
+**E13-1 — Un facteur visé, ou une mesure.** *Recommandation* : aucune cible ; le débit se publie, il ne se fixe pas d'avance (`docs/PROJECT_GUIDELINES.md`, « jamais un seuil choisi »). La 0.1 dira ce qui est atteignable.
+
+**E13-2 — Où vit le jeu en parallèle.** Dans le service de `native/core`, qui servirait plusieurs requêtes à la fois, ou du côté PHP, qui lancerait plusieurs processus. *Recommandation* : dans `native/core`, sans nommer de jeu : un second moteur le reçoit sans rien écrire, et l'ADR 0812 garde un seul service.
+
+**E13-3 — L'empreinte d'une partie.** Elle coûte environ 30 % du temps du service. *Recommandation* : `play` la calcule par défaut, une simulation la refuse par un champ de la requête ; le contrat passe en `1.1` avec son ADR, les corps d'aujourd'hui ne changent pas d'un octet.
+
+**E13-4 — Où vit le guide de migration.** *Recommandation* : `native/MIGRATION.md`, à côté du code qu'un second jeu copiera en forme, lié depuis `.agent/plugin.md`.
+
+## Hors périmètre
+
+- **Le plateau, les routes de session et la suite e2e** : la vitesse du plateau est suffisante (ADR 0891).
+- **Toute règle du jeu** : le Rust reproduit le PHP tel qu'il est ; un écart trouvé en optimisant se rapporte, il ne se corrige pas ici.
+- **Les trois critères restants de l'ADR 0814 et le retrait du PHP** : étape E12.
+- **La chaîne de décision** : étape E10.
+- **La vitesse du moteur PHP.**
+- **Le moteur Rust d'un autre jeu** : E13 écrit ce qu'il lira, elle ne le commence pas.
