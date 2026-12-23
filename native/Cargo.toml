@@ -51,7 +51,7 @@ serde = { version = "1.0.230", features = ["derive"] }
 # 4.2), que la bibliothèque standard de Rust ne sait dire qu'à peu près (`is_alphabetic` admet « Ⅰ »).
 unicode-general-category = "1.1.0"
 
-# Une condition changée dans `tiny_http` : sans elle, une connexion sur plusieurs ouvertes d'un coup peut rester sans
-# réponse. Ce qui change et quand retirer la copie : patched/README.md (ADR 0895).
+# `tiny_http` corrigé en deux endroits : sans eux, une connexion parmi plusieurs ouvertes d'un coup peut rester sans
+# réponse, et une réponse attendre 40 ms. Ce qui change et quand retirer la copie : patched/README.md (ADR 0895).
 [patch.crates-io]
 tiny_http = { path = "patched/tiny_http" }

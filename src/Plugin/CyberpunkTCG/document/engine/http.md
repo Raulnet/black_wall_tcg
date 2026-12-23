@@ -83,7 +83,7 @@ elle porte sur une session, et aucune session ne passe par le Rust.
 **Qui appelle ces routes** : le harnais de parité, et `CyberpunkNativeGameEngine`, le fournisseur du contrat du Core
 ([ADR 0888](../../../../../docs/adr/0888-le-moteur-natif-d-un-jeu-est-un-contrat-optionnel-du-core.md)) par lequel
 `cyberpunk:game:measure --engine=rust` joue ses parties, et `--speed=N --engine=rust` les chronomètre, sans leur
-empreinte sous `--no-fingerprint`.
+empreinte sous `--no-fingerprint`, plusieurs à la fois sous `--parallel=K`.
 
 <a id="ecriture"></a>
 ## L'écriture à l'octet

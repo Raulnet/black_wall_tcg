@@ -57,7 +57,8 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * ../Native/Measure/NativeGameSpeed.php#sans-empreinte)); nothing else takes it, the measure and its guard being the
  * fingerprint itself. `--parallel=K` keeps K of those games asked at once, with or without the fingerprint, and times
  * the pass as a whole ([what is counted](../Native/Measure/NativeParallelSpeed.php#ce-qui-est-compte)): a throughput,
- * bounded by the threads of the service (`ENGINE_THREADS`) and by this one PHP process. Without it, one at a time.
+ * bounded by the threads of the service and by this one PHP process. The service has ONE thread unless it is started
+ * with more: `ENGINE_THREADS=8 docker compose up -d engine`. Without the option, one game at a time.
  *
  * <a id="le-moteur"></a>
  * **`--engine=rust` plays the whole games on the native engine** (cyberpunk E11/4.3), through the Core contract

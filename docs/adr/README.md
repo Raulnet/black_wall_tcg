@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**818 ADR.**
+**819 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -824,3 +824,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0892](0892-un-moteur-natif-fournit-ses-parties-de-reference-au-banc-du-core.md) | 2026-12-23 | acceptée | Un moteur natif fournit ses parties de référence au banc du core |
 | [0893](0893-le-service-natif-alloue-par-mimalloc.md) | 2026-12-23 | acceptée | Le service natif alloue par mimalloc |
 | [0894](0894-une-simulation-refuse-l-empreinte-d-une-partie-par-un-champ-de-la-requete.md) | 2026-12-23 | acceptée ; le numéro de version tranché par Raulnet le 2026-12-23 ([le conflit](#version)) | Une simulation refuse l'empreinte d'une partie par un champ de la requête |
+| [0895](0895-le-service-natif-sert-plusieurs-requetes-a-la-fois.md) | 2026-12-23 | acceptée ; la copie corrigée de `tiny_http` reste à confirmer par Raulnet ([le choix](#copie)) | Le service natif sert plusieurs requêtes à la fois, sur une copie corrigée de `tiny_http` |

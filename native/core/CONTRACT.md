@@ -22,6 +22,22 @@ l'autre : l'état d'une partie **voyage**, comme le moteur PHP est pur
 requêtes identiques rendent deux corps identiques, octet pour octet ; seules [les durées](#durees), dans un en-tête,
 diffèrent.
 
+<a id="fils"></a>
+### Plusieurs requêtes à la fois
+
+Le service traite autant de requêtes en même temps qu'il a de fils ; les suivantes attendent, dans l'ordre d'arrivée.
+**Rien d'une réponse n'en dépend** : ni le nombre de fils, ni les requêtes voisines, ni leur ordre ne changent un octet d'un
+corps. Une requête qui échoue (`500`) ne retire aucun fil au service.
+
+**Plusieurs fils ne servent que les simulations ; tout le reste (un plateau, une session, un garde) tourne sur un fil.** Sans
+réglage, le service a donc un seul fil. Celui qui lance une campagne de simulations en demande plus au démarrage du service, par la
+variable d'environnement `ENGINE_THREADS`, et le relance sans elle ensuite. Absente ou vide, elle vaut 1 ; autre chose qu'un
+nombre d'au moins 1 arrête le service, qui le dit. C'est un réglage du service et non du contrat : aucune réponse ne le porte,
+seule la première ligne du journal l'annonce ([ADR 0895](../../docs/adr/0895-le-service-natif-sert-plusieurs-requetes-a-la-fois.md)).
+
+Un client qui veut plusieurs réponses à la fois ouvre autant de connexions, et peut les garder ouvertes d'une requête à la
+suivante.
+
 <a id="versions"></a>
 ## Les deux versions
 
@@ -108,7 +124,7 @@ Server-Timing: engine;dur=4.213000, service;dur=15.000021
 | Durée | Ce qu'elle compte | Quand |
 |---|---|---|
 | `engine` | ce que le moteur du jeu a chronométré de son propre travail (`Outcome::Measured`) ; son document dit ce qu'il y met | seulement quand le moteur se mesure |
-| `service` | tout le travail du service : le corps lu et décodé, le moteur, la réponse écrite en mémoire. Ni la lecture des en-têtes, ni l'envoi de la réponse | toujours |
+| `service` | tout le travail du service : le corps lu et décodé, le moteur, la réponse écrite en mémoire. Ni l'attente d'un fil libre, ni la lecture des en-têtes, ni l'envoi de la réponse | toujours |
 
 **Une durée n'entre jamais dans le corps** : elle change d'un appel à l'autre, et un corps se compare à l'octet. Elle
 n'est pas versionnée : un appelant qui l'ignore lit exactement ce qu'il lisait, un appelant qui en a besoin constate son
@@ -188,6 +204,10 @@ chaque jeu dit comment. `Content-Type: application/json`.
 Un crate qui implémente `GameEngine` (`slug()`, `content()`, `handle()`), une ligne d'enregistrement dans
 `native/service/src/lib.rs`, et un document de contenu sous son plugin. La forme ne change pas.
 
+Une simulation peut aussitôt le jouer [sur plusieurs fils](#fils), sans rien écrire pour cela ; tout le reste le joue sur un. Ce qu'il doit : que `handle()` ne lise que sa
+requête et des données qui ne changent plus. Le trait exige `Send + Sync`, donc un état partagé et modifiable sans verrou ne se
+compile pas ; un état derrière un verrou se compile, et c'est à lui de ne pas en avoir.
+
 Une quatrième méthode, `reference_games()`, est optionnelle et hors de ce contrat HTTP : aucune route ne l'appelle. Un
-moteur l'écrit pour être mesuré par le banc de vitesse du core, `make engine-bench GAME={slug}`
+moteur l'écrit pour être mesuré par le banc de vitesse du core, `make engine-bench GAME={slug}`, à un fil ou à `THREADS=N`
 ([ADR 0892](../../docs/adr/0892-un-moteur-natif-fournit-ses-parties-de-reference-au-banc-du-core.md)).

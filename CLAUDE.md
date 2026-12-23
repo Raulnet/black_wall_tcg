@@ -211,7 +211,7 @@ make cyberpunk-game-init ARGS="--deck1='gig control' --deck2='Hanako Control' --
 php bin/console cyberpunk:game:measure --format=table              # --write rewrites the report, --check is its guard
 make cyberpunk-game-measure ARGS="--format=table"
 php bin/console cyberpunk:game:measure --seed=7 --engine=rust     # that whole game (all without --seed) on the Rust engine, labelled
-php bin/console cyberpunk:game:measure --speed=5 --engine=rust    # the speed: the engine alone, the service, seen from PHP; without --engine, PHP's; --no-fingerprint: as a simulation asks (ADR 0894)
+php bin/console cyberpunk:game:measure --speed=5 --engine=rust    # the speed: the engine alone, the service, seen from PHP; without --engine, PHP's; --no-fingerprint: as a simulation asks (ADR 0894); --parallel=8: eight games asked at once, a throughput, on a service started with as many threads
 make cyberpunk-game-measure-check                                 # ENGINE=rust: its 81 whole games on the `engine` service, against the same report
 make cyberpunk-engine-coverage    # its engine register, per card line and per Set (resources/engine-coverage/), -check
 # Its Rust engine (E11), compiled by its own image (native/Dockerfile), never on the host: the `engine` service of
@@ -221,7 +221,8 @@ make cyberpunk-rust-test                                          # cargo test -
 make cyberpunk-rust-lint                                          # cargo fmt --check, cargo clippy -D warnings
 # How long a game takes on a Rust engine alone, pass by pass: the bench of `native/core` (E13/1.1, ADR 0892), no HTTP, no
 # fingerprint, each game checked; it names no game, GAME is the slug of an engine registered in native/service/src/lib.rs
-make engine-bench GAME=cyberpunk_tcg PASSES=10
+make engine-bench GAME=cyberpunk_tcg PASSES=10                     # THREADS=8: on eight threads at once
+ENGINE_THREADS=16 docker compose up -d engine                     # FOR A SIMULATION ONLY: requests served at once; unset, ONE, which everything else runs on; `docker compose up -d engine` goes back to it (ADR 0895)
 make cyberpunk-rust-profile MODE=sample PASSES=20                 # WHERE that time goes (E13/0.1); also time, alloc
 # Its HTTP contract (E11/1.5): the form in native/core/CONTRACT.md, Cyberpunk's content in
 # src/Plugin/CyberpunkTCG/document/engine/http.md; POST /cyberpunk_tcg/{advance,answer,legal-actions,play} answer
