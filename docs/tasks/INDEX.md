@@ -17,7 +17,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E8 | une partie de Cyberpunk TCG à deux joueurs se démarre sur deux listes de decks importées, puis se joue CPU contre CPU de la mise en place à la victoire, avec un état sérialisé et versionné. | 65/65 | [README](cyberpunk/E8-moteur/README.md) |
 | E9 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session du Core. | 63/63 | [README](cyberpunk/E9-plateau/README.md) |
 | E11 | le moteur de Cyberpunk TCG est réécrit en Rust, action par action dans l'ordre d'une partie, chaque action prouvée identique à l'octet au moteur PHP, jusqu'à jouer une partie entière CPU contre CPU sans PHP. | 48/48 | [README](cyberpunk/E11-moteur-rust/README.md) |
-| E13 | le moteur Rust de Cyberpunk TCG joue ses simulations aussi vite que son profil le permet, chaque gain mesuré et gardé par les 81 parties à l'octet, et ce que la migration a appris est écrit pour le jeu suivant. | 0/7 | [README](cyberpunk/E13-vitesse-du-moteur-rust/README.md) |
+| E13 | le moteur Rust de Cyberpunk TCG joue ses simulations aussi vite que son profil le permet, chaque gain mesuré et gardé par les 81 parties à l'octet, et ce que la migration a appris est écrit pour le jeu suivant. | 1/12 | [README](cyberpunk/E13-vitesse-du-moteur-rust/README.md) |
 
 ### Cyberpunk — E0 : Règlement
 
@@ -329,10 +329,15 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 
 ### Cyberpunk — E13 : Vitesse du moteur Rust
 
-- [ ] [0.1](cyberpunk/E13-vitesse-du-moteur-rust/0.1-le-profil-d-une-partie-jouee-en-rust.md) — Le profil d'une partie jouée en Rust · V0
+- [x] [0.1](cyberpunk/E13-vitesse-du-moteur-rust/0.1-le-profil-d-une-partie-jouee-en-rust.md) — Le profil d'une partie jouée en Rust · V0
 - [ ] [1.1](cyberpunk/E13-vitesse-du-moteur-rust/1.1-le-banc-de-vitesse-du-core.md) — Le banc de vitesse du core · V1
 - [ ] [1.2](cyberpunk/E13-vitesse-du-moteur-rust/1.2-la-partie-jouee-sans-empreinte.md) — La partie jouée sans empreinte · V1
 - [ ] [2.1](cyberpunk/E13-vitesse-du-moteur-rust/2.1-le-profil-de-compilation-release.md) — Le profil de compilation release · V2
+- [ ] [2.2](cyberpunk/E13-vitesse-du-moteur-rust/2.2-les-cartes-preparees-au-chargement.md) — Les cartes préparées au chargement · V2
+- [ ] [2.3](cyberpunk/E13-vitesse-du-moteur-rust/2.3-l-etat-modifie-en-place.md) — L'état modifié en place · V2
+- [ ] [2.4](cyberpunk/E13-vitesse-du-moteur-rust/2.4-les-auditeurs-filtres-avant-d-etre-batis.md) — Les auditeurs filtrés avant d'être bâtis · V2
+- [ ] [2.5](cyberpunk/E13-vitesse-du-moteur-rust/2.5-les-identites-en-entiers.md) — Les identités en entiers · V2
+- [ ] [2.6](cyberpunk/E13-vitesse-du-moteur-rust/2.6-les-effets-persistants-lus-une-fois-par-offre.md) — Les effets persistants lus une fois par offre · V2
 - [ ] [3.1](cyberpunk/E13-vitesse-du-moteur-rust/3.1-les-parties-jouees-en-parallele.md) — Les parties jouées en parallèle · V3
 - [ ] [4.1](cyberpunk/E13-vitesse-du-moteur-rust/4.1-le-debit-des-simulations-publie.md) — Le débit des simulations publié · V4
 - [ ] [5.1](cyberpunk/E13-vitesse-du-moteur-rust/5.1-le-guide-de-migration-d-un-moteur-en-rust.md) — Le guide de migration d'un moteur en Rust · V5

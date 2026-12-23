@@ -18,7 +18,7 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 
 ## Tasks
 
-Sept tasks cadrées par Fable le 2026-12-23, à la demande de Raulnet (ADR 0891). **Les optimisations du moteur lui-même ne sont pas cadrées** : elles s'insèrent en `2.N` après la 0.1, sur son profil, une fiche par poste de temps.
+Douze tasks cadrées par Fable le 2026-12-23, à la demande de Raulnet (ADR 0891) : sept au cadrage, puis cinq optimisations du moteur (2.2 à 2.6) sur [le profil de la 0.1](0.1-le-profil-d-une-partie-jouee-en-rust.md#liste), une par poste de temps. Le profil : copier et jeter l'état 36 % du temps, relire les effets persistants 29 %, chercher qui entend un événement 18 %.
 
 | Task | Titre | Vague |
 |---|---|---|
@@ -26,17 +26,22 @@ Sept tasks cadrées par Fable le 2026-12-23, à la demande de Raulnet (ADR 0891)
 | [1.1](1.1-le-banc-de-vitesse-du-core.md) | Le banc de vitesse du core | V1 |
 | [1.2](1.2-la-partie-jouee-sans-empreinte.md) | La partie jouée sans empreinte | V1 |
 | [2.1](2.1-le-profil-de-compilation-release.md) | Le profil de compilation release | V2 |
+| [2.2](2.2-les-cartes-preparees-au-chargement.md) | Les cartes préparées au chargement | V2 |
+| [2.3](2.3-l-etat-modifie-en-place.md) | L'état modifié en place | V2 |
+| [2.4](2.4-les-auditeurs-filtres-avant-d-etre-batis.md) | Les auditeurs filtrés avant d'être bâtis | V2 |
+| [2.5](2.5-les-identites-en-entiers.md) | Les identités en entiers | V2 |
+| [2.6](2.6-les-effets-persistants-lus-une-fois-par-offre.md) | Les effets persistants lus une fois par offre | V2 |
 | [3.1](3.1-les-parties-jouees-en-parallele.md) | Les parties jouées en parallèle | V3 |
 | [4.1](4.1-le-debit-des-simulations-publie.md) | Le débit des simulations publié | V4 |
 | [5.1](5.1-le-guide-de-migration-d-un-moteur-en-rust.md) | Le guide de migration d'un moteur en Rust | V5 |
 
-**Ordre de lancement** : 0.1 ; puis 1.1 ; 2.1 et les `2.N` insérées, une à la fois (chacune se mesure sur une machine au repos) ; 1.2 ; 3.1 ; 4.1 ; 5.1. Une seule fiche tourne à la fois : deux mesures de vitesse en même temps se faussent l'une l'autre.
+**Ordre de lancement** : 0.1 ; puis 1.1 ; 2.1 ; 2.2 ; 2.3 ; 2.4 ; la 2.6 seulement si le profil d'après la 2.2 la justifie, la 2.5 seulement sur décision de Raulnet à la mesure de la 2.3 ; 1.2 ; 3.1 ; 4.1 ; 5.1. Chacune se mesure sur une machine au repos. Une seule fiche tourne à la fois : deux mesures de vitesse en même temps se faussent l'une l'autre.
 
 ## Vagues
 
 - **V0** questions ouvertes et décisions — 0.1
 - **V1** contrats — 1.1, 1.2
-- **V2** logique — 2.1, puis les optimisations du moteur à insérer après la 0.1
+- **V2** logique — 2.1, 2.2, 2.3, 2.4, 2.5, 2.6
 - **V3** métier — 3.1
 - **V4** exposants — 4.1
 - **V5** consommateurs — 5.1
