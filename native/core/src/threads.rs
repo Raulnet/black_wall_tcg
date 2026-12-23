@@ -16,12 +16,12 @@ pub const VARIABLE: &str = "ENGINE_THREADS";
 /// moteur a la même place sur chacun. La mémoire n'est prise qu'à mesure qu'une pile s'en sert.
 const STACK: usize = 8 << 20;
 
-/// Le nombre de fils demandé, ou, si rien ne l'est (variable absente ou vide), un par cœur que le système laisse au
-/// processus : la limite de processeur d'un conteneur compte. Un texte qui n'est pas un nombre d'au moins 1 est refusé,
-/// jamais remplacé par le défaut.
+/// Le nombre de fils demandé, ou UN si rien ne l'est (variable absente ou vide) : plusieurs fils ne servent que les
+/// simulations, et celui qui en lance une le demande (ADR 0895). Un texte qui n'est pas un nombre d'au moins 1 est
+/// refusé, jamais remplacé par le défaut.
 pub fn requested(asked: Option<&str>) -> Result<NonZeroUsize, String> {
     match asked {
-        None | Some("") => Ok(thread::available_parallelism().unwrap_or(NonZeroUsize::MIN)),
+        None | Some("") => Ok(NonZeroUsize::MIN),
         Some(text) => text
             .parse()
             .map_err(|_| format!("{VARIABLE} vaut « {text} », il faut un nombre de fils d'au moins 1")),
@@ -57,14 +57,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn un_nombre_se_lit_rien_donne_les_coeurs_et_le_reste_est_refuse() {
+    fn un_nombre_se_lit_rien_donne_un_fil_et_le_reste_est_refuse() {
         let threads = |asked| requested(asked).map(NonZeroUsize::get);
-        let cores = thread::available_parallelism().unwrap().get();
 
         assert_eq!(threads(Some("1")), Ok(1));
         assert_eq!(threads(Some("16")), Ok(16));
-        assert_eq!(threads(None), Ok(cores));
-        assert_eq!(threads(Some("")), Ok(cores));
+        assert_eq!(threads(None), Ok(1));
+        assert_eq!(threads(Some("")), Ok(1));
         for wrong in ["0", "-1", "deux", "1.5", " 4"] {
             let refused = threads(Some(wrong)).unwrap_err();
             assert!(

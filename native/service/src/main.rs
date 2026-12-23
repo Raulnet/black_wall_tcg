@@ -1,7 +1,7 @@
 //! L'exécutable `engine` : il démarre le serveur HTTP du core sur les moteurs enregistrés ([`engine_service::registry`]).
 //!
 //! L'adresse d'écoute vient de la variable d'environnement `ENGINE_ADDR` (`0.0.0.0:8080` par défaut), le nombre de fils
-//! d'`ENGINE_THREADS` (un par cœur par défaut, [`engine_core::threads::requested`]).
+//! d'`ENGINE_THREADS` (un seul par défaut, [`engine_core::threads::requested`]).
 
 use std::env;
 use std::process::ExitCode;

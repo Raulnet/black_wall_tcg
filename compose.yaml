@@ -88,6 +88,10 @@ services:
   # sa propre image (`native/Dockerfile`, étage `runtime`), qui ne garde que l'exécutable. Aucun port publié : son seul
   # client est le PHP, qui le joint sur ce réseau à `http://engine:8080` ; un worktree d'agent ne heurte donc aucun
   # port de la pile principale. `init: true` lui donne un PID 1 qui transmet l'arrêt (`docker compose stop`).
+  #
+  # `ENGINE_THREADS` : combien de requêtes il traite à la fois, UNE par défaut. Plusieurs fils ne servent QUE les
+  # simulations (ADR 0895) : `ENGINE_THREADS=16 docker compose up -d engine` au lancement d'une campagne, puis
+  # `docker compose up -d engine` pour revenir à un fil. Ne pas l'écrire dans un `.env`. Aucune réponse n'en dépend.
   engine:
     build:
       context: native
@@ -95,7 +99,7 @@ services:
     init: true
     environment:
       ENGINE_ADDR: "0.0.0.0:8080"
-      ENGINE_THREADS: "${ENGINE_THREADS:-}"
+      ENGINE_THREADS: "${ENGINE_THREADS:-1}"
 
   # L'outillage Rust — outillage, jamais un service du site, comme `node` : `profiles: [rust]` fait que seul
   # `docker compose run --rm cargo …` l'atteint, par les cibles `cyberpunk-rust-*` du Makefile. Les sources sont
