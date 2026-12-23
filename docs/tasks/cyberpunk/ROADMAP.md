@@ -29,6 +29,7 @@ tasks avec Raulnet **au moment de la démarrer**, jamais avant.
 | **E11** | [Moteur Rust](E11-moteur-rust/README.md) | réécrire le moteur en Rust, action par action, chaque action identique à l'octet au PHP | cadrée le 2026-12-14 (ADR 0812 à 0818) ; **fermée le 2026-12-23**, 48 fiches sur 48 |
 | **E12** | Comparaison et retrait du PHP | valider le Rust par quatre critères cumulés, y jouer le plateau, puis supprimer le moteur PHP | non cadrée |
 | **E13** | [Vitesse du moteur Rust](E13-vitesse-du-moteur-rust/README.md) | jouer ses simulations aussi vite que son profil le permet, et dire au jeu suivant comment migrer | cadrée le 2026-12-23 (treize fiches — ADR 0891, 0892, 0893, 0894, 0895), 11/13 |
+| **E14** | [Simulations](E14-simulations-brouillon.md) | décrire une campagne par une configuration, la jouer sur le Rust et comparer ses synthèses | non cadrée — brouillon de cadrage du 2026-12-23 |
 
 **L'ordre est celui de Raulnet** (2026-12-08) : le moteur d'abord, et dans le moteur, le démarrage d'une partie
 d'abord. L'IA est le but ; elle est la dernière parce qu'elle décide dans une partie que le moteur doit savoir jouer.
@@ -106,6 +107,12 @@ d'abord. L'IA est le but ; elle est la dernière parce qu'elle décide dans une 
 - **Objectif** : le moteur Rust de Cyberpunk TCG joue ses simulations aussi vite que son profil le permet, chaque gain mesuré et gardé par les 81 parties à l'octet, et ce que la migration a appris est écrit pour le jeu suivant.
 - **Critère de sortie** : le profil d'une partie est publié ; chaque optimisation porte sa mesure avant et après ; le débit des simulations est publié pour le moteur seul et pour le jeu en parallèle, contre le PHP ; les 81 parties restent identiques à l'octet ; le guide de migration d'un moteur en Rust existe et ne nomme Cyberpunk que comme exemple.
 - **Ce qu'elle attend** : le moteur Rust fermé (E11). Elle ne dépend ni d'E12 ni d'E10, et ne touche pas au plateau ([ADR 0891](../../adr/0891-la-migration-rust-de-cyberpunk-sert-de-reference-aux-autres-jeux-sa-vitesse-recoit-une-etape.md)).
+
+### E14 — Simulations (non cadrée, brouillon du 2026-12-23)
+
+- **Objectif proposé** : une campagne de simulations se décrit par une configuration, se joue sur le moteur Rust et rend une synthèse que l'on compare à celle d'une autre campagne, pour découvrir comment un deck doit se jouer selon son adversaire.
+- **Son brouillon** : [ce qui est décidé, la forme proposée, les fiches et les ⚖️](E14-simulations-brouillon.md). Le siège MCTS ([ADR 0896](../../adr/0896-le-mcts-peut-jouer-contre-un-humain-a-la-place-de-baseline.md)) y est proposé comme une étape E15 à part.
+- **Ce qu'elle attend** : la fermeture d'E13, et son cadrage avec Raulnet.
 
 ## Le design : le plateau Night City et ses animations, déposés avant le moteur
 
