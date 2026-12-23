@@ -73,13 +73,17 @@ impl<'a> Hearing<'a> {
     /// `Hearing::heard()` — l'événement est arrivé : les lignes qu'il rencontre deviennent en attente, les marques
     /// s'écrivent. Les auditeurs se lisent sur `$before` s'il est donné (l'événement a déplacé une pièce), les
     /// marques et les effets sur `$after`.
+    ///
+    /// **Tout ce que l'événement rencontre est lu avant la première écriture** (E13/2.3) : sans `$before`, les auditeurs
+    /// et la marge d'un « the next time » se lisent sur l'état d'AVANT ses propres marques, qui est `after` tant que rien
+    /// n'y est écrit. Les effets rendus en attente, eux, se lisent sur l'état que les marques ont laissé.
     pub fn heard(
         &self,
-        after: &GameState,
+        mut after: GameState,
         event: &Occurrence,
         before: Option<&GameState>,
     ) -> Result<Heard, NotPorted> {
-        let read = before.unwrap_or(after);
+        let read = before.unwrap_or(&after);
         let known: HashSet<String> = after.effects.once_per_turn.iter().map(turn_mark_key).collect();
         let mut marks: Vec<TurnMark> = Vec::new();
         let mut met: Vec<(Listener, i64, i64, Vec<Binding>)> = Vec::new();
@@ -116,14 +120,11 @@ impl<'a> Hearing<'a> {
             }
         }
         self.looked_back_marks(read, event, after.turn, &known, &mut marks)?;
-        let mut after = after.clone();
-        if !marks.is_empty() {
-            after.effects.once_per_turn.extend(marks);
-        }
+        let awaited = self.awaited.heard(&after, event, read)?;
 
-        let (after, awaited) = self.awaited.heard(&after, event, read)?;
-        let read = before.map(|_| read);
-        let pended = self.pended(after, met, read)?;
+        after.effects.once_per_turn.extend(marks);
+        let awaited = awaited.pended(&mut after);
+        let pended = self.pended(after, met, before)?;
 
         Ok(Heard {
             state: pended.state,
@@ -164,9 +165,9 @@ impl<'a> Hearing<'a> {
 
     /// `Hearing::moment()` — 8.6.2.2, 8.16.1 : les lignes des pièces en jeu de `$seat` qui attendent ce moment de
     /// son tour, chacune en attente une fois.
-    pub fn moment(&self, state: &GameState, timing: Timing, seat: i64) -> Result<Heard, NotPorted> {
+    pub fn moment(&self, state: GameState, timing: Timing, seat: i64) -> Result<Heard, NotPorted> {
         let mut met: Vec<(Listener, i64, i64, Vec<Binding>)> = Vec::new();
-        for (listener, line, index) in self.listeners(state)? {
+        for (listener, line, index) in self.listeners(&state)? {
             let Some(worded) = worded_at(line, index) else {
                 continue;
             };
@@ -175,7 +176,7 @@ impl<'a> Hearing<'a> {
             }
         }
 
-        self.pended(state.clone(), met, None)
+        self.pended(state, met, None)
     }
 
     /// `Hearing::pended()` — chaque ligne rencontrée devenue en attente par `Triggered::line()`, ou laissée sautée
@@ -183,11 +184,10 @@ impl<'a> Hearing<'a> {
     /// a déplacé une pièce), `None` les lit là où la carte se tient maintenant.
     fn pended(
         &self,
-        state: GameState,
+        mut state: GameState,
         met: Vec<(Listener, i64, i64, Vec<Binding>)>,
         read: Option<&GameState>,
     ) -> Result<Heard, NotPorted> {
-        let mut state = state;
         let mut count = 0;
         let mut left = Vec::new();
         for (listener, line, index, bound) in met {
@@ -207,8 +207,9 @@ impl<'a> Hearing<'a> {
                 .line(&state, &listener.id, line, index, bound, seat, power)?
             {
                 None => left.push((listener.id.clone(), listener.card.clone())),
-                Some(pended) => {
-                    state = pended;
+                Some(effect) => {
+                    state.effects.sequence = effect.id;
+                    state.effects.pending.push(effect);
                     count += 1;
                 }
             }

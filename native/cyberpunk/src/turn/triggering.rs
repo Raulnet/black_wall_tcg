@@ -76,7 +76,7 @@ impl<'a> Triggering<'a> {
             let power = powers.get(&card.id).copied();
             let pended = self
                 .triggered
-                .pend(&state, keyword, &card.id, controller, power, holder.as_deref())?;
+                .pend(state, keyword, &card.id, controller, power, holder.as_deref())?;
             state = pended.state;
             count += pended.count;
             if pended.left {
@@ -96,7 +96,7 @@ impl<'a> Triggering<'a> {
         event: &Occurrence,
         before: Option<&GameState>,
     ) -> Result<Reached, NotPorted> {
-        let heard = self.hearing.heard(&after, event, before)?;
+        let heard = self.hearing.heard(after, event, before)?;
         let genre = match event.verb {
             Verb::Steal => SkippedGenre::Steal,
             Verb::WinFight | Verb::LoseFight => SkippedGenre::Fight,
@@ -114,7 +114,7 @@ impl<'a> Triggering<'a> {
     /// `Triggering::moment()` — un moment du tour de `$seat` (« At the start of your turn », « At the end of your
     /// turn ») : chaque ligne de ses pièces en jeu qui l'attend devient en attente une fois.
     pub fn moment(&self, state: GameState, timing: Timing, seat: i64) -> Result<Reached, NotPorted> {
-        let heard = self.hearing.moment(&state, timing, seat)?;
+        let heard = self.hearing.moment(state, timing, seat)?;
         let genre = if timing == Timing::EndOfYourTurn {
             SkippedGenre::EndOfTurn
         } else {

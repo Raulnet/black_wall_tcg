@@ -33,67 +33,27 @@ impl<'a> Awaited<'a> {
         Awaited { book }
     }
 
-    /// `Awaited::heard()` — l'état avec les effets rendus en attente, les déclencheurs tirés partis et les marques
-    /// écrites, et combien sont devenus en attente.
-    pub fn heard(
-        &self,
-        state: &GameState,
-        event: &Occurrence,
-        read: &GameState,
-    ) -> Result<(GameState, i64), NotPorted> {
-        let effects = &state.effects;
-        let mut pending = effects.pending.clone();
-        let mut sequence = effects.sequence;
-        let mut kept: Vec<DelayedTrigger> = Vec::new();
+    /// `Awaited::heard()`, sa moitié qui LIT : les déclencheurs que l'événement rencontre et les marques à écrire.
+    /// [`Met::pended`] est celle qui écrit (E13/2.3) : entre les deux, l'audition écrit ses propres marques, que `read`
+    /// ne doit pas porter.
+    pub fn heard(&self, state: &GameState, event: &Occurrence, read: &GameState) -> Result<Met, NotPorted> {
+        let mut triggers: Vec<(usize, Vec<Binding>)> = Vec::new();
         let mut marks: Vec<TurnMark> = Vec::new();
-        for trigger in &effects.delayed {
-            let node = self.node(trigger)?;
-            let mark = match node {
-                Some(node) => self.mark(trigger, node, event, state.turn),
-                None => None,
+        for (rank, trigger) in state.effects.delayed.iter().enumerate() {
+            let Some(node) = self.node(trigger)? else {
+                continue;
             };
-            if let Some(mark) = mark {
+            if let Some(mark) = self.mark(trigger, node, event, state.turn) {
                 push_mark(&mut marks, mark);
             }
-            let met = match node {
-                Some(node) if trigger.timing == DelayedTiming::NextTimeThisTurn => {
-                    self.met(trigger, node, event, read)?
-                }
-                _ => None,
-            };
-            match met {
-                None => kept.push(trigger.clone()),
-                Some(met) => {
-                    sequence += 1;
-                    let mut bound = trigger.bound.clone();
-                    bound.extend(met);
-                    pending.push(EffectInstance {
-                        id: sequence,
-                        controller: trigger.controller,
-                        source: trigger.source.clone(),
-                        line: trigger.line,
-                        trigger: None,
-                        node: Some(trigger.at.clone()),
-                        bound,
-                    });
-                }
+            if trigger.timing == DelayedTiming::NextTimeThisTurn
+                && let Some(bound) = self.met(trigger, node, event, read)?
+            {
+                triggers.push((rank, bound));
             }
         }
-        let count = pending.len() as i64 - effects.pending.len() as i64;
-        if count == 0 && marks.is_empty() {
-            return Ok((state.clone(), 0));
-        }
-        let known: HashSet<String> = effects.once_per_turn.iter().map(turn_mark_key).collect();
-        let mut after = state.clone();
-        after.effects.pending = pending;
-        after.effects.sequence = sequence;
-        after.effects.delayed = kept;
-        after
-            .effects
-            .once_per_turn
-            .extend(marks.into_iter().filter(|mark| !known.contains(&turn_mark_key(mark))));
 
-        Ok((after, count))
+        Ok(Met { triggers, marks })
     }
 
     /// `Awaited::node()` — le nœud du déclencheur créé, lu à sa place dans la ligne de sa carte source.
@@ -191,6 +151,51 @@ impl<'a> Awaited<'a> {
             about: Some(actor.id.clone()),
             turn,
         })
+    }
+}
+
+/// Ce que [`Awaited::heard`] a lu, encore à écrire : le rang de chaque déclencheur rencontré avec ce que l'événement y
+/// lie, et les marques.
+pub struct Met {
+    triggers: Vec<(usize, Vec<Binding>)>,
+    marks: Vec<TurnMark>,
+}
+
+impl Met {
+    /// Les effets rendus en attente, les déclencheurs tirés partis et les marques écrites ; combien sont devenus en
+    /// attente.
+    pub fn pended(self, state: &mut GameState) -> i64 {
+        if self.triggers.is_empty() && self.marks.is_empty() {
+            return 0;
+        }
+        let count = self.triggers.len() as i64;
+        let effects = &mut state.effects;
+        let known: HashSet<String> = effects.once_per_turn.iter().map(turn_mark_key).collect();
+        let mut met = self.triggers.into_iter().peekable();
+        for (rank, trigger) in std::mem::take(&mut effects.delayed).into_iter().enumerate() {
+            let Some((_, found)) = met.next_if(|(at, _)| *at == rank) else {
+                effects.delayed.push(trigger);
+                continue;
+            };
+            effects.sequence += 1;
+            let mut bound = trigger.bound;
+            bound.extend(found);
+            effects.pending.push(EffectInstance {
+                id: effects.sequence,
+                controller: trigger.controller,
+                source: trigger.source,
+                line: trigger.line,
+                trigger: None,
+                node: Some(trigger.at),
+                bound,
+            });
+        }
+        let marks = self.marks.into_iter();
+        effects
+            .once_per_turn
+            .extend(marks.filter(|mark| !known.contains(&turn_mark_key(mark))));
+
+        count
     }
 }
 

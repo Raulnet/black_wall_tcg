@@ -95,7 +95,7 @@ pub(crate) fn held_path(
     paid: &[String],
     book: &CardBook,
 ) -> Result<Option<Played>, NotPorted> {
-    let pended = crate::effect::event::triggered::Triggered::new(book).played(&state, revealed, seat)?;
+    let pended = crate::effect::event::triggered::Triggered::new(book).played(state, revealed, seat)?;
     if pended.count == 0 {
         return Ok(None);
     }

@@ -49,15 +49,15 @@ impl<'a> Triggered<'a> {
     /// porteur a été vaincu avec lui (E8/2.23.5, 11.6.3).
     pub fn pend(
         &self,
-        state: &GameState,
+        mut state: GameState,
         keyword: TriggerKeyword,
         card_id: &str,
         controller: Option<i64>,
         power: Option<i64>,
         equipped_to: Option<&str>,
     ) -> Result<Pended, NotPorted> {
-        let (holder, zone, card) = located(state, card_id)?;
-        let seat = match controller.or_else(|| controller_of(state, card_id)) {
+        let (holder, zone, card) = located(&state, card_id)?;
+        let seat = match controller.or_else(|| controller_of(&state, card_id)) {
             Some(seat) => seat,
             None => {
                 return Err(NotPorted::new(format!(
@@ -67,7 +67,7 @@ impl<'a> Triggered<'a> {
         };
         let printed = characteristics(self.book, &card.card)?;
         let fires = fires(keyword, printed.card_type);
-        let mut pending = state.effects.pending.clone();
+        let mut pended: Vec<EffectInstance> = Vec::new();
         let mut sequence = state.effects.sequence;
         let mut left = false;
         let book = self.book;
@@ -95,7 +95,7 @@ impl<'a> Triggered<'a> {
                     face_up: card.face_up,
                     power: match power {
                         Some(power) => Some(power),
-                        None => self.power(state, card, zone)?,
+                        None => self.power(&state, card, zone)?,
                     },
                 });
             }
@@ -112,7 +112,7 @@ impl<'a> Triggered<'a> {
                 None => Vec::new(),
             };
             sequence += 1;
-            pending.push(EffectInstance {
+            pended.push(EffectInstance {
                 id: sequence,
                 controller: seat,
                 source: source.clone().expect("construite au premier pendant"),
@@ -122,23 +122,19 @@ impl<'a> Triggered<'a> {
                 bound,
             });
         }
-        let count = pending.len() as i64 - state.effects.pending.len() as i64;
-        let mut after = state.clone();
-        after.effects.pending = pending;
-        after.effects.sequence = sequence;
+        let count = pended.len() as i64;
+        state.effects.pending.extend(pended);
+        state.effects.sequence = sequence;
 
-        Ok(Pended {
-            state: after,
-            count,
-            left,
-        })
+        Ok(Pended { state, count, left })
     }
 
     /// `Triggered::line()` — E8/2.18, 10.16.1 : UNE ligne rencontrée par un déclencheur écrit en mots — un
     /// événement entendu, ou un moment du tour — en attente une fois, son déclencheur `$trigger`, ce que
     /// l'événement a lié à ses places, sa source la carte où elle se tient maintenant, lue avec `$controller` et
     /// `$power` quand elle vient de quitter la zone qui les donnait (10.10.1). `None` quand le moteur n'exécute pas
-    /// la ligne : le geste la nomme sautée (ADR 0692).
+    /// la ligne : le geste la nomme sautée (ADR 0692). Ne fait que LIRE : l'effet rendu porte son rang
+    /// (`effects.sequence` + 1), à l'appelant de le ranger.
     #[allow(clippy::too_many_arguments)]
     pub fn line(
         &self,
@@ -149,7 +145,7 @@ impl<'a> Triggered<'a> {
         bound: Vec<Binding>,
         controller: Option<i64>,
         power: PowerSource,
-    ) -> Result<Option<GameState>, NotPorted> {
+    ) -> Result<Option<EffectInstance>, NotPorted> {
         let (holder, zone, card) = located(state, card_id)?;
         let book = self.book;
         let ast = book
@@ -181,21 +177,16 @@ impl<'a> Triggered<'a> {
             face_up: card.face_up,
             power,
         };
-        let sequence = state.effects.sequence + 1;
-        let instance = EffectInstance {
-            id: sequence,
+
+        Ok(Some(EffectInstance {
+            id: state.effects.sequence + 1,
             controller: seat,
             source,
             line,
             trigger: Some(trigger),
             node: None,
             bound,
-        };
-        let mut after = state.clone();
-        after.effects.pending.push(instance);
-        after.effects.sequence = sequence;
-
-        Ok(Some(after))
+        }))
     }
 
     /// `Triggered::played()` — [le texte d'un Program](fiche 3.21) : E8/2.17, 4.14, 4.14.2 — chaque ligne
@@ -204,7 +195,7 @@ impl<'a> Triggered<'a> {
     /// par ses effets, `Held`). `Pended::left` dit qu'une ligne est sautée. La file est réécrite
     /// (`Effects::queued`) : les effets en attente remplacés, celui qui se résout gardé, la séquence rangée,
     /// le résolveur inchangé.
-    pub fn played(&self, state: &GameState, card: &CardInstance, seat: i64) -> Result<Pended, NotPorted> {
+    pub fn played(&self, mut state: GameState, card: &CardInstance, seat: i64) -> Result<Pended, NotPorted> {
         let source = EffectSource {
             id: card.id.clone(),
             card: card.card.clone(),
@@ -218,7 +209,7 @@ impl<'a> Triggered<'a> {
             .book
             .card_of(&card.card)
             .ok_or_else(|| NotPorted::new(format!("la carte `{}`, absente du corpus suivi", card.card)))?;
-        let mut pending = state.effects.pending.clone();
+        let mut pended: Vec<EffectInstance> = Vec::new();
         let mut sequence = state.effects.sequence;
         let mut left = false;
         for line in &ast.ast.lines {
@@ -230,7 +221,7 @@ impl<'a> Triggered<'a> {
                 continue;
             }
             sequence += 1;
-            pending.push(EffectInstance {
+            pended.push(EffectInstance {
                 id: sequence,
                 controller: seat,
                 source: source.clone(),
@@ -240,16 +231,11 @@ impl<'a> Triggered<'a> {
                 bound: Vec::new(),
             });
         }
-        let count = pending.len() as i64 - state.effects.pending.len() as i64;
-        let mut after = state.clone();
-        after.effects.pending = pending;
-        after.effects.sequence = sequence;
+        let count = pended.len() as i64;
+        state.effects.pending.extend(pended);
+        state.effects.sequence = sequence;
 
-        Ok(Pended {
-            state: after,
-            count,
-            left,
-        })
+        Ok(Pended { state, count, left })
     }
 
     /// `Triggered::activated()` — E8/2.19, 10.20 : la ligne ACTIVÉE `$line` de `$cardId` comme un effet de `$seat`,
