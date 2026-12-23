@@ -782,9 +782,9 @@ la partie entière du PHP, et le service seul, que le service annonce tous deux
 ([les durées](../../../../../native/core/CONTRACT.md#durees)), puis la partie vue de PHP, aller-retour compris.
 L'empreinte de chaque partie doit être celle de `measure.md`, sinon aucun nombre. **`--no-fingerprint`** les demande sans
 empreinte, comme une simulation : chacune est alors rejouée avec, hors du chronomètre, et doit rendre les mêmes faits et la
-même fin ([le contrôle](../../Native/Measure/NativeGameSpeed.php#sans-empreinte)). Les nombres des deux moteurs, avec
-leur machine, sont dans [le rapport de
-vitesse](../../../../../docs/tasks/cyberpunk/E8-moteur/5.3-la-mesure-de-cloture.md#vitesse-des-deux-moteurs).
+même fin ([le contrôle](../../Native/Measure/NativeGameSpeed.php#sans-empreinte)). **Les nombres,
+avec leur machine, sont dans [`speed.md`](speed.md)** : le débit d'aujourd'hui, à un et à seize fils, contre le PHP, ce qui
+le limite et ce qu'il donne pour une campagne. Écrit à la main, sans garde : une vitesse n'est jamais un seuil.
 
 <a id="les-capacites"></a>
 ## Les capacités d'une carte et le registre du moteur — `Game/Ability/`, `Game/Coverage/`

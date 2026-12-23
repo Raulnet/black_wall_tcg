@@ -1,0 +1,151 @@
+# Le débit des simulations de Cyberpunk TCG
+
+Combien de parties `baseline` contre `baseline` le moteur Rust joue par seconde, ce qui l'a rendu plus rapide, et ce
+qui le limite. Mesuré le 2026-12-23 par la fiche
+[E13/4.1](../../../../../docs/tasks/cyberpunk/E13-vitesse-du-moteur-rust/4.1-le-debit-des-simulations-publie.md).
+
+**Une partie prend 1,96 ms au moteur seul, contre 22,3 ms avant E13 et 83 ms en PHP.** Sur seize fils, il en joue environ
+3 300 par seconde ; un processus PHP qui les demande au service en reçoit environ 1 540. Ces débits valent pour
+quelques secondes : au-delà d'une à deux minutes à pleine charge, le processeur chauffe et
+[le moteur descend vers 2 000 à 2 250](#chaleur).
+
+Ce document s'écrit à la main : une durée dépend de la machine, donc aucune commande ne le régénère, aucun garde ne le
+compare, et aucun de ses nombres n'est un seuil. Les règles de lecture :
+
+- **deux nombres de la même session se comparent** ; d'une session à l'autre, la même machine varie de quelques pour cent ;
+- le nombre du PHP est celui de la fermeture d'E11, le même jour, sur la même machine et les mêmes 81 parties. Il n'est pas
+  remesuré : les rapports au PHP comparent donc deux sessions.
+
+<a id="debit"></a>
+## Le débit d'aujourd'hui
+
+Médiane de chaque lancement, puis entre parenthèses le plus lent et le plus rapide de tous les passages. Un lancement compte
+dix passages ; un passage joue les 81 parties de [`measure.md`](measure.md#partie-entiere), seize fois au banc à seize fils.
+
+| Ce qui est mesuré | ms/partie, quatre lancements | Parties/s, quatre lancements | Contre le PHP |
+|---|---|---|---:|
+| **le moteur seul, un fil** | 1,97 · 1,97 · 1,96 · 1,96 | 508 · 509 · 510 · 512 (403 à 516) | 42 |
+| **le moteur seul, seize fils** | 0,31 · 0,31 · 0,31 · 0,30 | 3 294 · 3 224 · 3 293 · 3 322 (3 158 à 3 579) | 273 |
+| **vu de PHP, une partie à la fois**, service à un fil | 3,10 · 3,14 · 3,04 · 3,07 | 322 · 319 · 330 · 326 (301 à 346) | 27 |
+| **vu de PHP, seize à la fois**, service à seize fils | 0,70 · 0,60 · 0,65 · 0,66 | 1 434 · 1 673 · 1 549 · 1 511 (526 à 2 052) | 128 |
+| le PHP, la partie entière, un processus (E11/4.4, cinq passages) | 83,23 | 12,02 (11,95 à 12,32) | 1 |
+
+- « Vu de PHP » est sans empreinte, comme une simulation le demande
+  ([ADR 0894](../../../../../docs/adr/0894-une-simulation-refuse-l-empreinte-d-une-partie-par-un-champ-de-la-requete.md)), requête et réponse décodée comprises.
+- Les rapports à seize fils opposent toute la machine à **un** processus PHP. Plusieurs processus PHP n'ont pas été mesurés.
+- Le passage à 526 parties par seconde est le premier d'un service qui vient de démarrer. Vu de PHP à seize, les passages
+  sont courts (81 parties, 50 ms) et leur dispersion est grande.
+
+<a id="conditions"></a>
+**Les conditions** : Intel Core i7-1260P (4 cœurs rapides à deux fils, 8 cœurs lents), sur secteur, gouverneur
+`powersave`, Linux 6.8.0-124, Rust 1.100.1 (`lto = "fat"`, mimalloc), PHP 8.4.26 sans JIT ni Xdebug. Une mesure à la fois, 25 s de repos avant chacune ; charge moyenne sur une minute de 1,2 à 2,6 avant chaque lancement, le bureau et la
+pile principale restant ouverts.
+
+<a id="rejouer"></a>
+### Le rejouer
+
+```bash
+make engine-bench GAME=cyberpunk_tcg PASSES=10
+make engine-bench GAME=cyberpunk_tcg PASSES=10 THREADS=16
+docker compose up -d engine                       # un fil, le défaut
+make cyberpunk-game-measure ARGS="--speed=10 --engine=rust --no-fingerprint"
+ENGINE_THREADS=16 docker compose up -d engine     # seize fils, pour une simulation seulement
+docker compose logs engine | tail -1              # doit dire « 16 fil(s) »
+make cyberpunk-game-measure ARGS="--speed=10 --engine=rust --no-fingerprint --parallel=16"
+docker compose up -d engine                       # retour à un fil
+```
+
+<a id="avant-apres"></a>
+## Avant et après E13, ligne à ligne
+
+Les trois durées de la fiche [E11/4.4](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/4.4-la-vitesse-mesuree.md#mesures), par la même
+commande, deux séries de cinq passages, en ms par partie ; la dernière colonne est la nouveauté d'E13, quatre séries de dix.
+
+| Durée | Fermeture d'E11 | Aujourd'hui, avec empreinte | Aujourd'hui, sans empreinte |
+|---|---:|---:|---:|
+| le moteur seul | 22,57 · 23,56 | 2,18 · 2,19 | 1,99 · 2,07 · 2,01 · 1,97 |
+| le service seul | 32,67 · 34,10 | 10,99 · 11,06 | 2,14 · 2,24 · 2,19 · 2,13 |
+| vu de PHP | 33,68 · 35,27 | 12,03 · 12,13 | 3,10 · 3,14 · 3,04 · 3,07 |
+
+Le moteur seul va dix fois plus vite, et une simulation vue de PHP onze fois.
+
+<a id="chemin"></a>
+## Le chemin, fiche par fiche
+
+Le banc, un fil, en ms par partie. **Chaque ligne se lit seule** : son avant et son après viennent de la même session,
+tandis que l'après d'une ligne et l'avant de la suivante peuvent différer. Quand la fiche publie plusieurs
+lancements, c'est leur moyenne.
+
+| Fiche | Ce qui a changé | Avant | Après |
+|---|---|---:|---:|
+| [1.1](../../../../../docs/tasks/cyberpunk/E13-vitesse-du-moteur-rust/1.1-le-banc-de-vitesse-du-core.md#mesures) | rien : le banc, point de départ | | 22,3 |
+| [2.1](../../../../../docs/tasks/cyberpunk/E13-vitesse-du-moteur-rust/2.1-le-profil-de-compilation-release.md#mesures) | `lto = "fat"` à la compilation | 22,00 | 20,48 |
+| [2.2](../../../../../docs/tasks/cyberpunk/E13-vitesse-du-moteur-rust/2.2-les-cartes-preparees-au-chargement.md#mesures) | les cartes préparées une fois, au chargement | 20,5 | 11,8 |
+| [2.3](../../../../../docs/tasks/cyberpunk/E13-vitesse-du-moteur-rust/2.3-l-etat-modifie-en-place.md#mesures) | l'état modifié en place au lieu d'être copié | 11,6 | 4,96 |
+| [2.4](../../../../../docs/tasks/cyberpunk/E13-vitesse-du-moteur-rust/2.4-les-auditeurs-filtres-avant-d-etre-batis.md#mesures) | un auditeur bâti seulement s'il peut entendre l'événement | 4,90 | 3,98 |
+| [2.6](../../../../../docs/tasks/cyberpunk/E13-vitesse-du-moteur-rust/2.6-les-effets-persistants-lus-une-fois-par-offre.md#mesures) | les effets persistants lus une fois par question | 3,75 | 2,93 |
+| [2.5](../../../../../docs/tasks/cyberpunk/E13-vitesse-du-moteur-rust/2.5-une-carte-designee-par-son-numero.md#mesures) | une carte désignée par son numéro | 2,99 | 2,41 |
+| [2.7](../../../../../docs/tasks/cyberpunk/E13-vitesse-du-moteur-rust/2.7-l-allocateur-du-service.md#mesures) | l'allocateur mimalloc | 2,46 | 1,84 |
+| [4.1](../../../../../docs/tasks/cyberpunk/E13-vitesse-du-moteur-rust/4.1-le-debit-des-simulations-publie.md#mesures) | rien : la mesure d'aujourd'hui | | 1,96 |
+
+Les fiches sont dans l'ordre où elles ont été livrées. L'écart entre 1,84 et 1,96 est celui de deux sessions : la
+[3.1](../../../../../docs/tasks/cyberpunk/E13-vitesse-du-moteur-rust/3.1-les-parties-jouees-en-parallele.md#mesures) mesurait 1,93.
+
+Deux fiches ne se voient pas à ce banc :
+
+| Fiche | Ce qui a changé | Avant | Après |
+|---|---|---:|---:|
+| [1.2](../../../../../docs/tasks/cyberpunk/E13-vitesse-du-moteur-rust/1.2-la-partie-jouee-sans-empreinte.md#mesures) | une simulation refuse l'empreinte : la partie vue de PHP | 12,07 ms | 2,87 ms |
+| [3.1](../../../../../docs/tasks/cyberpunk/E13-vitesse-du-moteur-rust/3.1-les-parties-jouees-en-parallele.md#mesures) | plusieurs parties à la fois : le banc, un puis seize fils | 517 parties/s | 3 411 parties/s |
+
+<a id="postes"></a>
+### Poste par poste
+
+Où va le temps d'une partie, par échantillonnage (`make cyberpunk-rust-profile MODE=sample PASSES=20`, deux passages de
+chaque côté) ; les ms sont la part de chaque poste dans le temps d'une partie.
+
+| Poste | [Avant (0.1)](../../../../../docs/tasks/cyberpunk/E13-vitesse-du-moteur-rust/0.1-le-profil-d-une-partie-jouee-en-rust.md#postes) | Aujourd'hui, part | Aujourd'hui |
+|---|---:|---:|---:|
+| copies de l'état | 6,9 ms | 2,5 % | 0,05 ms |
+| états jetés | 1,5 ms | 0,9 % | 0,02 ms |
+| lecture des effets persistants | 6,7 ms | 1,2 % | 0,02 ms |
+| audition des événements | 4,1 ms | 13,2 % | 0,26 ms |
+| le reste, sans poste nommé | 3,8 ms | 82,3 % | 1,61 ms |
+| **la partie** | **23,1 ms** | **100 %** | **1,96 ms** |
+
+Par partie, les allocations passent de 633 276 à 56 471, et les copies de l'état de 1 187,7 à 36,8. Bâtir les offres et
+les verdicts prend maintenant la moitié du temps (50 et 51 %), les effets 28 et 29 %.
+
+<a id="limites"></a>
+## Ce qui limite encore
+
+1. **Les cœurs.** Seize fils jouent 6,4 fois plus qu'un, pas seize : la machine a douze cœurs, dont huit lents
+   ([la 3.1](../../../../../docs/tasks/cyberpunk/E13-vitesse-du-moteur-rust/3.1-les-parties-jouees-en-parallele.md#plafond)).
+2. <a id="chaleur"></a>**La chaleur, dès que la simulation dure.** Un million de parties jouées d'affilée au banc sur seize fils, deux fois :
+   le débit part de 3 500 parties par seconde, puis tient entre 1 850 et 2 250 après environ deux minutes. Pendant le
+   second lancement, le processeur est monté à 100 °C, et ses cœurs rapides sont descendus de 3,2 à 2,0 GHz. Un navigateur
+   prenait aussi un à deux fils par moments ; sa part dans la baisse n'est pas séparée.
+3. **Le client PHP.** Un seul processus envoie, reçoit et décode : il plafonne sous le moteur, à environ 1 600 parties par
+   seconde sur 10 000 parties. Une partie à la fois, l'aller-retour et le décodage coûtent 0,9 ms, contre 2,0 ms de moteur.
+4. **Les 38 Ko d'une réponse** : l'origine, les faits et la fin de chaque partie. Dix mille parties font traverser environ
+   380 Mo, un million 38 Go, même quand l'étude ne lit que le vainqueur.
+
+<a id="campagne"></a>
+## Ce que cela donne pour une campagne
+
+**Des calculs, pas des mesures** : le nombre de parties divisé par la moyenne des quatre débits du [tableau](#debit). La colonne « joué » est ce qui
+a été chronométré pour les vérifier.
+
+| Voie | 10 000 parties, calculé | Joué | 1 000 000 de parties, calculé | Joué |
+|---|---:|---:|---:|---:|
+| le moteur seul, un fil | 20 s | 21 s (10 044 parties) | 33 min | non joué |
+| le moteur seul, seize fils | 3,0 s | 3,1 s (10 368 parties) | 5 min | **7 min 30 s et 7 min 51 s** |
+| vu de PHP, un fil | 31 s | 31 s | 51 min | non joué |
+| vu de PHP, seize fils | 6,5 s | 6,2 s, deux fois | 11 min | non joué ; 13 min au débit de 100 000 parties (76 s) |
+| le PHP | 14 min | non joué | 23 h | non joué |
+
+**Au-delà d'une à deux minutes sur seize fils, compter une fois et demie le temps calculé.** Ces temps sont ceux de parties
+`baseline` : une politique qui réfléchit plus longtemps en prendra davantage, et rien n'y compte l'écriture des résultats.
+
+Les parties jouées « vu de PHP » de cette table viennent d'une sonde jetable, sur le client du plugin ; les autres se rejouent
+par `make engine-bench GAME=cyberpunk_tcg PASSES=772 THREADS=16` (1 000 512 parties).
