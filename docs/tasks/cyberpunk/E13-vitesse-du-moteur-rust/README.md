@@ -64,6 +64,8 @@ Quatre points, chacun avec la recommandation de Fable. La 0.1 n'en dépend d'auc
 
 **Après la [2.3](2.3-l-etat-modifie-en-place.md#mesures)** (une partie à 5,0 ms au banc, 36,8 copies de l'état au lieu de 1 187,7) : le moteur seul fait 5,5 ms par partie dans le service, le service 15,0 ms — l'empreinte et ce qui l'entoure pèsent désormais près des deux tiers du temps du service, ce que vise la [1.2](1.2-la-partie-jouee-sans-empreinte.md). Trois décisions attendent Raulnet sur les mesures de cette fiche : l'allocateur (mimalloc −20 %, jemalloc −19 %, environ 1 ms par partie), la [2.5](2.5-les-identites-en-entiers.md) (une copie d'état ne pèse plus : 0,2 ms par partie) et la [2.6](2.6-les-effets-persistants-lus-une-fois-par-offre.md) (0,56 ms, 11 % du temps).
 
+**Après la [2.4](2.4-les-auditeurs-filtres-avant-d-etre-batis.md#mesures)** (une partie à 4,0 ms au banc) : le profil fait apparaître un poste qu'aucune fiche ne vise, `CardBook::card_of()`, la recherche d'une carte par son slug — 28 % d'une partie, environ 1,1 ms, sur un seul lancement de profil. Une carte désignée par sa position dans le livre le retirerait : c'est une part de la [2.5](2.5-les-identites-en-entiers.md), à recadrer si Raulnet la retient.
+
 **Le retrait du moteur PHP vient après cette étape** (Raulnet, 2026-12-23 : « *On pouirra retirer le php à la fin de l'optimisation de Rust pour Cyberpunik* ») : E12 se cadre une fois E13 fermée.
 
 ## Hors périmètre
