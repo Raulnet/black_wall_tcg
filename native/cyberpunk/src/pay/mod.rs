@@ -20,7 +20,7 @@ mod spend;
 pub use payment::Payment;
 pub use spend::{Spent, pay, spend};
 
-use crate::cards::CardBook;
+use crate::cards::{CardBook, CardName};
 
 /// Ce que le paiement lit d'une carte : sa Sell Tag. En PHP, `Payment` reçoit un `CharacteristicsReader` (une
 /// interface) et n'en lit que `->sellTag` ; un `trait` Rust est l'équivalent d'une interface PHP. Le moteur le lit des
@@ -28,11 +28,11 @@ use crate::cards::CardBook;
 /// PHP lit le slug.
 pub trait SellTags {
     /// La Sell Tag de la carte ; `Err` avec le message du lecteur quand il ne sait pas décrire la carte (le PHP lève).
-    fn sell_tag(&self, card: &str) -> Result<bool, String>;
+    fn sell_tag(&self, card: &CardName) -> Result<bool, String>;
 }
 
 impl SellTags for CardBook {
-    fn sell_tag(&self, card: &str) -> Result<bool, String> {
+    fn sell_tag(&self, card: &CardName) -> Result<bool, String> {
         let known = self
             .card_of(card)
             .ok_or_else(|| format!("No card {card} in the tracked corpus."))?;

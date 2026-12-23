@@ -115,7 +115,7 @@ pub(crate) fn held_path(
     // `Seen` est construit DIRECTEMENT — la carte n'est dans aucune zone (`zone` nul), comme le PHP.
     let played = Seen {
         id: revealed.id.clone(),
-        card: revealed.card.clone(),
+        card: revealed.card.slug().to_owned(),
         seat,
         equipped: false,
         face_up: true,

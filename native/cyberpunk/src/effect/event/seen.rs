@@ -111,7 +111,7 @@ impl Seen {
 
             return Ok(Some(Seen {
                 id: id.to_owned(),
-                card: card.card.clone(),
+                card: card.card.slug().to_owned(),
                 seat: seat.seat,
                 equipped,
                 face_up: card.face_up,

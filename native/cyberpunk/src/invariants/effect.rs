@@ -109,7 +109,7 @@ fn pieces(state: &GameState) -> Vec<Violation> {
     for source in sources {
         let same = cards
             .get(source.id.as_str())
-            .is_some_and(|card| card.card == source.card && card.owner == source.owner);
+            .is_some_and(|card| card.card.slug() == source.card && card.owner == source.owner);
         if !same {
             found.push(broken(
                 Invariant::SourceNotInGame,

@@ -88,7 +88,7 @@ impl<'a> Triggered<'a> {
             if source.is_none() {
                 source = Some(EffectSource {
                     id: card.id.clone(),
-                    card: card.card.clone(),
+                    card: card.card.slug().to_owned(),
                     owner: card.owner,
                     seat: Some(holder),
                     zone: Some(zone),
@@ -170,7 +170,7 @@ impl<'a> Triggered<'a> {
         };
         let source = EffectSource {
             id: card.id.clone(),
-            card: card.card.clone(),
+            card: card.card.slug().to_owned(),
             owner: card.owner,
             seat: Some(holder),
             zone: Some(zone),
@@ -198,7 +198,7 @@ impl<'a> Triggered<'a> {
     pub fn played(&self, mut state: GameState, card: &CardInstance, seat: i64) -> Result<Pended, NotPorted> {
         let source = EffectSource {
             id: card.id.clone(),
-            card: card.card.clone(),
+            card: card.card.slug().to_owned(),
             owner: card.owner,
             seat: None,
             zone: None,
@@ -253,7 +253,7 @@ impl<'a> Triggered<'a> {
         let (holder, zone, card) = located(state, card_id)?;
         let source = EffectSource {
             id: card.id.clone(),
-            card: card.card.clone(),
+            card: card.card.slug().to_owned(),
             owner: card.owner,
             seat: Some(holder),
             zone: Some(zone),

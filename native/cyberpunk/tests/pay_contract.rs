@@ -13,7 +13,7 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::PathBuf;
 
-use engine_cyberpunk::cards::CardBook;
+use engine_cyberpunk::cards::{CardBook, CardName};
 use engine_cyberpunk::pay::{Payment, SellTags, Spent, spend};
 use engine_cyberpunk::state::{SeatState, to_php_json};
 use serde_json::{Value, json};
@@ -22,9 +22,9 @@ use serde_json::{Value, json};
 struct VectorTags(BTreeMap<String, Result<bool, String>>);
 
 impl SellTags for VectorTags {
-    fn sell_tag(&self, card: &str) -> Result<bool, String> {
+    fn sell_tag(&self, card: &CardName) -> Result<bool, String> {
         self.0
-            .get(card)
+            .get(card.slug())
             .cloned()
             .unwrap_or_else(|| panic!("le vecteur ne décrit pas {card}"))
     }
@@ -141,9 +141,9 @@ fn les_cartes_suivies_disent_leur_sell_tag_et_refusent_une_carte_inconnue() {
         .iter()
         .find(|card| card.printed.is_eddiable == Some(true))
         .expect("une carte avec Sell Tag");
-    assert_eq!(book.sell_tag(&with_tag.printed.slug), Ok(true));
+    assert_eq!(book.sell_tag(&with_tag.printed.slug.as_str().into()), Ok(true));
     assert_eq!(
-        book.sell_tag("no-such-card"),
+        book.sell_tag(&"no-such-card".into()),
         Err("No card no-such-card in the tracked corpus.".to_owned())
     );
 }

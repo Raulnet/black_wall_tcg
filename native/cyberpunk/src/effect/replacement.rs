@@ -22,7 +22,7 @@ use crate::cards::ast::{
     Allegiance, BearerBy, ConditionNode, ConditionTest, Event, EventNode, Line, LineGenre, Modality, Node, OnlyEvent,
     Ref, Target, Timing, Trigger, Verb,
 };
-use crate::cards::{CardBook, coverage};
+use crate::cards::{CardBook, CardKey, coverage};
 use crate::effect::{EffectStep, ability, asked};
 use crate::referee::{
     InstructionReplaced, InstructionReplacedDie, MarkRevealed, NotPorted, ReplacementOpened, Revealed,
@@ -325,12 +325,15 @@ fn card_areas(zones: &crate::state::Zones) -> [(&'static str, &Vec<CardInstance>
 }
 
 /// Les caractéristiques imprimées d'une carte du corpus suivi.
-fn characteristics<'a>(book: &'a CardBook, slug: &str) -> Result<&'a crate::cards::Characteristics, NotPorted> {
+fn characteristics<'a, K: CardKey + ?Sized>(
+    book: &'a CardBook,
+    slug: &K,
+) -> Result<&'a crate::cards::Characteristics, NotPorted> {
     let card = book
         .card_of(slug)
-        .ok_or_else(|| NotPorted::new(format!("la carte `{slug}`, absente du corpus suivi")))?;
+        .ok_or_else(|| NotPorted::new(format!("la carte `{}`, absente du corpus suivi", slug.slug())))?;
     card.characteristics()
-        .map_err(|error| NotPorted::new(format!("la carte `{slug}` ({error})")))
+        .map_err(|error| NotPorted::new(format!("la carte `{}` ({error})", slug.slug())))
 }
 
 /// `Replacements::holder()` — `null` pour les lignes propres d'une carte, l'identité du porteur pour celles d'un
@@ -359,13 +362,13 @@ fn holder(card: &CardInstance, area: &[CardInstance], book: &CardBook) -> Result
 }
 
 /// `Replacements::lines()` — les lignes de remplacement de la carte que le registre dit exécutées (ADR 0692).
-fn lines<'a>(book: &'a CardBook, slug: &str) -> Result<Vec<&'a Line>, NotPorted> {
+fn lines<'a, K: CardKey + ?Sized>(book: &'a CardBook, slug: &K) -> Result<Vec<&'a Line>, NotPorted> {
     let card = book
         .card_of(slug)
-        .ok_or_else(|| NotPorted::new(format!("la carte `{slug}`, absente du corpus suivi")))?;
+        .ok_or_else(|| NotPorted::new(format!("la carte `{}`, absente du corpus suivi", slug.slug())))?;
     let mut kept = Vec::new();
     for line in &card.ast.lines {
-        if line.genre == LineGenre::Replacement && coverage::executed(slug, line.index)? {
+        if line.genre == LineGenre::Replacement && coverage::executed(slug.slug(), line.index)? {
             kept.push(line);
         }
     }
@@ -606,7 +609,7 @@ pub fn open(
     };
     let source = EffectSource {
         id: card.id.clone(),
-        card: card.card.clone(),
+        card: card.card.slug().to_owned(),
         owner: card.owner,
         seat: Some(seat),
         zone: Some(zone),
@@ -644,7 +647,7 @@ pub fn open(
             effect: effect.id,
             controller: seat,
             card: card.id.clone(),
-            printed: card.card.clone(),
+            printed: card.card.slug().to_owned(),
             line: line.index,
             optional: optional(line),
             action: action.to_revealed(),

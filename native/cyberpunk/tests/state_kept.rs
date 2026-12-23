@@ -114,7 +114,7 @@ fn une_erreur_au_milieu_d_un_effet_rend_exactement_l_etat_recu() {
                 continue;
             };
             unknown.id = "s1-unknown".to_owned();
-            unknown.card = "no-such-card".to_owned();
+            unknown.card = "no-such-card".into();
             unknown.equipped_to = None;
             deck.push(unknown);
 

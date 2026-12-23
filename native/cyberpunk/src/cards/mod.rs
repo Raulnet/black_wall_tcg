@@ -17,18 +17,21 @@
 pub mod ast;
 pub mod census;
 pub mod coverage;
+mod name;
 mod prepared;
 pub mod printed;
 pub mod vector;
 
 use std::collections::{BTreeMap, HashMap};
 use std::fmt;
+use std::sync::LazyLock;
 
 use serde::Deserialize;
 use serde_json::Value;
 
 pub use ast::CardAst;
 pub use census::Census;
+pub use name::{CardKey, CardName};
 pub use printed::{AttackTrigger, Characteristics, PrintedFields};
 
 use crate::effect::event::hearing::{LookedBack, WordedTrigger};
@@ -41,6 +44,10 @@ pub const SCHEMA_VERSIONS: &[&str] = &["1.6"];
 
 /// L'export suivi, lu à la compilation.
 pub const TRACKED: &str = include_str!("../../data/cards.json");
+
+/// L'export suivi, lu une fois par processus au premier usage ; `None` s'il ne se lit pas (`cards_contract.rs` le tient
+/// lisible).
+static SHARED: LazyLock<Option<CardBook>> = LazyLock::new(|| CardBook::tracked().ok());
 
 /// Une carte : ses champs imprimés, son CardAst, et ce que le chargement en a préparé. Elle ne se construit que par
 /// [`CardBook::read`], et rien ne la modifie ensuite : ses lectures préparées suivraient une carte qui n'est plus.
@@ -83,7 +90,9 @@ impl Card {
 pub struct CardBook {
     pub header: Header,
     cards: Vec<Card>,
-    by_slug: HashMap<String, usize>,
+    /// Si ces cartes sont celles de l'export suivi, dans son ordre : le numéro d'un [`CardName`] y est une position.
+    tracked: bool,
+    by_slug: HashMap<String, u32>,
     /// Par nom affiché en minuscules — `TrackedPrintedCorpus::$byName`, ce qu'une ligne de liste nomme.
     by_name: BTreeMap<String, usize>,
 }
@@ -146,6 +155,11 @@ impl CardBook {
         CardBook::read(TRACKED)
     }
 
+    /// Le livre de l'export suivi que tout le processus partage, celui qui numérote les cartes en jeu ([`CardName`]).
+    pub fn shared() -> Option<&'static CardBook> {
+        SHARED.as_ref()
+    }
+
     /// Lit un export ; le premier refus arrête la lecture.
     pub fn read(json: &str) -> Result<CardBook, UnreadableCards> {
         #[derive(Deserialize)]
@@ -179,13 +193,14 @@ impl CardBook {
         let mut book = CardBook {
             header,
             cards: Vec::new(),
+            tracked: json == TRACKED,
             by_slug: HashMap::new(),
             by_name: BTreeMap::new(),
         };
-        for entry in document.cards {
+        for (number, entry) in (0u32..).zip(document.cards) {
             let card = Self::card(entry)?;
             let slug = card.printed.slug.clone();
-            if book.by_slug.insert(slug.clone(), book.cards.len()).is_some() {
+            if book.by_slug.insert(slug.clone(), number).is_some() {
                 return Err(refused(Some(&slug), "elle est deux fois dans l'export"));
             }
             let name = card.printed.display_name().to_lowercase();
@@ -215,9 +230,17 @@ impl CardBook {
         Ok(Card { printed, ast, prepared })
     }
 
-    /// La carte de ce slug, s'il y en a une.
-    pub fn card_of(&self, slug: &str) -> Option<&Card> {
-        self.by_slug.get(slug).map(|&index| &self.cards[index])
+    /// La carte de ce slug ou de ce nom, s'il y en a une. Un [`CardName`] y mène par son numéro, sans recherche.
+    pub fn card_of<K: CardKey + ?Sized>(&self, card: &K) -> Option<&Card> {
+        card.find(self)
+    }
+
+    fn by_slug(&self, slug: &str) -> Option<&Card> {
+        self.number_of(slug).map(|number| &self.cards[number as usize])
+    }
+
+    fn number_of(&self, slug: &str) -> Option<u32> {
+        self.by_slug.get(slug).copied()
     }
 
     /// La carte de ce nom affiché (`Name: Subtitle`), la casse ignorée — `PrintedCorpus::named()`.

@@ -80,7 +80,7 @@ impl<'a> Triggering<'a> {
             state = pended.state;
             count += pended.count;
             if pended.left {
-                skipped.push(SkippedEffect::new(card.id.clone(), card.card.clone(), genre));
+                skipped.push(SkippedEffect::new(card.id.clone(), card.card.slug().to_owned(), genre));
             }
         }
 

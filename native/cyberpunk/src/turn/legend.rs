@@ -109,7 +109,7 @@ pub(crate) fn consequence(mut state: GameState, fact: &Fact) -> Result<Played, N
         state.effects.lasting.push(LastingEffect {
             source: EffectSource {
                 id: legend.id.clone(),
-                card: legend.card.clone(),
+                card: legend.card.slug().to_owned(),
                 owner: legend.owner,
                 seat: Some(seat),
                 zone: Some(ZoneKind::Field),

@@ -276,7 +276,7 @@ fn origin(state: &GameState, seat: usize, pile: char) -> Vec<OriginCard> {
         .filter(|card| card.id.starts_with(&prefix))
         .map(|card| OriginCard {
             id: card.id.clone(),
-            card: card.card.clone(),
+            card: card.card.slug().to_owned(),
         })
         .collect();
     cards.sort_by(|a, b| a.id.cmp(&b.id));

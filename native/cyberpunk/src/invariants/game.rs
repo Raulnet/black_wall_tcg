@@ -219,7 +219,7 @@ fn identities(state: &GameState) -> Vec<(String, (String, i64))> {
     let held = held_cards(state);
     let cards = held.iter().chain(state.seats.iter().flat_map(all_cards));
     for card in cards {
-        let entry = (card.card.clone(), card.owner);
+        let entry = (card.card.slug().to_owned(), card.owner);
         match found.iter_mut().find(|(id, _)| *id == card.id) {
             Some(slot) => slot.1 = entry,
             None => found.push((card.id.clone(), entry)),

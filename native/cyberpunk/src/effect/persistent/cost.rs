@@ -11,8 +11,8 @@
 //! actif (10.22.3)** : en main, la carte changée étant celle jouée. **Seule une ligne que le registre dit
 //! exécutée change le coût** : une ligne sautée l'est entière (ADR 0692), son changement de coût avec elle.
 
-use crate::cards::CardBook;
 use crate::cards::ast::{Allegiance, Comparison, Instruction, Line, OnlyInstruction, Property, Target, TargetType};
+use crate::cards::{CardBook, CardName, coverage};
 use crate::effect::{ability, condition, counting};
 use crate::referee::NotPorted;
 use crate::state::{CardInstance, GameState, GigDie, ZoneKind};
@@ -20,17 +20,16 @@ use crate::state::{CardInstance, GameState, GigDie, ZoneKind};
 use super::Question;
 use super::gestures;
 use super::reader::{index, standing_effect, standing_holds};
-use crate::cards::coverage;
 
 /// `ProgramCost::of()` : les €$ à payer pour jouer `card` de la main du siège `seat`, coût imprimé `printed`
 /// (11.1.2) — changé par les lignes de la carte elle-même, puis par une ligne persistante d'une autre carte.
-pub fn of(question: &Question, seat: i64, card: &str, printed: i64) -> Result<i64, NotPorted> {
+pub fn of(question: &Question, seat: i64, card: &CardName, printed: i64) -> Result<i64, NotPorted> {
     let (state, book) = (question.state(), question.book());
     let mut cost = printed;
     // `new CardInstance('cost-of-' . $card, $card, $seat, true)` : la carte jouée, lue de la main.
     let hand = CardInstance {
         id: format!("cost-of-{card}"),
-        card: card.to_owned(),
+        card: card.clone(),
         owner: seat,
         face_up: true,
         state: None,

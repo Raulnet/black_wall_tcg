@@ -1303,7 +1303,7 @@ fn held_finished(
         // servi depuis la fiche 3.21.
         if let Some(rank) = after_played(&state, &card.id, book)? {
             state.effects.lasting.remove(rank);
-            let (id, printed, owner) = (card.id.clone(), card.card.clone(), card.owner);
+            let (id, printed, owner) = (card.id.clone(), card.card.slug().to_owned(), card.owner);
             let mut card = card.clone();
             card.face_up = false;
             state.seats[owner as usize].zones.deck.push(card);
@@ -1324,7 +1324,7 @@ fn held_finished(
             state,
             Some(RevealedProgram {
                 card: card.id.clone(),
-                printed: card.card.clone(),
+                printed: card.card.slug().to_owned(),
                 to: "trash",
             }),
         ));

@@ -30,7 +30,7 @@ use crate::cards::ast::{
     Ability, BearerBy, CardAst, CardType, ConditionNode, Instruction, Keyword, Line, LineGenre, Node, Ref, Target,
     Verb,
 };
-use crate::cards::{Card, CardBook, Characteristics, coverage};
+use crate::cards::{Card, CardBook, CardKey, Characteristics, coverage};
 use crate::effect::{ability, condition, paths};
 use crate::referee::NotPorted;
 use crate::state::{CardInstance, EffectInstance, EffectSource, GameState, LastingEffect, SeatState, ZoneKind};
@@ -516,7 +516,7 @@ pub(crate) fn standing_effect(
         controller: seat,
         source: EffectSource {
             id: card.id.clone(),
-            card: card.card.clone(),
+            card: card.card.slug().to_owned(),
             owner: card.owner,
             seat: Some(seat),
             zone: Some(zone),
@@ -766,14 +766,17 @@ pub fn inherits_unexecuted(book: &CardBook, card: &str) -> Result<bool, NotPorte
 
 /// `CharacteristicsReader::characteristics()` : ce que le moteur lit d'une carte, « non porté » quand le corpus
 /// suivi ne la décrit pas (le PHP lève) — les mêmes messages que `turn::play_rules::characteristics`.
-pub(crate) fn characteristics<'a>(book: &'a CardBook, slug: &str) -> Result<&'a Characteristics, NotPorted> {
+pub(crate) fn characteristics<'a, K: CardKey + ?Sized>(
+    book: &'a CardBook,
+    slug: &K,
+) -> Result<&'a Characteristics, NotPorted> {
     described(known(book, slug)?)
 }
 
 /// La carte du corpus suivi, « non porté » quand il ne la porte pas.
-fn known<'a>(book: &'a CardBook, slug: &str) -> Result<&'a Card, NotPorted> {
+fn known<'a, K: CardKey + ?Sized>(book: &'a CardBook, slug: &K) -> Result<&'a Card, NotPorted> {
     book.card_of(slug)
-        .ok_or_else(|| NotPorted::new(format!("la carte `{slug}`, absente du corpus suivi")))
+        .ok_or_else(|| NotPorted::new(format!("la carte `{}`, absente du corpus suivi", slug.slug())))
 }
 
 /// Ce que le moteur lit de la carte, « non porté » quand il ne sait pas la décrire.

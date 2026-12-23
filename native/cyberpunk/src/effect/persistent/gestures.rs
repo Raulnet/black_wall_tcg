@@ -124,7 +124,7 @@ pub fn played(mut state: GameState, book: &CardBook, seat: i64, card: &str) -> R
     let mut marks: Vec<TurnMark> = Vec::new();
     let mut copies: Vec<&str> = Vec::new();
     for one in all_cards(&state.seats[index(seat)]) {
-        if !copies.contains(&one.card.as_str()) {
+        if !copies.contains(&one.card.slug()) {
             copies.push(&one.card);
         }
     }

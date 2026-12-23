@@ -192,7 +192,7 @@ pub(crate) fn offer(state: &GameState, request: &PendingRequest) -> Result<Offer
         if !card.face_up {
             continue;
         }
-        let Some(indices) = REACTIONS.quick_activated.get(&card.card) else {
+        let Some(indices) = REACTIONS.quick_activated.get(card.card.slug()) else {
             continue;
         };
         for index in indices {
@@ -341,7 +341,7 @@ fn quick_program(state: &GameState, seat: i64, id: &str) -> Result<bool, NotPort
     // Une carte absente de l'export suivi lève en PHP ; le jugement de `PlayRules` l'a déjà lue ici.
     characteristics(&card.card)?;
 
-    Ok(REACTIONS.quick_programs.contains_key(&card.card))
+    Ok(REACTIONS.quick_programs.contains_key(card.card.slug()))
 }
 
 /// `Board::bodies()` : les cartes de la zone qui ne sont pas un Gear équipé.
@@ -413,7 +413,7 @@ mod tests {
     fn au_field(id: &str, slug: &str) -> CardInstance {
         CardInstance {
             id: id.to_owned(),
-            card: slug.to_owned(),
+            card: slug.into(),
             owner: 0,
             face_up: true,
             state: Some(Readiness::Ready),

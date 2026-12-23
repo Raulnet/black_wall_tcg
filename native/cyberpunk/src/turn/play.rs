@@ -120,7 +120,7 @@ pub(crate) fn consequence(mut state: GameState, fact: &Fact) -> Result<Played, N
     // chaque Legend payée entendue dépensée — sur l'état que le temps précédent a laissé.
     let played = Seen::of(&reached.state, id)?.unwrap_or_else(|| Seen {
         id: id.clone(),
-        card: revealed.card.clone(),
+        card: revealed.card.slug().to_owned(),
         seat,
         equipped: false,
         face_up: revealed.face_up,
@@ -159,7 +159,7 @@ pub(crate) fn skipped_of(
 
     Ok(genres
         .into_iter()
-        .map(|genre| SkippedEffect::new(card.id.clone(), card.card.clone(), genre))
+        .map(|genre| SkippedEffect::new(card.id.clone(), card.card.slug().to_owned(), genre))
         .collect())
 }
 

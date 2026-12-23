@@ -214,7 +214,7 @@ fn its(context: &Resolving, target: &Target) -> Result<Vec<String>, NotPorted> {
         for card in targets::all_cards(seat) {
             let printed = match &slug {
                 None => true,
-                Some(slug) => card.card == *slug || card.card.starts_with(&format!("{slug}-")),
+                Some(slug) => card.card.slug() == slug || card.card.starts_with(&format!("{slug}-")),
             };
             if card.equipped_to.is_some()
                 && card

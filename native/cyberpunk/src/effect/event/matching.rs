@@ -12,7 +12,7 @@ use crate::cards::ast::{
     Allegiance, Color, Comparison, Die, Event, Keyword, Property, Quantifier, Ref, State, Target, TargetType, Timing,
     TriggerKeyword, Verb, Zone,
 };
-use crate::cards::{CardBook, Characteristics};
+use crate::cards::{CardBook, CardKey, Characteristics};
 use crate::referee::NotPorted;
 use crate::state::{Binding, DieIdentity, DieShape, GameState, ZoneKind};
 
@@ -532,12 +532,15 @@ impl EventMatch {
 }
 
 /// `CharacteristicsReader::characteristics()` — ce que le moteur PHP lit d'une carte, ou le message qu'il lève.
-pub fn characteristics<'a>(book: &'a CardBook, slug: &str) -> Result<&'a Characteristics, NotPorted> {
+pub fn characteristics<'a, K: CardKey + ?Sized>(
+    book: &'a CardBook,
+    slug: &K,
+) -> Result<&'a Characteristics, NotPorted> {
     let card = book
         .card_of(slug)
-        .ok_or_else(|| NotPorted::new(format!("la carte `{slug}`, absente du corpus suivi")))?;
+        .ok_or_else(|| NotPorted::new(format!("la carte `{}`, absente du corpus suivi", slug.slug())))?;
     card.characteristics()
-        .map_err(|error| NotPorted::new(format!("la carte `{slug}` ({error})")))
+        .map_err(|error| NotPorted::new(format!("la carte `{}` ({error})", slug.slug())))
 }
 
 /// Le nom d'un verbe, écrit comme le JSON l'écrit (`win_fight`) — la sérialisation `snake_case` du vocabulaire fermé.

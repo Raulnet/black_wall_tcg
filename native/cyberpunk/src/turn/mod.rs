@@ -175,21 +175,16 @@ pub(crate) use sell::consequence as sell;
 pub(crate) use steal::{choose as choose_steal, step as steal_step};
 pub(crate) use steal_rules::{judge as judge_steal, offer as steal_offer};
 
-use std::sync::LazyLock;
-
 use crate::cards::CardBook;
 use crate::referee::{Advanced, ImposedStep, NotPorted, Revealed, StepTaken, Unserved};
 use crate::state::{GameState, Phase};
 
-/// Les cartes suivies (`data/cards.json`, le même export que lit le PHP), lues une fois par processus au premier usage
+/// Les cartes suivies (`data/cards.json`, le même export que lit le PHP), le livre partagé du processus
 /// — le `CharacteristicsReader` que `SellRules`, `PlayRules`, `CallRules` et `Payment` reçoivent en PHP, partagé par
 /// les règles du tour (fiches 3.6, 3.7, 3.10). `None` si l'export ne se lit pas (`cards_contract.rs` le tient lisible) :
 /// chaque règle rend alors « non porté », en le nommant.
-static CARDS: LazyLock<Option<CardBook>> = LazyLock::new(|| CardBook::tracked().ok());
-
-/// Le livre des cartes suivies, `None` s'il ne se lit pas.
 pub(crate) fn cards() -> Option<&'static CardBook> {
-    CARDS.as_ref()
+    CardBook::shared()
 }
 
 /// `Turn\TurnStep` : les pas imposés du tour, dans l'ordre des `case` de l'enum PHP.

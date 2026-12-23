@@ -7,8 +7,8 @@
 //! ability at line %d: effect %d cannot resolve it. ») : une partie jouée ne rencontre pas ce cas. Ici il rend un
 //! « non porté » défensif, qui nomme le manque.
 
-use crate::cards::CardBook;
 use crate::cards::ast::Line;
+use crate::cards::{CardBook, CardKey};
 use crate::referee::NotPorted;
 
 /// La ligne de la carte à cet index, celle que `Resolving::of()` et `Asked::of()` cherchent : son index est celui de
@@ -30,8 +30,8 @@ pub fn line<'a>(book: &'a CardBook, card: &str, index: i64, effect: i64) -> Resu
 }
 
 /// Toutes les lignes de la carte, dans l'ordre imprimé — ce que `Held::afterPlayed()` parcourt.
-pub fn lines<'a>(book: &'a CardBook, card: &str) -> Result<&'a [Line], NotPorted> {
+pub fn lines<'a, K: CardKey + ?Sized>(book: &'a CardBook, card: &K) -> Result<&'a [Line], NotPorted> {
     book.card_of(card)
         .map(|card| card.ast.lines.as_slice())
-        .ok_or_else(|| NotPorted::new(format!("la carte {card} n'a pas de CardAst lisible")))
+        .ok_or_else(|| NotPorted::new(format!("la carte {} n'a pas de CardAst lisible", card.slug())))
 }

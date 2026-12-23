@@ -348,7 +348,7 @@ fn invalid(
         controller: seat,
         source: crate::state::EffectSource {
             id: card.id.clone(),
-            card: card.card.clone(),
+            card: card.card.slug().to_owned(),
             owner: card.owner,
             seat: Some(seat),
             zone: zone_of_seat(&state.seats[index(seat)], &card.id),

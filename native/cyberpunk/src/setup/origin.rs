@@ -50,7 +50,7 @@ pub fn origin(first: &GameDeck<'_>, second: &GameDeck<'_>, seed: i64) -> GameSta
 fn seat(seat: i64, deck: &GameDeck<'_>) -> SeatState {
     let card = |id: String, slug: &str, state: Option<Readiness>| CardInstance {
         id,
-        card: slug.to_owned(),
+        card: slug.into(),
         owner: seat,
         face_up: false,
         state,

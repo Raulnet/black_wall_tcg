@@ -220,7 +220,7 @@ pub(crate) fn held_cards(state: &GameState) -> Vec<CardInstance> {
         if source.zone.is_none() && !in_areas(&source.id) {
             let card = CardInstance {
                 id: source.id.clone(),
-                card: source.card.clone(),
+                card: source.card.as_str().into(),
                 owner: source.owner,
                 face_up: true,
                 state: None,

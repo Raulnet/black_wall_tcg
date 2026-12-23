@@ -24,7 +24,7 @@
 use std::collections::HashSet;
 
 use crate::cards::ast::{CardAst, CardType, ConditionNode, EventNode, Line, LineGenre, OnlyEvent, Timing, Trigger};
-use crate::cards::{Card, CardBook, Characteristics};
+use crate::cards::{Card, CardBook, CardName, Characteristics};
 use crate::referee::NotPorted;
 use crate::state::{Binding, CardInstance, GameState, TurnMark, ZoneKind};
 
@@ -271,7 +271,7 @@ impl<'a> Hearing<'a> {
     }
 
     /// La carte du corpus suivi, « non porté » quand il ne la porte pas.
-    fn known(&self, slug: &str) -> Result<&'a Card, NotPorted> {
+    fn known(&self, slug: &CardName) -> Result<&'a Card, NotPorted> {
         self.book
             .card_of(slug)
             .ok_or_else(|| NotPorted::new(format!("la carte `{slug}`, absente du corpus suivi")))
@@ -333,7 +333,7 @@ fn listener(seat: i64, card: &CardInstance, printed: CardType, line: &Line, in_p
 
     Listener {
         id: card.id.clone(),
-        card: card.card.clone(),
+        card: card.card.slug().to_owned(),
         seat,
         self_: self_.clone(),
         in_play,

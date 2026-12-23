@@ -877,7 +877,7 @@ fn enter(
     let reached = triggering.reach(state, SkippedGenre::Play, &[revealed.clone()], None, &BTreeMap::new())?;
     let played_seen = Seen::of(&reached.state, &id)?.unwrap_or_else(|| Seen {
         id: id.clone(),
-        card: revealed.card.clone(),
+        card: revealed.card.slug().to_owned(),
         seat,
         equipped: false,
         face_up: revealed.face_up,

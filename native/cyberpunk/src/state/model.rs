@@ -18,6 +18,7 @@ use serde::{Deserialize, Serialize};
 
 use super::effects::Effects;
 use super::vocabulary::{AttackStep, DieShape, GameEnd, Phase, PhaseStep, Readiness, RequestKind};
+use crate::cards::CardName;
 
 /// `GameState` — la racine. Ses quatorze clefs, dans l'ordre de `GameState::toArray()`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -83,7 +84,8 @@ pub struct Zones {
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct CardInstance {
     pub id: String,
-    pub card: String,
+    /// Le slug de la carte, seul écrit et comparé, avec son numéro dans le livre ([`CardName`]).
+    pub card: CardName,
     pub owner: i64,
     pub face_up: bool,
     /// La clef `state` : `ready`, `spent` ou `null` (`CardInstance::$readiness` en PHP).

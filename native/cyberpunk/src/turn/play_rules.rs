@@ -30,7 +30,7 @@
 //! [`crate::effect::persistent::program_cost`].
 
 use crate::cards::ast::CardType;
-use crate::cards::{CardBook, Characteristics};
+use crate::cards::{CardBook, CardKey, CardName, Characteristics};
 use crate::effect::persistent::Question;
 use crate::pay::Payment;
 use crate::referee::NotPorted;
@@ -66,13 +66,13 @@ pub(crate) fn book() -> Result<&'static CardBook, NotPorted> {
 
 /// `$this->cards->characteristics($slug)` : ce que le moteur lit d'une carte, ou « non porté » quand le corpus suivi ne
 /// la décrit pas (le PHP lève).
-pub(crate) fn characteristics(slug: &str) -> Result<&'static Characteristics, NotPorted> {
+pub(crate) fn characteristics<K: CardKey + ?Sized>(slug: &K) -> Result<&'static Characteristics, NotPorted> {
     let book = book()?;
     let card = book
         .card_of(slug)
-        .ok_or_else(|| NotPorted::new(format!("la carte `{slug}`, absente du corpus suivi")))?;
+        .ok_or_else(|| NotPorted::new(format!("la carte `{}`, absente du corpus suivi", slug.slug())))?;
     card.characteristics()
-        .map_err(|error| NotPorted::new(format!("la carte `{slug}` ({error})")))
+        .map_err(|error| NotPorted::new(format!("la carte `{}` ({error})", slug.slug())))
 }
 
 /// `PlayRules::refusal()` pour une carte de la main du siège `seat` : `Ok(None)` quand l'action est dans l'offre,
@@ -143,7 +143,7 @@ pub(crate) fn refusal(
 /// (11.1.2) — porté depuis la fiche 3.25 par [`crate::effect::persistent::program_cost`] : les changements de coût
 /// de la carte elle-même (lignes exécutées, conditions lues debout, « for each » compté), puis les lignes
 /// persistantes des autres cartes (`Gestures::playCost()`).
-pub(crate) fn cost(question: &Question, seat: i64, slug: &str, printed: i64) -> Result<i64, NotPorted> {
+pub(crate) fn cost(question: &Question, seat: i64, slug: &CardName, printed: i64) -> Result<i64, NotPorted> {
     crate::effect::persistent::program_cost(question, seat, slug, printed)
 }
 
