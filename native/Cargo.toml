@@ -20,6 +20,18 @@ version = "0.1.0"
 edition = "2024"
 publish = false
 
+# Le profil `release`, celui de l'image du service (`native/Dockerfile`), du banc (`make engine-bench`) et du profil
+# d'échantillonnage : il vaut pour tout le workspace, un second moteur le reçoit sans rien écrire. Tout ce qui n'est pas
+# écrit ici garde le défaut de Cargo (`opt-level = 3`, seize unités de génération, `panic = "unwind"`). Chaque réglage
+# essayé et sa mesure : docs/tasks/cyberpunk/E13-vitesse-du-moteur-rust/2.1-le-profil-de-compilation-release.md#mesures
+[profile.release]
+# L'optimisation à l'édition de liens sur tous les crates à la fois, dépendances et bibliothèque standard comprises :
+# une fonction d'un crate s'intègre dans l'appelant d'un autre. 7 % de temps en moins par partie, pour une compilation à
+# froid de 26 s au lieu de 11 s.
+lto = "fat"
+# `panic` ne s'écrit PAS ici : le service rattrape une panique du moteur et répond `500` (`core/src/http.rs`,
+# `catch_unwind`) ; avec `abort`, la première arrêterait le processus.
+
 # Les versions des dépendances, déclarées une fois pour tout le workspace ; un crate les reprend par
 # `nom.workspace = true`. `Cargo.lock` (suivi) fige la version exacte retenue, comme `composer.lock`.
 [workspace.dependencies]
