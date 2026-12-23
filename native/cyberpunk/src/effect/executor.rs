@@ -28,8 +28,8 @@ use crate::cards::ast::{
 use crate::chance::Chance;
 use crate::referee::NotPorted;
 use crate::referee::{
-    ChoiceRevealed, CreatedTrigger, ImposedStep, InstructionBody, RestrictedEntry, Revealed, RevealedProgram,
-    StepTaken, Unserved,
+    Advanced, ChoiceRevealed, CreatedTrigger, ImposedStep, InstructionBody, RestrictedEntry, Revealed,
+    RevealedProgram, StepTaken, Unserved,
 };
 use crate::request::{PendingRequest, RequestKind};
 use crate::state::{Binding, DelayedTiming, DelayedTrigger, EffectInstance, GameState, Resolution};
@@ -37,28 +37,32 @@ use crate::state::{Binding, DelayedTiming, DelayedTrigger, EffectInstance, GameS
 use super::gig_values::adjustment;
 use super::target_rules::TargetSpan;
 use super::targets::{self, HOLDER, MEASURED};
-use super::{ability, asked, choice_verbs, condition, designated, offer, paths, queue, verbs, zone_verbs};
+use super::{ability, asked, choice_verbs, condition, designated, offer, paths, verbs, zone_verbs};
 
 /// `EffectAnswers::DECLINED` — l'option de la liaison qu'un « may » refusé écrit à sa modalité.
 const DECLINED: i64 = super::answers::DECLINED;
 
 /// `Resolving::moved()` : l'état avec l'effet qui se résout avancé — `next` la place de la prochaine instruction,
 /// `$binding` ajouté à ce qu'il a fait.
-pub fn moved(state: &GameState, effect: &EffectInstance, next: String, done: Vec<Binding>) -> GameState {
-    let mut state = state.clone();
-    let resolution = Resolution {
+pub fn moved(mut state: GameState, effect: &EffectInstance, next: String, done: Vec<Binding>) -> GameState {
+    state.effects.resolving = Some(Resolution {
         effect: effect.clone(),
         next,
         done,
-    };
-    state.effects = queue::queued(&state.effects, state.effects.pending.clone(), Some(resolution));
+    });
     state
 }
 
 /// L'état avec la demande ouverte (`GameState::withRequest()`).
-fn with_request(state: &GameState, request: PendingRequest) -> GameState {
-    let mut state = state.clone();
+fn with_request(mut state: GameState, request: PendingRequest) -> GameState {
     state.request = Some(request);
+    state
+}
+
+/// L'état dont la demande essayée n'a aucune option : de nouveau sans demande, comme il l'était — l'arbitre n'avance
+/// jamais un état qui en porte une ([`crate::referee::Referee::advance_owned`]).
+fn without_request(mut state: GameState) -> GameState {
+    state.request = None;
     state
 }
 
@@ -114,23 +118,25 @@ pub fn next(state: GameState, book: &CardBook, chance: Option<&Chance>) -> Resul
         // `node()` à chaque tour de sa boucle et `AbilityNode::at()` sur le parent : elle lève aussi.
         let onward = paths::onward_or_raise(ability, &at).map_err(Unserved::from)?;
         if onward != at {
-            return next(moved(&state, &effect, onward, resolution.done.clone()), book, chance);
+            return next(moved(state, &effect, onward, resolution.done.clone()), book, chance);
         }
-        return finish(&state, &resolution, line, book).map_err(Unserved::from);
+        return finish(state, &resolution, line, book).map_err(Unserved::from);
     }
     let node = node.expect("un nœud à la place lue");
 
     // E8/2.17 : un « may … instead » se demande AVANT l'instruction qu'il remplace.
-    if let Some(step) = ahead(&state, &resolution, ability, node, &at, book, line, chance)? {
-        return Ok(step);
-    }
+    let state = match ahead(state, &resolution, ability, node, &at, book, line, chance)? {
+        Advanced::Taken(step) => return Ok(step),
+        Advanced::Rest(state) => state,
+    };
 
     // E8/2.23.2 : « Give a friendly Unit these effects » — l'Unit choisie d'abord, puis le verbe `give`
     // (fiche 3.22) : sa liaison, puis les options dans l'ordre imprimé, ou le choix `instead` qui suit.
     if paths::given_effects(node) {
-        if let Some(step) = asked(&state, &resolution, ability, node, &at, book, line, chance)? {
-            return Ok(step);
-        }
+        let state = match asked(state, &resolution, ability, node, &at, book, line, chance)? {
+            Advanced::Taken(step) => return Ok(step),
+            Advanced::Rest(state) => state,
+        };
         let context = condition::Resolving {
             state: &state,
             book,
@@ -169,7 +175,7 @@ pub fn next(state: GameState, book: &CardBook, chance: Option<&Chance>) -> Resul
         } else {
             format!("{at}.options.0.effects.0")
         };
-        let moved = moved(&state, &effect, next_place, done);
+        let moved = moved(state, &effect, next_place, done);
         return Ok(StepTaken {
             step: ImposedStep::Effect(EffectStep::ResolveInstruction),
             seat: Some(effect.controller),
@@ -191,7 +197,7 @@ pub fn next(state: GameState, book: &CardBook, chance: Option<&Chance>) -> Resul
     // Une instruction passée over — sa cause lue, les conditions évaluées par la fiche 3.19.
     if let Some(why) = passed(&state, &resolution, ability, node, &at, book, line, chance)? {
         let after = paths::after(&at);
-        let state = moved(&state, &effect, after, resolution.done.clone());
+        let state = moved(state, &effect, after, resolution.done.clone());
         return Ok(taken(
             state,
             &effect,
@@ -204,14 +210,15 @@ pub fn next(state: GameState, book: &CardBook, chance: Option<&Chance>) -> Resul
     }
 
     // E8/2.23.3 : l'Unit qu'un « the next time … » attend se choisit d'abord (FAQ A42, A237).
-    if let Some(step) = awaited(&state, &resolution, node, &at, book)? {
-        return Ok(step);
-    }
+    let state = match awaited(state, &resolution, node, &at, book)? {
+        Advanced::Taken(step) => return Ok(step),
+        Advanced::Rest(state) => state,
+    };
 
     match node {
-        Node::Choice(choice) => choice_node(&state, &resolution, choice, &at, book).map_err(Unserved::from),
+        Node::Choice(choice) => choice_node(state, &resolution, choice, &at, book).map_err(Unserved::from),
         Node::Delayed(delayed) => {
-            delayed_node(&state, &resolution, delayed, &at, book, line, ability, chance).map_err(Unserved::from)
+            delayed_node(state, &resolution, delayed, &at, book, line, ability, chance).map_err(Unserved::from)
         }
         Node::Unparsed(_) => Err(NotPorted::new(format!(
             "« {} » is no choice nor created trigger.",
@@ -224,12 +231,13 @@ pub fn next(state: GameState, book: &CardBook, chance: Option<&Chance>) -> Resul
             // `Effect/Executor.php:113` : sans cet ordre, le `steal` + `cannot` d'alt-cunningham écrirait
             // une restriction (3.24) au lieu de rendre `prevented`.
             if super::replacement::prevents(node, line) {
-                return prevented(&state, &resolution, node, &at, line).map_err(Unserved::from);
+                return prevented(state, &resolution, node, &at, line).map_err(Unserved::from);
             }
             // Une question sans réponse d'abord — un « may », un rôle à choisir, un nombre.
-            if let Some(step) = asked(&state, &resolution, ability, node, &at, book, line, chance)? {
-                return Ok(step);
-            }
+            let state = match asked(state, &resolution, ability, node, &at, book, line, chance)? {
+                Advanced::Taken(step) => return Ok(step),
+                Advanced::Rest(state) => state,
+            };
             // Le verbe de l'instruction — ceux des fiches 3.21, 3.22, 3.23 et 3.24 servis, les autres
             // « non portés » en nommant leur fiche ; une instruction que la modalité confie à
             // `RestrictionHandler` est servie AVANT le match par la fiche 3.24
@@ -237,8 +245,7 @@ pub fn next(state: GameState, book: &CardBook, chance: Option<&Chance>) -> Resul
             // servie depuis la 3.27, [`crate::turn::restrictions`]) — après `prevents()` (3.26), comme le PHP,
             // et avant le match, sinon le `steal` + `cannot` de chrome-fang et de westbrook-netrunner
             // partirait au `steal` de la 3.23.
-            let context = condition::Resolving {
-                state: &state,
+            let frame = condition::Frame {
                 book,
                 effect: &resolution.effect,
                 ability,
@@ -250,7 +257,7 @@ pub fn next(state: GameState, book: &CardBook, chance: Option<&Chance>) -> Resul
             };
             let outcome = if restriction_applies(node) {
                 verbs::Outcome {
-                    resolved: choice_verbs::restriction(&context, node, &at)?,
+                    resolved: choice_verbs::restriction(state, &frame, node, &at)?,
                     open: None,
                 }
             } else {
@@ -299,14 +306,14 @@ pub fn next(state: GameState, book: &CardBook, chance: Option<&Chance>) -> Resul
                         | Verb::Search
                         | Verb::LookAt
                         | Verb::Reveal => verbs::Outcome {
-                            resolved: zone_verbs::resolve(&context, node, &at)?,
+                            resolved: zone_verbs::resolve(state, &frame, node, &at)?,
                             open: None,
                         },
                         Verb::Choose | Verb::Use | Verb::Ignore => verbs::Outcome {
-                            resolved: choice_verbs::resolve(&context, node, &at)?,
+                            resolved: choice_verbs::resolve(state, &frame, node, &at)?,
                             open: None,
                         },
-                        _ => verbs::resolve(&context, node, &at)?,
+                        _ => verbs::resolve(state, &frame, node, &at)?,
                     },
                     verb => {
                         return Err(NotPorted::new(format!(
@@ -338,7 +345,7 @@ pub fn next(state: GameState, book: &CardBook, chance: Option<&Chance>) -> Resul
                 done.push(binding);
             }
             // `OvertimeWin::checked()` lu aussitôt après l'instruction (1.13).
-            let moved = crate::turn::overtime::checked(moved(&resolved.state, &effect, paths::after(&at), done));
+            let moved = crate::turn::overtime::checked(moved(resolved.state, &effect, paths::after(&at), done));
             Ok(StepTaken {
                 step: ImposedStep::Effect(EffectStep::ResolveInstruction),
                 seat: Some(effect.controller),
@@ -361,44 +368,44 @@ pub fn next(state: GameState, book: &CardBook, chance: Option<&Chance>) -> Resul
 /// pièce qu'il nomme choisie d'abord (E8/2.23.5, FAQ A263, A264), sa condition lue, puis son offre ;
 /// aucune option légale le fait refuser (10.7, 10.27) et l'instruction se poursuit ici.
 #[allow(clippy::too_many_arguments)]
-fn ahead<'a>(
-    state: &'a GameState,
-    resolution: &'a Resolution,
-    ability: &'a Ability,
-    node: &'a Node,
-    at: &'a str,
-    book: &'a CardBook,
-    line: &'a Line,
+fn ahead(
+    mut state: GameState,
+    resolution: &Resolution,
+    ability: &Ability,
+    node: &Node,
+    at: &str,
+    book: &CardBook,
+    line: &Line,
     chance: Option<&Chance>,
-) -> Result<Option<StepTaken>, Unserved> {
+) -> Result<Advanced, Unserved> {
     let then = paths::after(at);
     let Some(following) = paths::node(ability, &then) else {
-        return Ok(None);
+        return Ok(Advanced::Rest(state));
     };
     if asked::node_link(following) != Some(Link::Instead)
         || asked::node_modality(following) != Some(Modality::May)
         || !matches!(following, Node::Instruction(_))
         || bound(resolution, &format!("{then}.modality")).is_some()
     {
-        return Ok(None);
+        return Ok(Advanced::Rest(state));
     }
     // E8/2.23.5 : la pièce que le « instead » nomme est choisie d'abord (FAQ A263, A264).
-    if matches!(node, Node::Instruction(_))
-        && condition::refers_node(following, &format!("{at}."))
-        && let Some(step) = asked(state, resolution, ability, node, at, book, line, chance)?
-    {
-        return Ok(Some(step));
+    if matches!(node, Node::Instruction(_)) && condition::refers_node(following, &format!("{at}.")) {
+        state = match asked(state, resolution, ability, node, at, book, line, chance)? {
+            Advanced::Taken(step) => return Ok(Advanced::Taken(step)),
+            Advanced::Rest(state) => state,
+        };
     }
-    if !holds(state, resolution, ability, following, at, book, line, chance)? {
-        return Ok(None);
+    if !holds(&state, resolution, ability, following, at, book, line, chance)? {
+        return Ok(Advanced::Rest(state));
     }
-    let seat = asked::actors(state, &resolution.effect, following)[0];
+    let seat = asked::actors(&state, &resolution.effect, following)[0];
     let request = PendingRequest {
         seat,
         kind: RequestKind::OptionalEffect,
     };
     let asking = with_request(
-        &moved(state, &resolution.effect, then.clone(), resolution.done.clone()),
+        moved(state, &resolution.effect, then.clone(), resolution.done.clone()),
         request.clone(),
     );
     match offer::offer(&asking, &request, book)? {
@@ -406,13 +413,13 @@ fn ahead<'a>(
             // 10.7, 10.27 : aucune option légale — le « may » est refusé, `next` revient ici.
             let mut done = resolution.done.clone();
             done.push(empty_binding(format!("{then}.modality"), Some(DECLINED)));
-            Ok(Some(next(
-                moved(state, &resolution.effect, at.to_owned(), done),
+            Ok(Advanced::Taken(next(
+                moved(without_request(asking), &resolution.effect, at.to_owned(), done),
                 book,
                 chance,
             )?))
         }
-        Some(_) => Ok(Some(StepTaken {
+        Some(_) => Ok(Advanced::Taken(StepTaken {
             step: ImposedStep::Effect(EffectStep::AskChoice),
             seat: Some(seat),
             state: asking,
@@ -525,16 +532,16 @@ fn passed(
 /// choisit d'abord (`choose_targets`, FAQ A42, A237, ADR 0573), liée à `{at}.trigger.event.actor` ; rien à
 /// choisir, rien n'est créé (10.6.1) et l'instruction est passée `no_choice`.
 fn awaited(
-    state: &GameState,
+    state: GameState,
     resolution: &Resolution,
     node: &Node,
     at: &str,
     book: &CardBook,
-) -> Result<Option<StepTaken>, NotPorted> {
+) -> Result<Advanced, NotPorted> {
     let place = format!("{at}.{}", targets::AWAITED);
     let awaits = matches!(node, Node::Delayed(delayed) if crate::effect::event::awaited::awaited(delayed).is_some());
     if !awaits || bound(resolution, &place).is_some() {
-        return Ok(None);
+        return Ok(Advanced::Rest(state));
     }
     let seat = resolution.effect.controller;
     let request = PendingRequest {
@@ -545,8 +552,13 @@ fn awaited(
     match offer::offer(&asking, &request, book)? {
         None => {
             let after = paths::after(at);
-            let state = moved(state, &resolution.effect, after, resolution.done.clone());
-            Ok(Some(taken(
+            let state = moved(
+                without_request(asking),
+                &resolution.effect,
+                after,
+                resolution.done.clone(),
+            );
+            Ok(Advanced::Taken(taken(
                 state,
                 &resolution.effect,
                 Revealed::PassedInstruction {
@@ -556,7 +568,7 @@ fn awaited(
                 },
             )))
         }
-        Some(served) => Ok(Some(StepTaken {
+        Some(served) => Ok(Advanced::Taken(StepTaken {
             step: ImposedStep::Effect(EffectStep::AskChoice),
             seat: Some(seat),
             state: asking,
@@ -579,7 +591,7 @@ fn awaited(
 /// (fiche 3.29, [`crate::effect::delayed`]).
 #[allow(clippy::too_many_arguments)]
 fn delayed_node(
-    state: &GameState,
+    mut state: GameState,
     resolution: &Resolution,
     delayed: &Delayed,
     at: &str,
@@ -611,7 +623,7 @@ fn delayed_node(
     // La création simple (10.16) : le déclencheur rejoint `effects.delayed` avec ce que l'effet a lié,
     // ce que la résolution a fait, et le porteur d'une ligne de Gear (`{at}.holder`, 10.10.1, FAQ A87).
     let context = condition::Resolving {
-        state,
+        state: &state,
         book,
         effect,
         ability,
@@ -638,19 +650,19 @@ fn delayed_node(
             option: None,
         });
     }
-    let mut after = state.clone();
-    after.effects.delayed.push(DelayedTrigger {
+    let turn = state.turn;
+    state.effects.delayed.push(DelayedTrigger {
         source: effect.source.clone(),
         controller: effect.controller,
         line: effect.line,
         at: at.to_owned(),
         timing,
-        turn: state.turn,
+        turn,
         bound,
     });
     let mut done = resolution.done.clone();
     done.push(empty_binding(at.to_owned(), None));
-    let moved = moved(&after, effect, paths::after(at), done);
+    let moved = moved(state, effect, paths::after(at), done);
     Ok(StepTaken {
         step: ImposedStep::Effect(EffectStep::ResolveInstruction),
         seat: Some(effect.controller),
@@ -688,7 +700,7 @@ fn bounding(delayed: &Delayed) -> bool {
 /// aucune pièce désignée, rien n'est écrit ni lié).
 #[allow(clippy::too_many_arguments)]
 fn bounded(
-    state: &GameState,
+    mut state: GameState,
     resolution: &Resolution,
     delayed: &Delayed,
     at: &str,
@@ -698,7 +710,6 @@ fn bounded(
     chance: Option<&Chance>,
 ) -> Result<StepTaken, NotPorted> {
     let effect = &resolution.effect;
-    let mut state = state.clone();
     let mut restricted: Vec<RestrictedEntry> = Vec::new();
     for (index, node) in delayed.effects.iter().enumerate() {
         let place = format!("{at}.effects.{index}");
@@ -706,8 +717,7 @@ fn bounded(
         // (`EffectNodes::bounded()`) : `resolution->next` reste la place du nœud `delayed` (`at`), pas
         // `{at}.effects.N` — les lecteurs de `next` (`CompareCondition::discarded()`, `GivenEffects`,
         // `Counting`) marchent depuis `at`, comme le PHP.
-        let context = condition::Resolving {
-            state: &state,
+        let frame = condition::Frame {
             book,
             effect,
             ability,
@@ -717,7 +727,7 @@ fn bounded(
             done: &resolution.done,
             chance,
         };
-        let resolved = choice_verbs::restriction(&context, node, &place)?;
+        let resolved = choice_verbs::restriction(state, &frame, node, &place)?;
         state = resolved.state;
         // `array_filter` du PHP : une entrée nulle (aucune pièce désignée, FAQ A184) est omise.
         if let InstructionBody::Restricted {
@@ -737,7 +747,7 @@ fn bounded(
     }
     let mut done = resolution.done.clone();
     done.push(empty_binding(at.to_owned(), None));
-    let moved = moved(&state, effect, paths::after(at), done);
+    let moved = moved(state, effect, paths::after(at), done);
     Ok(StepTaken {
         step: ImposedStep::Effect(EffectStep::ResolveInstruction),
         seat: Some(effect.controller),
@@ -765,7 +775,7 @@ fn timing_name(timing: Timing) -> String {
 /// de son choisisseur (`chooser`, else le contrôleur, 10.1.6, 10.2.2), chaque option offerte (FAQ A79,
 /// A194) — aucune offre, passé `no_choice`.
 fn choice_node(
-    state: &GameState,
+    state: GameState,
     resolution: &Resolution,
     choice: &Choice,
     at: &str,
@@ -813,7 +823,7 @@ fn choice_node(
     match offer::offer(&asking, &request, book)? {
         None => {
             let after = paths::after(at);
-            let state = moved(state, effect, after, resolution.done.clone());
+            let state = moved(without_request(asking), effect, after, resolution.done.clone());
             Ok(taken(
                 state,
                 effect,
@@ -845,18 +855,18 @@ fn choice_node(
 /// siège est sa réponse « rien » (ou le refus de son « may »), et la lecture reprend ici ; nulle pour
 /// l'instruction, elle est passée `no_choice` (10.7, 10.6.1, 10.31.1).
 #[allow(clippy::too_many_arguments)]
-fn asked<'a>(
-    state: &'a GameState,
-    resolution: &'a Resolution,
-    ability: &'a Ability,
-    node: &'a Node,
-    at: &'a str,
-    book: &'a CardBook,
-    line: &'a Line,
+fn asked(
+    state: GameState,
+    resolution: &Resolution,
+    ability: &Ability,
+    node: &Node,
+    at: &str,
+    book: &CardBook,
+    line: &Line,
     chance: Option<&Chance>,
-) -> Result<Option<StepTaken>, Unserved> {
+) -> Result<Advanced, Unserved> {
     let seats: Vec<Option<i64>> = if asked::each_acts(node) {
-        asked::actors(state, &resolution.effect, node)
+        asked::actors(&state, &resolution.effect, node)
             .into_iter()
             .map(Some)
             .collect()
@@ -864,10 +874,10 @@ fn asked<'a>(
         vec![None]
     };
     for seat in seats {
-        let Some((kind, place)) = unanswered(state, resolution, ability, node, at, seat, book, line, chance)? else {
+        let Some((kind, place)) = unanswered(&state, resolution, ability, node, at, seat, book, line, chance)? else {
             continue;
         };
-        let asked_seat = seat.unwrap_or_else(|| asked::actors(state, &resolution.effect, node)[0]);
+        let asked_seat = seat.unwrap_or_else(|| asked::actors(&state, &resolution.effect, node)[0]);
         let request = PendingRequest { seat: asked_seat, kind };
         let asking = with_request(state, request.clone());
         match offer::offer(&asking, &request, book)? {
@@ -876,16 +886,21 @@ fn asked<'a>(
                 let option = (kind == RequestKind::OptionalEffect).then_some(DECLINED);
                 let mut done = resolution.done.clone();
                 done.push(empty_binding(place, option));
-                return Ok(Some(next(
-                    moved(state, &resolution.effect, at.to_owned(), done),
+                return Ok(Advanced::Taken(next(
+                    moved(without_request(asking), &resolution.effect, at.to_owned(), done),
                     book,
                     chance,
                 )?));
             }
             None => {
                 let after = paths::after(at);
-                let state = moved(state, &resolution.effect, after, resolution.done.clone());
-                return Ok(Some(taken(
+                let state = moved(
+                    without_request(asking),
+                    &resolution.effect,
+                    after,
+                    resolution.done.clone(),
+                );
+                return Ok(Advanced::Taken(taken(
                     state,
                     &resolution.effect,
                     Revealed::PassedInstruction {
@@ -896,7 +911,7 @@ fn asked<'a>(
                 )));
             }
             Some(served) => {
-                return Ok(Some(StepTaken {
+                return Ok(Advanced::Taken(StepTaken {
                     step: ImposedStep::Effect(EffectStep::AskChoice),
                     seat: Some(asked_seat),
                     state: asking,
@@ -912,7 +927,7 @@ fn asked<'a>(
             }
         }
     }
-    Ok(None)
+    Ok(Advanced::Rest(state))
 }
 
 /// `Executor::unanswered()` : la première question de l'instruction sans réponse — le « may » d'abord, un
@@ -1180,7 +1195,7 @@ fn taken(state: GameState, effect: &EffectInstance, revealed: Revealed) -> StepT
 /// `Executor::prevented()` (E8/2.21, ADR 0528) : « the Gig isn't stolen » — rien n'est fait ici ; l'instruction
 /// lie le Gig de l'événement, ce qui fait le remplacement appliqué, et le vol laisse ce dé à sa place.
 fn prevented(
-    state: &GameState,
+    state: GameState,
     resolution: &Resolution,
     node: &Node,
     at: &str,
@@ -1225,7 +1240,7 @@ fn prevented(
 /// `Executor::finish()` : plus d'instruction — l'effet cesse de se résoudre (10.11.3, 10.2.5). Une ligne de
 /// remplacement finit par `Replacements::finished()` : sa marque décidée, appliquée quand sa dernière
 /// instruction a été faite (fiche 3.26).
-fn finish(state: &GameState, resolution: &Resolution, line: &Line, book: &CardBook) -> Result<StepTaken, NotPorted> {
+fn finish(state: GameState, resolution: &Resolution, line: &Line, book: &CardBook) -> Result<StepTaken, NotPorted> {
     let effect = &resolution.effect;
     if line.genre == LineGenre::Replacement {
         let (finished, replacement) = super::replacement::finished(state, resolution, line)?;
@@ -1266,20 +1281,18 @@ fn finish(state: &GameState, resolution: &Resolution, line: &Line, book: &CardBo
 /// ou sous son deck quand un « Bottom-deck it after you play it » le nomme (11.15.3) — servi depuis la
 /// fiche 3.21 par [`after_played`].
 fn held_finished(
-    state: &GameState,
+    mut state: GameState,
     resolution: &Resolution,
     book: &CardBook,
 ) -> Result<(GameState, Option<RevealedProgram>), NotPorted> {
-    let before = crate::invariants::held_cards(state);
+    let before = crate::invariants::held_cards(&state);
     // E8/2.23.1 : la mémoire d'un Program — ce que l'effet qui finit a lié est donné aux effets en attente de la
     // même carte, chaque place préfixée par sa ligne.
-    let pending = remembered(state, resolution);
-    let mut effects = queue::queued(&state.effects, pending, None);
-    if effects.pending.is_empty() {
-        effects = queue::resolved_by(&effects, None);
+    remembered(&mut state, resolution);
+    state.effects.resolving = None;
+    if state.effects.pending.is_empty() {
+        state.effects.resolver = None;
     }
-    let mut state = state.clone();
-    state.effects = effects;
     let after = crate::invariants::held_cards(&state);
 
     // Le PHP parcourt `array_diff_key($before, $after)` et rend au premier : une seule carte peut être tenue par
@@ -1351,10 +1364,10 @@ fn after_played(state: &GameState, card: &str, book: &CardBook) -> Result<Option
 
 /// `Held::remembered()` : les effets en attente, ceux de la même carte tenue recevant ce que l'effet qui finit a
 /// lié — chaque place préfixée par sa ligne (`lines.0.effects.0`).
-fn remembered(state: &GameState, resolution: &Resolution) -> Vec<EffectInstance> {
+fn remembered(state: &mut GameState, resolution: &Resolution) {
     let source = &resolution.effect.source;
     if source.zone.is_some() {
-        return state.effects.pending.clone();
+        return;
     }
     let mut given: Vec<Binding> = resolution
         .effect
@@ -1373,18 +1386,9 @@ fn remembered(state: &GameState, resolution: &Resolution) -> Vec<EffectInstance>
             option: binding.option,
         });
     }
-    state
-        .effects
-        .pending
-        .iter()
-        .map(|effect| {
-            if effect.source.id == source.id && effect.source.zone.is_none() {
-                let mut effect = effect.clone();
-                effect.bound.extend(given.iter().cloned());
-                effect
-            } else {
-                effect.clone()
-            }
-        })
-        .collect()
+    for effect in &mut state.effects.pending {
+        if effect.source.id == source.id && effect.source.zone.is_none() {
+            effect.bound.extend(given.iter().cloned());
+        }
+    }
 }

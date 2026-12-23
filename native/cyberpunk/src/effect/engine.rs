@@ -31,7 +31,7 @@ pub fn activate(
     let effect = super::event::triggered::Triggered::new(book).activated(&state, card_id, line, seat)?;
     state.effects.sequence = effect.id;
     // L'activation n'a pas le hasard de l'arbitre threadé : `Resolving::$chance` nul, comme le PHP.
-    let (opened, _) = queue::open(&state, &effect, book, None)?;
+    let (opened, _) = queue::open(state, &effect, book, None)?;
 
     Ok(opened)
 }
@@ -49,8 +49,7 @@ pub fn next(
         return executor::next(state, book, chance).map(Advanced::Taken);
     }
     if !state.effects.pending.is_empty() {
-        let taken = queue::next(&state, book, chance)?;
-        return Ok(taken.map_or(Advanced::Rest(state), Advanced::Taken));
+        return Ok(queue::next(state, book, chance)?);
     }
     if state.phase != Some(Phase::Main) || state.active_seat.is_none() {
         return Ok(Advanced::Rest(state));

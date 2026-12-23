@@ -72,6 +72,48 @@ pub struct Resolving<'a> {
     pub chance: Option<&'a crate::chance::Chance>,
 }
 
+/// Un [`Resolving`] SANS son état (E13/2.3) : ce qu'un gestionnaire reçoit à côté de l'état qu'il POSSÈDE et modifie en
+/// place. Il lit par [`Frame::on`] tant qu'il n'a rien écrit ; le compilateur refuse de relire cette lecture après.
+#[derive(Clone, Copy)]
+pub struct Frame<'a> {
+    pub book: &'a CardBook,
+    pub effect: &'a EffectInstance,
+    pub ability: &'a Ability,
+    pub line_index: i64,
+    pub line_bearer: bool,
+    pub next: &'a str,
+    pub done: &'a [Binding],
+    pub chance: Option<&'a crate::chance::Chance>,
+}
+
+impl<'a> Frame<'a> {
+    /// Ce qu'une lecture voit de cet état.
+    pub fn on<'s>(&self, state: &'s GameState) -> Resolving<'s>
+    where
+        'a: 's,
+    {
+        Resolving {
+            state,
+            book: self.book,
+            effect: self.effect,
+            ability: self.ability,
+            line_index: self.line_index,
+            line_bearer: self.line_bearer,
+            next: self.next,
+            done: self.done,
+            chance: self.chance,
+        }
+    }
+
+    /// `Resolving::bound()` — la liaison écrite à cette place, qui ne lit pas l'état.
+    pub fn bound(&self, at: &str) -> Option<&'a Binding> {
+        self.done
+            .iter()
+            .chain(self.effect.bound.iter())
+            .find(|binding| binding.at == at)
+    }
+}
+
 impl<'a> Resolving<'a> {
     /// `Resolving::bound()` : la liaison écrite à cette place, dans ce que l'effet a fait puis dans ce qu'il a reçu.
     pub fn bound(&self, at: &str) -> Option<&'a Binding> {

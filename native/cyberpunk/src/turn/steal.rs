@@ -230,9 +230,9 @@ fn protected(state: GameState, attack: &Attack, book: &CardBook) -> Result<Prote
         .iter()
         .map(|die| crate::effect::replacement::Action::steal(seat, die.clone(), Some(attack.attacker.clone())))
         .collect();
-    let pass = crate::effect::replacement::pass(&state, &actions, book)?;
+    let pass = crate::effect::replacement::pass(state, &actions, book)?;
     if let (Some(mark), Some(for_action)) = (pass.open.clone(), pass.for_action.clone()) {
-        let (opened, revealed) = crate::effect::replacement::open(&pass.state, &mark, &for_action, book)?;
+        let (opened, revealed) = crate::effect::replacement::open(pass.state, &mark, &for_action, book)?;
         let step = revealed.step();
         let controller = revealed.controller();
         return Ok(Protected {
@@ -269,7 +269,7 @@ fn protected(state: GameState, attack: &Attack, book: &CardBook) -> Result<Prote
         .collect();
 
     Ok(Protected {
-        state: crate::effect::replacement::cleared(&pass.state, &actions),
+        state: crate::effect::replacement::cleared(pass.state, &actions),
         chosen: kept,
         prevented,
         open: None,

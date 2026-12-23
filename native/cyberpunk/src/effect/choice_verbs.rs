@@ -24,17 +24,17 @@
 
 use crate::cards::ast::{BoundTiming, CardType, Duration, Instruction, Modality, Node, OnlyEvent, Ref, Verb};
 use crate::referee::{InstructionBody, NotPorted};
-use crate::state::{Binding, DieIdentity, EffectDuration, EffectInstance, LastingEffect};
+use crate::state::{Binding, DieIdentity, EffectDuration, EffectInstance, GameState, LastingEffect};
 
-use super::condition::Resolving;
+use super::condition::{Frame, Resolving};
 use super::target_rules::TargetSpan;
 use super::verbs::Resolved;
-use super::{ability, asked, designated, executor, queue, verbs};
+use super::{ability, asked, designated, executor, verbs};
 
 /// `Handlers::handler()->resolve()` pour les verbes de cette fiche. L'exécuteur a déjà écarté une ligne
 /// de remplacement (3.26) ; une instruction que la modalité confie à `RestrictionHandler` est servie par
 /// [`restriction`].
-pub fn resolve(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, NotPorted> {
+pub fn resolve(state: GameState, frame: &Frame, node: &Node, at: &str) -> Result<Resolved, NotPorted> {
     let Node::Instruction(instruction) = node else {
         return Err(NotPorted::new(format!(
             "« {} » n'est pas une instruction (garde défensive)",
@@ -42,9 +42,9 @@ pub fn resolve(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, N
         )));
     };
     match instruction.verb {
-        Verb::Choose => choose(context, at),
-        Verb::Use => use_verb(context, node, instruction, at),
-        Verb::Ignore => ignore(context, at),
+        Verb::Choose => choose(state, frame, at),
+        Verb::Use => use_verb(state, frame, node, instruction, at),
+        Verb::Ignore => ignore(state, frame, at),
         verb => Err(NotPorted::new(format!(
             "le verbe `{verb:?}` de l'instruction (garde défensive, aucune fiche)"
         ))),
@@ -56,7 +56,8 @@ pub fn resolve(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, N
 /// `CardType::cases()` du PHP — Legend, Unit, Gear, Program), répété à `{at}` par une liaison qui ne
 /// porte que lui, et montré sous `chosen` ; une liaison sans option, ou d'un rang hors des quatre types,
 /// ne lie rien et montre `chosen` nul (le PHP lit `CardType::cases()[$option] ?? null`).
-fn choose(context: &Resolving, at: &str) -> Result<Resolved, NotPorted> {
+fn choose(state: GameState, frame: &Frame, at: &str) -> Result<Resolved, NotPorted> {
+    let context = &frame.on(&state);
     let option = context
         .bound(&format!("{at}.target"))
         .and_then(|binding| binding.option);
@@ -74,7 +75,7 @@ fn choose(context: &Resolving, at: &str) -> Result<Resolved, NotPorted> {
     });
 
     Ok(Resolved {
-        state: context.state.clone(),
+        state,
         binding,
         body: InstructionBody::Chosen {
             type_: chosen.map(card_type_value),
@@ -98,11 +99,18 @@ fn card_type_value(type_: CardType) -> &'static str {
 /// par un effet à durée `this_turn`, son `amount` nul — seul le €$ que son {Go Solo} coûte change, lu par
 /// `Persistents::useCost()` (fiche 3.25, livrée) —, liée à `{at}` et montrée sous `used`. Aucune Legend, rien
 /// n'est écrit ni lié (10.6.1).
-fn use_verb(context: &Resolving, node: &Node, instruction: &Instruction, at: &str) -> Result<Resolved, NotPorted> {
+fn use_verb(
+    state: GameState,
+    frame: &Frame,
+    node: &Node,
+    instruction: &Instruction,
+    at: &str,
+) -> Result<Resolved, NotPorted> {
+    let context = &frame.on(&state);
     let cards = designated::cards(context, node, at, "actor")?;
     if cards.is_empty() {
         return Ok(Resolved {
-            state: context.state.clone(),
+            state,
             binding: None,
             body: InstructionBody::Nothing,
             skipped: Vec::new(),
@@ -120,7 +128,7 @@ fn use_verb(context: &Resolving, node: &Node, instruction: &Instruction, at: &st
         while_: None,
         turn: context.state.turn,
     };
-    let mut state = context.state.clone();
+    let mut state = state;
     state.effects.lasting.push(lasting);
 
     Ok(Resolved {
@@ -140,7 +148,8 @@ fn use_verb(context: &Resolving, node: &Node, instruction: &Instruction, at: &st
 /// attente en sont retirés (10.11.2), ceux dont le déclencheur attend un `roll` et a lié l'un de ces dés
 /// — un min ou un max roulé puis écarté ne tire rien (FAQ A147). Les dés sont liés à `{at}` et le compte
 /// des effets retirés montré sous `ignored`. Aucun dé entendu, rien n'est fait (10.6.1).
-fn ignore(context: &Resolving, at: &str) -> Result<Resolved, NotPorted> {
+fn ignore(state: GameState, frame: &Frame, at: &str) -> Result<Resolved, NotPorted> {
+    let context = &frame.on(&state);
     let mut dice: Vec<DieIdentity> = Vec::new();
     for (index, _) in context.ability.triggers.iter().enumerate() {
         if let Some(bound) = context.bound(&format!("triggers.{index}.event.target")) {
@@ -149,7 +158,7 @@ fn ignore(context: &Resolving, at: &str) -> Result<Resolved, NotPorted> {
     }
     if dice.is_empty() {
         return Ok(Resolved {
-            state: context.state.clone(),
+            state,
             binding: None,
             body: InstructionBody::Nothing,
             skipped: Vec::new(),
@@ -162,9 +171,8 @@ fn ignore(context: &Resolving, at: &str) -> Result<Resolved, NotPorted> {
         }
     }
     let ignored = context.state.effects.pending.len() - kept.len();
-    let mut state = context.state.clone();
-    let resolving = state.effects.resolving.clone();
-    state.effects = queue::queued(&state.effects, kept, resolving);
+    let mut state = state;
+    state.effects.pending = kept;
 
     Ok(Resolved {
         state,
@@ -241,7 +249,8 @@ fn rolled(context: &Resolving, pending: &EffectInstance, dice: &[DieIdentity]) -
 /// (`Restrictions`, `AttackPermits`, `PassRules`, `StealRules`, `Turn\Fight`,
 /// [`crate::turn::restrictions`]), pour ce qu'un effet à durée écrit comme pour une ligne persistante
 /// (lue par `Persistents::active()`, fiche 3.25).
-pub fn restriction(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, NotPorted> {
+pub fn restriction(state: GameState, frame: &Frame, node: &Node, at: &str) -> Result<Resolved, NotPorted> {
+    let context = &frame.on(&state);
     let Node::Instruction(instruction) = node else {
         return Err(NotPorted::new(format!(
             "« {} » n'est pas une instruction (garde défensive)",
@@ -286,7 +295,7 @@ pub fn restriction(context: &Resolving, node: &Node, at: &str) -> Result<Resolve
     let duration = duration_of(instruction)?;
     if !class && cards.is_empty() {
         return Ok(Resolved {
-            state: context.state.clone(),
+            state,
             binding: None,
             body: InstructionBody::Nothing,
             skipped: Vec::new(),
@@ -304,7 +313,7 @@ pub fn restriction(context: &Resolving, node: &Node, at: &str) -> Result<Resolve
         while_: None,
         turn: context.state.turn,
     };
-    let mut state = context.state.clone();
+    let mut state = state;
     state.effects.lasting.push(lasting);
 
     Ok(Resolved {

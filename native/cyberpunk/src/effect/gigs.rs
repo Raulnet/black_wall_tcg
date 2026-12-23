@@ -24,12 +24,12 @@ use crate::cards::ast::{CardType, Instruction, Node, Verb};
 use crate::chance::{Chance, ChanceError, Draw, GigRoll};
 use crate::effect::event::occurrence::{EventDie, Occurrence};
 use crate::effect::event::seen::Seen;
-use crate::pay::{Payment, Spent, spend};
+use crate::pay::{Payment, Spent};
 use crate::referee::{InstructionBody, NotPorted, Unserved};
 use crate::state::{Binding, DieIdentity, GameState, GigDie};
 use crate::turn::{steal as stealing, triggering};
 
-use super::condition::Resolving;
+use super::condition::{Frame, Resolving};
 use super::{ability, asked, designated, gig_moves, gig_values, targets, verbs, zone_verbs};
 
 /// `Handlers::handler()->resolve()` pour les verbes de cette fiche. L'exécuteur a déjà résolu une ligne
@@ -38,22 +38,23 @@ use super::{ability, asked, designated, gig_moves, gig_values, targets, verbs, z
 /// `verbs::resolve` a déjà lu le nœud comme une instruction — l'`instruction` est passée avec le nœud,
 /// sans garde dupliquée ici.
 pub fn resolve(
-    context: &Resolving,
+    state: GameState,
+    frame: &Frame,
     instruction: &Instruction,
     node: &Node,
     at: &str,
 ) -> Result<verbs::Outcome, Unserved> {
     match instruction.verb {
-        Verb::Steal => steal(context, instruction, node, at),
-        Verb::Set => set(context, node, at).map(verbs::wrap),
-        Verb::Swap => swap(context, node, at).map(verbs::wrap),
-        Verb::Reroll => reroll(context, node, at).map(verbs::wrap),
+        Verb::Steal => steal(state, frame, instruction, node, at),
+        Verb::Set => set(state, frame, node, at).map(verbs::wrap),
+        Verb::Swap => swap(state, frame, node, at).map(verbs::wrap),
+        Verb::Reroll => reroll(state, frame, node, at).map(verbs::wrap),
         Verb::Adjust | Verb::Increase | Verb::Decrease => {
-            adjust(context, instruction, node, at, instruction.verb).map(verbs::wrap)
+            adjust(state, frame, instruction, node, at, instruction.verb).map(verbs::wrap)
         }
-        Verb::Add => add(context, node, at, zone_verbs::MoveTo::Hand).map(verbs::wrap),
-        Verb::Sell => add(context, node, at, zone_verbs::MoveTo::Eddies).map(verbs::wrap),
-        Verb::Pay => pay(context, instruction, at).map(verbs::wrap),
+        Verb::Add => add(state, frame, node, at, zone_verbs::MoveTo::Hand).map(verbs::wrap),
+        Verb::Sell => add(state, frame, node, at, zone_verbs::MoveTo::Eddies).map(verbs::wrap),
+        Verb::Pay => pay(state, frame, instruction, at).map(verbs::wrap),
         verb => Err(NotPorted::new(format!(
             "le verbe `{verb:?}` de l'instruction (garde défensive, aucune fiche)"
         ))
@@ -99,11 +100,18 @@ fn binding(at: &str, dice: Vec<DieIdentity>) -> Binding {
 /// (11.5.1.2) et son propriétaire (1.7.3) ; le vol est entendu (11.5.1.7) une fois les dés déplacés.
 /// La forme « steals N fewer Gig » (`amount.fewer`) n'est pas un vol : un effet à durée qui nomme l'Unit
 /// choisie, écrit par [`steal_fewer`].
-fn steal(context: &Resolving, instruction: &Instruction, node: &Node, at: &str) -> Result<verbs::Outcome, Unserved> {
+fn steal(
+    state: GameState,
+    frame: &Frame,
+    instruction: &Instruction,
+    node: &Node,
+    at: &str,
+) -> Result<verbs::Outcome, Unserved> {
+    let context = &frame.on(&state);
     if instruction.amount.as_ref().and_then(|amount| amount.fewer) == Some(true) {
         // E8/2.23.1 : l'Unit choisie volera N Gigs de moins tant que dure l'effet — `PowerGift::fewer()`.
         let units = designated::cards(context, node, at, "actor")?;
-        return steal_fewer(context, instruction, at, units).map(verbs::wrap);
+        return steal_fewer(state, frame, instruction, at, units).map(verbs::wrap);
     }
     let controller = context.effect.controller;
     let actor = steal_actor(context, node, at)?;
@@ -133,7 +141,7 @@ fn steal(context: &Resolving, instruction: &Instruction, node: &Node, at: &str) 
         }
     }
     // `Replaced::of()` : chaque vol rencontre ses remplacements d'abord (E8/2.21, 11.5.1.5).
-    let replaced = super::replacement::replaced_of(context, &actions, context.book)?;
+    let replaced = super::replacement::replaced_of(state, frame, &actions)?;
     if let Some(open) = replaced.open {
         // E8/2.21, 11.5.1.5 : une protection d'abord, cette instruction suspendue et refaite après.
         return Ok(verbs::Outcome {
@@ -157,7 +165,7 @@ fn steal(context: &Resolving, instruction: &Instruction, node: &Node, at: &str) 
         }
     }
     for die in &moved {
-        state = gig_moves::moved(&state, 1 - controller, controller, die);
+        gig_moves::moved(&mut state, 1 - controller, controller, die);
     }
     let replaced_revealed = super::replacement::revealed_replaced(&replaced.replaced);
     if moved.is_empty() {
@@ -201,7 +209,7 @@ fn steal(context: &Resolving, instruction: &Instruction, node: &Node, at: &str) 
         dice,
         keyword: None,
     };
-    let heard = triggering::Triggering::new(context.book).heard(state, &event, None)?;
+    let heard = triggering::Triggering::new(frame.book).heard(state, &event, None)?;
     let gigs = moved
         .iter()
         .map(|die| gig_moves::seen(die, 1 - controller, controller, die.value))
@@ -255,11 +263,13 @@ fn steal_actor(context: &Resolving, node: &Node, at: &str) -> Result<Option<Stri
 /// effet à durée que le don de power, son `amount` nul, ce qui est modifié se lisant dans le nœud à `at`
 /// (`StealsFewer`, fiche 3.25) ; le corps sert `given` avec `fewer` à la place d'`amount`.
 fn steal_fewer(
-    context: &Resolving,
+    state: GameState,
+    frame: &Frame,
     instruction: &Instruction,
     at: &str,
     ids: Vec<String>,
 ) -> Result<verbs::Resolved, Unserved> {
+    let context = &frame.on(&state);
     let mut cards = Vec::new();
     for id in ids {
         if verbs::body(context, &id)? {
@@ -274,7 +284,7 @@ fn steal_fewer(
     })?;
     if cards.is_empty() {
         return Ok(verbs::Resolved {
-            state: context.state.clone(),
+            state,
             binding: None,
             body: InstructionBody::Nothing,
             skipped: Vec::new(),
@@ -293,7 +303,7 @@ fn steal_fewer(
         while_: None,
         turn: context.state.turn,
     };
-    let mut state = context.state.clone();
+    let mut state = state;
     state.effects.lasting.push(lasting);
 
     Ok(verbs::Resolved {
@@ -320,12 +330,13 @@ fn steal_fewer(
 /// `SetHandler::resolve()` — le verbe `set` (6.5) : le dé choisi montre la valeur de l'autre dé choisi,
 /// à sa place. Une valeur qui n'est pas sur ses faces, ou qu'il montre déjà, ne change rien (6.5.1,
 /// FAQ A212) : rien n'est lié.
-fn set(context: &Resolving, node: &Node, at: &str) -> Result<verbs::Resolved, Unserved> {
+fn set(state: GameState, frame: &Frame, node: &Node, at: &str) -> Result<verbs::Resolved, Unserved> {
+    let context = &frame.on(&state);
     let set = gig_die(context, node, at, "target")?;
     let from = gig_die(context, node, at, "object")?;
     let (Some((seat, die)), Some((_, source))) = (set, from) else {
         return Ok(verbs::Resolved {
-            state: context.state.clone(),
+            state,
             binding: None,
             body: InstructionBody::Nothing,
             skipped: Vec::new(),
@@ -334,14 +345,15 @@ fn set(context: &Resolving, node: &Node, at: &str) -> Result<verbs::Resolved, Un
     let value = source.value;
     if value == die.value || !die.shape.allows(value) {
         return Ok(verbs::Resolved {
-            state: context.state.clone(),
+            state,
             binding: None,
             body: InstructionBody::Nothing,
             skipped: Vec::new(),
         });
     }
     let identity = gig_moves::identity(&die);
-    let state = gig_moves::valued(context.state, seat, &identity, value);
+    let mut state = state;
+    gig_moves::valued(&mut state, seat, &identity, value);
 
     Ok(verbs::Resolved {
         state,
@@ -358,12 +370,13 @@ fn set(context: &Resolving, node: &Node, at: &str) -> Result<verbs::Resolved, Un
 /// `SwapHandler::resolve()` — le verbe `swap` (6.7) : les deux dés choisis bougent EN MÊME TEMPS, chacun à
 /// la fin de l'autre zone de Gig, valeur et propriétaire conservés ; un swap n'est pas un vol (6.7.2) et
 /// n'entend que l'évènement `swap`. Sans dé d'un côté, rien (FAQ A113).
-fn swap(context: &Resolving, node: &Node, at: &str) -> Result<verbs::Resolved, Unserved> {
+fn swap(state: GameState, frame: &Frame, node: &Node, at: &str) -> Result<verbs::Resolved, Unserved> {
+    let context = &frame.on(&state);
     let one = gig_die(context, node, at, "target")?;
     let other = gig_die(context, node, at, "object")?;
     let (Some((from, die)), Some((to, theirs))) = (one, other) else {
         return Ok(verbs::Resolved {
-            state: context.state.clone(),
+            state,
             binding: None,
             body: InstructionBody::Nothing,
             skipped: Vec::new(),
@@ -371,13 +384,15 @@ fn swap(context: &Resolving, node: &Node, at: &str) -> Result<verbs::Resolved, U
     };
     if from == to {
         return Ok(verbs::Resolved {
-            state: context.state.clone(),
+            state,
             binding: None,
             body: InstructionBody::Nothing,
             skipped: Vec::new(),
         });
     }
-    let state = gig_moves::moved(&gig_moves::moved(context.state, from, to, &die), to, from, &theirs);
+    let mut state = state;
+    gig_moves::moved(&mut state, from, to, &die);
+    gig_moves::moved(&mut state, to, from, &theirs);
     let dice = vec![
         EventDie {
             die: gig_moves::identity(&die),
@@ -392,13 +407,13 @@ fn swap(context: &Resolving, node: &Node, at: &str) -> Result<verbs::Resolved, U
     ];
     let event = Occurrence {
         verb: Verb::Swap,
-        seat: context.effect.controller,
+        seat: frame.effect.controller,
         actor: None,
         target: None,
         dice,
         keyword: None,
     };
-    let heard = triggering::Triggering::new(context.book).heard(state, &event, None)?;
+    let heard = triggering::Triggering::new(frame.book).heard(state, &event, None)?;
 
     Ok(verbs::Resolved {
         state: heard.state,
@@ -421,10 +436,11 @@ fn swap(context: &Resolving, node: &Node, at: &str) -> Result<verbs::Resolved, U
 /// `RerollHandler::resolve()` — le verbe `reroll` (6.2, 6.2.6) : le dé choisi est roulé une fois, sa
 /// nouvelle valeur tirée du hasard de la partie comme la Roll In (`between(1, faces)`, UN tirage), le dé
 /// gardé à sa place et chez son propriétaire ; le jet est entendu (`roll`, FAQ A147).
-fn reroll(context: &Resolving, node: &Node, at: &str) -> Result<verbs::Resolved, Unserved> {
+fn reroll(state: GameState, frame: &Frame, node: &Node, at: &str) -> Result<verbs::Resolved, Unserved> {
+    let context = &frame.on(&state);
     let Some((seat, die)) = gig_die(context, node, at, "target")? else {
         return Ok(verbs::Resolved {
-            state: context.state.clone(),
+            state,
             binding: None,
             body: InstructionBody::Nothing,
             skipped: Vec::new(),
@@ -441,10 +457,10 @@ fn reroll(context: &Resolving, node: &Node, at: &str) -> Result<verbs::Resolved,
     })?;
     let rolled = draw_between(chance, context.state, die.shape.sides())?;
     // `Drawn::at()` : l'état avec un tirage de plus, puis la nouvelle valeur posée sur place.
-    let mut drawn = context.state.clone();
-    drawn.random_draws += 1;
+    let mut state = state;
+    state.random_draws += 1;
     let identity = gig_moves::identity(&die);
-    let state = gig_moves::valued(&drawn, seat, &identity, rolled);
+    gig_moves::valued(&mut state, seat, &identity, rolled);
     let dice = vec![EventDie {
         die: identity.clone(),
         value: rolled,
@@ -452,13 +468,13 @@ fn reroll(context: &Resolving, node: &Node, at: &str) -> Result<verbs::Resolved,
     }];
     let event = Occurrence {
         verb: Verb::Roll,
-        seat: context.effect.controller,
+        seat: frame.effect.controller,
         actor: None,
         target: None,
         dice,
         keyword: None,
     };
-    let heard = triggering::Triggering::new(context.book).heard(state, &event, None)?;
+    let heard = triggering::Triggering::new(frame.book).heard(state, &event, None)?;
 
     Ok(verbs::Resolved {
         state: heard.state,
@@ -500,12 +516,14 @@ fn draw_between(chance: &Chance, state: &GameState, sides: i64) -> Result<i64, U
 /// imprime, signé par le verbe et la direction de la liaison ; un changement nul ou qui sortirait des
 /// faces ne fait rien (6.4.3, 6.3.3) ; l'ajustement est entendu (`adjust`).
 fn adjust(
-    context: &Resolving,
+    state: GameState,
+    frame: &Frame,
     instruction: &Instruction,
     node: &Node,
     at: &str,
     verb: Verb,
 ) -> Result<verbs::Resolved, Unserved> {
+    let context = &frame.on(&state);
     let located = gig_die(context, node, at, "target")?;
     let bound = context.bound(&format!("{at}.amount"));
     let amount = bound
@@ -514,7 +532,7 @@ fn adjust(
     let delta = gig_values::adjustment::delta(verb, amount, bound.and_then(|bound| bound.option));
     let Some((seat, die)) = located else {
         return Ok(verbs::Resolved {
-            state: context.state.clone(),
+            state,
             binding: None,
             body: InstructionBody::Nothing,
             skipped: Vec::new(),
@@ -524,14 +542,15 @@ fn adjust(
     if delta == 0 || !die.shape.allows(value) {
         // 6.4.3, 6.3.3 : l'effet échoue — rien n'est lié, un « if you do » après est passé.
         return Ok(verbs::Resolved {
-            state: context.state.clone(),
+            state,
             binding: None,
             body: InstructionBody::Nothing,
             skipped: Vec::new(),
         });
     }
     let identity = gig_moves::identity(&die);
-    let state = gig_moves::valued(context.state, seat, &identity, value);
+    let mut state = state;
+    gig_moves::valued(&mut state, seat, &identity, value);
     let dice = vec![EventDie {
         die: identity.clone(),
         value,
@@ -539,13 +558,13 @@ fn adjust(
     }];
     let event = Occurrence {
         verb: Verb::Adjust,
-        seat: context.effect.controller,
+        seat: frame.effect.controller,
         actor: None,
         target: None,
         dice,
         keyword: None,
     };
-    let heard = triggering::Triggering::new(context.book).heard(state, &event, None)?;
+    let heard = triggering::Triggering::new(frame.book).heard(state, &event, None)?;
 
     Ok(verbs::Resolved {
         state: heard.state,
@@ -563,9 +582,16 @@ fn adjust(
 /// (11.12.1) : chaque carte désignée rejoint la zone de son PROPRIÉTAIRE — la main, face cachée, dernière,
 /// ou l'Eddies area, face cachée et prête, dernière —, ses Gears avec elle ; une Legend y est retirée du
 /// jeu à la place (4.4.1). Ce n'est pas l'action `sell_for_turn` : `soldThisTurn` n'est pas touché.
-fn add(context: &Resolving, node: &Node, at: &str, to: zone_verbs::MoveTo) -> Result<verbs::Resolved, Unserved> {
+fn add(
+    state: GameState,
+    frame: &Frame,
+    node: &Node,
+    at: &str,
+    to: zone_verbs::MoveTo,
+) -> Result<verbs::Resolved, Unserved> {
+    let context = &frame.on(&state);
     let cards = designated::cards(context, node, at, "target")?;
-    let (state, moved) = zone_verbs::moves(context.state, &cards, to, context.chance, context.book)?;
+    let (state, moved) = zone_verbs::moves(state, &cards, to, frame.chance, frame.book)?;
     let binding = (!cards.is_empty()).then(|| Binding {
         at: at.to_owned(),
         cards,
@@ -587,10 +613,11 @@ fn add(context: &Resolving, node: &Node, at: &str, to: zone_verbs::MoveTo) -> Re
 /// comme chaque coût du jeu se paie — ses Eddies prêts d'abord, puis ses Legends prêtes qui paient —, EN
 /// ENTIER OU PAS DU TOUT (11.1.2) : à découvert, rien n'est payé et le corps vaut `['paid' => 0]` ; chaque
 /// carte dépensée est un évènement `spend` entendu.
-fn pay(context: &Resolving, instruction: &Instruction, at: &str) -> Result<verbs::Resolved, Unserved> {
+fn pay(state: GameState, frame: &Frame, instruction: &Instruction, at: &str) -> Result<verbs::Resolved, Unserved> {
+    let context = &frame.on(&state);
     let amount = instruction.amount.as_ref().and_then(|amount| amount.value).unwrap_or(0);
     let seat = context.effect.controller;
-    let payment = Payment::new(context.book);
+    let payment = Payment::new(frame.book);
     let seat_state = &context.state.seats[seat as usize];
     // 11.1.2 : en entier ou pas du tout — le refus du `shortfall` n'est pas servi, le corps vaut `paid: 0`.
     if payment
@@ -599,7 +626,7 @@ fn pay(context: &Resolving, instruction: &Instruction, at: &str) -> Result<verbs
         .is_some()
     {
         return Ok(verbs::Resolved {
-            state: context.state.clone(),
+            state,
             binding: None,
             body: InstructionBody::Paid {
                 paid: 0,
@@ -609,12 +636,12 @@ fn pay(context: &Resolving, instruction: &Instruction, at: &str) -> Result<verbs
             skipped: Vec::new(),
         });
     }
-    let (owner, spent) = spend(&payment, seat_state, amount, None).map_err(|spent| match spent {
-        Spent::Short(message) | Spent::Unreadable(message) => NotPorted::new(message),
-    })?;
-    let mut state = context.state.clone();
-    state.seats[seat as usize] = owner;
-    let heard = triggering::Triggering::new(context.book).spent(state, &spent)?;
+    let mut state = state;
+    let spent =
+        crate::pay::pay(&payment, &mut state.seats[seat as usize], amount, None).map_err(|spent| match spent {
+            Spent::Short(message) | Spent::Unreadable(message) => NotPorted::new(message),
+        })?;
+    let heard = triggering::Triggering::new(frame.book).spent(state, &spent)?;
 
     Ok(verbs::Resolved {
         state: heard.state,

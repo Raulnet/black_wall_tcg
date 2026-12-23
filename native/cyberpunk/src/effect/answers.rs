@@ -24,12 +24,11 @@ pub const DECLINED: i64 = 0;
 
 /// `EffectAnswers::consequence()` : l'état après la réponse acceptée — la demande fermée d'abord.
 pub fn consequence(
-    state: &GameState,
+    mut state: GameState,
     fact: &Fact,
     ask: Option<&EffectAsk>,
     book: &CardBook,
 ) -> Result<GameState, NotPorted> {
-    let mut state = state.clone();
     state.request = None;
     match fact.option() {
         ActionKind::ResolveEffect => {
@@ -45,7 +44,7 @@ pub fn consequence(
                 .ok_or_else(|| NotPorted::new(format!("« {designation} » names no pending effect (10.12).")))?;
             // La réponse à une demande d'effet n'a pas le hasard de l'arbitre threadé (`Resolving::$chance`
             // nul, comme le PHP).
-            let (opened, _) = queue::open(&state, &effect, book, None)?;
+            let (opened, _) = queue::open(state, &effect, book, None)?;
             Ok(opened)
         }
         ActionKind::ApplyReplacement => {
@@ -55,7 +54,7 @@ pub fn consequence(
             let designation = fact.designates().first().map(String::as_str).unwrap_or("");
             let index = crate::request::designation::index_of("r", designation)
                 .ok_or_else(|| NotPorted::new(format!("« {} » names no replacement (10.28.1).", fact.action_id())))?;
-            let after = super::replacement::order::chosen(&state, index as usize)?;
+            let after = super::replacement::order::chosen(state, index as usize)?;
             Ok(after)
         }
         ActionKind::ApplyEffect | ActionKind::DeclineEffect => {
@@ -90,7 +89,7 @@ pub fn consequence(
                     next: before,
                     done,
                 };
-                state.effects = queue::queued(&state.effects, state.effects.pending.clone(), Some(resolution));
+                state.effects.resolving = Some(resolution);
                 return Ok(state);
             }
             let binding = match fact.option() {
@@ -120,7 +119,7 @@ pub fn consequence(
                 next,
                 done,
             };
-            state.effects = queue::queued(&state.effects, state.effects.pending.clone(), Some(resolution));
+            state.effects.resolving = Some(resolution);
             Ok(state)
         }
         // Fiche 3.20 : les choix — une liaison au rôle (éventuellement vide pour `choose_no_target`, 10.31.1),
@@ -164,7 +163,7 @@ pub fn consequence(
                 next: resolution.next.clone(),
                 done,
             };
-            state.effects = queue::queued(&state.effects, state.effects.pending.clone(), Some(resolution));
+            state.effects.resolving = Some(resolution);
             Ok(state)
         }
         _ => Err(NotPorted::new(format!(

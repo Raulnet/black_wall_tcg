@@ -23,7 +23,7 @@ use crate::cards::ast::{
     Ref, Target, Timing, Trigger, Verb,
 };
 use crate::cards::{CardBook, coverage};
-use crate::effect::{EffectStep, ability, asked, queue};
+use crate::effect::{EffectStep, ability, asked};
 use crate::referee::{
     InstructionReplaced, InstructionReplacedDie, MarkRevealed, NotPorted, ReplacementOpened, Revealed,
 };
@@ -32,7 +32,7 @@ use crate::state::{
     ReplacedVerb, Resolution, ZoneKind,
 };
 
-use super::condition::Resolving;
+use super::condition::Frame;
 
 /// `Action` — une action qu'un remplacement peut remplacer (10.24) : la défaite d'une pièce (`seat` le siège qui
 /// la contrôle, le joueur affecté, 10.28.1), le vol d'un dé de Gig (`seat` le siège dont la zone de Gig le tient,
@@ -465,10 +465,10 @@ impl Pass {
 /// marqués (ceux d'une sorte à la fois, les autres une fois refusés — 10.29), `open` le premier encore à offrir,
 /// ceux qui ont lieu (aucun rencontré, ou tous refusés) et ceux remplacés (10.25 : ils n'ont pas lieu du tout).
 /// Une marque dont la carte est partie depuis n'est pas appliquée : son remplacement est impossible (10.27, E8/2.23.13).
-pub fn pass(state: &GameState, actions: &[Action], book: &CardBook) -> Result<Pass, NotPorted> {
+pub fn pass(mut state: GameState, actions: &[Action], book: &CardBook) -> Result<Pass, NotPorted> {
     let mut marks = state.effects.replaced.clone();
     for mark in &mut marks {
-        if mark.applied.is_none() && area(state, &mark.card).is_none() {
+        if mark.applied.is_none() && area(&state, &mark.card).is_none() {
             mark.applied = Some(false);
         }
     }
@@ -479,7 +479,7 @@ pub fn pass(state: &GameState, actions: &[Action], book: &CardBook) -> Result<Pa
         let applied = own.iter().any(|mark| mark.applied == Some(true));
         let waiting = own.iter().any(|mark| mark.applied.is_none());
         let next = if !applied && !waiting {
-            met(state, action, book)?
+            met(&state, action, book)?
         } else {
             Vec::new()
         };
@@ -491,39 +491,29 @@ pub fn pass(state: &GameState, actions: &[Action], book: &CardBook) -> Result<Pa
             happen.push(action.clone());
         }
     }
-    let mut state = state.clone();
-    state.effects.replaced = marks.clone();
-    for mark in &marks {
-        for action in actions {
-            if mark.applied.is_none() && action.names(mark) {
-                return Ok(Pass {
-                    state,
-                    happen,
-                    replaced,
-                    open: Some(mark.clone()),
-                    for_action: Some(action.clone()),
-                });
-            }
-        }
-    }
+    // Le premier remplacement encore à décider d'une de ces actions.
+    let open = marks.iter().find_map(|mark| {
+        let waits = |action: &&Action| mark.applied.is_none() && action.names(mark);
+        actions.iter().find(waits).map(|action| (mark.clone(), action.clone()))
+    });
+    state.effects.replaced = marks;
+    let (open, for_action) = open.unzip();
     Ok(Pass {
         state,
         happen,
         replaced,
-        open: None,
-        for_action: None,
+        open,
+        for_action,
     })
 }
 
 /// `Replacements::cleared()` — les marques de ces actions effacées : faites ou remplacées, elles n'attendent plus —
 /// et celles que [`gone`] dit sans objet (E8/2.23.13).
-pub fn cleared(state: &GameState, actions: &[Action]) -> GameState {
-    let mut cleared = state.clone();
-    cleared
-        .effects
-        .replaced
-        .retain(|mark| !gone(state, mark) && !actions.iter().any(|action| action.names(mark)));
-    cleared
+pub fn cleared(mut state: GameState, actions: &[Action]) -> GameState {
+    let mut marks = std::mem::take(&mut state.effects.replaced);
+    marks.retain(|mark| !gone(&state, mark) && !actions.iter().any(|action| action.names(mark)));
+    state.effects.replaced = marks;
+    state
 }
 
 /// `Replacements::located()` — la pièce, son siège et son aire, dans une aire où un remplacement est actif.
@@ -569,15 +559,16 @@ fn gone(state: &GameState, mark: &ReplacedMark) -> bool {
 ///
 /// Rend l'état et ce que le pas montre.
 pub fn open(
-    state: &GameState,
+    mut state: GameState,
     mark: &ReplacedMark,
     action: &Action,
     book: &CardBook,
 ) -> Result<(GameState, ReplacementOpened), NotPorted> {
-    if order::asks(state, action) {
+    if order::asks(&state, action) {
         return Ok(order::asked(state, action));
     }
-    let (seat, zone, card) = located(state, &mark.card)?;
+    let (seat, zone, card) = located(&state, &mark.card)?;
+    let card = card.clone();
     let line = {
         let card_book = book
             .card_of(&card.card)
@@ -609,7 +600,7 @@ pub fn open(
     // lecteurs persistants y sont lus depuis la 3.25, le combat retenu sur une marque depuis la 3.26.
     let power = match characteristics(book, &card.card)?.card_type {
         crate::cards::ast::CardType::Unit | crate::cards::ast::CardType::Legend => {
-            Some(crate::effect::event::seen::current_power(state, &card.id)?)
+            Some(crate::effect::event::seen::current_power(&state, &card.id)?)
         }
         _ => None,
     };
@@ -639,26 +630,12 @@ pub fn open(
         done: Vec::new(),
     };
     let suspended = state.effects.resolving.is_some();
-    let effects = if state.effects.resolving.is_none() {
-        queue::queued_with_sequence(
-            &state.effects,
-            state.effects.pending.clone(),
-            Some(resolution),
-            sequence,
-        )
-    } else {
-        queue::replacing(
-            &queue::queued_with_sequence(
-                &state.effects,
-                state.effects.pending.clone(),
-                state.effects.resolving.clone(),
-                sequence,
-            ),
-            Some(resolution),
-        )
-    };
-    let mut state = state.clone();
-    state.effects = effects;
+    state.effects.sequence = sequence;
+    // `Effects::replacing()` (10.25) : l'effet qui se résout, s'il y en a un, attend dans `suspended`.
+    if suspended {
+        state.effects.suspended = state.effects.resolving.take();
+    }
+    state.effects.resolving = Some(resolution);
     state.request = None;
 
     Ok((
@@ -692,7 +669,7 @@ fn bound<'a>(resolution: &'a Resolution, at: &str) -> Option<&'a Binding> {
 ///
 /// Rend l'état et ce que le pas montre.
 pub fn finished(
-    state: &GameState,
+    mut state: GameState,
     resolution: &Resolution,
     line: &Line,
 ) -> Result<(GameState, MarkRevealed), NotPorted> {
@@ -725,28 +702,17 @@ pub fn finished(
         applied: None,
         fight: None,
     };
-    let mut marks = Vec::with_capacity(state.effects.replaced.len());
-    for mark in &state.effects.replaced {
-        marks.push(if mark.applied.is_none() && mark.same(&own) {
-            mark.decided(applied)
-        } else {
-            mark.clone()
-        });
+    for mark in &mut state.effects.replaced {
+        if mark.applied.is_none() && mark.same(&own) {
+            *mark = mark.decided(applied);
+        }
     }
     let decided = own.decided(applied);
-    let mut effects = state.effects.clone();
-    effects.replaced = marks;
-    effects = if effects.suspended.is_none() {
-        queue::queued(&effects, effects.pending.clone(), None)
-    } else {
-        queue::replacing(&effects, None)
-    };
-    if effects.pending.is_empty() && effects.resolving.is_none() {
-        effects = queue::resolved_by(&effects, None);
+    // `Effects::replacing(null)` : l'effet suspendu, s'il y en a un, se résout de nouveau.
+    state.effects.resolving = state.effects.suspended.take();
+    if state.effects.pending.is_empty() && state.effects.resolving.is_none() {
+        state.effects.resolver = None;
     }
-    let mut state = state.clone();
-    state.effects = effects;
-
     Ok((state, decided.to_revealed()))
 }
 
@@ -771,19 +737,19 @@ pub struct OpenedStep {
 /// encore à offrir s'ouvre (l'effet attend, suspendu, à cette instruction) ; tous décidés, les actions qui ont lieu
 /// et celles remplacées, les marques effacées. **Dans un remplacement, rien n'est remplacé** (ADR 0775) : la ligne
 /// qui se résout est elle-même un remplacement, `pass()` n'est pas lu.
-pub fn replaced_of(context: &Resolving, actions: &[Action], book: &CardBook) -> Result<Replaced, NotPorted> {
-    let line = ability::line(book, &context.effect.source.card, context.line_index, context.effect.id)?;
+pub fn replaced_of(state: GameState, frame: &Frame, actions: &[Action]) -> Result<Replaced, NotPorted> {
+    let line = ability::line(frame.book, &frame.effect.source.card, frame.line_index, frame.effect.id)?;
     if line.genre == LineGenre::Replacement || actions.is_empty() {
         return Ok(Replaced {
-            state: context.state.clone(),
+            state,
             happen: actions.to_vec(),
             replaced: Vec::new(),
             open: None,
         });
     }
-    let pass = pass(context.state, actions, book)?;
+    let pass = pass(state, actions, frame.book)?;
     if let (Some(mark), Some(for_action)) = (pass.open.clone(), pass.for_action.clone()) {
-        let (opened, revealed) = open(&pass.state, &mark, &for_action, book)?;
+        let (opened, revealed) = open(pass.state, &mark, &for_action, frame.book)?;
         let step = revealed.step();
         let seat = revealed.controller();
         return Ok(Replaced {
@@ -798,7 +764,7 @@ pub fn replaced_of(context: &Resolving, actions: &[Action], book: &CardBook) -> 
         });
     }
     Ok(Replaced {
-        state: cleared(&pass.state, actions),
+        state: cleared(pass.state, actions),
         happen: pass.happen,
         replaced: pass.replaced,
         open: None,
@@ -847,12 +813,11 @@ pub mod order {
     }
 
     /// `ReplacementOrder::asked()` — la demande faite au joueur affecté, et ce que le pas montre.
-    pub fn asked(state: &GameState, action: &Action) -> (GameState, ReplacementOpened) {
-        let marks: Vec<MarkRevealed> = ordered(state)
+    pub fn asked(mut state: GameState, action: &Action) -> (GameState, ReplacementOpened) {
+        let marks: Vec<MarkRevealed> = ordered(&state)
             .iter()
             .map(|&at| state.effects.replaced[at].to_revealed())
             .collect();
-        let mut state = state.clone();
         state.request = Some(crate::state::PendingRequest {
             seat: action.seat,
             kind: crate::state::RequestKind::OrderReplacements,
@@ -869,18 +834,19 @@ pub mod order {
 
     /// `ReplacementOrder::chosen()` — la réponse `apply_replacement` `r{index}` : cette marque gardée, les autres
     /// non décidées de la même action retirées.
-    pub fn chosen(state: &GameState, index: usize) -> Result<GameState, NotPorted> {
-        let marks = &state.effects.replaced;
-        let kept = marks
+    pub fn chosen(mut state: GameState, index: usize) -> Result<GameState, NotPorted> {
+        let kept = state
+            .effects
+            .replaced
             .get(index)
+            .cloned()
             .ok_or_else(|| NotPorted::new(format!("r{index} names no replacement met (10.28.1).")))?;
-        let mut state = state.clone();
-        state.effects.replaced = marks
-            .iter()
-            .enumerate()
-            .filter(|(at, mark)| *at == index || mark.applied.is_some() || !mark.about(kept))
-            .map(|(_, mark)| mark.clone())
-            .collect();
+        let mut at = 0;
+        state.effects.replaced.retain(|mark| {
+            let own = at == index;
+            at += 1;
+            own || mark.applied.is_some() || !mark.about(&kept)
+        });
         Ok(state)
     }
 }

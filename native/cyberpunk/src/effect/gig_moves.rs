@@ -22,27 +22,23 @@ pub fn identity(die: &GigDie) -> DieIdentity {
 
 /// `GigMoves::valued()` : l'état avec le dé d'identité `identity` de la zone de Gig du siège `seat`
 /// montrant `value`, à sa place.
-pub fn valued(state: &GameState, seat: i64, identity: &DieIdentity, value: i64) -> GameState {
-    let mut after = state.clone();
-    for die in after.seats[seat as usize].zones.gig.iter_mut() {
+pub fn valued(state: &mut GameState, seat: i64, identity: &DieIdentity, value: i64) {
+    for die in state.seats[seat as usize].zones.gig.iter_mut() {
         if identity.owner == die.owner && identity.shape == die.shape {
             die.value = value;
         }
     }
-    after
 }
 
 /// `GigMoves::moved()` : l'état avec le dé déplacé de la zone de Gig de `from` à la fin de celle de `to`,
 /// sa valeur et son propriétaire conservés.
-pub fn moved(state: &GameState, from: i64, to: i64, die: &GigDie) -> GameState {
+pub fn moved(state: &mut GameState, from: i64, to: i64, die: &GigDie) {
     let identity = identity(die);
-    let mut after = state.clone();
-    after.seats[from as usize]
+    state.seats[from as usize]
         .zones
         .gig
         .retain(|one| !(identity.owner == one.owner && identity.shape == one.shape));
-    after.seats[to as usize].zones.gig.push(die.clone());
-    after
+    state.seats[to as usize].zones.gig.push(die.clone());
 }
 
 /// `GigMoves::seen()` : ce que le pas montre d'un dé changé ou déplacé — `{die, owner, from, to, before,

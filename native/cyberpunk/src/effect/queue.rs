@@ -19,9 +19,9 @@
 use super::EffectStep;
 use crate::cards::CardBook;
 use crate::referee::NotPorted;
-use crate::referee::{ImposedStep, Revealed, StepTaken};
+use crate::referee::{Advanced, ImposedStep, Revealed, StepTaken};
 use crate::request::{PendingRequest, RequestKind};
-use crate::state::{EffectInstance, Effects, GameState, Resolution};
+use crate::state::{EffectInstance, GameState, Resolution};
 
 use super::{ability, asked, condition, paths};
 
@@ -46,87 +46,39 @@ fn of(pending: &[EffectInstance], seat: i64) -> Vec<&EffectInstance> {
     pending.iter().filter(|effect| effect.controller == seat).collect()
 }
 
-/// `Effects::queued()` : la file réécrite, le reste conservé.
-pub fn queued(effects: &Effects, pending: Vec<EffectInstance>, resolving: Option<Resolution>) -> Effects {
-    Effects {
-        pending,
-        resolving,
-        ..effects.clone()
-    }
-}
-
-/// `Effects::resolvedBy()` : le siège qui résout réécrit, le reste conservé.
-pub fn resolved_by(effects: &Effects, seat: Option<i64>) -> Effects {
-    Effects {
-        resolver: seat,
-        ..effects.clone()
-    }
-}
-
-/// `Effects::queued()` avec le rang de la séquence réécrit (`Effects::queued($pending, $resolving, $sequence)`).
-pub fn queued_with_sequence(
-    effects: &Effects,
-    pending: Vec<EffectInstance>,
-    resolving: Option<Resolution>,
-    sequence: i64,
-) -> Effects {
-    Effects {
-        sequence,
-        pending,
-        resolving,
-        ..effects.clone()
-    }
-}
-
-/// `Effects::replacing()` (E8/2.21, 10.25) : `$replacement` résout à la place de l'effet qui se résout, qui
-/// attend dans `suspended` — ou, avec `None`, l'effet suspendu se résout de nouveau.
-pub fn replacing(effects: &Effects, replacement: Option<Resolution>) -> Effects {
-    Effects {
-        resolving: replacement.clone().or_else(|| effects.suspended.clone()),
-        suspended: if replacement.is_some() {
-            effects.resolving.clone()
-        } else {
-            None
-        },
-        ..effects.clone()
-    }
-}
-
-/// `EffectQueue::next()` : le pas de la file — `None` quand rien n'est en attente. Deux effets du siège servi ou
+/// `EffectQueue::next()` : le pas de la file — l'état rendu tel quel quand rien n'est en attente. Deux effets du siège servi ou
 /// plus demandent `order_effects` ; un seul s'ouvre. Le hasard de l'arbitre est threadé jusqu'à
 /// l'ouverture (`Resolving::$chance` du PHP).
 pub fn next(
-    state: &GameState,
+    mut state: GameState,
     book: Option<&CardBook>,
     chance: Option<&crate::chance::Chance>,
-) -> Result<Option<StepTaken>, NotPorted> {
-    let pending = &state.effects.pending;
-    if pending.is_empty() {
-        return Ok(None);
+) -> Result<Advanced, NotPorted> {
+    if state.effects.pending.is_empty() {
+        return Ok(Advanced::Rest(state));
     }
-    let seat = served(state, pending);
-    let own = of(pending, seat);
+    let seat = served(&state, &state.effects.pending);
+    let own = of(&state.effects.pending, seat);
     if own.len() >= 2 {
-        let mut state = state.clone();
+        let effects = own.iter().map(|effect| effect.id).collect();
         state.request = Some(PendingRequest {
             seat,
             kind: RequestKind::OrderEffects,
         });
-        return Ok(Some(StepTaken {
+        return Ok(Advanced::Taken(StepTaken {
             step: ImposedStep::Effect(EffectStep::AskEffectOrder),
             seat: Some(seat),
             state,
-            revealed: Revealed::EffectOrder {
-                effects: own.iter().map(|effect| effect.id).collect(),
-            },
+            revealed: Revealed::EffectOrder { effects },
             draws: Vec::new(),
             skipped: Vec::new(),
         }));
     }
     let book = book
         .ok_or_else(|| NotPorted::new("l'ouverture d'un effet en attente lit le CardAst de sa source".to_owned()))?;
-    let (opened, revealed) = open(state, own[0], book, chance)?;
-    Ok(Some(StepTaken {
+    let effect = own[0].clone();
+    let (opened, revealed) = open(state, &effect, book, chance)?;
+    Ok(Advanced::Taken(StepTaken {
         step: ImposedStep::Effect(EffectStep::OpenEffect),
         seat: Some(seat),
         state: opened,
@@ -139,31 +91,20 @@ pub fn next(
 /// `EffectQueue::open()` : l'effet en attente se résout — hors de `effects.pending`, dans `effects.resolving` à sa
 /// première instruction, sa condition de tête lue maintenant. Rend l'état et ce que le pas montre.
 pub fn open(
-    state: &GameState,
+    mut state: GameState,
     effect: &EffectInstance,
     book: &CardBook,
     chance: Option<&crate::chance::Chance>,
 ) -> Result<(GameState, Revealed), NotPorted> {
-    let pending: Vec<EffectInstance> = state
-        .effects
-        .pending
-        .iter()
-        .filter(|one| one.id != effect.id)
-        .cloned()
-        .collect();
     let first = paths::first(effect);
-    let resolution = Resolution {
+    state.effects.pending.retain(|one| one.id != effect.id);
+    state.effects.resolving = Some(Resolution {
         effect: effect.clone(),
         next: first.clone(),
         done: Vec::new(),
-    };
+    });
     // 10.14.1 : son siège résout maintenant.
-    let effects = resolved_by(
-        &queued(&state.effects, pending, Some(resolution)),
-        Some(effect.controller),
-    );
-    let mut state = state.clone();
-    state.effects = effects;
+    state.effects.resolver = Some(effect.controller);
 
     // La condition de tête, lue maintenant (10.16.1.1) — portée par la fiche 3.19 : fausse, l'effet se résout
     // sans rien faire, sa prochaine place passée à la dernière instruction (`Paths::end`).
@@ -194,7 +135,7 @@ pub fn open(
         if !verdict {
             let end = paths::end(ability, &first)
                 .ok_or_else(|| NotPorted::new(format!("The place \"{first}\" names no list of the ability.")))?;
-            state = super::executor::moved(&state, effect, end, Vec::new());
+            state = super::executor::moved(state, effect, end, Vec::new());
         }
     }
 

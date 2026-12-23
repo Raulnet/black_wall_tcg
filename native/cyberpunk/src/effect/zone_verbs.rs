@@ -32,14 +32,14 @@ use crate::effect::event::seen;
 use crate::referee::{InstructionBody, InstructionMoved, NotPorted, Unserved};
 use crate::state::{CardInstance, EffectDuration, GameEnd, GameResult, GameState, LastingEffect, Readiness, ZoneKind};
 
-use super::condition::Resolving;
+use super::condition::{Frame, Resolving};
 use super::verbs::{self, Resolved};
 use super::{asked, counting, designated, targets};
 
 /// `Handlers::handler()->resolve()` pour les verbes de cette fiche. L'exécuteur a déjà résolu une ligne
 /// de remplacement (servie depuis la 3.26) et servi une instruction que la modalité confie à
 /// `RestrictionHandler` (3.24).
-pub fn resolve(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, Unserved> {
+pub fn resolve(state: GameState, frame: &Frame, node: &Node, at: &str) -> Result<Resolved, Unserved> {
     let Node::Instruction(instruction) = node else {
         return Err(NotPorted::new(format!(
             "« {} » n'est pas une instruction (garde défensive)",
@@ -48,15 +48,15 @@ pub fn resolve(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, U
         .into());
     };
     match instruction.verb {
-        Verb::Draw => draw(context, node, at).map_err(Unserved::from),
-        Verb::Discard => discard(context, node, at),
-        Verb::Trash => trash(context, node, at),
-        Verb::BottomDeck => bottom_deck(context, node, at),
-        Verb::Return => return_verb(context, node, at),
-        Verb::Move => move_verb(context, node, at),
-        Verb::Search => shown(context, node, at, vec![context.effect.controller]).map_err(Unserved::from),
-        Verb::LookAt => shown(context, node, at, vec![context.effect.controller]).map_err(Unserved::from),
-        Verb::Reveal => shown(context, node, at, vec![0, 1]).map_err(Unserved::from),
+        Verb::Draw => draw(state, frame, node, at).map_err(Unserved::from),
+        Verb::Discard => discard(state, frame, node, at),
+        Verb::Trash => trash(state, frame, node, at),
+        Verb::BottomDeck => bottom_deck(state, frame, node, at),
+        Verb::Return => return_verb(state, frame, node, at),
+        Verb::Move => move_verb(state, frame, node, at),
+        Verb::Search => shown(state, frame, node, at, vec![frame.effect.controller]).map_err(Unserved::from),
+        Verb::LookAt => shown(state, frame, node, at, vec![frame.effect.controller]).map_err(Unserved::from),
+        Verb::Reveal => shown(state, frame, node, at, vec![0, 1]).map_err(Unserved::from),
         verb => Err(NotPorted::new(format!(
             "le verbe `{verb:?}` de l'instruction (garde défensive, aucune fiche)"
         ))
@@ -96,18 +96,16 @@ impl MoveTo {
 /// un ordre tiré au hasard quand deux cartes ou plus d'un même propriétaire y vont ensemble
 /// (11.15.1.3). Each move answers `[card, from, to, seat]`.
 pub(crate) fn moves(
-    state: &GameState,
+    mut state: GameState,
     ids: &[String],
     to: MoveTo,
     chance: Option<&Chance>,
     book: &CardBook,
 ) -> Result<(GameState, Vec<InstructionMoved>), Unserved> {
-    let mut state = state.clone();
     let mut taken: Vec<CardInstance> = Vec::new();
     let mut moved: Vec<InstructionMoved> = Vec::new();
     for id in ids {
-        let (after, out, from) = take(&state, id)?;
-        state = after;
+        let (out, from) = take(&mut state, id)?;
         for card in out {
             let legend = targets::characteristics(book, &card.card)?.card_type == CardType::Legend;
             let (id, owner) = (card.id.clone(), card.owner);
@@ -130,7 +128,8 @@ pub(crate) fn moves(
         }
     }
     if to == MoveTo::Bottom {
-        return Ok((bottom(&state, taken, chance)?, moved));
+        bottom(&mut state, taken, chance)?;
+        return Ok((state, moved));
     }
     for card in taken {
         let owner = &mut state.seats[card.owner as usize];
@@ -163,13 +162,12 @@ pub(crate) fn moves(
 /// carte d'ABORD puis les Gears dans leur ordre (le `usort` du PHP, stable), et cette zone. Une seule
 /// étape pour toutes : une Legend retirée du jeu y est ajoutée avant que ses Gears ne soient posés
 /// (E11/2.2.1, ADR 0878). Le `LogicException` du PHP (« lies in no area ») est rendu « non porté ».
-fn take(state: &GameState, id: &str) -> Result<(GameState, Vec<CardInstance>, ZoneKind), NotPorted> {
+fn take(state: &mut GameState, id: &str) -> Result<(Vec<CardInstance>, ZoneKind), NotPorted> {
     for index in 0..state.seats.len() {
         let Some(zone) = seen::zone_of(state, index, id) else {
             continue;
         };
-        let mut after = state.clone();
-        let area = verbs::cards_of_mut(&mut after.seats[index], zone);
+        let area = verbs::cards_of_mut(&mut state.seats[index], zone);
         let mut left = Vec::new();
         let mut out = Vec::new();
         for card in area.drain(..) {
@@ -184,7 +182,7 @@ fn take(state: &GameState, id: &str) -> Result<(GameState, Vec<CardInstance>, Zo
         // désignée d'abord, les Gears dans leur ordre (le tri du PHP 8 est stable).
         out.sort_by_key(|card| std::cmp::Reverse(card.id == id));
         *area = left;
-        return Ok((after, out, zone));
+        return Ok((out, zone));
     }
     Err(NotPorted::new(format!("The card {id} lies in no area.")))
 }
@@ -205,8 +203,7 @@ fn loose(card: CardInstance) -> CardInstance {
 /// (11.15.1, 11.15.1.1, 11.15.1.3) — jamais un choix : aucune carte du corpus n'imprime « in any
 /// order » (11.15.2). Le `LogicException` du PHP quand aucun hasard n'est composé est rendu
 /// « non porté » défensif : l'arbitre compose toujours le sien.
-fn bottom(state: &GameState, taken: Vec<CardInstance>, chance: Option<&Chance>) -> Result<GameState, Unserved> {
-    let mut state = state.clone();
+fn bottom(state: &mut GameState, taken: Vec<CardInstance>, chance: Option<&Chance>) -> Result<(), Unserved> {
     for owner in [0i64, 1] {
         let own: Vec<CardInstance> = taken.iter().filter(|card| card.owner == owner).cloned().collect();
         let own = if own.len() > 1 {
@@ -243,7 +240,7 @@ fn bottom(state: &GameState, taken: Vec<CardInstance>, chance: Option<&Chance>) 
             seat.zones.deck.push(card);
         }
     }
-    Ok(state)
+    Ok(())
 }
 
 /// Le nom d'une zone comme le PHP l'écrit (`$zone->value`).
@@ -270,7 +267,8 @@ fn zone_name(zone: ZoneKind) -> &'static str {
 /// fait perdre aussitôt** (11.8.2.3, 1.14) : le Rival gagne par `empty_deck`, les cartes déjà piochées
 /// restent piochées. Sa liaison liste les cartes piochées, dans l'ordre — aucune, aucune liaison
 /// (10.6.1). Rien de plus n'est montré.
-fn draw(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, NotPorted> {
+fn draw(state: GameState, frame: &Frame, node: &Node, at: &str) -> Result<Resolved, NotPorted> {
+    let context = &frame.on(&state);
     let Node::Instruction(instruction) = node else {
         return Err(NotPorted::new(
             "un `draw` qui n'est pas une instruction (garde défensive)".to_owned(),
@@ -312,20 +310,19 @@ fn draw(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, NotPorte
     } else {
         times
     };
-    let mut state = context.state.clone();
+    let seats = asked::actors(&state, frame.effect, node);
+    let mut state = state;
     let mut drawn: Vec<String> = Vec::new();
-    for seat in asked::actors(context.state, context.effect, node) {
+    for seat in seats {
         // `Asked::eachActs($node) && DECLINED === bound(placeOf(at, 'modality', …))->option` :
         // un siège qui a refusé son « may » ne pioche rien.
         let declined = asked::each_acts(node)
-            && context
+            && frame
                 .bound(&asked::place_of(at, "modality", node, Some(seat)))
                 .and_then(|binding| binding.option)
                 == Some(super::answers::DECLINED);
         if !declined && state.result.is_none() {
-            let (after, cards) = drawn_cards(&state, seat, times);
-            state = after;
-            drawn.extend(cards);
+            drawn.extend(drawn_cards(&mut state, seat, times));
         }
     }
     let binding = (!drawn.is_empty()).then(|| verbs::binding(at, drawn));
@@ -341,8 +338,7 @@ fn draw(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, NotPorte
 /// `DrawHandler::drawn()` — `$seat` pioche `$times` cartes, une à la fois (11.8.2.1) ; un deck vide
 /// fait perdre aussitôt (11.8.2.3) : le Rival gagne par `empty_deck`, les cartes déjà piochées
 /// restent — exactement le tirage du tour (`Turn\StartPhaseSteps`).
-fn drawn_cards(state: &GameState, seat: i64, times: i64) -> (GameState, Vec<String>) {
-    let mut state = state.clone();
+fn drawn_cards(state: &mut GameState, seat: i64, times: i64) -> Vec<String> {
     let mut drawn = Vec::new();
     for _ in 0..times.max(0) {
         if state.seats[seat as usize].zones.deck.is_empty() {
@@ -350,22 +346,23 @@ fn drawn_cards(state: &GameState, seat: i64, times: i64) -> (GameState, Vec<Stri
                 winner: Some(1 - seat),
                 cause: GameEnd::EmptyDeck,
             });
-            return (state, drawn);
+            return drawn;
         }
         let card = state.seats[seat as usize].zones.deck.remove(0);
         drawn.push(card.id.clone());
         state.seats[seat as usize].zones.hand.push(card);
     }
-    (state, drawn)
+    drawn
 }
 
 /// `DiscardHandler::resolve()` — le verbe `discard` : les cartes que le rôle désigne, déplacées de la
 /// main de leur joueur vers le trash de leur propriétaire, face visible, au sommet (5.9.3, 5.9.4) —
 /// par `Moves`. Sa liaison liste les cartes designatees ; aucune, aucune (10.6.1). Le déplacement est
 /// montré (`moved`).
-fn discard(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, Unserved> {
+fn discard(state: GameState, frame: &Frame, node: &Node, at: &str) -> Result<Resolved, Unserved> {
+    let context = &frame.on(&state);
     let cards = designated::cards(context, node, at, "target")?;
-    let (state, moved) = moves(context.state, &cards, MoveTo::Trash, None, context.book)?;
+    let (state, moved) = moves(state, &cards, MoveTo::Trash, None, frame.book)?;
     let binding = (!cards.is_empty()).then(|| verbs::binding(at, cards));
 
     Ok(Resolved {
@@ -383,7 +380,8 @@ fn discard(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, Unser
 /// (1.14 lit un tirage) — ; « trash 1 », « trash it » (une cible) les cartes qu'une recherche a
 /// rencontrées ou les pièces d'un antécédent, vers le trash de leur propriétaire. Sa liaison liste
 /// les cartes mises au trash, dans l'ordre ; aucune, aucune (10.6.1).
-fn trash(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, Unserved> {
+fn trash(state: GameState, frame: &Frame, node: &Node, at: &str) -> Result<Resolved, Unserved> {
+    let context = &frame.on(&state);
     let Node::Instruction(instruction) = node else {
         return Err(NotPorted::new("un `trash` qui n'est pas une instruction (garde défensive)".to_owned()).into());
     };
@@ -408,7 +406,7 @@ fn trash(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, Unserve
     } else {
         designated::cards(context, node, at, "target")?
     };
-    let (state, moved) = moves(context.state, &cards, MoveTo::Trash, None, context.book)?;
+    let (state, moved) = moves(state, &cards, MoveTo::Trash, None, frame.book)?;
     let binding = (!cards.is_empty()).then(|| verbs::binding(at, cards));
 
     Ok(Resolved {
@@ -451,14 +449,15 @@ fn trash_top(context: &Resolving, instruction: &Instruction, at: &str) -> Result
 /// rest » — les cartes que la ligne a cherchées et qui gisent encore dans un deck — se lit par
 /// `Designated` (3.20). « Bottom-deck it after you play it » (le lien `after`, 11.15.3) suit
 /// [`bottom_after`]. Sa liaison liste les cartes mises sous le deck, Gears à part.
-fn bottom_deck(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, Unserved> {
+fn bottom_deck(state: GameState, frame: &Frame, node: &Node, at: &str) -> Result<Resolved, Unserved> {
+    let context = &frame.on(&state);
     let Node::Instruction(instruction) = node else {
         return Err(
             NotPorted::new("un `bottom_deck` qui n'est pas une instruction (garde défensive)".to_owned()).into(),
         );
     };
     if after_play(instruction) {
-        return bottom_after(context, instruction, at);
+        return bottom_after(state, frame, instruction, at);
     }
     // `BottomDeckHandler::unread()` : l'ordre lu — `random` seulement (aucune carte n'imprime
     // « in any order », 11.15.2). Écarté par le registre des verdicts ; la garde est défensive.
@@ -470,7 +469,7 @@ fn bottom_deck(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, U
         .into());
     }
     let cards = designated::cards(context, node, at, "target")?;
-    let (state, moved) = moves(context.state, &cards, MoveTo::Bottom, context.chance, context.book)?;
+    let (state, moved) = moves(state, &cards, MoveTo::Bottom, frame.chance, frame.book)?;
     let binding = (!cards.is_empty()).then(|| verbs::binding(at, cards));
 
     Ok(Resolved {
@@ -509,7 +508,7 @@ pub(crate) fn after_play(instruction: &Instruction) -> bool {
 /// effet à durée qui la nomme (`effects.lasting`, sa place à elle), que `Held::finished` lira — porté
 /// dans `executor::held_finished`. Un Program dont aucune ligne ne s'est résolue est déjà au trash :
 /// il y va sous le deck MAINTENANT. Pas joué, rien ne se passe (10.6.1).
-fn bottom_after(context: &Resolving, instruction: &Instruction, at: &str) -> Result<Resolved, Unserved> {
+fn bottom_after(state: GameState, frame: &Frame, instruction: &Instruction, at: &str) -> Result<Resolved, Unserved> {
     let antecedent = instruction
         .target
         .as_ref()
@@ -519,11 +518,11 @@ fn bottom_after(context: &Resolving, instruction: &Instruction, at: &str) -> Res
         })?;
     // `preg_replace('/\.target$/', '', $antecedent['at'])` : la place de l'instruction qui a joué.
     let played_at = antecedent.at.strip_suffix(".target").unwrap_or(&antecedent.at);
-    let held = crate::invariants::held_cards(context.state);
-    let mut state = context.state.clone();
+    let held = crate::invariants::held_cards(&state);
+    let mut state = state;
     let mut named: Vec<String> = Vec::new();
     let mut moved: Vec<InstructionMoved> = Vec::new();
-    for id in context
+    for id in frame
         .bound(played_at)
         .map(|binding| binding.cards.clone())
         .unwrap_or_default()
@@ -536,18 +535,18 @@ fn bottom_after(context: &Resolving, instruction: &Instruction, at: &str) -> Res
         let zone = seen::zone_of(&state, 0, &id).or_else(|| seen::zone_of(&state, 1, &id));
         if zone == Some(ZoneKind::Trash) {
             let (after, one) = moves(
-                &state,
+                state,
                 std::slice::from_ref(&id),
                 MoveTo::Bottom,
-                context.chance,
-                context.book,
+                frame.chance,
+                frame.book,
             )?;
             state = after;
             moved.extend(one);
         }
     }
     if !named.is_empty() {
-        let effect = context.effect;
+        let effect = frame.effect;
         let lasting = LastingEffect {
             source: effect.source.clone(),
             controller: effect.controller,
@@ -590,7 +589,8 @@ fn bottom_after(context: &Resolving, instruction: &Instruction, at: &str) -> Res
 /// propriétaire avec ses Gears équipés, qui n'y sont plus équipés (4.12, 4.12.1) — par `Moves`. Une
 /// source déjà partie ne rend rien (10.6.1) : le filtre du PHP lit la zone de la carte chez son
 /// CONTRÔLEUR (`controllerOf`, 1.7.2), jamais chez son propriétaire.
-fn return_verb(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, Unserved> {
+fn return_verb(state: GameState, frame: &Frame, node: &Node, at: &str) -> Result<Resolved, Unserved> {
+    let context = &frame.on(&state);
     let Node::Instruction(instruction) = node else {
         return Err(NotPorted::new("un `return` qui n'est pas une instruction (garde défensive)".to_owned()).into());
     };
@@ -614,7 +614,7 @@ fn return_verb(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, U
             seen::zone_of(context.state, controller as usize, id) == Some(ZoneKind::Field)
         })
         .collect();
-    let (state, moved) = moves(context.state, &cards, MoveTo::Hand, None, context.book)?;
+    let (state, moved) = moves(state, &cards, MoveTo::Hand, None, frame.book)?;
     let binding = (!cards.is_empty()).then(|| verbs::binding(at, cards));
 
     Ok(Resolved {
@@ -631,7 +631,7 @@ fn return_verb(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, U
 /// l'Unit (11.9.1.3), son `equippedTo` l'Unit (4.10), son orientation et sa face conservées. Un Gear
 /// qui n'est plus équipé à la source, ou une Unit qui n'est plus en jeu, ne fait rien. Sa liaison
 /// liste le Gear déplacé ; le déplacement est montré (`equipped`).
-fn move_verb(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, Unserved> {
+fn move_verb(state: GameState, frame: &Frame, node: &Node, at: &str) -> Result<Resolved, Unserved> {
     let Node::Instruction(instruction) = node else {
         return Err(NotPorted::new("un `move` qui n'est pas une instruction (garde défensive)".to_owned()).into());
     };
@@ -651,31 +651,30 @@ fn move_verb(context: &Resolving, node: &Node, at: &str) -> Result<Resolved, Uns
         ))
         .into());
     }
-    let gear = context
+    let gear = frame
         .bound(&format!("{at}.target"))
         .and_then(|binding| binding.cards.first())
         .cloned();
-    let unit = context
+    let unit = frame
         .bound(&format!("{at}.object"))
         .and_then(|binding| binding.cards.first())
         .cloned();
-    let state = context.state.clone();
     let from = gear.as_deref().and_then(|id| where_card(&state, id));
     let to = unit.as_deref().and_then(|id| where_card(&state, id));
-    let source = context.effect.source.id.clone();
-    let nothing = || {
+    let source = frame.effect.source.id.clone();
+    let nothing = |state: GameState| {
         Ok(Resolved {
-            state: state.clone(),
+            state,
             binding: None,
             body: InstructionBody::Nothing,
             skipped: Vec::new(),
         })
     };
     let (Some((from_seat, from_zone, from_card)), Some((to_seat, to_zone, _))) = (from, to) else {
-        return nothing();
+        return nothing(state);
     };
     if from_card.equipped_to.as_deref() != Some(source.as_str()) {
-        return nothing();
+        return nothing(state);
     }
     let gear = gear.expect("la cible lue plus haut");
     let unit = unit.expect("l'objet lu plus haut");
@@ -717,7 +716,8 @@ fn where_card(state: &GameState, id: &str) -> Option<(i64, ZoneKind, CardInstanc
 /// parmi (`source`, ADR 0537) ou désigne (« add it »). **Qui les voit** n'est pas stocké : le pas sert
 /// `shown`, les cartes et les sièges qui les voient — le contrôleur seul pour une recherche ou un
 /// coup d'œil, les deux sièges pour une révélation. Aucune carte, rien n'est lié ni montré (10.6.1).
-fn shown(context: &Resolving, node: &Node, at: &str, seats: Vec<i64>) -> Result<Resolved, NotPorted> {
+fn shown(state: GameState, frame: &Frame, node: &Node, at: &str, seats: Vec<i64>) -> Result<Resolved, NotPorted> {
+    let context = &frame.on(&state);
     let Node::Instruction(instruction) = node else {
         return Err(NotPorted::new(
             "un verbe qui montre qui n'est pas une instruction (garde défensive)".to_owned(),
@@ -736,7 +736,7 @@ fn shown(context: &Resolving, node: &Node, at: &str, seats: Vec<i64>) -> Result<
     let cards = designated::cards(context, node, at, "target")?;
     if cards.is_empty() {
         return Ok(Resolved {
-            state: context.state.clone(),
+            state,
             binding: None,
             body: InstructionBody::Nothing,
             skipped: Vec::new(),
@@ -744,7 +744,7 @@ fn shown(context: &Resolving, node: &Node, at: &str, seats: Vec<i64>) -> Result<
     }
 
     Ok(Resolved {
-        state: context.state.clone(),
+        state,
         binding: Some(verbs::binding(at, cards.clone())),
         body: InstructionBody::Shown { cards, seats },
         skipped: Vec::new(),

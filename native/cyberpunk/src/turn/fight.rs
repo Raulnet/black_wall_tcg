@@ -150,11 +150,11 @@ pub(crate) fn step(state: GameState) -> Result<StepTaken, Unserved> {
         .filter(|(_, _, defeats)| *defeats)
         .map(|(seat, id, _)| replacement::Action::defeat(*seat, id))
         .collect();
-    let pass = replacement::pass(&compared, &actions, book)?;
+    let pass = replacement::pass(compared, &actions, book)?;
     let (mut after, defeated, on_defeat, by_defeat) = defeated(pass.state, &pass.happen, &triggering)?;
     let mut opened: Option<ReplacementOpened> = None;
     if let (Some(mark), Some(for_action)) = (pass.open.clone(), pass.for_action.clone()) {
-        let (opened_state, revealed) = replacement::open(&after, &mark, &for_action, book)?;
+        let (opened_state, revealed) = replacement::open(after, &mark, &for_action, book)?;
         after = opened_state;
         opened = Some(revealed);
     }
@@ -296,9 +296,9 @@ fn resumed(state: GameState, waiting: &[replacement::Action]) -> Result<StepTake
     let seat = active(&state);
     // `self::fight($state)` : le combat en cours, ou celui que les marques ont retenu — lu AVANT le passage.
     let fight = fight_of(&state);
-    let pass = replacement::pass(&state, waiting, book)?;
+    let pass = replacement::pass(state, waiting, book)?;
     if let (Some(mark), Some(for_action)) = (pass.open.clone(), pass.for_action.clone()) {
-        let (opened, revealed) = replacement::open(&pass.state, &mark, &for_action, book)?;
+        let (opened, revealed) = replacement::open(pass.state, &mark, &for_action, book)?;
         let opened = match fight {
             Some(fight) => stamped(opened, fight),
             None => opened,
@@ -315,7 +315,7 @@ fn resumed(state: GameState, waiting: &[replacement::Action]) -> Result<StepTake
         });
     }
     let (after, defeated, skipped, pending) = defeated(pass.state, &pass.happen, &triggering)?;
-    let cleared = replacement::cleared(&after, waiting);
+    let cleared = replacement::cleared(after, waiting);
     let mut ended = ended(cleared, seat);
     if pending > 0 {
         ended.request = None;

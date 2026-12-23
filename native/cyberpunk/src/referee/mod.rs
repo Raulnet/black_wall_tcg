@@ -465,7 +465,7 @@ fn answer_effect(state: GameState, request: &PendingRequest, seat: i64, action_i
     };
     // Le siège est celui de la demande (le jugement l'a vérifié) et l'action est de cette demande.
     let fact = Fact::new(seat, request.kind, action.kind(), action.designates().to_vec()).expect("un fait accepté");
-    let after = crate::effect::answers::consequence(&state, &fact, served.offer.ask(), book)?;
+    let after = crate::effect::answers::consequence(state, &fact, served.offer.ask(), book)?;
     Ok(Answer::accepted(verdict, fact, kept(after)))
 }
 
