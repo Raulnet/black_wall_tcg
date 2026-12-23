@@ -211,7 +211,7 @@ make cyberpunk-game-init ARGS="--deck1='gig control' --deck2='Hanako Control' --
 php bin/console cyberpunk:game:measure --format=table              # --write rewrites the report, --check is its guard
 make cyberpunk-game-measure ARGS="--format=table"
 php bin/console cyberpunk:game:measure --seed=7 --engine=rust     # that whole game (all without --seed) on the Rust engine, labelled
-php bin/console cyberpunk:game:measure --speed=5 --engine=rust    # the speed: the engine alone, the service, seen from PHP; without --engine, PHP's
+php bin/console cyberpunk:game:measure --speed=5 --engine=rust    # the speed: the engine alone, the service, seen from PHP; without --engine, PHP's; --no-fingerprint: as a simulation asks (ADR 0894)
 make cyberpunk-game-measure-check                                 # ENGINE=rust: its 81 whole games on the `engine` service, against the same report
 make cyberpunk-engine-coverage    # its engine register, per card line and per Set (resources/engine-coverage/), -check
 # Its Rust engine (E11), compiled by its own image (native/Dockerfile), never on the host: the `engine` service of

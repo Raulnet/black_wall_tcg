@@ -82,7 +82,8 @@ elle porte sur une session, et aucune session ne passe par le Rust.
 
 **Qui appelle ces routes** : le harnais de parité, et `CyberpunkNativeGameEngine`, le fournisseur du contrat du Core
 ([ADR 0888](../../../../../docs/adr/0888-le-moteur-natif-d-un-jeu-est-un-contrat-optionnel-du-core.md)) par lequel
-`cyberpunk:game:measure --engine=rust` joue ses parties, et `--speed=N --engine=rust` les chronomètre.
+`cyberpunk:game:measure --engine=rust` joue ses parties, et `--speed=N --engine=rust` les chronomètre, sans leur
+empreinte sous `--no-fingerprint`.
 
 <a id="ecriture"></a>
 ## L'écriture à l'octet
@@ -183,6 +184,7 @@ servi), ou `{"offer": null}` quand aucune demande n'est ouverte.
 | `seed` | la graine, un entier : l'origine est `GameOrigin::of(premier, second, seed)` |
 | `behaviours` | le comportement de chaque siège, dans la liste fermée de `CpuBehaviour` (`baseline`) ; un autre est refusé avec le message de `UnknownCpuBehaviour` (`400 bad_request`) |
 | `trace` | `true` pour recevoir chaque entrée de la trace, `false` pour l'empreinte seule |
+| `fingerprint` | **optionnelle** : `false` pour une partie sans empreinte ni trace ; absente ou `true`, la réponse d'avant à l'octet ([sans empreinte](#play-sans-empreinte)) |
 
 **`200 result`** — la partie jouée comme `GameMeasure::play()` la joue, de l'origine à la fin :
 
@@ -193,6 +195,13 @@ servi), ou `{"offer": null}` quand aucune demande n'est ouverte.
 | `end` | l'état final, `{version, payload}` ; `end.payload.result` dit le vainqueur et la cause |
 | `fingerprint` | le SHA-256 hexadécimal de `json_encode(origin)` suivi, entrée par entrée, de `json_encode(entrée)` — l'empreinte de `GameMeasure`, dont `document/engine/measure.md` publie les douze premiers caractères par paire |
 | `trace` | `null` si `trace` vaut `false` ; sinon chaque entrée dans l'ordre : `{"step": StepTaken::toArray(), "state": payload}` pour un pas imposé, `{"fact": Fact::toArray(), "state": payload}` pour une réponse — les entrées que l'empreinte hache, l'état sans sa version |
+
+<a id="play-sans-empreinte"></a>
+**Sans empreinte** (E13/1.2, [ADR 0894](../../../../../docs/adr/0894-une-simulation-refuse-l-empreinte-d-une-partie-par-un-champ-de-la-requete.md)) —
+avec `"fingerprint":false`, le moteur n'écrit ni ne hache aucun état en route. Le `result` a les mêmes clefs dans le même
+ordre, `origin`, `facts` et `end` à l'octet près ceux de la même partie avec empreinte, et finit par
+`"fingerprint":null,"trace":null`. `"trace":true` avec `"fingerprint":false` est refusé, comme une valeur qui n'est pas un
+booléen (`400 bad_request`).
 
 **`422 refusal`** — une liste refusée par `GameDeckReader` : `code` `deck_refused`, `rule` la première règle de
 `DeckRefused::rules()` ou `null` quand la faute n'en a pas (une ligne illisible, un nom inconnu), `message` celui de
@@ -225,6 +234,7 @@ fichier `native/cyberpunk/tests/states/{nom}.json` tel quel ; `DÉCLARATION` est
 | `answer` | `"state":ÉTAT(steal-chosen),"declared":null,"seat":0,"action":"go_first"` | `422` (fiche 4.1 : aucune demande ouverte, le refus `nothing_asked` règle `8.1` ; au tour 0, règle `7.4`) |
 | `legal-actions` | `"state":ÉTAT(steal-chosen)` | `200 {"offer":null}` (fiche 4.1 : aucune demande ouverte) |
 | `play` | `"decks":[{"name":"gig_control","list":…},{"name":"hanako_control","list":…}],"seed":7,"behaviours":["baseline","baseline"],"trace":false` | `200` (fiche 4.2) |
+| `play` | le même, et `"fingerprint":false` | `200` (fiche E13/1.2), finissant par `"fingerprint":null,"trace":null}}` |
 | `play` | le même, la seconde liste réduite à une Legend | `422` (`deck_refused`, règle `7.3`) |
 
 Le `200` est `{"contract":"1.0","content":"1.0","result":{"fact":{"seat":0,"kind":"first_or_second","option":"go_first","designates":[],"actionId":"go_first"},"paid":[],"skipped":[],"state":{…}}}`,

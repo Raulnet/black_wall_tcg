@@ -780,7 +780,9 @@ la version de PHP et la machine. Une durée dépend de la machine : elle n'entre
 ([ce qui est compté](../../Native/Measure/NativeGameSpeed.php#ce-qui-est-compte)) : le moteur seul, la seule comparable à
 la partie entière du PHP, et le service seul, que le service annonce tous deux
 ([les durées](../../../../../native/core/CONTRACT.md#durees)), puis la partie vue de PHP, aller-retour compris.
-L'empreinte de chaque partie doit être celle de `measure.md`, sinon aucun nombre. Les nombres des deux moteurs, avec
+L'empreinte de chaque partie doit être celle de `measure.md`, sinon aucun nombre. **`--no-fingerprint`** les demande sans
+empreinte, comme une simulation : chacune est alors rejouée avec, hors du chronomètre, et doit rendre les mêmes faits et la
+même fin ([le contrôle](../../Native/Measure/NativeGameSpeed.php#sans-empreinte)). Les nombres des deux moteurs, avec
 leur machine, sont dans [le rapport de
 vitesse](../../../../../docs/tasks/cyberpunk/E8-moteur/5.3-la-mesure-de-cloture.md#vitesse-des-deux-moteurs).
 

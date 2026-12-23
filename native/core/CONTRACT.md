@@ -35,6 +35,11 @@ enveloppe, et le service l'accepte si le majeur est le même que le sien et que 
 (`contract::accepts()`) : un majeur change quand une forme existante change, un mineur ajoute. Sinon,
 `400 unsupported_contract` ou `400 unsupported_content`.
 
+**Monter un numéro change chaque réponse**, puisque chacune commence par les deux. Une clef optionnelle ajoutée à la
+requête d'une route — `fingerprint` pour `play` — n'en a donc monté aucun : sans elle, la réponse est la même à l'octet, et
+un service qui ne la connaît pas la refuse en la nommant (`400 bad_request`). Le numéro qui l'annoncerait attend une
+décision ([ADR 0894](../../docs/adr/0894-une-simulation-refuse-l-empreinte-d-une-partie-par-un-champ-de-la-requete.md#version)).
+
 <a id="routes"></a>
 ## Les routes
 
@@ -49,6 +54,11 @@ enveloppe, et le service l'accepte si le majeur est le même que le sien et que 
 `{jeu}` est le slug de la table `game` (`cyberpunk_tcg`). Les quatre routes de jeu sont une liste **fermée**
 (`GameRoute`) : un moteur n'en ajoute pas, et le core répond `404 no_route` à tout autre chemin, avant le moteur. Une
 chaîne de requête (`?…`) est ignorée.
+
+<a id="sans-empreinte"></a>
+**Une partie sans sa preuve.** Un moteur qui rend avec `play` de quoi prouver la partie — une empreinte, une trace — offre
+de la refuser par une clef optionnelle du même nom, à `false` : la réponse garde ses clefs, `null` là où rien n'a été
+calculé, les faits et la fin inchangés. C'est ce que demande une simulation.
 
 <a id="enveloppe"></a>
 ## L'enveloppe d'une requête
