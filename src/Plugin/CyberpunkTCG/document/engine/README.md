@@ -755,6 +755,11 @@ l'octet de sa graine, jets compris, et de ses faits ; une partie sans fin sous l
 paire et sa graine ([le rejeu, la borne](../../Game/Measure/GameMeasure.php#le-rejeu)). Sa section suit celle de la
 mise en place dans [`measure.md`](measure.md#partie-entiere), sous le même garde.
 
+**`--seed=N` ne mesure que la partie de cette graine** (0 à 80), sans la section de la mise en place. **`--engine=rust`
+joue ces parties sur le service Rust** et étiquette sa sortie : la partie par `play`, puis son rejeu par `advance` et
+`answer`, sans que le moteur PHP joue rien
+([le rejeu](../../Native/Measure/NativeGameMeasure.php#le-rejeu)) ; un service arrêté fait échouer la commande.
+
 <a id="la-vitesse"></a>
 **La vitesse du moteur se mesure à part**, `cyberpunk:game:measure --speed=N` : N passages sur les mêmes 81 paires et
 graines, chacun chronométrant séparément la mise en place seule, la partie entière jouée une fois sans trace ni JSON, et

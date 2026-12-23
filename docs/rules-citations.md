@@ -15,7 +15,7 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | Règles distinctes citées | 1 990 |
 | Fichiers citants | 1 827 |
 | Citations vers un numéro **inexistant** | 2 957 |
-| Candidats que la grammaire ne classe pas | 21 442 |
+| Candidats que la grammaire ne classe pas | 21 449 |
 
 ## Par racine
 
@@ -34,15 +34,15 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 45 740 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| carte | 45 754 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 18 240 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| millier | 14 570 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 10 167 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 9 262 | une date `AAAA-MM-JJ` |
+| millier | 14 577 | un séparateur de milliers (« 1 072 cartes ») |
+| pas-un-numero-du-reglement | 10 173 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 9 267 | une date `AAAA-MM-JJ` |
 | unite | 509 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 152 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 100 | un pourcentage |
-| url | 56 | une adresse |
+| url | 57 | une adresse |
 | flottant | 3 | un flottant PHP (`200.0`) — aucune règle ne porte un segment `0` |
 
 ## Les 25 règles les plus citées
@@ -5044,9 +5044,9 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 
 | Nombre | Occurrences | Un exemple |
 |---|---|---|
-| 422 | 365 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
+| 422 | 367 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
 | 155 | 337 | `docs/tasks/cyberpunk/E11-moteur-rust/3.26-les-remplacements.md` — action of the `order_replacements`… |
-| 200 | 313 | `CLAUDE.md` — # `200` for a state whose rule is ported (so far the setup, the start of a turn, the Roll In,… |
+| 200 | 314 | `CLAUDE.md` — # `200` for a state whose rule is ported (so far the setup, the start of a turn, the Roll In,… |
 | 150 | 289 | `docs/adr/0069-schema-1-48-un-token-sans-carte-de-corpus.md` — `create_token:undescribed_types:{nom}` (150,… |
 | 154 | 279 | `docs/adr/0507-quatre-reponses-sur-le-corpus-cyberpunk-spend-nom-francais-absent-rarete-sets-beta.md` — La… |
 | 108 | 264 | `docs/CLAUDE_CODE_HANDOFF.md` — **Traité cette session : les 3 mots-clés Vendetta** (108 des 239 diagnostics,… |
@@ -5063,7 +5063,7 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 115 | 182 | `docs/getdesign.md` — \| 115 \| Ordre du tour \| **Aléatoire** \| Modale de révélation \| |
 | 136 | 178 | `.agent/mesures.md` — <a id="une-seule-ecoute"></a>**`#une-seule-ecoute`** (—) →… |
 | 206 | 177 | `docs/adr/0004-les-runes-qui-reviennent-d-une-reprise.md` — `.agent/moteur.md` (lignes 206–211), au commit… |
-| 404 | 175 | `.agent/plugin.md` — \| `GameSessionScreenlessInterface` \| qu'un jeu qui sait démarrer une partie n'a pas… |
+| 404 | 176 | `.agent/plugin.md` — \| `GameSessionScreenlessInterface` \| qu'un jeu qui sait démarrer une partie n'a pas… |
 | 110 | 169 | `.agent/mesures.md` — <a id="empowered-ability-remesure"></a>**`#empowered-ability-remesure`** (2026-08-27) →… |
 | 363 | 163 | `docs/adr/0055-schema-1-40-le-deflect-accorde.md` — Onze cartes du corpus l'accordent, toutes par une passive… |
 | 118 | 153 | `docs/getdesign.md` — \| 118 \| Début \| Automatique \| Récapitulatif, un bouton \| |
@@ -5078,10 +5078,10 @@ C'est une règle du dépôt, écrite dans ce fichier même : « *le moment où l
 
 | Ligne | Règle | Contexte |
 |---|---|---|
-| 481 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
-| 483 | 475 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
-| 483 | 482 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
-| 490 | 480 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 490 | 481 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 490 | 479.2 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 492 | 479.4.b | cost. Snapshotting (479.4.b) is written since task-92 and moves no schema: what the rule remembers |
+| 482 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
+| 484 | 475 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
+| 484 | 482 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
+| 491 | 480 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 491 | 481 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 491 | 479.2 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 493 | 479.4.b | cost. Snapshotting (479.4.b) is written since task-92 and moves no schema: what the rule remembers |

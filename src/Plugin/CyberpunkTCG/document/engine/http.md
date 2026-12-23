@@ -77,7 +77,12 @@ la pioche (E11/3.3), `begin_overtime` et sa victoire instantanée (E11/3.3), vic
 la concession, qui n'est pas une réponse à une demande (1.16), est portée en fonction pure
 (`native/cyberpunk/src/referee/concession.rs`), prouvée par son vecteur déclaré
 (`native/cyberpunk/tests/concession-vector.json`, relu à l'octet par `tests/concession.rs`) et servie par aucune route ;
-le branchement par le PHP est [E11/4.3](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/4.3-le-pont-php.md).
+le pont PHP ([E11/4.3](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/4.3-le-pont-php.md#livree)) ne la branche pas :
+elle porte sur une session, et aucune session ne passe par le Rust.
+
+**Qui appelle ces routes** : le harnais de parité, et `CyberpunkNativeGameEngine`, le fournisseur du contrat du Core
+([ADR 0888](../../../../../docs/adr/0888-le-moteur-natif-d-un-jeu-est-un-contrat-optionnel-du-core.md)) par lequel
+`cyberpunk:game:measure --engine=rust` joue ses parties.
 
 <a id="ecriture"></a>
 ## L'écriture à l'octet

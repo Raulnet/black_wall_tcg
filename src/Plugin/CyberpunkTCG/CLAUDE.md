@@ -159,7 +159,7 @@ de la mise en place à la victoire.
   [3.28](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.28-activer-un-effet.md#livree). La fin de partie est portée par la
   [3.16](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.16-la-fin-de-partie.md#livree) : `OvertimeWin` en module
   partagé (`native/cyberpunk/src/turn/overtime.rs`) et la concession (`native/cyberpunk/src/referee/concession.rs`),
-  prouvée par son vecteur déclaré et servie par aucune route (branchement par le PHP : 4.3). Le comportement CPU
+  prouvée par son vecteur déclaré et servie par aucune route. Le comportement CPU
   `baseline` est porté par la [3.17](../../../docs/tasks/cyberpunk/E11-moteur-rust/3.17-baseline-en-rust.md#livree) :
   les douze politiques de `Game/Policy/` en `native/cyberpunk/src/policy/`, prouvées par leur vecteur déclaré
   (33 offres, servis et refus) et servies par aucune route (branchement : 4.1/4.2). Le socle des effets est porté
@@ -306,6 +306,9 @@ de la mise en place à la victoire.
 - **Une partie entière se joue en Rust sans aller-retour avec le PHP** : `POST /cyberpunk_tcg/play` lit deux listes, les
   tient à 7.3 et joue jusqu'au résultat, l'empreinte étant celle du PHP —
   [la fiche](../../../docs/tasks/cyberpunk/E11-moteur-rust/4.2-la-partie-entiere-jouee-en-rust.md#livree).
+- **Le PHP joue une partie sur le Rust par le contrat du Core** (`NativeGameEngineInterface`, fourni par
+  `Native/CyberpunkNativeGameEngine`) : `cyberpunk:game:measure --engine=rust`, `--seed=N` pour une seule ; aucune session
+  n'y passe — [la fiche](../../../docs/tasks/cyberpunk/E11-moteur-rust/4.3-le-pont-php.md#livree).
 - **Le moteur lit un deck sans base** : le port du corpus imprimé servi par `Cards/cards.json`, une liste lue en trois
   Legends et un main deck tenus à 7.3, et l'état d'origine d'une partie — [le deck d'une
   partie](document/engine/README.md#le-deck).
