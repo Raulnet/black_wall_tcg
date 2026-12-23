@@ -23,6 +23,8 @@ final readonly class ParityGame
      *                                                                 fixture game (its declaration has no more)
      * @param array{decks: list<array{name: string, list: string}>, seed: int}|null $play the body of `play`
      * @param array<int, string>                                    $points rank => the state recorded there, JSON
+     * @param list<array{name: string, list: string}>|null           $decks  its two lists, what `origin` reads; `null`
+     *                                                                 for a game posed from a state
      */
     public function __construct(
         public string $name,
@@ -34,6 +36,7 @@ final readonly class ParityGame
         public ?array $play = null,
         public ?string $fingerprint = null,
         public array $points = [],
+        public ?array $decks = null,
     ) {
     }
 }

@@ -29,6 +29,7 @@ use App\Plugin\CyberpunkTCG\Game\Turn\TurnStep;
  * | `request` | `RequestKind` | a request open, its offer asked | `legal-actions` |
  * | `action` | `ActionKind` | an answer accepted | `answer` |
  * | `game` | `play` | a measured game played whole | `play` |
+ * | `game` | `origin` | the origin of a game made of two lists (cyberpunk E12/2.1) | `origin` |
  * | `rest` | `advance` | an `advance` on a state at rest (fiche 4.1) | `advance` |
  *
  * **The PHP side attributes an occurrence**: it knows which step it has just taken and which answer it has just given,
@@ -45,7 +46,7 @@ final class ParityRegister
 {
     public const string PATH = 'resources/engine-parity/cyberpunk_tcg.json';
 
-    public const array ROUTES = ['advance', 'legal-actions', 'answer', 'play'];
+    public const array ROUTES = ['advance', 'legal-actions', 'answer', 'play', 'origin'];
 
     /** @var array<string, array<string, array{occurrences: int, compared: int, notMigrated: int, gaps: int}>> */
     private array $lines = [];
@@ -68,7 +69,7 @@ final class ParityRegister
             'verb' => Handlers::standard()->capabilities()['verb'] ?? [],
             'request' => array_column(RequestKind::cases(), 'value'),
             'action' => array_column(ActionKind::cases(), 'value'),
-            'game' => ['play'],
+            'game' => ['play', 'origin'],
             // Fiche 4.1 : un `advance` sur un état au repos, que le harnais compare depuis cette fiche.
             'rest' => ['advance'],
         ];

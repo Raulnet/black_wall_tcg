@@ -70,6 +70,10 @@ final readonly class ParityGames
             foreach ($slugs as $j => $second) {
                 $seed = \count($slugs) * $i + $j;
                 $origin = GameOrigin::of($decks[$first], $decks[$second], $seed);
+                $lists = [
+                    ['name' => $first, 'list' => $this->lists[$first]],
+                    ['name' => $second, 'list' => $this->lists[$second]],
+                ];
                 yield new ParityGame(
                     sprintf('%02d-%s-%s', \count($slugs) * $i + $j, $first, $second),
                     'measured',
@@ -77,11 +81,9 @@ final readonly class ParityGames
                     Referee::for($origin, null, $this->cards, $this->cards->abilities()),
                     null,
                     $answerer,
-                    ['decks' => [
-                        ['name' => $first, 'list' => $this->lists[$first]],
-                        ['name' => $second, 'list' => $this->lists[$second]],
-                    ], 'seed' => $seed],
+                    ['decks' => $lists, 'seed' => $seed],
                     $published[$first . '|' . $second . '|' . $seed] ?? '',
+                    decks: $lists,
                 );
             }
         }
@@ -143,7 +145,11 @@ final readonly class ParityGames
         array $points,
     ): ParityGame {
         $reader = new GameDeckReader($this->cards->corpus());
-        [$first, $second] = array_map(fn (string $title): GameDeck => $reader->read($this->titled($title)), $titles);
+        $lists = array_map(
+            fn (string $title): array => ['name' => $title, 'list' => $this->titled($title)],
+            $titles,
+        );
+        [$first, $second] = array_map(static fn (array $deck): GameDeck => $reader->read($deck['list']), $lists);
         $declaration = Declaration::fromArray($declarationData);
         $declared = DeclaredGame::of(
             GameOrigin::of($first, $second, null),
@@ -162,6 +168,7 @@ final readonly class ParityGames
             static fn (GameState $state, Offer $offer, FactLog $log): ?string
                 => $answers->next($log, $offer->request->seat),
             points: $points,
+            decks: $lists,
         );
     }
 

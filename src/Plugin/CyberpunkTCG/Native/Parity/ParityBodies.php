@@ -40,6 +40,19 @@ final class ParityBodies
             . ',"seat":' . $seat . ',"action":' . self::json($action) . '}';
     }
 
+    /** @param list<array{name: string, list: string}> $decks */
+    public static function origin(array $decks, ?int $seed, string $declared): string
+    {
+        return NativeEngineClient::envelope() . ',"decks":' . self::json($decks) . ',"seed":' . self::json($seed)
+            . ',"declared":' . $declared . '}';
+    }
+
+    /** `{"state"}`, the origin given encoded. */
+    public static function originated(string $origin): string
+    {
+        return '{"state":' . self::state($origin) . '}';
+    }
+
     /** @param array{decks: list<array{name: string, list: string}>, seed: int} $play */
     public static function play(array $play): string
     {

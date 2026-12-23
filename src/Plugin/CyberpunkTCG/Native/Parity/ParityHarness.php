@@ -15,6 +15,8 @@ use App\Plugin\CyberpunkTCG\Game\Turn\TurnStep;
  * The harness of parity — cyberpunk E11/1.6, ADR 0725 (« action par action pour le suivi et les tests »): it replays a
  * game on the PHP engine, which is the reference, and at each move sends the Rust service the same state:
  *
+ * - the **origin** of a game — `origin` with its two lists and its seed, or its declaration, PHP's `GameOrigin`
+ *   expected; a game posed from a state has none (cyberpunk E12/2.1);
  * - each **imposed step** PHP takes — `advance` on the state before it, PHP's `StepTaken` and the state after expected;
  * - each **request open** — `legal-actions` on the state at rest, PHP's `Offer` expected;
  * - each **answer** — `answer` with the seat and the action the game answers (`baseline`, or the declaration of a
@@ -38,6 +40,7 @@ final readonly class ParityHarness
         $this->judge->begin($game->name);
         $declared = null === $game->declaration ? 'null' : ParityBodies::json($game->declaration->toArray());
         $replay = new ParityReplay($game->origin);
+        $this->origin($game, $replay, $declared);
         $reached = self::point($game, $replay);
         while (null === $replay->state->result) {
             if ($replay->state->turn > GameMeasure::MAX_TURNS) {
@@ -72,6 +75,20 @@ final readonly class ParityHarness
             $this->whole($game, $game->play, $replay);
         }
         $this->register->game($game->kind);
+    }
+
+    private function origin(ParityGame $game, ParityReplay $replay, string $declared): void
+    {
+        if (null === $game->decks) {
+            return;
+        }
+        $this->judge->judge(
+            'origin',
+            ParityBodies::origin($game->decks, $game->origin->seed, $declared),
+            ParityBodies::originated($replay->origin),
+            [['game', 'origin']],
+            $replay->rank,
+        );
     }
 
     private function step(StepTaken $step, ParityReplay $replay, string $declared): void

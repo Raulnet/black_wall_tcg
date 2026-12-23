@@ -31,10 +31,16 @@
             "compared": 81,
             "notMigrated": 0,
             "gaps": 0
+        },
+        "origin": {
+            "occurrences": 94,
+            "compared": 94,
+            "notMigrated": 0,
+            "gaps": 0
         }
     },
     "states": {
-        "migrated": 105,
+        "migrated": 106,
         "partial": 0,
         "not_migrated": 1
     },
@@ -889,6 +895,14 @@
                 "state": "migrated",
                 "occurrences": 81,
                 "compared": 81,
+                "notMigrated": 0,
+                "gaps": 0
+            },
+            {
+                "line": "origin",
+                "state": "migrated",
+                "occurrences": 94,
+                "compared": 94,
                 "notMigrated": 0,
                 "gaps": 0
             }

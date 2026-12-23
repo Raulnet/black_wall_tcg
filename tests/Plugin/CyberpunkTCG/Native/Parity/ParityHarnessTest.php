@@ -36,7 +36,7 @@ final class ParityHarnessTest extends TestCase
 
         $document = $register->toArray();
         self::assertSame([], $register->gaps());
-        self::assertSame(['migrated' => 0, 'partial' => 0, 'not_migrated' => 106], $document['states']);
+        self::assertSame(['migrated' => 0, 'partial' => 0, 'not_migrated' => 107], $document['states']);
         self::assertSame(
             ['occurrences' => 12, 'compared' => 0, 'notMigrated' => 12, 'gaps' => 0],
             $document['requests']['advance'],
@@ -65,6 +65,36 @@ final class ParityHarnessTest extends TestCase
         $redraw = $document['lines']['setup_step'][2];
         self::assertSame(['mulligan_redraw', 'not_migrated'], [$redraw['line'], $redraw['state']], 'never reached');
         self::assertSame('not_migrated', $document['lines']['request'][0]['state']);
+    }
+
+    /** `origin` (cyberpunk E12/2.1): once per game made of two lists, with its declaration and no seed for a fixture. */
+    public function test_the_origin_of_a_game_is_asked_once_with_its_lists_and_its_declaration(): void
+    {
+        $game = $this->game();
+        $origin = json_encode($game->origin->toArray(), \JSON_THROW_ON_ERROR);
+        $asked = [];
+        $register = $this->replay(static function (string $route, array $body) use ($origin, &$asked): MockResponse {
+            if ('origin' !== $route) {
+                return self::notMigrated($route);
+            }
+            $asked[] = $body;
+
+            return new MockResponse(sprintf(
+                '%s{"state":{"version":"%s","payload":%s}}}',
+                self::PREFIX,
+                GameStateVersion::CURRENT,
+                $origin,
+            ));
+        }, $game);
+
+        self::assertSame([], $register->gaps());
+        self::assertCount(1, $asked);
+        self::assertSame(['contract', 'content', 'decks', 'seed', 'declared'], array_keys($asked[0]));
+        self::assertNull($asked[0]['seed']);
+        self::assertSame([[14, 9]], $asked[0]['declared']['rolls']);
+        self::assertStringStartsWith('# ' . $asked[0]['decks'][0]['name'], $asked[0]['decks'][0]['list']);
+        $lines = array_column($register->toArray()['lines']['game'], 'state', 'line');
+        self::assertSame(['play' => 'not_migrated', 'origin' => 'migrated'], $lines);
     }
 
     public function test_one_value_changed_is_a_gap_with_its_json_path_and_both_values(): void
