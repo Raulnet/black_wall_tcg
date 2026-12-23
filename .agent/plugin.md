@@ -54,6 +54,9 @@ pour que le `DeckAnalyzer` puisse tracer la courbe de mana sans connaître le fo
 5. Créer les scripts Lua dans `resources/lua/cards/new_game/`
 6. Créer les migrations Doctrine pour la nouvelle table de cartes
 
+Le moteur d'un jeu se porte ensuite en Rust sous `native/`, dans l'ordre et avec les gardes de
+[`native/MIGRATION.md`](../native/MIGRATION.md), à lire avant d'ouvrir son crate.
+
 Ne pas modifier `Core/` pour ajouter un jeu — si une modification de `Core/` semble nécessaire,
 discuter de l'évolution de l'interface plutôt que de contourner le système.
 

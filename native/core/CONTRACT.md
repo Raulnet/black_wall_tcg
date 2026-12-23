@@ -53,8 +53,8 @@ enveloppe, et le service l'accepte si le majeur est le même que le sien et que 
 
 **Monter un numéro change chaque réponse**, puisque chacune commence par les deux. Une clef optionnelle ajoutée à la
 requête d'une route — `fingerprint` pour `play` — n'en a donc monté aucun : sans elle, la réponse est la même à l'octet, et
-un service qui ne la connaît pas la refuse en la nommant (`400 bad_request`). Le numéro qui l'annoncerait attend une
-décision ([ADR 0894](../../docs/adr/0894-une-simulation-refuse-l-empreinte-d-une-partie-par-un-champ-de-la-requete.md#version)).
+un service qui ne la connaît pas la refuse en la nommant (`400 bad_request`). Le contrat l'annoncera en
+passant en `1.1`, après le retrait du moteur PHP ([ADR 0894](../../docs/adr/0894-une-simulation-refuse-l-empreinte-d-une-partie-par-un-champ-de-la-requete.md#version)).
 
 <a id="routes"></a>
 ## Les routes
@@ -201,8 +201,9 @@ chaque jeu dit comment. `Content-Type: application/json`.
 <a id="un-second-jeu"></a>
 ## Un second jeu
 
-Un crate qui implémente `GameEngine` (`slug()`, `content()`, `handle()`), une ligne d'enregistrement dans
-`native/service/src/lib.rs`, et un document de contenu sous son plugin. La forme ne change pas.
+Un crate qui implémente `GameEngine` (`slug()`, `content()`, `handle()`), son enregistrement
+([quatre endroits](../MIGRATION.md#enregistrer)), et un document de contenu sous son plugin. La forme ne change pas.
+L'ordre dans lequel porter le reste, et la preuve de chaque marche : [`native/MIGRATION.md`](../MIGRATION.md).
 
 Une simulation peut aussitôt le jouer [sur plusieurs fils](#fils), sans rien écrire pour cela ; tout le reste le joue sur un. Ce qu'il doit : que `handle()` ne lise que sa
 requête et des données qui ne changent plus. Le trait exige `Send + Sync`, donc un état partagé et modifiable sans verrou ne se
