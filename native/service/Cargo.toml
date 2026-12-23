@@ -13,3 +13,22 @@ path = "src/main.rs"
 [dependencies]
 engine-core.workspace = true
 engine-cyberpunk.workspace = true
+# L'allocateur des deux exécutables (ADR 0893) : seul `src/lib.rs` le nomme, jamais le core ni le crate d'un jeu.
+mimalloc = { version = "0.1.52", default-features = false }
+
+# Le profil d'une partie (cyberpunk E13/0.1) : l'échantillonneur n'est compilé qu'avec `--features profile`, que ni le
+# service, ni `cargo test`, ni l'image `engine` n'activent.
+[dependencies.pprof]
+version = "0.15.0"
+default-features = false
+optional = true
+
+[features]
+profile = ["dep:pprof"]
+# Le profil qui compte les allocations : `src/lib.rs` laisse alors sa place à l'allocateur de l'exemple, qui compte sur
+# celui du système — un exécutable n'a qu'un allocateur. Les temps qu'il rend ne sont pas ceux du service.
+profile-alloc = ["profile"]
+
+[[example]]
+name = "profile_games"
+required-features = ["profile"]

@@ -12,8 +12,10 @@
 //! banc lui-même ; `time` et `alloc` rejouent la boucle de `whole_game` pour en compter chaque appel. Les parties et
 //! leur attendu sont ceux du banc ([`reference::games`]). Les résultats de la première mesure :
 //! `docs/tasks/cyberpunk/E13-vitesse-du-moteur-rust/0.1-le-profil-d-une-partie-jouee-en-rust.md`.
+//!
+//! **L'allocateur mesuré** est dit en première ligne : `time` et `sample` ont celui du service, dont ce crate est la
+//! place ; `alloc` pose le sien pour compter, d'où sa feature à lui (`profile-alloc`).
 
-use std::alloc::{GlobalAlloc, Layout, System};
 use std::collections::BTreeMap;
 use std::hint::black_box;
 use std::path::Path;
@@ -26,42 +28,54 @@ use engine_cyberpunk::chance::Chance;
 use engine_cyberpunk::policy::SeatProfile;
 use engine_cyberpunk::referee::{Advanced, Referee};
 use engine_cyberpunk::reference::{self, BEHAVIOURS};
-use engine_cyberpunk::state::{GameState, SeatState};
+use engine_cyberpunk::state::GameState;
 
-/// L'allocateur du système, qui compte quand on le lui demande : allocations, octets, copies de l'état.
-struct Counting;
+/// Le compteur de `alloc`, compilé avec `--features profile-alloc` seulement : l'allocateur du système, qui compte quand
+/// on le lui demande les allocations, les octets et les copies de l'état.
+#[cfg(feature = "profile-alloc")]
+mod counting {
+    use std::alloc::{GlobalAlloc, Layout, System};
+    use std::sync::atomic::Ordering::Relaxed;
 
+    use engine_cyberpunk::state::SeatState;
+
+    use super::{COUNTING, COUNTS};
+
+    struct Counting;
+
+    fn count(size: usize) {
+        if COUNTING.load(Relaxed) {
+            COUNTS[0].fetch_add(1, Relaxed);
+            COUNTS[1].fetch_add(size as u64, Relaxed);
+            // Une copie de `GameState` alloue une fois ses deux sièges d'un bloc, et rien d'autre n'a cette taille.
+            COUNTS[2].fetch_add(u64::from(size == 2 * size_of::<SeatState>()), Relaxed);
+        }
+    }
+
+    // SAFETY : chaque appel est transmis tel quel à l'allocateur du système.
+    unsafe impl GlobalAlloc for Counting {
+        unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
+            count(layout.size());
+            unsafe { System.alloc(layout) }
+        }
+
+        unsafe fn dealloc(&self, block: *mut u8, layout: Layout) {
+            unsafe { System.dealloc(block, layout) }
+        }
+
+        unsafe fn realloc(&self, block: *mut u8, layout: Layout, size: usize) -> *mut u8 {
+            count(size);
+            unsafe { System.realloc(block, layout, size) }
+        }
+    }
+
+    #[global_allocator]
+    static ALLOCATOR: Counting = Counting;
+}
+
+/// Ce que `alloc` compte ; toujours nul sans son compteur.
 static COUNTING: AtomicBool = AtomicBool::new(false);
 static COUNTS: [AtomicU64; 3] = [AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0)];
-
-fn count(size: usize) {
-    if COUNTING.load(Relaxed) {
-        COUNTS[0].fetch_add(1, Relaxed);
-        COUNTS[1].fetch_add(size as u64, Relaxed);
-        // Une copie de `GameState` alloue une fois ses deux sièges d'un bloc, et rien d'autre n'a cette taille.
-        COUNTS[2].fetch_add(u64::from(size == 2 * size_of::<SeatState>()), Relaxed);
-    }
-}
-
-// SAFETY : chaque appel est transmis tel quel à l'allocateur du système.
-unsafe impl GlobalAlloc for Counting {
-    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
-        count(layout.size());
-        unsafe { System.alloc(layout) }
-    }
-
-    unsafe fn dealloc(&self, block: *mut u8, layout: Layout) {
-        unsafe { System.dealloc(block, layout) }
-    }
-
-    unsafe fn realloc(&self, block: *mut u8, layout: Layout, size: usize) -> *mut u8 {
-        count(size);
-        unsafe { System.realloc(block, layout, size) }
-    }
-}
-
-#[global_allocator]
-static ALLOCATOR: Counting = Counting;
 
 fn counts() -> [u64; 3] {
     [0, 1, 2].map(|index| COUNTS[index].load(Relaxed))
@@ -191,6 +205,11 @@ fn classify(stack: &[String]) -> (&'static str, &'static str) {
     (family, post)
 }
 
+/// Une fonction de l'allocateur, celui du système (`malloc`) ou mimalloc (`mi_malloc`, `_mi_page_malloc`).
+fn allocates(name: &str) -> bool {
+    matches!(name, "malloc" | "free" | "realloc" | "calloc") || name.starts_with("mi_") || name.starts_with("_mi_")
+}
+
 /// Les parts des piles échantillonnées, et ce que l'allocateur y prend ; `folded` les garde au format « flamegraph ».
 fn shares(report: &pprof::Report, folded: Option<&String>) {
     let (mut families, mut posts) = (BTreeMap::new(), BTreeMap::new());
@@ -203,18 +222,11 @@ fn shares(report: &pprof::Report, folded: Option<&String>) {
         *posts.entry(post).or_insert(0) += samples;
         total += samples;
         let leaf = stack.last().map_or("", String::as_str);
-        allocator += if matches!(leaf, "malloc" | "free" | "realloc" | "calloc") {
-            samples
-        } else {
-            0
-        };
+        allocator += if allocates(leaf) { samples } else { 0 };
         lines += &format!("{} {samples}\n", stack.join(";"));
     }
     let share = |samples: isize| 100.0 * samples as f64 / total as f64;
-    println!(
-        "{total} échantillons, dont malloc, realloc et free : {:.1} %",
-        share(allocator)
-    );
+    println!("{total} échantillons, dont l'allocateur : {:.1} %", share(allocator));
     for table in [families, posts] {
         println!();
         table
@@ -266,8 +278,14 @@ fn main() {
         panic!("{USAGE}");
     };
     let (plugins, passes) = (Path::new(plugins), passes.parse().expect(USAGE));
+    // Lire ce nom LIE la bibliothèque du service, et donc son allocateur : voir `engine_service::ALLOCATOR`.
+    match engine_service::ALLOCATOR {
+        Some(name) => println!("allocateur : {name}, celui du service\n"),
+        None => println!("allocateur : celui du système, qui compte ; ces temps ne sont pas ceux du service\n"),
+    }
     match mode.as_str() {
         "time" => calls(plugins, passes, false),
+        "alloc" if !cfg!(feature = "profile-alloc") => panic!("`alloc` compte sous `--features profile-alloc`"),
         "alloc" => calls(plugins, passes, true),
         "sample" => sample(plugins, passes, folded.first()),
         _ => panic!("{USAGE}"),

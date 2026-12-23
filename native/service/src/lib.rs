@@ -3,9 +3,25 @@
 //!
 //! C'est la seule place du workspace qui nomme un jeu — l'équivalent de `config/services.yaml`. Un second jeu
 //! s'ajoute ici par une ligne `registry.register(…)`, sans toucher au core : il est alors servi et mesurable.
+//!
+//! C'est aussi la seule qui nomme leur allocateur (ADR 0893) : un moteur ne le choisit pas, l'exécutable le choisit.
 
 use engine_core::{DuplicateSlug, Registry};
 use engine_cyberpunk::CyberpunkEngine;
+
+/// L'allocateur de tout exécutable qui lie cette bibliothèque : `engine`, `bench`, et le profil d'une partie sauf quand il
+/// compte les allocations (`profile-alloc`), où il pose le sien.
+#[cfg(not(feature = "profile-alloc"))]
+#[global_allocator]
+static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
+/// Son nom, `None` quand cette bibliothèque laisse sa place. Un exécutable qui le lit lie cette bibliothèque, donc reçoit
+/// l'allocateur : une dépendance déclarée et jamais nommée dans le code n'est pas liée, et garde celui du système.
+pub const ALLOCATOR: Option<&str> = if cfg!(feature = "profile-alloc") {
+    None
+} else {
+    Some("mimalloc")
+};
 
 /// Le registre de tous les moteurs.
 pub fn registry() -> Result<Registry, DuplicateSlug> {

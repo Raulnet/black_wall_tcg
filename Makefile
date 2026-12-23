@@ -213,13 +213,16 @@ cyberpunk-rust-lint: ## Fail on unformatted Rust code or any clippy warning, in 
 	$(RUST_RUN) cargo clippy --workspace --all-targets --locked -- -D warnings
 
 ## cyberpunk-rust-profile: Où va le temps du moteur Rust seul sur les 81 parties de référence (cyberpunk E13/0.1)
-# L'exemple `profile_games`, compilé en release avec ses symboles, les plugins montés en lecture ; il n'écrit rien.
+# L'exemple `profile_games` du crate `service`, compilé en release avec ses symboles, les plugins montés en lecture ; il
+# n'écrit rien. Sa première ligne dit l'allocateur mesuré : celui du service, sauf MODE=alloc, qui pose le sien pour
+# compter (sa feature, d'où une compilation à lui ; ADR 0893).
 # MODE=sample (la part de chaque famille), time (chaque appel de l'arbitre) ou alloc (allocations, copies de l'état).
 # Il dit OÙ va le temps ; combien prend une partie est ce que rend `engine-bench`.
 cyberpunk-rust-profile: ## Profile the Rust engine on the 81 reference games (MODE=sample|time|alloc, PASSES=20)
 	HOST_UID=$(shell id -u) HOST_GID=$(shell id -g) docker compose run --rm -T -e CARGO_PROFILE_RELEASE_DEBUG=1 \
 		-v $(CURDIR)/src/Plugin:/plugins:ro cargo \
-		cargo run --release --quiet --locked -p engine-cyberpunk --features profile --example profile_games -- \
+		cargo run --release --quiet --locked -p engine-service \
+		--features $(if $(filter alloc,$(MODE)),profile-alloc,profile) --example profile_games -- \
 		/plugins $(or $(MODE),sample) $(or $(PASSES),20)
 
 ## engine-bench: Le banc de vitesse du core : les parties de référence d'un moteur Rust, sans HTTP (cyberpunk E13/1.1)

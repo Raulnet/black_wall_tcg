@@ -11,17 +11,3 @@ serde_json.workspace = true
 sha2.workspace = true
 unicode-general-category.workspace = true
 serde.workspace = true
-
-# Le profil d'une partie (cyberpunk E13/0.1) : l'échantillonneur n'est compilé qu'avec `--features profile`, que ni le
-# service, ni `cargo test`, ni l'image `engine` n'activent.
-[dependencies.pprof]
-version = "0.15.0"
-default-features = false
-optional = true
-
-[features]
-profile = ["dep:pprof"]
-
-[[example]]
-name = "profile_games"
-required-features = ["profile"]
