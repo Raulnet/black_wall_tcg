@@ -1,5 +1,7 @@
 //! Le contrat qu'un moteur de jeu implémente (fiche 1.1), et la forme de ce qu'il rend (fiche 1.5).
 
+use std::time::Duration;
+
 use serde_json::{Map, Value};
 
 use crate::contract::GameRoute;
@@ -47,15 +49,19 @@ pub struct Refusal {
     pub message: String,
 }
 
-/// Ce qu'un moteur rend d'une requête : un `enum` à cinq cas, que le core traduit chacun en un statut et une forme.
+/// Ce qu'un moteur rend d'une requête : un `enum` à six cas, que le core traduit chacun en un statut et une forme.
 ///
 /// Rust oblige l'appelant à traiter chaque cas (`match`) : un refus ne peut pas passer pour une réponse, ni une route
-/// pas encore migrée pour une erreur. Les deux derniers cas sont des ERREURS (`{"error": …}`, statut 400), les trois
+/// pas encore migrée pour une erreur. Les deux derniers cas sont des ERREURS (`{"error": …}`, statut 400), les quatre
 /// premiers non.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Outcome {
     /// `200 {"result": …}` — le moteur a répondu ; une action acceptée en fait partie.
     Answered(RawJson),
+    /// `200 {"result": …}`, le même corps qu'[`Outcome::Answered`] — et ce que le moteur a chronométré de son propre
+    /// travail (cyberpunk E11/4.4). La durée part dans l'en-tête `Server-Timing`, jamais dans le corps : deux requêtes
+    /// identiques gardent deux corps identiques. Ce qu'elle compte appartient au document du jeu.
+    Measured { result: RawJson, engine: Duration },
     /// `422 {"refusal": {"code", "rule", "message"}}` — une règle du jeu refuse.
     Refused(Refusal),
     /// `501 {"not_migrated": {"route", "message"}}` — la requête est lisible, la route connue, mais ce moteur ne sait

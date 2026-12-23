@@ -83,6 +83,28 @@ final class CyberpunkNativeGameEngineTest extends KernelTestCase
         yield '500' => [500, 'error', NativeGameOutcome::Failed];
     }
 
+    /** @param array<string, int> $timings */
+    #[DataProvider('timings')]
+    public function test_the_durations_announced_are_carried_beside_the_answer(?string $header, array $timings): void
+    {
+        $answer = self::engine(new MockResponse(
+            '{"contract":"1.0","content":"1.0","result":{"seed":7}}',
+            ['response_headers' => null === $header ? [] : ['Server-Timing' => $header]],
+        ))->ask(NativeGameRoute::Play, []);
+
+        self::assertSame($timings, $answer->timings);
+        self::assertSame(['seed' => 7], $answer->payload);
+    }
+
+    /** @return iterable<string, array{string|null, array<string, int>}> */
+    public static function timings(): iterable
+    {
+        yield 'none' => [null, []];
+        yield 'the service' => ['service;dur=15.000021', ['service' => 15_000_021]];
+        yield 'both' => ['engine;dur=4.213, service;dur=15', ['engine' => 4_213_000, 'service' => 15_000_000]];
+        yield 'one unreadable' => ['engine;dur=vite, service;dur=15', ['service' => 15_000_000]];
+    }
+
     public function test_a_service_that_does_not_answer_is_unavailable_and_says_how_to_start_it(): void
     {
         $engine = self::engine(static fn (): never => throw new TransportException('Connection refused'));

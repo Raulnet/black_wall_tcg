@@ -15,6 +15,7 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\GameStateVersion;
 use App\Plugin\CyberpunkTCG\Native\CyberpunkNativeGameEngine;
 use App\Plugin\CyberpunkTCG\Native\Measure\NativeGameMeasure;
+use App\Plugin\CyberpunkTCG\Native\Measure\NativeGamePlayer;
 use App\Plugin\CyberpunkTCG\Native\NativeEngineClient;
 use App\Plugin\CyberpunkTCG\Native\Parity\ParityBodies;
 use App\Plugin\CyberpunkTCG\Native\Parity\ParityReplay;
@@ -51,9 +52,15 @@ final readonly class ServicePlayedInPhp
     /** The measure over a simulated HTTP client. */
     public static function over(\Closure|MockResponse $service): NativeGameMeasure
     {
+        return new NativeGameMeasure(self::player($service));
+    }
+
+    /** The bridge over a simulated HTTP client. */
+    public static function player(\Closure|MockResponse $service): NativeGamePlayer
+    {
         $client = new NativeEngineClient(new MockHttpClient($service));
 
-        return new NativeGameMeasure(new NativeGameEngineService([new CyberpunkNativeGameEngine($client)]));
+        return new NativeGamePlayer(new NativeGameEngineService([new CyberpunkNativeGameEngine($client)]));
     }
 
     /** @param array<string, mixed> $options */

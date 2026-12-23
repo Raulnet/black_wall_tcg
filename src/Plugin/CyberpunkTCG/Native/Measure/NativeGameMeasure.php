@@ -4,14 +4,9 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Native\Measure;
 
-use App\Core\Game\Entity\Game;
 use App\Core\Simulation\Native\NativeGameEngineUnavailable;
-use App\Core\Simulation\Native\NativeGameOutcome;
 use App\Core\Simulation\Native\NativeGameRoute;
-use App\Core\Simulation\Service\NativeGameEngineService;
-use App\Plugin\CyberpunkTCG\CyberpunkGame;
 use App\Plugin\CyberpunkTCG\Game\Measure\GameRun;
-use App\Plugin\CyberpunkTCG\Game\Policy\CpuBehaviour;
 use App\Plugin\CyberpunkTCG\Game\State\GameStateVersion;
 
 /**
@@ -35,11 +30,8 @@ use App\Plugin\CyberpunkTCG\Game\State\GameStateVersion;
  */
 final readonly class NativeGameMeasure
 {
-    private Game $game;
-
-    public function __construct(private NativeGameEngineService $engines)
+    public function __construct(private NativeGamePlayer $player)
     {
-        $this->game = (new Game())->setName(CyberpunkGame::NAME)->setSlug(CyberpunkGame::SLUG);
     }
 
     /**
@@ -48,15 +40,7 @@ final readonly class NativeGameMeasure
      */
     public function measure(MeasuredPair $pair): GameRun
     {
-        $played = $this->ask($pair, NativeGameRoute::Play, [
-            'decks' => [
-                ['name' => $pair->first, 'list' => $pair->firstList],
-                ['name' => $pair->second, 'list' => $pair->secondList],
-            ],
-            'seed' => $pair->seed,
-            'behaviours' => [CpuBehaviour::Baseline->value, CpuBehaviour::Baseline->value],
-            'trace' => false,
-        ]);
+        $played = $this->player->play($pair)->payload;
         $tally = new NativeGameTally();
         $replayed = $this->replay($pair, $played['origin'], $played['facts'], $tally);
         $end = GameStateVersion::read($played['end']['version'], $played['end']['payload']);
@@ -106,7 +90,8 @@ final readonly class NativeGameMeasure
         $hash = hash_init('sha256');
         hash_update($hash, self::json($state['payload']));
         while (null === $state['payload']['result']) {
-            $moved = $this->ask($pair, NativeGameRoute::Advance, ['state' => $state, 'declared' => null]);
+            $moved = $this->player->ask($pair, NativeGameRoute::Advance, ['state' => $state, 'declared' => null])
+                ->payload;
             if (null !== $moved['step']) {
                 $tally->step($moved);
                 $entry = ['step' => $moved['step']];
@@ -115,8 +100,8 @@ final readonly class NativeGameMeasure
                 if (null === $fact) {
                     break;
                 }
-                $moved = $this->ask($pair, NativeGameRoute::Answer, ['state' => $state, 'declared' => null,
-                    'seat' => $fact['seat'], 'action' => $fact['actionId']]);
+                $moved = $this->player->ask($pair, NativeGameRoute::Answer, ['state' => $state, 'declared' => null,
+                    'seat' => $fact['seat'], 'action' => $fact['actionId']])->payload;
                 $tally->answer($state, $moved);
                 $entry = ['fact' => $moved['fact']];
             }
@@ -125,28 +110,6 @@ final readonly class NativeGameMeasure
         }
 
         return ['fingerprint' => hash_final($hash), 'end' => self::json($state['payload'])];
-    }
-
-    /**
-     * @param array<string, mixed> $request
-     *
-     * @return array<string, mixed> the `result` served
-     */
-    private function ask(MeasuredPair $pair, NativeGameRoute $route, array $request): array
-    {
-        $answer = $this->engines->ask($this->game, $route, $request)
-            ?? throw new NativeGameFailed(CyberpunkGame::NAME . ' n\'a pas de moteur natif enregistré.');
-        if (NativeGameOutcome::Served !== $answer->outcome) {
-            throw new NativeGameFailed(sprintf(
-                '%s : la route « %s » du moteur natif répond « %s » : %s',
-                $pair->name(),
-                $route->value,
-                $answer->outcome->value,
-                (string) ($answer->payload['message'] ?? ''),
-            ));
-        }
-
-        return $answer->payload;
     }
 
     private static function json(mixed $value): string

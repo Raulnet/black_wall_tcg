@@ -142,7 +142,7 @@ fn serve_answer(read: &AnswerRequest) -> Read<Option<Outcome>> {
 
 /// `GameMeasure::play()` sur `GameOrigin::of()` des deux listes : la partie jouée jusqu'à son résultat → `200` ; une
 /// liste que `GameDeckReader` refuse → `422 refusal`, code `deck_refused` ; une règle non portée rencontrée en route →
-/// `501`, qui la nomme.
+/// `501`, qui la nomme. La durée du moteur ([`whole_game::WholeGame::engine`]) part à côté du `result`.
 ///
 /// # Panics
 ///
@@ -164,7 +164,10 @@ fn serve_play(read: &PlayRequest) -> Read<Outcome> {
     let origin = setup::origin(&deck(first)?, &deck(second)?, read.seed);
     let pair = format!("{} contre {}, graine {}", first.name, second.name, read.seed);
     match whole_game::play(origin, read.behaviours, read.trace, &pair, MAX_TURNS) {
-        Ok(game) => Ok(Outcome::Answered(RawJson::new(game.write()))),
+        Ok(game) => Ok(Outcome::Measured {
+            result: RawJson::new(game.write()),
+            engine: game.engine,
+        }),
         Err(Interrupted::NotPorted(what)) => Err(not_ported(what)),
         Err(Interrupted::Defect(message)) => panic!("{message}"),
     }

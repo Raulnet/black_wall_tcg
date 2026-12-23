@@ -764,8 +764,15 @@ joue ces parties sur le service Rust** et étiquette sa sortie : la partie par `
 **La vitesse du moteur se mesure à part**, `cyberpunk:game:measure --speed=N` : N passages sur les mêmes 81 paires et
 graines, chacun chronométrant séparément la mise en place seule, la partie entière jouée une fois sans trace ni JSON, et
 le rejeu de ses faits ([ce qui est compté](../../Game/Measure/EngineSpeed.php#ce-qui-est-compte)), puis la dispersion,
-la version de PHP et la machine. Une durée dépend de la machine : elle n'entre jamais dans `measure.md`. C'est la ligne
-de base d'un moteur natif ([la mesure de clôture](../../../../../docs/tasks/cyberpunk/E8-moteur/5.3-la-mesure-de-cloture.md#mesures)).
+la version de PHP et la machine. Une durée dépend de la machine : elle n'entre jamais dans `measure.md`.
+
+**`--speed=N --engine=rust` chronomètre le moteur Rust sur les mêmes parties**, demandées à `play`, en trois durées
+([ce qui est compté](../../Native/Measure/NativeGameSpeed.php#ce-qui-est-compte)) : le moteur seul, la seule comparable à
+la partie entière du PHP, et le service seul, que le service annonce tous deux
+([les durées](../../../../../native/core/CONTRACT.md#durees)), puis la partie vue de PHP, aller-retour compris.
+L'empreinte de chaque partie doit être celle de `measure.md`, sinon aucun nombre. Les nombres des deux moteurs, avec
+leur machine, sont dans [le rapport de
+vitesse](../../../../../docs/tasks/cyberpunk/E8-moteur/5.3-la-mesure-de-cloture.md#vitesse-des-deux-moteurs).
 
 <a id="les-capacites"></a>
 ## Les capacités d'une carte et le registre du moteur — `Game/Ability/`, `Game/Coverage/`

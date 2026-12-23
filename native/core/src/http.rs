@@ -8,13 +8,14 @@
 
 use std::error::Error;
 use std::panic::{self, AssertUnwindSafe};
+use std::time::{Duration, Instant};
 
 use serde::de::IgnoredAny;
 use serde_json::{Map, Value};
 use tiny_http::{Header, Response, Server};
 
 use crate::contract::{self, CONTRACT, GameRoute};
-use crate::engine::{EngineRequest, GameEngine, Outcome, Refusal};
+use crate::engine::{EngineRequest, GameEngine, Outcome, RawJson, Refusal};
 use crate::registry::Registry;
 
 /// La réponse HTTP que le core rend : un statut et un corps, du JSON déjà écrit.
@@ -25,6 +26,8 @@ use crate::registry::Registry;
 pub struct Reply {
     pub status: u16,
     pub body: String,
+    /// Ce que le moteur a chronométré de son propre travail ([`Outcome::Measured`]), `None` s'il n'a rien mesuré.
+    pub engine: Option<Duration>,
 }
 
 impl Reply {
@@ -40,6 +43,7 @@ impl Reply {
                 quoted(code),
                 quoted(message)
             ),
+            engine: None,
         }
     }
 
@@ -53,6 +57,7 @@ impl Reply {
                 quoted(CONTRACT),
                 quoted(content)
             ),
+            engine: None,
         }
     }
 }
@@ -138,6 +143,7 @@ fn health(registry: &Registry, version: &str, method: &str) -> Reply {
             quoted(CONTRACT),
             games.join(",")
         ),
+        engine: None,
     }
 }
 
@@ -178,14 +184,20 @@ fn dispatch(engine: &dyn GameEngine, request: &EngineRequest) -> Reply {
         return Reply::error(500, "engine_failure", &message);
     };
 
-    match outcome {
-        Outcome::Answered(result) => {
-            if let Err(error) = serde_json::from_str::<IgnoredAny>(result.as_str()) {
-                let message = format!("le moteur a rendu, pour la route {route}, autre chose que du JSON : {error}");
-                return Reply::error(500, "engine_failure", &message);
-            }
-            Reply::engine(200, content, "result", result.as_str())
+    let answered = |result: &RawJson| {
+        if let Err(error) = serde_json::from_str::<IgnoredAny>(result.as_str()) {
+            let message = format!("le moteur a rendu, pour la route {route}, autre chose que du JSON : {error}");
+            return Reply::error(500, "engine_failure", &message);
         }
+        Reply::engine(200, content, "result", result.as_str())
+    };
+
+    match outcome {
+        Outcome::Answered(result) => answered(&result),
+        Outcome::Measured { result, engine } => Reply {
+            engine: Some(engine),
+            ..answered(&result)
+        },
         Outcome::Refused(Refusal { code, rule, message }) => {
             let rule = rule.as_deref().map_or_else(|| "null".to_owned(), quoted);
             let refusal = format!(
@@ -201,6 +213,18 @@ fn dispatch(engine: &dyn GameEngine, request: &EngineRequest) -> Reply {
         }
         Outcome::BadRequest { message } => Reply::error(400, "bad_request", &message),
         Outcome::UnreadableState { message } => Reply::error(400, "unreadable_state", &message),
+    }
+}
+
+/// L'en-tête `Server-Timing` (W3C) de chaque réponse : `engine;dur=…`, seulement quand le moteur a mesuré son propre
+/// travail, puis `service;dur=…`, tout le travail du service ([`Service::run`]). En millisecondes, à la nanoseconde.
+fn server_timing(engine: Option<Duration>, service: Duration) -> String {
+    let metric = |name: &str, spent: Duration| format!("{name};dur={:.6}", spent.as_secs_f64() * 1e3);
+    let service = metric("service", service);
+
+    match engine {
+        Some(engine) => format!("{}, {service}", metric("engine", engine)),
+        None => service,
     }
 }
 
@@ -225,8 +249,13 @@ impl Service {
 
     /// Sert les requêtes, une à la fois, sans jamais rendre la main. Une réponse qui ne s'écrit pas (le client a
     /// raccroché) est signalée sur la sortie d'erreur et n'arrête pas le service.
+    ///
+    /// Le temps du service ([`server_timing`]) court de la lecture du corps au corps de la réponse écrit en mémoire :
+    /// ni la lecture des en-têtes de la requête, ni l'envoi de la réponse, qu'un en-tête envoyé avant elle ne peut pas
+    /// compter.
     pub fn run(self, registry: &Registry, version: &str) {
         for mut request in self.server.incoming_requests() {
+            let started = Instant::now();
             let mut body = String::new();
             let reply = match request.as_reader().read_to_string(&mut body) {
                 Ok(_) => route(registry, version, request.method().as_str(), request.url(), &body),
@@ -236,10 +265,12 @@ impl Service {
                     &format!("le corps ne se lit pas en UTF-8 : {error}"),
                 ),
             };
-            let header = Header::from_bytes("Content-Type", "application/json").expect("un en-tête ASCII constant");
+            let timing = server_timing(reply.engine, started.elapsed());
+            let header = |name: &str, value: &str| Header::from_bytes(name, value).expect("un en-tête ASCII");
             let response = Response::from_string(reply.body)
                 .with_status_code(reply.status)
-                .with_header(header);
+                .with_header(header("Content-Type", "application/json"))
+                .with_header(header("Server-Timing", &timing));
             if let Err(error) = request.respond(response) {
                 eprintln!("engine: la réponse ne s'est pas écrite : {error}");
             }

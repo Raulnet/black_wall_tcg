@@ -82,7 +82,7 @@ elle porte sur une session, et aucune session ne passe par le Rust.
 
 **Qui appelle ces routes** : le harnais de parité, et `CyberpunkNativeGameEngine`, le fournisseur du contrat du Core
 ([ADR 0888](../../../../../docs/adr/0888-le-moteur-natif-d-un-jeu-est-un-contrat-optionnel-du-core.md)) par lequel
-`cyberpunk:game:measure --engine=rust` joue ses parties.
+`cyberpunk:game:measure --engine=rust` joue ses parties, et `--speed=N --engine=rust` les chronomètre.
 
 <a id="ecriture"></a>
 ## L'écriture à l'octet
@@ -198,6 +198,13 @@ servi), ou `{"offer": null}` quand aucune demande n'est ouverte.
 `DeckRefused::rules()` ou `null` quand la faute n'en a pas (une ligne illisible, un nom inconnu), `message` celui de
 `DeckRefused`. Une partie qui ne finit pas dans sa borne (`GameMeasure::MAX_TURNS`), ou sur laquelle le moteur PHP lèverait, est
 un défaut du moteur : ici `500 engine_failure`, le message au journal du service.
+
+<a id="la-duree"></a>
+**La durée `engine`** — `play` est la seule route où ce moteur se mesure
+([les durées](../../../../../native/core/CONTRACT.md#durees)) : de l'origine bâtie au résultat, les pas, les offres, les
+réponses des comportements et la liste des faits, **le temps de l'empreinte et de la trace retiré**
+(`native/cyberpunk/src/whole_game.rs`, « la durée »). C'est ce que `Game/Measure/EngineSpeed` compte du PHP pour une
+partie entière. Le `result` ne la porte pas.
 
 <a id="exemples"></a>
 ## Les exemples

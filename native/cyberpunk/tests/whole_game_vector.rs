@@ -3,6 +3,8 @@
 //! parties mesurées sont comparées par le harnais de parité ; ici, ce qu'il n'envoie pas : les refus, la trace entière,
 //! d'autres graines, et la borne.
 
+use std::time::Instant;
+
 use engine_core::{EngineRequest, GameEngine, GameRoute, Outcome};
 use engine_cyberpunk::CyberpunkEngine;
 use engine_cyberpunk::cards::{Card, CardBook, TRACKED};
@@ -77,13 +79,17 @@ fn une_partie_entiere_et_sa_trace_sont_celles_du_php() {
     for case in vector()["games"].as_array().unwrap() {
         let seed = &case["seed"];
         for (trace, expected) in [(true, "traced"), (false, "untraced")] {
-            let Outcome::Answered(result) = play(case["decks"].clone(), seed.clone(), trace) else {
+            let Outcome::Measured { result, engine } = play(case["decks"].clone(), seed.clone(), trace) else {
                 panic!("graine {seed} : pas de résultat");
             };
             assert_eq!(
                 json!(sha256(result.as_str())),
                 case[expected],
                 "graine {seed} {expected}"
+            );
+            assert!(
+                !engine.is_zero(),
+                "graine {seed} : la durée du moteur est mesurée, hors du résultat"
             );
             let read: Value = serde_json::from_str(result.as_str()).unwrap();
             assert_eq!(read["fingerprint"], case["fingerprint"], "graine {seed}");
@@ -133,7 +139,10 @@ fn une_partie_sans_fin_dans_sa_borne_est_un_defaut_nomme() {
         Interrupted::Defect("a contre b, graine 0 : aucune fin après 1 tours.".to_owned())
     );
     // La borne n'arrête qu'au tour SUIVANT : une partie finie au tour `n` tient dans la borne `n`, pas dans `n - 1`.
+    let started = Instant::now();
     let game = whole_game::play(origin.clone(), BASELINE, false, "", MAX_TURNS).unwrap();
+    // Le temps de la trace en est retiré : la durée du moteur est sous celle de l'appel, jamais la même.
+    assert!(!game.engine.is_zero() && game.engine < started.elapsed());
     assert!(whole_game::play(origin.clone(), BASELINE, false, "", game.end.turn).is_ok());
     assert!(whole_game::play(origin, BASELINE, false, "", game.end.turn - 1).is_err());
 }

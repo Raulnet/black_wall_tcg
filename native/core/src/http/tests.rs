@@ -6,7 +6,6 @@ use std::sync::{Arc, Mutex};
 use serde_json::json;
 
 use super::*;
-use crate::engine::RawJson;
 
 /// Un moteur factice : il garde chaque requête reçue, et rend l'issue que nomme la clef `outcome` du corps.
 struct FakeEngine {
@@ -40,6 +39,14 @@ impl GameEngine for FakeEngine {
             }),
             "not_migrated" => Outcome::NotMigrated { message: message() },
             "unreadable" => Outcome::UnreadableState { message: message() },
+            "measured" => Outcome::Measured {
+                result: RawJson::new(r#"{"zeta":1,"alpha":"é\/"}"#),
+                engine: Duration::from_micros(4213),
+            },
+            "measured_not_json" => Outcome::Measured {
+                result: RawJson::new("{pas du json"),
+                engine: Duration::from_micros(4213),
+            },
             "not_json" => Outcome::Answered(RawJson::new("{pas du json")),
             "panic" => panic!("le moteur factice panique"),
             _ => Outcome::BadRequest { message: message() },
@@ -69,7 +76,31 @@ fn reply(status: u16, body: &str) -> Reply {
     Reply {
         status,
         body: body.to_owned(),
+        engine: None,
     }
+}
+
+#[test]
+fn la_duree_du_moteur_est_a_cote_d_un_corps_inchange() {
+    let (registry, _) = registry();
+
+    let measured = post(&registry, "play", "measured");
+
+    assert_eq!(measured.engine, Some(Duration::from_micros(4213)));
+    let body = measured.body.clone();
+    assert_eq!(reply(200, &body), post(&registry, "play", "answered"));
+    // Un `result` qui n'est pas du JSON reste un défaut, mesuré ou non.
+    assert_eq!(post(&registry, "play", "measured_not_json").status, 500);
+}
+
+#[test]
+fn server_timing_dit_le_moteur_s_il_s_est_mesure_puis_le_service() {
+    let service = Duration::from_nanos(15_000_021);
+    assert_eq!(server_timing(None, service), "service;dur=15.000021");
+    assert_eq!(
+        server_timing(Some(Duration::from_micros(4213)), service),
+        "engine;dur=4.213000, service;dur=15.000021"
+    );
 }
 
 #[test]

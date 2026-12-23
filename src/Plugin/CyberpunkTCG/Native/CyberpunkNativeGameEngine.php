@@ -67,6 +67,6 @@ final readonly class CyberpunkNativeGameEngine implements NativeGameEngineInterf
             ));
         }
 
-        return new NativeGameAnswer($outcome, $payload);
+        return new NativeGameAnswer($outcome, $payload, $reply->timings);
     }
 }

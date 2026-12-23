@@ -6,6 +6,9 @@ namespace App\Tests\Plugin\CyberpunkTCG\Command;
 
 use App\Plugin\CyberpunkTCG\Command\CyberpunkGameMeasureCommand;
 use App\Plugin\CyberpunkTCG\Native\Measure\NativeGameMeasure;
+use App\Plugin\CyberpunkTCG\Native\Measure\NativeGamePlayer;
+use App\Plugin\CyberpunkTCG\Native\Measure\NativeGameSpeed;
+use App\Tests\Plugin\CyberpunkTCG\Native\Measure\PublishedGames;
 use App\Tests\Plugin\CyberpunkTCG\Native\Measure\ServicePlayedInPhp;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -57,6 +60,8 @@ final class CyberpunkGameMeasureCommandTest extends TestCase
     {
         $tester = self::tester();
 
+        self::assertSame(Command::INVALID, $tester->execute(['--speed' => '0', '--engine' => 'rust']));
+        self::assertStringContainsString('--speed : un nombre de passages', $tester->getDisplay());
         self::assertSame(Command::INVALID, $tester->execute(['--speed' => '0']));
         self::assertStringContainsString('--speed', $tester->getDisplay());
     }
@@ -105,6 +110,42 @@ final class CyberpunkGameMeasureCommandTest extends TestCase
         self::assertStringNotContainsString('Parties :', $display, 'no report, and no fall back on PHP');
     }
 
+    /** `--speed=2 --engine=rust`: every game asked twice to `play` and nothing else, three durations, three rates. */
+    public function test_the_speed_of_the_rust_engine_is_three_durations(): void
+    {
+        $asked = [];
+        $service = static function (string $method, string $url, array $options) use (&$asked): MockResponse {
+            $asked[] = basename($url);
+
+            return PublishedGames::answer($options, 'engine;dur=2, service;dur=5');
+        };
+        $tester = self::tester(ServicePlayedInPhp::over($service), ServicePlayedInPhp::player($service));
+
+        $status = $tester->execute(['--engine' => 'rust', '--speed' => '2']);
+
+        $display = $tester->getDisplay();
+        self::assertSame(Command::SUCCESS, $status, $display);
+        self::assertSame(array_fill(0, 162, 'play'), $asked);
+        self::assertStringContainsString('Moteur : rust', $display);
+        self::assertSame(2, preg_match_all('/^ +[12] +81 +2\.000 +5\.000 +\d+\.\d{3} +500\.0 +200\.0 /m', $display));
+        foreach (['Moteur seul, parties/s sur 2 passage(s) : min 500.00, médiane 500.00, max 500.00.',
+            'Service seul, parties/s sur 2 passage(s) : min 200.00, médiane 200.00, max 200.00.',
+            'Vu de PHP, parties/s sur 2 passage(s) : min ', 'Client : PHP '] as $line) {
+            self::assertStringContainsString($line, $display);
+        }
+    }
+
+    public function test_the_speed_of_a_service_stopped_fails_and_says_so(): void
+    {
+        $down = static fn (): never => throw new TransportException('Connection refused');
+        $tester = self::tester(null, ServicePlayedInPhp::player($down));
+
+        self::assertSame(Command::FAILURE, $tester->execute(['--engine' => 'rust', '--speed' => '1']));
+        $display = (string) preg_replace('/\s+/', ' ', $tester->getDisplay());
+        self::assertStringContainsString('Le service Rust ne répond pas à http://engine:8080', $display);
+        self::assertStringNotContainsString('parties/s', $display, 'no duration, and no fall back on PHP');
+    }
+
     public function test_a_game_the_service_does_not_play_fails(): void
     {
         $tester = self::tester(ServicePlayedInPhp::over(new MockResponse(
@@ -143,20 +184,25 @@ final class CyberpunkGameMeasureCommandTest extends TestCase
     public static function refusedOptions(): iterable
     {
         yield 'an engine unknown' => [['--engine' => 'go'], '--engine : php, rust'];
-        yield 'rust and --write' => [['--engine' => 'rust', '--write' => true], '--write, --check et --speed'];
-        yield 'rust and --check' => [['--engine' => 'rust', '--check' => true], '--write, --check et --speed'];
-        yield 'rust and --speed' => [['--engine' => 'rust', '--speed' => '1'], '--write, --check et --speed'];
-        yield 'a seed and --check' => [['--seed' => '4', '--check' => true], '--write, --check et --speed'];
+        yield 'rust and --write' => [['--engine' => 'rust', '--write' => true], '--write et --check'];
+        yield 'rust and --check' => [['--engine' => 'rust', '--check' => true], '--write et --check'];
+        yield 'rust, --speed and --check' => [['--engine' => 'rust', '--speed' => '1', '--check' => true], '--write et'];
+        yield 'rust, --speed and a seed' => [['--engine' => 'rust', '--speed' => '1', '--seed' => '4'], 'pas de --seed'];
+        yield 'a seed and --speed' => [['--seed' => '4', '--speed' => '1'], 'pas de --seed'];
+        yield 'a seed and --check' => [['--seed' => '4', '--check' => true], '--write et --check'];
         yield 'a seed past the last pair' => [['--seed' => '81'], '--seed : une graine de la mesure, de 0 à 80'];
         yield 'a seed that is no number' => [['--seed' => 'x'], '--seed : une graine de la mesure, de 0 à 80'];
     }
 
     /** The command, its native engine never answering unless one is given. */
-    private static function tester(?NativeGameMeasure $native = null): CommandTester
+    private static function tester(?NativeGameMeasure $native = null, ?NativeGamePlayer $timed = null): CommandTester
     {
+        $silent = static fn (): never => self::fail('The native engine is asked.');
+
         return new CommandTester(new CyberpunkGameMeasureCommand(
             self::ROOT,
-            $native ?? ServicePlayedInPhp::over(static fn (): never => self::fail('The native engine is asked.')),
+            $native ?? ServicePlayedInPhp::over($silent),
+            new NativeGameSpeed($timed ?? ServicePlayedInPhp::player($silent)),
         ));
     }
 }

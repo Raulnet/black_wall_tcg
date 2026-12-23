@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**812 ADR.**
+**813 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -818,3 +818,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0886](0886-un-deck-a-plusieurs-plans-de-jeu-selon-l-archetype-rencontre.md) | 2026-12-20 | acceptée | Un deck a plusieurs plans de jeu, selon l'archétype rencontré |
 | [0887](0887-la-circularite-arrete-la-simulation-et-la-recherche-sans-plan-la-confirme.md) | 2026-12-20 | acceptée | La circularité arrête la simulation, et la recherche sans plan la confirme |
 | [0888](0888-le-moteur-natif-d-un-jeu-est-un-contrat-optionnel-du-core.md) | 2026-12-23 | acceptée | Le moteur natif d'un jeu est un contrat optionnel du Core |
+| [0889](0889-le-moteur-natif-annonce-ses-durees-a-cote-de-sa-reponse.md) | 2026-12-23 | acceptée | Le moteur natif annonce ses durées à côté de sa réponse |

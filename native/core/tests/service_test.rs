@@ -32,6 +32,19 @@ impl GameEngine for EchoEngine {
 
 /// Le statut et le corps, tel qu'il a traversé le socket.
 fn send(port: u16, method: &str, path: &str, body: &str) -> (u16, String) {
+    let (head, payload) = exchange(port, method, path, body);
+    // Chaque réponse, erreur comprise, dit la durée du service ; ce moteur ne se mesure pas.
+    let timing = head
+        .lines()
+        .find_map(|line| line.strip_prefix("Server-Timing: "))
+        .unwrap();
+    let spent: f64 = timing.strip_prefix("service;dur=").unwrap().parse().unwrap();
+    assert!(spent > 0.0, "{timing}");
+
+    (head.split(' ').nth(1).unwrap().parse().unwrap(), payload)
+}
+
+fn exchange(port: u16, method: &str, path: &str, body: &str) -> (String, String) {
     let mut stream = TcpStream::connect(("127.0.0.1", port)).unwrap();
     let request = format!(
         "{method} {path} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{body}",
@@ -42,9 +55,8 @@ fn send(port: u16, method: &str, path: &str, body: &str) -> (u16, String) {
     stream.read_to_string(&mut raw).unwrap();
 
     let (head, payload) = raw.split_once("\r\n\r\n").unwrap();
-    let status = head.split(' ').nth(1).unwrap().parse().unwrap();
 
-    (status, payload.to_owned())
+    (head.to_owned(), payload.to_owned())
 }
 
 #[test]

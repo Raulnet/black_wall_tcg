@@ -10,7 +10,7 @@ document ; celui de Cyberpunk TCG est
 
 Né avec la fiche [cyberpunk E11/1.5](../../docs/tasks/cyberpunk/E11-moteur-rust/1.5-le-contrat-http-du-service.md).
 Le code qui le tient : `native/core/src/contract.rs` (la version, les routes), `native/core/src/engine.rs` (le trait
-`GameEngine` et ses cinq issues), `native/core/src/http.rs` (`route()`), et leurs tests sur un moteur factice
+`GameEngine` et ses six issues), `native/core/src/http.rs` (`route()`), et leurs tests sur un moteur factice
 (`native/core/src/http/tests.rs`, `native/core/tests/service_test.rs`).
 
 <a id="sans-etat"></a>
@@ -19,7 +19,8 @@ Le code qui le tient : `native/core/src/contract.rs` (la version, les routes), `
 Une requête porte tout ce dont le moteur a besoin, une réponse tout ce qu'il a produit. Rien ne se garde d'un appel à
 l'autre : l'état d'une partie **voyage**, comme le moteur PHP est pur
 ([ADR 0662](../../docs/adr/0662-le-moteur-cyberpunk-est-pur-et-sa-partie-est-en-base-des-le-palier-a.md)). Deux
-requêtes identiques rendent deux réponses identiques, octet pour octet.
+requêtes identiques rendent deux corps identiques, octet pour octet ; seules [les durées](#durees), dans un en-tête,
+diffèrent.
 
 <a id="versions"></a>
 ## Les deux versions
@@ -83,6 +84,25 @@ deux ne se contredisent.
 - **`not_migrated`** : `route` est le chemin de la route (`advance`…), écrit par le core ; `message` par le moteur.
 - Un **refus de règle n'est jamais une erreur**, ni l'inverse : une requête illisible, un jeu sans moteur ou un état
   que le contrat d'état du jeu refuse ont la forme `error`.
+
+<a id="durees"></a>
+## Les durées, à côté du corps
+
+Chaque réponse, erreur comprise, porte l'en-tête HTTP `Server-Timing` (W3C) : des durées en **millisecondes**, à six
+décimales.
+
+```
+Server-Timing: engine;dur=4.213000, service;dur=15.000021
+```
+
+| Durée | Ce qu'elle compte | Quand |
+|---|---|---|
+| `engine` | ce que le moteur du jeu a chronométré de son propre travail (`Outcome::Measured`) ; son document dit ce qu'il y met | seulement quand le moteur se mesure |
+| `service` | tout le travail du service : le corps lu et décodé, le moteur, la réponse écrite en mémoire. Ni la lecture des en-têtes, ni l'envoi de la réponse | toujours |
+
+**Une durée n'entre jamais dans le corps** : elle change d'un appel à l'autre, et un corps se compare à l'octet. Elle
+n'est pas versionnée : un appelant qui l'ignore lit exactement ce qu'il lisait, un appelant qui en a besoin constate son
+absence ([ADR 0889](../../docs/adr/0889-le-moteur-natif-annonce-ses-durees-a-cote-de-sa-reponse.md)).
 
 <a id="erreurs"></a>
 ## Les erreurs

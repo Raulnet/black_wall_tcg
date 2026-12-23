@@ -309,6 +309,10 @@ de la mise en place à la victoire.
 - **Le PHP joue une partie sur le Rust par le contrat du Core** (`NativeGameEngineInterface`, fourni par
   `Native/CyberpunkNativeGameEngine`) : `cyberpunk:game:measure --engine=rust`, `--seed=N` pour une seule ; aucune session
   n'y passe — [la fiche](../../../docs/tasks/cyberpunk/E11-moteur-rust/4.3-le-pont-php.md#livree).
+- **La vitesse des deux moteurs se mesure sur les mêmes parties** : `cyberpunk:game:measure --speed=N`, avec
+  `--engine=rust` pour le moteur Rust seul, le service seul et la partie vue de PHP, les deux premiers annoncés par
+  l'en-tête `Server-Timing` (ADR 0889) — [la
+  fiche](../../../docs/tasks/cyberpunk/E11-moteur-rust/4.4-la-vitesse-mesuree.md#livree).
 - **Le moteur lit un deck sans base** : le port du corpus imprimé servi par `Cards/cards.json`, une liste lue en trois
   Legends et un main deck tenus à 7.3, et l'état d'origine d'une partie — [le deck d'une
   partie](document/engine/README.md#le-deck).

@@ -15,6 +15,8 @@ use App\Plugin\CyberpunkTCG\Native\Measure\MeasuredPair;
 use App\Plugin\CyberpunkTCG\Native\Measure\MeasuredPairs;
 use App\Plugin\CyberpunkTCG\Native\Measure\NativeGameFailed;
 use App\Plugin\CyberpunkTCG\Native\Measure\NativeGameMeasure;
+use App\Plugin\CyberpunkTCG\Native\Measure\NativeGameSpeed;
+use App\Plugin\CyberpunkTCG\Native\Measure\NativeSpeedPass;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -33,22 +35,27 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * php bin/console cyberpunk:game:measure --write            # rewrites document/engine/measure.md
  * php bin/console cyberpunk:game:measure --check            # the guard: writes nothing, fails on any difference
  * php bin/console cyberpunk:game:measure --speed=3          # the engine's speed only, three passes (E8/5.3)
+ * php bin/console cyberpunk:game:measure --speed=3 --engine=rust   # the Rust engine's, on the same games (E11/4.4)
  * php bin/console cyberpunk:game:measure --seed=7           # the whole game of that seed only
  * php bin/console cyberpunk:game:measure --engine=rust      # the whole games on the Rust engine (E11/4.3); --seed too
  * ```
  *
  * <a id="la-vitesse"></a>
- * **`--speed=N` times the engine and measures nothing else** (cyberpunk E8/5.3): N passes over the same 64 pairs and
- * seeds, each timing the setup only, the whole game once and the replay of its facts, apart
+ * **`--speed=N` times the engine and measures nothing else** (cyberpunk E8/5.3): N passes over the pairs and seeds
+ * of the measure, each timing the setup only, the whole game once and the replay of its facts, apart
  * ([what is counted](../Game/Measure/EngineSpeed.php#ce-qui-est-compte)); then the spread over the passes, PHP's
- * version, its JIT and the machine. A duration depends on the machine: it never enters the tracked report.
+ * version, its JIT and the machine. A duration depends on the machine: it never enters the tracked report. With
+ * `--engine=rust`, the same N passes over the same games are asked to the service, and each gives three durations: the
+ * engine alone, the only one to compare with PHP's whole game, the service alone, and the game as PHP sees it
+ * ([what is counted](../Native/Measure/NativeGameSpeed.php#ce-qui-est-compte)).
  *
  * <a id="le-moteur"></a>
  * **`--engine=rust` plays the whole games on the native engine** (cyberpunk E11/4.3), through the Core contract
  * ([how a game is played and replayed](../Native/Measure/NativeGameMeasure.php#le-rejeu)), and LABELS its output: the
  * section of the whole games under a line naming the engine, `{"engine": "rust", "games": …}` in JSON. The setup's
  * section is absent, since only the PHP engine measures it. A service that does not answer is a failure that says so,
- * never a fall back on PHP. `--write`, `--check` and `--speed` are the PHP engine's.
+ * never a fall back on PHP. `--write` and `--check` are the PHP engine's; `--speed` times every game of either, so
+ * never with `--seed`.
  *
  * Without `--engine=rust`, no database and no network: the engine of `Game/` alone, on `Cards/cards.json` and
  * `Resources/Decks/*.txt`. Both seats answer as `baseline`; eight scripted plans cross the mulligan besides
@@ -73,6 +80,7 @@ final class CyberpunkGameMeasureCommand extends Command
     public function __construct(
         private readonly string $projectDir,
         private readonly NativeGameMeasure $native,
+        private readonly NativeGameSpeed $nativeSpeed,
     ) {
         parent::__construct();
     }
@@ -143,9 +151,11 @@ final class CyberpunkGameMeasureCommand extends Command
 
             return Command::INVALID;
         }
-        if ($input->getOption('write') || $input->getOption('check') || null !== $input->getOption('speed')) {
-            $io->error('--write, --check et --speed mesurent toutes les parties du moteur PHP : ni --engine=rust ni '
-                . '--seed avec elles.');
+        $speed = $input->getOption('speed');
+        $seeded = null !== $input->getOption('seed');
+        if ($input->getOption('write') || $input->getOption('check') || (null !== $speed && $seeded)) {
+            $io->error('--write et --check mesurent toutes les parties du moteur PHP : ni --engine=rust ni --seed '
+                . 'avec elles ; --speed chronomètre toutes les parties : pas de --seed.');
 
             return Command::INVALID;
         }
@@ -155,6 +165,9 @@ final class CyberpunkGameMeasureCommand extends Command
             $io->error(sprintf('--seed : une graine de la mesure, de 0 à %d', count($measured->pairs) - 1));
 
             return Command::INVALID;
+        }
+        if (null !== $speed) {
+            return $this->rustSpeed($io, $pairs, (int) $speed);
         }
         try {
             $runs = array_map($rust ? $this->native->measure(...) : $measured->reference(...), $pairs);
@@ -286,9 +299,7 @@ final class CyberpunkGameMeasureCommand extends Command
     private function speed(SymfonyStyle $io, SetupCampaign $campaign, int $passes): int
     {
         if ($passes < 1) {
-            $io->error('--speed : un nombre de passages, au moins 1');
-
-            return Command::INVALID;
+            return self::noPass($io);
         }
         $rows = [];
         $rates = [];
@@ -302,21 +313,85 @@ final class CyberpunkGameMeasureCommand extends Command
         }
         $io->table(['Passage', 'Parties', 'Mise en place (ms/partie)', 'Partie entière (ms/partie)',
             'Rejeu des faits (ms/partie)', 'Parties entières (ms)', 'Parties/s', 'Faits', 'Pas'], $rows);
+        $io->writeln(sprintf('%s. %s.', self::spread('Parties/s', $rates), self::environment()));
+
+        return Command::SUCCESS;
+    }
+
+    /**
+     * `--speed=N --engine=rust`: N passes of `NativeGameSpeed`, one row each, then the spread of its three rates.
+     *
+     * @param list<MeasuredPair> $pairs
+     */
+    private function rustSpeed(SymfonyStyle $io, array $pairs, int $passes): int
+    {
+        if ($passes < 1) {
+            return self::noPass($io);
+        }
+        $report = (string) @file_get_contents($this->pluginDir() . '/' . SetupReport::PATH);
+        try {
+            $runs = array_map(fn (): NativeSpeedPass => $this->nativeSpeed->pass($pairs, $report), range(1, $passes));
+        } catch (NativeGameEngineUnavailable|NativeGameFailed $failed) {
+            $io->error($failed->getMessage());
+
+            return Command::FAILURE;
+        }
+        $rows = [];
+        $rates = ['Moteur seul' => [], 'Service seul' => [], 'Vu de PHP' => []];
+        foreach ($runs as $index => $run) {
+            $spent = array_combine(array_keys($rates), [$run->engineNs, $run->serviceNs, $run->phpNs]);
+            $row = [$index + 1, $run->games];
+            foreach ($spent as $name => $nanoseconds) {
+                $rates[$name][] = $run->gamesPerSecond($nanoseconds);
+                $row[] = sprintf('%.3f', $run->perGame($nanoseconds));
+            }
+            $rows[] = [...$row, ...array_map(static fn (array $r): string => sprintf('%.1f', end($r)), $rates),
+                $run->facts];
+        }
+        $io->writeln('Moteur : rust (service `engine`), la route `play`, une partie à la fois.');
+        $io->table(['Passage', 'Parties', 'Moteur seul (ms/partie)', 'Service seul (ms/partie)',
+            'Vu de PHP (ms/partie)', 'Moteur seul (parties/s)', 'Service seul (parties/s)', 'Vu de PHP (parties/s)',
+            'Faits'], array_map(array_values(...), $rows));
+        foreach ($rates as $name => $list) {
+            $io->writeln(self::spread($name . ', parties/s', $list) . '.');
+        }
+        $io->writeln('Client : ' . self::environment() . '.');
+
+        return Command::SUCCESS;
+    }
+
+    private static function noPass(SymfonyStyle $io): int
+    {
+        $io->error('--speed : un nombre de passages, au moins 1');
+
+        return Command::INVALID;
+    }
+
+    /** @param non-empty-list<float> $rates one per pass */
+    private static function spread(string $what, array $rates): string
+    {
         sort($rates);
-        $io->writeln(sprintf(
-            'Parties/s sur %d passage(s) : min %.2f, médiane %.2f, max %.2f. PHP %s (%s), JIT %s, Xdebug %s ; %s.',
-            $passes,
+
+        return sprintf(
+            '%s sur %d passage(s) : min %.2f, médiane %.2f, max %.2f',
+            $what,
+            count($rates),
             $rates[0],
             $rates[intdiv(count($rates), 2)],
             $rates[count($rates) - 1],
+        );
+    }
+
+    private static function environment(): string
+    {
+        return sprintf(
+            'PHP %s (%s), JIT %s, Xdebug %s ; %s',
             \PHP_VERSION,
             \PHP_SAPI,
             (ini_get('opcache.jit') ?: 'off') . ('1' === ini_get('opcache.enable_cli') ? '' : ' (opcache CLI off)'),
             \extension_loaded('xdebug') ? 'chargé' : 'absent',
             php_uname('s') . ' ' . php_uname('r') . ' ' . php_uname('m'),
-        ));
-
-        return Command::SUCCESS;
+        );
     }
 
     private function pluginDir(): string

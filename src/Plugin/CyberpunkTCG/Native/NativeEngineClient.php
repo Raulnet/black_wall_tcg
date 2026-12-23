@@ -96,10 +96,32 @@ final readonly class NativeEngineClient
         try {
             $response = $this->http->request($method, rtrim($this->url, '/') . $path, $options);
 
-            return new NativeEngineReply($response->getStatusCode(), $response->getContent(false));
+            return new NativeEngineReply(
+                $response->getStatusCode(),
+                $response->getContent(false),
+                self::timings($response->getHeaders(false)['server-timing'] ?? []),
+            );
         } catch (TransportExceptionInterface $failure) {
             throw NativeEngineUnavailable::unreachable($this->url, $failure->getMessage());
         }
+    }
+
+    /**
+     * The `Server-Timing` header (`engine;dur=4.213, service;dur=15.02`, milliseconds) in nanoseconds by name; a metric
+     * without a readable duration is left out, for whoever needs it to miss it.
+     *
+     * @param array<string> $headers
+     *
+     * @return array<string, int>
+     */
+    private static function timings(array $headers): array
+    {
+        preg_match_all('/([a-z_]+);dur=(\d+(?:\.\d+)?)(?=\s*(?:,|$))/', implode(', ', $headers), $metrics);
+
+        return array_map(
+            static fn (string $milliseconds): int => (int) round((float) $milliseconds * 1e6),
+            array_combine($metrics[1], $metrics[2]),
+        );
     }
 
     /** `null` when the service serves `$asked` (`MAJEUR.MINEUR`, same major, its minor not below), else why not. */

@@ -11,6 +11,15 @@
 //! **La borne** : une partie sans fin après [`MAX_TURNS`] tours est un défaut du moteur ou de la politique, jamais une
 //! longue partie ; de même un moteur qui ne demande rien sans avoir fini, ou une politique qui répond hors de son
 //! offre. Le PHP LÈVE dans chacun de ces cas ; ici, [`Interrupted::Defect`].
+//!
+//! <a id="la-duree"></a>
+//! **La durée du moteur** ([`WholeGame::engine`], fiche 4.4) compte ce que `Game\Measure\EngineSpeed` compte du PHP
+//! pour une partie entière : l'arbitre bâti, les pas, les offres, les réponses du comportement et la liste des faits, de
+//! l'origine au résultat. Le temps de la trace — chaque état écrit en JSON, haché, gardé — en est retiré : la partie en
+//! a besoin pour son empreinte, `EngineSpeed` n'en tient pas. Les listes lues et l'origine bâtie sont avant, le
+//! `result` écrit est après.
+
+use std::time::{Duration, Instant};
 
 use serde::Serialize;
 use sha2::{Digest, Sha256};
@@ -34,6 +43,8 @@ pub struct WholeGame {
     pub fingerprint: String,
     /// Chaque entrée de la trace, déjà écrite, quand elle est demandée.
     pub trace: Option<Vec<String>>,
+    /// Le temps du moteur seul ([ce qu'il compte](#la-duree)).
+    pub engine: Duration,
 }
 
 /// Pourquoi une partie n'arrive pas à son résultat.
@@ -78,15 +89,28 @@ enum Entry<'a> {
 struct Trace {
     hash: Sha256,
     entries: Option<Vec<String>>,
+    /// Ce que la trace a coûté jusqu'ici, à retirer de [la durée du moteur](#la-duree).
+    spent: Duration,
 }
 
 impl Trace {
+    fn of(origin: &GameState, keep: bool) -> Trace {
+        let started = Instant::now();
+        Trace {
+            hash: Sha256::new_with_prefix(to_php_json(origin)),
+            entries: keep.then(Vec::new),
+            spent: started.elapsed(),
+        }
+    }
+
     fn push(&mut self, entry: &Entry<'_>) {
+        let started = Instant::now();
         let written = to_php_json(entry);
         self.hash.update(&written);
         if let Some(entries) = &mut self.entries {
             entries.push(written);
         }
+        self.spent += started.elapsed();
     }
 
     fn fingerprint(self) -> (String, Option<Vec<String>>) {
@@ -104,13 +128,11 @@ pub fn play(
     pair: &str,
     max_turns: i64,
 ) -> Result<WholeGame, Interrupted> {
+    let started = Instant::now();
     let chance = Chance::for_game(origin.seed, None).map_err(|error| Interrupted::Defect(error.to_string()))?;
     let referee = Referee::new(chance);
     let profiles = [behaviours[0].profile()?, behaviours[1].profile()?];
-    let mut trace = Trace {
-        hash: Sha256::new_with_prefix(to_php_json(&origin)),
-        entries: keep_trace.then(Vec::new),
-    };
+    let mut trace = Trace::of(&origin, keep_trace);
     let mut state = origin.clone();
     let mut facts = Vec::new();
     while state.result.is_none() {
@@ -135,6 +157,7 @@ pub fn play(
         facts.push(fact);
         state = after;
     }
+    let engine = started.elapsed().saturating_sub(trace.spent);
     let (fingerprint, trace) = trace.fingerprint();
 
     Ok(WholeGame {
@@ -143,6 +166,7 @@ pub fn play(
         end: state,
         fingerprint,
         trace,
+        engine,
     })
 }
 

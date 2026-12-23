@@ -10,6 +10,7 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Native\Measure\MeasuredPair;
 use App\Plugin\CyberpunkTCG\Native\Measure\NativeGameFailed;
 use App\Plugin\CyberpunkTCG\Native\Measure\NativeGameMeasure;
+use App\Plugin\CyberpunkTCG\Native\Measure\NativeGamePlayer;
 use App\Tests\Plugin\CyberpunkTCG\Game\Card\Corpus;
 use App\Tests\Plugin\CyberpunkTCG\Game\Engine\Setups;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -176,7 +177,7 @@ final class NativeGameMeasureTest extends TestCase
     {
         $this->expectException(NativeGameFailed::class);
         $this->expectExceptionMessage('Cyberpunk TCG n\'a pas de moteur natif enregistré.');
-        (new NativeGameMeasure(new NativeGameEngineService([])))->measure(self::pair('yyr', 'yyr', 80));
+        (new NativeGameMeasure(new NativeGamePlayer(new NativeGameEngineService([]))))->measure(self::pair('yyr', 'yyr', 80));
     }
 
     private static function pair(string $first, string $second, int $seed): MeasuredPair
