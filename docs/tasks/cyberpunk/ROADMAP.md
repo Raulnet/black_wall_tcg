@@ -28,7 +28,7 @@ tasks avec Raulnet **au moment de la démarrer**, jamais avant.
 | **E10** | IA | décider par la chaîne à quatre étages du plugin, écrite en Rust (ADR 0890) | non cadrée |
 | **E11** | [Moteur Rust](E11-moteur-rust/README.md) | réécrire le moteur en Rust, action par action, chaque action identique à l'octet au PHP | cadrée le 2026-12-14 (ADR 0812 à 0818) ; **fermée le 2026-12-23**, 48 fiches sur 48 |
 | **E12** | Comparaison et retrait du PHP | valider le Rust par quatre critères cumulés, y jouer le plateau, puis supprimer le moteur PHP | non cadrée |
-| **E13** | [Vitesse du moteur Rust](E13-vitesse-du-moteur-rust/README.md) | jouer ses simulations aussi vite que son profil le permet, et dire au jeu suivant comment migrer | cadrée le 2026-12-23 (douze fiches — ADR 0891, 0892), 4/12 |
+| **E13** | [Vitesse du moteur Rust](E13-vitesse-du-moteur-rust/README.md) | jouer ses simulations aussi vite que son profil le permet, et dire au jeu suivant comment migrer | cadrée le 2026-12-23 (douze fiches — ADR 0891, 0892), 5/12 |
 
 **L'ordre est celui de Raulnet** (2026-12-08) : le moteur d'abord, et dans le moteur, le démarrage d'une partie
 d'abord. L'IA est le but ; elle est la dernière parce qu'elle décide dans une partie que le moteur doit savoir jouer.
@@ -97,7 +97,7 @@ d'abord. L'IA est le but ; elle est la dernière parce qu'elle décide dans une 
 
 - **Objectif** : le moteur Rust est validé contre le moteur PHP, les parties du plateau passent par lui, puis le moteur PHP de Cyberpunk est supprimé.
 - **Critère de sortie** : les quatre critères de l'ADR 0814 tenus ensemble — les 81 parties à l'octet, des parties en plus sur d'autres graines, les scénarios des tests du moteur rejoués contre le Rust, le plateau joué sur le Rust ; alors seulement le retrait. L'issue peut être un refus (ADR 0725).
-- **Ce qu'elle attend** : le nombre de graines en plus, à fixer à son cadrage, et les points ouverts qu'E11 lui laisse
+- **Ce qu'elle attend** : la fermeture d'E13 — le PHP se retire une fois le Rust optimisé (Raulnet, 2026-12-23) ; le nombre de graines en plus, à fixer à son cadrage, et les points ouverts qu'E11 lui laisse
   ([la liste](E11-moteur-rust/README.md#reste-pour-e12)).
 
 ### E13 — Vitesse du moteur Rust (cadrée le 2026-12-23)

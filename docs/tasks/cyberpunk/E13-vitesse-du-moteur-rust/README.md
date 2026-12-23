@@ -62,6 +62,10 @@ Quatre points, chacun avec la recommandation de Fable. La 0.1 n'en dépend d'auc
 
 **La 2.6 se décide après la 2.3** : après la [2.2](2.2-les-cartes-preparees-au-chargement.md#mesures), son poste pèse 4,7 % d'une partie, 0,55 ms, à peine au-dessus de la dispersion du banc.
 
+**Après la [2.3](2.3-l-etat-modifie-en-place.md#mesures)** (une partie à 5,0 ms au banc, 36,8 copies de l'état au lieu de 1 187,7) : le moteur seul fait 5,5 ms par partie dans le service, le service 15,0 ms — l'empreinte et ce qui l'entoure pèsent désormais près des deux tiers du temps du service, ce que vise la [1.2](1.2-la-partie-jouee-sans-empreinte.md). Trois décisions attendent Raulnet sur les mesures de cette fiche : l'allocateur (mimalloc −20 %, jemalloc −19 %, environ 1 ms par partie), la [2.5](2.5-les-identites-en-entiers.md) (une copie d'état ne pèse plus : 0,2 ms par partie) et la [2.6](2.6-les-effets-persistants-lus-une-fois-par-offre.md) (0,56 ms, 11 % du temps).
+
+**Le retrait du moteur PHP vient après cette étape** (Raulnet, 2026-12-23 : « *On pouirra retirer le php à la fin de l'optimisation de Rust pour Cyberpunik* ») : E12 se cadre une fois E13 fermée.
+
 ## Hors périmètre
 
 - **Le plateau, les routes de session et la suite e2e** : la vitesse du plateau est suffisante (ADR 0891).
