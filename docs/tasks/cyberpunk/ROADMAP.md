@@ -28,7 +28,7 @@ tasks avec Raulnet **au moment de la démarrer**, jamais avant.
 | **E10** | IA | décider par la chaîne à quatre étages du plugin, écrite en Rust (ADR 0890) | non cadrée |
 | **E11** | [Moteur Rust](E11-moteur-rust/README.md) | réécrire le moteur en Rust, action par action, chaque action identique à l'octet au PHP | cadrée le 2026-12-14 (ADR 0812 à 0818) ; **fermée le 2026-12-23**, 48 fiches sur 48 |
 | **E12** | Comparaison et retrait du PHP | valider le Rust par quatre critères cumulés, y jouer le plateau, puis supprimer le moteur PHP | non cadrée |
-| **E13** | [Vitesse du moteur Rust](E13-vitesse-du-moteur-rust/README.md) | jouer ses simulations aussi vite que son profil le permet, et dire au jeu suivant comment migrer | cadrée le 2026-12-23 (treize fiches — ADR 0891, 0892, 0893, 0894, 0895), 11/13 |
+| **E13** | [Vitesse du moteur Rust](E13-vitesse-du-moteur-rust/README.md) | jouer ses simulations aussi vite que son profil le permet, et dire au jeu suivant comment migrer | cadrée le 2026-12-23 (treize fiches — ADR 0891, 0892, 0893, 0894, 0895), 12/13 |
 | **E14** | [Simulations](E14-simulations-brouillon.md) | décrire une campagne par une configuration, la jouer sur le Rust et comparer ses synthèses | non cadrée — brouillon du 2026-12-23, ses huit ⚖️ tranchés (ADR 0897) ; vient après E12 |
 
 **L'ordre est celui de Raulnet** (2026-12-08) : le moteur d'abord, et dans le moteur, le démarrage d'une partie
