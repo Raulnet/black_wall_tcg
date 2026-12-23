@@ -360,7 +360,9 @@ fn invalid(
         node: None,
         bound: Vec::new(),
     };
-    let mut asked_any = false;
+    // La copie où l'effet se résout, faite à la première instruction demandée et déplacée d'une place à l'autre : une par
+    // question, l'offre ne possédant pas l'état.
+    let mut copy: Option<GameState> = None;
     // Le PHP itère les nœuds eux-mêmes (`foreach ($line->ability->effects ?? [] as $index => $node)`) et n'appelle
     // jamais `at()` ici : le nœud de l'itération est celui qu'il lit, aucune exception ne se lève à cette place
     // (review 4.1 B1).
@@ -369,22 +371,21 @@ fn invalid(
         if !stands_alone(node) {
             continue;
         }
-        asked_any = true;
         // `$resolving = $state->withEffects($state->effects->queued($state->effects->pending, $at))` : la copie où
         // l'effet se résout à `effects.{index}` ; `applies()` y lit `Asked::of()` puis `EffectOffer::possible()`.
-        let mut resolving = state.clone();
+        let resolving = copy.get_or_insert_with(|| state.clone());
         resolving.effects.resolving = Some(crate::state::Resolution {
             effect: effect.clone(),
             next: place.clone(),
             done: Vec::new(),
         });
-        let asked = asked::Asked::of(&resolving, book)?;
-        if crate::effect::offer::possible(&resolving, &asked, seat, book)? {
+        let asked = asked::Asked::of(resolving, book)?;
+        if crate::effect::offer::possible(resolving, &asked, seat, book)? {
             return Ok(None);
         }
     }
 
-    Ok(asked_any.then(|| {
+    Ok(copy.is_some().then(|| {
         ActionVerdict::refuse(
             "10.20.1",
             format!(

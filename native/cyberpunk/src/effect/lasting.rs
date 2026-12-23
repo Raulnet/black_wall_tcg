@@ -90,28 +90,24 @@ pub fn fought(mut state: GameState, fighters: &[&str]) -> GameState {
 /// à `until_your_next_turn`, ceux que `$seat` contrôle et qui ont commencé avant ce tour ; à `this_turn`, chaque
 /// effet `this_turn`, `turn_played` et `next_time_this_turn`, et les `next_turn` commencés avant ce tour. Rend
 /// l'état et chaque effet fini, dans l'ordre des `effects.lasting`.
-pub fn ended(state: &GameState, duration: EffectDuration, seat: i64) -> (GameState, Vec<EndedEffect>) {
-    let mut kept = Vec::new();
+pub fn ended(mut state: GameState, duration: EffectDuration, seat: i64) -> (GameState, Vec<EndedEffect>) {
+    let turn = state.turn;
     let mut ended = Vec::new();
-    for lasting in &state.effects.lasting {
-        if !ends(lasting, duration, seat, state.turn) {
-            kept.push(lasting.clone());
-            continue;
+    state.effects.lasting.retain(|lasting| {
+        let over = ends(lasting, duration, seat, turn);
+        if over {
+            ended.push(EndedEffect {
+                source: lasting.source.id.clone(),
+                card: lasting.source.card.clone(),
+                cards: lasting.cards.clone(),
+                duration: lasting.duration.as_str(),
+            });
         }
-        ended.push(EndedEffect {
-            source: lasting.source.id.clone(),
-            card: lasting.source.card.clone(),
-            cards: lasting.cards.clone(),
-            duration: lasting.duration.as_str(),
-        });
-    }
-    if ended.is_empty() {
-        return (state.clone(), ended);
-    }
-    let mut after = state.clone();
-    after.effects.lasting = kept;
 
-    (after, ended)
+        !over
+    });
+
+    (state, ended)
 }
 
 /// `Lasting::ends()` — l'effet finit-il au moment `$moment`.

@@ -201,7 +201,7 @@ fn steal(context: &Resolving, instruction: &Instruction, node: &Node, at: &str) 
         dice,
         keyword: None,
     };
-    let heard = triggering::Triggering::new(context.book).heard(&state, &event, None)?;
+    let heard = triggering::Triggering::new(context.book).heard(state, &event, None)?;
     let gigs = moved
         .iter()
         .map(|die| gig_moves::seen(die, 1 - controller, controller, die.value))
@@ -398,7 +398,7 @@ fn swap(context: &Resolving, node: &Node, at: &str) -> Result<verbs::Resolved, U
         dice,
         keyword: None,
     };
-    let heard = triggering::Triggering::new(context.book).heard(&state, &event, None)?;
+    let heard = triggering::Triggering::new(context.book).heard(state, &event, None)?;
 
     Ok(verbs::Resolved {
         state: heard.state,
@@ -458,7 +458,7 @@ fn reroll(context: &Resolving, node: &Node, at: &str) -> Result<verbs::Resolved,
         dice,
         keyword: None,
     };
-    let heard = triggering::Triggering::new(context.book).heard(&state, &event, None)?;
+    let heard = triggering::Triggering::new(context.book).heard(state, &event, None)?;
 
     Ok(verbs::Resolved {
         state: heard.state,
@@ -545,7 +545,7 @@ fn adjust(
         dice,
         keyword: None,
     };
-    let heard = triggering::Triggering::new(context.book).heard(&state, &event, None)?;
+    let heard = triggering::Triggering::new(context.book).heard(state, &event, None)?;
 
     Ok(verbs::Resolved {
         state: heard.state,
@@ -614,7 +614,7 @@ fn pay(context: &Resolving, instruction: &Instruction, at: &str) -> Result<verbs
     })?;
     let mut state = context.state.clone();
     state.seats[seat as usize] = owner;
-    let heard = triggering::Triggering::new(context.book).spent(&state, &spent)?;
+    let heard = triggering::Triggering::new(context.book).spent(state, &spent)?;
 
     Ok(verbs::Resolved {
         state: heard.state,

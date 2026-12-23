@@ -14,16 +14,14 @@ use crate::state::{GameState, PendingRequest, RequestKind};
 ///
 /// Une réponse d'une autre demande ne passe jamais ici en PHP (un `LogicException`) ; ici elle est « non portée »,
 /// l'arbitre ne l'envoyant pas.
-pub fn consequence(state: &GameState, fact: &Fact) -> Result<GameState, NotPorted> {
+pub fn consequence(mut state: GameState, fact: &Fact) -> Result<GameState, NotPorted> {
     let seat = fact.seat();
-    // `$state->with…(…)` : une copie modifiée, l'état reçu restant intact.
-    let mut after = state.clone();
     match fact.option() {
-        ActionKind::GoFirst => after.first_player = Some(seat),
-        ActionKind::GoSecond => after.first_player = Some(1 - seat),
+        ActionKind::GoFirst => state.first_player = Some(seat),
+        ActionKind::GoSecond => state.first_player = Some(1 - seat),
         ActionKind::UseMulligan => {
             // `[...hand, ...deck]` : la main d'abord, donc sur le sommet.
-            let zones = &mut after.seats[usize::from(seat == 1)].zones;
+            let zones = &mut state.seats[usize::from(seat == 1)].zones;
             let hand = std::mem::take(&mut zones.hand);
             zones.deck.splice(0..0, hand);
         }
@@ -37,10 +35,10 @@ pub fn consequence(state: &GameState, fact: &Fact) -> Result<GameState, NotPorte
     }
     // `keep_hand` du premier joueur demande le second (7.9.2) ; toute autre réponse de la mise en place ferme la demande.
     let asks_second = fact.option() == ActionKind::KeepHand && Some(seat) == state.first_player;
-    after.request = asks_second.then_some(PendingRequest {
+    state.request = asks_second.then_some(PendingRequest {
         seat: 1 - seat,
         kind: RequestKind::Mulligan,
     });
 
-    Ok(after)
+    Ok(state)
 }

@@ -14,55 +14,47 @@ use crate::state::{DelayedTiming, DelayedTrigger, EffectInstance, GameState};
 
 /// `Delayed::fired()` — les déclencheurs dont le moment est la fin de ce tour, rendus en attente. Rend l'état et
 /// chacun tiré avec l'effet qu'il apporte.
-pub fn fired(state: &GameState) -> (GameState, Vec<FiredTrigger>) {
+pub fn fired(mut state: GameState) -> (GameState, Vec<FiredTrigger>) {
     let seat = state.active_seat.unwrap_or_default();
-    let mut pending = state.effects.pending.clone();
-    let mut sequence = state.effects.sequence;
-    let mut kept = Vec::new();
+    let turn = state.turn;
+    let effects = &mut state.effects;
     let mut fired = Vec::new();
-    for trigger in &state.effects.delayed {
-        if !due(trigger, state.turn, seat) {
-            kept.push(trigger.clone());
+    for trigger in std::mem::take(&mut effects.delayed) {
+        if !due(&trigger, turn, seat) {
+            effects.delayed.push(trigger);
             continue;
         }
-        sequence += 1;
-        pending.push(EffectInstance {
-            id: sequence,
-            controller: trigger.controller,
-            source: trigger.source.clone(),
-            line: trigger.line,
-            trigger: None,
-            node: Some(trigger.at.clone()),
-            bound: trigger.bound.clone(),
-        });
+        effects.sequence += 1;
         fired.push(FiredTrigger {
             card: trigger.source.id.clone(),
             printed: trigger.source.card.clone(),
             at: trigger.at.clone(),
             timing: trigger.timing.as_str(),
             controller: trigger.controller,
-            effect: sequence,
+            effect: effects.sequence,
+        });
+        effects.pending.push(EffectInstance {
+            id: effects.sequence,
+            controller: trigger.controller,
+            source: trigger.source,
+            line: trigger.line,
+            trigger: None,
+            node: Some(trigger.at),
+            bound: trigger.bound,
         });
     }
-    if fired.is_empty() {
-        return (state.clone(), fired);
-    }
-    let mut after = state.clone();
-    after.effects.pending = pending;
-    after.effects.sequence = sequence;
-    after.effects.delayed = kept;
 
-    (after, fired)
+    (state, fired)
 }
 
 /// `Delayed::lapsed()` — les déclencheurs dont le moment ne peut plus venir, partis sans tirer. Rend l'état et
 /// chacun périmé.
-pub fn lapsed(state: &GameState) -> (GameState, Vec<LapsedTrigger>) {
-    let mut kept = Vec::new();
+pub fn lapsed(mut state: GameState) -> (GameState, Vec<LapsedTrigger>) {
+    let turn = state.turn;
     let mut lapsed = Vec::new();
-    for trigger in &state.effects.delayed {
-        let last = trigger.turn + trigger.timing.turns_at_most();
-        if state.turn >= last {
+    state.effects.delayed.retain(|trigger| {
+        let last = turn >= trigger.turn + trigger.timing.turns_at_most();
+        if last {
             lapsed.push(LapsedTrigger {
                 card: trigger.source.id.clone(),
                 printed: trigger.source.card.clone(),
@@ -70,17 +62,12 @@ pub fn lapsed(state: &GameState) -> (GameState, Vec<LapsedTrigger>) {
                 timing: trigger.timing.as_str(),
                 controller: trigger.controller,
             });
-            continue;
         }
-        kept.push(trigger.clone());
-    }
-    if lapsed.is_empty() {
-        return (state.clone(), lapsed);
-    }
-    let mut after = state.clone();
-    after.effects.delayed = kept;
 
-    (after, lapsed)
+        !last
+    });
+
+    (state, lapsed)
 }
 
 /// `Delayed::due()` — le moment du déclencheur est-il la fin de ce tour.

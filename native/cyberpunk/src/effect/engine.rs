@@ -9,7 +9,7 @@
 use super::EffectStep;
 use crate::cards::CardBook;
 use crate::referee::NotPorted;
-use crate::referee::{ImposedStep, Revealed, StepTaken, Unserved};
+use crate::referee::{Advanced, ImposedStep, Revealed, StepTaken, Unserved};
 use crate::request::{PendingRequest, RequestKind};
 use crate::state::{AttackStep, GameState, Phase};
 
@@ -22,14 +22,13 @@ use super::{executor, queue};
 /// Rend l'état ouvert ; ce que l'ouverture montre (`Revealed`) est jeté par l'appelant, comme `ActivateAnEffect`
 /// qui ne garde que l'état.
 pub fn activate(
-    state: &GameState,
+    mut state: GameState,
     card_id: &str,
     line: i64,
     seat: i64,
     book: &CardBook,
 ) -> Result<GameState, NotPorted> {
-    let effect = super::event::triggered::Triggered::new(book).activated(state, card_id, line, seat)?;
-    let mut state = state.clone();
+    let effect = super::event::triggered::Triggered::new(book).activated(&state, card_id, line, seat)?;
     state.effects.sequence = effect.id;
     // L'activation n'a pas le hasard de l'arbitre threadé : `Resolving::$chance` nul, comme le PHP.
     let (opened, _) = queue::open(&state, &effect, book, None)?;
@@ -37,36 +36,36 @@ pub fn activate(
     Ok(opened)
 }
 
-/// `EffectEngine::next()` : le pas des effets, `None` quand aucun ne s'applique — la phase suit alors.
+/// `EffectEngine::next()` : le pas des effets, l'état rendu tel quel ([`Advanced::Rest`]) quand aucun ne s'applique — la phase suit alors.
 /// Le hasard de l'arbitre est threadé jusqu'à l'exécuteur et à la file (`Resolving::$chance` du PHP).
 pub fn next(
-    state: &GameState,
+    mut state: GameState,
     book: Option<&CardBook>,
     chance: Option<&crate::chance::Chance>,
-) -> Result<Option<StepTaken>, Unserved> {
+) -> Result<Advanced, Unserved> {
     if state.effects.resolving.is_some() {
         let book =
             book.ok_or_else(|| NotPorted::new("la résolution d'un effet lit le CardAst de sa source".to_owned()))?;
-        return executor::next(state.clone(), book, chance).map(Some);
+        return executor::next(state, book, chance).map(Advanced::Taken);
     }
     if !state.effects.pending.is_empty() {
-        return queue::next(state, book, chance).map_err(Unserved::from);
+        let taken = queue::next(&state, book, chance)?;
+        return Ok(taken.map_or(Advanced::Rest(state), Advanced::Taken));
     }
     if state.phase != Some(Phase::Main) || state.active_seat.is_none() {
-        return Ok(None);
+        return Ok(Advanced::Rest(state));
     }
     let seat = state.active_seat.expect("le siège actif vient d'être lu");
     if let Some(attack) = &state.attack {
         // 9.6, 9.17 : l'attaque continue, ou finit, par ses propres pas.
         if attack.step != AttackStep::React {
-            return Ok(None);
+            return Ok(Advanced::Rest(state));
         }
-        let mut state = state.clone();
         state.request = Some(PendingRequest {
             seat: 1 - seat,
             kind: RequestKind::React,
         });
-        return Ok(Some(StepTaken {
+        return Ok(Advanced::Taken(StepTaken {
             step: ImposedStep::Effect(EffectStep::ResumeReactStep),
             seat: Some(1 - seat),
             state,
@@ -77,14 +76,13 @@ pub fn next(
     }
     if !state.effects.replaced.is_empty() {
         // E11/2.2.2, 9.13 : l'attaque a fini, un perdant de son combat attend encore.
-        return Ok(None);
+        return Ok(Advanced::Rest(state));
     }
-    let mut state = state.clone();
     state.request = Some(PendingRequest {
         seat,
         kind: RequestKind::MainPhase,
     });
-    Ok(Some(StepTaken {
+    Ok(Advanced::Taken(StepTaken {
         step: ImposedStep::Effect(EffectStep::ResumeMainPhase),
         seat: Some(seat),
         state,

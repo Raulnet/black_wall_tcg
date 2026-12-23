@@ -115,8 +115,10 @@ pub fn play_cost(state: &GameState, book: &CardBook, seat: i64, card: &str, cost
 
 /// `Gestures::played()` (11.7) : `$card` jouée par `$seat` — la marque de chaque ligne « your first … each
 /// turn » de ses copies écrite, et les effets « your next Program » dépensés par un Program.
-pub fn played(state: &GameState, book: &CardBook, seat: i64, card: &str) -> Result<GameState, NotPorted> {
-    let mut marks = state.effects.once_per_turn.clone();
+///
+/// Tout est lu avant d'écrire : `$state` est l'état d'arrivée, `$card` encore dans la zone d'où elle est jouée.
+pub fn played(mut state: GameState, book: &CardBook, seat: i64, card: &str) -> Result<GameState, NotPorted> {
+    let mut marks: Vec<TurnMark> = Vec::new();
     let mut copies: Vec<&str> = Vec::new();
     for one in all_cards(&state.seats[index(seat)]) {
         if !copies.contains(&one.card.as_str()) {
@@ -125,7 +127,7 @@ pub fn played(state: &GameState, book: &CardBook, seat: i64, card: &str) -> Resu
     }
     for copy in copies {
         for (line, node) in firsts(book, copy)? {
-            if kind(book, card, node.target.as_ref())? && !marked(state, copy, line.index, seat) {
+            if kind(book, card, node.target.as_ref())? && !marked(&state, copy, line.index, seat) {
                 marks.push(TurnMark {
                     card: copy.to_owned(),
                     line: line.index,
@@ -136,19 +138,20 @@ pub fn played(state: &GameState, book: &CardBook, seat: i64, card: &str) -> Resu
             }
         }
     }
-    let mut effects = state.effects.clone();
-    effects.once_per_turn = marks;
+    let mut spent: Vec<LastingEffect> = Vec::new();
     if characteristics(book, card)?.card_type == CardType::Program {
-        let spent: Vec<LastingEffect> = next(state, book, seat)?
-            .into_iter()
-            .map(|(lasting, _)| lasting.clone())
-            .collect();
-        effects.lasting.retain(|lasting| !spent.contains(lasting));
+        spent.extend(
+            next(&state, book, seat)?
+                .into_iter()
+                .map(|(lasting, _)| lasting.clone()),
+        );
     }
-    let mut played = state.clone();
-    played.effects = effects;
+    state.effects.once_per_turn.extend(marks);
+    if !spent.is_empty() {
+        state.effects.lasting.retain(|lasting| !spent.contains(lasting));
+    }
 
-    Ok(played)
+    Ok(state)
 }
 
 /// `Gestures::nextProgram()` : l'instruction qu'un gestionnaire écrit pour « your next Program » — `play`,

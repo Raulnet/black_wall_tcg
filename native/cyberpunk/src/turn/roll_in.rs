@@ -30,7 +30,7 @@ use super::{index, not_ported};
 
 /// `RollIn::consequence()` : l'état après le jet, la demande fermée, AVANT les pas imposés qui suivent. Le fait est
 /// légal (l'arbitre l'a jugé contre l'offre) : ce que le PHP refuse en levant est « non porté » ici, sans occurrence.
-pub(crate) fn consequence(state: &GameState, fact: &Fact, chance: &Chance) -> Result<Played, Unserved> {
+pub(crate) fn consequence(mut state: GameState, fact: &Fact, chance: &Chance) -> Result<Played, Unserved> {
     let seat = fact.seat();
     let Some(die) = fact.designates().first().and_then(|one| designation::die_of(one)) else {
         return Err(not_ported(
@@ -38,8 +38,7 @@ pub(crate) fn consequence(state: &GameState, fact: &Fact, chance: &Chance) -> Re
         ));
     };
     let fixer = &state.seats[index(seat)].zones.fixer;
-    let kept: Vec<GigDie> = fixer.iter().filter(|one| !names(&die, one)).cloned().collect();
-    if kept.len() + 1 != fixer.len() {
+    if fixer.iter().filter(|one| names(&die, one)).count() != 1 {
         return Err(not_ported(
             "un Gig absent ou en double dans la Fixer area, que le PHP refuse en levant",
         ));
@@ -61,18 +60,17 @@ pub(crate) fn consequence(state: &GameState, fact: &Fact, chance: &Chance) -> Re
         .roll_in(draw, roll, die.shape.sides())
         .map_err(Unserved::Chance)?;
 
-    // `$state->with…(…)` : une copie modifiée, l'état reçu restant intact.
+    // `$state->with…(…)` : l'état modifié en place, une fois le tirage accepté.
     let placed = GigDie {
         owner: die.owner,
         shape: die.shape,
         value,
     };
-    let mut after = state.clone();
-    after.random_draws += 1;
-    let zones = &mut after.seats[index(seat)].zones;
-    zones.fixer = kept;
+    state.random_draws += 1;
+    let zones = &mut state.seats[index(seat)].zones;
+    zones.fixer.retain(|one| !names(&die, one));
     zones.gig.push(placed.clone());
-    after.request = None;
+    state.request = None;
 
     // `$dice = [['die' => GigMoves::identity($placed), 'value' => $placed->value, 'seat' => $seat]]`.
     let dice = vec![EventDie {
@@ -94,7 +92,6 @@ pub(crate) fn consequence(state: &GameState, fact: &Fact, chance: &Chance) -> Re
         dice: dice.clone(),
         keyword: None,
     };
-    let heard = triggering.heard(&after, &roll_in, None).map_err(Unserved::from)?;
     // `$heard?->then($this->triggering?->heard($heard->state, new Occurrence('roll', $seat, dice: $dice)))`.
     let roll = Occurrence {
         verb: Verb::Roll,
@@ -104,14 +101,14 @@ pub(crate) fn consequence(state: &GameState, fact: &Fact, chance: &Chance) -> Re
         dice,
         keyword: None,
     };
-    let heard_on = heard.state.clone();
-    let heard = heard.then(Some(triggering.heard(&heard_on, &roll, None).map_err(Unserved::from)?));
-    let skipped = heard.skipped.clone();
+    let heard = triggering
+        .heard(state, &roll_in, None)?
+        .then(|state| triggering.heard(state, &roll, None))?;
 
     // `new Played($heard->state ?? $rolledIn, [], $heard->skipped ?? [])` — SANS `closed()`.
     Ok(Played {
         state: heard.state,
         paid: Vec::new(),
-        skipped,
+        skipped: heard.skipped,
     })
 }

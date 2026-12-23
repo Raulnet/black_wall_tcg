@@ -11,7 +11,7 @@ use crate::cards::ast::LineGenre;
 use crate::effect::event::seen::zone_of_seat;
 use crate::effect::{ability, engine};
 use crate::fact::Fact;
-use crate::pay::{Payment, Spent, spend};
+use crate::pay::{Payment, Spent, pay};
 use crate::referee::NotPorted;
 use crate::request::designation;
 use crate::state::{CardInstance, GameState, Readiness, SeatState, ZoneKind};
@@ -25,7 +25,7 @@ use super::triggering::Triggering;
 /// `ActivateAnEffect::consequence()` d'un fait accepté `activate` ou `react_activate` — jugée avant par
 /// [`super::activate_rules`]. Rend l'état ouvert, les cartes dépensées dans l'ordre (`$spent`, rendu sous `paid`)
 /// et les effets rencontrés sans être résolus (`$skipped`).
-pub(crate) fn consequence(state: &GameState, fact: &Fact) -> Result<Played, NotPorted> {
+pub(crate) fn consequence(mut state: GameState, fact: &Fact) -> Result<Played, NotPorted> {
     let seat = fact.seat();
     let book = book()?;
     let designates = fact.designates();
@@ -60,28 +60,25 @@ pub(crate) fn consequence(state: &GameState, fact: &Fact) -> Result<Played, NotP
         Some(spender) if spend_first => vec![spender.id.clone()],
         _ => Vec::new(),
     };
-    let mut owner = owner.clone();
+    let owner = &mut state.seats[index(seat)];
     if eddies > 0 {
         let except = spender.as_ref().map(|spender| spender.id.as_str());
-        let (after, paid) = spend(&Payment::new(book), &owner, eddies, except).map_err(|spent| match spent {
+        let paid = pay(&Payment::new(book), owner, eddies, except).map_err(|spent| match spent {
             Spent::Short(message) | Spent::Unreadable(message) => NotPorted::new(format!("le paiement ({message})")),
         })?;
-        owner = after;
         spent.extend(paid);
     }
     if let Some(spender) = &spender {
-        owner = mark_spent(&owner, &spender.id)?;
+        mark_spent(owner, &spender.id)?;
         if !spend_first {
             spent.push(spender.id.clone());
         }
     }
-    let mut paid_state = state.clone();
-    paid_state.seats[index(seat)] = owner;
     // Chaque carte dépensée est un évènement `spend` (« When this Unit or Legend is spent », E8/2.18) : ce
     // qu'il fait rendre en attente attend (fiche 3.29).
-    let paying = Triggering::new(book).spent(&paid_state, &spent)?;
+    let paying = Triggering::new(book).spent(state, &spent)?;
     // 10.20.6 : l'effet s'ouvre aussitôt, avant ceux-ci ; la demande fermée (`withRequest(null)`).
-    let mut opened = engine::activate(&paying.state, &card.id, line_index, seat, book)?;
+    let mut opened = engine::activate(paying.state, &card.id, line_index, seat, book)?;
     opened.request = None;
 
     Ok(Played {
@@ -118,16 +115,15 @@ fn spend_first(text: &str) -> bool {
 
 /// `ActivateAnEffect::spent()` : la carte marquée dépensée dans sa zone — le `LogicException` du PHP (« is in no
 /// area of its seat ») rendu « non porté » défensif.
-fn mark_spent(owner: &SeatState, id: &str) -> Result<SeatState, NotPorted> {
+fn mark_spent(owner: &mut SeatState, id: &str) -> Result<(), NotPorted> {
     let zone = zone_of_seat(owner, id).ok_or_else(|| NotPorted::new(format!("{id} is in no area of its seat.")))?;
-    let mut after = owner.clone();
-    for card in zone_cards_mut(&mut after, zone) {
+    for card in zone_cards_mut(owner, zone) {
         if card.id == id {
             card.state = Some(Readiness::Spent);
         }
     }
 
-    Ok(after)
+    Ok(())
 }
 
 /// Les cartes d'une zone du siège — `SeatState::cards($zone)`.

@@ -49,7 +49,7 @@ use super::{TurnStep, active, index, not_ported};
 use super::{defeat, power};
 
 /// `Fight::step()` — le pas `fight` d'une attaque en cours contre une Unit.
-pub(crate) fn step(state: &GameState) -> Result<StepTaken, Unserved> {
+pub(crate) fn step(state: GameState) -> Result<StepTaken, Unserved> {
     let Some(attack) = &state.attack else {
         return Err(not_ported("le pas `fight` sans attaque en cours (le PHP lève)"));
     };
@@ -59,12 +59,12 @@ pub(crate) fn step(state: &GameState) -> Result<StepTaken, Unserved> {
         ));
     };
     let attacker = attack.attacker.clone();
-    let seat = active(state);
+    let seat = active(&state);
     let defending = 1 - seat;
 
     // `Fight::waiting()` puis `resumed()` : un perdant dont la défaite attend un remplacement — le pas
     // repris, le combat déjà fought, ses perdants toujours perdus (FAQ A73).
-    let waiting = waiting(state, &[attacker.clone(), target.clone()]);
+    let waiting = waiting(&state, &[attacker.clone(), target.clone()]);
     if !waiting.is_empty() {
         return resumed(state, &waiting);
     }
@@ -75,15 +75,15 @@ pub(crate) fn step(state: &GameState) -> Result<StepTaken, Unserved> {
     let triggering = Triggering::new(book);
 
     // 11.4.2.2 : la power courante de chaque côté, lue UNE fois sur l'état d'arrivée — le `$sides` du PHP.
-    let attacker_power = power::of(state, &attacker)?;
-    let defender_power = power::of(state, &target)?;
+    let attacker_power = power::of(&state, &attacker)?;
+    let defender_power = power::of(&state, &target)?;
     let sides = [
         (seat, attacker.clone(), attacker_power),
         (defending, target.clone(), defender_power),
     ];
 
     // `Fight::compared()` : chaque côté dans l'ordre [0, 1], sur l'état que le côté précédent a laissé.
-    let mut compared = state.clone();
+    let mut compared = state;
     let mut losers: Vec<(i64, String, bool)> = Vec::new();
     let mut pending = 0i64;
     let mut skipped: Vec<SkippedEffect> = Vec::new();
@@ -119,7 +119,6 @@ pub(crate) fn step(state: &GameState) -> Result<StepTaken, Unserved> {
             dice: Vec::new(),
             keyword: None,
         };
-        let heard = triggering.heard(&compared, &fight, None)?;
         let won = Occurrence {
             verb: if lost { Verb::LoseFight } else { Verb::WinFight },
             seat: *side_seat,
@@ -128,9 +127,10 @@ pub(crate) fn step(state: &GameState) -> Result<StepTaken, Unserved> {
             dice: Vec::new(),
             keyword: None,
         };
-        let heard_on = heard.state.clone();
-        let heard = heard.then(Some(triggering.heard(&heard_on, &won, None)?));
-        compared = heard.state.clone();
+        let heard = triggering
+            .heard(compared, &fight, None)?
+            .then(|state| triggering.heard(state, &won, None))?;
+        compared = heard.state;
         pending += heard.count;
         skipped.extend(heard.skipped);
         if lost {
@@ -151,7 +151,7 @@ pub(crate) fn step(state: &GameState) -> Result<StepTaken, Unserved> {
         .map(|(seat, id, _)| replacement::Action::defeat(*seat, id))
         .collect();
     let pass = replacement::pass(&compared, &actions, book)?;
-    let (mut after, defeated, on_defeat, by_defeat) = defeated(&pass.state, &pass.happen, &triggering)?;
+    let (mut after, defeated, on_defeat, by_defeat) = defeated(pass.state, &pass.happen, &triggering)?;
     let mut opened: Option<ReplacementOpened> = None;
     if let (Some(mark), Some(for_action)) = (pass.open.clone(), pass.for_action.clone()) {
         let (opened_state, revealed) = replacement::open(&after, &mark, &for_action, book)?;
@@ -224,11 +224,11 @@ pub(crate) fn step(state: &GameState) -> Result<StepTaken, Unserved> {
 /// l'état d'avant CETTE défaite (`$before`), les actions précédentes étant déjà jouées. Rend l'état, les pièces
 /// vaincues, les effets sautés et combien d'effets sont en attente.
 fn defeated(
-    state: &GameState,
+    state: GameState,
     actions: &[replacement::Action],
     triggering: &Triggering,
 ) -> Result<(GameState, Vec<FightDefeated>, Vec<SkippedEffect>, i64), Unserved> {
-    let mut after = state.clone();
+    let mut after = state;
     let mut defeated: Vec<FightDefeated> = Vec::new();
     let mut skipped: Vec<SkippedEffect> = Vec::new();
     let mut by_defeat = 0i64;
@@ -245,19 +245,18 @@ fn defeated(
             .cloned()
             .collect();
         let piece_power = power::of(&after, id)?;
+        // La seule copie du combat : ce que la pièce ÉTAIT est relu une fois qu'elle a bougé (10.10.1).
         let before = after.clone();
-        let one = defeat::of(&after, action_seat, id)?;
-        after = one.state;
+        let one = defeat::of(after, action_seat, id)?;
         // `reach($state, SkippedGenre::Defeated, $piece, $seat, [$id => $power])` : sur l'état APRÈS le déplacement,
         // la copie d'avant passée au reach, contrôleur le siège dont le terrain la tenait (11.23.2, 11.23.3).
         let mut powers = BTreeMap::new();
         powers.insert(id.to_owned(), piece_power);
-        let reached = triggering.reach(&after, SkippedGenre::Defeated, &piece, Some(action_seat), &powers)?;
+        let reached = triggering.reach(one.state, SkippedGenre::Defeated, &piece, Some(action_seat), &powers)?;
         // `$reached->then($this->triggering->defeated($before, $reached->state, $id, 1 - $seat))` : l'évènement
         // `defeat` entendu, lu sur ce que la pièce ÉTAIT avant d'avoir bougé (10.10.1).
-        let defeated_on = reached.state.clone();
-        let reached = reached.then(triggering.defeated(&before, &defeated_on, id, 1 - action_seat)?);
-        after = reached.state.clone();
+        let reached = reached.then(|state| triggering.defeated(&before, state, id, 1 - action_seat))?;
+        after = reached.state;
         by_defeat += reached.count;
         skipped.extend(reached.skipped);
         defeated.push(FightDefeated {
@@ -291,15 +290,16 @@ fn waiting(state: &GameState, fighters: &[String]) -> Vec<replacement::Action> {
 /// `Fight::resumed()` (E8/2.21) : le combat a été fought et un perdant attend son remplacement — gagnants,
 /// perdants et leurs déclencheurs restent ceux du combat (FAQ A73). Le remplacement suivant s'ouvre, ou, tous
 /// décidés, les perdants non remplacés sont vaincus et l'attaque finit.
-fn resumed(state: &GameState, waiting: &[replacement::Action]) -> Result<StepTaken, Unserved> {
+fn resumed(state: GameState, waiting: &[replacement::Action]) -> Result<StepTaken, Unserved> {
     let book = book()?;
     let triggering = Triggering::new(book);
-    let seat = active(state);
-    let pass = replacement::pass(state, waiting, book)?;
+    let seat = active(&state);
+    // `self::fight($state)` : le combat en cours, ou celui que les marques ont retenu — lu AVANT le passage.
+    let fight = fight_of(&state);
+    let pass = replacement::pass(&state, waiting, book)?;
     if let (Some(mark), Some(for_action)) = (pass.open.clone(), pass.for_action.clone()) {
         let (opened, revealed) = replacement::open(&pass.state, &mark, &for_action, book)?;
-        // `self::fight($state)` : le combat en cours, ou celui que les marques ont retenu.
-        let opened = match fight_of(state) {
+        let opened = match fight {
             Some(fight) => stamped(opened, fight),
             None => opened,
         };
@@ -314,7 +314,7 @@ fn resumed(state: &GameState, waiting: &[replacement::Action]) -> Result<StepTak
             skipped: Vec::new(),
         });
     }
-    let (after, defeated, skipped, pending) = defeated(&pass.state, &pass.happen, &triggering)?;
+    let (after, defeated, skipped, pending) = defeated(pass.state, &pass.happen, &triggering)?;
     let cleared = replacement::cleared(&after, waiting);
     let mut ended = ended(cleared, seat);
     if pending > 0 {
@@ -337,7 +337,7 @@ fn resumed(state: &GameState, waiting: &[replacement::Action]) -> Result<StepTak
 /// quitté le terrain — pendant qu'un perdant de son combat attend encore son remplacement. Ce perdant est
 /// toujours vaincu par l'Unit adverse, partie ou non (11.4.2.3.1, FAQ A164), et reprend comme le combat
 /// l'aurait fait ; un perdant parti entre-temps n'est pas vaincu et sa marque est effacée.
-pub(crate) fn remainder(state: &GameState) -> Result<StepTaken, Unserved> {
+pub(crate) fn remainder(mut state: GameState) -> Result<StepTaken, Unserved> {
     let mut fighters: Vec<String> = Vec::new();
     for mark in &state.effects.replaced {
         if mark.verb != ReplacedVerb::Defeat {
@@ -353,17 +353,16 @@ pub(crate) fn remainder(state: &GameState) -> Result<StepTaken, Unserved> {
             }
         }
     }
-    let waiting = waiting(state, &fighters);
+    let waiting = waiting(&state, &fighters);
     if !waiting.is_empty() {
         return resumed(state, &waiting);
     }
-    let mut cleared = state.clone();
-    cleared.effects.replaced = Vec::new();
-    let seat = active(state);
+    state.effects.replaced.clear();
+    let seat = active(&state);
     Ok(StepTaken {
         step: ImposedStep::Turn(TurnStep::Fight),
         seat: Some(seat),
-        state: ended(cleared, seat),
+        state: ended(state, seat),
         revealed: Revealed::FightResumed {
             defeated: Vec::new(),
             replaced: Vec::new(),
@@ -376,20 +375,12 @@ pub(crate) fn remainder(state: &GameState) -> Result<StepTaken, Unserved> {
 /// `Fight::stamped()` (contrat 1.15, ADR 0880) : chaque marque d'une défaite encore sans son combat porte le
 /// combat qu'elle a perdu — l'attaque peut finir pendant qu'elle attend (9.13), et le perdant garde les bonus
 /// de ce combat jusqu'à sa défaite (`Attack::fought()`).
-fn stamped(state: GameState, fight: FoughtFight) -> GameState {
-    let mut state = state;
-    state.effects.replaced = state
-        .effects
-        .replaced
-        .iter()
-        .map(|mark| {
-            if mark.fight.is_none() && mark.verb == ReplacedVerb::Defeat {
-                mark.with_fight(fight.clone())
-            } else {
-                mark.clone()
-            }
-        })
-        .collect();
+fn stamped(mut state: GameState, fight: FoughtFight) -> GameState {
+    for mark in &mut state.effects.replaced {
+        if mark.fight.is_none() && mark.verb == ReplacedVerb::Defeat {
+            *mark = mark.with_fight(fight.clone());
+        }
+    }
     state
 }
 
@@ -406,8 +397,7 @@ fn fight_of(state: &GameState) -> Option<FoughtFight> {
 }
 
 /// `AttackReading::ended()` : l'attaque finie, la demande `main_phase` du joueur du tour rouverte (9.21 → 9.24).
-fn ended(state: GameState, seat: i64) -> GameState {
-    let mut state = state;
+fn ended(mut state: GameState, seat: i64) -> GameState {
     state.attack = None;
     state.request = Some(PendingRequest {
         seat,

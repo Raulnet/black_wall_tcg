@@ -43,7 +43,7 @@ impl<'a> Triggering<'a> {
     /// quitter la zone qui les donnait (`defeated`).
     pub fn reach(
         &self,
-        state: &GameState,
+        mut state: GameState,
         genre: SkippedGenre,
         reached: &[CardInstance],
         controller: Option<i64>,
@@ -61,7 +61,6 @@ impl<'a> Triggering<'a> {
                 )));
             }
         };
-        let mut state = state.clone();
         let mut count = 0;
         let mut skipped = Vec::new();
         for card in reached {
@@ -93,11 +92,11 @@ impl<'a> Triggering<'a> {
     /// du moment.
     pub fn heard(
         &self,
-        after: &GameState,
+        after: GameState,
         event: &Occurrence,
         before: Option<&GameState>,
     ) -> Result<Reached, NotPorted> {
-        let heard = self.hearing.heard(after, event, before)?;
+        let heard = self.hearing.heard(&after, event, before)?;
         let genre = match event.verb {
             Verb::Steal => SkippedGenre::Steal,
             Verb::WinFight | Verb::LoseFight => SkippedGenre::Fight,
@@ -114,8 +113,8 @@ impl<'a> Triggering<'a> {
 
     /// `Triggering::moment()` — un moment du tour de `$seat` (« At the start of your turn », « At the end of your
     /// turn ») : chaque ligne de ses pièces en jeu qui l'attend devient en attente une fois.
-    pub fn moment(&self, state: &GameState, timing: Timing, seat: i64) -> Result<Reached, NotPorted> {
-        let heard = self.hearing.moment(state, timing, seat)?;
+    pub fn moment(&self, state: GameState, timing: Timing, seat: i64) -> Result<Reached, NotPorted> {
+        let heard = self.hearing.moment(&state, timing, seat)?;
         let genre = if timing == Timing::EndOfYourTurn {
             SkippedGenre::EndOfTurn
         } else {
@@ -128,12 +127,8 @@ impl<'a> Triggering<'a> {
     /// `Triggering::spent()` — 3.6 : chacune de `$ids` qui est une Unit ou une Legend au terrain ou au Legends area
     /// vient d'être dépensée — par une attaque déclarée, un coût payé, un effet —, un événement `spend` chacune
     /// (10.16.3), lue sur l'état que les événements précédents ont laissé.
-    pub fn spent(&self, state: &GameState, ids: &[String]) -> Result<Reached, NotPorted> {
-        let mut reached = Reached {
-            state: state.clone(),
-            count: 0,
-            skipped: Vec::new(),
-        };
+    pub fn spent(&self, state: GameState, ids: &[String]) -> Result<Reached, NotPorted> {
+        let mut reached = Reached::quiet(state);
         for id in ids {
             let Some(seen) = Seen::of(&reached.state, id)? else {
                 continue;
@@ -150,8 +145,7 @@ impl<'a> Triggering<'a> {
                 dice: Vec::new(),
                 keyword: None,
             };
-            let next = self.heard(&reached.state, &event, None)?;
-            reached = reached.then(Some(next));
+            reached = reached.then(|state| self.heard(state, &event, None))?;
         }
 
         Ok(reached)
@@ -159,15 +153,9 @@ impl<'a> Triggering<'a> {
 
     /// `Triggering::defeated()` — 11.6, 11.6.2 : `$id` vient d'être vaincue, par `$seat` (l'Unit adverse, ou le
     /// contrôleur de l'effet) : « an ARASAKA Unit is defeated », lu sur ce qu'elle ÉTAIT avant (10.10.1).
-    pub fn defeated(
-        &self,
-        before: &GameState,
-        after: &GameState,
-        id: &str,
-        seat: i64,
-    ) -> Result<Option<Reached>, NotPorted> {
+    pub fn defeated(&self, before: &GameState, after: GameState, id: &str, seat: i64) -> Result<Reached, NotPorted> {
         let Some(seen) = Seen::of(before, id)? else {
-            return Ok(None);
+            return Ok(Reached::quiet(after));
         };
         let event = Occurrence {
             verb: Verb::Defeat,
@@ -178,7 +166,7 @@ impl<'a> Triggering<'a> {
             keyword: None,
         };
 
-        Ok(Some(self.heard(after, &event, Some(before))?))
+        self.heard(after, &event, Some(before))
     }
 
     /// `Triggering::prints()` — la carte imprime-t-elle ce genre de déclencheur (`Characteristics::$play`,

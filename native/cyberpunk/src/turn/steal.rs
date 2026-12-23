@@ -32,7 +32,7 @@ struct Reading {
 }
 
 /// `Steal::next()` : tant que aucun dé n'est choisi et qu'il en reste à choisir, ouvrir la demande ; ensuite déplacer.
-pub(crate) fn step(state: &GameState) -> Result<StepTaken, Unserved> {
+pub(crate) fn step(state: GameState) -> Result<StepTaken, Unserved> {
     let Some(attack) = state.attack.clone() else {
         return Err(not_ported("le pas `steal` sans attaque en cours (le PHP lève)"));
     };
@@ -41,7 +41,7 @@ pub(crate) fn step(state: &GameState) -> Result<StepTaken, Unserved> {
             "le pas `steal` contre une Unit : c'est le pas `fight` (garde défensive, aucune fiche)",
         ));
     }
-    let reading = reading(state, &attack)?;
+    let reading = reading(&state, &attack)?;
     if attack.chosen.is_empty() && reading.to_choose > 0 {
         return Ok(open(state, reading));
     }
@@ -51,10 +51,9 @@ pub(crate) fn step(state: &GameState) -> Result<StepTaken, Unserved> {
 
 /// `Steal::open()` : la demande `steal` au joueur actif. `steals` est la formule brute ⌊P / 10⌋ + 1 ; seuls
 /// `toChoose` tient compte des Gigs volables et de « steals 1 fewer Gig ».
-fn open(state: &GameState, reading: Reading) -> StepTaken {
-    let seat = active(state);
-    let mut after = state.clone();
-    after.request = Some(PendingRequest {
+fn open(mut state: GameState, reading: Reading) -> StepTaken {
+    let seat = active(&state);
+    state.request = Some(PendingRequest {
         seat,
         kind: RequestKind::Steal,
     });
@@ -62,7 +61,7 @@ fn open(state: &GameState, reading: Reading) -> StepTaken {
     StepTaken {
         step: ImposedStep::Turn(TurnStep::OpenStealStep),
         seat: Some(seat),
-        state: after,
+        state,
         revealed: Revealed::OpenSteal {
             power: reading.power,
             steals: reading.steals,
@@ -75,8 +74,8 @@ fn open(state: &GameState, reading: Reading) -> StepTaken {
 
 /// `AttackAnswers::steal()` : ajouter le dé à `attack.chosen`, ne déplacer aucun dé, et laisser la demande ouverte
 /// tant que `toSteal($chosenState) - count($chosen) - 1` est positif.
-pub(crate) fn choose(state: &GameState, fact: &Fact) -> Result<GameState, NotPorted> {
-    let Some(attack) = state.attack.clone() else {
+pub(crate) fn choose(mut state: GameState, fact: &Fact) -> Result<GameState, NotPorted> {
+    let Some(mut attack) = state.attack.clone() else {
         return Err(NotPorted::new(
             "un choix de Gig sans attaque en cours (`AttackReading::of()` lève en PHP)".to_owned(),
         ));
@@ -85,17 +84,15 @@ pub(crate) fn choose(state: &GameState, fact: &Fact) -> Result<GameState, NotPor
         return Err(NotPorted::new("un `steal_gig` qui ne désigne aucun dé".to_owned()));
     };
     let previous = attack.chosen.len() as i64;
-    let mut chosen = attack.clone();
-    chosen.chosen.push(identity);
-    let mut after = state.clone();
-    after.attack = Some(chosen.clone());
-    let left = reading(&after, &chosen)?.to_choose - previous - 1;
-    after.request = (left > 0).then_some(PendingRequest {
+    attack.chosen.push(identity);
+    state.attack = Some(attack.clone());
+    let left = reading(&state, &attack)?.to_choose - previous - 1;
+    state.request = (left > 0).then_some(PendingRequest {
         seat: fact.seat(),
         kind: RequestKind::Steal,
     });
 
-    Ok(after)
+    Ok(state)
 }
 
 /// `AttackReading::toSteal()` et la power relue pour `open_steal_step`.
@@ -122,8 +119,8 @@ fn steals(power: i64) -> i64 {
 /// `Steal::move()` : appliquer les remplacements des dés choisis (`Steal::protected()`, fiche 3.26), déplacer
 /// les dés qui ont lieu dans leur ordre à la fin de la Gig area de l'attaquant, puis gagner en overtime ou
 /// entendre le vol et finir l'attaque.
-fn move_chosen(state: &GameState, attack: &Attack) -> Result<StepTaken, Unserved> {
-    let seat = active(state);
+fn move_chosen(state: GameState, attack: &Attack) -> Result<StepTaken, Unserved> {
+    let seat = active(&state);
     let book = book()?;
     let protected = protected(state, attack, book)?;
     // E8/2.21, 11.5.1.5 : un remplacement s'ouvre avant que le moindre dé ne bouge — le pas est celui du
@@ -132,7 +129,7 @@ fn move_chosen(state: &GameState, attack: &Attack) -> Result<StepTaken, Unserved
         return Ok(StepTaken {
             step: ImposedStep::Effect(open.step),
             seat: Some(open.seat),
-            state: open.state,
+            state: protected.state,
             revealed: crate::effect::replacement::revealed_opened(open.opened),
             draws: Vec::new(),
             skipped: Vec::new(),
@@ -180,7 +177,7 @@ fn move_chosen(state: &GameState, attack: &Attack) -> Result<StepTaken, Unserved
         after.attack = None;
         after = overtime::checked(after);
     } else {
-        let (heard, heard_skipped) = steal_heard(&after, &attack.attacker, &moved, seat)?;
+        let (heard, heard_skipped) = steal_heard(after, &attack.attacker, &moved, seat)?;
         after = heard;
         skipped = heard_skipped;
     }
@@ -198,7 +195,7 @@ fn move_chosen(state: &GameState, attack: &Attack) -> Result<StepTaken, Unserved
     })
 }
 
-/// Le résultat de `Steal::protected()` — l'état épuré de ses marques, les dés dont le vol a lieu, ceux empêchés,
+/// Le résultat de `Steal::protected()` — l'état épuré de ses marques (ou son remplacement ouvert), les dés dont le vol a lieu, ceux empêchés,
 /// et le remplacement ouvert s'il y en a un.
 struct Protected {
     state: GameState,
@@ -207,12 +204,10 @@ struct Protected {
     open: Option<OpenedSteal>,
 }
 
-/// Un remplacement ouvert par le pas `steal` — le pas à prendre, le siège qu'il montre, l'état ouvert et ce
-/// qu'il montre.
+/// Un remplacement ouvert par le pas `steal` — le pas à prendre, le siège qu'il montre et ce qu'il montre.
 struct OpenedSteal {
     step: crate::effect::EffectStep,
     seat: i64,
-    state: GameState,
     opened: crate::referee::ReplacementOpened,
 }
 
@@ -220,34 +215,33 @@ struct OpenedSteal {
 /// bouge**, rencontre ses remplacements « would be stolen » (`Replacements::pass()`) : le premier encore à
 /// décider s'ouvre (`open_replacement`, ou `order_replacements` demandé, 10.28.1), l'attaque attendant à ce
 /// pas ; tous décidés, un Gig dont le vol a été remplacé reste où il est et les autres bougent ensemble.
-fn protected(state: &GameState, attack: &Attack, book: &CardBook) -> Result<Protected, Unserved> {
+fn protected(state: GameState, attack: &Attack, book: &CardBook) -> Result<Protected, Unserved> {
     if attack.chosen.is_empty() {
         return Ok(Protected {
-            state: state.clone(),
+            state,
             chosen: Vec::new(),
             prevented: Vec::new(),
             open: None,
         });
     }
-    let seat = 1 - active(state);
+    let seat = 1 - active(&state);
     let actions: Vec<crate::effect::replacement::Action> = attack
         .chosen
         .iter()
         .map(|die| crate::effect::replacement::Action::steal(seat, die.clone(), Some(attack.attacker.clone())))
         .collect();
-    let pass = crate::effect::replacement::pass(state, &actions, book)?;
+    let pass = crate::effect::replacement::pass(&state, &actions, book)?;
     if let (Some(mark), Some(for_action)) = (pass.open.clone(), pass.for_action.clone()) {
         let (opened, revealed) = crate::effect::replacement::open(&pass.state, &mark, &for_action, book)?;
         let step = revealed.step();
         let controller = revealed.controller();
         return Ok(Protected {
-            state: opened.clone(),
+            state: opened,
             chosen: attack.chosen.clone(),
             prevented: Vec::new(),
             open: Some(OpenedSteal {
                 step,
                 seat: controller,
-                state: opened,
                 opened: revealed,
             }),
         });
@@ -312,7 +306,7 @@ pub(crate) fn steals_fewer(state: &GameState, attacker: &str) -> Result<i64, Not
 /// Chaque ligne rencontrée devient en attente ou reste sautée et nommée ; la demande rouverte par
 /// `AttackReading::ended()` reste fermée si un effet est en attente (`$heard->count > 0`, 9.23, 9.24, 10.11.1).
 fn steal_heard(
-    state: &GameState,
+    state: GameState,
     attacker: &str,
     moved: &[GigDie],
     active: i64,
@@ -338,7 +332,7 @@ fn steal_heard(
         .collect();
     // `$seen = $this->triggering?->seen($after, $attacker)` ; `$event = null === $seen ? null : new
     // Occurrence('steal', $active, $seen, null, $dice)` — l'attaquant ACTEUR, aucune cible.
-    let Some(seen) = Seen::of(state, attacker)? else {
+    let Some(seen) = Seen::of(&state, attacker)? else {
         // Le chemin « palier B » du PHP (`AttackReading::skipped()`) : corpus-mort, l'attaquant est au terrain.
         return Err(NotPorted::new(format!(
             "l'attaquant `{attacker}`, absent de l'état après le vol (`Seen::of()` le nulle — le PHP bascule
@@ -355,7 +349,7 @@ fn steal_heard(
     };
     let heard = triggering.heard(state, &event, None)?;
     // `$ended = AttackReading::ended($heard->state)` ; `$heard->count > 0 ? $ended->withRequest(null) : $ended`.
-    let mut after = ended(&heard.state, active);
+    let mut after = ended(heard.state, active);
     if heard.count > 0 {
         after.request = None;
     }
@@ -364,14 +358,13 @@ fn steal_heard(
 }
 
 /// `AttackReading::ended()` : l'attaque finie, la demande `main_phase` du joueur du tour rouverte (9.21 → 9.24).
-fn ended(state: &GameState, active: i64) -> GameState {
-    let mut after = state.clone();
-    after.attack = None;
-    after.request = Some(PendingRequest {
+fn ended(mut state: GameState, active: i64) -> GameState {
+    state.attack = None;
+    state.request = Some(PendingRequest {
         seat: active,
         kind: RequestKind::MainPhase,
     });
-    after
+    state
 }
 
 /// `DieIdentity::names()` : même propriétaire et même forme.

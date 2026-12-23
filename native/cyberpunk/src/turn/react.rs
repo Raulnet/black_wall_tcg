@@ -18,8 +18,7 @@ use crate::effect::event::occurrence::Occurrence;
 use crate::effect::event::seen::Seen;
 use crate::fact::Fact;
 use crate::referee::NotPorted;
-use crate::state::{Attack, AttackStep, GameState, Readiness};
-use crate::turn::skipped::Reached;
+use crate::state::{AttackStep, GameState, Readiness};
 
 use super::index;
 use super::play::Played;
@@ -29,38 +28,33 @@ use super::triggering::Triggering;
 /// `AttackAnswers::endReactStep()` d'un fait `end_react_step` accepté — jugé avant par
 /// [`super::react_rules::judge`] : l'attaque passe au pas `fight` (une Unit défend) ou `steal` (le Gig area), la
 /// demande est fermée. `Err` quand aucune attaque n'est en cours — `AttackReading::of()` lève en PHP.
-pub(crate) fn end_react_step(state: &GameState) -> Result<GameState, NotPorted> {
-    let Some(attack) = &state.attack else {
+pub(crate) fn end_react_step(mut state: GameState) -> Result<GameState, NotPorted> {
+    let Some(attack) = &mut state.attack else {
         return Err(NotPorted::new(
             "une fin de React Step sans attaque en cours (`AttackReading::of()` lève en PHP)".to_owned(),
         ));
     };
-    let mut after = state.clone();
-    after.attack = Some(Attack {
-        step: if attack.target.is_none() {
-            AttackStep::Steal
-        } else {
-            AttackStep::Fight
-        },
-        ..attack.clone()
-    });
-    after.request = None;
+    attack.step = if attack.target.is_none() {
+        AttackStep::Steal
+    } else {
+        AttackStep::Fight
+    };
+    state.request = None;
 
-    Ok(after)
+    Ok(state)
 }
 
 /// `Block::consequence()` d'un fait `block` accepté — jugé avant par
 /// [`super::react_rules::block_refusal`] : l'Unit est une Unit prête du terrain du siège, qui a {Blocker}.
-pub(crate) fn block(state: &GameState, fact: &Fact) -> Result<Played, NotPorted> {
+pub(crate) fn block(mut state: GameState, fact: &Fact) -> Result<Played, NotPorted> {
     let seat = fact.seat();
     let unit = fact
         .designates()
         .first()
         .ok_or_else(|| NotPorted::new("un blocage qui ne désigne aucune Unit".to_owned()))?;
     let book = book()?;
-    let mut after = state.clone();
     // 11.28.1 : « spend this Unit », à sa place du terrain.
-    for card in after.seats[index(seat)]
+    for card in state.seats[index(seat)]
         .zones
         .field
         .iter_mut()
@@ -69,25 +63,17 @@ pub(crate) fn block(state: &GameState, fact: &Fact) -> Result<Played, NotPorted>
         card.state = Some(Readiness::Spent);
     }
     // 9.9.1, 11.28.3 : elle devient la cible de l'attaque, remplaçant entièrement la précédente.
-    let Some(attack) = &after.attack else {
+    let Some(attack) = &mut state.attack else {
         return Err(NotPorted::new(
             "un blocage sans attaque en cours (`AttackReading::of()` lève en PHP)".to_owned(),
         ));
     };
-    after.attack = Some(Attack {
-        target: Some(unit.clone()),
-        ..attack.clone()
-    });
+    attack.target = Some(unit.clone());
 
     let triggering = Triggering::new(book);
     // `(new Reached($blocked, 0, []))->then($this->triggering->spent($blocked, [$unit]))` (10.16.3) : la dépense
     // entendue D'ABORD.
-    let blocked = Reached {
-        state: after.clone(),
-        count: 0,
-        skipped: Vec::new(),
-    };
-    let mut reached = blocked.then(Some(triggering.spent(&after, std::slice::from_ref(unit))?));
+    let mut reached = triggering.spent(state, std::slice::from_ref(unit))?;
     // `$seen = $this->triggering->seen($reached->state, $unit)` puis `heard()` de l'évènement `use` au mot-clef
     // `blocker` (11.28.2) — l'Unit ACTRICE (« When this Unit uses {Blocker} »).
     if let Some(seen) = Seen::of(&reached.state, unit)? {
@@ -99,8 +85,7 @@ pub(crate) fn block(state: &GameState, fact: &Fact) -> Result<Played, NotPorted>
             dice: Vec::new(),
             keyword: Some(Keyword::Blocker),
         };
-        let heard_on = reached.state.clone();
-        reached = reached.then(Some(triggering.heard(&heard_on, &event, None)?));
+        reached = reached.then(|state| triggering.heard(state, &event, None))?;
     }
     let skipped = reached.skipped.clone();
 

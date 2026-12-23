@@ -27,7 +27,7 @@ use sha2::{Digest, Sha256};
 use crate::chance::Chance;
 use crate::fact::{Fact, FactPayload};
 use crate::policy::{CpuBehaviour, PolicyError, SeatProfile};
-use crate::referee::{Referee, StepPayload, Unserved, Versioned};
+use crate::referee::{Advanced, Referee, StepPayload, Unserved, Versioned};
 use crate::state::{GameState, to_php_json};
 
 /// `GameMeasure::MAX_TURNS`.
@@ -173,17 +173,21 @@ fn run(
                 "{pair} : aucune fin après {max_turns} tours."
             )));
         }
-        if let Some(step) = referee.advance(&state)? {
-            if let Some(trace) = &mut trace {
-                trace.push(&Entry::Step {
-                    step: step.payload(),
-                    state: &step.state,
-                });
+        // L'état passe de main en main : la boucle le possède, aucun pas ni aucune réponse ne le recopie.
+        let rested = match referee.advance_owned(state)? {
+            Advanced::Taken(step) => {
+                if let Some(trace) = &mut trace {
+                    trace.push(&Entry::Step {
+                        step: step.payload(),
+                        state: &step.state,
+                    });
+                }
+                state = step.state;
+                continue;
             }
-            state = step.state;
-            continue;
-        }
-        let (fact, after) = answer(&referee, &profiles, &state, pair)?;
+            Advanced::Rest(state) => state,
+        };
+        let (fact, after) = answer(&referee, &profiles, rested, pair)?;
         if let Some(trace) = &mut trace {
             trace.push(&Entry::Answer {
                 fact: fact.payload(),
@@ -201,17 +205,17 @@ fn run(
 fn answer(
     referee: &Referee,
     profiles: &[SeatProfile; 2],
-    state: &GameState,
+    state: GameState,
     pair: &str,
 ) -> Result<(Fact, GameState), Interrupted> {
     let offer = referee
-        .offer(state)
+        .offer(&state)
         .map_err(Unserved::from)?
         .ok_or_else(|| Interrupted::Defect(format!("{pair}: nothing asked, no step, no end — the engine stalls.")))?;
     let seat = offer.request().seat;
     let profile = if seat == 0 { &profiles[0] } else { &profiles[1] };
     let action = profile.answer(&offer)?.action_id;
-    let answer = referee.answer(state, seat, &action)?;
+    let answer = referee.answer_owned(state, seat, &action)?;
     let reason = answer.verdict.reason().unwrap_or_default().to_owned();
     let fact = answer
         .fact

@@ -11,9 +11,8 @@ use crate::state::{GameState, Readiness};
 
 /// L'état après la vente de la carte `card_id` par le siège `seat`, ou `None` si elle n'est pas dans sa main (le PHP
 /// lève : l'offre ne nomme qu'une carte de la main, et le jugement l'a vérifié).
-pub(crate) fn consequence(state: &GameState, seat: i64, card_id: &str) -> Option<GameState> {
-    let mut after = state.clone();
-    let owner = &mut after.seats[index(seat)];
+pub(crate) fn consequence(mut state: GameState, seat: i64, card_id: &str) -> Option<GameState> {
+    let owner = &mut state.seats[index(seat)];
     let at = owner.zones.hand.iter().position(|card| card.id == card_id)?;
     // `array_filter` sur l'identité, puis `withFaceUp(true)->withReadiness(Ready)`.
     let mut sold = owner.zones.hand.remove(at);
@@ -24,5 +23,5 @@ pub(crate) fn consequence(state: &GameState, seat: i64, card_id: &str) -> Option
     // `withTurnActions($cardId, $owner->calledThisTurn)`.
     owner.sold_this_turn = Some(card_id.to_owned());
 
-    Some(after)
+    Some(state)
 }

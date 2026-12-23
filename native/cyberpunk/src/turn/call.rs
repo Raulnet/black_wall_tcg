@@ -20,7 +20,7 @@
 use std::collections::BTreeMap;
 
 use crate::fact::Fact;
-use crate::pay::{Payment, Spent, spend};
+use crate::pay::{Payment, Spent, pay};
 use crate::referee::NotPorted;
 use crate::state::GameState;
 use crate::turn::skipped::{SkippedEffect, SkippedGenre};
@@ -41,7 +41,7 @@ pub(crate) struct Called {
 /// `CallALegend::consequence()` d'un fait accepté `call_legend` — jugé avant par
 /// [`refusal`](super::call_rules::refusal) : la Legend est face cachée au Legends area du siège, et le coût se paie en
 /// entier.
-pub(crate) fn consequence(state: &GameState, fact: &Fact) -> Result<Called, NotPorted> {
+pub(crate) fn consequence(mut state: GameState, fact: &Fact) -> Result<Called, NotPorted> {
     let seat = fact.seat();
     let id = fact
         .designates()
@@ -52,10 +52,11 @@ pub(crate) fn consequence(state: &GameState, fact: &Fact) -> Result<Called, NotP
     let called = legend(&owner.zones.legends, id)
         .ok_or_else(|| NotPorted::new(format!("{id}, absente du Legends area du siège {seat}")))?
         .clone();
-    let cost = cost(state, seat)?;
+    let cost = cost(&state, seat)?;
     let book = book()?;
     // `$this->pay->spend($state->seat($seat), $cost)` : aucune carte exclue (`$except` est la Legend JOUÉE au terrain).
-    let (mut owner, paid) = spend(&Payment::new(book), owner, cost, None).map_err(|spent| match spent {
+    let owner = &mut state.seats[index(seat)];
+    let paid = pay(&Payment::new(book), owner, cost, None).map_err(|spent| match spent {
         Spent::Short(message) | Spent::Unreadable(message) => NotPorted::new(format!("le paiement ({message})")),
     })?;
 
@@ -65,17 +66,14 @@ pub(crate) fn consequence(state: &GameState, fact: &Fact) -> Result<Called, NotP
         card.face_up = true;
     }
     owner.called_this_turn = Some(called.id.clone());
-    let mut after = state.clone();
-    after.seats[index(seat)] = owner;
 
     let triggering = Triggering::new(book);
     // `Triggering::reach($state->withSeat($owner), SkippedGenre::Call, [$legend])` : le {Call} de la Legend, la
     // copie d'AVANT le paiement passée au reach, lue sur l'état retourné.
-    let reached = triggering.reach(&after, SkippedGenre::Call, &[called], None, &BTreeMap::new())?;
+    let reached = triggering.reach(state, SkippedGenre::Call, &[called], None, &BTreeMap::new())?;
     // `$reached->then($triggering->spent($reached->state, $paid))` : chaque Legend payée entendue dépensée, sur
     // l'état que le reach a laissé (E8/2.18).
-    let paid_state = reached.state.clone();
-    let reached = reached.then(Some(triggering.spent(&paid_state, &paid)?));
+    let reached = reached.then(|state| triggering.spent(state, &paid))?;
     let skipped = reached.skipped.clone();
 
     Ok(Called {

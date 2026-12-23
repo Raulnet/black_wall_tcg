@@ -31,7 +31,7 @@ use crate::cards::ast::{CardType, Verb};
 use crate::effect::event::Occurrence;
 use crate::effect::event::seen::Seen;
 use crate::fact::Fact;
-use crate::pay::{Payment, Spent, spend};
+use crate::pay::{Payment, Spent, pay};
 use crate::referee::NotPorted;
 use crate::state::{GameState, Readiness};
 use crate::turn::skipped::{Reached, SkippedEffect, SkippedGenre};
@@ -51,7 +51,7 @@ pub(crate) struct Played {
 
 /// `PlayACard::consequence()` d'un fait accepté `play_unit` ou `play_gear` (fiches 3.7, 3.8) — jugé avant par
 /// [`refusal`](super::play_rules::refusal) : la carte est dans la main, du bon type, et le coût se paie en entier.
-pub(crate) fn consequence(state: &GameState, fact: &Fact) -> Result<Played, NotPorted> {
+pub(crate) fn consequence(mut state: GameState, fact: &Fact) -> Result<Played, NotPorted> {
     let seat = fact.seat();
     let id = fact
         .designates()
@@ -64,13 +64,12 @@ pub(crate) fn consequence(state: &GameState, fact: &Fact) -> Result<Played, NotP
     let printed = characteristics(&card.card)?;
     // `(int) $printed->cost`, puis `costs()->of()` : le coût imprimé changé par ce que les effets lui donnent
     // (fiche 3.25, `ProgramCost::of()`).
-    let cost = cost(state, seat, &card.card, printed.cost.unwrap_or_default())?;
+    let cost = cost(&state, seat, &card.card, printed.cost.unwrap_or_default())?;
 
-    // `$owner->withCards(ZoneKind::Hand, $hand)` puis `$this->pay->spend($owner, $cost)`.
-    let mut owner = owner.clone();
-    owner.zones.hand.retain(|one| one.id != *id);
+    // `$owner->withCards(ZoneKind::Hand, $hand)` puis `$this->pay->spend($owner, $cost)` : la main ne paie rien, la
+    // carte n'en est donc retirée qu'une fois `Gestures::played()` lu.
     let book = book()?;
-    let (mut owner, paid) = spend(&Payment::new(book), &owner, cost, None).map_err(|spent| match spent {
+    let paid = pay(&Payment::new(book), &mut state.seats[index(seat)], cost, None).map_err(|spent| match spent {
         Spent::Short(message) | Spent::Unreadable(message) => NotPorted::new(format!("le paiement ({message})")),
     })?;
 
@@ -80,16 +79,18 @@ pub(crate) fn consequence(state: &GameState, fact: &Fact) -> Result<Played, NotP
     // Lag ; un Gear dernier de la zone de son porteur (`PlayACard::equip()`, fiche 3.8).
     let mut revealed = card;
     revealed.face_up = true;
-    let marked = crate::effect::persistent::played(state, book, seat, &revealed.card)?;
+    let mut state = crate::effect::persistent::played(state, book, seat, &revealed.card)?;
+    let owner = &mut state.seats[index(seat)];
+    owner.zones.hand.retain(|one| one.id != *id);
     if printed.card_type == CardType::Program {
-        return super::program::enter(&marked, owner, seat, revealed, paid);
+        return super::program::enter(state, seat, revealed, paid);
     }
     if printed.card_type == CardType::Gear {
         let holder = fact
             .designates()
             .get(1)
             .ok_or_else(|| NotPorted::new("un Gear joué sans porteur".to_owned()))?;
-        if !equip(&mut owner, revealed.clone(), holder) {
+        if !equip(owner, revealed.clone(), holder) {
             return Err(NotPorted::new(format!(
                 "{holder}, ni au terrain ni au Legends area (le PHP lève)"
             )));
@@ -100,12 +101,10 @@ pub(crate) fn consequence(state: &GameState, fact: &Fact) -> Result<Played, NotP
         owner.zones.field.push(revealed.clone());
     }
 
-    let mut entered = marked.clone();
-    entered.seats[index(seat)] = owner;
     let triggering = Triggering::new(book);
     // `reach($state->withSeat($owner), SkippedGenre::Play, $entered)` : le {Play} de la carte entrée.
     let reached = triggering.reach(
-        &entered,
+        state,
         SkippedGenre::Play,
         &[revealed.clone()],
         None,
@@ -175,9 +174,8 @@ pub(crate) fn events(
         dice: Vec::new(),
         keyword: None,
     };
-    let state = reached.state.clone();
-    let reached = reached.then(Some(triggering.heard(&state, &event, None)?));
-    let state = reached.state.clone();
 
-    Ok(reached.then(Some(triggering.spent(&state, paid)?)))
+    reached
+        .then(|state| triggering.heard(state, &event, None))?
+        .then(|state| triggering.spent(state, paid))
 }

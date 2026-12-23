@@ -24,7 +24,7 @@ use engine_core::bench::Bench;
 use engine_cyberpunk::CyberpunkEngine;
 use engine_cyberpunk::chance::Chance;
 use engine_cyberpunk::policy::SeatProfile;
-use engine_cyberpunk::referee::Referee;
+use engine_cyberpunk::referee::{Advanced, Referee};
 use engine_cyberpunk::reference::{self, BEHAVIOURS};
 use engine_cyberpunk::state::{GameState, SeatState};
 
@@ -107,17 +107,15 @@ fn play(origin: &GameState, profile: &SeatProfile, copies: bool, pass: &mut Pass
             pass.copy.of(|| black_box(state.clone()));
         }
         let [advance, offer, policy, answer] = &mut pass.calls;
-        let moved = advance.of(|| match referee.advance(&state).expect("un pas servi") {
-            Some(step) => {
+        let advanced = advance.of(|| referee.advance_owned(state).expect("un pas servi"));
+        state = match advanced {
+            Advanced::Taken(step) => {
+                pass.steps += 1;
                 state = step.state;
-                true
+                continue;
             }
-            None => false,
-        });
-        if moved {
-            pass.steps += 1;
-            continue;
-        }
+            Advanced::Rest(state) => state,
+        };
         let open = offer.of(|| {
             referee
                 .offer(&state)
@@ -130,7 +128,12 @@ fn play(origin: &GameState, profile: &SeatProfile, copies: bool, pass: &mut Pass
             drop(open);
             (seat, action)
         });
-        answer.of(|| state = referee.answer(&state, seat, &action).expect("une réponse jugée").state);
+        state = answer.of(|| {
+            referee
+                .answer_owned(state, seat, &action)
+                .expect("une réponse jugée")
+                .state
+        });
     }
 
     state

@@ -18,7 +18,7 @@ mod payment;
 mod spend;
 
 pub use payment::Payment;
-pub use spend::{Spent, spend};
+pub use spend::{Spent, pay, spend};
 
 use crate::cards::CardBook;
 

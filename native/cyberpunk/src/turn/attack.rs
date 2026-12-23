@@ -33,7 +33,7 @@ use crate::effect::event::seen::Seen;
 use crate::effect::lasting;
 use crate::fact::Fact;
 use crate::invariants::zone_of;
-use crate::referee::{ImposedStep, NotPorted, Revealed, StepTaken, Unserved};
+use crate::referee::{Advanced, ImposedStep, NotPorted, Revealed, StepTaken, Unserved};
 use crate::request::designation;
 use crate::state::{Attack, AttackStep, CardInstance, GameState, PendingRequest, Readiness, RequestKind};
 use crate::turn::skipped::SkippedGenre;
@@ -45,13 +45,13 @@ use super::{TurnStep, active, index};
 
 /// `AttackAnswers::declare()` d'un fait `attack` accepté — jugé avant par [`super::attack_rules::refusal`] :
 /// l'attaquant est une Unit prête du terrain du siège, la cible valide.
-pub(crate) fn declare(state: &GameState, fact: &Fact) -> Result<Played, NotPorted> {
+pub(crate) fn declare(state: GameState, fact: &Fact) -> Result<Played, NotPorted> {
     let seat = fact.seat();
     let [attacker, target] = fact.designates() else {
         return Err(NotPorted::new("une attaque qui ne désigne pas deux pièces".to_owned()));
     };
     let book = book()?;
-    let mut after = lasting::attacked(state.clone(), attacker);
+    let mut after = lasting::attacked(state, attacker);
     let field = &mut after.seats[index(seat)].zones.field;
     for card in field.iter_mut().filter(|card| card.id == *attacker) {
         card.state = Some(Readiness::Spent);
@@ -75,7 +75,7 @@ pub(crate) fn declare(state: &GameState, fact: &Fact) -> Result<Played, NotPorte
         .filter(|card| card.id == *attacker || card.equipped_to.as_deref() == Some(attacker.as_str()))
         .cloned()
         .collect();
-    let mut reached = triggering.reach(&after, SkippedGenre::Attack, &piece, None, &BTreeMap::new())?;
+    let mut reached = triggering.reach(after, SkippedGenre::Attack, &piece, None, &BTreeMap::new())?;
     // `$seen = $this->triggering->seen($reached->state, $attacker)` puis `heard()` de l'évènement `attack` —
     // l'attaquant ACTEUR (« a friendly ARASAKA Unit attacks », E8/2.18).
     if let Some(seen) = Seen::of(&reached.state, attacker)? {
@@ -87,44 +87,41 @@ pub(crate) fn declare(state: &GameState, fact: &Fact) -> Result<Played, NotPorte
             dice: Vec::new(),
             keyword: None,
         };
-        let heard_on = reached.state.clone();
-        reached = reached.then(Some(triggering.heard(&heard_on, &event, None)?));
+        reached = reached.then(|state| triggering.heard(state, &event, None))?;
     }
     // `$reached->then($this->triggering->spent($reached->state, [$attacker]))` (9.4 : dépensé pour déclarer).
-    let spent_on = reached.state.clone();
-    let reached = reached.then(Some(triggering.spent(&spent_on, std::slice::from_ref(attacker))?));
-    let skipped = reached.skipped.clone();
+    let reached = reached.then(|state| triggering.spent(state, std::slice::from_ref(attacker)))?;
 
     // `new Played($reached->state, [], $reached->skipped)` — SANS `closed()` : la demande est déjà fermée.
     Ok(Played {
         state: reached.state,
         paid: Vec::new(),
-        skipped,
+        skipped: reached.skipped,
     })
 }
 
 /// `TurnSteps::next()` en Main Phase, personne de demandé et aucun effet en attente (voir [les pas](self#les-pas)).
-/// `Ok(None)` quand il n'y a ni attaque ni remplacement en attente : le repos de `TurnSteps.php:65` — atteint quand
+/// [`Advanced::Rest`] quand il n'y a ni attaque ni remplacement en attente : le repos de `TurnSteps.php:65` — atteint quand
 /// `activeSeat` est nul, `EffectEngine::next()` servant `resume_main_phase` avant sinon (fiche 4.1).
-pub(super) fn next(state: &GameState) -> Result<Option<StepTaken>, Unserved> {
+pub(super) fn next(state: GameState) -> Result<Advanced, Unserved> {
     let Some(attack) = &state.attack else {
         // 9.13, E11/2.2.2 : l'attaque a fini pendant qu'un perdant de son combat attend encore son
         // remplacement — le reste de ce combat (`Fight::remainder()`, fiche 3.26).
         if !state.effects.replaced.is_empty() {
-            return super::fight::remainder(state).map(Some);
+            return super::fight::remainder(state).map(Advanced::Taken);
         }
         // `TurnSteps.php:65` : `null === $state->attack && [] === $state->effects->replaced ? null` — le repos.
-        return Ok(None);
+        return Ok(Advanced::Rest(state));
     };
     match attack.step {
-        AttackStep::Declare => Ok(Some(open_react_step(state, attack))),
+        AttackStep::Declare => Ok(Advanced::Taken(open_react_step(state))),
         // `AttackSteps.php:62` : le PHP LÈVE — la React Step ne se termine que par une réponse, un `advance` sur
         // un état qui la tient sans la boucle de l'arbitre tombe sur cette `LogicException` (review 4.1).
         AttackStep::React => {
             Err(NotPorted::raised("LogicException", "The React Step ends by an answer (9.12).".to_owned()).into())
         }
-        AttackStep::Fight => super::fight_step(state).map(Some),
-        AttackStep::Steal => super::steal_step(state).map(Some),
+        AttackStep::Fight => super::fight_step(state).map(Advanced::Taken),
+        AttackStep::Steal => super::steal_step(state).map(Advanced::Taken),
     }
 }
 
@@ -132,29 +129,30 @@ pub(super) fn next(state: &GameState) -> Result<Option<StepTaken>, Unserved> {
 /// Si l'attaquant ou l'Unit qui défend a quitté le terrain, l'attaque prend fin à la place (9.6, `revealed.ended`) et
 /// la demande `main_phase` du joueur du tour est rouverte (9.24) — ce que l'arbitre ne rencontre jamais, l'état d'avant
 /// étant passé par `kept()`, mais que le PHP écrit pour un état donné sans la boucle.
-fn open_react_step(state: &GameState, attack: &Attack) -> StepTaken {
-    let active = active(state);
+fn open_react_step(mut state: GameState) -> StepTaken {
+    let active = active(&state);
     let defending = 1 - active;
     let on_field = |seat: i64, id: &str| zone_of(&state.seats[index(seat)], id) == Some("field");
-    let gone = !on_field(active, &attack.attacker)
-        || attack
-            .target
-            .as_deref()
-            .is_some_and(|target| !on_field(defending, target));
-    let mut after = state.clone();
-    let (seat, revealed) = if gone {
-        // `AttackReading::ended()`.
-        after.attack = None;
-        after.request = Some(PendingRequest {
+    let reacting = state.attack.as_ref().is_some_and(|attack| {
+        on_field(active, &attack.attacker)
+            && attack
+                .target
+                .as_deref()
+                .is_none_or(|target| on_field(defending, target))
+    });
+    // L'attaque reste, au pas `react`, ou part : `AttackReading::ended()`.
+    state.attack = state.attack.take().filter(|_| reacting);
+    let (seat, revealed) = if !reacting {
+        state.request = Some(PendingRequest {
             seat: active,
             kind: RequestKind::MainPhase,
         });
         (active, Revealed::Ended("9.6"))
     } else {
-        let mut reacting = attack.clone();
-        reacting.step = AttackStep::React;
-        after.attack = Some(reacting);
-        after.request = Some(PendingRequest {
+        if let Some(attack) = &mut state.attack {
+            attack.step = AttackStep::React;
+        }
+        state.request = Some(PendingRequest {
             seat: defending,
             kind: RequestKind::React,
         });
@@ -164,7 +162,7 @@ fn open_react_step(state: &GameState, attack: &Attack) -> StepTaken {
     StepTaken {
         step: ImposedStep::Turn(TurnStep::OpenReactStep),
         seat: Some(seat),
-        state: after,
+        state,
         revealed,
         draws: Vec::new(),
         skipped: Vec::new(),

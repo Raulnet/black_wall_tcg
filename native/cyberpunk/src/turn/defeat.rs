@@ -24,7 +24,7 @@ pub(crate) struct Defeated {
 }
 
 /// `Defeat::of($state, $seat, $id)` : la pièce `id` du siège `seat`, au terrain ou au Legends area, vaincue.
-pub(crate) fn of(state: &GameState, seat: i64, id: &str) -> Result<Defeated, NotPorted> {
+pub(crate) fn of(mut state: GameState, seat: i64, id: &str) -> Result<Defeated, NotPorted> {
     let area = crate::invariants::zone_of(&state.seats[index(seat)], id);
     if !matches!(area, Some("field") | Some("legends")) {
         return Err(NotPorted::new(format!(
@@ -32,8 +32,7 @@ pub(crate) fn of(state: &GameState, seat: i64, id: &str) -> Result<Defeated, Not
         )));
     }
     let zone = area.unwrap();
-    let mut after = state.clone();
-    let seat_state = &mut after.seats[index(seat)];
+    let seat_state = &mut state.seats[index(seat)];
     let cards = match zone {
         "field" => &mut seat_state.zones.field,
         _ => &mut seat_state.zones.legends,
@@ -59,7 +58,7 @@ pub(crate) fn of(state: &GameState, seat: i64, id: &str) -> Result<Defeated, Not
     };
     *cards = kept;
     let legend = characteristics(&body.card)?.card_type == CardType::Legend;
-    let owner = &mut after.seats[index(body.owner)];
+    let owner = &mut state.seats[index(body.owner)];
     let body = loose(body);
     // 5.9.4 : la pièce au sommet de la pile qui la reçoit, ses Gears dessous dans leur ordre ; 4.4.1 : une Legend
     // vaincue est retirée du jeu, en dernier de `removed`, ses Gears au trash devant l'ancien (4.12.2).
@@ -77,7 +76,7 @@ pub(crate) fn of(state: &GameState, seat: i64, id: &str) -> Result<Defeated, Not
     }
 
     Ok(Defeated {
-        state: after,
+        state,
         zone: if legend { "removed" } else { "trash" },
         gears: gear_ids,
     })

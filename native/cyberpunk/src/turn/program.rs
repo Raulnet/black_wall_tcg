@@ -24,29 +24,26 @@
 use crate::cards::CardBook;
 use crate::effect::event::seen::Seen;
 use crate::referee::NotPorted;
-use crate::state::{CardInstance, GameState, SeatState};
+use crate::state::{CardInstance, GameState};
 
-use super::index;
 use super::play::{Played, events};
 use super::play_rules::book;
+use super::skipped::Reached;
 use super::triggering::Triggering;
 
-/// `enter()` d'un Program : `owner` est le siège déjà payé, la carte retirée de sa main ; `revealed` la carte face
+/// `enter()` d'un Program : dans `state`, le siège a déjà payé et la carte a quitté sa main ; `revealed` la carte face
 /// visible ; `paid` les cartes dépensées, dans l'ordre.
 pub(super) fn enter(
-    state: &GameState,
-    owner: SeatState,
+    state: GameState,
     seat: i64,
     revealed: CardInstance,
     paid: Vec<String>,
 ) -> Result<Played, NotPorted> {
     let book = book()?;
-    let mut paid_state = state.clone();
-    paid_state.seats[index(seat)] = owner;
     // `$text = $this->effects?->program($state->withSeat($owner), $revealed, $seat)` puis
     // `null !== $text && $text->count > 0` : des effets en attente, la carte tenue par eux (4.14.2) —
     // servi depuis la fiche 3.21 (proposition de la review 3.22).
-    if let Some(played) = held_path(&paid_state, seat, &revealed, &paid, book)? {
+    if let Some(played) = held_path(state, seat, &revealed, &paid, book)? {
         return Ok(played);
     }
 
@@ -92,13 +89,13 @@ pub(crate) fn pended(book: &CardBook, slug: &str) -> Result<i64, NotPorted> {
 /// `state` est l'état avec le siège déjà payé et la carte retirée de sa zone (`$state->withSeat($owner)`
 /// du PHP) ; `revealed` la carte face visible ; `paid` les cartes dépensées, dans l'ordre.
 pub(crate) fn held_path(
-    state: &GameState,
+    state: GameState,
     seat: i64,
     revealed: &CardInstance,
     paid: &[String],
     book: &CardBook,
 ) -> Result<Option<Played>, NotPorted> {
-    let pended = crate::effect::event::triggered::Triggered::new(book).played(state, revealed, seat)?;
+    let pended = crate::effect::event::triggered::Triggered::new(book).played(&state, revealed, seat)?;
     if pended.count == 0 {
         return Ok(None);
     }
@@ -125,12 +122,7 @@ pub(crate) fn held_path(
         zone: None,
     };
     let triggering = Triggering::new(book);
-    let reached = super::skipped::Reached {
-        state: pended.state,
-        count: 0,
-        skipped: Vec::new(),
-    };
-    let reached = events(&triggering, reached, seat, played, paid)?;
+    let reached = events(&triggering, Reached::quiet(pended.state), seat, played, paid)?;
     let skipped = reached.skipped;
     let mut closed = reached.state;
     // `->withRequest(null)` : la demande est FERMÉE tant que des effets sont en attente (10.11.1) —

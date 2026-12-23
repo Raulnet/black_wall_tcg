@@ -28,7 +28,7 @@ use std::collections::BTreeMap;
 
 use crate::effect::event::seen::Seen;
 use crate::fact::Fact;
-use crate::pay::{Payment, Spent, spend};
+use crate::pay::{Payment, Spent, pay};
 use crate::referee::NotPorted;
 use crate::request::ActionKind;
 use crate::state::{EffectDuration, EffectSource, GameState, LastingEffect, Readiness, ZoneKind};
@@ -43,7 +43,7 @@ use super::triggering::Triggering;
 /// `PlayACard::consequence()` d'un fait accepté `play_legend` ou `go_solo` — jugé avant par
 /// [`legend_refusal`](super::play_rules::legend_refusal) ou [`refusal`](super::go_solo_rules::refusal) : la Legend
 /// est face visible au Legends area du siège, son coût (imprimé, ou celui de {Go Solo}) se paie en entier.
-pub(crate) fn consequence(state: &GameState, fact: &Fact) -> Result<Played, NotPorted> {
+pub(crate) fn consequence(mut state: GameState, fact: &Fact) -> Result<Played, NotPorted> {
     let seat = fact.seat();
     let solo = fact.option() == ActionKind::GoSolo;
     let id = fact
@@ -61,13 +61,14 @@ pub(crate) fn consequence(state: &GameState, fact: &Fact) -> Result<Played, NotP
     // `play_legend` paie le coût imprimé sans elle-même ; `go_solo` paie [le coût de `GoSoloRules`](super::go_solo_rules#le-cout),
     // elle-même comprise.
     let cost = if solo {
-        solo_cost(state, seat, id, printed_cost)?
+        solo_cost(&state, seat, id, printed_cost)?
     } else {
         printed_cost
     };
     let except = if solo { None } else { Some(id.as_str()) };
     let book = book()?;
-    let (mut owner, paid) = spend(&Payment::new(book), owner, cost, except).map_err(|spent| match spent {
+    let owner = &mut state.seats[index(seat)];
+    let paid = pay(&Payment::new(book), owner, cost, except).map_err(|spent| match spent {
         Spent::Short(message) | Spent::Unreadable(message) => NotPorted::new(format!("le paiement ({message})")),
     })?;
 
@@ -93,14 +94,13 @@ pub(crate) fn consequence(state: &GameState, fact: &Fact) -> Result<Played, NotP
     owner.zones.legends.retain(|card| !moves(card));
     owner.zones.field.extend(entering);
 
-    let mut after = state.clone();
-    after.seats[index(seat)] = owner;
     if solo {
         // `soloed()` : « It can attack this turn », un effet à durée au nœud `keywords.N` de sa propre ligne. Le
         // jugement a vérifié que la ligne existe ; le PHP lèverait sinon.
         let (line, at) = go_solo_line(&legend.card)?
             .ok_or_else(|| NotPorted::new(format!("{} n'imprime pas {{Go Solo}} (le PHP lève)", legend.card)))?;
-        after.effects.lasting.push(LastingEffect {
+        let turn = state.turn;
+        state.effects.lasting.push(LastingEffect {
             source: EffectSource {
                 id: legend.id.clone(),
                 card: legend.card.clone(),
@@ -117,14 +117,14 @@ pub(crate) fn consequence(state: &GameState, fact: &Fact) -> Result<Played, NotP
             amount: None,
             duration: EffectDuration::ThisTurn,
             while_: None,
-            turn: state.turn,
+            turn,
         });
     }
 
     let triggering = Triggering::new(book);
     // `Triggering::reach($entered, SkippedGenre::Play, [$legend])` : le {Play} de la Legend — la copie d'AVANT le
     // paiement passée au reach, lue sur l'état où elle est entrée au field.
-    let mut reached = triggering.reach(&after, SkippedGenre::Play, &[legend], None, &BTreeMap::new())?;
+    let mut reached = triggering.reach(state, SkippedGenre::Play, &[legend], None, &BTreeMap::new())?;
     // `$played = $this->triggering->seen($reached->state, $id)` puis `events()` — seulement si la Legend se tient
     // quelque part (`null === $played ? $reached : …` en PHP).
     if let Some(played) = Seen::of(&reached.state, id)? {

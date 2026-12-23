@@ -178,7 +178,7 @@ pub(crate) use steal_rules::{judge as judge_steal, offer as steal_offer};
 use std::sync::LazyLock;
 
 use crate::cards::CardBook;
-use crate::referee::{ImposedStep, NotPorted, Revealed, StepTaken, Unserved};
+use crate::referee::{Advanced, ImposedStep, NotPorted, Revealed, StepTaken, Unserved};
 use crate::state::{GameState, Phase};
 
 /// Les cartes suivies (`data/cards.json`, le même export que lit le PHP), lues une fois par processus au premier usage
@@ -274,7 +274,7 @@ impl TurnStep {
     }
 }
 
-/// `TurnSteps::next()` : le pas imposé suivant du tour, pris — `Ok(None)` avant le premier tour, quand un siège est
+/// `TurnSteps::next()` : le pas imposé suivant du tour, pris — l'état rendu tel quel ([`Advanced::Rest`]) avant le premier tour, quand un siège est
 /// demandé ou que la partie est finie (1.13, 1.17).
 ///
 /// **Les effets d'abord** (10.11.1) : `EffectEngine::next()` prend le pas d'un effet en cours ou en attente avant
@@ -282,21 +282,22 @@ impl TurnStep {
 /// Phase ou de la React Step rouverte une fois plus rien en attente. Le hasard composé par l'arbitre est
 /// threadé jusqu'aux gestionnaires d'effets qui mélangent (fiche 3.21, le bas de deck) ou tirent (fiche
 /// 3.23, le `reroll`), comme `Resolving::$chance` du PHP.
-pub fn next(state: &GameState, chance: Option<&crate::chance::Chance>) -> Result<Option<StepTaken>, Unserved> {
+pub fn next(state: GameState, chance: Option<&crate::chance::Chance>) -> Result<Advanced, Unserved> {
     if state.turn == 0 || state.request.is_some() || state.result.is_some() {
-        return Ok(None);
+        return Ok(Advanced::Rest(state));
     }
-    if let Some(step) = crate::effect::engine::next(state, cards(), chance)? {
-        return Ok(Some(step));
-    }
+    let state = match crate::effect::engine::next(state, cards(), chance)? {
+        Advanced::Rest(state) => state,
+        taken => return Ok(taken),
+    };
 
     match state.phase {
-        Some(Phase::Start) => start::next(state).map(Some),
+        Some(Phase::Start) => start::next(state).map(Advanced::Taken),
         // En PHP : l'attaque en cours (`AttackSteps`, fiche 3.12 pour `open_react_step`, 3.13 → 3.15 ensuite), ou le
         // repos d'une Main Phase sans attaque ni remplacement en attente (`TurnSteps.php:65`, fiche 4.1).
         Some(Phase::Main) => attack::next(state),
-        Some(Phase::End) => end::next(state).map(Some),
-        None => Ok(None),
+        Some(Phase::End) => end::next(state).map(Advanced::Taken),
+        None => Ok(Advanced::Rest(state)),
     }
 }
 

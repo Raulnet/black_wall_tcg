@@ -157,7 +157,7 @@ fn orient(context: &Resolving, node: &Node, at: &str, to: Readiness) -> Result<R
     // E8/2.18 : `spend` entend chaque carte tournée, sur l'état que la boucle a laissé.
     let (state, pending, skipped) = if to == Readiness::Spent {
         let book = play_rules::book()?;
-        let heard = triggering::Triggering::new(book).spent(&state, &turned)?;
+        let heard = triggering::Triggering::new(book).spent(state, &turned)?;
         (heard.state, Some(heard.count), heard.skipped)
     } else {
         (state, None, Vec::new())
@@ -274,16 +274,15 @@ fn defeat_verb(context: &Resolving, node: &Node, at: &str) -> Result<Outcome, No
             .cloned()
             .collect();
         let before = state.clone();
-        let one = defeat::of(&state, seat, id)?;
+        let one = defeat::of(state, seat, id)?;
         state = one.state;
         if let Some(power) = power {
             let mut powers = BTreeMap::new();
             powers.insert(id.to_owned(), power);
-            let reached = triggering.reach(&state, SkippedGenre::Defeated, &piece, Some(seat), &powers)?;
+            let reached = triggering.reach(state, SkippedGenre::Defeated, &piece, Some(seat), &powers)?;
             // `Triggering::defeated($before, …, $id, $by)` : l'évènement entendu sur ce qu'elle ÉTAIT,
             // vaincue par le contrôleur de l'effet (10.2.2).
-            let on = reached.state.clone();
-            let reached = reached.then(triggering.defeated(&before, &on, id, context.effect.controller)?);
+            let reached = reached.then(|state| triggering.defeated(&before, state, id, context.effect.controller))?;
             state = reached.state;
             pending += reached.count;
             skipped.extend(reached.skipped);
@@ -809,14 +808,14 @@ fn enter(
     // `Gestures::played()` (E8/2.23.4, fiche 3.25) : les marques « your first … each turn » des copies du siège
     // et, pour un Program, les effets « your next Program » dépensés — lus sur l'état d'arrivée, comme le PHP
     // (`enter()` les écrit après la révélation, avant l'entrée par type).
-    let marked = crate::effect::persistent::played(state, book, seat, &card.card)?;
+    let marked = crate::effect::persistent::played(state.clone(), book, seat, &card.card)?;
     if kind == ActionKind::PlayProgram {
         // `EffectEngine::program()` : chaque ligne `program_effect` exécutée devient un effet en attente,
         // la carte tenue par eux (4.14.2) — servi depuis la fiche 3.21 (proposition de la review 3.22),
         // le même chemin que la main ([`program::held_path`]).
-        let mut paid_state = marked.clone();
+        let mut paid_state = marked;
         paid_state.seats[seat as usize] = owner;
-        if let Some(played) = program::held_path(&paid_state, seat, &revealed, &paid, book)? {
+        if let Some(played) = program::held_path(paid_state, seat, &revealed, &paid, book)? {
             return Ok(played);
         }
         // Aucune ligne ne pend : les 34 Programs du corpus en exécutent tous au moins une (coverage.json) —
@@ -842,10 +841,10 @@ fn enter(
             owner.zones.field.push(revealed.clone());
         }
     }
-    let mut after = marked.clone();
+    let mut after = marked;
     after.seats[seat as usize] = owner;
     // `$entered = [$revealed]` : le {PLAY} de la carte entrée.
-    let reached = triggering.reach(&after, SkippedGenre::Play, &[revealed.clone()], None, &BTreeMap::new())?;
+    let reached = triggering.reach(after, SkippedGenre::Play, &[revealed.clone()], None, &BTreeMap::new())?;
     let played_seen = Seen::of(&reached.state, &id)?.unwrap_or_else(|| Seen {
         id: id.clone(),
         card: revealed.card.clone(),
@@ -922,12 +921,11 @@ fn flipped(
     after.seats[seat as usize] = owner;
     // Le {CALL} de la Legend, la copie d'AVANT passée au reach, lue sur l'état retourné.
     let reached = triggering.reach(
-        &after,
+        after,
         SkippedGenre::Call,
         std::slice::from_ref(legend),
         None,
         &BTreeMap::new(),
     )?;
-    let paid_state = reached.state.clone();
-    Ok(reached.then(Some(triggering.spent(&paid_state, paid)?)))
+    reached.then(|state| triggering.spent(state, paid))
 }

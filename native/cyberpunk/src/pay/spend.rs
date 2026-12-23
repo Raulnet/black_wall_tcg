@@ -19,14 +19,28 @@ pub enum Spent {
     Unreadable(String),
 }
 
-/// `Pay::spend()` : le siège avec ses payeurs dépensés, et leurs identités dans l'ordre. Le siège reçu n'est pas
-/// modifié (en PHP, un `SeatState` est immuable et `withCards()` en rend un autre ; ici on rend une copie).
+/// `Pay::spend()` sur une copie du siège : le siège avec ses payeurs dépensés, et leurs identités dans l'ordre. Pour
+/// qui garde le siège d'avant ; le moteur, qui possède l'état, paie en place ([`pay`]).
 pub fn spend<R: SellTags + ?Sized>(
     payment: &Payment<'_, R>,
     seat: &SeatState,
     cost: i64,
     except: Option<&str>,
 ) -> Result<(SeatState, Vec<String>), Spent> {
+    let mut after = seat.clone();
+    let spent = pay(payment, &mut after, cost, except)?;
+
+    Ok((after, spent))
+}
+
+/// `Pay::spend()` en place : les payeurs du siège dépensés, leurs identités dans l'ordre. **Le verdict précède
+/// l'écriture** — un coût refusé laisse le siège tel quel, à la carte près.
+pub fn pay<R: SellTags + ?Sized>(
+    payment: &Payment<'_, R>,
+    seat: &mut SeatState,
+    cost: i64,
+    except: Option<&str>,
+) -> Result<Vec<String>, Spent> {
     let payers = payment.payers(seat, except).map_err(Spent::Unreadable)?;
     // `array_slice($payers, 0, $cost)`, y compris son sens d'une longueur négative (« tout sauf les |cost|
     // derniers ») : aucun appelant ne donne un coût négatif, mais le Rust reproduit le PHP tel qu'il est.
@@ -43,11 +57,10 @@ pub fn spend<R: SellTags + ?Sized>(
         )));
     }
     let spent: Vec<String> = payers[..taken].iter().map(|card| card.id.clone()).collect();
-    let mut after = seat.clone();
-    for card in after.zones.eddies.iter_mut().chain(after.zones.legends.iter_mut()) {
+    for card in seat.zones.eddies.iter_mut().chain(seat.zones.legends.iter_mut()) {
         spend_if(card, &spent);
     }
-    Ok((after, spent))
+    Ok(spent)
 }
 
 /// `$card->withReadiness(Readiness::Spent)` pour une carte qui a payé.

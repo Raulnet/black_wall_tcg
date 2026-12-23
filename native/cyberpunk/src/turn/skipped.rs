@@ -146,28 +146,41 @@ pub struct Reached {
 }
 
 impl Reached {
+    /// L'état que rien n'a encore entendu : aucun effet en attente de plus, aucun sauté.
+    pub fn quiet(state: GameState) -> Reached {
+        Reached {
+            state,
+            count: 0,
+            skipped: Vec::new(),
+        }
+    }
+
     /// `Reached::then()` : celui-ci, puis `$next` rencontré sur son état (E8/2.18 : un geste, plusieurs déclencheurs
     /// l'un après l'autre).
-    pub fn then(self, next: Option<Reached>) -> Reached {
-        match next {
-            None => self,
-            Some(next) => Reached {
-                state: next.state,
-                count: self.count + next.count,
-                skipped: [self.skipped, next.skipped].concat(),
-            },
-        }
+    pub fn then<E>(self, next: impl FnOnce(GameState) -> Result<Reached, E>) -> Result<Reached, E> {
+        let Reached {
+            state,
+            count,
+            mut skipped,
+        } = self;
+        let next = next(state)?;
+        skipped.extend(next.skipped);
+
+        Ok(Reached {
+            state: next.state,
+            count: count + next.count,
+            skipped,
+        })
     }
 
     /// `Reached::closed()` : l'état, sa demande fermée quand un effet est en attente (10.11.1) — tel quel sinon.
     pub fn closed(self) -> GameState {
+        let mut state = self.state;
         if self.count > 0 {
-            let mut state = self.state;
             state.request = None;
-            state
-        } else {
-            self.state
         }
+
+        state
     }
 }
 

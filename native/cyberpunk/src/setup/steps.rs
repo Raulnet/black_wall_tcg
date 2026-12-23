@@ -13,7 +13,7 @@
 //! comme le PHP, qui passe `[]` à `StepTaken`).
 
 use crate::chance::{Chance, Draw};
-use crate::referee::{ImposedStep, Revealed, StepTaken, Unserved};
+use crate::referee::{Advanced, ImposedStep, Revealed, StepTaken, Unserved};
 use crate::state::{CardInstance, GameState, PendingRequest, Phase, Readiness, RequestKind};
 
 /// `SetupSteps::OPENING_HAND` : six cartes (7.9.1).
@@ -60,14 +60,14 @@ enum Pile {
     Legends,
 }
 
-/// `SetupSteps::next()` : le pas imposé suivant, pris — `Ok(None)` quand l'état attend un siège ou que la mise en place
+/// `SetupSteps::next()` : le pas imposé suivant, pris — l'état rendu tel quel ([`Advanced::Rest`]) quand l'état attend un siège ou que la mise en place
 /// est finie ; `Err` quand le hasard refuse un tirage (une déclaration qui ne le donne pas).
-pub fn next(state: &GameState, chance: &Chance) -> Result<Option<StepTaken>, Unserved> {
+pub fn next(state: GameState, chance: &Chance) -> Result<Advanced, Unserved> {
     if state.request.is_some() || state.turn > 0 {
-        return Ok(None);
+        return Ok(Advanced::Rest(state));
     }
     let Some(first) = state.first_player else {
-        return roll_for_chooser(state, chance).map(Some);
+        return roll_for_chooser(state, chance).map(Advanced::Taken);
     };
     // Les sièges dont la main est vide, siège 0 puis siège 1 — le `array_filter` du PHP.
     let empty: Vec<usize> = (0..2).filter(|&seat| state.seats[seat].zones.hand.is_empty()).collect();
@@ -85,7 +85,7 @@ pub fn next(state: &GameState, chance: &Chance) -> Result<Option<StepTaken>, Uns
         }
     };
 
-    Ok(Some(step))
+    Ok(Advanced::Taken(step))
 }
 
 /// Un siège (`0` ou `1`, vérifié par le contrat d'état à la lecture) comme indice de `seats`.
@@ -98,10 +98,9 @@ fn index(seat: i64) -> usize {
 ///
 /// Chaque tirage lit le rang `randomDraws` de l'état puis l'avance d'un cran — `Drawn::at()` du PHP : le hasard ne
 /// garde rien, c'est l'état qui compte les tirages.
-fn roll_for_chooser(state: &GameState, chance: &Chance) -> Result<StepTaken, Unserved> {
-    let mut after = state.clone();
-    let zero = draw_d20(&mut after, chance)?;
-    let one = draw_d20(&mut after, chance)?;
+fn roll_for_chooser(mut state: GameState, chance: &Chance) -> Result<StepTaken, Unserved> {
+    let zero = draw_d20(&mut state, chance)?;
+    let one = draw_d20(&mut state, chance)?;
     let rolls = [zero.0, one.0];
     let chooser = match rolls[0].cmp(&rolls[1]) {
         std::cmp::Ordering::Equal => None,
@@ -109,7 +108,7 @@ fn roll_for_chooser(state: &GameState, chance: &Chance) -> Result<StepTaken, Uns
         std::cmp::Ordering::Less => Some(1),
     };
     if let Some(seat) = chooser {
-        after.request = Some(PendingRequest {
+        state.request = Some(PendingRequest {
             seat,
             kind: RequestKind::FirstOrSecond,
         });
@@ -118,7 +117,7 @@ fn roll_for_chooser(state: &GameState, chance: &Chance) -> Result<StepTaken, Uns
     Ok(StepTaken {
         step: ImposedStep::Setup(SetupStep::RollForChooser),
         seat: chooser,
-        state: after,
+        state,
         revealed: Revealed::Throw { rolls, chooser },
         draws: vec![zero.1, one.1],
         skipped: Vec::new(),
@@ -127,62 +126,58 @@ fn roll_for_chooser(state: &GameState, chance: &Chance) -> Result<StepTaken, Uns
 
 /// 7.6, 7.7.1 : chaque deck principal, puis chaque jeu de Legends, siège 0 puis siège 1 ; 7.9.1 : six cartes du
 /// sommet, siège 0 puis siège 1 ; 7.9.2 : le joueur qui commence déclare le premier. Le pas ne parle d'aucun siège.
-fn shuffle_and_draw(state: &GameState, chance: &Chance, first: i64) -> Result<StepTaken, Unserved> {
-    let mut after = state.clone();
+fn shuffle_and_draw(mut state: GameState, chance: &Chance, first: i64) -> Result<StepTaken, Unserved> {
     let mut ranks = Vec::with_capacity(4);
     for pile in [Pile::Deck, Pile::Legends] {
         for seat in [0, 1] {
-            ranks.push(after.random_draws);
-            shuffle(&mut after, chance, seat, pile)?;
+            ranks.push(state.random_draws);
+            shuffle(&mut state, chance, seat, pile)?;
         }
     }
-    draw(&mut after, 0);
-    draw(&mut after, 1);
-    after.request = Some(PendingRequest {
+    draw(&mut state, 0);
+    draw(&mut state, 1);
+    state.request = Some(PendingRequest {
         seat: first,
         kind: RequestKind::Mulligan,
     });
 
-    Ok(taken(SetupStep::ShuffleAndDraw, None, after, ranks))
+    Ok(taken(SetupStep::ShuffleAndDraw, None, state, ranks))
 }
 
 /// 7.9.3.2 : le deck, la main déjà rendue dedans (`use_mulligan`), mélangé ; 7.9.3.3 : six cartes piochées ; puis le
 /// second joueur est demandé si ce mulligan était celui du premier.
-fn mulligan_redraw(state: &GameState, chance: &Chance, seat: usize, first: i64) -> Result<StepTaken, Unserved> {
-    let mut after = state.clone();
-    let rank = after.random_draws;
-    shuffle(&mut after, chance, seat, Pile::Deck)?;
-    draw(&mut after, seat);
+fn mulligan_redraw(mut state: GameState, chance: &Chance, seat: usize, first: i64) -> Result<StepTaken, Unserved> {
+    let rank = state.random_draws;
+    shuffle(&mut state, chance, seat, Pile::Deck)?;
+    draw(&mut state, seat);
     let seat = seat as i64;
-    after.request = (seat == first).then_some(PendingRequest {
+    state.request = (seat == first).then_some(PendingRequest {
         seat: 1 - first,
         kind: RequestKind::Mulligan,
     });
 
-    Ok(taken(SetupStep::MulliganRedraw, Some(seat), after, vec![rank]))
+    Ok(taken(SetupStep::MulliganRedraw, Some(seat), state, vec![rank]))
 }
 
 /// 7.7.4, ADR 0674 : après le dernier mulligan, le joueur qui commence dépense ses deux Legends les plus à gauche.
-fn spend_legends(state: &GameState, first: i64) -> StepTaken {
-    let mut after = state.clone();
+fn spend_legends(mut state: GameState, first: i64) -> StepTaken {
     // `foreach ([0, 1] as $left)` : les deux premières, quand elles existent (trois Legends par deck, 7.3).
-    for legend in after.seats[index(first)].zones.legends.iter_mut().take(2) {
+    for legend in state.seats[index(first)].zones.legends.iter_mut().take(2) {
         legend.state = Some(Readiness::Spent);
     }
 
-    taken(SetupStep::SpendLegends, Some(first), after, Vec::new())
+    taken(SetupStep::SpendLegends, Some(first), state, Vec::new())
 }
 
 /// 8.2.1 : le premier tour du premier joueur commence, AVANT toute action de sa Start Phase (8.6), dont les pas
 /// suivent (`Turn\TurnStep`, fiche 3.3). `withTurn(1, $first, Phase::Start)` remet aussi le pas de la phase à `null`.
-fn begin_first_turn(state: &GameState, first: i64) -> StepTaken {
-    let mut after = state.clone();
-    after.turn = 1;
-    after.active_seat = Some(first);
-    after.phase = Some(Phase::Start);
-    after.phase_step = None;
+fn begin_first_turn(mut state: GameState, first: i64) -> StepTaken {
+    state.turn = 1;
+    state.active_seat = Some(first);
+    state.phase = Some(Phase::Start);
+    state.phase_step = None;
 
-    taken(SetupStep::BeginFirstTurn, Some(first), after, Vec::new())
+    taken(SetupStep::BeginFirstTurn, Some(first), state, Vec::new())
 }
 
 /// `new StepTaken($step, $seat, $state, [], $draws)` : un pas qui ne montre rien.
