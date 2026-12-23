@@ -290,7 +290,7 @@ fn of_class(state: &GameState, role: &Target, controller: i64, id: &str, seat: i
     };
     let read = characteristics(&card.card)?;
     let mut types = vec![type_name(read.card_type)];
-    if crate::effect::targets::is_unit_in(&read, zone_kind(zone)) {
+    if crate::effect::targets::is_unit_in(read, zone_kind(zone)) {
         types.push("unit");
     }
     let wanted: Vec<&str> = role

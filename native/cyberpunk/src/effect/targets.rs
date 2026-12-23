@@ -794,7 +794,7 @@ fn typed(reading: &Reading, role: &str, target: &Target, piece: &Piece) -> Resul
         let is = match target_type {
             TargetType::Card => true,
             TargetType::Gig => false,
-            TargetType::Unit => card.equipped_to.is_none() && is_unit_in(&read, piece.zone),
+            TargetType::Unit => card.equipped_to.is_none() && is_unit_in(read, piece.zone),
             TargetType::Legend => read.card_type == crate::cards::ast::CardType::Legend,
             TargetType::Gear => read.card_type == crate::cards::ast::CardType::Gear,
             TargetType::Program => read.card_type == crate::cards::ast::CardType::Program,
@@ -1033,7 +1033,7 @@ fn value(reading: &Reading, piece: &Piece, property: Property) -> Result<Option<
     let read = characteristics(reading.book, &card.card)?;
     match property {
         Property::Cost => Ok(read.cost),
-        Property::Power => power(reading, piece, &read),
+        Property::Power => power(reading, piece, read),
         _ => Ok(None),
     }
 }
@@ -1215,7 +1215,7 @@ fn reference_units(reading: &Reading, of: &Target) -> Result<Vec<i64>, NotPorted
     for seat in seats {
         for card in &reading.state.seats[seat as usize].zones.field {
             let read = characteristics(reading.book, &card.card)?;
-            if card.equipped_to.is_none() && is_unit_in(&read, ZoneKind::Field) {
+            if card.equipped_to.is_none() && is_unit_in(read, ZoneKind::Field) {
                 powers.push(crate::turn::power::of(reading.state, &card.id)?);
             }
         }
@@ -1255,7 +1255,7 @@ fn reference_discarded(reading: &Reading) -> Result<Vec<i64>, NotPorted> {
 
 /// `CharacteristicsReader::characteristics()` sur le livre de la lecture — le message que le PHP lève pour
 /// une carte qu'il ne sait pas décrire.
-pub fn characteristics(book: &CardBook, slug: &str) -> Result<Characteristics, NotPorted> {
+pub fn characteristics<'a>(book: &'a CardBook, slug: &str) -> Result<&'a Characteristics, NotPorted> {
     let card = book
         .card_of(slug)
         .ok_or_else(|| NotPorted::new(format!("la carte `{slug}`, absente du corpus suivi")))?;

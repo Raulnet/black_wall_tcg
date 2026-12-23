@@ -33,7 +33,7 @@ pub fn differences(book: &CardBook, vector: &str) -> Vec<String> {
         ));
     }
     for (expected, card) in expected_cards.iter().zip(book.cards()) {
-        let read = vector_entry(&card.printed, &card.ast);
+        let read = vector_entry(card);
         if read != *expected {
             found.push(format!("{} : PHP {expected}, Rust {read}", card.printed.slug));
         }

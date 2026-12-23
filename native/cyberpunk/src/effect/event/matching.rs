@@ -369,7 +369,7 @@ impl EventMatch {
         let own: Vec<String> = printed.tags.iter().map(|tag| tag.to_lowercase()).collect();
 
         Ok(Self::allied(node, piece.seat, listener.seat)
-            && (types.is_empty() || Self::typed(&types, &printed, piece.zone))
+            && (types.is_empty() || Self::typed(&types, printed, piece.zone))
             && (tags.is_empty() || tags.iter().any(|tag| own.contains(tag)))
             && Self::coloured(node, printed.color.as_deref())
             && (!node.states.clone().unwrap_or_default().contains(&State::Equipped) || piece.equipped))
@@ -523,7 +523,7 @@ impl EventMatch {
 }
 
 /// `CharacteristicsReader::characteristics()` — ce que le moteur PHP lit d'une carte, ou le message qu'il lève.
-pub fn characteristics(book: &CardBook, slug: &str) -> Result<Characteristics, NotPorted> {
+pub fn characteristics<'a>(book: &'a CardBook, slug: &str) -> Result<&'a Characteristics, NotPorted> {
     let card = book
         .card_of(slug)
         .ok_or_else(|| NotPorted::new(format!("la carte `{slug}`, absente du corpus suivi")))?;

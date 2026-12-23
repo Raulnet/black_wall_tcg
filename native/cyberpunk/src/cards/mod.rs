@@ -10,14 +10,18 @@
 //! **Ce qui est refusé**, chaque fois en nommant la carte : un fichier dont l'en-tête ne nomme pas le schéma lu
 //! ([`SCHEMA_VERSIONS`]), un artefact d'une autre version, d'une autre carte, une carte en double, et — par les types
 //! de [`ast`] — tout genre de nœud, verbe, mot-clef, valeur ou clef que le schéma 1.6 ne déclare pas.
+//!
+//! **Ce qui ne dépend que de la carte est calculé au chargement** ([`prepared`], E13/2.2) et rendu par référence : une
+//! règle ne redécrit jamais une carte.
 
 pub mod ast;
 pub mod census;
 pub mod coverage;
+mod prepared;
 pub mod printed;
 pub mod vector;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::fmt;
 
 use serde::Deserialize;
@@ -27,24 +31,50 @@ pub use ast::CardAst;
 pub use census::Census;
 pub use printed::{AttackTrigger, Characteristics, PrintedFields};
 
+use crate::effect::event::hearing::{LookedBack, WordedTrigger};
+use crate::effect::persistent::PersistentLine;
+use crate::referee::NotPorted;
+use prepared::Prepared;
+
 /// Les versions du schéma CardAst que ce moteur lit — `ArtifactReader::SCHEMAS` du PHP.
 pub const SCHEMA_VERSIONS: &[&str] = &["1.6"];
 
 /// L'export suivi, lu à la compilation.
 pub const TRACKED: &str = include_str!("../../data/cards.json");
 
-/// Une carte : ses champs imprimés et son CardAst.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
+/// Une carte : ses champs imprimés, son CardAst, et ce que le chargement en a préparé. Elle ne se construit que par
+/// [`CardBook::read`], et rien ne la modifie ensuite : ses lectures préparées suivraient une carte qui n'est plus.
+#[derive(Debug, Clone)]
 pub struct Card {
     pub printed: PrintedFields,
     pub ast: CardAst,
+    prepared: Prepared,
 }
 
 impl Card {
     /// Ce qu'un tour lit de la carte, ou le message que le PHP lève pour une carte qu'il ne sait pas décrire.
-    pub fn characteristics(&self) -> Result<Characteristics, String> {
-        printed::characteristics(&self.printed, &self.ast)
+    pub fn characteristics(&self) -> Result<&Characteristics, &str> {
+        self.prepared.characteristics.as_ref().map_err(String::as_str)
+    }
+
+    /// Ses lignes persistantes exécutées ([`persistent::prepared`](crate::effect::persistent)), ou le refus que
+    /// leur verdict rend à qui les lit.
+    pub(crate) fn persistents(&self) -> Result<&[PersistentLine], NotPorted> {
+        self.prepared
+            .persistents
+            .as_ref()
+            .map(Vec::as_slice)
+            .map_err(NotPorted::clone)
+    }
+
+    /// Ses déclencheurs écrits en mots, dans l'ordre imprimé — `Hearing::worded()`.
+    pub(crate) fn worded(&self) -> &[WordedTrigger] {
+        &self.prepared.worded
+    }
+
+    /// Ses conditions qui regardent ce tour en arrière, dans l'ordre imprimé — `Hearing::lookedBack()`.
+    pub(crate) fn looked_back(&self) -> &[LookedBack] {
+        &self.prepared.looked_back
     }
 }
 
@@ -53,7 +83,7 @@ impl Card {
 pub struct CardBook {
     pub header: Header,
     cards: Vec<Card>,
-    by_slug: BTreeMap<String, usize>,
+    by_slug: HashMap<String, usize>,
     /// Par nom affiché en minuscules — `TrackedPrintedCorpus::$byName`, ce qu'une ligne de liste nomme.
     by_name: BTreeMap<String, usize>,
 }
@@ -102,6 +132,14 @@ fn refused(card: Option<&str>, reason: impl Into<String>) -> UnreadableCards {
     }
 }
 
+/// Une ligne de l'export, telle qu'elle est écrite.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Entry {
+    printed: PrintedFields,
+    ast: CardAst,
+}
+
 impl CardBook {
     /// L'export suivi, compilé dans l'exécutable.
     pub fn tracked() -> Result<CardBook, UnreadableCards> {
@@ -141,7 +179,7 @@ impl CardBook {
         let mut book = CardBook {
             header,
             cards: Vec::new(),
-            by_slug: BTreeMap::new(),
+            by_slug: HashMap::new(),
             by_name: BTreeMap::new(),
         };
         for entry in document.cards {
@@ -171,7 +209,10 @@ impl CardBook {
         if entry["ast"]["card"]["slug"].as_str() != slug {
             return Err(refused(slug, "son artefact n'est pas celui de cette carte"));
         }
-        serde_json::from_value(entry).map_err(|error| refused(slug, error.to_string()))
+        let Entry { printed, ast } =
+            serde_json::from_value(entry).map_err(|error| refused(slug, error.to_string()))?;
+        let prepared = Prepared::of(&printed, &ast);
+        Ok(Card { printed, ast, prepared })
     }
 
     /// La carte de ce slug, s'il y en a une.

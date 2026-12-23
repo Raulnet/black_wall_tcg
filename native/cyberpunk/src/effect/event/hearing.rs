@@ -23,9 +23,8 @@
 
 use std::collections::HashSet;
 
-use crate::cards::CardBook;
-use crate::cards::ast::CardType;
-use crate::cards::ast::{ConditionNode, EventNode, Line, OnlyEvent, Timing, Trigger};
+use crate::cards::ast::{CardAst, CardType, ConditionNode, EventNode, Line, LineGenre, OnlyEvent, Timing, Trigger};
+use crate::cards::{Card, CardBook};
 use crate::referee::NotPorted;
 use crate::state::{Binding, GameState, TurnMark, ZoneKind};
 
@@ -144,11 +143,7 @@ impl<'a> Hearing<'a> {
         marks: &mut Vec<TurnMark>,
     ) -> Result<(), NotPorted> {
         for (listener, line, looked) in self.looking_back(read)? {
-            let worded = Worded {
-                timing: Timing::FirstTimeEachTurn,
-                event: EventRead::Event(&looked.event),
-                text: &looked.text,
-            };
+            let worded = looked.worded();
             if EventMatch::times(&worded, 0, event, &listener, self.book, read)?.is_empty() {
                 continue;
             }
@@ -240,9 +235,11 @@ impl<'a> Hearing<'a> {
                     ZoneKind::Fixer | ZoneKind::Gig => continue,
                 };
                 for card in area {
-                    for (line, trigger) in self.worded(&card.card)? {
-                        let listener = self.listener(state, seat.seat, zone, card, line)?;
-                        found.push((listener, line, trigger));
+                    let known = self.known(&card.card)?;
+                    for worded in known.worded() {
+                        let line = &known.ast.lines[worded.line];
+                        let listener = self.listener(state, seat.seat, zone, card, known, line)?;
+                        found.push((listener, line, worded.trigger));
                     }
                 }
             }
@@ -259,9 +256,12 @@ impl<'a> Hearing<'a> {
         seat: i64,
         zone: ZoneKind,
         card: &crate::state::CardInstance,
+        known: &Card,
         line: &Line,
     ) -> Result<Listener, NotPorted> {
-        let printed = super::matching::characteristics(self.book, &card.card)?;
+        let printed = known
+            .characteristics()
+            .map_err(|error| NotPorted::new(format!("la carte `{}` ({error})", card.card)))?;
         let borne = printed.card_type == CardType::Gear && line.bearer.is_some();
         let self_ = if borne {
             card.equipped_to.clone().unwrap_or_else(|| card.id.clone())
@@ -285,7 +285,7 @@ impl<'a> Hearing<'a> {
 
     /// `Hearing::lookingBack()` — E8/2.23.2 : chaque copie avec une ligne dont une condition regarde ce tour en
     /// arrière, avec cette ligne et le déclencheur qui l'attendrait.
-    fn looking_back(&self, state: &GameState) -> Result<Vec<(Listener, &'a Line, LookedBack)>, NotPorted> {
+    fn looking_back(&self, state: &GameState) -> Result<Vec<(Listener, &'a Line, &'a LookedBack)>, NotPorted> {
         let mut found = Vec::new();
         for seat in &state.seats {
             for zone in CARD_ZONES {
@@ -300,8 +300,10 @@ impl<'a> Hearing<'a> {
                     ZoneKind::Fixer | ZoneKind::Gig => continue,
                 };
                 for card in area {
-                    for (line, looked) in self.looked_back(&card.card)? {
-                        let listener = self.listener(state, seat.seat, zone, card, line)?;
+                    let known = self.known(&card.card)?;
+                    for looked in known.looked_back() {
+                        let line = &known.ast.lines[looked.line];
+                        let listener = self.listener(state, seat.seat, zone, card, known, line)?;
                         found.push((listener, line, looked));
                     }
                 }
@@ -311,90 +313,110 @@ impl<'a> Hearing<'a> {
         Ok(found)
     }
 
-    /// `Hearing::worded()` — les lignes d'une carte dont un déclencheur est écrit en mots et lu en entier : le genre
-    /// `triggered`, un déclencheur en clair (`timing` porté, pas un mot-clef), et [`EventMatch::unread`] nul.
-    fn worded(&self, card: &str) -> Result<Vec<(&'a Line, usize)>, NotPorted> {
-        let mut lines = Vec::new();
-        let book = self.book;
-        let ast = book
-            .card_of(card)
-            .ok_or_else(|| NotPorted::new(format!("la carte `{card}`, absente du corpus suivi")))?;
-        for line in &ast.ast.lines {
-            if line.genre != crate::cards::ast::LineGenre::Triggered {
-                continue;
-            }
-            let Some(ability) = &line.ability else {
-                continue;
-            };
-            for (index, trigger) in ability.triggers.iter().enumerate() {
-                let Some(worded) = worded_trigger(trigger) else {
-                    continue;
-                };
-                if EventMatch::unread(&worded).is_none() {
-                    lines.push((line, index));
-                }
-            }
-        }
-
-        Ok(lines)
-    }
-
-    /// `Hearing::lookedBack()` — `EventCondition::lookedBack()` : les conditions d'une ligne qui regardent ce tour en
-    /// arrière (`test` `event`, durée `this_turn`), chacune comme le déclencheur « first time … each turn » qui
-    /// l'attendrait, retenu quand [`EventMatch::unread`] le lit en entier. Lecture syntaxique portée avec
-    /// l'audition ; l'évaluation de la condition est la fiche 3.19, qui lit la marque écrite ici.
-    fn looked_back(&self, card: &str) -> Result<Vec<(&'a Line, LookedBack)>, NotPorted> {
-        let mut found = Vec::new();
-        let book = self.book;
-        let ast = book
-            .card_of(card)
-            .ok_or_else(|| NotPorted::new(format!("la carte `{card}`, absente du corpus suivi")))?;
-        for line in &ast.ast.lines {
-            let Some(ability) = &line.ability else {
-                continue;
-            };
-            let mut conditions: Vec<Option<&ConditionNode>> = vec![ability.condition.as_ref()];
-            conditions.extend(ability.effects.iter().map(crate::effect::asked::node_condition));
-            for condition in conditions {
-                let Some(ConditionNode::Condition(condition)) = condition else {
-                    continue;
-                };
-                if condition.test != crate::cards::ast::ConditionTest::Event {
-                    continue;
-                }
-                let Some(OnlyEvent::Event(event)) = &condition.event else {
-                    continue;
-                };
-                if event.duration != Some(crate::cards::ast::Duration::ThisTurn) {
-                    continue;
-                }
-                // `EventCondition::trigger()` : la durée retirée, le déclencheur synthétisé « first time ».
-                let mut synthesized = (*event).clone();
-                synthesized.duration = None;
-                let looked = LookedBack {
-                    event: synthesized,
-                    text: condition.text.clone(),
-                };
-                let worded = Worded {
-                    timing: Timing::FirstTimeEachTurn,
-                    event: EventRead::Event(&looked.event),
-                    text: &looked.text,
-                };
-                if EventMatch::unread(&worded).is_none() {
-                    found.push((line, looked));
-                }
-            }
-        }
-
-        Ok(found)
+    /// La carte du corpus suivi, « non porté » quand il ne la porte pas.
+    fn known(&self, slug: &str) -> Result<&'a Card, NotPorted> {
+        self.book
+            .card_of(slug)
+            .ok_or_else(|| NotPorted::new(format!("la carte `{slug}`, absente du corpus suivi")))
     }
 }
 
-/// Une condition qui regarde ce tour en arrière, telle que `EventCondition::trigger()` la synthétise : son événement
-/// sans sa durée, et son texte.
-struct LookedBack {
+/// Un déclencheur écrit en mots et lu en entier : la position de sa ligne dans `ast.lines`, son index dans la ligne.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct WordedTrigger {
+    line: usize,
+    trigger: usize,
+}
+
+/// `Hearing::worded()` — les lignes d'une carte dont un déclencheur est écrit en mots et lu en entier : le genre
+/// `triggered`, un déclencheur en clair (`timing` porté, pas un mot-clef), et [`EventMatch::unread`] nul. Ne dépend que
+/// de la carte : calculé une fois, au chargement du livre (E13/2.2).
+pub(crate) fn worded(ast: &CardAst) -> Vec<WordedTrigger> {
+    let mut found = Vec::new();
+    for (position, line) in ast.lines.iter().enumerate() {
+        if line.genre != LineGenre::Triggered {
+            continue;
+        }
+        let Some(ability) = &line.ability else {
+            continue;
+        };
+        for (index, trigger) in ability.triggers.iter().enumerate() {
+            let Some(worded) = worded_trigger(trigger) else {
+                continue;
+            };
+            if EventMatch::unread(&worded).is_none() {
+                found.push(WordedTrigger {
+                    line: position,
+                    trigger: index,
+                });
+            }
+        }
+    }
+
+    found
+}
+
+/// `Hearing::lookedBack()` — `EventCondition::lookedBack()` : les conditions d'une ligne qui regardent ce tour en
+/// arrière (`test` `event`, durée `this_turn`), chacune comme le déclencheur « first time … each turn » qui
+/// l'attendrait, retenu quand [`EventMatch::unread`] le lit en entier. Lecture syntaxique portée avec
+/// l'audition ; l'évaluation de la condition est la fiche 3.19, qui lit la marque écrite ici. Ne dépend que de la
+/// carte : calculé une fois, au chargement du livre (E13/2.2).
+pub(crate) fn looked_back(ast: &CardAst) -> Vec<LookedBack> {
+    let mut found = Vec::new();
+    for (position, line) in ast.lines.iter().enumerate() {
+        let Some(ability) = &line.ability else {
+            continue;
+        };
+        let mut conditions: Vec<Option<&ConditionNode>> = vec![ability.condition.as_ref()];
+        conditions.extend(ability.effects.iter().map(crate::effect::asked::node_condition));
+        for condition in conditions {
+            let Some(ConditionNode::Condition(condition)) = condition else {
+                continue;
+            };
+            if condition.test != crate::cards::ast::ConditionTest::Event {
+                continue;
+            }
+            let Some(OnlyEvent::Event(event)) = &condition.event else {
+                continue;
+            };
+            if event.duration != Some(crate::cards::ast::Duration::ThisTurn) {
+                continue;
+            }
+            // `EventCondition::trigger()` : la durée retirée, le déclencheur synthétisé « first time ».
+            let mut synthesized = (*event).clone();
+            synthesized.duration = None;
+            let looked = LookedBack {
+                line: position,
+                event: synthesized,
+                text: condition.text.clone(),
+            };
+            if EventMatch::unread(&looked.worded()).is_none() {
+                found.push(looked);
+            }
+        }
+    }
+
+    found
+}
+
+/// Une condition qui regarde ce tour en arrière, telle que `EventCondition::trigger()` la synthétise : la position de
+/// sa ligne dans `ast.lines`, son événement sans sa durée, et son texte.
+#[derive(Debug, Clone)]
+pub(crate) struct LookedBack {
+    line: usize,
     event: crate::cards::ast::Event,
     text: String,
+}
+
+impl LookedBack {
+    /// Le déclencheur « first time … each turn » qui attendrait cet événement.
+    fn worded(&self) -> Worded<'_> {
+        Worded {
+            timing: Timing::FirstTimeEachTurn,
+            event: EventRead::Event(&self.event),
+            text: &self.text,
+        }
+    }
 }
 
 /// Une marque ajoutée à la collection, dédoublonnée par sa clef — le tableau associatif du PHP, où une clef déjà

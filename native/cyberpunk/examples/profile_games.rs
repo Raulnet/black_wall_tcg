@@ -166,15 +166,11 @@ fn classify(stack: &[String]) -> (&'static str, &'static str) {
     );
     let post = if !has(copy) && !has(drop) && has(&["reader::active"]) {
         first(
-            &[
-                ("3a lecteur persistant : la carte redécrite", &["reader::holder"]),
-                (
-                    "3b lecteur persistant : la forme vérifiée",
-                    &["reader::form_of", "reader::check_served"],
-                ),
-                ("3c lecteur persistant : les lignes cherchées", &["reader::lines"]),
-            ],
-            "3d lecteur persistant : le reste",
+            &[(
+                "3a lecteur persistant : sous un refus d'attaque",
+                &["attack_rules::refusal"],
+            )],
+            "3b lecteur persistant : ailleurs",
         )
     } else {
         first(

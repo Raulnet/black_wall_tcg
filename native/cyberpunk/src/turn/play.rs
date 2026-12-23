@@ -123,7 +123,7 @@ pub(crate) fn consequence(state: &GameState, fact: &Fact) -> Result<Played, NotP
     });
     let reached = events(&triggering, reached, seat, played, &paid)?;
     let mut skipped = reached.skipped.clone();
-    skipped.extend(skipped_of(&revealed, &printed, book)?);
+    skipped.extend(skipped_of(&revealed, printed, book)?);
 
     Ok(Played {
         state: reached.closed(),

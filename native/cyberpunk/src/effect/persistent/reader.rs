@@ -17,7 +17,9 @@
 //!
 //! Une instruction s'applique tant que sa condition tient (10.4.3), celle de la ligne et la sienne, lues
 //! maintenant par [`standing_holds`] (`Standing::holds()`) — et seule une ligne que le registre dit exécutée
-//! s'applique (ADR 0692) : [`lines`] la filtre par le verdict suivi.
+//! s'applique (ADR 0692) : [`prepared`] la filtre par le verdict suivi, une fois par carte, au chargement du livre
+//! (E13/2.2). Ce qui reste à lire à chaque question est ce qui dépend de l'état : où la carte se tient, qui la porte,
+//! quelles conditions tiennent.
 
 use std::collections::BTreeMap;
 use std::sync::LazyLock;
@@ -25,9 +27,10 @@ use std::sync::LazyLock;
 use serde::Serialize;
 
 use crate::cards::ast::{
-    Ability, BearerBy, CardType, ConditionNode, Instruction, Keyword, Line, LineGenre, Node, Ref, Target, Verb,
+    Ability, BearerBy, CardAst, CardType, ConditionNode, Instruction, Keyword, Line, LineGenre, Node, Ref, Target,
+    Verb,
 };
-use crate::cards::{CardBook, Characteristics, coverage};
+use crate::cards::{Card, CardBook, Characteristics, coverage};
 use crate::effect::{ability, condition, paths};
 use crate::referee::NotPorted;
 use crate::state::{CardInstance, EffectInstance, EffectSource, GameState, LastingEffect, SeatState, ZoneKind};
@@ -50,7 +53,7 @@ pub struct Active<'a> {
     /// L'instruction, dans la capacité de la ligne.
     pub effect: &'a Instruction,
     /// Sa place (`effects.N`).
-    pub at: String,
+    pub at: &'a str,
 }
 
 impl Active<'_> {
@@ -77,13 +80,17 @@ pub fn active<'a>(state: &GameState, book: &'a CardBook) -> Result<Vec<Active<'a
         for zone in [ZoneKind::Field, ZoneKind::Legends] {
             let area = area(seat, zone);
             for card in area {
-                match holder(book, card, area)? {
-                    Holder::Skip => continue,
-                    holder => {
-                        for line in lines(book, &card.card)? {
-                            applying(state, book, seat.seat, zone, card, &holder, line, &mut found)?;
-                        }
-                    }
+                // `holder()` du PHP n'ouvre pas la carte d'une pièce face cachée.
+                if !card.face_up {
+                    continue;
+                }
+                let known = known(book, &card.card)?;
+                let holder = holder(described(known)?, card, area);
+                if matches!(holder, Holder::Skip) {
+                    continue;
+                }
+                for line in known.persistents()? {
+                    applying(state, book, seat.seat, zone, card, &holder, known, line, &mut found)?;
                 }
             }
         }
@@ -92,39 +99,80 @@ pub fn active<'a>(state: &GameState, book: &'a CardBook) -> Result<Vec<Active<'a
     Ok(found)
 }
 
-/// `Persistents::holder()` : où les lignes de la carte sont actives.
-fn holder(book: &CardBook, card: &CardInstance, area: &[CardInstance]) -> Result<Holder, NotPorted> {
-    if !card.face_up {
-        return Ok(Holder::Skip);
-    }
-    if characteristics(book, &card.card)?.card_type != CardType::Gear {
-        return Ok(Holder::Own);
+/// `Persistents::holder()` : où les lignes d'une carte face visible sont actives.
+fn holder(printed: &Characteristics, card: &CardInstance, area: &[CardInstance]) -> Holder {
+    if printed.card_type != CardType::Gear {
+        return Holder::Own;
     }
     for one in area {
         if one.face_up && card.equipped_to.as_deref() == Some(one.id.as_str()) {
-            return Ok(Holder::Inherited(one.id.clone()));
+            return Holder::Inherited(one.id.clone());
         }
     }
 
-    Ok(Holder::Skip)
+    Holder::Skip
 }
 
-/// `Persistents::lines()` : les lignes persistantes de la carte que le registre dit exécutées, avec un effet.
-fn lines<'a>(book: &'a CardBook, slug: &str) -> Result<Vec<&'a Line>, NotPorted> {
+/// Une ligne persistante exécutée, telle que le chargement du livre la prépare.
+#[derive(Debug, Clone)]
+pub(crate) struct PersistentLine {
+    /// Sa position dans `ast.lines`.
+    position: usize,
+    /// Ses instructions, dans l'ordre imprimé — autant que `ability.effects`.
+    effects: Vec<PersistentEffect>,
+}
+
+/// Une instruction d'une ligne persistante : sa place, et si le moteur sert sa forme.
+#[derive(Debug, Clone)]
+struct PersistentEffect {
+    /// `effects.N`.
+    at: String,
+    /// Le verdict du recensement, rendu par [`applying`] à qui LIT la ligne — jamais au chargement.
+    served: Result<(), NotPorted>,
+}
+
+/// `Persistents::lines()` : les lignes persistantes de la carte que le registre dit exécutées, avec un effet, et le
+/// verdict de chaque instruction. Ne dépend que de la carte : calculé une fois, au chargement du livre.
+pub(crate) fn prepared(slug: &str, ast: &CardAst) -> Result<Vec<PersistentLine>, NotPorted> {
     let mut found = Vec::new();
-    for line in ability::lines(book, slug)? {
+    for (position, line) in ast.lines.iter().enumerate() {
         if line.genre != LineGenre::Persistent {
             continue;
         }
-        if !line.ability.as_ref().is_some_and(|ability| !ability.effects.is_empty()) {
+        let Some(ability) = line.ability.as_ref().filter(|ability| !ability.effects.is_empty()) else {
             continue;
-        }
+        };
         if coverage::executed(slug, line.index)? {
-            found.push(line);
+            let effects = ability
+                .effects
+                .iter()
+                .enumerate()
+                .map(|(index, node)| PersistentEffect {
+                    at: format!("effects.{index}"),
+                    served: served(slug, line, ability, node),
+                });
+            found.push(PersistentLine {
+                position,
+                effects: effects.collect(),
+            });
         }
     }
 
     Ok(found)
+}
+
+/// Le verdict d'une instruction d'une ligne exécutée. Recensement suivi (review 3.25) : une forme hors de l'ensemble
+/// épinglé n'est PAS servie — le jour où une carte du corpus l'imprime, le test de recensement casse et cette garde
+/// refuse tant que la forme n'a pas été portée et prouvée (harnais ou cas de vecteur discriminant).
+fn served(slug: &str, line: &Line, ability: &Ability, node: &Node) -> Result<(), NotPorted> {
+    let Node::Instruction(effect) = node else {
+        return Err(NotPorted::new(format!(
+            "un nœud qui n'est pas une instruction dans la ligne persistante exécutée de `{slug}` (le registre \
+             ne dit exécutée que des formes lues)"
+        )));
+    };
+
+    check_served(&form_of(line, ability, effect), slug, line.index)
 }
 
 /// `Persistents::applying()` : les instructions de la ligne qui s'appliquent maintenant — le porteur doit
@@ -138,9 +186,11 @@ fn applying<'a>(
     zone: ZoneKind,
     card: &CardInstance,
     holder: &Holder,
-    line: &'a Line,
+    known: &'a Card,
+    prepared: &'a PersistentLine,
     found: &mut Vec<Active<'a>>,
 ) -> Result<(), NotPorted> {
+    let line = &known.ast.lines[prepared.position];
     let inherited = matches!(holder, Holder::Inherited(_));
     let equipped_card = line
         .bearer
@@ -155,25 +205,19 @@ fn applying<'a>(
             line.index, card.card
         ))
     })?;
-    for (index, node) in ability.effects.iter().enumerate() {
+    for (node, PersistentEffect { at, served }) in ability.effects.iter().zip(&prepared.effects) {
+        // Le verdict préparé se rend ICI, à la place où la forme est lue : après les conditions des instructions
+        // précédentes, jamais pour une ligne qui n'est pas active.
+        served.clone()?;
         let Node::Instruction(effect) = node else {
-            return Err(NotPorted::new(format!(
-                "un nœud qui n'est pas une instruction dans la ligne persistante exécutée de `{}` (le registre \
-                 ne dit exécutée que des formes lues)",
-                card.card
-            )));
+            continue; // refusé par son verdict, juste au-dessus
         };
-        // Recensement suivi (review 3.25) : une forme hors de l'ensemble épinglé n'est PAS servie — le jour
-        // où une carte du corpus l'imprime, le test de recensement casse et cette garde refuse tant que la
-        // forme n'a pas été portée et prouvée (harnais ou cas de vecteur discriminant).
-        check_served(&form_of(line, ability, effect.as_ref()), &card.card, line.index)?;
-        let at = format!("effects.{index}");
         let mut holds = true;
         for condition in [ability.condition.as_ref(), effect.condition.as_ref()]
             .into_iter()
             .flatten()
         {
-            if !standing_holds(state, book, card, seat, zone, line, &at, condition)? {
+            if !standing_holds(state, book, card, seat, zone, line, at, condition)? {
                 holds = false;
                 break;
             }
@@ -719,12 +763,20 @@ pub fn inherits_unexecuted(book: &CardBook, card: &str) -> Result<bool, NotPorte
 
 /// `CharacteristicsReader::characteristics()` : ce que le moteur lit d'une carte, « non porté » quand le corpus
 /// suivi ne la décrit pas (le PHP lève) — les mêmes messages que `turn::play_rules::characteristics`.
-pub(crate) fn characteristics(book: &CardBook, slug: &str) -> Result<Characteristics, NotPorted> {
-    let card = book
-        .card_of(slug)
-        .ok_or_else(|| NotPorted::new(format!("la carte `{slug}`, absente du corpus suivi")))?;
+pub(crate) fn characteristics<'a>(book: &'a CardBook, slug: &str) -> Result<&'a Characteristics, NotPorted> {
+    described(known(book, slug)?)
+}
+
+/// La carte du corpus suivi, « non porté » quand il ne la porte pas.
+fn known<'a>(book: &'a CardBook, slug: &str) -> Result<&'a Card, NotPorted> {
+    book.card_of(slug)
+        .ok_or_else(|| NotPorted::new(format!("la carte `{slug}`, absente du corpus suivi")))
+}
+
+/// Ce que le moteur lit de la carte, « non porté » quand il ne sait pas la décrire.
+fn described(card: &Card) -> Result<&Characteristics, NotPorted> {
     card.characteristics()
-        .map_err(|error| NotPorted::new(format!("la carte `{slug}` ({error})")))
+        .map_err(|error| NotPorted::new(format!("la carte `{}` ({error})", card.printed.slug)))
 }
 
 /// La zone d'un siège qui tient des cartes, par son genre.

@@ -36,6 +36,6 @@ impl SellTags for CardBook {
         let known = self
             .card_of(card)
             .ok_or_else(|| format!("No card {card} in the tracked corpus."))?;
-        Ok(known.characteristics()?.sell_tag)
+        Ok(known.characteristics().map_err(str::to_owned)?.sell_tag)
     }
 }

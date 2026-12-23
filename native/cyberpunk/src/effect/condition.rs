@@ -1311,7 +1311,7 @@ fn named(context: &Resolving, condition: &Condition) -> Result<bool, NotPorted> 
         // que le corpus ne décrit pas (`characteristics()` la nomme) — « non porté » plutôt qu'un silence
         // (review 3.19, nit).
         let printed = match find_card(context.state, id) {
-            Some(instance) => Some(crate::turn::play_rules::characteristics(&instance.card)?.name),
+            Some(instance) => Some(&crate::turn::play_rules::characteristics(&instance.card)?.name),
             None => None,
         };
         match printed {

@@ -325,7 +325,7 @@ fn card_areas(zones: &crate::state::Zones) -> [(&'static str, &Vec<CardInstance>
 }
 
 /// Les caractéristiques imprimées d'une carte du corpus suivi.
-fn characteristics(book: &CardBook, slug: &str) -> Result<crate::cards::printed::Characteristics, NotPorted> {
+fn characteristics<'a>(book: &'a CardBook, slug: &str) -> Result<&'a crate::cards::Characteristics, NotPorted> {
     let card = book
         .card_of(slug)
         .ok_or_else(|| NotPorted::new(format!("la carte `{slug}`, absente du corpus suivi")))?;

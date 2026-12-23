@@ -782,7 +782,7 @@ fn by_effect(
         paid = spent_paid;
     }
 
-    enter(triggering, state, owner, seat, card, kind, holder, paid, &printed).map(Some)
+    enter(triggering, state, owner, seat, card, kind, holder, paid, printed).map(Some)
 }
 
 /// `PlayACard::enter()` pour une carte jouée par un effet : révélée, puis son type suivi — un Gear equipped

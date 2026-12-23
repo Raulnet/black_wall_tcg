@@ -6,6 +6,7 @@
 use serde::Deserialize;
 use serde_json::{Value, json};
 
+use super::Card;
 use super::ast::{CardAst, CardType, EventNode, Quantifier, Ref, Trigger, TriggerKeyword, Verb};
 
 /// La couleur imprimée d'une carte (3.20.1), comme le corpus l'écrit — `Deck\CyberpunkColor` du PHP.
@@ -151,8 +152,9 @@ fn refusal(printed: &PrintedFields) -> Option<String> {
 }
 
 /// `AbilityCharacteristics::characteristics()` : les champs du corpus et ce que le CardAst dit du texte ; le message
-/// exact que le PHP lève pour une carte qu'il ne sait pas décrire.
-pub fn characteristics(printed: &PrintedFields, ast: &CardAst) -> Result<Characteristics, String> {
+/// exact que le PHP lève pour une carte qu'il ne sait pas décrire. Calculé une fois par carte, au chargement du livre :
+/// une règle lit [`Card::characteristics`].
+pub(super) fn characteristics(printed: &PrintedFields, ast: &CardAst) -> Result<Characteristics, String> {
     if let Some(reason) = refusal(printed) {
         return Err(format!(
             "The corpus cannot describe the card {}: {reason}.",
@@ -194,14 +196,15 @@ pub fn characteristics(printed: &PrintedFields, ast: &CardAst) -> Result<Charact
 
 /// Ce que le moteur lit d'une carte, sous la forme du vecteur PHP (`cards-vector.json`) : la comparaison se fait sur
 /// des valeurs JSON, clef par clef.
-pub fn vector_entry(printed: &PrintedFields, ast: &CardAst) -> Value {
+pub fn vector_entry(card: &Card) -> Value {
+    let printed = &card.printed;
     let mut entry = json!({
         "slug": printed.slug,
         "displayName": printed.display_name(),
         "isLegend": printed.card_type == CardType::Legend,
         "ram": printed.ram().map(|(color, amount)| json!({"color": color.as_str(), "amount": amount})),
     });
-    match characteristics(printed, ast) {
+    match card.characteristics() {
         Ok(read) => {
             entry["characteristics"] = json!({
                 "type": format!("{:?}", read.card_type),
