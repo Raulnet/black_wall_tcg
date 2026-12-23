@@ -18,7 +18,7 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 
 ## Tasks
 
-Douze tasks cadrées par Fable le 2026-12-23, à la demande de Raulnet (ADR 0891) : sept au cadrage, puis cinq optimisations du moteur (2.2 à 2.6) sur [le profil de la 0.1](0.1-le-profil-d-une-partie-jouee-en-rust.md#liste), une par poste de temps. Le profil : copier et jeter l'état 36 % du temps, relire les effets persistants 29 %, chercher qui entend un événement 18 %.
+Treize tasks cadrées par Fable le 2026-12-23, à la demande de Raulnet (ADR 0891) : sept au cadrage, puis cinq optimisations du moteur (2.2 à 2.6) sur [le profil de la 0.1](0.1-le-profil-d-une-partie-jouee-en-rust.md#liste), une par poste de temps, et la 2.7 (l'allocateur, ADR 0893). Le profil : copier et jeter l'état 36 % du temps, relire les effets persistants 29 %, chercher qui entend un événement 18 %.
 
 | Task | Titre | Vague |
 |---|---|---|
@@ -31,17 +31,18 @@ Douze tasks cadrées par Fable le 2026-12-23, à la demande de Raulnet (ADR 0891
 | [2.4](2.4-les-auditeurs-filtres-avant-d-etre-batis.md) | Les auditeurs filtrés avant d'être bâtis | V2 |
 | [2.5](2.5-une-carte-designee-par-son-numero.md) | Une carte désignée par son numéro | V2 |
 | [2.6](2.6-les-effets-persistants-lus-une-fois-par-offre.md) | Les effets persistants lus une fois par offre | V2 |
+| [2.7](2.7-l-allocateur-du-service.md) | L'allocateur du service | V2 |
 | [3.1](3.1-les-parties-jouees-en-parallele.md) | Les parties jouées en parallèle | V3 |
 | [4.1](4.1-le-debit-des-simulations-publie.md) | Le débit des simulations publié | V4 |
 | [5.1](5.1-le-guide-de-migration-d-un-moteur-en-rust.md) | Le guide de migration d'un moteur en Rust | V5 |
 
-**Ordre de lancement** : 0.1 ; puis 1.1 ; 2.1 ; 2.2 ; 2.3 ; 2.4 ; 2.6 ; 2.5 recadrée ; l'allocateur ; 1.2 ; 3.1 ; 4.1 ; 5.1. Chacune se mesure sur une machine au repos. Une seule fiche tourne à la fois : deux mesures de vitesse en même temps se faussent l'une l'autre.
+**Ordre de lancement** : 0.1 ; puis 1.1 ; 2.1 ; 2.2 ; 2.3 ; 2.4 ; 2.6 ; 2.5 recadrée ; 2.7 ; 1.2 ; 3.1 ; 4.1 ; 5.1. Chacune se mesure sur une machine au repos. Une seule fiche tourne à la fois : deux mesures de vitesse en même temps se faussent l'une l'autre.
 
 ## Vagues
 
 - **V0** questions ouvertes et décisions — 0.1
 - **V1** contrats — 1.1, 1.2
-- **V2** logique — 2.1, 2.2, 2.3, 2.4, 2.5, 2.6
+- **V2** logique — 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7
 - **V3** métier — 3.1
 - **V4** exposants — 4.1
 - **V5** consommateurs — 5.1
@@ -69,6 +70,8 @@ Quatre points, chacun avec la recommandation de Fable. La 0.1 n'en dépend d'auc
 **Tranché par Raulnet le 2026-12-23, après la 2.4** (« *ok pour les 4 autres* », puis « *Oui on peut très bien utiliser un ID par cartes* », « *une list suffis pour 100 cartes* ») : la 2.6 se lance ; la 2.5 est recadrée — une carte désignée par son numéro dans le livre, dans un tableau ; l'allocateur du service sera mimalloc, remesuré une dernière fois avant d'être écrit ; E13-3 (l'empreinte par défaut, refusée par un champ, contrat `1.1`) et E13-2 (le parallélisme dans `native/core`) sont confirmés. Le moteur PHP ne reçoit ni mesure ni optimisation : il se retire après E13.
 
 **Après la [2.6](2.6-les-effets-persistants-lus-une-fois-par-offre.md#mesures)** (une partie à 3,0 ms au banc) : `card_of()` ne pèse plus que 0,57 ms, la moitié de ses 1,1 ms venant des relectures que la 2.6 retire.
+
+**Après la [2.5](2.5-une-carte-designee-par-son-numero.md#mesures)** (une partie à 2,4 ms au banc, `card_of()` à 0,04 ms) : la dernière mesure de l'allocateur donne mimalloc à 1,80 ms (−26 %), sans rien demander de plus aux images ; la [2.7](2.7-l-allocateur-du-service.md) l'écrit ([ADR 0893](../../../adr/0893-le-service-natif-alloue-par-mimalloc.md)).
 
 **Le retrait du moteur PHP vient après cette étape** (Raulnet, 2026-12-23 : « *On pouirra retirer le php à la fin de l'optimisation de Rust pour Cyberpunik* ») : E12 se cadre une fois E13 fermée.
 
