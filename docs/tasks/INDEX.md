@@ -16,7 +16,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E7 | les interactions d'un deck Cyberpunk se lisent en trois vues : la liste offre / demande, une matrice cartes × clefs, un Sankey cartes → clef → cartes. | 7/8 | [README](cyberpunk/E7-vues-des-interactions/README.md) |
 | E8 | une partie de Cyberpunk TCG à deux joueurs se démarre sur deux listes de decks importées, puis se joue CPU contre CPU de la mise en place à la victoire, avec un état sérialisé et versionné. | 65/65 | [README](cyberpunk/E8-moteur/README.md) |
 | E9 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session du Core. | 63/63 | [README](cyberpunk/E9-plateau/README.md) |
-| E11 | le moteur de Cyberpunk TCG est réécrit en Rust, action par action dans l'ordre d'une partie, chaque action prouvée identique à l'octet au moteur PHP, jusqu'à jouer une partie entière CPU contre CPU sans PHP. | 46/48 | [README](cyberpunk/E11-moteur-rust/README.md) |
+| E11 | le moteur de Cyberpunk TCG est réécrit en Rust, action par action dans l'ordre d'une partie, chaque action prouvée identique à l'octet au moteur PHP, jusqu'à jouer une partie entière CPU contre CPU sans PHP. | 47/48 | [README](cyberpunk/E11-moteur-rust/README.md) |
 
 ### Cyberpunk — E0 : Règlement
 
@@ -323,7 +323,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [4.1](cyberpunk/E11-moteur-rust/4.1-le-moteur-cyberpunk-servi-par-les-routes-de-jeu.md) — Le moteur Cyberpunk servi par les routes de jeu · V4
 - [x] [4.2](cyberpunk/E11-moteur-rust/4.2-la-partie-entiere-jouee-en-rust.md) — La partie entière jouée en Rust · V4
 - [x] [4.3](cyberpunk/E11-moteur-rust/4.3-le-pont-php.md) — Le pont PHP · V4
-- [ ] [4.4](cyberpunk/E11-moteur-rust/4.4-la-vitesse-mesuree.md) — La vitesse mesurée · V4
+- [x] [4.4](cyberpunk/E11-moteur-rust/4.4-la-vitesse-mesuree.md) — La vitesse mesurée · V4
 - [ ] [5.1](cyberpunk/E11-moteur-rust/5.1-les-81-parties-a-l-octet-en-rust.md) — Les 81 parties à l'octet en Rust · V5
 
 ## ecrans
