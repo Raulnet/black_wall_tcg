@@ -2,6 +2,8 @@
 
 Lancement depuis la racine du dépôt : python3 -m unittest discover -s tools/docs
 """
+import contextlib
+import io
 import re
 import sys
 import tempfile
@@ -394,8 +396,100 @@ class WaveRenderTest(unittest.TestCase):
         self.assertEqual(tasks_index.main(["--root", str(self.fx.root), "--check"]), 1)
 
 
+class ChantierIndexTest(unittest.TestCase):
+    """ADR 0899 : un index par chantier, vue restreinte de l'index général."""
+
+    def setUp(self):
+        self.fx = Fixture()
+        other = self.fx.root / "autre" / "E1-nom"
+        other.mkdir(parents=True)
+        (other / "README.md").write_text(README.format(n=1), encoding="utf-8")
+        (self.fx.root / "ch" / "ROADMAP.md").write_text("# Feuille de route\n", encoding="utf-8")
+        self.fx.task(1)
+        self.fx.task(10, header(1, "livrée"), "Une livrée")
+        self.fx.newtask("1.1", new_header(1, "1.1", "en cours"), "Une en cours")
+        self.fx.newtask("1.2", new_header(1, "1.2", "abandonnée — doublon"), "Une abandonnée")
+        self.fx.newtask("0.1", new_header(1, "0.1", chantier="autre"), "D'un autre chantier", where="autre/E1-nom")
+
+    def tearDown(self):
+        self.fx.close()
+
+    def run_main(self, *args):
+        """(code, stderr)."""
+        err = io.StringIO()
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+            code = tasks_index.main(["--root", str(self.fx.root), *args])
+        return code, err.getvalue()
+
+    def read(self, rel):
+        return (self.fx.root / rel).read_text(encoding="utf-8")
+
+    def test_one_index_per_chantier_with_only_its_tasks(self):
+        self.assertEqual(self.run_main()[0], 0)
+        found = sorted(p.relative_to(self.fx.root).as_posix() for p in self.fx.root.rglob("INDEX.md"))
+        self.assertEqual(found, ["INDEX.md", "autre/INDEX.md", "ch/INDEX.md"])
+        self.assertNotIn("D'un autre chantier", self.read("ch/INDEX.md"))
+        self.assertIn("- [ ] [0.1](E1-nom/0.1-slug.md) — D'un autre chantier · V0", self.read("autre/INDEX.md"))
+        self.assertIn("Généré par `tasks_index.py`", "\n".join(self.read("ch/INDEX.md").split("\n")[:5]))
+
+    def test_links_are_relative_to_the_chantier_and_resolve(self):
+        self.run_main()
+        text = self.read("ch/INDEX.md")
+        self.assertIn("- [x] ~~[1.2](E1-nom/1.2-slug.md) — Une abandonnée~~ · V1 — abandonnée : doublon", text)
+        self.assertIn("| [README](E1-nom/README.md) |", text)
+        links = re.findall(r"\]\(([^)]+)\)", text)
+        self.assertIn("../INDEX.md", links)
+        for link in links:
+            with self.subTest(link=link):
+                self.assertTrue((self.fx.root / "ch" / link).is_file())
+
+    def test_roadmap_is_linked_only_when_it_exists(self):
+        self.run_main()
+        self.assertIn("(ROADMAP.md)", self.read("ch/INDEX.md"))
+        self.assertNotIn("ROADMAP.md", self.read("autre/INDEX.md"))
+
+    def test_summary_counts_delivered_and_in_progress_per_step(self):
+        self.run_main()
+        summary = self.read("ch/INDEX.md").split("## Bilan\n\n")[1].split("\n\n")[0].split("\n")
+        self.assertEqual(summary[2:], ["| Chantier — E0 : Nom | 0/0 | 0 |", "| Chantier — E1 : Nom | 1/3 | 1 |",
+                                       "| Chantier — E2 : Nom | 0/0 | 0 |", "| **Total** | **1/3** | **1** |"])
+
+    def test_general_index_is_unchanged_by_the_chantier_ones(self):
+        before = tasks_index.build(self.fx.root)
+        self.run_main()
+        self.assertEqual(self.read("INDEX.md"), before)
+        self.assertEqual(tasks_index.build(self.fx.root), before)
+        self.assertIn("**1 tasks sans en-tête**", before)
+        self.assertIn("[1.1](ch/E1-nom/1.1-slug.md)", before)
+
+    def test_check_names_a_stale_or_missing_chantier_index(self):
+        self.run_main()
+        self.assertEqual(self.run_main("--check"), (0, ""))
+        target = self.fx.root / "ch" / "INDEX.md"
+        target.write_text("périmé\n", encoding="utf-8")
+        code, err = self.run_main("--check")
+        self.assertEqual(code, 1)
+        self.assertIn("ch/INDEX.md diffère", err)
+        self.assertNotIn("autre/INDEX.md", err)
+        target.unlink()
+        code, err = self.run_main("--check")
+        self.assertEqual(code, 1)
+        self.assertIn("ch/INDEX.md manque", err)
+
+    def test_check_refuses_an_index_outside_a_chantier(self):
+        self.run_main()
+        for where in ("notes", "ch/E1-nom"):
+            stray = self.fx.root / where / "INDEX.md"
+            stray.parent.mkdir(exist_ok=True)
+            stray.write_text("x\n", encoding="utf-8")
+            code, err = self.run_main("--check")
+            self.assertEqual(code, 1)
+            self.assertIn(f"{where}/INDEX.md est posé dans un dossier qui n'est pas un chantier", err)
+            stray.unlink()
+
+
 class RepositoryTest(unittest.TestCase):
-    """Le dépôt tel qu'il est : ses README d'étape au gabarit, son INDEX.md à jour."""
+    """Le dépôt tel qu'il est : ses README d'étape au gabarit, ses INDEX.md à jour."""
 
     def test_every_step_readme_has_the_template_sections(self):
         readmes = sorted(tasks_index.TASKS_DIR.glob("*/E*/README.md"))
@@ -418,9 +512,8 @@ class RepositoryTest(unittest.TestCase):
         self.assertEqual(labels, sorted(labels, key=tasks_index.number_tuple))
         self.assertGreaterEqual(len(labels), 14)
 
-    def test_repository_index_is_up_to_date(self):
-        current = (tasks_index.TASKS_DIR / "INDEX.md").read_text(encoding="utf-8")
-        self.assertEqual(current, tasks_index.build(tasks_index.TASKS_DIR))
+    def test_repository_indexes_are_up_to_date(self):
+        self.assertEqual(tasks_index.check(tasks_index.TASKS_DIR, tasks_index.build_all(tasks_index.TASKS_DIR)), [])
 
 
 if __name__ == "__main__":

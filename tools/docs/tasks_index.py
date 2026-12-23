@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Régénère `docs/tasks/INDEX.md` — jamais tenu à la main (la stance de
+"""Régénère `docs/tasks/INDEX.md` et un `docs/tasks/{chantier}/INDEX.md` par
+chantier (ADR 0899) — jamais tenus à la main (la stance de
 `tools/docs/adr_index.py` et de `tools/docs/measures_index.py`).
 
 Balaie `docs/tasks/task-*.md` (les tasks d'avant la forme, à plat) et les
@@ -25,6 +26,10 @@ case par task — les numérotées par vague d'abord, triées comme des tuples
 (`2.4` < `2.4.1` < `2.5`), les `task-NNN` ensuite — et COMPTE les tasks sans
 en-tête sans les lister — celles d'avant la forme (ADR 0160, ⚖️ n°2).
 
+L'index d'un chantier est la vue restreinte du général : la même table et les
+mêmes sections, liens relatifs à son dossier, précédées d'un bilan par étape.
+Un chantier est un dossier qui porte au moins une étape ; aucun n'est nommé ici.
+
 Une dépendance s'écrit `task-NNN` sur l'ancienne forme ; sur la nouvelle,
 `1.2` (même étape) ou `E0/0.3`, `E0/task-236` (une étape du même chantier).
 
@@ -46,8 +51,9 @@ La génération ÉCHOUE (code 2, message sur stderr) quand :
   deux tasks.
 
 Usage: tools/docs/tasks_index.py [--check] [--root docs/tasks]
-`--check` n'écrit rien et rend 1 si `INDEX.md` diffère de ce qu'il générerait
-(la stance de `make rules-check`). Task-235 ; les dossiers d'étape, task-238 ;
+`--check` n'écrit rien et rend 1 si l'un des index diffère de ce qu'il
+générerait, manque, ou est posé dans un dossier qui n'est pas un chantier — le
+message nomme chacun (la stance de `make rules-check`). Task-235 ; les dossiers d'étape, task-238 ;
 la numérotation par vague, E1/0.1.
 """
 import argparse
@@ -325,10 +331,11 @@ def wave_backward(task, target):
     return int(dh["vague"][1:]) > int(h["vague"][1:])
 
 
-def task_line(task):
+def task_line(task, base=""):
+    """`base` est le dossier de l'index (`cyberpunk/`), retiré du lien ; vide pour l'index général."""
     h = task["header"]
     label = f"task-{task['num']}" if isinstance(task["num"], int) else task["num"]
-    link = f"[{label}]({task['file']}) — {task['title']}"
+    link = f"[{label}]({task['file'].removeprefix(base)}) — {task['title']}"
     if h["statut"] == "livrée":
         return f"- [x] {link} · {h['vague']}"
     if h["statut"] == "abandonnée":
@@ -344,6 +351,30 @@ def order(task):
     return (0, number_tuple(task["num"]))
 
 
+def count(tasks, statut):
+    return sum(1 for t in tasks if t["header"]["statut"] == statut)
+
+
+def chantier_keys(steps, chantier):
+    return sorted(k for k in steps if k[0] == chantier)
+
+
+def chantier_lines(steps, chantier, base=""):
+    """La table du chantier et ses sections d'étape, liens relatifs à `base`."""
+    keys = chantier_keys(steps, chantier)
+    lines = ["", f"## {chantier}", "", "| Étape | Objectif | Tasks | README |", "|---|---|---|---|"]
+    for key in keys:
+        s = steps[key]
+        lines.append(f"| E{key[1]} | {s['objectif']} | {count(s['tasks'], 'livrée')}/{len(s['tasks'])} "
+                     f"| [README]({s['readme'].removeprefix(base)}) |")
+    for key in keys:
+        s = steps[key]
+        lines += ["", f"### {s['title']}", ""]
+        items = sorted(s["tasks"], key=order)
+        lines += [task_line(t, base) for t in items] or ["*Aucune task cadrée.*"]
+    return lines
+
+
 def render(steps, without):
     lines = [
         "# Index des tasks — par chantier et par étape",
@@ -353,49 +384,88 @@ def render(steps, without):
         "son en-tête d'une ligne est lu.",
     ]
     for chantier in sorted({c for c, _ in steps}):
-        keys = sorted(k for k in steps if k[0] == chantier)
-        lines += ["", f"## {chantier}", "", "| Étape | Objectif | Tasks | README |", "|---|---|---|---|"]
-        for key in keys:
-            s = steps[key]
-            done = sum(1 for t in s["tasks"] if t["header"]["statut"] == "livrée")
-            lines.append(f"| E{key[1]} | {s['objectif']} | {done}/{len(s['tasks'])} | [README]({s['readme']}) |")
-        for key in keys:
-            s = steps[key]
-            lines += ["", f"### {s['title']}", ""]
-            items = sorted(s["tasks"], key=order)
-            lines += [task_line(t) for t in items] or ["*Aucune task cadrée.*"]
+        lines += chantier_lines(steps, chantier)
     lines += ["", "---", "",
               f"**{without} tasks sans en-tête** — celles d'avant la forme, comptées sans être listées "
               "([ADR 0160](../adr/0160-le-decoupage-d-une-feature-suit-etape-task-tranche.md), ⚖️ n°2)."]
     return "\n".join(lines) + "\n"
 
 
+def render_chantier(steps, chantier, roadmap):
+    """L'index d'un seul chantier (ADR 0899) : son bilan, puis ce que l'index général en montre."""
+    see = "L'index de tous les chantiers est [`docs/tasks/INDEX.md`](../INDEX.md)"
+    see += " ; la feuille de route de celui-ci, [`ROADMAP.md`](ROADMAP.md)." if roadmap else "."
+    lines = [
+        f"# Index des tasks — {chantier}",
+        "",
+        "Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `make tasks-check` le vérifie dans "
+        f"`make docs-check`. {see}",
+        "",
+        "## Bilan",
+        "",
+        "| Étape | Livrées | En cours |",
+        "|---|---|---|",
+    ]
+    every = []
+    for key in chantier_keys(steps, chantier):
+        tasks = steps[key]["tasks"]
+        every += tasks
+        lines.append(f"| {steps[key]['title']} | {count(tasks, 'livrée')}/{len(tasks)} | {count(tasks, 'en cours')} |")
+    lines.append(f"| **Total** | **{count(every, 'livrée')}/{len(every)}** | **{count(every, 'en cours')}** |")
+    return "\n".join(lines + chantier_lines(steps, chantier, f"{chantier}/")) + "\n"
+
+
 def build(tasks_dir):
     return render(*collect(tasks_dir))
 
 
+def build_all(tasks_dir):
+    """{chemin relatif: texte} — l'index général, puis celui de chaque chantier."""
+    steps, without = collect(tasks_dir)
+    texts = {INDEX_NAME: render(steps, without)}
+    for chantier in sorted({c for c, _ in steps}):
+        roadmap = (Path(tasks_dir) / chantier / "ROADMAP.md").is_file()
+        texts[f"{chantier}/{INDEX_NAME}"] = render_chantier(steps, chantier, roadmap)
+    return texts
+
+
+def check(root, texts):
+    """Un message par index périmé, manquant, ou posé là où aucun n'est généré."""
+    problems = []
+    for rel, text in texts.items():
+        target = root / rel
+        if not target.is_file():
+            problems.append(f"{target} manque — lancer make tasks-index")
+        elif target.read_text(encoding="utf-8") != text:
+            problems.append(f"{target} diffère de ce que tasks_index.py génère — lancer make tasks-index")
+    for path in sorted(root.rglob(INDEX_NAME)):
+        if path.relative_to(root).as_posix() not in texts:
+            problems.append(f"{path} est posé dans un dossier qui n'est pas un chantier — le retirer")
+    return problems
+
+
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Régénère docs/tasks/INDEX.md.")
-    parser.add_argument("--check", action="store_true", help="n'écrit rien ; 1 si INDEX.md diffère")
+    parser = argparse.ArgumentParser(description="Régénère docs/tasks/INDEX.md et celui de chaque chantier.")
+    parser.add_argument("--check", action="store_true", help="n'écrit rien ; 1 si un index diffère, manque ou est de trop")
     parser.add_argument("--root", default=str(TASKS_DIR))
     args = parser.parse_args(argv)
     root = Path(args.root)
     try:
-        text = build(root)
+        texts = build_all(root)
     except IndexError_ as error:
         print(f"tasks-index : {error}", file=sys.stderr)
         return 2
-    target = root / INDEX_NAME
     if args.check:
-        current = target.read_text(encoding="utf-8") if target.exists() else ""
-        if current != text:
-            print(f"tasks-check : {target} diffère de ce que tasks_index.py génère — lancer make tasks-index",
-                  file=sys.stderr)
+        problems = check(root, texts)
+        for problem in problems:
+            print(f"tasks-check : {problem}", file=sys.stderr)
+        if problems:
             return 1
-        print("tasks-check : INDEX.md à jour")
+        print(f"tasks-check : {len(texts)} INDEX.md à jour ({', '.join(texts)})")
         return 0
-    target.write_text(text, encoding="utf-8")
-    print(f"Écrit {os.path.relpath(target, ROOT)}")
+    for rel, text in texts.items():
+        (root / rel).write_text(text, encoding="utf-8")
+        print(f"Écrit {os.path.relpath(root / rel, ROOT)}")
     return 0
 
 

@@ -16,9 +16,9 @@ La page d'accueil est un menu : une entrée par fiche `{chantier}/VALIDATION.md`
 titre, compteur) avec la liste de ses sections `##` qui portent des cases, chacune liée à son
 ancre ; les autres fiches à cases (les tasks…) sont repliées en dessous. La page d'une
 fiche porte un sélecteur pour passer d'une fiche de validation à l'autre et une ligne de
-navigation entre ses sections. Le fichier généré par `tasks_index.py` (`docs/tasks/INDEX.md`,
-repéré par « Généré par `tasks_index.py` » dans ses 5 premières lignes) est exclu : on ne le
-coche pas à la main.
+navigation entre ses sections. Les fichiers générés par `tasks_index.py` (`docs/tasks/INDEX.md`
+et celui de chaque chantier, repérés par « Généré par `tasks_index.py` » dans leurs 5 premières
+lignes) sont exclus : on ne les coche pas à la main.
 
 Lancement, depuis la racine du dépôt, sur la machine (pas dans un conteneur, comme tools/docs/) :
 

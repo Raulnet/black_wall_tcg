@@ -357,10 +357,10 @@ adr-index: ## Regenerate docs/adr/README.md from the ADR files (task-62, never h
 measures-index: ## Regenerate .agent/mesures.md as an index (task-62, never hand-edited)
 	@python3 tools/docs/measures_index.py
 
-tasks-index: ## Regenerate docs/tasks/INDEX.md from task headers and step READMEs (task-235, never hand-edited)
+tasks-index: ## Regenerate docs/tasks/INDEX.md and each docs/tasks/{chantier}/INDEX.md from task headers and step READMEs (task-235, ADR 0899, never hand-edited)
 	@python3 tools/docs/tasks_index.py
 
-tasks-check: ## Fail if docs/tasks/INDEX.md differs from what tasks_index.py generates, or a header is malformed (task-235)
+tasks-check: ## Fail if the general index or a chantier's is stale, missing or misplaced, or a header is malformed (task-235, ADR 0899)
 	@python3 tools/docs/tasks_index.py --check
 
 # The validation sheets are ticked by hand, in the browser: a local server on 127.0.0.1 that rewrites only the ticked
