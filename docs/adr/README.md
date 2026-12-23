@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**822 ADR.**
+**823 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -828,3 +828,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0896](0896-le-mcts-peut-jouer-contre-un-humain-a-la-place-de-baseline.md) | 2026-12-23 | acceptée | Le MCTS peut jouer contre un humain, à la place de `baseline` |
 | [0897](0897-les-simulations-se-cadrent-en-deux-etapes-apres-le-retrait-du-php-synthese-par-campagne-rien-de-brut.md) | 2026-12-23 | acceptée | Les simulations se cadrent en deux étapes après le retrait du PHP : une synthèse par campagne, rien de brut |
 | [0898](0898-le-retrait-du-moteur-php-de-cyberpunk-la-vue-en-rust-un-gel-puis-le-rust-fait-foi.md) | 2026-12-23 | acceptée | Le retrait du moteur PHP de Cyberpunk : la vue en Rust, un gel, puis le Rust fait foi |
+| [0899](0899-chaque-chantier-a-son-index-des-tasks-dans-son-dossier.md) | 2026-12-23 | acceptée | Chaque chantier a son index des tasks, dans son dossier |

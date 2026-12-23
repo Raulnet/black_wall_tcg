@@ -98,7 +98,7 @@ d'abord. L'IA est le but ; elle est la dernière parce qu'elle décide dans une 
 
 - **Objectif** : le moteur Rust de Cyberpunk TCG est validé contre le moteur PHP, le plateau et les sessions jouent sur lui, puis le moteur PHP est supprimé et le Rust fait foi.
 - **Critère de sortie** : les quatre critères de l'ADR 0814 sont tenus ensemble — les 81 parties à l'octet, 1 620 parties sur d'autres graines, tous les scénarios des tests du moteur rejoués contre le Rust, le plateau joué sur le Rust ; le gel est posé ; `src/Plugin/CyberpunkTCG/Game/` n'existe plus et rien ne l'importe ; le Rust écrit `measure.md` ; le service ne répond plus « non migré » ; le contrat HTTP est en `1.1`.
-- **Ce qu'elle attend** : rien — E13 est fermée. Quatre ⚖️ posés par l'inventaire attendent Raulnet avant les fiches qui en dépendent ([la liste](E12-retrait-du-moteur-php/README.md#e12-a)).
+- **Ce qu'elle attend** : rien — E13 est fermée. Ses quatre ⚖️ d'inventaire sont confirmés ([la liste](E12-retrait-du-moteur-php/README.md#e12-a)).
 - **Ses décisions** : [ADR 0898](../../adr/0898-le-retrait-du-moteur-php-de-cyberpunk-la-vue-en-rust-un-gel-puis-le-rust-fait-foi.md), ADR 0814, 0709, 0725, 0894.
 - **Ce qu'elle laisse derrière elle** : le Rust fait foi ; une fiche à part pour le vol d'un Gig par un effet ; puis E14 et E15 (ADR 0897).
 

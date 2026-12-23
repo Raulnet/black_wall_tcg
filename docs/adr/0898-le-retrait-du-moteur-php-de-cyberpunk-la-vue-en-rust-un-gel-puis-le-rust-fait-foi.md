@@ -41,6 +41,10 @@ Les sept points posés par Fable et les réponses de Raulnet, mot pour mot :
 | 6 | Deux erreurs nommées à la place des « non migré », et le `400` gardé | « Oui deux erreurs nommées et on garde le 400, point suivant » |
 | 7 | Laisser l'écart du vol de Gig hors d'E12, dans une fiche à part après le retrait | « Oui on le laisse hors d'E12, fiche à part après » |
 
+Puis, sur les quatre points que l'inventaire du code a posés au cadrage en fiches ([la liste](../tasks/cyberpunk/E12-retrait-du-moteur-php/README.md#e12-a)) — un cas de test porte son livre de cartes ; l'export des cartes reste en PHP du côté du compilateur et la couverture passe au Rust ; un réglage choisit le moteur des sessions tant que les deux existent ; les routes nouvelles s'ajoutent sous le contrat `1.0`, qui monte en `1.1` au retrait :
+
+> « Oui je confirme les quatre »
+
 ## Origine
 
 Rédigé le 2026-12-23 depuis la conversation, sans texte antérieur à recopier.

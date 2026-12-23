@@ -79,7 +79,7 @@ Ces comptes viennent d'une lecture du code sans exécution ; la 0.1 les recompte
 
 **Tranchés par Raulnet le 2026-12-23**, un par un, sur la recommandation de Fable ([ADR 0898](../../../adr/0898-le-retrait-du-moteur-php-de-cyberpunk-la-vue-en-rust-un-gel-puis-le-rust-fait-foi.md)) : la vue d'un siège portée en Rust ; dix graines de plus par paire avec `baseline` et dix avec un comportement au hasard ; tous les scénarios des tests exportés ; le Rust référence après un gel ; une route `concede` ; deux erreurs nommées en `400` ; l'écart du vol d'un Gig hors de l'étape.
 
-**Posés par l'inventaire, avec la recommandation de Fable, à confirmer par Raulnet avant la fiche qui en dépend** :
+**Posés par l'inventaire et confirmés par Raulnet le 2026-12-23** (« Oui je confirme les quatre »), sur la recommandation de Fable :
 
 <a id="e12-a"></a>
 - **⚖️ E12-a — Les cartes fictives des tests.** Vingt-deux fichiers de test jouent des cartes que le corpus n'a pas ; le livre du Rust est compilé dans son exécutable. *Recommandation : un cas porte son livre de cartes, que le Rust lit dans ses tests seulement ; aucune route ne reçoit de carte.* Fiches 1.2, 3.2.
