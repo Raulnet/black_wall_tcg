@@ -69,8 +69,8 @@ impl TaskPool {
     pub fn spawn(&self, code: Box<dyn FnMut() + Send>) {
         let mut queue = self.sharing.todo.lock().unwrap();
 
-        // MODIFIED, the only change to tiny_http 0.12.0 (see ../../../README.md): was `== 0`. A thread stays counted as
-        // waiting until it has woken up, so a task queued behind it could wait for a whole connection to close.
+        // MODIFIED (see ../../../README.md): was `== 0`. A thread stays counted as waiting until it has woken up, so a
+        // task queued behind it could wait for a whole connection to close.
         if self.sharing.waiting_tasks.load(Ordering::Acquire) <= queue.len() {
             self.add_thread(Some(code));
         } else {
