@@ -118,6 +118,15 @@ Les huit points, tranchés un par un sur la recommandation de Fable — [ADR 089
 
 Tranchés avant le brouillon : l'étiquette d'un deck est la signature de ses domaines ; le pool de simulations est par jeu.
 
+## Ajouté après les ⚖️
+
+Raulnet, 2026-12-23, sur la chaleur relevée par la [4.1 d'E13](E13-vitesse-du-moteur-rust/4.1-le-debit-des-simulations-publie.md#mesures) :
+
+> « on à vus que faire tourner les coeur sur la machine fait chauffer le processor et on pert en performance, il faudrais ajouter pour les simulation un maximum de coeur pour préserver la machine »
+
+- **Un plafond de fils pour les simulations**, propre à la machine : proposé dans `native_config.json`, qu'une campagne ne dépasse pas.
+- **Une fiche le mesure avant de le fixer** : le débit tenu plusieurs minutes à 4, 8, 12 et 16 fils, avec la température.
+
 ## Ce qu'il reste avant de cadrer en fiches
 
 - Cadrer E12 d'abord, avec Raulnet.
