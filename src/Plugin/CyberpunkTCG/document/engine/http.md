@@ -2,8 +2,8 @@
 
 <a id="contrat"></a>
 
-Ce document dit le **contenu** des dix routes de jeu de `cyberpunk_tcg` : quatre que le service `engine` sert, et
-[six qu'E12 ajoute](#routes-e12), écrites et pas encore servies. Il dit ce que chaque route lit sous l'enveloppe, et ce
+Ce document dit le **contenu** des dix routes de jeu de `cyberpunk_tcg` : les quatre d'E11, et
+[les six qu'E12 ajoute](#routes-e12), dont `origin` est servie et les autres pas encore. Il dit ce que chaque route lit sous l'enveloppe, et ce
 qu'elle rend sous `result` ou `refusal`. La **forme** commune — l'enveloppe,
 les deux versions, les statuts, les erreurs — est [`native/core/CONTRACT.md`](../../../../../native/core/CONTRACT.md) ;
 la version du contenu est `routes::CONTENT` (`native/cyberpunk/src/routes.rs`), publiée par `GET /health`.
@@ -15,7 +15,7 @@ la fiche [cyberpunk E11/1.5](../../../../../docs/tasks/cyberpunk/E11-moteur-rust
 <a id="aujourd-hui"></a>
 ## Ce que les routes font aujourd'hui
 
-Chacune des quatre routes servies **lit son corps entièrement** — clefs exactes, types, l'état par le contrat d'état
+Chacune des routes servies **lit son corps entièrement** — clefs exactes, types, l'état par le contrat d'état
 ([`state.md`](state.md), relu par `state::read_value`), la déclaration face à la graine puis ses jets, les comportements
 dans leur liste fermée —, **puis répond `200` pour un état dont la règle est portée en Rust, et `501 not_migrated`
 pour tout autre** : un « non migré » ne dit jamais rien de faux. L'arbitre (`native/cyberpunk/src/referee/`) décide
@@ -64,6 +64,7 @@ ce qui est porté ; ce qui l'est, fiche par fiche :
 | `answer` | une réponse à `roll_in` (`roll_gig`) ou son refus — un jet qu'une carte en jeu entend (Kerry Eurodyne face visible) est servi depuis E11/3.29, ligne plus bas ; un jet qu'une déclaration ne donne pas rend `400 bad_request`, comme à `advance` | [E11/3.4](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/3.4-le-roll-in.md#livree) |
 | `legal-actions`, `advance` et `answer` | le moteur servi par les routes de jeu (E11/4.1) : à la demande `main_phase`, `legal-actions` rend l'offre entière de `TurnOffer::offer()` — les candidats des sept règles dans l'ordre du PHP (`sell_for_turn`, `call_legend`, `play_unit`, `play_gear`, `play_legend`, `play_program`, `go_solo`, `activate`, `attack`, `pass_turn`), chacun jugé par le refus de sa règle, l'offre triée par identifiant (`ksort(SORT_STRING)`) ; un état au repos (une demande ouverte, ou la partie finie) rend à `advance` la forme `{"step":null,"skipped":[],"state":…}` — `Referee::advance()` rend `null`, la forme est écrite par le harnais et le Rust depuis `http.md`, `state` étant l'état reçu réécrit sous sa version courante — et à `legal-actions` `{"offer":null}` (`LegalActions::offer()` rend `null`) ; `answer` sans demande est le refus servi de `ActionVerdict::nothing_asked` (règle `7.4` au tour 0, `8.1` ensuite, `Referee.php:137-143`) ; une garde où le PHP lève sur le même état (famille « paths », `AbilityNode.php:69`, `Paths.php:97`) rend `400 bad_request` avec le message du PHP, la classe portée par `Unserved::Raised` — comme le tirage qu'une déclaration refuse, le contrat fermé ne donnant au moteur aucun `500` qui porterait le message (décision de la fiche, soumise à Raulnet) ; les autres gardes gardent leur `501` (formes non lues, formes sans carte, invariants de typage sans équivalent PHP — listés dans la fiche) | [E11/4.1](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/4.1-le-moteur-cyberpunk-servi-par-les-routes-de-jeu.md#livree) |
 | `play` | une partie entière, des deux listes au résultat : les listes lues et tenues à 7.3 comme `GameDeckReader` (`422 deck_refused` sinon), l'origine, chaque pas et chaque réponse de `baseline`, l'empreinte et la trace | [E11/4.2](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/4.2-la-partie-entiere-jouee-en-rust.md#livree) |
+| `origin` | l'état d'origine de deux listes et d'une graine, ou d'une déclaration, sans prendre un pas ; ses refus sont [les siens](#origin) | [E12/2.1](../../../../../docs/tasks/cyberpunk/E12-retrait-du-moteur-php/2.1-l-origine-d-une-partie-en-rust.md#livree) |
 
 Depuis E11/4.1, plus aucune des trois routes pas à pas ne rend `501` sur un état que le PHP sert : l'offre de
 `main_phase` est servie entière, le repos rend ses formes (`{"step":null,…}`, `{"offer":null}`) et `answer` sans
@@ -106,13 +107,13 @@ Dans une requête comme dans une réponse, un état s'écrit **sa version à cô
 `game_snapshots.schema_version` à côté de `game_snapshots.state` :
 
 ```json
-{"version":"1.14","payload":{"seed":15,"randomDraws":15,"turn":8,"…":"…"}}
+{"version":"1.15","payload":{"seed":15,"randomDraws":15,"turn":8,"…":"…"}}
 ```
 
-- Une requête porte toute version que le PHP relit (`1.0` à `1.14`) ; le payload est relu comme
+- Une requête porte toute version que le PHP relit (`1.0` à `1.15`) ; le payload est relu comme
   `GameStateVersion::read()` le relit. Un état refusé est l'erreur `400 unreadable_state`, le message de
   `UnreadableState`.
-- Une réponse porte toujours la version courante, `1.14`, et le payload que `GameState::toArray()` écrit.
+- Une réponse porte toujours la version courante, `1.15`, et le payload que `GameState::toArray()` écrit.
 
 <a id="declared"></a>
 **`declared`** — la déclaration d'une partie **sans graine** (une partie de fixture) : `null` pour une partie à graine,
@@ -219,17 +220,17 @@ partie entière. Le `result` ne la porte pas.
 <a id="routes-e12"></a>
 ## Les six routes qu'E12 ajoute
 
-Leur forme est écrite ici avant qu'aucune ne soit servie
+Leur forme a été écrite ici avant qu'aucune ne soit servie
 ([E12/1.1](../../../../../docs/tasks/cyberpunk/E12-retrait-du-moteur-php/1.1-les-routes-nouvelles-ecrites-au-contrat.md#livree)).
 Jusqu'à sa fiche, chacune répond, sans lire son contenu :
 
 ```json
-{"contract":"1.0","content":"1.0","not_migrated":{"route":"origin","message":"la route origin de Cyberpunk TCG n'est pas encore migrée en Rust"}}
+{"contract":"1.0","content":"1.0","not_migrated":{"route":"decide","message":"la route decide de Cyberpunk TCG n'est pas encore migrée en Rust"}}
 ```
 
 | Route | Ce qu'elle rend | Fiche | PHP qui fait foi |
 |---|---|---|---|
-| [`origin`](#origin) | l'état d'origine d'une partie | E12/2.1 | `Game/Setup/GameOrigin` |
+| [`origin`](#origin) | l'état d'origine d'une partie | E12/2.1, **servie** | `Game/Setup/GameOrigin` |
 | [`decide`](#decide) | l'action qu'un siège CPU choisit | E12/2.2 | `Game/Policy/CpuBehaviour`, `Game/Declared/DeclaredAnswers` |
 | [`view`](#view) | ce qu'un siège voit d'un état | E12/2.4, 2.5, 2.6 | `Service/GameSetup/CyberpunkProjection` |
 | [`step`](#step) | ce qui a mené d'un état au suivant | E12/2.7 | `Service/GameSetup/CyberpunkStepReplay` |
@@ -277,6 +278,12 @@ pas renvoyée.
 **Erreurs** : une liste refusée est `422 deck_refused`, la même que pour `play` ; une graine et une déclaration ensemble, ou aucune
 des deux, `400 bad_request` avec le message de `ChanceSource::for()` ; une déclaration refusée, `400 bad_request` avec celui de
 `DeclarationRefused`.
+
+<a id="origin-ordre"></a>
+**Un seul refus est rendu, le premier dans cet ordre** : les clefs et leurs types ; la graine OU la déclaration ; la forme de la
+déclaration (`Declaration::fromArray()`) ; la liste du siège 0, puis celle du siège 1 ; les ordres de la déclaration contre l'origine
+(`DeclaredTops`). Depuis la forme, c'est l'ordre de `CyberpunkDeclaredGames::start()`. `declared` ne vaut que `null` ou un objet : une
+déclaration vide s'écrit `{}`, et non le `[]` de `json_encode()`.
 
 ```json
 {"contract":"1.0","content":"1.0","decks":[{"name":"gig_control","list":"…"},{"name":"hanako_control","list":"…"}],"seed":1,"declared":null}
@@ -509,7 +516,7 @@ Un état sur lequel le moteur PHP lève garde son `400 bad_request`, avec le mes
 ### Ce que le service rend aujourd'hui
 
 Rejoués par `docker compose exec php curl -X POST --data-binary @… http://engine:8080/cyberpunk_tcg/{route}` et tenus
-par `native/cyberpunk/tests/http_routes.rs`. `ÉTAT(nom)` est `{"version":"1.14","payload":…}`, le payload étant le
+par `native/cyberpunk/tests/http_routes.rs`. `ÉTAT(nom)` est `{"version":"1.15","payload":…}`, le payload étant le
 fichier `native/cyberpunk/tests/states/{nom}.json` tel quel ; `DÉCLARATION` est la déclaration de la fixture e2e
 `cyberpunk-setup`, `{"rolls":[[14,9]],"decks":[[…6 cartes…],[]],"legends":[[],[]],"mulligans":[[],[]],"answers":[["go_first","keep_hand"],["keep_hand"]],"gigs":[[],[]]}`.
 
@@ -530,7 +537,7 @@ les routes de la mise en place sont tenues en détail par `native/cyberpunk/test
 
 | Corps envoyé | Statut et corps rendu |
 |---|---|
-| `legal-actions`, l'état en version `0.9` | `400 {"contract":"1.0","error":{"code":"unreadable_state","message":"State contract version \"0.9\" is unknown: this engine reads 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 1.10, 1.11, 1.12, 1.13, 1.14."}}` |
+| `legal-actions`, l'état en version `0.9` | `400 {"contract":"1.0","error":{"code":"unreadable_state","message":"State contract version \"0.9\" is unknown: this engine reads 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 1.10, 1.11, 1.12, 1.13, 1.14, 1.15."}}` |
 | `advance`, `ÉTAT(delayed-trigger)` (graine 15) et `DÉCLARATION` | `400 {"contract":"1.0","error":{"code":"bad_request","message":"A game with the seed 15 draws from it; it takes no declaration (ADR 0665)."}}` |
 | `play`, un comportement `aggro` | `400 {"contract":"1.0","error":{"code":"bad_request","message":"Unknown CPU behaviour \"aggro\": expected baseline."}}` |
 
@@ -575,5 +582,5 @@ Plus loin, une réponse qui paie et un pas qui montre une liste :
 `play` de cette partie, `trace: false` — `facts` en compte 135, l'empreinte entière étant celle que `GameMeasure` calcule :
 
 ```json
-{"origin":{"version":"1.14","payload":{…}},"facts":[…135 faits…],"end":{"version":"1.14","payload":{…,"result":{"winner":0,"cause":"seven_gigs"},…}},"fingerprint":"b20277b8b6bc…","trace":null}
+{"origin":{"version":"1.15","payload":{…}},"facts":[…135 faits…],"end":{"version":"1.15","payload":{…,"result":{"winner":0,"cause":"seven_gigs"},…}},"fingerprint":"b20277b8b6bc…","trace":null}
 ```
