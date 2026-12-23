@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**821 ADR.**
+**822 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -743,7 +743,7 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0811](0811-river-ward-s-active-sans-gear-jouable-en-main-la-faq-fait-foi.md) | 2026-12-13 | acceptée | River Ward s'active sans Gear jouable en main : la FAQ fait foi |
 | [0812](0812-le-moteur-rust-est-un-service-qui-tourne-a-cote-du-php.md) | 2026-12-14 | acceptée | Le moteur Rust est un service qui tourne à côté du PHP |
 | [0813](0813-le-moteur-rust-lit-les-cardast-du-compilateur-php.md) | 2026-12-14 | acceptée | Le moteur Rust lit les CardAst du compilateur PHP |
-| [0814](0814-le-moteur-rust-est-valide-par-quatre-criteres-cumules.md) | 2026-12-14 | acceptée | Le moteur Rust est validé par quatre critères cumulés |
+| [0814](0814-le-moteur-rust-est-valide-par-quatre-criteres-cumules.md) | 2026-12-14 | acceptée ; précisée par l'[ADR 0898](0898-le-retrait-du-moteur-php-de-cyberpunk-la-vue-en-rust-un-gel-puis-le-rust-fait-foi.md) — 81 parties, le nombre de graines et ce qui remplace la référence | Le moteur Rust est validé par quatre critères cumulés |
 | [0815](0815-le-moteur-rust-est-compile-par-son-conteneur-jamais-suivi.md) | 2026-12-14 | acceptée | Le moteur Rust est compilé par son conteneur, jamais suivi |
 | [0816](0816-baseline-est-portee-en-rust-a-l-identique.md) | 2026-12-14 | acceptée | `baseline` est portée en Rust, à l'identique |
 | [0817](0817-la-migration-rust-suit-l-ordre-d-une-partie.md) | 2026-12-14 | acceptée | La migration Rust suit l'ordre d'une partie |
@@ -827,3 +827,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0895](0895-le-service-natif-sert-plusieurs-requetes-a-la-fois.md) | 2026-12-23 | acceptée ; la copie corrigée de `tiny_http` confirmée par Raulnet le 2026-12-23 — « Oui on garde la copie corrigée » ([le choix](#copie)) | Le service natif sert plusieurs requêtes à la fois, sur une copie corrigée de `tiny_http` |
 | [0896](0896-le-mcts-peut-jouer-contre-un-humain-a-la-place-de-baseline.md) | 2026-12-23 | acceptée | Le MCTS peut jouer contre un humain, à la place de `baseline` |
 | [0897](0897-les-simulations-se-cadrent-en-deux-etapes-apres-le-retrait-du-php-synthese-par-campagne-rien-de-brut.md) | 2026-12-23 | acceptée | Les simulations se cadrent en deux étapes après le retrait du PHP : une synthèse par campagne, rien de brut |
+| [0898](0898-le-retrait-du-moteur-php-de-cyberpunk-la-vue-en-rust-un-gel-puis-le-rust-fait-foi.md) | 2026-12-23 | acceptée | Le retrait du moteur PHP de Cyberpunk : la vue en Rust, un gel, puis le Rust fait foi |

@@ -1,7 +1,7 @@
 # ADR 0814 — Le moteur Rust est validé par quatre critères cumulés
 
 **Date** : 2026-12-14
-**Statut** : acceptée
+**Statut** : acceptée ; précisée par l'[ADR 0898](0898-le-retrait-du-moteur-php-de-cyberpunk-la-vue-en-rust-un-gel-puis-le-rust-fait-foi.md) — 81 parties, le nombre de graines et ce qui remplace la référence
 **Décideur** : Raulnet (question posée le 2026-12-14, une par une) — rédigé par Fable
 **Task** : `docs/tasks/cyberpunk/ROADMAP.md`
 
