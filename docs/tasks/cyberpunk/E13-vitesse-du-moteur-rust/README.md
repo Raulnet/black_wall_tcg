@@ -75,6 +75,8 @@ Quatre points, chacun avec la recommandation de Fable. La 0.1 n'en dépend d'auc
 
 **Après la [2.7](2.7-l-allocateur-du-service.md#mesures) et la [1.2](1.2-la-partie-jouee-sans-empreinte.md#mesures)** : une partie à 1,8 ms au banc avec mimalloc ; sans empreinte, le service ne coûte plus que 0,14 ms hors du moteur, et une partie vue de PHP passe de 12,1 à 2,9 ms. Hors du moteur, le premier poste est maintenant l'aller-retour HTTP et `json_decode()` côté PHP, 0,87 ms par partie. **Tranché par Raulnet le 2026-12-23** : le champ `fingerprint` reste optionnel sans montée de version, et le contrat passe en `1.1` après le retrait du PHP ([ADR 0894](../../../adr/0894-une-simulation-refuse-l-empreinte-d-une-partie-par-un-champ-de-la-requete.md)).
 
+**Après la [3.1](3.1-les-parties-jouees-en-parallele.md#mesures)** : sur seize fils le moteur seul joue environ 3 400 parties par seconde contre 517 sur un (6,6 fois, les cœurs plafonnent), et un processus PHP en reçoit environ 1 500 du service. **Tranché par Raulnet le 2026-12-23** : « Important le multi coeur ne doit tourner que pour les simulations », sans condition ni exception à écrire — le service démarre à un fil, `ENGINE_THREADS=N` se pose au lancement d'une simulation ([ADR 0895](../../../adr/0895-le-service-natif-sert-plusieurs-requetes-a-la-fois.md)). Attendent Raulnet : la copie corrigée de `tiny_http` (`native/patched/`), une route `play` par lot, et une méthode du Core pour demander plusieurs parties à la fois.
+
 **Le retrait du moteur PHP vient après cette étape** (Raulnet, 2026-12-23 : « *On pouirra retirer le php à la fin de l'optimisation de Rust pour Cyberpunik* ») : E12 se cadre une fois E13 fermée.
 
 ## Hors périmètre

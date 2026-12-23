@@ -17,7 +17,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E8 | une partie de Cyberpunk TCG à deux joueurs se démarre sur deux listes de decks importées, puis se joue CPU contre CPU de la mise en place à la victoire, avec un état sérialisé et versionné. | 65/65 | [README](cyberpunk/E8-moteur/README.md) |
 | E9 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session du Core. | 63/63 | [README](cyberpunk/E9-plateau/README.md) |
 | E11 | le moteur de Cyberpunk TCG est réécrit en Rust, action par action dans l'ordre d'une partie, chaque action prouvée identique à l'octet au moteur PHP, jusqu'à jouer une partie entière CPU contre CPU sans PHP. | 48/48 | [README](cyberpunk/E11-moteur-rust/README.md) |
-| E13 | le moteur Rust de Cyberpunk TCG joue ses simulations aussi vite que son profil le permet, chaque gain mesuré et gardé par les 81 parties à l'octet, et ce que la migration a appris est écrit pour le jeu suivant. | 10/13 | [README](cyberpunk/E13-vitesse-du-moteur-rust/README.md) |
+| E13 | le moteur Rust de Cyberpunk TCG joue ses simulations aussi vite que son profil le permet, chaque gain mesuré et gardé par les 81 parties à l'octet, et ce que la migration a appris est écrit pour le jeu suivant. | 11/13 | [README](cyberpunk/E13-vitesse-du-moteur-rust/README.md) |
 
 ### Cyberpunk — E0 : Règlement
 
@@ -339,7 +339,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [2.5](cyberpunk/E13-vitesse-du-moteur-rust/2.5-une-carte-designee-par-son-numero.md) — Une carte désignée par son numéro · V2
 - [x] [2.6](cyberpunk/E13-vitesse-du-moteur-rust/2.6-les-effets-persistants-lus-une-fois-par-offre.md) — Les effets persistants lus une fois par offre · V2
 - [x] [2.7](cyberpunk/E13-vitesse-du-moteur-rust/2.7-l-allocateur-du-service.md) — L'allocateur du service · V2
-- [ ] [3.1](cyberpunk/E13-vitesse-du-moteur-rust/3.1-les-parties-jouees-en-parallele.md) — Les parties jouées en parallèle · V3
+- [x] [3.1](cyberpunk/E13-vitesse-du-moteur-rust/3.1-les-parties-jouees-en-parallele.md) — Les parties jouées en parallèle · V3
 - [ ] [4.1](cyberpunk/E13-vitesse-du-moteur-rust/4.1-le-debit-des-simulations-publie.md) — Le débit des simulations publié · V4
 - [ ] [5.1](cyberpunk/E13-vitesse-du-moteur-rust/5.1-le-guide-de-migration-d-un-moteur-en-rust.md) — Le guide de migration d'un moteur en Rust · V5
 
