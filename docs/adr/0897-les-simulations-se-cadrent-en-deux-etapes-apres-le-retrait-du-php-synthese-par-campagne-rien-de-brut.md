@@ -3,7 +3,7 @@
 **Date** : 2026-12-23
 **Statut** : acceptée
 **Décideur** : Raulnet (conversation du 2026-12-23, huit points tranchés un par un sur la recommandation de Fable) — rédigé par Fable
-**Task** : `docs/tasks/cyberpunk/E14-simulations-brouillon.md` (E14 et E15, non cadrées en fiches)
+**Task** : `docs/tasks/cyberpunk/E14-simulations/README.md` (E14 et E15, non cadrées en fiches)
 
 ## Contexte
 

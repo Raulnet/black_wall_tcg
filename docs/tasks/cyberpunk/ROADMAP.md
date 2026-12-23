@@ -29,7 +29,7 @@ tasks avec Raulnet **au moment de la démarrer**, jamais avant.
 | **E11** | [Moteur Rust](E11-moteur-rust/README.md) | réécrire le moteur en Rust, action par action, chaque action identique à l'octet au PHP | cadrée le 2026-12-14 (ADR 0812 à 0818) ; **fermée le 2026-12-23**, 48 fiches sur 48 |
 | **E12** | [Comparaison et retrait du PHP](E12-retrait-du-moteur-php/README.md) | valider le Rust par quatre critères cumulés, y jouer le plateau, puis supprimer le moteur PHP | cadrée le 2026-12-23 (vingt-sept fiches — ADR 0898), 4/27 |
 | **E13** | [Vitesse du moteur Rust](E13-vitesse-du-moteur-rust/README.md) | jouer ses simulations aussi vite que son profil le permet, et dire au jeu suivant comment migrer | cadrée le 2026-12-23 (treize fiches — ADR 0891, 0892, 0893, 0894, 0895) ; **fermée le 2026-12-23**, 13 fiches sur 13 |
-| **E14** | [Simulations](E14-simulations-brouillon.md) | décrire une campagne par une configuration, la jouer sur le Rust et comparer ses synthèses | non cadrée — brouillon du 2026-12-23, ses huit ⚖️ tranchés (ADR 0897) ; vient après E12 |
+| **E14** | [Simulations](E14-simulations/README.md) | décrire une campagne par une configuration, la jouer sur le Rust et comparer ses synthèses | cadrée le 2026-12-24 (quinze fiches — ADR 0897, ADR 0900), 0/15 ; vient après E12 |
 
 **L'ordre est celui de Raulnet** (2026-12-08) : le moteur d'abord, et dans le moteur, le démarrage d'une partie
 d'abord. L'IA est le but ; elle est la dernière parce qu'elle décide dans une partie que le moteur doit savoir jouer.
@@ -109,11 +109,12 @@ d'abord. L'IA est le but ; elle est la dernière parce qu'elle décide dans une 
 - **Ce qu'elle attend** : le moteur Rust fermé (E11). Elle ne dépend ni d'E12 ni d'E10, et ne touche pas au plateau ([ADR 0891](../../adr/0891-la-migration-rust-de-cyberpunk-sert-de-reference-aux-autres-jeux-sa-vitesse-recoit-une-etape.md)).
 - **Son résultat** : [de 22,3 à 1,96 ms par partie, 3 300 parties par seconde sur seize fils, le guide de migration](E13-vitesse-du-moteur-rust/README.md#resultat).
 
-### E14 — Simulations (non cadrée, brouillon du 2026-12-23)
+### E14 — Simulations (cadrée le 2026-12-24)
 
-- **Objectif proposé** : une campagne de simulations se décrit par une configuration, se joue sur le moteur Rust et rend une synthèse que l'on compare à celle d'une autre campagne, pour découvrir comment un deck doit se jouer selon son adversaire.
-- **Son brouillon** : [ce qui est décidé, la forme proposée, les fiches et les ⚖️](E14-simulations-brouillon.md). Le siège MCTS ([ADR 0896](../../adr/0896-le-mcts-peut-jouer-contre-un-humain-a-la-place-de-baseline.md)) y est proposé comme une étape E15 à part.
-- **Ce qu'elle attend** : le retrait du moteur PHP (E12), puis son cadrage en fiches avec Raulnet ([ADR 0897](../../adr/0897-les-simulations-se-cadrent-en-deux-etapes-apres-le-retrait-du-php-synthese-par-campagne-rien-de-brut.md)).
+- **Objectif** : une campagne de simulations de Cyberpunk TCG se décrit par une configuration, se joue sur le moteur Rust, et rend une synthèse que l'on compare à celle d'une autre campagne, pour découvrir comment un deck doit se jouer selon son adversaire, sa position et sa main de départ.
+- **Critère de sortie** : une campagne décrite en JSON se lance par une commande et depuis l'admin ; sa synthèse est en base avec sa configuration et sa graine, et se rejoue à l'identique ; elle se lit par adversaire, par position et par main de départ ; deux synthèses se comparent à l'écran ; une graine se joue en huit variantes ; le nombre de fils ne dépasse pas le plafond de la machine ; rien de ce qui est propre à Cyberpunk n'est dans le Core ni dans `native/core`.
+- **Ce qu'elle attend** : le retrait du moteur PHP (E12) — son hasard par source réécrit une fois les parties de référence, ce qui ne se fait que quand le Rust est seul à faire foi ([ADR 0900](../../adr/0900-les-simulations-ont-un-hasard-par-source-des-variantes-imposees-et-une-synthese-par-adversaire-position-et-main.md)).
+- **Ce qu'elle laisse derrière elle** : le siège MCTS et les combos, proposés comme E15 ([la proposition](E14-simulations/README.md#e15), [ADR 0896](../../adr/0896-le-mcts-peut-jouer-contre-un-humain-a-la-place-de-baseline.md)).
 
 ## Le design : le plateau Night City et ses animations, déposés avant le moteur
 

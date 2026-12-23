@@ -19,7 +19,8 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | Cyberpunk — E11 : Moteur Rust | 48/48 | 0 |
 | Cyberpunk — E12 : Retrait du moteur PHP | 4/27 | 0 |
 | Cyberpunk — E13 : Vitesse du moteur Rust | 13/13 | 0 |
-| **Total** | **291/315** | **0** |
+| Cyberpunk — E14 : Simulations | 0/15 | 0 |
+| **Total** | **291/330** | **0** |
 
 ## cyberpunk
 
@@ -38,6 +39,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E11 | le moteur de Cyberpunk TCG est réécrit en Rust, action par action dans l'ordre d'une partie, chaque action prouvée identique à l'octet au moteur PHP, jusqu'à jouer une partie entière CPU contre CPU sans PHP. | 48/48 | [README](E11-moteur-rust/README.md) |
 | E12 | le moteur Rust de Cyberpunk TCG est validé contre le moteur PHP, le plateau et les sessions jouent sur lui, puis le moteur PHP est supprimé et le Rust fait foi. | 4/27 | [README](E12-retrait-du-moteur-php/README.md) |
 | E13 | le moteur Rust de Cyberpunk TCG joue ses simulations aussi vite que son profil le permet, chaque gain mesuré et gardé par les 81 parties à l'octet, et ce que la migration a appris est écrit pour le jeu suivant. | 13/13 | [README](E13-vitesse-du-moteur-rust/README.md) |
+| E14 | une campagne de simulations de Cyberpunk TCG se décrit par une configuration, se joue sur le moteur Rust, et rend une synthèse que l'on compare à celle d'une autre campagne, pour découvrir comment un deck doit se jouer selon son adversaire, sa position et sa main de départ. | 0/15 | [README](E14-simulations/README.md) |
 
 ### Cyberpunk — E0 : Règlement
 
@@ -392,3 +394,21 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [3.1](E13-vitesse-du-moteur-rust/3.1-les-parties-jouees-en-parallele.md) — Les parties jouées en parallèle · V3
 - [x] [4.1](E13-vitesse-du-moteur-rust/4.1-le-debit-des-simulations-publie.md) — Le débit des simulations publié · V4
 - [x] [5.1](E13-vitesse-du-moteur-rust/5.1-le-guide-de-migration-d-un-moteur-en-rust.md) — Le guide de migration d'un moteur en Rust · V5
+
+### Cyberpunk — E14 : Simulations
+
+- [ ] [0.1](E14-simulations/0.1-le-hasard-tire-par-source.md) — Le hasard tiré par source · V0
+- [ ] [0.2](E14-simulations/0.2-le-plafond-de-fils-mesure.md) — Le plafond de fils mesuré · V0
+- [ ] [1.1](E14-simulations/1.1-le-contrat-d-une-campagne.md) — Le contrat d'une campagne · V1
+- [ ] [1.2](E14-simulations/1.2-la-synthese-et-ses-comptes.md) — La synthèse et ses comptes · V1
+- [ ] [1.3](E14-simulations/1.3-native-config-json-genere-au-build.md) — `native_config.json`, généré au build · V1
+- [ ] [2.1](E14-simulations/2.1-la-signature-de-domaines-d-un-deck.md) — La signature de domaines d'un deck · V2
+- [ ] [2.2](E14-simulations/2.2-les-comptes-d-une-partie-en-rust.md) — Les comptes d'une partie, en Rust · V2
+- [ ] [2.3](E14-simulations/2.3-le-mulligan-et-le-premier-joueur-imposes.md) — Le mulligan et le premier joueur imposés · V2
+- [ ] [2.4](E14-simulations/2.4-la-main-de-depart-dans-les-comptes.md) — La main de départ dans les comptes · V2
+- [ ] [3.1](E14-simulations/3.1-la-campagne-jouee-par-le-service.md) — La campagne jouée par le service · V3
+- [ ] [3.2](E14-simulations/3.2-les-huit-variantes-d-une-graine.md) — Les huit variantes d'une graine · V3
+- [ ] [3.3](E14-simulations/3.3-le-lanceur-php.md) — Le lanceur PHP · V3
+- [ ] [4.1](E14-simulations/4.1-l-api-des-campagnes.md) — L'API des campagnes · V4
+- [ ] [5.1](E14-simulations/5.1-l-ecran-des-campagnes.md) — L'écran des campagnes · V5
+- [ ] [5.2](E14-simulations/5.2-la-premiere-etude.md) — La première étude · V5
