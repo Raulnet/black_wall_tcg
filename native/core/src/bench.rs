@@ -9,14 +9,22 @@
 //! cartes, l'origine) appartient à [`GameEngine::reference_games`] ; ce qui la compare à son attendu, à son
 //! [`Verdict`] ; la mémoire de son dernier état est rendue avec lui. Un passage est la somme de ses parties.
 //!
+//! <a id="plusieurs-fils"></a>
+//! **Sur plusieurs fils** ([`crate::threads`]), un passage joue les parties autant de fois qu'il a de fils, chaque fil
+//! prenant la suivante dès qu'il a fini la sienne : un fil lent en joue moins, il ne fait pas attendre les autres. La
+//! durée du passage est alors le temps de jeu du fil le plus occupé. À un fil, c'est la somme de ses parties.
+//!
 //! **Une partie qui ne finit pas comme attendu arrête le banc** : un temps ne se publie que des bonnes parties.
 
 use std::fmt;
+use std::num::NonZeroUsize;
 use std::path::Path;
+use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 use std::time::{Duration, Instant};
 
 use crate::engine::GameEngine;
 use crate::registry::Registry;
+use crate::threads::on_each;
 
 /// Ce qu'une partie jouée dit d'elle-même, demandé HORS du chronomètre : `Ok` si elle a fini comme attendu, sinon ce
 /// qui diffère. `Box<dyn FnOnce…>` est une fonction anonyme PHP, qu'on ne peut appeler qu'une fois ; elle garde la fin
@@ -25,8 +33,8 @@ pub type Verdict<'a> = Box<dyn FnOnce() -> Result<(), String> + 'a>;
 
 /// Une partie de référence d'un moteur : prête à jouer, son attendu connu.
 ///
-/// `Send + Sync` pour la même raison que [`GameEngine`] : une partie qu'on ne pourrait pas jouer sur un autre fil est
-/// refusée à la compilation.
+/// `Send + Sync` pour la même raison que [`GameEngine`] : le banc joue la même partie sur plusieurs fils à la fois. Une
+/// partie qui ne le permettrait pas est refusée à la compilation.
 pub trait ReferenceGame: Send + Sync {
     /// Son nom, dans le message d'une partie qui ne finit pas comme attendu.
     fn name(&self) -> &str;
@@ -68,7 +76,7 @@ impl fmt::Display for BenchError {
             BenchError::WrongEnd { game, reason } => {
                 write!(f, "{game} n'a pas fini comme attendu : {reason}")
             }
-            BenchError::Usage => f.write_str("bench SLUG DOSSIER_DES_PLUGINS PASSAGES"),
+            BenchError::Usage => f.write_str("bench SLUG DOSSIER_DES_PLUGINS PASSAGES FILS"),
         }
     }
 }
@@ -103,43 +111,76 @@ impl Bench {
         Ok(Self { slug, games })
     }
 
-    /// Joue `passes` passages de toutes les parties, dans leur ordre, sur un seul fil.
-    pub fn run(&self, passes: usize) -> Result<Report, BenchError> {
+    /// Joue `passes` passages sur `threads` fils ([ce qu'est un passage](self#plusieurs-fils)).
+    pub fn run(&self, passes: usize, threads: NonZeroUsize) -> Result<Report, BenchError> {
         if passes == 0 {
             return Err(BenchError::NoPass);
         }
-        let passes = (0..passes).map(|_| self.pass()).collect::<Result<_, _>>()?;
+        let passes = (0..passes).map(|_| self.pass(threads)).collect::<Result<_, _>>()?;
 
         Ok(Report {
             slug: self.slug.clone(),
-            games: self.games.len(),
+            games: self.games.len() * threads.get(),
+            threads,
             passes,
         })
     }
 
-    fn pass(&self) -> Result<Duration, BenchError> {
+    fn pass(&self, threads: NonZeroUsize) -> Result<Pass, BenchError> {
+        // Le rang de la prochaine partie, que les fils se partagent : `fetch_add` rend un rang différent à chacun.
+        let next = AtomicUsize::new(0);
+        let mut played = on_each(threads, || self.play_from(&next, self.games.len() * threads.get()));
+        // De deux parties fausses, celle du plus petit rang : le message ne dépend pas de qui a fini d'abord.
+        played.sort_by_key(|thread| thread.as_ref().err().map_or(usize::MAX, |&(rank, _)| rank));
+        let spent: Vec<Duration> = played
+            .into_iter()
+            .collect::<Result<_, _>>()
+            .map_err(|(_, error)| error)?;
+
+        Ok(Pass {
+            elapsed: spent.iter().copied().max().unwrap_or_default(),
+            played: spent.iter().sum(),
+        })
+    }
+
+    /// Ce que fait UN fil : prendre la partie suivante, la jouer, la juger, jusqu'à la dernière. Rend son temps de jeu,
+    /// ou la partie qui a mal fini et son rang ; les autres fils finissent alors la leur et n'en prennent plus.
+    fn play_from(&self, next: &AtomicUsize, last: usize) -> Result<Duration, (usize, BenchError)> {
         let mut spent = Duration::ZERO;
-        for game in &self.games {
+        loop {
+            let rank = next.fetch_add(1, Relaxed);
+            if rank >= last {
+                return Ok(spent);
+            }
+            let game = &self.games[rank % self.games.len()];
             let started = Instant::now();
             let verdict = game.play();
             spent += started.elapsed();
-            verdict().map_err(|reason| BenchError::WrongEnd {
-                game: game.name().to_owned(),
-                reason,
-            })?;
+            if let Err(reason) = verdict() {
+                next.store(last, Relaxed);
+                let game = game.name().to_owned();
+                return Err((rank, BenchError::WrongEnd { game, reason }));
+            }
         }
-
-        Ok(spent)
     }
 }
 
-/// Ce que le banc a mesuré : la durée de chaque passage, dans l'ordre joué, jamais vide.
+/// Un passage : ce qu'il a duré ([le fil le plus occupé](self#plusieurs-fils)), et le temps de jeu de tous ses fils
+/// ensemble. Les deux sont égaux à un seul fil.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Pass {
+    pub elapsed: Duration,
+    pub played: Duration,
+}
+
+/// Ce que le banc a mesuré : chaque passage, dans l'ordre joué, jamais vide.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Report {
     pub slug: String,
-    /// Les parties d'UN passage.
+    /// Les parties d'UN passage, tous fils ensemble.
     pub games: usize,
-    pub passes: Vec<Duration>,
+    pub threads: NonZeroUsize,
+    pub passes: Vec<Pass>,
 }
 
 /// La médiane, le minimum et le maximum des passages.
@@ -165,54 +206,84 @@ impl Spread {
 }
 
 impl Report {
-    /// Le temps par partie, en millisecondes.
+    /// La durée d'un passage rapportée à une partie, en millisecondes : l'inverse du débit.
     pub fn per_game(&self) -> Spread {
-        Spread::of(self.passes.iter().map(|&pass| self.ms_per_game(pass)).collect())
+        self.spread(|pass| self.ms(pass.elapsed))
     }
 
     /// Le débit, en parties par seconde.
     pub fn per_second(&self) -> Spread {
-        Spread::of(self.passes.iter().map(|&pass| self.games_per_second(pass)).collect())
+        self.spread(|pass| self.rate(pass))
     }
 
-    fn ms_per_game(&self, pass: Duration) -> f64 {
-        pass.as_secs_f64() * 1e3 / self.games as f64
+    /// Ce qu'une partie prend au fil qui la joue, en millisecondes : il monte quand les fils se gênent.
+    pub fn on_its_thread(&self) -> Spread {
+        self.spread(|pass| self.ms(pass.played))
     }
 
-    fn games_per_second(&self, pass: Duration) -> f64 {
-        self.games as f64 / pass.as_secs_f64()
+    fn spread(&self, value: impl Fn(&Pass) -> f64) -> Spread {
+        Spread::of(self.passes.iter().map(value).collect())
+    }
+
+    fn ms(&self, spent: Duration) -> f64 {
+        spent.as_secs_f64() * 1e3 / self.games as f64
+    }
+
+    fn rate(&self, pass: &Pass) -> f64 {
+        self.games as f64 / pass.elapsed.as_secs_f64()
+    }
+
+    /// Une ligne du tableau. La dernière colonne n'existe qu'à plusieurs fils : à un seul, elle répéterait la première.
+    fn row(&self, f: &mut fmt::Formatter<'_>, name: &str, [time, rate, own]: [f64; 3]) -> fmt::Result {
+        write!(f, "{name:>10} {time:>12.2} {rate:>12.2}")?;
+        if self.threads.get() > 1 {
+            write!(f, " {own:>12.2}")?;
+        }
+
+        Ok(())
     }
 }
 
 impl fmt::Display for Report {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let (slug, games, passes) = (&self.slug, self.games, self.passes.len());
-        writeln!(f, "{slug} : {games} parties par passage, {passes} passage(s), un fil")?;
+        let (threads, own) = match self.threads.get() {
+            1 => ("un fil".to_owned(), ""),
+            threads => (format!("{threads} fils"), "       ms/fil"),
+        };
+        writeln!(
+            f,
+            "{slug} : {games} parties par passage, {passes} passage(s), {threads}"
+        )?;
         writeln!(f, "chaque partie a fini comme attendu")?;
         writeln!(f)?;
-        writeln!(f, "{:>10} {:>12} {:>12}", "passage", "ms/partie", "parties/s")?;
-        for (rank, &pass) in (1..).zip(&self.passes) {
-            let (time, rate) = (self.ms_per_game(pass), self.games_per_second(pass));
-            writeln!(f, "{rank:>10} {time:>12.2} {rate:>12.2}")?;
+        writeln!(f, "{:>10} {:>12} {:>12}{own}", "passage", "ms/partie", "parties/s")?;
+        for (rank, pass) in (1..).zip(&self.passes) {
+            let row = [self.ms(pass.elapsed), self.rate(pass), self.ms(pass.played)];
+            self.row(f, &rank.to_string(), row)?;
+            writeln!(f)?;
         }
-        let (time, rate) = (self.per_game(), self.per_second());
-        writeln!(f, "{:>10} {:>12.2} {:>12.2}", "médiane", time.median, rate.median)?;
-        writeln!(f, "{:>10} {:>12.2} {:>12.2}", "minimum", time.min, rate.min)?;
-        write!(f, "{:>10} {:>12.2} {:>12.2}", "maximum", time.max, rate.max)
+        let (time, rate, own) = (self.per_game(), self.per_second(), self.on_its_thread());
+        self.row(f, "médiane", [time.median, rate.median, own.median])?;
+        writeln!(f)?;
+        self.row(f, "minimum", [time.min, rate.min, own.min])?;
+        writeln!(f)?;
+        self.row(f, "maximum", [time.max, rate.max, own.max])
     }
 }
 
-/// La ligne de commande du banc, sans le nom de l'exécutable : `SLUG DOSSIER_DES_PLUGINS PASSAGES`.
+/// La ligne de commande du banc, sans le nom de l'exécutable : `SLUG DOSSIER_DES_PLUGINS PASSAGES FILS`.
 pub fn command(registry: &Registry, args: &[String]) -> Result<Report, BenchError> {
-    let [slug, plugins, passes] = args else {
+    let [slug, plugins, passes, threads] = args else {
         return Err(BenchError::Usage);
     };
     let passes = passes.parse().map_err(|_| BenchError::Usage)?;
+    let threads = threads.parse().map_err(|_| BenchError::Usage)?;
     let engine = registry
         .engine(slug)
         .ok_or_else(|| BenchError::NoEngine(slug.clone()))?;
 
-    Bench::prepare(engine, Path::new(plugins))?.run(passes)
+    Bench::prepare(engine, Path::new(plugins))?.run(passes, threads)
 }
 
 #[cfg(test)]

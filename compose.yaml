@@ -95,6 +95,7 @@ services:
     init: true
     environment:
       ENGINE_ADDR: "0.0.0.0:8080"
+      ENGINE_THREADS: "${ENGINE_THREADS:-}"
 
   # L'outillage Rust — outillage, jamais un service du site, comme `node` : `profiles: [rust]` fait que seul
   # `docker compose run --rm cargo …` l'atteint, par les cibles `cyberpunk-rust-*` du Makefile. Les sources sont

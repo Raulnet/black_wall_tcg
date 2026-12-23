@@ -18,6 +18,7 @@
 
 use std::collections::BTreeMap;
 use std::hint::black_box;
+use std::num::NonZeroUsize;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed};
 use std::time::{Duration, Instant};
@@ -265,7 +266,7 @@ fn calls(plugins: &Path, passes: usize, copies: bool) {
 fn sample(plugins: &Path, passes: usize, folded: Option<&String>) {
     let bench = Bench::prepare(&CyberpunkEngine, plugins).expect("le banc");
     let sampler = pprof::ProfilerGuard::new(997).expect("l'échantillonneur");
-    let report = bench.run(passes).expect("les parties attendues");
+    let report = bench.run(passes, NonZeroUsize::MIN).expect("les parties attendues");
     let stacks = sampler.report().build().expect("le rapport");
     println!("{report}\n");
     shares(&stacks, folded);

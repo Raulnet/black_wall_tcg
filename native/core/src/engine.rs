@@ -78,9 +78,9 @@ pub enum Outcome {
 
 /// Le moteur d'un jeu — un *trait*, c'est-à-dire une `interface` PHP.
 ///
-/// `Send + Sync` disent au compilateur qu'un moteur peut être partagé entre fils d'exécution : le serveur ne le fait
-/// pas aujourd'hui (une requête à la fois), mais un moteur qui ne le permettrait pas serait refusé à la compilation
-/// le jour où il le fera, plutôt que de planter.
+/// `Send + Sync` disent au compilateur qu'un moteur peut être partagé entre fils d'exécution : le serveur appelle le même
+/// moteur de plusieurs fils à la fois ([`crate::threads`]). Un moteur qui ne le permettrait pas est refusé à la
+/// compilation, plutôt que de mélanger deux parties.
 pub trait GameEngine: Send + Sync {
     /// Le slug du jeu servi, celui de la table `game` (`cyberpunk_tcg`).
     fn slug(&self) -> &str;
@@ -90,7 +90,7 @@ pub trait GameEngine: Send + Sync {
     fn content(&self) -> &str;
 
     /// Traite une requête. Le service ne garde aucun état entre deux appels : tout ce dont le moteur a besoin voyage
-    /// dans `request`.
+    /// dans `request`. Plusieurs appels courent en même temps : la réponse ne dépend ni d'eux, ni de leur ordre.
     fn handle(&self, request: &EngineRequest) -> Outcome;
 
     /// Ses parties de référence, celles que le banc de vitesse joue ([`crate::bench`], ADR 0892) ; aucune route ne

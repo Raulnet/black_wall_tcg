@@ -232,7 +232,7 @@ cyberpunk-rust-profile: ## Profile the Rust engine on the 81 reference games (MO
 engine-bench: ## Time a Rust engine alone on its reference games (GAME=cyberpunk_tcg, PASSES=10)
 	HOST_UID=$(shell id -u) HOST_GID=$(shell id -g) docker compose run --rm -T \
 		-v $(CURDIR)/src/Plugin:/plugins:ro cargo \
-		cargo run --release --quiet --locked -p engine-service --bin bench -- $(GAME) /plugins $(or $(PASSES),10)
+		cargo run --release --quiet --locked -p engine-service --bin bench -- $(GAME) /plugins $(or $(PASSES),10) $(or $(THREADS),1)
 
 ## cyberpunk-state-export: Chaque état des 81 parties mesurées et des parties de fixture, en JSON (E11/1.2)
 # `cyberpunk:state:export` : moteur PHP pur, ni base ni réseau ; écrit `var/cyberpunk/state-corpus/` (ignoré par git),

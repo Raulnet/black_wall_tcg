@@ -1,0 +1,2 @@
+# Le code d'un tiers, gardé tel qu'il est publié : `cargo fmt` n'y touche pas.
+disable_all_formatting = true

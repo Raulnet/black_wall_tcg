@@ -2,21 +2,24 @@
 //!
 //! Le travail est coupé en deux pour être testable sans réseau : [`route`] est une fonction pure (une requête en
 //! entrée, une [`Reply`] en sortie, rien d'écrit nulle part) ; [`Service`] ne fait que lire le socket, appeler
-//! [`route`] et écrire la réponse. Le serveur est synchrone : une requête à la fois, dans l'ordre d'arrivée.
+//! [`route`] et écrire la réponse. Le serveur est synchrone : chacun de ses fils ([`crate::threads`]) traite une requête
+//! du début à la fin, puis prend la suivante dans l'ordre d'arrivée. Il en sert donc autant à la fois qu'il a de fils.
 //!
 //! Le contrat que ce module tient — chemins, enveloppe, statuts, codes d'erreur — est `native/core/CONTRACT.md`.
 
 use std::error::Error;
+use std::num::NonZeroUsize;
 use std::panic::{self, AssertUnwindSafe};
 use std::time::{Duration, Instant};
 
 use serde::de::IgnoredAny;
 use serde_json::{Map, Value};
-use tiny_http::{Header, Response, Server};
+use tiny_http::{Header, Request, Response, Server};
 
 use crate::contract::{self, CONTRACT, GameRoute};
 use crate::engine::{EngineRequest, GameEngine, Outcome, RawJson, Refusal};
 use crate::registry::Registry;
+use crate::threads::on_each;
 
 /// La réponse HTTP que le core rend : un statut et un corps, du JSON déjà écrit.
 ///
@@ -247,34 +250,50 @@ impl Service {
         self.server.server_addr().to_ip().map(|address| address.port())
     }
 
-    /// Sert les requêtes, une à la fois, sans jamais rendre la main. Une réponse qui ne s'écrit pas (le client a
-    /// raccroché) est signalée sur la sortie d'erreur et n'arrête pas le service.
+    /// Sert les requêtes sur `threads` fils, sans jamais rendre la main ; le fil appelant est l'un d'eux. Rien ne passe
+    /// d'une requête à l'autre : un fil lit la sienne, appelle [`route`] et rend la réponse à qui l'a posée.
     ///
-    /// Le temps du service ([`server_timing`]) court de la lecture du corps au corps de la réponse écrit en mémoire :
-    /// ni la lecture des en-têtes de la requête, ni l'envoi de la réponse, qu'un en-tête envoyé avant elle ne peut pas
-    /// compter.
-    pub fn run(self, registry: &Registry, version: &str) {
-        for mut request in self.server.incoming_requests() {
-            let started = Instant::now();
-            let mut body = String::new();
-            let reply = match request.as_reader().read_to_string(&mut body) {
-                Ok(_) => route(registry, version, request.method().as_str(), request.url(), &body),
-                Err(error) => Reply::error(
-                    400,
-                    "bad_request",
-                    &format!("le corps ne se lit pas en UTF-8 : {error}"),
-                ),
-            };
-            let timing = server_timing(reply.engine, started.elapsed());
-            let header = |name: &str, value: &str| Header::from_bytes(name, value).expect("un en-tête ASCII");
-            let response = Response::from_string(reply.body)
-                .with_status_code(reply.status)
-                .with_header(header("Content-Type", "application/json"))
-                .with_header(header("Server-Timing", &timing));
-            if let Err(error) = request.respond(response) {
-                eprintln!("engine: la réponse ne s'est pas écrite : {error}");
+    /// Si le port se ferme, le premier fil qui l'apprend réveille le suivant, et tous s'arrêtent.
+    pub fn run(self, registry: &Registry, version: &str, threads: NonZeroUsize) {
+        on_each(threads, || {
+            for request in self.server.incoming_requests() {
+                // La panique d'un moteur est rattrapée par `dispatch`, qui répond `500`. Ce second filet garde le fil :
+                // sans lui, une panique ailleurs le perdrait, et le service en servirait un de moins sans le dire. La
+                // requête abandonnée reçoit de `tiny_http` un `500` sans corps.
+                if panic::catch_unwind(AssertUnwindSafe(|| serve(request, registry, version))).is_err() {
+                    eprintln!("engine: une requête a échoué hors du moteur, le fil continue de servir");
+                }
             }
-        }
+            self.server.unblock();
+        });
+    }
+}
+
+/// Une requête, de son corps lu à sa réponse envoyée. Une réponse qui ne s'écrit pas (le client a raccroché) est signalée
+/// sur la sortie d'erreur et n'arrête pas le service.
+///
+/// Le temps du service ([`server_timing`]) court de la lecture du corps au corps de la réponse écrit en mémoire :
+/// ni la lecture des en-têtes de la requête, ni l'envoi de la réponse, qu'un en-tête envoyé avant elle ne peut pas
+/// compter, ni l'attente d'un fil libre.
+fn serve(mut request: Request, registry: &Registry, version: &str) {
+    let started = Instant::now();
+    let mut body = String::new();
+    let reply = match request.as_reader().read_to_string(&mut body) {
+        Ok(_) => route(registry, version, request.method().as_str(), request.url(), &body),
+        Err(error) => Reply::error(
+            400,
+            "bad_request",
+            &format!("le corps ne se lit pas en UTF-8 : {error}"),
+        ),
+    };
+    let timing = server_timing(reply.engine, started.elapsed());
+    let header = |name: &str, value: &str| Header::from_bytes(name, value).expect("un en-tête ASCII");
+    let response = Response::from_string(reply.body)
+        .with_status_code(reply.status)
+        .with_header(header("Content-Type", "application/json"))
+        .with_header(header("Server-Timing", &timing));
+    if let Err(error) = request.respond(response) {
+        eprintln!("engine: la réponse ne s'est pas écrite : {error}");
     }
 }
 

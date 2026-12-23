@@ -2,7 +2,6 @@
 //! hors du chronomètre, et chaque raison de ne rendre aucun temps.
 
 use std::sync::Arc;
-use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 use std::thread::sleep;
 
 use super::*;
@@ -105,19 +104,42 @@ fn run(args: &[&str]) -> (Result<Report, BenchError>, usize) {
 
 #[test]
 fn chaque_passage_joue_chaque_partie_et_ne_compte_que_le_jeu() {
-    let (report, played) = run(&["fake_game", "two", "3"]);
+    let (report, played) = run(&["fake_game", "two", "3", "1"]);
     let report = report.unwrap();
 
     assert_eq!((report.games, report.passes.len(), played), (2, 3, 6));
     // Deux parties par passage : au moins leur durée. Et jamais celle d'un verdict : le plus rapide des trois passages
     // reste sous un seul d'entre eux, une machine chargée allongeant un passage, pas les trois.
-    assert!(report.passes.iter().all(|&pass| pass >= 2 * PLAYED));
-    assert!(*report.passes.iter().min().unwrap() < JUDGED);
+    assert!(report.passes.iter().all(|pass| pass.elapsed >= 2 * PLAYED));
+    assert!(report.passes.iter().map(|pass| pass.elapsed).min().unwrap() < JUDGED);
+    assert!(
+        report.passes.iter().all(|pass| pass.elapsed == pass.played),
+        "un seul fil"
+    );
+}
+
+#[test]
+fn a_plusieurs_fils_un_passage_joue_les_parties_une_fois_par_fil_en_meme_temps() {
+    let (report, played) = run(&["fake_game", "two", "2", "4"]);
+    let report = report.unwrap();
+
+    assert_eq!((report.games, report.passes.len(), played), (8, 2, 16));
+    // Les huit parties d'un passage durent au moins huit fois la leur, et le passage pas davantage que son fil le plus
+    // occupé : les verdicts (40 ms) tiennent chaque fil assez longtemps pour que tous aient à jouer.
+    assert!(report.passes.iter().all(|pass| pass.played >= 8 * PLAYED));
+    assert!(report.passes.iter().all(|pass| pass.elapsed < pass.played));
+
+    let (report, _) = run(&["fake_game", "wrong", "1", "4"]);
+    let error = report.unwrap_err();
+    assert!(
+        matches!(&error, BenchError::WrongEnd { game, .. } if game == "b"),
+        "{error}"
+    );
 }
 
 #[test]
 fn une_partie_qui_finit_autrement_arrete_le_banc() {
-    let (report, played) = run(&["fake_game", "wrong", "3"]);
+    let (report, played) = run(&["fake_game", "wrong", "3", "1"]);
 
     let error = report.unwrap_err();
     assert_eq!(
@@ -135,21 +157,23 @@ fn une_partie_qui_finit_autrement_arrete_le_banc() {
 fn chaque_absence_de_temps_a_sa_raison() {
     let slug = |name: &str| name.to_owned();
     for (args, expected) in [
-        (vec!["unknown", "two", "1"], BenchError::NoEngine(slug("unknown"))),
+        (vec!["unknown", "two", "1", "1"], BenchError::NoEngine(slug("unknown"))),
         (
-            vec!["unmeasured", "two", "1"],
+            vec!["unmeasured", "two", "1", "1"],
             BenchError::NoReferenceGames(slug("unmeasured")),
         ),
         (
-            vec!["fake_game", "nowhere", "1"],
+            vec!["fake_game", "nowhere", "1", "1"],
             BenchError::Unreadable(slug("nowhere n'existe pas")),
         ),
         (
-            vec!["fake_game", "empty", "1"],
+            vec!["fake_game", "empty", "1", "1"],
             BenchError::Unreadable(slug("le moteur n'en rend aucune")),
         ),
-        (vec!["fake_game", "two", "0"], BenchError::NoPass),
-        (vec!["fake_game", "two", "many"], BenchError::Usage),
+        (vec!["fake_game", "two", "0", "1"], BenchError::NoPass),
+        (vec!["fake_game", "two", "many", "1"], BenchError::Usage),
+        (vec!["fake_game", "two", "1", "0"], BenchError::Usage),
+        (vec!["fake_game", "two", "1"], BenchError::Usage),
         (vec!["fake_game", "two"], BenchError::Usage),
     ] {
         assert_eq!(run(&args), (Err(expected), 0), "{args:?}");
@@ -158,10 +182,15 @@ fn chaque_absence_de_temps_a_sa_raison() {
 
 #[test]
 fn le_rapport_rend_chaque_passage_puis_mediane_minimum_maximum() {
+    let pass = |elapsed, played| Pass {
+        elapsed: Duration::from_millis(elapsed),
+        played: Duration::from_millis(played),
+    };
     let mut report = Report {
         slug: "fake_game".to_owned(),
         games: 2,
-        passes: [40, 10, 20].map(Duration::from_millis).to_vec(),
+        threads: NonZeroUsize::MIN,
+        passes: [40, 10, 20].map(|spent| pass(spent, spent)).to_vec(),
     };
     let spread = |median, min, max| Spread { median, min, max };
 
@@ -181,6 +210,25 @@ fn le_rapport_rend_chaque_passage_puis_mediane_minimum_maximum() {
          maximum        20.00       200.00"
     );
 
-    report.passes.push(Duration::from_millis(30));
+    report.passes.push(pass(30, 30));
     assert_eq!(report.per_game(), spread(12.5, 5.0, 20.0));
+
+    // À plusieurs fils, une colonne de plus : ce qu'une partie prend à son fil.
+    let shared = Report {
+        threads: NonZeroUsize::new(4).unwrap(),
+        passes: vec![pass(10, 30)],
+        ..report
+    };
+    assert_eq!(shared.on_its_thread(), spread(15.0, 15.0, 15.0));
+    assert_eq!(
+        shared.to_string(),
+        "fake_game : 2 parties par passage, 1 passage(s), 4 fils\n\
+         chaque partie a fini comme attendu\n\
+         \n   \
+         passage    ms/partie    parties/s       ms/fil\n         \
+         1         5.00       200.00        15.00\n   \
+         médiane         5.00       200.00        15.00\n   \
+         minimum         5.00       200.00        15.00\n   \
+         maximum         5.00       200.00        15.00"
+    );
 }

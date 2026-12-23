@@ -4,6 +4,7 @@
 
 use std::io::{Read, Write};
 use std::net::TcpStream;
+use std::num::NonZeroUsize;
 use std::thread;
 
 use engine_core::{EngineRequest, GameEngine, Outcome, RawJson, Registry, Service};
@@ -66,7 +67,7 @@ fn le_service_adresse_une_requete_http_au_moteur_du_jeu_nomme() {
     let service = Service::bind("127.0.0.1:0").unwrap();
     let port = service.port().unwrap();
     // Le serveur ne rend jamais la main : il tourne dans un fil d'exécution à part, arrêté avec le test.
-    thread::spawn(move || service.run(&registry, "0.1.0"));
+    thread::spawn(move || service.run(&registry, "0.1.0", NonZeroUsize::MIN));
 
     assert_eq!(
         send(port, "GET", "/health", ""),

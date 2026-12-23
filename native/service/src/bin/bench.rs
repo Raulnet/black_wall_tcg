@@ -1,5 +1,5 @@
 //! L'exécutable `bench` : le banc de vitesse du core ([`engine_core::bench`]) sur les moteurs enregistrés. Il n'entre
-//! pas dans l'image du service, qui ne compile que `engine`. `make engine-bench GAME=… PASSES=…` le lance.
+//! pas dans l'image du service, qui ne compile que `engine`. `make engine-bench GAME=… PASSES=… THREADS=…` le lance.
 
 use std::env;
 use std::process::ExitCode;

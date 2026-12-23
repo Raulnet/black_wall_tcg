@@ -6,6 +6,7 @@
 
 use std::io::{Read, Write};
 use std::net::TcpStream;
+use std::num::NonZeroUsize;
 use std::sync::OnceLock;
 use std::thread;
 
@@ -13,8 +14,9 @@ use engine_core::{Registry, Service};
 use engine_cyberpunk::CyberpunkEngine;
 use engine_cyberpunk::state::CURRENT;
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 
-/// Le port d'un service démarré une fois pour tous les tests de ce fichier.
+/// Le port d'un service démarré une fois, sur quatre fils, pour tous les tests de ce fichier, qui tournent ensemble.
 fn port() -> u16 {
     static PORT: OnceLock<u16> = OnceLock::new();
     *PORT.get_or_init(|| {
@@ -22,7 +24,7 @@ fn port() -> u16 {
         registry.register(Box::new(CyberpunkEngine)).unwrap();
         let service = Service::bind("127.0.0.1:0").unwrap();
         let port = service.port().unwrap();
-        thread::spawn(move || service.run(&registry, "0.1.0"));
+        thread::spawn(move || service.run(&registry, "0.1.0", NonZeroUsize::new(4).unwrap()));
         port
     })
 }
@@ -447,4 +449,32 @@ fn un_corps_qui_n_a_pas_la_forme_de_la_route_est_une_erreur() {
         post("play", &one_deck),
         error("bad_request", "« decks » est une liste de deux, siège 0 puis siège 1")
     );
+}
+
+/// Deux parties ne partagent rien : vingt requêtes posées ensemble, sur les quatre fils du service, rendent chacune la
+/// partie de SA graine, à l'octet celle du PHP (`tests/whole-game-vector.json`, clef `untraced`).
+#[test]
+fn des_parties_jouees_en_meme_temps_rendent_chacune_leurs_octets() {
+    let vector = whole_games();
+    let games = vector["games"].as_array().unwrap();
+    thread::scope(|scope| {
+        for case in games.iter().cycle().take(4 * games.len()) {
+            scope.spawn(move || {
+                let mut body = play();
+                body["decks"] = case["decks"].clone();
+                body["seed"] = case["seed"].clone();
+                let (status, answer) = post("play", &request(body));
+                assert_eq!(status, 200, "{answer}");
+                let result = answer
+                    .strip_prefix(r#"{"contract":"1.0","content":"1.0","result":"#)
+                    .and_then(|rest| rest.strip_suffix('}'))
+                    .unwrap();
+                let hash: String = Sha256::digest(result)
+                    .iter()
+                    .map(|byte| format!("{byte:02x}"))
+                    .collect();
+                assert_eq!(json!(hash), case["untraced"], "graine {}", case["seed"]);
+            });
+        }
+    });
 }
