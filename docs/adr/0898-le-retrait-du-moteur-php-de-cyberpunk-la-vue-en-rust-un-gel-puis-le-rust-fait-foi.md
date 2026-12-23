@@ -49,6 +49,12 @@ Puis, la 0.1 ayant montré que `native/cyberpunk/data/coverage.json` est LU par 
 
 > « Oui ajoute la fiche, le Rust calcule coverage.json, le PHP ce contente de faire l'AST »
 
+Puis, le 2026-12-24, sur le format d'un cas de test livré par la fiche 1.2, qui écrivait le livre de cartes d'un cas dans le cas lui-même (point E12-a) :
+
+> « pour les livres dédier pour les Test il faut créer des fixtures »
+
+Le livre de cartes d'un cas vit donc dans un fichier de fixture nommé, que le cas désigne et que plusieurs cas peuvent partager *(lecture de Fable pour le partage)*.
+
 ## Origine
 
 Rédigé le 2026-12-23 depuis la conversation, sans texte antérieur à recopier.
