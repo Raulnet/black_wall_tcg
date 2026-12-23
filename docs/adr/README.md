@@ -643,11 +643,11 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0698](0698-baseline-applique-tout-effet-facultatif-et-prend-le-premier-choix.md) | 2026-12-10 | acceptée | `baseline` applique tout effet facultatif et prend le premier choix |
 | [0699](0699-baseline-appelle-une-legend-et-active-un-effet.md) | 2026-12-10 | acceptée | `baseline` appelle une Legend et active un effet |
 | [0700](0700-le-moteur-cyberpunk-sera-remplace-par-du-cpp-pour-la-vitesse-des-simulations.md) | 2026-12-12 | acceptée, amendée par ADR-0709 | Le moteur Cyberpunk sera remplacé par du C++, pour la vitesse des simulations |
-| [0701](0701-la-recherche-par-arbre-ne-sert-qu-aux-simulations-de-decouverte.md) | 2026-12-12 | acceptée | La recherche par arbre ne sert qu'aux simulations de découverte |
+| [0701](0701-la-recherche-par-arbre-ne-sert-qu-aux-simulations-de-decouverte.md) | 2026-12-12 | acceptée ; amendée par l'[ADR 0896](0896-le-mcts-peut-jouer-contre-un-humain-a-la-place-de-baseline.md) — le MCTS peut aussi jouer contre un humain, à la place de `baseline` | La recherche par arbre ne sert qu'aux simulations de découverte |
 | [0702](0702-reboot-optics-interdit-la-defaite-au-prochain-combat-du-tour.md) | 2026-12-12 | acceptée | Reboot Optics interdit la défaite au prochain combat du tour |
 | [0703](0703-new-game-est-rouvert-pour-cyberpunk-son-plateau-reste-ouvert.md) | 2026-12-12 | acceptée | New game est rouvert pour Cyberpunk, son plateau reste ouvert |
 | [0704](0704-nocturne-la-legend-de-la-remise-go-solo-est-choisie-a-la-resolution.md) | 2026-12-12 | acceptée | Nocturne : la Legend de la remise {Go Solo} est choisie à la résolution |
-| [0705](0705-la-recherche-par-arbre-sert-aussi-le-what-if-et-l-analyse-brute-d-un-deck.md) | 2026-12-12 | acceptée | La recherche par arbre sert aussi le « What if » et l'analyse brute d'un deck |
+| [0705](0705-la-recherche-par-arbre-sert-aussi-le-what-if-et-l-analyse-brute-d-un-deck.md) | 2026-12-12 | acceptée ; amendée par l'[ADR 0896](0896-le-mcts-peut-jouer-contre-un-humain-a-la-place-de-baseline.md) — le MCTS peut aussi jouer contre un humain, à la place de `baseline` | La recherche par arbre sert aussi le « What if » et l'analyse brute d'un deck |
 | [0706](0706-une-analyse-par-recherche-compare-plusieurs-scenarios-d-une-meme-partie.md) | 2026-12-12 | acceptée | Une analyse par recherche compare plusieurs scénarios d'une même partie |
 | [0707](0707-alt-cunningham-n-offre-que-les-programs-payables.md) | 2026-12-13 | acceptée | Alt Cunningham n'offre que les Programs payables |
 | [0708](0708-le-plateau-cyberpunk-est-repris-de-zero-en-night-city-dans-le-dossier-du-jeu.md) | 2026-12-13 | acceptée | Le plateau Cyberpunk est repris de zéro, en Night City, dans le dossier du jeu |
@@ -816,7 +816,7 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0884](0884-aucun-llm-dans-le-depot-un-llm-exterieur-peut-interpreter-les-resultats-publies.md) | 2026-12-20 | acceptée | Aucun LLM dans le dépôt ; un LLM extérieur peut interpréter les résultats publiés |
 | [0885](0885-le-kpi-brut-d-un-deck-et-le-kpi-d-un-deck-sur-x-parties-sont-deux-choses.md) | 2026-12-20 | acceptée | Le KPI brut d'un deck et le KPI d'un deck sur X parties sont deux choses |
 | [0886](0886-un-deck-a-plusieurs-plans-de-jeu-selon-l-archetype-rencontre.md) | 2026-12-20 | acceptée | Un deck a plusieurs plans de jeu, selon l'archétype rencontré |
-| [0887](0887-la-circularite-arrete-la-simulation-et-la-recherche-sans-plan-la-confirme.md) | 2026-12-20 | acceptée | La circularité arrête la simulation, et la recherche sans plan la confirme |
+| [0887](0887-la-circularite-arrete-la-simulation-et-la-recherche-sans-plan-la-confirme.md) | 2026-12-20 | acceptée ; amendée par l'[ADR 0896](0896-le-mcts-peut-jouer-contre-un-humain-a-la-place-de-baseline.md) — le MCTS peut aussi jouer contre un humain, à la place de `baseline` | La circularité arrête la simulation, et la recherche sans plan la confirme |
 | [0888](0888-le-moteur-natif-d-un-jeu-est-un-contrat-optionnel-du-core.md) | 2026-12-23 | acceptée | Le moteur natif d'un jeu est un contrat optionnel du Core |
 | [0889](0889-le-moteur-natif-annonce-ses-durees-a-cote-de-sa-reponse.md) | 2026-12-23 | acceptée | Le moteur natif annonce ses durées à côté de sa réponse |
 | [0890](0890-la-chaine-de-decision-vit-dans-chaque-plugin-et-migre-en-rust-cyberpunk-d-abord.md) | 2026-12-23 | acceptée | La chaîne de décision vit dans chaque plugin et migre en Rust, Cyberpunk d'abord |
@@ -824,4 +824,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0892](0892-un-moteur-natif-fournit-ses-parties-de-reference-au-banc-du-core.md) | 2026-12-23 | acceptée | Un moteur natif fournit ses parties de référence au banc du core |
 | [0893](0893-le-service-natif-alloue-par-mimalloc.md) | 2026-12-23 | acceptée | Le service natif alloue par mimalloc |
 | [0894](0894-une-simulation-refuse-l-empreinte-d-une-partie-par-un-champ-de-la-requete.md) | 2026-12-23 | acceptée ; le numéro de version tranché par Raulnet le 2026-12-23 ([le conflit](#version)) | Une simulation refuse l'empreinte d'une partie par un champ de la requête |
-| [0895](0895-le-service-natif-sert-plusieurs-requetes-a-la-fois.md) | 2026-12-23 | acceptée ; la copie corrigée de `tiny_http` reste à confirmer par Raulnet ([le choix](#copie)) | Le service natif sert plusieurs requêtes à la fois, sur une copie corrigée de `tiny_http` |
+| [0896](0896-le-mcts-peut-jouer-contre-un-humain-a-la-place-de-baseline.md) | 2026-12-23 | acceptée | Le MCTS peut jouer contre un humain, à la place de `baseline` |

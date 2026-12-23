@@ -1,7 +1,7 @@
 # ADR 0701 — La recherche par arbre ne sert qu'aux simulations de découverte
 
 **Date** : 2026-12-12
-**Statut** : acceptée
+**Statut** : acceptée ; amendée par l'[ADR 0896](0896-le-mcts-peut-jouer-contre-un-humain-a-la-place-de-baseline.md) — le MCTS peut aussi jouer contre un humain, à la place de `baseline`
 **Décideur** : Raulnet (conversation du 2026-12-12, relecture du handoff `docs/Mistral/2026-12-11-handoff-session-cadrage-ia.md`) — rédigé par Fable
 **Task** : aucune — précise l'axe C du handoff avant tout cadrage
 

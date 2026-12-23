@@ -1,7 +1,7 @@
 # ADR 0887 — La circularité arrête la simulation, et la recherche sans plan la confirme
 
 **Date** : 2026-12-20
-**Statut** : acceptée
+**Statut** : acceptée ; amendée par l'[ADR 0896](0896-le-mcts-peut-jouer-contre-un-humain-a-la-place-de-baseline.md) — le MCTS peut aussi jouer contre un humain, à la place de `baseline`
 **Décideur** : Raulnet (conversation du 2026-12-20) — rédigé par Fable
 **Task** : aucune — précise quand la recherche des ADR 0701, 0705 et 0706 se lance et quand la simulation s'arrête
 

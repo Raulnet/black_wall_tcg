@@ -1,7 +1,7 @@
 # ADR 0705 — La recherche par arbre sert aussi le « What if » et l'analyse brute d'un deck
 
 **Date** : 2026-12-12
-**Statut** : acceptée
+**Statut** : acceptée ; amendée par l'[ADR 0896](0896-le-mcts-peut-jouer-contre-un-humain-a-la-place-de-baseline.md) — le MCTS peut aussi jouer contre un humain, à la place de `baseline`
 **Décideur** : Raulnet (conversation du 2026-12-12, « après réflexion ») — rédigé par Fable
 **Task** : aucune — élargit l'ADR 0701
 
