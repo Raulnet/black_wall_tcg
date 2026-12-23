@@ -32,6 +32,7 @@ pub mod paths;
 pub mod persistent;
 pub mod queue;
 pub mod replacement;
+pub mod sights;
 pub mod step;
 pub mod target_rules;
 pub mod targets;

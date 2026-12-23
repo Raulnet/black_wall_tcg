@@ -118,7 +118,7 @@ fn declaration() -> Value {
 /// L'enveloppe, elle, est vérifiée comme pour toute route. Chaque fiche qui en sert une la retire d'ici.
 #[test]
 fn une_route_d_e12_pas_encore_servie_le_dit() {
-    for route in ["decide", "view", "step", "journal", "concede"] {
+    for route in ["decide", "step", "journal", "concede"] {
         let message = format!("la route {route} de Cyberpunk TCG n'est pas encore migrée en Rust");
         let body = json!({ "route": route, "message": message });
         let (status, answered) = post(route, &request(json!({ "state": state("steal-chosen"), "seat": 0 })));
@@ -146,6 +146,52 @@ fn l_origine_rend_l_etat_sans_jouer_et_refuse_une_liste() {
     let (status, reply) = post("origin", &body);
     let refused: Value = serde_json::from_str(&reply).unwrap();
     assert_eq!((status, &refused["refusal"]["code"]), (422, &json!("deck_refused")));
+}
+
+/// La vue (fiche E12/2.4) : la main de l'autre siège par ses places, une action composée depuis la vue relue en
+/// identités, les clefs pas encore portées nommées et absentes. Ses octets sont à `tests/view_vector.rs`.
+#[test]
+fn voir_masque_l_etat_pour_le_siege_et_relit_son_action() {
+    let hand = |view: &Value, seat: usize| view["state"]["seats"][seat]["zones"]["hand"][0].clone();
+    let ask = |seat: Value, action: Value| {
+        let body = json!({ "state": state("setup-first-turn"), "seat": seat, "action": action });
+        let (status, payload) = post("view", &request(body));
+        assert_eq!(status, 200, "{payload}");
+        serde_json::from_str::<Value>(&payload).unwrap()["result"].clone()
+    };
+    let whole = ask(Value::Null, Value::Null);
+    let real = hand(&whole, 0)["id"].as_str().unwrap().to_owned();
+    assert_eq!((&whole["masked"], &whole["action"]), (&json!(false), &Value::Null));
+    assert!(whole["state"].get("seed").is_some());
+
+    // Le siège 1 ne voit de cette carte que sa place ; l'action qu'il compose avec elle désigne la même carte.
+    let rival = ask(json!(1), json!("call_legend:s0-hand-00"));
+    assert_eq!(
+        hand(&rival, 0),
+        json!({ "id": "s0-hand-00", "hidden": true, "state": null })
+    );
+    assert_eq!(rival["action"], json!(format!("call_legend:{real}")));
+    assert!(rival["state"].get("seed").is_none());
+    // Sans place, ou sans action du jeu, l'identifiant revient tel quel.
+    for action in ["keep_hand", "no_such_action:s0-hand-00"] {
+        assert_eq!(ask(json!(1), json!(action))["action"], json!(action));
+    }
+
+    for key in rival["unserved"].as_array().unwrap() {
+        assert!(rival.get(key.as_str().unwrap()).is_none(), "{key}");
+    }
+}
+
+#[test]
+fn voir_refuse_un_siege_ou_une_action_qui_n_en_est_pas_un() {
+    for (seat, action, expected) in [
+        (json!(2), Value::Null, "A seat is 0 or 1, not 2."),
+        (json!("0"), Value::Null, "« seat » est un entier"),
+        (json!(0), json!(7), "« action » est une chaîne"),
+    ] {
+        let body = json!({ "state": state("setup-first-turn"), "seat": seat, "action": action });
+        assert_eq!(post("view", &request(body)), error("bad_request", expected));
+    }
 }
 
 #[test]

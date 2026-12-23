@@ -6,8 +6,8 @@
 //! entière se joue ici de ses deux listes ([`deck`]) à son résultat ([`whole_game`], fiche 4.2). Les routes `advance`,
 //! `answer`, `legal-actions` et `play` du contrat HTTP (fiche 1.5) lisent leur corps entièrement
 //! ([`routes`]) et répondent `200` ou `422` ; `501 not_migrated` — une réponse nommée, distincte d'une erreur et d'un
-//! refus de règle — reste aux gardes de la fiche 4.1 et aux routes qu'E12 ajoute, `origin`
-//! exceptée (fiche E12/2.1), écrites et pas encore servies.
+//! refus de règle — reste aux gardes de la fiche 4.1 et aux routes qu'E12 ajoute, écrites et pas encore servies ; le
+//! sont déjà `origin` (fiche E12/2.1) et `view`, ce qu'un siège voit d'un état ([`view`], fiche E12/2.4).
 
 pub mod cards;
 pub mod chance;
@@ -25,6 +25,7 @@ pub mod routes;
 pub mod setup;
 pub mod state;
 pub mod turn;
+pub mod view;
 pub mod whole_game;
 
 use std::path::Path;

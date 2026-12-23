@@ -12,13 +12,15 @@ use std::time::Instant;
 use engine_core::{EngineRequest, GameRoute, Outcome, RawJson, Refusal};
 use serde_json::{Map, Value};
 
+use crate::cards::CardBook;
 use crate::chance::{Chance, DrawList};
 use crate::deck::{self, GameDeck};
 use crate::policy::CpuBehaviour;
-use crate::referee::{Referee, Unserved, write_rest, write_state};
+use crate::referee::{NotPorted, Referee, Unserved, write_rest, write_state};
 use crate::setup;
 use crate::state::{self, GameState};
 use crate::turn;
+use crate::view::Reading;
 use crate::whole_game::{self, Interrupted, MAX_TURNS};
 
 /// La version du contenu des routes de Cyberpunk, `MAJEUR.MINEUR` — celle du document `http.md`.
@@ -41,6 +43,15 @@ pub struct AnswerRequest {
     /// Tout entier : un siège qui n'est pas demandé est un refus de règle (`Offer::judge()`), pas une requête fausse.
     pub seat: i64,
     pub action: String,
+}
+
+/// `view` : l'état, le siège qui le lit et l'identifiant qu'il a composé depuis sa vue.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ViewRequest {
+    pub state: GameState,
+    /// `None` : un appelant du serveur, qui lit l'état entier.
+    pub seat: Option<i64>,
+    pub action: Option<String>,
 }
 
 /// Une liste de deck : son nom (le nom du fichier sans `.txt`, celui de `cyberpunk:game:measure`) et son texte.
@@ -83,9 +94,10 @@ pub fn handle(request: &EngineRequest) -> Outcome {
         GameRoute::LegalActions => legal_actions(body).and_then(|state| serve_offer(&state)),
         GameRoute::Play => play(body).and_then(|read| serve_play(&read)).map(Some),
         GameRoute::Origin => origin(body).and_then(|read| serve_origin(&read)).map(Some),
-        // Écrites au contrat par E12/1.1, servies par les fiches E12/2.2, 2.4 à 2.8 et 3.4 : d'ici là, leur corps
+        GameRoute::View => view(body).and_then(|read| serve_view(&read)),
+        // Écrites au contrat par E12/1.1, servies par les fiches E12/2.2, 2.7, 2.8 et 3.4 : d'ici là, leur corps
         // n'est pas lu.
-        GameRoute::Decide | GameRoute::View | GameRoute::Step | GameRoute::Journal | GameRoute::Concede => Ok(None),
+        GameRoute::Decide | GameRoute::Step | GameRoute::Journal | GameRoute::Concede => Ok(None),
     };
 
     match served {
@@ -119,20 +131,46 @@ fn serve_advance(read: &StepRequest) -> Read<Option<Outcome>> {
 /// (`LegalActions.php:46-48`, fiche 4.1) ; « non porté » pour une demande dont l'offre ne se sert pas ; un état sur
 /// lequel le PHP lève → `400 bad_request` avec le message de son exception (fiche 4.1).
 fn serve_offer(state: &GameState) -> Read<Option<Outcome>> {
-    // Une offre ne tire jamais : le hasard de l'arbitre est celui de la graine, ou une déclaration sans tirage.
-    let source = Chance::for_game(state.seed, state.seed.is_none().then(DrawList::default));
-    let referee = Referee::new(source.map_err(|error| bad_request(error.to_string()))?);
-    Ok(match referee.offer(state) {
-        Ok(Some(offer)) => Some(Outcome::Answered(RawJson::new(format!(
-            "{{\"offer\":{}}}",
-            offer.write()
-        )))),
-        Ok(None) => Some(Outcome::Answered(RawJson::new("{\"offer\":null}".to_owned()))),
-        Err(not_ported) => match not_ported.raised {
-            Some(raised) => return Err(bad_request(raised.message)),
-            None => None,
-        },
-    })
+    served(resting(state)?.offer(state).map(|offer| match offer {
+        Some(offer) => format!("{{\"offer\":{}}}", offer.write()),
+        None => "{\"offer\":null}".to_owned(),
+    }))
+}
+
+/// L'arbitre d'un état qu'on ne fait que lire. Une offre ne tire jamais : son hasard est celui de la graine, ou une
+/// déclaration sans tirage.
+fn resting(state: &GameState) -> Read<Referee> {
+    Chance::for_game(state.seed, state.seed.is_none().then(DrawList::default))
+        .map(Referee::new)
+        .map_err(|error| bad_request(error.to_string()))
+}
+
+/// Une lecture écrite → `200` ; « non porté » → `None`, donc `501` ; un état sur lequel le PHP lève → `400 bad_request`
+/// avec le message de son exception (fiche 4.1).
+fn served(written: Result<String, NotPorted>) -> Read<Option<Outcome>> {
+    match written {
+        Ok(result) => Ok(Some(Outcome::Answered(RawJson::new(result)))),
+        Err(NotPorted {
+            raised: Some(raised), ..
+        }) => Err(bad_request(raised.message)),
+        Err(NotPorted { raised: None, .. }) => Ok(None),
+    }
+}
+
+/// `CyberpunkProjection::project()` (fiche E12/2.4) : ce que le siège voit de l'état, les clefs pas encore portées
+/// nommées sous `unserved` ([`crate::view::UNSERVED`]). L'offre est lue une fois, comme en PHP : un état sur lequel elle
+/// lève n'a pas de vue.
+fn serve_view(read: &ViewRequest) -> Read<Option<Outcome>> {
+    let referee = resting(&read.state)?;
+    let written = CardBook::shared()
+        .ok_or_else(|| NotPorted::new("la vue quand l'export suivi des cartes ne se lit pas".to_owned()))
+        .and_then(|book| {
+            let offer = referee.offer(&read.state)?;
+
+            Reading::of(&read.state, book, read.seat, offer.as_ref())?.write(read.action.as_deref())
+        });
+
+    served(written)
 }
 
 /// `Referee::answer()` : acceptée → `200` ; refusée par la règle → `422 refusal`, code `action_refused` ; un tirage que
@@ -271,6 +309,30 @@ pub fn origin(body: &Map<String, Value>) -> Read<OriginRequest> {
     }
 
     Ok(OriginRequest { decks, seed, declared })
+}
+
+/// `view` : l'état, le siège qui lit (`null` : tout), et un identifiant à relire en identités (`null` : aucun).
+pub fn view(body: &Map<String, Value>) -> Read<ViewRequest> {
+    exact_keys(body, &["state", "seat", "action"])?;
+    let state = game_state(body)?;
+    let seat = reader(body)?;
+    let action = match &body["action"] {
+        Value::Null => None,
+        action => Some(string(action, "action")?),
+    };
+
+    Ok(ViewRequest { state, seat, action })
+}
+
+/// Le siège qui lit : `0`, `1`, ou `null` pour un appelant du serveur, à qui rien n'est caché.
+fn reader(body: &Map<String, Value>) -> Read<Option<i64>> {
+    if body["seat"].is_null() {
+        return Ok(None);
+    }
+    match integer(body, "seat")? {
+        seat @ (0 | 1) => Ok(Some(seat)),
+        other => Err(bad_request(format!("A seat is 0 or 1, not {other}."))),
+    }
 }
 
 pub fn play(body: &Map<String, Value>) -> Read<PlayRequest> {

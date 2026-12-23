@@ -274,6 +274,7 @@ Un script qui importe le moteur, ses aides de test ou le harnais de parité.
 | `native/cyberpunk/tests/turn/sell-vector.php` | 1 | 5 classes | 5.2, 5.3 |
 | `native/cyberpunk/tests/turn/steal-vector.php` | 1 | 5 classes | 5.2, 5.3 |
 | `native/cyberpunk/tests/verbs-vector.php` | 1 | 5 classes | 5.2, 5.3 |
+| `native/cyberpunk/tests/view-vector.php` | 1 | 7 classes | 5.2, 5.3 |
 | `native/cyberpunk/tests/whole-game-vector.php` | 1 | 11 classes | 5.2, 5.3 |
 | `native/cyberpunk/tests/zone-verbs-vector.php` | 1 | 10 classes | 5.2, 5.3 |
 
@@ -387,6 +388,7 @@ Une ligne reste tant que ce qui écrit le fichier atteint le moteur PHP. Le fich
 | `native/cyberpunk/tests/turn/sell-vector.json` | 1 | `sell-vector.php` | 5.2, 5.3 |
 | `native/cyberpunk/tests/turn/steal-vector.json` | 1 | `steal-vector.php` | 5.2, 5.3 |
 | `native/cyberpunk/tests/verbs-vector.json` | 1 | `verbs-vector.php` | 5.2, 5.3 |
+| `native/cyberpunk/tests/view-vector.json` | 1 | `view-vector.php` | 5.2, 5.3 |
 | `native/cyberpunk/tests/whole-game-vector.json` | 1 | `whole-game-vector.php` | 5.2, 5.3 |
 | `native/cyberpunk/tests/zone-verbs-vector.json` | 1 | `zone-verbs-vector.php` | 5.2, 5.3 |
 

@@ -1,0 +1,107 @@
+//! La vue d'un siège (cyberpunk E12/2.4) comparée à l'octet au vecteur écrit par la projection PHP
+//! (`tests/view-vector.json`, script du même nom) : ce que le corpus de l'export n'exerce pas. Le corpus entier, chaque
+//! état et chaque lecteur, est à `make cyberpunk-rust-view-check`.
+//!
+//! Une fiche qui porte une clef de plus l'ajoute au script : les clefs du vecteur sont celles que la vue rend.
+
+use engine_core::{EngineRequest, GameEngine, GameRoute, Outcome};
+use engine_cyberpunk::CyberpunkEngine;
+use engine_cyberpunk::cards::CardBook;
+use engine_cyberpunk::state::{self, CURRENT, GameState};
+use engine_cyberpunk::view::HiddenCards;
+use serde_json::{Map, Value, json};
+
+const READERS: [(&str, Option<i64>); 3] = [("seat0", Some(0)), ("seat1", Some(1)), ("whole", None)];
+
+fn vector() -> Map<String, Value> {
+    let path = format!("{}/tests/view-vector.json", env!("CARGO_MANIFEST_DIR"));
+    serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
+}
+
+fn view(state: &str, seat: Option<i64>) -> Outcome {
+    let state: Value = serde_json::from_str(state).unwrap();
+    let body = json!({"state": {"version": CURRENT, "payload": state}, "seat": seat, "action": null});
+
+    CyberpunkEngine.handle(&EngineRequest {
+        route: GameRoute::View,
+        body: body.as_object().unwrap().clone(),
+    })
+}
+
+/// La vue sans ce qu'elle ajoute à la projection : `action` et `unserved`, ses deux dernières clefs.
+fn projected(served: &str) -> String {
+    let end = served.rfind(",\"action\":null").expect("la vue rend `action`");
+    format!("{}}}", &served[..end])
+}
+
+#[test]
+fn chaque_etat_du_vecteur_a_la_vue_du_php() {
+    let (mut served, mut raised) = (0, 0);
+    for (name, case) in &vector() {
+        for (reader, seat) in READERS {
+            match (view(case["state"].as_str().unwrap(), seat), case["error"].as_str()) {
+                (Outcome::Answered(view), None) => {
+                    let expected = case["views"][reader].as_str().unwrap();
+                    assert_eq!(projected(view.as_str()), expected, "{name}, {reader}");
+                    served += 1;
+                }
+                (Outcome::BadRequest { message }, Some(expected)) => {
+                    assert_eq!(message, expected, "{name}, {reader}");
+                    raised += 1;
+                }
+                (other, _) => panic!("{name}, {reader} : {other:?}"),
+            }
+        }
+    }
+    assert_eq!((served, raised), (42, 3));
+}
+
+/// Ce que le siège ne voit pas, lu de la zone et de la face seules : aucun état du vecteur ne montre une carte.
+fn unseen(state: &GameState, viewer: i64) -> Vec<String> {
+    let mut unseen = Vec::new();
+    for seat in &state.seats {
+        let zones = &seat.zones;
+        let hand = zones.hand.iter().filter(|_| seat.seat != viewer);
+        let turned = [
+            &zones.field,
+            &zones.legends,
+            &zones.eddies,
+            &zones.trash,
+            &zones.removed,
+        ];
+        let turned = turned.into_iter().flatten().filter(|card| !card.face_up);
+        for card in hand.chain(&zones.deck).chain(turned) {
+            unseen.push(card.id.clone());
+        }
+    }
+
+    unseen
+}
+
+#[test]
+fn aucune_carte_cachee_ni_la_graine_n_est_dans_la_vue_d_un_siege() {
+    let book = CardBook::shared().unwrap();
+    let mut looked = 0;
+    for (name, case) in vector().iter().filter(|(_, case)| case["error"].is_null()) {
+        let state = state::read(CURRENT, case["state"].as_str().unwrap()).unwrap();
+        for seat in [0, 1] {
+            let Outcome::Answered(view) = view(case["state"].as_str().unwrap(), Some(seat)) else {
+                panic!("{name} : la vue n'est pas servie");
+            };
+            let texts: Vec<&str> = view.as_str().split('"').collect();
+            let hidden = HiddenCards::of(&state, seat, book).unwrap();
+            for id in unseen(&state, seat) {
+                assert!(hidden.hides(&id), "{name}, siège {seat} : {id} n'est pas cachée");
+                assert!(
+                    !texts.contains(&id.as_str()),
+                    "{name}, siège {seat} : {id} est dans la vue"
+                );
+                looked += 1;
+            }
+            for key in ["seed", "randomDraws"] {
+                assert!(!texts.contains(&key), "{name}, siège {seat} : `{key}` est dans la vue");
+            }
+        }
+    }
+    assert!(looked > 0);
+}

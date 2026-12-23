@@ -69,6 +69,18 @@ pub enum GameEnd {
     Concession,
 }
 
+impl GameEnd {
+    /// `GameEnd::rule()` : la règle de cette fin.
+    pub fn rule(self) -> &'static str {
+        match self {
+            GameEnd::SevenGigs => "1.10",
+            GameEnd::Overtime => "1.11",
+            GameEnd::EmptyDeck => "1.14",
+            GameEnd::Concession => "1.16",
+        }
+    }
+}
+
 /// `Readiness` — `ready` ou `spent`, la clef `state` d'une carte.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
