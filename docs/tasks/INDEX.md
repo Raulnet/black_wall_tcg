@@ -17,6 +17,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E8 | une partie de Cyberpunk TCG à deux joueurs se démarre sur deux listes de decks importées, puis se joue CPU contre CPU de la mise en place à la victoire, avec un état sérialisé et versionné. | 65/65 | [README](cyberpunk/E8-moteur/README.md) |
 | E9 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session du Core. | 63/63 | [README](cyberpunk/E9-plateau/README.md) |
 | E11 | le moteur de Cyberpunk TCG est réécrit en Rust, action par action dans l'ordre d'une partie, chaque action prouvée identique à l'octet au moteur PHP, jusqu'à jouer une partie entière CPU contre CPU sans PHP. | 48/48 | [README](cyberpunk/E11-moteur-rust/README.md) |
+| E12 | le moteur Rust de Cyberpunk TCG est validé contre le moteur PHP, le plateau et les sessions jouent sur lui, puis le moteur PHP est supprimé et le Rust fait foi. | 0/26 | [README](cyberpunk/E12-retrait-du-moteur-php/README.md) |
 | E13 | le moteur Rust de Cyberpunk TCG joue ses simulations aussi vite que son profil le permet, chaque gain mesuré et gardé par les 81 parties à l'octet, et ce que la migration a appris est écrit pour le jeu suivant. | 13/13 | [README](cyberpunk/E13-vitesse-du-moteur-rust/README.md) |
 
 ### Cyberpunk — E0 : Règlement
@@ -326,6 +327,35 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [4.3](cyberpunk/E11-moteur-rust/4.3-le-pont-php.md) — Le pont PHP · V4
 - [x] [4.4](cyberpunk/E11-moteur-rust/4.4-la-vitesse-mesuree.md) — La vitesse mesurée · V4
 - [x] [5.1](cyberpunk/E11-moteur-rust/5.1-les-81-parties-a-l-octet-en-rust.md) — Les 81 parties à l'octet en Rust · V5
+
+### Cyberpunk — E12 : Retrait du moteur PHP
+
+- [ ] [0.1](cyberpunk/E12-retrait-du-moteur-php/0.1-l-inventaire-de-ce-qui-lit-le-moteur-php.md) — L'inventaire de ce qui lit le moteur PHP · V0
+- [ ] [1.1](cyberpunk/E12-retrait-du-moteur-php/1.1-les-routes-nouvelles-ecrites-au-contrat.md) — Les routes nouvelles écrites au contrat · V1
+- [ ] [1.2](cyberpunk/E12-retrait-du-moteur-php/1.2-le-format-d-un-cas-de-scenario-cartes-comprises.md) — Le format d'un cas de scénario, cartes comprises · V1
+- [ ] [1.3](cyberpunk/E12-retrait-du-moteur-php/1.3-le-corpus-des-vues-ecrit-par-le-php.md) — Le corpus des vues, écrit par le PHP · V1
+- [ ] [2.1](cyberpunk/E12-retrait-du-moteur-php/2.1-l-origine-d-une-partie-en-rust.md) — L'origine d'une partie en Rust · V2
+- [ ] [2.2](cyberpunk/E12-retrait-du-moteur-php/2.2-la-decision-d-un-siege-cpu-servie-par-le-rust.md) — La décision d'un siège CPU servie par le Rust · V2
+- [ ] [2.3](cyberpunk/E12-retrait-du-moteur-php/2.3-le-comportement-qui-joue-au-hasard-en-php-et-en-rust.md) — Le comportement qui joue au hasard, en PHP et en Rust · V2
+- [ ] [2.4](cyberpunk/E12-retrait-du-moteur-php/2.4-la-vue-d-un-siege-le-masque-et-ses-lectures.md) — La vue d'un siège : le masque et ses lectures · V2
+- [ ] [2.5](cyberpunk/E12-retrait-du-moteur-php/2.5-le-board-de-la-vue.md) — Le board de la vue · V2
+- [ ] [2.6](cyberpunk/E12-retrait-du-moteur-php/2.6-les-effets-et-les-offres-de-la-vue.md) — Les effets et les offres de la vue · V2
+- [ ] [2.7](cyberpunk/E12-retrait-du-moteur-php/2.7-le-pas-d-un-rang-en-forme-d-ecran.md) — Le pas d'un rang en forme d'écran · V2
+- [ ] [2.8](cyberpunk/E12-retrait-du-moteur-php/2.8-le-journal-d-une-partie-servi-par-le-rust.md) — Le journal d'une partie servi par le Rust · V2
+- [ ] [2.9](cyberpunk/E12-retrait-du-moteur-php/2.9-l-export-des-scenarios-des-tests-du-moteur.md) — L'export des scénarios des tests du moteur · V2
+- [ ] [3.1](cyberpunk/E12-retrait-du-moteur-php/3.1-les-graines-en-plus-comparees-a-l-octet.md) — Les graines en plus, comparées à l'octet · V3
+- [ ] [3.2](cyberpunk/E12-retrait-du-moteur-php/3.2-les-scenarios-rejoues-par-le-rust.md) — Les scénarios rejoués par le Rust · V3
+- [ ] [3.3](cyberpunk/E12-retrait-du-moteur-php/3.3-les-deux-erreurs-nommees.md) — Les deux erreurs nommées · V3
+- [ ] [3.4](cyberpunk/E12-retrait-du-moteur-php/3.4-la-route-de-la-concession.md) — La route de la concession · V3
+- [ ] [3.5](cyberpunk/E12-retrait-du-moteur-php/3.5-les-cartes-et-la-couverture-ecrites-sans-le-moteur-php.md) — Les cartes et la couverture écrites sans le moteur PHP · V3
+- [ ] [4.1](cyberpunk/E12-retrait-du-moteur-php/4.1-une-session-creee-et-jouee-sur-le-rust.md) — Une session créée et jouée sur le Rust · V4
+- [ ] [4.2](cyberpunk/E12-retrait-du-moteur-php/4.2-la-projection-le-journal-et-la-concession-d-une-session-sur-le-rust.md) — La projection, le journal et la concession d'une session sur le Rust · V4
+- [ ] [4.3](cyberpunk/E12-retrait-du-moteur-php/4.3-les-textes-d-affichage-lisent-la-vue.md) — Les textes d'affichage lisent la vue · V4
+- [ ] [4.4](cyberpunk/E12-retrait-du-moteur-php/4.4-les-parties-declarees-et-les-fixtures-sur-le-rust.md) — Les parties déclarées et les fixtures sur le Rust · V4
+- [ ] [4.5](cyberpunk/E12-retrait-du-moteur-php/4.5-la-mesure-et-l-export-ecrits-par-le-rust.md) — La mesure et l'export écrits par le Rust · V4
+- [ ] [5.1](cyberpunk/E12-retrait-du-moteur-php/5.1-le-plateau-joue-sur-le-rust.md) — Le plateau joué sur le Rust · V5
+- [ ] [5.2](cyberpunk/E12-retrait-du-moteur-php/5.2-le-gel-la-derniere-reference-du-php.md) — Le gel : la dernière référence du PHP · V5
+- [ ] [5.3](cyberpunk/E12-retrait-du-moteur-php/5.3-le-retrait-du-moteur-php.md) — Le retrait du moteur PHP · V5
 
 ### Cyberpunk — E13 : Vitesse du moteur Rust
 

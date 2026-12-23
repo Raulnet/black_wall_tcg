@@ -3,7 +3,7 @@
 **Date** : 2026-12-23
 **Statut** : acceptée
 **Décideur** : Raulnet (conversation du 2026-12-23, sept points tranchés un par un sur la recommandation de Fable) — rédigé par Fable
-**Task** : `docs/tasks/cyberpunk/E12-retrait-du-php-brouillon.md` (E12, non cadrée en fiches)
+**Task** : `docs/tasks/cyberpunk/E12-retrait-du-moteur-php/README.md` (E12)
 
 ## Contexte
 
