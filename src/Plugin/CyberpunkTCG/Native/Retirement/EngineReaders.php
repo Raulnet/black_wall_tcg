@@ -165,9 +165,8 @@ final readonly class EngineReaders
             if (null === $name || (str_starts_with($path, 'src/Plugin/') && !str_contains($path, '/CyberpunkTCG/'))) {
                 continue;
             }
-            [$sheets, $gap] = RetirementSheets::of($path);
             $family = 1 === \count($chain) ? ReaderFamily::Source : ReaderFamily::Command;
-            $commands[$name] = new ReaderLine($family, $name, self::chain($chain), 1, $sheets, $gap);
+            $commands[$name] = new ReaderLine($family, $name, self::chain($chain), 1, RetirementSheets::of($path));
         }
         ksort($commands);
 
@@ -192,12 +191,9 @@ final readonly class EngineReaders
                 $reaching,
             ))));
             sort($sheets);
-            $gaps = array_filter(array_map(static fn (ReaderLine $line): ?string => $line->gap, $reaching));
             $unassigned = [] !== array_filter($reaching, static fn (ReaderLine $line): bool => $line->isUnassigned());
             $detail = implode(', ', array_map(static fn (ReaderLine $line): string => "`$line->name`", $reaching));
-            $gap = $unassigned || [] === $gaps ? null : reset($gaps);
-            $kept = $unassigned || null !== $gap ? [] : $sheets;
-            $lines[] = new ReaderLine(ReaderFamily::Target, $target, $detail, 1, $kept, $gap);
+            $lines[] = new ReaderLine(ReaderFamily::Target, $target, $detail, 1, $unassigned ? [] : $sheets);
         }
 
         return $lines;
@@ -205,9 +201,7 @@ final readonly class EngineReaders
 
     private function line(ReaderFamily $family, string $path, string $detail): ReaderLine
     {
-        [$sheets, $gap] = RetirementSheets::of($path);
-
-        return new ReaderLine($family, $path, $detail, 1, $sheets, $gap);
+        return new ReaderLine($family, $path, $detail, 1, RetirementSheets::of($path));
     }
 
     private function commandOf(string $path): ?string

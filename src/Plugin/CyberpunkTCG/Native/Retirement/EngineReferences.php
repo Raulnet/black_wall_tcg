@@ -13,8 +13,6 @@ final readonly class EngineReferences
     private const string NAMED = '/CyberpunkTCG(?:\/|\\\\{1,2})Game\b/';
     private const string LINKED = '/\]\([^)\s]*CyberpunkTCG\/Game\//';
     private const string RELATIVE = '/\.\.\/Game\//';
-    private const string CITATION_GAP = 'un commentaire qui mènera à un fichier supprimé : la 5.3 réécrit la '
-        . 'documentation, elle ne nomme pas les commentaires du code';
 
     public function __construct(private RepositoryFiles $files)
     {
@@ -69,14 +67,7 @@ final readonly class EngineReferences
         ksort($counts);
         $lines = [];
         foreach ($counts as $directory => $count) {
-            $lines[] = new ReaderLine(
-                ReaderFamily::Citation,
-                $directory,
-                'en commentaire',
-                $count,
-                [],
-                self::CITATION_GAP,
-            );
+            $lines[] = new ReaderLine(ReaderFamily::Citation, $directory, 'en commentaire', $count, ['5.3']);
         }
 
         return $lines;

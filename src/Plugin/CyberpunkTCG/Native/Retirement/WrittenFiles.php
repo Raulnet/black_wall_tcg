@@ -17,15 +17,12 @@ final class WrittenFiles
     private const string FIXTURES = self::PLUGIN . 'Service\\GameSetup\\CyberpunkE2eFixtures';
     private const string PROJECTION = self::PLUGIN . 'Service\\GameSetup\\CyberpunkProjection';
 
-    private const string COVERAGE_GAP = 'les verdicts que le Rust LIT pour savoir ce qu\'il exécute, écrits par '
-        . '`EngineCapabilities` : la 3.5 ne nomme que le registre de `resources/`, et le dit écrit par le Rust';
-
     /** @var list<array{string, string, list<string>}> the writer, the sheets (or the reason of a gap), the files */
     private const array DECLARED = [
         [self::PLUGIN . 'Command\\CyberpunkGameMeasureCommand', '4.5', [
             'src/Plugin/CyberpunkTCG/document/engine/measure.md']],
         [self::CARDS, '3.5', ['native/cyberpunk/data/cards.json']],
-        [self::CARDS, self::COVERAGE_GAP, ['native/cyberpunk/data/coverage.json']],
+        [self::CARDS, '3.6', ['native/cyberpunk/data/coverage.json']],
         [self::CARDS, '5.2, 5.3', ['native/cyberpunk/tests/cards-vector.json']],
         [self::PLUGIN . 'Command\\CyberpunkChanceVectorCommand', '5.2, 5.3', [
             'native/cyberpunk/tests/chance-vector.json']],

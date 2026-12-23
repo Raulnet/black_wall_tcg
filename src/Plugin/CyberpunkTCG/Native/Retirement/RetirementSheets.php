@@ -10,8 +10,8 @@ namespace App\Plugin\CyberpunkTCG\Native\Retirement;
  * <a id="la-correspondance"></a>
  * **No directory is assigned as a whole in `src/` and `tests/`**: a new file has no sheet until somebody writes its
  * line, and that is what makes the guard redden. A sheet is written only when its deliverable or its acceptance
- * criteria cover the file. **What no sheet covers is a GAP, declared with its reason** (`GAPS`), never handed to 5.3 by
- * default: the guard lets it pass, the report lists it, `--strict` refuses it.
+ * criteria cover the file. No gap is declared any more: a written file could still be, with its reason, in
+ * `WrittenFiles` — the guard would let it pass, the report list it, `--strict` refuse it.
  */
 final readonly class RetirementSheets
 {
@@ -24,11 +24,6 @@ final readonly class RetirementSheets
     private const string SETUP = self::PLUGIN . 'Service/GameSetup/Cyberpunk';
     private const string TESTS = 'tests/Plugin/CyberpunkTCG/';
 
-    private const string DEAD_PROJECTION = 'teste la projection PHP, que la 4.2 débranche ; aucune fiche ne dit si ce '
-        . 'test est supprimé ou réécrit contre la vue du Rust';
-    private const string VECTOR_COMMAND = 'commande de vecteur en PHP : la 5.3 retire les scripts `*-vector.php`, pas '
-        . 'les commandes';
-
     /** @var list<array{string, string, list<string>}> the sheets, what the paths begin with, the files */
     private const array SHEETS = [
         ['2.4, 4.2', self::SETUP, ['Projection', 'SeatMask', 'EffectsMask', 'HiddenCards', 'SeatReadings', 'Awaiting']],
@@ -38,9 +33,10 @@ final readonly class RetirementSheets
         ['2.8, 4.2', self::SETUP, ['Journal', 'JournalLine', 'JournalSight', 'JournalSteps']],
         ['3.4, 4.2', self::SETUP, ['SessionConcede']],
         ['4.1', self::SETUP, ['SessionSetup', 'SessionAdvance', 'SessionAnswer', 'SessionEngine', 'SessionState',
-            'DecisionRow', 'Facts']],
+            'SessionLifecycle', 'DecisionRow', 'Facts']],
+        ['4.1', '', [self::PLUGIN . 'Schema/GameStateSchema', self::TESTS . 'Schema/GameStateSchemaTest']],
         ['4.1, 4.2', self::SETUP, ['SessionPlay']],
-        ['4.3', self::SETUP, ['RefusalText', 'OptionTexts', 'DesignationNames', 'JournalText']],
+        ['4.3', self::SETUP, ['Cards', 'RefusalText', 'OptionTexts', 'DesignationNames', 'JournalText']],
         ['4.4', self::SETUP, ['DeclaredGames', 'E2eFixtures', 'PointCopy', 'StoredDeclarations',
             'SessionDeclarations']],
         ['3.5', self::PLUGIN, ['Command/CyberpunkEngineCoverageCommand', 'Command/CyberpunkCardsNativeCommand',
@@ -51,6 +47,8 @@ final readonly class RetirementSheets
             'Native/Measure/MeasuredPairs', 'Native/Measure/NativeGameCheck', 'Native/Measure/NativeGameMeasure',
             'Native/Measure/NativeGamePlayer', 'Native/Measure/NativeGameTally', 'Native/Measure/NativeGameSpeed',
             'Native/Measure/NativeParallelSpeed']],
+        ['5.3', self::PLUGIN, ['Command/CyberpunkChanceVectorCommand', 'Command/CyberpunkInvariantsVectorCommand',
+            'Service/Native/NativeViews', 'Service/Native/NativeViewGame', 'Service/Native/MemoryDeclarations']],
         ['5.3', self::PLUGIN, ['Command/CyberpunkRustParityCommand', 'Native/Parity/ParityBodies',
             'Native/Parity/ParityGame', 'Native/Parity/ParityGames', 'Native/Parity/ParityHarness',
             'Native/Parity/ParityJudge', 'Native/Parity/ParityPosed', 'Native/Parity/ParityRegister',
@@ -70,23 +68,9 @@ final readonly class RetirementSheets
             'Native/Measure/NativeGameMeasureTest', 'Native/Measure/NativeGameSpeedTest',
             'Native/Measure/NativeParallelSpeedTest', 'Native/Measure/PublishedGames',
             'Native/Measure/ServicePlayedInPhp']],
-        ['5.3', self::TESTS, ['Native/Parity/ParityHarnessTest']],
-    ];
-
-    /** @var list<array{string, string, list<string>}> the reason, what the paths begin with, the files */
-    private const array GAPS = [
-        [self::VECTOR_COMMAND, self::PLUGIN . 'Command/', ['CyberpunkChanceVectorCommand',
-            'CyberpunkInvariantsVectorCommand']],
-        [self::VECTOR_COMMAND, self::TESTS . 'Command/', ['CyberpunkChanceVectorCommandTest',
-            'CyberpunkInvariantsVectorCommandTest']],
-        ['le schéma JSON de l\'état, vérifié à la création d\'une session, lit un `GameState` : aucune fiche ne dit '
-            . 'ce qu\'il devient', '', [self::PLUGIN . 'Schema/GameStateSchema',
-                self::TESTS . 'Schema/GameStateSchemaTest']],
-        ['le lecteur PHP des cartes, dont les textes de la 4.3 lisent encore les noms et les mots-clefs : aucune '
-            . 'fiche ne lui donne une source hors du moteur', self::SETUP, ['Cards']],
-        ['les gardes `begin_play` et `conclude` du Core relisent l\'état pour son tour et son résultat : ni la 4.1 ni '
-            . 'la 4.2 ne les nomment', self::SETUP, ['SessionLifecycle']],
-        [self::DEAD_PROJECTION, self::TESTS . 'Service/GameSetup/', ['BoardPoints', 'CyberpunkBoardReadingsTest',
+        ['5.3', self::TESTS, ['Native/Parity/ParityHarnessTest', 'Command/CyberpunkChanceVectorCommandTest',
+            'Command/CyberpunkInvariantsVectorCommandTest', 'Service/Native/NativeViewsTest']],
+        ['5.3', self::TESTS . 'Service/GameSetup/', ['BoardPoints', 'CyberpunkBoardReadingsTest',
             'CyberpunkEffectRequestProjectionTest', 'CyberpunkEffectStepViewTest', 'CyberpunkGesturesServedTest',
             'CyberpunkHiddenEffectSourceTest', 'CyberpunkJournalStepsTest', 'CyberpunkJournalSweep',
             'CyberpunkJournalTest', 'CyberpunkLegendCallTest', 'CyberpunkLegendsAwayTest',
@@ -95,21 +79,16 @@ final readonly class RetirementSheets
             'CyberpunkTurnProjectionTest']],
     ];
 
-    /** @return array{list<string>, ?string} this PHP file's sheets, or the reason of its gap; `[[], null]`: none */
+    /** @return list<string> this PHP file's sheets; none: the guard reddens */
     public static function of(string $path): array
     {
         foreach (self::SHEETS as [$sheets, $prefix, $names]) {
             if (self::holds($path, $prefix, $names)) {
-                return [explode(', ', $sheets), null];
-            }
-        }
-        foreach (self::GAPS as [$reason, $prefix, $names]) {
-            if (self::holds($path, $prefix, $names)) {
-                return [[], $reason];
+                return explode(', ', $sheets);
             }
         }
 
-        return [[], null];
+        return [];
     }
 
     /** @return array<string, string> the sheets of the stage, their titles by number, read from their first line */

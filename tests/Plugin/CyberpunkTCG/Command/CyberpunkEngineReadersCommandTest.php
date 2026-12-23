@@ -29,7 +29,7 @@ final class CyberpunkEngineReadersCommandTest extends TestCase
         }
     }
 
-    public function test_every_reader_of_the_engine_has_a_sheet_or_a_declared_gap(): void
+    public function test_every_reader_of_the_engine_has_a_sheet_and_no_gap_is_declared(): void
     {
         $tester = $this->tester(self::ROOT);
 
@@ -42,7 +42,8 @@ final class CyberpunkEngineReadersCommandTest extends TestCase
             $inventory['total'],
             array_sum(array_column($inventory['lines'], 'files')),
         );
-        self::assertSame(Command::FAILURE, $tester->execute(['--strict' => true]), 'gaps are still declared');
+        self::assertSame([], array_filter(array_column($inventory['lines'], 'gap')));
+        self::assertSame(Command::SUCCESS, $tester->execute(['--strict' => true]));
     }
 
     public function test_the_guard_reddens_on_a_new_reader_without_a_sheet(): void

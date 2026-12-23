@@ -30,9 +30,10 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  *
  * <a id="le-garde"></a>
  * **It exits non-zero, whatever the options, when a line has no sheet**, or names a sheet the stage does not have: a
- * new import of the engine cannot appear in silence while the stage runs. A dependency no sheet covers is declared as a
- * gap, with its reason ([the map](../Native/Retirement/RetirementSheets.php#la-correspondance)): the guard warns and
- * passes, `--strict` refuses. No database, no network; the engine is read as files and never loaded.
+ * new import of the engine cannot appear in silence while the stage runs
+ * ([the map](../Native/Retirement/RetirementSheets.php#la-correspondance)). A written file no sheet covers may be
+ * declared as a gap, with its reason (`WrittenFiles`): the guard warns and passes, `--strict` refuses. No
+ * database, no network; the engine is read as files and never loaded.
  */
 #[AsCommand(
     name: 'cyberpunk:engine:readers',
@@ -95,7 +96,11 @@ final class CyberpunkEngineReadersCommand extends Command
         }
         $gaps = $report->gaps();
         if ([] !== $gaps) {
-            $io->warning(sprintf('%d ligne(s) déclarées sans fiche : les trous du cadrage.', \count($gaps)));
+            $io->warning(sprintf(
+                '%d ligne(s), %d fichier(s), déclarées sans fiche : les trous du cadrage.',
+                \count($gaps),
+                array_sum(array_map(static fn (ReaderLine $line): int => $line->files, $gaps)),
+            ));
         }
 
         return [] !== $refused || ($strict && [] !== $gaps) ? Command::FAILURE : Command::SUCCESS;
