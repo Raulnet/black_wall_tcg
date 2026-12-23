@@ -314,6 +314,8 @@ de la mise en place à la victoire.
   fiche](../../../docs/tasks/cyberpunk/E11-moteur-rust/5.1-les-81-parties-a-l-octet-en-rust.md#livree). **Le moteur PHP
   fait foi et reste le seul que le plateau et les sessions jouent** ; ce qui manque pour le retirer est
   [E12](../../../docs/tasks/cyberpunk/E11-moteur-rust/README.md#reste-pour-e12).
+- **Ce qui lit encore le moteur PHP hors de `Game/`** se recompte par `make cyberpunk-engine-readers`, avec la fiche d'E12
+  qui le traite ; un nouvel import sans fiche fait rougir le garde — [le rapport](document/engine/retrait.md).
 - **La vitesse des deux moteurs se mesure sur les mêmes parties** : `cyberpunk:game:measure --speed=N`, avec
   `--engine=rust` pour le moteur Rust seul, le service seul et la partie vue de PHP, les deux premiers annoncés par
   l'en-tête `Server-Timing` (ADR 0889) ; `--no-fingerprint` joue ces parties sans leur empreinte, comme une simulation

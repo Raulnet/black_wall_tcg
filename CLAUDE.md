@@ -213,6 +213,7 @@ make cyberpunk-game-measure ARGS="--format=table"
 php bin/console cyberpunk:game:measure --seed=7 --engine=rust     # that whole game (all without --seed) on the Rust engine, labelled
 php bin/console cyberpunk:game:measure --speed=5 --engine=rust    # the speed: the engine alone, the service, seen from PHP; without --engine, PHP's; --no-fingerprint: as a simulation asks (ADR 0894); --parallel=8: eight games asked at once, a throughput, on a service started with as many threads
 make cyberpunk-game-measure-check                                 # ENGINE=rust: its 81 whole games on the `engine` service, against the same report
+make cyberpunk-engine-readers     # what still reads the PHP engine and the E12 sheet that treats it (document/engine/retrait.md; ARGS=--write), -check
 make cyberpunk-engine-coverage    # its engine register, per card line and per Set (resources/engine-coverage/), -check
 # Its Rust engine (E11), compiled by its own image (native/Dockerfile), never on the host: the `engine` service of
 # compose.yaml answers on http://engine:8080 inside the network (GET /health), cargo runs in the `cargo` container
