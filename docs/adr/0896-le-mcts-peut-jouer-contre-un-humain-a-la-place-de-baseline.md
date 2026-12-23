@@ -19,7 +19,7 @@ Le MCTS peut jouer contre un humain, à la place de `baseline`, pour expériment
 - **Le MCTS est un comportement nommé de plus** *(lecture de Fable)* : il se choisit à la création d'une partie comme tout `behaviour` (ADR 0105), au plateau comme dans une simulation.
 - **`baseline` reste la politique des 81 parties de référence** *(lecture de Fable)* : c'est elle que `measure.md` et la parité comparent à l'octet (ADR 0816). Ce que le MCTS remplace est le siège qu'un humain affronte et celui d'une simulation.
 - **La chaîne à quatre étages reste la forme d'une décision explicable** (ADR 0163, ADR 0890) *(lecture de Fable)* : cet ADR ne la retire pas de la feuille de route de Cyberpunk et ne dit rien du plateau de Riftbound, dont le siège suit son plan.
-- **Contre un humain, la recherche joue en vue de siège** *(lecture de Fable)* : elle ne lit ni la main adverse ni l'ordre des decks, sans quoi elle triche.
+- **Le MCTS ne lit que ce que son siège voit** : les données publiques, le board, le trash et sa main ; il connaît aussi les deux listes de decks. Il ne lit donc ni la main adverse ni l'ordre d'un deck *(lecture de Fable)* : ce qu'il ne voit pas, il le tire parmi les cartes des listes qui ne sont pas encore visibles.
 - **Un coup au plateau a un budget** : le nombre de tirages par décision, donc le délai à l'écran, se fixe au cadrage et se publie avec ce que la recherche joue.
 - **« Pour expérimenter »** : aucun niveau de jeu n'est promis, et le défaut du plugin ne change pas par cet ADR.
 
@@ -32,6 +32,10 @@ Raulnet, 2026-12-23, à la relecture des ADR sur la recherche :
 Puis, à la question « le MCTS remplace `baseline` dans les simulations seulement, ou aussi comme adversaire au plateau contre un humain ? » :
 
 > « Je pense qu'on peut très bien utiliser le MCTS contre un humain, enremplacement de baseline. (il faut mettre à jours les ADR) »
+
+Puis, sur ce que la recherche a le droit de lire :
+
+> « Pour le MCTS celui-ci ne peu lire que les données public, board, trash et sa main il connais aussi les 2 deck listes »
 
 ## Origine
 
