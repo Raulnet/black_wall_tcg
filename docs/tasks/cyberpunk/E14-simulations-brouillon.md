@@ -106,7 +106,7 @@ Les huit points, tranchés un par un sur la recommandation de Fable — [ADR 089
 <a id="e14-3"></a>
 - **E14-3 — Le budget du MCTS** : un nombre de tirages, jamais un temps, mesuré avant d'en retenir un ; `native_config.json` porte ce réglage pour le service, une campagne garde le sien.
 <a id="e14-4"></a>
-- **E14-4 — Les combos** : quatre tours au plus, comptées à chaque longueur, aucun seuil ; une suite longue est le « drift » de son début ; chaque suite porte la puissance posée, les ressources utilisées et la puissance adverse éliminée.
+- **E14-4 — Les combos** : quatre tours au plus, comptées à chaque longueur, aucun seuil ; une suite longue est le « drift » de son début ; chaque suite porte la puissance posée, les ressources utilisées, la puissance adverse éliminée et les Gigs volés.
 <a id="e14-5"></a>
 - **E14-5 — Deux étapes** : E14 puis E15.
 <a id="e14-6"></a>
@@ -123,7 +123,6 @@ Tranchés avant le brouillon : l'étiquette d'un deck est la signature de ses do
 - Cadrer E12 d'abord, avec Raulnet.
 - La forme exacte de `native_config.json` et ce qu'il porte au-delà du budget.
 - Si le hasard d'un deck et celui des dés se séparent, pour que deux scénarios de même graine restent comparables au-delà du départ.
-- Les Gigs volés comme quatrième mesure d'une suite (proposé par Fable, sans réponse).
 
 ## Hors périmètre proposé
 

@@ -23,7 +23,7 @@ Après E13 viennent E12 (le retrait du PHP), puis E14 (les campagnes et leurs sy
 - **L'étiquette d'un deck est la signature de ses domaines** tant que l'analyse de deck ne sait pas identifier un archétype ; pour Cyberpunk, les couleurs de ses trois Legends.
 - **Le budget du MCTS est un nombre de tirages**, jamais un temps, mesuré à plusieurs valeurs avant d'en retenir une. Un fichier `native_config.json`, lu par le service sans recompiler, porte ce genre de réglage ; une campagne garde le sien dans sa configuration *(lecture de Fable)*.
 - **Une combo est une suite d'actions sur quatre tours au plus**, comptée à chaque longueur ; les suites longues qui partagent un même début sont les « drifts » de ce début, liées à lui. Aucun seuil ne fait une combo : la synthèse publie ses comptes.
-- **Une suite porte la puissance posée, les ressources utilisées et la puissance adverse éliminée** ; pour Cyberpunk, la Power mise en jeu, les Eddies dépensés et la Power des Units adverses vaincues *(lecture de Fable)*.
+- **Une suite porte la puissance posée, les ressources utilisées, la puissance adverse éliminée et les Gigs volés** ; pour Cyberpunk, la Power mise en jeu, les Eddies dépensés et la Power des Units adverses vaincues *(lecture de Fable)*, et les Gigs volés, proposés par Fable et confirmés.
 - **Le résultat d'une combo est enregistré par adversaire** : la clef est la suite et la signature adverse, jamais la moyenne seule. Chaque ligne garde son échantillon, le nombre de listes adverses et quelques parties en exemple.
 - **Les suites à compter sont proposées par le graphe d'interaction du deck** *(recommandation de Fable, non contredite)*.
 - **Les neuf listes suffisent pour commencer** ; chaque synthèse dit contre combien de listes elle a été mesurée.
@@ -59,6 +59,10 @@ Ses réponses aux points du brouillon, dans l'ordre :
 | E14-6 | Rien de brut | « Oui rien de brut, on rejoue depuis la graine. Ok mais comment les graine sont stockers ? si on fait 10k games on stock comment 10k graines et comment relis t'on les graine au combo ? » puis « Oui une graine par campagne, point suivant, important aussi les résultat d'un combo sont enregister avec sont Vs CAD un combo peut être à 70% Vs BBG et 15% Vs YYR » |
 | E14-7 | La route de campagne et le contrat du Core | « Oui la route de campagne et son contrat, point suivant » |
 | E14-8 | Peu de listes | « Oui on commence avec les neuf listes, J'importerais d'autre liste plus tard » |
+
+Puis, à la question « veux-tu les Gigs volés comme quatrième mesure d'une suite de combo ? » :
+
+> « Oui ajoute les Gigs volés comme quatrième mesure »
 
 ## Origine
 
