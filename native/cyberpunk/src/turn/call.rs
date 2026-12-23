@@ -19,6 +19,7 @@
 
 use std::collections::BTreeMap;
 
+use crate::effect::persistent::Question;
 use crate::fact::Fact;
 use crate::pay::{Payment, Spent, pay};
 use crate::referee::NotPorted;
@@ -52,7 +53,7 @@ pub(crate) fn consequence(mut state: GameState, fact: &Fact) -> Result<Called, N
     let called = legend(&owner.zones.legends, id)
         .ok_or_else(|| NotPorted::new(format!("{id}, absente du Legends area du siège {seat}")))?
         .clone();
-    let cost = cost(&state, seat)?;
+    let cost = cost(&Question::of(&state, book()?), seat)?;
     let book = book()?;
     // `$this->pay->spend($state->seat($seat), $cost)` : aucune carte exclue (`$except` est la Legend JOUÉE au terrain).
     let owner = &mut state.seats[index(seat)];

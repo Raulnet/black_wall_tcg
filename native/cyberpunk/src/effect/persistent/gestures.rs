@@ -1,6 +1,6 @@
 //! `Effect\Persistent\Gestures` — ce qu'une ligne persistante change dans un geste du tour (cyberpunk
 //! E8/2.23.4, 10.22), relu à chaque lecture par le geste qu'il change, jamais stocké, par
-//! [`super::reader::active`] :
+//! [`Question::actives`] :
 //!
 //! - **un combat gagné** (`win_fight`, 11.4.1.4 : « This Unit wins all fights against CORPO Units ») : il gagne
 //!   quels que soient les powers, l'Unit adverse perd (11.4.1.1.1) — lu par `Turn\Fight` (FAQ A133) ; un gagnant
@@ -29,12 +29,14 @@ use crate::effect::ability;
 use crate::referee::NotPorted;
 use crate::state::{GameState, LastingEffect, TurnMark};
 
-use super::reader::{active, all_cards, characteristics, index};
+use super::Question;
+use super::reader::{all_cards, characteristics, index};
 
 /// `Gestures::winsFight()` (11.4.1.4) : `$unit` gagne-t-il son combat contre `$opposing` par un effet qui le
 /// dit.
-pub fn wins_fight(state: &GameState, book: &CardBook, unit: &str, opposing: &str) -> Result<bool, NotPorted> {
-    for active in active(state, book)? {
+pub fn wins_fight(question: &Question, unit: &str, opposing: &str) -> Result<bool, NotPorted> {
+    let (state, book) = (question.state(), question.book());
+    for active in question.actives()? {
         if active.effect.verb == Verb::WinFight
             && unit == active.self_id()
             && tagged(state, book, opposing, active.effect.target.as_ref())?
@@ -47,8 +49,8 @@ pub fn wins_fight(state: &GameState, book: &CardBook, unit: &str, opposing: &str
 }
 
 /// `Gestures::unblockable()` : « this Unit can't be blocked », s'appliquant maintenant à l'`unit` qui attaque.
-pub fn unblockable(state: &GameState, book: &CardBook, unit: &str) -> Result<bool, NotPorted> {
-    for active in active(state, book)? {
+pub fn unblockable(question: &Question, unit: &str) -> Result<bool, NotPorted> {
+    for active in question.actives()? {
         if active.effect.verb == Verb::Block
             && active.effect.modality == Some(Modality::Cannot)
             && unit == active.self_id()
@@ -62,11 +64,11 @@ pub fn unblockable(state: &GameState, book: &CardBook, unit: &str) -> Result<boo
 
 /// `Gestures::callCost()` : les €$ que `$seat` paie pour appeler une Legend, coût imprimé `cost` (11.14.1) — 0
 /// au tour de son contrôleur sous « for free ».
-pub fn call_cost(state: &GameState, book: &CardBook, seat: i64, cost: i64) -> Result<i64, NotPorted> {
-    if state.active_seat != Some(seat) {
+pub fn call_cost(question: &Question, seat: i64, cost: i64) -> Result<i64, NotPorted> {
+    if question.state().active_seat != Some(seat) {
         return Ok(cost);
     }
-    for active in active(state, book)? {
+    for active in question.actives()? {
         if active.effect.verb == Verb::Call && seat == active.controller {
             return Ok(0);
         }
@@ -78,9 +80,10 @@ pub fn call_cost(state: &GameState, book: &CardBook, seat: i64, cost: i64) -> Re
 /// `Gestures::playCost()` : les €$ que `$seat` paie pour jouer `$card`, `cost` déjà changé par les lignes de la
 /// carte elle-même (11.1.2.1, [`super::cost`]) — chaque ligne « your first … each turn » qui s'applique et n'est
 /// pas encore marquée, puis, pour un Program, les effets « your next Program » du siège.
-pub fn play_cost(state: &GameState, book: &CardBook, seat: i64, card: &str, cost: i64) -> Result<i64, NotPorted> {
+pub fn play_cost(question: &Question, seat: i64, card: &str, cost: i64) -> Result<i64, NotPorted> {
+    let (state, book) = (question.state(), question.book());
     let mut cost = cost;
-    for active in active(state, book)? {
+    for active in question.actives()? {
         let effect = active.effect;
         if effect.verb == Verb::Play
             && seat == active.controller

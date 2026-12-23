@@ -20,17 +20,18 @@
 //! [`crate::effect::persistent::call_cost`].
 
 use super::index;
+use crate::effect::persistent::Question;
 use crate::pay::Payment;
 use crate::referee::NotPorted;
 use crate::request::{ActionVerdict, LegalAction};
-use crate::state::{CardInstance, GameState};
+use crate::state::CardInstance;
 
 /// `CallRules::COST` — 11.14.1 : « you pay 1 €$ to flip a face-down Legend face-up ».
 const COST: i64 = 1;
 
 /// Le verdict de `call_legend` à la demande `main_phase` du siège `seat` (déjà vérifié : c'est le siège demandé).
-pub(crate) fn judge(state: &GameState, seat: i64, action: LegalAction) -> Result<ActionVerdict, NotPorted> {
-    Ok(match refusal(state, seat, &action)? {
+pub(crate) fn judge(question: &Question, seat: i64, action: LegalAction) -> Result<ActionVerdict, NotPorted> {
+    Ok(match refusal(question, seat, &action)? {
         Some(refused) => refused,
         None => ActionVerdict::accept(action),
     })
@@ -40,7 +41,12 @@ pub(crate) fn judge(state: &GameState, seat: i64, action: LegalAction) -> Result
 /// n'est pas une Legend face cachée du Legends area du siège, un coût qui ne se paie pas en entier. `Err` quand le coût
 /// pourrait être changé par un effet, ou que le lecteur des cartes ne sait pas décrire une carte qui paierait (le PHP
 /// lève) : « non porté » plutôt qu'un verdict inventé.
-pub(crate) fn refusal(state: &GameState, seat: i64, action: &LegalAction) -> Result<Option<ActionVerdict>, NotPorted> {
+pub(crate) fn refusal(
+    question: &Question,
+    seat: i64,
+    action: &LegalAction,
+) -> Result<Option<ActionVerdict>, NotPorted> {
+    let state = question.state();
     let designates = action.designates();
     if designates.len() != 1 {
         // `Board::arity($action, 1)`.
@@ -68,8 +74,8 @@ pub(crate) fn refusal(state: &GameState, seat: i64, action: &LegalAction) -> Res
             format!("{wanted} is not a face-down Legend of the Legends area of seat {seat}."),
         )));
     }
-    let cost = cost(state, seat)?;
-    Payment::new(super::play_rules::book()?)
+    let cost = cost(question, seat)?;
+    Payment::new(question.book())
         .shortfall(owner, cost, "Call a Legend", None)
         .map_err(|why| NotPorted::new(format!("la Sell Tag d'une Legend que le lecteur refuse ({why})")))
 }
@@ -82,7 +88,6 @@ pub(super) fn legend<'a>(legends: &'a [CardInstance], id: &str) -> Option<&'a Ca
 /// `$this->gestures?->callCost($state, $seat, self::COST) ?? self::COST` — [le coût](self#le-cout) : 1 €$, ou 0 au
 /// tour du siège sous une ligne « Call a Legend for free » qui s'applique — portée depuis la fiche 3.25 par
 /// [`crate::effect::persistent::call_cost`].
-pub(super) fn cost(state: &GameState, seat: i64) -> Result<i64, NotPorted> {
-    let book = super::play_rules::book()?;
-    crate::effect::persistent::call_cost(state, book, seat, COST)
+pub(super) fn cost(question: &Question, seat: i64) -> Result<i64, NotPorted> {
+    crate::effect::persistent::call_cost(question, seat, COST)
 }

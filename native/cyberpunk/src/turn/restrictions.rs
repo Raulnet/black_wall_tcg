@@ -55,7 +55,7 @@ use crate::referee::NotPorted;
 use crate::state::{EffectDuration, GameState, GigDie, LastingEffect, ZoneKind};
 
 use super::index;
-use super::play_rules::{book, characteristics};
+use super::play_rules::characteristics;
 
 /// `Effect\Restriction\InForce` — une instruction en vigueur, lue par `Restrictions::inForce()` : une ligne
 /// persistante d'abord (`Persistents::active()`, [`crate::effect::persistent::active`]) — `self` la carte que
@@ -179,15 +179,15 @@ pub(crate) fn covers(state: &GameState, in_force: &InForce, id: &str, seat: i64)
 /// defeated ») ou à la faire (`Some(false)`, « it doesn't defeat », ADR 0702). Ligne persistante et effet à
 /// durée répondent ensemble, dans l'ordre du PHP.
 pub(crate) fn forbids<'a>(
-    state: &'a GameState,
+    question: &Question<'a>,
     verb: Verb,
     id: &str,
     seat: i64,
     passive: Option<bool>,
 ) -> Result<Option<InForce<'a>>, NotPorted> {
-    for in_force in in_force(&Question::of(state, book()?), verb, Modality::Cannot)? {
+    for in_force in in_force(question, verb, Modality::Cannot)? {
         let undergoes = in_force.node.passive == Some(true);
-        if (passive.is_none() || passive == Some(undergoes)) && covers(state, &in_force, id, seat)? {
+        if (passive.is_none() || passive == Some(undergoes)) && covers(question.state(), &in_force, id, seat)? {
             return Ok(Some(in_force));
         }
     }
@@ -199,14 +199,14 @@ pub(crate) fn forbids<'a>(
 /// `power`, de voler `die` — « rival Units can't steal friendly Gigs with value higher than their power »
 /// —, lue avec sa power MAINTENANT, jamais figée (FAQ A59 : une valeur égale à la power reste volable).
 pub(crate) fn bars_steal<'a>(
-    state: &'a GameState,
+    question: &Question<'a>,
     id: &str,
     seat: i64,
     power: i64,
     die: &GigDie,
 ) -> Result<Option<InForce<'a>>, NotPorted> {
-    for in_force in in_force(&Question::of(state, book()?), Verb::Steal, Modality::Cannot)? {
-        if covers(state, &in_force, id, seat)? && steal_filter_matches(in_force.node, die, power)? {
+    for in_force in in_force(question, Verb::Steal, Modality::Cannot)? {
+        if covers(question.state(), &in_force, id, seat)? && steal_filter_matches(in_force.node, die, power)? {
             return Ok(Some(in_force));
         }
     }
@@ -472,7 +472,7 @@ mod tests {
 
     #[test]
     fn les_sources_d_effets_a_duree_sont_celles_du_corpus() {
-        let book = super::book().expect("l'export suivi des cartes se lit");
+        let book = crate::turn::play_rules::book().expect("l'export suivi des cartes se lit");
         for slug in [
             "chrome-fang",
             "chrome-reverie",

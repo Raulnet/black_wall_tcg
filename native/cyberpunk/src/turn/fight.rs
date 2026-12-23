@@ -36,6 +36,7 @@ use crate::cards::ast::Verb;
 use crate::effect::event::occurrence::Occurrence;
 use crate::effect::event::seen::Seen;
 use crate::effect::lasting;
+use crate::effect::persistent::Question;
 use crate::effect::replacement;
 use crate::referee::{
     FightDefeated, ImposedStep, NotPorted, Powers, ReplacementOpened, Revealed, StepTaken, Unserved,
@@ -94,8 +95,9 @@ pub(crate) fn step(state: GameState) -> Result<StepTaken, Unserved> {
         // fights against CORPO Units » (`Gestures::winsFight()`, fiche 3.25) —, deux effets qui feraient gagner
         // chaque côté s'annulent et la power décide ; égale, les deux perdent. Lu sur l'état que le côté
         // précédent a laissé, comme le PHP.
-        let wins = crate::effect::persistent::wins_fight(&compared, book, id, opposing_id)?;
-        let loses = crate::effect::persistent::wins_fight(&compared, book, opposing_id, id)?;
+        let question = Question::of(&compared, book);
+        let wins = crate::effect::persistent::wins_fight(&question, id, opposing_id)?;
+        let loses = crate::effect::persistent::wins_fight(&question, opposing_id, id)?;
         let lost = if wins != loses {
             loses
         } else {
@@ -412,8 +414,9 @@ fn ended(mut state: GameState, seat: i64) -> GameState {
 /// 1 - $seat, false)`, ADR 0702). Lu par [`super::restrictions`] (fiche 3.27), ligne persistante et effet à
 /// durée ensemble.
 fn defeated_in_fight(state: &GameState, id: &str, seat: i64, by: &str) -> Result<bool, NotPorted> {
+    let question = Question::of(state, super::play_rules::book()?);
     Ok(
-        super::restrictions::forbids(state, Verb::Defeat, id, seat, Some(true))?.is_none()
-            && super::restrictions::forbids(state, Verb::Defeat, by, 1 - seat, Some(false))?.is_none(),
+        super::restrictions::forbids(&question, Verb::Defeat, id, seat, Some(true))?.is_none()
+            && super::restrictions::forbids(&question, Verb::Defeat, by, 1 - seat, Some(false))?.is_none(),
     )
 }

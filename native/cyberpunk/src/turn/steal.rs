@@ -13,6 +13,7 @@ use crate::cards::CardBook;
 use crate::cards::ast::Verb;
 use crate::effect::event::occurrence::{EventDie, Occurrence};
 use crate::effect::event::seen::Seen;
+use crate::effect::persistent::Question;
 use crate::fact::Fact;
 use crate::referee::{ImposedStep, NotPorted, PreventedDie, Revealed, StepTaken, StolenDie, Unserved};
 use crate::request::designation;
@@ -284,9 +285,10 @@ fn protected(state: GameState, attack: &Attack, book: &CardBook) -> Result<Prote
 fn stealable(state: &GameState, attack: &Attack, power: i64) -> Result<usize, NotPorted> {
     let active = active(state);
     let defending = &state.seats[index(1 - active)].zones.gig;
+    let question = Question::of(state, super::play_rules::book()?);
     let mut count = 0;
     for die in defending {
-        if super::restrictions::bars_steal(state, &attack.attacker, active, power, die)?.is_none() {
+        if super::restrictions::bars_steal(&question, &attack.attacker, active, power, die)?.is_none() {
             count += 1;
         }
     }

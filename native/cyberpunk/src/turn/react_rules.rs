@@ -102,9 +102,10 @@ pub(crate) fn judge(
             ));
         }
     };
+    let question = Question::of(state, super::play_rules::book()?);
     match action.kind() {
         // Fiche 3.10 : `CallRules::refusal()` décide seul de `react_call_legend`, comme de `call_legend`.
-        ActionKind::ReactCallLegend => Ok(match super::call_rules::refusal(state, seat, &action)? {
+        ActionKind::ReactCallLegend => Ok(match super::call_rules::refusal(&question, seat, &action)? {
             Some(refused) => refused,
             None => ActionVerdict::accept(action),
         }),
@@ -123,11 +124,11 @@ pub(crate) fn judge(
                 ))
             }
         }
-        ActionKind::Block => Ok(match block_refusal(state, seat, &action)? {
+        ActionKind::Block => Ok(match block_refusal(&question, seat, &action)? {
             Some(refused) => refused,
             None => ActionVerdict::accept(action),
         }),
-        ActionKind::ReactPlayProgram => Ok(match quick_refusal(state, seat, &action)? {
+        ActionKind::ReactPlayProgram => Ok(match quick_refusal(&question, seat, &action)? {
             Some(refused) => refused,
             None => ActionVerdict::accept(action),
         }),
@@ -163,20 +164,22 @@ pub(crate) fn judge(
 pub(crate) fn offer(state: &GameState, request: &PendingRequest) -> Result<Offer, NotPorted> {
     let seat = request.seat;
     let owner = &state.seats[index(seat)];
+    // Une offre est une question : les effets persistants s'y lisent une fois (E13/2.6).
+    let question = Question::of(state, super::play_rules::book()?);
     let mut legal: Vec<LegalAction> = Vec::new();
     // `CallRules::candidates()` : les corps du Legends area (`Board::bodies()`).
     for card in bodies(&owner.zones.legends) {
         // Une identité de l'état est une identité valide : `LegalAction::new` n'a rien à refuser.
         let action =
             LegalAction::new(ActionKind::ReactCallLegend, vec![card.id.clone()]).expect("une Legend désignée");
-        if super::call_rules::refusal(state, seat, &action)?.is_none() {
+        if super::call_rules::refusal(&question, seat, &action)?.is_none() {
             legal.push(action);
         }
     }
     // `BlockRules::candidates()` : les corps du terrain.
     for card in bodies(&owner.zones.field) {
         let action = LegalAction::new(ActionKind::Block, vec![card.id.clone()]).expect("une Unit désignée");
-        if block_refusal(state, seat, &action)?.is_none() {
+        if block_refusal(&question, seat, &action)?.is_none() {
             legal.push(action);
         }
     }
@@ -211,7 +214,7 @@ pub(crate) fn offer(state: &GameState, request: &PendingRequest) -> Result<Offer
         }
         let action =
             LegalAction::new(ActionKind::ReactPlayProgram, vec![card.id.clone()]).expect("un Program désigné");
-        if quick_refusal(state, seat, &action)?.is_none() {
+        if quick_refusal(&question, seat, &action)?.is_none() {
             legal.push(action);
         }
     }
@@ -227,10 +230,11 @@ pub(crate) fn offer(state: &GameState, request: &PendingRequest) -> Result<Offer
 /// nommée (11.28.3.1, FAQ A4, A277). {Blocker} NOW et « can't be blocked » viennent aussi des lignes persistantes
 /// actives, lues par la fiche 3.25 ([`super::super::effect::persistent`]).
 pub(super) fn block_refusal(
-    state: &GameState,
+    question: &Question,
     seat: i64,
     action: &LegalAction,
 ) -> Result<Option<ActionVerdict>, NotPorted> {
+    let state = question.state();
     let designates = action.designates();
     if designates.len() != 1 {
         // `Board::arity($action, 1)`.
@@ -252,7 +256,7 @@ pub(super) fn block_refusal(
             format!("{id} is not a ready friendly Unit of the field."),
         )));
     };
-    if !has_blocker(state, &unit.id)? {
+    if !has_blocker(question, &unit.id)? {
         return Ok(Some(ActionVerdict::refuse(
             "11.28.1",
             format!("{id} has no {{Blocker}}."),
@@ -263,7 +267,7 @@ pub(super) fn block_refusal(
         .as_ref()
         .map(|attack| attack.attacker.as_str())
         .unwrap_or("");
-    if unblockable(state, attacker)? {
+    if unblockable(question, attacker)? {
         return Ok(Some(ActionVerdict::refuse(
             "10.22",
             format!("{attacker}, the attacking Unit, can't be blocked."),
@@ -283,19 +287,17 @@ pub(super) fn block_refusal(
 /// lui est équipé (4.11.3), donnée par un effet à durée, ou eue par une ligne persistante — lu depuis la fiche
 /// 3.25 par [`crate::effect::persistent::has_keyword`], dans l'ordre du PHP qui court-circuite
 /// (`printsKeyword() || given() || had()`, review 3.13).
-fn has_blocker(state: &GameState, id: &str) -> Result<bool, NotPorted> {
-    let question = Question::of(state, super::play_rules::book()?);
-    crate::effect::persistent::has_keyword(&question, id, crate::cards::ast::Keyword::Blocker)
+fn has_blocker(question: &Question, id: &str) -> Result<bool, NotPorted> {
+    crate::effect::persistent::has_keyword(question, id, crate::cards::ast::Keyword::Blocker)
 }
 
 /// `Gestures::unblockable($state, $attacker)` : une ligne persistante ACTIVE `block` / `cannot` dont `self()`
 /// est l'attaquant — lue depuis la fiche 3.25 par [`crate::effect::persistent::unblockable`], condition comprise.
-fn unblockable(state: &GameState, attacker: &str) -> Result<bool, NotPorted> {
+fn unblockable(question: &Question, attacker: &str) -> Result<bool, NotPorted> {
     if attacker.is_empty() {
         return Ok(false); // `(string) $state->attack?->attacker` sans attaque : aucune carte ne porte ce nom.
     }
-    let book = super::play_rules::book()?;
-    crate::effect::persistent::unblockable(state, book, attacker)
+    crate::effect::persistent::unblockable(question, attacker)
 }
 
 /// `QuickRules::refusal()` pour `react_play_program` : la carte est dans la main du siège (9.10.1), le jugement de
@@ -303,10 +305,11 @@ fn unblockable(state: &GameState, attacker: &str) -> Result<bool, NotPorted> {
 /// que le registre exécute (11.30.1). Les désignations de l'action interne sont LES MÊMES : un `react_play_program`
 /// de deux pièces est refusé par l'arité de `play_program`, avec son message.
 pub(super) fn quick_refusal(
-    state: &GameState,
+    question: &Question,
     seat: i64,
     action: &LegalAction,
 ) -> Result<Option<ActionVerdict>, NotPorted> {
+    let state = question.state();
     let card = action.designates().first().map(String::as_str).unwrap_or("");
     let zone = crate::invariants::zone_of(&state.seats[index(seat)], card);
     if zone != Some("hand") {
@@ -318,7 +321,7 @@ pub(super) fn quick_refusal(
     // `new LegalAction(ActionKind::PlayProgram, $action->designates)` jugée par `PlayRules::refusal()`.
     let inner = LegalAction::new(ActionKind::PlayProgram, action.designates().to_vec())
         .expect("les désignations d'une action relue");
-    if let Some(refused) = super::play_rules::refusal(state, seat, &inner)? {
+    if let Some(refused) = super::play_rules::refusal(question, seat, &inner)? {
         return Ok(Some(refused));
     }
 
@@ -385,6 +388,7 @@ mod tests {
     use serde_json::Value;
 
     use super::{REACTIONS, has_blocker};
+    use crate::effect::persistent::Question;
     use crate::state::{
         self, CURRENT, CardInstance, EffectDuration, EffectSource, GameState, LastingEffect, Readiness, ZoneKind,
     };
@@ -448,18 +452,19 @@ mod tests {
         // Review 3.13 : `Persistents::hasKeyword()` court-circuite (`printsKeyword() || given() || had()`). Une
         // Unit qui imprime {Blocker} répond true SANS lire `given()` — rendu « non porté » ici par la place
         // illisible : l'ancien ordre servait 501, l'ordre du PHP sert true.
+        let book = crate::turn::play_rules::book().unwrap();
         let mut state = état_vide();
         state.seats[0]
             .zones
             .field
             .push(au_field("s0-blocker", "augmented-negotiators"));
         state.effects.lasting.push(place_illisible("s0-blocker"));
-        assert!(has_blocker(&state, "s0-blocker").unwrap());
+        assert!(has_blocker(&Question::of(&state, book), "s0-blocker").unwrap());
         // Témoin : sans l'imprimé, la même place illisible reste « non porté » — `given()` est bien lu.
         let mut state = état_vide();
         state.seats[0].zones.field.push(au_field("s0-unit", "v-streetkid"));
         state.effects.lasting.push(place_illisible("s0-unit"));
-        assert!(has_blocker(&state, "s0-unit").is_err());
+        assert!(has_blocker(&Question::of(&state, book), "s0-unit").is_err());
     }
 
     #[test]

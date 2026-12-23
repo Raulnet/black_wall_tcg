@@ -21,6 +21,7 @@ use crate::cards::ast::{
     Allegiance, Instruction, Line, Node, Owner, Property, Quantifier, Ref, State, Target, TargetType, Verb, Zone,
 };
 use crate::cards::{CardBook, Characteristics};
+use crate::effect::persistent::Question;
 use crate::pay::Payment;
 use crate::referee::NotPorted;
 use crate::request::designation;
@@ -268,6 +269,7 @@ impl<'a> Reading<'a> {
         let payable = Payment::new(self.book)
             .payable(&self.state.seats[seat as usize], None)
             .map_err(NotPorted::new)?;
+        let question = Question::of(self.state, play_rules::book()?);
         let mut kept = Vec::new();
         for id in &inner.designations {
             let card =
@@ -276,7 +278,7 @@ impl<'a> Reading<'a> {
             // `PayableTargets::cost()` : un coût `null` ne se paie pas (3.11.2.1), `PHP_INT_MAX` en PHP.
             let cost = match read.cost {
                 None => i64::MAX,
-                Some(printed) => play_rules::cost(self.state, seat, &card.card, printed)?,
+                Some(printed) => play_rules::cost(&question, seat, &card.card, printed)?,
             };
             if cost <= payable {
                 kept.push(id.clone());

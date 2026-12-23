@@ -65,6 +65,7 @@ pub(crate) fn judge(
             ));
         }
     };
+    let question = Question::of(state, super::play_rules::book()?);
     if action.kind() == ActionKind::SellForTurn {
         return super::sell_rules::judge(state, seat, action); // fiche 3.6
     }
@@ -74,13 +75,13 @@ pub(crate) fn judge(
     ) {
         // Fiches 3.7, 3.8, 3.9 : `PlayRules::refusal()` décide seul de `play_unit`, de `play_gear` et de `play_program`
         // ([`play_rules`](super::play_rules)).
-        return Ok(match super::play_rules::refusal(state, seat, &action)? {
+        return Ok(match super::play_rules::refusal(&question, seat, &action)? {
             Some(refused) => refused,
             None => ActionVerdict::accept(action),
         });
     }
     if action.kind() == ActionKind::CallLegend {
-        return super::call_rules::judge(state, seat, action); // fiche 3.10
+        return super::call_rules::judge(&question, seat, action); // fiche 3.10
     }
     if action.kind() == ActionKind::PlayLegend {
         // Fiche 3.11 : `PlayRules::legend()` décide seul de `play_legend` ([`play_rules`](super::play_rules)).
@@ -90,10 +91,10 @@ pub(crate) fn judge(
         });
     }
     if action.kind() == ActionKind::GoSolo {
-        return super::go_solo_rules::judge(state, seat, action); // fiche 3.11
+        return super::go_solo_rules::judge(&question, seat, action); // fiche 3.11
     }
     if action.kind() == ActionKind::Attack {
-        return super::attack_rules::judge(&Question::of(state, super::play_rules::book()?), seat, action); // fiche 3.12
+        return super::attack_rules::judge(&question, seat, action); // fiche 3.12
     }
     if action.kind() == ActionKind::Activate {
         return super::activate_rules::judge(state, request, seat, action_id, &action); // fiche 3.28
@@ -107,12 +108,10 @@ pub(crate) fn judge(
         )));
     }
     // `PassRules::refusal()` décide seul de `pass_turn` ([`refusal`], extrait pour l'offre de la Main Phase, fiche 4.1).
-    Ok(
-        match refusal(&Question::of(state, super::play_rules::book()?), seat, &action)? {
-            Some(refused) => refused,
-            None => ActionVerdict::accept(action),
-        },
-    )
+    Ok(match refusal(&question, seat, &action)? {
+        Some(refused) => refused,
+        None => ActionVerdict::accept(action),
+    })
 }
 
 /// `PassRules::refusal()` : l'arité (`Board::arity($action, 0)` — `pass_turn` ne désigne rien), puis l'obligation

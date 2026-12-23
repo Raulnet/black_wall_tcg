@@ -55,7 +55,7 @@ pub(crate) fn offer(state: &GameState, request: &PendingRequest) -> Result<Offer
     // `CallRules::candidates()` : les corps du Legends area (`Board::bodies()`).
     for card in bodies(&owner.zones.legends) {
         let action = LegalAction::new(ActionKind::CallLegend, vec![card.id.clone()]).expect("une Legend désignée");
-        if super::call_rules::refusal(state, seat, &action)?.is_none() {
+        if super::call_rules::refusal(&question, seat, &action)?.is_none() {
             legal.push(action);
         }
     }
@@ -67,14 +67,14 @@ pub(crate) fn offer(state: &GameState, request: &PendingRequest) -> Result<Offer
         match printed.card_type {
             CardType::Unit => {
                 let action = LegalAction::new(ActionKind::PlayUnit, vec![card.id.clone()]).expect("une Unit désignée");
-                if super::play_rules::refusal(state, seat, &action)?.is_none() {
+                if super::play_rules::refusal(&question, seat, &action)?.is_none() {
                     legal.push(action);
                 }
             }
             CardType::Program => {
                 let action =
                     LegalAction::new(ActionKind::PlayProgram, vec![card.id.clone()]).expect("un Program désigné");
-                if super::play_rules::refusal(state, seat, &action)?.is_none() {
+                if super::play_rules::refusal(&question, seat, &action)?.is_none() {
                     legal.push(action);
                 }
             }
@@ -82,7 +82,7 @@ pub(crate) fn offer(state: &GameState, request: &PendingRequest) -> Result<Offer
                 for holder in &holders {
                     let action = LegalAction::new(ActionKind::PlayGear, vec![card.id.clone(), holder.clone()])
                         .expect("un Gear et son porteur désignés");
-                    if super::play_rules::refusal(state, seat, &action)?.is_none() {
+                    if super::play_rules::refusal(&question, seat, &action)?.is_none() {
                         legal.push(action);
                     }
                 }
@@ -99,7 +99,7 @@ pub(crate) fn offer(state: &GameState, request: &PendingRequest) -> Result<Offer
     // `GoSoloRules::candidates()` : les corps du Legends area.
     for card in bodies(&owner.zones.legends) {
         let action = LegalAction::new(ActionKind::GoSolo, vec![card.id.clone()]).expect("une Legend désignée");
-        if super::go_solo_rules::refusal(state, seat, &action)?.is_none() {
+        if super::go_solo_rules::refusal(&question, seat, &action)?.is_none() {
             legal.push(action);
         }
     }

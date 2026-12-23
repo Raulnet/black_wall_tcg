@@ -31,6 +31,7 @@
 
 use crate::cards::ast::CardType;
 use crate::cards::{CardBook, Characteristics};
+use crate::effect::persistent::Question;
 use crate::pay::Payment;
 use crate::referee::NotPorted;
 use crate::request::{ActionKind, ActionVerdict, LegalAction};
@@ -76,7 +77,12 @@ pub(crate) fn characteristics(slug: &str) -> Result<&'static Characteristics, No
 
 /// `PlayRules::refusal()` pour une carte de la main du siège `seat` : `Ok(None)` quand l'action est dans l'offre,
 /// `Ok(Some(refus))` sinon, `Err` quand le verdict demande une règle que ce port n'a pas.
-pub(crate) fn refusal(state: &GameState, seat: i64, action: &LegalAction) -> Result<Option<ActionVerdict>, NotPorted> {
+pub(crate) fn refusal(
+    question: &Question,
+    seat: i64,
+    action: &LegalAction,
+) -> Result<Option<ActionVerdict>, NotPorted> {
+    let state = question.state();
     let Some(wanted) = hand_type(action.kind()) else {
         // Défensif : l'offre et le jugement ne dispatchent que les quatre actions jouées depuis la main,
         // `hand_type` les couvre toutes (review 4.1 : aucun refus ne nomme sa fiche).
@@ -126,10 +132,9 @@ pub(crate) fn refusal(state: &GameState, seat: i64, action: &LegalAction) -> Res
             format!("{id} has a null cost, which cannot be paid."),
         )));
     };
-    let cost = cost(state, seat, &card.card, printed_cost)?;
-    let book = book()?;
+    let cost = cost(question, seat, &card.card, printed_cost)?;
 
-    Payment::new(book)
+    Payment::new(question.book())
         .shortfall(owner, cost, id, None)
         .map_err(|error| NotPorted::new(format!("le paiement ({error})")))
 }
@@ -138,9 +143,8 @@ pub(crate) fn refusal(state: &GameState, seat: i64, action: &LegalAction) -> Res
 /// (11.1.2) — porté depuis la fiche 3.25 par [`crate::effect::persistent::program_cost`] : les changements de coût
 /// de la carte elle-même (lignes exécutées, conditions lues debout, « for each » compté), puis les lignes
 /// persistantes des autres cartes (`Gestures::playCost()`).
-pub(crate) fn cost(state: &GameState, seat: i64, slug: &str, printed: i64) -> Result<i64, NotPorted> {
-    let book = book()?;
-    crate::effect::persistent::program_cost(state, book, seat, slug, printed)
+pub(crate) fn cost(question: &Question, seat: i64, slug: &str, printed: i64) -> Result<i64, NotPorted> {
+    crate::effect::persistent::program_cost(question, seat, slug, printed)
 }
 
 /// `PlayRules::refusal()` pour `play_legend` (fiche 3.11) — 4.5 : une Legend FACE VISIBLE du Legends area jouée au

@@ -677,14 +677,14 @@ pub(crate) fn self_form(actor: Option<&Target>) -> bool {
 /// pour la carte `card_id`, « A friendly Legend may use {Go Solo} for -2 €$ this turn, to a minimum of 1 €$
 /// » (E8/2.23.3, `UseHandler`), jamais sous son minimum ni 0.
 pub fn use_cost(
-    state: &GameState,
-    book: &CardBook,
+    question: &Question,
     seat: i64,
     keyword: Keyword,
     cost: i64,
     card_id: Option<&str>,
 ) -> Result<i64, NotPorted> {
-    let mut paid = cost + use_more(state, book, seat, keyword)?;
+    let (state, book) = (question.state(), question.book());
+    let mut paid = cost + use_more(question, seat, keyword)?;
     if let Some(card_id) = card_id {
         for lasting in &state.effects.lasting {
             if !lasting.cards.iter().any(|card| card == card_id) {
@@ -714,9 +714,9 @@ pub fn use_cost(
 
 /// `Persistents::useMore()` : ce que `$seat` paie en plus pour utiliser `$keyword` — chaque ligne qui
 /// s'applique de son rival.
-fn use_more(state: &GameState, book: &CardBook, seat: i64, keyword: Keyword) -> Result<i64, NotPorted> {
+fn use_more(question: &Question, seat: i64, keyword: Keyword) -> Result<i64, NotPorted> {
     let mut more = 0;
-    for active in active(state, book)? {
+    for active in question.actives()? {
         if active.effect.verb == Verb::Use && active.effect.keyword == Some(keyword) && seat != active.controller {
             more += active
                 .effect

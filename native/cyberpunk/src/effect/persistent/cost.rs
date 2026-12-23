@@ -17,13 +17,15 @@ use crate::effect::{ability, condition, counting};
 use crate::referee::NotPorted;
 use crate::state::{CardInstance, GameState, GigDie, ZoneKind};
 
+use super::Question;
 use super::gestures;
 use super::reader::{index, standing_effect, standing_holds};
 use crate::cards::coverage;
 
 /// `ProgramCost::of()` : les €$ à payer pour jouer `card` de la main du siège `seat`, coût imprimé `printed`
 /// (11.1.2) — changé par les lignes de la carte elle-même, puis par une ligne persistante d'une autre carte.
-pub fn of(state: &GameState, book: &CardBook, seat: i64, card: &str, printed: i64) -> Result<i64, NotPorted> {
+pub fn of(question: &Question, seat: i64, card: &str, printed: i64) -> Result<i64, NotPorted> {
+    let (state, book) = (question.state(), question.book());
     let mut cost = printed;
     // `new CardInstance('cost-of-' . $card, $card, $seat, true)` : la carte jouée, lue de la main.
     let hand = CardInstance {
@@ -56,7 +58,7 @@ pub fn of(state: &GameState, book: &CardBook, seat: i64, card: &str, printed: i6
         }
     }
 
-    gestures::play_cost(state, book, seat, card, cost)
+    gestures::play_cost(question, seat, card, cost)
 }
 
 /// `ProgramCost::holds()` : la condition du changement tient-elle maintenant — aucune condition, ou celle lue

@@ -28,14 +28,14 @@ use serde_json::Value;
 
 use super::index;
 use crate::cards::TRACKED;
+use crate::effect::persistent::Question;
 use crate::pay::Payment;
 use crate::referee::NotPorted;
 use crate::request::{ActionVerdict, LegalAction};
-use crate::state::GameState;
 
 /// Le verdict de `go_solo` à la demande `main_phase` du siège `seat` (déjà vérifié : c'est le siège demandé).
-pub(crate) fn judge(state: &GameState, seat: i64, action: LegalAction) -> Result<ActionVerdict, NotPorted> {
-    Ok(match refusal(state, seat, &action)? {
+pub(crate) fn judge(question: &Question, seat: i64, action: LegalAction) -> Result<ActionVerdict, NotPorted> {
+    Ok(match refusal(question, seat, &action)? {
         Some(refused) => refused,
         None => ActionVerdict::accept(action),
     })
@@ -46,7 +46,12 @@ pub(crate) fn judge(state: &GameState, seat: i64, action: LegalAction) -> Result
 /// coût `null`, un coût qui ne se paie pas en entier. `Err` quand le coût pourrait être changé par une ligne du
 /// rival ou un effet à durée, ou que le lecteur des cartes ne sait pas décrire la carte (le PHP lève) : « non porté »
 /// plutôt qu'un verdict inventé.
-pub(crate) fn refusal(state: &GameState, seat: i64, action: &LegalAction) -> Result<Option<ActionVerdict>, NotPorted> {
+pub(crate) fn refusal(
+    question: &Question,
+    seat: i64,
+    action: &LegalAction,
+) -> Result<Option<ActionVerdict>, NotPorted> {
+    let state = question.state();
     let designates = action.designates();
     if designates.len() != 1 {
         // `Board::arity($action, 1)`.
@@ -88,9 +93,9 @@ pub(crate) fn refusal(state: &GameState, seat: i64, action: &LegalAction) -> Res
             format!("{wanted} has a null cost: it cannot be played."),
         )));
     };
-    let cost = cost(state, seat, wanted, printed_cost)?;
+    let cost = cost(question, seat, wanted, printed_cost)?;
 
-    Payment::new(super::play_rules::book()?)
+    Payment::new(question.book())
         .shortfall(owner, cost, wanted, None)
         .map_err(|why| NotPorted::new(format!("la Sell Tag d'une Legend que le lecteur refuse ({why})")))
 }
@@ -99,11 +104,9 @@ pub(crate) fn refusal(state: &GameState, seat: i64, action: &LegalAction) -> Res
 /// `Persistents::useCost()` lit — portée depuis la fiche 3.25 par [`crate::effect::persistent::use_cost`] : chaque
 /// ligne « Rivals must pay … to use {Go Solo} » qui s'applique du rival, puis les effets à durée `use` qui nomment
 /// la Legend.
-pub(super) fn cost(state: &GameState, seat: i64, legend: &str, printed: i64) -> Result<i64, NotPorted> {
-    let book = super::play_rules::book()?;
+pub(super) fn cost(question: &Question, seat: i64, legend: &str, printed: i64) -> Result<i64, NotPorted> {
     crate::effect::persistent::use_cost(
-        state,
-        book,
+        question,
         seat,
         crate::cards::ast::Keyword::GoSolo,
         printed,

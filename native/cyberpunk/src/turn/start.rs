@@ -14,6 +14,7 @@ use super::triggering::Triggering;
 use super::{TurnStep, active, cards, index, not_ported, taken};
 use crate::cards::ast::{Timing, Verb};
 use crate::effect::lasting;
+use crate::effect::persistent::Question;
 use crate::referee::{ImposedStep, Revealed, StepTaken, Unserved};
 use crate::state::{
     CardInstance, EffectDuration, GameEnd, GameResult, GameState, PendingRequest, Phase, PhaseStep, Readiness,
@@ -99,13 +100,14 @@ fn ready(mut state: GameState, seat: i64) -> Result<StepTaken, Unserved> {
     let legends_ready = state.turn != 1;
     let zones = &state.seats[index(seat)].zones;
     let legends = legends_ready.then_some(&zones.legends).into_iter().flatten();
+    let question = Question::of(&state, super::play_rules::book()?);
     let mut kept = Vec::new();
     for card in legends
         .chain(&zones.field)
         .chain(&zones.eddies)
         .filter(|card| spent(card))
     {
-        if forbids(&state, Verb::Ready, &card.id, seat, None)?.is_some() {
+        if forbids(&question, Verb::Ready, &card.id, seat, None)?.is_some() {
             kept.push(card.id.clone());
         }
     }

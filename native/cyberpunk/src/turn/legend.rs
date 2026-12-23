@@ -27,6 +27,7 @@
 use std::collections::BTreeMap;
 
 use crate::effect::event::seen::Seen;
+use crate::effect::persistent::Question;
 use crate::fact::Fact;
 use crate::pay::{Payment, Spent, pay};
 use crate::referee::NotPorted;
@@ -61,7 +62,12 @@ pub(crate) fn consequence(mut state: GameState, fact: &Fact) -> Result<Played, N
     // `play_legend` paie le coût imprimé sans elle-même ; `go_solo` paie [le coût de `GoSoloRules`](super::go_solo_rules#le-cout),
     // elle-même comprise.
     let cost = if solo {
-        solo_cost(&state, seat, id, printed_cost)?
+        solo_cost(
+            &Question::of(&state, super::play_rules::book()?),
+            seat,
+            id,
+            printed_cost,
+        )?
     } else {
         printed_cost
     };

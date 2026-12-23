@@ -18,6 +18,7 @@ use std::collections::BTreeMap;
 
 use crate::cards::ast::{CardType, Keyword, Node, Property, Verb, While};
 use crate::effect::event::seen::{self, Seen};
+use crate::effect::persistent::Question;
 use crate::pay::{Payment, Spent, pay};
 use crate::referee::{InstructionBody, InstructionDefeated, NotPorted};
 use crate::state::{
@@ -178,6 +179,7 @@ fn orient(state: GameState, frame: &Frame, node: &Node, at: &str, to: Readiness)
 /// persistante comprise). Le PHP cherche le premier siège dont UNE zone tient la
 /// carte, puis demande `forbids` pour lui ; une carte nulle part est gardée.
 fn turnable(context: &Resolving, ids: Vec<String>) -> Result<Vec<String>, NotPorted> {
+    let question = Question::of(context.state, play_rules::book()?);
     let mut kept = Vec::new();
     for id in ids {
         let held = context
@@ -189,7 +191,7 @@ fn turnable(context: &Resolving, ids: Vec<String>) -> Result<Vec<String>, NotPor
             kept.push(id);
             continue;
         };
-        if restrictions::forbids(context.state, Verb::Ready, &id, seat.seat, None)?.is_none() {
+        if restrictions::forbids(&question, Verb::Ready, &id, seat.seat, None)?.is_none() {
             kept.push(id);
         }
     }
@@ -793,7 +795,12 @@ fn by_effect(
     let cost = if free {
         None
     } else {
-        let cost = play_rules::cost(&state, seat, &card.card, printed.cost.unwrap_or_default())?;
+        let cost = play_rules::cost(
+            &Question::of(&state, play_rules::book()?),
+            seat,
+            &card.card,
+            printed.cost.unwrap_or_default(),
+        )?;
         let payable = Payment::new(book).payable(&state.seats[seat as usize], None);
         if payable.map_err(NotPorted::new)? < cost {
             return Ok(Attempt::Undone(state)); // 11.7.1.1, 11.7.1.2 : impayable, la tentative est défaite

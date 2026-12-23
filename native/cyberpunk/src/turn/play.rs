@@ -30,6 +30,7 @@
 use crate::cards::ast::{CardType, Verb};
 use crate::effect::event::Occurrence;
 use crate::effect::event::seen::Seen;
+use crate::effect::persistent::Question;
 use crate::fact::Fact;
 use crate::pay::{Payment, Spent, pay};
 use crate::referee::NotPorted;
@@ -64,7 +65,12 @@ pub(crate) fn consequence(mut state: GameState, fact: &Fact) -> Result<Played, N
     let printed = characteristics(&card.card)?;
     // `(int) $printed->cost`, puis `costs()->of()` : le coût imprimé changé par ce que les effets lui donnent
     // (fiche 3.25, `ProgramCost::of()`).
-    let cost = cost(&state, seat, &card.card, printed.cost.unwrap_or_default())?;
+    let cost = cost(
+        &Question::of(&state, book()?),
+        seat,
+        &card.card,
+        printed.cost.unwrap_or_default(),
+    )?;
 
     // `$owner->withCards(ZoneKind::Hand, $hand)` puis `$this->pay->spend($owner, $cost)` : la main ne paie rien, la
     // carte n'en est donc retirée qu'une fois `Gestures::played()` lu.
