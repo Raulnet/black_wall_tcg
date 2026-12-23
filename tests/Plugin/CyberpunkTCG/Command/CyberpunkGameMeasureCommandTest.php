@@ -136,6 +136,24 @@ final class CyberpunkGameMeasureCommandTest extends TestCase
         }
     }
 
+    /** `--no-fingerprint`: the timed games refuse it, the same games are then asked with it, and the title says so. */
+    public function test_the_speed_without_the_fingerprint_says_so(): void
+    {
+        $refused = 0;
+        $service = static function (string $method, string $url, array $options) use (&$refused): MockResponse {
+            $refused += (int) str_contains((string) $options['body'], '"fingerprint":false');
+
+            return PublishedGames::answer($options, 'engine;dur=2, service;dur=5');
+        };
+        $tester = self::tester(ServicePlayedInPhp::over($service), ServicePlayedInPhp::player($service));
+
+        $status = $tester->execute(['--engine' => 'rust', '--speed' => '1', '--no-fingerprint' => true]);
+
+        self::assertSame(Command::SUCCESS, $status, $tester->getDisplay());
+        self::assertSame(81, $refused);
+        self::assertStringContainsString('une partie à la fois, sans son empreinte.', self::said($tester));
+    }
+
     public function test_the_speed_of_a_service_stopped_fails_and_says_so(): void
     {
         $down = static fn (): never => throw new TransportException('Connection refused');
@@ -267,6 +285,12 @@ final class CyberpunkGameMeasureCommandTest extends TestCase
             'pas de --check',
         ];
         yield 'rust, --speed and a seed' => [['--engine' => 'rust', '--speed' => '1', '--seed' => '4'], 'pas de --seed'];
+        foreach ([[], ['--speed' => '1'], ['--engine' => 'rust'], ['--engine' => 'rust', '--check' => true]] as $with) {
+            yield '--no-fingerprint and ' . json_encode($with, \JSON_THROW_ON_ERROR) => [
+                ['--no-fingerprint' => true] + $with,
+                '--no-fingerprint : seulement avec --speed et --engine=rust',
+            ];
+        }
         yield 'a seed and --speed' => [['--seed' => '4', '--speed' => '1'], 'pas de --seed'];
         yield 'a seed and --write' => [['--seed' => '4', '--write' => true], '--write : le rapport suivi'];
         yield 'a seed and --check' => [['--seed' => '4', '--check' => true], '--check compare toutes les parties'];

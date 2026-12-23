@@ -37,6 +37,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * php bin/console cyberpunk:game:measure --check            # the guard: writes nothing, fails on any difference
  * php bin/console cyberpunk:game:measure --speed=3          # the engine's speed only, three passes (E8/5.3)
  * php bin/console cyberpunk:game:measure --speed=3 --engine=rust   # the Rust engine's, on the same games (E11/4.4)
+ * php bin/console cyberpunk:game:measure --speed=3 --engine=rust --no-fingerprint   # as a simulation asks them (E13/1.2)
  * php bin/console cyberpunk:game:measure --seed=7           # the whole game of that seed only
  * php bin/console cyberpunk:game:measure --engine=rust      # the whole games on the Rust engine (E11/4.3); --seed too
  * php bin/console cyberpunk:game:measure --check --engine=rust    # its guard: the 81 games on Rust, against the report
@@ -49,7 +50,10 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * version, its JIT and the machine. A duration depends on the machine: it never enters the tracked report. With
  * `--engine=rust`, the same N passes over the same games are asked to the service, and each gives three durations: the
  * engine alone, the only one to compare with PHP's whole game, the service alone, and the game as PHP sees it
- * ([what is counted](../Native/Measure/NativeGameSpeed.php#ce-qui-est-compte)).
+ * ([what is counted](../Native/Measure/NativeGameSpeed.php#ce-qui-est-compte)). `--no-fingerprint` asks those games
+ * without their fingerprint, as a simulation does ([how they are checked then](
+ * ../Native/Measure/NativeGameSpeed.php#sans-empreinte)); nothing else takes it, the measure and its guard being the
+ * fingerprint itself.
  *
  * <a id="le-moteur"></a>
  * **`--engine=rust` plays the whole games on the native engine** (cyberpunk E11/4.3), through the Core contract
@@ -99,6 +103,7 @@ final class CyberpunkGameMeasureCommand extends Command
             ->addOption('write', null, InputOption::VALUE_NONE, 'Rewrite the tracked report ' . SetupReport::PATH)
             ->addOption('check', null, InputOption::VALUE_NONE, 'Write nothing; fail when the tracked report differs')
             ->addOption('speed', null, InputOption::VALUE_REQUIRED, 'Time the engine only, over N passes')
+            ->addOption('no-fingerprint', null, InputOption::VALUE_NONE, 'Time the games without their fingerprint')
             ->addOption('engine', null, InputOption::VALUE_REQUIRED, 'Who plays the whole games: php or rust', 'php')
             ->addOption('seed', null, InputOption::VALUE_REQUIRED, 'Only the whole game of this seed of the measure');
     }
@@ -112,13 +117,18 @@ final class CyberpunkGameMeasureCommand extends Command
 
             return Command::INVALID;
         }
+        $speed = $input->getOption('speed');
+        $timesRust = 'rust' === $input->getOption('engine') && null !== $speed;
+        if (true === $input->getOption('no-fingerprint') && !$timesRust) {
+            $io->error('--no-fingerprint : seulement avec --speed et --engine=rust.');
+
+            return Command::INVALID;
+        }
         if ('php' !== $input->getOption('engine') || null !== $input->getOption('seed')) {
             return $this->wholeGames($io, $input, $output, $format);
         }
-        if (null !== $input->getOption('speed')) {
-            $campaign = SetupCampaign::fromPluginDir($this->pluginDir());
-
-            return $this->speed($io, $campaign, (int) $input->getOption('speed'));
+        if (null !== $speed) {
+            return $this->speed($io, SetupCampaign::fromPluginDir($this->pluginDir()), (int) $speed);
         }
         $started = hrtime(true);
         $campaign = SetupCampaign::fromPluginDir($this->pluginDir());
@@ -182,7 +192,7 @@ final class CyberpunkGameMeasureCommand extends Command
             return Command::INVALID;
         }
         if (null !== $speed) {
-            return $this->rustSpeed($io, $pairs, (int) $speed);
+            return $this->rustSpeed($io, $pairs, (int) $speed, true !== $input->getOption('no-fingerprint'));
         }
         try {
             $runs = array_map($rust ? $this->native->measure(...) : $measured->reference(...), $pairs);
@@ -369,14 +379,15 @@ final class CyberpunkGameMeasureCommand extends Command
      *
      * @param list<MeasuredPair> $pairs
      */
-    private function rustSpeed(SymfonyStyle $io, array $pairs, int $passes): int
+    private function rustSpeed(SymfonyStyle $io, array $pairs, int $passes, bool $fingerprint): int
     {
         if ($passes < 1) {
             return self::noPass($io);
         }
         $report = (string) @file_get_contents($this->pluginDir() . '/' . SetupReport::PATH);
+        $pass = $fingerprint ? $this->nativeSpeed->pass(...) : $this->nativeSpeed->passUnrecorded(...);
         try {
-            $runs = array_map(fn (): NativeSpeedPass => $this->nativeSpeed->pass($pairs, $report), range(1, $passes));
+            $runs = array_map(static fn (): NativeSpeedPass => $pass($pairs, $report), range(1, $passes));
         } catch (NativeGameEngineUnavailable|NativeGameFailed $failed) {
             $io->error($failed->getMessage());
 
@@ -394,7 +405,8 @@ final class CyberpunkGameMeasureCommand extends Command
             $rows[] = [...$row, ...array_map(static fn (array $r): string => sprintf('%.1f', end($r)), $rates),
                 $run->facts];
         }
-        $io->writeln('Moteur : rust (service `engine`), la route `play`, une partie à la fois.');
+        $io->writeln('Moteur : rust (service `engine`), la route `play`, une partie à la fois'
+            . ($fingerprint ? '.' : ', sans son empreinte.'));
         $io->table(['Passage', 'Parties', 'Moteur seul (ms/partie)', 'Service seul (ms/partie)',
             'Vu de PHP (ms/partie)', 'Moteur seul (parties/s)', 'Service seul (parties/s)', 'Vu de PHP (parties/s)',
             'Faits'], array_map(array_values(...), $rows));

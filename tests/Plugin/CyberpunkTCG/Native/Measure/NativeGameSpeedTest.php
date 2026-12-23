@@ -39,6 +39,55 @@ final class NativeGameSpeedTest extends TestCase
         self::assertSame(400.0, $pass->gamesPerSecond($pass->engineNs));
     }
 
+    /** The timed games refuse the fingerprint, then each is asked again with it, outside the three durations. */
+    public function test_a_pass_without_the_fingerprint_is_checked_by_the_same_games_with_it(): void
+    {
+        $asked = [];
+        $service = static function (string $method, string $url, array $options) use (&$asked): MockResponse {
+            $body = json_decode((string) $options['body'], true, flags: \JSON_THROW_ON_ERROR);
+            $asked[] = [$body['seed'], $body['fingerprint'] ?? 'unsaid'];
+
+            return PublishedGames::answer($options, self::TIMING);
+        };
+
+        $pass = self::speed($service)->passUnrecorded(self::pairs(), PublishedGames::report());
+
+        self::assertSame([[0, false], [1, false], [0, 'unsaid'], [1, 'unsaid']], $asked);
+        self::assertSame([2, 5_000_000, 12_000_000, 4], [$pass->games, $pass->engineNs, $pass->serviceNs, $pass->facts]);
+    }
+
+    #[DataProvider('unrecordedFailures')]
+    public function test_a_pass_without_the_fingerprint_that_errs_gives_no_number(\Closure $service, string $said): void
+    {
+        $this->expectException(NativeGameFailed::class);
+        $this->expectExceptionMessage($said);
+
+        self::speed($service)->passUnrecorded(self::pairs(), PublishedGames::report());
+    }
+
+    /** @return iterable<string, array{\Closure, string}> */
+    public static function unrecordedFailures(): iterable
+    {
+        $unrecorded = static fn (string $result): \Closure
+            => static fn (string $method, string $url, array $options): MockResponse
+                => str_contains((string) $options['body'], '"fingerprint":false')
+                    ? new MockResponse(
+                        '{"contract":"1.0","content":"1.0","result":' . $result . '}',
+                        ['response_headers' => ['Server-Timing' => self::TIMING]],
+                    )
+                    : PublishedGames::answer($options, self::TIMING);
+
+        yield 'other facts' => [$unrecorded('{"facts":[{}],"fingerprint":null}'), 'graine 0 : sans empreinte'];
+        yield 'another end' => [$unrecorded('{"facts":[{},{}],"end":{},"fingerprint":null}'), 'ne rend pas les mêmes'];
+        yield 'a fingerprint all the same' => [$unrecorded('{"facts":[{},{}],"fingerprint":""}'),
+            'une empreinte est rendue'];
+        yield 'another game, with its fingerprint' => [
+            static fn (string $method, string $url, array $options): MockResponse
+                => PublishedGames::answer($options, self::TIMING, str_repeat('a', 64)),
+            'l\'empreinte du moteur natif est « aaaaaaaaaaaa »',
+        ];
+    }
+
     public function test_an_empty_pass_divides_by_nothing(): void
     {
         $pass = new NativeSpeedPass(0, 0, 0, 0, 0);

@@ -30,10 +30,13 @@ final readonly class NativeGamePlayer
     /**
      * The whole game of the pair, `baseline` in both seats, without its trace.
      *
+     * `$fingerprint` false refuses its fingerprint too (cyberpunk E13/1.2): the engine writes and hashes no state on
+     * the way, and the answer carries `null` in its place. True, the default, says nothing in the request.
+     *
      * @throws NativeGameEngineUnavailable the engine does not answer
      * @throws NativeGameFailed            it answered without playing the game
      */
-    public function play(MeasuredPair $pair): NativeGameAnswer
+    public function play(MeasuredPair $pair, bool $fingerprint = true): NativeGameAnswer
     {
         return $this->ask($pair, NativeGameRoute::Play, [
             'decks' => [
@@ -43,7 +46,7 @@ final readonly class NativeGamePlayer
             'seed' => $pair->seed,
             'behaviours' => [CpuBehaviour::Baseline->value, CpuBehaviour::Baseline->value],
             'trace' => false,
-        ]);
+        ] + ($fingerprint ? [] : ['fingerprint' => false]));
     }
 
     /**

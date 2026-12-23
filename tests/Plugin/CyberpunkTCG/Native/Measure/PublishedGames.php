@@ -9,7 +9,8 @@ use Symfony\Component\HttpClient\Response\MockResponse;
 
 /**
  * A `play` that plays nothing (cyberpunk E11/4.4): it answers the fingerprint `measure.md` publishes for the seed asked,
- * two facts, and the `Server-Timing` header given — what a speed reads of an answer, without the cost of a game.
+ * two facts, and the `Server-Timing` header given — what a speed reads of an answer, without the cost of a game. A
+ * request that refuses the fingerprint gets `null`, as the service writes it.
  */
 final class PublishedGames
 {
@@ -30,8 +31,10 @@ final class PublishedGames
 
         return new MockResponse(
             sprintf(
-                '{"contract":"1.0","content":"1.0","result":{"facts":[{},{}],"fingerprint":"%s"}}',
-                $fingerprint ?? $published . str_repeat('0', 52),
+                '{"contract":"1.0","content":"1.0","result":{"facts":[{},{}],"fingerprint":%s}}',
+                false === ($body['fingerprint'] ?? true)
+                    ? 'null'
+                    : '"' . ($fingerprint ?? $published . str_repeat('0', 52)) . '"',
             ),
             ['response_headers' => null === $timing ? [] : ['Server-Timing' => $timing]],
         );
