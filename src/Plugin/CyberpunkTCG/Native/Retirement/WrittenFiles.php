@@ -32,6 +32,9 @@ final class WrittenFiles
             'resources/engine-coverage/cyberpunk_tcg.json']],
         [self::PLUGIN . 'Command\\CyberpunkRustParityCommand', '5.2, 5.3', [
             'resources/engine-parity/cyberpunk_tcg.json']],
+        [self::PLUGIN . 'Native\\Scenario\\EngineTape', '5.2, 5.3', [
+            // and with it the cases it counts, a directory of its own: `native/cyberpunk/tests/scenarios/`
+            'resources/engine-scenarios/cyberpunk_tcg.json']],
         [self::EXPORT, '4.5', [
             'native/cyberpunk/tests/facts/exercised.jsonl',
             'native/cyberpunk/tests/facts/log-cyberpunk-setup.json',

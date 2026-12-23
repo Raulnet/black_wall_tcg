@@ -1,0 +1,10 @@
+{
+  "format": "1.0",
+  "name": "Effect/PersistentEffectsTest::test_a_for_each_reduced_cost_is_read_alike_by_the_offer#2",
+  "cards": null,
+  "declared": null,
+  "start": {"version":"1.15","payload":{"seed":7,"randomDraws":0,"turn":3,"firstPlayer":0,"activeSeat":0,"phase":"main","seats":[{"seat":0,"zones":{"hand":[{"id":"s0-h","card":"maxtac-heavy","owner":0,"faceUp":false,"state":null,"lag":false,"equippedTo":null}],"deck":[],"field":[],"legends":[],"eddies":[{"id":"s0-e1","card":"6th-street-recruits","owner":0,"faceUp":false,"state":"ready","lag":false,"equippedTo":null},{"id":"s0-e2","card":"6th-street-recruits","owner":0,"faceUp":false,"state":"ready","lag":false,"equippedTo":null},{"id":"s0-e3","card":"6th-street-recruits","owner":0,"faceUp":false,"state":"ready","lag":false,"equippedTo":null},{"id":"s0-e4","card":"6th-street-recruits","owner":0,"faceUp":false,"state":"ready","lag":false,"equippedTo":null},{"id":"s0-e5","card":"6th-street-recruits","owner":0,"faceUp":false,"state":"ready","lag":false,"equippedTo":null}],"trash":[],"fixer":[],"gig":[],"removed":[]},"soldThisTurn":null,"calledThisTurn":null},{"seat":1,"zones":{"hand":[],"deck":[],"field":[],"legends":[],"eddies":[],"trash":[],"fixer":[],"gig":[],"removed":[]},"soldThisTurn":null,"calledThisTurn":null}],"request":{"seat":0,"kind":"main_phase"},"attack":null,"emptyFixerTurns":0,"overtime":false,"result":null,"phaseStep":null,"effects":{"sequence":0,"pending":[],"resolving":null,"lasting":[],"delayed":[],"oncePerTurn":[],"resolver":null,"replaced":[],"suspended":null}}},
+  "gestures": [
+    {"route":"legal-actions","expected":{"result":{"offer":{"request":{"seat":0,"kind":"main_phase","label":"Main Phase · à vous","rule":"8.10"},"legalActions":[{"id":"pass_turn","kind":"pass_turn","label":"Passer le tour","rule":"8.9","designates":[]}]}}}}
+  ]
+}
