@@ -119,8 +119,8 @@ impl Trace {
     }
 }
 
-/// Joue l'origine jusqu'à son résultat, chaque siège répondant par son comportement. `pair` nomme la partie dans un
-/// défaut ; `max_turns` est [`MAX_TURNS`] hors des tests.
+/// Joue l'origine jusqu'à son résultat, chaque siège répondant par son comportement, et prend [l'empreinte](#empreinte).
+/// `pair` nomme la partie dans un défaut ; `max_turns` est [`MAX_TURNS`] hors des tests.
 pub fn play(
     origin: GameState,
     behaviours: [CpuBehaviour; 2],
@@ -129,10 +129,42 @@ pub fn play(
     max_turns: i64,
 ) -> Result<WholeGame, Interrupted> {
     let started = Instant::now();
+    let mut trace = Trace::of(&origin, keep_trace);
+    let (facts, end) = run(&origin, behaviours, Some(&mut trace), pair, max_turns)?;
+    let engine = started.elapsed().saturating_sub(trace.spent);
+    let (fingerprint, trace) = trace.fingerprint();
+
+    Ok(WholeGame {
+        origin,
+        facts,
+        end,
+        fingerprint,
+        trace,
+        engine,
+    })
+}
+
+/// La même partie sans empreinte ni trace : aucun état n'est écrit ni haché. Ses faits et sa fin, ceux de [`play`].
+pub fn play_unrecorded(
+    origin: &GameState,
+    behaviours: [CpuBehaviour; 2],
+    pair: &str,
+    max_turns: i64,
+) -> Result<(Vec<Fact>, GameState), Interrupted> {
+    run(origin, behaviours, None, pair, max_turns)
+}
+
+/// La boucle, une seule pour les deux : les faits et l'état d'arrivée, chaque entrée confiée à la trace s'il y en a une.
+fn run(
+    origin: &GameState,
+    behaviours: [CpuBehaviour; 2],
+    mut trace: Option<&mut Trace>,
+    pair: &str,
+    max_turns: i64,
+) -> Result<(Vec<Fact>, GameState), Interrupted> {
     let chance = Chance::for_game(origin.seed, None).map_err(|error| Interrupted::Defect(error.to_string()))?;
     let referee = Referee::new(chance);
     let profiles = [behaviours[0].profile()?, behaviours[1].profile()?];
-    let mut trace = Trace::of(&origin, keep_trace);
     let mut state = origin.clone();
     let mut facts = Vec::new();
     while state.result.is_none() {
@@ -142,32 +174,27 @@ pub fn play(
             )));
         }
         if let Some(step) = referee.advance(&state)? {
-            trace.push(&Entry::Step {
-                step: step.payload(),
-                state: &step.state,
-            });
+            if let Some(trace) = &mut trace {
+                trace.push(&Entry::Step {
+                    step: step.payload(),
+                    state: &step.state,
+                });
+            }
             state = step.state;
             continue;
         }
         let (fact, after) = answer(&referee, &profiles, &state, pair)?;
-        trace.push(&Entry::Answer {
-            fact: fact.payload(),
-            state: &after,
-        });
+        if let Some(trace) = &mut trace {
+            trace.push(&Entry::Answer {
+                fact: fact.payload(),
+                state: &after,
+            });
+        }
         facts.push(fact);
         state = after;
     }
-    let engine = started.elapsed().saturating_sub(trace.spent);
-    let (fingerprint, trace) = trace.fingerprint();
 
-    Ok(WholeGame {
-        origin,
-        facts,
-        end: state,
-        fingerprint,
-        trace,
-        engine,
-    })
+    Ok((facts, state))
 }
 
 /// `GameMeasure::answer()` : l'offre de la demande ouverte, le choix du siège demandé, la réponse jugée.

@@ -176,4 +176,8 @@ chaque jeu dit comment. `Content-Type: application/json`.
 ## Un second jeu
 
 Un crate qui implémente `GameEngine` (`slug()`, `content()`, `handle()`), une ligne d'enregistrement dans
-`native/service/src/main.rs`, et un document de contenu sous son plugin. La forme ne change pas.
+`native/service/src/lib.rs`, et un document de contenu sous son plugin. La forme ne change pas.
+
+Une quatrième méthode, `reference_games()`, est optionnelle et hors de ce contrat HTTP : aucune route ne l'appelle. Un
+moteur l'écrit pour être mesuré par le banc de vitesse du core, `make engine-bench GAME={slug}`
+([ADR 0892](../../docs/adr/0892-un-moteur-natif-fournit-ses-parties-de-reference-au-banc-du-core.md)).

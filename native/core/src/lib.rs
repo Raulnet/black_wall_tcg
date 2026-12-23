@@ -1,10 +1,11 @@
 //! Le core du moteur natif (cyberpunk E11/1.1, ADR 0818).
 //!
-//! Trois morceaux, l'équivalent de ce que `src/Core` porte pour les contrats optionnels PHP :
+//! Quatre morceaux, l'équivalent de ce que `src/Core` porte pour les contrats optionnels PHP :
 //!
 //! - [`GameEngine`] — le contrat qu'un moteur de jeu implémente (un *trait* Rust = une `interface` PHP) ;
 //! - [`Registry`] — les moteurs enregistrés, rendus par le slug de leur jeu ;
-//! - [`Service`] et [`route`] — le serveur HTTP, qui adresse une requête `/{slug}/…` au moteur de ce jeu.
+//! - [`Service`] et [`route`] — le serveur HTTP, qui adresse une requête `/{slug}/…` au moteur de ce jeu ;
+//! - [`bench`] — le banc de vitesse, qui joue les parties de référence d'un moteur sans HTTP (ADR 0892).
 //!
 //! Le core ne nomme aucun jeu. Il distingue quatre formes de réponse et ne les confond jamais : une erreur
 //! (`error` — requête illisible, jeu sans moteur, état refusé…), un refus de règle (422 `refusal`), une route pas
@@ -15,6 +16,7 @@
 //! l'enveloppe, les statuts, les codes d'erreur, la version [`CONTRACT`] ; le CONTENU de chaque route (ce qu'un moteur
 //! lit et rend) appartient au crate du jeu et reste opaque ici.
 
+pub mod bench;
 mod contract;
 mod engine;
 mod http;

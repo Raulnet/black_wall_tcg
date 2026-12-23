@@ -5,11 +5,12 @@
 #               il ne nomme aucun jeu, comme `src/Core` ;
 #   cyberpunk/  le moteur de Cyberpunk TCG : il implémente le trait du core et ne dépend que de lui, comme
 #               `src/Plugin/CyberpunkTCG` ;
-#   service/    l'exécutable : il enregistre chaque moteur dans le registre puis démarre le serveur du core. C'est la
-#               seule place qui nomme un jeu — l'équivalent de `config/services.yaml`. Il existe parce que Cargo refuse
-#               un cycle : le core ne peut pas dépendre du crate qui dépend de lui.
+#   service/    les exécutables : il enregistre chaque moteur dans le registre, puis démarre le serveur du core
+#               (`engine`) ou son banc de vitesse (`bench`). C'est la seule place qui nomme un jeu — l'équivalent de
+#               `config/services.yaml`. Il existe parce que Cargo refuse un cycle : le core ne peut pas dépendre du
+#               crate qui dépend de lui.
 #
-# Un second jeu = un crate de plus, une ligne dans `members` et une ligne d'enregistrement dans `service/src/main.rs`.
+# Un second jeu = un crate de plus, une ligne dans `members` et une ligne d'enregistrement dans `service/src/lib.rs`.
 [workspace]
 resolver = "3"
 members = ["core", "cyberpunk", "service"]

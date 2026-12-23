@@ -2,28 +2,31 @@
 //! référence. Un outil de mesure : ni le service ni `cargo test` ne le compilent (`required-features = ["profile"]`).
 //!
 //! ```text
-//! profile_games DOSSIER_DES_LISTES time   PASSAGES            le temps de chaque appel de l'arbitre
-//! profile_games DOSSIER_DES_LISTES alloc  PASSAGES            les allocations et les copies de l'état
-//! profile_games DOSSIER_DES_LISTES sample PASSAGES [FICHIER]  la part de chaque famille et de chaque poste
+//! profile_games DOSSIER_DES_PLUGINS time   PASSAGES            le temps de chaque appel de l'arbitre
+//! profile_games DOSSIER_DES_PLUGINS alloc  PASSAGES            les allocations et les copies de l'état
+//! profile_games DOSSIER_DES_PLUGINS sample PASSAGES [FICHIER]  la part de chaque famille et de chaque poste
 //! ```
 //!
-//! La boucle est celle de `whole_game::play()` sans la trace ; chaque partie est comparée à celle qu'il joue. La
-//! commande et les résultats : `docs/tasks/cyberpunk/E13-vitesse-du-moteur-rust/0.1-le-profil-d-une-partie-jouee-en-rust.md`.
+//! **Il dit OÙ va le temps, jamais combien prend une partie** : ce nombre-là est celui du banc du core
+//! (`make engine-bench GAME=cyberpunk_tcg`, fiche E13/1.1), qui ne connaît ni l'arbitre ni un poste. `sample` observe le
+//! banc lui-même ; `time` et `alloc` rejouent la boucle de `whole_game` pour en compter chaque appel. Les parties et
+//! leur attendu sont ceux du banc ([`reference::games`]). Les résultats de la première mesure :
+//! `docs/tasks/cyberpunk/E13-vitesse-du-moteur-rust/0.1-le-profil-d-une-partie-jouee-en-rust.md`.
 
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::collections::BTreeMap;
 use std::hint::black_box;
+use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed};
 use std::time::{Duration, Instant};
 
-use engine_cyberpunk::cards::CardBook;
+use engine_core::bench::Bench;
+use engine_cyberpunk::CyberpunkEngine;
 use engine_cyberpunk::chance::Chance;
-use engine_cyberpunk::deck;
-use engine_cyberpunk::policy::{CpuBehaviour, SeatProfile};
+use engine_cyberpunk::policy::SeatProfile;
 use engine_cyberpunk::referee::Referee;
-use engine_cyberpunk::setup;
+use engine_cyberpunk::reference::{self, BEHAVIOURS};
 use engine_cyberpunk::state::{GameState, SeatState};
-use engine_cyberpunk::whole_game::{self, MAX_TURNS};
 
 /// L'allocateur du système, qui compte quand on le lui demande : allocations, octets, copies de l'état.
 struct Counting;
@@ -95,7 +98,7 @@ struct Pass {
     steps: u64,
 }
 
-/// La boucle de `whole_game::play()`, chaque état jeté compté dans l'appel qui le remplace.
+/// La boucle de `whole_game`, chaque état jeté compté dans l'appel qui le remplace.
 fn play(origin: &GameState, profile: &SeatProfile, copies: bool, pass: &mut Pass) -> GameState {
     let referee = Referee::new(Chance::for_game(origin.seed, None).expect("une partie à graine"));
     let mut state = origin.clone();
@@ -131,30 +134,6 @@ fn play(origin: &GameState, profile: &SeatProfile, copies: bool, pass: &mut Pass
     }
 
     state
-}
-
-/// Les 81 paires de `MeasuredPairs` : les listes triées par nom de fichier, la graine `9·i + j`.
-fn origins(folder: &str) -> Vec<GameState> {
-    let book = CardBook::tracked().expect("les cartes suivies");
-    let mut files: Vec<_> = std::fs::read_dir(folder)
-        .expect("le dossier des listes")
-        .map(|entry| entry.expect("une liste").path())
-        .collect();
-    files.sort();
-    let texts = files
-        .iter()
-        .map(|file| std::fs::read_to_string(file).expect("une liste"));
-    let decks: Vec<_> = texts
-        .map(|text| deck::read(&text, &book).expect("une liste légale"))
-        .collect();
-    let pairs = decks
-        .iter()
-        .flat_map(|first| decks.iter().map(move |second| (first, second)));
-
-    pairs
-        .zip(0..)
-        .map(|((first, second), seed)| setup::origin(first, second, seed))
-        .collect()
 }
 
 /// La famille d'une pile, au sens de la fiche, et son poste ; la première ligne qui la reconnaît l'emporte.
@@ -248,53 +227,50 @@ fn shares(report: &pprof::Report, folded: Option<&String>) {
     }
 }
 
-fn main() {
-    let args: Vec<String> = std::env::args().collect();
-    let [_, folder, mode, passes, folded @ ..] = args.as_slice() else {
-        panic!("profile_games DOSSIER_DES_LISTES time|alloc|sample PASSAGES [FICHIER]");
-    };
-    let origins = origins(folder);
-    let games = origins.len() as f64;
-    let per_game = |time: Duration| time.as_secs_f64() * 1e3 / games;
-    let baseline = [CpuBehaviour::Baseline; 2];
-    let profile = baseline[0].profile().expect("le profil `baseline`");
-    // Le témoin : la partie du service, dont chaque passage doit retrouver l'état d'arrivée.
-    let played = origins
-        .iter()
-        .map(|origin| whole_game::play(origin.clone(), baseline, false, "", MAX_TURNS));
-    let witness: Vec<_> = played.map(|game| game.expect("une partie finie")).collect();
-    println!(
-        "témoin `whole_game::play` : {:.2} ms/partie",
-        per_game(witness.iter().map(|game| game.engine).sum())
-    );
-
-    COUNTING.store(mode == "alloc", Relaxed);
-    let sampler = (mode == "sample").then(|| pprof::ProfilerGuard::new(997).expect("l'échantillonneur"));
-    for _ in 0..passes.parse().expect("un nombre de passages") {
-        let (mut pass, started) = (Pass::default(), Instant::now());
-        let ends: Vec<_> = origins
-            .iter()
-            .map(|origin| play(origin, &profile, mode == "alloc", &mut pass))
-            .collect();
-        let total = started.elapsed();
-        assert!(
-            ends.iter().zip(&witness).all(|(end, game)| *end == game.end),
-            "une autre partie"
-        );
-        println!(
-            "passage : {:.2} ms/partie, {} pas, {} faits",
-            per_game(total),
-            pass.steps,
-            pass.calls[3].calls
-        );
+/// `time` et `alloc` : chaque appel de l'arbitre d'un passage, compté à part.
+fn calls(plugins: &Path, passes: usize, copies: bool) {
+    let games = reference::games(plugins).expect("les parties de référence");
+    let profile = BEHAVIOURS[0].profile().expect("le profil `baseline`");
+    COUNTING.store(copies, Relaxed);
+    for _ in 0..passes {
+        let mut pass = Pass::default();
+        for game in &games {
+            assert!(
+                play(&game.origin, &profile, copies, &mut pass) == game.end,
+                "une autre partie"
+            );
+        }
+        println!("passage : {} pas, {} faits", pass.steps, pass.calls[3].calls);
         for (name, cost) in CALLS.iter().zip(&pass.calls).chain([(&"une copie", &pass.copy)]) {
-            let [blocks, bytes, copies] = cost.counts.map(|count| count as f64 / games);
-            let (time, calls) = (per_game(cost.time), cost.calls);
+            let [blocks, bytes, copies] = cost.counts.map(|count| count as f64 / games.len() as f64);
+            let (time, calls) = (cost.time.as_secs_f64() * 1e3 / games.len() as f64, cost.calls);
             print!("  {name:9} {calls:6} appels, par partie : {time:5.2} ms");
             println!(", {blocks:6.0} allocations, {bytes:8.0} octets, {copies:6.1} copies de l'état");
         }
     }
-    if let Some(sampler) = sampler {
-        shares(&sampler.report().build().expect("le rapport"), folded.first());
+}
+
+/// `sample` : le banc du core sous l'échantillonneur, sa préparation tenue à l'écart.
+fn sample(plugins: &Path, passes: usize, folded: Option<&String>) {
+    let bench = Bench::prepare(&CyberpunkEngine, plugins).expect("le banc");
+    let sampler = pprof::ProfilerGuard::new(997).expect("l'échantillonneur");
+    let report = bench.run(passes).expect("les parties attendues");
+    let stacks = sampler.report().build().expect("le rapport");
+    println!("{report}\n");
+    shares(&stacks, folded);
+}
+
+fn main() {
+    const USAGE: &str = "profile_games DOSSIER_DES_PLUGINS time|alloc|sample PASSAGES [FICHIER]";
+    let args: Vec<String> = std::env::args().collect();
+    let [_, plugins, mode, passes, folded @ ..] = args.as_slice() else {
+        panic!("{USAGE}");
+    };
+    let (plugins, passes) = (Path::new(plugins), passes.parse().expect(USAGE));
+    match mode.as_str() {
+        "time" => calls(plugins, passes, false),
+        "alloc" => calls(plugins, passes, true),
+        "sample" => sample(plugins, passes, folded.first()),
+        _ => panic!("{USAGE}"),
     }
 }

@@ -1,4 +1,5 @@
-# L'exécutable `engine` : il enregistre les moteurs puis démarre le serveur du core. Seule place qui nomme un jeu.
+# Les moteurs enregistrés (`src/lib.rs`, seule place qui nomme un jeu) et les deux exécutables qui s'en servent : `engine`,
+# le serveur du core, et `bench`, son banc de vitesse (`src/bin/bench.rs`).
 [package]
 name = "engine-service"
 version.workspace = true

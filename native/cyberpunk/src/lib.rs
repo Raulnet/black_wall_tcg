@@ -17,6 +17,7 @@ pub mod pay;
 mod php_array;
 pub mod policy;
 pub mod referee;
+pub mod reference;
 pub mod request;
 pub mod routes;
 pub mod setup;
@@ -24,6 +25,9 @@ pub mod state;
 pub mod turn;
 pub mod whole_game;
 
+use std::path::Path;
+
+use engine_core::bench::ReferenceGames;
 use engine_core::{EngineRequest, GameEngine, Outcome};
 
 /// Le slug du jeu, celui de la table `game`.
@@ -43,6 +47,10 @@ impl GameEngine for CyberpunkEngine {
 
     fn handle(&self, request: &EngineRequest) -> Outcome {
         routes::handle(request)
+    }
+
+    fn reference_games(&self, plugins: &Path) -> Option<ReferenceGames> {
+        Some(reference::boxed(plugins))
     }
 }
 

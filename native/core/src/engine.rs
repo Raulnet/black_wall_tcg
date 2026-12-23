@@ -1,9 +1,11 @@
 //! Le contrat qu'un moteur de jeu implémente (fiche 1.1), et la forme de ce qu'il rend (fiche 1.5).
 
+use std::path::Path;
 use std::time::Duration;
 
 use serde_json::{Map, Value};
 
+use crate::bench::ReferenceGames;
 use crate::contract::GameRoute;
 
 /// Ce que le core remet à un moteur : la route de jeu et le corps de la requête SANS son enveloppe.
@@ -90,4 +92,14 @@ pub trait GameEngine: Send + Sync {
     /// Traite une requête. Le service ne garde aucun état entre deux appels : tout ce dont le moteur a besoin voyage
     /// dans `request`.
     fn handle(&self, request: &EngineRequest) -> Outcome;
+
+    /// Ses parties de référence, celles que le banc de vitesse joue ([`crate::bench`], ADR 0892) ; aucune route ne
+    /// l'appelle. `plugins` est le dossier `src/Plugin` du dépôt : le moteur y lit les siennes, là où son jeu les range.
+    ///
+    /// `None`, le défaut, dit « ce moteur n'a pas de partie de référence » ; `Some(Err(…))`, qu'il en a qui ne se
+    /// lisent pas. Les deux ne se confondent pas, et un moteur qui n'est pas mesuré n'a rien à écrire.
+    fn reference_games(&self, plugins: &Path) -> Option<ReferenceGames> {
+        let _ = plugins;
+        None
+    }
 }
