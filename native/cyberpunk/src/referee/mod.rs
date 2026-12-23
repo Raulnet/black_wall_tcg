@@ -34,7 +34,7 @@ pub use step_taken::{
     ChoiceRevealed, CreatedTrigger, EndedEffect, FightDefeated, FiredTrigger, ImposedStep, InstructionBody,
     InstructionDefeated, InstructionGig, InstructionMoved, InstructionReplaced, InstructionReplacedDie, LapsedTrigger,
     MarkRevealed, Powers, PreventedDie, ReplacementOpened, RestrictedEntry, Revealed, RevealedProgram, StepTaken,
-    StolenDie, write_rest,
+    StolenDie, write_rest, write_state,
 };
 pub(crate) use step_taken::{StepPayload, Versioned};
 

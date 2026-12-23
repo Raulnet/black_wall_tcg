@@ -516,7 +516,7 @@ mod tests {
         let profile = CpuBehaviour::Baseline.profile().unwrap();
         let referee = Referee::new(Chance::for_game(Some(0), None).unwrap());
         let (mut kept, mut left) = (0, 0);
-        let mut state = setup::origin(&deck, &deck, 0);
+        let mut state = setup::origin(&deck, &deck, Some(0));
         while state.result.is_none() {
             let all = hearing.listeners(&state, |_, _, _| true).unwrap();
             for (listener, ..) in &all {

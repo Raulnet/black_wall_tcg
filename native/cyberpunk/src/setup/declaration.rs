@@ -194,25 +194,7 @@ impl PileOrder {
 /// (`gigs`, lus par `DeclaredGigRolls` à l'état et non au rang) sont vérifiés ici et rendus par [`declared_gig_rolls`]
 /// (fiche 3.4) : sur un état du tour, la liste rendue est vide.
 pub fn declared_draws(declaration: &Map<String, Value>, state: &GameState) -> Result<DrawList, String> {
-    let unknown: Vec<&str> = declaration
-        .keys()
-        .map(String::as_str)
-        .filter(|key| !KEYS.contains(key))
-        .collect();
-    if !unknown.is_empty() {
-        return Err(refused(
-            &unknown.join(", "),
-            &format!("a declaration has the keys {} and nothing else.", KEYS.join(", ")),
-        ));
-    }
-    // L'ordre des lectures est celui du PHP : les trois ordres, puis les jets, les réponses, les Gigs.
-    let mut orders = Vec::with_capacity(DeclaredPile::ALL.len());
-    for pile in DeclaredPile::ALL {
-        orders.push(per_seat(declaration, pile.key())?);
-    }
-    let throws = rolls(declaration.get("rolls"))?;
-    per_seat(declaration, "answers")?;
-    gigs(declaration.get("gigs"))?;
+    let (orders, throws) = shape(declaration)?;
 
     // `DeclaredSetupDraws::at()` : un tirage du tour (l'état au tour 1 ou plus) est une Roll In, lue à l'état et non au
     // rang ([`declared_gig_rolls`], fiche 3.4) ; aucun rang n'y est déclaré ici. L'origine n'est relue que pendant la mise
@@ -234,6 +216,38 @@ pub fn declared_draws(declaration: &Map<String, Value>, state: &GameState) -> Re
     draws.extend(std::iter::repeat_n(Declared::Pile(mulligan), MULLIGANS));
 
     Ok(DrawList(draws))
+}
+
+/// `Declaration::fromArray()` seul : la FORME d'une déclaration, jugée avant qu'aucune origine n'existe (fiche E12/2.1).
+pub fn check_declaration(declaration: &Map<String, Value>) -> Result<(), String> {
+    shape(declaration).map(|_| ())
+}
+
+/// Les trois ordres, dans l'ordre de `DeclaredPile::ALL`, et les jets de 7.5.1 d'une déclaration dont la forme est juste.
+type Shape = (Vec<[Vec<String>; 2]>, Vec<[i64; 2]>);
+
+fn shape(declaration: &Map<String, Value>) -> Result<Shape, String> {
+    let unknown: Vec<&str> = declaration
+        .keys()
+        .map(String::as_str)
+        .filter(|key| !KEYS.contains(key))
+        .collect();
+    if !unknown.is_empty() {
+        return Err(refused(
+            &unknown.join(", "),
+            &format!("a declaration has the keys {} and nothing else.", KEYS.join(", ")),
+        ));
+    }
+    // L'ordre des lectures est celui du PHP : les trois ordres, puis les jets, les réponses, les Gigs.
+    let mut orders = Vec::with_capacity(DeclaredPile::ALL.len());
+    for pile in DeclaredPile::ALL {
+        orders.push(per_seat(declaration, pile.key())?);
+    }
+    let throws = rolls(declaration.get("rolls"))?;
+    per_seat(declaration, "answers")?;
+    gigs(declaration.get("gigs"))?;
+
+    Ok((orders, throws))
 }
 
 /// `new DeclaredTops($declaration, $origin)` : chaque ordre, pile par pile puis siège par siège, résolu contre l'origine.

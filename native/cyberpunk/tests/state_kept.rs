@@ -50,7 +50,7 @@ fn un_refus_rend_exactement_l_etat_recu() {
     let profile = CpuBehaviour::Baseline.profile().unwrap();
     let (mut refusals, mut rests) = (0, 0);
     for seed in 0..3 {
-        let mut state = setup::origin(&deck, &deck, seed);
+        let mut state = setup::origin(&deck, &deck, Some(seed));
         let referee = referee(&state);
         let mut given: Vec<String> = Vec::new();
         while state.result.is_none() {

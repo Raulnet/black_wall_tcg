@@ -1361,3 +1361,8 @@ pub fn write_rest(state: &GameState) -> String {
         to_php_json(&Versioned::of(state))
     )
 }
+
+/// Le `result` de la route `origin` (fiche E12/2.1) : un état seul, `{"state": …}`.
+pub fn write_state(state: &GameState) -> String {
+    format!("{{\"state\":{}}}", to_php_json(&Versioned::of(state)))
+}

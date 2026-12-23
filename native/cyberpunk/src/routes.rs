@@ -15,7 +15,7 @@ use serde_json::{Map, Value};
 use crate::chance::{Chance, DrawList};
 use crate::deck::{self, GameDeck};
 use crate::policy::CpuBehaviour;
-use crate::referee::{Referee, Unserved, write_rest};
+use crate::referee::{Referee, Unserved, write_rest, write_state};
 use crate::setup;
 use crate::state::{self, GameState};
 use crate::turn;
@@ -50,6 +50,15 @@ pub struct DeckList {
     pub list: String,
 }
 
+/// `origin` : les deux listes (siège 0 puis siège 1), et l'une de la graine ou de la déclaration, jamais les deux.
+#[derive(Debug, Clone, PartialEq)]
+pub struct OriginRequest {
+    pub decks: [DeckList; 2],
+    pub seed: Option<i64>,
+    /// Sa forme est jugée ; ses ordres le sont contre l'origine, une fois les listes lues ([`serve_origin`]).
+    pub declared: Option<Map<String, Value>>,
+}
+
 /// `play` : les deux listes (siège 0 puis siège 1), la graine, le comportement de chaque siège, l'empreinte et la
 /// trace demandées.
 #[derive(Debug, Clone, PartialEq)]
@@ -73,14 +82,10 @@ pub fn handle(request: &EngineRequest) -> Outcome {
         GameRoute::Answer => answer(body).and_then(|read| serve_answer(&read)),
         GameRoute::LegalActions => legal_actions(body).and_then(|state| serve_offer(&state)),
         GameRoute::Play => play(body).and_then(|read| serve_play(&read)).map(Some),
-        // Écrites au contrat par E12/1.1, servies par les fiches E12/2.1, 2.2, 2.4 à 2.8 et 3.4 : d'ici là, leur corps
+        GameRoute::Origin => origin(body).and_then(|read| serve_origin(&read)).map(Some),
+        // Écrites au contrat par E12/1.1, servies par les fiches E12/2.2, 2.4 à 2.8 et 3.4 : d'ici là, leur corps
         // n'est pas lu.
-        GameRoute::Origin
-        | GameRoute::Decide
-        | GameRoute::View
-        | GameRoute::Step
-        | GameRoute::Journal
-        | GameRoute::Concede => Ok(None),
+        GameRoute::Decide | GameRoute::View | GameRoute::Step | GameRoute::Journal | GameRoute::Concede => Ok(None),
     };
 
     match served {
@@ -153,6 +158,39 @@ fn serve_answer(read: &AnswerRequest) -> Read<Option<Outcome>> {
     })))
 }
 
+/// `GameOrigin::of()` des deux listes, sans prendre un pas → `200 {"state": …}` ; une liste refusée → `422 refusal`,
+/// comme pour `play`. L'ordre des refus d'une partie déclarée est celui de `CyberpunkDeclaredGames::start()` : la forme
+/// de la déclaration ([`origin`]), les listes, puis ses ordres contre l'origine (`DeclaredGame::of()`), en
+/// `400 bad_request` avec le message de `DeclarationRefused`.
+fn serve_origin(read: &OriginRequest) -> Read<Outcome> {
+    let [first, second] = read_decks(&read.decks)?;
+    let origin = setup::origin(&first, &second, read.seed);
+    if let Some(declared) = &read.declared {
+        setup::declared_draws(declared, &origin).map_err(bad_request)?;
+    }
+
+    Ok(Outcome::Answered(RawJson::new(write_state(&origin))))
+}
+
+/// Les deux listes lues et tenues à 7.3 par `GameDeckReader`, le siège 0 d'abord : la première refusée est le refus.
+fn read_decks(decks: &[DeckList; 2]) -> Read<[GameDeck<'static>; 2]> {
+    let book = turn::cards().ok_or_else(|| Outcome::NotMigrated {
+        message: "l'export des cartes ne se lit pas".to_owned(),
+    })?;
+    let read = |list: &DeckList| {
+        deck::read(&list.list, book).map_err(|refused| {
+            Outcome::Refused(Refusal {
+                code: "deck_refused".to_owned(),
+                rule: refused.rule().map(str::to_owned),
+                message: refused.to_string(),
+            })
+        })
+    };
+    let [first, second] = decks;
+
+    Ok([read(first)?, read(second)?])
+}
+
 /// `GameMeasure::play()` sur `GameOrigin::of()` des deux listes : la partie jouée jusqu'à son résultat → `200` ; une
 /// liste que `GameDeckReader` refuse → `422 refusal`, code `deck_refused` ; une règle non portée rencontrée en route →
 /// `501`, qui la nomme. La durée du moteur ([`whole_game::WholeGame::engine`]) part à côté du `result`.
@@ -162,19 +200,9 @@ fn serve_answer(read: &AnswerRequest) -> Read<Option<Outcome>> {
 /// Sur un défaut du moteur ([`Interrupted::Defect`]), que le PHP lève : le core le rend en `500 engine_failure`, son
 /// message dans le journal du service. L'état vient du moteur, jamais de l'appelant : ce n'est pas un `400`.
 fn serve_play(read: &PlayRequest) -> Read<Outcome> {
-    let not_ported = |message: String| Outcome::NotMigrated { message };
-    let book = turn::cards().ok_or_else(|| not_ported("l'export des cartes ne se lit pas".to_owned()))?;
-    let deck = |list: &DeckList| -> Read<GameDeck<'static>> {
-        deck::read(&list.list, book).map_err(|refused| {
-            Outcome::Refused(Refusal {
-                code: "deck_refused".to_owned(),
-                rule: refused.rule().map(str::to_owned),
-                message: refused.to_string(),
-            })
-        })
-    };
+    let [first, second] = read_decks(&read.decks)?;
+    let origin = setup::origin(&first, &second, Some(read.seed));
     let [first, second] = &read.decks;
-    let origin = setup::origin(&deck(first)?, &deck(second)?, read.seed);
     let pair = format!("{} contre {}, graine {}", first.name, second.name, read.seed);
     let played = if read.fingerprint {
         whole_game::play(origin, read.behaviours, read.trace, &pair, MAX_TURNS).map(|game| (game.write(), game.engine))
@@ -190,7 +218,7 @@ fn serve_play(read: &PlayRequest) -> Read<Outcome> {
             result: RawJson::new(result),
             engine,
         }),
-        Err(Interrupted::NotPorted(what)) => Err(not_ported(what)),
+        Err(Interrupted::NotPorted(message)) => Err(Outcome::NotMigrated { message }),
         Err(Interrupted::Defect(message)) => panic!("{message}"),
     }
 }
@@ -224,10 +252,30 @@ pub fn legal_actions(body: &Map<String, Value>) -> Read<GameState> {
     game_state(body)
 }
 
+/// `origin` : la graine OU la déclaration (`ChanceSource::for()`, avec son message), puis la forme de la déclaration.
+pub fn origin(body: &Map<String, Value>) -> Read<OriginRequest> {
+    exact_keys(body, &["decks", "seed", "declared"])?;
+    let decks = deck_lists(body)?;
+    let seed = match &body["seed"] {
+        Value::Null => None,
+        seed => Some(
+            seed.as_i64()
+                .ok_or_else(|| bad_request("« seed » est un entier ou null".to_owned()))?,
+        ),
+    };
+    let declared = declaration(body)?;
+    Chance::for_game(seed, declared.as_ref().map(|_| DrawList::default()))
+        .map_err(|error| bad_request(error.to_string()))?;
+    if let Some(declared) = &declared {
+        setup::check_declaration(declared).map_err(bad_request)?;
+    }
+
+    Ok(OriginRequest { decks, seed, declared })
+}
+
 pub fn play(body: &Map<String, Value>) -> Read<PlayRequest> {
     keys(body, &["decks", "seed", "behaviours", "trace"], &["fingerprint"])?;
-    let [first, second] = pair(&body["decks"], "decks")?;
-    let decks = [deck_list(first)?, deck_list(second)?];
+    let decks = deck_lists(body)?;
     let seed = integer(body, "seed")?;
     let [first, second] = pair(&body["behaviours"], "behaviours")?;
     let behaviours = [behaviour(first)?, behaviour(second)?];
@@ -309,14 +357,19 @@ fn game_state(body: &Map<String, Value>) -> Read<GameState> {
 /// La déclaration : `null` pour une partie à graine, un objet pour une partie sans graine — jamais les deux ni aucune,
 /// le contrôle de `ChanceSource::for()`, avec son message —, puis ses jets relus ([`chance`]).
 fn declared(body: &Map<String, Value>, state: &GameState) -> Read<Option<Map<String, Value>>> {
-    let declared = match &body["declared"] {
-        Value::Null => None,
-        Value::Object(declared) => Some(declared.clone()),
-        _ => return Err(bad_request("« declared » est null ou un objet".to_owned())),
-    };
+    let declared = declaration(body)?;
     chance(state, declared.as_ref())?;
 
     Ok(declared)
+}
+
+/// La clef `declared`, `null` ou un objet, sans juger ce qu'il porte.
+fn declaration(body: &Map<String, Value>) -> Read<Option<Map<String, Value>>> {
+    match &body["declared"] {
+        Value::Null => Ok(None),
+        Value::Object(declared) => Ok(Some(declared.clone())),
+        _ => Err(bad_request("« declared » est null ou un objet".to_owned())),
+    }
 }
 
 /// Le hasard de la partie (`ChanceSource::for()`) : la graine de l'état, ou la déclaration traduite en rangs
@@ -363,6 +416,13 @@ fn pair<'a>(value: &'a Value, key: &str) -> Read<[&'a Value; 2]> {
             "« {key} » est une liste de deux, siège 0 puis siège 1"
         ))),
     }
+}
+
+/// La clef `decks` : les deux listes, siège 0 puis siège 1.
+fn deck_lists(body: &Map<String, Value>) -> Read<[DeckList; 2]> {
+    let [first, second] = pair(&body["decks"], "decks")?;
+
+    Ok([deck_list(first)?, deck_list(second)?])
 }
 
 fn deck_list(value: &Value) -> Read<DeckList> {

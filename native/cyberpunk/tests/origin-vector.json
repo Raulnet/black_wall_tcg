@@ -1,0 +1,2878 @@
+{
+    "lists": {
+        "gig_control": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+        "hanako_control": "# Hanako Control\n\n// Legends (3)\n1 Alt Cunningham: Soulkiller Architect\n1 Hanako Arasaka: Daughter of the Emperor\n1 Jackie Welles: Pour One Out For Me\n\n// Units (11)\n3 Jacked-In Voodoo Boy\n3 Pepe Najarro: Working Doubles\n2 Lizzy Wizzy: Delicate Weapon\n3 Maman Brigitte: Spirit of Death\n\n// Programs (29)\n2 Floor It\n3 Peace Offering\n3 Trust No One\n2 Take Control\n3 Three Mouths, One Desire\n3 Chrome Reverie\n3 Nocturne OP55 N1\n3 Pyramid Song\n2 Memory Relapse\n3 Les Élémens\n2 Towerfall\n\n// Sideboard (7)\n2 Valentino Street Racer\n2 Placide: Voodoo Sentinel\n3 Riot Shield\n",
+        "ideal_blue_mono": "# IDEAL BLUE MONO\n\n// Legends (3)\n1 Alt Cunningham: Soulkiller Architect\n1 Jackie Welles: Pour One Out For Me\n1 V: Corporate Exile\n\n// Units (19)\n2 Mox Inciters\n2 Psycho Squad\n2 Rita Wheeler: No Stupid Questions\n2 Lizzy Wizzy: Delicate Weapon\n2 Maman Brigitte: Spirit of Death\n1 MT0D12 Flathead\n2 Rogue Amendiares: Queen of the Afterlife\n2 Judy Álvarez: Nothing to Doubt\n2 Modded Kusanagi\n2 Placide: Voodoo Sentinel\n\n// Gears (5)\n1 Tetratronic Rippler\n2 Dying Night: V's Pistol\n2 NetWatch Netdriver\n\n// Programs (20)\n2 Floor It\n2 Trust No One\n2 Reboot Optics\n2 Three Mouths, One Desire\n2 Chrome Reverie\n2 Nocturne OP55 N1\n2 Pyramid Song\n2 Unlikely Bond\n2 Les Élémens\n2 Towerfall\n\n// Sideboard (7)\n1 Mox Inciters\n1 Rita Wheeler: No Stupid Questions\n2 Westbrook Netrunner\n1 Lizzy Wizzy: Delicate Weapon\n2 MT0D12 Flathead\n",
+        "ola_rrg": "# OLA RRG\n\n// Legends (3)\n1 Saburo Arasaka: Stubborn Patriarch\n1 V: Streetkid\n1 Adam Smasher: Ender of Legends\n\n// Units (14)\n1 Maelstrom Zealots\n2 Meredith Stout: Stone Cold Corpo\n3 Pepe Najarro: Working Doubles\n2 MaxTac AV\n2 Johnny Silverhand: Never Stop Fighting\n1 Minotaur\n3 Yorinobu Arasaka: Steel Dragon\n\n// Gears (10)\n3 Mantis Blades\n2 Arasaka Emergency Radioport\n2 Riot Shield\n3 Satori: Sword of Saburo\n\n// Programs (16)\n3 Industrial Assembly\n3 Peace Offering\n3 Synapse Burnout\n2 Bonnie and Clyde\n3 Memory Relapse\n2 Carnage at the Colosseum\n\n// Sideboard (7)\n2 Minotaur\n1 Riot Shield\n2 Detonate\n1 Bonnie and Clyde\n1 Over the Edge\n",
+        "ola_rrg_jackie": "# OLA RRG Jackie\n\n// Legends (3)\n1 Jackie Welles: Mama's Favorite\n1 V: Streetkid\n1 Adam Smasher: Ender of Legends\n\n// Units (14)\n1 Maelstrom Zealots\n2 Meredith Stout: Stone Cold Corpo\n3 Pepe Najarro: Working Doubles\n2 MaxTac AV\n2 Johnny Silverhand: Never Stop Fighting\n1 Minotaur\n3 Yorinobu Arasaka: Steel Dragon\n\n// Gears (10)\n3 Mantis Blades\n2 Deadman Transmitter\n2 Riot Shield\n3 Satori: Sword of Saburo\n\n// Programs (16)\n3 Industrial Assembly\n3 Peace Offering\n3 Synapse Burnout\n2 Bonnie and Clyde\n3 Memory Relapse\n2 Carnage at the Colosseum\n\n// Sideboard (7)\n2 Minotaur\n1 Riot Shield\n2 Detonate\n1 Bonnie and Clyde\n1 Over the Edge\n",
+        "ola_rry": "# ola RRY\n\n// Legends (3)\n1 Dum Dum: Maelstrom Triggerman\n1 V: Streetkid\n1 Adam Smasher: Ender of Legends\n\n// Units (16)\n2 6th Street Recruits\n2 Meredith Stout: Stone Cold Corpo\n3 Rockn' Rockerboy\n3 Animals Wrecker\n3 Johnny Silverhand: Never Stop Fighting\n3 Yorinobu Arasaka: Steel Dragon\n\n// Gears (9)\n3 Mantis Blades\n3 Satori: Sword of Saburo\n3 Zetatech Faceplate\n\n// Programs (15)\n3 All is Lost\n3 Industrial Assembly\n3 Bonnie and Clyde\n3 Over the Edge\n3 Carnage at the Colosseum\n\n// Sideboard (7)\n2 MaxTac Suppression Team\n1 Royce: Don't Call Me Simon\n2 Heywood Ripperdoc\n2 Detonate\n",
+        "rare_totem_s_yyr": "# RareTotem's YYR Deck Updated 12.03.26\n\n// Legends (3)\n1 River Ward: Detective on the Hunt\n1 Viktor Vektor: Sit Down and Relax\n1 Adam Smasher: Ender of Legends\n\n// Units (15)\n2 Secondhand Bombus\n1 Sketchy Ripper\n2 Dexter DeShawn: One Last Chance\n2 6th Street Recruits\n2 Meredith Stout: Stone Cold Corpo\n1 Offduty Malfini\n1 Royce: Don't Call Me Simon\n1 Heywood Ripperdoc\n3 Johnny Silverhand: Never Stop Fighting\n\n// Gears (17)\n3 Mandibular Upgrade\n3 Mantis Blades\n3 Adrenaline Converter\n1 Arasaka Emergency Radioport\n3 Satori: Sword of Saburo\n3 Zetatech Faceplate\n1 Gorilla Arms\n\n// Programs (8)\n2 Cyberpsychosis\n3 Live with the Aftermath\n3 Bootleg Black Sapphire Show\n\n// Sideboard (7)\n2 MaxTac Suppression Team\n2 Royce: Don't Call Me Simon\n1 Heywood Ripperdoc\n2 Detonate\n",
+        "relic_smasher": "# Relic Smasher\n\n// Legends (3)\n1 Muamar Reyes: El Capitán\n1 River Ward: Detective on the Hunt\n1 Rogue Amendiares: Preem Solo\n\n// Units (18)\n3 Secondhand Bombus\n3 Augmented Negotiators\n2 Hanako Arasaka: In a Gilded Cage\n1 Caliber: Totentanz's Top Dog\n2 MaxTac Suppression Team\n3 Rockn' Rockerboy\n2 Jackie Welles: Ride or Die Choom\n2 Adam Smasher: Metal Over Meat\n\n// Gears (13)\n3 Mandibular Upgrade\n3 Adrenaline Converter\n3 Zetatech Faceplate\n2 Gorilla Arms\n2 The Relic: Experimental Biochip\n\n// Programs (11)\n2 Safety Override\n3 The Heist\n3 Live with the Aftermath\n3 Bootleg Black Sapphire Show\n\n// Sideboard (7)\n1 Offduty Malfini\n2 Caliber: Totentanz's Top Dog\n2 Heywood Ripperdoc\n1 Adam Smasher: Metal Over Meat\n1 Safety Override\n",
+        "yyr": "# YYR\n\n// Legends (3)\n1 River Ward: Detective on the Hunt\n1 Viktor Vektor: Sit Down and Relax\n1 Adam Smasher: Ender of Legends\n\n// Units (16)\n3 Secondhand Bombus\n2 Sketchy Ripper\n2 Dexter DeShawn: One Last Chance\n2 6th Street Recruits\n2 Meredith Stout: Stone Cold Corpo\n2 Rockn' Rockerboy\n3 Johnny Silverhand: Never Stop Fighting\n\n// Gears (18)\n3 Mandibular Upgrade\n3 Mantis Blades\n3 Adrenaline Converter\n2 Arasaka Emergency Radioport\n3 Satori: Sword of Saburo\n3 Zetatech Faceplate\n1 Gorilla Arms\n\n// Programs (6)\n3 Live with the Aftermath\n3 Bootleg Black Sapphire Show\n\n// Sideboard (7)\n3 Royce: Don't Call Me Simon\n2 Heywood Ripperdoc\n2 Detonate\n",
+        "two_legends": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+        "no_title": "\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n"
+    },
+    "pairs": [
+        {
+            "decks": [
+                "gig_control",
+                "gig_control"
+            ],
+            "origins": [
+                {
+                    "seed": 0,
+                    "sha256": "2b34cd46762163f258d336df819c1c12afa9f1b15b2298f61355c841797eed73"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "59334fd3b70807425d4a08ed75833d1f4a38206ae1491937d3a5d540ec1a0279"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "68090624dc84fbe5c6d12183675756f058835374f512d10a766ae2aa2d5a7967"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "0300a7bd01f5a3f924ebaf900016be1fa545a108a0301e3cc2ad7042b670d8d4"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "gig_control",
+                "hanako_control"
+            ],
+            "origins": [
+                {
+                    "seed": 1,
+                    "sha256": "25a2683dff663b66f0445f0635cee1439b5c074e70014bda095793c43b8ed156"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "c0b836cc66b2423d164405703ba2e1bda738cfa5d785400ffc59764b67edd634"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "0032ffc42966eedc3153ba964ca138f01ef0f5ac857afb94cdc42c93a80ef00a"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "ec5f2394a8335d24426edd41ec7eb195d26d40832118b3cc6be8047e0cc83b97"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "gig_control",
+                "ideal_blue_mono"
+            ],
+            "origins": [
+                {
+                    "seed": 2,
+                    "sha256": "801b4294684219b69b31dfe1e3e3f32d4c624d9d1349434fa4bfc73f2ad95e8b"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "fae647b9e67b083cfb4674ad549bdd712fedaa21d794d75e1a8b7f8e44d0a457"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "befa23be3ad313b71af713f9edeee5c485fa3df65cf149f610ee229e3d61b8bd"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "7e3c01cf80dfae72c6f91661adfecc8174b38349e9c8ff3e317a9b998e67af79"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "gig_control",
+                "ola_rrg"
+            ],
+            "origins": [
+                {
+                    "seed": 3,
+                    "sha256": "eb3f127bfde0953e11885391b04b846fe32d7fc96111f9bb598861e10869836b"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "88876484149826b6d704b07b837ffa16a956e8a71afbc24aa52a8c0490c80595"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "c5ec9bb0f353689ed3cf7036a9e0cf8f11b60ef99aa77f17209658622b333b74"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "697c0d9561283439bb2d02b587c8897784ca3df256410529873d6a19ab129d2b"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "gig_control",
+                "ola_rrg_jackie"
+            ],
+            "origins": [
+                {
+                    "seed": 4,
+                    "sha256": "e802fe2580e2bf4b4b121f2c3d5867cbbe13430d1b798aaa21b8e9d5b80543cf"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "a5c0ca32dadc8dfe219a21334b89e401ea6b0b62df6525b2529ba7837eb024e7"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "f704c49e986197773944ff520a034e894c664255ac1d298adb0e4ec66b75d6e8"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "e6cb70ad6dd4376b608ab96f3253eaa6dbf5787bcb5ddb5c7c6fa915103a7464"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "gig_control",
+                "ola_rry"
+            ],
+            "origins": [
+                {
+                    "seed": 5,
+                    "sha256": "31d6707e761ced3ee5c3737c5e0b0d20698f1402d7f03a3fd3ebbef6ee70cd7e"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "ba380b0232d2d809d0f956cfec6c6011c31dac71cdad75f1ca573806cd9fec94"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "74289ffea04538fac4fe8ad14d969c5d5b78efdfe5a7eb3e4d8929384871ce3b"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "21680aeacbeb395ceeece420e9b4cd24f20a9f84e37405991ae27d5c2ae5fa34"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "gig_control",
+                "rare_totem_s_yyr"
+            ],
+            "origins": [
+                {
+                    "seed": 6,
+                    "sha256": "3b2599e0bf05fa2b010ce8e1bac8ced2ff380b6ef8f3646cfadbdef04b8c8099"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "4ad20cd5848568f5398a333e6d2091677c69dbfc5f1c5f3c9d06cddb417caae4"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "83f46bba37cd00047188bc7506f25fbf04b532d5054e0ee6e33df32d0f2afd52"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "ff6de394430bd0795389fd6a41ba66d6fac7b04592fa28c8909d2a055f550583"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "gig_control",
+                "relic_smasher"
+            ],
+            "origins": [
+                {
+                    "seed": 7,
+                    "sha256": "c9d23d324bf19eebb13023f2c05e2883c113a1bd1a9e3dab441875d9958258cf"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "7f87010006137f6f4dd2072941b770ebee1fdbecd1ecaff1c4b8cfea9e6395b5"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "816ed958aeb88e750ec22027c37c8705493a78f94bade9018928776f0783e7a7"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "ae6bc82be2e25806236a20928f7b8d634f54b7e62ebb2e58ee7abb802a96f806"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "gig_control",
+                "yyr"
+            ],
+            "origins": [
+                {
+                    "seed": 8,
+                    "sha256": "e0922748dce27dd38474b99be6e49a388d12c3d682ea0e50dbb607a5d5b67a88"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "97aac53eab28a6bf928c4e5e8f8c8b1aaa6f8085356dcd741f2a7c2457363494"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "ab1fedcdb114608b97ad95d8970289d28fdb45b5ae43fac34ade0146d06dd8d0"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "639988f5f5bfa41347a45961afc80ba31b45fdf84bd30f859d0805c3b78493c8"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "hanako_control",
+                "gig_control"
+            ],
+            "origins": [
+                {
+                    "seed": 9,
+                    "sha256": "cdad529ae04758bf6c77b5810e8a96cb984ef6dde1d79d082f54bec363f540d1"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "3a91dbe71227c5756537e83aaecaac09e75852d3a50b6385bce6d08b15bf4ad2"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "9a2a93341aefd4e465b344bcbca395c8f06904078efa4e13deb2a11ab90a2d9d"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "cf8d8052120332014ff3d5e7bfd91329e54a320c644fd1b9f7e973529ff4d2f3"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "hanako_control",
+                "hanako_control"
+            ],
+            "origins": [
+                {
+                    "seed": 10,
+                    "sha256": "bc9df7b7f399c2739b6abb6421a6650ec2c2127dfe43ef58ffb84dcc65a3c315"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "e6fc891124c700881fc6f71ce084641b571fe5eac868945524fd88204613dc99"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "f54d5d1eccf48445931f55dff08484061d2ebe556485aae3be934d2e58d6654a"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "b5d8849ac30e48cfddb99b59f2323ecd474240997f75c82fdcbcda1ce46668b2"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "hanako_control",
+                "ideal_blue_mono"
+            ],
+            "origins": [
+                {
+                    "seed": 11,
+                    "sha256": "aca3880c5d228e62e47142f0d5ecefc024d2cd49f3190b6fc8e56116973363bd"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "ef22d0faf78c2ee56acb507a76028255f555bc3ebfdfe6f86cc31efeae4cf37f"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "367b0bd7732967baba629de729d158256c0ee79e1e7f2a8d5e263c623bfc70bb"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "714006d320beb27abdf5ae86b5e19a8d3d7bd9d15733287f9791ae331649ae14"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "hanako_control",
+                "ola_rrg"
+            ],
+            "origins": [
+                {
+                    "seed": 12,
+                    "sha256": "18e84d88865b004d314b1a6cd43b9c2f27266542b1b0feb36b4a800162a791ff"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "0157d39b9836f73cebb83f2e93517f240eb585dce5e39b0219faddbcdc21e602"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "ada8d64443720d04ffbaa687b53f862f49ec7687be4d65336e8c0025fbd92eac"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "229e9e8e669b41845938d2e13917702920dd9e3121074b00411cdbef0cf0de57"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "hanako_control",
+                "ola_rrg_jackie"
+            ],
+            "origins": [
+                {
+                    "seed": 13,
+                    "sha256": "45ce71afe3562afe217a65abd3a57878d42dbd5ed2a2eae5542f5b0fb09cbe75"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "e3c0807cc5e30a8581aac55dd9b909849ac479c22a1bda21936c8f3738820975"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "081654dbe3aec16cc0cf442ac1c22be851440e466ce667843cbf3d0eb7266a4c"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "f40c68c7c1d4b030217322b4761cceba90bd9e53c40394251e3884832557aa91"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "hanako_control",
+                "ola_rry"
+            ],
+            "origins": [
+                {
+                    "seed": 14,
+                    "sha256": "67f372d04c2abbc7692ac7c45a25bea500a7a75a5f15fb63dbda94e385cb9ce1"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "4fd33fdbdd6711046f4eda0ae79c02fc4aa385f6783136cc64d44ef9752eb4fa"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "3dd017b5ddfe39def8f8af768c756f48913e771aeeda5ceaa89a4ac0737f3951"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "2dc648047f46c5af1b3290f2f575f808dce0cc095544be212ac5e733a12db1b8"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "hanako_control",
+                "rare_totem_s_yyr"
+            ],
+            "origins": [
+                {
+                    "seed": 15,
+                    "sha256": "48a6d147ab8874a114e03826e9dad6128b4cb867206645898e2829dd765e27fa"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "91edf543758742ade11392d61a5677945837e4646eedad31810d5147323707b0"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "3c220155212853b00c3e63eb7f9858671beda51255784bdc21dfe33d61812503"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "83ae0ede3e062166bb0d98b4729f7f9d66874f042e255739624a878bb5e6a9bf"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "hanako_control",
+                "relic_smasher"
+            ],
+            "origins": [
+                {
+                    "seed": 16,
+                    "sha256": "9c7eebf8dde72ce21613a67696e526b73b605d7d95ac2776288f1e4e2bff9da4"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "4fac85f484f4452a88145fbdf981bfb5393bd0eefd849722be2a638079ec9356"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "97344ff53b17052870aac167f9eeeab76cc50bb69d74bcd74818d6732e4cf2dc"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "21c73a994da29b28db86cfdb10e0c6b17cbb8d79efa2530d221b293d9fe13381"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "hanako_control",
+                "yyr"
+            ],
+            "origins": [
+                {
+                    "seed": 17,
+                    "sha256": "b3fe8cb518816f521f4848acb5756605a371f7bf0a597cf0c75d93fd17e2919a"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "98acf1a5b6b077fb9b4d1c8c3b2b4be5d7fff8a449eac82137c7997b7a0680ac"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "a6cf4f90f521e525d4aedd184a14fbd7c6d2966fa683411ff8838b100ced1c18"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "e160d57809be967d3cd0ffbc7e5d5d7102dc5b70f67b4e4f22d705092c343c64"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "ideal_blue_mono",
+                "gig_control"
+            ],
+            "origins": [
+                {
+                    "seed": 18,
+                    "sha256": "df479f871b034553a0e50014a0b98694cb5ce900fe7fdd9f96401694046ba55c"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "49ec9fefdc9a84e6c432316b10d3ebce0cac4de59116a9c8efa74c9c304ecdb6"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "2bb72d2452e36b8e9142efe85e6a0e6adb42b994182f065c025d2f93f66b35ae"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "8a8d85e1e4fa611470e11bc3d6832c67bb03d9532ae18c2a2a6474f1e0ecd886"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "ideal_blue_mono",
+                "hanako_control"
+            ],
+            "origins": [
+                {
+                    "seed": 19,
+                    "sha256": "b40738462c247349ee2ad3636683e8b6e60a83b3d95fc6bbb52afa88aa732efd"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "71bbec995d1b90922b809062c20f2d0a37258dd3a0f2f8c8a947933ddaf45914"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "9b4ff045a3032cccb4bdf48b615f1b4ed308440374c4fdcafab0640c51561d7f"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "1826daf8416b0ce8317e908ee3181ba1e482718183549b3010fe05db3c82fdb1"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "ideal_blue_mono",
+                "ideal_blue_mono"
+            ],
+            "origins": [
+                {
+                    "seed": 20,
+                    "sha256": "b80c3e24331d4882159a7bf7ab32feaa21fa21c07db0928554cd91d09d4f1dad"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "f76eb6108fd22623d0f9a97cf9af4e0b8c153ca2c8224f743e1c992292fe967b"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "ac6a54d9db9172a4a153501b7f4cb1b93757301bbbe7b90497f366d78435f09c"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "1ea23b2ce83c1f2bd03b669113a4c3c8100ce8f7a663375154a40d032144f083"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "ideal_blue_mono",
+                "ola_rrg"
+            ],
+            "origins": [
+                {
+                    "seed": 21,
+                    "sha256": "b3f2a8905efaa7fc2140f5edc810401502a14169399ff0c0c2169a0de5bf2160"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "9f304d39100c70c303cbdbd6a28aa827c6867a55b20eceeafd86e91e1386329c"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "0e1a8a100109b769fccdbb32bd1fb42041d0faf43dae404154e3a283a1c3a1a8"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "de943e22346e79583cc1a4ceb5c47d2f35c4bbd9ed2d0bd50c02dcd3a112f63d"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "ideal_blue_mono",
+                "ola_rrg_jackie"
+            ],
+            "origins": [
+                {
+                    "seed": 22,
+                    "sha256": "fdd2af8d70b69d333f85824b127cbcf0ca952b447c98b91e3f50891975fe211b"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "9d2b06dc5af320c15878edf9bb352997b6fd8c5ff0c1b8e784268f685bed11cf"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "51732c95041b24dadd0576c6246c17ab0abaee067c8db26374e46ed03c7040ba"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "b7db811a4ec50034089325176a846b9077cd4674b4b93385320f8c6e0166ba5d"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "ideal_blue_mono",
+                "ola_rry"
+            ],
+            "origins": [
+                {
+                    "seed": 23,
+                    "sha256": "a0802e7516755ea2aaee760d2f083cabd93e5a2ab9319e8e0b04817238bcec6b"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "2dcc82567edde3d3eb458e1501c11ff65d594b71360c6001507d2a5cf7f3aaa2"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "41362adeede344b246338a2e292eba2c4940a65ff613049c258ac7eb9394252b"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "bfc8fd9ccf625f6b8d01921a3102affdacb07484fea469343532001c4921abdf"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "ideal_blue_mono",
+                "rare_totem_s_yyr"
+            ],
+            "origins": [
+                {
+                    "seed": 24,
+                    "sha256": "c1c23113657593130fb1d45a971ad163c00a7f76db00dca7c5649f54fa1409af"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "bdfe80e2d16dff29a478c28823ce71909c043ceedb1292fa031203eb177bdb31"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "96ef0d1238037f1340ce7a45f341d9ec070c3350452181a3474ddab3eec932dd"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "903ddf4ba5b9ffbfb1cc67b873df18dc069aa366b8865d5d7259a303fbd1e14a"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "ideal_blue_mono",
+                "relic_smasher"
+            ],
+            "origins": [
+                {
+                    "seed": 25,
+                    "sha256": "8a71772d89d80530d4b37769437ad986c8f712f736685a08a7f9ee59b1251d4f"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "e99fd87b4815faec092a26bb3319ec45b458d25842fdd069be79d6fd13685f71"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "b454bfba9baec24e4362255e45b8ef62ddb64d4b4d517aebcfa69eaf6b8fc678"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "e8e066ffd8e06b6cd6b09bad7b2c15b37878c814dc7506e37409d17afc807556"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "ideal_blue_mono",
+                "yyr"
+            ],
+            "origins": [
+                {
+                    "seed": 26,
+                    "sha256": "34798095b52f37c31bc0eb0682c286ffc3fbffe7f64b9dcb1a56efff8917fa71"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "3876e5961d5d00e994ed06abe69fe9667565752e4219982b3fd70cba7213c18a"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "3a40ec17a41351bc0160f08ff1cac411a710ba8fcb3473111e3ebf340f0d0859"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "6fdab34510864d3ad658109b389705072d912ddcd5470e4fcc07a40f1c2afb57"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "ola_rrg",
+                "gig_control"
+            ],
+            "origins": [
+                {
+                    "seed": 27,
+                    "sha256": "ee12ae31dabc15db46f451f8504fbaddc1b8570da1fbeb82f14e77543e743641"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "a692e545aee714ef26ef1351b07860acd1af2040408f0ed8a081d8b801ac1b67"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "e77ba24a69771d853b7509b9a49f616be9a8c593cdffacec5a60e8cd60617ef4"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "a21844088e58f702af19b1f0dc8b9dd4011e0308f511d017271e0fc51f72dfc1"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "ola_rrg",
+                "hanako_control"
+            ],
+            "origins": [
+                {
+                    "seed": 28,
+                    "sha256": "288e72ca61c647e68f8215773c33964cebbea146613df9aa71125ebacbadbc1a"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "e23b81a99ac5f3d4948658fbf517a225a4783f3dcd065ae714e28deadd045852"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "174ccdacd28310e481f6f703150311ed5af3acffd4a4075b1195ba515efb894c"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "3c4a849c44fbc116da1c6b88ff588f818d882485fdd5e01e6e377fce09cbc2cb"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "ola_rrg",
+                "ideal_blue_mono"
+            ],
+            "origins": [
+                {
+                    "seed": 29,
+                    "sha256": "d718a648affa72828f9c49c50b682b3cee3ef085984f46572b20f951a400023e"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "a98a0d03c696b7ee36383b1481da79d1feea97d9a455f32545fd1248daed0bfb"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "9f282ebc011b4df720ea80f214096e605a8ba2441dc3807ed58fa5e471e205a2"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "9c074ce7a906c3db27e12f83921c3c104ef777806cfd8a4fccdf5bdff1414854"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "ola_rrg",
+                "ola_rrg"
+            ],
+            "origins": [
+                {
+                    "seed": 30,
+                    "sha256": "d8f535833b86b89bf2efc8e7dfad7bdb2c5c5685e54baafebce1fe7b989eb9f8"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "6e40a470d302d4215aa693709dc983d28f3eef4dbfd68bc5ec9dde30df0b48dd"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "00849ad755f60ff9d6c5f34778d8fc95a0b936afc5fadad35cbaae2cf951bba1"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "b2d0427b668a4c4e528348d74ed7ef3a069392299f964e0f773bf592252fca2a"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "ola_rrg",
+                "ola_rrg_jackie"
+            ],
+            "origins": [
+                {
+                    "seed": 31,
+                    "sha256": "3201b03fe5330b68cebc49add4c6c5486ba09877f76cab8ee8781315c3972db9"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "522f8456842de27008a5f34de9cbbe175a274ffb5a4a2201ec79f3f974745345"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "7859e35253e795645278176f84b9c18f30a25d85cc64dc92637e365bb0dee7a5"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "fdf0323c86bc1662c0af7b5fc08b5981fe5c5ce1d67fc43f3847018e5c7926de"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "ola_rrg",
+                "ola_rry"
+            ],
+            "origins": [
+                {
+                    "seed": 32,
+                    "sha256": "4e60eda0f941c9f06f0727f9b24f34d86823a14f0b8ce03c639998389e797845"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "ac4bd0f9d6d12326c28b2ab52a031972e47860b60c84326d2720af044049fb99"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "d1b2292cd74d79bbc0b8b57be5c62f7452a315a0fa9fab96c1de09115acb37a3"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "47e3ed7edae815c5747a84fa38e3783914c0f1b586be2b3f602f83d9977bb8d2"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "ola_rrg",
+                "rare_totem_s_yyr"
+            ],
+            "origins": [
+                {
+                    "seed": 33,
+                    "sha256": "550eea45a5672cd2089f4319b58e5bc3f240792ec9822d8f98273b6d27237414"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "6972556fd70491a87fe0612ac02f90a1dc5ae659a51e9b8ae73feb7dd68cf08a"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "298e60cf44ba627401b390130ce86ed5007345c4a87dacdce6fb08f8b7a41c15"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "7f1f3180c895aaaee606ff2db53c0616f687fae37c9085fe5632ee48c174df1a"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "ola_rrg",
+                "relic_smasher"
+            ],
+            "origins": [
+                {
+                    "seed": 34,
+                    "sha256": "c94d7230057723b5789aeb8d72b2f44255ae303dbc10e9e15b65e98c15082876"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "42994d5ee4acb38ab8e4e02e1121c730646b314f0a0c293a895f9df27ad24230"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "e293b324f31f0ed74e67ecb9fea41224c60f17ce6d6a06700a287961669f1d7a"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "61881b30649029156a48c6c32312fa099454e5d62c582e5f6d79cb032a9c466a"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "ola_rrg",
+                "yyr"
+            ],
+            "origins": [
+                {
+                    "seed": 35,
+                    "sha256": "30f52a78de00f041c2e7a03e6866a24e9b1e273ea551d43c8bfd61ec12ee6bb0"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "0d3078678c76e331e9bd6111203670891c4fee0300b3f050c8fd76372845c2bc"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "03eba914868bd21f5cc359fa57c4f6b839d99e42b148f7dc3157a7b4fe9fd63b"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "5a0c114eb0771586ef5ce6b51e15245ac03fdd5fdb0759d6a7cf575786127e68"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "ola_rrg_jackie",
+                "gig_control"
+            ],
+            "origins": [
+                {
+                    "seed": 36,
+                    "sha256": "c4b22df2316717f29e7bc5d43d43f2aa4519937036affe6517be2eb13ab9e9de"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "7d55fa26fda2aecb7b557c117be111f6dbd1fd4fba44b6af30e1983db3028ab9"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "a9b74cfd4a9284a6e6d1b6767b081f407a011e6d6ee23b525a8d250d2cc7ea18"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "c1ac1d83fa2fcf76ccf9130dba6dfb4d5eb4eab2b5d2b226ddac766a03d26cc5"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "ola_rrg_jackie",
+                "hanako_control"
+            ],
+            "origins": [
+                {
+                    "seed": 37,
+                    "sha256": "feeed2f9c80384d4088af48c28a4f108ddc48c49cb4cc7f8bd65ee7a2bf7ba4b"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "e2f3e4d1e4cceffd8c931642c8cdc3bb71ee372ed0b38f8f8723009bb77f7276"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "737cc45660868ee118a1d3df0de976d1810393981e972db1e4ab0ce7f1554ca3"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "7d8bc96c2eb1dd426d6ab390a1f336cbd32b09e4bdf97912baba07b2d3bc6203"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "ola_rrg_jackie",
+                "ideal_blue_mono"
+            ],
+            "origins": [
+                {
+                    "seed": 38,
+                    "sha256": "609455453266d761b5cbbfad39777d0ec426fe017e101a4c5ecbf40ba72d1af5"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "5bd20ae3152274aeab0b674c9bc09f262475f50ac59c2c4f72226518653259d3"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "c2f9a11aed0b93d1894b63c1f6f3500632127f186e31f6588cc7e0517c758e43"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "1d652f297f48e923102c9d4b89fbaebf36b5a820e7260f997d2dfcbf325a6ea2"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "ola_rrg_jackie",
+                "ola_rrg"
+            ],
+            "origins": [
+                {
+                    "seed": 39,
+                    "sha256": "b99f304cf518d38510d50a6c942643d685e3fcd52e2554e1236d0c7c88d42e22"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "ce73dee315682ec588cd3c0eb45b0ba362d3b7bafebb5071bd44bbb44cd1a4ca"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "c660378ab3c5f9a20a515053e90e2d9e756ca0cbd75d62805db20efd5ce40e59"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "dedfa9477fbe407802d28c60d6434d72edb52fac1c423865b1f25e30f70d80e0"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "ola_rrg_jackie",
+                "ola_rrg_jackie"
+            ],
+            "origins": [
+                {
+                    "seed": 40,
+                    "sha256": "c371ff79a2a98c001b429e6d2596fcdb30c5b410b77a8d102def6b2f2ee57524"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "64c0d0b77bf5cb070acefb49b88c6f2a8f4b1f2ea7ba62db4b779b9291a7a03b"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "c867d1dd9320a2dd24480bbbbd4bd1a3f0dff20b148c2feef9954fb20c01da4e"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "f08df75d2732da70b294c96616305cc30c30c90c4caa2d5f65df1d56c4b628b2"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "ola_rrg_jackie",
+                "ola_rry"
+            ],
+            "origins": [
+                {
+                    "seed": 41,
+                    "sha256": "4f30c7eff5d25f32faa17b0730ad49c5bd06ac73ba2ce5233e2a6b3f5caed421"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "413e9e111276b9cf3527dd4d50f656b9eb0c9dda2f4e43b8b7d9e25a81aed584"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "247679c1972116ef7c6f443f805de9b440047bfa057b5715eff49217027dd499"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "0e51badae3ccca0f0211c4b47cb1ca9e25d50106d95db5e44f2ee94eedd8a975"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "ola_rrg_jackie",
+                "rare_totem_s_yyr"
+            ],
+            "origins": [
+                {
+                    "seed": 42,
+                    "sha256": "25c5be28dcb8bef623f4f99406693c26057d81ea2565acfccdb35c86c7c66a76"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "40317c9e1c0c3dca30dd4b8cdebc07a96705059bd1edc3670ddf33f590229bac"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "12d14dc4f3a2d0366f67498ea3a27e217347e6319e29c76da5d9048a168437db"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "afd9de6c3060e4a9475ae970840cbe35cd5c6d43709db9d129ba76be84771086"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "ola_rrg_jackie",
+                "relic_smasher"
+            ],
+            "origins": [
+                {
+                    "seed": 43,
+                    "sha256": "61064ea8ffed833ce18d2aa8b7526a2fcf12c7ad7634faf77ee0f2c99c62e37e"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "274c415cb2aa86a957e8cdf4a8b609fa8ddf6d7acb88f6ddefd6403d8d50450c"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "c92cc848c8ffae5c166c94d6bb3afe5a67d7d13681c9d47e5b7459ef8b87eee9"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "b64f3b273814e67027f249098f6710a8d463a72c3aa5df468d304358d777ab50"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "ola_rrg_jackie",
+                "yyr"
+            ],
+            "origins": [
+                {
+                    "seed": 44,
+                    "sha256": "a192e778823010be5d8b0fee9cd79595b516dcc14250830b28a4f99fe12883ac"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "ce48037eb4894063a387303a5359e7a9d97c15e33ac237a0315f9e7b9fe6ee22"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "5689a1ee5b6f5b44959833ad5a5b54cf79ae8f117cd8e7768547c0dc129ac26a"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "f2964abae0db2b73dab50be3523d4dfcc61955539fe1e2266dafaf1d10406b3d"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "ola_rry",
+                "gig_control"
+            ],
+            "origins": [
+                {
+                    "seed": 45,
+                    "sha256": "8a55dc7bb5089885e3a8b8111e5e23b7ca89534aca15d04ce54d9f95b6a4bb98"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "35f80b7becf2e9f2f9a07aba87ee5a5957e5be245a91379f5a56b5bc610bb575"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "11bd9da260e953e57c50cffa03fc5640bf3d0f5ceb9b25f8b14b1a98ffe6c2fa"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "e8dc3ef6e7cf7429b3f5270efa044e9e4bd3a66116395e38543361d5d50b7dc0"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "ola_rry",
+                "hanako_control"
+            ],
+            "origins": [
+                {
+                    "seed": 46,
+                    "sha256": "36f6fb1bbf176130f4c13ffcbaf4e856fa4140b14cb829cd1740209f14422d52"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "4ac7912a63e65056dd76f3ff9de5349a4cdd42ea459b9bb759cf842232d455a0"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "bcb488aeb1dd1b27aedd8762a027583d36d7eec6a270d963a8963d6a46ddb857"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "21fe9d0f434f02eea556baf1c769b6e629c64310e3b7b84185e8092853671eae"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "ola_rry",
+                "ideal_blue_mono"
+            ],
+            "origins": [
+                {
+                    "seed": 47,
+                    "sha256": "c535a271bc60c5bc3241e55e51fb110fc25a9455fe29173d08f2d30d4a9951cb"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "da7f093ecf4e61d844f36ac9106db1d59c52a202ccd2bc79ae1cfd0d06b33c58"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "869a9234198abb9b418f15e81076eacaa94aa0006137188c3939a608424b9d17"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "98de85ce9faffcbc054012dc2a1de60cb55ed206b243570fb3dd3e501c610417"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "ola_rry",
+                "ola_rrg"
+            ],
+            "origins": [
+                {
+                    "seed": 48,
+                    "sha256": "757bdb769dce12c441089667e3fcba691029b23549f2a6c11614d322bc6abaed"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "6726595e1f3cae9429be08221b6fbd1f963a1031e263154b864fe828631751c6"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "128d869d449fc0c74db1e5f1fe8774d3e15f1202953b5b7d0ec2f3f7910ae57b"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "595868888681323c299456f1cdcc7a373ae007133bd782e3cd9f3bdbfd0f039f"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "ola_rry",
+                "ola_rrg_jackie"
+            ],
+            "origins": [
+                {
+                    "seed": 49,
+                    "sha256": "c235f33460d01068dbd111723ef3380688392dcde13f015aac95e8aefcc8921b"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "35da07c5a19dc84b41d9d6a4adaf684b966b406119fa05a0172cd69d24e0685d"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "1e4da504263e9b12a05375184c6a555958e36627eedaac58b48649539911e2ef"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "33681806cf9f51c7d1cb5b59df605dce5b8707c52bae44b6d314d79d16350ec3"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "ola_rry",
+                "ola_rry"
+            ],
+            "origins": [
+                {
+                    "seed": 50,
+                    "sha256": "ab1765100746676879a2ae9239fe0a45b3b75c8ff5f84bc1bfc9d59c2314dbf2"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "d846835c3ffbda62ea61eafc0aacf76fe5fbb2c098e47e7d768cedddf21c0748"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "38c33325df982e61ae928438d830a435125d34ab1c3a68d3c3727f486554cb07"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "9feda88fa3af548e42ad781a7c832df7ba1eafd8bea23c6e8fe1cf328384b62c"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "ola_rry",
+                "rare_totem_s_yyr"
+            ],
+            "origins": [
+                {
+                    "seed": 51,
+                    "sha256": "31078b45c8e7e1ed2272aafd0eb66a0998198ad295aa2d7b7e67b52c2c51a943"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "707742adeeaf1b03444aabf55d17b0111f31b343cb0e5c914db64f285e774c91"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "b19e4ebd9d3a0fb30fe14a87fd06e11c38e32c8b4c8ff6f3312eee03981cb82b"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "021fc61de5b6fa8da4a467d0cc509ffc4acd7a10e730b220bf24cc670135b1f7"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "ola_rry",
+                "relic_smasher"
+            ],
+            "origins": [
+                {
+                    "seed": 52,
+                    "sha256": "d59d5dc568a7340acbf8f7b05f62429b777e1dfe28229e41fdc1c63e1d3456ed"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "24976db957bdebb3da459ce0e1ef5d4b2e7110214f62fa64a5517bc6b6c61778"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "ab89f31d11bb5b0c56eba7412b63c1ac631f33a93d28cf5275a485881dcb883c"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "a0542a4d5c07cc6ce8a1aeb67e7279f323ab3e5c29926d879170ac1dc7490507"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "ola_rry",
+                "yyr"
+            ],
+            "origins": [
+                {
+                    "seed": 53,
+                    "sha256": "3615da46877bfaf9be989d1cb922a2d59d6577dee9a2d1f406849c77fb88ff53"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "5532ab4dcb19396edcfeff36e94d765e4603e65b85a09e86a872ea41079936b1"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "8562bd4be5ce4314a59d4096b0034f2244a042515dcb0434d7ef790846a4bece"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "c7e9a5f654de986724f5632d5bcf820e2e1dac8eb49fcb27d69ef07c457def4d"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "rare_totem_s_yyr",
+                "gig_control"
+            ],
+            "origins": [
+                {
+                    "seed": 54,
+                    "sha256": "fd5fdb46036f1c948907748badcfb11cd0c51984a81222cc1ab7f25ba6873026"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "97c653e2c6a4643bfafae17b306a5b51f5dcb64b092cf781026fdadffee219aa"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "190f27fd00ae006427d1936552c28ca3d4287d521b66b13a750c9dad404c1bfb"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "a24d34df5bc9faec6d00c8da75eeb70fead71f4e63e247e40d6dbd7131ae1a77"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "rare_totem_s_yyr",
+                "hanako_control"
+            ],
+            "origins": [
+                {
+                    "seed": 55,
+                    "sha256": "0ba7af6f6decdde3af193a2c1215cb1d5e72b6b38d015a4fb20edaf86d1a5635"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "0ea380c21106cb1677b79759b81589d8120ed42067c7bc1949703e9b17ea9b96"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "5c7a26d935ca184e1b40337f3c904716871ba9b2681db968043047d0400e9926"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "386a1e4805ae10014217829c4a49d20b9ad2020e191c725c690214decbac43f3"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "rare_totem_s_yyr",
+                "ideal_blue_mono"
+            ],
+            "origins": [
+                {
+                    "seed": 56,
+                    "sha256": "98c4371e140ad890d762f9456e0b927f184ad96a771eb86f862014d9fa66e729"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "6f2fdae294adc4f6e1d91edb1ca063412a0aa8cab5c000ae3755ad48e2fbec5f"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "8a3d4f1b8c3c22cc3d960f531ddf3bf47638d23a5c93a02924f59824cc4905d4"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "e02f767a0caf2e254708cb433c6805052adae50578881a93ec86304c99533ef7"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "rare_totem_s_yyr",
+                "ola_rrg"
+            ],
+            "origins": [
+                {
+                    "seed": 57,
+                    "sha256": "d08bc0b23180a68740f414574bd68190b6da5f8bc3b5dd9d4387aa7a95453d21"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "85e8db9c0109008e65c31a91dfe1d468ff4510a97c5e0dd310e4ab458dd61fa1"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "1dbe4b60af9c89512d710d2cfa1ce746c8b3941c705257e8ef085e229f4332b6"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "a28cdc19a8277891dd4362c53e4db08758bd33fd3a94d96a55bb0649c9bdc53d"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "rare_totem_s_yyr",
+                "ola_rrg_jackie"
+            ],
+            "origins": [
+                {
+                    "seed": 58,
+                    "sha256": "bf31843a51e3fc3207e43959bdf86f545d1faf56b850af2906915c3bd0dc3afa"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "3c75a0fe2f8645edbab74fd9edf951a66a7a6cdfb1cc69a2b6e4fcb8acd0b04f"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "1ae509576d7dcd965cc909ad23b0fbc31f4c7c3a8963c4482bdfe8fe3473cefd"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "225b65a6be1010a2e69694f48f3e54d009caac65b8f807c56043c0713932fc0c"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "rare_totem_s_yyr",
+                "ola_rry"
+            ],
+            "origins": [
+                {
+                    "seed": 59,
+                    "sha256": "83a9764c7dc1c600df4a950fb5cb803188802e5e0c4e4d5478b232242b3349be"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "5495fb1de3112959d5a0f026b8f9b8f572d663ea73498064ec208ecb0a1069f0"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "4ff34d67899daededdefac184a7e6216d5188ecf9a710f3011f4fd91e81750e5"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "13737291d833030ab816f28f64a56fc55fa11b3113fb94f21dc5801debae7fa0"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "rare_totem_s_yyr",
+                "rare_totem_s_yyr"
+            ],
+            "origins": [
+                {
+                    "seed": 60,
+                    "sha256": "bd83a184142d6d9202434045091354bbcb421e415b9a1df8f55277ba16dbadf3"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "f8dd755d73bfe40ebd3c0050ceed5e043f74f207dbf770b35b34b01725d8b791"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "3af4f4d784748daa84a437ce7ab77283d5013fe49e39c7a5d330f6491d04b82e"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "7ab64c04596a4bec63bc411579feb906718e92d735c4769f32183b164f90632a"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "rare_totem_s_yyr",
+                "relic_smasher"
+            ],
+            "origins": [
+                {
+                    "seed": 61,
+                    "sha256": "870d26646a6b71da6798cbb4ae7ba4dbb93c4b34bf294ab06b14d3aea6f17687"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "e58ca503e4c58d0e2fc132022e8ec85376e60457881147f8fe045169267e01af"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "ca3302b1cbb24f2f376eb5946ea76bc7c6243ee29497b6b66ab284767d840d96"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "cf9e42cc8a1656a6e1965ee7b32e71d3f75ec7a044a74706ea7cae2e1fc60c50"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "rare_totem_s_yyr",
+                "yyr"
+            ],
+            "origins": [
+                {
+                    "seed": 62,
+                    "sha256": "9ab2639112bb2aa536115d45bee6fa6ca2a7ef5297a43b002abbe09c5f1f94ad"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "ba230f441a7730ddd98e26d9485e08156e5931c3e25bdbb911a99eb77380a1e0"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "96c9ff7e86026b8959b15f35558ddbcca0fe6f5b32b98c1113bf2db511daa96d"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "a36aa3f7b7f0924f1edbdf0554903db80e594fb226a5605ce1576b7cdc3a225a"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "relic_smasher",
+                "gig_control"
+            ],
+            "origins": [
+                {
+                    "seed": 63,
+                    "sha256": "68c33eb2bb882e5edf1040ab974066983904b906dab8ca1b17959f939711d949"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "c258f41315e8075b27d664b5e29dd949859851d19fe0292d83fe344c36b194ee"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "cf0d9e1f9b524a5782a285c11fc520e8959f060143557db8caa51301e3baf56d"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "31095882f96c14abcbe8dc2ee9c158b5ece1bdf36cd388ad8be685b0d2319e63"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "relic_smasher",
+                "hanako_control"
+            ],
+            "origins": [
+                {
+                    "seed": 64,
+                    "sha256": "f4a56b2b2eff8443f1606a25d65f18f8d876315d46214693f20662f9aa4d968b"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "9207567a067d5a7575e97e2465c4c0a72e00ab44b6d3ff02e171d4b280fe76cd"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "c96cc42dfc47445de734d011b8ea866383520ebbfc36a976108558d6ffd2f368"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "5fe57dfba549180f78ffe00196240e01b3a0590fb58d44473b1a2804d7b40b98"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "relic_smasher",
+                "ideal_blue_mono"
+            ],
+            "origins": [
+                {
+                    "seed": 65,
+                    "sha256": "e3d85d672b92a806db40ac3a2483d43eeef4479a8b351602a79a45b0833bcd6b"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "750155fdea6c4132b0bee0fe9ee3ff5835ea8019a2d248d1df9049955d8445be"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "2d523e748a9a1a379d60da445912240dbea436d9833dbf184c7453bf887977e6"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "41773f2ffb088dade50d642f5c1cb557eaa235b83f55c6a9ffdb479f4857b99a"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "relic_smasher",
+                "ola_rrg"
+            ],
+            "origins": [
+                {
+                    "seed": 66,
+                    "sha256": "139bfb027814216a459638289d7816909d259f05584d1a63d205532606928e0e"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "d1a682db597ae8030403ca71f3f1b9668c51cc92f5f05bf4d3cb18394596a809"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "cbb89a3fd1a6a4d6378526f54e1553e0fbe63800b8d2908993e20e8801d9f685"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "19067f0d7c1c1ce3a34a6de2ce728e80caefede14acb728493b0f407956c080a"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "relic_smasher",
+                "ola_rrg_jackie"
+            ],
+            "origins": [
+                {
+                    "seed": 67,
+                    "sha256": "1521280c6b5a40cc3b7b2a3036ef33f4a6d41af3c0564e2a6820eb403ec9ebd7"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "79e7858e2de91a7bf61062cfad4f36e143c13746338a4c631a5ca07d892e3a71"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "145fbd604f9f1e6c592632a97ec5f2974936196966bf04365d28310feb0de859"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "cd2e17e0302fda127a79460d447eb43335ae9cff296325650af38cb2e1033243"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "relic_smasher",
+                "ola_rry"
+            ],
+            "origins": [
+                {
+                    "seed": 68,
+                    "sha256": "9dd0b766c5c42a9fd4240df1e97787cf3326dccf41e9dd2a5ae6fbaf4b511224"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "8a3ca6736efdb7d2a075f1f1796bdf8a054ff40c1713908e283824614a7cfc2f"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "25eb3cf233e67e658ffad3e3b8ab3ae9d65ffd11674824ea4612677c56cb12de"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "93a069c3e869631f9602423cae6cad6b5ab6263370b5b0ae9d2754abedd0b4ef"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "relic_smasher",
+                "rare_totem_s_yyr"
+            ],
+            "origins": [
+                {
+                    "seed": 69,
+                    "sha256": "743b01f423188261f54ce6f38ce2f26d4a59ad9fc634a54f438481485decbf7c"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "92a319e7277ee90a0a6cc26467f7df82fbf9277a8641892e2d78d5d32ef3668e"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "0d8f8af5f2230672ce2001bafa3e958c6a472426023ca7bcbc5b1490ceb4698b"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "2b376078af3a8ba614d3fa8c604d828bac6ce7a22181c95d22e4f89255cb0219"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "relic_smasher",
+                "relic_smasher"
+            ],
+            "origins": [
+                {
+                    "seed": 70,
+                    "sha256": "5ef43a7b4b66f3501f99a5cd4eaa0a29d32024fabcc2f05fdfc17817341ec379"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "666738c3a87e12313f952ba162fd695b5f27dc8f9407dd008e017d7d5d73aaa5"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "e5e7b607e7336dd3ee7650f817e6f4266c7b8f07d6615b41f4260b726d4e2f9c"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "c07c9ef2290ff06e85f5f23693e2e6d61416cad7a829542316abbde70184f4fa"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "relic_smasher",
+                "yyr"
+            ],
+            "origins": [
+                {
+                    "seed": 71,
+                    "sha256": "1cc6e8139130484fdb3d63d52eacdaaf16b70f281ee4313433db28f1f818b647"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "f812e68987f922c5ab0e8e1ec701134672414cd5f4df5cd7856850bba12d5f7b"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "56a88e8ba842fa45cadfa158cac9eb9df600251668acc0eb48e46aebf628c8b1"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "d43f8219e5c6f1608a7ea9a46253509b005d4637ae2b4eb8cb8ddbb0a911cd61"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "yyr",
+                "gig_control"
+            ],
+            "origins": [
+                {
+                    "seed": 72,
+                    "sha256": "a664a64dfc22a643d405cfecceac1763f712b0863a729bac971e14b7ac979f50"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "cd44c56f0521c1f5980117ae7407191dadd618c6db7895767aaf5a3c4e4601a9"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "90daeabed8f40e3851773cdcc7435358ded2d28732bb8b864778d60a8d92d5cb"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "bbcdcdbc9516685328b78965b4b8043ebb4a38e14a186b695c5707cbd3d1c509"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "yyr",
+                "hanako_control"
+            ],
+            "origins": [
+                {
+                    "seed": 73,
+                    "sha256": "a2b6f1ee8e1ae61e9d184e52327c3b7c031b9f2690881166e82d8f8a94b67253"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "8117baaa7d344a898059b7ca37cf5f85c50dc23084e6a1875bc15ec1a5316fba"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "ec671af0bfb2d24e68851a29d4201ddc806835cd23430a4d8fd5242c665a65cf"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "fb6f176e0fbbe98bff0ebd36e7064c9d60120169ae3cc5db72b9b02a516d60c9"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "yyr",
+                "ideal_blue_mono"
+            ],
+            "origins": [
+                {
+                    "seed": 74,
+                    "sha256": "7187d457ba9370e3e4b90c42e9132b1caa40d4b4a693d3a12da1e8358582f5d9"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "a86bbd42327cae75921e8af69cc4053005b2ade183ac2c1ad951c9f05773468f"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "5ec936897bd981a1ee09f7ef84516f671dd20c85cbb97b9d99d396eb84a18af6"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "de32a33208e6f8aa97b4cf161c8213c240e8ef2769ac9c33d7259f7b8387f645"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "yyr",
+                "ola_rrg"
+            ],
+            "origins": [
+                {
+                    "seed": 75,
+                    "sha256": "99f9918c4bb03f70efbedcfada7300e913f87cbfa9cca108210596da5ac27138"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "0fc5e32ba34df4c1d5707fb49baae9365aab2a72c9fb61b6faa211edc5cddd0f"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "434c06904f6b8c626b023cc88329d36ac2a9daef169e0f4db51767bf92452170"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "14d276b31178e3d226e0c6b80ec73decb055469e15f9d4cffcdeb04bed6f0218"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "yyr",
+                "ola_rrg_jackie"
+            ],
+            "origins": [
+                {
+                    "seed": 76,
+                    "sha256": "899640f9d8b2a4cb5f441763b911fa9a2247f89930e69103b13a2c0be1d211aa"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "8ebf16fe3ade47d4283b7ebf0c852b74b39a0be5ce772bf5769df6cedb2ae903"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "6bf0fa59700934ed15a73d90b0185b25590bac30e8bdb00ce2cfbab3e0110253"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "51f01107ef21b3562f88bdd44a5c52be048d5b258c502c4a626d2ed7ed036c67"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "yyr",
+                "ola_rry"
+            ],
+            "origins": [
+                {
+                    "seed": 77,
+                    "sha256": "1cc0f4c43d130d73fc661a4e261afecfb04631906ce45e3c53f40eaef5955123"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "51b16bf8f51a7eb96013739c171b1cf9408957b1628254d3b5386464a1d0cce9"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "df969708c1230c9ea14b7d51fed0ee5ef67600c8ad04d88b1253ba024d30d01b"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "2082e5be440eb1b96fe7bf20dbedc1eff0be2b3a9ac0a20b0ef926fc25639fc0"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "yyr",
+                "rare_totem_s_yyr"
+            ],
+            "origins": [
+                {
+                    "seed": 78,
+                    "sha256": "24c6163e007d74189c68a755f779bbcf8af92a10de36e71999e0c5c6abcadb59"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "f30cf6e3671c8de5ef24cba3310a6962c12f76f152a2a2ba0f4da95c45501fdc"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "94c34ecc6446eb849d354980f0810f0c1ebb777aa816c0fc8d18d9a76571eb21"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "e896ca7f191dadbdd9f9b1b80a5d34661e3f72b9b37a8d033f55ffb5db86cbbf"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "yyr",
+                "relic_smasher"
+            ],
+            "origins": [
+                {
+                    "seed": 79,
+                    "sha256": "19ba1a07988bf36ab297286c1c218dfe9f74bd527f598a1079ffcbb5a9112f8b"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "99546cc526833615456d3a2097469b4239d0665b9694f30825650a05088f479e"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "9fa22c796e88673c0ce3170e5addff3d9e93282f74f3fe061cfcfddfea0aadb1"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "a18d75d65905f928de1a074e57ec4e3fb1c4d3dc284fdbcf517246e1bcdb8953"
+                }
+            ]
+        },
+        {
+            "decks": [
+                "yyr",
+                "yyr"
+            ],
+            "origins": [
+                {
+                    "seed": 80,
+                    "sha256": "fdaf28620e41fa5d37ac0ae0d64104d8b3c72b40ffb9277b8c23f33ba6007165"
+                },
+                {
+                    "seed": -7,
+                    "sha256": "c5058d87866242bfdc08a0b8cb85c3e9d47bbf71e23ff617d1acba5ce44489bb"
+                },
+                {
+                    "seed": 20261224,
+                    "sha256": "9e29e09e036eee379777f1d2c23b5f6d1554f6bb2d9052951d812b31bf4538e9"
+                },
+                {
+                    "seed": 9223372036854775807,
+                    "sha256": "18803c9483bf951e4084bb89b3fdd32a1e56ab95f99b68f212f787924118e877"
+                }
+            ]
+        }
+    ],
+    "fixtures": [
+        {
+            "name": "cyberpunk-board",
+            "decks": [
+                "gig_control",
+                "hanako_control"
+            ],
+            "declared": {
+                "rolls": [
+                    [
+                        14,
+                        9
+                    ]
+                ],
+                "decks": [
+                    [
+                        "corpo-security",
+                        "take-control",
+                        "augmented-negotiators",
+                        "riot-shield"
+                    ],
+                    [
+                        "s1-m01",
+                        "s1-m02",
+                        "s1-m03",
+                        "s1-m04",
+                        "s1-m05",
+                        "s1-m06",
+                        "s1-m07",
+                        "s1-m14"
+                    ]
+                ],
+                "answers": [
+                    [
+                        "go_first",
+                        "keep_hand",
+                        "roll_gig:s0-d4",
+                        "sell_for_turn:s0-m37",
+                        "play_unit:s0-m01",
+                        "pass_turn",
+                        "roll_gig:s0-d6",
+                        "call_legend:s0-l1",
+                        "play_unit:s0-m04",
+                        "pass_turn",
+                        "end_react_step",
+                        "roll_gig:s0-d8",
+                        "play_gear:s0-m19,s0-m04",
+                        "attack:s0-m04,s1-m01",
+                        "pass_turn",
+                        "roll_gig:s0-d10",
+                        "attack:s0-m04,s1-gig",
+                        "steal_gig:s1-d4",
+                        "pass_turn"
+                    ],
+                    [
+                        "keep_hand",
+                        "roll_gig:s1-d4",
+                        "play_unit:s1-m01",
+                        "pass_turn",
+                        "roll_gig:s1-d6",
+                        "play_program:s1-m14",
+                        "decline_effect",
+                        "attack:s1-m01,s0-gig",
+                        "steal_gig:s0-d4",
+                        "pass_turn",
+                        "end_react_step",
+                        "roll_gig:s1-d8",
+                        "pass_turn",
+                        "end_react_step",
+                        "roll_gig:s1-d10",
+                        "pass_turn"
+                    ]
+                ],
+                "gigs": [
+                    [
+                        3,
+                        5,
+                        7,
+                        9,
+                        11,
+                        20
+                    ],
+                    [
+                        2,
+                        4,
+                        6,
+                        8,
+                        10,
+                        12
+                    ]
+                ]
+            },
+            "sha256": "e16ecc3ee14248d342c81fa2029191063cbfedfcd61bd8a33efff8b4edc9ef68"
+        },
+        {
+            "name": "cyberpunk-effects",
+            "decks": [
+                "relic_smasher",
+                "rare_totem_s_yyr"
+            ],
+            "declared": {
+                "rolls": [
+                    [
+                        14,
+                        9
+                    ]
+                ],
+                "decks": [
+                    [
+                        "zetatech-faceplate",
+                        "augmented-negotiators",
+                        "the-heist",
+                        "safety-override",
+                        "hanako-arasaka-in-a-gilded-cage",
+                        "bootleg-black-sapphire-show",
+                        "live-with-the-aftermath",
+                        "the-heist",
+                        "the-heist",
+                        "secondhand-bombus",
+                        "adrenaline-converter",
+                        "augmented-negotiators",
+                        "mandibular-upgrade"
+                    ],
+                    [
+                        "live-with-the-aftermath"
+                    ]
+                ],
+                "answers": [
+                    [
+                        "go_first",
+                        "keep_hand",
+                        "roll_gig:s0-d4",
+                        "sell_for_turn:s0-m34",
+                        "call_legend:s0-l1",
+                        "choose_option:o0",
+                        "pass_turn",
+                        "roll_gig:s0-d6",
+                        "sell_for_turn:s0-m35",
+                        "play_unit:s0-m04",
+                        "play_gear:s0-m25,s0-m04",
+                        "pass_turn",
+                        "block:s0-m04",
+                        "resolve_effect:e2",
+                        "choose_targets:s0-d4",
+                        "choose_number:n1",
+                        "end_react_step",
+                        "roll_gig:s0-d8",
+                        "sell_for_turn:s0-m36",
+                        "activate:s0-l1,l2",
+                        "choose_targets:s0-d4",
+                        "choose_number:n-1",
+                        "call_legend:s0-l3",
+                        "play_unit:s0-m07",
+                        "apply_effect",
+                        "choose_targets:s0-m01,s0-m22,s0-m05",
+                        "pass_turn",
+                        "block:s0-m04",
+                        "resolve_effect:e7",
+                        "choose_targets:s0-d4",
+                        "choose_number:n1",
+                        "end_react_step",
+                        "roll_gig:s0-d10",
+                        "sell_for_turn:s0-m40",
+                        "go_solo:s0-l3",
+                        "attack:s0-l3,s1-gig",
+                        "steal_gig:s1-d4",
+                        "pass_turn",
+                        "choose_targets:s0-l3",
+                        "roll_gig:s0-d12"
+                    ],
+                    [
+                        "keep_hand",
+                        "roll_gig:s1-d4",
+                        "call_legend:s1-l1",
+                        "play_unit:s1-m01",
+                        "pass_turn",
+                        "roll_gig:s1-d6",
+                        "call_legend:s1-l3",
+                        "play_unit:s1-m02",
+                        "attack:s1-m01,s0-gig",
+                        "choose_targets:s1-m04",
+                        "pass_turn",
+                        "roll_gig:s1-d8",
+                        "play_unit:s1-m05",
+                        "choose_targets:s1-d4",
+                        "choose_number:n1",
+                        "attack:s1-m02,s0-gig",
+                        "choose_targets:s1-m06",
+                        "pass_turn",
+                        "end_react_step",
+                        "roll_gig:s1-d10",
+                        "play_program:s1-m35",
+                        "choose_targets:s1-m05",
+                        "pass_turn"
+                    ]
+                ],
+                "gigs": [
+                    [
+                        2,
+                        3,
+                        5,
+                        7,
+                        9,
+                        11
+                    ],
+                    [
+                        3,
+                        4,
+                        6,
+                        8,
+                        10,
+                        12
+                    ]
+                ]
+            },
+            "sha256": "8ffbb1cf78a580a2b4589785ac4f5bb69f8b96e163795dc76b33461f3fc81e19"
+        },
+        {
+            "name": "cyberpunk-overtime",
+            "decks": [
+                "gig_control",
+                "hanako_control"
+            ],
+            "declared": {
+                "rolls": [
+                    [
+                        14,
+                        9
+                    ]
+                ],
+                "decks": [
+                    [
+                        "corpo-security",
+                        "take-control"
+                    ],
+                    []
+                ],
+                "answers": [
+                    [
+                        "go_first",
+                        "keep_hand",
+                        "roll_gig:s0-d4",
+                        "sell_for_turn:s0-m37",
+                        "play_unit:s0-m01",
+                        "pass_turn",
+                        "roll_gig:s0-d6",
+                        "play_unit:s0-m04",
+                        "pass_turn",
+                        "roll_gig:s0-d8",
+                        "pass_turn",
+                        "roll_gig:s0-d10",
+                        "pass_turn",
+                        "roll_gig:s0-d12",
+                        "pass_turn",
+                        "roll_gig:s0-d20",
+                        "pass_turn",
+                        "pass_turn",
+                        "attack:s0-m04,s1-gig",
+                        "steal_gig:s1-d4"
+                    ],
+                    [
+                        "keep_hand",
+                        "roll_gig:s1-d4",
+                        "pass_turn",
+                        "roll_gig:s1-d6",
+                        "pass_turn",
+                        "roll_gig:s1-d8",
+                        "pass_turn",
+                        "roll_gig:s1-d10",
+                        "pass_turn",
+                        "roll_gig:s1-d12",
+                        "pass_turn",
+                        "roll_gig:s1-d20",
+                        "pass_turn",
+                        "pass_turn",
+                        "end_react_step"
+                    ]
+                ],
+                "gigs": [
+                    [
+                        3,
+                        5,
+                        7,
+                        9,
+                        11,
+                        20
+                    ],
+                    [
+                        2,
+                        4,
+                        6,
+                        8,
+                        10,
+                        12
+                    ]
+                ]
+            },
+            "sha256": "e16ecc3ee14248d342c81fa2029191063cbfedfcd61bd8a33efff8b4edc9ef68"
+        },
+        {
+            "name": "cyberpunk-replacements",
+            "decks": [
+                "ola_rrg_jackie",
+                "gig_control"
+            ],
+            "declared": {
+                "rolls": [
+                    [
+                        14,
+                        9
+                    ]
+                ],
+                "decks": [
+                    [
+                        "meredith-stout-stone-cold-corpo",
+                        "deadman-transmitter",
+                        "deadman-transmitter",
+                        "industrial-assembly",
+                        "peace-offering",
+                        "synapse-burnout",
+                        "meredith-stout-stone-cold-corpo",
+                        "riot-shield",
+                        "mantis-blades",
+                        "memory-relapse"
+                    ],
+                    [
+                        "maxtac-av",
+                        "maxtac-av",
+                        "maxtac-suppression-team",
+                        "maxtac-av",
+                        "peace-offering",
+                        "take-control",
+                        "sandevistan",
+                        "memory-relapse",
+                        "riot-shield",
+                        "zetatech-faceplate"
+                    ]
+                ],
+                "legends": [
+                    [
+                        "adam-smasher-ender-of-legends",
+                        "v-streetkid",
+                        "jackie-welles-mama-s-favorite"
+                    ],
+                    []
+                ],
+                "answers": [
+                    [
+                        "go_first",
+                        "keep_hand",
+                        "roll_gig:s0-d4",
+                        "call_legend:s0-l1",
+                        "sell_for_turn:s0-m31",
+                        "pass_turn",
+                        "roll_gig:s0-d6",
+                        "sell_for_turn:s0-m28",
+                        "play_unit:s0-m02",
+                        "pass_turn",
+                        "roll_gig:s0-d8",
+                        "sell_for_turn:s0-m25",
+                        "play_gear:s0-m18,s0-m02",
+                        "play_gear:s0-m19,s0-m02",
+                        "pass_turn",
+                        "roll_gig:s0-d10",
+                        "play_unit:s0-m03",
+                        "play_gear:s0-m20,s0-m03",
+                        "pass_turn",
+                        "resolve_effect:e14",
+                        "block:s0-m02",
+                        "end_react_step",
+                        "apply_replacement:r1",
+                        "roll_gig:s0-d12",
+                        "attack:s0-m03,s1-m09",
+                        "apply_effect"
+                    ],
+                    [
+                        "keep_hand",
+                        "roll_gig:s1-d4",
+                        "sell_for_turn:s1-m25",
+                        "call_legend:s1-l1",
+                        "play_program:s1-m31",
+                        "apply_effect",
+                        "choose_targets:s1-d4",
+                        "choose_targets:s0-d4",
+                        "play_program:s1-m37",
+                        "pass_turn",
+                        "roll_gig:s1-d6",
+                        "sell_for_turn:s1-m39",
+                        "call_legend:s1-l2",
+                        "activate:s1-l1,l0",
+                        "choose_targets:s1-d4",
+                        "choose_targets:s0-d4",
+                        "pass_turn",
+                        "roll_gig:s1-d8",
+                        "apply_effect",
+                        "sell_for_turn:s1-m19",
+                        "call_legend:s1-l3",
+                        "choose_option:o0",
+                        "choose_targets:s0-m02",
+                        "play_unit:s1-m09",
+                        "apply_effect",
+                        "choose_targets:s1-d6",
+                        "choose_targets:s0-d6",
+                        "pass_turn",
+                        "roll_gig:s1-d10",
+                        "apply_effect",
+                        "sell_for_turn:s1-m22",
+                        "play_unit:s1-m01",
+                        "play_unit:s1-m10",
+                        "apply_effect",
+                        "choose_targets:s0-d4",
+                        "choose_targets:s1-d4",
+                        "attack:s1-m09,s0-gig",
+                        "pass_turn",
+                        "end_react_step"
+                    ]
+                ],
+                "gigs": [
+                    [
+                        3,
+                        4,
+                        6,
+                        8,
+                        10,
+                        12,
+                        15
+                    ],
+                    [
+                        2,
+                        3,
+                        5,
+                        7,
+                        9,
+                        11,
+                        13,
+                        14,
+                        16,
+                        17
+                    ]
+                ]
+            },
+            "sha256": "2b00b8f620f445c64f0281f551d438a52d6c4121825a5281c168324099cdbb7f"
+        },
+        {
+            "name": "cyberpunk-setup",
+            "decks": [
+                "gig_control",
+                "hanako_control"
+            ],
+            "declared": {
+                "rolls": [
+                    [
+                        14,
+                        9
+                    ]
+                ],
+                "decks": [
+                    [
+                        "corpo-security",
+                        "augmented-negotiators",
+                        "maxtac-av",
+                        "riot-shield",
+                        "synapse-burnout",
+                        "take-control"
+                    ],
+                    []
+                ],
+                "legends": [
+                    [],
+                    []
+                ],
+                "mulligans": [
+                    [],
+                    []
+                ],
+                "answers": [
+                    [
+                        "go_first",
+                        "keep_hand"
+                    ],
+                    [
+                        "keep_hand"
+                    ]
+                ]
+            },
+            "sha256": "e16ecc3ee14248d342c81fa2029191063cbfedfcd61bd8a33efff8b4edc9ef68"
+        },
+        {
+            "name": "cyberpunk-turn",
+            "decks": [
+                "gig_control",
+                "hanako_control"
+            ],
+            "declared": {
+                "rolls": [
+                    [
+                        14,
+                        9
+                    ]
+                ],
+                "decks": [
+                    [
+                        "corpo-security",
+                        "take-control",
+                        "take-control"
+                    ],
+                    [
+                        "s1-m01",
+                        "s1-m02",
+                        "s1-m03",
+                        "s1-m04",
+                        "s1-m05",
+                        "s1-m06",
+                        "s1-m07",
+                        "s1-m08",
+                        "s1-m14"
+                    ]
+                ],
+                "answers": [
+                    [
+                        "go_first",
+                        "keep_hand",
+                        "roll_gig:s0-d4",
+                        "sell_for_turn:s0-m37",
+                        "play_unit:s0-m01",
+                        "pass_turn",
+                        "roll_gig:s0-d6",
+                        "play_unit:s0-m04",
+                        "pass_turn",
+                        "roll_gig:s0-d8",
+                        "attack:s0-m04,s1-gig",
+                        "steal_gig:s1-d4",
+                        "pass_turn",
+                        "end_react_step",
+                        "roll_gig:s0-d10",
+                        "pass_turn",
+                        "roll_gig:s0-d12",
+                        "pass_turn",
+                        "roll_gig:s0-d20",
+                        "pass_turn"
+                    ],
+                    [
+                        "keep_hand",
+                        "roll_gig:s1-d4",
+                        "play_unit:s1-m01",
+                        "pass_turn",
+                        "roll_gig:s1-d6",
+                        "pass_turn",
+                        "end_react_step",
+                        "roll_gig:s1-d8",
+                        "play_program:s1-m14",
+                        "decline_effect",
+                        "attack:s1-m01,s0-m04",
+                        "pass_turn",
+                        "roll_gig:s1-d10",
+                        "pass_turn",
+                        "roll_gig:s1-d12",
+                        "pass_turn",
+                        "roll_gig:s1-d20",
+                        "pass_turn"
+                    ]
+                ],
+                "gigs": [
+                    [
+                        3,
+                        5,
+                        7,
+                        9,
+                        11,
+                        20
+                    ],
+                    [
+                        2,
+                        4,
+                        6,
+                        8,
+                        10,
+                        12
+                    ]
+                ]
+            },
+            "sha256": "e16ecc3ee14248d342c81fa2029191063cbfedfcd61bd8a33efff8b4edc9ef68"
+        }
+    ],
+    "written": {
+        "decks": [
+            "gig_control",
+            "hanako_control"
+        ],
+        "seed": 1,
+        "result": "{\"state\":{\"version\":\"1.15\",\"payload\":{\"seed\":1,\"randomDraws\":0,\"turn\":0,\"firstPlayer\":null,\"activeSeat\":null,\"phase\":null,\"seats\":[{\"seat\":0,\"zones\":{\"hand\":[],\"deck\":[{\"id\":\"s0-m01\",\"card\":\"corpo-security\",\"owner\":0,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s0-m02\",\"card\":\"corpo-security\",\"owner\":0,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s0-m03\",\"card\":\"corpo-security\",\"owner\":0,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s0-m04\",\"card\":\"augmented-negotiators\",\"owner\":0,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s0-m05\",\"card\":\"augmented-negotiators\",\"owner\":0,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s0-m06\",\"card\":\"augmented-negotiators\",\"owner\":0,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s0-m07\",\"card\":\"maxtac-squadron\",\"owner\":0,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s0-m08\",\"card\":\"maxtac-squadron\",\"owner\":0,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s0-m09\",\"card\":\"maxtac-av\",\"owner\":0,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s0-m10\",\"card\":\"maxtac-av\",\"owner\":0,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s0-m11\",\"card\":\"maxtac-av\",\"owner\":0,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s0-m12\",\"card\":\"maxtac-suppression-team\",\"owner\":0,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s0-m13\",\"card\":\"maxtac-suppression-team\",\"owner\":0,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s0-m14\",\"card\":\"sandayu-oda-hanako-s-guardian\",\"owner\":0,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s0-m15\",\"card\":\"sandayu-oda-hanako-s-guardian\",\"owner\":0,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s0-m16\",\"card\":\"mandibular-upgrade\",\"owner\":0,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s0-m17\",\"card\":\"mandibular-upgrade\",\"owner\":0,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s0-m18\",\"card\":\"mandibular-upgrade\",\"owner\":0,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s0-m19\",\"card\":\"riot-shield\",\"owner\":0,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s0-m20\",\"card\":\"riot-shield\",\"owner\":0,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s0-m21\",\"card\":\"riot-shield\",\"owner\":0,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s0-m22\",\"card\":\"zetatech-faceplate\",\"owner\":0,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s0-m23\",\"card\":\"zetatech-faceplate\",\"owner\":0,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s0-m24\",\"card\":\"zetatech-faceplate\",\"owner\":0,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s0-m25\",\"card\":\"sandevistan\",\"owner\":0,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s0-m26\",\"card\":\"sandevistan\",\"owner\":0,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s0-m27\",\"card\":\"sandevistan\",\"owner\":0,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s0-m28\",\"card\":\"afterparty-at-lizzie-s\",\"owner\":0,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s0-m29\",\"card\":\"afterparty-at-lizzie-s\",\"owner\":0,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s0-m30\",\"card\":\"afterparty-at-lizzie-s\",\"owner\":0,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s0-m31\",\"card\":\"peace-offering\",\"owner\":0,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s0-m32\",\"card\":\"peace-offering\",\"owner\":0,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s0-m33\",\"card\":\"peace-offering\",\"owner\":0,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s0-m34\",\"card\":\"synapse-burnout\",\"owner\":0,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s0-m35\",\"card\":\"synapse-burnout\",\"owner\":0,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s0-m36\",\"card\":\"synapse-burnout\",\"owner\":0,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s0-m37\",\"card\":\"take-control\",\"owner\":0,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s0-m38\",\"card\":\"take-control\",\"owner\":0,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s0-m39\",\"card\":\"memory-relapse\",\"owner\":0,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s0-m40\",\"card\":\"memory-relapse\",\"owner\":0,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null}],\"field\":[],\"legends\":[{\"id\":\"s0-l1\",\"card\":\"hanako-arasaka-daughter-of-the-emperor\",\"owner\":0,\"faceUp\":false,\"state\":\"ready\",\"lag\":false,\"equippedTo\":null},{\"id\":\"s0-l2\",\"card\":\"kerry-eurodyne-axe-attitude-audience\",\"owner\":0,\"faceUp\":false,\"state\":\"ready\",\"lag\":false,\"equippedTo\":null},{\"id\":\"s0-l3\",\"card\":\"padre-man-of-the-cross\",\"owner\":0,\"faceUp\":false,\"state\":\"ready\",\"lag\":false,\"equippedTo\":null}],\"eddies\":[],\"trash\":[],\"fixer\":[{\"owner\":0,\"shape\":\"d20\",\"value\":20},{\"owner\":0,\"shape\":\"d12\",\"value\":12},{\"owner\":0,\"shape\":\"d10\",\"value\":10},{\"owner\":0,\"shape\":\"d8\",\"value\":8},{\"owner\":0,\"shape\":\"d6\",\"value\":6},{\"owner\":0,\"shape\":\"d4\",\"value\":4}],\"gig\":[],\"removed\":[]},\"soldThisTurn\":null,\"calledThisTurn\":null},{\"seat\":1,\"zones\":{\"hand\":[],\"deck\":[{\"id\":\"s1-m01\",\"card\":\"jacked-in-voodoo-boy\",\"owner\":1,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s1-m02\",\"card\":\"jacked-in-voodoo-boy\",\"owner\":1,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s1-m03\",\"card\":\"jacked-in-voodoo-boy\",\"owner\":1,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s1-m04\",\"card\":\"pepe-najarro-working-doubles\",\"owner\":1,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s1-m05\",\"card\":\"pepe-najarro-working-doubles\",\"owner\":1,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s1-m06\",\"card\":\"pepe-najarro-working-doubles\",\"owner\":1,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s1-m07\",\"card\":\"lizzy-wizzy-delicate-weapon\",\"owner\":1,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s1-m08\",\"card\":\"lizzy-wizzy-delicate-weapon\",\"owner\":1,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s1-m09\",\"card\":\"maman-brigitte-spirit-of-death\",\"owner\":1,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s1-m10\",\"card\":\"maman-brigitte-spirit-of-death\",\"owner\":1,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s1-m11\",\"card\":\"maman-brigitte-spirit-of-death\",\"owner\":1,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s1-m12\",\"card\":\"floor-it\",\"owner\":1,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s1-m13\",\"card\":\"floor-it\",\"owner\":1,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s1-m14\",\"card\":\"peace-offering\",\"owner\":1,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s1-m15\",\"card\":\"peace-offering\",\"owner\":1,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s1-m16\",\"card\":\"peace-offering\",\"owner\":1,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s1-m17\",\"card\":\"trust-no-one\",\"owner\":1,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s1-m18\",\"card\":\"trust-no-one\",\"owner\":1,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s1-m19\",\"card\":\"trust-no-one\",\"owner\":1,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s1-m20\",\"card\":\"take-control\",\"owner\":1,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s1-m21\",\"card\":\"take-control\",\"owner\":1,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s1-m22\",\"card\":\"three-mouths-one-desire\",\"owner\":1,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s1-m23\",\"card\":\"three-mouths-one-desire\",\"owner\":1,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s1-m24\",\"card\":\"three-mouths-one-desire\",\"owner\":1,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s1-m25\",\"card\":\"chrome-reverie\",\"owner\":1,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s1-m26\",\"card\":\"chrome-reverie\",\"owner\":1,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s1-m27\",\"card\":\"chrome-reverie\",\"owner\":1,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s1-m28\",\"card\":\"nocturne-op55-n1\",\"owner\":1,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s1-m29\",\"card\":\"nocturne-op55-n1\",\"owner\":1,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s1-m30\",\"card\":\"nocturne-op55-n1\",\"owner\":1,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s1-m31\",\"card\":\"pyramid-song\",\"owner\":1,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s1-m32\",\"card\":\"pyramid-song\",\"owner\":1,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s1-m33\",\"card\":\"pyramid-song\",\"owner\":1,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s1-m34\",\"card\":\"memory-relapse\",\"owner\":1,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s1-m35\",\"card\":\"memory-relapse\",\"owner\":1,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s1-m36\",\"card\":\"les-e-le-mens\",\"owner\":1,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s1-m37\",\"card\":\"les-e-le-mens\",\"owner\":1,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s1-m38\",\"card\":\"les-e-le-mens\",\"owner\":1,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s1-m39\",\"card\":\"towerfall\",\"owner\":1,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null},{\"id\":\"s1-m40\",\"card\":\"towerfall\",\"owner\":1,\"faceUp\":false,\"state\":null,\"lag\":false,\"equippedTo\":null}],\"field\":[],\"legends\":[{\"id\":\"s1-l1\",\"card\":\"alt-cunningham-soulkiller-architect\",\"owner\":1,\"faceUp\":false,\"state\":\"ready\",\"lag\":false,\"equippedTo\":null},{\"id\":\"s1-l2\",\"card\":\"hanako-arasaka-daughter-of-the-emperor\",\"owner\":1,\"faceUp\":false,\"state\":\"ready\",\"lag\":false,\"equippedTo\":null},{\"id\":\"s1-l3\",\"card\":\"jackie-welles-pour-one-out-for-me\",\"owner\":1,\"faceUp\":false,\"state\":\"ready\",\"lag\":false,\"equippedTo\":null}],\"eddies\":[],\"trash\":[],\"fixer\":[{\"owner\":1,\"shape\":\"d20\",\"value\":20},{\"owner\":1,\"shape\":\"d12\",\"value\":12},{\"owner\":1,\"shape\":\"d10\",\"value\":10},{\"owner\":1,\"shape\":\"d8\",\"value\":8},{\"owner\":1,\"shape\":\"d6\",\"value\":6},{\"owner\":1,\"shape\":\"d4\",\"value\":4}],\"gig\":[],\"removed\":[]},\"soldThisTurn\":null,\"calledThisTurn\":null}],\"request\":null,\"attack\":null,\"emptyFixerTurns\":0,\"overtime\":false,\"result\":null,\"phaseStep\":null,\"effects\":{\"sequence\":0,\"pending\":[],\"resolving\":null,\"lasting\":[],\"delayed\":[],\"oncePerTurn\":[],\"resolver\":null,\"replaced\":[],\"suspended\":null}}}}"
+    },
+    "refused": [
+        {
+            "name": "deck-of-seat-0",
+            "decks": [
+                "two_legends",
+                "hanako_control"
+            ],
+            "seed": 7,
+            "declared": null,
+            "code": "deck_refused",
+            "rule": "7.3",
+            "message": "The deck « gig control » is refused: rule 7.3: 2 Legend card(s), a deck contains 3 (line 4, 5); rule 7.3.4: over the RAM Limit of its colour (line 10, 19)."
+        },
+        {
+            "name": "deck-of-seat-1",
+            "decks": [
+                "gig_control",
+                "two_legends"
+            ],
+            "seed": 7,
+            "declared": null,
+            "code": "deck_refused",
+            "rule": "7.3",
+            "message": "The deck « gig control » is refused: rule 7.3: 2 Legend card(s), a deck contains 3 (line 4, 5); rule 7.3.4: over the RAM Limit of its colour (line 10, 19)."
+        },
+        {
+            "name": "deck-of-seat-0-first",
+            "decks": [
+                "no_title",
+                "two_legends"
+            ],
+            "seed": 7,
+            "declared": null,
+            "code": "deck_refused",
+            "rule": null,
+            "message": "The deck « ? » is refused: a list opens with its title `# name`."
+        },
+        {
+            "name": "deck-of-a-declared-game",
+            "decks": [
+                "gig_control",
+                "two_legends"
+            ],
+            "seed": null,
+            "declared": {
+                "rolls": [
+                    [
+                        14,
+                        9
+                    ]
+                ]
+            },
+            "code": "deck_refused",
+            "rule": "7.3",
+            "message": "The deck « gig control » is refused: rule 7.3: 2 Legend card(s), a deck contains 3 (line 4, 5); rule 7.3.4: over the RAM Limit of its colour (line 10, 19)."
+        },
+        {
+            "name": "no-seed-no-declaration",
+            "decks": [
+                "gig_control",
+                "hanako_control"
+            ],
+            "seed": null,
+            "declared": null,
+            "code": "bad_request",
+            "message": "A game without a seed draws from its declaration, and none is given (ADR 0665)."
+        },
+        {
+            "name": "seed-and-declaration",
+            "decks": [
+                "gig_control",
+                "hanako_control"
+            ],
+            "seed": 7,
+            "declared": {
+                "rolls": [
+                    [
+                        14,
+                        9
+                    ]
+                ]
+            },
+            "code": "bad_request",
+            "message": "A game with the seed 7 draws from it; it takes no declaration (ADR 0665)."
+        },
+        {
+            "name": "declaration-empty",
+            "decks": [
+                "gig_control",
+                "hanako_control"
+            ],
+            "seed": null,
+            "declared": {},
+            "code": "bad_request",
+            "message": "Declaration refused at \"rolls\": a list of one throw or more is required (7.5.1, ADR 0670)."
+        },
+        {
+            "name": "declaration-unknown-key",
+            "decks": [
+                "gig_control",
+                "hanako_control"
+            ],
+            "seed": null,
+            "declared": {
+                "rolls": [
+                    [
+                        14,
+                        9
+                    ]
+                ],
+                "dice": []
+            },
+            "code": "bad_request",
+            "message": "Declaration refused at \"dice\": a declaration has the keys rolls, decks, legends, mulligans, answers, gigs and nothing else."
+        },
+        {
+            "name": "declaration-tie",
+            "decks": [
+                "gig_control",
+                "hanako_control"
+            ],
+            "seed": null,
+            "declared": {
+                "rolls": [
+                    [
+                        3,
+                        3
+                    ]
+                ]
+            },
+            "code": "bad_request",
+            "message": "Declaration refused at \"rolls.0\": the last throw is a tie: nobody would choose, and a tie is thrown again (ADR 0670)."
+        },
+        {
+            "name": "declaration-gigs",
+            "decks": [
+                "gig_control",
+                "hanako_control"
+            ],
+            "seed": null,
+            "declared": {
+                "rolls": [
+                    [
+                        14,
+                        9
+                    ]
+                ],
+                "gigs": [
+                    [
+                        21
+                    ],
+                    []
+                ]
+            },
+            "code": "bad_request",
+            "message": "Declaration refused at \"gigs.0\": a Gig shows a value from 1 to 20 (6.3.3)."
+        },
+        {
+            "name": "order-of-an-unknown-card",
+            "decks": [
+                "gig_control",
+                "hanako_control"
+            ],
+            "seed": null,
+            "declared": {
+                "rolls": [
+                    [
+                        14,
+                        9
+                    ]
+                ],
+                "decks": [
+                    [
+                        "nobody"
+                    ],
+                    []
+                ]
+            },
+            "code": "bad_request",
+            "message": "Declaration refused at \"decks.0\": The main deck of seat 0 has no card \"nobody\"."
+        },
+        {
+            "name": "order-of-another-pile",
+            "decks": [
+                "gig_control",
+                "hanako_control"
+            ],
+            "seed": null,
+            "declared": {
+                "rolls": [
+                    [
+                        14,
+                        9
+                    ]
+                ],
+                "decks": [
+                    [],
+                    [
+                        "s0-m01"
+                    ]
+                ]
+            },
+            "code": "bad_request",
+            "message": "Declaration refused at \"decks.1\": \"s0-m01\" is not a card of the main deck of seat 1."
+        },
+        {
+            "name": "order-past-the-list",
+            "decks": [
+                "gig_control",
+                "hanako_control"
+            ],
+            "seed": null,
+            "declared": {
+                "rolls": [
+                    [
+                        14,
+                        9
+                    ]
+                ],
+                "mulligans": [
+                    [
+                        "s0-m41"
+                    ],
+                    []
+                ]
+            },
+            "code": "bad_request",
+            "message": "Declaration refused at \"mulligans.0\": \"s0-m41\" is not a card of the main deck of seat 0 after its mulligan."
+        },
+        {
+            "name": "order-twice",
+            "decks": [
+                "gig_control",
+                "hanako_control"
+            ],
+            "seed": null,
+            "declared": {
+                "rolls": [
+                    [
+                        14,
+                        9
+                    ]
+                ],
+                "legends": [
+                    [],
+                    [
+                        "s1-l2",
+                        "s1-l2"
+                    ]
+                ]
+            },
+            "code": "bad_request",
+            "message": "Declaration refused at \"legends.1\": \"s1-l2\" is named 2 times."
+        },
+        {
+            "name": "order-too-many-copies",
+            "decks": [
+                "gig_control",
+                "hanako_control"
+            ],
+            "seed": null,
+            "declared": {
+                "rolls": [
+                    [
+                        14,
+                        9
+                    ]
+                ],
+                "decks": [
+                    [
+                        "corpo-security",
+                        "corpo-security",
+                        "corpo-security",
+                        "corpo-security"
+                    ],
+                    []
+                ]
+            },
+            "code": "bad_request",
+            "message": "Declaration refused at \"decks.0\": it names \"corpo-security\" more times than the main deck of seat 0 holds copies of it (3)."
+        },
+        {
+            "name": "shape-before-the-decks",
+            "decks": [
+                "two_legends",
+                "hanako_control"
+            ],
+            "seed": null,
+            "declared": {
+                "rolls": [
+                    [
+                        3,
+                        3
+                    ]
+                ]
+            },
+            "code": "bad_request",
+            "message": "Declaration refused at \"rolls.0\": the last throw is a tie: nobody would choose, and a tie is thrown again (ADR 0670)."
+        },
+        {
+            "name": "decks-before-the-orders",
+            "decks": [
+                "two_legends",
+                "hanako_control"
+            ],
+            "seed": null,
+            "declared": {
+                "rolls": [
+                    [
+                        14,
+                        9
+                    ]
+                ],
+                "decks": [
+                    [
+                        "nobody"
+                    ],
+                    []
+                ]
+            },
+            "code": "deck_refused",
+            "rule": "7.3",
+            "message": "The deck « gig control » is refused: rule 7.3: 2 Legend card(s), a deck contains 3 (line 4, 5); rule 7.3.4: over the RAM Limit of its colour (line 10, 19)."
+        }
+    ]
+}

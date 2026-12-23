@@ -131,7 +131,7 @@ fn une_partie_sans_fin_dans_sa_borne_est_un_defaut_nomme() {
     let book = book(&json!({}));
     let vector = vector();
     let deck = deck::read(vector["decks"]["accepted"]["text"].as_str().unwrap(), &book).unwrap();
-    let origin = setup::origin(&deck, &deck, 0);
+    let origin = setup::origin(&deck, &deck, Some(0));
 
     let interrupted = whole_game::play(origin.clone(), BASELINE, false, "a contre b, graine 0", 1).unwrap_err();
     assert_eq!(

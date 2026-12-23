@@ -93,7 +93,11 @@ pub fn games(plugins: &Path) -> Result<Vec<MeasuredGame>, String> {
         .zip(0..)
         .map(|((first, second), seed)| {
             let row = format!("| `{}` | `{}` | {seed} |", first.0, second.0);
-            game(&row, setup::origin(&first.1, &second.1, seed), published.get(&row))
+            game(
+                &row,
+                setup::origin(&first.1, &second.1, Some(seed)),
+                published.get(&row),
+            )
         })
         .collect::<Result<_, _>>()?;
     if games.len() != published.len() {
@@ -191,7 +195,7 @@ mod tests {
     fn fingerprint() -> String {
         let book = CardBook::tracked().unwrap();
         let deck = deck::read(&list(), &book).unwrap();
-        let origin = setup::origin(&deck, &deck, 0);
+        let origin = setup::origin(&deck, &deck, Some(0));
         let mut played = whole_game::play(origin, BEHAVIOURS, false, "", MAX_TURNS).unwrap();
         played.fingerprint.truncate(12);
 

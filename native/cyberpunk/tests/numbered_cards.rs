@@ -60,7 +60,7 @@ fn un_etat_bati_et_le_meme_relu_portent_les_memes_numeros() {
     let deck = deck::read(vector["decks"]["accepted"]["text"].as_str().unwrap(), &book).unwrap();
     let profile = CpuBehaviour::Baseline.profile().unwrap();
     let referee = Referee::new(Chance::for_game(Some(0), None).unwrap());
-    let mut state = setup::origin(&deck, &deck, 0);
+    let mut state = setup::origin(&deck, &deck, Some(0));
     let mut seen = 0;
     while state.result.is_none() {
         let read = state::read(CURRENT, &state::write(&state)).unwrap();

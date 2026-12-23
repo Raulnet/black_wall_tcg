@@ -118,7 +118,7 @@ fn declaration() -> Value {
 /// L'enveloppe, elle, est vérifiée comme pour toute route. Chaque fiche qui en sert une la retire d'ici.
 #[test]
 fn une_route_d_e12_pas_encore_servie_le_dit() {
-    for route in ["origin", "decide", "view", "step", "journal", "concede"] {
+    for route in ["decide", "view", "step", "journal", "concede"] {
         let message = format!("la route {route} de Cyberpunk TCG n'est pas encore migrée en Rust");
         let body = json!({ "route": route, "message": message });
         let (status, answered) = post(route, &request(json!({ "state": state("steal-chosen"), "seat": 0 })));
@@ -129,6 +129,23 @@ fn une_route_d_e12_pas_encore_servie_le_dit() {
         let expected = "la clef « contract » manque à l'enveloppe";
         assert_eq!((status, refused), error("bad_request", expected));
     }
+}
+
+/// `origin` (fiche E12/2.1) : l'état d'origine de deux listes et d'une graine ; `tests/origin_vector.rs` tient le reste.
+#[test]
+fn l_origine_rend_l_etat_sans_jouer_et_refuse_une_liste() {
+    let mut body = request(json!({ "decks": play()["decks"], "seed": 1, "declared": null }));
+
+    let (status, reply) = post("origin", &body);
+    assert_eq!(status, 200);
+    assert!(reply.starts_with(
+        r#"{"contract":"1.0","content":"1.0","result":{"state":{"version":"1.15","payload":{"seed":1,"randomDraws":0,"turn":0,"#
+    ));
+
+    body["decks"][1]["list"] = json!("# t");
+    let (status, reply) = post("origin", &body);
+    let refused: Value = serde_json::from_str(&reply).unwrap();
+    assert_eq!((status, &refused["refusal"]["code"]), (422, &json!("deck_refused")));
 }
 
 #[test]

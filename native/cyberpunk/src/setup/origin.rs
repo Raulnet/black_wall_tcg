@@ -1,5 +1,5 @@
 //! L'état d'où part une partie — `Setup\GameOrigin::of()` (fiche 4.2) : deux decks lus et une graine, AVANT la mise en
-//! place (7.4). Rien n'est mélangé, pioché, lancé ni demandé.
+//! place (7.4). Rien n'est mélangé, pioché, lancé ni demandé. Une graine `None` est une partie déclarée (ADR 0665).
 //!
 //! Le main deck de chaque siège est dans l'ordre de sa liste, ses trois Legends face cachée et prêtes, ses six dés au
 //! fixer, le d20 dessus, chacun sur sa plus haute face (7.8.1, ADR 0666). Les identités suivent la liste :
@@ -18,9 +18,9 @@ const FIXER: [DieShape; 6] = [
     DieShape::D4,
 ];
 
-pub fn origin(first: &GameDeck<'_>, second: &GameDeck<'_>, seed: i64) -> GameState {
+pub fn origin(first: &GameDeck<'_>, second: &GameDeck<'_>, seed: Option<i64>) -> GameState {
     GameState {
-        seed: Some(seed),
+        seed,
         random_draws: 0,
         turn: 0,
         first_player: None,
