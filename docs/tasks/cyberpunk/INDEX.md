@@ -17,9 +17,9 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | Cyberpunk — E8 : Moteur | 65/65 | 0 |
 | Cyberpunk — E9 : Plateau | 63/63 | 0 |
 | Cyberpunk — E11 : Moteur Rust | 48/48 | 0 |
-| Cyberpunk — E12 : Retrait du moteur PHP | 1/27 | 0 |
+| Cyberpunk — E12 : Retrait du moteur PHP | 2/27 | 0 |
 | Cyberpunk — E13 : Vitesse du moteur Rust | 13/13 | 0 |
-| **Total** | **288/315** | **0** |
+| **Total** | **289/315** | **0** |
 
 ## cyberpunk
 
@@ -36,7 +36,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E8 | une partie de Cyberpunk TCG à deux joueurs se démarre sur deux listes de decks importées, puis se joue CPU contre CPU de la mise en place à la victoire, avec un état sérialisé et versionné. | 65/65 | [README](E8-moteur/README.md) |
 | E9 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session du Core. | 63/63 | [README](E9-plateau/README.md) |
 | E11 | le moteur de Cyberpunk TCG est réécrit en Rust, action par action dans l'ordre d'une partie, chaque action prouvée identique à l'octet au moteur PHP, jusqu'à jouer une partie entière CPU contre CPU sans PHP. | 48/48 | [README](E11-moteur-rust/README.md) |
-| E12 | le moteur Rust de Cyberpunk TCG est validé contre le moteur PHP, le plateau et les sessions jouent sur lui, puis le moteur PHP est supprimé et le Rust fait foi. | 1/27 | [README](E12-retrait-du-moteur-php/README.md) |
+| E12 | le moteur Rust de Cyberpunk TCG est validé contre le moteur PHP, le plateau et les sessions jouent sur lui, puis le moteur PHP est supprimé et le Rust fait foi. | 2/27 | [README](E12-retrait-du-moteur-php/README.md) |
 | E13 | le moteur Rust de Cyberpunk TCG joue ses simulations aussi vite que son profil le permet, chaque gain mesuré et gardé par les 81 parties à l'octet, et ce que la migration a appris est écrit pour le jeu suivant. | 13/13 | [README](E13-vitesse-du-moteur-rust/README.md) |
 
 ### Cyberpunk — E0 : Règlement
@@ -350,7 +350,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 ### Cyberpunk — E12 : Retrait du moteur PHP
 
 - [x] [0.1](E12-retrait-du-moteur-php/0.1-l-inventaire-de-ce-qui-lit-le-moteur-php.md) — L'inventaire de ce qui lit le moteur PHP · V0
-- [ ] [1.1](E12-retrait-du-moteur-php/1.1-les-routes-nouvelles-ecrites-au-contrat.md) — Les routes nouvelles écrites au contrat · V1
+- [x] [1.1](E12-retrait-du-moteur-php/1.1-les-routes-nouvelles-ecrites-au-contrat.md) — Les routes nouvelles écrites au contrat · V1
 - [ ] [1.2](E12-retrait-du-moteur-php/1.2-le-format-d-un-cas-de-scenario-cartes-comprises.md) — Le format d'un cas de scénario, cartes comprises · V1
 - [ ] [1.3](E12-retrait-du-moteur-php/1.3-le-corpus-des-vues-ecrit-par-le-php.md) — Le corpus des vues, écrit par le PHP · V1
 - [ ] [2.1](E12-retrait-du-moteur-php/2.1-l-origine-d-une-partie-en-rust.md) — L'origine d'une partie en Rust · V2
