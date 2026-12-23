@@ -34,11 +34,11 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 45 786 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| carte | 45 789 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 18 240 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
 | millier | 14 588 | un séparateur de milliers (« 1 072 cartes ») |
 | pas-un-numero-du-reglement | 10 179 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 9 278 | une date `AAAA-MM-JJ` |
+| date | 9 282 | une date `AAAA-MM-JJ` |
 | unite | 509 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 152 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 100 | un pourcentage |

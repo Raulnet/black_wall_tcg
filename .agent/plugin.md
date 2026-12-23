@@ -42,7 +42,7 @@ pour que le `DeckAnalyzer` puisse tracer la courbe de mana sans connaître le fo
 ## Conventions par plugin
 
 - Les règles spécifiques au jeu (pile Magic, chaîne F&B...) sont entièrement dans `Rules/`
-- L'IA d'un plugin fournit ses lectures, ses portes et ses plans ; la chaîne de décision est générique ([ADR 0163](../docs/adr/0163-la-decision-du-cpu-est-une-chaine-a-quatre-etages-pas-un-arbre.md))
+- L'IA d'un plugin est entièrement la sienne : ses lectures, ses portes, ses plans et sa chaîne de décision, de la forme à quatre étages de l'[ADR 0163](../docs/adr/0163-la-decision-du-cpu-est-une-chaine-a-quatre-etages-pas-un-arbre.md) ; le Core n'en porte que les interfaces ([ADR 0890](../docs/adr/0890-la-chaine-de-decision-vit-dans-chaque-plugin-et-migre-en-rust-cyberpunk-d-abord.md))
 - Le `DeckAnalyzer` du plugin connaît les archétypes propres au jeu
 
 ## Ajouter un nouveau jeu

@@ -25,7 +25,7 @@ tasks avec Raulnet **au moment de la démarrer**, jamais avant.
 | **E7** | [Vues des interactions](E7-vues-des-interactions/README.md) | lire les interactions d'un deck en liste, en matrice et en Sankey | 7/8, reste la 5.3 |
 | **E8** | [**Moteur**](E8-moteur/README.md) | **démarrer une partie**, puis la jouer CPU contre CPU jusqu'à la victoire | **palier A cadré le 2026-12-08** (quinze fiches — ADR 0662 à 0668), **palier B le 2026-12-09** (treize fiches — ADR 0688 à 0693), **palier C le 2026-12-10** (vingt fiches — ADR 0697 à 0699) ; **fermée le 2026-12-13**, 58 fiches sur 58 |
 | **E9** | [Plateau](E9-plateau/README.md) | jouer une partie humain contre CPU dans le navigateur | paliers A et B cadrés le 2026-12-13 (cinq et seize fiches — ADR 0708, 0725, 0726), palier C à cadrer |
-| **E10** | IA | décider par la chaîne à quatre étages, avec les lectures, portes et plans du jeu | non cadrée |
+| **E10** | IA | décider par la chaîne à quatre étages du plugin, écrite en Rust (ADR 0890) | non cadrée |
 | **E11** | [Moteur Rust](E11-moteur-rust/README.md) | réécrire le moteur en Rust, action par action, chaque action identique à l'octet au PHP | cadrée le 2026-12-14 (ADR 0812 à 0818) ; **fermée le 2026-12-23**, 48 fiches sur 48 |
 | **E12** | Comparaison et retrait du PHP | valider le Rust par quatre critères cumulés, y jouer le plateau, puis supprimer le moteur PHP | non cadrée |
 
@@ -74,13 +74,13 @@ d'abord. L'IA est le but ; elle est la dernière parce qu'elle décide dans une 
 
 ### E10 — IA (non cadrée)
 
-- **Objectif** : un siège CPU de Cyberpunk TCG décide par la chaîne à quatre étages
-  ([ADR 0163](../../adr/0163-la-decision-du-cpu-est-une-chaine-a-quatre-etages-pas-un-arbre.md)), le plugin ne
-  fournissant que ses lectures, ses portes et ses plans.
+- **Objectif** : un siège CPU de Cyberpunk TCG décide par une chaîne à quatre étages
+  ([ADR 0163](../../adr/0163-la-decision-du-cpu-est-une-chaine-a-quatre-etages-pas-un-arbre.md)) qui est celle de son
+  plugin, écrite directement en Rust ([ADR 0890](../../adr/0890-la-chaine-de-decision-vit-dans-chaque-plugin-et-migre-en-rust-cyberpunk-d-abord.md)).
 - **Critère de sortie** : `PlayGameInterface` et `AnalyseGameInterface` implémentées ; un profil d'IA importé avec sa
   provenance ; la chaîne bat ou égale la politique d'aveu sur une paire de decks, écart publié.
-- **Ce qu'elle attend** : le moteur (E8), et que la chaîne de décision soit servie par le Core — elle vit aujourd'hui
-  dans le plugin Riftbound, et ce moment n'est pas tranché (ADR 0661).
+- **Ce qu'elle attend** : le moteur (E8) et son port Rust (E11). Son cadrage doit dire comment un siège CPU décide tant
+  que le plateau joue sur le moteur PHP (ADR 0890).
 
 <a id="design"></a>
 
