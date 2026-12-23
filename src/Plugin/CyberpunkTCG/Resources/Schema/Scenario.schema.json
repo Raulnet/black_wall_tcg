@@ -2,8 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "cyberpunk_tcg/scenario.schema.json",
   "title": "Cyberpunk TCG — un cas de scénario rejouable",
-  "description": "Un état de départ, une suite de gestes et, après chacun, ce que le moteur PHP a rendu. Le document : `document/engine/scenario.md`. Ce schéma ne redéfinit ni un état (`GameState.schema.json`), ni un CardAst (`CardAst.schema.json`) : `Schema/ScenarioSchema` les fait valider par le leur.",
-  "$comment": "Version 1.0 (cyberpunk E12/1.2, ADR 0898 point 3, ⚖️ E12-a).",
+  "description": "Un état de départ, une suite de gestes et, après chacun, ce que le moteur PHP a rendu. Le document : `document/engine/scenario.md`. Ce schéma ne redéfinit ni un état (`GameState.schema.json`), ni un livre de cartes (`ScenarioBook.schema.json`) : `Schema/ScenarioSchema` les fait valider par le leur.",
+  "$comment": "Version 1.0 (cyberpunk E12/1.2, ADR 0898 point 3).",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -24,16 +24,17 @@
       "pattern": "^([A-Z][A-Za-z]*\\/)*[A-Z][A-Za-z]*Test::test_[a-z0-9_]+( \\[.+\\])?#[1-9][0-9]*$"
     },
     "cards": {
-      "description": "`null` : les cartes du corpus suivi. Sinon le livre du cas, entier : aucune carte n'est cherchée ailleurs, et une carte de l'état absente du livre est illisible. `[]` : l'arbitre du test n'avait aucun lecteur de cartes.",
+      "description": "Les cartes que l'arbitre lit : `null`, celles du corpus suivi ; un nom, le livre `books/{nom}.json` et lui seul (`ScenarioBook.schema.json`) ; `false`, aucune, l'arbitre du test n'ayant pas de lecteur de cartes.",
       "anyOf": [
         {
           "type": "null"
         },
         {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/Card"
-          }
+          "const": false
+        },
+        {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
         }
       ]
     },
@@ -122,252 +123,6 @@
           "$ref": "#/$defs/StateDigest"
         }
       ]
-    },
-    "Card": {
-      "description": "Une ligne de `native/cyberpunk/data/cards.json` (`printed`, `ast`), et ce qu'une partie lit d'autre de la carte.",
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "printed",
-        "ast",
-        "characteristics",
-        "verdicts"
-      ],
-      "properties": {
-        "printed": {
-          "$ref": "#/$defs/Printed"
-        },
-        "ast": {
-          "description": "Le CardAst de la carte, validé par `CardAst.schema.json` ; `null` quand l'arbitre du test n'avait pas de lecteur des CardAst.",
-          "type": [
-            "object",
-            "null"
-          ]
-        },
-        "characteristics": {
-          "description": "Ce que le lecteur du test rendait de la carte, quand il l'écrit à la main ; `null` quand cela se dérive de `printed` et de `ast`, comme en partie.",
-          "anyOf": [
-            {
-              "type": "null"
-            },
-            {
-              "$ref": "#/$defs/Characteristics"
-            }
-          ]
-        },
-        "verdicts": {
-          "description": "Le verdict de chaque ligne de `ast`, la forme d'une entrée `lines` de `native/cyberpunk/data/coverage.json` ; `[]` sans CardAst.",
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/Verdict"
-          }
-        }
-      }
-    },
-    "Printed": {
-      "description": "Les champs imprimés, ceux de `cards.json`.",
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "slug",
-        "name",
-        "subname",
-        "card_type",
-        "color",
-        "ram",
-        "cost",
-        "power",
-        "is_eddiable",
-        "classifications"
-      ],
-      "properties": {
-        "slug": {
-          "type": "string",
-          "minLength": 1
-        },
-        "name": {
-          "type": "string",
-          "minLength": 1
-        },
-        "subname": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "card_type": {
-          "$ref": "#/$defs/CardType"
-        },
-        "color": {
-          "enum": [
-            "Red",
-            "Green",
-            "Blue",
-            "Yellow",
-            null
-          ]
-        },
-        "ram": {
-          "type": [
-            "integer",
-            "null"
-          ]
-        },
-        "cost": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "minimum": 0
-        },
-        "power": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "minimum": 0
-        },
-        "is_eddiable": {
-          "type": [
-            "boolean",
-            "null"
-          ]
-        },
-        "classifications": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "minLength": 1
-          }
-        }
-      }
-    },
-    "CardType": {
-      "enum": [
-        "Legend",
-        "Unit",
-        "Gear",
-        "Program"
-      ]
-    },
-    "Characteristics": {
-      "description": "La forme de `characteristics` dans `native/cyberpunk/tests/cards-vector.json`.",
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "type",
-        "cost",
-        "sellTag",
-        "power",
-        "effectText",
-        "call",
-        "play",
-        "triggers",
-        "tags",
-        "name",
-        "color"
-      ],
-      "properties": {
-        "type": {
-          "$ref": "#/$defs/CardType"
-        },
-        "cost": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "minimum": 0
-        },
-        "sellTag": {
-          "type": "boolean"
-        },
-        "power": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "minimum": 0
-        },
-        "effectText": {
-          "type": "boolean"
-        },
-        "call": {
-          "type": "boolean"
-        },
-        "play": {
-          "type": "boolean"
-        },
-        "triggers": {
-          "type": "array",
-          "items": {
-            "enum": [
-              "attack",
-              "defeated",
-              "fight_won",
-              "fight_lost",
-              "steals",
-              "steals_a_gig"
-            ]
-          }
-        },
-        "tags": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "minLength": 1
-          }
-        },
-        "name": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "color": {
-          "type": [
-            "string",
-            "null"
-          ]
-        }
-      }
-    },
-    "Verdict": {
-      "description": "`LineVerdict::toArray()`.",
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "index",
-        "genre",
-        "state"
-      ],
-      "properties": {
-        "index": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "genre": {
-          "type": "string",
-          "minLength": 1
-        },
-        "state": {
-          "enum": [
-            "executed",
-            "skipped",
-            "not_ability"
-          ]
-        },
-        "cause": {
-          "type": "string",
-          "minLength": 1
-        },
-        "missing": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "minLength": 1
-          }
-        }
-      }
     },
     "Declaration": {
       "description": "`Declaration::toArray()`.",

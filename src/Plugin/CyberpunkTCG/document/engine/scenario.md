@@ -10,7 +10,9 @@ point 3). Né avec la fiche
 
 - **Le schéma** : [`Resources/Schema/Scenario.schema.json`](../../Resources/Schema/Scenario.schema.json).
 - **La validation** : [`Schema/ScenarioSchema`](../../Schema/ScenarioSchema.php), qui tient aussi chaque état à
-  [`GameState.schema.json`](../../Resources/Schema/GameState.schema.json) et chaque CardAst à
+  [`GameState.schema.json`](../../Resources/Schema/GameState.schema.json).
+- **Les livres de cartes**, des fixtures que les cas nomment, dans un dossier `books/` à côté d'eux :
+  [`ScenarioBook.schema.json`](../../Resources/Schema/ScenarioBook.schema.json), chaque CardAst tenu à
   [`CardAst.schema.json`](../../Resources/Schema/CardAst.schema.json).
 - **Quatre cas écrits d'après quatre tests** : [`tests/Plugin/CyberpunkTCG/Schema/scenarios/`](../../../../../tests/Plugin/CyberpunkTCG/Schema/scenarios/).
 
@@ -24,7 +26,7 @@ Le format n'invente aucune forme : un état, une déclaration, un pas, un fait, 
 |---|---|
 | `format` | `1.0` |
 | `name` | `{fichier de test}::{méthode}#{rang}` — `Turn/StealTest::test_…#1` : le chemin du test sous le dossier des tests du moteur, sans `.php` ; le jeu de données entre crochets avant le `#` quand le test en a un ; le rang du cas dans le test, à partir de 1 |
-| `cards` | [le livre de cartes](#cartes), ou `null` pour celles du corpus |
+| `cards` | le nom d'[un livre de cartes](#cartes), `null` pour celles du corpus, `false` pour aucune |
 | `declared` | la [déclaration](http.md#declared) d'une partie sans graine, ses six clefs écrites ; `null` pour une partie à graine |
 | `start` | l'état de départ, `{version, payload}`, toujours entier |
 | `gestures` | [les gestes](#gestes), au moins un |
@@ -74,12 +76,21 @@ dés) : c'est l'entrée du test, un rejeu la lit telle quelle.
 | `cards` | Ce que l'arbitre du test lisait |
 |---|---|
 | `null` | le corpus suivi et ses CardAst, comme en partie |
-| une liste | **ce livre et lui seul** : chaque carte que l'état nomme, fictive ou du corpus |
-| `[]` | aucun lecteur de cartes : la mise en place et la Start Phase s'en passent |
+| un nom, `"play-draws-up-to-two"` | **le livre `books/play-draws-up-to-two.json`, et lui seul** |
+| `false` | rien : l'arbitre n'avait aucun lecteur de cartes, la mise en place et la Start Phase s'en passent |
 
-Rien ne se cherche hors du livre : une carte de l'état qui n'y est pas est illisible, comme elle l'est au test. **Ce livre est
-lu par les tests du Rust seulement**, jamais par une route
+**Un livre est une fixture** : un fichier suivi, `{"format": "1.0", "cards": […]}`, nommé en minuscules et tirets d'après ce qu'il
+tient, que plusieurs cas peuvent nommer. Un cas n'écrit jamais ses cartes lui-même. Un livre remplace le corpus, il ne le
+complète pas : une carte de l'état qui n'y est pas est illisible, comme elle l'est au test. Il peut en tenir plus qu'un cas n'en
+nomme, chacune une fois ; deux tests qui donnent des lignes différentes au même slug demandent donc deux livres. **Un livre est lu
+par les tests du Rust seulement**, jamais par une route
 ([⚖️ E12-a](../../../../../docs/tasks/cyberpunk/E12-retrait-du-moteur-php/README.md#e12-a)).
+
+<a id="emplacement"></a>
+**L'emplacement** : les cas dans un dossier `scenarios/`, leurs livres dans `scenarios/books/`, un nom se résolvant depuis le cas. Les
+quatre cas d'exemple sont sous `tests/`, que le Rust ne voit pas : le conteneur `cargo` et l'image `engine` n'ont que `native/`.
+Le dossier que l'export écrira et que `cargo test` lira doit donc être entier sous `native/cyberpunk/tests/scenarios/`, livres
+compris, et ses tests l'ouvrir de là ; l'exécutable du service n'embarque ni cas ni livre.
 
 Une carte a quatre clefs, toujours écrites :
 
@@ -95,7 +106,7 @@ Une carte a quatre clefs, toujours écrites :
 <a id="fichier"></a>
 ## Le fichier
 
-Un cas par fichier, une ligne par carte et par geste, en UTF-8 non échappé : un geste qui change fait une ligne de diff. Le
+Un cas ou un livre par fichier, une ligne par geste ou par carte, en UTF-8 non échappé : un geste qui change fait une ligne de diff. Le
 schéma ne tient pas la mise en page.
 
 <a id="hors-du-format"></a>
