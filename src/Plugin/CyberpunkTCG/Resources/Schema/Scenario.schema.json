@@ -656,7 +656,7 @@
       }
     },
     "Concede": {
-      "description": "La concession d'un siège (1.16) : `Concession::of()`.",
+      "description": "La concession d'un siège (1.16) : `http.md#concede`.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -696,13 +696,29 @@
                   "type": "object",
                   "additionalProperties": false,
                   "required": [
+                    "result",
                     "state"
                   ],
                   "properties": {
+                    "result": {
+                      "$ref": "#/$defs/End"
+                    },
                     "state": {
                       "$ref": "#/$defs/StateLeft"
                     }
                   }
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "refusal"
+              ],
+              "properties": {
+                "refusal": {
+                  "$ref": "#/$defs/Refusal"
                 }
               }
             },
@@ -937,7 +953,7 @@
       }
     },
     "Refusal": {
-      "description": "Le `refusal` de `http.md#answer`.",
+      "description": "Le `refusal` de `http.md#answer` (`action_refused`) ou de `http.md#concede` (`game_over`).",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -947,7 +963,10 @@
       ],
       "properties": {
         "code": {
-          "const": "action_refused"
+          "enum": [
+            "action_refused",
+            "game_over"
+          ]
         },
         "rule": {
           "type": [
@@ -979,6 +998,30 @@
         "message": {
           "type": "string",
           "minLength": 1
+        }
+      }
+    },
+    "End": {
+      "description": "La fin rendue par `http.md#concede`.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "winner",
+        "cause",
+        "rule"
+      ],
+      "properties": {
+        "winner": {
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "cause": {
+          "const": "concession"
+        },
+        "rule": {
+          "const": "1.16"
         }
       }
     }

@@ -69,15 +69,23 @@ final class ScenarioSchemaTest extends TestCase
         );
     }
 
-    /** What the two forms no written case shows look like: a concession, and an engine that raises. */
-    public function test_a_concession_and_a_raise_are_read(): void
+    /** The forms no written case shows: a concession, its refusal once the game is over, and an engine that raises. */
+    public function test_a_concession_its_refusal_and_a_raise_are_read(): void
     {
         $case = self::read(self::REFUSED);
         $case['gestures'] = [
-            ['route' => 'concede', 'request' => ['seat' => 0], 'expected' => ['result' => ['state' => $case['start']]]],
-            ['route' => 'concede', 'request' => ['seat' => 1], 'expected' => ['raises' => [
-                'exception' => 'LogicException',
+            ['route' => 'concede', 'request' => ['seat' => 0], 'expected' => ['result' => [
+                'result' => ['winner' => 1, 'cause' => 'concession', 'rule' => '1.16'],
+                'state' => $case['start'],
+            ]]],
+            ['route' => 'concede', 'request' => ['seat' => 1], 'expected' => ['refusal' => [
+                'code' => 'game_over',
+                'rule' => '1.16',
                 'message' => 'The game has already ended (concession): seat 1 has nothing to concede (1.16).',
+            ]]],
+            ['route' => 'legal-actions', 'expected' => ['raises' => [
+                'exception' => 'LogicException',
+                'message' => 'The `choose_targets` request is open with no legal option: 10.7 asks nothing.',
             ]]],
         ];
 

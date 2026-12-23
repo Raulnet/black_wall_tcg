@@ -39,12 +39,13 @@ Un geste porte `route`, `request` quand la route demande autre chose que l'état
 | `advance` — un pas imposé | — | `{step, skipped, state}` ([la route](http.md#advance)) ; `step` vaut `null` au repos |
 | `answer` — la réponse d'un siège | `{seat, action}` | `{fact, paid, skipped, state}` ([la route](http.md#answer)) |
 | `legal-actions` — l'offre demandée | — | `{offer}` ([la route](http.md#legal-actions)) ; `offer` vaut `null` quand rien n'est demandé |
-| `concede` — un siège concède (1.16) | `{seat}` | `{state}` |
+| `concede` — un siège concède (1.16) | `{seat}` | `{result, state}` ([la route](http.md#concede)) |
 
 **`expected` porte une clef, une seule** :
 
 - `result` — le moteur a répondu ;
-- `refusal` — une règle refuse une réponse, `{code, rule, message}` comme sous [`422`](http.md#answer) ; `answer` seul en a un ;
+- `refusal` — une règle refuse, `{code, rule, message}` comme sous `422` : `action_refused` pour `answer`, `game_over` pour
+  `concede`, là où le PHP lève sur une partie finie ;
 - `raises` — le PHP a levé : `{exception, message}`, le nom court de sa classe et son message. Le message est ce qui se
   compare, là où le Rust rend une erreur qui le porte ; la classe sert à lire le cas.
 
