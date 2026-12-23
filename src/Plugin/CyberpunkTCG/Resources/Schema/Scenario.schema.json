@@ -1,0 +1,986 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cyberpunk_tcg/scenario.schema.json",
+  "title": "Cyberpunk TCG — un cas de scénario rejouable",
+  "description": "Un état de départ, une suite de gestes et, après chacun, ce que le moteur PHP a rendu. Le document : `document/engine/scenario.md`. Ce schéma ne redéfinit ni un état (`GameState.schema.json`), ni un CardAst (`CardAst.schema.json`) : `Schema/ScenarioSchema` les fait valider par le leur.",
+  "$comment": "Version 1.0 (cyberpunk E12/1.2, ADR 0898 point 3, ⚖️ E12-a).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "name",
+    "cards",
+    "declared",
+    "start",
+    "gestures"
+  ],
+  "properties": {
+    "format": {
+      "const": "1.0"
+    },
+    "name": {
+      "description": "Le test, son chemin sous `tests/Plugin/CyberpunkTCG/Game/`, sa méthode, son jeu de données entre crochets s'il en a un, et le rang du cas dans le test, à partir de 1.",
+      "type": "string",
+      "pattern": "^([A-Z][A-Za-z]*\\/)*[A-Z][A-Za-z]*Test::test_[a-z0-9_]+( \\[.+\\])?#[1-9][0-9]*$"
+    },
+    "cards": {
+      "description": "`null` : les cartes du corpus suivi. Sinon le livre du cas, entier : aucune carte n'est cherchée ailleurs, et une carte de l'état absente du livre est illisible. `[]` : l'arbitre du test n'avait aucun lecteur de cartes.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Card"
+          }
+        }
+      ]
+    },
+    "declared": {
+      "description": "La déclaration d'une partie sans graine, telle que `http.md#declared` la reçoit ; `null` pour une partie à graine.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/Declaration"
+        }
+      ]
+    },
+    "start": {
+      "$ref": "#/$defs/State"
+    },
+    "gestures": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Advance"
+          },
+          {
+            "$ref": "#/$defs/Answer"
+          },
+          {
+            "$ref": "#/$defs/LegalActions"
+          },
+          {
+            "$ref": "#/$defs/Concede"
+          }
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "State": {
+      "description": "Un état comme `http.md#l-etat` l'écrit : sa version à côté de son payload.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "payload"
+      ],
+      "properties": {
+        "version": {
+          "$ref": "#/$defs/StateVersion"
+        },
+        "payload": {
+          "description": "`GameState::toArray()`, validé par `GameState.schema.json` ; la version courante seule.",
+          "type": "object"
+        }
+      }
+    },
+    "StateDigest": {
+      "description": "Le même état par son empreinte : le SHA-256 du payload écrit comme `http.md#ecriture` l'écrit.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "sha256"
+      ],
+      "properties": {
+        "version": {
+          "$ref": "#/$defs/StateVersion"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "StateVersion": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+$"
+    },
+    "StateLeft": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/State"
+        },
+        {
+          "$ref": "#/$defs/StateDigest"
+        }
+      ]
+    },
+    "Card": {
+      "description": "Une ligne de `native/cyberpunk/data/cards.json` (`printed`, `ast`), et ce qu'une partie lit d'autre de la carte.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "printed",
+        "ast",
+        "characteristics",
+        "verdicts"
+      ],
+      "properties": {
+        "printed": {
+          "$ref": "#/$defs/Printed"
+        },
+        "ast": {
+          "description": "Le CardAst de la carte, validé par `CardAst.schema.json` ; `null` quand l'arbitre du test n'avait pas de lecteur des CardAst.",
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "characteristics": {
+          "description": "Ce que le lecteur du test rendait de la carte, quand il l'écrit à la main ; `null` quand cela se dérive de `printed` et de `ast`, comme en partie.",
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/Characteristics"
+            }
+          ]
+        },
+        "verdicts": {
+          "description": "Le verdict de chaque ligne de `ast`, la forme d'une entrée `lines` de `native/cyberpunk/data/coverage.json` ; `[]` sans CardAst.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Verdict"
+          }
+        }
+      }
+    },
+    "Printed": {
+      "description": "Les champs imprimés, ceux de `cards.json`.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "slug",
+        "name",
+        "subname",
+        "card_type",
+        "color",
+        "ram",
+        "cost",
+        "power",
+        "is_eddiable",
+        "classifications"
+      ],
+      "properties": {
+        "slug": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "subname": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "card_type": {
+          "$ref": "#/$defs/CardType"
+        },
+        "color": {
+          "enum": [
+            "Red",
+            "Green",
+            "Blue",
+            "Yellow",
+            null
+          ]
+        },
+        "ram": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "cost": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "power": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "is_eddiable": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "classifications": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "CardType": {
+      "enum": [
+        "Legend",
+        "Unit",
+        "Gear",
+        "Program"
+      ]
+    },
+    "Characteristics": {
+      "description": "La forme de `characteristics` dans `native/cyberpunk/tests/cards-vector.json`.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "cost",
+        "sellTag",
+        "power",
+        "effectText",
+        "call",
+        "play",
+        "triggers",
+        "tags",
+        "name",
+        "color"
+      ],
+      "properties": {
+        "type": {
+          "$ref": "#/$defs/CardType"
+        },
+        "cost": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "sellTag": {
+          "type": "boolean"
+        },
+        "power": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "effectText": {
+          "type": "boolean"
+        },
+        "call": {
+          "type": "boolean"
+        },
+        "play": {
+          "type": "boolean"
+        },
+        "triggers": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "attack",
+              "defeated",
+              "fight_won",
+              "fight_lost",
+              "steals",
+              "steals_a_gig"
+            ]
+          }
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "color": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "Verdict": {
+      "description": "`LineVerdict::toArray()`.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "index",
+        "genre",
+        "state"
+      ],
+      "properties": {
+        "index": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "genre": {
+          "type": "string",
+          "minLength": 1
+        },
+        "state": {
+          "enum": [
+            "executed",
+            "skipped",
+            "not_ability"
+          ]
+        },
+        "cause": {
+          "type": "string",
+          "minLength": 1
+        },
+        "missing": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "Declaration": {
+      "description": "`Declaration::toArray()`.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rolls",
+        "decks",
+        "legends",
+        "mulligans",
+        "answers",
+        "gigs"
+      ],
+      "properties": {
+        "rolls": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20
+            }
+          }
+        },
+        "decks": {
+          "$ref": "#/$defs/StringsPerSeat"
+        },
+        "legends": {
+          "$ref": "#/$defs/StringsPerSeat"
+        },
+        "mulligans": {
+          "$ref": "#/$defs/StringsPerSeat"
+        },
+        "answers": {
+          "$ref": "#/$defs/StringsPerSeat"
+        },
+        "gigs": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20
+            }
+          }
+        }
+      }
+    },
+    "StringsPerSeat": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "Advance": {
+      "description": "Un pas imposé : `http.md#advance`.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "route",
+        "expected"
+      ],
+      "properties": {
+        "route": {
+          "const": "advance"
+        },
+        "expected": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "result"
+              ],
+              "properties": {
+                "result": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "step",
+                    "skipped",
+                    "state"
+                  ],
+                  "properties": {
+                    "step": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/$defs/Step"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "skipped": {
+                      "$ref": "#/$defs/Skipped"
+                    },
+                    "state": {
+                      "$ref": "#/$defs/StateLeft"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "raises"
+              ],
+              "properties": {
+                "raises": {
+                  "$ref": "#/$defs/Raised"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "Answer": {
+      "description": "La réponse d'un siège : `http.md#answer`.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "route",
+        "request",
+        "expected"
+      ],
+      "properties": {
+        "route": {
+          "const": "answer"
+        },
+        "request": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "seat",
+            "action"
+          ],
+          "properties": {
+            "seat": {
+              "type": "integer"
+            },
+            "action": {
+              "type": "string"
+            }
+          }
+        },
+        "expected": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "result"
+              ],
+              "properties": {
+                "result": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "fact",
+                    "paid",
+                    "skipped",
+                    "state"
+                  ],
+                  "properties": {
+                    "fact": {
+                      "$ref": "#/$defs/Fact"
+                    },
+                    "paid": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "skipped": {
+                      "$ref": "#/$defs/Skipped"
+                    },
+                    "state": {
+                      "$ref": "#/$defs/StateLeft"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "refusal"
+              ],
+              "properties": {
+                "refusal": {
+                  "$ref": "#/$defs/Refusal"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "raises"
+              ],
+              "properties": {
+                "raises": {
+                  "$ref": "#/$defs/Raised"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "LegalActions": {
+      "description": "L'offre demandée : `http.md#legal-actions`.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "route",
+        "expected"
+      ],
+      "properties": {
+        "route": {
+          "const": "legal-actions"
+        },
+        "expected": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "result"
+              ],
+              "properties": {
+                "result": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "offer"
+                  ],
+                  "properties": {
+                    "offer": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/$defs/Offer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "raises"
+              ],
+              "properties": {
+                "raises": {
+                  "$ref": "#/$defs/Raised"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "Concede": {
+      "description": "La concession d'un siège (1.16) : `Concession::of()`.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "route",
+        "request",
+        "expected"
+      ],
+      "properties": {
+        "route": {
+          "const": "concede"
+        },
+        "request": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "seat"
+          ],
+          "properties": {
+            "seat": {
+              "enum": [
+                0,
+                1
+              ]
+            }
+          }
+        },
+        "expected": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "result"
+              ],
+              "properties": {
+                "result": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "state"
+                  ],
+                  "properties": {
+                    "state": {
+                      "$ref": "#/$defs/StateLeft"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "raises"
+              ],
+              "properties": {
+                "raises": {
+                  "$ref": "#/$defs/Raised"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "Step": {
+      "description": "`StepTaken::toArray()`.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "step",
+        "rules",
+        "seat",
+        "revealed",
+        "draws"
+      ],
+      "properties": {
+        "step": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "seat": {
+          "anyOf": [
+            {
+              "enum": [
+                0,
+                1
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "revealed": {
+          "type": "object"
+        },
+        "draws": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "Skipped": {
+      "type": "array",
+      "items": {
+        "description": "`SkippedEffect::toArray()`.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "card",
+          "printed",
+          "genre",
+          "rule"
+        ],
+        "properties": {
+          "card": {
+            "type": "string",
+            "minLength": 1
+          },
+          "printed": {
+            "type": "string",
+            "minLength": 1
+          },
+          "genre": {
+            "type": "string",
+            "minLength": 1
+          },
+          "rule": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9]+(\\.[0-9]+)*$"
+          }
+        }
+      }
+    },
+    "Fact": {
+      "description": "`Fact::toArray()`.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "seat",
+        "kind",
+        "option",
+        "designates",
+        "actionId"
+      ],
+      "properties": {
+        "seat": {
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "kind": {
+          "type": "string",
+          "minLength": 1
+        },
+        "option": {
+          "type": "string",
+          "minLength": 1
+        },
+        "designates": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "actionId": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "Offer": {
+      "description": "`Offer::toArray()`.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "request",
+        "legalActions"
+      ],
+      "properties": {
+        "request": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "seat",
+            "kind",
+            "label",
+            "rule"
+          ],
+          "properties": {
+            "seat": {
+              "enum": [
+                0,
+                1
+              ]
+            },
+            "kind": {
+              "type": "string",
+              "minLength": 1
+            },
+            "label": {
+              "type": "string",
+              "minLength": 1
+            },
+            "rule": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^[0-9]+(\\.[0-9]+)*$"
+            },
+            "effect": {
+              "type": [
+                "object",
+                "null"
+              ]
+            }
+          }
+        },
+        "legalActions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "kind",
+              "label",
+              "rule",
+              "designates"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "kind": {
+                "type": "string",
+                "minLength": 1
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "rule": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^[0-9]+(\\.[0-9]+)*$"
+              },
+              "designates": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Refusal": {
+      "description": "Le `refusal` de `http.md#answer`.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "rule",
+        "message"
+      ],
+      "properties": {
+        "code": {
+          "const": "action_refused"
+        },
+        "rule": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9]+(\\.[0-9]+)*$"
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "Raised": {
+      "description": "Le PHP a levé : l'état reste celui d'avant le geste.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "exception",
+        "message"
+      ],
+      "properties": {
+        "exception": {
+          "description": "Le nom court de la classe PHP levée, pour lire le cas.",
+          "type": "string",
+          "pattern": "^[A-Z][A-Za-z]*$"
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}
