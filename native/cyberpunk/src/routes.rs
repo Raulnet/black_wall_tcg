@@ -7,6 +7,8 @@
 //! portée reçoit `200` (ou `422` pour un refus de règle), écrit à l'octet comme le PHP ; tout autre reçoit `501
 //! not_migrated` ([le patron](crate::referee)). La route `play` joue la partie entière ([`whole_game`], fiche 4.2).
 
+use std::time::Instant;
+
 use engine_core::{EngineRequest, GameRoute, Outcome, RawJson, Refusal};
 use serde_json::{Map, Value};
 
@@ -48,13 +50,16 @@ pub struct DeckList {
     pub list: String,
 }
 
-/// `play` : les deux listes (siège 0 puis siège 1), la graine, le comportement de chaque siège, la trace demandée.
+/// `play` : les deux listes (siège 0 puis siège 1), la graine, le comportement de chaque siège, l'empreinte et la
+/// trace demandées.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PlayRequest {
     pub decks: [DeckList; 2],
     pub seed: i64,
     pub behaviours: [CpuBehaviour; 2],
     pub trace: bool,
+    /// Vrai quand la requête n'en dit rien ; faux, aucun état n'est écrit ni haché en route (fiche E13/1.2).
+    pub fingerprint: bool,
 }
 
 /// Une lecture qui échoue rend directement l'issue à renvoyer (`bad_request` ou `unreadable_state`).
@@ -163,10 +168,19 @@ fn serve_play(read: &PlayRequest) -> Read<Outcome> {
     let [first, second] = &read.decks;
     let origin = setup::origin(&deck(first)?, &deck(second)?, read.seed);
     let pair = format!("{} contre {}, graine {}", first.name, second.name, read.seed);
-    match whole_game::play(origin, read.behaviours, read.trace, &pair, MAX_TURNS) {
-        Ok(game) => Ok(Outcome::Measured {
-            result: RawJson::new(game.write()),
-            engine: game.engine,
+    let played = if read.fingerprint {
+        whole_game::play(origin, read.behaviours, read.trace, &pair, MAX_TURNS).map(|game| (game.write(), game.engine))
+    } else {
+        let started = Instant::now();
+        whole_game::play_unrecorded(&origin, read.behaviours, &pair, MAX_TURNS).map(|(facts, end)| {
+            let engine = started.elapsed();
+            (whole_game::write_unrecorded(&origin, &facts, &end), engine)
+        })
+    };
+    match played {
+        Ok((result, engine)) => Ok(Outcome::Measured {
+            result: RawJson::new(result),
+            engine,
         }),
         Err(Interrupted::NotPorted(what)) => Err(not_ported(what)),
         Err(Interrupted::Defect(message)) => panic!("{message}"),
@@ -203,7 +217,7 @@ pub fn legal_actions(body: &Map<String, Value>) -> Read<GameState> {
 }
 
 pub fn play(body: &Map<String, Value>) -> Read<PlayRequest> {
-    exact_keys(body, &["decks", "seed", "behaviours", "trace"])?;
+    keys(body, &["decks", "seed", "behaviours", "trace"], &["fingerprint"])?;
     let [first, second] = pair(&body["decks"], "decks")?;
     let decks = [deck_list(first)?, deck_list(second)?];
     let seed = integer(body, "seed")?;
@@ -212,12 +226,23 @@ pub fn play(body: &Map<String, Value>) -> Read<PlayRequest> {
     let Value::Bool(trace) = body["trace"] else {
         return Err(bad_request("« trace » est un booléen".to_owned()));
     };
+    let fingerprint = match body.get("fingerprint") {
+        None => true,
+        Some(&Value::Bool(fingerprint)) => fingerprint,
+        Some(_) => return Err(bad_request("« fingerprint » est un booléen".to_owned())),
+    };
+    if trace && !fingerprint {
+        return Err(bad_request(
+            "« trace » demande chaque état écrit, « fingerprint » à false le refuse".to_owned(),
+        ));
+    }
 
     Ok(PlayRequest {
         decks,
         seed,
         behaviours,
         trace,
+        fingerprint,
     })
 }
 
@@ -226,12 +251,21 @@ fn bad_request(message: String) -> Outcome {
 }
 
 /// Les clefs d'un objet, exactement : aucune manquante, aucune en trop — `StateReader::exactKeys()` du PHP.
-fn exact_keys(object: &Map<String, Value>, keys: &[&str]) -> Read<()> {
-    let missing: Vec<&str> = keys.iter().copied().filter(|key| !object.contains_key(*key)).collect();
+fn exact_keys(object: &Map<String, Value>, expected: &[&str]) -> Read<()> {
+    keys(object, expected, &[])
+}
+
+/// Les mêmes, plus celles qu'un corps peut taire : `optional` n'est jamais manquante ni inconnue.
+fn keys(object: &Map<String, Value>, expected: &[&str], optional: &[&str]) -> Read<()> {
+    let missing: Vec<&str> = expected
+        .iter()
+        .copied()
+        .filter(|key| !object.contains_key(*key))
+        .collect();
     let unknown: Vec<&str> = object
         .keys()
         .map(String::as_str)
-        .filter(|key| !keys.contains(key))
+        .filter(|key| !expected.contains(key) && !optional.contains(key))
         .collect();
     if missing.is_empty() && unknown.is_empty() {
         return Ok(());
@@ -239,7 +273,7 @@ fn exact_keys(object: &Map<String, Value>, keys: &[&str]) -> Read<()> {
 
     Err(bad_request(format!(
         "les clefs attendues sont {} ; manquantes : [{}], inconnues : [{}]",
-        keys.join(", "),
+        expected.join(", "),
         missing.join(", "),
         unknown.join(", ")
     )))

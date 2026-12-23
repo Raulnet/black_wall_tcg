@@ -5,7 +5,8 @@
 //! <a id="empreinte"></a>
 //! **L'empreinte** est celle du PHP : le SHA-256 de `json_encode(origine)` puis, entrée par entrée, de
 //! `{"step": …, "state": …}` pour un pas et `{"fact": …, "state": …}` pour une réponse, l'état sans sa version.
-//! `document/engine/measure.md` en publie les douze premiers caractères par paire.
+//! `document/engine/measure.md` en publie les douze premiers caractères par paire. Une simulation la refuse
+//! ([`play_unrecorded`], fiche E13/1.2) : la même partie, aucun état écrit ni haché en route.
 //!
 //! <a id="la-borne"></a>
 //! **La borne** : une partie sans fin après [`MAX_TURNS`] tours est un défaut du moteur ou de la politique, jamais une
@@ -230,30 +231,47 @@ struct PlayedPayload<'a> {
     origin: Versioned<'a>,
     facts: Vec<FactPayload<'a>>,
     end: Versioned<'a>,
-    fingerprint: &'a str,
+    fingerprint: Option<&'a str>,
 }
 
 impl WholeGame {
     /// `{"origin", "facts", "end", "fingerprint", "trace"}`, à l'octet de `json_encode()`.
     pub fn write(&self) -> String {
-        let mut written = to_php_json(&PlayedPayload {
-            origin: Versioned::of(&self.origin),
-            facts: self.facts.iter().map(Fact::payload).collect(),
-            end: Versioned::of(&self.end),
-            fingerprint: &self.fingerprint,
-        });
-        written.pop(); // l'accolade fermante, remise après la trace
-        written.push_str(",\"trace\":");
-        match &self.trace {
-            None => written.push_str("null"),
-            Some(entries) => {
-                written.push('[');
-                written.push_str(&entries.join(","));
-                written.push(']');
-            }
-        }
-        written.push('}');
-
-        written
+        let trace = self.trace.as_deref();
+        write(&self.origin, &self.facts, &self.end, Some(&self.fingerprint), trace)
     }
+}
+
+/// Le `result` d'une partie jouée sans empreinte ([`play_unrecorded`]) : les mêmes clefs, `fingerprint` et `trace` à
+/// `null` — ce qui n'a pas été calculé ne ressemble jamais à une empreinte.
+pub fn write_unrecorded(origin: &GameState, facts: &[Fact], end: &GameState) -> String {
+    write(origin, facts, end, None, None)
+}
+
+fn write(
+    origin: &GameState,
+    facts: &[Fact],
+    end: &GameState,
+    fingerprint: Option<&str>,
+    trace: Option<&[String]>,
+) -> String {
+    let mut written = to_php_json(&PlayedPayload {
+        origin: Versioned::of(origin),
+        facts: facts.iter().map(Fact::payload).collect(),
+        end: Versioned::of(end),
+        fingerprint,
+    });
+    written.pop(); // l'accolade fermante, remise après la trace
+    written.push_str(",\"trace\":");
+    match trace {
+        None => written.push_str("null"),
+        Some(entries) => {
+            written.push('[');
+            written.push_str(&entries.join(","));
+            written.push(']');
+        }
+    }
+    written.push('}');
+
+    written
 }

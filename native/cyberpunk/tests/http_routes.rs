@@ -314,6 +314,49 @@ fn jouer_une_partie_la_rend_de_l_origine_a_la_fin() {
 }
 
 #[test]
+fn une_partie_sans_empreinte_rend_les_memes_faits_et_la_meme_fin() {
+    // Fiche E13/1.2 : `fingerprint: true` est le corps d'aujourd'hui à l'octet, `false` les mêmes faits et la même fin.
+    let asking = |fingerprint: Value| {
+        let mut body = play();
+        body["fingerprint"] = fingerprint;
+        body
+    };
+    let (_, said_nothing) = post("play", &request(play()));
+    assert_eq!(post("play", &request(asking(json!(true)))), (200, said_nothing.clone()));
+
+    let (status, refused) = post("play", &request(asking(json!(false))));
+    assert_eq!(status, 200, "{refused}");
+    let print = serde_json::from_str::<Value>(&said_nothing).unwrap()["result"]["fingerprint"].clone();
+    assert_eq!(print.as_str().unwrap().len(), 64);
+    // À l'octet : seule l'empreinte diffère, `null` à sa place, jamais une chaîne qui y ressemble.
+    assert_eq!(refused, said_nothing.replace(&print.to_string(), "null"));
+
+    let mut traced = asking(json!(false));
+    traced["trace"] = json!(true);
+    assert_eq!(
+        post("play", &request(traced)),
+        error(
+            "bad_request",
+            "« trace » demande chaque état écrit, « fingerprint » à false le refuse"
+        )
+    );
+    assert_eq!(
+        post("play", &request(asking(Value::Null))),
+        error("bad_request", "« fingerprint » est un booléen")
+    );
+    // Une clef inconnue reste refusée par le message d'avant.
+    let mut unknown = play();
+    unknown["empreinte"] = json!(false);
+    assert_eq!(
+        post("play", &request(unknown)),
+        error(
+            "bad_request",
+            "les clefs attendues sont decks, seed, behaviours, trace ; manquantes : [], inconnues : [empreinte]"
+        )
+    );
+}
+
+#[test]
 fn une_liste_refusee_est_un_422_avec_sa_regle() {
     let mut body = play();
     body["decks"][1]["list"] = json!("# court\n// Legends\n1 Padre: Man of the Cross\n");
