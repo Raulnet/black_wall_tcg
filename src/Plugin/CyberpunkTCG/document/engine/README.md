@@ -211,6 +211,10 @@ sont dans [`.agent/database.md`](../../.agent/database.md#versions).
 `GameMeasure` rend ici, et six qu'E12 ajoute, écrites et pas encore servies ; tout est écrit comme `json_encode()` l'écrit — [le contenu de Cyberpunk](http.md), [la forme
 commune](../../../../../native/core/CONTRACT.md).
 
+<a id="les-cas-de-scenario"></a>
+**Un scénario d'un test du moteur s'écrit en un cas JSON rejouable sans PHP** : un état de départ, son livre de cartes, des
+gestes et ce que le moteur en a rendu — [le format, et ce qu'il ne sait pas dire](scenario.md).
+
 <a id="le-harnais-de-parite"></a>
 **Le moteur Rust se mesure contre celui-ci par un harnais de parité** : `cyberpunk:rust:parity` rejoue les parties
 mesurées, les parties de fixture et les parties déclarées du harnais

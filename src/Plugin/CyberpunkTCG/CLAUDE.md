@@ -319,6 +319,8 @@ de la mise en place à la victoire.
   [E12](../../../docs/tasks/cyberpunk/E11-moteur-rust/README.md#reste-pour-e12).
 - **Ce qui lit encore le moteur PHP hors de `Game/`** se recompte par `make cyberpunk-engine-readers`, avec la fiche d'E12
   qui le traite ; un nouvel import sans fiche fait rougir le garde — [le rapport](document/engine/retrait.md).
+- **Un scénario d'un test du moteur s'écrit en un cas JSON** que le Rust rejouera, tenu par `Schema/ScenarioSchema` —
+  [le format](document/engine/scenario.md).
 - **La vitesse des deux moteurs se mesure sur les mêmes parties** : `cyberpunk:game:measure --speed=N`, avec
   `--engine=rust` pour le moteur Rust seul, le service seul et la partie vue de PHP, les deux premiers annoncés par
   l'en-tête `Server-Timing` (ADR 0889) ; `--no-fingerprint` joue ces parties sans leur empreinte, comme une simulation
