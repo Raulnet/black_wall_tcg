@@ -1,4 +1,4 @@
-//! La forme du contrat HTTP (cyberpunk E11/1.5) : sa version, et les quatre routes de jeu que tout moteur sert.
+//! La forme du contrat HTTP (cyberpunk E11/1.5) : sa version, et la liste fermée des routes de jeu.
 //!
 //! Le document suivi est `native/core/CONTRACT.md` ; ce module en est la partie que le compilateur vérifie.
 
@@ -22,11 +22,39 @@ pub enum GameRoute {
     LegalActions,
     /// Jouer une partie entière : deux listes, une graine, un comportement par siège → la trace.
     Play,
+    /// Bâtir l'état d'origine d'une partie sans la jouer : deux listes, et une graine ou une déclaration.
+    Origin,
+    /// Choisir pour un siège : un état, un siège, un comportement → l'action qu'il prend.
+    Decide,
+    /// Lire un état comme un siège le voit : ce qui lui est caché en moins, les lectures de l'écran en plus.
+    View,
+    /// Dire ce qui a mené d'un état au suivant, en forme d'écran, pour un siège.
+    Step,
+    /// Servir à un siège les lignes du journal d'une partie, masquées à la lecture.
+    Journal,
+    /// Concéder : un état, un siège → l'état terminé.
+    Concede,
 }
 
 impl GameRoute {
-    /// Les quatre routes, dans l'ordre du document.
-    pub const ALL: [GameRoute; 4] = [
+    /// Toutes les routes, dans l'ordre du document.
+    pub const ALL: [GameRoute; 10] = [
+        GameRoute::Advance,
+        GameRoute::Answer,
+        GameRoute::LegalActions,
+        GameRoute::Play,
+        GameRoute::Origin,
+        GameRoute::Decide,
+        GameRoute::View,
+        GameRoute::Step,
+        GameRoute::Journal,
+        GameRoute::Concede,
+    ];
+
+    /// Celles que le numéro [`CONTRACT`] annonce, et que le message d'un `404 no_route` énumère. Les autres sont
+    /// reconnues sans être annoncées : elles s'ajoutent sous `1.0` sans changer un octet d'une réponse existante, et
+    /// `1.1` les annoncera (cyberpunk E12/1.1, ADR 0894). Cette liste disparaît alors, [`GameRoute::ALL`] suffit.
+    pub const ANNOUNCED: [GameRoute; 4] = [
         GameRoute::Advance,
         GameRoute::Answer,
         GameRoute::LegalActions,
@@ -40,6 +68,12 @@ impl GameRoute {
             GameRoute::Answer => "answer",
             GameRoute::LegalActions => "legal-actions",
             GameRoute::Play => "play",
+            GameRoute::Origin => "origin",
+            GameRoute::Decide => "decide",
+            GameRoute::View => "view",
+            GameRoute::Step => "step",
+            GameRoute::Journal => "journal",
+            GameRoute::Concede => "concede",
         }
     }
 
@@ -83,6 +117,7 @@ mod tests {
         for route in GameRoute::ALL {
             assert_eq!(GameRoute::from_path(route.path()), Some(route));
         }
+        assert_eq!(GameRoute::from_path("journal"), Some(GameRoute::Journal));
         assert_eq!(GameRoute::from_path("legal_actions"), None);
         assert_eq!(GameRoute::from_path(""), None);
         assert_eq!(GameRoute::from_path("advance/again"), None);

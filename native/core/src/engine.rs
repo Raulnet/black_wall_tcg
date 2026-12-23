@@ -51,10 +51,10 @@ pub struct Refusal {
     pub message: String,
 }
 
-/// Ce qu'un moteur rend d'une requête : un `enum` à six cas, que le core traduit chacun en un statut et une forme.
+/// Ce qu'un moteur rend d'une requête : un `enum` à huit cas, que le core traduit chacun en un statut et une forme.
 ///
 /// Rust oblige l'appelant à traiter chaque cas (`match`) : un refus ne peut pas passer pour une réponse, ni une route
-/// pas encore migrée pour une erreur. Les deux derniers cas sont des ERREURS (`{"error": …}`, statut 400), les quatre
+/// pas encore migrée pour une erreur. Les quatre derniers cas sont des ERREURS (`{"error": …}`, statut 400), les quatre
 /// premiers non.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Outcome {
@@ -74,6 +74,12 @@ pub enum Outcome {
     BadRequest { message: String },
     /// `400 {"error": {"code": "unreadable_state"}}` — l'état reçu est refusé par le contrat d'état du jeu.
     UnreadableState { message: String },
+    /// `400 {"error": {"code": "invalid_state", "message": "{guard} : {message}"}}` — l'état se lit, mais une garde du
+    /// moteur dit qu'aucune partie ne peut l'avoir produit : l'appelant n'aurait jamais dû l'envoyer. `guard` la nomme.
+    InvalidState { guard: String, message: String },
+    /// `400 {"error": {"code": "unserved_form", "message": "{form} : {message}"}}` — l'état demande une forme que ce
+    /// moteur ne sert pas, parce qu'aucune carte de son corpus ne l'imprime. `form` la nomme.
+    UnservedForm { form: String, message: String },
 }
 
 /// Le moteur d'un jeu — un *trait*, c'est-à-dire une `interface` PHP.

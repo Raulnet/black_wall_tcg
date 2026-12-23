@@ -38,6 +38,14 @@ impl GameEngine for FakeEngine {
                 message: message(),
             }),
             "not_migrated" => Outcome::NotMigrated { message: message() },
+            "invalid_state" => Outcome::InvalidState {
+                guard: "fake_guard".to_owned(),
+                message: message(),
+            },
+            "unserved_form" => Outcome::UnservedForm {
+                form: "fake_form".to_owned(),
+                message: message(),
+            },
             "unreadable" => Outcome::UnreadableState { message: message() },
             "measured" => Outcome::Measured {
                 result: RawJson::new(r#"{"zeta":1,"alpha":"é\/"}"#),
@@ -183,6 +191,51 @@ fn un_refus_de_regle_une_route_non_migree_et_une_erreur_ont_trois_formes() {
         reply(
             400,
             r#"{"contract":"1.0","error":{"code":"bad_request","message":"dit par le moteur factice"}}"#
+        )
+    );
+}
+
+/// Les six routes qu'E12 ajoute sont reconnues : un moteur qui ne les sert pas encore le dit, sous leur nom, au lieu
+/// d'un `404` ou d'une panique — et le service sert encore ensuite.
+#[test]
+fn une_route_ecrite_et_pas_encore_servie_repond_qu_elle_ne_l_est_pas() {
+    let (registry, received) = registry();
+
+    for path in ["origin", "decide", "view", "step", "journal", "concede"] {
+        assert_eq!(
+            post(&registry, path, "not_migrated"),
+            reply(
+                501,
+                &format!(
+                    r#"{{"contract":"1.0","content":"2.3","not_migrated":{{"route":"{path}","message":"dit par le moteur factice"}}}}"#
+                )
+            )
+        );
+        // Reconnue veut dire tenue comme les autres : la méthode est vérifiée avant le moteur.
+        let get = route(&registry, "0.1.0", "GET", &format!("/fake_game/{path}"), "");
+        assert_eq!((get.status, error_code(&get)), (405, "method_not_allowed".to_owned()));
+    }
+
+    assert_eq!(received.lock().unwrap().len(), 6);
+    assert_eq!(post(&registry, "play", "answered").status, 200);
+}
+
+#[test]
+fn un_etat_invalide_et_une_forme_non_servie_sont_deux_erreurs_nommees() {
+    let (registry, _) = registry();
+
+    assert_eq!(
+        post(&registry, "advance", "invalid_state"),
+        reply(
+            400,
+            r#"{"contract":"1.0","error":{"code":"invalid_state","message":"fake_guard : dit par le moteur factice"}}"#
+        )
+    );
+    assert_eq!(
+        post(&registry, "advance", "unserved_form"),
+        reply(
+            400,
+            r#"{"contract":"1.0","error":{"code":"unserved_form","message":"fake_form : dit par le moteur factice"}}"#
         )
     );
 }

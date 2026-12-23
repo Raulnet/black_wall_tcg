@@ -13,7 +13,7 @@
 //! encore migrée (501 `not_migrated`), une réponse (200 `result`). Le service ne garde aucun état entre deux
 //! requêtes : l'état d'une partie voyage dans la requête.
 //!
-//! Le contrat HTTP (fiche 1.5, `native/core/CONTRACT.md`) : ce crate en porte la FORME — les quatre routes de jeu,
+//! Le contrat HTTP (fiche 1.5, `native/core/CONTRACT.md`) : ce crate en porte la FORME — les routes de jeu,
 //! l'enveloppe, les statuts, les codes d'erreur, la version [`CONTRACT`] ; le CONTENU de chaque route (ce qu'un moteur
 //! lit et rend) appartient au crate du jeu et reste opaque ici.
 

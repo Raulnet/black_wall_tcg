@@ -1,4 +1,4 @@
-//! Le CONTENU des quatre routes de jeu de Cyberpunk TCG (cyberpunk E11/1.5) : ce que chaque route lit, vérifié, puis
+//! Le CONTENU des routes de jeu de Cyberpunk TCG (cyberpunk E11/1.5) : ce que chaque route lit, vérifié, puis
 //! ce que l'arbitre ([`Referee`]) sert de ce qui est porté.
 //!
 //! Le document suivi est `src/Plugin/CyberpunkTCG/document/engine/http.md` (la forme commune, l'enveloppe et les
@@ -73,6 +73,14 @@ pub fn handle(request: &EngineRequest) -> Outcome {
         GameRoute::Answer => answer(body).and_then(|read| serve_answer(&read)),
         GameRoute::LegalActions => legal_actions(body).and_then(|state| serve_offer(&state)),
         GameRoute::Play => play(body).and_then(|read| serve_play(&read)).map(Some),
+        // Écrites au contrat par E12/1.1, servies par les fiches E12/2.1, 2.2, 2.4 à 2.8 et 3.4 : d'ici là, leur corps
+        // n'est pas lu.
+        GameRoute::Origin
+        | GameRoute::Decide
+        | GameRoute::View
+        | GameRoute::Step
+        | GameRoute::Journal
+        | GameRoute::Concede => Ok(None),
     };
 
     match served {

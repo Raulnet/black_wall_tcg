@@ -3,9 +3,10 @@
 //!
 //! Le moteur PHP (`src/Plugin/CyberpunkTCG/Game/`) fait foi ; ses règles sont portées une fiche E11/3.x à la fois,
 //! dans l'ordre d'une partie (ADR 0817). L'arbitre ([`referee`]) sert chaque pas, offre et réponse, et une partie
-//! entière se joue ici de ses deux listes ([`deck`]) à son résultat ([`whole_game`], fiche 4.2). Les quatre routes du
-//! contrat HTTP (fiche 1.5) lisent leur corps entièrement ([`routes`]) et répondent `200` ou `422` ; `501 not_migrated`
-//! — une réponse nommée, distincte d'une erreur et d'un refus de règle — ne reste qu'aux gardes de la fiche 4.1.
+//! entière se joue ici de ses deux listes ([`deck`]) à son résultat ([`whole_game`], fiche 4.2). Les routes `advance`,
+//! `answer`, `legal-actions` et `play` du contrat HTTP (fiche 1.5) lisent leur corps entièrement
+//! ([`routes`]) et répondent `200` ou `422` ; `501 not_migrated` — une réponse nommée, distincte d'une erreur et d'un
+//! refus de règle — reste aux gardes de la fiche 4.1 et aux six routes qu'E12 ajoute, écrites et pas encore servies.
 
 pub mod cards;
 pub mod chance;

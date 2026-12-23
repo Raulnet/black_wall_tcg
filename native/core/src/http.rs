@@ -101,7 +101,7 @@ pub fn route(registry: &Registry, version: &str, method: &str, url: &str, body: 
         );
     };
     let Some(game_route) = GameRoute::from_path(rest) else {
-        let routes: Vec<&str> = GameRoute::ALL.iter().map(|route| route.path()).collect();
+        let routes: Vec<&str> = GameRoute::ANNOUNCED.iter().map(|route| route.path()).collect();
         let message = format!(
             "« {rest} » n'est pas une route de jeu ; les routes : {}",
             routes.join(", ")
@@ -216,6 +216,10 @@ fn dispatch(engine: &dyn GameEngine, request: &EngineRequest) -> Reply {
         }
         Outcome::BadRequest { message } => Reply::error(400, "bad_request", &message),
         Outcome::UnreadableState { message } => Reply::error(400, "unreadable_state", &message),
+        Outcome::InvalidState { guard, message } => {
+            Reply::error(400, "invalid_state", &format!("{guard} : {message}"))
+        }
+        Outcome::UnservedForm { form, message } => Reply::error(400, "unserved_form", &format!("{form} : {message}")),
     }
 }
 
