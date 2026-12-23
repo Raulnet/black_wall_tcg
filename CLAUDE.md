@@ -160,7 +160,7 @@ calcul des coups par l'IA (offline).
 
 - `.claude/SUIVI.md` — l'état courant et le journal des sessions, tenus par Fable ; non importé.
 - `.claude/DECOUPAGE.md` — comment une feature se découpe en étapes, tasks et tranches ([ADR 0160](docs/adr/0160-le-decoupage-d-une-feature-suit-etape-task-tranche.md)).
-- `docs/tasks/INDEX.md` — l'avancement par chantier et par étape, généré (`make tasks-index`) ; non importé.
+- `docs/tasks/INDEX.md` — l'avancement par chantier et par étape, généré (`make tasks-index`) ; non importé. Chaque chantier a le sien, `docs/tasks/{chantier}/INDEX.md` ([ADR 0899](docs/adr/0899-chaque-chantier-a-son-index-des-tasks-dans-son-dossier.md)).
 
 ## Commands
 

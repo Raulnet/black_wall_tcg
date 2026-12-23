@@ -28,8 +28,11 @@ phase        .agent/roadmap.md                             une section, des case
   restent à plat, sans en-tête.
 - **`{chantier}`** nomme ce qui regroupe des étapes : `phase-3` ; un Set (`set-xxx`), un chantier d'écran ou un plugin
   en a un autre. **Une feature = une étape dans un chantier**, cadrée par le même README.
-- **Ce qui se génère est l'INDEX** (`docs/tasks/INDEX.md`, `make tasks-index`), jamais une fiche : le corps d'une task
-  est son raisonnement et il s'écrit à la main.
+- **Ce qui se génère, ce sont les INDEX** (`make tasks-index`), jamais une fiche : le corps d'une task est son
+  raisonnement et il s'écrit à la main. Il y a un index général, `docs/tasks/INDEX.md`, qui couvre tous les chantiers, et
+  un par chantier, `docs/tasks/{chantier}/INDEX.md`, qui ne porte que ses étapes et ses tasks, sous un bilan par étape
+  ([ADR 0899](../docs/adr/0899-chaque-chantier-a-son-index-des-tasks-dans-son-dossier.md)). `make tasks-check` les
+  vérifie tous.
 - Les tasks d'avant cette forme n'ont pas d'en-tête ; l'index les **compte** sans les lister. Une task reprise reçoit son
   en-tête le jour où elle reprend.
 
@@ -100,8 +103,8 @@ sépare déjà (`Game/` applique des valeurs, `Game/Decision/` lit des vues, `Se
 3. Poser chaque ⚖️ **avec une recommandation** ; Raulnet confirme ou tranche autrement.
 4. Ajouter la task à la table `## Tasks` du README et à sa vague ; `make tasks-index`.
 5. L'agent reçoit la task **tranchée** : il ne rouvre aucun ⚖️. Il lit le README de l'étape avant la task, et ne touche
-   ni `.claude/SUIVI.md`, ni `docs/tasks/INDEX.md`, ni les README d'étape.
-6. Au merge, Fable passe le statut, régénère l'index, met à jour `.claude/SUIVI.md`.
+   ni `.claude/SUIVI.md`, ni les `INDEX.md` générés, ni les README d'étape.
+6. Au merge, Fable passe le statut, régénère les index, met à jour `.claude/SUIVI.md`.
 
 <a id="gabarit-readme-etape"></a>
 ## Gabarit — le README d'une étape
