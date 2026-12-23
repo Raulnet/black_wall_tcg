@@ -66,6 +66,20 @@ Vingt-six tasks cadrées par Fable le 2026-12-23, sur les sept points tranchés 
 
 Ces comptes viennent d'une lecture du code sans exécution ; la 0.1 les recompte.
 
+<a id="trous"></a>
+### Les trous que la 0.1 a trouvés, à traiter avant la fiche qu'ils touchent
+
+[Le rapport suivi](../../../../src/Plugin/CyberpunkTCG/document/engine/retrait.md) compte 370 dépendances au moteur PHP, dont 44 lignes qu'aucune fiche ne couvre. Les fiches ne sont pas encore ajustées :
+
+- **`native/cyberpunk/data/coverage.json`** : le Rust le LIT pour savoir quelle ligne exécuter, et c'est le PHP qui l'écrit. La 3.5 et ⚖️ E12-b supposaient l'inverse ; à recadrer avec Raulnet.
+- **Les 18 tests de `tests/Plugin/CyberpunkTCG/Service/GameSetup/`** : supprimés ou réécrits contre la vue du Rust, aucune fiche ne le dit.
+- **`cyberpunk:chance:vector` et `cyberpunk:invariants:vector`**, leurs tests et leurs cibles : la 5.3 ne retire que les scripts.
+- **`Schema/GameStateSchema.php`**, **`CyberpunkCards.php`**, **`CyberpunkSessionLifecycle.php`** : sans fiche.
+- **`measure.md`** : la 4.5 le veut identique à l'octet, il contient des liens vers `Game/Measure/` que la 5.3 supprime ; sa section de la mise en place n'est mesurée que par le PHP.
+- **`cards-vector.json`** est par définition « ce que le PHP lit » ; l'aide de test `ServicePlayedInPhp` importe le harnais que la 5.3 supprime.
+- **Les liens de la documentation vers un `.php` supprimé** ne font pas rougir `make docs-check` ; 19 fichiers de code citent `Game/` en commentaire.
+- **La commande de la 0.1 elle-même** : personne n'est chargé de la retirer à la fin.
+
 ## Vagues
 
 - **V0** questions ouvertes et décisions — 0.1
