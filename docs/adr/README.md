@@ -823,4 +823,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0891](0891-la-migration-rust-de-cyberpunk-sert-de-reference-aux-autres-jeux-sa-vitesse-recoit-une-etape.md) | 2026-12-23 | acceptée | La migration Rust de Cyberpunk sert de référence aux autres jeux, sa vitesse reçoit une étape |
 | [0892](0892-un-moteur-natif-fournit-ses-parties-de-reference-au-banc-du-core.md) | 2026-12-23 | acceptée | Un moteur natif fournit ses parties de référence au banc du core |
 | [0893](0893-le-service-natif-alloue-par-mimalloc.md) | 2026-12-23 | acceptée | Le service natif alloue par mimalloc |
-| [0894](0894-une-simulation-refuse-l-empreinte-d-une-partie-par-un-champ-de-la-requete.md) | 2026-12-23 | acceptée pour le champ ; le numéro de version du contrat attend Raulnet ([le conflit](#version)) | Une simulation refuse l'empreinte d'une partie par un champ de la requête |
+| [0894](0894-une-simulation-refuse-l-empreinte-d-une-partie-par-un-champ-de-la-requete.md) | 2026-12-23 | acceptée ; le numéro de version tranché par Raulnet le 2026-12-23 ([le conflit](#version)) | Une simulation refuse l'empreinte d'une partie par un champ de la requête |

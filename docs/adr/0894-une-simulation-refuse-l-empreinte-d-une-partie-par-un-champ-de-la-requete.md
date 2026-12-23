@@ -1,7 +1,7 @@
 # ADR 0894 — Une simulation refuse l'empreinte d'une partie par un champ de la requête
 
 **Date** : 2026-12-23
-**Statut** : acceptée pour le champ ; le numéro de version du contrat attend Raulnet ([le conflit](#version))
+**Statut** : acceptée ; le numéro de version tranché par Raulnet le 2026-12-23 ([le conflit](#version))
 **Décideur** : Raulnet (⚖️ E13-3, confirmé le 2026-12-23) ; la forme du champ et de la réponse par l'agent qui a livré la fiche, soumise à la review
 **Task** : `docs/tasks/cyberpunk/E13-vitesse-du-moteur-rust/1.2-la-partie-jouee-sans-empreinte.md`
 
@@ -43,6 +43,12 @@ Un second point : selon `native/core/CONTRACT.md#versions`, `contract` numérote
 | **C. Monter le numéro et régénérer** | chaque réponse | les corps attendus des tests et les exemples suivis à réécrire, contre la règle de la fiche |
 
 **Livrée : B**, la seule qui ne change aucun octet. **Recommandée : A**, sur `content` : elle tient les deux moitiés de E13-3, et le prochain ajout rencontrerait le même conflit.
+
+### Tranché par Raulnet le 2026-12-23
+
+> Pour moi la B et on changeras le contract en 1.1 après avoir retirer le php
+
+L'issue B est retenue telle que livrée : le champ est optionnel et la version reste `1.0`. Le contrat passe en `1.1` après le retrait du moteur PHP (E12), quand les corps écrits par le PHP ne se comparent plus à l'octet.
 
 ## Origine
 

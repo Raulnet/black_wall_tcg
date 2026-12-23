@@ -73,6 +73,8 @@ Quatre points, chacun avec la recommandation de Fable. La 0.1 n'en dépend d'auc
 
 **Après la [2.5](2.5-une-carte-designee-par-son-numero.md#mesures)** (une partie à 2,4 ms au banc, `card_of()` à 0,04 ms) : la dernière mesure de l'allocateur donne mimalloc à 1,80 ms (−26 %), sans rien demander de plus aux images ; la [2.7](2.7-l-allocateur-du-service.md) l'écrit ([ADR 0893](../../../adr/0893-le-service-natif-alloue-par-mimalloc.md)).
 
+**Après la [2.7](2.7-l-allocateur-du-service.md#mesures) et la [1.2](1.2-la-partie-jouee-sans-empreinte.md#mesures)** : une partie à 1,8 ms au banc avec mimalloc ; sans empreinte, le service ne coûte plus que 0,14 ms hors du moteur, et une partie vue de PHP passe de 12,1 à 2,9 ms. Hors du moteur, le premier poste est maintenant l'aller-retour HTTP et `json_decode()` côté PHP, 0,87 ms par partie. **Tranché par Raulnet le 2026-12-23** : le champ `fingerprint` reste optionnel sans montée de version, et le contrat passe en `1.1` après le retrait du PHP ([ADR 0894](../../../adr/0894-une-simulation-refuse-l-empreinte-d-une-partie-par-un-champ-de-la-requete.md)).
+
 **Le retrait du moteur PHP vient après cette étape** (Raulnet, 2026-12-23 : « *On pouirra retirer le php à la fin de l'optimisation de Rust pour Cyberpunik* ») : E12 se cadre une fois E13 fermée.
 
 ## Hors périmètre
