@@ -66,14 +66,14 @@ final class NativeViewsTest extends KernelTestCase
         $points = array_column($file->record()['points'], 'rank');
         $last = (int) end($points);
 
-        foreach ([0, 1] as $seat) {
-            $views = $this->lines("views/fixtures/cyberpunk-turn.seat$seat.jsonl");
+        foreach (['seat0' => 0, 'seat1' => 1, 'whole' => null] as $reader => $seat) {
+            $views = $this->lines("views/fixtures/cyberpunk-turn.$reader.jsonl");
             self::assertCount(\count($points), $views);
             foreach ($points as $index => $rank) {
                 $view = $this->projected($session, (int) $rank, $seat);
                 $told = $view['journalSteps'];
                 unset($view['journalSteps']);
-                self::assertSame(json_encode($view), $views[$index], "rank $rank, seat $seat");
+                self::assertSame(json_encode($view), $views[$index], "rank $rank, $reader");
                 self::assertSame(
                     json_encode($told),
                     '[' . implode(',', $this->told((int) $rank)) . ']',
@@ -101,6 +101,7 @@ final class NativeViewsTest extends KernelTestCase
             'views/fixtures/cyberpunk-setup.ranks.jsonl',
             'views/fixtures/cyberpunk-setup.seat0.jsonl',
             'views/fixtures/cyberpunk-setup.seat1.jsonl',
+            'views/fixtures/cyberpunk-setup.whole.jsonl',
         ], array_keys($first));
         self::assertNotSame(
             $first['views/fixtures/cyberpunk-setup.seat0.jsonl'],
@@ -108,6 +109,7 @@ final class NativeViewsTest extends KernelTestCase
         );
         $manifest = json_decode($first['views.json'], true, 512, \JSON_THROW_ON_ERROR);
         self::assertSame(6, $manifest['views']);
+        self::assertSame(3, $manifest['whole']);
         self::assertSame(6, array_sum($manifest['byStep']));
         foreach ($manifest['files'][0]['sha256'] as $path => $sum) {
             self::assertSame(hash('sha256', $first[$path]), $sum, $path);
@@ -154,7 +156,7 @@ final class NativeViewsTest extends KernelTestCase
     }
 
     /** @return array<string, mixed> */
-    private function projected(GameSession $session, int $rank, int $seat): array
+    private function projected(GameSession $session, int $rank, ?int $seat): array
     {
         $snapshot = $this->service(GameSnapshotRepository::class)->findOneBySequence($session, $rank);
         self::assertNotNull($snapshot);

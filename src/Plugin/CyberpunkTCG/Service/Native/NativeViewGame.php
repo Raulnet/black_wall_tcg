@@ -125,13 +125,13 @@ final readonly class NativeViewGame
     }
 
     /**
-     * `CyberpunkProjection::project()` for a seat, its `journalSteps` being the lines of THIS rank only
-     * ([the window](MemorySnapshots.php#la-fenetre)): those of a whole game are the lines of its ranks, one after the
-     * other (`steps()`).
+     * `CyberpunkProjection::project()` for a seat, or for no seat (`null`: the state whole), its `journalSteps` being
+     * the lines of THIS rank only ([the window](MemorySnapshots.php#la-fenetre)): those of a whole game are the lines
+     * of its ranks, one after the other (`steps()`).
      *
      * @return array<string, mixed>
      */
-    public function view(int $rank, int $seat): array
+    public function view(int $rank, ?int $seat): array
     {
         $this->snapshots->from($rank - 1);
 

@@ -26,6 +26,8 @@ use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkCards;
  * - `views/{name}.seat{0|1}.jsonl` — one line per line of `{name}.jsonl`, in its order: `json_encode()` of
  *   `CyberpunkProjection::project()` for that seat, every key in its order but `journalSteps`, which grows with the
  *   rank;
+ * - `views/{name}.whole.jsonl` — the same for a caller without a seat (`forSeat: null`): nothing masked, no offer
+ *   (cyberpunk E12/2.4);
  * - `journals/{name}.steps.jsonl` — `journalSteps`, one line per imposed step told, the same for both seats: the
  *   projection of rank N serves those whose `sequence` is at most N;
  * - `journals/{name}.rows.jsonl` — the lines stored, what the journal is given to serve
@@ -58,6 +60,7 @@ final class NativeViews
     private array $requests = [];
 
     private int $views = 0;
+    private int $whole = 0;
     private int $bytes = 0;
 
     public function __construct(private readonly string $dir)
@@ -123,15 +126,18 @@ final class NativeViews
         file_put_contents($this->dir . '/' . self::MANIFEST, json_encode([
             'version' => GameStateVersion::CURRENT,
             'views' => $this->views,
+            'whole' => $this->whole,
             'byStep' => $this->steps,
             'byRequest' => $this->requests,
             'files' => $this->files,
         ], \JSON_PRETTY_PRINT | \JSON_THROW_ON_ERROR));
 
         return sprintf(
-            '%d parties vues par leurs deux sièges, %d vues, %d lignes de journal servies, %d pas imposés, %d octets',
+            '%d parties vues par leurs deux sièges, %d vues, %d vues sans siège, '
+            . '%d lignes de journal servies, %d pas imposés, %d octets',
             \count($this->files),
             $this->views,
+            $this->whole,
             2 * array_sum(array_column($this->files, 'rows')),
             array_sum(array_column($this->files, 'steps')),
             $this->bytes,
@@ -151,13 +157,16 @@ final class NativeViews
         }
         $steps = [];
         for ($rank = 0; $rank <= $game->last; ++$rank) {
-            foreach (isset($states[$rank]) ? [0, 1] : [0] as $seat) {
+            foreach (isset($states[$rank]) ? [0, 1, null] : [0] as $seat) {
                 $view = $game->view($rank, $seat);
                 if (0 === $seat) {
                     array_push($steps, ...$view['journalSteps']);
                 }
                 unset($view['journalSteps']);
-                if (isset($states[$rank])) {
+                if (null === $seat) {
+                    ++$this->whole;
+                    $files[sprintf('%s/%s.whole.jsonl', self::DIR, $name)][] = self::json($view);
+                } elseif (isset($states[$rank])) {
                     $this->count($name, $rank, $view);
                     $files[sprintf('%s/%s.seat%d.jsonl', self::DIR, $name, $seat)][] = self::json($view);
                 }
@@ -182,6 +191,7 @@ final class NativeViews
             'statesSha256' => hash('sha256', implode("\n", $states) . "\n"),
             'seats' => $game->seats(),
             'views' => 2 * \count($states),
+            'whole' => \count($states),
             'rows' => \count($rows),
             'steps' => \count($steps),
             'sha256' => $sums,

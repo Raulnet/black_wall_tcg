@@ -51,7 +51,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * E11/2.1, [`NativeFacts`](../Service/Native/NativeFacts.php#le-corpus-des-faits)); `offers/` and `offers.json`: the
  * offer at rest before each fact and what the PHP answers to identifiers judged against it (cyberpunk E11/2.3,
  * [`NativeOffers`](../Service/Native/NativeOffers.php#le-corpus-des-offres)). With `--views` only, `views/`, `journals/`
- * and `views.json`: each state as each seat is served it, and the journal of each game for each seat (cyberpunk
+ * and `views.json`: each state as each seat, and a caller without a seat, is served it, and the journal of each game for each seat (cyberpunk
  * E12/1.3, [`NativeViews`](../Service/Native/NativeViews.php#le-corpus-des-vues)); without it they are left as they are.
  *
  * <a id="la-preuve"></a>
