@@ -15,7 +15,7 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | Règles distinctes citées | 1 990 |
 | Fichiers citants | 1 829 |
 | Citations vers un numéro **inexistant** | 2 958 |
-| Candidats que la grammaire ne classe pas | 21 583 |
+| Candidats que la grammaire ne classe pas | 21 589 |
 
 ## Par racine
 
@@ -34,11 +34,11 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 46 716 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| carte | 46 724 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 18 737 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
 | millier | 14 741 | un séparateur de milliers (« 1 072 cartes ») |
 | pas-un-numero-du-reglement | 10 244 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 9 467 | une date `AAAA-MM-JJ` |
+| date | 9 468 | une date `AAAA-MM-JJ` |
 | unite | 510 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 152 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 101 | un pourcentage |
@@ -5045,7 +5045,7 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 
 | Nombre | Occurrences | Un exemple |
 |---|---|---|
-| 422 | 369 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
+| 422 | 371 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
 | 155 | 337 | `docs/tasks/cyberpunk/E11-moteur-rust/3.26-les-remplacements.md` — action of the `order_replacements`… |
 | 200 | 318 | `CLAUDE.md` — # `200` for a state whose rule is ported (so far the setup, the start of a turn, the Roll In,… |
 | 150 | 289 | `docs/adr/0069-schema-1-48-un-token-sans-carte-de-corpus.md` — `create_token:undescribed_types:{nom}` (150,… |
