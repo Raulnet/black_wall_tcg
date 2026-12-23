@@ -14,6 +14,8 @@ point 3). Né avec la fiche
 - **Les livres de cartes**, des fixtures que les cas nomment, dans un dossier `books/` à côté d'eux :
   [`ScenarioBook.schema.json`](../../Resources/Schema/ScenarioBook.schema.json), chaque CardAst tenu à
   [`CardAst.schema.json`](../../Resources/Schema/CardAst.schema.json).
+- **Les cas des tests du moteur**, écrits par [l'export](#export) :
+  [`native/cyberpunk/tests/scenarios/`](../../../../../native/cyberpunk/tests/scenarios/).
 - **Quatre cas écrits d'après quatre tests** : [`tests/Plugin/CyberpunkTCG/Schema/scenarios/`](../../../../../tests/Plugin/CyberpunkTCG/Schema/scenarios/).
 
 Le format n'invente aucune forme : un état, une déclaration, un pas, un fait, une offre et un refus s'y écrivent comme
@@ -87,16 +89,17 @@ par les tests du Rust seulement**, jamais par une route
 ([⚖️ E12-a](../../../../../docs/tasks/cyberpunk/E12-retrait-du-moteur-php/README.md#e12-a)).
 
 <a id="emplacement"></a>
-**L'emplacement** : les cas dans un dossier `scenarios/`, leurs livres dans `scenarios/books/`, un nom se résolvant depuis le cas. Les
-quatre cas d'exemple sont sous `tests/`, que le Rust ne voit pas : le conteneur `cargo` et l'image `engine` n'ont que `native/`.
-Le dossier que l'export écrira et que `cargo test` lira doit donc être entier sous `native/cyberpunk/tests/scenarios/`, livres
-compris, et ses tests l'ouvrir de là ; l'exécutable du service n'embarque ni cas ni livre.
+**L'emplacement** : les cas de l'export sous `native/cyberpunk/tests/scenarios/{fichier de test}/`, leurs livres dans
+`native/cyberpunk/tests/scenarios/books/`, un nom de livre s'y résolvant quel que soit le dossier du cas. Le conteneur `cargo` et l'image
+`engine` n'ont que `native/` : les tests du Rust les ouvrent de là, et l'exécutable du service n'embarque ni cas ni livre. Les
+quatre cas d'exemple, sous `tests/`, tiennent leurs livres dans un `books/` à côté d'eux.
 
 Une carte a quatre clefs, toujours écrites :
 
 - **`printed`**, **`ast`** — une ligne de `native/cyberpunk/data/cards.json`. Une carte sans nom imprimé porte son slug pour
-  nom. `ast` est un CardAst entier, `lines: []` pour une carte qui n'imprime aucune ligne ; il vaut `null` quand l'arbitre du
-  test n'avait **aucun lecteur des CardAst** — aucun effet n'y attend, chaque déclencheur atteint est sauté et nommé.
+  nom. `ast` est un CardAst entier, `lines: []` pour une carte qui n'imprime aucune ligne. **`null` partout dans le livre** :
+  l'arbitre du test n'avait aucun lecteur des CardAst — aucun effet n'attend, chaque déclencheur atteint est sauté et nommé.
+  **`null` sur une carte d'un livre qui en a d'autres** : le lecteur du test refusait celle-là ; la lire lève.
 - **`characteristics`** — ce que le lecteur du test rendait, dans la forme de `native/cyberpunk/tests/cards-vector.json`,
   quand le test l'écrit à la main : une carte fictive peut annoncer un {PLAY} que ses lignes n'ont pas. `null` quand tout se
   dérive de `printed` et de `ast`.
@@ -108,6 +111,31 @@ Une carte a quatre clefs, toujours écrites :
 
 Un cas ou un livre par fichier, une ligne par geste ou par carte, en UTF-8 non échappé : un geste qui change fait une ligne de diff. Le
 schéma ne tient pas la mise en page.
+
+<a id="export"></a>
+## L'export des tests du moteur
+
+`make cyberpunk-scenario-export` (`cyberpunk:scenario:export`, E12/2.9) joue `tests/Plugin/CyberpunkTCG/Game/` dans un PHPUnit
+à part, enregistre chaque geste, et réécrit les cas, leurs livres et le registre
+[`resources/engine-scenarios/cyberpunk_tcg.json`](../../../../../resources/engine-scenarios/cyberpunk_tcg.json) : une ligne par
+méthode de test, son nombre de cas, ou la cause fermée de son absence
+([`ScenarioAbsence`](../../Native/Scenario/ScenarioAbsence.php)). `make cyberpunk-scenario-export-check` est son garde. Un cas ne se
+corrige pas à la main.
+
+- **L'accroche** ([`EngineCopies`](../../Native/Scenario/EngineCopies.php)) : une extension PHPUnit, que seule la commande
+  nomme, sert à ce processus une copie des classes que les gestes traversent (`Referee`, `LegalActions`, `Offer`, `Concession`)
+  où chaque méthode passe par la bande. Ni le moteur ni ses tests ne changent, et aucun autre passage ne la connaît.
+- **Un geste continue le cas** dont le dernier état est le sien, avec les mêmes cartes et les mêmes tirages ; sinon il en ouvre
+  un. Un cas identique à un autre du même test n'est écrit qu'une fois (`twice` au registre).
+- **Une offre jugée hors de l'arbitre** (`Offer::judge()`) s'écrit comme un `answer` refusé ; acceptée, elle ne s'écrit pas :
+  l'offre porte déjà l'action.
+- **Les livres** ([`ScenarioBooks`](../../Native/Scenario/ScenarioBooks.php)) : un cas rejoint le premier livre qu'il ne contredit
+  pas, dans l'ordre des tests. Les cas sans lecteur des CardAst ont le leur, `without-cardast`.
+- **Chaque cas suivi est rejoué par le PHP** sur ce qu'il dit seul, à l'octet
+  (`tests/Plugin/CyberpunkTCG/Native/Scenario/TrackedScenariosTest`).
+
+**Un cas peut partir du milieu d'une partie déclarée** : à la mise en place, ses piles se nomment contre l'origine relue de l'état,
+comme [`http.md`](http.md#declared) le dit ; au tour, seule la Roll In se tire encore.
 
 <a id="hors-du-format"></a>
 ## Ce que le format ne sait pas dire
@@ -122,7 +150,7 @@ et la concession pendant qu'elles tournent.
 | 13 | appellent le moteur des effets directement : la file, ce qui est entendu | **non** |
 | 250 | n'appellent rien de cela | **non** |
 
-**Un test qui ne joue aucun geste n'a pas de cas** : il est compté et nommé par l'export, jamais traduit. Par dossier, les 263 :
+**Un test qui ne joue aucun geste n'a pas de cas** : [le registre](#export) le nomme avec sa cause, jamais traduit. Par dossier, les 263 :
 
 | Dossier | Sans cas | Sur | Ce qu'ils tiennent |
 |---|---|---|---|
@@ -147,11 +175,12 @@ et la concession pendant qu'elles tournent.
   choisie ne s'écrit pas. Même chose d'une empreinte de partie, d'une borne de tours, d'un point nommé, d'une durée.
 - **Un arbitre sans lecteur des CardAst** : 41 méthodes. Le cas s'écrit (`ast: null`) ; le moteur Rust n'a pas ce mode, et 14
   d'entre elles attendent un effet sauté parce qu'il manque.
-- **Un CardAst que son schéma refuse** : 2 méthodes sur les 86 qui écrivent des lignes à la main, une condition hors forme dans
+- **Un CardAst que son schéma refusait** : 2 méthodes sur les 86 qui écrivent des lignes à la main, une condition sans le `text`
+  de sa cible, que l'export complète de celui de la quantité, dans
   `Effect/PowerAndFieldTest` (`test_a_condition_reads_the_power_at_the_resolution_…`) et `Effect/KeywordTriggersTest`
   (`test_a_defeated_unit_and_its_gear_resolve_…`).
 - **Des lignes bâties en objets**, sans CardAst d'origine : 2 méthodes de `Request/`
   (`ActivateRequestTest::test_the_main_phase_offers_…`, `EffectRequestsTest::test_no_legal_target_asks_nothing`), leur CardAst
-  est à écrire.
+  est réécrit du nœud dont la ligne vient.
 - **Des tirages donnés par rang** : 4 méthodes d'`Engine/RefereeTest` déclarent des positions et non une déclaration. Les mêmes
-  tirages s'écrivent en `declared`, chaque pile par les identités de ses cartes dans leur ordre.
+  tirages s'écrivent en `declared`, chaque pile par les identités de ses cartes dans l'ordre que le mélange a laissé.
