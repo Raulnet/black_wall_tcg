@@ -10,7 +10,7 @@ document ; celui de Cyberpunk TCG est
 
 Né avec la fiche [cyberpunk E11/1.5](../../docs/tasks/cyberpunk/E11-moteur-rust/1.5-le-contrat-http-du-service.md).
 Le code qui le tient : `native/core/src/contract.rs` (la version, les routes), `native/core/src/engine.rs` (le trait
-`GameEngine` et ses six issues), `native/core/src/http.rs` (`route()`), et leurs tests sur un moteur factice
+`GameEngine` et ses huit issues), `native/core/src/http.rs` (`route()`), et leurs tests sur un moteur factice
 (`native/core/src/http/tests.rs`, `native/core/tests/service_test.rs`).
 
 <a id="sans-etat"></a>
@@ -66,10 +66,37 @@ passant en `1.1`, après le retrait du moteur PHP ([ADR 0894](../../docs/adr/089
 | `POST /{jeu}/answer` | répondre à la demande ouverte : un état, un siège, une action → l'état suivant, ou un refus de règle |
 | `POST /{jeu}/legal-actions` | lister les actions légales de la demande ouverte d'un état |
 | `POST /{jeu}/play` | jouer une partie entière : deux listes, une graine, un comportement par siège → la trace |
+| `POST /{jeu}/origin` | bâtir l'état d'origine d'une partie sans la jouer : deux listes, et une graine ou une déclaration |
+| `POST /{jeu}/decide` | choisir pour un siège : un état, un siège, un comportement → l'action qu'il prend, sans l'appliquer |
+| `POST /{jeu}/view` | lire un état comme un siège le voit |
+| `POST /{jeu}/step` | dire ce qui a mené d'un état au suivant, en forme d'écran, pour un siège |
+| `POST /{jeu}/journal` | servir à un siège des lignes du journal d'une partie, masquées à la lecture |
+| `POST /{jeu}/concede` | concéder : un état, un siège → l'état terminé, ou un refus de règle |
 
-`{jeu}` est le slug de la table `game` (`cyberpunk_tcg`). Les quatre routes de jeu sont une liste **fermée**
+`{jeu}` est le slug de la table `game` (`cyberpunk_tcg`). Les dix routes de jeu sont une liste **fermée**
 (`GameRoute`) : un moteur n'en ajoute pas, et le core répond `404 no_route` à tout autre chemin, avant le moteur. Une
 chaîne de requête (`?…`) est ignorée.
+
+<a id="routes-ajoutees"></a>
+**Les six dernières sont écrites avant d'être servies** (cyberpunk E12). Un moteur qui n'en sert pas une la reconnaît quand même :
+l'enveloppe vérifiée, il répond `501 not_migrated` sous le nom de la route, jamais `404 no_route`, et ne lit pas son contenu.
+Elles s'ajoutent sous `1.0` parce qu'elles ne changent aucune réponse existante ; le message d'un `404 no_route` n'énumère donc que les
+quatre premières (`GameRoute::ANNOUNCED`), et les nommera toutes quand le contrat passera en `1.1`.
+
+Ce qu'elles ont de commun d'un jeu à l'autre, le reste étant au document du jeu :
+
+| Route | La requête porte | `result` porte |
+|---|---|---|
+| `origin` | `decks`, et l'un de `seed` ou `declared` | `state` |
+| `decide` | `state`, `declared`, `seat`, `behaviour`, `answered` | `decision` : `{actionId, decidedBy}`, ou `null` quand rien n'est plus déclaré |
+| `view` | `state`, `seat`, `action` | la vue du siège ; `action` relue en identités |
+| `step` | `before`, `after`, `declared`, `seat`, `by` | `step`, ou `null` quand le rejouer ne rend pas `after` |
+| `journal` | `states`, `rows`, `steps`, `declared`, `seat` | `rows`, `steps` |
+| `concede` | `state`, `seat` | `result`, `state` |
+
+- **Un siège ne reçoit rien de ce qu'il ne voit pas** : `view`, `step` et `journal` masquent pour `seat` ; `null` y lit tout, et
+  n'est que pour un appelant du serveur.
+- **La session reste à l'appelant** : ses rangs, ses joueurs, qui est humain, et les textes que le jeu n'écrit pas dans son moteur.
 
 <a id="sans-empreinte"></a>
 **Une partie sans sa preuve.** Un moteur qui rend avec `play` de quoi prouver la partie — une empreinte, une trace — offre
@@ -99,7 +126,7 @@ deux ne se contredisent.
 |---|---|---|---|
 | `200` | `result` | `{"contract","content","result":…}` | le moteur a répondu ; une action acceptée en fait partie |
 | `422` | `refusal` | `{"contract","content","refusal":{"code","rule","message"}}` | une **règle du jeu** refuse : la requête est lue et juste, la réponse est non |
-| `501` | `not_migrated` | `{"contract","content","not_migrated":{"route","message"}}` | la requête est lue et juste, mais ce moteur ne sait pas encore servir cette route : une réponse **nommée**, que le harnais de parité compte, jamais une erreur |
+| `501` | `not_migrated` | `{"contract","content","not_migrated":{"route","message"}}` | l'enveloppe est juste, mais ce moteur ne sait pas encore servir cette route, ou cet état sur cette route : une réponse **nommée**, que le harnais de parité compte, jamais une erreur |
 | `400`, `404`, `405`, `500` | `error` | `{"contract","error":{"code","message"}}` | la requête n'a pas été traitée |
 
 - **`result`** est écrit par le moteur et **recopié à l'octet** par le core (`RawJson`) : un moteur y écrit ses objets
@@ -140,14 +167,29 @@ La liste est fermée ; elles sont vérifiées dans cet ordre.
 | `405` | `method_not_allowed` | `/health` appelé autrement qu'en `GET` | le core |
 | `404` | `not_found` | le chemin ne nomme aucun jeu (`/`) | le core |
 | `404` | `no_engine` | le jeu nommé n'a pas de moteur enregistré | le core |
-| `404` | `no_route` | le chemin n'est pas l'une des quatre routes de jeu | le core |
+| `404` | `no_route` | le chemin n'est pas l'une des routes de jeu | le core |
 | `405` | `method_not_allowed` | une route de jeu appelée autrement qu'en `POST` | le core |
 | `400` | `bad_request` | le corps n'est pas du JSON, pas un objet, ou `contract` / `content` manquent ou ne sont pas des chaînes | le core |
 | `400` | `unsupported_contract` | `contract` n'est pas accepté ([les versions](#versions)) | le core |
 | `400` | `unsupported_content` | `content` n'est pas accepté | le core |
 | `400` | `bad_request` | le contenu n'a pas la forme de la route (une clef manquante, en trop, d'un mauvais type) | le moteur |
 | `400` | `unreadable_state` | l'état reçu est refusé par le contrat d'état du jeu | le moteur |
+| `400` | `invalid_state` | l'état se lit, mais une garde du moteur dit qu'aucune partie ne peut l'avoir produit | le moteur |
+| `400` | `unserved_form` | l'état demande une forme que le moteur ne sert pas, qu'aucune carte de son corpus n'imprime | le moteur |
 | `500` | `engine_failure` | le moteur a paniqué, ou a écrit sous `result` autre chose que du JSON ; le service continue de servir | le core |
+
+<a id="erreurs-nommees"></a>
+**Les deux erreurs nommées**, `invalid_state` et `unserved_form`, ont la forme de toute erreur, et leur `message` commence par **le nom de
+ce qui est en cause**, suivi de ` : ` — la garde pour l'une, la forme pour l'autre. Le core compose ce message
+(`Outcome::InvalidState`, `Outcome::UnservedForm`). La première est un défaut de l'appelant, la seconde une limite du moteur ; aucune
+n'est un `501` : rien ne reste à porter.
+
+```json
+{"contract":"1.0","error":{"code":"invalid_state","message":"fake_guard : dit par le moteur factice"}}
+{"contract":"1.0","error":{"code":"unserved_form","message":"fake_form : dit par le moteur factice"}}
+```
+
+Aucun moteur enregistré ne les rend encore ; ces deux corps sont ceux du moteur factice des tests.
 
 <a id="exemples"></a>
 ## Un exemple par route
@@ -177,6 +219,12 @@ Les réponses ci-dessous sont celles du service tel qu'il tourne, sur le moteur 
 
 ```json
 {"contract":"1.0","content":"1.0","refusal":{"code":"deck_refused","rule":"7.3","message":"The deck « court » is refused: rule 7.3: 1 Legend card(s), a deck contains 3 (line 3); rule 7.3.2: a main deck of 0 cards, not 40 to 50."}}
+```
+
+`POST /cyberpunk_tcg/origin`, écrite et pas encore servie → `501`
+
+```json
+{"contract":"1.0","content":"1.0","not_migrated":{"route":"origin","message":"la route origin de Cyberpunk TCG n'est pas encore migrée en Rust"}}
 ```
 
 Les quatre formes, `501 not_migrated` comprise, sont tenues par les tests du core sur un moteur factice ; les

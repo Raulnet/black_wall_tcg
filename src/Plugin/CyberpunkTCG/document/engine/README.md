@@ -207,8 +207,8 @@ payload d'une version précédente se relit exactement, chaque clef qu'il ne por
 `JsonSchemaValidatorInterface` du Core ([la raison](../../Schema/GameStateSchema.php#couche)). Les versions du contrat
 sont dans [`.agent/database.md`](../../.agent/database.md#versions).
 <a id="le-contrat-http"></a>
-**Le moteur Rust répond par un contrat HTTP versionné** : quatre routes de jeu, chacune rendant ce que `Referee` ou
-`GameMeasure` rend ici, écrit comme `json_encode()` l'écrit — [le contenu de Cyberpunk](http.md), [la forme
+**Le moteur Rust répond par un contrat HTTP versionné** : quatre routes de jeu servies, chacune rendant ce que `Referee` ou
+`GameMeasure` rend ici, et six qu'E12 ajoute, écrites et pas encore servies ; tout est écrit comme `json_encode()` l'écrit — [le contenu de Cyberpunk](http.md), [la forme
 commune](../../../../../native/core/CONTRACT.md).
 
 <a id="le-harnais-de-parite"></a>

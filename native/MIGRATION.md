@@ -59,7 +59,7 @@ ne peut pas dépendre du moteur qui dépend de lui ([ADR 0818](../docs/adr/0818-
 
 | Ce qui est reçu | Où | Ce que cela lui donne |
 |---|---|---|
-| le serveur et ses routes | `native/core/src/http.rs`, `registry.rs` | `GET /health`, et `POST /{jeu}/advance`, `answer`, `legal-actions`, `play`, adressées par le slug du jeu |
+| le serveur et ses routes | `native/core/src/http.rs`, `registry.rs` | `GET /health`, et `POST /{jeu}/advance`, `answer`, `legal-actions`, `play`, adressées par le slug du jeu ; six autres sont [écrites](core/CONTRACT.md#routes-ajoutees), et un moteur qui ne les sert pas répond `501` |
 | la forme du contrat, sa version | `native/core/src/contract.rs`, [`CONTRACT.md`](core/CONTRACT.md) | l'enveloppe, les quatre formes de réponse, les erreurs, le contrôle des versions, la durée annoncée en en-tête |
 | la panique rattrapée | `native/core/src/http.rs` | un moteur qui panique rend `500`, et le service continue |
 | le banc de vitesse | `native/core/src/bench.rs`, `make engine-bench GAME={slug}` | le temps par partie et le débit, dès que le moteur fournit ses parties de référence ([E13/1.1](../docs/tasks/cyberpunk/E13-vitesse-du-moteur-rust/1.1-le-banc-de-vitesse-du-core.md#extension)) |
