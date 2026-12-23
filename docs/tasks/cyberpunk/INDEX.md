@@ -17,9 +17,9 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | Cyberpunk — E8 : Moteur | 65/65 | 0 |
 | Cyberpunk — E9 : Plateau | 63/63 | 0 |
 | Cyberpunk — E11 : Moteur Rust | 48/48 | 0 |
-| Cyberpunk — E12 : Retrait du moteur PHP | 1/26 | 0 |
+| Cyberpunk — E12 : Retrait du moteur PHP | 1/27 | 0 |
 | Cyberpunk — E13 : Vitesse du moteur Rust | 13/13 | 0 |
-| **Total** | **288/314** | **0** |
+| **Total** | **288/315** | **0** |
 
 ## cyberpunk
 
@@ -36,7 +36,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E8 | une partie de Cyberpunk TCG à deux joueurs se démarre sur deux listes de decks importées, puis se joue CPU contre CPU de la mise en place à la victoire, avec un état sérialisé et versionné. | 65/65 | [README](E8-moteur/README.md) |
 | E9 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session du Core. | 63/63 | [README](E9-plateau/README.md) |
 | E11 | le moteur de Cyberpunk TCG est réécrit en Rust, action par action dans l'ordre d'une partie, chaque action prouvée identique à l'octet au moteur PHP, jusqu'à jouer une partie entière CPU contre CPU sans PHP. | 48/48 | [README](E11-moteur-rust/README.md) |
-| E12 | le moteur Rust de Cyberpunk TCG est validé contre le moteur PHP, le plateau et les sessions jouent sur lui, puis le moteur PHP est supprimé et le Rust fait foi. | 1/26 | [README](E12-retrait-du-moteur-php/README.md) |
+| E12 | le moteur Rust de Cyberpunk TCG est validé contre le moteur PHP, le plateau et les sessions jouent sur lui, puis le moteur PHP est supprimé et le Rust fait foi. | 1/27 | [README](E12-retrait-du-moteur-php/README.md) |
 | E13 | le moteur Rust de Cyberpunk TCG joue ses simulations aussi vite que son profil le permet, chaque gain mesuré et gardé par les 81 parties à l'octet, et ce que la migration a appris est écrit pour le jeu suivant. | 13/13 | [README](E13-vitesse-du-moteur-rust/README.md) |
 
 ### Cyberpunk — E0 : Règlement
@@ -367,6 +367,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [ ] [3.3](E12-retrait-du-moteur-php/3.3-les-deux-erreurs-nommees.md) — Les deux erreurs nommées · V3
 - [ ] [3.4](E12-retrait-du-moteur-php/3.4-la-route-de-la-concession.md) — La route de la concession · V3
 - [ ] [3.5](E12-retrait-du-moteur-php/3.5-les-cartes-et-la-couverture-ecrites-sans-le-moteur-php.md) — Les cartes et la couverture écrites sans le moteur PHP · V3
+- [ ] [3.6](E12-retrait-du-moteur-php/3.6-le-rust-calcule-coverage-json.md) — Le Rust calcule `coverage.json` · V3
 - [ ] [4.1](E12-retrait-du-moteur-php/4.1-une-session-creee-et-jouee-sur-le-rust.md) — Une session créée et jouée sur le Rust · V4
 - [ ] [4.2](E12-retrait-du-moteur-php/4.2-la-projection-le-journal-et-la-concession-d-une-session-sur-le-rust.md) — La projection, le journal et la concession d'une session sur le Rust · V4
 - [ ] [4.3](E12-retrait-du-moteur-php/4.3-les-textes-d-affichage-lisent-la-vue.md) — Les textes d'affichage lisent la vue · V4

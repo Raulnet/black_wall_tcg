@@ -18,7 +18,7 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 
 ## Tasks
 
-Vingt-six tasks cadrées par Fable le 2026-12-23, sur les sept points tranchés par Raulnet ([ADR 0898](../../../adr/0898-le-retrait-du-moteur-php-de-cyberpunk-la-vue-en-rust-un-gel-puis-le-rust-fait-foi.md)) et sur un inventaire du code fait le même jour.
+Vingt-sept tasks (vingt-six cadrées par Fable le 2026-12-23, sur les sept points tranchés par Raulnet ([ADR 0898](../../../adr/0898-le-retrait-du-moteur-php-de-cyberpunk-la-vue-en-rust-un-gel-puis-le-rust-fait-foi.md)) et sur un inventaire du code fait le même jour ; la 3.6 ajoutée après la 0.1).
 
 | Task | Titre | Vague |
 |---|---|---|
@@ -40,6 +40,7 @@ Vingt-six tasks cadrées par Fable le 2026-12-23, sur les sept points tranchés 
 | [3.3](3.3-les-deux-erreurs-nommees.md) | Les deux erreurs nommées | V3 |
 | [3.4](3.4-la-route-de-la-concession.md) | La route de la concession | V3 |
 | [3.5](3.5-les-cartes-et-la-couverture-ecrites-sans-le-moteur-php.md) | Les cartes et la couverture écrites sans le moteur PHP | V3 |
+| [3.6](3.6-le-rust-calcule-coverage-json.md) | Le Rust calcule `coverage.json` | V3 |
 | [4.1](4.1-une-session-creee-et-jouee-sur-le-rust.md) | Une session créée et jouée sur le Rust | V4 |
 | [4.2](4.2-la-projection-le-journal-et-la-concession-d-une-session-sur-le-rust.md) | La projection, le journal et la concession d'une session sur le Rust | V4 |
 | [4.3](4.3-les-textes-d-affichage-lisent-la-vue.md) | Les textes d'affichage lisent la vue | V4 |
@@ -69,9 +70,9 @@ Ces comptes viennent d'une lecture du code sans exécution ; la 0.1 les recompte
 <a id="trous"></a>
 ### Les trous que la 0.1 a trouvés, à traiter avant la fiche qu'ils touchent
 
-[Le rapport suivi](../../../../src/Plugin/CyberpunkTCG/document/engine/retrait.md) compte 370 dépendances au moteur PHP, dont 44 lignes qu'aucune fiche ne couvre. Les fiches 3.5, 4.1, 4.3, 4.5 et 5.3 sont ajustées (2026-12-23) ; seul `coverage.json` attend Raulnet. La table de correspondance de la commande (`RetirementSheets.php`) est à aligner par la prochaine fiche qui touche du code :
+[Le rapport suivi](../../../../src/Plugin/CyberpunkTCG/document/engine/retrait.md) compte 370 dépendances au moteur PHP, dont 44 lignes qu'aucune fiche ne couvre. Les fiches 3.5, 4.1, 4.3, 4.5 et 5.3 sont ajustées (2026-12-23) ; `coverage.json` a reçu sa fiche, la 3.6. La table de correspondance de la commande (`RetirementSheets.php`) est à aligner par la prochaine fiche qui touche du code :
 
-- **`native/cyberpunk/data/coverage.json`** : le Rust le LIT pour savoir quelle ligne exécuter, et c'est le PHP qui l'écrit. La 3.5 et ⚖️ E12-b supposaient l'inverse ; à recadrer avec Raulnet.
+- **`native/cyberpunk/data/coverage.json`** : le Rust le LIT pour savoir quelle ligne exécuter, et c'est le PHP qui l'écrit. La 3.5 et ⚖️ E12-b supposaient l'inverse ; tranché par Raulnet le 2026-12-23 — « le Rust calcule coverage.json, le PHP ce contente de faire l'AST » —, fiche 3.6.
 - **Les 18 tests de `tests/Plugin/CyberpunkTCG/Service/GameSetup/`** : supprimés ou réécrits contre la vue du Rust, aucune fiche ne le dit.
 - **`cyberpunk:chance:vector` et `cyberpunk:invariants:vector`**, leurs tests et leurs cibles : la 5.3 ne retire que les scripts.
 - **`Schema/GameStateSchema.php`**, **`CyberpunkCards.php`**, **`CyberpunkSessionLifecycle.php`** : sans fiche.
@@ -85,7 +86,7 @@ Ces comptes viennent d'une lecture du code sans exécution ; la 0.1 les recompte
 - **V0** questions ouvertes et décisions — 0.1
 - **V1** contrats — 1.1, 1.2, 1.3
 - **V2** services logiques — 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9
-- **V3** services qui composent — 3.1, 3.2, 3.3, 3.4, 3.5
+- **V3** services qui composent — 3.1, 3.2, 3.3, 3.4, 3.6, 3.5
 - **V4** ce qui expose — 4.1, 4.2, 4.3, 4.4, 4.5
 - **V5** ce qui consomme — 5.1, 5.2, 5.3
 

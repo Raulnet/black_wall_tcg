@@ -45,6 +45,10 @@ Puis, sur les quatre points que l'inventaire du code a posés au cadrage en fich
 
 > « Oui je confirme les quatre »
 
+Puis, la 0.1 ayant montré que `native/cyberpunk/data/coverage.json` est LU par le Rust et écrit par le moteur PHP — ce que le point E12-b supposait à l'envers —, sur la question « est-ce que j'ajoute une fiche à E12 où le Rust calcule lui-même `coverage.json` ? » :
+
+> « Oui ajoute la fiche, le Rust calcule coverage.json, le PHP ce contente de faire l'AST »
+
 ## Origine
 
 Rédigé le 2026-12-23 depuis la conversation, sans texte antérieur à recopier.
