@@ -110,6 +110,15 @@ fn die_shape(die: Die) -> DieShape {
 pub struct EventMatch;
 
 impl EventMatch {
+    /// Le déclencheur attend-il ce verbe et ce mot-clef : la première question de [`Self::times`], sans la copie qui
+    /// écoute. L'audition la pose avant de bâtir un [`Listener`] (E13/2.4) : `false`, il n'aurait rien entendu.
+    pub fn awaits(worded: &Worded, occurrence: &Occurrence) -> bool {
+        worded
+            .event
+            .node()
+            .is_some_and(|event| event.verbs.contains(&occurrence.verb) && event.keyword == occurrence.keyword)
+    }
+
     /// `EventMatch::times()` : chaque fois que le déclencheur `$index` d'une ligne est rencontré par l'événement, pour
     /// la copie `$listener`, avec ce qu'il lie. Le `book` lit les caractéristiques imprimées des pièces.
     pub fn times(
@@ -124,7 +133,7 @@ impl EventMatch {
             // Un moment du tour, ou un nœud non lu : aucun verbe, donc aucun rencontre (`eventVerbs()` vide).
             return Ok(Vec::new());
         };
-        if !event.verbs.contains(&occurrence.verb) || event.keyword != occurrence.keyword {
+        if !Self::awaits(worded, occurrence) {
             return Ok(Vec::new());
         }
         let at = format!("triggers.{index}.event");

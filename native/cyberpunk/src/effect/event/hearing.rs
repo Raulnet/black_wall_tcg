@@ -24,15 +24,15 @@
 use std::collections::HashSet;
 
 use crate::cards::ast::{CardAst, CardType, ConditionNode, EventNode, Line, LineGenre, OnlyEvent, Timing, Trigger};
-use crate::cards::{Card, CardBook};
+use crate::cards::{Card, CardBook, Characteristics};
 use crate::referee::NotPorted;
-use crate::state::{Binding, GameState, TurnMark, ZoneKind};
+use crate::state::{Binding, CardInstance, GameState, TurnMark, ZoneKind};
 
 use super::awaited::Awaited;
 use super::listener::Listener;
 use super::matching::{EVENTS, EventMatch, EventRead, Worded};
 use super::occurrence::Occurrence;
-use super::seen::{CARD_ZONES, Seen, controller_of};
+use super::seen::{CARD_ZONES, Seen};
 use super::triggered::{PowerSource, Triggered};
 
 /// Ce que `Hearing::heard()` et `Hearing::moment()` rendent : l'état avec les effets en attente et les marques
@@ -87,17 +87,9 @@ impl<'a> Hearing<'a> {
         let known: HashSet<String> = after.effects.once_per_turn.iter().map(turn_mark_key).collect();
         let mut marks: Vec<TurnMark> = Vec::new();
         let mut met: Vec<(Listener, i64, i64, Vec<Binding>)> = Vec::new();
-        for (listener, line, index) in self.listeners(read)? {
-            let Some(worded) = worded_at(line, index) else {
-                continue;
-            };
-            if !EVENTS.contains(&worded.timing) {
-                continue;
-            }
+        let hears = |worded: &Worded, _: i64, in_play: bool| hears(worded, in_play, event);
+        for (listener, line, index, worded) in self.listeners(read, hears)? {
             let first = worded.timing == Timing::FirstTimeEachTurn;
-            if !first && !listener.in_play {
-                continue;
-            }
             let mut times = EventMatch::times(&worded, index as i64, event, &listener, self.book, read)?;
             if !times.is_empty() && first {
                 let mark = TurnMark {
@@ -143,7 +135,7 @@ impl<'a> Hearing<'a> {
         known: &HashSet<String>,
         marks: &mut Vec<TurnMark>,
     ) -> Result<(), NotPorted> {
-        for (listener, line, looked) in self.looking_back(read)? {
+        for (listener, line, looked) in self.looking_back(read, event)? {
             let worded = looked.worded();
             if EventMatch::times(&worded, 0, event, &listener, self.book, read)?.is_empty() {
                 continue;
@@ -167,13 +159,10 @@ impl<'a> Hearing<'a> {
     /// son tour, chacune en attente une fois.
     pub fn moment(&self, state: GameState, timing: Timing, seat: i64) -> Result<Heard, NotPorted> {
         let mut met: Vec<(Listener, i64, i64, Vec<Binding>)> = Vec::new();
-        for (listener, line, index) in self.listeners(&state)? {
-            let Some(worded) = worded_at(line, index) else {
-                continue;
-            };
-            if listener.in_play && listener.seat == seat && worded.timing == timing {
-                met.push((listener.clone(), line.index, index as i64, Vec::new()));
-            }
+        for (listener, line, index, _) in self.listeners(&state, |worded, holder, in_play| {
+            in_play && holder == seat && worded.timing == timing
+        })? {
+            met.push((listener, line.index, index as i64, Vec::new()));
         }
 
         self.pended(state, met, None)
@@ -219,29 +208,34 @@ impl<'a> Hearing<'a> {
     }
 
     /// `Hearing::listeners()` — chaque copie de la partie avec une ligne dont le déclencheur est écrit en mots,
-    /// avec cette ligne et l'index du déclencheur. Toutes les zones qui tiennent des cartes, les deux sièges, dans
-    /// l'ordre des `case` de `ZoneKind`.
-    fn listeners(&self, state: &GameState) -> Result<Vec<(Listener, &'a Line, usize)>, NotPorted> {
+    /// avec cette ligne, l'index du déclencheur et ses mots. Toutes les zones qui tiennent des cartes, les deux
+    /// sièges, dans l'ordre des `case` de `ZoneKind`.
+    ///
+    /// **Seul un déclencheur que `hears` retient bâtit son [`Listener`]** (E13/2.4) : `hears` reçoit ses mots, le siège
+    /// dont la zone tient la copie et si ses déclencheurs y travaillent, tout ce qui se juge sans une chaîne. Il écarte
+    /// sans rien déplacer : l'ordre rendu est celui du parcours. Chaque carte des deux sièges reste lue avant le
+    /// premier auditeur rendu, donc un refus du corpus arrive où il arrivait.
+    fn listeners(
+        &self,
+        state: &GameState,
+        hears: impl Fn(&Worded, i64, bool) -> bool,
+    ) -> Result<Vec<Heeding<'a>>, NotPorted> {
         let mut found = Vec::new();
-        for seat in &state.seats {
-            for zone in CARD_ZONES {
-                let area = match zone {
-                    ZoneKind::Hand => &seat.zones.hand,
-                    ZoneKind::Deck => &seat.zones.deck,
-                    ZoneKind::Field => &seat.zones.field,
-                    ZoneKind::Legends => &seat.zones.legends,
-                    ZoneKind::Eddies => &seat.zones.eddies,
-                    ZoneKind::Trash => &seat.zones.trash,
-                    ZoneKind::Removed => &seat.zones.removed,
-                    ZoneKind::Fixer | ZoneKind::Gig => continue,
+        for (seat, zone, card) in copies(state) {
+            let known = self.known(&card.card)?;
+            if known.worded().is_empty() {
+                continue;
+            }
+            let printed = described(known, card)?;
+            let in_play = in_play(zone, card, printed.card_type);
+            for one in known.worded() {
+                let line = &known.ast.lines[one.line];
+                let Some(worded) = worded_at(line, one.trigger) else {
+                    continue;
                 };
-                for card in area {
-                    let known = self.known(&card.card)?;
-                    for worded in known.worded() {
-                        let line = &known.ast.lines[worded.line];
-                        let listener = self.listener(state, seat.seat, zone, card, known, line)?;
-                        found.push((listener, line, worded.trigger));
-                    }
+                if hears(&worded, seat, in_play) {
+                    let listener = listener(seat, card, printed.card_type, line, in_play);
+                    found.push((listener, line, one.trigger, worded));
                 }
             }
         }
@@ -249,64 +243,26 @@ impl<'a> Hearing<'a> {
         Ok(found)
     }
 
-    /// `Hearing::listener()` — la copie comme auditrice : son contrôleur, ce que « this » y désigne, si ses
-    /// déclencheurs travaillent là où elle se tient.
-    fn listener(
+    /// `Hearing::lookingBack()` — E8/2.23.2 : chaque copie avec une ligne dont une condition regarde ce tour en
+    /// arrière, avec cette ligne et le déclencheur qui l'attendrait ; bâtie seulement quand il attend `event`, en jeu
+    /// ou non.
+    fn looking_back(
         &self,
         state: &GameState,
-        seat: i64,
-        zone: ZoneKind,
-        card: &crate::state::CardInstance,
-        known: &Card,
-        line: &Line,
-    ) -> Result<Listener, NotPorted> {
-        let printed = known
-            .characteristics()
-            .map_err(|error| NotPorted::new(format!("la carte `{}` ({error})", card.card)))?;
-        let borne = printed.card_type == CardType::Gear && line.bearer.is_some();
-        let self_ = if borne {
-            card.equipped_to.clone().unwrap_or_else(|| card.id.clone())
-        } else {
-            card.id.clone()
-        };
-        let board = zone == ZoneKind::Field || (zone == ZoneKind::Legends && card.face_up);
-        let in_play = board
-            && printed.card_type != CardType::Program
-            && (printed.card_type != CardType::Gear || card.equipped_to.is_some());
-        let controller = controller_of(state, &card.id).unwrap_or(seat);
-
-        Ok(Listener {
-            id: card.id.clone(),
-            card: card.card.clone(),
-            seat: controller,
-            self_,
-            in_play,
-        })
-    }
-
-    /// `Hearing::lookingBack()` — E8/2.23.2 : chaque copie avec une ligne dont une condition regarde ce tour en
-    /// arrière, avec cette ligne et le déclencheur qui l'attendrait.
-    fn looking_back(&self, state: &GameState) -> Result<Vec<(Listener, &'a Line, &'a LookedBack)>, NotPorted> {
+        event: &Occurrence,
+    ) -> Result<Vec<(Listener, &'a Line, &'a LookedBack)>, NotPorted> {
         let mut found = Vec::new();
-        for seat in &state.seats {
-            for zone in CARD_ZONES {
-                let area = match zone {
-                    ZoneKind::Hand => &seat.zones.hand,
-                    ZoneKind::Deck => &seat.zones.deck,
-                    ZoneKind::Field => &seat.zones.field,
-                    ZoneKind::Legends => &seat.zones.legends,
-                    ZoneKind::Eddies => &seat.zones.eddies,
-                    ZoneKind::Trash => &seat.zones.trash,
-                    ZoneKind::Removed => &seat.zones.removed,
-                    ZoneKind::Fixer | ZoneKind::Gig => continue,
-                };
-                for card in area {
-                    let known = self.known(&card.card)?;
-                    for looked in known.looked_back() {
-                        let line = &known.ast.lines[looked.line];
-                        let listener = self.listener(state, seat.seat, zone, card, known, line)?;
-                        found.push((listener, line, looked));
-                    }
+        for (seat, zone, card) in copies(state) {
+            let known = self.known(&card.card)?;
+            if known.looked_back().is_empty() {
+                continue;
+            }
+            let printed = described(known, card)?;
+            for looked in known.looked_back() {
+                if EventMatch::awaits(&looked.worded(), event) {
+                    let line = &known.ast.lines[looked.line];
+                    let in_play = in_play(zone, card, printed.card_type);
+                    found.push((listener(seat, card, printed.card_type, line, in_play), line, looked));
                 }
             }
         }
@@ -319,6 +275,68 @@ impl<'a> Hearing<'a> {
         self.book
             .card_of(slug)
             .ok_or_else(|| NotPorted::new(format!("la carte `{slug}`, absente du corpus suivi")))
+    }
+}
+
+/// Un auditeur retenu : la copie, sa ligne, l'index du déclencheur dans la ligne et ses mots.
+type Heeding<'a> = (Listener, &'a Line, usize, Worded<'a>);
+
+/// Chaque copie des deux sièges avec le siège et la zone qui la tiennent, dans l'ordre des `case` de `ZoneKind`.
+fn copies(state: &GameState) -> impl Iterator<Item = (i64, ZoneKind, &CardInstance)> {
+    state.seats.iter().flat_map(|seat| {
+        CARD_ZONES.into_iter().flat_map(move |zone| {
+            let area: &[CardInstance] = match zone {
+                ZoneKind::Hand => &seat.zones.hand,
+                ZoneKind::Deck => &seat.zones.deck,
+                ZoneKind::Field => &seat.zones.field,
+                ZoneKind::Legends => &seat.zones.legends,
+                ZoneKind::Eddies => &seat.zones.eddies,
+                ZoneKind::Trash => &seat.zones.trash,
+                ZoneKind::Removed => &seat.zones.removed,
+                ZoneKind::Fixer | ZoneKind::Gig => &[],
+            };
+            area.iter().map(move |card| (seat.seat, zone, card))
+        })
+    })
+}
+
+/// Si une copie peut entendre l'événement par ce déclencheur : un moment d'événement ([`EVENTS`]), son verbe, et une
+/// copie en jeu, sauf pour « the first time … each turn », dont la marque s'écrit pour chaque copie de la partie.
+fn hears(worded: &Worded, in_play: bool, event: &Occurrence) -> bool {
+    EVENTS.contains(&worded.timing)
+        && (in_play || worded.timing == Timing::FirstTimeEachTurn)
+        && EventMatch::awaits(worded, event)
+}
+
+/// Ce qu'un tour lit d'une carte qui a un déclencheur à entendre, ou le refus de la décrire.
+fn described<'a>(known: &'a Card, card: &CardInstance) -> Result<&'a Characteristics, NotPorted> {
+    known
+        .characteristics()
+        .map_err(|error| NotPorted::new(format!("la carte `{}` ({error})", card.card)))
+}
+
+/// Si les déclencheurs de la copie travaillent là où elle se tient (10.22.3).
+fn in_play(zone: ZoneKind, card: &CardInstance, printed: CardType) -> bool {
+    let board = zone == ZoneKind::Field || (zone == ZoneKind::Legends && card.face_up);
+
+    board && printed != CardType::Program && (printed != CardType::Gear || card.equipped_to.is_some())
+}
+
+/// `Hearing::listener()` — la copie comme auditrice : son contrôleur et ce que « this » y désigne.
+///
+/// `seat`, le siège dont la zone la tient, EST ce que le PHP lit par `controllerOf($id) ?? $seat` : son contrôleur dans
+/// une zone contrôlée (1.7.2), et ailleurs le repli. Cela tient à ce qu'une copie n'est que dans une zone
+/// (`invariants::game`).
+fn listener(seat: i64, card: &CardInstance, printed: CardType, line: &Line, in_play: bool) -> Listener {
+    let borne = printed == CardType::Gear && line.bearer.is_some();
+    let self_ = card.equipped_to.as_ref().filter(|_| borne).unwrap_or(&card.id);
+
+    Listener {
+        id: card.id.clone(),
+        card: card.card.clone(),
+        seat,
+        self_: self_.clone(),
+        in_play,
     }
 }
 
@@ -455,4 +473,87 @@ fn worded_trigger(trigger: &Trigger) -> Option<Worded<'_>> {
         event,
         text: &text.text,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::cards::ast::{Keyword, Verb};
+    use crate::chance::Chance;
+    use crate::effect::event::VERBS;
+    use crate::effect::event::seen::controller_of;
+    use crate::policy::CpuBehaviour;
+    use crate::referee::{Advanced, Referee};
+    use crate::{deck, setup};
+
+    /// Chaque verbe émis, par chaque siège, fait et subi par une pièce de son terrain et de celui d'en face.
+    fn events(state: &GameState) -> Vec<Occurrence> {
+        let piece = |seat: usize| {
+            let first = state.seats[seat].zones.field.first();
+            first.and_then(|card| Seen::of(state, &card.id).unwrap())
+        };
+        let mut events = Vec::new();
+        for verb in VERBS {
+            for seat in [0, 1] {
+                let mut event = Occurrence::of(verb, seat as i64);
+                (event.actor, event.target) = (piece(seat), piece(1 - seat));
+                event.keyword = (verb == Verb::Use).then_some(Keyword::Blocker);
+                events.push(event);
+            }
+        }
+        events
+    }
+
+    /// Une partie entière : à chaque état et pour chaque verbe, l'auditeur que le filtre écarte n'aurait rien entendu, ce
+    /// qu'il garde reste dans l'ordre du parcours, et le siège de la boucle est le contrôleur que le PHP lit.
+    #[test]
+    fn le_filtre_n_ecarte_que_qui_n_entend_rien_et_garde_l_ordre() {
+        let book = CardBook::tracked().unwrap();
+        let hearing = Hearing::new(&book);
+        let vector: serde_json::Value =
+            serde_json::from_str(include_str!("../../../tests/whole-game-vector.json")).unwrap();
+        let deck = deck::read(vector["decks"]["accepted"]["text"].as_str().unwrap(), &book).unwrap();
+        let profile = CpuBehaviour::Baseline.profile().unwrap();
+        let referee = Referee::new(Chance::for_game(Some(0), None).unwrap());
+        let (mut kept, mut left) = (0, 0);
+        let mut state = setup::origin(&deck, &deck, 0);
+        while state.result.is_none() {
+            let all = hearing.listeners(&state, |_, _, _| true).unwrap();
+            for (listener, ..) in &all {
+                if let Some(controller) = controller_of(&state, &listener.id) {
+                    assert_eq!(listener.seat, controller, "{}", listener.id);
+                }
+            }
+            for event in events(&state) {
+                let heard = |worded: &Worded, _: i64, in_play: bool| hears(worded, in_play, &event);
+                let mut found = hearing.listeners(&state, heard).unwrap().into_iter().peekable();
+                for (listener, line, index, worded) in &all {
+                    let same = |one: &Heeding| one.0 == *listener && one.1.index == line.index && one.2 == *index;
+                    if found.next_if(same).is_some() {
+                        kept += 1;
+                        continue;
+                    }
+                    left += 1;
+                    let marked = worded.timing == Timing::FirstTimeEachTurn;
+                    let times = EventMatch::times(worded, *index as i64, &event, listener, &book, &state).unwrap();
+                    assert!(
+                        times.is_empty() || !(listener.in_play || marked),
+                        "{} écarté",
+                        listener.id
+                    );
+                }
+                assert!(found.next().is_none(), "un auditeur hors de l'ordre du parcours");
+            }
+            state = match referee.advance_owned(state).unwrap() {
+                Advanced::Taken(step) => step.state,
+                Advanced::Rest(state) => {
+                    let open = referee.offer(&state).unwrap().unwrap();
+                    let (seat, action) = (open.request().seat, profile.answer(&open).unwrap().action_id);
+                    drop(open);
+                    referee.answer_owned(state, seat, &action).unwrap().state
+                }
+            };
+        }
+        assert!(kept > 100 && left > 1000, "{kept} gardés, {left} écartés");
+    }
 }
