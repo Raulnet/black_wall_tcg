@@ -29,13 +29,13 @@ Douze tasks cadrées par Fable le 2026-12-23, à la demande de Raulnet (ADR 0891
 | [2.2](2.2-les-cartes-preparees-au-chargement.md) | Les cartes préparées au chargement | V2 |
 | [2.3](2.3-l-etat-modifie-en-place.md) | L'état modifié en place | V2 |
 | [2.4](2.4-les-auditeurs-filtres-avant-d-etre-batis.md) | Les auditeurs filtrés avant d'être bâtis | V2 |
-| [2.5](2.5-les-identites-en-entiers.md) | Les identités en entiers | V2 |
+| [2.5](2.5-une-carte-designee-par-son-numero.md) | Une carte désignée par son numéro | V2 |
 | [2.6](2.6-les-effets-persistants-lus-une-fois-par-offre.md) | Les effets persistants lus une fois par offre | V2 |
 | [3.1](3.1-les-parties-jouees-en-parallele.md) | Les parties jouées en parallèle | V3 |
 | [4.1](4.1-le-debit-des-simulations-publie.md) | Le débit des simulations publié | V4 |
 | [5.1](5.1-le-guide-de-migration-d-un-moteur-en-rust.md) | Le guide de migration d'un moteur en Rust | V5 |
 
-**Ordre de lancement** : 0.1 ; puis 1.1 ; 2.1 ; 2.2 ; 2.3 ; 2.4 ; la 2.6 seulement si le profil d'après la 2.3 la justifie, la 2.5 seulement sur décision de Raulnet à la mesure de la 2.3 ; 1.2 ; 3.1 ; 4.1 ; 5.1. Chacune se mesure sur une machine au repos. Une seule fiche tourne à la fois : deux mesures de vitesse en même temps se faussent l'une l'autre.
+**Ordre de lancement** : 0.1 ; puis 1.1 ; 2.1 ; 2.2 ; 2.3 ; 2.4 ; 2.6 ; 2.5 recadrée ; l'allocateur ; 1.2 ; 3.1 ; 4.1 ; 5.1. Chacune se mesure sur une machine au repos. Une seule fiche tourne à la fois : deux mesures de vitesse en même temps se faussent l'une l'autre.
 
 ## Vagues
 
@@ -62,9 +62,13 @@ Quatre points, chacun avec la recommandation de Fable. La 0.1 n'en dépend d'auc
 
 **La 2.6 se décide après la 2.3** : après la [2.2](2.2-les-cartes-preparees-au-chargement.md#mesures), son poste pèse 4,7 % d'une partie, 0,55 ms, à peine au-dessus de la dispersion du banc.
 
-**Après la [2.3](2.3-l-etat-modifie-en-place.md#mesures)** (une partie à 5,0 ms au banc, 36,8 copies de l'état au lieu de 1 187,7) : le moteur seul fait 5,5 ms par partie dans le service, le service 15,0 ms — l'empreinte et ce qui l'entoure pèsent désormais près des deux tiers du temps du service, ce que vise la [1.2](1.2-la-partie-jouee-sans-empreinte.md). Trois décisions attendent Raulnet sur les mesures de cette fiche : l'allocateur (mimalloc −20 %, jemalloc −19 %, environ 1 ms par partie), la [2.5](2.5-les-identites-en-entiers.md) (une copie d'état ne pèse plus : 0,2 ms par partie) et la [2.6](2.6-les-effets-persistants-lus-une-fois-par-offre.md) (0,56 ms, 11 % du temps).
+**Après la [2.3](2.3-l-etat-modifie-en-place.md#mesures)** (une partie à 5,0 ms au banc, 36,8 copies de l'état au lieu de 1 187,7) : le moteur seul fait 5,5 ms par partie dans le service, le service 15,0 ms — l'empreinte et ce qui l'entoure pèsent désormais près des deux tiers du temps du service, ce que vise la [1.2](1.2-la-partie-jouee-sans-empreinte.md). Trois décisions attendent Raulnet sur les mesures de cette fiche : l'allocateur (mimalloc −20 %, jemalloc −19 %, environ 1 ms par partie), la [2.5](2.5-une-carte-designee-par-son-numero.md) (une copie d'état ne pèse plus : 0,2 ms par partie) et la [2.6](2.6-les-effets-persistants-lus-une-fois-par-offre.md) (0,56 ms, 11 % du temps).
 
-**Après la [2.4](2.4-les-auditeurs-filtres-avant-d-etre-batis.md#mesures)** (une partie à 4,0 ms au banc) : le profil fait apparaître un poste qu'aucune fiche ne vise, `CardBook::card_of()`, la recherche d'une carte par son slug — 28 % d'une partie, environ 1,1 ms, sur un seul lancement de profil. Une carte désignée par sa position dans le livre le retirerait : c'est une part de la [2.5](2.5-les-identites-en-entiers.md), à recadrer si Raulnet la retient.
+**Après la [2.4](2.4-les-auditeurs-filtres-avant-d-etre-batis.md#mesures)** (une partie à 4,0 ms au banc) : le profil fait apparaître un poste qu'aucune fiche ne vise, `CardBook::card_of()`, la recherche d'une carte par son slug — 28 % d'une partie, environ 1,1 ms, sur un seul lancement de profil. Une carte désignée par sa position dans le livre le retirerait : c'est une part de la [2.5](2.5-une-carte-designee-par-son-numero.md), à recadrer si Raulnet la retient.
+
+**Tranché par Raulnet le 2026-12-23, après la 2.4** (« *ok pour les 4 autres* », puis « *Oui on peut très bien utiliser un ID par cartes* », « *une list suffis pour 100 cartes* ») : la 2.6 se lance ; la 2.5 est recadrée — une carte désignée par son numéro dans le livre, dans un tableau ; l'allocateur du service sera mimalloc, remesuré une dernière fois avant d'être écrit ; E13-3 (l'empreinte par défaut, refusée par un champ, contrat `1.1`) et E13-2 (le parallélisme dans `native/core`) sont confirmés. Le moteur PHP ne reçoit ni mesure ni optimisation : il se retire après E13.
+
+**Après la [2.6](2.6-les-effets-persistants-lus-une-fois-par-offre.md#mesures)** (une partie à 3,0 ms au banc) : `card_of()` ne pèse plus que 0,57 ms, la moitié de ses 1,1 ms venant des relectures que la 2.6 retire.
 
 **Le retrait du moteur PHP vient après cette étape** (Raulnet, 2026-12-23 : « *On pouirra retirer le php à la fin de l'optimisation de Rust pour Cyberpunik* ») : E12 se cadre une fois E13 fermée.
 
