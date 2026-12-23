@@ -69,7 +69,7 @@ Ces comptes viennent d'une lecture du code sans exécution ; la 0.1 les recompte
 <a id="trous"></a>
 ### Les trous que la 0.1 a trouvés, à traiter avant la fiche qu'ils touchent
 
-[Le rapport suivi](../../../../src/Plugin/CyberpunkTCG/document/engine/retrait.md) compte 370 dépendances au moteur PHP, dont 44 lignes qu'aucune fiche ne couvre. Les fiches ne sont pas encore ajustées :
+[Le rapport suivi](../../../../src/Plugin/CyberpunkTCG/document/engine/retrait.md) compte 370 dépendances au moteur PHP, dont 44 lignes qu'aucune fiche ne couvre. Les fiches 3.5, 4.1, 4.3, 4.5 et 5.3 sont ajustées (2026-12-23) ; seul `coverage.json` attend Raulnet. La table de correspondance de la commande (`RetirementSheets.php`) est à aligner par la prochaine fiche qui touche du code :
 
 - **`native/cyberpunk/data/coverage.json`** : le Rust le LIT pour savoir quelle ligne exécuter, et c'est le PHP qui l'écrit. La 3.5 et ⚖️ E12-b supposaient l'inverse ; à recadrer avec Raulnet.
 - **Les 18 tests de `tests/Plugin/CyberpunkTCG/Service/GameSetup/`** : supprimés ou réécrits contre la vue du Rust, aucune fiche ne le dit.
