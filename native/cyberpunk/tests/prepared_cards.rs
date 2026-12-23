@@ -47,7 +47,7 @@ fn holding(zone: &str, card: &str, face_up: bool) -> GameState {
 /// Les cartes dont une ligne s'applique, ou le refus de la lecture.
 fn read(state: &GameState, book: &CardBook) -> Result<Vec<String>, String> {
     match persistent::active(state, book) {
-        Ok(found) => Ok(found.into_iter().map(|one| one.source_card).collect()),
+        Ok(found) => Ok(found.into_iter().map(|one| one.source_card.to_owned()).collect()),
         Err(refused) => {
             assert_eq!(refused.raised, None);
             Err(refused.what)
@@ -97,5 +97,26 @@ fn les_memes_cartes_non_alterees_sont_servies() {
             Ok(vec![card.to_owned()]),
             "{card}"
         );
+    }
+}
+
+#[test]
+fn une_question_lit_une_fois_et_rend_son_refus_a_qui_le_demande() {
+    // E13/2.6 : la lecture est faite par le premier qui la demande, la même ensuite.
+    let tracked = CardBook::tracked().unwrap();
+    let state = holding("field", UNSERVED, true);
+    let question = persistent::Question::of(&state, &tracked);
+    let first = question.actives().expect("une lecture servie");
+    assert_eq!(first.len(), 1);
+    assert_eq!(first[0].source_id, state.seats[0].zones.field[0].id);
+    assert!(std::ptr::eq(first, question.actives().unwrap()));
+
+    // Un refus n'arrive qu'à qui lit, et il est le même à chaque fois.
+    let book = altered();
+    let question = persistent::Question::of(&state, &book);
+    let alone = read(&state, &book).unwrap_err();
+    for _ in 0..2 {
+        let refused = question.actives().err().expect("une forme non servie");
+        assert_eq!(refused.what, alone);
     }
 }

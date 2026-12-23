@@ -28,6 +28,7 @@
 //! lecteur des restrictions (fiche 3.27), ligne persistante comprise.
 
 use super::restrictions::obliged;
+use crate::effect::persistent::Question;
 use crate::referee::NotPorted;
 use crate::request::{ActionKind, ActionVerdict, LegalAction, PendingRequest, RequestKind};
 use crate::state::GameState;
@@ -92,7 +93,7 @@ pub(crate) fn judge(
         return super::go_solo_rules::judge(state, seat, action); // fiche 3.11
     }
     if action.kind() == ActionKind::Attack {
-        return super::attack_rules::judge(state, seat, action); // fiche 3.12
+        return super::attack_rules::judge(&Question::of(state, super::play_rules::book()?), seat, action); // fiche 3.12
     }
     if action.kind() == ActionKind::Activate {
         return super::activate_rules::judge(state, request, seat, action_id, &action); // fiche 3.28
@@ -106,29 +107,35 @@ pub(crate) fn judge(
         )));
     }
     // `PassRules::refusal()` décide seul de `pass_turn` ([`refusal`], extrait pour l'offre de la Main Phase, fiche 4.1).
-    Ok(match refusal(state, seat, &action)? {
-        Some(refused) => refused,
-        None => ActionVerdict::accept(action),
-    })
+    Ok(
+        match refusal(&Question::of(state, super::play_rules::book()?), seat, &action)? {
+            Some(refused) => refused,
+            None => ActionVerdict::accept(action),
+        },
+    )
 }
 
 /// `PassRules::refusal()` : l'arité (`Board::arity($action, 0)` — `pass_turn` ne désigne rien), puis l'obligation
 /// d'attaquer (E8/2.23.2, 2.1, FAQ A92, A93) : tant qu'une Unit obligée a une attaque qu'`AttackRules` accepte, le
 /// tour ne passe pas. Extrait du jugement pour que l'offre de la Main Phase appelle la MÊME version du refus
 /// (fiche 4.1) ; `Ok(None)` quand `pass_turn` est dans l'offre.
-pub(super) fn refusal(state: &GameState, seat: i64, action: &LegalAction) -> Result<Option<ActionVerdict>, NotPorted> {
+pub(super) fn refusal(
+    question: &Question,
+    seat: i64,
+    action: &LegalAction,
+) -> Result<Option<ActionVerdict>, NotPorted> {
     if !action.designates().is_empty() {
         return Ok(Some(ActionVerdict::refuse(
             ActionKind::PassTurn.rule(),
             format!("`pass_turn` designates 0 piece(s), not {}.", action.designates().len()),
         )));
     }
-    let obliged = obliged(state, seat)?;
+    let obliged = obliged(question, seat)?;
     // Fiche 3.12 : la première attaque candidate d'une Unit obligée qu'`AttackRules` accepte refuse le tour ;
     // `refusal()` n'est demandé que pour une Unit obligée, comme le `&&` du PHP.
-    for attack in super::attack_rules::candidates(state, seat) {
+    for attack in super::attack_rules::candidates(question.state(), seat) {
         let attacker = &attack.designates()[0];
-        if obliged.contains(attacker) && super::attack_rules::refusal(state, seat, &attack)?.is_none() {
+        if obliged.contains(attacker) && super::attack_rules::refusal(question, seat, &attack)?.is_none() {
             return Ok(Some(ActionVerdict::refuse(
                 "2.1",
                 format!("{attacker} must attack this turn if it can, and it can."),

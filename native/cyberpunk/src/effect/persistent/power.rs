@@ -51,8 +51,8 @@ pub fn modifiers(state: &GameState, book: &CardBook, card_id: &str) -> Result<Ve
             1
         };
         found.push(Modifier {
-            source_id: active.source_id.clone(),
-            source_card: active.source_card.clone(),
+            source_id: active.source_id.to_owned(),
+            source_card: active.source_card.to_owned(),
             amount: power.value.unwrap_or(0) * times,
         });
     }

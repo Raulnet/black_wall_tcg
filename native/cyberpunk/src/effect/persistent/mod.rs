@@ -4,7 +4,8 @@
 //! [`power`](power) (`PersistentPower::modifiers()`, lue par `Card\CurrentPower`), les gestes du tour
 //! [`gestures`](gestures) (`Gestures` : combat gagné, blocage interdit, appel gratuit, coût changé, marques),
 //! le coût d'une carte de la main [`cost`](cost) (`ProgramCost::of()`) et le vol réduit
-//! [`steals`](steals) (`StealsFewer::of()`).
+//! [`steals`](steals) (`StealsFewer::of()`). Une règle qui juge plusieurs actions sur le même état pose une
+//! [`Question`] : la lecture y est faite une fois (E13/2.6).
 //!
 //! **D'où vient ce qui est exécuté.** Une ligne persistante ne s'applique que si le registre la dit exécutée
 //! (ADR 0692) : le verdict BRUT de chaque ligne est lu dans l'export suivi [`crate::cards::coverage`], écrit par le
@@ -24,12 +25,14 @@
 mod cost;
 mod gestures;
 mod power;
+mod question;
 mod reader;
 mod steals;
 
 pub use cost::{gigs_by, matches, of as program_cost};
 pub use gestures::{call_cost, next_program, play_cost, played, unblockable, wins_fight};
 pub use power::{fought, modifiers};
+pub use question::Question;
 pub use reader::{
     Active, active, given, has_keyword, inherits_unexecuted, lasting_node, soloed, standing_holds, use_cost,
 };

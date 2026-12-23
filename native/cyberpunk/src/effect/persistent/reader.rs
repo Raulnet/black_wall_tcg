@@ -35,6 +35,8 @@ use crate::effect::{ability, condition, paths};
 use crate::referee::NotPorted;
 use crate::state::{CardInstance, EffectInstance, EffectSource, GameState, LastingEffect, SeatState, ZoneKind};
 
+use super::Question;
+
 /// `Effect\Persistent\ActivePersistent` — une instruction persistante qui s'applique maintenant : son contrôleur
 /// (le siège dont une zone tient sa source, 3.18.2), sa source, le porteur d'une ligne héritée d'un Gear
 /// (4.11.3, `None` pour une ligne de la carte elle-même), sa ligne et l'instruction à sa place. Jamais stockée :
@@ -42,12 +44,12 @@ use crate::state::{CardInstance, EffectInstance, EffectSource, GameState, Lastin
 pub struct Active<'a> {
     /// Le siège dont une zone tient la source.
     pub controller: i64,
-    /// L'identité de la carte source.
-    pub source_id: String,
-    /// Le slug de la carte source.
-    pub source_card: String,
+    /// L'identité de la carte source, dans l'état.
+    pub source_id: &'a str,
+    /// Le slug de la carte source, dans l'état.
+    pub source_card: &'a str,
     /// Le porteur d'une ligne héritée, `None` pour une ligne de la carte elle-même.
-    pub holder: Option<String>,
+    pub holder: Option<&'a str>,
     /// L'index de la ligne.
     pub line: i64,
     /// L'instruction, dans la capacité de la ligne.
@@ -56,25 +58,25 @@ pub struct Active<'a> {
     pub at: &'a str,
 }
 
-impl Active<'_> {
+impl<'a> Active<'a> {
     /// « this » : la carte que la ligne lit comme imprimée dessus — le porteur d'un Gear, sinon la source.
-    pub fn self_id(&self) -> &str {
-        self.holder.as_deref().unwrap_or(&self.source_id)
+    pub fn self_id(&self) -> &'a str {
+        self.holder.unwrap_or(self.source_id)
     }
 }
 
 /// Où la ligne d'une carte est active — `holder()` du PHP : `Skip` quand aucune ne l'est (une carte face cachée,
 /// un Gear équipé à rien ou à une carte face cachée), `Own` pour les lignes de la carte elle-même, `Inherited`
 /// pour celles d'un Gear, lues sur son porteur.
-enum Holder {
+enum Holder<'a> {
     Skip,
     Own,
-    Inherited(String),
+    Inherited(&'a str),
 }
 
 /// `Persistents::active()` : ce qui s'applique maintenant, siège par siège, zone par zone, dans l'ordre des zones
 /// (terrain puis Legends area).
-pub fn active<'a>(state: &GameState, book: &'a CardBook) -> Result<Vec<Active<'a>>, NotPorted> {
+pub fn active<'a>(state: &'a GameState, book: &'a CardBook) -> Result<Vec<Active<'a>>, NotPorted> {
     let mut found = Vec::new();
     for seat in &state.seats {
         for zone in [ZoneKind::Field, ZoneKind::Legends] {
@@ -100,13 +102,13 @@ pub fn active<'a>(state: &GameState, book: &'a CardBook) -> Result<Vec<Active<'a
 }
 
 /// `Persistents::holder()` : où les lignes d'une carte face visible sont actives.
-fn holder(printed: &Characteristics, card: &CardInstance, area: &[CardInstance]) -> Holder {
+fn holder<'a>(printed: &Characteristics, card: &CardInstance, area: &'a [CardInstance]) -> Holder<'a> {
     if printed.card_type != CardType::Gear {
         return Holder::Own;
     }
     for one in area {
         if one.face_up && card.equipped_to.as_deref() == Some(one.id.as_str()) {
-            return Holder::Inherited(one.id.clone());
+            return Holder::Inherited(&one.id);
         }
     }
 
@@ -184,8 +186,8 @@ fn applying<'a>(
     book: &'a CardBook,
     seat: i64,
     zone: ZoneKind,
-    card: &CardInstance,
-    holder: &Holder,
+    card: &'a CardInstance,
+    holder: &Holder<'a>,
     known: &'a Card,
     prepared: &'a PersistentLine,
     found: &mut Vec<Active<'a>>,
@@ -227,10 +229,10 @@ fn applying<'a>(
         }
         found.push(Active {
             controller: seat,
-            source_id: card.id.clone(),
-            source_card: card.card.clone(),
+            source_id: &card.id,
+            source_card: &card.card,
             holder: match holder {
-                Holder::Inherited(id) => Some(id.clone()),
+                Holder::Inherited(id) => Some(id),
                 _ => None,
             },
             line: line.index,
@@ -531,10 +533,11 @@ pub(crate) fn standing_effect(
 /// `Persistents::hasKeyword()` (E8/2.22, 11.26) : la carte a-t-elle ce mot-clef maintenant — imprimé sur elle ou
 /// hérité d'un Gear équipé (4.11.3), donné par un effet à durée qui la nomme, ou eu par une ligne persistante
 /// exécutée qui s'applique (« … this Unit has {Adrenaline} »).
-pub fn has_keyword(state: &GameState, book: &CardBook, id: &str, keyword: Keyword) -> Result<bool, NotPorted> {
+pub fn has_keyword(question: &Question, id: &str, keyword: Keyword) -> Result<bool, NotPorted> {
+    let (state, book) = (question.state(), question.book());
     Ok(prints_keyword(state, book, id, keyword)?
         || given(state, book, id)?.contains(&keyword)
-        || had(state, book, id, keyword)?)
+        || had(question, id, keyword)?)
 }
 
 /// `Persistents::soloed()` (E8/2.22, 11.29.1) : la carte a-t-elle été jouée par {Go Solo} ce tour — « It can
@@ -627,8 +630,8 @@ pub fn given(state: &GameState, book: &CardBook, id: &str) -> Result<Vec<Keyword
 
 /// `Persistents::had()` : « this Unit has {Adrenaline} » (`have` avec un `keyword`), s'appliquant maintenant à
 /// la carte.
-fn had(state: &GameState, book: &CardBook, id: &str, keyword: Keyword) -> Result<bool, NotPorted> {
-    for active in active(state, book)? {
+fn had(question: &Question, id: &str, keyword: Keyword) -> Result<bool, NotPorted> {
+    for active in question.actives()? {
         if active.effect.verb == Verb::Have
             && active.effect.keyword == Some(keyword)
             && self_form(active.effect.actor.as_ref())

@@ -45,6 +45,7 @@ use serde_json::Value;
 
 use crate::cards::TRACKED;
 use crate::cards::ast::CardType;
+use crate::effect::persistent::Question;
 use crate::referee::NotPorted;
 use crate::request::{ActionKind, ActionVerdict, LegalAction, Offer, PendingRequest, RequestKind};
 use crate::state::{CardInstance, GameState, Readiness};
@@ -283,8 +284,8 @@ pub(super) fn block_refusal(
 /// 3.25 par [`crate::effect::persistent::has_keyword`], dans l'ordre du PHP qui court-circuite
 /// (`printsKeyword() || given() || had()`, review 3.13).
 fn has_blocker(state: &GameState, id: &str) -> Result<bool, NotPorted> {
-    let book = super::play_rules::book()?;
-    crate::effect::persistent::has_keyword(state, book, id, crate::cards::ast::Keyword::Blocker)
+    let question = Question::of(state, super::play_rules::book()?);
+    crate::effect::persistent::has_keyword(&question, id, crate::cards::ast::Keyword::Blocker)
 }
 
 /// `Gestures::unblockable($state, $attacker)` : une ligne persistante ACTIVE `block` / `cannot` dont `self()`

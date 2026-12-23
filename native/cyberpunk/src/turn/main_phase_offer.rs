@@ -27,6 +27,7 @@
 
 use crate::cards::ast::{CardType, LineGenre};
 use crate::effect::ability;
+use crate::effect::persistent::Question;
 use crate::referee::NotPorted;
 use crate::request::{ActionKind, LegalAction, Offer, PendingRequest, designation};
 use crate::state::{CardInstance, GameState};
@@ -39,6 +40,8 @@ pub(crate) fn offer(state: &GameState, request: &PendingRequest) -> Result<Offer
     let seat = request.seat;
     let owner = &state.seats[index(seat)];
     let book = super::play_rules::book()?;
+    // Une offre est une question : les effets persistants s'y lisent une fois (E13/2.6).
+    let question = Question::of(state, book);
     let mut legal: Vec<LegalAction> = Vec::new();
 
     // `SellRules::candidates()` : chaque carte de la main.
@@ -125,13 +128,13 @@ pub(crate) fn offer(state: &GameState, request: &PendingRequest) -> Result<Offer
     }
     // `AttackRules::candidates()` : chaque corps du terrain croisé avec chaque cible.
     for action in super::attack_rules::candidates(state, seat) {
-        if super::attack_rules::refusal(state, seat, &action)?.is_none() {
+        if super::attack_rules::refusal(&question, seat, &action)?.is_none() {
             legal.push(action);
         }
     }
     // `PassRules::candidates()` : `pass_turn` nu.
     let action = LegalAction::bare(ActionKind::PassTurn);
-    if super::pass_rules::refusal(state, seat, &action)?.is_none() {
+    if super::pass_rules::refusal(&question, seat, &action)?.is_none() {
         legal.push(action);
     }
 

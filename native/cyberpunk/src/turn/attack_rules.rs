@@ -47,6 +47,7 @@
 use crate::cards::ast::{
     Allegiance, Duration, Instruction, Keyword, Modality, Ref, State, Target, TargetType, Verb, Zone,
 };
+use crate::effect::persistent::Question;
 use crate::referee::NotPorted;
 use crate::request::{ActionKind, ActionVerdict, LegalAction, designation};
 use crate::state::{CardInstance, GameState, Readiness};
@@ -96,16 +97,22 @@ pub(super) fn candidates(state: &GameState, seat: i64) -> Vec<LegalAction> {
 }
 
 /// Le jugement de `attack:…` à la demande `main_phase` : accepté quand `refusal()` ne refuse rien.
-pub(super) fn judge(state: &GameState, seat: i64, action: LegalAction) -> Result<ActionVerdict, NotPorted> {
-    Ok(match refusal(state, seat, &action)? {
+pub(super) fn judge(question: &Question, seat: i64, action: LegalAction) -> Result<ActionVerdict, NotPorted> {
+    Ok(match refusal(question, seat, &action)? {
         Some(refused) => refused,
         None => ActionVerdict::accept(action),
     })
 }
 
 /// `AttackRules::refusal()` : `Ok(None)` quand l'attaque est dans l'offre, `Ok(Some(refus))` sinon, `Err` quand une
-/// lecture que le PHP fait reste « non portée ».
-pub(super) fn refusal(state: &GameState, seat: i64, action: &LegalAction) -> Result<Option<ActionVerdict>, NotPorted> {
+/// lecture que le PHP fait reste « non portée ». Ses quatre lectures des effets persistants, et celles de chaque couple
+/// jugé par la même [`Question`], n'en font qu'une (E13/2.6).
+pub(super) fn refusal(
+    question: &Question,
+    seat: i64,
+    action: &LegalAction,
+) -> Result<Option<ActionVerdict>, NotPorted> {
+    let state = question.state();
     let designates = action.designates();
     if designates.len() != 2 {
         return Ok(Some(ActionVerdict::refuse(
@@ -124,7 +131,7 @@ pub(super) fn refusal(state: &GameState, seat: i64, action: &LegalAction) -> Res
     };
     // `AttackPermits::forbidding()` (2.6) : la première interdiction qui couvre l'attaquant l'emporte, ligne
     // persistante ou effet à durée (`Restrictions::inForce()`, persistantes d'abord).
-    if let Some(forbidden) = forbidding(state, seat, unit)? {
+    if let Some(forbidden) = forbidding(question, seat, unit)? {
         return Ok(Some(ActionVerdict::refuse(
             "2.6",
             format!(
@@ -136,13 +143,13 @@ pub(super) fn refusal(state: &GameState, seat: i64, action: &LegalAction) -> Res
     let gig_area = designation::gig_area_of(target) == Some(1 - seat);
     // `AttackPermits::restricted()` (9.3.2.3) : « can only attack rival Units » ne barre que le Gig area, et ne
     // vaut que pour la carte « this » de la ligne.
-    if gig_area && restricted(state, unit)? {
+    if gig_area && restricted(question, unit)? {
         return Ok(Some(ActionVerdict::refuse(
             "9.3.2.3",
             format!("{attacker} can only attack rival Units."),
         )));
     }
-    let grants = grants(state, seat, unit)?;
+    let grants = grants(question, seat, unit)?;
     // E8/2.22 : Lag levé par la permission qui vise cette cible, ou par {Adrenaline} / {Go Solo} contre toute cible.
     let lifted = grants
         .iter()
@@ -155,18 +162,18 @@ pub(super) fn refusal(state: &GameState, seat: i64, action: &LegalAction) -> Res
         )));
     }
 
-    target_refusal(state, 1 - seat, target, &grants)
+    target_refusal(question, 1 - seat, target, &grants)
 }
 
 /// `AttackRules::target()` : le Gig area du rival s'il tient un Gig, ou une Unit dépensée de son terrain — une
 /// cible prête acceptée par une permission (`READY_BLOCKERS` avec {Blocker} sur elle, `READY_UNITS`).
 fn target_refusal(
-    state: &GameState,
+    question: &Question,
     rival: i64,
     target: &str,
     grants: &[String],
 ) -> Result<Option<ActionVerdict>, NotPorted> {
-    let zones = &state.seats[index(rival)].zones;
+    let zones = &question.state().seats[index(rival)].zones;
     if designation::gig_area_of(target) == Some(rival) {
         return Ok(zones
             .gig
@@ -182,7 +189,7 @@ fn target_refusal(
     };
     // E8/2.20, 2.5 : « … can attack ready Units with {Blocker} » — la cible prête est acceptée si elle a
     // {Blocker}, imprimé ou hérité (FAQ A277).
-    if grants.iter().any(|grant| grant == READY_BLOCKERS) && has_blocker(state, target)? {
+    if grants.iter().any(|grant| grant == READY_BLOCKERS) && has_blocker(question, target)? {
         return Ok(None);
     }
     // E8/2.23.2, ADR 0543 : « it may attack ready Units », sa prochaine attaque de ce tour.
@@ -202,8 +209,13 @@ fn target_refusal(
 /// l'attaquant — « can't » gagne (2.6). `$played = $inForce->lasting() || 'turn_played' !== duration` : une
 /// interdiction « the turn they're played » ne mord que sur une Unit qui a Lag (5.6.4, 11.3.2 : chaque Unit
 /// perd Lag à la fin du tour où elle est entrée) — maxtac-suppression-team ne refuse pas un attaquant sans Lag.
-fn forbidding<'a>(state: &'a GameState, seat: i64, attacker: &CardInstance) -> Result<Option<InForce<'a>>, NotPorted> {
-    for in_force in restrictions::in_force(state, Verb::Attack, Modality::Cannot)? {
+fn forbidding<'a>(
+    question: &Question<'a>,
+    seat: i64,
+    attacker: &CardInstance,
+) -> Result<Option<InForce<'a>>, NotPorted> {
+    let state = question.state();
+    for in_force in restrictions::in_force(question, Verb::Attack, Modality::Cannot)? {
         let played = in_force.lasting() || in_force.node.duration != Some(Duration::TurnPlayed);
         if restrictions::covers(state, &in_force, &attacker.id, seat)? && (played || attacker.lag) {
             return Ok(Some(in_force));
@@ -215,9 +227,9 @@ fn forbidding<'a>(state: &'a GameState, seat: i64, attacker: &CardInstance) -> R
 
 /// `AttackPermits::restricted()` : une restriction `attack` / `only` en vigueur vaut pour l'attaquant quand
 /// `attacker->id === $inForce->self` — le « this » d'une ligne persistante, qu'un effet à durée n'a pas.
-fn restricted(state: &GameState, attacker: &CardInstance) -> Result<bool, NotPorted> {
-    for in_force in restrictions::in_force(state, Verb::Attack, Modality::Only)? {
-        if in_force.self_.as_deref() == Some(attacker.id.as_str()) {
+fn restricted(question: &Question, attacker: &CardInstance) -> Result<bool, NotPorted> {
+    for in_force in restrictions::in_force(question, Verb::Attack, Modality::Only)? {
+        if in_force.self_ == Some(attacker.id.as_str()) {
             return Ok(true);
         }
     }
@@ -229,10 +241,10 @@ fn restricted(state: &GameState, attacker: &CardInstance) -> Result<bool, NotPor
 /// (`array_values(array_unique())`) — un effet à durée qui le couvre (`READY_UNITS` borné au prochain attack,
 /// ADR 0543, ou `LAGGING_UNITS`), sa propre ligne persistante ([`granted`]), et {Adrenaline} / {Go Solo}
 /// (`LAGGING`, lus depuis la fiche 3.25).
-fn grants(state: &GameState, seat: i64, attacker: &CardInstance) -> Result<Vec<String>, NotPorted> {
-    let book = super::play_rules::book()?;
+fn grants(question: &Question, seat: i64, attacker: &CardInstance) -> Result<Vec<String>, NotPorted> {
+    let state = question.state();
     let mut grants: Vec<String> = Vec::new();
-    for in_force in restrictions::in_force(state, Verb::Attack, Modality::Can)? {
+    for in_force in restrictions::in_force(question, Verb::Attack, Modality::Can)? {
         if in_force.lasting() && restrictions::covers(state, &in_force, &attacker.id, seat)? {
             // E8/2.23.2 : « may attack ready Units » la prochaine fois (ADR 0543) ; « can attack (spent)
             // rival Units », Lag levé, la cible restant dépensée (FAQ A304).
@@ -242,15 +254,15 @@ fn grants(state: &GameState, seat: i64, attacker: &CardInstance) -> Result<Vec<S
                 LAGGING_UNITS
             };
             push_once(&mut grants, grant);
-        } else if !in_force.lasting() && in_force.self_.as_deref() == Some(attacker.id.as_str()) {
+        } else if !in_force.lasting() && in_force.self_ == Some(attacker.id.as_str()) {
             // `(string) granted($fields)` : une forme non lue vaudrait `""` — aucune ligne exécutée ne
             // l'imprime (`PersistentForms::attack` l'exige, le recensement suivi refuse les autres d'abord).
             push_once(&mut grants, granted(in_force.node).unwrap_or(""));
         }
     }
     // E8/2.22 : {Adrenaline} (11.27.2) et {Go Solo} (11.29.1) lèvent Lag contre toute cible.
-    if crate::effect::persistent::has_keyword(state, book, &attacker.id, Keyword::Adrenaline)?
-        || crate::effect::persistent::soloed(state, book, &attacker.id)?
+    if crate::effect::persistent::has_keyword(question, &attacker.id, Keyword::Adrenaline)?
+        || crate::effect::persistent::soloed(state, question.book(), &attacker.id)?
     {
         push_once(&mut grants, LAGGING);
     }
@@ -318,7 +330,6 @@ fn rival_units(target: &Target) -> bool {
 
 /// `AttackPermits::hasBlocker()` : la cible a-t-elle {Blocker} MAINTENANT — imprimé, hérité d'un Gear, donné
 /// par un effet à durée ou eu par une ligne persistante (`Persistents::hasKeyword()`, fiche 3.25).
-fn has_blocker(state: &GameState, id: &str) -> Result<bool, NotPorted> {
-    let book = super::play_rules::book()?;
-    crate::effect::persistent::has_keyword(state, book, id, Keyword::Blocker)
+fn has_blocker(question: &Question, id: &str) -> Result<bool, NotPorted> {
+    crate::effect::persistent::has_keyword(question, id, Keyword::Blocker)
 }

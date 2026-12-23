@@ -50,7 +50,7 @@ use serde_json::Value;
 use crate::cards::TRACKED;
 use crate::cards::ast::{Allegiance, Comparison, Instruction, Modality, Node, Target, Verb};
 use crate::effect::event::matching::{target_type_name, type_name};
-use crate::effect::persistent::lasting_node;
+use crate::effect::persistent::{Question, lasting_node};
 use crate::referee::NotPorted;
 use crate::state::{EffectDuration, GameState, GigDie, LastingEffect, ZoneKind};
 
@@ -62,10 +62,10 @@ use super::play_rules::{book, characteristics};
 /// « this » y est (le porteur d'un Gear, 4.11.3), `cards` nul —, puis un effet à durée (`effects.lasting`) —
 /// `self` nul, `cards` les pièces qu'il nomme, `[]` étant une classe lue à chaque lecture.
 pub(crate) struct InForce<'a> {
-    pub node: &'static Instruction,
+    pub node: &'a Instruction,
     pub controller: i64,
-    pub card: String,
-    pub self_: Option<String>,
+    pub card: &'a str,
+    pub self_: Option<&'a str>,
     pub cards: Option<&'a [String]>,
 }
 
@@ -96,23 +96,23 @@ fn name<T: Serialize>(value: &T) -> String {
 /// les effets à durée dans l'ordre de `effects.lasting`, le nœud relu à `line`/`at` par le port unique
 /// [`lasting_node`] (`Paths::node()`), l'effet commencé.
 pub(crate) fn in_force<'a>(
-    state: &'a GameState,
+    question: &Question<'a>,
     verb: Verb,
     modality: Modality,
 ) -> Result<Vec<InForce<'a>>, NotPorted> {
-    let book = book()?;
+    let (state, book) = (question.state(), question.book());
     let mut found = Vec::new();
     // Les lignes persistantes, dans l'ordre du PHP : siège par siège, zone par zone (terrain puis Legends
     // area), carte par carte, ligne par ligne, instruction par instruction.
-    for active in crate::effect::persistent::active(state, book)? {
+    for active in question.actives()? {
         if active.effect.verb != verb || active.effect.modality != Some(modality) {
             continue;
         }
         found.push(InForce {
             node: active.effect,
             controller: active.controller,
-            card: active.source_card.clone(),
-            self_: Some(active.self_id().to_owned()),
+            card: active.source_card,
+            self_: Some(active.self_id()),
             cards: None,
         });
     }
@@ -136,7 +136,7 @@ pub(crate) fn in_force<'a>(
         found.push(InForce {
             node: instruction,
             controller: lasting.controller,
-            card: lasting.source.card.clone(),
+            card: &lasting.source.card,
             self_: None,
             cards: Some(&lasting.cards),
         });
@@ -152,7 +152,7 @@ pub(crate) fn in_force<'a>(
 pub(crate) fn covers(state: &GameState, in_force: &InForce, id: &str, seat: i64) -> Result<bool, NotPorted> {
     if !in_force.lasting() {
         return Ok(if crate::effect::persistent::self_form(in_force.node.actor.as_ref()) {
-            in_force.self_.as_deref() == Some(id)
+            in_force.self_ == Some(id)
         } else {
             seat != in_force.controller
         });
@@ -185,7 +185,7 @@ pub(crate) fn forbids<'a>(
     seat: i64,
     passive: Option<bool>,
 ) -> Result<Option<InForce<'a>>, NotPorted> {
-    for in_force in in_force(state, verb, Modality::Cannot)? {
+    for in_force in in_force(&Question::of(state, book()?), verb, Modality::Cannot)? {
         let undergoes = in_force.node.passive == Some(true);
         if (passive.is_none() || passive == Some(undergoes)) && covers(state, &in_force, id, seat)? {
             return Ok(Some(in_force));
@@ -205,7 +205,7 @@ pub(crate) fn bars_steal<'a>(
     power: i64,
     die: &GigDie,
 ) -> Result<Option<InForce<'a>>, NotPorted> {
-    for in_force in in_force(state, Verb::Steal, Modality::Cannot)? {
+    for in_force in in_force(&Question::of(state, book()?), Verb::Steal, Modality::Cannot)? {
         if covers(state, &in_force, id, seat)? && steal_filter_matches(in_force.node, die, power)? {
             return Ok(Some(in_force));
         }
@@ -246,9 +246,10 @@ fn steal_filter_matches(node: &Instruction, die: &GigDie, power: i64) -> Result<
 /// `Restrictions::obliged()` (FAQ A92, A93) : les pièces du terrain de `seat` qu'un effet en vigueur oblige
 /// à attaquer maintenant s'il le peut, dans l'ordre du PHP (effet par effet, puis le terrain), chacune une
 /// fois (`array_unique`).
-pub(crate) fn obliged(state: &GameState, seat: i64) -> Result<Vec<String>, NotPorted> {
+pub(crate) fn obliged(question: &Question, seat: i64) -> Result<Vec<String>, NotPorted> {
+    let state = question.state();
     let mut obliged: Vec<String> = Vec::new();
-    for in_force in in_force(state, Verb::Attack, Modality::Must)? {
+    for in_force in in_force(question, Verb::Attack, Modality::Must)? {
         for card in &state.seats[index(seat)].zones.field {
             if covers(state, &in_force, &card.id, seat)? && !obliged.iter().any(|one| one == &card.id) {
                 obliged.push(card.id.clone());

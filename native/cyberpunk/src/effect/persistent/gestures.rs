@@ -85,7 +85,7 @@ pub fn play_cost(state: &GameState, book: &CardBook, seat: i64, card: &str, cost
         if effect.verb == Verb::Play
             && seat == active.controller
             && kind(book, card, effect.target.as_ref())?
-            && !marked(state, &active.source_card, active.line, seat)
+            && !marked(state, active.source_card, active.line, seat)
         {
             cost = reduced(
                 cost,
