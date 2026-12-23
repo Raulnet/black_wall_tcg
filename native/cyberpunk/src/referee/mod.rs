@@ -19,8 +19,9 @@
 //! **La concession à la fiche 3.16** : [`concession::of`] porte `Concession::of()` en fonction pure — l'état gelé où il
 //! en est, `result` écrit (le Rival gagnant, cause `concession`) et la demande fermée, les deux refus du PHP avec leur
 //! message. Servie par aucune route : le contrat HTTP (fiche 1.5) n'a pas de route de concession et le harnais de
-//! parité ne la rencontre jamais (aucune des 90 parties rejouées ne concède) ; sa parité est prouvée par le vecteur
-//! déclaré `tests/concession-vector.json`. Le branchement par le PHP est la fiche 4.3.
+//! parité ne la rencontre jamais (aucune des parties rejouées ne concède) ; sa parité est prouvée par le vecteur
+//! déclaré `tests/concession-vector.json`. Le PHP ne la branche pas non plus : elle porte sur une session, et aucune
+//! session ne passe par le Rust (fiche 4.3). Son branchement est à cadrer avec l'étape E12.
 
 mod answer;
 pub mod concession;

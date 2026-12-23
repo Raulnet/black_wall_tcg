@@ -13,6 +13,7 @@ use App\Plugin\CyberpunkTCG\Game\Measure\SetupReport;
 use App\Plugin\CyberpunkTCG\Game\Measure\SetupRun;
 use App\Plugin\CyberpunkTCG\Native\Measure\MeasuredPair;
 use App\Plugin\CyberpunkTCG\Native\Measure\MeasuredPairs;
+use App\Plugin\CyberpunkTCG\Native\Measure\NativeGameCheck;
 use App\Plugin\CyberpunkTCG\Native\Measure\NativeGameFailed;
 use App\Plugin\CyberpunkTCG\Native\Measure\NativeGameMeasure;
 use App\Plugin\CyberpunkTCG\Native\Measure\NativeGameSpeed;
@@ -38,6 +39,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * php bin/console cyberpunk:game:measure --speed=3 --engine=rust   # the Rust engine's, on the same games (E11/4.4)
  * php bin/console cyberpunk:game:measure --seed=7           # the whole game of that seed only
  * php bin/console cyberpunk:game:measure --engine=rust      # the whole games on the Rust engine (E11/4.3); --seed too
+ * php bin/console cyberpunk:game:measure --check --engine=rust    # its guard: the 81 games on Rust, against the report
  * ```
  *
  * <a id="la-vitesse"></a>
@@ -54,8 +56,13 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * ([how a game is played and replayed](../Native/Measure/NativeGameMeasure.php#le-rejeu)), and LABELS its output: the
  * section of the whole games under a line naming the engine, `{"engine": "rust", "games": …}` in JSON. The setup's
  * section is absent, since only the PHP engine measures it. A service that does not answer is a failure that says so,
- * never a fall back on PHP. `--write` and `--check` are the PHP engine's; `--speed` times every game of either, so
- * never with `--seed`.
+ * never a fall back on PHP. `--speed` times every game of either, so never with `--seed`.
+ *
+ * <a id="le-garde-rust"></a>
+ * **`--check --engine=rust` is the guard of the native engine** (cyberpunk E11/5.1): every game of the measure played
+ * on it, the section of the whole games compared to the byte to the tracked report's, a game that differs named
+ * ([how](../Native/Measure/NativeGameCheck.php#la-comparaison)). `--write` stays the PHP engine's: the report is the
+ * reference the Rust is held to, so the Rust never writes it.
  *
  * Without `--engine=rust`, no database and no network: the engine of `Game/` alone, on `Cards/cards.json` and
  * `Resources/Decks/*.txt`. Both seats answer as `baseline`; eight scripted plans cross the mulligan besides
@@ -153,9 +160,17 @@ final class CyberpunkGameMeasureCommand extends Command
         }
         $speed = $input->getOption('speed');
         $seeded = null !== $input->getOption('seed');
-        if ($input->getOption('write') || $input->getOption('check') || (null !== $speed && $seeded)) {
-            $io->error('--write et --check mesurent toutes les parties du moteur PHP : ni --engine=rust ni --seed '
-                . 'avec elles ; --speed chronomètre toutes les parties : pas de --seed.');
+        $check = true === $input->getOption('check');
+        $refused = match (true) {
+            true === $input->getOption('write') => '--write : le rapport suivi est écrit par le moteur PHP, sur toutes '
+                . 'ses parties ; ni --engine=rust ni --seed.',
+            $check && $seeded => '--check compare toutes les parties au rapport suivi : pas de --seed.',
+            null !== $speed && $seeded => '--speed chronomètre toutes les parties : pas de --seed.',
+            null !== $speed && $check => '--speed chronomètre et ne compare aucun rapport : pas de --check.',
+            default => null,
+        };
+        if (null !== $refused) {
+            $io->error($refused);
 
             return Command::INVALID;
         }
@@ -177,8 +192,39 @@ final class CyberpunkGameMeasureCommand extends Command
             return Command::FAILURE;
         }
         $this->printGames($output, $format, $runs, $rust);
+        $status = $this->gameFailures($io, new GameReport($runs));
 
-        return $this->gameFailures($io, new GameReport($runs));
+        return $check ? max($status, $this->rustCheck($io, $measured, $runs)) : $status;
+    }
+
+    /**
+     * `--check --engine=rust`: the games the native engine played against the tracked report, which stays PHP's.
+     *
+     * @param list<GameRun> $runs one per pair of the measure
+     */
+    private function rustCheck(SymfonyStyle $io, MeasuredPairs $measured, array $runs): int
+    {
+        $report = (string) @file_get_contents($this->pluginDir() . '/' . SetupReport::PATH);
+        $differences = NativeGameCheck::differences($report, $measured->pairs, $runs, $measured->reference(...));
+        if ([] === $differences) {
+            $io->success(sprintf(
+                '%1$d parties sur %1$d jouées par le moteur Rust, à l\'octet du rapport suivi %2$s.',
+                count($runs),
+                SetupReport::PATH,
+            ));
+
+            return Command::SUCCESS;
+        }
+        $io->error([
+            sprintf(
+                'Le moteur Rust ne rend pas le rapport suivi %s, %d différence(s) :',
+                SetupReport::PATH,
+                count($differences),
+            ),
+            ...$differences,
+        ]);
+
+        return Command::FAILURE;
     }
 
     /** @param list<GameRun> $runs */

@@ -160,8 +160,15 @@ cyberpunk-game-measure: ## Measure the Cyberpunk setup on every ordered pair of 
 	docker compose exec php php bin/console cyberpunk:game:measure $(ARGS)
 
 ## cyberpunk-game-measure-check: le garde — échoue quand le moteur ne donne plus le rapport suivi (E8/5.1)
-cyberpunk-game-measure-check: ## Fail when the tracked Cyberpunk setup measure no longer matches the engine
-	docker compose exec php php bin/console cyberpunk:game:measure --check
+# ENGINE=rust : le garde du moteur Rust (cyberpunk E11/5.1). Les parties entières jouées par le service `engine` et
+# comparées à l'octet à leur section de `measure.md`, qui reste écrite par le PHP. Un service démarré est d'abord
+# reconstruit sur `native/` tel qu'il est, pour ne jamais juger une vieille image ; un service arrêté n'est PAS démarré :
+# la commande échoue en le disant.
+cyberpunk-game-measure-check: ## Fail when the tracked Cyberpunk measure no longer matches the engine (ENGINE=rust: the Rust one)
+ifeq ($(ENGINE),rust)
+	test -z "$$(docker compose ps --status running -q engine)" || docker compose up -d --build engine
+endif
+	docker compose exec php php bin/console cyberpunk:game:measure --check$(if $(ENGINE), --engine=$(ENGINE))
 
 ## cyberpunk-rust-build: L'image du moteur Rust (`native/`, cyberpunk E11/1.1) : compile l'exécutable `engine`
 # Le service `engine` de compose.yaml, construit par `native/Dockerfile` (compilation puis l'exécutable seul) ; la

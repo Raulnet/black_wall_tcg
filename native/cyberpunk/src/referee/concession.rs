@@ -7,10 +7,11 @@
 //! fermée : plus rien n'est demandé et plus aucun pas n'est pris (`Referee::advance()`). Une partie déjà finie ne se
 //! concède pas une seconde fois.
 //!
-//! Portée comme fonction pure, servie par aucune route pour l'instant : le contrat HTTP (fiche 1.5) n'a pas de route de
-//! concession, et le harnais de parité ne la rencontre jamais — aucune des 87 parties rejouées ne concède. Sa parité est
-//! prouvée par le vecteur déclaré `tests/concession-vector.json`, écrit par le moteur PHP et relu à l'octet par
-//! `tests/concession.rs`. Le branchement par le PHP est la fiche 4.3.
+//! Portée comme fonction pure, servie par aucune route : le contrat HTTP (fiche 1.5) n'a pas de route de concession, et
+//! le harnais de parité ne la rencontre jamais — aucune des parties rejouées ne concède. Sa parité est prouvée par le
+//! vecteur déclaré `tests/concession-vector.json`, écrit par le moteur PHP et relu à l'octet par `tests/concession.rs`.
+//! Le PHP ne la branche pas non plus : elle porte sur une session, et aucune session ne passe par le Rust (fiche 4.3).
+//! Son branchement est à cadrer avec l'étape E12.
 
 use std::fmt;
 

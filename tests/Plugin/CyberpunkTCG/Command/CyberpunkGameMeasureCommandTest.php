@@ -14,6 +14,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpClient\Exception\TransportException;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
@@ -170,6 +171,74 @@ final class CyberpunkGameMeasureCommandTest extends TestCase
         );
     }
 
+    /**
+     * `--check --engine=rust` on a campaign of two lists, its report written by the PHP engine: green on the same
+     * games, red on a game played otherwise, which is named, and red without a service, whose report is not touched.
+     */
+    public function test_the_guard_of_the_rust_engine_holds_it_to_the_report_of_php(): void
+    {
+        $project = self::project('gig_control', 'yyr');
+        $report = $project . '/src/Plugin/CyberpunkTCG/document/engine/measure.md';
+        try {
+            self::assertSame(Command::SUCCESS, self::tester(project: $project)->execute(['--write' => true]));
+            $written = (string) file_get_contents($report);
+            $options = ['--engine' => 'rust', '--check' => true];
+
+            $same = self::tester((new ServicePlayedInPhp())->measure(), project: $project);
+            self::assertSame(Command::SUCCESS, $same->execute($options), $same->getDisplay());
+            self::assertStringContainsString('4 parties sur 4 jouées par le moteur Rust', self::said($same));
+
+            // The report of another game: the Rust gives its own, the row of that seed is named and no other.
+            $row = '/^(\| `yyr` \| `gig_control` \| 2 \| \d \| )(\d)/m';
+            $altered = (string) preg_replace_callback(
+                $row,
+                static fn (array $cells): string => $cells[1] . (1 - (int) $cells[2]),
+                $written,
+                -1,
+                $count,
+            );
+            self::assertSame(2, $count, 'the row of the setup and the one of the whole game');
+            file_put_contents($report, $altered);
+            $other = self::tester((new ServicePlayedInPhp())->measure(), project: $project);
+            self::assertSame(Command::FAILURE, $other->execute($options));
+            self::assertStringContainsString('1 différence(s)', self::said($other));
+            self::assertStringContainsString('yyr contre gig_control, graine 2 : Vainqueur', self::said($other));
+            self::assertSame($altered, file_get_contents($report), 'the Rust never writes the report');
+
+            $stopped = self::tester(ServicePlayedInPhp::over(
+                static fn (): never => throw new TransportException('Connection refused'),
+            ), project: $project);
+            self::assertSame(Command::FAILURE, $stopped->execute($options));
+            self::assertStringContainsString('Le service Rust ne répond pas', self::said($stopped));
+            self::assertStringNotContainsString('parties sur', self::said($stopped));
+        } finally {
+            (new Filesystem())->remove($project);
+        }
+    }
+
+    /** A project of these lists alone, the corpus, the dictionaries and the CardAst linked, no report yet. */
+    private static function project(string ...$lists): string
+    {
+        $files = new Filesystem();
+        $project = sys_get_temp_dir() . '/cyberpunk-measure-' . bin2hex(random_bytes(6));
+        $from = realpath(self::ROOT) . '/src/Plugin/CyberpunkTCG';
+        $to = $project . '/src/Plugin/CyberpunkTCG';
+        $files->mkdir([$to . '/Resources/Decks', $to . '/document/engine']);
+        foreach (['Cards', 'Resources/Dictionary', 'Resources/Knowledge'] as $linked) {
+            $files->symlink($from . '/' . $linked, $to . '/' . $linked);
+        }
+        foreach ($lists as $list) {
+            $files->copy($from . '/Resources/Decks/' . $list . '.txt', $to . '/Resources/Decks/' . $list . '.txt');
+        }
+
+        return $project;
+    }
+
+    private static function said(CommandTester $tester): string
+    {
+        return (string) preg_replace('/\s+/', ' ', $tester->getDisplay());
+    }
+
     /** @param array<string, string|true> $options */
     #[DataProvider('refusedOptions')]
     public function test_an_option_that_makes_no_sense_is_refused(array $options, string $said): void
@@ -184,23 +253,37 @@ final class CyberpunkGameMeasureCommandTest extends TestCase
     public static function refusedOptions(): iterable
     {
         yield 'an engine unknown' => [['--engine' => 'go'], '--engine : php, rust'];
-        yield 'rust and --write' => [['--engine' => 'rust', '--write' => true], '--write et --check'];
-        yield 'rust and --check' => [['--engine' => 'rust', '--check' => true], '--write et --check'];
-        yield 'rust, --speed and --check' => [['--engine' => 'rust', '--speed' => '1', '--check' => true], '--write et'];
+        yield 'rust and --write' => [['--engine' => 'rust', '--write' => true], '--write : le rapport suivi'];
+        yield 'rust, --write and --check' => [
+            ['--engine' => 'rust', '--write' => true, '--check' => true],
+            '--write : le rapport suivi',
+        ];
+        yield 'rust, --check and a seed' => [
+            ['--engine' => 'rust', '--check' => true, '--seed' => '4'],
+            '--check compare toutes les parties',
+        ];
+        yield 'rust, --speed and --check' => [
+            ['--engine' => 'rust', '--speed' => '1', '--check' => true],
+            'pas de --check',
+        ];
         yield 'rust, --speed and a seed' => [['--engine' => 'rust', '--speed' => '1', '--seed' => '4'], 'pas de --seed'];
         yield 'a seed and --speed' => [['--seed' => '4', '--speed' => '1'], 'pas de --seed'];
-        yield 'a seed and --check' => [['--seed' => '4', '--check' => true], '--write et --check'];
+        yield 'a seed and --write' => [['--seed' => '4', '--write' => true], '--write : le rapport suivi'];
+        yield 'a seed and --check' => [['--seed' => '4', '--check' => true], '--check compare toutes les parties'];
         yield 'a seed past the last pair' => [['--seed' => '81'], '--seed : une graine de la mesure, de 0 à 80'];
         yield 'a seed that is no number' => [['--seed' => 'x'], '--seed : une graine de la mesure, de 0 à 80'];
     }
 
     /** The command, its native engine never answering unless one is given. */
-    private static function tester(?NativeGameMeasure $native = null, ?NativeGamePlayer $timed = null): CommandTester
-    {
+    private static function tester(
+        ?NativeGameMeasure $native = null,
+        ?NativeGamePlayer $timed = null,
+        string $project = self::ROOT,
+    ): CommandTester {
         $silent = static fn (): never => self::fail('The native engine is asked.');
 
         return new CommandTester(new CyberpunkGameMeasureCommand(
-            self::ROOT,
+            $project,
             $native ?? ServicePlayedInPhp::over($silent),
             new NativeGameSpeed($timed ?? ServicePlayedInPhp::player($silent)),
         ));
