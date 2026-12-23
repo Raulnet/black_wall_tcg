@@ -35,7 +35,7 @@ Douze tasks cadrées par Fable le 2026-12-23, à la demande de Raulnet (ADR 0891
 | [4.1](4.1-le-debit-des-simulations-publie.md) | Le débit des simulations publié | V4 |
 | [5.1](5.1-le-guide-de-migration-d-un-moteur-en-rust.md) | Le guide de migration d'un moteur en Rust | V5 |
 
-**Ordre de lancement** : 0.1 ; puis 1.1 ; 2.1 ; 2.2 ; 2.3 ; 2.4 ; la 2.6 seulement si le profil d'après la 2.2 la justifie, la 2.5 seulement sur décision de Raulnet à la mesure de la 2.3 ; 1.2 ; 3.1 ; 4.1 ; 5.1. Chacune se mesure sur une machine au repos. Une seule fiche tourne à la fois : deux mesures de vitesse en même temps se faussent l'une l'autre.
+**Ordre de lancement** : 0.1 ; puis 1.1 ; 2.1 ; 2.2 ; 2.3 ; 2.4 ; la 2.6 seulement si le profil d'après la 2.3 la justifie, la 2.5 seulement sur décision de Raulnet à la mesure de la 2.3 ; 1.2 ; 3.1 ; 4.1 ; 5.1. Chacune se mesure sur une machine au repos. Une seule fiche tourne à la fois : deux mesures de vitesse en même temps se faussent l'une l'autre.
 
 ## Vagues
 
@@ -57,6 +57,10 @@ Quatre points, chacun avec la recommandation de Fable. La 0.1 n'en dépend d'auc
 **E13-3 — L'empreinte d'une partie.** Elle coûte environ 30 % du temps du service. *Recommandation* : `play` la calcule par défaut, une simulation la refuse par un champ de la requête ; le contrat passe en `1.1` avec son ADR, les corps d'aujourd'hui ne changent pas d'un octet.
 
 **E13-4 — Où vit le guide de migration.** *Recommandation* : `native/MIGRATION.md`, à côté du code qu'un second jeu copiera en forme, lié depuis `.agent/plugin.md`.
+
+**Tranché par Raulnet le 2026-12-23, à la lecture de la [2.1](2.1-le-profil-de-compilation-release.md#mesures)** (« *garde fat, et on décide l'allocateur après la 2.3* ») : `lto = "fat"` reste le profil du workspace ; l'allocateur du service (mimalloc ou jemalloc, 30 à 35 % mesurés avant les optimisations) se remesure après la 2.3 et lui est soumis alors.
+
+**La 2.6 se décide après la 2.3** : après la [2.2](2.2-les-cartes-preparees-au-chargement.md#mesures), son poste pèse 4,7 % d'une partie, 0,55 ms, à peine au-dessus de la dispersion du banc.
 
 ## Hors périmètre
 
