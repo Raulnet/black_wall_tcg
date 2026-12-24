@@ -8,14 +8,14 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 
 | Mesure | Valeur |
 |---|---|
-| Citations retenues | 62 794 |
+| Citations retenues | 62 795 |
 | — structurelles | 6 640 |
 | — documentaires | 39 099 |
-| — historiques | 17 055 |
+| — historiques | 17 056 |
 | Règles distinctes citées | 1 990 |
-| Fichiers citants | 1 831 |
+| Fichiers citants | 1 832 |
 | Citations vers un numéro **inexistant** | 2 960 |
-| Candidats que la grammaire ne classe pas | 21 843 |
+| Candidats que la grammaire ne classe pas | 21 862 |
 
 ## Par racine
 
@@ -23,23 +23,23 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 |---|---|
 | .agent | 61 |
 | CLAUDE.md | 7 |
-| docs | 19 485 |
+| docs | 19 486 |
 | src/Plugin/Riftbound | 29 863 |
 | tests/Api | 1 759 |
 | tests/Plugin/Riftbound | 11 619 |
 
 ## Ce que la grammaire écarte, et sous quel nom
 
-Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 62 794.
+Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 62 795.
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 46 940 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| carte | 46 840 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 18 811 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| millier | 14 877 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 10 362 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 9 571 | une date `AAAA-MM-JJ` |
-| unite | 526 | une unité collée (`px`, `ms`, `Mo`…) |
+| millier | 14 885 | un séparateur de milliers (« 1 072 cartes ») |
+| pas-un-numero-du-reglement | 10 370 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 9 574 | une date `AAAA-MM-JJ` |
+| unite | 528 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 152 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 101 | un pourcentage |
 | url | 64 | une adresse |
@@ -1024,7 +1024,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 397 | Linked Abilities | 4 | 0 | 0 | 4 | `docs/tasks/cyberpunk/E4-construction-de-deck/0.1-ce-que-le-constructeur-commun-suppose-de-riftbound.md`,… |
 | 398 | — | 12 | 0 | 2 | 10 | `docs/tasks/task-29-capacites-activees.md`, `docs/tasks/journal-plans-24-a-34.md`,… |
 | 399 | — | 10 | 0 | 3 | 7 | `docs/tasks/task-29-capacites-activees.md`,… |
-| 400 | — | 35 | 0 | 24 | 11 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundActivateAction.php`, `docs/adr/0013-chain-items-source.md`, `docs/tasks/task-52-les-you-may.md` |
+| 400 | — | 36 | 0 | 24 | 12 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundActivateAction.php`, `docs/adr/0013-chain-items-source.md`, `docs/tasks/task-52-les-you-may.md` |
 | 401 | Abilities | 39 | 3 | 28 | 8 | `docs/tasks/task-29-capacites-activees.md`, `src/Plugin/Riftbound/Game/Layers/PermissionGrants.php`,… |
 | 401.1 | — | 10 | 1 | 7 | 2 | `docs/adr/0034-schema-1-21-awaitscontroller.md`, `docs/tasks/task-29-capacites-activees.md`, `docs/adr/0083-schema-1-60-les-capacites-empruntees.md` |
 | 401.2 | — | 14 | 0 | 11 | 3 | `docs/adr/0099-schema-1-68-la-branche-reflexe-et-le-controle-d-un-sort.md`, `docs/tasks/task-162-mystic-reversal-twisted-fate-et-divine-judgment.md`,… |
@@ -4995,8 +4995,8 @@ Une par ligne, avec son fichier : c'est la seule section de ce rapport où le nu
 | 118.1.a | documentaire | `src/Plugin/Riftbound/document/deck-analyse/roadmap.md` | 98 | départ (le mulligan de 118.1.a), et le rune deck. |
 | 101.2 | documentaire | `src/Plugin/Riftbound/document/deck-analyse/roadmap.md` | 132 | les tailles ne sont pas en 101.2 / 101.4 — ces numéros n'existent pas — mais en… |
 | 101.4 | documentaire | `src/Plugin/Riftbound/document/deck-analyse/roadmap.md` | 132 | les tailles ne sont pas en 101.2 / 101.4 — ces numéros n'existent pas — mais en… |
-| 501 | structurelle | `tests/Api/GameSessionCyberpunkEngineFailureTest.php` | 154 | yield '501' => [ |
-| 500 | structurelle | `tests/Api/GameSessionCyberpunkEngineFailureTest.php` | 160 | yield '500' => [ |
+| 501 | structurelle | `tests/Api/GameSessionCyberpunkEngineFailureTest.php` | 153 | yield '501' => [ |
+| 500 | structurelle | `tests/Api/GameSessionCyberpunkEngineFailureTest.php` | 159 | yield '500' => [ |
 | 222 | documentaire | `tests/Api/GameSessionPlaySpellTest.php` | 98 | * of friendly Bomb tokens* », `unparsed_context: kill`, refus nommé de la 222.… |
 | 100.1 | structurelle | `tests/Api/RulebookLocaleTest.php` | 129 | foreach (['riftbound' => '103.2.b', 'magic' => '100.1'] as $slug => $index) { |
 | 100.1 | structurelle | `tests/Api/RulebookLocaleTest.php` | 138 | $this->raw(sprintf('/rules/100.1?game=%d', $magic->getId())), |
@@ -5048,8 +5048,8 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | Nombre | Occurrences | Un exemple |
 |---|---|---|
 | 422 | 384 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
+| 200 | 340 | `CLAUDE.md` — # written there and served, as POST /cyberpunk_tcg/{advance,answer,legal-actions,play}: `200`,… |
 | 155 | 337 | `docs/tasks/cyberpunk/E11-moteur-rust/3.26-les-remplacements.md` — action of the `order_replacements`… |
-| 200 | 336 | `CLAUDE.md` — # written there and served, as POST /cyberpunk_tcg/{advance,answer,legal-actions,play}: `200`,… |
 | 150 | 289 | `docs/adr/0069-schema-1-48-un-token-sans-carte-de-corpus.md` — `create_token:undescribed_types:{nom}` (150,… |
 | 154 | 280 | `docs/adr/0507-quatre-reponses-sur-le-corpus-cyberpunk-spend-nom-francais-absent-rarete-sets-beta.md` — La… |
 | 108 | 264 | `docs/CLAUDE_CODE_HANDOFF.md` — **Traité cette session : les 3 mots-clés Vendetta** (108 des 239 diagnostics,… |
@@ -5069,7 +5069,7 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 206 | 177 | `docs/adr/0004-les-runes-qui-reviennent-d-une-reprise.md` — `.agent/moteur.md` (lignes 206–211), au commit… |
 | 110 | 170 | `.agent/mesures.md` — <a id="empowered-ability-remesure"></a>**`#empowered-ability-remesure`** (2026-08-27) →… |
 | 363 | 163 | `docs/adr/0055-schema-1-40-le-deflect-accorde.md` — Onze cartes du corpus l'accordent, toutes par une passive… |
-| 144 | 154 | `.agent/mesures.md` — <a id="return-et-move-remesure"></a>**`#return-et-move-remesure`** (2026-08-31) →… |
+| 144 | 155 | `.agent/mesures.md` — <a id="return-et-move-remesure"></a>**`#return-et-move-remesure`** (2026-08-31) →… |
 | 118 | 154 | `docs/getdesign.md` — \| 118 \| Début \| Automatique \| Récapitulatif, un bouton \| |
 | 114 | 149 | `docs/adr/0125-cardast-2-174-la-population-dun-lieu-et-le-do-this.md` — **Décideur** : la task-199 (plan 30,… |
 
@@ -5081,10 +5081,10 @@ C'est une règle du dépôt, écrite dans ce fichier même : « *le moment où l
 
 | Ligne | Règle | Contexte |
 |---|---|---|
-| 514 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
-| 516 | 475 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
-| 516 | 482 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
-| 523 | 480 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 523 | 481 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 523 | 479.2 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 525 | 479.4.b | cost. Snapshotting (479.4.b) is written since task-92 and moves no schema: what the rule remembers |
+| 491 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
+| 493 | 475 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
+| 493 | 482 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
+| 500 | 480 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 500 | 481 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 500 | 479.2 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 502 | 479.4.b | cost. Snapshotting (479.4.b) is written since task-92 and moves no schema: what the rule remembers |
