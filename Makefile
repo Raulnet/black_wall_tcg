@@ -161,13 +161,14 @@ cyberpunk-game-init: ## Start a Cyberpunk game, snapshot 0 stored (ARGS="--deck1
 
 ## cyberpunk-game-measure: La mise en place Cyberpunk mesurée CPU contre CPU sur toutes les paires de listes (E8/5.1)
 # Moteur pur, ni base ni réseau ; sort non nul si une mise en place ne se rejoue pas à l'octet. `ARGS=--write` réécrit
-# le rapport suivi `src/Plugin/CyberpunkTCG/document/engine/measure.md`.
+# le rapport suivi `src/Plugin/CyberpunkTCG/document/engine/measure.md` ; `ARGS="--engine=rust --write"` l'écrit en entier
+# depuis le service `engine`, aux mêmes octets, sans rien du moteur PHP (cyberpunk E12/4.5).
 cyberpunk-game-measure: ## Measure the Cyberpunk setup on every ordered pair of lists (ARGS="--format=markdown --write")
 	docker compose exec php php bin/console cyberpunk:game:measure $(ARGS)
 
 ## cyberpunk-game-measure-check: le garde — échoue quand le moteur ne donne plus le rapport suivi (E8/5.1)
-# ENGINE=rust : le garde du moteur Rust (cyberpunk E11/5.1). Les parties entières jouées par le service `engine` et
-# comparées à l'octet à leur section de `measure.md`, qui reste écrite par le PHP. Un service démarré est d'abord
+# ENGINE=rust : le garde du moteur Rust (cyberpunk E11/5.1, E12/4.5). Les mises en place et les parties entières jouées par
+# le service `engine`, `measure.md` comparé en entier, à l'octet. Un service démarré est d'abord
 # reconstruit sur `native/` tel qu'il est, pour ne jamais juger une vieille image ; un service arrêté n'est PAS démarré :
 # la commande échoue en le disant.
 cyberpunk-game-measure-check: ## Fail when the tracked Cyberpunk measure no longer matches the engine (ENGINE=rust: the Rust one)
@@ -265,8 +266,17 @@ engine-bench: ## Time a Rust engine alone on its reference games (GAME=cyberpunk
 ## cyberpunk-state-export: Chaque état des 81 parties mesurées et des parties de fixture, en JSON (E11/1.2)
 # `cyberpunk:state:export` : moteur PHP pur, ni base ni réseau ; écrit `var/cyberpunk/state-corpus/` (ignoré par git),
 # un état par ligne tel que `json_encode()` l'écrit, et sort non nul si une partie n'est pas celle du rapport suivi.
-cyberpunk-state-export: ## Export every state of the measured Cyberpunk games and fixtures (var/cyberpunk/state-corpus)
+# ENGINE=rust (E12/4.5) : le même dossier écrit par `state-export` (crate `engine-cyberpunk`), aux mêmes octets, avec
+# `invariants.txt` en plus ; aucun PHP. Compilé à l'uid de l'hôte, lancé en root : c'est à lui que l'export du PHP laisse
+# ce dossier. Les cinq contrôles `cyberpunk-rust-{state,fact,offer,pay,invariant}-check` prennent la même option.
+cyberpunk-state-export: ## Export every state of the measured Cyberpunk games and fixtures (var/cyberpunk/state-corpus; ENGINE=rust: written by the Rust engine)
+ifeq ($(ENGINE),rust)
+	$(RUST_RUN) cargo build --release --locked -q -p engine-cyberpunk --bin state-export
+	docker compose run --rm -T --user 0 -v $(CURDIR)/var/cyberpunk/state-corpus:/corpus -v $(CURDIR)/src/Plugin:/plugins:ro \
+		-v $(CURDIR)/tests/js/e2e/fixtures:/fixtures:ro cargo /target/release/state-export /corpus /plugins /fixtures
+else
 	docker compose exec php php bin/console cyberpunk:state:export
+endif
 
 ## cyberpunk-view-export: Ce que chaque siège voit de chacun de ces états, et son journal (cyberpunk E12/1.3)
 # Le même export avec `--views` : la projection PHP appelée pour chaque état, chaque siège et sans siège, `views/`, `journals/` et
@@ -398,9 +408,13 @@ cyberpunk-rust-scenarios-check: ## Fail when a scenario no longer replays on the
 # PHP rapportent (`--corpus`, `invariants.txt`) et `invariant-corpus` (en release dans le conteneur `cargo`, le corpus
 # en lecture seule) : chaque état vérifié et comparé à l'origine de sa partie, les états qui rompent un invariant, les
 # invariants portés et ceux qu'aucun état n'approche publiés ; sort non nul au premier écart du Rust avec le PHP.
+# ENGINE=rust : `invariants.txt` est écrit par l'export du Rust, le vecteur suivi n'est pas comparé au PHP
+# (`make cyberpunk-rust-test` le rejoue) ; aucun PHP.
 cyberpunk-rust-invariant-check: cyberpunk-state-export ## Prove the Rust state invariants: the PHP vector, then every exported state
+ifneq ($(ENGINE),rust)
 	docker compose exec php php bin/console cyberpunk:invariants:vector --check
 	docker compose exec php php bin/console cyberpunk:invariants:vector --corpus
+endif
 	HOST_UID=$(shell id -u) HOST_GID=$(shell id -g) docker compose run --rm -T \
 		-v $(CURDIR)/var/cyberpunk/state-corpus:/corpus:ro cargo cargo run --release --locked -q -p engine-cyberpunk --bin invariant-corpus -- /corpus
 

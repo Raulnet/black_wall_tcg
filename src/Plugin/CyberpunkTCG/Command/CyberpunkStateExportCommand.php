@@ -54,6 +54,9 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * and `views.json`: each state as each seat, and a caller without a seat, is served it, and the journal of each game for each seat (cyberpunk
  * E12/1.3, [`NativeViews`](../Service/Native/NativeViews.php#le-corpus-des-vues)); without it they are left as they are.
  *
+ * **The Rust engine writes the same files, to the byte** (cyberpunk E12/4.5): `make cyberpunk-state-export ENGINE=rust`,
+ * the binary `native/cyberpunk/src/bin/state-export.rs`. `views/`, `journals/` and `views.json` are this command's alone.
+ *
  * <a id="la-preuve"></a>
  * **It proves it exports the measured games**: the loop is `GameMeasure`'s (no database, no network, the code of
  * `Game/` called as it is), and each game's fingerprint — the SHA-256 of its trace, computed as `GameMeasure` does —
