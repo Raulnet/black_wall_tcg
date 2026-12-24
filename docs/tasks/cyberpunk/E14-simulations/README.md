@@ -18,12 +18,14 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 
 ## Tasks
 
-Quinze tasks cadrées par Fable le 2026-12-24, sur les huit ⚖️ de l'ADR 0897 et les six points de l'ADR 0900. Aucune ne se lance avant la fin d'[E12](../E12-retrait-du-moteur-php/README.md) : le Rust doit être seul à faire foi.
+Quinze tasks cadrées par Fable le 2026-12-24, sur les huit ⚖️ de l'ADR 0897 et les six points de l'ADR 0900. Aucune ne se lance avant la fin d'[E12](../E12-retrait-du-moteur-php/README.md) : le Rust doit être seul à faire foi. **Ajouté le 2026-12-24, à la fermeture d'E12** : les 0.3 et 0.4, deux corrections du Rust décidées par l'[ADR 0903](../../../adr/0903-avant-le-gel-les-listes-portent-leurs-domaines-apres-e12-trois-fiches-precedent-e14.md), passent avant la 0.1 ; dix-sept tasks.
 
 | Task | Titre | Vague |
 |---|---|---|
 | [0.1](0.1-le-hasard-tire-par-source.md) | Le hasard tiré par source | V0 |
 | [0.2](0.2-le-plafond-de-fils-mesure.md) | Le plafond de fils mesuré | V0 |
+| [0.3](0.3-le-masquage-d-une-attaque-et-du-journal-corrige.md) | Le masquage d'une attaque et du journal corrigé | V0 |
+| [0.4](0.4-le-vol-d-un-gig-par-un-effet-lit-les-interdictions.md) | Le vol d'un Gig par un effet lit les interdictions | V0 |
 | [1.1](1.1-le-contrat-d-une-campagne.md) | Le contrat d'une campagne | V1 |
 | [1.2](1.2-la-synthese-et-ses-comptes.md) | La synthèse et ses comptes | V1 |
 | [1.3](1.3-native-config-json-genere-au-build.md) | `native_config.json`, généré au build | V1 |
@@ -51,7 +53,7 @@ Quinze tasks cadrées par Fable le 2026-12-24, sur les huit ⚖️ de l'ADR 0897
 
 ## Vagues
 
-- **V0** le socle — 0.1, 0.2
+- **V0** le socle — 0.3, 0.4, 0.1, 0.2
 - **V1** contrats — 1.1, 1.2, 1.3
 - **V2** les pièces — 2.1, 2.2, 2.3, 2.4
 - **V3** ce qui compose — 3.1, 3.2, 3.3

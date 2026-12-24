@@ -19,7 +19,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E11 | le moteur de Cyberpunk TCG est réécrit en Rust, action par action dans l'ordre d'une partie, chaque action prouvée identique à l'octet au moteur PHP, jusqu'à jouer une partie entière CPU contre CPU sans PHP. | 48/48 | [README](cyberpunk/E11-moteur-rust/README.md) |
 | E12 | le moteur Rust de Cyberpunk TCG est validé contre le moteur PHP, le plateau et les sessions jouent sur lui, puis le moteur PHP est supprimé et le Rust fait foi. | 28/28 | [README](cyberpunk/E12-retrait-du-moteur-php/README.md) |
 | E13 | le moteur Rust de Cyberpunk TCG joue ses simulations aussi vite que son profil le permet, chaque gain mesuré et gardé par les 81 parties à l'octet, et ce que la migration a appris est écrit pour le jeu suivant. | 13/13 | [README](cyberpunk/E13-vitesse-du-moteur-rust/README.md) |
-| E14 | une campagne de simulations de Cyberpunk TCG se décrit par une configuration, se joue sur le moteur Rust, et rend une synthèse que l'on compare à celle d'une autre campagne, pour découvrir comment un deck doit se jouer selon son adversaire, sa position et sa main de départ. | 0/15 | [README](cyberpunk/E14-simulations/README.md) |
+| E14 | une campagne de simulations de Cyberpunk TCG se décrit par une configuration, se joue sur le moteur Rust, et rend une synthèse que l'on compare à celle d'une autre campagne, pour découvrir comment un deck doit se jouer selon son adversaire, sa position et sa main de départ. | 0/17 | [README](cyberpunk/E14-simulations/README.md) |
 
 ### Cyberpunk — E0 : Règlement
 
@@ -380,6 +380,8 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 
 - [ ] [0.1](cyberpunk/E14-simulations/0.1-le-hasard-tire-par-source.md) — Le hasard tiré par source · V0
 - [ ] [0.2](cyberpunk/E14-simulations/0.2-le-plafond-de-fils-mesure.md) — Le plafond de fils mesuré · V0
+- [ ] [0.3](cyberpunk/E14-simulations/0.3-le-masquage-d-une-attaque-et-du-journal-corrige.md) — Le masquage d'une attaque et du journal corrigé · V0
+- [ ] [0.4](cyberpunk/E14-simulations/0.4-le-vol-d-un-gig-par-un-effet-lit-les-interdictions.md) — Le vol d'un Gig par un effet lit les interdictions · V0
 - [ ] [1.1](cyberpunk/E14-simulations/1.1-le-contrat-d-une-campagne.md) — Le contrat d'une campagne · V1
 - [ ] [1.2](cyberpunk/E14-simulations/1.2-la-synthese-et-ses-comptes.md) — La synthèse et ses comptes · V1
 - [ ] [1.3](cyberpunk/E14-simulations/1.3-native-config-json-genere-au-build.md) — `native_config.json`, généré au build · V1
@@ -999,4 +1001,4 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 
 ---
 
-**238 tasks sans en-tête** — celles d'avant la forme, comptées sans être listées ([ADR 0160](../adr/0160-le-decoupage-d-une-feature-suit-etape-task-tranche.md), ⚖️ n°2).
+**239 tasks sans en-tête** — celles d'avant la forme, comptées sans être listées ([ADR 0160](../adr/0160-le-decoupage-d-une-feature-suit-etape-task-tranche.md), ⚖️ n°2).
