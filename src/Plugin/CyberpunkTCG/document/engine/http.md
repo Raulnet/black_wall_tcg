@@ -3,7 +3,7 @@
 <a id="contrat"></a>
 
 Ce document dit le **contenu** des dix routes de jeu de `cyberpunk_tcg` : les quatre d'E11, et
-[les six qu'E12 ajoute](#routes-e12), dont seul `journal` n'est pas encore servi. Il dit ce que chaque route lit sous l'enveloppe, et ce
+[les six qu'E12 ajoute](#routes-e12), toutes servies. Il dit ce que chaque route lit sous l'enveloppe, et ce
 qu'elle rend sous `result` ou `refusal`. La **forme** commune — l'enveloppe,
 les deux versions, les statuts, les erreurs — est [`native/core/CONTRACT.md`](../../../../../native/core/CONTRACT.md) ;
 la version du contenu est `routes::CONTENT` (`native/cyberpunk/src/routes.rs`), publiée par `GET /health`.
@@ -67,6 +67,7 @@ ce qui est porté ; ce qui l'est, fiche par fiche :
 | `origin` | l'état d'origine de deux listes et d'une graine, ou d'une déclaration, sans prendre un pas ; ses refus sont [les siens](#origin) | [E12/2.1](../../../../../docs/tasks/cyberpunk/E12-retrait-du-moteur-php/2.1-l-origine-d-une-partie-en-rust.md#livree) |
 | `decide` | ce qu'un siège CPU répond à la demande ouverte, sans l'appliquer : par son comportement, ou par la déclaration ; ses refus sont [les siens](#decide) | [E12/2.2](../../../../../docs/tasks/cyberpunk/E12-retrait-du-moteur-php/2.2-la-decision-d-un-siege-cpu-servie-par-le-rust.md#livree) |
 | `view` | tout état que les trois routes pas à pas servent, pour chaque siège et sans siège : le masque, la demande lue, l'offre et ses prix, les gestes, l'appel d'une Legend, le plateau, les effets, les coûts de la main, la fin et l'action relue. Un état dont l'offre lève en PHP n'a pas de vue : `400 bad_request`, le message du PHP | [E12/2.4](../../../../../docs/tasks/cyberpunk/E12-retrait-du-moteur-php/2.4-la-vue-d-un-siege-le-masque-et-ses-lectures.md#livree), [E12/2.5](../../../../../docs/tasks/cyberpunk/E12-retrait-du-moteur-php/2.5-le-board-de-la-vue.md#livree), [E12/2.6](../../../../../docs/tasks/cyberpunk/E12-retrait-du-moteur-php/2.6-les-effets-et-les-offres-de-la-vue.md#livree) |
+| `journal` | les lignes d'une partie, et celles de ses pas imposés, pour chaque siège et sans siège ; un état manquant ou en double est `400 bad_request` ([la route](#journal)) | [E12/2.8](../../../../../docs/tasks/cyberpunk/E12-retrait-du-moteur-php/2.8-le-journal-d-une-partie-servi-par-le-rust.md#livree) |
 | `concede` | la concession de l'un ou l'autre siège sur tout état d'une partie qui n'est pas finie ; ses refus sont [les siens](#concede) | [E12/3.4](../../../../../docs/tasks/cyberpunk/E12-retrait-du-moteur-php/3.4-la-route-de-la-concession.md#livree) |
 
 Depuis E11/4.1, plus aucune des trois routes pas à pas ne rend `501` sur un état que le PHP sert : l'offre de
@@ -75,6 +76,14 @@ demande le refus `nothing_asked`. `play` joue une partie entière depuis E11/4.2
 la famille la plus nombreuse, « le PHP lève » non convertie — **145 sites** (153 recensés à l'inventaire, 7 rendus
 en `400 bad_request` avec le message du PHP, 1 reclassé : `turn/activate_rules.rs`, où le PHP itère les nœuds sans
 jamais lever) —, les formes non lues ou sans carte du corpus, et les invariants de typage Rust sans équivalent PHP.
+Une garde répond sous le nom de sa route, dont le message ne dit pas laquelle a parlé. Ici, `legal-actions` d'un état qu'aucune partie ne
+produit, l'ordre des effets demandé alors qu'aucun n'attend :
+
+```json
+{"contract":"1.0","content":"1.0","not_migrated":{"route":"legal-actions","message":"la route legal-actions de Cyberpunk TCG n'est pas encore migrée en Rust"}}
+```
+
+Les [deux erreurs nommées](#erreurs-nommees) remplaceront ces réponses.
 
 La fin de partie ([E11/3.16](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/3.16-la-fin-de-partie.md#livree)) ne
 sert rien de nouveau sur ces routes : ses conditions étaient déjà servies — sept Gigs à la Start Phase et deck vide à
@@ -224,11 +233,8 @@ partie entière. Le `result` ne la porte pas.
 
 Leur forme a été écrite ici avant qu'aucune ne soit servie
 ([E12/1.1](../../../../../docs/tasks/cyberpunk/E12-retrait-du-moteur-php/1.1-les-routes-nouvelles-ecrites-au-contrat.md#livree)).
-Jusqu'à sa fiche, chaque route répond, sans lire son contenu :
-
-```json
-{"contract":"1.0","content":"1.0","not_migrated":{"route":"journal","message":"la route journal de Cyberpunk TCG n'est pas encore migrée en Rust"}}
-```
+**Toutes sont servies** : plus aucune route écrite ici ne répond `501` sans lire son
+contenu. Ce qui répond encore `501` est une garde, [plus haut](#aujourd-hui).
 
 | Route | Ce qu'elle rend | Fiche | PHP qui fait foi |
 |---|---|---|---|
@@ -236,7 +242,7 @@ Jusqu'à sa fiche, chaque route répond, sans lire son contenu :
 | [`decide`](#decide) | l'action qu'un siège CPU choisit | E12/2.2, **servie** | `Game/Policy/CpuBehaviour`, `Game/Declared/DeclaredAnswers` |
 | [`view`](#view) | ce qu'un siège voit d'un état | E12/2.4 à 2.6, **servie** | `Service/GameSetup/CyberpunkProjection` |
 | [`step`](#step) | ce qui a mené d'un état au suivant | E12/2.7, **servie** | `Service/GameSetup/CyberpunkStepReplay` |
-| [`journal`](#journal) | les lignes d'une partie pour un siège | E12/2.8 | `Service/GameSetup/CyberpunkJournal`, `CyberpunkJournalSteps` |
+| [`journal`](#journal) | les lignes d'une partie pour un siège | E12/2.8, **servie** | `Service/GameSetup/CyberpunkJournal`, `CyberpunkJournalSteps` |
 | [`concede`](#concede) | l'état terminé par une concession | E12/3.4, **servie** | `Game/Engine/Concession` |
 
 <a id="regles-communes"></a>
@@ -497,7 +503,8 @@ La mise en place de la partie de graine 1, lue par le siège 0 : sa main par ide
 **Ce que la route reçoit pour ne pas rejouer toute la partie** : une ligne ne dépend que des deux états qui l'entourent, le rang `n` et
 le rang `n-1`. L'appelant envoie donc les lignes qu'il veut et ces états-là, et rien n'oblige à redemander une ligne déjà lue par le
 même siège. Une ligne refusée se lit sur le seul état du rang où elle a été tentée. C'est aussi l'appelant qui remonte les retours
-arrière et choisit les rangs vivants.
+arrière et choisit les rangs vivants. L'ordre des clefs d'une ligne reçue ne porte rien : la réponse les rend dans celui du PHP, et une
+clef de `detail` que le moteur ne connaît pas est rendue telle quelle, après les autres.
 
 **`200 result`** : `{"rows":[…],"steps":[…]}`. Une ligne refusée à l'autre siège est absente de `rows`. Chaque ligne de `rows` :
 
@@ -508,18 +515,33 @@ arrière et choisit les rangs vivants.
 | `publicBy` | la règle qui rend l'action publique, `null` pour un refus | `CyberpunkJournalText::publicBy()` |
 | `masked` | quelque chose de ces trois clefs est caché ou nommé par sa place | `CyberpunkJournalLine::masked()` |
 | `turn` | le tour de l'état où la ligne a été donnée | [`CyberpunkJournalLine`](../../Service/GameSetup/CyberpunkJournalLine.php#le-tour) |
-| `pieces` | ce que la phrase nomme, dans l'ordre de `detail.fact.designates` puis `detail.effect.source` : `{id,hidden,card,seat,zone,die}`, chaque clef sans objet `null` ; `die` est `{shape,value}` ; `card` d'un effet est celle de sa source ; une option, un nombre ou une ligne n'ont que leur `id` | [`CyberpunkJournalSight`](../../Service/GameSetup/CyberpunkJournalSight.php#une-ligne) |
+| `pieces` | ce que la phrase nomme, dans l'ordre de `detail.fact.designates` puis `detail.effect.source` : `{id,hidden,card,seat,zone,die}`, chaque clef sans objet `null` ; [ce qu'elles portent](#journal-pieces) | [`CyberpunkJournalSight`](../../Service/GameSetup/CyberpunkJournalSight.php#une-ligne) |
 | `hand` | les cartes en main du siège de la ligne, dans l'état d'avant : ce que la phrase d'un mulligan compte | `CyberpunkJournalText` |
 
+<a id="journal-pieces"></a>
+**Une pièce** se lit dans les états comme le PHP la nomme :
+
+| Pièce | Lue dans | Ce qu'elle porte |
+|---|---|---|
+| une carte | l'état d'après | `hidden` quand le siège ne la voyait ni avant ni après ; `card` alors `null`, et `seat`, `zone` disent où elle est |
+| un dé `s0-d6` | l'état d'après | `seat`, son propriétaire, et `die` `{shape,value}` ; `value` est `null` quand aucune zone ne tient le dé |
+| un effet `e3`, un remplacement `r0` | l'état d'**avant** | la `card` de sa source ; `hidden` quand le siège ne voyait pas la source avant, `card` alors `null` |
+| une ligne `l0` | l'état d'**avant** | la `card` et le `hidden` de la carte qui la précède |
+| une option, un nombre, une Gig area | — | son `id` seul |
+
 `pieces` et `hand` n'existent pas dans la ligne du PHP : ils portent ce que la phrase lit aujourd'hui dans les deux états. L'appelant
-recopie les autres clefs de sa ligne, écrit `text`, `name` et `refusedReason`, et compte aussi comme masquée une ligne dont le refus
-rendu lisible cache une carte.
+recopie les autres clefs de sa ligne (`seat`, `controller`, `kind`, `rule`, `decidedBy`, `outcome`, `refusedCode`, `at`), écrit `text`,
+`name` et `refusedReason`, et compte aussi comme masquée une ligne dont le refus rendu lisible cache une carte. Le texte de l'option
+choisie d'un effet se lit de SA ligne stockée, `detail.effect` (`card`, `line`, `at`) : celui de la réponse a perdu sa carte quand la
+source est cachée, et la phrase du PHP dit l'option quand même.
 
 Chaque ligne de `steps` est `{sequence,seat,turn,step,text}`, celle de
 [`CyberpunkJournalSteps`](../../Service/GameSetup/CyberpunkJournalSteps.php#les-lignes) sans `name` ; un rang en donne zéro, une ou plusieurs,
-les mêmes pour tout lecteur. Un rang que le rejouer ne retrouve pas n'en donne aucune.
+les mêmes pour tout lecteur. Un rang que le rejouer ne retrouve pas n'en donne aucune, ni aucun rang d'une partie sans graine dont
+`declared` est `null` ou refusée contre son origine.
 
-**Erreurs** : un état qui manque à `states`, ou un rang qui y est deux fois, est `400 bad_request`, le message nommant le rang.
+**Erreurs** : un état qui manque à `states`, ou un rang qui y est deux fois, est `400 bad_request`, le message nommant le rang ; une
+ligne d'une autre forme aussi.
 
 La vente du rang 14 de la même partie, et sa mise en place, lues par le siège 1 (`states` porte les rangs 2, 3, 13 et 14) :
 
@@ -603,6 +625,7 @@ fichier `native/cyberpunk/tests/states/{nom}.json` tel quel ; `DÉCLARATION` est
 | `play` | le même, et `"fingerprint":false` | `200` (fiche E13/1.2), finissant par `"fingerprint":null,"trace":null}}` |
 | `play` | le même, la seconde liste réduite à une Legend | `422` (`deck_refused`, règle `7.3`) |
 | `view` | `"state":ÉTAT(setup-first-turn),"seat":1,"action":"call_legend:s0-hand-00"` | `200` (fiche E12/2.4 : la première carte de la main du siège 0 `{"id":"s0-hand-00","hidden":true,"state":null}`, `action` disant laquelle à l'appelant) |
+| `journal` | `"states":[],"rows":[],"steps":[3],"declared":null,"seat":1` | `400` (`bad_request`, « l'état du rang 2 manque à « states » ») |
 | `concede` | `"state":ÉTAT(setup-mulligan),"seat":1` | `200` (fiche E12/3.4 : acceptée pendant la mise en place, le siège 0 gagnant) |
 | `concede` | `"state":ÉTAT(overtime-won),"seat":0` | `422` (`game_over`, règle `1.11`) |
 

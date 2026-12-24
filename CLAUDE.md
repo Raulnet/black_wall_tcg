@@ -231,7 +231,7 @@ ENGINE_THREADS=16 docker compose up -d engine                     # FOR A SIMULA
 make cyberpunk-rust-profile MODE=sample PASSES=20                 # WHERE that time goes (E13/0.1); also time, alloc
 # Its HTTP contract (E11/1.5): the form in native/core/CONTRACT.md, Cyberpunk's content in
 # src/Plugin/CyberpunkTCG/document/engine/http.md; POST /cyberpunk_tcg/{origin,decide,view,step,journal,concede} are
-# written there, and `journal` answers `501` until E12 serves it; POST /cyberpunk_tcg/{advance,answer,legal-actions,play} answer
+# written there and served; POST /cyberpunk_tcg/{advance,answer,legal-actions,play} answer
 # `200` for a state whose rule is ported (so far the setup, the start of a turn, the Roll In, selling a card, playing a Unit or a Gear, calling a Legend, playing a Legend to the field (`play_legend`, `go_solo`), declaring an attack, the React Step (`react_call_legend`, `block`, `react_play_program`, `end_react_step`), the Fight Step (`fight`), the Steal Step (`open_steal_step`, `steal`, `steal_gig`), passing the turn, and the effect socle of E11/3.18 — the pending queue (`ask_effect_order`, `open_effect`, `order_effects`, `resolve_effect`), the executor's served branches (`ask_choice` opening `optional_effect`, `apply_effect`, `decline_effect`, `resolve_instruction` passed over, `finish_effect`) and the resumed demands (`resume_main_phase`, `resume_react_step`) —, then every state the PHP serves since E11/4.1 (the whole `main_phase` offer, the rest forms `{"step":null,…}` and `{"offer":null}`, `answer` with nothing asked), `play` plays a whole game from two lists and a seed since E11/4.2, `501 not_migrated` only for the guards of fiche 4.1 — the largest family being « the PHP raises » not yet converted (145 sites)
 docker compose exec php curl -s http://engine:8080/health
 # Its seeded chance reproduced in Rust (E11/1.3): the tracked test vector, drawn by PHP and replayed by `cargo test`
@@ -244,6 +244,7 @@ make cyberpunk-state-export
 make cyberpunk-view-export                                        # and what each seat is served of each of them, its journal too (E12/1.3; `--views`): 2.1 GB, eight minutes
 make cyberpunk-rust-view-check                                    # that corpus, then the `view` route answered for every state, each seat and none, to the byte (E12/2.4); CORPUS=keep reads the corpus already written
 make cyberpunk-rust-step-check                                    # the same corpus, then the `step` route answered for every rank, each seat and none, to the byte (E12/2.7); CORPUS=keep too
+make cyberpunk-rust-journal-check                                 # the same corpus, then the `journal` route answered for every line of every game, each seat and none, to the byte, its sentence excepted (E12/2.8); CORPUS=keep too
 make cyberpunk-rust-state-check                                   # the export, then the Rust check; non-zero on the first difference
 make cyberpunk-rust-fact-check                                    # the same for every fact of those games (E11/2.1)
 make cyberpunk-rust-offer-check                                   # and for every open request, offer and verdict (E11/2.3)

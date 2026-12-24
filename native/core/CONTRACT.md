@@ -78,8 +78,8 @@ passant en `1.1`, après le retrait du moteur PHP ([ADR 0894](../../docs/adr/089
 chaîne de requête (`?…`) est ignorée.
 
 <a id="routes-ajoutees"></a>
-**Les six dernières sont écrites avant d'être servies** (cyberpunk E12), chacune par sa fiche. Un moteur qui n'en sert pas une la
-reconnaît quand même :
+**Les six dernières ont été écrites avant d'être servies** (cyberpunk E12) ; le moteur de Cyberpunk les sert toutes. Un moteur qui n'en
+sert pas une la reconnaît quand même :
 l'enveloppe vérifiée, il répond `501 not_migrated` sous le nom de la route, jamais `404 no_route`, et ne lit pas son contenu.
 Elles s'ajoutent sous `1.0` parce qu'elles ne changent aucune réponse existante ; le message d'un `404 no_route` n'énumère donc que les
 quatre premières (`GameRoute::ANNOUNCED`), et les nommera toutes quand le contrat passera en `1.1`.
@@ -222,10 +222,10 @@ Les réponses ci-dessous sont celles du service tel qu'il tourne, sur le moteur 
 {"contract":"1.0","content":"1.0","refusal":{"code":"deck_refused","rule":"7.3","message":"The deck « court » is refused: rule 7.3: 1 Legend card(s), a deck contains 3 (line 3); rule 7.3.2: a main deck of 0 cards, not 40 to 50."}}
 ```
 
-`POST /cyberpunk_tcg/journal`, écrite et pas encore servie → `501`
+`POST /cyberpunk_tcg/legal-actions`, un état qu'aucune partie ne produit — l'ordre des effets demandé, aucun en attente — → `501`
 
 ```json
-{"contract":"1.0","content":"1.0","not_migrated":{"route":"journal","message":"la route journal de Cyberpunk TCG n'est pas encore migrée en Rust"}}
+{"contract":"1.0","content":"1.0","not_migrated":{"route":"legal-actions","message":"la route legal-actions de Cyberpunk TCG n'est pas encore migrée en Rust"}}
 ```
 
 Les quatre formes, `501 not_migrated` comprise, sont tenues par les tests du core sur un moteur factice ; les
