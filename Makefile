@@ -998,7 +998,7 @@ db-test: ## Rebuild the test database (schema + fixtures + cards + rules)
 	docker compose exec -e APP_ENV=test php php bin/console doctrine:database:create --no-interaction --if-not-exists
 	docker compose exec -e APP_ENV=test php php bin/console doctrine:migrations:migrate --no-interaction
 	docker compose exec -e APP_ENV=test php php bin/console hautelook:fixtures:load --no-interaction
-	docker compose exec -e APP_ENV=test php php bin/console $(GAME):game:create
+	docker compose exec -e APP_ENV=test php php bin/console $(GAME):game:create --no-images
 # Le règlement du jeu de travail, et lui seul — les deux autres jeux n'ont pas de code écrit
 # contre eux, et leurs 3 654 règles n'ajouteraient que du temps de reconstruction. Il est ici
 # parce qu'un écran affiche désormais ce compteur : sans règlement en base, la garde
