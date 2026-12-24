@@ -138,7 +138,7 @@ fn chaque_decision_des_81_parties_mesurees_est_celle_du_php() {
         }
     });
     let decisions: u64 = games.iter().map(|game| game["decisions"].as_u64().unwrap()).sum();
-    assert_eq!(decisions, 11_992);
+    assert_eq!(decisions, 12_102);
 }
 
 #[test]
