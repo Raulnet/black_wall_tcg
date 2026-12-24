@@ -22,6 +22,7 @@ trait PlaysCyberpunkSessions
     {
         $this->rollBack();
         parent::tearDown();
+        gc_collect_cycles();
     }
 
     private function open(

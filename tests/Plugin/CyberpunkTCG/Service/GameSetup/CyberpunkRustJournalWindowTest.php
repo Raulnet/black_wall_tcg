@@ -50,7 +50,7 @@ final class CyberpunkRustJournalWindowTest extends TestCase
     private function window(): CyberpunkRustJournalWindow
     {
         $health = fn (): MockResponse => new MockResponse(json_encode([
-            'contract' => '1.0',
+            'contract' => NativeEngineClient::CONTRACT,
             'games' => [NativeEngineClient::GAME => $this->content],
         ], \JSON_THROW_ON_ERROR));
         $snapshots = $this->createStub(GameSnapshotRepository::class);

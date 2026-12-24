@@ -62,6 +62,7 @@ final class GameSessionCyberpunkTest extends WebTestCase
         }
 
         parent::tearDown();
+        gc_collect_cycles();
     }
 
     public function test_two_decks_open_a_game_whose_snapshot_0_is_the_origin(): void

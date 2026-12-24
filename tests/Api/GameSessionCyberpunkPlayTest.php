@@ -81,6 +81,7 @@ final class GameSessionCyberpunkPlayTest extends WebTestCase
         }
 
         parent::tearDown();
+        gc_collect_cycles();
     }
 
     public function test_cpu_against_cpu_plays_the_setup_one_step_per_call(): void

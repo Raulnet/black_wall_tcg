@@ -42,6 +42,7 @@ final class GameSessionCyberpunkDeclaredTest extends KernelTestCase
     {
         $this->rollBack();
         parent::tearDown();
+        gc_collect_cycles();
     }
 
     /** The origin, the state of the snapshot 0 and the answers left of the declaration. */

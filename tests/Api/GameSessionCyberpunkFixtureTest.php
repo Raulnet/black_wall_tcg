@@ -72,6 +72,7 @@ final class GameSessionCyberpunkFixtureTest extends WebTestCase
         }
 
         parent::tearDown();
+        gc_collect_cycles();
     }
 
     /**
