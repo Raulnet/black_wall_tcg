@@ -66,28 +66,50 @@ enum State {
 }
 
 /// Les verdicts lus, indexés par carte puis par ligne.
-struct Read {
+pub(crate) struct Read {
     by_card: BTreeMap<String, BTreeMap<i64, Verdict>>,
 }
 
 static READ: LazyLock<Result<Read, String>> = LazyLock::new(|| {
     let document: Document =
         serde_json::from_str(TRACKED).map_err(|error| format!("le verdict suivi ne se lit pas: {error}"))?;
-    let mut by_card = BTreeMap::new();
-    for entry in document.cards {
-        let mut lines = BTreeMap::new();
-        for verdict in entry.lines {
-            let index = verdict.index;
-            if lines.insert(index, verdict).is_some() {
-                return Err(format!("la ligne {index} de {} est en double", entry.card));
+    Read::of(document.cards)
+});
+
+impl Read {
+    fn of(cards: Vec<Entry>) -> Result<Read, String> {
+        let mut by_card = BTreeMap::new();
+        for entry in cards {
+            let mut lines = BTreeMap::new();
+            for verdict in entry.lines {
+                let index = verdict.index;
+                if lines.insert(index, verdict).is_some() {
+                    return Err(format!("la ligne {index} de {} est en double", entry.card));
+                }
+            }
+            if by_card.insert(entry.card.clone(), lines).is_some() {
+                return Err(format!("la carte {} est en double", entry.card));
             }
         }
-        if by_card.insert(entry.card.clone(), lines).is_some() {
-            return Err(format!("la carte {} est en double", entry.card));
-        }
+        Ok(Read { by_card })
     }
-    Ok(Read { by_card })
-});
+
+    /// Les verdicts du livre d'un cas de scénario (cyberpunk E12/3.2), dans les tests seulement : la forme de l'export.
+    #[cfg(test)]
+    pub(crate) fn of_scenario(cards: serde_json::Value) -> Result<Read, String> {
+        Read::of(serde_json::from_value(cards).map_err(|error| error.to_string())?)
+    }
+}
+
+/// Les verdicts lus : ceux de l'export suivi ; dans les tests, ceux du cas de scénario que ce fil joue.
+fn current() -> Result<&'static Read, NotPorted> {
+    #[cfg(test)]
+    if let Some(verdicts) = crate::scenarios::book::verdicts() {
+        return Ok(verdicts);
+    }
+
+    READ.as_ref().map_err(|error| NotPorted::new(error.clone()))
+}
 
 /// `Triggered::executes()` : la ligne `$line` de la carte `$card` est-elle exécutée par le moteur — le verdict brut
 /// que le PHP lit, `state === 'executed'`. Une carte absente de l'export, ou une ligne absente de la sienne, est un
@@ -110,8 +132,7 @@ pub struct LineVerdict {
 
 /// `EngineCoverage::verdict()` sur la ligne `$line` de la carte `$card`, lu dans l'export suivi.
 pub fn verdict(card: &str, line: i64) -> Result<LineVerdict, NotPorted> {
-    let read = READ.as_ref().map_err(|error| NotPorted::new(error.clone()))?;
-    let lines = read
+    let lines = current()?
         .by_card
         .get(card)
         .ok_or_else(|| NotPorted::new(format!("la carte `{card}` est absente de l'export des verdicts suivi")))?;

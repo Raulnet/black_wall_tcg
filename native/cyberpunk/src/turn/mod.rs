@@ -175,6 +175,11 @@ pub(crate) use sell::consequence as sell;
 pub(crate) use steal::{choose as choose_steal, step as steal_step};
 pub(crate) use steal_rules::{judge as judge_steal, offer as steal_offer};
 
+#[cfg(test)]
+pub(crate) use go_solo_rules::{GoSoloLines, go_solo_lines};
+#[cfg(test)]
+pub(crate) use react_rules::{Reactions, reactions};
+
 use crate::cards::CardBook;
 use crate::referee::{Advanced, ImposedStep, NotPorted, Revealed, StepTaken, Unserved};
 use crate::state::{GameState, Phase};
@@ -183,7 +188,14 @@ use crate::state::{GameState, Phase};
 /// — le `CharacteristicsReader` que `SellRules`, `PlayRules`, `CallRules` et `Payment` reçoivent en PHP, partagé par
 /// les règles du tour (fiches 3.6, 3.7, 3.10). `None` si l'export ne se lit pas (`cards_contract.rs` le tient lisible) :
 /// chaque règle rend alors « non porté », en le nommant.
+///
+/// Dans les tests seulement, le livre du cas de scénario que ce fil joue ([`crate::scenarios`], cyberpunk E12/3.2).
 pub(crate) fn cards() -> Option<&'static CardBook> {
+    #[cfg(test)]
+    if let Some(played) = crate::scenarios::book::cards() {
+        return played;
+    }
+
     CardBook::shared()
 }
 

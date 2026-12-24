@@ -22,6 +22,8 @@ pub mod referee;
 pub mod reference;
 pub mod request;
 pub mod routes;
+#[cfg(test)]
+mod scenarios;
 pub mod setup;
 pub mod state;
 pub mod turn;

@@ -118,7 +118,7 @@ pub(super) fn cost(question: &Question, seat: i64, legend: &str, printed: i64) -
 /// les mot-clefs portent `go_solo`, son index et la place du mot-clef dans les siens (`keywords.N`, contrat 1.10) —
 /// `None` quand la carte ne l'imprime pas, `Err` quand l'export ne se lit pas ou que la carte y est absente.
 pub(super) fn go_solo_line(slug: &str) -> Result<Option<(i64, i64)>, NotPorted> {
-    match &*GO_SOLO_LINES {
+    match lines_read() {
         Ok(lines) => match lines.get(slug) {
             Some(line) => Ok(*line),
             None => Err(NotPorted::new(format!("la carte `{slug}`, absente du corpus suivi"))),
@@ -129,12 +129,22 @@ pub(super) fn go_solo_line(slug: &str) -> Result<Option<(i64, i64)>, NotPorted> 
 
 /// Le relevé de [`go_solo_line`] : chaque slug de l'export suivi, sa ligne {Go Solo} — l'index de la ligne `keyword`
 /// et la place du mot-clef dans les siens —, ou `None` quand la carte ne l'imprime pas.
-type GoSoloLines = BTreeMap<String, Option<(i64, i64)>>;
+pub(crate) type GoSoloLines = BTreeMap<String, Option<(i64, i64)>>;
+
+/// Le relevé lu : celui de l'export suivi ; dans les tests, celui du cas de scénario que ce fil joue.
+fn lines_read() -> &'static Result<GoSoloLines, String> {
+    #[cfg(test)]
+    if let Some(lines) = crate::scenarios::book::go_solo_lines() {
+        return lines;
+    }
+
+    &GO_SOLO_LINES
+}
 
 /// Relevé une fois par processus (review 3.11) ; `Err` quand l'export suivi ne se lit pas.
 static GO_SOLO_LINES: LazyLock<Result<GoSoloLines, String>> = LazyLock::new(|| go_solo_lines(TRACKED));
 
-fn go_solo_lines(json: &str) -> Result<GoSoloLines, String> {
+pub(crate) fn go_solo_lines(json: &str) -> Result<GoSoloLines, String> {
     let document: Value = serde_json::from_str(json)
         .map_err(|error| format!("le jeu quand l'export suivi des cartes ne se lit pas ({error})"))?;
     let mut found = BTreeMap::new();

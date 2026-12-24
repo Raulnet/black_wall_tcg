@@ -56,7 +56,7 @@ use super::play_rules::characteristics;
 /// Ce que l'export des cartes dit des lignes {Quick}, relevé une fois — les candidats `react_activate` de
 /// l'offre, jugés par [`super::activate_rules::quick_refusal`] (fiche 3.28). {Blocker} et « can't be blocked »
 /// sont lus depuis la fiche 3.25 par [`crate::effect::persistent`], plus relevés ici.
-struct Reactions {
+pub(crate) struct Reactions {
     /// Les cartes dont une ligne `program_effect` est {Quick} (`QuickRules::quick()`), et celles dont une ligne
     /// `activated` l'est — les candidats `react_activate` de l'offre, jugés par
     /// [`super::activate_rules::quick_refusal`] (fiche 3.28). Pour chaque carte, les index des lignes relevées : le
@@ -68,6 +68,16 @@ struct Reactions {
 }
 
 static REACTIONS: LazyLock<Reactions> = LazyLock::new(|| reactions(TRACKED));
+
+/// Le relevé lu : celui de l'export suivi ; dans les tests, celui du cas de scénario que ce fil joue.
+fn reactions_read() -> &'static Reactions {
+    #[cfg(test)]
+    if let Some(reactions) = crate::scenarios::book::reactions() {
+        return reactions;
+    }
+
+    &REACTIONS
+}
 
 /// Le jugement d'une réponse à la demande `react` ouverte (`request`), pour l'action `action_id` du siège `seat` —
 /// `Err` quand le verdict demande une règle que ce port n'a pas encore (le jugement d'`activate` d'une ligne
@@ -192,7 +202,7 @@ pub(crate) fn offer(state: &GameState, request: &PendingRequest) -> Result<Offer
         if !card.face_up {
             continue;
         }
-        let Some(indices) = REACTIONS.quick_activated.get(card.card.slug()) else {
+        let Some(indices) = reactions_read().quick_activated.get(card.card.slug()) else {
             continue;
         };
         for index in indices {
@@ -341,7 +351,7 @@ fn quick_program(state: &GameState, seat: i64, id: &str) -> Result<bool, NotPort
     // Une carte absente de l'export suivi lève en PHP ; le jugement de `PlayRules` l'a déjà lue ici.
     characteristics(&card.card)?;
 
-    Ok(REACTIONS.quick_programs.contains_key(card.card.slug()))
+    Ok(reactions_read().quick_programs.contains_key(card.card.slug()))
 }
 
 /// `Board::bodies()` : les cartes de la zone qui ne sont pas un Gear équipé.
@@ -350,7 +360,7 @@ fn bodies(zone: &[CardInstance]) -> impl Iterator<Item = &CardInstance> {
 }
 
 /// Relève l'export suivi (voir [`Reactions`]).
-fn reactions(json: &str) -> Reactions {
+pub(crate) fn reactions(json: &str) -> Reactions {
     let mut found = Reactions {
         quick_programs: BTreeMap::new(),
         quick_activated: BTreeMap::new(),

@@ -149,6 +149,15 @@ struct Entry {
     ast: CardAst,
 }
 
+/// Une carte du livre d'un cas ([`CardBook::of_scenario`]).
+#[cfg(test)]
+pub(crate) struct ScenarioCard {
+    /// `{"printed": …, "ast": …}`, la ligne de l'export.
+    pub entry: Value,
+    pub characteristics: Option<Characteristics>,
+    pub refusal: Option<NotPorted>,
+}
+
 impl CardBook {
     /// L'export suivi, compilé dans l'exécutable.
     pub fn tracked() -> Result<CardBook, UnreadableCards> {
@@ -209,6 +218,41 @@ impl CardBook {
             }
             book.cards.push(card);
         }
+        Ok(book)
+    }
+
+    /// Le livre d'un cas de scénario (cyberpunk E12/3.2), dans les tests seulement : chaque carte avec les caractéristiques
+    /// que son test écrivait à la main, quand il en écrivait, et le refus de lire son CardAst quand il la refusait.
+    #[cfg(test)]
+    pub(crate) fn of_scenario(cards: Vec<ScenarioCard>) -> Result<CardBook, UnreadableCards> {
+        let mut book = CardBook {
+            header: Header {
+                schema_version: SCHEMA_VERSIONS[0].to_owned(),
+                count: cards.len(),
+                vocabulary: Vocabulary {
+                    genres: Vec::new(),
+                    node_kinds: Vec::new(),
+                    verbs: Vec::new(),
+                    keywords: Vec::new(),
+                },
+            },
+            cards: Vec::new(),
+            tracked: false,
+            by_slug: HashMap::new(),
+            by_name: BTreeMap::new(),
+        };
+        for (number, one) in (0u32..).zip(cards) {
+            let mut card = Self::card(one.entry)?;
+            if let Some(written) = one.characteristics {
+                card.prepared.characteristics = Ok(written);
+            }
+            if let Some(refusal) = one.refusal {
+                card.prepared.persistents = Err(refusal);
+            }
+            book.by_slug.insert(card.printed.slug.clone(), number);
+            book.cards.push(card);
+        }
+
         Ok(book)
     }
 

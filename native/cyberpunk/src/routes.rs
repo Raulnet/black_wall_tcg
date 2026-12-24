@@ -438,7 +438,7 @@ fn declaration(body: &Map<String, Value>) -> Read<Option<Map<String, Value>>> {
 /// ([`setup::declared_draws`]) et ses jets du tour ([`setup::declared_gig_rolls`]). Le contrôle « graine OU
 /// déclaration » passe d'abord, avec son message ; une déclaration refusée l'est ensuite avec celui de
 /// `DeclarationRefused` — tous deux `400 bad_request`.
-fn chance(state: &GameState, declared: Option<&Map<String, Value>>) -> Read<Chance> {
+pub(crate) fn chance(state: &GameState, declared: Option<&Map<String, Value>>) -> Read<Chance> {
     Chance::for_game(state.seed, declared.map(|_| DrawList::default()))
         .map_err(|error| bad_request(error.to_string()))?;
     let draws = declared

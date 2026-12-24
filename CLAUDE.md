@@ -254,6 +254,9 @@ make cyberpunk-rust-invariant-check
 # The scenarios of its PHP engine tests, taped while they play, as the cases the Rust engine replays (E12/2.9): cases and
 # books in native/cyberpunk/tests/scenarios/, one line per test method in resources/engine-scenarios/; no database
 make cyberpunk-scenario-export                                    # rewrites them; make cyberpunk-scenario-export-check is its guard
+# Those cases replayed on the Rust engine, each with its book, in its own tests (E12/3.2): the tracked register
+# native/cyberpunk/tests/scenarios-replay.json says, case by case, replayed to the byte, unplayable and why, or differing
+make cyberpunk-rust-scenarios                                     # rewrites it; make cyberpunk-rust-scenarios-check is its guard
 # Its parity harness (E11/1.6): every measured game and fixture replayed in PHP, each step, offer, answer and whole game
 # sent to the `engine` service and compared to the byte; the tracked register is resources/engine-parity/cyberpunk_tcg.json
 make cyberpunk-rust-parity                                        # rewrites the register; make cyberpunk-rust-parity-check is its guard
