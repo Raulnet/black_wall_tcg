@@ -7,9 +7,9 @@
 //! fermée : plus rien n'est demandé et plus aucun pas n'est pris (`Referee::advance()`). Une partie déjà finie ne se
 //! concède pas une seconde fois.
 //!
-//! Portée comme fonction pure. La route `step` la rejoue (E12/2.7) ; sa propre route, `concede`, est à la fiche E12/3.4.
-//! Le harnais de parité ne la rencontre jamais — aucune des parties rejouées ne concède : sa parité est prouvée par le
-//! vecteur déclaré `tests/concession-vector.json`, écrit par le moteur PHP et relu à l'octet par `tests/concession.rs`.
+//! Une fonction pure, servie par la route `concede` (fiche E12/3.4, `routes/concede.rs`) et rejouée par la route `step`
+//! (E12/2.7). Deux vecteurs écrits par le moteur PHP la tiennent à l'octet : `tests/concession-vector.json`, des états
+//! écrits à la main, et `tests/concede-vector.json`, chaque rang des parties du harnais de parité, envoyé à la route.
 
 use std::fmt;
 

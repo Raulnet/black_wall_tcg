@@ -53,8 +53,7 @@ pub fn play(case: &Ordered, books: Books) -> Result<Found, String> {
         };
         let outcome = book::playing(book, || routes::handle(&request));
         if let Outcome::NotMigrated { message } = &outcome {
-            let guard = book::playing(book, || why(&request));
-            let says = guard.clone().unwrap_or_else(|| message.clone());
+            let says = book::playing(book, || why(&request)).ok_or_else(|| message.clone())?;
             if message_raised(expected).is_some_and(|php| RAISED_AS_A_GUARD.contains(&(php, &says))) {
                 continue;
             }
@@ -62,7 +61,7 @@ pub fn play(case: &Ordered, books: Books) -> Result<Found, String> {
                 gesture: rank,
                 of: gestures.len(),
                 route: route.to_owned(),
-                cause: guard.map_or(Ok(Cause::RouteNotServed), |guard| Cause::of(&guard))?,
+                cause: Cause::of(&says)?,
                 says,
             });
         }
@@ -168,8 +167,8 @@ fn sha256(payload: &str) -> String {
         .collect()
 }
 
-/// Ce que la garde non portée dit : la route la tait, l'arbitre la nomme. `None` quand la route entière n'est pas
-/// servie.
+/// Ce que la garde non portée dit : la route la tait, l'arbitre la nomme. `None` quand aucune garde ne parle : une route
+/// entière qui n'est pas servie, ce qu'aucun cas ne demande.
 fn why(request: &EngineRequest) -> Option<String> {
     let not_ported = match request.route {
         GameRoute::Advance => {

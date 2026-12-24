@@ -1,7 +1,7 @@
 //! La concession (cyberpunk E11/3.16) : `Concession::of()` comparée à l'octet au vecteur écrit par le moteur PHP
 //! (`tests/concession-vector.json`, script du même nom) — l'état rendu, gelé où il en est sauf `result` écrit (le
-//! Rival gagnant, cause `concession`) et la demande fermée, et les deux refus du PHP avec leur message. Aucune route ne
-//! la sert et le PHP ne la branche pas (son branchement est à cadrer avec l'étape E12) : le vecteur est la parité.
+//! Rival gagnant, cause `concession`) et la demande fermée, et les deux refus du PHP avec leur message. La route qui la
+//! sert (cyberpunk E12/3.4) est tenue par `tests/concede_vector.rs`.
 
 use engine_cyberpunk::referee::concession;
 use engine_cyberpunk::state::{self, CURRENT};

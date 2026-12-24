@@ -12,8 +12,6 @@ use crate::ordered::Ordered;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Cause {
-    /// La route entière répond `501` : `concede`, jusqu'à la fiche E12/3.4.
-    RouteNotServed,
     /// `PlayACard::enter()` envoie au trash un Program dont aucune ligne ne s'exécute ; aucun Program du corpus.
     ProgramWithoutExecutedLine,
     /// `StealHandler::actor()` prend la Unit ou la Legend source quand le nœud n'a pas de rôle `actor` ; aucune carte

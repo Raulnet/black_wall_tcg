@@ -118,7 +118,7 @@ fn declaration() -> Value {
 /// L'enveloppe, elle, est vérifiée comme pour toute route. Chaque fiche qui en sert une la retire d'ici.
 #[test]
 fn une_route_d_e12_pas_encore_servie_le_dit() {
-    for route in ["journal", "concede"] {
+    for route in ["journal"] {
         let message = format!("la route {route} de Cyberpunk TCG n'est pas encore migrée en Rust");
         let body = json!({ "route": route, "message": message });
         let (status, answered) = post(route, &request(json!({ "state": state("steal-chosen"), "seat": 0 })));

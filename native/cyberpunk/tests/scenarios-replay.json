@@ -1,6 +1,6 @@
 {
   "writtenBy": "make cyberpunk-rust-scenarios",
-  "total": {"cases":483,"gestures":12618,"replayed":465,"gesturesReplayed":7954,"unplayable":{"route_not_served":2,"program_without_executed_line":13,"steal_without_actor":2,"persistent_form_outside_the_corpus":1},"differs":0},
+  "total": {"cases":483,"gestures":12618,"replayed":467,"gesturesReplayed":7958,"unplayable":{"program_without_executed_line":13,"steal_without_actor":2,"persistent_form_outside_the_corpus":1},"differs":0},
   "cases": [
     {"case":"Declared/DeclaredGameReachTest/a-declaration-resumed-at-a-point-answers-next-what-comes-after-it-1.json","replayed":5},
     {"case":"Declared/DeclaredGameReachTest/a-declaration-resumed-at-a-point-answers-next-what-comes-after-it-2.json","replayed":4},
@@ -433,8 +433,8 @@
     {"case":"Turn/AttackTest/the-effects-an-attack-reaches-are-skipped-and-named-1.json","replayed":6},
     {"case":"Turn/AttackTest/two-units-of-power-zero-both-lose-and-neither-is-defeated-1.json","replayed":6},
     {"case":"Turn/AttackTest/two-units-of-power-zero-both-lose-and-neither-is-defeated-2.json","replayed":6},
-    {"case":"Turn/EndOfTurnTest/a-seat-concedes-at-any-point-and-its-rival-wins-1.json","unplayable":"route_not_served","gesture":0,"of":3,"route":"concede","says":"la route concede de Cyberpunk TCG n'est pas encore migrée en Rust"},
-    {"case":"Turn/EndOfTurnTest/a-seat-concedes-at-any-point-and-its-rival-wins-2.json","unplayable":"route_not_served","gesture":0,"of":1,"route":"concede","says":"la route concede de Cyberpunk TCG n'est pas encore migrée en Rust"},
+    {"case":"Turn/EndOfTurnTest/a-seat-concedes-at-any-point-and-its-rival-wins-1.json","replayed":3},
+    {"case":"Turn/EndOfTurnTest/a-seat-concedes-at-any-point-and-its-rival-wins-2.json","replayed":1},
     {"case":"Turn/EndOfTurnTest/overtime-begins-at-the-end-of-the-second-turn-begun-with-both-fixer-areas-empty-1.json","replayed":5},
     {"case":"Turn/EndOfTurnTest/overtime-begins-at-the-end-of-the-second-turn-begun-with-both-fixer-areas-empty-2.json","replayed":6},
     {"case":"Turn/EndOfTurnTest/overtime-begins-at-the-end-of-the-second-turn-begun-with-both-fixer-areas-empty-3.json","replayed":1},

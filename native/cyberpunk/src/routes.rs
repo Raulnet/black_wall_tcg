@@ -7,6 +7,7 @@
 //! portée reçoit `200` (ou `422` pour un refus de règle), écrit à l'octet comme le PHP ; tout autre reçoit `501
 //! not_migrated` ([le patron](crate::referee)). La route `play` joue la partie entière ([`whole_game`], fiche 4.2).
 
+mod concede;
 mod decide;
 
 use std::time::Instant;
@@ -111,8 +112,9 @@ pub fn handle(request: &EngineRequest) -> Outcome {
         GameRoute::View => view(body).and_then(|read| serve_view(&read)),
         GameRoute::Decide => decide::read(body).and_then(|read| decide::serve(&read)),
         GameRoute::Step => rank(body).and_then(|read| serve_step(&read)),
-        // Écrites au contrat par E12/1.1, servies par les fiches E12/2.8 et 3.4 : d'ici là, leur corps n'est pas lu.
-        GameRoute::Journal | GameRoute::Concede => Ok(None),
+        GameRoute::Concede => concede::read(body).and_then(|read| concede::serve(&read)).map(Some),
+        // Écrite au contrat par E12/1.1, servie par la fiche E12/2.8 : d'ici là, son corps n'est pas lu.
+        GameRoute::Journal => Ok(None),
     };
 
     match served {
