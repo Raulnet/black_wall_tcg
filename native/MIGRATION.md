@@ -87,7 +87,9 @@ dossier `native/service/examples/` : là seulement il mesure l'allocateur du ser
 | `reference_games(dossier)` | *optionnelle* : ses parties de référence, pour le banc ([ADR 0892](../docs/adr/0892-un-moteur-natif-fournit-ses-parties-de-reference-au-banc-du-core.md)). Sans elle, le banc refuse le jeu en le disant |
 
 `Outcome::NotMigrated` est ce qui permet de porter morceau par morceau : le service répond `501`, qui n'est ni une erreur
-ni un refus ([les réponses](core/CONTRACT.md#reponses)).
+ni un refus ([les réponses](core/CONTRACT.md#reponses)). Une fois tout porté, chaque garde restante passe à l'une des
+[deux erreurs nommées](core/CONTRACT.md#erreurs-nommees), comme Cyberpunk l'a fait
+([E12/3.3](../docs/tasks/cyberpunk/E12-retrait-du-moteur-php/3.3-les-deux-erreurs-nommees.md#livree)).
 
 <a id="enregistrer"></a>
 **Son enregistrement, en quatre endroits** :
@@ -219,7 +221,8 @@ numéros : en monter un change donc toutes les réponses, donc toutes les compar
 **Ce qui est écrit** : une commande PHP qui rejoue les parties sur le moteur PHP et envoie au service chaque pas, chaque offre,
 chaque réponse et chaque partie entière. Le PHP fait foi. Le premier écart est nommé par son chemin dans le JSON. Un registre
 **suivi** compte, pour chaque genre de pas, d'action, de demande et d'instruction, s'il est migré, partiel ou non migré.
-Chez Cyberpunk, `make cyberpunk-rust-parity` et [son registre](../resources/engine-parity/cyberpunk_tcg.json).
+Chez Cyberpunk, `make cyberpunk-rust-parity` et [son registre](../resources/engine-parity/cyberpunk_tcg.json), où un `501` est
+devenu un écart depuis que tout est porté : il ne distingue plus que ce qui est comparé et ce qu'aucune partie n'atteint.
 
 **Pourquoi avant la première règle** : le registre est ce qui dit qu'une règle est portée. Ensuite, chaque fiche ne fait que
 déplacer des lignes ([1.6](../docs/tasks/cyberpunk/E11-moteur-rust/1.6-le-harnais-de-parite-et-son-registre.md)).
@@ -541,8 +544,8 @@ Un second jeu aura les mêmes s'il ne les cherche pas :
 - **La politique de référence n'exerce pas tout.** Celle de Cyberpunk ne bloque, ne réagit et ne refuse jamais
   ([le constat](../docs/tasks/cyberpunk/E11-moteur-rust/README.md#reste-pour-e12)). D'autres graines avec elle seule n'y changent rien : il faut des parties déclarées.
 - **Aucun refus n'est rejoué par le harnais** ; seuls les vecteurs les tiennent.
-- **Des sites où le PHP lève répondent encore `501`** ([le compte](../src/Plugin/CyberpunkTCG/document/engine/http.md#aujourd-hui)).
-- **Une ligne du registre reste « non migrée »** sans qu'aucune partie puisse l'exercer ([le constat](../docs/tasks/cyberpunk/E11-moteur-rust/README.md#resultat)).
+- **Deux lignes du registre restent `never_met`** : aucune partie ne les atteint, donc le harnais
+  ne les prouve pas ([le constat](../docs/tasks/cyberpunk/E11-moteur-rust/README.md#resultat)).
 
 <a id="liste"></a>
 ## 8. La liste de contrôle

@@ -25,6 +25,9 @@ use App\Plugin\CyberpunkTCG\CyberpunkGame;
  * | `400` | `Rejected` | `error` |
  * | `500` | `Failed` | `error` |
  *
+ * A guard of the engine is a `400`, its name first in the message (`document/engine/http.md#erreurs-nommees`); the `501`
+ * is the common contract's, for an engine being ported: this one gives none.
+ *
  * Anything else — no answer, another status (`404 no_engine`), a body without its key — is
  * {@see NativeEngineUnavailable}: the service is not the one this plugin speaks to.
  *

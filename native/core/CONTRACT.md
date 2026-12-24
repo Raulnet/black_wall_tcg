@@ -127,7 +127,7 @@ deux ne se contredisent.
 |---|---|---|---|
 | `200` | `result` | `{"contract","content","result":…}` | le moteur a répondu ; une action acceptée en fait partie |
 | `422` | `refusal` | `{"contract","content","refusal":{"code","rule","message"}}` | une **règle du jeu** refuse : la requête est lue et juste, la réponse est non |
-| `501` | `not_migrated` | `{"contract","content","not_migrated":{"route","message"}}` | l'enveloppe est juste, mais ce moteur ne sait pas encore servir cette route, ou cet état sur cette route : une réponse **nommée**, que le harnais de parité compte, jamais une erreur |
+| `501` | `not_migrated` | `{"contract","content","not_migrated":{"route","message"}}` | l'enveloppe est juste, mais ce moteur ne sait pas **encore** servir cette route, ou cet état sur cette route : la réponse nommée d'un moteur en cours de portage, jamais une erreur. Le moteur de Cyberpunk, porté entier, n'en rend plus |
 | `400`, `404`, `405`, `500` | `error` | `{"contract","error":{"code","message"}}` | la requête n'a pas été traitée |
 
 - **`result`** est écrit par le moteur et **recopié à l'octet** par le core (`RawJson`) : un moteur y écrit ses objets
@@ -176,21 +176,21 @@ La liste est fermée ; elles sont vérifiées dans cet ordre.
 | `400` | `bad_request` | le contenu n'a pas la forme de la route (une clef manquante, en trop, d'un mauvais type) | le moteur |
 | `400` | `unreadable_state` | l'état reçu est refusé par le contrat d'état du jeu | le moteur |
 | `400` | `invalid_state` | l'état se lit, mais une garde du moteur dit qu'aucune partie ne peut l'avoir produit | le moteur |
-| `400` | `unserved_form` | l'état demande une forme que le moteur ne sert pas, qu'aucune carte de son corpus n'imprime | le moteur |
+| `400` | `unserved_form` | l'état demande une forme que le moteur ne sert pas, qu'aucune carte de son corpus ne fait jouer | le moteur |
 | `500` | `engine_failure` | le moteur a paniqué, ou a écrit sous `result` autre chose que du JSON ; le service continue de servir | le core |
 
 <a id="erreurs-nommees"></a>
 **Les deux erreurs nommées**, `invalid_state` et `unserved_form`, ont la forme de toute erreur, et leur `message` commence par **le nom de
 ce qui est en cause**, suivi de ` : ` — la garde pour l'une, la forme pour l'autre. Le core compose ce message
 (`Outcome::InvalidState`, `Outcome::UnservedForm`). La première est un défaut de l'appelant, la seconde une limite du moteur ; aucune
-n'est un `501` : rien ne reste à porter.
+n'est un `501` : rien ne reste à porter. Un moteur en cours de portage répond `501` ; porté, il range chacune de ses gardes dans l'une des deux.
 
 ```json
-{"contract":"1.0","error":{"code":"invalid_state","message":"fake_guard : dit par le moteur factice"}}
-{"contract":"1.0","error":{"code":"unserved_form","message":"fake_form : dit par le moteur factice"}}
+{"contract":"1.0","error":{"code":"invalid_state","message":"empty_offer : The `order_effects` request is open with no legal option: 10.7 asks nothing."}}
+{"contract":"1.0","error":{"code":"unserved_form","message":"node/unparsed : « [BREACH] If you do, a Rival discards 1 » is no choice nor created trigger."}}
 ```
 
-Aucun moteur enregistré ne les rend encore ; ces deux corps sont ceux du moteur factice des tests.
+Ces deux corps sont ceux du moteur de Cyberpunk, sur [deux états qu'aucune partie ne produit](../../src/Plugin/CyberpunkTCG/document/engine/http.md#erreurs-nommees).
 
 <a id="exemples"></a>
 ## Un exemple par route
@@ -222,10 +222,10 @@ Les réponses ci-dessous sont celles du service tel qu'il tourne, sur le moteur 
 {"contract":"1.0","content":"1.0","refusal":{"code":"deck_refused","rule":"7.3","message":"The deck « court » is refused: rule 7.3: 1 Legend card(s), a deck contains 3 (line 3); rule 7.3.2: a main deck of 0 cards, not 40 to 50."}}
 ```
 
-`POST /cyberpunk_tcg/legal-actions`, un état qu'aucune partie ne produit — l'ordre des effets demandé, aucun en attente — → `501`
+`POST /cyberpunk_tcg/legal-actions`, un état qu'aucune partie ne produit — l'ordre des effets demandé, aucun en attente — → `400`
 
 ```json
-{"contract":"1.0","content":"1.0","not_migrated":{"route":"legal-actions","message":"la route legal-actions de Cyberpunk TCG n'est pas encore migrée en Rust"}}
+{"contract":"1.0","error":{"code":"invalid_state","message":"empty_offer : The `order_effects` request is open with no legal option: 10.7 asks nothing."}}
 ```
 
 Les quatre formes, `501 not_migrated` comprise, sont tenues par les tests du core sur un moteur factice ; les

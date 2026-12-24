@@ -144,7 +144,7 @@ comme [`http.md`](http.md#declared) le dit ; au tour, seule la Roll In se tire e
 `make cyberpunk-rust-scenarios` (E12/3.2) joue chaque cas par les routes du moteur Rust, dans ses tests
 ([`native/cyberpunk/src/scenarios/`](../../../../../native/cyberpunk/src/scenarios/mod.rs)), et réécrit le registre
 [`scenarios-replay.json`](../../../../../native/cyberpunk/tests/scenarios-replay.json), une ligne par cas : `replayed` et son nombre de
-gestes ; `unplayable`, une cause fermée et la garde rencontrée ; `differs`, le premier endroit qui diffère et ce que chacun y
+gestes ; `unplayable`, la forme que le moteur ne sert pas (`unserved_form`) — aucun cas aujourd'hui ; `differs`, le premier endroit qui diffère et ce que chacun y
 porte. `make cyberpunk-rust-scenarios-check` est son garde, et `cargo test` le tient aussi.
 
 **Le livre d'un cas ne se pose que sous `#[cfg(test)]`**, sur le fil qui le joue : l'exécutable du service n'a que l'export suivi.
