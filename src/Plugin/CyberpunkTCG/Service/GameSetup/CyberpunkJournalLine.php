@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Service\GameSetup;
 
-use App\Plugin\CyberpunkTCG\Game\Ability\Abilities;
-use App\Plugin\CyberpunkTCG\Game\Card\TrackedPrintedCorpus;
 use App\Plugin\CyberpunkTCG\Game\Request\LegalAction;
 use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
+use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
 
 /**
  * <a id="masque"></a>
@@ -45,21 +44,53 @@ final class CyberpunkJournalLine
     public static function serve(
         array $row,
         CyberpunkJournalSight $sight,
-        Abilities $abilities,
-        TrackedPrintedCorpus $corpus,
+        CyberpunkCards $cards,
         array $seats = [],
     ): array {
         $viewer = $sight->viewer;
         $accepted = 'accepted' === $row['outcome'];
-        $served = null === $viewer ? $row : self::own($row, $sight, $accepted, $abilities, $corpus, $seats);
+        $served = null === $viewer ? $row : self::own($row, $sight, $accepted, $cards, $seats);
 
         return [
             ...$served,
-            'text' => CyberpunkJournalText::of($row, $sight, $served),
-            'publicBy' => $accepted ? CyberpunkJournalText::publicBy($row) : null,
+            'text' => self::text($row, $sight, $served['refusedReason']),
+            'publicBy' => $accepted ? self::publicBy($row) : null,
             'masked' => self::masked($row, $served),
             'turn' => $sight->before->turn,
         ];
+    }
+
+    /**
+     * [The sentence](CyberpunkJournalText.php#phrases), each piece in words by the two states.
+     *
+     * @param array<string, mixed> $row
+     */
+    private static function text(array $row, CyberpunkJournalSight $sight, ?string $reason): string
+    {
+        $accepted = 'accepted' === $row['outcome'];
+        $actor = (int) $row['seat'];
+        $words = [];
+        $pieces = $accepted ? (LegalAction::parse((string) $row['actionId'])->designates ?? []) : [];
+        foreach ($pieces as $index => $piece) {
+            $words[] = $sight->words($piece, $actor, null, $pieces[$index - 1] ?? null);
+        }
+        $effect = $row['detail']['effect'] ?? null;
+        $source = $accepted && \is_string($effect['source'] ?? null)
+            ? $sight->words($effect['source'], $actor, \is_string($effect['card'] ?? null) ? $effect['card'] : null)
+            : null;
+        $hand = \count($sight->before->seat($actor)->cards(ZoneKind::Hand));
+
+        return CyberpunkJournalText::say($row, $reason, $words, $source, $hand);
+    }
+
+    /** @param array<string, mixed> $row the rule that makes an accepted line public */
+    private static function publicBy(array $row): ?string
+    {
+        if (CyberpunkDecisionRow::CONCESSION === $row['kind']) {
+            return (string) $row['rule'];
+        }
+
+        return LegalAction::parse((string) $row['actionId'])?->kind->rule();
     }
 
     /**
@@ -74,8 +105,7 @@ final class CyberpunkJournalLine
         array $row,
         CyberpunkJournalSight $sight,
         bool $accepted,
-        Abilities $abilities,
-        TrackedPrintedCorpus $corpus,
+        CyberpunkCards $cards,
         array $seats,
     ): array {
         $asked = $accepted ? $row['seat'] : ($row['detail']['asked'] ?? null);
@@ -94,12 +124,11 @@ final class CyberpunkJournalLine
             'actionId' => self::rename((string) $row['actionId'], $sight->name(...)),
             'alternatives' => $asked === $sight->viewer ? self::offer($row, $sight) : null,
             'detail' => self::floor($detail, $sight),
-            'refusedReason' => null === $reason || null === $sight->viewer ? $reason : CyberpunkRefusalText::readable(
+            'refusedReason' => null === $reason || null === $sight->viewer ? $reason : CyberpunkStateNames::refusal(
                 (string) $reason,
                 $sight->after,
                 $sight->viewer,
-                $abilities,
-                $corpus,
+                $cards,
                 $seats,
             ),
         ];

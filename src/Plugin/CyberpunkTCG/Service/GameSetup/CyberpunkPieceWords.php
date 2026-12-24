@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Plugin\CyberpunkTCG\Service\GameSetup;
 
 /**
- * The French words of [a name](CyberpunkDesignationNames.php#les-noms), written once for both engines — cyberpunk
- * E12/4.2: `CyberpunkDesignationNames` reads the piece in a state of the PHP engine, `CyberpunkServedNames` and
- * `CyberpunkServedWords` in what the Rust service returns. No class of the engine is read here.
+ * The French words of [a name](CyberpunkDesignationNames.php#les-noms), written once — cyberpunk E12/4.2:
+ * `CyberpunkDesignationNames` says them of a view, `CyberpunkServedWords` of a line of the journal the Rust service
+ * returns. No class of an engine is read here.
  */
 final class CyberpunkPieceWords
 {

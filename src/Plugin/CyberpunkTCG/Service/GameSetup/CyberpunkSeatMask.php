@@ -109,7 +109,7 @@ final class CyberpunkSeatMask
         int $viewer,
         ?Abilities $abilities = null,
         ?CyberpunkOfferPrices $prices = null,
-        ?CyberpunkDesignationNames $names = null,
+        ?CyberpunkStateNames $names = null,
     ): array {
         $hidden = self::hidden($state, $viewer, $abilities);
         $served = [];

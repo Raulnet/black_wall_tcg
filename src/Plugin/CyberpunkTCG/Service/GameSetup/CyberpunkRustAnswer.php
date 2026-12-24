@@ -14,7 +14,8 @@ use App\Core\Session\Service\DecisionJournal;
  * [the answer of a human seat](CyberpunkSessionAnswer.php#une-reponse), the same snapshot, line and refusals, judged by
  * the service. The engine is asked everything before anything is written.
  *
- * The readable sentence of a refusal is a text, which stays in PHP and reads the state (`CyberpunkRefusalText`, E12/4.3).
+ * The readable sentence of a refusal is a text, which stays in PHP and reads what the service serves the seat
+ * ([`CyberpunkRefusalText`](CyberpunkRefusalText.php#ce-qui-est-lu), E12/4.3): one more `view`, on a refusal only.
  */
 final readonly class CyberpunkRustAnswer
 {
@@ -23,7 +24,8 @@ final readonly class CyberpunkRustAnswer
         private CyberpunkRustEngine $engine,
         private CyberpunkRustDeclarations $declarations,
         private DecisionJournal $journal,
-        private CyberpunkCards $cards,
+        private CyberpunkRustReader $reader,
+        private CyberpunkPrintedCards $cards,
     ) {
     }
 
@@ -38,11 +40,12 @@ final readonly class CyberpunkRustAnswer
         $controller = CyberpunkSeats::at($session, $bySeat)->getController();
         if (null === $answered->state || null === $offer) {
             [$rule, $reason, $code] = self::refusal($sent['result'], $answered, $offer['request']['seat'] ?? null, $bySeat);
+            $readable = $this->readable($session, $state, $reason, $bySeat);
             $row = CyberpunkRustDecisionRow::refused($bySeat, $controller, $offer, $actionId, $rule);
             $this->journal->refuse($session, $latest->getSequence(), $row, $reason, $code);
             $this->states->flush();
 
-            throw new SessionActionRefusedException($this->readable($session, $latest, $reason, $bySeat), $rule, $code);
+            throw new SessionActionRefusedException($readable, $rule, $code);
         }
         $snapshot = $this->states->store($session, $answered->state);
         $row = CyberpunkRustDecisionRow::accepted($offer, $answered->fact, $controller, null);
@@ -71,15 +74,14 @@ final readonly class CyberpunkRustAnswer
         return [$answered->rule, $answered->reason, CyberpunkRefusal::ofAnswer($asked, $bySeat)->value];
     }
 
-    private function readable(GameSession $session, GameSnapshot $latest, string $reason, int $bySeat): string
-    {
-        return CyberpunkRefusalText::readable(
-            $reason,
-            CyberpunkSessionState::read($latest),
-            $bySeat,
-            $this->cards->abilities(),
-            $this->cards->corpus(),
-            CyberpunkSeatNames::of($session),
-        );
+    private function readable(
+        GameSession $session,
+        CyberpunkStatePayload $state,
+        string $reason,
+        int $bySeat,
+    ): string {
+        $known = CyberpunkRefusalText::known($state, $this->reader->view($state, $bySeat)['state']);
+
+        return CyberpunkRefusalText::readable($reason, $known, $this->cards, CyberpunkSeatNames::of($session));
     }
 }

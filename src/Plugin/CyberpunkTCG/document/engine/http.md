@@ -253,8 +253,12 @@ route, à l'octet. Ceux des classes d'affichage restent en PHP, qui les ajoute �
 |---|---|
 | `names`, `name`, `chosenNames`, `about.name` | `CyberpunkDesignationNames` |
 | `awaiting.options` | `CyberpunkOptionTexts` |
-| `cards` (le nom, le texte et les mots-clefs de chaque carte vue) | `CyberpunkSeatReadings::cards()`, `CyberpunkKeywordRules`, des `card` de l'état rendu |
+| `cards` (le nom, le texte et les mots-clefs de chaque carte vue) | `CyberpunkCardInfo`, `CyberpunkKeywordRules`, des `card` de l'état rendu |
 | `text` et `refusedReason` lisible d'une ligne du journal | `CyberpunkJournalText`, `CyberpunkRefusalText` |
+
+**Ces classes ne lisent aucune classe du moteur** (E12/4.3) : la vue et la ligne servies, l'état stocké, et ce que les cartes impriment
+([`CyberpunkPrintedCards`](../../Service/GameSetup/CyberpunkPrintedCards.php#sans-moteur)). Un refus lisible compare l'état stocké à
+`view.state` du siège refusé, où une carte qu'il ne voit pas a perdu son identité.
 
 <a id="origin"></a>
 ### `POST /cyberpunk_tcg/origin` — l'état d'origine, sans jouer
@@ -500,7 +504,7 @@ clef de `detail` que le moteur ne connaît pas est rendue telle quelle, après l
 |---|---|---|
 | `sequence` | le rang de la ligne reçue | — |
 | `actionId`, `alternatives`, `detail` | ceux de la ligne, masqués ; `alternatives` `null` pour le siège qui n'était pas demandé | [`CyberpunkJournalLine`](../../Service/GameSetup/CyberpunkJournalLine.php#masque) |
-| `publicBy` | la règle qui rend l'action publique, `null` pour un refus | `CyberpunkJournalText::publicBy()` |
+| `publicBy` | la règle qui rend l'action publique, `null` pour un refus | `CyberpunkJournalLine::publicBy()` |
 | `masked` | quelque chose de ces trois clefs est caché ou nommé par sa place | `CyberpunkJournalLine::masked()` |
 | `turn` | le tour de l'état où la ligne a été donnée | [`CyberpunkJournalLine`](../../Service/GameSetup/CyberpunkJournalLine.php#le-tour) |
 | `pieces` | ce que la phrase nomme, dans l'ordre de `detail.fact.designates` puis `detail.effect.source` : `{id,hidden,card,seat,zone,die}`, chaque clef sans objet `null` ; [ce qu'elles portent](#journal-pieces) | [`CyberpunkJournalSight`](../../Service/GameSetup/CyberpunkJournalSight.php#une-ligne) |

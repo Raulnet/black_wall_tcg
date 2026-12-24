@@ -75,8 +75,7 @@ final readonly class CyberpunkJournal implements GameSessionJournalInterface
 
             return $states[$sequence] ?? null;
         };
-        $abilities = $this->cards->abilities();
-        $corpus = $this->cards->corpus();
+        $cards = $this->cards;
         $names = CyberpunkSeatNames::of($session);
 
         $rows = array_values(array_filter(
@@ -85,7 +84,7 @@ final readonly class CyberpunkJournal implements GameSessionJournalInterface
                 || $forSeat === $row['seat'],
         ));
 
-        return array_map(static function (array $row) use ($read, $forSeat, $abilities, $corpus, $names): array {
+        return array_map(static function (array $row) use ($read, $forSeat, $cards, $names): array {
             $sequence = (int) $row['sequence'];
             $name = \is_int($row['seat'] ?? null) ? ($names[$row['seat']] ?? null) : null;
             $after = $read($sequence);
@@ -94,9 +93,9 @@ final readonly class CyberpunkJournal implements GameSessionJournalInterface
                 return [...$row, 'name' => $name];
             }
             $before = 'accepted' === $row['outcome'] ? ($read($sequence - 1) ?? $after) : $after;
-            $sight = CyberpunkJournalSight::of($before, $after, $forSeat, $abilities, $corpus, $names);
+            $sight = CyberpunkJournalSight::of($before, $after, $forSeat, $cards, $names);
 
-            return [...CyberpunkJournalLine::serve($row, $sight, $abilities, $corpus, $names), 'name' => $name];
+            return [...CyberpunkJournalLine::serve($row, $sight, $cards, $names), 'name' => $name];
         }, $rows);
     }
 }

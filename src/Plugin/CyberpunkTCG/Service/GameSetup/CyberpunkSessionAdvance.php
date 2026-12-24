@@ -164,7 +164,7 @@ final readonly class CyberpunkSessionAdvance
     private function seen(GameSession $session, array $view, GameState $before, GameState $after): array
     {
         $human = CyberpunkSeats::human($session);
-        $view = CyberpunkDesignationNames::step($view, $before, $human, $session, $this->cards);
+        $view = CyberpunkStateNames::step($view, $before, $human, $session, $this->cards);
 
         return null === $human ? $view : CyberpunkSeatMask::step($view, $before, $after, $human, $this->cards->abilities());
     }

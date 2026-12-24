@@ -80,13 +80,7 @@ final readonly class CyberpunkProjection
         $asked = null !== $legal && null !== $forSeat && $forSeat === $legal->request->seat;
         $prices = new CyberpunkOfferPrices($this->cards->reader(), $abilities);
         $served = null === $forSeat ? $state->toArray() : CyberpunkSeatMask::state($state, $forSeat, $abilities);
-        $names = CyberpunkDesignationNames::for(
-            $state,
-            $forSeat,
-            CyberpunkSeatNames::of($session),
-            $this->cards->corpus(),
-            $abilities,
-        );
+        $names = CyberpunkStateNames::for($state, $forSeat, CyberpunkSeatNames::of($session), $this->cards);
         $actions = $asked ? CyberpunkSeatMask::actions($legal, $state, $forSeat, $abilities, $prices, $names) : [];
         $main = $asked && RequestKind::MainPhase === $legal->request->kind;
 
@@ -108,8 +102,8 @@ final readonly class CyberpunkProjection
                     $legal,
                     $abilities,
                 ),
-                $state,
-                $abilities,
+                CyberpunkStatePayload::of($snapshot),
+                $this->cards->printed(),
             ), $names),
             'legalActions' => $actions,
             'acts' => $main ? CyberpunkActs::of($actions, $state, $forSeat, $this->cards) : null,
@@ -130,7 +124,7 @@ final readonly class CyberpunkProjection
      *
      * @return array<string, mixed>|null
      */
-    private static function named(?array $awaiting, CyberpunkDesignationNames $names): ?array
+    private static function named(?array $awaiting, CyberpunkStateNames $names): ?array
     {
         $source = $awaiting['effect']['source'] ?? null;
         if (null === $awaiting || !\is_string($source)) {

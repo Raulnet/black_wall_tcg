@@ -602,7 +602,8 @@ s'y exécute : la variable se pose alors sur le conteneur `php`.
   `decide`, ce dernier avec le nombre de réponses que le siège a données, et `step` et `journal` pour rejouer un tirage ;
   `legal-actions`, `view` et `concede`, qui ne tirent rien, ne la reçoivent pas. Une déclaration qui ne donne pas le
   tirage est refusée `undeclared`, une réponse déclarée hors de l'offre `declaration_refused`, comme sous `php`.
-- **Reste au PHP sous `rust`** : la phrase lisible d'un refus (E12/4.3), qui relit le snapshot stocké.
+- **Les textes sont écrits par PHP sans le moteur PHP** ([ce qu'ils lisent](http.md#textes)) : la phrase lisible d'un refus
+  demande une `view` de plus, sur un refus seulement.
 - **Tout ce qui décide est demandé avant la première écriture** : un service arrêté, muet dix secondes ou hors contrat rend `503`
   `ENGINE_UNAVAILABLE`, une garde du moteur (`invalid_state`, `unserved_form`),
   un `500` ou un état hors schéma `502` `ENGINE_FAILED`, et la

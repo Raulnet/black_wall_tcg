@@ -4,19 +4,6 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Service\GameSetup;
 
-use App\Core\Session\Entity\GameSession;
-use App\Plugin\CyberpunkTCG\Game\Ability\Abilities;
-use App\Plugin\CyberpunkTCG\Game\Card\TrackedPrintedCorpus;
-use App\Plugin\CyberpunkTCG\Game\Effect\Sights;
-use App\Plugin\CyberpunkTCG\Game\Request\Designation;
-use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
-use App\Plugin\CyberpunkTCG\Game\State\CardInstance;
-use App\Plugin\CyberpunkTCG\Game\State\DieIdentity;
-use App\Plugin\CyberpunkTCG\Game\State\Effect\EffectInstance;
-use App\Plugin\CyberpunkTCG\Game\State\GameState;
-use App\Plugin\CyberpunkTCG\Game\State\HeldCards;
-use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
-
 /**
  * <a id="les-noms"></a>
  * **The name a seat reads for each designation of the engine** — cyberpunk E9/5.42, ADR 0870: no text shown to the
@@ -38,82 +25,74 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * `{seat}` is [the name of the seat](CyberpunkSeatNames.php#le-nom). Read from one state, for one seat (`null`: no
  * seat, nothing hidden); derived at each reading, never stored. A name says nothing the seat does not see: a hidden
  * card is named by what its masked offer already says, its seat and its area.
+ *
+ * <a id="deux-lectures"></a>
+ * **What is hidden is read from the view alone** (`POST /cyberpunk_tcg/view`), whichever engine wrote it: a card the
+ * seat does not see is there by its place, and a place is never a card's identity. The stored state only says what a
+ * designation the view shows is: the corpus card of an identity, the value of a die, the node of the effect asking. No
+ * rule of sight is written here, and no class of an engine is read (E12/4.3); a state of the PHP engine is given to it by
+ * [`CyberpunkStateNames`](CyberpunkStateNames.php).
  */
 final readonly class CyberpunkDesignationNames
 {
     /**
-     * @param array<int, string>         $seats the name of each seat
-     * @param array<string, CardInstance> $cards every card of the state, held ones included, by identity
+     * @param array<string, mixed>  $view  the state as the seat is served it
+     * @param array<string, string> $slugs the corpus card of every card of the state, held ones included, by identity
+     * @param array<string, string> $dice  the name of every die an area holds, by designation
+     * @param array<int, string>    $seats the name of each seat
      */
     private function __construct(
-        private GameState $state,
-        private ?CyberpunkHiddenCards $hidden,
+        private array $view,
+        private CyberpunkStatePayload $state,
+        private array $slugs,
+        private array $dice,
         private array $seats,
-        private array $cards,
-        private TrackedPrintedCorpus $corpus,
-        private Abilities $abilities,
+        private CyberpunkPrintedCards $cards,
         private bool $short,
     ) {
     }
 
     /**
-     * An answer to an effect names, for the seat reading, what it chose (`chosenNames`, in the order of `chosen`) and
-     * the source of the effect (`about.name`), as that seat reads them in the state it was given in — the same for
-     * `/advance` and for the projection's `step`, before either is masked.
-     *
-     * @param array<string, mixed> $view
-     *
-     * @return array<string, mixed>
+     * @param array<string, mixed> $view  the state as the seat is served it: its `effects` are read
+     * @param array<int, string>   $seats the name of each seat ([`CyberpunkSeatNames`](CyberpunkSeatNames.php))
+     * @param bool                 $short a card by its name alone, as the journal writes it; the screen writes its
+     *                                    displayed name, `Name: Subtitle`, the one `cards[].name` serves
      */
-    public static function step(
+    public static function of(
         array $view,
-        GameState $before,
-        ?int $viewer,
-        GameSession $session,
-        CyberpunkCards $cards,
-    ): array {
-        if (!\is_array($view['chosen'] ?? null)) {
-            return $view;
-        }
-        $names = self::for($before, $viewer, CyberpunkSeatNames::of($session), $cards->corpus(), $cards->abilities());
-        $view['chosenNames'] = $names->all(array_values(array_map('strval', $view['chosen'])));
-        if (\is_array($view['about'] ?? null) && \is_string($view['about']['card'] ?? null)) {
-            $view['about']['name'] = $names->card($view['about']['card']);
-        }
-
-        return $view;
-    }
-
-    /**
-     * @param array<int, string> $seats the name of each seat ([`CyberpunkSeatNames`](CyberpunkSeatNames.php))
-     * @param bool               $short a card by its name alone, as the journal writes it; the screen writes its
-     *                                  displayed name, `Name: Subtitle`, the one `cards[].name` serves
-     */
-    public static function for(
-        GameState $state,
-        ?int $viewer,
+        CyberpunkStatePayload $state,
         array $seats,
-        TrackedPrintedCorpus $corpus,
-        Abilities $abilities,
+        CyberpunkPrintedCards $cards,
         bool $short = false,
     ): self {
-        $cards = HeldCards::of($state);
-        foreach ($state->seats as $seat) {
-            foreach ($seat->allCards() as $card) {
-                $cards[$card->id] = $card;
+        $seats += [0 => 'Player 1', 1 => 'Player 2'];
+        $slugs = [];
+        foreach (self::instances($state) as $effect) {
+            if (null === $effect['source']['zone']) { // a Program resolving, out of every area (4.14.2)
+                $slugs[$effect['source']['id']] = $effect['source']['card'];
             }
         }
-        $hidden = null === $viewer ? null : CyberpunkHiddenCards::for($state, $viewer, Sights::of($state, $abilities));
+        $dice = [];
+        foreach ($state->payload['seats'] as $seat) {
+            foreach ($seat['zones'] as $pieces) {
+                foreach ($pieces as $piece) {
+                    if (isset($piece['shape'])) {
+                        $id = sprintf('s%d-%s', $piece['owner'], $piece['shape']);
+                        $dice[$id] ??= CyberpunkPieceWords::die($piece['shape'], $piece['value'], $seats[$seat['seat']]);
+                    } else {
+                        $slugs[$piece['id']] = $piece['card'];
+                    }
+                }
+            }
+        }
 
-        return new self($state, $hidden, $seats, $cards, $corpus, $abilities, $short);
+        return new self($view, $state, $slugs, $dice, $seats, $cards, $short);
     }
 
     /**
-     * The names of the designations of one action, in their order: a line is a line of the card designated before it.
+     * @param list<string> $designates as the seat is served them
      *
-     * @param list<string> $designates
-     *
-     * @return list<string>
+     * @return list<string> in their order: a line is a line of the card designated before it
      */
     public function all(array $designates): array
     {
@@ -125,157 +104,100 @@ final readonly class CyberpunkDesignationNames
         return $names;
     }
 
-    /** The name of one designation ([the table](#les-noms)); `$card`, the card a line `l{n}` belongs to. */
-    public function name(string $piece, ?string $card = null): string
-    {
-        if (isset($this->cards[$piece]) || null !== CyberpunkPieceWords::place($piece)) {
-            return $this->card($piece);
-        }
-        $die = Designation::dieOf($piece);
-        if (null !== $die) {
-            return $this->die($piece, $die->shape->value);
-        }
-        $gigs = Designation::gigAreaOf($piece);
-        if (null !== $gigs) {
-            return CyberpunkPieceWords::gigArea($this->seat($gigs));
-        }
-
-        return $this->effectPiece($piece, $card) ?? CyberpunkOptionTexts::typeOf($piece) ?? $piece;
-    }
-
-    /** A card by its identity or its place: its printed name, or [what a hidden card is called](#les-noms). */
+    /** A card by its identity or its place: its displayed name, or what a hidden card is called. */
     public function card(string $id): string
     {
         $place = CyberpunkPieceWords::place($id);
         if (null !== $place) {
-            return $this->hiddenIn($place[0], $place[1]);
+            return CyberpunkPieceWords::hiddenIn($place[1], $this->seats[$place[0]]);
         }
-        $card = $this->cards[$id] ?? null;
+
+        return isset($this->slugs[$id]) ? $this->printed($this->slugs[$id]) : $id;
+    }
+
+    /** @param array<string, mixed> $effect an effect of the view (`queue`, `resolving`, `suspended`): its source */
+    public function source(array $effect): string
+    {
+        return null === $effect['card'] ? $this->card($effect['source']) : $this->printed($effect['card']);
+    }
+
+    /** The name of one designation ([the table](#les-noms)); `$before`, the card a line `l{n}` belongs to. */
+    public function name(string $piece, ?string $before): string
+    {
+        if (isset($this->slugs[$piece]) || null !== CyberpunkPieceWords::place($piece)) {
+            return $this->card($piece);
+        }
+        if (1 === preg_match('/^s([01])-(d\d+|gig)$/', $piece, $match)) {
+            return 'gig' === $match[2]
+                ? CyberpunkPieceWords::gigArea($this->seats[(int) $match[1]])
+                : $this->dice[$piece] ?? $match[2];
+        }
+
+        return $this->effectPiece($piece, $before) ?? CyberpunkOptionTexts::typeOf($piece) ?? $piece;
+    }
+
+    /** An effect, an option, a number, a line or a replacement; `null` for anything else. */
+    private function effectPiece(string $piece, ?string $before): ?string
+    {
+        if (1 !== preg_match('/^(?:n(?=-?\d)|[eolr](?=\d))(-?\d+)$/', $piece, $match)) {
+            return null;
+        }
+        $index = (int) $match[1];
+
+        return match ($piece[0]) {
+            'n' => CyberpunkPieceWords::signed($index),
+            'e' => $this->effect($index),
+            'o' => CyberpunkOptionTexts::resolving($this->state, $this->cards)[$index]['text']
+                ?? CyberpunkPieceWords::option($index),
+            'l' => $this->line($index, $before),
+            default => isset($this->view['effects']['replaced'][$index])
+                ? $this->card($this->view['effects']['replaced'][$index]['card'])
+                : null,
+        };
+    }
+
+    private function effect(int $id): ?string
+    {
+        $effects = $this->view['effects'];
+        foreach ([...$effects['queue'], $effects['resolving'], $effects['suspended']] as $effect) {
+            if (null !== $effect && $id === $effect['effect']) {
+                return $this->source($effect);
+            }
+        }
+
+        return null;
+    }
+
+    /** The printed text of the line `$index` of the card designated before it, never of a card the seat does not see. */
+    private function line(int $index, ?string $card): ?string
+    {
         if (null === $card) {
-            return $id;
+            return null;
         }
-        if (null !== $this->hidden && $this->hidden->hides($id)) {
-            $place = CyberpunkPieceWords::place($this->hidden->name($id));
-
-            return null === $place ? CyberpunkPieceWords::HIDDEN : $this->hiddenIn($place[0], $place[1]);
+        if (null !== CyberpunkPieceWords::place($card)) {
+            return CyberpunkPieceWords::HIDDEN_LINE;
         }
 
-        return $this->printed($card->card);
+        return isset($this->slugs[$card])
+            ? $this->cards->line($this->slugs[$card], $index)['text'] ?? null
+            : null;
     }
 
     /** A visible card's printed name: `Name: Subtitle` on the screen, `Name` in the journal. */
     private function printed(string $slug): string
     {
-        $printed = $this->corpus->card($slug);
-
-        return $this->short ? $printed->name : $printed->displayName();
+        return $this->short ? $this->cards->name($slug) : $this->cards->displayName($slug);
     }
 
-    /** « Carte cachée de la main de Player 2 »: the area and the seat of a hidden card, never its rank. */
-    public function hiddenIn(int $seat, string $zone): string
+    /** @return list<array<string, mixed>> the effects pending, resolving and suspended, as the state writes them */
+    private static function instances(CyberpunkStatePayload $state): array
     {
-        return CyberpunkPieceWords::hiddenIn($zone, $this->seat($seat));
-    }
+        $effects = $state->payload['effects'] ?? null;
 
-    /** The name of a seat, `Player {n}` when the session gave it none. */
-    public function seat(int $seat): string
-    {
-        return $this->seats[$seat] ?? sprintf('Player %d', $seat + 1);
-    }
-
-    /** « d6 (4) de Player 1 »: the die in the area of the seat that holds it, its value as the state shows it. */
-    private function die(string $piece, string $shape): string
-    {
-        foreach ($this->state->seats as $seat) {
-            foreach ([ZoneKind::Fixer, ZoneKind::Gig] as $zone) {
-                foreach ($seat->dice($zone) as $die) {
-                    if (Designation::die(new DieIdentity($die->owner, $die->shape)) === $piece) {
-                        return CyberpunkPieceWords::die($shape, $die->value, $this->seat($seat->seat));
-                    }
-                }
-            }
-        }
-
-        return $shape;
-    }
-
-    /** An effect, an option, a number, a line or a replacement ([the table](#les-noms)); `null` for anything else. */
-    private function effectPiece(string $piece, ?string $card): ?string
-    {
-        $number = Designation::indexOf('n', $piece);
-        if (null !== $number) {
-            return CyberpunkPieceWords::signed($number);
-        }
-        $effect = Designation::indexOf('e', $piece);
-        if (null !== $effect) {
-            return $this->effect($effect);
-        }
-        $option = Designation::indexOf('o', $piece);
-        if (null !== $option) {
-            return $this->option($piece) ?? CyberpunkPieceWords::option($option);
-        }
-        $line = Designation::indexOf('l', $piece);
-        if (null !== $line) {
-            return $this->line($line, $card);
-        }
-        $replacement = Designation::indexOf('r', $piece);
-        if (null !== $replacement) {
-            $mark = $this->state->effects->replaced[$replacement] ?? null;
-
-            return null === $mark ? null : $this->card($mark->card);
-        }
-
-        return null;
-    }
-
-    /** The source card of the effect `$id`, pending, resolving or suspended. */
-    private function effect(int $id): ?string
-    {
-        $effects = $this->state->effects;
-        $all = [...$effects->pending, $effects->resolving?->effect, $effects->suspended?->effect];
-        foreach (array_filter($all, static fn (?EffectInstance $one): bool => null !== $one) as $effect) {
-            if ($effect->id === $id) {
-                return isset($this->cards[$effect->source->id])
-                    ? $this->card($effect->source->id)
-                    : $this->printed($effect->source->card);
-            }
-        }
-
-        return null;
-    }
-
-    /** The printed text of an option of the choice asked (E9/5.35); `null` when none is asked or it has none. */
-    private function option(string $piece): ?string
-    {
-        if (null === $this->state->effects->resolving) {
-            return null;
-        }
-        $served = CyberpunkOptionTexts::of(['kind' => RequestKind::ChooseOption->value], $this->state, $this->abilities);
-        foreach ((array) ($served['options'] ?? []) as $option) {
-            if (\is_array($option) && $piece === $option['option'] && \is_string($option['text'])) {
-                return $option['text'];
-            }
-        }
-
-        return null;
-    }
-
-    /** The printed text of the line `$index` of the card `$card`, never of a card the seat does not see. */
-    private function line(int $index, ?string $card): ?string
-    {
-        $instance = null === $card ? null : ($this->cards[$card] ?? null);
-        if (null === $instance) {
-            return null;
-        }
-        if (null !== $this->hidden && $this->hidden->hides($instance->id)) {
-            return CyberpunkPieceWords::HIDDEN_LINE;
-        }
-        foreach ($this->abilities->abilities($instance->card)->lines as $line) {
-            if ($line->index === $index) {
-                return $line->text;
-            }
-        }
-
-        return null;
+        return null === $effects ? [] : array_values(array_filter([
+            ...$effects['pending'],
+            $effects['resolving']['effect'] ?? null,
+            $effects['suspended']['effect'] ?? null,
+        ]));
     }
 }

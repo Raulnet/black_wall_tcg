@@ -14,8 +14,9 @@ use App\Repository\GameSnapshotRepository;
  * the keys copied, `text`, `name` and the readable refusal are written here.
  *
  * <a id="le-refus"></a>
- * **A readable refusal still reads the stored state by the PHP engine**
- * ([`CyberpunkRefusalText`](CyberpunkRefusalText.php)), on refused lines only: the texts are fiche E12/4.3.
+ * **A readable refusal is read from the view of the rank it was tried in**, for the seat refused
+ * ([`CyberpunkRefusalText`](CyberpunkRefusalText.php#ce-qui-est-lu), E12/4.3): one `view` per rank that carries a refusal,
+ * kept with the lines. The names of the seats are written at each reading.
  */
 final readonly class CyberpunkRustJournal
 {
@@ -25,7 +26,7 @@ final readonly class CyberpunkRustJournal
         private GameSnapshotRepository $snapshots,
         private CyberpunkRustReader $reader,
         private CyberpunkRustJournalWindow $window,
-        private CyberpunkCards $cards,
+        private CyberpunkPrintedCards $cards,
     ) {
     }
 
@@ -65,14 +66,58 @@ final readonly class CyberpunkRustJournal
             )['rows']),
         );
         $seats = CyberpunkSeatNames::of($session);
+        $known = $this->known($session, $rows, $stamps, $forSeat);
         $served = [];
         foreach ($keys as $index => $key) {
             $row = $rows[$index];
-            $line = null === $key ? $row : $this->line($session, $row, $lines[$key], $forSeat, $seats);
-            $served[] = [...$line, 'name' => $seats[$row['seat']] ?? null];
+            if (null !== $key) {
+                $reason = self::isReadable($row, $forSeat) ? CyberpunkRefusalText::readable(
+                    (string) $row['refusedReason'],
+                    $known[$stamps[$row['sequence']]],
+                    $this->cards,
+                    $seats,
+                ) : $row['refusedReason'];
+                $row = $this->line($row, $lines[$key], $reason, $seats);
+            }
+            $served[] = [...$row, 'name' => $seats[$row['seat']] ?? null];
         }
 
         return $served;
+    }
+
+    /** @param array<string, mixed> $row a refusal, read by its seat: without a seat, the engine's sentence is served */
+    private static function isReadable(array $row, ?int $forSeat): bool
+    {
+        return null !== $row['refusedReason'] && null !== $forSeat;
+    }
+
+    /**
+     * [What the seat sees](#le-refus) of the cards of each rank that carries a refusal of its own.
+     *
+     * @param list<array<string, mixed>> $rows
+     * @param array<int, string>         $stamps
+     *
+     * @return array<string, array<string, array{card: string, seat: int, zone: string, seen: bool}>> by stamp
+     */
+    private function known(GameSession $session, array $rows, array $stamps, ?int $forSeat): array
+    {
+        $asked = [];
+        foreach ($rows as $row) {
+            if ($forSeat === $row['seat'] && self::isReadable($row, $forSeat) && isset($stamps[$row['sequence']])) {
+                $asked[$stamps[$row['sequence']]] = $row['sequence'];
+            }
+        }
+        $read = function (array $states, array $window) use ($asked, $forSeat): array {
+            $known = [];
+            foreach ($window as $stamp) {
+                $state = $states[$asked[$stamp]];
+                $known[$stamp] = CyberpunkRefusalText::known($state, $this->reader->view($state, $forSeat)['state']);
+            }
+
+            return $known;
+        };
+
+        return [] === $asked ? [] : $this->window->lines($session, 'refused.' . $forSeat, $asked, $read);
     }
 
     /**
@@ -89,13 +134,14 @@ final readonly class CyberpunkRustJournal
     }
 
     /**
-     * @param array<string, mixed> $row   the line stored
-     * @param array<string, mixed> $line  what the service returns of it
+     * @param array<string, mixed> $row    the line stored
+     * @param array<string, mixed> $line   what the service returns of it
+     * @param string|null          $reason the refusal as the seat reads it
      * @param array<int, string>   $seats
      *
      * @return array<string, mixed>
      */
-    private function line(GameSession $session, array $row, array $line, ?int $forSeat, array $seats): array
+    private function line(array $row, array $line, ?string $reason, array $seats): array
     {
         $effect = $row['detail']['effect'] ?? null;
         $words = new CyberpunkServedWords($this->cards, $seats);
@@ -105,7 +151,6 @@ final readonly class CyberpunkRustJournal
         }
         // the source of the effect asking follows the pieces of the answer
         $source = null === $effect ? null : array_pop($named);
-        $reason = $this->reason($session, $row, $forSeat, $seats);
 
         return [
             ...$row,
@@ -118,28 +163,5 @@ final readonly class CyberpunkRustJournal
             'masked' => $line['masked'] || str_contains((string) $reason, 'a hidden card'),
             'turn' => $line['turn'],
         ];
-    }
-
-    /**
-     * [The refusal as the seat reads it](#le-refus).
-     *
-     * @param array<string, mixed> $row
-     * @param array<int, string>   $seats
-     */
-    private function reason(GameSession $session, array $row, ?int $forSeat, array $seats): ?string
-    {
-        if (null === $row['refusedReason'] || null === $forSeat) {
-            return $row['refusedReason'];
-        }
-        $snapshot = $this->snapshots->findOneBySequence($session, $row['sequence']);
-
-        return null === $snapshot ? $row['refusedReason'] : CyberpunkRefusalText::readable(
-            (string) $row['refusedReason'],
-            CyberpunkSessionState::read($snapshot),
-            $forSeat,
-            $this->cards->abilities(),
-            $this->cards->corpus(),
-            $seats,
-        );
     }
 }

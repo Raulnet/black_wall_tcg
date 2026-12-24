@@ -47,7 +47,7 @@ final class CyberpunkEffectsView
         GameState $state,
         ?int $viewer,
         Abilities $abilities,
-        ?CyberpunkDesignationNames $names = null,
+        ?CyberpunkStateNames $names = null,
     ): array {
         $sights = Sights::of($state, $abilities);
         $hidden = null === $viewer ? null : CyberpunkHiddenCards::for($state, $viewer, $sights);
@@ -70,7 +70,7 @@ final class CyberpunkEffectsView
         ?Resolution $resolution,
         ?CyberpunkHiddenCards $hidden,
         Abilities $abilities,
-        ?CyberpunkDesignationNames $names,
+        ?CyberpunkStateNames $names,
     ): ?array {
         return null === $resolution
             ? null
@@ -82,7 +82,7 @@ final class CyberpunkEffectsView
         EffectInstance $effect,
         ?CyberpunkHiddenCards $hidden,
         Abilities $abilities,
-        ?CyberpunkDesignationNames $names,
+        ?CyberpunkStateNames $names,
     ): array {
         $source = $effect->source->id;
         $masked = null !== $hidden && $hidden->hides($source);
@@ -107,7 +107,7 @@ final class CyberpunkEffectsView
         GameState $state,
         ?CyberpunkHiddenCards $hidden,
         Abilities $abilities,
-        ?CyberpunkDesignationNames $names,
+        ?CyberpunkStateNames $names,
     ): array {
         $served = [];
         foreach ($state->effects->replaced as $mark) {

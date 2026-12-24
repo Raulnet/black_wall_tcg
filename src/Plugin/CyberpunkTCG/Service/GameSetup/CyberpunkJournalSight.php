@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Service\GameSetup;
 
-use App\Plugin\CyberpunkTCG\Game\Ability\Abilities;
-use App\Plugin\CyberpunkTCG\Game\Card\TrackedPrintedCorpus;
 use App\Plugin\CyberpunkTCG\Game\Effect\Sights;
 use App\Plugin\CyberpunkTCG\Game\Request\Designation;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
@@ -31,7 +29,10 @@ final readonly class CyberpunkJournalSight
 {
     public const string HIDDEN = 'une carte cachée';
 
-    /** @param array<string, string> $slugs the corpus card of every card of the two states, by identity */
+    /**
+     * @param array<string, string> $slugs the corpus card of every card of the two states, by identity
+     * @param array<int, string>    $seats the name of each seat
+     */
     private function __construct(
         public ?int $viewer,
         public GameState $before,
@@ -39,9 +40,8 @@ final readonly class CyberpunkJournalSight
         private ?CyberpunkHiddenCards $hiddenBefore,
         private ?CyberpunkHiddenCards $hiddenAfter,
         private array $slugs,
-        private TrackedPrintedCorpus $corpus,
-        private CyberpunkDesignationNames $namesBefore,
-        private CyberpunkDesignationNames $namesAfter,
+        private array $seats,
+        private CyberpunkCards $cards,
     ) {
     }
 
@@ -50,8 +50,7 @@ final readonly class CyberpunkJournalSight
         GameState $before,
         GameState $after,
         ?int $viewer,
-        Abilities $abilities,
-        TrackedPrintedCorpus $corpus,
+        CyberpunkCards $cards,
         array $seats = [],
     ): self {
         $slugs = [];
@@ -64,16 +63,7 @@ final readonly class CyberpunkJournalSight
         }
         $hidden = static fn (GameState $state): ?CyberpunkHiddenCards => null === $viewer
             ? null
-            : CyberpunkHiddenCards::for($state, $viewer, Sights::of($state, $abilities));
-
-        $names = static fn (GameState $state): CyberpunkDesignationNames => CyberpunkDesignationNames::for(
-            $state,
-            $viewer,
-            $seats,
-            $corpus,
-            $abilities,
-            true,
-        );
+            : CyberpunkHiddenCards::for($state, $viewer, Sights::of($state, $cards->abilities()));
 
         return new self(
             $viewer,
@@ -82,9 +72,8 @@ final readonly class CyberpunkJournalSight
             $hidden($before),
             $hidden($after),
             $slugs,
-            $corpus,
-            $names($before),
-            $names($after),
+            $seats,
+            $cards,
         );
     }
 
@@ -119,20 +108,25 @@ final readonly class CyberpunkJournalSight
     public function words(string $piece, int $actor, ?string $slug = null, ?string $card = null): string
     {
         if (!isset($this->slugs[$piece]) && null !== $slug) {
-            return $this->corpus->card($slug)->name;
+            return $this->cards->printed()->name($slug);
         }
         if (isset($this->slugs[$piece])) {
             return $this->hides($piece)
-                ? 'une ' . lcfirst($this->namesAfter->card($this->name($piece)))
-                : $this->corpus->card($this->slugs[$piece])->name;
+                ? 'une ' . lcfirst($this->names($this->after)->card($this->name($piece)))
+                : $this->cards->printed()->name($this->slugs[$piece]);
         }
         if (null !== Designation::dieOf($piece)) {
-            return $this->namesAfter->name($piece);
+            return $this->names($this->after)->name($piece);
         }
         if (null !== Designation::gigAreaOf($piece)) {
-            return 'le ' . $this->namesAfter->name($piece);
+            return 'le ' . $this->names($this->after)->name($piece);
         }
 
-        return $this->namesBefore->name($piece, $card);
+        return $this->names($this->before)->name($piece, $card);
+    }
+
+    private function names(GameState $state): CyberpunkStateNames
+    {
+        return CyberpunkStateNames::for($state, $this->viewer, $this->seats, $this->cards, true);
     }
 }

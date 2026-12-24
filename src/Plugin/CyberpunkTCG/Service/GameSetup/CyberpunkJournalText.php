@@ -4,10 +4,6 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Service\GameSetup;
 
-use App\Plugin\CyberpunkTCG\Game\Request\ActionKind;
-use App\Plugin\CyberpunkTCG\Game\Request\LegalAction;
-use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
-
 /**
  * <a id="phrases"></a>
  * **The sentence of a line of the journal**, served by the plugin so that the screen composes none (ADR 0730,
@@ -20,34 +16,18 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * (cyberpunk E9/5.42, [the names](CyberpunkDesignationNames.php#les-noms)). A refused line reads « Refusé : » and the
  * reason served (the engine's English sentence, each card named
  * for the seat refused; served to no other seat, ADR 0822).
+ *
+ * The answer is read from the identifier of the action, its kind before the `:`, and the words are given: no class of an
+ * engine is read (E12/4.3). [`CyberpunkServedWords`](CyberpunkServedWords.php) says them of what the Rust service returns,
+ * [`CyberpunkJournalSight`](CyberpunkJournalSight.php) of two states of the PHP engine.
  */
 final class CyberpunkJournalText
 {
-    /**
-     * @param array<string, mixed> $row    the line as the Core describes it
-     * @param array<string, mixed> $served the line as this seat is served it
-     */
-    public static function of(array $row, CyberpunkJournalSight $sight, array $served): string
-    {
-        $accepted = 'accepted' === $row['outcome'];
-        $actor = (int) $row['seat'];
-        $words = [];
-        $pieces = $accepted ? (LegalAction::parse((string) $row['actionId'])->designates ?? []) : [];
-        foreach ($pieces as $index => $piece) {
-            $words[] = $sight->words($piece, $actor, null, $pieces[$index - 1] ?? null);
-        }
-        $effect = $row['detail']['effect'] ?? null;
-        $source = $accepted && \is_string($effect['source'] ?? null)
-            ? $sight->words($effect['source'], $actor, \is_string($effect['card'] ?? null) ? $effect['card'] : null)
-            : null;
-        $hand = \count($sight->before->seat($actor)->cards(ZoneKind::Hand));
-
-        return self::say($row, $served['refusedReason'], $words, $source, $hand);
-    }
+    /** The `kind` of the line of a concession (1.16), which answers no request. */
+    private const string CONCESSION = 'concede';
 
     /**
-     * The sentence, its pieces already in words — by the states of the PHP engine (`of()`), or by what the Rust service
-     * returns of them ([`CyberpunkServedWords`](CyberpunkServedWords.php), cyberpunk E12/4.2).
+     * The sentence, its pieces already in words.
      *
      * @param array<string, mixed> $row    the line as the Core describes it
      * @param string|null          $reason the refusal as this seat reads it
@@ -60,52 +40,40 @@ final class CyberpunkJournalText
         if ('accepted' !== $row['outcome']) {
             return 'Refusé : ' . $reason;
         }
-        if (CyberpunkDecisionRow::CONCESSION === $row['kind']) {
+        if (self::CONCESSION === $row['kind']) {
             return 'Concède la partie';
         }
-        $kind = LegalAction::parse((string) $row['actionId'])?->kind;
+        $actionId = (string) $row['actionId'];
 
-        return null === $kind
-            ? (string) $row['actionId']
-            : self::sentence($kind, $words, $source ?? 'un effet', $hand) ?? (string) $row['actionId'];
-    }
-
-    /** @param array<string, mixed> $row the rule that makes an accepted line public */
-    public static function publicBy(array $row): ?string
-    {
-        if (CyberpunkDecisionRow::CONCESSION === $row['kind']) {
-            return (string) $row['rule'];
-        }
-
-        return LegalAction::parse((string) $row['actionId'])?->kind->rule();
+        return self::sentence(explode(':', $actionId, 2)[0], $words, $source ?? 'un effet', $hand) ?? $actionId;
     }
 
     /** @param list<string> $words the words of each designation */
-    private static function sentence(ActionKind $kind, array $words, string $source, int $hand): ?string
+    private static function sentence(string $kind, array $words, string $source, int $hand): ?string
     {
         $first = $words[0] ?? '';
 
         return match ($kind) {
-            ActionKind::GoFirst => 'Joue premier',
-            ActionKind::GoSecond => 'Joue second',
-            ActionKind::KeepHand => 'Garde sa main',
-            ActionKind::UseMulligan => sprintf('Mulligan : %d cartes rendues', $hand),
-            ActionKind::RollGig => 'Roll in : lance le ' . $first,
-            ActionKind::SellForTurn => sprintf('Vend %s (Sell for Turn) · +1 €$', $first),
-            ActionKind::CallLegend => 'Call a Legend : ' . $first,
-            ActionKind::ReactCallLegend => sprintf('Call a Legend en réaction : %s', $first),
-            ActionKind::PlayUnit, ActionKind::PlayProgram => 'Joue ' . $first,
-            ActionKind::PlayLegend => sprintf('Joue %s au field', $first),
-            ActionKind::PlayGear => sprintf('Équipe %s sur %s', $first, $words[1] ?? ''),
-            ActionKind::Attack => sprintf('%s attaque %s', $first, $words[1] ?? ''),
-            ActionKind::PassTurn => 'Passe le tour',
-            ActionKind::Activate => sprintf('Active %s (%s)', $first, $words[1] ?? ''),
-            ActionKind::ReactActivate => sprintf('Active %s en réaction (%s)', $first, $words[1] ?? ''),
-            ActionKind::GoSolo => 'Go Solo : ' . $first,
-            ActionKind::EndReactStep => 'Clôt le React Step',
-            ActionKind::Block => 'Bloque avec ' . $first,
-            ActionKind::ReactPlayProgram => sprintf('Joue %s en réaction', $first),
-            ActionKind::StealGig => 'Vole le ' . $first,
+            'go_first' => 'Joue premier',
+            'go_second' => 'Joue second',
+            'keep_hand' => 'Garde sa main',
+            'use_mulligan' => sprintf('Mulligan : %d cartes rendues', $hand),
+            'roll_gig' => 'Roll in : lance le ' . $first,
+            'sell_for_turn' => sprintf('Vend %s (Sell for Turn) · +1 €$', $first),
+            'call_legend' => 'Call a Legend : ' . $first,
+            'react_call_legend' => sprintf('Call a Legend en réaction : %s', $first),
+            'play_unit', 'play_program' => 'Joue ' . $first,
+            'play_legend' => sprintf('Joue %s au field', $first),
+            'play_gear' => sprintf('Équipe %s sur %s', $first, $words[1] ?? ''),
+            'attack' => sprintf('%s attaque %s', $first, $words[1] ?? ''),
+            'pass_turn' => 'Passe le tour',
+            'activate' => sprintf('Active %s (%s)', $first, $words[1] ?? ''),
+            'react_activate' => sprintf('Active %s en réaction (%s)', $first, $words[1] ?? ''),
+            'go_solo' => 'Go Solo : ' . $first,
+            'end_react_step' => 'Clôt le React Step',
+            'block' => 'Bloque avec ' . $first,
+            'react_play_program' => sprintf('Joue %s en réaction', $first),
+            'steal_gig' => 'Vole le ' . $first,
             default => self::effect($kind, $words, $source),
         };
     }
@@ -115,17 +83,17 @@ final class CyberpunkJournalText
      *
      * @param list<string> $words
      */
-    private static function effect(ActionKind $kind, array $words, string $of): ?string
+    private static function effect(string $kind, array $words, string $of): ?string
     {
         return match ($kind) {
-            ActionKind::ApplyEffect => sprintf('Applique l\'effet de %s', $of),
-            ActionKind::DeclineEffect => sprintf('N\'applique pas l\'effet de %s', $of),
-            ActionKind::ChooseTargets => sprintf('%s : choisit %s', $of, implode(', ', $words)),
-            ActionKind::ChooseNoTarget => sprintf('%s : ne choisit aucune cible', $of),
-            ActionKind::ChooseOption => sprintf('%s : choisit %s', $of, $words[0] ?? ''),
-            ActionKind::ChooseNumber => sprintf('%s : choisit %s', $of, $words[0] ?? ''),
-            ActionKind::ResolveEffect => sprintf('Résout l\'effet en attente de %s', $words[0] ?? ''),
-            ActionKind::ApplyReplacement => sprintf('Applique le remplacement de %s', $words[0] ?? ''),
+            'apply_effect' => sprintf('Applique l\'effet de %s', $of),
+            'decline_effect' => sprintf('N\'applique pas l\'effet de %s', $of),
+            'choose_targets' => sprintf('%s : choisit %s', $of, implode(', ', $words)),
+            'choose_no_target' => sprintf('%s : ne choisit aucune cible', $of),
+            'choose_option' => sprintf('%s : choisit %s', $of, $words[0] ?? ''),
+            'choose_number' => sprintf('%s : choisit %s', $of, $words[0] ?? ''),
+            'resolve_effect' => sprintf('Résout l\'effet en attente de %s', $words[0] ?? ''),
+            'apply_replacement' => sprintf('Applique le remplacement de %s', $words[0] ?? ''),
             default => null,
         };
     }

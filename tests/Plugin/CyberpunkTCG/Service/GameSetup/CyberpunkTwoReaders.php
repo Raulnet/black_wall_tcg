@@ -61,11 +61,11 @@ final readonly class CyberpunkTwoReaders
         $window = new CyberpunkRustJournalWindow($snapshots, new ArrayAdapter());
         $this->rust = new CyberpunkRustProjection(
             $reader,
-            new CyberpunkRustStep($snapshots, $decisions, $reader, $cards),
+            new CyberpunkRustStep($snapshots, $decisions, $reader, $cards->printed()),
             new CyberpunkRustJournalSteps($snapshots, $decisions, $reader, $window),
-            $cards,
+            $cards->printed(),
         );
-        $this->rustJournal = new CyberpunkRustJournal($snapshots, $reader, $window, $cards);
+        $this->rustJournal = new CyberpunkRustJournal($snapshots, $reader, $window, $cards->printed());
     }
 
     /**

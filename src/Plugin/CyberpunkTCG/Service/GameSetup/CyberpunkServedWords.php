@@ -14,7 +14,7 @@ namespace App\Plugin\CyberpunkTCG\Service\GameSetup;
 final readonly class CyberpunkServedWords
 {
     /** @param array<int, string> $seats the name of each seat */
-    public function __construct(private CyberpunkCards $cards, private array $seats)
+    public function __construct(private CyberpunkPrintedCards $cards, private array $seats)
     {
     }
 
@@ -46,7 +46,7 @@ final readonly class CyberpunkServedWords
         }
 
         return null !== $piece['card']
-            ? $this->cards->corpus()->card($piece['card'])->name
+            ? $this->cards->name($piece['card'])
             : CyberpunkOptionTexts::typeOf($id) ?? $id;
     }
 
@@ -64,7 +64,7 @@ final readonly class CyberpunkServedWords
             default => match (true) {
                 $piece['hidden'] => CyberpunkPieceWords::HIDDEN_LINE,
                 null === $piece['card'] => $piece['id'],
-                default => $this->cards->lineText($piece['card'], $index) ?? $piece['id'],
+                default => $this->cards->line($piece['card'], $index)['text'] ?? $piece['id'],
             },
         };
     }
@@ -76,7 +76,7 @@ final readonly class CyberpunkServedWords
             $effect['card'],
             $effect['line'],
             $effect['at'],
-            $this->cards->abilities(),
+            $this->cards,
         )[$index]['text'] ?? null;
     }
 }

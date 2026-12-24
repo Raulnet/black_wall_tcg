@@ -8,9 +8,9 @@ use App\Plugin\CyberpunkTCG\Game\Engine\Referee;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkOfferPrices;
-use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkRefusalText;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkSeatMask;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkSeatReadings;
+use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkStateNames;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkStepView;
 use App\Tests\Plugin\CyberpunkTCG\Game\Engine\Setups;
 use PHPUnit\Framework\TestCase;
@@ -118,7 +118,7 @@ final class CyberpunkMoreReadingsTest extends TestCase
      */
     public function test_every_declared_keyword_has_a_definition(): void
     {
-        $keywords = (new BoardPoints())->cards->keywords();
+        $keywords = (new BoardPoints())->cards->printed()->keywords();
         $dictionary = json_decode(
             (string) file_get_contents(__DIR__ . '/../../../../../src/Plugin/CyberpunkTCG/Resources/Dictionary/keywords.json'),
             true,
@@ -166,8 +166,6 @@ final class CyberpunkMoreReadingsTest extends TestCase
 
     private static function readable(BoardPoints $points, string $reason, GameState $state, int $viewer): string
     {
-        $cards = $points->cards;
-
-        return CyberpunkRefusalText::readable($reason, $state, $viewer, $cards->abilities(), $cards->corpus());
+        return CyberpunkStateNames::refusal($reason, $state, $viewer, $points->cards);
     }
 }

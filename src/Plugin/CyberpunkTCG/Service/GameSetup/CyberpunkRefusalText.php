@@ -4,12 +4,6 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Service\GameSetup;
 
-use App\Plugin\CyberpunkTCG\Game\Ability\Abilities;
-use App\Plugin\CyberpunkTCG\Game\Card\TrackedPrintedCorpus;
-use App\Plugin\CyberpunkTCG\Game\Effect\Sights;
-use App\Plugin\CyberpunkTCG\Game\State\GameState;
-use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
-
 /**
  * <a id="un-refus-lisible"></a>
  * **The message of a refusal, readable by the seat refused** — cyberpunk E9/4.4, ADR 0741: the engine's sentence
@@ -28,6 +22,11 @@ use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
  * sent: it stays as written there, the identifier being what was refused. The code and the rule of the refusal do
  * not change; the journal keeps the engine's sentence word for word (`refused_reason`), what its masked reading
  * (E9/4.3) serves of it being that fiche's.
+ *
+ * <a id="ce-qui-est-lu"></a>
+ * **Read from what is served** (E12/4.3): `known()` compares the state stored, which says where each card lies, to the
+ * state as the seat is served it, where a card it does not see has lost its identity. No rule of sight is written here,
+ * and no class of an engine is read; the PHP engine gives both by [`CyberpunkStateNames`](CyberpunkStateNames.php).
  */
 final class CyberpunkRefusalText
 {
@@ -49,46 +48,73 @@ final class CyberpunkRefusalText
     /** A die (`s0-d6`) or a Gig area (`s1-gig`), `Designation`'s forms. */
     private const string PIECE = 's([01])-(d\d+|gig)';
 
-    /** @param array<int, string> $seats the name of each seat ([`CyberpunkSeatNames`](CyberpunkSeatNames.php)) */
-    public static function readable(
-        string $reason,
-        GameState $state,
-        int $viewer,
-        Abilities $abilities,
-        TrackedPrintedCorpus $corpus,
-        array $seats = [],
-    ): string {
-        $hidden = CyberpunkHiddenCards::for($state, $viewer, Sights::of($state, $abilities));
-        $slugs = [];
+    /**
+     * Every card in an area of the state: its corpus card, where it lies, and whether the seat sees it
+     * ([what is read](#ce-qui-est-lu)).
+     *
+     * @param array<string, mixed> $served the state as the seat is served it (`view.state`)
+     *
+     * @return array<string, array{card: string, seat: int, zone: string, seen: bool}> by identity
+     */
+    public static function known(CyberpunkStatePayload $state, array $served): array
+    {
         $seen = [];
-        $cards = [];
-        foreach ($state->seats as $seat) {
-            foreach (ZoneKind::cardZones() as $zone) {
-                foreach ($seat->cards($zone) as $card) {
-                    $cards[$card->id] = $card->card;
-                    $slugs[$card->card] = preg_quote($card->card, '/');
-                    $seen[$card->card] = ($seen[$card->card] ?? false) || !$hidden->hides($card->id);
+        foreach ($served['seats'] as $seat) {
+            foreach ($seat['zones'] as $pieces) {
+                $seen += array_flip(array_column($pieces, 'id'));
+            }
+        }
+        $known = [];
+        foreach ($state->payload['seats'] as $seat) {
+            foreach ($seat['zones'] as $zone => $pieces) {
+                foreach ($pieces as $piece) {
+                    if (isset($piece['card'])) { // a die has none
+                        $known[$piece['id']] = [
+                            'card' => $piece['card'],
+                            'seat' => $seat['seat'],
+                            'zone' => $zone,
+                            'seen' => isset($seen[$piece['id']]),
+                        ];
+                    }
                 }
             }
         }
-        $pattern = '/(?<![\w-])(' . implode('|', [self::INSTANCE, ...array_values($slugs)]) . ')(?![\w-])/u';
 
+        return $known;
+    }
+
+    /**
+     * @param array<string, array{card: string, seat: int, zone: string, seen: bool}> $known `known()` of the state it was
+     *                                                                                       tried in
+     * @param array<int, string> $seats the name of each seat ([`CyberpunkSeatNames`](CyberpunkSeatNames.php))
+     */
+    public static function readable(
+        string $reason,
+        array $known,
+        CyberpunkPrintedCards $cards,
+        array $seats = [],
+    ): string {
+        $shown = [];
+        foreach ($known as $card) {
+            $shown[$card['card']] = ($shown[$card['card']] ?? false) || $card['seen'];
+        }
+        $slugs = array_map(static fn (string $slug): string => preg_quote($slug, '/'), array_keys($shown));
+        $pattern = '/(?<![\w-])(' . implode('|', [self::INSTANCE, ...$slugs]) . ')(?![\w-])/u';
         $seat = static fn (int $index): string => $seats[$index] ?? sprintf('Player %d', $index + 1);
         $named = (string) preg_replace_callback($pattern, static function (array $match) use (
+            $known,
+            $shown,
             $cards,
-            $seen,
-            $hidden,
-            $corpus,
             $seat,
         ): string {
             $token = $match[1];
-            if (isset($cards[$token])) {
-                return $hidden->hides($token)
-                    ? self::hiddenIn($hidden->name($token), $seat)
-                    : $corpus->card($cards[$token])->name;
+            if (isset($known[$token])) {
+                $card = $known[$token];
+
+                return $card['seen'] ? $cards->name($card['card']) : self::hiddenIn($card['zone'], $seat($card['seat']));
             }
-            if (isset($seen[$token])) {
-                return $seen[$token] ? $corpus->card($token)->name : self::HIDDEN;
+            if (isset($shown[$token])) {
+                return $shown[$token] ? $cards->name($token) : self::HIDDEN;
             }
 
             return $token; // an instance pattern no card of the state carries: left as written
@@ -97,14 +123,10 @@ final class CyberpunkRefusalText
         return self::pieces($named, $seat);
     }
 
-    /** « a hidden card in Player 2's hand »: the area and the seat of a [name by place](CyberpunkHiddenCards.php#nom-de-place). */
-    private static function hiddenIn(string $place, \Closure $seat): string
+    /** « a hidden card in Player 2's hand »: the area and the seat of the card, never its rank. */
+    private static function hiddenIn(string $zone, string $seat): string
     {
-        if (1 !== preg_match('/^s([01])-([a-z]+)-\d{2}$/', $place, $match)) {
-            return self::HIDDEN;
-        }
-
-        return sprintf('%s in %s\'s %s', self::HIDDEN, $seat((int) $match[1]), self::ZONES[$match[2]] ?? $match[2]);
+        return sprintf('%s in %s\'s %s', self::HIDDEN, $seat, self::ZONES[$zone] ?? $zone);
     }
 
     /** A die, a Gig area and a seat number, by the name of the seat. */

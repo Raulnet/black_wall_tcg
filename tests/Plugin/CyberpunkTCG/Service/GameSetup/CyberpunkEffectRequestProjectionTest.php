@@ -18,13 +18,14 @@ use App\Plugin\CyberpunkTCG\Game\State\HeldCards;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkAwaiting;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkBoard;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkCards;
-use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkDesignationNames;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkEffectsView;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkHiddenCards;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkOfferPrices;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkOptionTexts;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkSeatMask;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkSeatReadings;
+use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkSessionState;
+use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkStateNames;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkStepView;
 use App\Tests\Plugin\CyberpunkTCG\Game\Card\Corpus;
 use App\Tests\Plugin\CyberpunkTCG\Game\Engine\Setups;
@@ -144,8 +145,8 @@ final class CyberpunkEffectRequestProjectionTest extends TestCase
             $request = $offer->toArray()['request'];
             $served['awaiting'] = self::named(CyberpunkOptionTexts::of(
                 CyberpunkAwaiting::of($request, $state, $viewer, $cards->corpus(), $offer, $abilities),
-                $state,
-                $abilities,
+                CyberpunkSessionState::payload($state),
+                $cards->printed(),
             ), $state, $viewer, $cards);
             self::assertOptionTexts($pair, $offer, $served['awaiting'], $state, $abilities);
             if ($offer->request->seat === $viewer) {
@@ -320,7 +321,7 @@ final class CyberpunkEffectRequestProjectionTest extends TestCase
         if (null === $awaiting || !\is_string($source)) {
             return $awaiting;
         }
-        $names = CyberpunkDesignationNames::for($state, $viewer, [], $cards->corpus(), $cards->abilities());
+        $names = CyberpunkStateNames::for($state, $viewer, [], $cards);
         $awaiting['effect']['name'] = $names->card($source);
 
         return $awaiting;

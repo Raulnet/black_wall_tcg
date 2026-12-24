@@ -18,6 +18,7 @@ use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkCards;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkHiddenCards;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkOptionTexts;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkSeatMask;
+use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkSessionState;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkStepView;
 use App\Tests\Plugin\CyberpunkTCG\Game\Card\Corpus;
 use App\Tests\Plugin\CyberpunkTCG\Game\Engine\Setups;
@@ -178,8 +179,8 @@ final class CyberpunkHiddenEffectSourceTest extends TestCase
 
         return (array) CyberpunkEffectRequestProjectionTest::named(CyberpunkOptionTexts::of(
             CyberpunkAwaiting::of($request, $state, $viewer, $cards->corpus(), $offer, $abilities),
-            $state,
-            $abilities,
+            CyberpunkSessionState::payload($state),
+            $cards->printed(),
         ), $state, $viewer, $cards);
     }
 

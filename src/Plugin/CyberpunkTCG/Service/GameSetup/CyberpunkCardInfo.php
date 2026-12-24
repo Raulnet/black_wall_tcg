@@ -15,7 +15,7 @@ final class CyberpunkCardInfo
      *
      * @return array<string, array<string, mixed>>
      */
-    public static function of(array $served, CyberpunkCards $cards): array
+    public static function of(array $served, CyberpunkPrintedCards $cards): array
     {
         $info = [];
         foreach ((array) ($served['seats'] ?? []) as $seat) {
@@ -34,20 +34,14 @@ final class CyberpunkCardInfo
     }
 
     /** @return array<string, mixed> */
-    private static function card(string $slug, CyberpunkCards $cards): array
+    private static function card(string $slug, CyberpunkPrintedCards $cards): array
     {
-        $printed = $cards->corpus()->card($slug);
-        $lines = $cards->abilities()->abilities($slug)->lines;
-        $ram = $printed->ram();
-        $keywords = [];
-        foreach ($lines as $line) {
-            $keywords = [...$keywords, ...$line->keywords];
-        }
-
-        $keywords = array_values(array_unique($keywords));
+        $lines = $cards->lines($slug);
+        $ram = $cards->ram($slug);
+        $keywords = array_values(array_unique(array_merge(...array_column($lines, 'keywords'))));
 
         return [
-            'name' => $printed->displayName(),
+            'name' => $cards->displayName($slug),
             'text' => array_column($lines, 'text'),
             'keywords' => $keywords,
             'keywordDefinitions' => array_map($cards->keywords()->of(...), $keywords),

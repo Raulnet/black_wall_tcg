@@ -112,7 +112,8 @@ final readonly class CyberpunkSessionState
         $this->entityManager->flush();
     }
 
-    private static function payload(GameState $state): CyberpunkStatePayload
+    /** The form a state of the PHP engine is stored in. */
+    public static function payload(GameState $state): CyberpunkStatePayload
     {
         return new CyberpunkStatePayload(GameStateVersion::CURRENT, $state->toArray());
     }

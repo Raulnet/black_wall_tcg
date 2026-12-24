@@ -14,6 +14,9 @@ use App\Plugin\CyberpunkTCG\Game\Card\TrackedPrintedCorpus;
  * that reads the lists (`CyberpunkSessionSetup`), and since E8/1.6 the CardAst artifacts `cyberpunk:ast:generate`
  * writes (`make db`, `db-test` and `db-e2e` run it), read once per request at their first use and never between two
  * (`NoStaticDataTest`). It serves the offers of the turn that read the cards (`Referee::offer()`, fiche E8/1.5).
+ *
+ * **The cards as the PHP engine plays them**: this class leaves with it (E12/5.3). A text, and a session the Rust engine
+ * plays, read [`CyberpunkPrintedCards`](CyberpunkPrintedCards.php#sans-moteur).
  */
 final class CyberpunkCards
 {
@@ -21,7 +24,7 @@ final class CyberpunkCards
 
     private ?AbilityCharacteristics $cards = null;
 
-    private ?CyberpunkKeywordRules $keywords = null;
+    private ?CyberpunkPrintedCards $printed = null;
 
     public function reader(): CharacteristicsReader
     {
@@ -40,22 +43,10 @@ final class CyberpunkCards
         return $this->read()->corpus();
     }
 
-    /** The printed text of the line `$index` of a card, read from its CardAst; `null` when it has none (E12/4.2). */
-    public function lineText(string $card, int $index): ?string
+    /** What the same cards print, as the texts say it — no class of the engine is read there (E12/4.3). */
+    public function printed(): CyberpunkPrintedCards
     {
-        foreach ($this->abilities()->abilities($card)->lines as $line) {
-            if ($line->index === $index) {
-                return $line->text;
-            }
-        }
-
-        return null;
-    }
-
-    /** The name, definition and rule of each keyword (E9/4.4, ADR 0788). */
-    public function keywords(): CyberpunkKeywordRules
-    {
-        return $this->keywords ??= new CyberpunkKeywordRules(self::PLUGIN);
+        return $this->printed ??= new CyberpunkPrintedCards();
     }
 
     private function read(): AbilityCharacteristics

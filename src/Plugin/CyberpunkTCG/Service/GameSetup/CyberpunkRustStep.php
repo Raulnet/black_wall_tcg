@@ -32,7 +32,7 @@ final readonly class CyberpunkRustStep
         private GameSnapshotRepository $snapshots,
         private SessionDecisionRepository $decisions,
         private CyberpunkRustReader $reader,
-        private CyberpunkCards $cards,
+        private CyberpunkPrintedCards $cards,
     ) {
         $this->read = new \WeakMap();
     }
@@ -109,7 +109,7 @@ final readonly class CyberpunkRustStep
     private function named(array $step, CyberpunkStatePayload $before, GameSession $session, ?int $forSeat): array
     {
         $view = $this->reader->view($before, $forSeat);
-        $names = CyberpunkServedNames::of($view, $before, CyberpunkSeatNames::of($session), $this->cards);
+        $names = CyberpunkDesignationNames::of($view, $before, CyberpunkSeatNames::of($session), $this->cards);
         // The identifier is named by the state before, `chosen` by the state left: a card may have moved to a hidden area.
         $designates = explode(':', (string) $step['actionId'], 2)[1] ?? null;
         $step['chosenNames'] = null === $designates ? [] : $names->all(explode(',', $designates));

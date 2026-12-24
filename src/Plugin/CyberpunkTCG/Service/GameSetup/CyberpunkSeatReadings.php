@@ -49,7 +49,7 @@ final class CyberpunkSeatReadings
 
         return [
             'costs' => $costs,
-            'cards' => CyberpunkCardInfo::of($served, $cards),
+            'cards' => CyberpunkCardInfo::of($served, $cards->printed()),
             'result' => null === $result ? null : [...$result->toArray(), 'rule' => $result->cause->rule()],
         ];
     }
