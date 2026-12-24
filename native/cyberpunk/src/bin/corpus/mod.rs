@@ -1,5 +1,5 @@
-//! Le corpus des vues écrit par le PHP (`cyberpunk:state:export --views`, fiche E12/1.3), lu par ses deux contrôles,
-//! `view-corpus` et `step-corpus` : ses fichiers tenus à leur empreinte, ses lignes coupées sans toucher à leurs octets.
+//! Le corpus des vues écrit par le PHP (`cyberpunk:state:export --views`, fiche E12/1.3), lu par ses trois contrôles,
+//! `view-corpus`, `step-corpus` et `journal-corpus` : ses fichiers tenus à leur empreinte, ses lignes coupées sans toucher à leurs octets.
 
 use std::fs;
 use std::path::Path;
@@ -54,6 +54,20 @@ pub fn member<'a>(object: &'a str, key: &str) -> Option<&'a str> {
         .into_iter()
         .find(|(name, _)| *name == key)
         .map(|(_, raw)| raw)
+}
+
+/// Les éléments d'une liste JSON compacte, tels qu'écrits.
+#[allow(
+    dead_code,
+    reason = "un seul des trois exécutables qui portent ce module lit des listes"
+)]
+pub fn items(list: &str) -> Vec<String> {
+    let inside = list.strip_prefix('[').and_then(|rest| rest.strip_suffix(']'));
+
+    parts(inside.unwrap_or_default())
+        .into_iter()
+        .map(str::to_owned)
+        .collect()
 }
 
 /// Le texte coupé à ses virgules de premier niveau.
