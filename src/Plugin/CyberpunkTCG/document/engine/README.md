@@ -792,19 +792,21 @@ paire et sa graine ([le rejeu, la borne](../../Game/Measure/GameMeasure.php#le-r
 mise en place dans [`measure.md`](measure.md#partie-entiere), sous le même garde.
 
 **`--seed=N` ne mesure que la partie de cette graine** (0 à 80), sans la section de la mise en place. **`--engine=rust`
-joue ces parties sur le service Rust** et étiquette sa sortie : la partie par `play`, puis son rejeu par `advance` et
-`answer`, sans que le moteur PHP joue rien
-([le rejeu](../../Native/Measure/NativeGameMeasure.php#le-rejeu)) ; un service arrêté fait échouer la commande.
+mesure tout sur le service Rust** et étiquette sa sortie, sans que le moteur PHP joue rien : la mise en place depuis
+`origin` ([ses contrôles](../../Native/Measure/NativeSetupMeasure.php#le-rejeu)), la partie par `play`, chacune rejouée par
+`advance` et `answer` ([le rejeu](../../Native/Measure/NativeGameMeasure.php#le-rejeu)) ; un service arrêté fait échouer la
+commande. **`--engine=rust --write` écrit `measure.md` en entier, aux octets du PHP.** Une action, une cause ou un genre que
+le rapport ne sait pas ranger lève ([le vocabulaire](../../Native/Measure/MeasureVocabulary.php)).
 
 <a id="le-garde-rust"></a>
-**`make cyberpunk-game-measure-check ENGINE=rust` est le garde du moteur Rust** (`--check --engine=rust`) : les 81 parties
-jouées par le service, leur section réécrite et comparée à l'octet à celle de `measure.md`. Une partie qui diffère est
-nommée avec ses colonnes ([la comparaison](../../Native/Measure/NativeGameCheck.php#la-comparaison)) ; un service arrêté
-est un échec, jamais un repli. `--write` reste au PHP. La section de la mise en place n'est pas comparée : seul le PHP la
-mesure.
+**`make cyberpunk-game-measure-check ENGINE=rust` est le garde du moteur Rust** (`--check --engine=rust`) : les 729 mises
+en place et les 81 parties jouées par le service, le rapport réécrit et comparé en entier, à l'octet, à `measure.md`. Une
+partie qui diffère est nommée avec ses colonnes, une autre différence par ses lignes
+([la comparaison](../../Native/Measure/NativeGameCheck.php#la-comparaison)) ; un service arrêté est un échec, jamais un
+repli.
 - La cible reconstruit d'abord un service **démarré** sur `native/` tel qu'il est ; elle ne démarre pas un service arrêté.
 - **Il n'est dans aucun geste d'avant-merge** : ni `make test` ni `make cyberpunk-game-measure-check` seul ne demandent
-  le service. À jouer à la main, environ une minute, quand `native/`, `Native/` ou `Game/` bouge.
+  le service. À jouer à la main, environ deux minutes, quand `native/`, `Native/` ou `Game/` bouge.
 
 <a id="la-vitesse"></a>
 **La vitesse du moteur se mesure à part**, `cyberpunk:game:measure --speed=N` : N passages sur les mêmes 81 paires et

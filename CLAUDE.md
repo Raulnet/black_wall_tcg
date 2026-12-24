@@ -216,9 +216,9 @@ docker compose exec -e CYBERPUNK_SESSION_ENGINE=rust php php bin/console cyberpu
 # output is `src/Plugin/CyberpunkTCG/document/engine/measure.md`, and a replay that differs exits non-zero
 php bin/console cyberpunk:game:measure --format=table              # --write rewrites the report, --check is its guard
 make cyberpunk-game-measure ARGS="--format=table"
-php bin/console cyberpunk:game:measure --seed=7 --engine=rust     # that whole game (all without --seed) on the Rust engine, labelled
+php bin/console cyberpunk:game:measure --engine=rust --write      # the same report, whole and to the byte, written by the `engine` service, no PHP engine (E12/4.5); --check compares; --seed=7: that whole game alone, labelled
 php bin/console cyberpunk:game:measure --speed=5 --engine=rust    # the speed: the engine alone, the service, seen from PHP; without --engine, PHP's; --no-fingerprint: as a simulation asks (ADR 0894); --parallel=8: eight games asked at once, a throughput, on a service started with as many threads
-make cyberpunk-game-measure-check                                 # ENGINE=rust: its 81 whole games on the `engine` service, against the same report
+make cyberpunk-game-measure-check                                 # ENGINE=rust: its 729 setups and 81 whole games on the `engine` service, against the same whole report
 make cyberpunk-engine-readers     # what still reads the PHP engine and the E12 sheet that treats it (document/engine/retrait.md; ARGS=--write), -check
 make cyberpunk-engine-coverage    # its engine register, per card line and per Set (resources/engine-coverage/), written by the Rust engine (E12/3.5); ARGS="--set=…", -check
 # Its Rust engine (E11), compiled by its own image (native/Dockerfile), never on the host: the `engine` service of
@@ -242,7 +242,7 @@ make cyberpunk-chance-vector                                      # rewrites it;
 # Its state contract proved in Rust (E11/1.2): every state of the 81 measured games and of the fixture points, exported
 # one JSON per line into the gitignored `var/cyberpunk/state-corpus/`, then read back and rewritten to the byte
 php bin/console cyberpunk:state:export
-make cyberpunk-state-export
+make cyberpunk-state-export                                       # ENGINE=rust: the same files to the byte, and invariants.txt, written by the Rust engine, no PHP (E12/4.5); the five checks state, fact, offer, pay and invariant take it too
 make cyberpunk-view-export                                        # and what each seat is served of each of them, its journal too (E12/1.3; `--views`): 2.1 GB, eight minutes
 make cyberpunk-rust-view-check                                    # that corpus, then the `view` route answered for every state, each seat and none, to the byte (E12/2.4); CORPUS=keep reads the corpus already written
 make cyberpunk-rust-step-check                                    # the same corpus, then the `step` route answered for every rank, each seat and none, to the byte (E12/2.7); CORPUS=keep too

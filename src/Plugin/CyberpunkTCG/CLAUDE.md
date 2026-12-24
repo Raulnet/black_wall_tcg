@@ -103,6 +103,8 @@ de la mise en place à la victoire.
 - **Ses faits se relisent en Rust à l'octet** : `cyberpunk:state:export` écrit à côté des états le journal de faits de
   chaque partie, `make cyberpunk-rust-fact-check` les relit et les réécrit —
   [la fiche](../../../docs/tasks/cyberpunk/E11-moteur-rust/2.1-les-faits-et-leur-application.md#livree).
+- **Le Rust écrit ce même corpus, aux mêmes octets** : `make cyberpunk-state-export ENGINE=rust`, et les cinq contrôles
+  sous la même option — [la fiche](../../../docs/tasks/cyberpunk/E12-retrait-du-moteur-php/4.5-la-mesure-et-l-export-ecrits-par-le-rust.md#livree).
 - **Ce que chaque siège voit de ces états est exporté** : `make cyberpunk-view-export` appelle la projection et le journal
   de l'écran pour chaque état et chaque siège, la référence à l'octet de la vue en Rust —
   [la fiche](../../../docs/tasks/cyberpunk/E12-retrait-du-moteur-php/1.3-le-corpus-des-vues-ecrit-par-le-php.md#livree).
@@ -316,8 +318,8 @@ de la mise en place à la victoire.
 - **Le PHP joue une partie sur le Rust par le contrat du Core** (`NativeGameEngineInterface`, fourni par
   `Native/CyberpunkNativeGameEngine`) : `cyberpunk:game:measure --engine=rust`, `--seed=N` pour une seule ; les sessions
   à graine y passent sous `CYBERPUNK_SESSION_ENGINE=rust`, `php` par défaut ([le réglage](document/engine/README.md#le-reglage-des-sessions)) — [la fiche](../../../docs/tasks/cyberpunk/E11-moteur-rust/4.3-le-pont-php.md#livree).
-- **Les 81 parties de référence se jouent en Rust à l'octet**, tenues par `make cyberpunk-game-measure-check
-  ENGINE=rust` contre `measure.md`, que seul le PHP écrit — [le garde](document/engine/README.md#le-garde-rust), [la
+- **Les 81 parties de référence et leurs mises en place se jouent en Rust à l'octet**, tenues par `make
+  cyberpunk-game-measure-check ENGINE=rust` contre `measure.md`, que les deux moteurs écrivent aux mêmes octets — [le garde](document/engine/README.md#le-garde-rust), [la
   fiche](../../../docs/tasks/cyberpunk/E11-moteur-rust/5.1-les-81-parties-a-l-octet-en-rust.md#livree). **Le moteur PHP
   fait foi et joue les sessions par défaut** ; ce qui manque pour le retirer est
   [E12](../../../docs/tasks/cyberpunk/E11-moteur-rust/README.md#reste-pour-e12).
