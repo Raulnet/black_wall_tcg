@@ -15,7 +15,7 @@ use crate::php_array::{exact_keys, object, string};
 use crate::state::to_php_json;
 
 /// Les clefs d'une action servie, dans l'ordre où `LegalAction::toArray()` les écrit.
-const KEYS: [&str; 5] = ["id", "kind", "label", "rule", "designates"];
+pub(crate) const KEYS: [&str; 5] = ["id", "kind", "label", "rule", "designates"];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LegalAction {
@@ -77,6 +77,17 @@ impl LegalAction {
             None => (id, Vec::new()),
         };
         LegalAction::new(ActionKind::parse(kind)?, designates).ok()
+    }
+
+    /// L'identifiant recomposé, chaque désignation renommée par `name` ; tel quel quand il ne nomme aucune action, ou une
+    /// action qui ne désigne rien.
+    pub fn rename(id: &str, name: impl Fn(&str) -> String) -> String {
+        let named = LegalAction::parse(id).and_then(|read| {
+            let designates = read.designates.iter().map(|piece| name(piece)).collect();
+            LegalAction::new(read.kind, designates).ok()
+        });
+
+        named.map_or_else(|| id.to_owned(), |named| named.id)
     }
 
     pub fn kind(&self) -> ActionKind {

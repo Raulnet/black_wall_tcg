@@ -6,9 +6,9 @@
 //! entière se joue ici de ses deux listes ([`deck`]) à son résultat ([`whole_game`], fiche 4.2). Les routes `advance`,
 //! `answer`, `legal-actions` et `play` du contrat HTTP (fiche 1.5) lisent leur corps entièrement
 //! ([`routes`]) et répondent `200` ou `422` ; `501 not_migrated` — une réponse nommée, distincte d'une erreur et d'un
-//! refus de règle — reste aux gardes de la fiche 4.1 et aux routes qu'E12 ajoute, écrites et pas encore servies ; le
-//! sont déjà `origin` (fiche E12/2.1), `decide` (fiche E12/2.2), `view`, ce qu'un siège voit d'un état ([`view`],
-//! fiche E12/2.4), et `step`, ce qu'un rang a fait ([`step`], fiche E12/2.7).
+//! refus de règle — reste aux gardes de la fiche 4.1. E12 ajoute `origin` (fiche 2.1), `decide` (2.2), `view`, ce qu'un
+//! siège voit d'un état ([`view`], 2.4), `step`, ce qu'un rang a fait ([`step`], 2.7), et `journal`, les lignes d'une
+//! partie pour un siège ([`journal`], 2.8).
 
 pub mod cards;
 pub mod chance;
@@ -17,6 +17,7 @@ pub mod deck;
 pub mod effect;
 pub mod fact;
 pub mod invariants;
+pub mod journal;
 pub mod ordered;
 pub mod pay;
 mod php_array;

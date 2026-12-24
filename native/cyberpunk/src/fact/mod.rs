@@ -25,7 +25,7 @@ use std::fmt;
 
 pub use crate::request::{ActionKind, REQUEST_KINDS, request_from_str, request_rule, request_str};
 pub use answer::Fact;
-pub(crate) use answer::FactPayload;
+pub(crate) use answer::{FactPayload, KEYS};
 pub use log::{FactApplier, FactLog, FactNotApplied};
 
 /// Un fait que le PHP refuse de construire ou de relire. Le message est celui que le PHP lève.

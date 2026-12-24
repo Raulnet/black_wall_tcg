@@ -19,7 +19,7 @@ use crate::request::{
 use crate::state::{RequestKind, to_php_json};
 
 /// Les clefs d'un fait, dans l'ordre où `Fact::toArray()` les écrit.
-const KEYS: [&str; 5] = ["seat", "kind", "option", "designates", "actionId"];
+pub(crate) const KEYS: [&str; 5] = ["seat", "kind", "option", "designates", "actionId"];
 
 /// Un fait : le siège qui a répondu, la demande répondue, et l'action choisie (son genre, ce qu'elle désigne, son
 /// identifiant dérivé).

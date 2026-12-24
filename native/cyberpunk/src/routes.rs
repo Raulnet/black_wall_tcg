@@ -9,6 +9,7 @@
 
 mod concede;
 mod decide;
+mod journal;
 
 use std::time::Instant;
 
@@ -112,9 +113,8 @@ pub fn handle(request: &EngineRequest) -> Outcome {
         GameRoute::View => view(body).and_then(|read| serve_view(&read)),
         GameRoute::Decide => decide::read(body).and_then(|read| decide::serve(&read)),
         GameRoute::Step => rank(body).and_then(|read| serve_step(&read)),
+        GameRoute::Journal => journal::read(body).and_then(|read| journal::serve(&read)),
         GameRoute::Concede => concede::read(body).and_then(|read| concede::serve(&read)).map(Some),
-        // Écrite au contrat par E12/1.1, servie par la fiche E12/2.8 : d'ici là, son corps n'est pas lu.
-        GameRoute::Journal => Ok(None),
     };
 
     match served {

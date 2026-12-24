@@ -34,6 +34,8 @@ use std::fmt;
 
 pub use action_kind::{ActionKind, REQUEST_KINDS, request_from_str, request_rule, request_str};
 pub use effect_ask::EffectAsk;
+pub(crate) use effect_ask::KEYS as EFFECT_ASK_KEYS;
+pub(crate) use legal_action::KEYS as LEGAL_ACTION_KEYS;
 pub use legal_action::LegalAction;
 pub(crate) use legal_action::LegalActionPayload;
 pub use offer::{Offer, RefusalReading};

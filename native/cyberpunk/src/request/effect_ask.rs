@@ -9,7 +9,7 @@ use super::{InvalidRequest, invalid};
 use crate::php_array::{exact_keys, int, object, string};
 
 /// Les clefs, dans l'ordre où `EffectAsk::toArray()` les écrit.
-const KEYS: [&str; 9] = ["effect", "source", "card", "line", "at", "text", "rule", "min", "max"];
+pub(crate) const KEYS: [&str; 9] = ["effect", "source", "card", "line", "at", "text", "rule", "min", "max"];
 
 /// Les champs, dans l'ordre de `toArray()` ; `min` et `max` s'écrivent `null` quand ils ne s'appliquent pas.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]

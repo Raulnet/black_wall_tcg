@@ -35,23 +35,12 @@ pub fn of(
         floor(returned, &began);
     }
     if let Some(Ordered::Text(action)) = step.get_mut("actionId") {
-        *action = named(action, &began);
+        *action = LegalAction::rename(action, |piece| began.name(piece).to_owned());
     }
     unprinted(&mut step, &began, &left);
     floor(&mut step, &left);
 
     Ok(step)
-}
-
-/// L'identifiant d'une action, ses pièces nommées ; tel quel quand il n'en désigne aucune (`concede`, `pass_turn`).
-fn named(action: &str, hidden: &HiddenCards) -> String {
-    let named = LegalAction::parse(action).and_then(|read| {
-        let designates = read.designates().iter();
-        let designates = designates.map(|piece| hidden.name(piece).to_owned()).collect();
-        LegalAction::new(read.kind(), designates).ok()
-    });
-
-    named.map_or_else(|| action.to_owned(), |named| named.id().to_owned())
 }
 
 /// <a id="source-cachee"></a>

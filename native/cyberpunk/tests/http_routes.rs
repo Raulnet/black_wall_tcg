@@ -114,20 +114,52 @@ fn declaration() -> Value {
     })
 }
 
-/// Une route qu'E12 ajoute : le service la reconnaît et dit qu'elle n'est pas servie, quel que soit son contenu.
-/// L'enveloppe, elle, est vérifiée comme pour toute route. Chaque fiche qui en sert une la retire d'ici.
+/// `journal` (fiche E12/2.8) : une ligne d'un siège et l'offre qu'il a reçue, à travers le service ;
+/// `tests/journal_vector.rs` tient le reste.
 #[test]
-fn une_route_d_e12_pas_encore_servie_le_dit() {
-    let route = "journal";
-    let message = format!("la route {route} de Cyberpunk TCG n'est pas encore migrée en Rust");
-    let body = json!({ "route": route, "message": message });
-    let (status, answered) = post(route, &request(json!({ "state": state("steal-chosen"), "seat": 0 })));
-    let answered: Value = serde_json::from_str(&answered).unwrap();
-    assert_eq!((status, &answered["not_migrated"]), (501, &body));
+fn le_journal_rend_une_ligne_de_ses_deux_etats() {
+    let action =
+        json!({ "id": "keep_hand", "kind": "keep_hand", "label": "Garder", "rule": "7.9.2", "designates": [] });
+    let fact = json!({
+        "seat": 0, "kind": "mulligan", "option": "keep_hand", "designates": [], "actionId": "keep_hand"
+    });
+    let mut body = request(json!({
+        "states": [
+            { "sequence": 4, "state": state("setup-mulligan") },
+            { "sequence": 5, "state": state("setup-mulligan") }
+        ],
+        "rows": [{
+            "sequence": 5, "seat": 0, "kind": "mulligan", "rule": "7.9.2", "actionId": "keep_hand",
+            "alternatives": [action], "detail": { "fact": fact }, "outcome": "accepted"
+        }],
+        "steps": [], "declared": null, "seat": 1
+    }));
 
-    let (status, refused) = post(route, &json!({ "content": "1.0" }));
-    let expected = "la clef « contract » manque à l'enveloppe";
-    assert_eq!((status, refused), error("bad_request", expected));
+    let expected = concat!(
+        r#"{"contract":"1.0","content":"1.0","result":{"rows":[{"sequence":5,"actionId":"keep_hand","alternatives":null,"#,
+        r#""detail":{"fact":{"seat":0,"kind":"mulligan","option":"keep_hand","designates":[],"actionId":"keep_hand"}},"#,
+        r#""publicBy":"7.9.2","masked":true,"turn":0,"pieces":[],"hand":6}],"steps":[]}}"#
+    );
+    assert_eq!(post("journal", &body), (200, expected.to_owned()));
+
+    body["states"] = json!([]);
+    let expected = "l'état du rang 5 manque à « states »";
+    assert_eq!(post("journal", &body), error("bad_request", expected));
+}
+
+/// Aucune route écrite n'est plus sans service : ce qui répond `501` est une garde sur un état qu'aucune partie ne produit.
+#[test]
+fn un_etat_que_l_arbitre_ne_porte_pas_est_non_migre() {
+    let mut asked = state("steal-chosen");
+    asked["payload"]["request"] = json!({ "seat": 0, "kind": "order_effects" });
+    let expected = concat!(
+        r#"{"contract":"1.0","content":"1.0","not_migrated":{"route":"legal-actions","#,
+        r#""message":"la route legal-actions de Cyberpunk TCG n'est pas encore migrée en Rust"}}"#
+    );
+    assert_eq!(
+        post("legal-actions", &request(json!({ "state": asked }))),
+        (501, expected.to_owned())
+    );
 }
 
 /// `concede` (fiche E12/3.4) : acceptée pendant la mise en place, refusée par la règle de sa fin sur une partie finie ;
