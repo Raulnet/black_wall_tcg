@@ -223,6 +223,17 @@ pub fn check_declaration(declaration: &Map<String, Value>) -> Result<(), String>
     shape(declaration).map(|_| ())
 }
 
+/// `DeclaredAnswers::at()` : la réponse que `seat` (0 ou 1) donne au rang `rank` des siennes, `None` au-delà de ce qui est
+/// déclaré (fiche E12/2.2).
+pub fn declared_answer(declaration: &Map<String, Value>, seat: i64, rank: u64) -> Result<Option<String>, String> {
+    let [zero, one] = per_seat(declaration, "answers")?;
+    let answers = if seat == 0 { zero } else { one };
+
+    Ok(usize::try_from(rank)
+        .ok()
+        .and_then(|rank| answers.into_iter().nth(rank)))
+}
+
 /// Les trois ordres, dans l'ordre de `DeclaredPile::ALL`, et les jets de 7.5.1 d'une déclaration dont la forme est juste.
 type Shape = (Vec<[Vec<String>; 2]>, Vec<[i64; 2]>);
 

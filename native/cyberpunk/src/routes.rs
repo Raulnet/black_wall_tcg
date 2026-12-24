@@ -7,6 +7,8 @@
 //! portée reçoit `200` (ou `422` pour un refus de règle), écrit à l'octet comme le PHP ; tout autre reçoit `501
 //! not_migrated` ([le patron](crate::referee)). La route `play` joue la partie entière ([`whole_game`], fiche 4.2).
 
+mod decide;
+
 use std::time::Instant;
 
 use engine_core::{EngineRequest, GameRoute, Outcome, RawJson, Refusal};
@@ -95,9 +97,9 @@ pub fn handle(request: &EngineRequest) -> Outcome {
         GameRoute::Play => play(body).and_then(|read| serve_play(&read)).map(Some),
         GameRoute::Origin => origin(body).and_then(|read| serve_origin(&read)).map(Some),
         GameRoute::View => view(body).and_then(|read| serve_view(&read)),
-        // Écrites au contrat par E12/1.1, servies par les fiches E12/2.2, 2.7, 2.8 et 3.4 : d'ici là, leur corps
-        // n'est pas lu.
-        GameRoute::Decide | GameRoute::Step | GameRoute::Journal | GameRoute::Concede => Ok(None),
+        GameRoute::Decide => decide::read(body).and_then(|read| decide::serve(&read)),
+        // Écrites au contrat par E12/1.1, servies par les fiches E12/2.7, 2.8 et 3.4 : d'ici là, leur corps n'est pas lu.
+        GameRoute::Step | GameRoute::Journal | GameRoute::Concede => Ok(None),
     };
 
     match served {
@@ -128,8 +130,7 @@ fn serve_advance(read: &StepRequest) -> Read<Option<Outcome>> {
 }
 
 /// `Referee::offer()` : `{"offer": …}` d'une demande portée ; `{"offer": null}` quand personne n'est demandé
-/// (`LegalActions.php:46-48`, fiche 4.1) ; « non porté » pour une demande dont l'offre ne se sert pas ; un état sur
-/// lequel le PHP lève → `400 bad_request` avec le message de son exception (fiche 4.1).
+/// (`LegalActions.php:46-48`, fiche 4.1) ; le reste est à [`served`].
 fn serve_offer(state: &GameState) -> Read<Option<Outcome>> {
     served(resting(state)?.offer(state).map(|offer| match offer {
         Some(offer) => format!("{{\"offer\":{}}}", offer.write()),

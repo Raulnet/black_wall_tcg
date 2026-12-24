@@ -31,8 +31,17 @@ impl ActionVerdict {
     /// d'action : seul le tour de l'état en décide.
     pub fn nothing_asked(turn: i64, seat: i64, action_id: &str) -> ActionVerdict {
         ActionVerdict::refuse(
-            if turn == 0 { "7.4" } else { "8.1" },
+            nobody_asked(turn),
             format!("No seat is asked anything: \"{action_id}\" from seat {seat} answers nothing."),
+        )
+    }
+
+    /// Le même refus pour un siège à qui l'on demande de choisir (la route `decide`, fiche E12/2.2) : la même règle, et une
+    /// phrase qui ne cite aucune action, puisqu'aucune n'est donnée.
+    pub fn nothing_to_decide(turn: i64, seat: i64) -> ActionVerdict {
+        ActionVerdict::refuse(
+            nobody_asked(turn),
+            format!("No seat is asked anything: seat {seat} has nothing to decide."),
         )
     }
 
@@ -64,4 +73,9 @@ impl ActionVerdict {
             ActionVerdict::Refused { reason, .. } => Some(reason),
         }
     }
+}
+
+/// La règle d'un refus sans demande ouverte : l'ordre de la mise en place au tour 0, celui d'un tour ensuite.
+fn nobody_asked(turn: i64) -> &'static str {
+    if turn == 0 { "7.4" } else { "8.1" }
 }

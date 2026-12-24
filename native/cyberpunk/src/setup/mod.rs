@@ -7,6 +7,7 @@
 //! | [`next`] | `SetupSteps::next()` : QUEL pas l'état appelle, puis ce pas pris | 3.1 : `roll_for_chooser` ; 3.2 : les quatre autres |
 //! | [`consequence`] | `SetupAnswers::consequence()` : ce qu'une réponse acceptée fait à l'état | 3.1 : `go_first`, `go_second` ; 3.2 : `keep_hand`, `use_mulligan` |
 //! | [`declared_draws`] | `Declared\Declaration::fromArray()`, `DeclaredTops` et `DeclaredSetupDraws` : la déclaration d'une partie sans graine, rang par rang | 3.1 : `rolls` ; 3.2 : `decks`, `legends`, `mulligans` |
+//! | [`declared_answer`] | `Declared\DeclaredAnswers::at()` : la réponse déclarée d'un siège à un rang | E12/2.2 |
 //! | [`origin`] | `Setup\GameOrigin::of()` : l'état d'avant la mise en place, de deux decks et d'une graine, ou d'aucune | 4.2, E12/2.1 |
 //! | [`PileOrder`] | `Declared\PileOrder` : un ordre déclaré qui reconnaît sa pile par ses cartes | 3.2 |
 //!
@@ -26,7 +27,7 @@ mod origin;
 mod steps;
 
 pub use answers::consequence;
-pub use declaration::{PileOrder, check_declaration, declared_draws, declared_gig_rolls};
+pub use declaration::{PileOrder, check_declaration, declared_answer, declared_draws, declared_gig_rolls};
 pub use origin::origin;
 pub use steps::{SetupStep, next};
 

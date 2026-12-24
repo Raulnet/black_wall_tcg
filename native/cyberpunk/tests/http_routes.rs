@@ -118,7 +118,7 @@ fn declaration() -> Value {
 /// L'enveloppe, elle, est vérifiée comme pour toute route. Chaque fiche qui en sert une la retire d'ici.
 #[test]
 fn une_route_d_e12_pas_encore_servie_le_dit() {
-    for route in ["decide", "step", "journal", "concede"] {
+    for route in ["step", "journal", "concede"] {
         let message = format!("la route {route} de Cyberpunk TCG n'est pas encore migrée en Rust");
         let body = json!({ "route": route, "message": message });
         let (status, answered) = post(route, &request(json!({ "state": state("steal-chosen"), "seat": 0 })));
@@ -192,6 +192,21 @@ fn voir_refuse_un_siege_ou_une_action_qui_n_en_est_pas_un() {
         let body = json!({ "state": state("setup-first-turn"), "seat": seat, "action": action });
         assert_eq!(post("view", &request(body)), error("bad_request", expected));
     }
+}
+
+/// `decide` (fiche E12/2.2) : la réponse d'un siège, sans l'appliquer ; `tests/decide_vector.rs` tient le reste.
+#[test]
+fn decider_rend_la_reponse_d_un_siege_et_refuse_un_siege_non_demande() {
+    let mut body = request(json!({
+        "state": state("setup-first-or-second"), "declared": declaration(), "seat": 0, "behaviour": null, "answered": 0
+    }));
+    let answered =
+        r#"{"contract":"1.0","content":"1.0","result":{"decision":{"actionId":"go_first","decidedBy":"declared"}}}"#;
+    assert_eq!(post("decide", &body), (200, answered.to_owned()));
+
+    body["seat"] = json!(1);
+    let refused = r#"{"contract":"1.0","content":"1.0","refusal":{"code":"action_refused","rule":"7.5.2","message":"Seat 1 is not asked: the `first_or_second` request waits for seat 0."}}"#;
+    assert_eq!(post("decide", &body), (422, refused.to_owned()));
 }
 
 #[test]

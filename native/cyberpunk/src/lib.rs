@@ -7,7 +7,8 @@
 //! `answer`, `legal-actions` et `play` du contrat HTTP (fiche 1.5) lisent leur corps entièrement
 //! ([`routes`]) et répondent `200` ou `422` ; `501 not_migrated` — une réponse nommée, distincte d'une erreur et d'un
 //! refus de règle — reste aux gardes de la fiche 4.1 et aux routes qu'E12 ajoute, écrites et pas encore servies ; le
-//! sont déjà `origin` (fiche E12/2.1) et `view`, ce qu'un siège voit d'un état ([`view`], fiche E12/2.4).
+//! sont déjà `origin` (fiche E12/2.1), `decide` (fiche E12/2.2) et `view`, ce qu'un siège voit d'un état ([`view`],
+//! fiche E12/2.4).
 
 pub mod cards;
 pub mod chance;

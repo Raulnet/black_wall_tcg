@@ -128,18 +128,26 @@ impl Offer {
         self.judged(seat, action_id, Some(reading))
     }
 
-    fn judged(&self, seat: i64, action_id: &str, reading: Option<&dyn RefusalReading>) -> ActionVerdict {
+    /// Le premier refus de `judge()` : le siège n'est pas celui de la demande ; `None` quand il l'est.
+    pub fn not_asked(&self, seat: i64) -> Option<ActionVerdict> {
         let kind = self.request.kind;
-        if seat != self.request.seat {
-            return ActionVerdict::refuse(
+        (seat != self.request.seat).then(|| {
+            ActionVerdict::refuse(
                 kind.rule(),
                 format!(
                     "Seat {seat} is not asked: the `{}` request waits for seat {}.",
                     kind.as_str(),
                     self.request.seat
                 ),
-            );
+            )
+        })
+    }
+
+    fn judged(&self, seat: i64, action_id: &str, reading: Option<&dyn RefusalReading>) -> ActionVerdict {
+        if let Some(refusal) = self.not_asked(seat) {
+            return refusal;
         }
+        let kind = self.request.kind;
         if let Some(offered) = self.actions.iter().find(|action| action.id() == action_id) {
             return ActionVerdict::accept(offered.clone());
         }
