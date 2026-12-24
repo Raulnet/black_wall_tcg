@@ -36,7 +36,7 @@ final class ParityHarnessTest extends TestCase
 
         $document = $register->toArray();
         self::assertSame([], $register->gaps());
-        self::assertSame(['migrated' => 0, 'partial' => 0, 'not_migrated' => 107], $document['states']);
+        self::assertSame(['migrated' => 0, 'partial' => 0, 'not_migrated' => 122], $document['states']);
         self::assertSame(
             ['occurrences' => 12, 'compared' => 0, 'notMigrated' => 12, 'gaps' => 0],
             $document['requests']['advance'],
@@ -95,6 +95,28 @@ final class ParityHarnessTest extends TestCase
         self::assertStringStartsWith('# ' . $asked[0]['decks'][0]['name'], $asked[0]['decks'][0]['list']);
         $lines = array_column($register->toArray()['lines']['game'], 'state', 'line');
         self::assertSame(['play' => 'not_migrated', 'origin' => 'migrated'], $lines);
+    }
+
+    /** `decide` (cyberpunk E12/2.2): before each answer, and once more when the declaration has none left. */
+    public function test_each_decision_is_asked_with_the_rank_of_the_seat_s_answer(): void
+    {
+        $answers = ['go_first', 'keep_hand', 'keep_hand', null];
+        $asked = [];
+        $register = $this->replay(static function (string $route, array $body) use ($answers, &$asked): MockResponse {
+            if ('decide' !== $route) {
+                return self::notMigrated($route);
+            }
+            $answer = $answers[\count($asked)];
+            $asked[] = [$body['seat'], $body['behaviour'], $body['answered']];
+            $decision = null === $answer ? null : ['actionId' => $answer, 'decidedBy' => 'declared'];
+
+            return new MockResponse(self::PREFIX . json_encode(['decision' => $decision], \JSON_THROW_ON_ERROR) . '}');
+        });
+
+        self::assertSame([], $register->gaps());
+        self::assertSame([[0, null, 0], [0, null, 1], [1, null, 0], [0, null, 2]], $asked);
+        $lines = array_column($register->toArray()['lines']['decision'], 'compared', 'line');
+        self::assertSame(['declared' => 3, 'none' => 1], array_filter($lines));
     }
 
     public function test_one_value_changed_is_a_gap_with_its_json_path_and_both_values(): void

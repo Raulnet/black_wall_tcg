@@ -300,7 +300,7 @@ cyberpunk-rust-view-check: $(if $(filter keep,$(CORPUS)),,cyberpunk-view-export)
 
 ## cyberpunk-rust-parity: Le harnais de parité du moteur Rust et son registre SUIVI (cyberpunk E11/1.6)
 # Rejoue les 81 parties mesurées et les parties de fixture sur le moteur PHP, envoie chaque origine, chaque pas imposé,
-# chaque offre, chaque réponse et chaque partie entière au service `engine` et compare à l'octet ; réécrit
+# chaque offre, chaque décision, chaque réponse et chaque partie entière au service `engine` et compare à l'octet ; réécrit
 # `resources/engine-parity/cyberpunk_tcg.json`. Le service est d'abord reconstruit et redémarré sur `native/` tel qu'il
 # est (rien n'est recompilé quand rien n'a bougé) ; sort non nul sur un écart ou un service qui ne répond pas, sans
 # rien écrire dans ce cas. ARGS="--only=cyberpunk-setup" pour quelques parties, sans écriture.

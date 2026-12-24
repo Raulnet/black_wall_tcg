@@ -9,6 +9,7 @@ use App\Plugin\CyberpunkTCG\Game\Card\AbilityCharacteristics;
 use App\Plugin\CyberpunkTCG\Game\Deck\GameDeck;
 use App\Plugin\CyberpunkTCG\Game\Deck\GameDeckReader;
 use App\Plugin\CyberpunkTCG\Game\Declared\Declaration;
+use App\Plugin\CyberpunkTCG\Game\Declared\DeclaredAnswers;
 use App\Plugin\CyberpunkTCG\Game\Declared\DeclaredGame;
 use App\Plugin\CyberpunkTCG\Game\Engine\Referee;
 use App\Plugin\CyberpunkTCG\Game\Fact\FactLog;
@@ -64,8 +65,12 @@ final readonly class ParityGames
             (string) file_get_contents($this->projectDir . '/src/Plugin/CyberpunkTCG/' . SetupReport::PATH),
         );
         $slugs = array_keys($decks);
-        $answerer = static fn (GameState $state, Offer $offer, FactLog $log): string
-            => CpuBehaviour::Baseline->profile()->answer($offer)->actionId;
+        $behaviour = CpuBehaviour::Baseline;
+        $answerer = static function (GameState $state, Offer $offer, FactLog $log) use ($behaviour): array {
+            $answer = $behaviour->profile()->answer($offer);
+
+            return [$answer->actionId, $answer->decidedBy];
+        };
         foreach ($slugs as $i => $first) {
             foreach ($slugs as $j => $second) {
                 $seed = \count($slugs) * $i + $j;
@@ -84,6 +89,7 @@ final readonly class ParityGames
                     ['decks' => $lists, 'seed' => $seed],
                     $published[$first . '|' . $second . '|' . $seed] ?? '',
                     decks: $lists,
+                    behaviour: $behaviour->value,
                 );
             }
         }
@@ -165,8 +171,11 @@ final readonly class ParityGames
             $declared->origin,
             $declared->referee,
             $declaration,
-            static fn (GameState $state, Offer $offer, FactLog $log): ?string
-                => $answers->next($log, $offer->request->seat),
+            static function (GameState $state, Offer $offer, FactLog $log) use ($answers): ?array {
+                $actionId = $answers->next($log, $offer->request->seat);
+
+                return null === $actionId ? null : [$actionId, DeclaredAnswers::DECIDED_BY];
+            },
             points: $points,
             decks: $lists,
         );

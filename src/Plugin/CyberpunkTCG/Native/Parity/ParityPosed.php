@@ -159,7 +159,7 @@ final class ParityPosed
                 Referee::for($origin, null, $cards, $cards->abilities()),
                 null,
                 // Aucune réponse : la partie posée s'arrête à sa première demande, ses pas jugés avant.
-                static fn (): ?string => null,
+                static fn (): ?array => null,
             );
         }
 

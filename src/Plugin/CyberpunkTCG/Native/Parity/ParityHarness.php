@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Native\Parity;
 
+use App\Plugin\CyberpunkTCG\Game\Declared\DeclaredAnswers;
 use App\Plugin\CyberpunkTCG\Game\Effect\EffectStep;
 use App\Plugin\CyberpunkTCG\Game\Engine\StepTaken;
 use App\Plugin\CyberpunkTCG\Game\Measure\GameMeasure;
@@ -19,6 +20,8 @@ use App\Plugin\CyberpunkTCG\Game\Turn\TurnStep;
  *   expected; a game posed from a state has none (cyberpunk E12/2.1);
  * - each **imposed step** PHP takes — `advance` on the state before it, PHP's `StepTaken` and the state after expected;
  * - each **request open** — `legal-actions` on the state at rest, PHP's `Offer` expected;
+ * - each **decision** — `decide` with the seat asked and its behaviour, or the rank of its declared answer, what PHP
+ *   chooses expected (cyberpunk E12/2.2);
  * - each **answer** — `answer` with the seat and the action the game answers (`baseline`, or the declaration of a
  *   fixture), PHP's accepted `Answer` expected;
  * - each **measured game, whole** — `play` once it has ended, PHP's origin, facts, end and fingerprint expected.
@@ -149,11 +152,13 @@ final readonly class ParityHarness
             [['request', $offer->request->kind->value]],
             $replay->rank,
         );
-        $actionId = ($game->answerer)($replay->state, $offer, $replay->log);
-        if (null === $actionId) {
+        $seat = $offer->request->seat;
+        $decision = ($game->answerer)($replay->state, $offer, $replay->log);
+        $this->decide($game, $replay, $declared, $seat, $decision);
+        if (null === $decision) {
             return false;
         }
-        $seat = $offer->request->seat;
+        [$actionId] = $decision;
         $answer = $game->referee->answer($replay->state, $seat, $actionId);
         $fact = $answer->fact ?? throw new \LogicException(sprintf(
             '%s, rang %d : « %s » refusé par le moteur PHP (%s).',
@@ -174,6 +179,32 @@ final readonly class ParityHarness
         $replay->moved($answer->state, $after, $entry, $fact);
 
         return true;
+    }
+
+    /**
+     * What the seat asked decides (cyberpunk E12/2.2), before it is applied: by the behaviour of a measured game, by the
+     * declaration of a declared one, its `null` included when it has no answer left. A posed game has neither.
+     *
+     * @param array{0: string, 1: string}|null $decision
+     */
+    private function decide(
+        ParityGame $game,
+        ParityReplay $replay,
+        string $declared,
+        int $seat,
+        ?array $decision,
+    ): void {
+        if (null === $game->behaviour && null === $game->declaration) {
+            return;
+        }
+        $answered = null === $game->declaration ? null : DeclaredAnswers::rank($replay->log, $seat);
+        $this->judge->judge(
+            'decide',
+            ParityBodies::decide($replay->json, $declared, $seat, $game->behaviour, $answered),
+            ParityBodies::decided($decision),
+            [['decision', $decision[1] ?? ParityRegister::NOTHING_DECLARED]],
+            $replay->rank,
+        );
     }
 
     /** The measured game proven THE measured game, then `play` on its two lists and its seed. */

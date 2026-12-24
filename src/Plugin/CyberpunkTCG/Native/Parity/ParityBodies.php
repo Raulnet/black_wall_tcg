@@ -53,6 +53,27 @@ final class ParityBodies
         return '{"state":' . self::state($origin) . '}';
     }
 
+    /** The body of `decide`: `$behaviour` for a seeded game, `$answered` (the rank of the answer) for a declared one. */
+    public static function decide(string $state, string $declared, int $seat, ?string $behaviour, ?int $answered): string
+    {
+        return NativeEngineClient::envelope() . ',"state":' . self::state($state) . ',"declared":' . $declared
+            . ',"seat":' . $seat . ',"behaviour":' . self::json($behaviour) . ',"answered":' . self::json($answered)
+            . '}';
+    }
+
+    /**
+     * `{"decision"}`, the action and who decided it, or `null` when a declaration has no answer left.
+     *
+     * @param array{0: string, 1: string}|null $decision
+     */
+    public static function decided(?array $decision): string
+    {
+        return self::json(['decision' => null === $decision ? null : [
+            'actionId' => $decision[0],
+            'decidedBy' => $decision[1],
+        ]]);
+    }
+
     /** @param array{decks: list<array{name: string, list: string}>, seed: int} $play */
     public static function play(array $play): string
     {

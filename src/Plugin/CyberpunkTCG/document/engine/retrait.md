@@ -72,10 +72,10 @@ Un `use` ou un nom qualifié sous `App\Plugin\CyberpunkTCG\Game\` ; le nombre es
 | `src/Plugin/CyberpunkTCG/Native/Measure/NativeGameTally.php` | 1 | 5 classes | 4.5 |
 | `src/Plugin/CyberpunkTCG/Native/Parity/ParityBodies.php` | 1 | 5 classes | 5.3 |
 | `src/Plugin/CyberpunkTCG/Native/Parity/ParityGame.php` | 1 | 5 classes | 5.3 |
-| `src/Plugin/CyberpunkTCG/Native/Parity/ParityGames.php` | 1 | 13 classes | 5.3 |
-| `src/Plugin/CyberpunkTCG/Native/Parity/ParityHarness.php` | 1 | 5 classes | 5.3 |
+| `src/Plugin/CyberpunkTCG/Native/Parity/ParityGames.php` | 1 | 14 classes | 5.3 |
+| `src/Plugin/CyberpunkTCG/Native/Parity/ParityHarness.php` | 1 | 6 classes | 5.3 |
 | `src/Plugin/CyberpunkTCG/Native/Parity/ParityPosed.php` | 1 | 3 classes | 5.3 |
-| `src/Plugin/CyberpunkTCG/Native/Parity/ParityRegister.php` | 1 | 6 classes | 5.3 |
+| `src/Plugin/CyberpunkTCG/Native/Parity/ParityRegister.php` | 1 | 9 classes | 5.3 |
 | `src/Plugin/CyberpunkTCG/Native/Parity/ParityReplay.php` | 1 | 3 classes | 5.3 |
 | `src/Plugin/CyberpunkTCG/Native/Scenario/EngineTape.php` | 1 | 14 classes | 5.3 |
 | `src/Plugin/CyberpunkTCG/Native/Scenario/TapedCardAst.php` | 1 | 3 classes | 5.3 |
@@ -250,6 +250,7 @@ Un script qui importe le moteur, ses aides de test ou le harnais de parité.
 | `native/cyberpunk/tests/choice-verbs-vector.php` | 1 | 5 classes | 5.2, 5.3 |
 | `native/cyberpunk/tests/concession-vector.php` | 1 | 3 classes | 5.2, 5.3 |
 | `native/cyberpunk/tests/conditions-vector.php` | 1 | 7 classes | 5.2, 5.3 |
+| `native/cyberpunk/tests/decide-vector.php` | 1 | 9 classes | 5.2, 5.3 |
 | `native/cyberpunk/tests/effects-vector.php` | 1 | 8 classes | 5.2, 5.3 |
 | `native/cyberpunk/tests/events-vector.php` | 1 | 5 classes | 5.2, 5.3 |
 | `native/cyberpunk/tests/gigs-vector.php` | 1 | 10 classes | 5.2, 5.3 |
@@ -364,6 +365,7 @@ Une ligne reste tant que ce qui écrit le fichier atteint le moteur PHP. Le fich
 | `native/cyberpunk/tests/choice-verbs-vector.json` | 1 | `choice-verbs-vector.php` | 5.2, 5.3 |
 | `native/cyberpunk/tests/concession-vector.json` | 1 | `concession-vector.php` | 5.2, 5.3 |
 | `native/cyberpunk/tests/conditions-vector.json` | 1 | `conditions-vector.php` | 5.2, 5.3 |
+| `native/cyberpunk/tests/decide-vector.json` | 1 | `decide-vector.php` | 5.2, 5.3 |
 | `native/cyberpunk/tests/effects-vector.json` | 1 | `effects-vector.php` | 5.2, 5.3 |
 | `native/cyberpunk/tests/events-vector.json` | 1 | `events-vector.php` | 5.2, 5.3 |
 | `native/cyberpunk/tests/gigs-vector.json` | 1 | `gigs-vector.php` | 5.2, 5.3 |

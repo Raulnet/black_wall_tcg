@@ -19,12 +19,16 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
 final readonly class ParityGame
 {
     /**
-     * @param \Closure(GameState, Offer, FactLog): ?string $answerer  the answer of the seat asked; `null` ends a
-     *                                                                 fixture game (its declaration has no more)
+     * @param \Closure(GameState, Offer, FactLog): (array{0: string, 1: string}|null) $answerer what the seat asked
+     *                                                                 answers, the action and who decided it; `null`
+     *                                                                 ends a fixture game (its declaration has no more)
      * @param array{decks: list<array{name: string, list: string}>, seed: int}|null $play the body of `play`
      * @param array<int, string>                                    $points rank => the state recorded there, JSON
      * @param list<array{name: string, list: string}>|null           $decks  its two lists, what `origin` reads; `null`
      *                                                                 for a game posed from a state
+     * @param string|null                                           $behaviour the behaviour its two seats answer by,
+     *                                                                 what `decide` reads; `null` for a declared or
+     *                                                                 a posed game
      */
     public function __construct(
         public string $name,
@@ -37,6 +41,7 @@ final readonly class ParityGame
         public ?string $fingerprint = null,
         public array $points = [],
         public ?array $decks = null,
+        public ?string $behaviour = null,
     ) {
     }
 }

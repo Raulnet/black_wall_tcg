@@ -37,12 +37,18 @@
             "compared": 94,
             "notMigrated": 0,
             "gaps": 0
+        },
+        "decide": {
+            "occurrences": 12431,
+            "compared": 12431,
+            "notMigrated": 0,
+            "gaps": 0
         }
     },
     "states": {
-        "migrated": 106,
+        "migrated": 120,
         "partial": 0,
-        "not_migrated": 1
+        "not_migrated": 2
     },
     "lines": {
         "setup_step": [
@@ -885,6 +891,128 @@
                 "state": "migrated",
                 "occurrences": 2,
                 "compared": 2,
+                "notMigrated": 0,
+                "gaps": 0
+            }
+        ],
+        "decision": [
+            {
+                "line": "go_first",
+                "state": "migrated",
+                "occurrences": 81,
+                "compared": 81,
+                "notMigrated": 0,
+                "gaps": 0
+            },
+            {
+                "line": "keep_hand",
+                "state": "migrated",
+                "occurrences": 162,
+                "compared": 162,
+                "notMigrated": 0,
+                "gaps": 0
+            },
+            {
+                "line": "roll_smallest_gig",
+                "state": "migrated",
+                "occurrences": 648,
+                "compared": 648,
+                "notMigrated": 0,
+                "gaps": 0
+            },
+            {
+                "line": "sell_call_play_activate_attack_pass",
+                "state": "migrated",
+                "occurrences": 4518,
+                "compared": 4518,
+                "notMigrated": 0,
+                "gaps": 0
+            },
+            {
+                "line": "end_react_step",
+                "state": "migrated",
+                "occurrences": 348,
+                "compared": 348,
+                "notMigrated": 0,
+                "gaps": 0
+            },
+            {
+                "line": "steal_first_gig",
+                "state": "migrated",
+                "occurrences": 1187,
+                "compared": 1187,
+                "notMigrated": 0,
+                "gaps": 0
+            },
+            {
+                "line": "apply_effect",
+                "state": "migrated",
+                "occurrences": 468,
+                "compared": 468,
+                "notMigrated": 0,
+                "gaps": 0
+            },
+            {
+                "line": "first_targets",
+                "state": "migrated",
+                "occurrences": 1361,
+                "compared": 1361,
+                "notMigrated": 0,
+                "gaps": 0
+            },
+            {
+                "line": "first_option",
+                "state": "migrated",
+                "occurrences": 68,
+                "compared": 68,
+                "notMigrated": 0,
+                "gaps": 0
+            },
+            {
+                "line": "highest_number",
+                "state": "migrated",
+                "occurrences": 387,
+                "compared": 387,
+                "notMigrated": 0,
+                "gaps": 0
+            },
+            {
+                "line": "first_arrived_effect",
+                "state": "migrated",
+                "occurrences": 217,
+                "compared": 217,
+                "notMigrated": 0,
+                "gaps": 0
+            },
+            {
+                "line": "first_met_replacement",
+                "state": "not_migrated",
+                "occurrences": 0,
+                "compared": 0,
+                "notMigrated": 0,
+                "gaps": 0
+            },
+            {
+                "line": "only_legal_action",
+                "state": "migrated",
+                "occurrences": 2547,
+                "compared": 2547,
+                "notMigrated": 0,
+                "gaps": 0
+            },
+            {
+                "line": "declared",
+                "state": "migrated",
+                "occurrences": 429,
+                "compared": 429,
+                "notMigrated": 0,
+                "gaps": 0
+            },
+            {
+                "line": "none",
+                "state": "migrated",
+                "occurrences": 10,
+                "compared": 10,
                 "notMigrated": 0,
                 "gaps": 0
             }

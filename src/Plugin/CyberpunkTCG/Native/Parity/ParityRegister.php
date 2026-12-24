@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Native\Parity;
 
+use App\Plugin\CyberpunkTCG\Game\Declared\DeclaredAnswers;
 use App\Plugin\CyberpunkTCG\Game\Effect\EffectStep;
 use App\Plugin\CyberpunkTCG\Game\Effect\Handlers;
+use App\Plugin\CyberpunkTCG\Game\Policy\PolicyAnswer;
+use App\Plugin\CyberpunkTCG\Game\Policy\PolicyName;
 use App\Plugin\CyberpunkTCG\Game\Request\ActionKind;
 use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
 use App\Plugin\CyberpunkTCG\Game\Setup\SetupStep;
@@ -28,6 +31,7 @@ use App\Plugin\CyberpunkTCG\Game\Turn\TurnStep;
  * | `verb` | the verbs of `Handlers::standard()`, sorted | a `resolve_instruction` whose handler ran | `advance` |
  * | `request` | `RequestKind` | a request open, its offer asked | `legal-actions` |
  * | `action` | `ActionKind` | an answer accepted | `answer` |
+ * | `decision` | the policies (`PolicyName`), `only_legal_action`, `declared`, `none` | what a seat asked decides, by who decided it — `none`, a declaration without an answer left (cyberpunk E12/2.2) | `decide` |
  * | `game` | `play` | a measured game played whole | `play` |
  * | `game` | `origin` | the origin of a game made of two lists (cyberpunk E12/2.1) | `origin` |
  * | `rest` | `advance` | an `advance` on a state at rest (fiche 4.1) | `advance` |
@@ -46,7 +50,10 @@ final class ParityRegister
 {
     public const string PATH = 'resources/engine-parity/cyberpunk_tcg.json';
 
-    public const array ROUTES = ['advance', 'legal-actions', 'answer', 'play', 'origin'];
+    public const array ROUTES = ['advance', 'legal-actions', 'answer', 'play', 'origin', 'decide'];
+
+    /** The line of the family `decision` when nothing is declared any more: the decision is `null`. */
+    public const string NOTHING_DECLARED = 'none';
 
     /** @var array<string, array<string, array{occurrences: int, compared: int, notMigrated: int, gaps: int}>> */
     private array $lines = [];
@@ -69,6 +76,12 @@ final class ParityRegister
             'verb' => Handlers::standard()->capabilities()['verb'] ?? [],
             'request' => array_column(RequestKind::cases(), 'value'),
             'action' => array_column(ActionKind::cases(), 'value'),
+            'decision' => [
+                ...array_column(PolicyName::cases(), 'value'),
+                PolicyAnswer::ONLY_LEGAL_ACTION,
+                DeclaredAnswers::DECIDED_BY,
+                self::NOTHING_DECLARED,
+            ],
             'game' => ['play', 'origin'],
             // Fiche 4.1 : un `advance` sur un état au repos, que le harnais compare depuis cette fiche.
             'rest' => ['advance'],
