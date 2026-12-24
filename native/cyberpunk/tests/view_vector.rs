@@ -53,7 +53,7 @@ fn chaque_etat_du_vecteur_a_la_vue_du_php() {
             }
         }
     }
-    assert_eq!((served, raised), (42, 3));
+    assert_eq!((served, raised), (66, 9));
 }
 
 /// Ce que le siège ne voit pas, lu de la zone et de la face seules : aucun état du vecteur ne montre une carte.

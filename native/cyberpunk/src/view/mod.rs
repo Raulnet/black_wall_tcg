@@ -11,6 +11,7 @@
 //! | [`hidden`] | — | `CyberpunkHiddenCards` |
 //! | [`mask`] | `state` ; les actions nommées pour le siège | `CyberpunkSeatMask`, `CyberpunkEffectsMask` |
 //! | [`awaiting`] | `awaiting` | `CyberpunkAwaiting` |
+//! | [`board`] | `board` | `CyberpunkBoard`, `CyberpunkSeatMask::board()` |
 //! | [`readings`] | `costs`, `result` | `CyberpunkSeatReadings` |
 //!
 //! <a id="non-servies"></a>
@@ -21,6 +22,7 @@
 //! La vue ne joue rien : ni `advance`, ni `answer`, ni `play` ne passent par ici.
 
 pub mod awaiting;
+pub mod board;
 pub mod hidden;
 pub mod mask;
 pub mod readings;
@@ -35,13 +37,12 @@ use crate::referee::NotPorted;
 use crate::request::{LegalAction, Offer};
 use crate::state::{GameState, Phase, to_php_json};
 
-/// Les clefs du contrat que cette vue ne rend pas encore : `board` (E12/2.5), les autres (E12/2.6).
+/// Les clefs du contrat que cette vue ne rend pas encore (E12/2.6).
 pub const UNSERVED: &[&str] = &[
     "awaiting.effect.arrivals",
     "legalActions",
     "acts",
     "legendCall",
-    "board",
     "effects",
 ];
 
@@ -121,6 +122,7 @@ impl<'a> Reading<'a> {
             first_player: state.first_player,
             active_seat: state.active_seat,
             awaiting: awaiting::of(self)?,
+            board: board::of(self)?,
             costs: readings::costs(self)?,
             result: readings::result(state),
             state: mask::state(self),
@@ -141,6 +143,7 @@ struct Payload<'a> {
     first_player: Option<i64>,
     active_seat: Option<i64>,
     awaiting: Option<awaiting::Awaiting<'a>>,
+    board: board::Board<'a>,
     costs: Vec<readings::Cost<'a>>,
     result: Option<readings::Ending>,
     state: mask::Served<'a>,

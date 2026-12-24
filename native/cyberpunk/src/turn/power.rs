@@ -18,8 +18,9 @@
 //! ([`crate::state::Attack::fought`]), modificateurs persistants compris.
 
 use crate::cards::ast::CardType;
+use crate::effect::persistent::Question;
 use crate::referee::NotPorted;
-use crate::state::{EffectWhile, GameState};
+use crate::state::{EffectWhile, GameState, LastingEffect};
 
 use super::play_rules::characteristics;
 
@@ -30,6 +31,13 @@ use super::play_rules::characteristics;
 /// ([`crate::effect::persistent::modifiers`]) ; le combat retenu sur une marque y est lu depuis la fiche 3.26
 /// (via [`applies`], qui appelle [`crate::state::Attack::fought`]).
 pub(crate) fn of(state: &GameState, id: &str) -> Result<i64, NotPorted> {
+    asked(&Question::of(state, super::play_rules::book()?), id)
+}
+
+/// La même, les effets persistants lus par la question de l'appelant : qui lit plusieurs powers du même état n'en fait
+/// qu'une lecture (le plateau d'une vue, cyberpunk E12/2.5).
+pub(crate) fn asked(question: &Question, id: &str) -> Result<i64, NotPorted> {
+    let state = question.state();
     for seat in &state.seats {
         for area in [
             &seat.zones.hand,
@@ -58,20 +66,11 @@ pub(crate) fn of(state: &GameState, id: &str) -> Result<i64, NotPorted> {
             }
             // Les modificateurs des effets à durée qui nomment la carte et s'appliquent maintenant (10.23).
             for lasting in &state.effects.lasting {
-                let Some(amount) = lasting.amount else {
-                    continue;
-                };
-                if lasting.cards.is_empty() || !lasting.cards.iter().any(|card| card == id) {
-                    continue;
-                }
-                if applies(state, lasting.while_, id) {
-                    total += amount;
-                }
+                total += given(state, lasting, id).unwrap_or(0);
             }
             // Les modificateurs des effets PERSISTANTS qui s'appliquent maintenant (fiche 3.25, 10.22) —
             // `CurrentPower::modifiers()` les lit après ceux des effets à durée, la somme ne dépend pas de l'ordre.
-            let book = super::play_rules::book()?;
-            for modifier in crate::effect::persistent::modifiers(state, book, id)? {
+            for modifier in crate::effect::persistent::modifiers(question, id)? {
                 total += modifier.amount;
             }
 
@@ -82,6 +81,14 @@ pub(crate) fn of(state: &GameState, id: &str) -> Result<i64, NotPorted> {
     Err(NotPorted::new(format!(
         "la power de `{id}`, dans aucune zone des deux sièges (le PHP lève)"
     )))
+}
+
+/// Le montant qu'un effet à durée donne à la carte maintenant, `None` quand il ne lui en donne pas : un effet sans
+/// montant, un montant qui ne nomme aucune carte (celui d'un siège, E8/2.23.4), une autre carte, ou son moment passé.
+pub(crate) fn given(state: &GameState, lasting: &LastingEffect, id: &str) -> Option<i64> {
+    let named = lasting.amount.filter(|_| lasting.cards.iter().any(|card| card == id));
+
+    named.filter(|_| applies(state, lasting.while_, id))
 }
 
 /// `CurrentPower::applies()` (10.23) sur le chemin servi : le moment dans la durée où l'effet s'applique — toujours,

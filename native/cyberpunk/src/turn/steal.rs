@@ -112,6 +112,11 @@ fn reading(state: &GameState, attack: &Attack) -> Result<Reading, NotPorted> {
     })
 }
 
+/// `AttackReading::toSteal()` seul : le plateau d'une vue le lit dès la déclaration (cyberpunk E12/2.5).
+pub(crate) fn to_steal(state: &GameState, attack: &Attack) -> Result<i64, NotPorted> {
+    reading(state, attack).map(|reading| reading.to_choose)
+}
+
 /// `AttackReading::steals()` : zéro à power 0, sinon ⌊P / 10⌋ + 1 (la power courante est déjà planchée à zéro).
 fn steals(power: i64) -> i64 {
     if power == 0 { 0 } else { power / 10 + 1 }

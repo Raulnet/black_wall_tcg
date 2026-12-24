@@ -127,7 +127,7 @@ mod activate;
 mod activate_rules;
 mod attack;
 mod attack_reading;
-mod attack_rules;
+pub(crate) mod attack_rules;
 mod call;
 mod call_rules;
 pub(crate) mod defeat;

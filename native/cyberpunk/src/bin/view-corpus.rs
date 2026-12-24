@@ -357,6 +357,88 @@ fn exercises(reading: &Reading, written: &str, tally: &mut Tally) {
     let costs = view["costs"].as_array().expect("une liste");
     let changed = |cost: &Value| cost["id"].as_str().map(|id| printed[id]) != Some(cost["cost"].as_i64());
     tally.exercise("coût d'une carte de la main changé", costs.iter().any(changed));
+    exercises_board(&view["board"], tally);
+}
+
+/// Ce que le plateau de cette vue exerce (fiche E12/2.5).
+fn exercises_board(board: &Value, tally: &mut Tally) {
+    let seats = board["seats"].as_array().expect("deux sièges");
+    let all = |key: &str| -> Vec<&Value> { seats.iter().filter_map(|seat| seat[key].as_array()).flatten().collect() };
+    let (bodies, away) = (all("bodies"), all("legendsAway"));
+    let modifiers: Vec<&Value> = bodies
+        .iter()
+        .filter_map(|body| body["modifiers"].as_array())
+        .flatten()
+        .collect();
+    let hidden = modifiers.iter().any(|modifier| modifier["card"].is_null());
+    tally.exercise("plateau : modificateur, source par sa place", hidden);
+    for (form, duration) in [
+        ("plateau : modificateur `this_turn`", "this_turn"),
+        ("plateau : modificateur `until_your_next_turn`", "until_your_next_turn"),
+        ("plateau : modificateur `turn_played`", "turn_played"),
+        ("plateau : modificateur `during_your_turn`", "during_your_turn"),
+        ("plateau : modificateur `next_turn`", "next_turn"),
+        ("plateau : modificateur `next_time_this_turn`", "next_time_this_turn"),
+        ("plateau : modificateur `persistent`", "persistent"),
+    ] {
+        tally.exercise(form, modifiers.iter().any(|modifier| modifier["duration"] == duration));
+    }
+    let body = |test: &dyn Fn(&Value) -> bool| bodies.iter().any(|body| test(body));
+    let lowered = |body: &Value| {
+        let given = body["modifiers"].as_array().expect("une liste");
+        given.iter().any(|one| one["amount"].as_i64() < Some(0))
+    };
+    tally.exercise(
+        "plateau : power à 0, abaissée",
+        body(&|body| body["power"] == 0 && lowered(body)),
+    );
+    tally.exercise(
+        "plateau : corps qui tient un Gear",
+        body(&|body| body["gears"] != json!([])),
+    );
+    tally.exercise(
+        "plateau : interdiction d'attaquer (2.6)",
+        body(&|body| body["cannotAttack"] == "2.6"),
+    );
+    tally.exercise(
+        "plateau : Lag (9.3.1.1)",
+        body(&|body| body["cannotAttack"] == "9.3.1.1"),
+    );
+    let lifted = |body: &Value| body["zone"] == "field" && body["lag"] == true && body["cannotAttack"].is_null();
+    tally.exercise("plateau : Lag levé", body(&lifted));
+    tally.exercise("plateau : badge Go Solo", body(&|body| !body["goSolo"].is_null()));
+    for (form, text) in [
+        ("plateau : Legend au field par Go Solo", "sur le field · Go Solo"),
+        ("plateau : Legend au field sans Go Solo", "sur le field"),
+        ("plateau : Legend hors du jeu", "hors du jeu"),
+    ] {
+        tally.exercise(form, away.iter().any(|legend| legend["text"] == text));
+    }
+    let withheld = |body: &Value| {
+        let solo = |legend: &&Value| legend["card"] == body["id"] && legend["text"] == "sur le field · Go Solo";
+        !body["cannotAttack"].is_null() && away.iter().any(solo)
+    };
+    tally.exercise("plateau : Go Solo sous une interdiction, sans badge", body(&withheld));
+    let attack = &board["attack"];
+    tally.exercise("plateau : attaque contre une Unit", attack["target"].is_i64());
+    tally.exercise("plateau : attaque contre le Gig area", attack["toSteal"].is_i64());
+    tally.exercise("plateau : attaque, un Gig déjà choisi", attack["chosen"][0].is_string());
+    tally.exercise("plateau : attaque qui ne vole rien", attack["toSteal"] == 0);
+    let gigs = |test: &dyn Fn(&Value) -> bool| {
+        seats
+            .iter()
+            .filter_map(|seat| seat["dice"]["gig"].as_array())
+            .flatten()
+            .any(test)
+    };
+    tally.exercise("plateau : un Gig min", gigs(&|die| die["min"] == true));
+    tally.exercise("plateau : un Gig max", gigs(&|die| die["max"] == true));
+    tally.exercise(
+        "plateau : Street Cred `null`",
+        seats.iter().any(|seat| seat["streetCred"].is_null()),
+    );
+    let paying = seats.iter().any(|seat| seat["readyLegends"].as_u64() > Some(0));
+    tally.exercise("plateau : une Legend qui paie", paying);
 }
 
 fn print(version: &str, tally: &Tally, seconds: f64) {

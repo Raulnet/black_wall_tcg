@@ -31,10 +31,10 @@ mod steals;
 pub use cost::{cost_unread, gigs_by, matches, of as program_cost};
 pub use forms::unread;
 pub use gestures::{call_cost, next_program, play_cost, played, unblockable, wins_fight};
-pub use power::{fought, modifiers};
+pub use power::{Modifier, fought, modifiers};
 pub use question::Question;
 pub use reader::{
     Active, active, given, has_keyword, inherits_unexecuted, lasting_node, soloed, standing_holds, use_cost,
 };
-pub(crate) use reader::{PersistentLine, prepared, self_form};
+pub(crate) use reader::{PersistentLine, characteristics, prepared, self_form};
 pub use steals::of as steals_fewer;

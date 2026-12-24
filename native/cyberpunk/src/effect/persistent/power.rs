@@ -18,23 +18,25 @@ use crate::cards::ast::{CardType, Duration, Verb, While};
 use crate::referee::NotPorted;
 use crate::state::{Attack, AttackStep, GameState};
 
-use super::reader::{Active, active, all_cards, characteristics, index, self_form};
+use super::question::Question;
+use super::reader::{Active, all_cards, characteristics, index, self_form};
 
 /// Un modificateur de power persistant — `{source, card, amount, duration: 'persistent'}` du PHP, la durée
 /// toujours `persistent` ici.
-pub struct Modifier {
+pub struct Modifier<'a> {
     /// L'identité de la carte source.
-    pub source_id: String,
+    pub source_id: &'a str,
     /// Le slug de la carte source.
-    pub source_card: String,
+    pub source_card: &'a str,
     /// Le montant signé.
     pub amount: i64,
 }
 
 /// `PersistentPower::modifiers()` : ce que les effets persistants ajoutent à la power de `card_id` maintenant.
-pub fn modifiers(state: &GameState, book: &CardBook, card_id: &str) -> Result<Vec<Modifier>, NotPorted> {
+pub fn modifiers<'a>(question: &Question<'a>, card_id: &str) -> Result<Vec<Modifier<'a>>, NotPorted> {
+    let (state, book) = (question.state(), question.book());
     let mut found = Vec::new();
-    for active in active(state, book)? {
+    for active in question.actives()? {
         let effect = active.effect;
         if effect.verb != Verb::Have {
             continue;
@@ -42,7 +44,7 @@ pub fn modifiers(state: &GameState, book: &CardBook, card_id: &str) -> Result<Ve
         let Some(power) = effect.power.as_ref() else {
             continue;
         };
-        if !covers(state, book, &active, card_id)? || !applies(state, book, &active, card_id)? {
+        if !covers(state, book, active, card_id)? || !applies(state, book, active, card_id)? {
             continue;
         }
         let times = if effect.for_each.is_some() {
@@ -51,8 +53,8 @@ pub fn modifiers(state: &GameState, book: &CardBook, card_id: &str) -> Result<Ve
             1
         };
         found.push(Modifier {
-            source_id: active.source_id.to_owned(),
-            source_card: active.source_card.to_owned(),
+            source_id: active.source_id,
+            source_card: active.source_card,
             amount: power.value.unwrap_or(0) * times,
         });
     }

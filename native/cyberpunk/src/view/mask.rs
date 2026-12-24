@@ -1,6 +1,6 @@
 //! `CyberpunkSeatMask` et `CyberpunkEffectsMask` — l'état tel qu'un siège le lit : chaque clef à sa place, ce qu'il ne
-//! voit pas en moins. Le pas masqué du même fichier PHP est la route `step` (E12/2.7), le plateau masqué la clef `board`
-//! (E12/2.5).
+//! voit pas en moins. Le pas masqué du même fichier PHP est la route `step` (E12/2.7) ; le plateau masqué, la clef
+//! `board` ([`super::board`]).
 //!
 //! <a id="etat"></a>
 //! - `seed` et `randomDraws` sont **retirés** : avec eux, chaque mélange se recalcule ;

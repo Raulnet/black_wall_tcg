@@ -57,16 +57,16 @@ use super::restrictions::{self, InForce};
 
 /// `AttackPermits::LAGGING_UNITS` — « … can attack rival Units the turn it's played » : Lag levé contre une
 /// Unit rivale (elle reste une cible dépensée, FAQ A240, A304).
-const LAGGING_UNITS: &str = "lagging_units";
+pub(crate) const LAGGING_UNITS: &str = "lagging_units";
 /// `AttackPermits::LAGGING_GIG_AREA` — « … can attack their Gig area the turn it's played ».
-const LAGGING_GIG_AREA: &str = "lagging_gig_area";
+pub(crate) const LAGGING_GIG_AREA: &str = "lagging_gig_area";
 /// `AttackPermits::READY_BLOCKERS` — « … can attack ready Units with {Blocker} » (FAQ A277).
 const READY_BLOCKERS: &str = "ready_blockers";
 /// `AttackPermits::READY_UNITS` — « the next time this Unit attacks this turn, it may attack ready Units »
 /// (ADR 0543, E8/2.23.2).
 const READY_UNITS: &str = "ready_units";
 /// `AttackPermits::LAGGING` — {Adrenaline} (11.27.2) et {Go Solo} (11.29.1) : Lag levé contre toute cible.
-const LAGGING: &str = "lagging";
+pub(crate) const LAGGING: &str = "lagging";
 
 /// `AttackRules::candidates()` : chaque attaquant du terrain du siège (`Board::bodies()`) croisé avec chaque Unit du
 /// terrain du rival puis son Gig area, dans cet ordre — lus par l'obligation d'attaquer de `PassRules`.
@@ -209,7 +209,7 @@ fn target_refusal(
 /// l'attaquant — « can't » gagne (2.6). `$played = $inForce->lasting() || 'turn_played' !== duration` : une
 /// interdiction « the turn they're played » ne mord que sur une Unit qui a Lag (5.6.4, 11.3.2 : chaque Unit
 /// perd Lag à la fin du tour où elle est entrée) — maxtac-suppression-team ne refuse pas un attaquant sans Lag.
-fn forbidding<'a>(
+pub(crate) fn forbidding<'a>(
     question: &Question<'a>,
     seat: i64,
     attacker: &CardInstance,
@@ -241,7 +241,7 @@ fn restricted(question: &Question, attacker: &CardInstance) -> Result<bool, NotP
 /// (`array_values(array_unique())`) — un effet à durée qui le couvre (`READY_UNITS` borné au prochain attack,
 /// ADR 0543, ou `LAGGING_UNITS`), sa propre ligne persistante ([`granted`]), et {Adrenaline} / {Go Solo}
 /// (`LAGGING`, lus depuis la fiche 3.25).
-fn grants(question: &Question, seat: i64, attacker: &CardInstance) -> Result<Vec<String>, NotPorted> {
+pub(crate) fn grants(question: &Question, seat: i64, attacker: &CardInstance) -> Result<Vec<String>, NotPorted> {
     let state = question.state();
     let mut grants: Vec<String> = Vec::new();
     for in_force in restrictions::in_force(question, Verb::Attack, Modality::Can)? {
