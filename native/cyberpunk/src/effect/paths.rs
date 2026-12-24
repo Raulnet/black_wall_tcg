@@ -9,7 +9,7 @@
 //! partie jouée. `node()` et `at()` rendent `None` là où le PHP lève ; [`node_or_raise`] distingue les deux
 //! réponses du PHP pour les appelants qui doivent rendre la sienne (review 3.25).
 
-use crate::cards::ast::{Ability, ChoiceOption, Node};
+use crate::cards::ast::{Ability, ChoiceOption, Instruction, Node};
 use crate::referee::NotPorted;
 use crate::state::EffectInstance;
 
@@ -289,21 +289,18 @@ pub(crate) fn in_option(path: &str) -> Option<(String, usize)> {
 /// `GivenEffects::is()` : « Give a friendly Unit these effects » — un `give` dont l'`object` est « these effects »
 /// et dont les `options` sont les effets donnés (E8/2.23.2).
 pub fn given_effects(node: &Node) -> bool {
-    let Node::Instruction(instruction) = node else {
-        return false;
-    };
-    if instruction.verb != crate::cards::ast::Verb::Give {
-        return false;
-    }
-    if node_options(node).is_empty() {
-        return false;
-    }
-    matches!(
-        &instruction.object,
-        Some(object)
-            if object.reference == Some(crate::cards::ast::Ref::This)
-                && object.types.as_deref() == Some([crate::cards::ast::TargetType::Effect].as_slice())
-    )
+    matches!(node, Node::Instruction(instruction) if gives_effects(instruction))
+}
+
+/// [`given_effects`] sur une instruction.
+pub fn gives_effects(instruction: &Instruction) -> bool {
+    use crate::cards::ast::{Ref, TargetType, Verb};
+
+    instruction.verb == Verb::Give
+        && instruction.options.as_ref().is_some_and(|options| !options.is_empty())
+        && instruction.object.as_ref().is_some_and(|object| {
+            object.reference == Some(Ref::This) && object.types.as_deref() == Some([TargetType::Effect].as_slice())
+        })
 }
 
 #[cfg(test)]

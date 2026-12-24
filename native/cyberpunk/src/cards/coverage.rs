@@ -1,13 +1,15 @@
-//! Le verdict de chaque ligne imprimée — `Game\Coverage\EngineCoverage::verdict()` du PHP, lu par
-//! `Effect\Triggered` pour décider une ligne exécutée ou sautée (cyberpunk E11/3.29).
+//! Le verdict de chaque ligne imprimée, tel que le moteur le LIT en partie : `Effect\Triggered` décide par lui qu'une
+//! ligne est exécutée ou sautée (cyberpunk E11/3.29).
 //!
-//! **D'où vient le verdict.** De `native/cyberpunk/data/coverage.json`, suivi dans git et écrit par
-//! `php bin/console cyberpunk:cards:native` (`make cyberpunk-cards-native`, garde `--check`) depuis E11/3.29 : le
-//! moteur Rust ne peut pas lire `resources/engine-coverage/cyberpunk_tcg.json` (hors du contexte de construction de
-//! l'image `engine`, qui ne voit que `native/`), et reportere le calcul du verdict — les capacités que les handlers
-//! déclarent exécuter et les formes qu'ils lisent — serait porter la mécanique de couverture entière. Le fichier
-//! porte donc le verdict BRUT que `Triggered::executes()` lit, ligne par ligne, avant l'ajustement `choice_options`
-//! que le registre suivi applique : une entrée par carte, une par ligne, `{index, genre, state, cause?, missing?}`.
+//! **D'où il vient.** De `native/cyberpunk/data/coverage.json`, suivi dans git et **écrit par le Rust**
+//! (cyberpunk E12/3.6) : [`crate::coverage`] le calcule du seul CardAst et de ce que les gestionnaires déclarent
+//! exécuter, `make cyberpunk-rust-coverage` l'écrit, `make cyberpunk-rust-coverage-check` et un test du crate
+//! rougissent quand il n'est plus ce que le code calcule. Il porte le verdict BRUT, ligne par ligne, avant
+//! l'ajustement `choice_options` que le registre suivi applique.
+//!
+//! **Pourquoi un fichier, et pas le calcul au démarrage.** Le verdict ne dépend que du code et des cartes, tous deux
+//! figés à la compilation : le calculer au chargement ferait le même travail à chaque démarrage pour le même
+//! résultat. Suivi, il montre dans un diff chaque ligne qu'un changement de gestionnaire ouvre ou ferme.
 //!
 //! Le fichier est compilé dans l'exécutable (`include_str!`), comme [`TRACKED`](super::TRACKED).
 
@@ -16,10 +18,13 @@ use std::sync::LazyLock;
 
 use serde::Deserialize;
 
+use crate::coverage::{State, Verdict};
 use crate::referee::NotPorted;
 
+use super::keys::id;
+
 /// L'export suivi des verdicts, lu à la compilation.
-const TRACKED: &str = include_str!("../../data/coverage.json");
+pub(crate) const TRACKED: &str = include_str!("../../data/coverage.json");
 
 /// Le document suivi : un en-tête, puis une entrée par carte.
 #[derive(Debug, Deserialize)]
@@ -37,32 +42,6 @@ struct Document {
 struct Entry {
     card: String,
     lines: Vec<Verdict>,
-}
-
-/// `Game\Coverage\LineVerdict` — l'état d'une ligne, son genre et sa cause quand elle est sautée.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Verdict {
-    index: i64,
-    #[allow(dead_code)]
-    genre: String,
-    #[serde(rename = "state")]
-    state: State,
-    /// La cause d'une ligne sautée (`unparsed` aujourd'hui), absente des lignes exécutées.
-    cause: Option<String>,
-    /// Ce que la ligne sautée ne lit pas (`dimension:value`), émis par `LineVerdict::toArray()` dès que la
-    /// liste n'est pas vide — absente des lignes exécutées et, aujourd'hui, de tout le corpus suivi.
-    #[allow(dead_code)]
-    missing: Option<Vec<String>>,
-}
-
-/// Les états du vocabulaire fermé de `LineVerdict::STATES`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "snake_case")]
-enum State {
-    Executed,
-    Skipped,
-    NotAbility,
 }
 
 /// Les verdicts lus, indexés par carte puis par ligne.
@@ -144,12 +123,8 @@ pub fn verdict(card: &str, line: i64) -> Result<LineVerdict, NotPorted> {
 
     Ok(LineVerdict {
         executed: verdict.state == State::Executed,
-        state: match verdict.state {
-            State::Executed => "executed",
-            State::Skipped => "skipped",
-            State::NotAbility => "not_ability",
-        },
-        cause: verdict.cause.clone(),
+        state: verdict.state.as_str(),
+        cause: verdict.cause.as_ref().map(id),
     })
 }
 

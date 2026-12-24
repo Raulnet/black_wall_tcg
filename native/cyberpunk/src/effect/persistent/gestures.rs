@@ -22,15 +22,16 @@
 //!   n'importe quelle zone (A39).
 
 use crate::cards::ast::{
-    CardType, Frequency, Instruction, Line, Modality, Node, Owner, Quantifier, Target, TargetType, Verb,
+    CardType, Duration, Frequency, Instruction, Line, Modality, Node, Owner, Quantifier, Target, TargetType, Verb,
 };
+use crate::cards::keys::Keyed;
 use crate::cards::{CardBook, coverage};
 use crate::effect::ability;
 use crate::referee::NotPorted;
 use crate::state::{GameState, LastingEffect, TurnMark};
 
 use super::Question;
-use super::reader::{all_cards, characteristics, index};
+use super::reader::{all_cards, characteristics, index, self_form};
 
 /// `Gestures::winsFight()` (11.4.1.4) : `$unit` gagne-t-il son combat contre `$opposing` par un effet qui le
 /// dit.
@@ -155,6 +156,37 @@ pub fn played(mut state: GameState, book: &CardBook, seat: i64, card: &str) -> R
     }
 
     Ok(state)
+}
+
+/// `Gestures::reads()` : les gestes du tour qu'une ligne persistante change — un combat gagné, un blocage interdit, un
+/// appel gratuit, le premier coût de chaque tour.
+pub(super) fn reads(effect: &Instruction) -> bool {
+    let units = |target: &Target| {
+        target.types.as_deref() == Some([TargetType::Unit].as_slice())
+            && target.only(&["tags", "types", "allegianceByRule"])
+    };
+    let legend = |target: &Target| target.types.as_deref() == Some([TargetType::Legend].as_slice());
+    match effect.verb {
+        Verb::WinFight => {
+            effect.only(&["actor", "target", "condition"])
+                && self_form(effect.actor.as_ref())
+                && effect.target.as_ref().is_some_and(units)
+        }
+        Verb::Block => {
+            effect.only(&["target", "modality", "passive", "condition"])
+                && effect.modality == Some(Modality::Cannot)
+                && effect.passive == Some(true)
+                && self_form(effect.target.as_ref())
+        }
+        Verb::Call => {
+            effect.only(&["target", "free", "duration", "modality"])
+                && effect.free == Some(true)
+                && effect.duration == Some(Duration::DuringYourTurn)
+                && effect.target.as_ref().is_some_and(legend)
+        }
+        Verb::Play => first_form(effect),
+        _ => false,
+    }
 }
 
 /// `Gestures::nextProgram()` : l'instruction qu'un gestionnaire écrit pour « your next Program » — `play`,

@@ -20,7 +20,8 @@
 //! marque `true` remplace l'action — le dé ne bouge pas, le corps le montre `replaced` —, une marque
 //! `false` la laisse avoir lieu, et les marques de ces actions sont effacées.
 
-use crate::cards::ast::{CardType, Instruction, Node, Verb};
+use crate::cards::ast::{Allegiance, CardType, Frequency, Instruction, Node, Ref, TargetType, Verb, Zone};
+use crate::cards::keys::{Keyed, id};
 use crate::chance::{Chance, ChanceError, Draw, GigRoll};
 use crate::effect::event::occurrence::{EventDie, Occurrence};
 use crate::effect::event::seen::Seen;
@@ -30,36 +31,154 @@ use crate::state::{Binding, DieIdentity, GameState, GigDie};
 use crate::turn::{steal as stealing, triggering};
 
 use super::condition::{Frame, Resolving};
+use super::forms::{self, Unread};
+use super::handlers::VerbHandler;
+use super::target_rules::TargetSpan;
 use super::{ability, asked, designated, gig_moves, gig_values, targets, verbs, zone_verbs};
 
-/// `Handlers::handler()->resolve()` pour les verbes de cette fiche. L'exécuteur a déjà résolu une ligne
-/// de remplacement (servie depuis la 3.26) et servi une instruction que la modalité confie à
-/// `RestrictionHandler` (3.24), et
-/// `verbs::resolve` a déjà lu le nœud comme une instruction — l'`instruction` est passée avec le nœud,
-/// sans garde dupliquée ici.
-pub fn resolve(
-    state: GameState,
-    frame: &Frame,
-    instruction: &Instruction,
-    node: &Node,
-    at: &str,
-) -> Result<verbs::Outcome, Unserved> {
-    match instruction.verb {
-        Verb::Steal => steal(state, frame, instruction, node, at),
-        Verb::Set => set(state, frame, node, at).map(verbs::wrap),
-        Verb::Swap => swap(state, frame, node, at).map(verbs::wrap),
-        Verb::Reroll => reroll(state, frame, node, at).map(verbs::wrap),
-        Verb::Adjust | Verb::Increase | Verb::Decrease => {
+/// Les gestionnaires des verbes des Gigs et des Eddies : ce que chacun ne lit pas d'une instruction, et ce qu'il fait
+/// ([`super::handlers`]). L'exécuteur a déjà résolu une ligne de remplacement (3.26) et servi une instruction que la
+/// modalité confie à `RestrictionHandler` (3.24).
+pub const HANDLERS: &[VerbHandler] = &[
+    VerbHandler {
+        verb: Verb::Steal,
+        unread: steal_unread,
+        resolve: steal,
+    },
+    VerbHandler {
+        verb: Verb::Set,
+        unread: two_gigs_unread,
+        resolve: |state, frame, _, node, at| set(state, frame, node, at).map(verbs::wrap),
+    },
+    VerbHandler {
+        verb: Verb::Swap,
+        unread: two_gigs_unread,
+        resolve: |state, frame, _, node, at| swap(state, frame, node, at).map(verbs::wrap),
+    },
+    VerbHandler {
+        verb: Verb::Reroll,
+        unread: reroll_unread,
+        resolve: |state, frame, _, node, at| reroll(state, frame, node, at).map(verbs::wrap),
+    },
+    adjusting(Verb::Adjust),
+    adjusting(Verb::Increase),
+    adjusting(Verb::Decrease),
+    VerbHandler {
+        verb: Verb::Add,
+        unread: add_unread,
+        resolve: |state, frame, _, node, at| add(state, frame, node, at, zone_verbs::MoveTo::Hand).map(verbs::wrap),
+    },
+    VerbHandler {
+        verb: Verb::Sell,
+        unread: sell_unread,
+        resolve: |state, frame, _, node, at| add(state, frame, node, at, zone_verbs::MoveTo::Eddies).map(verbs::wrap),
+    },
+    VerbHandler {
+        verb: Verb::Pay,
+        unread: pay_unread,
+        resolve: |state, frame, instruction, _, at| pay(state, frame, instruction, at).map(verbs::wrap),
+    },
+];
+
+/// `AdjustHandler` : la même classe pour ses trois verbes.
+const fn adjusting(verb: Verb) -> VerbHandler {
+    VerbHandler {
+        verb,
+        unread: adjust_unread,
+        resolve: |state, frame, instruction, node, at| {
             adjust(state, frame, instruction, node, at, instruction.verb).map(verbs::wrap)
-        }
-        Verb::Add => add(state, frame, node, at, zone_verbs::MoveTo::Hand).map(verbs::wrap),
-        Verb::Sell => add(state, frame, node, at, zone_verbs::MoveTo::Eddies).map(verbs::wrap),
-        Verb::Pay => pay(state, frame, instruction, at).map(verbs::wrap),
-        verb => Err(NotPorted::new(format!(
-            "le verbe `{verb:?}` de l'instruction (garde défensive, aucune fiche)"
-        ))
-        .into()),
+        },
     }
+}
+
+/// « steal … » des Gigs rivaux par cette pièce, ou « steals N fewer Gig » donné à une Unit choisie.
+fn steal_unread(instruction: &Instruction) -> Unread {
+    let target = instruction.target.as_ref();
+    let gigs = target.is_some_and(|target| forms::typed(target, &[TargetType::Gig]));
+    let actor = instruction.actor.as_ref();
+    if instruction.amount.as_ref().and_then(|amount| amount.fewer) == Some(true) {
+        let read = gigs
+            && instruction.amount.as_ref().is_some_and(|amount| amount.value.is_some())
+            && verbs::duration_of(instruction).is_some()
+            && actor.is_some_and(|actor| forms::typed(actor, &[TargetType::Unit]))
+            && TargetSpan::of(actor).is_some();
+        if !read {
+            return Some("steal: « fewer »".to_owned());
+        }
+        return forms::node(instruction, &["target", "actor", "amount", "duration"]);
+    }
+    let friendly = target.and_then(|target| target.allegiance) == Some(Allegiance::Friendly);
+    if friendly || !gigs {
+        let text = target.map_or("?", |target| target.text.as_str());
+        return Some(format!("steal: its target « {text} », not rival Gigs"));
+    }
+    if let Some(actor) = actor.filter(|actor| !matches!(actor.reference, Some(Ref::This | Ref::It))) {
+        return Some(format!("steal: its actor « {} »", actor.text));
+    }
+
+    forms::node(instruction, &["target", "actor"])
+}
+
+/// `SetHandler` et `SwapHandler` : un Gig et un autre.
+fn two_gigs_unread(instruction: &Instruction) -> Unread {
+    [("target", &instruction.target), ("object", &instruction.object)]
+        .into_iter()
+        .find_map(|(role, node)| {
+            forms::one_gig(instruction, role, node.as_ref()).or_else(|| forms::target(node.as_ref(), false))
+        })
+        .or_else(|| forms::node(instruction, &["target", "object"]))
+}
+
+fn reroll_unread(instruction: &Instruction) -> Unread {
+    if !matches!(instruction.frequency, None | Some(Frequency::Once)) {
+        return Some("reroll: its frequency".to_owned());
+    }
+
+    forms::one_gig(instruction, "target", instruction.target.as_ref())
+        .or_else(|| forms::node(instruction, &["target", "frequency"]))
+}
+
+fn adjust_unread(instruction: &Instruction) -> Unread {
+    let amount = instruction.amount.as_ref();
+    if !amount.is_some_and(|amount| amount.value.is_some() && amount.only(&["value", "upTo"])) {
+        return Some(format!("{}: its amount", id(&instruction.verb)));
+    }
+
+    forms::one_gig(instruction, "target", instruction.target.as_ref())
+        .or_else(|| forms::node(instruction, &["target", "amount"]))
+}
+
+/// « add … to your hand », ou « 1 more » de ce que l'instruction d'avant a montré.
+fn add_unread(instruction: &Instruction) -> Unread {
+    let more = instruction.amount.as_ref().is_some_and(forms::only_more);
+    if instruction.to != Some(Zone::Hand) && !(more && instruction.to.is_none()) {
+        return Some("add: where to".to_owned());
+    }
+    if (instruction.amount.is_some() && !more) || !forms::counted(instruction) {
+        return Some("add: its amount".to_owned());
+    }
+
+    forms::node(
+        instruction,
+        &["target", "source", "from", "to", "amount", "forEach", "countedAt"],
+    )
+}
+
+fn sell_unread(instruction: &Instruction) -> Unread {
+    if instruction.target.is_none() {
+        return Some("sell: its target".to_owned());
+    }
+
+    forms::node(instruction, &["target"])
+}
+
+fn pay_unread(instruction: &Instruction) -> Unread {
+    let amount = instruction.amount.as_ref();
+    if !amount.is_some_and(|amount| amount.value.is_some() && amount.only(&["value"])) {
+        return Some("pay: its amount".to_owned());
+    }
+
+    forms::node(instruction, &["amount"])
 }
 
 /// `GigTarget::die()` : le dé qu'un rôle désigne — celui choisi pour lui (`choose_targets`), sinon, pour

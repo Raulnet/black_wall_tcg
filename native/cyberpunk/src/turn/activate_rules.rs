@@ -480,7 +480,7 @@ pub(crate) fn eddies(ability: &crate::cards::ast::Ability, owner: &SeatState) ->
 /// `ActivationCost::unread()` : la forme lue d'un changement de coût — `verb: cost`, l'acteur « This effect »
 /// (`ref: this`, `types: [effect]`), un `costChange.value` entier, un `forEach` que `ProgramCost::gigsBy()` lit,
 /// et aucune autre clef. Rend la raison quand la forme n'est pas lue.
-fn unread_cost_change(change: &crate::cards::ast::Instruction) -> Option<&'static str> {
+pub(crate) fn unread_cost_change(change: &crate::cards::ast::Instruction) -> Option<&'static str> {
     if change.verb != Verb::Cost {
         return Some("verbe");
     }

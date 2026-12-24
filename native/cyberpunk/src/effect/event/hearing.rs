@@ -458,7 +458,7 @@ fn worded_at(line: &Line, index: usize) -> Option<Worded<'_>> {
 }
 
 /// Un déclencheur du CardAst vu comme un déclencheur écrit en mots.
-fn worded_trigger(trigger: &Trigger) -> Option<Worded<'_>> {
+pub(crate) fn worded_trigger(trigger: &Trigger) -> Option<Worded<'_>> {
     let Trigger::Text(text) = trigger else {
         return None;
     };

@@ -16,19 +16,25 @@
 //!
 use std::collections::BTreeMap;
 
-use crate::cards::ast::{CardType, Keyword, Node, Property, Verb, While};
+use crate::cards::ast::{
+    CardType, Duration, Instruction, Keyword, Node, Property, Ref, Resolution, Target, Verb, While,
+};
+use crate::cards::keys::{Keyed, id};
 use crate::effect::event::seen::{self, Seen};
-use crate::effect::persistent::Question;
+use crate::effect::persistent::{Question, self_form};
 use crate::pay::{Payment, Spent, pay};
 use crate::referee::{InstructionBody, InstructionDefeated, NotPorted};
 use crate::state::{
     Binding, CardInstance, EffectDuration, EffectWhile, GameState, LastingEffect, Readiness, SeatState, ZoneKind,
 };
 use crate::turn::skipped::{Reached, SkippedEffect, SkippedGenre};
-use crate::turn::{defeat, gear, play, play_rules, program, restrictions, triggering};
+use crate::turn::{defeat, gear, play, play_rules, program, restrictions, rival_units, triggering};
 
 use super::condition::{Frame, Resolving};
-use super::{asked, counting, designated, gig_values, targets};
+use super::forms::{self, Unread};
+use super::handlers::VerbHandler;
+use super::target_rules::TargetSpan;
+use super::{asked, counting, designated, executor, gig_values, paths, targets};
 
 /// Ce qu'un gestionnaire laisse — le `Resolved` du PHP : l'état, la liaison écrite à la place de
 /// l'instruction (`None` quand elle n'a rien fait, 10.6.1), ce qu'elle a montré que l'état ne garde pas,
@@ -40,50 +46,199 @@ pub struct Resolved {
     pub skipped: Vec<SkippedEffect>,
 }
 
-/// `Handlers::handler()->resolve()` pour les verbes de cette fiche et ceux de la fiche 3.23 — l'exécuteur a
-/// déjà servi AVANT le match des verbes une instruction que la modalité confie à `RestrictionHandler`
-/// (3.24, [`super::choice_verbs`], qui ÉCRIT la restriction), après `prevents()` (3.26). Les verbes des Gigs
-/// et des Eddies (3.23) sont dispatchés vers [`super::gigs`], qui rend aussi les erreurs de hasard d'un
-/// `reroll`. Un remplacement rencontré par les actions de l'instruction s'ouvre avant elle (fiche 3.26) :
+/// Les gestionnaires des verbes du terrain : ce que chacun ne lit pas d'une instruction, et ce qu'il fait
+/// ([`super::handlers`]). L'exécuteur a déjà servi une instruction que la modalité confie à `RestrictionHandler` (3.24),
+/// après `prevents()` (3.26). Un remplacement rencontré par les actions de l'instruction s'ouvre avant elle (3.26) :
 /// rendu dans `Outcome::open`, l'instruction est suspendue et se refera.
-pub fn resolve(state: GameState, frame: &Frame, node: &Node, at: &str) -> Result<Outcome, crate::referee::Unserved> {
-    let Node::Instruction(instruction) = node else {
-        return Err(NotPorted::new(format!(
-            "« {} » n'est pas une instruction (garde défensive)",
-            asked::node_text(node)
-        ))
-        .into());
-    };
-    match instruction.verb {
-        Verb::Steal
-        | Verb::Set
-        | Verb::Swap
-        | Verb::Reroll
-        | Verb::Adjust
-        | Verb::Increase
-        | Verb::Decrease
-        | Verb::Add
-        | Verb::Sell
-        | Verb::Pay => super::gigs::resolve(state, frame, instruction, node, at),
-        Verb::Ready => orient(state, frame, node, at, Readiness::Ready)
-            .map(wrap)
-            .map_err(Into::into),
-        Verb::Spend => orient(state, frame, node, at, Readiness::Spent)
-            .map(wrap)
-            .map_err(Into::into),
-        Verb::Defeat => defeat_verb(state, frame, node, at).map_err(Into::into),
-        Verb::GainPower => power(state, frame, node, at, false).map(wrap).map_err(Into::into),
-        Verb::LosePower => power(state, frame, node, at, true).map(wrap).map_err(Into::into),
-        Verb::Give => give(state, frame, node, at).map(wrap).map_err(Into::into),
-        Verb::Have => have(state, frame, node, at).map(wrap).map_err(Into::into),
-        Verb::Equip => equip(state, frame, node, at).map(wrap).map_err(Into::into),
-        Verb::Play => play_verb(state, frame, node, at).map(wrap).map_err(Into::into),
-        Verb::Call => call(state, frame, node, at).map(wrap).map_err(Into::into),
-        verb => Err(NotPorted::new(format!(
-            "le verbe `{verb:?}` de l'instruction (garde défensive, aucune fiche)"
-        ))
-        .into()),
+pub const HANDLERS: &[VerbHandler] = &[
+    VerbHandler {
+        verb: Verb::Ready,
+        unread: orient_unread,
+        resolve: |state, frame, _, node, at| Ok(wrap(orient(state, frame, node, at, Readiness::Ready)?)),
+    },
+    VerbHandler {
+        verb: Verb::Spend,
+        unread: orient_unread,
+        resolve: |state, frame, _, node, at| Ok(wrap(orient(state, frame, node, at, Readiness::Spent)?)),
+    },
+    VerbHandler {
+        verb: Verb::Defeat,
+        unread: defeat_unread,
+        resolve: |state, frame, _, node, at| Ok(defeat_verb(state, frame, node, at)?),
+    },
+    VerbHandler {
+        verb: Verb::GainPower,
+        unread: power_unread,
+        resolve: |state, frame, _, node, at| Ok(wrap(power(state, frame, node, at, false)?)),
+    },
+    VerbHandler {
+        verb: Verb::LosePower,
+        unread: power_unread,
+        resolve: |state, frame, _, node, at| Ok(wrap(power(state, frame, node, at, true)?)),
+    },
+    VerbHandler {
+        verb: Verb::Give,
+        unread: give_unread,
+        resolve: |state, frame, _, node, at| Ok(wrap(give(state, frame, node, at)?)),
+    },
+    VerbHandler {
+        verb: Verb::Have,
+        unread: have_unread,
+        resolve: |state, frame, _, node, at| Ok(wrap(have(state, frame, node, at)?)),
+    },
+    VerbHandler {
+        verb: Verb::Equip,
+        unread: equip_unread,
+        resolve: |state, frame, _, node, at| Ok(wrap(equip(state, frame, node, at)?)),
+    },
+    VerbHandler {
+        verb: Verb::Play,
+        unread: play_unread,
+        resolve: |state, frame, _, node, at| Ok(wrap(play_verb(state, frame, node, at)?)),
+    },
+    VerbHandler {
+        verb: Verb::Call,
+        unread: call_unread,
+        resolve: |state, frame, _, node, at| Ok(wrap(call(state, frame, node, at)?)),
+    },
+];
+
+fn orient_unread(instruction: &Instruction) -> Unread {
+    if instruction.target.is_none() {
+        return Some(format!("{}: its target", id(&instruction.verb)));
     }
+    if !forms::counted(instruction) {
+        return Some(format!("{}: when it counts", id(&instruction.verb)));
+    }
+
+    forms::node(instruction, &["target", "forEach", "countedAt"])
+}
+
+fn defeat_unread(instruction: &Instruction) -> Unread {
+    if instruction.target.is_none() {
+        return Some("defeat: its target".to_owned());
+    }
+
+    forms::actor(instruction).or_else(|| forms::node(instruction, &["target", "actor"]))
+}
+
+/// « gains power equal to … » : le coût d'une carte reprise, la power de cette pièce, ou la valeur d'un Gig choisi.
+fn power_unread(instruction: &Instruction) -> Unread {
+    let verb = id(&instruction.verb);
+    let amount = instruction.amount.as_ref().filter(|amount| amount.only(&["equalTo"]));
+    let read = amount.and_then(|amount| amount.equal_to.as_ref()).is_some_and(|equal| {
+        equal.of.as_deref().is_some_and(|of| match equal.property {
+            Property::Cost => of.reference.is_some() && forms::target(Some(of), false).is_none(),
+            Property::Power => of.reference == Some(Ref::This) && of.designates.is_none(),
+            Property::Value => {
+                targets::measured_form(instruction).is_some() && forms::target(Some(of), false).is_none()
+            }
+            _ => false,
+        })
+    });
+    if !read {
+        return Some(format!("{verb}: its amount"));
+    }
+    if duration_of(instruction).is_none() || instruction.counted_at != Some(Resolution::Resolution) {
+        return Some(format!("{verb}: its duration"));
+    }
+
+    forms::target(instruction.actor.as_ref(), false)
+        .map(|unread| format!("{verb}: {unread}"))
+        .or_else(|| forms::node(instruction, &["actor", "amount", "duration", "countedAt"]))
+}
+
+/// Un mot-clef, « these effects », ou une power — chacun pour une durée que le moteur finit.
+fn give_unread(instruction: &Instruction) -> Unread {
+    if let Some(keyword) = instruction.keyword {
+        let given = matches!(keyword, Keyword::Adrenaline | Keyword::Blocker) && duration_of(instruction).is_some();
+        if !given {
+            return Some("give: a keyword".to_owned());
+        }
+        return forms::node(instruction, &["target", "keyword", "duration"]);
+    }
+    if paths::gives_effects(instruction) {
+        if TargetSpan::of(instruction.target.as_ref()).is_none() {
+            return Some("give: these effects, to what".to_owned());
+        }
+        return forms::node(instruction, &["target", "object", "options"]);
+    }
+    if instruction.object.is_some() || instruction.options.is_some() {
+        return Some("give: these effects".to_owned());
+    }
+
+    power_given_unread(instruction)
+        .or_else(|| forms::node(instruction, &["target", "power", "duration", "forEach", "countedAt"]))
+}
+
+/// Ce que « give … power » et « has … power » lisent pareil : le nombre, la durée, et quand il se compte.
+fn power_given_unread(instruction: &Instruction) -> Unread {
+    let verb = id(&instruction.verb);
+    let power = instruction.power.as_ref();
+    if !power.is_some_and(|power| power.value.is_some() && power.only(&["value"])) {
+        return Some(format!("{verb}: its power"));
+    }
+    if duration_of(instruction).is_none() {
+        return Some(format!("{verb}: its duration"));
+    }
+
+    (!forms::counted(instruction)).then(|| format!("{verb}: when it counts"))
+}
+
+fn have_unread(instruction: &Instruction) -> Unread {
+    if let Some(unread) = power_given_unread(instruction) {
+        return Some(unread);
+    }
+    let fighting = |object: &Target| instruction.during == Some(While::WhileFighting) && rival_units(object);
+    if !instruction.object.as_ref().is_none_or(fighting) {
+        return Some("have: while it applies".to_owned());
+    }
+    let actor = instruction.actor.as_ref();
+    if !self_form(actor) && TargetSpan::of(actor).is_none() {
+        return Some("have: its piece".to_owned());
+    }
+
+    forms::node(
+        instruction,
+        &["actor", "power", "duration", "while", "object", "forEach", "countedAt"],
+    )
+}
+
+fn equip_unread(instruction: &Instruction) -> Unread {
+    if !targets::equip_narrows(instruction) {
+        return Some("equip: another form than « Equip it only to … » after a play".to_owned());
+    }
+
+    forms::node(instruction, &["target", "object"])
+}
+
+/// « your next Program » moins cher ce tour, ou une carte jouée par l'effet.
+fn play_unread(instruction: &Instruction) -> Unread {
+    if executor::next_program(instruction) {
+        if instruction.duration != Some(Duration::ThisTurn) {
+            return Some("play: the next Program, another duration".to_owned());
+        }
+        return forms::node(
+            instruction,
+            &["actor", "costChange", "minimum", "duration", "forEach", "countedAt"],
+        );
+    }
+    if instruction.target.is_none() {
+        return Some("play: its target".to_owned());
+    }
+
+    forms::node(instruction, &["target", "from", "free"])
+}
+
+fn call_unread(instruction: &Instruction) -> Unread {
+    if instruction.target.is_none() {
+        return Some("call: its target".to_owned());
+    }
+    if instruction.free != Some(true) {
+        return Some("call: its cost".to_owned());
+    }
+
+    forms::node(instruction, &["target", "free"])
 }
 
 /// Ce que le gestionnaire d'un verbe rend — l'instruction résolue, et le remplacement ouvert s'il y en a un

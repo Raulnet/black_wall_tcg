@@ -486,7 +486,7 @@ fn named_zones(target: &Target, instruction: Option<&Instruction>) -> Option<Vec
 
 /// `EquipHandler::narrows()` : « Equip it only to another friendly Unit » — l'`object` de l'instruction
 /// suivante étroit le porteur que la règle écrirait (E8/2.23.5, Viktor Vektor).
-fn equip_narrows(instruction: &Instruction) -> bool {
+pub(crate) fn equip_narrows(instruction: &Instruction) -> bool {
     instruction.verb == Verb::Equip
         && instruction.modality == Some(crate::cards::ast::Modality::Only)
         && instruction.link.is_none()

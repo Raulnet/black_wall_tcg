@@ -7,6 +7,7 @@
 //! pas `start_of_turn_effects` et `end_of_turn_effects` qui l'appellent : les quatre méthodes de `Lasting` sont
 //! portées, il n'en reste aucune.
 
+use crate::cards::ast::Duration;
 use crate::invariants::{held_cards, zone_of};
 use crate::referee::EndedEffect;
 use crate::state::{EffectDuration, GameState};
@@ -109,6 +110,15 @@ pub fn ended(mut state: GameState, duration: EffectDuration, seat: i64) -> (Game
 
     (state, ended)
 }
+
+/// `Lasting::ENDED` : les durées qu'un gestionnaire peut donner, parce que [`ends`] les fait finir.
+/// `during_your_turn` n'en est pas : seule une ligne persistante la lit.
+pub const ENDED: [Duration; 4] = [
+    Duration::ThisTurn,
+    Duration::UntilYourNextTurn,
+    Duration::TurnPlayed,
+    Duration::NextTurn,
+];
 
 /// `Lasting::ends()` — l'effet finit-il au moment `$moment`.
 fn ends(lasting: &crate::state::LastingEffect, moment: EffectDuration, seat: i64, turn: i64) -> bool {

@@ -323,14 +323,36 @@ fn trigger_index(line: &Line, keyword: TriggerKeyword) -> Option<i64> {
         .map(|index| index as i64)
 }
 
-/// Le gestionnaire du mot-clef tire-t-il pour ce type de carte — `PlayTrigger::fires()`, `CallTrigger::fires()`,
-/// `AttackTrigger::fires()`, `DefeatedTrigger::fires()`.
+/// `TriggerHandler` : un mot-clef de tête (10.17.1), et s'il tire pour ce type de carte.
+pub struct TriggerHandler {
+    pub keyword: TriggerKeyword,
+    pub fires: fn(CardType) -> bool,
+}
+
+/// `PlayTrigger`, `CallTrigger`, `AttackTrigger`, `DefeatedTrigger` : un mot-clef hors de cette table n'est ni déclaré
+/// ni rencontré ([`super::super::handlers`]).
+pub static HANDLERS: [TriggerHandler; 4] = [
+    TriggerHandler {
+        keyword: TriggerKeyword::Play,
+        fires: |card_type| card_type != CardType::Program,
+    },
+    TriggerHandler {
+        keyword: TriggerKeyword::Call,
+        fires: |card_type| card_type == CardType::Legend,
+    },
+    TriggerHandler {
+        keyword: TriggerKeyword::Attack,
+        fires: |card_type| card_type != CardType::Program,
+    },
+    TriggerHandler {
+        keyword: TriggerKeyword::Defeated,
+        fires: |card_type| card_type != CardType::Program,
+    },
+];
+
+/// Le gestionnaire du mot-clef tire-t-il pour ce type de carte.
 fn fires(keyword: TriggerKeyword, card_type: CardType) -> bool {
-    match keyword {
-        TriggerKeyword::Play => card_type != CardType::Program,
-        TriggerKeyword::Call => card_type == CardType::Legend,
-        TriggerKeyword::Attack | TriggerKeyword::Defeated => {
-            matches!(card_type, CardType::Unit | CardType::Legend | CardType::Gear)
-        }
-    }
+    HANDLERS
+        .iter()
+        .any(|handler| handler.keyword == keyword && (handler.fires)(card_type))
 }

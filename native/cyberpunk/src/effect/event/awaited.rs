@@ -15,8 +15,11 @@ use std::collections::HashSet;
 
 use crate::cards::CardBook;
 use crate::cards::ast::{
-    Allegiance, ConditionNode, EventNode, Node, OnlyText, Quantifier, Resolution, Target, TargetType, Timing, Verb,
+    Allegiance, Comparison, ConditionNode, Event, EventNode, Filter, Node, OnlyText, Property, Quantifier, Resolution,
+    Target, TargetType, Timing, Verb,
 };
+use crate::cards::keys::Keyed;
+use crate::effect::forms::Unread;
 use crate::referee::NotPorted;
 use crate::state::{Binding, DelayedTiming, DelayedTrigger, EffectInstance, GameState, TurnMark};
 
@@ -197,6 +200,23 @@ impl Met {
 
         count
     }
+}
+
+/// `Awaited::unread()` : « the next time » cette Unit choisie combat, gagne ou perd un combat, à une marge de power au
+/// moins — le moment d'un déclencheur créé, `None` quand il est lu.
+pub fn unread(timing: Timing, event: &Event) -> Unread {
+    let fights = |verb: &Verb| matches!(verb, Verb::Fight | Verb::WinFight | Verb::LoseFight);
+    let by_power = |margin: &Filter| {
+        margin.value.is_some() && margin.property == Some(Property::Power) && margin.comparison == Some(Comparison::Ge)
+    };
+    let read = timing == Timing::NextTimeThisTurn
+        && !event.verbs.is_empty()
+        && event.verbs.iter().all(fights)
+        && event.only(&["actor", "margin"])
+        && event.actor.as_ref().and_then(chosen).is_some()
+        && event.margin.as_ref().is_none_or(by_power);
+
+    (!read).then(|| format!("the moment « {} »", event.text))
 }
 
 /// `Awaited::bound()` — les cartes liées à cette place par le déclencheur créé, `[]` quand aucune.

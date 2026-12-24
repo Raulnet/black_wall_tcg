@@ -7,14 +7,12 @@
 //! [`steals`](steals) (`StealsFewer::of()`). Une règle qui juge plusieurs actions sur le même état pose une
 //! [`Question`] : la lecture y est faite une fois (E13/2.6).
 //!
-//! **D'où vient ce qui est exécuté.** Une ligne persistante ne s'applique que si le registre la dit exécutée
-//! (ADR 0692) : le verdict BRUT de chaque ligne est lu dans l'export suivi [`crate::cards::coverage`], écrit par le
-//! moteur PHP — `Handlers::persistentUnread()` y a déjà jugé chaque forme (coût changé par `ProgramCost::unread()`,
-//! instruction par `PersistentForms::unread()`, condition par un gestionnaire), si bien qu'une ligne au verdict
-//! `executed` ne porte que des formes lues, et les censures de formes que le PHP fait avant toute partie ne sont
-//! pas reportées ici. En retour, le lecteur ne sert QUE les formes que le recensement suivi épingle
-//! ([`reader`], review 3.25) : une forme qu'aucune carte du corpus n'imprime et qu'aucun cas ne prouve rend
-//! « non porté » (garde défensive), jamais le silence.
+//! **D'où vient ce qui est exécuté.** Une ligne persistante ne s'applique que si son verdict la dit exécutée
+//! (ADR 0692), lu dans [`crate::cards::coverage`]. Ce verdict est calculé par le Rust ([`crate::coverage`]) de ce que
+//! ces modules déclarent lire : [`unread`] pour une instruction, [`cost_unread`] pour un coût changé, un gestionnaire
+//! pour une condition. Une forme non lue est donc jugée avant toute partie. En retour, le lecteur ne sert QUE les
+//! formes que le recensement suivi épingle ([`reader`], review 3.25) : une ligne exécutée dont aucun cas ne prouve la
+//! forme fait rougir ce recensement, et rend « non porté » en partie (garde défensive), jamais le silence.
 //!
 //! **Ce qui reste « non porté ».** Le combat retenu sur la
 //! marque d'une défaite (`Attack::fought()`, branche des marques) est lu depuis la fiche 3.26 — [`power::fought`]
@@ -23,13 +21,15 @@
 //! même lecteur.
 
 mod cost;
+mod forms;
 mod gestures;
 mod power;
 mod question;
 mod reader;
 mod steals;
 
-pub use cost::{gigs_by, matches, of as program_cost};
+pub use cost::{cost_unread, gigs_by, matches, of as program_cost};
+pub use forms::unread;
 pub use gestures::{call_cost, next_program, play_cost, played, unblockable, wins_fight};
 pub use power::{fought, modifiers};
 pub use question::Question;

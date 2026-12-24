@@ -264,6 +264,9 @@ make cyberpunk-rust-parity                                        # rewrites the
 # (native/cyberpunk/data/cards.json) and what the PHP engine reads of them; the check replays both sides
 php bin/console cyberpunk:cards:native --check                    # without --check, rewrites the two tracked files
 make cyberpunk-cards-native                                       # make cyberpunk-cards-native-check is its guard
+# The verdict of each printed line, computed by Rust from those cards and from what its handlers declare (E12/3.6),
+# into the tracked native/cyberpunk/data/coverage.json the engine reads
+make cyberpunk-rust-coverage                                      # rewrites it; make cyberpunk-rust-coverage-check is its guard
 # Its English card text, counted family by family (cyberpunk E2/0.1): the tracked corpus and the rulebook read, no
 # database, no network; its output is `src/Plugin/CyberpunkTCG/document/ast/census.md`
 php bin/console cyberpunk:ast:census --family=verbs --limit=0     # --format=table|json|markdown, --output, --top

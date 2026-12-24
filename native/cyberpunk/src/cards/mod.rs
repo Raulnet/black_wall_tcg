@@ -17,6 +17,7 @@
 pub mod ast;
 pub mod census;
 pub mod coverage;
+pub mod keys;
 mod name;
 mod prepared;
 pub mod printed;

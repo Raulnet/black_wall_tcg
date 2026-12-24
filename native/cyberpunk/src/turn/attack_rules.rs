@@ -279,7 +279,7 @@ fn push_once(grants: &mut Vec<String>, grant: &str) {
 
 /// `AttackPermits::granted()` : la permission qu'une instruction `attack` / `can` accorde, `None` pour une
 /// forme non lue — le PHP la cast alors en `""` (`(string) null`), qu'aucune ligne exécutée n'imprime.
-fn granted(instruction: &Instruction) -> Option<&'static str> {
+pub(crate) fn granted(instruction: &Instruction) -> Option<&'static str> {
     let target = instruction.target.as_ref();
     if instruction.duration == Some(Duration::TurnPlayed) {
         if target.is_some_and(rival_units) {
@@ -303,7 +303,7 @@ fn granted(instruction: &Instruction) -> Option<&'static str> {
 
 /// `PersistentForms::rivalUnits()` : « rival Units » — l'allégeance `rival`, les types `[unit]`, et aucune
 /// autre clef que `allegiance`, `types` et `text`.
-fn rival_units(target: &Target) -> bool {
+pub(crate) fn rival_units(target: &Target) -> bool {
     target.allegiance == Some(Allegiance::Rival)
         && target.types.as_deref() == Some([TargetType::Unit].as_slice())
         && target.reference.is_none()

@@ -19,9 +19,10 @@
 //! ligne qui se résout est elle-même un remplacement.
 
 use crate::cards::ast::{
-    Allegiance, BearerBy, ConditionNode, ConditionTest, Event, EventNode, Line, LineGenre, Modality, Node, OnlyEvent,
-    Ref, Target, Timing, Trigger, Verb,
+    Allegiance, BearerBy, ConditionNode, ConditionTest, Designates, Event, EventNode, Line, LineGenre, Modality, Node,
+    OnlyEvent, Quantifier, Ref, Target, TargetType, Timing, Trigger, Verb,
 };
+use crate::cards::keys::Keyed;
 use crate::cards::{CardBook, CardKey, coverage};
 use crate::effect::{EffectStep, ability, asked};
 use crate::referee::{
@@ -33,6 +34,7 @@ use crate::state::{
 };
 
 use super::condition::Frame;
+use super::forms::{self, Unread};
 
 /// `Action` — une action qu'un remplacement peut remplacer (10.24) : la défaite d'une pièce (`seat` le siège qui
 /// la contrôle, le joueur affecté, 10.28.1), le vol d'un dé de Gig (`seat` le siège dont la zone de Gig le tient,
@@ -221,6 +223,53 @@ pub fn prevents(node: &Node, line: &Line) -> bool {
     instruction.modality == Some(Modality::Cannot)
         && instruction.passive == Some(true)
         && event.verbs.contains(&instruction.verb)
+}
+
+/// `ReplacementForms::eventUnread()` : une défaite subie par l'Unit équipée ou par une Unit d'un côté, ou un vol de Gig
+/// par une Unit d'un côté — `None` quand l'événement remplacé est lu.
+pub fn event_unread(event: &Event) -> Unread {
+    let (actor, target) = (event.actor.as_ref(), event.target.as_ref());
+    let unit = |node: &Target| {
+        forms::typed(node, &[TargetType::Unit])
+            && node.quantifier == Some(Quantifier::A)
+            && node.allegiance.is_some()
+            && node.only(&["quantifier", "allegiance", "types"])
+    };
+    let piece = |node: &Target| match node.reference {
+        Some(reference) => reference == Ref::This && node.designates == Some(Designates::EquippedCard),
+        None => unit(node),
+    };
+    let gig = |node: &Target| {
+        forms::typed(node, &[TargetType::Gig]) && node.reference.is_none() && node.allegiance.is_none()
+    };
+    let read = event.only(&["actor", "target", "passive", "would"])
+        && match event.verbs.as_slice() {
+            [Verb::Defeat] => event.passive == Some(true) && actor.is_none() && target.is_some_and(piece),
+            [Verb::Steal] => actor.is_some_and(unit) && target.is_some_and(gig),
+            _ => false,
+        };
+
+    (!read).then(|| format!("the replaced event « {} »", event.text))
+}
+
+/// Ce que la ligne fait à la place de l'événement, sans ce que le remplacement lit lui-même : sa condition « would » et
+/// son « instead of » — le reste est une instruction comme une autre.
+pub fn done_instead(node: &Node) -> Node {
+    let mut node = node.clone();
+    let condition = match &mut node {
+        Node::Instruction(instruction) => {
+            instruction.instead_of = None;
+            &mut instruction.condition
+        }
+        Node::Choice(choice) => &mut choice.condition,
+        Node::Delayed(delayed) => &mut delayed.condition,
+        Node::Unparsed(_) => return node,
+    };
+    if condition.as_ref().is_some_and(would) {
+        *condition = None;
+    }
+
+    node
 }
 
 /// `ReplacementForms::optional()` (10.26) : un remplacement est optionnel quand une de ses instructions est « may ».

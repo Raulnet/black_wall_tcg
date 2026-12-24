@@ -157,8 +157,10 @@ mod steal_rules;
 pub(crate) mod triggering;
 
 pub(crate) use activate::consequence as activate_effect;
+pub(crate) use activate_rules::unread_cost_change;
 pub(crate) use attack::declare as declare_attack;
 pub use attack_reading::left;
+pub(crate) use attack_rules::{granted, rival_units};
 pub(crate) use call::consequence as call_legend;
 pub(crate) use end::pass;
 pub(crate) use fight::step as fight_step;

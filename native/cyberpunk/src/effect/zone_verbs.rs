@@ -10,7 +10,7 @@
 //!
 //! **Les gardes sont amont, pas dans ce module** (review 3.21) : aucun de ces gestionnaires PHP ne lit
 //! `Restrictions`, `Gestures`, `Replaced` ni `Replacements` au niveau du verbe. Les gardes qui précèdent
-//! [`resolve`] sont celles de l'exécuteur ([`super::executor`]) : une ligne de remplacement s'y résout depuis
+//! [`HANDLERS`] sont celles de l'exécuteur ([`super::executor`]) : une ligne de remplacement s'y résout depuis
 //! la fiche 3.26, et `restriction_applies` sert AVANT le match des verbes une instruction que la modalité
 //! confie à `RestrictionHandler` (3.24, qui ÉCRIT la restriction — [`super::choice_verbs`]), après
 //! `prevents()` (3.26). Les refus de ce module sont défensifs : une forme que le registre des verdicts
@@ -25,43 +25,131 @@
 
 use crate::cards::CardBook;
 use crate::cards::ast::{
-    CardType, Instruction, Link, Node, Order, Position, Ref, Resolution, Role, TargetType, Verb, Zone, ZoneOwner,
+    Amount, CardType, Instruction, Link, Node, Order, Position, Ref, Resolution, Role, Target, TargetType, Verb, Zone,
+    ZoneOwner,
 };
+use crate::cards::keys::Keyed;
 use crate::chance::{Chance, Draw, GigRoll};
 use crate::effect::event::seen;
 use crate::referee::{InstructionBody, InstructionMoved, NotPorted, Unserved};
 use crate::state::{CardInstance, EffectDuration, GameEnd, GameResult, GameState, LastingEffect, Readiness, ZoneKind};
 
 use super::condition::{Frame, Resolving};
-use super::verbs::{self, Resolved};
+use super::forms::{self, Unread};
+use super::handlers::VerbHandler;
+use super::verbs::{self, Resolved, wrap};
 use super::{asked, counting, designated, targets};
 
-/// `Handlers::handler()->resolve()` pour les verbes de cette fiche. L'exécuteur a déjà résolu une ligne
-/// de remplacement (servie depuis la 3.26) et servi une instruction que la modalité confie à
-/// `RestrictionHandler` (3.24).
-pub fn resolve(state: GameState, frame: &Frame, node: &Node, at: &str) -> Result<Resolved, Unserved> {
-    let Node::Instruction(instruction) = node else {
-        return Err(NotPorted::new(format!(
-            "« {} » n'est pas une instruction (garde défensive)",
-            asked::node_text(node)
-        ))
-        .into());
-    };
-    match instruction.verb {
-        Verb::Draw => draw(state, frame, node, at).map_err(Unserved::from),
-        Verb::Discard => discard(state, frame, node, at),
-        Verb::Trash => trash(state, frame, node, at),
-        Verb::BottomDeck => bottom_deck(state, frame, node, at),
-        Verb::Return => return_verb(state, frame, node, at),
-        Verb::Move => move_verb(state, frame, node, at),
-        Verb::Search => shown(state, frame, node, at, vec![frame.effect.controller]).map_err(Unserved::from),
-        Verb::LookAt => shown(state, frame, node, at, vec![frame.effect.controller]).map_err(Unserved::from),
-        Verb::Reveal => shown(state, frame, node, at, vec![0, 1]).map_err(Unserved::from),
-        verb => Err(NotPorted::new(format!(
-            "le verbe `{verb:?}` de l'instruction (garde défensive, aucune fiche)"
-        ))
-        .into()),
+/// Les gestionnaires des verbes de zone : ce que chacun ne lit pas d'une instruction, et ce qu'il fait — la déclaration
+/// et le code, d'une seule entrée ([`super::handlers`]). L'exécuteur a déjà résolu une ligne de remplacement (3.26) et
+/// servi une instruction que la modalité confie à `RestrictionHandler` (3.24).
+pub const HANDLERS: &[VerbHandler] = &[
+    VerbHandler {
+        verb: Verb::Draw,
+        unread: draw_unread,
+        resolve: |state, frame, _, node, at| Ok(wrap(draw(state, frame, node, at)?)),
+    },
+    VerbHandler {
+        verb: Verb::Discard,
+        unread: discard_unread,
+        resolve: |state, frame, _, node, at| discard(state, frame, node, at).map(wrap),
+    },
+    VerbHandler {
+        verb: Verb::Trash,
+        unread: trash_unread,
+        resolve: |state, frame, _, node, at| trash(state, frame, node, at).map(wrap),
+    },
+    VerbHandler {
+        verb: Verb::BottomDeck,
+        // L'`enum` fermée du CardAst n'a que l'ordre au hasard, celui que le verbe tire.
+        unread: |instruction| forms::node(instruction, &["target", "order"]),
+        resolve: |state, frame, _, node, at| bottom_deck(state, frame, node, at).map(wrap),
+    },
+    VerbHandler {
+        verb: Verb::Return,
+        unread: return_unread,
+        resolve: |state, frame, _, node, at| return_verb(state, frame, node, at).map(wrap),
+    },
+    VerbHandler {
+        verb: Verb::Move,
+        unread: move_unread,
+        resolve: |state, frame, _, node, at| move_verb(state, frame, node, at).map(wrap),
+    },
+    VerbHandler {
+        verb: Verb::Search,
+        unread: search_unread,
+        resolve: |state, frame, _, node, at| Ok(wrap(shown(state, frame, node, at, vec![frame.effect.controller])?)),
+    },
+    VerbHandler {
+        verb: Verb::LookAt,
+        unread: |instruction| forms::node(instruction, &["target"]),
+        resolve: |state, frame, _, node, at| Ok(wrap(shown(state, frame, node, at, vec![frame.effect.controller])?)),
+    },
+    VerbHandler {
+        verb: Verb::Reveal,
+        unread: |instruction| forms::node(instruction, &["target", "source"]),
+        resolve: |state, frame, _, node, at| Ok(wrap(shown(state, frame, node, at, vec![0, 1])?)),
+    },
+];
+
+fn draw_unread(instruction: &Instruction) -> Unread {
+    let counted =
+        |amount: &Amount| amount.value.is_some() && amount.only(&["value", "upTo"]) && amount.up_to != Some(false);
+    if !instruction.amount.as_ref().is_some_and(counted) {
+        return Some("draw: its amount".to_owned());
     }
+    if !forms::counted(instruction) {
+        return Some("draw: when it counts".to_owned());
+    }
+
+    forms::actor(instruction).or_else(|| forms::node(instruction, &["amount", "forEach", "countedAt", "actor"]))
+}
+
+fn discard_unread(instruction: &Instruction) -> Unread {
+    if !instruction.amount.as_ref().is_none_or(forms::only_more) {
+        return Some("discard: its amount".to_owned());
+    }
+
+    forms::actor(instruction).or_else(|| forms::node(instruction, &["actor", "target", "amount"]))
+}
+
+fn trash_unread(instruction: &Instruction) -> Unread {
+    match (instruction.amount.as_ref(), instruction.target.as_ref()) {
+        (Some(amount), None) if amount.value.is_some() && amount.only(&["value", "upTo"]) => {}
+        (Some(_), _) => return Some("trash: its amount".to_owned()),
+        (None, None) => return Some("trash: neither an amount nor a target".to_owned()),
+        (None, Some(_)) => {}
+    }
+
+    forms::node(instruction, &["target", "source", "amount"])
+}
+
+fn return_unread(instruction: &Instruction) -> Unread {
+    let owned = matches!(instruction.zone_owner, None | Some(ZoneOwner::Owner));
+    if instruction.to != Some(Zone::Hand) || !owned {
+        return Some("return: where to".to_owned());
+    }
+
+    forms::node(instruction, &["target", "to", "zoneOwner"])
+}
+
+fn move_unread(instruction: &Instruction) -> Unread {
+    let from_this = instruction.source.as_ref().and_then(|source| source.reference) == Some(Ref::This);
+    let gear = |target: &Target| forms::typed(target, &[TargetType::Gear]);
+    if !from_this || !instruction.target.as_ref().is_some_and(gear) {
+        return Some(format!("move: « {} », not a Gear from this card", instruction.text));
+    }
+
+    forms::target(instruction.object.as_ref(), false)
+        .or_else(|| forms::node(instruction, &["target", "source", "object"]))
+}
+
+fn search_unread(instruction: &Instruction) -> Unread {
+    if instruction.target.as_ref().and_then(|target| target.position) != Some(Position::Top) {
+        return Some("search: its target".to_owned());
+    }
+
+    forms::node(instruction, &["target"])
 }
 
 /// La destination d'un `Moves::move()` — les clefs de `Moves::TO` que les fiches 3.21 et 3.23 servent :

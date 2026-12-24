@@ -37,7 +37,7 @@ use crate::state::{Binding, DelayedTiming, DelayedTrigger, EffectInstance, GameS
 use super::gig_values::adjustment;
 use super::target_rules::TargetSpan;
 use super::targets::{self, HOLDER, MEASURED};
-use super::{ability, asked, choice_verbs, condition, designated, offer, paths, verbs, zone_verbs};
+use super::{ability, asked, choice_verbs, condition, designated, handlers, offer, paths, verbs, zone_verbs};
 
 /// `EffectAnswers::DECLINED` — l'option de la liaison qu'un « may » refusé écrit à sa modalité.
 const DECLINED: i64 = super::answers::DECLINED;
@@ -238,13 +238,10 @@ pub fn next(state: GameState, book: &CardBook, chance: Option<&Chance>) -> Resul
                 Advanced::Taken(step) => return Ok(step),
                 Advanced::Rest(state) => state,
             };
-            // Le verbe de l'instruction — ceux des fiches 3.21, 3.22, 3.23 et 3.24 servis, les autres
-            // « non portés » en nommant leur fiche ; une instruction que la modalité confie à
-            // `RestrictionHandler` est servie AVANT le match par la fiche 3.24
-            // ([`choice_verbs::restriction`], qui ÉCRIT la restriction ; sa lecture par un autre geste est
-            // servie depuis la 3.27, [`crate::turn::restrictions`]) — après `prevents()` (3.26), comme le PHP,
-            // et avant le match, sinon le `steal` + `cannot` de chrome-fang et de westbrook-netrunner
-            // partirait au `steal` de la 3.23.
+            // Le gestionnaire de l'instruction. Une que la modalité confie à `RestrictionHandler` est servie AVANT celui
+            // de son verbe ([`choice_verbs::restriction`], qui ÉCRIT la restriction ; un autre geste la lit,
+            // [`crate::turn::restrictions`]) — après `prevents()` (3.26), comme le PHP, sinon le `steal` + `cannot` de
+            // chrome-fang et de westbrook-netrunner partirait au `steal`.
             let frame = condition::Frame {
                 book,
                 effect: &resolution.effect,
@@ -261,69 +258,14 @@ pub fn next(state: GameState, book: &CardBook, chance: Option<&Chance>) -> Resul
                     open: None,
                 }
             } else {
-                match instruction.verb {
-                    // Les verbes du terrain (fiche 3.22), de zone (fiche 3.21), des Gigs et des Eddies
-                    // (fiche 3.23) et de choix et de permission (fiche 3.24) sont servis ; les autres
-                    // restent « non porté » en nommant leur fiche (`fiche_of`).
-                    Verb::Ready
-                    | Verb::Spend
-                    | Verb::Defeat
-                    | Verb::GainPower
-                    | Verb::LosePower
-                    | Verb::Give
-                    | Verb::Have
-                    | Verb::Equip
-                    | Verb::Play
-                    | Verb::Call
-                    | Verb::Draw
-                    | Verb::Discard
-                    | Verb::Trash
-                    | Verb::BottomDeck
-                    | Verb::Return
-                    | Verb::Move
-                    | Verb::Search
-                    | Verb::LookAt
-                    | Verb::Reveal
-                    | Verb::Steal
-                    | Verb::Set
-                    | Verb::Swap
-                    | Verb::Reroll
-                    | Verb::Adjust
-                    | Verb::Increase
-                    | Verb::Decrease
-                    | Verb::Add
-                    | Verb::Sell
-                    | Verb::Pay
-                    | Verb::Choose
-                    | Verb::Use
-                    | Verb::Ignore => match instruction.verb {
-                        Verb::Draw
-                        | Verb::Discard
-                        | Verb::Trash
-                        | Verb::BottomDeck
-                        | Verb::Return
-                        | Verb::Move
-                        | Verb::Search
-                        | Verb::LookAt
-                        | Verb::Reveal => verbs::Outcome {
-                            resolved: zone_verbs::resolve(state, &frame, node, &at)?,
-                            open: None,
-                        },
-                        Verb::Choose | Verb::Use | Verb::Ignore => verbs::Outcome {
-                            resolved: choice_verbs::resolve(state, &frame, node, &at)?,
-                            open: None,
-                        },
-                        _ => verbs::resolve(state, &frame, node, &at)?,
-                    },
-                    verb => {
-                        return Err(NotPorted::new(format!(
-                            "le verbe `{}` de l'instruction (fiche {})",
-                            verb_name(verb),
-                            fiche_of(verb).unwrap_or("aucune — garde défensive")
-                        ))
-                        .into());
-                    }
-                }
+                // Le gestionnaire que son module déclare ; un verbe sans gestionnaire lève au PHP — garde défensive.
+                let handler = handlers::verb(instruction.verb).ok_or_else(|| {
+                    NotPorted::new(format!(
+                        "le verbe `{}` de l'instruction, qu'aucun gestionnaire n'exécute",
+                        verb_name(instruction.verb)
+                    ))
+                })?;
+                (handler.resolve)(state, &frame, instruction, node, &at)?
             };
             // E8/2.21, 10.25 : un remplacement d'abord — l'instruction est suspendue et se refera
             // une fois le remplacement fini. Le pas montre `['at' => $at, ...$revealed]`, les
@@ -954,7 +896,7 @@ fn unanswered(
     }
     if let Some(role) = unchosen(state, resolution, ability, node, at, seat, book, line, chance)? {
         // E8/2.23.1 : « choose a card type », une option.
-        let kind = if asks_option(node) {
+        let kind = if matches!(node, Node::Instruction(instruction) if asks_option(instruction)) {
             RequestKind::ChooseOption
         } else {
             RequestKind::ChooseTargets
@@ -1043,7 +985,7 @@ fn later(
 /// `Handlers::handler()` : le gestionnaire d'un nœud — celui que la modalité choisit quand elle donne une
 /// interdiction, une permission ou une obligation pour un moment (`RestrictionHandler::applies()`), celui
 /// de son verbe sinon.
-fn restriction_applies(node: &Node) -> bool {
+pub(crate) fn restriction_applies(node: &Node) -> bool {
     let modality = asked::node_modality(node);
     if matches!(modality, Some(Modality::Can | Modality::Cannot)) {
         return true;
@@ -1133,12 +1075,9 @@ fn span_role(node: &Node, role: &'static str) -> Vec<&'static str> {
 }
 
 /// `ChooseHandler::asksOption()` : « choose a card type » — une option, pas des cibles.
-fn asks_option(node: &Node) -> bool {
-    let Node::Instruction(instruction) = node else {
-        return false;
-    };
+pub(crate) fn asks_option(instruction: &Instruction) -> bool {
     instruction.verb == Verb::Choose
-        && designated::role_of(node, "target").is_some_and(|target| {
+        && instruction.target.as_ref().is_some_and(|target| {
             target.types.as_deref() == Some([TargetType::CardType].as_slice())
                 && target.quantifier == Some(Quantifier::A)
         })
@@ -1171,13 +1110,6 @@ pub(crate) fn verb_name(verb: Verb) -> String {
         Ok(serde_json::Value::String(name)) => name,
         _ => format!("{verb:?}"),
     }
-}
-
-/// La fiche qui portera un verbe que ces fiches ne portent pas — aucune : les verbes de zone (3.21),
-/// du terrain (3.22), des Gigs et des Eddies (3.23) et de choix et de permission (3.24) sont tous
-/// servis ; les verbes d'événement ne sont jamais des instructions résolues (garde défensive).
-fn fiche_of(_verb: Verb) -> Option<&'static str> {
-    None
 }
 
 /// `Executor::taken()` d'une instruction passée over : le pas `resolve_instruction`, ce qu'il montre.

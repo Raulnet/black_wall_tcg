@@ -11,8 +11,11 @@
 //! actif (10.22.3)** : en main, la carte changée étant celle jouée. **Seule une ligne que le registre dit
 //! exécutée change le coût** : une ligne sautée l'est entière (ADR 0692), son changement de coût avec elle.
 
-use crate::cards::ast::{Allegiance, Comparison, Instruction, Line, OnlyInstruction, Property, Target, TargetType};
+use crate::cards::ast::{
+    Allegiance, Comparison, Instruction, Line, OnlyInstruction, Property, Ref, Target, TargetType, Verb,
+};
 use crate::cards::{CardBook, CardName, coverage};
+use crate::effect::forms::{self, Unread};
 use crate::effect::{ability, condition, counting};
 use crate::referee::NotPorted;
 use crate::state::{CardInstance, GameState, GigDie, ZoneKind};
@@ -146,6 +149,26 @@ fn times(
     };
 
     counting::count(&context, for_each)
+}
+
+/// `ProgramCost::unread()` : le coût de CETTE carte, changé une fois ou par pièce comptée — `None` quand il est lu.
+pub fn cost_unread(change: &Instruction) -> Unread {
+    let this = |target: &Target| {
+        target.reference == Some(Ref::This)
+            && matches!(
+                target.types.as_deref(),
+                Some([TargetType::Program] | [TargetType::Unit] | [TargetType::Gear])
+            )
+    };
+    if change.verb != Verb::Play || !change.target.as_ref().is_some_and(this) {
+        return Some(format!(
+            "« {} »: a cost change of another card than this one",
+            change.text
+        ));
+    }
+    let counted = |each: &Target| gigs_by(each).is_some() || forms::pieces(each).is_none();
+
+    (!change.for_each.as_ref().is_none_or(counted)).then(|| format!("« {} »: its « for each »", change.text))
 }
 
 /// `ProgramCost::gigsBy()` : les filtres de valeur d'un `forEach` sur les Gigs amicaux — « each friendly Gig

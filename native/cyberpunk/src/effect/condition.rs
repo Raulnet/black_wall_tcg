@@ -25,14 +25,19 @@
 
 use crate::cards::CardBook;
 use crate::cards::ast::{
-    Ability, CardType, Comparison, Condition, ConditionNode, ConditionTest, Designates, Die, Duration, Keyword,
-    LineGenre, OnlyCondition, OnlyEvent, Property, Quantifier, Ref, State, Target, TargetType, Verb, Zone,
+    Ability, CardType, Comparison, Condition, ConditionNode, ConditionTest, Designates, Die, Duration, Event, Keyword,
+    LineGenre, OnlyCondition, OnlyEvent, Property, Quantifier, Ref, State, Target, TargetType, Timing, Verb, Zone,
 };
+use crate::cards::keys::{Keyed, id};
 use crate::referee::NotPorted;
 use crate::state::{
     Binding, CardInstance, DieIdentity, DieShape, EffectInstance, GameState, GigDie, Readiness, SeatState, ZoneKind,
 };
 
+use super::event::EventMatch;
+use super::event::matching::{EventRead, Worded};
+use super::forms::{self, Unread, read_or};
+use super::handlers::{ConditionHandler, KEYWORDS};
 use super::{counting, designated, gig_values, paths, targets};
 
 /// Les clefs d'une condition au-delà de celles que le gestionnaire lit — `array_diff(array_keys($condition),
@@ -128,6 +133,30 @@ impl<'a> Resolving<'a> {
     }
 }
 
+/// `Handlers::conditions()` : ce que chaque gestionnaire de condition ne lit pas, et son verdict. Un test hors de cette
+/// table n'est ni déclaré ni vérifié ([`super::handlers`]).
+pub static HANDLERS: [ConditionHandler; 11] = [
+    handler(ConditionTest::Compare, compare_unread, compare),
+    handler(ConditionTest::Control, control_unread, control),
+    handler(ConditionTest::ControlMore, control_more_unread, control_more),
+    handler(ConditionTest::Is, is_unread, is),
+    handler(ConditionTest::Event, event_unread, event),
+    handler(ConditionTest::Has, has_unread, has),
+    handler(ConditionTest::Named, named_unread, named),
+    handler(ConditionTest::Empty, empty_unread, empty),
+    handler(ConditionTest::Becomes, becomes_unread, becomes),
+    handler(ConditionTest::All, combined_unread, combined),
+    handler(ConditionTest::Any, combined_unread, combined),
+];
+
+const fn handler(
+    test: ConditionTest,
+    unread: fn(&Condition) -> Unread,
+    holds: fn(&Resolving, &Condition) -> Result<bool, NotPorted>,
+) -> ConditionHandler {
+    ConditionHandler { test, unread, holds }
+}
+
 /// `Handlers::condition($test)->holds($context, $condition)` : le verdict d'une condition, lu maintenant.
 pub fn holds(context: &Resolving, node: &ConditionNode) -> Result<bool, NotPorted> {
     let ConditionNode::Condition(condition) = node else {
@@ -136,18 +165,23 @@ pub fn holds(context: &Resolving, node: &ConditionNode) -> Result<bool, NotPorte
             "une condition non lue du CardAst, que le PHP refuse en levant".to_owned(),
         ));
     };
-    match condition.test {
-        ConditionTest::Empty => empty(context, condition),
-        ConditionTest::ControlMore => control_more(context, condition),
-        ConditionTest::Becomes => becomes(context, condition),
-        ConditionTest::Compare => compare(context, condition),
-        ConditionTest::Is => is(context, condition),
-        ConditionTest::Control => control(context, condition),
-        ConditionTest::Event => event(context, condition),
-        ConditionTest::Has => has(context, condition),
-        ConditionTest::Named => named(context, condition),
-        ConditionTest::All | ConditionTest::Any => combined(context, condition),
-    }
+    let handler = HANDLERS.iter().find(|handler| handler.test == condition.test);
+
+    handler.map_or_else(
+        || {
+            Err(NotPorted::new(format!(
+                "aucun gestionnaire ne vérifie `{:?}`",
+                condition.test
+            )))
+        },
+        |handler| (handler.holds)(context, condition),
+    )
+}
+
+fn empty_unread(condition: &Condition) -> Unread {
+    let read = condition.only(&["zone"]) && condition.zone == Some(Zone::FixerArea);
+
+    read_or(read, "empty: its area")
 }
 
 /// `EmptyCondition` — « If your fixer area is empty » (E8/2.23.3, 5.10, FAQ A193) : aucun dé de Gig dans le
@@ -167,6 +201,18 @@ fn empty(context: &Resolving, condition: &Condition) -> Result<bool, NotPorted> 
         .zones
         .fixer
         .is_empty())
+}
+
+fn control_more_unread(condition: &Condition) -> Unread {
+    let rival = |subject: &Target| subject.players.as_deref() == Some([crate::cards::ast::Player::Rival].as_slice());
+    let gigs = |object: &Target| forms::typed(object, &[TargetType::Gig]) && object.only(&["types"]);
+    let read = condition.only(&["subject", "object", "than", "margin", "comparison"])
+        && condition.subject.as_ref().is_some_and(rival)
+        && condition.than.as_ref().and_then(|than| than.reference) == Some(Ref::You)
+        && condition.object.as_ref().is_some_and(gigs)
+        && (condition.margin.is_some() != (condition.comparison == Some(Comparison::Gt)));
+
+    read_or(read, "control_more: its form")
 }
 
 /// `ControlMoreCondition` — « a Rival controls more Gigs than you », « … at least N more » (E8/2.20) : les dés
@@ -194,6 +240,19 @@ fn control_more(context: &Resolving, condition: &Condition) -> Result<bool, NotP
         - context.state.seats[controller as usize].zones.gig.len() as i64;
 
     Ok(gap >= condition.margin.unwrap_or(1))
+}
+
+fn becomes_unread(condition: &Condition) -> Unread {
+    let extreme = |object: &Target| {
+        forms::typed(object, &[TargetType::Gig])
+            && matches!(object.states.as_deref(), Some([State::Min] | [State::Max]))
+            && object.only(&["quantifier", "states", "types"])
+    };
+    let read = condition.only(&["subject", "object"])
+        && instruction_at(condition).is_some()
+        && condition.object.as_ref().is_some_and(extreme);
+
+    read_or(read, "becomes: its subject or its object")
 }
 
 /// `BecomesCondition` — « If it becomes a min Gig » (E8/2.23.3, 6.3.1, FAQ A129) : le Gig qu'une instruction
@@ -282,6 +341,43 @@ fn instruction_at(condition: &Condition) -> Option<String> {
 /// `DieIdentity::names()` : le même propriétaire et la même forme.
 fn names(identity: &DieIdentity, die: &GigDie) -> bool {
     identity.owner == die.owner && identity.shape == die.shape
+}
+
+/// `CompareCondition::unread()` : ses clefs, puis une différence ou une comparaison entre deux côtés lus par [`side`].
+fn compare_unread(condition: &Condition) -> Unread {
+    let extra = condition.beyond(&["left", "right", "comparison", "value", "difference"]);
+    if !extra.is_empty() {
+        return Some(format!("compare: « {} »", extra.join(", ")));
+    }
+    let (left, right) = (side(condition.left.as_ref()), side(condition.right.as_ref()));
+    let ordered = matches!(
+        condition.comparison,
+        Some(Comparison::Gt | Comparison::Lt | Comparison::Ge | Comparison::Le | Comparison::Eq)
+    );
+    if let Some(difference) = condition.difference {
+        let sides = left == Some(Side::You) && right == Some(Side::Rival);
+        return read_or(
+            difference && sides && condition.value.is_some() && ordered,
+            "compare: its difference",
+        );
+    }
+    let parity = matches!(condition.comparison, Some(Comparison::Even | Comparison::Odd));
+    if !ordered && !parity {
+        let comparison = condition.comparison.as_ref().map_or_else(|| "?".to_owned(), id);
+        return Some(format!("compare: the comparison « {comparison} »"));
+    }
+    if matches!(left, None | Some(Side::Rival | Side::Gigs)) {
+        return Some("compare: its left side".to_owned());
+    }
+    let alone = condition.right.is_none() && condition.value.is_none();
+    let against = match right {
+        None => condition.right.is_none(),
+        Some(Side::Rival) => true,
+        Some(Side::Gigs) => condition.comparison == Some(Comparison::Eq),
+        Some(_) => false,
+    };
+
+    read_or(parity == alone && against, "compare: its right side")
 }
 
 /// `CompareCondition` — un nombre de la partie contre un nombre imprimé ou un autre (E8/2.12, 10.3.3).
@@ -615,6 +711,35 @@ fn discards(context: &Resolving) -> Result<i64, NotPorted> {
         }
     }
     Ok(count)
+}
+
+/// `IsCondition::unread()` : un dé d'une forme, le type choisi, une pièce nommée dans un état, ou des pièces comptées.
+fn is_unread(condition: &Condition) -> Unread {
+    let (subject, object) = (condition.subject.as_ref(), condition.object.as_ref());
+    let named = subject.and_then(named_subject).is_some();
+    if object.is_some_and(|object| object.dice.is_some()) {
+        return read_or(shapes(condition).is_some(), "is: its shape");
+    }
+    if named && object.is_some_and(chosen_type_form) {
+        return None;
+    }
+    let (Some(subject), Some(object)) = (subject, object) else {
+        return Some("is: its object".to_owned());
+    };
+    if !object.only(&["quantifier", "states", "types", "tags"]) {
+        return Some("is: its object".to_owned());
+    }
+    if named {
+        let unread = |state: &&State| matches!(state, State::Min | State::Max | State::LowestPower);
+        let state = object.states.iter().flatten().find(unread);
+        return state.map(|state| format!("is: the state « {} »", id(state)));
+    }
+    let all = subject.quantifier == Some(Quantifier::All);
+    let counted = all || matches!(subject.quantifier, Some(Quantifier::A | Quantifier::AtLeast));
+    let alone = !all || forms::pieces(&counting::merged(subject, None)).is_none();
+    let read = counted && alone && forms::pieces(&counting::merged(subject, Some(object))).is_none();
+
+    read_or(read, "is: its subject")
 }
 
 /// `IsCondition` — ce qu'une pièce EST maintenant (E8/2.20, 10.3.3).
@@ -1027,6 +1152,31 @@ fn object_tags(condition: &Condition) -> Vec<String> {
         .unwrap_or_default()
 }
 
+/// `ControlCondition::unread()` : « you », puis des pièces que [`counting`] compte, une paire de valeurs, ou des Gigs de
+/// valeurs différentes.
+fn control_unread(condition: &Condition) -> Unread {
+    let you = condition.subject.as_ref().and_then(|subject| subject.reference) == Some(Ref::You);
+    if !condition.only(&["subject", "object"]) || !you {
+        return Some("control: its subject".to_owned());
+    }
+    let one = |object: &&Target| {
+        matches!(object.quantifier, Some(Quantifier::A | Quantifier::AtLeast))
+            && object.allegiance.is_none()
+            && object.owner.is_none()
+    };
+    let Some(object) = condition.object.as_ref().filter(one) else {
+        return Some("control: its object".to_owned());
+    };
+    if forms::typed(object, &[TargetType::ValuePair]) {
+        return read_or(object.quantifier == Some(Quantifier::A), "control: its value-pairs");
+    }
+    if distinct(object).is_some() {
+        return read_or(forms::typed(object, &[TargetType::Gig]), "control: « different »");
+    }
+
+    read_or(forms::pieces(object).is_none(), "control: its object")
+}
+
 /// `ControlCondition` — « you control … » (E8/2.20, 3.18.2) : ce que le contrôleur de l'effet a, compté maintenant.
 fn control(context: &Resolving, condition: &Condition) -> Result<bool, NotPorted> {
     if extra_condition_keys!(
@@ -1099,6 +1249,33 @@ fn distinct(object: &Target) -> Option<&crate::cards::ast::Filter> {
         .find(|filter| filter.comparison == Some(Comparison::Different))
 }
 
+/// `EventCondition::DONE` : ce qu'une instruction de l'effet a fait, regardé en arrière sans qu'aucun événement ne soit
+/// émis (« within this effect »).
+pub const DONE: [Verb; 1] = [Verb::Trash];
+
+fn event_unread(condition: &Condition) -> Unread {
+    let looked = || match condition.event.as_ref() {
+        Some(OnlyEvent::Event(event)) if event.duration == Some(Duration::ThisTurn) => {
+            // `EventCondition::trigger()` : l'événement sans sa durée, lu comme celui de « the first time … each turn ».
+            let heard = Event {
+                duration: None,
+                ..event.clone()
+            };
+            EventMatch::unread(&Worded {
+                timing: Timing::FirstTimeEachTurn,
+                event: EventRead::Event(&heard),
+                text: &heard.text,
+            })
+            .is_none()
+        }
+        _ => false,
+    };
+    let read = condition.only(&["event", "negated", "since"])
+        && (within(condition).is_some() || since(condition).is_some() || looked());
+
+    read_or(read, "event: an event not looked back over this turn")
+}
+
 /// `EventCondition` — un événement regardé en arrière (E8/2.23.2, E8/2.23.3, 10.3.3, 10.22).
 fn event(context: &Resolving, condition: &Condition) -> Result<bool, NotPorted> {
     if extra_condition_keys!(
@@ -1143,7 +1320,7 @@ fn within(condition: &Condition) -> Option<Vec<Verb>> {
     }
     let verbs = event.verbs.clone();
     let read = !verbs.is_empty()
-        && verbs.iter().all(|verb| *verb == Verb::Trash)
+        && verbs.iter().all(|verb| DONE.contains(verb))
         && event
             .actor
             .as_ref()
@@ -1272,6 +1449,14 @@ fn this_turn(context: &Resolving, condition: &Condition) -> Result<bool, NotPort
     Ok(marked != (condition.negated == Some(true)))
 }
 
+fn has_unread(condition: &Condition) -> Unread {
+    let read = condition.only(&["subject", "keyword"])
+        && condition.subject.as_ref().is_some_and(named_piece_reads)
+        && condition.keyword.is_some_and(|keyword| KEYWORDS.contains(&keyword));
+
+    read_or(read, "has: its subject or its keyword")
+}
+
 /// `HasCondition` — « If that Legend is ARASAKA or has {Go Solo} » (E8/2.23.3, 3.3, 11.29) : la pièce nommée
 /// imprime le mot-clef parmi ses lignes de mot-clef.
 fn has(context: &Resolving, condition: &Condition) -> Result<bool, NotPorted> {
@@ -1282,7 +1467,7 @@ fn has(context: &Resolving, condition: &Condition) -> Result<bool, NotPorted> {
             event, name, zone, conditions
         ]
     ) && condition.subject.as_ref().is_some_and(named_piece_reads)
-        && condition.keyword.is_some_and(effect_keyword);
+        && condition.keyword.is_some_and(|keyword| KEYWORDS.contains(&keyword));
     if !read {
         return Err(unread("has", "son sujet ou son mot-clef"));
     }
@@ -1311,14 +1496,6 @@ fn named_piece_reads(subject: &Target) -> bool {
             .is_some_and(|antecedent| antecedent.at.starts_with("effects."))
 }
 
-/// `Handlers::KEYWORDS` — les mots-clefs d'effet que le moteur applique (E8/2.22).
-fn effect_keyword(keyword: Keyword) -> bool {
-    matches!(
-        keyword,
-        Keyword::Adrenaline | Keyword::Blocker | Keyword::GoSolo | Keyword::Quick
-    )
-}
-
 /// `HasCondition::prints()` — une ligne de genre `keyword` porte le mot-clef. `Abilities::abilities()` lève pour
 /// une carte sans artefact lisible : « non porté » plutôt qu'un faux silencieux (review 3.19, nit).
 fn prints(context: &Resolving, card: &str, keyword: Keyword) -> Result<bool, NotPorted> {
@@ -1330,6 +1507,14 @@ fn prints(context: &Resolving, card: &str, keyword: Keyword) -> Result<bool, Not
                 .as_ref()
                 .is_some_and(|keywords| keywords.contains(&keyword))
     }))
+}
+
+fn named_unread(condition: &Condition) -> Unread {
+    let read = condition.only(&["subject", "name", "checkedAt"])
+        && condition.subject.as_ref().is_some_and(named_piece_reads)
+        && condition.name.is_some();
+
+    read_or(read, "named: its subject")
 }
 
 /// `NamedCondition` — « if this Unit is named "V" » (E8/2.23.3, 3.9) : le nom imprimé de la pièce nommée, la
@@ -1362,6 +1547,21 @@ fn named(context: &Resolving, condition: &Condition) -> Result<bool, NotPorted> 
         }
     }
     Ok(!ids.is_empty())
+}
+
+/// `CombinedCondition::unread()` : chaque membre par son gestionnaire ; un `all` ou un `any` n'est pas un membre.
+fn combined_unread(condition: &Condition) -> Unread {
+    let members = condition.conditions.as_deref().unwrap_or_default();
+    if members.is_empty() {
+        return Some(format!("{}: its conditions", id(&condition.test)));
+    }
+    members.iter().find_map(|OnlyCondition::Condition(member)| {
+        let leaf = !matches!(member.test, ConditionTest::All | ConditionTest::Any);
+        match HANDLERS.iter().find(|handler| leaf && handler.test == member.test) {
+            Some(handler) => (handler.unread)(member),
+            None => Some(format!("the condition « {} »", id(&member.test))),
+        }
+    })
 }
 
 /// `CombinedCondition` — `all` / `any` : les conditions jointes, chacune lue par son gestionnaire, dans l'ordre
