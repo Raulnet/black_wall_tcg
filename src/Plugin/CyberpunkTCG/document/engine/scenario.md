@@ -137,6 +137,24 @@ corrige pas à la main.
 **Un cas peut partir du milieu d'une partie déclarée** : à la mise en place, ses piles se nomment contre l'origine relue de l'état,
 comme [`http.md`](http.md#declared) le dit ; au tour, seule la Roll In se tire encore.
 
+<a id="rejeu"></a>
+## Le rejeu par le Rust
+
+`make cyberpunk-rust-scenarios` (E12/3.2) joue chaque cas par les routes du moteur Rust, dans ses tests
+([`native/cyberpunk/src/scenarios/`](../../../../../native/cyberpunk/src/scenarios/mod.rs)), et réécrit le registre
+[`scenarios-replay.json`](../../../../../native/cyberpunk/tests/scenarios-replay.json), une ligne par cas : `replayed` et son nombre de
+gestes ; `unplayable`, une cause fermée et la garde rencontrée ; `differs`, le premier endroit qui diffère et ce que chacun y
+porte. `make cyberpunk-rust-scenarios-check` est son garde, et `cargo test` le tient aussi.
+
+**Le livre d'un cas ne se pose que sous `#[cfg(test)]`**, sur le fil qui le joue : l'exécutable du service n'a que l'export suivi.
+Trois modes n'existent pas dans le Rust, qui a toujours ses cartes ; le harnais les écrit en données :
+
+| Le test PHP | Ce que le Rust lit |
+|---|---|
+| `cards: false` | les cartes de l'état, sans aucune ligne, pour un pas et une réponse ; aucun livre pour une offre |
+| `ast: null` partout | une ligne au verdict `skipped` par déclencheur annoncé, et pour le texte d'un Program |
+| `characteristics` écrites à la main, un Gear à texte | une ligne persistante `skipped` de plus : le lecteur de ces tests n'est pas celui du corpus, et le PHP nomme alors `equip` sauté sans lire les lignes |
+
 <a id="hors-du-format"></a>
 ## Ce que le format ne sait pas dire
 
