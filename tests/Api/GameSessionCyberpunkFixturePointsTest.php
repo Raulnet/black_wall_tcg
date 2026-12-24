@@ -48,7 +48,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  *
  * Everything is written inside one transaction rolled back after each test.
  */
-final class GameSessionCyberpunkFixturePointsTest extends WebTestCase
+class GameSessionCyberpunkFixturePointsTest extends WebTestCase
 {
     private const string FIXTURES = __DIR__ . '/../js/e2e/fixtures';
 

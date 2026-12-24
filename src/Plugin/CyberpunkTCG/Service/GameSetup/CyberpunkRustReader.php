@@ -12,11 +12,12 @@ use App\Core\Simulation\Native\NativeGameRoute;
  * What a session reads of the Rust engine — cyberpunk E12/4.2: the [view](../../document/engine/http.md#view) of a seat,
  * the [step](../../document/engine/http.md#step) of a rank, a window of the
  * [journal](../../document/engine/http.md#journal) and a [concession](../../document/engine/http.md#concede). A step taken
- * again draws: a game with a seed from its state, a game without one from its declaration, sent with it.
+ * again draws: a game with a seed from its state, a game without one from its
+ * [declaration](CyberpunkRustDeclarations.php), sent with it.
  */
 final readonly class CyberpunkRustReader
 {
-    public function __construct(private CyberpunkRustCall $call, private CyberpunkSessionDeclarations $declarations)
+    public function __construct(private CyberpunkRustCall $call, private CyberpunkRustDeclarations $declarations)
     {
     }
 
@@ -41,7 +42,7 @@ final readonly class CyberpunkRustReader
         return $this->ask(NativeGameRoute::Step, [
             'before' => $before->toArray(),
             'after' => $after->toArray(),
-            'declared' => $this->declared($session),
+            'declared' => $this->declarations->find($session),
             'seat' => $seat,
             'by' => $by,
         ])['step'];
@@ -64,7 +65,7 @@ final readonly class CyberpunkRustReader
             'states' => $sent,
             'rows' => $rows,
             'steps' => $steps,
-            'declared' => $this->declared($session),
+            'declared' => $this->declarations->find($session),
             'seat' => $seat,
         ]);
 
@@ -79,12 +80,6 @@ final readonly class CyberpunkRustReader
         return NativeGameOutcome::Refused === $answer->outcome
             ? (string) $answer->payload['rule']
             : $this->call->state(CyberpunkRustCall::served(NativeGameRoute::Concede, $answer));
-    }
-
-    /** @return array<string, mixed>|null */
-    private function declared(GameSession $session): ?array
-    {
-        return null !== $session->getRngSeed() ? null : $this->declarations->declarationOf($session)?->toArray();
     }
 
     /**

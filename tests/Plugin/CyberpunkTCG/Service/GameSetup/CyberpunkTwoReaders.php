@@ -5,13 +5,17 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\CyberpunkTCG\Service\GameSetup;
 
 use App\Core\Contract\NativeGameEngineInterface;
+use App\Core\Session\Entity\GameSession;
+use App\Plugin\CyberpunkTCG\Entity\CyberpunkDeclarationRow;
 use App\Plugin\CyberpunkTCG\Game\Declared\Declaration;
+use App\Plugin\CyberpunkTCG\Repository\CyberpunkDeclarationRowRepository;
 use App\Plugin\CyberpunkTCG\Schema\GameStateSchema;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkCards;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkJournal;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkJournalSteps;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkProjection;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkRustCall;
+use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkRustDeclarations;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkRustJournal;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkRustJournalSteps;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkRustJournalWindow;
@@ -50,7 +54,10 @@ final readonly class CyberpunkTwoReaders
             new CyberpunkJournalSteps($snapshots, $decisions, $engine),
         );
         $this->phpJournal = new CyberpunkJournal($snapshots, $cards);
-        $reader = new CyberpunkRustReader(new CyberpunkRustCall($native, new GameStateSchema()), $declarations);
+        $reader = new CyberpunkRustReader(new CyberpunkRustCall($native, new GameStateSchema()), new CyberpunkRustDeclarations(
+            self::rows($declaration),
+            $decisions,
+        ));
         $window = new CyberpunkRustJournalWindow($snapshots, new ArrayAdapter());
         $this->rust = new CyberpunkRustProjection(
             $reader,
@@ -89,6 +96,24 @@ final readonly class CyberpunkTwoReaders
             self::bytes($this->phpJournal->serve($this->game->session, $rows, $seat)),
             self::bytes($this->rustJournal->serve($this->game->session, $rows, $seat)),
         ];
+    }
+
+    /** The line a declared session has in base, without one. */
+    private static function rows(?Declaration $declaration): CyberpunkDeclarationRowRepository
+    {
+        return new class($declaration) extends CyberpunkDeclarationRowRepository {
+            public function __construct(private readonly ?Declaration $declaration)
+            {
+                // the parent's constructor asks for the registry of the database: there is none
+            }
+
+            public function findOfSession(GameSession $session): ?CyberpunkDeclarationRow
+            {
+                return null === $this->declaration
+                    ? null
+                    : new CyberpunkDeclarationRow($session, $this->declaration->toArray());
+            }
+        };
     }
 
     /** @param array<mixed> $served */

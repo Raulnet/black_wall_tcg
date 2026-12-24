@@ -587,9 +587,10 @@ réponse au moteur pur, sans rien décider.
 **Une variable d'environnement, `php` ou `rust`, `php` par défaut** (`.env`, `config/services.yaml`), lue à chaque
 requête et stockée nulle part ; toute autre valeur est refusée ([la raison](../../Service/GameSetup/CyberpunkSessionMotor.php#le-reglage)).
 Pour une commande : `docker compose exec -e CYBERPUNK_SESSION_ENGINE=rust php php bin/console …` ; pour une page : la
-ligne `CYBERPUNK_SESSION_ENGINE=rust` dans `.env.local`.
+ligne `CYBERPUNK_SESSION_ENGINE=rust` dans `.env.local`, que l'environnement `test` ne lit pas. `make e2e-fixtures`
+s'y exécute : la variable se pose alors sur le conteneur `php`.
 
-- **Sous `rust`, une partie à graine se crée, avance et répond par le service `engine`** ([`CyberpunkRustEngine`](../../Service/GameSetup/CyberpunkRustEngine.php#valide)) :
+- **Sous `rust`, une partie se crée, avance et répond par le service `engine`** ([`CyberpunkRustEngine`](../../Service/GameSetup/CyberpunkRustEngine.php#valide)) :
   `origin`, `advance`, `legal-actions`, `decide`, `answer`, et `view` pour relire l'action d'un humain. L'état rendu est
   tenu à son schéma sans bâtir de `GameState`, puis stocké ; les snapshots et les lignes sont ceux du PHP à l'octet.
 - **Elle se lit et se concède aussi par le service**, sans bâtir de `GameState`
@@ -597,8 +598,11 @@ ligne `CYBERPUNK_SESSION_ENGINE=rust` dans `.env.local`.
   `concede` ; PHP y ajoute les noms, les textes et les clefs de la session. Une ligne du journal et un pas imposé ne se
   demandent qu'une fois, par [fenêtre](../../Service/GameSetup/CyberpunkRustJournalWindow.php#une-fenetre), puis se gardent
   dans le cache de l'application.
-- **Restent au PHP sous `rust`** : une partie sans graine (E12/4.4), et la phrase lisible d'un refus (E12/4.3), qui relit
-  le snapshot stocké.
+- **Une partie sans graine aussi** (E12/4.4) : sa déclaration entière accompagne `origin`, `advance`, `answer` et
+  `decide`, ce dernier avec le nombre de réponses que le siège a données, et `step` et `journal` pour rejouer un tirage ;
+  `legal-actions`, `view` et `concede`, qui ne tirent rien, ne la reçoivent pas. Une déclaration qui ne donne pas le
+  tirage est refusée `undeclared`, une réponse déclarée hors de l'offre `declaration_refused`, comme sous `php`.
+- **Reste au PHP sous `rust`** : la phrase lisible d'un refus (E12/4.3), qui relit le snapshot stocké.
 - **Tout ce qui décide est demandé avant la première écriture** : un service arrêté, muet dix secondes ou hors contrat rend `503`
   `ENGINE_UNAVAILABLE`, une garde du moteur (`invalid_state`, `unserved_form`),
   un `500` ou un état hors schéma `502` `ENGINE_FAILED`, et la
@@ -615,7 +619,7 @@ dans le dépôt (`tests/js/e2e/fixtures/{slug}.json`) avec ses points nommés, p
 `E2eFixtureGameInterface` du Core et ses deux commandes ([ADR 0665](../../../../../docs/adr/0665-les-tests-cyberpunk-suivent-la-forme-de-one-piece-parties-declarees-fixtures-enregistrees-plusieurs-workers.md)).
 
 - **`CyberpunkDeclaredGames::start()` crée une partie déclarée, en `test` seulement** ([la porte](../../Service/GameSetup/CyberpunkDeclaredGames.php#test-seul)) :
-  `CyberpunkSessionSetup::start()` sans graine, la déclaration jugée contre l'origine puis écrite entière, dans la même
+  la session de `CyberpunkSessionSetup` sans graine, la déclaration jugée contre l'origine puis écrite entière, dans la même
   transaction. `make e2e-fixtures SLUG=…` (`app:e2e:fixture:record`, sous `APP_ENV=test`) la joue par les services
   des routes et enregistre ses points.
 - **`CyberpunkE2eFixtures::copy()` est la porte de copie** ([la porte](../../Service/GameSetup/CyberpunkE2eFixtures.php#porte-de-copie)),
@@ -623,8 +627,8 @@ dans le dépôt (`tests/js/e2e/fixtures/{slug}.json`) avec ses points nommés, p
   une copie par worker, et `var/e2e-fixtures.json` les attribue.
 - **Une copie reprend sa déclaration au point** ([la reprise](../../Service/GameSetup/CyberpunkPointCopy.php#reprise-au-point)) :
   le point est le rang 0 d'une session neuve, sans ligne `session_decisions` ; l'origine est reconstruite des decks des
-  sièges, la déclaration suivie jusqu'au point (`DeclaredGame::reach()`), et les réponses déjà données retirées
-  (`Declaration::resumedAfter()`) ; la ligne garde l'origine, le snapshot 0 n'en étant pas une. **Une fixture déclare
+  sièges, la déclaration suivie jusqu'au point, et les réponses déjà données retirées, par le moteur du réglage
+  ([`CyberpunkDeclaredEngine`](../../Service/GameSetup/CyberpunkDeclaredEngine.php#reprise-au-point)) ; la ligne garde l'origine, le snapshot 0 n'en étant pas une. **Une fixture déclare
   donc aussi les réponses du siège humain**, les mêmes que ses gestes (`acts`) : sans elles, la copie ne saurait pas
   combien de réponses le CPU a déjà données au point.
 - **La fixture de la mise en place, `cyberpunk-setup`**, joue le temps B1 du design : humain (`gig control`) contre

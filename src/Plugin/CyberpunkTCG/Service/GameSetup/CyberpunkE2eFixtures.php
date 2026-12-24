@@ -10,7 +10,6 @@ use App\Core\Session\Entity\GameSession;
 use App\Core\Session\Fixture\E2eFixtureCopy;
 use App\Core\Session\StartedSession;
 use App\Plugin\CyberpunkTCG\CyberpunkGame;
-use App\Plugin\CyberpunkTCG\Game\Declared\Declaration;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -18,7 +17,7 @@ use Doctrine\ORM\EntityManagerInterface;
  * plugin is used (ADR 0064): the Core's contract and its two commands are what is shared.
  *
  * `start()` is the factory of a declared game ([`CyberpunkDeclaredGames`](CyberpunkDeclaredGames.php#test-seul), the
- * `test` environment only), the fixture's declaration read by `Declaration::fromArray()`.
+ * `test` environment only).
  *
  * <a id="porte-de-copie"></a>
  * `copy()` is THE COPY DOOR: a named point of a recorded fixture game written as a new game of the current database,
@@ -45,7 +44,7 @@ final readonly class CyberpunkE2eFixtures implements E2eFixtureGameInterface
 
     public function start(Game $game, array $seats, array $declaration, string $matchId): StartedSession
     {
-        return $this->declaredGames->start($game, $seats, Declaration::fromArray($declaration), $matchId);
+        return $this->declaredGames->start($game, $seats, $declaration, $matchId);
     }
 
     public function copy(Game $game, array $seats, E2eFixtureCopy $copy): GameSession

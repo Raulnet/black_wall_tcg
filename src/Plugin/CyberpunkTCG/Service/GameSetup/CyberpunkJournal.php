@@ -32,7 +32,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * ([`CyberpunkJournalSteps`](CyberpunkJournalSteps.php#les-pas-imposes), ADR 0835).
  *
  * **`GET /api/sessions/{id}/journal` reaches it** through the Core's optional contract `GameSessionJournalInterface`,
- * with the seat of the user (ADR 0819). Under the setting `rust`, a session with a seed is read by
+ * with the seat of the user (ADR 0819). Under the setting `rust`, a session is read by
  * [`CyberpunkRustJournal`](CyberpunkRustJournal.php) (E12/4.2).
  */
 final readonly class CyberpunkJournal implements GameSessionJournalInterface
@@ -58,7 +58,7 @@ final readonly class CyberpunkJournal implements GameSessionJournalInterface
      */
     public function serve(GameSession $session, array $rows, ?int $forSeat): array
     {
-        if (null !== $this->rust && $this->motor->isRustFor($session->getRngSeed())) {
+        if (null !== $this->rust && $this->motor->isRust()) {
             return $this->rust->serve($session, $rows, $forSeat);
         }
         /** @var array<int, GameSnapshot> $snapshots */

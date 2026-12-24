@@ -7,18 +7,18 @@ Généré par `cyberpunk:engine:readers --write` — **ne pas éditer à la main
 
 | Famille | Fichiers | Fiches |
 |---|---|---|
-| Fichiers de `src/` qui importent le moteur | 67 | 2.4, 2.5, 2.6, 2.7, 2.8, 3.4, 4.1, 4.2, 4.3, 4.4, 5.3 |
-| Fichiers de `src/` qui l'atteignent sans l'importer | 19 | 2.4, 4.1, 4.2, 4.3, 4.4, 5.3 |
-| Fichiers de `tests/` qui importent le moteur ou ses aides de test | 43 | 4.1, 4.2, 4.4, 5.3 |
+| Fichiers de `src/` qui importent le moteur | 65 | 2.4, 2.5, 2.6, 2.7, 2.8, 3.4, 4.1, 4.2, 4.3, 5.3 |
+| Fichiers de `src/` qui l'atteignent sans l'importer | 25 | 2.4, 4.1, 4.2, 4.3, 4.4, 5.3 |
+| Fichiers de `tests/` qui importent le moteur ou ses aides de test | 44 | 4.1, 4.2, 5.3 |
 | Fichiers de `tests/` qui l'atteignent sans l'importer | 9 | 4.3, 5.3 |
 | Tests du moteur lui-même | 91 | 2.9, 3.2, 5.3 |
 | Scripts PHP sous `native/` | 36 | 5.2, 5.3 |
-| Commandes qui l'atteignent sans l'importer | 7 | 4.1, 4.4, 5.3 |
-| Cibles du `Makefile` | 21 | 4.1, 4.4, 5.3 |
-| Fichiers suivis écrits par le moteur PHP | 63 | 4.4, 5.1, 5.2, 5.3 |
+| Commandes qui l'atteignent sans l'importer | 7 | 4.1, 5.3 |
+| Cibles du `Makefile` | 21 | 4.1, 5.3 |
+| Fichiers suivis écrits par le moteur PHP | 63 | 5.1, 5.2, 5.3 |
 | Documentation | 35 | 5.3 |
 | Code qui le cite sans l'importer | 31 | 5.3 |
-| **Total** | 422 |  |
+| **Total** | 427 |  |
 
 Une cible du `Makefile` et une commande comptent pour un. Un « trou » est une dépendance qu'aucune fiche ne couvre : [la liste](#trous).
 
@@ -40,10 +40,10 @@ Une ligne que deux fiches traitent compte dans les deux.
 | 4.1 | Une session créée et jouée sur le Rust | 16 |
 | 4.2 | La projection, le journal et la concession d'une session sur le Rust | 25 |
 | 4.3 | Les textes d'affichage lisent la vue | 14 |
-| 4.4 | Les parties déclarées et les fixtures sur le Rust | 23 |
-| 5.1 | Le plateau joué sur le Rust | 2 |
+| 4.4 | Les parties déclarées et les fixtures sur le Rust | 3 |
+| 5.1 | Le plateau joué sur le Rust | 8 |
 | 5.2 | Le gel : la dernière référence du PHP | 91 |
-| 5.3 | Le retrait du moteur PHP | 343 |
+| 5.3 | Le retrait du moteur PHP | 362 |
 
 <a id="trous"></a>
 ## Les trous du cadrage
@@ -51,7 +51,7 @@ Une ligne que deux fiches traitent compte dans les deux.
 Aucun.
 
 <a id="source"></a>
-## Fichiers de `src/` qui importent le moteur — 67
+## Fichiers de `src/` qui importent le moteur — 65
 
 Un `use` ou un nom qualifié sous `App\Plugin\CyberpunkTCG\Game\` ; le nombre est celui des classes du moteur nommées.
 
@@ -84,9 +84,7 @@ Un `use` ou un nom qualifié sous `App\Plugin\CyberpunkTCG\Game\` ; le nombre es
 | `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkBoardDice.php` | 1 | 7 classes | 2.5, 4.2 |
 | `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkCards.php` | 1 | 4 classes | 4.3 |
 | `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkDecisionRow.php` | 1 | 3 classes | 4.1 |
-| `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkDeclaredGames.php` | 1 | 2 classes | 4.4 |
 | `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkDesignationNames.php` | 1 | 11 classes | 4.3 |
-| `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkE2eFixtures.php` | 1 | 1 classe | 4.4 |
 | `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkEffectsView.php` | 1 | 9 classes | 2.6, 4.2 |
 | `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkFacts.php` | 1 | 3 classes | 4.1 |
 | `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkGigArrivals.php` | 1 | 10 classes | 2.6, 4.2 |
@@ -100,7 +98,7 @@ Un `use` ou un nom qualifié sous `App\Plugin\CyberpunkTCG\Game\` ; le nombre es
 | `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkLegendsAway.php` | 1 | 7 classes | 2.5, 4.2 |
 | `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkOfferPrices.php` | 1 | 16 classes | 2.6, 4.2 |
 | `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkOptionTexts.php` | 1 | 9 classes | 4.3 |
-| `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkPointCopy.php` | 1 | 4 classes | 4.4 |
+| `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkPhpDeclaredGame.php` | 1 | 4 classes | 5.3 |
 | `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkProjection.php` | 1 | 3 classes | 2.4, 4.2 |
 | `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkRefusalText.php` | 1 | 5 classes | 4.3 |
 | `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkRustEngine.php` | 1 | 1 classe | 5.3 |
@@ -109,14 +107,14 @@ Un `use` ou un nom qualifié sous `App\Plugin\CyberpunkTCG\Game\` ; le nombre es
 | `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkSessionAdvance.php` | 1 | 11 classes | 4.1 |
 | `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkSessionAnswer.php` | 1 | 2 classes | 4.1 |
 | `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkSessionConcede.php` | 1 | 2 classes | 3.4, 4.2 |
-| `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkSessionDeclarations.php` | 1 | 2 classes | 4.4 |
+| `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkSessionDeclarations.php` | 1 | 2 classes | 5.3 |
 | `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkSessionEngine.php` | 1 | 5 classes | 4.1 |
 | `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkSessionSetup.php` | 1 | 11 classes | 4.1 |
 | `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkSessionState.php` | 1 | 3 classes | 4.1 |
 | `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkStepPowers.php` | 1 | 4 classes | 2.7, 4.2 |
 | `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkStepReplay.php` | 1 | 3 classes | 2.7, 4.2 |
 | `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkStepView.php` | 1 | 17 classes | 2.7, 4.2 |
-| `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkStoredDeclarations.php` | 1 | 3 classes | 4.4 |
+| `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkStoredDeclarations.php` | 1 | 3 classes | 5.3 |
 | `src/Plugin/CyberpunkTCG/Service/Native/MemoryDeclarations.php` | 1 | 2 classes | 5.3 |
 | `src/Plugin/CyberpunkTCG/Service/Native/NativeCardsVector.php` | 1 | 5 classes | 5.3 |
 | `src/Plugin/CyberpunkTCG/Service/Native/NativeFacts.php` | 1 | 9 classes | 5.3 |
@@ -126,7 +124,7 @@ Un `use` ou un nom qualifié sous `App\Plugin\CyberpunkTCG\Game\` ; le nombre es
 | `src/Plugin/CyberpunkTCG/Service/Native/NativeViews.php` | 1 | 7 classes | 5.3 |
 
 <a id="source-reach"></a>
-## Fichiers de `src/` qui l'atteignent sans l'importer — 19
+## Fichiers de `src/` qui l'atteignent sans l'importer — 25
 
 Une classe de ce plugin, commandes à part, dont une dépendance importe le moteur, par le graphe des noms.
 
@@ -138,31 +136,38 @@ Une classe de ce plugin, commandes à part, dont une dépendance importe le mote
 | `src/Plugin/CyberpunkTCG/Native/Seeds/FirstDifference.php` | 1 | `FirstDifference` → `ParityGame` | 5.3 |
 | `src/Plugin/CyberpunkTCG/Native/Seeds/SeedsCheck.php` | 1 | `SeedsCheck` → `ParityBodies` | 5.3 |
 | `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkCardInfo.php` | 1 | `CyberpunkCardInfo` → `CyberpunkCards` | 4.3 |
+| `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkDeclaredEngine.php` | 1 | `CyberpunkDeclaredEngine` → `CyberpunkPhpDeclaredGame` | 5.3 |
+| `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkDeclaredGames.php` | 1 | `CyberpunkDeclaredGames` → `CyberpunkSessionSetup` | 5.3 |
+| `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkE2eFixtures.php` | 1 | `CyberpunkE2eFixtures` → `CyberpunkDeclaredGames` → `CyberpunkSessionSetup` | 5.3 |
 | `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkEffectsMask.php` | 1 | `CyberpunkEffectsMask` → `CyberpunkHiddenCards` | 2.4, 4.2 |
+| `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkPointCopy.php` | 1 | `CyberpunkPointCopy` → `CyberpunkSessionSetup` | 5.3 |
 | `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkRustAdvance.php` | 1 | `CyberpunkRustAdvance` → `CyberpunkRustEngine` | 4.3 |
 | `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkRustAnswer.php` | 1 | `CyberpunkRustAnswer` → `CyberpunkCards` | 4.3 |
 | `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkRustConcede.php` | 1 | `CyberpunkRustConcede` → `CyberpunkSessionState` | 4.4 |
 | `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkRustDecisionRow.php` | 1 | `CyberpunkRustDecisionRow` → `CyberpunkDecisionRow` | 5.3 |
+| `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkRustDeclarations.php` | 1 | `CyberpunkRustDeclarations` → `CyberpunkFacts` | 5.3 |
+| `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkRustDeclaredGame.php` | 1 | `CyberpunkRustDeclaredGame` → `CyberpunkRustEngine` | 5.3 |
 | `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkRustJournal.php` | 1 | `CyberpunkRustJournal` → `CyberpunkCards` | 4.3 |
-| `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkRustJournalSteps.php` | 1 | `CyberpunkRustJournalSteps` → `CyberpunkRustReader` → `CyberpunkSessionDeclarations` | 4.4 |
+| `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkRustJournalSteps.php` | 1 | `CyberpunkRustJournalSteps` → `CyberpunkRustReader` → `CyberpunkRustDeclarations` → `CyberpunkFacts` | 4.4 |
 | `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkRustProjection.php` | 1 | `CyberpunkRustProjection` → `CyberpunkCards` | 4.3 |
-| `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkRustReader.php` | 1 | `CyberpunkRustReader` → `CyberpunkSessionDeclarations` | 4.4 |
+| `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkRustReader.php` | 1 | `CyberpunkRustReader` → `CyberpunkRustDeclarations` → `CyberpunkFacts` | 4.4 |
 | `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkRustStep.php` | 1 | `CyberpunkRustStep` → `CyberpunkCards` | 4.3 |
 | `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkServedNames.php` | 1 | `CyberpunkServedNames` → `CyberpunkCards` | 4.3 |
 | `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkServedWords.php` | 1 | `CyberpunkServedWords` → `CyberpunkCards` | 4.3 |
 | `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkSessionPlay.php` | 1 | `CyberpunkSessionPlay` → `CyberpunkProjection` | 4.1, 4.2 |
 
 <a id="test"></a>
-## Fichiers de `tests/` qui importent le moteur ou ses aides de test — 43
+## Fichiers de `tests/` qui importent le moteur ou ses aides de test — 44
 
 Hors de `tests/Plugin/CyberpunkTCG/Game/` ; les aides de ce dossier partent avec lui.
 
 | Quoi | Fichiers | Détail | Fiche |
 |---|---|---|---|
+| `tests/Api/GameSessionCyberpunkDeclaredEnginesTest.php` | 1 | 2 classes | 5.3 |
 | `tests/Api/GameSessionCyberpunkEffectsTest.php` | 1 | 7 classes | 4.1 |
 | `tests/Api/GameSessionCyberpunkEnginesTest.php` | 1 | 5 classes | 5.3 |
-| `tests/Api/GameSessionCyberpunkFixturePointsTest.php` | 1 | 2 classes | 4.4 |
-| `tests/Api/GameSessionCyberpunkFixtureTest.php` | 1 | 2 classes | 4.4 |
+| `tests/Api/GameSessionCyberpunkFixturePointsTest.php` | 1 | 2 classes | 5.3 |
+| `tests/Api/GameSessionCyberpunkFixtureTest.php` | 1 | 1 classe | 5.3 |
 | `tests/Api/GameSessionCyberpunkJournalTest.php` | 1 | 2 classes | 4.2 |
 | `tests/Api/GameSessionCyberpunkPlayTest.php` | 1 | 18 classes | 4.1 |
 | `tests/Api/GameSessionCyberpunkTest.php` | 1 | 6 classes | 4.1 |
@@ -182,7 +187,7 @@ Hors de `tests/Plugin/CyberpunkTCG/Game/` ; les aides de ce dossier partent avec
 | `tests/Plugin/CyberpunkTCG/Schema/GameStateSchemaTest.php` | 1 | 15 classes | 4.1 |
 | `tests/Plugin/CyberpunkTCG/Service/GameSetup/BoardPoints.php` | 1 | 9 classes | 5.3 |
 | `tests/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkBoardReadingsTest.php` | 1 | 4 classes | 5.3 |
-| `tests/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkE2eFixturesTest.php` | 1 | 3 classes | 4.4 |
+| `tests/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkE2eFixturesTest.php` | 1 | 3 classes | 5.3 |
 | `tests/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkEffectRequestProjectionTest.php` | 1 | 13 classes | 5.3 |
 | `tests/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkEffectStepViewTest.php` | 1 | 7 classes | 5.3 |
 | `tests/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkGesturesServedTest.php` | 1 | 6 classes | 5.3 |
@@ -210,7 +215,7 @@ Un test qui nomme une classe de `src/` qui atteint le moteur, sans l'importer.
 
 | Quoi | Fichiers | Détail | Fiche |
 |---|---|---|---|
-| `tests/Api/GameSessionCyberpunkReadingsTest.php` | 1 | `CyberpunkPointCopy` | 5.3 |
+| `tests/Api/GameSessionCyberpunkReadingsTest.php` | 1 | `CyberpunkPointCopy` → `CyberpunkSessionSetup` | 5.3 |
 | `tests/Plugin/CyberpunkTCG/Command/CyberpunkCardsVectorCommandTest.php` | 1 | `CyberpunkCardsVectorCommand` → `NativeCardsVector` | 5.3 |
 | `tests/Plugin/CyberpunkTCG/Command/CyberpunkChanceVectorCommandTest.php` | 1 | `CyberpunkChanceVectorCommand` | 5.3 |
 | `tests/Plugin/CyberpunkTCG/Command/CyberpunkGameMeasureCommandTest.php` | 1 | `CyberpunkGameMeasureCommand` → `PhpMeasure` | 5.3 |
@@ -295,9 +300,9 @@ Par le graphe des noms de `src/`, sans borne de profondeur ; une commande du Cor
 
 | Quoi | Fichiers | Détail | Fiche |
 |---|---|---|---|
-| `app:e2e:fixture:load` | 1 | `LoadE2eFixturesCommand` → `E2eFixtureLoader` → `E2eFixtureGames` → `E2eFixtureGameInterface` → `CyberpunkE2eFixtures` | 4.4 |
-| `app:e2e:fixture:record` | 1 | `RecordE2eFixturesCommand` → `E2eFixtureRecorder` → `E2eFixtureGames` → `E2eFixtureGameInterface` → `CyberpunkE2eFixtures` | 4.4 |
-| `app:e2e:stage` | 1 | `StageE2eScenariosCommand` → `ScenarioStager` → `GameSessionService` → `GameSessionSetupInterface` → `CyberpunkSessionSetup` | 4.4 |
+| `app:e2e:fixture:load` | 1 | `LoadE2eFixturesCommand` → `RecordE2eFixturesCommand` → `E2eFixtureRecorder` → `GameSessionPlayService` → `GameSessionPlayInterface` → `CyberpunkSessionPlay` → `CyberpunkProjection` | 5.3 |
+| `app:e2e:fixture:record` | 1 | `RecordE2eFixturesCommand` → `E2eFixtureRecorder` → `GameSessionPlayService` → `GameSessionPlayInterface` → `CyberpunkSessionPlay` → `CyberpunkProjection` | 5.3 |
+| `app:e2e:stage` | 1 | `StageE2eScenariosCommand` → `ScenarioStager` → `GameSessionService` → `GameSessionSetupInterface` → `CyberpunkSessionSetup` | 5.3 |
 | `cyberpunk:cards:vector` | 1 | `CyberpunkCardsVectorCommand` → `NativeCardsVector` | 5.3 |
 | `cyberpunk:game:init` | 1 | `CyberpunkInitGameCommand` → `GameSessionService` → `GameSessionSetupInterface` → `CyberpunkSessionSetup` | 4.1 |
 | `cyberpunk:game:measure` | 1 | `CyberpunkGameMeasureCommand` → `PhpMeasure` | 5.3 |
@@ -328,9 +333,9 @@ Une cible dont la recette, une cible prérequise ou une cible appelée par `$(MA
 | `cyberpunk-rust-seeds` | 1 | `cyberpunk:rust:seeds` | 5.3 |
 | `cyberpunk-invariants-vector` | 1 | `cyberpunk:invariants:vector` | 5.3 |
 | `cyberpunk-rust-invariant-check` | 1 | `cyberpunk:invariants:vector`, `cyberpunk:state:export` | 5.3 |
-| `db-e2e` | 1 | `app:e2e:fixture:load`, `app:e2e:stage` | 4.4 |
-| `e2e-stage` | 1 | `app:e2e:stage` | 4.4 |
-| `e2e-fixtures` | 1 | `app:e2e:fixture:record` | 4.4 |
+| `db-e2e` | 1 | `app:e2e:fixture:load`, `app:e2e:stage` | 5.3 |
+| `e2e-stage` | 1 | `app:e2e:stage` | 5.3 |
+| `e2e-fixtures` | 1 | `app:e2e:fixture:record` | 5.3 |
 
 <a id="written"></a>
 ## Fichiers suivis écrits par le moteur PHP — 63
@@ -358,12 +363,12 @@ Une ligne reste tant que ce qui écrit le fichier atteint le moteur PHP. Le fich
 | `native/cyberpunk/tests/states/setup-first-turn.json` | 1 | `CyberpunkStateExportCommand` | 5.2, 5.3 |
 | `native/cyberpunk/tests/states/setup-mulligan.json` | 1 | `CyberpunkStateExportCommand` | 5.2, 5.3 |
 | `native/cyberpunk/tests/states/steal-chosen.json` | 1 | `CyberpunkStateExportCommand` | 5.2, 5.3 |
-| `tests/js/e2e/fixtures/cyberpunk-board.json` | 1 | `CyberpunkE2eFixtures` | 4.4 |
-| `tests/js/e2e/fixtures/cyberpunk-effects.json` | 1 | `CyberpunkE2eFixtures` | 4.4 |
-| `tests/js/e2e/fixtures/cyberpunk-overtime.json` | 1 | `CyberpunkE2eFixtures` | 4.4 |
-| `tests/js/e2e/fixtures/cyberpunk-replacements.json` | 1 | `CyberpunkE2eFixtures` | 4.4 |
-| `tests/js/e2e/fixtures/cyberpunk-setup.json` | 1 | `CyberpunkE2eFixtures` | 4.4 |
-| `tests/js/e2e/fixtures/cyberpunk-turn.json` | 1 | `CyberpunkE2eFixtures` | 4.4 |
+| `tests/js/e2e/fixtures/cyberpunk-board.json` | 1 | `CyberpunkE2eFixtures` | 5.1 |
+| `tests/js/e2e/fixtures/cyberpunk-effects.json` | 1 | `CyberpunkE2eFixtures` | 5.1 |
+| `tests/js/e2e/fixtures/cyberpunk-overtime.json` | 1 | `CyberpunkE2eFixtures` | 5.1 |
+| `tests/js/e2e/fixtures/cyberpunk-replacements.json` | 1 | `CyberpunkE2eFixtures` | 5.1 |
+| `tests/js/e2e/fixtures/cyberpunk-setup.json` | 1 | `CyberpunkE2eFixtures` | 5.1 |
+| `tests/js/e2e/fixtures/cyberpunk-turn.json` | 1 | `CyberpunkE2eFixtures` | 5.1 |
 | `tests/js/unit/fixtures/cyberpunk-projections.json` | 1 | `CyberpunkProjection` | 5.1 |
 | `tests/js/unit/fixtures/cyberpunk-replacements.json` | 1 | `CyberpunkProjection` | 5.1 |
 | `native/cyberpunk/tests/activate-vector.json` | 1 | `activate-vector.php` | 5.2, 5.3 |

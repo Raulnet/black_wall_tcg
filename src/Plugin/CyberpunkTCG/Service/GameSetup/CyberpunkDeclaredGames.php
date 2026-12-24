@@ -8,8 +8,6 @@ use App\Core\Game\Entity\Game;
 use App\Core\Session\SeatRequest;
 use App\Core\Session\StartedSession;
 use App\Plugin\CyberpunkTCG\Entity\CyberpunkDeclarationRow;
-use App\Plugin\CyberpunkTCG\Game\Declared\Declaration;
-use App\Plugin\CyberpunkTCG\Game\Declared\DeclaredGame;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -22,9 +20,9 @@ use Doctrine\ORM\EntityManagerInterface;
  * runs under `APP_ENV=test`. A session started here is then played by the arbiter in any environment
  * ([the branching point](CyberpunkSessionDeclarations.php#le-branchement)).
  *
- * The session is `CyberpunkSessionSetup::start()` with no seed, its snapshot 0 the origin (ADR 0669); the declaration
- * is judged against that origin (`DeclaredGame::of()`) BEFORE anything is written, and written whole
- * (`Declaration::toArray()`), in the same transaction — both or neither.
+ * The session is the one `CyberpunkSessionSetup` writes, with no seed, its snapshot 0 the origin (ADR 0669); the
+ * declaration is judged against that origin, by the engine that plays the sessions ([`CyberpunkDeclaredEngine`](
+ * CyberpunkDeclaredEngine.php)), BEFORE anything is written, and written whole in the same transaction — both or neither.
  */
 final readonly class CyberpunkDeclaredGames
 {
@@ -32,6 +30,7 @@ final readonly class CyberpunkDeclaredGames
 
     public function __construct(
         private CyberpunkSessionSetup $setup,
+        private CyberpunkDeclaredEngine $engine,
         private EntityManagerInterface $entityManager,
         private string $environment,
     ) {
@@ -39,11 +38,11 @@ final readonly class CyberpunkDeclaredGames
 
     /**
      * @param array<int, SeatRequest> $seats
+     * @param array<mixed>            $declaration as its author wrote it (`Declaration#forme`)
      *
-     * @throws \LogicException                                            outside the `test` environment
-     * @throws \App\Plugin\CyberpunkTCG\Game\Declared\DeclarationRefused when its decks do not hold the declaration
+     * @throws \LogicException outside the `test` environment, or — its two kinds, one per engine — a declaration refused
      */
-    public function start(Game $game, array $seats, Declaration $declaration, string $matchId): StartedSession
+    public function start(Game $game, array $seats, array $declaration, string $matchId): StartedSession
     {
         if (self::ENVIRONMENT !== $this->environment) {
             throw new \LogicException(sprintf(
@@ -52,11 +51,11 @@ final readonly class CyberpunkDeclaredGames
                 $this->environment,
             ));
         }
-        DeclaredGame::of($this->setup->origin($seats, null), $declaration);
+        $start = $this->engine->atOrigin($seats, $declaration);
 
-        return $this->entityManager->wrapInTransaction(function () use ($game, $seats, $declaration, $matchId) {
-            $started = $this->setup->start($game, $seats, null, $matchId);
-            $this->entityManager->persist(new CyberpunkDeclarationRow($started->session, $declaration->toArray()));
+        return $this->entityManager->wrapInTransaction(function () use ($game, $seats, $start) {
+            $started = $this->setup->write($game, $seats, null, $start->origin);
+            $this->entityManager->persist(new CyberpunkDeclarationRow($started->session, $start->declaration));
             $this->entityManager->flush();
 
             return $started;

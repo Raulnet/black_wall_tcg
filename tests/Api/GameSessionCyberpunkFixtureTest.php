@@ -13,7 +13,6 @@ use App\Core\Session\Fixture\E2eFixtureCopy;
 use App\Core\Session\Fixture\E2eFixtureFile;
 use App\Core\Session\SeatRequest;
 use App\Plugin\CyberpunkTCG\CyberpunkGame;
-use App\Plugin\CyberpunkTCG\Game\Declared\Declaration;
 use App\Plugin\CyberpunkTCG\Game\State\GameStateVersion;
 use App\Plugin\CyberpunkTCG\Repository\CyberpunkDeclarationRowRepository;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkDeclaredGames;
@@ -35,7 +34,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * (`CyberpunkPointCopy`, what the copy door of the e2e writes), and the test answers it — nothing before it is played
  * again. Everything is written inside one transaction rolled back after each test.
  */
-final class GameSessionCyberpunkFixtureTest extends WebTestCase
+class GameSessionCyberpunkFixtureTest extends WebTestCase
 {
     private const string FIXTURE = __DIR__ . '/../js/e2e/fixtures/cyberpunk-setup.json';
 
@@ -122,7 +121,7 @@ final class GameSessionCyberpunkFixtureTest extends WebTestCase
     {
         $factory = static::getContainer()->get(CyberpunkDeclaredGames::class);
         \assert($factory instanceof CyberpunkDeclaredGames);
-        $declaration = Declaration::fromArray((array) $this->file()->data['declaration']);
+        $declaration = (array) $this->file()->data['declaration'];
         $id = (int) $factory->start($this->game, $this->seats(), $declaration, 'test')->session->getId();
 
         $roll = $this->post(sprintf('/api/sessions/%d/advance', $id), ['seq' => 0])['data']['step'];

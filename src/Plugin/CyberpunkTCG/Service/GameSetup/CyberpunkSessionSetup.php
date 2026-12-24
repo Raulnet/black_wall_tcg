@@ -106,8 +106,17 @@ final readonly class CyberpunkSessionSetup implements GameSessionSetupInterface
 
     public function start(Game $game, array $seats, ?int $seed, string $matchId): StartedSession
     {
-        $origin = $this->opening($seats, $seed);
+        return $this->write($game, $seats, $seed, $this->opening($seats, $seed));
+    }
 
+    /**
+     * The session, its two seats and its snapshot 0, the origin already judged: what `start()` writes, and what a
+     * declared game writes (`CyberpunkDeclaredGames`), its seed `null`.
+     *
+     * @param array<int, SeatRequest> $seats
+     */
+    public function write(Game $game, array $seats, ?int $seed, CyberpunkStatePayload $origin): StartedSession
+    {
         $session = (new GameSession())
             ->setGame($game)
             ->setMode(self::MODE)
@@ -168,16 +177,29 @@ final readonly class CyberpunkSessionSetup implements GameSessionSetupInterface
      */
     private function opening(array $seats, ?int $seed): CyberpunkStatePayload
     {
-        if (null === $seed || !$this->motor->isRustFor($seed)) {
-            return new CyberpunkStatePayload(GameStateVersion::CURRENT, $this->origin($seats, $seed)->toArray());
-        }
+        return $this->motor->isRust()
+            ? $this->rustOrigin($seats, $seed)
+            : new CyberpunkStatePayload(GameStateVersion::CURRENT, $this->origin($seats, $seed)->toArray());
+    }
+
+    /**
+     * The origin the Rust engine makes of these seats' decks, for a seed OR for a declaration, which it judges against
+     * that origin (`document/engine/http.md#origin`).
+     *
+     * @param array<int, SeatRequest>   $seats
+     * @param array<string, mixed>|null $declared
+     *
+     * @throws SessionSetupRefusedException a deck, a seat, or a declaration refused
+     */
+    public function rustOrigin(array $seats, ?int $seed, ?array $declared = null): CyberpunkStatePayload
+    {
         $decks = $this->requireSeats($seats);
         [$first, $second] = array_map(
             fn (Deck $deck): array => ['name' => (string) $deck->getName(), 'list' => $this->lists->of($deck)],
             $decks,
         );
         try {
-            return $this->rust->origin([$first, $second], $seed);
+            return $this->rust->origin([$first, $second], $seed, $declared);
         } catch (SessionSetupRefusedException $refused) {
             $reader = new GameDeckReader(TrackedPrintedCorpus::fromFile(self::CORPUS));
             foreach ($decks as $deck) {

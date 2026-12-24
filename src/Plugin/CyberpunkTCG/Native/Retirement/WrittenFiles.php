@@ -46,7 +46,7 @@ final class WrittenFiles
             'native/cyberpunk/tests/states/setup-first-turn.json',
             'native/cyberpunk/tests/states/setup-mulligan.json',
             'native/cyberpunk/tests/states/steal-chosen.json']],
-        [self::FIXTURES, '4.4', [
+        [self::FIXTURES, '5.1', [
             'tests/js/e2e/fixtures/cyberpunk-board.json',
             'tests/js/e2e/fixtures/cyberpunk-effects.json',
             'tests/js/e2e/fixtures/cyberpunk-overtime.json',

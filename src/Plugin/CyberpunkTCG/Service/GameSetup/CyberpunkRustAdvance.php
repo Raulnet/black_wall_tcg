@@ -18,6 +18,11 @@ use App\Core\Simulation\Native\NativeGameEngineFailed;
  * [one step per call](CyberpunkSessionAdvance.php#un-pas), in the same order, with the same snapshot and the same line,
  * the imposed step, the offer, the CPU's choice and its judgement all asked to the service before anything is written.
  *
+ * <a id="une-partie-declaree"></a>
+ * **A session without a seed** (E12/4.4) is advanced the same way, its declaration sent with each question that draws or
+ * decides; a CPU seat answers what it declares (`declared`), nothing when it declares no more — the position is reached —,
+ * and a declared answer the offer refuses is a refused line and a `422` (`declaration_refused`).
+ *
  * <a id="le-detail"></a>
  * **The `detail` of the step is what the projection of that rank serves**
  * ([`CyberpunkRustStep`](CyberpunkRustStep.php), E12/4.2), as the human seat sees it, asked once the rank is written and
@@ -28,6 +33,7 @@ final readonly class CyberpunkRustAdvance
     public function __construct(
         private CyberpunkSessionState $states,
         private CyberpunkRustEngine $engine,
+        private CyberpunkRustDeclarations $declarations,
         private DecisionJournal $journal,
         private CyberpunkRustStep $steps,
     ) {
@@ -36,7 +42,8 @@ final readonly class CyberpunkRustAdvance
     public function advance(GameSession $session): ?AdvancedStep
     {
         $state = CyberpunkStatePayload::of($this->states->latestSnapshot($session));
-        $taken = $this->engine->advance($state);
+        $declared = $this->declarations->of($session);
+        $taken = $this->engine->advance($state, $declared);
         if (null !== $taken) {
             return $this->imposed($session, $state, ...$taken);
         }
@@ -50,7 +57,7 @@ final readonly class CyberpunkRustAdvance
         }
         $seat = CyberpunkSeats::at($session, (int) $offer['request']['seat']);
 
-        return $seat->isHuman() ? null : $this->cpu($session, $state, $offer, $seat);
+        return $seat->isHuman() ? null : $this->cpu($session, $state, $offer, $seat, $declared);
     }
 
     /** @param array<string, mixed> $step */
@@ -74,22 +81,27 @@ final readonly class CyberpunkRustAdvance
         );
     }
 
-    /** @param array{request: array<string, mixed>, legalActions: list<array<string, mixed>>} $offer */
+    /**
+     * @param array{request: array<string, mixed>, legalActions: list<array<string, mixed>>} $offer
+     * @param array<string, mixed>|null                                                      $declared
+     */
     private function cpu(
         GameSession $session,
         CyberpunkStatePayload $state,
         array $offer,
         GameSessionSeat $seat,
-    ): AdvancedStep {
+        ?array $declared,
+    ): ?AdvancedStep {
         $index = $seat->getPosition();
-        $decision = $this->engine->decide($state, $index, (string) $seat->getBehaviour());
-        $answered = $this->engine->answer($state, $index, $decision['actionId']);
+        $decision = null === $declared
+            ? $this->engine->decide($state, $index, (string) $seat->getBehaviour())
+            : $this->engine->declared($state, $index, $declared, $this->declarations->answered($session, $index));
+        if (null === $decision) {
+            return null; // a declared game that declares no more answer for this seat: the position is reached
+        }
+        $answered = $this->engine->answer($state, $index, $decision['actionId'], $declared);
         if (null === $answered->state) {
-            throw new NativeGameEngineFailed(sprintf(
-                'The CPU policy `%s` answered off its offer, nothing was written: %s',
-                $decision['decidedBy'],
-                $answered->reason,
-            ));
+            $this->refused($session, $offer, $decision, $answered, null !== $declared);
         }
         $snapshot = $this->states->store($session, $answered->state);
         $row = CyberpunkRustDecisionRow::accepted($offer, $answered->fact, SeatController::Cpu, $decision['decidedBy']);
@@ -105,6 +117,42 @@ final readonly class CyberpunkRustAdvance
             decidedBy: $decision['decidedBy'],
             detail: $this->detail($session, $snapshot),
         );
+    }
+
+    /**
+     * A declared answer the offer refuses: its line, then a `422`. A policy's: a failure of the engine.
+     *
+     * @param array{request: array<string, mixed>, legalActions: list<array<string, mixed>>} $offer
+     * @param array{actionId: string, decidedBy: string}                                     $decision
+     */
+    private function refused(
+        GameSession $session,
+        array $offer,
+        array $decision,
+        CyberpunkRustAnswered $answered,
+        bool $declared,
+    ): never {
+        if (!$declared) {
+            throw new NativeGameEngineFailed(sprintf(
+                'The CPU policy `%s` answered off its offer, nothing was written: %s',
+                $decision['decidedBy'],
+                $answered->reason,
+            ));
+        }
+        $row = CyberpunkRustDecisionRow::refused(
+            (int) $offer['request']['seat'],
+            SeatController::Cpu,
+            $offer,
+            $decision['actionId'],
+            $answered->rule,
+            $decision['decidedBy'],
+        );
+        $code = CyberpunkRefusal::DeclarationRefused->value;
+        $rank = $this->states->latestSnapshot($session)->getSequence();
+        $this->journal->refuse($session, $rank, $row, $answered->reason, $code);
+        $this->states->flush();
+
+        throw new SessionActionRefusedException($answered->reason, $answered->rule, $code);
     }
 
     /** @return array<string, mixed> [the step as the human seat sees it](#le-detail) */

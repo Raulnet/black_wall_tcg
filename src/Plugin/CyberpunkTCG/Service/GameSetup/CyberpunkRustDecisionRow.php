@@ -51,6 +51,7 @@ final class CyberpunkRustDecisionRow
         ?array $offer,
         string $actionId,
         string $rule,
+        ?string $decidedBy = null,
     ): RecordedDecision {
         return new RecordedDecision(
             seatIndex: $seat,
@@ -58,6 +59,7 @@ final class CyberpunkRustDecisionRow
             kind: $offer['request']['kind'] ?? CyberpunkDecisionRow::NO_REQUEST,
             rule: $rule,
             actionId: $actionId,
+            decidedBy: $decidedBy,
             alternatives: $offer['legalActions'] ?? [],
             detail: ['asked' => $offer['request']['seat'] ?? null],
         );

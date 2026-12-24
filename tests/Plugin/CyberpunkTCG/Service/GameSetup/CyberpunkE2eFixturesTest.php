@@ -17,6 +17,7 @@ use App\Plugin\CyberpunkTCG\Game\State\GameStateVersion;
 use App\Plugin\CyberpunkTCG\Repository\CyberpunkDeclarationRowRepository;
 use App\Plugin\CyberpunkTCG\Schema\GameStateSchema;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkCards;
+use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkDeclaredEngine;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkDeclaredGames;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkE2eFixtures;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkSessionSetup;
@@ -115,6 +116,7 @@ final class CyberpunkE2eFixturesTest extends KernelTestCase
         self::bootKernel();
         $factory = new CyberpunkDeclaredGames(
             self::service(CyberpunkSessionSetup::class),
+            self::service(CyberpunkDeclaredEngine::class),
             self::service(EntityManagerInterface::class),
             'dev',
         );
@@ -122,7 +124,7 @@ final class CyberpunkE2eFixturesTest extends KernelTestCase
 
         $this->expectException(\LogicException::class);
         $this->expectExceptionMessage('in the `test` environment only, not in `dev`');
-        $factory->start($game, [], Declaration::of([[2, 1]]), 'm');
+        $factory->start($game, [], ['rolls' => [[2, 1]]], 'm');
     }
 
     /** In `test`, the session has no seed, its snapshot 0 is the origin, and its declaration is written whole. */
@@ -131,7 +133,7 @@ final class CyberpunkE2eFixturesTest extends KernelTestCase
         self::bootKernel();
         $entityManager = self::service(EntityManagerInterface::class);
         $file = self::fixtures()[0];
-        $declaration = Declaration::fromArray((array) $file->data['declaration']);
+        $declaration = (array) $file->data['declaration'];
         $entityManager->getConnection()->beginTransaction();
         try {
             $game = self::game($entityManager);
@@ -141,7 +143,7 @@ final class CyberpunkE2eFixturesTest extends KernelTestCase
             self::assertNull($started->session->getRngSeed());
             self::assertNull($started->snapshot->getState()['seed']);
             self::assertNotNull($row);
-            self::assertSame($declaration->toArray(), $row->getDeclaration());
+            self::assertSame(Declaration::fromArray($declaration)->toArray(), $row->getDeclaration());
             self::assertNull($row->getOrigin(), 'its snapshot 0 is its origin');
         } finally {
             $entityManager->getConnection()->rollBack();

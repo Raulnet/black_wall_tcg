@@ -33,7 +33,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * rule of its end), or it has not begun (`game_not_started`, 8.2.1) — the Core's workflow concludes only a session in
  * progress, and a concession during the setup would leave a session `setup` with a finished state.
  *
- * Under the setting `rust`, a session with a seed is conceded by [`CyberpunkRustConcede`](CyberpunkRustConcede.php) (E12/4.2).
+ * Under the setting `rust`, a session is conceded by [`CyberpunkRustConcede`](CyberpunkRustConcede.php) (E12/4.2).
  */
 final readonly class CyberpunkSessionConcede implements GameSessionConcedeInterface
 {
@@ -54,7 +54,7 @@ final readonly class CyberpunkSessionConcede implements GameSessionConcedeInterf
     /** @throws SessionActionRefusedException */
     public function concede(GameSession $session, int $bySeat): GameSnapshot
     {
-        if ($this->motor->isRustFor($session->getRngSeed())) {
+        if ($this->motor->isRust()) {
             return $this->rust->concede($session, $bySeat);
         }
         [$latest, $state] = $this->states->latest($session);

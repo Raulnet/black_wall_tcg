@@ -6,14 +6,20 @@ namespace App\Plugin\CyberpunkTCG\Service\GameSetup;
 
 use App\Core\Session\Exception\SessionActionRefusedException;
 use App\Core\Session\Exception\SessionSetupRefusedException;
+use App\Core\Simulation\Native\NativeGameAnswer;
 use App\Core\Simulation\Native\NativeGameEngineFailed;
 use App\Core\Simulation\Native\NativeGameOutcome;
 use App\Core\Simulation\Native\NativeGameRoute;
 use App\Plugin\CyberpunkTCG\Game\Policy\CpuBehaviour;
 
 /**
- * The Rust engine as a session with a seed asks it — cyberpunk E12/4.1: one method per question, over the routes of
+ * The Rust engine as a session asks it — cyberpunk E12/4.1: one method per question, over the routes of
  * `document/engine/http.md`, a state in and the next one out.
+ *
+ * <a id="declaree"></a>
+ * **`$declared` is the declaration of a game without a seed** (E12/4.4), whole at each question that draws or decides, and
+ * `null` for a game with one. What the route refuses of it is `400 bad_request` with the sentence of the PHP engine, whose
+ * first words say which refusal of the session it is (`undeclared`, `declaration_refused`).
  *
  * <a id="valide"></a>
  * **A state is held to its JSON schema before anyone stores it**, without building a `GameState`: a payload outside the
@@ -33,20 +39,28 @@ use App\Plugin\CyberpunkTCG\Game\Policy\CpuBehaviour;
  */
 final readonly class CyberpunkRustEngine
 {
+    /** The rule a refused declaration cites. */
+    private const string DECLARED_RULE = 'ADR 0665';
+
     public function __construct(private CyberpunkRustCall $call)
     {
     }
 
     /**
-     * The origin of a game with a seed (ADR 0669).
+     * The origin of a game (ADR 0669), with a seed or declared.
      *
      * @param array{0: array{name: string, list: string}, 1: array{name: string, list: string}} $decks
+     * @param array<string, mixed>|null $declared
      *
-     * @throws SessionSetupRefusedException a deck outside 7.3: one rule, the engine's sentence
+     * @throws SessionSetupRefusedException a deck outside 7.3 (one rule, the engine's sentence), or a declaration refused
      */
-    public function origin(array $decks, int $seed): CyberpunkStatePayload
+    public function origin(array $decks, ?int $seed, ?array $declared = null): CyberpunkStatePayload
     {
-        $answer = $this->call->ask(NativeGameRoute::Origin, ['decks' => $decks, 'seed' => $seed, 'declared' => null]);
+        try {
+            $answer = $this->ask(NativeGameRoute::Origin, ['decks' => $decks, 'seed' => $seed, 'declared' => $declared]);
+        } catch (SessionActionRefusedException $refused) {
+            throw new SessionSetupRefusedException($refused->getMessage(), self::DECLARED_RULE);
+        }
         if (NativeGameOutcome::Refused === $answer->outcome) {
             throw new SessionSetupRefusedException(
                 (string) $answer->payload['message'],
@@ -57,12 +71,16 @@ final readonly class CyberpunkRustEngine
         return $this->call->state(CyberpunkRustCall::served(NativeGameRoute::Origin, $answer));
     }
 
-    /** @return array{0: array<string, mixed>, 1: CyberpunkStatePayload}|null the step taken and its state; `null` at rest */
-    public function advance(CyberpunkStatePayload $state): ?array
+    /**
+     * @param array<string, mixed>|null $declared
+     *
+     * @return array{0: array<string, mixed>, 1: CyberpunkStatePayload}|null the step taken and its state; `null` at rest
+     */
+    public function advance(CyberpunkStatePayload $state, ?array $declared): ?array
     {
-        $result = CyberpunkRustCall::served(NativeGameRoute::Advance, $this->call->ask(
+        $result = CyberpunkRustCall::served(NativeGameRoute::Advance, $this->ask(
             NativeGameRoute::Advance,
-            ['state' => $state->toArray(), 'declared' => null],
+            ['state' => $state->toArray(), 'declared' => $declared],
         ));
 
         return null === $result['step'] ? null : [$result['step'], $this->call->state($result)];
@@ -78,7 +96,7 @@ final readonly class CyberpunkRustEngine
     }
 
     /**
-     * What a CPU seat answers.
+     * What a CPU seat of a game with a seed answers.
      *
      * @return array{actionId: string, decidedBy: string}
      *
@@ -107,11 +125,34 @@ final readonly class CyberpunkRustEngine
             ?? throw new NativeGameEngineFailed('The Rust engine decided nothing for a game with a seed.');
     }
 
-    public function answer(CyberpunkStatePayload $state, int $seat, string $actionId): CyberpunkRustAnswered
+    /**
+     * What the declaration makes a CPU seat answer, `$answered` the answers it has given since the declaration begins.
+     *
+     * @param array<string, mixed> $declared
+     *
+     * @return array{actionId: string, decidedBy: string}|null `null` past what is declared for this seat
+     */
+    public function declared(CyberpunkStatePayload $state, int $seat, array $declared, int $answered): ?array
     {
-        $answer = $this->call->ask(NativeGameRoute::Answer, [
+        return CyberpunkRustCall::served(NativeGameRoute::Decide, $this->ask(NativeGameRoute::Decide, [
             'state' => $state->toArray(),
-            'declared' => null,
+            'declared' => $declared,
+            'seat' => $seat,
+            'behaviour' => null,
+            'answered' => $answered,
+        ]))['decision'];
+    }
+
+    /** @param array<string, mixed>|null $declared */
+    public function answer(
+        CyberpunkStatePayload $state,
+        int $seat,
+        string $actionId,
+        ?array $declared,
+    ): CyberpunkRustAnswered {
+        $answer = $this->ask(NativeGameRoute::Answer, [
+            'state' => $state->toArray(),
+            'declared' => $declared,
             'seat' => $seat,
             'action' => $actionId,
         ]);
@@ -140,5 +181,34 @@ final readonly class CyberpunkRustEngine
         ));
 
         return ['action' => $view['action'], 'result' => $view['result']];
+    }
+
+    /**
+     * @param array<string, mixed> $request
+     *
+     * @throws SessionActionRefusedException a stored state the engine does not read, or [a declaration](#declaree) that
+     *                                       does not give the draw asked, or that is refused
+     */
+    private function ask(NativeGameRoute $route, array $request): NativeGameAnswer
+    {
+        $answer = $this->call->ask($route, $request);
+        $message = (string) ($answer->payload['message'] ?? '');
+        $code = null === ($request['declared'] ?? null) ? null : self::declarationRefusal($answer, $message);
+        if (null !== $code) {
+            throw new SessionActionRefusedException($message, self::DECLARED_RULE, $code->value);
+        }
+
+        return $answer;
+    }
+
+    /** `UndeclaredDraw` and `RefusedDraw` name their draw first, `DeclarationRefused` its key. */
+    private static function declarationRefusal(NativeGameAnswer $answer, string $message): ?CyberpunkRefusal
+    {
+        return match (true) {
+            NativeGameOutcome::Rejected !== $answer->outcome || 'bad_request' !== $answer->payload['code'] => null,
+            1 === preg_match('/^Draw \d+: /', $message) => CyberpunkRefusal::Undeclared,
+            str_starts_with($message, 'Declaration refused at "') => CyberpunkRefusal::DeclarationRefused,
+            default => null,
+        };
     }
 }

@@ -21,6 +21,7 @@ final readonly class CyberpunkRustAnswer
     public function __construct(
         private CyberpunkSessionState $states,
         private CyberpunkRustEngine $engine,
+        private CyberpunkRustDeclarations $declarations,
         private DecisionJournal $journal,
         private CyberpunkCards $cards,
     ) {
@@ -30,9 +31,10 @@ final readonly class CyberpunkRustAnswer
     {
         $latest = $this->states->latestSnapshot($session);
         $state = CyberpunkStatePayload::of($latest);
+        $declared = $this->declarations->of($session);
         $offer = $this->engine->offer($state);
         $sent = $this->engine->sent($state, $bySeat, $actionId);
-        $answered = $this->engine->answer($state, $bySeat, $sent['action']);
+        $answered = $this->engine->answer($state, $bySeat, $sent['action'], $declared);
         $controller = CyberpunkSeats::at($session, $bySeat)->getController();
         if (null === $answered->state || null === $offer) {
             [$rule, $reason, $code] = self::refusal($sent['result'], $answered, $offer['request']['seat'] ?? null, $bySeat);

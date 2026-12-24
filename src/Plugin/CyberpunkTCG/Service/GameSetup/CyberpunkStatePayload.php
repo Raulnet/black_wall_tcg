@@ -45,6 +45,12 @@ final readonly class CyberpunkStatePayload
         return $this->payload['result'] ?? null;
     }
 
+    /** The seat whose answer the open request waits for, `null` when none is open. */
+    public function asked(): ?int
+    {
+        return $this->payload['request']['seat'] ?? null;
+    }
+
     /** @return array{version: string, payload: array<string, mixed>} */
     public function toArray(): array
     {

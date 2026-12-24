@@ -14,16 +14,16 @@ namespace App\Plugin\CyberpunkTCG\Service\GameSetup;
  * one goes on under the other.
  *
  * <a id="une-partie-declaree"></a>
- * **A session without a seed stays on PHP** under both values: its draws come from a declaration, which E12/4.4 moves.
+ * **A session without a seed follows the setting too** (E12/4.4): the Rust engine is sent its declaration.
  */
 enum CyberpunkSessionMotor: string
 {
     case Php = 'php';
     case Rust = 'rust';
 
-    /** Whether the Rust engine plays a session of this seed. */
-    public function isRustFor(?int $seed): bool
+    /** Whether the Rust engine plays the sessions, with a seed or declared. */
+    public function isRust(): bool
     {
-        return self::Rust === $this && null !== $seed;
+        return self::Rust === $this;
     }
 }

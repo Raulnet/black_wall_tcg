@@ -19,8 +19,8 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
- * What the routes of a session answer under each engine — cyberpunk E12/4.2: every point of every fixture, copied as a
- * game with a seed, read by each seat (`/state`, `/journal`), conceded by one and read again, the bodies compared byte
+ * What the routes of a session answer under each engine — cyberpunk E12/4.2: every point of every fixture, copied as the
+ * declared game it is (E12/4.4), read by each seat (`/state`, `/journal`), conceded by one and read again, the bodies compared byte
  * by byte; and how many questions each reading asks the Rust service.
  */
 final class GameSessionCyberpunkReadingsTest extends WebTestCase
@@ -170,8 +170,6 @@ final class GameSessionCyberpunkReadingsTest extends WebTestCase
         $copies = static::getContainer()->get(CyberpunkPointCopy::class);
         \assert($copies instanceof CyberpunkPointCopy);
         $session = $copies->write($game, $seats, new E2eFixtureCopy($point, (array) $file->data['declaration']));
-        $session->setRngSeed(7); // a fixture has no seed, and the setting sends only a game with one to the Rust engine
-        $entities->flush();
         $id = (int) $session->getId();
         $entities->clear();
 
