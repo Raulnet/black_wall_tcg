@@ -1,6 +1,6 @@
 # La mise en place mesurée — palier A
 
-Généré par `cyberpunk:game:measure --write` — **ne pas éditer à la main** : `make cyberpunk-game-measure-check` rougit quand il ne correspond plus au moteur. Ce que chaque colonne compte : [`SetupRun`](../../Game/Measure/SetupRun.php#les-mesures) ; les paires et leurs graines : [`SetupCampaign`](../../Game/Measure/SetupCampaign.php#la-campagne) ; le rejeu à l'octet : [`SetupMeasure`](../../Game/Measure/SetupMeasure.php#le-rejeu) ; les plans : [`SetupPlan`](../../Game/Measure/SetupPlan.php#deux-sortes).
+Généré par `cyberpunk:game:measure --write` — **ne pas éditer à la main** : `make cyberpunk-game-measure-check` rougit quand il ne correspond plus au moteur. Ce que chaque colonne compte : [`NativeSetupRun`](../../Native/Measure/NativeSetupRun.php#les-mesures) ; les paires et leurs graines : [`MeasuredPairs`](../../Native/Measure/MeasuredPairs.php#la-campagne) ; le rejeu à l'octet : [`NativeSetupMeasure`](../../Native/Measure/NativeSetupMeasure.php#le-rejeu) ; les plans : [`NativeSetupPlan`](../../Native/Measure/NativeSetupPlan.php#deux-sortes).
 
 Listes (9) : `gig_control_ggy`, `hanako_control_bbg`, `ideal_blue_mono_bbb`, `ola_rrg`, `ola_rrg_jackie`, `ola_rry`, `relic_smasher_yyy`, `yyr`, `yyr_river`. Paires ordonnées : 81, une liste contre elle-même comprise ; graine de la paire `(i, j)` : `9·i + j`. Tailles en octets de `json_encode()`.
 
@@ -143,7 +143,7 @@ Les réponses écrites d'avance, pour traverser le mulligan et le second joueur 
 <a id="partie-entiere"></a>
 # La partie entière mesurée — palier B
 
-Les mêmes paires et les mêmes graines que la mise en place ([`SetupCampaign`](../../Game/Measure/SetupCampaign.php#les-parties)), puis `baseline` contre `baseline` jusqu'à une fin, les effets que le moteur exécute résolus, les autres sautés (ADR 0692). Ce que chaque colonne compte : [`GameRun`](../../Game/Measure/GameRun.php#les-mesures) ; le rejeu à l'octet et la borne de 200 tours : [`GameMeasure`](../../Game/Measure/GameMeasure.php#le-rejeu).
+Les mêmes paires et les mêmes graines que la mise en place ([`MeasuredPairs`](../../Native/Measure/MeasuredPairs.php#la-campagne)), puis `baseline` contre `baseline` jusqu'à une fin, les effets que le moteur exécute résolus, les autres sautés (ADR 0692). Ce que chaque colonne compte : [`NativeGameRun`](../../Native/Measure/NativeGameRun.php#les-mesures) ; le rejeu à l'octet et la borne de 200 tours : [`NativeGameMeasure`](../../Native/Measure/NativeGameMeasure.php#le-rejeu).
 
 **Parties : 81, toutes finies. Rejeu à l'octet : 81 sur 81.** Empreinte : `7e894b6bed88c2b10aa73add5f18062491ab949779be19c6604f28ba105dc8ed`.
 

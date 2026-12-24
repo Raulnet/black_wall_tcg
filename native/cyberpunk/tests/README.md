@@ -1,0 +1,23 @@
+# Les vecteurs et les cas du moteur Cyberpunk TCG — des données figées
+
+<a id="figees"></a>
+**Plus rien ne réécrit les fichiers `.json` et `.jsonl` de ce dossier**, à deux exceptions près. Ils ont été écrits par le moteur PHP avant
+son retrait ([E12/5.3](../../../docs/tasks/cyberpunk/E12-retrait-du-moteur-php/5.3-le-retrait-du-moteur-php.md#livree)) : les commandes et
+les scripts qui les produisaient sont partis avec lui, et se lisent sous l'étiquette git `cyberpunk-e12-gel-php`. Un en-tête (`header`)
+qui nomme une commande dit d'où le fichier vient, pas comment le refaire.
+
+| Fichier | Ce qu'il tient | Qui le lit |
+|---|---|---|
+| `*-vector.json`, `turn/*.json` | des états déclarés, et ce qu'un pas, une offre, une réponse ou une lecture doit rendre | le test du même nom |
+| `states/`, `requests/`, `facts/`, `payments/` | des états, des offres et des faits recopiés du corpus | `state_contract.rs`, `request_contract.rs`, `fact_contract.rs`, `pay_contract.rs` |
+| `scenarios/` | 483 [cas de scénario](../../../src/Plugin/CyberpunkTCG/document/engine/scenario.md) et leurs livres | `make cyberpunk-rust-scenarios-check` |
+| `scenarios-replay.json` | le registre de leur rejeu — **réécrit** par `make cyberpunk-rust-scenarios` | le même garde |
+
+L'autre exception est ce qu'on écrit à la main :
+
+- **une règle change** — l'attendu du vecteur ou du cas qu'elle contredit se corrige à la main, avec la règle citée dans le commit ;
+- **une branche nouvelle** — son cas s'écrit à la main, dans la forme de ses voisins, ou en test à côté du code ;
+- **une carte du corpus change** — `cards-vector.json` garde la lecture qu'on en avait : `cards_contract.rs` nomme la carte.
+
+<a id="le-masquage"></a>
+**Ce qu'un siège ne doit pas voir tient ici à trois vecteurs** : `view-vector.json`, `step-vector.json` et `journal-vector.json`.

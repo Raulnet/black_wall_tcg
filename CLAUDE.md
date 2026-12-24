@@ -44,14 +44,14 @@ is the only one a decision chain plays. One Piece Card Game has its rulebook and
 `make db`, a deck analysis, an offline compiler of its English card text
 ([its entry point](src/Plugin/OnePieceCardGame/document/ast/README.md)) and a Draft engine played CPU against CPU
 ([its roadmap](docs/tasks/one-piece/ROADMAP.md)). Cyberpunk TCG has its rulebook, its card corpus, its compiler,
-its deck lists with their legality checklist and their analysis, all loaded by `make db`, and a PHP engine
-(`src/Plugin/CyberpunkTCG/Game/`) that plays a game CPU against CPU from the setup to the win under the named
-policy `baseline` ([its roadmap](docs/tasks/cyberpunk/ROADMAP.md),
-[its engine](docs/tasks/cyberpunk/E8-moteur/README.md)). **That PHP engine is still the reference, and the board and the
-sessions play the Rust one unless `CYBERPUNK_SESSION_ENGINE=php`**: `native/` is the Rust workspace of [E11](docs/tasks/cyberpunk/E11-moteur-rust/README.md) (a core
-that routes a request to the engine of the named game, and `cyberpunk/`, its rules ported), which plays the 81 reference
-games to the byte. The four criteria of [ADR 0814](docs/adr/0814-le-moteur-rust-est-valide-par-quatre-criteres-cumules.md)
-are noted one by one before the PHP engine is removed ([E12](docs/tasks/cyberpunk/E12-retrait-du-moteur-php/README.md)).
+its deck lists with their legality checklist and their analysis, all loaded by `make db`, and an engine
+written in Rust, `native/cyberpunk/`, that plays a game CPU against CPU from the setup to the win under the named policy
+`baseline` ([its roadmap](docs/tasks/cyberpunk/ROADMAP.md), [its engine](src/Plugin/CyberpunkTCG/document/engine/README.md)).
+**That Rust engine is the reference, and the only one**: the `engine` service serves it, the board, the sessions and the
+measure play it, and PHP keeps the session, its snapshots and its texts. `native/` is the Rust workspace
+([E11](docs/tasks/cyberpunk/E11-moteur-rust/README.md)): a core that routes a request to the engine of the named game, and one
+crate per game. Its PHP engine was removed by [E12](docs/tasks/cyberpunk/E12-retrait-du-moteur-php/README.md) (git tag
+`cyberpunk-e12-gel-php` keeps it).
 Magic exists as a **rulebook only** — `src/Plugin/Magic/` holds a `document/` folder and a thirty-line
 import command, nothing else: no card entity, no corpus, none of the four plugin interfaces.
 That is enough to give it a `game` row and a navigable rulebook, and it is deliberately the
@@ -211,16 +211,12 @@ make deck-analyse GAME=cyberpunk_tcg                              # their analys
 # `cpu` or `cpu:BEHAVIOUR` (default `cpu`, the plugin's behaviour)
 php bin/console cyberpunk:game:init --deck1="gig control GGY" --deck2="Hanako Control BBG" --seed=7   # --seat1=human, --dry-run, --output=…
 make cyberpunk-game-init ARGS="--deck1='gig control GGY' --deck2='Hanako Control BBG' --seed=7"
-# Which engine plays its sessions: `CYBERPUNK_SESSION_ENGINE`, `rust` (default, the `engine` service, which `make start` starts) or `php`, in `.env.local` or for one command (E12/5.1)
-docker compose exec -e CYBERPUNK_SESSION_ENGINE=php php php bin/console cyberpunk:game:init --deck1="gig control GGY" --deck2="Hanako Control BBG" --seed=7
 # Its Setup measured on the nine lists, every ordered pair, replayed to the byte: no database, no network; its tracked
-# output is `src/Plugin/CyberpunkTCG/document/engine/measure.md`, and a replay that differs exits non-zero
-php bin/console cyberpunk:game:measure --format=table              # --write rewrites the report, --check is its guard
+# output is `src/Plugin/CyberpunkTCG/document/engine/measure.md`, then its 81 whole games; the `engine` service plays both
+php bin/console cyberpunk:game:measure --format=table              # --write rewrites the report, --check is its guard, --seed=7: that whole game alone
 make cyberpunk-game-measure ARGS="--format=table"
-php bin/console cyberpunk:game:measure --engine=rust --write      # the same report, whole and to the byte, written by the `engine` service, no PHP engine (E12/4.5); --check compares; --seed=7: that whole game alone, labelled
-php bin/console cyberpunk:game:measure --speed=5 --engine=rust    # the speed: the engine alone, the service, seen from PHP; without --engine, PHP's; --no-fingerprint: as a simulation asks (ADR 0894); --parallel=8: eight games asked at once, a throughput, on a service started with as many threads
-make cyberpunk-game-measure-check                                 # ENGINE=rust: its 729 setups and 81 whole games on the `engine` service, against the same whole report
-make cyberpunk-engine-readers     # what still reads the PHP engine and the E12 sheet that treats it (document/engine/retrait.md; ARGS=--write), -check
+php bin/console cyberpunk:game:measure --speed=5                  # the speed: the engine alone, the service, seen from PHP; --no-fingerprint: as a simulation asks (ADR 0894); --parallel=8: eight games asked at once, a throughput, on a service started with as many threads
+make cyberpunk-game-measure-check                                 # THE engine's guard: 729 setups and 81 whole games against that report, the only tracked reference, to the byte (ADR 0902)
 make cyberpunk-engine-coverage    # its engine register, per card line and per Set (resources/engine-coverage/), written by the Rust engine (E12/3.5); ARGS="--set=…", -check
 # Its Rust engine (E11), compiled by its own image (native/Dockerfile), never on the host: the `engine` service of
 # compose.yaml answers on http://engine:8080 inside the network (GET /health), cargo runs in the `cargo` container
@@ -237,41 +233,22 @@ make cyberpunk-rust-profile MODE=sample PASSES=20                 # WHERE that t
 # written there and served, as POST /cyberpunk_tcg/{advance,answer,legal-actions,play}: `200`, `422` when a rule refuses, `400`
 # when the request or its state is wrong — `invalid_state` and `unserved_form` name the guard or the form —, never `501`
 docker compose exec php curl -s http://engine:8080/health
-# Its seeded chance reproduced in Rust (E11/1.3): the tracked test vector, drawn by PHP and replayed by `cargo test`
-php bin/console cyberpunk:chance:vector --check                   # native/cyberpunk/tests/chance-vector.json; its header names the PHP version
-make cyberpunk-chance-vector                                      # rewrites it; make cyberpunk-chance-vector-check is its guard
-# Its state contract proved in Rust (E11/1.2): every state of the 81 measured games and of the fixture points, exported
-# one JSON per line into the gitignored `var/cyberpunk/state-corpus/`, then read back and rewritten to the byte
-php bin/console cyberpunk:state:export
-make cyberpunk-state-export                                       # ENGINE=rust: the same files to the byte, and invariants.txt, written by the Rust engine, no PHP (E12/4.5); the five checks state, fact, offer, pay and invariant take it too
-make cyberpunk-view-export                                        # and what each seat is served of each of them, its journal too (E12/1.3; `--views`): 2.1 GB, eight minutes
-make cyberpunk-rust-view-check                                    # that corpus, then the `view` route answered for every state, each seat and none, to the byte (E12/2.4); CORPUS=keep reads the corpus already written
-make cyberpunk-rust-step-check                                    # the same corpus, then the `step` route answered for every rank, each seat and none, to the byte (E12/2.7); CORPUS=keep too
-make cyberpunk-rust-journal-check                                 # the same corpus, then the `journal` route answered for every line of every game, each seat and none, to the byte, its sentence excepted (E12/2.8); CORPUS=keep too
-make cyberpunk-rust-state-check                                   # the export, then the Rust check; non-zero on the first difference
+# Every state of the 81 measured games and of the fixture points, with their facts, exported by the engine,
+# one JSON per line into the gitignored `var/cyberpunk/state-corpus/`
+make cyberpunk-state-export                                       # the five checks below run it first
+make cyberpunk-rust-state-check                                   # each state read back and rewritten to the byte; non-zero on the first difference
 make cyberpunk-rust-fact-check                                    # the same for every fact of those games (E11/2.1)
 make cyberpunk-rust-offer-check                                   # and for every open request, offer and verdict (E11/2.3)
-make cyberpunk-rust-pay-check                                     # the payment ported (E11/2.4): every payment of those games replayed
-# Its state invariants ported (E11/2.2): a tracked vector written by PHP (native/cyberpunk/tests/invariants-vector.json),
-# then every exported state checked in Rust, its lines equal to PHP's
-php bin/console cyberpunk:invariants:vector --check               # --corpus writes invariants.txt next to the exported corpus
-make cyberpunk-rust-invariant-check
-# The scenarios of its PHP engine tests, taped while they play, as the cases the Rust engine replays (E12/2.9): cases and
-# books in native/cyberpunk/tests/scenarios/, one line per test method in resources/engine-scenarios/; no database
-make cyberpunk-scenario-export                                    # rewrites them; make cyberpunk-scenario-export-check is its guard
-# Those cases replayed on the Rust engine, each with its book, in its own tests (E12/3.2): the tracked register
+make cyberpunk-rust-pay-check                                     # every payment of those games replayed (E11/2.4)
+make cyberpunk-rust-invariant-check                               # and every state held to the invariants (E11/2.2)
+# Its 483 scenario cases, frozen data like the vectors beside them (native/cyberpunk/tests/), replayed: the tracked register
 # native/cyberpunk/tests/scenarios-replay.json says, case by case, replayed to the byte, unplayable and why, or differing
 make cyberpunk-rust-scenarios                                     # rewrites it; make cyberpunk-rust-scenarios-check is its guard
-# Its parity harness (E11/1.6): every measured game and fixture replayed in PHP, each step, offer, answer and whole game
-# sent to the `engine` service and compared to the byte; the tracked register is resources/engine-parity/cyberpunk_tcg.json
-make cyberpunk-rust-parity                                        # rewrites the register; make cyberpunk-rust-parity-check is its guard
-make cyberpunk-rust-seeds                                         # 1 620 games more on both engines, compared whole to the byte (E12/3.1), five minutes; ARGS=--write rewrites document/engine/seeds.md; --behaviour, --pair, --seed
 # The cards its Rust engine reads (E11/1.4): a tracked export of each card's CardAst and printed fields
-# (native/cyberpunk/data/cards.json), written by the compiler without the PHP engine (E12/3.5); after it changed, run
-# cyberpunk-rust-coverage, cyberpunk-engine-coverage and cyberpunk-cards-vector
+# (native/cyberpunk/data/cards.json), written by the compiler; after it changed, run
+# cyberpunk-rust-coverage and cyberpunk-engine-coverage
 php bin/console cyberpunk:cards:native --check                    # without --check, rewrites the export
 make cyberpunk-cards-native                                       # make cyberpunk-cards-native-check is its guard, then the Rust loads the export
-make cyberpunk-cards-vector                                       # what the PHP engine reads of them (native/cyberpunk/tests/cards-vector.json), a check apart that leaves with it; -check compares the Rust reading
 # The verdict of each printed line, computed by Rust from those cards and from what its handlers declare (E12/3.6),
 # into the tracked native/cyberpunk/data/coverage.json the engine reads
 make cyberpunk-rust-coverage                                      # rewrites it; make cyberpunk-rust-coverage-check is its guard

@@ -2,11 +2,11 @@
 
 <a id="contrat"></a>
 
-Un snapshot de partie porte **l'état du moteur tel quel** : `Game/State/GameState::toArray()`, sans rien y ajouter ni en
+Un snapshot de partie porte **l'état du moteur tel quel** : celui que `state::write` (`native/cyberpunk/src/state/`) écrit, sans rien y ajouter ni en
 retirer ([ADR 0662](../../../../../docs/adr/0662-le-moteur-cyberpunk-est-pur-et-sa-partie-est-en-base-des-le-palier-a.md)).
 Ce fichier dit chaque clef telle que le code l'écrit, et la règle qu'elle cite. La forme est tenue par
 [`Resources/Schema/GameState.schema.json`](../../Resources/Schema/GameState.schema.json), la relecture par
-[`Game/State/GameStateVersion.php`](../../Game/State/GameStateVersion.php). Le contrat est né avec la fiche
+[`state::read_value`](../../../../../native/cyberpunk/src/state/mod.rs). Le contrat est né avec la fiche
 [cyberpunk E8/1.3](../../../../../docs/tasks/cyberpunk/E8-moteur/1.3-le-contrat-d-etat-1-0.md) et porte le tour depuis
 la [E8/1.4](../../../../../docs/tasks/cyberpunk/E8-moteur/1.4-le-tour-dans-l-etat-et-le-contrat-1-1.md), ses demandes depuis la
 [E8/1.5](../../../../../docs/tasks/cyberpunk/E8-moteur/1.5-les-demandes-et-les-actions-du-tour.md), le pas de la phase
@@ -26,9 +26,9 @@ perdant en attente garde depuis la [E11/2.2.2](../../../../../docs/tasks/cyberpu
 
 <a id="version"></a>
 
-- **`1.15`** est `GameStateVersion::CURRENT`, ce que `game_snapshots.schema_version` reçoit — **à côté** du payload,
+- **`1.15`** est `state::CURRENT`, que le service rend et que `game_snapshots.schema_version` reçoit — **à côté** du payload,
   jamais dedans ; le `$comment` du schéma nomme la même, et un test tient les deux ensemble.
-- **La relecture lit `1.0` à `1.15`, et lève** (`GameStateVersion::read()`, `UnreadableState`) sur une autre version,
+- **La relecture lit `1.0` à `1.15`, et lève** (`state::read_value`, `400 unreadable_state`) sur une autre version,
   et sur un payload qu'elle ne réécrirait pas à l'identique : une clef manquante ou en trop, un type faux, une valeur
   hors d'un vocabulaire fermé, un dé au-delà de ses faces. Les objets se comparent clefs triées, l'ordre d'une liste
   compte.
@@ -68,14 +68,13 @@ perdant en attente garde depuis la [E11/2.2.2](../../../../../docs/tasks/cyberpu
   `11.4.2.3.1`, `11.23.3`) ([ADR 0880](../../../../../docs/adr/0880-le-perdant-d-un-fight-garde-son-bonus-de-combat-jusqu-a-sa-defaite-meme-apres-la-fin-de-l-attaque.md)).
   Avant la 1.15 aucune attaque ne finissait pendant qu'un perdant attendait : un tel payload qui en porte une lève.
 - **La validation contre le schéma** est une seconde vérification, de la FORME seule : `Schema/GameStateSchema`, par le
-  contrat `JsonSchemaValidatorInterface` du Core, que `Schema/CyberpunkJsonSchemaValidator` implémente. Elle vit hors
-  de `Game/` parce que le moteur n'importe aucun contrat du Core
+  contrat `JsonSchemaValidatorInterface` du Core, que `Schema/CyberpunkJsonSchemaValidator` implémente
   ([`GameStateSchema`](../../Schema/GameStateSchema.php#couche)).
 - **Toutes les clefs sont toujours écrites**, `null` compris : l'absence n'est jamais une valeur.
 - **Ce que ni le schéma ni la relecture ne tiennent** est le travail du vérificateur `GameStateInvariants` : six dés
   par siège, un dé du Fixer à sa valeur maximale, une identité une fois, ready/spent dans les seules zones orientées,
   le propriétaire du Fixer, du trash et de la pile retirée, la demande ouverte à son moment ; et, par
-  [`TurnInvariants`](../../Game/State/TurnInvariants.php), ce que la 1.1 ajoute — chaque clef nouvelle a le sien,
+  [`invariants/mod.rs`](../../../../../native/cyberpunk/src/invariants/mod.rs), ce que la 1.1 ajoute — chaque clef nouvelle a le sien,
   nommé plus bas.
 
 ## La racine
@@ -126,7 +125,7 @@ aucune trace au palier B ; `null` avant le premier pas d'une phase et dans la Ma
 **Les deux Legends de `7.7.4` qui ne se redressent pas au premier tour n'ont pas de clef** : avant le Ready Step
 (`8.6.3`) du tour 1, rien d'autre que `7.7.4` ne dépense une carte, et le field et l'Eddies area sont vides. Les cartes
 `spent` du Legends area du premier joueur, quand `turn = 1` et `activeSeat = firstPlayer`, sont donc exactement ses deux
-Legends les plus à gauche, et aucune autre carte n'est dépensée — un test le vérifie sur une mise en place jouée
+Legends les plus à gauche, et aucune autre carte n'est dépensée, ce que les invariants tiennent
 (`SetupStatesSchemaTest`). Le Ready Step du tour 1 ne redresse rien du Legends area du premier joueur.
 
 ## Un siège — `seats[i]`
@@ -215,7 +214,7 @@ depuis la 1.13, `order_replacements` (`10.28.1`), au joueur affecté par une act
 remplacements de même sorte, aucun encore décidé dans `effects.replaced`.
 **Ses réponses ne sont pas écrites** : `LegalActions::offer()` les lit de
 l'état ([les demandes](README.md#demandes)). Chaque demande a son moment, tenu par
-[`RequestInvariants`](../../Game/State/RequestInvariants.php) : `roll_in` au joueur du tour dans sa Start Phase, un dé
+[`invariants/mod.rs`](../../../../../native/cyberpunk/src/invariants/mod.rs) : `roll_in` au joueur du tour dans sa Start Phase, un dé
 restant dans son Fixer ; `main_phase` au joueur du tour dans sa Main Phase, hors d'une attaque ; `react` au défenseur
 dans la React Step ; `steal` à l'attaquant dans la Steal Step, un dé restant à choisir. Les quatre premières des
 effets pendant qu'un effet se résout, `order_effects` quand rien ne se résout, au siège qui a deux effets en attente
@@ -257,7 +256,7 @@ de carte.
 
 `{sequence, pending, resolving, lasting, delayed, oncePerTurn, resolver, replaced, suspended}` — 1.5, `resolver`
 depuis la 1.7, `replaced` et `suspended` depuis la 1.9
-([`Effect\Effects`](../../Game/State/Effect/Effects.php)). Les déclencheurs à mot-clef et l'exécuteur les écrivent
+([`Effects`](../../../../../native/cyberpunk/src/state/effects.rs)). Les déclencheurs à mot-clef et l'exécuteur les écrivent
 ([les effets](README.md#les-effets)) ; les effets à durée, les déclencheurs créés et les premières fois attendent leurs
 fiches du palier C.
 
@@ -275,7 +274,7 @@ fiches du palier C.
 
 **Un effet** (`pending[i]`, `resolving.effect`) est `{id, controller, source, line, trigger, node, bound}` : son rang
 d'arrivée (à partir de `1`, ce qu'une demande désigne), le siège qui le contrôle et le résout (`10.1.6`), sa source, la
-ligne de son CardAst (`AbilityLine::$index`), l'index du déclencheur rempli (`10.17.1`) ou `null`, la place du nœud
+ligne de son CardAst (`effect/ability.rs`), l'index du déclencheur rempli (`10.17.1`) ou `null`, la place du nœud
 `delayed` dont il résout les effets ou `null`, et ce que l'événement déclencheur a lié. **Une source** est
 `{id, card, owner, seat, zone, faceUp, power}` : la carte **telle que connue en dernier** dans la zone où l'effet l'a
 vue (`10.10.1`) — `seat`/`zone` à `null` pour une carte hors de toute zone, `power` à `null` sans Power. **Une
@@ -283,7 +282,7 @@ liaison** (`bound`, `done`) est `{at, cards, dice, seats, amount, option}` : une
 l'`antecedent.at` du CardAst (`triggers.0.event.target`, `effects.0.target`, `effects.0`), et ce qu'elle désigne —
 cartes par identité, dés par `{owner, shape}`, joueurs par siège, un nombre choisi ou compté (`10.31.3`), l'option
 choisie (`10.31`) — sur la liaison d'un montant (`effects.0.amount`), `option: 1` dit « diminuer » : un ajustement
-signé garde un nombre jamais négatif et sa direction à part (`6.4`, [l'ajustement](../../Game/Request/Effect/Adjustment.php#l-ajustement)). Une instruction qui a eu lieu écrit une liaison à sa propre place ; « *if you do* » lit sa présence. Un Gear qu'un effet joue lie son porteur à `effects.N.holder`, un rôle qu'aucun texte n'imprime (`4.10.2`, depuis la 1.11).
+signé garde un nombre jamais négatif et sa direction à part (`6.4`, [l'ajustement](../../../../../native/cyberpunk/src/effect/gig_values.rs)). Une instruction qui a eu lieu écrit une liaison à sa propre place ; « *if you do* » lit sa présence. Un Gear qu'un effet joue lie son porteur à `effects.N.holder`, un rôle qu'aucun texte n'imprime (`4.10.2`, depuis la 1.11).
 Depuis la 1.12, trois places de plus : `effects.N.measured`, le Gig qu'une « *power equal to a … Gig* » mesure ;
 `….by.{siège}`, la réponse d'un siège quand chaque joueur agit (`effects.0.target.by.1`, `effects.1.modality.by.0` —
 un refus y écrit `option: 0`, `10.33`) ; et, dans le `bound` d'un effet, `lines.{L}.…`, ce qu'une ligne plus tôt du
@@ -296,7 +295,7 @@ toute zone tant qu'ils le tiennent (`4.14.2`), aucun champ de plus ([E8/2.17](..
 réponse quand une demande est ouverte), **passé la dernière de sa liste quand il ne reste rien** (`effects.1` d'une
 ligne à une instruction : son pas suivant le termine), `done` ce que chaque instruction a déjà choisi ou fait — une
 réponse à sa place (`effects.0.modality` pour « *you may* », `effects.0.amount` pour « *up to* », le rôle choisi, vide
-pour « aucune cible »), puis l'instruction faite à la sienne ([l'exécuteur](../../Game/Effect/Executor.php#l-executeur)). **Un effet à durée**
+pour « aucune cible »), puis l'instruction faite à la sienne ([l'exécuteur](../../../../../native/cyberpunk/src/effect/executor.rs)). **Un effet à durée**
 est `{source, controller, line, at, cards, amount, duration, while, turn}` : `at` l'instruction qui le donne — ce qui
 est donné (Power, permission, interdiction) se relit du nœud —, les cartes qui le reçoivent, le montant **figé** à la
 résolution (signé), la durée (`this_turn`, `until_your_next_turn`, `turn_played`, `during_your_turn`, `next_turn` de
@@ -310,7 +309,7 @@ lit, la pièce que « *this Unit* » désigne ou `null`, le tour.
 **Ne s'écrivent pas** : un effet persistant sans durée (`10.22`, relu de sa source), la validité d'un effet (`10.5`,
 `10.10`), une condition (`10.16.1.1`, lue à la résolution), le texte d'un effet (relu du CardAst), la fin d'une durée
 (lue de `duration`, `turn` et `controller`), l'ordre qu'un joueur choisit pour ses effets en attente (`10.12`, demandé).
-**Invariants** ([`EffectInvariants`](../../Game/State/EffectInvariants.php)) — aucun effet avant le premier tour ; la
+**Invariants** ([`invariants/mod.rs`](../../../../../native/cyberpunk/src/invariants/mod.rs)) — aucun effet avant le premier tour ; la
 file dans son ordre d'arrivée, chaque rang au plus `sequence`, l'effet en cours hors de la file ; une source est cette
 carte de ce propriétaire dans la partie (`1.7.3`) — hors de toute zone, la source d'un effet en attente ou en cours
 l'y tient (`4.14.2`) —, toute carte nommée est dans la partie ; aucune action du tour
@@ -322,7 +321,7 @@ fois par carte, ligne, siège et pièce ; personne ne résout quand rien n'atten
 **Un remplacement** (`10.24`) est un effet comme un autre : il se résout dans `resolving`, son événement « *would* »
 lié à l'action qu'il remplace (`effects.0.condition.event.target` ou `triggers.0.event.target`) ; l'action, venue d'un
 pas du tour ou d'une instruction, n'a lieu qu'une fois chacun de ses remplacements décidé
-([les remplacements](../../Game/Effect/Replacement/Replacements.php#les-remplacements)).
+([les remplacements](../../../../../native/cyberpunk/src/effect/replacement.rs)).
 
 ## Ce que la 1.15 ne porte pas
 
@@ -337,7 +336,7 @@ carte du trash ou de la pile retirée face cachée (`5.9.4.2`) serait aussi une 
 <a id="projection"></a>
 
 La projection n'est jamais stockée : `GameSessionPlayInterface::project(…, forSeat)` la calcule à chaque lecture
-(`Service/GameSetup/CyberpunkProjection`, `CyberpunkSeatMask`, `CyberpunkHiddenCards`,
+(`Service/GameSetup/CyberpunkRustProjection`, `view/mask.rs`, `view/hidden.rs`,
 [fiche E8/4.3](../../../../../docs/tasks/cyberpunk/E8-moteur/4.3-la-projection-par-siege.md)). Pour un siège
 (`masked: true`), chaque clef de l'état reste à sa place, ce que le siège ne voit pas en moins ; sans siège
 (`forSeat: null`), l'état entier (`masked: false`).
@@ -352,7 +351,7 @@ nombre de cartes de chaque zone reste servi.
 | `turn`, `firstPlayer`, `activeSeat`, `phase` | tels quels | — |
 | `attack`, `emptyFixerTurns`, `overtime`, `result`, `seats[].soldThisTurn`, `seats[].calledThisTurn` | tels quels : tous publics ; la carte vendue, face visible jusqu'à la fin du tour, se nomme par identité, puis par sa place une fois retournée | `9.4`, `1.11`, `1.13`, ADR 0667, ADR 0680 |
 | `request` | la demande ouverte telle quelle, quel que soit le siège interrogé : son genre et ce siège sont publics ([ADR 0681](../../../../../docs/adr/0681-la-nature-de-la-demande-posee-a-l-autre-siege-est-publique-ses-choix-restent-caches.md)) | `7.5.2`, `7.9.2`, `7.9.3.1` |
-| `effects` | une source qu'il ne voit pas `{id, hidden: true}` par sa place, toute carte nommée qu'il ne voit pas par sa place, une première fois passée seulement pour une carte dont il voit un exemplaire ([le plancher](../../Service/GameSetup/CyberpunkEffectsMask.php#effets)) | `5.3.2.1`, `5.3.1.2` |
+| `effects` | une source qu'il ne voit pas `{id, hidden: true}` par sa place, toute carte nommée qu'il ne voit pas par sa place, une première fois passée seulement pour une carte dont il voit un exemplaire ([le plancher](../../../../../native/cyberpunk/src/view/mask.rs)) | `5.3.2.1`, `5.3.1.2` |
 | `seats[].zones.hand` | la sienne en clair, celle de l'adversaire cachée | `5.4.2`, `5.4.3`, `5.4.4` |
 | `seats[].zones.deck` | cachés, les deux decks, le sien compris | `5.5.2`, `5.5.4`, `5.5.5` |
 | `seats[].zones.legends` | une Legend face cachée cachée aux deux sièges, la sienne comprise ; face visible, en clair | `5.7.4`, `5.7.4.1`, `7.7` |
@@ -365,10 +364,10 @@ nombre de cartes de chaque zone reste servi.
 siège interrogé), `legalActions` son offre, servie au seul siège interrogé (vide pour l'autre), une carte qu'il ne voit
 pas désignée par sa place (une Legend face cachée de `call_legend`), dans son ordre servi pour un effet, `board` ce
 que l'écran peint sans le calculer (comptes, €$ payables, Street Cred, Power courante, orientation, Lag et Gears de
-chaque corps face visible, Powers de l'attaque — [la forme](../../Service/GameSetup/CyberpunkBoard.php#forme)), la
+chaque corps face visible, Powers de l'attaque — [la forme](../../../../../native/cyberpunk/src/view/board/mod.rs)), la
 source d'un modificateur que le siège ne voit pas nommée par sa place, sa `card` `null` (E9/5.44), `effects` la file servie, l'effet en cours —
 chacun avec le texte de sa ligne, `null` pour une source cachée (E9/5.26) —, les remplacements marqués avec la carte de
-leur pièce et le texte de leur ligne, dans l'ordre que `r{i}` désigne (E9/5.39), et les cartes qu'un effet montre au siège ([la forme](../../Service/GameSetup/CyberpunkEffectsView.php#forme)), et `step` le pas qui a écrit le rang, masqué de même : ni `draws`, ni le rang d'un tas mélangé, une carte
+leur pièce et le texte de leur ligne, dans l'ordre que `r{i}` désigne (E9/5.39), et les cartes qu'un effet montre au siège ([la forme](../../../../../native/cyberpunk/src/view/effects.rs)), et `step` le pas qui a écrit le rang, masqué de même : ni `draws`, ni le rang d'un tas mélangé, une carte
 cachée par sa place (`spent`, `drawn`, `paid`, `unlagged`, `flipped` par l'état d'après, `returned` par l'état
 d'avant ; la carte vendue retournée en fin de tour est cachée à tous, ADR 0680), les deux d20 et le
 siège qui choisit en clair (`7.5.1`) ; la carte `sold`, la Legend `called`, la carte `played` (révélée : 4.6, 4.10,
@@ -384,7 +383,7 @@ pas d'une attaque (E8/2.9) ne cachent rien : le field, le trash, le removed pile
 | `board.seats[].eddies` | `{ready, total}` | `5.8.1`, `5.8.3` |
 | `board.seats[].bodies[].cannotAttack` | la règle qui interdit l'attaque (`2.6`, `9.3.1.1`), `null` sinon ou hors du field | `2.6`, `9.3.1.1` |
 | `board.seats[].bodies[].cannotAttackReason` | la même lecture en mots : `{cause: 'lag', card: null, text: 'LAG'}` ou `{cause: 'prohibition', card, text: 'ne peut pas attaquer · {nom}'}`, `card` la carte imprimée de l'interdiction ; `null` avec `cannotAttack` (E9/5.25.1) | `2.6`, `9.3.1.1` |
-| `board.seats[].bodies[].goSolo` | le badge « GO SOLO · PEUT ATTAQUER » d'une Legend du field qu'un effet de sa ligne `{Go Solo}` nomme encore ce tour, `{text, rule}`, `null` sinon ou quand `cannotAttack` est servi (E9/5.38, [{Go Solo}](../../Service/GameSetup/CyberpunkLegendsAway.php#go-solo)) | `11.29.1` |
+| `board.seats[].bodies[].goSolo` | le badge « GO SOLO · PEUT ATTAQUER » d'une Legend du field qu'un effet de sa ligne `{Go Solo}` nomme encore ce tour, `{text, rule}`, `null` sinon ou quand `cannotAttack` est servi (E9/5.38, [{Go Solo}](../../../../../native/cyberpunk/src/view/board/legends_away.rs)) | `11.29.1` |
 | `board.seats[].legendsAway` | ses Legends face visible hors de son Legends area, le field puis le removed pile : `[{card, zone, text}]`, ce que leur place du Legends area dit (« sur le field · Go Solo », « sur le field », « hors du jeu ») ; l'état ne garde pas la place quittée (E9/5.38) | `4.4.1`, `4.5`, `11.29.1` |
 | `board.attack.chosen`, `board.attack.toSteal` | les Gigs choisis pendant un Steal, le nombre à voler quand la cible est le Gig area (`null` sinon) | `9.20.1.2`, `11.5.1.4` |
 | `legalActions[].cost` | le prix en €$ de l'offre, `null` pour une offre qui ne coûte rien ; pour `apply_effect`, le N d'une instruction facultative « You may pay N €$ » (E9/5.31) | `2.7`, `8.13`, `11.11.2`, `11.14.1` |
@@ -393,11 +392,11 @@ pas d'une attaque (E8/2.9) ne cachent rien : le field, le trash, le removed pile
 | `cards` | par carte vue dans l'état servi : `{name, text, keywords, keywordDefinitions, ram}`, `keywordDefinitions` étant chaque mot-clef de `keywords` en `{id, name, definition, rule}`, la définition le texte de `{rule}.1` (E9/4.4) | — |
 | `step.label` | au pas `roll_for_chooser` : « Égalité · on relance » quand les deux d20 sont égaux, `null` sinon (E9/4.4) ; à un pas qui pioche (`shuffle_and_draw`, `mulligan_redraw`, `draw`, `resolve_instruction` du verbe `draw`) : « Pioche N », `null` sans carte piochée (E9/5.25.1) | `7.5.1`, `7.9.1`, `8.6.4`, `11.8` |
 | `acts` | au seul siège interrogé par la demande `main_phase`, `null` sinon : `{play, sell, call, attack, effects}`, chaque geste `null` sans offre de ses genres — `{count, text}`, `{cost, text}` pour `call`, `{count, cards, text}` pour `attack`, et par offre `activate` `{id, card, line, label, text}` (E9/5.25.1) | `8.11.1`, `8.14`, `8.15`, `11.14.2.1` |
-| `legendCall` | au siège qui lit, quand il a une Legend face cachée et que la partie n'est pas finie, `null` sinon : `{label, cost, reason}`, le bouton « Call a Legend » du menu de ses Legends face cachée — son libellé, son prix, et `reason` `null` quand l'appel est offert, sinon `{cause, rule, text}` : `called` 11.14.2, `eddies` 11.1.2, `pending` 10.11.1 ou 9.1, `turn` et `phase` 11.14.2.1 (E9/5.6.1, ADR 0839, [l'appel](../../Service/GameSetup/CyberpunkLegendCall.php#l-appel)) | `10.11.1`, `11.1.2`, `11.14.2`, `11.14.2.1` |
-| `journalSteps` | les lignes du journal écrites par les pas imposés jusqu'au rang lu — `{sequence, seat, name, turn, step, text}`, un compte et jamais une carte, les mêmes pour tout lecteur ; la pioche, les mélanges, le d20 et la Ready Step, recomposés à chaque lecture (E9/5.24.2, ADR 0835, [les pas imposés](../../Service/GameSetup/CyberpunkJournalSteps.php#les-pas-imposes)) | `7.5`, `7.6.1`, `7.9`, `8.6.3`, `8.6.4`, `11.8` |
+| `legendCall` | au siège qui lit, quand il a une Legend face cachée et que la partie n'est pas finie, `null` sinon : `{label, cost, reason}`, le bouton « Call a Legend » du menu de ses Legends face cachée — son libellé, son prix, et `reason` `null` quand l'appel est offert, sinon `{cause, rule, text}` : `called` 11.14.2, `eddies` 11.1.2, `pending` 10.11.1 ou 9.1, `turn` et `phase` 11.14.2.1 (E9/5.6.1, ADR 0839, [l'appel](../../../../../native/cyberpunk/src/view/legend_call.rs)) | `10.11.1`, `11.1.2`, `11.14.2`, `11.14.2.1` |
+| `journalSteps` | les lignes du journal écrites par les pas imposés jusqu'au rang lu — `{sequence, seat, name, turn, step, text}`, un compte et jamais une carte, les mêmes pour tout lecteur ; la pioche, les mélanges, le d20 et la Ready Step, recomposés à chaque lecture (E9/5.24.2, ADR 0835, [les pas imposés](../../../../../native/cyberpunk/src/journal/steps.rs)) | `7.5`, `7.6.1`, `7.9`, `8.6.3`, `8.6.4`, `11.8` |
 | `result` | `{winner, cause, rule}` | `1.10`, `1.11`, `1.14`, `1.16` |
 | `awaiting.label` | « … · à vous » au siège interrogé, « … · à l'adversaire » à l'autre, la forme nue sans siège | — |
-| `awaiting.effect.source`, `card`, `text` | la source d'une demande d'effet partie dans une zone que le siège ne voit pas : sa place, `card` `null`, et `text` (le texte imprimé de l'instruction) `null` pour le seul siège qui n'est pas interrogé — le siège interrogé lit toujours ce qu'on lui demande ; le siège qui voit la source lit tout (E9/5.43, E9/5.44, [la source](../../Service/GameSetup/CyberpunkAwaiting.php#la-source)) | — |
+| `awaiting.effect.source`, `card`, `text` | la source d'une demande d'effet partie dans une zone que le siège ne voit pas : sa place, `card` `null`, et `text` (le texte imprimé de l'instruction) `null` pour le seul siège qui n'est pas interrogé — le siège interrogé lit toujours ce qu'on lui demande ; le siège qui voit la source lit tout (E9/5.43, E9/5.44, [la source](../../../../../native/cyberpunk/src/view/awaiting.rs)) | — |
 | `awaiting.attack`, `awaiting.question` | pour une React Step : l'attaque et « X attaque Y. Réagir ? » | `9.7` |
 | `awaiting.options` | pour une demande `choose_option` : `[{option, text}]`, dans l'ordre offert, le texte de chaque option lu du CardAst de la source (`o0`, `o1`…), ou le type de carte imprimé (`unit` → `Unit`) ; absent pour toute autre demande (E9/5.35, [les options](../../Service/GameSetup/CyberpunkOptionTexts.php#les-options)) | `10.31` |
 | `legalActions[].names`, `effects.*.name`, `effects.replaced[].name`, `awaiting.effect.name`, `step.chosenNames`, `step.about.name` | ce que le siège lit de chaque désignation du moteur, dans l'ordre de `designates` pour une offre : une carte par son nom imprimé ou, cachée, « Carte cachée de la main de {siège} » (sa zone et son siège, jamais son rang), un dé « d6 (4) de {siège} », un Gig area « Gig area de {siège} », un effet par sa carte source, une option par son texte, un nombre par son écart signé (« +1 »), une ligne par son texte imprimé ; l'écran n'écrit aucun identifiant (E9/5.42, ADR 0870, [les noms](../../Service/GameSetup/CyberpunkDesignationNames.php#les-noms)) | — |

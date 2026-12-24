@@ -1,4 +1,4 @@
-# Le contrat HTTP du moteur natif — forme `1.0`
+# Le contrat HTTP du moteur natif — forme `1.1`
 
 <a id="contrat"></a>
 
@@ -17,7 +17,7 @@ Le code qui le tient : `native/core/src/contract.rs` (la version, les routes), `
 ## Le service ne garde aucun état
 
 Une requête porte tout ce dont le moteur a besoin, une réponse tout ce qu'il a produit. Rien ne se garde d'un appel à
-l'autre : l'état d'une partie **voyage**, comme le moteur PHP est pur
+l'autre : l'état d'une partie **voyage**, comme le moteur est pur
 ([ADR 0662](../../docs/adr/0662-le-moteur-cyberpunk-est-pur-et-sa-partie-est-en-base-des-le-palier-a.md)). Deux
 requêtes identiques rendent deux corps identiques, octet pour octet ; seules [les durées](#durees), dans un en-tête,
 diffèrent.
@@ -43,7 +43,7 @@ suivante.
 
 | Version | Ce qu'elle versionne | Où elle se lit | Valeur |
 |---|---|---|---|
-| `contract` | la forme : ce document | `native/core/src/contract.rs` (`CONTRACT`), `GET /health`, la première clef de chaque réponse | `1.0` |
+| `contract` | la forme : ce document | `native/core/src/contract.rs` (`CONTRACT`), `GET /health`, la première clef de chaque réponse | `1.1` |
 | `content` | le contenu des routes d'UN jeu : son document | le moteur du jeu (`GameEngine::content()`), `GET /health` par jeu, la deuxième clef de chaque réponse d'un moteur | celle du jeu |
 
 Toutes deux s'écrivent `MAJEUR.MINEUR`, des chiffres seulement. **Une requête de jeu porte les deux** dans son
@@ -51,10 +51,10 @@ enveloppe, et le service l'accepte si le majeur est le même que le sien et que 
 (`contract::accepts()`) : un majeur change quand une forme existante change, un mineur ajoute. Sinon,
 `400 unsupported_contract` ou `400 unsupported_content`.
 
-**Monter un numéro change chaque réponse**, puisque chacune commence par les deux. Une clef optionnelle ajoutée à la
-requête d'une route — `fingerprint` pour `play` — n'en a donc monté aucun : sans elle, la réponse est la même à l'octet, et
-un service qui ne la connaît pas la refuse en la nommant (`400 bad_request`). Le contrat l'annoncera en
-passant en `1.1`, après le retrait du moteur PHP ([ADR 0894](../../docs/adr/0894-une-simulation-refuse-l-empreinte-d-une-partie-par-un-champ-de-la-requete.md#version)).
+**Monter un numéro change chaque réponse**, puisque chacune commence par les deux. La forme `1.1` annonce les dix routes de jeu et
+la clef optionnelle `fingerprint` de `play`, écrites sous `1.0` sans changer une réponse existante
+([ADR 0894](../../docs/adr/0894-une-simulation-refuse-l-empreinte-d-une-partie-par-un-champ-de-la-requete.md#version)). Une requête
+écrite pour `1.0` est toujours acceptée, et sa réponse porte `1.1`.
 
 <a id="routes"></a>
 ## Les routes
@@ -78,13 +78,10 @@ passant en `1.1`, après le retrait du moteur PHP ([ADR 0894](../../docs/adr/089
 chaîne de requête (`?…`) est ignorée.
 
 <a id="routes-ajoutees"></a>
-**Les six dernières ont été écrites avant d'être servies** (cyberpunk E12) ; le moteur de Cyberpunk les sert toutes. Un moteur qui n'en
-sert pas une la reconnaît quand même :
-l'enveloppe vérifiée, il répond `501 not_migrated` sous le nom de la route, jamais `404 no_route`, et ne lit pas son contenu.
-Elles s'ajoutent sous `1.0` parce qu'elles ne changent aucune réponse existante ; le message d'un `404 no_route` n'énumère donc que les
-quatre premières (`GameRoute::ANNOUNCED`), et les nommera toutes quand le contrat passera en `1.1`.
+**Un moteur peut ne pas servir une route** : il la reconnaît quand même, vérifie l'enveloppe et répond `501 not_migrated` sous le
+nom de la route, jamais `404 no_route`, sans lire son contenu. Celui de Cyberpunk TCG les sert toutes.
 
-Ce qu'elles ont de commun d'un jeu à l'autre, le reste étant au document du jeu :
+Les six dernières servent une session. Ce qu'elles ont de commun d'un jeu à l'autre, le reste étant au document du jeu :
 
 | Route | La requête porte | `result` porte |
 |---|---|---|
@@ -110,7 +107,7 @@ calculé, les faits et la fin inchangés. C'est ce que demande une simulation.
 Le corps d'une route de jeu est **un objet JSON** qui porte `contract` et `content`, puis les clefs du contenu :
 
 ```json
-{"contract":"1.0","content":"1.0","state":{"version":"1.15","payload":{"seed":15,"…":"…"}},"declared":null}
+{"contract":"1.1","content":"1.0","state":{"version":"1.15","payload":{"seed":15,"…":"…"}},"declared":null}
 ```
 
 Le core retire `contract` et `content` et remet **le reste de l'objet** au moteur (`EngineRequest::body`), avec la
@@ -186,8 +183,8 @@ ce qui est en cause**, suivi de ` : ` — la garde pour l'une, la forme pour l'a
 n'est un `501` : rien ne reste à porter. Un moteur en cours de portage répond `501` ; porté, il range chacune de ses gardes dans l'une des deux.
 
 ```json
-{"contract":"1.0","error":{"code":"invalid_state","message":"empty_offer : The `order_effects` request is open with no legal option: 10.7 asks nothing."}}
-{"contract":"1.0","error":{"code":"unserved_form","message":"node/unparsed : « [BREACH] If you do, a Rival discards 1 » is no choice nor created trigger."}}
+{"contract":"1.1","error":{"code":"invalid_state","message":"empty_offer : The `order_effects` request is open with no legal option: 10.7 asks nothing."}}
+{"contract":"1.1","error":{"code":"unserved_form","message":"node/unparsed : « [BREACH] If you do, a Rival discards 1 » is no choice nor created trigger."}}
 ```
 
 Ces deux corps sont ceux du moteur de Cyberpunk, sur [deux états qu'aucune partie ne produit](../../src/Plugin/CyberpunkTCG/document/engine/http.md#erreurs-nommees).
@@ -201,31 +198,31 @@ Les réponses ci-dessous sont celles du service tel qu'il tourne, sur le moteur 
 `GET /health` → `200`
 
 ```json
-{"service":"engine","version":"0.1.0","contract":"1.0","games":{"cyberpunk_tcg":"1.0"}}
+{"service":"engine","version":"0.1.0","contract":"1.1","games":{"cyberpunk_tcg":"1.0"}}
 ```
 
 `POST /cyberpunk_tcg/legal-actions`, un état où rien n'est demandé → `200`
 
 ```json
-{"contract":"1.0","content":"1.0","result":{"offer":null}}
+{"contract":"1.1","content":"1.0","result":{"offer":null}}
 ```
 
 `POST /cyberpunk_tcg/play`, deux listes et une graine → `200`
 
 ```json
-{"contract":"1.0","content":"1.0","result":{"origin":{"…":"…"},"facts":[{"…":"…"}],"end":{"…":"…"},"fingerprint":"b20277b8b6bc…","trace":null}}
+{"contract":"1.1","content":"1.0","result":{"origin":{"…":"…"},"facts":[{"…":"…"}],"end":{"…":"…"},"fingerprint":"b20277b8b6bc…","trace":null}}
 ```
 
 `POST /cyberpunk_tcg/play`, une liste trop courte → `422`
 
 ```json
-{"contract":"1.0","content":"1.0","refusal":{"code":"deck_refused","rule":"7.3","message":"The deck « court » is refused: rule 7.3: 1 Legend card(s), a deck contains 3 (line 3); rule 7.3.2: a main deck of 0 cards, not 40 to 50."}}
+{"contract":"1.1","content":"1.0","refusal":{"code":"deck_refused","rule":"7.3","message":"The deck « court » is refused: rule 7.3: 1 Legend card(s), a deck contains 3 (line 3); rule 7.3.2: a main deck of 0 cards, not 40 to 50."}}
 ```
 
 `POST /cyberpunk_tcg/legal-actions`, un état qu'aucune partie ne produit — l'ordre des effets demandé, aucun en attente — → `400`
 
 ```json
-{"contract":"1.0","error":{"code":"invalid_state","message":"empty_offer : The `order_effects` request is open with no legal option: 10.7 asks nothing."}}
+{"contract":"1.1","error":{"code":"invalid_state","message":"empty_offer : The `order_effects` request is open with no legal option: 10.7 asks nothing."}}
 ```
 
 Les quatre formes, `501 not_migrated` comprise, sont tenues par les tests du core sur un moteur factice ; les
@@ -234,11 +231,11 @@ erreurs, telles que le service les rend :
 
 | Requête | Statut | Corps |
 |---|---|---|
-| `POST /one_piece/advance`, `{}` | `404` | `{"contract":"1.0","error":{"code":"no_engine","message":"le jeu « one_piece » n'a pas de moteur enregistré"}}` |
-| `POST /cyberpunk_tcg/settle`, `{}` | `404` | `{"contract":"1.0","error":{"code":"no_route","message":"« settle » n'est pas une route de jeu ; les routes : advance, answer, legal-actions, play"}}` |
-| `GET /cyberpunk_tcg/advance` | `405` | `{"contract":"1.0","error":{"code":"method_not_allowed","message":"/cyberpunk_tcg/advance ne répond qu'à POST, pas à GET"}}` |
-| `POST /cyberpunk_tcg/advance`, `state=1` | `400` | `{"contract":"1.0","error":{"code":"bad_request","message":"le corps de la requête n'est pas du JSON : expected value at line 1 column 1"}}` |
-| `POST /cyberpunk_tcg/legal-actions`, `{"contract":"2.0",…}` | `400` | `{"contract":"1.0","error":{"code":"unsupported_contract","message":"le service sert « contract » en 1.0, la requête demande 2.0"}}` |
+| `POST /one_piece/advance`, `{}` | `404` | `{"contract":"1.1","error":{"code":"no_engine","message":"le jeu « one_piece » n'a pas de moteur enregistré"}}` |
+| `POST /cyberpunk_tcg/settle`, `{}` | `404` | `{"contract":"1.1","error":{"code":"no_route","message":"« settle » n'est pas une route de jeu ; les routes : advance, answer, legal-actions, play, origin, decide, view, step, journal, concede"}}` |
+| `GET /cyberpunk_tcg/advance` | `405` | `{"contract":"1.1","error":{"code":"method_not_allowed","message":"/cyberpunk_tcg/advance ne répond qu'à POST, pas à GET"}}` |
+| `POST /cyberpunk_tcg/advance`, `state=1` | `400` | `{"contract":"1.1","error":{"code":"bad_request","message":"le corps de la requête n'est pas du JSON : expected value at line 1 column 1"}}` |
+| `POST /cyberpunk_tcg/legal-actions`, `{"contract":"2.0",…}` | `400` | `{"contract":"1.1","error":{"code":"unsupported_contract","message":"le service sert « contract » en 1.1, la requête demande 2.0"}}` |
 
 <a id="ecriture"></a>
 ## L'écriture d'une réponse

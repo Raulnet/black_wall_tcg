@@ -71,7 +71,7 @@ Ces comptes viennent d'une lecture du code sans exécution ; la 0.1 les recompte
 <a id="trous"></a>
 ### Les trous que la 0.1 a trouvés, à traiter avant la fiche qu'ils touchent
 
-[Le rapport suivi](../../../../src/Plugin/CyberpunkTCG/document/engine/retrait.md) compte 370 dépendances au moteur PHP, dont 44 lignes qu'aucune fiche ne couvre. Les fiches 3.5, 4.1, 4.3, 4.5 et 5.3 sont ajustées (2026-12-23) ; `coverage.json` a reçu sa fiche, la 3.6. La 1.3 a aligné la table de la commande : 375 dépendances, aucun trou déclaré. Ce que la 0.1 avait trouvé :
+Le rapport suivi compte 370 dépendances au moteur PHP, dont 44 lignes qu'aucune fiche ne couvre. Les fiches 3.5, 4.1, 4.3, 4.5 et 5.3 sont ajustées (2026-12-23) ; `coverage.json` a reçu sa fiche, la 3.6. La 1.3 a aligné la table de la commande : 375 dépendances, aucun trou déclaré. Ce que la 0.1 avait trouvé :
 
 - **`native/cyberpunk/data/coverage.json`** : le Rust le LIT pour savoir quelle ligne exécuter, et c'est le PHP qui l'écrit. La 3.5 et ⚖️ E12-b supposaient l'inverse ; tranché par Raulnet le 2026-12-23 — « le Rust calcule coverage.json, le PHP ce contente de faire l'AST » —, fiche 3.6.
 - **Les 18 tests de `tests/Plugin/CyberpunkTCG/Service/GameSetup/`** : supprimés ou réécrits contre la vue du Rust, aucune fiche ne le dit.

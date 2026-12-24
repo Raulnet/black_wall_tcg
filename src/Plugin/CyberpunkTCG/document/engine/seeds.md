@@ -1,6 +1,6 @@
 # Les graines en plus — le PHP et le Rust, partie par partie
 
-Généré par `make cyberpunk-rust-seeds ARGS=--write` — **ne pas éditer à la main**. Chaque partie est jouée en entier par le moteur PHP, puis par le service Rust depuis les deux listes, la graine et le comportement ; l'origine, les faits, la fin et l'empreinte sont comparés à l'octet. C'est le deuxième critère de l'[ADR 0814](../../../../../docs/adr/0814-le-moteur-rust-est-valide-par-quatre-criteres-cumules.md). Les parties ne sont pas suivies : l'empreinte du lot les nomme.
+**Un résultat daté, que plus rien ne réécrit** : écrit le 2026-12-24 par la commande qui comparait les deux moteurs, partie avec le moteur PHP ([E12/5.3](../../../../../docs/tasks/cyberpunk/E12-retrait-du-moteur-php/5.3-le-retrait-du-moteur-php.md#livree)). Chaque partie a été jouée en entier par le moteur PHP, puis par le service Rust depuis les deux listes, la graine et le comportement ; l'origine, les faits, la fin et l'empreinte ont été comparés à l'octet. C'est le deuxième critère de l'[ADR 0814](../../../../../docs/adr/0814-le-moteur-rust-est-valide-par-quatre-criteres-cumules.md). Les parties ne sont pas suivies : l'empreinte du lot les nomme.
 
 **Les graines** : à la paire `(i, j)` des listes de `Resources/Decks/`, triées par nom, les dix graines `81·k + 9·i + j`, `k` de 1 à 10. Elles vont de 81 à 890 ; celles des 81 parties de référence vont de 0 à 80.
 

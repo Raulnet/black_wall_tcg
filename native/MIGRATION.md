@@ -105,8 +105,8 @@ ni un refus ([les réponses](core/CONTRACT.md#reponses)). Une fois tout porté, 
 de le réécrire.
 
 **Et, sous son plugin** : le document du contenu de ses routes (chez Cyberpunk, [`http.md`](../src/Plugin/CyberpunkTCG/document/engine/http.md)), son client HTTP, son
-harnais de parité, ses commandes d'export. Cyberpunk a les siens dans `src/Plugin/CyberpunkTCG/Native/` et
-`src/Plugin/CyberpunkTCG/Service/Native/`. Ils se lisent comme modèles et **ne s'importent pas**
+harnais de parité, ses commandes d'export. Cyberpunk a son client dans `src/Plugin/CyberpunkTCG/Native/` ; son harnais et ses
+exports sont partis avec son moteur PHP et se lisent sous l'étiquette git `cyberpunk-e12-gel-php` (commit `2c0654008`). Ils se lisent comme modèles et **ne s'importent pas**
 ([ADR 0064](../docs/adr/0064-un-plugin-ne-partage-aucun-outil-avec-un-autre.md)).
 
 <a id="ordre"></a>
@@ -181,7 +181,7 @@ que ses parties sont bien celles du rapport suivi : un corpus faux ne prouverait
 chaque tirage hache la graine et son rang ; rien n'est gardé en mémoire d'un tirage à l'autre.
 
 **Ce qui le prouve** : un vecteur de tirages écrit par le PHP, relu par `cargo test`. Chez Cyberpunk, 1 120 tirages
-([1.3](../docs/tasks/cyberpunk/E11-moteur-rust/1.3-le-contrat-du-tirage-seededchance-reproduit.md)), et `make cyberpunk-chance-vector-check`.
+([1.3](../docs/tasks/cyberpunk/E11-moteur-rust/1.3-le-contrat-du-tirage-seededchance-reproduit.md)), et `native/cyberpunk/tests/chance-vector.json`, figé depuis.
 
 **Le piège** : la bibliothèque de hasard de PHP fait partie du contrat. Le vecteur nomme la version de PHP qui l'a écrit, et
 sa garde rougit quand elle change.
@@ -221,8 +221,8 @@ numéros : en monter un change donc toutes les réponses, donc toutes les compar
 **Ce qui est écrit** : une commande PHP qui rejoue les parties sur le moteur PHP et envoie au service chaque pas, chaque offre,
 chaque réponse et chaque partie entière. Le PHP fait foi. Le premier écart est nommé par son chemin dans le JSON. Un registre
 **suivi** compte, pour chaque genre de pas, d'action, de demande et d'instruction, s'il est migré, partiel ou non migré.
-Chez Cyberpunk, `make cyberpunk-rust-parity` et [son registre](../resources/engine-parity/cyberpunk_tcg.json), où un `501` est
-devenu un écart depuis que tout est porté : il ne distingue plus que ce qui est comparé et ce qu'aucune partie n'atteint.
+Chez Cyberpunk, `src/Plugin/CyberpunkTCG/Native/Parity/` et `resources/engine-parity/cyberpunk_tcg.json`, retirés avec le moteur PHP
+et lisibles sous l'étiquette `cyberpunk-e12-gel-php` ; une fois tout porté, un `501` y était un écart.
 
 **Pourquoi avant la première règle** : le registre est ce qui dit qu'une règle est portée. Ensuite, chaque fiche ne fait que
 déplacer des lignes ([1.6](../docs/tasks/cyberpunk/E11-moteur-rust/1.6-le-harnais-de-parite-et-son-registre.md)).
@@ -303,7 +303,7 @@ ne répond pas. **Il n'y a pas de repli sur le PHP** ([ADR 0888](../docs/adr/088
 ### Marche 10 — les parties de référence à l'octet
 
 **Ce qui le prouve** : la commande qui garde le moteur PHP, rejouée sur le moteur Rust contre **le même** rapport suivi. Chez
-Cyberpunk, `make cyberpunk-game-measure-check ENGINE=rust` : 81 parties sur 81 ([5.1](../docs/tasks/cyberpunk/E11-moteur-rust/5.1-les-81-parties-a-l-octet-en-rust.md#livree)).
+Cyberpunk, `make cyberpunk-game-measure-check` : 81 parties sur 81 ([5.1](../docs/tasks/cyberpunk/E11-moteur-rust/5.1-les-81-parties-a-l-octet-en-rust.md#livree)).
 
 **Ce qu'elle ne prouve pas** : que le moteur est juste partout. Une faute posée exprès y est restée invisible, comme dans tous
 les autres tests ([les trous connus](#trous)).
@@ -430,7 +430,7 @@ parties qu'un seul, sur une machine à douze cœurs ([E13/3.1](../docs/tasks/cyb
 3. **Banc contre banc, dans la même session**, l'avant et l'après à tour de rôle, plusieurs lancements chacun.
 4. **Une machine au repos** : une mesure à la fois, quelques dizaines de secondes de pause avant chacune, la charge notée.
 5. **Aucun octet ne change.** Après chaque optimisation : `make cyberpunk-rust-test`,
-   `make cyberpunk-game-measure-check ENGINE=rust` et `make cyberpunk-rust-parity-check`. Un gain qui change une réponse est un
+   `make cyberpunk-game-measure-check`, `make cyberpunk-rust-scenarios-check`, et la parité tant que le moteur PHP existe. Un gain qui change une réponse est un
    défaut.
 6. **Publier la machine avec le nombre** : processeur, fils, version de Rust, charge ([l'exemple](../src/Plugin/CyberpunkTCG/document/engine/speed.md#conditions)).
 
@@ -440,7 +440,7 @@ parties qu'un seul, sur une machine à douze cœurs ([E13/3.1](../docs/tasks/cyb
 | `make cyberpunk-rust-profile MODE=sample` | **où** va le temps |
 | `make cyberpunk-rust-profile MODE=time` | combien prend chaque appel de l'arbitre |
 | `make cyberpunk-rust-profile MODE=alloc` | combien de mémoires demandées, combien de copies de l'état |
-| `make cyberpunk-game-measure ARGS="--speed=5 --engine=rust"` | ce que voit le PHP, réseau et décodage compris |
+| `make cyberpunk-game-measure ARGS="--speed=5"` | ce que voit le PHP, réseau et décodage compris |
 
 Le banc ne chronomètre que le jeu : il vérifie la fin de chaque partie hors du chronomètre, et ne rend aucun temps si l'une
 est fausse ([E13/1.1](../docs/tasks/cyberpunk/E13-vitesse-du-moteur-rust/1.1-le-banc-de-vitesse-du-core.md#mesures)).
@@ -470,7 +470,7 @@ est fausse ([E13/1.1](../docs/tasks/cyberpunk/E13-vitesse-du-moteur-rust/1.1-le-
 | monter une autre copie du code par `-v …:/native` avec `docker compose run` | le montage est **ignoré sans message** : on mesure deux fois le même code | monter ailleurs, et y aller par `-w` ([E13/2.2](../docs/tasks/cyberpunk/E13-vitesse-du-moteur-rust/2.2-les-cartes-preparees-au-chargement.md#second-jeu)) |
 | un nouvel exécutable qui ne nomme rien d'`engine_service` | il garde l'allocateur du système, en silence | lire `engine_service::ALLOCATOR`, et l'afficher ([E13/2.7](../docs/tasks/cyberpunk/E13-vitesse-du-moteur-rust/2.7-l-allocateur-du-service.md#second-jeu)) |
 | `panic = "abort"` dans le profil de compilation | la première panique arrête le service au lieu de rendre `500` | ne pas l'écrire ([E13/2.1](../docs/tasks/cyberpunk/E13-vitesse-du-moteur-rust/2.1-le-profil-de-compilation-release.md#panique)) |
-| `make cyberpunk-game-measure-check ENGINE=rust` ou `make cyberpunk-rust-parity-check` après avoir lancé seize fils | ces cibles recréent le service, qui revient à **un fil** si `ENGINE_THREADS` n'est pas donné | relire `docker compose logs engine \| tail -1` avant de mesurer ([rejouer](../src/Plugin/CyberpunkTCG/document/engine/speed.md#rejouer)) |
+| `make cyberpunk-game-measure-check` après avoir lancé seize fils | cette cible recrée le service, qui revient à **un fil** si `ENGINE_THREADS` n'est pas donné | relire `docker compose logs engine \| tail -1` avant de mesurer ([rejouer](../src/Plugin/CyberpunkTCG/document/engine/speed.md#rejouer)) |
 | `ENGINE_THREADS` écrit dans un fichier d'environnement | `compose.yaml` le relit à chaque démarrage : le service garde plusieurs fils pour tout, contre [la règle](#regles) | le donner à la commande, puis relancer sans ([les fils](core/CONTRACT.md#fils)) |
 | le premier passage d'un service qui démarre | il est lent : 526 parties par seconde contre environ 1 500 ensuite | ne pas le lire seul ([le débit](../src/Plugin/CyberpunkTCG/document/engine/speed.md#debit)) |
 | `make engine-bench` sans `GAME=` | `GAME` vaut `riftbound` par défaut dans le `Makefile` : le banc refuse, faute de moteur | toujours nommer le jeu |
@@ -506,7 +506,7 @@ est fausse ([E13/1.1](../docs/tasks/cyberpunk/E13-vitesse-du-moteur-rust/1.1-le-
 | **Aucun outil partagé entre deux plugins.** Ce qui est commun vit dans `native/core`, qui ne nomme aucun jeu | [ADR 0064](../docs/adr/0064-un-plugin-ne-partage-aucun-outil-avec-un-autre.md), [ADR 0891](../docs/adr/0891-la-migration-rust-de-cyberpunk-sert-de-reference-aux-autres-jeux-sa-vitesse-recoit-une-etape.md) |
 | **Le compilateur du texte des cartes reste en PHP** ; le Rust lit ses fichiers | [ADR 0813](../docs/adr/0813-le-moteur-rust-lit-les-cardast-du-compilateur-php.md) |
 | **Un service à côté du PHP**, compilé par son conteneur, jamais d'exécutable dans git | [ADR 0812](../docs/adr/0812-le-moteur-rust-est-un-service-qui-tourne-a-cote-du-php.md), [ADR 0815](../docs/adr/0815-le-moteur-rust-est-compile-par-son-conteneur-jamais-suivi.md) |
-| **Un champ optionnel qui ne change aucune réponse ne monte pas la version.** Le contrat passera en `1.1` après le retrait du PHP | [ADR 0894](../docs/adr/0894-une-simulation-refuse-l-empreinte-d-une-partie-par-un-champ-de-la-requete.md#version) |
+| **Un champ optionnel qui ne change aucune réponse ne monte pas la version.** Le contrat est en `1.1` depuis le retrait du moteur PHP de Cyberpunk | [ADR 0894](../docs/adr/0894-une-simulation-refuse-l-empreinte-d-une-partie-par-un-champ-de-la-requete.md#version) |
 | **Plusieurs fils pour les simulations seulement** ; un fil par défaut, pour tout le reste | [ADR 0895](../docs/adr/0895-le-service-natif-sert-plusieurs-requetes-a-la-fois.md) |
 | **La copie corrigée de `tiny_http` est gardée** | [ADR 0895](../docs/adr/0895-le-service-natif-sert-plusieurs-requetes-a-la-fois.md#copie) |
 | **mimalloc, posé dans `native/service`**, jamais dans le core ni dans le crate d'un jeu | [ADR 0893](../docs/adr/0893-le-service-natif-alloue-par-mimalloc.md) |
@@ -528,10 +528,10 @@ Ces décisions nomment Cyberpunk ou son étape. Elles ne valent pas pour un autr
 <a id="hors"></a>
 ## 7. Ce que ce guide ne couvre pas
 
-- **Le retrait du moteur PHP** : l'étape E12 de Cyberpunk, qui n'est pas cadrée ([ce qui lui reste](../docs/tasks/cyberpunk/E11-moteur-rust/README.md#reste-pour-e12)).
-  Le rapport de référence et le harnais viennent tous deux du PHP : le retrait devra dire ce qui les remplace.
+- **Le retrait du moteur PHP** : celui de Cyberpunk est [E12](../docs/tasks/cyberpunk/E12-retrait-du-moteur-php/README.md) — un inventaire de ce qui en dépend,
+  la vue et le journal portés, un gel comparé à l'octet, puis [le retrait](../docs/tasks/cyberpunk/E12-retrait-du-moteur-php/5.3-le-retrait-du-moteur-php.md#livree), qui dit ce qui remplace le rapport de référence et le harnais.
 - **Les simulations et la recherche de coups** : les étapes E14 et E15 ([ADR 0896](../docs/adr/0896-le-mcts-peut-jouer-contre-un-humain-a-la-place-de-baseline.md), [ADR 0897](../docs/adr/0897-les-simulations-se-cadrent-en-deux-etapes-apres-le-retrait-du-php-synthese-par-campagne-rien-de-brut.md)).
-- **Le plateau joué sur le Rust** : aucune session n'y passe aujourd'hui.
+- **Le plateau joué sur le Rust** : celui de Cyberpunk l'est ([E12/5.1](../docs/tasks/cyberpunk/E12-retrait-du-moteur-php/5.1-le-plateau-joue-sur-le-rust.md#livree)).
 
 <a id="trous"></a>
 ### Les trous de preuve connus
@@ -539,8 +539,8 @@ Ces décisions nomment Cyberpunk ou son étape. Elles ne valent pas pour un autr
 Un second jeu aura les mêmes s'il ne les cherche pas :
 
 - **Une faute peut passer toutes les gardes.** Une erreur posée exprès dans une règle de Cyberpunk, sur des valeurs qu'aucune
-  partie n'atteint, est restée verte partout ([5.1](../docs/tasks/cyberpunk/E11-moteur-rust/5.1-les-81-parties-a-l-octet-en-rust.md#casses)). Rejouer les tests du moteur PHP contre le Rust est ce qui
-  la verrait ; ce n'est pas fait.
+  partie n'atteint, est restée verte partout ([5.1](../docs/tasks/cyberpunk/E11-moteur-rust/5.1-les-81-parties-a-l-octet-en-rust.md#casses)). Rejouer les tests du moteur PHP contre le Rust
+  en voit une part ([E12/3.2](../docs/tasks/cyberpunk/E12-retrait-du-moteur-php/README.md)).
 - **La politique de référence n'exerce pas tout.** Celle de Cyberpunk ne bloque, ne réagit et ne refuse jamais
   ([le constat](../docs/tasks/cyberpunk/E11-moteur-rust/README.md#reste-pour-e12)). D'autres graines avec elle seule n'y changent rien : il faut des parties déclarées.
 - **Aucun refus n'est rejoué par le harnais** ; seuls les vecteurs les tiennent.

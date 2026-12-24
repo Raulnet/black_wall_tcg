@@ -97,7 +97,7 @@ côté Core devrait énumérer celui de tous les jeux.
 |------------------|-------------------------------------------|-----------------------|
 | riftbound        | Plugin\Riftbound\RiftboundPlugin          | En cours              |
 | magic            | Plugin\Magic\MagicPlugin                  | Règlement seul        |
-| cyberpunk_tcg    | Plugin\CyberpunkTCG\CyberpunkPlugin       | Règlement, corpus de cartes, compilateur du texte, import, légalité, constructeur et analyse d'un deck, que sa fiche montre par `DeckSheetInterface`, moteur PHP (`Game/`) joué CPU contre CPU, qui fait foi, moteur Rust (`native/`) qui joue les 81 parties de référence à l'octet et, par défaut, les sessions (`CYBERPUNK_SESSION_ENGINE`), plateau en cours |
+| cyberpunk_tcg    | Plugin\CyberpunkTCG\CyberpunkPlugin       | Règlement, corpus de cartes, compilateur du texte, import, légalité, constructeur et analyse d'un deck, que sa fiche montre par `DeckSheetInterface`, moteur en Rust (`native/cyberpunk/`), qui fait foi et joue les sessions comme CPU contre CPU, plateau en cours |
 | one_piece        | Plugin\OnePieceCardGame\OnePiecePlugin    | Règlement, corpus, analyse de deck et compilateur du texte intégrés |
 | flesh_and_blood  | Plugin\FleshAndBlood\FaBPlugin            | Prévu                 |
 
@@ -108,7 +108,7 @@ commande `{jeu}:rules:import` de trente lignes. Cela suffit à leur donner une l
 livrer : le reste du plugin se construit ensuite contre des règles qu'on peut enfin citer
 par numéro. Parmi les `plugin_class` ci-dessus, seul celui de Riftbound existe. Cyberpunk a son corpus de cartes
 (`CardCyberpunk`, une ligne par impression), la checklist et le constructeur de ses decks (`DeckLegalityInterface`,
-`DeckBuilderInterface`), leur analyse (`DeckAnalyseInterface`, rejouée par `make db`), son moteur (`Game/`,
+`DeckBuilderInterface`), leur analyse (`DeckAnalyseInterface`, rejouée par `make db`), son moteur (`native/cyberpunk/`,
 [E8](../docs/tasks/cyberpunk/E8-moteur/README.md)) et aucune des quatre
 interfaces obligatoires ([cyberpunk E4](../docs/tasks/cyberpunk/E4-construction-de-deck/README.md),
 [E5](../docs/tasks/cyberpunk/E5-analyse-de-deck/README.md)).

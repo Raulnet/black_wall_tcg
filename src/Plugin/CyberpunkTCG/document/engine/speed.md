@@ -13,8 +13,8 @@ Ce document s'écrit à la main : une durée dépend de la machine, donc aucune 
 compare, et aucun de ses nombres n'est un seuil. Les règles de lecture :
 
 - **deux nombres de la même session se comparent** ; d'une session à l'autre, la même machine varie de quelques pour cent ;
-- le nombre du PHP est celui de la fermeture d'E11, le même jour, sur la même machine et les mêmes 81 parties. Il n'est pas
-  remesuré : les rapports au PHP comparent donc deux sessions.
+- le nombre du PHP, moteur retiré depuis ([E12/5.3](../../../../../docs/tasks/cyberpunk/E12-retrait-du-moteur-php/5.3-le-retrait-du-moteur-php.md#livree)), est celui de la fermeture d'E11, le même jour, sur la même machine et les mêmes 81 parties. Il ne se
+  remesure plus : les rapports au PHP comparent donc deux sessions.
 
 <a id="debit"></a>
 ## Le débit d'aujourd'hui
@@ -48,10 +48,10 @@ pile principale restant ouverts.
 make engine-bench GAME=cyberpunk_tcg PASSES=10
 make engine-bench GAME=cyberpunk_tcg PASSES=10 THREADS=16
 docker compose up -d engine                       # un fil, le défaut
-make cyberpunk-game-measure ARGS="--speed=10 --engine=rust --no-fingerprint"
+make cyberpunk-game-measure ARGS="--speed=10 --no-fingerprint"
 ENGINE_THREADS=16 docker compose up -d engine     # seize fils, pour une simulation seulement
 docker compose logs engine | tail -1              # doit dire « 16 fil(s) »
-make cyberpunk-game-measure ARGS="--speed=10 --engine=rust --no-fingerprint --parallel=16"
+make cyberpunk-game-measure ARGS="--speed=10 --no-fingerprint --parallel=16"
 docker compose up -d engine                       # retour à un fil
 ```
 
