@@ -259,6 +259,7 @@ Un script qui importe le moteur, ses aides de test ou le harnais de parité.
 | `native/cyberpunk/tests/policy-vector.php` | 1 | 5 classes | 5.2, 5.3 |
 | `native/cyberpunk/tests/replacements-vector.php` | 1 | 5 classes | 5.2, 5.3 |
 | `native/cyberpunk/tests/requests/php-vector.php` | 1 | 8 classes | 5.2, 5.3 |
+| `native/cyberpunk/tests/step-vector.php` | 1 | 21 classes | 5.2, 5.3 |
 | `native/cyberpunk/tests/turn/attack-vector.php` | 1 | 5 classes | 5.2, 5.3 |
 | `native/cyberpunk/tests/turn/call-vector.php` | 1 | 5 classes | 5.2, 5.3 |
 | `native/cyberpunk/tests/turn/fight-vector.php` | 1 | 5 classes | 5.2, 5.3 |
@@ -373,6 +374,7 @@ Une ligne reste tant que ce qui écrit le fichier atteint le moteur PHP. Le fich
 | `native/cyberpunk/tests/policy-vector.json` | 1 | `policy-vector.php` | 5.2, 5.3 |
 | `native/cyberpunk/tests/replacements-vector.json` | 1 | `replacements-vector.php` | 5.2, 5.3 |
 | `native/cyberpunk/tests/requests/php-vector.json` | 1 | `php-vector.php` | 5.2, 5.3 |
+| `native/cyberpunk/tests/step-vector.json` | 1 | `step-vector.php` | 5.2, 5.3 |
 | `native/cyberpunk/tests/turn/attack-vector.json` | 1 | `attack-vector.php` | 5.2, 5.3 |
 | `native/cyberpunk/tests/turn/call-vector.json` | 1 | `call-vector.php` | 5.2, 5.3 |
 | `native/cyberpunk/tests/turn/fight-vector.json` | 1 | `fight-vector.php` | 5.2, 5.3 |
