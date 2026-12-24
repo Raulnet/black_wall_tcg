@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**825 ADR.**
+**826 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -831,3 +831,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0899](0899-chaque-chantier-a-son-index-des-tasks-dans-son-dossier.md) | 2026-12-23 | acceptée | Chaque chantier a son index des tasks, dans son dossier |
 | [0900](0900-les-simulations-ont-un-hasard-par-source-des-variantes-imposees-et-une-synthese-par-adversaire-position-et-main.md) | 2026-12-24 | acceptée | Les simulations ont un hasard par source, des variantes imposées et une synthèse par adversaire, position et main de départ |
 | [0901](0901-les-decks-de-la-communaute-cyberpunk-se-recoltent-sans-auteur-par-leur-uuid.md) | 2026-12-24 | acceptée | Les decks de la communauté Cyberpunk se récoltent sans auteur, par leur UUID |
+| [0902](0902-le-gel-du-moteur-php-cyberpunk-valide-la-transition-et-ne-laisse-aucune-reference-figee.md) | 2026-12-24 | acceptée | Le gel du moteur PHP Cyberpunk valide la transition et ne laisse aucune référence figée |
