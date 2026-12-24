@@ -343,6 +343,7 @@ final class CyberpunkGameMeasureCommand extends Command
      * durations are those of a game on its thread; only the last one is a share of the pass, so only it gives a rate.
      *
      * @param list<MeasuredPair> $pairs
+     * @param positive-int       $passes
      */
     private function rustParallelSpeed(
         SymfonyStyle $io,

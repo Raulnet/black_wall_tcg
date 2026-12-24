@@ -24,11 +24,11 @@ final class MeasureVocabularyTest extends TestCase
             $skipped[$genre->value] = $genre->rule();
         }
 
-        self::assertSame(array_column(ActionKind::cases(), 'value'), MeasureVocabulary::ACTIONS);
-        self::assertSame($ends, MeasureVocabulary::ENDS);
-        self::assertSame($skipped, MeasureVocabulary::SKIPPED);
-        foreach (MeasureVocabulary::STEPS as $step) {
-            self::assertNotNull(TurnStep::tryFrom($step), $step);
-        }
+        $declared = (new \ReflectionClass(MeasureVocabulary::class))->getConstants();
+
+        self::assertSame(array_column(ActionKind::cases(), 'value'), $declared['ACTIONS']);
+        self::assertSame($ends, $declared['ENDS']);
+        self::assertSame($skipped, $declared['SKIPPED']);
+        self::assertSame([], array_diff($declared['STEPS'], array_column(TurnStep::cases(), 'value')));
     }
 }
