@@ -599,7 +599,9 @@ conteneur `php`. Le service `engine` doit être levé pour jouer : `make start` 
   ([`CyberpunkRustProjection`](../../Service/GameSetup/CyberpunkRustProjection.php#qui-ecrit-quoi)) : `view`, `step`, `journal`,
   `concede` ; PHP y ajoute les noms, les textes et les clefs de la session. Une ligne du journal et un pas imposé ne se
   demandent qu'une fois, par [fenêtre](../../Service/GameSetup/CyberpunkRustJournalWindow.php#une-fenetre), puis se gardent
-  dans le cache de l'application.
+  un jour dans le cache de l'application, sous
+  [la version du contenu](../../Service/GameSetup/CyberpunkRustJournalWindow.php#la-version-du-contenu) que le service
+  déclare.
 - **Une partie sans graine aussi** (E12/4.4) : sa déclaration entière accompagne `origin`, `advance`, `answer` et
   `decide`, ce dernier avec le nombre de réponses que le siège a données, et `step` et `journal` pour rejouer un tirage ;
   `legal-actions`, `view` et `concede`, qui ne tirent rien, ne la reçoivent pas. Une déclaration qui ne donne pas le
