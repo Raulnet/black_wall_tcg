@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\CyberpunkTCG\Native\Measure;
 
 /**
- * One setup measured on the native engine: two lists, a seed, a plan, and what playing it cost (cyberpunk E12/4.5) —
- * every field of [`SetupRun`](../../Game/Measure/SetupRun.php#les-mesures), in its order.
+ * One setup measured on the native engine: two lists, a seed, a plan, and what playing it cost (cyberpunk E12/4.5).
  *
  * <a id="les-mesures"></a>
  * - `steps` the imposed steps, `throws` those that threw the two d20 (one more per tie), `requests` the requests

@@ -17,7 +17,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 /**
  * `php bin/console cyberpunk:cards:native` — **the cards the Rust engine reads** (cyberpunk E11/1.4): the tracked
  * export `native/cyberpunk/data/cards.json` ({@see NativeCards}), written by the compiler and the printed corpus
- * without the PHP engine (E12/3.5).
+ * (E12/3.5).
  *
  * ```bash
  * php bin/console cyberpunk:cards:native            # rewrites the export
@@ -29,7 +29,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * The CardAst is compiled in memory from the tracked corpus — no database, no network, no artifact on disk —, so a
  * change of the compiler, of its vocabularies or of the CardAst schema reddens the guard until the export is rewritten.
  * After an export that changed: `make cyberpunk-rust-coverage`, then `make cyberpunk-engine-coverage` — the Rust engine
- * computes both from it —, and `make cyberpunk-cards-vector` as long as the PHP engine exists.
+ * computes both from it.
  */
 #[AsCommand(
     name: 'cyberpunk:cards:native',
@@ -60,8 +60,8 @@ final class CyberpunkCardsNativeCommand extends Command
         if ($input->getOption('check')) {
             if (!is_file($file) || file_get_contents($file) !== $content) {
                 $io->error(NativeCards::EXPORT . " is not the compilation of now.\nRewrite it by `make cyberpunk-cards-native`,"
-                    . ' then `make cyberpunk-rust-coverage`, `make cyberpunk-engine-coverage` and '
-                    . '`make cyberpunk-cards-vector`, and replay `make cyberpunk-rust-test`.');
+                    . ' then `make cyberpunk-rust-coverage`, '
+                    . 'and `make cyberpunk-engine-coverage`, and replay `make cyberpunk-rust-test`.');
 
                 return Command::FAILURE;
             }

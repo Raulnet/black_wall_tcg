@@ -5,60 +5,80 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\CyberpunkTCG\Native\Measure;
 
 use App\Core\Simulation\Service\NativeGameEngineService;
-use App\Plugin\CyberpunkTCG\Game\Measure\GameMeasure;
-use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Native\Measure\MeasuredPair;
 use App\Plugin\CyberpunkTCG\Native\Measure\NativeGameFailed;
 use App\Plugin\CyberpunkTCG\Native\Measure\NativeGameMeasure;
 use App\Plugin\CyberpunkTCG\Native\Measure\NativeGamePlayer;
-use App\Tests\Plugin\CyberpunkTCG\Game\Card\Corpus;
-use App\Tests\Plugin\CyberpunkTCG\Game\Engine\Setups;
+use App\Tests\Plugin\CyberpunkTCG\Support\CyberpunkRepository;
+use App\Tests\Plugin\CyberpunkTCG\Support\RequiresTheEngine;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
 /**
- * One game measured through the native bridge — cyberpunk E11/4.3: every count of the PHP measure, read from what the
- * service answered; each of its three checks seen failing on a service that errs; and a service that answers without
+ * One game measured through the native bridge — cyberpunk E11/4.3: every count read from what the service answered, the
+ * ones the tracked report publishes of that game; each of its three checks seen failing on a service that errs; and a service that answers without
  * playing named, never a number.
  */
 final class NativeGameMeasureTest extends TestCase
 {
+    use RequiresTheEngine;
+
     /** `gig_control_ggy` against `ola_rrg_jackie`, seed 4: attacks in Lag, a replacement applied, dice touched. */
-    public function test_a_game_with_its_effects_is_the_run_of_the_php_measure(): void
+    public function test_a_game_with_its_effects_is_the_row_of_the_tracked_report(): void
     {
-        $cards = Corpus::cards();
-        $pair = self::pair('gig_control_ggy', 'ola_rrg_jackie', 4);
-        $php = (new GameMeasure($cards, GameMeasure::MAX_TURNS, $cards->abilities()))
-            ->measure($pair->first, $pair->second, self::origin($pair));
+        $run = (new RelayedEngine())->measure()->measure(self::pair('gig_control_ggy', 'ola_rrg_jackie', 4));
 
-        $run = (new ServicePlayedInPhp())->measure()->measure($pair);
-
-        self::assertSame($php->toArray(), $run->toArray());
         self::assertNull($run->failure);
+        $row = sprintf(
+            '| `gig_control_ggy` | `ola_rrg_jackie` | 4 | %d | %d | `%s` | %d | %d | %d |',
+            $run->firstPlayer,
+            $run->winner,
+            $run->cause,
+            $run->turn,
+            $run->facts,
+            array_sum($run->steps),
+        );
+        self::assertMatchesRegularExpression(
+            '/^' . preg_quote($row, '/') . '.*`' . substr($run->fingerprint, 0, 12) . '` \| oui \|$/m',
+            PublishedGames::report(),
+        );
         self::assertSame([3, 1], [$run->lagged, $run->replaced], 'what no other count shows is met');
+        self::assertSame([], $run->skipped);
         self::assertNotSame([], $run->touched);
         self::assertNotSame([], $run->executed);
+        self::assertSame($run->facts, array_sum($run->actions));
     }
 
-    /** The cards read without their abilities: the effects are skipped, by the steps and by the answers. */
+    /** No tracked list has an effect the engine skips: a service that names some, by a step and by an answer. */
     public function test_the_effects_skipped_are_counted_by_card_and_genre(): void
     {
-        $pair = self::pair('gig_control_ggy', 'hanako_control_bbg', 2026);
-        $php = (new GameMeasure(Corpus::cards()))->measure($pair->first, $pair->second, self::origin($pair));
+        $skipping = static function (string $route, array $result): array {
+            if ('advance' === $route && 'begin_turn' === ($result['step']['step'] ?? null)) {
+                $result['skipped'][] = ['printed' => 'padre-man-of-the-cross', 'genre' => 'start_of_turn'];
+            }
+            if ('answer' === $route && 'keep_hand' === $result['fact']['option']) {
+                $result['skipped'][] = ['printed' => 'padre-man-of-the-cross', 'genre' => 'call'];
+                $result['skipped'][] = ['printed' => 'memory-relapse', 'genre' => 'program'];
+            }
 
-        $run = (new ServicePlayedInPhp(false))->measure()->measure($pair);
+            return $result;
+        };
 
-        self::assertSame($php->toArray(), $run->toArray());
-        self::assertSame(['program' => 1], $run->skipped['memory-relapse'] ?? null);
-        self::assertSame(['call' => 1], $run->skipped['padre-man-of-the-cross'] ?? null);
+        $run = (new RelayedEngine($skipping))->measure()->measure(self::pair('yyr', 'yyr', 80));
+
+        self::assertSame([
+            'memory-relapse' => ['program' => 2],
+            'padre-man-of-the-cross' => ['call' => 2, 'start_of_turn' => $run->steps['begin_turn']],
+        ], $run->skipped);
+        self::assertGreaterThan(1, $run->steps['begin_turn']);
     }
 
     /** @param \Closure(string, array<string, mixed>): array<string, mixed> $alter */
     #[DataProvider('services')]
     public function test_a_service_whose_game_does_not_replay_is_a_failure(\Closure $alter, string $failure): void
     {
-        $run = (new ServicePlayedInPhp(true, $alter))->measure()->measure(self::pair('yyr', 'yyr', 80));
+        $run = (new RelayedEngine($alter))->measure()->measure(self::pair('yyr', 'yyr', 80));
 
         self::assertSame($failure, $run->failure);
     }
@@ -104,7 +124,7 @@ final class NativeGameMeasureTest extends TestCase
             return $result;
         };
 
-        $run = (new ServicePlayedInPhp(true, $other))->measure()->measure(self::pair('yyr', 'yyr', 80));
+        $run = (new RelayedEngine($other))->measure()->measure(self::pair('yyr', 'yyr', 80));
 
         self::assertSame('the end does not read back to the byte', $run->failure);
     }
@@ -122,14 +142,14 @@ final class NativeGameMeasureTest extends TestCase
 
         $this->expectException(NativeGameFailed::class);
         $this->expectExceptionMessage('Le moteur natif rend « juggle », que le rapport ne sait pas ranger');
-        (new ServicePlayedInPhp(true, $renamed))->measure()->measure(self::pair('yyr', 'yyr', 80));
+        (new RelayedEngine($renamed))->measure()->measure(self::pair('yyr', 'yyr', 80));
     }
 
     #[DataProvider('refusals')]
     public function test_a_service_that_does_not_play_the_game_is_named(int $status, string $body, string $said): void
     {
-        $measure = ServicePlayedInPhp::over(new MockResponse(
-            '{"contract":"1.0","content":"1.0",' . $body . '}',
+        $measure = RelayedEngine::over(new MockResponse(
+            '{"contract":"1.1","content":"1.0",' . $body . '}',
             ['http_code' => $status],
         ));
 
@@ -156,7 +176,7 @@ final class NativeGameMeasureTest extends TestCase
 
         $this->expectException(NativeGameFailed::class);
         $this->expectExceptionMessage('yyr contre yyr, graine 80 : la partie rendue n\'est pas finie.');
-        (new ServicePlayedInPhp(true, $unfinished))->measure()->measure(self::pair('yyr', 'yyr', 80));
+        (new RelayedEngine($unfinished))->measure()->measure(self::pair('yyr', 'yyr', 80));
     }
 
     public function test_no_native_engine_registered_is_named(): void
@@ -172,13 +192,8 @@ final class NativeGameMeasureTest extends TestCase
             $first,
             $second,
             $seed,
-            Corpus::list($first . '.txt'),
-            Corpus::list($second . '.txt'),
+            CyberpunkRepository::list($first . '.txt'),
+            CyberpunkRepository::list($second . '.txt'),
         );
-    }
-
-    private static function origin(MeasuredPair $pair): GameState
-    {
-        return Setups::origin($pair->first . '.txt', $pair->second . '.txt', $pair->seed);
     }
 }

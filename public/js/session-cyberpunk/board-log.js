@@ -7,7 +7,7 @@
  * le serveur — `text`, la phrase ; `name`, le nom du siège qui a agi, servi et recopié dans la colonne du joueur, le
  * même pour les deux joueurs et pour un spectateur (E9/5.24.2, ADR 0836, à la place de « Vous » / « Adv. ») ; `seat`, dont
  * la colonne garde le côté que la page peint (`sideOf()`, `data-seat`) ; `turn`, le tour de l'état où la ligne a été
- * donnée (servi par `CyberpunkJournalLine`, E9/5.24), écrit « T6 » comme la colonne de l'épreuve. La forme est celle de
+ * donnée (servi par `journal/mod.rs`, E9/5.24), écrit « T6 » comme la colonne de l'épreuve. La forme est celle de
  * l'épreuve (`cp-board-kit.html`, `<ol class="cp-log">` : trois colonnes tour · joueur · phrase ; la dernière ligne en
  * gras par le thème).
  *

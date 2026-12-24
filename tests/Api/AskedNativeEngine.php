@@ -13,8 +13,7 @@ use App\Plugin\CyberpunkTCG\Native\NativeEngineClient;
 use Symfony\Component\HttpClient\HttpClient;
 
 /**
- * The Rust service a test's sessions ask, counted — cyberpunk E12/4.1: a session that would quietly play on PHP asks
- * nothing. `$instead` answers in place of the service when it returns something, or throws.
+ * The Rust service a test's sessions ask, its questions counted by route — cyberpunk E12/4.1. `$instead` answers in place of the service when it returns something, or throws.
  */
 final class AskedNativeEngine implements NativeGameEngineInterface
 {

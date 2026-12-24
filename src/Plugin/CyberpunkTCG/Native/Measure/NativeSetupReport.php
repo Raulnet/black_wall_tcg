@@ -6,8 +6,7 @@ namespace App\Plugin\CyberpunkTCG\Native\Measure;
 
 /**
  * The setup's section of the tracked report, `document/engine/measure.md`, written from what the native engine played
- * (cyberpunk E12/4.5) — word for word the one [`SetupReport`](../../Game/Measure/SetupReport.php) writes from the PHP
- * engine, its links included: they lead to `Game/Measure/` until E12/5.3 removes it.
+ * (cyberpunk E12/4.5).
  *
  * <a id="le-rapport"></a>
  * It holds only what the engine decides, never a duration: two runs of the same engine write the same bytes, so the
@@ -60,10 +59,10 @@ final readonly class NativeSetupReport
             '',
             'Généré par `cyberpunk:game:measure --write` — **ne pas éditer à la main** : '
                 . '`make cyberpunk-game-measure-check` rougit quand il ne correspond plus au moteur. Ce que chaque '
-                . 'colonne compte : [`SetupRun`](../../Game/Measure/SetupRun.php#les-mesures) ; les paires et leurs '
-                . 'graines : [`SetupCampaign`](../../Game/Measure/SetupCampaign.php#la-campagne) ; le rejeu à '
-                . 'l\'octet : [`SetupMeasure`](../../Game/Measure/SetupMeasure.php#le-rejeu) ; les plans : '
-                . '[`SetupPlan`](../../Game/Measure/SetupPlan.php#deux-sortes).',
+                . 'colonne compte : [`NativeSetupRun`](../../Native/Measure/NativeSetupRun.php#les-mesures) ; les paires et leurs '
+                . 'graines : [`MeasuredPairs`](../../Native/Measure/MeasuredPairs.php#la-campagne) ; le rejeu à '
+                . 'l\'octet : [`NativeSetupMeasure`](../../Native/Measure/NativeSetupMeasure.php#le-rejeu) ; les plans : '
+                . '[`NativeSetupPlan`](../../Native/Measure/NativeSetupPlan.php#deux-sortes).',
             '',
             sprintf(
                 'Listes (%d) : %s. Paires ordonnées : %d, une liste contre elle-même comprise ; graine de la paire '

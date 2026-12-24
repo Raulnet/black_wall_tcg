@@ -4,39 +4,33 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\CyberpunkTCG\Native\Measure;
 
-use App\Plugin\CyberpunkTCG\Game\Measure\SetupMeasure;
-use App\Plugin\CyberpunkTCG\Game\Measure\SetupPlan;
-use App\Plugin\CyberpunkTCG\Game\Measure\SetupRun;
 use App\Plugin\CyberpunkTCG\Native\Measure\MeasuredPair;
 use App\Plugin\CyberpunkTCG\Native\Measure\NativeGameFailed;
-use App\Plugin\CyberpunkTCG\Native\Measure\NativeSetupRun;
-use App\Tests\Plugin\CyberpunkTCG\Game\Card\Corpus;
-use App\Tests\Plugin\CyberpunkTCG\Game\Engine\Setups;
+use App\Tests\Plugin\CyberpunkTCG\Support\CyberpunkRepository;
+use App\Tests\Plugin\CyberpunkTCG\Support\RequiresTheEngine;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The setups of a pair measured through the native bridge (cyberpunk E12/4.5): the nine runs of the PHP measure, field
- * by field, and each check seen failing on a service that errs.
+ * The setups of a pair measured through the native bridge (cyberpunk E12/4.5): its nine setups, `baseline` the
+ * row of the tracked report, and each check seen failing on a service that errs.
  */
 final class NativeSetupMeasureTest extends TestCase
 {
-    public function test_the_nine_setups_are_the_runs_of_the_php_measure(): void
+    use RequiresTheEngine;
+
+    public function test_the_nine_setups_replay_and_baseline_is_the_row_of_the_tracked_report(): void
     {
-        $origin = Setups::origin('gig_control_ggy.txt', 'yyr.txt', 8);
-        $php = array_map(
-            static fn (SetupPlan $plan): SetupRun
-                => (new SetupMeasure())->measure('gig_control_ggy', 'yyr', $origin, $plan),
-            [SetupPlan::baseline(), ...SetupPlan::all()],
-        );
+        $runs = (new RelayedEngine())->setups()->measure(self::pair());
 
-        $runs = (new ServicePlayedInPhp())->setups()->measure(self::pair());
-
-        self::assertSame(
-            array_map(static fn (SetupRun $run): array => $run->toArray(), $php),
-            array_map(static fn (NativeSetupRun $run): array => $run->toArray(), $runs),
-        );
         self::assertSame([null], array_values(array_unique(array_column($runs, 'failure'))));
+        self::assertSame('baseline', $runs[0]->plan);
+        self::assertCount(9, array_unique(array_column($runs, 'plan')));
+        self::assertStringContainsString(
+            '| `' . substr($runs[0]->fingerprint, 0, 12) . '` | oui |',
+            PublishedGames::report(),
+            'the report prints the fingerprint of the `baseline` setup alone',
+        );
     }
 
     /**
@@ -46,7 +40,7 @@ final class NativeSetupMeasureTest extends TestCase
     #[DataProvider('services')]
     public function test_a_service_whose_setup_does_not_replay_is_a_failure(\Closure $alter, array $failures): void
     {
-        $runs = (new ServicePlayedInPhp(true, $alter))->setups()->measure(self::pair());
+        $runs = (new RelayedEngine($alter))->setups()->measure(self::pair());
 
         self::assertSame($failures, array_column($runs, 'failure'));
     }
@@ -100,8 +94,8 @@ final class NativeSetupMeasureTest extends TestCase
         };
 
         $this->expectException(NativeGameFailed::class);
-        $this->expectExceptionMessage('gig_control_ggy contre yyr, graine 8 : la mise en place ');
-        (new ServicePlayedInPhp(true, $stuck))->setups()->measure(self::pair());
+        $this->expectExceptionMessage('gig_control_ggy contre yyr, graine 7 : la mise en place ');
+        (new RelayedEngine($stuck))->setups()->measure(self::pair());
     }
 
     /**
@@ -118,8 +112,8 @@ final class NativeSetupMeasureTest extends TestCase
 
     private static function pair(): MeasuredPair
     {
-        $lists = [Corpus::list('gig_control_ggy.txt'), Corpus::list('yyr.txt')];
+        $lists = [CyberpunkRepository::list('gig_control_ggy.txt'), CyberpunkRepository::list('yyr.txt')];
 
-        return new MeasuredPair('gig_control_ggy', 'yyr', 8, ...$lists);
+        return new MeasuredPair('gig_control_ggy', 'yyr', 7, ...$lists);
     }
 }

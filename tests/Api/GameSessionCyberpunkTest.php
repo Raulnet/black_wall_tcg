@@ -9,14 +9,9 @@ use App\Core\Deck\Entity\DeckCard;
 use App\Core\Game\Entity\Game;
 use App\Core\Session\Entity\GameSnapshot;
 use App\Plugin\CyberpunkTCG\CyberpunkGame;
-use App\Plugin\CyberpunkTCG\Game\Card\TrackedPrintedCorpus;
-use App\Plugin\CyberpunkTCG\Game\Deck\GameDeck;
-use App\Plugin\CyberpunkTCG\Game\Deck\GameDeckReader;
-use App\Plugin\CyberpunkTCG\Game\Setup\GameOrigin;
-use App\Plugin\CyberpunkTCG\Game\State\GameStateInvariants;
-use App\Plugin\CyberpunkTCG\Game\State\GameStateVersion;
 use App\Plugin\CyberpunkTCG\Schema\GameStateSchema;
 use App\Repository\UserRepository;
+use App\Tests\Plugin\CyberpunkTCG\Support\RequiresTheEngine;
 use App\User\Entity\User;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -25,21 +20,15 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
  * Starting a game of Cyberpunk TCG by `POST /api/sessions` — cyberpunk E8/4.1: two decks open a session, its two
- * seats and its snapshot 0, which is `GameOrigin::of()` (ADR 0669) and holds the 1.0 contract; an illegal deck and an
+ * seats and its snapshot 0, which is the origin the engine makes (ADR 0669) and holds the 1.0 contract; an illegal deck and an
  * unknown behaviour answer `422`; the same seed gives the same snapshot 0 to the byte. The last test says what the
  * Core's pages serve for a game that has no game screen and no play contract yet.
  *
  * The decks are copies of the lists `make db-test` imports, written inside one transaction rolled back after each test.
- *
- * `GameSessionCyberpunkRustTest` plays every test of this class again on the Rust engine (cyberpunk E12/4.1).
  */
-class GameSessionCyberpunkTest extends WebTestCase
+final class GameSessionCyberpunkTest extends WebTestCase
 {
-    use SessionsPlayedByPhp;
-
-    private const string DECKS = __DIR__ . '/../../src/Plugin/CyberpunkTCG/Resources/Decks/';
-    private const string CORPUS = __DIR__ . '/../../src/Plugin/CyberpunkTCG/Cards/cards.json';
-    private const array LISTS = ['gig control GGY' => 'gig_control_ggy', 'Hanako Control BBG' => 'hanako_control_bbg'];
+    use RequiresTheEngine;
 
     private KernelBrowser $client;
 
@@ -99,18 +88,22 @@ class GameSessionCyberpunkTest extends WebTestCase
         ]);
 
         $state = $body['data']['state'];
-        self::assertSame(json_encode($this->origin(7)), json_encode($state));
         $schema = static::getContainer()->get(GameStateSchema::class);
         \assert($schema instanceof GameStateSchema);
         self::assertSame([], $schema->violations($state));
-        self::assertSame([], GameStateInvariants::violations(GameStateVersion::read(GameStateVersion::CURRENT, $state)));
+        self::assertSame([7, 0, 0], [$state['seed'], $state['randomDraws'], $state['turn']]);
+        foreach ([0, 1] as $seat) {
+            $zones = array_map(\count(...), $state['seats'][$seat]['zones']);
+            self::assertSame([3, 6], [$zones['legends'], $zones['fixer']], 'three Legends, six dice (7.3, 7.6)');
+            self::assertGreaterThanOrEqual(40, $zones['deck'], '7.3.2');
+        }
         self::assertSame([], $state['seats'][0]['zones']['hand']);
         self::assertNull($state['request']);
 
         $stored = $this->entityManager()->getRepository(GameSnapshot::class)
             ->findBy(['session' => $body['data']['sessionId']]);
         self::assertCount(1, $stored);
-        self::assertSame(GameStateVersion::CURRENT, $stored[0]->getSchemaVersion());
+        self::assertSame(GameStateSchema::version(), $stored[0]->getSchemaVersion());
         self::assertSame(0, $stored[0]->getSequence());
     }
 
@@ -189,19 +182,6 @@ class GameSessionCyberpunkTest extends WebTestCase
         self::assertTrue($state['data']['projection']['masked']);
         self::assertSame(0, $state['data']['projection']['viewer']);
         self::assertSame(['kind' => 'origin'], $state['data']['projection']['step']);
-    }
-
-    /** @return array<string, mixed> the origin the engine builds from the two tracked lists, read without the base */
-    private function origin(int $seed): array
-    {
-        $reader = new GameDeckReader(TrackedPrintedCorpus::fromFile(self::CORPUS));
-        $decks = array_map(
-            static fn (string $file): GameDeck
-                => $reader->read((string) file_get_contents(self::DECKS . $file . '.txt')),
-            array_values(self::LISTS),
-        );
-
-        return GameOrigin::of($decks[0], $decks[1], $seed)->toArray();
     }
 
     /**

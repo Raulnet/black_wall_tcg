@@ -8,18 +8,17 @@ use App\Core\Simulation\Native\NativeGameEngineUnavailable;
 use App\Core\Simulation\Native\NativeGameRoute;
 
 /**
- * Plays the setups of ONE pair on the native engine and measures them (cyberpunk E12/4.5), as
- * [`SetupMeasure`](../../Game/Measure/SetupMeasure.php#le-rejeu) measures the PHP ones: from the state `origin` gives,
+ * Plays the setups of ONE pair on the native engine and measures them (cyberpunk E12/4.5): from the state `origin` gives,
  * every imposed step taken by `advance` and every request answered by `answer`, until the first turn has begun — before
- * the first step of its Start Phase. The PHP engine plays nothing here.
+ * the first step of its Start Phase.
  *
  * <a id="le-rejeu"></a>
- * **The replay to the byte**, any difference a `failure` with the words of the PHP measure. The state travels as JSON
+ * **The replay to the byte**, any difference a `failure`, never a number. The state travels as JSON
  * between two requests, so the setup measured IS the one resumed from its snapshots, and it is held to:
  *
  * 1. a second trace of the same setup. For `baseline`, the one `play` records without ever leaving its memory, the
  *    opening of the whole game; no route plays a scripted plan in one go, so its trace is the one its own facts give
- *    when they are answered again from the origin. The PHP measure checks the two apart, `play` then `replay()`;
+ *    when they are answered again from the origin.
  * 2. what the engine writes back: an `advance` with no step due returns the state it was sent. Asked at every request,
  *    and at the rest that follows the arrival, it must return it to the byte.
  */

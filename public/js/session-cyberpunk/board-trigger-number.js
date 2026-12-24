@@ -6,7 +6,7 @@
  * tête) et déclarée sous `choose_number` dans `board-trigger-kinds.js`. Logique PURE, sans DOM.
  *
  * Il ne rend la demande que si elle porte sur UN Gig : la demande sert les dés déjà choisis pour l'instruction dont
- * elle demande le nombre (`awaiting.effect.dice`, `CyberpunkAwaiting`), et ce dé est dans le Gig area d'un siège ;
+ * elle demande le nombre (`awaiting.effect.dice`, `view/awaiting.rs`), et ce dé est dans le Gig area d'un siège ;
  * sinon il rend `null` et la forme générique reste (« draw up to N » : aucun dé, une entrée par nombre offert).
  *
  * Ce que le moteur sert : UNE offre `choose_number` par nombre, l'écart signé (`n1`, `n-1`), puis `n0` quand l'effet
@@ -16,7 +16,7 @@
  * quand `n0` n'est pas servi.
  *
  * L'ARRIVÉE (cyberpunk E9/5.34.1, ADR 0853) : la demande sert, par désignation d'offre, la valeur du dé et le Street
- * Cred de son siège une fois ce nombre choisi (`awaiting.effect.arrivals`, `CyberpunkGigArrivals`) ; la ligne « Valeur »
+ * Cred de son siège une fois ce nombre choisi (`awaiting.effect.arrivals`, `view/arrivals.rs`) ; la ligne « Valeur »
  * écrit alors « départ → arrivée », puis l'écart et ce Street Cred, comme le kit. Sans arrivée servie pour l'offre
  * montrée, elle garde l'écart seul : l'écran n'ajoute jamais un écart à une valeur.
  *

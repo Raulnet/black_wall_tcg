@@ -7,19 +7,18 @@ namespace App\Plugin\CyberpunkTCG\Service\GameSetup;
 /**
  * <a id="phrases"></a>
  * **The sentence of a line of the journal**, served by the plugin so that the screen composes none (ADR 0730,
- * ADR 0732) — cyberpunk E9/4.3. In French, as the labels it stands next to (`ActionKind::label()`), in the form of
+ * ADR 0732) — cyberpunk E9/4.3. In French, as the labels it stands next to, in the form of
  * the journal of the design target (`cp-anim-kit.html`: « Vend X (Sell for Turn) · +1 €$ », « Garde sa main »), the
  * seat left to its own key (`seat`): the sentence says what was done, never who reads it.
  *
  * A card is named by its printed name, or « une carte cachée de la main de Player 2 » when the seat reading does not
- * see it ([its words](CyberpunkJournalSight.php#une-ligne)), and nothing else is written as the engine designates it
+ * see it ([a line](CyberpunkJournal.php#une-ligne)), and nothing else is written as the engine designates it
  * (cyberpunk E9/5.42, [the names](CyberpunkDesignationNames.php#les-noms)). A refused line reads « Refusé : » and the
  * reason served (the engine's English sentence, each card named
  * for the seat refused; served to no other seat, ADR 0822).
  *
- * The answer is read from the identifier of the action, its kind before the `:`, and the words are given: no class of an
- * engine is read (E12/4.3). [`CyberpunkServedWords`](CyberpunkServedWords.php) says them of what the Rust service returns,
- * [`CyberpunkJournalSight`](CyberpunkJournalSight.php) of two states of the PHP engine.
+ * The answer is read from the identifier of the action, its kind before the `:`, and the words are given
+ * (E12/4.3): [`CyberpunkServedWords`](CyberpunkServedWords.php) says them of what the Rust service returns.
  */
 final class CyberpunkJournalText
 {

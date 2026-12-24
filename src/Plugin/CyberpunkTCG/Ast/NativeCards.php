@@ -7,7 +7,7 @@ namespace App\Plugin\CyberpunkTCG\Ast;
 /**
  * <a id="l-export"></a>
  * The cards the Rust engine reads — cyberpunk E11/1.4, written by `cyberpunk:cards:native` from the compiler and the
- * printed corpus alone: no class of `Game/` is read here (E12/3.5).
+ * printed corpus alone (E12/3.5).
  *
  * {@see EXPORT} is tracked under `native/cyberpunk/`, the only directory the `cargo` container and the `engine` image
  * see: a header (the CardAst schema version and the closed vocabularies the schema declares), then one line per card,
@@ -16,8 +16,7 @@ namespace App\Plugin\CyberpunkTCG\Ast;
  *
  * Two files are derived from it and are not written here: the verdict of each printed line
  * (`make cyberpunk-rust-coverage`, E12/3.6) and the register per card and per Set (`make cyberpunk-engine-coverage`),
- * both computed by the Rust engine. What the PHP engine reads of the cards is a check apart
- * (`cyberpunk:cards:vector`).
+ * both computed by the Rust engine.
  *
  * The CardAst is compiled in memory from the tracked corpus, as the coverage guard does, never read from the
  * gitignored artifacts: the guard sees the grammar of now. An artifact the schema refuses stops the export.

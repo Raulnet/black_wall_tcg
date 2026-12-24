@@ -8,15 +8,31 @@ use App\Core\Session\Entity\SeatController;
 use App\Core\Session\RecordedDecision;
 
 /**
- * The `session_decisions` line of an answer the Rust engine judged — cyberpunk E12/4.1:
- * [the line of the PHP engine](CyberpunkDecisionRow.php#forme), written from the offer and the fact the service returned.
+ * The `session_decisions` line of a seat's answer — cyberpunk E8/4.2, E12/4.1, written from the offer and the fact the
+ * service returned.
+ *
+ * <a id="forme"></a>
+ * `kind` is the request answered (`first_or_second`, `mulligan`), `rule` its rule (7.5.2, 7.9.2), `action_id` the
+ * identifier of the action, `alternatives` the whole offer, `decided_by` the policy of a CPU seat (`go_first`,
+ * `keep_hand`, `only_legal_action`, `declared`) and `null` for a human, `detail.fact` the accepted fact itself, and for
+ * an answer to an effect request `detail.effect`, what it was about (the effect, its source, its line, the place asked,
+ * the printed text and the rule; `null` for `order_effects`), cyberpunk E8/4.8. A refused line names the request open,
+ * or `none` when nothing was asked, the rule of the refusal, and no fact. A concession has [its own line](#concession).
+ *
+ * <a id="concession"></a>
+ * **The line of a concession**, accepted or refused, has the `kind` `concede`, the rule `1.16` (or the rule of its
+ * refusal), the action `concede`, no `decided_by` (only a human seat concedes, through the Core's route), no
+ * alternatives and, accepted, `detail.conceded` — never `detail.fact`: a concession is not a fact (E8/2.10).
  *
  * @phpstan-type RustOffer array{request: array<string, mixed>, legalActions: list<array<string, mixed>>}
  */
 final class CyberpunkRustDecisionRow
 {
-    /** The `kind` and the action of [the line of a concession](CyberpunkDecisionRow.php#concession). */
+    /** The `kind` and the action of [the line of a concession](#concession). */
     public const string CONCESSION = 'concede';
+
+    /** The `kind` of a refused line when nothing was asked. */
+    private const string NO_REQUEST = 'none';
 
     /**
      * @param RustOffer            $offer
@@ -56,7 +72,7 @@ final class CyberpunkRustDecisionRow
         return new RecordedDecision(
             seatIndex: $seat,
             controller: $controller,
-            kind: $offer['request']['kind'] ?? CyberpunkDecisionRow::NO_REQUEST,
+            kind: $offer['request']['kind'] ?? self::NO_REQUEST,
             rule: $rule,
             actionId: $actionId,
             decidedBy: $decidedBy,

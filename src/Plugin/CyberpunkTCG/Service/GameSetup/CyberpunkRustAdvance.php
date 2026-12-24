@@ -14,9 +14,21 @@ use App\Core\Session\Service\DecisionJournal;
 use App\Core\Simulation\Native\NativeGameEngineFailed;
 
 /**
- * `advance()` of a Cyberpunk session the Rust engine plays — cyberpunk E12/4.1:
- * [one step per call](CyberpunkSessionAdvance.php#un-pas), in the same order, with the same snapshot and the same line,
- * the imposed step, the offer, the CPU's choice and its judgement all asked to the service before anything is written.
+ * `advance()` of a Cyberpunk session — ONE step per call (`GameSessionPlayInterface` `#un-pas`), cyberpunk E8/4.2,
+ * E12/4.1.
+ *
+ * <a id="un-pas"></a>
+ * From the latest snapshot ([`CyberpunkSessionState`](CyberpunkSessionState.php#reprendre)), in this order:
+ *
+ * 1. **an imposed step** (the route `advance`): one snapshot, **no** `session_decisions` line, `decidedBy` null; its
+ *    `detail` is what the state forgets ([below](#le-detail));
+ * 2. **a request open to a CPU seat**: its answer (the route `decide`), judged by the route `answer` like any gesture: a
+ *    fact, one snapshot, one line (`controller: cpu`, `decided_by` the policy, the offer as alternatives);
+ * 3. **a request open to a human seat, or the game ended** (1.13, 1.17, a concession included): nothing, `null` —
+ *    `project()` says which.
+ *
+ * The step, the offer, the CPU's choice and its judgement are all asked to the service before anything is written. A CPU
+ * answer its own offer refuses is a failure of the engine and throws.
  *
  * <a id="une-partie-declaree"></a>
  * **A session without a seed** (E12/4.4) is advanced the same way, its declaration sent with each question that draws or
@@ -25,7 +37,9 @@ use App\Core\Simulation\Native\NativeGameEngineFailed;
  *
  * <a id="le-detail"></a>
  * **The `detail` of the step is what the projection of that rank serves**
- * ([`CyberpunkRustStep`](CyberpunkRustStep.php), E12/4.2), as the human seat sees it, asked once the rank is written and
+ * ([`CyberpunkRustStep`](CyberpunkRustStep.php), E12/4.2), as the human seat sees it — the Core serves it as it is to
+ * the caller of `/advance`, who holds that seat whenever the game has a human (`.agent/routing.md`), and the cards the CPU
+ * drew would otherwise be named there —, asked once the rank is written and
  * empty when the service does not find the state stored. Nothing of it is stored.
  */
 final readonly class CyberpunkRustAdvance

@@ -7,7 +7,7 @@
  *
  * Il ne rend la demande que si CHAQUE pièce que ses offres désignent est un Gig — un dé du Gig area d'un siège
  * (`board.seats[].dice.gig`) ; sinon il rend `null` et passe la main (une carte, 5.32 ; une carte cherchée, 5.36). Ce
- * que le moteur sert (`TargetRules`, 10.31.2) : UNE offre par sélection, puis `choose_no_target` quand le compte permet
+ * que le moteur sert (`effect/target_rules.rs`, 10.31.2) : UNE offre par sélection, puis `choose_no_target` quand le compte permet
  * zéro. L'écran en fait UNE ENTRÉE PAR OFFRE, dans l'ordre servi ; il ne compose aucune sélection.
  *
  * Ce que la fenêtre montre : la forme générique (la carte source et le texte servi de l'instruction), puis le compte

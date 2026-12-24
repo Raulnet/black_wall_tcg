@@ -2,7 +2,7 @@
  * LES REMPLACEMENTS, LUS — cyberpunk E9/5.39 (règles 10.24 à 10.29 ; lignes 5.2.22, 5.3.10 et 6.13 de
  * `cp-board-actions-animations.md`). Logique PURE, sans DOM.
  *
- * Ce que le moteur sert (`CyberpunkEffectsView`, `projection.effects.replaced`) : les remplacements qu'une action
+ * Ce que le moteur sert (`view/effects.rs`, `projection.effects.replaced`) : les remplacements qu'une action
  * rencontre avant d'avoir lieu, dans l'ordre de `effects.replaced` — celui que `apply_replacement:r{i}` désigne —,
  * chacun `{card, printed, line, text, verb, cards, dice, applied}` : la pièce dont la ligne remplace, sa carte du
  * corpus et le texte imprimé de cette ligne, puis l'action qu'il remplace (`defeat` d'une carte, `steal` d'un dé) et

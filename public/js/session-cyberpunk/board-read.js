@@ -3,7 +3,7 @@
  *
  * C'est le SEUL module qui connaît la forme de la réponse : il la réduit à un modèle (deux côtés, leurs zones, leurs
  * comptes) que les modules de zone dessinent sans relire la réponse. La forme est celle de la projection d'un siège
- * (`CyberpunkProjection`, fiche E8/4.6 « La forme de la projection d'un tour ») :
+ * (`CyberpunkRustProjection`, fiche E8/4.6 « La forme de la projection d'un tour ») :
  *
  *   - il ne lit QUE `data.projection` — l'état masqué du siège (`projection.state`) et le plateau (`projection.board`) ;
  *     `data.state`, l'état brut que le Core sert à côté pour le rejeu (ADR 0012), n'est jamais lu ;

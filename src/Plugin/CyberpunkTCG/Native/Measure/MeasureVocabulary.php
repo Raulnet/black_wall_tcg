@@ -9,8 +9,7 @@ namespace App\Plugin\CyberpunkTCG\Native\Measure;
  * the ends and the genres of a skipped effect, in the order the engine declares them, with the rule the report cites.
  *
  * <a id="les-listes"></a>
- * No route gives them, so they are written here, and `MeasureVocabularyTest` holds them to the enums of the PHP engine
- * as long as it stands. **A name the engine answers and no list declares is refused** ({@see known()}): the report has
+ * No route gives them, so they are written here. **A name the engine answers and no list declares is refused** ({@see known()}): the report has
  * no line for it, its count would vanish in silence.
  */
 final class MeasureVocabulary

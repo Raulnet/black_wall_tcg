@@ -9,7 +9,6 @@ use App\Core\Simulation\Native\NativeGameOutcome;
 use App\Core\Simulation\Native\NativeGameRoute;
 use App\Plugin\CyberpunkTCG\Native\NativeEngineClient;
 use App\Plugin\CyberpunkTCG\Native\NativeEngineUnavailable;
-use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkSessionMotor;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpClient\HttpClient;
@@ -36,7 +35,7 @@ final class GameSessionCyberpunkEngineFailureTest extends WebTestCase
     {
         $engine = new AskedNativeEngine(client: new NativeEngineClient(HttpClient::create(), 'http://127.0.0.1:9'));
 
-        $game = $this->open(CyberpunkSessionMotor::Rust, 'cpu', 7, $engine);
+        $game = $this->open('cpu', 7, $engine);
 
         self::assertSame([503, 0], [$game->status(), $game->created()]);
         $body = $game->creation;
@@ -48,7 +47,7 @@ final class GameSessionCyberpunkEngineFailureTest extends WebTestCase
     public function test_a_service_that_is_slow_is_given_up_and_the_session_kept(): void
     {
         $engine = new AskedNativeEngine();
-        $game = $this->open(CyberpunkSessionMotor::Rust, 'cpu', 7, $engine);
+        $game = $this->open('cpu', 7, $engine);
         $before = $game->stored();
         $silent = stream_socket_server('tcp://127.0.0.1:0');
         self::assertIsResource($silent);
@@ -74,7 +73,7 @@ final class GameSessionCyberpunkEngineFailureTest extends WebTestCase
         string $code,
     ): void {
         $engine = new AskedNativeEngine();
-        $game = $this->open(CyberpunkSessionMotor::Rust, 'cpu', 7, $engine);
+        $game = $this->open('cpu', 7, $engine);
         while ('first_or_second' !== ($game->advance()['data']['projection']['awaiting']['kind'] ?? null)) {
             self::assertSame(200, $game->status());
         }
@@ -103,7 +102,7 @@ final class GameSessionCyberpunkEngineFailureTest extends WebTestCase
         string $code,
     ): void {
         $engine = new AskedNativeEngine();
-        $game = $this->open(CyberpunkSessionMotor::Rust, 'human', 2026, $engine);
+        $game = $this->open('human', 2026, $engine);
         $this->playUntilAsked($game, 'main_phase');
         $before = $game->stored();
         $readings = [
@@ -130,7 +129,7 @@ final class GameSessionCyberpunkEngineFailureTest extends WebTestCase
     public function test_a_step_written_and_not_read_is_kept(): void
     {
         $engine = new AskedNativeEngine();
-        $game = $this->open(CyberpunkSessionMotor::Rust, 'cpu', 7, $engine);
+        $game = $this->open('cpu', 7, $engine);
         $engine->instead = static fn (NativeGameRoute $route): ?NativeGameAnswer => NativeGameRoute::View === $route
             ? throw NativeEngineUnavailable::unreachable('http://engine:8080', 'refused') : null;
 
@@ -176,7 +175,7 @@ final class GameSessionCyberpunkEngineFailureTest extends WebTestCase
     public function test_a_human_s_answer_is_not_lost_nor_written_when_the_service_fails(): void
     {
         $engine = new AskedNativeEngine();
-        $game = $this->open(CyberpunkSessionMotor::Rust, 'human', 2026, $engine);
+        $game = $this->open('human', 2026, $engine);
         do {
             $body = $game->advance();
         } while (null !== $body['data']['step']);
@@ -202,7 +201,7 @@ final class GameSessionCyberpunkEngineFailureTest extends WebTestCase
      */
     public function test_a_state_the_engine_calls_impossible_is_a_failure_and_no_refusal(): void
     {
-        $game = $this->open(CyberpunkSessionMotor::Rust, 'human', 2026);
+        $game = $this->open('human', 2026);
         while (null !== ($game->advance()['data']['step'] ?? null)) {
             self::assertSame(200, $game->status());
         }
@@ -218,7 +217,7 @@ final class GameSessionCyberpunkEngineFailureTest extends WebTestCase
     /** The service itself, resolving the one activated line of the corpus the compiler does not read, never offered. */
     public function test_a_form_the_engine_does_not_serve_is_a_failure_and_no_refusal(): void
     {
-        $game = $this->open(CyberpunkSessionMotor::Rust, 'human', 2026);
+        $game = $this->open('human', 2026);
         $state = (array) json_decode((string) file_get_contents(self::RESOLVING), true, flags: JSON_THROW_ON_ERROR);
         $state['effects']['resolving']['effect']['source']['card'] = 'wired-reaver';
         $state['effects']['resolving'] = ['next' => 'effects.0', 'done' => []] + $state['effects']['resolving'];
@@ -238,29 +237,21 @@ final class GameSessionCyberpunkEngineFailureTest extends WebTestCase
         self::assertStringContainsString($guard, $body['error']['message']);
     }
 
-    /**
-     * What a client may send that names nothing the game knows is a refusal of the rules under both engines, never a
-     * guard: the state is a good one.
-     */
-    public function test_an_unreadable_action_is_the_same_refusal_under_both_engines(): void
+    /** What a client may send that names nothing the game knows is a refusal of the rules, never a guard. */
+    public function test_an_unreadable_action_is_a_refusal_with_its_line(): void
     {
-        $answers = [];
-        $stored = [];
-        foreach (CyberpunkSessionMotor::cases() as $motor) {
-            $game = $this->open($motor, 'human', 2026);
-            $answers[$motor->value] = [];
-            foreach (['mulligan', 'main_phase'] as $kind) {
-                $this->playUntilAsked($game, $kind);
-                foreach (self::UNREADABLE as $action) {
-                    $answers[$motor->value][] = [$kind, $action, $game->act($action), $game->status()];
-                }
+        $game = $this->open('human', 2026);
+        foreach (['mulligan', 'main_phase'] as $kind) {
+            $this->playUntilAsked($game, $kind);
+            $before = $game->stored();
+            foreach (self::UNREADABLE as $action) {
+                $error = $game->act($action)['error'];
+                self::assertSame([422, 'not_offered'], [$game->status(), $error['code']], $kind . ', ' . $action);
+                self::assertNotSame('', $error['rule'] ?? '', $action);
             }
-            $stored[$motor->value] = $game->stored();
-        }
-
-        self::assertSame([$answers['php'], $stored['php']], [$answers['rust'], $stored['rust']]);
-        foreach ($answers['rust'] as [, $action, , $status]) {
-            self::assertSame(422, $status, $action);
+            $after = $game->stored();
+            self::assertSame($before['snapshots'], $after['snapshots'], 'no state is written');
+            self::assertCount(\count($before['decisions']) + \count(self::UNREADABLE), $after['decisions'], 'one line each');
         }
     }
 
@@ -284,7 +275,7 @@ final class GameSessionCyberpunkEngineFailureTest extends WebTestCase
     public function test_a_state_outside_its_schema_is_not_written(): void
     {
         $engine = new AskedNativeEngine();
-        $game = $this->open(CyberpunkSessionMotor::Rust, 'cpu', 7, $engine);
+        $game = $this->open('cpu', 7, $engine);
         $before = $game->stored();
         $engine->instead = static fn (NativeGameRoute $route, array $request): NativeGameAnswer => new NativeGameAnswer(
             NativeGameOutcome::Served,
@@ -299,23 +290,19 @@ final class GameSessionCyberpunkEngineFailureTest extends WebTestCase
         self::assertSame($before, $game->stored());
     }
 
-    /** ADR 0663 — a seat stored with a behaviour outside the list: the same refusal of the game under both engines. */
-    public function test_an_unknown_behaviour_is_the_same_refusal_under_both_engines(): void
+    /** ADR 0663 — a seat stored with a behaviour outside the list is a refusal of the game. */
+    public function test_an_unknown_behaviour_is_a_refusal(): void
     {
-        $errors = [];
-        foreach (CyberpunkSessionMotor::cases() as $motor) {
-            $game = $this->open($motor, 'cpu', 7);
-            while ('first_or_second' !== ($game->advance()['data']['projection']['awaiting']['kind'] ?? null)) {
-                self::assertSame(200, $game->status());
-            }
-            $game->renameBehaviour(0, 'nobody');
-            $game->renameBehaviour(1, 'nobody');
-            $errors[$motor->value] = $game->advance()['error'];
-            self::assertSame(422, $game->status());
+        $game = $this->open('cpu', 7);
+        while ('first_or_second' !== ($game->advance()['data']['projection']['awaiting']['kind'] ?? null)) {
+            self::assertSame(200, $game->status());
         }
+        $game->renameBehaviour(0, 'nobody');
+        $game->renameBehaviour(1, 'nobody');
+        $error = $game->advance()['error'];
 
-        self::assertSame($errors['php'], $errors['rust']);
-        self::assertSame(['unknown_behaviour', 'ADR 0663'], [$errors['rust']['code'], $errors['rust']['rule']]);
-        self::assertMatchesRegularExpression('/^The CPU at seat [01]: Unknown CPU behaviour "nobody"/', $errors['rust']['message']);
+        self::assertSame(422, $game->status());
+        self::assertSame(['unknown_behaviour', 'ADR 0663'], [$error['code'], $error['rule']]);
+        self::assertMatchesRegularExpression('/^The CPU at seat [01]: Unknown CPU behaviour "nobody"/', $error['message']);
     }
 }

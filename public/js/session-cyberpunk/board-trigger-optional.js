@@ -4,10 +4,10 @@
  * la fenêtre des déclenchements (`board-trigger.js`, son interface en tête), déclaré sous `optional_effect` dans
  * `board-trigger-kinds.js`. Logique PURE, sans DOM.
  *
- * Ce que le moteur sert (`EffectOffer`) : la demande `optional_effect`, son effet demandé (`awaiting.effect` : la carte
+ * Ce que le moteur sert (`effect/offer.rs`) : la demande `optional_effect`, son effet demandé (`awaiting.effect` : la carte
  * source et le texte servi de l'instruction facultative, « You may … ») et deux offres, `apply_effect` puis
  * `decline_effect`, chacune son libellé servi ; `apply_effect` porte son prix (`cost`) quand l'instruction est « You
- * may pay N €$ » (2.7, `CyberpunkOfferPrices`, E9/5.31), `null` sinon. Le texte de la LIGNE de l'effet en cours est
+ * may pay N €$ » (2.7, `view/prices.rs`, E9/5.31), `null` sinon. Le texte de la LIGNE de l'effet en cours est
  * servi dans `effects.resolving.text` (E9/5.26).
  *
  * Ce que la fenêtre montre : la source — sa carte, son nom et le texte servi de sa LIGNE entière (le texte servi de

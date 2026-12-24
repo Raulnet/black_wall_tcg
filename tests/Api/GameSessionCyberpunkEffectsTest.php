@@ -10,17 +10,9 @@ use App\Core\Game\Entity\Game;
 use App\Core\Session\Entity\GameSession;
 use App\Core\Session\Entity\GameSnapshot;
 use App\Plugin\CyberpunkTCG\CyberpunkGame;
-use App\Plugin\CyberpunkTCG\Game\Effect\Sights;
-use App\Plugin\CyberpunkTCG\Game\Policy\CpuBehaviour;
-use App\Plugin\CyberpunkTCG\Game\Request\LegalAction;
-use App\Plugin\CyberpunkTCG\Game\Request\Offer;
-use App\Plugin\CyberpunkTCG\Game\Request\PendingRequest;
-use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
-use App\Plugin\CyberpunkTCG\Game\State\GameStateVersion;
-use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkCards;
-use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkHiddenCards;
 use App\Repository\SessionDecisionRepository;
 use App\Repository\UserRepository;
+use App\Tests\Plugin\CyberpunkTCG\Support\RequiresTheEngine;
 use App\User\Entity\User;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -29,17 +21,16 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
  * The effect requests through the Core's routes — cyberpunk E8/4.8: ONE whole game, a human (seat 0,
- * Hanako Control BBG) against the CPU `baseline` (seat 1, YYR River), seed 2026, chosen because the pure engine asks the
+ * Hanako Control BBG) against the CPU `baseline` (seat 1, YYR River), seed 2026, chosen because the engine asks the
  * human every effect request there, has it activate an effect, and shows cards to each seat alone and to both (B12).
  * The human answers each effect request and activates by `/action` from the offer it is served — masked, in its
  * served order —, the CPU resolves its queue by `/advance`; every projection carries `effects`, names no card hidden
  * to the human but those an effect shows it, and the journal carries every answer with what it was about.
- *
- * `GameSessionCyberpunkEffectsRustTest` plays every test of this class again on the Rust engine (cyberpunk E12/4.1).
  */
-class GameSessionCyberpunkEffectsTest extends WebTestCase
+final class GameSessionCyberpunkEffectsTest extends WebTestCase
 {
-    use SessionsPlayedByPhp;
+    use AnswersAsBaseline;
+    use RequiresTheEngine;
 
     private const int MAX_CALLS = 3000;
 
@@ -99,7 +90,7 @@ class GameSessionCyberpunkEffectsTest extends WebTestCase
                 ])['data']['projection'];
                 continue;
             }
-            $actionId = self::baseline($asked, $projection['legalActions']);
+            $actionId = self::baseline($this->snapshot($id, $projection), 0, $projection['legalActions']);
             $kind = \in_array($asked['kind'], self::EFFECT_KINDS, true) ? $asked['kind']
                 : (str_starts_with($actionId, 'activate') || str_starts_with($actionId, 'react_activate')
                     ? 'activate' : null);
@@ -114,7 +105,7 @@ class GameSessionCyberpunkEffectsTest extends WebTestCase
             $projection = $body['data'];
             if (null !== $kind && 'activate' !== $kind) {
                 self::assertSame('answer', $projection['step']['kind']);
-                self::assertSame(LegalAction::parse($actionId)?->designates, $projection['step']['chosen']);
+                self::assertSame(self::designated($actionId), $projection['step']['chosen']);
             }
         }
         $this->assertServed($id, $projection);
@@ -134,26 +125,10 @@ class GameSessionCyberpunkEffectsTest extends WebTestCase
      */
     private function assertServed(int $id, array $projection): int
     {
-        $snapshot = $this->entityManager()->getRepository(GameSnapshot::class)
-            ->findOneBy(['session' => $id, 'sequence' => $projection['sequence']]);
-        \assert($snapshot instanceof GameSnapshot);
-        $state = GameStateVersion::read($snapshot->getSchemaVersion(), $snapshot->getState());
-        $sights = Sights::of($state, $this->cards()->abilities());
-        $hidden = CyberpunkHiddenCards::for($state, 0, $sights);
-        $served = (string) json_encode($projection);
-        foreach ($state->seats as $seat) {
-            foreach ($seat->allCards() as $card) {
-                if ($hidden->hides($card->id)) {
-                    self::assertDoesNotMatchRegularExpression(
-                        '/(?<![\w-])' . preg_quote($card->id, '/') . '(?![\w-])/',
-                        $served,
-                        sprintf('%s is hidden to seat 0 at rank %d', $card->id, $projection['sequence']),
-                    );
-                }
-            }
-        }
+        $sight = self::sight($this->snapshot($id, $projection), 0);
+        $sight->assertNoneServed($projection, sprintf('rank %d', $projection['sequence']));
         self::assertSame(['queue', 'resolving', 'suspended', 'replaced', 'sights'], array_keys($projection['effects']));
-        $mine = array_keys(array_filter($sights, static fn (array $seats): bool => \in_array(0, $seats, true)));
+        $mine = array_keys(array_filter($sight->sights, static fn (array $seats): bool => \in_array(0, $seats, true)));
         self::assertSame($mine, array_column($projection['effects']['sights'], 'card'));
 
         return \count($mine);
@@ -178,21 +153,19 @@ class GameSessionCyberpunkEffectsTest extends WebTestCase
         self::assertGreaterThan(0, $effects);
     }
 
-    /**
-     * What `baseline` answers to the offer the human is served, rebuilt from its identifiers in their served order.
-     *
-     * @param array<string, mixed>       $asked
-     * @param list<array<string, mixed>> $actions
-     */
-    private static function baseline(array $asked, array $actions): string
+    /** @param array<string, mixed> $projection */
+    private function snapshot(int $id, array $projection): GameSnapshot
     {
-        $offer = new Offer(
-            new PendingRequest(0, RequestKind::from((string) $asked['kind'])),
-            array_map(static fn (array $action): LegalAction => LegalAction::parse((string) $action['id'])
-                ?? self::fail('unreadable ' . $action['id']), $actions),
-        );
+        return $this->entityManager()->getRepository(GameSnapshot::class)
+            ->findOneBy(['session' => $id, 'sequence' => $projection['sequence']]) ?? self::fail('no such rank');
+    }
 
-        return CpuBehaviour::Baseline->profile()->answer($offer)->actionId;
+    /** @return list<string> what an action designates, after its colon */
+    private static function designated(string $actionId): array
+    {
+        $pieces = explode(':', $actionId, 2)[1] ?? '';
+
+        return '' === $pieces ? [] : explode(',', $pieces);
     }
 
     private function start(): int
@@ -229,14 +202,6 @@ class GameSessionCyberpunkEffectsTest extends WebTestCase
     {
         $this->entityManager()->clear();
         gc_collect_cycles();
-    }
-
-    private function cards(): CyberpunkCards
-    {
-        $cards = static::getContainer()->get(CyberpunkCards::class);
-        \assert($cards instanceof CyberpunkCards);
-
-        return $cards;
     }
 
     private function session(int $id): GameSession

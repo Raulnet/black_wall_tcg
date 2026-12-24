@@ -6,8 +6,7 @@ namespace App\Plugin\CyberpunkTCG\Native\Measure;
 
 /**
  * The whole games' section of the tracked report, `document/engine/measure.md`, written from what the native engine
- * played (cyberpunk E12/4.5) — word for word the one [`GameReport`](../../Game/Measure/GameReport.php) writes from the
- * PHP engine, its links included. It comes after the setup's ({@see NativeSetupReport}).
+ * played (cyberpunk E12/4.5). It comes after the setup's ({@see NativeSetupReport}).
  *
  * <a id="le-rapport"></a>
  * Like the setup's, it holds only what the engine decides, never a duration: the issues by cause and by seat, the
@@ -35,14 +34,14 @@ final readonly class NativeGameReport
             '<a id="partie-entiere"></a>',
             '# La partie entière mesurée — palier B',
             '',
-            'Les mêmes paires et les mêmes graines que la mise en place ([`SetupCampaign`]'
-                . '(../../Game/Measure/SetupCampaign.php#les-parties)), puis `baseline` contre `baseline` '
+            'Les mêmes paires et les mêmes graines que la mise en place ([`MeasuredPairs`]'
+                . '(../../Native/Measure/MeasuredPairs.php#la-campagne)), puis `baseline` contre `baseline` '
                 . 'jusqu\'à une fin, '
                 . 'les effets que le moteur exécute résolus, les autres sautés (ADR 0692). '
-                . 'Ce que chaque colonne compte : [`GameRun`]'
-                . '(../../Game/Measure/GameRun.php#les-mesures) ; le rejeu à l\'octet et la borne de '
-                . NativeGameMeasure::MAX_TURNS . ' tours : [`GameMeasure`]'
-                . '(../../Game/Measure/GameMeasure.php#le-rejeu).',
+                . 'Ce que chaque colonne compte : [`NativeGameRun`]'
+                . '(../../Native/Measure/NativeGameRun.php#les-mesures) ; le rejeu à l\'octet et la borne de '
+                . NativeGameMeasure::MAX_TURNS . ' tours : [`NativeGameMeasure`]'
+                . '(../../Native/Measure/NativeGameMeasure.php#le-rejeu).',
             '',
             sprintf(
                 '**Parties : %d, toutes finies. Rejeu à l\'octet : %d sur %d.** Empreinte : `%s`.',

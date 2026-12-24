@@ -6,7 +6,7 @@ namespace App\Plugin\CyberpunkTCG\Native\Measure;
 
 /**
  * One whole game measured on the native engine: two lists, a seed, `baseline` on both seats, and what playing it to its
- * end did (cyberpunk E12/4.5) — every field of [`GameRun`](../../Game/Measure/GameRun.php#les-mesures), in its order.
+ * end did (cyberpunk E12/4.5).
  *
  * <a id="les-mesures"></a>
  * - the issue: `winner` (the seat, `null` for a tie), `cause` (`seven_gigs`…), `turn` the turn it ended on, and

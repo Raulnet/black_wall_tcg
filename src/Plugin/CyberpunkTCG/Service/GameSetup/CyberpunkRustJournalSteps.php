@@ -10,9 +10,19 @@ use App\Repository\GameSnapshotRepository;
 use App\Repository\SessionDecisionRepository;
 
 /**
- * [`projection.journalSteps`](CyberpunkJournalSteps.php#les-pas-imposes) of a session the Rust engine plays — cyberpunk
- * E12/4.2: the same walk from the rank read to the origin, a rollback jumping to the rank it copies, but no rank taken
- * again twice: [the window](CyberpunkRustJournalWindow.php#une-fenetre) asks the service for the imposed ranks never read.
+ * <a id="les-pas-imposes"></a>
+ * **`projection.journalSteps` — the lines of the imposed steps, up to the rank read** (cyberpunk E9/5.24.2, ADR 0835,
+ * E12/4.2): the shuffles, the draws, the d20 of the setup and the Ready Step, recomposed from the snapshots and never
+ * stored. **No line is written in `session_decisions`**: an imposed step is no decision (`.agent/database.md`); the
+ * decisions stay served by `GET /journal`, and the screen ranges both by rank.
+ *
+ * **The walk goes back from the rank read to the origin**, a rank copied by `/rollback` jumping to the rank it copies: the
+ * ranks given up are not read. [The window](CyberpunkRustJournalWindow.php#une-fenetre) asks the service for the imposed
+ * ranks never read.
+ *
+ * Each line is `{sequence, seat, name, turn, step, text}`: the rank of the step, the seat it is about (`null` for both,
+ * `name` then `null`), its [name](CyberpunkSeatNames.php#le-nom), the turn of the state it left, the step and its sentence
+ * in French (`document/engine/http.md#journal`). **A line is a count, never a card**: nothing in it is hidden to a seat.
  * The lines are the same for every reader; the name of the seat is written at each reading.
  */
 final readonly class CyberpunkRustJournalSteps

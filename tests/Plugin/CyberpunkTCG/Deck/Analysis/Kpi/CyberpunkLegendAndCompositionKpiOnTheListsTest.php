@@ -58,7 +58,7 @@ final class CyberpunkLegendAndCompositionKpiOnTheListsTest extends KernelTestCas
 
     public function testOlaRrgHasTwoLegendsThatCanJoinTheFieldVAtFiveAndAdamSmasherAtNine(): void
     {
-        $payload = (new CyberpunkLegendKpi())->legendProfile($this->population('ola rrg'));
+        $payload = (new CyberpunkLegendKpi())->legendProfile($this->population('OLA RRG'));
         $byName = array_column($payload['legends'], null, 'name');
 
         self::assertSame(2, $payload['can_join_field']);
@@ -85,7 +85,7 @@ final class CyberpunkLegendAndCompositionKpiOnTheListsTest extends KernelTestCas
 
     public function testRelicSmasherUsesItsWholeYellowRam(): void
     {
-        $colors = self::composition()->ramProfile($this->population('relic smasher'))['colors'];
+        $colors = self::composition()->ramProfile($this->population('Relic Smasher YYY'))['colors'];
 
         self::assertSame(['limit' => 6, 'max_used' => 6, 'margin' => 0], $colors['Yellow']);
     }
@@ -176,11 +176,11 @@ final class CyberpunkLegendAndCompositionKpiOnTheListsTest extends KernelTestCas
     {
         $decks = $this->entityManager->getRepository(Deck::class)->findBy(['game' => $this->game, 'imported' => true]);
         foreach ($decks as $deck) {
-            if (mb_strtolower((string) $deck->getName()) === $name) {
+            if ($deck->getName() === $name) {
                 return $deck;
             }
         }
-        self::markTestSkipped(\sprintf('The list « %s » is not in the test database (make db-test).', $name));
+        self::fail(\sprintf('The list « %s » is not in the test database (make db-test).', $name));
     }
 
     /** @return array<string, list<DeckCard>> */

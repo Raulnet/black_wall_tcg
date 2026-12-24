@@ -5,7 +5,7 @@
  *
  * Il ne rend la demande que si CHAQUE pièce que ses offres désignent est une carte de la table — le field ou le
  * Legends area d'un siège, face visible ou cachée ; sinon (un dé, 5.33 ; une carte cherchée hors de la table, 5.36) il
- * rend `null` et passe la main. Ce que le moteur sert (`TargetRules`, 10.31.2) : UNE offre par sélection, les plus
+ * rend `null` et passe la main. Ce que le moteur sert (`effect/target_rules.rs`, 10.31.2) : UNE offre par sélection, les plus
  * grandes d'abord, chacune désignant ses cartes dans l'ordre servi, puis `choose_no_target` quand le compte permet zéro
  * (« up to », 2.8). L'écran en fait UNE ENTRÉE PAR OFFRE, dans l'ordre servi ; il ne compose aucune sélection.
  *

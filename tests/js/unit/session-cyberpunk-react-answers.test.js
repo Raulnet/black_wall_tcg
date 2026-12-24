@@ -6,7 +6,7 @@
  * (`block:s0-m01`, `end_react_step`, trois `react_call_legend` à 1 €$, `react_play_program:s0-m38` Take Control à
  * 2 €$), puis les deux pas servis après `react_call_legend:s0-legends-00` et `react_play_program:s0-m38`, rejoués sur
  * une copie. `react_activate` n'est offert à aucun des 32 points : sa forme est celle de l'offre `activate` (deux
- * désignations, la carte puis sa ligne), son pas celui d'`activate` (`activated`, `CyberpunkStepView`).
+ * désignations, la carte puis sa ligne), son pas celui d'`activate` (`activated`, `step/view.rs`).
  */
 
 import test from 'node:test';

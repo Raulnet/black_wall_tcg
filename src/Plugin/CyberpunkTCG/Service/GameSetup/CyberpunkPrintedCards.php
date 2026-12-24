@@ -13,8 +13,8 @@ use App\Plugin\CyberpunkTCG\Deck\CyberpunkRam;
  * by `cyberpunk:ast:generate`), the definition of a keyword from the dictionary and the rulebook.
  *
  * <a id="sans-moteur"></a>
- * **No class of an engine is read here**: these are the two files the compiler writes and the corpus tracks. The cards as
- * the PHP engine plays them are [`CyberpunkCards`](CyberpunkCards.php), which leaves with it (E12/5.3).
+ * **No class of an engine is read here**: these are the two files the compiler writes and the corpus tracks;
+ * the engine plays from its own copy of them (`native/cyberpunk/data/cards.json`).
  *
  * Read once per request at their first use, never between two (`NoStaticDataTest`). A card the corpus does not carry, or
  * whose artifact is missing or of another schema, throws, naming it.

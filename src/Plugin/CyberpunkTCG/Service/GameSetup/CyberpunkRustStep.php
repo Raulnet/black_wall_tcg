@@ -11,9 +11,16 @@ use App\Repository\GameSnapshotRepository;
 use App\Repository\SessionDecisionRepository;
 
 /**
- * What wrote a rank of a session the Rust engine plays (`projection.step`, the `detail` of `/advance`) — cyberpunk
- * E12/4.2: [`CyberpunkStepReplay`](CyberpunkStepReplay.php#rederive), the step taken again by the service from the two
- * states stored. The origin and a rollback are known without a state.
+ * What wrote a rank of a session (`projection.step`, the `detail` of `/advance`), rederived at every reading and never
+ * stored — cyberpunk E8/4.2, E12/4.2.
+ *
+ * <a id="rederive"></a>
+ * **What the state forgets — the two d20, the ranks of the draws — is rederived**: the chance of a game is a pure function
+ * of its seed (or its declaration) and of `randomDraws`, so the service takes the step again from the two states stored,
+ * and serves it only when it leaves exactly the state of that rank — `null` otherwise, never a guess. Rank 0 is `origin`,
+ * a rank copied by `/rollback` is `rollback` (both known without a state), a rank an accepted line wrote is that `answer`
+ * or, for the line of a concession, `concession`, every other rank the imposed step that wrote it. Read by a seat, it is
+ * masked: what `/advance` returned to that seat.
  *
  * <a id="les-noms-du-pas"></a>
  * **An answer to an effect is named by the state it was given in** (`chosenNames`, `about.name`): the view of that state

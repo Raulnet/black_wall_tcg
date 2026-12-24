@@ -6,9 +6,8 @@ namespace App\Plugin\CyberpunkTCG\Native\Measure;
 
 /**
  * What one native game did, counted from what the engine ANSWERED (cyberpunk E11/4.3): the counts of
- * [`GameRun`](NativeGameRun.php#les-mesures), read where `GameMeasure` reads them — the step taken and
- * what it revealed, the fact accepted, the effects both skipped —, on the results of `advance` and `answer` instead of
- * the objects of the PHP engine. Nothing is played or derived here.
+ * [`NativeGameRun`](NativeGameRun.php#les-mesures), read in the results of `advance` and `answer` — the
+ * step taken and what it revealed, the fact accepted, the effects both skipped. Nothing is played or derived here.
  */
 final class NativeGameTally
 {

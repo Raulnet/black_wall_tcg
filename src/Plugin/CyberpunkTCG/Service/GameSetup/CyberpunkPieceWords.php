@@ -7,7 +7,12 @@ namespace App\Plugin\CyberpunkTCG\Service\GameSetup;
 /**
  * The French words of [a name](CyberpunkDesignationNames.php#les-noms), written once — cyberpunk E12/4.2:
  * `CyberpunkDesignationNames` says them of a view, `CyberpunkServedWords` of a line of the journal the Rust service
- * returns. No class of an engine is read here.
+ * returns.
+ *
+ * <a id="nom-de-place"></a>
+ * **A hidden card is named by its PLACE** — `s{seat}-{area}-{rank}`, the rank counted from index 0 of the area on two
+ * digits, `s1-hand-03` —, never by its identity: an identity would let a seat follow a card from one hidden area to
+ * another, and the identities carry the order of the list (`s0-l3`). The engine writes it (`document/engine/http.md#view`).
  */
 final class CyberpunkPieceWords
 {
@@ -58,7 +63,7 @@ final class CyberpunkPieceWords
         return sprintf('Option %d', $index + 1);
     }
 
-    /** @return array{0: int, 1: string}|null the seat and the area of a [name by place](CyberpunkHiddenCards.php#nom-de-place) */
+    /** @return array{0: int, 1: string}|null the seat and the area of a name by place (`view/hidden.rs`) */
     public static function place(string $piece): ?array
     {
         $zones = implode('|', array_keys(self::ZONES));

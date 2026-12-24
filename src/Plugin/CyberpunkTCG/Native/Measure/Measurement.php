@@ -5,9 +5,8 @@ declare(strict_types=1);
 namespace App\Plugin\CyberpunkTCG\Native\Measure;
 
 /**
- * What a run of `cyberpunk:game:measure` gives, whichever engine played it (cyberpunk E12/4.5): the two sections of the
- * tracked report, the runs they are written from, and how long it took. The native engine's is made here, the PHP
- * engine's by {@see PhpMeasure}; the command prints, writes and compares either without knowing which.
+ * What a run of `cyberpunk:game:measure` gives (cyberpunk E12/4.5): the two sections of the
+ * tracked report, the runs they are written from, and how long it took.
  */
 final readonly class Measurement
 {

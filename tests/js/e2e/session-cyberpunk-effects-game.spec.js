@@ -64,7 +64,7 @@ async function served(page, id, sequence = null) {
 /**
  * L'offre servie au siège 0 qui porte la réponse enregistrée `act`. Le moteur consigne une pièce par son identité ; une
  * pièce que le siège ne voit pas (une Legend face cachée, 5.7.4.1) lui est offerte sous son nom de place
- * (`call_legend:s0-legends-02`, `CyberpunkSeatMask#offre`), que le serveur relit vers la même identité. Le nom est lu
+ * (`call_legend:s0-legends-02`, `view/offers.rs`), que le serveur relit vers la même identité. Le nom est lu
  * à la même position dans l'état masqué de la projection que l'identité dans l'état servi : rien n'est composé.
  */
 function offerOf(now, act) {

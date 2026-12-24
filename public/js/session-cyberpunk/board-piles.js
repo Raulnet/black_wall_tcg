@@ -3,7 +3,7 @@
  *
  * - le DECK : un dos tant que le compte servi n'est pas nul, et ce compte (`board.seats[].counts.deck`) ;
  * - le TRASH, public : la PREMIÈRE carte de la liste servie de face — le moteur pose une carte au trash en tête de la
- *   liste (`Defeat`, `PlayACard`, `Held`, `Moves` : `[$card, ...$trash]`), son dessus est donc le premier rang servi —
+ *   liste (`Defeat`, `turn/play.rs`, `Held`, `Moves` : `[$card, ...$trash]`), son dessus est donc le premier rang servi —
  *   et le compte servi ;
  * - le REMOVED FROM GAME : l'épreuve ne lui donne pas de zone sur le tapis, seulement le bouton de sa fenêtre dans la
  *   barre d'outils, son compte dans son nom ; ce bouton est dessiné DÉSACTIVÉ, sa fenêtre n'existant pas encore (une

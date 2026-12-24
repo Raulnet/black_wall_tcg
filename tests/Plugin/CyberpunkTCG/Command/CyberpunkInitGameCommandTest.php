@@ -10,13 +10,12 @@ use App\Core\Game\Entity\Game;
 use App\Core\Session\Entity\GameSession;
 use App\Core\Session\Entity\GameSnapshot;
 use App\Core\Session\Entity\SeatController;
+use App\Core\Simulation\Native\NativeGameRoute;
 use App\Plugin\CyberpunkTCG\CyberpunkGame;
-use App\Plugin\CyberpunkTCG\Game\Card\TrackedPrintedCorpus;
-use App\Plugin\CyberpunkTCG\Game\Deck\GameDeck;
-use App\Plugin\CyberpunkTCG\Game\Deck\GameDeckReader;
-use App\Plugin\CyberpunkTCG\Game\Setup\GameOrigin;
-use App\Plugin\CyberpunkTCG\Game\State\GameStateVersion;
-use App\Tests\Api\SessionsPlayedByPhp;
+use App\Plugin\CyberpunkTCG\Schema\GameStateSchema;
+use App\Tests\Api\AskedNativeEngine;
+use App\Tests\Plugin\CyberpunkTCG\Support\CyberpunkRepository;
+use App\Tests\Plugin\CyberpunkTCG\Support\RequiresTheEngine;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -31,15 +30,10 @@ use Symfony\Component\Console\Tester\CommandTester;
  *
  * Isolation: every test runs inside a transaction `tearDown()` rolls back — the command's own dry-run transaction
  * nests inside it as a savepoint.
- *
- * `CyberpunkInitGameCommandRustTest` plays every test of this class again on the Rust engine (cyberpunk E12/4.1).
  */
-class CyberpunkInitGameCommandTest extends KernelTestCase
+final class CyberpunkInitGameCommandTest extends KernelTestCase
 {
-    use SessionsPlayedByPhp;
-
-    private const string DECKS = __DIR__ . '/../../../../src/Plugin/CyberpunkTCG/Resources/Decks/';
-    private const string CORPUS = __DIR__ . '/../../../../src/Plugin/CyberpunkTCG/Cards/cards.json';
+    use RequiresTheEngine;
 
     private EntityManagerInterface $entityManager;
 
@@ -104,7 +98,7 @@ class CyberpunkInitGameCommandTest extends KernelTestCase
         $snapshots = $this->entityManager->getRepository(GameSnapshot::class)->findBy(['session' => $session]);
         self::assertCount(1, $snapshots);
         self::assertSame(0, $snapshots[0]->getSequence());
-        self::assertSame(GameStateVersion::CURRENT, $snapshots[0]->getSchemaVersion());
+        self::assertSame(GameStateSchema::version(), $snapshots[0]->getSchemaVersion());
         self::assertSame(json_encode($this->origin(7)), json_encode($snapshots[0]->getState()));
         self::assertStringContainsString('next step 7.5.1', $this->display());
     }
@@ -186,16 +180,17 @@ class CyberpunkInitGameCommandTest extends KernelTestCase
         return (string) file_get_contents($file);
     }
 
-    /** @return array<string, mixed> the origin the engine builds from the two tracked lists, read without the base */
+    /** @return array<string, mixed> the origin the engine gives of the two tracked lists, read without the base */
     private function origin(int $seed): array
     {
-        $reader = new GameDeckReader(TrackedPrintedCorpus::fromFile(self::CORPUS));
-        $decks = array_map(
-            static fn (string $file): GameDeck => $reader->read((string) file_get_contents(self::DECKS . $file)),
-            ['gig_control_ggy.txt', 'hanako_control_bbg.txt'],
-        );
-
-        return GameOrigin::of($decks[0], $decks[1], $seed)->toArray();
+        return (new AskedNativeEngine())->ask(NativeGameRoute::Origin, [
+            'decks' => array_map(
+                static fn (string $list): array => ['name' => $list, 'list' => CyberpunkRepository::list($list . '.txt')],
+                ['gig_control_ggy', 'hanako_control_bbg'],
+            ),
+            'seed' => $seed,
+            'declared' => null,
+        ])->payload['state']['payload'];
     }
 
     /** A copy of `gig control GGY`, its rows in order, with four `Corpo Security`. */

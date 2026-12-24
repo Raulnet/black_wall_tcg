@@ -8,27 +8,31 @@ use App\Core\Simulation\Native\NativeGameEngineUnavailable;
 use App\Core\Simulation\Native\NativeGameRoute;
 
 /**
- * Plays ONE game of the measure on the native engine, through the Core contract, and measures it as
- * [`GameMeasure`](../../Game/Measure/GameMeasure.php#le-rejeu) measures the PHP one (cyberpunk E11/4.3). **The PHP
- * engine plays nothing here**: it neither advances, nor answers, nor replays — PHP sends, counts and compares.
+ * Plays ONE game of the measure on the native engine, through the Core contract, and measures it
+ * (cyberpunk E11/4.3): PHP sends, counts and compares.
  *
  * <a id="le-rejeu"></a>
  * **The game is played by `play`, then replayed by `advance` and `answer`.** `play` gives the origin, the facts, the
  * end and the fingerprint; the replay starts from that origin, takes every imposed step and answers with those facts,
  * its state travelling as JSON at each request. It gives what `play` does not carry — the steps and what they
  * revealed, the effects skipped, the attacks in Lag ({@see NativeGameTally}) — and the three checks of the measure,
- * any difference a `failure` with the words of `GameMeasure`:
+ * any difference a `failure`, never a number:
  *
  * 1. the fingerprint of the replay, hashed here entry by entry, is the one `play` announced: the game resumed from
  *    JSON before every move is the same game;
  * 2. the facts replayed from the origin lead to the same end, to the byte;
  * 3. the end is written back to the byte: an `advance` with no step due returns the state it was sent.
  *
- * One thing differs from the PHP measure: there `baseline` answers a second time, here the replay follows the facts.
+ * The replay follows the facts: `baseline` does not answer a second time.
+ *
+ * <a id="la-borne"></a>
+ * **The bound**: a game that has not ended after `MAX_TURNS` turns is refused, naming its pair and its seed. Two main
+ * decks of 40 cards draw one card per turn each (8.6.4), so an empty deck ends any game by turn 90 or so (8.6.4.1,
+ * 1.14); twice that is a defect of the engine or of the policy, not a long game.
  */
 final readonly class NativeGameMeasure
 {
-    /** The turns a game may last ([why](../../Game/Measure/GameMeasure.php#la-borne)): past them it is a defect. */
+    /** The turns a game may last ([why](#la-borne)). */
     public const int MAX_TURNS = 200;
 
     public function __construct(private NativeGamePlayer $player)

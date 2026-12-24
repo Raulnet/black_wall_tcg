@@ -9,7 +9,7 @@
  *     `defeat` de Live with the Aftermath, Rogue au Removed from game (`zone: removed`), une Unit adverse au trash.
  *
  * `play_legend` n'est offert à aucun des points des cinq parties de fixture : sa forme est celle de `go_solo`
- * (`CyberpunkStepView`), éprouvée ici sans badge ; le geste du CPU de même.
+ * (`step/view.rs`), éprouvée ici sans badge ; le geste du CPU de même.
  */
 
 import test from 'node:test';
@@ -47,7 +47,7 @@ const SOLO = { kind: 'answer', seat: 0, request: 'main_phase', rule: '11.29.1', 
     played: { card: 's0-l3', printed: 'rogue-amendiares-preem-solo', zone: 'field', state: 'ready', lag: true,
         holder: null, gears: [] }, skipped: [], pending: [], powers: { played: 7, holder: null, holderBefore: null } };
 
-/** `play_legend` : la même forme (`CyberpunkStepView`), la Legend dans son orientation gardée (4.5.1). */
+/** `play_legend` : la même forme (`step/view.rs`), la Legend dans son orientation gardée (4.5.1). */
 const PLAY = { ...SOLO, rule: '4.5', actionId: 'play_legend:s0-l3', paid: ['s0-eddies-00'],
     played: { ...SOLO.played, state: 'spent' } };
 

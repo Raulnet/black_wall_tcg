@@ -11,10 +11,9 @@ use App\Core\Validation\JsonSchemaValidatorInterface;
  * contract `JsonSchemaValidatorInterface` (cyberpunk E8/1.3).
  *
  * <a id="couche"></a>
- * **It lives here and not in `Game/`**: the engine imports no Core contract (ADR 0662, `GameLayerGuardTest`), and
- * this class does — the validator it is given. The re-read that throws on an unknown version stays pure, in
- * `Game/State/GameStateVersion`; the schema is a second, separate check of the FORM, which the session layer (4.1)
- * runs on the payload it stores.
+ * **It checks the FORM of a state**, on what the engine returns, before the session layer stores it. What a state may
+ * mean — its invariants, the versions the engine reads — is the Rust engine's (`native/cyberpunk/src/state/version.rs`,
+ * `native/cyberpunk/src/invariants/`).
  */
 final class GameStateSchema
 {
@@ -37,7 +36,7 @@ final class GameStateSchema
         return $schema;
     }
 
-    /** The version the schema's `$comment` names first, which must be `GameStateVersion::CURRENT`. */
+    /** The version the schema's `$comment` names first, the one the engine writes (`state/version.rs`, `CURRENT`). */
     public static function version(): string
     {
         $comment = self::schema()['$comment'] ?? null;

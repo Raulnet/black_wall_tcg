@@ -4,7 +4,7 @@
  * déclenchements (`board-trigger.js`, son interface en tête), déclaré sous `choose_option` dans `board-trigger-kinds.js`.
  * Logique PURE, sans DOM.
  *
- * Ce que le moteur sert (`EffectOffer`, 10.31) : la demande `choose_option`, son effet demandé (`awaiting.effect` : la
+ * Ce que le moteur sert (`effect/offer.rs`, 10.31) : la demande `choose_option`, son effet demandé (`awaiting.effect` : la
  * carte source et le texte servi de l'instruction, « Choose one effect ») et UNE offre `choose_option:o{i}` par option,
  * dans l'ordre imprimé — ou par type de carte (`choose_option:unit`). Le texte de chaque option est servi à côté,
  * `awaiting.options` (`[{option, text}]`, `CyberpunkOptionTexts`, E9/5.35) : l'anglais de l'option tel que le CardAst

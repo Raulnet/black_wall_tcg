@@ -18,8 +18,8 @@ use Doctrine\ORM\Mapping as ORM;
  *
  * - `declaration` — `Game\Declared\Declaration::toArray()`, as the game resumes it from its snapshot 0: whole for a
  *   game started at its origin, the answers already given taken off for a game copied at a point
- *   ([la reprise](../Game/Declared/Declaration.php#reprise-au-point));
- * - `origin` — `null` when the snapshot 0 IS the origin (`GameOrigin`, ADR 0669); for a game copied at a point, the
+ *   ([la reprise](../Service/GameSetup/CyberpunkRustDeclaredGame.php#reprise-au-point));
+ * - `origin` — `null` when the snapshot 0 IS the origin (`setup/origin.rs`, ADR 0669); for a game copied at a point, the
  *   origin its declaration is judged against (`{schemaVersion, state}`), the snapshot 0 being the point.
  *
  * It holds no rank: the next draw is the state's `randomDraws`, a seat's next answer the count of its facts. The

@@ -12,11 +12,9 @@ use App\Plugin\CyberpunkTCG\Deck\CyberpunkDeckSection;
  * A deck in base, written back as the list text the engine reads — cyberpunk E8/4.1.
  *
  * <a id="le-pont"></a>
- * **Why a text and not a reader of entities**: the engine reads a deck in ONE place, `Game/Deck/GameDeckReader`,
- * which parses a list, resolves each name on the printed corpus and holds it to 7.3 (`DeckRequirements`). A second
- * reader working on `DeckCard` rows would have to resolve names and build a `GameDeck` again — two readings of the
- * same deck, which could disagree. Writing the rows back as a list keeps the reader single, and `Game/` free of
- * Doctrine (ADR 0662): this class is the only one that reads the entity.
+ * **Why a text and not a reader of entities**: the engine reads a deck in ONE form, the text of a list
+ * (`document/engine/http.md#origin`): it parses it, resolves each name on the printed corpus and holds it to 7.3. The
+ * same text is what [every fault](../../Deck/Played/GameDeckReader.php#toutes-les-fautes) names the lines of.
  *
  * The list is the plugin's format (`document/deck/README.md`): `# name`, then one heading per section and one line
  * `quantity Name: Subtitle` per row — `Card::$name` is the card's display name, the key the importer resolves.

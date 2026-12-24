@@ -3,7 +3,7 @@
  * la séquence B12 et la fenêtre `ca-look` de `cp-anim-kit.html` ; ADR 0828, 0845, 0846, 0847, 0848). Logique PURE, sans
  * DOM.
  *
- * Ce que le moteur sert (`projection.effects.sights`, `CyberpunkEffectsView`) : les cartes que l'effet en cours montre
+ * Ce que le moteur sert (`projection.effects.sights`, `view/effects.rs`) : les cartes que l'effet en cours montre
  * au siège qui regarde au-delà de ce que leur zone dit, chacune `{card, printed, owner, zone, seats}` — une carte
  * cherchée ou regardée à son seul contrôleur (`seats` = ce siège), une carte révélée aux deux. Le serveur ne sert à un
  * siège QUE ce qu'il voit : un siège qui ne voit rien reçoit `[]`, et rien de caché n'entre dans son DOM.

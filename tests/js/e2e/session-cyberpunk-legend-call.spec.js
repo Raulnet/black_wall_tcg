@@ -15,7 +15,7 @@
  * Le cas de la partie de Raulnet — `gig-target` de `cyberpunk-effects`, « une demande est en cours » (10.11.1) — ne se
  * montre plus au menu depuis E9/5.26 : une demande d'effet ouvre la fenêtre des déclenchements, qui reste au centre
  * jusqu'à la réponse, et aucun menu ne s'ouvre sous elle. Aucun point des fixtures ne sert cette raison sans fenêtre
- * (toutes les demandes y sont posées au siège 0) : la 10.11.1 reste prouvée par `CyberpunkLegendCallTest` et par le
+ * (toutes les demandes y sont posées au siège 0) : la 10.11.1 reste prouvée par `tests/call_legend.rs` et par le
  * test unitaire `session-cyberpunk-legend-call.test.js`. Le même point relu à son rang (`?sequence=`) est une lecture :
  * ni fenêtre, ni bouton éteint.
  *

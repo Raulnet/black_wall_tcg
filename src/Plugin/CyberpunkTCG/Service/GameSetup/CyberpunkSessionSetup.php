@@ -17,36 +17,27 @@ use App\Core\Session\SeatBehaviour;
 use App\Core\Session\SeatRequest;
 use App\Core\Session\StartedSession;
 use App\Plugin\CyberpunkTCG\CyberpunkGame;
-use App\Plugin\CyberpunkTCG\Game\Card\TrackedPrintedCorpus;
-use App\Plugin\CyberpunkTCG\Game\Deck\DeckFault;
-use App\Plugin\CyberpunkTCG\Game\Deck\DeckRefused;
-use App\Plugin\CyberpunkTCG\Game\Deck\GameDeck;
-use App\Plugin\CyberpunkTCG\Game\Deck\GameDeckReader;
-use App\Plugin\CyberpunkTCG\Game\Policy\CpuBehaviour;
-use App\Plugin\CyberpunkTCG\Game\Policy\UnknownCpuBehaviour;
-use App\Plugin\CyberpunkTCG\Game\Setup\GameOrigin;
-use App\Plugin\CyberpunkTCG\Game\State\GameState;
-use App\Plugin\CyberpunkTCG\Game\State\GameStateInvariants;
-use App\Plugin\CyberpunkTCG\Game\State\GameStateVersion;
-use App\Plugin\CyberpunkTCG\Schema\GameStateSchema;
+use App\Plugin\CyberpunkTCG\Deck\Played\DeckFault;
+use App\Plugin\CyberpunkTCG\Deck\Played\DeckRefused;
+use App\Plugin\CyberpunkTCG\Deck\Played\GameDeckReader;
+use App\Plugin\CyberpunkTCG\Deck\Played\TrackedPrintedCorpus;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Starting a game of Cyberpunk TCG — cyberpunk E8/4.1, the first seat contract of the Core this plugin implements
  * (ADR 0662): `POST /api/sessions` on two Cyberpunk decks opens a `GameSession`, its two seats and its snapshot 0.
  *
  * <a id="le-snapshot-0"></a>
- * **The snapshot 0 is `GameOrigin::of()`** (ADR 0669): the six dice of each seat at its Fixer, the three Legends face
- * down in their zone and the main deck in place, both in list order, nothing shuffled, no hand, no request, turn 0.
+ * **The snapshot 0 is the origin the Rust engine makes** (`document/engine/http.md#origin`, ADR 0669): the six dice of
+ * each seat at its Fixer, the three Legends face down in their zone and the main deck in place, both in list order, nothing shuffled, no hand, no request, turn 0.
  * Nothing is advanced here: the draw of the player who chooses (7.5.1, ADR 0670) and every later step of 7.5 → 7.9
- * are the snapshots `advance` writes (4.2). It is checked against the 1.0 schema and the state's invariants before
- * it is written; a violation is a defect of the engine, never a refusal, and raises.
+ * are the snapshots `advance` writes (4.2). It is held to the schema of the state before it is written; a violation is
+ * a defect of the engine, never a refusal, and raises ([where](CyberpunkRustEngine.php#valide)).
  *
  * <a id="les-refus"></a>
  * **Two refusals, each a `SessionSetupRefusedException`** (`422`): a deck that does not follow 7.3, every fault in
  * the message with the lines of the list it was read from (rule: the rules of its faults); a CPU seat whose
- * behaviour is not one of `CpuBehaviour` (rule `ADR 0663`, no rule of the rulebook decides a seat). The controller
+ * behaviour is not one of `CyberpunkCpuBehaviour` (rule `ADR 0663`, no rule of the rulebook decides a seat). The controller
  * already refuses an unknown behaviour before reaching here; the plugin repeats it for a caller that is not the
  * controller (`cyberpunk:game:init`, 4.4). Who plays which seat is not refused: the Core allows a human and a CPU at
  * either position, and nothing in 7.5 → 7.9 ties a seat to a controller.
@@ -73,10 +64,7 @@ final readonly class CyberpunkSessionSetup implements GameSessionSetupInterface
 
     public function __construct(
         private EntityManagerInterface $entityManager,
-        private GameStateSchema $schema,
-        private CyberpunkRustEngine $rust,
-        #[Autowire(env: 'enum:' . CyberpunkSessionMotor::class . ':CYBERPUNK_SESSION_ENGINE')]
-        private CyberpunkSessionMotor $motor,
+        private CyberpunkRustEngine $engine,
         private CyberpunkDeckText $lists = new CyberpunkDeckText(),
     ) {
     }
@@ -86,27 +74,27 @@ final readonly class CyberpunkSessionSetup implements GameSessionSetupInterface
         return CyberpunkGame::SLUG === $game->getSlug();
     }
 
-    /** cyberpunk E8/3.1 — `CpuBehaviour`, its closed list. */
+    /** cyberpunk E8/3.1 — `CyberpunkCpuBehaviour`, its closed list. */
     public function seatBehaviours(): array
     {
         return array_map(
-            static fn (CpuBehaviour $behaviour): SeatBehaviour => new SeatBehaviour(
+            static fn (CyberpunkCpuBehaviour $behaviour): SeatBehaviour => new SeatBehaviour(
                 $behaviour->value,
                 $behaviour->label(),
                 $behaviour->description(),
             ),
-            CpuBehaviour::cases(),
+            CyberpunkCpuBehaviour::cases(),
         );
     }
 
     public function defaultSeatBehaviour(): string
     {
-        return CpuBehaviour::default()->value;
+        return CyberpunkCpuBehaviour::default()->value;
     }
 
     public function start(Game $game, array $seats, ?int $seed, string $matchId): StartedSession
     {
-        return $this->write($game, $seats, $seed, $this->opening($seats, $seed));
+        return $this->write($game, $seats, $seed, $this->origin($seats, $seed));
     }
 
     /**
@@ -150,48 +138,20 @@ final readonly class CyberpunkSessionSetup implements GameSessionSetupInterface
     }
 
     /**
-     * The origin of a game on these seats' decks (ADR 0669), checked, nothing written — what `start()` writes as its
-     * snapshot 0, and what the copy door of the e2e rebuilds a fixture's origin from (cyberpunk E8/4.5). A `null` seed
-     * is a declared game (ADR 0665).
+     * The origin the Rust engine makes of these seats' decks (ADR 0669), nothing written: for a seed, OR for the
+     * declaration of a game without one (ADR 0665), which it judges against that origin (`document/engine/http.md#origin`).
      *
-     * @param array<int, SeatRequest> $seats
-     */
-    public function origin(array $seats, ?int $seed): GameState
-    {
-        [$deck0, $deck1] = $this->requireSeats($seats);
-        $reader = new GameDeckReader(TrackedPrintedCorpus::fromFile(self::CORPUS));
-        $origin = GameOrigin::of($this->read($reader, $deck0), $this->read($reader, $deck1), $seed);
-        $this->assertValid($origin);
-
-        return $origin;
-    }
-
-    /**
-     * The state the snapshot 0 stores, from the engine that [plays this session](CyberpunkSessionMotor.php#le-reglage).
-     *
-     * <a id="origine-rust"></a>
-     * **Under `rust`, the engine refuses and PHP words the refusal** (cyberpunk E12/4.1): the route names one rule, where
-     * the screen shows every fault with its lines — the list refused is read again here to say them all.
-     *
-     * @param array<int, SeatRequest> $seats
-     */
-    private function opening(array $seats, ?int $seed): CyberpunkStatePayload
-    {
-        return $this->motor->isRust()
-            ? $this->rustOrigin($seats, $seed)
-            : new CyberpunkStatePayload(GameStateVersion::CURRENT, $this->origin($seats, $seed)->toArray());
-    }
-
-    /**
-     * The origin the Rust engine makes of these seats' decks, for a seed OR for a declaration, which it judges against
-     * that origin (`document/engine/http.md#origin`).
+     * <a id="origine-refusee"></a>
+     * **The engine refuses and PHP words the refusal** (cyberpunk E12/4.1): the route names one rule, where the screen
+     * shows every fault with its lines — the list refused is
+     * [read again here](../../Deck/Played/GameDeckReader.php#toutes-les-fautes) to say them all.
      *
      * @param array<int, SeatRequest>   $seats
      * @param array<string, mixed>|null $declared
      *
      * @throws SessionSetupRefusedException a deck, a seat, or a declaration refused
      */
-    public function rustOrigin(array $seats, ?int $seed, ?array $declared = null): CyberpunkStatePayload
+    public function origin(array $seats, ?int $seed, ?array $declared = null): CyberpunkStatePayload
     {
         $decks = $this->requireSeats($seats);
         [$first, $second] = array_map(
@@ -199,7 +159,7 @@ final readonly class CyberpunkSessionSetup implements GameSessionSetupInterface
             $decks,
         );
         try {
-            return $this->rust->origin([$first, $second], $seed, $declared);
+            return $this->engine->origin([$first, $second], $seed, $declared);
         } catch (SessionSetupRefusedException $refused) {
             $reader = new GameDeckReader(TrackedPrintedCorpus::fromFile(self::CORPUS));
             foreach ($decks as $deck) {
@@ -210,12 +170,12 @@ final readonly class CyberpunkSessionSetup implements GameSessionSetupInterface
         }
     }
 
-    /** 7.3 — the deck written back as its list and read by the engine itself (`GameDeckReader`). */
-    private function read(GameDeckReader $reader, Deck $deck): GameDeck
+    /** 7.3 — the deck written back as its list, every fault of it thrown. */
+    private function read(GameDeckReader $reader, Deck $deck): void
     {
         $text = $this->lists->of($deck);
         try {
-            return $reader->read($text);
+            $reader->read($text);
         } catch (DeckRefused $refused) {
             $rules = $refused->rules();
             throw new SessionSetupRefusedException(
@@ -244,18 +204,6 @@ final readonly class CyberpunkSessionSetup implements GameSessionSetupInterface
         );
 
         return sprintf('The deck « %s » is refused: %s.', $refused->title ?? '?', implode('; ', $faults));
-    }
-
-    /** ADR 0669 — the snapshot 0 holds the 1.0 contract and the state's invariants, or the engine is wrong. */
-    private function assertValid(GameState $origin): void
-    {
-        $violations = [...GameStateInvariants::violations($origin), ...array_map(
-            static fn (array $violation): string => $violation['path'] . ': ' . $violation['message'],
-            $this->schema->violations($origin->toArray()),
-        )];
-        if ([] !== $violations) {
-            throw new \LogicException('The origin of a Cyberpunk game is invalid: ' . implode('; ', $violations));
-        }
     }
 
     /**
@@ -287,8 +235,8 @@ final readonly class CyberpunkSessionSetup implements GameSessionSetupInterface
             return;
         }
         try {
-            CpuBehaviour::fromName((string) $seat->behaviour);
-        } catch (UnknownCpuBehaviour $unknown) {
+            CyberpunkCpuBehaviour::fromName((string) $seat->behaviour);
+        } catch (CyberpunkUnknownBehaviour $unknown) {
             throw new SessionSetupRefusedException(
                 sprintf('The CPU at seat %d: %s', $seat->position, $unknown->getMessage()),
                 self::SEATS_RULE,

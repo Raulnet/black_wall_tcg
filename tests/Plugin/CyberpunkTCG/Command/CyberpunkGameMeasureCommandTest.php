@@ -10,7 +10,8 @@ use App\Plugin\CyberpunkTCG\Native\Measure\NativeGameSpeed;
 use App\Plugin\CyberpunkTCG\Native\Measure\NativeMeasure;
 use App\Plugin\CyberpunkTCG\Native\Measure\NativeParallelSpeed;
 use App\Tests\Plugin\CyberpunkTCG\Native\Measure\PublishedGames;
-use App\Tests\Plugin\CyberpunkTCG\Native\Measure\ServicePlayedInPhp;
+use App\Tests\Plugin\CyberpunkTCG\Native\Measure\RelayedEngine;
+use App\Tests\Plugin\CyberpunkTCG\Support\RequiresTheEngine;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Command\Command;
@@ -23,15 +24,17 @@ use Symfony\Component\HttpClient\Response\MockResponse;
 /**
  * `cyberpunk:game:measure` (cyberpunk E8/5.1, E8/5.2) on the tracked corpus and lists: every ordered pair replays to
  * the byte, its setup and its whole game, every game ends, and the tracked report `document/engine/measure.md` is the one the engine writes today — the guard of
- * `make cyberpunk-game-measure-check`, run by `make test` too. No database, no kernel.
+ * `make cyberpunk-game-measure-check`, run by `make test` too. The `engine` service plays; no database, no kernel.
  */
 final class CyberpunkGameMeasureCommandTest extends TestCase
 {
+    use RequiresTheEngine;
+
     private const string ROOT = __DIR__ . '/../../../..';
 
     public function test_every_pair_replays_to_the_byte_and_the_tracked_report_is_up_to_date(): void
     {
-        $tester = self::tester();
+        $tester = self::tester((new RelayedEngine())->whole());
 
         $status = $tester->execute(['--format' => 'json', '--check' => true]);
 
@@ -49,7 +52,7 @@ final class CyberpunkGameMeasureCommandTest extends TestCase
         self::assertCount(81, $runs['games']);
         self::assertSame([null], array_values(array_unique(array_column($runs['games'], 'failure'))));
         self::assertNotContains(null, array_column($runs['games'], 'cause'), 'every game has ended');
-        self::assertSame(['baseline', 'plans', 'games'], array_keys($runs), 'no engine asked, no label');
+        self::assertSame(['baseline', 'plans', 'games'], array_keys($runs));
     }
 
     public function test_an_unknown_format_is_refused(): void
@@ -63,57 +66,44 @@ final class CyberpunkGameMeasureCommandTest extends TestCase
     {
         $tester = self::tester();
 
-        self::assertSame(Command::INVALID, $tester->execute(['--speed' => '0', '--engine' => 'rust']));
-        self::assertStringContainsString('--speed : un nombre de passages', $tester->getDisplay());
         self::assertSame(Command::INVALID, $tester->execute(['--speed' => '0']));
-        self::assertStringContainsString('--speed', $tester->getDisplay());
+        self::assertStringContainsString('--speed : un nombre de passages', $tester->getDisplay());
     }
 
-    /** `--engine=rust --seed=4` is the report of `--seed=4`, under its label, in each format. */
-    public function test_the_rust_engine_gives_the_report_of_php_labelled(): void
+    /** `--seed=4`: that whole game alone, in each format. */
+    public function test_a_seed_gives_its_whole_game_alone_in_each_format(): void
     {
-        $label = '> Moteur : `rust` (service `engine`).';
+        $reports = [];
         foreach (['json', 'markdown', 'table'] as $format) {
-            $php = self::tester();
-            $rust = self::tester((new ServicePlayedInPhp())->whole());
+            $tester = self::tester((new RelayedEngine())->whole());
 
-            self::assertSame(Command::SUCCESS, $php->execute(['--seed' => '4', '--format' => $format]));
-            $status = $rust->execute(['--engine' => 'rust', '--seed' => '4', '--format' => $format]);
+            $status = $tester->execute(['--seed' => '4', '--format' => $format]);
 
-            self::assertSame(Command::SUCCESS, $status, $rust->getDisplay());
-            if ('json' === $format) {
-                $runs = json_decode($php->getDisplay(), true, flags: \JSON_THROW_ON_ERROR);
-                self::assertSame([[4, 'gig_control_ggy', 'ola_rrg_jackie']], array_map(
-                    static fn (array $run): array => [$run['seed'], $run['first'], $run['second']],
-                    $runs['games'],
-                ));
-                self::assertSame(
-                    ['engine' => 'rust'] + $runs,
-                    json_decode($rust->getDisplay(), true, flags: \JSON_THROW_ON_ERROR),
-                );
-                continue;
-            }
-            [$first, $report] = explode("\n\n", $rust->getDisplay(), 2);
-            self::assertStringStartsWith($label, $first);
-            self::assertSame($php->getDisplay(), $report);
-            self::assertStringNotContainsString($label, $php->getDisplay());
-            self::assertSame('markdown' === $format, str_contains($report, '<a id="parties"></a>'));
+            self::assertSame(Command::SUCCESS, $status, $tester->getDisplay());
+            $reports[$format] = $tester->getDisplay();
         }
+        $runs = json_decode($reports['json'], true, flags: \JSON_THROW_ON_ERROR);
+        self::assertSame([[4, 'gig_control_ggy', 'ola_rrg_jackie']], array_map(
+            static fn (array $run): array => [$run['seed'], $run['first'], $run['second']],
+            $runs['games'],
+        ));
+        self::assertStringContainsString('<a id="parties"></a>', $reports['markdown']);
+        self::assertStringNotContainsString('<a id="parties"></a>', $reports['table']);
     }
 
     public function test_a_service_stopped_fails_and_says_so(): void
     {
-        $tester = self::tester(ServicePlayedInPhp::wholeOver(
+        $tester = self::tester(RelayedEngine::wholeOver(
             static fn (): never => throw new TransportException('Connection refused'),
         ));
 
-        self::assertSame(Command::FAILURE, $tester->execute(['--engine' => 'rust']));
+        self::assertSame(Command::FAILURE, $tester->execute([]));
         $display = (string) preg_replace('/\s+/', ' ', $tester->getDisplay());
         self::assertStringContainsString('Le service Rust ne répond pas à http://engine:8080', $display);
-        self::assertStringNotContainsString('Parties :', $display, 'no report, and no fall back on PHP');
+        self::assertStringNotContainsString('Parties :', $display, 'no report');
     }
 
-    /** `--speed=2 --engine=rust`: every game asked twice to `play` and nothing else, three durations, three rates. */
+    /** `--speed=2`: every game asked twice to `play` and nothing else, three durations, three rates. */
     public function test_the_speed_of_the_rust_engine_is_three_durations(): void
     {
         $asked = [];
@@ -122,9 +112,9 @@ final class CyberpunkGameMeasureCommandTest extends TestCase
 
             return PublishedGames::answer($options, 'engine;dur=2, service;dur=5');
         };
-        $tester = self::tester(ServicePlayedInPhp::wholeOver($service), ServicePlayedInPhp::player($service));
+        $tester = self::tester(RelayedEngine::wholeOver($service), RelayedEngine::player($service));
 
-        $status = $tester->execute(['--engine' => 'rust', '--speed' => '2']);
+        $status = $tester->execute(['--speed' => '2']);
 
         $display = $tester->getDisplay();
         self::assertSame(Command::SUCCESS, $status, $display);
@@ -147,9 +137,9 @@ final class CyberpunkGameMeasureCommandTest extends TestCase
 
             return PublishedGames::answer($options, 'engine;dur=2, service;dur=5');
         };
-        $tester = self::tester(ServicePlayedInPhp::wholeOver($service), ServicePlayedInPhp::player($service));
+        $tester = self::tester(RelayedEngine::wholeOver($service), RelayedEngine::player($service));
 
-        $status = $tester->execute(['--engine' => 'rust', '--speed' => '1', '--no-fingerprint' => true]);
+        $status = $tester->execute(['--speed' => '1', '--no-fingerprint' => true]);
 
         self::assertSame(Command::SUCCESS, $status, $tester->getDisplay());
         self::assertSame(81, $refused);
@@ -167,7 +157,7 @@ final class CyberpunkGameMeasureCommandTest extends TestCase
         };
         $tester = self::tester(parallel: $service);
 
-        $status = $tester->execute(['--engine' => 'rust', '--speed' => '2', '--parallel' => '4']);
+        $status = $tester->execute(['--speed' => '2', '--parallel' => '4']);
 
         $display = $tester->getDisplay();
         self::assertSame(Command::SUCCESS, $status, $display);
@@ -179,7 +169,7 @@ final class CyberpunkGameMeasureCommandTest extends TestCase
         $down = self::tester(parallel: static fn (): never => throw new TransportException('Connection refused'));
         self::assertSame(
             Command::FAILURE,
-            $down->execute(['--engine' => 'rust', '--speed' => '1', '--parallel' => '4', '--no-fingerprint' => true]),
+            $down->execute(['--speed' => '1', '--parallel' => '4', '--no-fingerprint' => true]),
         );
         self::assertStringContainsString('ne répond pas à http://engine:8080', self::said($down));
     }
@@ -187,22 +177,22 @@ final class CyberpunkGameMeasureCommandTest extends TestCase
     public function test_the_speed_of_a_service_stopped_fails_and_says_so(): void
     {
         $down = static fn (): never => throw new TransportException('Connection refused');
-        $tester = self::tester(null, ServicePlayedInPhp::player($down));
+        $tester = self::tester(null, RelayedEngine::player($down));
 
-        self::assertSame(Command::FAILURE, $tester->execute(['--engine' => 'rust', '--speed' => '1']));
+        self::assertSame(Command::FAILURE, $tester->execute(['--speed' => '1']));
         $display = (string) preg_replace('/\s+/', ' ', $tester->getDisplay());
         self::assertStringContainsString('Le service Rust ne répond pas à http://engine:8080', $display);
-        self::assertStringNotContainsString('parties/s', $display, 'no duration, and no fall back on PHP');
+        self::assertStringNotContainsString('parties/s', $display, 'no duration');
     }
 
     public function test_a_game_the_service_does_not_play_fails(): void
     {
-        $tester = self::tester(ServicePlayedInPhp::wholeOver(new MockResponse(
-            '{"contract":"1.0","content":"1.0","not_migrated":{"message":"plus tard"}}',
+        $tester = self::tester(RelayedEngine::wholeOver(new MockResponse(
+            '{"contract":"1.1","content":"1.0","not_migrated":{"message":"plus tard"}}',
             ['http_code' => 501],
         )));
 
-        self::assertSame(Command::FAILURE, $tester->execute(['--engine' => 'rust', '--seed' => '80']));
+        self::assertSame(Command::FAILURE, $tester->execute(['--seed' => '80']));
         self::assertStringContainsString('not_migrated', $tester->getDisplay());
     }
 
@@ -210,9 +200,9 @@ final class CyberpunkGameMeasureCommandTest extends TestCase
     {
         $alter = static fn (string $route, array $result): array
             => 'play' === $route ? ['fingerprint' => 'autre'] + $result : $result;
-        $tester = self::tester((new ServicePlayedInPhp(true, $alter))->whole());
+        $tester = self::tester((new RelayedEngine($alter))->whole());
 
-        self::assertSame(Command::FAILURE, $tester->execute(['--engine' => 'rust', '--seed' => '80']));
+        self::assertSame(Command::FAILURE, $tester->execute(['--seed' => '80']));
         self::assertStringContainsString(
             'yyr_river contre yyr_river, graine 80, partie entière : the game resumed from JSON differs.',
             (string) preg_replace('/\s+/', ' ', $tester->getDisplay()),
@@ -220,25 +210,21 @@ final class CyberpunkGameMeasureCommandTest extends TestCase
     }
 
     /**
-     * On a campaign of two lists, each engine writes the whole report, the same to the byte. Then the guard of the
-     * native one: green on it, red on a game and a setup played otherwise, which are named, and red without a service.
+     * On a campaign of two lists, the report written, then its guard: green on it, red on a game and a setup that differ,
+     * which are named, and red without a service.
      */
-    public function test_the_rust_engine_writes_the_report_of_php_and_its_guard_names_what_differs(): void
+    public function test_the_report_is_written_and_its_guard_names_what_differs(): void
     {
         $project = self::project('gig_control_ggy', 'yyr');
         $report = $project . '/src/Plugin/CyberpunkTCG/document/engine/measure.md';
         try {
-            self::assertSame(Command::SUCCESS, self::tester(project: $project)->execute(['--write' => true]));
+            $options = ['--check' => true];
+            $native = self::tester((new RelayedEngine())->whole(), project: $project);
+            self::assertSame(Command::SUCCESS, $native->execute(['--write' => true]));
             $written = (string) file_get_contents($report);
-            $options = ['--engine' => 'rust', '--check' => true];
-
-            file_put_contents($report, '');
-            $native = self::tester((new ServicePlayedInPhp())->whole(), project: $project);
-            self::assertSame(Command::SUCCESS, $native->execute(['--engine' => 'rust', '--write' => true]));
-            self::assertSame($written, file_get_contents($report), 'the setup and the games, unlabelled');
             self::assertStringContainsString('Durée : 36 mises en place', self::said($native));
 
-            $same = self::tester((new ServicePlayedInPhp())->whole(), project: $project);
+            $same = self::tester((new RelayedEngine())->whole(), project: $project);
             self::assertSame(Command::SUCCESS, $same->execute($options), $same->getDisplay());
             self::assertStringContainsString('4 parties et 36 mises en place jouées par le moteur Rust', self::said($same));
 
@@ -253,20 +239,20 @@ final class CyberpunkGameMeasureCommandTest extends TestCase
             );
             self::assertSame(2, $count, 'the row of the setup and the one of the whole game');
             file_put_contents($report, $altered);
-            $other = self::tester((new ServicePlayedInPhp())->whole(), project: $project);
+            $other = self::tester((new RelayedEngine())->whole(), project: $project);
             self::assertSame(Command::FAILURE, $other->execute($options));
             self::assertStringContainsString('2 différence(s)', self::said($other));
             self::assertStringContainsString('yyr contre gig_control_ggy, graine 2 : Vainqueur', self::said($other));
             self::assertStringContainsString('mise en place yyr contre gig_control_ggy, graine 2', self::said($other));
             self::assertSame($altered, file_get_contents($report), 'a guard writes nothing');
 
-            $stopped = self::tester(ServicePlayedInPhp::wholeOver(
+            $stopped = self::tester(RelayedEngine::wholeOver(
                 static fn (): never => throw new TransportException('Connection refused'),
             ), project: $project);
             self::assertSame(Command::FAILURE, $stopped->execute($options));
             self::assertStringContainsString('Le service Rust ne répond pas', self::said($stopped));
             self::assertStringNotContainsString('mises en place', self::said($stopped));
-            self::assertSame(Command::FAILURE, $stopped->execute(['--engine' => 'rust', '--write' => true]));
+            self::assertSame(Command::FAILURE, $stopped->execute(['--write' => true]));
             self::assertSame($altered, file_get_contents($report), 'no measure, no report');
         } finally {
             (new Filesystem())->remove($project);
@@ -303,45 +289,24 @@ final class CyberpunkGameMeasureCommandTest extends TestCase
         $tester = self::tester();
 
         self::assertSame(Command::INVALID, $tester->execute($options));
-        self::assertStringContainsString($said, $tester->getDisplay());
+        self::assertStringContainsString($said, self::said($tester));
     }
 
     /** @return iterable<string, array{array<string, string|true>, string}> */
     public static function refusedOptions(): iterable
     {
-        yield 'an engine unknown' => [['--engine' => 'go'], '--engine : php, rust'];
-        yield 'rust, --write and a seed' => [
-            ['--engine' => 'rust', '--write' => true, '--seed' => '4'],
-            '--write : le rapport suivi',
-        ];
-        yield 'rust, --speed and --write' => [
-            ['--engine' => 'rust', '--speed' => '1', '--write' => true],
-            '--write.',
-        ];
-        yield 'rust, --check and a seed' => [
-            ['--engine' => 'rust', '--check' => true, '--seed' => '4'],
-            '--check compare toutes les parties',
-        ];
-        yield 'rust, --speed and --check' => [
-            ['--engine' => 'rust', '--speed' => '1', '--check' => true],
-            'pas de --check',
-        ];
-        yield 'rust, --speed and a seed' => [['--engine' => 'rust', '--speed' => '1', '--seed' => '4'], 'pas de --seed'];
-        foreach ([[], ['--speed' => '1'], ['--engine' => 'rust'], ['--engine' => 'rust', '--check' => true]] as $with) {
+        yield '--speed and --write' => [['--speed' => '1', '--write' => true], 'ni de --write.'];
+        yield '--speed and --check' => [['--speed' => '1', '--check' => true], 'pas de --check'];
+        foreach ([[], ['--check' => true]] as $with) {
             yield '--no-fingerprint and ' . json_encode($with, \JSON_THROW_ON_ERROR) => [
                 ['--no-fingerprint' => true] + $with,
-                '--no-fingerprint : seulement avec --speed et --engine=rust',
+                '--no-fingerprint : seulement avec --speed.',
             ];
         }
-        foreach ([[], ['--speed' => '1'], ['--engine' => 'rust']] as $with) {
-            yield '--parallel and ' . json_encode($with, \JSON_THROW_ON_ERROR) => [
-                ['--parallel' => '4'] + $with,
-                '--parallel : un nombre de parties à la fois',
-            ];
-        }
+        yield '--parallel alone' => [['--parallel' => '4'], '--parallel : un nombre de parties à la fois'];
         foreach (['0', '-1', 'x'] as $count) {
             yield '--parallel=' . $count => [
-                ['--engine' => 'rust', '--speed' => '1', '--parallel' => $count],
+                ['--speed' => '1', '--parallel' => $count],
                 '--parallel : un nombre de parties à la fois',
             ];
         }
@@ -363,11 +328,11 @@ final class CyberpunkGameMeasureCommandTest extends TestCase
 
         return new CommandTester(new CyberpunkGameMeasureCommand(
             $project,
-            $native ?? ServicePlayedInPhp::wholeOver($silent),
-            new NativeGameSpeed($timed ?? ServicePlayedInPhp::player($silent)),
+            $native ?? RelayedEngine::wholeOver($silent),
+            new NativeGameSpeed($timed ?? RelayedEngine::player($silent)),
             new NativeParallelSpeed(
                 new MockHttpClient($parallel ?? $silent),
-                $timed ?? ServicePlayedInPhp::player($silent),
+                $timed ?? RelayedEngine::player($silent),
             ),
         ));
     }

@@ -13,13 +13,13 @@ use App\Core\Session\Fixture\E2eFixtureCopy;
 use App\Core\Session\Fixture\E2eFixtureFile;
 use App\Core\Session\SeatRequest;
 use App\Plugin\CyberpunkTCG\CyberpunkGame;
-use App\Plugin\CyberpunkTCG\Game\State\GameStateVersion;
 use App\Plugin\CyberpunkTCG\Repository\CyberpunkDeclarationRowRepository;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkDeclaredGames;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkPointCopy;
 use App\Repository\DeckRepository;
 use App\Repository\SessionDecisionRepository;
 use App\Repository\UserRepository;
+use App\Tests\Plugin\CyberpunkTCG\Support\RequiresTheEngine;
 use App\User\Entity\User;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -34,9 +34,9 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * (`CyberpunkPointCopy`, what the copy door of the e2e writes), and the test answers it — nothing before it is played
  * again. Everything is written inside one transaction rolled back after each test.
  */
-class GameSessionCyberpunkFixtureTest extends WebTestCase
+final class GameSessionCyberpunkFixtureTest extends WebTestCase
 {
-    use SessionsPlayedByPhp;
+    use RequiresTheEngine;
 
     private const string FIXTURE = __DIR__ . '/../js/e2e/fixtures/cyberpunk-setup.json';
 
@@ -213,23 +213,14 @@ class GameSessionCyberpunkFixtureTest extends WebTestCase
         return $repository->journalOf($session);
     }
 
-    /**
-     * A point of the fixture as the current contract reads it: a point recorded under an earlier version (1.0, the
-     * palier A's) reads exactly, each key a later one adds at « nothing yet » (E8/1.4).
-     */
     private function pointState(string $name): string
     {
-        $point = $this->point($name);
-
-        return (string) json_encode(GameStateVersion::read($point['schemaVersion'], $point['state'])->toArray());
+        return (string) json_encode($this->point($name)['state']);
     }
 
     private function latestState(GameSession $session): string
     {
-        $latest = $this->latest($session);
-        $state = GameStateVersion::read($latest->getSchemaVersion(), $latest->getState());
-
-        return (string) json_encode($state->toArray());
+        return (string) json_encode($this->latest($session)->getState());
     }
 
     private function latest(GameSession $session): GameSnapshot

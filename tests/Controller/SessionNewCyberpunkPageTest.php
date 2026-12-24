@@ -20,7 +20,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  *
  * The decks offered are the ones `PlayableDecks` serves, each option naming its three Legends (the `legends` section
  * of its lines) for the JS to copy under the field; seat 0 is the human, seat 1 the CPU at the plugin's default
- * (`CpuBehaviour::default()`); no word of One Piece; the texts come from the plugin's `cyberpunk_session` pool, in the
+ * (`CyberpunkCpuBehaviour::default()`); no word of One Piece; the texts come from the plugin's `cyberpunk_session` pool, in the
  * language of the request (`?locale=`, kept in session by the Core — ADR 0514).
  *
  * Fixtures: the Cyberpunk game and its eight imported lists of `make db-test`; nothing is written.

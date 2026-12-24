@@ -75,10 +75,10 @@ final class NativeParallelSpeedTest extends KernelTestCase
     public static function failures(): iterable
     {
         $timed = ['response_headers' => ['Server-Timing' => self::TIMING]];
-        $result = static fn (string $result): string => '{"contract":"1.0","content":"1.0","result":' . $result . '}';
+        $result = static fn (string $result): string => '{"contract":"1.1","content":"1.0","result":' . $result . '}';
 
         yield 'a game not played' => [
-            new MockResponse('{"contract":"1.0","content":"1.0","refusal":{"message":"non"}}', ['http_code' => 422]),
+            new MockResponse('{"contract":"1.1","content":"1.0","refusal":{"message":"non"}}', ['http_code' => 422]),
             true, 'graine 0 : la route « play » du moteur natif répond « refused » : non'];
         yield 'no duration' => [new MockResponse($result('{"facts":[]}')), true, 'n\'annonce pas la durée « engine »'];
         yield 'another game' => [new MockResponse($result('{"fingerprint":"abc"}'), $timed), true,
@@ -99,6 +99,6 @@ final class NativeParallelSpeedTest extends KernelTestCase
 
     private static function speed(\Closure $timed, \Closure $witness): NativeParallelSpeed
     {
-        return new NativeParallelSpeed(new MockHttpClient($timed), ServicePlayedInPhp::player($witness));
+        return new NativeParallelSpeed(new MockHttpClient($timed), RelayedEngine::player($witness));
     }
 }

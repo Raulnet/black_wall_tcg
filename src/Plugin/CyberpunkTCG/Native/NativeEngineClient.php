@@ -31,7 +31,7 @@ final readonly class NativeEngineClient
     public const string DEFAULT_URL = 'http://engine:8080';
 
     /** The versions this client writes in every envelope: the form of the core, the content of Cyberpunk TCG. */
-    public const string CONTRACT = '1.0';
+    public const string CONTRACT = '1.1';
     public const string CONTENT = '1.0';
 
     public const string GAME = 'cyberpunk_tcg';
@@ -44,7 +44,7 @@ final readonly class NativeEngineClient
     ) {
     }
 
-    /** The opening of every request body: `{"contract":"1.0","content":"1.0"`, its keys to follow. */
+    /** The opening of every request body: `{"contract":"1.1","content":"1.0"`, its keys to follow. */
     public static function envelope(): string
     {
         return sprintf('{"contract":"%s","content":"%s"', self::CONTRACT, self::CONTENT);

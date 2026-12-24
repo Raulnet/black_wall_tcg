@@ -10,10 +10,10 @@ namespace App\Plugin\CyberpunkTCG\Service\GameSetup;
  */
 enum CyberpunkRefusal: string
 {
-    /** The request open waits for the other seat (`Offer::judge()`). */
+    /** The request open waits for the other seat. */
     case NotAsked = 'not_asked';
 
-    /** The identifier is not an action of the offer of the request open (`Offer::judge()`). */
+    /** The identifier is not an action of the offer of the request open. */
     case NotOffered = 'not_offered';
 
     /** No request is open: an imposed step comes first (7.4, through `/advance`), or the game is over. */
@@ -25,7 +25,7 @@ enum CyberpunkRefusal: string
     /** A concession during the setup: the session concludes only once its first turn has begun (8.2.1, E8/4.6). */
     case GameNotStarted = 'game_not_started';
 
-    /** A CPU seat whose behaviour is not one of `CpuBehaviour`. */
+    /** A CPU seat whose behaviour is not one of `CyberpunkCpuBehaviour`. */
     case UnknownBehaviour = 'unknown_behaviour';
 
     /** A CPU seat whose profile has no policy for the request it is asked. */
@@ -43,7 +43,7 @@ enum CyberpunkRefusal: string
     /** The engine has no request open, no step to take, and the first turn has not begun. */
     case EngineDefect = 'engine_defect';
 
-    /** The code of a seat's answer that `Offer::judge()` or `Referee::answer()` refused. */
+    /** The code of a seat's answer that the engine refused. */
     public static function ofAnswer(?int $askedSeat, int $bySeat): self
     {
         return match (true) {

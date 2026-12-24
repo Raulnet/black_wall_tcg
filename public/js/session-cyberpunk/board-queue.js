@@ -2,7 +2,7 @@
  * LA FILE DES EFFETS ET L'EFFET EN COURS — cyberpunk E9/5.26, la section « EN ATTENTE · un effet à la fois » de
  * `cp-anim-kit.html` (B8, B15 ; lignes 5.8.1, 5.8.2, 5.8.5 de `cp-board-actions-animations.md`). Logique PURE, sans DOM.
  *
- * Elle recopie ce que `projection.effects` sert (`CyberpunkEffectsView`, la forme `#forme`) : l'effet en cours
+ * Elle recopie ce que `projection.effects` sert (`view/effects.rs`, la forme `#forme`) : l'effet en cours
  * (`resolving`), marqué `is-now` comme l'épreuve, puis la file (`queue`) DANS L'ORDRE SERVI — l'écran ne l'ordonne pas
  * (l'ordre se choisit à la 5.27). Chaque entrée porte sa carte source et le texte de sa ligne, servis ; une source que
  * le siège ne voit pas (`card: null`) est nommée par son nom servi (`name`, E9/5.42), sans texte. Sans effet en cours ni en

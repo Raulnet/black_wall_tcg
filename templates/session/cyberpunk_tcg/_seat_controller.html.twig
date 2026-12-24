@@ -6,7 +6,7 @@
     siège, donc rien à choisir et rien que le JS puisse déplacer : `claimHumanSeat()` ne trouve aucune autre valeur.
 
     Le comportement du siège CPU se choisit sous ce partiel, dans `new.html.twig`, parmi ce que le plugin offre
-    (`CpuBehaviour`, son défaut présélectionné — ADR 0105). Les textes sont ceux du domaine `cyberpunk_session`.
+    (`CyberpunkCpuBehaviour`, son défaut présélectionné — ADR 0105). Les textes sont ceux du domaine `cyberpunk_session`.
 #}
 {% set controller = seat == 0 ? 'human' : 'cpu' %}
 <div class="mb-3">

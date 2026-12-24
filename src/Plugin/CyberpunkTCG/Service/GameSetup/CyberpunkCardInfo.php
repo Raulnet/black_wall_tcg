@@ -5,8 +5,15 @@ declare(strict_types=1);
 namespace App\Plugin\CyberpunkTCG\Service\GameSetup;
 
 /**
- * `projection.cards` — what « Info » shows of every corpus card a seat sees ([the reading](CyberpunkSeatReadings.php#lectures)),
- * read from the state as that seat is served it, whichever engine masked it (cyberpunk E12/4.2). A die has no `card`.
+ * `projection.cards` — what « Info » shows of every corpus card a seat sees ([the reading](#lectures)),
+ * read from the state as that seat is served it (cyberpunk E12/4.2). A die has no `card`.
+ *
+ * <a id="lectures"></a>
+ * By the slug the state names (`card`): `{name, text, keywords, keywordDefinitions, ram}` — the printed name, the text of
+ * each line of its CardAst in order, the keywords those lines carry (their identifiers), the same keywords each with its
+ * name, its definition and its rule (`{id, name, definition, rule}`,
+ * [a keyword](CyberpunkKeywordRules.php#un-mot-clef), ADR 0788), its RAM `{color, amount}` or `null` (3.20.1). A card
+ * served by its place has no slug, so nothing of it is read here.
  */
 final class CyberpunkCardInfo
 {

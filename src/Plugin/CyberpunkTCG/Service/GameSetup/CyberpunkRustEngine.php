@@ -10,7 +10,6 @@ use App\Core\Simulation\Native\NativeGameAnswer;
 use App\Core\Simulation\Native\NativeGameEngineFailed;
 use App\Core\Simulation\Native\NativeGameOutcome;
 use App\Core\Simulation\Native\NativeGameRoute;
-use App\Plugin\CyberpunkTCG\Game\Policy\CpuBehaviour;
 
 /**
  * The Rust engine as a session asks it — cyberpunk E12/4.1: one method per question, over the routes of
@@ -18,11 +17,11 @@ use App\Plugin\CyberpunkTCG\Game\Policy\CpuBehaviour;
  *
  * <a id="declaree"></a>
  * **`$declared` is the declaration of a game without a seed** (E12/4.4), whole at each question that draws or decides, and
- * `null` for a game with one. What the route refuses of it is `400 bad_request` with the sentence of the PHP engine, whose
+ * `null` for a game with one. What the route refuses of it is `400 bad_request` with a sentence whose
  * first words say which refusal of the session it is (`undeclared`, `declaration_refused`).
  *
  * <a id="valide"></a>
- * **A state is held to its JSON schema before anyone stores it**, without building a `GameState`: a payload outside the
+ * **A state is held to its JSON schema before anyone stores it**: a payload outside the
  * schema, or of another version than the schema's, is a failure of the engine.
  *
  * <a id="ce-qui-leve"></a>
@@ -113,7 +112,7 @@ final readonly class CyberpunkRustEngine
         ]);
         // The route answers `400 bad_request`: that an unknown behaviour is a refusal of the game is the session's (ADR 0663).
         $rejected = NativeGameOutcome::Rejected === $answer->outcome && 'bad_request' === $answer->payload['code'];
-        if ($rejected && null === CpuBehaviour::tryFrom($behaviour)) {
+        if ($rejected && null === CyberpunkCpuBehaviour::tryFrom($behaviour)) {
             throw new SessionActionRefusedException(
                 sprintf('The CPU at seat %d: %s', $seat, (string) $answer->payload['message']),
                 'ADR 0663',

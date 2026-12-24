@@ -3,7 +3,7 @@
  * `cp-board-actions-animations.md`, séquence B7 de `cp-anim-scenes.js`). Logique PURE, sans DOM.
  *
  * La réponse `block` du défenseur est servie comme un pas `answer` de la demande `react` qui porte `blocked` —
- * `{unit, attacker, from}` (`CyberpunkStepView`, E8/2.22) : l'Unit dépensée qui devient la cible, l'attaquant, et la
+ * `{unit, attacker, from}` (`step/view.rs`, E8/2.22) : l'Unit dépensée qui devient la cible, l'attaquant, et la
  * cible d'avant (une Unit, ou le Gig area visé, `s{n}-gig`). `blockGestureOf()` le nomme ; rien n'est déduit de
  * l'identifiant de l'offre ni d'une comparaison entre deux états.
  */

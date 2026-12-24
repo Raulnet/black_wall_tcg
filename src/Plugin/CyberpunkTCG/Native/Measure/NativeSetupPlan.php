@@ -8,7 +8,8 @@ namespace App\Plugin\CyberpunkTCG\Native\Measure;
  * What the seats answer to the three requests of a setup played on the native engine (cyberpunk E12/4.5): the answers
  * in the order of the requests — first or second, then each player's mulligan.
  *
- * The same nine plans as [`SetupPlan`](../../Game/Measure/SetupPlan.php#deux-sortes): `baseline`, whose answers are not
+ * <a id="deux-sortes"></a>
+ * Nine plans, of two kinds the measure keeps apart: `baseline`, whose answers are not
  * written here but read from the facts of the game the engine played alone, and the eight scripted ones ({@see all()}).
  */
 final readonly class NativeSetupPlan

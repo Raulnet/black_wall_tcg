@@ -7,10 +7,10 @@ namespace App\Plugin\CyberpunkTCG\Service\GameSetup;
 /**
  * <a id="un-refus-lisible"></a>
  * **The message of a refusal, readable by the seat refused** — cyberpunk E9/4.4, ADR 0741: the engine's sentence
- * (`ActionVerdict::$reason`, English, kept English) with every card it names by its instance (`s0-m04`, `s1-l2`) or
+ * (English, kept English) with every card it names by its instance (`s0-m04`, `s1-l2`) or
  * by its slug (`augmented-negotiators`) named for the seat that tried:
  *
- * - **a card the seat sees** ([who sees a card](CyberpunkHiddenCards.php#qui-voit), the cards an effect resolving
+ * - **a card the seat sees** (what the view serves with its identity, the cards an effect resolving
  *   shows it included) — by its printed name, « Augmented Negotiators »;
  * - **a card it does not see** — a card of the Rival's hand, of a deck, a face-down Legend or Eddie — « a hidden card
  *   in Player 2's hand », its area and its seat (cyberpunk E9/5.42), never its rank; a slug no card it sees carries,
@@ -25,12 +25,11 @@ namespace App\Plugin\CyberpunkTCG\Service\GameSetup;
  *
  * <a id="ce-qui-est-lu"></a>
  * **Read from what is served** (E12/4.3): `known()` compares the state stored, which says where each card lies, to the
- * state as the seat is served it, where a card it does not see has lost its identity. No rule of sight is written here,
- * and no class of an engine is read; the PHP engine gives both by [`CyberpunkStateNames`](CyberpunkStateNames.php).
+ * state as the seat is served it, where a card it does not see has lost its identity. No rule of sight is written here.
  */
 final class CyberpunkRefusalText
 {
-    /** A card instance (`Setup\GameOrigin`, fiche 2.2): `s{seat}-l{n}` or `s{seat}-m{n}`. */
+    /** A card instance (`setup/origin.rs`): `s{seat}-l{n}` or `s{seat}-m{n}`. */
     private const string INSTANCE = 's[01]-[lm]\d+';
 
     private const string HIDDEN = 'a hidden card';

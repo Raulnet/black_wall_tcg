@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs docker-clean log-clean game-create card-thumbnails onepiece-game-create onepiece-cards-import onepiece-decks-import cyberpunk-game-create cyberpunk-decks-import cyberpunk-decks-fetch cyberpunk-game-init cyberpunk-game-measure cyberpunk-game-measure-check cyberpunk-rust-build cyberpunk-rust-test cyberpunk-rust-lint cyberpunk-rust-profile engine-bench cyberpunk-chance-vector cyberpunk-chance-vector-check cyberpunk-cards-fetch cyberpunk-cards-import cyberpunk-ast-census cyberpunk-keywords-discover cyberpunk-ast-generate cyberpunk-ast-report cyberpunk-ast-coverage cyberpunk-ast-coverage-check cyberpunk-engine-coverage cyberpunk-engine-coverage-check cyberpunk-engine-readers cyberpunk-engine-readers-check rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-memory test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-index deck-index-check deck-analyse deck-baseline deck-position kpi-coverage scenario-agreement effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover onepiece-keywords-discover onepiece-keywords-long-forms onepiece-ast-census onepiece-ast-generate onepiece-ast-report onepiece-ast-coverage onepiece-ast-coverage-check onepiece-ast-ledger onepiece-ast-verify onepiece-index-build onepiece-interactions-report onepiece-faq-fetch onepiece-faq onepiece-game-draft onepiece-game-skipped onepiece-draft-measure onepiece-engine-coverage onepiece-step-closure keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full js-e2e-onepiece js-e2e-cyberpunk e2e-server e2e-server-stop onepiece-human-closure cyberpunk-state-export cyberpunk-view-export cyberpunk-rust-state-check cyberpunk-cards-native cyberpunk-cards-native-check cyberpunk-cards-vector cyberpunk-cards-vector-check cyberpunk-rust-fact-check cyberpunk-rust-offer-check cyberpunk-rust-pay-check cyberpunk-rust-view-check cyberpunk-rust-step-check cyberpunk-rust-journal-check cyberpunk-rust-parity cyberpunk-rust-parity-check cyberpunk-rust-seeds cyberpunk-invariants-vector cyberpunk-scenario-export cyberpunk-scenario-export-check cyberpunk-rust-scenarios cyberpunk-rust-scenarios-check cyberpunk-rust-invariant-check cyberpunk-rust-coverage cyberpunk-rust-coverage-check
+.PHONY: help start stop db db-reset db-diff db-update docker-logs docker-clean log-clean game-create card-thumbnails onepiece-game-create onepiece-cards-import onepiece-decks-import cyberpunk-game-create cyberpunk-decks-import cyberpunk-decks-fetch cyberpunk-game-init cyberpunk-game-measure cyberpunk-game-measure-check cyberpunk-rust-build cyberpunk-rust-test cyberpunk-rust-lint cyberpunk-rust-profile engine-bench cyberpunk-cards-fetch cyberpunk-cards-import cyberpunk-ast-census cyberpunk-keywords-discover cyberpunk-ast-generate cyberpunk-ast-report cyberpunk-ast-coverage cyberpunk-ast-coverage-check cyberpunk-engine-coverage cyberpunk-engine-coverage-check rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-memory test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-index deck-index-check deck-analyse deck-baseline deck-position kpi-coverage scenario-agreement effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover onepiece-keywords-discover onepiece-keywords-long-forms onepiece-ast-census onepiece-ast-generate onepiece-ast-report onepiece-ast-coverage onepiece-ast-coverage-check onepiece-ast-ledger onepiece-ast-verify onepiece-index-build onepiece-interactions-report onepiece-faq-fetch onepiece-faq onepiece-game-draft onepiece-game-skipped onepiece-draft-measure onepiece-engine-coverage onepiece-step-closure keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full js-e2e-onepiece js-e2e-cyberpunk e2e-server e2e-server-stop onepiece-human-closure cyberpunk-state-export cyberpunk-rust-state-check cyberpunk-cards-native cyberpunk-cards-native-check cyberpunk-rust-fact-check cyberpunk-rust-offer-check cyberpunk-rust-pay-check cyberpunk-rust-scenarios cyberpunk-rust-scenarios-check cyberpunk-rust-invariant-check cyberpunk-rust-coverage cyberpunk-rust-coverage-check
 
 GAME ?= riftbound
 # Les quatre domaines de `phpunit.dist.xml`, listés ici parce que `test-suites-check` les
@@ -160,22 +160,18 @@ cyberpunk-game-init: ## Start a Cyberpunk game, snapshot 0 stored (ARGS="--deck1
 	docker compose exec php php bin/console cyberpunk:game:init $(ARGS)
 
 ## cyberpunk-game-measure: La mise en place Cyberpunk mesurée CPU contre CPU sur toutes les paires de listes (E8/5.1)
-# Moteur pur, ni base ni réseau ; sort non nul si une mise en place ne se rejoue pas à l'octet. `ARGS=--write` réécrit
-# le rapport suivi `src/Plugin/CyberpunkTCG/document/engine/measure.md` ; `ARGS="--engine=rust --write"` l'écrit en entier
-# depuis le service `engine`, aux mêmes octets, sans rien du moteur PHP (cyberpunk E12/4.5).
+# Le service `engine` joue, ni base ni Internet ; sort non nul si une mise en place ou une partie ne se rejoue pas à l'octet.
+# `ARGS=--write` réécrit le rapport suivi `src/Plugin/CyberpunkTCG/document/engine/measure.md`, la référence du moteur.
 cyberpunk-game-measure: ## Measure the Cyberpunk setup on every ordered pair of lists (ARGS="--format=markdown --write")
 	docker compose exec php php bin/console cyberpunk:game:measure $(ARGS)
 
 ## cyberpunk-game-measure-check: le garde — échoue quand le moteur ne donne plus le rapport suivi (E8/5.1)
-# ENGINE=rust : le garde du moteur Rust (cyberpunk E11/5.1, E12/4.5). Les mises en place et les parties entières jouées par
-# le service `engine`, `measure.md` comparé en entier, à l'octet. Un service démarré est d'abord
-# reconstruit sur `native/` tel qu'il est, pour ne jamais juger une vieille image ; un service arrêté n'est PAS démarré :
-# la commande échoue en le disant.
-cyberpunk-game-measure-check: ## Fail when the tracked Cyberpunk measure no longer matches the engine (ENGINE=rust: the Rust one)
-ifeq ($(ENGINE),rust)
+# Les mises en place et les parties entières jouées par le service `engine`, `measure.md` comparé en entier, à l'octet. Un
+# service démarré est d'abord reconstruit sur `native/` tel qu'il est, pour ne jamais juger une vieille image ; un service
+# arrêté n'est PAS démarré : la commande échoue en le disant.
+cyberpunk-game-measure-check: ## Fail when the tracked Cyberpunk measure no longer matches the engine
 	test -z "$$(docker compose ps --status running -q engine)" || docker compose up -d --build engine
-endif
-	docker compose exec php php bin/console cyberpunk:game:measure --check$(if $(ENGINE), --engine=$(ENGINE))
+	docker compose exec php php bin/console cyberpunk:game:measure --check
 
 ## cyberpunk-rust-build: L'image du moteur Rust (`native/`, cyberpunk E11/1.1) : compile l'exécutable `engine`
 # Le service `engine` de compose.yaml, construit par `native/Dockerfile` (compilation puis l'exécutable seul) ; la
@@ -188,20 +184,9 @@ cyberpunk-rust-build: ## Build the Rust engine image (native/), the `engine` ser
 # `--locked` : `Cargo.lock` est suivi, et une compilation qui voudrait le réécrire échoue au lieu de le changer.
 RUST_RUN := HOST_UID=$(shell id -u) HOST_GID=$(shell id -g) docker compose run --rm -T cargo
 
-## cyberpunk-chance-vector: Réécrit le vecteur SUIVI du tirage de SeededChance (cyberpunk E11/1.3)
-# `native/cyberpunk/tests/chance-vector.json`, tiré par le moteur PHP et relu par le test Rust `chance_vector` ; sans
-# base ni réseau. Le fichier nomme la version de PHP qui l'a tiré : en changer fait rougir le garde.
-cyberpunk-chance-vector: ## Write the tracked test vector of the Cyberpunk seeded chance (read by the Rust engine)
-	docker compose exec php php bin/console cyberpunk:chance:vector
-
-## cyberpunk-chance-vector-check: le garde — échoue quand le vecteur suivi n'est plus celui que PHP tire (E11/1.3)
-cyberpunk-chance-vector-check: ## Fail when the tracked chance vector is no longer what PHP draws
-	docker compose exec php php bin/console cyberpunk:chance:vector --check
-
 ## cyberpunk-cards-native: Réécrit les cartes SUIVIES que lit le moteur Rust (cyberpunk E11/1.4)
 # `native/cyberpunk/data/cards.json` : les champs imprimés et le CardAst de chaque carte, compilé en mémoire depuis le
-# corpus suivi ; ni base, ni réseau, ni moteur PHP. Ensuite : cyberpunk-rust-coverage, cyberpunk-engine-coverage et,
-# tant que le moteur PHP existe, cyberpunk-cards-vector.
+# corpus suivi ; ni base, ni réseau. Ensuite : cyberpunk-rust-coverage et cyberpunk-engine-coverage.
 cyberpunk-cards-native: ## Write the tracked cards the Rust engine reads (CardAst and printed fields)
 	docker compose exec php php bin/console cyberpunk:cards:native
 
@@ -210,16 +195,6 @@ cyberpunk-cards-native: ## Write the tracked cards the Rust engine reads (CardAs
 cyberpunk-cards-native-check: ## Fail when the tracked cards are stale, or when the Rust engine cannot read them
 	docker compose exec php php bin/console cyberpunk:cards:native --check
 	$(RUST_RUN) cargo run --quiet --locked -p engine-cyberpunk --example cards_census
-
-## cyberpunk-cards-vector: Réécrit le vecteur SUIVI de ce que le moteur PHP lit des cartes (cyberpunk E11/1.4)
-# `native/cyberpunk/tests/cards-vector.json` ; un contrôle à part, qui part avec le moteur PHP (E12/5.3).
-cyberpunk-cards-vector: ## Write the tracked vector of what the PHP engine reads of the cards
-	docker compose exec php php bin/console cyberpunk:cards:vector
-
-## cyberpunk-cards-vector-check: le garde — le vecteur est ce que le PHP lit, puis la lecture Rust lui est égale
-cyberpunk-cards-vector-check: ## Fail when the tracked vector is stale, or when the Rust reading differs from PHP's
-	docker compose exec php php bin/console cyberpunk:cards:vector --check
-	$(RUST_RUN) cargo run --quiet --locked -p engine-cyberpunk --example cards_census -- --vector
 
 ## cyberpunk-rust-coverage: Le verdict de chaque ligne imprimée, calculé et réécrit par le Rust (cyberpunk E12/3.6)
 # `native/cyberpunk/data/coverage.json` (SUIVI, lu par le moteur) : le CardAst de `data/cards.json` contre ce que les
@@ -264,26 +239,14 @@ engine-bench: ## Time a Rust engine alone on its reference games (GAME=cyberpunk
 		cargo run --release --quiet --locked -p engine-service --bin bench -- $(GAME) /plugins $(or $(PASSES),10) $(or $(THREADS),1)
 
 ## cyberpunk-state-export: Chaque état des 81 parties mesurées et des parties de fixture, en JSON (E11/1.2)
-# `cyberpunk:state:export` : moteur PHP pur, ni base ni réseau ; écrit `var/cyberpunk/state-corpus/` (ignoré par git),
-# un état par ligne tel que `json_encode()` l'écrit, et sort non nul si une partie n'est pas celle du rapport suivi.
-# ENGINE=rust (E12/4.5) : le même dossier écrit par `state-export` (crate `engine-cyberpunk`), aux mêmes octets, avec
-# `invariants.txt` en plus ; aucun PHP. Compilé à l'uid de l'hôte, lancé en root : c'est à lui que l'export du PHP laisse
-# ce dossier. Les cinq contrôles `cyberpunk-rust-{state,fact,offer,pay,invariant}-check` prennent la même option.
-cyberpunk-state-export: ## Export every state of the measured Cyberpunk games and fixtures (var/cyberpunk/state-corpus; ENGINE=rust: written by the Rust engine)
-ifeq ($(ENGINE),rust)
+# Écrit `var/cyberpunk/state-corpus/` (ignoré par git) par `state-export` (crate `engine-cyberpunk`) : un état par ligne, les
+# faits, les offres, les paiements et `invariants.txt` à côté ; sort non nul si une partie n'est pas celle du rapport suivi.
+# Compilé à l'uid de l'hôte, lancé en root. Écrit et relu par le même moteur : les cinq contrôles
+# `cyberpunk-rust-{state,fact,offer,pay,invariant}-check` prouvent ses formes, `measure.md` et les vecteurs ses règles.
+cyberpunk-state-export: ## Export every state of the measured Cyberpunk games and fixtures (var/cyberpunk/state-corpus)
 	$(RUST_RUN) cargo build --release --locked -q -p engine-cyberpunk --bin state-export
 	docker compose run --rm -T --user 0 -v $(CURDIR)/var/cyberpunk/state-corpus:/corpus -v $(CURDIR)/src/Plugin:/plugins:ro \
 		-v $(CURDIR)/tests/js/e2e/fixtures:/fixtures:ro cargo /target/release/state-export /corpus /plugins /fixtures
-else
-	docker compose exec php php bin/console cyberpunk:state:export
-endif
-
-## cyberpunk-view-export: Ce que chaque siège voit de chacun de ces états, et son journal (cyberpunk E12/1.3)
-# Le même export avec `--views` : la projection PHP appelée pour chaque état, chaque siège et sans siège, `views/`, `journals/` et
-# `views.json` à côté des corpus existants, qu'il réécrit à l'identique ; 2,1 Go et huit minutes, d'où sa cible : les
-# contrôles du Rust qui n'ont besoin que des états ne le paient pas.
-cyberpunk-view-export: ## Export what each seat sees of every exported Cyberpunk state, and its journal (var/cyberpunk/state-corpus)
-	docker compose exec php php bin/console cyberpunk:state:export --views
 
 ## cyberpunk-rust-state-check: Le contrat d'état prouvé : chaque état exporté relu et réécrit à l'octet par le Rust
 # L'export puis `state-corpus` (crate `engine-cyberpunk`, compilé en release dans le conteneur `cargo`, le corpus monté
@@ -295,7 +258,7 @@ cyberpunk-rust-state-check: cyberpunk-state-export ## Prove the Rust state contr
 ## cyberpunk-rust-fact-check: La forme d'un fait prouvée : chaque journal de faits exporté relu et réécrit à l'octet
 # L'export (le même que celui du contrat d'état, qui écrit `facts/` et `facts.json` à côté) puis `fact-corpus` (crate
 # `engine-cyberpunk`, en release dans le conteneur `cargo`, le corpus en lecture seule) : publie les genres de fait,
-# égaux à ceux du PHP, les faits relus et identiques à l'octet, les genres jamais exercés ; sort non nul au premier
+# égaux à ceux de l'export, les faits relus et identiques à l'octet, les genres jamais exercés ; sort non nul au premier
 # écart (E11/2.1).
 cyberpunk-rust-fact-check: cyberpunk-state-export ## Prove the Rust fact form: every exported fact log rewritten to the byte
 	HOST_UID=$(shell id -u) HOST_GID=$(shell id -g) docker compose run --rm -T \
@@ -304,99 +267,28 @@ cyberpunk-rust-fact-check: cyberpunk-state-export ## Prove the Rust fact form: e
 ## cyberpunk-rust-offer-check: La forme d'une demande, d'une offre et d'un verdict prouvée (cyberpunk E11/2.3)
 # L'export (le même, qui écrit `offers/` et `offers.json` à côté des états et des faits) puis `offer-corpus` (crate
 # `engine-cyberpunk`, en release dans le conteneur `cargo`, le corpus en lecture seule) : chaque demande ouverte des
-# états et chaque offre au repos relues et réécrites à l'octet, chaque identifiant jugé par le PHP jugé de même, les
-# verdicts que la lecture des règles d'une offre décide comptés pour les fiches 3.x ; sort non nul au premier écart.
-cyberpunk-rust-offer-check: cyberpunk-state-export ## Prove the Rust request form: every open request and offer rewritten to the byte, every verdict the PHP's
+# états et chaque offre au repos relues et réécrites à l'octet, chaque identifiant jugé par l'export jugé de même, les
+# verdicts que la lecture des règles d'une offre décide comptés à part ; sort non nul au premier écart.
+cyberpunk-rust-offer-check: cyberpunk-state-export ## Prove the Rust request form: every open request and offer rewritten to the byte, every verdict judged again
 	HOST_UID=$(shell id -u) HOST_GID=$(shell id -g) docker compose run --rm -T \
 		-v $(CURDIR)/var/cyberpunk/state-corpus:/corpus:ro cargo cargo run --release --locked -q -p engine-cyberpunk --bin offer-corpus -- /corpus
 
 ## cyberpunk-rust-pay-check: Le paiement prouvé en Rust (cyberpunk E11/2.4)
 # L'export (le même, qui écrit `payments/` et `payments.json` à côté des états, des faits et des offres) puis
 # `pay-corpus` (crate `engine-cyberpunk`, en release dans le conteneur `cargo`, le corpus en lecture seule) : chaque
-# paiement des parties, rebâti et rejoué par le PHP, rejoué par le Rust et réécrit à l'octet — le siège après, les
+# paiement des parties rejoué et réécrit à l'octet — le siège après, les
 # cartes dépensées, les €$ payables, le refus d'un €$ de plus et son message ; sort non nul au premier écart.
 cyberpunk-rust-pay-check: cyberpunk-state-export ## Prove the Rust payment: every payment of the games replayed and rewritten to the byte
 	HOST_UID=$(shell id -u) HOST_GID=$(shell id -g) docker compose run --rm -T \
 		-v $(CURDIR)/var/cyberpunk/state-corpus:/corpus:ro cargo cargo run --release --locked -q -p engine-cyberpunk --bin pay-corpus -- /corpus
 
-## cyberpunk-rust-view-check: La vue d'un siège prouvée en Rust (cyberpunk E12/2.4)
-# L'export des vues (huit minutes, 2,1 Go) puis `view-corpus` (crate `engine-cyberpunk`, en release dans le conteneur
-# `cargo`, le corpus en lecture seule) : chaque état envoyé à la route `view` pour chaque siège et sans siège, la réponse
-# comparée à l'octet à la projection PHP, les identifiants démasqués, aucune carte cachée dans la vue. CORPUS=keep
-# reprend le corpus déjà écrit, refusé si un de ses fichiers n'est pas celui de son `views.json`. Sort non nul au premier
-# écart.
-cyberpunk-rust-view-check: $(if $(filter keep,$(CORPUS)),,cyberpunk-view-export) ## Prove the Rust seat view: every exported view, to the byte (CORPUS=keep: the corpus already written)
-	HOST_UID=$(shell id -u) HOST_GID=$(shell id -g) docker compose run --rm -T \
-		-v $(CURDIR)/var/cyberpunk/state-corpus:/corpus:ro cargo cargo run --release --locked -q -p engine-cyberpunk --bin view-corpus -- /corpus
-
-## cyberpunk-rust-step-check: Le pas d'un rang prouvé en Rust (cyberpunk E12/2.7)
-# Le même export que la vue, puis `step-corpus` : chaque rang dont le corpus tient la projection demandé à la route `step`
-# — l'état d'avant, l'état d'après, la ligne acceptée — pour chaque siège et sans siège, comparé à l'octet au `step` du
-# PHP ; un autre état d'après n'a pas de pas ; aucune carte cachée dans le pas. Les fixtures de l'e2e sont montées pour
-# leur déclaration. CORPUS=keep reprend le corpus déjà écrit. Sort non nul au premier écart.
-cyberpunk-rust-step-check: $(if $(filter keep,$(CORPUS)),,cyberpunk-view-export) ## Prove the Rust step of a rank: every exported step, to the byte (CORPUS=keep: the corpus already written)
-	HOST_UID=$(shell id -u) HOST_GID=$(shell id -g) docker compose run --rm -T \
-		-v $(CURDIR)/var/cyberpunk/state-corpus:/corpus:ro -v $(CURDIR)/tests/js/e2e/fixtures:/fixtures:ro cargo \
-		cargo run --release --locked -q -p engine-cyberpunk --bin step-corpus -- /corpus /fixtures
-
-## cyberpunk-rust-journal-check: Le journal d'une partie prouvé en Rust (cyberpunk E12/2.8)
-# Le même export que la vue, puis `journal-corpus` : le journal entier de chaque partie demandé à la route `journal` pour
-# chaque siège et sans siège, chaque ligne comparée à l'octet à celle du PHP — la phrase exclue, recomposée de la réponse
-# pour montrer qu'elle suffit —, puis redemandée seule avec ses deux états ; les lignes des pas imposés ; aucune identité
-# cachée dans une ligne. CORPUS=keep reprend le corpus déjà écrit. Sort non nul au premier écart.
-cyberpunk-rust-journal-check: $(if $(filter keep,$(CORPUS)),,cyberpunk-view-export) ## Prove the Rust game journal: every exported line, to the byte (CORPUS=keep: the corpus already written)
-	HOST_UID=$(shell id -u) HOST_GID=$(shell id -g) docker compose run --rm -T \
-		-v $(CURDIR)/var/cyberpunk/state-corpus:/corpus:ro -v $(CURDIR)/tests/js/e2e/fixtures:/fixtures:ro cargo \
-		cargo run --release --locked -q -p engine-cyberpunk --bin journal-corpus -- /corpus /fixtures
-
-## cyberpunk-rust-parity: Le harnais de parité du moteur Rust et son registre SUIVI (cyberpunk E11/1.6)
-# Rejoue les 81 parties mesurées et les parties de fixture sur le moteur PHP, envoie chaque origine, chaque pas imposé,
-# chaque offre, chaque décision, chaque réponse et chaque partie entière au service `engine` et compare à l'octet ; réécrit
-# `resources/engine-parity/cyberpunk_tcg.json`. Le service est d'abord reconstruit et redémarré sur `native/` tel qu'il
-# est (rien n'est recompilé quand rien n'a bougé) ; sort non nul sur un écart ou un service qui ne répond pas, sans
-# rien écrire dans ce cas. ARGS="--only=cyberpunk-setup" pour quelques parties, sans écriture.
-cyberpunk-rust-parity: ## Replay the Cyberpunk games against the Rust engine and rewrite the tracked parity register
-	docker compose up -d --build engine
-	docker compose exec php php bin/console cyberpunk:rust:parity $(ARGS)
-
-## cyberpunk-rust-parity-check: le garde — échoue sur un écart ou quand le registre suivi n'est plus celui du service
-cyberpunk-rust-parity-check: ## Fail on a parity gap, or when the tracked parity register is not what the service gives
-	docker compose up -d --build engine
-	docker compose exec php php bin/console cyberpunk:rust:parity --check
-
-## cyberpunk-rust-seeds: 1 620 parties de plus jouées par le PHP et par le Rust, comparées à l'octet (cyberpunk E12/3.1)
-# Dix graines de plus par paire ordonnée de listes avec `baseline`, dix avec `random` : origine, faits, fin, empreinte. Le
-# service est d'abord reconstruit sur `native/` tel qu'il est. Quelques minutes ; ni base ni réseau. Chaque écart est imprimé
-# avec sa paire, sa graine, son comportement et le premier pas qui diffère, et la cible échoue. ARGS=--write réécrit le
-# résultat SUIVI `src/Plugin/CyberpunkTCG/document/engine/seeds.md` ; ARGS="--behaviour=random --pair=a,b --seed=89".
-cyberpunk-rust-seeds: ## Play 1 620 more Cyberpunk games on PHP and on the Rust engine, compared to the byte (ARGS=--write)
-	docker compose up -d --build engine
-	docker compose exec php php bin/console cyberpunk:rust:seeds $(ARGS)
-
-## cyberpunk-scenario-export: Les scénarios des tests du moteur PHP, en cas que le Rust rejoue (cyberpunk E12/2.9)
-# Joue `tests/Plugin/CyberpunkTCG/Game/` dans un PHPUnit à part qui enregistre chaque geste, puis réécrit les cas et leurs
-# livres SUIVIS (`native/cyberpunk/tests/scenarios/`) et le registre des méthodes (`resources/engine-scenarios/`). Ni base
-# ni réseau ; les CardAst sur le disque (`make cyberpunk-ast-generate`). Le format : `document/engine/scenario.md`.
-cyberpunk-scenario-export: ## Write the scenarios of the Cyberpunk engine tests, their books of cards and their register
-	docker compose exec php php bin/console cyberpunk:scenario:export
-
-## cyberpunk-scenario-export-check: le garde — échoue quand un test du moteur a changé sans que l'export soit réécrit
-cyberpunk-scenario-export-check: ## Fail when the tracked scenarios are no longer what the Cyberpunk engine tests play
-	docker compose exec php php bin/console cyberpunk:scenario:export --check
-
-## cyberpunk-invariants-vector: Réécrit le vecteur SUIVI des invariants de l'état (cyberpunk E11/2.2)
-# `native/cyberpunk/tests/invariants-vector.json` : six états suivis altérés, ce que le PHP en rapporte, relu par le test
-# Rust `invariants_vector` ; sans base ni réseau.
-cyberpunk-invariants-vector: ## Write the tracked test vector of the Cyberpunk state invariants (read by the Rust engine)
-	docker compose exec php php bin/console cyberpunk:invariants:vector
-
-## cyberpunk-rust-scenarios: Les scénarios des tests du moteur PHP rejoués par le Rust, leur registre réécrit (E12/3.2)
+## cyberpunk-rust-scenarios: Les cas figés rejoués par le moteur, leur registre réécrit (E12/3.2)
 # Chaque cas de `native/cyberpunk/tests/scenarios/`, avec son livre de cartes, joué par les routes du moteur dans ses
 # tests et comparé à l'octet ; `native/cyberpunk/tests/scenarios-replay.json` (SUIVI) dit, cas par cas, rejoué, non
-# rejouable avec sa cause, ou en écart avec le premier endroit qui diffère. Ni PHP, ni base, ni service.
+# rejouable avec sa cause, ou en écart avec le premier endroit qui diffère. Ni base, ni service.
 SCENARIOS_TEST := cargo test --quiet --locked -p engine-cyberpunk --lib scenarios:: -- --nocapture
 
-cyberpunk-rust-scenarios: ## Replay the PHP engine's test scenarios on the Rust engine and rewrite their tracked register
+cyberpunk-rust-scenarios: ## Replay the frozen scenarios on the Rust engine and rewrite their tracked register
 	$(RUST_RUN) env SCENARIOS_WRITE=1 $(SCENARIOS_TEST)
 
 ## cyberpunk-rust-scenarios-check: le garde — échoue quand un cas ne rend plus ce que le registre suivi en dit (E12/3.2)
@@ -404,17 +296,10 @@ cyberpunk-rust-scenarios-check: ## Fail when a scenario no longer replays on the
 	$(RUST_RUN) $(SCENARIOS_TEST)
 
 ## cyberpunk-rust-invariant-check: Les invariants de l'état prouvés en Rust (cyberpunk E11/2.2)
-# Le vecteur suivi comparé à ce que le PHP rapporte (`--check`) ; puis, sur l'export de la 1.2, ce que les invariants
-# PHP rapportent (`--corpus`, `invariants.txt`) et `invariant-corpus` (en release dans le conteneur `cargo`, le corpus
-# en lecture seule) : chaque état vérifié et comparé à l'origine de sa partie, les états qui rompent un invariant, les
-# invariants portés et ceux qu'aucun état n'approche publiés ; sort non nul au premier écart du Rust avec le PHP.
-# ENGINE=rust : `invariants.txt` est écrit par l'export du Rust, le vecteur suivi n'est pas comparé au PHP
-# (`make cyberpunk-rust-test` le rejoue) ; aucun PHP.
-cyberpunk-rust-invariant-check: cyberpunk-state-export ## Prove the Rust state invariants: the PHP vector, then every exported state
-ifneq ($(ENGINE),rust)
-	docker compose exec php php bin/console cyberpunk:invariants:vector --check
-	docker compose exec php php bin/console cyberpunk:invariants:vector --corpus
-endif
+# Sur l'export, `invariant-corpus` (en release dans le conteneur `cargo`, le corpus en lecture seule) : chaque état vérifié et
+# comparé à l'origine de sa partie, ses lignes égales à celles de `invariants.txt`, les états qui rompent un invariant et ceux
+# qu'aucun état n'approche publiés ; sort non nul au premier écart. Le vecteur figé est rejoué par `make cyberpunk-rust-test`.
+cyberpunk-rust-invariant-check: cyberpunk-state-export ## Check the state invariants on every exported state
 	HOST_UID=$(shell id -u) HOST_GID=$(shell id -g) docker compose run --rm -T \
 		-v $(CURDIR)/var/cyberpunk/state-corpus:/corpus:ro cargo cargo run --release --locked -q -p engine-cyberpunk --bin invariant-corpus -- /corpus
 
@@ -679,16 +564,6 @@ cyberpunk-engine-coverage: ## Write the tracked Cyberpunk engine register (resou
 # calcule (E8/1.6)
 cyberpunk-engine-coverage-check: ## Fail when the tracked Cyberpunk engine register no longer matches the Rust engine
 	$(ENGINE_COVERAGE_RUN) --check $(ARGS)
-
-## cyberpunk-engine-readers: Ce qui dépend encore du moteur PHP Cyberpunk, et la fiche d'E12 qui le traite (E12/0.1)
-# `cyberpunk:engine:readers` lit le dépôt comme des fichiers, sans base ni réseau : imports, tests, scripts, commandes,
-# cibles, fichiers écrits, documentation. ARGS=--write réécrit le rapport suivi `document/engine/retrait.md`.
-cyberpunk-engine-readers: ## Count what still depends on the PHP engine of Cyberpunk (ARGS="--write --format=json --strict")
-	docker compose exec php php bin/console cyberpunk:engine:readers $(ARGS)
-
-## cyberpunk-engine-readers-check: le garde — échoue sur une dépendance sans fiche, ou un rapport suivi périmé (E12/0.1)
-cyberpunk-engine-readers-check: ## Fail when a reader of the PHP engine has no E12 sheet, or the tracked report is stale
-	docker compose exec php php bin/console cyberpunk:engine:readers --check
 
 ## onepiece-ast-census: Le recensement des formes du texte anglais One Piece, famille par famille (one-piece E4/0.2)
 # Une MESURE en lecture seule : la liste anglaise entière, relue de son cache (`var/onepiece/onepiece-cardlist-cache-en`,
@@ -1447,8 +1322,7 @@ js-e2e-onepiece: ## Run the One Piece board parcours in parallel (WORKERS=4 by d
 # `db-e2e` en écrit `E2E_FIXTURE_COPIES` (= `WORKERS`). Le serveur est redémarré à chaque passage, comme pour One Piece.
 # `make js-e2e-cyberpunk E2E_CYBERPUNK_FILES=session-cyberpunk-board WORKERS=1 ARGS=--headed`. Les captures des fiches
 # ne s'écrivent dans `docs/` que sur demande : `make js-e2e-cyberpunk CP_CAPTURES=1` (E9/5.2).
-# Les parties se jouent sur le service `engine`, le défaut de `CYBERPUNK_SESSION_ENGINE` (E12/5.1) ; sous `php`, la
-# variable se pose sur le conteneur `php`.
+# Les parties se jouent sur le service `engine`, qui doit tourner.
 js-e2e-cyberpunk: ## Run the Cyberpunk board parcours in parallel (WORKERS=4 by default; needs `make start` + `make db-e2e`)
 	@$(MAKE) --no-print-directory e2e-server-stop E2E_PORT=$(E2E_PARALLEL_PORT)
 	@docker compose exec -d -e DATABASE_URL="$(E2E_DATABASE_URL)" -e PHP_CLI_SERVER_WORKERS=$(WORKERS) \

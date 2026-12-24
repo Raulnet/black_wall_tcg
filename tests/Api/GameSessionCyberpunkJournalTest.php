@@ -5,17 +5,17 @@ declare(strict_types=1);
 namespace App\Tests\Api;
 
 use App\Core\Session\Entity\GameSession;
+use App\Core\Session\Entity\GameSnapshot;
 use App\Core\Session\Entity\SessionDecision;
 use App\Core\Session\Fixture\E2eFixtureGames;
 use App\Core\Session\Service\GameSessionPlayService;
-use App\Plugin\CyberpunkTCG\Game\State\GameState;
-use App\Plugin\CyberpunkTCG\Game\State\GameStateVersion;
-use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkCards;
+use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkRustReader;
 use App\Repository\GameSnapshotRepository;
 use App\Repository\SessionDecisionRepository;
 use App\Repository\UserRepository;
 use App\Tests\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkJournalGames;
 use App\Tests\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkJournalSweep;
+use App\Tests\Plugin\CyberpunkTCG\Support\RequiresTheEngine;
 use App\User\Entity\User;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -31,9 +31,9 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  *
  * Everything is written inside one transaction rolled back after each test.
  */
-class GameSessionCyberpunkJournalTest extends WebTestCase
+final class GameSessionCyberpunkJournalTest extends WebTestCase
 {
-    use SessionsPlayedByPhp;
+    use RequiresTheEngine;
 
     private const array FIXTURES = ['cyberpunk-board', 'cyberpunk-effects'];
 
@@ -66,8 +66,7 @@ class GameSessionCyberpunkJournalTest extends WebTestCase
 
     public function test_the_seated_human_reads_the_journal_masked_for_its_seat(): void
     {
-        $cards = $this->service(CyberpunkCards::class);
-        $sweep = new CyberpunkJournalSweep($cards->abilities(), $cards->corpus());
+        $sweep = new CyberpunkJournalSweep($this->service(CyberpunkRustReader::class));
         foreach ($this->games() as $slug => $session) {
             $rows = $this->rows($session);
             $states = $this->states($session);
@@ -172,15 +171,12 @@ class GameSessionCyberpunkJournalTest extends WebTestCase
         ], $this->service(SessionDecisionRepository::class)->journalOf($session));
     }
 
-    /** @return array<int, GameState> */
+    /** @return array<int, GameSnapshot> by rank */
     private function states(GameSession $session): array
     {
         $states = [];
         foreach ($this->service(GameSnapshotRepository::class)->findBy(['session' => $session]) as $snapshot) {
-            $states[$snapshot->getSequence()] = GameStateVersion::read(
-                $snapshot->getSchemaVersion(),
-                $snapshot->getState(),
-            );
+            $states[$snapshot->getSequence()] = $snapshot;
         }
 
         return $states;

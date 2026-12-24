@@ -24,8 +24,8 @@ use Doctrine\ORM\EntityManagerInterface;
  * turn, `in_progress` after); its seats are the ones resolved by the Core; **the point is its rank 0**
  * (`E2eFixtureCopy#un-point-une-session`) and no `session_decisions` line is written. **Its declaration is resumed at
  * the point**: the origin is rebuilt from the seats' decks (the list order), the declaration is followed from it to the
- * point and the answers already given are taken off, by the engine that plays the sessions
- * ([`CyberpunkDeclaredEngine`](CyberpunkDeclaredEngine.php#reprise-au-point)). The line keeps that origin beside the
+ * point and the answers already given are taken off, by the engine
+ * ([`CyberpunkRustDeclaredGame`](CyberpunkRustDeclaredGame.php#reprise-au-point)). The line keeps that origin beside the
  * declaration, the snapshot 0 not being it ([la ligne](../../Entity/CyberpunkDeclarationRow.php#la-ligne)): the next draw
  * is the point's `randomDraws`, a seat's next answer the first one left. Nothing is drawn from chance and nothing is
  * stored but the copy. A point the declaration does not pass through is refused.
@@ -33,7 +33,7 @@ use Doctrine\ORM\EntityManagerInterface;
 final readonly class CyberpunkPointCopy
 {
     public function __construct(
-        private CyberpunkDeclaredEngine $engine,
+        private CyberpunkRustDeclaredGame $games,
         private EntityManagerInterface $entityManager,
     ) {
     }
@@ -43,7 +43,7 @@ final readonly class CyberpunkPointCopy
     {
         $point = $copy->point;
         $state = new CyberpunkStatePayload($point['schemaVersion'], $point['state']);
-        $start = $this->engine->atPoint($seats, $copy->declaration, $state);
+        $start = $this->games->atPoint($seats, $copy->declaration, $state);
         $storedOrigin = $start->isAtOrigin() ? null : [
             'schemaVersion' => $start->origin->version,
             'state' => $start->origin->payload,

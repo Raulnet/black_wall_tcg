@@ -13,8 +13,8 @@ namespace App\Plugin\CyberpunkTCG\Schema;
  * `GameState.schema.json`, a CardAst to `CardAst.schema.json`. This class adds the two rules no schema says here:
  * the last state a case holds is written whole, never by its digest; a book holds a card once.
  *
- * It reads the state's schema from its file and not through `GameStateSchema`, which imports the engine: a case outlives
- * the PHP engine (E12/5.3).
+ * The cases are frozen (`native/cyberpunk/tests/scenarios/`): the PHP engine that wrote them is gone (E12/5.3), and the
+ * Rust engine replays them.
  */
 final class ScenarioSchema
 {

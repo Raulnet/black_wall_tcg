@@ -6,8 +6,7 @@ namespace App\Plugin\CyberpunkTCG\Service\GameSetup;
 
 /**
  * The words the sentence of a journal line says for each `piece` the Rust engine returns
- * ([the pieces](../../document/engine/http.md#journal-pieces)) — cyberpunk E12/4.2, what
- * [`CyberpunkJournalSight::words()`](CyberpunkJournalSight.php#une-ligne) reads in two states of the PHP engine. No state
+ * ([the pieces](../../document/engine/http.md#journal-pieces)) — cyberpunk E12/4.2. No state
  * is opened: `hidden`, `card`, `seat`, `zone` and `die` say it all, but for the text of an option, which the stored line
  * names (`detail.effect`), its source hidden or not.
  */

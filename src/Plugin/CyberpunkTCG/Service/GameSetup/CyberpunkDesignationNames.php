@@ -27,11 +27,10 @@ namespace App\Plugin\CyberpunkTCG\Service\GameSetup;
  * card is named by what its masked offer already says, its seat and its area.
  *
  * <a id="deux-lectures"></a>
- * **What is hidden is read from the view alone** (`POST /cyberpunk_tcg/view`), whichever engine wrote it: a card the
+ * **What is hidden is read from the view alone** (`POST /cyberpunk_tcg/view`): a card the
  * seat does not see is there by its place, and a place is never a card's identity. The stored state only says what a
  * designation the view shows is: the corpus card of an identity, the value of a die, the node of the effect asking. No
- * rule of sight is written here, and no class of an engine is read (E12/4.3); a state of the PHP engine is given to it by
- * [`CyberpunkStateNames`](CyberpunkStateNames.php).
+ * rule of sight is written here (E12/4.3).
  */
 final readonly class CyberpunkDesignationNames
 {

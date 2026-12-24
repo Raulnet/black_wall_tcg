@@ -12,7 +12,6 @@ use App\Core\Session\Fixture\E2eFixtureFile;
 use App\Core\Session\SeatRequest;
 use App\Plugin\CyberpunkTCG\CyberpunkGame;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkPointCopy;
-use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkSessionMotor;
 use App\Tests\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkJournalGames;
 use App\User\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
@@ -20,9 +19,9 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
- * What the routes of a session answer under each engine — cyberpunk E12/4.2: every point of every fixture, copied as the
- * declared game it is (E12/4.4), read by each seat (`/state`, `/journal`), refused an answer to each (E12/4.3), conceded
- * by one and read again, the bodies compared byte by byte; and how many questions each reading asks the Rust service.
+ * What the routes of a session read — cyberpunk E12/4.2: every point of every fixture, copied as the declared game it is
+ * (E12/4.4), read by each seat (`/state`, `/journal`), refused an answer to each (E12/4.3), conceded by one and read again;
+ * and how many questions each reading asks the Rust service.
  */
 final class GameSessionCyberpunkReadingsTest extends WebTestCase
 {
@@ -31,38 +30,47 @@ final class GameSessionCyberpunkReadingsTest extends WebTestCase
     /** Seat 0, then seat 1. */
     private const array PLAYERS = ['player', 'admin'];
 
-    public function test_every_fixture_point_answers_the_same_bytes_under_both_engines(): void
+    /** What the routes answer of a game that waits, is refused an answer, and is conceded, for each seat. */
+    public function test_every_fixture_point_is_read_refused_and_conceded_by_each_seat(): void
     {
-        $answers = [];
-        foreach (CyberpunkSessionMotor::cases() as $motor) {
-            $engine = new AskedNativeEngine();
-            $this->open($motor, 'human', 7, $engine);
-            $client = self::getClient();
-            \assert($client instanceof KernelBrowser);
-            $answers[$motor->value] = [];
-            foreach (CyberpunkJournalGames::fixtures() as $file) {
-                foreach ($file->record()['points'] as $index => $point) {
-                    $id = $this->copy($file, $point);
-                    foreach ($this->bodies($client, $id, $index % 2) as $what => $body) {
-                        $answers[$motor->value][sprintf('%s:%s, %s', $file->slug, $point['name'], $what)] = $body;
-                    }
+        $this->open('human', 7);
+        $client = self::getClient();
+        \assert($client instanceof KernelBrowser);
+        $points = 0;
+        foreach (CyberpunkJournalGames::fixtures() as $file) {
+            foreach ($file->record()['points'] as $index => $point) {
+                $where = sprintf('%s:%s', $file->slug, $point['name']);
+                $codes = $this->codes($client, $this->copy($file, $point), $index % 2);
+                $ended = null !== $point['state']['result'];
+                $conceded = match (true) {
+                    $ended => 'game_over',
+                    0 === $point['state']['turn'] => 'game_not_started',
+                    default => null,
+                };
+                $asked = $point['state']['request']['seat'] ?? null;
+                foreach ([0, 1] as $reader) {
+                    $refused = match (true) {
+                        $ended => 'game_over',
+                        null === $asked => 'nothing_asked',
+                        $asked !== $reader => 'not_asked',
+                        default => 'not_offered',
+                    };
+                    self::assertSame($refused, $codes['refused'][$reader], $where . ', seat ' . $reader);
                 }
+                $again = 'game_not_started' === $conceded ? $conceded : 'game_over';
+                self::assertSame([$conceded, $again], $codes['conceded'], $where);
+                ++$points;
             }
-            self::assertSame(CyberpunkSessionMotor::Rust === $motor, isset($engine->asked['view']));
         }
 
-        self::assertSame(array_keys($answers['php']), array_keys($answers['rust']));
-        self::assertCount(34 * 10, $answers['rust']);
-        foreach ($answers['php'] as $where => $body) {
-            self::assertSame($body, $answers['rust'][$where], $where);
-        }
+        self::assertSame(34, $points);
     }
 
     /** The questions of each reading, once the game has been read up to the rank before. */
     public function test_a_reading_asks_only_what_was_never_read(): void
     {
         $engine = new AskedNativeEngine();
-        $game = $this->open(CyberpunkSessionMotor::Rust, 'cpu', 7, $engine);
+        $game = $this->open('cpu', 7, $engine);
         do {
             $step = $game->advance()['data']['step'];
         } while ('pass_turn' !== $step['actionId']);
@@ -82,7 +90,7 @@ final class GameSessionCyberpunkReadingsTest extends WebTestCase
     public function test_an_answer_and_a_concession_ask_their_own_and_one_reading(): void
     {
         $engine = new AskedNativeEngine();
-        $game = $this->open(CyberpunkSessionMotor::Rust, 'human', 2026, $engine);
+        $game = $this->open('human', 2026, $engine);
         while ('main_phase' !== ($asked = self::atRest($game))['awaiting']['kind']) {
             $game->act($asked['legalActions'][0]['id']);
         }
@@ -130,54 +138,59 @@ final class GameSessionCyberpunkReadingsTest extends WebTestCase
     }
 
     /**
-     * What the routes answer of one game: read by each seat, an answer refused to each — a card of the Rival's hand —,
-     * conceded by `$seat`, read again, conceded again.
+     * One game read by each seat, an answer refused to each — a card of the Rival's hand —, conceded by `$seat`, read
+     * again, conceded again: the code of each refusal, `null` for a concession taken.
      *
-     * @return array<string, string>
+     * @return array{refused: list<string>, conceded: list<string|null>}
      */
-    private function bodies(KernelBrowser $client, int $id, int $seat): array
+    private function codes(KernelBrowser $client, int $id, int $seat): array
     {
-        $bodies = [];
         $last = $this->entities()->getRepository(GameSnapshot::class)->findOneBy(['session' => $id], ['sequence' => 'DESC']);
         self::assertNotNull($last);
+        $refused = [];
         foreach ([0, 1] as $reader) {
-            $bodies["state of seat $reader"] = $this->body($client, $reader, $id, 'state');
+            $this->body($client, $reader, $id, 'state', 200);
             $sent = ['seq' => $last->getSequence(), 'actionId' => sprintf('play_unit:s%d-hand-00', 1 - $reader)];
-            $refused = $this->body($client, $reader, $id, 'action', 'POST', $sent);
-            self::assertStringStartsWith('422 ', $refused);
-            $bodies["refusal of seat $reader"] = $refused;
+            $refused[] = (string) $this->body($client, $reader, $id, 'action', 422, $sent)['error']['code'];
         }
-        $bodies['concession'] = $this->body($client, $seat, $id, 'concede', 'POST');
-        $bodies['concession again'] = $this->body($client, 1 - $seat, $id, 'concede', 'POST');
+        $conceded = [
+            $this->body($client, $seat, $id, 'concede', null, [])['error']['code'] ?? null,
+            $this->body($client, 1 - $seat, $id, 'concede', null, [])['error']['code'] ?? null,
+        ];
         foreach ([0, 1] as $reader) {
-            $bodies["state left to seat $reader"] = $this->body($client, $reader, $id, 'state');
-            $bodies["journal of seat $reader"] = $this->body($client, $reader, $id, 'journal');
+            $state = $this->body($client, $reader, $id, 'state', 200)['data']['projection'];
+            self::assertSame($reader, $state['viewer']);
+            foreach ($this->body($client, $reader, $id, 'journal', 200)['data'] as $line) {
+                self::assertTrue('accepted' === $line['outcome'] || $reader === $line['seat'], 'ADR 0822');
+            }
         }
 
-        return $bodies;
+        return ['refused' => $refused, 'conceded' => $conceded];
     }
 
     /**
-     * The answer, its status first, without the identifier of the session nor the hour of a line.
+     * @param array<string, mixed>|null $sent posted when there is one, read otherwise
      *
-     * @param array<string, mixed> $sent
+     * @return array<string, mixed> the answer, its status checked when one is expected
      */
     private function body(
         KernelBrowser $client,
         int $reader,
         int $id,
         string $path,
-        string $method = 'GET',
-        array $sent = [],
-    ): string {
+        ?int $status,
+        ?array $sent = null,
+    ): array {
         $client->loginUser($this->user(self::PLAYERS[$reader]));
-        $client->request($method, sprintf('/api/sessions/%d/%s', $id, $path), server: [
+        $client->request(null === $sent ? 'GET' : 'POST', sprintf('/api/sessions/%d/%s', $id, $path), server: [
             'CONTENT_TYPE' => 'application/json',
-        ], content: [] === $sent ? null : (string) json_encode($sent));
-        $response = $client->getResponse();
-        $body = $response->getStatusCode() . ' ' . $response->getContent();
+        ], content: null === $sent ? null : (string) json_encode((object) $sent));
+        $content = (string) $client->getResponse()->getContent();
+        if (null !== $status) {
+            self::assertSame($status, $client->getResponse()->getStatusCode(), $content);
+        }
 
-        return (string) preg_replace(['/"at":"[^"]+"/', '/"sessionId":\d+/', '#/sessions/\d+#'], '', $body);
+        return (array) json_decode($content, true, flags: JSON_THROW_ON_ERROR);
     }
 
     /** @param array{name: string, rank: int, schemaVersion: string, turnNumber: int, phase: string|null, state: array<string, mixed>} $point */

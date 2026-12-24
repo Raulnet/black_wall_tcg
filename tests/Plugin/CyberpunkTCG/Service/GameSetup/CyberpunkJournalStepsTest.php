@@ -9,14 +9,12 @@ use App\Core\Session\Entity\GameSnapshot;
 use App\Core\Session\Fixture\E2eFixtureFile;
 use App\Core\Session\Fixture\E2eFixtureGames;
 use App\Core\Session\Service\GameSessionPlayService;
-use App\Plugin\CyberpunkTCG\Game\State\GameState;
-use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkCards;
-use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkJournalSteps;
-use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkProjection;
-use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkSessionState;
-use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkStepView;
+use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkPrintedCards;
+use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkRustProjection;
 use App\Repository\GameSnapshotRepository;
 use App\Repository\SessionDecisionRepository;
+use App\Tests\Plugin\CyberpunkTCG\Support\RequiresTheEngine;
+use App\Tests\Plugin\CyberpunkTCG\Support\SeatSight;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -31,6 +29,12 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  */
 final class CyberpunkJournalStepsTest extends KernelTestCase
 {
+    use RequiresTheEngine;
+
+    private const string CHOOSER = 'Gagne le d20';
+    private const string TIE = 'Égalité · on relance';
+    private const string SHUFFLED = 'Decks et Legends mélangés';
+
     private Connection $connection;
 
     protected function setUp(): void
@@ -83,10 +87,10 @@ final class CyberpunkJournalStepsTest extends KernelTestCase
         $lines = $this->projection()->project($session, $this->last($session), 0)['journalSteps'];
         $texts = array_column($lines, 'text');
 
-        self::assertContains($texts[0], [CyberpunkJournalSteps::CHOOSER, CyberpunkStepView::TIE], 'the d20 first');
-        $shuffled = $lines[(int) array_search(CyberpunkJournalSteps::SHUFFLED, $texts, true)];
+        self::assertContains($texts[0], [self::CHOOSER, self::TIE], 'the d20 first');
+        $shuffled = $lines[(int) array_search(self::SHUFFLED, $texts, true)];
         self::assertSame([null, null, 0], [$shuffled['seat'], $shuffled['name'], $shuffled['turn']]);
-        self::assertContains(sprintf(CyberpunkStepView::DRAWS, 6), $texts);
+        self::assertContains('Pioche 6', $texts);
         $turnDraws = array_filter(
             $lines,
             static fn (array $line): bool => 'draw' === $line['step'] && $line['turn'] > 0,
@@ -127,26 +131,13 @@ final class CyberpunkJournalStepsTest extends KernelTestCase
     /** @return array<string, string> every card instance of the game and its printed name */
     private function cards(GameSession $session): array
     {
-        $corpus = $this->service(CyberpunkCards::class)->corpus();
+        $printed = new CyberpunkPrintedCards();
         $cards = [];
-        foreach ($this->states($session) as $state) {
-            foreach ($state->seats as $holder) {
-                foreach ($holder->allCards() as $card) {
-                    $cards[$card->id] = $corpus->card($card->card)->name;
-                }
-            }
+        foreach ($this->service(GameSnapshotRepository::class)->findBy(['session' => $session]) as $snapshot) {
+            $cards += array_map($printed->name(...), SeatSight::of($snapshot->getState(), 0)->cards);
         }
 
         return $cards;
-    }
-
-    /** @return list<GameState> */
-    private function states(GameSession $session): array
-    {
-        return array_map(
-            CyberpunkSessionState::read(...),
-            $this->service(GameSnapshotRepository::class)->findBy(['session' => $session]),
-        );
     }
 
     private function last(GameSession $session): GameSnapshot
@@ -184,9 +175,9 @@ final class CyberpunkJournalStepsTest extends KernelTestCase
         self::fail('No fixture ' . $slug);
     }
 
-    private function projection(): CyberpunkProjection
+    private function projection(): CyberpunkRustProjection
     {
-        return $this->service(CyberpunkProjection::class);
+        return $this->service(CyberpunkRustProjection::class);
     }
 
     /**

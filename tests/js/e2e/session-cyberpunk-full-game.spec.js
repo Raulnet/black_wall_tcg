@@ -44,7 +44,7 @@ const TURN = { timeout: 90_000 };
 /** Les demandes d'effet (`RequestKind::isEffect()`), répondues dans la fenêtre des déclenchements. */
 const EFFECTS = ['optional_effect', 'choose_targets', 'choose_option', 'choose_number', 'order_effects',
     'order_replacements'];
-/** L'ordre écrit de la Main Phase de `baseline` (`SellCallPlayActivateAttackPass#l-ordre`). */
+/** L'ordre écrit de la Main Phase de `baseline` (`policy/sell_call_play_activate_attack_pass.rs`). */
 const MAIN = { sell_for_turn: 1, call_legend: 2, play_unit: 3, play_gear: 3, play_program: 3, play_legend: 3,
     activate: 4, attack: 5, pass_turn: 7 };
 const SIDES = { d4: 4, d6: 6, d8: 8, d10: 10, d12: 12, d20: 20 };
@@ -68,7 +68,7 @@ function compare(a, b) {
     return 0;
 }
 
-/** La clef d'un dé désigné (`s1-d6`) : ses faces, puis son siège (`FirstDie#l-ordre-des-des`). */
+/** La clef d'un dé désigné (`s1-d6`) : ses faces, puis son siège (`policy/first_die.rs`). */
 function die(designation) {
     const [, seat, shape] = /^s(\d+)-(d\d+)$/.exec(designation ?? '') ?? [];
 

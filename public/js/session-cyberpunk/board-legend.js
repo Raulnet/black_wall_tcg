@@ -6,7 +6,7 @@
  *
  *   - `legendGestureOf()` nomme le geste quand le pas du rang est la réponse qui a joué une carte (`played`, fiche
  *     E8/2.8) arrivée SUR LE FIELD, sans porteur, et que le catalogue du gabarit dit une Legend (`data-cards`, le type
- *     imprimé de `played.printed`) : `play_legend` et `go_solo` servent la même forme (`CyberpunkStepView`), et
+ *     imprimé de `played.printed`) : `play_legend` et `go_solo` servent la même forme (`step/view.rs`), et
  *     l'identifiant de l'action ne se lit pas. Ce qui distingue {Go Solo} à l'écran est servi par le plateau
  *     (`bodies[].goSolo`, le badge « GO SOLO · PEUT ATTAQUER », et `legendsAway`, la place qu'elle a laissée) ;
  *   - `defeatGestureOf()` nomme le geste quand le pas est l'instruction `defeat` d'un effet résolue

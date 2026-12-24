@@ -5,16 +5,16 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\CyberpunkTCG\Service\GameSetup;
 
 use App\Core\Session\Entity\GameSession;
+use App\Core\Session\Entity\GameSnapshot;
 use App\Core\Session\Entity\SessionDecision;
 use App\Core\Session\Fixture\E2eFixtureFile;
 use App\Core\Session\Fixture\E2eFixtureGames;
 use App\Core\Session\Service\GameSessionPlayService;
-use App\Plugin\CyberpunkTCG\Game\State\GameState;
-use App\Plugin\CyberpunkTCG\Game\State\GameStateVersion;
-use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkCards;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkJournal;
+use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkRustReader;
 use App\Repository\GameSnapshotRepository;
 use App\Repository\SessionDecisionRepository;
+use App\Tests\Plugin\CyberpunkTCG\Support\RequiresTheEngine;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -31,6 +31,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  */
 final class CyberpunkJournalTest extends KernelTestCase
 {
+    use RequiresTheEngine;
+
     /** Seat 0's card played out of its request, before turn 1 (the request open is the Roll in): refused. */
     private const array REFUSED = [0, 'play_unit:s0-m04'];
 
@@ -227,7 +229,7 @@ final class CyberpunkJournalTest extends KernelTestCase
         foreach ([null, 0, 1] as $seat) {
             foreach ($this->journal()->serve($session, $rows, $seat) as $line) {
                 $given = 'accepted' === $line['outcome'] ? $line['sequence'] - 1 : $line['sequence'];
-                self::assertSame($states[$given]->turn, $line['turn'], $line['actionId'] . ' for ' . $seat);
+                self::assertSame($states[$given]->getState()['turn'], $line['turn'], $line['actionId'] . ' for ' . $seat);
                 $turns[$line['sequence']][] = $line['turn'];
             }
         }
@@ -295,15 +297,12 @@ final class CyberpunkJournalTest extends KernelTestCase
         ], $this->service(SessionDecisionRepository::class)->journalOf($session));
     }
 
-    /** @return array<int, GameState> */
+    /** @return array<int, GameSnapshot> by rank */
     private function states(GameSession $session): array
     {
         $states = [];
         foreach ($this->service(GameSnapshotRepository::class)->findBy(['session' => $session]) as $snapshot) {
-            $states[$snapshot->getSequence()] = GameStateVersion::read(
-                $snapshot->getSchemaVersion(),
-                $snapshot->getState(),
-            );
+            $states[$snapshot->getSequence()] = $snapshot;
         }
 
         return $states;
@@ -327,17 +326,12 @@ final class CyberpunkJournalTest extends KernelTestCase
 
     private function sweep(): CyberpunkJournalSweep
     {
-        $cards = $this->service(CyberpunkCards::class);
-
-        return new CyberpunkJournalSweep($cards->abilities(), $cards->corpus());
+        return new CyberpunkJournalSweep($this->service(CyberpunkRustReader::class));
     }
 
     private function journal(): CyberpunkJournal
     {
-        return new CyberpunkJournal(
-            $this->service(GameSnapshotRepository::class),
-            $this->service(CyberpunkCards::class),
-        );
+        return $this->service(CyberpunkJournal::class);
     }
 
     /**

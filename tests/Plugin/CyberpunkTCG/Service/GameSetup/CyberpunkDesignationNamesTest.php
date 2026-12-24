@@ -9,12 +9,15 @@ use App\Core\Session\Entity\SessionDecision;
 use App\Core\Session\Fixture\E2eFixtureFile;
 use App\Core\Session\Fixture\E2eFixtureGames;
 use App\Core\Session\Service\GameSessionPlayService;
-use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkCards;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkJournal;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkPieceWords;
-use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkProjection;
+use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkRustProjection;
+use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkRustReader;
 use App\Repository\GameSnapshotRepository;
 use App\Repository\SessionDecisionRepository;
+use App\Tests\Plugin\CyberpunkTCG\Support\HiddenPrints;
+use App\Tests\Plugin\CyberpunkTCG\Support\RequiresTheEngine;
+use App\Tests\Plugin\CyberpunkTCG\Support\SeatSight;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -27,11 +30,14 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * request (`awaiting.effect.name`, `label`, `question`, `options[].text`), of the step (`chosenNames`, `about.name`,
  * `label`), the lines of the imposed steps and of the journal (`text`) — carries a designation of the engine: a die
  * `s0-d6`, a Gig area `s1-gig`, a card instance `s0-m04`, a place `s1-hand-02`, an effect `e4`, an option `o0`, a
- * number `n1`, a line `l2`, a replacement `r0`. Every designation of an offer has its name.
+ * number `n1`, a line `l2`, a replacement `r0`. Every designation of an offer has its name, and nothing a card hidden to
+ * the seat prints is in the request or the board it is served (`HiddenPrints`).
  */
 final class CyberpunkDesignationNamesTest extends KernelTestCase
 {
-    /** A designation of the engine, as a whole word (`Designation`, `CyberpunkHiddenCards#nom-de-place`). */
+    use RequiresTheEngine;
+
+    /** A designation of the engine, as a whole word (`SeatSight` for a place). */
     private const string RAW = '/(?<![\w-])(s[01]-(d\d+|gig|[a-z]+-\d{2}|[lm]\d+)|[eolnr]-?\d+)(?![\w-])/';
 
     private const array REFUSED = [0, 'play_unit:s0-m04'];
@@ -66,7 +72,15 @@ final class CyberpunkDesignationNamesTest extends KernelTestCase
             foreach ($this->service(GameSnapshotRepository::class)->findBy(['session' => $session]) as $snapshot) {
                 foreach ([0, 1] as $seat) {
                     $where = sprintf('%s, rank %d, seat %d', $file->slug, $snapshot->getSequence(), $seat);
-                    $projection = $this->service(CyberpunkProjection::class)->project($session, $snapshot, $seat);
+                    $projection = $this->service(CyberpunkRustProjection::class)->project($session, $snapshot, $seat);
+                    $sight = SeatSight::in($snapshot, $seat, $this->service(CyberpunkRustReader::class));
+                    (new HiddenPrints())->assertNoneServed(
+                        ['awaiting' => $projection['awaiting'], 'board' => $projection['board']],
+                        $snapshot->getState(),
+                        $sight,
+                        $seat,
+                        $where,
+                    );
                     $counts['names'] += $this->offer($projection['legalActions'], $where);
                     $counts['texts'] += $this->texts(self::shown($projection), $where);
                 }
@@ -227,10 +241,7 @@ final class CyberpunkDesignationNamesTest extends KernelTestCase
 
     private function journal(): CyberpunkJournal
     {
-        return new CyberpunkJournal(
-            $this->service(GameSnapshotRepository::class),
-            $this->service(CyberpunkCards::class),
-        );
+        return $this->service(CyberpunkJournal::class);
     }
 
     /**

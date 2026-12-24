@@ -4,7 +4,7 @@
  * de la fenêtre des déclenchements (`board-trigger.js`, son interface en tête), déclaré sous `react` dans
  * `board-trigger-kinds.js`. Logique PURE, sans DOM.
  *
- * Ce que le moteur sert (`BlockRules`) : pendant la React Step posée au défenseur, UNE offre `block:{unit}` par Unit
+ * Ce que le moteur sert (`turn/react_rules.rs`) : pendant la React Step posée au défenseur, UNE offre `block:{unit}` par Unit
  * amie du field, ready, qui a {Blocker} maintenant et n'est pas déjà la cible (11.28.3.1), jamais contre un attaquant
  * qui « can't be blocked » (4.2.8, 4.2.9 : un {Blocker} que le moteur n'offre pas n'est pas peint). Les autres réponses
  * de la même demande (`end_react_step`, `react_call_legend`, `react_play_program`, `react_activate`) arrivent dans la

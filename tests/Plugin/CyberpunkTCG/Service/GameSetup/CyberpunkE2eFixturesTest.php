@@ -11,17 +11,14 @@ use App\Core\Session\Fixture\E2eFixtureFile;
 use App\Core\Session\Fixture\E2eFixtureRefused;
 use App\Core\Session\SeatRequest;
 use App\Plugin\CyberpunkTCG\CyberpunkGame;
-use App\Plugin\CyberpunkTCG\Game\Declared\Declaration;
-use App\Plugin\CyberpunkTCG\Game\Declared\DeclaredGame;
-use App\Plugin\CyberpunkTCG\Game\State\GameStateVersion;
 use App\Plugin\CyberpunkTCG\Repository\CyberpunkDeclarationRowRepository;
 use App\Plugin\CyberpunkTCG\Schema\GameStateSchema;
-use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkCards;
-use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkDeclaredEngine;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkDeclaredGames;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkE2eFixtures;
+use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkRustDeclaredGame;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkSessionSetup;
 use App\Repository\DeckRepository;
+use App\Tests\Plugin\CyberpunkTCG\Support\RequiresTheEngine;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -31,11 +28,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  *
  *   - every `tests/js/e2e/fixtures/*.json` of this game keeps the fingerprint of its record: changed by hand, it is
  *     refused here, naming the command that records it again;
- *   - every named point reads under the CURRENT state contract — `GameStateVersion::read()` under the version it was
- *     recorded in (a 1.0 point reads exactly, E8/1.4), and the state read holds the current JSON schema —, and its
- *     declaration still passes through it from the origin rebuilt from its decks (`DeclaredGame::reach()`, which
- *     compares every state it goes through with the point, to the byte, the cards read for the offers of the turn —
- *     cyberpunk E8/4.7): the position recorded is the one the current engine plays;
+ *   - every named point is written under the CURRENT version of the state contract and holds its JSON schema;
  *   - the copy door refuses any database but the e2e one, and the factory of a declared game any environment but
  *     `test`.
  *
@@ -44,6 +37,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  */
 final class CyberpunkE2eFixturesTest extends KernelTestCase
 {
+    use RequiresTheEngine;
+
     private const string FIXTURES = __DIR__ . '/../../../../../tests/js/e2e/fixtures';
 
     public function test_every_fixture_keeps_the_fingerprint_of_its_record(): void
@@ -72,26 +67,17 @@ final class CyberpunkE2eFixturesTest extends KernelTestCase
         }
     }
 
-    public function test_every_point_reads_under_the_current_contract_and_is_reached_by_its_declaration(): void
+    /** That its declaration still passes through each is `GameSessionCyberpunkDeclaredTest`'s. */
+    public function test_every_point_reads_under_the_current_contract(): void
     {
         self::bootKernel();
         $schema = self::service(GameStateSchema::class);
-        $setup = self::service(CyberpunkSessionSetup::class);
-        $cards = self::service(CyberpunkCards::class);
         foreach (self::fixtures() as $file) {
-            $origin = $setup->origin(self::seats($file), null);
-            $declared = DeclaredGame::of(
-                $origin,
-                Declaration::fromArray((array) $file->data['declaration']),
-                $cards->reader(),
-                $cards->abilities(),
-            );
             foreach ($file->record()['points'] as $point) {
                 $where = sprintf('%s, point %s', $file->slug, $point['name']);
-                $state = GameStateVersion::read($point['schemaVersion'], $point['state']);
-                self::assertSame([], $schema->violations($state->toArray()), $where);
-                self::assertSame($point['turnNumber'], $state->turn, $where);
-                self::assertSame($origin->toArray(), $declared->reach($state)->origin->toArray(), $where);
+                self::assertSame(GameStateSchema::version(), $point['schemaVersion'], $where);
+                self::assertSame([], $schema->violations($point['state']), $where);
+                self::assertSame($point['turnNumber'], $point['state']['turn'], $where);
             }
         }
     }
@@ -106,7 +92,7 @@ final class CyberpunkE2eFixturesTest extends KernelTestCase
         $this->expectExceptionMessage('e2e database only');
         $door->copy($game, [], new E2eFixtureCopy(
             ['name' => 'p', 'rank' => 0,
-            'schemaVersion' => GameStateVersion::CURRENT, 'turnNumber' => 0, 'phase' => null, 'state' => []],
+            'schemaVersion' => GameStateSchema::version(), 'turnNumber' => 0, 'phase' => null, 'state' => []],
             ['rolls' => [[2, 1]]],
         ));
     }
@@ -116,7 +102,7 @@ final class CyberpunkE2eFixturesTest extends KernelTestCase
         self::bootKernel();
         $factory = new CyberpunkDeclaredGames(
             self::service(CyberpunkSessionSetup::class),
-            self::service(CyberpunkDeclaredEngine::class),
+            self::service(CyberpunkRustDeclaredGame::class),
             self::service(EntityManagerInterface::class),
             'dev',
         );
@@ -143,7 +129,12 @@ final class CyberpunkE2eFixturesTest extends KernelTestCase
             self::assertNull($started->session->getRngSeed());
             self::assertNull($started->snapshot->getState()['seed']);
             self::assertNotNull($row);
-            self::assertSame(Declaration::fromArray($declaration)->toArray(), $row->getDeclaration());
+            self::assertEquals($declaration, array_intersect_key($row->getDeclaration(), $declaration));
+            self::assertSame(
+                ['rolls', 'decks', 'legends', 'mulligans', 'answers', 'gigs'],
+                array_keys($row->getDeclaration()),
+                'whole: every key, in one order',
+            );
             self::assertNull($row->getOrigin(), 'its snapshot 0 is its origin');
         } finally {
             $entityManager->getConnection()->rollBack();

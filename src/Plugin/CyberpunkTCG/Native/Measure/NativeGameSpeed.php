@@ -7,16 +7,14 @@ namespace App\Plugin\CyberpunkTCG\Native\Measure;
 use App\Core\Simulation\Native\NativeGameEngineUnavailable;
 
 /**
- * The SPEED of the native engine, one pass over the games of the measure (cyberpunk E11/4.4) — the counterpart of
- * [`EngineSpeed`](../../Game/Measure/EngineSpeed.php#ce-qui-est-compte), on the same pairs and seeds. The PHP engine
- * plays nothing here.
+ * The SPEED of the native engine, one pass over the games of the measure (cyberpunk E11/4.4).
  *
  * <a id="ce-qui-est-compte"></a>
  * **Each game is asked once, to `play`, without its trace; three durations, each containing the one before**:
  *
  * 1. **the engine alone** — announced by the service (`Server-Timing: engine`, `native/core/CONTRACT.md#durees`): from
  *    the origin to the result, the steps, the offers, the answers of `baseline` and the facts, the fingerprint taken
- *    out. **It is the only one to compare with the « whole game » of `EngineSpeed`**, which counts the same thing;
+ *    out;
  * 2. **the service alone** — announced too (`service`): the body read and decoded, the lists read, the origin built,
  *    the game, its fingerprint (every state written as JSON and hashed) unless it is refused, the answer written;
  * 3. **the game as PHP sees it** — timed here around the call of the Core contract: the request encoded, the network
@@ -24,8 +22,8 @@ use App\Core\Simulation\Native\NativeGameEngineUnavailable;
  *
  * <a id="le-controle"></a>
  * **A pass that times a wrong engine throws**: outside the clock, the fingerprint of each game must be the one the
- * tracked report publishes for its pair (`document/engine/measure.md`, its first twelve characters), the report the
- * PHP engine writes and `cyberpunk:game:measure --check` guards.
+ * tracked report publishes for its pair (`document/engine/measure.md`, its first twelve characters), the report
+ * `cyberpunk:game:measure --check` guards.
  *
  * <a id="sans-empreinte"></a>
  * **Without the fingerprint** ({@see passUnrecorded()}, cyberpunk E13/1.2), a game carries no proof of itself: once the

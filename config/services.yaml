@@ -1,7 +1,4 @@
 parameters:
-    # Quel moteur joue les sessions Cyberpunk tant que les deux existent : `rust` ou `php` (cyberpunk E12/5.1, ⚖️ E12-c).
-    # Absente de l'environnement, la variable vaut `rust` ; `.env` la documente.
-    env(CYBERPUNK_SESSION_ENGINE): rust
 
 services:
     # default configuration for services in *this* file

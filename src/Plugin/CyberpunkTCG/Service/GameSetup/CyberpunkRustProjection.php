@@ -9,8 +9,21 @@ use App\Core\Session\Entity\GameSnapshot;
 use App\Plugin\CyberpunkTCG\CyberpunkGame;
 
 /**
- * `project()` of a session the Rust engine plays — cyberpunk E12/4.2: [the projection](CyberpunkProjection.php#forme) to
- * the byte, built from what the service returns.
+ * `project()` of a Cyberpunk session, masked by seat — cyberpunk E8/4.2, E12/4.2, built from what the service returns.
+ *
+ * <a id="forme"></a>
+ * **For a seat** (`masked: true`), `state` is what that seat may read (no seed, no draw counter, the cards it does not see
+ * named by their place), `awaiting` the request open **whichever seat it asks** — its kind, label, rule and the seat
+ * asked, public (ADR 0681) —, `legalActions` the offer **only to the seat asked**, empty for the other, `step`
+ * [what wrote this rank](CyberpunkRustStep.php#rederive), masked the same way, and what the screen would otherwise
+ * compute: `board`, `effects`, `costs`, `acts`, `legendCall`, `result`
+ * ([each key of the view](../../document/engine/http.md#view)), `cards` ([« Info »](CyberpunkCardInfo.php#lectures)),
+ * `journalSteps` ([the imposed steps](CyberpunkRustJournalSteps.php#les-pas-imposes)), and the names the screen writes in
+ * place of an identifier ([the names](CyberpunkDesignationNames.php#les-noms)). Nothing of it is stored.
+ *
+ * **Without a seat** (`forSeat: null` — an internal caller, a test, and the Core's routes for an account that holds no
+ * seat or a game without a human), the state whole (`masked: false`), the request open whoever it asks, no offer, the
+ * step whole.
  *
  * <a id="qui-ecrit-quoi"></a>
  * **The service reads the state** (`view`, `step`, `journal`): the mask, the offer, the board, the effects. **PHP adds what

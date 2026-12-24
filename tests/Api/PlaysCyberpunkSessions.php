@@ -4,36 +4,27 @@ declare(strict_types=1);
 
 namespace App\Tests\Api;
 
-use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkSessionMotor;
+use App\Tests\Plugin\CyberpunkTCG\Support\RequiresTheEngine;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
- * A `WebTestCase` that opens Cyberpunk games under either engine, each in a kernel and a transaction of its own rolled
- * back when the next one opens — cyberpunk E12/4.1.
+ * A `WebTestCase` that opens Cyberpunk games, each in a kernel and a transaction of its own rolled back when the next one
+ * opens, on an engine the test counts or replaces — cyberpunk E12/4.1.
  */
 trait PlaysCyberpunkSessions
 {
+    use RequiresTheEngine;
+
     private ?Connection $open = null;
-
-    /** @var array{mixed, mixed} */
-    private array $settingBefore;
-
-    protected function setUp(): void
-    {
-        $this->settingBefore = SessionEngineSetting::read();
-        SessionEngineSetting::requireTheService();
-    }
 
     protected function tearDown(): void
     {
         $this->rollBack();
-        SessionEngineSetting::restore($this->settingBefore);
         parent::tearDown();
     }
 
     private function open(
-        CyberpunkSessionMotor $motor,
         string $seat0,
         int $seed,
         AskedNativeEngine $engine = new AskedNativeEngine(),
@@ -41,7 +32,6 @@ trait PlaysCyberpunkSessions
     ): CyberpunkSessionGame {
         $this->rollBack();
         self::ensureKernelShutdown();
-        SessionEngineSetting::set($motor);
         $client = static::createClient();
         $client->disableReboot();
         $container = static::getContainer();

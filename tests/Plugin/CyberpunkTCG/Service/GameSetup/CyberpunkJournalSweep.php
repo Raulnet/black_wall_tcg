@@ -4,23 +4,24 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\CyberpunkTCG\Service\GameSetup;
 
-use App\Plugin\CyberpunkTCG\Game\Ability\Abilities;
-use App\Plugin\CyberpunkTCG\Game\Card\TrackedPrintedCorpus;
-use App\Plugin\CyberpunkTCG\Game\Effect\Sights;
-use App\Plugin\CyberpunkTCG\Game\State\GameState;
-use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkHiddenCards;
+use App\Core\Session\Entity\GameSnapshot;
+use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkPrintedCards;
+use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkRustReader;
+use App\Tests\Plugin\CyberpunkTCG\Support\SeatSight;
 use PHPUnit\Framework\Assert;
 
 /**
  * <a id="balayage"></a>
  * The sweep of a journal served to one seat — cyberpunk E9/4.3: what `CyberpunkJournalTest` checks on the plugin's
  * answer and `GameSessionCyberpunkJournalTest` on the HTTP response, computed from the states alone (who sees a card,
- * `CyberpunkHiddenCards`), never from the mask it checks.
+ * `SeatSight`), never from the mask it checks.
  */
 final readonly class CyberpunkJournalSweep
 {
-    public function __construct(private Abilities $abilities, private TrackedPrintedCorpus $corpus)
-    {
+    public function __construct(
+        private CyberpunkRustReader $reader,
+        private CyberpunkPrintedCards $cards = new CyberpunkPrintedCards(),
+    ) {
     }
 
     /**
@@ -45,33 +46,29 @@ final readonly class CyberpunkJournalSweep
      *
      * @param array<string, mixed>   $row
      * @param array<string, mixed>   $line
-     * @param array<int, GameState> $states
+     * @param array<int, GameSnapshot> $states
      */
     public function line(string $slug, array $row, array $line, array $states, int $seat): void
     {
         $after = $states[$row['sequence']];
         $before = 'accepted' === $row['outcome'] ? $states[$row['sequence'] - 1] : $after;
-        $hiddenBefore = $this->hidden($before, $seat);
-        $hiddenAfter = $this->hidden($after, $seat);
         $served = (string) json_encode($line, JSON_UNESCAPED_UNICODE);
-        $corpus = $this->corpus;
+        $sights = [$this->sight($before, $seat), $this->sight($after, $seat)];
         $seen = [];
         $hidden = [];
-        foreach ([$before, $after] as $state) {
-            foreach ($state->seats as $holder) {
-                foreach ($holder->allCards() as $card) {
-                    $name = $corpus->card($card->card)->name;
-                    if ($hiddenBefore->hides($card->id) && $hiddenAfter->hides($card->id)) {
-                        $hidden[$card->id] = $name;
-                    } else {
-                        $seen[$name] = true;
-                    }
+        foreach ($sights as $sight) {
+            foreach ($sight->cards as $id => $card) {
+                $name = $this->cards->name($card);
+                if ($sights[0]->hides($id) && $sights[1]->hides($id)) {
+                    $hidden[$id] = $name;
+                } else {
+                    $seen[$name] = true;
                 }
             }
         }
         $effect = $row['detail']['effect'] ?? null;
         if (\is_array($effect) && !isset($hidden[$effect['source']])) { // a Program resolving is in no zone: played
-            $seen[$corpus->card((string) $effect['card'])->name] = true;
+            $seen[$this->cards->name((string) $effect['card'])] = true;
         }
         $where = sprintf('%s, line %d, seat %d', $slug, $row['sequence'], $seat);
         foreach ($hidden as $id => $name) {
@@ -87,20 +84,14 @@ final readonly class CyberpunkJournalSweep
      * An identity the seat sees at no rank of the game is nowhere in its journal.
      *
      * @param list<array<string, mixed>> $served
-     * @param array<int, GameState>     $states
+     * @param array<int, GameSnapshot>     $states
      */
     public function never(string $slug, array $served, array $states, int $seat): void
     {
         $never = null;
         foreach ($states as $state) {
-            $hidden = [];
-            foreach ($state->seats as $holder) {
-                foreach ($holder->allCards() as $card) {
-                    if ($this->hidden($state, $seat)->hides($card->id)) {
-                        $hidden[$card->id] = true;
-                    }
-                }
-            }
+            $sight = $this->sight($state, $seat);
+            $hidden = array_filter($sight->cards, $sight->hides(...), \ARRAY_FILTER_USE_KEY);
             $never = null === $never ? $hidden : array_intersect_key($never, $hidden);
         }
         $json = (string) json_encode($served);
@@ -114,12 +105,8 @@ final readonly class CyberpunkJournalSweep
         }
     }
 
-    private function hidden(GameState $state, int $seat): CyberpunkHiddenCards
+    private function sight(GameSnapshot $state, int $seat): SeatSight
     {
-        return CyberpunkHiddenCards::for(
-            $state,
-            $seat,
-            Sights::of($state, $this->abilities),
-        );
+        return SeatSight::in($state, $seat, $this->reader);
     }
 }

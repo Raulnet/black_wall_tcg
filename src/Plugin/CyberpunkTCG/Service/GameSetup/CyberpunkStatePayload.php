@@ -8,7 +8,7 @@ use App\Core\Session\Entity\GameSnapshot;
 
 /**
  * A state as it is stored — its version and its JSON payload, decoded — and the few facts the session reads in it,
- * without building the engine's `GameState` (cyberpunk E12/4.1). It is also the form a state has in the HTTP contract
+ * whose rules are the engine's (cyberpunk E12/4.1). It is also the form a state has in the HTTP contract
  * of the Rust engine (`document/engine/http.md#l-etat`).
  */
 final readonly class CyberpunkStatePayload

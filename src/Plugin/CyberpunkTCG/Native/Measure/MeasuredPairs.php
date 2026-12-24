@@ -5,10 +5,16 @@ declare(strict_types=1);
 namespace App\Plugin\CyberpunkTCG\Native\Measure;
 
 /**
- * The games of the measure one by one (cyberpunk E11/4.3): the pairs and the seeds of
- * [`SetupCampaign`](../../Game/Measure/SetupCampaign.php#la-campagne) — every ordered pair `(i, j)` of the tracked
- * lists, the seed `n·i + j` —, their lists as TEXT, which is what the native engine reads. A seed therefore names one
- * game.
+ * The games of the measure one by one (cyberpunk E11/4.3): the lists of `Resources/Decks/*.txt` as
+ * TEXT, which is what the native engine reads, every ordered pair of them, a list against itself included (seat 0 is the
+ * first of the pair).
+ *
+ * <a id="la-campagne"></a>
+ * **The seed of a reference pair is the rank of its lists sorted by file name**: `n·i + j` for the pair `(i, j)`, `n` the
+ * number of lists. It is fixed, so that the measure replays, and a seed names one game. A list added or renamed moves the
+ * seeds of the others, and the report with them. The same seed serves the nine plans of a pair, which therefore throw the
+ * same d20, and its whole game, whose setup is the one measured. The Rust side writes the same rule where it lists these
+ * games (`native/cyberpunk/src/reference.rs`).
  */
 final readonly class MeasuredPairs
 {

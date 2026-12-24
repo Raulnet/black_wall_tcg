@@ -17,7 +17,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
- * One Cyberpunk game on the two tracked lists, played by the session routes under one engine, and what it left in the
+ * One Cyberpunk game on the two tracked lists, played by the session routes, and what it left in the
  * base, read as the text the base stores — cyberpunk E12/4.1.
  */
 final class CyberpunkSessionGame
@@ -140,6 +140,21 @@ final class CyberpunkSessionGame
                 . 'FROM session_decisions d WHERE d.session_id = ? ORDER BY d.id'),
             'session' => $this->texts('SELECT concat_ws(\'|\', status, rng_seed, winner_index, mode) '
                 . 'FROM game_sessions WHERE id = ?'),
+        ];
+    }
+
+    /** @return array{states: list<array<string, mixed>>, facts: list<array<string, mixed>>} by rank, then by line */
+    public function kept(): array
+    {
+        $read = static fn (string $json): array => (array) json_decode($json, true, flags: JSON_THROW_ON_ERROR);
+
+        return [
+            'states' => array_map($read, $this->texts(
+                'SELECT state::text FROM game_snapshots WHERE session_id = ? ORDER BY sequence',
+            )),
+            'facts' => array_map($read, $this->texts(
+                'SELECT (detail->\'fact\')::text FROM session_decisions WHERE session_id = ? ORDER BY id',
+            )),
         ];
     }
 

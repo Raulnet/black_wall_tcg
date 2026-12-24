@@ -9,7 +9,7 @@ use App\Core\Simulation\Native\NativeGameEngineUnavailable;
 /**
  * The whole measure on the native engine (cyberpunk E12/4.5): the nine setups of every pair
  * ({@see NativeSetupMeasure}), then its whole game ({@see NativeGameMeasure}) — all that `document/engine/measure.md`
- * says, and nothing of the PHP engine.
+ * says.
  */
 final readonly class NativeMeasure
 {

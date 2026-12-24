@@ -15,18 +15,17 @@ use App\Core\Session\Fixture\E2eFixtureRecorder;
 use App\Core\Session\SeatRequest;
 use App\Core\Session\Service\GameSessionPlayService;
 use App\Plugin\CyberpunkTCG\CyberpunkGame;
-use App\Plugin\CyberpunkTCG\Game\Effect\Sights;
-use App\Plugin\CyberpunkTCG\Game\State\GameStateVersion;
 use App\Plugin\CyberpunkTCG\Repository\CyberpunkDeclarationRowRepository;
-use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkCards;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkE2eFixtures;
-use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkHiddenCards;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkPointCopy;
+use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkRustReader;
 use App\Repository\DeckRepository;
 use App\Repository\GameRepository;
 use App\Repository\GameSnapshotRepository;
 use App\Repository\SessionDecisionRepository;
 use App\Repository\UserRepository;
+use App\Tests\Plugin\CyberpunkTCG\Support\RequiresTheEngine;
+use App\Tests\Plugin\CyberpunkTCG\Support\SeatSight;
 use App\User\Entity\User;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -48,9 +47,9 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  *
  * Everything is written inside one transaction rolled back after each test.
  */
-class GameSessionCyberpunkFixturePointsTest extends WebTestCase
+final class GameSessionCyberpunkFixturePointsTest extends WebTestCase
 {
-    use SessionsPlayedByPhp;
+    use RequiresTheEngine;
 
     private const string FIXTURES = __DIR__ . '/../js/e2e/fixtures';
 
@@ -238,7 +237,7 @@ class GameSessionCyberpunkFixturePointsTest extends WebTestCase
 
     /**
      * No identity of a card hidden to `$seat`, in the state of the point, is in what that seat is served — but those an
-     * effect shows it (`Sights`, cyberpunk E8/2.14), which its projection names (`effects.sights`, E8/4.8).
+     * effect shows it (cyberpunk E8/2.14), which its projection names (`effects.sights`, E8/4.8).
      *
      * @param array<string, mixed> $projection
      */
@@ -248,21 +247,8 @@ class GameSessionCyberpunkFixturePointsTest extends WebTestCase
         array $projection,
         int $seat,
     ): void {
-        $state = GameStateVersion::read($snapshot->getSchemaVersion(), $snapshot->getState());
-        $sights = Sights::of($state, $this->service(CyberpunkCards::class)->abilities());
-        $hidden = CyberpunkHiddenCards::for($state, $seat, $sights);
-        $served = (string) json_encode($projection);
-        foreach ($state->seats as $holder) {
-            foreach ($holder->allCards() as $card) {
-                if ($hidden->hides($card->id)) {
-                    self::assertDoesNotMatchRegularExpression(
-                        '/(?<![\w-])' . preg_quote($card->id, '/') . '(?![\w-])/',
-                        $served,
-                        sprintf('%s: %s is hidden to seat %d', $where, $card->id, $seat),
-                    );
-                }
-            }
-        }
+        SeatSight::in($snapshot, $seat, $this->service(CyberpunkRustReader::class))
+            ->assertNoneServed($projection, sprintf('%s, seat %d', $where, $seat));
     }
 
     /**

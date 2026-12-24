@@ -8,7 +8,7 @@
  *     (7.5.2) ou `mulligan` (7.9.2), son siège celui de `projection.viewer` — et les gestes qu'il peut y faire, une par
  *     entrée de `legalActions`, DANS L'ORDRE SERVI, avec le libellé servi. L'écran n'en compose aucune : il renverra
  *     l'identifiant tel quel à `POST /action` (`{seq, actionId}`, `.agent/routing.md`), le serveur jugeant qu'il est dans l'offre ;
- *   - `gestureOf()` : le geste de B1 que nomme le pas du rang (`projection.step`, `CyberpunkStepView`) — le lancer des
+ *   - `gestureOf()` : le geste de B1 que nomme le pas du rang (`projection.step`, `step/view.rs`) — le lancer des
  *     d20, les mélanges et la main de départ, la dépense des deux Legends après les mulligans (ADR 0674, E8/2.3.1), le
  *     début de partie ; et, pour une réponse, le choix d'ordre, la main gardée ou rendue. Un pas qu'il ne connaît pas
  *     ne nomme aucun geste : la page peint l'état, sans animer.

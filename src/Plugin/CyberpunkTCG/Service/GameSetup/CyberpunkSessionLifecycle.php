@@ -17,7 +17,7 @@ use App\Repository\GameSnapshotRepository;
  * **`begin_play`** is blocked while the latest state is at turn 0: the setup ends when the first turn begins (8.2.1),
  * which `advance()` writes, then crosses. **`conclude`** is blocked while the latest state has no `result`: the game
  * ends at once (1.13, 1.17) on seven Gigs, an overtime win, an empty deck or a concession (E8/2.10). Both read the
- * latest snapshot and write nothing; the turn and the result are read in its JSON, whichever engine wrote it (E12/4.1).
+ * latest snapshot and write nothing; the turn and the result are read in its JSON.
  */
 final readonly class CyberpunkSessionLifecycle implements GameSessionLifecycleInterface
 {

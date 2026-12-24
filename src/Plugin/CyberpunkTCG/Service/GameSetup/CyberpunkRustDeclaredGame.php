@@ -8,8 +8,13 @@ use App\Core\Session\Exception\SessionSetupRefusedException;
 use App\Core\Session\SeatRequest;
 
 /**
- * [The start of a declared game](CyberpunkDeclaredEngine.php) computed through the Rust engine — cyberpunk E12/4.4:
- * `origin` judges the declaration, and a point is reached by `advance` and `answer`, one call per rank.
+ * A declaration judged, and followed to a point, by the Rust engine — cyberpunk E12/4.4: `origin` judges the declaration,
+ * and a point is reached by `advance` and `answer`, one call per rank.
+ *
+ * <a id="reprise-au-point"></a>
+ * **The game from a state it goes through** ({@see atPoint()}): the declaration is followed from the origin, every seat
+ * answering what it declares, a human's included, and the answers given before the point are taken off. A point the
+ * declaration does not pass through is refused.
  *
  * <a id="la-declaration-restante"></a>
  * **What is left of the declaration is counted here**: no route returns it, and it needs no rule — each seat's list loses
@@ -18,7 +23,7 @@ use App\Core\Session\SeatRequest;
  */
 final readonly class CyberpunkRustDeclaredGame
 {
-    /** More ranks than a whole game takes, as `DeclaredGame::BOUND`: past it, the point is out of reach. */
+    /** More ranks than a whole game takes, as the engine's own bound: past it, the point is out of reach. */
     private const int BOUND = 5000;
 
     /** The keys a declaration may leave out, each a list per seat, in the order its stored form writes them. */
@@ -37,14 +42,14 @@ final readonly class CyberpunkRustDeclaredGame
     public function atOrigin(array $seats, array $declaration): CyberpunkDeclaredStart
     {
         $declared = self::whole($declaration);
-        $origin = $this->setup->rustOrigin($seats, null, $declared);
+        $origin = $this->setup->origin($seats, null, $declared);
 
         return new CyberpunkDeclaredStart($origin, $origin, $declared);
     }
 
     /**
      * The point is compared as it is written: one recorded under an earlier version of the state contract is not
-     * reached, where the PHP engine reads it first — a fixture is recorded again at each version.
+     * reached — a fixture is recorded again at each version.
      *
      * @param array<int, SeatRequest> $seats
      * @param array<mixed>            $declaration
@@ -103,7 +108,7 @@ final readonly class CyberpunkRustDeclaredGame
     }
 
     /**
-     * The form a declaration is stored in (`Declaration::toArray()`): every key, in one order, two seats each. What does
+     * The form a declaration is stored in: every key, in one order, two seats each. What does
      * not have the shape of a declaration is left as it is, for the engine to refuse.
      *
      * @param array<mixed> $declaration
