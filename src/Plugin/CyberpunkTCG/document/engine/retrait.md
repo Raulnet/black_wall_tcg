@@ -7,18 +7,18 @@ Généré par `cyberpunk:engine:readers --write` — **ne pas éditer à la main
 
 | Famille | Fichiers | Fiches |
 |---|---|---|
-| Fichiers de `src/` qui importent le moteur | 62 | 2.4, 2.5, 2.6, 2.7, 2.8, 3.4, 4.1, 4.2, 5.3 |
+| Fichiers de `src/` qui importent le moteur | 63 | 2.4, 2.5, 2.6, 2.7, 2.8, 3.4, 4.1, 4.2, 5.3 |
 | Fichiers de `src/` qui l'atteignent sans l'importer | 22 | 2.4, 4.1, 4.2, 4.4, 5.3 |
-| Fichiers de `tests/` qui importent le moteur ou ses aides de test | 44 | 4.1, 4.2, 5.3 |
+| Fichiers de `tests/` qui importent le moteur ou ses aides de test | 45 | 4.1, 4.2, 5.3 |
 | Fichiers de `tests/` qui l'atteignent sans l'importer | 9 | 5.3 |
 | Tests du moteur lui-même | 91 | 2.9, 3.2, 5.3 |
-| Scripts PHP sous `native/` | 36 | 5.2, 5.3 |
+| Scripts PHP sous `native/` | 36 | 5.3 |
 | Commandes qui l'atteignent sans l'importer | 7 | 4.1, 5.3 |
 | Cibles du `Makefile` | 21 | 4.1, 5.3 |
-| Fichiers suivis écrits par le moteur PHP | 63 | 5.2, 5.3 |
+| Fichiers suivis écrits par le moteur PHP | 63 | 5.3 |
 | Documentation | 35 | 5.3 |
 | Code qui le cite sans l'importer | 31 | 5.3 |
-| **Total** | 421 |  |
+| **Total** | 423 |  |
 
 Une cible du `Makefile` et une commande comptent pour un. Un « trou » est une dépendance qu'aucune fiche ne couvre : [la liste](#trous).
 
@@ -40,8 +40,7 @@ Une ligne que deux fiches traitent compte dans les deux.
 | 4.1 | Une session créée et jouée sur le Rust | 16 |
 | 4.2 | La projection, le journal et la concession d'une session sur le Rust | 25 |
 | 4.4 | Les parties déclarées et les fixtures sur le Rust | 3 |
-| 5.2 | Le gel : la dernière référence du PHP | 91 |
-| 5.3 | Le retrait du moteur PHP | 378 |
+| 5.3 | Le retrait du moteur PHP | 380 |
 
 <a id="trous"></a>
 ## Les trous du cadrage
@@ -49,7 +48,7 @@ Une ligne que deux fiches traitent compte dans les deux.
 Aucun.
 
 <a id="source"></a>
-## Fichiers de `src/` qui importent le moteur — 62
+## Fichiers de `src/` qui importent le moteur — 63
 
 Un `use` ou un nom qualifié sous `App\Plugin\CyberpunkTCG\Game\` ; le nombre est celui des classes du moteur nommées.
 
@@ -73,6 +72,7 @@ Un `use` ou un nom qualifié sous `App\Plugin\CyberpunkTCG\Game\` ; le nombre es
 | `src/Plugin/CyberpunkTCG/Native/Scenario/TapedDeclaration.php` | 1 | 7 classes | 5.3 |
 | `src/Plugin/CyberpunkTCG/Native/Scenario/TapedReaders.php` | 1 | 2 classes | 5.3 |
 | `src/Plugin/CyberpunkTCG/Native/Seeds/PhpGame.php` | 1 | 3 classes | 5.3 |
+| `src/Plugin/CyberpunkTCG/Native/Seeds/SeedsReach.php` | 1 | 6 classes | 5.3 |
 | `src/Plugin/CyberpunkTCG/Native/Seeds/SeedsReport.php` | 1 | 7 classes | 5.3 |
 | `src/Plugin/CyberpunkTCG/Native/Seeds/SeedsTally.php` | 1 | 1 classe | 5.3 |
 | `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkActs.php` | 1 | 5 classes | 2.6, 4.2 |
@@ -149,7 +149,7 @@ Une classe de ce plugin, commandes à part, dont une dépendance importe le mote
 | `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkSessionPlay.php` | 1 | `CyberpunkSessionPlay` → `CyberpunkProjection` | 4.1, 4.2 |
 
 <a id="test"></a>
-## Fichiers de `tests/` qui importent le moteur ou ses aides de test — 44
+## Fichiers de `tests/` qui importent le moteur ou ses aides de test — 45
 
 Hors de `tests/Plugin/CyberpunkTCG/Game/` ; les aides de ce dossier partent avec lui.
 
@@ -175,6 +175,7 @@ Hors de `tests/Plugin/CyberpunkTCG/Game/` ; les aides de ce dossier partent avec
 | `tests/Plugin/CyberpunkTCG/Native/Scenario/ScenarioReplay.php` | 1 | 14 classes | 5.3 |
 | `tests/Plugin/CyberpunkTCG/Native/Scenario/TrackedScenariosTest.php` | 1 | 3 classes | 5.3 |
 | `tests/Plugin/CyberpunkTCG/Native/Seeds/SeedsCheckTest.php` | 1 | 1 classe | 5.3 |
+| `tests/Plugin/CyberpunkTCG/Native/Seeds/SeedsReachTest.php` | 1 | 5 classes | 5.3 |
 | `tests/Plugin/CyberpunkTCG/Native/Seeds/SeedsReportTest.php` | 1 | 1 classe | 5.3 |
 | `tests/Plugin/CyberpunkTCG/Schema/GameStateSchemaTest.php` | 1 | 15 classes | 4.1 |
 | `tests/Plugin/CyberpunkTCG/Service/GameSetup/BoardPoints.php` | 1 | 9 classes | 5.3 |
@@ -248,42 +249,42 @@ Un script qui importe le moteur, ses aides de test ou le harnais de parité.
 
 | Quoi | Fichiers | Détail | Fiche |
 |---|---|---|---|
-| `native/cyberpunk/tests/activate-vector.php` | 1 | 5 classes | 5.2, 5.3 |
-| `native/cyberpunk/tests/choice-verbs-vector.php` | 1 | 5 classes | 5.2, 5.3 |
-| `native/cyberpunk/tests/concede-vector.php` | 1 | 7 classes | 5.2, 5.3 |
-| `native/cyberpunk/tests/concession-vector.php` | 1 | 3 classes | 5.2, 5.3 |
-| `native/cyberpunk/tests/conditions-vector.php` | 1 | 7 classes | 5.2, 5.3 |
-| `native/cyberpunk/tests/decide-vector.php` | 1 | 10 classes | 5.2, 5.3 |
-| `native/cyberpunk/tests/effects-vector.php` | 1 | 8 classes | 5.2, 5.3 |
-| `native/cyberpunk/tests/events-vector.php` | 1 | 5 classes | 5.2, 5.3 |
-| `native/cyberpunk/tests/gigs-vector.php` | 1 | 10 classes | 5.2, 5.3 |
-| `native/cyberpunk/tests/journal-vector.php` | 1 | 20 classes | 5.2, 5.3 |
-| `native/cyberpunk/tests/origin-vector.php` | 1 | 12 classes | 5.2, 5.3 |
-| `native/cyberpunk/tests/payments/php-vector.php` | 1 | 8 classes | 5.2, 5.3 |
-| `native/cyberpunk/tests/persistent-vector.php` | 1 | 5 classes | 5.2, 5.3 |
-| `native/cyberpunk/tests/policy-vector.php` | 1 | 5 classes | 5.2, 5.3 |
-| `native/cyberpunk/tests/replacements-vector.php` | 1 | 5 classes | 5.2, 5.3 |
-| `native/cyberpunk/tests/requests/php-vector.php` | 1 | 8 classes | 5.2, 5.3 |
-| `native/cyberpunk/tests/steal-filter-vector.php` | 1 | 5 classes | 5.2, 5.3 |
-| `native/cyberpunk/tests/step-vector.php` | 1 | 21 classes | 5.2, 5.3 |
-| `native/cyberpunk/tests/turn/attack-vector.php` | 1 | 5 classes | 5.2, 5.3 |
-| `native/cyberpunk/tests/turn/call-vector.php` | 1 | 5 classes | 5.2, 5.3 |
-| `native/cyberpunk/tests/turn/fight-vector.php` | 1 | 5 classes | 5.2, 5.3 |
-| `native/cyberpunk/tests/turn/legend-vector.php` | 1 | 5 classes | 5.2, 5.3 |
-| `native/cyberpunk/tests/turn/main-phase-vector.php` | 1 | 6 classes | 5.2, 5.3 |
-| `native/cyberpunk/tests/turn/play-gear-vector.php` | 1 | 6 classes | 5.2, 5.3 |
-| `native/cyberpunk/tests/turn/play-program-vector.php` | 1 | 5 classes | 5.2, 5.3 |
-| `native/cyberpunk/tests/turn/play-unit-vector.php` | 1 | 5 classes | 5.2, 5.3 |
-| `native/cyberpunk/tests/turn/react-vector.php` | 1 | 5 classes | 5.2, 5.3 |
-| `native/cyberpunk/tests/turn/rest-vector.php` | 1 | 6 classes | 5.2, 5.3 |
-| `native/cyberpunk/tests/turn/restrictions-vector.php` | 1 | 5 classes | 5.2, 5.3 |
-| `native/cyberpunk/tests/turn/roll-in-vector.php` | 1 | 5 classes | 5.2, 5.3 |
-| `native/cyberpunk/tests/turn/sell-vector.php` | 1 | 5 classes | 5.2, 5.3 |
-| `native/cyberpunk/tests/turn/steal-vector.php` | 1 | 5 classes | 5.2, 5.3 |
-| `native/cyberpunk/tests/verbs-vector.php` | 1 | 5 classes | 5.2, 5.3 |
-| `native/cyberpunk/tests/view-vector.php` | 1 | 13 classes | 5.2, 5.3 |
-| `native/cyberpunk/tests/whole-game-vector.php` | 1 | 11 classes | 5.2, 5.3 |
-| `native/cyberpunk/tests/zone-verbs-vector.php` | 1 | 10 classes | 5.2, 5.3 |
+| `native/cyberpunk/tests/activate-vector.php` | 1 | 5 classes | 5.3 |
+| `native/cyberpunk/tests/choice-verbs-vector.php` | 1 | 5 classes | 5.3 |
+| `native/cyberpunk/tests/concede-vector.php` | 1 | 7 classes | 5.3 |
+| `native/cyberpunk/tests/concession-vector.php` | 1 | 3 classes | 5.3 |
+| `native/cyberpunk/tests/conditions-vector.php` | 1 | 7 classes | 5.3 |
+| `native/cyberpunk/tests/decide-vector.php` | 1 | 10 classes | 5.3 |
+| `native/cyberpunk/tests/effects-vector.php` | 1 | 8 classes | 5.3 |
+| `native/cyberpunk/tests/events-vector.php` | 1 | 5 classes | 5.3 |
+| `native/cyberpunk/tests/gigs-vector.php` | 1 | 10 classes | 5.3 |
+| `native/cyberpunk/tests/journal-vector.php` | 1 | 20 classes | 5.3 |
+| `native/cyberpunk/tests/origin-vector.php` | 1 | 12 classes | 5.3 |
+| `native/cyberpunk/tests/payments/php-vector.php` | 1 | 8 classes | 5.3 |
+| `native/cyberpunk/tests/persistent-vector.php` | 1 | 5 classes | 5.3 |
+| `native/cyberpunk/tests/policy-vector.php` | 1 | 5 classes | 5.3 |
+| `native/cyberpunk/tests/replacements-vector.php` | 1 | 5 classes | 5.3 |
+| `native/cyberpunk/tests/requests/php-vector.php` | 1 | 8 classes | 5.3 |
+| `native/cyberpunk/tests/steal-filter-vector.php` | 1 | 5 classes | 5.3 |
+| `native/cyberpunk/tests/step-vector.php` | 1 | 21 classes | 5.3 |
+| `native/cyberpunk/tests/turn/attack-vector.php` | 1 | 5 classes | 5.3 |
+| `native/cyberpunk/tests/turn/call-vector.php` | 1 | 5 classes | 5.3 |
+| `native/cyberpunk/tests/turn/fight-vector.php` | 1 | 5 classes | 5.3 |
+| `native/cyberpunk/tests/turn/legend-vector.php` | 1 | 5 classes | 5.3 |
+| `native/cyberpunk/tests/turn/main-phase-vector.php` | 1 | 6 classes | 5.3 |
+| `native/cyberpunk/tests/turn/play-gear-vector.php` | 1 | 6 classes | 5.3 |
+| `native/cyberpunk/tests/turn/play-program-vector.php` | 1 | 5 classes | 5.3 |
+| `native/cyberpunk/tests/turn/play-unit-vector.php` | 1 | 5 classes | 5.3 |
+| `native/cyberpunk/tests/turn/react-vector.php` | 1 | 5 classes | 5.3 |
+| `native/cyberpunk/tests/turn/rest-vector.php` | 1 | 6 classes | 5.3 |
+| `native/cyberpunk/tests/turn/restrictions-vector.php` | 1 | 5 classes | 5.3 |
+| `native/cyberpunk/tests/turn/roll-in-vector.php` | 1 | 5 classes | 5.3 |
+| `native/cyberpunk/tests/turn/sell-vector.php` | 1 | 5 classes | 5.3 |
+| `native/cyberpunk/tests/turn/steal-vector.php` | 1 | 5 classes | 5.3 |
+| `native/cyberpunk/tests/verbs-vector.php` | 1 | 5 classes | 5.3 |
+| `native/cyberpunk/tests/view-vector.php` | 1 | 13 classes | 5.3 |
+| `native/cyberpunk/tests/whole-game-vector.php` | 1 | 11 classes | 5.3 |
+| `native/cyberpunk/tests/zone-verbs-vector.php` | 1 | 10 classes | 5.3 |
 
 <a id="command"></a>
 ## Commandes qui l'atteignent sans l'importer — 7
@@ -336,25 +337,25 @@ Une ligne reste tant que ce qui écrit le fichier atteint le moteur PHP. Le fich
 
 | Quoi | Fichiers | Détail | Fiche |
 |---|---|---|---|
-| `src/Plugin/CyberpunkTCG/document/engine/measure.md` | 1 | `CyberpunkGameMeasureCommand` | 5.2, 5.3 |
-| `native/cyberpunk/tests/cards-vector.json` | 1 | `NativeCardsVector` | 5.2, 5.3 |
-| `native/cyberpunk/tests/chance-vector.json` | 1 | `CyberpunkChanceVectorCommand` | 5.2, 5.3 |
-| `native/cyberpunk/tests/invariants-vector.json` | 1 | `CyberpunkInvariantsVectorCommand` | 5.2, 5.3 |
-| `resources/engine-parity/cyberpunk_tcg.json` | 1 | `CyberpunkRustParityCommand` | 5.2, 5.3 |
-| `src/Plugin/CyberpunkTCG/document/engine/seeds.md` | 1 | `CyberpunkRustSeedsCommand` | 5.2, 5.3 |
-| `resources/engine-scenarios/cyberpunk_tcg.json` | 1 | `EngineTape` | 5.2, 5.3 |
-| `native/cyberpunk/tests/facts/exercised.jsonl` | 1 | `CyberpunkStateExportCommand` | 5.2, 5.3 |
-| `native/cyberpunk/tests/facts/log-cyberpunk-setup.json` | 1 | `CyberpunkStateExportCommand` | 5.2, 5.3 |
-| `native/cyberpunk/tests/requests/offers.jsonl` | 1 | `CyberpunkStateExportCommand` | 5.2, 5.3 |
-| `native/cyberpunk/tests/requests/offers.probes.jsonl` | 1 | `CyberpunkStateExportCommand` | 5.2, 5.3 |
-| `native/cyberpunk/tests/states/delayed-trigger.json` | 1 | `CyberpunkStateExportCommand` | 5.2, 5.3 |
-| `native/cyberpunk/tests/states/lasting-while.json` | 1 | `CyberpunkStateExportCommand` | 5.2, 5.3 |
-| `native/cyberpunk/tests/states/overtime-won.json` | 1 | `CyberpunkStateExportCommand` | 5.2, 5.3 |
-| `native/cyberpunk/tests/states/replacement-suspended.json` | 1 | `CyberpunkStateExportCommand` | 5.2, 5.3 |
-| `native/cyberpunk/tests/states/setup-first-or-second.json` | 1 | `CyberpunkStateExportCommand` | 5.2, 5.3 |
-| `native/cyberpunk/tests/states/setup-first-turn.json` | 1 | `CyberpunkStateExportCommand` | 5.2, 5.3 |
-| `native/cyberpunk/tests/states/setup-mulligan.json` | 1 | `CyberpunkStateExportCommand` | 5.2, 5.3 |
-| `native/cyberpunk/tests/states/steal-chosen.json` | 1 | `CyberpunkStateExportCommand` | 5.2, 5.3 |
+| `src/Plugin/CyberpunkTCG/document/engine/measure.md` | 1 | `CyberpunkGameMeasureCommand` | 5.3 |
+| `native/cyberpunk/tests/cards-vector.json` | 1 | `NativeCardsVector` | 5.3 |
+| `native/cyberpunk/tests/chance-vector.json` | 1 | `CyberpunkChanceVectorCommand` | 5.3 |
+| `native/cyberpunk/tests/invariants-vector.json` | 1 | `CyberpunkInvariantsVectorCommand` | 5.3 |
+| `resources/engine-parity/cyberpunk_tcg.json` | 1 | `CyberpunkRustParityCommand` | 5.3 |
+| `src/Plugin/CyberpunkTCG/document/engine/seeds.md` | 1 | `CyberpunkRustSeedsCommand` | 5.3 |
+| `resources/engine-scenarios/cyberpunk_tcg.json` | 1 | `EngineTape` | 5.3 |
+| `native/cyberpunk/tests/facts/exercised.jsonl` | 1 | `CyberpunkStateExportCommand` | 5.3 |
+| `native/cyberpunk/tests/facts/log-cyberpunk-setup.json` | 1 | `CyberpunkStateExportCommand` | 5.3 |
+| `native/cyberpunk/tests/requests/offers.jsonl` | 1 | `CyberpunkStateExportCommand` | 5.3 |
+| `native/cyberpunk/tests/requests/offers.probes.jsonl` | 1 | `CyberpunkStateExportCommand` | 5.3 |
+| `native/cyberpunk/tests/states/delayed-trigger.json` | 1 | `CyberpunkStateExportCommand` | 5.3 |
+| `native/cyberpunk/tests/states/lasting-while.json` | 1 | `CyberpunkStateExportCommand` | 5.3 |
+| `native/cyberpunk/tests/states/overtime-won.json` | 1 | `CyberpunkStateExportCommand` | 5.3 |
+| `native/cyberpunk/tests/states/replacement-suspended.json` | 1 | `CyberpunkStateExportCommand` | 5.3 |
+| `native/cyberpunk/tests/states/setup-first-or-second.json` | 1 | `CyberpunkStateExportCommand` | 5.3 |
+| `native/cyberpunk/tests/states/setup-first-turn.json` | 1 | `CyberpunkStateExportCommand` | 5.3 |
+| `native/cyberpunk/tests/states/setup-mulligan.json` | 1 | `CyberpunkStateExportCommand` | 5.3 |
+| `native/cyberpunk/tests/states/steal-chosen.json` | 1 | `CyberpunkStateExportCommand` | 5.3 |
 | `tests/js/e2e/fixtures/cyberpunk-board.json` | 1 | `CyberpunkE2eFixtures` | 5.3 |
 | `tests/js/e2e/fixtures/cyberpunk-effects.json` | 1 | `CyberpunkE2eFixtures` | 5.3 |
 | `tests/js/e2e/fixtures/cyberpunk-overtime.json` | 1 | `CyberpunkE2eFixtures` | 5.3 |
@@ -363,42 +364,42 @@ Une ligne reste tant que ce qui écrit le fichier atteint le moteur PHP. Le fich
 | `tests/js/e2e/fixtures/cyberpunk-turn.json` | 1 | `CyberpunkE2eFixtures` | 5.3 |
 | `tests/js/unit/fixtures/cyberpunk-projections.json` | 1 | `CyberpunkProjection` | 5.3 |
 | `tests/js/unit/fixtures/cyberpunk-replacements.json` | 1 | `CyberpunkProjection` | 5.3 |
-| `native/cyberpunk/tests/activate-vector.json` | 1 | `activate-vector.php` | 5.2, 5.3 |
-| `native/cyberpunk/tests/choice-verbs-vector.json` | 1 | `choice-verbs-vector.php` | 5.2, 5.3 |
-| `native/cyberpunk/tests/concede-vector.json` | 1 | `concede-vector.php` | 5.2, 5.3 |
-| `native/cyberpunk/tests/concession-vector.json` | 1 | `concession-vector.php` | 5.2, 5.3 |
-| `native/cyberpunk/tests/conditions-vector.json` | 1 | `conditions-vector.php` | 5.2, 5.3 |
-| `native/cyberpunk/tests/decide-vector.json` | 1 | `decide-vector.php` | 5.2, 5.3 |
-| `native/cyberpunk/tests/effects-vector.json` | 1 | `effects-vector.php` | 5.2, 5.3 |
-| `native/cyberpunk/tests/events-vector.json` | 1 | `events-vector.php` | 5.2, 5.3 |
-| `native/cyberpunk/tests/gigs-vector.json` | 1 | `gigs-vector.php` | 5.2, 5.3 |
-| `native/cyberpunk/tests/journal-vector.json` | 1 | `journal-vector.php` | 5.2, 5.3 |
-| `native/cyberpunk/tests/origin-vector.json` | 1 | `origin-vector.php` | 5.2, 5.3 |
-| `native/cyberpunk/tests/payments/php-vector.json` | 1 | `php-vector.php` | 5.2, 5.3 |
-| `native/cyberpunk/tests/persistent-vector.json` | 1 | `persistent-vector.php` | 5.2, 5.3 |
-| `native/cyberpunk/tests/policy-vector.json` | 1 | `policy-vector.php` | 5.2, 5.3 |
-| `native/cyberpunk/tests/replacements-vector.json` | 1 | `replacements-vector.php` | 5.2, 5.3 |
-| `native/cyberpunk/tests/requests/php-vector.json` | 1 | `php-vector.php` | 5.2, 5.3 |
-| `native/cyberpunk/tests/steal-filter-vector.json` | 1 | `steal-filter-vector.php` | 5.2, 5.3 |
-| `native/cyberpunk/tests/step-vector.json` | 1 | `step-vector.php` | 5.2, 5.3 |
-| `native/cyberpunk/tests/turn/attack-vector.json` | 1 | `attack-vector.php` | 5.2, 5.3 |
-| `native/cyberpunk/tests/turn/call-vector.json` | 1 | `call-vector.php` | 5.2, 5.3 |
-| `native/cyberpunk/tests/turn/fight-vector.json` | 1 | `fight-vector.php` | 5.2, 5.3 |
-| `native/cyberpunk/tests/turn/legend-vector.json` | 1 | `legend-vector.php` | 5.2, 5.3 |
-| `native/cyberpunk/tests/turn/main-phase-vector.json` | 1 | `main-phase-vector.php` | 5.2, 5.3 |
-| `native/cyberpunk/tests/turn/play-gear-vector.json` | 1 | `play-gear-vector.php` | 5.2, 5.3 |
-| `native/cyberpunk/tests/turn/play-program-vector.json` | 1 | `play-program-vector.php` | 5.2, 5.3 |
-| `native/cyberpunk/tests/turn/play-unit-vector.json` | 1 | `play-unit-vector.php` | 5.2, 5.3 |
-| `native/cyberpunk/tests/turn/react-vector.json` | 1 | `react-vector.php` | 5.2, 5.3 |
-| `native/cyberpunk/tests/turn/rest-vector.json` | 1 | `rest-vector.php` | 5.2, 5.3 |
-| `native/cyberpunk/tests/turn/restrictions-vector.json` | 1 | `restrictions-vector.php` | 5.2, 5.3 |
-| `native/cyberpunk/tests/turn/roll-in-vector.json` | 1 | `roll-in-vector.php` | 5.2, 5.3 |
-| `native/cyberpunk/tests/turn/sell-vector.json` | 1 | `sell-vector.php` | 5.2, 5.3 |
-| `native/cyberpunk/tests/turn/steal-vector.json` | 1 | `steal-vector.php` | 5.2, 5.3 |
-| `native/cyberpunk/tests/verbs-vector.json` | 1 | `verbs-vector.php` | 5.2, 5.3 |
-| `native/cyberpunk/tests/view-vector.json` | 1 | `view-vector.php` | 5.2, 5.3 |
-| `native/cyberpunk/tests/whole-game-vector.json` | 1 | `whole-game-vector.php` | 5.2, 5.3 |
-| `native/cyberpunk/tests/zone-verbs-vector.json` | 1 | `zone-verbs-vector.php` | 5.2, 5.3 |
+| `native/cyberpunk/tests/activate-vector.json` | 1 | `activate-vector.php` | 5.3 |
+| `native/cyberpunk/tests/choice-verbs-vector.json` | 1 | `choice-verbs-vector.php` | 5.3 |
+| `native/cyberpunk/tests/concede-vector.json` | 1 | `concede-vector.php` | 5.3 |
+| `native/cyberpunk/tests/concession-vector.json` | 1 | `concession-vector.php` | 5.3 |
+| `native/cyberpunk/tests/conditions-vector.json` | 1 | `conditions-vector.php` | 5.3 |
+| `native/cyberpunk/tests/decide-vector.json` | 1 | `decide-vector.php` | 5.3 |
+| `native/cyberpunk/tests/effects-vector.json` | 1 | `effects-vector.php` | 5.3 |
+| `native/cyberpunk/tests/events-vector.json` | 1 | `events-vector.php` | 5.3 |
+| `native/cyberpunk/tests/gigs-vector.json` | 1 | `gigs-vector.php` | 5.3 |
+| `native/cyberpunk/tests/journal-vector.json` | 1 | `journal-vector.php` | 5.3 |
+| `native/cyberpunk/tests/origin-vector.json` | 1 | `origin-vector.php` | 5.3 |
+| `native/cyberpunk/tests/payments/php-vector.json` | 1 | `php-vector.php` | 5.3 |
+| `native/cyberpunk/tests/persistent-vector.json` | 1 | `persistent-vector.php` | 5.3 |
+| `native/cyberpunk/tests/policy-vector.json` | 1 | `policy-vector.php` | 5.3 |
+| `native/cyberpunk/tests/replacements-vector.json` | 1 | `replacements-vector.php` | 5.3 |
+| `native/cyberpunk/tests/requests/php-vector.json` | 1 | `php-vector.php` | 5.3 |
+| `native/cyberpunk/tests/steal-filter-vector.json` | 1 | `steal-filter-vector.php` | 5.3 |
+| `native/cyberpunk/tests/step-vector.json` | 1 | `step-vector.php` | 5.3 |
+| `native/cyberpunk/tests/turn/attack-vector.json` | 1 | `attack-vector.php` | 5.3 |
+| `native/cyberpunk/tests/turn/call-vector.json` | 1 | `call-vector.php` | 5.3 |
+| `native/cyberpunk/tests/turn/fight-vector.json` | 1 | `fight-vector.php` | 5.3 |
+| `native/cyberpunk/tests/turn/legend-vector.json` | 1 | `legend-vector.php` | 5.3 |
+| `native/cyberpunk/tests/turn/main-phase-vector.json` | 1 | `main-phase-vector.php` | 5.3 |
+| `native/cyberpunk/tests/turn/play-gear-vector.json` | 1 | `play-gear-vector.php` | 5.3 |
+| `native/cyberpunk/tests/turn/play-program-vector.json` | 1 | `play-program-vector.php` | 5.3 |
+| `native/cyberpunk/tests/turn/play-unit-vector.json` | 1 | `play-unit-vector.php` | 5.3 |
+| `native/cyberpunk/tests/turn/react-vector.json` | 1 | `react-vector.php` | 5.3 |
+| `native/cyberpunk/tests/turn/rest-vector.json` | 1 | `rest-vector.php` | 5.3 |
+| `native/cyberpunk/tests/turn/restrictions-vector.json` | 1 | `restrictions-vector.php` | 5.3 |
+| `native/cyberpunk/tests/turn/roll-in-vector.json` | 1 | `roll-in-vector.php` | 5.3 |
+| `native/cyberpunk/tests/turn/sell-vector.json` | 1 | `sell-vector.php` | 5.3 |
+| `native/cyberpunk/tests/turn/steal-vector.json` | 1 | `steal-vector.php` | 5.3 |
+| `native/cyberpunk/tests/verbs-vector.json` | 1 | `verbs-vector.php` | 5.3 |
+| `native/cyberpunk/tests/view-vector.json` | 1 | `view-vector.php` | 5.3 |
+| `native/cyberpunk/tests/whole-game-vector.json` | 1 | `whole-game-vector.php` | 5.3 |
+| `native/cyberpunk/tests/zone-verbs-vector.json` | 1 | `zone-verbs-vector.php` | 5.3 |
 
 <a id="document"></a>
 ## Documentation — 35

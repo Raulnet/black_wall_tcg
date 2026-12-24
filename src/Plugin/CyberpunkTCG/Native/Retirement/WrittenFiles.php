@@ -18,22 +18,22 @@ final class WrittenFiles
 
     /** @var list<array{string, string, list<string>}> the writer, the sheets (or the reason of a gap), the files */
     private const array DECLARED = [
-        [self::PLUGIN . 'Command\\CyberpunkGameMeasureCommand', '5.2, 5.3', [
+        [self::PLUGIN . 'Command\\CyberpunkGameMeasureCommand', '5.3', [
             'src/Plugin/CyberpunkTCG/document/engine/measure.md']],
-        [self::PLUGIN . 'Service\\Native\\NativeCardsVector', '5.2, 5.3', [
+        [self::PLUGIN . 'Service\\Native\\NativeCardsVector', '5.3', [
             'native/cyberpunk/tests/cards-vector.json']],
-        [self::PLUGIN . 'Command\\CyberpunkChanceVectorCommand', '5.2, 5.3', [
+        [self::PLUGIN . 'Command\\CyberpunkChanceVectorCommand', '5.3', [
             'native/cyberpunk/tests/chance-vector.json']],
-        [self::PLUGIN . 'Command\\CyberpunkInvariantsVectorCommand', '5.2, 5.3', [
+        [self::PLUGIN . 'Command\\CyberpunkInvariantsVectorCommand', '5.3', [
             'native/cyberpunk/tests/invariants-vector.json']],
-        [self::PLUGIN . 'Command\\CyberpunkRustParityCommand', '5.2, 5.3', [
+        [self::PLUGIN . 'Command\\CyberpunkRustParityCommand', '5.3', [
             'resources/engine-parity/cyberpunk_tcg.json']],
-        [self::PLUGIN . 'Command\\CyberpunkRustSeedsCommand', '5.2, 5.3', [
+        [self::PLUGIN . 'Command\\CyberpunkRustSeedsCommand', '5.3', [
             'src/Plugin/CyberpunkTCG/document/engine/seeds.md']],
-        [self::PLUGIN . 'Native\\Scenario\\EngineTape', '5.2, 5.3', [
+        [self::PLUGIN . 'Native\\Scenario\\EngineTape', '5.3', [
             // and with it the cases it counts, a directory of its own: `native/cyberpunk/tests/scenarios/`
             'resources/engine-scenarios/cyberpunk_tcg.json']],
-        [self::EXPORT, '5.2, 5.3', [
+        [self::EXPORT, '5.3', [
             'native/cyberpunk/tests/facts/exercised.jsonl',
             'native/cyberpunk/tests/facts/log-cyberpunk-setup.json',
             'native/cyberpunk/tests/requests/offers.jsonl',
@@ -89,7 +89,7 @@ final class WrittenFiles
             $vector = substr($script, 0, -\strlen('php')) . 'json';
             if ($files->exists($vector)) {
                 $detail = '`' . basename($script) . '`';
-                $lines[] = new ReaderLine(ReaderFamily::Written, $vector, $detail, 1, ['5.2', '5.3']);
+                $lines[] = new ReaderLine(ReaderFamily::Written, $vector, $detail, 1, ['5.3']);
             }
         }
 

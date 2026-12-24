@@ -29,6 +29,9 @@ final class PhpGame
     /** @var array<string, true> the printed cards one of whose effects was finished */
     public array $resolved = [];
 
+    /** What it reached of the cards ([what is read](SeedsReach.php#ce-qui-est-lu)). */
+    public readonly SeedsReach $reach;
+
     /** The ranks of the longest turn. */
     public int $longestTurn = 0;
 
@@ -37,6 +40,7 @@ final class PhpGame
 
     private function __construct(public readonly ParityReplay $replay)
     {
+        $this->reach = new SeedsReach();
     }
 
     /** @throws PhpGameRaised the engine raises, stalls, or passes a bound: its rank and why */
@@ -89,6 +93,7 @@ final class PhpGame
         if (EffectStep::FinishEffect === $step->step && isset($step->revealed['printed'])) {
             $this->resolved[(string) $step->revealed['printed']] = true;
         }
+        $this->reach->stepped($this->replay->state, $step);
         $after = ParityBodies::json($step->state->toArray());
         $entry = '{"step":' . ParityBodies::json($step->toArray()) . ',"state":' . $after . '}';
         $this->replay->moved($step->state, $after, $entry);
@@ -108,6 +113,7 @@ final class PhpGame
         ));
         $this->count('request', $offer->request->kind->value);
         $this->count('action', $fact->action->kind->value);
+        $this->reach->answered($state, $fact, $answer->state);
         $after = ParityBodies::json($answer->state->toArray());
         $entry = '{"fact":' . ParityBodies::json($fact->toArray()) . ',"state":' . $after . '}';
         $this->replay->moved($answer->state, $after, $entry, $fact);

@@ -45,6 +45,12 @@ final class SeedsTally
     /** @var array<string, true> the printed cards one of whose effects was finished */
     public array $resolved = [];
 
+    /** @var array<string, array<string, int>> [what is read](SeedsReach.php#ce-qui-est-lu) => entry => games */
+    public array $reached = ['entered' => [], 'finished' => [], 'stolen' => [], 'moved' => []];
+
+    /** The games in which an effect stole a Gig. */
+    public int $gamesStolen = 0;
+
     private \HashContext $hash;
 
     public function __construct(public readonly string $behaviour)
@@ -74,6 +80,12 @@ final class SeedsTally
                 self::increment($this->exercised[$family], $line, $count);
             }
         }
+        foreach ($game->reach->seen as $family => $entries) {
+            foreach (array_keys($entries) as $entry) {
+                self::increment($this->reached[$family], $entry);
+            }
+        }
+        $this->gamesStolen += [] === $game->reach->seen['stolen'] ? 0 : 1;
         $this->resolved += $game->resolved;
         foreach ($end->seats as $seat) {
             foreach (ZoneKind::cardZones() as $zone) {
@@ -87,6 +99,28 @@ final class SeedsTally
     public function fingerprint(): string
     {
         return hash_final(hash_copy($this->hash));
+    }
+
+    /** @return array<string, mixed> everything it counted, sorted: what several lots are added up from */
+    public function toArray(): array
+    {
+        $counted = ['end' => $this->ends] + $this->exercised + $this->reached;
+        foreach ($counted as &$lines) {
+            ksort($lines);
+        }
+        unset($lines);
+        $decks = array_keys($this->played);
+        sort($decks);
+
+        return [
+            'behaviour' => $this->behaviour,
+            'games' => $this->games,
+            'identical' => $this->identical,
+            'fingerprint' => $this->fingerprint(),
+            'gamesStolen' => $this->gamesStolen,
+            'decks' => $decks,
+            ...$counted,
+        ];
     }
 
     /** How many times this line was exercised, zero included; the family `end` counts the games by cause. */

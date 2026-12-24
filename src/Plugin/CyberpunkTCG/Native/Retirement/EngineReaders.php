@@ -140,7 +140,7 @@ final readonly class EngineReaders
             if ([] === $names) {
                 continue;
             }
-            $sheets = str_ends_with($path, '-vector.php') ? ['5.2', '5.3'] : [];
+            $sheets = str_ends_with($path, '-vector.php') ? ['5.3'] : [];
             $lines[] = new ReaderLine(ReaderFamily::Script, $path, self::classes(\count($names)), 1, $sheets);
         }
 

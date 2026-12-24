@@ -30,8 +30,13 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  * ```bash
  * php bin/console cyberpunk:rust:seeds                       # the whole lot, nothing written
  * php bin/console cyberpunk:rust:seeds --write               # and the tracked result, document/engine/seeds.md
+ * php bin/console cyberpunk:rust:seeds --lot=lists           # every pair of the 29 lists, the community's included
  * php bin/console cyberpunk:rust:seeds --behaviour=random --pair=gig_control_ggy,yyr --seed=89
  * ```
+ *
+ * `--lot` chooses the games (cyberpunk E12/5.2): `more`, the 1 620 — the only ones `--write` publishes —, `measured`, the
+ * 81 of reference, or [`lists`](../Native/Parity/ParityGames.php#toutes-les-listes). `--reach=FILE` writes what the lot
+ * exercised as JSON, to add several lots up ([what is read](../Native/Seeds/SeedsReach.php#ce-qui-est-lu)).
  *
  * **Exits non-zero** on any finding — a gap, a state not served, a game one engine does not end —, each printed as it
  * is met with its pair, its seed, its behaviour, the first step that differs and the command that replays it; the lot
@@ -43,6 +48,14 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 )]
 final class CyberpunkRustSeedsCommand extends Command
 {
+    /** Which games each lot plays, as its report says it; `null`: the tracked lot, whose report says it itself. */
+    private const array LOTS = [
+        'more' => null,
+        'measured' => 'celles des 81 parties de référence, de 0 à 80, `baseline` seul.',
+        'lists' => 'à la paire `(i, j)` des 29 listes, les neuf de référence puis celles de la communauté, '
+            . '`891 + 841·k + 29·i + j`, `k` de 0 à 2.',
+    ];
+
     public function __construct(private readonly string $projectDir, private readonly HttpClientInterface $httpClient)
     {
         parent::__construct();
@@ -51,9 +64,11 @@ final class CyberpunkRustSeedsCommand extends Command
     protected function configure(): void
     {
         $this
+            ->addOption('lot', null, InputOption::VALUE_REQUIRED, implode(', ', array_keys(self::LOTS)), 'more')
+            ->addOption('reach', null, InputOption::VALUE_REQUIRED, 'Write what the lot exercised to this JSON file')
             ->addOption('behaviour', null, InputOption::VALUE_REQUIRED, 'Only the games of baseline, or of random')
             ->addOption('pair', null, InputOption::VALUE_REQUIRED, 'Only this ordered pair: ola_rrg,gig_control_ggy')
-            ->addOption('seed', null, InputOption::VALUE_REQUIRED, 'Only the game of this seed, 81 to 890')
+            ->addOption('seed', null, InputOption::VALUE_REQUIRED, 'Only the game of this seed')
             ->addOption('write', null, InputOption::VALUE_NONE, 'Rewrite the tracked result (the whole lot only)')
             ->addOption('engine', null, InputOption::VALUE_REQUIRED, 'The service', NativeEngineClient::DEFAULT_URL);
     }
@@ -61,12 +76,18 @@ final class CyberpunkRustSeedsCommand extends Command
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $io = new SymfonyStyle($input, $output);
-        $partial = [] !== array_filter(
+        $lot = (string) $input->getOption('lot');
+        if (!\array_key_exists($lot, self::LOTS)) {
+            $io->error(sprintf('--lot : %s.', implode(', ', array_keys(self::LOTS))));
+
+            return Command::INVALID;
+        }
+        $partial = 'more' !== $lot || [] !== array_filter(
             ['behaviour', 'pair', 'seed'],
             static fn (string $option): bool => null !== $input->getOption($option),
         );
         if ($partial && $input->getOption('write')) {
-            $io->error('--write publie le lot entier : ni --behaviour, ni --pair, ni --seed.');
+            $io->error('--write publie le lot `more` entier : ni --lot, ni --behaviour, ni --pair, ni --seed.');
 
             return Command::INVALID;
         }
@@ -80,12 +101,17 @@ final class CyberpunkRustSeedsCommand extends Command
         }
         $games = array_sum(array_map(static fn (SeedsTally $tally): int => $tally->games, $tallies));
         if (0 === $games) {
-            $io->error('Aucune partie du lot ne répond à ce choix : les graines vont de 81 à 890, dix par paire.');
+            $io->error('Aucune partie du lot ne répond à ce choix de paire, de graine et de comportement.');
 
             return Command::INVALID;
         }
-        $report = new SeedsReport($tallies, $this->corpus());
+        $report = new SeedsReport($tallies, $this->corpus(), self::LOTS[$lot]);
         $output->write($report->markdown(), false, OutputInterface::OUTPUT_RAW);
+        if (null !== $input->getOption('reach')) {
+            $reach = array_map(static fn (SeedsTally $tally): array => $tally->toArray(), $tallies);
+            $json = json_encode($reach, \JSON_THROW_ON_ERROR | \JSON_PRETTY_PRINT);
+            file_put_contents((string) $input->getOption('reach'), $json . "\n");
+        }
         if ($input->getOption('write')) {
             file_put_contents($this->projectDir . '/' . SeedsReport::PATH, $report->markdown());
             $io->writeln('Écrit : ' . SeedsReport::PATH);
@@ -110,7 +136,7 @@ final class CyberpunkRustSeedsCommand extends Command
                 continue;
             }
             $tallies[] = $tally = new SeedsTally($behaviour->value);
-            foreach ($games->more($behaviour) as $game) {
+            foreach (self::games($games, (string) $input->getOption('lot'), $behaviour) as $game) {
                 if (!self::asked($game, $input->getOption('pair'), $input->getOption('seed'))) {
                     continue;
                 }
@@ -131,6 +157,16 @@ final class CyberpunkRustSeedsCommand extends Command
         }
 
         return $tallies;
+    }
+
+    /** @return iterable<ParityGame> */
+    private static function games(ParityGames $games, string $lot, CpuBehaviour $behaviour): iterable
+    {
+        return match ($lot) {
+            'lists' => $games->lists($behaviour),
+            'measured' => CpuBehaviour::Baseline === $behaviour ? $games->measured() : [],
+            default => $games->more($behaviour),
+        };
     }
 
     private static function asked(ParityGame $game, ?string $pair, ?string $seed): bool

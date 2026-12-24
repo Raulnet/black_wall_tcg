@@ -31,6 +31,8 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
  * - **the games of `random`** — [ten seeds of one pair](#random), `random` against `random` (cyberpunk E12/2.3);
  * - **the games more** — [ten seeds more per pair and per behaviour](#les-graines-en-plus) (cyberpunk E12/3.1), which
  *   `cyberpunk:rust:seeds` compares whole; the harness itself does not replay them;
+ * - **the games of every list** — [the 29 lists, the community's included](#toutes-les-listes) (cyberpunk E12/5.2), of
+ *   the same command, not of the harness either;
  * - **the fixture games** — each `tests/js/e2e/fixtures/cyberpunk-*.json`, its origin without seed from its two lists
  *   (named by their title, the first line `# …` of a list), its declaration and its declared answers, played as
  *   `DeclaredGame` plays it until the declaration has no answer left for the seat asked;
@@ -49,6 +51,12 @@ final readonly class ParityGames
     /** How many seeds more each ordered pair plays under each behaviour (ADR 0898, point 2). */
     public const int MORE_SEEDS = 10;
 
+    /** How many times each ordered pair of the 29 lists is played under each behaviour (ADR 0903, point 9). */
+    public const int LISTS_TURNS = 3;
+
+    /** The first seed past those of [`more()`](#les-graines-en-plus). */
+    public const int LISTS_FROM = 891;
+
     private AbilityCharacteristics $cards;
 
     /** @var array<string, string> file name without `.txt` => the text of the list */
@@ -58,13 +66,20 @@ final readonly class ParityGames
     {
         $pluginDir = $projectDir . '/src/Plugin/CyberpunkTCG';
         $this->cards = AbilityCharacteristics::inPlugin($pluginDir, SetupCampaign::CORPUS);
-        $files = glob($pluginDir . '/' . SetupCampaign::DECKS . '/*.txt') ?: [];
+        $this->lists = self::read($pluginDir . '/' . SetupCampaign::DECKS);
+    }
+
+    /** @return array<string, string> the lists of a directory, by file name without `.txt` */
+    private static function read(string $directory): array
+    {
+        $files = glob($directory . '/*.txt') ?: [];
         sort($files);
         $lists = [];
         foreach ($files as $file) {
             $lists[basename($file, '.txt')] = (string) file_get_contents($file);
         }
-        $this->lists = $lists;
+
+        return $lists;
     }
 
     /** @return \Generator<ParityGame> the 81 measured games, in the order of the measure */
@@ -134,10 +149,40 @@ final readonly class ParityGames
     }
 
     /**
+     * <a id="toutes-les-listes"></a>
+     * Every list there is, the nine of reference then those of `Resources/Decks/community/` (cyberpunk E12/5.2, ADR
+     * 0903): each ordered pair, a list against itself included, `LISTS_TURNS` times, both seats `$behaviour`. The seed
+     * of the pair `(i, j)` of the `n` lists at the turn `k`, from 0, is `891 + n²·k + n·i + j`: none is a seed of
+     * [`more()`](#les-graines-en-plus) nor of the reference, and no two pairs share one.
+     *
+     * @return \Generator<ParityGame>
+     */
+    public function lists(CpuBehaviour $behaviour): \Generator
+    {
+        $lists = $this->lists + self::read(
+            $this->projectDir . '/src/Plugin/CyberpunkTCG/' . SetupCampaign::DECKS . '/community',
+        );
+        $slugs = array_keys($lists);
+        $count = \count($slugs);
+        foreach (range(0, self::LISTS_TURNS - 1) as $turn) {
+            foreach ($slugs as $i => $first) {
+                foreach ($slugs as $j => $second) {
+                    $seed = self::LISTS_FROM + $count ** 2 * $turn + $count * $i + $j;
+                    $name = sprintf('%s-%d-%s-%s', $behaviour->value, $seed, $first, $second);
+                    $kind = CpuBehaviour::Random === $behaviour ? 'random' : 'measured';
+                    $pair = [$first => $lists[$first], $second => $lists[$second]];
+                    yield $this->seeded($name, $kind, [$first, $second], $seed, $behaviour, null, $pair);
+                }
+            }
+        }
+    }
+
+    /**
      * A game with a seed, both seats answering by `$behaviour`.
      *
      * @param array{0: string, 1: string} $slugs       its two lists, by file name
      * @param string|null                 $fingerprint what `measure.md` publishes, `null` when nothing does
+     * @param array<string, string>|null  $texts       their texts, those of reference when `null`
      */
     private function seeded(
         string $name,
@@ -146,9 +191,11 @@ final readonly class ParityGames
         int $seed,
         CpuBehaviour $behaviour,
         ?string $fingerprint,
+        ?array $texts = null,
     ): ParityGame {
         $reader = new GameDeckReader($this->cards->corpus());
-        $lists = array_map(fn (string $slug): array => ['name' => $slug, 'list' => $this->lists[$slug]], $slugs);
+        $texts ??= $this->lists;
+        $lists = array_map(static fn (string $slug): array => ['name' => $slug, 'list' => $texts[$slug]], $slugs);
         $origin = GameOrigin::of($reader->read($lists[0]['list']), $reader->read($lists[1]['list']), $seed);
 
         return new ParityGame(

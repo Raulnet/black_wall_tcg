@@ -21,8 +21,11 @@ final readonly class SeedsReport
 {
     public const string PATH = 'src/Plugin/CyberpunkTCG/document/engine/seeds.md';
 
-    /** @param list<SeedsTally> $tallies one per behaviour, `baseline` first */
-    public function __construct(private array $tallies, private int $corpus)
+    /**
+     * @param list<SeedsTally> $tallies one per behaviour, `baseline` first
+     * @param string|null      $seeds   which games a lot other than the tracked one plays, in one sentence
+     */
+    public function __construct(private array $tallies, private int $corpus, private ?string $seeds = null)
     {
     }
 
@@ -37,9 +40,10 @@ final readonly class SeedsReport
                 . 'le deuxième critère de l\'[ADR 0814](../../../../../docs/adr/0814-le-moteur-rust-est-valide-par-quatre-criteres-cumules.md)'
                 . '. Les parties ne sont pas suivies : l\'empreinte du lot les nomme.',
             '',
-            '**Les graines** : à la paire `(i, j)` des listes de `Resources/Decks/`, triées par nom, les dix graines '
+            '**Les graines** : ' . ($this->seeds ?? 'à la paire `(i, j)` des listes de `Resources/Decks/`, triées '
+                . 'par nom, les dix graines '
                 . '`81·k + 9·i + j`, `k` de 1 à 10. Elles vont de 81 à 890 ; celles des 81 parties de référence '
-                . 'vont de 0 à 80.',
+                . 'vont de 0 à 80.'),
             '',
             '<a id="resultat"></a>',
             '## Le résultat',
