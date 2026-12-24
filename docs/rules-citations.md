@@ -34,7 +34,7 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 46 728 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| carte | 46 730 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 18 737 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
 | millier | 14 743 | un séparateur de milliers (« 1 072 cartes ») |
 | pas-un-numero-du-reglement | 10 252 | un nombre hors de toute plage du règlement, sans preuve |
@@ -5079,10 +5079,10 @@ C'est une règle du dépôt, écrite dans ce fichier même : « *le moment où l
 
 | Ligne | Règle | Contexte |
 |---|---|---|
-| 495 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
-| 497 | 475 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
-| 497 | 482 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
-| 504 | 480 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 504 | 481 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 504 | 479.2 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 506 | 479.4.b | cost. Snapshotting (479.4.b) is written since task-92 and moves no schema: what the rule remembers |
+| 499 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
+| 501 | 475 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
+| 501 | 482 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
+| 508 | 480 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 508 | 481 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 508 | 479.2 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 510 | 479.4.b | cost. Snapshotting (479.4.b) is written since task-92 and moves no schema: what the rule remembers |

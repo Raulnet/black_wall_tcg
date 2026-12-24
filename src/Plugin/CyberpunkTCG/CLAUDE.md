@@ -67,6 +67,9 @@ de la mise en place à la victoire.
   `Deck/CyberpunkDeckLegality` (`DeckLegalityInterface`), une ligne par règle de 7.3, le format `standard` par défaut lu
   dans `card_cyberpunk.legalities` et dans la liste saisie à la main du Core ; ses règles de construction sont dans
   [son document](document/deck/README.md#la-checklist-de-legalite).
+- **Les decks de la communauté sont sous `Resources/Decks/community/`**, que rien de ce qui lit les neuf listes ne voit :
+  `cyberpunk:decks:fetch` écrit les plus aimés d'abord et les retrouve par UUID, sans jamais garder un auteur —
+  [son document](document/deck/README.md#les-decks-de-la-communaute).
 - **`/decks/{id}` lit un deck Cyberpunk** par `templates/deck/cyberpunk_tcg/` et `Twig/CyberpunkDeckExtension` :
   Legends, limites de RAM, main deck par type, checklist dont chaque règle mène à `/rules` — [la
   fiche](../../../docs/tasks/cyberpunk/E4-construction-de-deck/5.1-decks-lit-un-deck-cyberpunk.md).
@@ -546,6 +549,8 @@ python3 tools/rules/cyberpunk/diff-rulebook.py ANCIEN.md NOUVEAU.md        # deu
 php bin/console cyberpunk:rules:import --dry-run   # 11 chapitres, 680 règles ; make db l'enchaîne
 php bin/console cyberpunk:decks:import --dry-run   # les listes de Resources/Decks et leur checklist ; --file=…
 make cyberpunk-decks-import                        # make db, db-test et db-e2e l'enchaînent
+make cyberpunk-decks-fetch ARGS="--limit=24"       # la communauté → Resources/Decks/community ; --sort=liked|recent, --refresh, --deck=UUID, --from=…
+make cyberpunk-decks-import ARGS=--community       # ces listes-là en base, jamais par make db
 make cyberpunk-game-init ARGS="--deck1='gig control' --deck2='Hanako Control' --seed=7"   # --seat1=human, --dry-run, --output=…
 
 make cyberpunk-ast-census ARGS="--format=markdown --limit=0 --output=src/Plugin/CyberpunkTCG/document/ast/census.md"

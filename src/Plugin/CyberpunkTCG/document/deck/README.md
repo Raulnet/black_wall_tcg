@@ -197,6 +197,31 @@ fait sur la carte que le deck porte, son impression par défaut. Le libellé, en
 ([ADR 0641](../../../../../docs/adr/0641-la-checklist-de-legalite-d-un-deck-cyberpunk-passe-en-anglais.md)), dit d'où
 vient chaque refus (« according to the corpus source », « by the hand-curated list », et laquelle). Aucun importeur n'écrit cette liste.
 
+<a id="les-decks-de-la-communaute"></a>
+## Les decks de la communauté
+
+`cyberpunk:decks:fetch` lit la liste publique de la source du corpus (netdeck.gg), puis chaque deck, et écrit une liste
+par deck sous `Resources/Decks/community/`. **Les neuf listes de référence n'en sont pas changées** : tout ce qui les
+énumère lit `Resources/Decks/*.txt` et ne descend pas dans un sous-dossier. `make db` n'importe pas ce dossier ;
+`cyberpunk:decks:import --community` le fait, et refuse une liste qui porterait le nom d'une liste de référence.
+`make deck-analyse` et `make deck-baseline` lisent **tous** les decks importés de la base : après cet import, ils
+comptent aussi ceux-là, et la ligne de base suivie bougerait.
+
+- **Les plus aimés d'abord** : `--sort` vaut `liked` par défaut, `recent` rend les derniers mis à jour ; toute autre
+  valeur est refusée avant la première requête, et le cache garde les pages de chaque tri à part. Les listes suivies
+  viennent des 24 premières de `liked` au 2026-12-24.
+- **Un deck est retrouvé par son UUID**, écrit en tête de sa liste avec la date `updated_at` de la source
+  (`// Deck: …`, `// Updated: …`), jamais par son nom de fichier. Une date plus récente à la source réécrit la liste en
+  place, et la renomme quand le slug a changé ; la même date ne touche rien.
+- **Le fichier porte le slug**, et les huit premiers caractères de l'UUID derrière quand un autre deck tient déjà ce
+  nom ; le titre suit la même règle, l'import en base retrouvant un deck par son nom.
+- **Aucun auteur n'est écrit ni affiché** : son nom reste privé, même public à la source. Un deck dont le nom ou le slug
+  contient celui de son auteur est refusé ; seul le cache, ignoré par git, garde la réponse brute.
+- **N'est écrit qu'un deck valide** : valide selon la source, au format `standard`, chaque carte connue du corpus suivi,
+  la liste relue par le parseur et chaque ligne de la checklist passée, sans base — la liste d'interdictions saisie à la
+  main n'est donc lue qu'à l'import. Les autres sont rapportés avec leur raison.
+- **Rien n'est effacé** : un deck supprimé à la source, ou refusé depuis, garde la liste qu'il avait.
+
 ## La page d'un deck
 
 `/decks/{id}` passe par le chemin commun du Core (`DeckController::show()`) et prend la main sur deux gabarits du jeu,

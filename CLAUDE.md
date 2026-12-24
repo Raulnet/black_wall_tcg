@@ -201,6 +201,10 @@ make cyberpunk-cards-import
 # with its checklist (format `standard`); a refused list is reported with its lines and exits non-zero
 php bin/console cyberpunk:decks:import --dry-run                  # --file=… for one list
 make cyberpunk-decks-import
+# The community decks of the same source as lists under `Resources/Decks/community/`, found again by UUID, no author kept;
+# cache first, and only `cyberpunk:decks:import --community` puts them in base, never `make db`
+php bin/console cyberpunk:decks:fetch --limit=24 --refresh        # the most liked first, --sort=recent; --offset, --all, --deck=UUID, --from=DIR, --delay=1, --dry-run
+make cyberpunk-decks-fetch ARGS="--limit=24"
 make deck-analyse GAME=cyberpunk_tcg                              # their analysis, one version per deck; `make db` runs it
 # Starts a game on two imported decks by the service of `POST /api/sessions`, without advancing it; a seat is `human`,
 # `cpu` or `cpu:BEHAVIOUR` (default `cpu`, the plugin's behaviour)
