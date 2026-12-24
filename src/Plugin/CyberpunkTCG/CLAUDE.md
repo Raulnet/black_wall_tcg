@@ -314,12 +314,12 @@ de la mise en place à la victoire.
   tient à 7.3 et joue jusqu'au résultat, l'empreinte étant celle du PHP —
   [la fiche](../../../docs/tasks/cyberpunk/E11-moteur-rust/4.2-la-partie-entiere-jouee-en-rust.md#livree).
 - **Le PHP joue une partie sur le Rust par le contrat du Core** (`NativeGameEngineInterface`, fourni par
-  `Native/CyberpunkNativeGameEngine`) : `cyberpunk:game:measure --engine=rust`, `--seed=N` pour une seule ; aucune session
-  n'y passe — [la fiche](../../../docs/tasks/cyberpunk/E11-moteur-rust/4.3-le-pont-php.md#livree).
+  `Native/CyberpunkNativeGameEngine`) : `cyberpunk:game:measure --engine=rust`, `--seed=N` pour une seule ; les sessions
+  à graine y passent sous `CYBERPUNK_SESSION_ENGINE=rust`, `php` par défaut ([le réglage](document/engine/README.md#le-reglage-des-sessions)) — [la fiche](../../../docs/tasks/cyberpunk/E11-moteur-rust/4.3-le-pont-php.md#livree).
 - **Les 81 parties de référence se jouent en Rust à l'octet**, tenues par `make cyberpunk-game-measure-check
   ENGINE=rust` contre `measure.md`, que seul le PHP écrit — [le garde](document/engine/README.md#le-garde-rust), [la
   fiche](../../../docs/tasks/cyberpunk/E11-moteur-rust/5.1-les-81-parties-a-l-octet-en-rust.md#livree). **Le moteur PHP
-  fait foi et reste le seul que le plateau et les sessions jouent** ; ce qui manque pour le retirer est
+  fait foi et joue les sessions par défaut** ; ce qui manque pour le retirer est
   [E12](../../../docs/tasks/cyberpunk/E11-moteur-rust/README.md#reste-pour-e12).
 - **Ce qui lit encore le moteur PHP hors de `Game/`** se recompte par `make cyberpunk-engine-readers`, avec la fiche d'E12
   qui le traite ; un nouvel import sans fiche fait rougir le garde — [le rapport](document/engine/retrait.md).

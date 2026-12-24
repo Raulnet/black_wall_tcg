@@ -217,6 +217,10 @@ L'action demande un compte et un siège, avec le `401` écrit à la main pour la
 qui se produit sans qu'on le demande à personne : la décision d'un siège CPU, ou une tâche que les
 règles imposent (readier, channeler, piocher). Le client rappelle tant qu'un pas revient.
 
+**Un moteur natif qui ne sert pas une route de session rend `503 ENGINE_UNAVAILABLE`** (injoignable, trop lent, hors
+contrat) **ou `502 ENGINE_FAILED`** (il a répondu sans servir), en JSON, sans rien avoir écrit — jamais un `422`
+([`NativeEngineErrors`](../src/Api/NativeEngineErrors.php#deux-pannes)).
+
 **Le navigateur donne le rythme, jamais la décision** : la création et l'action n'avancent rien, chaque pas écrit
 son snapshot, `step: null` n'est pas une erreur, et la route exige un siège sauf dans une partie sans humain
 ([ADR 0089](../docs/adr/0089-advance-fait-un-seul-pas.md)).

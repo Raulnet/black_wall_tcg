@@ -581,6 +581,23 @@ réponse au moteur pur, sans rien décider.
   lue de sa ligne `cyberpunk_declaration` ([les parties de fixture](#les-parties-de-fixture)). Une session sans graine
   ni ligne est refusée (`undeclared`).
 
+<a id="le-reglage-des-sessions"></a>
+## Quel moteur joue les sessions — `CYBERPUNK_SESSION_ENGINE`
+
+**Une variable d'environnement, `php` ou `rust`, `php` par défaut** (`.env`, `config/services.yaml`), lue à chaque
+requête et stockée nulle part ; toute autre valeur est refusée ([la raison](../../Service/GameSetup/CyberpunkSessionMotor.php#le-reglage)).
+Pour une commande : `docker compose exec -e CYBERPUNK_SESSION_ENGINE=rust php php bin/console …` ; pour une page : la
+ligne `CYBERPUNK_SESSION_ENGINE=rust` dans `.env.local`.
+
+- **Sous `rust`, une partie à graine se crée, avance et répond par le service `engine`** ([`CyberpunkRustEngine`](../../Service/GameSetup/CyberpunkRustEngine.php#valide)) :
+  `origin`, `advance`, `legal-actions`, `decide`, `answer`, et `view` pour relire l'action d'un humain. L'état rendu est
+  tenu à son schéma sans bâtir de `GameState`, puis stocké ; les snapshots et les lignes sont ceux du PHP à l'octet.
+- **Restent au PHP sous `rust`** : une partie sans graine (E12/4.4), et toute lecture — projection, `detail` d'un pas,
+  journal —, la concession et les textes (E12/4.2, 4.3), qui relisent le snapshot stocké.
+- **Tout est demandé avant la première écriture** : un service arrêté, muet dix secondes ou hors contrat rend `503`
+  `ENGINE_UNAVAILABLE`, une réponse inutilisable (`400`, `500`, `501`, état hors schéma) `502` `ENGINE_FAILED`, et la
+  partie reste où elle était ([les deux pannes](../../../../Api/NativeEngineErrors.php#deux-pannes)).
+
 <a id="les-parties-de-fixture"></a>
 ## Les parties déclarées en base et les parties de fixture — `Service/GameSetup/`
 
