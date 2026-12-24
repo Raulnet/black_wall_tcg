@@ -229,7 +229,8 @@ fn read_decks(decks: &[DeckList; 2]) -> Read<[GameDeck<'static>; 2]> {
 
 /// `GameMeasure::play()` sur `GameOrigin::of()` des deux listes : la partie jouée jusqu'à son résultat → `200` ; une
 /// liste que `GameDeckReader` refuse → `422 refusal`, code `deck_refused` ; une garde rencontrée en route → son
-/// erreur nommée, un défaut du moteur puisque l'état est le sien. La durée du moteur ([`whole_game::WholeGame::engine`]) part à côté du `result`.
+/// erreur nommée, un défaut du moteur puisque l'état est le sien. La durée du moteur
+/// ([`whole_game::WholeGame::engine`]) part à côté du `result`.
 ///
 /// # Panics
 ///
