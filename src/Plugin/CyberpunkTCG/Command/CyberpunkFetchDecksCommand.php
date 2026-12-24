@@ -29,7 +29,8 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * ({@see CyberpunkCommunityDeckHarvest}). One request at a time, a pause between two; a refusal of the source stops the command, which does not insist. Only a valid, `standard` deck
  * whose list reads back and passes the checklist is written ({@see CyberpunkCommunityDeckText}); the others are
  * reported with their reasons, which is not a failure, and the file such a deck already had is left as it was.
- * A deck is found again by its UUID ({@see CyberpunkCommunityDeckShelf}).
+ * A deck is found again by its UUID, its file and its title carry the code of its domains, and a deck whose cards are
+ * those of a list already there is refused ({@see CyberpunkCommunityDeckShelf}).
  *
  * **No author is ever written or displayed** ([why](../Service/DeckHarvest/CyberpunkCommunityDeck.php#l-auteur)).
  */
@@ -172,8 +173,9 @@ final class CyberpunkFetchDecksCommand extends Command
         $refused = [];
         foreach ($decks as $deck) {
             try {
-                $title = $shelf->title($deck);
-                $put = $shelf->put($deck, $title, $this->text->of($deck, $title));
+                $domains = $this->text->domains($deck);
+                $title = $shelf->title($deck, $domains);
+                $put = $shelf->put($deck, $domains, $title, $this->text->of($deck, $title));
                 ++$counts[$put['outcome']];
                 if ('unchanged' !== $put['outcome']) {
                     $renamed = null === $put['renamed'] ? '' : ', renommé depuis '.$put['renamed'];

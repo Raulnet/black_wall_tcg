@@ -13,6 +13,7 @@ use App\Plugin\CyberpunkTCG\Deck\CyberpunkDeckListHeading;
 use App\Plugin\CyberpunkTCG\Deck\CyberpunkDeckListParser;
 use App\Plugin\CyberpunkTCG\Deck\CyberpunkDeckListRefusal;
 use App\Plugin\CyberpunkTCG\Deck\CyberpunkDeckSection;
+use App\Plugin\CyberpunkTCG\Deck\CyberpunkDomainCode;
 
 /**
  * A community deck → the text of its list, in the plugin's format (`document/deck/README.md`), or its refusal.
@@ -41,7 +42,30 @@ final readonly class CyberpunkCommunityDeckText
         private CyberpunkPrintedCards $cards,
         private CyberpunkDeckListParser $parser,
         private CyberpunkDeckLegality $legality,
+        private CyberpunkListDomains $domains,
     ) {
+    }
+
+    /**
+     * The domain code its file and its title carry, read from its Legends.
+     *
+     * @throws CyberpunkCommunityDeckRefused
+     */
+    public function domains(CyberpunkCommunityDeck $deck): CyberpunkDomainCode
+    {
+        $reasons = $this->refusals($deck);
+        if ([] !== $reasons) {
+            throw new CyberpunkCommunityDeckRefused($reasons);
+        }
+        $legends = [];
+        foreach ($this->headings($deck->zones ?? [])['Legends'] as $name => $quantity) {
+            array_push($legends, ...array_fill(0, $quantity, $name));
+        }
+        try {
+            return $this->domains->ofLegends($legends);
+        } catch (\InvalidArgumentException $unreadable) {
+            throw new CyberpunkCommunityDeckRefused([$unreadable->getMessage()]);
+        }
     }
 
     /**

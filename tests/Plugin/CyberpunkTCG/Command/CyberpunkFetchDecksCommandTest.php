@@ -12,6 +12,7 @@ use App\Plugin\CyberpunkTCG\Service\CardImport\CyberpunkCardListClient;
 use App\Plugin\CyberpunkTCG\Service\DeckHarvest\CyberpunkCommunityDeckClient;
 use App\Plugin\CyberpunkTCG\Service\DeckHarvest\CyberpunkCommunityDeckHarvest;
 use App\Plugin\CyberpunkTCG\Service\DeckHarvest\CyberpunkCommunityDeckText;
+use App\Plugin\CyberpunkTCG\Service\DeckHarvest\CyberpunkListDomains;
 use App\Plugin\CyberpunkTCG\Service\DeckHarvest\CyberpunkPrintedCards;
 use App\Tests\Plugin\CyberpunkTCG\Service\DeckHarvest\CommunityAnswers;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -48,10 +49,10 @@ final class CyberpunkFetchDecksCommandTest extends KernelTestCase
         $tester = $this->execute(['--from' => CommunityAnswers::FOLDER]);
 
         self::assertSame(Command::SUCCESS, $tester->getStatusCode(), $tester->getDisplay());
-        self::assertSame(['byy-turbo-placide.txt'], $this->files());
-        $text = $this->list('byy-turbo-placide.txt');
+        self::assertSame(['byy-turbo-placide-yyb.txt'], $this->files());
+        $text = $this->list('byy-turbo-placide-yyb.txt');
         self::assertStringStartsWith(
-            "# BYY Turbo Placide\n\n// Deck: ".CommunityAnswers::ID."\n// Updated: 2026-12-23T21:56:12.473Z\n\n"
+            "# BYY Turbo Placide YYB\n\n// Deck: ".CommunityAnswers::ID."\n// Updated: 2026-12-23T21:56:12.473Z\n\n"
             ."// Legends (3)\n1 Alt Cunningham: Soulkiller Architect\n",
             $text,
         );
@@ -68,21 +69,21 @@ final class CyberpunkFetchDecksCommandTest extends KernelTestCase
         $again = $this->execute(['--from' => CommunityAnswers::FOLDER]);
 
         self::assertStringContainsString('0 nouveau(x), 0 mis à jour, 1 inchangé(s)', $this->display($again));
-        self::assertSame($text, $this->list('byy-turbo-placide.txt'));
+        self::assertSame($text, $this->list('byy-turbo-placide-yyb.txt'));
     }
 
     public function testADeckIsUpdatedByItsUuidWhateverItsFileIsCalled(): void
     {
         $this->fetch([CommunityAnswers::deck()]);
         $folder = $this->folder();
-        rename($folder.'/byy-turbo-placide.txt', $folder.'/renamed-by-hand.txt');
+        rename($folder.'/byy-turbo-placide-yyb.txt', $folder.'/renamed-by-hand.txt');
 
         $display = $this->fetch([CommunityAnswers::deck(['name' => 'BYY v2', 'updated_at' => self::LATER])]);
 
         self::assertStringContainsString('0 nouveau(x), 1 mis à jour', $display);
-        self::assertSame(['byy-turbo-placide.txt'], $this->files(), 'one file for one deck');
-        self::assertStringStartsWith('# BYY v2'."\n", $this->list('byy-turbo-placide.txt'));
-        self::assertStringContainsString('// Updated: '.self::LATER, $this->list('byy-turbo-placide.txt'));
+        self::assertSame(['byy-turbo-placide-yyb.txt'], $this->files(), 'one file for one deck');
+        self::assertStringStartsWith('# BYY v2 YYB'."\n", $this->list('byy-turbo-placide-yyb.txt'));
+        self::assertStringContainsString('// Updated: '.self::LATER, $this->list('byy-turbo-placide-yyb.txt'));
     }
 
     public function testAChangedSlugRenamesTheFile(): void
@@ -91,61 +92,91 @@ final class CyberpunkFetchDecksCommandTest extends KernelTestCase
 
         $display = $this->fetch([CommunityAnswers::deck(['slug' => 'byy-final', 'updated_at' => self::LATER])]);
 
-        self::assertSame(['byy-final.txt'], $this->files());
-        self::assertStringContainsString('renommé depuis byy-turbo-placide.txt', $display);
+        self::assertSame(['byy-final-yyb.txt'], $this->files());
+        self::assertStringContainsString('renommé depuis byy-turbo-placide-yyb.txt', $display);
     }
 
     public function testTheSameDateOrAnEarlierOneTouchesNothing(): void
     {
         $this->fetch([CommunityAnswers::deck()]);
-        $before = $this->list('byy-turbo-placide.txt');
+        $before = $this->list('byy-turbo-placide-yyb.txt');
 
         foreach (['2026-12-23T21:56:12.473Z', '2026-12-01T00:00:00.000Z'] as $date) {
             $display = $this->fetch([CommunityAnswers::deck(['slug' => 'other', 'updated_at' => $date])]);
             self::assertStringContainsString('1 inchangé(s)', $display);
         }
 
-        self::assertSame(['byy-turbo-placide.txt'], $this->files());
-        self::assertSame($before, $this->list('byy-turbo-placide.txt'));
+        self::assertSame(['byy-turbo-placide-yyb.txt'], $this->files());
+        self::assertSame($before, $this->list('byy-turbo-placide-yyb.txt'));
     }
 
     public function testTwoDecksOfOneSlugAndNameKeepTheirSuffixThroughAnUpdate(): void
     {
-        $other = ['id' => CommunityAnswers::OTHER_ID];
+        $other = ['id' => CommunityAnswers::OTHER_ID, 'zones' => self::otherZones()];
         $this->fetch([CommunityAnswers::deck(), CommunityAnswers::deck($other)]);
-        $files = ['byy-turbo-placide-11111111.txt', 'byy-turbo-placide.txt'];
+        $files = ['byy-turbo-placide-11111111-yyb.txt', 'byy-turbo-placide-yyb.txt'];
 
         self::assertSame($files, $this->files());
-        self::assertStringStartsWith("# BYY Turbo Placide (11111111)\n", $this->list($files[0]));
+        self::assertStringStartsWith("# BYY Turbo Placide (11111111) YYB\n", $this->list($files[0]));
 
         $display = $this->fetch([CommunityAnswers::deck([...$other, 'updated_at' => self::LATER])]);
 
         self::assertStringContainsString('1 mis à jour', $display);
         self::assertSame($files, $this->files());
-        self::assertStringStartsWith("# BYY Turbo Placide (11111111)\n", $this->list($files[0]));
+        self::assertStringStartsWith("# BYY Turbo Placide (11111111) YYB\n", $this->list($files[0]));
     }
 
     public function testANameOfAReferenceListIsSuffixed(): void
     {
         file_put_contents(
             $this->project.CyberpunkImportDecksCommand::DECKS_DIR.'/reference.txt',
-            "# byy turbo placide\n// Units (1)\n1 Corpo Security\n",
+            "# byy turbo placide yyb\n// Units (1)\n1 Corpo Security\n",
         );
 
         $this->fetch([CommunityAnswers::deck()]);
 
-        self::assertStringStartsWith("# BYY Turbo Placide (9d33727f)\n", $this->list('byy-turbo-placide.txt'));
+        self::assertStringStartsWith("# BYY Turbo Placide (9d33727f) YYB\n", $this->list('byy-turbo-placide-yyb.txt'));
+    }
+
+    public function testADeckWithTheCardsOfAnotherListIsRefusedAndReported(): void
+    {
+        $twin = ['id' => CommunityAnswers::OTHER_ID, 'slug' => 'twin', 'name' => 'Twin'];
+        $display = $this->fetch([CommunityAnswers::deck(), CommunityAnswers::deck($twin)]);
+
+        self::assertStringContainsString('identique, carte pour carte, à byy-turbo-placide-yyb.txt', $display);
+        self::assertStringContainsString('1 nouveau(x), 0 mis à jour, 0 inchangé(s), 1 refusé(s)', $display);
+        self::assertSame(['byy-turbo-placide-yyb.txt'], $this->files());
+
+        $this->fetch([CommunityAnswers::deck([...$twin, 'zones' => self::otherZones()])]);
+        self::assertSame(['byy-turbo-placide-yyb.txt', 'twin-yyb.txt'], $this->files(), 'one copy less: another deck');
+
+        $display = $this->fetch([CommunityAnswers::deck([...$twin, 'updated_at' => self::LATER])]);
+        self::assertStringContainsString('son fichier twin-yyb.txt est laissé tel quel', $display);
+    }
+
+    public function testADeckWithTheCardsOfAReferenceListIsRefused(): void
+    {
+        $this->fetch([CommunityAnswers::deck()]);
+        rename(
+            $this->folder().'/byy-turbo-placide-yyb.txt',
+            $this->project.CyberpunkImportDecksCommand::DECKS_DIR.'/reference_yyb.txt',
+        );
+
+        $display = $this->fetch([CommunityAnswers::deck()]);
+
+        self::assertStringContainsString('à la liste de référence reference_yyb.txt', $display);
+        self::assertSame([], $this->files());
     }
 
     public function testADeckRefusedSinceKeepsItsFile(): void
     {
         $this->fetch([CommunityAnswers::deck()]);
-        $before = $this->list('byy-turbo-placide.txt');
+        $before = $this->list('byy-turbo-placide-yyb.txt');
 
         $display = $this->fetch([CommunityAnswers::deck(['is_valid' => false, 'updated_at' => self::LATER])]);
 
-        self::assertStringContainsString('son fichier byy-turbo-placide.txt est laissé tel quel', $display);
-        self::assertSame($before, $this->list('byy-turbo-placide.txt'));
+        self::assertStringContainsString('son fichier byy-turbo-placide-yyb.txt est laissé tel quel', $display);
+        self::assertSame($before, $this->list('byy-turbo-placide-yyb.txt'));
     }
 
     public function testAnUnknownCardAnIllegalDeckAndAnAuthorInTheNameAreRefused(): void
@@ -175,7 +206,7 @@ final class CyberpunkFetchDecksCommandTest extends KernelTestCase
 
         $other = CommunityAnswers::deck(['id' => CommunityAnswers::OTHER_ID, 'slug' => 'other', 'name' => 'Other']);
         $this->fetch([CommunityAnswers::deck(), $other], ['--deck' => CommunityAnswers::OTHER_ID]);
-        self::assertSame(['other.txt'], $this->files());
+        self::assertSame(['other-yyb.txt'], $this->files());
     }
 
     public function testBadOptionsFail(): void
@@ -208,19 +239,35 @@ final class CyberpunkFetchDecksCommandTest extends KernelTestCase
     {
         $legality = static::getContainer()->get(CyberpunkDeckLegality::class);
         \assert($legality instanceof CyberpunkDeckLegality);
+        $cards = new CyberpunkPrintedCards(\dirname(__DIR__, 4));
         $http = new MockHttpClient(static fn () => throw new \LogicException('no request'));
         $tester = new CommandTester(new CyberpunkFetchDecksCommand(
             new CyberpunkCommunityDeckHarvest(new CyberpunkCommunityDeckClient(new CyberpunkCardListClient($http))),
             new CyberpunkCommunityDeckText(
-                new CyberpunkPrintedCards(\dirname(__DIR__, 4)),
+                $cards,
                 new CyberpunkDeckListParser(),
                 $legality,
+                new CyberpunkListDomains($cards),
             ),
             $this->project,
         ));
         $tester->execute($options);
 
         return $tester;
+    }
+
+    /** @return array<mixed> the zones of the sample deck, one copy of a main-deck card less and one of another more */
+    private static function otherZones(): array
+    {
+        $zones = CommunityAnswers::deck()['zones'];
+        \assert(\is_array($zones));
+        $main = &$zones[1]['cards'];
+        $more = array_find_key($main, static fn (array $line): bool => $line['quantity'] < 3);
+        $less = array_find_key($main, static fn (array $line): bool => 3 === $line['quantity']);
+        ++$main[$more]['quantity'];
+        --$main[$less]['quantity'];
+
+        return $zones;
     }
 
     /** The display on one line, its wrapping undone. */
