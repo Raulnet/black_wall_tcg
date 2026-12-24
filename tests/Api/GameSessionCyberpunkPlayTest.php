@@ -55,8 +55,10 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * Phase follow, and the CPU is asked its Main Phase. The state reached is the pure engine's (fiche 2.3), byte for byte.
  *
  * The decks are copies of the lists `make db-test` imports, written inside one transaction rolled back after each test.
+ *
+ * `GameSessionCyberpunkPlayRustTest` plays every test of this class again on the Rust engine (cyberpunk E12/4.1).
  */
-final class GameSessionCyberpunkPlayTest extends WebTestCase
+class GameSessionCyberpunkPlayTest extends WebTestCase
 {
     private const string DECKS = __DIR__ . '/../../src/Plugin/CyberpunkTCG/Resources/Decks/';
     private const string CORPUS = __DIR__ . '/../../src/Plugin/CyberpunkTCG/Cards/cards.json';

@@ -30,8 +30,10 @@ use Symfony\Component\Console\Tester\CommandTester;
  *
  * Isolation: every test runs inside a transaction `tearDown()` rolls back — the command's own dry-run transaction
  * nests inside it as a savepoint.
+ *
+ * `CyberpunkInitGameCommandRustTest` plays every test of this class again on the Rust engine (cyberpunk E12/4.1).
  */
-final class CyberpunkInitGameCommandTest extends KernelTestCase
+class CyberpunkInitGameCommandTest extends KernelTestCase
 {
     private const string DECKS = __DIR__ . '/../../../../src/Plugin/CyberpunkTCG/Resources/Decks/';
     private const string CORPUS = __DIR__ . '/../../../../src/Plugin/CyberpunkTCG/Cards/cards.json';
@@ -47,7 +49,7 @@ final class CyberpunkInitGameCommandTest extends KernelTestCase
 
     protected function setUp(): void
     {
-        self::bootKernel();
+        static::bootKernel();
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
         \assert($entityManager instanceof EntityManagerInterface);
         $this->entityManager = $entityManager;

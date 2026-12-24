@@ -34,8 +34,10 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * The human answers each effect request and activates by `/action` from the offer it is served — masked, in its
  * served order —, the CPU resolves its queue by `/advance`; every projection carries `effects`, names no card hidden
  * to the human but those an effect shows it, and the journal carries every answer with what it was about.
+ *
+ * `GameSessionCyberpunkEffectsRustTest` plays every test of this class again on the Rust engine (cyberpunk E12/4.1).
  */
-final class GameSessionCyberpunkEffectsTest extends WebTestCase
+class GameSessionCyberpunkEffectsTest extends WebTestCase
 {
     private const int MAX_CALLS = 3000;
 

@@ -30,8 +30,10 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * Core's pages serve for a game that has no game screen and no play contract yet.
  *
  * The decks are copies of the lists `make db-test` imports, written inside one transaction rolled back after each test.
+ *
+ * `GameSessionCyberpunkRustTest` plays every test of this class again on the Rust engine (cyberpunk E12/4.1).
  */
-final class GameSessionCyberpunkTest extends WebTestCase
+class GameSessionCyberpunkTest extends WebTestCase
 {
     private const string DECKS = __DIR__ . '/../../src/Plugin/CyberpunkTCG/Resources/Decks/';
     private const string CORPUS = __DIR__ . '/../../src/Plugin/CyberpunkTCG/Cards/cards.json';

@@ -43,8 +43,10 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * CPU `baseline`, by `/action` and `/advance` to a victory, every projection served to the human checked against the
  * cards it does not see; the others start from the declared game of `TurnDeclarations` (E8/2.11): the board, the
  * concession at any point of a turn (ADR 0425, 1.16) and the refusals of a game over or not begun.
+ *
+ * `GameSessionCyberpunkTurnRustTest` plays every test of this class again on the Rust engine (cyberpunk E12/4.1).
  */
-final class GameSessionCyberpunkTurnTest extends WebTestCase
+class GameSessionCyberpunkTurnTest extends WebTestCase
 {
     /** A whole game: the pure engine's ends between turns 10 and 15 (E8/2.10); twice that is a defect. */
     private const int MAX_TURN = 40;
