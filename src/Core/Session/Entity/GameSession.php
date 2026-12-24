@@ -100,12 +100,19 @@ class GameSession
     private \DateTimeImmutable $createdAt;
 
     /**
+     * Tous les états de la partie, chacun avec son payload complet.
+     *
+     * **`EXTRA_LAZY` tient le coût d'un pas indépendant de son rang** (task-244) : `addSnapshot()` et `count()` ne
+     * chargent aucun état. Parcourir la collection, ou demander `last()`, les charge **tous** : qui veut un état
+     * le demande à `GameSnapshotRepository` (`findLatest()`, `findOneBySequence()`, `ranksOf()` sans payload).
+     *
      * @var Collection<int, GameSnapshot>
      */
     #[ORM\OneToMany(
         targetEntity: GameSnapshot::class,
         mappedBy: 'session',
         cascade: ['persist'],
+        fetch: 'EXTRA_LAZY',
         orphanRemoval: true,
     )]
     #[ORM\OrderBy(['sequence' => 'ASC'])]
