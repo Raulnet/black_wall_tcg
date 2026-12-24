@@ -15,7 +15,7 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | Règles distinctes citées | 1 990 |
 | Fichiers citants | 1 830 |
 | Citations vers un numéro **inexistant** | 2 958 |
-| Candidats que la grammaire ne classe pas | 21 659 |
+| Candidats que la grammaire ne classe pas | 21 664 |
 
 ## Par racine
 
@@ -34,11 +34,11 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 46 785 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| carte | 46 786 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 18 737 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| millier | 14 784 | un séparateur de milliers (« 1 072 cartes ») |
+| millier | 14 788 | un séparateur de milliers (« 1 072 cartes ») |
 | pas-un-numero-du-reglement | 10 269 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 9 509 | une date `AAAA-MM-JJ` |
+| date | 9 510 | une date `AAAA-MM-JJ` |
 | unite | 510 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 152 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 101 | un pourcentage |
@@ -5067,8 +5067,8 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 206 | 177 | `docs/adr/0004-les-runes-qui-reviennent-d-une-reprise.md` — `.agent/moteur.md` (lignes 206–211), au commit… |
 | 110 | 169 | `.agent/mesures.md` — <a id="empowered-ability-remesure"></a>**`#empowered-ability-remesure`** (2026-08-27) →… |
 | 363 | 163 | `docs/adr/0055-schema-1-40-le-deflect-accorde.md` — Onze cartes du corpus l'accordent, toutes par une passive… |
+| 144 | 153 | `.agent/mesures.md` — <a id="return-et-move-remesure"></a>**`#return-et-move-remesure`** (2026-08-31) →… |
 | 118 | 153 | `docs/getdesign.md` — \| 118 \| Début \| Automatique \| Récapitulatif, un bouton \| |
-| 144 | 152 | `.agent/mesures.md` — <a id="return-et-move-remesure"></a>**`#return-et-move-remesure`** (2026-08-31) →… |
 | 114 | 149 | `docs/adr/0125-cardast-2-174-la-population-dun-lieu-et-le-do-this.md` — **Décideur** : la task-199 (plan 30,… |
 
 ## Le `CLAUDE.md` racine ne doit citer aucun numéro
