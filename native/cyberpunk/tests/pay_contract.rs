@@ -1,6 +1,6 @@
 //! Le paiement (cyberpunk E11/2.4), confronté au PHP sur les sièges de ses tests :
 //!
-//! - `payments/php-vector.json` — la sortie de `payments/php-vector.php`, exécuté sous PHP 8.4 contre
+//! - `payments/php-vector.json` — figé, ce que le moteur PHP retiré rendait, sous PHP 8.4, contre
 //!   `Request\Turn\Payment` et `Turn\Pay` tels qu'ils sont, les cartes lues par `SlugCharacteristics` comme les tests
 //!   PHP les lisent. Chaque cas rejoue un appel (`spend`, `payable`, `payers`, `shortfall`) sur un siège du vecteur ;
 //!   le résultat, ou le message levé, doit être celui du PHP mot pour mot.

@@ -1,5 +1,5 @@
 //! Le vecteur de test du hasard (cyberpunk E11/1.3) : `chance-vector.json`, tiré par le moteur PHP
-//! (`php bin/console cyberpunk:chance:vector`), relu ici tirage par tirage. Chaque tirage doit être rendu à l'identique
+//! (figé), relu ici tirage par tirage. Chaque tirage doit être rendu à l'identique
 //! par `Chance::Seeded` ; un seul écart fait échouer le test en nommant la graine, le rang et l'appel.
 //!
 //! Un fichier sous `tests/` est un test d'intégration : il voit le crate comme un appelant extérieur, par son API

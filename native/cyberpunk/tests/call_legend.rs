@@ -1,6 +1,5 @@
 //! Appeler une Legend (cyberpunk E11/3.10) : la réponse `call_legend` à la demande `main_phase`, servie par la route
-//! `answer`, contre le vecteur que le moteur PHP a rendu (`tests/turn/call-vector.json`, écrit par
-//! `tests/turn/call-vector.php`) — chaque refus (`422`, sa règle et son message, dans l'ordre de `CallRules`), chaque
+//! `answer`, contre le vecteur que le moteur PHP a rendu (`tests/turn/call-vector.json`, figé) — chaque refus (`422`, sa règle et son message, dans l'ordre de `CallRules`), chaque
 //! appel accepté (`200`, à l'octet) — le {Call} et la Legend dépensée entendue sont exécutés depuis la fiche 3.29 —,
 //! et depuis la fiche 3.25 l'appel gratuit que Panam Palmer permet (`Gestures::callCost()` lu), comparé à l'octet.
 

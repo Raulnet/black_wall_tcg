@@ -27,7 +27,7 @@
 //! qu'elle couvre reste au terrain.
 //!
 //! Ce que le corpus ne produit pas (powers égales à zéro, une Legend vaincue, des Gears qui suivent, un modificateur
-//! `while_fighting`) est produit par le vecteur déclaré (`tests/turn/fight-vector.php`).
+//! `while_fighting`) est produit par le vecteur déclaré (`tests/turn/fight-vector.json`).
 
 use std::collections::BTreeMap;
 

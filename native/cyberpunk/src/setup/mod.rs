@@ -1,4 +1,4 @@
-//! La mise en place (7.4 → 7.9, puis 8.2.1), portée depuis `src/Plugin/CyberpunkTCG/Game/Setup/` — règle par règle,
+//! La mise en place (7.4 → 7.9, puis 8.2.1), portée depuis `Game/Setup/` du moteur PHP retiré — règle par règle,
 //! une fiche E11/3.x à la fois.
 //!
 //! | Rust | PHP | Fiche |

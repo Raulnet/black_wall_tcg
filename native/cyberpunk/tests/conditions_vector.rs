@@ -1,5 +1,5 @@
 //! Les conditions (cyberpunk E11/3.19, cibles et comptes depuis la 3.20) comparées au vecteur écrit par le
-//! moteur PHP (`tests/conditions-vector.json`, script du même nom) : le verdict de chaque gestionnaire de
+//! moteur PHP retiré (`tests/conditions-vector.json`, figé) : le verdict de chaque gestionnaire de
 //! `Game/Effect/Handler/*Condition.php` sur des états déclarés, lus par `condition::holds`.
 //!
 //! Chaque cas compare le verdict, y compris là où `CurrentPower::of()` lit pour la condition : un lecteur persistant de

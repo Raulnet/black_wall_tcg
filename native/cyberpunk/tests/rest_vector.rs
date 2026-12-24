@@ -1,6 +1,5 @@
 //! Les formes de repos (cyberpunk E11/4.1, review P4) : ce que les routes rendent sur un état AU REPOS,
-//! contre le vecteur que le moteur PHP a rendu (`tests/turn/rest-vector.json`, écrit par
-//! `tests/turn/rest-vector.php`). Aucune encodeur PHP n'écrit la forme `{"step":null,"skipped":[],"state":…}` :
+//! contre le vecteur que le moteur PHP a rendu (`tests/turn/rest-vector.json`, figé). Aucune encodeur PHP n'écrit la forme `{"step":null,"skipped":[],"state":…}` :
 //! le vecteur épingle ce que le PHP rend VRAIMENT — le `null` de `Referee::advance()`, les octets de l'état
 //! relu — et le test DÉRIVE la forme depuis `http.md` (la décision documentée de la fiche 4.1), comparée à
 //! l'octet. Le contre-cas `rest-active-seat-posed` épingle un pas servi (`resume_main_phase`) comparé à

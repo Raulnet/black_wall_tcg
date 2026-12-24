@@ -1,6 +1,5 @@
 //! Jouer un Program (cyberpunk E11/3.9) : la réponse `play_program` à la demande `main_phase`, servie par la route
-//! `answer`, contre le vecteur que le moteur PHP a rendu (`tests/turn/play-program-vector.json`, écrit par
-//! `tests/turn/play-program-vector.php`) — chaque refus (`422`, sa règle et son message, dans l'ordre de `PlayRules`),
+//! `answer`, contre le vecteur que le moteur PHP a rendu (`tests/turn/play-program-vector.json`, figé) — chaque refus (`422`, sa règle et son message, dans l'ordre de `PlayRules`),
 //! chaque Program accepté comparé à l'octet (son texte pend et la demande se ferme — servi depuis la fiche 3.21,
 //! proposition de la review 3.22), et depuis la fiche 3.25 le coût qu'un effet change lu (`ProgramCost::of()` puis
 //! `Gestures::playCost()`) : servi que le PHP l'accepte (`next-program`, `next-program-twice`, `carnage-gigs`,

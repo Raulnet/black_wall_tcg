@@ -1,41 +1,11 @@
-//! Le corpus des vues écrit par le PHP (`cyberpunk:state:export --views`, fiche E12/1.3), lu par ses trois contrôles,
-//! `view-corpus`, `step-corpus` et `journal-corpus` : ses fichiers tenus à leur empreinte, ses lignes coupées sans toucher à leurs octets.
+//! Un JSON compact coupé sans toucher à ses octets, et les trois lecteurs d'une partie, pour `journal_vector.rs`.
 
-use std::fs;
-use std::path::Path;
-
-use serde_json::Value;
-use sha2::{Digest, Sha256};
-
-/// Chaque lecteur : son nom, le suffixe de ses vues, son siège.
+/// Chaque lecteur : son nom, sa clef dans le vecteur, son siège.
 pub const READERS: [(&str, &str, Option<i64>); 3] = [
     ("siège 0", "seat0", Some(0)),
     ("siège 1", "seat1", Some(1)),
     ("sans siège", "whole", None),
 ];
-
-/// `views.json`, ce que l'export a écrit.
-pub fn manifest(dir: &Path) -> Result<Value, String> {
-    let manifest = fs::read_to_string(dir.join("views.json")).map_err(|e| format!("views.json : {e}"))?;
-
-    serde_json::from_str(&manifest).map_err(|e| format!("views.json : {e}"))
-}
-
-/// Un fichier du corpus, refusé quand ses octets ne sont plus ceux que `views.json` décrit.
-pub fn read(dir: &Path, path: &str, sum: &Value) -> Result<String, String> {
-    let content = fs::read_to_string(dir.join(path)).map_err(|e| format!("{path} : {e}"))?;
-    let digest: String = Sha256::digest(content.as_bytes())
-        .iter()
-        .map(|byte| format!("{byte:02x}"))
-        .collect();
-    if sum.as_str() != Some(&digest) {
-        return Err(format!(
-            "{path} n'est pas celui de views.json : rejouer `make cyberpunk-view-export`"
-        ));
-    }
-
-    Ok(content)
-}
 
 /// Les membres d'un objet JSON compact, `(clef, valeur)`, sans toucher à leurs octets.
 pub fn members(object: &str) -> Vec<(&str, &str)> {
@@ -57,10 +27,6 @@ pub fn member<'a>(object: &'a str, key: &str) -> Option<&'a str> {
 }
 
 /// Les éléments d'une liste JSON compacte, tels qu'écrits.
-#[allow(
-    dead_code,
-    reason = "un seul des trois exécutables qui portent ce module lit des listes"
-)]
 pub fn items(list: &str) -> Vec<String> {
     let inside = list.strip_prefix('[').and_then(|rest| rest.strip_suffix(']'));
 

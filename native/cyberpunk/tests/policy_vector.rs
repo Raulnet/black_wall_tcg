@@ -1,5 +1,5 @@
 //! Les politiques CPU `baseline` (cyberpunk E11/3.17) : `CpuBehaviour::Baseline->profile()->answer()` comparée à
-//! l'octet au vecteur écrit par le moteur PHP (`tests/policy-vector.json`, script du même nom) — l'identifiant de
+//! l'octet au vecteur écrit par le moteur PHP retiré (`tests/policy-vector.json`, figé) — l'identifiant de
 //! l'action choisie et le nom de CE QUI a répondu (`decided_by`), ou le message du refus, sur des offres écrites à la
 //! main qui couvrent les douze genres de demande et les deux formes d'aveu. La route `play`
 //! sert ce profil (fiche 4.2) ; ce vecteur-ci couvre les demandes qu'une partie ne pose pas.

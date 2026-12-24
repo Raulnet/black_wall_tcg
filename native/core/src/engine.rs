@@ -10,7 +10,7 @@ use crate::contract::GameRoute;
 
 /// Ce que le core remet à un moteur : la route de jeu et le corps de la requête SANS son enveloppe.
 ///
-/// Pour `POST /cyberpunk_tcg/advance` et le corps `{"contract":"1.0","content":"1.0","state":{…}}`, le moteur de
+/// Pour `POST /cyberpunk_tcg/advance` et le corps `{"contract":"1.1","content":"1.0","state":{…}}`, le moteur de
 /// `cyberpunk_tcg` reçoit `route = GameRoute::Advance` et `body = {"state":{…}}`. Le core a déjà vérifié la méthode,
 /// la route et les deux versions ; ce qui reste du corps est le CONTENU de la route, opaque au core. `Map` est un objet
 /// JSON (un tableau associatif PHP), ses clefs triées : l'ordre d'un objet reçu ne porte aucun sens.
@@ -67,7 +67,7 @@ pub enum Outcome {
     /// `422 {"refusal": {"code", "rule", "message"}}` — une règle du jeu refuse.
     Refused(Refusal),
     /// `501 {"not_migrated": {"route", "message"}}` — la requête est lisible, la route connue, mais ce moteur ne sait
-    /// pas encore la servir. Une réponse NOMMÉE et comptable, jamais une erreur (le harnais de parité la compte).
+    /// pas encore la servir. Une réponse NOMMÉE et comptable, jamais une erreur.
     NotMigrated { message: String },
     /// `400 {"error": {"code": "bad_request"}}` — le contenu n'a pas la forme de la route (une clef manquante, en trop,
     /// d'un mauvais type).

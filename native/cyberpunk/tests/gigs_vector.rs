@@ -1,5 +1,5 @@
 //! Les verbes des Gigs et des Eddies (cyberpunk E11/3.23) comparés à l'octet au vecteur écrit par le
-//! moteur PHP (`tests/gigs-vector.json`, script du même nom) : les pas `resolve_instruction` de `steal`,
+//! moteur PHP retiré (`tests/gigs-vector.json`, figé) : les pas `resolve_instruction` de `steal`,
 //! `set`, `swap`, `reroll`, `adjust`, `increase`, `decrease`, `add`, `sell` et `pay` sur des états écrits
 //! à la main, dont des parties DÉCLARÉES (sans graine, composées sur leur déclaration comme
 //! `DeclaredGame::of()` le fait) et des tirages que la déclaration refuse ou ne donne pas — le PHP lève,

@@ -1,6 +1,5 @@
 //! Jouer un Gear (cyberpunk E11/3.8) : la réponse `play_gear` à la demande `main_phase`, servie par la route `answer`,
-//! contre le vecteur que le moteur PHP a rendu (`tests/turn/play-gear-vector.json`, écrit par
-//! `tests/turn/play-gear-vector.php`) — chaque refus (`422`, sa règle et son message, le porteur compris) et chaque
+//! contre le vecteur que le moteur PHP a rendu (`tests/turn/play-gear-vector.json`, figé) — chaque refus (`422`, sa règle et son message, le porteur compris) et chaque
 //! Gear équipé (`200` : le fait, `paid`, `skipped`, l'état), à l'octet ; le relevé des Gears dont l'équipement sauterait
 //! une ligne héritée, égal à celui du PHP. Les évènements `play` ou `spend` qu'une carte entend sont servis depuis la
 //! fiche 3.29 (comparés à l'octet par `tests/events_vector.rs`) ; un coût qu'une ligne changerait

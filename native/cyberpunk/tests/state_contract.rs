@@ -2,7 +2,7 @@
 //! `tests/states/` : chacun relu puis réécrit à l'octet, et chaque famille d'état altéré refusée — une version
 //! inconnue, une valeur hors vocabulaire, une clef en trop ou manquante, un type faux, ce qu'un constructeur PHP
 //! refuse —, et les versions antérieures relues comme le PHP les relit. Le corpus entier est la cible
-//! `make cyberpunk-rust-state-check`, hors de `cargo test` : il pèse 400 Mo et vient d'une commande PHP.
+//! `make cyberpunk-rust-state-check`, hors de `cargo test` : il pèse 400 Mo.
 
 use engine_cyberpunk::state::{self, CURRENT, GameState};
 use serde_json::{Value, json};

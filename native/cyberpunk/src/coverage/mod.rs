@@ -162,9 +162,7 @@ impl Coverage {
     }
 }
 
-/// L'en-tête du fichier suivi, à l'octet celui que le PHP écrivait : la preuve de cette fiche est l'égalité des deux
-/// fichiers, son texte compris. `writtenBy` y nomme donc encore l'ancienne commande, et `read` la méthode PHP que
-/// [`Coverage::verdict`] reproduit ; ils se corrigent avec le retrait du moteur PHP (E12/5.3).
+/// L'en-tête du fichier suivi : qui l'écrit, et ce qu'un verdict y est.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Header {
@@ -186,10 +184,10 @@ pub const PATH: &str = "native/cyberpunk/data/coverage.json";
 /// Le fichier suivi, une carte par ligne : le verdict de chaque ligne de chaque carte de l'export.
 pub fn document(coverage: &Coverage, book: &CardBook) -> Result<String, serde_json::Error> {
     let header = Header {
-        written_by: "php bin/console cyberpunk:cards:native",
+        written_by: "make cyberpunk-rust-coverage",
         export: PATH,
         count: book.cards().len(),
-        read: r"EngineCoverage::verdict(), the raw verdict Effect\Triggered reads",
+        read: "Coverage::verdict(), the raw verdict the engine reads",
     };
     let entries = book
         .cards()

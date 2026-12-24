@@ -1,5 +1,5 @@
 //! Les verbes de choix et de permission (cyberpunk E11/3.24) comparés à l'octet au vecteur écrit par le
-//! moteur PHP (`tests/choice-verbs-vector.json`, script du même nom) : les pas `resolve_instruction` de
+//! moteur PHP retiré (`tests/choice-verbs-vector.json`, figé) : les pas `resolve_instruction` de
 //! `choose`, `use`, `ignore` et du gestionnaire `RestrictionHandler` (qui ÉCRIT la restriction) sur des
 //! états écrits à la main, et les demandes en amont (`ask_choice`, offres et réponses) de `use` et de la
 //! restriction passive.

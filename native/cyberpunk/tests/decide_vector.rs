@@ -1,5 +1,5 @@
-//! La route `decide` (cyberpunk E12/2.2), comparée au vecteur écrit par le moteur PHP (`tests/decide-vector.json`, script
-//! du même nom) : chaque décision des 81 parties mesurées et des parties déclarées, l'état de chaque demande envoyé à la
+//! La route `decide` (cyberpunk E12/2.2), comparée au vecteur écrit par le moteur PHP retiré (`tests/decide-vector.json`, figé
+//!) : chaque décision des 81 parties mesurées et des parties déclarées, l'état de chaque demande envoyé à la
 //! route, puis ses refus ; et les dix parties de `random` (E12/2.3), de même, puis par la route `play`. Le harnais de parité rejoue la même comparaison à travers le service, décision par décision :
 //! c'est lui qui nomme le rang d'un écart, le vecteur ne disant que la partie.
 

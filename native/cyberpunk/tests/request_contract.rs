@@ -1,10 +1,10 @@
 //! La forme d'une demande, d'une offre et d'un verdict (cyberpunk E11/2.3). Les cas suivis sous `tests/requests/` :
 //!
-//! - `offers.jsonl` et `offers.probes.jsonl` — recopiés tels quels du corpus que `cyberpunk:state:export` écrit
+//! - `offers.jsonl` et `offers.probes.jsonl` — recopiés tels quels du corpus que `cyberpunk:state:export` écrivait
 //!   (`var/cyberpunk/state-corpus/offers/`, ignoré par git) : la première offre de chacune des douze demandes, plus
 //!   l'origine d'une partie (rien n'est demandé, 7.4) et la fin d'une partie (8.1), chacune avec les identifiants que
 //!   le PHP a jugés contre elle ;
-//! - `php-vector.json` — la sortie de `php-vector.php`, exécuté sous PHP 8.4 contre `Game/Request/` tel qu'il est :
+//! - `php-vector.json` — figé, ce que le `Game/Request/` du moteur PHP retiré rendait sous PHP 8.4 :
 //!   les refus de construction et de relecture, `LegalAction::parse()` et `Designation`.
 //!
 //! Le corpus entier est la cible `make cyberpunk-rust-offer-check`, hors de `cargo test`.

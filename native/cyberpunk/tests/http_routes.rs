@@ -65,7 +65,7 @@ fn state(name: &str) -> Value {
 
 /// L'enveloppe du contrat, puis le contenu de la route.
 fn request(content: Value) -> Value {
-    let mut body = json!({ "contract": "1.0", "content": "1.0" });
+    let mut body = json!({ "contract": "1.1", "content": "1.0" });
     body.as_object_mut()
         .unwrap()
         .extend(content.as_object().unwrap().clone());
@@ -74,7 +74,7 @@ fn request(content: Value) -> Value {
 
 fn error(code: &str, message: &str) -> (u16, String) {
     let body = json!({ "code": code, "message": message }).to_string();
-    (400, format!(r#"{{"contract":"1.0","error":{body}}}"#))
+    (400, format!(r#"{{"contract":"1.1","error":{body}}}"#))
 }
 
 fn whole_games() -> Value {
@@ -136,7 +136,7 @@ fn le_journal_rend_une_ligne_de_ses_deux_etats() {
     }));
 
     let expected = concat!(
-        r#"{"contract":"1.0","content":"1.0","result":{"rows":[{"sequence":5,"actionId":"keep_hand","alternatives":null,"#,
+        r#"{"contract":"1.1","content":"1.0","result":{"rows":[{"sequence":5,"actionId":"keep_hand","alternatives":null,"#,
         r#""detail":{"fact":{"seat":0,"kind":"mulligan","option":"keep_hand","designates":[],"actionId":"keep_hand"}},"#,
         r#""publicBy":"7.9.2","masked":true,"turn":0,"pieces":[],"hand":6}],"steps":[]}}"#
     );
@@ -188,7 +188,7 @@ fn conceder_finit_la_partie_et_se_refuse_quand_elle_est_finie() {
         &request(json!({ "state": state("setup-mulligan"), "seat": 1 })),
     );
     let expected = concat!(
-        r#"{"contract":"1.0","content":"1.0","result":{"result":{"winner":0,"cause":"concession","rule":"1.16"},"#,
+        r#"{"contract":"1.1","content":"1.0","result":{"result":{"winner":0,"cause":"concession","rule":"1.16"},"#,
         r#""state":{"version":"1.15","payload":{"#
     );
     assert_eq!((status, &conceded[..expected.len()]), (200, expected));
@@ -214,7 +214,7 @@ fn l_origine_rend_l_etat_sans_jouer_et_refuse_une_liste() {
     let (status, reply) = post("origin", &body);
     assert_eq!(status, 200);
     assert!(reply.starts_with(
-        r#"{"contract":"1.0","content":"1.0","result":{"state":{"version":"1.15","payload":{"seed":1,"randomDraws":0,"turn":0,"#
+        r#"{"contract":"1.1","content":"1.0","result":{"state":{"version":"1.15","payload":{"seed":1,"randomDraws":0,"turn":0,"#
     ));
 
     body["decks"][1]["list"] = json!("# t");
@@ -277,11 +277,11 @@ fn decider_rend_la_reponse_d_un_siege_et_refuse_un_siege_non_demande() {
         "state": state("setup-first-or-second"), "declared": declaration(), "seat": 0, "behaviour": null, "answered": 0
     }));
     let answered =
-        r#"{"contract":"1.0","content":"1.0","result":{"decision":{"actionId":"go_first","decidedBy":"declared"}}}"#;
+        r#"{"contract":"1.1","content":"1.0","result":{"decision":{"actionId":"go_first","decidedBy":"declared"}}}"#;
     assert_eq!(post("decide", &body), (200, answered.to_owned()));
 
     body["seat"] = json!(1);
-    let refused = r#"{"contract":"1.0","content":"1.0","refusal":{"code":"action_refused","rule":"7.5.2","message":"Seat 1 is not asked: the `first_or_second` request waits for seat 0."}}"#;
+    let refused = r#"{"contract":"1.1","content":"1.0","refusal":{"code":"action_refused","rule":"7.5.2","message":"Seat 1 is not asked: the `first_or_second` request waits for seat 0."}}"#;
     assert_eq!(post("decide", &body), (422, refused.to_owned()));
 }
 
@@ -326,7 +326,7 @@ fn repondre_a_first_or_second_rend_200_et_sans_demande_le_refus_de_rien_demande(
     }));
     let (status, reply) = post("answer", &body);
     assert_eq!(status, 200);
-    assert!(reply.starts_with(r#"{"contract":"1.0","content":"1.0","result":{"fact":{"seat":0,"kind":"first_or_second","option":"go_first","designates":[],"actionId":"go_first"},"paid":[],"skipped":[],"state":{"version":"1.15","payload":{"seed":null,"randomDraws":2,"turn":0,"firstPlayer":0,"#));
+    assert!(reply.starts_with(r#"{"contract":"1.1","content":"1.0","result":{"fact":{"seat":0,"kind":"first_or_second","option":"go_first","designates":[],"actionId":"go_first"},"paid":[],"skipped":[],"state":{"version":"1.15","payload":{"seed":null,"randomDraws":2,"turn":0,"firstPlayer":0,"#));
 
     let refused = request(json!({
         "state": state("setup-first-or-second"),
@@ -338,7 +338,7 @@ fn repondre_a_first_or_second_rend_200_et_sans_demande_le_refus_de_rien_demande(
         post("answer", &refused),
         (
             422,
-            r#"{"contract":"1.0","content":"1.0","refusal":{"code":"action_refused","rule":"7.5.2","message":"Seat 1 is not asked: the `first_or_second` request waits for seat 0."}}"#.to_owned()
+            r#"{"contract":"1.1","content":"1.0","refusal":{"code":"action_refused","rule":"7.5.2","message":"Seat 1 is not asked: the `first_or_second` request waits for seat 0."}}"#.to_owned()
         )
     );
 
@@ -349,7 +349,7 @@ fn repondre_a_first_or_second_rend_200_et_sans_demande_le_refus_de_rien_demande(
         post("answer", &later),
         (
             422,
-            r#"{"contract":"1.0","content":"1.0","refusal":{"code":"action_refused","rule":"8.1","message":"No seat is asked anything: \"go_first\" from seat 0 answers nothing."}}"#.to_owned()
+            r#"{"contract":"1.1","content":"1.0","refusal":{"code":"action_refused","rule":"8.1","message":"No seat is asked anything: \"go_first\" from seat 0 answers nothing."}}"#.to_owned()
         )
     );
     // Contre-cas de borne (D.2) : le même état au tour 0 tombe sur la règle 7.4 — seul le tour de l'état décide.
@@ -360,7 +360,7 @@ fn repondre_a_first_or_second_rend_200_et_sans_demande_le_refus_de_rien_demande(
         post("answer", &at_zero),
         (
             422,
-            r#"{"contract":"1.0","content":"1.0","refusal":{"code":"action_refused","rule":"7.4","message":"No seat is asked anything: \"go_first\" from seat 0 answers nothing."}}"#.to_owned()
+            r#"{"contract":"1.1","content":"1.0","refusal":{"code":"action_refused","rule":"7.4","message":"No seat is asked anything: \"go_first\" from seat 0 answers nothing."}}"#.to_owned()
         )
     );
 }
@@ -375,7 +375,7 @@ fn lister_les_actions_legales_sans_demande_rend_offer_null() {
         post("legal-actions", &body),
         (
             200,
-            r#"{"contract":"1.0","content":"1.0","result":{"offer":null}}"#.to_owned()
+            r#"{"contract":"1.1","content":"1.0","result":{"offer":null}}"#.to_owned()
         )
     );
 }
@@ -392,7 +392,7 @@ fn at_rest(name: &str) -> (u16, String) {
     (
         200,
         format!(
-            "{{\"contract\":\"1.0\",\"content\":\"1.0\",\"result\":{{\"step\":null,\"skipped\":[],\"state\":{{\"version\":\"{CURRENT}\",\"payload\":{}}}}}}}",
+            "{{\"contract\":\"1.1\",\"content\":\"1.0\",\"result\":{{\"step\":null,\"skipped\":[],\"state\":{{\"version\":\"{CURRENT}\",\"payload\":{}}}}}}}",
             payload_bytes(name)
         ),
     )
@@ -467,7 +467,7 @@ fn jouer_une_partie_la_rend_de_l_origine_a_la_fin() {
     let (status, reply) = post("play", &request(play()));
     assert_eq!(status, 200, "{reply}");
     assert!(reply.starts_with(
-        r#"{"contract":"1.0","content":"1.0","result":{"origin":{"version":"1.15","payload":{"seed":7,"randomDraws":0,"turn":0,"#
+        r#"{"contract":"1.1","content":"1.0","result":{"origin":{"version":"1.15","payload":{"seed":7,"randomDraws":0,"turn":0,"#
     ));
     assert!(reply.ends_with(r#"","trace":null}}"#));
 
@@ -537,7 +537,7 @@ fn une_liste_refusee_est_un_422_avec_sa_regle() {
         post("play", &request(body.clone())),
         (
             422,
-            r#"{"contract":"1.0","content":"1.0","refusal":{"code":"deck_refused","rule":"7.3","message":"The deck « court » is refused: rule 7.3: 1 Legend card(s), a deck contains 3 (line 3); rule 7.3.2: a main deck of 0 cards, not 40 to 50."}}"#.to_owned()
+            r#"{"contract":"1.1","content":"1.0","refusal":{"code":"deck_refused","rule":"7.3","message":"The deck « court » is refused: rule 7.3: 1 Legend card(s), a deck contains 3 (line 3); rule 7.3.2: a main deck of 0 cards, not 40 to 50."}}"#.to_owned()
         )
     );
     body["decks"][1]["list"] = json!("1 Padre: Man of the Cross\n");
@@ -640,7 +640,7 @@ fn des_parties_jouees_en_meme_temps_rendent_chacune_leurs_octets() {
                 let (status, answer) = post("play", &request(body));
                 assert_eq!(status, 200, "{answer}");
                 let result = answer
-                    .strip_prefix(r#"{"contract":"1.0","content":"1.0","result":"#)
+                    .strip_prefix(r#"{"contract":"1.1","content":"1.0","result":"#)
                     .and_then(|rest| rest.strip_suffix('}'))
                     .unwrap();
                 let hash: String = Sha256::digest(result)

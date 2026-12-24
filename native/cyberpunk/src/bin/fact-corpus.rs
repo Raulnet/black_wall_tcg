@@ -1,16 +1,15 @@
-//! `fact-corpus` — la preuve de la forme d'un fait (cyberpunk E11/2.1) : chaque journal de faits exporté par le PHP
-//! (`cyberpunk:state:export`, dossier `facts/`) est relu par [`FactLog::read`] puis réécrit par [`FactLog::write`], et
+//! `fact-corpus` — la preuve de la forme d'un fait (cyberpunk E11/2.1) : chaque journal de faits exporté par
+//! `state-export` (dossier `facts/`) est relu par [`FactLog::read`] puis réécrit par [`FactLog::write`], et
 //! le résultat comparé à l'octet au fichier exporté ; chaque fait y est donc relu et réécrit.
 //!
 //! ```text
 //! fact-corpus DOSSIER     # DOSSIER : celui de l'export, avec son facts.json
 //! ```
 //!
-//! `facts.json` porte les deux listes fermées du PHP (`ActionKind::cases()` avec l'unique demande de chacune,
-//! `RequestKind::cases()`) et, par fichier, son nombre de faits et leur compte par option. La sortie publie, par
+//! `facts.json` porte les deux listes fermées (les actions avec l'unique demande de chacune, les demandes) et, par fichier, son nombre de faits et leur compte par option. La sortie publie, par
 //! groupe (`games`, `fixtures`), les journaux et les faits relus et identiques à l'octet, puis chaque genre de fait
 //! avec ses occurrences, et nomme ceux qu'aucun journal n'exerce ; elle se termine en erreur (code 1) au premier
-//! écart — un journal refusé ou réécrit autrement, un compte qui diffère du PHP, une liste fermée qui n'est pas la
+//! écart — un journal refusé ou réécrit autrement, un compte qui diffère de l'export, une liste fermée qui n'est pas la
 //! sienne —, après avoir tout compté.
 
 use std::collections::BTreeMap;
@@ -95,14 +94,14 @@ fn run(dir: &Path) -> Result<bool, String> {
             .unwrap_or_default();
         if mine != php || file["facts"].as_u64() != Some(log.count() as u64) {
             sound = false;
-            eprintln!("{path} : les comptes par option ne sont pas ceux du PHP");
+            eprintln!("{path} : les comptes par option ne sont pas ceux de l'export");
         }
     }
     print(&tallies, &counts);
     Ok(sound)
 }
 
-/// Les deux listes fermées du PHP, égales à celles du Rust, dans le même ordre et avec la même demande par action.
+/// Les deux listes fermées de l'export, égales à celles du moteur, dans le même ordre et avec la même demande par action.
 fn vocabularies(manifest: &Value) -> bool {
     let php_actions: Vec<(String, String)> = manifest["actionKinds"]
         .as_object()
@@ -130,7 +129,7 @@ fn vocabularies(manifest: &Value) -> bool {
     php_sorted.sort();
     let same = sorted == php_sorted && rust_requests == php_requests;
     println!(
-        "Genres de fait : {} genres d'action (PHP {}), {} genres de demande (PHP {}) — {}",
+        "Genres de fait : {} genres d'action (export {}), {} genres de demande (export {}) — {}",
         rust_actions.len(),
         php_sorted.len(),
         rust_requests.len(),
@@ -138,7 +137,7 @@ fn vocabularies(manifest: &Value) -> bool {
         if same { "égaux" } else { "DIFFÉRENTS" }
     );
     if !same {
-        eprintln!("les listes fermées du Rust ne sont pas celles du PHP");
+        eprintln!("les listes fermées du moteur ne sont pas celles de l'export");
     }
     same
 }

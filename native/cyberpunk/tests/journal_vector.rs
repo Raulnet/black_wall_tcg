@@ -1,16 +1,14 @@
 //! Le journal d'une partie (cyberpunk E12/2.8) comparé à l'octet au vecteur écrit par le PHP (`tests/journal-vector.json`,
-//! script du même nom) : une concession, un refus, un retour arrière, une partie déclarée, un effet dont la source est
-//! cachée, et chaque geste que les autres vecteurs savent jouer. Les parties entières sont à
-//! `make cyberpunk-rust-journal-check`.
+//! figé) : une concession, un refus, un retour arrière, une partie déclarée, un effet dont la source est
+//! cachée, et chaque geste que les autres vecteurs savent jouer. Rien ne relit plus le journal d'une partie entière (E12/5.3).
 //!
 //! Un cas dit ce que chaque rang a fait ; ses états sont rejoués ici par les routes du moteur, et le dernier est tenu à
 //! l'empreinte que le PHP en a prise.
 
-#[allow(dead_code, reason = "partagé avec les contrôles du corpus, qui en lisent davantage")]
-#[path = "../src/bin/corpus/mod.rs"]
-mod corpus;
-#[path = "../src/bin/corpus/journal.rs"]
+#[path = "journal/lines.rs"]
 mod journal;
+#[path = "journal/octets.rs"]
+mod octets;
 
 use std::collections::HashMap;
 
@@ -22,7 +20,7 @@ use engine_cyberpunk::view::HiddenCards;
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 
-use corpus::{READERS, items, member, strip};
+use octets::{READERS, items, member, strip};
 
 const ROLLED_BACK: &str = "un retour arrière, une autre suite, une concession";
 

@@ -1,5 +1,5 @@
 //! Le pas `fight` (cyberpunk E11/3.14) : le pas servi par la route `advance` contre le vecteur que le moteur PHP a
-//! rendu (`tests/turn/fight-vector.json`, écrit par `tests/turn/fight-vector.php`) — chaque pas comparé à l'octet
+//! rendu (`tests/turn/fight-vector.json`, figé) — chaque pas comparé à l'octet
 //! (`200` : le pas, `revealed` — powers, losers, defeated —, `skipped`, l'état). Servis :
 //! les remplacements (3.26), les lecteurs persistants
 //! (3.25) et l'interdiction de défaite lue depuis la fiche 3.27 — effet à durée ET ligne persistante depuis le

@@ -1,20 +1,20 @@
 //! `state-export` — le corpus des états, des faits, des offres et des paiements écrit par le Rust (cyberpunk E12/4.5) :
-//! les mêmes fichiers que `cyberpunk:state:export` du PHP, à l'octet, et `invariants.txt`, que le PHP écrit par
-//! `cyberpunk:invariants:vector --corpus`.
+//! un fichier par partie et par famille, leurs sommaires, et `invariants.txt`, ce que les invariants y rapportent.
 //!
 //! ```text
-//! state-export DOSSIER PLUGINS FIXTURES     # make cyberpunk-state-export ENGINE=rust
+//! state-export DOSSIER PLUGINS FIXTURES     # make cyberpunk-state-export
 //! ```
 //!
 //! - DOSSIER, celui que les contrôles lisent (`state-corpus`, `fact-corpus`, `offer-corpus`, `pay-corpus`,
-//!   `invariant-corpus`). Ses vues et ses journaux (`views/`, `journals/`, `views.json`) restent : le PHP seul les écrit ;
+//!   `invariant-corpus`).
 //! - PLUGINS, `src/Plugin` : les listes suivies et le rapport `measure.md`, dont chaque partie mesurée doit retrouver
 //!   l'empreinte ;
 //! - FIXTURES, `tests/js/e2e/fixtures` : les parties déclarées, jouées sur leur déclaration, leurs états étant leurs
 //!   points.
 //!
-//! **Ce que ces octets prouvent dépend de qui les écrit.** Écrits par le PHP, ils sont une référence. Écrits par le Rust,
-//! ils ne le deviennent qu'une fois égaux à ceux du PHP : un moteur relu par lui-même ne prouve que ses formes.
+//! **Ce corpus n'est pas une référence** : écrit et relu par le même moteur, il ne prouve que ses formes — un état, un fait,
+//! une offre, un paiement relus et réécrits à l'octet. Ce que les règles doivent rendre est dans `measure.md`, les vecteurs et
+//! les cas figés. Ces octets ont été ceux du moteur PHP, comparés avant son retrait (E12/4.5).
 //! Code 1 quand une empreinte ou un point n'est pas celui qui est publié, 2 sur une erreur.
 
 use std::collections::BTreeMap;

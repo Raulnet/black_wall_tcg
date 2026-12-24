@@ -1,16 +1,15 @@
 //! `invariant-corpus` — la preuve des invariants de l'état (cyberpunk E11/2.2) sur le corpus de la fiche 1.2 : chaque
-//! état exporté par le PHP (`cyberpunk:state:export`) est relu, puis vérifié par [`invariants::violations`] et comparé
+//! état exporté par `state-export` est relu, puis vérifié par [`invariants::violations`] et comparé
 //! à l'origine de sa partie (la première ligne de son fichier) par [`invariants::conservation`].
 //!
 //! ```text
 //! invariant-corpus DOSSIER     # DOSSIER : celui de l'export, avec son manifest.json et son invariants.txt
 //! ```
 //!
-//! Le PHP a écrit à côté du corpus ce que SES invariants y rapportent (`cyberpunk:invariants:vector --corpus`,
-//! `invariants.txt`, une ligne `{fichier}:{ligne} {message}`). Le Rust écrit les mêmes lignes et doit les écrire à
-//! l'identique : le corpus est celui du PHP, les invariants qu'il rompt aussi, et le Rust reproduit le PHP tel qu'il
-//! est. Code 1 au premier écart avec le PHP — jamais parce qu'un état rompt un invariant que le PHP rompt aussi : ces
-//! états sont publiés, comptés, et chaque ligne imprimée.
+//! L'export a écrit à côté du corpus ce que les invariants y rapportent (`invariants.txt`, une ligne `{fichier}:{ligne}
+//! {message}`), sur l'état encore en mémoire ; relu du JSON, il doit rendre les mêmes lignes. Code 1 au premier écart —
+//! jamais parce qu'un état rompt un invariant que l'export rapporte aussi : ces états sont publiés, comptés, et chaque
+//! ligne imprimée.
 //!
 //! La sortie publie ensuite, invariant par invariant, combien d'états portent ce qu'il inspecte (une attaque, une
 //! demande de ce genre, un Gear équipé…) : un invariant à zéro n'est approché par aucun état du corpus, et seul son cas
@@ -90,14 +89,14 @@ fn run(dir: &Path) -> Result<bool, String> {
     println!();
     if same {
         println!(
-            "Identiques au PHP : {} lignes sur {} (invariants.txt).",
+            "Identiques à l'export : {} lignes sur {} (invariants.txt).",
             written.len(),
             php.len()
         );
     } else {
         let at = php.iter().zip(&written).take_while(|(a, b)| a == b).count();
         eprintln!(
-            "Écart avec le PHP à la ligne {} : PHP « {} », Rust « {} » ({} lignes PHP, {} Rust)",
+            "Écart à la ligne {} : export « {} », relu « {} » ({} lignes, {} relues)",
             at + 1,
             php.get(at).unwrap_or(&"(rien)"),
             written.get(at).map_or("(rien)", String::as_str),
@@ -127,7 +126,7 @@ fn print(version: &str, tallies: &BTreeMap<String, Tally>, approached: &BTreeMap
         total.states, total.holding, total.broken
     );
     println!();
-    println!("| Invariant | Place PHP | États qui portent ce qu'il inspecte |");
+    println!("| Invariant | Origine | États qui portent ce qu'il inspecte |");
     println!("|---|---|---:|");
     for one in Invariant::ALL {
         println!("| `{}` | `{}` | {} |", one.id(), one.php(), approached[one.id()]);

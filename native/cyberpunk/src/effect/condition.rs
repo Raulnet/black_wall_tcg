@@ -1,4 +1,4 @@
-//! Les conditions (fiche 3.19), portées depuis `src/Plugin/CyberpunkTCG/Game/Effect/Handler/*Condition.php` :
+//! Les conditions (fiche 3.19), portées depuis `Game/Effect/Handler/*Condition.php` du moteur PHP retiré :
 //! `Becomes`, `Combined`, `Compare`, `Control`, `ControlMore`, `Empty`, `Event`, `Has`, `Is`, `Named` — ce que
 //! `Handlers::conditions()` enregistre par son `test`, lu quand sa part se résout (10.3.3, 10.15.1, 10.16.1.1),
 //! jamais stocké.

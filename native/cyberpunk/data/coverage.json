@@ -1,4 +1,4 @@
-{"header": {"writtenBy":"php bin/console cyberpunk:cards:native","export":"native/cyberpunk/data/coverage.json","count":156,"read":"EngineCoverage::verdict(), the raw verdict Effect\\Triggered reads"},
+{"header": {"writtenBy":"make cyberpunk-rust-coverage","export":"native/cyberpunk/data/coverage.json","count":156,"read":"Coverage::verdict(), the raw verdict the engine reads"},
   "cards": [
     {"card":"6th-street-recruits","lines":[{"index":0,"genre":"triggered","state":"executed"}]},
     {"card":"adam-smasher-ender-of-legends","lines":[{"index":0,"genre":"keyword","state":"executed"},{"index":1,"genre":"triggered","state":"executed"}]},

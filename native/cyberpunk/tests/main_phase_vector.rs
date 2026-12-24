@@ -1,6 +1,5 @@
 //! L'offre de la Main Phase (cyberpunk E11/4.1) : `TurnOffer::offer()` servi par la route `legal-actions`, contre le
-//! vecteur que le moteur PHP a rendu (`tests/turn/main-phase-vector.json`, écrit par
-//! `tests/turn/main-phase-vector.php`) — les cas de l'inventaire D.1 de la fiche, cartes réelles du corpus et
+//! vecteur que le moteur PHP a rendu (`tests/turn/main-phase-vector.json`, figé) — les cas de l'inventaire D.1 de la fiche, cartes réelles du corpus et
 //! contre-cas compris. Chaque offre est comparée À L'OCTET, et les assertions épinglent en plus, cas par cas,
 //! l'action qui doit y figurer ou n'y figurer pas : une casse qui déplace une action d'une règle à une autre rougit.
 //!

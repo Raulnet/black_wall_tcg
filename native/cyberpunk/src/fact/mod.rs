@@ -1,5 +1,5 @@
 //! Les faits d'une partie (cyberpunk E11/2.1) : ce qu'une réponse ACCEPTÉE laisse, le journal des faits depuis
-//! l'origine, et le contrat de leur application — `src/Plugin/CyberpunkTCG/Game/Fact/` porté.
+//! l'origine, et le contrat de leur application — `Game/Fact/` du moteur PHP retiré porté.
 //!
 //! | Rust | PHP |
 //! |---|---|

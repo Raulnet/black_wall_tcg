@@ -1,6 +1,5 @@
 //! Jouer une Unit (cyberpunk E11/3.7) : la réponse `play_unit` à la demande `main_phase`, servie par la route `answer`,
-//! contre le vecteur que le moteur PHP a rendu (`tests/turn/play-unit-vector.json`, écrit par
-//! `tests/turn/play-unit-vector.php`) — chaque refus (`422`, sa règle et son message) et chaque résultat accepté
+//! contre le vecteur que le moteur PHP a rendu (`tests/turn/play-unit-vector.json`, figé) — chaque refus (`422`, sa règle et son message) et chaque résultat accepté
 //! (`200` : le fait, `paid`, `skipped`, l'état), à l'octet. Le `{Play}` d'une Unit et les évènements `play` ou
 //! `spend` qu'une carte entend sont servis depuis la fiche 3.29 (comparés à l'octet par `tests/events_vector.rs`) ;
 //! un coût qu'une ligne changerait (`ProgramCost::of()`) est servi depuis la fiche 3.25 — les cas `octant`

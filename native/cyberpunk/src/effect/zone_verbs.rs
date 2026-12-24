@@ -1,4 +1,4 @@
-//! Les verbes de zone (fiche 3.21), portés depuis `src/Plugin/CyberpunkTCG/Game/Effect/Handler/` :
+//! Les verbes de zone (fiche 3.21), portés depuis `Game/Effect/Handler/` du moteur PHP retiré :
 //! `DrawHandler` (`draw`), `DiscardHandler` (`discard`), `TrashHandler` (`trash`),
 //! `BottomDeckHandler` (`bottom_deck`, « Bottom-deck it after you play it » compris), `ReturnHandler`
 //! (`return`), `MoveHandler` (`move`), et les trois verbes qui ne déplacent rien — `SearchHandler`

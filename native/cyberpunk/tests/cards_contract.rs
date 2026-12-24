@@ -1,5 +1,5 @@
-//! Le contrat des cartes (cyberpunk E11/1.4) : l'export suivi `data/cards.json` chargé entier, lu comme le PHP le lit
-//! (`cards-vector.json`), ses vocabulaires égaux à ceux du schéma, et un export altéré refusé en nommant la carte.
+//! Le contrat des cartes (cyberpunk E11/1.4) : l'export suivi `data/cards.json` chargé entier, chaque carte du vecteur figé
+//! `cards-vector.json` lue comme lui, ses vocabulaires égaux à ceux du schéma, et un export altéré refusé en nommant la carte.
 
 use engine_cyberpunk::cards::ast::{CardStatus, Keyword, LineGenre, LineStatus, Node, Verb};
 use engine_cyberpunk::cards::census::NODE_KINDS;
@@ -38,7 +38,7 @@ fn refusal(result: Result<CardBook, UnreadableCards>) -> UnreadableCards {
 }
 
 #[test]
-fn les_156_cartes_sont_lues_comme_le_moteur_php_les_lit() {
+fn les_156_cartes_sont_lues_et_celles_du_vecteur_comme_lui() {
     let book = CardBook::tracked().expect("l'export suivi se charge");
     let census = book.census();
 

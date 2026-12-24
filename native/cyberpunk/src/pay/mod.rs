@@ -1,6 +1,6 @@
 //! Le paiement (cyberpunk E11/2.4) : ce qu'un siège peut payer et comment il paie — la première RÈGLE portée en Rust.
 //!
-//! Le PHP fait foi, deux classes de `Game/` que ce module recopie sans rien changer à leur lecture des règles :
+//! Porté du moteur PHP retiré, deux classes de `Game/` que ce module recopie sans rien changer à leur lecture des règles :
 //!
 //! - `Request\Turn\Payment` → [`Payment`] : les €$ payables (11.11.1), les cartes qui paient dans l'ordre où elles
 //!   paient, et le refus d'un coût qui ne se paie pas en entier (11.1.2) ;

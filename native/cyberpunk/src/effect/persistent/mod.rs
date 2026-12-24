@@ -1,4 +1,4 @@
-//! Les effets persistants (fiche 3.25), portés depuis `src/Plugin/CyberpunkTCG/Game/Effect/Persistent/` et
+//! Les effets persistants (fiche 3.25), portés depuis `Game/Effect/Persistent/` du moteur PHP retiré et
 //! `Game/Effect/ProgramCost.php` : ce qui se RELIT à chaque lecture de l'état, jamais stocké (10.22) — le lecteur
 //! [`reader`](reader) (`Persistents::active()`, `Standing::holds()`), la power persistante
 //! [`power`](power) (`PersistentPower::modifiers()`, lue par `Card\CurrentPower`), les gestes du tour

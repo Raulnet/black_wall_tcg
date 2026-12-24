@@ -1,5 +1,5 @@
-//! Les verbes du terrain (cyberpunk E11/3.22) comparés à l'octet au vecteur écrit par le moteur PHP
-//! (`tests/verbs-vector.json`, script du même nom) : les pas `resolve_instruction` de `ready`, `spend`,
+//! Les verbes du terrain (cyberpunk E11/3.22) comparés à l'octet au vecteur écrit par le moteur PHP retiré
+//! (`tests/verbs-vector.json`, figé) : les pas `resolve_instruction` de `ready`, `spend`,
 //! `defeat`, `gain_power`, `lose_power`, `give`, `have`, `equip`, `play` et `call` sur des états écrits à la
 //! main, et le `give` de « these effects » avec le choix `instead` qui suit.
 //!

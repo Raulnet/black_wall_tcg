@@ -1,8 +1,9 @@
 //! La vue d'un siège (cyberpunk E12/2.4) comparée à l'octet au vecteur écrit par la projection PHP
-//! (`tests/view-vector.json`, script du même nom) : ce que le corpus de l'export n'exerce pas. Le corpus entier, chaque
-//! état et chaque lecteur, est à `make cyberpunk-rust-view-check`.
+//! (`tests/view-vector.json`, figé) : cinquante et un états,
+//! chacun lu par ses lecteurs. **Avec `step_vector.rs` et `journal_vector.rs`, c'est tout ce qui tient le masquage** : aucun
+//! contrôle ne relit chaque rang des parties entières depuis le retrait du moteur PHP (E12/5.3).
 //!
-//! Une fiche qui porte une clef de plus l'ajoute au script : les clefs du vecteur sont celles que la vue rend.
+//! Une clef que la vue gagne se vérifie ici à la main : rien ne réécrit le vecteur.
 
 use engine_core::{EngineRequest, GameEngine, GameRoute, Outcome};
 use engine_cyberpunk::CyberpunkEngine;

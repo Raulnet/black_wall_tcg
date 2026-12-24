@@ -1,15 +1,13 @@
 //! `make cyberpunk-cards-native-check`, côté Rust (fiche 1.4) : charge l'export suivi des cartes, imprime le
-//! recensement de ce que la lecture Rust a vu, et sort en erreur quand il ne se lit pas. `--vector`
-//! (`make cyberpunk-cards-vector-check`) le confronte en plus au vecteur PHP : c'est un contrôle à part (E12/3.5).
+//! recensement de ce que la lecture Rust a vu, et sort en erreur quand il ne se lit pas. La comparaison avec
+//! le vecteur figé est le test `cards_contract`.
 //!
 //! Un fichier sous `examples/` est un petit exécutable qui se sert du crate comme un appelant extérieur ;
 //! `cargo run --example cards_census` le compile et le lance.
 
 use std::process::ExitCode;
 
-use engine_cyberpunk::cards::{CardBook, vector};
-
-const VECTOR: &str = include_str!("../tests/cards-vector.json");
+use engine_cyberpunk::cards::CardBook;
 
 fn main() -> ExitCode {
     let book = match CardBook::tracked() {
@@ -37,20 +35,7 @@ fn main() -> ExitCode {
         let detail: Vec<String> = counts.iter().map(|(name, count)| format!("{name} {count}")).collect();
         println!("{family} ({total}) : {}", detail.join(", "));
     }
-    if std::env::args().nth(1).as_deref() != Some("--vector") {
-        println!("OK — les {} cartes de l'export se lisent.", book.cards().len());
-        return ExitCode::SUCCESS;
-    }
-    let differences = vector::differences(&book, VECTOR);
-    if differences.is_empty() {
-        println!(
-            "OK — égal au recensement du PHP, et les {} cartes lues comme le moteur PHP les lit.",
-            book.cards().len()
-        );
-        return ExitCode::SUCCESS;
-    }
-    for difference in &differences {
-        eprintln!("ÉCART — {difference}");
-    }
-    ExitCode::FAILURE
+    println!("OK — les {} cartes de l'export se lisent.", book.cards().len());
+
+    ExitCode::SUCCESS
 }

@@ -1,16 +1,14 @@
 //! `offer-corpus` — la preuve de la forme d'une demande, d'une offre et d'un verdict (cyberpunk E11/2.3), sur l'export
-//! du PHP (`cyberpunk:state:export`) :
+//! de `state-export` :
 //!
 //! 1. **les demandes ouvertes** : dans chaque état exporté (`manifest.json`, les fichiers de la fiche 1.2), la clef
 //!    `request` relue par [`read_pending`] et réécrite par [`write_pending`], comparée aux octets qui suivent
 //!    `"request":` dans la ligne exportée — la clef n'y figure qu'une fois, au premier niveau ;
-//! 2. **les offres** : chaque ligne de `offers/…jsonl`, `{"offer":…}` tel que le harnais de parité l'attend de
-//!    `legal-actions`, relue par [`Offer::read_value`] et réécrite à l'octet ;
-//! 3. **les verdicts** : chaque identifiant que le PHP a jugé (`offers/…probes.jsonl`) jugé par [`Offer::judge`], ou,
-//!    sans offre, par [`ActionVerdict::nothing_asked`], et comparé à `form`, le verdict du PHP sur l'offre sans sa
-//!    lecture des règles ; chaque identifiant offert est en plus jugé accepté. Quand le verdict du moteur PHP diffère
-//!    (`engine`), la lecture des règles de l'offre a parlé : c'est une règle d'action, comptée et laissée aux fiches
-//!    3.x.
+//! 2. **les offres** : chaque ligne de `offers/…jsonl`, `{"offer":…}` tel que la route `legal-actions` le rend, relue par [`Offer::read_value`] et réécrite à l'octet ;
+//! 3. **les verdicts** : chaque identifiant que l'export a jugé (`offers/…probes.jsonl`) jugé par [`Offer::judge`], ou,
+//!    sans offre, par [`ActionVerdict::nothing_asked`], et comparé à `form`, le verdict de l'export sur l'offre sans sa
+//!    lecture des règles ; chaque identifiant offert est en plus jugé accepté. Quand le verdict du moteur diffère
+//!    (`engine`), la lecture des règles de l'offre a parlé : c'est une règle d'action, comptée à part.
 //!
 //! ```text
 //! offer-corpus DOSSIER     # DOSSIER : celui de l'export, avec son offers.json et son manifest.json
@@ -26,7 +24,7 @@ use std::process::ExitCode;
 use engine_cyberpunk::request::{ActionKind, ActionVerdict, Offer, RequestKind, read_pending, write_pending};
 use serde_json::Value;
 
-/// Ce qu'un compte a donné : vus, identiques (ou égaux au PHP), écarts.
+/// Ce qu'un compte a donné : vus, identiques (ou égaux à l'export), écarts.
 #[derive(Default, Clone, Copy)]
 struct Tally {
     seen: usize,
@@ -87,7 +85,7 @@ fn lines(path: &Path) -> Result<Vec<String>, String> {
     Ok(text.lines().map(str::to_owned).collect())
 }
 
-/// Les deux listes fermées, leur règle et leurs mots, égales au PHP dans l'ordre des `case`.
+/// Les deux listes fermées, leur règle et leurs mots, égales à l'export dans leur ordre.
 fn vocabularies(dir: &Path) -> Result<bool, String> {
     let manifest = json(&dir.join("offers.json"))?;
     let php_actions: Vec<String> = manifest["actionKinds"]
@@ -140,7 +138,7 @@ fn vocabularies(dir: &Path) -> Result<bool, String> {
         .collect();
     let same = php_actions == rust_actions && php_requests == rust_requests;
     println!(
-        "Vocabulaires : {} genres d'action (PHP {}), {} genres de demande (PHP {}), règles et mots compris — {}",
+        "Vocabulaires : {} genres d'action (export {}), {} genres de demande (export {}), règles et mots compris — {}",
         rust_actions.len(),
         php_actions.len(),
         rust_requests.len(),
@@ -267,7 +265,7 @@ fn verdicts(offer: Option<&Offer>, judged: &Value, report: &mut Report, at: &str
             && form["reason"].as_str() == rust.reason()
             && form["accepted"].as_str() == rust.action().map(|action| action.id());
         if !same {
-            eprintln!("{at} : « {id} » du siège {seat} jugé autrement que par le PHP : {rust:?}");
+            eprintln!("{at} : « {id} » du siège {seat} jugé autrement que par l'export : {rust:?}");
         }
         sound &= same;
         report.verdicts.entry(category(&rust)).or_default().add(same);

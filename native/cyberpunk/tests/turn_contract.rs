@@ -5,7 +5,7 @@
 //! L'état de départ est `setup-first-turn.json`, écrit par le PHP (la partie de fixture `cyberpunk-setup`, après
 //! `begin_first_turn`) ; les états suivants sont ce même payload modifié champ par champ, pour atteindre une branche
 //! (sept Gigs, un deck vide, la fin d'un tour). La preuve à l'octet sur les 81 parties, les fixtures et les parties
-//! déclarées est le registre de parité (`make cyberpunk-rust-parity`).
+//! déclarées est le registre de parité (retiré avec le moteur PHP).
 
 use engine_core::{EngineRequest, GameEngine, GameRoute, Outcome};
 use engine_cyberpunk::CyberpunkEngine;

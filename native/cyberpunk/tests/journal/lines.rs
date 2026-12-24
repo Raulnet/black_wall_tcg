@@ -1,4 +1,4 @@
-//! Une ligne du journal comparée à celle du PHP (fiche E12/2.8), pour `journal-corpus` et `tests/journal_vector.rs` : ce que
+//! Une ligne du journal comparée à celle du vecteur (fiche E12/2.8), pour `journal_vector.rs` : ce que
 //! la route reçoit d'une ligne stockée, ce qu'elle doit en rendre, ce qui ne doit pas y être, et la phrase.
 //!
 //! <a id="la-phrase"></a>
@@ -12,7 +12,7 @@ use engine_cyberpunk::request::{ActionKind, LegalAction, designation};
 use engine_cyberpunk::view::HiddenCards;
 use serde_json::{Map, Value, json};
 
-use crate::corpus::{member, strip};
+use crate::octets::{member, strip};
 
 /// Ce que la route lit d'une ligne stockée ; `controller`, `decidedBy` et le refus restent à l'appelant.
 const SENT: [&str; 8] = [
@@ -84,7 +84,7 @@ pub fn misworded(row: &Value, line: &str, php: &str, seats: &[String; 2]) -> Opt
     (php["text"] != json!(text)).then(|| format!("PHP {}\n  recomposée {text}\n  {line}", php["text"]))
 }
 
-/// `CyberpunkJournalText::of()` d'une ligne acceptée ou refusée ; `reason` est le refus rendu lisible, un texte du PHP.
+/// La phrase de `CyberpunkJournalText` pour une ligne acceptée ou refusée ; `reason` est le refus rendu lisible, un texte du PHP.
 fn sentence(row: &Value, line: &Value, seats: &[String; 2], reason: Option<&str>) -> String {
     if row["outcome"] != "accepted" {
         return format!("Refusé : {}", reason.unwrap_or_default());

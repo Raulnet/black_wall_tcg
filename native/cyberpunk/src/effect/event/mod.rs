@@ -3,7 +3,7 @@
 //! [`Hearing`]), si le déclencheur écrit en mots est rencontré ([`EventMatch`]) et ce que les déclencheurs créés
 //! attendent ([`Awaited`]).
 //!
-//! Le moteur PHP fait foi : chaque lecture est reproduite telle qu'elle, messages compris. Ce qu'il ne
+//! Porté du moteur PHP retiré : chaque lecture est reproduite telle qu'elle, messages compris. Ce qu'il ne
 //! lit pas arrête l'effet par [sa garde](../../referee/guard.rs#les-gardes). Les
 //! lectures syntaxiques que `Hearing` et `Awaited` font dans `EventCondition` (`lookedBack()`, `since()`) sont
 //! portées avec eux — sans elles l'audition ne peut pas être servie ; l'évaluation d'une condition est la fiche

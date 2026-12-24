@@ -1,4 +1,4 @@
-//! Les pas imposés du tour, portés depuis `src/Plugin/CyberpunkTCG/Game/Turn/` — règle par règle, une fiche E11/3.x à
+//! Les pas imposés du tour, portés depuis `Game/Turn/` du moteur PHP retiré — règle par règle, une fiche E11/3.x à
 //! la fois, sur [le patron de la mise en place](crate::setup) : le CHOIX du pas est porté entier, chaque branche dont
 //! aucune partie n'atteint le corps rend sa [`Guard`].
 //!

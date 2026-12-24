@@ -1,4 +1,4 @@
-//! Le hasard du moteur (cyberpunk E11/1.3), reproduit de `src/Plugin/CyberpunkTCG/Game/Chance/` : la seule place
+//! Le hasard du moteur (cyberpunk E11/1.3), reproduit de `Game/Chance/` du moteur PHP retiré : la seule place
 //! d'où une partie tire un mélange ou un entier entre deux bornes (fiche E8/2.1, ADR 0665).
 //!
 //! **Deux sources derrière une même porte**, comme en PHP :

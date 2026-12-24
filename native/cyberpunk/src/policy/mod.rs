@@ -1,5 +1,5 @@
 //! Les politiques d'un siège CPU (cyberpunk E11/3.17) : le comportement `baseline` porté à l'identique du PHP
-//! (`src/Plugin/CyberpunkTCG/Game/Policy/`, ADR 0816). Une politique lit une VUE — la demande ouverte et la liste de
+//! (`Game/Policy/` du moteur PHP retiré, ADR 0816). Une politique lit une VUE — la demande ouverte et la liste de
 //! ses actions légales, [`Offer`] — et rend l'identifiant de l'une d'elles avec son propre nom. Elle ne lit jamais
 //! l'état : aucune zone, aucune main, aucune graine (ADR 0065). **Une seule exception**, `random` (E12/2.3), qui n'est pas
 //! une politique de cette table : il reçoit l'état pour en tirer son hasard, et n'y lit que la graine.

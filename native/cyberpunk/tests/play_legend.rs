@@ -1,6 +1,6 @@
 //! Jouer une Legend au field (cyberpunk E11/3.11) : les réponses `play_legend` et `go_solo` à la demande
 //! `main_phase`, servies par la route `answer`, contre le vecteur que le moteur PHP a rendu
-//! (`tests/turn/legend-vector.json`, écrit par `tests/turn/legend-vector.php`) — chaque refus (`422`, sa règle et son
+//! (`tests/turn/legend-vector.json`, figé) — chaque refus (`422`, sa règle et son
 //! message, dans l'ordre de `PlayRules::legend()` et de `GoSoloRules::refusal()`), chaque Legend jouée acceptée
 //! (`200`, à l'octet) — le {Play}, l'évènement `play` entendu et la Legend dépensée entendue sont exécutés depuis la
 //! fiche 3.29 —, et depuis la fiche 3.25 le coût d'utilisation d'un mot-clef lu (`Persistents::useCost()`, la lecture

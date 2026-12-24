@@ -1,5 +1,5 @@
 //! `Turn\Steal` et `Turn\AttackAnswers::steal()` (fiche 3.15) : l'ouverture du Steal Step, le choix des Gigs et leur
-//! déplacement ensemble. Le PHP fait foi, y compris lorsque `StealRules` offre un dé que `AttackReading::stealable()`
+//! déplacement ensemble. Porté du moteur PHP retiré, y compris lorsque `StealRules` offre un dé que `AttackReading::stealable()`
 //! ne compte pas : les restrictions limitent le nombre à choisir, pas les candidats de l'offre.
 //!
 //! Le chemin servi reproduit l'état, `revealed` et la demande suivante à l'octet. Ce que les fiches ultérieures portent

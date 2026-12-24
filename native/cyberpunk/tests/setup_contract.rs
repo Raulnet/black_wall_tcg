@@ -7,7 +7,7 @@
 //! demande, `setup-mulligan.json` au repos sur la deuxième (après `go_first`), `setup-first-turn.json` après
 //! `begin_first_turn` (les deux mains gardées). Les résultats attendus
 //! sont écrits à la main à partir de ces octets et des exemples de `document/engine/http.md` ; la preuve à l'octet sur
-//! les 81 parties et les parties déclarées est le registre de parité (`make cyberpunk-rust-parity`).
+//! les 81 parties et les parties déclarées est le registre de parité (retiré avec le moteur PHP).
 
 use engine_core::{EngineRequest, GameEngine, GameRoute, Outcome, RawJson, Refusal};
 use engine_cyberpunk::CyberpunkEngine;

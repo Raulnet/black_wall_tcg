@@ -1,7 +1,7 @@
 //! Les politiques d'un siège CPU (cyberpunk E11/3.17) : le comportement `baseline` porté à l'identique du PHP
-//! (`src/Plugin/CyberpunkTCG/Game/Policy/`, ADR 0816). Les cas reprennent les tests PHP
-//! (`tests/Plugin/CyberpunkTCG/Game/Policy/`) : les offres y sont construites à la main par [`Offer::new`], comme le
-//! PHP les construit par `new Offer(...)` — le moteur PHP fait foi, le Rust le reproduit tel qu'il est.
+//! (`Game/Policy/` du moteur PHP retiré, ADR 0816). Les cas reprennent les tests PHP
+//! (dossier `Policy/`) : les offres y sont construites à la main par [`Offer::new`], comme le
+//! PHP les construit par `new Offer(...)` — retiré depuis, il a été reproduit tel qu'il était.
 
 use engine_cyberpunk::policy::{
     CpuBehaviour, FirstDie, FirstServed, GivesAnswer, HighestNumber, ONLY_LEGAL_ACTION, PolicyName, SeatPolicy,

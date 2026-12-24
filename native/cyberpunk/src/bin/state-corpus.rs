@@ -1,12 +1,12 @@
-//! `state-corpus` — la preuve du contrat d'état (cyberpunk E11/1.2) : chaque état exporté par le PHP
-//! (`cyberpunk:state:export`) ou par `state-export` est relu par [`state::read`] puis réécrit par [`state::write`], et le résultat comparé à
+//! `state-corpus` — la preuve du contrat d'état (cyberpunk E11/1.2) : chaque état exporté par
+//! `state-export` est relu par [`state::read`] puis réécrit par [`state::write`], et le résultat comparé à
 //! l'octet à la ligne exportée.
 //!
 //! ```text
 //! state-corpus DOSSIER     # DOSSIER : celui de l'export, avec son manifest.json
 //! ```
 //!
-//! Le dossier porte un `manifest.json` (la version du contrat et, pour chaque fichier, le nombre d'états que le PHP y
+//! Le dossier porte un `manifest.json` (la version du contrat et, pour chaque fichier, le nombre d'états qu'il y
 //! a écrits) et un fichier `.jsonl` par partie : un état par ligne, les octets de `json_encode($state->toArray())`.
 //! La sortie compte, par groupe (`games`, `fixtures`), les états relus, ceux identiques à l'octet, ceux refusés et
 //! ceux réécrits autrement ; elle se termine en erreur (code 1) au premier écart, après avoir tout compté.
@@ -117,7 +117,7 @@ fn first_difference(expected: &str, written: &str) -> String {
 }
 
 fn print(version: &str, tallies: &[(String, Tally)]) {
-    println!("Contrat d'état {version} — relu puis réécrit par le Rust, comparé à l'octet à l'export du PHP");
+    println!("Contrat d'état {version} — relu puis réécrit par le Rust, comparé à l'octet à l'export");
     println!("| Groupe | Fichiers | États relus | Identiques à l'octet | Refusés | Réécrits autrement |");
     println!("|---|---:|---:|---:|---:|---:|");
     let mut total = Tally::default();

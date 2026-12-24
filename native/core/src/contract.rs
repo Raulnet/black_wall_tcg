@@ -8,7 +8,7 @@
 /// de jeu la porte aussi, et elle est refusée (`400 unsupported_contract`) si elle n'est pas acceptée par
 /// [`accepts`]. Le CONTENU d'une route (ce que le moteur d'un jeu lit et rend) a sa propre version, celle du moteur
 /// (`GameEngine::content()`), que le core vérifie de la même façon sans jamais lire ce contenu.
-pub const CONTRACT: &str = "1.0";
+pub const CONTRACT: &str = "1.1";
 
 /// Une route de jeu, `/{slug}/{route}`. Une liste FERMÉE — l'équivalent d'un `enum` PHP adossé à une chaîne : un
 /// moteur ne peut pas en inventer une, et le core répond `404 no_route` à tout autre chemin.
@@ -37,7 +37,7 @@ pub enum GameRoute {
 }
 
 impl GameRoute {
-    /// Toutes les routes, dans l'ordre du document.
+    /// Toutes les routes, dans l'ordre du document : celles que le message d'un `404 no_route` énumère.
     pub const ALL: [GameRoute; 10] = [
         GameRoute::Advance,
         GameRoute::Answer,
@@ -49,16 +49,6 @@ impl GameRoute {
         GameRoute::Step,
         GameRoute::Journal,
         GameRoute::Concede,
-    ];
-
-    /// Celles que le numéro [`CONTRACT`] annonce, et que le message d'un `404 no_route` énumère. Les autres sont
-    /// reconnues sans être annoncées : elles s'ajoutent sous `1.0` sans changer un octet d'une réponse existante, et
-    /// `1.1` les annoncera (cyberpunk E12/1.1, ADR 0894). Cette liste disparaît alors, [`GameRoute::ALL`] suffit.
-    pub const ANNOUNCED: [GameRoute; 4] = [
-        GameRoute::Advance,
-        GameRoute::Answer,
-        GameRoute::LegalActions,
-        GameRoute::Play,
     ];
 
     /// Le segment de chemin de la route (`legal-actions` : le kebab-case des routes du dépôt).
@@ -126,6 +116,7 @@ mod tests {
     #[test]
     fn le_majeur_doit_etre_le_meme_et_le_mineur_ne_pas_depasser_celui_du_service() {
         assert!(accepts("1.0", "1.0"));
+        assert!(accepts(CONTRACT, "1.0"));
         assert!(accepts("1.2", "1.0"));
         assert!(!accepts("1.0", "1.1"));
         assert!(!accepts("1.0", "2.0"));

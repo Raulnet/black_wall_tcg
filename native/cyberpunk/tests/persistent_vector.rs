@@ -1,6 +1,6 @@
 //! Les effets persistants (cyberpunk E11/3.25) : les branches que le harnais de parité ne rencontre pas — occurrence
 //! nulle, aveu nommé — prouvées par le vecteur déclaré que le moteur PHP a rendu
-//! (`tests/persistent-vector.json`, écrit par `tests/persistent-vector.php`), comparées à l'octet : le pas `fight`
+//! (`tests/persistent-vector.json`, figé), comparées à l'octet : le pas `fight`
 //! sous `Gestures::winsFight()` (attaquant puis défenseur) et sous le « for each » de `PersistentPower::modifiers()`,
 //! les réponses `go_solo` sous le péage, la lecture de l'effet à durée, son plancher et l'ordre « péage puis
 //! plancher » de `Persistents::useCost()`, le riot-shield du siège qui paie (pas de péage), l'attaque sous

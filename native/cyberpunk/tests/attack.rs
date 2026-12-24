@@ -1,6 +1,6 @@
 //! Attaquer (cyberpunk E11/3.12) : la réponse `attack` à la demande `main_phase`, servie par la route `answer`, puis le
 //! pas `open_react_step` servi par `advance`, contre le vecteur que le moteur PHP a rendu
-//! (`tests/turn/attack-vector.json`, écrit par `tests/turn/attack-vector.php`) — chaque refus (`422`, sa règle et son
+//! (`tests/turn/attack-vector.json`, figé) — chaque refus (`422`, sa règle et son
 //! message), chaque attaque déclarée (`200` : le fait, `paid`, `skipped`, l'état) et le pas qui la suit, à l'octet ;
 //! l'obligation d'attaquer de `pass_turn`. Un mot-clef qu'une ligne persistante donne (« this Unit has
 //! {Adrenaline} », lu par `Persistents::had()`) est servi depuis la fiche 3.25 — le cas `adrenaline` du vecteur

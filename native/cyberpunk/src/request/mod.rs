@@ -73,6 +73,7 @@ fn invalid(message: String) -> InvalidRequest {
     InvalidRequest { message }
 }
 
-/// Le FQCN que cite la `ValueError` d'`ActionKind::from()` / `RequestKind::from()` en PHP.
+/// Le nom que cite le message d'une valeur hors de la liste : celui d'une classe du moteur PHP retiré, gardé parce que le
+/// message est un texte servi (`400`) que les vecteurs figés tiennent à l'octet.
 pub(crate) const ACTION_KIND_CLASS: &str = "App\\Plugin\\CyberpunkTCG\\Game\\Request\\ActionKind";
 pub(crate) const REQUEST_KIND_CLASS: &str = "App\\Plugin\\CyberpunkTCG\\Game\\Request\\RequestKind";

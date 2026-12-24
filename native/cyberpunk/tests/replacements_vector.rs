@@ -1,5 +1,5 @@
-//! Les remplacements (cyberpunk E11/3.26) comparés à l'octet au vecteur écrit par le moteur PHP
-//! (`tests/replacements-vector.json`, script du même nom) : ce que `Game/Effect/Replacement/` porte — la
+//! Les remplacements (cyberpunk E11/3.26) comparés à l'octet au vecteur écrit par le moteur PHP retiré
+//! (`tests/replacements-vector.json`, figé) : ce que `Game/Effect/Replacement/` porte — la
 //! rencontre, le passage, l'ouverture, l'ordre entre plusieurs remplacements d'une même action, ce qui
 //! empêche et ce qui finit — sur des états écrits à la main, relus par les routes `advance`,
 //! `legal-actions` et `answer` du moteur Rust.

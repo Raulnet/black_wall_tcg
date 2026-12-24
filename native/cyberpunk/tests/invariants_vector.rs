@@ -1,5 +1,5 @@
-//! Le vecteur de test des invariants (cyberpunk E11/2.2) : `invariants-vector.json`, écrit par le moteur PHP
-//! (`php bin/console cyberpunk:invariants:vector`). Chaque cas est l'un des six états suivis de `tests/states/`, altéré
+//! Le vecteur de test des invariants (cyberpunk E11/2.2) : `invariants-vector.json`, écrit par le moteur PHP retiré
+//! (figé). Chaque cas est l'un des six états suivis de `tests/states/`, altéré
 //! par ses modifications ; le PHP l'a relu puis vérifié, et a noté chaque ligne qu'il écrit. Le Rust applique les mêmes
 //! modifications, relit l'état par [`state::read_value`] et doit écrire les mêmes lignes, dans le même ordre.
 //!

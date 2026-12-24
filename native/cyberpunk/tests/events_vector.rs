@@ -1,5 +1,5 @@
-//! Les événements entendus (cyberpunk E11/3.29) comparés à l'octet au vecteur écrit par le moteur PHP
-//! (`tests/events-vector.json`, script du même nom) : les pas `end_of_turn_triggers` (moment, déclencheur créé dû —
+//! Les événements entendus (cyberpunk E11/3.29) comparés à l'octet au vecteur écrit par le moteur PHP retiré
+//! (`tests/events-vector.json`, figé) : les pas `end_of_turn_triggers` (moment, déclencheur créé dû —
 //! `fired` —, déclencheur du Rival non dû), `end_of_turn_effects` (rien dû, `expired` et `lapsed`) et
 //! `start_of_turn_effects` (moment, `expired`) ; les réponses dont le geste entend quelque chose — le {ATTACK} qui
 //! se pend (pepe-najarro), le Gear hérité (kiroshi-optics), la dépense et sa marque `first_time_each_turn`

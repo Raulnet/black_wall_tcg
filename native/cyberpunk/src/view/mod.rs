@@ -1,5 +1,5 @@
 //! Ce qu'UN siège voit d'un état — la route `view` (cyberpunk E12/2.4), portée de
-//! `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkProjection.php`, qui fait foi. Le contrat est
+//! `CyberpunkProjection` du moteur PHP retiré. Le contrat est
 //! `src/Plugin/CyberpunkTCG/document/engine/http.md#view`.
 //!
 //! <a id="forme"></a>

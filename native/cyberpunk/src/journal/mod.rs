@@ -1,5 +1,5 @@
 //! Les lignes du journal d'une partie telles qu'UN siège les lit — la route `journal` (cyberpunk E12/2.8), portée de
-//! `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkJournal.php`, qui fait foi. Le contrat est
+//! `CyberpunkJournal` du moteur PHP retiré. Le contrat est
 //! `src/Plugin/CyberpunkTCG/document/engine/http.md#journal`.
 //!
 //! | Module | Ce qu'il rend | PHP |

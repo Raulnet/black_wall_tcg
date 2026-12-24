@@ -1,7 +1,7 @@
 //! Ce que le moteur lit d'une carte imprimée (fiche 1.4) — le port de `Game/Card/` : `PrintedCard` (le nom affiché, la
 //! RAM), `CorpusCharacteristics` (le type, le coût, le Sell Tag, la Power, les tags, et ce qu'il refuse) et
 //! `AbilityCharacteristics` (ce que le TEXTE imprime, lu du CardAst : un texte d'effet, {CALL}, {PLAY}, les
-//! déclencheurs d'une attaque). Le PHP fait foi : chaque règle ci-dessous recopie la sienne, refus compris.
+//! déclencheurs d'une attaque). Porté du moteur PHP retiré : chaque règle ci-dessous recopie la sienne, refus compris.
 
 use serde::Deserialize;
 use serde_json::{Value, json};

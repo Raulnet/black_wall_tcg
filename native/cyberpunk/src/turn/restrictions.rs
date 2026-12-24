@@ -412,7 +412,7 @@ mod tests {
         }
     }
 
-    /// Chaque comparaison d'un filtre de vol, contre ce que `StealFilter::matches()` rend (`steal-filter-vector.php`).
+    /// Chaque comparaison d'un filtre de vol, contre ce que `StealFilter::matches()` rendait (`tests/steal-filter-vector.json`, figé).
     #[test]
     fn un_filtre_de_vol_juge_un_de_comme_le_php() {
         let vector: Value = serde_json::from_str(include_str!("../../tests/steal-filter-vector.json")).unwrap();

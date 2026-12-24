@@ -75,7 +75,7 @@ fn quoted(text: &str) -> String {
 /// - `GET /health` → 200, la version du service, celle du contrat et les jeux enregistrés avec la version de leur
 ///   contenu ; une autre méthode → 405 `method_not_allowed` ;
 /// - un chemin sans jeu → 404 `not_found` ; un jeu sans moteur → 404 `no_engine` ; une route qui n'est pas l'une des
-///   quatre → 404 `no_route` ; une méthode autre que `POST` → 405 `method_not_allowed` ;
+///   dix → 404 `no_route` ; une méthode autre que `POST` → 405 `method_not_allowed` ;
 /// - un corps qui n'est pas un objet JSON, ou dont `contract` / `content` manquent → 400 `bad_request` ; une version
 ///   non acceptée → 400 `unsupported_contract` / `unsupported_content` ;
 /// - puis ce que le moteur rend ([`Outcome`]) : 200 `result`, 422 `refusal`, 501 `not_migrated`, 400 `bad_request`
@@ -101,7 +101,7 @@ pub fn route(registry: &Registry, version: &str, method: &str, url: &str, body: 
         );
     };
     let Some(game_route) = GameRoute::from_path(rest) else {
-        let routes: Vec<&str> = GameRoute::ANNOUNCED.iter().map(|route| route.path()).collect();
+        let routes: Vec<&str> = GameRoute::ALL.iter().map(|route| route.path()).collect();
         let message = format!(
             "« {rest} » n'est pas une route de jeu ; les routes : {}",
             routes.join(", ")

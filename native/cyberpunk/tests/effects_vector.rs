@@ -1,5 +1,5 @@
-//! Le socle des effets (cyberpunk E11/3.18) comparé à l'octet au vecteur écrit par le moteur PHP
-//! (`tests/effects-vector.json`, script du même nom) : les pas de la file et de l'exécuteur, les offres
+//! Le socle des effets (cyberpunk E11/3.18) comparé à l'octet au vecteur écrit par le moteur PHP retiré
+//! (`tests/effects-vector.json`, figé) : les pas de la file et de l'exécuteur, les offres
 //! `order_effects` et `optional_effect` (dont le « each player … may » et sa place `.by.{seat}`), les réponses
 //! `resolve_effect`, `apply_effect` et `decline_effect` — simple, d'un « may … instead » demandé avant, d'un
 //! « each player … may » ; `decline_effect` n'a ZERO occurrence comparée au harnais de parité : c'est l'aveu

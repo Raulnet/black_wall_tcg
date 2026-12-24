@@ -1,5 +1,5 @@
-//! Les verbes de zone (cyberpunk E11/3.21) comparés à l'octet au vecteur écrit par le moteur PHP
-//! (`tests/zone-verbs-vector.json`, script du même nom) : les pas rendus par `draw`, `discard`, `trash`,
+//! Les verbes de zone (cyberpunk E11/3.21) comparés à l'octet au vecteur écrit par le moteur PHP retiré
+//! (`tests/zone-verbs-vector.json`, figé) : les pas rendus par `draw`, `discard`, `trash`,
 //! `bottom_deck`, `return`, `move`, `search`, `look_at`, `reveal` sur des états écrits à la main, et le résidu
 //! « Bottom-deck it after you play it » que `Held::finished` sert quand le Programme tenu finit.
 //!

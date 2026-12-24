@@ -3,7 +3,7 @@
 //! dépensée ([`spent`]) ou vaincue ([`defeated`]). Chaque ligne rencontrée devient en attente ou reste sautée et
 //! nommée ([`Reached`]).
 //!
-//! Le moteur PHP fait foi : les genres sautés, l'ordre des émissions et les états lus (avant ou après) sont ceux de
+//! Porté du moteur PHP retiré : les genres sautés, l'ordre des émissions et les états lus (avant ou après) sont ceux de
 //! `Game\Turn\Triggering.php`.
 
 use std::collections::BTreeMap;

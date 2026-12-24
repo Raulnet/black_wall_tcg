@@ -1,8 +1,12 @@
 //! Le moteur Rust de Cyberpunk TCG (cyberpunk E11). Il implémente le trait [`GameEngine`] du core et ne dépend que de
 //! lui (ADR 0818, ADR 0064).
 //!
-//! Le moteur PHP (`src/Plugin/CyberpunkTCG/Game/`) fait foi ; ses règles sont portées une fiche E11/3.x à la fois,
-//! dans l'ordre d'une partie (ADR 0817). L'arbitre ([`referee`]) sert chaque pas, offre et réponse, et une partie
+//! **C'est la seule référence des règles** (E12/5.3) : le rapport suivi `document/engine/measure.md`, les vecteurs et les
+//! cas figés de `tests/` disent ce qu'il doit rendre. Il a été porté d'un moteur PHP, une fiche E11/3.x à la fois (ADR 0817),
+//! puis comparé à lui à l'octet ; ce moteur est retiré. **Une classe ou un fichier PHP nommé dans ce crate (`Referee::answer()`,
+//! `Paths.php:97`, `Game/Effect/`), « le PHP rend » et « le harnais de parité » le désignent** : l'origine d'une lecture, lisible
+//! dans l'historique au commit `2c0654008`, jamais un fichier du dépôt.
+//! L'arbitre ([`referee`]) sert chaque pas, offre et réponse, et une partie
 //! entière se joue ici de ses deux listes ([`deck`]) à son résultat ([`whole_game`], fiche 4.2). Les routes `advance`,
 //! `answer`, `legal-actions` et `play` du contrat HTTP (fiche 1.5) lisent leur corps entièrement
 //! ([`routes`]) et répondent `200`, `422`, ou `400` avec la garde rencontrée ([`referee::Guard`], E12/3.3). E12 ajoute `origin` (fiche 2.1), `decide` (2.2), `view`, ce qu'un

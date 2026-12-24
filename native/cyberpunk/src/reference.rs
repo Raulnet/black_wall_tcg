@@ -1,8 +1,12 @@
 //! Les parties de référence de Cyberpunk TCG, que le banc du core joue (cyberpunk E13/1.1) : les 81 paires de
-//! `Native\Measure\MeasuredPairs` — chaque couple ordonné `(i, j)` des `n` listes suivies, triées par nom de fichier,
-//! la graine `n·i + j` —, `baseline` contre `baseline`.
+//! `Native\Measure\MeasuredPairs`, `baseline` contre `baseline`.
 //!
-//! **L'attendu d'une partie est celui du PHP.** Préparée, elle est jouée une fois avec son empreinte, qui doit commencer
+//! **La graine d'une paire est le rang de ses listes triées par nom de fichier** : le couple ordonné `(i, j)` des `n` listes
+//! de `Resources/Decks/*.txt` se joue à la graine `n·i + j`. Ajouter, retirer ou renommer une liste décale donc les graines des
+//! autres paires, et `measure.md` se réécrit en entier. Le deck lu du même texte compte autant que la graine : une liste
+//! modifiée donne une autre partie.
+//!
+//! **L'attendu d'une partie est le rapport suivi.** Préparée, elle est jouée une fois avec son empreinte, qui doit commencer
 //! par les douze caractères que `document/engine/measure.md` publie pour sa paire ; ses faits et sa fin deviennent alors
 //! ce que chaque passage du banc doit retrouver. Le banc la joue sans empreinte ([`whole_game::play_unrecorded`]).
 
@@ -118,7 +122,7 @@ fn game(row: &str, origin: GameState, published: Option<&String>) -> Result<Meas
     let played = whole_game::play(origin, BEHAVIOURS, false, &name, MAX_TURNS).map_err(interruption)?;
     if !played.fingerprint.starts_with(published.as_str()) {
         let got = &played.fingerprint[..12];
-        return Err(format!("{name} : empreinte {got}, le PHP publie {published}"));
+        return Err(format!("{name} : empreinte {got}, le rapport publie {published}"));
     }
 
     Ok(MeasuredGame {
@@ -232,7 +236,7 @@ mod tests {
         let print = fingerprint();
         let row = "`a` | `a` | 0";
         for (test, rows, expected) in [
-            ("other", vec![(row, "0123456789ab")], "le PHP publie 0123456789ab"),
+            ("other", vec![(row, "0123456789ab")], "le rapport publie 0123456789ab"),
             ("absent", vec![("`b` | `a` | 0", print.as_str())], "n'est pas dans"),
             (
                 "more",

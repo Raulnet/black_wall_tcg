@@ -1,7 +1,7 @@
-//! Le pas d'un rang (cyberpunk E12/2.7) comparé à l'octet au vecteur écrit par le PHP (`tests/step-vector.json`, script du
-//! même nom) : une concession, un rang dont l'état ne se retrouve pas, une partie sans graine, et chaque forme de pas que
-//! les autres vecteurs savent jouer. Les parties entières, chaque rang et chaque lecteur, sont à
-//! `make cyberpunk-rust-step-check`.
+//! Le pas d'un rang (cyberpunk E12/2.7) comparé à l'octet au vecteur écrit par le PHP (`tests/step-vector.json`,
+//! figé) : une concession, un rang dont l'état ne se retrouve pas, une partie sans graine, et chaque forme de pas que
+//! les autres vecteurs savent jouer.
+//! Rien ne relit plus chaque rang d'une partie entière (E12/5.3).
 //!
 //! Un cas désigne son état d'avant par le fichier qui le porte. Son état d'après est rejoué ici par la route du moteur, et
 //! tenu à l'empreinte que le PHP en a prise ; un cas qui l'écrit (`payload`) est rejoué vers celui-là.

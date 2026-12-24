@@ -7,7 +7,7 @@
 //! (le même état relu par `GameState::fromArray()`, le référé composé comme celui du harnais, `AbilityCharacteristics`
 //! et ses `abilities()`), et sa règle et son message recopiés ici tels que le PHP les rend. La preuve à l'octet des
 //! réponses acceptées et des pas, sur les 81 parties, les fixtures et les parties déclarées, est le registre de parité
-//! (`make cyberpunk-rust-parity`).
+//! (retiré avec le moteur PHP).
 
 use engine_core::{EngineRequest, GameEngine, GameRoute, Outcome, Refusal};
 use engine_cyberpunk::CyberpunkEngine;

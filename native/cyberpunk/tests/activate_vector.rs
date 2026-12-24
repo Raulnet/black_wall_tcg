@@ -1,6 +1,5 @@
 //! L'activation d'un effet (cyberpunk E11/3.28) : `activate` à la demande `main_phase` et `react_activate` à la
-//! demande `react`, contre le vecteur que le moteur PHP a rendu (`tests/activate-vector.json`, écrit par
-//! `tests/activate-vector.php`) — chaque refus servis (`422`, sa règle et son message), chaque activation acceptée
+//! demande `react`, contre le vecteur que le moteur PHP a rendu (`tests/activate-vector.json`, figé) — chaque refus servis (`422`, sa règle et son message), chaque activation acceptée
 //! (`200` : le fait, `paid`, `skipped`, l'état ouvert à l'octet), et l'offre de `react` quand une ligne {Quick}
 //! activée y a sa place. Le contrôle de validité lit les cibles par la fiche 3.20 (`EffectOffer::possible()`,
 //! réutilisé) : le refus 10.20.1 quand aucune instruction seule ne trouve de pièce, l'acceptation quand une en

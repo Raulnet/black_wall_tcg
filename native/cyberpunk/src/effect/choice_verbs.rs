@@ -1,5 +1,5 @@
 //! Les verbes de choix et de permission (fiche 3.24), portés depuis
-//! `src/Plugin/CyberpunkTCG/Game/Effect/Handler/` : `ChooseHandler` (`choose`), `UseHandler` (`use`),
+//! `Game/Effect/Handler/` du moteur PHP retiré : `ChooseHandler` (`choose`), `UseHandler` (`use`),
 //! `IgnoreHandler` (`ignore`) et `RestrictionHandler` — le gestionnaire que la MODALITÉ choisit
 //! (`Handlers::handler()`) quand une instruction donne une interdiction, une permission ou une obligation
 //! pour un moment, quel que soit son verbe. Chaque gestionnaire reproduit sa lecture du PHP, messages

@@ -1,41 +1,35 @@
-//! La comparaison avec ce que le PHP lit (fiche 1.4) : `native/cyberpunk/tests/cards-vector.json`, écrit par
-//! `cyberpunk:cards:vector`, porte le recensement aveugle du PHP et, carte par carte, ce que le moteur PHP en lit.
-//! Partagée par le test `cards_contract` et l'exemple `cards_census` (la cible `make cyberpunk-cards-vector-check`).
+//! La comparaison avec le vecteur figé `native/cyberpunk/tests/cards-vector.json` (fiche 1.4) : carte par carte, ce que le
+//! moteur PHP retiré en lisait (E12/5.3). Rien ne le réécrit : une carte ajoutée au corpus n'y est pas, et n'est pas comparée.
 
 use serde_json::Value;
 
 use super::CardBook;
 use super::printed::vector_entry;
 
-/// Chaque écart entre la lecture Rust et le vecteur PHP, nommé ; une liste vide dit l'égalité.
+/// Chaque écart entre la lecture Rust d'une carte et celle du vecteur, nommé ; une liste vide dit l'égalité. Seules les
+/// cartes du vecteur sont comparées, chacune par son slug ; une carte du vecteur que l'export n'a plus est un écart. Le recensement du
+/// vecteur se compare tant que l'export porte exactement ces cartes : il compte tout le corpus.
 pub fn differences(book: &CardBook, vector: &str) -> Vec<String> {
     let vector: Value = match serde_json::from_str(vector) {
         Ok(vector) => vector,
         Err(error) => return vec![format!("le vecteur n'est pas du JSON : {error}")],
     };
     let mut found = Vec::new();
-    let census = serde_json::to_value(book.census()).unwrap_or(Value::Null);
-    let expected = &vector["header"]["census"];
-    for (family, counts) in expected.as_object().into_iter().flatten() {
-        if census[family] != *counts {
-            found.push(format!("{family} : PHP {counts}, Rust {}", census[family]));
+    let expected_cards = vector["cards"].as_array().map_or(0, Vec::len);
+    if expected_cards == book.cards().len() {
+        let census = serde_json::to_value(book.census()).unwrap_or(Value::Null);
+        for (family, counts) in vector["header"]["census"].as_object().into_iter().flatten() {
+            if census[family] != *counts {
+                found.push(format!("{family} : attendu {counts}, lu {}", census[family]));
+            }
         }
     }
-    if census.as_object().map(|map| map.len()) != expected.as_object().map(|map| map.len()) {
-        found.push("le recensement n'a pas les mêmes familles des deux côtés".to_owned());
-    }
-    let expected_cards = vector["cards"].as_array().cloned().unwrap_or_default();
-    if expected_cards.len() != book.cards().len() {
-        found.push(format!(
-            "PHP lit {} cartes, Rust {}",
-            expected_cards.len(),
-            book.cards().len()
-        ));
-    }
-    for (expected, card) in expected_cards.iter().zip(book.cards()) {
-        let read = vector_entry(card);
-        if read != *expected {
-            found.push(format!("{} : PHP {expected}, Rust {read}", card.printed.slug));
+    for expected in vector["cards"].as_array().into_iter().flatten() {
+        let slug = expected["slug"].as_str().unwrap_or_default();
+        match book.card_of(slug).map(vector_entry) {
+            None => found.push(format!("{slug} : absente de l'export")),
+            Some(read) if read != *expected => found.push(format!("{slug} : attendu {expected}, lu {read}")),
+            Some(_) => {}
         }
     }
     found

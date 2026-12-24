@@ -1,7 +1,6 @@
 //! La React Step (cyberpunk E11/3.13) : l'offre de la demande `react` servie par la route `legal-actions`, et ses
 //! réponses — `react_call_legend`, `end_react_step`, `block`, `react_play_program` — servies par la route `answer`,
-//! contre le vecteur que le moteur PHP a rendu (`tests/turn/react-vector.json`, écrit par
-//! `tests/turn/react-vector.php`) — chaque offre à l'octet, chaque refus (`422`, sa règle et son message), chaque
+//! contre le vecteur que le moteur PHP a rendu (`tests/turn/react-vector.json`, figé) — chaque offre à l'octet, chaque refus (`422`, sa règle et son message), chaque
 //! réponse acceptée (`200` : le fait, `paid`, `skipped`, l'état). La ligne persistante d'un attaquant « can't be
 //! blocked » est lue depuis la fiche 3.25 (`Gestures::unblockable()`, condition comprise) : le cas `mt0d12` (aucun
 //! Gig, « Null is no number », la condition ne tient pas, le PHP accepte le blocage) et le cas `mt0d12-cred` (2 ☆

@@ -1,5 +1,5 @@
-//! La route `origin` (cyberpunk E12/2.1), comparée au vecteur écrit par le moteur PHP (`tests/origin-vector.json`,
-//! script du même nom) : l'origine des 81 paires sur quatre graines et celle de chaque partie de fixture, à l'octet,
+//! La route `origin` (cyberpunk E12/2.1), comparée au vecteur écrit par le moteur PHP retiré (`tests/origin-vector.json`,
+//! figé) : l'origine des 81 paires sur quatre graines et celle de chaque partie de fixture, à l'octet,
 //! puis chaque refus d'une liste ou d'une déclaration. Le harnais de parité rejoue la même comparaison à travers le
 //! service, sur la graine de la mesure.
 

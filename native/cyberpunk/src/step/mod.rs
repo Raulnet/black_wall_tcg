@@ -1,5 +1,5 @@
 //! Ce qu'UN rang d'une partie a fait, dans la forme que l'écran joue — la route `step` (cyberpunk E12/2.7), portée de
-//! `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkStepReplay.php`, qui fait foi. Le contrat est
+//! `CyberpunkStepReplay` du moteur PHP retiré. Le contrat est
 //! `src/Plugin/CyberpunkTCG/document/engine/http.md#step`.
 //!
 //! <a id="rejouer"></a>

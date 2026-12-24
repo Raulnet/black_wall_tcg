@@ -1,5 +1,5 @@
 //! Le Steal Step (cyberpunk E11/3.15) : `open_steal_step`, l'offre de `steal`, les réponses `steal_gig` et le pas
-//! `steal`, comparés à l'octet au vecteur écrit par le moteur PHP (`tests/turn/steal-vector.json`, script du même nom).
+//! `steal`, comparés à l'octet au vecteur écrit par le moteur PHP retiré (`tests/turn/steal-vector.json`, figé).
 
 use engine_core::{EngineRequest, GameEngine, GameRoute, Outcome, Refusal};
 use engine_cyberpunk::CyberpunkEngine;

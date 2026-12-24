@@ -1,6 +1,5 @@
 //! La Roll In (cyberpunk E11/3.4) : l'offre de `roll_in` et la réponse `roll_gig`, servies par les routes
-//! `legal-actions` et `answer`, contre le vecteur que le moteur PHP a rendu (`tests/turn/roll-in-vector.json`, écrit par
-//! `tests/turn/roll-in-vector.php`) — l'offre, chaque refus (`422`, sa règle et son message) et le résultat accepté
+//! `legal-actions` et `answer`, contre le vecteur que le moteur PHP a rendu (`tests/turn/roll-in-vector.json`, figé) — l'offre, chaque refus (`422`, sa règle et son message) et le résultat accepté
 //! (`200`), à l'octet. Puis ce que le PHP ne rejoue pas ici : une partie déclarée. Un jet qu'une carte entend est
 //! servi depuis la fiche 3.29 (comparé à l'octet par `tests/events_vector.rs`, cas `roll-kerry`).
 

@@ -1,4 +1,4 @@
-//! Les verbes du terrain (fiche 3.22), portés depuis `src/Plugin/CyberpunkTCG/Game/Effect/Handler/` :
+//! Les verbes du terrain (fiche 3.22), portés depuis `Game/Effect/Handler/` du moteur PHP retiré :
 //! `OrientHandler` (`ready`, `spend`), `DefeatHandler`, `PowerHandler` (`gain_power`, `lose_power`),
 //! `GiveHandler`, `HaveHandler`, `EquipHandler`, `PlayHandler` et `CallHandler`, avec `PowerGift` le don
 //! de power commun. Chaque gestionnaire reproduit sa lecture du PHP, messages compris ; ce qu'aucune carte n'imprime

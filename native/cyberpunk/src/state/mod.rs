@@ -1,7 +1,7 @@
 //! Le contrat d'état de Cyberpunk TCG (cyberpunk E11/1.2) : l'état d'une partie tel que le moteur PHP le sérialise,
 //! relu en types Rust et réécrit À L'OCTET.
 //!
-//! Le PHP fait foi : `Game/State/GameState::toArray()` écrit le payload, `GameStateVersion::read()` le relit, le
+//! Porté du moteur PHP retiré : `Game/State/GameState::toArray()` écrit le payload, `GameStateVersion::read()` le relit, le
 //! contrat est `src/Plugin/CyberpunkTCG/document/engine/state.md`. Deux fonctions publiques, et rien d'autre :
 //!
 //! - [`read`] — l'équivalent de `GameStateVersion::read($version, json_decode($payload, true))` : la version doit être

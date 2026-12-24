@@ -1,5 +1,5 @@
-//! La route `concede` (cyberpunk E12/3.4), comparée au vecteur écrit par le moteur PHP (`tests/concede-vector.json`,
-//! script du même nom) : à chaque rang des 81 parties mesurées et des parties déclarées, rejouées par l'arbitre, un siège
+//! La route `concede` (cyberpunk E12/3.4), comparée au vecteur écrit par le moteur PHP retiré (`tests/concede-vector.json`,
+//! figé) : à chaque rang des 81 parties mesurées et des parties déclarées, rejouées par l'arbitre, un siège
 //! concède — le 0 aux rangs pairs, le 1 aux impairs — ; sur chaque fin, les deux sont refusés. Puis les états écrits à la
 //! main de `concession-vector.json`, envoyés à la route. Le harnais de parité pose les deux sièges à chaque état au
 //! repos, à travers le service : c'est lui qui nomme l'endroit d'un écart, le vecteur ne disant que la partie.
@@ -53,7 +53,7 @@ fn over(state: &Value, seat: i64) -> Value {
     }
 }
 
-/// Où une partie en est, lu comme `concede-vector.php` le lit.
+/// Où une partie en est, lu comme le vecteur la nomme.
 fn met(state: &Value, seat: usize, moments: &mut Moments) {
     let effects = &state["effects"];
     let named = |value: &Value, none: &str| value.as_str().unwrap_or(none).to_owned();

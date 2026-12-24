@@ -73,7 +73,7 @@ fn le_service_adresse_une_requete_http_au_moteur_du_jeu_nomme() {
         send(port, "GET", "/health", ""),
         (
             200,
-            r#"{"service":"engine","version":"0.1.0","contract":"1.0","games":{"echo_game":"1.0"}}"#.to_owned()
+            r#"{"service":"engine","version":"0.1.0","contract":"1.1","games":{"echo_game":"1.0"}}"#.to_owned()
         )
     );
     assert_eq!(
@@ -81,11 +81,11 @@ fn le_service_adresse_une_requete_http_au_moteur_du_jeu_nomme() {
             port,
             "POST",
             "/echo_game/legal-actions",
-            r#"{"contract":"1.0","content":"1.0","seat":0}"#
+            r#"{"contract":"1.1","content":"1.0","seat":0}"#
         ),
         (
             200,
-            r#"{"contract":"1.0","content":"1.0","result":{"route":"legal-actions","body":{"seat":0}}}"#.to_owned()
+            r#"{"contract":"1.1","content":"1.0","result":{"route":"legal-actions","body":{"seat":0}}}"#.to_owned()
         )
     );
     let (status, body) = send(port, "POST", "/other_game/advance", "{}");

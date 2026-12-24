@@ -1,5 +1,5 @@
 //! `pay-corpus` — la preuve du paiement (cyberpunk E11/2.4) : chaque paiement des parties mesurées et des parties de
-//! fixture, exporté par le PHP (`cyberpunk:state:export`, dossier `payments/`), rejoué par le Rust et réécrit À
+//! fixture, exporté par `state-export` (dossier `payments/`), rejoué et réécrit À
 //! L'OCTET.
 //!
 //! ```text
@@ -7,10 +7,10 @@
 //! ```
 //!
 //! Une ligne exportée porte l'entrée d'un paiement (le siège tel que `Pay::spend()` le reçoit, le coût, la carte
-//! exceptée, le libellé de son refus) et ce que le PHP en a calculé (le siège après, les cartes dépensées, les €$
+//! exceptée, le libellé de son refus) et ce qui en a été calculé (le siège après, les cartes dépensées, les €$
 //! payables, le refus de `Payment::shortfall()` pour un €$ de plus que payable, le message que `spend()` lève alors).
 //! Le Rust relit l'entrée, calcule le reste par [`Payment`] et [`spend`], réécrit la ligne entière et la compare aux
-//! octets du PHP. La sortie publie les paiements par appelant et par groupe, puis les comptes du PHP sur ce qui n'est
+//! octets de l'export. La sortie publie les paiements par appelant et par groupe, puis les comptes de l'export sur ce qui n'est
 //! pas un paiement isolable ; elle se termine en erreur (code 1) au premier écart, après avoir tout compté.
 
 use std::collections::BTreeMap;
@@ -88,7 +88,7 @@ fn run(dir: &Path) -> Result<bool, String> {
         }
         if file["payments"].as_u64() != Some(count) {
             sound = false;
-            eprintln!("{name} : {count} lignes, le PHP en annonce {}", file["payments"]);
+            eprintln!("{name} : {count} lignes, l'export en annonce {}", file["payments"]);
         }
     }
     let php: BTreeMap<String, u64> = manifest["byCaller"]
@@ -97,7 +97,7 @@ fn run(dir: &Path) -> Result<bool, String> {
         .unwrap_or_default();
     if php != seen_per_caller {
         sound = false;
-        eprintln!("les comptes par appelant ne sont pas ceux du PHP");
+        eprintln!("les comptes par appelant ne sont pas ceux de l'export");
     }
     print(&tallies, &manifest);
     Ok(sound)
@@ -134,14 +134,14 @@ fn print(tallies: &BTreeMap<(String, String), Tally>, manifest: &Value) {
     );
     println!();
     println!(
-        "Refus de l'instruction `pay` vus par le PHP (rien payé, 11.1.2) : {}",
+        "Refus de l'instruction `pay` vus par l'export (rien payé, 11.1.2) : {}",
         manifest["refusedByEffect"]
     );
     let unexplained = manifest["unexplained"].as_object();
     match unexplained.filter(|by| !by.is_empty()) {
         None => println!("Cartes dépensées qu'aucun paiement capturé n'explique : aucune"),
         Some(by) => {
-            println!("Cartes dépensées qu'aucun paiement capturé n'explique (PHP), par réponse ou pas :");
+            println!("Cartes dépensées qu'aucun paiement capturé n'explique, par réponse ou pas :");
             for (what, count) in by {
                 // `spend_legends` est le pas de la mise en place où le premier joueur dépense ses deux Legends de
                 // gauche (7.7.4, ADR 0674) : une dépense imposée, pas un paiement.

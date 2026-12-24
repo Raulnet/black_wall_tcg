@@ -1,5 +1,5 @@
 //! Les verbes des Gigs et des Eddies (fiche 3.23), portés depuis
-//! `src/Plugin/CyberpunkTCG/Game/Effect/Handler/` : `StealHandler`, `SetHandler`, `SwapHandler`,
+//! `Game/Effect/Handler/` du moteur PHP retiré : `StealHandler`, `SetHandler`, `SwapHandler`,
 //! `RerollHandler`, `AdjustHandler` (`adjust`, `increase`, `decrease` — la même classe pour les trois),
 //! `AddHandler`, `SellHandler` et `PayHandler`, avec `GigMoves` ([`super::gig_moves`]) les gestes sur un dé
 //! et `Moves` ([`super::zone_verbs`]) le déplacement des cartes — le port de la fiche 3.21, partagé : un

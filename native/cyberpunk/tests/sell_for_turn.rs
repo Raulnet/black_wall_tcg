@@ -1,6 +1,5 @@
 //! Vendre une carte (cyberpunk E11/3.6) : la réponse `sell_for_turn` à la demande `main_phase`, servie par la route
-//! `answer`, contre le vecteur que le moteur PHP a rendu (`tests/turn/sell-vector.json`, écrit par
-//! `tests/turn/sell-vector.php`) — chaque refus (`422`, sa règle et son message, dans l'ordre de `SellRules`) et chaque
+//! `answer`, contre le vecteur que le moteur PHP a rendu (`tests/turn/sell-vector.json`, figé) — chaque refus (`422`, sa règle et son message, dans l'ordre de `SellRules`) et chaque
 //! vente acceptée (`200`, à l'octet). Puis ce que la vente laisse : la demande toujours ouverte, et la fin du tour qui
 //! retourne la carte vendue (fiche 3.5).
 

@@ -1,5 +1,5 @@
 //! Les restrictions (cyberpunk E11/3.27) : le pas `ready` servi par la route `advance` contre le vecteur que le
-//! moteur PHP a rendu (`tests/turn/restrictions-vector.json`, écrit par `tests/turn/restrictions-vector.php`) —
+//! moteur PHP a rendu (`tests/turn/restrictions-vector.json`, figé) —
 //! chaque pas comparé à l'octet. Les branches que le harnais de parité n'atteint pas y sont épinglées : la classe
 //! lue des caractéristiques (`ofClass()`), la forme qui nomme ses cartes, la durée `next_turn` (`started()`),
 //! la durée `during_your_turn`, en vigueur aussitôt — et, depuis la review 3.27 (B1), la lecture de place dans

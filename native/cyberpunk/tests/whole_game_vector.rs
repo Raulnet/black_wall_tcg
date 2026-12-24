@@ -1,5 +1,5 @@
 //! La partie entière (cyberpunk E11/4.2) : les listes lues ou refusées, et des parties jouées de l'origine à leur
-//! résultat, comparées au vecteur écrit par le moteur PHP (`tests/whole-game-vector.json`, script du même nom). Les 81
+//! résultat, comparées au vecteur écrit par le moteur PHP retiré (`tests/whole-game-vector.json`, figé). Les 81
 //! parties mesurées sont comparées par le harnais de parité ; ici, ce qu'il n'envoie pas : les refus, la trace entière,
 //! d'autres graines, et la borne.
 

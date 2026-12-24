@@ -1,4 +1,4 @@
-//! Les effets, portés depuis `src/Plugin/CyberpunkTCG/Game/Effect/` et `Game/State/Effect/` — le socle de la fiche
+//! Les effets, portés depuis `Game/Effect/` du moteur PHP retiré et `Game/State/Effect/` — le socle de la fiche
 //! 3.18 : une capacité lue dans le CardAst ([`ability`]), les places des instructions ([`paths`]), l'instruction
 //! demandée ([`asked`]), la file des effets en attente ([`queue`]), l'exécuteur ([`executor`]), les offres
 //! ([`offer`]) et les réponses ([`answers`]) des demandes `order_effects` et `optional_effect`, les pas imposés
