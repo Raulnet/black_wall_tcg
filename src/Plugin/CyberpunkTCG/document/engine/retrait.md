@@ -237,7 +237,7 @@ Par sous-dossier de `tests/Plugin/CyberpunkTCG/Game/` : les fichiers, aides comp
 | `tests/Plugin/CyberpunkTCG/Game/Request` | 9 | 57 méthodes `test…` | 2.9, 3.2, 5.3 |
 | `tests/Plugin/CyberpunkTCG/Game/Setup` | 2 | 4 méthodes `test…` | 2.9, 3.2, 5.3 |
 | `tests/Plugin/CyberpunkTCG/Game/State` | 8 | 69 méthodes `test…` | 2.9, 3.2, 5.3 |
-| `tests/Plugin/CyberpunkTCG/Game/Turn` | 7 | 48 méthodes `test…` | 2.9, 3.2, 5.3 |
+| `tests/Plugin/CyberpunkTCG/Game/Turn` | 7 | 49 méthodes `test…` | 2.9, 3.2, 5.3 |
 
 <a id="script"></a>
 ## Scripts PHP sous `native/` — 31

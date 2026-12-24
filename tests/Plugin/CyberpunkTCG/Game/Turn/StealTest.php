@@ -70,6 +70,22 @@ final class StealTest extends TestCase
         self::assertCount(1, $steal->state->seat(0)->dice(ZoneKind::Gig));
     }
 
+    public function test_a_power_of_thirty_and_of_forty_steals_four_and_five_gigs_of_the_six_there(): void
+    {
+        $dice = ['s1-d4', 's1-d6', 's1-d8', 's1-d10', 's1-d12', 's1-d20'];
+        foreach ([30 => 4, 40 => 5] as $power => $steals) {
+            $chosen = array_slice($dice, 0, $steals);
+
+            [$open, , $steal] = self::steal(self::withEveryGig(self::powered($power)), $chosen);
+
+            $announced = ['power' => $power, 'steals' => $steals, 'toChoose' => $steals];
+            self::assertSame($announced, $open->revealed, '9.20.1');
+            self::assertSame($chosen, array_column($steal->revealed['stolen'], 'die'));
+            self::assertCount($steals, $steal->state->seat(0)->dice(ZoneKind::Gig));
+            self::assertCount(6 - $steals, $steal->state->seat(1)->dice(ZoneKind::Gig));
+        }
+    }
+
     public function test_a_power_of_zero_steals_nothing_and_nobody_is_asked(): void
     {
         $main = self::powered(0);
@@ -186,6 +202,18 @@ final class StealTest extends TestCase
     private static function powered(int $power): GameState
     {
         return AttackTest::named(TurnStates::main(), 0, 's0-m5', 'unit-3-p' . $power);
+    }
+
+    /** Seat 1's six dice in its Gig area: its d4 as it is, the five others out of its fixer area showing 1. */
+    private static function withEveryGig(GameState $state): GameState
+    {
+        $one = $state->seat(1);
+        $rolled = array_map(static fn (GigDie $die): GigDie => $die->withValue(1), $one->dice(ZoneKind::Fixer));
+
+        return $state->withSeat($one->withDice(ZoneKind::Fixer, [])->withDice(ZoneKind::Gig, [
+            ...$one->dice(ZoneKind::Gig),
+            ...$rolled,
+        ]));
     }
 
     /** Seat 1's d6 rolled to 5, out of its fixer area into its Gig area after its d4. */

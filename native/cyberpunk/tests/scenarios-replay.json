@@ -1,6 +1,6 @@
 {
   "writtenBy": "make cyberpunk-rust-scenarios",
-  "total": {"cases":481,"gestures":12593,"replayed":463,"gesturesReplayed":7929,"unplayable":{"route_not_served":2,"program_without_executed_line":13,"steal_without_actor":2,"persistent_form_outside_the_corpus":1},"differs":0},
+  "total": {"cases":483,"gestures":12618,"replayed":465,"gesturesReplayed":7954,"unplayable":{"route_not_served":2,"program_without_executed_line":13,"steal_without_actor":2,"persistent_form_outside_the_corpus":1},"differs":0},
   "cases": [
     {"case":"Declared/DeclaredGameReachTest/a-declaration-resumed-at-a-point-answers-next-what-comes-after-it-1.json","replayed":5},
     {"case":"Declared/DeclaredGameReachTest/a-declaration-resumed-at-a-point-answers-next-what-comes-after-it-2.json","replayed":4},
@@ -475,6 +475,8 @@
     {"case":"Turn/StealTest/a-power-of-one-to-nine-steals-one-gig-keeping-its-value-and-its-owner-1.json","replayed":9},
     {"case":"Turn/StealTest/a-power-of-ten-to-nineteen-steals-two-gigs-chosen-one-at-a-time-and-moved-together-1.json","replayed":10},
     {"case":"Turn/StealTest/a-power-of-ten-to-nineteen-steals-two-gigs-chosen-one-at-a-time-and-moved-together-2.json","replayed":1},
+    {"case":"Turn/StealTest/a-power-of-thirty-and-of-forty-steals-four-and-five-gigs-of-the-six-there-1.json","replayed":12},
+    {"case":"Turn/StealTest/a-power-of-thirty-and-of-forty-steals-four-and-five-gigs-of-the-six-there-2.json","replayed":13},
     {"case":"Turn/StealTest/a-power-of-zero-steals-nothing-and-nobody-is-asked-1.json","replayed":6},
     {"case":"Turn/StealTest/a-steal-larger-than-the-gig-area-takes-what-it-holds-1.json","replayed":9},
     {"case":"Turn/StealTest/in-overtime-the-seventh-gig-stolen-wins-the-game-in-the-middle-of-the-steal-1.json","replayed":10},
