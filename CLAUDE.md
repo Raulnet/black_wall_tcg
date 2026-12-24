@@ -218,7 +218,7 @@ php bin/console cyberpunk:game:measure --seed=7 --engine=rust     # that whole g
 php bin/console cyberpunk:game:measure --speed=5 --engine=rust    # the speed: the engine alone, the service, seen from PHP; without --engine, PHP's; --no-fingerprint: as a simulation asks (ADR 0894); --parallel=8: eight games asked at once, a throughput, on a service started with as many threads
 make cyberpunk-game-measure-check                                 # ENGINE=rust: its 81 whole games on the `engine` service, against the same report
 make cyberpunk-engine-readers     # what still reads the PHP engine and the E12 sheet that treats it (document/engine/retrait.md; ARGS=--write), -check
-make cyberpunk-engine-coverage    # its engine register, per card line and per Set (resources/engine-coverage/), -check
+make cyberpunk-engine-coverage    # its engine register, per card line and per Set (resources/engine-coverage/), written by the Rust engine (E12/3.5); ARGS="--set=…", -check
 # Its Rust engine (E11), compiled by its own image (native/Dockerfile), never on the host: the `engine` service of
 # compose.yaml answers on http://engine:8080 inside the network (GET /health), cargo runs in the `cargo` container
 make cyberpunk-rust-build                                         # the engine image; `make start` builds it too
@@ -262,9 +262,11 @@ make cyberpunk-rust-scenarios                                     # rewrites it;
 # sent to the `engine` service and compared to the byte; the tracked register is resources/engine-parity/cyberpunk_tcg.json
 make cyberpunk-rust-parity                                        # rewrites the register; make cyberpunk-rust-parity-check is its guard
 # The cards its Rust engine reads (E11/1.4): a tracked export of each card's CardAst and printed fields
-# (native/cyberpunk/data/cards.json) and what the PHP engine reads of them; the check replays both sides
-php bin/console cyberpunk:cards:native --check                    # without --check, rewrites the two tracked files
-make cyberpunk-cards-native                                       # make cyberpunk-cards-native-check is its guard
+# (native/cyberpunk/data/cards.json), written by the compiler without the PHP engine (E12/3.5); after it changed, run
+# cyberpunk-rust-coverage, cyberpunk-engine-coverage and cyberpunk-cards-vector
+php bin/console cyberpunk:cards:native --check                    # without --check, rewrites the export
+make cyberpunk-cards-native                                       # make cyberpunk-cards-native-check is its guard, then the Rust loads the export
+make cyberpunk-cards-vector                                       # what the PHP engine reads of them (native/cyberpunk/tests/cards-vector.json), a check apart that leaves with it; -check compares the Rust reading
 # The verdict of each printed line, computed by Rust from those cards and from what its handlers declare (E12/3.6),
 # into the tracked native/cyberpunk/data/coverage.json the engine reads
 make cyberpunk-rust-coverage                                      # rewrites it; make cyberpunk-rust-coverage-check is its guard

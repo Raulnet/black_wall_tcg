@@ -7,18 +7,18 @@ Généré par `cyberpunk:engine:readers --write` — **ne pas éditer à la main
 
 | Famille | Fichiers | Fiches |
 |---|---|---|
-| Fichiers de `src/` qui importent le moteur | 72 | 2.4, 2.5, 2.6, 2.7, 2.8, 3.4, 3.5, 4.1, 4.2, 4.3, 4.4, 4.5, 5.3 |
+| Fichiers de `src/` qui importent le moteur | 69 | 2.4, 2.5, 2.6, 2.7, 2.8, 3.4, 4.1, 4.2, 4.3, 4.4, 4.5, 5.3 |
 | Fichiers de `src/` qui l'atteignent sans l'importer | 7 | 2.4, 4.1, 4.2, 4.5, 5.3 |
-| Fichiers de `tests/` qui importent le moteur ou ses aides de test | 40 | 3.5, 4.1, 4.2, 4.4, 4.5, 5.3 |
-| Fichiers de `tests/` qui l'atteignent sans l'importer | 11 | 3.5, 4.3, 4.5, 5.3 |
+| Fichiers de `tests/` qui importent le moteur ou ses aides de test | 38 | 4.1, 4.2, 4.4, 4.5, 5.3 |
+| Fichiers de `tests/` qui l'atteignent sans l'importer | 10 | 4.3, 4.5, 5.3 |
 | Tests du moteur lui-même | 91 | 2.9, 3.2, 5.3 |
 | Scripts PHP sous `native/` | 34 | 5.2, 5.3 |
-| Commandes qui l'atteignent sans l'importer | 7 | 3.5, 4.1, 4.4, 5.3 |
-| Cibles du `Makefile` | 23 | 3.5, 4.1, 4.4, 4.5, 5.3 |
-| Fichiers suivis écrits par le moteur PHP | 62 | 3.5, 4.4, 4.5, 5.1, 5.2, 5.3 |
+| Commandes qui l'atteignent sans l'importer | 6 | 4.1, 4.4, 5.3 |
+| Cibles du `Makefile` | 20 | 4.1, 4.4, 4.5, 5.3 |
+| Fichiers suivis écrits par le moteur PHP | 60 | 4.4, 4.5, 5.1, 5.2, 5.3 |
 | Documentation | 35 | 5.3 |
 | Code qui le cite sans l'importer | 22 | 5.3 |
-| **Total** | 404 |  |
+| **Total** | 392 |  |
 
 Une cible du `Makefile` et une commande comptent pour un. Un « trou » est une dépendance qu'aucune fiche ne couvre : [la liste](#trous).
 
@@ -37,7 +37,6 @@ Une ligne que deux fiches traitent compte dans les deux.
 | 2.9 | L'export des scénarios des tests du moteur | 91 |
 | 3.2 | Les scénarios rejoués par le Rust | 91 |
 | 3.4 | La route de la concession | 1 |
-| 3.5 | Les cartes et la couverture écrites sans le moteur PHP | 17 |
 | 4.1 | Une session créée et jouée sur le Rust | 18 |
 | 4.2 | La projection, le journal et la concession d'une session sur le Rust | 25 |
 | 4.3 | Les textes d'affichage lisent la vue | 6 |
@@ -45,7 +44,7 @@ Une ligne que deux fiches traitent compte dans les deux.
 | 4.5 | La mesure et l'export écrits par le Rust | 41 |
 | 5.1 | Le plateau joué sur le Rust | 2 |
 | 5.2 | Le gel : la dernière référence du PHP | 73 |
-| 5.3 | Le retrait du moteur PHP | 277 |
+| 5.3 | Le retrait du moteur PHP | 282 |
 
 <a id="trous"></a>
 ## Les trous du cadrage
@@ -53,14 +52,13 @@ Une ligne que deux fiches traitent compte dans les deux.
 Aucun.
 
 <a id="source"></a>
-## Fichiers de `src/` qui importent le moteur — 72
+## Fichiers de `src/` qui importent le moteur — 69
 
 Un `use` ou un nom qualifié sous `App\Plugin\CyberpunkTCG\Game\` ; le nombre est celui des classes du moteur nommées.
 
 | Quoi | Fichiers | Détail | Fiche |
 |---|---|---|---|
 | `src/Plugin/CyberpunkTCG/Command/CyberpunkChanceVectorCommand.php` | 1 | 3 classes | 5.3 |
-| `src/Plugin/CyberpunkTCG/Command/CyberpunkEngineCoverageCommand.php` | 1 | 3 classes | 3.5 |
 | `src/Plugin/CyberpunkTCG/Command/CyberpunkGameMeasureCommand.php` | 1 | 6 classes | 4.5 |
 | `src/Plugin/CyberpunkTCG/Command/CyberpunkInvariantsVectorCommand.php` | 1 | 3 classes | 5.3 |
 | `src/Plugin/CyberpunkTCG/Command/CyberpunkStateExportCommand.php` | 1 | 14 classes | 4.5 |
@@ -122,10 +120,8 @@ Un `use` ou un nom qualifié sous `App\Plugin\CyberpunkTCG\Game\` ; le nombre es
 | `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkStepReplay.php` | 1 | 3 classes | 2.7, 4.2 |
 | `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkStepView.php` | 1 | 17 classes | 2.7, 4.2 |
 | `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkStoredDeclarations.php` | 1 | 3 classes | 4.4 |
-| `src/Plugin/CyberpunkTCG/Service/MechanicsBacklog/CyberpunkMechanicsBacklog.php` | 1 | 1 classe | 3.5 |
-| `src/Plugin/CyberpunkTCG/Service/MechanicsBacklog/RegisterBacklog.php` | 1 | 2 classes | 3.5 |
 | `src/Plugin/CyberpunkTCG/Service/Native/MemoryDeclarations.php` | 1 | 2 classes | 5.3 |
-| `src/Plugin/CyberpunkTCG/Service/Native/NativeCards.php` | 1 | 5 classes | 3.5 |
+| `src/Plugin/CyberpunkTCG/Service/Native/NativeCardsVector.php` | 1 | 5 classes | 5.3 |
 | `src/Plugin/CyberpunkTCG/Service/Native/NativeFacts.php` | 1 | 9 classes | 4.5 |
 | `src/Plugin/CyberpunkTCG/Service/Native/NativeOffers.php` | 1 | 8 classes | 4.5 |
 | `src/Plugin/CyberpunkTCG/Service/Native/NativePayments.php` | 1 | 19 classes | 4.5 |
@@ -148,7 +144,7 @@ Une classe de ce plugin, commandes à part, dont une dépendance importe le mote
 | `src/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkSessionPlay.php` | 1 | `CyberpunkSessionPlay` → `CyberpunkProjection` | 4.1, 4.2 |
 
 <a id="test"></a>
-## Fichiers de `tests/` qui importent le moteur ou ses aides de test — 40
+## Fichiers de `tests/` qui importent le moteur ou ses aides de test — 38
 
 Hors de `tests/Plugin/CyberpunkTCG/Game/` ; les aides de ce dossier partent avec lui.
 
@@ -161,7 +157,6 @@ Hors de `tests/Plugin/CyberpunkTCG/Game/` ; les aides de ce dossier partent avec
 | `tests/Api/GameSessionCyberpunkPlayTest.php` | 1 | 18 classes | 4.1 |
 | `tests/Api/GameSessionCyberpunkTest.php` | 1 | 6 classes | 4.1 |
 | `tests/Api/GameSessionCyberpunkTurnTest.php` | 1 | 12 classes | 4.1 |
-| `tests/Plugin/CyberpunkTCG/Command/CyberpunkEngineCoverageCommandTest.php` | 1 | 1 classe | 3.5 |
 | `tests/Plugin/CyberpunkTCG/Command/CyberpunkInitGameCommandTest.php` | 1 | 5 classes | 4.1 |
 | `tests/Plugin/CyberpunkTCG/Native/Measure/NativeGameCheckTest.php` | 1 | 2 classes | 4.5 |
 | `tests/Plugin/CyberpunkTCG/Native/Measure/NativeGameMeasureTest.php` | 1 | 4 classes | 4.5 |
@@ -192,17 +187,16 @@ Hors de `tests/Plugin/CyberpunkTCG/Game/` ; les aides de ce dossier partent avec
 | `tests/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkSeatMaskTest.php` | 1 | 15 classes | 5.3 |
 | `tests/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkSeatReadingsTest.php` | 1 | 7 classes | 5.3 |
 | `tests/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkTurnProjectionTest.php` | 1 | 6 classes | 5.3 |
-| `tests/Plugin/CyberpunkTCG/Service/MechanicsBacklog/CyberpunkMechanicsBacklogTest.php` | 1 | 1 classe | 3.5 |
 | `tests/Plugin/CyberpunkTCG/Service/Native/NativeViewsTest.php` | 1 | 5 classes | 5.3 |
 
 <a id="test-reach"></a>
-## Fichiers de `tests/` qui l'atteignent sans l'importer — 11
+## Fichiers de `tests/` qui l'atteignent sans l'importer — 10
 
 Un test qui nomme une classe de `src/` qui atteint le moteur, sans l'importer.
 
 | Quoi | Fichiers | Détail | Fiche |
 |---|---|---|---|
-| `tests/Plugin/CyberpunkTCG/Command/CyberpunkCardsNativeCommandTest.php` | 1 | `CyberpunkCardsNativeCommand` → `NativeCards` | 3.5 |
+| `tests/Plugin/CyberpunkTCG/Command/CyberpunkCardsVectorCommandTest.php` | 1 | `CyberpunkCardsVectorCommand` → `NativeCardsVector` | 5.3 |
 | `tests/Plugin/CyberpunkTCG/Command/CyberpunkChanceVectorCommandTest.php` | 1 | `CyberpunkChanceVectorCommand` | 5.3 |
 | `tests/Plugin/CyberpunkTCG/Command/CyberpunkGameMeasureCommandTest.php` | 1 | `CyberpunkGameMeasureCommand` | 4.5 |
 | `tests/Plugin/CyberpunkTCG/Command/CyberpunkInvariantsVectorCommandTest.php` | 1 | `CyberpunkInvariantsVectorCommand` | 5.3 |
@@ -212,7 +206,6 @@ Un test qui nomme une classe de `src/` qui atteint le moteur, sans l'importer.
 | `tests/Plugin/CyberpunkTCG/Native/Scenario/TapeStarted.php` | 1 | `EngineTape` | 5.3 |
 | `tests/Plugin/CyberpunkTCG/Native/Scenario/TapeStopped.php` | 1 | `EngineTape` | 5.3 |
 | `tests/Plugin/CyberpunkTCG/Service/GameSetup/CyberpunkDesignationNamesTest.php` | 1 | `CyberpunkCards` | 4.3 |
-| `tests/Plugin/CyberpunkTCG/Service/MechanicsBacklog/RegisterBacklogTest.php` | 1 | `RegisterBacklog` | 3.5 |
 
 <a id="engine-test"></a>
 ## Tests du moteur lui-même — 91
@@ -225,7 +218,7 @@ Par sous-dossier de `tests/Plugin/CyberpunkTCG/Game/` : les fichiers, aides comp
 | `tests/Plugin/CyberpunkTCG/Game/Ability` | 2 | 6 méthodes `test…` | 2.9, 3.2, 5.3 |
 | `tests/Plugin/CyberpunkTCG/Game/Card` | 5 | 25 méthodes `test…` | 2.9, 3.2, 5.3 |
 | `tests/Plugin/CyberpunkTCG/Game/Chance` | 3 | 21 méthodes `test…` | 2.9, 3.2, 5.3 |
-| `tests/Plugin/CyberpunkTCG/Game/Coverage` | 1 | 8 méthodes `test…` | 2.9, 3.2, 5.3 |
+| `tests/Plugin/CyberpunkTCG/Game/Coverage` | 1 | 9 méthodes `test…` | 2.9, 3.2, 5.3 |
 | `tests/Plugin/CyberpunkTCG/Game/Deck` | 1 | 16 méthodes `test…` | 2.9, 3.2, 5.3 |
 | `tests/Plugin/CyberpunkTCG/Game/Declared` | 5 | 20 méthodes `test…` | 2.9, 3.2, 5.3 |
 | `tests/Plugin/CyberpunkTCG/Game/Effect` | 34 | 188 méthodes `test…` | 2.9, 3.2, 5.3 |
@@ -281,7 +274,7 @@ Un script qui importe le moteur, ses aides de test ou le harnais de parité.
 | `native/cyberpunk/tests/zone-verbs-vector.php` | 1 | 10 classes | 5.2, 5.3 |
 
 <a id="command"></a>
-## Commandes qui l'atteignent sans l'importer — 7
+## Commandes qui l'atteignent sans l'importer — 6
 
 Par le graphe des noms de `src/`, sans borne de profondeur ; une commande du Core passe par le contrat que ce plugin implémente. La chaîne la plus courte est donnée.
 
@@ -290,13 +283,12 @@ Par le graphe des noms de `src/`, sans borne de profondeur ; une commande du Cor
 | `app:e2e:fixture:load` | 1 | `LoadE2eFixturesCommand` → `E2eFixtureLoader` → `E2eFixtureGames` → `E2eFixtureGameInterface` → `CyberpunkE2eFixtures` | 4.4 |
 | `app:e2e:fixture:record` | 1 | `RecordE2eFixturesCommand` → `E2eFixtureRecorder` → `E2eFixtureGames` → `E2eFixtureGameInterface` → `CyberpunkE2eFixtures` | 4.4 |
 | `app:e2e:stage` | 1 | `StageE2eScenariosCommand` → `ScenarioStager` → `GameSessionService` → `GameSessionSetupInterface` → `CyberpunkSessionSetup` | 4.4 |
-| `app:mechanics:backlog` | 1 | `GenerateMechanicsBacklogCommand` → `MechanicsBacklogService` → `MechanicsBacklogInterface` → `CyberpunkMechanicsBacklog` | 3.5 |
-| `cyberpunk:cards:native` | 1 | `CyberpunkCardsNativeCommand` → `NativeCards` | 3.5 |
+| `cyberpunk:cards:vector` | 1 | `CyberpunkCardsVectorCommand` → `NativeCardsVector` | 5.3 |
 | `cyberpunk:game:init` | 1 | `CyberpunkInitGameCommand` → `GameSessionService` → `GameSessionSetupInterface` → `CyberpunkSessionSetup` | 4.1 |
 | `cyberpunk:rust:parity` | 1 | `CyberpunkRustParityCommand` → `ParityGames` | 5.3 |
 
 <a id="target"></a>
-## Cibles du `Makefile` — 23
+## Cibles du `Makefile` — 20
 
 Une cible dont la recette, une cible prérequise ou une cible appelée par `$(MAKE)` lance une commande qui atteint le moteur.
 
@@ -307,8 +299,8 @@ Une cible dont la recette, une cible prérequise ou une cible appelée par `$(MA
 | `cyberpunk-game-measure-check` | 1 | `cyberpunk:game:measure` | 4.5 |
 | `cyberpunk-chance-vector` | 1 | `cyberpunk:chance:vector` | 5.3 |
 | `cyberpunk-chance-vector-check` | 1 | `cyberpunk:chance:vector` | 5.3 |
-| `cyberpunk-cards-native` | 1 | `cyberpunk:cards:native` | 3.5 |
-| `cyberpunk-cards-native-check` | 1 | `cyberpunk:cards:native` | 3.5 |
+| `cyberpunk-cards-vector` | 1 | `cyberpunk:cards:vector` | 5.3 |
+| `cyberpunk-cards-vector-check` | 1 | `cyberpunk:cards:vector` | 5.3 |
 | `cyberpunk-state-export` | 1 | `cyberpunk:state:export` | 4.5 |
 | `cyberpunk-view-export` | 1 | `cyberpunk:state:export` | 4.5 |
 | `cyberpunk-rust-state-check` | 1 | `cyberpunk:state:export` | 4.5 |
@@ -319,26 +311,21 @@ Une cible dont la recette, une cible prérequise ou une cible appelée par `$(MA
 | `cyberpunk-rust-parity-check` | 1 | `cyberpunk:rust:parity` | 5.3 |
 | `cyberpunk-invariants-vector` | 1 | `cyberpunk:invariants:vector` | 5.3 |
 | `cyberpunk-rust-invariant-check` | 1 | `cyberpunk:invariants:vector`, `cyberpunk:state:export` | 4.5, 5.3 |
-| `cyberpunk-engine-coverage` | 1 | `cyberpunk:engine:coverage` | 3.5 |
-| `cyberpunk-engine-coverage-check` | 1 | `cyberpunk:engine:coverage` | 3.5 |
-| `mechanics-backlog` | 1 | `app:mechanics:backlog` | 3.5 |
 | `db-e2e` | 1 | `app:e2e:fixture:load`, `app:e2e:stage` | 4.4 |
 | `e2e-stage` | 1 | `app:e2e:stage` | 4.4 |
 | `e2e-fixtures` | 1 | `app:e2e:fixture:record` | 4.4 |
 
 <a id="written"></a>
-## Fichiers suivis écrits par le moteur PHP — 62
+## Fichiers suivis écrits par le moteur PHP — 60
 
 Une ligne reste tant que ce qui écrit le fichier atteint le moteur PHP. Le fichier, lui, peut rester.
 
 | Quoi | Fichiers | Détail | Fiche |
 |---|---|---|---|
 | `src/Plugin/CyberpunkTCG/document/engine/measure.md` | 1 | `CyberpunkGameMeasureCommand` | 4.5 |
-| `native/cyberpunk/data/cards.json` | 1 | `NativeCards` | 3.5 |
-| `native/cyberpunk/tests/cards-vector.json` | 1 | `NativeCards` | 5.2, 5.3 |
+| `native/cyberpunk/tests/cards-vector.json` | 1 | `NativeCardsVector` | 5.2, 5.3 |
 | `native/cyberpunk/tests/chance-vector.json` | 1 | `CyberpunkChanceVectorCommand` | 5.2, 5.3 |
 | `native/cyberpunk/tests/invariants-vector.json` | 1 | `CyberpunkInvariantsVectorCommand` | 5.2, 5.3 |
-| `resources/engine-coverage/cyberpunk_tcg.json` | 1 | `CyberpunkEngineCoverageCommand` | 3.5 |
 | `resources/engine-parity/cyberpunk_tcg.json` | 1 | `CyberpunkRustParityCommand` | 5.2, 5.3 |
 | `resources/engine-scenarios/cyberpunk_tcg.json` | 1 | `EngineTape` | 5.2, 5.3 |
 | `native/cyberpunk/tests/facts/exercised.jsonl` | 1 | `CyberpunkStateExportCommand` | 4.5 |

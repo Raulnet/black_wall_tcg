@@ -12,7 +12,6 @@ namespace App\Plugin\CyberpunkTCG\Native\Retirement;
 final class WrittenFiles
 {
     private const string PLUGIN = 'App\\Plugin\\CyberpunkTCG\\';
-    private const string CARDS = self::PLUGIN . 'Service\\Native\\NativeCards';
     private const string EXPORT = self::PLUGIN . 'Command\\CyberpunkStateExportCommand';
     private const string FIXTURES = self::PLUGIN . 'Service\\GameSetup\\CyberpunkE2eFixtures';
     private const string PROJECTION = self::PLUGIN . 'Service\\GameSetup\\CyberpunkProjection';
@@ -21,14 +20,12 @@ final class WrittenFiles
     private const array DECLARED = [
         [self::PLUGIN . 'Command\\CyberpunkGameMeasureCommand', '4.5', [
             'src/Plugin/CyberpunkTCG/document/engine/measure.md']],
-        [self::CARDS, '3.5', ['native/cyberpunk/data/cards.json']],
-        [self::CARDS, '5.2, 5.3', ['native/cyberpunk/tests/cards-vector.json']],
+        [self::PLUGIN . 'Service\\Native\\NativeCardsVector', '5.2, 5.3', [
+            'native/cyberpunk/tests/cards-vector.json']],
         [self::PLUGIN . 'Command\\CyberpunkChanceVectorCommand', '5.2, 5.3', [
             'native/cyberpunk/tests/chance-vector.json']],
         [self::PLUGIN . 'Command\\CyberpunkInvariantsVectorCommand', '5.2, 5.3', [
             'native/cyberpunk/tests/invariants-vector.json']],
-        [self::PLUGIN . 'Command\\CyberpunkEngineCoverageCommand', '3.5', [
-            'resources/engine-coverage/cyberpunk_tcg.json']],
         [self::PLUGIN . 'Command\\CyberpunkRustParityCommand', '5.2, 5.3', [
             'resources/engine-parity/cyberpunk_tcg.json']],
         [self::PLUGIN . 'Native\\Scenario\\EngineTape', '5.2, 5.3', [

@@ -816,16 +816,19 @@ Un test écrit ses cartes à la main (`tests/…/Game/Ability/HandAbilities`).
 
 <a id="le-registre"></a>
 **Le registre du moteur** est suivi, `resources/engine-coverage/cyberpunk_tcg.json` : chaque carte, chaque ligne
-`executed`, `skipped` ou `not_ability` (ambiance, rappels), un total par Set ([le registre](../../Game/Coverage/EngineCoverage.php#le-registre)).
-Il est **dérivé** : de ce qu'une ligne porte ([une capacité par dimension](../../Game/Ability/Dimension.php#dimensions) —
-genre, déclencheur, événement, mot-clef, nœud, condition, verbe, durée) et de ce que le code
-**déclare exécuter** ([`Coverage\EngineCapabilities`](../../Game/Coverage/EngineCapabilities.php#declarer)) ; une ligne
-n'est `executed` que si tout ce qu'elle porte l'est, sinon elle nomme une cause d'un vocabulaire fermé
-([les causes](../../Game/Coverage/SkipCause.php#les-causes)). `make cyberpunk-engine-coverage` le réécrit du corpus
-compilé en mémoire ; une ligne dont toutes les capacités sont déclarées mais qu'un gestionnaire ne lit pas dans sa
-forme (un champ du nœud, `difference`, `forEach`) est sautée par la cause `form`, le champ nommé.
-`make cyberpunk-engine-coverage-check` rougit quand il n'est plus celui que le code donne ; sans
-base ni réseau, `--set=` et `--format=table|json|markdown` ne règlent que ce qui s'affiche.
+`executed`, `skipped` ou `not_ability` (ambiance, rappels), un total par Set. **Le moteur Rust l'écrit**
+([`coverage/register.rs`](../../../../../native/cyberpunk/src/coverage/register.rs)), et il est **dérivé** : de ce
+qu'une ligne porte (une capacité par dimension — genre, déclencheur, événement, mot-clef, nœud, condition, verbe, durée)
+et de ce que ses gestionnaires **déclarent exécuter**
+([`effect/handlers.rs`](../../../../../native/cyberpunk/src/effect/handlers.rs)) ; une ligne n'est `executed` que si
+tout ce qu'elle porte l'est, sinon elle nomme une cause d'un vocabulaire fermé
+([les causes](../../Service/MechanicsBacklog/RegisterCause.php#les-causes)). Une ligne dont toutes les capacités sont
+déclarées mais qu'un gestionnaire ne lit pas dans sa forme (un champ du nœud, `difference`, `forEach`) est sautée par la
+cause `form`, le champ nommé. Les options d'un choix ont l'état de la ligne qui l'offre.
+`make cyberpunk-engine-coverage` le réécrit des cartes de `native/cyberpunk/data/cards.json`, et
+`make cyberpunk-engine-coverage-check` rougit quand il n'est plus celui que le Rust calcule, en nommant les cartes ;
+`ARGS="--set=…"` ne règle que ce qui s'affiche. Le moteur PHP calcule le même registre
+([`Coverage\EngineCoverage`](../../Game/Coverage/EngineCoverage.php#le-registre)), témoin que son test compare à l'octet.
 
 <a id="le-backlog"></a>
 **Le backlog des mécaniques se lit du registre et de rien d'autre** : `Service/MechanicsBacklog/CyberpunkMechanicsBacklog`

@@ -106,8 +106,9 @@ de la mise en place à la victoire.
 - **Ce que chaque siège voit de ces états est exporté** : `make cyberpunk-view-export` appelle la projection et le journal
   de l'écran pour chaque état et chaque siège, la référence à l'octet de la vue en Rust —
   [la fiche](../../../docs/tasks/cyberpunk/E12-retrait-du-moteur-php/1.3-le-corpus-des-vues-ecrit-par-le-php.md#livree).
-- **Ses cartes sont lues en Rust** : un export suivi de leurs CardAst et de leurs champs imprimés, que
-  `cyberpunk:cards:native --check` garde —
+- **Ses cartes sont lues en Rust** : un export suivi de leurs CardAst et de leurs champs imprimés, écrit par le
+  compilateur sans le moteur PHP et que `cyberpunk:cards:native --check` garde ; ce que le moteur PHP en lit est un
+  contrôle à part, `cyberpunk:cards:vector` —
   [la fiche](../../../docs/tasks/cyberpunk/E11-moteur-rust/1.4-le-contrat-des-cartes-les-cardast-et-les-caracteristiques-lus.md#livree).
 - **Son moteur Rust répond par un contrat HTTP versionné**, quatre routes de jeu qui rendent ce que `Referee` et
   `GameMeasure` rendent, et six qu'E12 ajoute, dont seul `journal` n'est pas encore servi — [le contenu](document/engine/http.md),
@@ -339,7 +340,8 @@ de la mise en place à la victoire.
   demandes](document/engine/README.md#demandes) ; ces caractéristiques se lisent du corpus suivi et du CardAst
   — [les caractéristiques](document/engine/README.md#les-caracteristiques).
 - **Le moteur lit les capacités d'une carte de son CardAst**, jamais recompilé en partie, et son registre suivi
-  (`resources/engine-coverage/cyberpunk_tcg.json`) dit, ligne par ligne et par Set, ce qu'il exécute — [les
+  (`resources/engine-coverage/cyberpunk_tcg.json`), écrit par le moteur Rust, dit, ligne par ligne et par Set, ce qu'il
+  exécute — [les
   capacités](document/engine/README.md#les-capacites) ; son backlog des mécaniques (`MechanicsBacklogInterface`) se lit
   de ce registre, par Set — [le backlog](document/engine/README.md#le-backlog).
 - **Un effet en attente se résout par la file et l'exécuteur** (`Game/Effect/`), une instruction par pas imposé, ce
