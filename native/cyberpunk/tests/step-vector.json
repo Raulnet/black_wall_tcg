@@ -3498,6 +3498,39 @@
                 "whole": "{\"kind\":\"imposed\",\"step\":\"finish_effect\",\"rules\":[\"10.11.3\",\"10.2.5\"],\"seat\":1,\"revealed\":{\"effect\":1,\"card\":\"s1-g1\",\"printed\":\"deadman-transmitter\",\"replacement\":{\"card\":\"s1-g1\",\"line\":1,\"verb\":\"defeat\",\"cards\":[\"s1-u1\"],\"dice\":[],\"applied\":true}},\"draws\":[]}"
             }
         },
+        "view/arrivals-increase-it choose_number:n3": {
+            "state": [
+                "view-vector.json",
+                "/arrivals-increase-it/state"
+            ],
+            "by": {
+                "kind": "answer",
+                "seat": 0,
+                "action": "choose_number:n3",
+                "decidedBy": "baseline"
+            },
+            "after": "aec7cd5570e98e2cf54b3688d09207963014ef6e3d4cebcf090e1a4d1de62c09",
+            "steps": {
+                "seat0": "{\"kind\":\"answer\",\"seat\":0,\"request\":\"choose_number\",\"rule\":\"10.31.3\",\"actionId\":\"choose_number:n3\",\"decidedBy\":\"baseline\",\"about\":{\"effect\":1,\"card\":\"s0-u3\",\"printed\":\"v-roamer-of-the-badlands\",\"line\":0,\"at\":\"effects.0\"},\"chosen\":[\"n3\"]}",
+                "seat1": "{\"kind\":\"answer\",\"seat\":0,\"request\":\"choose_number\",\"rule\":\"10.31.3\",\"actionId\":\"choose_number:n3\",\"decidedBy\":\"baseline\",\"about\":{\"effect\":1,\"card\":\"s0-u3\",\"printed\":\"v-roamer-of-the-badlands\",\"line\":0,\"at\":\"effects.0\"},\"chosen\":[\"n3\"]}",
+                "whole": "{\"kind\":\"answer\",\"seat\":0,\"request\":\"choose_number\",\"rule\":\"10.31.3\",\"actionId\":\"choose_number:n3\",\"decidedBy\":\"baseline\",\"about\":{\"effect\":1,\"card\":\"s0-u3\",\"printed\":\"v-roamer-of-the-badlands\",\"line\":0,\"at\":\"effects.0\"},\"chosen\":[\"n3\"]}"
+            }
+        },
+        "view/sights": {
+            "state": [
+                "view-vector.json",
+                "/sights/state"
+            ],
+            "by": {
+                "kind": "imposed"
+            },
+            "after": "383bb102705eca225bf5ca891fa45c7dc3f21c15e603c5cf711d95a543f2379e",
+            "steps": {
+                "seat0": "{\"kind\":\"imposed\",\"step\":\"resolve_instruction\",\"rules\":[\"10.2\",\"10.2.1\",\"10.3.3\",\"10.6\",\"10.7\"],\"seat\":0,\"revealed\":{\"effect\":1,\"at\":\"effects.3\",\"verb\":\"bottom_deck\",\"done\":true,\"moved\":[{\"card\":\"s0-deck-37\",\"from\":\"deck\",\"to\":\"deck\",\"seat\":0},{\"card\":\"s0-deck-36\",\"from\":\"deck\",\"to\":\"deck\",\"seat\":0},{\"card\":\"s0-deck-38\",\"from\":\"deck\",\"to\":\"deck\",\"seat\":0}]},\"drawn\":[]}",
+                "seat1": "{\"kind\":\"imposed\",\"step\":\"resolve_instruction\",\"rules\":[\"10.2\",\"10.2.1\",\"10.3.3\",\"10.6\",\"10.7\"],\"seat\":0,\"revealed\":{\"effect\":1,\"at\":\"effects.3\",\"verb\":\"bottom_deck\",\"done\":true,\"moved\":[{\"card\":\"s0-deck-37\",\"from\":\"deck\",\"to\":\"deck\",\"seat\":0},{\"card\":\"s0-deck-36\",\"from\":\"deck\",\"to\":\"deck\",\"seat\":0},{\"card\":\"s0-deck-38\",\"from\":\"deck\",\"to\":\"deck\",\"seat\":0}]},\"drawn\":[]}",
+                "whole": "{\"kind\":\"imposed\",\"step\":\"resolve_instruction\",\"rules\":[\"10.2\",\"10.2.1\",\"10.3.3\",\"10.6\",\"10.7\"],\"seat\":0,\"revealed\":{\"effect\":1,\"at\":\"effects.3\",\"verb\":\"bottom_deck\",\"done\":true,\"moved\":[{\"card\":\"s0-g1\",\"from\":\"deck\",\"to\":\"deck\",\"seat\":0},{\"card\":\"s0-g2\",\"from\":\"deck\",\"to\":\"deck\",\"seat\":0},{\"card\":\"s0-c3\",\"from\":\"deck\",\"to\":\"deck\",\"seat\":0}]},\"draws\":[],\"drawn\":[]}"
+            }
+        },
         "zone-verbs/advance/verb-draw-each-may-declined": {
             "state": [
                 "zone-verbs-vector.json",
@@ -3616,21 +3649,6 @@
                 "seat0": "{\"kind\":\"imposed\",\"step\":\"resolve_instruction\",\"rules\":[\"10.2\",\"10.2.1\",\"10.3.3\",\"10.6\",\"10.7\"],\"seat\":0,\"revealed\":{\"effect\":1,\"at\":\"effects.1\",\"verb\":\"trash\",\"done\":true,\"moved\":[{\"card\":\"s0-c2\",\"from\":\"deck\",\"to\":\"trash\",\"seat\":0}]},\"drawn\":[]}",
                 "seat1": "{\"kind\":\"imposed\",\"step\":\"resolve_instruction\",\"rules\":[\"10.2\",\"10.2.1\",\"10.3.3\",\"10.6\",\"10.7\"],\"seat\":0,\"revealed\":{\"effect\":1,\"at\":\"effects.1\",\"verb\":\"trash\",\"done\":true,\"moved\":[{\"card\":\"s0-c2\",\"from\":\"deck\",\"to\":\"trash\",\"seat\":0}]},\"drawn\":[]}",
                 "whole": "{\"kind\":\"imposed\",\"step\":\"resolve_instruction\",\"rules\":[\"10.2\",\"10.2.1\",\"10.3.3\",\"10.6\",\"10.7\"],\"seat\":0,\"revealed\":{\"effect\":1,\"at\":\"effects.1\",\"verb\":\"trash\",\"done\":true,\"moved\":[{\"card\":\"s0-c2\",\"from\":\"deck\",\"to\":\"trash\",\"seat\":0}]},\"draws\":[],\"drawn\":[]}"
-            }
-        },
-        "zone-verbs/advance/verb-bottom-deck-rest-random": {
-            "state": [
-                "zone-verbs-vector.json",
-                "/advance/verb-bottom-deck-rest-random/state"
-            ],
-            "by": {
-                "kind": "imposed"
-            },
-            "after": "0eeb606b8af2fc42a661d197a7c52e257f769504d54ee6e3692821380d57c035",
-            "steps": {
-                "seat0": "{\"kind\":\"imposed\",\"step\":\"resolve_instruction\",\"rules\":[\"10.2\",\"10.2.1\",\"10.3.3\",\"10.6\",\"10.7\"],\"seat\":0,\"revealed\":{\"effect\":1,\"at\":\"effects.3\",\"verb\":\"bottom_deck\",\"done\":true,\"moved\":[{\"card\":\"s0-deck-35\",\"from\":\"deck\",\"to\":\"deck\",\"seat\":0},{\"card\":\"s0-deck-34\",\"from\":\"deck\",\"to\":\"deck\",\"seat\":0},{\"card\":\"s0-deck-36\",\"from\":\"deck\",\"to\":\"deck\",\"seat\":0}]},\"drawn\":[]}",
-                "seat1": "{\"kind\":\"imposed\",\"step\":\"resolve_instruction\",\"rules\":[\"10.2\",\"10.2.1\",\"10.3.3\",\"10.6\",\"10.7\"],\"seat\":0,\"revealed\":{\"effect\":1,\"at\":\"effects.3\",\"verb\":\"bottom_deck\",\"done\":true,\"moved\":[{\"card\":\"s0-deck-35\",\"from\":\"deck\",\"to\":\"deck\",\"seat\":0},{\"card\":\"s0-deck-34\",\"from\":\"deck\",\"to\":\"deck\",\"seat\":0},{\"card\":\"s0-deck-36\",\"from\":\"deck\",\"to\":\"deck\",\"seat\":0}]},\"drawn\":[]}",
-                "whole": "{\"kind\":\"imposed\",\"step\":\"resolve_instruction\",\"rules\":[\"10.2\",\"10.2.1\",\"10.3.3\",\"10.6\",\"10.7\"],\"seat\":0,\"revealed\":{\"effect\":1,\"at\":\"effects.3\",\"verb\":\"bottom_deck\",\"done\":true,\"moved\":[{\"card\":\"s0-c1\",\"from\":\"deck\",\"to\":\"deck\",\"seat\":0},{\"card\":\"s0-c2\",\"from\":\"deck\",\"to\":\"deck\",\"seat\":0},{\"card\":\"s0-c3\",\"from\":\"deck\",\"to\":\"deck\",\"seat\":0}]},\"draws\":[],\"drawn\":[]}"
             }
         },
         "zone-verbs/advance/verb-bottom-deck-rival-unit": {
