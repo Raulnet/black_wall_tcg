@@ -17,7 +17,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E8 | une partie de Cyberpunk TCG à deux joueurs se démarre sur deux listes de decks importées, puis se joue CPU contre CPU de la mise en place à la victoire, avec un état sérialisé et versionné. | 65/65 | [README](cyberpunk/E8-moteur/README.md) |
 | E9 | un humain joue une partie contre un siège CPU dans le navigateur, sur les routes de session du Core. | 63/63 | [README](cyberpunk/E9-plateau/README.md) |
 | E11 | le moteur de Cyberpunk TCG est réécrit en Rust, action par action dans l'ordre d'une partie, chaque action prouvée identique à l'octet au moteur PHP, jusqu'à jouer une partie entière CPU contre CPU sans PHP. | 48/48 | [README](cyberpunk/E11-moteur-rust/README.md) |
-| E12 | le moteur Rust de Cyberpunk TCG est validé contre le moteur PHP, le plateau et les sessions jouent sur lui, puis le moteur PHP est supprimé et le Rust fait foi. | 16/27 | [README](cyberpunk/E12-retrait-du-moteur-php/README.md) |
+| E12 | le moteur Rust de Cyberpunk TCG est validé contre le moteur PHP, le plateau et les sessions jouent sur lui, puis le moteur PHP est supprimé et le Rust fait foi. | 17/27 | [README](cyberpunk/E12-retrait-du-moteur-php/README.md) |
 | E13 | le moteur Rust de Cyberpunk TCG joue ses simulations aussi vite que son profil le permet, chaque gain mesuré et gardé par les 81 parties à l'octet, et ce que la migration a appris est écrit pour le jeu suivant. | 13/13 | [README](cyberpunk/E13-vitesse-du-moteur-rust/README.md) |
 | E14 | une campagne de simulations de Cyberpunk TCG se décrit par une configuration, se joue sur le moteur Rust, et rend une synthèse que l'on compare à celle d'une autre campagne, pour découvrir comment un deck doit se jouer selon son adversaire, sa position et sa main de départ. | 0/15 | [README](cyberpunk/E14-simulations/README.md) |
 
@@ -342,7 +342,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [2.5](cyberpunk/E12-retrait-du-moteur-php/2.5-le-board-de-la-vue.md) — Le board de la vue · V2
 - [x] [2.6](cyberpunk/E12-retrait-du-moteur-php/2.6-les-effets-et-les-offres-de-la-vue.md) — Les effets et les offres de la vue · V2
 - [x] [2.7](cyberpunk/E12-retrait-du-moteur-php/2.7-le-pas-d-un-rang-en-forme-d-ecran.md) — Le pas d'un rang en forme d'écran · V2
-- [ ] [2.8](cyberpunk/E12-retrait-du-moteur-php/2.8-le-journal-d-une-partie-servi-par-le-rust.md) — Le journal d'une partie servi par le Rust · V2
+- [x] [2.8](cyberpunk/E12-retrait-du-moteur-php/2.8-le-journal-d-une-partie-servi-par-le-rust.md) — Le journal d'une partie servi par le Rust · V2
 - [x] [2.9](cyberpunk/E12-retrait-du-moteur-php/2.9-l-export-des-scenarios-des-tests-du-moteur.md) — L'export des scénarios des tests du moteur · V2
 - [ ] [3.1](cyberpunk/E12-retrait-du-moteur-php/3.1-les-graines-en-plus-comparees-a-l-octet.md) — Les graines en plus, comparées à l'octet · V3
 - [x] [3.2](cyberpunk/E12-retrait-du-moteur-php/3.2-les-scenarios-rejoues-par-le-rust.md) — Les scénarios rejoués par le Rust · V3

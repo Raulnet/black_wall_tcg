@@ -107,6 +107,7 @@ Ces comptes viennent d'une lecture du code sans exécution ; la 0.1 les recompte
 
 ## Hors périmètre
 
+- **Deux fuites possibles du journal**, reproduites telles quelles par la 2.8 et qu'aucune partie du corpus ne joue : la phrase dit le texte de l'option choisie même quand la source de l'effet est cachée au lecteur (alors que `detail.effect.text` est tu dans la même ligne) ; un effet dont la source était cachée avant la réponse et visible après reste « Carte cachée ». Une fiche à part après l'étape, avec le masque d'une attaque.
 - **Le masque d'une attaque en cours** : le PHP ne renomme ni `attack.attacker` et `attack.target`, ni les corps de `effects.replaced[].fight` ; un corps parti dans une zone cachée y serait nommé par son identité. La 2.4 le reproduit tel quel, aucun état du corpus ne le montre ; une fiche à part après l'étape, comme le vol d'un Gig par un effet.
 
 - Toute règle changée, y compris un défaut connu du PHP : le vol d'un Gig par un effet reçoit une fiche à part après l'étape.
