@@ -8,6 +8,7 @@ use App\Core\Contract\NativeGameEngineInterface;
 use App\Core\Session\Entity\GameSession;
 use App\Plugin\CyberpunkTCG\Entity\CyberpunkDeclarationRow;
 use App\Plugin\CyberpunkTCG\Game\Declared\Declaration;
+use App\Plugin\CyberpunkTCG\Native\NativeEngineClient;
 use App\Plugin\CyberpunkTCG\Repository\CyberpunkDeclarationRowRepository;
 use App\Plugin\CyberpunkTCG\Schema\GameStateSchema;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkCards;
@@ -27,6 +28,7 @@ use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkStepReplay;
 use App\Plugin\CyberpunkTCG\Service\Native\MemoryDeclarations;
 use App\Plugin\CyberpunkTCG\Service\Native\NativeViewGame;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
+use Symfony\Component\HttpClient\HttpClient;
 
 /**
  * One game held in memory, read by the PHP engine and by the Rust service — cyberpunk E12/4.2: what the routes of a
@@ -58,7 +60,11 @@ final readonly class CyberpunkTwoReaders
             self::rows($declaration),
             $decisions,
         ));
-        $window = new CyberpunkRustJournalWindow($snapshots, new ArrayAdapter());
+        $window = new CyberpunkRustJournalWindow(
+            $snapshots,
+            new ArrayAdapter(),
+            new NativeEngineClient(HttpClient::create()),
+        );
         $this->rust = new CyberpunkRustProjection(
             $reader,
             new CyberpunkRustStep($snapshots, $decisions, $reader, $cards->printed()),

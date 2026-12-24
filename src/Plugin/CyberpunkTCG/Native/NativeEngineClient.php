@@ -71,6 +71,28 @@ final readonly class NativeEngineClient
         if (!isset($reply)) {
             throw new NativeEngineUnavailable($why);
         }
+
+        return sprintf('{"contract":"%s","content":"%s","result":', ...$this->versions($reply));
+    }
+
+    /**
+     * The version of the content of Cyberpunk TCG the service declares, asked once: a service that does not answer is
+     * unavailable at once, whoever waits behind.
+     *
+     * @throws NativeEngineUnavailable
+     */
+    public function content(): string
+    {
+        return $this->versions($this->send('GET', '/health', null))[1];
+    }
+
+    /**
+     * @return array{0: string, 1: string} the contract and the content served, both spoken by this client
+     *
+     * @throws NativeEngineUnavailable
+     */
+    private function versions(NativeEngineReply $reply): array
+    {
         $health = json_decode($reply->body, true);
         if (200 !== $reply->status || !\is_array($health)) {
             throw NativeEngineUnavailable::outOfContract($this->url, sprintf('/health rend %d', $reply->status));
@@ -83,7 +105,7 @@ final readonly class NativeEngineClient
             throw NativeEngineUnavailable::outOfContract($this->url, $refused);
         }
 
-        return sprintf('{"contract":"%s","content":"%s","result":', $contract, $content);
+        return [$contract, $content];
     }
 
     /** @throws NativeEngineUnavailable */

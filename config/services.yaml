@@ -190,16 +190,23 @@ services:
     # Cyberpunk E12/4.1 : le moteur Rust tel qu'une SESSION l'interroge. Son propre client, parce qu'un joueur attend
     # derrière : dix secondes de silence au lieu des soixante d'une mesure. Hors du contrat du Core (`autoconfigure:
     # false`), dont le fournisseur de Cyberpunk reste `CyberpunkNativeGameEngine`.
+    cyberpunk.session.native_client:
+        class: App\Plugin\CyberpunkTCG\Native\NativeEngineClient
+        arguments:
+            $http: '@Symfony\Contracts\HttpClient\HttpClientInterface'
+            $timeout: 10
+
     cyberpunk.session.native_engine:
         class: App\Plugin\CyberpunkTCG\Native\CyberpunkNativeGameEngine
         autoconfigure: false
         public: true # un test le remplace, pour compter ce qu'il reçoit ou le faire tomber
         arguments:
-            $client: !service
-                class: App\Plugin\CyberpunkTCG\Native\NativeEngineClient
-                arguments:
-                    $http: '@Symfony\Contracts\HttpClient\HttpClientInterface'
-                    $timeout: 10
+            $client: '@cyberpunk.session.native_client'
+
+    # Ce qu'une session garde du journal est nommé par la version du contenu que ce même service déclare (ADR 0902).
+    App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkRustJournalWindow:
+        arguments:
+            $engine: '@cyberpunk.session.native_client'
 
     App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkRustCall:
         arguments:

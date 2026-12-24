@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\CyberpunkTCG\Service\GameSetup;
 
 use App\Core\Session\Entity\GameSession;
+use App\Plugin\CyberpunkTCG\Native\NativeEngineClient;
 use App\Repository\GameSnapshotRepository;
 use Psr\Cache\CacheItemPoolInterface;
 
@@ -21,7 +22,13 @@ use Psr\Cache\CacheItemPoolInterface;
  * <a id="ce-qui-est-garde"></a>
  * **Kept in the cache of the application, never in the database**: a reading, derived, which an empty cache asks again. A
  * key names the rank by its snapshot and the hour it was written, so a database rebuilt with the same identifiers reads
- * nothing of the one before; a line is kept a day, so an engine changed is not read by its old lines for long.
+ * nothing of the one before; a line is kept a day.
+ *
+ * <a id="la-version-du-contenu"></a>
+ * **The name of what is kept carries the version of the content the service declares** (`GET /health`, the `content` of
+ * every envelope — ADR 0902, point 4): a service that declares another version reads every line again. It protects only
+ * if the version goes up when a reading changes. It is asked at every reading, so a journal kept whole is not served
+ * without the service either.
  */
 final readonly class CyberpunkRustJournalWindow
 {
@@ -33,6 +40,7 @@ final readonly class CyberpunkRustJournalWindow
     public function __construct(
         private GameSnapshotRepository $snapshots,
         private CacheItemPoolInterface $cache,
+        private NativeEngineClient $engine,
     ) {
     }
 
@@ -65,7 +73,12 @@ final readonly class CyberpunkRustJournalWindow
      */
     public function lines(GameSession $session, string $kind, array $asked, \Closure $read): array
     {
-        $item = $this->cache->getItem(sprintf('cyberpunk.journal.%s.%d', $kind, (int) $session->getId()));
+        $item = $this->cache->getItem(sprintf(
+            'cyberpunk.journal.%s.%s.%d',
+            $this->engine->content(),
+            $kind,
+            (int) $session->getId(),
+        ));
         $kept = $item->isHit() ? (array) $item->get() : [];
         $missing = array_diff_key($asked, $kept);
         foreach (array_chunk($missing, self::RANKS, true) as $window) {
