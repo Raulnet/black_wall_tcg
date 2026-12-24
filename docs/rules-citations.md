@@ -8,14 +8,14 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 
 | Mesure | Valeur |
 |---|---|
-| Citations retenues | 62 793 |
+| Citations retenues | 62 794 |
 | — structurelles | 6 640 |
 | — documentaires | 39 099 |
-| — historiques | 17 054 |
+| — historiques | 17 055 |
 | Règles distinctes citées | 1 990 |
-| Fichiers citants | 1 830 |
+| Fichiers citants | 1 831 |
 | Citations vers un numéro **inexistant** | 2 958 |
-| Candidats que la grammaire ne classe pas | 21 697 |
+| Candidats que la grammaire ne classe pas | 21 714 |
 
 ## Par racine
 
@@ -23,22 +23,22 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 |---|---|
 | .agent | 61 |
 | CLAUDE.md | 7 |
-| docs | 19 484 |
+| docs | 19 485 |
 | src/Plugin/Riftbound | 29 863 |
 | tests/Api | 1 759 |
 | tests/Plugin/Riftbound | 11 619 |
 
 ## Ce que la grammaire écarte, et sous quel nom
 
-Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 62 793.
+Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 62 794.
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 46 801 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| carte | 46 802 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 18 737 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| millier | 14 821 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 10 284 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 9 520 | une date `AAAA-MM-JJ` |
+| millier | 14 824 | un séparateur de milliers (« 1 072 cartes ») |
+| pas-un-numero-du-reglement | 10 294 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 9 521 | une date `AAAA-MM-JJ` |
 | unite | 516 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 152 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 101 | un pourcentage |
@@ -208,7 +208,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 120 | — | 19 | 0 | 0 | 19 | `docs/tasks/task-124-la-pile-de-continuations.md`, `docs/tasks/task-123-un-token-sans-carte-de-corpus.md`,… |
 | 121 | — | 20 | 1 | 1 | 18 | `docs/tasks/task-197-ven-rangs-82-a-98-de-profiteer-a-stargazer.md`, `docs/tasks/task-186-unl-rangs-181-a-200-de-virtuoso-a-mirror-image.md`,… |
 | 122 | — | 7 | 0 | 0 | 7 | `docs/tasks/cyberpunk/E7-vues-des-interactions/0.1-ce-que-la-matrice-et-le-sankey-demandent.md`,… |
-| 123 | Game Objects | 10 | 0 | 0 | 10 | `docs/tasks/task-140-un-sort-remise-son-propre-cout.md`, `docs/tasks/cyberpunk/E3-plateau/cp-board-actions-animations.md`,… |
+| 123 | Game Objects | 11 | 0 | 0 | 11 | `docs/tasks/task-140-un-sort-remise-son-propre-cout.md`, `docs/tasks/cyberpunk/E12-retrait-du-moteur-php/3.3-les-deux-erreurs-nommees.md`,… |
 | 124 | — | 121 | 26 | 79 | 16 | `src/Plugin/Riftbound/Game/Play/PlayCard.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
 | 124.1 | — | 260 | 13 | 181 | 66 | `src/Plugin/Riftbound/Game/CardInstance.php`, `src/Plugin/Riftbound/Game/Cleanup/Cleanup.php`,… |
 | 124.2 | — | 13 | 0 | 12 | 1 | `src/Plugin/Riftbound/Game/CardInstance.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundBattlefieldView.php`,… |
@@ -5045,9 +5045,9 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 
 | Nombre | Occurrences | Un exemple |
 |---|---|---|
-| 422 | 373 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
+| 422 | 375 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
 | 155 | 337 | `docs/tasks/cyberpunk/E11-moteur-rust/3.26-les-remplacements.md` — action of the `order_replacements`… |
-| 200 | 323 | `CLAUDE.md` — # `200` for a state whose rule is ported (so far the setup, the start of a turn, the Roll In,… |
+| 200 | 325 | `CLAUDE.md` — # written there and served, as POST /cyberpunk_tcg/{advance,answer,legal-actions,play}: `200`,… |
 | 150 | 289 | `docs/adr/0069-schema-1-48-un-token-sans-carte-de-corpus.md` — `create_token:undescribed_types:{nom}` (150,… |
 | 154 | 279 | `docs/adr/0507-quatre-reponses-sur-le-corpus-cyberpunk-spend-nom-francais-absent-rarete-sets-beta.md` — La… |
 | 108 | 264 | `docs/CLAUDE_CODE_HANDOFF.md` — **Traité cette session : les 3 mots-clés Vendetta** (108 des 239 diagnostics,… |

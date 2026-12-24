@@ -12,13 +12,13 @@ Généré par `cyberpunk:engine:readers --write` — **ne pas éditer à la main
 | Fichiers de `tests/` qui importent le moteur ou ses aides de test | 40 | 4.1, 4.2, 4.4, 4.5, 5.3 |
 | Fichiers de `tests/` qui l'atteignent sans l'importer | 10 | 4.3, 4.5, 5.3 |
 | Tests du moteur lui-même | 91 | 2.9, 3.2, 5.3 |
-| Scripts PHP sous `native/` | 35 | 5.2, 5.3 |
+| Scripts PHP sous `native/` | 36 | 5.2, 5.3 |
 | Commandes qui l'atteignent sans l'importer | 6 | 4.1, 4.4, 5.3 |
 | Cibles du `Makefile` | 21 | 4.1, 4.4, 4.5, 5.3 |
-| Fichiers suivis écrits par le moteur PHP | 62 | 4.4, 4.5, 5.1, 5.2, 5.3 |
+| Fichiers suivis écrits par le moteur PHP | 63 | 4.4, 4.5, 5.1, 5.2, 5.3 |
 | Documentation | 35 | 5.3 |
 | Code qui le cite sans l'importer | 22 | 5.3 |
-| **Total** | 404 |  |
+| **Total** | 406 |  |
 
 Une cible du `Makefile` et une commande comptent pour un. Un « trou » est une dépendance qu'aucune fiche ne couvre : [la liste](#trous).
 
@@ -43,8 +43,8 @@ Une ligne que deux fiches traitent compte dans les deux.
 | 4.4 | Les parties déclarées et les fixtures sur le Rust | 20 |
 | 4.5 | La mesure et l'export écrits par le Rust | 41 |
 | 5.1 | Le plateau joué sur le Rust | 2 |
-| 5.2 | Le gel : la dernière référence du PHP | 76 |
-| 5.3 | Le retrait du moteur PHP | 294 |
+| 5.2 | Le gel : la dernière référence du PHP | 78 |
+| 5.3 | Le retrait du moteur PHP | 296 |
 
 <a id="trous"></a>
 ## Les trous du cadrage
@@ -240,7 +240,7 @@ Par sous-dossier de `tests/Plugin/CyberpunkTCG/Game/` : les fichiers, aides comp
 | `tests/Plugin/CyberpunkTCG/Game/Turn` | 7 | 49 méthodes `test…` | 2.9, 3.2, 5.3 |
 
 <a id="script"></a>
-## Scripts PHP sous `native/` — 35
+## Scripts PHP sous `native/` — 36
 
 Un script qui importe le moteur, ses aides de test ou le harnais de parité.
 
@@ -262,6 +262,7 @@ Un script qui importe le moteur, ses aides de test ou le harnais de parité.
 | `native/cyberpunk/tests/policy-vector.php` | 1 | 5 classes | 5.2, 5.3 |
 | `native/cyberpunk/tests/replacements-vector.php` | 1 | 5 classes | 5.2, 5.3 |
 | `native/cyberpunk/tests/requests/php-vector.php` | 1 | 8 classes | 5.2, 5.3 |
+| `native/cyberpunk/tests/steal-filter-vector.php` | 1 | 5 classes | 5.2, 5.3 |
 | `native/cyberpunk/tests/step-vector.php` | 1 | 21 classes | 5.2, 5.3 |
 | `native/cyberpunk/tests/turn/attack-vector.php` | 1 | 5 classes | 5.2, 5.3 |
 | `native/cyberpunk/tests/turn/call-vector.php` | 1 | 5 classes | 5.2, 5.3 |
@@ -326,7 +327,7 @@ Une cible dont la recette, une cible prérequise ou une cible appelée par `$(MA
 | `e2e-fixtures` | 1 | `app:e2e:fixture:record` | 4.4 |
 
 <a id="written"></a>
-## Fichiers suivis écrits par le moteur PHP — 62
+## Fichiers suivis écrits par le moteur PHP — 63
 
 Une ligne reste tant que ce qui écrit le fichier atteint le moteur PHP. Le fichier, lui, peut rester.
 
@@ -375,6 +376,7 @@ Une ligne reste tant que ce qui écrit le fichier atteint le moteur PHP. Le fich
 | `native/cyberpunk/tests/policy-vector.json` | 1 | `policy-vector.php` | 5.2, 5.3 |
 | `native/cyberpunk/tests/replacements-vector.json` | 1 | `replacements-vector.php` | 5.2, 5.3 |
 | `native/cyberpunk/tests/requests/php-vector.json` | 1 | `php-vector.php` | 5.2, 5.3 |
+| `native/cyberpunk/tests/steal-filter-vector.json` | 1 | `steal-filter-vector.php` | 5.2, 5.3 |
 | `native/cyberpunk/tests/step-vector.json` | 1 | `step-vector.php` | 5.2, 5.3 |
 | `native/cyberpunk/tests/turn/attack-vector.json` | 1 | `attack-vector.php` | 5.2, 5.3 |
 | `native/cyberpunk/tests/turn/call-vector.json` | 1 | `call-vector.php` | 5.2, 5.3 |
