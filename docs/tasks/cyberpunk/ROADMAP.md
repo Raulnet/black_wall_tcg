@@ -29,7 +29,7 @@ tasks avec Raulnet **au moment de la démarrer**, jamais avant.
 | **E11** | [Moteur Rust](E11-moteur-rust/README.md) | réécrire le moteur en Rust, action par action, chaque action identique à l'octet au PHP | cadrée le 2026-12-14 (ADR 0812 à 0818) ; **fermée le 2026-12-23**, 48 fiches sur 48 |
 | **E12** | [Comparaison et retrait du PHP](E12-retrait-du-moteur-php/README.md) | valider le Rust par quatre critères cumulés, y jouer le plateau, puis supprimer le moteur PHP | fermée le 2026-12-24 (vingt-huit fiches — ADR 0898, ADR 0903), 28/28 : le moteur PHP est supprimé, le Rust fait foi |
 | **E13** | [Vitesse du moteur Rust](E13-vitesse-du-moteur-rust/README.md) | jouer ses simulations aussi vite que son profil le permet, et dire au jeu suivant comment migrer | cadrée le 2026-12-23 (treize fiches — ADR 0891, 0892, 0893, 0894, 0895) ; **fermée le 2026-12-23**, 13 fiches sur 13 |
-| **E14** | [Simulations](E14-simulations/README.md) | décrire une campagne par une configuration, la jouer sur le Rust et comparer ses synthèses | cadrée le 2026-12-24 (dix-sept fiches — ADR 0897, ADR 0900, ADR 0903), 0/17 ; E12 est fermée |
+| **E14** | [Simulations](E14-simulations/README.md) | décrire une campagne par une configuration, la jouer sur le Rust et comparer ses synthèses | cadrée le 2026-12-24 (dix-sept fiches — ADR 0897, ADR 0900, ADR 0903), 1/17 ; E12 est fermée |
 
 **L'ordre est celui de Raulnet** (2026-12-08) : le moteur d'abord, et dans le moteur, le démarrage d'une partie
 d'abord. L'IA est le but ; elle est la dernière parce qu'elle décide dans une partie que le moteur doit savoir jouer.
