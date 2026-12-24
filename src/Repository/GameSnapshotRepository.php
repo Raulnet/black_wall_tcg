@@ -104,6 +104,27 @@ class GameSnapshotRepository extends ServiceEntityRepository
         ));
     }
 
+    /**
+     * Les rangs d'une partie, **sans leur payload** : ce qui nomme chaque état et le rang qu'il recopie, pour qui remonte
+     * une partie sans ouvrir ses états.
+     *
+     * @return list<array{id: int, sequence: int, rolledBackFrom: int|null, createdAt: \DateTimeImmutable}> par rang croissant
+     */
+    public function ranksOf(GameSession $session): array
+    {
+        /** @var list<array{id: int, sequence: int, rolledBackFrom: int|null, createdAt: \DateTimeImmutable}> $ranks */
+        $ranks = $this->createQueryBuilder('s')
+            ->select('s.id', 's.sequence', 's.rolledBackFrom', 's.createdAt')
+            ->andWhere('s.session = :session')
+            ->setParameter('session', $session)
+            ->orderBy('s.sequence', 'ASC')
+            ->getQuery()
+            ->getArrayResult()
+        ;
+
+        return $ranks;
+    }
+
     public function findLatest(GameSession $session): ?GameSnapshot
     {
         return $this->findOneBy(['session' => $session], ['sequence' => 'DESC']);

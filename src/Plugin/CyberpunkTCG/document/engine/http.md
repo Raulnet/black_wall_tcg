@@ -79,7 +79,7 @@ la pioche (E11/3.3), `begin_overtime` et sa victoire instantanée (E11/3.3), vic
 la concession, qui n'est pas une réponse à une demande (1.16), a sa route, [`concede`](#concede) ; [`step`](#step) la rejoue pour
 rendre le pas d'une concession. Le pont PHP
 ([E11/4.3](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/4.3-le-pont-php.md#livree)) ne l'appelle pas : elle porte sur une
-session, et la concession d'une session reste au PHP (E12/4.2).
+session, qui l'appelle sous son réglage `rust` (E12/4.2).
 
 **Qui appelle ces routes** : le harnais de parité, et `CyberpunkNativeGameEngine`, le fournisseur du contrat du Core
 ([ADR 0888](../../../../../docs/adr/0888-le-moteur-natif-d-un-jeu-est-un-contrat-optionnel-du-core.md)) par lequel

@@ -34,7 +34,9 @@ final readonly class RetirementSheets
         ['3.4, 4.2', self::SETUP, ['SessionConcede']],
         ['4.1', self::SETUP, ['SessionSetup', 'SessionAdvance', 'SessionAnswer', 'SessionEngine', 'SessionState',
             'DecisionRow', 'Facts']],
-        ['4.2, 4.3', self::SETUP, ['RustAdvance', 'RustAnswer']],
+        ['4.3', self::SETUP, ['RustAdvance', 'RustAnswer', 'RustJournal', 'RustProjection', 'RustStep', 'CardInfo',
+            'ServedNames', 'ServedWords']],
+        ['4.4', self::SETUP, ['RustConcede', 'RustJournalSteps', 'RustReader']],
         ['5.3', self::SETUP, ['RustEngine', 'RustDecisionRow']],
         ['4.1', '', [self::TESTS . 'Schema/GameStateSchemaTest']],
         ['4.1, 4.2', self::SETUP, ['SessionPlay']],
@@ -60,7 +62,7 @@ final readonly class RetirementSheets
         ['4.4', 'src/Command/', ['LoadE2eFixturesCommand', 'RecordE2eFixturesCommand', 'StageE2eScenariosCommand']],
         ['4.1', 'tests/Api/GameSessionCyberpunk', ['Test', 'EffectsTest', 'PlayTest', 'TurnTest']],
         ['4.2', 'tests/Api/GameSessionCyberpunk', ['JournalTest']],
-        ['5.3', 'tests/Api/GameSessionCyberpunk', ['EnginesTest']],
+        ['5.3', 'tests/Api/GameSessionCyberpunk', ['EnginesTest', 'ReadingsTest']],
         ['4.4', 'tests/Api/GameSessionCyberpunk', ['FixtureTest', 'FixturePointsTest']],
         ['4.1', self::TESTS, ['Command/CyberpunkInitGameCommandTest']],
         ['4.3', self::TESTS, ['Service/GameSetup/CyberpunkDesignationNamesTest']],
@@ -78,8 +80,8 @@ final readonly class RetirementSheets
             'CyberpunkHiddenEffectSourceTest', 'CyberpunkJournalStepsTest', 'CyberpunkJournalSweep',
             'CyberpunkJournalTest', 'CyberpunkLegendCallTest', 'CyberpunkLegendsAwayTest',
             'CyberpunkMoreReadingsTest', 'CyberpunkNumberAskedTest', 'CyberpunkOptionalCostTest',
-            'CyberpunkReplacedViewTest', 'CyberpunkSeatMaskTest', 'CyberpunkSeatReadingsTest',
-            'CyberpunkTurnProjectionTest']],
+            'CyberpunkReplacedViewTest', 'CyberpunkRustReadingsTest', 'CyberpunkSeatMaskTest',
+            'CyberpunkSeatReadingsTest', 'CyberpunkTurnProjectionTest', 'CyberpunkTwoReaders']],
     ];
 
     /** @return list<string> this PHP file's sheets; none: the guard reddens */

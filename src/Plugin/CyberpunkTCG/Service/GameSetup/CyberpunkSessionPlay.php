@@ -22,8 +22,8 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  *
  * <a id="deux-moteurs"></a>
  * **Two engines play while both exist** ([the setting](CyberpunkSessionMotor.php#le-reglage), E12/4.1): under `rust`, a
- * session with a seed advances and answers through the service ([`CyberpunkRustAdvance`](CyberpunkRustAdvance.php),
- * [`CyberpunkRustAnswer`](CyberpunkRustAnswer.php)). Reading stays on PHP under both, from the state stored (E12/4.2).
+ * session with a seed advances, answers and is read through the service ([`CyberpunkRustAdvance`](CyberpunkRustAdvance.php),
+ * [`CyberpunkRustAnswer`](CyberpunkRustAnswer.php), [`CyberpunkRustProjection`](CyberpunkRustProjection.php), E12/4.2).
  */
 final readonly class CyberpunkSessionPlay implements GameSessionPlayInterface
 {
@@ -33,6 +33,7 @@ final readonly class CyberpunkSessionPlay implements GameSessionPlayInterface
         private CyberpunkSessionAdvance $steps,
         private CyberpunkRustAnswer $rustAnswers,
         private CyberpunkRustAdvance $rustSteps,
+        private CyberpunkRustProjection $rustProjection,
         #[Autowire(env: 'enum:' . CyberpunkSessionMotor::class . ':CYBERPUNK_SESSION_ENGINE')]
         private CyberpunkSessionMotor $motor,
     ) {
@@ -45,7 +46,9 @@ final readonly class CyberpunkSessionPlay implements GameSessionPlayInterface
 
     public function project(GameSession $session, GameSnapshot $snapshot, ?int $forSeat = null): array
     {
-        return $this->projection->project($session, $snapshot, $forSeat);
+        return $this->motor->isRustFor($session->getRngSeed())
+            ? $this->rustProjection->project($session, $snapshot, $forSeat)
+            : $this->projection->project($session, $snapshot, $forSeat);
     }
 
     public function apply(GameSession $session, string $actionId, int $bySeat): GameSnapshot

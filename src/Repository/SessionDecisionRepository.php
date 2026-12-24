@@ -64,4 +64,24 @@ class SessionDecisionRepository extends ServiceEntityRepository
             ->getOneOrNullResult()
         ;
     }
+
+    /**
+     * Les rangs qu'une décision appliquée a écrits ; les autres l'ont été par les règles.
+     *
+     * @return list<int>
+     */
+    public function writtenRanks(GameSession $session): array
+    {
+        $ranks = $this->createQueryBuilder('d')
+            ->select('d.sequence')
+            ->andWhere('d.session = :session')
+            ->andWhere('d.outcome = :accepted')
+            ->setParameter('session', $session)
+            ->setParameter('accepted', DecisionOutcome::Accepted)
+            ->getQuery()
+            ->getSingleColumnResult()
+        ;
+
+        return array_values(array_map(intval(...), $ranks));
+    }
 }

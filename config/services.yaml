@@ -201,7 +201,7 @@ services:
                     $http: '@Symfony\Contracts\HttpClient\HttpClientInterface'
                     $timeout: 10
 
-    App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkRustEngine:
+    App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkRustCall:
         arguments:
             $engine: '@cyberpunk.session.native_engine'
 

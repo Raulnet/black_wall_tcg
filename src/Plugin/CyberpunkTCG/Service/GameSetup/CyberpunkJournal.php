@@ -11,6 +11,7 @@ use App\Core\Session\Entity\GameSnapshot;
 use App\Plugin\CyberpunkTCG\CyberpunkGame;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Repository\GameSnapshotRepository;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * <a id="le-journal-par-siege"></a>
@@ -31,12 +32,18 @@ use App\Repository\GameSnapshotRepository;
  * ([`CyberpunkJournalSteps`](CyberpunkJournalSteps.php#les-pas-imposes), ADR 0835).
  *
  * **`GET /api/sessions/{id}/journal` reaches it** through the Core's optional contract `GameSessionJournalInterface`,
- * with the seat of the user (ADR 0819).
+ * with the seat of the user (ADR 0819). Under the setting `rust`, a session with a seed is read by
+ * [`CyberpunkRustJournal`](CyberpunkRustJournal.php) (E12/4.2).
  */
 final readonly class CyberpunkJournal implements GameSessionJournalInterface
 {
-    public function __construct(private GameSnapshotRepository $snapshots, private CyberpunkCards $cards)
-    {
+    public function __construct(
+        private GameSnapshotRepository $snapshots,
+        private CyberpunkCards $cards,
+        private ?CyberpunkRustJournal $rust = null,
+        #[Autowire(env: 'enum:' . CyberpunkSessionMotor::class . ':CYBERPUNK_SESSION_ENGINE')]
+        private CyberpunkSessionMotor $motor = CyberpunkSessionMotor::Php,
+    ) {
     }
 
     public function supports(Game $game): bool
@@ -51,6 +58,9 @@ final readonly class CyberpunkJournal implements GameSessionJournalInterface
      */
     public function serve(GameSession $session, array $rows, ?int $forSeat): array
     {
+        if (null !== $this->rust && $this->motor->isRustFor($session->getRngSeed())) {
+            return $this->rust->serve($session, $rows, $forSeat);
+        }
         /** @var array<int, GameSnapshot> $snapshots */
         $snapshots = [];
         foreach ($this->snapshots->findBy(['session' => $session]) as $snapshot) {

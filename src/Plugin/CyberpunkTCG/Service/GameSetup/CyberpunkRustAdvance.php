@@ -19,9 +19,9 @@ use App\Core\Simulation\Native\NativeGameEngineFailed;
  * the imposed step, the offer, the CPU's choice and its judgement all asked to the service before anything is written.
  *
  * <a id="le-detail"></a>
- * **The `detail` of the step is still written by PHP**: it is what the projection of that rank serves
- * ([`CyberpunkStepReplay`](CyberpunkStepReplay.php#rederive)), taken again from the two states stored, and empty when PHP
- * does not find the state the Rust left. The route `step` replaces it (E12/4.2); nothing of it is stored.
+ * **The `detail` of the step is what the projection of that rank serves**
+ * ([`CyberpunkRustStep`](CyberpunkRustStep.php), E12/4.2), as the human seat sees it, asked once the rank is written and
+ * empty when the service does not find the state stored. Nothing of it is stored.
  */
 final readonly class CyberpunkRustAdvance
 {
@@ -29,7 +29,7 @@ final readonly class CyberpunkRustAdvance
         private CyberpunkSessionState $states,
         private CyberpunkRustEngine $engine,
         private DecisionJournal $journal,
-        private CyberpunkStepReplay $steps,
+        private CyberpunkRustStep $steps,
     ) {
     }
 
@@ -110,8 +110,6 @@ final readonly class CyberpunkRustAdvance
     /** @return array<string, mixed> [the step as the human seat sees it](#le-detail) */
     private function detail(GameSession $session, GameSnapshot $snapshot): array
     {
-        $state = CyberpunkSessionState::read($snapshot);
-
-        return $this->steps->of($session, $snapshot, $state, CyberpunkSeats::human($session)) ?? [];
+        return $this->steps->of($session, $snapshot, CyberpunkSeats::human($session)) ?? [];
     }
 }

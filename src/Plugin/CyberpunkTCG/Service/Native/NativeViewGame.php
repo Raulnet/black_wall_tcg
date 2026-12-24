@@ -39,17 +39,18 @@ final readonly class NativeViewGame
 {
     private CyberpunkProjection $projection;
     private CyberpunkJournal $journal;
+    public MemoryDecisions $decisions;
 
     /** @param array<int, SessionDecision> $lines the line of each rank an answer wrote */
     private function __construct(
-        private GameSession $session,
-        private MemorySnapshots $snapshots,
+        public GameSession $session,
+        public MemorySnapshots $snapshots,
         private array $lines,
         ?Declaration $declaration,
         CyberpunkCards $cards,
         public int $last,
     ) {
-        $decisions = new MemoryDecisions($lines);
+        $this->decisions = $decisions = new MemoryDecisions($lines);
         $engine = new CyberpunkSessionEngine($snapshots, new MemoryDeclarations($declaration), $cards);
         $this->projection = new CyberpunkProjection(
             new CyberpunkStepReplay($snapshots, $decisions, $engine, $cards),
@@ -74,7 +75,7 @@ final readonly class NativeViewGame
         CyberpunkCards $cards,
         \Closure $decidedBy,
     ): self {
-        $session = new GameSession();
+        $session = (new GameSession())->setRngSeed($log->origin->seed);
         array_map($session->addSeat(...), $seats);
         $journal = new DiscardedDecisionJournal();
         $state = $log->origin;

@@ -15,6 +15,9 @@ use App\Core\Session\RecordedDecision;
  */
 final class CyberpunkRustDecisionRow
 {
+    /** The `kind` and the action of [the line of a concession](CyberpunkDecisionRow.php#concession). */
+    public const string CONCESSION = 'concede';
+
     /**
      * @param RustOffer            $offer
      * @param array<string, mixed> $fact
@@ -57,6 +60,19 @@ final class CyberpunkRustDecisionRow
             actionId: $actionId,
             alternatives: $offer['legalActions'] ?? [],
             detail: ['asked' => $offer['request']['seat'] ?? null],
+        );
+    }
+
+    /** The line of a seat's concession, accepted or refused (`$rule` the rule refusing) — cyberpunk E12/4.2. */
+    public static function concession(int $seat, SeatController $controller, ?string $rule = null): RecordedDecision
+    {
+        return new RecordedDecision(
+            seatIndex: $seat,
+            controller: $controller,
+            kind: self::CONCESSION,
+            rule: $rule ?? '1.16',
+            actionId: self::CONCESSION,
+            detail: null === $rule ? ['conceded' => $seat] : [],
         );
     }
 }

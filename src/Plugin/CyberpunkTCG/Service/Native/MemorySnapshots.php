@@ -49,4 +49,15 @@ final class MemorySnapshots extends GameSnapshotRepository
     {
         return $this->ranks[$sequence] ?? null;
     }
+
+    /** @return list<array{id: int, sequence: int, rolledBackFrom: int|null, createdAt: \DateTimeImmutable}> */
+    public function ranksOf(GameSession $session): array
+    {
+        return array_map(static fn (GameSnapshot $rank): array => [
+            'id' => (int) $rank->getId(),
+            'sequence' => $rank->getSequence(),
+            'rolledBackFrom' => $rank->getRolledBackFrom(),
+            'createdAt' => $rank->getCreatedAt(),
+        ], $this->ranks);
+    }
 }

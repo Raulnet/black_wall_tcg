@@ -592,12 +592,18 @@ ligne `CYBERPUNK_SESSION_ENGINE=rust` dans `.env.local`.
 - **Sous `rust`, une partie à graine se crée, avance et répond par le service `engine`** ([`CyberpunkRustEngine`](../../Service/GameSetup/CyberpunkRustEngine.php#valide)) :
   `origin`, `advance`, `legal-actions`, `decide`, `answer`, et `view` pour relire l'action d'un humain. L'état rendu est
   tenu à son schéma sans bâtir de `GameState`, puis stocké ; les snapshots et les lignes sont ceux du PHP à l'octet.
-- **Restent au PHP sous `rust`** : une partie sans graine (E12/4.4), et toute lecture — projection, `detail` d'un pas,
-  journal —, la concession et les textes (E12/4.2, 4.3), qui relisent le snapshot stocké.
-- **Tout est demandé avant la première écriture** : un service arrêté, muet dix secondes ou hors contrat rend `503`
+- **Elle se lit et se concède aussi par le service**, sans bâtir de `GameState`
+  ([`CyberpunkRustProjection`](../../Service/GameSetup/CyberpunkRustProjection.php#qui-ecrit-quoi)) : `view`, `step`, `journal`,
+  `concede` ; PHP y ajoute les noms, les textes et les clefs de la session. Une ligne du journal et un pas imposé ne se
+  demandent qu'une fois, par [fenêtre](../../Service/GameSetup/CyberpunkRustJournalWindow.php#une-fenetre), puis se gardent
+  dans le cache de l'application.
+- **Restent au PHP sous `rust`** : une partie sans graine (E12/4.4), et la phrase lisible d'un refus (E12/4.3), qui relit
+  le snapshot stocké.
+- **Tout ce qui décide est demandé avant la première écriture** : un service arrêté, muet dix secondes ou hors contrat rend `503`
   `ENGINE_UNAVAILABLE`, une garde du moteur (`invalid_state`, `unserved_form`),
   un `500` ou un état hors schéma `502` `ENGINE_FAILED`, et la
-  partie reste où elle était ([les deux pannes](../../../../Api/NativeEngineErrors.php#deux-pannes)).
+  partie reste où elle était ([les deux pannes](../../../../Api/NativeEngineErrors.php#deux-pannes)). Une panne de la seule
+  lecture d'un rang déjà écrit rend la même erreur ; le rang est gardé et `/state` le sert ensuite.
 
 <a id="les-parties-de-fixture"></a>
 ## Les parties déclarées en base et les parties de fixture — `Service/GameSetup/`

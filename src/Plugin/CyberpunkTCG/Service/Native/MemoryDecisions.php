@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Service\Native;
 
+use App\Core\Session\Entity\GameSession;
 use App\Core\Session\Entity\GameSnapshot;
 use App\Core\Session\Entity\SessionDecision;
 use App\Repository\SessionDecisionRepository;
@@ -34,5 +35,11 @@ final class MemoryDecisions extends SessionDecisionRepository
         $snapshot = $criteria['snapshot'] ?? null;
 
         return $snapshot instanceof GameSnapshot ? $this->lines[$snapshot->getSequence()] ?? null : null;
+    }
+
+    /** @return list<int> */
+    public function writtenRanks(GameSession $session): array
+    {
+        return array_keys($this->lines);
     }
 }
