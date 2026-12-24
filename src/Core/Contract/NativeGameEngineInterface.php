@@ -21,7 +21,8 @@ use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
  * - *ce jeu n'a pas de moteur natif* — aucun fournisseur ne le `supports()`, et
  *   {@see \App\Core\Simulation\Service\NativeGameEngineService::ask()} rend `null` ;
  * - *son moteur ne répond pas* — le fournisseur existe et lève {@see NativeGameEngineUnavailable} ;
- * - *la réponse servie* — un {@see NativeGameAnswer}, refus et défauts du moteur compris.
+ * - *la réponse servie* — un {@see NativeGameAnswer}, refus et défauts du moteur compris ; un plugin qui ne peut rien en
+ *   faire lève {@see \App\Core\Simulation\Native\NativeGameEngineFailed}.
  *
  * <a id="core-ne-lit-pas"></a>
  * **Le Core transporte, il ne lit pas** : la requête et le contenu de la réponse sont des tableaux dont les clefs

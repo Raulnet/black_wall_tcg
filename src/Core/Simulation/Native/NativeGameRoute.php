@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Simulation\Native;
 
-/** Ce qu'un moteur natif sait servir — la liste fermée des routes de jeu de `native/core/CONTRACT.md#routes`. */
+/** Ce qu'un moteur natif sait servir — la liste fermée des routes de `native/core/CONTRACT.md#routes`. */
 enum NativeGameRoute: string
 {
     /** Avancer d'un pas imposé. */
@@ -18,4 +18,22 @@ enum NativeGameRoute: string
 
     /** Jouer une partie entière. */
     case Play = 'play';
+
+    /** Bâtir l'état d'origine d'une partie, sans la jouer. */
+    case Origin = 'origin';
+
+    /** Choisir pour un siège, sans appliquer son choix. */
+    case Decide = 'decide';
+
+    /** Lire un état comme un siège le voit. */
+    case View = 'view';
+
+    /** Dire ce qui a mené d'un état au suivant. */
+    case Step = 'step';
+
+    /** Servir à un siège les lignes du journal d'une partie. */
+    case Journal = 'journal';
+
+    /** Concéder. */
+    case Concede = 'concede';
 }
