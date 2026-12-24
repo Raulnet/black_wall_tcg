@@ -15,7 +15,7 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | Règles distinctes citées | 1 990 |
 | Fichiers citants | 1 831 |
 | Citations vers un numéro **inexistant** | 2 960 |
-| Candidats que la grammaire ne classe pas | 21 774 |
+| Candidats que la grammaire ne classe pas | 21 779 |
 
 ## Par racine
 
@@ -34,11 +34,11 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 46 872 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
-| tableau-de-mesure | 18 780 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
+| carte | 46 875 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| tableau-de-mesure | 18 790 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
 | millier | 14 834 | un séparateur de milliers (« 1 072 cartes ») |
 | pas-un-numero-du-reglement | 10 341 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 9 549 | une date `AAAA-MM-JJ` |
+| date | 9 553 | une date `AAAA-MM-JJ` |
 | unite | 524 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 152 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 101 | un pourcentage |
@@ -5047,7 +5047,7 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 
 | Nombre | Occurrences | Un exemple |
 |---|---|---|
-| 422 | 382 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
+| 422 | 384 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
 | 155 | 337 | `docs/tasks/cyberpunk/E11-moteur-rust/3.26-les-remplacements.md` — action of the `order_replacements`… |
 | 200 | 334 | `CLAUDE.md` — # written there and served, as POST /cyberpunk_tcg/{advance,answer,legal-actions,play}: `200`,… |
 | 150 | 289 | `docs/adr/0069-schema-1-48-un-token-sans-carte-de-corpus.md` — `create_token:undescribed_types:{nom}` (150,… |
