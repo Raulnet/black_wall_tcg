@@ -36,7 +36,7 @@ final class ParityHarnessTest extends TestCase
 
         $document = $register->toArray();
         self::assertSame([], $register->gaps());
-        self::assertSame(['migrated' => 0, 'partial' => 0, 'not_migrated' => 123], $document['states']);
+        self::assertSame(['migrated' => 0, 'partial' => 0, 'not_migrated' => 125], $document['states']);
         self::assertSame(
             ['occurrences' => 12, 'compared' => 0, 'notMigrated' => 12, 'gaps' => 0],
             $document['requests']['advance'],
@@ -117,6 +117,36 @@ final class ParityHarnessTest extends TestCase
         self::assertSame([[0, null, 0], [0, null, 1], [1, null, 0], [0, null, 2]], $asked);
         $lines = array_column($register->toArray()['lines']['decision'], 'compared', 'line');
         self::assertSame(['declared' => 3, 'none' => 1], array_filter($lines));
+    }
+
+    /** `concede` (cyberpunk E12/3.4): at each state at rest, for each seat; the game goes on as if nobody had conceded. */
+    public function test_each_seat_concedes_at_each_state_at_rest_and_the_game_goes_on(): void
+    {
+        $asked = [];
+        $register = $this->replay(static function (string $route, array $body) use (&$asked): MockResponse {
+            if ('concede' !== $route) {
+                return self::notMigrated($route);
+            }
+            $asked[] = [$body['state']['payload']['request']['kind'], $body['seat']];
+            $over = $body['state']['payload'];
+            $end = ['winner' => 1 - $body['seat'], 'cause' => 'concession'];
+            $over['result'] = $end;
+            $over['request'] = null;
+
+            return new MockResponse(self::PREFIX . json_encode([
+                'result' => $end + ['rule' => '1.16'],
+                'state' => ['version' => GameStateVersion::CURRENT, 'payload' => $over],
+            ], \JSON_THROW_ON_ERROR) . '}');
+        });
+
+        self::assertSame([], $register->gaps());
+        self::assertSame([
+            ['first_or_second', 0], ['first_or_second', 1], ['mulligan', 0], ['mulligan', 1],
+            ['mulligan', 0], ['mulligan', 1], ['roll_in', 0], ['roll_in', 1],
+        ], $asked);
+        $lines = array_column($register->toArray()['lines']['concession'], 'compared', 'line');
+        self::assertSame(['asked' => 4, 'not_asked' => 4], $lines);
+        self::assertSame(3, $register->requests()['answer']['occurrences'], 'the game has gone on');
     }
 
     public function test_one_value_changed_is_a_gap_with_its_json_path_and_both_values(): void

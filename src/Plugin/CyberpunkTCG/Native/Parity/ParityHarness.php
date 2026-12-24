@@ -6,6 +6,7 @@ namespace App\Plugin\CyberpunkTCG\Native\Parity;
 
 use App\Plugin\CyberpunkTCG\Game\Declared\DeclaredAnswers;
 use App\Plugin\CyberpunkTCG\Game\Effect\EffectStep;
+use App\Plugin\CyberpunkTCG\Game\Engine\Concession;
 use App\Plugin\CyberpunkTCG\Game\Engine\StepTaken;
 use App\Plugin\CyberpunkTCG\Game\Measure\GameMeasure;
 use App\Plugin\CyberpunkTCG\Game\Setup\SetupStep;
@@ -22,6 +23,8 @@ use App\Plugin\CyberpunkTCG\Game\Turn\TurnStep;
  * - each **request open** — `legal-actions` on the state at rest, PHP's `Offer` expected;
  * - each **decision** — `decide` with the seat asked and its behaviour, or the rank of its declared answer, what PHP
  *   chooses expected (cyberpunk E12/2.2);
+ * - each **concession** the state at rest allows — `concede` for the seat asked, then for its Rival, PHP's
+ *   `Concession::of()` expected (cyberpunk E12/3.4); the game itself goes on, nobody has conceded it;
  * - each **answer** — `answer` with the seat and the action the game answers (`baseline`, `random`, or the
  *   declaration of a fixture), PHP's accepted `Answer` expected;
  * - each **game with a seed, whole** — `play` once it has ended, PHP's origin, facts, end and fingerprint expected.
@@ -60,6 +63,7 @@ final readonly class ParityHarness
                 // L'état est au repos : `advance` y rend `{"step":null,"skipped":[],"state":…}` (fiche 4.1),
                 // comparé à l'octet avant que le siège demandé ne réponde.
                 $this->rest($replay, $declared);
+                $this->concessions($replay);
                 if (!$this->answer($game, $replay, $declared)) {
                     break; // a declared game: its declaration has no answer left for the seat asked
                 }
@@ -131,6 +135,20 @@ final readonly class ParityHarness
             [['rest', 'advance']],
             $replay->rank,
         );
+    }
+
+    private function concessions(ParityReplay $replay): void
+    {
+        foreach ([0, 1] as $seat) {
+            $asked = $seat === $replay->state->request?->seat;
+            $this->judge->judge(
+                'concede',
+                ParityBodies::concede($replay->json, $seat),
+                ParityBodies::conceded(Concession::of($replay->state, $seat)),
+                [['concession', $asked ? 'asked' : 'not_asked']],
+                $replay->rank,
+            );
+        }
     }
 
     /** The seat asked answers: `legal-actions`, then `answer`; `false` when a fixture's declaration has no more. */

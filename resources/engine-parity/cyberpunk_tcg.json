@@ -44,10 +44,16 @@
             "compared": 13573,
             "notMigrated": 0,
             "gaps": 0
+        },
+        "concede": {
+            "occurrences": 24872,
+            "compared": 24872,
+            "notMigrated": 0,
+            "gaps": 0
         }
     },
     "states": {
-        "migrated": 121,
+        "migrated": 123,
         "partial": 0,
         "not_migrated": 2
     },
@@ -1040,6 +1046,24 @@
                 "state": "migrated",
                 "occurrences": 104,
                 "compared": 104,
+                "notMigrated": 0,
+                "gaps": 0
+            }
+        ],
+        "concession": [
+            {
+                "line": "asked",
+                "state": "migrated",
+                "occurrences": 12436,
+                "compared": 12436,
+                "notMigrated": 0,
+                "gaps": 0
+            },
+            {
+                "line": "not_asked",
+                "state": "migrated",
+                "occurrences": 12436,
+                "compared": 12436,
                 "notMigrated": 0,
                 "gaps": 0
             }

@@ -34,6 +34,7 @@ use App\Plugin\CyberpunkTCG\Game\Turn\TurnStep;
  * | `decision` | the policies (`PolicyName`), `random_legal_action`, `only_legal_action`, `declared`, `none` | what a seat asked decides, by who decided it — `none`, a declaration without an answer left (cyberpunk E12/2.2) | `decide` |
  * | `game` | `play` | a measured game or a game of `random` played whole | `play` |
  * | `game` | `origin` | the origin of a game made of two lists (cyberpunk E12/2.1) | `origin` |
+ * | `concession` | `asked`, `not_asked` | a concession of the seat asked, of the other one, at each state at rest (cyberpunk E12/3.4) | `concede` |
  * | `rest` | `advance` | an `advance` on a state at rest (fiche 4.1) | `advance` |
  *
  * **The PHP side attributes an occurrence**: it knows which step it has just taken and which answer it has just given,
@@ -50,7 +51,7 @@ final class ParityRegister
 {
     public const string PATH = 'resources/engine-parity/cyberpunk_tcg.json';
 
-    public const array ROUTES = ['advance', 'legal-actions', 'answer', 'play', 'origin', 'decide'];
+    public const array ROUTES = ['advance', 'legal-actions', 'answer', 'play', 'origin', 'decide', 'concede'];
 
     /** The line of the family `decision` when nothing is declared any more: the decision is `null`. */
     public const string NOTHING_DECLARED = 'none';
@@ -84,6 +85,7 @@ final class ParityRegister
                 self::NOTHING_DECLARED,
             ],
             'game' => ['play', 'origin'],
+            'concession' => ['asked', 'not_asked'],
             // Fiche 4.1 : un `advance` sur un état au repos, que le harnais compare depuis cette fiche.
             'rest' => ['advance'],
         ];

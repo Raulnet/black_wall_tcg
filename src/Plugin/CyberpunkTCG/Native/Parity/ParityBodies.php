@@ -7,6 +7,7 @@ namespace App\Plugin\CyberpunkTCG\Native\Parity;
 use App\Plugin\CyberpunkTCG\Game\Engine\Answer;
 use App\Plugin\CyberpunkTCG\Game\Engine\StepTaken;
 use App\Plugin\CyberpunkTCG\Game\Request\Offer;
+use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Game\State\GameStateVersion;
 use App\Plugin\CyberpunkTCG\Game\Turn\SkippedEffect;
 use App\Plugin\CyberpunkTCG\Native\NativeEngineClient;
@@ -72,6 +73,21 @@ final class ParityBodies
             'actionId' => $decision[0],
             'decidedBy' => $decision[1],
         ]]);
+    }
+
+    /** The body of `concede` (cyberpunk E12/3.4). */
+    public static function concede(string $state, int $seat): string
+    {
+        return NativeEngineClient::envelope() . ',"state":' . self::state($state) . ',"seat":' . $seat . '}';
+    }
+
+    /** `{"result","state"}`, the game a concession ended: its end with its rule, as `view` renders it. */
+    public static function conceded(GameState $over): string
+    {
+        $result = $over->result ?? throw new \LogicException('A conceded game has a result.');
+
+        return '{"result":' . self::json($result->toArray() + ['rule' => $result->cause->rule()])
+            . ',"state":' . self::state(self::json($over->toArray())) . '}';
     }
 
     /** @param array{decks: list<array{name: string, list: string}>, seed: int} $play */
