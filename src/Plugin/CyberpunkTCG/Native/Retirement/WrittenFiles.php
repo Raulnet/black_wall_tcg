@@ -28,6 +28,8 @@ final class WrittenFiles
             'native/cyberpunk/tests/invariants-vector.json']],
         [self::PLUGIN . 'Command\\CyberpunkRustParityCommand', '5.2, 5.3', [
             'resources/engine-parity/cyberpunk_tcg.json']],
+        [self::PLUGIN . 'Command\\CyberpunkRustSeedsCommand', '5.2, 5.3', [
+            'src/Plugin/CyberpunkTCG/document/engine/seeds.md']],
         [self::PLUGIN . 'Native\\Scenario\\EngineTape', '5.2, 5.3', [
             // and with it the cases it counts, a directory of its own: `native/cyberpunk/tests/scenarios/`
             'resources/engine-scenarios/cyberpunk_tcg.json']],

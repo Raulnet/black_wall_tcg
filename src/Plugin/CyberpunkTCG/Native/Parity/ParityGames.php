@@ -29,6 +29,8 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
  * - **the 81 measured games** — every ordered pair of `Resources/Decks/*.txt` sorted by name, the seed `9 × i + j`,
  *   `baseline` against `baseline` to the end: the loop of `GameMeasure` and of `cyberpunk:state:export`;
  * - **the games of `random`** — [ten seeds of one pair](#random), `random` against `random` (cyberpunk E12/2.3);
+ * - **the games more** — [ten seeds more per pair and per behaviour](#les-graines-en-plus) (cyberpunk E12/3.1), which
+ *   `cyberpunk:rust:seeds` compares whole; the harness itself does not replay them;
  * - **the fixture games** — each `tests/js/e2e/fixtures/cyberpunk-*.json`, its origin without seed from its two lists
  *   (named by their title, the first line `# …` of a list), its declaration and its declared answers, played as
  *   `DeclaredGame` plays it until the declaration has no answer left for the seat asked;
@@ -43,6 +45,9 @@ final readonly class ParityGames
     private const array RANDOM_PAIR = ['gig_control', 'hanako_control'];
 
     private const int RANDOM_SEEDS = 10;
+
+    /** How many seeds more each ordered pair plays under each behaviour (ADR 0898, point 2). */
+    public const int MORE_SEEDS = 10;
 
     private AbilityCharacteristics $cards;
 
@@ -87,7 +92,7 @@ final readonly class ParityGames
     /**
      * <a id="random"></a>
      * Ten games of `random` against itself (cyberpunk E12/2.3), one pair of lists, the seeds 0 to 9: what `baseline`
-     * never plays. The 1 620 games more are fiche 3.1's, compared once and not tracked.
+     * never plays. The 1 620 games more are [`more()`](#les-graines-en-plus)'s, compared whole and not tracked.
      *
      * @return \Generator<ParityGame>
      */
@@ -96,6 +101,35 @@ final readonly class ParityGames
         foreach (range(0, self::RANDOM_SEEDS - 1) as $seed) {
             $name = sprintf('random-%d-%s-%s', $seed, ...self::RANDOM_PAIR);
             yield $this->seeded($name, 'random', self::RANDOM_PAIR, $seed, CpuBehaviour::Random, null);
+        }
+    }
+
+    /**
+     * <a id="les-graines-en-plus"></a>
+     * The 1 620 games more (cyberpunk E12/3.1, ADR 0898): ten seeds more for each of the 81 ordered pairs, both seats
+     * `baseline`, then the same games with both seats `random`.
+     *
+     * **The seed of the pair `(i, j)` at the turn `k`, 1 to 10, is `81·k + 9·i + j`**: the rule of the measure
+     * ([the campaign](../../Game/Measure/SetupCampaign.php#la-campagne)) carried on past its 81 seeds. So the seeds
+     * run from 81 to 890, none is a seed of a measured game (0 to 80) nor of the games of [`random`](#random) (0 to
+     * 9), and no two pairs share one: two pairs at one seed may shuffle their decks into the same positions. The two
+     * behaviours share theirs, and therefore start from the same shuffles.
+     *
+     * @return \Generator<ParityGame>
+     */
+    public function more(CpuBehaviour $behaviour): \Generator
+    {
+        $slugs = array_keys($this->lists);
+        $pairs = \count($slugs) ** 2;
+        foreach (range(1, self::MORE_SEEDS) as $turn) {
+            foreach ($slugs as $i => $first) {
+                foreach ($slugs as $j => $second) {
+                    $seed = $pairs * $turn + \count($slugs) * $i + $j;
+                    $name = sprintf('%s-%d-%s-%s', $behaviour->value, $seed, $first, $second);
+                    $kind = CpuBehaviour::Random === $behaviour ? 'random' : 'measured';
+                    yield $this->seeded($name, $kind, [$first, $second], $seed, $behaviour, null);
+                }
+            }
         }
     }
 

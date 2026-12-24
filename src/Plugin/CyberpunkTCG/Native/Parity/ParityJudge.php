@@ -17,12 +17,16 @@ use App\Plugin\CyberpunkTCG\Native\NativeEngineReply;
  * - anything else — a gap: a `422` where PHP accepted, an `error` (`400 unreadable_state` is a PHP state the Rust
  *   contract does not read), a body out of contract.
  *
- * It keeps the FIRST gap of the game being played — its rank, its route, its lines, the path and the two values.
+ * It keeps the FIRST gap of the game being played — its rank, its route, its lines, the path and the two values — and
+ * its first `501` in the same form, which the register only counts (cyberpunk E12/3.1).
  */
 final class ParityJudge
 {
     /** @var array<string, mixed>|null */
     private ?array $first = null;
+
+    /** @var array<string, mixed>|null */
+    private ?array $unserved = null;
 
     private string $game = '';
 
@@ -37,12 +41,19 @@ final class ParityJudge
     {
         $this->game = $game;
         $this->first = null;
+        $this->unserved = null;
     }
 
     /** @return array<string, mixed>|null the first gap of the game begun */
     public function firstGap(): ?array
     {
         return $this->first;
+    }
+
+    /** @return array<string, mixed>|null the first request of the game begun answered `501` */
+    public function firstUnserved(): ?array
+    {
+        return $this->unserved;
     }
 
     /**
@@ -61,16 +72,19 @@ final class ParityJudge
             $outcome = null === $divergence ? ParityOutcome::Same : ParityOutcome::Gap;
         }
         $this->register->count($route, $lines, $outcome);
+        $where = [
+            'game' => $this->game,
+            'rank' => $rank,
+            'route' => $route,
+            'lines' => array_map(static fn (array $line): string => $line[0] . ':' . $line[1], $lines),
+            'status' => $reply->status,
+        ];
         if (null !== $divergence && null === $this->first) {
-            $this->first = [
-                'game' => $this->game,
-                'rank' => $rank,
-                'route' => $route,
-                'lines' => array_map(static fn (array $line): string => $line[0] . ':' . $line[1], $lines),
-                'status' => $reply->status,
-                ...$divergence,
-            ];
+            $this->first = [...$where, ...$divergence];
             $this->register->gap($this->first);
+        }
+        if (ParityOutcome::NotMigrated === $outcome && null === $this->unserved) {
+            $this->unserved = [...$where, 'path' => '$', 'php' => 'servi', 'rust' => self::cut($reply->body)];
         }
     }
 
