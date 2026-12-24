@@ -1,11 +1,13 @@
-# Le contrat HTTP du moteur Rust de Cyberpunk TCG — contenu `1.0`
+# Le contrat HTTP du moteur Rust de Cyberpunk TCG — contenu `1.1`
 
 <a id="contrat"></a>
 
 Ce document dit le **contenu** des dix routes de jeu de `cyberpunk_tcg`, toutes servies : ce que chacune lit sous
 l'enveloppe, et ce qu'elle rend sous `result` ou `refusal`. La **forme** commune — l'enveloppe,
 les deux versions, les statuts, les erreurs — est [`native/core/CONTRACT.md`](../../../../../native/core/CONTRACT.md) ;
-la version du contenu est `routes::CONTENT` (`native/cyberpunk/src/routes.rs`), publiée par `GET /health`.
+la version du contenu est `routes::CONTENT` (`native/cyberpunk/src/routes.rs`), publiée par `GET /health`. **Le contenu `1.1`** nomme par sa place un corps
+d'attaque parti dans une zone cachée, sert cachée l'option d'une source cachée, et nomme la source qu'une réponse révèle
+([E14/0.3](../../../../../docs/tasks/cyberpunk/E14-simulations/0.3-le-masquage-d-une-attaque-et-du-journal-corrige.md#livree)).
 
 **Le moteur Rust fait foi** : une route rend ce que `referee::Referee` et `whole_game` rendent
 ([E12/5.3](../../../../../docs/tasks/cyberpunk/E12-retrait-du-moteur-php/5.3-le-retrait-du-moteur-php.md#livree)).
@@ -44,7 +46,7 @@ chaque objet dans l'ordre de clefs que le contrat d'état écrit, `/` écrit `\/
 **un objet vide s'écrit `[]`** (`revealed` d'un pas qui ne montre rien).
 
 **Comparer à l'octet** : le corps d'une réponse `200` est exactement
-`{"contract":"1.1","content":"1.0","result":` + *result* + `}`. Les deux versions étant fixées par la requête, le préfixe est connu
+`{"contract":"1.1","content":"1.1","result":` + *result* + `}`. Les deux versions étant fixées par la requête, le préfixe est connu
 d'avance : ce qui reste, sans le `}` final, est le `result` à l'octet.
 
 <a id="l-etat"></a>
@@ -227,7 +229,7 @@ déclaration (`Declaration::fromArray()`) ; la liste du siège 0, puis celle du 
 déclaration vide s'écrit `{}`, et non le `[]` de `json_encode()`.
 
 ```json
-{"contract":"1.1","content":"1.0","decks":[{"name":"gig_control_ggy","list":"…"},{"name":"hanako_control_bbg","list":"…"}],"seed":1,"declared":null}
+{"contract":"1.1","content":"1.1","decks":[{"name":"gig_control_ggy","list":"…"},{"name":"hanako_control_bbg","list":"…"}],"seed":1,"declared":null}
 ```
 
 ```json
@@ -279,7 +281,7 @@ siège, `0` ou `1` ; `behaviour` et `answered` ; l'offre de l'état, comme pour 
 déclaration répondrait ; la demande et son siège.
 
 ```json
-{"contract":"1.1","content":"1.0","state":{"version":"1.15","payload":{"…":"…"}},"declared":null,"seat":0,"behaviour":"baseline","answered":null}
+{"contract":"1.1","content":"1.1","state":{"version":"1.15","payload":{"…":"…"}},"declared":null,"seat":0,"behaviour":"baseline","answered":null}
 ```
 
 ```json
@@ -304,7 +306,7 @@ déclaration répondrait ; la demande et son siège.
 | `masked` | `true` pour un siège, `false` sans siège | `view/mod.rs` |
 | `viewer` | le siège qui lit | `view/mod.rs` |
 | `turn`, `phase`, `firstPlayer`, `activeSeat` | ceux de l'état | `view/mod.rs` |
-| `awaiting` | la demande ouverte, ou `null` : `{seat,kind,label,rule}` ; `effect`, `attack` et `question` selon la demande | [`view/awaiting.rs`](../../../../../native/cyberpunk/src/view/awaiting.rs), [`view/arrivals.rs`](../../../../../native/cyberpunk/src/view/arrivals.rs) |
+| `awaiting` | la demande ouverte, ou `null` : `{seat,kind,label,rule}` ; `effect`, `attack` et `question` selon la demande ; un corps parti dans une zone cachée au siège y est nommé par sa place | [`view/awaiting.rs`](../../../../../native/cyberpunk/src/view/awaiting.rs), [`view/arrivals.rs`](../../../../../native/cyberpunk/src/view/arrivals.rs) |
 | `legalActions` | l'offre, au seul siège demandé, `[]` sinon : `{id,kind,label,rule,designates,cost,gain}` | [`view/mask.rs::actions()`](../../../../../native/cyberpunk/src/view/mask.rs), [`view/prices.rs`](../../../../../native/cyberpunk/src/view/prices.rs) |
 | `acts` | `{play,sell,call,attack,effects}` au siège que `main_phase` demande, `null` sinon | [`view/acts.rs`](../../../../../native/cyberpunk/src/view/acts.rs) |
 | `legendCall` | `{label,cost,reason}`, ou `null` | [`view/legend_call.rs`](../../../../../native/cyberpunk/src/view/legend_call.rs) |
@@ -312,7 +314,7 @@ déclaration répondrait ; la demande et son siège.
 | `effects` | `{queue,resolving,suspended,replaced,sights}` | [`view/effects.rs`](../../../../../native/cyberpunk/src/view/effects.rs) |
 | `costs` | `[{id,cost}]`, sa main ; les deux mains sans siège | [`view/readings.rs`](../../../../../native/cyberpunk/src/view/readings.rs) |
 | `result` | `{winner,cause,rule}`, ou `null` | [`view/readings.rs`](../../../../../native/cyberpunk/src/view/readings.rs) |
-| `state` | l'état masqué, sans sa version : `seed` et `randomDraws` absents, une carte cachée `{id,hidden,state}` | [`view/mask.rs::state()`](../../../../../native/cyberpunk/src/view/mask.rs), [`view/hidden.rs`](../../../../../native/cyberpunk/src/view/hidden.rs), [`view/mask.rs`](../../../../../native/cyberpunk/src/view/mask.rs) |
+| `state` | l'état masqué, sans sa version : `seed` et `randomDraws` absents, une carte cachée `{id,hidden,state}`, un corps d'`attack` ou d'`effects.replaced[].fight` parti dans une zone cachée au siège nommé par sa place | [`view/mask.rs::state()`](../../../../../native/cyberpunk/src/view/mask.rs), [`view/hidden.rs`](../../../../../native/cyberpunk/src/view/hidden.rs), [`view/mask.rs`](../../../../../native/cyberpunk/src/view/mask.rs) |
 | `action` | l'identifiant reçu, ses places relues en identités ; `null` si la requête n'en porte pas | `view/mask.rs::unmask()` |
 
 **Toute clef de ce tableau est toujours là** : `null` ou `[]` y est une réponse (`acts` d'un siège qu'on ne demande pas, `legalActions`
@@ -361,7 +363,7 @@ l'attaque nomme une carte qu'aucune zone ne tient, ou un Program, n'a pas de vue
 L'état `setup-first-or-second` lu par le siège 0, `board` et les sièges abrégés :
 
 ```json
-{"contract":"1.1","content":"1.0","state":{"version":"1.15","payload":{"…":"…"}},"seat":0,"action":"go_first"}
+{"contract":"1.1","content":"1.1","state":{"version":"1.15","payload":{"…":"…"}},"seat":0,"action":"go_first"}
 ```
 
 ```json
@@ -412,7 +414,7 @@ formée, un tirage que la déclaration ne donne pas, et un état qui ne se rejou
 La mise en place de la partie de graine 1, lue par le siège 0 : sa main par identités, l'autre par places.
 
 ```json
-{"contract":"1.1","content":"1.0","before":{"version":"1.15","payload":{"…":"…"}},"after":{"version":"1.15","payload":{"…":"…"}},"declared":null,"seat":0,"by":{"kind":"imposed"}}
+{"contract":"1.1","content":"1.1","before":{"version":"1.15","payload":{"…":"…"}},"after":{"version":"1.15","payload":{"…":"…"}},"declared":null,"seat":0,"by":{"kind":"imposed"}}
 ```
 
 ```json
@@ -458,15 +460,16 @@ clef de `detail` que le moteur ne connaît pas est rendue telle quelle, après l
 |---|---|---|
 | une carte | l'état d'après | `hidden` quand le siège ne la voyait ni avant ni après ; `card` alors `null`, et `seat`, `zone` disent où elle est |
 | un dé `s0-d6` | l'état d'après | `seat`, son propriétaire, et `die` `{shape,value}` ; `value` est `null` quand aucune zone ne tient le dé |
-| un effet `e3`, un remplacement `r0` | l'état d'**avant** | la `card` de sa source ; `hidden` quand le siège ne voyait pas la source avant, `card` alors `null` |
-| une ligne `l0` | l'état d'**avant** | la `card` et le `hidden` de la carte qui la précède |
-| une option, un nombre, une Gig area | — | son `id` seul |
+| un effet `e3`, un remplacement `r0` | l'état d'**avant**, sa source dans celui d'après quand la réponse la révèle | la `card` de sa source ; `hidden` quand le siège ne la voyait ni avant ni après, `card` alors `null` |
+| une ligne `l0` | comme un effet | la `card` et le `hidden` de la carte qui la précède |
+| une option `o0` | — | son `id` ; `hidden` quand la source de l'effet qui la demande est cachée au siège, avant et après |
+| un nombre, un type de carte, une Gig area | — | son `id`, et pour une Gig area son `seat` et sa `zone` |
 
 `pieces` et `hand` portent ce que la phrase lit dans les deux états. L'appelant
 recopie les autres clefs de sa ligne (`seat`, `controller`, `kind`, `rule`, `decidedBy`, `outcome`, `refusedCode`, `at`), écrit `text`,
 `name` et `refusedReason`, et compte aussi comme masquée une ligne dont le refus rendu lisible cache une carte. Le texte de l'option
-choisie d'un effet se lit de SA ligne stockée, `detail.effect` (`card`, `line`, `at`) : celui de la réponse a perdu sa carte quand la
-source est cachée, et la phrase dit l'option quand même.
+choisie d'un effet se lit de SA ligne stockée, `detail.effect` (`card`, `line`, `at`), **sauf une option servie `hidden`** : la phrase
+n'en dit alors que le rang (« Option 1 »), comme `detail.effect.text` est tu.
 
 Chaque ligne de `steps` est `{sequence,seat,turn,step,text}`, celle de
 [`journal/steps.rs`](../../../../../native/cyberpunk/src/journal/steps.rs) sans `name` ; un rang en donne zéro, une ou plusieurs,
@@ -479,7 +482,7 @@ ligne d'une autre forme aussi.
 La vente du rang 14 de la même partie, et sa mise en place, lues par le siège 1 (`states` porte les rangs 2, 3, 13 et 14) :
 
 ```json
-{"contract":"1.1","content":"1.0","states":[{"sequence":2,"state":{"…":"…"}},"…"],"rows":[{"sequence":14,"seat":0,"kind":"main_phase","rule":"8.10","actionId":"sell_for_turn:s0-m20","alternatives":["…"],"detail":{"fact":{"seat":0,"kind":"main_phase","option":"sell_for_turn","designates":["s0-m20"],"actionId":"sell_for_turn:s0-m20"}},"outcome":"accepted"}],"steps":[3],"declared":null,"seat":1}
+{"contract":"1.1","content":"1.1","states":[{"sequence":2,"state":{"…":"…"}},"…"],"rows":[{"sequence":14,"seat":0,"kind":"main_phase","rule":"8.10","actionId":"sell_for_turn:s0-m20","alternatives":["…"],"detail":{"fact":{"seat":0,"kind":"main_phase","option":"sell_for_turn","designates":["s0-m20"],"actionId":"sell_for_turn:s0-m20"}},"outcome":"accepted"}],"steps":[3],"declared":null,"seat":1}
 ```
 
 ```json
@@ -509,7 +512,7 @@ La règle est donc `1.10`, `1.11` ou `1.14` pour une partie gagnée ou perdue en
 La route n'a aucune garde : tout état qui se lit reçoit sa concession ou son refus.
 
 ```json
-{"contract":"1.1","content":"1.0","state":{"version":"1.15","payload":{"…":"…"}},"seat":1}
+{"contract":"1.1","content":"1.1","state":{"version":"1.15","payload":{"…":"…"}},"seat":1}
 ```
 
 ```json
@@ -561,7 +564,7 @@ par `native/cyberpunk/tests/http_routes.rs`. `ÉTAT(nom)` est `{"version":"1.15"
 fichier `native/cyberpunk/tests/states/{nom}.json` tel quel ; `DÉCLARATION` est la déclaration de la fixture e2e
 `cyberpunk-setup`, `{"rolls":[[14,9]],"decks":[[…6 cartes…],[]],"legends":[[],[]],"mulligans":[[],[]],"answers":[["go_first","keep_hand"],["keep_hand"]],"gigs":[[],[]]}`.
 
-| Route | Corps envoyé (après `"contract":"1.1","content":"1.0"`) | Statut |
+| Route | Corps envoyé (après `"contract":"1.1","content":"1.1"`) | Statut |
 |---|---|---|
 | `advance` | `"state":ÉTAT(delayed-trigger),"declared":null` | `200` (`finish_effect`, le Program tenu rendu au trash) |
 | `answer` | `"state":ÉTAT(setup-first-or-second),"declared":DÉCLARATION,"seat":0,"action":"go_first"` | `200` |
@@ -576,7 +579,7 @@ fichier `native/cyberpunk/tests/states/{nom}.json` tel quel ; `DÉCLARATION` est
 | `concede` | `"state":ÉTAT(setup-mulligan),"seat":1` | `200` (acceptée pendant la mise en place, le siège 0 gagnant) |
 | `concede` | `"state":ÉTAT(overtime-won),"seat":0` | `422` (`game_over`, règle `1.11`) |
 
-Le `200` est `{"contract":"1.1","content":"1.0","result":{"fact":{"seat":0,"kind":"first_or_second","option":"go_first","designates":[],"actionId":"go_first"},"paid":[],"skipped":[],"state":{…}}}`,
+Le `200` est `{"contract":"1.1","content":"1.1","result":{"fact":{"seat":0,"kind":"first_or_second","option":"go_first","designates":[],"actionId":"go_first"},"paid":[],"skipped":[],"state":{…}}}`,
 le `422` porte le refus de [l'exemple d'une partie](#exemples-du-php) (code `action_refused`, règle `7.5.2`) ;
 les routes de la mise en place sont tenues en détail par `native/cyberpunk/tests/setup_contract.rs`. Les erreurs que ce contenu ajoute :
 
