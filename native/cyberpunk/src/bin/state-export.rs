@@ -29,7 +29,7 @@ use engine_cyberpunk::fact::{Fact, FactLog};
 use engine_cyberpunk::invariants;
 use engine_cyberpunk::ordered::Ordered;
 use engine_cyberpunk::policy::CpuBehaviour;
-use engine_cyberpunk::referee::{Answer, Referee, StepTaken};
+use engine_cyberpunk::referee::{Answer, Referee};
 use engine_cyberpunk::reference::{self, BEHAVIOURS};
 use engine_cyberpunk::request::{ActionKind, Offer, REQUEST_KINDS};
 use engine_cyberpunk::setup;
@@ -102,7 +102,7 @@ impl<'a> Listed<'a> {
     }
 }
 
-/// Une partie à écrire : son chemin sans extension, qui répond, et ce que ses états doivent être.
+/// Une partie à écrire : son chemin sans extension, son arbitre, son origine et qui répond.
 struct Played<'a> {
     path: String,
     referee: Referee,
@@ -143,10 +143,6 @@ impl Recorder for Track<'_> {
             Some(_) => {}
         }
 
-        Ok(())
-    }
-
-    fn step(&mut self, _before: &GameState, _step: &StepTaken) -> Result<(), String> {
         Ok(())
     }
 
