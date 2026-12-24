@@ -99,6 +99,21 @@ final class CyberpunkSessionGame
         );
     }
 
+    /** @return array<string, mixed> the body of `/concede` */
+    public function concede(): array
+    {
+        return $this->post(sprintf('/api/sessions/%d/concede', $this->id), []);
+    }
+
+    /** @return array<string, mixed> the body of a reading, `state` or `journal` */
+    public function read(string $what): array
+    {
+        $this->client->loginUser($this->player);
+        $this->client->request('GET', sprintf('/api/sessions/%d/%s', $this->id, $what));
+
+        return (array) json_decode((string) $this->client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+    }
+
     public function status(): int
     {
         return $this->client->getResponse()->getStatusCode();

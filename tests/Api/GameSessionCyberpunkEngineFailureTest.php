@@ -95,6 +95,53 @@ final class GameSessionCyberpunkEngineFailureTest extends WebTestCase
         self::assertCount(\count($before['snapshots']) + 1, $game->stored()['snapshots']);
     }
 
+    /** Cyberpunk E12/4.2 — a reading that fails is the same error, and a concession not judged is not written. */
+    #[DataProvider('failures')]
+    public function test_a_reading_whose_service_fails_says_so_and_reads_again(
+        \Closure $failure,
+        int $status,
+        string $code,
+    ): void {
+        $engine = new AskedNativeEngine();
+        $game = $this->open(CyberpunkSessionMotor::Rust, 'human', 2026, $engine);
+        $this->playUntilAsked($game, 'main_phase');
+        $before = $game->stored();
+        $readings = [
+            'view' => static fn (): array => $game->read('state'),
+            'step' => static fn (): array => $game->read('state'),
+            'journal' => static fn (): array => $game->read('journal'),
+            'concede' => $game->concede(...),
+        ];
+
+        foreach ($readings as $failing => $read) {
+            $engine->instead = static fn (NativeGameRoute $route): ?NativeGameAnswer
+                => $failing === $route->value ? $failure() : null;
+            $body = $read();
+            self::assertSame([$status, $code], [$game->status(), $body['error']['code'] ?? null], $failing);
+            self::assertSame(['success', 'error'], array_keys($body));
+            self::assertSame($before, $game->stored(), $failing);
+            $engine->instead = null;
+            $read();
+            self::assertSame(200, $game->status(), $failing);
+        }
+    }
+
+    /** The rank is written before it is read: a reading that fails loses nothing, and `/state` serves the rank written. */
+    public function test_a_step_written_and_not_read_is_kept(): void
+    {
+        $engine = new AskedNativeEngine();
+        $game = $this->open(CyberpunkSessionMotor::Rust, 'cpu', 7, $engine);
+        $engine->instead = static fn (NativeGameRoute $route): ?NativeGameAnswer => NativeGameRoute::View === $route
+            ? throw NativeEngineUnavailable::unreachable('http://engine:8080', 'refused') : null;
+
+        self::assertSame('ENGINE_UNAVAILABLE', $game->advance()['error']['code']);
+
+        self::assertCount(2, $game->stored()['snapshots']);
+        $engine->instead = null;
+        self::assertSame(1, $game->read('state')['data']['projection']['sequence']);
+        self::assertSame(2, $game->advance()['data']['projection']['sequence']);
+    }
+
     /** @return iterable<string, array{\Closure, int, string}> */
     public static function failures(): iterable
     {
