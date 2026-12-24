@@ -38,7 +38,7 @@ pub use hidden::HiddenCards;
 
 use crate::cards::CardBook;
 use crate::effect::persistent::Question;
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::request::{LegalAction, Offer};
 use crate::state::{GameState, Phase, to_php_json};
 
@@ -58,7 +58,7 @@ impl<'a> Reading<'a> {
         book: &'a CardBook,
         viewer: Option<i64>,
         offer: Option<&'a Offer>,
-    ) -> Result<Reading<'a>, NotPorted> {
+    ) -> Result<Reading<'a>, Guard> {
         Ok(Reading {
             question: Question::of(state, book),
             viewer,
@@ -107,7 +107,7 @@ impl<'a> Reading<'a> {
     }
 
     /// Le `result` de la route, à l'octet du PHP. `action` est l'identifiant à relire.
-    pub fn write(&self, action: Option<&str>) -> Result<String, NotPorted> {
+    pub fn write(&self, action: Option<&str>) -> Result<String, Guard> {
         let state = self.state();
         let offered = offers::of(self)?;
 

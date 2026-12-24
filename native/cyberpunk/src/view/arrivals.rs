@@ -13,7 +13,7 @@ use crate::cards::ast::{Node, Verb};
 use crate::effect::asked::Asked;
 use crate::effect::gig_values::{self, adjustment};
 use crate::effect::targets;
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::request::{ActionKind, Offer, designation};
 
 /// Une table PHP à clefs `string`, dans l'ordre de l'offre.
@@ -37,7 +37,7 @@ impl Serialize for Arrivals<'_> {
     }
 }
 
-pub fn of<'a>(reading: &Reading, offer: &'a Offer) -> Result<Option<Arrivals<'a>>, NotPorted> {
+pub fn of<'a>(reading: &Reading, offer: &'a Offer) -> Result<Option<Arrivals<'a>>, Guard> {
     let (state, book) = (reading.state(), reading.book());
     if state.effects.resolving.is_none() {
         return Ok(None);

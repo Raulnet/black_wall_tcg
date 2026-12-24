@@ -25,7 +25,7 @@ use std::collections::HashSet;
 
 use crate::cards::ast::{CardAst, CardType, ConditionNode, EventNode, Line, LineGenre, OnlyEvent, Timing, Trigger};
 use crate::cards::{Card, CardBook, CardName, Characteristics};
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::state::{Binding, CardInstance, GameState, TurnMark, ZoneKind};
 
 use super::awaited::Awaited;
@@ -77,12 +77,7 @@ impl<'a> Hearing<'a> {
     /// **Tout ce que l'événement rencontre est lu avant la première écriture** (E13/2.3) : sans `$before`, les auditeurs
     /// et la marge d'un « the next time » se lisent sur l'état d'AVANT ses propres marques, qui est `after` tant que rien
     /// n'y est écrit. Les effets rendus en attente, eux, se lisent sur l'état que les marques ont laissé.
-    pub fn heard(
-        &self,
-        mut after: GameState,
-        event: &Occurrence,
-        before: Option<&GameState>,
-    ) -> Result<Heard, NotPorted> {
+    pub fn heard(&self, mut after: GameState, event: &Occurrence, before: Option<&GameState>) -> Result<Heard, Guard> {
         let read = before.unwrap_or(&after);
         let known: HashSet<String> = after.effects.once_per_turn.iter().map(turn_mark_key).collect();
         let mut marks: Vec<TurnMark> = Vec::new();
@@ -134,7 +129,7 @@ impl<'a> Hearing<'a> {
         turn: i64,
         known: &HashSet<String>,
         marks: &mut Vec<TurnMark>,
-    ) -> Result<(), NotPorted> {
+    ) -> Result<(), Guard> {
         for (listener, line, looked) in self.looking_back(read, event)? {
             let worded = looked.worded();
             if EventMatch::times(&worded, 0, event, &listener, self.book, read)?.is_empty() {
@@ -157,7 +152,7 @@ impl<'a> Hearing<'a> {
 
     /// `Hearing::moment()` — 8.6.2.2, 8.16.1 : les lignes des pièces en jeu de `$seat` qui attendent ce moment de
     /// son tour, chacune en attente une fois.
-    pub fn moment(&self, state: GameState, timing: Timing, seat: i64) -> Result<Heard, NotPorted> {
+    pub fn moment(&self, state: GameState, timing: Timing, seat: i64) -> Result<Heard, Guard> {
         let mut met: Vec<(Listener, i64, i64, Vec<Binding>)> = Vec::new();
         for (listener, line, index, _) in self.listeners(&state, |worded, holder, in_play| {
             in_play && holder == seat && worded.timing == timing
@@ -176,7 +171,7 @@ impl<'a> Hearing<'a> {
         mut state: GameState,
         met: Vec<(Listener, i64, i64, Vec<Binding>)>,
         read: Option<&GameState>,
-    ) -> Result<Heard, NotPorted> {
+    ) -> Result<Heard, Guard> {
         let mut count = 0;
         let mut left = Vec::new();
         for (listener, line, index, bound) in met {
@@ -219,7 +214,7 @@ impl<'a> Hearing<'a> {
         &self,
         state: &GameState,
         hears: impl Fn(&Worded, i64, bool) -> bool,
-    ) -> Result<Vec<Heeding<'a>>, NotPorted> {
+    ) -> Result<Vec<Heeding<'a>>, Guard> {
         let mut found = Vec::new();
         for (seat, zone, card) in copies(state) {
             let known = self.known(&card.card)?;
@@ -250,7 +245,7 @@ impl<'a> Hearing<'a> {
         &self,
         state: &GameState,
         event: &Occurrence,
-    ) -> Result<Vec<(Listener, &'a Line, &'a LookedBack)>, NotPorted> {
+    ) -> Result<Vec<(Listener, &'a Line, &'a LookedBack)>, Guard> {
         let mut found = Vec::new();
         for (seat, zone, card) in copies(state) {
             let known = self.known(&card.card)?;
@@ -270,11 +265,9 @@ impl<'a> Hearing<'a> {
         Ok(found)
     }
 
-    /// La carte du corpus suivi, « non porté » quand il ne la porte pas.
-    fn known(&self, slug: &CardName) -> Result<&'a Card, NotPorted> {
-        self.book
-            .card_of(slug)
-            .ok_or_else(|| NotPorted::new(format!("la carte `{slug}`, absente du corpus suivi")))
+    /// La carte du corpus suivi, une garde quand il ne la porte pas.
+    fn known(&self, slug: &CardName) -> Result<&'a Card, Guard> {
+        self.book.card_of(slug).ok_or_else(|| Guard::unknown_card(slug.slug()))
     }
 }
 
@@ -309,10 +302,10 @@ fn hears(worded: &Worded, in_play: bool, event: &Occurrence) -> bool {
 }
 
 /// Ce qu'un tour lit d'une carte qui a un déclencheur à entendre, ou le refus de la décrire.
-fn described<'a>(known: &'a Card, card: &CardInstance) -> Result<&'a Characteristics, NotPorted> {
+fn described<'a>(known: &'a Card, card: &CardInstance) -> Result<&'a Characteristics, Guard> {
     known
         .characteristics()
-        .map_err(|error| NotPorted::new(format!("la carte `{}` ({error})", card.card)))
+        .map_err(|error| Guard::undescribed_card(card.card.slug(), error))
 }
 
 /// Si les déclencheurs de la copie travaillent là où elle se tient (10.22.3).

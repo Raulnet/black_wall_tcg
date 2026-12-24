@@ -12,14 +12,13 @@
 
 use super::index;
 use crate::pay::SellTags;
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::request::{ActionKind, ActionVerdict, LegalAction};
 use crate::state::GameState;
 
 /// Le verdict de `sell_for_turn` à la demande `main_phase` du siège `seat` (déjà vérifié : c'est le siège demandé).
-pub(crate) fn judge(state: &GameState, seat: i64, action: LegalAction) -> Result<ActionVerdict, NotPorted> {
-    let cards = super::cards()
-        .ok_or_else(|| NotPorted::new("une vente quand l'export suivi des cartes ne se lit pas".to_owned()))?;
+pub(crate) fn judge(state: &GameState, seat: i64, action: LegalAction) -> Result<ActionVerdict, Guard> {
+    let cards = super::cards().ok_or_else(Guard::unreadable_cards)?;
     Ok(match refusal(state, seat, &action, cards)? {
         Some(refused) => refused,
         None => ActionVerdict::accept(action),
@@ -28,13 +27,13 @@ pub(crate) fn judge(state: &GameState, seat: i64, action: LegalAction) -> Result
 
 /// `SellRules::refusal()`, ses quatre refus dans l'ordre du PHP : l'arité, une vente déjà faite ce tour, une carte qui
 /// n'est pas dans la main, une carte sans Sell Tag. `Err` quand le lecteur des cartes ne sait pas décrire la carte (le
-/// PHP lève) : « non porté » plutôt qu'un verdict inventé.
+/// PHP lève) : une garde plutôt qu'un verdict inventé.
 pub(crate) fn refusal(
     state: &GameState,
     seat: i64,
     action: &LegalAction,
     cards: &dyn SellTags,
-) -> Result<Option<ActionVerdict>, NotPorted> {
+) -> Result<Option<ActionVerdict>, Guard> {
     let designates = action.designates();
     if designates.len() != 1 {
         // `Board::arity($action, 1)`.
@@ -58,9 +57,7 @@ pub(crate) fn refusal(
             format!("{wanted} is not in the hand of seat {seat}: a card is sold for turn from the hand."),
         )));
     };
-    let sell_tag = cards
-        .sell_tag(&card.card)
-        .map_err(|why| NotPorted::new(format!("la Sell Tag d'une carte que le lecteur refuse ({why})")))?;
+    let sell_tag = cards.sell_tag(&card.card).map_err(Guard::undescribed_payer)?;
     if !sell_tag {
         return Ok(Some(ActionVerdict::refuse(
             "3.12.1",

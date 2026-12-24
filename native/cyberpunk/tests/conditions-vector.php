@@ -108,8 +108,7 @@ $node = static function (string $slug, string $text) use ($plugin): array {
 
 $out = ['holds' => [], 'advance' => []];
 
-// Le verdict d'une condition, rendu par les gestionnaires du moteur PHP sur l'état déclaré. `fiche` épingle,
-// pour un cas refusé, la fiche que le « non porté » du Rust doit nommer.
+// Le verdict d'une condition, rendu par les gestionnaires du moteur PHP sur l'état déclaré.
 $holds = static function (string $name, array $payload, array $condition, ?string $fiche = null) use (&$out, $cards): void {
     $state = GameState::fromArray($payload);
     $context = Resolving::of($state, $cards->abilities(), $cards);
@@ -308,7 +307,7 @@ $holds('combined-all-faux', $patch($ctx($sombrero), ['seats' => $rivalDevant['se
     'conditions' => [$emptyNode, $controlMoreGt],
     'text' => 'all',
 ]);
-// Le premier membre tient : le second — non portable — n'est jamais évalué (`any` court-circuite).
+// Le premier membre tient : le second — jamais lu — n'est jamais évalué (`any` court-circuite).
 $holds('combined-any-court-circuit', $patch($fixerVide, ['effects' => $ctx($sombrero)['effects']]), [
     'kind' => 'condition', 'test' => 'any',
     'conditions' => [$emptyNode, $valuePair['condition']],
@@ -476,7 +475,7 @@ $derniereEnsuite = $main;
 $derniereEnsuite['seats'][0]['zones']['gig'] = [$die('d6', 1), $die('d6', 6)];
 $holds('becomes-derniere-valeur-faux', $becomesLie($derniereEnsuite, [['owner' => 0, 'shape' => 'd6']]), $becomesMin);
 
-// Les jointures : court-circuit d'`all` sur un premier faux (le second, non portable, n'est pas évalué), `any`
+// Les jointures : court-circuit d'`all` sur un premier faux (le second, jamais lu, n'est pas évalué), `any`
 // tout faux, `any` vrai au second membre.
 $holds('combined-all-court-circuit', $ctx($sombrero), [
     'kind' => 'condition', 'test' => 'all',
@@ -496,8 +495,7 @@ $holds('combined-any-vrai-au-second', $patch($ctx($sombrero), ['seats' => $rival
 
 /*
  * Les formes que la 3.19 ne portait pas : la mécanique des cibles et des comptes est la fiche 3.20, servie
- * depuis — le PHP rend son verdict, comparé ici. Restent épinglés en « non porté » les lecteurs que
- * `CurrentPower::of()` fait sans nous (review 3.19, remarque 1) plus bas.
+ * depuis — le PHP rend son verdict, comparé ici.
  */
 $cibler = static function (string $name, string $slug, string $text) use (&$holds, $node, $source, $ctx): void {
     ['line' => $line, 'condition' => $condition] = $node($slug, $text);
@@ -805,7 +803,7 @@ $advance('advance-otherwise-condition', $mistyOtherwise);
 // Review, section 2 : le cas ci-dessus n'a pas de liaison effects.3 — `did` est faux avec ou sans relecture de
 // la condition. Ici la carte révélée EST du type choisi (Gear choisi, mandibular-upgrade révélé) : la condition
 // de la précédente TIENT, `did` est vrai et l'instruction « Otherwise » est passée `otherwise` — le pas
-// `resolve_instruction` est comparé à l'octet, pas seulement le « non porté » au verbe.
+// `resolve_instruction` est comparé à l'octet.
 $mistyRevealed = $main;
 $mistyRevealed['seats'][0]['zones']['field'] = [['id' => 's0-g1', 'card' => 'mandibular-upgrade', 'owner' => 0, 'faceUp' => true, 'state' => 'ready', 'lag' => false, 'equippedTo' => null]];
 $mistyTenante = $ctx($misty, 1, 'effects.4', [

@@ -17,7 +17,7 @@ use crate::cards::ast::{
 use crate::cards::{CardBook, CardName, coverage};
 use crate::effect::forms::{self, Unread};
 use crate::effect::{ability, condition, counting};
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::state::{CardInstance, GameState, GigDie, ZoneKind};
 
 use super::Question;
@@ -26,7 +26,7 @@ use super::reader::{index, standing_effect, standing_holds};
 
 /// `ProgramCost::of()` : les €$ à payer pour jouer `card` de la main du siège `seat`, coût imprimé `printed`
 /// (11.1.2) — changé par les lignes de la carte elle-même, puis par une ligne persistante d'une autre carte.
-pub fn of(question: &Question, seat: i64, card: &CardName, printed: i64) -> Result<i64, NotPorted> {
+pub fn of(question: &Question, seat: i64, card: &CardName, printed: i64) -> Result<i64, Guard> {
     let (state, book) = (question.state(), question.book());
     let mut cost = printed;
     // `new CardInstance('cost-of-' . $card, $card, $seat, true)` : la carte jouée, lue de la main.
@@ -73,7 +73,7 @@ fn holds(
     line: &Line,
     at: &str,
     change: &Instruction,
-) -> Result<bool, NotPorted> {
+) -> Result<bool, Guard> {
     let Some(condition) = change.condition.as_ref() else {
         return Ok(true);
     };
@@ -93,7 +93,7 @@ fn changed(
     at: &str,
     change: &Instruction,
     cost: i64,
-) -> Result<i64, NotPorted> {
+) -> Result<i64, Guard> {
     if let Some(set) = change.amount.as_ref().and_then(|amount| amount.value) {
         return Ok(set);
     }
@@ -120,7 +120,7 @@ fn times(
     line: &Line,
     at: &str,
     for_each: &Target,
-) -> Result<i64, NotPorted> {
+) -> Result<i64, Guard> {
     if let Some(filters) = gigs_by(for_each) {
         return Ok(state.seats[index(seat)]
             .zones
@@ -129,12 +129,10 @@ fn times(
             .filter(|die| matches(die, &filters))
             .count() as i64);
     }
-    let ability = line.ability.as_ref().ok_or_else(|| {
-        NotPorted::new(format!(
-            "The card {} has no ability at line {}: a standing line cannot count.",
-            hand.card, line.index
-        ))
-    })?;
+    let ability = line
+        .ability
+        .as_ref()
+        .ok_or_else(|| Guard::no_ability(hand.card.slug(), line.index))?;
     let effect = standing_effect(state, hand, seat, ZoneKind::Hand, line);
     let context = condition::Resolving {
         state,

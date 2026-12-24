@@ -12,9 +12,9 @@
 //! ces modules déclarent lire : [`unread`] pour une instruction, [`cost_unread`] pour un coût changé, un gestionnaire
 //! pour une condition. Une forme non lue est donc jugée avant toute partie. En retour, le lecteur ne sert QUE les
 //! formes que le recensement suivi épingle ([`reader`], review 3.25) : une ligne exécutée dont aucun cas ne prouve la
-//! forme fait rougir ce recensement, et rend « non porté » en partie (garde défensive), jamais le silence.
+//! forme fait rougir ce recensement, et rend `unserved_form` en partie, jamais le silence.
 //!
-//! **Ce qui reste « non porté ».** Le combat retenu sur la
+//! Le combat retenu sur la
 //! marque d'une défaite (`Attack::fought()`, branche des marques) est lu depuis la fiche 3.26 — [`power::fought`]
 //! appelle le port unique [`crate::state::Attack::fought`]. Les permissions d'attaque (`AttackPermits`) sont
 //! lues depuis la fiche 3.27 par [`crate::turn::restrictions`], qui sert les lignes persistantes par ce

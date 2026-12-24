@@ -2,7 +2,7 @@
 //! hasard, ni pas imposé : ceux-là suivent (`next`). Le fait est légal : l'arbitre l'a jugé contre l'offre de l'état.
 
 use crate::fact::Fact;
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::request::ActionKind;
 use crate::state::{GameState, PendingRequest, RequestKind};
 
@@ -12,9 +12,9 @@ use crate::state::{GameState, PendingRequest, RequestKind};
 ///   personne n'est demandé : le mélange et les six nouvelles cartes sont le pas imposé suivant (`mulligan_redraw`).
 ///   C'est cette main rendue qui dit à ce pas de qui est le mulligan : l'état ne garde aucune marque (fiche 1.2).
 ///
-/// Une réponse d'une autre demande ne passe jamais ici en PHP (un `LogicException`) ; ici elle est « non portée »,
+/// Une réponse d'une autre demande ne passe jamais ici en PHP (un `LogicException`) ; ici elle est une garde,
 /// l'arbitre ne l'envoyant pas.
-pub fn consequence(mut state: GameState, fact: &Fact) -> Result<GameState, NotPorted> {
+pub fn consequence(mut state: GameState, fact: &Fact) -> Result<GameState, Guard> {
     let seat = fact.seat();
     match fact.option() {
         ActionKind::GoFirst => state.first_player = Some(seat),
@@ -27,10 +27,13 @@ pub fn consequence(mut state: GameState, fact: &Fact) -> Result<GameState, NotPo
         }
         ActionKind::KeepHand => {}
         other => {
-            return Err(NotPorted::new(format!(
-                "la conséquence de `{}`, qui ne répond à aucune demande de la mise en place",
-                other.as_str()
-            )));
+            return Err(Guard::invalid(
+                "not_a_setup_answer",
+                format!(
+                    "la conséquence de `{}`, qui ne répond à aucune demande de la mise en place",
+                    other.as_str()
+                ),
+            ));
         }
     }
     // `keep_hand` du premier joueur demande le second (7.9.2) ; toute autre réponse de la mise en place ferme la demande.

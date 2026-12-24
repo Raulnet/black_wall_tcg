@@ -21,7 +21,7 @@ use serde_json::{Value, json};
 use crate::cards::ast::CardType;
 use crate::cards::coverage::Read;
 use crate::cards::{AttackTrigger, CardBook, Characteristics, SCHEMA_VERSIONS, ScenarioCard};
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::turn::{self, GoSoloLines, Reactions};
 
 /// Un livre : les cartes, les verdicts de leurs lignes et les deux relevés que le moteur en tire.
@@ -169,7 +169,7 @@ fn built(entries: Vec<Entry>, reader: bool) -> Result<&'static Book, String> {
         let cards = entries.into_iter().map(|one| ScenarioCard {
             refusal: one
                 .refused
-                .then(|| NotPorted::new(format!("le CardAst de {}, illisible pour ce cas", one.printed["slug"]))),
+                .then(|| Guard::undescribed_card(one.printed["slug"].as_str().unwrap_or("?"), "CardAst illisible")),
             entry: json!({"printed": one.printed, "ast": one.ast}),
             characteristics: one.characteristics,
         });

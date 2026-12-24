@@ -12,7 +12,7 @@ use serde::Serialize;
 use super::{card_type, legends_away};
 use crate::cards::ast::CardType;
 use crate::effect::persistent;
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::state::{CardInstance, Readiness, SeatState};
 use crate::turn::{attack_rules, power};
 use crate::view::Reading;
@@ -59,7 +59,7 @@ struct Reason<'a> {
     text: String,
 }
 
-pub fn of<'a>(reading: &'a Reading, seat: &'a SeatState) -> Result<Vec<Body<'a>>, NotPorted> {
+pub fn of<'a>(reading: &'a Reading, seat: &'a SeatState) -> Result<Vec<Body<'a>>, Guard> {
     let mut bodies = Vec::new();
     for (zone, area) in [("field", &seat.zones.field), ("legends", &seat.zones.legends)] {
         for card in area {
@@ -101,7 +101,7 @@ fn is_body(card_type: CardType) -> bool {
 }
 
 /// Les effets à durée dans l'ordre où ils ont commencé, puis les persistants.
-fn modifiers<'a>(reading: &'a Reading, id: &str) -> Result<Vec<Modifier<'a>>, NotPorted> {
+fn modifiers<'a>(reading: &'a Reading, id: &str) -> Result<Vec<Modifier<'a>>, Guard> {
     let state = reading.state();
     let named = |source: &'a str, card: &'a str, amount: i64, duration: &'static str| Modifier {
         source: reading.hidden().name(source),
@@ -134,7 +134,7 @@ fn barred<'a>(
     reading: &'a Reading,
     seat: i64,
     unit: &CardInstance,
-) -> Result<Option<(&'static str, Reason<'a>)>, NotPorted> {
+) -> Result<Option<(&'static str, Reason<'a>)>, Guard> {
     let question = reading.question();
     if let Some(forbidding) = attack_rules::forbidding(question, seat, unit)? {
         let name = &persistent::characteristics(reading.book(), forbidding.card)?.name;

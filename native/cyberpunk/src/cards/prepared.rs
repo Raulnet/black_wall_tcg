@@ -14,7 +14,7 @@ use super::ast::CardAst;
 use super::printed::{self, Characteristics, PrintedFields};
 use crate::effect::event::hearing::{self, LookedBack, WordedTrigger};
 use crate::effect::persistent::{self, PersistentLine};
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 
 /// Les lectures préparées d'une carte.
 #[derive(Debug, Clone)]
@@ -22,7 +22,7 @@ pub(super) struct Prepared {
     /// Ce qu'un tour lit de la carte, ou le message que le PHP lève.
     pub characteristics: Result<Characteristics, String>,
     /// Ses lignes persistantes exécutées, le verdict de chaque forme avec elles.
-    pub persistents: Result<Vec<PersistentLine>, NotPorted>,
+    pub persistents: Result<Vec<PersistentLine>, Guard>,
     /// Ses déclencheurs écrits en mots et lus en entier.
     pub worded: Vec<WordedTrigger>,
     /// Ses conditions qui regardent ce tour en arrière.

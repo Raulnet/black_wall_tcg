@@ -19,8 +19,7 @@
  * de l'attaquant. `floor` : un modificateur négatif plancher la power à zéro — l'attaquant perd et est vaincu.
  * `fought` : un effet borné `next_time_this_turn` nommant l'attaquant finit au combat (`Lasting::fought()`), un non
  * borné reste. `yorinobu-known` : la marque `first_time_each_turn` de yorinobu-arasaka-steel-dragon est DéJÀ connue
- * du tour — la seule branche de la garde `defeat` de partout qui SERT, comparée à l'octet. Les cas marqués
- * `notPorted` sont rendus « non porté » par le Rust, la fiche nommée et le fragment du message épinglé.
+ * du tour — la seule branche de la garde `defeat` de partout qui SERT, comparée à l'octet.
  * **Depuis la fiche 3.25**, les lecteurs persistants sont SERVUS et comparés à l'octet : johnny-silverhand
  * (winsFight), meredith-stout contre une Legend, saburo-arasaka (attaquant Arasaka adam-smasher, et LUI-MÊME
  * combattant au terrain, review 3.14), royce-psycho pendant son tour. **Depuis la fiche 3.26**, les
@@ -335,8 +334,6 @@ $valentinoNotHeld = $valentinoHeld;
 $valentinoNotHeld['seats'][0]['zones']['gig'] = [];
 $valentinoNotHeld['seats'][1]['zones']['gig'] = [['owner' => 1, 'shape' => 'd6', 'value' => 5]];
 
-// Review 3.14 : chaque cas `notPorted` épingle AUSSI un fragment du message de l'arbitre (le slug de la carte en
-// cause), pas seulement le numéro de fiche — trois messages distincts nomment la 3.26.
 $cases = [
     'main' => [$main, null],
     'equal' => [$equal, null],
@@ -381,8 +378,7 @@ $cases = [
 
 $out = [];
 foreach ($cases as $name => $parts) {
-    [$payload, $notPorted] = $parts;
-    $fragment = $parts[2] ?? null;
+    $payload = $parts[0];
     $state = GameState::fromArray($payload);
     $json = ParityBodies::json($state->toArray());
     $referee = Referee::for($state, null, $cards, $cards->abilities());
@@ -391,10 +387,6 @@ foreach ($cases as $name => $parts) {
         'state' => $json,
         'advance' => ParityBodies::stepTaken($step, ParityBodies::json($step->state->toArray())),
     ];
-    if (null !== $notPorted) {
-        $case['notPorted'] = $notPorted;
-        $case['fragment'] = $fragment;
-    }
     $out[$name] = $case;
 }
 

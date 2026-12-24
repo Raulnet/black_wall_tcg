@@ -17,7 +17,7 @@ use crate::cards::ast::{Keyword, Verb};
 use crate::effect::event::occurrence::Occurrence;
 use crate::effect::event::seen::Seen;
 use crate::fact::Fact;
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::state::{AttackStep, GameState, Readiness};
 
 use super::index;
@@ -28,10 +28,11 @@ use super::triggering::Triggering;
 /// `AttackAnswers::endReactStep()` d'un fait `end_react_step` accepté — jugé avant par
 /// [`super::react_rules::judge`] : l'attaque passe au pas `fight` (une Unit défend) ou `steal` (le Gig area), la
 /// demande est fermée. `Err` quand aucune attaque n'est en cours — `AttackReading::of()` lève en PHP.
-pub(crate) fn end_react_step(mut state: GameState) -> Result<GameState, NotPorted> {
+pub(crate) fn end_react_step(mut state: GameState) -> Result<GameState, Guard> {
     let Some(attack) = &mut state.attack else {
-        return Err(NotPorted::new(
-            "une fin de React Step sans attaque en cours (`AttackReading::of()` lève en PHP)".to_owned(),
+        return Err(Guard::invalid(
+            "no_attack",
+            "une fin de React Step sans attaque en cours",
         ));
     };
     attack.step = if attack.target.is_none() {
@@ -46,12 +47,12 @@ pub(crate) fn end_react_step(mut state: GameState) -> Result<GameState, NotPorte
 
 /// `Block::consequence()` d'un fait `block` accepté — jugé avant par
 /// [`super::react_rules::block_refusal`] : l'Unit est une Unit prête du terrain du siège, qui a {Blocker}.
-pub(crate) fn block(mut state: GameState, fact: &Fact) -> Result<Played, NotPorted> {
+pub(crate) fn block(mut state: GameState, fact: &Fact) -> Result<Played, Guard> {
     let seat = fact.seat();
     let unit = fact
         .designates()
         .first()
-        .ok_or_else(|| NotPorted::new("un blocage qui ne désigne aucune Unit".to_owned()))?;
+        .ok_or_else(|| Guard::invalid("fact_without_designation", "un blocage qui ne désigne aucune Unit"))?;
     let book = book()?;
     // 11.28.1 : « spend this Unit », à sa place du terrain.
     for card in state.seats[index(seat)]
@@ -64,9 +65,7 @@ pub(crate) fn block(mut state: GameState, fact: &Fact) -> Result<Played, NotPort
     }
     // 9.9.1, 11.28.3 : elle devient la cible de l'attaque, remplaçant entièrement la précédente.
     let Some(attack) = &mut state.attack else {
-        return Err(NotPorted::new(
-            "un blocage sans attaque en cours (`AttackReading::of()` lève en PHP)".to_owned(),
-        ));
+        return Err(Guard::invalid("no_attack", "un blocage sans attaque en cours"));
     };
     attack.target = Some(unit.clone());
 

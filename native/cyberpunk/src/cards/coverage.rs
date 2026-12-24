@@ -19,7 +19,7 @@ use std::sync::LazyLock;
 use serde::Deserialize;
 
 use crate::coverage::{State, Verdict};
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 
 use super::keys::id;
 
@@ -81,19 +81,20 @@ impl Read {
 }
 
 /// Les verdicts lus : ceux de l'export suivi ; dans les tests, ceux du cas de scénario que ce fil joue.
-fn current() -> Result<&'static Read, NotPorted> {
+fn current() -> Result<&'static Read, Guard> {
     #[cfg(test)]
     if let Some(verdicts) = crate::scenarios::book::verdicts() {
         return Ok(verdicts);
     }
 
-    READ.as_ref().map_err(|error| NotPorted::new(error.clone()))
+    READ.as_ref()
+        .map_err(|error| Guard::unserved("verdicts", error.clone()))
 }
 
 /// `Triggered::executes()` : la ligne `$line` de la carte `$card` est-elle exécutée par le moteur — le verdict brut
 /// que le PHP lit, `state === 'executed'`. Une carte absente de l'export, ou une ligne absente de la sienne, est un
-/// défaut de l'export : « non porté » en le nommant, comme le `LogicException` du PHP sur une carte illisible.
-pub fn executed(card: &str, line: i64) -> Result<bool, NotPorted> {
+/// garde, comme le `LogicException` du PHP sur une carte illisible.
+pub fn executed(card: &str, line: i64) -> Result<bool, Guard> {
     Ok(verdict(card, line)?.executed)
 }
 
@@ -110,15 +111,13 @@ pub struct LineVerdict {
 }
 
 /// `EngineCoverage::verdict()` sur la ligne `$line` de la carte `$card`, lu dans l'export suivi.
-pub fn verdict(card: &str, line: i64) -> Result<LineVerdict, NotPorted> {
-    let lines = current()?
-        .by_card
-        .get(card)
-        .ok_or_else(|| NotPorted::new(format!("la carte `{card}` est absente de l'export des verdicts suivi")))?;
+pub fn verdict(card: &str, line: i64) -> Result<LineVerdict, Guard> {
+    let lines = current()?.by_card.get(card).ok_or_else(|| Guard::unknown_card(card))?;
     let verdict = lines.get(&line).ok_or_else(|| {
-        NotPorted::new(format!(
-            "la ligne {line} de `{card}` est absente de l'export des verdicts suivi"
-        ))
+        Guard::invalid(
+            "unknown_line",
+            format!("la ligne {line} de `{card}` est absente de l'export des verdicts suivi"),
+        )
     })?;
 
     Ok(LineVerdict {

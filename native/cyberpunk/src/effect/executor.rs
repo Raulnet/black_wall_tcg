@@ -2,8 +2,8 @@
 //! (`effects.resolving`), une instruction par pas, **dans l'ordre où elles apparaissent** (10.2), `next` la place de
 //! celle à faire.
 //!
-//! **Ce que le socle sert, et ce qui reste « non porté ».** L'arbre de décision du PHP est reproduit dans le même
-//! ordre, et chaque branche que le socle ne porte pas rend `NotPorted` en nommant la fiche qui la portera :
+//! **Ce que l'exécuteur sert.** L'arbre de décision du PHP est reproduit dans le même ordre ; une forme qu'aucune carte
+//! n'imprime y rend sa [garde](../referee/guard.rs#les-gardes) :
 //!
 //! | Branche du PHP | Ici |
 //! |---|---|
@@ -14,10 +14,10 @@
 //! | une instruction passée (`passed()`) | servie, ses conditions évaluées dans l'ordre exact du PHP — la précédente pour un « otherwise » comprise |
 //! | l'Unit qu'un « the next time » attend (`awaited()`) | servie : le `choose_targets` à `{at}.trigger.event.actor`, offre nulle ⇒ passée `no_choice` |
 //! | un choix (`EffectNodes::choice`) | servi : « both » sans demande, l'option liée reprise, le `choose_option` offert ; l'offre nulle y est défensive des deux côtés — `ListedRules` lève sur une liste vide et « both » est pris avant l'offre —, passée `no_choice` comme le PHP, qu'aucune carte du corpus n'atteint |
-//! | un déclencheur créé (`EffectNodes::delayed`) | servi depuis la fiche 3.27 : la forme bornée ([`bounding`], ADR 0702) écrit chaque restriction par `RestrictionHandler::resolve()`, la création simple ajoute un `DelayedTrigger` à `effects.delayed` (lu par la fiche 3.29) ; une échéance hors des trois cas du PHP lève, garde défensive ici |
+//! | un déclencheur créé (`EffectNodes::delayed`) | servi depuis la fiche 3.27 : la forme bornée ([`bounding`], ADR 0702) écrit chaque restriction par `RestrictionHandler::resolve()`, la création simple ajoute un `DelayedTrigger` à `effects.delayed` (lu par la fiche 3.29) ; une échéance hors des trois cas du PHP lève, une garde ici |
 //! | une instruction d'une ligne de remplacement (`prevents()` compris) | servie depuis la 3.26 : la ligne se résout par ce même exécuteur, son « would » tient (`holds()`), `prevents()` lie la cible de l'événement |
 //! | une question sans réponse (`asked()` → `unanswered()`) | servie : le « may » (`optional_effect`), le premier rôle que le gestionnaire du verbe choisit (`choose_targets`, ou `choose_option` pour « choose a card type »), le nombre d'un montant (`choose_number`) — chaque siège d'un « each player » à son tour, offre nulle ⇒ réponse « rien » puis reprise, ou instruction passée `no_choice` |
-//! | le verbe de l'instruction (`Handlers`) | les verbes du terrain servis depuis 3.22 (`ready`, `spend`, `defeat`, `gain_power`, `lose_power`, `give`, `have`, `equip`, `play`, `call`), ceux de zone depuis 3.21 (`draw`, `discard`, `trash`, `bottom_deck`, `return`, `move`, `search`, `look_at`, `reveal`), ceux des Gigs et des Eddies depuis 3.23 (`steal`, `set`, `swap`, `reroll`, `adjust`, `increase`, `decrease`, `add`, `sell`, `pay`) et ceux de choix et de permission depuis 3.24 (`choose`, `use`, `ignore`, et le gestionnaire `RestrictionHandler` que la modalité choisit, qui ÉCRIT la restriction — sa lecture par un autre geste est servie depuis la 3.27) ; un verbe sans gestionnaire lève au PHP, garde défensive ici |
+//! | le verbe de l'instruction (`Handlers`) | les verbes du terrain servis depuis 3.22 (`ready`, `spend`, `defeat`, `gain_power`, `lose_power`, `give`, `have`, `equip`, `play`, `call`), ceux de zone depuis 3.21 (`draw`, `discard`, `trash`, `bottom_deck`, `return`, `move`, `search`, `look_at`, `reveal`), ceux des Gigs et des Eddies depuis 3.23 (`steal`, `set`, `swap`, `reroll`, `adjust`, `increase`, `decrease`, `add`, `sell`, `pay`) et ceux de choix et de permission depuis 3.24 (`choose`, `use`, `ignore`, et le gestionnaire `RestrictionHandler` que la modalité choisit, qui ÉCRIT la restriction — sa lecture par un autre geste est servie depuis la 3.27) ; un verbe sans gestionnaire lève au PHP, une garde ici |
 
 use super::EffectStep;
 use crate::cards::CardBook;
@@ -26,7 +26,7 @@ use crate::cards::ast::{
     Owner, Quantifier, TargetType, Timing, Verb,
 };
 use crate::chance::Chance;
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::referee::{
     Advanced, ChoiceRevealed, CreatedTrigger, ImposedStep, InstructionBody, RestrictedEntry, Revealed,
     RevealedProgram, StepTaken, Unserved,
@@ -93,16 +93,14 @@ fn empty_binding(at: String, option: Option<i64>) -> Binding {
 /// la route le rend 400, comme le PHP lève.
 pub fn next(state: GameState, book: &CardBook, chance: Option<&Chance>) -> Result<StepTaken, Unserved> {
     let Some(resolution) = state.effects.resolving.clone() else {
-        return Err(NotPorted::new("No effect resolves (10.2).".to_owned()).into());
+        return Err(Guard::invalid("no_effect_resolves", "No effect resolves (10.2).").into());
     };
     let effect = resolution.effect.clone();
     let line = ability::line(book, &effect.source.card, effect.line, effect.id)?;
-    let ability = line.ability.as_ref().ok_or_else(|| {
-        NotPorted::new(format!(
-            "The card {} has no ability at line {}: effect {} cannot resolve it.",
-            effect.source.card, effect.line, effect.id
-        ))
-    })?;
+    let ability = line
+        .ability
+        .as_ref()
+        .ok_or_else(|| Guard::no_ability(&effect.source.card, effect.line))?;
     // Une ligne de remplacement se résout par ce même exécuteur (fiche 3.26) : son « would » tient (`holds()`),
     // son « the Gig isn't stolen » est servi avant toute question (`prevents()`), et sa fin décide sa marque
     // (`finish()` → `Replacements::finished()`).
@@ -220,10 +218,10 @@ pub fn next(state: GameState, book: &CardBook, chance: Option<&Chance>) -> Resul
         Node::Delayed(delayed) => {
             delayed_node(state, &resolution, delayed, &at, book, line, ability, chance).map_err(Unserved::from)
         }
-        Node::Unparsed(_) => Err(NotPorted::new(format!(
-            "« {} » is no choice nor created trigger.",
-            asked::node_text(node)
-        ))
+        Node::Unparsed(_) => Err(Guard::unserved(
+            "node/unparsed",
+            format!("« {} » is no choice nor created trigger.", asked::node_text(node)),
+        )
         .into()),
         Node::Instruction(instruction) => {
             // E8/2.21, ADR 0528 : « the Gig isn't stolen » — l'action de l'événement empêchée, servie AVANT
@@ -258,12 +256,15 @@ pub fn next(state: GameState, book: &CardBook, chance: Option<&Chance>) -> Resul
                     open: None,
                 }
             } else {
-                // Le gestionnaire que son module déclare ; un verbe sans gestionnaire lève au PHP — garde défensive.
+                // Le gestionnaire que son module déclare ; un verbe sans gestionnaire lève au PHP.
                 let handler = handlers::verb(instruction.verb).ok_or_else(|| {
-                    NotPorted::new(format!(
-                        "le verbe `{}` de l'instruction, qu'aucun gestionnaire n'exécute",
-                        verb_name(instruction.verb)
-                    ))
+                    Guard::unserved(
+                        format!("verb:{}", verb_name(instruction.verb)),
+                        format!(
+                            "le verbe `{}` de l'instruction, qu'aucun gestionnaire n'exécute",
+                            verb_name(instruction.verb)
+                        ),
+                    )
                 })?;
                 (handler.resolve)(state, &frame, instruction, node, &at)?
             };
@@ -389,7 +390,7 @@ fn holds(
     book: &CardBook,
     line: &Line,
     chance: Option<&Chance>,
-) -> Result<bool, NotPorted> {
+) -> Result<bool, Guard> {
     let Some(node_condition) = asked::node_condition(node) else {
         return Ok(true);
     };
@@ -424,7 +425,7 @@ fn passed(
     book: &CardBook,
     line: &Line,
     chance: Option<&Chance>,
-) -> Result<Option<&'static str>, NotPorted> {
+) -> Result<Option<&'static str>, Guard> {
     let declined = |place: &str| {
         bound(resolution, &format!("{place}.modality")).and_then(|binding| binding.option) == Some(DECLINED)
     };
@@ -479,7 +480,7 @@ fn awaited(
     node: &Node,
     at: &str,
     book: &CardBook,
-) -> Result<Advanced, NotPorted> {
+) -> Result<Advanced, Guard> {
     let place = format!("{at}.{}", targets::AWAITED);
     let awaits = matches!(node, Node::Delayed(delayed) if crate::effect::event::awaited::awaited(delayed).is_some());
     if !awaits || bound(resolution, &place).is_some() {
@@ -541,22 +542,24 @@ fn delayed_node(
     line: &Line,
     ability: &Ability,
     chance: Option<&Chance>,
-) -> Result<StepTaken, NotPorted> {
+) -> Result<StepTaken, Guard> {
     let effect = &resolution.effect;
     // `DelayedTiming::from((string) $node->trigger?->timing)` : une échéance hors des trois cas du PHP
-    // lève (`ValueError`) — garde défensive, aucun nœud `delayed` du corpus ne l'imprime.
+    // lève (`ValueError`) ; aucun nœud `delayed` du corpus ne l'imprime.
     let OnlyText::Text(trigger) = &delayed.trigger;
     let timing = match trigger.timing {
         Timing::NextTimeThisTurn => DelayedTiming::NextTimeThisTurn,
         Timing::EndOfThisTurn => DelayedTiming::EndOfThisTurn,
         Timing::EndOfYourTurn => DelayedTiming::EndOfYourTurn,
         other => {
-            return Err(NotPorted::new(format!(
-                "« {} » : l'échéance `{}` d'un déclencheur créé (le PHP lève, `DelayedTiming::from()` ; \
-                 garde défensive, aucune fiche)",
-                delayed.text,
-                timing_name(other)
-            )));
+            return Err(Guard::unserved(
+                format!("delayed:{}", timing_name(other)),
+                format!(
+                    "« {} » : l'échéance `{}` d'un déclencheur créé",
+                    delayed.text,
+                    timing_name(other)
+                ),
+            ));
         }
     };
     if bounding(delayed) {
@@ -650,7 +653,7 @@ fn bounded(
     line: &Line,
     ability: &Ability,
     chance: Option<&Chance>,
-) -> Result<StepTaken, NotPorted> {
+) -> Result<StepTaken, Guard> {
     let effect = &resolution.effect;
     let mut restricted: Vec<RestrictedEntry> = Vec::new();
     for (index, node) in delayed.effects.iter().enumerate() {
@@ -722,7 +725,7 @@ fn choice_node(
     choice: &Choice,
     at: &str,
     book: &CardBook,
-) -> Result<StepTaken, NotPorted> {
+) -> Result<StepTaken, Guard> {
     let effect = &resolution.effect;
     if choice.mode == ChoiceMode::Both {
         let mut done = resolution.done.clone();
@@ -886,7 +889,7 @@ fn unanswered(
     book: &CardBook,
     line: &Line,
     chance: Option<&Chance>,
-) -> Result<Option<(RequestKind, String)>, NotPorted> {
+) -> Result<Option<(RequestKind, String)>, Guard> {
     let modality = asked::place_of(at, "modality", node, seat);
     if asked::node_modality(node) == Some(Modality::May) && bound(resolution, &modality).is_none() {
         return Ok(Some((RequestKind::OptionalEffect, modality)));
@@ -926,7 +929,7 @@ fn unchosen(
     book: &CardBook,
     line: &Line,
     chance: Option<&Chance>,
-) -> Result<Option<String>, NotPorted> {
+) -> Result<Option<String>, Guard> {
     for role in roles(node)? {
         if bound(resolution, &asked::place_of(at, role, node, seat)).is_none() {
             return Ok(Some(role.to_owned()));
@@ -955,7 +958,7 @@ fn later(
     book: &CardBook,
     line: &Line,
     chance: Option<&Chance>,
-) -> Result<Option<&'static str>, NotPorted> {
+) -> Result<Option<&'static str>, Guard> {
     if bound(resolution, &format!("{at}.{HOLDER}")).is_some() {
         return Ok(None);
     }
@@ -999,12 +1002,9 @@ pub(crate) fn restriction_applies(node: &Node) -> bool {
 /// `VerbHandler::roles()` : les rôles que le siège choisit pour ce nœud, dans l'ordre du gestionnaire du
 /// PHP. Un verbe sans gestionnaire lève au PHP (« No handler executes the verb « %s ». ») — garde
 /// défensive ici.
-fn roles(node: &Node) -> Result<Vec<&'static str>, NotPorted> {
+fn roles(node: &Node) -> Result<Vec<&'static str>, Guard> {
     let Node::Instruction(instruction) = node else {
-        return Err(NotPorted::new(format!(
-            "No handler executes the verb of « {} ».",
-            asked::node_text(node)
-        )));
+        return Err(Guard::not_an_instruction(&format!("« {} »", asked::node_text(node))));
     };
     if restriction_applies(node) {
         // `RestrictionHandler::roles()` : le rôle que la passivité choisit.
@@ -1054,10 +1054,10 @@ fn roles(node: &Node) -> Result<Vec<&'static str>, NotPorted> {
         | Verb::Reveal
         | Verb::Sell
         | Verb::Trash => Ok(chosen(node)),
-        verb => Err(NotPorted::new(format!(
-            "No handler executes the verb « {} ».",
-            verb_name(verb)
-        ))),
+        verb => Err(Guard::unserved(
+            format!("verb:{}", verb_name(verb)),
+            format!("No handler executes the verb « {} ».", verb_name(verb)),
+        )),
     }
 }
 
@@ -1132,15 +1132,16 @@ fn prevented(
     node: &Node,
     at: &str,
     line: &Line,
-) -> Result<StepTaken, NotPorted> {
+) -> Result<StepTaken, Guard> {
     let Node::Instruction(instruction) = node else {
-        return Err(NotPorted::new(
-            "« the Gig isn't stolen » sur un nœud qui n'est pas une instruction".to_owned(),
-        ));
+        return Err(Guard::not_an_instruction("« the Gig isn't stolen »"));
     };
     let effect = &resolution.effect;
     let Some((place, _)) = super::replacement::event(line) else {
-        return Err(NotPorted::new("A replacement waits for « would ».".to_owned()));
+        return Err(Guard::invalid(
+            "line_without_would",
+            "A replacement waits for « would ».",
+        ));
     };
     // `$prevented = $context->bound($event . '.target')` — nul, `?? []` du PHP sur ses cartes et ses dés.
     let prevented = bound(resolution, &format!("{place}.target"));
@@ -1172,7 +1173,7 @@ fn prevented(
 /// `Executor::finish()` : plus d'instruction — l'effet cesse de se résoudre (10.11.3, 10.2.5). Une ligne de
 /// remplacement finit par `Replacements::finished()` : sa marque décidée, appliquée quand sa dernière
 /// instruction a été faite (fiche 3.26).
-fn finish(state: GameState, resolution: &Resolution, line: &Line, book: &CardBook) -> Result<StepTaken, NotPorted> {
+fn finish(state: GameState, resolution: &Resolution, line: &Line, book: &CardBook) -> Result<StepTaken, Guard> {
     let effect = &resolution.effect;
     if line.genre == LineGenre::Replacement {
         let (finished, replacement) = super::replacement::finished(state, resolution, line)?;
@@ -1216,7 +1217,7 @@ fn held_finished(
     mut state: GameState,
     resolution: &Resolution,
     book: &CardBook,
-) -> Result<(GameState, Option<RevealedProgram>), NotPorted> {
+) -> Result<(GameState, Option<RevealedProgram>), Guard> {
     let before = crate::invariants::held_cards(&state);
     // E8/2.23.1 : la mémoire d'un Program — ce que l'effet qui finit a lié est donné aux effets en attente de la
     // même carte, chaque place préfixée par sa ligne.
@@ -1267,14 +1268,14 @@ fn held_finished(
 /// `Held::afterPlayed()` : le rang de l'effet à durée que « Bottom-deck it after you play it » a écrit
 /// pour la carte ([`BottomDeckHandler::afterPlay`], fiche 3.21) — le nœud à SA place, dans la ligne de
 /// sa carte source, est la forme `after` du verbe `bottom_deck`. `None` quand aucun ne la nomme.
-fn after_played(state: &GameState, card: &str, book: &CardBook) -> Result<Option<usize>, NotPorted> {
+fn after_played(state: &GameState, card: &str, book: &CardBook) -> Result<Option<usize>, Guard> {
     for (rank, lasting) in state.effects.lasting.iter().enumerate() {
         if !lasting.cards.iter().any(|one| one == card) {
             continue;
         }
         let ast = book
             .card_of(&lasting.source.card)
-            .ok_or_else(|| NotPorted::new(format!("la carte `{}`, absente du corpus suivi", lasting.source.card)))?;
+            .ok_or_else(|| Guard::unknown_card(&lasting.source.card))?;
         // `foreach ($abilities->abilities($one->source->card)->lines as $line)` : seule la ligne de
         // l'effet à durée est lue, son ability nulle ne donne aucun nœud.
         for line in &ast.ast.lines {

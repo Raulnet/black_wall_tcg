@@ -14,9 +14,7 @@
  * Hanako (`s0-l1`, face cachée, dépensée, coût nul), Royce (`s0-l2`, face visible, prête, {Go Solo}, 6 €$),
  * Sasha (`s0-l3`, face visible, dépensée, {Go Solo}, 5 €$) et Kerry (`s0-l4`, face visible, prête, coût nul).
  * Depuis la fiche 3.25, le coût d'utilisation d'un mot-clef est lu (`Persistents::useCost()`, la lecture typée du
- * nœud d'une ligne persistante comprise) : les {Go Solo} dont le coût change sont servis, comparés à l'octet —
- * une réponse marquée `notPorted` serait rendue « non portée » par le Rust, la fiche nommée, il n'en reste aucune
- * dans ce vecteur. Aucun fichier de `Game/` n'est modifié.
+ * nœud d'une ligne persistante comprise) : les {Go Solo} dont le coût change sont servis, comparés à l'octet. Aucun fichier de `Game/` n'est modifié.
  */
 
 declare(strict_types=1);
@@ -201,9 +199,6 @@ foreach ($cases as $name => [$payload, $answers]) {
                 $answer,
                 ParityBodies::json($answer->state->toArray()),
             )];
-        if (isset($one[2])) {
-            $entry['notPorted'] = $one[2];
-        }
         $case['answers'][] = $entry;
     }
     $out[$name] = $case;

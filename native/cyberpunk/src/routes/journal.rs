@@ -7,11 +7,11 @@
 
 use std::collections::BTreeMap;
 
-use engine_core::{Outcome, RawJson};
+use engine_core::Outcome;
 use serde::Serialize;
 use serde_json::{Map, Value};
 
-use super::{Read, bad_request, chance, declaration, exact_keys, integer, reader, served, string, wrapped_state};
+use super::{Read, answered, bad_request, chance, declaration, exact_keys, integer, reader, string, wrapped_state};
 use crate::cards::CardBook;
 use crate::chance::{Chance, DrawList};
 use crate::fact;
@@ -19,7 +19,7 @@ use crate::journal::sight::Sight;
 use crate::journal::steps::{self, StepLine};
 use crate::journal::{self, Alternative, Row, Served};
 use crate::ordered::Ordered;
-use crate::referee::{NotPorted, Referee, Unserved};
+use crate::referee::{Guard, Referee};
 use crate::request;
 use crate::setup;
 use crate::state::{GameState, to_php_json};
@@ -41,14 +41,9 @@ struct Payload {
     steps: Vec<StepLine>,
 }
 
-/// `Ok(None)` : une carte ou un pas que le moteur ne porte pas, donc `501`, comme partout ailleurs.
-pub fn serve(read: &JournalRequest) -> Read<Option<Outcome>> {
-    let book = CardBook::shared()
-        .ok_or_else(|| NotPorted::new("le journal quand l'export suivi des cartes ne se lit pas".to_owned()));
-    let book = match book {
-        Ok(book) => book,
-        Err(not_ported) => return served(Err(not_ported)),
-    };
+/// `200 {"rows": …, "steps": …}` ; une garde rencontrée sur une ligne ou un pas refuse la requête entière.
+pub fn serve(read: &JournalRequest) -> Read<Outcome> {
+    let book = CardBook::shared().ok_or_else(Guard::unreadable_cards)?;
     let mut rows = Vec::new();
     for row in read.rows.iter().filter(|row| journal::reads(row, read.seat)) {
         let after = read.state(row.sequence)?;
@@ -57,10 +52,8 @@ pub fn serve(read: &JournalRequest) -> Read<Option<Outcome>> {
         } else {
             after
         };
-        match Sight::of(before, after, read.seat, book) {
-            Ok(sight) => rows.push(journal::line(row, &sight, read.seat)),
-            Err(not_ported) => return served(Err(not_ported)),
-        }
+        let sight = Sight::of(before, after, read.seat, book)?;
+        rows.push(journal::line(row, &sight, read.seat));
     }
     let mut steps = Vec::new();
     for sequence in &read.steps {
@@ -69,18 +62,10 @@ pub fn serve(read: &JournalRequest) -> Read<Option<Outcome>> {
         let Ok(chance) = chance(before, read.declared.as_ref()) else {
             continue;
         };
-        match steps::of(*sequence, before, after, &Referee::new(chance)) {
-            Ok(lines) => steps.extend(lines),
-            Err(Unserved::NotPorted(_)) => return Ok(None),
-            Err(Unserved::Chance(error)) => return Err(bad_request(error.to_string())),
-            Err(Unserved::Raised(raised)) => return Err(bad_request(raised.message)),
-        }
+        steps.extend(steps::of(*sequence, before, after, &Referee::new(chance))?);
     }
 
-    Ok(Some(Outcome::Answered(RawJson::new(to_php_json(&Payload {
-        rows,
-        steps,
-    })))))
+    Ok(answered(to_php_json(&Payload { rows, steps })))
 }
 
 impl JournalRequest {

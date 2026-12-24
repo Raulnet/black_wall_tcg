@@ -10,7 +10,7 @@
 
 use crate::cards::ast::{CardType, Line, Trigger, TriggerKeyword};
 use crate::cards::{CardBook, coverage};
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::state::{Binding, CardInstance, EffectInstance, EffectSource, GameState, ZoneKind};
 
 use super::matching::characteristics;
@@ -55,14 +55,15 @@ impl<'a> Triggered<'a> {
         controller: Option<i64>,
         power: Option<i64>,
         equipped_to: Option<&str>,
-    ) -> Result<Pended, NotPorted> {
+    ) -> Result<Pended, Guard> {
         let (holder, zone, card) = located(&state, card_id)?;
         let seat = match controller.or_else(|| controller_of(&state, card_id)) {
             Some(seat) => seat,
             None => {
-                return Err(NotPorted::new(format!(
-                    "{card_id} is in no area: its trigger has no controller (10.1.6)."
-                )));
+                return Err(Guard::invalid(
+                    "card_in_no_area",
+                    format!("{card_id} is in no area: its trigger has no controller (10.1.6)."),
+                ));
             }
         };
         let printed = characteristics(self.book, &card.card)?;
@@ -73,7 +74,7 @@ impl<'a> Triggered<'a> {
         let book = self.book;
         let ast = book
             .card_of(&card.card)
-            .ok_or_else(|| NotPorted::new(format!("la carte `{}`, absente du corpus suivi", card.card)))?;
+            .ok_or_else(|| Guard::unknown_card(card.card.slug()))?;
         // La source — sa Power lue PARESSEUSEMENT, au premier pendant seulement : le PHP la construit avant la
         // boucle, mais une Power que aucune ligne ne garde n'a aucun effet sur ce que le geste rend.
         let mut source: Option<EffectSource> = None;
@@ -145,12 +146,12 @@ impl<'a> Triggered<'a> {
         bound: Vec<Binding>,
         controller: Option<i64>,
         power: PowerSource,
-    ) -> Result<Option<EffectInstance>, NotPorted> {
+    ) -> Result<Option<EffectInstance>, Guard> {
         let (holder, zone, card) = located(state, card_id)?;
         let book = self.book;
         let ast = book
             .card_of(&card.card)
-            .ok_or_else(|| NotPorted::new(format!("la carte `{}`, absente du corpus suivi", card.card)))?;
+            .ok_or_else(|| Guard::unknown_card(card.card.slug()))?;
         let printed = ast.ast.lines.iter().find(|one| one.index == line);
         let Some(printed) = printed else {
             return Ok(None);
@@ -195,7 +196,7 @@ impl<'a> Triggered<'a> {
     /// par ses effets, `Held`). `Pended::left` dit qu'une ligne est sautée. La file est réécrite
     /// (`Effects::queued`) : les effets en attente remplacés, celui qui se résout gardé, la séquence rangée,
     /// le résolveur inchangé.
-    pub fn played(&self, mut state: GameState, card: &CardInstance, seat: i64) -> Result<Pended, NotPorted> {
+    pub fn played(&self, mut state: GameState, card: &CardInstance, seat: i64) -> Result<Pended, Guard> {
         let source = EffectSource {
             id: card.id.clone(),
             card: card.card.slug().to_owned(),
@@ -208,7 +209,7 @@ impl<'a> Triggered<'a> {
         let ast = self
             .book
             .card_of(&card.card)
-            .ok_or_else(|| NotPorted::new(format!("la carte `{}`, absente du corpus suivi", card.card)))?;
+            .ok_or_else(|| Guard::unknown_card(card.card.slug()))?;
         let mut pended: Vec<EffectInstance> = Vec::new();
         let mut sequence = state.effects.sequence;
         let mut left = false;
@@ -243,13 +244,7 @@ impl<'a> Triggered<'a> {
     /// ce que 10.21 résout même si la source quitte cette zone. Jamais en attente : l'activation l'ouvre aussitôt
     /// (10.20.6, 11.19.3), par [`crate::effect::engine::activate`]. Le contrôleur est le siège qui active (`$seat`),
     /// comme le PHP le passe à `EffectInstance` — pas le `controllerOf()` de la carte.
-    pub fn activated(
-        &self,
-        state: &GameState,
-        card_id: &str,
-        line: i64,
-        seat: i64,
-    ) -> Result<EffectInstance, NotPorted> {
+    pub fn activated(&self, state: &GameState, card_id: &str, line: i64, seat: i64) -> Result<EffectInstance, Guard> {
         let (holder, zone, card) = located(state, card_id)?;
         let source = EffectSource {
             id: card.id.clone(),
@@ -274,7 +269,7 @@ impl<'a> Triggered<'a> {
 
     /// `Triggered::power()` — la Power gardée en source : lue sur le terrain et le Legends area, pour une Unit ou
     /// une Legend seulement, `None` ailleurs.
-    fn power(&self, state: &GameState, card: &CardInstance, zone: ZoneKind) -> Result<Option<i64>, NotPorted> {
+    fn power(&self, state: &GameState, card: &CardInstance, zone: ZoneKind) -> Result<Option<i64>, Guard> {
         let printed = characteristics(self.book, &card.card)?;
         let board = matches!(zone, ZoneKind::Field | ZoneKind::Legends);
         if board && matches!(printed.card_type, CardType::Unit | CardType::Legend) {
@@ -286,8 +281,8 @@ impl<'a> Triggered<'a> {
 }
 
 /// `Triggered::located()` — le siège dont la zone tient la carte, cette zone, la carte. Le `LogicException` du PHP
-/// (« is in no area of either seat ») est rendu « non porté » défensif : une partie jouée ne le rencontre pas.
-fn located<'s>(state: &'s GameState, card_id: &str) -> Result<(i64, ZoneKind, &'s CardInstance), NotPorted> {
+/// (« is in no area of either seat ») est rendu en garde `card_in_no_area` : une partie jouée ne le rencontre pas.
+fn located<'s>(state: &'s GameState, card_id: &str) -> Result<(i64, ZoneKind, &'s CardInstance), Guard> {
     for (index, seat) in state.seats.iter().enumerate() {
         let Some(zone) = zone_of(state, index, card_id) else {
             continue;
@@ -307,9 +302,10 @@ fn located<'s>(state: &'s GameState, card_id: &str) -> Result<(i64, ZoneKind, &'
         }
     }
 
-    Err(NotPorted::new(format!(
-        "{card_id} is in no area of either seat: nothing of it can trigger."
-    )))
+    Err(Guard::invalid(
+        "card_in_no_area",
+        format!("{card_id} is in no area of either seat: nothing of it can trigger."),
+    ))
 }
 
 /// `Triggered::trigger()` — l'index du déclencheur de cette ligne qui est ce mot-clef, `None` quand aucun ne l'est

@@ -25,9 +25,7 @@ use crate::cards::ast::{
 use crate::cards::keys::Keyed;
 use crate::cards::{CardBook, CardKey, coverage};
 use crate::effect::{EffectStep, ability, asked};
-use crate::referee::{
-    InstructionReplaced, InstructionReplacedDie, MarkRevealed, NotPorted, ReplacementOpened, Revealed,
-};
+use crate::referee::{Guard, InstructionReplaced, InstructionReplacedDie, MarkRevealed, ReplacementOpened, Revealed};
 use crate::state::{
     Binding, CardInstance, DieIdentity, EffectInstance, EffectSource, FoughtFight, GameState, ReplacedMark,
     ReplacedVerb, Resolution, ZoneKind,
@@ -298,7 +296,7 @@ pub fn meets(
     self_: &str,
     state: &GameState,
     book: &CardBook,
-) -> Result<bool, NotPorted> {
+) -> Result<bool, Guard> {
     let verb = match action.verb {
         ReplacedVerb::Defeat => Verb::Defeat,
         ReplacedVerb::Steal => Verb::Steal,
@@ -335,7 +333,7 @@ fn side(node: &Target, controller: i64, seat: Option<i64>) -> bool {
 
 /// `ReplacementForms::isUnit()` (E8/2.23.9) : la pièce est-elle une Unit là où elle se tient — une Legend du
 /// terrain l'est aussi (4.2.1) ?
-fn is_unit(state: &GameState, book: &CardBook, id: &str) -> Result<bool, NotPorted> {
+fn is_unit(state: &GameState, book: &CardBook, id: &str) -> Result<bool, Guard> {
     for seat in &state.seats {
         for (zone, area) in card_areas(&seat.zones) {
             if let Some(card) = area.iter().find(|card| card.id == id) {
@@ -377,12 +375,10 @@ fn card_areas(zones: &crate::state::Zones) -> [(&'static str, &Vec<CardInstance>
 fn characteristics<'a, K: CardKey + ?Sized>(
     book: &'a CardBook,
     slug: &K,
-) -> Result<&'a crate::cards::Characteristics, NotPorted> {
-    let card = book
-        .card_of(slug)
-        .ok_or_else(|| NotPorted::new(format!("la carte `{}`, absente du corpus suivi", slug.slug())))?;
+) -> Result<&'a crate::cards::Characteristics, Guard> {
+    let card = book.card_of(slug).ok_or_else(|| Guard::unknown_card(slug.slug()))?;
     card.characteristics()
-        .map_err(|error| NotPorted::new(format!("la carte `{}` ({error})", slug.slug())))
+        .map_err(|error| Guard::undescribed_card(slug.slug(), error))
 }
 
 /// `Replacements::holder()` — `null` pour les lignes propres d'une carte, l'identité du porteur pour celles d'un
@@ -394,7 +390,7 @@ enum Holder {
 }
 
 /// `Replacements::holder()` sur la carte dans son aire.
-fn holder(card: &CardInstance, area: &[CardInstance], book: &CardBook) -> Result<Holder, NotPorted> {
+fn holder(card: &CardInstance, area: &[CardInstance], book: &CardBook) -> Result<Holder, Guard> {
     if !card.face_up {
         return Ok(Holder::Inactive);
     }
@@ -411,10 +407,8 @@ fn holder(card: &CardInstance, area: &[CardInstance], book: &CardBook) -> Result
 }
 
 /// `Replacements::lines()` — les lignes de remplacement de la carte que le registre dit exécutées (ADR 0692).
-fn lines<'a, K: CardKey + ?Sized>(book: &'a CardBook, slug: &K) -> Result<Vec<&'a Line>, NotPorted> {
-    let card = book
-        .card_of(slug)
-        .ok_or_else(|| NotPorted::new(format!("la carte `{}`, absente du corpus suivi", slug.slug())))?;
+fn lines<'a, K: CardKey + ?Sized>(book: &'a CardBook, slug: &K) -> Result<Vec<&'a Line>, Guard> {
+    let card = book.card_of(slug).ok_or_else(|| Guard::unknown_card(slug.slug()))?;
     let mut kept = Vec::new();
     for line in &card.ast.lines {
         if line.genre == LineGenre::Replacement && coverage::executed(slug.slug(), line.index)? {
@@ -427,7 +421,7 @@ fn lines<'a, K: CardKey + ?Sized>(book: &'a CardBook, slug: &K) -> Result<Vec<&'
 /// `Replacements::met()` — les remplacements que l'action rencontre maintenant et pas déjà rencontrés (10.29.1),
 /// **les obligatoires s'il y en a, sinon les optionnels** (10.28), dans l'ordre des aires — siège par siège,
 /// terrain puis Legends area.
-fn met(state: &GameState, action: &Action, book: &CardBook) -> Result<Vec<ReplacedMark>, NotPorted> {
+fn met(state: &GameState, action: &Action, book: &CardBook) -> Result<Vec<ReplacedMark>, Guard> {
     let mut mandatory = Vec::new();
     let mut optional_marks = Vec::new();
     for seat in &state.seats {
@@ -472,7 +466,7 @@ fn meets_line(
     holder: &Holder,
     line: &Line,
     book: &CardBook,
-) -> Result<bool, NotPorted> {
+) -> Result<bool, Guard> {
     let Some((_, event)) = event(line) else {
         return Ok(false);
     };
@@ -517,7 +511,7 @@ impl Pass {
 /// marqués (ceux d'une sorte à la fois, les autres une fois refusés — 10.29), `open` le premier encore à offrir,
 /// ceux qui ont lieu (aucun rencontré, ou tous refusés) et ceux remplacés (10.25 : ils n'ont pas lieu du tout).
 /// Une marque dont la carte est partie depuis n'est pas appliquée : son remplacement est impossible (10.27, E8/2.23.13).
-pub fn pass(mut state: GameState, actions: &[Action], book: &CardBook) -> Result<Pass, NotPorted> {
+pub fn pass(mut state: GameState, actions: &[Action], book: &CardBook) -> Result<Pass, Guard> {
     let mut marks = state.effects.replaced.clone();
     for mark in &mut marks {
         if mark.applied.is_none() && area(&state, &mark.card).is_none() {
@@ -569,9 +563,9 @@ pub fn cleared(mut state: GameState, actions: &[Action]) -> GameState {
 }
 
 /// `Replacements::located()` — la pièce, son siège et son aire, dans une aire où un remplacement est actif.
-fn located<'a>(state: &'a GameState, id: &str) -> Result<(i64, ZoneKind, &'a CardInstance), NotPorted> {
+fn located<'a>(state: &'a GameState, id: &str) -> Result<(i64, ZoneKind, &'a CardInstance), Guard> {
     area(state, id).ok_or_else(|| {
-        NotPorted::raised(
+        Guard::raised(
             "LogicException",
             format!("{id} is in no area where a replacement is active."),
         )
@@ -615,7 +609,7 @@ pub fn open(
     mark: &ReplacedMark,
     action: &Action,
     book: &CardBook,
-) -> Result<(GameState, ReplacementOpened), NotPorted> {
+) -> Result<(GameState, ReplacementOpened), Guard> {
     if order::asks(&state, action) {
         return Ok(order::asked(state, action));
     }
@@ -624,16 +618,19 @@ pub fn open(
     let line = {
         let card_book = book
             .card_of(&card.card)
-            .ok_or_else(|| NotPorted::new(format!("la carte `{}`, absente du corpus suivi", card.card)))?;
+            .ok_or_else(|| Guard::unknown_card(card.card.slug()))?;
         card_book
             .ast
             .lines
             .iter()
             .find(|line| line.index == mark.line && line.ability.is_some())
-            .ok_or_else(|| NotPorted::new(format!("{} has no line {} to replace with.", card.card, mark.line)))?
+            .ok_or_else(|| Guard::no_ability(card.card.slug(), mark.line))?
     };
     let Some((at, event)) = event(line) else {
-        return Err(NotPorted::new("A replacement waits for « would ».".to_owned()));
+        return Err(Guard::invalid(
+            "line_without_would",
+            "A replacement waits for « would ».",
+        ));
     };
     let mut bound = vec![action.binding(&format!("{at}.target"))];
     if let Some(actor) = &action.actor
@@ -724,25 +721,31 @@ pub fn finished(
     mut state: GameState,
     resolution: &Resolution,
     line: &Line,
-) -> Result<(GameState, MarkRevealed), NotPorted> {
+) -> Result<(GameState, MarkRevealed), Guard> {
     let effect = &resolution.effect;
     let applied = bound(resolution, &replacing(line)).is_some();
     // `Replacements::own()` : la marque du remplacement qui se résout — sa pièce, sa ligne, et l'action que son
     // événement a liée.
     let Some((at, event)) = event(line) else {
-        return Err(NotPorted::new("A replacement waits for « would ».".to_owned()));
+        return Err(Guard::invalid(
+            "line_without_would",
+            "A replacement waits for « would ».",
+        ));
     };
     let Some(bound_target) = bound(resolution, &format!("{at}.target")) else {
-        return Err(NotPorted::new("A replacement binds its action.".to_owned()));
+        return Err(Guard::invalid(
+            "replacement_without_action",
+            "A replacement binds its action.",
+        ));
     };
     let verb = match event.verbs.first() {
         Some(Verb::Defeat) => ReplacedVerb::Defeat,
         Some(Verb::Steal) => ReplacedVerb::Steal,
         _ => {
-            return Err(NotPorted::new(format!(
-                "« {} » is no action a replacement waits for.",
-                event.text
-            )));
+            return Err(Guard::unserved(
+                "replacement/verb",
+                format!("« {} » is no action a replacement waits for.", event.text),
+            ));
         }
     };
     let own = ReplacedMark {
@@ -789,7 +792,7 @@ pub struct OpenedStep {
 /// encore à offrir s'ouvre (l'effet attend, suspendu, à cette instruction) ; tous décidés, les actions qui ont lieu
 /// et celles remplacées, les marques effacées. **Dans un remplacement, rien n'est remplacé** (ADR 0775) : la ligne
 /// qui se résout est elle-même un remplacement, `pass()` n'est pas lu.
-pub fn replaced_of(state: GameState, frame: &Frame, actions: &[Action]) -> Result<Replaced, NotPorted> {
+pub fn replaced_of(state: GameState, frame: &Frame, actions: &[Action]) -> Result<Replaced, Guard> {
     let line = ability::line(frame.book, &frame.effect.source.card, frame.line_index, frame.effect.id)?;
     if line.genre == LineGenre::Replacement || actions.is_empty() {
         return Ok(Replaced {
@@ -886,13 +889,13 @@ pub mod order {
 
     /// `ReplacementOrder::chosen()` — la réponse `apply_replacement` `r{index}` : cette marque gardée, les autres
     /// non décidées de la même action retirées.
-    pub fn chosen(mut state: GameState, index: usize) -> Result<GameState, NotPorted> {
-        let kept = state
-            .effects
-            .replaced
-            .get(index)
-            .cloned()
-            .ok_or_else(|| NotPorted::new(format!("r{index} names no replacement met (10.28.1).")))?;
+    pub fn chosen(mut state: GameState, index: usize) -> Result<GameState, Guard> {
+        let kept = state.effects.replaced.get(index).cloned().ok_or_else(|| {
+            Guard::invalid(
+                "unknown_replacement",
+                format!("r{index} names no replacement met (10.28.1)."),
+            )
+        })?;
         let mut at = 0;
         state.effects.replaced.retain(|mark| {
             let own = at == index;

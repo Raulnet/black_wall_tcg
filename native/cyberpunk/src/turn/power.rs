@@ -12,14 +12,14 @@
 //! « During your turn… », « Other friendly Units… »), lus dans le CardAst des cartes en jeu, conditions comprises
 //! (`Persistents::active()`, `Standing::holds()`).
 //!
-//! **Ce que ce port ne lit pas** : rien ne reste « non porté » ici — le combat gagné par un effet
+//! Le combat gagné par un effet
 //! (`Gestures::winsFight()`), qui ne change pas la power mais le perdant, est lu par [`super::fight`] depuis la
 //! fiche 3.25 ; le combat retenu sur la marque d'une défaite est lu depuis la fiche 3.26
 //! ([`crate::state::Attack::fought`]), modificateurs persistants compris.
 
 use crate::cards::ast::CardType;
 use crate::effect::persistent::Question;
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::state::{EffectWhile, GameState, LastingEffect};
 
 use super::play_rules::characteristics;
@@ -30,13 +30,13 @@ use super::play_rules::characteristics;
 /// Les lecteurs PERSISTANTS que le PHP lirait aussi y sont lus depuis la fiche 3.25
 /// ([`crate::effect::persistent::modifiers`]) ; le combat retenu sur une marque y est lu depuis la fiche 3.26
 /// (via [`applies`], qui appelle [`crate::state::Attack::fought`]).
-pub(crate) fn of(state: &GameState, id: &str) -> Result<i64, NotPorted> {
+pub(crate) fn of(state: &GameState, id: &str) -> Result<i64, Guard> {
     asked(&Question::of(state, super::play_rules::book()?), id)
 }
 
 /// La même, les effets persistants lus par la question de l'appelant : qui lit plusieurs powers du même état n'en fait
 /// qu'une lecture (le plateau d'une vue, cyberpunk E12/2.5).
-pub(crate) fn asked(question: &Question, id: &str) -> Result<i64, NotPorted> {
+pub(crate) fn asked(question: &Question, id: &str) -> Result<i64, Guard> {
     let state = question.state();
     for seat in &state.seats {
         for area in [
@@ -53,9 +53,10 @@ pub(crate) fn asked(question: &Question, id: &str) -> Result<i64, NotPorted> {
             };
             let read = characteristics(&card.card)?;
             if read.card_type == CardType::Program {
-                return Err(NotPorted::new(format!(
-                    "la power de `{id}`, un Program : une power n'en a pas (3.17.2, le PHP lève)"
-                )));
+                return Err(Guard::invalid(
+                    "power_of_a_program",
+                    format!("la power de `{id}`, un Program : une power n'en a pas (3.17.2, le PHP lève)"),
+                ));
             }
             let mut total = read.power.unwrap_or(0);
             if read.card_type != CardType::Gear {
@@ -78,9 +79,10 @@ pub(crate) fn asked(question: &Question, id: &str) -> Result<i64, NotPorted> {
         }
     }
 
-    Err(NotPorted::new(format!(
-        "la power de `{id}`, dans aucune zone des deux sièges (le PHP lève)"
-    )))
+    Err(Guard::invalid(
+        "card_in_no_area",
+        format!("la power de `{id}`, dans aucune zone des deux sièges"),
+    ))
 }
 
 /// Le montant qu'un effet à durée donne à la carte maintenant, `None` quand il ne lui en donne pas : un effet sans

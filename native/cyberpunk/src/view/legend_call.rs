@@ -10,7 +10,7 @@
 use serde::Serialize;
 
 use super::Reading;
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::request::{ActionKind, ActionVerdict, LegalAction};
 use crate::state::{Phase, RequestKind};
 use crate::turn::call_rules;
@@ -42,7 +42,7 @@ impl Reason {
     }
 }
 
-pub fn of(reading: &Reading) -> Result<Option<LegendCall>, NotPorted> {
+pub fn of(reading: &Reading) -> Result<Option<LegendCall>, Guard> {
     let state = reading.state();
     let Some(viewer) = reading.viewer().filter(|_| state.result.is_none()) else {
         return Ok(None);
@@ -60,7 +60,7 @@ pub fn of(reading: &Reading) -> Result<Option<LegendCall>, NotPorted> {
 }
 
 /// [La raison](self#la-raison), `None` quand l'appel est offert.
-fn reason(reading: &Reading, viewer: i64, legend: &str) -> Result<Option<Reason>, NotPorted> {
+fn reason(reading: &Reading, viewer: i64, legend: &str) -> Result<Option<Reason>, Guard> {
     let state = reading.state();
     let request = state.request.as_ref();
     let asked = request
@@ -87,8 +87,9 @@ fn reason(reading: &Reading, viewer: i64, legend: &str) -> Result<Option<Reason>
     }))
 }
 
-fn refused(reading: &Reading, viewer: i64, kind: ActionKind, legend: &str) -> Result<Option<Reason>, NotPorted> {
-    let action = LegalAction::new(kind, vec![legend.to_owned()]).map_err(|error| NotPorted::new(error.to_string()))?;
+fn refused(reading: &Reading, viewer: i64, kind: ActionKind, legend: &str) -> Result<Option<Reason>, Guard> {
+    let action = LegalAction::new(kind, vec![legend.to_owned()])
+        .map_err(|error| Guard::invalid("inconsistent_action", error.to_string()))?;
     let Some(ActionVerdict::Refused { rule, .. }) = call_rules::refusal(reading.question(), viewer, &action)? else {
         return Ok(None);
     };
@@ -96,7 +97,7 @@ fn refused(reading: &Reading, viewer: i64, kind: ActionKind, legend: &str) -> Re
     match rule.as_str() {
         "11.14.2" => Ok(Some(CALLED)),
         "11.1.2" => Ok(Some(EDDIES)),
-        _ => Err(NotPorted::raised(
+        _ => Err(Guard::raised(
             "LogicException",
             format!("An unread refusal of a call: {rule}."),
         )),

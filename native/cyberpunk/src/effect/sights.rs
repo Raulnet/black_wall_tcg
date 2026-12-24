@@ -11,7 +11,7 @@ use std::collections::HashMap;
 use super::{ability, paths};
 use crate::cards::CardBook;
 use crate::cards::ast::{Node, Verb};
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::state::{Binding, GameState};
 
 /// Qui voit une carte montrée.
@@ -30,7 +30,7 @@ impl Watcher {
 }
 
 /// `Sights::of()` : par identité de carte, qui la voit. La table se consulte ; elle ne se parcourt pas pour écrire.
-pub fn of<'a>(state: &'a GameState, book: &CardBook) -> Result<HashMap<&'a str, Watcher>, NotPorted> {
+pub fn of<'a>(state: &'a GameState, book: &CardBook) -> Result<HashMap<&'a str, Watcher>, Guard> {
     let mut seen = HashMap::new();
     let Some(resolution) = &state.effects.resolving else {
         return Ok(seen);

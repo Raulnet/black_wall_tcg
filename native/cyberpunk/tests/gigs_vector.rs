@@ -18,17 +18,15 @@
 //! vide, et le verbe `pay` entier (payé, à découvert, entendu) — les 7 occurrences du harnais, refusées
 //! jadis par la garde de genre, sont servies depuis la 3.26 et comparées à l'octet.
 //!
-//! Les cas que ce port ne sert pas y épinglent ce que le PHP rend : le test assert le « non porté » qui
-//! Les cas que ce port ne sert pas y épinglent ce que le PHP rend : le test assert le « non porté » qui
-//! nomme la fiche qui les portera. Depuis la fiche 3.25, le `steal` d'un acteur que « steals 1 fewer Gig »
+//! Depuis la fiche 3.25, le `steal` d'un acteur que « steals 1 fewer Gig »
 //! réduit (lecture `StealsFewer`) et le `swap` entendu par meredith-stout (lecture de power persistante)
 //! sont servis et comparés à l'octet ; depuis la fiche 3.26, le `steal` rencontrant le remplacement d'Alt
-//! Cunningham, nouveau ou en attente, l'est aussi — aucun cas ne rend « non porté ». Les cas où le PHP lève
+//! Cunningham, nouveau ou en attente, l'est aussi. Les cas où le PHP lève
 //! (`RefusedDraw`, `UndeclaredDraw` d'un `reroll` déclaré) épinglent l'exception : le test assert le refus
 //! Rust de la même classe et du même message.
 
 use engine_cyberpunk::chance::{Chance, ChanceError};
-use engine_cyberpunk::referee::{Referee, Unserved};
+use engine_cyberpunk::referee::{Guard, Referee, Unserved};
 use engine_cyberpunk::setup;
 use engine_cyberpunk::state::{self, CURRENT, GameState};
 use serde_json::{Map, Value};
@@ -52,15 +50,11 @@ fn referee(state: &GameState, declared: Option<&Map<String, Value>>) -> Referee 
     }
 }
 
-/// Les cas que ce port ne sert pas, et ce que le « non porté » doit nommer — la fiche qui portera la
-/// lecture. Aucun depuis les fiches 3.25 et 3.26 : toute rencontre inattendue fait échouer le test.
-const NOT_SERVED: &[(&str, &str)] = &[];
-
 #[test]
 fn les_verbes_des_gigs_et_des_eddies_sont_ceux_du_php() {
     let vector = vector();
     let cases = vector["advance"].as_object().unwrap();
-    let (mut served, mut not_served, mut refused) = (0, 0, 0);
+    let (mut served, mut refused) = (0, 0);
     for (name, case) in cases {
         let state = state::read(CURRENT, case["state"].as_str().unwrap()).unwrap();
         let declared = case.get("declared").and_then(Value::as_object);
@@ -70,31 +64,10 @@ fn les_verbes_des_gigs_et_des_eddies_sont_ceux_du_php() {
                     case.get("error").is_none(),
                     "{name} : servi ici, le vecteur épingle une exception du PHP"
                 );
-                assert!(
-                    !NOT_SERVED.iter().any(|(not, _)| not == name),
-                    "{name} : servi ici, le vecteur l'épinglera comme non porté"
-                );
                 assert_eq!(step.write(), case["result"].as_str().unwrap(), "{name}");
                 served += 1;
             }
             Ok(None) => panic!("{name} : aucun pas rendu"),
-            Err(Unserved::NotPorted(not_ported)) => {
-                assert!(
-                    case.get("error").is_none(),
-                    "{name} : non porté ici, le vecteur épingle une exception du PHP"
-                );
-                let fiche = NOT_SERVED
-                    .iter()
-                    .find(|(not, _)| not == name)
-                    .unwrap_or_else(|| panic!("{name} : non porté inattendu ({})", not_ported.what));
-                assert!(
-                    not_ported.what.contains(fiche.1),
-                    "{name} : « {} » ne nomme pas {}",
-                    not_ported.what,
-                    fiche.1
-                );
-                not_served += 1;
-            }
             Err(Unserved::Chance(error)) => {
                 // Le PHP lève : le refus Rust doit être de la même classe et porter le même message.
                 let expected = case["error"]
@@ -110,7 +83,10 @@ fn les_verbes_des_gigs_et_des_eddies_sont_ceux_du_php() {
                 assert!(same, "{name} : « {error} » n'est pas le {class} « {message} » du PHP");
                 refused += 1;
             }
-            Err(Unserved::Raised(raised)) => {
+            Err(Unserved::Guard(guard @ (Guard::InvalidState { .. } | Guard::UnservedForm { .. }))) => {
+                panic!("{name} : {guard}")
+            }
+            Err(Unserved::Guard(Guard::Raised(raised))) => {
                 // Le PHP lève une exception qui n'est pas un tirage (fiche 4.1) : même classe, même message.
                 let expected = case["error"]
                     .as_object()
@@ -129,9 +105,9 @@ fn les_verbes_des_gigs_et_des_eddies_sont_ceux_du_php() {
     // overtime, le `swap` des deux dés d'un même côté, l'ajustement hors des faces et sa direction lue dans
     // l'option, la cible `ref` d'un Gig, le `reroll` entendu et sous hasard déclaré, l'`add` vide, d'une
     // Legend et d'une Unit avec ses Gears, le `sell` vide, et le verbe `pay` entier —, et depuis la 3.26 le
-    // `steal` rencontrant le remplacement d'Alt Cunningham, nouveau ou en attente —, aucun non porté, et deux
+    // `steal` rencontrant le remplacement d'Alt Cunningham, nouveau ou en attente —, et deux
     // refus qui sont les exceptions du PHP, même classe et même message (`RefusedDraw` et `UndeclaredDraw`
     // d'un `reroll` déclaré).
-    assert_eq!((served, not_served, refused), (27, 0, 2));
+    assert_eq!((served, refused), (27, 2));
     assert_eq!(cases.len(), 29);
 }

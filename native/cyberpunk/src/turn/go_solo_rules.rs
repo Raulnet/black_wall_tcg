@@ -30,11 +30,11 @@ use super::index;
 use crate::cards::TRACKED;
 use crate::effect::persistent::Question;
 use crate::pay::Payment;
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::request::{ActionVerdict, LegalAction};
 
 /// Le verdict de `go_solo` à la demande `main_phase` du siège `seat` (déjà vérifié : c'est le siège demandé).
-pub(crate) fn judge(question: &Question, seat: i64, action: LegalAction) -> Result<ActionVerdict, NotPorted> {
+pub(crate) fn judge(question: &Question, seat: i64, action: LegalAction) -> Result<ActionVerdict, Guard> {
     Ok(match refusal(question, seat, &action)? {
         Some(refused) => refused,
         None => ActionVerdict::accept(action),
@@ -44,13 +44,9 @@ pub(crate) fn judge(question: &Question, seat: i64, action: LegalAction) -> Resu
 /// `GoSoloRules::refusal()`, ses refus dans l'ordre du PHP : l'arité, une carte qui n'est pas une Legend du Legends
 /// area du siège (ou qui y est un Gear équipé), une Legend face cachée, une Legend qui n'imprime pas {Go Solo}, un
 /// coût `null`, un coût qui ne se paie pas en entier. `Err` quand le coût pourrait être changé par une ligne du
-/// rival ou un effet à durée, ou que le lecteur des cartes ne sait pas décrire la carte (le PHP lève) : « non porté »
+/// rival ou un effet à durée, ou que le lecteur des cartes ne sait pas décrire la carte (le PHP lève) : une garde
 /// plutôt qu'un verdict inventé.
-pub(crate) fn refusal(
-    question: &Question,
-    seat: i64,
-    action: &LegalAction,
-) -> Result<Option<ActionVerdict>, NotPorted> {
+pub(crate) fn refusal(question: &Question, seat: i64, action: &LegalAction) -> Result<Option<ActionVerdict>, Guard> {
     let state = question.state();
     let designates = action.designates();
     if designates.len() != 1 {
@@ -97,14 +93,14 @@ pub(crate) fn refusal(
 
     Payment::new(question.book())
         .shortfall(owner, cost, wanted, None)
-        .map_err(|why| NotPorted::new(format!("la Sell Tag d'une Legend que le lecteur refuse ({why})")))
+        .map_err(Guard::undescribed_payer)
 }
 
 /// `GoSoloRules::cost()` — [le coût](self#le-cout) : le coût imprimé `printed`, changé par ce que
 /// `Persistents::useCost()` lit — portée depuis la fiche 3.25 par [`crate::effect::persistent::use_cost`] : chaque
 /// ligne « Rivals must pay … to use {Go Solo} » qui s'applique du rival, puis les effets à durée `use` qui nomment
 /// la Legend.
-pub(crate) fn cost(question: &Question, seat: i64, legend: &str, printed: i64) -> Result<i64, NotPorted> {
+pub(crate) fn cost(question: &Question, seat: i64, legend: &str, printed: i64) -> Result<i64, Guard> {
     crate::effect::persistent::use_cost(
         question,
         seat,
@@ -117,13 +113,13 @@ pub(crate) fn cost(question: &Question, seat: i64, legend: &str, printed: i64) -
 /// `GoSoloRules::printsGoSolo()` et `PlayACard::soloed()` lisent la même ligne : la ligne `keyword` de la carte dont
 /// les mot-clefs portent `go_solo`, son index et la place du mot-clef dans les siens (`keywords.N`, contrat 1.10) —
 /// `None` quand la carte ne l'imprime pas, `Err` quand l'export ne se lit pas ou que la carte y est absente.
-pub(super) fn go_solo_line(slug: &str) -> Result<Option<(i64, i64)>, NotPorted> {
+pub(super) fn go_solo_line(slug: &str) -> Result<Option<(i64, i64)>, Guard> {
     match lines_read() {
         Ok(lines) => match lines.get(slug) {
             Some(line) => Ok(*line),
-            None => Err(NotPorted::new(format!("la carte `{slug}`, absente du corpus suivi"))),
+            None => Err(Guard::unknown_card(slug)),
         },
-        Err(why) => Err(NotPorted::new(why.clone())),
+        Err(why) => Err(Guard::unserved("cards", why.clone())),
     }
 }
 
@@ -182,7 +178,7 @@ mod tests {
         // Royce : la ligne 0, le mot-clef en place 0. V: Street Kid : {Call} en ligne 0, {Go Solo} en ligne 1.
         assert_eq!(go_solo_line("royce-psycho-on-the-edge").unwrap(), Some((0, 0)));
         assert_eq!(go_solo_line("v-streetkid").unwrap(), Some((1, 0)));
-        // Kerry n'imprime pas {Go Solo} ; une carte absente du corpus est « non portée ».
+        // Kerry n'imprime pas {Go Solo} ; une carte absente du corpus est une garde.
         assert_eq!(go_solo_line("kerry-eurodyne-axe-attitude-audience").unwrap(), None);
         assert!(go_solo_line("zz-absente").is_err());
     }

@@ -123,7 +123,7 @@ fn une_erreur_au_milieu_d_un_effet_rend_exactement_l_etat_recu() {
             let Err(error) = referee.advance(&given) else {
                 continue;
             };
-            assert!(matches!(error, Unserved::NotPorted(_)), "{name}/{case} : {error}");
+            assert!(matches!(error, Unserved::Guard(_)), "{name}/{case} : {error}");
             assert!(error.to_string().contains("no-such-card"), "{name}/{case} : {error}");
             assert_eq!(given, broken, "{name}/{case} : l'état de l'appelant");
             assert_eq!(to_php_json(&given), written, "{name}/{case} : à l'octet");

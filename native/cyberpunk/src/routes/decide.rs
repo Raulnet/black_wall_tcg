@@ -9,11 +9,11 @@
 //! **L'offre d'abord, comme en PHP**, dans les deux cas : un état dont l'offre lève est refusé même quand la déclaration
 //! répondrait. Une réponse déclarée n'y est pas cherchée : c'est `answer` qui la juge.
 
-use engine_core::{Outcome, RawJson, Refusal};
+use engine_core::{Outcome, Refusal};
 use serde::Serialize;
 use serde_json::{Map, Value};
 
-use super::{Read, bad_request, declared, exact_keys, game_state, integer, resting, served, string};
+use super::{Read, answered, bad_request, declared, exact_keys, game_state, integer, resting, string};
 use crate::policy::CpuBehaviour;
 use crate::request::ActionVerdict;
 use crate::setup;
@@ -71,19 +71,12 @@ pub fn read(body: &Map<String, Value>) -> Read<DecideRequest> {
 
 /// `200 {"decision": …}` ; un siège qui n'est pas demandé, ou aucune demande ouverte → `422 action_refused` ; un état que
 /// l'arbitre ne sert pas, comme pour `legal-actions` ; un comportement qui ne peut pas répondre → `400 bad_request`.
-pub fn serve(read: &DecideRequest) -> Read<Option<Outcome>> {
-    let offer = match resting(&read.state)?.offer(&read.state) {
-        Ok(offer) => offer,
-        Err(not_ported) => return served(Err(not_ported)),
-    };
-    let Some(offer) = offer else {
-        return Ok(Some(refused(&ActionVerdict::nothing_to_decide(
-            read.state.turn,
-            read.seat,
-        ))));
+pub fn serve(read: &DecideRequest) -> Read<Outcome> {
+    let Some(offer) = resting(&read.state)?.offer(&read.state)? else {
+        return Ok(refused(&ActionVerdict::nothing_to_decide(read.state.turn, read.seat)));
     };
     if let Some(refusal) = offer.not_asked(read.seat) {
-        return Ok(Some(refused(&refusal)));
+        return Ok(refused(&refusal));
     }
 
     let written = match &read.decider {
@@ -97,7 +90,7 @@ pub fn serve(read: &DecideRequest) -> Read<Option<Outcome>> {
         }
     };
 
-    Ok(Some(Outcome::Answered(RawJson::new(written))))
+    Ok(answered(written))
 }
 
 fn write(decision: Option<(&str, &str)>) -> String {

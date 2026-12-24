@@ -1,19 +1,9 @@
 //! Les verbes du terrain (fiche 3.22), portés depuis `src/Plugin/CyberpunkTCG/Game/Effect/Handler/` :
 //! `OrientHandler` (`ready`, `spend`), `DefeatHandler`, `PowerHandler` (`gain_power`, `lose_power`),
 //! `GiveHandler`, `HaveHandler`, `EquipHandler`, `PlayHandler` et `CallHandler`, avec `PowerGift` le don
-//! de power commun. Chaque gestionnaire reproduit sa lecture du PHP, messages compris ; ce qu'il lirait
-//! et que le Rust ne porte pas encore rend `NotPorted` en nommant la fiche qui le portera.
-//!
-//! **Ce que ces verbes lisent et qui reste « non porté »**, chaque garde nommant sa fiche :
-//!
-//! | Garde | Ce que le PHP lirait | Fiche |
-//! |---|---|---|
-//! | `ready` sous une interdiction en vigueur | `Restrictions::forbids('ready', …)` (`OrientHandler::turnable`) | servi depuis la 3.27 ([`crate::turn::restrictions`]), ligne persistante comprise |
-//! | une défaite rencontrant un remplacement, nouveau ou décidé | `Replaced::of()` puis `Replacements::pass()` (`DefeatHandler`) | servi depuis la 3.26 |
-//! | une power lue sous un lecteur persistant ou un combat retenu | `CurrentPower::of()` (`DefeatHandler`, `PowerHandler`) | servi — lecteurs persistants depuis la 3.25, combat retenu depuis la 3.26 |
-//! | un coût changé, une marque « your first … each turn » à écrire ou la dépense des effets « your next Program » du siège | `EffectEngine::costs()`, `Gestures::played()` puis `Gestures::next()` (`PlayACard::byEffect()` puis `enter()`) — servis depuis la 3.25 | servi |
-//! | le texte d'un Program joué | `EffectEngine::program()` (`PlayACard::enter()`) | servi depuis la 3.21 ([`program::held_path`], proposition de la review 3.22) |
-//!
+//! de power commun. Chaque gestionnaire reproduit sa lecture du PHP, messages compris ; ce qu'aucune carte n'imprime
+//! l'arrête en `unserved_form` ([les gardes](../referee/guard.rs#les-gardes)).
+
 use std::collections::BTreeMap;
 
 use crate::cards::ast::{
@@ -22,11 +12,12 @@ use crate::cards::ast::{
 use crate::cards::keys::{Keyed, id};
 use crate::effect::event::seen::{self, Seen};
 use crate::effect::persistent::{Question, self_form};
-use crate::pay::{Payment, Spent, pay};
-use crate::referee::{InstructionBody, InstructionDefeated, NotPorted};
+use crate::pay::{Payment, pay};
+use crate::referee::{Guard, InstructionBody, InstructionDefeated};
 use crate::state::{
     Binding, CardInstance, EffectDuration, EffectWhile, GameState, LastingEffect, Readiness, SeatState, ZoneKind,
 };
+use crate::turn::program::Entered;
 use crate::turn::skipped::{Reached, SkippedEffect, SkippedGenre};
 use crate::turn::{defeat, gear, play, play_rules, program, restrictions, rival_units, triggering};
 
@@ -284,7 +275,7 @@ pub(crate) fn binding(at: &str, cards: Vec<String>) -> Binding {
 /// n'est pas déjà ainsi tournée, est tournée. Une carte déjà ainsi tournée n'est pas tournée une seconde
 /// fois et ne lie rien (10.6.2). `spend` entend ensuite chaque carte tournée (`Triggering::spent()`,
 /// E8/2.18) ; `ready` n'entend rien.
-fn orient(state: GameState, frame: &Frame, node: &Node, at: &str, to: Readiness) -> Result<Resolved, NotPorted> {
+fn orient(state: GameState, frame: &Frame, node: &Node, at: &str, to: Readiness) -> Result<Resolved, Guard> {
     let context = &frame.on(&state);
     let verb = if to == Readiness::Spent { "spend" } else { "ready" };
     let designated = designated::cards(context, node, at, "target")?;
@@ -333,7 +324,7 @@ fn orient(state: GameState, frame: &Frame, node: &Node, at: &str, to: Readiness)
 /// pas redressées (`Restrictions::forbids('ready', …)`, fiche 3.27 — le lecteur des restrictions, ligne
 /// persistante comprise). Le PHP cherche le premier siège dont UNE zone tient la
 /// carte, puis demande `forbids` pour lui ; une carte nulle part est gardée.
-fn turnable(context: &Resolving, ids: Vec<String>) -> Result<Vec<String>, NotPorted> {
+fn turnable(context: &Resolving, ids: Vec<String>) -> Result<Vec<String>, Guard> {
     let question = Question::of(context.state, play_rules::book()?);
     let mut kept = Vec::new();
     for id in ids {
@@ -379,7 +370,7 @@ fn printed_in<'a>(state: &'a GameState, seat: i64, zone: ZoneKind, id: &str) -> 
 /// qui a lieu est vaincue par `Turn\Defeat`, le même processus que le combat ; sa power du terrain est lue
 /// AVANT qu'elle ne parte (11.6.2, 10.10.1), son {DEFEATED} est atteint puis l'évènement `defeat` entendu,
 /// contrôleur de l'effet qui vainc (E8/2.18). Un Gear vaincu seul ne déclenche rien : sa power n'est pas lue.
-fn defeat_verb(state: GameState, frame: &Frame, node: &Node, at: &str) -> Result<Outcome, NotPorted> {
+fn defeat_verb(state: GameState, frame: &Frame, node: &Node, at: &str) -> Result<Outcome, Guard> {
     let context = &frame.on(&state);
     let book = play_rules::book()?;
     let triggering = triggering::Triggering::new(book);
@@ -416,7 +407,7 @@ fn defeat_verb(state: GameState, frame: &Frame, node: &Node, at: &str) -> Result
             continue;
         };
         let card = printed_in(&state, seat, zone, id)
-            .ok_or_else(|| NotPorted::new(format!("{id} n'est pas dans sa zone (le PHP lève)")))?;
+            .ok_or_else(|| Guard::invalid("card_in_no_area", format!("{id} n'est pas dans sa zone")))?;
         let printed = play_rules::characteristics(&card.card)?;
         let gear = printed.card_type == CardType::Gear;
         // `CurrentPower::of()` sur une pièce qui n'est pas un Gear, lue avant qu'elle ne parte ; les lecteurs
@@ -471,7 +462,7 @@ fn defeat_verb(state: GameState, frame: &Frame, node: &Node, at: &str) -> Result
 /// `PowerHandler::resolve()` — les verbes `gain_power` et `lose_power` : le montant lu à la résolution
 /// (`countedAt: resolution`), signé négativement pour `lose_power`, donné pour sa durée par
 /// [`power_gift`].
-fn power(state: GameState, frame: &Frame, node: &Node, at: &str, lose: bool) -> Result<Resolved, NotPorted> {
+fn power(state: GameState, frame: &Frame, node: &Node, at: &str, lose: bool) -> Result<Resolved, Guard> {
     let context = &frame.on(&state);
     let amount = power_amount(context, node, at)?;
     let ids = designated::cards(context, node, at, "actor")?;
@@ -481,7 +472,7 @@ fn power(state: GameState, frame: &Frame, node: &Node, at: &str, lose: bool) -> 
 
 /// `PowerHandler::amount()` : le montant lu à la résolution — la valeur du dé mesuré choisi (FAQ A89,
 /// gelée A90), la power courante de la source (10.10.1), ou le coût imprimé de la carte nommée.
-fn power_amount(context: &Resolving, node: &Node, at: &str) -> Result<Option<i64>, NotPorted> {
+fn power_amount(context: &Resolving, node: &Node, at: &str) -> Result<Option<i64>, Guard> {
     let Node::Instruction(instruction) = node else {
         return Ok(None);
     };
@@ -535,10 +526,10 @@ fn power_amount(context: &Resolving, node: &Node, at: &str) -> Result<Option<i64
             Ok(None)
         }
         // Le PHP tomberait dans la branche coût (`Designated::referredBy`) pour toute autre propriété :
-        // aucune carte du corpus n'en porte une sur un `gain_power`/`lose_power` — garde défensive.
-        _ => Err(NotPorted::new(
-            "le montant `equalTo` d'une propriété autre que valeur, power ou coût (garde défensive, aucune fiche)"
-                .to_owned(),
+        // aucune carte du corpus n'en porte une sur un `gain_power`/`lose_power`.
+        _ => Err(Guard::unserved(
+            "verb:gain_power/equal_to",
+            "le montant `equalTo` d'une propriété autre que valeur, power ou coût",
         )),
     }
 }
@@ -546,12 +537,10 @@ fn power_amount(context: &Resolving, node: &Node, at: &str) -> Result<Option<i64
 /// `GiveHandler::resolve()` — le verbe `give` : un mot-clef donné pour sa durée (`PowerGift::keyword`,
 /// E8/2.22), ou une power signée fois ce que `forEach` compte à la résolution, donnée par [`power_gift`].
 /// Le `give` de « these effects » est résolu par l'exécuteur ([`super::executor`]).
-fn give(state: GameState, frame: &Frame, node: &Node, at: &str) -> Result<Resolved, NotPorted> {
+fn give(state: GameState, frame: &Frame, node: &Node, at: &str) -> Result<Resolved, Guard> {
     let context = &frame.on(&state);
     let Node::Instruction(instruction) = node else {
-        return Err(NotPorted::new(
-            "un `give` qui n'est pas une instruction (garde défensive)".to_owned(),
-        ));
+        return Err(Guard::not_an_instruction("un `give`"));
     };
     if let Some(keyword) = instruction.keyword {
         let ids = designated::cards(context, node, at, "target")?;
@@ -567,12 +556,10 @@ fn give(state: GameState, frame: &Frame, node: &Node, at: &str) -> Result<Resolv
 
 /// `HaveHandler::resolve()` — le verbe `have` résolu (3.17.2, 10.23) : la power donnée pour sa durée,
 /// son `forEach` compté à la résolution, son `while` le moment où elle s'applique (11.4.2.1).
-fn have(state: GameState, frame: &Frame, node: &Node, at: &str) -> Result<Resolved, NotPorted> {
+fn have(state: GameState, frame: &Frame, node: &Node, at: &str) -> Result<Resolved, Guard> {
     let context = &frame.on(&state);
     let Node::Instruction(instruction) = node else {
-        return Err(NotPorted::new(
-            "un `have` qui n'est pas une instruction (garde défensive)".to_owned(),
-        ));
+        return Err(Guard::not_an_instruction("un `have`"));
     };
     let mut amount = instruction.power.as_ref().and_then(|power| power.value).unwrap_or(0);
     if instruction.for_each.is_some() {
@@ -600,7 +587,7 @@ pub(crate) fn duration_of(instruction: &crate::cards::ast::Instruction) -> Optio
 
 /// `PowerGift::body()` : une Unit ou une Legend du terrain ou du Legends area — ce qui a une power à
 /// modifier (3.17.2).
-pub(crate) fn body(context: &Resolving, id: &str) -> Result<bool, NotPorted> {
+pub(crate) fn body(context: &Resolving, id: &str) -> Result<bool, Guard> {
     for seat in &context.state.seats {
         for zone in [ZoneKind::Field, ZoneKind::Legends] {
             if let Some(card) = targets::cards_of(seat, zone).iter().find(|card| card.id == id) {
@@ -623,12 +610,10 @@ fn power_gift(
     ids: Vec<String>,
     amount: Option<i64>,
     while_: Option<EffectWhile>,
-) -> Result<Resolved, NotPorted> {
+) -> Result<Resolved, Guard> {
     let context = &frame.on(&state);
     let Node::Instruction(instruction) = node else {
-        return Err(NotPorted::new(
-            "un don qui n'est pas une instruction (garde défensive)".to_owned(),
-        ));
+        return Err(Guard::not_an_instruction("un don"));
     };
     let mut cards = Vec::new();
     for id in ids {
@@ -637,10 +622,10 @@ fn power_gift(
         }
     }
     let duration = duration_of(instruction).ok_or_else(|| {
-        NotPorted::new(format!(
-            "« {} » : pas de durée que le moteur finit (le PHP lève, `PowerGift::given()`)",
-            instruction.text
-        ))
+        Guard::unserved(
+            "gift/duration",
+            format!("« {} » : pas de durée que le moteur finit", instruction.text),
+        )
     })?;
     if cards.is_empty() || amount.is_none() {
         return Ok(Resolved {
@@ -703,12 +688,10 @@ fn power_gift_keyword(
     at: &str,
     ids: Vec<String>,
     keyword: Keyword,
-) -> Result<Resolved, NotPorted> {
+) -> Result<Resolved, Guard> {
     let context = &frame.on(&state);
     let Node::Instruction(instruction) = node else {
-        return Err(NotPorted::new(
-            "un don qui n'est pas une instruction (garde défensive)".to_owned(),
-        ));
+        return Err(Guard::not_an_instruction("un don"));
     };
     let mut cards = Vec::new();
     for id in ids {
@@ -717,10 +700,10 @@ fn power_gift_keyword(
         }
     }
     let duration = duration_of(instruction).ok_or_else(|| {
-        NotPorted::new(format!(
-            "« {} » : pas de durée que le moteur finit (le PHP lève, `PowerGift::keyword()`)",
-            instruction.text
-        ))
+        Guard::unserved(
+            "gift/duration",
+            format!("« {} » : pas de durée que le moteur finit", instruction.text),
+        )
     })?;
     if cards.is_empty() {
         return Ok(Resolved {
@@ -762,12 +745,10 @@ fn power_gift_keyword(
 /// `EquipHandler::resolve()` — le verbe `equip` dans sa seule forme imprimée : « Equip it only to
 /// another friendly Unit » rétrécit le porteur que le jeu demande ; cette instruction ne équipe pas une
 /// seconde fois, elle lie le Gear maintenant équipé (sa liaison, vide quand il n'a pas été joué).
-fn equip(state: GameState, frame: &Frame, node: &Node, at: &str) -> Result<Resolved, NotPorted> {
+fn equip(state: GameState, frame: &Frame, node: &Node, at: &str) -> Result<Resolved, Guard> {
     let context = &frame.on(&state);
     let Node::Instruction(instruction) = node else {
-        return Err(NotPorted::new(
-            "un `equip` qui n'est pas une instruction (garde défensive)".to_owned(),
-        ));
+        return Err(Guard::not_an_instruction("un `equip`"));
     };
     let at0 = instruction
         .target
@@ -802,12 +783,10 @@ fn equip(state: GameState, frame: &Frame, node: &Node, at: &str) -> Result<Resol
 /// `PlayHandler::resolve()` — le verbe `play` (11.7.2, 11.7.3) : chaque carte désignée est jouée par le
 /// geste du tour ([`by_effect`], `PlayACard::byEffect()`) ; « your next Program … » n'en joue aucune et
 /// écrit l'effet à durée qui réduira le coût ([`next_program`], `PlayHandler::next()`).
-fn play_verb(state: GameState, frame: &Frame, node: &Node, at: &str) -> Result<Resolved, NotPorted> {
+fn play_verb(state: GameState, frame: &Frame, node: &Node, at: &str) -> Result<Resolved, Guard> {
     let context = &frame.on(&state);
     let Node::Instruction(instruction) = node else {
-        return Err(NotPorted::new(
-            "un `play` qui n'est pas une instruction (garde défensive)".to_owned(),
-        ));
+        return Err(Guard::not_an_instruction("un `play`"));
     };
     if super::executor::next_program(instruction) {
         return next_program(state, frame, instruction, at);
@@ -856,7 +835,7 @@ fn next_program(
     frame: &Frame,
     instruction: &crate::cards::ast::Instruction,
     at: &str,
-) -> Result<Resolved, NotPorted> {
+) -> Result<Resolved, Guard> {
     let context = &frame.on(&state);
     let times = match instruction.for_each.as_ref() {
         Some(for_each) => counting::count(context, for_each)?,
@@ -914,7 +893,7 @@ fn by_effect(
     id: &str,
     holder: Option<&str>,
     free: bool,
-) -> Result<Attempt, NotPorted> {
+) -> Result<Attempt, Guard> {
     let book = play_rules::book()?;
     let owner = &state.seats[seat as usize];
     let Some(zone) = crate::invariants::zone_of(owner, id) else {
@@ -931,7 +910,7 @@ fn by_effect(
     let card = targets::cards_of(owner, zone_kind)
         .iter()
         .find(|card| card.id == id)
-        .ok_or_else(|| NotPorted::new(format!("{id} n'est pas dans sa zone (le PHP lève)")))?
+        .ok_or_else(|| Guard::invalid("card_in_no_area", format!("{id} n'est pas dans sa zone")))?
         .clone();
     let printed = play_rules::characteristics(&card.card)?;
     // Le type suit le geste : un Gear sans porteur, une Legend, ne se jouent pas par un effet (11.7.1.1).
@@ -957,7 +936,7 @@ fn by_effect(
             printed.cost.unwrap_or_default(),
         )?;
         let payable = Payment::new(book).payable(&state.seats[seat as usize], None);
-        if payable.map_err(NotPorted::new)? < cost {
+        if payable.map_err(Guard::undescribed_payer)? < cost {
             return Ok(Attempt::Undone(state)); // 11.7.1.1, 11.7.1.2 : impayable, la tentative est défaite
         }
         Some(cost)
@@ -970,9 +949,7 @@ fn by_effect(
     cards_of_mut(owner, zone_kind).retain(|one| one.id != id);
     let paid = match cost {
         None => Vec::new(),
-        Some(cost) => pay(&Payment::new(book), owner, cost, None).map_err(|spent| match spent {
-            Spent::Short(message) | Spent::Unreadable(message) => NotPorted::new(format!("le paiement ({message})")),
-        })?,
+        Some(cost) => pay(&Payment::new(book), owner, cost, None)?,
     };
 
     enter(triggering, state, seat, card, kind, holder, paid, printed).map(Attempt::Played)
@@ -991,7 +968,7 @@ fn enter(
     holder: Option<&str>,
     paid: Vec<String>,
     printed: &crate::cards::Characteristics,
-) -> Result<play::Played, NotPorted> {
+) -> Result<play::Played, Guard> {
     use crate::request::ActionKind;
     let book = play_rules::book()?;
     let id = card.id.clone();
@@ -1002,24 +979,28 @@ fn enter(
         // `EffectEngine::program()` : chaque ligne `program_effect` exécutée devient un effet en attente,
         // la carte tenue par eux (4.14.2) — servi depuis la fiche 3.21 (proposition de la review 3.22),
         // le même chemin que la main ([`program::held_path`]).
-        if let Some(played) = program::held_path(state, seat, &revealed, &paid, book)? {
+        if let Entered::Held(played) = program::held_path(state, seat, &revealed, &paid, book)? {
             return Ok(played);
         }
-        // Aucune ligne ne pend : les 34 Programs du corpus en exécutent tous au moins une (coverage.json) —
-        // branche atteinte par aucune occurrence du harnais ni aucun cas de vecteur, non servie.
-        return Err(NotPorted::new(format!(
-            "un Program joué par un effet dont aucune ligne ne pend (`{}`) : la suite de `PlayACard::enter()` n'est atteinte par aucun Program du corpus (garde défensive, aucune fiche)",
-            revealed.card
-        )));
+        // Le PHP le poserait au trash, comme un Program de la main. Ni carte du corpus ni cas de scénario ne le joue :
+        // une forme nommée, pas servie.
+        return Err(Guard::unserved(
+            "program_by_effect/no_executed_line",
+            format!(
+                "un Program joué par un effet dont aucune ligne ne pend (`{}`) : la suite de `PlayACard::enter()` n'est atteinte par aucun Program du corpus",
+                revealed.card
+            ),
+        ));
     }
     match kind {
         ActionKind::PlayGear => {
             let holder = holder
-                .ok_or_else(|| NotPorted::new("un Gear joué par un effet sans porteur (le PHP lève)".to_owned()))?;
+                .ok_or_else(|| Guard::invalid("gear_without_holder", "un Gear joué par un effet sans porteur"))?;
             if !gear::equip(&mut state.seats[seat as usize], revealed.clone(), holder) {
-                return Err(NotPorted::new(format!(
-                    "{holder}, ni au terrain ni au Legends area (le PHP lève, 4.10.2)"
-                )));
+                return Err(Guard::invalid(
+                    "holder_in_no_area",
+                    format!("{holder}, ni au terrain ni au Legends area"),
+                ));
             }
         }
         _ => {
@@ -1052,7 +1033,7 @@ fn enter(
 /// `CallHandler::resolve()` — le verbe `call` (11.14) : c'EST le geste du tour Call a Legend, payé rien ;
 /// une Legend face cachée du Legends area du contrôleur, une fois par tour (11.14.2), retournée par
 /// [`flipped`]. Rien de tel, rien n'est lié.
-fn call(state: GameState, frame: &Frame, node: &Node, at: &str) -> Result<Resolved, NotPorted> {
+fn call(state: GameState, frame: &Frame, node: &Node, at: &str) -> Result<Resolved, Guard> {
     let context = &frame.on(&state);
     let book = play_rules::book()?;
     let triggering = triggering::Triggering::new(book);
@@ -1097,7 +1078,7 @@ fn flipped(
     seat: i64,
     legend: &CardInstance,
     paid: &[String],
-) -> Result<Reached, NotPorted> {
+) -> Result<Reached, Guard> {
     let owner = &mut state.seats[seat as usize];
     for card in owner.zones.legends.iter_mut().filter(|card| card.id == legend.id) {
         card.face_up = true;

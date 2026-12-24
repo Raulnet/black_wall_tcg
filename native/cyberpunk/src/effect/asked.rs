@@ -9,7 +9,7 @@
 
 use crate::cards::CardBook;
 use crate::cards::ast::{Ability, Line, Link, Modality, Node, Player, Quantifier, Target};
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::state::{Binding, EffectInstance, GameState};
 
 use super::{ability, paths};
@@ -32,23 +32,22 @@ pub struct Asked<'a> {
 
 impl<'a> Asked<'a> {
     /// `Asked::of()` : l'effet qui se résout, sa ligne et le nœud à `next`. Le PHP lève quand aucun effet ne se
-    /// résout ou que la place ne nomme pas de nœud ; ici, un « non porté » défensif.
-    pub fn of(state: &'a GameState, book: &'a CardBook) -> Result<Asked<'a>, NotPorted> {
+    /// résout ou que la place ne nomme pas de nœud ; ici, une garde.
+    pub fn of(state: &'a GameState, book: &'a CardBook) -> Result<Asked<'a>, Guard> {
         let Some(resolution) = &state.effects.resolving else {
-            return Err(NotPorted::new(
-                "An effect request is asked while an effect resolves (10.31): no effect resolves.".to_owned(),
+            return Err(Guard::invalid(
+                "no_effect_resolves",
+                "An effect request is asked while an effect resolves (10.31): no effect resolves.",
             ));
         };
         let effect = &resolution.effect;
         let line = ability::line(book, &effect.source.card, effect.line, effect.id)?;
-        let ability = line.ability.as_ref().ok_or_else(|| {
-            NotPorted::new(format!(
-                "The card {} has no ability at line {}: effect {} cannot resolve it.",
-                effect.source.card, effect.line, effect.id
-            ))
-        })?;
+        let ability = line
+            .ability
+            .as_ref()
+            .ok_or_else(|| Guard::no_ability(&effect.source.card, effect.line))?;
         let node = paths::at(ability, &resolution.next).ok_or_else(|| {
-            NotPorted::raised(
+            Guard::raised(
                 "LogicException",
                 format!("The place \"{}\" names no node of the ability.", resolution.next),
             )

@@ -32,14 +32,15 @@ use crate::effect::event::Occurrence;
 use crate::effect::event::seen::Seen;
 use crate::effect::persistent::Question;
 use crate::fact::Fact;
-use crate::pay::{Payment, Spent, pay};
-use crate::referee::NotPorted;
+use crate::pay::{Payment, pay};
+use crate::referee::Guard;
 use crate::state::{GameState, Readiness};
 use crate::turn::skipped::{Reached, SkippedEffect, SkippedGenre};
 
 use super::gear::equip;
 use super::index;
 use super::play_rules::{book, characteristics, cost, in_hand};
+use super::program::{Entered, held_path};
 use super::triggering::Triggering;
 
 /// `Turn\Played` : l'état que la conséquence laisse, les cartes qui ont payé dans l'ordre où elles ont été dépensées,
@@ -52,15 +53,15 @@ pub(crate) struct Played {
 
 /// `PlayACard::consequence()` d'un fait accepté `play_unit` ou `play_gear` (fiches 3.7, 3.8) — jugé avant par
 /// [`refusal`](super::play_rules::refusal) : la carte est dans la main, du bon type, et le coût se paie en entier.
-pub(crate) fn consequence(mut state: GameState, fact: &Fact) -> Result<Played, NotPorted> {
+pub(crate) fn consequence(mut state: GameState, fact: &Fact) -> Result<Played, Guard> {
     let seat = fact.seat();
     let id = fact
         .designates()
         .first()
-        .ok_or_else(|| NotPorted::new("un fait de jeu qui ne désigne aucune carte".to_owned()))?;
+        .ok_or_else(|| Guard::invalid("fact_without_designation", "un fait de jeu qui ne désigne aucune carte"))?;
     let owner = &state.seats[index(seat)];
     let card = in_hand(&owner.zones.hand, id)
-        .ok_or_else(|| NotPorted::new(format!("{id}, absente de la main du siège {seat}")))?
+        .ok_or_else(|| Guard::invalid("card_not_in_hand", format!("{id}, absente de la main du siège {seat}")))?
         .clone();
     let printed = characteristics(&card.card)?;
     // `(int) $printed->cost`, puis `costs()->of()` : le coût imprimé changé par ce que les effets lui donnent
@@ -75,9 +76,7 @@ pub(crate) fn consequence(mut state: GameState, fact: &Fact) -> Result<Played, N
     // `$owner->withCards(ZoneKind::Hand, $hand)` puis `$this->pay->spend($owner, $cost)` : la main ne paie rien, la
     // carte n'en est donc retirée qu'une fois `Gestures::played()` lu.
     let book = book()?;
-    let paid = pay(&Payment::new(book), &mut state.seats[index(seat)], cost, None).map_err(|spent| match spent {
-        Spent::Short(message) | Spent::Unreadable(message) => NotPorted::new(format!("le paiement ({message})")),
-    })?;
+    let paid = pay(&Payment::new(book), &mut state.seats[index(seat)], cost, None)?;
 
     // `enter()` : révélée, puis `Gestures::played()` (fiche 3.25) — les marques « your first … each turn » et,
     // pour un Program, les effets « your next Program » dépensés, lus sur l'état d'arrivée comme le PHP —, puis
@@ -89,17 +88,22 @@ pub(crate) fn consequence(mut state: GameState, fact: &Fact) -> Result<Played, N
     let owner = &mut state.seats[index(seat)];
     owner.zones.hand.retain(|one| one.id != *id);
     if printed.card_type == CardType::Program {
-        return super::program::enter(state, seat, revealed, paid);
-    }
-    if printed.card_type == CardType::Gear {
+        state = match held_path(state, seat, &revealed, &paid, book)? {
+            Entered::Held(played) => return Ok(played),
+            Entered::Textless(state) => state,
+        };
+        let trash = &mut state.seats[index(seat)].zones.trash;
+        trash.insert(0, revealed.clone()); // 5.9.4 : au sommet
+    } else if printed.card_type == CardType::Gear {
         let holder = fact
             .designates()
             .get(1)
-            .ok_or_else(|| NotPorted::new("un Gear joué sans porteur".to_owned()))?;
+            .ok_or_else(|| Guard::invalid("gear_without_holder", "un Gear joué sans porteur"))?;
         if !equip(owner, revealed.clone(), holder) {
-            return Err(NotPorted::new(format!(
-                "{holder}, ni au terrain ni au Legends area (le PHP lève)"
-            )));
+            return Err(Guard::invalid(
+                "holder_in_no_area",
+                format!("{holder}, ni au terrain ni au Legends area"),
+            ));
         }
     } else {
         revealed.state = Some(Readiness::Ready);
@@ -108,11 +112,16 @@ pub(crate) fn consequence(mut state: GameState, fact: &Fact) -> Result<Played, N
     }
 
     let triggering = Triggering::new(book);
-    // `reach($state->withSeat($owner), SkippedGenre::Play, $entered)` : le {Play} de la carte entrée.
+    // `reach($state->withSeat($owner), SkippedGenre::Play, $entered)` : le {Play} de la carte entrée ; le texte d'un
+    // Program n'en est pas un (4.14).
+    let entered = match printed.card_type {
+        CardType::Program => &[],
+        _ => std::slice::from_ref(&revealed),
+    };
     let reached = triggering.reach(
         state,
         SkippedGenre::Play,
-        &[revealed.clone()],
+        entered,
         None,
         &std::collections::BTreeMap::new(),
     )?;
@@ -145,7 +154,7 @@ pub(crate) fn skipped_of(
     card: &crate::state::CardInstance,
     printed: &crate::cards::Characteristics,
     book: &crate::cards::CardBook,
-) -> Result<Vec<SkippedEffect>, NotPorted> {
+) -> Result<Vec<SkippedEffect>, Guard> {
     let mut genres = Vec::new();
     if printed.effect_text && printed.card_type == CardType::Program {
         genres.push(SkippedGenre::Program);
@@ -171,7 +180,7 @@ pub(crate) fn events(
     seat: i64,
     played: Seen,
     paid: &[String],
-) -> Result<Reached, NotPorted> {
+) -> Result<Reached, Guard> {
     let event = Occurrence {
         verb: Verb::Play,
         seat,

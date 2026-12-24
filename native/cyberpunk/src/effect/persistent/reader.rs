@@ -32,7 +32,7 @@ use crate::cards::ast::{
 };
 use crate::cards::{Card, CardBook, CardKey, Characteristics, coverage};
 use crate::effect::{ability, condition, paths};
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::state::{CardInstance, EffectInstance, EffectSource, GameState, LastingEffect, SeatState, ZoneKind};
 
 use super::Question;
@@ -76,7 +76,7 @@ enum Holder<'a> {
 
 /// `Persistents::active()` : ce qui s'applique maintenant, siège par siège, zone par zone, dans l'ordre des zones
 /// (terrain puis Legends area).
-pub fn active<'a>(state: &'a GameState, book: &'a CardBook) -> Result<Vec<Active<'a>>, NotPorted> {
+pub fn active<'a>(state: &'a GameState, book: &'a CardBook) -> Result<Vec<Active<'a>>, Guard> {
     let mut found = Vec::new();
     for seat in &state.seats {
         for zone in [ZoneKind::Field, ZoneKind::Legends] {
@@ -130,12 +130,12 @@ struct PersistentEffect {
     /// `effects.N`.
     at: String,
     /// Le verdict du recensement, rendu par [`applying`] à qui LIT la ligne — jamais au chargement.
-    served: Result<(), NotPorted>,
+    served: Result<(), Guard>,
 }
 
 /// `Persistents::lines()` : les lignes persistantes de la carte que le registre dit exécutées, avec un effet, et le
 /// verdict de chaque instruction. Ne dépend que de la carte : calculé une fois, au chargement du livre.
-pub(crate) fn prepared(slug: &str, ast: &CardAst) -> Result<Vec<PersistentLine>, NotPorted> {
+pub(crate) fn prepared(slug: &str, ast: &CardAst) -> Result<Vec<PersistentLine>, Guard> {
     let mut found = Vec::new();
     for (position, line) in ast.lines.iter().enumerate() {
         if line.genre != LineGenre::Persistent {
@@ -166,12 +166,15 @@ pub(crate) fn prepared(slug: &str, ast: &CardAst) -> Result<Vec<PersistentLine>,
 /// Le verdict d'une instruction d'une ligne exécutée. Recensement suivi (review 3.25) : une forme hors de l'ensemble
 /// épinglé n'est PAS servie — le jour où une carte du corpus l'imprime, le test de recensement casse et cette garde
 /// refuse tant que la forme n'a pas été portée et prouvée (harnais ou cas de vecteur discriminant).
-fn served(slug: &str, line: &Line, ability: &Ability, node: &Node) -> Result<(), NotPorted> {
+fn served(slug: &str, line: &Line, ability: &Ability, node: &Node) -> Result<(), Guard> {
     let Node::Instruction(effect) = node else {
-        return Err(NotPorted::new(format!(
-            "un nœud qui n'est pas une instruction dans la ligne persistante exécutée de `{slug}` (le registre \
+        return Err(Guard::unserved(
+            "persistent/not_an_instruction",
+            format!(
+                "un nœud qui n'est pas une instruction dans la ligne persistante exécutée de `{slug}` (le registre \
              ne dit exécutée que des formes lues)"
-        )));
+            ),
+        ));
     };
 
     check_served(&form_of(line, ability, effect), slug, line.index)
@@ -191,7 +194,7 @@ fn applying<'a>(
     known: &'a Card,
     prepared: &'a PersistentLine,
     found: &mut Vec<Active<'a>>,
-) -> Result<(), NotPorted> {
+) -> Result<(), Guard> {
     let line = &known.ast.lines[prepared.position];
     let inherited = matches!(holder, Holder::Inherited(_));
     let equipped_card = line
@@ -201,12 +204,10 @@ fn applying<'a>(
     if inherited != equipped_card {
         return Ok(());
     }
-    let ability = line.ability.as_ref().ok_or_else(|| {
-        NotPorted::new(format!(
-            "la ligne persistante {} de `{}`, sans capacité (le PHP lève)",
-            line.index, card.card
-        ))
-    })?;
+    let ability = line
+        .ability
+        .as_ref()
+        .ok_or_else(|| Guard::no_ability(card.card.slug(), line.index))?;
     for (node, PersistentEffect { at, served }) in ability.effects.iter().zip(&prepared.effects) {
         // Le verdict préparé se rend ICI, à la place où la forme est lue : après les conditions des instructions
         // précédentes, jamais pour une ligne qui n'est pas active.
@@ -433,37 +434,44 @@ static SERVED_FORMS: LazyLock<BTreeMap<Form, usize>> = LazyLock::new(|| {
     ];
     pinned
         .iter()
-        .map(|(what, bearer, actor, during, duration, conditions, count)| {
-            (
-                Form {
-                    what: (*what).to_owned(),
-                    bearer: (*bearer).to_owned(),
-                    actor: (*actor).to_owned(),
-                    during: (*during).to_owned(),
-                    duration: (*duration).to_owned(),
-                    conditions: (*conditions).to_owned(),
-                },
-                *count,
-            )
+        .map(|&(what, bearer, actor, during, duration, conditions, count)| {
+            (form([what, bearer, actor, during, duration, conditions]), count)
         })
         .collect()
 });
+
+/// Les formes servies qu'aucune carte n'imprime, chacune prouvée à l'octet par un cas de scénario (cyberpunk E12/3.3).
+static PROVED_FORMS: LazyLock<[Form; 1]> = LazyLock::new(|| {
+    // `EffectKeywordsTest::test_a_rival_line_makes_go_solo_dearer` : une Unit, et non un Gear, renchérit {Go Solo}.
+    [form(["use", "own", "players=[Rival]", "-", "-", "-:-"])]
+});
+
+fn form([what, bearer, actor, during, duration, conditions]: [&str; 6]) -> Form {
+    Form {
+        what: what.to_owned(),
+        bearer: bearer.to_owned(),
+        actor: actor.to_owned(),
+        during: during.to_owned(),
+        duration: duration.to_owned(),
+        conditions: conditions.to_owned(),
+    }
+}
 
 /// L'ensemble épinglé des formes servies.
 fn served_forms() -> &'static BTreeMap<Form, usize> {
     &SERVED_FORMS
 }
 
-/// La garde du recensement (review 3.25) : une forme hors de l'ensemble épinglé rend « non porté » — une
-/// forme sans carte au corpus ni cas de vecteur n'est pas servie, le silence serait un écart.
-fn check_served(form: &Form, card: &str, line: i64) -> Result<(), NotPorted> {
-    if served_forms().contains_key(form) {
+/// La garde du recensement (review 3.25) : une forme sans carte au corpus ni cas qui la prouve n'est pas servie, le
+/// silence serait un écart.
+fn check_served(form: &Form, card: &str, line: i64) -> Result<(), Guard> {
+    if served_forms().contains_key(form) || PROVED_FORMS.contains(form) {
         return Ok(());
     }
-    Err(NotPorted::new(format!(
-        "la forme persistante `{form}` de `{card}` (ligne {line}) : hors du recensement suivi, une forme sans \
-         carte ni cas n'est pas servie (garde défensive, aucune fiche)"
-    )))
+    Err(Guard::unserved(
+        format!("persistent:{form}"),
+        format!("la ligne persistante {line} de `{card}` n'est pas du recensement suivi, et aucun cas ne la prouve"),
+    ))
 }
 
 /// `Standing::holds()` : une condition d'une ligne qui ne se résout jamais, lue maintenant (10.4.3) — par les
@@ -479,13 +487,11 @@ pub fn standing_holds(
     line: &Line,
     at: &str,
     condition: &ConditionNode,
-) -> Result<bool, NotPorted> {
-    let ability = line.ability.as_ref().ok_or_else(|| {
-        NotPorted::new(format!(
-            "The card {} has no ability at line {}: a standing line cannot read its condition.",
-            card.card, line.index
-        ))
-    })?;
+) -> Result<bool, Guard> {
+    let ability = line
+        .ability
+        .as_ref()
+        .ok_or_else(|| Guard::no_ability(card.card.slug(), line.index))?;
     let effect = standing_effect(state, card, seat, zone, line);
     let context = condition::Resolving {
         state,
@@ -533,7 +539,7 @@ pub(crate) fn standing_effect(
 /// `Persistents::hasKeyword()` (E8/2.22, 11.26) : la carte a-t-elle ce mot-clef maintenant — imprimé sur elle ou
 /// hérité d'un Gear équipé (4.11.3), donné par un effet à durée qui la nomme, ou eu par une ligne persistante
 /// exécutée qui s'applique (« … this Unit has {Adrenaline} »).
-pub fn has_keyword(question: &Question, id: &str, keyword: Keyword) -> Result<bool, NotPorted> {
+pub fn has_keyword(question: &Question, id: &str, keyword: Keyword) -> Result<bool, Guard> {
     let (state, book) = (question.state(), question.book());
     Ok(prints_keyword(state, book, id, keyword)?
         || given(state, book, id)?.contains(&keyword)
@@ -542,13 +548,13 @@ pub fn has_keyword(question: &Question, id: &str, keyword: Keyword) -> Result<bo
 
 /// `Persistents::soloed()` (E8/2.22, 11.29.1) : la carte a-t-elle été jouée par {Go Solo} ce tour — « It can
 /// attack this turn », une entrée de `effects.lasting` qui la nomme, son nœud le mot-clef `go_solo`.
-pub fn soloed(state: &GameState, book: &CardBook, id: &str) -> Result<bool, NotPorted> {
+pub fn soloed(state: &GameState, book: &CardBook, id: &str) -> Result<bool, Guard> {
     Ok(given(state, book, id)?.contains(&Keyword::GoSolo))
 }
 
 /// `Persistents::printsKeyword()` : imprimé sur la carte, ou hérité d'un Gear qui lui est équipé (4.11.3) — où
 /// qu'ils soient, comme le PHP parcourt `allCards()`.
-fn prints_keyword(state: &GameState, book: &CardBook, id: &str, keyword: Keyword) -> Result<bool, NotPorted> {
+fn prints_keyword(state: &GameState, book: &CardBook, id: &str, keyword: Keyword) -> Result<bool, Guard> {
     for seat in &state.seats {
         for card in all_cards(seat) {
             let own = card.id == id;
@@ -579,7 +585,7 @@ fn prints_keyword(state: &GameState, book: &CardBook, id: &str, keyword: Keyword
 /// `Persistents::given()` : les mots-clefs que les effets à durée qui nomment la carte lui donnent — le mot-clef
 /// de la ligne pour une place `keywords.N`, le champ `keyword` de l'instruction pour une place `effects.N` (sauf
 /// `use`, un mot-clef utilisé moins cher, E8/2.23.3).
-pub fn given(state: &GameState, book: &CardBook, id: &str) -> Result<Vec<Keyword>, NotPorted> {
+pub fn given(state: &GameState, book: &CardBook, id: &str) -> Result<Vec<Keyword>, Guard> {
     let mut given = Vec::new();
     for lasting in &state.effects.lasting {
         if lasting.amount.is_some() || !lasting.cards.iter().any(|card| card == id) {
@@ -593,10 +599,13 @@ pub fn given(state: &GameState, book: &CardBook, id: &str) -> Result<Vec<Keyword
                 // `(int) substr($at, 9)` puis `$line->keywords[…] ?? ''` — une place mal formée ne passe pas le
                 // contrat d'état ; le PHP y lirait l'index 0, ici c'est un défaut nommé.
                 let index = index.parse::<usize>().map_err(|_| {
-                    NotPorted::new(format!(
-                        "la place `{}` d'un effet à durée de `{}` (`Persistents::given()`, le PHP lève)",
-                        lasting.at, lasting.source.card
-                    ))
+                    Guard::invalid(
+                        "unreadable_keyword_place",
+                        format!(
+                            "la place `{}` d'un effet à durée de `{}` (`Persistents::given()`, le PHP lève)",
+                            lasting.at, lasting.source.card
+                        ),
+                    )
                 })?;
                 if let Some(keyword) = line.keywords.as_ref().and_then(|keywords| keywords.get(index)) {
                     given.push(*keyword);
@@ -630,7 +639,7 @@ pub fn given(state: &GameState, book: &CardBook, id: &str) -> Result<Vec<Keyword
 
 /// `Persistents::had()` : « this Unit has {Adrenaline} » (`have` avec un `keyword`), s'appliquant maintenant à
 /// la carte.
-fn had(question: &Question, id: &str, keyword: Keyword) -> Result<bool, NotPorted> {
+fn had(question: &Question, id: &str, keyword: Keyword) -> Result<bool, Guard> {
     for active in question.actives()? {
         if active.effect.verb == Verb::Have
             && active.effect.keyword == Some(keyword)
@@ -682,7 +691,7 @@ pub fn use_cost(
     keyword: Keyword,
     cost: i64,
     card_id: Option<&str>,
-) -> Result<i64, NotPorted> {
+) -> Result<i64, Guard> {
     let (state, book) = (question.state(), question.book());
     let mut paid = cost + use_more(question, seat, keyword)?;
     if let Some(card_id) = card_id {
@@ -714,7 +723,7 @@ pub fn use_cost(
 
 /// `Persistents::useMore()` : ce que `$seat` paie en plus pour utiliser `$keyword` — chaque ligne qui
 /// s'applique de son rival.
-fn use_more(question: &Question, seat: i64, keyword: Keyword) -> Result<i64, NotPorted> {
+fn use_more(question: &Question, seat: i64, keyword: Keyword) -> Result<i64, Guard> {
     let mut more = 0;
     for active in question.actives()? {
         if active.effect.verb == Verb::Use && active.effect.keyword == Some(keyword) && seat != active.controller {
@@ -733,7 +742,7 @@ fn use_more(question: &Question, seat: i64, keyword: Keyword) -> Result<i64, Not
 /// `Persistents::lastingNode()` : l'instruction qu'un effet à durée écrit, `None` pour un mot-clef d'une ligne
 /// ou une place qui ne nomme rien — une place mal formée rend le message de la `LogicException` du PHP
 /// (`Paths::node()`), mot pour mot.
-pub fn lasting_node<'a>(book: &'a CardBook, lasting: &LastingEffect) -> Result<Option<&'a Node>, NotPorted> {
+pub fn lasting_node<'a>(book: &'a CardBook, lasting: &LastingEffect) -> Result<Option<&'a Node>, Guard> {
     for line in ability::lines(book, &lasting.source.card)? {
         if line.index == lasting.line && !lasting.at.starts_with("keywords.") {
             let Some(ability) = line.ability.as_ref() else {
@@ -748,7 +757,7 @@ pub fn lasting_node<'a>(book: &'a CardBook, lasting: &LastingEffect) -> Result<O
 
 /// `Persistents::inheritsUnexecuted()` (11.9.4) : le texte du bas d'un Gear tient-il une ligne persistante
 /// héritée que le registre ne dit pas exécutée — sautée entière, elle ne s'appliquera jamais.
-pub fn inherits_unexecuted(book: &CardBook, card: &str) -> Result<bool, NotPorted> {
+pub fn inherits_unexecuted(book: &CardBook, card: &str) -> Result<bool, Guard> {
     for line in ability::lines(book, card)? {
         if line.genre == LineGenre::Persistent
             && line
@@ -764,25 +773,24 @@ pub fn inherits_unexecuted(book: &CardBook, card: &str) -> Result<bool, NotPorte
     Ok(false)
 }
 
-/// `CharacteristicsReader::characteristics()` : ce que le moteur lit d'une carte, « non porté » quand le corpus
+/// `CharacteristicsReader::characteristics()` : ce que le moteur lit d'une carte, une garde quand le corpus
 /// suivi ne la décrit pas (le PHP lève) — les mêmes messages que `turn::play_rules::characteristics`.
 pub(crate) fn characteristics<'a, K: CardKey + ?Sized>(
     book: &'a CardBook,
     slug: &K,
-) -> Result<&'a Characteristics, NotPorted> {
+) -> Result<&'a Characteristics, Guard> {
     described(known(book, slug)?)
 }
 
-/// La carte du corpus suivi, « non porté » quand il ne la porte pas.
-fn known<'a, K: CardKey + ?Sized>(book: &'a CardBook, slug: &K) -> Result<&'a Card, NotPorted> {
-    book.card_of(slug)
-        .ok_or_else(|| NotPorted::new(format!("la carte `{}`, absente du corpus suivi", slug.slug())))
+/// La carte du corpus suivi, une garde quand il ne la porte pas.
+fn known<'a, K: CardKey + ?Sized>(book: &'a CardBook, slug: &K) -> Result<&'a Card, Guard> {
+    book.card_of(slug).ok_or_else(|| Guard::unknown_card(slug.slug()))
 }
 
-/// Ce que le moteur lit de la carte, « non porté » quand il ne sait pas la décrire.
-fn described(card: &Card) -> Result<&Characteristics, NotPorted> {
+/// Ce que le moteur lit de la carte, une garde quand il ne sait pas la décrire.
+fn described(card: &Card) -> Result<&Characteristics, Guard> {
     card.characteristics()
-        .map_err(|error| NotPorted::new(format!("la carte `{}` ({error})", card.printed.slug)))
+        .map_err(|error| Guard::undescribed_card(&card.printed.slug, error))
 }
 
 /// La zone d'un siège qui tient des cartes, par son genre.
@@ -913,7 +921,10 @@ mod tests {
         for form in &hors_recensement {
             assert!(!served_forms().contains_key(form), "{form}");
             let refus = check_served(form, "synthetique", 0).unwrap_err();
-            assert!(refus.what.contains("hors du recensement suivi"), "{}", refus.what);
+            assert!(
+                refus.to_string().starts_with(&format!("persistent:{form} : ")),
+                "{refus}"
+            );
         }
         // Une forme épinglée passe la garde.
         let epinglee = served_forms().keys().next().unwrap();

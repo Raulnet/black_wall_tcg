@@ -11,7 +11,7 @@ use super::Reading;
 use super::hidden::card_zones;
 use crate::effect::sights::{self, Watcher};
 use crate::effect::{ability, queue};
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::state::{DieIdentity, EffectInstance, GameState, ReplacedMark, ReplacedVerb, Resolution};
 
 #[derive(Serialize)]
@@ -62,7 +62,7 @@ struct Sight<'a> {
     seats: Vec<i64>,
 }
 
-pub fn of<'a>(reading: &'a Reading) -> Result<Panel<'a>, NotPorted> {
+pub fn of<'a>(reading: &'a Reading) -> Result<Panel<'a>, Guard> {
     let state = reading.state();
     let queued = queue::order(state).into_iter();
     let resolution = |one: &'a Option<Resolution>| one.as_ref().map(|one| resolving(reading, one)).transpose();
@@ -79,14 +79,14 @@ pub fn of<'a>(reading: &'a Reading) -> Result<Panel<'a>, NotPorted> {
     })
 }
 
-fn resolving<'a>(reading: &'a Reading, resolution: &'a Resolution) -> Result<Resolving<'a>, NotPorted> {
+fn resolving<'a>(reading: &'a Reading, resolution: &'a Resolution) -> Result<Resolving<'a>, Guard> {
     Ok(Resolving {
         effect: instance(reading, &resolution.effect)?,
         next: &resolution.next,
     })
 }
 
-fn instance<'a>(reading: &'a Reading, effect: &'a EffectInstance) -> Result<Instance<'a>, NotPorted> {
+fn instance<'a>(reading: &'a Reading, effect: &'a EffectInstance) -> Result<Instance<'a>, Guard> {
     let source = &effect.source;
     let card = (!reading.hidden().hides(&source.id)).then_some(source.card.as_str());
 
@@ -100,7 +100,7 @@ fn instance<'a>(reading: &'a Reading, effect: &'a EffectInstance) -> Result<Inst
     })
 }
 
-fn replaced<'a>(reading: &'a Reading, mark: &'a ReplacedMark) -> Result<Replaced<'a>, NotPorted> {
+fn replaced<'a>(reading: &'a Reading, mark: &'a ReplacedMark) -> Result<Replaced<'a>, Guard> {
     let hidden = reading.hidden();
     let printed = if hidden.hides(&mark.card) {
         None
@@ -129,7 +129,7 @@ fn printed<'a>(state: &'a GameState, id: &str) -> Option<&'a str> {
 }
 
 /// Le texte imprimé d'une ligne d'une carte, `None` sans carte ou sans cette ligne.
-fn line_text<'a>(reading: &Reading<'a>, card: Option<&str>, index: i64) -> Result<Option<&'a str>, NotPorted> {
+fn line_text<'a>(reading: &Reading<'a>, card: Option<&str>, index: i64) -> Result<Option<&'a str>, Guard> {
     let Some(card) = card else {
         return Ok(None);
     };
@@ -139,7 +139,7 @@ fn line_text<'a>(reading: &Reading<'a>, card: Option<&str>, index: i64) -> Resul
 }
 
 /// Les cartes montrées au lecteur, dans l'ordre des zones ; toutes sans siège.
-fn shown<'a>(reading: &'a Reading) -> Result<Vec<Sight<'a>>, NotPorted> {
+fn shown<'a>(reading: &'a Reading) -> Result<Vec<Sight<'a>>, Guard> {
     let state = reading.state();
     let sights = sights::of(state, reading.book())?;
     if sights.is_empty() {

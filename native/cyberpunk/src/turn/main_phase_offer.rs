@@ -6,7 +6,7 @@
 //! ([`super::sell_rules`], [`super::call_rules`], [`super::play_rules`], [`super::go_solo_rules`],
 //! [`super::activate_rules`], [`super::attack_rules`], [`super::pass_rules`]) : cette fiche n'en écrit aucune
 //! seconde version, elle énumère les candidats que le PHP énumère (`candidates()`) et laisse chaque refus décider.
-//! Une branche `Err(NotPorted)` d'un refus rend l'offre ENTIÈRE « non portée », comme une levée du PHP interrompt
+//! Une branche `Err(Guard)` d'un refus arrête l'offre ENTIÈRE, comme une levée du PHP interrompt
 //! `TurnOffer::offer()` : l'offre étant comparée à l'octet, elle ne se sert pas incomplète.
 //!
 //! Les candidats, règle par règle (`TurnOffer.php:100-107`) :
@@ -28,15 +28,15 @@
 use crate::cards::ast::{CardType, LineGenre};
 use crate::effect::ability;
 use crate::effect::persistent::Question;
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::request::{ActionKind, LegalAction, Offer, PendingRequest, designation};
 use crate::state::{CardInstance, GameState};
 
 use super::index;
 use super::play_rules::characteristics;
 
-/// `TurnOffer::offer()` pour `main_phase` : l'offre entière, servie ou « non portée » entière.
-pub(crate) fn offer(state: &GameState, request: &PendingRequest) -> Result<Offer, NotPorted> {
+/// `TurnOffer::offer()` pour `main_phase` : l'offre entière, servie ou arrêtée entière par une garde.
+pub(crate) fn offer(state: &GameState, request: &PendingRequest) -> Result<Offer, Guard> {
     let seat = request.seat;
     let owner = &state.seats[index(seat)];
     let book = super::play_rules::book()?;
@@ -139,7 +139,7 @@ pub(crate) fn offer(state: &GameState, request: &PendingRequest) -> Result<Offer
     }
 
     Offer::new(request.clone(), legal, None)
-        .map_err(|invalid| NotPorted::new(format!("l'offre de `main_phase` ({invalid})")))
+        .map_err(|invalid| Guard::invalid("inconsistent_offer", format!("l'offre de `main_phase` ({invalid})")))
 }
 
 /// `Board::bodies()` : les cartes de la zone qui ne sont pas un Gear équipé.

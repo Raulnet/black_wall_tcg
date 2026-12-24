@@ -19,9 +19,7 @@
 
 use engine_core::{EngineRequest, GameEngine, GameRoute, Outcome, Refusal};
 use engine_cyberpunk::CyberpunkEngine;
-use engine_cyberpunk::chance::Chance;
-use engine_cyberpunk::referee::{Referee, Unserved};
-use engine_cyberpunk::state::{self, CURRENT};
+use engine_cyberpunk::state::CURRENT;
 use serde_json::{Value, json};
 
 fn vector() -> Value {
@@ -54,8 +52,8 @@ fn advance(payload: &Value) -> Outcome {
     handle(GameRoute::Advance, payload, json!({}))
 }
 
-fn not_migrated(outcome: &Outcome) -> bool {
-    matches!(outcome, Outcome::NotMigrated { .. })
+fn is_served(outcome: &Outcome) -> bool {
+    matches!(outcome, Outcome::Answered(_))
 }
 
 fn text(outcome: Outcome) -> String {
@@ -69,26 +67,6 @@ fn result(outcome: Outcome) -> Value {
     serde_json::from_str(&text(outcome)).unwrap()
 }
 
-/// Ce que l'arbitre dit ne pas porter, directement (`Referee::answer()` puis `Referee::offer()` :
-/// `Unserved::NotPorted`) ; la route ne recopie pas ce nom dans son corps `501`.
-fn not_ported_by_the_referee(payload: &Value, seat: i64, action: &str) -> String {
-    let state = state::read(CURRENT, &payload.to_string()).unwrap();
-    let referee = Referee::new(Chance::for_game(state.seed, None).unwrap());
-    match referee.answer(&state, seat, action) {
-        Err(Unserved::NotPorted(not_ported)) => not_ported.what,
-        other => panic!("{action} : {other:?}"),
-    }
-}
-
-fn offer_not_ported_by_the_referee(payload: &Value) -> String {
-    let state = state::read(CURRENT, &payload.to_string()).unwrap();
-    let referee = Referee::new(Chance::for_game(state.seed, None).unwrap());
-    match referee.offer(&state) {
-        Err(not_ported) => not_ported.what,
-        other => panic!("l'offre : {other:?}"),
-    }
-}
-
 /// L'état `main` du vecteur : le tour 3 du siège 0, l'attaque de `s0-m90` au pas `react` contre le Gig area, la
 /// demande `react` ouverte au siège 1.
 fn main_state() -> Value {
@@ -98,7 +76,7 @@ fn main_state() -> Value {
 #[test]
 fn les_offres_et_les_reponses_sont_celles_du_php() {
     let vector = vector();
-    let (mut offers, mut offers_not_ported, mut refused, mut served, mut not_ported) = (0, 0, 0, 0, 0);
+    let (mut offers, mut refused, mut served) = (0, 0, 0);
     for (name, case) in vector.as_object().unwrap() {
         // `program-suite` a une forme à part (une réponse acceptée puis les pas chaînés) : elle est relue par
         // le test dédié `la_suite_d_un_program_joue_en_reaction_est_celle_du_php`.
@@ -106,31 +84,16 @@ fn les_offres_et_les_reponses_sont_celles_du_php() {
             continue;
         }
         let payload: Value = serde_json::from_str(case["state"].as_str().unwrap()).unwrap();
-        if let Some(fiche) = case["offerNotPorted"].as_str() {
-            let outcome = offer(&payload);
-            assert!(not_migrated(&outcome), "{name}, l'offre : {outcome:?}");
-            let what = offer_not_ported_by_the_referee(&payload);
-            assert!(what.contains(&format!("fiche {fiche}")), "{name}, l'offre : {what}");
-            offers_not_ported += 1;
-        } else {
-            assert_eq!(
-                text(offer(&payload)),
-                case["offer"].as_str().unwrap(),
-                "{name}, l'offre"
-            );
-            offers += 1;
-        }
+        assert_eq!(
+            text(offer(&payload)),
+            case["offer"].as_str().unwrap(),
+            "{name}, l'offre"
+        );
+        offers += 1;
         for expected in case["answers"].as_array().unwrap() {
             let seat = expected["seat"].as_i64().unwrap();
             let action = expected["action"].as_str().unwrap();
             let outcome = answer(&payload, seat, action);
-            if let Some(fiche) = expected["notPorted"].as_str() {
-                assert!(not_migrated(&outcome), "{name}, {action} : {outcome:?}");
-                let what = not_ported_by_the_referee(&payload, seat, action);
-                assert!(what.contains(&format!("fiche {fiche}")), "{name}, {action} : {what}");
-                not_ported += 1;
-                continue;
-            }
             if let Some(result) = expected["result"].as_str() {
                 assert_eq!(text(outcome), result, "{name}, {action}");
                 served += 1;
@@ -149,7 +112,7 @@ fn les_offres_et_les_reponses_sont_celles_du_php() {
             refused += 1;
         }
     }
-    // Quinze offres comparées à l'octet, aucune « non portée » ; vingt-quatre refus servis — dont celui
+    // Quinze offres comparées à l'octet ; vingt-quatre refus servis — dont celui
     // d'`react_activate` sur une Legend face cachée, jugé depuis la fiche 3.28, et depuis la fiche 3.25 celui du blocage sur un
     // attaquant « can't be blocked » dont la condition tient (`mt0d12-cred`, règle 10.22), et depuis la review 3.25
     // (lot 3) le refus d'un `react_play_program` dont le coût changé (2 €$, « your next Program » d'Alt Cunningham)
@@ -160,9 +123,9 @@ fn les_offres_et_les_reponses_sont_celles_du_php() {
     // Program {Quick} joué en réaction, et depuis la 3.25 le blocage sur un attaquant « can't be blocked » dont la
     // condition ne tient pas (`mt0d12`), et depuis la review 3.25 (lot 3) le `react_play_program` payé de son coût
     // changé (`next-program`, 2 Eddies) et le `react_call_legend` payé du coût normal sous Panam au tour du rival
-    // (`panam-rival-turn-paid`, 1 Eddie) —, aucune réponse « non portée ».
-    assert_eq!((offers, offers_not_ported), (15, 0));
-    assert_eq!((refused, served, not_ported), (24, 16, 0));
+    // (`panam-rival-turn-paid`, 1 Eddie) —.
+    assert_eq!(offers, 15);
+    assert_eq!((refused, served), (24, 16));
 }
 
 #[test]
@@ -177,7 +140,7 @@ fn clore_la_react_step_passe_l_attaque_au_combat_ou_au_vol_et_ferme_la_demande()
     expected["request"] = Value::Null;
     assert_eq!(closed["state"]["payload"], expected);
     // Le pas qui suit est servi depuis la fiche 3.15 — `tests/steal.rs` le compare à l'octet.
-    assert!(!not_migrated(&advance(&expected)), "steal servi depuis la 3.15");
+    assert!(is_served(&advance(&expected)), "steal servi depuis la 3.15");
 
     // Contre une Unit : le pas `fight`, servi depuis la fiche 3.14 — le pas lui-même est comparé à l'octet dans
     // `tests/fight.rs`.
@@ -188,7 +151,7 @@ fn clore_la_react_step_passe_l_attaque_au_combat_ou_au_vol_et_ferme_la_demande()
     expected["attack"]["step"] = json!("fight");
     expected["request"] = Value::Null;
     assert_eq!(closed["state"]["payload"], expected);
-    assert!(!not_migrated(&advance(&expected)), "fight servi depuis la 3.14");
+    assert!(is_served(&advance(&expected)), "fight servi depuis la 3.14");
 }
 
 #[test]

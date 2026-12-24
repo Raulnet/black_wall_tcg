@@ -29,8 +29,8 @@ use std::collections::BTreeMap;
 use crate::effect::event::seen::Seen;
 use crate::effect::persistent::Question;
 use crate::fact::Fact;
-use crate::pay::{Payment, Spent, pay};
-use crate::referee::NotPorted;
+use crate::pay::{Payment, pay};
+use crate::referee::Guard;
 use crate::request::ActionKind;
 use crate::state::{EffectDuration, EffectSource, GameState, LastingEffect, Readiness, ZoneKind};
 use crate::turn::skipped::SkippedGenre;
@@ -44,17 +44,24 @@ use super::triggering::Triggering;
 /// `PlayACard::consequence()` d'un fait accepté `play_legend` ou `go_solo` — jugé avant par
 /// [`legend_refusal`](super::play_rules::legend_refusal) ou [`refusal`](super::go_solo_rules::refusal) : la Legend
 /// est face visible au Legends area du siège, son coût (imprimé, ou celui de {Go Solo}) se paie en entier.
-pub(crate) fn consequence(mut state: GameState, fact: &Fact) -> Result<Played, NotPorted> {
+pub(crate) fn consequence(mut state: GameState, fact: &Fact) -> Result<Played, Guard> {
     let seat = fact.seat();
     let solo = fact.option() == ActionKind::GoSolo;
-    let id = fact
-        .designates()
-        .first()
-        .ok_or_else(|| NotPorted::new("un fait de jeu qui ne désigne aucune Legend".to_owned()))?;
+    let id = fact.designates().first().ok_or_else(|| {
+        Guard::invalid(
+            "fact_without_designation",
+            "un fait de jeu qui ne désigne aucune Legend",
+        )
+    })?;
     let owner = &state.seats[index(seat)];
     // `Board::card(…, ZoneKind::Legends, $id) ?? throw` : la Legend telle qu'elle est AVANT le paiement.
     let legend = super::call_rules::legend(&owner.zones.legends, id)
-        .ok_or_else(|| NotPorted::new(format!("{id}, absente du Legends area du siège {seat}")))?
+        .ok_or_else(|| {
+            Guard::invalid(
+                "legend_not_in_area",
+                format!("{id}, absente du Legends area du siège {seat}"),
+            )
+        })?
         .clone();
     let printed = characteristics(&legend.card)?;
     // `(int) $printed->cost` : le jugement a refusé un coût `null` (4.5.3), il ne vaut donc jamais 0 ici.
@@ -74,9 +81,7 @@ pub(crate) fn consequence(mut state: GameState, fact: &Fact) -> Result<Played, N
     let except = if solo { None } else { Some(id.as_str()) };
     let book = book()?;
     let owner = &mut state.seats[index(seat)];
-    let paid = pay(&Payment::new(book), owner, cost, except).map_err(|spent| match spent {
-        Spent::Short(message) | Spent::Unreadable(message) => NotPorted::new(format!("le paiement ({message})")),
-    })?;
+    let paid = pay(&Payment::new(book), owner, cost, except)?;
 
     // `$moves` : la Legend et chaque Gear qui lui est équipé ; `$entering` : la Legend avec Lag (prête pour un
     // {Go Solo}), un Gear tel quel ; posés derniers du field, dans l'ordre du Legends area.
@@ -104,7 +109,7 @@ pub(crate) fn consequence(mut state: GameState, fact: &Fact) -> Result<Played, N
         // `soloed()` : « It can attack this turn », un effet à durée au nœud `keywords.N` de sa propre ligne. Le
         // jugement a vérifié que la ligne existe ; le PHP lèverait sinon.
         let (line, at) = go_solo_line(&legend.card)?
-            .ok_or_else(|| NotPorted::new(format!("{} n'imprime pas {{Go Solo}} (le PHP lève)", legend.card)))?;
+            .ok_or_else(|| Guard::invalid("no_go_solo", format!("{} n'imprime pas {{Go Solo}}", legend.card)))?;
         let turn = state.turn;
         state.effects.lasting.push(LastingEffect {
             source: EffectSource {

@@ -28,7 +28,7 @@ use sha2::{Digest, Sha256};
 use crate::chance::Chance;
 use crate::fact::{Fact, FactPayload};
 use crate::policy::{CpuBehaviour, PolicyError, Respondent};
-use crate::referee::{Advanced, Referee, StepPayload, Unserved, Versioned};
+use crate::referee::{Advanced, Guard, Referee, StepPayload, Unserved, Versioned};
 use crate::state::{GameState, to_php_json};
 
 /// `GameMeasure::MAX_TURNS`.
@@ -51,8 +51,8 @@ pub struct WholeGame {
 /// Pourquoi une partie n'arrive pas à son résultat.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Interrupted {
-    /// Une règle que le Rust ne porte pas encore, nommée.
-    NotPorted(String),
+    /// Une garde nommée : le moteur a joué jusqu'à un état ou une forme qu'il ne sert pas.
+    Guard(Guard),
     /// Ce que le PHP lève : la borne dépassée, un moteur arrêté sans fin, une réponse hors de l'offre.
     Defect(String),
 }
@@ -60,8 +60,9 @@ pub enum Interrupted {
 impl From<Unserved> for Interrupted {
     fn from(unserved: Unserved) -> Interrupted {
         match unserved {
-            Unserved::NotPorted(not_ported) => Interrupted::NotPorted(not_ported.to_string()),
-            other => Interrupted::Defect(other.to_string()),
+            Unserved::Guard(Guard::Raised(raised)) => Interrupted::Defect(raised.message),
+            Unserved::Guard(guard) => Interrupted::Guard(guard),
+            Unserved::Chance(error) => Interrupted::Defect(error.to_string()),
         }
     }
 }

@@ -37,7 +37,7 @@ pub use printed::{AttackTrigger, Characteristics, PrintedFields};
 
 use crate::effect::event::hearing::{LookedBack, WordedTrigger};
 use crate::effect::persistent::PersistentLine;
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use prepared::Prepared;
 
 /// Les versions du schéma CardAst que ce moteur lit — `ArtifactReader::SCHEMAS` du PHP.
@@ -67,12 +67,12 @@ impl Card {
 
     /// Ses lignes persistantes exécutées ([`persistent::prepared`](crate::effect::persistent)), ou le refus que
     /// leur verdict rend à qui les lit.
-    pub(crate) fn persistents(&self) -> Result<&[PersistentLine], NotPorted> {
+    pub(crate) fn persistents(&self) -> Result<&[PersistentLine], Guard> {
         self.prepared
             .persistents
             .as_ref()
             .map(Vec::as_slice)
-            .map_err(NotPorted::clone)
+            .map_err(Guard::clone)
     }
 
     /// Ses déclencheurs écrits en mots, dans l'ordre imprimé — `Hearing::worded()`.
@@ -156,7 +156,7 @@ pub(crate) struct ScenarioCard {
     /// `{"printed": …, "ast": …}`, la ligne de l'export.
     pub entry: Value,
     pub characteristics: Option<Characteristics>,
-    pub refusal: Option<NotPorted>,
+    pub refusal: Option<Guard>,
 }
 
 impl CardBook {

@@ -11,11 +11,11 @@
 
 use super::restrictions::forbids;
 use super::triggering::Triggering;
-use super::{TurnStep, active, cards, index, not_ported, taken};
+use super::{TurnStep, active, cards, index, taken};
 use crate::cards::ast::{Timing, Verb};
 use crate::effect::lasting;
 use crate::effect::persistent::Question;
-use crate::referee::{ImposedStep, Revealed, StepTaken, Unserved};
+use crate::referee::{Guard, ImposedStep, Revealed, StepTaken, Unserved};
 use crate::state::{
     CardInstance, EffectDuration, GameEnd, GameResult, GameState, PendingRequest, Phase, PhaseStep, Readiness,
     RequestKind,
@@ -37,9 +37,9 @@ pub(super) fn next(state: GameState) -> Result<StepTaken, Unserved> {
         Some(PhaseStep::Draw) => Ok(open_main_phase(state, seat)),
         // En PHP, un `LogicException` : « The step `…` is not one of the Start Phase (8.6). » Le contrat d'état ne le
         // refuse pas, aucune partie ne l'écrit : rien à comparer, donc rien de servi.
-        Some(other) => Err(not_ported(&format!(
-            "un pas `{other:?}` dans la Start Phase, que le PHP refuse en levant"
-        ))),
+        Some(other) => {
+            Err(Guard::invalid("step_outside_phase", format!("un pas `{other:?}` dans la Start Phase")).into())
+        }
     }
 }
 
@@ -66,8 +66,7 @@ fn check_seven_gigs(mut state: GameState, seat: i64) -> StepTaken {
 /// (`Triggering::moment`), résolues avant `ready` (10.11.1) — les effets d'abord, par l'arbitre.
 fn start_of_turn_effects(state: GameState, seat: i64) -> Result<StepTaken, Unserved> {
     let (after, ended) = lasting::ended(state, EffectDuration::UntilYourNextTurn, seat);
-    let book =
-        cards().ok_or_else(|| not_ported("le pas imposé `start_of_turn_effects` lit le CardAst des cartes en jeu"))?;
+    let book = cards().ok_or_else(Guard::unreadable_cards)?;
     let reached = Triggering::new(book)
         .moment(after, Timing::StartOfYourTurn, seat)
         .map_err(Unserved::from)?;

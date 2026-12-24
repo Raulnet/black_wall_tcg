@@ -7,19 +7,17 @@ use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 
 use super::book::{self, Book};
-use super::register::{Cause, Difference, Found};
-use crate::chance::{Chance, DrawList};
+use super::register::{Difference, Found};
 use crate::ordered::Ordered;
-use crate::referee::{Referee, Unserved};
 use crate::routes;
 use crate::state::{self, to_php_json};
 
-/// Le PHP lève sur l'offre d'un tour demandée sans lecteur de cartes, et le Rust y rend sa garde « non portée » : les
+/// Le PHP lève sur l'offre d'un tour demandée sans lecteur de cartes, et le Rust y rend la forme non servie `cards` : les
 /// deux refusent de bâtir une offre sans cartes. Le service a toujours ses cartes, il ne peut pas rencontrer ce cas.
 /// Les autres exceptions attendues se comparent par leur message, que la route rend en `400`.
 const RAISED_AS_A_GUARD: &[(&str, &str)] = &[(
     "The offer of the `main_phase` request reads the cards: give it a CharacteristicsReader (fiche E8/1.5).",
-    "le jeu quand l'export suivi des cartes ne se lit pas",
+    "cards",
 )];
 
 /// Les livres d'un cas : celui de ses pas imposés et de ses réponses, celui de ses offres. `None` : l'export suivi.
@@ -52,17 +50,16 @@ pub fn play(case: &Ordered, books: Books) -> Result<Found, String> {
             books.played
         };
         let outcome = book::playing(book, || routes::handle(&request));
-        if let Outcome::NotMigrated { message } = &outcome {
-            let says = book::playing(book, || why(&request)).ok_or_else(|| message.clone())?;
-            if message_raised(expected).is_some_and(|php| RAISED_AS_A_GUARD.contains(&(php, &says))) {
+        if let Outcome::UnservedForm { form, message } = &outcome {
+            if message_raised(expected).is_some_and(|php| RAISED_AS_A_GUARD.contains(&(php, form))) {
                 continue;
             }
             return Ok(Found::Unplayable {
                 gesture: rank,
                 of: gestures.len(),
                 route: route.to_owned(),
-                cause: Cause::of(&says)?,
-                says,
+                form: form.clone(),
+                says: message.clone(),
             });
         }
         match judged(&outcome, expected)? {
@@ -165,35 +162,4 @@ fn sha256(payload: &str) -> String {
         .iter()
         .map(|byte| format!("{byte:02x}"))
         .collect()
-}
-
-/// Ce que la garde non portée dit : la route la tait, l'arbitre la nomme. `None` quand aucune garde ne parle : une route
-/// entière qui n'est pas servie, ce qu'aucun cas ne demande.
-fn why(request: &EngineRequest) -> Option<String> {
-    let not_ported = match request.route {
-        GameRoute::Advance => {
-            let read = routes::advance(&request.body).ok()?;
-            let referee = Referee::new(routes::chance(&read.state, read.declared.as_ref()).ok()?);
-            match referee.advance(&read.state).err()? {
-                Unserved::NotPorted(not_ported) => not_ported,
-                _ => return None,
-            }
-        }
-        GameRoute::Answer => {
-            let read = routes::answer(&request.body).ok()?;
-            let referee = Referee::new(routes::chance(&read.state, read.declared.as_ref()).ok()?);
-            match referee.answer(&read.state, read.seat, &read.action).err()? {
-                Unserved::NotPorted(not_ported) => not_ported,
-                _ => return None,
-            }
-        }
-        GameRoute::LegalActions => {
-            let state = routes::legal_actions(&request.body).ok()?;
-            let source = Chance::for_game(state.seed, state.seed.is_none().then(DrawList::default)).ok()?;
-            Referee::new(source).offer(&state).err()?
-        }
-        _ => return None,
-    };
-
-    Some(not_ported.what)
 }

@@ -20,7 +20,7 @@
 //! restriction passive (muamar-reyes, offre non nulle) sont épinglées en advance-ask, offre et réponse.
 
 use engine_cyberpunk::chance::Chance;
-use engine_cyberpunk::referee::{Referee, Unserved};
+use engine_cyberpunk::referee::Referee;
 use engine_cyberpunk::state::{self, CURRENT};
 use serde_json::Value;
 
@@ -47,9 +47,6 @@ fn les_verbes_de_choix_et_de_permission_sont_ceux_du_php() {
                 served += 1;
             }
             Ok(None) => panic!("{name} : aucun pas rendu"),
-            Err(Unserved::NotPorted(not_ported)) => {
-                panic!("{name} : non porté inattendu ({})", not_ported.what)
-            }
             Err(other) => panic!("{name} : {other}"),
         }
     }
@@ -76,7 +73,7 @@ fn les_offres_en_amont_sont_celles_du_php() {
         let expected = case["result"].as_str().unwrap();
         let offer = referee(&state)
             .offer(&state)
-            .unwrap_or_else(|not_ported| panic!("{name} : {not_ported}"))
+            .unwrap_or_else(|guard| panic!("{name} : {guard}"))
             .unwrap_or_else(|| panic!("{name} : aucune offre"));
         assert_eq!(format!("{{\"offer\":{}}}", offer.write()), expected, "{name}");
         served += 1;

@@ -4,7 +4,7 @@
 use serde::Serialize;
 
 use super::{Reading, mask, prices};
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::request::{LegalAction, LegalActionPayload};
 
 /// Une action telle que le siège la lit.
@@ -34,14 +34,15 @@ impl Serialize for Offered {
     }
 }
 
-pub fn of(reading: &Reading) -> Result<Vec<Offered>, NotPorted> {
+pub fn of(reading: &Reading) -> Result<Vec<Offered>, Guard> {
     let Some(offer) = reading
         .offer()
         .filter(|offer| reading.viewer() == Some(offer.request().seat))
     else {
         return Ok(Vec::new());
     };
-    let named = mask::actions(offer, reading.hidden()).map_err(|error| NotPorted::new(error.to_string()))?;
+    let named = mask::actions(offer, reading.hidden())
+        .map_err(|error| Guard::invalid("inconsistent_action", error.to_string()))?;
     let priced = named.into_iter().map(|(action, judged)| {
         Ok(Offered {
             cost: prices::cost(reading, offer.request().seat, judged)?,

@@ -125,7 +125,7 @@ pub fn pairs(state: &GameState, controller: i64, of: &Target) -> i64 {
 
 /// `GigValues::chosen()` : le dé qu'un rôle de l'instruction désigne — celui choisi pour lui
 /// (`choose_targets`), sinon, pour un `ref`, le premier dé que la liaison de son antécédent nomme.
-pub fn chosen(reading: &Reading, role: &str) -> Result<Option<DieIdentity>, crate::referee::NotPorted> {
+pub fn chosen(reading: &Reading, role: &str) -> Result<Option<DieIdentity>, crate::referee::Guard> {
     if let Some(binding) = reading.bound(&reading.place(role)) {
         return Ok(binding.dice.first().cloned());
     }

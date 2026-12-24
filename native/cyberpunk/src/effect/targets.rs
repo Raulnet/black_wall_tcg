@@ -8,8 +8,8 @@
 //! `PieceFilter` compare, les zones que le texte nomme (`from`, `zone`), un `source`, la main d'un
 //! `discard`, les types que le port place, les références de `Reference` (`gigs`, `units`, `discarded`).
 //!
-//! **Ce que ce port ne lit pas** rend « non porté » : une clef hors de `READ` (le PHP lève `UnreadTarget`,
-//! la ligne serait sautée en amont — garde défensive, sans fiche) ; une power courante se lit entièrement —
+//! **Ce que ce port ne lit pas** rend sa garde : une clef hors de `READ` (le PHP lève `UnreadTarget`,
+//! la ligne est sautée en amont) ; une power courante se lit entièrement —
 //! lecteurs persistants depuis la fiche 3.25, combat retenu sur une marque de défaite depuis la fiche 3.26
 //! (la garde que `turn/fight.rs` et `effect/condition.rs` posaient, review 3.19, est levée) —, et un coût
 //! qu'une ligne pourrait changer est lu depuis la fiche 3.25 (`turn/play_rules::cost`).
@@ -23,7 +23,7 @@ use crate::cards::ast::{
 use crate::cards::{CardBook, CardKey, Characteristics};
 use crate::effect::persistent::Question;
 use crate::pay::Payment;
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::request::designation;
 use crate::state::{Binding, CardInstance, DieIdentity, EffectInstance, GameState, GigDie, ZoneKind};
 use crate::turn::play_rules;
@@ -68,16 +68,19 @@ pub struct Reading<'a> {
 
 impl<'a> Reading<'a> {
     /// La lecture de l'`Asked` d'une offre. Un nœud non lu ne se lit pas : le PHP lèverait.
-    pub fn of(state: &'a GameState, book: &'a CardBook, asked: &'a Asked<'a>) -> Result<Reading<'a>, NotPorted> {
+    pub fn of(state: &'a GameState, book: &'a CardBook, asked: &'a Asked<'a>) -> Result<Reading<'a>, Guard> {
         let node = match asked.node {
             Node::Instruction(instruction) => AskedNode::Instruction(instruction),
             Node::Choice(choice) => AskedNode::Choice(choice),
             Node::Delayed(delayed) => AskedNode::Delayed(delayed),
             Node::Unparsed(_) => {
-                return Err(NotPorted::new(format!(
-                    "« {} » is no readable node of the ability.",
-                    asked::node_text(asked.node)
-                )));
+                return Err(Guard::unserved(
+                    "node/unparsed",
+                    format!(
+                        "« {} » is no readable node of the ability.",
+                        asked::node_text(asked.node)
+                    ),
+                ));
             }
         };
         Ok(Reading {
@@ -179,7 +182,7 @@ impl<'a> Reading<'a> {
     /// `Asked::role()` : le nœud d'un rôle, rôles implicites compris — rendu possédé, car `holder`,
     /// `measured`, l'allégeance d'un `steal` et le `chosenAt` retiré d'un « the next time » se
     /// synthétisent. `Ok(None)` quand le nœud n'a pas ce rôle.
-    pub fn role_node(&self, role: &str) -> Result<Option<Target>, NotPorted> {
+    pub fn role_node(&self, role: &str) -> Result<Option<Target>, Guard> {
         let instruction = match &self.node {
             AskedNode::Instruction(instruction) => Some(*instruction),
             _ => None,
@@ -231,7 +234,7 @@ impl<'a> Reading<'a> {
     /// `EffectOffer::span()` : combien de pièces le rôle demande — le span de son nœud, multiplié pour la
     /// cible d'une instruction qui compte `forEach` à la résolution (E8/2.23.1), sauf quand il multiplie une
     /// power ou un montant (« +1 power for each … » compte cela).
-    pub fn span(&self, role: &str) -> Result<Option<TargetSpan>, NotPorted> {
+    pub fn span(&self, role: &str) -> Result<Option<TargetSpan>, Guard> {
         let span = TargetSpan::of(self.role_node(role)?.as_ref());
         let for_each = self.role_node("forEach")?;
         let counts = match &self.node {
@@ -257,7 +260,7 @@ impl<'a> Reading<'a> {
     /// `PayableTargets::candidates()` — le port que `EffectOffer` construit : les candidats du rôle, dont un
     /// `play` qui n'est pas « for free » ne garde que les cartes que son contrôleur peut payer (E8/2.23.6,
     /// 11.7.1.1, ADR 0707).
-    pub fn candidates(&self, role: &str) -> Result<Candidates, NotPorted> {
+    pub fn candidates(&self, role: &str) -> Result<Candidates, Guard> {
         let inner = self.printed_candidates(role)?;
         let AskedNode::Instruction(instruction) = &self.node else {
             return Ok(inner);
@@ -268,12 +271,12 @@ impl<'a> Reading<'a> {
         let seat = self.effect.controller;
         let payable = Payment::new(self.book)
             .payable(&self.state.seats[seat as usize], None)
-            .map_err(NotPorted::new)?;
+            .map_err(Guard::undescribed_payer)?;
         let question = Question::of(self.state, play_rules::book()?);
         let mut kept = Vec::new();
         for id in &inner.designations {
-            let card =
-                find_card(self.state, id).ok_or_else(|| NotPorted::new(format!("{id} is a candidate of no seat.")))?;
+            let card = find_card(self.state, id)
+                .ok_or_else(|| Guard::invalid("card_in_no_area", format!("{id} is a candidate of no seat.")))?;
             let read = characteristics(self.book, &card.card)?;
             // `PayableTargets::cost()` : un coût `null` ne se paie pas (3.11.2.1), `PHP_INT_MAX` en PHP.
             let cost = match read.cost {
@@ -293,7 +296,7 @@ impl<'a> Reading<'a> {
     /// `PrintedTargets::candidates()` : les pièces du rôle dans l'ordre écrit, filtrées par ce que le nœud
     /// garde, et si choisir parmi elles lit une information non publique. Sans la décoration `PayableTargets` :
     /// `Designated` et `Counting` lisent les candidats imprimés seuls.
-    pub fn printed_candidates(&self, role: &str) -> Result<Candidates, NotPorted> {
+    pub fn printed_candidates(&self, role: &str) -> Result<Candidates, Guard> {
         let Some(target) = self.role_node(role)? else {
             return Err(self.unread(role, "the instruction has no such node"));
         };
@@ -310,16 +313,19 @@ impl<'a> Reading<'a> {
         })
     }
 
-    /// Le refus `UnreadTarget` du PHP, en garde défensive : le PHP lève, la ligne serait sautée en amont.
-    pub fn unread(&self, role: &str, what: &str) -> NotPorted {
-        NotPorted::new(format!(
-            "The target `{role}` of {} (line {}, {}) is not read yet: {what}.",
-            self.effect.source.card, self.effect.line, self.next
-        ))
+    /// Le refus `UnreadTarget` du PHP : la ligne est sautée en amont, aucune partie ne l'atteint.
+    pub fn unread(&self, role: &str, what: &str) -> Guard {
+        Guard::unserved(
+            format!("target:{role}"),
+            format!(
+                "The target `{role}` of {} (line {}, {}) is not read yet: {what}.",
+                self.effect.source.card, self.effect.line, self.next
+            ),
+        )
     }
 
     /// `PrintedTargets::pieces()` : où les pièces gisent, première correspondance.
-    fn pieces(&self, role: &str, target: &Target) -> Result<Vec<Piece<'a>>, NotPorted> {
+    fn pieces(&self, role: &str, target: &Target) -> Result<Vec<Piece<'a>>, Guard> {
         let instruction = match &self.node {
             AskedNode::Instruction(instruction) => Some(*instruction),
             _ => None,
@@ -362,7 +368,7 @@ impl<'a> Reading<'a> {
 
     /// `PrintedTargets::holder()` : le siège dont on lit les zones nommées — celui qui écarte pour un
     /// `discard`, le rival pour un `owner: rival`, le contrôleur sinon.
-    fn holder(&self, target: &Target, instruction: Option<&Instruction>) -> Result<i64, NotPorted> {
+    fn holder(&self, target: &Target, instruction: Option<&Instruction>) -> Result<i64, Guard> {
         let controller = self.effect.controller;
         if instruction.is_some_and(|i| i.verb == Verb::Discard) {
             let actor = self.role_node("actor")?;
@@ -409,7 +415,7 @@ impl<'a> Reading<'a> {
     /// `PrintedTargets::met()` : les cartes qu'une instruction plus tôt a rencontrées — celle dont la cible
     /// est ce `source` — là où elles gisent maintenant (E8/2.23.1 : « the top 3 cards of your deck » sont
     /// celles qui y sont encore).
-    fn met(&self, role: &str, source: &Target) -> Result<Vec<Piece<'a>>, NotPorted> {
+    fn met(&self, role: &str, source: &Target) -> Result<Vec<Piece<'a>>, Guard> {
         let mut place: Option<String> = None;
         if source.reference == Some(Ref::AmongThem) {
             // « from among them » (E8/2.14) : l'instruction juste avant.
@@ -559,7 +565,7 @@ pub struct Candidates {
 
 /// Les clefs d'un nœud de cible que `PrintedTargets` lit — toute autre est une forme à lire d'abord (le PHP
 /// lève `UnreadTarget`).
-fn check_read_keys(reading: &Reading, role: &str, target: &Target) -> Result<(), NotPorted> {
+fn check_read_keys(reading: &Reading, role: &str, target: &Target) -> Result<(), Guard> {
     let unread = [
         (target.reference.is_some(), "ref"),
         (target.players.is_some(), "players"),
@@ -596,7 +602,7 @@ fn has_criterion(target: &Target) -> bool {
 /// `PrintedTargets::ofType()` : les zones d'un type — une Unit au field (une Legend y est une Unit, 4.2.1),
 /// une Legend au Legends area puis au field, un Gear au field puis au Legends area (un Gear équipé gist
 /// dans la zone de son porteur, 11.9.1.3), un Gig aux zones de Gig (6.1).
-fn of_type(reading: &Reading, role: &str, target: &Target) -> Result<Vec<ZoneKind>, NotPorted> {
+fn of_type(reading: &Reading, role: &str, target: &Target) -> Result<Vec<ZoneKind>, Guard> {
     let types = target.types.clone().unwrap_or_else(|| vec![TargetType::Card]);
     let zones = match types.as_slice() {
         [TargetType::Gig] => vec![ZoneKind::Gig],
@@ -742,7 +748,7 @@ fn keep<'a>(
     role: &str,
     target: &Target,
     pieces: &[Piece<'a>],
-) -> Result<Vec<Piece<'a>>, NotPorted> {
+) -> Result<Vec<Piece<'a>>, Guard> {
     let mut kept: Vec<Piece<'a>> = Vec::new();
     for piece in pieces {
         if accepts(reading, role, target, piece)? {
@@ -773,7 +779,7 @@ fn keep<'a>(
 }
 
 /// `PieceFilter::accepts()` : une pièce est gardée quand chaque lecture du nœud la garde.
-fn accepts(reading: &Reading, role: &str, target: &Target, piece: &Piece) -> Result<bool, NotPorted> {
+fn accepts(reading: &Reading, role: &str, target: &Target, piece: &Piece) -> Result<bool, Guard> {
     Ok(typed(reading, role, target, piece)?
         && side(reading, role, target, piece)?
         && states_hold(reading, target, piece)
@@ -786,7 +792,7 @@ fn accepts(reading: &Reading, role: &str, target: &Target, piece: &Piece) -> Res
 
 /// `PieceFilter::typed()` : une carte d'un des types, un dé pour `gig` ; un Gear équipé est un Gear, jamais
 /// une Unit ; une Unit est une Unit là où elle gist (une Legend au field en est une, 4.2.1).
-fn typed(reading: &Reading, role: &str, target: &Target, piece: &Piece) -> Result<bool, NotPorted> {
+fn typed(reading: &Reading, role: &str, target: &Target, piece: &Piece) -> Result<bool, Guard> {
     let types = target.types.clone().unwrap_or_else(|| vec![TargetType::Card]);
     let Some(card) = piece.card else {
         return Ok(types.contains(&TargetType::Gig));
@@ -821,7 +827,7 @@ pub fn is_unit_in(read: &Characteristics, zone: ZoneKind) -> bool {
 
 /// `PieceFilter::side()` : l'allégeance et le propriétaire — `another_player` le côté où la cible de la
 /// même instruction n'a PAS été choisie, `their` le côté du siège qui agit (E8/2.23.1).
-fn side(reading: &Reading, role: &str, target: &Target, piece: &Piece) -> Result<bool, NotPorted> {
+fn side(reading: &Reading, role: &str, target: &Target, piece: &Piece) -> Result<bool, Guard> {
     let controller = reading.effect.controller;
     let friendly = piece.seat == controller;
     match target.owner {
@@ -902,7 +908,7 @@ fn equipped(state: &GameState, piece: &Piece) -> bool {
 
 /// `PieceFilter::filters()` : coût, power ou valeur contre un nombre, ou contre une référence — une
 /// référence à un antécédent (« that Gig's value », E8/2.21) ne se lit qu'en `eq`.
-fn filters_hold(reading: &Reading, role: &str, target: &Target, piece: &Piece) -> Result<bool, NotPorted> {
+fn filters_hold(reading: &Reading, role: &str, target: &Target, piece: &Piece) -> Result<bool, Guard> {
     let Some(filters) = target.filters.as_deref() else {
         return Ok(true);
     };
@@ -988,7 +994,7 @@ fn against(
     value: i64,
     filter: &crate::cards::ast::Filter,
     among: &[i64],
-) -> Result<bool, NotPorted> {
+) -> Result<bool, Guard> {
     if filter.comparison == Some(crate::cards::ast::Comparison::NotShared) {
         return Ok(!among.contains(&value));
     }
@@ -1004,7 +1010,7 @@ fn against(
 
 /// `PieceFilter::compares()` : la comparaison d'une valeur à un nombre — une comparaison que le port ne lit
 /// pas lève `UnreadTarget` en PHP.
-fn compares(reading: &Reading, role: &str, value: i64, filter: &crate::cards::ast::Filter) -> Result<bool, NotPorted> {
+fn compares(reading: &Reading, role: &str, value: i64, filter: &crate::cards::ast::Filter) -> Result<bool, Guard> {
     use crate::cards::ast::Comparison;
     let than = filter.value.unwrap_or(0);
     match filter.comparison {
@@ -1021,7 +1027,7 @@ fn compares(reading: &Reading, role: &str, value: i64, filter: &crate::cards::as
 
 /// `PieceFilter::value()` : le coût, la power ou la valeur d'une pièce — un `null` n'est pas un nombre et
 /// compare faux (2.10.2).
-fn value(reading: &Reading, piece: &Piece, property: Property) -> Result<Option<i64>, NotPorted> {
+fn value(reading: &Reading, piece: &Piece, property: Property) -> Result<Option<i64>, Guard> {
     if let Some(die) = piece.die {
         return Ok(if property == Property::Value {
             Some(die.value)
@@ -1044,7 +1050,7 @@ fn value(reading: &Reading, piece: &Piece, property: Property) -> Result<Option<
 /// 3.17.3.2), l'imprimée ailleurs, `None` pour un Program. La power courante se lit par `turn::power::of`,
 /// qui lit `Attack::fought()` (1.15, ADR 0880, combat retenu sur une marque compris depuis la fiche 3.26) et
 /// les lecteurs persistants (fiche 3.25) — la garde de la review 3.19 est levée.
-fn power(reading: &Reading, piece: &Piece, read: &Characteristics) -> Result<Option<i64>, NotPorted> {
+fn power(reading: &Reading, piece: &Piece, read: &Characteristics) -> Result<Option<i64>, Guard> {
     if read.card_type == crate::cards::ast::CardType::Program {
         return Ok(None);
     }
@@ -1058,7 +1064,7 @@ fn power(reading: &Reading, piece: &Piece, read: &Characteristics) -> Result<Opt
 }
 
 /// `PieceFilter::tagged()` : une carte qui imprime l'un des tags nommés, la casse à part (3.13, E8/2.14).
-fn tagged(reading: &Reading, target: &Target, piece: &Piece) -> Result<bool, NotPorted> {
+fn tagged(reading: &Reading, target: &Target, piece: &Piece) -> Result<bool, Guard> {
     let Some(tags) = target.tags.as_deref() else {
         return Ok(true);
     };
@@ -1095,7 +1101,7 @@ fn die_shape(die: crate::cards::ast::Die) -> crate::state::DieShape {
 
 /// `PieceFilter::other()` et `same()` : `other`, ou le quantificateur `another` (E8/2.14) — pas la source de
 /// l'effet, et pour un dé pas le dé que la cible de la même instruction désigne (E8/2.16).
-fn other_hold(reading: &Reading, role: &str, target: &Target, piece: &Piece) -> Result<bool, NotPorted> {
+fn other_hold(reading: &Reading, role: &str, target: &Target, piece: &Piece) -> Result<bool, Guard> {
     let other = target.other == Some(true) || target.quantifier == Some(Quantifier::Another);
     if !other {
         return Ok(true);
@@ -1106,7 +1112,7 @@ fn other_hold(reading: &Reading, role: &str, target: &Target, piece: &Piece) -> 
 /// `PieceFilter::same()` : la pièce que « another » exclut — la source de l'effet pour une carte (pour la
 /// ligne d'un Gear, son porteur porté, `bearer: equipped_card`, 4.11.3), le dé désigné par la cible de la
 /// même instruction pour un dé.
-fn same(reading: &Reading, role: &str, piece: &Piece) -> Result<bool, NotPorted> {
+fn same(reading: &Reading, role: &str, piece: &Piece) -> Result<bool, Guard> {
     if let Some(card) = piece.card {
         let bearer_line = reading
             .line
@@ -1156,7 +1162,7 @@ fn turnable(reading: &Reading, role: &str, target: &Target, piece: &Piece) -> bo
 /// `Reference::values()` : les nombres qu'une référence représente — les valeurs des Gigs d'un côté, les
 /// powers courantes des Units d'un côté, le coût de la carte écartée par le `discard` le plus proche.
 /// `Ok(None)` pour une forme non lue (le PHP lève alors `UnreadTarget`).
-fn reference_values(reading: &Reading, quantity: &crate::cards::ast::Quantity) -> Result<Option<Vec<i64>>, NotPorted> {
+fn reference_values(reading: &Reading, quantity: &crate::cards::ast::Quantity) -> Result<Option<Vec<i64>>, Guard> {
     if let Some(of) = gig_values::reference_of(quantity) {
         return Ok(Some(gig_values::values_of(
             reading.state,
@@ -1206,7 +1212,7 @@ fn reference_values(reading: &Reading, quantity: &crate::cards::ast::Quantity) -
 /// `Reference::units()` : les powers courantes des Units d'un côté au field (« less power than a friendly
 /// Unit », 3.17.2, une Legend au field en est une, 4.2.1) — chacune lue par `turn::power::of` sous la même
 /// garde que `power()`.
-fn reference_units(reading: &Reading, of: &Target) -> Result<Vec<i64>, NotPorted> {
+fn reference_units(reading: &Reading, of: &Target) -> Result<Vec<i64>, Guard> {
     let controller = reading.effect.controller;
     let seats: Vec<i64> = match of.allegiance {
         Some(Allegiance::Friendly) => vec![controller],
@@ -1228,7 +1234,7 @@ fn reference_units(reading: &Reading, of: &Target) -> Result<Vec<i64>, NotPorted
 /// `Reference::discarded()` : le coût imprimé de la carte que le `discard` le plus proche de la ligne a
 /// écartée (« cost equal to or less than the discarded card's cost ») — le `discard` précédent, remontant
 /// les instructions ; aucun écarté, aucun nombre (10.6.1).
-fn reference_discarded(reading: &Reading) -> Result<Vec<i64>, NotPorted> {
+fn reference_discarded(reading: &Reading) -> Result<Vec<i64>, Guard> {
     let mut place = paths::before(reading.next);
     while let Some(at) = place {
         let node = paths::node(reading.ability, &at);
@@ -1257,15 +1263,10 @@ fn reference_discarded(reading: &Reading) -> Result<Vec<i64>, NotPorted> {
 
 /// `CharacteristicsReader::characteristics()` sur le livre de la lecture — le message que le PHP lève pour
 /// une carte qu'il ne sait pas décrire.
-pub fn characteristics<'a, K: CardKey + ?Sized>(
-    book: &'a CardBook,
-    slug: &K,
-) -> Result<&'a Characteristics, NotPorted> {
-    let card = book
-        .card_of(slug)
-        .ok_or_else(|| NotPorted::new(format!("la carte `{}`, absente du corpus suivi", slug.slug())))?;
+pub fn characteristics<'a, K: CardKey + ?Sized>(book: &'a CardBook, slug: &K) -> Result<&'a Characteristics, Guard> {
+    let card = book.card_of(slug).ok_or_else(|| Guard::unknown_card(slug.slug()))?;
     card.characteristics()
-        .map_err(|error| NotPorted::new(format!("la carte `{}` ({error})", slug.slug())))
+        .map_err(|error| Guard::undescribed_card(slug.slug(), error))
 }
 
 /// `Designated::bearer()` : la carte à qui la source — un Gear — est équipée maintenant ; sinon la carte à

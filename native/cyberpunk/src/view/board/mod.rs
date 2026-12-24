@@ -27,7 +27,7 @@ use super::Reading;
 use crate::cards::ast::CardType;
 use crate::effect::persistent;
 use crate::pay::Payment;
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::state::{CardInstance, SeatState};
 
 #[derive(Serialize)]
@@ -65,7 +65,7 @@ struct Counts {
 }
 
 /// `CyberpunkBoard::of()`.
-pub fn of<'a>(reading: &'a Reading) -> Result<Board<'a>, NotPorted> {
+pub fn of<'a>(reading: &'a Reading) -> Result<Board<'a>, Guard> {
     let seats = reading.state().seats.iter();
 
     Ok(Board {
@@ -74,10 +74,10 @@ pub fn of<'a>(reading: &'a Reading) -> Result<Board<'a>, NotPorted> {
     })
 }
 
-fn seat<'a>(reading: &'a Reading, seat: &'a SeatState) -> Result<Seat<'a>, NotPorted> {
+fn seat<'a>(reading: &'a Reading, seat: &'a SeatState) -> Result<Seat<'a>, Guard> {
     let zones = &seat.zones;
     let payment = Payment::new(reading.book());
-    let payers = payment.payers(seat, None).map_err(NotPorted::new)?;
+    let payers = payment.payers(seat, None).map_err(Guard::undescribed_payer)?;
     let is_legend = |payer: &&&CardInstance| zones.legends.iter().any(|legend| legend.id == payer.id);
 
     Ok(Seat {
@@ -103,6 +103,6 @@ fn seat<'a>(reading: &'a Reading, seat: &'a SeatState) -> Result<Seat<'a>, NotPo
 }
 
 /// Le type imprimé d'une carte.
-fn card_type(reading: &Reading, card: &CardInstance) -> Result<CardType, NotPorted> {
+fn card_type(reading: &Reading, card: &CardInstance) -> Result<CardType, Guard> {
     persistent::characteristics(reading.book(), &card.card).map(|read| read.card_type)
 }

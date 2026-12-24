@@ -14,9 +14,7 @@
  * (`order_effects`, `optional_effect` dont le « each player … may » et sa place `.by.{seat}`) et les réponses
  * (`resolve_effect`, `apply_effect`, `decline_effect` — simple, d'un « may … instead » demandé avant, d'un
  * « each player … may » ; `decline_effect` n'a ZERO occurrence comparée au harnais : c'est l'aveu nommé que ce
- * vecteur couvre), refus compris. Les cas que le socle ne porte pas encore épinglent ce que le PHP rend, et le
- * test Rust assert le « non porté » qui nomme la fiche (3.20 — dont l'instruction suivie d'un « instead » dont
- * la condition `control` se lit depuis la 3.19 mais se compte en 3.20). Depuis la 3.21, `verb-draw` et
+ * vecteur couvre), refus compris. Chaque cas épingle ce que le PHP rend. Depuis la 3.21, `verb-draw` et
  * `passed-instead-condition` y sont servis et comparés à l'octet. Les treize genres d'effet sauté
  * et `Reached::closed()` y sont aussi. Depuis le rebase de la 3.27 (B2), le nœud `delayed` y est servi :
  * `advance-delayed-bounded` (reboot-optics, la forme bornée ADR 0702 — le harnais ne l'atteint que par les

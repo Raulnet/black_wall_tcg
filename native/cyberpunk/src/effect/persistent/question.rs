@@ -26,7 +26,7 @@
 use std::cell::OnceCell;
 
 use crate::cards::CardBook;
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::state::GameState;
 
 use super::reader::{Active, active};
@@ -35,7 +35,7 @@ use super::reader::{Active, active};
 pub struct Question<'a> {
     state: &'a GameState,
     book: &'a CardBook,
-    actives: OnceCell<Result<Vec<Active<'a>>, NotPorted>>,
+    actives: OnceCell<Result<Vec<Active<'a>>, Guard>>,
 }
 
 impl<'a> Question<'a> {
@@ -59,7 +59,7 @@ impl<'a> Question<'a> {
     }
 
     /// `Persistents::active()` sur cet état : lu au premier appel, le même ensuite.
-    pub fn actives(&self) -> Result<&[Active<'a>], NotPorted> {
+    pub fn actives(&self) -> Result<&[Active<'a>], Guard> {
         match self.actives.get_or_init(|| active(self.state, self.book)) {
             Ok(actives) => Ok(actives),
             Err(refused) => Err(refused.clone()),

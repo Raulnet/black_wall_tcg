@@ -14,8 +14,7 @@
  * siège 0 porte au terrain la carte du cas, face visible et prête sauf mention ; la React Step du siège 1 suit
  * l'attaque de `s0-m90` au pas `react`, comme le vecteur de la 3.13. Les identités des cartes posées à la main
  * sont hors de celles du deck (`s0-m9x`, `s1-m9x`), et une carte mise dans l'Eddies area y est prélevée dans le
- * deck, comme une vente le fait. Une réponse marquée `notPorted` (ou une offre marquée `offerNotPorted`) est
- * rendue « non porté » par le Rust, la fiche nommée.
+ * deck, comme une vente le fait.
  *
  * Les cas servis : les refus (8.14 carte absente ou face cachée, arité, un Gear dont le porteur n'est pas dans la
  * même zone ; 10.18 pas de ligne activée ; 8.14 ligne non exécutée, wired-reaver ; 10.19.2 carte dépensée, ou le
@@ -286,7 +285,7 @@ $cases['react-overwatch-legends'] = [$react(
     [1, 'react_activate:s1-l2,l1'],
 ]];
 
-// — L'offre de `react` avec une ligne {Quick} activée : servie quand le jugement la sert, « non portée » sinon —
+// — L'offre de `react` avec une ligne {Quick} activée : servie —
 
 $cases['react-offer-river-ward'] = [$react(
     [$card('s1-m91', 'river-ward-detective-on-the-hunt', 1, 'ready')],
@@ -304,14 +303,11 @@ $cases['react-goro-refused'] = [$react(
 ]];
 
 $out = [];
-foreach ($cases as $name => [$payload, $offerNotPorted, $answers]) {
+foreach ($cases as $name => [$payload, , $answers]) {
     $state = GameState::fromArray($payload);
     $json = ParityBodies::json($state->toArray());
     $referee = Referee::for($state, null, $cards, $cards->abilities());
     $case = ['state' => $json, 'offer' => ParityBodies::offer($referee->offer($state)), 'answers' => []];
-    if (null !== $offerNotPorted) {
-        $case['offerNotPorted'] = $offerNotPorted;
-    }
     foreach ($answers as $one) {
         [$seat, $action] = $one;
         $answer = $referee->answer($state, $seat, $action);
@@ -324,9 +320,6 @@ foreach ($cases as $name => [$payload, $offerNotPorted, $answers]) {
                 $answer,
                 ParityBodies::json($answer->state->toArray()),
             )];
-        if (isset($one[2])) {
-            $entry['notPorted'] = $one[2];
-        }
         $case['answers'][] = $entry;
     }
     $out[$name] = $case;

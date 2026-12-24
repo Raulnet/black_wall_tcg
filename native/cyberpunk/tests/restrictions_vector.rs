@@ -5,14 +5,14 @@
 //! la durée `during_your_turn`, en vigueur aussitôt — et, depuis la review 3.27 (B1), la lecture de place dans
 //! les deux sens : les trois cas où le PHP rend `null` (l'effet sauté, le pas servi) et les dix formes où le
 //! PHP LÈVE une `LogicException`, que le Rust rend depuis la fiche 4.1 — `400 bad_request` portant le message
-//! du PHP, la classe portée par `Unserved::Raised` —, dont les cinq de la review 4.1 (B1) : les deux messages
+//! du PHP, la classe portée par `Guard::Raised` —, dont les cinq de la review 4.1 (B1) : les deux messages
 //! de l'exécuteur (parent nommé, Paths.php:97), le pas React (AttackSteps.php:62) et `Asked::of()` sur les
 //! routes `legal-actions` et `answer`.
 
 use engine_core::{EngineRequest, GameEngine, GameRoute, Outcome};
 use engine_cyberpunk::CyberpunkEngine;
 use engine_cyberpunk::chance::Chance;
-use engine_cyberpunk::referee::{Referee, Unserved};
+use engine_cyberpunk::referee::{Guard, Referee, Unserved};
 use engine_cyberpunk::state::{self, CURRENT};
 use serde_json::Value;
 
@@ -66,7 +66,7 @@ fn text(outcome: Outcome) -> String {
 }
 
 /// Ce que l'arbitre refuse intérieurement quand le PHP lève — la classe et le message de son exception
-/// (`Unserved::Raised`, fiche 4.1), sur la route du cas : `advance`, l'offre (`legal-actions`) ou la réponse
+/// (`Guard::Raised`, fiche 4.1), sur la route du cas : `advance`, l'offre (`legal-actions`) ou la réponse
 /// (`answer`, qui calcule l'offre d'abord comme le PHP).
 fn raised_on(payload: &Value, route: &str) -> (String, String) {
     let state = state::read(CURRENT, &payload.to_string()).unwrap();
@@ -78,7 +78,7 @@ fn raised_on(payload: &Value, route: &str) -> (String, String) {
         other => panic!("route inconnue : {other}"),
     };
     match result {
-        Err(Unserved::Raised(raised)) => (raised.class, raised.message),
+        Err(Unserved::Guard(Guard::Raised(raised))) => (raised.class, raised.message),
         other => panic!("{other:?}"),
     }
 }
@@ -93,7 +93,7 @@ fn le_pas_ready_sous_une_restriction_est_celui_du_php() {
         let route_name = case["route"].as_str().unwrap_or("advance");
         if let Some(error) = case.get("error") {
             // Le PHP lève : la route rend `400 bad_request` avec le message de son exception (fiche 4.1),
-            // et l'arbitre porte la classe et le message dans `Unserved::Raised`.
+            // et l'arbitre porte la classe et le message dans `Guard::Raised`.
             let outcome = if route_name == "advance" {
                 advance(&payload)
             } else {
@@ -114,10 +114,6 @@ fn le_pas_ready_sous_une_restriction_est_celui_du_php() {
             continue;
         }
         let outcome = advance(&payload);
-        assert!(
-            !matches!(outcome, Outcome::NotMigrated { .. }),
-            "{name} : non porté inattendu ({outcome:?})"
-        );
         assert_eq!(text(outcome), case["advance"].as_str().unwrap(), "{name}");
         served += 1;
     }

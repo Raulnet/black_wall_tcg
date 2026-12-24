@@ -13,7 +13,7 @@ use crate::cards::ast::{
     TriggerKeyword, Verb, Zone,
 };
 use crate::cards::{CardBook, CardKey, Characteristics};
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::state::{Binding, DieIdentity, DieShape, GameState, ZoneKind};
 
 use super::{Listener, Occurrence, Seen, VERBS};
@@ -128,7 +128,7 @@ impl EventMatch {
         listener: &Listener,
         book: &CardBook,
         read: &GameState,
-    ) -> Result<Vec<Vec<Binding>>, NotPorted> {
+    ) -> Result<Vec<Vec<Binding>>, Guard> {
         let Some(event) = worded.event.node() else {
             // Un moment du tour, ou un nœud non lu : aucun verbe, donc aucun rencontre (`eventVerbs()` vide).
             return Ok(Vec::new());
@@ -338,7 +338,7 @@ impl EventMatch {
     }
 
     /// `EventMatch::actor()` — l'acteur du nœud est-il celui de l'événement, pour la copie qui écoute.
-    fn actor(node: &Target, occurrence: &Occurrence, listener: &Listener, book: &CardBook) -> Result<bool, NotPorted> {
+    fn actor(node: &Target, occurrence: &Occurrence, listener: &Listener, book: &CardBook) -> Result<bool, Guard> {
         if node.reference == Some(Ref::You) {
             return Ok(occurrence.seat == listener.seat);
         }
@@ -353,7 +353,7 @@ impl EventMatch {
     }
 
     /// `EventMatch::piece()` — la pièce de l'événement rencontre-t-elle les mots du nœud, pour la copie qui écoute.
-    fn piece(node: &Target, piece: &Seen, listener: &Listener, book: &CardBook) -> Result<bool, NotPorted> {
+    fn piece(node: &Target, piece: &Seen, listener: &Listener, book: &CardBook) -> Result<bool, Guard> {
         if let Some(reference) = node.reference {
             return Ok(reference == Ref::This && piece.id == listener.self_);
         }
@@ -418,7 +418,7 @@ impl EventMatch {
         at: &str,
         bound: Vec<Binding>,
         read: &GameState,
-    ) -> Result<Vec<Vec<Binding>>, NotPorted> {
+    ) -> Result<Vec<Vec<Binding>>, Guard> {
         let shapes: Vec<DieShape> = node
             .dice
             .clone()
@@ -471,7 +471,7 @@ impl EventMatch {
 
     /// `EventMatch::filtered()` — « a Gig with value less than its power » : la valeur contre la Power de l'acteur,
     /// lue PARESSEUSEMENT sur `read` (l'état où l'acteur a été vu), seulement quand un filtre la demande.
-    fn filtered(node: &Target, value: i64, occurrence: &Occurrence, read: &GameState) -> Result<bool, NotPorted> {
+    fn filtered(node: &Target, value: i64, occurrence: &Occurrence, read: &GameState) -> Result<bool, Guard> {
         for filter in node.filters.clone().unwrap_or_default() {
             let comparison = Self::power_filter(&filter);
             let power = match &occurrence.actor {
@@ -532,15 +532,10 @@ impl EventMatch {
 }
 
 /// `CharacteristicsReader::characteristics()` — ce que le moteur PHP lit d'une carte, ou le message qu'il lève.
-pub fn characteristics<'a, K: CardKey + ?Sized>(
-    book: &'a CardBook,
-    slug: &K,
-) -> Result<&'a Characteristics, NotPorted> {
-    let card = book
-        .card_of(slug)
-        .ok_or_else(|| NotPorted::new(format!("la carte `{}`, absente du corpus suivi", slug.slug())))?;
+pub fn characteristics<'a, K: CardKey + ?Sized>(book: &'a CardBook, slug: &K) -> Result<&'a Characteristics, Guard> {
+    let card = book.card_of(slug).ok_or_else(|| Guard::unknown_card(slug.slug()))?;
     card.characteristics()
-        .map_err(|error| NotPorted::new(format!("la carte `{}` ({error})", slug.slug())))
+        .map_err(|error| Guard::undescribed_card(slug.slug(), error))
 }
 
 /// Le nom d'un verbe, écrit comme le JSON l'écrit (`win_fight`) — la sérialisation `snake_case` du vocabulaire fermé.

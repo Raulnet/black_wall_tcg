@@ -9,7 +9,7 @@
 //! reçoit est celle de son PROPRIÉTAIRE (`$body->owner`).
 
 use crate::cards::ast::CardType;
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::state::{CardInstance, GameState};
 
 use super::index;
@@ -24,12 +24,15 @@ pub(crate) struct Defeated {
 }
 
 /// `Defeat::of($state, $seat, $id)` : la pièce `id` du siège `seat`, au terrain ou au Legends area, vaincue.
-pub(crate) fn of(mut state: GameState, seat: i64, id: &str) -> Result<Defeated, NotPorted> {
+pub(crate) fn of(mut state: GameState, seat: i64, id: &str) -> Result<Defeated, Guard> {
     let area = crate::invariants::zone_of(&state.seats[index(seat)], id);
     if !matches!(area, Some("field") | Some("legends")) {
-        return Err(NotPorted::new(format!(
-            "la défaite de `{id}`, qui n'est ni au terrain ni au Legends area du siège {seat} (11.6.1, le PHP lève)"
-        )));
+        return Err(Guard::invalid(
+            "card_in_no_area",
+            format!(
+                "la défaite de `{id}`, qui n'est ni au terrain ni au Legends area du siège {seat} (11.6.1, le PHP lève)"
+            ),
+        ));
     }
     let zone = area.unwrap();
     let seat_state = &mut state.seats[index(seat)];
@@ -52,9 +55,10 @@ pub(crate) fn of(mut state: GameState, seat: i64, id: &str) -> Result<Defeated, 
         }
     }
     let Some(body) = body else {
-        return Err(NotPorted::new(format!(
-            "la défaite de `{id}`, absente de la zone du siège {seat} (11.6.1, le PHP lève)"
-        )));
+        return Err(Guard::invalid(
+            "card_in_no_area",
+            format!("la défaite de `{id}`, absente de la zone du siège {seat} (11.6.1, le PHP lève)"),
+        ));
     };
     *cards = kept;
     let legend = characteristics(&body.card)?.card_type == CardType::Legend;

@@ -21,7 +21,7 @@
 //! pas une lecture brute.
 
 use crate::cards::ast::{Designates, EventNode, Link, Node, Owner, Position, Ref, Target, Trigger, Verb, Zone};
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::state::ZoneKind;
 
 use super::condition::Resolving;
@@ -45,7 +45,7 @@ pub fn role_of(node: &Node, role: &str) -> Option<Target> {
 }
 
 /// `Designated::cards()` : les identités des cartes du rôle, dans l'ordre choisi, rencontré ou écrit.
-pub fn cards<'a>(context: &Resolving<'a>, node: &'a Node, at: &'a str, role: &str) -> Result<Vec<String>, NotPorted> {
+pub fn cards<'a>(context: &Resolving<'a>, node: &'a Node, at: &'a str, role: &str) -> Result<Vec<String>, Guard> {
     // 1. choisie — la liaison à `{at}.{role}` (une liaison vide est « rien trouvé », 11.17.4.1).
     if let Some(chosen) = context.bound(&format!("{at}.{role}")) {
         return Ok(chosen.cards.clone());
@@ -95,7 +95,7 @@ pub fn cards<'a>(context: &Resolving<'a>, node: &'a Node, at: &'a str, role: &st
 /// montant lit « that card's cost » ou « this Unit's power » de (E8/2.15). `actors` est qui agit dans le
 /// nœud lu : les acteurs de l'instruction pour `cards()` et `Counted`, le seul contrôleur pour le nœud
 /// synthétique d'`IsCondition::ids()` (son `actor` est absent, `Chooser::seats()` rend le contrôleur).
-pub fn referred_by(context: &Resolving, actors: &[i64], target: &Target) -> Result<Vec<String>, NotPorted> {
+pub fn referred_by(context: &Resolving, actors: &[i64], target: &Target) -> Result<Vec<String>, Guard> {
     if target.reference.is_none() {
         return Ok(Vec::new());
     }
@@ -103,7 +103,7 @@ pub fn referred_by(context: &Resolving, actors: &[i64], target: &Target) -> Resu
 }
 
 /// `Designated::referred()` : la lecture d'un `ref`, dans l'ordre du `match` du PHP.
-fn referred(context: &Resolving, actors: &[i64], target: &Target) -> Result<Vec<String>, NotPorted> {
+fn referred(context: &Resolving, actors: &[i64], target: &Target) -> Result<Vec<String>, Guard> {
     match target.reference {
         Some(Ref::This) => self_cards(context, target),
         Some(Ref::Its) => its(context, target),
@@ -119,7 +119,7 @@ fn referred(context: &Resolving, actors: &[i64], target: &Target) -> Result<Vec<
 /// equipped_card`, ADR 0558, 4.11.3) est la carte à qui il est équipé, lu où le Gear gît maintenant
 /// (E8/2.15) — ou, son porteur vaincu, la carte à qui il était équipé quand son {Defeated} l'a rencontré,
 /// que l'effet en attente garde (`bearer()`, E8/2.23.5). Un Gear plus équipé sinon ne désigne rien (10.6.1).
-fn self_cards(context: &Resolving, target: &Target) -> Result<Vec<String>, NotPorted> {
+fn self_cards(context: &Resolving, target: &Target) -> Result<Vec<String>, Guard> {
     if target.designates != Some(Designates::EquippedCard) {
         // E8/2.23.2 : l'Unit à qui les effets sont donnés, dans leurs options — une liste vide (la
         // liaison absente) désigne rien, elle ne retombe pas sur la source.
@@ -135,7 +135,7 @@ pub fn holder(context: &Resolving) -> Option<String> {
 
 /// `GivenEffects::holder()` : l'Unit à qui les effets ont été donnés, quand l'instruction qui se résout
 /// est dans une de leurs options ; `None` sinon. Une liaison absente rend une liste VIDE, pas `None`.
-fn given_holder(context: &Resolving) -> Result<Option<Vec<String>>, NotPorted> {
+fn given_holder(context: &Resolving) -> Result<Option<Vec<String>>, Guard> {
     let Some((parent, _)) = paths::in_option(context.next) else {
         return Ok(None);
     };
@@ -156,9 +156,13 @@ fn given_holder(context: &Resolving) -> Result<Option<Vec<String>>, NotPorted> {
 /// `options` appelle `at()` sur le même parent) ou par `Asked::of()` sur la place entière dont le parent est un
 /// préfixe : aucun état ne l'atteint avec un parent qui ne nomme pas de nœud (review 4.1 B1). Refus défensif,
 /// pas une exception que le PHP écrirait ici.
-fn given(context: &Resolving, parent: &str) -> Result<Option<String>, NotPorted> {
-    let node = paths::at(context.ability, parent)
-        .ok_or_else(|| NotPorted::new(format!("The place \"{parent}\" names no node of the ability.")))?;
+fn given(context: &Resolving, parent: &str) -> Result<Option<String>, Guard> {
+    let node = paths::at(context.ability, parent).ok_or_else(|| {
+        Guard::invalid(
+            "unknown_place",
+            format!("The place \"{parent}\" names no node of the ability."),
+        )
+    })?;
     if paths::given_effects(node) {
         return Ok(Some(parent.to_owned()));
     }
@@ -179,7 +183,7 @@ fn given(context: &Resolving, parent: &str) -> Result<Option<String>, NotPorted>
 /// `Designated::antecedent()` : les pièces de la liaison de l'antécédent — ou, pour `condition.subject`,
 /// celles que la condition de tête a décrites (E8/2.20, « ready them »). Sans segment de rôle, la liaison
 /// se cherche aussi au préfixe (`effects.0.target` → `effects.0`).
-fn antecedent(context: &Resolving, target: &Target) -> Result<Vec<String>, NotPorted> {
+fn antecedent(context: &Resolving, target: &Target) -> Result<Vec<String>, Guard> {
     let Some(antecedent) = target.antecedent.as_ref() else {
         return Ok(Vec::new());
     };
@@ -206,7 +210,7 @@ fn ends_with_index(at: &str) -> bool {
 /// `Designated::its()` (E8/2.21) : « defeat its "DEADMAN TRANSMITTER" » — UN Gear de ce nom équipé à
 /// l'antécédent : la source elle-même quand elle en est une, sinon le premier dans l'ordre de la zone
 /// (FAQ A72). Sans nom, « each of its equipped Gear » (E8/2.23.1, Dum Dum) : tous.
-fn its(context: &Resolving, target: &Target) -> Result<Vec<String>, NotPorted> {
+fn its(context: &Resolving, target: &Target) -> Result<Vec<String>, Guard> {
     let holders = antecedent(context, target)?;
     let slug = target.name.as_deref().map(slug);
     let mut named = Vec::new();
@@ -260,7 +264,7 @@ fn slug(name: &str) -> String {
 /// `Designated::opposing()` (E8/2.23.1) : « defeat the opposing rival Unit » — l'Unit que la source a
 /// combattue, que le combat de son déclencheur a lié (`triggers.N.event.target`) — ou, pour les effets
 /// qu'un « the next time » apporte, le combat qui l'a rencontré (`{node}.trigger.event.target`, E8/2.23.3).
-fn opposing(context: &Resolving) -> Result<Vec<String>, NotPorted> {
+fn opposing(context: &Resolving) -> Result<Vec<String>, Guard> {
     if let Some(node) = &context.effect.node {
         let place = format!("{node}.trigger.event.target");
         if let Some(met) = context.bound(&place) {

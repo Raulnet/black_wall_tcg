@@ -6,7 +6,7 @@
 //! déplacement commun. Ce port de `Moves` est PARTAGÉ avec la fiche 3.23 : ses verbes `sell` et `add`
 //! y poussent les cartes vers l'Eddies area ou la main (`MoveTo::Eddies`, `MoveTo::Hand`) — un seul
 //! port, aucun doublon. Chaque gestionnaire reproduit sa lecture du PHP, messages compris ; ce qu'il
-//! lirait et que le Rust ne porte pas encore rend `NotPorted` en nommant la fiche qui le portera.
+//! lirait et que le Rust ne porte pas encore rend `Guard` en nommant la fiche qui le portera.
 //!
 //! **Les gardes sont amont, pas dans ce module** (review 3.21) : aucun de ces gestionnaires PHP ne lit
 //! `Restrictions`, `Gestures`, `Replaced` ni `Replacements` au niveau du verbe. Les gardes qui précèdent
@@ -31,7 +31,7 @@ use crate::cards::ast::{
 use crate::cards::keys::Keyed;
 use crate::chance::{Chance, Draw, GigRoll};
 use crate::effect::event::seen;
-use crate::referee::{InstructionBody, InstructionMoved, NotPorted, Unserved};
+use crate::referee::{Guard, InstructionBody, InstructionMoved, Unserved};
 use crate::state::{CardInstance, EffectDuration, GameEnd, GameResult, GameState, LastingEffect, Readiness, ZoneKind};
 
 use super::condition::{Frame, Resolving};
@@ -249,8 +249,8 @@ pub(crate) fn moves(
 /// `Moves::take()` — l'état après que la carte et chaque Gear équipé à elle ont quitté leur zone, la
 /// carte d'ABORD puis les Gears dans leur ordre (le `usort` du PHP, stable), et cette zone. Une seule
 /// étape pour toutes : une Legend retirée du jeu y est ajoutée avant que ses Gears ne soient posés
-/// (E11/2.2.1, ADR 0878). Le `LogicException` du PHP (« lies in no area ») est rendu « non porté ».
-fn take(state: &mut GameState, id: &str) -> Result<(Vec<CardInstance>, ZoneKind), NotPorted> {
+/// (E11/2.2.1, ADR 0878). Le `LogicException` du PHP (« lies in no area ») est la garde `card_in_no_area`.
+fn take(state: &mut GameState, id: &str) -> Result<(Vec<CardInstance>, ZoneKind), Guard> {
     for index in 0..state.seats.len() {
         let Some(zone) = seen::zone_of(state, index, id) else {
             continue;
@@ -272,7 +272,10 @@ fn take(state: &mut GameState, id: &str) -> Result<(Vec<CardInstance>, ZoneKind)
         *area = left;
         return Ok((out, zone));
     }
-    Err(NotPorted::new(format!("The card {id} lies in no area.")))
+    Err(Guard::invalid(
+        "card_in_no_area",
+        format!("The card {id} lies in no area."),
+    ))
 }
 
 /// `Moves::loose()` — ce que la vieille zone donnait seulement est perdu : plus d'équipement, plus
@@ -290,15 +293,15 @@ fn loose(card: CardInstance) -> CardInstance {
 /// ordre tiré au hasard DU HASARD DE LA PARTIE quand elles sont deux ou plus d'un même propriétaire
 /// (11.15.1, 11.15.1.1, 11.15.1.3) — jamais un choix : aucune carte du corpus n'imprime « in any
 /// order » (11.15.2). Le `LogicException` du PHP quand aucun hasard n'est composé est rendu
-/// « non porté » défensif : l'arbitre compose toujours le sien.
+/// une garde : l'arbitre compose toujours le sien.
 fn bottom(state: &mut GameState, taken: Vec<CardInstance>, chance: Option<&Chance>) -> Result<(), Unserved> {
     for owner in [0i64, 1] {
         let own: Vec<CardInstance> = taken.iter().filter(|card| card.owner == owner).cloned().collect();
         let own = if own.len() > 1 {
             let chance = chance.ok_or_else(|| {
-                NotPorted::new(
-                    "11.15.1.3: two cards or more are bottom-decked in a random order, and no chance is composed."
-                        .to_owned(),
+                Guard::invalid(
+                    "no_chance",
+                    "11.15.1.3: two cards or more are bottom-decked in a random order, and no chance is composed.",
                 )
             })?;
             let draw = Draw {
@@ -355,39 +358,37 @@ fn zone_name(zone: ZoneKind) -> &'static str {
 /// fait perdre aussitôt** (11.8.2.3, 1.14) : le Rival gagne par `empty_deck`, les cartes déjà piochées
 /// restent piochées. Sa liaison liste les cartes piochées, dans l'ordre — aucune, aucune liaison
 /// (10.6.1). Rien de plus n'est montré.
-fn draw(state: GameState, frame: &Frame, node: &Node, at: &str) -> Result<Resolved, NotPorted> {
+fn draw(state: GameState, frame: &Frame, node: &Node, at: &str) -> Result<Resolved, Guard> {
     let context = &frame.on(&state);
     let Node::Instruction(instruction) = node else {
-        return Err(NotPorted::new(
-            "un `draw` qui n'est pas une instruction (garde défensive)".to_owned(),
-        ));
+        return Err(Guard::not_an_instruction("un `draw`"));
     };
     // `DrawHandler::unread()` : le montant lu — une valeur entière, « up to » vrai quand il est là ;
     // le `forEach` compté à la résolution, et seulement là. Ces formes sont déjà écartées par le
     // registre des verdicts à la pendaison ; la garde est défensive.
     let Some(amount) = instruction.amount.as_ref() else {
-        return Err(NotPorted::new(format!(
-            "« {} » : draw: its amount (le PHP le nomme non lu, `DrawHandler::unread()`)",
-            instruction.text
-        )));
+        return Err(Guard::unserved(
+            "verb:draw/amount",
+            format!("« {} » : draw: its amount", instruction.text),
+        ));
     };
     let Some(value) = amount.value else {
-        return Err(NotPorted::new(format!(
-            "« {} » : draw: its amount (le PHP le nomme non lu, `DrawHandler::unread()`)",
-            instruction.text
-        )));
+        return Err(Guard::unserved(
+            "verb:draw/amount",
+            format!("« {} » : draw: its amount", instruction.text),
+        ));
     };
     if amount.up_to == Some(false) || amount.more.is_some() || amount.fewer.is_some() || amount.equal_to.is_some() {
-        return Err(NotPorted::new(format!(
-            "« {} » : draw: its amount (le PHP le nomme non lu, `DrawHandler::unread()`)",
-            instruction.text
-        )));
+        return Err(Guard::unserved(
+            "verb:draw/amount",
+            format!("« {} » : draw: its amount", instruction.text),
+        ));
     }
     if instruction.for_each.is_some() != (instruction.counted_at == Some(Resolution::Resolution)) {
-        return Err(NotPorted::new(format!(
-            "« {} » : draw: when it counts (le PHP le nomme non lu, `DrawHandler::unread()`)",
-            instruction.text
-        )));
+        return Err(Guard::unserved(
+            "verb:draw/counted_at",
+            format!("« {} » : draw: when it counts", instruction.text),
+        ));
     }
     let times = context
         .bound(&format!("{at}.amount"))
@@ -471,22 +472,22 @@ fn discard(state: GameState, frame: &Frame, node: &Node, at: &str) -> Result<Res
 fn trash(state: GameState, frame: &Frame, node: &Node, at: &str) -> Result<Resolved, Unserved> {
     let context = &frame.on(&state);
     let Node::Instruction(instruction) = node else {
-        return Err(NotPorted::new("un `trash` qui n'est pas une instruction (garde défensive)".to_owned()).into());
+        return Err(Guard::not_an_instruction("un `trash`").into());
     };
     // `TrashHandler::unread()` : un montant SANS cible, ou une cible SANS montant — les deux formes
     // seulement. Écartées par le registre des verdicts à la pendaison ; la garde est défensive.
     if instruction.amount.is_some() && instruction.target.is_some() {
-        return Err(NotPorted::new(format!(
-            "« {} » : trash: its amount (le PHP le nomme non lu, `TrashHandler::unread()`)",
-            instruction.text
-        ))
+        return Err(Guard::unserved(
+            "verb:trash/amount",
+            format!("« {} » : trash: its amount", instruction.text),
+        )
         .into());
     }
     if instruction.amount.is_none() && instruction.target.is_none() {
-        return Err(NotPorted::new(format!(
-            "« {} » : trash: neither an amount nor a target (le PHP le nomme non lu, `TrashHandler::unread()`)",
-            instruction.text
-        ))
+        return Err(Guard::unserved(
+            "verb:trash/object",
+            format!("« {} » : trash: neither an amount nor a target", instruction.text),
+        )
         .into());
     }
     let cards = if instruction.amount.is_some() {
@@ -507,16 +508,16 @@ fn trash(state: GameState, frame: &Frame, node: &Node, at: &str) -> Result<Resol
 
 /// `TrashHandler::top()` — les cartes du dessus du deck du CONTRÔLEUR, une par fois, autant qu'il y
 /// en a (`array_slice($deck, 0, max(0, $times))`).
-fn trash_top(context: &Resolving, instruction: &Instruction, at: &str) -> Result<Vec<String>, NotPorted> {
+fn trash_top(context: &Resolving, instruction: &Instruction, at: &str) -> Result<Vec<String>, Guard> {
     let amount = instruction
         .amount
         .as_ref()
         .expect("la forme à montant vient d'être lue");
     let value = amount.value.ok_or_else(|| {
-        NotPorted::new(format!(
-            "« {} » : trash: its amount (le PHP le nomme non lu, `TrashHandler::unread()`)",
-            instruction.text
-        ))
+        Guard::unserved(
+            "verb:trash/amount",
+            format!("« {} » : trash: its amount", instruction.text),
+        )
     })?;
     let times = context
         .bound(&format!("{at}.amount"))
@@ -540,9 +541,7 @@ fn trash_top(context: &Resolving, instruction: &Instruction, at: &str) -> Result
 fn bottom_deck(state: GameState, frame: &Frame, node: &Node, at: &str) -> Result<Resolved, Unserved> {
     let context = &frame.on(&state);
     let Node::Instruction(instruction) = node else {
-        return Err(
-            NotPorted::new("un `bottom_deck` qui n'est pas une instruction (garde défensive)".to_owned()).into(),
-        );
+        return Err(Guard::not_an_instruction("un `bottom_deck`").into());
     };
     if after_play(instruction) {
         return bottom_after(state, frame, instruction, at);
@@ -550,10 +549,10 @@ fn bottom_deck(state: GameState, frame: &Frame, node: &Node, at: &str) -> Result
     // `BottomDeckHandler::unread()` : l'ordre lu — `random` seulement (aucune carte n'imprime
     // « in any order », 11.15.2). Écarté par le registre des verdicts ; la garde est défensive.
     if instruction.order.is_some() && instruction.order != Some(Order::Random) {
-        return Err(NotPorted::new(format!(
-            "« {} » : bottom_deck: its order (le PHP le nomme non lu, `BottomDeckHandler::unread()`)",
-            instruction.text
-        ))
+        return Err(Guard::unserved(
+            "verb:bottom_deck/order",
+            format!("« {} » : bottom_deck: its order", instruction.text),
+        )
         .into());
     }
     let cards = designated::cards(context, node, at, "target")?;
@@ -602,7 +601,10 @@ fn bottom_after(state: GameState, frame: &Frame, instruction: &Instruction, at: 
         .as_ref()
         .and_then(|target| target.antecedent.as_ref())
         .ok_or_else(|| {
-            NotPorted::new("un « Bottom-deck it after you play it » sans antécédent (garde défensive)".to_owned())
+            Guard::unserved(
+                "verb:bottom_deck/antecedent",
+                "un « Bottom-deck it after you play it » sans antécédent",
+            )
         })?;
     // `preg_replace('/\.target$/', '', $antecedent['at'])` : la place de l'instruction qui a joué.
     let played_at = antecedent.at.strip_suffix(".target").unwrap_or(&antecedent.at);
@@ -680,16 +682,12 @@ fn bottom_after(state: GameState, frame: &Frame, instruction: &Instruction, at: 
 fn return_verb(state: GameState, frame: &Frame, node: &Node, at: &str) -> Result<Resolved, Unserved> {
     let context = &frame.on(&state);
     let Node::Instruction(instruction) = node else {
-        return Err(NotPorted::new("un `return` qui n'est pas une instruction (garde défensive)".to_owned()).into());
+        return Err(Guard::not_an_instruction("un `return`").into());
     };
     // `ReturnHandler::unread()` : la destination lue — la main, du propriétaire. Écartée par le
     // registre des verdicts ; la garde est défensive.
     if instruction.to != Some(Zone::Hand) || instruction.zone_owner.unwrap_or(ZoneOwner::Owner) != ZoneOwner::Owner {
-        return Err(NotPorted::new(format!(
-            "« {} » : return: where to (le PHP le nomme non lu, `ReturnHandler::unread()`)",
-            instruction.text
-        ))
-        .into());
+        return Err(Guard::unserved("verb:return/to", format!("« {} » : return: where to", instruction.text)).into());
     }
     let designated = designated::cards(context, node, at, "target")?;
     // `ZoneKind::Field === $state->seat((int) $state->controllerOf($id))->zoneOf($id)` : `(int) null`
@@ -721,7 +719,7 @@ fn return_verb(state: GameState, frame: &Frame, node: &Node, at: &str) -> Result
 /// liste le Gear déplacé ; le déplacement est montré (`equipped`).
 fn move_verb(state: GameState, frame: &Frame, node: &Node, at: &str) -> Result<Resolved, Unserved> {
     let Node::Instruction(instruction) = node else {
-        return Err(NotPorted::new("un `move` qui n'est pas une instruction (garde défensive)".to_owned()).into());
+        return Err(Guard::not_an_instruction("un `move`").into());
     };
     // `MoveHandler::unread()` : la seule forme lue — un Gear DE CETTE CARTE (`source: this`, le champ brut
     // de l'instruction, que `Designated::role()` lit sans la synthèse d'`Asked`). Écartée
@@ -733,10 +731,10 @@ fn move_verb(state: GameState, frame: &Frame, node: &Node, at: &str) -> Result<R
     let a_gear = designated::role_of(node, "target")
         .is_some_and(|target| target.types.as_deref() == Some([TargetType::Gear].as_slice()));
     if !from_this || !a_gear {
-        return Err(NotPorted::new(format!(
-            "move: « {} », not a Gear from this card (le PHP le nomme non lu, `MoveHandler::unread()`)",
-            instruction.text
-        ))
+        return Err(Guard::unserved(
+            "verb:move/target",
+            format!("move: « {} », not a Gear from this card", instruction.text),
+        )
         .into());
     }
     let gear = frame
@@ -804,22 +802,20 @@ fn where_card(state: &GameState, id: &str) -> Option<(i64, ZoneKind, CardInstanc
 /// parmi (`source`, ADR 0537) ou désigne (« add it »). **Qui les voit** n'est pas stocké : le pas sert
 /// `shown`, les cartes et les sièges qui les voient — le contrôleur seul pour une recherche ou un
 /// coup d'œil, les deux sièges pour une révélation. Aucune carte, rien n'est lié ni montré (10.6.1).
-fn shown(state: GameState, frame: &Frame, node: &Node, at: &str, seats: Vec<i64>) -> Result<Resolved, NotPorted> {
+fn shown(state: GameState, frame: &Frame, node: &Node, at: &str, seats: Vec<i64>) -> Result<Resolved, Guard> {
     let context = &frame.on(&state);
     let Node::Instruction(instruction) = node else {
-        return Err(NotPorted::new(
-            "un verbe qui montre qui n'est pas une instruction (garde défensive)".to_owned(),
-        ));
+        return Err(Guard::not_an_instruction("un verbe qui montre"));
     };
     // `SearchHandler::unread()` : la seule forme imprimée — « the top X cards of your deck »
     // (`position: top`). Écartée par le registre des verdicts ; la garde est défensive.
     if instruction.verb == Verb::Search
         && designated::role_of(node, "target").is_some_and(|target| target.position != Some(Position::Top))
     {
-        return Err(NotPorted::new(format!(
-            "« {} » : search: its target (le PHP le nomme non lu, `SearchHandler::unread()`)",
-            instruction.text
-        )));
+        return Err(Guard::unserved(
+            "verb:search/target",
+            format!("« {} » : search: its target", instruction.text),
+        ));
     }
     let cards = designated::cards(context, node, at, "target")?;
     if cards.is_empty() {

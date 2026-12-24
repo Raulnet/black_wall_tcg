@@ -28,8 +28,7 @@
  * rien de déclaré épinglés dans `error` (classe et message de l'exception du PHP, que le test Rust assert
  * à l'identique : aucune valeur silencieuse là où le PHP lève).
  *
- * Les cas que ce port ne sert pas épinglent ce que le PHP rend, et le test Rust assert le « non porté » qui
- * nomme la fiche : aucun cas ne rend « non porté » depuis les fiches 3.25 et 3.26 — le `steal` d'un acteur
+ * Tous sont servis — le `steal` d'un acteur
  * que « steals 1 fewer Gig » réduit (lecture `StealsFewer`, servie depuis la 3.25), le `swap` entendu par
  * meredith-stout (lecture de power persistante, servie depuis la 3.25) et le `steal` rencontrant le
  * remplacement d'Alt Cunningham, nouveau ou en attente (servi depuis la 3.26), sont tous comparés à l'octet.
@@ -547,8 +546,7 @@ $advance('gig-swap-heard', $resolving($swapHeard, $effect(1, $maxtac), 'effects.
 ]));
 
 /*
- * Remplacements d'un `steal` — servis depuis la fiche 3.26 et comparés à l'octet (aucun cas ne rend
- * « non porté » depuis les fiches 3.25 et 3.26).
+ * Remplacements d'un `steal` — servis depuis la fiche 3.26 et comparés à l'octet.
  */
 
 /*

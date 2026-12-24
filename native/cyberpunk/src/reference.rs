@@ -62,7 +62,8 @@ impl ReferenceGame for MeasuredGame {
 
 fn interruption(interrupted: Interrupted) -> String {
     match interrupted {
-        Interrupted::NotPorted(what) | Interrupted::Defect(what) => what,
+        Interrupted::Guard(guard) => guard.to_string(),
+        Interrupted::Defect(what) => what,
     }
 }
 

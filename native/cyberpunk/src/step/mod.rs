@@ -23,7 +23,7 @@ pub mod view;
 
 use crate::cards::CardBook;
 use crate::ordered::Ordered;
-use crate::referee::{NotPorted, Referee, Unserved, concession};
+use crate::referee::{Guard, Referee, Unserved, concession};
 use crate::state::GameState;
 
 /// Ce qui a écrit le rang.
@@ -69,8 +69,7 @@ pub fn of(
     let (Some(step), Some(viewer)) = (&replayed, viewer) else {
         return Ok(replayed);
     };
-    let book = CardBook::shared()
-        .ok_or_else(|| NotPorted::new("le pas d'un siège quand l'export suivi des cartes ne se lit pas".to_owned()))?;
+    let book = CardBook::shared().ok_or_else(Guard::unreadable_cards)?;
 
     Ok(Some(mask::of(step.clone(), before, after, viewer, book)?))
 }

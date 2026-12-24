@@ -119,8 +119,6 @@ $advanceCase = static function (
     AbilityCharacteristics $cards,
     string $name,
     array $payload,
-    ?string $notPorted = null,
-    ?string $fragment = null,
 ): GameState {
     $state = GameState::fromArray($payload);
     $referee = Referee::for($state, null, $cards, $cards->abilities());
@@ -129,10 +127,6 @@ $advanceCase = static function (
         'state' => ParityBodies::json($state->toArray()),
         'advance' => ParityBodies::stepTaken($step, ParityBodies::json($step->state->toArray())),
     ];
-    if (null !== $notPorted) {
-        $case['notPorted'] = $notPorted;
-        $case['fragment'] = $fragment;
-    }
     $out[$name] = $case;
 
     return $step->state;
@@ -165,10 +159,6 @@ $answerCase = static function (
                 $answer,
                 ParityBodies::json($answer->state->toArray()),
             )];
-        if (isset($one[2])) {
-            $entry['notPorted'] = $one[2];
-            $entry['fragment'] = $one[3] ?? null;
-        }
         $case['answers'][] = $entry;
     }
     $out[$name] = $case;

@@ -9,12 +9,12 @@ use super::moved::Played;
 use crate::cards::ast::CardType;
 use crate::fact::Fact;
 use crate::ordered::Ordered;
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::request::ActionKind;
 use crate::state::GameState;
 use crate::turn::{play_rules::characteristics, power};
 
-pub fn of(fact: &Fact, before: &GameState, after: &GameState) -> Result<Option<Ordered>, NotPorted> {
+pub fn of(fact: &Fact, before: &GameState, after: &GameState) -> Result<Option<Ordered>, Guard> {
     match fact.option() {
         ActionKind::PlayUnit
         | ActionKind::PlayGear
@@ -27,7 +27,7 @@ pub fn of(fact: &Fact, before: &GameState, after: &GameState) -> Result<Option<O
     }
 }
 
-fn played(fact: &Fact, before: &GameState, after: &GameState) -> Result<Option<Ordered>, NotPorted> {
+fn played(fact: &Fact, before: &GameState, after: &GameState) -> Result<Option<Ordered>, Guard> {
     let id = fact.designates().first().map(String::as_str).unwrap_or_default();
     let played = Played::of(after, fact.seat(), id);
     let (Some(_), Some(card)) = (played.zone, &played.card) else {
@@ -46,7 +46,7 @@ fn played(fact: &Fact, before: &GameState, after: &GameState) -> Result<Option<O
     ])))
 }
 
-fn attack(after: &GameState) -> Result<Option<Ordered>, NotPorted> {
+fn attack(after: &GameState) -> Result<Option<Ordered>, Guard> {
     let Some(attack) = &after.attack else {
         return Ok(None);
     };

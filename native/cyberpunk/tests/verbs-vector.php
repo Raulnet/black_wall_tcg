@@ -25,8 +25,7 @@
  * main/trash/deck ou impayable (non jouée), et le `give` de « these effects » avec le choix `instead` qui suit,
  * tenu ou non.
  *
- * Les cas que ce port ne sert pas épinglent ce que le PHP rend, et le test Rust assert le « non porté » qui
- * nomme la fiche : le `ready` sous une interdiction portée par une ligne persistante (3.27). La défaite
+ * La défaite
  * rencontrant le remplacement du DEADMAN TRANSMITTER, autrefois refusée en nommant la fiche 3.26, y est SERVIE
  * depuis elle et comparée à l'octet. La marque « your first … each turn » à écrire et la dépense des effets
  * « your next Program », autrefois refusés en nommant la fiche 3.25, y sont SERVIS depuis elle

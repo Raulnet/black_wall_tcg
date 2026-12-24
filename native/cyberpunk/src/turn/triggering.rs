@@ -15,7 +15,7 @@ use crate::effect::event::occurrence::Occurrence;
 use crate::effect::event::seen::{Seen, zone_of};
 use crate::effect::event::triggered::Triggered;
 use crate::effect::event::{Hearing, matching};
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::state::{CardInstance, GameState, ZoneKind};
 
 use super::index;
@@ -48,17 +48,17 @@ impl<'a> Triggering<'a> {
         reached: &[CardInstance],
         controller: Option<i64>,
         powers: &BTreeMap<String, i64>,
-    ) -> Result<Reached, NotPorted> {
+    ) -> Result<Reached, Guard> {
         let keyword = match genre {
             SkippedGenre::Play => TriggerKeyword::Play,
             SkippedGenre::Call => TriggerKeyword::Call,
             SkippedGenre::Attack => TriggerKeyword::Attack,
             SkippedGenre::Defeated => TriggerKeyword::Defeated,
             _ => {
-                return Err(NotPorted::new(format!(
-                    "`{}` is no trigger keyword (10.17).",
-                    genre.as_str()
-                )));
+                return Err(Guard::invalid(
+                    "not_a_trigger_keyword",
+                    format!("`{}` is no trigger keyword (10.17).", genre.as_str()),
+                ));
             }
         };
         let mut count = 0;
@@ -90,12 +90,7 @@ impl<'a> Triggering<'a> {
     /// `Triggering::heard()` — L'UNIQUE entrée des déclencheurs écrits en mots, appelée là où le moteur fait la
     /// chose : chaque ligne que l'événement rencontre devient en attente, ou reste sautée et nommée, son genre celui
     /// du moment.
-    pub fn heard(
-        &self,
-        after: GameState,
-        event: &Occurrence,
-        before: Option<&GameState>,
-    ) -> Result<Reached, NotPorted> {
+    pub fn heard(&self, after: GameState, event: &Occurrence, before: Option<&GameState>) -> Result<Reached, Guard> {
         let heard = self.hearing.heard(after, event, before)?;
         let genre = match event.verb {
             Verb::Steal => SkippedGenre::Steal,
@@ -113,7 +108,7 @@ impl<'a> Triggering<'a> {
 
     /// `Triggering::moment()` — un moment du tour de `$seat` (« At the start of your turn », « At the end of your
     /// turn ») : chaque ligne de ses pièces en jeu qui l'attend devient en attente une fois.
-    pub fn moment(&self, state: GameState, timing: Timing, seat: i64) -> Result<Reached, NotPorted> {
+    pub fn moment(&self, state: GameState, timing: Timing, seat: i64) -> Result<Reached, Guard> {
         let heard = self.hearing.moment(state, timing, seat)?;
         let genre = if timing == Timing::EndOfYourTurn {
             SkippedGenre::EndOfTurn
@@ -127,7 +122,7 @@ impl<'a> Triggering<'a> {
     /// `Triggering::spent()` — 3.6 : chacune de `$ids` qui est une Unit ou une Legend au terrain ou au Legends area
     /// vient d'être dépensée — par une attaque déclarée, un coût payé, un effet —, un événement `spend` chacune
     /// (10.16.3), lue sur l'état que les événements précédents ont laissé.
-    pub fn spent(&self, state: GameState, ids: &[String]) -> Result<Reached, NotPorted> {
+    pub fn spent(&self, state: GameState, ids: &[String]) -> Result<Reached, Guard> {
         let mut reached = Reached::quiet(state);
         for id in ids {
             let Some(seen) = Seen::of(&reached.state, id)? else {
@@ -153,7 +148,7 @@ impl<'a> Triggering<'a> {
 
     /// `Triggering::defeated()` — 11.6, 11.6.2 : `$id` vient d'être vaincue, par `$seat` (l'Unit adverse, ou le
     /// contrôleur de l'effet) : « an ARASAKA Unit is defeated », lu sur ce qu'elle ÉTAIT avant (10.10.1).
-    pub fn defeated(&self, before: &GameState, after: GameState, id: &str, seat: i64) -> Result<Reached, NotPorted> {
+    pub fn defeated(&self, before: &GameState, after: GameState, id: &str, seat: i64) -> Result<Reached, Guard> {
         let Some(seen) = Seen::of(before, id)? else {
             return Ok(Reached::quiet(after));
         };
@@ -171,7 +166,7 @@ impl<'a> Triggering<'a> {
 
     /// `Triggering::prints()` — la carte imprime-t-elle ce genre de déclencheur (`Characteristics::$play`,
     /// `$call`, `prints(Trigger::Attack)`, `prints(Trigger::Defeated)`).
-    fn prints(&self, card: &CardInstance, genre: SkippedGenre) -> Result<bool, NotPorted> {
+    fn prints(&self, card: &CardInstance, genre: SkippedGenre) -> Result<bool, Guard> {
         let printed = matching::characteristics(self.book, &card.card)?;
         Ok(match genre {
             SkippedGenre::Play => printed.play,
@@ -179,10 +174,10 @@ impl<'a> Triggering<'a> {
             SkippedGenre::Attack => printed.triggers.contains(&AttackTrigger::Attack),
             SkippedGenre::Defeated => printed.triggers.contains(&AttackTrigger::Defeated),
             _ => {
-                return Err(NotPorted::new(format!(
-                    "`{}` is no trigger keyword (10.17).",
-                    genre.as_str()
-                )));
+                return Err(Guard::invalid(
+                    "not_a_trigger_keyword",
+                    format!("`{}` is no trigger keyword (10.17).", genre.as_str()),
+                ));
             }
         })
     }

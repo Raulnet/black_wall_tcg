@@ -20,7 +20,7 @@
  * déborde, `?? null` ; `ready-nested-null` : l'option est absente, `?? []` ; `ready-null-delayed` : les
  * `effects` d'un nœud non `delayed` sont vides) — l'effet est sauté, le pas servi. Partout ailleurs le PHP
  * LÈVE une `LogicException` : chaque forme y épingle l'exception (clef `error`, classe et message) que le
- * test Rust assert rendue « non porté » (501) portant le même texte — `ready-error-shape` (la place
+ * test Rust assert rendue en `400` avec le même texte — `ready-error-shape` (la place
  * n'indexe pas une liste d'effets), `ready-error-index` et `ready-error-choice` (un intermédiaire hors de
  * sa liste, branche simple et branche `options`), `ready-error-key` (une clef inconnue),
  * `ready-error-deep` (les `effects` d'un nœud non `delayed` indexés en intermédiaire).
@@ -77,7 +77,7 @@ $advance = static function (string $name, array $payload) use (&$out, $cards): v
         $case['advance'] = ParityBodies::stepTaken($step, ParityBodies::json($step->state->toArray()));
     } catch (LogicException $e) {
         // Le PHP lève : le cas épingle l'exception (sa classe et son message), le test Rust assert le
-        // même refus (501) portant le même texte — aucune valeur silencieuse là où le PHP lève.
+        // même refus, en `400`, portant le même texte — aucune valeur silencieuse là où le PHP lève.
         $case['advance'] = null;
         $case['error'] = ['class' => (new \ReflectionClass($e))->getShortName(), 'message' => $e->getMessage()];
     }
@@ -116,7 +116,7 @@ $advance('ready-nested-null', $under($base, $restriction(1, ['s0-l1'], 'effects.
 $advance('ready-null-delayed', $withUnit($under($base, $restriction(1, [], 'effects.0.effects.0', 'until_your_next_turn', 2))));
 
 // Review 3.27 (B1) — partout ailleurs le PHP LÈVE une `LogicException` à la lecture de la place : chaque
-// forme épingle l'exception (clef `error`), que le Rust rend « non porté » (501) portant le même texte.
+// forme épingle l'exception (clef `error`), que le Rust rend en `400` avec le même texte.
 // `ready-error-shape` : la place n'indexe pas une liste d'effets (l'avant-dernier segment n'est pas
 // `effects`) ; `ready-error-index` : un intermédiaire hors de sa liste, branche simple ;
 // `ready-error-choice` : le nœud du choix est hors de sa liste, branche `options` ; `ready-error-key` :

@@ -20,7 +20,7 @@ use crate::cards::ast::{
 };
 use crate::cards::keys::Keyed;
 use crate::effect::forms::Unread;
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::state::{Binding, DelayedTiming, DelayedTrigger, EffectInstance, GameState, TurnMark};
 
 use super::hearing::{push_mark, turn_mark_key};
@@ -39,7 +39,7 @@ impl<'a> Awaited<'a> {
     /// `Awaited::heard()`, sa moitié qui LIT : les déclencheurs que l'événement rencontre et les marques à écrire.
     /// [`Met::pended`] est celle qui écrit (E13/2.3) : entre les deux, l'audition écrit ses propres marques, que `read`
     /// ne doit pas porter.
-    pub fn heard(&self, state: &GameState, event: &Occurrence, read: &GameState) -> Result<Met, NotPorted> {
+    pub fn heard(&self, state: &GameState, event: &Occurrence, read: &GameState) -> Result<Met, Guard> {
         let mut triggers: Vec<(usize, Vec<Binding>)> = Vec::new();
         let mut marks: Vec<TurnMark> = Vec::new();
         for (rank, trigger) in state.effects.delayed.iter().enumerate() {
@@ -60,11 +60,11 @@ impl<'a> Awaited<'a> {
     }
 
     /// `Awaited::node()` — le nœud du déclencheur créé, lu à sa place dans la ligne de sa carte source.
-    fn node(&self, trigger: &DelayedTrigger) -> Result<Option<&'a Node>, NotPorted> {
+    fn node(&self, trigger: &DelayedTrigger) -> Result<Option<&'a Node>, Guard> {
         let book = self.book;
         let card = book
             .card_of(&trigger.source.card)
-            .ok_or_else(|| NotPorted::new(format!("la carte `{}`, absente du corpus suivi", trigger.source.card)))?;
+            .ok_or_else(|| Guard::unknown_card(&trigger.source.card))?;
         for line in &card.ast.lines {
             if line.index == trigger.line
                 && let Some(ability) = &line.ability
@@ -84,7 +84,7 @@ impl<'a> Awaited<'a> {
         node: &Node,
         event: &Occurrence,
         read: &GameState,
-    ) -> Result<Option<Vec<Binding>>, NotPorted> {
+    ) -> Result<Option<Vec<Binding>>, Guard> {
         let Node::Delayed(delayed) = node else {
             // Un nœud qui n'est pas un `delayed` n'a pas de déclencheur : `eventVerbs()` vide, aucune rencontre.
             return Ok(None);

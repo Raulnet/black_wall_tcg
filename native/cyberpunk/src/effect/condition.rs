@@ -3,14 +3,14 @@
 //! `Handlers::conditions()` enregistre par son `test`, lu quand sa part se résout (10.3.3, 10.15.1, 10.16.1.1),
 //! jamais stocké.
 //!
-//! **Ce que ce port lit, et ce qui reste « non porté ».** Une condition ne se rencontre à la résolution que dans
+//! **Ce que ce port lit.** Une condition ne se rencontre à la résolution que dans
 //! une ligne que le PHP a jugée lue entière (`Handlers::unread()`, `null`) — sinon la ligne est sautée et
 //! l'effet ne devient jamais en attente. Chaque gestionnaire ci-dessous reproduit sa lecture ; depuis la fiche
 //! 3.20, les formes qui demandent `Counting`, `Designated` ou `GigValues` sont servies par
 //! [`super::counting`], [`super::designated`] et [`super::gig_values`]. Les formes que le PHP ne lit pas ne se
-//! rencontrent jamais : le « non porté » défensif qui les rencontre le dit, sans fiche.
+//! rencontrent jamais : la garde qui les rencontre le dit.
 //!
-//! | Gestionnaire | Formes évaluées ici | Formes « non portées » (fiche) |
+//! | Gestionnaire | Formes évaluées ici | Le reste |
 //! |---|---|---|
 //! | `empty` | `zone: fixer_area` | une autre forme (le PHP ne la lit pas) |
 //! | `control_more` | `subject.players: [rival]`, `than.ref: you`, `object.types: [gig]`, `margin` ou `comparison: gt` | une autre forme (le PHP ne la lit pas) |
@@ -21,7 +21,7 @@
 //! | `event` | `since: resolution`, « within this effect » (verbes `DONE`), `this_turn` — sur une ligne à porteur, le porteur lu depuis la 3.20 quand `this` nomme l'acteur ou la cible (le PHP calcule le porteur sans s'en servir sinon, review 3.19) | la lecture de forme `EventMatch` est la 3.29 |
 //! | `has` | le sujet `this` (sans `designates`), un mot-clef de `Handlers::KEYWORDS`, depuis la 3.20 le sujet à antécédent ou `designates` | une autre forme (le PHP ne la lit pas) |
 //! | `named` | le sujet `this` (sans `designates`), depuis la 3.20 le sujet à antécédent ou `designates` | une autre forme (le PHP ne la lit pas) |
-//! | `all` / `any` | la jointure, chaque membre par son gestionnaire, dans l'ordre et avec le court-circuit du PHP | un membre « non porté » propage son « non porté » |
+//! | `all` / `any` | la jointure, chaque membre par son gestionnaire, dans l'ordre et avec le court-circuit du PHP | la garde d'un membre est celle de la jointure |
 
 use crate::cards::CardBook;
 use crate::cards::ast::{
@@ -29,7 +29,7 @@ use crate::cards::ast::{
     LineGenre, OnlyCondition, OnlyEvent, Property, Quantifier, Ref, State, Target, TargetType, Timing, Verb, Zone,
 };
 use crate::cards::keys::{Keyed, id};
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::state::{
     Binding, CardInstance, DieIdentity, DieShape, EffectInstance, GameState, GigDie, Readiness, SeatState, ZoneKind,
 };
@@ -152,27 +152,28 @@ pub static HANDLERS: [ConditionHandler; 11] = [
 const fn handler(
     test: ConditionTest,
     unread: fn(&Condition) -> Unread,
-    holds: fn(&Resolving, &Condition) -> Result<bool, NotPorted>,
+    holds: fn(&Resolving, &Condition) -> Result<bool, Guard>,
 ) -> ConditionHandler {
     ConditionHandler { test, unread, holds }
 }
 
 /// `Handlers::condition($test)->holds($context, $condition)` : le verdict d'une condition, lu maintenant.
-pub fn holds(context: &Resolving, node: &ConditionNode) -> Result<bool, NotPorted> {
+pub fn holds(context: &Resolving, node: &ConditionNode) -> Result<bool, Guard> {
     let ConditionNode::Condition(condition) = node else {
         // Une condition non lue ne se résout jamais : sa ligne est sautée avant de devenir en attente.
-        return Err(NotPorted::new(
-            "une condition non lue du CardAst, que le PHP refuse en levant".to_owned(),
+        return Err(Guard::unserved(
+            "condition/unparsed",
+            "une condition non lue du CardAst",
         ));
     };
     let handler = HANDLERS.iter().find(|handler| handler.test == condition.test);
 
     handler.map_or_else(
         || {
-            Err(NotPorted::new(format!(
-                "aucun gestionnaire ne vérifie `{:?}`",
-                condition.test
-            )))
+            Err(Guard::unserved(
+                format!("condition:{:?}", condition.test),
+                format!("aucun gestionnaire ne vérifie `{:?}`", condition.test),
+            ))
         },
         |handler| (handler.holds)(context, condition),
     )
@@ -186,7 +187,7 @@ fn empty_unread(condition: &Condition) -> Unread {
 
 /// `EmptyCondition` — « If your fixer area is empty » (E8/2.23.3, 5.10, FAQ A193) : aucun dé de Gig dans le
 /// Fixer area du contrôleur de l'effet.
-fn empty(context: &Resolving, condition: &Condition) -> Result<bool, NotPorted> {
+fn empty(context: &Resolving, condition: &Condition) -> Result<bool, Guard> {
     let read = !extra_condition_keys!(
         condition,
         [
@@ -217,7 +218,7 @@ fn control_more_unread(condition: &Condition) -> Unread {
 
 /// `ControlMoreCondition` — « a Rival controls more Gigs than you », « … at least N more » (E8/2.20) : les dés
 /// du Gig area du Rival contre ceux du contrôleur, chaque dé compté, les volés compris.
-fn control_more(context: &Resolving, condition: &Condition) -> Result<bool, NotPorted> {
+fn control_more(context: &Resolving, condition: &Condition) -> Result<bool, Guard> {
     let read = !extra_condition_keys!(condition, [negated, left, right, difference, checked_at, when_none, since, value, keyword, event, name, zone, conditions])
         && condition.subject.as_ref().is_some_and(|subject| {
             subject.players.as_deref() == Some([crate::cards::ast::Player::Rival].as_slice())
@@ -257,7 +258,7 @@ fn becomes_unread(condition: &Condition) -> Unread {
 
 /// `BecomesCondition` — « If it becomes a min Gig » (E8/2.23.3, 6.3.1, FAQ A129) : le Gig qu'une instruction
 /// précédente de la ligne a changé montre maintenant sa plus basse (`min`) ou sa plus haute (`max`) valeur.
-fn becomes(context: &Resolving, condition: &Condition) -> Result<bool, NotPorted> {
+fn becomes(context: &Resolving, condition: &Condition) -> Result<bool, Guard> {
     let read = !extra_condition_keys!(
         condition,
         [
@@ -381,7 +382,7 @@ fn compare_unread(condition: &Condition) -> Unread {
 }
 
 /// `CompareCondition` — un nombre de la partie contre un nombre imprimé ou un autre (E8/2.12, 10.3.3).
-fn compare(context: &Resolving, condition: &Condition) -> Result<bool, NotPorted> {
+fn compare(context: &Resolving, condition: &Condition) -> Result<bool, Guard> {
     // `unread()` d'abord, dans l'ordre du PHP : les clefs en trop, la `difference`, la comparaison, les côtés.
     if extra_condition_keys!(
         condition,
@@ -460,7 +461,7 @@ fn compare(context: &Resolving, condition: &Condition) -> Result<bool, NotPorted
 }
 
 /// `CompareCondition::differenceUnread()` puis `differs()` — « your ☆ differs from a Rival's by 10+ » (E8/2.16).
-fn differs(context: &Resolving, condition: &Condition) -> Result<bool, NotPorted> {
+fn differs(context: &Resolving, condition: &Condition) -> Result<bool, Guard> {
     let sides = [
         condition.left.as_ref().and_then(|quantity| side(Some(quantity))),
         condition.right.as_ref().and_then(|quantity| side(Some(quantity))),
@@ -559,7 +560,7 @@ fn number(
     context: &Resolving,
     side: Option<Side>,
     left: Option<&crate::cards::ast::Quantity>,
-) -> Result<Option<i64>, NotPorted> {
+) -> Result<Option<i64>, Guard> {
     match side {
         Some(Side::Discarded) => discarded(context),
         Some(Side::Referred) => {
@@ -638,7 +639,7 @@ fn street_cred(state: &GameState, seat: i64) -> Option<i64> {
 
 /// `CompareCondition::discarded()` — le coût imprimé de la carte que le `discard` précédent de la ligne a
 /// écartée, `null` quand il n'y en a pas (10.6.1).
-fn discarded(context: &Resolving) -> Result<Option<i64>, NotPorted> {
+fn discarded(context: &Resolving) -> Result<Option<i64>, Guard> {
     let mut place = paths::before(context.next);
     while let Some(at) = place {
         let card = context.bound(&at).and_then(|binding| binding.cards.first());
@@ -648,7 +649,7 @@ fn discarded(context: &Resolving) -> Result<Option<i64>, NotPorted> {
                 return Ok(None);
             };
             // Le PHP rend `null` quand la carte n'est nulle part, et lève pour une carte que le corpus ne
-            // décrit pas (`characteristics()` la nomme) — « non porté » plutôt qu'une valeur silencieuse
+            // décrit pas (`characteristics()` la nomme) — une garde plutôt qu'une valeur silencieuse
             // (review 3.19, nit).
             return match find_card(context.state, id) {
                 Some(instance) => Ok(crate::turn::play_rules::characteristics(&instance.card)?.cost),
@@ -663,7 +664,7 @@ fn discarded(context: &Resolving) -> Result<Option<i64>, NotPorted> {
 /// `CompareCondition::discards()` — « the total number of discarded cards » (Shattered Memories) : les cartes
 /// que chaque `discard` de la résolution a écartées, ceux de cette ligne et ceux des lignes précédentes du même
 /// Program, que sa mémoire donne à `lines.{L}.effects.{N}`.
-fn discards(context: &Resolving) -> Result<i64, NotPorted> {
+fn discards(context: &Resolving) -> Result<i64, Guard> {
     let mut count = 0;
     for (index, effect) in context.ability.effects.iter().enumerate() {
         if super::asked::node_verb(effect) == Some(Verb::Discard) {
@@ -695,7 +696,7 @@ fn discards(context: &Resolving) -> Result<i64, NotPorted> {
         let Ok(line) = line.parse::<i64>() else {
             continue;
         };
-        // `Abilities::abilities()` lève pour une carte sans artefact lisible — « non porté » plutôt qu'un
+        // `Abilities::abilities()` lève pour une carte sans artefact lisible — une garde plutôt qu'un
         // silence (review 3.19, nit).
         let lines = super::ability::lines(context.book, &context.effect.source.card)?;
         for candidate in lines {
@@ -743,7 +744,7 @@ fn is_unread(condition: &Condition) -> Unread {
 }
 
 /// `IsCondition` — ce qu'une pièce EST maintenant (E8/2.20, 10.3.3).
-fn is(context: &Resolving, condition: &Condition) -> Result<bool, NotPorted> {
+fn is(context: &Resolving, condition: &Condition) -> Result<bool, Guard> {
     let subject = condition.subject.as_ref();
     let object = condition.object.as_ref();
     // E8/2.23.3 : « If it's a d20 » — un dé qu'un déclencheur a lié, de l'une de ces formes.
@@ -1021,7 +1022,7 @@ enum Named {
 /// (`designates: equipped_card`, lu dans le sujet PUIS dans son antécédent) ; un antécédent — les pièces
 /// que la liaison de son instruction désigne (`Designated::referredBy`, le nœud synthétique du PHP n'ayant
 /// pas d'acteur, `Chooser::seats()` rend le contrôleur).
-fn is_ids(context: &Resolving, subject: &Target, named: Named) -> Result<Vec<String>, NotPorted> {
+fn is_ids(context: &Resolving, subject: &Target, named: Named) -> Result<Vec<String>, Guard> {
     match named {
         Named::This => {
             let designates = subject
@@ -1039,7 +1040,7 @@ fn is_ids(context: &Resolving, subject: &Target, named: Named) -> Result<Vec<Str
 /// `NamedPiece::ids()` — pour `has` et `named` : le `designates` se lit dans le sujet SEUL, contrairement
 /// à `IsCondition::ids()`, et le porteur se replie sur celui que le déclencheur créé a lié
 /// (`NamedPiece::held()`, 10.10.1).
-fn named_piece_ids(context: &Resolving, subject: &Target) -> Result<Vec<String>, NotPorted> {
+fn named_piece_ids(context: &Resolving, subject: &Target) -> Result<Vec<String>, Guard> {
     if subject.reference == Some(Ref::This) {
         if subject.designates == Some(Designates::EquippedCard) {
             return Ok(designated::holder(context)
@@ -1068,7 +1069,7 @@ fn is_piece(
     types: &[TargetType],
     states: &[State],
     tags: &[String],
-) -> Result<bool, NotPorted> {
+) -> Result<bool, Guard> {
     for seat in &state.seats {
         let Some(zone) = zone_of(seat, id) else {
             continue;
@@ -1085,8 +1086,8 @@ fn is_piece(
 
 /// `IsCondition::typed()` — les types (« unit » : `isUnitIn`, 4.2.1 ; « card » : toujours ; les autres : le type
 /// imprimé) et les tags, l'un d'eux nommé, la casse à part (E8/2.23.1, 3.13). `characteristics()` lève pour une
-/// carte que le corpus ne décrit pas : « non porté » plutôt qu'un faux silencieux (review 3.19, nit).
-fn typed(card: &CardInstance, zone: ZoneKind, types: &[TargetType], tags: &[String]) -> Result<bool, NotPorted> {
+/// carte que le corpus ne décrit pas : une garde plutôt qu'un faux silencieux (review 3.19, nit).
+fn typed(card: &CardInstance, zone: ZoneKind, types: &[TargetType], tags: &[String]) -> Result<bool, Guard> {
     let read = crate::turn::play_rules::characteristics(&card.card)?;
     for target_type in types {
         let holds = match target_type {
@@ -1178,7 +1179,7 @@ fn control_unread(condition: &Condition) -> Unread {
 }
 
 /// `ControlCondition` — « you control … » (E8/2.20, 3.18.2) : ce que le contrôleur de l'effet a, compté maintenant.
-fn control(context: &Resolving, condition: &Condition) -> Result<bool, NotPorted> {
+fn control(context: &Resolving, condition: &Condition) -> Result<bool, Guard> {
     if extra_condition_keys!(
         condition,
         [
@@ -1277,7 +1278,7 @@ fn event_unread(condition: &Condition) -> Unread {
 }
 
 /// `EventCondition` — un événement regardé en arrière (E8/2.23.2, E8/2.23.3, 10.3.3, 10.22).
-fn event(context: &Resolving, condition: &Condition) -> Result<bool, NotPorted> {
+fn event(context: &Resolving, condition: &Condition) -> Result<bool, Guard> {
     if extra_condition_keys!(
         condition,
         [
@@ -1409,7 +1410,7 @@ fn marked(context: &Resolving, at: &str) -> bool {
 }
 
 /// `EventCondition::holds()` sur « this turn » — la marque du tour est là, ou, `negated`, elle n'y est pas.
-fn this_turn(context: &Resolving, condition: &Condition) -> Result<bool, NotPorted> {
+fn this_turn(context: &Resolving, condition: &Condition) -> Result<bool, Guard> {
     let Some(OnlyEvent::Event(event)) = condition.event.as_ref() else {
         return Err(unread("event", "son événement"));
     };
@@ -1459,7 +1460,7 @@ fn has_unread(condition: &Condition) -> Unread {
 
 /// `HasCondition` — « If that Legend is ARASAKA or has {Go Solo} » (E8/2.23.3, 3.3, 11.29) : la pièce nommée
 /// imprime le mot-clef parmi ses lignes de mot-clef.
-fn has(context: &Resolving, condition: &Condition) -> Result<bool, NotPorted> {
+fn has(context: &Resolving, condition: &Condition) -> Result<bool, Guard> {
     let read = !extra_condition_keys!(
         condition,
         [
@@ -1497,8 +1498,8 @@ fn named_piece_reads(subject: &Target) -> bool {
 }
 
 /// `HasCondition::prints()` — une ligne de genre `keyword` porte le mot-clef. `Abilities::abilities()` lève pour
-/// une carte sans artefact lisible : « non porté » plutôt qu'un faux silencieux (review 3.19, nit).
-fn prints(context: &Resolving, card: &str, keyword: Keyword) -> Result<bool, NotPorted> {
+/// une carte sans artefact lisible : une garde plutôt qu'un faux silencieux (review 3.19, nit).
+fn prints(context: &Resolving, card: &str, keyword: Keyword) -> Result<bool, Guard> {
     let lines = super::ability::lines(context.book, card)?;
     Ok(lines.iter().any(|line| {
         line.genre == LineGenre::Keyword
@@ -1519,7 +1520,7 @@ fn named_unread(condition: &Condition) -> Unread {
 
 /// `NamedCondition` — « if this Unit is named "V" » (E8/2.23.3, 3.9) : le nom imprimé de la pièce nommée, la
 /// casse à part, jamais son sous-titre (3.10).
-fn named(context: &Resolving, condition: &Condition) -> Result<bool, NotPorted> {
+fn named(context: &Resolving, condition: &Condition) -> Result<bool, Guard> {
     let read = !extra_condition_keys!(
         condition,
         [
@@ -1535,7 +1536,7 @@ fn named(context: &Resolving, condition: &Condition) -> Result<bool, NotPorted> 
     let ids = named_piece_ids(context, condition.subject.as_ref().expect("lu plus haut"))?;
     for id in &ids {
         // Le PHP rend faux quand la pièce n'est nulle part (`NamedPiece::card()` null), et lève pour une carte
-        // que le corpus ne décrit pas (`characteristics()` la nomme) — « non porté » plutôt qu'un silence
+        // que le corpus ne décrit pas (`characteristics()` la nomme) — une garde plutôt qu'un silence
         // (review 3.19, nit).
         let printed = match find_card(context.state, id) {
             Some(instance) => Some(&crate::turn::play_rules::characteristics(&instance.card)?.name),
@@ -1566,7 +1567,7 @@ fn combined_unread(condition: &Condition) -> Unread {
 
 /// `CombinedCondition` — `all` / `any` : les conditions jointes, chacune lue par son gestionnaire, dans l'ordre
 /// et avec le court-circuit du PHP (`if ($holds === ('any' === $this->test)) return $holds;`).
-fn combined(context: &Resolving, condition: &Condition) -> Result<bool, NotPorted> {
+fn combined(context: &Resolving, condition: &Condition) -> Result<bool, Guard> {
     let any = condition.test == ConditionTest::Any;
     let Some(conditions) = condition.conditions.as_ref() else {
         return Err(unread(if any { "any" } else { "all" }, "ses conditions"));
@@ -1664,10 +1665,11 @@ fn die_str(die: &Die) -> String {
 }
 
 /// Une forme que le PHP ne lit pas : sa ligne est sautée, elle ne se rencontre jamais à la résolution.
-fn unread(test: &str, what: &str) -> NotPorted {
-    NotPorted::new(format!(
-        "une forme de « {test} » que le PHP ne lit pas : {what} (sa ligne serait sautée)"
-    ))
+fn unread(test: &str, what: &str) -> Guard {
+    Guard::unserved(
+        format!("condition:{test}"),
+        format!("une forme de « {test} » que le PHP ne lit pas : {what} (sa ligne serait sautée)"),
+    )
 }
 
 /// `Executor::refers()` — si un nœud nomme, par un antécédent, une pièce qu'un rôle de l'instruction à

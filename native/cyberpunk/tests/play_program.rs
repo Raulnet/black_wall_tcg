@@ -5,13 +5,11 @@
 //! proposition de la review 3.22), et depuis la fiche 3.25 le coût qu'un effet change lu (`ProgramCost::of()` puis
 //! `Gestures::playCost()`) : servi que le PHP l'accepte (`next-program`, `next-program-twice`, `carnage-gigs`,
 //! `nocturne-fixer-empty`, `nocturne-fixer-full`, `we-gotta-live-not-held`) ou le refuse (`own-cost`,
-//! `next-program-rival`), comparé à l'octet — plus aucune réponse n'est rendue `501` dans ce vecteur.
+//! `next-program-rival`), comparé à l'octet.
 
 use engine_core::{EngineRequest, GameEngine, GameRoute, Outcome, Refusal};
 use engine_cyberpunk::CyberpunkEngine;
-use engine_cyberpunk::chance::Chance;
-use engine_cyberpunk::referee::{Referee, Unserved};
-use engine_cyberpunk::state::{self, CURRENT};
+use engine_cyberpunk::state::CURRENT;
 use serde_json::{Value, json};
 
 fn vector() -> Value {
@@ -43,20 +41,9 @@ fn offer(payload: &Value) -> Outcome {
     })
 }
 
-/// Ce que l'arbitre dit ne pas porter, directement (`Referee::answer()` : `Unserved::NotPorted`) ; la route ne recopie
-/// pas ce nom dans son corps `501`.
-fn not_ported_by_the_referee(payload: &Value, seat: i64, action: &str) -> String {
-    let state = state::read(CURRENT, &payload.to_string()).unwrap();
-    let referee = Referee::new(Chance::for_game(state.seed, None).unwrap());
-    match referee.answer(&state, seat, action) {
-        Err(Unserved::NotPorted(not_ported)) => not_ported.what,
-        other => panic!("{action} : {other:?}"),
-    }
-}
-
 #[test]
 fn les_refus_sont_ceux_du_php_et_un_program_joue_attend_les_effets() {
-    let (mut refused, mut not_ported, mut served) = (0, 0, 0);
+    let (mut refused, mut served) = (0, 0);
     for (name, case) in vector().as_object().unwrap() {
         let payload: Value = serde_json::from_str(case["state"].as_str().unwrap()).unwrap();
         // Fiche 4.1 : l'offre de la demande ouverte, rendue par le PHP, comparée à l'octet.
@@ -71,16 +58,6 @@ fn les_refus_sont_ceux_du_php_et_un_program_joue_attend_les_effets() {
             let seat = expected["seat"].as_i64().unwrap();
             let action = expected["action"].as_str().unwrap();
             let outcome = answer(&payload, seat, action);
-            if let Some(card) = expected["notPorted"].as_str() {
-                assert!(
-                    matches!(outcome, Outcome::NotMigrated { .. }),
-                    "{name}, {action} : {outcome:?}"
-                );
-                let what = not_ported_by_the_referee(&payload, seat, action);
-                assert!(what.contains(&format!("fiche {card}")), "{name}, {action} : {what}");
-                not_ported += 1;
-                continue;
-            }
             if let Some(result) = expected["result"].as_str() {
                 // Un Program accepté, servi depuis la 3.21 : sa réponse est comparée à l'octet.
                 let Outcome::Answered(text) = outcome else {
@@ -110,9 +87,8 @@ fn les_refus_sont_ceux_du_php_et_un_program_joue_attend_les_effets() {
     // demande se ferme) et, depuis la fiche 3.25, six : `next-program` (coût réduit par un effet « your next
     // Program »), `next-program-twice` (deux effets cumulés, la somme tenue au minimum du nœud), `carnage-gigs`
     // (deux Gigs 8+ comptés), `nocturne-fixer-empty` (coût fixé à 1, l'area fixer vide), `nocturne-fixer-full`
-    // (imprimé 3, l'area pleine) et `we-gotta-live-not-held` (condition non tenue, imprimé 5) — ; plus aucune
-    // réponse non portée.
-    assert_eq!((refused, not_ported, served), (15, 0, 9));
+    // (imprimé 3, l'area pleine) et `we-gotta-live-not-held` (condition non tenue, imprimé 5) —.
+    assert_eq!((refused, served), (15, 9));
 }
 
 #[test]

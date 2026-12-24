@@ -91,9 +91,6 @@ fn les_verbes_de_zone_sont_ceux_du_php() {
                 served += 1;
             }
             Ok(None) => panic!("{name} : aucun pas rendu"),
-            Err(Unserved::NotPorted(not_ported)) => {
-                panic!("{name} : non porté inattendu ({})", not_ported.what)
-            }
             Err(other) => panic!("{name} : {other:?}"),
         }
     }

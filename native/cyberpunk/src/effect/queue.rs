@@ -18,7 +18,7 @@
 
 use super::EffectStep;
 use crate::cards::CardBook;
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::referee::{Advanced, ImposedStep, Revealed, StepTaken};
 use crate::request::{PendingRequest, RequestKind};
 use crate::state::{EffectInstance, GameState, Resolution};
@@ -66,7 +66,7 @@ pub fn next(
     mut state: GameState,
     book: Option<&CardBook>,
     chance: Option<&crate::chance::Chance>,
-) -> Result<Advanced, NotPorted> {
+) -> Result<Advanced, Guard> {
     if state.effects.pending.is_empty() {
         return Ok(Advanced::Rest(state));
     }
@@ -87,8 +87,7 @@ pub fn next(
             skipped: Vec::new(),
         }));
     }
-    let book = book
-        .ok_or_else(|| NotPorted::new("l'ouverture d'un effet en attente lit le CardAst de sa source".to_owned()))?;
+    let book = book.ok_or_else(Guard::unreadable_cards)?;
     let effect = own[0].clone();
     let (opened, revealed) = open(state, &effect, book, chance)?;
     Ok(Advanced::Taken(StepTaken {
@@ -108,7 +107,7 @@ pub fn open(
     effect: &EffectInstance,
     book: &CardBook,
     chance: Option<&crate::chance::Chance>,
-) -> Result<(GameState, Revealed), NotPorted> {
+) -> Result<(GameState, Revealed), Guard> {
     let first = paths::first(effect);
     state.effects.pending.retain(|one| one.id != effect.id);
     state.effects.resolving = Some(Resolution {
@@ -122,12 +121,10 @@ pub fn open(
     // La condition de tête, lue maintenant (10.16.1.1) — portée par la fiche 3.19 : fausse, l'effet se résout
     // sans rien faire, sa prochaine place passée à la dernière instruction (`Paths::end`).
     let line = ability::line(book, &effect.source.card, effect.line, effect.id)?;
-    let ability = line.ability.as_ref().ok_or_else(|| {
-        NotPorted::new(format!(
-            "The card {} has no ability at line {}: effect {} cannot resolve it.",
-            effect.source.card, effect.line, effect.id
-        ))
-    })?;
+    let ability = line
+        .ability
+        .as_ref()
+        .ok_or_else(|| Guard::no_ability(&effect.source.card, effect.line))?;
     let mut holds = None;
     if let Some(node) = head_condition(ability, effect)? {
         let verdict = {
@@ -146,8 +143,12 @@ pub fn open(
         };
         holds = Some(verdict);
         if !verdict {
-            let end = paths::end(ability, &first)
-                .ok_or_else(|| NotPorted::new(format!("The place \"{first}\" names no list of the ability.")))?;
+            let end = paths::end(ability, &first).ok_or_else(|| {
+                Guard::invalid(
+                    "unknown_place",
+                    format!("The place \"{first}\" names no list of the ability."),
+                )
+            })?;
             state = super::executor::moved(state, effect, end, Vec::new());
         }
     }
@@ -171,7 +172,7 @@ pub fn open(
 fn head_condition<'a>(
     ability: &'a crate::cards::ast::Ability,
     effect: &EffectInstance,
-) -> Result<Option<&'a crate::cards::ast::ConditionNode>, NotPorted> {
+) -> Result<Option<&'a crate::cards::ast::ConditionNode>, Guard> {
     let Some(node_path) = &effect.node else {
         return Ok(ability.condition.as_ref());
     };

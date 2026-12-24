@@ -14,7 +14,7 @@ use super::Reading;
 use crate::cards::ast::{LineGenre, Node, Verb};
 use crate::effect::asked::Asked;
 use crate::effect::{ability, persistent};
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::request::{ActionKind, LegalAction, designation};
 use crate::state::{CardInstance, SeatState};
 use crate::turn::{activate_rules, call_rules, go_solo_rules};
@@ -23,7 +23,7 @@ use crate::turn::{activate_rules, call_rules, go_solo_rules};
 const SELL_GAIN: i64 = 1;
 
 /// `CyberpunkOfferPrices::of()`, `action` telle que le moteur la juge : ses identités, jamais des places.
-pub fn cost(reading: &Reading, seat: i64, action: &LegalAction) -> Result<Option<i64>, NotPorted> {
+pub fn cost(reading: &Reading, seat: i64, action: &LegalAction) -> Result<Option<i64>, Guard> {
     use ActionKind::*;
 
     if action.kind() == ApplyEffect {
@@ -56,14 +56,14 @@ pub fn gain(kind: ActionKind) -> Option<i64> {
 }
 
 /// `CyberpunkOfferPrices::ofHand()` : ce qu'une carte de la main du siège demande, `None` pour un coût imprimé `null`.
-pub fn in_hand(reading: &Reading, seat: i64, card: &CardInstance) -> Result<Option<i64>, NotPorted> {
+pub fn in_hand(reading: &Reading, seat: i64, card: &CardInstance) -> Result<Option<i64>, Guard> {
     let printed = persistent::characteristics(reading.book(), &card.card)?.cost;
     let price = |printed| persistent::program_cost(reading.question(), seat, &card.card, printed);
 
     printed.map(price).transpose()
 }
 
-fn printed_legend(reading: &Reading, owner: &SeatState, id: &str) -> Result<Option<i64>, NotPorted> {
+fn printed_legend(reading: &Reading, owner: &SeatState, id: &str) -> Result<Option<i64>, Guard> {
     let Some(legend) = held(&owner.zones.legends, id) else {
         return Ok(None);
     };
@@ -71,7 +71,7 @@ fn printed_legend(reading: &Reading, owner: &SeatState, id: &str) -> Result<Opti
     persistent::characteristics(reading.book(), &legend.card).map(|read| read.cost)
 }
 
-fn activated(reading: &Reading, owner: &SeatState, action: &LegalAction) -> Result<Option<i64>, NotPorted> {
+fn activated(reading: &Reading, owner: &SeatState, action: &LegalAction) -> Result<Option<i64>, Guard> {
     let [id, line, ..] = action.designates() else {
         return Ok(None);
     };
@@ -90,7 +90,7 @@ fn activated(reading: &Reading, owner: &SeatState, action: &LegalAction) -> Resu
 }
 
 /// 2.7 : `None` pour toute autre instruction facultative, qui ne paie rien.
-fn optional_payment(reading: &Reading) -> Result<Option<i64>, NotPorted> {
+fn optional_payment(reading: &Reading) -> Result<Option<i64>, Guard> {
     let state = reading.state();
     if state.effects.resolving.is_none() {
         return Ok(None);

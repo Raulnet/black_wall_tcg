@@ -10,7 +10,7 @@
 
 use crate::cards::CardBook;
 use crate::ordered::Ordered;
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::request::LegalAction;
 use crate::state::GameState;
 use crate::view::HiddenCards;
@@ -21,7 +21,7 @@ pub fn of(
     after: &GameState,
     viewer: i64,
     book: &CardBook,
-) -> Result<Ordered, NotPorted> {
+) -> Result<Ordered, Guard> {
     let began = HiddenCards::of(before, viewer, book)?;
     let left = HiddenCards::of(after, viewer, book)?;
     step.unset("draws");

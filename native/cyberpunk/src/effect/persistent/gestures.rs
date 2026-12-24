@@ -27,7 +27,7 @@ use crate::cards::ast::{
 use crate::cards::keys::Keyed;
 use crate::cards::{CardBook, coverage};
 use crate::effect::ability;
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::state::{GameState, LastingEffect, TurnMark};
 
 use super::Question;
@@ -35,7 +35,7 @@ use super::reader::{all_cards, characteristics, index, self_form};
 
 /// `Gestures::winsFight()` (11.4.1.4) : `$unit` gagne-t-il son combat contre `$opposing` par un effet qui le
 /// dit.
-pub fn wins_fight(question: &Question, unit: &str, opposing: &str) -> Result<bool, NotPorted> {
+pub fn wins_fight(question: &Question, unit: &str, opposing: &str) -> Result<bool, Guard> {
     let (state, book) = (question.state(), question.book());
     for active in question.actives()? {
         if active.effect.verb == Verb::WinFight
@@ -50,7 +50,7 @@ pub fn wins_fight(question: &Question, unit: &str, opposing: &str) -> Result<boo
 }
 
 /// `Gestures::unblockable()` : « this Unit can't be blocked », s'appliquant maintenant à l'`unit` qui attaque.
-pub fn unblockable(question: &Question, unit: &str) -> Result<bool, NotPorted> {
+pub fn unblockable(question: &Question, unit: &str) -> Result<bool, Guard> {
     for active in question.actives()? {
         if active.effect.verb == Verb::Block
             && active.effect.modality == Some(Modality::Cannot)
@@ -65,7 +65,7 @@ pub fn unblockable(question: &Question, unit: &str) -> Result<bool, NotPorted> {
 
 /// `Gestures::callCost()` : les €$ que `$seat` paie pour appeler une Legend, coût imprimé `cost` (11.14.1) — 0
 /// au tour de son contrôleur sous « for free ».
-pub fn call_cost(question: &Question, seat: i64, cost: i64) -> Result<i64, NotPorted> {
+pub fn call_cost(question: &Question, seat: i64, cost: i64) -> Result<i64, Guard> {
     if question.state().active_seat != Some(seat) {
         return Ok(cost);
     }
@@ -81,7 +81,7 @@ pub fn call_cost(question: &Question, seat: i64, cost: i64) -> Result<i64, NotPo
 /// `Gestures::playCost()` : les €$ que `$seat` paie pour jouer `$card`, `cost` déjà changé par les lignes de la
 /// carte elle-même (11.1.2.1, [`super::cost`]) — chaque ligne « your first … each turn » qui s'applique et n'est
 /// pas encore marquée, puis, pour un Program, les effets « your next Program » du siège.
-pub fn play_cost(question: &Question, seat: i64, card: &str, cost: i64) -> Result<i64, NotPorted> {
+pub fn play_cost(question: &Question, seat: i64, card: &str, cost: i64) -> Result<i64, Guard> {
     let (state, book) = (question.state(), question.book());
     let mut cost = cost;
     for active in question.actives()? {
@@ -121,7 +121,7 @@ pub fn play_cost(question: &Question, seat: i64, card: &str, cost: i64) -> Resul
 /// turn » de ses copies écrite, et les effets « your next Program » dépensés par un Program.
 ///
 /// Tout est lu avant d'écrire : `$state` est l'état d'arrivée, `$card` encore dans la zone d'où elle est jouée.
-pub fn played(mut state: GameState, book: &CardBook, seat: i64, card: &str) -> Result<GameState, NotPorted> {
+pub fn played(mut state: GameState, book: &CardBook, seat: i64, card: &str) -> Result<GameState, Guard> {
     let mut marks: Vec<TurnMark> = Vec::new();
     let mut copies: Vec<&str> = Vec::new();
     for one in all_cards(&state.seats[index(seat)]) {
@@ -208,7 +208,7 @@ fn next<'a>(
     state: &'a GameState,
     book: &'a CardBook,
     seat: i64,
-) -> Result<Vec<(&'a LastingEffect, &'a Instruction)>, NotPorted> {
+) -> Result<Vec<(&'a LastingEffect, &'a Instruction)>, Guard> {
     let mut found = Vec::new();
     for lasting in &state.effects.lasting {
         if lasting.controller != seat || !lasting.cards.is_empty() || lasting.amount.is_none() {
@@ -241,7 +241,7 @@ fn next<'a>(
 }
 
 /// `Gestures::firsts()` : les lignes « your first … each turn » exécutées d'une carte, avec leur instruction.
-fn firsts<'a>(book: &'a CardBook, card: &str) -> Result<Vec<(&'a Line, &'a Instruction)>, NotPorted> {
+fn firsts<'a>(book: &'a CardBook, card: &str) -> Result<Vec<(&'a Line, &'a Instruction)>, Guard> {
     let mut found = Vec::new();
     for line in ability::lines(book, card)? {
         if line.genre != crate::cards::ast::LineGenre::Persistent || !coverage::executed(card, line.index)? {
@@ -332,7 +332,7 @@ fn first_form(effect: &Instruction) -> bool {
 
 /// `Gestures::kind()` : la carte jouée est-elle du genre que « your first CYBERWARE Gear » nomme — son type et
 /// ses Tags.
-fn kind(book: &CardBook, card: &str, target: Option<&Target>) -> Result<bool, NotPorted> {
+fn kind(book: &CardBook, card: &str, target: Option<&Target>) -> Result<bool, Guard> {
     let printed = characteristics(book, card)?;
     let Some(target) = target else {
         return Ok(false);
@@ -348,7 +348,7 @@ fn kind(book: &CardBook, card: &str, target: Option<&Target>) -> Result<bool, No
 
 /// `Gestures::tagged()` : la pièce porte-t-elle chaque Tag que la cible nomme — lus sans casse, comme
 /// `PieceFilter` le fait.
-fn tagged(state: &GameState, book: &CardBook, piece: &str, target: Option<&Target>) -> Result<bool, NotPorted> {
+fn tagged(state: &GameState, book: &CardBook, piece: &str, target: Option<&Target>) -> Result<bool, Guard> {
     for seat in &state.seats {
         for card in all_cards(seat) {
             if card.id == piece {

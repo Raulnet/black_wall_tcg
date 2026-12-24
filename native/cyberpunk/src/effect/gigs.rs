@@ -4,16 +4,9 @@
 //! `AddHandler`, `SellHandler` et `PayHandler`, avec `GigMoves` ([`super::gig_moves`]) les gestes sur un dé
 //! et `Moves` ([`super::zone_verbs`]) le déplacement des cartes — le port de la fiche 3.21, partagé : un
 //! seul `Moves::move()` Rust sert les deux fiches. Chaque gestionnaire reproduit sa lecture du PHP,
-//! messages compris ; ce qu'il lirait et que le Rust ne porte pas encore rend `NotPorted` en nommant la
-//! fiche qui le portera.
-//!
-//! **Ce que ces verbes lisent et qui reste « non porté »**, chaque garde nommant sa fiche :
-//!
-//! | Garde | Ce que le PHP lirait | Fiche |
-//! |---|---|---|
-//! | un remplacement rencontrant une action d'un `steal`, nouveau ou en attente | `Replaced::of()` puis `Replacements::pass()` (`StealHandler`) | servi depuis la 3.26 |
-//! | un « steals N fewer Gig » en vigueur qui nomme l'acteur d'un `steal` | `StealsFewer::of()` (`StealHandler`) | servi depuis la 3.25 |
-//! | un tirage qu'une déclaration refuse ou ne donne pas, dans un `reroll` | `Chance::between()` (`RerollHandler`) | le contrat des routes (1.5) : 400 |
+//! messages compris ; ce qu'aucune carte n'imprime l'arrête en `unserved_form`
+//! ([les gardes](../referee/guard.rs#les-gardes)), et un tirage qu'une déclaration refuse ou ne donne pas en
+//! `bad_request`.
 //!
 //! Les remplacements d'un `steal` sont servis depuis la fiche 3.26 ([`super::replacement`]) : nouveaux ou
 //! en attente, ils s'ouvrent avant l'action (l'instruction est suspendue et se refera) ; décidés, une
@@ -25,8 +18,8 @@ use crate::cards::keys::{Keyed, id};
 use crate::chance::{Chance, ChanceError, Draw, GigRoll};
 use crate::effect::event::occurrence::{EventDie, Occurrence};
 use crate::effect::event::seen::Seen;
-use crate::pay::{Payment, Spent};
-use crate::referee::{InstructionBody, NotPorted, Unserved};
+use crate::pay::Payment;
+use crate::referee::{Guard, InstructionBody, Unserved};
 use crate::state::{Binding, DieIdentity, GameState, GigDie};
 use crate::turn::{steal as stealing, triggering};
 
@@ -184,7 +177,7 @@ fn pay_unread(instruction: &Instruction) -> Unread {
 /// `GigTarget::die()` : le dé qu'un rôle désigne — celui choisi pour lui (`choose_targets`), sinon, pour
 /// un `ref`, le premier dé que la liaison de son antécédent nomme —, et le siège dont la zone de Gig le
 /// tient ; `None` pour aucun.
-fn gig_die(context: &Resolving, node: &Node, at: &str, role: &str) -> Result<Option<(i64, GigDie)>, NotPorted> {
+fn gig_die(context: &Resolving, node: &Node, at: &str, role: &str) -> Result<Option<(i64, GigDie)>, Guard> {
     let line = ability::line(
         context.book,
         &context.effect.source.card,
@@ -349,7 +342,7 @@ fn steal(
 
 /// `StealHandler::actor()` : la pièce qui vole — celle que le rôle `actor` désigne, sinon la source si
 /// elle gît au terrain ou au Legends area (le porteur d'un Gear, jamais un Program), sinon le joueur.
-fn steal_actor(context: &Resolving, node: &Node, at: &str) -> Result<Option<String>, NotPorted> {
+fn steal_actor(context: &Resolving, node: &Node, at: &str) -> Result<Option<String>, Guard> {
     if designated::role_of(node, "actor").is_some() {
         return Ok(designated::cards(context, node, at, "actor")?.into_iter().next());
     }
@@ -365,16 +358,9 @@ fn steal_actor(context: &Resolving, node: &Node, at: &str) -> Result<Option<Stri
     match printed.card_type {
         CardType::Gear => Ok(designated::holder(context)),
         CardType::Program => Ok(None),
-        // Le PHP sert l'identité de la source (`StealHandler::actor()`) pour une Unit ou une Legend sans
-        // rôle `actor`. Aucune carte du corpus n'atteint ce bras — les six instructions `steal` du corpus
-        // ont un rôle `actor` (appetite-for-destruction, chrome-fang, westbrook-netrunner), une source
-        // Gear (gorilla-arms) ou Program (take-control), ou gisent dans une ligne de remplacement dont
-        // l'instruction est `cannot`, servie avant le gestionnaire (`prevents()`, alt-cunningham,
-        // fiche 3.26) — : garde défensive, le refus nomme ce que le PHP servirait.
-        _ => Err(NotPorted::new(format!(
-            "un `steal` dont la source `{}` est une Unit ou une Legend sans rôle `actor` : le PHP sert son identité (`StealHandler::actor()`), aucune carte du corpus n'atteint ce bras (garde défensive)",
-            source.id
-        ))),
+        // Une Unit ou une Legend vole elle-même. Aucune carte du corpus ne l'imprime : prouvé par les cas de scénario
+        // de `GigVerbsTest` (cyberpunk E12/3.3).
+        CardType::Unit | CardType::Legend => Ok(Some(source.id.clone())),
     }
 }
 
@@ -396,10 +382,10 @@ fn steal_fewer(
         }
     }
     let duration = verbs::duration_of(instruction).ok_or_else(|| {
-        NotPorted::new(format!(
-            "« {} » : pas de durée que le moteur finit (le PHP lève, `PowerGift::fewer()`)",
-            instruction.text
-        ))
+        Guard::unserved(
+            "verb:steal/duration",
+            format!("« {} » : pas de durée que le moteur finit", instruction.text),
+        )
     })?;
     if cards.is_empty() {
         return Ok(verbs::Resolved {
@@ -566,14 +552,11 @@ fn reroll(state: GameState, frame: &Frame, node: &Node, at: &str) -> Result<verb
         });
     };
     // `$chance = $context->chance ?? throw new \LogicException('A reroll draws from the chance of the
-    // game (6.2).')` : le PHP lève une LogicException qu'aucune route n'attrape. Garde défensive —
+    // game (6.2).')` : le PHP lève une LogicException qu'aucune route n'attrape. Aucune partie ne l'atteint —
     // l'arbitre compose toujours un hasard (`ChanceSource::for`) —, le Rust refuse au lieu de planter.
-    let chance = context.chance.ok_or_else(|| {
-        NotPorted::new(
-            "A reroll draws from the chance of the game (6.2). (le PHP lève une LogicException, garde défensive : l'arbitre compose toujours un hasard)"
-                .to_owned(),
-        )
-    })?;
+    let chance = context
+        .chance
+        .ok_or_else(|| Guard::invalid("no_chance", "A reroll draws from the chance of the game (6.2)."))?;
     let rolled = draw_between(chance, context.state, die.shape.sides())?;
     // `Drawn::at()` : l'état avec un tirage de plus, puis la nouvelle valeur posée sur place.
     let mut state = state;
@@ -741,7 +724,7 @@ fn pay(state: GameState, frame: &Frame, instruction: &Instruction, at: &str) -> 
     // 11.1.2 : en entier ou pas du tout — le refus du `shortfall` n'est pas servi, le corps vaut `paid: 0`.
     if payment
         .shortfall(seat_state, amount, "the payment", None)
-        .map_err(NotPorted::new)?
+        .map_err(Guard::undescribed_payer)?
         .is_some()
     {
         return Ok(verbs::Resolved {
@@ -756,10 +739,7 @@ fn pay(state: GameState, frame: &Frame, instruction: &Instruction, at: &str) -> 
         });
     }
     let mut state = state;
-    let spent =
-        crate::pay::pay(&payment, &mut state.seats[seat as usize], amount, None).map_err(|spent| match spent {
-            Spent::Short(message) | Spent::Unreadable(message) => NotPorted::new(message),
-        })?;
+    let spent = crate::pay::pay(&payment, &mut state.seats[seat as usize], amount, None).map_err(Guard::from)?;
     let heard = triggering::Triggering::new(frame.book).spent(state, &spent)?;
 
     Ok(verbs::Resolved {

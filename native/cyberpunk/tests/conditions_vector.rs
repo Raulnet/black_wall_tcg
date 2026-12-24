@@ -2,13 +2,8 @@
 //! moteur PHP (`tests/conditions-vector.json`, script du même nom) : le verdict de chaque gestionnaire de
 //! `Game/Effect/Handler/*Condition.php` sur des états déclarés, lus par `condition::holds`.
 //!
-//! Les cas servis comparent le verdict ; les cas `refus-*` épinglent ce que le PHP rend et assert le
-//! « non porté » qui nomme la fiche portée dans le cas (`fiche`) — depuis la review 3.19 les lectures que
-//! `CurrentPower::of()` fait sans nous : lecteurs persistants de power (servis depuis la 3.25,
-//! `compare-this-power-persistent`, verdict comparé à l'octet), combat retenu sur une marque de défaite
-//! (servi depuis la 3.26, `compare-this-power-fight-retenu`, verdict comparé) et leur croisement (servi
-//! depuis le rebase sur la 3.25, `compare-this-power-retenu-meredith` / `-saul` / `-saburo`, verdicts
-//! comparés) — aucun cas ne rend « non porté ».
+//! Chaque cas compare le verdict, y compris là où `CurrentPower::of()` lit pour la condition : un lecteur persistant de
+//! power, un combat retenu sur une marque de défaite, et leur croisement.
 //! Les formes portées que le harnais de
 //! parité ne rencontre jamais y sont produites : `empty`, le `control_more` par `gt` et par `margin`, le
 //! `becomes` `min`/`max` (liaison vide, dé absent, dernière valeur gardée), la power de `this` (courante,
@@ -64,36 +59,14 @@ fn les_verdicts_des_conditions_sont_ceux_du_php() {
     let vector = vector();
     let book = CardBook::tracked().expect("l'export suivi des cartes");
     let cases = vector["holds"].as_object().unwrap();
-    let (mut served, mut refused) = (0, 0);
+    let mut served = 0;
     for (name, case) in cases {
         let state = state::read(CURRENT, case["state"].as_str().unwrap()).unwrap();
         let node: ConditionNode = serde_json::from_value(case["condition"].clone()).unwrap();
         let context = context(&state, &book);
-        match condition::holds(&context, &node) {
-            Ok(verdict) => {
-                assert!(
-                    !name.starts_with("refus-"),
-                    "{name} : servi ici, le vecteur l'épinglera comme refus"
-                );
-                assert_eq!(verdict, case["verdict"].as_bool().unwrap(), "{name}");
-                served += 1;
-            }
-            Err(not_ported) => {
-                assert!(
-                    name.starts_with("refus-"),
-                    "{name} : non porté inattendu ({})",
-                    not_ported.what
-                );
-                // La fiche que le « non porté » doit nommer : celle portée dans le cas.
-                let fiche = case["fiche"].as_str().unwrap_or("3.20");
-                assert!(
-                    not_ported.what.contains(fiche),
-                    "{name} : « {} » ne nomme pas la fiche {fiche}",
-                    not_ported.what
-                );
-                refused += 1;
-            }
-        }
+        let verdict = condition::holds(&context, &node).unwrap_or_else(|guard| panic!("{name} : {guard}"));
+        assert_eq!(verdict, case["verdict"].as_bool().unwrap(), "{name}");
+        served += 1;
     }
     // Quatre-vingt-quinze cas : quatre-vingt-quinze verdicts servis comparés — les neuf formes qui demandaient
     // `Counting`, `Designated` ou `GigValues` comprises, servies depuis la 3.20, les quatre formes que
@@ -105,7 +78,7 @@ fn les_verdicts_des_conditions_sont_ceux_du_php() {
     // `compare-this-power-retenu-saul`, `compare-this-power-retenu-saburo` : le `while` d'un lecteur
     // persistant lu par la branche des marques d'`Attack::fought()`, cassé temporairement pour le prouver) —,
     // aucun refus.
-    assert_eq!((served, refused), (95, 0));
+    assert_eq!(served, 95);
     assert_eq!(cases.len(), 95);
 }
 

@@ -193,7 +193,7 @@ $cases['pass-turn-contract-offre'] = $contract;
 // Program), au terrain (Unit), équipée à une Unit amie (Gear), au Legends area face cachée puis face visible
 // (Legend) — chaque état avec le siège actif en `main_phase`, une Unit rivale au terrain et un Gig rival pour
 // que les cibles existent. Si la lecture Rust d'une de leurs lignes est plus étroite que celle du PHP,
-// l'offre ENTIÈRE rend 501 : le test Rust assert (servies, non servies) == (N, 0).
+// l'offre ENTIÈRE est une erreur nommée : le test Rust les compte toutes servies.
 $corpus = json_decode((string) file_get_contents(__DIR__ . '/../../data/cards.json'), true, 512, JSON_THROW_ON_ERROR);
 $listed = [];
 foreach (glob(__DIR__ . '/../../../../src/Plugin/CyberpunkTCG/Resources/Decks/*.txt') as $file) {

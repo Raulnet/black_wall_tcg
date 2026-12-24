@@ -1,5 +1,5 @@
 //! Le registre suivi `tests/scenarios-replay.json` : une ligne par cas, ce que son rejeu a donné. Le test le compare
-//! entier à ce qu'il vient de jouer ; un cas qui cesse d'être rejoué, un cas de plus, une cause qui change le font
+//! entier à ce qu'il vient de jouer ; un cas qui cesse d'être rejoué, un cas de plus, une forme non servie qui change le font
 //! rougir.
 
 use std::collections::BTreeMap;
@@ -8,37 +8,7 @@ use serde::Serialize;
 
 use crate::ordered::Ordered;
 
-/// Pourquoi un cas ne se rejoue pas aujourd'hui : une liste fermée. Une garde que rien ici ne nomme arrête le test.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Cause {
-    /// `PlayACard::enter()` envoie au trash un Program dont aucune ligne ne s'exécute ; aucun Program du corpus.
-    ProgramWithoutExecutedLine,
-    /// `StealHandler::actor()` prend la Unit ou la Legend source quand le nœud n'a pas de rôle `actor` ; aucune carte
-    /// du corpus.
-    StealWithoutActor,
-    /// Une ligne persistante d'une forme qu'aucune carte du corpus n'imprime.
-    PersistentFormOutsideTheCorpus,
-}
-
-impl Cause {
-    /// Chaque garde, par un fragment de ce qu'elle dit.
-    const GUARDS: &'static [(&'static str, Cause)] = &[
-        ("dont aucune ligne ne pend", Cause::ProgramWithoutExecutedLine),
-        ("est une Unit ou une Legend sans rôle `actor`", Cause::StealWithoutActor),
-        ("hors du recensement suivi", Cause::PersistentFormOutsideTheCorpus),
-    ];
-
-    pub fn of(guard: &str) -> Result<Cause, String> {
-        let named = Cause::GUARDS.iter().find(|(says, _)| guard.contains(says));
-
-        named
-            .map(|(_, cause)| *cause)
-            .ok_or_else(|| format!("une garde sans cause déclarée : {guard}"))
-    }
-}
-
-/// Ce que le rejeu d'un cas a donné ; `gesture` est le rang du geste qui l'a arrêté, à partir de 0, sur `of`.
+/// Ce que le rejeu d'un cas a donné — rejoué, arrêté par une forme que le moteur ne sert pas (`unserved_form`), en écart ; `gesture` est le rang du geste qui l'a arrêté, à partir de 0, sur `of`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Found {
     Replayed {
@@ -48,7 +18,7 @@ pub enum Found {
         gesture: usize,
         of: usize,
         route: String,
-        cause: Cause,
+        form: String,
         says: String,
     },
     Differs {
@@ -71,10 +41,10 @@ impl Found {
                 gesture,
                 of,
                 route,
-                cause,
+                form,
                 says,
             } => line.extend([
-                ("unplayable", text(&cause.name())),
+                ("unplayable", text(form)),
                 ("gesture", rank(gesture)),
                 ("of", rank(of)),
                 ("route", text(route)),
@@ -97,12 +67,6 @@ impl Found {
         let line = line.into_iter().map(|(key, value)| (key.to_owned(), value));
 
         json(&Ordered::Object(line.collect()))
-    }
-}
-
-impl Cause {
-    fn name(self) -> String {
-        json(&self).trim_matches('"').to_owned()
     }
 }
 
@@ -166,7 +130,7 @@ pub struct Totals {
     replayed: usize,
     #[serde(rename = "gesturesReplayed")]
     gestures_replayed: usize,
-    unplayable: BTreeMap<Cause, usize>,
+    unplayable: BTreeMap<String, usize>,
     differs: usize,
 }
 
@@ -186,8 +150,8 @@ impl Totals {
                     totals.replayed += 1;
                     (gestures, gestures)
                 }
-                Found::Unplayable { gesture, of, cause, .. } => {
-                    *totals.unplayable.entry(*cause).or_default() += 1;
+                Found::Unplayable { gesture, of, form, .. } => {
+                    *totals.unplayable.entry(form.clone()).or_default() += 1;
                     (of, gesture)
                 }
                 Found::Differs { gesture, of, .. } => {
@@ -203,19 +167,20 @@ impl Totals {
     }
 
     pub fn summary(&self) -> String {
-        let unplayable = self
-            .unplayable
-            .iter()
-            .map(|(cause, cases)| format!("{} {cases}", cause.name()));
+        let unplayable = self.unplayable.iter().map(|(form, cases)| format!("{form} {cases}"));
+        let unplayable = match unplayable.collect::<Vec<_>>().join(", ") {
+            none if none.is_empty() => none,
+            forms => format!(" ({forms})"),
+        };
 
         format!(
-            "{} cas, {} gestes dont {} comparés à l'octet : {} cas rejoués, {} non rejouables ({}), {} en écart",
+            "{} cas, {} gestes dont {} comparés à l'octet : {} cas rejoués, {} non rejouables{}, {} en écart",
             self.cases,
             self.gestures,
             self.gestures_replayed,
             self.replayed,
             self.unplayable.values().sum::<usize>(),
-            unplayable.collect::<Vec<_>>().join(", "),
+            unplayable,
             self.differs,
         )
     }

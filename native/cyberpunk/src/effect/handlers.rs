@@ -27,7 +27,7 @@ use crate::cards::ast::{
     Line, LineGenre, Link, Modality, Node, OnlyInstruction, OnlyText, Resolution, Timing, Trigger, Verb, While,
 };
 use crate::cards::keys::id;
-use crate::referee::{NotPorted, Unserved};
+use crate::referee::{Guard, Unserved};
 use crate::state::GameState;
 
 use super::condition::{Frame, Resolving};
@@ -51,7 +51,7 @@ pub struct VerbHandler {
 pub struct ConditionHandler {
     pub test: ConditionTest,
     pub unread: fn(&Condition) -> Unread,
-    pub holds: fn(&Resolving, &Condition) -> Result<bool, NotPorted>,
+    pub holds: fn(&Resolving, &Condition) -> Result<bool, Guard>,
 }
 
 /// `Handlers::KEYWORDS` : les mots-clefs d'effet que le moteur applique (E8/2.22).

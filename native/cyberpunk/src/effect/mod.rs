@@ -4,13 +4,11 @@
 //! ([`offer`]) et les réponses ([`answers`]) des demandes `order_effects` et `optional_effect`, les pas imposés
 //! ([`step`]) et le moteur qui les ordonne avant la phase ([`engine`]).
 //!
-//! À la fiche 3.3, la seule chose que la boucle de l'arbitre faisait des effets après CHAQUE pas était
-//! [`lasting::kept`] (`Effect\Lasting::kept()`). Ce que le socle ne portait à sa livraison rendait « non porté »
-//! en nommant la fiche qui le porterait : les cibles et les comptes (3.20) et les verbes (3.21, 3.22 le terrain,
-//! 3.23, 3.24), tous servis depuis, et les restrictions (3.27), lues depuis par [`crate::turn::restrictions`]
-//! pour ce qu'un effet à durée écrit comme pour une ligne persistante. Les effets
-//! persistants (3.25) sont portés par [`persistent`], les remplacements servis depuis la 3.26. L'activation
-//! (3.28) est servie par [`engine::activate`], jugée par `turn::activate_rules`.
+//! Après CHAQUE pas, l'arbitre passe [`lasting::kept`] (`Effect\Lasting::kept()`). Les cibles et les comptes vivent
+//! dans [`targets`] et [`counting`], les verbes dans les modules `*_verbs`, [`verbs`] et [`gigs`], les restrictions
+//! dans [`crate::turn::restrictions`], pour ce qu'un effet à durée écrit comme pour une ligne persistante, les effets
+//! persistants dans [`persistent`], les remplacements dans [`replacement`]. L'activation est servie par
+//! [`engine::activate`], jugée par `turn::activate_rules`.
 
 pub mod ability;
 pub mod answers;

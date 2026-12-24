@@ -17,10 +17,10 @@
 //! et `end_of_turn_effects` finit les effets « this turn » (`Lasting::ended()`, `Delayed::lapsed()`).
 
 use super::triggering::Triggering;
-use super::{TurnStep, active, cards, index, not_ported, taken};
+use super::{TurnStep, active, cards, index, taken};
 use crate::cards::ast::Timing;
 use crate::effect::{delayed, lasting};
-use crate::referee::{Advanced, ImposedStep, Revealed, StepTaken, Unserved};
+use crate::referee::{Advanced, Guard, ImposedStep, Revealed, StepTaken, Unserved};
 use crate::state::{EffectDuration, GameEnd, GameResult, GameState, Phase, PhaseStep};
 
 /// 1.11, 1.11.2 : sept dés de Gig ou plus dans le Gig area d'un joueur.
@@ -44,9 +44,9 @@ pub(super) fn next(state: GameState) -> Result<StepTaken, Unserved> {
         Some(PhaseStep::ResetTurnActions) if overtime_begins(&state) => Ok(begin_overtime(state, seat)),
         Some(PhaseStep::ResetTurnActions) | Some(PhaseStep::BeginOvertime) => Ok(begin_turn(state, seat)),
         // En PHP, un `LogicException` : « The step `…` is not one of the End of Turn check (8.16 → 8.18). »
-        Some(other) => Err(not_ported(&format!(
-            "un pas `{other:?}` dans la fin du tour, que le PHP refuse en levant"
-        ))),
+        Some(other) => {
+            Err(Guard::invalid("step_outside_phase", format!("un pas `{other:?}` dans la fin du tour")).into())
+        }
     }
 }
 
@@ -67,8 +67,7 @@ pub(crate) fn pass(mut state: GameState) -> GameState {
 /// rien n'est devenu en attente —, et la vérification va droit à 8.16.2.
 fn end_of_turn_triggers(state: GameState, seat: i64) -> Result<Advanced, Unserved> {
     let (firing, fired) = delayed::fired(state);
-    let book =
-        cards().ok_or_else(|| not_ported("le pas imposé `end_of_turn_triggers` lit le CardAst des cartes en jeu"))?;
+    let book = cards().ok_or_else(Guard::unreadable_cards)?;
     let reached = Triggering::new(book)
         .moment(firing, Timing::EndOfYourTurn, seat)
         .map_err(Unserved::from)?;

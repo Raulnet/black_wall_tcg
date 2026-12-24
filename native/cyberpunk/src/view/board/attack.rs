@@ -6,7 +6,7 @@ use serde::Serialize;
 use super::card_type;
 use crate::cards::ast::CardType;
 use crate::invariants::card_zones;
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::request::designation;
 use crate::turn::{power, steal};
 use crate::view::Reading;
@@ -23,7 +23,7 @@ pub struct Fought {
 }
 
 /// `None` hors d'une attaque.
-pub fn of(reading: &Reading) -> Result<Option<Fought>, NotPorted> {
+pub fn of(reading: &Reading) -> Result<Option<Fought>, Guard> {
     let state = reading.state();
     let Some(attack) = &state.attack else {
         return Ok(None);
@@ -45,8 +45,8 @@ pub fn of(reading: &Reading) -> Result<Option<Fought>, NotPorted> {
 
 /// La power d'un des deux corps, dans quelque zone qu'il soit. Le PHP lève sur une carte qu'aucune zone ne tient et sur
 /// un Program : cet état n'a pas de vue.
-fn fighter(reading: &Reading, id: &str) -> Result<i64, NotPorted> {
-    let raised = |message: String| NotPorted::raised("InvalidArgumentException", message);
+fn fighter(reading: &Reading, id: &str) -> Result<i64, Guard> {
+    let raised = |message: String| Guard::raised("InvalidArgumentException", message);
     let areas = reading.state().seats.iter().flat_map(card_zones);
     let Some(card) = areas.flat_map(|(_, area)| area).find(|card| card.id == id) else {
         return Err(raised(format!("No area of either seat holds the card {id}.")));

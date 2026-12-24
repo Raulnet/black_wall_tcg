@@ -5,7 +5,7 @@
 use serde::Serialize;
 
 use super::{Reading, prices};
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::state::{GameEnd, GameState};
 
 #[derive(Serialize)]
@@ -17,7 +17,7 @@ pub struct Cost<'a> {
 
 /// La main du siège qui lit, dans son ordre ; les deux mains sans siège. Celle de l'autre n'est jamais lue : un coût
 /// dirait la carte (5.4.4).
-pub fn costs<'a>(reading: &'a Reading) -> Result<Vec<Cost<'a>>, NotPorted> {
+pub fn costs<'a>(reading: &'a Reading) -> Result<Vec<Cost<'a>>, Guard> {
     let mut costs = Vec::new();
     for seat in &reading.state().seats {
         if reading.viewer().is_some_and(|viewer| viewer != seat.seat) {

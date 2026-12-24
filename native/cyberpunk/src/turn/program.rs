@@ -14,61 +14,35 @@
 //!    carte n'est alors **nulle part** (ni main, ni trash : elle est tenue par ses effets, `Held`), et la demande
 //!    `main_phase` est FERMÉE (`withRequest(null)`) jusqu'à ce que la file soit vidée. Servi depuis la fiche 3.21
 //!    par [`held_path`] — le PHP fait encore entendre `play` et `spent` sur cet état puis ferme la demande.
-//! 3. Sinon (aucune ligne mise en attente) : le PHP enverrait la carte au SOMMET du trash (index 0, 5.9.4),
-//!    puis ce que l'entrée déclenche (fiche 3.29). **Ce chemin refuse ici** (`NotPorted`, garde défensive,
-//!    review 3.21 point 6) : il n'est atteint par aucune carte du corpus — un Program sans aucune ligne
-//!    d'effet exécutée n'existe pas (34 sur 34, toutes exécutées par le registre suivi des verdicts) — et
-//!    aucune occurrence du harnais ni aucun cas de vecteur ne le prouve ; le chemin par effet
-//!    ([`crate::effect::verbs`]) refuse le sien dans les mêmes termes.
+//! 3. Sinon (aucune ligne mise en attente) : la carte va au SOMMET du trash (index 0, 5.9.4), puis ce que l'entrée
+//!    déclenche — la fin commune de [`super::play::consequence`]. Aucun Program du corpus n'y passe (34 sur 34 exécutent
+//!    toutes leurs lignes) ; prouvé par treize cas de scénario, joués sans lecteur de CardAst (cyberpunk E12/3.3).
 
 use crate::cards::CardBook;
 use crate::effect::event::seen::Seen;
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::state::{CardInstance, GameState};
 
 use super::play::{Played, events};
-use super::play_rules::book;
 use super::skipped::Reached;
 use super::triggering::Triggering;
 
-/// `enter()` d'un Program : dans `state`, le siège a déjà payé et la carte a quitté sa main ; `revealed` la carte face
-/// visible ; `paid` les cartes dépensées, dans l'ordre.
-pub(super) fn enter(
-    state: GameState,
-    seat: i64,
-    revealed: CardInstance,
-    paid: Vec<String>,
-) -> Result<Played, NotPorted> {
-    let book = book()?;
-    // `$text = $this->effects?->program($state->withSeat($owner), $revealed, $seat)` puis
-    // `null !== $text && $text->count > 0` : des effets en attente, la carte tenue par eux (4.14.2) —
-    // servi depuis la fiche 3.21 (proposition de la review 3.22).
-    if let Some(played) = held_path(state, seat, &revealed, &paid, book)? {
-        return Ok(played);
-    }
-
-    // Aucune ligne ne pend : les 34 Programs du corpus exécutent TOUTES leurs lignes `program_effect`
-    // (l'export suivi des verdicts, [`coverage`] — voir le test plus bas), si bien que `$text->count > 0`
-    // toujours. Branche atteinte par aucune occurrence du harnais ni aucun cas de vecteur — un état écrit à la
-    // main ne peut pas la produire, `coverage::executed()` ne lit que l'export suivi —, non servie : le PHP
-    // enverrait la carte au trash (`PlayACard::enter()`), le refus le dit. Alignée sur le chemin par effet
-    // ([`crate::effect::verbs`]), qui refuse la sienne (review 3.21, point 6).
-    Err(NotPorted::new(format!(
-        "un Program joué de la main dont aucune ligne ne pend (`{}`) : la suite de `PlayACard::enter()` n'est atteinte par aucun Program du corpus (garde défensive, aucune fiche)",
-        revealed.card
-    )))
+/// Ce qu'un Program payé et révélé devient.
+pub(crate) enum Entered {
+    /// Tenu par ses effets en attente (4.14.2) : le geste est fini.
+    Held(Played),
+    /// Aucune ligne ne pend : l'état reçu, à qui le Program reste à poser.
+    Textless(GameState),
 }
 
 /// Combien de lignes `program_effect` le moteur EXÉCUTE — le `$text->count` de `EffectEngine::program()`, lu dans
 /// l'export suivi des verdicts ([`coverage`]), exactement ce que `Triggered::executes()` lit. Ne sert plus qu'aux
 /// tests depuis que le chemin tenu est servi par [`held_path`].
 #[cfg(test)]
-pub(crate) fn pended(book: &CardBook, slug: &str) -> Result<i64, NotPorted> {
+pub(crate) fn pended(book: &CardBook, slug: &str) -> Result<i64, Guard> {
     use crate::cards::ast::LineGenre;
     use crate::cards::coverage;
-    let card = book
-        .card_of(slug)
-        .ok_or_else(|| NotPorted::new(format!("la carte `{slug}`, absente du corpus suivi")))?;
+    let card = book.card_of(slug).ok_or_else(|| Guard::unknown_card(slug))?;
     let mut count = 0;
     for line in &card.ast.lines {
         if line.genre == LineGenre::ProgramEffect && coverage::executed(slug, line.index)? {
@@ -83,8 +57,7 @@ pub(crate) fn pended(book: &CardBook, slug: &str) -> Result<i64, NotPorted> {
 /// review 3.22), commun à un Program joué de la main et à un Program joué par un effet : son texte pend
 /// (`Triggered::played()`), la carte n'est dans AUCUNE zone, les évènements `play` puis `spent` sont
 /// entendus sur l'état qui pend, et la demande est FERMÉE (`withRequest(null)`) jusqu'à ce que la file
-/// soit vidée. Rend `None` quand aucune ligne ne pend — l'appelant refuse alors (garde défensive alignée,
-/// review 3.21 point 6), le PHP poursuivant le chemin sans texte.
+/// soit vidée. [`Entered::Textless`] quand aucune ligne ne pend.
 ///
 /// `state` est l'état avec le siège déjà payé et la carte retirée de sa zone (`$state->withSeat($owner)`
 /// du PHP) ; `revealed` la carte face visible ; `paid` les cartes dépensées, dans l'ordre.
@@ -94,22 +67,22 @@ pub(crate) fn held_path(
     revealed: &CardInstance,
     paid: &[String],
     book: &CardBook,
-) -> Result<Option<Played>, NotPorted> {
+) -> Result<Entered, Guard> {
     let pended = crate::effect::event::triggered::Triggered::new(book).played(state, revealed, seat)?;
     if pended.count == 0 {
-        return Ok(None);
+        return Ok(Entered::Textless(pended.state));
     }
-    // `$skipped = $text->left ? $this->skipped($revealed, $printed) : []` : une ligne `program_effect` que le
-    // moteur n'EXÉCUTE pas. Les 34 Programs du corpus exécutent toutes les leurs (l'export suivi des verdicts —
-    // voir le test plus bas), si bien que `$text->left` est toujours faux : branche atteinte par aucune
-    // occurrence du harnais ni aucun cas de vecteur — un état écrit à la main ne peut pas la produire,
-    // `coverage::executed()` ne lit que l'export suivi —, non servie (review 3.21, point 6). Le PHP
-    // sauterait la ligne (`PlayACard::skipped()`) ; le refus le dit, garde défensive.
+    // `$skipped = $text->left ? $this->skipped($revealed, $printed) : []` : le PHP sauterait une ligne `program_effect`
+    // que le moteur n'exécute pas à côté d'une qu'il exécute. Ni carte du corpus ni cas de scénario n'en a : une forme
+    // nommée, pas servie.
     if pended.left {
-        return Err(NotPorted::new(format!(
-            "un Program dont une ligne `program_effect` n'est pas exécutée (`{}`) : `PlayACard::enter()` la sauterait, aucun Program du corpus n'en a (garde défensive, aucune fiche)",
-            revealed.card
-        )));
+        return Err(Guard::unserved(
+            "program/line_not_executed",
+            format!(
+                "un Program dont une ligne `program_effect` n'est pas exécutée (`{}`) : `PlayACard::enter()` la sauterait, aucun Program du corpus n'en a",
+                revealed.card
+            ),
+        ));
     }
     // `$events = $this->events($text->state, $seat, new Seen($id, $card->card, $seat), $paid)` : le
     // `Seen` est construit DIRECTEMENT — la carte n'est dans aucune zone (`zone` nul), comme le PHP.
@@ -129,7 +102,7 @@ pub(crate) fn held_path(
     // inconditionnellement ici, les effets du Program pendant eux-mêmes.
     closed.request = None;
 
-    Ok(Some(Played {
+    Ok(Entered::Held(Played {
         state: closed,
         paid: paid.to_vec(),
         skipped,
@@ -144,7 +117,7 @@ mod tests {
 
     #[test]
     fn chaque_program_du_corpus_a_un_texte_que_la_fiche_3_18_resoudra() {
-        let book = super::book().unwrap();
+        let book = crate::turn::play_rules::book().unwrap();
         let programs: Vec<&str> = book
             .cards()
             .iter()

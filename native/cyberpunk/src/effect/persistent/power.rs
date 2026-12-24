@@ -15,7 +15,7 @@
 
 use crate::cards::CardBook;
 use crate::cards::ast::{CardType, Duration, Verb, While};
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::state::{Attack, AttackStep, GameState};
 
 use super::question::Question;
@@ -33,7 +33,7 @@ pub struct Modifier<'a> {
 }
 
 /// `PersistentPower::modifiers()` : ce que les effets persistants ajoutent à la power de `card_id` maintenant.
-pub fn modifiers<'a>(question: &Question<'a>, card_id: &str) -> Result<Vec<Modifier<'a>>, NotPorted> {
+pub fn modifiers<'a>(question: &Question<'a>, card_id: &str) -> Result<Vec<Modifier<'a>>, Guard> {
     let (state, book) = (question.state(), question.book());
     let mut found = Vec::new();
     for active in question.actives()? {
@@ -64,7 +64,7 @@ pub fn modifiers<'a>(question: &Question<'a>, card_id: &str) -> Result<Vec<Modif
 
 /// `PersistentPower::covers()` : l'acteur de l'instruction nomme-t-il la carte — « this », ou une classe
 /// d'Units amicales (`tags`, `other`).
-fn covers(state: &GameState, book: &CardBook, active: &Active, card_id: &str) -> Result<bool, NotPorted> {
+fn covers(state: &GameState, book: &CardBook, active: &Active, card_id: &str) -> Result<bool, Guard> {
     // `(array) ($fields['actor'] ?? [])` : un acteur absent se lit comme le groupe vide.
     let actor = active.effect.actor.clone().unwrap_or_default();
     if self_form(Some(&actor)) {
@@ -102,7 +102,7 @@ fn covers(state: &GameState, book: &CardBook, active: &Active, card_id: &str) ->
 
 /// `PersistentPower::applies()` : le moment où l'effet s'applique — pendant le tour de son contrôleur
 /// (`during_your_turn`), tant que la carte attaque, tant qu'elle combat une Legend.
-fn applies(state: &GameState, book: &CardBook, active: &Active, card_id: &str) -> Result<bool, NotPorted> {
+fn applies(state: &GameState, book: &CardBook, active: &Active, card_id: &str) -> Result<bool, Guard> {
     if active.effect.duration == Some(Duration::DuringYourTurn) && state.active_seat != Some(active.controller) {
         return Ok(false);
     }
@@ -135,7 +135,7 @@ pub fn fought(state: &GameState, card_id: &str) -> Option<Attack> {
 }
 
 /// `PersistentPower::legend()` : le type IMPRIMÉ de la carte, pas `isUnitIn`.
-fn legend(state: &GameState, book: &CardBook, card_id: Option<&str>) -> Result<bool, NotPorted> {
+fn legend(state: &GameState, book: &CardBook, card_id: Option<&str>) -> Result<bool, Guard> {
     let Some(card_id) = card_id else {
         return Ok(false);
     };

@@ -8,7 +8,7 @@ use super::Reading;
 use super::offers::Offered;
 use crate::cards::ast::{Line, LineGenre};
 use crate::effect::ability;
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::request::{ActionKind, designation};
 use crate::state::{CardInstance, RequestKind};
 
@@ -51,7 +51,7 @@ struct Activation<'a> {
     text: &'a str,
 }
 
-pub fn of<'a>(reading: &'a Reading, offered: &'a [Offered]) -> Result<Option<Acts<'a>>, NotPorted> {
+pub fn of<'a>(reading: &'a Reading, offered: &'a [Offered]) -> Result<Option<Acts<'a>>, Guard> {
     let request = reading.offer().map(|offer| offer.request());
     let Some(seat) = request
         .filter(|request| request.kind == RequestKind::MainPhase && reading.viewer() == Some(request.seat))
@@ -112,7 +112,7 @@ fn call(offered: &[Offered]) -> Option<Call> {
     })
 }
 
-fn attack<'a>(reading: &Reading, seat: i64, cards: Vec<&'a str>) -> Result<Option<Attack<'a>>, NotPorted> {
+fn attack<'a>(reading: &Reading, seat: i64, cards: Vec<&'a str>) -> Result<Option<Attack<'a>>, Guard> {
     let seen = cards.iter().filter_map(|id| card(reading, seat, id));
     let names = seen.map(|card| name(reading, card)).collect::<Result<Vec<_>, _>>()?;
     let count = cards.len();
@@ -124,7 +124,7 @@ fn attack<'a>(reading: &Reading, seat: i64, cards: Vec<&'a str>) -> Result<Optio
     }))
 }
 
-fn activations<'a>(reading: &'a Reading, seat: i64, offered: &'a [Offered]) -> Result<Vec<Activation<'a>>, NotPorted> {
+fn activations<'a>(reading: &'a Reading, seat: i64, offered: &'a [Offered]) -> Result<Vec<Activation<'a>>, Guard> {
     let mut activations = Vec::new();
     for one in offered.iter().filter(|one| one.action.kind() == ActionKind::Activate) {
         let [id, designated] = one.action.designates() else {
@@ -176,7 +176,7 @@ fn card<'a>(reading: &Reading<'a>, seat: i64, id: &str) -> Option<&'a CardInstan
     cards.find(|card| card.id == id && card.face_up)
 }
 
-fn name<'a>(reading: &Reading<'a>, card: &CardInstance) -> Result<&'a str, NotPorted> {
+fn name<'a>(reading: &Reading<'a>, card: &CardInstance) -> Result<&'a str, Guard> {
     ability::card(reading.book(), &card.card).map(|card| card.printed.name.as_str())
 }
 

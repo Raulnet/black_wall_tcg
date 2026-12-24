@@ -13,7 +13,7 @@
 
 use crate::cards::CardBook;
 use crate::fact::Fact;
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::request::{ActionKind, EffectAsk};
 use crate::state::{Binding, GameState, Resolution};
 
@@ -28,20 +28,29 @@ pub fn consequence(
     fact: &Fact,
     ask: Option<&EffectAsk>,
     book: &CardBook,
-) -> Result<GameState, NotPorted> {
+) -> Result<GameState, Guard> {
     state.request = None;
     match fact.option() {
         ActionKind::ResolveEffect => {
             let designation = fact.designates().first().map(String::as_str).unwrap_or("");
-            let id = crate::request::designation::index_of("e", designation)
-                .ok_or_else(|| NotPorted::new(format!("« {designation} » names no pending effect (10.12).")))?;
+            let id = crate::request::designation::index_of("e", designation).ok_or_else(|| {
+                Guard::invalid(
+                    "unknown_pending_effect",
+                    format!("« {designation} » names no pending effect (10.12)."),
+                )
+            })?;
             let effect = state
                 .effects
                 .pending
                 .iter()
                 .find(|effect| effect.id == id)
                 .cloned()
-                .ok_or_else(|| NotPorted::new(format!("« {designation} » names no pending effect (10.12).")))?;
+                .ok_or_else(|| {
+                    Guard::invalid(
+                        "unknown_pending_effect",
+                        format!("« {designation} » names no pending effect (10.12)."),
+                    )
+                })?;
             // La réponse à une demande d'effet n'a pas le hasard de l'arbitre threadé (`Resolving::$chance`
             // nul, comme le PHP).
             let (opened, _) = queue::open(state, &effect, book, None)?;
@@ -52,28 +61,39 @@ pub fn consequence(
             // nommée par sa place dans `effects.replaced` est gardée, les autres non décidées de la même
             // action retirées (`ReplacementOrder::chosen()`, fiche 3.26).
             let designation = fact.designates().first().map(String::as_str).unwrap_or("");
-            let index = crate::request::designation::index_of("r", designation)
-                .ok_or_else(|| NotPorted::new(format!("« {} » names no replacement (10.28.1).", fact.action_id())))?;
+            let index = crate::request::designation::index_of("r", designation).ok_or_else(|| {
+                Guard::invalid(
+                    "unknown_replacement",
+                    format!("« {} » names no replacement (10.28.1).", fact.action_id()),
+                )
+            })?;
             let after = super::replacement::order::chosen(state, index as usize)?;
             Ok(after)
         }
         ActionKind::ApplyEffect | ActionKind::DeclineEffect => {
             let Some(resolution) = state.effects.resolving.clone() else {
-                return Err(NotPorted::new(format!(
-                    "« {} » answers an instruction: no effect resolves (10.2).",
-                    fact.action_id()
-                )));
+                return Err(Guard::invalid(
+                    "no_effect_resolves",
+                    format!(
+                        "« {} » answers an instruction: no effect resolves (10.2).",
+                        fact.action_id()
+                    ),
+                ));
             };
             let Some(ask) = ask else {
-                return Err(NotPorted::new(
-                    "An answer to an instruction has what it asks about.".to_owned(),
+                return Err(Guard::invalid(
+                    "answer_without_ask",
+                    "An answer to an instruction has what it asks about.",
                 ));
             };
             let at = ask.at.clone();
             // E8/2.17 : un « may … instead » demandé avant l'instruction qu'il remplace — refusé, celle-là se fait.
             if fact.option() == ActionKind::DeclineEffect && ahead(&state, &resolution, &at, book)? {
                 let before = paths::before(&resolution.next).ok_or_else(|| {
-                    NotPorted::new(format!("The place \"{}\" has no instruction before.", resolution.next))
+                    Guard::invalid(
+                        "no_instruction_before",
+                        format!("The place \"{}\" has no instruction before.", resolution.next),
+                    )
                 })?;
                 let mut done = resolution.done.clone();
                 done.push(Binding {
@@ -129,14 +149,18 @@ pub fn consequence(
         | ActionKind::ChooseOption
         | ActionKind::ChooseNumber => {
             let Some(resolution) = state.effects.resolving.clone() else {
-                return Err(NotPorted::new(format!(
-                    "« {} » answers an instruction: no effect resolves (10.2).",
-                    fact.action_id()
-                )));
+                return Err(Guard::invalid(
+                    "no_effect_resolves",
+                    format!(
+                        "« {} » answers an instruction: no effect resolves (10.2).",
+                        fact.action_id()
+                    ),
+                ));
             };
             let Some(ask) = ask else {
-                return Err(NotPorted::new(
-                    "An answer to an instruction has what it asks about.".to_owned(),
+                return Err(Guard::invalid(
+                    "answer_without_ask",
+                    "An answer to an instruction has what it asks about.",
                 ));
             };
             let at = ask.at.clone();
@@ -166,10 +190,10 @@ pub fn consequence(
             state.effects.resolving = Some(resolution);
             Ok(state)
         }
-        _ => Err(NotPorted::new(format!(
-            "« {} » answers no effect request of the socle",
-            fact.action_id()
-        ))),
+        _ => Err(Guard::invalid(
+            "not_an_effect_answer",
+            format!("« {} » answers no effect request of the socle", fact.action_id()),
+        )),
     }
 }
 
@@ -200,8 +224,8 @@ fn chosen_binding(at: &str, designates: &[String]) -> Binding {
 
 /// `EffectAnswers::option()` : le rang d'une option `o{i}`, ou d'un type de carte par son rang dans
 /// `CardType::cases()` du PHP — Legend, Unit, Gear, Program. Le PHP lève pour une désignation qui ne nomme
-/// aucune option ; ici, un « non porté » défensif.
-fn option_index(designation: &str) -> Result<i64, NotPorted> {
+/// aucune option ; ici, une garde.
+fn option_index(designation: &str) -> Result<i64, Guard> {
     if let Some(index) = crate::request::designation::index_of("o", designation) {
         return Ok(index);
     }
@@ -210,19 +234,25 @@ fn option_index(designation: &str) -> Result<i64, NotPorted> {
             return Ok(rank as i64);
         }
     }
-    Err(NotPorted::new(format!("« {designation} » names no option (10.31).")))
+    Err(Guard::invalid(
+        "unknown_option",
+        format!("« {designation} » names no option (10.31)."),
+    ))
 }
 
 /// `EffectAnswers::number()` : le montant d'un `choose_number` — jamais négatif (10.31.3) : `n-1` est le
 /// nombre 1 et la direction « decrease », écrite `option: 1` (`Adjustment::DECREASE`).
-fn number_binding(at: &str, designation: &str) -> Result<Binding, NotPorted> {
+fn number_binding(at: &str, designation: &str) -> Result<Binding, Guard> {
     let number = crate::request::designation::index_of("n", designation)
-        .ok_or_else(|| NotPorted::new(format!("« {designation} » names no number.")))?;
+        .ok_or_else(|| Guard::invalid("unknown_number", format!("« {designation} » names no number.")))?;
     // `abs()` du PHP : sur le minimum entier il rend un flottant que le typage strict refuse — lever plutôt
     // que paniquer (review 3.20, nit ; inatteignable, `ListedRules` refuse la désignation avant).
-    let amount = number
-        .checked_abs()
-        .ok_or_else(|| NotPorted::new(format!("« {designation} » names a number too large.")))?;
+    let amount = number.checked_abs().ok_or_else(|| {
+        Guard::invalid(
+            "number_too_large",
+            format!("« {designation} » names a number too large."),
+        )
+    })?;
     Ok(Binding {
         at: at.to_owned(),
         cards: Vec::new(),
@@ -247,7 +277,7 @@ fn empty_binding(at: &str) -> Binding {
 
 /// `EffectAnswers::ahead()` : un « may … instead » demandé AVANT l'instruction qu'il remplace — refusé, c'est
 /// celle-là qui se fait.
-fn ahead(state: &GameState, resolution: &Resolution, at: &str, book: &CardBook) -> Result<bool, NotPorted> {
+fn ahead(state: &GameState, resolution: &Resolution, at: &str, book: &CardBook) -> Result<bool, Guard> {
     if at != format!("{}.modality", resolution.next) {
         return Ok(false);
     }

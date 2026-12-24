@@ -12,7 +12,7 @@
 
 use crate::cards::CardBook;
 use crate::cards::ast::{ChoiceMode, Verb};
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::request::{
     ActionKind, ActionVerdict, EffectAsk, LegalAction, Offer, PendingRequest, RefusalReading, RequestKind,
 };
@@ -82,8 +82,8 @@ impl RefusalReading for ListedRules {
 
 /// `LegalActions::effect()` — l'offre d'une demande d'effet ouverte. `Ok(None)` est 10.7 : le PHP lève alors
 /// (« The %s request is open with no legal option: 10.7 asks nothing. »), ce qu'une partie jouée ne rencontre
-/// pas ; ici, un « non porté » défensif.
-pub fn offer(state: &GameState, request: &PendingRequest, book: &CardBook) -> Result<Option<ServedOffer>, NotPorted> {
+/// pas ; ici, une garde.
+pub fn offer(state: &GameState, request: &PendingRequest, book: &CardBook) -> Result<Option<ServedOffer>, Guard> {
     match request.kind {
         RequestKind::OrderEffects => order(state, request),
         RequestKind::OptionalEffect => optional(state, request.seat, book),
@@ -91,28 +91,31 @@ pub fn offer(state: &GameState, request: &PendingRequest, book: &CardBook) -> Re
         RequestKind::ChooseOption => option(state, request, book),
         RequestKind::ChooseNumber => number(state, request, book),
         RequestKind::OrderReplacements => order_replacements(state, request),
-        _ => Err(NotPorted::new(format!(
-            "`{}` is not an effect request.",
-            request.kind.as_str()
-        ))),
+        _ => Err(Guard::invalid(
+            "not_an_effect_request",
+            format!("`{}` is not an effect request.", request.kind.as_str()),
+        )),
     }
 }
 
 /// Le refus du PHP quand la demande est posée à un siège que le texte ne laisse pas choisir (10.1.6,
-/// 10.2.2) — une `LogicException`, ici un « non porté » défensif.
-fn asked_to_wrong_seat(request: &PendingRequest, seats: &[i64]) -> NotPorted {
-    NotPorted::new(format!(
-        "The `{}` request is asked to seat {}: the text lets seat(s) {} choose (10.1.6, 10.2.2).",
-        request.kind.as_str(),
-        request.seat,
-        seats.iter().map(i64::to_string).collect::<Vec<_>>().join(", ")
-    ))
+/// 10.2.2) — une `LogicException`, ici une garde.
+fn asked_to_wrong_seat(request: &PendingRequest, seats: &[i64]) -> Guard {
+    Guard::invalid(
+        "wrong_seat_asked",
+        format!(
+            "The `{}` request is asked to seat {}: the text lets seat(s) {} choose (10.1.6, 10.2.2).",
+            request.kind.as_str(),
+            request.seat,
+            seats.iter().map(i64::to_string).collect::<Vec<_>>().join(", ")
+        ),
+    )
 }
 
 /// `EffectOffer::replacements()` (10.28.1, 10.28.2) : quel remplacement d'une action rencontrée s'applique
 /// en premier — demandé seulement quand elle en rencontre plusieurs de même sorte, dans l'ordre rencontré.
 /// Lue de l'état seul (`ReplacementOrder::ordered()`) ; aucune, l'offre est nulle (10.7).
-fn order_replacements(state: &GameState, request: &PendingRequest) -> Result<Option<ServedOffer>, NotPorted> {
+fn order_replacements(state: &GameState, request: &PendingRequest) -> Result<Option<ServedOffer>, Guard> {
     let indices = super::replacement::order::ordered(state);
     if indices.is_empty() {
         return Ok(None);
@@ -126,9 +129,10 @@ fn order_replacements(state: &GameState, request: &PendingRequest) -> Result<Opt
             )
         })
         .collect::<Result<_, _>>()
-        .map_err(|error| NotPorted::new(error.to_string()))?;
+        .map_err(|error| Guard::invalid("inconsistent_offer", error.to_string()))?;
     let listed = ListedRules::new(&actions, "10.28.1");
-    let offer = Offer::new(request.clone(), actions, None).map_err(|error| NotPorted::new(error.to_string()))?;
+    let offer = Offer::new(request.clone(), actions, None)
+        .map_err(|error| Guard::invalid("inconsistent_offer", error.to_string()))?;
     Ok(Some(ServedOffer {
         offer,
         rules: EffectRules::Listed(listed),
@@ -138,10 +142,11 @@ fn order_replacements(state: &GameState, request: &PendingRequest) -> Result<Opt
 
 /// `EffectOffer::order()` (10.12) : quel effet en attente le siège résout ensuite — demandé seulement quand
 /// il en a plusieurs, dans leur ordre d'arrivée. Lue de l'état seul.
-fn order(state: &GameState, request: &PendingRequest) -> Result<Option<ServedOffer>, NotPorted> {
+fn order(state: &GameState, request: &PendingRequest) -> Result<Option<ServedOffer>, Guard> {
     if state.effects.resolving.is_some() {
-        return Err(NotPorted::new(
-            "10.2.3: no pending effect is resolved while another resolves.".to_owned(),
+        return Err(Guard::invalid(
+            "two_effects_resolve",
+            "10.2.3: no pending effect is resolved while another resolves.",
         ));
     }
     let own: Vec<&crate::state::EffectInstance> = state
@@ -152,10 +157,13 @@ fn order(state: &GameState, request: &PendingRequest) -> Result<Option<ServedOff
         .collect();
     if own.len() < 2 {
         // Le PHP lève : la demande est ouverte sans option légale (10.7).
-        return Err(NotPorted::new(format!(
-            "The `{}` request is open with no legal option: 10.7 asks nothing.",
-            request.kind.as_str()
-        )));
+        return Err(Guard::invalid(
+            "empty_offer",
+            format!(
+                "The `{}` request is open with no legal option: 10.7 asks nothing.",
+                request.kind.as_str()
+            ),
+        ));
     }
     let actions: Vec<LegalAction> = own
         .iter()
@@ -166,9 +174,10 @@ fn order(state: &GameState, request: &PendingRequest) -> Result<Option<ServedOff
             )
         })
         .collect::<Result<_, _>>()
-        .map_err(|error| NotPorted::new(error.to_string()))?;
+        .map_err(|error| Guard::invalid("inconsistent_offer", error.to_string()))?;
     let listed = ListedRules::new(&actions, "10.12");
-    let offer = Offer::new(request.clone(), actions, None).map_err(|error| NotPorted::new(error.to_string()))?;
+    let offer = Offer::new(request.clone(), actions, None)
+        .map_err(|error| Guard::invalid("inconsistent_offer", error.to_string()))?;
     Ok(Some(ServedOffer {
         offer,
         rules: EffectRules::Listed(listed),
@@ -178,7 +187,7 @@ fn order(state: &GameState, request: &PendingRequest) -> Result<Option<ServedOff
 
 /// `EffectOffer::optional()` (2.1.1, 2.7, 10.26) : appliquer ou non — demandé seulement quand l'instruction
 /// peut avoir lieu (10.6.1, 10.27). L'offre est `apply_effect` puis `decline_effect`, dans cet ordre.
-pub fn optional(state: &GameState, seat: i64, book: &CardBook) -> Result<Option<ServedOffer>, NotPorted> {
+pub fn optional(state: &GameState, seat: i64, book: &CardBook) -> Result<Option<ServedOffer>, Guard> {
     let asked = Asked::of(state, book)?.for_seat(seat);
     optional_of(state, &asked, seat, book)
 }
@@ -190,13 +199,13 @@ pub fn optional_of(
     asked: &Asked,
     seat: i64,
     book: &CardBook,
-) -> Result<Option<ServedOffer>, NotPorted> {
+) -> Result<Option<ServedOffer>, Guard> {
     let place = asked.place("modality");
     if asked::node_modality(asked.node) != Some(crate::cards::ast::Modality::May) || asked.bound(&place).is_some() {
-        return Err(NotPorted::new(format!(
-            "« {} » asks no « may » to answer.",
-            asked::node_text(asked.node)
-        )));
+        return Err(Guard::invalid(
+            "no_may_asked",
+            format!("« {} » asks no « may » to answer.", asked::node_text(asked.node)),
+        ));
     }
     let seats = asked::actors(state, asked.effect, asked.node);
     // Le PHP calcule d'abord le choix (`optional()` : `possible()` qui rend nulle l'offre), et ne teste le
@@ -207,10 +216,13 @@ pub fn optional_of(
         return Ok(None);
     }
     if !seats.contains(&seat) {
-        return Err(NotPorted::new(format!(
-            "The `optional_effect` request is asked to seat {seat}: the text lets seat(s) {} choose (10.1.6, 10.2.2).",
-            seats.iter().map(i64::to_string).collect::<Vec<_>>().join(", ")
-        )));
+        return Err(Guard::invalid(
+            "wrong_seat_asked",
+            format!(
+                "The `optional_effect` request is asked to seat {seat}: the text lets seat(s) {} choose (10.1.6, 10.2.2).",
+                seats.iter().map(i64::to_string).collect::<Vec<_>>().join(", ")
+            ),
+        ));
     }
     let rule = match asked.line.genre {
         crate::cards::ast::LineGenre::Replacement => "10.26",
@@ -227,7 +239,8 @@ pub fn optional_of(
         seat,
         kind: RequestKind::OptionalEffect,
     };
-    let offer = Offer::new(request, actions, Some(ask)).map_err(|error| NotPorted::new(error.to_string()))?;
+    let offer = Offer::new(request, actions, Some(ask))
+        .map_err(|error| Guard::invalid("inconsistent_offer", error.to_string()))?;
     Ok(Some(ServedOffer {
         offer,
         rules: EffectRules::Listed(listed),
@@ -238,7 +251,7 @@ pub fn optional_of(
 /// `EffectOffer::choose()` (10.31.2) : les pièces du premier rôle de l'instruction qui reste à choisir, dans
 /// l'ordre écrit (10.32) — `actor`, `target`, `object`, puis les rôles implicites `holder`, `measured` et
 /// `trigger.event.actor`. Une offre vide (10.7) ne se demande pas.
-fn choose(state: &GameState, request: &PendingRequest, book: &CardBook) -> Result<Option<ServedOffer>, NotPorted> {
+fn choose(state: &GameState, request: &PendingRequest, book: &CardBook) -> Result<Option<ServedOffer>, Guard> {
     let asked = Asked::of(state, book)?.for_seat(request.seat);
     let reading = Reading::of(state, book, &asked)?;
     for role in ["actor", "target", "object", HOLDER, MEASURED, AWAITED] {
@@ -269,8 +282,8 @@ fn choose(state: &GameState, request: &PendingRequest, book: &CardBook) -> Resul
             return Err(asked_to_wrong_seat(request, &seats));
         }
         let ask = asked.ask(place.clone(), "10.31.2", Some(bounded.min), Some(bounded.max));
-        let offer =
-            Offer::new(request.clone(), actions, Some(ask)).map_err(|error| NotPorted::new(error.to_string()))?;
+        let offer = Offer::new(request.clone(), actions, Some(ask))
+            .map_err(|error| Guard::invalid("inconsistent_offer", error.to_string()))?;
         return Ok(Some(ServedOffer {
             offer,
             rules: EffectRules::Targets(rules),
@@ -278,15 +291,15 @@ fn choose(state: &GameState, request: &PendingRequest, book: &CardBook) -> Resul
         }));
     }
     // Le PHP lève : la demande est ouverte alors que plus aucun rôle ne demande de pièces.
-    Err(NotPorted::new(format!(
-        "« {} » has no target left to choose.",
-        asked::node_text(asked.node)
-    )))
+    Err(Guard::invalid(
+        "no_target_left",
+        format!("« {} » has no target left to choose.", asked::node_text(asked.node)),
+    ))
 }
 
 /// `EffectOffer::option()` (10.31) : une option d'un choix (FAQ A79 : chacune est offerte, valide ou non),
 /// ou un type de carte (« choose a card type » — les quatre types dans l'ordre du PHP, FAQ A176).
-fn option(state: &GameState, request: &PendingRequest, book: &CardBook) -> Result<Option<ServedOffer>, NotPorted> {
+fn option(state: &GameState, request: &PendingRequest, book: &CardBook) -> Result<Option<ServedOffer>, Guard> {
     let asked = Asked::of(state, book)?;
     let reading = Reading::of(state, book, &asked)?;
     let turn = state.active_seat.unwrap_or(asked.effect.controller);
@@ -304,15 +317,15 @@ fn option(state: &GameState, request: &PendingRequest, book: &CardBook) -> Resul
                     )
                 })
                 .collect::<Result<_, _>>()
-                .map_err(|error| NotPorted::new(error.to_string()))?;
+                .map_err(|error| Guard::invalid("inconsistent_offer", error.to_string()))?;
             let seats = asked::chooser_seats(choice.chooser.as_ref(), asked.effect.controller, turn);
             if !seats.contains(&request.seat) {
                 return Err(asked_to_wrong_seat(request, &seats));
             }
             let listed = ListedRules::new(&actions, "10.31");
             let ask = asked.ask(asked.next.to_owned(), "10.31", None, None);
-            let offer =
-                Offer::new(request.clone(), actions, Some(ask)).map_err(|error| NotPorted::new(error.to_string()))?;
+            let offer = Offer::new(request.clone(), actions, Some(ask))
+                .map_err(|error| Guard::invalid("inconsistent_offer", error.to_string()))?;
             Ok(Some(ServedOffer {
                 offer,
                 rules: EffectRules::Listed(listed),
@@ -327,10 +340,10 @@ fn option(state: &GameState, request: &PendingRequest, book: &CardBook) -> Resul
                 });
             if !card_type {
                 // Le PHP lève : la demande est ouverte sur une instruction qui n'offre aucune option.
-                return Err(NotPorted::new(format!(
-                    "« {} » offers no option to choose.",
-                    asked::node_text(asked.node)
-                )));
+                return Err(Guard::invalid(
+                    "no_option_offered",
+                    format!("« {} » offers no option to choose.", asked::node_text(asked.node)),
+                ));
             }
             // `CardType::cases()` du PHP : Legend, Unit, Gear, Program — l'ordre de la liaison.
             let actions: Vec<LegalAction> = [
@@ -342,7 +355,7 @@ fn option(state: &GameState, request: &PendingRequest, book: &CardBook) -> Resul
             .iter()
             .map(|(_, name)| LegalAction::new(ActionKind::ChooseOption, vec![name.to_string()]))
             .collect::<Result<_, _>>()
-            .map_err(|error| NotPorted::new(error.to_string()))?;
+            .map_err(|error| Guard::invalid("inconsistent_offer", error.to_string()))?;
             let seats = asked::actors(state, asked.effect, asked.node);
             if !seats.contains(&request.seat) {
                 return Err(asked_to_wrong_seat(request, &seats));
@@ -350,39 +363,39 @@ fn option(state: &GameState, request: &PendingRequest, book: &CardBook) -> Resul
             let listed = ListedRules::new(&actions, "10.31");
             let place = reading.place("target");
             let ask = asked.ask(place.clone(), "10.31", None, None);
-            let offer =
-                Offer::new(request.clone(), actions, Some(ask)).map_err(|error| NotPorted::new(error.to_string()))?;
+            let offer = Offer::new(request.clone(), actions, Some(ask))
+                .map_err(|error| Guard::invalid("inconsistent_offer", error.to_string()))?;
             Ok(Some(ServedOffer {
                 offer,
                 rules: EffectRules::Listed(listed),
                 ask_at: place,
             }))
         }
-        _ => Err(NotPorted::new(format!(
-            "« {} » offers no option to choose.",
-            asked::node_text(asked.node)
-        ))),
+        _ => Err(Guard::invalid(
+            "no_option_offered",
+            format!("« {} » offers no option to choose.", asked::node_text(asked.node)),
+        )),
     }
 }
 
 /// `EffectOffer::number()` (10.31.3, 2.8) : « by up to N », « draw up to N » — un nombre non négatif, signé
 /// pour un ajustement (6.4), et pour un Gig borné par les faces du dé choisi (E8/2.16). `None` quand il ne
 /// reste que 0 (10.7 : pas de choix — un dé à sa borne).
-fn number(state: &GameState, request: &PendingRequest, book: &CardBook) -> Result<Option<ServedOffer>, NotPorted> {
+fn number(state: &GameState, request: &PendingRequest, book: &CardBook) -> Result<Option<ServedOffer>, Guard> {
     let asked = Asked::of(state, book)?;
     let reading = Reading::of(state, book, &asked)?;
     let AskedNode::Instruction(instruction) = &reading.node else {
-        return Err(NotPorted::new(format!(
-            "« {} » asks no number.",
-            asked::node_text(asked.node)
-        )));
+        return Err(Guard::invalid(
+            "no_number_asked",
+            format!("« {} » asks no number.", asked::node_text(asked.node)),
+        ));
     };
     if !adjustment::asks(instruction) {
         // Le PHP lève : la demande est ouverte sur une instruction qui ne demande aucun nombre.
-        return Err(NotPorted::new(format!(
-            "« {} » asks no number.",
-            asked::node_text(asked.node)
-        )));
+        return Err(Guard::invalid(
+            "no_number_asked",
+            format!("« {} » asks no number.", asked::node_text(asked.node)),
+        ));
     }
     let mut die: Option<&crate::state::GigDie> = None;
     if matches!(instruction.verb, Verb::Adjust | Verb::Increase | Verb::Decrease) {
@@ -407,7 +420,7 @@ fn number(state: &GameState, request: &PendingRequest, book: &CardBook) -> Resul
         .iter()
         .map(|n| LegalAction::new(ActionKind::ChooseNumber, vec![crate::request::designation::number(*n)]))
         .collect::<Result<_, _>>()
-        .map_err(|error| NotPorted::new(error.to_string()))?;
+        .map_err(|error| Guard::invalid("inconsistent_offer", error.to_string()))?;
     let seats = asked::actors(state, asked.effect, asked.node);
     if !seats.contains(&request.seat) {
         return Err(asked_to_wrong_seat(request, &seats));
@@ -417,7 +430,8 @@ fn number(state: &GameState, request: &PendingRequest, book: &CardBook) -> Resul
     let min = numbers.iter().min().copied().unwrap_or(0);
     let max = numbers.iter().max().copied().unwrap_or(0);
     let ask = asked.ask(place.clone(), "10.31.3", Some(min), Some(max));
-    let offer = Offer::new(request.clone(), actions, Some(ask)).map_err(|error| NotPorted::new(error.to_string()))?;
+    let offer = Offer::new(request.clone(), actions, Some(ask))
+        .map_err(|error| Guard::invalid("inconsistent_offer", error.to_string()))?;
     Ok(Some(ServedOffer {
         offer,
         rules: EffectRules::Listed(listed),
@@ -429,7 +443,7 @@ fn number(state: &GameState, request: &PendingRequest, book: &CardBook) -> Resul
 /// pièce pour chaque rôle à choisir. FAQ A165 (E8/2.14) : une instruction optionnelle d'un compte fixe
 /// (`count: N`, sans quantificateur) se fait en entier ou pas du tout ; tout autre span demande une pièce au
 /// moins. Lu aussi par le contrôle de validité d'une activation (`turn::activate_rules::invalid()`, fiche 3.28).
-pub(crate) fn possible(state: &GameState, asked: &Asked, seat: i64, book: &CardBook) -> Result<bool, NotPorted> {
+pub(crate) fn possible(state: &GameState, asked: &Asked, seat: i64, book: &CardBook) -> Result<bool, Guard> {
     let reading = Reading::of(state, book, asked)?;
     if let AskedNode::Instruction(instruction) = &reading.node
         && instruction.verb == Verb::Pay
@@ -440,7 +454,7 @@ pub(crate) fn possible(state: &GameState, asked: &Asked, seat: i64, book: &CardB
         return payment
             .shortfall(seat_state, amount, "the cost", None)
             .map(|shortfall| shortfall.is_none())
-            .map_err(NotPorted::new);
+            .map_err(Guard::undescribed_payer);
     }
     for role in ["actor", "target", "object"] {
         let span = reading.span(role)?;

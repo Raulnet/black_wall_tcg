@@ -7,7 +7,7 @@ use serde::Serialize;
 use super::card_type;
 use crate::cards::ast::{CardType, Keyword};
 use crate::effect::ability;
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::state::{CardInstance, LastingEffect};
 use crate::view::Reading;
 
@@ -30,7 +30,7 @@ pub struct Away<'a> {
 }
 
 /// `CyberpunkLegendsAway::solo()`.
-pub fn badge(reading: &Reading, card: &CardInstance) -> Result<Option<Badge>, NotPorted> {
+pub fn badge(reading: &Reading, card: &CardInstance) -> Result<Option<Badge>, Guard> {
     Ok(soloed(reading, &card.id)?.then_some(Badge {
         text: SOLO,
         rule: "11.29.1",
@@ -39,7 +39,7 @@ pub fn badge(reading: &Reading, card: &CardInstance) -> Result<Option<Badge>, No
 
 /// `CyberpunkLegendsAway::away()` : les Legends que `owner` possède, le field des deux sièges d'abord, puis leurs piles
 /// retirées.
-pub fn of<'a>(reading: &'a Reading, owner: i64) -> Result<Vec<Away<'a>>, NotPorted> {
+pub fn of<'a>(reading: &'a Reading, owner: i64) -> Result<Vec<Away<'a>>, Guard> {
     let seats = &reading.state().seats;
     let fields = seats.iter().map(|seat| ("field", &seat.zones.field));
     let removed = seats.iter().map(|seat| ("removed", &seat.zones.removed));
@@ -68,7 +68,7 @@ pub fn of<'a>(reading: &'a Reading, owner: i64) -> Result<Vec<Away<'a>>, NotPort
 
 /// `CyberpunkLegendsAway::soloed()` : un effet à durée que la carte tient d'elle-même, à la place d'un {Go Solo}. Ce
 /// n'est pas `Persistents::soloed()`, qui le lit d'une source quelconque.
-fn soloed(reading: &Reading, id: &str) -> Result<bool, NotPorted> {
+fn soloed(reading: &Reading, id: &str) -> Result<bool, Guard> {
     for lasting in &reading.state().effects.lasting {
         let own = lasting.source.id == id && lasting.cards.iter().any(|card| card == id);
         if own && at_go_solo(reading, lasting)? {
@@ -79,7 +79,7 @@ fn soloed(reading: &Reading, id: &str) -> Result<bool, NotPorted> {
     Ok(false)
 }
 
-fn at_go_solo(reading: &Reading, lasting: &LastingEffect) -> Result<bool, NotPorted> {
+fn at_go_solo(reading: &Reading, lasting: &LastingEffect) -> Result<bool, Guard> {
     let Some(at) = lasting.at.strip_prefix("keywords.") else {
         return Ok(false);
     };

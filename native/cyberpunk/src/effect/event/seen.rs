@@ -5,9 +5,9 @@
 //! **La Power lue est celle du PHP** (`Card\CurrentPower::of`) : imprimée, Gears équipés, modificateurs des effets à
 //! durée et, depuis la fiche 3.25, modificateurs des effets PERSISTANTS (`PersistentPower::modifiers()`, lus par
 //! [`crate::turn::power::of`]). Elle se lit PARESSEUSEMENT ([`Seen::power`]), seulement là où le PHP l'utilise : une
-//! Power qu'un lecteur changerait et que personne ne lit ne rend rien « non porté ».
+//! Power qu'un lecteur changerait et que personne ne lit n'arrête rien.
 
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::state::{GameState, ZoneKind};
 
 /// `Effect\Event\Seen` — la pièce figée.
@@ -73,7 +73,7 @@ pub fn controller_of(state: &GameState, id: &str) -> Option<i64> {
 /// PERSISTANTS (lus par [`crate::turn::power::of`]). Le combat retenu sur la marque d'une défaite
 /// (`Attack::fought()`, branche des marques) y est lu depuis la fiche 3.26 : [`crate::turn::power::of`] le lit
 /// par [`crate::state::Attack::fought`], l'attaque en cours ou le combat que le perdant en attente a perdu.
-pub fn current_power(state: &GameState, id: &str) -> Result<i64, NotPorted> {
+pub fn current_power(state: &GameState, id: &str) -> Result<i64, Guard> {
     crate::turn::power::of(state, id)
 }
 
@@ -82,7 +82,7 @@ impl Seen {
     /// tient. **La Power n'est PAS lue ici** : le PHP la fige à la construction (`$board ? CurrentPower::of(...) :
     /// null`), mais une lecture que personne n'utilise n'a aucun effet sur ce que le geste rend. Elle se lit
     /// paresseusement, là où le PHP l'utilise : [`Seen::power`].
-    pub fn of(state: &GameState, id: &str) -> Result<Option<Seen>, NotPorted> {
+    pub fn of(state: &GameState, id: &str) -> Result<Option<Seen>, Guard> {
         for (index, seat) in state.seats.iter().enumerate() {
             let Some(zone) = zone_of(state, index, id) else {
                 continue;
@@ -126,7 +126,7 @@ impl Seen {
     /// l'utilise : un filtre de valeur (`EventMatch::filtered()`), la marge d'un déclencheur créé
     /// (`Awaited::met()`), la source d'un effet rendu pending (`Triggered`). Sur le terrain et le Legends area
     /// seulement (`$board`), comme le PHP ; ailleurs `None`.
-    pub fn power(&self, read: &GameState) -> Result<Option<i64>, NotPorted> {
+    pub fn power(&self, read: &GameState) -> Result<Option<i64>, Guard> {
         let board = matches!(self.zone, Some(ZoneKind::Field) | Some(ZoneKind::Legends));
         if !board {
             return Ok(None);

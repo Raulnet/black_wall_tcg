@@ -33,7 +33,7 @@ use crate::cards::ast::CardType;
 use crate::cards::{CardBook, CardKey, CardName, Characteristics};
 use crate::effect::persistent::Question;
 use crate::pay::Payment;
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::request::{ActionKind, ActionVerdict, LegalAction};
 use crate::state::{CardInstance, GameState};
 
@@ -59,37 +59,34 @@ pub(crate) fn type_name(card_type: CardType) -> &'static str {
     }
 }
 
-/// Le livre des cartes suivies ([`super::cards`]), « non porté » quand l'export ne se lit pas.
-pub(crate) fn book() -> Result<&'static CardBook, NotPorted> {
-    super::cards().ok_or_else(|| NotPorted::new("le jeu quand l'export suivi des cartes ne se lit pas".to_owned()))
+/// Le livre des cartes suivies ([`super::cards`]), une garde quand l'export ne se lit pas.
+pub(crate) fn book() -> Result<&'static CardBook, Guard> {
+    super::cards().ok_or_else(Guard::unreadable_cards)
 }
 
-/// `$this->cards->characteristics($slug)` : ce que le moteur lit d'une carte, ou « non porté » quand le corpus suivi ne
+/// `$this->cards->characteristics($slug)` : ce que le moteur lit d'une carte, ou une garde quand le corpus suivi ne
 /// la décrit pas (le PHP lève).
-pub(crate) fn characteristics<K: CardKey + ?Sized>(slug: &K) -> Result<&'static Characteristics, NotPorted> {
+pub(crate) fn characteristics<K: CardKey + ?Sized>(slug: &K) -> Result<&'static Characteristics, Guard> {
     let book = book()?;
-    let card = book
-        .card_of(slug)
-        .ok_or_else(|| NotPorted::new(format!("la carte `{}`, absente du corpus suivi", slug.slug())))?;
+    let card = book.card_of(slug).ok_or_else(|| Guard::unknown_card(slug.slug()))?;
     card.characteristics()
-        .map_err(|error| NotPorted::new(format!("la carte `{}` ({error})", slug.slug())))
+        .map_err(|error| Guard::undescribed_card(slug.slug(), error))
 }
 
 /// `PlayRules::refusal()` pour une carte de la main du siège `seat` : `Ok(None)` quand l'action est dans l'offre,
 /// `Ok(Some(refus))` sinon, `Err` quand le verdict demande une règle que ce port n'a pas.
-pub(crate) fn refusal(
-    question: &Question,
-    seat: i64,
-    action: &LegalAction,
-) -> Result<Option<ActionVerdict>, NotPorted> {
+pub(crate) fn refusal(question: &Question, seat: i64, action: &LegalAction) -> Result<Option<ActionVerdict>, Guard> {
     let state = question.state();
     let Some(wanted) = hand_type(action.kind()) else {
         // Défensif : l'offre et le jugement ne dispatchent que les quatre actions jouées depuis la main,
         // `hand_type` les couvre toutes (review 4.1 : aucun refus ne nomme sa fiche).
-        return Err(NotPorted::new(format!(
-            "le jugement de `{}` : aucune règle de jeu depuis la main ne le juge",
-            action.kind().as_str()
-        )));
+        return Err(Guard::invalid(
+            "unjudged_action",
+            format!(
+                "le jugement de `{}` : aucune règle de jeu depuis la main ne le juge",
+                action.kind().as_str()
+            ),
+        ));
     };
     let arity = if wanted == CardType::Gear { 2 } else { 1 };
     if action.designates().len() != arity {
@@ -136,14 +133,14 @@ pub(crate) fn refusal(
 
     Payment::new(question.book())
         .shortfall(owner, cost, id, None)
-        .map_err(|error| NotPorted::new(format!("le paiement ({error})")))
+        .map_err(Guard::undescribed_payer)
 }
 
 /// `ProgramCost::of()` : les €$ à payer pour jouer `slug` de la main du siège `seat`, son coût imprimé `printed`
 /// (11.1.2) — porté depuis la fiche 3.25 par [`crate::effect::persistent::program_cost`] : les changements de coût
 /// de la carte elle-même (lignes exécutées, conditions lues debout, « for each » compté), puis les lignes
 /// persistantes des autres cartes (`Gestures::playCost()`).
-pub(crate) fn cost(question: &Question, seat: i64, slug: &CardName, printed: i64) -> Result<i64, NotPorted> {
+pub(crate) fn cost(question: &Question, seat: i64, slug: &CardName, printed: i64) -> Result<i64, Guard> {
     crate::effect::persistent::program_cost(question, seat, slug, printed)
 }
 
@@ -162,7 +159,7 @@ pub(crate) fn legend_refusal(
     state: &GameState,
     seat: i64,
     action: &LegalAction,
-) -> Result<Option<ActionVerdict>, NotPorted> {
+) -> Result<Option<ActionVerdict>, Guard> {
     let designates = action.designates();
     if designates.len() != 1 {
         // `Board::arity($action, 1)`.
@@ -203,7 +200,7 @@ pub(crate) fn legend_refusal(
 
     Payment::new(book()?)
         .shortfall(owner, printed_cost, wanted, Some(wanted.as_str()))
-        .map_err(|why| NotPorted::new(format!("la Sell Tag d'une Legend que le lecteur refuse ({why})")))
+        .map_err(Guard::undescribed_payer)
 }
 
 /// `Board::card($owner, ZoneKind::Hand, $id)`.

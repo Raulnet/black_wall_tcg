@@ -13,7 +13,7 @@ use std::collections::HashMap;
 
 use crate::cards::CardBook;
 use crate::effect::sights;
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::state::{CardInstance, GameState, SeatState, ZoneKind};
 
 /// Les cartes cachées à un lecteur. La table se consulte et ne se parcourt jamais pour écrire : aucun octet ne dépend de
@@ -24,7 +24,7 @@ pub struct HiddenCards<'a> {
 
 impl<'a> HiddenCards<'a> {
     /// `CyberpunkHiddenCards::for()`, avec ce qu'un effet en cours montre (`Sights::of()`).
-    pub fn of(state: &'a GameState, viewer: i64, book: &CardBook) -> Result<HiddenCards<'a>, NotPorted> {
+    pub fn of(state: &'a GameState, viewer: i64, book: &CardBook) -> Result<HiddenCards<'a>, Guard> {
         let sights = sights::of(state, book)?;
         let mut names = HashMap::new();
         for seat in &state.seats {

@@ -5,7 +5,7 @@
 //! [`super::steal`] qui les déplace ensemble quand la demande se ferme. Comme en PHP, l'offre ne lit ni la power ni
 //! les restrictions : celles-ci limitent le COMPTE de `AttackReading::toSteal()`, pas les candidats de `StealRules`.
 
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::request::{ActionKind, ActionVerdict, LegalAction, Offer, PendingRequest, RequestKind, designation};
 use crate::state::{DieIdentity, GameState, GigDie};
 
@@ -13,7 +13,7 @@ use super::index;
 
 /// `TurnOffer::offer()` pour `steal` : un candidat par dé de la Gig area adverse, celui déjà choisi refusé, trié par
 /// identifiant par [`Offer::new`]. Une offre vide est refusée par le PHP ; le Rust le nomme au lieu de lever.
-pub(crate) fn offer(state: &GameState, request: &PendingRequest) -> Result<Offer, NotPorted> {
+pub(crate) fn offer(state: &GameState, request: &PendingRequest) -> Result<Offer, Guard> {
     let seat = request.seat;
     let legal = candidates(state, seat)
         .into_iter()
@@ -21,7 +21,7 @@ pub(crate) fn offer(state: &GameState, request: &PendingRequest) -> Result<Offer
         .collect();
 
     Offer::new(request.clone(), legal, None)
-        .map_err(|invalid| NotPorted::new(format!("l'offre de `steal` ({invalid})")))
+        .map_err(|invalid| Guard::invalid("inconsistent_offer", format!("l'offre de `steal` ({invalid})")))
 }
 
 /// Le jugement d'une réponse à la demande `steal`, dans l'ordre d'`Offer::judge()` : le siège demandé, l'identifiant,

@@ -1,6 +1,6 @@
 //! Les pas imposés du tour, portés depuis `src/Plugin/CyberpunkTCG/Game/Turn/` — règle par règle, une fiche E11/3.x à
 //! la fois, sur [le patron de la mise en place](crate::setup) : le CHOIX du pas est porté entier, chaque branche dont
-//! le corps n'est pas encore écrit rend [`NotPorted`] en la nommant.
+//! aucune partie n'atteint le corps rend sa [`Guard`].
 //!
 //! | Rust | PHP | Fiche |
 //! |---|---|---|
@@ -41,11 +41,8 @@
 //! **Ce que l'arbitre sert du tour à la fiche 3.5** : `check_seven_gigs`, `ready`, `draw`, `open_main_phase` (la Start
 //! Phase moins ses effets), la réponse `pass_turn` à la demande `main_phase` (et ses refus qui ne lisent pas l'offre
 //! entière, [`pass_rules`](self::pass_rules)), `lose_lag`, `reset_turn_actions`, `begin_overtime` et `begin_turn`, chacun
-//! avec la fin de partie qu'il prononce (sept Gigs, l'overtime, un deck vide). Tout le reste rend « non porté » : un effet
-//! en attente ou en cours (fiche 3.18), la Main Phase (une attaque, 3.12 → 3.15 ; la demande rouverte après un effet,
-//! 3.18 ; l'offre de la demande et ses autres réponses, 3.6 et suivantes), `end_of_turn_triggers` /
-//! `end_of_turn_effects` et `start_of_turn_effects` (3.29), un `ready` ou une obligation d'attaquer sous une
-//! forme que [`restrictions`](self::restrictions) ne lit pas (3.27, garde défensive).
+//! avec la fin de partie qu'il prononce (sept Gigs, l'overtime, un deck vide). Les paragraphes
+//! suivants disent ce que chaque fiche a ajouté.
 //!
 //! **La réponse `sell_for_turn` à la fiche 3.6** : jugée entière, acceptée ou refusée ([`sell_rules`](self::sell_rules)),
 //! et sa conséquence ([`sell`](self::sell)), servies par `Referee::answer()` ; la demande `main_phase` reste ouverte.
@@ -183,13 +180,13 @@ pub(crate) use go_solo_rules::{GoSoloLines, go_solo_lines};
 pub(crate) use react_rules::{Reactions, reactions};
 
 use crate::cards::CardBook;
-use crate::referee::{Advanced, ImposedStep, NotPorted, Revealed, StepTaken, Unserved};
+use crate::referee::{Advanced, ImposedStep, Revealed, StepTaken, Unserved};
 use crate::state::{GameState, Phase};
 
 /// Les cartes suivies (`data/cards.json`, le même export que lit le PHP), le livre partagé du processus
 /// — le `CharacteristicsReader` que `SellRules`, `PlayRules`, `CallRules` et `Payment` reçoivent en PHP, partagé par
 /// les règles du tour (fiches 3.6, 3.7, 3.10). `None` si l'export ne se lit pas (`cards_contract.rs` le tient lisible) :
-/// chaque règle rend alors « non porté », en le nommant.
+/// chaque règle rend alors la forme non servie `cards`.
 ///
 /// Dans les tests seulement, le livre du cas de scénario que ce fil joue ([`crate::scenarios`], cyberpunk E12/3.2).
 pub(crate) fn cards() -> Option<&'static CardBook> {
@@ -308,11 +305,6 @@ pub fn next(state: GameState, chance: Option<&crate::chance::Chance>) -> Result<
         Some(Phase::End) => end::next(state).map(Advanced::Taken),
         None => Ok(Advanced::Rest(state)),
     }
-}
-
-/// « Non porté », nommé : la route le rend en `501`.
-fn not_ported(what: &str) -> Unserved {
-    NotPorted::new(what.to_owned()).into()
 }
 
 /// Le siège actif : `(int) $state->activeSeat` du PHP, où `null` vaudrait `0` (un tour a toujours son siège actif).

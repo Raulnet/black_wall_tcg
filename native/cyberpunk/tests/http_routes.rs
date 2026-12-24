@@ -1,7 +1,7 @@
 //! Le contrat HTTP de Cyberpunk TCG (cyberpunk E11/1.5), route par route, à travers le VRAI service : une requête
 //! écrite à la main traverse un socket, le core et `CyberpunkEngine`. Chaque route lit son corps (l'état par le
 //! contrat d'état de la 1.2), puis répond `200` pour ce qui est porté (fiche 3.1 : `tests/setup_contract.rs`) ; un corps
-//! faux est une erreur, jamais « non migré ».
+//! faux, un état qu'aucune partie ne produit ou une forme non servie est une erreur.
 //! Les exemples de `src/Plugin/CyberpunkTCG/document/engine/http.md` sont ces requêtes et ces réponses.
 
 use std::io::{Read, Write};
@@ -147,18 +147,35 @@ fn le_journal_rend_une_ligne_de_ses_deux_etats() {
     assert_eq!(post("journal", &body), error("bad_request", expected));
 }
 
-/// Aucune route écrite n'est plus sans service : ce qui répond `501` est une garde sur un état qu'aucune partie ne produit.
+/// Un état qu'aucune partie ne produit : `400 invalid_state`, la garde rencontrée dans son message (fiche E12/3.3).
 #[test]
-fn un_etat_que_l_arbitre_ne_porte_pas_est_non_migre() {
+fn un_etat_qu_aucune_partie_ne_produit_nomme_sa_garde() {
     let mut asked = state("steal-chosen");
     asked["payload"]["request"] = json!({ "seat": 0, "kind": "order_effects" });
-    let expected = concat!(
-        r#"{"contract":"1.0","content":"1.0","not_migrated":{"route":"legal-actions","#,
-        r#""message":"la route legal-actions de Cyberpunk TCG n'est pas encore migrée en Rust"}}"#
-    );
     assert_eq!(
         post("legal-actions", &request(json!({ "state": asked }))),
-        (501, expected.to_owned())
+        error(
+            "invalid_state",
+            "empty_offer : The `order_effects` request is open with no legal option: 10.7 asks nothing."
+        )
+    );
+}
+
+/// Une forme que le moteur ne sert pas : la seule ligne activée du corpus que le compilateur ne lit pas, qu'aucune partie
+/// ne résout, puisqu'elle n'est jamais offerte (8.14).
+#[test]
+fn une_forme_que_le_moteur_ne_sert_pas_est_nommee() {
+    let mut asked = state("delayed-trigger");
+    let resolving = &mut asked["payload"]["effects"]["resolving"];
+    resolving["effect"]["source"]["card"] = json!("wired-reaver");
+    resolving["next"] = json!("effects.0");
+    resolving["done"] = json!([]);
+    assert_eq!(
+        post("advance", &request(json!({ "state": asked, "declared": null }))),
+        error(
+            "unserved_form",
+            "node/unparsed : « [BREACH] If you do, a Rival discards 1 » is no choice nor created trigger."
+        )
     );
 }
 
@@ -351,7 +368,7 @@ fn repondre_a_first_or_second_rend_200_et_sans_demande_le_refus_de_rien_demande(
 #[test]
 fn lister_les_actions_legales_sans_demande_rend_offer_null() {
     // Fiche 4.1, D.2 : `steal-chosen` n'a aucune demande ouverte — `LegalActions::offer()` rend null
-    // (LegalActions.php:46-48), la route rend `{"offer":null}` et non plus 501.
+    // (LegalActions.php:46-48), la route rend `{"offer":null}`.
     let body = request(json!({ "state": state("steal-chosen") }));
 
     assert_eq!(

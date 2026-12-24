@@ -50,8 +50,8 @@ fn advance(payload: &Value) -> Outcome {
     handle(GameRoute::Advance, payload, json!({}))
 }
 
-fn not_migrated(outcome: &Outcome) -> bool {
-    matches!(outcome, Outcome::NotMigrated { .. })
+fn is_served(outcome: &Outcome) -> bool {
+    matches!(outcome, Outcome::Answered(_))
 }
 
 fn text(outcome: Outcome) -> String {
@@ -155,8 +155,8 @@ fn la_declaration_depense_l_attaquant_nomme_l_attaque_et_ferme_la_demande() {
         route: GameRoute::LegalActions,
         body,
     });
-    assert!(!not_migrated(&offer), "{offer:?}");
-    assert!(!not_migrated(&answer(&reacting, 1, "end_react_step")));
+    assert!(is_served(&offer), "{offer:?}");
+    assert!(is_served(&answer(&reacting, 1, "end_react_step")));
 }
 
 #[test]
@@ -182,10 +182,10 @@ fn les_pas_suivants_de_l_attaque() {
     state["request"] = Value::Null;
     // `fight` est servi depuis la fiche 3.14 — le vecteur de la 3.14 (`tests/fight.rs`) le compare à l'octet.
     state["attack"] = json!({"attacker": "s0-m90", "target": "s1-m90", "step": "fight", "chosen": []});
-    assert!(!not_migrated(&advance(&state)), "fight");
+    assert!(is_served(&advance(&state)), "fight");
     // `steal` est servi depuis la fiche 3.15 contre le Gig area (`target` nulle) — le vecteur dédié le compare à l'octet.
     state["attack"] = json!({"attacker": "s0-m90", "target": null, "step": "steal", "chosen": []});
-    assert!(!not_migrated(&advance(&state)), "steal");
+    assert!(is_served(&advance(&state)), "steal");
     // La reprise de la React Step est servie depuis la fiche 3.18 : `resume_react_step` rouvre la demande `react`
     // du siège qui défend (9.11).
     state["attack"] = json!({"attacker": "s0-m90", "target": "s1-m90", "step": "react", "chosen": []});
@@ -315,7 +315,6 @@ fn les_lignes_persistantes_d_attaque_et_les_permissions_sont_lues() {
     };
     let accepted = |name: &str, action: &str| {
         let outcome = answer(&payload(name), 0, action);
-        assert!(!not_migrated(&outcome), "{name}, {action} : {outcome:?}");
         assert!(
             matches!(outcome, Outcome::Answered(_)),
             "{name}, {action} : {outcome:?}"

@@ -5,37 +5,35 @@
 //!
 //! Le PHP lève une `LogicException` quand la carte n'a pas de capacité à la ligne de l'effet (« The card %s has no
 //! ability at line %d: effect %d cannot resolve it. ») : une partie jouée ne rencontre pas ce cas. Ici il rend un
-//! « non porté » défensif, qui nomme le manque.
+//! une garde, qui nomme le manque.
 
 use crate::cards::ast::Line;
 use crate::cards::{Card, CardBook, CardKey};
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 
 /// La ligne de la carte à cet index, celle que `Resolving::of()` et `Asked::of()` cherchent : son index est celui de
 /// l'effet et elle porte une capacité. L'erreur porte le message du `LogicException` du PHP.
-pub fn line<'a>(book: &'a CardBook, card: &str, index: i64, effect: i64) -> Result<&'a Line, NotPorted> {
+pub fn line<'a>(book: &'a CardBook, card: &str, index: i64, effect: i64) -> Result<&'a Line, Guard> {
     let Some(ast) = book.card_of(card).map(|card| &card.ast) else {
-        return Err(NotPorted::new(format!(
-            "la carte {card} n'a pas de CardAst lisible : l'effet {effect} ne peut résoudre sa ligne {index}"
-        )));
+        return Err(Guard::unknown_card(card));
     };
     ast.lines
         .iter()
         .find(|line| line.index == index && line.ability.is_some())
         .ok_or_else(|| {
-            NotPorted::new(format!(
-                "The card {card} has no ability at line {index}: effect {effect} cannot resolve it."
-            ))
+            Guard::invalid(
+                "no_ability_at_line",
+                format!("The card {card} has no ability at line {index}: effect {effect} cannot resolve it."),
+            )
         })
 }
 
 /// Toutes les lignes de la carte, dans l'ordre imprimé — ce que `Held::afterPlayed()` parcourt.
-pub fn lines<'a, K: CardKey + ?Sized>(book: &'a CardBook, card: &K) -> Result<&'a [Line], NotPorted> {
+pub fn lines<'a, K: CardKey + ?Sized>(book: &'a CardBook, card: &K) -> Result<&'a [Line], Guard> {
     self::card(book, card).map(|card| card.ast.lines.as_slice())
 }
 
 /// La carte elle-même, ses champs imprimés et son CardAst.
-pub fn card<'a, K: CardKey + ?Sized>(book: &'a CardBook, card: &K) -> Result<&'a Card, NotPorted> {
-    book.card_of(card)
-        .ok_or_else(|| NotPorted::new(format!("la carte {} n'a pas de CardAst lisible", card.slug())))
+pub fn card<'a, K: CardKey + ?Sized>(book: &'a CardBook, card: &K) -> Result<&'a Card, Guard> {
+    book.card_of(card).ok_or_else(|| Guard::unknown_card(card.slug()))
 }

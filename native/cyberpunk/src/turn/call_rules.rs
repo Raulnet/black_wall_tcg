@@ -22,7 +22,7 @@
 use super::index;
 use crate::effect::persistent::Question;
 use crate::pay::Payment;
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::request::{ActionVerdict, LegalAction};
 use crate::state::CardInstance;
 
@@ -30,7 +30,7 @@ use crate::state::CardInstance;
 const COST: i64 = 1;
 
 /// Le verdict de `call_legend` à la demande `main_phase` du siège `seat` (déjà vérifié : c'est le siège demandé).
-pub(crate) fn judge(question: &Question, seat: i64, action: LegalAction) -> Result<ActionVerdict, NotPorted> {
+pub(crate) fn judge(question: &Question, seat: i64, action: LegalAction) -> Result<ActionVerdict, Guard> {
     Ok(match refusal(question, seat, &action)? {
         Some(refused) => refused,
         None => ActionVerdict::accept(action),
@@ -40,12 +40,8 @@ pub(crate) fn judge(question: &Question, seat: i64, action: LegalAction) -> Resu
 /// `CallRules::refusal()`, ses quatre refus dans l'ordre du PHP : l'arité, un appel déjà fait ce tour, une carte qui
 /// n'est pas une Legend face cachée du Legends area du siège, un coût qui ne se paie pas en entier. `Err` quand le coût
 /// pourrait être changé par un effet, ou que le lecteur des cartes ne sait pas décrire une carte qui paierait (le PHP
-/// lève) : « non porté » plutôt qu'un verdict inventé.
-pub(crate) fn refusal(
-    question: &Question,
-    seat: i64,
-    action: &LegalAction,
-) -> Result<Option<ActionVerdict>, NotPorted> {
+/// lève) : une garde plutôt qu'un verdict inventé.
+pub(crate) fn refusal(question: &Question, seat: i64, action: &LegalAction) -> Result<Option<ActionVerdict>, Guard> {
     let state = question.state();
     let designates = action.designates();
     if designates.len() != 1 {
@@ -77,7 +73,7 @@ pub(crate) fn refusal(
     let cost = cost(question, seat)?;
     Payment::new(question.book())
         .shortfall(owner, cost, "Call a Legend", None)
-        .map_err(|why| NotPorted::new(format!("la Sell Tag d'une Legend que le lecteur refuse ({why})")))
+        .map_err(Guard::undescribed_payer)
 }
 
 /// `Board::card($owner, ZoneKind::Legends, $id)` : la première carte du Legends area qui porte cette identité.
@@ -88,6 +84,6 @@ pub(crate) fn legend<'a>(legends: &'a [CardInstance], id: &str) -> Option<&'a Ca
 /// `$this->gestures?->callCost($state, $seat, self::COST) ?? self::COST` — [le coût](self#le-cout) : 1 €$, ou 0 au
 /// tour du siège sous une ligne « Call a Legend for free » qui s'applique — portée depuis la fiche 3.25 par
 /// [`crate::effect::persistent::call_cost`].
-pub(crate) fn cost(question: &Question, seat: i64) -> Result<i64, NotPorted> {
+pub(crate) fn cost(question: &Question, seat: i64) -> Result<i64, Guard> {
     crate::effect::persistent::call_cost(question, seat, COST)
 }

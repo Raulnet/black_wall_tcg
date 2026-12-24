@@ -13,8 +13,7 @@
  * `main_phase` ouverte, Corpo Security (`s0-m01`) au terrain. Au Legends area du siège 0 : Hanako Arasaka (`s0-l1`, une
  * Sell Tag), Kerry Eurodyne (`s0-l2`) et Padre (`s0-l3`, qui imprime `{Call}`), face cachée. Depuis la fiche 3.25,
  * le coût de l'appel est lu (`Gestures::callCost()`) : l'appel gratuit que Panam Palmer permet (cas `panam`) est
- * servi, comparé à l'octet — une réponse marquée `notPorted` serait rendue « non portée » par le Rust, la fiche
- * nommée, il n'en reste aucune dans ce vecteur. Aucun fichier de `Game/` n'est modifié.
+ * servi, comparé à l'octet. Aucun fichier de `Game/` n'est modifié.
  */
 
 declare(strict_types=1);
@@ -160,9 +159,6 @@ foreach ($cases as $name => [$payload, $answers]) {
                 $answer,
                 ParityBodies::json($answer->state->toArray()),
             )];
-        if (isset($one[2])) {
-            $entry['notPorted'] = $one[2];
-        }
         $case['answers'][] = $entry;
     }
     $out[$name] = $case;

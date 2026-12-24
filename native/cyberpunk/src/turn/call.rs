@@ -21,8 +21,8 @@ use std::collections::BTreeMap;
 
 use crate::effect::persistent::Question;
 use crate::fact::Fact;
-use crate::pay::{Payment, Spent, pay};
-use crate::referee::NotPorted;
+use crate::pay::{Payment, pay};
+use crate::referee::Guard;
 use crate::state::GameState;
 use crate::turn::skipped::{SkippedEffect, SkippedGenre};
 
@@ -42,24 +42,27 @@ pub(crate) struct Called {
 /// `CallALegend::consequence()` d'un fait accepté `call_legend` — jugé avant par
 /// [`refusal`](super::call_rules::refusal) : la Legend est face cachée au Legends area du siège, et le coût se paie en
 /// entier.
-pub(crate) fn consequence(mut state: GameState, fact: &Fact) -> Result<Called, NotPorted> {
+pub(crate) fn consequence(mut state: GameState, fact: &Fact) -> Result<Called, Guard> {
     let seat = fact.seat();
     let id = fact
         .designates()
         .first()
-        .ok_or_else(|| NotPorted::new("un appel qui ne désigne aucune Legend".to_owned()))?;
+        .ok_or_else(|| Guard::invalid("fact_without_designation", "un appel qui ne désigne aucune Legend"))?;
     let owner = &state.seats[index(seat)];
     // `Board::card(…, ZoneKind::Legends, $legendId) ?? throw` : la Legend telle qu'elle est AVANT le paiement.
     let called = legend(&owner.zones.legends, id)
-        .ok_or_else(|| NotPorted::new(format!("{id}, absente du Legends area du siège {seat}")))?
+        .ok_or_else(|| {
+            Guard::invalid(
+                "legend_not_in_area",
+                format!("{id}, absente du Legends area du siège {seat}"),
+            )
+        })?
         .clone();
     let cost = cost(&Question::of(&state, book()?), seat)?;
     let book = book()?;
     // `$this->pay->spend($state->seat($seat), $cost)` : aucune carte exclue (`$except` est la Legend JOUÉE au terrain).
     let owner = &mut state.seats[index(seat)];
-    let paid = pay(&Payment::new(book), owner, cost, None).map_err(|spent| match spent {
-        Spent::Short(message) | Spent::Unreadable(message) => NotPorted::new(format!("le paiement ({message})")),
-    })?;
+    let paid = pay(&Payment::new(book), owner, cost, None)?;
 
     // `flipped()` : chaque carte du Legends area qui porte l'identité de la Legend, retournée face visible ; son
     // orientation reste celle que le paiement lui a laissée.

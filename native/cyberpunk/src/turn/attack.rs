@@ -21,8 +21,7 @@
 //! `declare` → `open_react_step`, servi ici : l'attaque passe au pas `react` et le joueur qui défend est demandé
 //! (`react`, 9.7). L'offre de cette demande et ses réponses sont la fiche 3.13 ; `fight` est servi depuis la
 //! fiche 3.14 ([`super::fight`]) et `open_steal_step` / `steal` depuis la fiche 3.15 ([`super::steal`]) ;
-//! `resume_react_step` (une demande `react` rouverte après un effet, 3.13 et 3.18) et `resume_main_phase`
-//! (3.18) restent « non portés » ; les remplacements d'un combat (`effects.replaced`) sont servis depuis la
+//! `resume_react_step` (une demande `react` rouverte après un effet) et `resume_main_phase` depuis la 3.18 ; les remplacements d'un combat (`effects.replaced`) sont servis depuis la
 //! fiche 3.26.
 
 use std::collections::BTreeMap;
@@ -33,7 +32,7 @@ use crate::effect::event::seen::Seen;
 use crate::effect::lasting;
 use crate::fact::Fact;
 use crate::invariants::zone_of;
-use crate::referee::{Advanced, ImposedStep, NotPorted, Revealed, StepTaken, Unserved};
+use crate::referee::{Advanced, Guard, ImposedStep, Revealed, StepTaken, Unserved};
 use crate::request::designation;
 use crate::state::{Attack, AttackStep, CardInstance, GameState, PendingRequest, Readiness, RequestKind};
 use crate::turn::skipped::SkippedGenre;
@@ -45,10 +44,13 @@ use super::{TurnStep, active, index};
 
 /// `AttackAnswers::declare()` d'un fait `attack` accepté — jugé avant par [`super::attack_rules::refusal`] :
 /// l'attaquant est une Unit prête du terrain du siège, la cible valide.
-pub(crate) fn declare(state: GameState, fact: &Fact) -> Result<Played, NotPorted> {
+pub(crate) fn declare(state: GameState, fact: &Fact) -> Result<Played, Guard> {
     let seat = fact.seat();
     let [attacker, target] = fact.designates() else {
-        return Err(NotPorted::new("une attaque qui ne désigne pas deux pièces".to_owned()));
+        return Err(Guard::invalid(
+            "fact_without_designation",
+            "une attaque qui ne désigne pas deux pièces",
+        ));
     };
     let book = book()?;
     let mut after = lasting::attacked(state, attacker);
@@ -118,7 +120,7 @@ pub(super) fn next(state: GameState) -> Result<Advanced, Unserved> {
         // `AttackSteps.php:62` : le PHP LÈVE — la React Step ne se termine que par une réponse, un `advance` sur
         // un état qui la tient sans la boucle de l'arbitre tombe sur cette `LogicException` (review 4.1).
         AttackStep::React => {
-            Err(NotPorted::raised("LogicException", "The React Step ends by an answer (9.12).".to_owned()).into())
+            Err(Guard::raised("LogicException", "The React Step ends by an answer (9.12).".to_owned()).into())
         }
         AttackStep::Fight => super::fight_step(state).map(Advanced::Taken),
         AttackStep::Steal => super::steal_step(state).map(Advanced::Taken),

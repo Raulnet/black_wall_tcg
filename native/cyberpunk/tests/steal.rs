@@ -1,12 +1,9 @@
 //! Le Steal Step (cyberpunk E11/3.15) : `open_steal_step`, l'offre de `steal`, les réponses `steal_gig` et le pas
 //! `steal`, comparés à l'octet au vecteur écrit par le moteur PHP (`tests/turn/steal-vector.json`, script du même nom).
-//! Les cas `notPorted` épinglent aussi la fiche et un fragment du message de l'arbitre.
 
 use engine_core::{EngineRequest, GameEngine, GameRoute, Outcome, Refusal};
 use engine_cyberpunk::CyberpunkEngine;
-use engine_cyberpunk::chance::Chance;
-use engine_cyberpunk::referee::{Referee, Unserved};
-use engine_cyberpunk::state::{self, CURRENT};
+use engine_cyberpunk::state::CURRENT;
 use serde_json::{Value, json};
 
 fn vector() -> Value {
@@ -38,10 +35,6 @@ fn answer(payload: &Value, seat: i64, action: &str) -> Outcome {
     handle(GameRoute::Answer, payload, json!({"seat": seat, "action": action}))
 }
 
-fn not_migrated(outcome: &Outcome) -> bool {
-    matches!(outcome, Outcome::NotMigrated { .. })
-}
-
 fn text(outcome: Outcome) -> String {
     let Outcome::Answered(text) = outcome else {
         panic!("{outcome:?}")
@@ -57,47 +50,17 @@ fn payload(case: &Value) -> Value {
     serde_json::from_str(case["state"].as_str().unwrap()).unwrap()
 }
 
-fn advance_not_ported(payload: &Value) -> String {
-    let state = state::read(CURRENT, &payload.to_string()).unwrap();
-    let referee = Referee::new(Chance::for_game(state.seed, None).unwrap());
-    match referee.advance(&state) {
-        Err(Unserved::NotPorted(not_ported)) => not_ported.what,
-        other => panic!("{other:?}"),
-    }
-}
-
-fn answer_not_ported(payload: &Value, seat: i64, action: &str) -> String {
-    let state = state::read(CURRENT, &payload.to_string()).unwrap();
-    let referee = Referee::new(Chance::for_game(state.seed, None).unwrap());
-    match referee.answer(&state, seat, action) {
-        Err(Unserved::NotPorted(not_ported)) => not_ported.what,
-        other => panic!("{action} : {other:?}"),
-    }
-}
-
 #[test]
 fn les_pas_les_offres_et_les_reponses_sont_ceux_du_php() {
     let vector = vector();
-    let (mut advances, mut advances_not_ported) = (0, 0);
-    let (mut offers, mut refused, mut answered, mut answers_not_ported) = (0, 0, 0, 0);
+    let mut advances = 0;
+    let (mut offers, mut refused, mut answered) = (0, 0, 0);
     for (name, case) in vector.as_object().unwrap() {
         let payload = payload(case);
         if let Some(expected) = case["advance"].as_str() {
             let outcome = advance(&payload);
-            if let Some(fiche) = case["notPorted"].as_str() {
-                assert!(not_migrated(&outcome), "{name} : {outcome:?}");
-                let what = advance_not_ported(&payload);
-                assert!(what.contains(&format!("fiche {fiche}")), "{name} : {what}");
-                let fragment = case["fragment"].as_str().unwrap();
-                assert!(
-                    what.contains(fragment),
-                    "{name} : `{what}` ne contient pas `{fragment}`"
-                );
-                advances_not_ported += 1;
-            } else {
-                assert_eq!(text(outcome), expected, "{name}");
-                advances += 1;
-            }
+            assert_eq!(text(outcome), expected, "{name}");
+            advances += 1;
         }
         if let Some(expected) = case["offer"].as_str() {
             assert_eq!(text(offer(&payload)), expected, "{name}, l'offre");
@@ -106,18 +69,6 @@ fn les_pas_les_offres_et_les_reponses_sont_ceux_du_php() {
                 let seat = expected["seat"].as_i64().unwrap();
                 let action = expected["action"].as_str().unwrap();
                 let outcome = answer(&payload, seat, action);
-                if let Some(fiche) = expected["notPorted"].as_str() {
-                    assert!(not_migrated(&outcome), "{name}, {action} : {outcome:?}");
-                    let what = answer_not_ported(&payload, seat, action);
-                    assert!(what.contains(&format!("fiche {fiche}")), "{name}, {action} : {what}");
-                    let fragment = expected["fragment"].as_str().unwrap();
-                    assert!(
-                        what.contains(fragment),
-                        "{name}, {action} : `{what}` ne contient pas `{fragment}`"
-                    );
-                    answers_not_ported += 1;
-                    continue;
-                }
                 if let Some(result) = expected["result"].as_str() {
                     assert_eq!(text(outcome), result, "{name}, {action}");
                     answered += 1;
@@ -137,7 +88,7 @@ fn les_pas_les_offres_et_les_reponses_sont_ceux_du_php() {
             }
         }
     }
-    // Quarante et un pas servis et aucun « non porté » : les sept que les gardes de la fiche 3.15 reconnaissaient
+    // Quarante et un pas servis : les sept que les gardes de la fiche 3.15 reconnaissaient
     // sans les exécuter (déclencheur propre, déclencheur d'un autre, filtre de power rencontré, première fois,
     // marque rétrospective, déclencheur créé, tag rencontré) sont servis depuis la fiche 3.29 et comparés à
     // l'octet, la power persistante de l'attaquant et StealsFewer depuis la fiche 3.25 (fewer, fewer-choice,
@@ -147,11 +98,11 @@ fn les_pas_les_offres_et_les_reponses_sont_ceux_du_php() {
     // restriction-legend-low, restriction-unit, restriction-legend-unit, restriction-no-filters — review 3.27,
     // C1 et C5 : des dés qui discriminent chaque lecture fausse du filtre, et le nœud sans filtres qui barre
     // tout dé —, plus les croisements du rebase restriction-fewer et restriction-fewer-capped, restriction de vol
-    // croisée avec StealsFewer et le plafond des Gigs) ; six offres, six refus et sept réponses acceptées, aucune « non portée » — choisir le dé barré
+    // croisée avec StealsFewer et le plafond des Gigs) ; six offres, six refus et sept réponses acceptées — choisir le dé barré
     // reste accepté, le PHP faisant foi (les restrictions limitent le compte à choisir, pas les candidats).
-    assert_eq!((advances, advances_not_ported), (41, 0));
+    assert_eq!(advances, 41);
     assert_eq!(offers, 6);
-    assert_eq!((refused, answered, answers_not_ported), (6, 7, 0));
+    assert_eq!((refused, answered), (6, 7));
 }
 
 #[test]

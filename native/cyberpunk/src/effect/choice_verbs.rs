@@ -3,7 +3,7 @@
 //! `IgnoreHandler` (`ignore`) et `RestrictionHandler` — le gestionnaire que la MODALITÉ choisit
 //! (`Handlers::handler()`) quand une instruction donne une interdiction, une permission ou une obligation
 //! pour un moment, quel que soit son verbe. Chaque gestionnaire reproduit sa lecture du PHP, messages
-//! compris ; ce qu'il lirait et que le Rust ne porte pas encore rend `NotPorted` en nommant la fiche qui
+//! compris ; ce qu'il lirait et que le Rust ne porte pas encore rend `Guard` en nommant la fiche qui
 //! le portera.
 //!
 //! **La frontière de cette fiche** (PHP à l'appui, `RestrictionHandler` et `Handlers::handler()`) : ce
@@ -16,18 +16,15 @@
 //! Servi depuis la fiche 3.25, livrée : ce que l'effet écrit fait lire ensuite (`Persistents::useCost()`
 //! pour le {Go Solo} de `use`).
 //!
-//! **Ce que ces verbes lisent et qui reste « non porté »**, chaque garde nommant sa fiche :
-//!
-//! | Garde | Ce que le PHP lirait | Fiche |
-//! |---|---|---|
-//! | un déclencheur créé (`EffectNodes::delayed`), que `ignore` ne peut rencontrer qu'en attente | sa création et sa durée | servi depuis la 3.27 (borné et création simple, [`crate::effect::executor`]) |
+//! Une durée ou une forme de restriction qu'aucune carte n'imprime arrête le verbe en `unserved_form`
+//! ([les gardes](../referee/guard.rs#les-gardes)).
 
 use crate::cards::ast::{
     Allegiance, BoundTiming, CardType, Comparison, Duration, Filter, Instruction, Keyword, Modality, Node, OnlyEvent,
     Property, Quantifier, Quantity, Ref, State, Target, TargetType, Verb,
 };
 use crate::cards::keys::Keyed;
-use crate::referee::{InstructionBody, NotPorted};
+use crate::referee::{Guard, InstructionBody};
 use crate::state::{Binding, DieIdentity, EffectDuration, EffectInstance, GameState, LastingEffect};
 use crate::turn::rival_units;
 
@@ -105,7 +102,7 @@ fn ignore_unread(instruction: &Instruction) -> Unread {
 /// `CardType::cases()` du PHP — Legend, Unit, Gear, Program), répété à `{at}` par une liaison qui ne
 /// porte que lui, et montré sous `chosen` ; une liaison sans option, ou d'un rang hors des quatre types,
 /// ne lie rien et montre `chosen` nul (le PHP lit `CardType::cases()[$option] ?? null`).
-fn choose(state: GameState, frame: &Frame, at: &str) -> Result<Resolved, NotPorted> {
+fn choose(state: GameState, frame: &Frame, at: &str) -> Result<Resolved, Guard> {
     let context = &frame.on(&state);
     let option = context
         .bound(&format!("{at}.target"))
@@ -154,7 +151,7 @@ fn use_verb(
     node: &Node,
     instruction: &Instruction,
     at: &str,
-) -> Result<Resolved, NotPorted> {
+) -> Result<Resolved, Guard> {
     let context = &frame.on(&state);
     let cards = designated::cards(context, node, at, "actor")?;
     if cards.is_empty() {
@@ -197,7 +194,7 @@ fn use_verb(
 /// attente en sont retirés (10.11.2), ceux dont le déclencheur attend un `roll` et a lié l'un de ces dés
 /// — un min ou un max roulé puis écarté ne tire rien (FAQ A147). Les dés sont liés à `{at}` et le compte
 /// des effets retirés montré sous `ignored`. Aucun dé entendu, rien n'est fait (10.6.1).
-fn ignore(state: GameState, frame: &Frame, at: &str) -> Result<Resolved, NotPorted> {
+fn ignore(state: GameState, frame: &Frame, at: &str) -> Result<Resolved, Guard> {
     let context = &frame.on(&state);
     let mut dice: Vec<DieIdentity> = Vec::new();
     for (index, _) in context.ability.triggers.iter().enumerate() {
@@ -244,7 +241,7 @@ fn ignore(state: GameState, frame: &Frame, at: &str) -> Result<Resolved, NotPort
 /// — son déclencheur attend un `roll` et a lié un dé de même propriétaire et de même forme. Un effet sans
 /// déclencheur n'est jamais retiré ; le lecteur des capacités (`$context->abilities`) est toujours là
 /// ici, le PHP le tenant nul d'un moteur composé d'une seule ligne.
-fn rolled(context: &Resolving, pending: &EffectInstance, dice: &[DieIdentity]) -> Result<bool, NotPorted> {
+fn rolled(context: &Resolving, pending: &EffectInstance, dice: &[DieIdentity]) -> Result<bool, Guard> {
     let Some(trigger_index) = pending.trigger else {
         return Ok(false);
     };
@@ -253,7 +250,7 @@ fn rolled(context: &Resolving, pending: &EffectInstance, dice: &[DieIdentity]) -
     };
     let place = format!("triggers.{trigger_index}.event.target");
     // `foreach ($context->abilities->abilities($pending->source->card)->lines as $line)` : le PHP lève
-    // sur une carte sans artefact, ici un « non porté » qui le dit.
+    // sur une carte sans artefact, ici une garde.
     for line in ability::lines(context.book, &pending.source.card)? {
         if line.index != pending.line {
             continue;
@@ -399,13 +396,10 @@ fn spared_gigs(target: &Target) -> bool {
 /// (`Restrictions`, `AttackPermits`, `PassRules`, `StealRules`, `Turn\Fight`,
 /// [`crate::turn::restrictions`]), pour ce qu'un effet à durée écrit comme pour une ligne persistante
 /// (lue par `Persistents::active()`, fiche 3.25).
-pub fn restriction(state: GameState, frame: &Frame, node: &Node, at: &str) -> Result<Resolved, NotPorted> {
+pub fn restriction(state: GameState, frame: &Frame, node: &Node, at: &str) -> Result<Resolved, Guard> {
     let context = &frame.on(&state);
     let Node::Instruction(instruction) = node else {
-        return Err(NotPorted::new(format!(
-            "« {} » n'est pas une instruction (garde défensive)",
-            asked::node_text(node)
-        )));
+        return Err(Guard::not_an_instruction(&format!("« {} »", asked::node_text(node))));
     };
     // `RestrictionHandler::role()` : la pièce vaincue pour une passivité (« can't be defeated »), l'acteur
     // sinon.
@@ -495,7 +489,7 @@ pub fn restriction(state: GameState, frame: &Frame, node: &Node, at: &str) -> Re
 /// `next_turn` diffère) et `Lasting::ENDED` ne la fait finir nulle part, ce que
 /// [`crate::effect::lasting`] reproduit. Une durée absente : le PHP lève
 /// (`EffectDuration::from('')`, `ValueError`), refus fidèle.
-fn duration_of(instruction: &Instruction) -> Result<EffectDuration, NotPorted> {
+fn duration_of(instruction: &Instruction) -> Result<EffectDuration, Guard> {
     if next_attack(instruction) || spares(instruction) {
         return Ok(EffectDuration::NextTimeThisTurn);
     }
@@ -504,14 +498,17 @@ fn duration_of(instruction: &Instruction) -> Result<EffectDuration, NotPorted> {
         Some(Duration::UntilYourNextTurn) => Ok(EffectDuration::UntilYourNextTurn),
         Some(Duration::TurnPlayed) => Ok(EffectDuration::TurnPlayed),
         Some(Duration::NextTurn) => Ok(EffectDuration::NextTurn),
-        Some(Duration::DuringYourTurn) => Err(NotPorted::new(format!(
-            "« {} » : la durée `during_your_turn` d'une restriction (garde défensive, aucun nœud du corpus ne l'imprime ; sa lecture est servie depuis la 3.27)",
-            instruction.text
-        ))),
-        None => Err(NotPorted::new(format!(
-            "« {} » : pas de durée (le PHP lève, `EffectDuration::from('')` ; garde défensive, aucune fiche)",
-            instruction.text
-        ))),
+        Some(Duration::DuringYourTurn) => Err(Guard::unserved(
+            "restriction/during_your_turn",
+            format!(
+                "« {} » : la durée `during_your_turn` d'une restriction",
+                instruction.text
+            ),
+        )),
+        None => Err(Guard::unserved(
+            "restriction/no_duration",
+            format!("« {} » : une restriction sans durée", instruction.text),
+        )),
     }
 }
 

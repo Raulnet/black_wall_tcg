@@ -10,7 +10,7 @@
 //! réponses du PHP pour les appelants qui doivent rendre la sienne (review 3.25).
 
 use crate::cards::ast::{Ability, ChoiceOption, Instruction, Node};
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::state::EffectInstance;
 
 /// Les effets d'un nœud : ceux d'un `delayed`, rien pour les autres — `Effect::$effects` du PHP, que
@@ -134,16 +134,16 @@ pub fn node<'a>(ability: &'a Ability, path: &str) -> Option<&'a Node> {
 /// `Paths::node()` en distinguant les DEUX réponses du PHP : `Err` porte le message de la `LogicException`
 /// que `Paths::siblings()` ou `AbilityNode::at()` lèvent sur une place mal formée (l'état et le CardAst ne
 /// s'accorderaient pas), `Ok(None)` rend le `?? null` du PHP après la dernière instruction de la liste.
-/// Les appelants qui lisaient `node()` en « non porté » défensif ou en « ne nomme rien » doivent utiliser
+/// Les appelants qui lisaient `node()` en garde ou en « ne nomme rien » doivent utiliser
 /// celle-ci : une seule réponse, celle du PHP (review 3.25).
-pub fn node_or_raise<'a>(ability: &'a Ability, path: &str) -> Result<Option<&'a Node>, NotPorted> {
+pub fn node_or_raise<'a>(ability: &'a Ability, path: &str) -> Result<Option<&'a Node>, Guard> {
     // `self::siblings($ability, $path)[(int) end($segments)] ?? null` — l'indice final est lu comme le
     // `(int)` du PHP : un non numérique vaut 0 sans lever, un négatif déborde en `null`.
     let mut segments: Vec<&str> = path.split('.').collect();
     let index = php_int(segments.pop().unwrap_or_default());
     if segments.pop() != Some("effects") {
         // `Paths::siblings()` lève une `LogicException` (Paths.php:97) : la garde la porte (fiche 4.1).
-        return Err(NotPorted::raised(
+        return Err(Guard::raised(
             "LogicException",
             format!("The place \"{path}\" is not an instruction of a list of effects."),
         ));
@@ -176,9 +176,9 @@ pub fn node_or_raise<'a>(ability: &'a Ability, path: &str) -> Result<Option<&'a 
 
 /// `AbilityNode::at()` qui lève : `Err` porte la `LogicException` du PHP (AbilityNode.php:69), classe et message,
 /// qui nomme la place passée à `at()` (un sous-chemin quand `Paths::siblings()` l'appelle) — fiche 4.1.
-fn at_or_raise<'a>(ability: &'a Ability, path: &str) -> Result<&'a Node, NotPorted> {
+fn at_or_raise<'a>(ability: &'a Ability, path: &str) -> Result<&'a Node, Guard> {
     at(ability, path).ok_or_else(|| {
-        NotPorted::raised(
+        Guard::raised(
             "LogicException",
             format!("The place \"{path}\" names no node of the ability."),
         )
@@ -227,7 +227,7 @@ pub fn end(ability: &Ability, path: &str) -> Option<String> {
 /// `Paths::onward()` qui lève comme le PHP (review 4.1 B1) : sa boucle relit `node()` à chaque tour — les deux
 /// messages de `node_or_raise` propagent —, et `AbilityNode::at()` sur le parent `$m[1]` lève « names no node »
 /// en nommant ce SOUS-CHEMIN, pas la place entière. `Err` porte la `LogicException` du PHP, classe et message.
-pub fn onward_or_raise(ability: &Ability, path: &str) -> Result<String, NotPorted> {
+pub fn onward_or_raise(ability: &Ability, path: &str) -> Result<String, Guard> {
     let mut path = path.to_owned();
     loop {
         // La condition du `while` du PHP évalue `self::node()` D'ABORD : ses lèvent propagent.

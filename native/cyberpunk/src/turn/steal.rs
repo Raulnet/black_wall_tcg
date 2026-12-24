@@ -15,14 +15,14 @@ use crate::effect::event::occurrence::{EventDie, Occurrence};
 use crate::effect::event::seen::Seen;
 use crate::effect::persistent::Question;
 use crate::fact::Fact;
-use crate::referee::{ImposedStep, NotPorted, PreventedDie, Revealed, StepTaken, StolenDie, Unserved};
+use crate::referee::{Guard, ImposedStep, PreventedDie, Revealed, StepTaken, StolenDie, Unserved};
 use crate::request::designation;
 use crate::state::{Attack, DieIdentity, DieShape, GameState, GigDie, PendingRequest, RequestKind};
 use crate::turn::skipped::SkippedEffect;
 
 use super::play_rules::book;
 use super::triggering::Triggering;
-use super::{TurnStep, active, index, not_ported, overtime, power};
+use super::{TurnStep, active, index, overtime, power};
 
 /// Le compte lu par `AttackReading::toSteal()` et la power montrée par `open_steal_step`.
 #[derive(Debug, Clone, Copy)]
@@ -35,12 +35,14 @@ struct Reading {
 /// `Steal::next()` : tant que aucun dé n'est choisi et qu'il en reste à choisir, ouvrir la demande ; ensuite déplacer.
 pub(crate) fn step(state: GameState) -> Result<StepTaken, Unserved> {
     let Some(attack) = state.attack.clone() else {
-        return Err(not_ported("le pas `steal` sans attaque en cours (le PHP lève)"));
+        return Err(Guard::invalid("no_attack", "le pas `steal` sans attaque en cours").into());
     };
     if attack.target.is_some() {
-        return Err(not_ported(
-            "le pas `steal` contre une Unit : c'est le pas `fight` (garde défensive, aucune fiche)",
-        ));
+        return Err(Guard::invalid(
+            "wrong_attack_target",
+            "le pas `steal` contre une Unit : c'est le pas `fight`",
+        )
+        .into());
     }
     let reading = reading(&state, &attack)?;
     if attack.chosen.is_empty() && reading.to_choose > 0 {
@@ -75,14 +77,15 @@ fn open(mut state: GameState, reading: Reading) -> StepTaken {
 
 /// `AttackAnswers::steal()` : ajouter le dé à `attack.chosen`, ne déplacer aucun dé, et laisser la demande ouverte
 /// tant que `toSteal($chosenState) - count($chosen) - 1` est positif.
-pub(crate) fn choose(mut state: GameState, fact: &Fact) -> Result<GameState, NotPorted> {
+pub(crate) fn choose(mut state: GameState, fact: &Fact) -> Result<GameState, Guard> {
     let Some(mut attack) = state.attack.clone() else {
-        return Err(NotPorted::new(
-            "un choix de Gig sans attaque en cours (`AttackReading::of()` lève en PHP)".to_owned(),
-        ));
+        return Err(Guard::invalid("no_attack", "un choix de Gig sans attaque en cours"));
     };
     let Some(identity) = fact.designates().first().and_then(|one| designation::die_of(one)) else {
-        return Err(NotPorted::new("un `steal_gig` qui ne désigne aucun dé".to_owned()));
+        return Err(Guard::invalid(
+            "fact_without_designation",
+            "un `steal_gig` qui ne désigne aucun dé",
+        ));
     };
     let previous = attack.chosen.len() as i64;
     attack.chosen.push(identity);
@@ -97,7 +100,7 @@ pub(crate) fn choose(mut state: GameState, fact: &Fact) -> Result<GameState, Not
 }
 
 /// `AttackReading::toSteal()` et la power relue pour `open_steal_step`.
-fn reading(state: &GameState, attack: &Attack) -> Result<Reading, NotPorted> {
+fn reading(state: &GameState, attack: &Attack) -> Result<Reading, Guard> {
     // Les lecteurs persistants de power sont lus par `power::of` depuis la fiche 3.25.
     let power = power::of(state, &attack.attacker)?;
     let steals = steals(power);
@@ -113,7 +116,7 @@ fn reading(state: &GameState, attack: &Attack) -> Result<Reading, NotPorted> {
 }
 
 /// `AttackReading::toSteal()` seul : le plateau d'une vue le lit dès la déclaration (cyberpunk E12/2.5).
-pub(crate) fn to_steal(state: &GameState, attack: &Attack) -> Result<i64, NotPorted> {
+pub(crate) fn to_steal(state: &GameState, attack: &Attack) -> Result<i64, Guard> {
     reading(state, attack).map(|reading| reading.to_choose)
 }
 
@@ -147,11 +150,14 @@ fn move_chosen(state: GameState, attack: &Attack) -> Result<StepTaken, Unserved>
     let mut moved: Vec<GigDie> = Vec::new();
     for identity in &protected.chosen {
         let Some(die) = area.iter().find(|die| names(identity, die)) else {
-            return Err(NotPorted::new(format!(
-                "The {} of seat {} is not in the defending Gig area (11.5.1.4).",
-                shape_str(identity.shape),
-                identity.owner
-            ))
+            return Err(Guard::invalid(
+                "gig_not_in_area",
+                format!(
+                    "The {} of seat {} is not in the defending Gig area (11.5.1.4).",
+                    shape_str(identity.shape),
+                    identity.owner
+                ),
+            )
             .into());
         };
         moved.push(die.clone());
@@ -287,7 +293,7 @@ fn protected(state: GameState, attack: &Attack, book: &CardBook) -> Result<Prote
 /// `StealFilter`, lus par le lecteur des restrictions [`super::restrictions`], fiche 3.27, ligne persistante
 /// comprise). Une attaque sur la Gig area est toujours déclarée (FAQ A60) :
 /// elle vole moins, ou rien. Le compte seulement est lu ici, comme `toSteal()` ne le compte.
-fn stealable(state: &GameState, attack: &Attack, power: i64) -> Result<usize, NotPorted> {
+fn stealable(state: &GameState, attack: &Attack, power: i64) -> Result<usize, Guard> {
     let active = active(state);
     let defending = &state.seats[index(1 - active)].zones.gig;
     let question = Question::of(state, super::play_rules::book()?);
@@ -303,7 +309,7 @@ fn stealable(state: &GameState, attack: &Attack, power: i64) -> Result<usize, No
 
 /// `StealsFewer::of()` (fiche 3.25) : combien de Gigs l'attaquant vole en moins maintenant — porté par
 /// [`crate::effect::persistent::steals_fewer`].
-pub(crate) fn steals_fewer(state: &GameState, attacker: &str) -> Result<i64, NotPorted> {
+pub(crate) fn steals_fewer(state: &GameState, attacker: &str) -> Result<i64, Guard> {
     let book = super::play_rules::book()?;
     crate::effect::persistent::steals_fewer(state, book, attacker)
 }
@@ -317,7 +323,7 @@ fn steal_heard(
     attacker: &str,
     moved: &[GigDie],
     active: i64,
-) -> Result<(GameState, Vec<SkippedEffect>), NotPorted> {
+) -> Result<(GameState, Vec<SkippedEffect>), Guard> {
     // `[] === $moved` : rien à entendre, l'attaque finit (`AttackReading::ended($after)`).
     if moved.is_empty() {
         return Ok((ended(state, active), Vec::new()));
@@ -340,11 +346,11 @@ fn steal_heard(
     // `$seen = $this->triggering?->seen($after, $attacker)` ; `$event = null === $seen ? null : new
     // Occurrence('steal', $active, $seen, null, $dice)` — l'attaquant ACTEUR, aucune cible.
     let Some(seen) = Seen::of(&state, attacker)? else {
-        // Le chemin « palier B » du PHP (`AttackReading::skipped()`) : corpus-mort, l'attaquant est au terrain.
-        return Err(NotPorted::new(format!(
-            "l'attaquant `{attacker}`, absent de l'état après le vol (`Seen::of()` le nulle — le PHP bascule
-            alors sur la lecture sautée du palier B, non portée)"
-        )));
+        // Le chemin « palier B » du PHP (`AttackReading::skipped()`) : aucune partie n'y arrive, l'attaquant est au terrain.
+        return Err(Guard::invalid(
+            "card_in_no_area",
+            format!("l'attaquant `{attacker}`, absent de l'état après le vol (`Seen::of()` rend `null`)"),
+        ));
     };
     let event = Occurrence {
         verb: Verb::Steal,

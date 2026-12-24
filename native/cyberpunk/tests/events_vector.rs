@@ -13,8 +13,7 @@
 //! Les cas `attack-pepe-saburo` (la Power de la source pendante que saburo-arasaka modifie, lue par
 //! `PersistentPower::modifiers()`) et `play-gear-inherited-skipped` (le canal `skipped` non vide : le PHP sert le
 //! jeu de Zhuo: Maine's Answer et nomme sa ligne héritée sautée, `genre: equip`, 11.9.4, lu par
-//! `Persistents::inheritsUnexecuted()`), autrefois « non porté » en nommant la fiche 3.25, y sont SERVUS depuis
-//! elle et comparés à l'octet. S'y ajoutent les pas du tour 1 sans rien
+//! `Persistents::inheritsUnexecuted()`) y sont comparés à l'octet. S'y ajoutent les pas du tour 1 sans rien
 //! dû (`start-first-turn-nothing-due`, `end-first-turn-nothing-due`, `end-first-turn-triggers-passed`), le Gear
 //! equipped à l'attaquant qui entend sa dépense (`attack-gear-heard-spent`), le {Play} de MaxTac AV
 //! (`play-maxtac-av`) et Jackie Welles face cachée entendant un jeu d'Unit ou de Gear bleu (`play-jackie-face-down`,

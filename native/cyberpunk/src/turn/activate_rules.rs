@@ -18,10 +18,8 @@
 //! | `N €$` non payable en entier, la carte dépensée pour `{Spend}` mise à part | `11.1.2` | [`crate::pay::Payment::shortfall`] |
 //! | un effet invalide (10.20.1, 10.7) : aucune instruction seule n'a de pièce à choisir | `10.20.1` | « Line N of slug has no piece to choose: the effect is invalid (10.7) and cannot be activated. » |
 //!
-//! **Ce que ce port ne lit pas** rend « non porté » en nommant sa fiche : dans le contrôle de validité, une forme
-//! que la lecture des candidats ne sert pas (garde défensive — les restrictions, effets à durée et lignes
-//! persistantes comprises, sont lues depuis la 3.27 rebasée sur main ; les verbes 3.21 à 3.24, les persistants
-//! 3.25 et les remplacements 3.26 sont livrés ; [`crate::effect::offer::possible`], fiche 3.20) ; un changement de
+//! **Ce que ce port ne lit pas** rend sa [garde](../referee/guard.rs#les-gardes) : dans le contrôle de validité, une
+//! forme que la lecture des candidats ne sert pas ([`crate::effect::offer::possible`]) ; un changement de
 //! coût d'une forme que `ActivationCost` ne lit pas (le PHP lève, ligne sautée par le registre) ; la Power de la
 //! source, lue à l'ouverture par [`crate::effect::engine::activate`] via
 //! [`crate::effect::event::seen::current_power`] (persistants lus depuis la 3.25, combat retenu sur une marque
@@ -39,7 +37,7 @@ use crate::effect::event::seen::zone_of_seat;
 use crate::effect::persistent::{gigs_by, matches as gig_matches};
 use crate::effect::{ability, asked};
 use crate::pay::Payment;
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::request::{ActionKind, ActionVerdict, LegalAction, PendingRequest, designation};
 use crate::state::{CardInstance, GameState, Readiness, SeatState, ZoneKind};
 
@@ -55,7 +53,7 @@ pub(crate) fn judge(
     seat: i64,
     action_id: &str,
     action: &LegalAction,
-) -> Result<ActionVerdict, NotPorted> {
+) -> Result<ActionVerdict, Guard> {
     let book = super::play_rules::book()?;
     Ok(match refusal(state, seat, action)? {
         Some(refused) => refused,
@@ -79,7 +77,7 @@ pub(crate) fn canonical_line(
     seat: i64,
     action: &LegalAction,
     book: &CardBook,
-) -> Result<bool, NotPorted> {
+) -> Result<bool, Guard> {
     let owner = &state.seats[index(seat)];
     let designates = action.designates();
     let (Some(id), Some(des)) = (designates.first(), designates.get(1)) else {
@@ -95,7 +93,7 @@ pub(crate) fn canonical_line(
 }
 
 /// `ActivateRules::refusal()`, ses refus dans l'ordre du PHP. `Ok(None)` quand l'action est dans l'offre.
-pub(crate) fn refusal(state: &GameState, seat: i64, action: &LegalAction) -> Result<Option<ActionVerdict>, NotPorted> {
+pub(crate) fn refusal(state: &GameState, seat: i64, action: &LegalAction) -> Result<Option<ActionVerdict>, Guard> {
     let book = super::play_rules::book()?;
     let owner = &state.seats[index(seat)];
     let designates = action.designates();
@@ -152,7 +150,7 @@ pub(crate) fn quick_refusal(
     state: &GameState,
     seat: i64,
     action: &LegalAction,
-) -> Result<Option<ActionVerdict>, NotPorted> {
+) -> Result<Option<ActionVerdict>, Guard> {
     let book = super::play_rules::book()?;
     let card = action.designates().first().map(String::as_str).unwrap_or("");
     let zone = zone_of_seat(&state.seats[index(seat)], card);
@@ -164,7 +162,7 @@ pub(crate) fn quick_refusal(
     }
     // `new LegalAction(ActionKind::Activate, $action->designates)` jugée par `ActivateRules::refusal()`.
     let inner = LegalAction::new(ActionKind::Activate, action.designates().to_vec())
-        .map_err(|invalid| NotPorted::new(invalid.to_string()))?;
+        .map_err(|invalid| Guard::invalid("inconsistent_action", invalid.to_string()))?;
     if let Some(refused) = refusal(state, seat, &inner)? {
         return Ok(Some(refused));
     }
@@ -177,7 +175,7 @@ pub(crate) fn quick_refusal(
 /// `QuickRules::activatedFrom()` (11.30.1.2, ADR 0801, ADR 0810) : le field, ou le Legends area pour une Legend
 /// elle-même ou un Gear équipé à une Legend face visible y. La carte se cherche dans TOUTES les zones du siège
 /// (`QuickRules::card()`), comme le PHP.
-fn activated_from(state: &GameState, seat: i64, id: &str, zone: Option<ZoneKind>) -> Result<bool, NotPorted> {
+fn activated_from(state: &GameState, seat: i64, id: &str, zone: Option<ZoneKind>) -> Result<bool, Guard> {
     if zone == Some(ZoneKind::Field) {
         return Ok(true);
     }
@@ -205,7 +203,7 @@ fn activated_from(state: &GameState, seat: i64, id: &str, zone: Option<ZoneKind>
 
 /// `QuickRules::quick()` pour une ligne activée : la ligne désignée est {Quick} et le registre l'exécute. La
 /// désignation illisible lit les lignes `program_effect` — le PHP le fait, l'arité l'a déjà refusée avant.
-fn quick(state: &GameState, seat: i64, book: &CardBook, id: &str, line: &str) -> Result<bool, NotPorted> {
+fn quick(state: &GameState, seat: i64, book: &CardBook, id: &str, line: &str) -> Result<bool, Guard> {
     let owner = &state.seats[index(seat)];
     let Some(card) = all_cards(owner).find(|one| one.id == id) else {
         return Ok(false); // `QuickRules::card()` : nulle part, aucune ligne.
@@ -256,7 +254,7 @@ fn line<'a>(
     book: &'a CardBook,
     card: &CardInstance,
     designation: &str,
-) -> Result<Option<&'a crate::cards::ast::Line>, NotPorted> {
+) -> Result<Option<&'a crate::cards::ast::Line>, Guard> {
     let index = designation::index_of("l", designation);
     let gear = characteristics(&card.card)?.card_type == CardType::Gear;
     for line in ability::lines(book, &card.card)? {
@@ -280,7 +278,7 @@ fn cost(
     card: &CardInstance,
     ability: &crate::cards::ast::Ability,
     book: &CardBook,
-) -> Result<Option<ActionVerdict>, NotPorted> {
+) -> Result<Option<ActionVerdict>, Guard> {
     let spend = ability.cost.as_ref().is_some_and(|cost| cost.spend);
     let spender = spender(owner, card);
     if spend && spender.state != Some(Readiness::Ready) {
@@ -300,7 +298,7 @@ fn cost(
         let except = spend.then_some(spender.id.as_str());
         let shortfall = Payment::new(book)
             .shortfall(owner, eddies, "This effect", except)
-            .map_err(NotPorted::new)?;
+            .map_err(Guard::undescribed_payer)?;
         if let Some(refused) = shortfall {
             return Ok(Some(refused));
         }
@@ -329,9 +327,7 @@ fn spender<'a>(owner: &'a SeatState, card: &'a CardInstance) -> &'a CardInstance
 /// activé — lu comme « chaque instruction qui choisit une pièce n'en a aucune à choisir ». Chaque instruction qui
 /// se tient seule est demandée (`EffectOffer::applies()`, l'effet se résolvant là sur une copie de l'état) : une qui
 /// peut s'appliquer rend l'effet valide (10.6.2 : le reste est ignoré). Les candidats se lisent par la fiche 3.20
-/// ([`crate::effect::offer::possible`]) ; une forme que cette lecture ne sert pas (garde défensive — les
-/// restrictions sont lues depuis la 3.27 rebasée sur main, les verbes 3.21 à 3.24, les persistants 3.25 et les
-/// remplacements 3.26 sont livrés) rend « non porté » en nommant sa fiche.
+/// ([`crate::effect::offer::possible`]) ; une forme que cette lecture ne sert pas rend sa garde.
 fn invalid(
     state: &GameState,
     seat: i64,
@@ -339,7 +335,7 @@ fn invalid(
     line: &crate::cards::ast::Line,
     ability: &crate::cards::ast::Ability,
     book: &CardBook,
-) -> Result<Option<ActionVerdict>, NotPorted> {
+) -> Result<Option<ActionVerdict>, Guard> {
     // La source et l'effet que le PHP construit pour la copie : `new EffectSource($card->id, $card->card,
     // $card->owner, $seat, $zone, true)` — le propriétaire de la CARTE, le siège qui répond, face visible tenue
     // pour vraie, sans power — puis `new EffectInstance($state->effects->sequence + 1, $seat, $source, $line->index)`.
@@ -451,16 +447,16 @@ fn form_is_discarded(reference: Option<&Quantity>) -> bool {
 /// Une forme que `ActivationCost::unread()` ne lit pas lève en PHP une `LogicException` (« %s: not read, the line
 /// is not executed. ») : le Rust la rend mot pour mot. Aucune ligne activée du corpus n'en porte une — garde
 /// défensive, occurrence nulle au harnais.
-pub(crate) fn eddies(ability: &crate::cards::ast::Ability, owner: &SeatState) -> Result<i64, NotPorted> {
+pub(crate) fn eddies(ability: &crate::cards::ast::Ability, owner: &SeatState) -> Result<i64, Guard> {
     let mut total = ability.cost.as_ref().and_then(|cost| cost.eddies).unwrap_or(0);
     for change in ability.cost_changes.as_deref().unwrap_or(&[]) {
         let OnlyInstruction::Instruction(change) = change;
         if unread_cost_change(change).is_some() {
-            // La `LogicException` du PHP, mot pour mot (aucune fiche : la forme est illisible, pas « non portée »).
-            return Err(NotPorted::new(format!(
-                "« {} »: not read, the line is not executed.",
-                change.text
-            )));
+            // La `LogicException` du PHP, mot pour mot (la forme est illisible).
+            return Err(Guard::unserved(
+                "cost_change",
+                format!("« {} »: not read, the line is not executed.", change.text),
+            ));
         }
         let times = match change.for_each.as_ref() {
             None => 1,

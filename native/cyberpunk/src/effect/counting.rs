@@ -9,7 +9,7 @@
 //! servis et prouvés par le harnais (`give.foreach` 27, `have.foreach` 20 comparées) et le vecteur déclaré.
 
 use crate::cards::ast::{AntecedentRef, ConditionNode, ConditionTest, Node, Ref, Target};
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 
 use super::asked::Asked;
 use super::condition::Resolving;
@@ -28,7 +28,7 @@ pub fn described(node: &Target) -> Target {
 /// `Counting::pieces()` : les désignations des pièces décrites, dans l'ordre des zones — le `PrintedTargets`
 /// d'une instruction synthétique dont seul le rôle `target` est lu, à la place `next` de l'effet qui se
 /// résout, avec ce que l'effet a fait puis ce que son événement a lié (`Designated::asked()`).
-pub fn pieces(context: &Resolving, node: &Target) -> Result<Vec<String>, NotPorted> {
+pub fn pieces(context: &Resolving, node: &Target) -> Result<Vec<String>, Guard> {
     let line = ability::line(
         context.book,
         &context.effect.source.card,
@@ -50,7 +50,7 @@ pub fn pieces(context: &Resolving, node: &Target) -> Result<Vec<String>, NotPort
 }
 
 /// `Counting::count()` : combien de pièces le nœud nomme, comptées maintenant.
-pub fn count(context: &Resolving, node: &Target) -> Result<i64, NotPorted> {
+pub fn count(context: &Resolving, node: &Target) -> Result<i64, Guard> {
     Ok(pieces(context, node)?.len() as i64)
 }
 
@@ -58,7 +58,7 @@ pub fn count(context: &Resolving, node: &Target) -> Result<i64, NotPorted> {
 /// paires de valeur d'un côté (6.6, 6.6.1), les pièces que le `ref` du nœud désigne (E8/2.23.1 : « for
 /// each of its equipped Gear »), ou celles que son nœud désigne. Au PHP, `DrawHandler` (fiche 3.21) et depuis
 /// la 3.22 `GiveHandler` et `HaveHandler` l'appellent.
-pub fn times<'a>(context: &Resolving<'a>, node: &'a Node, at: &'a str) -> Result<i64, NotPorted> {
+pub fn times<'a>(context: &Resolving<'a>, node: &'a Node, at: &'a str) -> Result<i64, Guard> {
     let for_each = designated::role_of(node, "forEach");
     if let Some(for_each) = for_each.as_ref()
         && gig_values::pair_form(for_each)
@@ -129,11 +129,12 @@ pub fn merged(subject: &Target, object: Option<&Target>) -> Target {
 /// `IsCondition::described()` (E8/2.20) : les pièces que la condition de tête a décrites — ce qu'un
 /// antécédent `condition.subject` désigne (« ready them »). Une condition qui n'est pas un `is`, ou dont le
 /// sujet est nommé, ne décrit rien.
-pub fn is_described(context: &Resolving, node: &ConditionNode) -> Result<Vec<String>, NotPorted> {
+pub fn is_described(context: &Resolving, node: &ConditionNode) -> Result<Vec<String>, Guard> {
     let ConditionNode::Condition(condition) = node else {
         // Une condition non lue ne se résout jamais : sa ligne est sautée avant de devenir en attente.
-        return Err(NotPorted::new(
-            "une condition non lue du CardAst, que le PHP refuse en levant".to_owned(),
+        return Err(Guard::unserved(
+            "condition/unparsed",
+            "une condition non lue du CardAst",
         ));
     };
     if condition.test != ConditionTest::Is {

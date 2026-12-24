@@ -46,7 +46,7 @@ use serde_json::Value;
 use crate::cards::TRACKED;
 use crate::cards::ast::CardType;
 use crate::effect::persistent::Question;
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::request::{ActionKind, ActionVerdict, LegalAction, Offer, PendingRequest, RequestKind};
 use crate::state::{CardInstance, GameState, Readiness};
 
@@ -87,7 +87,7 @@ pub(crate) fn judge(
     request: &PendingRequest,
     seat: i64,
     action_id: &str,
-) -> Result<ActionVerdict, NotPorted> {
+) -> Result<ActionVerdict, Guard> {
     let kind = request.kind;
     if seat != request.seat {
         return Ok(ActionVerdict::refuse(
@@ -168,10 +168,10 @@ pub(crate) fn judge(
 /// (`react_call_legend`), les corps du terrain (`block`), les Programs {Quick} de la main (`react_play_program`),
 /// les lignes {Quick} activées jugées ([`super::activate_rules::quick_refusal`], fiche 3.28), `end_react_step`
 /// toujours —, triés par identifiant par [`Offer::new`]. `Err` quand une règle ne peut pas dire si un candidat est
-/// dans l'offre : le jugement d'une ligne {Quick} activée qui demande une règle non portée —
+/// dans l'offre : le jugement d'une ligne {Quick} activée qui rencontre une garde —
 /// l'offre étant comparée à l'octet, elle ne se sert pas incomplète. Les coûts sont lus en entier depuis la
 /// fiche 3.25 ([`super::play_rules::cost`]).
-pub(crate) fn offer(state: &GameState, request: &PendingRequest) -> Result<Offer, NotPorted> {
+pub(crate) fn offer(state: &GameState, request: &PendingRequest) -> Result<Offer, Guard> {
     let seat = request.seat;
     let owner = &state.seats[index(seat)];
     // Une offre est une question : les effets persistants s'y lisent une fois (E13/2.6).
@@ -197,7 +197,7 @@ pub(crate) fn offer(state: &GameState, request: &PendingRequest) -> Result<Offer
     // {Quick} peut être offerte — le contrôle {Quick} de `QuickRules::refusal()` refuse toutes les autres — : le
     // relevé `quick_activated` dit quelles lignes le sont, et chaque candidat est jugé par
     // [`super::activate_rules::quick_refusal`], offert quand le jugement l'accepte. Un jugement qui demande une
-    // règle non portée rend l'offre entière « non portée », elle étant comparée à l'octet.
+    // garde arrête l'offre entière, elle étant comparée à l'octet.
     for card in owner.zones.field.iter().chain(&owner.zones.legends) {
         if !card.face_up {
             continue;
@@ -232,7 +232,7 @@ pub(crate) fn offer(state: &GameState, request: &PendingRequest) -> Result<Offer
     legal.push(LegalAction::bare(ActionKind::EndReactStep));
 
     Offer::new(request.clone(), legal, None)
-        .map_err(|invalid| NotPorted::new(format!("l'offre de `react` ({invalid})")))
+        .map_err(|invalid| Guard::invalid("inconsistent_offer", format!("l'offre de `react` ({invalid})")))
 }
 
 /// `BlockRules::refusal()`, ses refus dans l'ordre du PHP : l'arité, une Unit prête du terrain du siège (jamais un
@@ -243,7 +243,7 @@ pub(super) fn block_refusal(
     question: &Question,
     seat: i64,
     action: &LegalAction,
-) -> Result<Option<ActionVerdict>, NotPorted> {
+) -> Result<Option<ActionVerdict>, Guard> {
     let state = question.state();
     let designates = action.designates();
     if designates.len() != 1 {
@@ -297,13 +297,13 @@ pub(super) fn block_refusal(
 /// lui est équipé (4.11.3), donnée par un effet à durée, ou eue par une ligne persistante — lu depuis la fiche
 /// 3.25 par [`crate::effect::persistent::has_keyword`], dans l'ordre du PHP qui court-circuite
 /// (`printsKeyword() || given() || had()`, review 3.13).
-fn has_blocker(question: &Question, id: &str) -> Result<bool, NotPorted> {
+fn has_blocker(question: &Question, id: &str) -> Result<bool, Guard> {
     crate::effect::persistent::has_keyword(question, id, crate::cards::ast::Keyword::Blocker)
 }
 
 /// `Gestures::unblockable($state, $attacker)` : une ligne persistante ACTIVE `block` / `cannot` dont `self()`
 /// est l'attaquant — lue depuis la fiche 3.25 par [`crate::effect::persistent::unblockable`], condition comprise.
-fn unblockable(question: &Question, attacker: &str) -> Result<bool, NotPorted> {
+fn unblockable(question: &Question, attacker: &str) -> Result<bool, Guard> {
     if attacker.is_empty() {
         return Ok(false); // `(string) $state->attack?->attacker` sans attaque : aucune carte ne porte ce nom.
     }
@@ -318,7 +318,7 @@ pub(super) fn quick_refusal(
     question: &Question,
     seat: i64,
     action: &LegalAction,
-) -> Result<Option<ActionVerdict>, NotPorted> {
+) -> Result<Option<ActionVerdict>, Guard> {
     let state = question.state();
     let card = action.designates().first().map(String::as_str).unwrap_or("");
     let zone = crate::invariants::zone_of(&state.seats[index(seat)], card);
@@ -343,7 +343,7 @@ pub(super) fn quick_refusal(
 /// l'export suivi (le test du module le tient égal à l'export) ; qu'une ligne {Quick} soit `executed` est prouvé par
 /// le vecteur de la fiche et le harnais de parité, qui comparent les offres du PHP — le Rust ne recalcule pas le
 /// verdict du registre.
-fn quick_program(state: &GameState, seat: i64, id: &str) -> Result<bool, NotPorted> {
+fn quick_program(state: &GameState, seat: i64, id: &str) -> Result<bool, Guard> {
     let owner = &state.seats[index(seat)];
     let Some(card) = super::play_rules::all_cards(owner).find(|card| card.id == id) else {
         return Ok(false); // `QuickRules::card()` : nulle part, aucune ligne.
@@ -460,8 +460,8 @@ mod tests {
     #[test]
     fn has_blocker_court_circuite_comme_le_php_dès_l_imprime() {
         // Review 3.13 : `Persistents::hasKeyword()` court-circuite (`printsKeyword() || given() || had()`). Une
-        // Unit qui imprime {Blocker} répond true SANS lire `given()` — rendu « non porté » ici par la place
-        // illisible : l'ancien ordre servait 501, l'ordre du PHP sert true.
+        // Unit qui imprime {Blocker} répond true SANS lire `given()` — une garde ici, par la place
+        // illisible : l'ordre du PHP sert true.
         let book = crate::turn::play_rules::book().unwrap();
         let mut state = état_vide();
         state.seats[0]
@@ -470,7 +470,7 @@ mod tests {
             .push(au_field("s0-blocker", "augmented-negotiators"));
         state.effects.lasting.push(place_illisible("s0-blocker"));
         assert!(has_blocker(&Question::of(&state, book), "s0-blocker").unwrap());
-        // Témoin : sans l'imprimé, la même place illisible reste « non porté » — `given()` est bien lu.
+        // Témoin : sans l'imprimé, la même place illisible reste une garde — `given()` est bien lu.
         let mut state = état_vide();
         state.seats[0].zones.field.push(au_field("s0-unit", "v-streetkid"));
         state.effects.lasting.push(place_illisible("s0-unit"));

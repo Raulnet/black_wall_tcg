@@ -41,14 +41,14 @@
 //!
 //! Les formes de lignes persistantes sont épinglées par le recensement suivi de
 //! [`crate::effect::persistent::reader`] (`check_served`, review 3.25) et par celui de
-//! [`super::restrictions`] : une forme qu'aucune carte du corpus n'imprime rend « non porté » avant
+//! [`super::restrictions`] : une forme qu'aucune carte du corpus n'imprime rend `unserved_form` avant
 //! d'atteindre ces lectures, jamais le silence.
 
 use crate::cards::ast::{
     Allegiance, Duration, Instruction, Keyword, Modality, Ref, State, Target, TargetType, Verb, Zone,
 };
 use crate::effect::persistent::Question;
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::request::{ActionKind, ActionVerdict, LegalAction, designation};
 use crate::state::{CardInstance, GameState, Readiness};
 
@@ -97,7 +97,7 @@ pub(super) fn candidates(state: &GameState, seat: i64) -> Vec<LegalAction> {
 }
 
 /// Le jugement de `attack:…` à la demande `main_phase` : accepté quand `refusal()` ne refuse rien.
-pub(super) fn judge(question: &Question, seat: i64, action: LegalAction) -> Result<ActionVerdict, NotPorted> {
+pub(super) fn judge(question: &Question, seat: i64, action: LegalAction) -> Result<ActionVerdict, Guard> {
     Ok(match refusal(question, seat, &action)? {
         Some(refused) => refused,
         None => ActionVerdict::accept(action),
@@ -105,13 +105,9 @@ pub(super) fn judge(question: &Question, seat: i64, action: LegalAction) -> Resu
 }
 
 /// `AttackRules::refusal()` : `Ok(None)` quand l'attaque est dans l'offre, `Ok(Some(refus))` sinon, `Err` quand une
-/// lecture que le PHP fait reste « non portée ». Ses quatre lectures des effets persistants, et celles de chaque couple
+/// lecture que le PHP fait rend sa garde. Ses quatre lectures des effets persistants, et celles de chaque couple
 /// jugé par la même [`Question`], n'en font qu'une (E13/2.6).
-pub(super) fn refusal(
-    question: &Question,
-    seat: i64,
-    action: &LegalAction,
-) -> Result<Option<ActionVerdict>, NotPorted> {
+pub(super) fn refusal(question: &Question, seat: i64, action: &LegalAction) -> Result<Option<ActionVerdict>, Guard> {
     let state = question.state();
     let designates = action.designates();
     if designates.len() != 2 {
@@ -172,7 +168,7 @@ fn target_refusal(
     rival: i64,
     target: &str,
     grants: &[String],
-) -> Result<Option<ActionVerdict>, NotPorted> {
+) -> Result<Option<ActionVerdict>, Guard> {
     let zones = &question.state().seats[index(rival)].zones;
     if designation::gig_area_of(target) == Some(rival) {
         return Ok(zones
@@ -213,7 +209,7 @@ pub(crate) fn forbidding<'a>(
     question: &Question<'a>,
     seat: i64,
     attacker: &CardInstance,
-) -> Result<Option<InForce<'a>>, NotPorted> {
+) -> Result<Option<InForce<'a>>, Guard> {
     let state = question.state();
     for in_force in restrictions::in_force(question, Verb::Attack, Modality::Cannot)? {
         let played = in_force.lasting() || in_force.node.duration != Some(Duration::TurnPlayed);
@@ -227,7 +223,7 @@ pub(crate) fn forbidding<'a>(
 
 /// `AttackPermits::restricted()` : une restriction `attack` / `only` en vigueur vaut pour l'attaquant quand
 /// `attacker->id === $inForce->self` — le « this » d'une ligne persistante, qu'un effet à durée n'a pas.
-fn restricted(question: &Question, attacker: &CardInstance) -> Result<bool, NotPorted> {
+fn restricted(question: &Question, attacker: &CardInstance) -> Result<bool, Guard> {
     for in_force in restrictions::in_force(question, Verb::Attack, Modality::Only)? {
         if in_force.self_ == Some(attacker.id.as_str()) {
             return Ok(true);
@@ -241,7 +237,7 @@ fn restricted(question: &Question, attacker: &CardInstance) -> Result<bool, NotP
 /// (`array_values(array_unique())`) — un effet à durée qui le couvre (`READY_UNITS` borné au prochain attack,
 /// ADR 0543, ou `LAGGING_UNITS`), sa propre ligne persistante ([`granted`]), et {Adrenaline} / {Go Solo}
 /// (`LAGGING`, lus depuis la fiche 3.25).
-pub(crate) fn grants(question: &Question, seat: i64, attacker: &CardInstance) -> Result<Vec<String>, NotPorted> {
+pub(crate) fn grants(question: &Question, seat: i64, attacker: &CardInstance) -> Result<Vec<String>, Guard> {
     let state = question.state();
     let mut grants: Vec<String> = Vec::new();
     for in_force in restrictions::in_force(question, Verb::Attack, Modality::Can)? {
@@ -330,6 +326,6 @@ pub(crate) fn rival_units(target: &Target) -> bool {
 
 /// `AttackPermits::hasBlocker()` : la cible a-t-elle {Blocker} MAINTENANT — imprimé, hérité d'un Gear, donné
 /// par un effet à durée ou eu par une ligne persistante (`Persistents::hasKeyword()`, fiche 3.25).
-fn has_blocker(question: &Question, id: &str) -> Result<bool, NotPorted> {
+fn has_blocker(question: &Question, id: &str) -> Result<bool, Guard> {
     crate::effect::persistent::has_keyword(question, id, Keyword::Blocker)
 }

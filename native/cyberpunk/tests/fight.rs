@@ -1,16 +1,14 @@
 //! Le pas `fight` (cyberpunk E11/3.14) : le pas servi par la route `advance` contre le vecteur que le moteur PHP a
 //! rendu (`tests/turn/fight-vector.json`, écrit par `tests/turn/fight-vector.php`) — chaque pas comparé à l'octet
-//! (`200` : le pas, `revealed` — powers, losers, defeated —, `skipped`, l'état) ; ce que ce port ne lit pas rend
-//! `501` en nommant sa fiche. Servis et comparés à l'octet : les remplacements (3.26), les lecteurs persistants
+//! (`200` : le pas, `revealed` — powers, losers, defeated —, `skipped`, l'état). Servis :
+//! les remplacements (3.26), les lecteurs persistants
 //! (3.25) et l'interdiction de défaite lue depuis la fiche 3.27 — effet à durée ET ligne persistante depuis le
 //! rebase sur main — (muamar, muamar-winner, reboot, muamar-deadman) ; ce que le combat ou une défaite font
 //! entendre est exécuté depuis la fiche 3.29 et comparé à l'octet.
 
 use engine_core::{EngineRequest, GameEngine, GameRoute, Outcome};
 use engine_cyberpunk::CyberpunkEngine;
-use engine_cyberpunk::chance::Chance;
-use engine_cyberpunk::referee::{Referee, Unserved};
-use engine_cyberpunk::state::{self, CURRENT};
+use engine_cyberpunk::state::CURRENT;
 use serde_json::{Value, json};
 
 fn vector() -> Value {
@@ -30,10 +28,6 @@ fn advance(payload: &Value) -> Outcome {
     })
 }
 
-fn not_migrated(outcome: &Outcome) -> bool {
-    matches!(outcome, Outcome::NotMigrated { .. })
-}
-
 fn text(outcome: Outcome) -> String {
     let Outcome::Answered(text) = outcome else {
         panic!("{outcome:?}")
@@ -41,40 +35,13 @@ fn text(outcome: Outcome) -> String {
     text.as_str().to_owned()
 }
 
-/// Ce que l'arbitre dit ne pas porter (`Referee::advance()` : `Unserved::NotPorted`) ; la route ne recopie pas ce
-/// nom dans son corps `501`.
-fn not_ported_by_the_referee(payload: &Value) -> String {
-    let state = state::read(CURRENT, &payload.to_string()).unwrap();
-    let referee = Referee::new(Chance::for_game(state.seed, None).unwrap());
-    match referee.advance(&state) {
-        Err(Unserved::NotPorted(not_ported)) => not_ported.what,
-        other => panic!("{other:?}"),
-    }
-}
-
 #[test]
 fn le_pas_fight_est_celui_du_php() {
     let vector = vector();
-    let (mut served, mut not_ported) = (0, 0);
+    let mut served = 0;
     for (name, case) in vector.as_object().unwrap() {
         let payload: Value = serde_json::from_str(case["state"].as_str().unwrap()).unwrap();
         let outcome = advance(&payload);
-        if let Some(fiche) = case["notPorted"].as_str() {
-            assert!(not_migrated(&outcome), "{name} : {outcome:?}");
-            let what = not_ported_by_the_referee(&payload);
-            assert!(what.contains(&format!("fiche {fiche}")), "{name} : {what}");
-            // Review 3.14 : le fragment du message est épinglé aussi — trois messages distincts nomment la 3.26 ;
-            // un cas ne doit pas pouvoir passer par une autre garde que celle qu'il épingle.
-            let fragment = case["fragment"]
-                .as_str()
-                .unwrap_or_else(|| panic!("{name} : fragment manquant"));
-            assert!(
-                what.contains(fragment),
-                "{name} : `{what}` ne contient pas `{fragment}`"
-            );
-            not_ported += 1;
-            continue;
-        }
         assert_eq!(text(outcome), case["advance"].as_str().unwrap(), "{name}");
         served += 1;
     }
@@ -94,8 +61,8 @@ fn le_pas_fight_est_celui_du_php() {
     // « A friendly Unit » du rôle `target` d'une passive, lue sans carte nommée) et reboot-loser (C3 : powers
     // égales, le nœud non passif nommant un perdant — `Some(true)` l'écarte, `Some(false)` le retient :
     // l'attaquant nommé est vaincu, le défenseur épargné), plus le croisement du rebase muamar-deadman
-    // (l'interdiction lue AVANT le remplacement rencontré, ordre du PHP) ; aucun « non porté ».
-    assert_eq!((served, not_ported), (39, 0));
+    // (l'interdiction lue AVANT le remplacement rencontré, ordre du PHP).
+    assert_eq!(served, 39);
 }
 
 #[test]

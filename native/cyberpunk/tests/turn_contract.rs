@@ -1,6 +1,6 @@
 //! Le début du tour (cyberpunk E11/3.3), par la route `advance` de `CyberpunkEngine::handle` : la Start Phase
 //! (`check_seven_gigs`, `start_of_turn_effects` servi depuis la fiche 3.29, `ready`, `draw`, `open_main_phase`),
-//! `begin_overtime` et `begin_turn`, les fins de partie qu'ils prononcent, et ce qui reste « non porté ».
+//! `begin_overtime` et `begin_turn`, les fins de partie qu'ils prononcent, et l'état qu'aucune partie ne produit.
 //!
 //! L'état de départ est `setup-first-turn.json`, écrit par le PHP (la partie de fixture `cyberpunk-setup`, après
 //! `begin_first_turn`) ; les états suivants sont ce même payload modifié champ par champ, pour atteindre une branche
@@ -43,10 +43,6 @@ fn advance(payload: &Value) -> Value {
         panic!("{:?}", handle(payload))
     };
     serde_json::from_str(text.as_str()).unwrap()
-}
-
-fn not_migrated(payload: &Value) -> bool {
-    matches!(handle(payload), Outcome::NotMigrated { .. })
 }
 
 #[test]
@@ -265,11 +261,14 @@ fn pas_servis_et_non_portes_du_tour() {
         step["state"]["payload"]["request"],
         json!({"seat": 0, "kind": "main_phase"})
     );
-    // Une attaque au pas `fight` contre le Gig area : c'est le pas `steal` (fiche 3.15), non porté ici.
+    // Une attaque au pas `fight` contre le Gig area : 9.4 et 9.5 la mènent au Steal Step, aucune partie n'y arrive.
     let mut main = first_turn();
     main["phase"] = json!("main");
     main["attack"] = json!({"attacker": "s0-m90", "target": null, "step": "fight", "chosen": []});
-    assert!(not_migrated(&main));
+    let Outcome::InvalidState { guard, .. } = handle(&main) else {
+        panic!("{:?}", handle(&main))
+    };
+    assert_eq!(guard, "wrong_attack_target");
 
     // Un `ready` qu'un effet à durée interdit sans nommer ses cartes (« a rival Unit ») : sa classe est lue des
     // caractéristiques depuis la fiche 3.27 — l'Unit dépensée du terrain, couverte, reste dépensée et `kept` la

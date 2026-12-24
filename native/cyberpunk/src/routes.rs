@@ -1,11 +1,11 @@
 //! Le CONTENU des routes de jeu de Cyberpunk TCG (cyberpunk E11/1.5) : ce que chaque route lit, vérifié, puis
-//! ce que l'arbitre ([`Referee`]) sert de ce qui est porté.
+//! ce que l'arbitre ([`Referee`]) en répond.
 //!
 //! Le document suivi est `src/Plugin/CyberpunkTCG/document/engine/http.md` (la forme commune, l'enveloppe et les
 //! statuts, est `native/core/CONTRACT.md`). Chaque route lit son corps entièrement — clefs exactes, types, et l'état
-//! par le contrat d'état de la fiche 1.2 ([`state::read_value`]) —, puis demande à l'arbitre : un état dont la règle est
-//! portée reçoit `200` (ou `422` pour un refus de règle), écrit à l'octet comme le PHP ; tout autre reçoit `501
-//! not_migrated` ([le patron](crate::referee)). La route `play` joue la partie entière ([`whole_game`], fiche 4.2).
+//! par le contrat d'état de la fiche 1.2 ([`state::read_value`]) —, puis demande à l'arbitre : `200`, ou `422` pour un
+//! refus de règle, écrit à l'octet comme le PHP ; une garde nommée, `400 invalid_state` ou `400 unserved_form`
+//! ([`Guard`]). La route `play` joue la partie entière ([`whole_game`], fiche 4.2).
 
 mod concede;
 mod decide;
@@ -20,7 +20,7 @@ use crate::cards::CardBook;
 use crate::chance::{Chance, DrawList};
 use crate::deck::{self, GameDeck};
 use crate::policy::CpuBehaviour;
-use crate::referee::{NotPorted, Referee, Unserved, write_rest, write_state};
+use crate::referee::{Guard, Referee, write_rest, write_state};
 use crate::setup;
 use crate::state::{self, GameState, to_php_json};
 use crate::step::{self, By};
@@ -101,56 +101,48 @@ pub struct PlayRequest {
 /// Une lecture qui échoue rend directement l'issue à renvoyer (`bad_request` ou `unreadable_state`).
 type Read<T> = Result<T, Outcome>;
 
-/// Lit le corps de la route, puis le sert : `Ok(None)` d'un service est « non porté », donc `501`.
+/// Lit le corps de la route, puis le sert.
 pub fn handle(request: &EngineRequest) -> Outcome {
     let body = &request.body;
     let served = match request.route {
         GameRoute::Advance => advance(body).and_then(|read| serve_advance(&read)),
         GameRoute::Answer => answer(body).and_then(|read| serve_answer(&read)),
         GameRoute::LegalActions => legal_actions(body).and_then(|state| serve_offer(&state)),
-        GameRoute::Play => play(body).and_then(|read| serve_play(&read)).map(Some),
-        GameRoute::Origin => origin(body).and_then(|read| serve_origin(&read)).map(Some),
+        GameRoute::Play => play(body).and_then(|read| serve_play(&read)),
+        GameRoute::Origin => origin(body).and_then(|read| serve_origin(&read)),
         GameRoute::View => view(body).and_then(|read| serve_view(&read)),
         GameRoute::Decide => decide::read(body).and_then(|read| decide::serve(&read)),
         GameRoute::Step => rank(body).and_then(|read| serve_step(&read)),
         GameRoute::Journal => journal::read(body).and_then(|read| journal::serve(&read)),
-        GameRoute::Concede => concede::read(body).and_then(|read| concede::serve(&read)).map(Some),
+        GameRoute::Concede => concede::read(body).and_then(|read| concede::serve(&read)),
     };
 
-    match served {
-        Err(outcome) | Ok(Some(outcome)) => outcome,
-        Ok(None) => Outcome::NotMigrated {
-            message: format!(
-                "la route {} de Cyberpunk TCG n'est pas encore migrée en Rust",
-                request.route.path()
-            ),
-        },
-    }
+    served.unwrap_or_else(|outcome| outcome)
 }
 
 /// `Referee::advance()` : un pas pris → `200` ; un état au repos (aucun pas : une demande ouverte, ou la partie
 /// finie) → `200` avec la forme `{"step":null,"skipped":[],"state":…}` (fiche 4.1, [`crate::referee::write_rest`]) ;
 /// un tirage que la déclaration ne donne pas → `400 bad_request` : l'état et la déclaration envoyés ne sont pas ceux
 /// d'une même partie (le PHP lève `UndeclaredDraw` ou `RefusedDraw`) ; un état sur lequel le PHP lève → `400
-/// bad_request` avec le message de son exception (fiche 4.1, [`Unserved::Raised`]).
-fn serve_advance(read: &StepRequest) -> Read<Option<Outcome>> {
+/// bad_request` avec le message de son exception (fiche 4.1) ; une garde → son erreur nommée.
+fn serve_advance(read: &StepRequest) -> Read<Outcome> {
     let referee = Referee::new(chance(&read.state, read.declared.as_ref())?);
-    match referee.advance(&read.state) {
-        Ok(Some(step)) => Ok(Some(Outcome::Answered(RawJson::new(step.write())))),
-        Ok(None) => Ok(Some(Outcome::Answered(RawJson::new(write_rest(&read.state))))),
-        Err(Unserved::NotPorted(_)) => Ok(None),
-        Err(Unserved::Chance(error)) => Err(bad_request(error.to_string())),
-        Err(Unserved::Raised(raised)) => Err(bad_request(raised.message)),
-    }
+    let step = referee.advance(&read.state)?;
+
+    Ok(answered(
+        step.map_or_else(|| write_rest(&read.state), |step| step.write()),
+    ))
 }
 
 /// `Referee::offer()` : `{"offer": …}` d'une demande portée ; `{"offer": null}` quand personne n'est demandé
-/// (`LegalActions.php:46-48`, fiche 4.1) ; le reste est à [`served`].
-fn serve_offer(state: &GameState) -> Read<Option<Outcome>> {
-    served(resting(state)?.offer(state).map(|offer| match offer {
-        Some(offer) => format!("{{\"offer\":{}}}", offer.write()),
-        None => "{\"offer\":null}".to_owned(),
-    }))
+/// (`LegalActions.php:46-48`, fiche 4.1).
+fn serve_offer(state: &GameState) -> Read<Outcome> {
+    let offer = resting(state)?.offer(state)?;
+
+    Ok(answered(offer.map_or_else(
+        || "{\"offer\":null}".to_owned(),
+        |offer| format!("{{\"offer\":{}}}", offer.write()),
+    )))
 }
 
 /// L'arbitre d'un état qu'on ne fait que lire. Une offre ne tire jamais : son hasard est celui de la graine, ou une
@@ -161,71 +153,47 @@ fn resting(state: &GameState) -> Read<Referee> {
         .map_err(|error| bad_request(error.to_string()))
 }
 
-/// Une lecture écrite → `200` ; « non porté » → `None`, donc `501` ; un état sur lequel le PHP lève → `400 bad_request`
-/// avec le message de son exception (fiche 4.1).
-fn served(written: Result<String, NotPorted>) -> Read<Option<Outcome>> {
-    match written {
-        Ok(result) => Ok(Some(Outcome::Answered(RawJson::new(result)))),
-        Err(NotPorted {
-            raised: Some(raised), ..
-        }) => Err(bad_request(raised.message)),
-        Err(NotPorted { raised: None, .. }) => Ok(None),
-    }
+fn answered(result: String) -> Outcome {
+    Outcome::Answered(RawJson::new(result))
 }
 
 /// `CyberpunkProjection::project()` (fiche E12/2.4) : ce que le siège voit de l'état. L'offre est lue une fois,
 /// comme en PHP : un état sur lequel elle lève n'a pas de vue.
-fn serve_view(read: &ViewRequest) -> Read<Option<Outcome>> {
+fn serve_view(read: &ViewRequest) -> Read<Outcome> {
     let referee = resting(&read.state)?;
-    let written = CardBook::shared()
-        .ok_or_else(|| NotPorted::new("la vue quand l'export suivi des cartes ne se lit pas".to_owned()))
-        .and_then(|book| {
-            let offer = referee.offer(&read.state)?;
+    let book = CardBook::shared().ok_or_else(Guard::unreadable_cards)?;
+    let offer = referee.offer(&read.state)?;
+    let view = Reading::of(&read.state, book, read.seat, offer.as_ref())?.write(read.action.as_deref())?;
 
-            Reading::of(&read.state, book, read.seat, offer.as_ref())?.write(read.action.as_deref())
-        });
-
-    served(written)
+    Ok(answered(view))
 }
 
 /// `CyberpunkStepReplay::of()` (fiche E12/2.7) : `{"step": …}`, `null` quand le rejouer ne laisse pas l'état d'après — ou
 /// quand rien ne donne les tirages d'une partie sans graine : sa déclaration absente, ou refusée contre son origine (le
 /// PHP rattrape `SessionActionRefusedException`). Un tirage que la déclaration ne donne pas et un état sur lequel le PHP
 /// lève restent `400 bad_request`, comme pour `advance`.
-fn serve_step(read: &RankRequest) -> Read<Option<Outcome>> {
+fn serve_step(read: &RankRequest) -> Read<Outcome> {
     let referee = chance(&read.before, read.declared.as_ref()).ok().map(Referee::new);
-    match step::of(&read.before, &read.after, &read.by, referee.as_ref(), read.seat) {
-        Ok(step) => {
-            let step = to_php_json(&step);
-            Ok(Some(Outcome::Answered(RawJson::new(format!("{{\"step\":{step}}}")))))
-        }
-        Err(Unserved::NotPorted(_)) => Ok(None),
-        Err(Unserved::Chance(error)) => Err(bad_request(error.to_string())),
-        Err(Unserved::Raised(raised)) => Err(bad_request(raised.message)),
-    }
+    let step = step::of(&read.before, &read.after, &read.by, referee.as_ref(), read.seat)?;
+
+    Ok(answered(format!("{{\"step\":{}}}", to_php_json(&step))))
 }
 
 /// `Referee::answer()` : acceptée → `200` ; refusée par la règle → `422 refusal`, code `action_refused` ; un tirage que
 /// la déclaration ne donne pas → `400 bad_request`, comme pour `advance` ; un état sur lequel le PHP lève → `400
 /// bad_request` avec le message de son exception (fiche 4.1).
-fn serve_answer(read: &AnswerRequest) -> Read<Option<Outcome>> {
+fn serve_answer(read: &AnswerRequest) -> Read<Outcome> {
     let referee = Referee::new(chance(&read.state, read.declared.as_ref())?);
-    let answer = match referee.answer(&read.state, read.seat, &read.action) {
-        Ok(answer) => answer,
-        Err(Unserved::NotPorted(_)) => return Ok(None),
-        // Un jet que la déclaration ne donne pas (la Roll In d'une partie déclarée) : comme pour `advance`.
-        Err(Unserved::Chance(error)) => return Err(bad_request(error.to_string())),
-        Err(Unserved::Raised(raised)) => return Err(bad_request(raised.message)),
-    };
+    let answer = referee.answer(&read.state, read.seat, &read.action)?;
     if let Some(result) = answer.write() {
-        return Ok(Some(Outcome::Answered(RawJson::new(result))));
+        return Ok(answered(result));
     }
 
-    Ok(Some(Outcome::Refused(Refusal {
+    Ok(Outcome::Refused(Refusal {
         code: "action_refused".to_owned(),
         rule: answer.verdict.rule().map(str::to_owned),
         message: answer.verdict.reason().unwrap_or_default().to_owned(),
-    })))
+    }))
 }
 
 /// `GameOrigin::of()` des deux listes, sans prendre un pas → `200 {"state": …}` ; une liste refusée → `422 refusal`,
@@ -239,14 +207,12 @@ fn serve_origin(read: &OriginRequest) -> Read<Outcome> {
         setup::declared_draws(declared, &origin).map_err(bad_request)?;
     }
 
-    Ok(Outcome::Answered(RawJson::new(write_state(&origin))))
+    Ok(answered(write_state(&origin)))
 }
 
 /// Les deux listes lues et tenues à 7.3 par `GameDeckReader`, le siège 0 d'abord : la première refusée est le refus.
 fn read_decks(decks: &[DeckList; 2]) -> Read<[GameDeck<'static>; 2]> {
-    let book = turn::cards().ok_or_else(|| Outcome::NotMigrated {
-        message: "l'export des cartes ne se lit pas".to_owned(),
-    })?;
+    let book = turn::cards().ok_or_else(Guard::unreadable_cards)?;
     let read = |list: &DeckList| {
         deck::read(&list.list, book).map_err(|refused| {
             Outcome::Refused(Refusal {
@@ -262,8 +228,8 @@ fn read_decks(decks: &[DeckList; 2]) -> Read<[GameDeck<'static>; 2]> {
 }
 
 /// `GameMeasure::play()` sur `GameOrigin::of()` des deux listes : la partie jouée jusqu'à son résultat → `200` ; une
-/// liste que `GameDeckReader` refuse → `422 refusal`, code `deck_refused` ; une règle non portée rencontrée en route →
-/// `501`, qui la nomme. La durée du moteur ([`whole_game::WholeGame::engine`]) part à côté du `result`.
+/// liste que `GameDeckReader` refuse → `422 refusal`, code `deck_refused` ; une garde rencontrée en route → son
+/// erreur nommée, un défaut du moteur puisque l'état est le sien. La durée du moteur ([`whole_game::WholeGame::engine`]) part à côté du `result`.
 ///
 /// # Panics
 ///
@@ -288,7 +254,7 @@ fn serve_play(read: &PlayRequest) -> Read<Outcome> {
             result: RawJson::new(result),
             engine,
         }),
-        Err(Interrupted::NotPorted(message)) => Err(Outcome::NotMigrated { message }),
+        Err(Interrupted::Guard(guard)) => Err(guard.into()),
         Err(Interrupted::Defect(message)) => panic!("{message}"),
     }
 }

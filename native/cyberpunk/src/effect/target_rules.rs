@@ -3,7 +3,7 @@
 //! dans l'ordre, et pourquoi une réponse de cette demande est refusée.
 
 use crate::cards::ast::{Quantifier, Target};
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::request::{ActionKind, ActionVerdict, LegalAction, RefusalReading};
 
 use super::targets::Candidates;
@@ -96,7 +96,7 @@ impl TargetRules {
     /// `TargetRules::candidates()` : chaque sélection, de la plus grande taille à `max(1, min)` — « as many
     /// as possible » (10.31.2) et « up to N » choisi à N (ADR 0698) —, chaque taille dans l'ordre
     /// lexicographique des candidats, puis `choose_no_target` en dernier quand le minimum est 0.
-    pub fn actions(&self) -> Result<Vec<LegalAction>, NotPorted> {
+    pub fn actions(&self) -> Result<Vec<LegalAction>, Guard> {
         let count = self.designations.len() as i64;
         let mut actions = Vec::new();
         let mut size = self.span.max;
@@ -108,13 +108,13 @@ impl TargetRules {
                     .collect();
                 actions.push(
                     LegalAction::new(ActionKind::ChooseTargets, designates)
-                        .map_err(|error| NotPorted::new(error.to_string()))?,
+                        .map_err(|error| Guard::invalid("inconsistent_offer", error.to_string()))?,
                 );
                 if actions.len() > Self::LARGEST {
-                    return Err(NotPorted::new(format!(
-                        "A choice of targets offers more than {} selections.",
-                        Self::LARGEST
-                    )));
+                    return Err(Guard::unserved(
+                        "target/too_many_selections",
+                        format!("A choice of targets offers more than {} selections.", Self::LARGEST),
+                    ));
                 }
             }
             size -= 1;

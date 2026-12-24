@@ -28,8 +28,7 @@
  * goro-takemura-vengeful-bodyguard (même siège, sa ligne se pend) et non entendu (Rival). Un refus y est épinglé
  * pour la forme.
  *
- * Les cas `attack-pepe-saburo` et `play-gear-inherited-skipped`, autrefois épinglés « non porté » en nommant la
- * fiche 3.25, y sont SERVUS depuis elle et comparés à l'octet : `attack-pepe-saburo` a saburo-arasaka en jeu, la
+ * Les cas `attack-pepe-saburo` et `play-gear-inherited-skipped` y sont comparés à l'octet : `attack-pepe-saburo` a saburo-arasaka en jeu, la
  * Power de la source de l'effet pendant que pepe-najarro fait pendant lue modifiée (`PersistentPower::modifiers()`) ;
  * `play-gear-inherited-skipped` épingle le canal `skipped` non vide : le PHP sert le jeu de Zhuo: Maine's Answer
  * (seul Gear à ligne héritée non exécutée) et nomme la ligne sautée (`genre: equip`, 11.9.4), lu par

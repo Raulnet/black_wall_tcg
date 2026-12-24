@@ -14,7 +14,7 @@ use serde::Serialize;
 
 use super::{Reading, arrivals};
 use crate::effect::ability;
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::request::{EffectAsk, Offer, designation};
 use crate::state::{GameState, RequestKind};
 
@@ -65,7 +65,7 @@ struct Aimed<'a> {
 }
 
 /// `CyberpunkAwaiting::of()` ; `None` quand personne n'est interrogé.
-pub fn of<'a>(reading: &'a Reading) -> Result<Option<Awaiting<'a>>, NotPorted> {
+pub fn of<'a>(reading: &'a Reading) -> Result<Option<Awaiting<'a>>, Guard> {
     let Some(offer) = reading.offer() else {
         return Ok(None);
     };
@@ -97,7 +97,7 @@ fn label(label: &'static str, asked: i64, viewer: Option<i64>) -> Cow<'static, s
 }
 
 /// `CyberpunkAwaiting::source()`, puis les dés d'un nombre demandé et où chaque nombre mène.
-fn asked<'a>(reading: &'a Reading, offer: &'a Offer, ask: &'a EffectAsk) -> Result<AskedEffect<'a>, NotPorted> {
+fn asked<'a>(reading: &'a Reading, offer: &'a Offer, ask: &'a EffectAsk) -> Result<AskedEffect<'a>, Guard> {
     let hidden = reading.hidden().hides(&ask.source);
     let number = offer.request().kind == RequestKind::ChooseNumber;
 
@@ -127,7 +127,7 @@ fn chosen_dice(state: &GameState) -> Vec<String> {
     bound.flat_map(|binding| &binding.dice).map(designation::die).collect()
 }
 
-fn reaction<'a>(reading: &'a Reading) -> Result<Option<Reaction<'a>>, NotPorted> {
+fn reaction<'a>(reading: &'a Reading) -> Result<Option<Reaction<'a>>, Guard> {
     let state = reading.state();
     let Some(attack) = &state.attack else {
         return Ok(None);
@@ -152,7 +152,7 @@ fn reaction<'a>(reading: &'a Reading) -> Result<Option<Reaction<'a>>, NotPorted>
 }
 
 /// `CyberpunkAwaiting::name()` : le nom imprimé d'une carte d'un field, son identité quand aucun ne la porte.
-fn printed_name<'a>(reading: &'a Reading, id: &'a str) -> Result<&'a str, NotPorted> {
+fn printed_name<'a>(reading: &'a Reading, id: &'a str) -> Result<&'a str, Guard> {
     let mut field = reading.state().seats.iter().flat_map(|seat| &seat.zones.field);
     let Some(card) = field.find(|card| card.id == id) else {
         return Ok(id);

@@ -30,13 +30,11 @@
 //! | [`forbids`] `defeat` | `AttackReading::defeatedInFight()` (11.4.2.3.3, 11.4.2.3.4, ADR 0702) | `turn/fight` |
 //!
 //! Une forme de ligne persistante hors du recensement suivi de `effect/persistent/reader` (`check_served`)
-//! rend « non porté » avant d'atteindre ces lecteurs : le garde-fou est celui de la fiche 3.25, les ensembles
+//! rend `unserved_form` avant d'atteindre ces lecteurs : le garde-fou est celui de la fiche 3.25, les ensembles
 //! épinglés par le recensement du module de tests ci-dessous documentant quelles lignes le corpus imprime.
 //!
 //! `StealHandler` (le vol par EFFET) ne lit aucune interdiction de vol en vigueur : seule l'attaque les lit
 //! (`Turn/AttackReading.php`) — écart de règle du PHP rapporté à Raulnet, reproduit tel quel.
-
-use serde::Serialize;
 
 #[cfg(test)]
 use std::collections::{BTreeMap, BTreeSet};
@@ -51,7 +49,7 @@ use crate::cards::TRACKED;
 use crate::cards::ast::{Allegiance, Comparison, Instruction, Modality, Node, Target, Verb};
 use crate::effect::event::matching::{target_type_name, type_name};
 use crate::effect::persistent::{Question, lasting_node};
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::state::{EffectDuration, GameState, GigDie, LastingEffect, ZoneKind};
 
 use super::index;
@@ -83,14 +81,6 @@ impl InForce<'_> {
 #[cfg(test)]
 static PERSISTENT: LazyLock<BTreeMap<(Verb, Modality), BTreeSet<String>>> = LazyLock::new(|| persistent(TRACKED));
 
-/// Le nom JSON d'une valeur d'enum (`Verb::Attack` → `attack`), tel que serde l'écrit.
-fn name<T: Serialize>(value: &T) -> String {
-    match serde_json::to_value(value) {
-        Ok(serde_json::Value::String(name)) => name,
-        other => panic!("une valeur d'enum s'écrit comme une chaîne, pas {other:?}"),
-    }
-}
-
 /// `Restrictions::inForce()` : les instructions du verbe et de la modalité demandés en vigueur MAINTENANT —
 /// les lignes persistantes d'abord (`Persistents::active()`, relues de l'état à chaque lecture, 10.22), puis
 /// les effets à durée dans l'ordre de `effects.lasting`, le nœud relu à `line`/`at` par le port unique
@@ -99,7 +89,7 @@ pub(crate) fn in_force<'a>(
     question: &Question<'a>,
     verb: Verb,
     modality: Modality,
-) -> Result<Vec<InForce<'a>>, NotPorted> {
+) -> Result<Vec<InForce<'a>>, Guard> {
     let (state, book) = (question.state(), question.book());
     let mut found = Vec::new();
     // Les lignes persistantes, dans l'ordre du PHP : siège par siège, zone par zone (terrain puis Legends
@@ -149,7 +139,7 @@ pub(crate) fn in_force<'a>(
 /// ([`self_form`] — le porteur d'un Gear compris), sinon les pièces du camp adverse de son contrôleur ; un
 /// effet à durée couvre les cartes qu'il nomme, sinon la classe lue des caractéristiques — le rôle est
 /// `target` pour une passive (« can't be defeated »), `actor` sinon.
-pub(crate) fn covers(state: &GameState, in_force: &InForce, id: &str, seat: i64) -> Result<bool, NotPorted> {
+pub(crate) fn covers(state: &GameState, in_force: &InForce, id: &str, seat: i64) -> Result<bool, Guard> {
     if !in_force.lasting() {
         return Ok(if crate::effect::persistent::self_form(in_force.node.actor.as_ref()) {
             in_force.self_ == Some(id)
@@ -184,7 +174,7 @@ pub(crate) fn forbids<'a>(
     id: &str,
     seat: i64,
     passive: Option<bool>,
-) -> Result<Option<InForce<'a>>, NotPorted> {
+) -> Result<Option<InForce<'a>>, Guard> {
     for in_force in in_force(question, verb, Modality::Cannot)? {
         let undergoes = in_force.node.passive == Some(true);
         if (passive.is_none() || passive == Some(undergoes)) && covers(question.state(), &in_force, id, seat)? {
@@ -204,9 +194,9 @@ pub(crate) fn bars_steal<'a>(
     seat: i64,
     power: i64,
     die: &GigDie,
-) -> Result<Option<InForce<'a>>, NotPorted> {
+) -> Result<Option<InForce<'a>>, Guard> {
     for in_force in in_force(question, Verb::Steal, Modality::Cannot)? {
-        if covers(question.state(), &in_force, id, seat)? && steal_filter_matches(in_force.node, die, power)? {
+        if covers(question.state(), &in_force, id, seat)? && steal_filter_matches(in_force.node, die, power) {
             return Ok(Some(in_force));
         }
     }
@@ -215,38 +205,28 @@ pub(crate) fn bars_steal<'a>(
 }
 
 /// `StealFilter::matches()` : chaque filtre de valeur du nœud doit tenir — la valeur du dé contre la power
-/// de l'acteur (« their »). Seules les comparaisons `gt` et `lt` sont imprimées au corpus sur un nœud
-/// `steal`/`cannot` (le recensement du module de tests les épingle) : toute autre — `ge`, `le`, `eq`
-/// et le défaut que le PHP lirait comme `eq` — rend « non porté » au lieu de l'approximer, le recensement
-/// rougissant si un nœud l'imprime un jour. Une cible sans filtres ne filtre rien (`?? []` du PHP) : tout
-/// dé d'un acteur couvert est barré.
-fn steal_filter_matches(node: &Instruction, die: &GigDie, power: i64) -> Result<bool, NotPorted> {
-    let Some(filters) = node.target.as_ref().and_then(|target| target.filters.as_deref()) else {
-        return Ok(true);
-    };
-    for filter in filters {
-        let holds = match filter.comparison {
-            Some(Comparison::Gt) => die.value > power,
-            Some(Comparison::Lt) => die.value < power,
-            other => {
-                return Err(NotPorted::new(format!(
-                    "la comparaison `{}` d'un filtre de vol, que le PHP lirait `StealFilter::matches()` — aucun nœud `steal`/`cannot` du corpus ne l'imprime (recensement du module)",
-                    other.map(|comparison| name(&comparison)).as_deref().unwrap_or("nulle")
-                )));
-            }
-        };
-        if !holds {
-            return Ok(false);
-        }
-    }
+/// de l'acteur (« their »). Le corpus n'imprime que `gt` et `lt` ; les autres, et l'absence de comparaison que le PHP lit
+/// comme une égalité, sont prouvées par `tests/steal-filter-vector.json`, écrit par `StealFilter::matches()` lui-même
+/// (cyberpunk E12/3.3). Une cible sans filtres ne filtre rien (`?? []` du PHP) : tout dé d'un acteur couvert est barré.
+fn steal_filter_matches(node: &Instruction, die: &GigDie, power: i64) -> bool {
+    let filters = node.target.as_ref().and_then(|target| target.filters.as_deref());
 
-    Ok(true)
+    filters
+        .unwrap_or_default()
+        .iter()
+        .all(|filter| match filter.comparison {
+            Some(Comparison::Gt) => die.value > power,
+            Some(Comparison::Ge) => die.value >= power,
+            Some(Comparison::Lt) => die.value < power,
+            Some(Comparison::Le) => die.value <= power,
+            _ => die.value == power,
+        })
 }
 
 /// `Restrictions::obliged()` (FAQ A92, A93) : les pièces du terrain de `seat` qu'un effet en vigueur oblige
 /// à attaquer maintenant s'il le peut, dans l'ordre du PHP (effet par effet, puis le terrain), chacune une
 /// fois (`array_unique`).
-pub(crate) fn obliged(question: &Question, seat: i64) -> Result<Vec<String>, NotPorted> {
+pub(crate) fn obliged(question: &Question, seat: i64) -> Result<Vec<String>, Guard> {
     let state = question.state();
     let mut obliged: Vec<String> = Vec::new();
     for in_force in in_force(question, Verb::Attack, Modality::Must)? {
@@ -270,7 +250,7 @@ fn started(state: &GameState, lasting: &LastingEffect) -> bool {
 /// `Restrictions::ofClass()` : le côté lu de l'allégeance du rôle contre le CONTROLEUR (jamais le
 /// propriétaire), la zone où la pièce gist, ses types — le type imprimé en minuscules, plus `unit` quand
 /// elle y est une Unit (4.2.1 : une Legend du field en est une) — croisés avec les types du rôle.
-fn of_class(state: &GameState, role: &Target, controller: i64, id: &str, seat: i64) -> Result<bool, NotPorted> {
+fn of_class(state: &GameState, role: &Target, controller: i64, id: &str, seat: i64) -> Result<bool, Guard> {
     let side = match role.allegiance {
         Some(Allegiance::Rival) => seat != controller,
         Some(Allegiance::Friendly) => seat == controller,
@@ -370,69 +350,14 @@ fn instruction_pairs(value: &Value, found: &mut BTreeSet<(String, String)>) {
     }
 }
 
-/// Les filtres des nœuds `steal`/`cannot` de l'export, par carte source : les comparaisons imprimées,
-/// ou `None` pour un nœud dont la cible ne porte aucun filtre. Vit dans le module de tests : c'est le
-/// recensement qui épingle ce que `steal_filter_matches` sert.
-#[cfg(test)]
-fn steal_filters(json: &str) -> BTreeMap<String, Option<BTreeSet<String>>> {
-    let mut found: BTreeMap<String, Option<BTreeSet<String>>> = BTreeMap::new();
-    let document: Value = serde_json::from_str(json).unwrap_or(Value::Null);
-    for card in document["cards"].as_array().into_iter().flatten() {
-        let (Some(slug), Some(lines)) = (card["printed"]["slug"].as_str(), card["ast"]["lines"].as_array()) else {
-            continue;
-        };
-        for line in lines {
-            collect_steal_filters(&line["ability"], slug, &mut found);
-        }
-    }
-
-    found
-}
-
-/// Les filtres des nœuds `steal`/`cannot` d'une valeur, à toute profondeur.
-#[cfg(test)]
-fn collect_steal_filters(value: &Value, slug: &str, found: &mut BTreeMap<String, Option<BTreeSet<String>>>) {
-    match value {
-        Value::Object(map) => {
-            if map.get("verb").and_then(Value::as_str) == Some("steal")
-                && map.get("modality").and_then(Value::as_str) == Some("cannot")
-            {
-                let comparisons = map["target"]["filters"].as_array().map(|filters| {
-                    filters
-                        .iter()
-                        .filter_map(|filter| filter["comparison"].as_str().map(str::to_owned))
-                        .collect::<BTreeSet<String>>()
-                });
-                found.entry(slug.to_owned()).or_insert(comparisons);
-            }
-            for inner in map.values() {
-                collect_steal_filters(inner, slug, found);
-            }
-        }
-        Value::Array(list) => {
-            for inner in list {
-                collect_steal_filters(inner, slug, found);
-            }
-        }
-        _ => {}
-    }
-}
-
 #[cfg(test)]
 mod tests {
-    use super::{PERSISTENT, steal_filters};
-    use crate::cards::TRACKED;
+    use super::{PERSISTENT, steal_filter_matches};
+    use serde_json::Value;
+
     use crate::cards::ast::{Ability, ChoiceOption, Instruction, Modality, Node, Verb};
     use crate::effect::paths::node_or_raise;
-    use std::collections::{BTreeMap, BTreeSet};
-    use std::sync::LazyLock;
-
-    /// Les filtres des nœuds `steal`/`cannot` du corpus, par carte source : les comparaisons imprimées
-    /// (`Some`), ou `None` pour un nœud sans filtres (une cible sans filtres barre tout dé d'un acteur
-    /// couvert, `?? []` du PHP). Épinglé par un test : un nouveau filtre ou un nouveau nœud sans filtres
-    /// rougit ici avant d'atteindre `steal_filter_matches`.
-    static STEAL_FILTERS: LazyLock<BTreeMap<String, Option<BTreeSet<String>>>> =
-        LazyLock::new(|| steal_filters(TRACKED));
+    use crate::state::{DieShape, GigDie};
 
     #[test]
     fn les_lignes_persistantes_d_interdiction_du_corpus_sont_relevees() {
@@ -487,23 +412,30 @@ mod tests {
         }
     }
 
+    /// Chaque comparaison d'un filtre de vol, contre ce que `StealFilter::matches()` rend (`steal-filter-vector.php`).
     #[test]
-    fn les_filtres_de_vol_du_corpus_sont_epingles() {
-        // Review 3.27 (C5) : seules `gt` (chrome-fang) et `lt` (westbrook-netrunner) sont imprimées sur un
-        // nœud `steal`/`cannot` ; alt-cunningham-mother-of-daemons en imprime un SANS filtres (tout dé
-        // barré). Toute autre comparaison (`ge`, `le`, `eq`, défaut) rend « non porté » dans
-        // `steal_filter_matches` — ce recensement rougit si un nœud l'imprime un jour.
-        let expected: BTreeMap<String, Option<BTreeSet<String>>> = [
-            ("alt-cunningham-mother-of-daemons".to_owned(), None),
-            ("chrome-fang".to_owned(), Some(["gt".to_owned()].into_iter().collect())),
-            (
-                "westbrook-netrunner".to_owned(),
-                Some(["lt".to_owned()].into_iter().collect()),
-            ),
-        ]
-        .into_iter()
-        .collect();
-        assert_eq!(*STEAL_FILTERS, expected, "un nouveau filtre de vol doit rougir ici");
+    fn un_filtre_de_vol_juge_un_de_comme_le_php() {
+        let vector: Value = serde_json::from_str(include_str!("../../tests/steal-filter-vector.json")).unwrap();
+        let cases = vector.as_array().expect("une liste de cas");
+        assert_eq!(
+            cases.len(),
+            8,
+            "les cinq comparaisons, aucune, deux filtres, aucun filtre"
+        );
+        for case in cases {
+            let mut node = instruction(Verb::Steal);
+            node.target = Some(serde_json::from_value(case["target"].clone()).unwrap());
+            for verdict in case["verdicts"].as_array().unwrap() {
+                let read = |at: usize| verdict[at].as_i64().unwrap();
+                let die = GigDie {
+                    shape: DieShape::D20,
+                    value: read(0),
+                    owner: 0,
+                };
+                let barred = steal_filter_matches(&node, &die, read(1));
+                assert_eq!(Value::Bool(barred), verdict[2], "{} : {verdict}", case["target"]);
+            }
+        }
     }
 
     /// Une instruction nue, comme celles que les tests de `paths` construisent.
@@ -592,7 +524,7 @@ mod tests {
         let error = node_or_raise(&ability, "effects.0.options.0").unwrap_err();
         assert!(
             error
-                .what
+                .to_string()
                 .contains("The place \"effects.0.options.0\" is not an instruction of a list of effects."),
             "{error:?}"
         );
@@ -601,14 +533,14 @@ mod tests {
         let error = node_or_raise(&ability, "effects.9.effects.0").unwrap_err();
         assert!(
             error
-                .what
+                .to_string()
                 .contains("The place \"effects.9\" names no node of the ability."),
             "{error:?}"
         );
         let error = node_or_raise(&ability, "effects.9.options.0.effects.0").unwrap_err();
         assert!(
             error
-                .what
+                .to_string()
                 .contains("The place \"effects.9\" names no node of the ability."),
             "{error:?}"
         );
@@ -616,7 +548,7 @@ mod tests {
         let error = node_or_raise(&ability, "effects.0.actor.effects.0").unwrap_err();
         assert!(
             error
-                .what
+                .to_string()
                 .contains("The place \"effects.0.actor\" names no node of the ability."),
             "{error:?}"
         );
@@ -624,7 +556,7 @@ mod tests {
         let error = node_or_raise(&plain, "effects.0.effects.0.effects.0").unwrap_err();
         assert!(
             error
-                .what
+                .to_string()
                 .contains("The place \"effects.0.effects.0\" names no node of the ability."),
             "{error:?}"
         );
@@ -645,7 +577,7 @@ mod tests {
         let error = node_or_raise(&ability, "effects.0.options.-1.effects.0.effects.0").unwrap_err();
         assert!(
             error
-                .what
+                .to_string()
                 .contains("The place \"effects.0.options.-1.effects.0\" names no node of the ability."),
             "{error:?}"
         );

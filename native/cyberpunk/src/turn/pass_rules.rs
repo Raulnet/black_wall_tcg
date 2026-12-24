@@ -22,14 +22,14 @@
 //! | `play_gear:…` | le verdict de `PlayRules::refusal()`, son porteur compris (fiche 3.8) | le même |
 //! | `attack:…` | le verdict de `AttackRules::refusal()` (fiche 3.12) | [`attack_rules`](super::attack_rules) : « dans l'offre » équivaut à « pas de refus » |
 //! | `activate:…` | le verdict d'`ActivateRules::refusal()` (fiche 3.28) | [`activate_rules`](super::activate_rules) : « dans l'offre » équivaut à « pas de refus » |
-//! | une autre action de la Main Phase | « non porté », sa fiche nommée | sa présence dans l'offre est sa règle |
+//! | une autre action de la Main Phase | jugée par sa propre règle | sa présence dans l'offre est sa règle |
 //!
 //! L'obligation d'attaquer (E8/2.23.2, FAQ A92, A93) est lue par [`obliged`](super::restrictions::obliged), le
 //! lecteur des restrictions (fiche 3.27), ligne persistante comprise.
 
 use super::restrictions::obliged;
 use crate::effect::persistent::Question;
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::request::{ActionKind, ActionVerdict, LegalAction, PendingRequest, RequestKind};
 use crate::state::GameState;
 
@@ -40,7 +40,7 @@ pub(crate) fn judge(
     request: &PendingRequest,
     seat: i64,
     action_id: &str,
-) -> Result<ActionVerdict, NotPorted> {
+) -> Result<ActionVerdict, Guard> {
     let kind = request.kind;
     if seat != request.seat {
         return Ok(ActionVerdict::refuse(
@@ -102,10 +102,13 @@ pub(crate) fn judge(
     if action.kind() != ActionKind::PassTurn {
         // Défensif : le jugement dispatche toutes les actions de la demande (review 4.1 : aucun refus ne
         // nomme sa fiche).
-        return Err(NotPorted::new(format!(
-            "la réponse `{}` à la demande `main_phase` : aucune règle ne la juge",
-            action.kind().as_str()
-        )));
+        return Err(Guard::invalid(
+            "unjudged_action",
+            format!(
+                "la réponse `{}` à la demande `main_phase` : aucune règle ne la juge",
+                action.kind().as_str()
+            ),
+        ));
     }
     // `PassRules::refusal()` décide seul de `pass_turn` ([`refusal`], extrait pour l'offre de la Main Phase, fiche 4.1).
     Ok(match refusal(&question, seat, &action)? {
@@ -118,11 +121,7 @@ pub(crate) fn judge(
 /// d'attaquer (E8/2.23.2, 2.1, FAQ A92, A93) : tant qu'une Unit obligée a une attaque qu'`AttackRules` accepte, le
 /// tour ne passe pas. Extrait du jugement pour que l'offre de la Main Phase appelle la MÊME version du refus
 /// (fiche 4.1) ; `Ok(None)` quand `pass_turn` est dans l'offre.
-pub(super) fn refusal(
-    question: &Question,
-    seat: i64,
-    action: &LegalAction,
-) -> Result<Option<ActionVerdict>, NotPorted> {
+pub(super) fn refusal(question: &Question, seat: i64, action: &LegalAction) -> Result<Option<ActionVerdict>, Guard> {
     if !action.designates().is_empty() {
         return Ok(Some(ActionVerdict::refuse(
             ActionKind::PassTurn.rule(),

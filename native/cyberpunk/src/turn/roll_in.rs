@@ -18,30 +18,26 @@ use crate::cards::ast::Verb;
 use crate::chance::{Chance, Draw, GigRoll};
 use crate::effect::event::occurrence::{EventDie, Occurrence};
 use crate::fact::Fact;
-use crate::referee::Unserved;
+use crate::referee::{Guard, Unserved};
 use crate::request::designation;
 use crate::state::{DieIdentity, GameState, GigDie};
 
+use super::index;
 use super::play::Played;
 use super::play_rules::book;
 use super::roll_in_rules::names;
 use super::triggering::Triggering;
-use super::{index, not_ported};
 
 /// `RollIn::consequence()` : l'état après le jet, la demande fermée, AVANT les pas imposés qui suivent. Le fait est
-/// légal (l'arbitre l'a jugé contre l'offre) : ce que le PHP refuse en levant est « non porté » ici, sans occurrence.
+/// légal (l'arbitre l'a jugé contre l'offre) : ce que le PHP refuse en levant est une garde ici.
 pub(crate) fn consequence(mut state: GameState, fact: &Fact, chance: &Chance) -> Result<Played, Unserved> {
     let seat = fact.seat();
     let Some(die) = fact.designates().first().and_then(|one| designation::die_of(one)) else {
-        return Err(not_ported(
-            "un `roll_gig` qui ne nomme aucun Gig, que le PHP refuse en levant",
-        ));
+        return Err(Guard::invalid("fact_without_designation", "un `roll_gig` qui ne nomme aucun Gig").into());
     };
     let fixer = &state.seats[index(seat)].zones.fixer;
     if fixer.iter().filter(|one| names(&die, one)).count() != 1 {
-        return Err(not_ported(
-            "un Gig absent ou en double dans la Fixer area, que le PHP refuse en levant",
-        ));
+        return Err(Guard::invalid("gig_not_in_area", "un Gig absent ou en double dans la Fixer area").into());
     }
     // `between()` lit l'état AVANT le jet : le dé choisi est encore dans la Fixer area (`DeclaredGigRolls`).
     let roll = GigRoll::of(

@@ -301,7 +301,7 @@ $advance('verb-restrict-next-attack', $resolving($nextAttack, $effect(1, $gunpoi
 // La défaite épargnée — « The next time a rival Unit fights this turn, it doesn't defeat the opposing
 // friendly Unit » (reboot-optics L0, effects.0.effects.0, DANS le déclencheur créé) : `spares` (ADR 0702),
 // la durée écrite est `next_time_this_turn` et l'acteur `ref: it` est lu à `effects.0.trigger.event.actor`.
-// Zéro occurrence au harnais (le nœud `delayed` lui-même reste non porté, 3.25/3.27).
+// Zéro occurrence au harnais.
 $reboot = $held('s0-m90', 'reboot-optics');
 $spares = $blank($main);
 $spares['seats'][1]['zones']['field'] = [$instance('s1-u1', 'corpo-security', 1)];

@@ -22,9 +22,8 @@
  * (« When this Unit is spent »). Depuis la fiche 3.25, la ligne persistante d'un attaquant « can't be blocked »
  * est lue (`Gestures::unblockable()`, condition comprise) : `mt0d12` et `mt0d12-cred` sont servis, comparés à
  * l'octet — sur `mt0d12` aucun Gig, « Null is no number » (11.2.3, 2.10.2), la condition ne tient pas et le PHP
- * accepte le blocage ; sur `mt0d12-cred` elle tient et le PHP le refuse par la règle ordinaire 10.22. Une réponse
- * marquée `notPorted` (ou une offre marquée `offerNotPorted`) serait rendue « non portée » par le Rust, la fiche
- * nommée — il n'en reste aucune dans ce vecteur : `react_activate` est jugée depuis la 3.28 (ses refus servis, le
+ * accepte le blocage ; sur `mt0d12-cred` elle tient et le PHP le refuse par la règle ordinaire 10.22. Tout y
+ * est servi : `react_activate` est jugée depuis la 3.28 (ses refus servis, le
  * contrôle de validité lisant les cibles depuis la 3.20) et ce qu'un blocage fait entendre est exécuté depuis la
  * 3.29. Le texte d'un Program accepté (3.21 — proposition de la review 3.22) est servi depuis la 3.21 : sa réponse
  * est comparée à l'octet, et le cas `program-suite` (une forme à part, ignorée
@@ -239,14 +238,11 @@ $cases = [
 ];
 
 $out = [];
-foreach ($cases as $name => [$payload, $offerNotPorted, $answers]) {
+foreach ($cases as $name => [$payload, , $answers]) {
     $state = GameState::fromArray($payload);
     $json = ParityBodies::json($state->toArray());
     $referee = Referee::for($state, null, $cards, $cards->abilities());
     $case = ['state' => $json, 'offer' => ParityBodies::offer($referee->offer($state)), 'answers' => []];
-    if (null !== $offerNotPorted) {
-        $case['offerNotPorted'] = $offerNotPorted;
-    }
     foreach ($answers as $one) {
         [$seat, $action] = $one;
         $answer = $referee->answer($state, $seat, $action);
@@ -259,9 +255,6 @@ foreach ($cases as $name => [$payload, $offerNotPorted, $answers]) {
                 $answer,
                 ParityBodies::json($answer->state->toArray()),
             )];
-        if (isset($one[2])) {
-            $entry['notPorted'] = $one[2];
-        }
         $case['answers'][] = $entry;
     }
     $out[$name] = $case;

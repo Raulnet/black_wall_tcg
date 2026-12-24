@@ -12,14 +12,13 @@
 //! | [`PileOrder`] | `Declared\PileOrder` : un ordre déclaré qui reconnaît sa pile par ses cartes | 3.2 |
 //!
 //! **La mise en place est portée entière à la fiche 3.2** : de l'origine à `begin_first_turn` (8.2.1), dernier pas de
-//! `Game/Setup/`, qui fixe le tour 1 sans rien faire de sa Start Phase. La suite (`Turn\StartPhaseSteps`) est la
-//! fiche 3.3 : l'arbitre la nomme « non portée » dès que le tour a commencé.
+//! `Game/Setup/`, qui fixe le tour 1 sans rien faire de sa Start Phase. La suite est `Turn\StartPhaseSteps`
+//! ([`crate::turn`]).
 //!
 //! <a id="le-patron"></a>
-//! **Le patron d'une règle portée** : le CHOIX du pas (ou de la conséquence) est porté entier, et chaque branche dont
-//! le corps n'est pas encore écrit rend [`NotPorted`] en nommant ce qui manque. Un état qui y mène reçoit `501` de la
-//! route ; un état dont la branche est écrite reçoit `200`, écrit à l'octet comme le PHP. Rien n'est deviné : une
-//! branche est écrite, ou elle le dit.
+//! **Le patron d'une règle** : le CHOIX du pas (ou de la conséquence) est entier. Un état dont la branche est servie
+//! reçoit `200`, à l'octet comme le PHP ; une branche qu'aucune partie n'atteint rend [`Guard`], que la route sert en
+//! `400` nommé ([les deux erreurs](../referee/guard.rs#les-gardes)). Rien n'est deviné.
 
 mod answers;
 mod declaration;
@@ -31,4 +30,4 @@ pub use declaration::{PileOrder, check_declaration, declared_answer, declared_dr
 pub use origin::origin;
 pub use steps::{SetupStep, next};
 
-pub use crate::referee::NotPorted;
+pub use crate::referee::Guard;

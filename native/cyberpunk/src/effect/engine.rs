@@ -8,7 +8,7 @@
 
 use super::EffectStep;
 use crate::cards::CardBook;
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::referee::{Advanced, ImposedStep, Revealed, StepTaken, Unserved};
 use crate::request::{PendingRequest, RequestKind};
 use crate::state::{AttackStep, GameState, Phase};
@@ -27,7 +27,7 @@ pub fn activate(
     line: i64,
     seat: i64,
     book: &CardBook,
-) -> Result<GameState, NotPorted> {
+) -> Result<GameState, Guard> {
     let effect = super::event::triggered::Triggered::new(book).activated(&state, card_id, line, seat)?;
     state.effects.sequence = effect.id;
     // L'activation n'a pas le hasard de l'arbitre threadé : `Resolving::$chance` nul, comme le PHP.
@@ -44,8 +44,7 @@ pub fn next(
     chance: Option<&crate::chance::Chance>,
 ) -> Result<Advanced, Unserved> {
     if state.effects.resolving.is_some() {
-        let book =
-            book.ok_or_else(|| NotPorted::new("la résolution d'un effet lit le CardAst de sa source".to_owned()))?;
+        let book = book.ok_or_else(Guard::unreadable_cards)?;
         return executor::next(state, book, chance).map(Advanced::Taken);
     }
     if !state.effects.pending.is_empty() {

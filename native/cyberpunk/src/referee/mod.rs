@@ -2,16 +2,8 @@
 //! demande ouverte (`offer`), une réponse jugée par l'offre puis sa conséquence (`answer`), et l'application d'un fait
 //! (`FactApplier`), qui avance jusqu'au repos avant et après la réponse.
 //!
-//! <a id="porte-ou-non"></a>
-//! **Ce qui est porté répond, le reste le dit.** Chaque méthode rend `Err(Unserved::NotPorted(…))` pour un état dont la
-//! règle n'est pas encore écrite en Rust, en nommant ce qui manque ; la route traduit cela en `501 not_migrated`.
-//! Une fiche E11/3.x ajoute sa règle en remplaçant une de ces branches, jamais en devinant. L'état courant :
-//!
-//! | Méthode | Servi | « Non porté » |
-//! |---|---|---|
-//! | `advance` | les cinq pas de la mise en place, jusqu'à `begin_first_turn` ; la Start Phase entière (ses effets depuis la fiche 3.29), `lose_lag`, `reset_turn_actions`, `begin_overtime`, `begin_turn` et `open_react_step` (fiche 3.12, [ce qui est servi](crate::turn)), le pas `fight` (fiche 3.14), `open_steal_step` et `steal` (fiche 3.15), `end_of_turn_triggers` et `end_of_turn_effects` (fiche 3.29) | les autres pas du tour, nommés par [`turn::next`] |
-//! | `offer` | `first_or_second`, `mulligan` ; `roll_in` (3.4) ; `react` (3.13) ; `steal` (3.15) | une autre demande |
-//! | `answer` | une réponse à `first_or_second` ou à `mulligan`, acceptée ou refusée ; à `roll_in` (3.4), refusée, ou acceptée quand aucune carte n'entend le jet ; `pass_turn` à `main_phase` (fiche 3.5, [ses refus](crate::turn)) ; `sell_for_turn`, acceptée ou refusée (fiche 3.6) ; `play_unit` (fiche 3.7) ; `play_gear` (fiche 3.8) ; `call_legend` (fiche 3.10) ; `play_legend` et `go_solo` (fiche 3.11) ; `attack` (fiche 3.12) ; `react_call_legend`, `end_react_step`, `block` et `react_play_program` à `react` (fiche 3.13) ; `steal_gig` à `steal` (fiche 3.15) ; un jet entendu, un `{Play}`, un `{Call}`, un `play` entendu ou une Legend dépensée entendue (fiche 3.29) ; `activate` à `main_phase` et `react_activate` à `react` (fiche 3.28) | une autre demande, une autre réponse à `main_phase`, `react` ou `steal`, ou aucune demande |
+//! **Ce qui est servi répond, une garde nomme le reste** : chaque méthode rend [`Guard`] pour un état qu'aucune partie ne
+//! produit ou une forme qu'aucune carte n'imprime ([la règle](guard)).
 //!
 //! Le hasard est composé UNE fois, avec l'arbitre (`Referee::for()` → `ChanceSource::for()`), depuis la graine de
 //! l'état ou la déclaration d'une partie déclarée.
@@ -24,11 +16,11 @@
 
 mod answer;
 pub mod concession;
+mod guard;
 mod step_taken;
 
-use std::fmt;
-
 pub use answer::Answer;
+pub use guard::{Guard, Raised, Unserved};
 pub use step_taken::{
     ChoiceRevealed, CreatedTrigger, EndedEffect, FightDefeated, FiredTrigger, ImposedStep, InstructionBody,
     InstructionDefeated, InstructionGig, InstructionMoved, InstructionReplaced, InstructionReplacedDie, LapsedTrigger,
@@ -37,93 +29,13 @@ pub use step_taken::{
 };
 pub(crate) use step_taken::{StepPayload, Versioned};
 
-use crate::chance::{Chance, ChanceError};
+use crate::chance::Chance;
 use crate::effect::lasting;
 use crate::fact::{Fact, FactApplier, FactNotApplied};
 use crate::request::{ActionKind, ActionVerdict, LegalAction, Offer, PendingRequest, RequestKind};
 use crate::setup;
 use crate::state::GameState;
 use crate::turn;
-
-/// Une règle que l'état appelle et que le Rust ne porte pas encore : `what` la nomme (« le pas imposé
-/// `shuffle_and_draw` (fiche 3.2) »). Jamais une erreur : une réponse nommée, que la route rend en `501`.
-///
-/// `raised` porte l'exception que le PHP LÈVE sur le même état (fiche 4.1) — classe et message, rendus mot
-/// pour mot : la garde n'est alors plus « non portée », la route rend `400 bad_request` avec le message du
-/// PHP, comme pour un tirage qu'une déclaration refuse (le PHP lève aussi, `http.md`). Le contrat fermé ne
-/// donne au moteur aucun `500` — celui du core perdrait le message dans un texte générique —, et ces gardes
-/// sont des défauts de l'appelant (fiche 3.18) : un état que le moteur ne peut pas traiter.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct NotPorted {
-    pub what: String,
-    pub raised: Option<Raised>,
-}
-
-/// L'exception que le PHP lève sur le même état (fiche 4.1) : sa classe et son message, mot pour mot.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Raised {
-    pub class: String,
-    pub message: String,
-}
-
-impl NotPorted {
-    pub fn new(what: String) -> NotPorted {
-        NotPorted { what, raised: None }
-    }
-
-    /// Le PHP lève sur le même état : la garde porte son exception, classe et message (fiche 4.1).
-    pub fn raised(class: &str, message: String) -> NotPorted {
-        NotPorted {
-            what: message.clone(),
-            raised: Some(Raised {
-                class: class.to_owned(),
-                message,
-            }),
-        }
-    }
-}
-
-impl fmt::Display for NotPorted {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(formatter, "{} n'est pas encore porté en Rust", self.what)
-    }
-}
-
-/// Pourquoi l'arbitre ne sert pas un état : la règle n'est pas portée, le hasard refuse le tirage (une partie
-/// déclarée dont la déclaration ne donne pas ce tirage — en PHP, `UndeclaredDraw` ou `RefusedDraw`, levées),
-/// ou le PHP lève sur cet état (`Raised`, fiche 4.1).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Unserved {
-    NotPorted(NotPorted),
-    Chance(ChanceError),
-    Raised(Raised),
-}
-
-impl From<NotPorted> for Unserved {
-    fn from(not_ported: NotPorted) -> Unserved {
-        let NotPorted { what, raised } = not_ported;
-        match raised {
-            Some(raised) => Unserved::Raised(raised),
-            None => Unserved::NotPorted(NotPorted { what, raised: None }),
-        }
-    }
-}
-
-impl From<ChanceError> for Unserved {
-    fn from(error: ChanceError) -> Unserved {
-        Unserved::Chance(error)
-    }
-}
-
-impl fmt::Display for Unserved {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Unserved::NotPorted(not_ported) => not_ported.fmt(formatter),
-            Unserved::Chance(error) => error.fmt(formatter),
-            Unserved::Raised(raised) => formatter.write_str(&raised.message),
-        }
-    }
-}
 
 /// L'arbitre d'UNE partie : son hasard. En PHP il porte aussi les lecteurs des cartes et de leurs CardAst, dont la
 /// mise en place n'a pas besoin ; ils arriveront avec la première fiche qui les lit.
@@ -191,7 +103,7 @@ impl Referee {
     /// `LegalActions::offer()` : pour une demande de la mise en place, l'offre est chaque genre de réponse qu'elle
     /// admet, sans désignation — `go_first` et `go_second` pour `first_or_second`, `keep_hand` et `use_mulligan` pour
     /// `mulligan` —, triés par identifiant par l'offre.
-    pub fn offer(&self, state: &GameState) -> Result<Option<Offer>, NotPorted> {
+    pub fn offer(&self, state: &GameState) -> Result<Option<Offer>, Guard> {
         let Some(request) = &state.request else {
             return Ok(None);
         };
@@ -199,10 +111,10 @@ impl Referee {
             // `TurnOffer::offer()` (fiche 3.4). Une offre vide, que le PHP refuse en levant, n'est jamais servie.
             return turn::roll_in_offer(state, request)
                 .map(Some)
-                .ok_or_else(|| NotPorted::new("une offre `roll_in` vide, que le PHP refuse en levant".to_owned()));
+                .ok_or_else(|| Guard::invalid("empty_offer", "une offre `roll_in` vide"));
         }
         if request.kind == RequestKind::React {
-            // `TurnOffer::offer()` (fiche 3.13) : l'offre entière de la React Step, servie ou « non portée » entière.
+            // `TurnOffer::offer()` (fiche 3.13) : l'offre entière de la React Step, servie ou arrêtée entière par une garde.
             return turn::react_offer(state, request).map(Some);
         }
         if request.kind == RequestKind::Steal {
@@ -211,23 +123,21 @@ impl Referee {
         }
         if request.kind == RequestKind::MainPhase {
             // `TurnOffer::offer()` (fiche 4.1) : l'offre entière de la Main Phase — les candidats de ses sept
-            // règles gardés par leurs refus, triés par identifiant —, servie ou « non portée » entière.
+            // règles gardés par leurs refus, triés par identifiant —, servie ou arrêtée entière par une garde.
             return turn::main_phase_offer(state, request).map(Some);
         }
         if request.kind.is_effect() {
             // `EffectOffer::offer()` (fiche 3.18) : `order_effects`, `optional_effect` et, depuis la fiche 3.20,
             // `choose_targets`, `choose_option` et `choose_number` servis ; `order_replacements` servi depuis la
             // fiche 3.26.
-            let book = turn::cards().ok_or_else(|| {
-                NotPorted::new("l'offre d'une demande d'effet lit les cartes et leur CardAst".to_owned())
-            })?;
+            let book = turn::cards().ok_or_else(Guard::unreadable_cards)?;
             return match crate::effect::offer::offer(state, request, book)? {
                 Some(served) => Ok(Some(served.offer)),
                 // `LegalActions.php:76` : le PHP LÈVE — une demande d'effet ouverte sans option légale (10.7)
                 // ne rend pas `{"offer":null}`, elle lève sa `LogicException` (review 4.1, P3 : le cas
                 // `offer-measured-rival-max` l'épingle). Le `None` reste légal dans l'exécuteur, qui lit
                 // l'offre pour ses « may » et ses « no_choice ».
-                None => Err(NotPorted::raised(
+                None => Err(Guard::raised(
                     "LogicException",
                     format!(
                         "The `{}` request is open with no legal option: 10.7 asks nothing.",
@@ -237,7 +147,10 @@ impl Referee {
             };
         }
         if !request.kind.is_setup() {
-            return Err(NotPorted::new(format!("l'offre de `{}`", request.kind.as_str())));
+            return Err(Guard::invalid(
+                "request_without_offer",
+                format!("l'offre de `{}`", request.kind.as_str()),
+            ));
         }
         let actions = request.kind.answers().into_iter().map(LegalAction::bare).collect();
         // `Offer::new` ne refuse qu'une offre incohérente (vide, en double, d'une autre demande) : celle-ci ne l'est pas.
@@ -341,12 +254,7 @@ impl Referee {
 /// Legend au field) et `CallALegend::consequence()` (3.10), les cartes payées sous `paid`, et `AttackAnswers::declare()`
 /// (3.12) —, `ActivateAnEffect::consequence()` (3.28) pour `activate`, passée par [`kept`] comme toute réponse du
 /// tour en PHP (`self::kept($played->state)`).
-fn answer_main_phase(
-    state: GameState,
-    request: &PendingRequest,
-    seat: i64,
-    action_id: &str,
-) -> Result<Answer, NotPorted> {
+fn answer_main_phase(state: GameState, request: &PendingRequest, seat: i64, action_id: &str) -> Result<Answer, Guard> {
     let verdict = turn::judge_main_phase(&state, request, seat, action_id)?;
     let Some(action) = verdict.action() else {
         return Ok(Answer::refused(verdict, state));
@@ -356,7 +264,7 @@ fn answer_main_phase(
         // Fiche 3.6 : le jugement a trouvé la carte dans la main ; le PHP lèverait sinon.
         ActionKind::SellForTurn => {
             let sold = turn::sell(state, seat, &action.designates()[0])
-                .ok_or_else(|| NotPorted::new("une vente d'une carte absente de la main".to_owned()))?;
+                .ok_or_else(|| Guard::invalid("card_not_in_hand", "une vente d'une carte absente de la main"))?;
             (sold, Vec::new(), Vec::new())
         }
         // Fiches 3.7, 3.9 : `PlayACard::consequence()`, les cartes payées rendues sous `paid`, les effets
@@ -402,7 +310,7 @@ fn answer_main_phase(
 /// `PlayACard::fromHand()` pour `react_play_program`, joué comme un `play_program` (11.30.3, fiche 3.9) —,
 /// `ActivateAnEffect::consequence()` pour `react_activate` (fiche 3.28), passée par [`kept`] comme toute réponse du
 /// tour en PHP (`self::kept($played->state)`).
-fn answer_react(state: GameState, request: &PendingRequest, seat: i64, action_id: &str) -> Result<Answer, NotPorted> {
+fn answer_react(state: GameState, request: &PendingRequest, seat: i64, action_id: &str) -> Result<Answer, Guard> {
     let verdict = turn::judge_react(&state, request, seat, action_id)?;
     let Some(action) = verdict.action() else {
         return Ok(Answer::refused(verdict, state));
@@ -444,13 +352,12 @@ fn answer_react(state: GameState, request: &PendingRequest, seat: i64, action_id
 /// `answer()` sur une demande d'effet (fiche 3.18) : l'offre reconstruite de l'état (`LegalActions::offer()`),
 /// jugée par elle (`Offer::judge()`, la seule définition de « légal »), puis `EffectAnswers::consequence()` — passé
 /// par `kept()` comme toute réponse en PHP (`Referee::answer()`).
-fn answer_effect(state: GameState, request: &PendingRequest, seat: i64, action_id: &str) -> Result<Answer, NotPorted> {
-    let book = turn::cards()
-        .ok_or_else(|| NotPorted::new("la réponse à une demande d'effet lit les cartes et leur CardAst".to_owned()))?;
+fn answer_effect(state: GameState, request: &PendingRequest, seat: i64, action_id: &str) -> Result<Answer, Guard> {
+    let book = turn::cards().ok_or_else(Guard::unreadable_cards)?;
     let Some(served) = crate::effect::offer::offer(&state, request, book)? else {
         // `Referee::answer()` calcule l'offre d'abord (`LegalActions::offer()`), qui lève (LegalActions.php:76) :
         // la même `LogicException`, portée (review 4.1, P3).
-        return Err(NotPorted::raised(
+        return Err(Guard::raised(
             "LogicException",
             format!(
                 "The `{}` request is open with no legal option: 10.7 asks nothing.",
@@ -470,7 +377,7 @@ fn answer_effect(state: GameState, request: &PendingRequest, seat: i64, action_i
 
 /// `answer()` sur la demande `steal` (fiche 3.15) : le verdict de `StealRules`, puis `AttackAnswers::steal()` qui
 /// ajoute le dé à `attack.chosen` sans le déplacer et rouvre la demande tant qu'il reste un choix. Passé par `kept()`.
-fn answer_steal(state: GameState, request: &PendingRequest, seat: i64, action_id: &str) -> Result<Answer, NotPorted> {
+fn answer_steal(state: GameState, request: &PendingRequest, seat: i64, action_id: &str) -> Result<Answer, Guard> {
     let verdict = turn::judge_steal(&state, request, seat, action_id);
     let Some(action) = verdict.action() else {
         return Ok(Answer::refused(verdict, state));

@@ -9,7 +9,7 @@
 //! **L'offre, elle, est nommée comme elle a été servie** : par l'état d'avant.
 
 use crate::cards::CardBook;
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::state::GameState;
 use crate::view::HiddenCards;
 
@@ -27,7 +27,7 @@ impl<'a> Sight<'a> {
         after: &'a GameState,
         viewer: Option<i64>,
         book: &CardBook,
-    ) -> Result<Sight<'a>, NotPorted> {
+    ) -> Result<Sight<'a>, Guard> {
         let hidden = |state| match viewer {
             Some(viewer) => HiddenCards::of(state, viewer, book),
             None => Ok(HiddenCards::none()),

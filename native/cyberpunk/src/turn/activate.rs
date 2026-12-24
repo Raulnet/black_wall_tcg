@@ -5,14 +5,14 @@
 //! résolve (10.18.1, 10.11.1) — `resume_main_phase` ou `resume_react_step` la rouvre (10.20.7).
 //!
 //! Le jugement a déjà vérifié la carte, la ligne, le registre et le coût ([`super::activate_rules`]) : les
-//! `LogicException` du PHP que ce geste lèverait encore sont rendues « non porté » défensives, en nommant le manque.
+//! `LogicException` du PHP que ce geste lèverait encore sont rendues en gardes, qui nomment le manque.
 
 use crate::cards::ast::LineGenre;
 use crate::effect::event::seen::zone_of_seat;
 use crate::effect::{ability, engine};
 use crate::fact::Fact;
-use crate::pay::{Payment, Spent, pay};
-use crate::referee::NotPorted;
+use crate::pay::{Payment, pay};
+use crate::referee::Guard;
 use crate::request::designation;
 use crate::state::{CardInstance, GameState, Readiness, SeatState, ZoneKind};
 
@@ -25,7 +25,7 @@ use super::triggering::Triggering;
 /// `ActivateAnEffect::consequence()` d'un fait accepté `activate` ou `react_activate` — jugée avant par
 /// [`super::activate_rules`]. Rend l'état ouvert, les cartes dépensées dans l'ordre (`$spent`, rendu sous `paid`)
 /// et les effets rencontrés sans être résolus (`$skipped`).
-pub(crate) fn consequence(mut state: GameState, fact: &Fact) -> Result<Played, NotPorted> {
+pub(crate) fn consequence(mut state: GameState, fact: &Fact) -> Result<Played, Guard> {
     let seat = fact.seat();
     let book = book()?;
     let designates = fact.designates();
@@ -36,9 +36,10 @@ pub(crate) fn consequence(mut state: GameState, fact: &Fact) -> Result<Played, N
         .iter()
         .find_map(|zone| zone_cards(owner, *zone).iter().find(|card| card.id == id))
         .ok_or_else(|| {
-            NotPorted::new(format!(
-                "{id} is on neither the field nor the Legends area of its seat."
-            ))
+            Guard::invalid(
+                "card_in_no_area",
+                format!("{id} is on neither the field nor the Legends area of its seat."),
+            )
         })?
         .clone();
     // `Designation::indexOf('l', …) ?? -1`, puis `EffectEngine::activatedLine()` — le jugement l'a déjà lue.
@@ -46,7 +47,12 @@ pub(crate) fn consequence(mut state: GameState, fact: &Fact) -> Result<Played, N
     let line = ability::lines(book, &card.card)?
         .iter()
         .find(|line| line.index == line_index && line.genre == LineGenre::Activated && line.ability.is_some())
-        .ok_or_else(|| NotPorted::new(format!("{} has no activated line {line_index} (10.18).", card.card)))?;
+        .ok_or_else(|| {
+            Guard::invalid(
+                "no_activated_line",
+                format!("{} has no activated line {line_index} (10.18).", card.card),
+            )
+        })?;
     let printed = line.ability.as_ref().expect("la ligne lue porte une capacité");
     let cost = printed.cost.as_ref();
     let spend_flag = cost.is_some_and(|cost| cost.spend);
@@ -63,9 +69,7 @@ pub(crate) fn consequence(mut state: GameState, fact: &Fact) -> Result<Played, N
     let owner = &mut state.seats[index(seat)];
     if eddies > 0 {
         let except = spender.as_ref().map(|spender| spender.id.as_str());
-        let paid = pay(&Payment::new(book), owner, eddies, except).map_err(|spent| match spent {
-            Spent::Short(message) | Spent::Unreadable(message) => NotPorted::new(format!("le paiement ({message})")),
-        })?;
+        let paid = pay(&Payment::new(book), owner, eddies, except)?;
         spent.extend(paid);
     }
     if let Some(spender) = &spender {
@@ -114,9 +118,10 @@ fn spend_first(text: &str) -> bool {
 }
 
 /// `ActivateAnEffect::spent()` : la carte marquée dépensée dans sa zone — le `LogicException` du PHP (« is in no
-/// area of its seat ») rendu « non porté » défensif.
-fn mark_spent(owner: &mut SeatState, id: &str) -> Result<(), NotPorted> {
-    let zone = zone_of_seat(owner, id).ok_or_else(|| NotPorted::new(format!("{id} is in no area of its seat.")))?;
+/// area of its seat ») rendu en garde `card_in_no_area`.
+fn mark_spent(owner: &mut SeatState, id: &str) -> Result<(), Guard> {
+    let zone = zone_of_seat(owner, id)
+        .ok_or_else(|| Guard::invalid("card_in_no_area", format!("{id} is in no area of its seat.")))?;
     for card in zone_cards_mut(owner, zone) {
         if card.id == id {
             card.state = Some(Readiness::Spent);

@@ -2,14 +2,11 @@
 //! `answer`, contre le vecteur que le moteur PHP a rendu (`tests/turn/call-vector.json`, écrit par
 //! `tests/turn/call-vector.php`) — chaque refus (`422`, sa règle et son message, dans l'ordre de `CallRules`), chaque
 //! appel accepté (`200`, à l'octet) — le {Call} et la Legend dépensée entendue sont exécutés depuis la fiche 3.29 —,
-//! et depuis la fiche 3.25 l'appel gratuit que Panam Palmer permet (`Gestures::callCost()` lu), comparé à l'octet :
-//! plus aucun appel n'est rendu `501` dans ce vecteur.
+//! et depuis la fiche 3.25 l'appel gratuit que Panam Palmer permet (`Gestures::callCost()` lu), comparé à l'octet.
 
 use engine_core::{EngineRequest, GameEngine, GameRoute, Outcome, Refusal};
 use engine_cyberpunk::CyberpunkEngine;
-use engine_cyberpunk::chance::Chance;
-use engine_cyberpunk::referee::{Referee, Unserved};
-use engine_cyberpunk::state::{self, CURRENT};
+use engine_cyberpunk::state::CURRENT;
 use serde_json::{Value, json};
 
 fn vector() -> Value {
@@ -41,23 +38,13 @@ fn offer(payload: &Value) -> Outcome {
     })
 }
 
-/// Ce que l'arbitre dit ne pas porter, directement (`Referee::answer()` : `Unserved::NotPorted`).
-fn not_ported_by_the_referee(payload: &Value, seat: i64, action: &str) -> String {
-    let state = state::read(CURRENT, &payload.to_string()).unwrap();
-    let referee = Referee::new(Chance::for_game(state.seed, None).unwrap());
-    match referee.answer(&state, seat, action) {
-        Err(Unserved::NotPorted(not_ported)) => not_ported.what,
-        other => panic!("{action} : {other:?}"),
-    }
-}
-
 fn state_of(case: &Value) -> Value {
     serde_json::from_str(case["state"].as_str().unwrap()).unwrap()
 }
 
 #[test]
 fn les_refus_et_les_appels_sont_ceux_du_php() {
-    let (mut accepted, mut refused, mut not_ported) = (0, 0, 0);
+    let (mut accepted, mut refused) = (0, 0);
     for (name, case) in vector().as_object().unwrap() {
         let payload = state_of(case);
         // Fiche 4.1 : l'offre de la demande ouverte, rendue par le PHP, comparée à l'octet.
@@ -72,19 +59,6 @@ fn les_refus_et_les_appels_sont_ceux_du_php() {
             let seat = expected["seat"].as_i64().unwrap();
             let action = expected["action"].as_str().unwrap();
             let outcome = answer(&payload, seat, action);
-            if let Some(card) = expected["notPorted"].as_str() {
-                // Le PHP l'accepte ; la route rend `501`, et l'arbitre nomme la fiche qui le portera (la route ne
-                // recopie pas ce nom dans son corps).
-                assert!(expected["result"].is_string(), "{name}, {action}");
-                assert!(
-                    matches!(outcome, Outcome::NotMigrated { .. }),
-                    "{name}, {action} : {outcome:?}"
-                );
-                let what = not_ported_by_the_referee(&payload, seat, action);
-                assert!(what.contains(&format!("fiche {card}")), "{name}, {action} : {what}");
-                not_ported += 1;
-                continue;
-            }
             if let Some(result) = expected["result"].as_str() {
                 let Outcome::Answered(text) = outcome else {
                     panic!("{name}, {action} : {outcome:?}")
@@ -108,8 +82,8 @@ fn les_refus_et_les_appels_sont_ceux_du_php() {
     }
     // Les refus de `CallRules` et ceux de la demande ; sept appels servis — dont, depuis la fiche 3.29, le {Call}
     // de la Legend appelée et la Legend dépensée qu'un Gear equipped entend, et depuis la fiche 3.25 l'appel
-    // gratuit de Panam Palmer (cas `panam`, payé de rien), comparés à l'octet ; plus aucun non porté.
-    assert_eq!((accepted, refused, not_ported), (7, 17, 0));
+    // gratuit de Panam Palmer (cas `panam`, payé de rien), comparés à l'octet.
+    assert_eq!((accepted, refused), (7, 17));
 }
 
 #[test]

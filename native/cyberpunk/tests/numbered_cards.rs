@@ -100,8 +100,8 @@ fn un_slug_inconnu_n_est_refuse_que_par_qui_lit_la_carte() {
 
         let read = persistent::active(&state, &book)
             .map(|_| ())
-            .map_err(|error| error.what);
-        let message = format!("la carte `{UNKNOWN}`, absente du corpus suivi");
+            .map_err(|error| error.to_string());
+        let message = format!("unknown_card : la carte `{UNKNOWN}` est absente du corpus suivi");
         assert_eq!(read, if refused { Err(message) } else { Ok(()) }, "{zone}, {face_up}");
     }
 }

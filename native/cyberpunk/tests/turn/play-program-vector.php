@@ -16,8 +16,7 @@
  * turn plays for -1 €$ » d'Alt Cunningham: Soulkiller Architect ; `own-cost` met Carnage at the Colosseum (« Play this
  * Program for -1 €$ for each … ») en main. Depuis la fiche 3.25, le coût d'un Program est lu (`ProgramCost::of()`
  * puis `Gestures::playCost()`) : un coût qu'un effet change est servi, que le PHP l'accepte (`next-program`) ou le
- * refuse (`own-cost`), comparé à l'octet — une réponse marquée `notPorted` serait rendue « non portée » par le
- * Rust, la fiche nommée, il n'en reste aucune dans ce vecteur. S'y ajoutent, servis depuis la fiche 3.25 et
+ * refuse (`own-cost`), comparé à l'octet. S'y ajoutent, servis depuis la fiche 3.25 et
  * comparés à l'octet : `carnage-gigs` (deux Gigs amicaux 8+ qui comptent, payé 4), `nocturne-fixer-empty` et
  * `nocturne-fixer-full` (Nocturne Op55 N1, « If your fixer area is empty, play this Program for 1 €$ » : coût
  * FIXÉ à 1 l'area vide, imprimé 3 l'area pleine), `we-gotta-live-not-held` (la condition « at least 2 more
@@ -210,9 +209,6 @@ foreach ($cases as $name => [$payload, $answers]) {
                 $answer,
                 ParityBodies::json($answer->state->toArray()),
             )];
-        if (isset($one[2])) {
-            $entry['notPorted'] = $one[2];
-        }
         $case['answers'][] = $entry;
     }
     $out[$name] = $case;

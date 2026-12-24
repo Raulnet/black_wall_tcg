@@ -48,10 +48,7 @@ fn holding(zone: &str, card: &str, face_up: bool) -> GameState {
 fn read(state: &GameState, book: &CardBook) -> Result<Vec<String>, String> {
     match persistent::active(state, book) {
         Ok(found) => Ok(found.into_iter().map(|one| one.source_card.to_owned()).collect()),
-        Err(refused) => {
-            assert_eq!(refused.raised, None);
-            Err(refused.what)
-        }
+        Err(refused) => Err(refused.to_string()),
     }
 }
 
@@ -61,20 +58,23 @@ fn un_verdict_prepare_ne_refuse_que_qui_lit_la_carte() {
     let refusals = [
         (
             UNSERVED,
-            "la forme persistante `attack | porteur own | acteur ref=This,types=[Unit] | while - | durée during_your_turn \
-             | conditions -:-` de `corpo-security` (ligne 0) : hors du recensement suivi, une forme sans carte ni cas \
-             n'est pas servie (garde défensive, aucune fiche)",
+            "persistent:attack | porteur own | acteur ref=This,types=[Unit] | while - | durée during_your_turn \
+             | conditions -:- : la ligne persistante 0 de `corpo-security` n'est pas du recensement suivi, et aucun \
+             cas ne la prouve",
         ),
         (
             UNDESCRIBED,
-            "la carte `ruthless-lowlife` (The corpus cannot describe the card ruthless-lowlife: only a Legend has a \
-             null cost (3.11.2).)",
+            "card:ruthless-lowlife : The corpus cannot describe the card ruthless-lowlife: only a Legend has a null \
+             cost (3.11.2).",
         ),
         (
             UNJUDGED,
-            "la carte `carte-sans-verdict` est absente de l'export des verdicts suivi",
+            "unknown_card : la carte `carte-sans-verdict` est absente du corpus suivi",
         ),
-        ("aucune-carte", "la carte `aucune-carte`, absente du corpus suivi"),
+        (
+            "aucune-carte",
+            "unknown_card : la carte `aucune-carte` est absente du corpus suivi",
+        ),
     ];
     for (card, message) in refusals {
         // Dans une main, ou face cachée au terrain, sa ligne n'est pas active : personne ne la lit.
@@ -117,6 +117,6 @@ fn une_question_lit_une_fois_et_rend_son_refus_a_qui_le_demande() {
     let alone = read(&state, &book).unwrap_err();
     for _ in 0..2 {
         let refused = question.actives().err().expect("une forme non servie");
-        assert_eq!(refused.what, alone);
+        assert_eq!(refused.to_string(), alone);
     }
 }

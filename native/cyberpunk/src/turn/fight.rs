@@ -13,10 +13,9 @@
 //! (`Triggering::defeated()`, lu sur ce qu'elle était AVANT d'avoir bougé). Un effet rendu en attente garde la demande
 //! fermée (`$pending + $byDefeat > 0`, 9.23, 9.24, 10.11.1) ; une ligne non exécutée rencontrée reste sautée et nommée.
 //!
-//! **Restent « non portés », chacun nommé par sa garde** : aucune garde de lecture ici — l'interdiction de
-//! défaite, portée par une ligne persistante comme par un effet à durée, est lue par
+//! L'interdiction de défaite, portée par une ligne persistante comme par un effet à durée, est lue par
 //! [`super::restrictions`] ([`defeated_in_fight`], fiche 3.27) ; une forme de ligne persistante hors du
-//! recensement suivi rend « non porté » avant d'atteindre la lecture (`check_served`, review 3.25).
+//! recensement suivi rend `unserved_form` avant d'atteindre la lecture (`check_served`, review 3.25).
 //!
 //! Les remplacements sont servis depuis la fiche 3.26 : des marques `effects.replaced` (`Fight::waiting()` puis
 //! `resumed()` / `remainder()` : un remplacement décidé) et un remplacement rencontrant une défaite
@@ -38,26 +37,26 @@ use crate::effect::event::seen::Seen;
 use crate::effect::lasting;
 use crate::effect::persistent::Question;
 use crate::effect::replacement;
-use crate::referee::{
-    FightDefeated, ImposedStep, NotPorted, Powers, ReplacementOpened, Revealed, StepTaken, Unserved,
-};
+use crate::referee::{FightDefeated, Guard, ImposedStep, Powers, ReplacementOpened, Revealed, StepTaken, Unserved};
 use crate::state::{CardInstance, FoughtFight, GameState, PendingRequest, ReplacedVerb, RequestKind};
 use crate::turn::skipped::{SkippedEffect, SkippedGenre};
 
 use super::play_rules::book;
 use super::triggering::Triggering;
-use super::{TurnStep, active, index, not_ported};
+use super::{TurnStep, active, index};
 use super::{defeat, power};
 
 /// `Fight::step()` — le pas `fight` d'une attaque en cours contre une Unit.
 pub(crate) fn step(state: GameState) -> Result<StepTaken, Unserved> {
     let Some(attack) = &state.attack else {
-        return Err(not_ported("le pas `fight` sans attaque en cours (le PHP lève)"));
+        return Err(Guard::invalid("no_attack", "le pas `fight` sans attaque en cours").into());
     };
     let Some(target) = attack.target.clone() else {
-        return Err(not_ported(
-            "le pas `fight` contre le Gig area : c'est le pas `steal` (garde défensive, aucune fiche)",
-        ));
+        return Err(Guard::invalid(
+            "wrong_attack_target",
+            "le pas `fight` contre le Gig area : c'est le pas `steal`",
+        )
+        .into());
     };
     let attacker = attack.attacker.clone();
     let seat = active(&state);
@@ -106,10 +105,10 @@ pub(crate) fn step(state: GameState) -> Result<StepTaken, Unserved> {
         // `fought()` : `seen()` de l'acteur et de sa cible sur l'état courant, puis `fight` entendu, puis
         // `win_fight`/`lose_fight` sur l'état que `fight` a laissé (E8/2.18, 11.4.2.2.1, FAQ A164, A244).
         let Some(actor) = Seen::of(&compared, id)? else {
-            return Err(NotPorted::new(format!(
-                "le combattant `{id}`, nulle part dans l'état (`Seen::of()` le nulle — le PHP bascule alors sur
-                la lecture sautée du palier B, non portée)"
-            ))
+            return Err(Guard::invalid(
+                "card_in_no_area",
+                format!("le combattant `{id}`, nulle part dans l'état (`Seen::of()` rend `null`)"),
+            )
             .into());
         };
         let opposing = Seen::of(&compared, opposing_id)?;
@@ -344,8 +343,9 @@ pub(crate) fn remainder(mut state: GameState) -> Result<StepTaken, Unserved> {
     for mark in &state.effects.replaced {
         if mark.verb != ReplacedVerb::Defeat {
             // Le PHP lève : « A steal waits for its replacement, its attack ended: no rule read (9.22). »
-            return Err(NotPorted::new(
-                "A steal waits for its replacement, its attack ended: no rule read (9.22).".to_owned(),
+            return Err(Guard::invalid(
+                "replacement_without_attack",
+                "A steal waits for its replacement, its attack ended: no rule read (9.22).",
             )
             .into());
         }
@@ -413,7 +413,7 @@ fn ended(mut state: GameState, seat: i64) -> GameState {
 /// `forbids('defeat', $id, $seat, true)`) ni quand l'adverse « doesn't defeat » (`forbids('defeat', $by,
 /// 1 - $seat, false)`, ADR 0702). Lu par [`super::restrictions`] (fiche 3.27), ligne persistante et effet à
 /// durée ensemble.
-fn defeated_in_fight(state: &GameState, id: &str, seat: i64, by: &str) -> Result<bool, NotPorted> {
+fn defeated_in_fight(state: &GameState, id: &str, seat: i64, by: &str) -> Result<bool, Guard> {
     let question = Question::of(state, super::play_rules::book()?);
     Ok(
         super::restrictions::forbids(&question, Verb::Defeat, id, seat, Some(true))?.is_none()

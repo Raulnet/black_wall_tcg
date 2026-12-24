@@ -11,11 +11,11 @@
 use crate::cards::CardBook;
 use crate::cards::ast::Node;
 use crate::effect::{ability, paths};
-use crate::referee::NotPorted;
+use crate::referee::Guard;
 use crate::state::GameState;
 
 /// `StealsFewer::of()` : combien de Gigs la carte vole en moins maintenant.
-pub fn of(state: &GameState, book: &CardBook, card_id: &str) -> Result<i64, NotPorted> {
+pub fn of(state: &GameState, book: &CardBook, card_id: &str) -> Result<i64, Guard> {
     let mut fewer = 0;
     for lasting in &state.effects.lasting {
         if lasting.amount.is_some() || !lasting.cards.iter().any(|card| card == card_id) {

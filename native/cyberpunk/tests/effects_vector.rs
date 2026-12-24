@@ -6,15 +6,13 @@
 //! nommé que ce vecteur couvre —, les refus du PHP avec leur règle et leur raison, la mémoire d'un Program
 //! (`Held::remembered`), les treize genres d'effet sauté et `Reached::closed()`.
 //!
-//! Les cas que le socle ne portait pas y épinglaient ce que le PHP rend : le test assertait le « non porté » qui
-//! nommait la fiche qui les porterait (verbes 3.21 à 3.24 — dont le `draw` de lucyna, dont la condition
-//! `control` est comptée depuis la 3.20). Depuis la 3.21, `verb-draw` et `passed-instead-condition` sont servis
+//! Depuis la 3.21, `verb-draw` et `passed-instead-condition` sont servis
 //! et comparés à l'octet. Les conditions sont lues depuis la 3.19 et les cibles demandées
 //! depuis la 3.20 : `open-effect-head-condition` (l'événement de ce tour de delamain-cab) et `ask-choice-targets`
 //! (le `choose_targets` servi) y sont servis et comparés à l'octet.
 
 use engine_cyberpunk::chance::Chance;
-use engine_cyberpunk::referee::{Referee, Unserved};
+use engine_cyberpunk::referee::{Guard, Referee, Unserved};
 use engine_cyberpunk::state::{self, CURRENT};
 use engine_cyberpunk::turn::skipped::{Reached, SkippedEffect, SkippedGenre};
 use serde_json::Value;
@@ -28,42 +26,20 @@ fn referee(state: &engine_cyberpunk::state::GameState) -> Referee {
     Referee::new(Chance::for_game(state.seed, None).unwrap())
 }
 
-/// Les cas que le socle ne porte pas encore, et la fiche qui les portera — le « non porté » doit la nommer.
-/// Vides depuis la 3.21 : `verb-draw` et `passed-instead-condition`, que le socle épinglait « non porté
-/// 3.21 », sont servis et comparés à l'octet.
-const NOT_SERVED: &[(&str, &str)] = &[];
-
 #[test]
 fn les_pas_du_socle_sont_ceux_du_php() {
     let vector = vector();
     let cases = vector["advance"].as_object().unwrap();
-    let (mut served, mut not_served) = (0, 0);
+    let mut served = 0;
     for (name, case) in cases {
         let state = state::read(CURRENT, case["state"].as_str().unwrap()).unwrap();
         let expected = case["result"].as_str().unwrap();
         match referee(&state).advance(&state) {
             Ok(Some(step)) => {
-                assert!(
-                    !NOT_SERVED.iter().any(|(not, _)| not == name),
-                    "{name} : servi ici, le vecteur l'épinglera comme non porté"
-                );
                 assert_eq!(step.write(), expected, "{name}");
                 served += 1;
             }
             Ok(None) => panic!("{name} : aucun pas rendu"),
-            Err(Unserved::NotPorted(not_ported)) => {
-                let fiche = NOT_SERVED
-                    .iter()
-                    .find(|(not, _)| not == name)
-                    .unwrap_or_else(|| panic!("{name} : non porté inattendu ({})", not_ported.what));
-                assert!(
-                    not_ported.what.contains(fiche.1),
-                    "{name} : « {} » ne nomme pas la fiche {}",
-                    not_ported.what,
-                    fiche.1
-                );
-                not_served += 1;
-            }
             Err(other) => panic!("{name} : {other}"),
         }
     }
@@ -72,13 +48,13 @@ fn les_pas_du_socle_sont_ceux_du_php() {
     // 3.20, `advance-ask-choice-card-type` (le « choose a card type » que le harnais ne rencontre jamais) et
     // `advance-ask-choice-each-player-no-candidate` (l'offre nulle d'un siège d'un « each player », zéro
     // occurrence au harnais — les deux aveux nommés que ces cas couvrent) —, depuis la 3.21 `verb-draw`
-    // et `passed-instead-condition`, que le socle épinglait « non porté 3.21 », et depuis le rebase de la
+    // et `passed-instead-condition`, et depuis le rebase de la
     // 3.27 (B2) `advance-delayed-bounded` (reboot-optics, la forme bornée ADR 0702) et
     // `advance-delayed-created` (safety-override, la création simple d'un DelayedTrigger) — puis, review du
     // rebase (point 4), `advance-delayed-created-holder` (dying-night-v-s-pistol, la liaison `{at}.holder`
     // du porteur d'un Gear, échéance end_of_your_turn) et `advance-delayed-created-done` (cyberpsychosis,
     // le `resolution.done` non vide fusionné dans `bound`, échéance end_of_this_turn).
-    assert_eq!((served, not_served), (26, 0));
+    assert_eq!(served, 26);
     assert_eq!(cases.len(), 26);
 }
 
@@ -90,16 +66,12 @@ fn les_offres_du_socle_sont_celles_du_php() {
     for (name, case) in cases {
         let state = state::read(CURRENT, case["state"].as_str().unwrap()).unwrap();
         if let Some(error) = case.get("error") {
-            // Le PHP lève (review 4.1, P3) : l'arbitre porte l'exception dans `NotPorted::raised`, classe
+            // Le PHP lève (review 4.1, P3) : l'arbitre porte l'exception dans `Guard::Raised`, classe
             // et message — la route la rend `400 bad_request` (épinglé par restrictions_vector.rs).
             let class = error["class"].as_str().unwrap();
             let message = error["message"].as_str().unwrap();
             match referee(&state).offer(&state) {
-                Err(not_ported) => {
-                    let raised = not_ported
-                        .raised
-                        .as_ref()
-                        .unwrap_or_else(|| panic!("{name} : {not_ported}"));
+                Err(Guard::Raised(raised)) => {
                     assert_eq!(
                         (raised.class.as_str(), raised.message.as_str()),
                         (class, message),
@@ -114,7 +86,7 @@ fn les_offres_du_socle_sont_celles_du_php() {
         let expected = case["result"].as_str().unwrap();
         let offer = referee(&state)
             .offer(&state)
-            .unwrap_or_else(|not_ported| panic!("{name} : {not_ported}"))
+            .unwrap_or_else(|guard| panic!("{name} : {guard}"))
             .unwrap_or_else(|| panic!("{name} : aucune offre"));
         assert_eq!(format!("{{\"offer\":{}}}", offer.write()), expected, "{name}");
         served += 1;
@@ -145,7 +117,7 @@ fn les_reponses_du_socle_sont_celles_du_php() {
             let class = error["class"].as_str().unwrap();
             let message = error["message"].as_str().unwrap();
             match referee(&state).answer(&state, seat, action) {
-                Err(Unserved::Raised(raised)) => {
+                Err(Unserved::Guard(Guard::Raised(raised))) => {
                     assert_eq!(
                         (raised.class.as_str(), raised.message.as_str()),
                         (class, message),
