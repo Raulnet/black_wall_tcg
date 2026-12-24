@@ -243,6 +243,11 @@ $amounts[] = $lasting('s0-m95', 'synapse-burnout', 'effects.0', ['s1-m90'], 3, [
 $amounts[] = $lasting('s0-m95', 'synapse-burnout', 'effects.0', ['s0-m96'], 2);
 $states['modifiers'] = $board([[$card('s0-m96', 'chrome-fang')], [$rival]], $amounts);
 
+// Le même, sa source au dessous du deck : nommée par sa place, sa carte tue, son montant servi.
+$buried = $states['modifiers'];
+$buried['seats'][0]['zones']['deck'][] = $card('s0-m95', 'synapse-burnout', ['faceUp' => false, 'state' => null]);
+$states['modifiers-source-in-deck'] = $buried;
+
 // Un combat : un montant « while fighting » qui compte, un « while attacking » qui ne compte pas, puis le « while fighting a
 // Legend » persistant de Meredith.
 $legend = $card('s1-l90', 'v-streetkid', ['state' => 'spent']);
