@@ -33,6 +33,7 @@ use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkCards;
  * - `journals/{name}.rows.jsonl` — the lines stored, what the journal is given to serve
  *   ([without their hour](NativeViewGame.php#les-lignes));
  * - `journals/{name}.seat{0|1}.jsonl` — those lines as `CyberpunkJournal::serve()` gives them to that seat;
+ * - `journals/{name}.whole.jsonl` — the same for a caller without a seat, nothing masked (cyberpunk E12/2.8);
  * - `views/fixtures/{slug}.ranks.jsonl` — the state of EVERY rank of a fixture game up to its last point: the corpus of
  *   states holds its points only, a step and a journal line are read against the rank before;
  * - `views/fixtures/{slug}.steps.jsonl` — the `step` of every one of those ranks, `{seat0, seat1, whole}`: the views hold
@@ -148,7 +149,7 @@ final class NativeViews
             \count($this->files),
             $this->views,
             $this->whole,
-            2 * array_sum(array_column($this->files, 'rows')),
+            3 * array_sum(array_column($this->files, 'rows')),
             array_sum(array_column($this->files, 'steps')),
             $this->bytes,
         );
@@ -189,8 +190,8 @@ final class NativeViews
         $journal = self::JOURNALS . '/' . $name;
         $files[$journal . '.steps.jsonl'] = array_map(self::json(...), $steps);
         $files[$journal . '.rows.jsonl'] = array_map(self::json(...), $rows);
-        foreach ([0, 1] as $seat) {
-            $files[sprintf('%s.seat%d.jsonl', $journal, $seat)] = array_map(self::json(...), $game->journal($seat));
+        foreach (['seat0' => 0, 'seat1' => 1, 'whole' => null] as $reader => $seat) {
+            $files["$journal.$reader.jsonl"] = array_map(self::json(...), $game->journal($seat));
         }
         $sums = [];
         foreach ($files as $path => $lines) {

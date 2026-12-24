@@ -171,8 +171,8 @@ final readonly class NativeViewGame
         ], $this->lines));
     }
 
-    /** @return list<array<string, mixed>> the journal `CyberpunkJournal::serve()` gives this seat */
-    public function journal(int $seat): array
+    /** @return list<array<string, mixed>> the journal `CyberpunkJournal::serve()` gives this seat, or no seat */
+    public function journal(?int $seat): array
     {
         $this->snapshots->from(0);
 

@@ -97,6 +97,7 @@ final class NativeViewsTest extends KernelTestCase
             'journals/fixtures/cyberpunk-setup.seat0.jsonl',
             'journals/fixtures/cyberpunk-setup.seat1.jsonl',
             'journals/fixtures/cyberpunk-setup.steps.jsonl',
+            'journals/fixtures/cyberpunk-setup.whole.jsonl',
             'views.json',
             'views/fixtures/cyberpunk-setup.ranks.jsonl',
             'views/fixtures/cyberpunk-setup.seat0.jsonl',
@@ -150,9 +151,9 @@ final class NativeViewsTest extends KernelTestCase
         $name = 'journals/fixtures/cyberpunk-turn';
         self::assertNotEmpty($rows);
         self::assertSame(array_map(json_encode(...), $rows), $this->lines($name . '.rows.jsonl'));
-        foreach ([0, 1] as $seat) {
+        foreach (['seat0' => 0, 'seat1' => 1, 'whole' => null] as $reader => $seat) {
             $served = $this->service(CyberpunkJournal::class)->serve($session, $rows, $seat);
-            self::assertSame(array_map(json_encode(...), $served), $this->lines("$name.seat$seat.jsonl"));
+            self::assertSame(array_map(json_encode(...), $served), $this->lines("$name.$reader.jsonl"));
         }
     }
 
