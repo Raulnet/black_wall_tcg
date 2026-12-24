@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Native\Scenario;
 
+use App\Plugin\CyberpunkTCG\Ast\NativeCards;
 use App\Plugin\CyberpunkTCG\Game\Ability\Abilities;
 use App\Plugin\CyberpunkTCG\Game\Ability\ArtifactAbilities;
 use App\Plugin\CyberpunkTCG\Game\Ability\CardAbilities;
@@ -15,7 +16,6 @@ use App\Plugin\CyberpunkTCG\Game\Card\TrackedPrintedCorpus;
 use App\Plugin\CyberpunkTCG\Game\Card\Trigger;
 use App\Plugin\CyberpunkTCG\Game\Coverage\EngineCapabilities;
 use App\Plugin\CyberpunkTCG\Game\Coverage\EngineCoverage;
-use App\Plugin\CyberpunkTCG\Service\Native\NativeCards;
 
 /**
  * A card as a book of `document/engine/scenario.md#cartes` writes it, from what the readers of a test say of it

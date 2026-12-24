@@ -1,6 +1,6 @@
 //! La comparaison avec ce que le PHP lit (fiche 1.4) : `native/cyberpunk/tests/cards-vector.json`, écrit par
-//! `cyberpunk:cards:native`, porte le recensement aveugle du PHP et, carte par carte, ce que le moteur PHP en lit.
-//! Partagée par le test `cards_contract` et l'exemple `cards_census` (la cible `make cyberpunk-cards-native-check`).
+//! `cyberpunk:cards:vector`, porte le recensement aveugle du PHP et, carte par carte, ce que le moteur PHP en lit.
+//! Partagée par le test `cards_contract` et l'exemple `cards_census` (la cible `make cyberpunk-cards-vector-check`).
 
 use serde_json::Value;
 

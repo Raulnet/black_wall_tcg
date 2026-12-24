@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Plugin\CyberpunkTCG\Command;
 
 use App\Plugin\CyberpunkTCG\Ast\CyberpunkAstRun;
+use App\Plugin\CyberpunkTCG\Ast\NativeCards;
 use App\Plugin\CyberpunkTCG\CyberpunkGame;
-use App\Plugin\CyberpunkTCG\Service\Native\NativeCards;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -16,24 +16,24 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
  * `php bin/console cyberpunk:cards:native` — **the cards the Rust engine reads** (cyberpunk E11/1.4): the tracked
- * export `native/cyberpunk/data/cards.json` and the tracked vector `native/cyberpunk/tests/cards-vector.json`
- * ({@see NativeCards}). The verdict of each line is the Rust engine's to compute from that export, since E12/3.6:
- * `make cyberpunk-rust-coverage`, to run after an export that changed.
+ * export `native/cyberpunk/data/cards.json` ({@see NativeCards}), written by the compiler and the printed corpus
+ * without the PHP engine (E12/3.5).
  *
  * ```bash
- * php bin/console cyberpunk:cards:native            # rewrites both files
- * php bin/console cyberpunk:cards:native --check    # the guard: writes nothing, fails when either differs
+ * php bin/console cyberpunk:cards:native            # rewrites the export
+ * php bin/console cyberpunk:cards:native --check    # the guard: writes nothing, fails when it differs
  * make cyberpunk-cards-native
- * make cyberpunk-cards-native-check                 # this guard, then the Rust reading compared to the vector
+ * make cyberpunk-cards-native-check                 # this guard, then the Rust engine loads the export
  * ```
  *
  * The CardAst is compiled in memory from the tracked corpus — no database, no network, no artifact on disk —, so a
- * change of the compiler, of its vocabularies or of the CardAst schema reddens the guard until the export is rewritten;
- * the rewritten export then reddens the Rust test until the Rust reads it.
+ * change of the compiler, of its vocabularies or of the CardAst schema reddens the guard until the export is rewritten.
+ * After an export that changed: `make cyberpunk-rust-coverage`, then `make cyberpunk-engine-coverage` — the Rust engine
+ * computes both from it —, and `make cyberpunk-cards-vector` as long as the PHP engine exists.
  */
 #[AsCommand(
     name: 'cyberpunk:cards:native',
-    description: 'Writes (or checks) the tracked Cyberpunk cards the Rust engine reads, and what PHP reads of them',
+    description: 'Writes (or checks) the tracked Cyberpunk cards the Rust engine reads',
 )]
 final class CyberpunkCardsNativeCommand extends Command
 {
@@ -44,46 +44,34 @@ final class CyberpunkCardsNativeCommand extends Command
 
     protected function configure(): void
     {
-        $this->addOption('check', null, InputOption::VALUE_NONE, 'Write nothing; fail when a tracked file differs');
+        $this->addOption('check', null, InputOption::VALUE_NONE, 'Write nothing; fail when the tracked file differs');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $io = new SymfonyStyle($input, $output);
-        $written = NativeCards::write(
+        $compiled = $this->run->compile();
+        $content = NativeCards::export(
             self::json($this->projectDir . '/' . CyberpunkGame::CORPUS_PATH),
-            $this->run->compile(),
+            $compiled,
             self::json($this->projectDir . '/' . CyberpunkAstRun::SCHEMA),
         );
-        $files = [
-            NativeCards::EXPORT => $written['export'],
-            NativeCards::VECTOR => $written['vector'],
-        ];
+        $file = $this->projectDir . '/' . NativeCards::EXPORT;
         if ($input->getOption('check')) {
-            $stale = array_keys(array_filter(
-                $files,
-                fn (string $content, string $path): bool => !is_file($this->projectDir . '/' . $path)
-                    || file_get_contents($this->projectDir . '/' . $path) !== $content,
-                \ARRAY_FILTER_USE_BOTH,
-            ));
-            if ([] !== $stale) {
-                $io->error("The compilation of now differs from the tracked file:\n" . implode("\n", $stale)
-                    . "\nRewrite by `make cyberpunk-cards-native`, then `make cyberpunk-rust-coverage`,"
-                    . ' then replay `make cyberpunk-rust-test`.');
+            if (!is_file($file) || file_get_contents($file) !== $content) {
+                $io->error(NativeCards::EXPORT . " is not the compilation of now.\nRewrite it by `make cyberpunk-cards-native`,"
+                    . ' then `make cyberpunk-rust-coverage`, `make cyberpunk-engine-coverage` and '
+                    . '`make cyberpunk-cards-vector`, and replay `make cyberpunk-rust-test`.');
 
                 return Command::FAILURE;
             }
-            $io->success(sprintf('The tracked export is the compilation of now: %d cards.', $written['cards']));
+            $io->success(sprintf('The tracked export is the compilation of now: %d cards.', \count($compiled)));
 
             return Command::SUCCESS;
         }
-        foreach ($files as $path => $content) {
-            $file = $this->projectDir . '/' . $path;
-            is_dir(\dirname($file)) || mkdir(\dirname($file), 0o775, true);
-            file_put_contents($file, $content);
-            $io->writeln(sprintf('Écrit : %s', $path));
-        }
-        $io->writeln(sprintf('%d cartes, %d lignes.', $written['cards'], $written['census']['lines'] ?? 0));
+        is_dir(\dirname($file)) || mkdir(\dirname($file), 0o775, true);
+        file_put_contents($file, $content);
+        $io->writeln(sprintf('Écrit : %s (%d cartes)', NativeCards::EXPORT, \count($compiled)));
 
         return Command::SUCCESS;
     }
