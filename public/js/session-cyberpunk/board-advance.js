@@ -17,7 +17,9 @@
  * rendu sans demande ni fin (`stalled`), le garde-fou contre une boucle sans fin. E9/5.20 : une quatrième, un pas
  * demandé qui n'a reçu aucune réponse (`unreached`, le `fetch` qui lève) — le lecteur s'arrête sur le dernier état
  * peint et ne redemande rien de lui-même ; la page le dit et le joueur le relance. `step: null` n'est pas une erreur
- * (ADR 0089) : il arrête le lecteur, et n'est un blocage que si rien ne l'explique.
+ * (ADR 0089) : il arrête le lecteur, et n'est un blocage que si rien ne l'explique. E12/5.1 : une cinquième, le moteur du
+ * jeu qui ne sert pas le pas (`502`, `503` ; `engine`, le message servi). Le rang a pu être écrit avant la panne : le pas
+ * n'est jamais redemandé d'ici, c'est « Reprendre » qui relit `/state` d'abord.
  *
  * E9/5.16 (la concession) : la page peut RETENIR le lecteur (`hold()`) pendant que sa fenêtre de confirmation est
  * ouverte — le pas en cours se finit, le suivant n'est pas demandé — puis le relâcher (`release()`), où il reprend, ou
@@ -31,6 +33,7 @@
  * Aucune interrogation de `/state` : chaque état vient de la réponse au pas qui l'a écrit.
  */
 
+import { engineDown } from './board-act.js';
 import { readBoard } from './board-read.js';
 
 /**
@@ -47,7 +50,8 @@ export function mayAdvance(model) {
 }
 
 /**
- * La lecture d'une réponse de `/advance` : `{ok: true, model, stepped}` ou `{ok: false, message}` ; un pas qui n'a reçu
+ * La lecture d'une réponse de `/advance` : `{ok: true, model, stepped}` ou `{ok: false, message}`, plus `engine: true`
+ * quand le moteur n'a pas servi ; un pas qui n'a reçu
  * aucune réponse ne passe pas par ici (`{ok: false, unreached: true}`, `requestStep()`).
  *
  * @param {number} status
@@ -65,6 +69,7 @@ export function readAdvance(status, body) {
     return {
         ok: false,
         message: typeof error.message === 'string' && error.message !== '' ? error.message : `HTTP ${status}`,
+        ...(engineDown(status, body) ? { engine: true } : {}),
     };
 }
 
@@ -143,6 +148,9 @@ export function stepReader({ url, show, token = () => MUTE, rest = () => 0, fetc
         if (answer.unreached) {
             return { model, unreached: true };
         }
+        if (answer.engine) {
+            return { model, engine: answer.message };
+        }
         if (!answer.ok) {
             return { model, error: answer.message };
         }
@@ -173,7 +181,7 @@ export function stepReader({ url, show, token = () => MUTE, rest = () => 0, fetc
          *
          * @param {object} start
          * @returns {Promise<{model: object, steps: number, error?: string, stalled?: boolean, unreached?: boolean,
-         *     halted?: boolean}>}
+         *     engine?: string, halted?: boolean}>}
          */
         async run(start) {
             let model = start;
@@ -185,7 +193,8 @@ export function stepReader({ url, show, token = () => MUTE, rest = () => 0, fetc
                     return { model, steps, halted: true };
                 }
                 const issue = await once(model);
-                if (issue.error !== undefined || issue.stalled || issue.stopped || issue.unreached) {
+                if (issue.error !== undefined || issue.stalled || issue.stopped || issue.unreached
+                    || issue.engine !== undefined) {
                     return { ...issue, steps: steps + (issue.model === model ? 0 : 1) };
                 }
                 model = issue.model;

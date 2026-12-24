@@ -160,8 +160,8 @@ import { restOf } from './board-pace.js';
 import { effectChosenHtml, effectChosenOf } from './board-effect-wait.js';
 import { clearEffectChosen, keepEffectBar, playEffectAnnounce } from './board-gesture.js';
 import { rollInOf, turnGestureOf } from './board-roll-in.js';
-import { refusalHtml, sendAction } from './board-act.js';
-import { disarm, rearm, sayLine, sayUnreached } from './board-unreached.js';
+import { engineDown, refusalHtml, sendAction } from './board-act.js';
+import { disarm, rearm, sayEngine, sayLine, sayUnreached } from './board-unreached.js';
 import { stepReader } from './board-advance.js';
 import { endGestureOf, endHtml } from './board-end.js';
 import { overtimeGestureOf, stealWonGestureOf } from './board-overtime.js';
@@ -313,7 +313,8 @@ async function read() {
     const body = await response.json();
     const model = response.ok ? readBoard(body.data) : null;
     if (!model) {
-        throw new Error(body?.error?.message ?? ctx.t['board.error'] ?? 'board.error');
+        throw Object.assign(new Error(body?.error?.message ?? ctx.t['board.error'] ?? 'board.error'),
+            { engine: engineDown(response.status, body) });
     }
 
     return model;
@@ -408,6 +409,8 @@ async function advance() {
     current = issue.model;
     if (issue.unreached) {
         sayUnreached(root, ctx.t, true);
+    } else if (issue.engine !== undefined) {
+        sayEngine(root, ctx.t, issue.engine);
     } else if (issue.error !== undefined) {
         failed(issue.error);
     } else if (issue.stalled) {
@@ -446,6 +449,8 @@ async function refresh() {
     } catch (failure) {
         if (failure.unreached) {
             sayUnreached(root, ctx.t, true);
+        } else if (failure.engine) {
+            sayEngine(root, ctx.t, failure.message);
         } else {
             failed(failure.message);
         }
@@ -602,7 +607,8 @@ async function refused(result, source) {
  * Une réponse : un identifiant servi (un bouton, une entrée du menu, une destination du glisser), envoyé tel quel au
  * rang peint ; puis la page relit l'état et le lecteur de pas reprend. `source` est ce qui l'a envoyée, où un refus se
  * dit ; `held`, pour un dépôt, la carte de la main masquée et son point de lâcher. Un envoi qui n'aboutit pas, ou une
- * relecture qui n'aboutit pas après lui, rend la main sur l'écran peint (E9/5.20).
+ * relecture qui n'aboutit pas après lui, rend la main sur l'écran peint (E9/5.20) ; un moteur qui ne sert pas aussi
+ * (E12/5.1) : aucune règle n'a refusé, la pièce ne secoue pas.
  */
 async function send(actionId, source, held = null) {
     if (sending || !current || !live || concede?.busy()) {
@@ -615,10 +621,14 @@ async function send(actionId, source, held = null) {
     const lit = disarm(root);
     hideLine();
     const result = await sendAction(root.dataset.actionUrl, current.sequence, actionId);
-    if (result.unreached) {
+    if (result.unreached || result.engine) {
         drop = null;
         released(held);
-        sayUnreached(root, ctx.t, false);
+        if (result.engine) {
+            sayEngine(root, ctx.t, result.message);
+        } else {
+            sayUnreached(root, ctx.t, false);
+        }
         rearm(lit);
         sending = false;
 

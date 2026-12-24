@@ -1,5 +1,5 @@
 /*
- * L'ENVOI QUI N'ABOUTIT PAS (cyberpunk E9/5.20). Le kit ne montre pas cette panne. Trois scénarios courts sur le point
+ * L'ENVOI QUI N'ABOUTIT PAS (cyberpunk E9/5.20). Le kit ne montre pas cette panne. Cinq scénarios courts sur le point
  * `refused` de la partie de test du plateau `cyberpunk-board` (fiche E9/4.1) : la demande `main_phase` au siège 0, où
  * « Passer le tour » (`pass_turn`) est la seule offre.
  *
@@ -12,6 +12,10 @@
  *   3. `POST /advance` avorté une fois, après un `pass_turn` accepté : le lecteur de pas s'arrête sur le dernier état
  *      peint, la ligne porte « Reprendre » ; le joueur le presse, et la relecture de `/state`, avortée à son tour une
  *      fois, ramène la même ligne sans rien repeindre ; pressé encore, la page relit `/state` et le lecteur reprend.
+ *   4. (E12/5.1) Le moteur qui ne sert pas : `POST /advance` écrit son rang, puis la route répond le `503` de
+ *      `src/Api/NativeEngineErrors.php` ; la ligne redit le message servi, et « Reprendre » relit `/state` sans jamais
+ *      redemander le pas déjà écrit.
+ *   5. (E12/5.1) Le même `503` à `POST /action` : une panne, jamais un refus — ni règle, ni bulle ; le geste se refait.
  */
 
 import { expect, test } from '@playwright/test';
@@ -183,4 +187,53 @@ test('POST /advance avorté : le lecteur arrêté sur l\'état peint, « Reprend
     await settled(page, id, board);
     expect(sent.advance.length).toBeGreaterThan(1);
     expect(Number(await board.getAttribute('data-sequence'))).toBeGreaterThan(after.sequence);
+});
+
+/** Le corps que `NativeEngineErrors` écrit quand le service `engine` est arrêté. */
+const DOWN = { status: 503, contentType: 'application/json', body: JSON.stringify({ success: false, error: {
+    code: 'ENGINE_UNAVAILABLE', message: 'Le service Rust ne répond pas à http://engine:8080 (arrêté).' } }) };
+
+test('le moteur tombe après l\'écriture d\'un rang : « Reprendre » relit /state, le pas écrit n\'est pas redemandé',
+    async ({ page }) => {
+        const { id, sent, board, button } = await open(page);
+        await page.route(`**/api/sessions/${id}/advance`, async (route) => {
+            await route.fetch();
+            await route.fulfill(DOWN);
+        }, { times: 1 });
+        await button.click();
+        const line = board.locator('[data-refused]');
+        await expect(line.locator('[data-resume]')).toBeVisible(READ);
+        await expect(line).toContainText('Le service Rust ne répond pas');
+        await expect(line).toHaveAttribute('role', 'alert');
+        await expect(board.locator('[data-state-error]')).toBeHidden();
+        const lost = sent.advance[0].seq;
+        expect(sent.advance.length, 'aucun pas redemandé tout seul').toBe(1);
+        await expect(board).toHaveAttribute('data-sequence', String(lost));
+        expect((await served(page, id)).sequence, 'le rang est gardé').toBe(lost + 1);
+
+        const states = sent.state.length;
+        await line.locator('[data-resume]').click();
+        await expect(line).toBeHidden();
+        await settled(page, id, board);
+        expect(sent.state.length).toBeGreaterThan(states);
+        expect(sent.advance.length).toBeGreaterThan(1);
+        expect(sent.advance.slice(1).every((one) => one.seq > lost), 'le pas écrit n\'est pas rejoué').toBe(true);
+    });
+
+test('le moteur ne sert pas /action : une panne et non un refus, le geste refait aboutit', async ({ page }) => {
+    const { id, seq, sent, board, button } = await open(page);
+    await page.route(`**/api/sessions/${id}/action`, (route) => route.fulfill(DOWN), { times: 1 });
+    await button.click();
+    const line = board.locator('[data-refused]');
+    await expect(line).toContainText('Le service Rust ne répond pas');
+    await expect(line.locator('[data-resume]')).toBeVisible();
+    await expect(line.locator('.pf-rule')).toHaveCount(0);
+    await expect(page.locator('.ca-bubble')).toHaveCount(0);
+    await expect(button).toBeEnabled();
+    expect(sent.action).toEqual([{ seq, actionId: 'pass_turn' }]);
+
+    const replayed = page.waitForResponse((one) => one.url().includes(`/api/sessions/${id}/action`));
+    await button.click();
+    expect((await replayed).status()).toBe(200);
+    await expect(line).toBeHidden();
 });

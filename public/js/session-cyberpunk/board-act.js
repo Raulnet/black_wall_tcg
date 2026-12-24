@@ -15,6 +15,10 @@
  * n'est pas une réponse : `sendAction()` la rend comme une troisième issue, `{ok: false, unreached: true}`, sans
  * message ni règle (le serveur n'a rien écrit), pour que la page la dise par son propre texte et rende la main. Elle
  * ne la rejoue pas.
+ *
+ * E12/5.1 (le moteur qui ne sert pas) : un `502` ou un `503` portant `ENGINE_FAILED` ou `ENGINE_UNAVAILABLE` n'est pas
+ * un refus non plus — aucune règle n'a refusé, et un rang a pu être écrit avant que sa lecture échoue. `engineDown()` le
+ * reconnaît, `readAnswer()` le marque `engine: true` : la page le dit comme une panne, avec « Reprendre ».
  */
 
 import { escape } from './board-html.js';
@@ -30,8 +34,18 @@ export function actionBody(seq, actionId) {
 }
 
 /**
- * La lecture d'une réponse de `/action` : `{ok: true}` ou `{ok: false, message, code, rule}`. L'envoi qui n'a reçu
- * aucune réponse ne passe pas par ici (`UNREACHED`).
+ * Le serveur a-t-il répondu que le moteur du jeu ne sert pas la demande (`.agent/routing.md`) ?
+ *
+ * @param {number} status
+ * @param {object|null} body
+ */
+export function engineDown(status, body) {
+    return (status === 502 || status === 503) && /^ENGINE_/.test(body?.error?.code ?? '');
+}
+
+/**
+ * La lecture d'une réponse de `/action` : `{ok: true}` ou `{ok: false, message, code, rule}`, plus `engine: true` quand
+ * le moteur n'a pas servi. L'envoi qui n'a reçu aucune réponse ne passe pas par ici (`UNREACHED`).
  *
  * @param {number} status
  * @param {object|null} body
@@ -47,6 +61,7 @@ export function readAnswer(status, body) {
         message: typeof error.message === 'string' && error.message !== '' ? error.message : `HTTP ${status}`,
         code: error.code ?? null,
         rule: error.rule ?? null,
+        ...(engineDown(status, body) ? { engine: true } : {}),
     };
 }
 

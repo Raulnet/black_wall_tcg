@@ -10,14 +10,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { UNREACHED, sendAction } from '../../../public/js/session-cyberpunk/board-act.js';
+import { UNREACHED, engineDown, readAnswer, sendAction } from '../../../public/js/session-cyberpunk/board-act.js';
 import { requestStep, stepReader } from '../../../public/js/session-cyberpunk/board-advance.js';
-import { disarm, lineRole, rearm, sayLine, sayUnreached, unreachedHtml } from '../../../public/js/session-cyberpunk/board-unreached.js';
+import { disarm, engineHtml, lineRole, rearm, sayEngine, sayLine, sayUnreached, unreachedHtml } from '../../../public/js/session-cyberpunk/board-unreached.js';
 import { readBoard } from '../../../public/js/session-cyberpunk/board-read.js';
 
 const FIXTURE = JSON.parse(readFileSync(new URL('./fixtures/cyberpunk-projections.json', import.meta.url), 'utf8'));
 const at = (entry) => readBoard({ sequence: entry.sequence, projection: entry.projection });
-const T = { 'board.unreached': 'Le serveur n\'a pas répondu <b>.', 'board.resume': 'Reprendre' };
+const T = { 'board.engine': 'Le moteur n\'a pas servi.', 'board.unreached': 'Le serveur n\'a pas répondu <b>.', 'board.resume': 'Reprendre' };
 
 const offline = async () => {
     throw new TypeError('Failed to fetch');
@@ -126,4 +126,39 @@ test('E9/5.22 — un refus annoncé une fois : la ligne se tait quand la bulle d
     assert.equal(root.line.dataset.unreached, undefined);
     sayLine(root, 'Refusé', { bubbled: false });
     assert.equal(root.line.attrs.role, 'alert', 'sans bulle, la ligne est seule à le dire');
+});
+
+const DOWN = { success: false, error: { code: 'ENGINE_UNAVAILABLE', message: 'Démarrez <engine>.' } };
+const FAILED = { success: false, error: { code: 'ENGINE_FAILED', message: 'invalid_state' } };
+
+test('E12/5.1 — le moteur qui ne sert pas : un 502 ou un 503 à son code, et rien d\'autre', () => {
+    assert.equal(engineDown(503, DOWN), true);
+    assert.equal(engineDown(502, FAILED), true);
+    assert.equal(engineDown(503, null), false, 'un 503 du serveur lui-même, sans enveloppe');
+    assert.equal(engineDown(422, { error: { code: 'not_offered' } }), false);
+    assert.equal(readAnswer(503, DOWN).engine, true);
+    assert.equal('engine' in readAnswer(422, { error: { code: 'not_offered', message: 'non' } }), false);
+});
+
+test('E12/5.1 — le lecteur s\'arrête sur un moteur qui ne sert pas, rend son message et ne redemande rien', async () => {
+    const start = at(FIXTURE.steps['answer:0:go_first']);
+    let calls = 0;
+    const reader = stepReader({ url: '/api/sessions/7/advance', show: async () => assert.fail('rien n\'est peint'),
+        fetchImpl: async () => {
+            calls += 1;
+
+            return { status: 502, json: async () => FAILED };
+        } });
+    assert.deepEqual(await reader.run(start), { model: start, engine: 'invalid_state', steps: 0 });
+    assert.equal(calls, 1);
+});
+
+test('E12/5.1 — la ligne : le texte du gabarit, le message servi échappé, « Reprendre »', () => {
+    assert.equal(engineHtml(T, 'Démarrez <engine>.'), 'Le moteur n&#39;a pas servi. Démarrez &lt;engine&gt;.'
+        + ' <button type="button" class="cp-board-resume" data-resume>Reprendre</button>');
+    const root = fakeRoot([]);
+    sayEngine(root, T, 'x');
+    assert.equal(root.line.hidden, false);
+    assert.equal(root.line.dataset.unreached, 'true');
+    assert.equal(root.line.attrs.role, 'alert');
 });

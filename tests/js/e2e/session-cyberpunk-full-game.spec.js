@@ -20,6 +20,10 @@
  * Aucune attente sur l'horloge : chaque attente porte sur un état servi ou peint (`data-sequence`, `data-painted`,
  * `data-modal`), sous une marge nommée ; un clic n'est donné qu'à l'état peint (ADR 0868). Les captures du palier pour
  * Raulnet, sur demande (`CP_CAPTURES=1`) : la création, un tour, une demande d'effet, l'écran de fin.
+ *
+ * LE DÉLAI D'UN PAS À L'ÉCRAN (E12/5.1) : la page note, pour chaque `POST /advance`, le temps jusqu'à la réponse et jusqu'au
+ * rang peint (`data-sequence`) ; la ligne finale en imprime les médianes et les neuvièmes déciles par tranche de rangs.
+ * Aucun seuil : une mesure, jamais un verdict.
  */
 
 import { expect, test } from '@playwright/test';
@@ -203,6 +207,40 @@ async function create(page) {
     return Number(new URL(page.url()).pathname.split('/').pop());
 }
 
+/** Note dans la page (`window.cpSteps`) chaque pas demandé : son rang de départ, sa réponse lue, le rang d'après peint. */
+function timeSteps() {
+    window.cpSteps = [];
+    const plain = window.fetch;
+    let open = null;
+    window.fetch = async (url, init) => {
+        if (!String(url).endsWith('/advance')) {
+            return plain(url, init);
+        }
+        const step = { seq: JSON.parse(init.body).seq, from: performance.now() };
+        const response = await plain(url, init);
+        await response.clone().text();
+        step.served = performance.now() - step.from;
+        open = step;
+
+        return response;
+    };
+    new MutationObserver((changes) => {
+        if (open && changes.some((one) => one.target.matches('[data-cyberpunk-board]'))) {
+            window.cpSteps.push({ seq: open.seq, served: open.served, painted: performance.now() - open.from });
+            open = null;
+        }
+    }).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-sequence'] });
+}
+
+/** La médiane et le neuvième décile, en ms, par tranche de cent rangs. */
+function delays(steps) {
+    const at = (values, part) => Math.round([...values].sort((a, b) => a - b)[Math.floor((values.length - 1) * part)]);
+
+    return Object.entries(Object.groupBy(steps, (one) => String(Math.floor(one.seq / 100) * 100)))
+        .map(([rank, of]) => `${rank}+ (${of.length} pas) ` + ['served', 'painted'].map((what) => `${what} `
+            + `${at(of.map((one) => one[what]), 0.5)}/${at(of.map((one) => one[what]), 0.9)}`).join(', ')).join(' ; ');
+}
+
 /** L'écran de fin : la bannière, son issue vue du siège 0, son vainqueur et sa cause servis, rien à répondre. */
 async function expectEnd(board, result) {
     const end = board.locator('[data-end] .cp-end');
@@ -223,6 +261,7 @@ test('@long la partie jouée en entier : de l\'écran de création à l\'écran 
         }
     });
     page.on('pageerror', (error) => errors.push(String(error)));
+    await page.addInitScript(timeSteps);
     try {
         const id = await create(page);
         const sent = [];
@@ -274,6 +313,7 @@ test('@long la partie jouée en entier : de l\'écran de création à l\'écran 
         console.log(`partie entière ${MINE} contre ${THEIRS}, graine ${SEED} : ${sent.length} gestes, tour `
             + `${now.projection.turn}, rang ${now.sequence}, fin ${JSON.stringify(result)}, par demande `
             + `${JSON.stringify(kinds)}`);
+        console.log(`délai d'un pas, médiane/9e décile en ms : ${delays(await page.evaluate(() => window.cpSteps))}`);
     } finally {
         await page.goto('/sessions?game=0');
     }

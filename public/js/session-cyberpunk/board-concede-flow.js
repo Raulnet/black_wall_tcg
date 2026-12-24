@@ -14,13 +14,14 @@
  *     ce qui est servi — l'écran de fin de la 5.14, sa cause et sa règle — sans que le lecteur redemande rien (la
  *     partie est finie). Refusée, le refus de la 5.13 (la ligne, la bulle sur le bouton qui secoue), puis la relecture
  *     de `/state`, où le lecteur reprend. Sans réponse, la panne de la 5.20 : la ligne, le bouton rallumé, et
- *     « Reprendre » quand le lecteur avait encore des pas à demander.
+ *     « Reprendre » quand le lecteur avait encore des pas à demander ; un moteur qui ne sert pas (E12/5.1), la même ligne
+ *     avec son message et « Reprendre ».
  */
 
 import { closeModal, openModal } from './board-gesture.js';
 import { concedeDialogHtml, sendConcession, trapTarget } from './board-concede.js';
 import { mayAdvance } from './board-advance.js';
-import { sayUnreached } from './board-unreached.js';
+import { sayEngine, sayUnreached } from './board-unreached.js';
 
 const NAME = 'concede';
 
@@ -85,11 +86,15 @@ export function bindConcede(root, deps) {
         }
         const result = await sendConcession(root.dataset.concedeUrl);
         deps.reader.release(false);
-        if (result.unreached) {
+        if (result.unreached || result.engine) {
             if (source?.isConnected) {
                 source.disabled = false;
             }
-            sayUnreached(root, deps.t, mayAdvance(deps.model()));
+            if (result.engine) {
+                sayEngine(root, deps.t, result.message);
+            } else {
+                sayUnreached(root, deps.t, mayAdvance(deps.model()));
+            }
         } else {
             if (!result.ok) {
                 await deps.refused(result, source?.isConnected ? source : tool());

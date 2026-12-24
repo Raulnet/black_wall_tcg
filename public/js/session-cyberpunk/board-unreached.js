@@ -14,10 +14,14 @@
  * donc plus une région annoncée par le gabarit : elle ne le devient (`role="alert"`, posé avant son texte) que quand
  * aucune bulle ne parle — une panne (aucune bulle), un refus dont la pièce n'est plus peinte. `lineRole()` le dit.
  *
- * `unreachedHtml()` et `lineRole()` sont pures ; les autres touchent le DOM du plateau et rien d'autre.
+ * E12/5.1 : LE MOTEUR QUI NE SERT PAS (`502 ENGINE_FAILED`, `503 ENGINE_UNAVAILABLE`). Le serveur a répondu, et son message
+ * dit quoi faire (démarrer le service) : la ligne dit la panne par le texte du gabarit (`board.engine`), redit le message
+ * servi, et porte toujours « Reprendre » — un rang a pu être écrit avant la panne, donc la page relit `/state` avant tout.
+ *
+ * `unreachedHtml()`, `engineHtml()` et `lineRole()` sont pures ; les autres touchent le DOM du plateau et rien d'autre.
  */
 
-import { say } from './board-html.js';
+import { escape, say } from './board-html.js';
 
 /**
  * Le HTML de la ligne : le texte du gabarit, puis le bouton qui relance une lecture si la panne en a arrêté une.
@@ -26,10 +30,22 @@ import { say } from './board-html.js';
  * @param {boolean} resumable
  */
 export function unreachedHtml(t, resumable) {
-    const resume = resumable
-        ? ` <button type="button" class="cp-board-resume" data-resume>${say(t, 'board.resume')}</button>` : '';
+    return say(t, 'board.unreached') + (resumable ? resumeHtml(t) : '');
+}
 
-    return say(t, 'board.unreached') + resume;
+/** Le bouton « Reprendre », qui relance une lecture. */
+function resumeHtml(t) {
+    return ` <button type="button" class="cp-board-resume" data-resume>${say(t, 'board.resume')}</button>`;
+}
+
+/**
+ * Le HTML de la ligne quand le moteur du jeu n'a pas servi : le texte du gabarit, le message servi, « Reprendre ».
+ *
+ * @param {Record<string, string>} t le catalogue `data-texts`
+ * @param {string} message le message du serveur, tel qu'il l'a écrit
+ */
+export function engineHtml(t, message) {
+    return `${say(t, 'board.engine')} ${escape(message)}${resumeHtml(t)}`;
 }
 
 /** Éteint les boutons de réponse allumés, et rend ceux-là seuls : ce que la panne rallumera. */
@@ -91,4 +107,15 @@ export function sayLine(root, html, how = {}) {
  */
 export function sayUnreached(root, t, resumable) {
     sayLine(root, unreachedHtml(t, resumable), { unreached: true });
+}
+
+/**
+ * Dit que le moteur du jeu n'a pas servi, sur la même ligne et avec le même rôle qu'une panne (E12/5.1).
+ *
+ * @param {HTMLElement} root
+ * @param {Record<string, string>} t
+ * @param {string} message le message servi
+ */
+export function sayEngine(root, t, message) {
+    sayLine(root, engineHtml(t, message), { unreached: true });
 }
