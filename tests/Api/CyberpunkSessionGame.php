@@ -6,6 +6,8 @@ namespace App\Tests\Api;
 
 use App\Core\Deck\Entity\Deck;
 use App\Core\Game\Entity\Game;
+use App\Core\Session\Entity\GameSession;
+use App\Core\Session\Service\GameSessionPlayService;
 use App\Plugin\CyberpunkTCG\CyberpunkGame;
 use App\User\Entity\User;
 use Doctrine\DBAL\Connection;
@@ -31,6 +33,8 @@ final class CyberpunkSessionGame
 
     private readonly EntityManagerInterface $entities;
 
+    private readonly GameSessionPlayService $play;
+
     private readonly User $player;
 
     private readonly int $first;
@@ -46,6 +50,9 @@ final class CyberpunkSessionGame
         \assert($entities instanceof EntityManagerInterface);
         $this->entities = $entities;
         $this->connection = $entities->getConnection();
+        $play = $container->get(GameSessionPlayService::class);
+        \assert($play instanceof GameSessionPlayService);
+        $this->play = $play;
         $this->player = $entities->getRepository(User::class)->findOneBy(['username' => 'player'])
             ?? Assert::markTestSkipped('Fixtures absentes — `make db-test`.');
         $this->first = $this->rows('game_sessions');
@@ -61,6 +68,26 @@ final class CyberpunkSessionGame
     public function advance(): array
     {
         return $this->post(sprintf('/api/sessions/%d/advance', $this->id), ['seq' => $this->sequence()]);
+    }
+
+    /**
+     * One step by the service `/advance` calls, without its projection: what it returned, `null` when nothing advances.
+     *
+     * `$forget` reads the session again from the base first: every snapshot of it is then read again, so a caller asks
+     * it now and then, not at each step.
+     */
+    public function step(bool $forget): ?string
+    {
+        if ($forget) {
+            $this->forget();
+        }
+        $session = $this->entities->find(GameSession::class, $this->id) ?? Assert::fail('No session.');
+        $step = $this->play->advance($session);
+
+        return null === $step ? null : json_encode(
+            ['snapshot' => $step->snapshot->getSequence()] + get_object_vars($step),
+            JSON_THROW_ON_ERROR,
+        );
     }
 
     /** @return array<string, mixed> */
