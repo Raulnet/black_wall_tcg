@@ -47,6 +47,7 @@ Vingt-sept tasks (vingt-six cadrées par Fable le 2026-12-23, sur les sept point
 | [4.4](4.4-les-parties-declarees-et-les-fixtures-sur-le-rust.md) | Les parties déclarées et les fixtures sur le Rust | V4 |
 | [4.5](4.5-la-mesure-et-l-export-ecrits-par-le-rust.md) | La mesure et l'export écrits par le Rust | V4 |
 | [5.1](5.1-le-plateau-joue-sur-le-rust.md) | Le plateau joué sur le Rust | V5 |
+| [5.0](5.0-les-listes-de-decks-portent-leurs-domaines.md) | Les listes de decks portent leurs domaines (ADR 0903, avant le gel) | V5 |
 | [5.2](5.2-le-gel-la-derniere-reference-du-php.md) | Le gel : la dernière référence du PHP | V5 |
 | [5.3](5.3-le-retrait-du-moteur-php.md) | Le retrait du moteur PHP | V5 |
 
@@ -88,7 +89,7 @@ Ces comptes viennent d'une lecture du code sans exécution ; la 0.1 les recompte
 - **V2** services logiques — 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9
 - **V3** services qui composent — 3.1, 3.2, 3.3, 3.4, 3.6, 3.5
 - **V4** ce qui expose — 4.1, 4.2, 4.3, 4.4, 4.5
-- **V5** ce qui consomme — 5.1, 5.2, 5.3
+- **V5** ce qui consomme — 5.1, 5.0, 5.2, 5.3
 
 ## ⚖️ à trancher au cadrage de l'étape
 
@@ -107,6 +108,7 @@ Ces comptes viennent d'une lecture du code sans exécution ; la 0.1 les recompte
 
 ## Hors périmètre
 
+- **Trois fiches passent entre E12 et E14** ([ADR 0903](../../../adr/0903-avant-le-gel-les-listes-portent-leurs-domaines-apres-e12-trois-fiches-precedent-e14.md)) : le masquage et le vol d'un Gig par un effet, corrigés dans le Rust seul ; l'écriture d'un snapshot, dans le Core.
 - **L'écriture d'un snapshot relit tous ceux de la partie** (`GameSession::addSnapshot()`, Core) : un pas coûte 17 ms en moyenne sur les cent premiers rangs et 73 ms du 200e au 300e, pour tout jeu. Trouvé par la 4.1, hors du moteur : une fiche à part, à proposer à Raulnet.
 - **Deux fuites possibles du journal**, reproduites telles quelles par la 2.8 et qu'aucune partie du corpus ne joue : la phrase dit le texte de l'option choisie même quand la source de l'effet est cachée au lecteur (alors que `detail.effect.text` est tu dans la même ligne) ; un effet dont la source était cachée avant la réponse et visible après reste « Carte cachée ». Une fiche à part après l'étape, avec le masque d'une attaque.
 - **Le masque d'une attaque en cours** : le PHP ne renomme ni `attack.attacker` et `attack.target`, ni les corps de `effects.replaced[].fight` ; un corps parti dans une zone cachée y serait nommé par son identité. La 2.4 le reproduit tel quel, aucun état du corpus ne le montre ; une fiche à part après l'étape, comme le vol d'un Gig par un effet.

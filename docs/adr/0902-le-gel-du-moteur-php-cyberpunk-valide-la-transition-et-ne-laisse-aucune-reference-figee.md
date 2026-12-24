@@ -40,4 +40,4 @@ Raulnet, 2026-12-24, mot pour mot :
 
 > « Oui la version du contenu dans la clef, écris l'ADR »
 
-Le point 1 n'a pas reçu de « oui » en propre : Fable l'a proposé (option A, les 31 listes en comparaison à graines, rien de suivi), a dit le retenir sauf avis contraire après le cadrage ci-dessus, et Raulnet est passé aux points suivants.
+Le point 1 n'avait pas reçu de « oui » en propre : Raulnet l'a confirmé ensuite ([ADR 0903](0903-avant-le-gel-les-listes-portent-leurs-domaines-apres-e12-trois-fiches-precedent-e14.md), point 9).
