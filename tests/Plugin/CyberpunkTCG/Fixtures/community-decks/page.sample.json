@@ -1,0 +1,58 @@
+{
+  "items": [
+    {
+      "id": "9d33727f-9d58-4a0a-91eb-0044337d083f",
+      "name": "BYY Turbo Placide",
+      "slug": "byy-turbo-placide",
+      "is_valid": true,
+      "updated_at": "2026-12-23T21:56:12.473Z",
+      "format": {
+        "id": "2597b437-684e-46a6-bc1d-5c54d1a58ea1",
+        "code": "standard",
+        "name": "Standard"
+      },
+      "credit": null,
+      "owner": {
+        "user_id": "00000000-0000-4000-8000-000000000000",
+        "display_name": "Auteur Factice"
+      }
+    },
+    {
+      "id": "f26209b5-1743-41e5-b152-d5617016935e",
+      "name": "GGB",
+      "slug": "ggb-sasha-ftw",
+      "is_valid": false,
+      "updated_at": "2026-12-23T20:45:57.285Z",
+      "format": {
+        "id": "2597b437-684e-46a6-bc1d-5c54d1a58ea1",
+        "code": "standard",
+        "name": "Standard"
+      },
+      "credit": null,
+      "owner": {
+        "user_id": "00000000-0000-4000-8000-000000000000",
+        "display_name": "Auteur Factice"
+      }
+    },
+    {
+      "id": "edfb8272-bb98-45f7-b3a1-91c69165b799",
+      "name": "BBY V1",
+      "slug": "bby-v1",
+      "is_valid": true,
+      "updated_at": "2026-12-23T20:42:35.006Z",
+      "format": {
+        "id": "2597b437-684e-46a6-bc1d-5c54d1a58ea1",
+        "code": "sealed",
+        "name": "Sealed"
+      },
+      "credit": null,
+      "owner": {
+        "user_id": "00000000-0000-4000-8000-000000000000",
+        "display_name": "Auteur Factice"
+      }
+    }
+  ],
+  "total": 3,
+  "limit": 24,
+  "offset": 0
+}

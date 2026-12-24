@@ -37,7 +37,13 @@ final readonly class CyberpunkCardListClient
     {
         $url = \sprintf('%s?limit=%d&offset=%d', self::LIST_URL, self::PAGE_SIZE, $offset);
 
-        return $this->body(\sprintf('page %d', $offset), $this->get($url, 'application/json'), 'application/json');
+        return $this->json(\sprintf('page %d', $offset), $url);
+    }
+
+    /** The body of a JSON answer of the source, under the same client name — the community decks ask through it. */
+    public function json(string $what, string $url): string
+    {
+        return $this->body($what, $this->get($url, 'application/json'), 'application/json');
     }
 
     /** The bytes of an image, from the signed URL a page just served — it expires within minutes. */
@@ -76,7 +82,7 @@ final readonly class CyberpunkCardListClient
             );
         }
         if ($status !== 200) {
-            throw new CyberpunkCardListUnavailable($what, \sprintf('statut HTTP %d', $status));
+            throw new CyberpunkCardListUnavailable($what, \sprintf('statut HTTP %d', $status), false, $status);
         }
         if (!str_starts_with($contentType, $type) || $content === '') {
             throw new CyberpunkCardListUnavailable($what, \sprintf('réponse « %s » vide ou inattendue', $contentType));

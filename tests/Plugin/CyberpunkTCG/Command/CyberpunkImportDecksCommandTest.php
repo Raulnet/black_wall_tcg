@@ -168,6 +168,28 @@ final class CyberpunkImportDecksCommandTest extends KernelTestCase
         self::assertSame(['court'], array_map(static fn (Deck $deck): ?string => $deck->getName(), $imported));
     }
 
+    /** The community lists are read by `--community` alone, and never take the name of a reference list. */
+    public function testTheCommunityListsAreImportedOnlyWhenAsked(): void
+    {
+        $this->write('b_ok.txt', "# court\n// Units (3)\n3 Corpo Security\n");
+        $community = $this->project.CyberpunkImportDecksCommand::COMMUNITY_DIR;
+        mkdir($community);
+        file_put_contents($community.'/own.txt', "# commun\n// Units (3)\n3 Corpo Security\n");
+        file_put_contents($community.'/same.txt', "# court\n// Units (2)\n2 Riot Shield\n");
+        try {
+            $default = $this->display($this->execute([]));
+            $asked = $this->execute(['--community' => true]);
+        } finally {
+            array_map('unlink', glob($community.'/*') ?: []);
+            rmdir($community);
+        }
+
+        self::assertStringContainsString('1 liste(s) importées', $default);
+        self::assertSame(Command::FAILURE, $asked->getStatusCode());
+        self::assertStringContainsString('own.txt commun created', $this->display($asked));
+        self::assertStringContainsString('nom déjà déclaré par b_ok.txt', $this->display($asked));
+    }
+
     public function testEveryTrackedListImportsAndIsLegal(): void
     {
         $tester = $this->execute([], \dirname(__DIR__, 4));

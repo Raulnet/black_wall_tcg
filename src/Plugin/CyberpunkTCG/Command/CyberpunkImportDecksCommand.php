@@ -37,8 +37,10 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * imported as written and its checklist says why it is illegal.
  *
  * **Idempotent**: a second run reports every deck `unchanged` and writes nothing. `--dry-run` says what would be done
- * and flushes nothing. Never a request: the game and its cards must exist, which `cyberpunk:game:create` does, and
- * `make db`, `make db-test` and `make db-e2e` run this command after it.
+ * and flushes nothing. `--community` reads the lists of `Resources/Decks/community/` (`cyberpunk:decks:fetch`) instead
+ * of the reference lists, whose names are then taken: a community deck never overwrites one of them. Never a request:
+ * the game and its cards must exist, which `cyberpunk:game:create` does, and `make db`, `make db-test` and
+ * `make db-e2e` run this command after it, without `--community`.
  */
 #[AsCommand(
     name: 'cyberpunk:decks:import',
@@ -47,6 +49,9 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 final class CyberpunkImportDecksCommand extends Command
 {
     public const string DECKS_DIR = '/src/Plugin/CyberpunkTCG/Resources/Decks';
+
+    /** The lists `cyberpunk:decks:fetch` writes, a folder no reader of `DECKS_DIR` goes into. */
+    public const string COMMUNITY_DIR = self::DECKS_DIR.'/community';
 
     public function __construct(
         private readonly GameRepository $gameRepository,
@@ -63,6 +68,7 @@ final class CyberpunkImportDecksCommand extends Command
     {
         $this
             ->addOption('file', null, InputOption::VALUE_REQUIRED, 'Only this deck list instead of Resources/Decks/')
+            ->addOption('community', null, InputOption::VALUE_NONE, 'The lists of Resources/Decks/community/ instead')
             ->addOption('dry-run', null, InputOption::VALUE_NONE, 'Write nothing: say what would be done');
     }
 
@@ -70,9 +76,10 @@ final class CyberpunkImportDecksCommand extends Command
     {
         $io = new SymfonyStyle($input, $output);
         $dryRun = (bool) $input->getOption('dry-run');
+        $community = (bool) $input->getOption('community');
         try {
             $game = $this->game();
-            $files = $this->files($input->getOption('file'));
+            $files = $this->files($input->getOption('file'), $community ? self::COMMUNITY_DIR : self::DECKS_DIR);
         } catch (\InvalidArgumentException $exception) {
             $io->error($exception->getMessage());
 
@@ -83,7 +90,7 @@ final class CyberpunkImportDecksCommand extends Command
         $held = new BufferedOutput($output->getVerbosity(), $output->isDecorated(), $output->getFormatter());
         $log = new SymfonyStyle($input, $held);
         $rows = [];
-        $names = [];
+        $names = $community ? $this->referenceNames() : [];
         try {
             foreach ($io->progressIterate($files) as $file) {
                 $rows[] = $this->importFile($log, $file, $game, $dryRun, $names);
@@ -210,7 +217,7 @@ final class CyberpunkImportDecksCommand extends Command
     }
 
     /** @return list<string> the deck lists to import, sorted by file name */
-    private function files(mixed $file): array
+    private function files(mixed $file, string $directory): array
     {
         if (\is_string($file)) {
             if (!is_file($file)) {
@@ -219,13 +226,24 @@ final class CyberpunkImportDecksCommand extends Command
 
             return [$file];
         }
-        $files = glob($this->projectDir.self::DECKS_DIR.'/*.txt') ?: [];
+        $files = glob($this->projectDir.$directory.'/*.txt') ?: [];
         sort($files);
         if ([] === $files) {
-            throw new \InvalidArgumentException(\sprintf('Aucune liste .txt dans %s.', self::DECKS_DIR));
+            throw new \InvalidArgumentException(\sprintf('Aucune liste .txt dans %s.', $directory));
         }
 
         return $files;
+    }
+
+    /** @return array<string, string> deck name => file, the names of the reference lists */
+    private function referenceNames(): array
+    {
+        $names = [];
+        foreach (glob($this->projectDir.self::DECKS_DIR.'/*.txt') ?: [] as $file) {
+            $names[(string) $this->parser->parse((string) file_get_contents($file))->title] = basename($file);
+        }
+
+        return $names;
     }
 
     private function game(): Game

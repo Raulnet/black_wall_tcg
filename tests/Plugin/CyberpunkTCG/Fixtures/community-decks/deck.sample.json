@@ -1,0 +1,172 @@
+{
+  "id": "9d33727f-9d58-4a0a-91eb-0044337d083f",
+  "name": "BYY Turbo Placide",
+  "slug": "byy-turbo-placide",
+  "is_valid": true,
+  "updated_at": "2026-12-23T21:56:12.473Z",
+  "format": {
+    "id": "2597b437-684e-46a6-bc1d-5c54d1a58ea1",
+    "code": "standard",
+    "name": "Standard"
+  },
+  "credit": null,
+  "owner": {
+    "user_id": "00000000-0000-4000-8000-000000000000",
+    "display_name": "Auteur Factice"
+  },
+  "zones": [
+    {
+      "zone_code": "legends",
+      "card_count": 3,
+      "cards": [
+        {
+          "quantity": 1,
+          "card": {
+            "display_name": "Alt Cunningham: Soulkiller Architect",
+            "slug": "alt-cunningham-soulkiller-architect",
+            "card_type": "Legend"
+          }
+        },
+        {
+          "quantity": 1,
+          "card": {
+            "display_name": "River Ward: Detective on the Hunt",
+            "slug": "river-ward-detective-on-the-hunt",
+            "card_type": "Legend"
+          }
+        },
+        {
+          "quantity": 1,
+          "card": {
+            "display_name": "Rogue Amendiares: Preem Solo",
+            "slug": "rogue-amendiares-preem-solo",
+            "card_type": "Legend"
+          }
+        }
+      ]
+    },
+    {
+      "zone_code": "deck",
+      "card_count": 40,
+      "cards": [
+        {
+          "quantity": 3,
+          "card": {
+            "display_name": "Augmented Negotiators",
+            "slug": "augmented-negotiators",
+            "card_type": "Unit"
+          }
+        },
+        {
+          "quantity": 3,
+          "card": {
+            "display_name": "Rita Wheeler: No Stupid Questions",
+            "slug": "rita-wheeler-no-stupid-questions",
+            "card_type": "Unit"
+          }
+        },
+        {
+          "quantity": 2,
+          "card": {
+            "display_name": "Lizzy Wizzy: Delicate Weapon",
+            "slug": "lizzy-wizzy-delicate-weapon",
+            "card_type": "Unit"
+          }
+        },
+        {
+          "quantity": 3,
+          "card": {
+            "display_name": "MaxTac Suppression Team",
+            "slug": "maxtac-suppression-team",
+            "card_type": "Unit"
+          }
+        },
+        {
+          "quantity": 3,
+          "card": {
+            "display_name": "Placide: Voodoo Sentinel",
+            "slug": "placide-voodoo-sentinel",
+            "card_type": "Unit"
+          }
+        },
+        {
+          "quantity": 3,
+          "card": {
+            "display_name": "Adrenaline Converter",
+            "slug": "adrenaline-converter",
+            "card_type": "Gear"
+          }
+        },
+        {
+          "quantity": 3,
+          "card": {
+            "display_name": "Zetatech Faceplate",
+            "slug": "zetatech-faceplate",
+            "card_type": "Gear"
+          }
+        },
+        {
+          "quantity": 3,
+          "card": {
+            "display_name": "NetWatch Netdriver",
+            "slug": "netwatch-netdriver",
+            "card_type": "Gear"
+          }
+        },
+        {
+          "quantity": 3,
+          "card": {
+            "display_name": "Afterparty at Lizzie's",
+            "slug": "afterparty-at-lizzie-s",
+            "card_type": "Program"
+          }
+        },
+        {
+          "quantity": 3,
+          "card": {
+            "display_name": "Safety Override",
+            "slug": "safety-override",
+            "card_type": "Program"
+          }
+        },
+        {
+          "quantity": 3,
+          "card": {
+            "display_name": "Live with the Aftermath",
+            "slug": "live-with-the-aftermath",
+            "card_type": "Program"
+          }
+        },
+        {
+          "quantity": 3,
+          "card": {
+            "display_name": "Nocturne OP55 N1",
+            "slug": "nocturne-op55-n1",
+            "card_type": "Program"
+          }
+        },
+        {
+          "quantity": 2,
+          "card": {
+            "display_name": "Unlikely Bond",
+            "slug": "unlikely-bond",
+            "card_type": "Program"
+          }
+        },
+        {
+          "quantity": 3,
+          "card": {
+            "display_name": "Bootleg Black Sapphire Show",
+            "slug": "bootleg-black-sapphire-show",
+            "card_type": "Program"
+          }
+        }
+      ]
+    },
+    {
+      "zone_code": "sideboard",
+      "card_count": 0,
+      "cards": []
+    }
+  ]
+}
