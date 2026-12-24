@@ -40,6 +40,7 @@ final class CyberpunkSessionGame
         ContainerInterface $container,
         string $seat0,
         int $seed,
+        string $behaviour,
     ) {
         $entities = $container->get(EntityManagerInterface::class);
         \assert($entities instanceof EntityManagerInterface);
@@ -48,9 +49,10 @@ final class CyberpunkSessionGame
         $this->player = $entities->getRepository(User::class)->findOneBy(['username' => 'player'])
             ?? Assert::markTestSkipped('Fixtures absentes — `make db-test`.');
         $this->first = $this->rows('game_sessions');
+        $cpu = ['behaviour' => $behaviour];
         $this->creation = $this->post('/api/sessions', ['seed' => $seed, 'seats' => [
-            ['deck' => $this->deck(0), 'controller' => $seat0],
-            ['deck' => $this->deck(1), 'controller' => 'cpu'],
+            ['deck' => $this->deck(0), 'controller' => $seat0, ...('cpu' === $seat0 ? $cpu : [])],
+            ['deck' => $this->deck(1), 'controller' => 'cpu', ...$cpu],
         ]]);
         $this->id = (int) ($this->creation['data']['sessionId'] ?? 0);
     }

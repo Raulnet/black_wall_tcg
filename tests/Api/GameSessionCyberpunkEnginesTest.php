@@ -23,18 +23,18 @@ final class GameSessionCyberpunkEnginesTest extends WebTestCase
 
     private const int MAX_CALLS = 3000;
 
-    /** @return iterable<string, array{int}> */
+    /** @return iterable<string, array{int, string}> */
     public static function seeds(): iterable
     {
-        yield 'seed 1' => [1];
-        yield 'seed 7' => [7];
-        yield 'seed 2026' => [2026];
+        yield 'baseline, seed 1' => [1, 'baseline'];
+        yield 'baseline, seed 7' => [7, 'baseline'];
+        yield 'random, seed 2026' => [2026, 'random'];
     }
 
     #[DataProvider('seeds')]
-    public function test_cpu_against_cpu_leaves_the_same_session_to_the_byte(int $seed): void
+    public function test_cpu_against_cpu_leaves_the_same_session_to_the_byte(int $seed, string $behaviour): void
     {
-        $this->assertBothEnginesLeaveTheSame('cpu', $seed);
+        $this->assertBothEnginesLeaveTheSame('cpu', $seed, $behaviour);
     }
 
     /** A human answering by `/action`, its refusals included: off the offer, not asked, and the game over. */
@@ -46,10 +46,10 @@ final class GameSessionCyberpunkEnginesTest extends WebTestCase
     }
 
     /** @return list<string> the codes of the refusals met */
-    private function assertBothEnginesLeaveTheSame(string $seat0, int $seed): array
+    private function assertBothEnginesLeaveTheSame(string $seat0, int $seed, string $behaviour = 'baseline'): array
     {
-        $php = $this->play(CyberpunkSessionMotor::Php, $seat0, $seed);
-        $rust = $this->play(CyberpunkSessionMotor::Rust, $seat0, $seed);
+        $php = $this->play(CyberpunkSessionMotor::Php, $seat0, $seed, $behaviour);
+        $rust = $this->play(CyberpunkSessionMotor::Rust, $seat0, $seed, $behaviour);
 
         self::assertSame([], $php['asked'], 'the PHP engine asks the service nothing');
         self::assertSame(1, $rust['asked']['origin'] ?? 0);
@@ -84,10 +84,10 @@ final class GameSessionCyberpunkEnginesTest extends WebTestCase
      * @return array{snapshots: list<string>, decisions: list<string>, session: list<string>, bodies: list<string>,
      *     refused: list<string>, asked: array<string, int>, seconds: float}
      */
-    private function play(CyberpunkSessionMotor $motor, string $seat0, int $seed): array
+    private function play(CyberpunkSessionMotor $motor, string $seat0, int $seed, string $behaviour): array
     {
         $engine = new AskedNativeEngine();
-        $game = $this->open($motor, $seat0, $seed, $engine);
+        $game = $this->open($motor, $seat0, $seed, $engine, $behaviour);
         self::assertSame(201, $game->status());
         $bodies = [];
         $refused = [];

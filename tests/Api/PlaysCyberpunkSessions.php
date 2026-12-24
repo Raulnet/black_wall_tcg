@@ -37,6 +37,7 @@ trait PlaysCyberpunkSessions
         string $seat0,
         int $seed,
         AskedNativeEngine $engine = new AskedNativeEngine(),
+        string $behaviour = 'baseline',
     ): CyberpunkSessionGame {
         $this->rollBack();
         self::ensureKernelShutdown();
@@ -50,7 +51,7 @@ trait PlaysCyberpunkSessions
         $this->open = $entities->getConnection();
         $this->open->beginTransaction();
 
-        return new CyberpunkSessionGame($client, $container, $seat0, $seed);
+        return new CyberpunkSessionGame($client, $container, $seat0, $seed, $behaviour);
     }
 
     private function rollBack(): void
