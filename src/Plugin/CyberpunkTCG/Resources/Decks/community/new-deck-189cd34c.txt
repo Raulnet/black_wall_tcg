@@ -1,0 +1,38 @@
+# Arasaka Domination - Adam Smasher
+
+// Deck: 189cd34c-b0c5-48ff-9cb0-295e1c23a615
+// Updated: 2026-11-24T03:02:41.740Z
+
+// Legends (3)
+1 Hanako Arasaka: Daughter of the Emperor
+1 Saburo Arasaka: Stubborn Patriarch
+1 Adam Smasher: Ender of Legends
+
+// Units (16)
+2 6th Street Recruits
+2 Goro Takemura: Losing His Way
+3 Meredith Stout: Stone Cold Corpo
+2 MaxTac AV
+3 Johnny Silverhand: Never Stop Fighting
+2 Sandayu Oda: Hanako's Guardian
+2 Saul Bright: Stormrider
+
+// Gears (12)
+3 Mantis Blades
+2 Riot Shield
+3 Satori: Sword of Saburo
+3 Sandevistan
+1 Overwatch: Panam's Gift
+
+// Programs (12)
+3 Fool on the Hill
+2 Take Control
+3 Memory Relapse
+2 Wild in the Streets
+2 (Don't Fear) The Reaper
+
+// Sideboard (7)
+2 Royce: Don't Call Me Simon
+2 Nadia: Fighting Through Grief
+2 Peace Offering
+1 (Don't Fear) The Reaper

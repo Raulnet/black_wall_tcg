@@ -1,0 +1,34 @@
+# Afterlife
+
+// Deck: a1ebdd02-523b-4fc0-9abd-3eecc9d488e4
+// Updated: 2026-12-05T01:43:36.765Z
+
+// Legends (3)
+1 Goro Takemura: Vengeful Bodyguard
+1 Panam Palmer: Nomad Cavalry
+1 V: Corporate Exile
+
+// Units (16)
+2 Corpo Security
+3 MaxTac Squadron
+2 Maelstrom Zealots
+3 Pepe Najarro: Working Doubles
+3 Rogue Amendiares: Queen of the Afterlife
+3 Panam Palmer: Strength Through Family
+
+// Gears (12)
+3 Dying Night: V's Pistol
+3 NetWatch Netdriver
+3 Sandevistan
+3 Overwatch: Panam's Gift
+
+// Programs (12)
+3 Synapse Burnout
+3 Nocturne OP55 N1
+3 Memory Relapse
+3 (Don't Fear) The Reaper
+
+// Sideboard (7)
+2 Nadia: Fighting Through Grief
+2 Sandayu Oda: Hanako's Guardian
+3 Riot Shield

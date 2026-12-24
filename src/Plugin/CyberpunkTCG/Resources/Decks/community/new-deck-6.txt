@@ -1,0 +1,37 @@
+# Force Playing Sasha
+
+// Deck: 7c7b1452-2f89-415d-a992-2fcf51497d29
+// Updated: 2026-12-03T08:43:06.917Z
+
+// Legends (3)
+1 Padre: Man of the Cross
+1 Panam Palmer: Nomad Cavalry
+1 Sasha Yakovleva: Won't Let You Down
+
+// Units (15)
+3 MaxTac Squadron
+2 Valentino Street Racer
+3 Pepe Najarro: Working Doubles
+3 MaxTac AV
+2 MaxTac Heavy
+2 Sandayu Oda: Hanako's Guardian
+
+// Gears (11)
+3 Tetratronic Rippler
+2 NetWatch Netdriver
+3 Sandevistan
+3 Overwatch: Panam's Gift
+
+// Programs (14)
+2 Corporate Surveillance
+3 Reboot Optics
+2 Nocturne OP55 N1
+2 Memory Relapse
+3 Wild in the Streets
+2 (Don't Fear) The Reaper
+
+// Sideboard (7)
+2 Nadia: Fighting Through Grief
+2 Riot Shield
+2 Chrome Reverie
+1 Nocturne OP55 N1

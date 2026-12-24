@@ -1,0 +1,35 @@
+# BBR Braindancing
+
+// Deck: d43be368-c4d7-4c2a-a682-886ff2a37c89
+// Updated: 2026-12-03T03:02:15.757Z
+
+// Legends (3)
+1 Alt Cunningham: Soulkiller Architect
+1 Judy Álvarez: Braindance Maestro
+1 V: Streetkid
+
+// Units (12)
+3 Jacked-In Voodoo Boy
+2 Rita Wheeler: No Stupid Questions
+3 Lizzy Wizzy: Delicate Weapon
+2 Maman Brigitte: Spirit of Death
+2 MT0D12 Flathead
+
+// Gears (6)
+3 Mantis Blades
+3 Dying Night: V's Pistol
+
+// Programs (22)
+2 Floor It
+3 Trust No One
+3 Three Mouths, One Desire
+3 Chrome Reverie
+3 Nocturne OP55 N1
+3 Pyramid Song
+3 Les Élémens
+2 Towerfall
+
+// Sideboard (7)
+3 Meredith Stout: Stone Cold Corpo
+2 Royce: Don't Call Me Simon
+2 Modded Kusanagi

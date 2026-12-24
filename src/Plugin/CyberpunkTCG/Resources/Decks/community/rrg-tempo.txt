@@ -1,0 +1,34 @@
+# Red/Green Tempo
+
+// Deck: 288e3144-d1bc-41b2-81ff-4e799a59090a
+// Updated: 2026-11-24T03:25:24.766Z
+
+// Legends (3)
+1 Padre: Man of the Cross
+1 V: Streetkid
+1 Adam Smasher: Ender of Legends
+
+// Units (14)
+2 Valentino Street Racer
+3 Meredith Stout: Stone Cold Corpo
+3 Pepe Najarro: Working Doubles
+3 Animals Wrecker
+3 Yorinobu Arasaka: Steel Dragon
+
+// Gears (6)
+3 Mantis Blades
+3 Satori: Sword of Saburo
+
+// Programs (20)
+3 Industrial Assembly
+3 Peace Offering
+3 Synapse Burnout
+2 Take Control
+3 Bonnie and Clyde
+3 Memory Relapse
+3 Carnage at the Colosseum
+
+// Sideboard (7)
+2 Maelstrom Zealots
+3 Nadia: Fighting Through Grief
+2 Riot Shield

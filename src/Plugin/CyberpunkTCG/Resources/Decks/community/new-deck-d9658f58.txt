@@ -1,0 +1,32 @@
+# V and his two boyfriends
+
+// Deck: d9658f58-fdcb-45d7-8ef8-5dc6d35f59a0
+// Updated: 2026-11-23T02:51:18.646Z
+
+// Legends (3)
+1 Johnny Silverhand: Rocking Renegade
+1 Kerry Eurodyne: Axe, Attitude, Audience
+1 V: Streetkid
+
+// Units (18)
+1 Augmented Negotiators
+3 La Llorona: Ghost of the Past
+3 Kerry Eurodyne: The Last Rockerboy
+3 Meredith Stout: Stone Cold Corpo
+3 Rockn' Rockerboy
+3 Johnny Silverhand: Never Stop Fighting
+2 Yorinobu Arasaka: Steel Dragon
+
+// Gears (12)
+1 Mandibular Upgrade
+3 Mantis Blades
+3 Satori: Sword of Saburo
+3 Zetatech Faceplate
+2 Deadman Transmitter
+
+// Programs (11)
+1 Afterparty at Lizzie's
+2 Detonate
+3 Industrial Assembly
+2 Bonnie and Clyde
+3 Carnage at the Colosseum

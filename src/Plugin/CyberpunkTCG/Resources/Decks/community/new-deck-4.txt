@@ -1,0 +1,39 @@
+# BRAINDANCE BRUTALITY - FORMA FINALIS.
+
+// Deck: 6149c61d-7dd3-4814-a1af-b89199c5eaf0
+// Updated: 2026-12-09T06:29:41.240Z
+
+// Legends (3)
+1 Jackie Welles: Pour One Out For Me
+1 Judy Álvarez: Braindance Maestro
+1 V: Streetkid
+
+// Units (15)
+2 Evelyn Parker: Scheming Siren
+3 Jacked-In Voodoo Boy
+2 Meredith Stout: Stone Cold Corpo
+2 Psycho Squad
+2 Lizzy Wizzy: Delicate Weapon
+2 MT0D12 Flathead
+2 Placide: Voodoo Sentinel
+
+// Gears (5)
+2 Mantis Blades
+1 Dying Night: V's Pistol
+2 NetWatch Netdriver
+
+// Programs (20)
+2 Floor It
+3 Trust No One
+2 Three Mouths, One Desire
+2 Chrome Reverie
+3 Nocturne OP55 N1
+3 Pyramid Song
+3 Les Élémens
+2 Towerfall
+
+// Sideboard (7)
+1 Maman Brigitte: Spirit of Death
+2 Rogue Amendiares: Queen of the Afterlife
+1 Modded Kusanagi
+3 Detonate

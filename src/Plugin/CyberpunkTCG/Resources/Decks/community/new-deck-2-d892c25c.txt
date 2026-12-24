@@ -1,0 +1,37 @@
+# Some Decks are more equal than others
+
+// Deck: d892c25c-2c86-4c59-aa18-38e3334a4fb0
+// Updated: 2026-12-15T19:38:34.512Z
+
+// Legends (3)
+1 Goro Takemura: Vengeful Bodyguard
+1 Hanako Arasaka: Daughter of the Emperor
+1 V: Streetkid
+
+// Units (17)
+2 Corpo Security
+3 La Llorona: Ghost of the Past
+3 MaxTac Squadron
+3 Valentino Street Racer
+2 Meredith Stout: Stone Cold Corpo
+2 MaxTac AV
+2 Sandayu Oda: Hanako's Guardian
+
+// Gears (4)
+2 Mantis Blades
+2 Sandevistan
+
+// Programs (19)
+3 All is Lost
+3 Peace Offering
+3 Fool on the Hill
+3 Memory Relapse
+3 We Gotta Live Together
+2 Wild in the Streets
+2 (Don't Fear) The Reaper
+
+// Sideboard (7)
+2 Nadia: Fighting Through Grief
+1 Minotaur
+2 Riot Shield
+2 Shattered Memories

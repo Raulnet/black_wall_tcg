@@ -1,0 +1,39 @@
+# YYB Solos and Gear
+
+// Deck: 25e0c72d-574c-4135-89dc-45ca9048074c
+// Updated: 2026-12-10T03:30:35.634Z
+
+// Legends (3)
+1 River Ward: Detective on the Hunt
+1 V: Corporate Exile
+1 Rogue Amendiares: Preem Solo
+
+// Units (15)
+3 Secondhand Bombus
+2 Dexter DeShawn: One Last Chance
+2 Hanako Arasaka: In a Gilded Cage
+1 Offduty Malfini
+2 MaxTac Suppression Team
+2 Rockn' Rockerboy
+2 Heywood Ripperdoc
+1 Alt Cunningham: Mother of Daemons
+
+// Gears (14)
+3 Mandibular Upgrade
+3 Adrenaline Converter
+2 Dying Night: V's Pistol
+3 Zetatech Faceplate
+3 Gorilla Arms
+
+// Programs (11)
+1 Floor It
+3 Safety Override
+3 Live with the Aftermath
+3 Nocturne OP55 N1
+1 Bootleg Black Sapphire Show
+
+// Sideboard (7)
+2 Augmented Negotiators
+2 Offduty Malfini
+1 Heywood Ripperdoc
+2 Jackie Welles: Ride or Die Choom

@@ -1,0 +1,35 @@
+# GGR Aggro
+
+// Deck: 44c997eb-3a2e-47aa-9aa4-5a63ed0d9de8
+// Updated: 2026-12-19T23:40:30.637Z
+
+// Legends (3)
+1 Padre: Man of the Cross
+1 V: Streetkid
+1 Jackie Welles: Mama's Favorite
+
+// Units (16)
+3 Corpo Security
+3 MaxTac Squadron
+2 Meredith Stout: Stone Cold Corpo
+2 Pepe Najarro: Working Doubles
+3 MaxTac AV
+3 Johnny Silverhand: Never Stop Fighting
+
+// Gears (11)
+3 Mantis Blades
+2 Satori: Sword of Saburo
+3 Sandevistan
+3 Overwatch: Panam's Gift
+
+// Programs (13)
+3 Industrial Assembly
+2 Peace Offering
+3 Memory Relapse
+2 Wild in the Streets
+3 (Don't Fear) The Reaper
+
+// Sideboard (7)
+3 Royce: Don't Call Me Simon
+2 Nadia: Fighting Through Grief
+2 Detonate

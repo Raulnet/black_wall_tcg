@@ -1,0 +1,29 @@
+# Chrome Armageddon Sapiens modded
+
+// Deck: dd82e544-8d66-4e3b-b963-a55d2e51e991
+// Updated: 2026-09-11T14:18:44.630Z
+
+// Legends (3)
+1 Dum Dum: Maelstrom Triggerman
+1 V: Streetkid
+1 Adam Smasher: Ender of Legends
+
+// Units (15)
+3 Dexter DeShawn: One Last Chance
+3 6th Street Recruits
+3 Rockn' Rockerboy
+3 Animals Wrecker
+3 Yorinobu Arasaka: Steel Dragon
+
+// Gears (9)
+3 Mantis Blades
+3 Satori: Sword of Saburo
+3 Zetatech Faceplate
+
+// Programs (16)
+3 All is Lost
+3 Industrial Assembly
+3 Bonnie and Clyde
+3 Over the Edge
+1 Shattered Memories
+3 Carnage at the Colosseum

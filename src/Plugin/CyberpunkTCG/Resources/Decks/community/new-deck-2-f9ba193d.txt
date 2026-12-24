@@ -1,0 +1,34 @@
+# So Go With God
+
+// Deck: f9ba193d-5904-4a1c-a418-ba40b2b52365
+// Updated: 2026-12-16T20:29:16.526Z
+
+// Legends (3)
+1 Padre: Man of the Cross
+1 V: Streetkid
+1 Adam Smasher: Ender of Legends
+
+// Units (15)
+3 Maelstrom Zealots
+3 Meredith Stout: Stone Cold Corpo
+3 Pepe Najarro: Working Doubles
+3 Animals Wrecker
+3 Yorinobu Arasaka: Steel Dragon
+
+// Gears (4)
+3 Mantis Blades
+1 Riot Shield
+
+// Programs (21)
+3 Detonate
+3 Industrial Assembly
+3 Peace Offering
+3 Synapse Burnout
+3 Bonnie and Clyde
+3 Memory Relapse
+3 Carnage at the Colosseum
+
+// Sideboard (7)
+3 6th Street Recruits
+3 Royce: Don't Call Me Simon
+1 Sandayu Oda: Hanako's Guardian

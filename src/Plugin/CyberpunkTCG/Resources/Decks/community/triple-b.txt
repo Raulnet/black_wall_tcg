@@ -1,0 +1,38 @@
+# Triple B - Mox Runners
+
+// Deck: 79dafcff-8bbc-42db-aa75-712241953589
+// Updated: 2026-10-26T21:07:13.654Z
+
+// Legends (3)
+1 Alt Cunningham: Soulkiller Architect
+1 Judy Álvarez: Braindance Maestro
+1 Sasha Yakovleva: Won't Let You Down
+
+// Units (12)
+2 Mox Inciters
+2 Rita Wheeler: No Stupid Questions
+3 Lizzy Wizzy: Delicate Weapon
+1 Maman Brigitte: Spirit of Death
+2 MT0D12 Flathead
+2 Judy Álvarez: Nothing to Doubt
+
+// Gears (5)
+2 Tetratronic Rippler
+3 NetWatch Netdriver
+
+// Programs (23)
+3 Floor It
+3 Trust No One
+3 Three Mouths, One Desire
+3 Chrome Reverie
+3 Nocturne OP55 N1
+3 Pyramid Song
+2 Unlikely Bond
+3 Towerfall
+
+// Sideboard (7)
+2 Westbrook Netrunner
+1 Maman Brigitte: Spirit of Death
+1 Placide: Voodoo Sentinel
+1 Unlikely Bond
+2 Les Élémens
