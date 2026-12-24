@@ -20,7 +20,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * Cyberpunk E12/4.2 — what a session reads of the Rust service is what the PHP engine reads of the same ranks, to the
  * byte, texts included: at EVERY point of every fixture game, for each seat and for no seat, the whole projection, then
- * the journal, a refused line of each seat in it. Both read the same game held in memory: no database, no route.
+ * the journal, and what a refusal says at every point (E12/4.3). Both read the same game held in memory: no database, no route.
  */
 final class CyberpunkRustReadingsTest extends TestCase
 {
@@ -45,10 +45,13 @@ final class CyberpunkRustReadingsTest extends TestCase
                 self::assertSame($php, $rust, sprintf('rank %d, seat %s', $point['rank'], $seat ?? 'none'));
             }
         }
-        $rows = self::withRefusals($game->rows(), $game->last);
+        $rows = [...$game->rows(), ...self::refusals($game, array_column($file->record()['points'], 'rank'))];
         foreach ([0, 1, null] as $seat) {
             [$php, $rust] = $readers->journals($rows, $seat);
             self::assertSame($php, $rust, sprintf('journal, seat %s', $seat ?? 'none'));
+            if (null !== $seat) {
+                self::assertStringContainsString(sprintf('a hidden card in %s', (string) $file->data['seats'][1 - $seat]['name']), $rust);
+            }
         }
         $asked = $native->asked;
         $readers->journals($rows, 0);
@@ -56,27 +59,38 @@ final class CyberpunkRustReadingsTest extends TestCase
     }
 
     /**
-     * The journal of the game, and the last line refused to each seat at the last rank: an action naming a card by its
-     * identity, whose sentence says it.
+     * An answer refused to each seat at each of these ranks, its sentence naming every card of the state by its identity
+     * and by its slug, every die, the two Gig areas, the two seats, and what is left as written.
      *
-     * @param list<array<string, mixed>> $rows
+     * @param list<int> $ranks
      *
      * @return list<array<string, mixed>>
      */
-    private static function withRefusals(array $rows, int $last): array
+    private static function refusals(NativeViewGame $game, array $ranks): array
     {
-        $line = $rows[\count($rows) - 1] ?? self::fail('No line.');
-        foreach ([0, 1] as $seat) {
-            $rows[] = [
-                ...$line,
-                'sequence' => $last,
-                'seat' => $seat,
-                'actionId' => 'sell_for_turn:s1-m01',
-                'detail' => ['asked' => $seat],
-                'outcome' => 'refused',
-                'refusedReason' => 'The card s1-m01 is not in the hand of seat 0, nor s0-m02.',
-                'refusedCode' => 'action_refused',
-            ];
+        $line = $game->rows()[0] ?? self::fail('No line.');
+        $rows = [];
+        foreach ($ranks as $rank) {
+            $named = [];
+            foreach ($game->snapshots->rank($rank)->getState()['seats'] as $seat) {
+                foreach (array_merge(...array_values($seat['zones'])) as $piece) {
+                    $named = isset($piece['card'])
+                        ? [...$named, $piece['id'], $piece['card']]
+                        : [...$named, sprintf('s%d-%s', $piece['owner'], $piece['shape'])];
+                }
+            }
+            foreach ([0, 1] as $seat) {
+                $rows[] = [
+                    ...$line,
+                    'sequence' => $rank,
+                    'seat' => $seat,
+                    'actionId' => 'sell_for_turn:s1-m01',
+                    'detail' => ['asked' => $seat],
+                    'outcome' => 'refused',
+                    'refusedReason' => implode(', ', $named) . ' of s0-gig, s1-gig, Seat 0, seat 1: s0-m99, e4, l2, "o0".',
+                    'refusedCode' => 'action_refused',
+                ];
+            }
         }
 
         return $rows;

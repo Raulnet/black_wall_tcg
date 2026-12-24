@@ -6,6 +6,7 @@ namespace App\Tests\Api;
 
 use App\Core\Deck\Entity\Deck;
 use App\Core\Game\Entity\Game;
+use App\Core\Session\Entity\GameSnapshot;
 use App\Core\Session\Fixture\E2eFixtureCopy;
 use App\Core\Session\Fixture\E2eFixtureFile;
 use App\Core\Session\SeatRequest;
@@ -20,8 +21,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
  * What the routes of a session answer under each engine — cyberpunk E12/4.2: every point of every fixture, copied as the
- * declared game it is (E12/4.4), read by each seat (`/state`, `/journal`), conceded by one and read again, the bodies compared byte
- * by byte; and how many questions each reading asks the Rust service.
+ * declared game it is (E12/4.4), read by each seat (`/state`, `/journal`), refused an answer to each (E12/4.3), conceded
+ * by one and read again, the bodies compared byte by byte; and how many questions each reading asks the Rust service.
  */
 final class GameSessionCyberpunkReadingsTest extends WebTestCase
 {
@@ -51,7 +52,7 @@ final class GameSessionCyberpunkReadingsTest extends WebTestCase
         }
 
         self::assertSame(array_keys($answers['php']), array_keys($answers['rust']));
-        self::assertCount(34 * 8, $answers['rust']);
+        self::assertCount(34 * 10, $answers['rust']);
         foreach ($answers['php'] as $where => $body) {
             self::assertSame($body, $answers['rust'][$where], $where);
         }
@@ -87,6 +88,14 @@ final class GameSessionCyberpunkReadingsTest extends WebTestCase
         }
 
         self::assertEquals(
+            ['legal-actions' => 1, 'view' => 2, 'answer' => 1],
+            self::askedBy($engine, static fn () => $game->act('play_unit:s1-hand-00')),
+            'a refusal: what the seat sees, for its sentence, and no rank to read',
+        );
+        self::assertSame(422, $game->status());
+        self::assertEquals(['journal' => 1, 'view' => 1], self::askedBy($engine, static fn () => $game->read('journal')));
+        self::assertSame([], self::askedBy($engine, static fn () => $game->read('journal')));
+        self::assertEquals(
             ['legal-actions' => 1, 'view' => 2, 'answer' => 1, 'step' => 1],
             self::askedBy($engine, static fn () => $game->act('pass_turn')),
         );
@@ -121,15 +130,22 @@ final class GameSessionCyberpunkReadingsTest extends WebTestCase
     }
 
     /**
-     * What the routes answer of one game: read by each seat, conceded by `$seat`, read again, conceded again.
+     * What the routes answer of one game: read by each seat, an answer refused to each — a card of the Rival's hand —,
+     * conceded by `$seat`, read again, conceded again.
      *
      * @return array<string, string>
      */
     private function bodies(KernelBrowser $client, int $id, int $seat): array
     {
         $bodies = [];
+        $last = $this->entities()->getRepository(GameSnapshot::class)->findOneBy(['session' => $id], ['sequence' => 'DESC']);
+        self::assertNotNull($last);
         foreach ([0, 1] as $reader) {
             $bodies["state of seat $reader"] = $this->body($client, $reader, $id, 'state');
+            $sent = ['seq' => $last->getSequence(), 'actionId' => sprintf('play_unit:s%d-hand-00', 1 - $reader)];
+            $refused = $this->body($client, $reader, $id, 'action', 'POST', $sent);
+            self::assertStringStartsWith('422 ', $refused);
+            $bodies["refusal of seat $reader"] = $refused;
         }
         $bodies['concession'] = $this->body($client, $seat, $id, 'concede', 'POST');
         $bodies['concession again'] = $this->body($client, 1 - $seat, $id, 'concede', 'POST');
@@ -141,13 +157,23 @@ final class GameSessionCyberpunkReadingsTest extends WebTestCase
         return $bodies;
     }
 
-    /** The answer, its status first, without the identifier of the session nor the hour of a line. */
-    private function body(KernelBrowser $client, int $reader, int $id, string $path, string $method = 'GET'): string
-    {
+    /**
+     * The answer, its status first, without the identifier of the session nor the hour of a line.
+     *
+     * @param array<string, mixed> $sent
+     */
+    private function body(
+        KernelBrowser $client,
+        int $reader,
+        int $id,
+        string $path,
+        string $method = 'GET',
+        array $sent = [],
+    ): string {
         $client->loginUser($this->user(self::PLAYERS[$reader]));
         $client->request($method, sprintf('/api/sessions/%d/%s', $id, $path), server: [
             'CONTENT_TYPE' => 'application/json',
-        ]);
+        ], content: [] === $sent ? null : (string) json_encode($sent));
         $response = $client->getResponse();
         $body = $response->getStatusCode() . ' ' . $response->getContent();
 
