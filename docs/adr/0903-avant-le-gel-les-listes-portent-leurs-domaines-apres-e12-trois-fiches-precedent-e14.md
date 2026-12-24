@@ -27,7 +27,7 @@ Neuf points restaient ouverts à la fin de la vague 4 d'E12, trouvés par ses fi
 - Le code de domaines se CALCULE depuis les trois Légendes de la liste et ne se saisit pas : une lettre par Légende, la couleur en double d'abord puis l'autre (`yyr`, `bbg`), trois couleurs différentes par ordre alphabétique, une seule couleur en trois fois sa lettre (`bbb`, `yyy`) *(convention proposée par Fable, la forme d'une seule couleur corrigée par Raulnet)*. Le code compte s'il est un mot entier du nom, où qu'il soit : il ne s'ajoute que s'il manque *(choix de Fable)*.
 - **Renommer change l'ordre de tri des listes, donc la graine de 45 des 81 parties de référence** (la graine d'une paire est le rang de ses listes triées par nom de fichier) : elles sont régénérées sous les deux moteurs et comparées à l'octet, accepté par Raulnet.
 - Le pseudonyme reste dans l'historique git : il n'est pas réécrit *(limite nommée par Fable)*. La règle de l'[ADR 0901](0901-les-decks-de-la-communaute-cyberpunk-se-recoltent-sans-auteur-par-leur-uuid.md) s'applique désormais aussi aux listes d'avant elle.
-- Le préfixe `ola` de trois listes de référence est gardé tant que Raulnet ne le dit pas pseudonyme *(choix de Fable)*.
+- Le préfixe `ola` de trois listes de référence est gardé : ce n'est pas un pseudonyme *(confirmé par Raulnet)*.
 - Entre E12 et E14 passent trois fiches : le masquage et le vol d'un Gig, corrigés dans le Rust seul avec un test chacun et un diff lisible dans `measure.md` ; l'écriture d'un snapshot, dans le Core. Ce sont les premières où une règle évolue sans le PHP.
 - La 5.3 mesure la durée finale des tests d'API de session et dit pourquoi si elle ne revient pas près des huit minutes d'avant la vague 4.
 - Le rapport du gel nomme ce que les comparaisons n'exercent pas, même sans écart.
@@ -57,3 +57,5 @@ Raulnet, 2026-12-24, mot pour mot, dans l'ordre des points :
 > « a » — au point 9, dont l'option A était : « Confirmer ».
 
 > « Oui on garde yyr_river et on régénère les 45 parties, et plutot que monob bbb ou yyy marche aussi » — après le rapport de la 5.0, arrêtée sur ces 45 parties.
+
+> « ola n'est pas un pseudonyme, on le garde »
