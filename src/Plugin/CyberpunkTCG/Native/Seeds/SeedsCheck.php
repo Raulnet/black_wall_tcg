@@ -60,7 +60,7 @@ final readonly class SeedsCheck
             return [null, $this->finding($game, $kind, $differs)];
         }
         if (null === $result) {
-            $kind = 501 === $reply->status ? SeedsFinding::NOT_SERVED : SeedsFinding::RUST_FAILS;
+            $kind = self::guarded($reply) ? SeedsFinding::NOT_SERVED : SeedsFinding::RUST_FAILS;
 
             return [$played, $this->finding($game, $kind, 'Rust : ' . self::answer($reply))];
         }
@@ -93,6 +93,14 @@ final readonly class SeedsCheck
             && str_ends_with($reply->body, '}')
             ? substr($reply->body, \strlen($this->prefix), -1)
             : null;
+    }
+
+    /** One of the two named errors (`document/engine/http.md#erreurs-nommees`). */
+    private static function guarded(NativeEngineReply $reply): bool
+    {
+        $error = ((array) json_decode($reply->body, true))['error'] ?? null;
+
+        return 400 === $reply->status && \in_array($error['code'] ?? null, ['invalid_state', 'unserved_form'], true);
     }
 
     private static function answer(NativeEngineReply $reply): string

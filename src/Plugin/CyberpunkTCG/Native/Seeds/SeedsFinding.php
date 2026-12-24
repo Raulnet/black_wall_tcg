@@ -12,7 +12,7 @@ final readonly class SeedsFinding
 {
     /** Both engines ended the game, not on the same bytes. */
     public const string GAP = 'écart';
-    /** The service answered `501`: a state, or a rule, it does not serve. */
+    /** The service answered a named error, `invalid_state` or `unserved_form`: a guard of the engine spoke. */
     public const string NOT_SERVED = 'non servi';
     /** The PHP engine ended the game, the service answered an error. */
     public const string RUST_FAILS = 'lève en Rust seul';

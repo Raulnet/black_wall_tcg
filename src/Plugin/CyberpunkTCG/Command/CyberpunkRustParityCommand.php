@@ -106,11 +106,11 @@ final class CyberpunkRustParityCommand extends Command
         ));
         $rows = [];
         foreach ($register->requests() as $route => $counts) {
-            $rows[] = [$route, $counts['occurrences'], $counts['compared'], $counts['notMigrated'], $counts['gaps']];
+            $rows[] = [$route, $counts['occurrences'], $counts['gaps']];
         }
-        $io->table(['route', 'envoyées', 'comparées', 'non migrées', 'écarts'], $rows);
+        $io->table(['route', 'comparées', 'écarts'], $rows);
         $io->writeln(sprintf(
-            'Lignes : %d migrées, %d partielles, %d non migrées.',
+            'Lignes : %d comparées, %d qu\'aucune partie n\'atteint.',
             ...array_values($document['states']),
         ));
         foreach ($register->gaps() as $gap) {

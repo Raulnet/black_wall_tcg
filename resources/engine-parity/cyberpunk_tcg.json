@@ -11,1070 +11,805 @@
     "requests": {
         "advance": {
             "occurrences": 42635,
-            "compared": 42635,
-            "notMigrated": 0,
             "gaps": 0
         },
         "legal-actions": {
             "occurrences": 13578,
-            "compared": 13578,
-            "notMigrated": 0,
             "gaps": 0
         },
         "answer": {
             "occurrences": 13563,
-            "compared": 13563,
-            "notMigrated": 0,
             "gaps": 0
         },
         "play": {
             "occurrences": 91,
-            "compared": 91,
-            "notMigrated": 0,
             "gaps": 0
         },
         "origin": {
             "occurrences": 104,
-            "compared": 104,
-            "notMigrated": 0,
             "gaps": 0
         },
         "decide": {
             "occurrences": 13573,
-            "compared": 13573,
-            "notMigrated": 0,
             "gaps": 0
         },
         "concede": {
             "occurrences": 27156,
-            "compared": 27156,
-            "notMigrated": 0,
             "gaps": 0
         }
     },
     "states": {
-        "migrated": 123,
-        "partial": 0,
-        "not_migrated": 2
+        "compared": 123,
+        "never_met": 2
     },
     "lines": {
         "setup_step": [
             {
                 "line": "roll_for_chooser",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 110,
-                "compared": 110,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "shuffle_and_draw",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 104,
-                "compared": 104,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "mulligan_redraw",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 14,
-                "compared": 14,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "spend_legends",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 104,
-                "compared": 104,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "begin_first_turn",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 104,
-                "compared": 104,
-                "notMigrated": 0,
                 "gaps": 0
             }
         ],
         "turn_step": [
             {
                 "line": "check_seven_gigs",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 1344,
-                "compared": 1344,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "start_of_turn_effects",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 1289,
-                "compared": 1289,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "ready",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 1289,
-                "compared": 1289,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "draw",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 1289,
-                "compared": 1289,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "open_main_phase",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 1280,
-                "compared": 1280,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "open_react_step",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 1441,
-                "compared": 1441,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "fight",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 61,
-                "compared": 61,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "open_steal_step",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 1238,
-                "compared": 1238,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "steal",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 1387,
-                "compared": 1387,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "end_of_turn_triggers",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 89,
-                "compared": 89,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "end_of_turn_effects",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 1267,
-                "compared": 1267,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "lose_lag",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 1267,
-                "compared": 1267,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "reset_turn_actions",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 1267,
-                "compared": 1267,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "begin_overtime",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 39,
-                "compared": 39,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "begin_turn",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 1240,
-                "compared": 1240,
-                "notMigrated": 0,
                 "gaps": 0
             }
         ],
         "effect_step": [
             {
                 "line": "ask_effect_order",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 256,
-                "compared": 256,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "open_effect",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 1819,
-                "compared": 1819,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "open_replacement",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 8,
-                "compared": 8,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "ask_replacement_order",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 1,
-                "compared": 1,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "ask_choice",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 2852,
-                "compared": 2852,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "resolve_instruction",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 3889,
-                "compared": 3889,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "finish_effect",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 2534,
-                "compared": 2534,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "resume_main_phase",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 1469,
-                "compared": 1469,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "resume_react_step",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 6,
-                "compared": 6,
-                "notMigrated": 0,
                 "gaps": 0
             }
         ],
         "verb": [
             {
                 "line": "add",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 194,
-                "compared": 194,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "adjust",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 295,
-                "compared": 295,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "attack",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 35,
-                "compared": 35,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "bottom_deck",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 178,
-                "compared": 178,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "call",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 13,
-                "compared": 13,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "choose",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 1,
-                "compared": 1,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "cost",
-                "state": "not_migrated",
+                "state": "never_met",
                 "occurrences": 0,
-                "compared": 0,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "decrease",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 101,
-                "compared": 101,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "defeat",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 76,
-                "compared": 76,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "discard",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 50,
-                "compared": 50,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "draw",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 572,
-                "compared": 572,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "equip",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 1,
-                "compared": 1,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "gain_power",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 2,
-                "compared": 2,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "give",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 57,
-                "compared": 57,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "have",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 27,
-                "compared": 27,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "ignore",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 83,
-                "compared": 83,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "increase",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 41,
-                "compared": 41,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "look_at",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 11,
-                "compared": 11,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "lose_power",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 8,
-                "compared": 8,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "move",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 1,
-                "compared": 1,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "pay",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 7,
-                "compared": 7,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "play",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 175,
-                "compared": 175,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "ready",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 167,
-                "compared": 167,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "reroll",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 83,
-                "compared": 83,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "return",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 1,
-                "compared": 1,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "reveal",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 80,
-                "compared": 80,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "search",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 110,
-                "compared": 110,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "sell",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 7,
-                "compared": 7,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "set",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 97,
-                "compared": 97,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "spend",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 56,
-                "compared": 56,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "steal",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 21,
-                "compared": 21,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "swap",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 148,
-                "compared": 148,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "trash",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 76,
-                "compared": 76,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "use",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 2,
-                "compared": 2,
-                "notMigrated": 0,
                 "gaps": 0
             }
         ],
         "request": [
             {
                 "line": "first_or_second",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 104,
-                "compared": 104,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "mulligan",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 208,
-                "compared": 208,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "roll_in",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 1134,
-                "compared": 1134,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "main_phase",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 6294,
-                "compared": 6294,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "react",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 1464,
-                "compared": 1464,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "steal",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 1264,
-                "compared": 1264,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "optional_effect",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 557,
-                "compared": 557,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "choose_targets",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 1766,
-                "compared": 1766,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "choose_option",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 92,
-                "compared": 92,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "choose_number",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 437,
-                "compared": 437,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "order_effects",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 256,
-                "compared": 256,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "order_replacements",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 2,
-                "compared": 2,
-                "notMigrated": 0,
                 "gaps": 0
             }
         ],
         "action": [
             {
                 "line": "go_first",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 98,
-                "compared": 98,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "go_second",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 6,
-                "compared": 6,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "keep_hand",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 194,
-                "compared": 194,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "use_mulligan",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 14,
-                "compared": 14,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "roll_gig",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 1126,
-                "compared": 1126,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "sell_for_turn",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 1074,
-                "compared": 1074,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "call_legend",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 547,
-                "compared": 547,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "play_unit",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 765,
-                "compared": 765,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "play_gear",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 210,
-                "compared": 210,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "play_program",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 423,
-                "compared": 423,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "play_legend",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 120,
-                "compared": 120,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "attack",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 1441,
-                "compared": 1441,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "pass_turn",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 1267,
-                "compared": 1267,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "activate",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 439,
-                "compared": 439,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "go_solo",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 1,
-                "compared": 1,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "react_call_legend",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 6,
-                "compared": 6,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "end_react_step",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 1441,
-                "compared": 1441,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "block",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 14,
-                "compared": 14,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "react_play_program",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 2,
-                "compared": 2,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "react_activate",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 1,
-                "compared": 1,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "steal_gig",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 1264,
-                "compared": 1264,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "apply_effect",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 518,
-                "compared": 518,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "decline_effect",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 39,
-                "compared": 39,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "choose_targets",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 1764,
-                "compared": 1764,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "choose_no_target",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 2,
-                "compared": 2,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "choose_option",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 92,
-                "compared": 92,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "choose_number",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 437,
-                "compared": 437,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "resolve_effect",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 256,
-                "compared": 256,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "apply_replacement",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 2,
-                "compared": 2,
-                "notMigrated": 0,
                 "gaps": 0
             }
         ],
         "decision": [
             {
                 "line": "go_first",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 81,
-                "compared": 81,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "keep_hand",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 162,
-                "compared": 162,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "roll_smallest_gig",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 648,
-                "compared": 648,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "sell_call_play_activate_attack_pass",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 4518,
-                "compared": 4518,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "end_react_step",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 348,
-                "compared": 348,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "steal_first_gig",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 1187,
-                "compared": 1187,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "apply_effect",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 468,
-                "compared": 468,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "first_targets",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 1361,
-                "compared": 1361,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "first_option",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 68,
-                "compared": 68,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "highest_number",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 387,
-                "compared": 387,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "first_arrived_effect",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 217,
-                "compared": 217,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "first_met_replacement",
-                "state": "not_migrated",
+                "state": "never_met",
                 "occurrences": 0,
-                "compared": 0,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "random_legal_action",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 995,
-                "compared": 995,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "only_legal_action",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 2694,
-                "compared": 2694,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "declared",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 429,
-                "compared": 429,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "none",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 10,
-                "compared": 10,
-                "notMigrated": 0,
                 "gaps": 0
             }
         ],
         "game": [
             {
                 "line": "play",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 91,
-                "compared": 91,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "origin",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 104,
-                "compared": 104,
-                "notMigrated": 0,
                 "gaps": 0
             }
         ],
         "concession": [
             {
                 "line": "asked",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 13578,
-                "compared": 13578,
-                "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "not_asked",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 13578,
-                "compared": 13578,
-                "notMigrated": 0,
                 "gaps": 0
             }
         ],
         "rest": [
             {
                 "line": "advance",
-                "state": "migrated",
+                "state": "compared",
                 "occurrences": 13578,
-                "compared": 13578,
-                "notMigrated": 0,
                 "gaps": 0
             }
         ]

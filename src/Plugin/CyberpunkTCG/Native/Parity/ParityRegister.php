@@ -41,11 +41,9 @@ use App\Plugin\CyberpunkTCG\Game\Turn\TurnStep;
  * and the contract carries none of that. A `resolve_instruction` that ran a verb counts on two lines, its step and its
  * verb; the sums of two families are therefore not a count of requests — `requests` is.
  *
- * Per line: `occurrences` (requests sent for it), `compared` (the service answered `200` or `422`: bytes compared),
- * `notMigrated` (`501`), `gaps` (compared and different, or an error of the service). Its `state` follows:
- * `migrated` when every occurrence was compared, `partial` when some were, `not_migrated` otherwise — a line no game
- * reaches is never `migrated`: nothing proved it. Deterministic: no date, no duration, the same games in the same
- * order.
+ * Per line: `occurrences` (requests sent for it, each one compared to the byte) and `gaps` (different, or an answer
+ * that is no result). Its `state` follows: `compared`, or `never_met` for a line no game reaches — nothing proved it.
+ * Deterministic: no date, no duration, the same games in the same order.
  */
 final class ParityRegister
 {
@@ -56,10 +54,10 @@ final class ParityRegister
     /** The line of the family `decision` when nothing is declared any more: the decision is `null`. */
     public const string NOTHING_DECLARED = 'none';
 
-    /** @var array<string, array<string, array{occurrences: int, compared: int, notMigrated: int, gaps: int}>> */
+    /** @var array<string, array<string, array{occurrences: int, gaps: int}>> */
     private array $lines = [];
 
-    /** @var array<string, array{occurrences: int, compared: int, notMigrated: int, gaps: int}> */
+    /** @var array<string, array{occurrences: int, gaps: int}> */
     private array $requests = [];
 
     /** @var array<string, int> */
@@ -104,9 +102,9 @@ final class ParityRegister
      *
      * @param list<array{0: string, 1: string}> $lines family, line
      */
-    public function count(string $route, array $lines, ParityOutcome $outcome): void
+    public function count(string $route, array $lines, bool $same): void
     {
-        $this->requests[$route] = self::add($this->requests[$route], $outcome);
+        $this->requests[$route] = self::add($this->requests[$route], $same);
         foreach ($lines as [$family, $name]) {
             if (!isset($this->lines[$family][$name])) {
                 throw new \LogicException(sprintf(
@@ -115,7 +113,7 @@ final class ParityRegister
                     $family,
                 ));
             }
-            $this->lines[$family][$name] = self::add($this->lines[$family][$name], $outcome);
+            $this->lines[$family][$name] = self::add($this->lines[$family][$name], $same);
         }
     }
 
@@ -137,7 +135,7 @@ final class ParityRegister
         return $this->gaps;
     }
 
-    /** @return array<string, array{occurrences: int, compared: int, notMigrated: int, gaps: int}> by route */
+    /** @return array<string, array{occurrences: int, gaps: int}> by route */
     public function requests(): array
     {
         return $this->requests;
@@ -168,7 +166,7 @@ final class ParityRegister
     /** @return array<string, int> how many lines in each state */
     private function states(): array
     {
-        $states = ['migrated' => 0, 'partial' => 0, 'not_migrated' => 0];
+        $states = ['compared' => 0, 'never_met' => 0];
         foreach ($this->lines as $names) {
             foreach ($names as $counts) {
                 ++$states[self::state($counts)];
@@ -178,33 +176,28 @@ final class ParityRegister
         return $states;
     }
 
-    /** @param array{occurrences: int, compared: int, notMigrated: int, gaps: int} $counts */
+    /** @param array{occurrences: int, gaps: int} $counts */
     private static function state(array $counts): string
     {
-        return match (true) {
-            $counts['occurrences'] > 0 && 0 === $counts['notMigrated'] => 'migrated',
-            $counts['compared'] > 0 => 'partial',
-            default => 'not_migrated',
-        };
+        return $counts['occurrences'] > 0 ? 'compared' : 'never_met';
     }
 
     /**
-     * @param array{occurrences: int, compared: int, notMigrated: int, gaps: int} $counts
+     * @param array{occurrences: int, gaps: int} $counts
      *
-     * @return array{occurrences: int, compared: int, notMigrated: int, gaps: int}
+     * @return array{occurrences: int, gaps: int}
      */
-    private static function add(array $counts, ParityOutcome $outcome): array
+    private static function add(array $counts, bool $same): array
     {
         ++$counts['occurrences'];
-        ParityOutcome::NotMigrated === $outcome ? ++$counts['notMigrated'] : ++$counts['compared'];
-        ParityOutcome::Gap === $outcome && ++$counts['gaps'];
+        $same || ++$counts['gaps'];
 
         return $counts;
     }
 
-    /** @return array{occurrences: int, compared: int, notMigrated: int, gaps: int} */
+    /** @return array{occurrences: int, gaps: int} */
     private static function zero(): array
     {
-        return ['occurrences' => 0, 'compared' => 0, 'notMigrated' => 0, 'gaps' => 0];
+        return ['occurrences' => 0, 'gaps' => 0];
     }
 }

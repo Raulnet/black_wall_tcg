@@ -109,10 +109,17 @@ final class SeedsCheckTest extends TestCase
         );
     }
 
-    public function test_a_state_not_served_and_an_engine_that_fails_are_two_findings(): void
+    public function test_a_guard_of_the_engine_and_an_engine_that_fails_are_two_findings(): void
     {
-        foreach ([501 => SeedsFinding::NOT_SERVED, 500 => SeedsFinding::RUST_FAILS] as $status => $kind) {
-            $response = new MockResponse('{"why":"…"}', ['http_code' => $status]);
+        $answers = [
+            [400, 'invalid_state', SeedsFinding::NOT_SERVED],
+            [400, 'unserved_form', SeedsFinding::NOT_SERVED],
+            [400, 'bad_request', SeedsFinding::RUST_FAILS],
+            [500, 'engine_failure', SeedsFinding::RUST_FAILS],
+        ];
+        foreach ($answers as [$status, $code, $kind]) {
+            $body = sprintf('{"contract":"1.0","error":{"code":"%s","message":"…"}}', $code);
+            $response = new MockResponse($body, ['http_code' => $status]);
             $check = self::check(static fn (): MockResponse => clone $response);
             [$played, $finding] = $check->compare(self::game());
 

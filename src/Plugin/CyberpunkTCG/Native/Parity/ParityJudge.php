@@ -11,22 +11,18 @@ use App\Plugin\CyberpunkTCG\Native\NativeEngineReply;
  * <a id="le-juge"></a>
  * One request sent to the Rust service and its answer judged against what PHP did (cyberpunk E11/1.6):
  *
- * - `501` (`not_migrated`) — counted, never a gap: a named answer of the service (`native/core/CONTRACT.md#reponses`);
  * - `200` — its `result`, the bytes between the prefix `/health` gave and the last `}`, compared to the PHP's to the
  *   byte; different, a gap located by {@see JsonDivergence};
  * - anything else — a gap: a `422` where PHP accepted, an `error` (`400 unreadable_state` is a PHP state the Rust
- *   contract does not read), a body out of contract.
+ *   contract does not read, `400 invalid_state` or `unserved_form` a guard on a state PHP serves), a `501` — this
+ *   engine serves every route —, a body out of contract.
  *
- * It keeps the FIRST gap of the game being played — its rank, its route, its lines, the path and the two values — and
- * its first `501` in the same form, which the register only counts (cyberpunk E12/3.1).
+ * It keeps the FIRST gap of the game being played — its rank, its route, its lines, the path and the two values.
  */
 final class ParityJudge
 {
     /** @var array<string, mixed>|null */
     private ?array $first = null;
-
-    /** @var array<string, mixed>|null */
-    private ?array $unserved = null;
 
     private string $game = '';
 
@@ -41,19 +37,12 @@ final class ParityJudge
     {
         $this->game = $game;
         $this->first = null;
-        $this->unserved = null;
     }
 
     /** @return array<string, mixed>|null the first gap of the game begun */
     public function firstGap(): ?array
     {
         return $this->first;
-    }
-
-    /** @return array<string, mixed>|null the first request of the game begun answered `501` */
-    public function firstUnserved(): ?array
-    {
-        return $this->unserved;
     }
 
     /**
@@ -64,27 +53,18 @@ final class ParityJudge
     public function judge(string $route, string $body, string $expected, array $lines, int $rank): void
     {
         $reply = $this->client->post($route, $body);
-        $divergence = null;
-        if (501 === $reply->status) {
-            $outcome = ParityOutcome::NotMigrated;
-        } else {
-            $divergence = $this->divergence($reply, $expected);
-            $outcome = null === $divergence ? ParityOutcome::Same : ParityOutcome::Gap;
-        }
-        $this->register->count($route, $lines, $outcome);
-        $where = [
-            'game' => $this->game,
-            'rank' => $rank,
-            'route' => $route,
-            'lines' => array_map(static fn (array $line): string => $line[0] . ':' . $line[1], $lines),
-            'status' => $reply->status,
-        ];
+        $divergence = $this->divergence($reply, $expected);
+        $this->register->count($route, $lines, null === $divergence);
         if (null !== $divergence && null === $this->first) {
-            $this->first = [...$where, ...$divergence];
+            $this->first = [
+                'game' => $this->game,
+                'rank' => $rank,
+                'route' => $route,
+                'lines' => array_map(static fn (array $line): string => $line[0] . ':' . $line[1], $lines),
+                'status' => $reply->status,
+                ...$divergence,
+            ];
             $this->register->gap($this->first);
-        }
-        if (ParityOutcome::NotMigrated === $outcome && null === $this->unserved) {
-            $this->unserved = [...$where, 'path' => '$', 'php' => 'servi', 'rust' => self::cut($reply->body)];
         }
     }
 

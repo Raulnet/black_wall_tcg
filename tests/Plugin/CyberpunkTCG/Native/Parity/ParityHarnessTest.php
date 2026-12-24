@@ -22,49 +22,41 @@ use Symfony\Component\HttpClient\Response\MockResponse;
  * <a id="le-harnais-voit"></a>
  * The harness of parity SEES — cyberpunk E11/1.6: on the fixture game `cyberpunk-setup` (the setup, then the Start
  * Phase of turn 1 until its Roll In, which the declaration does not answer: eight steps and three answers), against a
- * service faked in PHP, it counts a `501` as « not migrated » and never as a gap, it counts a
- * `200` equal to the byte as compared, and it renders a `200` with ONE value changed as a gap located by its JSON path
+ * service faked in PHP, it counts a `501` or an error as a gap, it counts a `200` equal to the byte as compared, and it renders a `200` with ONE value changed as a gap located by its JSON path
  * with both values; a service that does not answer, or answers out of contract, is an error and counts nothing.
  */
 final class ParityHarnessTest extends TestCase
 {
     private const string PREFIX = '{"contract":"1.0","content":"1.0","result":';
 
-    public function test_every_request_not_migrated_is_counted_and_is_no_gap(): void
+    public function test_a_route_the_service_does_not_serve_is_a_gap(): void
     {
-        $register = $this->replay(static fn (string $route, array $body): MockResponse => self::notMigrated($route));
+        $register = $this->replay(static fn (string $route, array $body): MockResponse => self::notServed($route));
 
         $document = $register->toArray();
-        self::assertSame([], $register->gaps());
-        self::assertSame(['migrated' => 0, 'partial' => 0, 'not_migrated' => 125], $document['states']);
-        self::assertSame(
-            ['occurrences' => 12, 'compared' => 0, 'notMigrated' => 12, 'gaps' => 0],
-            $document['requests']['advance'],
-        );
+        self::assertSame([501], array_column($register->gaps(), 'status'), 'the first one of the game');
+        self::assertSame(['occurrences' => 12, 'gaps' => 12], $document['requests']['advance']);
         self::assertSame(3, $document['requests']['answer']['occurrences']);
-        self::assertSame(['line' => 'roll_for_chooser', 'state' => 'not_migrated', 'occurrences' => 1, 'compared' => 0,
-            'notMigrated' => 1, 'gaps' => 0], $document['lines']['setup_step'][0]);
+        self::assertSame(
+            ['line' => 'roll_for_chooser', 'state' => 'compared', 'occurrences' => 1, 'gaps' => 1],
+            $document['lines']['setup_step'][0],
+        );
         self::assertSame('go_first', $document['lines']['action'][0]['line']);
         self::assertSame(1, $document['lines']['action'][0]['occurrences']);
     }
 
-    public function test_a_route_answered_to_the_byte_makes_its_lines_migrated(): void
+    public function test_a_route_answered_to_the_byte_makes_its_lines_compared(): void
     {
         $game = $this->game();
         $register = $this->replay(fn (string $route, array $body): MockResponse => 'advance' === $route
             ? new MockResponse(self::PREFIX . $this->advanced($game, $body) . '}')
-            : self::notMigrated($route), $game);
+            : self::notServed($route), $game);
 
         $document = $register->toArray();
-        self::assertSame([], $register->gaps());
-        self::assertSame(
-            ['occurrences' => 12, 'compared' => 12, 'notMigrated' => 0, 'gaps' => 0],
-            $document['requests']['advance'],
-        );
-        self::assertSame('migrated', $document['lines']['setup_step'][0]['state']);
+        self::assertSame(['occurrences' => 12, 'gaps' => 0], $document['requests']['advance']);
+        self::assertSame('compared', $document['lines']['setup_step'][0]['state']);
         $redraw = $document['lines']['setup_step'][2];
-        self::assertSame(['mulligan_redraw', 'not_migrated'], [$redraw['line'], $redraw['state']], 'never reached');
-        self::assertSame('not_migrated', $document['lines']['request'][0]['state']);
+        self::assertSame(['mulligan_redraw', 'never_met'], [$redraw['line'], $redraw['state']], 'never reached');
     }
 
     /** `origin` (cyberpunk E12/2.1): once per game made of two lists, with its declaration and no seed for a fixture. */
@@ -75,7 +67,7 @@ final class ParityHarnessTest extends TestCase
         $asked = [];
         $register = $this->replay(static function (string $route, array $body) use ($origin, &$asked): MockResponse {
             if ('origin' !== $route) {
-                return self::notMigrated($route);
+                return self::notServed($route);
             }
             $asked[] = $body;
 
@@ -87,14 +79,14 @@ final class ParityHarnessTest extends TestCase
             ));
         }, $game);
 
-        self::assertSame([], $register->gaps());
+        self::assertSame(['occurrences' => 1, 'gaps' => 0], $register->requests()['origin']);
         self::assertCount(1, $asked);
         self::assertSame(['contract', 'content', 'decks', 'seed', 'declared'], array_keys($asked[0]));
         self::assertNull($asked[0]['seed']);
         self::assertSame([[14, 9]], $asked[0]['declared']['rolls']);
         self::assertStringStartsWith('# ' . $asked[0]['decks'][0]['name'], $asked[0]['decks'][0]['list']);
         $lines = array_column($register->toArray()['lines']['game'], 'state', 'line');
-        self::assertSame(['play' => 'not_migrated', 'origin' => 'migrated'], $lines);
+        self::assertSame(['play' => 'never_met', 'origin' => 'compared'], $lines);
     }
 
     /** `decide` (cyberpunk E12/2.2): before each answer, and once more when the declaration has none left. */
@@ -104,7 +96,7 @@ final class ParityHarnessTest extends TestCase
         $asked = [];
         $register = $this->replay(static function (string $route, array $body) use ($answers, &$asked): MockResponse {
             if ('decide' !== $route) {
-                return self::notMigrated($route);
+                return self::notServed($route);
             }
             $answer = $answers[\count($asked)];
             $asked[] = [$body['seat'], $body['behaviour'], $body['answered']];
@@ -113,9 +105,9 @@ final class ParityHarnessTest extends TestCase
             return new MockResponse(self::PREFIX . json_encode(['decision' => $decision], \JSON_THROW_ON_ERROR) . '}');
         });
 
-        self::assertSame([], $register->gaps());
+        self::assertSame(['occurrences' => 4, 'gaps' => 0], $register->requests()['decide']);
         self::assertSame([[0, null, 0], [0, null, 1], [1, null, 0], [0, null, 2]], $asked);
-        $lines = array_column($register->toArray()['lines']['decision'], 'compared', 'line');
+        $lines = array_column($register->toArray()['lines']['decision'], 'occurrences', 'line');
         self::assertSame(['declared' => 3, 'none' => 1], array_filter($lines));
     }
 
@@ -125,7 +117,7 @@ final class ParityHarnessTest extends TestCase
         $asked = [];
         $register = $this->replay(static function (string $route, array $body) use (&$asked): MockResponse {
             if ('concede' !== $route) {
-                return self::notMigrated($route);
+                return self::notServed($route);
             }
             $asked[] = [$body['state']['payload']['request']['kind'], $body['seat']];
             $over = $body['state']['payload'];
@@ -139,31 +131,26 @@ final class ParityHarnessTest extends TestCase
             ], \JSON_THROW_ON_ERROR) . '}');
         });
 
-        self::assertSame([], $register->gaps());
+        self::assertSame(['occurrences' => 8, 'gaps' => 0], $register->requests()['concede']);
         self::assertSame([
             ['first_or_second', 0], ['first_or_second', 1], ['mulligan', 0], ['mulligan', 1],
             ['mulligan', 0], ['mulligan', 1], ['roll_in', 0], ['roll_in', 1],
         ], $asked);
-        $lines = array_column($register->toArray()['lines']['concession'], 'compared', 'line');
+        $lines = array_column($register->toArray()['lines']['concession'], 'occurrences', 'line');
         self::assertSame(['asked' => 4, 'not_asked' => 4], $lines);
         self::assertSame(3, $register->requests()['answer']['occurrences'], 'the game has gone on');
     }
 
     public function test_one_value_changed_is_a_gap_with_its_json_path_and_both_values(): void
     {
-        $game = $this->game();
-        $register = $this->replay(function (string $route, array $body) use ($game): MockResponse {
-            if ('advance' !== $route) {
-                return self::notMigrated($route);
-            }
-            $result = json_decode($this->advanced($game, $body), false, 512, \JSON_THROW_ON_ERROR);
-            \assert($result instanceof \stdClass);
-            if (null !== $result->step && 'roll_for_chooser' === $result->step->step) {
-                $result->step->draws[1] = 7;
-            }
-
-            return new MockResponse(self::PREFIX . json_encode($result, \JSON_THROW_ON_ERROR) . '}');
-        }, $game);
+        $client = new NativeEngineClient(new MockHttpClient([
+            new MockResponse('{"service":"engine","version":"0.1.0","contract":"1.0","games":{"cyberpunk_tcg":"1.0"}}'),
+            new MockResponse(self::PREFIX . '{"step":{"draws":[14,7]}}}'),
+        ]));
+        $register = new ParityRegister('1.0', '1.0');
+        $judge = new ParityJudge($client, $client->health(1), $register);
+        $judge->begin('cyberpunk-setup');
+        $judge->judge('advance', '{}', '{"step":{"draws":[14,1]}}', [['setup_step', 'roll_for_chooser']], 0);
 
         self::assertSame([[
             'game' => 'cyberpunk-setup',
@@ -176,10 +163,10 @@ final class ParityHarnessTest extends TestCase
             'rust' => '7',
         ]], $register->gaps());
         $line = $register->toArray()['lines']['setup_step'][0];
-        self::assertSame([1, 1, 1], [$line['occurrences'], $line['compared'], $line['gaps']]);
+        self::assertSame([1, 1], [$line['occurrences'], $line['gaps']]);
     }
 
-    public function test_an_error_of_the_service_is_a_gap_never_a_count_of_not_migrated(): void
+    public function test_an_error_of_the_service_is_a_gap(): void
     {
         $register = $this->replay(static fn (string $route, array $body): MockResponse => new MockResponse(
             '{"contract":"1.0","error":{"code":"unreadable_state","message":"…"}}',
@@ -188,10 +175,7 @@ final class ParityHarnessTest extends TestCase
 
         self::assertCount(1, $register->gaps());
         self::assertSame(400, $register->gaps()[0]['status']);
-        self::assertSame(
-            ['occurrences' => 12, 'compared' => 12, 'notMigrated' => 0, 'gaps' => 12],
-            $register->requests()['advance'],
-        );
+        self::assertSame(['occurrences' => 12, 'gaps' => 12], $register->requests()['advance']);
     }
 
     public function test_a_service_that_does_not_answer_is_named_and_counts_nothing(): void
@@ -229,7 +213,7 @@ final class ParityHarnessTest extends TestCase
         self::assertSame(['go-second-after-a-tie', 'declared'], [$games[0]->name, $games[0]->kind]);
 
         $register = $this->replay(
-            static fn (string $route, array $body): MockResponse => self::notMigrated($route),
+            static fn (string $route, array $body): MockResponse => self::notServed($route),
             $games[0],
         );
 
@@ -248,7 +232,7 @@ final class ParityHarnessTest extends TestCase
         self::assertSame(['both-seats-mulligan', 'declared'], [$games[1]->name, $games[1]->kind]);
 
         $register = $this->replay(
-            static fn (string $route, array $body): MockResponse => self::notMigrated($route),
+            static fn (string $route, array $body): MockResponse => self::notServed($route),
             $games[1],
         );
 
@@ -278,7 +262,7 @@ final class ParityHarnessTest extends TestCase
         self::assertSame('declared', $game->kind);
 
         $register = $this->replay(
-            static fn (string $route, array $body): MockResponse => self::notMigrated($route),
+            static fn (string $route, array $body): MockResponse => self::notServed($route),
             $game,
         );
 
@@ -307,7 +291,7 @@ final class ParityHarnessTest extends TestCase
         }
 
         $register = $this->replay(
-            static fn (string $route, array $body): MockResponse => self::notMigrated($route),
+            static fn (string $route, array $body): MockResponse => self::notServed($route),
             $games['a-reacted-attack'],
         );
 
@@ -345,7 +329,7 @@ final class ParityHarnessTest extends TestCase
 
         foreach ($expected as $name => $verb) {
             $register = $this->replay(
-                static fn (string $route, array $body): MockResponse => self::notMigrated($route),
+                static fn (string $route, array $body): MockResponse => self::notServed($route),
                 $games[$name],
             );
             $document = $register->toArray();
@@ -400,7 +384,7 @@ final class ParityHarnessTest extends TestCase
         return (new ParityGames(\dirname(__DIR__, 5)))->fixture('cyberpunk-setup');
     }
 
-    private static function notMigrated(string $route): MockResponse
+    private static function notServed(string $route): MockResponse
     {
         return new MockResponse(sprintf(
             '{"contract":"1.0","content":"1.0","not_migrated":{"route":"%s","message":"pas encore"}}',

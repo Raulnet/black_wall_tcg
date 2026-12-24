@@ -13,7 +13,7 @@ use App\Plugin\CyberpunkTCG\Native\Parity\ParityRegister;
 
 /**
  * Where a game first parts between the two engines (cyberpunk E12/3.1): the harness of parity replays it, each state of
- * the PHP engine sent to the service step by step, and the first request answered otherwise — or `501` — names the
+ * the PHP engine sent to the service step by step, and the first request answered otherwise names the
  * rank, the route, the step and the JSON path. The states before it are the same on both sides, so it is the first
  * step of the game that differs.
  *
@@ -38,13 +38,12 @@ final readonly class FirstDifference
         } catch (\Throwable $throwable) {
             $raised = ' ; le rejeu s\'arrête où le PHP lève';
         }
-        $found = array_filter([$judge->firstGap(), $judge->firstUnserved()]);
-        usort($found, static fn (array $a, array $b): int => $a['rank'] <=> $b['rank']);
-        if ([] === $found || 'play' === $found[0]['route']) {
+        $found = $judge->firstGap();
+        if (null === $found || 'play' === $found['route']) {
             return 'aucun pas ne diffère seul : la différence est dans la partie jouée d\'une traite' . $raised;
         }
 
-        return self::line($found[0]) . $raised;
+        return self::line($found) . $raised;
     }
 
     /** @param array<string, mixed> $where */
