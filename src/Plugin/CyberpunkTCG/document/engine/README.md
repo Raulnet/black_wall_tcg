@@ -223,6 +223,10 @@ entière, chaque origine, chaque décision et, à chaque état au repos, la conc
 pas, demande, action et verbe — [le code](../../Native/Parity/ParityHarness.php#le-harnais),
 [la fiche](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/1.6-le-harnais-de-parite-et-son-registre.md#livree).
 
+**Et sur 1 620 parties de plus, jouées en entier** : `cyberpunk:rust:seeds` compare l'origine, les faits, la fin et l'empreinte de dix
+graines par paire de listes avec `baseline`, dix avec `random` — [le résultat, et ce qu'il n'exerce pas](seeds.md),
+[la fiche](../../../../../docs/tasks/cyberpunk/E12-retrait-du-moteur-php/3.1-les-graines-en-plus-comparees-a-l-octet.md#livree).
+
 <a id="politiques"></a>
 ## Ce qui répond pour un siège CPU — `Game/Policy/`
 

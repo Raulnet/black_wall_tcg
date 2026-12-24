@@ -262,6 +262,7 @@ make cyberpunk-rust-scenarios                                     # rewrites it;
 # Its parity harness (E11/1.6): every measured game and fixture replayed in PHP, each step, offer, answer and whole game
 # sent to the `engine` service and compared to the byte; the tracked register is resources/engine-parity/cyberpunk_tcg.json
 make cyberpunk-rust-parity                                        # rewrites the register; make cyberpunk-rust-parity-check is its guard
+make cyberpunk-rust-seeds                                         # 1 620 games more on both engines, compared whole to the byte (E12/3.1), five minutes; ARGS=--write rewrites document/engine/seeds.md; --behaviour, --pair, --seed
 # The cards its Rust engine reads (E11/1.4): a tracked export of each card's CardAst and printed fields
 # (native/cyberpunk/data/cards.json), written by the compiler without the PHP engine (E12/3.5); after it changed, run
 # cyberpunk-rust-coverage, cyberpunk-engine-coverage and cyberpunk-cards-vector

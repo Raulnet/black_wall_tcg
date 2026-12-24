@@ -117,6 +117,8 @@ de la mise en place à la victoire.
   mesurées et les fixtures, compare à l'octet chaque pas, offre, réponse et partie entière, et réécrit le registre suivi
   `resources/engine-parity/cyberpunk_tcg.json` — [le harnais](document/engine/README.md#le-harnais-de-parite),
   [la fiche](../../../docs/tasks/cyberpunk/E11-moteur-rust/1.6-le-harnais-de-parite-et-son-registre.md#livree).
+- **1 620 parties de plus sont comparées à l'octet, PHP contre Rust** : `make cyberpunk-rust-seeds` —
+  [le résultat](document/engine/seeds.md).
 - **Ses invariants d'état sont portés en Rust**, chaque message celui du PHP : `make cyberpunk-rust-invariant-check` —
   [la fiche](../../../docs/tasks/cyberpunk/E11-moteur-rust/2.2-les-invariants-de-l-etat.md#livree).
 - **Ses demandes, ses offres et leur verdict se relisent en Rust à l'octet** : `make cyberpunk-rust-offer-check` —
