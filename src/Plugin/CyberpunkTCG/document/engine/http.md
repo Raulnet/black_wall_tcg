@@ -80,9 +80,10 @@ sert rien de nouveau sur ces routes : ses conditions étaient déjà servies —
 la pioche (E11/3.3), `begin_overtime` et sa victoire instantanée (E11/3.3), victoire d'overtime au vol (E11/3.15) — et
 la concession, qui n'est pas une réponse à une demande (1.16), est portée en fonction pure
 (`native/cyberpunk/src/referee/concession.rs`), prouvée par son vecteur déclaré
-(`native/cyberpunk/tests/concession-vector.json`, relu à l'octet par `tests/concession.rs`) et servie par aucune route ;
-le pont PHP ([E11/4.3](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/4.3-le-pont-php.md#livree)) ne la branche pas :
-elle porte sur une session, et aucune session ne passe par le Rust.
+(`native/cyberpunk/tests/concession-vector.json`, relu à l'octet par `tests/concession.rs`). [`step`](#step) la rejoue pour
+rendre le pas d'une concession ; sa propre route, [`concede`](#concede), est à la fiche E12/3.4. Le pont PHP
+([E11/4.3](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/4.3-le-pont-php.md#livree)) ne la branche pas : elle porte sur
+une session, et aucune session ne passe par le Rust.
 
 **Qui appelle ces routes** : le harnais de parité, et `CyberpunkNativeGameEngine`, le fournisseur du contrat du Core
 ([ADR 0888](../../../../../docs/adr/0888-le-moteur-natif-d-un-jeu-est-un-contrat-optionnel-du-core.md)) par lequel
@@ -235,7 +236,7 @@ Leur forme a été écrite ici avant qu'aucune ne soit servie
 | [`origin`](#origin) | l'état d'origine d'une partie | E12/2.1, **servie** | `Game/Setup/GameOrigin` |
 | [`decide`](#decide) | l'action qu'un siège CPU choisit | E12/2.2, **servie** | `Game/Policy/CpuBehaviour`, `Game/Declared/DeclaredAnswers` |
 | [`view`](#view) | ce qu'un siège voit d'un état | E12/2.4, **servie** ; ses autres clefs, 2.5 et 2.6 | `Service/GameSetup/CyberpunkProjection` |
-| [`step`](#step) | ce qui a mené d'un état au suivant | E12/2.7 | `Service/GameSetup/CyberpunkStepReplay` |
+| [`step`](#step) | ce qui a mené d'un état au suivant | E12/2.7, **servie** | `Service/GameSetup/CyberpunkStepReplay` |
 | [`journal`](#journal) | les lignes d'une partie pour un siège | E12/2.8 | `Service/GameSetup/CyberpunkJournal`, `CyberpunkJournalSteps` |
 | [`concede`](#concede) | l'état terminé par une concession | E12/3.4 | `Game/Engine/Concession` |
 
@@ -422,12 +423,24 @@ L'état `setup-first-or-second` lu par le siège 0, toutes ses clefs portées, `
 **`200 result`** : `{"step": …}`, les clefs de chaque pas dans [`CyberpunkStepView`](../../Service/GameSetup/CyberpunkStepView.php#forme) et
 [`CyberpunkStepPowers`](../../Service/GameSetup/CyberpunkStepPowers.php#les-powers), masquées pour un siège par
 [`CyberpunkSeatMask::step()`](../../Service/GameSetup/CyberpunkSeatMask.php#pas). **`{"step":null}` quand le rejouer ne laisse pas exactement
-`after`** : une réponse, jamais une erreur.
+`after`** : une réponse, jamais une erreur. C'est aussi la réponse à une action que la règle refuse, à un pas imposé quand un
+siège est demandé, et à une concession refusée (la partie est finie, le siège n'est ni 0 ni 1).
+
+<a id="step-sans-tirages"></a>
+**Une partie sans graine tire de sa déclaration.** `declared` `null`, ou une déclaration refusée contre l'origine de la partie :
+aucun tirage n'est donné, rien n'est rejoué, `{"step":null}` — comme le PHP, qui rattrape le refus. Une concession ne tire pas :
+son pas est rendu quand même.
+
+**`powers` n'est que sur une réponse** : une carte jouée, une attaque. [`CyberpunkStepPowers`](../../Service/GameSetup/CyberpunkStepPowers.php#les-powers)
+documente aussi `powers.given` pour un pas imposé, mais ni le rejeu ni l'avance d'une session ne l'appelle là : la route ne le rend pas.
+
+**Deux textes restent au PHP** : `chosenNames` et `about.name` sont absents de la réponse ([les textes](#textes)).
 
 Le rang 0 (`{"kind":"origin"}`) et un rang recopié par un retour arrière (`{"kind":"rollback","from":n}`) ne se demandent pas :
 l'appelant les connaît sans ouvrir un état.
 
-**Erreurs** : une autre forme de `by` est `400 bad_request`.
+**Erreurs** : une autre forme de `by` est `400 bad_request`, comme une graine et une déclaration ensemble, une déclaration mal
+formée, un tirage que la déclaration ne donne pas, et un état sur lequel le PHP lève.
 
 La mise en place de la partie de graine 1, lue par le siège 0 : sa main par identités, l'autre par places.
 
