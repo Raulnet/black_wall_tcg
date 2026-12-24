@@ -47,11 +47,11 @@ is the only one a decision chain plays. One Piece Card Game has its rulebook and
 its deck lists with their legality checklist and their analysis, all loaded by `make db`, and a PHP engine
 (`src/Plugin/CyberpunkTCG/Game/`) that plays a game CPU against CPU from the setup to the win under the named
 policy `baseline` ([its roadmap](docs/tasks/cyberpunk/ROADMAP.md),
-[its engine](docs/tasks/cyberpunk/E8-moteur/README.md)). **That PHP engine is the reference, and the one the board and the
-sessions play unless `CYBERPUNK_SESSION_ENGINE=rust`**: `native/` is the Rust workspace of [E11](docs/tasks/cyberpunk/E11-moteur-rust/README.md) (a core
+[its engine](docs/tasks/cyberpunk/E8-moteur/README.md)). **That PHP engine is still the reference, and the board and the
+sessions play the Rust one unless `CYBERPUNK_SESSION_ENGINE=php`**: `native/` is the Rust workspace of [E11](docs/tasks/cyberpunk/E11-moteur-rust/README.md) (a core
 that routes a request to the engine of the named game, and `cyberpunk/`, its rules ported), which plays the 81 reference
-games to the byte. That is the first of the four criteria of [ADR 0814](docs/adr/0814-le-moteur-rust-est-valide-par-quatre-criteres-cumules.md);
-the three others and the removal of the PHP engine are E12, not framed.
+games to the byte. The four criteria of [ADR 0814](docs/adr/0814-le-moteur-rust-est-valide-par-quatre-criteres-cumules.md)
+are noted one by one before the PHP engine is removed ([E12](docs/tasks/cyberpunk/E12-retrait-du-moteur-php/README.md)).
 Magic exists as a **rulebook only** — `src/Plugin/Magic/` holds a `document/` folder and a thirty-line
 import command, nothing else: no card entity, no corpus, none of the four plugin interfaces.
 That is enough to give it a `game` row and a navigable rulebook, and it is deliberately the
@@ -210,8 +210,8 @@ make deck-analyse GAME=cyberpunk_tcg                              # their analys
 # `cpu` or `cpu:BEHAVIOUR` (default `cpu`, the plugin's behaviour)
 php bin/console cyberpunk:game:init --deck1="gig control" --deck2="Hanako Control" --seed=7   # --seat1=human, --dry-run, --output=…
 make cyberpunk-game-init ARGS="--deck1='gig control' --deck2='Hanako Control' --seed=7"
-# Which engine plays its sessions: `CYBERPUNK_SESSION_ENGINE`, `php` (default) or `rust`, in `.env.local` or for one command (E12/4.1)
-docker compose exec -e CYBERPUNK_SESSION_ENGINE=rust php php bin/console cyberpunk:game:init --deck1="gig control" --deck2="Hanako Control" --seed=7
+# Which engine plays its sessions: `CYBERPUNK_SESSION_ENGINE`, `rust` (default, the `engine` service, which `make start` starts) or `php`, in `.env.local` or for one command (E12/5.1)
+docker compose exec -e CYBERPUNK_SESSION_ENGINE=php php php bin/console cyberpunk:game:init --deck1="gig control" --deck2="Hanako Control" --seed=7
 # Its Setup measured on the nine lists, every ordered pair, replayed to the byte: no database, no network; its tracked
 # output is `src/Plugin/CyberpunkTCG/document/engine/measure.md`, and a replay that differs exits non-zero
 php bin/console cyberpunk:game:measure --format=table              # --write rewrites the report, --check is its guard

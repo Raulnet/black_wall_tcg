@@ -584,11 +584,13 @@ réponse au moteur pur, sans rien décider.
 <a id="le-reglage-des-sessions"></a>
 ## Quel moteur joue les sessions — `CYBERPUNK_SESSION_ENGINE`
 
-**Une variable d'environnement, `php` ou `rust`, `php` par défaut** (`.env`, `config/services.yaml`), lue à chaque
+**Une variable d'environnement, `rust` ou `php`, `rust` par défaut** (`.env`, `config/services.yaml`), lue à chaque
 requête et stockée nulle part ; toute autre valeur est refusée ([la raison](../../Service/GameSetup/CyberpunkSessionMotor.php#le-reglage)).
-Pour une commande : `docker compose exec -e CYBERPUNK_SESSION_ENGINE=rust php php bin/console …` ; pour une page : la
-ligne `CYBERPUNK_SESSION_ENGINE=rust` dans `.env.local`, que l'environnement `test` ne lit pas. `make e2e-fixtures`
-s'y exécute : la variable se pose alors sur le conteneur `php`.
+Pour une commande : `docker compose exec -e CYBERPUNK_SESSION_ENGINE=php php php bin/console …` ; pour une page : la
+ligne `CYBERPUNK_SESSION_ENGINE=php` dans `.env.local`, que l'environnement `test` ne lit pas. `make e2e-fixtures`
+s'y exécute : il prend le défaut de `.env`, donc `rust` ; pour l'enregistrer sous `php`, la variable se pose sur le
+conteneur `php`. Le service `engine` doit être levé pour jouer : `make start` le lève, et l'écran d'une partie
+[dit sa panne](../../../../../public/js/session-cyberpunk/board-unreached.js) avec « Reprendre ».
 
 - **Sous `rust`, une partie se crée, avance et répond par le service `engine`** ([`CyberpunkRustEngine`](../../Service/GameSetup/CyberpunkRustEngine.php#valide)) :
   `origin`, `advance`, `legal-actions`, `decide`, `answer`, et `view` pour relire l'action d'un humain. L'état rendu est

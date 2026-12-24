@@ -46,14 +46,15 @@ final class WrittenFiles
             'native/cyberpunk/tests/states/setup-first-turn.json',
             'native/cyberpunk/tests/states/setup-mulligan.json',
             'native/cyberpunk/tests/states/steal-chosen.json']],
-        [self::FIXTURES, '5.1', [
+        // Written by the Rust engine under the default setting since E12/5.1; their writer reaches the PHP one by the setting.
+        [self::FIXTURES, '5.3', [
             'tests/js/e2e/fixtures/cyberpunk-board.json',
             'tests/js/e2e/fixtures/cyberpunk-effects.json',
             'tests/js/e2e/fixtures/cyberpunk-overtime.json',
             'tests/js/e2e/fixtures/cyberpunk-replacements.json',
             'tests/js/e2e/fixtures/cyberpunk-setup.json',
             'tests/js/e2e/fixtures/cyberpunk-turn.json']],
-        [self::PROJECTION, '5.1', [
+        [self::PROJECTION, '5.3', [
             'tests/js/unit/fixtures/cyberpunk-projections.json',
             'tests/js/unit/fixtures/cyberpunk-replacements.json']],
     ];

@@ -1129,6 +1129,7 @@ e2e-stage: ## Stage the e2e scenarios into the e2e database (skips those already
 	docker compose exec -e DATABASE_URL="$(E2E_DATABASE_URL)" php php -d memory_limit=1G bin/console app:e2e:stage --no-debug $(ARGS)
 
 ## e2e-fixtures: Play the declared e2e fixture games again and rewrite their record (task-242)
+# Les parties Cyberpunk s'y jouent sur le service `engine` (défaut de `.env`, E12/5.1) : `make start` d'abord.
 # Une partie de fixture (`tests/js/e2e/fixtures/{slug}.json`) se CRÉE sous `APP_ENV=test` (ADR 0495, 0498), sur une
 # base à elle — `black_wall_tcg_fixture` (le suffixe `_test` de `when@test` en fait `black_wall_tcg_fixture_test`) :
 # celle des tests PHP n'a ni le corpus One Piece ni ses listes, et ses tests créent le jeu eux-mêmes. La base est
@@ -1446,6 +1447,8 @@ js-e2e-onepiece: ## Run the One Piece board parcours in parallel (WORKERS=4 by d
 # `db-e2e` en écrit `E2E_FIXTURE_COPIES` (= `WORKERS`). Le serveur est redémarré à chaque passage, comme pour One Piece.
 # `make js-e2e-cyberpunk E2E_CYBERPUNK_FILES=session-cyberpunk-board WORKERS=1 ARGS=--headed`. Les captures des fiches
 # ne s'écrivent dans `docs/` que sur demande : `make js-e2e-cyberpunk CP_CAPTURES=1` (E9/5.2).
+# Les parties se jouent sur le service `engine`, le défaut de `CYBERPUNK_SESSION_ENGINE` (E12/5.1) ; sous `php`, la
+# variable se pose sur le conteneur `php`.
 js-e2e-cyberpunk: ## Run the Cyberpunk board parcours in parallel (WORKERS=4 by default; needs `make start` + `make db-e2e`)
 	@$(MAKE) --no-print-directory e2e-server-stop E2E_PORT=$(E2E_PARALLEL_PORT)
 	@docker compose exec -d -e DATABASE_URL="$(E2E_DATABASE_URL)" -e PHP_CLI_SERVER_WORKERS=$(WORKERS) \
