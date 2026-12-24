@@ -78,7 +78,8 @@ passant en `1.1`, après le retrait du moteur PHP ([ADR 0894](../../docs/adr/089
 chaîne de requête (`?…`) est ignorée.
 
 <a id="routes-ajoutees"></a>
-**Les six dernières sont écrites avant d'être servies** (cyberpunk E12). Un moteur qui n'en sert pas une la reconnaît quand même :
+**Les six dernières sont écrites avant d'être servies** (cyberpunk E12), chacune par sa fiche. Un moteur qui n'en sert pas une la
+reconnaît quand même :
 l'enveloppe vérifiée, il répond `501 not_migrated` sous le nom de la route, jamais `404 no_route`, et ne lit pas son contenu.
 Elles s'ajoutent sous `1.0` parce qu'elles ne changent aucune réponse existante ; le message d'un `404 no_route` n'énumère donc que les
 quatre premières (`GameRoute::ANNOUNCED`), et les nommera toutes quand le contrat passera en `1.1`.
@@ -89,7 +90,7 @@ Ce qu'elles ont de commun d'un jeu à l'autre, le reste étant au document du je
 |---|---|---|
 | `origin` | `decks`, et l'un de `seed` ou `declared` | `state` |
 | `decide` | `state`, `declared`, `seat`, `behaviour`, `answered` | `decision` : `{actionId, decidedBy}`, ou `null` quand rien n'est plus déclaré |
-| `view` | `state`, `seat`, `action` | la vue du siège ; `action` relue en identités |
+| `view` | `state`, `seat`, `action` | la vue du siège ; `action` relue en identités ; `unserved`, les clefs que le moteur ne rend pas encore, absent quand il les rend toutes |
 | `step` | `before`, `after`, `declared`, `seat`, `by` | `step`, ou `null` quand le rejouer ne rend pas `after` |
 | `journal` | `states`, `rows`, `steps`, `declared`, `seat` | `rows`, `steps` |
 | `concede` | `state`, `seat` | `result`, `state` |
