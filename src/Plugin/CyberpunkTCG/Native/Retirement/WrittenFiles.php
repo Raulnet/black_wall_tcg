@@ -22,7 +22,6 @@ final class WrittenFiles
         [self::PLUGIN . 'Command\\CyberpunkGameMeasureCommand', '4.5', [
             'src/Plugin/CyberpunkTCG/document/engine/measure.md']],
         [self::CARDS, '3.5', ['native/cyberpunk/data/cards.json']],
-        [self::CARDS, '3.6', ['native/cyberpunk/data/coverage.json']],
         [self::CARDS, '5.2, 5.3', ['native/cyberpunk/tests/cards-vector.json']],
         [self::PLUGIN . 'Command\\CyberpunkChanceVectorCommand', '5.2, 5.3', [
             'native/cyberpunk/tests/chance-vector.json']],

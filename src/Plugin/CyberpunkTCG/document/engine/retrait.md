@@ -15,10 +15,10 @@ Généré par `cyberpunk:engine:readers --write` — **ne pas éditer à la main
 | Scripts PHP sous `native/` | 32 | 5.2, 5.3 |
 | Commandes qui l'atteignent sans l'importer | 7 | 3.5, 4.1, 4.4, 5.3 |
 | Cibles du `Makefile` | 23 | 3.5, 4.1, 4.4, 4.5, 5.3 |
-| Fichiers suivis écrits par le moteur PHP | 61 | 3.5, 3.6, 4.4, 4.5, 5.1, 5.2, 5.3 |
+| Fichiers suivis écrits par le moteur PHP | 60 | 3.5, 4.4, 4.5, 5.1, 5.2, 5.3 |
 | Documentation | 35 | 5.3 |
 | Code qui le cite sans l'importer | 22 | 5.3 |
-| **Total** | 400 |  |
+| **Total** | 399 |  |
 
 Une cible du `Makefile` et une commande comptent pour un. Un « trou » est une dépendance qu'aucune fiche ne couvre : [la liste](#trous).
 
@@ -38,7 +38,6 @@ Une ligne que deux fiches traitent compte dans les deux.
 | 3.2 | Les scénarios rejoués par le Rust | 90 |
 | 3.4 | La route de la concession | 1 |
 | 3.5 | Les cartes et la couverture écrites sans le moteur PHP | 17 |
-| 3.6 | Le Rust calcule `coverage.json` | 1 |
 | 4.1 | Une session créée et jouée sur le Rust | 18 |
 | 4.2 | La projection, le journal et la concession d'une session sur le Rust | 25 |
 | 4.3 | Les textes d'affichage lisent la vue | 6 |
@@ -126,7 +125,7 @@ Un `use` ou un nom qualifié sous `App\Plugin\CyberpunkTCG\Game\` ; le nombre es
 | `src/Plugin/CyberpunkTCG/Service/MechanicsBacklog/CyberpunkMechanicsBacklog.php` | 1 | 1 classe | 3.5 |
 | `src/Plugin/CyberpunkTCG/Service/MechanicsBacklog/RegisterBacklog.php` | 1 | 2 classes | 3.5 |
 | `src/Plugin/CyberpunkTCG/Service/Native/MemoryDeclarations.php` | 1 | 2 classes | 5.3 |
-| `src/Plugin/CyberpunkTCG/Service/Native/NativeCards.php` | 1 | 7 classes | 3.5 |
+| `src/Plugin/CyberpunkTCG/Service/Native/NativeCards.php` | 1 | 5 classes | 3.5 |
 | `src/Plugin/CyberpunkTCG/Service/Native/NativeFacts.php` | 1 | 9 classes | 4.5 |
 | `src/Plugin/CyberpunkTCG/Service/Native/NativeOffers.php` | 1 | 8 classes | 4.5 |
 | `src/Plugin/CyberpunkTCG/Service/Native/NativePayments.php` | 1 | 19 classes | 4.5 |
@@ -226,7 +225,7 @@ Par sous-dossier de `tests/Plugin/CyberpunkTCG/Game/` : les fichiers, aides comp
 | `tests/Plugin/CyberpunkTCG/Game/Ability` | 2 | 6 méthodes `test…` | 2.9, 3.2, 5.3 |
 | `tests/Plugin/CyberpunkTCG/Game/Card` | 5 | 25 méthodes `test…` | 2.9, 3.2, 5.3 |
 | `tests/Plugin/CyberpunkTCG/Game/Chance` | 3 | 21 méthodes `test…` | 2.9, 3.2, 5.3 |
-| `tests/Plugin/CyberpunkTCG/Game/Coverage` | 1 | 7 méthodes `test…` | 2.9, 3.2, 5.3 |
+| `tests/Plugin/CyberpunkTCG/Game/Coverage` | 1 | 8 méthodes `test…` | 2.9, 3.2, 5.3 |
 | `tests/Plugin/CyberpunkTCG/Game/Deck` | 1 | 16 méthodes `test…` | 2.9, 3.2, 5.3 |
 | `tests/Plugin/CyberpunkTCG/Game/Declared` | 5 | 20 méthodes `test…` | 2.9, 3.2, 5.3 |
 | `tests/Plugin/CyberpunkTCG/Game/Effect` | 34 | 188 méthodes `test…` | 2.9, 3.2, 5.3 |
@@ -326,7 +325,7 @@ Une cible dont la recette, une cible prérequise ou une cible appelée par `$(MA
 | `e2e-fixtures` | 1 | `app:e2e:fixture:record` | 4.4 |
 
 <a id="written"></a>
-## Fichiers suivis écrits par le moteur PHP — 61
+## Fichiers suivis écrits par le moteur PHP — 60
 
 Une ligne reste tant que ce qui écrit le fichier atteint le moteur PHP. Le fichier, lui, peut rester.
 
@@ -334,7 +333,6 @@ Une ligne reste tant que ce qui écrit le fichier atteint le moteur PHP. Le fich
 |---|---|---|---|
 | `src/Plugin/CyberpunkTCG/document/engine/measure.md` | 1 | `CyberpunkGameMeasureCommand` | 4.5 |
 | `native/cyberpunk/data/cards.json` | 1 | `NativeCards` | 3.5 |
-| `native/cyberpunk/data/coverage.json` | 1 | `NativeCards` | 3.6 |
 | `native/cyberpunk/tests/cards-vector.json` | 1 | `NativeCards` | 5.2, 5.3 |
 | `native/cyberpunk/tests/chance-vector.json` | 1 | `CyberpunkChanceVectorCommand` | 5.2, 5.3 |
 | `native/cyberpunk/tests/invariants-vector.json` | 1 | `CyberpunkInvariantsVectorCommand` | 5.2, 5.3 |

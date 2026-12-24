@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\CyberpunkTCG\Game\Coverage;
 
 use App\Plugin\CyberpunkTCG\Game\Ability\AbilityLine;
+use App\Plugin\CyberpunkTCG\Game\Ability\ArtifactAbilities;
 use App\Plugin\CyberpunkTCG\Game\Ability\Bearer;
 use App\Plugin\CyberpunkTCG\Game\Ability\Capability;
 use App\Plugin\CyberpunkTCG\Game\Ability\LineGenre;
@@ -32,6 +33,28 @@ final class EngineCoverageTest extends TestCase
             $some->verdict($line)->toArray(),
         );
         self::assertSame(['index' => 0, 'genre' => 'triggered', 'state' => 'executed'], $all->verdict($line)->toArray());
+    }
+
+    /** The Rust engine computes the same verdict of every printed line (cyberpunk E12/3.6), as long as both exist. */
+    public function test_the_verdicts_the_rust_engine_writes_are_these(): void
+    {
+        $data = __DIR__ . '/../../../../../native/cyberpunk/data/';
+        $read = static fn (string $file): array => (array) json_decode(
+            (string) file_get_contents($data . $file),
+            true,
+            512,
+            \JSON_THROW_ON_ERROR,
+        );
+        $cards = $read('cards.json')['cards'];
+        $slugs = array_column(array_column($cards, 'printed'), 'slug');
+        $abilities = new ArtifactAbilities(array_combine($slugs, array_column($cards, 'ast')));
+        $coverage = new EngineCoverage(EngineCapabilities::declared());
+        $verdicts = array_map(static fn (string $slug): array => ['card' => $slug, 'lines' => array_map(
+            static fn (AbilityLine $line): array => $coverage->verdict($line)->toArray(),
+            $abilities->abilities($slug)->lines,
+        )], $slugs);
+
+        self::assertSame($verdicts, $read('coverage.json')['cards']);
     }
 
     public function test_the_cause_is_the_first_of_its_order_and_everything_missing_is_listed(): void

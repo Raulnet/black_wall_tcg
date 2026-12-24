@@ -16,8 +16,9 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
  * `php bin/console cyberpunk:cards:native` — **the cards the Rust engine reads** (cyberpunk E11/1.4): the tracked
- * export `native/cyberpunk/data/cards.json`, the tracked vector `native/cyberpunk/tests/cards-vector.json` and, since
- * E11/3.29, the tracked verdicts of `native/cyberpunk/data/coverage.json` ({@see NativeCards}).
+ * export `native/cyberpunk/data/cards.json` and the tracked vector `native/cyberpunk/tests/cards-vector.json`
+ * ({@see NativeCards}). The verdict of each line is the Rust engine's to compute from that export, since E12/3.6:
+ * `make cyberpunk-rust-coverage`, to run after an export that changed.
  *
  * ```bash
  * php bin/console cyberpunk:cards:native            # rewrites both files
@@ -57,7 +58,6 @@ final class CyberpunkCardsNativeCommand extends Command
         $files = [
             NativeCards::EXPORT => $written['export'],
             NativeCards::VECTOR => $written['vector'],
-            NativeCards::COVERAGE => $written['coverage'],
         ];
         if ($input->getOption('check')) {
             $stale = array_keys(array_filter(
@@ -68,7 +68,8 @@ final class CyberpunkCardsNativeCommand extends Command
             ));
             if ([] !== $stale) {
                 $io->error("The compilation of now differs from the tracked file:\n" . implode("\n", $stale)
-                    . "\nRewrite by `make cyberpunk-cards-native`, then replay `make cyberpunk-rust-test`.");
+                    . "\nRewrite by `make cyberpunk-cards-native`, then `make cyberpunk-rust-coverage`,"
+                    . ' then replay `make cyberpunk-rust-test`.');
 
                 return Command::FAILURE;
             }

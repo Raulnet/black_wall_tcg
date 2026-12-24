@@ -104,7 +104,8 @@ Une carte a quatre clefs, toujours écrites :
   quand le test l'écrit à la main : une carte fictive peut annoncer un {PLAY} que ses lignes n'ont pas. `null` quand tout se
   dérive de `printed` et de `ast`.
 - **`verdicts`** — le verdict de chaque ligne de `ast` (`executed`, `skipped`, `not_ability`), dans la forme des `lines` de
-  `native/cyberpunk/data/coverage.json`, que le Rust lit pour savoir quelle ligne jouer et qui ne connaît que le corpus.
+  `native/cyberpunk/data/coverage.json`, que le Rust lit pour savoir quelle ligne jouer et qui ne connaît que le corpus. Écrits
+  par le PHP, ils sont aussi un témoin : `cargo test` calcule le verdict de chacune de ces lignes et l'y compare (E12/3.6).
 
 <a id="fichier"></a>
 ## Le fichier
