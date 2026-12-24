@@ -208,7 +208,7 @@ payload d'une version précédente se relit exactement, chaque clef qu'il ne por
 sont dans [`.agent/database.md`](../../.agent/database.md#versions).
 <a id="le-contrat-http"></a>
 **Le moteur Rust répond par un contrat HTTP versionné** : quatre routes de jeu, chacune rendant ce que `Referee` ou
-`GameMeasure` rend ici, et six qu'E12 ajoute, dont `origin`, `decide` et `view` sont servies ; tout est écrit comme `json_encode()` l'écrit — [le contenu de Cyberpunk](http.md), [la forme
+`GameMeasure` rend ici, et six qu'E12 ajoute, dont `origin`, `decide`, `view` et `concede` sont servies ; tout est écrit comme `json_encode()` l'écrit — [le contenu de Cyberpunk](http.md), [la forme
 commune](../../../../../native/core/CONTRACT.md).
 
 <a id="les-cas-de-scenario"></a>
@@ -219,7 +219,7 @@ gestes et ce que le moteur en a rendu — [le format, et ce qu'il ne sait pas di
 **Le moteur Rust se mesure contre celui-ci par un harnais de parité** : `cyberpunk:rust:parity` rejoue les parties
 mesurées, les parties de fixture et les parties déclarées du harnais
 ([ce qu'aucune autre ne joue](../../Native/Parity/ParityDeclarations.php#les-parties-declarees)), envoie au service chaque pas imposé, chaque offre, chaque réponse, chaque partie
-entière et chaque origine, compare à l'octet, et réécrit le registre suivi `resources/engine-parity/cyberpunk_tcg.json`, une ligne par
+entière, chaque origine, chaque décision et, à chaque état au repos, la concession de chaque siège, compare à l'octet, et réécrit le registre suivi `resources/engine-parity/cyberpunk_tcg.json`, une ligne par
 pas, demande, action et verbe — [le code](../../Native/Parity/ParityHarness.php#le-harnais),
 [la fiche](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/1.6-le-harnais-de-parite-et-son-registre.md#livree).
 

@@ -3,7 +3,7 @@
 <a id="contrat"></a>
 
 Ce document dit le **contenu** des dix routes de jeu de `cyberpunk_tcg` : les quatre d'E11, et
-[les six qu'E12 ajoute](#routes-e12), dont `origin`, `decide` et `view` sont servies et les autres pas encore. Il dit ce que chaque route lit sous l'enveloppe, et ce
+[les six qu'E12 ajoute](#routes-e12), dont `origin`, `decide`, `view` et `concede` sont servies et les autres pas encore. Il dit ce que chaque route lit sous l'enveloppe, et ce
 qu'elle rend sous `result` ou `refusal`. La **forme** commune — l'enveloppe,
 les deux versions, les statuts, les erreurs — est [`native/core/CONTRACT.md`](../../../../../native/core/CONTRACT.md) ;
 la version du contenu est `routes::CONTENT` (`native/cyberpunk/src/routes.rs`), publiée par `GET /health`.
@@ -67,6 +67,7 @@ ce qui est porté ; ce qui l'est, fiche par fiche :
 | `origin` | l'état d'origine de deux listes et d'une graine, ou d'une déclaration, sans prendre un pas ; ses refus sont [les siens](#origin) | [E12/2.1](../../../../../docs/tasks/cyberpunk/E12-retrait-du-moteur-php/2.1-l-origine-d-une-partie-en-rust.md#livree) |
 | `decide` | ce qu'un siège CPU répond à la demande ouverte, sans l'appliquer : par son comportement, ou par la déclaration ; ses refus sont [les siens](#decide) | [E12/2.2](../../../../../docs/tasks/cyberpunk/E12-retrait-du-moteur-php/2.2-la-decision-d-un-siege-cpu-servie-par-le-rust.md#livree) |
 | `view` | tout état que les trois routes pas à pas servent, pour chaque siège et sans siège : le masque, la demande lue, le plateau, les coûts de la main, la fin et l'action relue ; [les autres clefs nommées sous `unserved`](#view-non-servies). Un état dont l'offre lève en PHP n'a pas de vue : `400 bad_request`, le message du PHP | [E12/2.4](../../../../../docs/tasks/cyberpunk/E12-retrait-du-moteur-php/2.4-la-vue-d-un-siege-le-masque-et-ses-lectures.md#livree), [E12/2.5](../../../../../docs/tasks/cyberpunk/E12-retrait-du-moteur-php/2.5-le-board-de-la-vue.md#livree) |
+| `concede` | la concession de l'un ou l'autre siège sur tout état d'une partie qui n'est pas finie ; ses refus sont [les siens](#concede) | [E12/3.4](../../../../../docs/tasks/cyberpunk/E12-retrait-du-moteur-php/3.4-la-route-de-la-concession.md#livree) |
 
 Depuis E11/4.1, plus aucune des trois routes pas à pas ne rend `501` sur un état que le PHP sert : l'offre de
 `main_phase` est servie entière, le repos rend ses formes (`{"step":null,…}`, `{"offer":null}`) et `answer` sans
@@ -78,12 +79,10 @@ jamais lever) —, les formes non lues ou sans carte du corpus, et les invariant
 La fin de partie ([E11/3.16](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/3.16-la-fin-de-partie.md#livree)) ne
 sert rien de nouveau sur ces routes : ses conditions étaient déjà servies — sept Gigs à la Start Phase et deck vide à
 la pioche (E11/3.3), `begin_overtime` et sa victoire instantanée (E11/3.3), victoire d'overtime au vol (E11/3.15) — et
-la concession, qui n'est pas une réponse à une demande (1.16), est portée en fonction pure
-(`native/cyberpunk/src/referee/concession.rs`), prouvée par son vecteur déclaré
-(`native/cyberpunk/tests/concession-vector.json`, relu à l'octet par `tests/concession.rs`). [`step`](#step) la rejoue pour
-rendre le pas d'une concession ; sa propre route, [`concede`](#concede), est à la fiche E12/3.4. Le pont PHP
-([E11/4.3](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/4.3-le-pont-php.md#livree)) ne la branche pas : elle porte sur
-une session, et aucune session ne passe par le Rust.
+la concession, qui n'est pas une réponse à une demande (1.16), a sa route, [`concede`](#concede) ; [`step`](#step) la rejoue pour
+rendre le pas d'une concession. Le pont PHP
+([E11/4.3](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/4.3-le-pont-php.md#livree)) ne l'appelle pas : elle porte sur une
+session, et aucune session ne passe par le Rust.
 
 **Qui appelle ces routes** : le harnais de parité, et `CyberpunkNativeGameEngine`, le fournisseur du contrat du Core
 ([ADR 0888](../../../../../docs/adr/0888-le-moteur-natif-d-un-jeu-est-un-contrat-optionnel-du-core.md)) par lequel
@@ -228,7 +227,7 @@ Leur forme a été écrite ici avant qu'aucune ne soit servie
 `view` est servie [une clef après l'autre](#view-non-servies). Jusqu'à sa fiche, chaque route répond, sans lire son contenu :
 
 ```json
-{"contract":"1.0","content":"1.0","not_migrated":{"route":"concede","message":"la route concede de Cyberpunk TCG n'est pas encore migrée en Rust"}}
+{"contract":"1.0","content":"1.0","not_migrated":{"route":"journal","message":"la route journal de Cyberpunk TCG n'est pas encore migrée en Rust"}}
 ```
 
 | Route | Ce qu'elle rend | Fiche | PHP qui fait foi |
@@ -238,7 +237,7 @@ Leur forme a été écrite ici avant qu'aucune ne soit servie
 | [`view`](#view) | ce qu'un siège voit d'un état | E12/2.4 et 2.5, **servie** ; ses autres clefs, 2.6 | `Service/GameSetup/CyberpunkProjection` |
 | [`step`](#step) | ce qui a mené d'un état au suivant | E12/2.7, **servie** | `Service/GameSetup/CyberpunkStepReplay` |
 | [`journal`](#journal) | les lignes d'une partie pour un siège | E12/2.8 | `Service/GameSetup/CyberpunkJournal`, `CyberpunkJournalSteps` |
-| [`concede`](#concede) | l'état terminé par une concession | E12/3.4 | `Game/Engine/Concession` |
+| [`concede`](#concede) | l'état terminé par une concession | E12/3.4, **servie** | `Game/Engine/Concession` |
 
 <a id="regles-communes"></a>
 **Ce qui vaut pour les six** :
@@ -520,7 +519,7 @@ La vente du rang 14 de la même partie, et sa mise en place, lues par le siège 
 <a id="concede"></a>
 ### `POST /cyberpunk_tcg/concede` — un siège concède
 
-**Requête** : `state` ; `seat`, `0` ou `1`, que ce siège soit demandé ou non. Une concession ne tire rien au hasard : pas de `declared`.
+**Requête** : `state` ; `seat`, `0` ou `1`, que ce siège soit demandé ou non, jamais `null`. Une concession ne tire rien au hasard : pas de `declared`.
 
 **`200 result`** — `Concession::of()` :
 
@@ -534,6 +533,10 @@ La vente du rang 14 de la même partie, et sa mise en place, lues par le siège 
 
 **`422 refusal`** — la partie est déjà finie : `code` `game_over`, `rule` celle de sa fin, `message` celui de `Concession::of()`. Concéder
 pendant la mise en place est **accepté** : refuser une partie pas commencée (`game_not_started`, 8.2.1) est une règle de la session.
+
+La règle est donc `1.10`, `1.11` ou `1.14` pour une partie gagnée ou perdue en jeu, et `1.16` seulement pour une partie déjà concédée.
+**Un seul refus est rendu, le premier dans cet ordre** : les clefs ; l'état ; un `seat` entier ; le siège, `0` ou `1` ; la partie finie.
+La route n'a pas de `501` : tout état qui se lit reçoit sa concession ou son refus.
 
 ```json
 {"contract":"1.0","content":"1.0","state":{"version":"1.15","payload":{"…":"…"}},"seat":1}
@@ -585,6 +588,8 @@ fichier `native/cyberpunk/tests/states/{nom}.json` tel quel ; `DÉCLARATION` est
 | `play` | le même, et `"fingerprint":false` | `200` (fiche E13/1.2), finissant par `"fingerprint":null,"trace":null}}` |
 | `play` | le même, la seconde liste réduite à une Legend | `422` (`deck_refused`, règle `7.3`) |
 | `view` | `"state":ÉTAT(setup-first-turn),"seat":1,"action":"call_legend:s0-hand-00"` | `200` (fiche E12/2.4 : la première carte de la main du siège 0 `{"id":"s0-hand-00","hidden":true,"state":null}`, `action` disant laquelle à l'appelant) |
+| `concede` | `"state":ÉTAT(setup-mulligan),"seat":1` | `200` (fiche E12/3.4 : acceptée pendant la mise en place, le siège 0 gagnant) |
+| `concede` | `"state":ÉTAT(overtime-won),"seat":0` | `422` (`game_over`, règle `1.11`) |
 
 Le `200` est `{"contract":"1.0","content":"1.0","result":{"fact":{"seat":0,"kind":"first_or_second","option":"go_first","designates":[],"actionId":"go_first"},"paid":[],"skipped":[],"state":{…}}}`,
 le `422` porte le refus de [l'exemple du PHP](#exemples-du-php) (code `action_refused`, règle `7.5.2`) ;
