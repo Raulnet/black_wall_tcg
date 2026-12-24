@@ -101,7 +101,7 @@ final readonly class CyberpunkTwoReaders
     /** The line a declared session has in base, without one. */
     private static function rows(?Declaration $declaration): CyberpunkDeclarationRowRepository
     {
-        return new class($declaration) extends CyberpunkDeclarationRowRepository {
+        return new class ($declaration) extends CyberpunkDeclarationRowRepository {
             public function __construct(private readonly ?Declaration $declaration)
             {
                 // the parent's constructor asks for the registry of the database: there is none
