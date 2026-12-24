@@ -4,54 +4,52 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Native\Measure;
 
-use App\Plugin\CyberpunkTCG\Game\Measure\GameReport;
-use App\Plugin\CyberpunkTCG\Game\Measure\GameRun;
-
 /**
- * The guard of the native engine on the games of the measure (cyberpunk E11/5.1): what it played, against the section
- * of the whole games of the tracked report, which the PHP engine writes and `cyberpunk:game:measure --check` guards.
+ * The guard of the native engine on the measure (cyberpunk E11/5.1): the report written from what it played
+ * ({@see Measurement}), against the tracked one.
  *
  * <a id="la-comparaison"></a>
- * **The section is written again from the native games by the same {@see GameReport} and compared to the byte.** A
- * difference NAMES its games, in two ways, because the table of the games does not hold everything the section does:
+ * **The whole file is compared to the byte**, its two sections since E12/4.5. A difference is NAMED, in two ways,
+ * because the tables that go pair by pair do not hold everything the report says:
  *
- * 1. the row of a game differs — read from the report alone, each column that differs with its two values;
- * 2. no row differs but a total does — an effect skipped under another card or genre is in neither the row nor the
- *    fingerprint, and a bridge that counts wrong moves the totals alone: the PHP engine plays the games again and each
- *    one it measures otherwise is named. **It names a failure, it never turns one into a success**; when it names
- *    none, the report is not the PHP engine's, and the message says so.
+ * 1. the row of a setup or of a game differs: each column that differs, with its two values;
+ * 2. no row differs but something else does — a plan, an action, an effect skipped under another card: the lines that
+ *    differ, which name it. `--seed=N` on each engine then shows one game.
  *
- * The setup's section is not compared: only the PHP engine measures it.
+ * No engine is asked: two texts are read.
  */
 final readonly class NativeGameCheck
 {
-    public const string SECTION = '<a id="partie-entiere"></a>';
+    private const string GAMES = '<a id="partie-entiere"></a>';
 
-    private const string ROWS = '<a id="parties"></a>';
+    /** What the rows of each table are called, by the anchor above it. */
+    private const array TABLES = ['mise en place ' => '<a id="paires"></a>', '' => '<a id="parties"></a>'];
+
+    /** Lines named before the rest is only counted. */
+    private const int LINES = 20;
 
     /**
-     * @param string                          $report    the tracked report, its text
-     * @param list<MeasuredPair>              $pairs     the games played
-     * @param list<GameRun>                   $runs      what the native engine gave, in the order of `$pairs`
-     * @param \Closure(MeasuredPair): GameRun $reference one game measured on the PHP engine
+     * @param string $tracked the tracked report
+     * @param string $played  the one the native engine gives
      *
-     * @return list<string> the differences, none when the section is the tracked one to the byte
+     * @return list<string> the differences, none when the two are the same to the byte
      */
-    public static function differences(string $report, array $pairs, array $runs, \Closure $reference): array
+    public static function differences(string $tracked, string $played): array
     {
-        $tracked = strstr($report, self::SECTION);
-        if (false === $tracked) {
-            return ['le rapport suivi ne porte aucune section des parties entières'];
-        }
-        $played = (new GameReport($runs))->markdown();
         if ($tracked === $played) {
             return [];
         }
+        if (!str_contains($tracked, self::GAMES)) {
+            return ['le rapport suivi ne porte aucune section des parties entières'];
+        }
+        $differences = [];
+        foreach (self::TABLES as $what => $anchor) {
+            foreach (self::rowsThatDiffer(self::rows($tracked, $anchor), self::rows($played, $anchor)) as $row) {
+                $differences[] = $what . $row;
+            }
+        }
 
-        return self::rowsThatDiffer(self::rows($tracked), self::rows($played))
-            ?: self::gamesThatDiffer($pairs, $runs, $reference)
-            ?: ['aucune partie ne diffère du moteur PHP : c\'est le rapport suivi qui n\'est plus le sien, voir '
-                . '`make cyberpunk-game-measure-check` sans ENGINE'];
+        return $differences ?: self::linesThatDiffer(explode("\n", $tracked), explode("\n", $played));
     }
 
     /**
@@ -83,39 +81,37 @@ final readonly class NativeGameCheck
     }
 
     /**
-     * @param list<MeasuredPair>              $pairs
-     * @param list<GameRun>                   $runs
-     * @param \Closure(MeasuredPair): GameRun $reference
+     * @param list<string> $tracked
+     * @param list<string> $played
      *
      * @return list<string>
      */
-    private static function gamesThatDiffer(array $pairs, array $runs, \Closure $reference): array
+    private static function linesThatDiffer(array $tracked, array $played): array
     {
         $differences = [];
-        foreach ($pairs as $index => $pair) {
-            $expected = $reference($pair)->toArray();
-            $fields = array_keys(array_filter(
-                $runs[$index]->toArray(),
-                static fn (mixed $value, string $field): bool => \is_array($value)
-                    ? $value != $expected[$field] // the order of the keys is no measure
-                    : $value !== $expected[$field],
-                \ARRAY_FILTER_USE_BOTH,
-            ));
-            if ([] !== $fields) {
-                $differences[] = $pair->name() . ' : ' . implode(', ', $fields) . ' (comparés au moteur PHP)';
+        for ($line = 0, $last = max(\count($tracked), \count($played)); $line < $last; ++$line) {
+            [$old, $new] = [$tracked[$line] ?? 'rien', $played[$line] ?? 'rien'];
+            if ($old !== $new) {
+                $differences[] = sprintf('ligne %d : « %s » au lieu de « %s »', $line + 1, $new, $old);
             }
         }
+        $more = \count($differences) - self::LINES;
 
-        return $differences;
+        return $more > 0
+            ? [...\array_slice($differences, 0, self::LINES), sprintf('et %d autres lignes', $more)]
+            : $differences;
     }
 
-    /** @return array<string, array<string, string>> the cells of each game by column, by the name of the game */
-    private static function rows(string $section): array
+    /** @return array<string, array<string, string>> the cells of each row by column, by the name of the game */
+    private static function rows(string $report, string $anchor): array
     {
         $rows = [];
         $columns = null;
-        foreach (explode("\n", (string) strstr($section, self::ROWS)) as $line) {
+        foreach (explode("\n", (string) strstr($report, $anchor)) as $line) {
             if (!str_starts_with($line, '| ')) {
+                if ([] !== $rows) {
+                    break;
+                }
                 continue;
             }
             $cells = explode(' | ', trim($line, '| '));
@@ -123,7 +119,12 @@ final readonly class NativeGameCheck
                 $columns = $cells;
                 continue;
             }
-            $name = sprintf('%s contre %s, graine %s', trim($cells[0], '`'), trim($cells[1] ?? '', '`'), $cells[2] ?? '');
+            $name = sprintf(
+                '%s contre %s, graine %s',
+                trim($cells[0], '`'),
+                trim($cells[1] ?? '', '`'),
+                $cells[2] ?? '',
+            );
             $rows[$name] = array_combine(
                 \array_slice($columns, 0, \count($cells)),
                 \array_slice($cells, 0, \count($columns)),

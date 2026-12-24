@@ -4,116 +4,117 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\CyberpunkTCG\Native\Measure;
 
-use App\Plugin\CyberpunkTCG\Game\Measure\GameReport;
-use App\Plugin\CyberpunkTCG\Game\Measure\GameRun;
-use App\Plugin\CyberpunkTCG\Native\Measure\MeasuredPair;
+use App\Plugin\CyberpunkTCG\Native\Measure\Measurement;
 use App\Plugin\CyberpunkTCG\Native\Measure\NativeGameCheck;
+use App\Plugin\CyberpunkTCG\Native\Measure\NativeGameRun;
+use App\Plugin\CyberpunkTCG\Native\Measure\NativeSetupRun;
 use PHPUnit\Framework\TestCase;
 
-/** The guard of the native engine (cyberpunk E11/5.1): which game it names, on runs written by hand. */
+/** The guard of the native engine (cyberpunk E11/5.1, E12/4.5): what it names, on runs written by hand. */
 final class NativeGameCheckTest extends TestCase
 {
-    public function test_the_same_games_give_the_section_to_the_byte_and_php_plays_nothing(): void
+    public function test_the_same_report_has_no_difference(): void
     {
-        self::assertSame([], self::differences(self::report(self::runs()), self::runs()));
+        self::assertSame([], NativeGameCheck::differences(self::report(), self::report()));
     }
 
     public function test_a_row_that_differs_names_its_game_and_its_columns(): void
     {
-        $played = [self::runs()[0], self::game(1, ['winner' => 1, 'fingerprint' => str_repeat('b', 64)])];
+        $game = self::game(1, ['winner' => 1, 'fingerprint' => str_repeat('b', 64)]);
 
         self::assertSame(
             ['a contre b, graine 1 : Vainqueur 1 au lieu de 0, Empreinte `bbbbbbbbbbbb` au lieu de `aaaaaaaaaaaa`'],
-            self::differences(self::report(self::runs()), $played),
+            NativeGameCheck::differences(self::report(), self::report(games: [self::game(0), $game])),
+        );
+        self::assertSame(
+            ['mise en place a contre b, graine 1 : Tirages 5 au lieu de 4'],
+            NativeGameCheck::differences(
+                self::report(),
+                self::report(setups: [self::opening(0), self::opening(1, ['draws' => 5]), self::opening(0, plan: 'x')]),
+            ),
         );
     }
 
     public function test_a_game_on_one_side_only_is_named(): void
     {
-        $two = self::runs();
+        $one = self::report(games: [self::game(0)]);
 
         self::assertSame(
             ['a contre b, graine 1 : jouée, absente du rapport suivi'],
-            self::differences(self::report([$two[0]]), $two),
+            NativeGameCheck::differences($one, self::report()),
         );
         self::assertSame(
             ['a contre b, graine 1 : dans le rapport suivi, non jouée'],
-            self::differences(self::report($two), [$two[0]]),
+            NativeGameCheck::differences(self::report(), $one),
         );
     }
 
-    /** The end of a fingerprint and the card of a skipped effect are in no row: the PHP engine names the game. */
-    public function test_a_difference_no_row_shows_is_named_by_the_php_engine(): void
+    /** The card of a skipped effect and the plans are in no row by pair: the lines that say them are given. */
+    public function test_a_difference_no_row_shows_is_named_by_its_lines(): void
     {
-        $skipped = self::game(1, ['skipped' => ['other-card' => ['ability' => 1]]]);
-        $hashed = self::game(1, ['fingerprint' => str_repeat('a', 63) . 'b']);
+        $skipped = self::game(1, ['skipped' => ['other-card' => ['play' => 1]]]);
+        $said = NativeGameCheck::differences(self::report(), self::report(games: [self::game(0), $skipped]));
 
-        foreach (['skipped' => $skipped, 'fingerprint' => $hashed] as $field => $run) {
-            self::assertSame(
-                ['a contre b, graine 1 : ' . $field . ' (comparés au moteur PHP)'],
-                self::differences(self::report(self::runs()), [self::runs()[0], $run], self::reference(...)),
-            );
-        }
+        self::assertStringMatchesFormat(
+            'ligne %d : « | `other-card` | 1 | `play` 1 | » au lieu de « | `some-card` | 2 | `play` 2 | »',
+            $said[1],
+        );
+
+        $plan = self::report(setups: [self::opening(0), self::opening(1), self::opening(0, ['steps' => 9], 'x')]);
+        self::assertStringContainsString(
+            '« | `x` | 1 | 9 → 9 | 4 → 4 | 3 | 1 | » au lieu de « | `x` | 1 | 5 → 5 | 4 → 4 | 3 | 1 | »',
+            implode("\n", NativeGameCheck::differences(self::report(), $plan)),
+        );
     }
 
-    public function test_a_report_that_is_no_longer_the_php_engine_s_is_said(): void
+    public function test_the_lines_named_are_bounded(): void
     {
-        $stale = str_replace('## Les issues', '## Les fins', self::report(self::runs()));
+        $said = NativeGameCheck::differences(self::report(), "décalé\n" . self::report());
 
-        $said = self::differences($stale, self::runs(), self::reference(...));
-
-        self::assertCount(1, $said);
-        self::assertStringStartsWith('aucune partie ne diffère du moteur PHP', $said[0]);
+        self::assertCount(21, $said);
+        self::assertStringMatchesFormat('et %d autres lignes', $said[20]);
     }
 
     public function test_a_report_without_its_section_is_a_difference(): void
     {
         self::assertSame(
             ['le rapport suivi ne porte aucune section des parties entières'],
-            self::differences('', self::runs()),
+            NativeGameCheck::differences('', self::report()),
         );
     }
 
     /**
-     * @param list<GameRun>                         $runs
-     * @param \Closure(MeasuredPair): GameRun|null $reference
-     *
-     * @return list<string>
+     * @param list<NativeSetupRun>|null $setups
+     * @param list<NativeGameRun>|null  $games
      */
-    private static function differences(string $report, array $runs, ?\Closure $reference = null): array
+    private static function report(?array $setups = null, ?array $games = null): string
     {
-        return NativeGameCheck::differences(
-            $report,
-            array_map(static fn (GameRun $run): MeasuredPair => new MeasuredPair('a', 'b', $run->seed, '', ''), $runs),
-            $runs,
-            $reference ?? static fn (): never => self::fail('The PHP engine plays.'),
-        );
-    }
-
-    private static function reference(MeasuredPair $pair): GameRun
-    {
-        return self::runs()[$pair->seed];
-    }
-
-    /** @param list<GameRun> $runs */
-    private static function report(array $runs): string
-    {
-        return "# La mise en place\n\n| `a` | `b` | 1 |\n\n" . (new GameReport($runs))->markdown();
-    }
-
-    /** @return list<GameRun> */
-    private static function runs(): array
-    {
-        return [self::game(0), self::game(1)];
+        return Measurement::native(
+            ['a', 'b'],
+            $setups ?? [self::opening(0), self::opening(1), self::opening(0, plan: 'x')],
+            $games ?? [self::game(0), self::game(1)],
+            '',
+        )->report();
     }
 
     /** @param array<string, mixed> $changed */
-    private static function game(int $seed, array $changed = []): GameRun
+    private static function opening(int $seed, array $changed = [], string $plan = 'baseline'): NativeSetupRun
     {
-        return new GameRun(...$changed + [
+        return new NativeSetupRun(...$changed + [
+            'first' => 'a', 'second' => 'b', 'seed' => $seed, 'plan' => $plan, 'steps' => 5, 'throws' => 1,
+            'requests' => 3, 'facts' => 3, 'draws' => 4, 'states' => 9, 'originBytes' => 11000,
+            'arrivalBytes' => 11500, 'factsBytes' => 400, 'statesBytes' => 99000,
+            'fingerprint' => str_repeat('a', 64), 'failure' => null,
+        ]);
+    }
+
+    /** @param array<string, mixed> $changed */
+    private static function game(int $seed, array $changed = []): NativeGameRun
+    {
+        return new NativeGameRun(...$changed + [
             'first' => 'a', 'second' => 'b', 'seed' => $seed, 'winner' => 0, 'cause' => 'seven_gigs', 'turn' => 9,
             'firstPlayer' => 0, 'steps' => ['fight' => 2], 'actions' => ['attack' => 3], 'facts' => 40, 'stolen' => 5,
-            'skipped' => ['some-card' => ['ability' => 1]], 'executed' => ['some-card' => 2], 'endBytes' => 11000,
+            'skipped' => ['some-card' => ['play' => 1]], 'executed' => ['some-card' => 2], 'endBytes' => 11000,
             'factsBytes' => 9000, 'fingerprint' => str_repeat('a', 64), 'failure' => null,
         ]);
     }

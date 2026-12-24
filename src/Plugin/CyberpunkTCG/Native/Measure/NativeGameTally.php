@@ -4,15 +4,9 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Native\Measure;
 
-use App\Plugin\CyberpunkTCG\Game\Effect\EffectStep;
-use App\Plugin\CyberpunkTCG\Game\Request\ActionKind;
-use App\Plugin\CyberpunkTCG\Game\State\GameStateVersion;
-use App\Plugin\CyberpunkTCG\Game\State\ZoneKind;
-use App\Plugin\CyberpunkTCG\Game\Turn\TurnStep;
-
 /**
  * What one native game did, counted from what the engine ANSWERED (cyberpunk E11/4.3): the counts of
- * [`GameRun`](../../Game/Measure/GameRun.php#les-mesures), read where `GameMeasure` reads them — the step taken and
+ * [`GameRun`](NativeGameRun.php#les-mesures), read where `GameMeasure` reads them — the step taken and
  * what it revealed, the fact accepted, the effects both skipped —, on the results of `advance` and `answer` instead of
  * the objects of the PHP engine. Nothing is played or derived here.
  */
@@ -45,15 +39,15 @@ final class NativeGameTally
         $name = (string) $result['step']['step'];
         $revealed = (array) $result['step']['revealed'];
         self::add($this->steps, $name);
-        if (TurnStep::Steal->value === $name) {
+        if ('steal' === $name) {
             $this->stolen += \count((array) ($revealed['stolen'] ?? []));
         }
         $gigs = \count((array) ($revealed['gigs'] ?? []));
-        if (EffectStep::ResolveInstruction->value === $name && $gigs > 0) {
+        if ('resolve_instruction' === $name && $gigs > 0) {
             self::add($this->touched, (string) ($revealed['verb'] ?? ''), $gigs);
             ksort($this->touched);
         }
-        if (EffectStep::FinishEffect->value === $name) {
+        if ('finish_effect' === $name) {
             self::add($this->executed, (string) ($revealed['printed'] ?? ''));
             ksort($this->executed);
             $this->replaced += true === ($revealed['replacement']['applied'] ?? null) ? 1 : 0;
@@ -68,11 +62,10 @@ final class NativeGameTally
     public function answer(array $before, array $result): void
     {
         $fact = $result['fact'];
-        self::add($this->actions, (string) $fact['option']);
-        if (ActionKind::Attack->value === $fact['option']) {
-            $state = GameStateVersion::read($before['version'], $before['payload']);
-            foreach ($state->seat((int) $fact['seat'])->cards(ZoneKind::Field) as $card) {
-                $this->lagged += $card->id === $fact['designates'][0] && $card->lag ? 1 : 0;
+        self::add($this->actions, MeasureVocabulary::known($fact['option'], MeasureVocabulary::ACTIONS));
+        if ('attack' === $fact['option']) {
+            foreach ($before['payload']['seats'][$fact['seat']]['zones']['field'] as $card) {
+                $this->lagged += $card['id'] === $fact['designates'][0] && $card['lag'] ? 1 : 0;
             }
         }
         $this->skip((array) $result['skipped']);
@@ -95,8 +88,9 @@ final class NativeGameTally
     private function skip(array $effects): void
     {
         foreach ($effects as $effect) {
+            $genre = MeasureVocabulary::known($effect['genre'], array_keys(MeasureVocabulary::SKIPPED));
             $this->skipped[$effect['printed']] ??= [];
-            self::add($this->skipped[$effect['printed']], (string) $effect['genre']);
+            self::add($this->skipped[$effect['printed']], $genre);
         }
     }
 

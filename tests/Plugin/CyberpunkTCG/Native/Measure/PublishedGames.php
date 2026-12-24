@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\CyberpunkTCG\Native\Measure;
 
-use App\Plugin\CyberpunkTCG\Game\Measure\SetupReport;
+use App\Plugin\CyberpunkTCG\Native\Measure\Measurement;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
 /**
@@ -16,7 +16,7 @@ final class PublishedGames
 {
     public static function report(): string
     {
-        $path = __DIR__ . '/../../../../../src/Plugin/CyberpunkTCG/' . SetupReport::PATH;
+        $path = __DIR__ . '/../../../../../src/Plugin/CyberpunkTCG/' . Measurement::PATH;
 
         return (string) file_get_contents($path);
     }

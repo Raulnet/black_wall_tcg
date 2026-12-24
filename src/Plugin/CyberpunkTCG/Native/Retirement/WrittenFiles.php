@@ -18,7 +18,7 @@ final class WrittenFiles
 
     /** @var list<array{string, string, list<string>}> the writer, the sheets (or the reason of a gap), the files */
     private const array DECLARED = [
-        [self::PLUGIN . 'Command\\CyberpunkGameMeasureCommand', '4.5', [
+        [self::PLUGIN . 'Command\\CyberpunkGameMeasureCommand', '5.2, 5.3', [
             'src/Plugin/CyberpunkTCG/document/engine/measure.md']],
         [self::PLUGIN . 'Service\\Native\\NativeCardsVector', '5.2, 5.3', [
             'native/cyberpunk/tests/cards-vector.json']],
@@ -33,7 +33,7 @@ final class WrittenFiles
         [self::PLUGIN . 'Native\\Scenario\\EngineTape', '5.2, 5.3', [
             // and with it the cases it counts, a directory of its own: `native/cyberpunk/tests/scenarios/`
             'resources/engine-scenarios/cyberpunk_tcg.json']],
-        [self::EXPORT, '4.5', [
+        [self::EXPORT, '5.2, 5.3', [
             'native/cyberpunk/tests/facts/exercised.jsonl',
             'native/cyberpunk/tests/facts/log-cyberpunk-setup.json',
             'native/cyberpunk/tests/requests/offers.jsonl',

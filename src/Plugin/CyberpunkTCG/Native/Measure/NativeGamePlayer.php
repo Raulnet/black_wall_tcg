@@ -11,7 +11,6 @@ use App\Core\Simulation\Native\NativeGameOutcome;
 use App\Core\Simulation\Native\NativeGameRoute;
 use App\Core\Simulation\Service\NativeGameEngineService;
 use App\Plugin\CyberpunkTCG\CyberpunkGame;
-use App\Plugin\CyberpunkTCG\Game\Policy\CpuBehaviour;
 
 /**
  * Asks the native engine about ONE game of the measure, through the Core contract (cyberpunk E11/4.3, E11/4.4): the
@@ -20,6 +19,9 @@ use App\Plugin\CyberpunkTCG\Game\Policy\CpuBehaviour;
  */
 final readonly class NativeGamePlayer
 {
+    /** The policy that plays both seats of the measure. */
+    private const string BASELINE = 'baseline';
+
     private Game $game;
 
     public function __construct(private NativeGameEngineService $engines)
@@ -28,7 +30,7 @@ final readonly class NativeGamePlayer
     }
 
     /**
-     * The whole game of the pair, `baseline` in both seats, without its trace.
+     * The whole game of the pair, `baseline` in both seats, without its trace unless `$trace` asks for it.
      *
      * `$fingerprint` false refuses its fingerprint too (cyberpunk E13/1.2): the engine writes and hashes no state on
      * the way, and the answer carries `null` in its place. True, the default, says nothing in the request.
@@ -36,9 +38,9 @@ final readonly class NativeGamePlayer
      * @throws NativeGameEngineUnavailable the engine does not answer
      * @throws NativeGameFailed            it answered without playing the game
      */
-    public function play(MeasuredPair $pair, bool $fingerprint = true): NativeGameAnswer
+    public function play(MeasuredPair $pair, bool $fingerprint = true, bool $trace = false): NativeGameAnswer
     {
-        return $this->ask($pair, NativeGameRoute::Play, self::request($pair, $fingerprint));
+        return $this->ask($pair, NativeGameRoute::Play, ['trace' => $trace] + self::request($pair, $fingerprint));
     }
 
     /**
@@ -49,14 +51,20 @@ final readonly class NativeGamePlayer
     public static function request(MeasuredPair $pair, bool $fingerprint = true): array
     {
         return [
-            'decks' => [
-                ['name' => $pair->first, 'list' => $pair->firstList],
-                ['name' => $pair->second, 'list' => $pair->secondList],
-            ],
+            'decks' => self::decks($pair),
             'seed' => $pair->seed,
-            'behaviours' => [CpuBehaviour::Baseline->value, CpuBehaviour::Baseline->value],
+            'behaviours' => [self::BASELINE, self::BASELINE],
             'trace' => false,
         ] + ($fingerprint ? [] : ['fingerprint' => false]);
+    }
+
+    /** @return list<array{name: string, list: string}> the two lists of the pair, as `play` and `origin` take them */
+    public static function decks(MeasuredPair $pair): array
+    {
+        return [
+            ['name' => $pair->first, 'list' => $pair->firstList],
+            ['name' => $pair->second, 'list' => $pair->secondList],
+        ];
     }
 
     /**

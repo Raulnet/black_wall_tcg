@@ -93,50 +93,36 @@ final class NativeGameMeasureTest extends TestCase
         ];
     }
 
-    /**
-     * Every state written with its keys in another order: a first pass hashes them, a second announces that
-     * fingerprint, so the game replays and only the state contract, which writes its own order, sees the difference.
-     */
-    public function test_an_end_the_state_contract_writes_otherwise_is_a_failure(): void
+    /** The end sent back comes written otherwise: nothing moves it any more, only the third check sees it. */
+    public function test_an_end_the_engine_writes_otherwise_is_a_failure(): void
     {
-        $pair = self::pair('yyr', 'yyr', 80);
-        $hash = hash_init('sha256');
-        $hashed = static function (string $route, array $result) use ($hash): array {
-            $result = self::reversed($result);
-            if ('play' === $route) {
-                hash_update($hash, json_encode($result['origin']['payload'], \JSON_THROW_ON_ERROR));
-            } elseif ('answer' === $route || null !== $result['step']) {
-                $entry = 'answer' === $route ? ['fact' => $result['fact']] : ['step' => $result['step']];
-                $entry['state'] = $result['state']['payload'];
-                hash_update($hash, json_encode($entry, \JSON_THROW_ON_ERROR));
+        $other = static function (string $route, array $result): array {
+            if ('advance' === $route && null !== $result['state']['payload']['result'] && null === $result['step']) {
+                $result['state']['payload'] = array_reverse($result['state']['payload'], true);
             }
 
             return $result;
         };
-        (new ServicePlayedInPhp(true, $hashed))->measure()->measure($pair);
-        $fingerprint = hash_final($hash);
-        $announced = static fn (string $route, array $result): array
-            => ('play' === $route ? ['fingerprint' => $fingerprint] : []) + self::reversed($result);
 
-        $run = (new ServicePlayedInPhp(true, $announced))->measure()->measure($pair);
+        $run = (new ServicePlayedInPhp(true, $other))->measure()->measure(self::pair('yyr', 'yyr', 80));
 
         self::assertSame('the end does not read back to the byte', $run->failure);
     }
 
-    /**
-     * @param array<string, mixed> $result
-     *
-     * @return array<string, mixed>
-     */
-    private static function reversed(array $result): array
+    /** An action, a cause or a genre the report has no line for: refused, never a count that vanishes. */
+    public function test_a_name_the_report_does_not_know_is_refused(): void
     {
-        foreach (['origin', 'end', 'state'] as $key) {
-            if (isset($result[$key])) {
-                $result[$key]['payload'] = array_reverse($result[$key]['payload'], true);
+        $renamed = static function (string $route, array $result): array {
+            if ('answer' === $route) {
+                $result['fact']['option'] = 'juggle';
             }
-        }
 
-        return $result;
+            return $result;
+        };
+
+        $this->expectException(NativeGameFailed::class);
+        $this->expectExceptionMessage('Le moteur natif rend « juggle », que le rapport ne sait pas ranger');
+        (new ServicePlayedInPhp(true, $renamed))->measure()->measure(self::pair('yyr', 'yyr', 80));
     }
 
     #[DataProvider('refusals')]
