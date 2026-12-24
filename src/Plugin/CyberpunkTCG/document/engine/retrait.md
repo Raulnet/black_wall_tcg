@@ -12,13 +12,13 @@ Généré par `cyberpunk:engine:readers --write` — **ne pas éditer à la main
 | Fichiers de `tests/` qui importent le moteur ou ses aides de test | 40 | 3.5, 4.1, 4.2, 4.4, 4.5, 5.3 |
 | Fichiers de `tests/` qui l'atteignent sans l'importer | 11 | 3.5, 4.3, 4.5, 5.3 |
 | Tests du moteur lui-même | 90 | 2.9, 3.2, 5.3 |
-| Scripts PHP sous `native/` | 31 | 5.2, 5.3 |
+| Scripts PHP sous `native/` | 32 | 5.2, 5.3 |
 | Commandes qui l'atteignent sans l'importer | 7 | 3.5, 4.1, 4.4, 5.3 |
 | Cibles du `Makefile` | 23 | 3.5, 4.1, 4.4, 4.5, 5.3 |
-| Fichiers suivis écrits par le moteur PHP | 60 | 3.5, 3.6, 4.4, 4.5, 5.1, 5.2, 5.3 |
+| Fichiers suivis écrits par le moteur PHP | 61 | 3.5, 3.6, 4.4, 4.5, 5.1, 5.2, 5.3 |
 | Documentation | 35 | 5.3 |
 | Code qui le cite sans l'importer | 22 | 5.3 |
-| **Total** | 398 |  |
+| **Total** | 400 |  |
 
 Une cible du `Makefile` et une commande comptent pour un. Un « trou » est une dépendance qu'aucune fiche ne couvre : [la liste](#trous).
 
@@ -45,8 +45,8 @@ Une ligne que deux fiches traitent compte dans les deux.
 | 4.4 | Les parties déclarées et les fixtures sur le Rust | 20 |
 | 4.5 | La mesure et l'export écrits par le Rust | 41 |
 | 5.1 | Le plateau joué sur le Rust | 2 |
-| 5.2 | Le gel : la dernière référence du PHP | 67 |
-| 5.3 | Le retrait du moteur PHP | 270 |
+| 5.2 | Le gel : la dernière référence du PHP | 69 |
+| 5.3 | Le retrait du moteur PHP | 272 |
 
 <a id="trous"></a>
 ## Les trous du cadrage
@@ -240,7 +240,7 @@ Par sous-dossier de `tests/Plugin/CyberpunkTCG/Game/` : les fichiers, aides comp
 | `tests/Plugin/CyberpunkTCG/Game/Turn` | 7 | 49 méthodes `test…` | 2.9, 3.2, 5.3 |
 
 <a id="script"></a>
-## Scripts PHP sous `native/` — 31
+## Scripts PHP sous `native/` — 32
 
 Un script qui importe le moteur, ses aides de test ou le harnais de parité.
 
@@ -326,7 +326,7 @@ Une cible dont la recette, une cible prérequise ou une cible appelée par `$(MA
 | `e2e-fixtures` | 1 | `app:e2e:fixture:record` | 4.4 |
 
 <a id="written"></a>
-## Fichiers suivis écrits par le moteur PHP — 60
+## Fichiers suivis écrits par le moteur PHP — 61
 
 Une ligne reste tant que ce qui écrit le fichier atteint le moteur PHP. Le fichier, lui, peut rester.
 
