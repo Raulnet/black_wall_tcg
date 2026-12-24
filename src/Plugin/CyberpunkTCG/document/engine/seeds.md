@@ -16,12 +16,12 @@ Généré par `make cyberpunk-rust-seeds ARGS=--write` — **ne pas éditer à l
 | Lève en Rust seul | 0 | 0 |
 | Lève en PHP seul | 0 | 0 |
 | Sans fin des deux côtés | 0 | 0 |
-| Fin | overtime : 325, seven_gigs : 485 | overtime : 252, seven_gigs : 558 |
-| Vainqueur | siège 0 : 435, siège 1 : 375 | siège 0 : 401, siège 1 : 409 |
-| Rangs d'une partie | 190 à 832, 450 en moyenne | 159 à 785, 316 en moyenne |
-| Dernier tour | 9 à 16, 13 en moyenne | 9 à 23, 13 en moyenne |
+| Fin | overtime : 320, seven_gigs : 490 | overtime : 246, seven_gigs : 564 |
+| Vainqueur | siège 0 : 417, siège 1 : 393 | siège 0 : 410, siège 1 : 400 |
+| Rangs d'une partie | 188 à 870, 449 en moyenne | 172 à 785, 313 en moyenne |
+| Dernier tour | 9 à 17, 13 en moyenne | 9 à 23, 13 en moyenne |
 | Rangs du plus long tour | 126 | 99 |
-| Empreinte du lot | `19cd6b1496621092399755b7ad72531f80d9e3599ebaf413a722cdd8b8b16861` | `bdaf7ee0be53433e987c159ff93b2aaf2100c66940c6a4ea229f8fb103f79b3c` |
+| Empreinte du lot | `393bffa209704ac5bd06d82b71691cb841cafb699b479ba6631cdaa2a49b4949` | `9d67b1da83fb060e659fd413af702e057f65033947c93bc5205196e34c8e54db` |
 
 L'empreinte du lot est le SHA-256 des empreintes de ses parties, dans l'ordre.
 
@@ -36,44 +36,44 @@ Aucune.
 | Demande, puis ses gestes | `baseline` | `random` |
 |---|---:|---:|
 | **`first_or_second`** | **810** | **810** |
-| `go_first` | 810 | 411 |
-| `go_second` | 0 | 399 |
+| `go_first` | 810 | 409 |
+| `go_second` | 0 | 401 |
 | **`mulligan`** | **1 620** | **1 620** |
-| `keep_hand` | 1 620 | 810 |
-| `use_mulligan` | 0 | 810 |
-| **`roll_in`** | **9 198** | **9 364** |
-| `roll_gig` | 9 198 | 9 364 |
-| **`main_phase`** | **55 333** | **37 743** |
-| `sell_for_turn` | 9 556 | 6 524 |
-| `call_legend` | 4 860 | 4 115 |
-| `play_unit` | 6 759 | 3 855 |
-| `play_gear` | 1 729 | 3 678 |
-| `play_program` | 3 393 | 3 716 |
-| `play_legend` | 1 209 | 139 |
-| `attack` | 13 795 | 3 133 |
-| `pass_turn` | 9 932 | 10 232 |
-| `activate` | 4 100 | 2 073 |
-| `go_solo` | 0 | 278 |
-| **`react`** | **13 795** | **4 247** |
-| `react_call_legend` | 0 | 456 |
-| `end_react_step` | 13 795 | 3 133 |
-| `block` | 0 | 432 |
-| `react_play_program` | 0 | 81 |
-| `react_activate` | 0 | 145 |
-| **`steal`** | **12 291** | **2 036** |
-| `steal_gig` | 12 291 | 2 036 |
-| **`optional_effect`** | **4 517** | **3 342** |
-| `apply_effect` | 4 517 | 1 686 |
-| `decline_effect` | 0 | 1 656 |
-| **`choose_targets`** | **15 610** | **8 617** |
-| `choose_targets` | 15 610 | 8 378 |
-| `choose_no_target` | 0 | 239 |
-| **`choose_option`** | **664** | **648** |
-| `choose_option` | 664 | 648 |
-| **`choose_number`** | **4 178** | **2 757** |
-| `choose_number` | 4 178 | 2 757 |
-| **`order_effects`** | **2 158** | **1 235** |
-| `resolve_effect` | 2 158 | 1 235 |
+| `keep_hand` | 1 620 | 805 |
+| `use_mulligan` | 0 | 815 |
+| **`roll_in`** | **9 184** | **9 374** |
+| `roll_gig` | 9 184 | 9 374 |
+| **`main_phase`** | **55 278** | **37 403** |
+| `sell_for_turn` | 9 529 | 6 495 |
+| `call_legend` | 4 860 | 4 102 |
+| `play_unit` | 6 812 | 3 787 |
+| `play_gear` | 1 702 | 3 647 |
+| `play_program` | 3 315 | 3 675 |
+| `play_legend` | 1 196 | 137 |
+| `attack` | 13 838 | 3 071 |
+| `pass_turn` | 9 906 | 10 195 |
+| `activate` | 4 120 | 2 029 |
+| `go_solo` | 0 | 265 |
+| **`react`** | **13 838** | **4 204** |
+| `react_call_legend` | 0 | 443 |
+| `end_react_step` | 13 838 | 3 071 |
+| `block` | 0 | 441 |
+| `react_play_program` | 0 | 92 |
+| `react_activate` | 0 | 157 |
+| **`steal`** | **12 333** | **2 042** |
+| `steal_gig` | 12 333 | 2 042 |
+| **`optional_effect`** | **4 512** | **3 294** |
+| `apply_effect` | 4 512 | 1 619 |
+| `decline_effect` | 0 | 1 675 |
+| **`choose_targets`** | **15 490** | **8 491** |
+| `choose_targets` | 15 490 | 8 264 |
+| `choose_no_target` | 0 | 227 |
+| **`choose_option`** | **656** | **640** |
+| `choose_option` | 656 | 640 |
+| **`choose_number`** | **4 181** | **2 774** |
+| `choose_number` | 4 181 | 2 774 |
+| **`order_effects`** | **2 130** | **1 217** |
+| `resolve_effect` | 2 130 | 1 217 |
 | **`order_replacements`** | **0** | **0** |
 | `apply_replacement` | 0 | 0 |
 
