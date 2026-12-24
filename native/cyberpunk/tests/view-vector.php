@@ -5,7 +5,10 @@
  * que nomme un effet, partie dans une zone que le siège ne voit pas (la source d'une demande, d'un effet en attente,
  * différé ou suspendu, une carte liée, remplacée ou dite d'une première fois), le corps d'une attaque absent du field,
  * un coût `null` en main, les quatre fins, et une demande dont l'offre lève ; pour le plateau (E12/2.5), {Go Solo}, chaque
- * durée d'un montant, un vol réduit, et une attaque dont un corps n'a pas de power. Relu par `view_vector.rs`.
+ * durée d'un montant, un vol réduit, et une attaque dont un corps n'a pas de power ; pour les offres
+ * et les effets (E12/2.6), chaque prix que le corpus ne change pas, les gestes au singulier ou absents, chaque raison
+ * d'un appel, où mène un nombre borné, la file des deux sièges, les remplacements d'un Gig, une carte montrée puis
+ * nommée. Relu par `view_vector.rs`.
  *
  *   docker compose exec -T php php native/cyberpunk/tests/view-vector.php > native/cyberpunk/tests/view-vector.json
  *
@@ -20,11 +23,16 @@ declare(strict_types=1);
 require __DIR__ . '/../../../vendor/autoload.php';
 
 use App\Plugin\CyberpunkTCG\Game\Request\LegalActions;
+use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Native\Parity\ParityBodies;
+use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkActs;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkAwaiting;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkBoard;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkCards;
+use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkEffectsView;
+use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkLegendCall;
+use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkOfferPrices;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkSeatMask;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkSeatReadings;
 
@@ -95,10 +103,13 @@ $served = static function (GameState $state, ?int $viewer) use ($cards): array {
         $offer,
         $abilities,
     );
-    unset($awaiting['effect']['arrivals']);
     $masked = null === $viewer ? $state->toArray() : CyberpunkSeatMask::state($state, $viewer, $abilities);
     $board = CyberpunkBoard::of($state, $cards->reader(), $abilities);
     $readings = CyberpunkSeatReadings::of($state, $viewer, $masked, $cards);
+    $asked = null !== $offer && null !== $viewer && $viewer === $offer->request->seat;
+    $prices = new CyberpunkOfferPrices($cards->reader(), $abilities);
+    $actions = $asked ? CyberpunkSeatMask::actions($offer, $state, $viewer, $abilities, $prices) : [];
+    $main = $asked && RequestKind::MainPhase === $offer->request->kind;
 
     return [
         'masked' => null !== $viewer,
@@ -108,7 +119,11 @@ $served = static function (GameState $state, ?int $viewer) use ($cards): array {
         'firstPlayer' => $state->firstPlayer,
         'activeSeat' => $state->activeSeat,
         'awaiting' => $awaiting,
+        'legalActions' => $actions,
+        'acts' => $main ? CyberpunkActs::of($actions, $state, $viewer, $cards) : null,
+        'legendCall' => (new CyberpunkLegendCall($cards->reader(), $abilities))->of($state, $viewer),
         'board' => null === $viewer ? $board : CyberpunkSeatMask::board($board, $state, $viewer, $abilities),
+        'effects' => CyberpunkEffectsView::of($state, $viewer, $abilities),
         'costs' => $readings['costs'],
         'result' => $readings['result'],
         'state' => $masked,
@@ -290,6 +305,160 @@ $program = $board([[$card('s0-m89', 'synapse-burnout')], [$rival]]);
 $states['attacker-program'] = [...$program, 'attack' => [
     'attacker' => 's0-m89', 'target' => 's1-m90', 'step' => 'react', 'chosen' => [],
 ]];
+
+// Les offres (fiche E12/2.6) : leurs prix, les gestes et l'appel d'une Legend, à la Main Phase du siège 0 et à sa réaction.
+$laid = static function (array $payload, int $seat, array $zones): array {
+    $payload['seats'][$seat]['zones'] = [...$payload['seats'][$seat]['zones'], ...$zones];
+
+    return $payload;
+};
+$eddies = static fn (int $seat, int $count): array => array_map(
+    static fn (int $rank): array => $card(sprintf('s%d-e%02d', $seat, $rank), 'rockn-rockerboy', ['faceUp' => false]),
+    range(1, $count),
+);
+$die = static fn (int $owner, string $shape, int $value): array => [
+    'owner' => $owner, 'shape' => $shape, 'value' => $value,
+];
+$request = static fn (string $kind, int $seat = 0): array => ['request' => ['seat' => $seat, 'kind' => $kind]];
+$turned = ['faceUp' => false];
+$ready = $card('s0-m80', 'rockn-rockerboy');
+
+// Tout ce qui change un prix à la fois : « for free » (Panam), un coût par Legend, par Gig, « your next Program », une
+// activation ramenée à 0, {Go Solo} plus cher sous le Riot Shield du Rival et moins cher sous Nocturne.
+$fields = [
+    [
+        $card('s0-m81', 'panam-palmer-strength-through-family'), $ready,
+        $card('s0-m82', 'kerry-eurodyne-the-last-rockerboy'),
+    ],
+    [$rival, $card('s1-g90', 'riot-shield', ['state' => null, 'equippedTo' => 's1-m90'])],
+];
+$prices = $laid($board($fields, [
+    $lasting('s0-m83', 'nocturne-op55-n1', 'effects.0.options.2.effects.0', ['s0-l80'], null),
+], $request('main_phase')), 0, [
+    'hand' => [
+        $card('s0-m84', 'rockn-rockerboy', $turned), $card('s0-m85', 'zetatech-berserk', $turned),
+        $card('s0-m86', 'carnage-at-the-colosseum', $turned), $card('s0-m87', 'riot-shield', $turned),
+    ],
+    'legends' => [
+        $card('s0-l80', 'royce-psycho-on-the-edge'), $card('s0-l81', 'v-streetkid'),
+        $card('s0-l82', 'johnny-silverhand-rocking-renegade'), $card('s0-l83', 'goro-takemura-vengeful-bodyguard'),
+        $card('s0-l84', 'wakako-okada-peace-and-harmony'), $card('s0-l87', 'alt-cunningham-soulkiller-architect'),
+        $card('s0-l85', 'padre-man-of-the-cross', $turned), $card('s0-l86', 'padre-man-of-the-cross', $turned),
+    ],
+    'trash' => [$card('s0-m88', 'carnage-at-the-colosseum')],
+    'eddies' => $eddies(0, 12),
+    'gig' => [$die(0, 'd20', 18), $die(0, 'd12', 9), $die(1, 'd4', 1)],
+]);
+$states['prices'] = $prices;
+
+// Un de chaque : le singulier des phrases, l'appel à 1 €$ qu'une Legend dépensée ne paie pas.
+$one = $laid($board([[$ready], [$rival]], [], $request('main_phase')), 0, [
+    'hand' => [$card('s0-m87', 'riot-shield', $turned)],
+    'legends' => [$card('s0-l85', 'padre-man-of-the-cross', [...$turned, 'state' => 'spent'])],
+    'eddies' => $eddies(0, 2),
+]);
+$states['one-of-each'] = $one;
+$states['call-eddies'] = $laid($one, 0, ['eddies' => []]);
+
+// Rien d'offert que passer : chaque geste à `null` ; l'appel déjà fait l'emporte sur les €$ qui manquent.
+$bare = $laid($one, 0, ['hand' => [], 'field' => [], 'eddies' => []]);
+$bare['seats'][0]['calledThisTurn'] = 's0-l80';
+$states['nothing-to-do'] = $bare;
+
+// La seule Legend face cachée est un Gear équipé : il n'y a rien à appeler.
+$states['call-nothing'] = $laid($one, 0, ['legends' => [
+    $card('s0-l80', 'royce-psycho-on-the-edge'),
+    $card('s0-g80', 'riot-shield', [...$turned, 'state' => null, 'equippedTo' => 's0-l80']),
+]]);
+
+// La réaction du siège 0 au tour de l'autre : « for free » n'y vaut pas, ses lignes {Quick} se paient.
+$reacting = $laid($prices, 1, ['field' => [$card('s1-m90', 'rockn-rockerboy', ['state' => 'spent'])]]);
+$states['prices-react'] = [...$reacting, ...$request('react'), 'activeSeat' => 1, 'attack' => [
+    'attacker' => 's1-m90', 'target' => null, 'step' => 'react', 'chosen' => [],
+]];
+
+// L'appel grisé hors de sa demande : à son tour, sans demande, puis pendant l'attaque que le Rival regarde.
+$states['call-pending'] = [...$one, 'request' => null];
+$states['call-attacking'] = [...$one, ...$request('react', 1), 'attack' => [
+    'attacker' => 's0-m80', 'target' => null, 'step' => 'react', 'chosen' => [],
+]];
+$states['call-out-of-phase'] = [...$one, 'request' => null, 'phase' => 'start'];
+
+// « You may pay 2 €$ » a un prix, une autre instruction facultative n'en a pas.
+$states['pay-optional'] = json_decode($offers['offer-optional']['state'], true, 512, JSON_THROW_ON_ERROR);
+$verbs = $json('choice-verbs-vector.json')['offer'];
+$states['optional-unpaid'] = json_decode($verbs['offer-use-modality']['state'], true, 512, JSON_THROW_ON_ERROR);
+
+// « You may decrease a friendly Gig by up to 2 » porte un montant, qui n'est pas un prix.
+$may = json_decode($offers['offer-choose-number']['state'], true, 512, JSON_THROW_ON_ERROR);
+$may['effects']['resolving']['done'] = [];
+$states['optional-amount'] = [...$may, ...$request('optional_effect')];
+
+// Où mène chaque nombre : un Gig du Rival entre deux autres, les bornes d'un dé, « increase it » lu de son antécédent.
+$down = json_decode($offers['offer-choose-number']['state'], true, 512, JSON_THROW_ON_ERROR);
+$states['arrivals-decrease'] = $laid($down, 1, ['gig' => [$die(1, 'd6', 6), $die(1, 'd20', 11)]]);
+$signed = json_decode($offers['offer-choose-number-signed']['state'], true, 512, JSON_THROW_ON_ERROR);
+$chosen = $signed['effects']['resolving']['done'][0]['dice'][0];
+$held = [$die($chosen['owner'], $chosen['shape'], 1), $die(1 - $chosen['owner'], 'd20', 7)];
+$states['arrivals-adjust'] = $laid($laid($signed, 0, ['gig' => []]), 1, ['gig' => $held]);
+$gigs = $json('gigs-vector.json')['advance'];
+$increase = json_decode($gigs['gig-increase-ref']['state'], true, 512, JSON_THROW_ON_ERROR);
+$increase['effects']['resolving']['done'] = $increase['effects']['resolving']['effect']['bound'];
+$states['arrivals-increase-it'] = [...$laid($increase, 1, ['gig' => [$die(1, 'd8', 5)]]), ...$request('choose_number')];
+
+// La file (10.13, 10.14.1) : celle du joueur du tour d'abord, puis celle du siège qui résout ; une source cachée.
+$pending = static function (array $seats) use ($one, $lasting): array {
+    $slug = 'el-sombrero-n-la-venganza-lenta';
+    $payload = [...$one, 'request' => null];
+    foreach ($seats as $rank => $seat) {
+        $payload['effects']['pending'][] = [
+            'id' => $rank + 1, 'controller' => $seat,
+            'source' => $lasting(sprintf('s%d-m7%d', $seat, $rank), $slug, '', [], null)['source'],
+            'line' => 0, 'trigger' => null, 'node' => null, 'bound' => [],
+        ];
+    }
+    $payload['effects']['sequence'] = count($seats);
+
+    return $payload;
+};
+$queue = $pending([1, 0, 1, 0]);
+$queue['seats'][1]['zones']['hand'][] = $card('s1-m70', 'el-sombrero-n-la-venganza-lenta', $turned);
+$states['queue-turn-player'] = $queue;
+$queue['effects']['resolver'] = 1;
+$states['queue-resolver'] = $queue;
+$rivals = $pending([1, 1]);
+$rivals['effects']['resolver'] = 0;
+$states['queue-rival-only'] = $rivals;
+
+// Les remplacements d'un Gig : offerts, appliqué, refusé ; la pièce au dessous d'un deck, puis dans aucune zone.
+$replacing = json_decode(
+    $json('replacements-vector.json')['offer']['order-asked-offer']['state'],
+    true,
+    512,
+    JSON_THROW_ON_ERROR,
+);
+$states['replaced-gig'] = $replacing;
+foreach (['applied' => 'gig-steal-replaced', 'declined' => 'gig-steal-mark-false'] as $name => $case) {
+    $states['replaced-' . $name] = json_decode($gigs[$case]['state'], true, 512, JSON_THROW_ON_ERROR);
+}
+$rested = [...$replacing, 'request' => null];
+$states['replaced-in-deck'] = $moved($rested, ['s1-m90'], 'deck');
+$states['replaced-in-hand'] = $moved($rested, ['s1-m90'], 'hand');
+$rested['effects']['replaced'][0]['card'] = 's1-m00-gone';
+$states['replaced-gone'] = $rested;
+
+// Ce qu'un effet montre : à son contrôleur une carte regardée, aux deux une carte révélée, plus personne quand une
+// instruction suivante la nomme.
+$revealing = $json('zone-verbs-vector.json')['advance']['verb-reveal-up-to']['state'];
+$shown = json_decode($revealing, true, 512, JSON_THROW_ON_ERROR);
+$top = array_column(array_slice($shown['seats'][0]['zones']['deck'], 0, 3), 'id');
+$bind = static fn (int $at, array $cards): array => [
+    'at' => 'effects.' . $at, 'cards' => $cards, 'dice' => [], 'seats' => [], 'amount' => null, 'option' => null,
+];
+$shown['request'] = null;
+$shown['effects']['resolving']['next'] = 'effects.3';
+$shown['effects']['resolving']['done'] = [$bind(0, $top), $bind(1, [$top[0], $top[1]]), $bind(2, [$top[1]])];
+$states['sights'] = $shown;
 
 $out = [];
 foreach ($states as $name => $payload) {

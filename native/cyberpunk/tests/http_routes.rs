@@ -175,7 +175,7 @@ fn l_origine_rend_l_etat_sans_jouer_et_refuse_une_liste() {
 }
 
 /// La vue (fiche E12/2.4) : la main de l'autre siège par ses places, une action composée depuis la vue relue en
-/// identités, les clefs pas encore portées nommées et absentes. Ses octets sont à `tests/view_vector.rs`.
+/// identités. Ses octets sont à `tests/view_vector.rs`.
 #[test]
 fn voir_masque_l_etat_pour_le_siege_et_relit_son_action() {
     let hand = |view: &Value, seat: usize| view["state"]["seats"][seat]["zones"]["hand"][0].clone();
@@ -203,9 +203,10 @@ fn voir_masque_l_etat_pour_le_siege_et_relit_son_action() {
         assert_eq!(ask(json!(1), json!(action))["action"], json!(action));
     }
 
-    for key in rival["unserved"].as_array().unwrap() {
-        assert!(rival.get(key.as_str().unwrap()).is_none(), "{key}");
-    }
+    // L'offre est au seul siège demandé (fiche E12/2.6) : la clef est là, vide, pour l'autre.
+    assert_eq!(rival["legalActions"], json!([]));
+    assert_eq!(whole["legalActions"], json!([]));
+    assert!(rival.get("unserved").is_none());
 }
 
 #[test]

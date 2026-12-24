@@ -7,6 +7,7 @@
 use engine_core::{EngineRequest, GameEngine, GameRoute, Outcome};
 use engine_cyberpunk::CyberpunkEngine;
 use engine_cyberpunk::cards::CardBook;
+use engine_cyberpunk::effect::sights;
 use engine_cyberpunk::state::{self, CURRENT, GameState};
 use engine_cyberpunk::view::HiddenCards;
 use serde_json::{Map, Value, json};
@@ -28,7 +29,7 @@ fn view(state: &str, seat: Option<i64>) -> Outcome {
     })
 }
 
-/// La vue sans ce qu'elle ajoute à la projection : `action` et `unserved`, ses deux dernières clefs.
+/// La vue sans ce qu'elle ajoute à la projection : `action`, sa dernière clef.
 fn projected(served: &str) -> String {
     let end = served.rfind(",\"action\":null").expect("la vue rend `action`");
     format!("{}}}", &served[..end])
@@ -53,7 +54,7 @@ fn chaque_etat_du_vecteur_a_la_vue_du_php() {
             }
         }
     }
-    assert_eq!((served, raised), (69, 9));
+    assert_eq!((served, raised), (144, 9));
 }
 
 /// Ce que le siège ne voit pas, lu de la zone et de la face seules : aucun état du vecteur ne montre une carte.
@@ -90,7 +91,10 @@ fn aucune_carte_cachee_ni_la_graine_n_est_dans_la_vue_d_un_siege() {
             };
             let texts: Vec<&str> = view.as_str().split('"').collect();
             let hidden = HiddenCards::of(&state, seat, book).unwrap();
-            for id in unseen(&state, seat) {
+            // Une carte que l'effet en cours montre au siège n'est pas cachée, tant qu'il la montre.
+            let shown = sights::of(&state, book).unwrap();
+            let shown = |id: &String| shown.get(id.as_str()).is_some_and(|watcher| watcher.is(seat));
+            for id in unseen(&state, seat).into_iter().filter(|id| !shown(id)) {
                 assert!(hidden.hides(&id), "{name}, siège {seat} : {id} n'est pas cachée");
                 assert!(
                     !texts.contains(&id.as_str()),
