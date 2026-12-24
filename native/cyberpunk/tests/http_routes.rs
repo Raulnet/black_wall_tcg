@@ -118,17 +118,16 @@ fn declaration() -> Value {
 /// L'enveloppe, elle, est vérifiée comme pour toute route. Chaque fiche qui en sert une la retire d'ici.
 #[test]
 fn une_route_d_e12_pas_encore_servie_le_dit() {
-    for route in ["journal"] {
-        let message = format!("la route {route} de Cyberpunk TCG n'est pas encore migrée en Rust");
-        let body = json!({ "route": route, "message": message });
-        let (status, answered) = post(route, &request(json!({ "state": state("steal-chosen"), "seat": 0 })));
-        let answered: Value = serde_json::from_str(&answered).unwrap();
-        assert_eq!((status, &answered["not_migrated"]), (501, &body));
+    let route = "journal";
+    let message = format!("la route {route} de Cyberpunk TCG n'est pas encore migrée en Rust");
+    let body = json!({ "route": route, "message": message });
+    let (status, answered) = post(route, &request(json!({ "state": state("steal-chosen"), "seat": 0 })));
+    let answered: Value = serde_json::from_str(&answered).unwrap();
+    assert_eq!((status, &answered["not_migrated"]), (501, &body));
 
-        let (status, refused) = post(route, &json!({ "content": "1.0" }));
-        let expected = "la clef « contract » manque à l'enveloppe";
-        assert_eq!((status, refused), error("bad_request", expected));
-    }
+    let (status, refused) = post(route, &json!({ "content": "1.0" }));
+    let expected = "la clef « contract » manque à l'enveloppe";
+    assert_eq!((status, refused), error("bad_request", expected));
 }
 
 /// `concede` (fiche E12/3.4) : acceptée pendant la mise en place, refusée par la règle de sa fin sur une partie finie ;
