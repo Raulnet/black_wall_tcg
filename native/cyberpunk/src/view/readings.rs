@@ -4,9 +4,7 @@
 
 use serde::Serialize;
 
-use super::Reading;
-use crate::effect::ability;
-use crate::effect::persistent::program_cost;
+use super::{Reading, prices};
 use crate::referee::NotPorted;
 use crate::state::{GameEnd, GameState};
 
@@ -26,14 +24,9 @@ pub fn costs<'a>(reading: &'a Reading) -> Result<Vec<Cost<'a>>, NotPorted> {
             continue;
         }
         for card in &seat.zones.hand {
-            let printed = ability::card(reading.book(), &card.card)?
-                .characteristics()
-                .map_err(|error| NotPorted::new(format!("la carte `{}` ({error})", card.card)))?
-                .cost;
-            let price = |printed| program_cost(reading.question(), seat.seat, &card.card, printed);
             costs.push(Cost {
                 id: &card.id,
-                cost: printed.map(price).transpose()?,
+                cost: prices::in_hand(reading, seat.seat, card)?,
             });
         }
     }

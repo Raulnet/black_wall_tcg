@@ -173,9 +173,8 @@ fn served(written: Result<String, NotPorted>) -> Read<Option<Outcome>> {
     }
 }
 
-/// `CyberpunkProjection::project()` (fiche E12/2.4) : ce que le siège voit de l'état, les clefs pas encore portées
-/// nommées sous `unserved` ([`crate::view::UNSERVED`]). L'offre est lue une fois, comme en PHP : un état sur lequel elle
-/// lève n'a pas de vue.
+/// `CyberpunkProjection::project()` (fiche E12/2.4) : ce que le siège voit de l'état. L'offre est lue une fois,
+/// comme en PHP : un état sur lequel elle lève n'a pas de vue.
 fn serve_view(read: &ViewRequest) -> Read<Option<Outcome>> {
     let referee = resting(&read.state)?;
     let written = CardBook::shared()

@@ -104,7 +104,7 @@ pub(crate) fn refusal(
 /// `Persistents::useCost()` lit — portée depuis la fiche 3.25 par [`crate::effect::persistent::use_cost`] : chaque
 /// ligne « Rivals must pay … to use {Go Solo} » qui s'applique du rival, puis les effets à durée `use` qui nomment
 /// la Legend.
-pub(super) fn cost(question: &Question, seat: i64, legend: &str, printed: i64) -> Result<i64, NotPorted> {
+pub(crate) fn cost(question: &Question, seat: i64, legend: &str, printed: i64) -> Result<i64, NotPorted> {
     crate::effect::persistent::use_cost(
         question,
         seat,

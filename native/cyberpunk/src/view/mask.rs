@@ -41,18 +41,21 @@ pub fn state<'a>(reading: &'a Reading) -> Served<'a> {
 }
 
 /// <a id="offre"></a>
-/// `CyberpunkSeatMask::actions()`, sans prix ni gain (E12/2.6) : les actions offertes, leurs pièces nommées pour le
-/// siège, l'identifiant recomposé. Triées de nouveau par cet identifiant — l'ordre des identités dirait quelle place
+/// `CyberpunkSeatMask::actions()`, sans prix ni gain ([`super::offers`]) : les actions offertes, leurs pièces nommées pour
+/// le siège, l'identifiant recomposé, chacune à côté de celle que le moteur juge. Triées de nouveau par cet identifiant — l'ordre des identités dirait quelle place
 /// tient laquelle —, sauf une demande d'effet, qui garde son ordre servi.
-pub fn actions(offer: &Offer, hidden: &HiddenCards) -> Result<Vec<LegalAction>, InvalidRequest> {
-    let mut named: Vec<LegalAction> = Vec::with_capacity(offer.actions().len());
+pub fn actions<'a>(
+    offer: &'a Offer,
+    hidden: &HiddenCards,
+) -> Result<Vec<(LegalAction, &'a LegalAction)>, InvalidRequest> {
+    let mut named: Vec<(LegalAction, &LegalAction)> = Vec::with_capacity(offer.actions().len());
     for action in offer.actions() {
         let designates = action.designates().iter();
         let designates = designates.map(|piece| hidden.name(piece).to_owned()).collect();
-        named.push(LegalAction::new(action.kind(), designates)?);
+        named.push((LegalAction::new(action.kind(), designates)?, action));
     }
     if !offer.served() {
-        named.sort_by(|a, b| a.id().cmp(b.id()));
+        named.sort_by(|(a, _), (b, _)| a.id().cmp(b.id()));
     }
 
     Ok(named)

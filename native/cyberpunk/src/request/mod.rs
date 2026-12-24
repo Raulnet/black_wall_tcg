@@ -35,6 +35,7 @@ use std::fmt;
 pub use action_kind::{ActionKind, REQUEST_KINDS, request_from_str, request_rule, request_str};
 pub use effect_ask::EffectAsk;
 pub use legal_action::LegalAction;
+pub(crate) use legal_action::LegalActionPayload;
 pub use offer::{Offer, RefusalReading};
 pub use pending::{read_pending, write_pending};
 pub use verdict::ActionVerdict;

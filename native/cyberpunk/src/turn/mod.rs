@@ -124,17 +124,17 @@
 //! aucune des 90 parties rejouées ne concède.
 
 mod activate;
-mod activate_rules;
+pub(crate) mod activate_rules;
 mod attack;
 mod attack_reading;
 pub(crate) mod attack_rules;
 mod call;
-mod call_rules;
+pub(crate) mod call_rules;
 pub(crate) mod defeat;
 mod end;
 mod fight;
 pub(crate) mod gear;
-mod go_solo_rules;
+pub(crate) mod go_solo_rules;
 mod legend;
 mod main_phase_offer;
 pub(crate) mod overtime;

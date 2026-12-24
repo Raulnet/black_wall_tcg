@@ -26,7 +26,7 @@ pub struct LegalAction {
 
 /// La forme servie au siège qui répond, champ par champ dans l'ordre de `toArray()`, chaque clef toujours présente.
 #[derive(Serialize)]
-pub(super) struct LegalActionPayload<'a> {
+pub(crate) struct LegalActionPayload<'a> {
     id: &'a str,
     kind: &'static str,
     label: &'static str,
@@ -91,7 +91,7 @@ impl LegalAction {
         &self.id
     }
 
-    pub(super) fn payload(&self) -> LegalActionPayload<'_> {
+    pub(crate) fn payload(&self) -> LegalActionPayload<'_> {
         LegalActionPayload {
             id: &self.id,
             kind: self.kind.as_str(),

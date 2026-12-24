@@ -72,7 +72,7 @@ fn sees(zone: ZoneKind, card: &CardInstance, holder: i64, viewer: i64) -> bool {
 }
 
 /// `ZoneKind::cardZones()` : les sept zones de cartes d'un siège, dans l'ordre de l'enum PHP, chacune avec son nom.
-fn card_zones(seat: &SeatState) -> [(ZoneKind, &'static str, &[CardInstance]); 7] {
+pub(super) fn card_zones(seat: &SeatState) -> [(ZoneKind, &'static str, &[CardInstance]); 7] {
     let zones = &seat.zones;
 
     [

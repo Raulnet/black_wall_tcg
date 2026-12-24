@@ -10,21 +10,26 @@
 //! |---|---|---|
 //! | [`hidden`] | — | `CyberpunkHiddenCards` |
 //! | [`mask`] | `state` ; les actions nommées pour le siège | `CyberpunkSeatMask`, `CyberpunkEffectsMask` |
-//! | [`awaiting`] | `awaiting` | `CyberpunkAwaiting` |
+//! | [`awaiting`], [`arrivals`] | `awaiting` | `CyberpunkAwaiting`, `CyberpunkGigArrivals` |
+//! | [`offers`], [`prices`] | `legalActions` | `CyberpunkSeatMask::actions()`, `CyberpunkOfferPrices` |
+//! | [`acts`] | `acts` | `CyberpunkActs` |
+//! | [`legend_call`] | `legendCall` | `CyberpunkLegendCall` |
 //! | [`board`] | `board` | `CyberpunkBoard`, `CyberpunkSeatMask::board()` |
+//! | [`effects`] | `effects` | `CyberpunkEffectsView` |
 //! | [`readings`] | `costs`, `result` | `CyberpunkSeatReadings` |
-//!
-//! <a id="non-servies"></a>
-//! **Une clef pas encore portée est nommée, jamais devinée** : [`UNSERVED`] les liste, la vue les rend sous `unserved` et
-//! n'écrit pas la clef elle-même. Une fiche qui en porte une ajoute son champ à sa place dans [`Payload`] et retire son
-//! nom de la liste ; la liste vide, `unserved` disparaît.
 //!
 //! La vue ne joue rien : ni `advance`, ni `answer`, ni `play` ne passent par ici.
 
+pub mod acts;
+pub mod arrivals;
 pub mod awaiting;
 pub mod board;
+pub mod effects;
 pub mod hidden;
+pub mod legend_call;
 pub mod mask;
+pub mod offers;
+pub mod prices;
 pub mod readings;
 
 use serde::Serialize;
@@ -36,15 +41,6 @@ use crate::effect::persistent::Question;
 use crate::referee::NotPorted;
 use crate::request::{LegalAction, Offer};
 use crate::state::{GameState, Phase, to_php_json};
-
-/// Les clefs du contrat que cette vue ne rend pas encore (E12/2.6).
-pub const UNSERVED: &[&str] = &[
-    "awaiting.effect.arrivals",
-    "legalActions",
-    "acts",
-    "legendCall",
-    "effects",
-];
 
 /// La question d'un lecteur à un état, et ce que toutes les clefs de la vue en lisent.
 pub struct Reading<'a> {
@@ -110,9 +106,10 @@ impl<'a> Reading<'a> {
         LegalAction::new(read.kind(), identities).map_or_else(|_| action.to_owned(), |named| named.id().to_owned())
     }
 
-    /// Le `result` de la route, à l'octet du PHP pour chaque clef rendue. `action` est l'identifiant à relire.
+    /// Le `result` de la route, à l'octet du PHP. `action` est l'identifiant à relire.
     pub fn write(&self, action: Option<&str>) -> Result<String, NotPorted> {
         let state = self.state();
+        let offered = offers::of(self)?;
 
         Ok(to_php_json(&Payload {
             masked: self.viewer.is_some(),
@@ -122,12 +119,15 @@ impl<'a> Reading<'a> {
             first_player: state.first_player,
             active_seat: state.active_seat,
             awaiting: awaiting::of(self)?,
+            legal_actions: &offered,
+            acts: acts::of(self, &offered)?,
+            legend_call: legend_call::of(self)?,
             board: board::of(self)?,
+            effects: effects::of(self)?,
             costs: readings::costs(self)?,
             result: readings::result(state),
             state: mask::state(self),
             action: action.map(|action| self.unmask(action)),
-            unserved: UNSERVED,
         }))
     }
 }
@@ -143,10 +143,13 @@ struct Payload<'a> {
     first_player: Option<i64>,
     active_seat: Option<i64>,
     awaiting: Option<awaiting::Awaiting<'a>>,
+    legal_actions: &'a [offers::Offered],
+    acts: Option<acts::Acts<'a>>,
+    legend_call: Option<legend_call::LegendCall>,
     board: board::Board<'a>,
+    effects: effects::Panel<'a>,
     costs: Vec<readings::Cost<'a>>,
     result: Option<readings::Ending>,
     state: mask::Served<'a>,
     action: Option<String>,
-    unserved: &'static [&'static str],
 }

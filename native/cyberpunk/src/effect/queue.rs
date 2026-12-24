@@ -46,6 +46,19 @@ fn of(pending: &[EffectInstance], seat: i64) -> Vec<&EffectInstance> {
     pending.iter().filter(|effect| effect.controller == seat).collect()
 }
 
+/// `EffectQueue::order()` (E8/4.8) : les effets en attente dans l'ordre où la file les sert MAINTENANT — ceux du siège
+/// servi, puis ceux de l'autre, chacun dans son ordre d'arrivée. Un effet qui s'ajoute, ou une réponse à `order_effects`,
+/// peut le changer : c'est ce qu'un écran montre, l'ouverture ne le lit pas.
+pub fn order(state: &GameState) -> Vec<&EffectInstance> {
+    let pending = &state.effects.pending;
+    if pending.is_empty() {
+        return Vec::new();
+    }
+    let seat = served(state, pending);
+
+    [of(pending, seat), of(pending, 1 - seat)].concat()
+}
+
 /// `EffectQueue::next()` : le pas de la file — l'état rendu tel quel quand rien n'est en attente. Deux effets du siège servi ou
 /// plus demandent `order_effects` ; un seul s'ouvre. Le hasard de l'arbitre est threadé jusqu'à
 /// l'ouverture (`Resolving::$chance` du PHP).

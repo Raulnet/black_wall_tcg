@@ -81,13 +81,13 @@ pub(crate) fn refusal(
 }
 
 /// `Board::card($owner, ZoneKind::Legends, $id)` : la première carte du Legends area qui porte cette identité.
-pub(super) fn legend<'a>(legends: &'a [CardInstance], id: &str) -> Option<&'a CardInstance> {
+pub(crate) fn legend<'a>(legends: &'a [CardInstance], id: &str) -> Option<&'a CardInstance> {
     legends.iter().find(|card| card.id == id)
 }
 
 /// `$this->gestures?->callCost($state, $seat, self::COST) ?? self::COST` — [le coût](self#le-cout) : 1 €$, ou 0 au
 /// tour du siège sous une ligne « Call a Legend for free » qui s'applique — portée depuis la fiche 3.25 par
 /// [`crate::effect::persistent::call_cost`].
-pub(super) fn cost(question: &Question, seat: i64) -> Result<i64, NotPorted> {
+pub(crate) fn cost(question: &Question, seat: i64) -> Result<i64, NotPorted> {
     crate::effect::persistent::call_cost(question, seat, COST)
 }

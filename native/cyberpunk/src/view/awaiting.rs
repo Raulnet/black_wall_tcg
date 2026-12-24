@@ -6,16 +6,16 @@
 //!   `text` à `null` pour le seul siège qui n'est pas interrogé ; `dice`, les dés déjà choisis pour le nombre demandé ;
 //! - **`attack`** et **`question`** : l'attaque dont une React Step parle (9.7).
 //!
-//! `effect.arrivals` (`CyberpunkGigArrivals`) est à E12/2.6 ; `effect.name` et `options` restent au PHP.
+//! `effect.arrivals` est à [`super::arrivals`] ; `effect.name` et `options` restent au PHP.
 
 use std::borrow::Cow;
 
 use serde::Serialize;
 
-use super::Reading;
+use super::{Reading, arrivals};
 use crate::effect::ability;
 use crate::referee::NotPorted;
-use crate::request::{EffectAsk, designation};
+use crate::request::{EffectAsk, Offer, designation};
 use crate::state::{GameState, RequestKind};
 
 const TO_THE_ASKED: &str = " · à vous";
@@ -34,7 +34,7 @@ pub struct Awaiting<'a> {
     reaction: Option<Reaction<'a>>,
 }
 
-/// `EffectAsk::toArray()` vu du lecteur, puis `dice` pour un nombre demandé.
+/// `EffectAsk::toArray()` vu du lecteur, puis `dice` et, pour un Gig, `arrivals` pour un nombre demandé.
 #[derive(Serialize)]
 struct AskedEffect<'a> {
     effect: i64,
@@ -48,6 +48,8 @@ struct AskedEffect<'a> {
     max: Option<i64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     dice: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    arrivals: Option<arrivals::Arrivals<'a>>,
 }
 
 #[derive(Serialize)]
@@ -68,7 +70,7 @@ pub fn of<'a>(reading: &'a Reading) -> Result<Option<Awaiting<'a>>, NotPorted> {
         return Ok(None);
     };
     let request = offer.request();
-    let effect = offer.ask().map(|ask| asked(reading, ask, request.seat, request.kind));
+    let effect = offer.ask().map(|ask| asked(reading, offer, ask)).transpose()?;
 
     Ok(Some(Awaiting {
         seat: request.seat,
@@ -94,22 +96,24 @@ fn label(label: &'static str, asked: i64, viewer: Option<i64>) -> Cow<'static, s
     }
 }
 
-/// `CyberpunkAwaiting::source()`, puis les dés d'un nombre demandé.
-fn asked<'a>(reading: &'a Reading, ask: &'a EffectAsk, seat: i64, kind: RequestKind) -> AskedEffect<'a> {
+/// `CyberpunkAwaiting::source()`, puis les dés d'un nombre demandé et où chaque nombre mène.
+fn asked<'a>(reading: &'a Reading, offer: &'a Offer, ask: &'a EffectAsk) -> Result<AskedEffect<'a>, NotPorted> {
     let hidden = reading.hidden().hides(&ask.source);
+    let number = offer.request().kind == RequestKind::ChooseNumber;
 
-    AskedEffect {
+    Ok(AskedEffect {
         effect: ask.effect,
         source: reading.hidden().name(&ask.source),
         card: (!hidden).then_some(ask.card.as_str()),
         line: ask.line,
         at: &ask.at,
-        text: (!hidden || reading.viewer() == Some(seat)).then_some(ask.text.as_str()),
+        text: (!hidden || reading.viewer() == Some(offer.request().seat)).then_some(ask.text.as_str()),
         rule: &ask.rule,
         min: ask.min,
         max: ask.max,
-        dice: (kind == RequestKind::ChooseNumber).then(|| chosen_dice(reading.state())),
-    }
+        dice: number.then(|| chosen_dice(reading.state())),
+        arrivals: if number { arrivals::of(reading, offer)? } else { None },
+    })
 }
 
 /// `CyberpunkAwaiting::chosenDice()` : les dés déjà liés sous la prochaine place de l'effet en cours.

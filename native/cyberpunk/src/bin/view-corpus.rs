@@ -9,12 +9,10 @@
 //!
 //! <a id="hors-comparaison"></a>
 //! **Ce qui sort de la comparaison est une liste écrite**, jamais une tolérance : [`ELSEWHERE`] (la session et les autres
-//! routes), [`TEXTS`] (les textes restés au PHP) et `view::UNSERVED` (les clefs que la vue dit ne pas rendre). Porter une
-//! clef et la retirer d'`UNSERVED` suffit donc à la faire comparer.
+//! routes) et [`TEXTS`] (les textes restés au PHP, `http.md#textes`). Toute clef que le contrat donne à la vue est comparée.
 //!
 //! Et, sur les mêmes états :
 //!
-//! - **l'offre nommée pour le siège** (`mask::actions`) est celle du PHP, prix, gain et noms exceptés ;
 //! - **démasquer** : chaque identifiant servi au siège interrogé, relu, rend les identités de l'offre du moteur ; et la
 //!   réponse jouée au rang suivant, telle que le PHP l'a masquée pour ce siège, est envoyée dans `action` et doit rendre
 //!   celle que le PHP a écrite sans masque ;
@@ -37,7 +35,7 @@ use engine_cyberpunk::chance::{Chance, DrawList};
 use engine_cyberpunk::effect::sights;
 use engine_cyberpunk::referee::Referee;
 use engine_cyberpunk::state::{self, GameState};
-use engine_cyberpunk::view::{self, Reading, mask};
+use engine_cyberpunk::view::Reading;
 use serde_json::{Map, Value, json};
 
 use corpus::{READERS, member, members, read, strip};
@@ -50,11 +48,13 @@ const TEXTS: &[&str] = &[
     "awaiting.options",
     "awaiting.effect.name",
     "legalActions.names",
+    "effects.queue.name",
+    "effects.resolving.name",
+    "effects.suspended.name",
+    "effects.replaced.name",
 ];
 /// Ce que la vue ajoute à la projection.
-const ADDED: &[&str] = &["action", "unserved"];
-/// Ce que la fiche 2.6 ajoute à une action nommée pour le siège.
-const PRICED: &[&str] = &["cost", "gain", "names"];
+const ADDED: &[&str] = &["action"];
 
 fn main() -> ExitCode {
     let Some(dir) = std::env::args().nth(1) else {
@@ -154,7 +154,7 @@ impl Game<'_> {
                 let counts = tally.views.entry(label).or_default();
                 counts[0] += 1;
                 counts[1] += usize::from(same);
-                self.reading(&place, &state, *seat, php, tally);
+                self.reading(&place, &state, *seat, tally);
             }
         }
 
@@ -212,7 +212,7 @@ impl Game<'_> {
             tally.taken += 1;
             tally.exercise("réponse jouée, nommée par une place", masked != real);
         }
-        let outside: Vec<&str> = [ELSEWHERE, TEXTS, view::UNSERVED].concat();
+        let outside: Vec<&str> = [ELSEWHERE, TEXTS].concat();
         let (expected, answered) = (strip(php, "", &outside), strip(rust, "", ADDED));
         if expected == answered {
             return true;
@@ -230,8 +230,8 @@ impl Game<'_> {
         false
     }
 
-    /// Ce que la vue lit sans le rendre encore, ce qu'elle ne doit jamais dire, et ce que l'état exerce.
-    fn reading(&self, place: &str, state: &GameState, seat: Option<i64>, php: &str, tally: &mut Tally) {
+    /// Ce que l'offre servie relit, ce que la vue ne doit jamais dire, et ce que l'état exerce.
+    fn reading(&self, place: &str, state: &GameState, seat: Option<i64>, tally: &mut Tally) {
         let source = Chance::for_game(state.seed, state.seed.is_none().then(DrawList::default));
         let offer = Referee::new(source.expect("le hasard d'un état lu")).offer(state);
         let offer = offer.expect("la route vient de servir cet état");
@@ -250,13 +250,10 @@ impl Game<'_> {
         let Some(offer) = offer.as_ref().filter(|offer| Some(offer.request().seat) == seat) else {
             return;
         };
-        let named = mask::actions(offer, reading.hidden()).expect("une place est une désignation");
-        let rust: Vec<String> = named.iter().map(|action| action.write()).collect();
-        let php = strip(member(php, "legalActions").unwrap_or("[]"), "", PRICED);
-        if format!("[{}]", rust.join(",")) != php {
-            tally.gap(place, &format!("l'offre nommée : PHP {php}\n  Rust {rust:?}"));
-        }
-        let mut read: Vec<String> = named.iter().map(|action| reading.unmask(action.id())).collect();
+        let view: Value = serde_json::from_str(&written).expect("la vue est du JSON");
+        let named = view["legalActions"].as_array().expect("une liste").iter();
+        let named: Vec<&str> = named.filter_map(|action| action["id"].as_str()).collect();
+        let mut read: Vec<String> = named.iter().map(|id| reading.unmask(id)).collect();
         let mut real: Vec<String> = offer.actions().iter().map(|action| action.id().to_owned()).collect();
         read.sort();
         real.sort();
@@ -268,10 +265,7 @@ impl Game<'_> {
         }
         tally.offers += 1;
         tally.actions += named.len();
-        tally.placed += named
-            .iter()
-            .filter(|action| reading.unmask(action.id()) != action.id())
-            .count();
+        tally.placed += named.iter().filter(|id| reading.unmask(id) != **id).count();
     }
 }
 
@@ -358,6 +352,160 @@ fn exercises(reading: &Reading, written: &str, tally: &mut Tally) {
     let changed = |cost: &Value| cost["id"].as_str().map(|id| printed[id]) != Some(cost["cost"].as_i64());
     tally.exercise("coût d'une carte de la main changé", costs.iter().any(changed));
     exercises_board(&view["board"], tally);
+    exercises_offers(&view, tally);
+    exercises_effects(reading, &view, tally);
+}
+
+/// Ce que les offres de cette vue exercent (fiche E12/2.6) : chaque prix, les gestes, l'appel d'une Legend.
+fn exercises_offers(view: &Value, tally: &mut Tally) {
+    let offers = view["legalActions"].as_array().expect("une liste");
+    for (kind, paid) in [
+        ("play_unit", "offre : play_unit, prix"),
+        ("play_gear", "offre : play_gear, prix"),
+        ("play_program", "offre : play_program, prix"),
+        ("react_play_program", "offre : react_play_program, prix"),
+        ("play_legend", "offre : play_legend, prix"),
+        ("go_solo", "offre : go_solo, prix"),
+        ("call_legend", "offre : call_legend à 1 €$"),
+        ("react_call_legend", "offre : react_call_legend, prix"),
+        ("activate", "offre : activate, prix"),
+        ("react_activate", "offre : react_activate, prix"),
+        ("apply_effect", "offre : apply_effect, prix"),
+    ] {
+        let priced = |offer: &Value| offer["kind"] == kind && offer["cost"].as_i64() > Some(0);
+        tally.exercise(paid, offers.iter().any(priced));
+    }
+    let free = |kind: &str| offers.iter().any(|offer| offer["kind"] == kind && offer["cost"] == 0);
+    tally.exercise("offre : call_legend gratuit", free("call_legend"));
+    tally.exercise("offre : activate à 0 €$", free("activate"));
+    tally.exercise(
+        "offre : apply_effect sans prix",
+        offers
+            .iter()
+            .any(|offer| offer["kind"] == "apply_effect" && offer["cost"].is_null()),
+    );
+    tally.exercise("offre : un gain", offers.iter().any(|offer| offer["gain"] == 1));
+
+    let acts = &view["acts"];
+    for (form, key) in [
+        ("gestes : play", "play"),
+        ("gestes : sell", "sell"),
+        ("gestes : call", "call"),
+        ("gestes : attack", "attack"),
+    ] {
+        tally.exercise(form, acts[key].is_object());
+    }
+    let several = |key: &str| acts[key]["count"].as_u64() > Some(1);
+    tally.exercise("gestes : plusieurs jouables", several("play"));
+    tally.exercise("gestes : plusieurs cartes à vendre", several("sell"));
+    tally.exercise("gestes : plusieurs attaquants", several("attack"));
+    let lines = acts["effects"].as_array().map_or(&[][..], Vec::as_slice);
+    let quick = |line: &Value| line["text"].as_str().is_some_and(|text| text.starts_with("{Quick}"));
+    tally.exercise(
+        "gestes : un effet, son coût retiré du texte",
+        lines.iter().any(|one| !quick(one)),
+    );
+    tally.exercise("gestes : un effet {Quick}, son texte entier", lines.iter().any(quick));
+
+    let reason = &view["legendCall"]["reason"];
+    tally.exercise("appel offert", view["legendCall"].is_object() && reason.is_null());
+    for (form, cause, rule) in [
+        ("appel grisé : called", "called", "11.14.2"),
+        ("appel grisé : eddies", "eddies", "11.1.2"),
+        ("appel grisé : turn", "turn", "11.14.2.1"),
+        ("appel grisé : phase", "phase", "11.14.2.1"),
+        ("appel grisé : pending (10.11.1)", "pending", "10.11.1"),
+        ("appel grisé : pending (9.1)", "pending", "9.1"),
+    ] {
+        tally.exercise(form, reason["cause"] == cause && reason["rule"] == rule);
+    }
+}
+
+/// Ce que le panneau des effets de cette vue exerce (fiche E12/2.6), et les arrivées d'un Gig.
+fn exercises_effects(reading: &Reading, view: &Value, tally: &mut Tally) {
+    let panel = &view["effects"];
+    let all = |key: &str| panel[key].as_array().expect("une liste").as_slice();
+    let queue = all("queue");
+    let ids = |list: &[Value], key: &str| -> Vec<Value> { list.iter().map(|one| one[key].clone()).collect() };
+    let arrived: Vec<Value> = reading
+        .state()
+        .effects
+        .pending
+        .iter()
+        .map(|one| json!(one.id))
+        .collect();
+    tally.exercise("effets : une file de deux ou plus", queue.len() > 1);
+    tally.exercise("effets : une file des deux sièges", {
+        let seats = ids(queue, "seat");
+        seats.contains(&json!(0)) && seats.contains(&json!(1))
+    });
+    tally.exercise(
+        "effets : une file servie hors de l'ordre d'arrivée",
+        ids(queue, "effect") != arrived,
+    );
+    let hidden = |one: &Value| one.is_object() && one["card"].is_null();
+    tally.exercise("effets : source cachée dans `queue`", queue.iter().any(hidden));
+    tally.exercise("effets : source cachée dans `resolving`", hidden(&panel["resolving"]));
+    tally.exercise("effets : un effet suspendu", panel["suspended"].is_object());
+    tally.exercise("effets : source cachée dans `suspended`", hidden(&panel["suspended"]));
+    let replaced = all("replaced");
+    tally.exercise(
+        "effets : un remplacement d'une carte",
+        replaced.iter().any(|one| one["cards"] != json!([])),
+    );
+    tally.exercise(
+        "effets : un remplacement d'un Gig",
+        replaced.iter().any(|one| one["dice"] != json!([])),
+    );
+    tally.exercise(
+        "effets : pièce qui remplace, cachée ou partie",
+        replaced.iter().any(|one| one["printed"].is_null()),
+    );
+    for (form, applied) in [
+        ("effets : remplacement à offrir", json!(null)),
+        ("effets : remplacement appliqué", json!(true)),
+        ("effets : remplacement refusé", json!(false)),
+    ] {
+        tally.exercise(form, replaced.iter().any(|one| one["applied"] == applied));
+    }
+    let shown = |seats: usize| {
+        all("sights")
+            .iter()
+            .any(|one| one["seats"].as_array().map(Vec::len) == Some(seats))
+    };
+    tally.exercise("effets : une carte montrée au seul contrôleur", shown(1));
+    tally.exercise("effets : une carte montrée aux deux sièges", shown(2));
+
+    let effect = &view["awaiting"]["effect"];
+    let arrivals = effect["arrivals"].as_object();
+    let number = view["awaiting"]["kind"] == "choose_number";
+    tally.exercise(
+        "arrivées : aucune, le nombre n'ajuste pas un Gig",
+        number && arrivals.is_none(),
+    );
+    let any = |test: &dyn Fn(&str) -> bool| arrivals.is_some_and(|all| all.keys().any(|key| test(key)));
+    tally.exercise("arrivées : `n0`", any(&|key| key == "n0"));
+    tally.exercise(
+        "arrivées : un nombre négatif (`adjust`)",
+        any(&|key| key.starts_with("n-")),
+    );
+    let dice = reading.state().seats.iter().flat_map(|seat| &seat.zones.gig);
+    let before: Vec<i64> = dice.map(|die| die.value).collect();
+    let values = arrivals.into_iter().flat_map(|all| all.iter());
+    let changes: Vec<(&String, i64)> = values
+        .filter_map(|(key, to)| Some((key, to["value"].as_i64()?)))
+        .collect();
+    let zero = changes.iter().find(|(key, _)| *key == "n0").map(|(_, value)| *value);
+    let from = zero.or_else(|| (before.len() == 1).then(|| before[0]));
+    let moved = |up: bool| {
+        from.is_some_and(|from| {
+            changes
+                .iter()
+                .any(|(key, to)| !key.starts_with("n-") && *to != from && (*to > from) == up)
+        })
+    };
+    tally.exercise("arrivées : un nombre qui augmente", moved(true));
+    tally.exercise("arrivées : un nombre positif qui diminue (`decrease`)", moved(false));
 }
 
 /// Ce que le plateau de cette vue exerce (fiche E12/2.5).
@@ -451,7 +599,6 @@ fn print(version: &str, tally: &Tally, seconds: f64) {
     let total = |index: usize| tally.views.values().map(|counts| counts[index]).sum::<usize>();
     println!("| **total** | {} | {} |", total(0), total(1));
     println!();
-    println!("Non servies, hors de la comparaison : {}", view::UNSERVED.join(", "));
     println!(
         "{} offres nommées pour leur siège, {} actions, dont {} par une place ; toutes démasquées",
         tally.offers, tally.actions, tally.placed
