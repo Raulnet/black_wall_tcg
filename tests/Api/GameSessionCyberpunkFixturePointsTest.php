@@ -50,6 +50,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 class GameSessionCyberpunkFixturePointsTest extends WebTestCase
 {
+    use SessionsPlayedByPhp;
+
     private const string FIXTURES = __DIR__ . '/../js/e2e/fixtures';
 
     /**

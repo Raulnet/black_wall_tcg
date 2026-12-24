@@ -16,6 +16,7 @@ use App\Plugin\CyberpunkTCG\Game\Deck\GameDeck;
 use App\Plugin\CyberpunkTCG\Game\Deck\GameDeckReader;
 use App\Plugin\CyberpunkTCG\Game\Setup\GameOrigin;
 use App\Plugin\CyberpunkTCG\Game\State\GameStateVersion;
+use App\Tests\Api\SessionsPlayedByPhp;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -35,6 +36,8 @@ use Symfony\Component\Console\Tester\CommandTester;
  */
 class CyberpunkInitGameCommandTest extends KernelTestCase
 {
+    use SessionsPlayedByPhp;
+
     private const string DECKS = __DIR__ . '/../../../../src/Plugin/CyberpunkTCG/Resources/Decks/';
     private const string CORPUS = __DIR__ . '/../../../../src/Plugin/CyberpunkTCG/Cards/cards.json';
 

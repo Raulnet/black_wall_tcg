@@ -31,8 +31,10 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  *
  * Everything is written inside one transaction rolled back after each test.
  */
-final class GameSessionCyberpunkJournalTest extends WebTestCase
+class GameSessionCyberpunkJournalTest extends WebTestCase
 {
+    use SessionsPlayedByPhp;
+
     private const array FIXTURES = ['cyberpunk-board', 'cyberpunk-effects'];
 
     private KernelBrowser $client;

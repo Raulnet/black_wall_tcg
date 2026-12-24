@@ -36,6 +36,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 class GameSessionCyberpunkFixtureTest extends WebTestCase
 {
+    use SessionsPlayedByPhp;
+
     private const string FIXTURE = __DIR__ . '/../js/e2e/fixtures/cyberpunk-setup.json';
 
     private KernelBrowser $client;

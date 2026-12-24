@@ -48,6 +48,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 class GameSessionCyberpunkTurnTest extends WebTestCase
 {
+    use SessionsPlayedByPhp;
+
     /** A whole game: the pure engine's ends between turns 10 and 15 (E8/2.10); twice that is a defect. */
     private const int MAX_TURN = 40;
 

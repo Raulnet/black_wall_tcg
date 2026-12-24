@@ -39,6 +39,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 class GameSessionCyberpunkEffectsTest extends WebTestCase
 {
+    use SessionsPlayedByPhp;
+
     private const int MAX_CALLS = 3000;
 
     private const array EFFECT_KINDS = ['optional_effect', 'choose_targets', 'choose_option', 'choose_number',

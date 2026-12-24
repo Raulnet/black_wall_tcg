@@ -35,6 +35,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 class GameSessionCyberpunkTest extends WebTestCase
 {
+    use SessionsPlayedByPhp;
+
     private const string DECKS = __DIR__ . '/../../src/Plugin/CyberpunkTCG/Resources/Decks/';
     private const string CORPUS = __DIR__ . '/../../src/Plugin/CyberpunkTCG/Cards/cards.json';
     private const array LISTS = ['gig control' => 'gig_control', 'Hanako Control' => 'hanako_control'];
