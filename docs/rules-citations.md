@@ -15,7 +15,7 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | Règles distinctes citées | 1 990 |
 | Fichiers citants | 1 830 |
 | Citations vers un numéro **inexistant** | 2 958 |
-| Candidats que la grammaire ne classe pas | 21 614 |
+| Candidats que la grammaire ne classe pas | 21 621 |
 
 ## Par racine
 
@@ -36,9 +36,9 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 |---|---|---|
 | carte | 46 761 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 18 737 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| millier | 14 761 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 10 254 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 9 490 | une date `AAAA-MM-JJ` |
+| millier | 14 762 | un séparateur de milliers (« 1 072 cartes ») |
+| pas-un-numero-du-reglement | 10 257 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 9 492 | une date `AAAA-MM-JJ` |
 | unite | 510 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 152 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 101 | un pourcentage |
@@ -5079,10 +5079,10 @@ C'est une règle du dépôt, écrite dans ce fichier même : « *le moment où l
 
 | Ligne | Règle | Contexte |
 |---|---|---|
-| 503 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
-| 505 | 475 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
-| 505 | 482 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
-| 512 | 480 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 512 | 481 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 512 | 479.2 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 514 | 479.4.b | cost. Snapshotting (479.4.b) is written since task-92 and moves no schema: what the rule remembers |
+| 506 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
+| 508 | 475 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
+| 508 | 482 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
+| 515 | 480 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 515 | 481 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 515 | 479.2 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 517 | 479.4.b | cost. Snapshotting (479.4.b) is written since task-92 and moves no schema: what the rule remembers |

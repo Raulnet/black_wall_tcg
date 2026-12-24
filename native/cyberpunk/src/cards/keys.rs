@@ -5,7 +5,7 @@
 //! Un champ `Some` est une clef présente : le compilateur du texte n'écrit pas de clef nulle dans un nœud. Les clefs
 //! toujours présentes (`kind`, `verb`, `verbs`, `test`, `text`) ne sont pas rendues : chaque gestionnaire les lit.
 //!
-//! [`keyed!`] déstructure le type champ par champ, sans `..` : un champ ajouté au CardAst ne compile pas tant que sa
+//! `keyed!` déstructure le type champ par champ, sans `..` : un champ ajouté au CardAst ne compile pas tant que sa
 //! clef n'est pas écrite ici — il ne peut pas passer pour lu en silence.
 
 use serde::Serialize;
