@@ -201,17 +201,18 @@ make cyberpunk-cards-import
 # with its checklist (format `standard`); a refused list is reported with its lines and exits non-zero
 php bin/console cyberpunk:decks:import --dry-run                  # --file=… for one list
 make cyberpunk-decks-import
-# The community decks of the same source as lists under `Resources/Decks/community/`, found again by UUID, no author kept;
-# cache first, and only `cyberpunk:decks:import --community` puts them in base, never `make db`
+# The community decks of the same source as lists under `Resources/Decks/community/`, found again by UUID, no author kept,
+# each named with the code of its domains (`yyr`, `bbb`), a deck identical to a list already there refused; cache first,
+# and only `cyberpunk:decks:import --community` puts them in base, never `make db`
 php bin/console cyberpunk:decks:fetch --limit=24 --refresh        # the most liked first, --sort=recent; --offset, --all, --deck=UUID, --from=DIR, --delay=1, --dry-run
 make cyberpunk-decks-fetch ARGS="--limit=24"
 make deck-analyse GAME=cyberpunk_tcg                              # their analysis, one version per deck; `make db` runs it
 # Starts a game on two imported decks by the service of `POST /api/sessions`, without advancing it; a seat is `human`,
 # `cpu` or `cpu:BEHAVIOUR` (default `cpu`, the plugin's behaviour)
-php bin/console cyberpunk:game:init --deck1="gig control" --deck2="Hanako Control" --seed=7   # --seat1=human, --dry-run, --output=…
-make cyberpunk-game-init ARGS="--deck1='gig control' --deck2='Hanako Control' --seed=7"
+php bin/console cyberpunk:game:init --deck1="gig control GGY" --deck2="Hanako Control BBG" --seed=7   # --seat1=human, --dry-run, --output=…
+make cyberpunk-game-init ARGS="--deck1='gig control GGY' --deck2='Hanako Control BBG' --seed=7"
 # Which engine plays its sessions: `CYBERPUNK_SESSION_ENGINE`, `rust` (default, the `engine` service, which `make start` starts) or `php`, in `.env.local` or for one command (E12/5.1)
-docker compose exec -e CYBERPUNK_SESSION_ENGINE=php php php bin/console cyberpunk:game:init --deck1="gig control" --deck2="Hanako Control" --seed=7
+docker compose exec -e CYBERPUNK_SESSION_ENGINE=php php php bin/console cyberpunk:game:init --deck1="gig control GGY" --deck2="Hanako Control BBG" --seed=7
 # Its Setup measured on the nine lists, every ordered pair, replayed to the byte: no database, no network; its tracked
 # output is `src/Plugin/CyberpunkTCG/document/engine/measure.md`, and a replay that differs exits non-zero
 php bin/console cyberpunk:game:measure --format=table              # --write rewrites the report, --check is its guard
@@ -290,7 +291,7 @@ make cyberpunk-ast-generate
 make cyberpunk-ast-report
 make cyberpunk-ast-coverage                                       # cyberpunk-ast-coverage-check is its guard
 # Its interaction keys counted on the tracked corpus and the nine lists, no database, no network; what the index does not read
-php bin/console cyberpunk:interactions:report --format=markdown     # --graphs (each list's graph), --deck=gig_control
+php bin/console cyberpunk:interactions:report --format=markdown     # --graphs (each list's graph), --deck=gig_control_ggy
 php bin/console onepiece:rules:import                             # French reference locale, its own parser
 make rules-import GAME=riftbound
 make rules-import-all                                             # magic only; `make db` imports onepiece's and cyberpunk's after their cards

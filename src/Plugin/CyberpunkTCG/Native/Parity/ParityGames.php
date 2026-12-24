@@ -42,7 +42,7 @@ final readonly class ParityGames
     public const string FIXTURES = 'tests/js/e2e/fixtures';
 
     /** The two lists of the games of `random`, by file name. */
-    private const array RANDOM_PAIR = ['gig_control', 'hanako_control'];
+    private const array RANDOM_PAIR = ['gig_control_ggy', 'hanako_control_bbg'];
 
     private const int RANDOM_SEEDS = 10;
 
@@ -255,7 +255,7 @@ final readonly class ParityGames
         );
     }
 
-    /** The text of the list whose title (its first line, `# gig control`) is `$title`. */
+    /** The text of the list whose title (its first line, `# gig control GGY`) is `$title`. */
     private function titled(string $title): string
     {
         foreach ($this->lists as $list) {

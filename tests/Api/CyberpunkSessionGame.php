@@ -22,7 +22,7 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  */
 final class CyberpunkSessionGame
 {
-    private const array DECKS = ['gig control', 'Hanako Control'];
+    private const array DECKS = ['gig control GGY', 'Hanako Control BBG'];
 
     public readonly int $id;
 

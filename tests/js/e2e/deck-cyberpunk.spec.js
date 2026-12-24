@@ -1,5 +1,5 @@
 /*
- * `/decks` READS A CYBERPUNK TCG DECK (cyberpunk E4/5.1) — the reference deck `gig control`, which `make db-e2e`
+ * `/decks` READS A CYBERPUNK TCG DECK (cyberpunk E4/5.1) — the reference deck `gig control GGY`, which `make db-e2e`
  * imports, read in a browser.
  *
  * The game is reached through the navbar, as a reader does. The list names the deck; its page shows the three Legends,
@@ -30,11 +30,11 @@ test('a Cyberpunk TCG deck: Legends, RAM Limits, main deck by type, a linked che
         await page.goto(href);
 
         const list = page.locator('[data-deck-list]');
-        await expect(list).toContainText('gig control');
+        await expect(list).toContainText('gig control GGY');
         await page.screenshot({ path: `${CAPTURES}/1-la-liste-des-decks.png`, style: HIDE_TOOLBAR });
 
-        await list.locator('a.rb-cell-link', { hasText: 'gig control' }).click();
-        await expect(page.locator('h1.rb-deckhead__title')).toHaveText('gig control');
+        await list.locator('a.rb-cell-link', { hasText: 'gig control GGY' }).click();
+        await expect(page.locator('h1.rb-deckhead__title')).toHaveText('gig control GGY');
         await expect(page.locator('[data-deck-section="legends"] [data-deck-line]')).toHaveCount(3);
         await expect(page.locator('[data-ram-limit] .rb-num')).toHaveText(['0', '4', '0', '2']);
         await expect(page.locator('[data-deck-section="main"] [data-deck-type]'))
@@ -66,8 +66,8 @@ test('a Cyberpunk TCG deck with a sideboard: seven cards out of 0 to 7, eight gr
         const href = await page.locator('a.dropdown-item', { hasText: 'Cyberpunk TCG' }).first().getAttribute('href');
         await page.goto(href);
 
-        await page.locator('[data-deck-list] a.rb-cell-link', { hasText: 'Hanako Control' }).click();
-        await expect(page.locator('h1.rb-deckhead__title')).toHaveText('Hanako Control');
+        await page.locator('[data-deck-list] a.rb-cell-link', { hasText: 'Hanako Control BBG' }).click();
+        await expect(page.locator('h1.rb-deckhead__title')).toHaveText('Hanako Control BBG');
         const sideboard = page.locator('[data-deck-section="sideboard"]');
         await expect(sideboard.locator('.rb-deckgroup__count')).toHaveText('7 / 0–7');
         await expect(sideboard.locator('.rb-deckgroup__count--bad')).toHaveCount(0);

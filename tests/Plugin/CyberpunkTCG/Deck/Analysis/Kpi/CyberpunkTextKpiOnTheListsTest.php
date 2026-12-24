@@ -13,14 +13,15 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * The KPIs of the compiled text on the imported lists — cyberpunk E5/2.7. The values to find are the survey's
- * (`0.1-…md#familles-de-kpi`, its `## Mesures`), never recomputed here: hanako_control « Draw and hand » 18, ola_rry
- * « Destruction » 9, gig_control 12 `{Blocker}` and 5 `{Quick}`; printed power 10 or more: ola_rry 3, gig_control 0.
+ * (`0.1-…md#familles-de-kpi`, its `## Mesures`), never recomputed here: hanako_control_bbg « Draw and hand » 18,
+ * ola_rry « Destruction » 9, gig_control_ggy 12 `{Blocker}` and 5 `{Quick}`; printed power 10 or more: ola_rry 3,
+ * gig_control_ggy 0.
  */
 final class CyberpunkTextKpiOnTheListsTest extends KernelTestCase
 {
     public function testHanakoControlDrawAndHandIsEighteen(): void
     {
-        $groups = self::text()->effectGroups($this->population('Hanako Control'))['by_group'];
+        $groups = self::text()->effectGroups($this->population('Hanako Control BBG'))['by_group'];
 
         self::assertSame(18, $groups['hand']['copies']);
         self::assertSame(16, $groups['discard_trash']['copies']);
@@ -36,7 +37,7 @@ final class CyberpunkTextKpiOnTheListsTest extends KernelTestCase
 
     public function testGigControlHasTwelveBlockersAndFiveQuick(): void
     {
-        $population = $this->population('gig control');
+        $population = $this->population('gig control GGY');
         $reactions = (new CyberpunkAttackKpi())->reactions($population);
 
         self::assertSame(12, $reactions['blocker']['copies']);
@@ -47,7 +48,7 @@ final class CyberpunkTextKpiOnTheListsTest extends KernelTestCase
     }
 
     /**
-     * gig control (40 cards), C(40, 7) = 18 643 560 for the 7 cards seen on turn 1.
+     * gig control GGY (40 cards), C(40, 7) = 18 643 560 for the 7 cards seen on turn 1.
      *
      * - `attackers`: its 15 Units by cost, 2:3 3:5 5:5 7:2, none `{Adrenaline}`; a Unit attacks on turn T when it was
      *   seen and affordable on T − 1. First seat, turn 2 (ceiling 2 on turn 1): 3 copies, 1 − C(37, 7) / C(40, 7)
@@ -63,7 +64,7 @@ final class CyberpunkTextKpiOnTheListsTest extends KernelTestCase
      */
     public function testGigControlAttackersReactionsVerbsAndKeywordsAreSeen(): void
     {
-        $population = $this->population('gig control');
+        $population = $this->population('gig control GGY');
         $attack = new CyberpunkAttackKpi();
         $attackers = $attack->attackers($population);
         $blocker = $attack->reactions($population)['blocker'];
@@ -87,15 +88,15 @@ final class CyberpunkTextKpiOnTheListsTest extends KernelTestCase
     }
 
     /**
-     * Hanako Control's `cost_changes`, read from the printed text: Nocturne OP55 N1 (3) « play this Program for 1 €$ »
-     * is `this_card`, and its « {Go Solo} for -2 €$ » is `another`; Lizzy Wizzy: Delicate Weapon (2) plays a Program
-     * « for free » and Chrome Reverie (3) calls a Legend « for free »: `free` 5. Any kind: 3 + 2 + 3 = 8 copies,
-     * turn 1 1 − C(32, 7) / C(40, 7) = 1 − 3 365 856 / 18 643 560 = 0.819463. Alt Cunningham's -1 €$ is a Legend's,
-     * named and not counted.
+     * Hanako Control BBG's `cost_changes`, read from the printed text: Nocturne OP55 N1 (3) « play this Program for 1
+     * €$ » is `this_card`, and its « {Go Solo} for -2 €$ » is `another`; Lizzy Wizzy: Delicate Weapon (2) plays a
+     * Program « for free » and Chrome Reverie (3) calls a Legend « for free »: `free` 5. Any kind: 3 + 2 + 3 = 8
+     * copies, turn 1 1 − C(32, 7) / C(40, 7) = 1 − 3 365 856 / 18 643 560 = 0.819463. Alt Cunningham's -1 €$ is a
+     * Legend's, named and not counted.
      */
     public function testHanakoControlCostChanges(): void
     {
-        $changes = (new CyberpunkAstKpi())->costChanges($this->population('Hanako Control'));
+        $changes = (new CyberpunkAstKpi())->costChanges($this->population('Hanako Control BBG'));
 
         self::assertSame(3, $changes['by_kind']['this_card']['copies']);
         self::assertSame(3, $changes['by_kind']['another']['copies']);
@@ -110,13 +111,13 @@ final class CyberpunkTextKpiOnTheListsTest extends KernelTestCase
     }
 
     /**
-     * IDEAL BLUE MONO's 19 Units by printed power: 2 (4 copies), 3 (2), 4 (4), 6 (4), 7 (1), 8 (2) steal
+     * IDEAL BLUE MONO BBB's 19 Units by printed power: 2 (4 copies), 3 (2), 4 (4), 6 (4), 7 (1), 8 (2) steal
      * ⌊P / 10⌋ + 1 = 1 Gig each, 17 copies; Placide: Voodoo Sentinel, power 10, steals 2, 2 copies. Two or more,
      * turn 1 on its 44 cards: 1 − C(42, 7) / C(44, 7) = 1 − (37 · 36) / (44 · 43) = 1 − 1 332 / 1 892 = 0.295983.
      */
     public function testIdealBlueMonoStealPower(): void
     {
-        $steal = (new CyberpunkAttackKpi())->stealPower($this->population('IDEAL BLUE MONO'));
+        $steal = (new CyberpunkAttackKpi())->stealPower($this->population('IDEAL BLUE MONO BBB'));
 
         self::assertSame(['steals:1' => 17, 'steals:2' => 2], $steal['by_steals']);
         self::assertSame(0, $steal['no_power']);

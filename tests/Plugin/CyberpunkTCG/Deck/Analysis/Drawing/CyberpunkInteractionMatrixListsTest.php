@@ -26,14 +26,14 @@ final class CyberpunkInteractionMatrixListsTest extends KernelTestCase
      * rule cells]
      */
     private const array SURVEY = [
-        'gig control' => [16, 10, 0, 4, 3, 41, 6, 6],
-        'Hanako Control' => [18, 13, 2, 3, 3, 51, 4, 5],
-        'IDEAL BLUE MONO' => [22, 9, 0, 0, 4, 54, 2, 6],
+        'gig control GGY' => [16, 10, 0, 4, 3, 41, 6, 6],
+        'Hanako Control BBG' => [18, 13, 2, 3, 3, 51, 4, 5],
+        'IDEAL BLUE MONO BBB' => [22, 9, 0, 0, 4, 54, 2, 6],
         'OLA RRG' => [17, 13, 0, 3, 4, 40, 5, 7],
         'OLA RRG Jackie' => [17, 12, 0, 3, 4, 38, 4, 7],
         'ola RRY' => [14, 12, 0, 2, 5, 34, 4, 8],
-        "RareTotem's YYR Deck Updated 12.03.26" => [19, 14, 0, 3, 5, 46, 3, 9],
-        'Relic Smasher' => [17, 10, 0, 1, 6, 36, 3, 9],
+        'YYR River' => [19, 14, 0, 3, 5, 46, 3, 9],
+        'Relic Smasher YYY' => [17, 10, 0, 1, 6, 36, 3, 9],
         'YYR' => [16, 13, 0, 3, 5, 35, 3, 8],
     ];
 

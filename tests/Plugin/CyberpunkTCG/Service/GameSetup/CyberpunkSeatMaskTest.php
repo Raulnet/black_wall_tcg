@@ -27,8 +27,8 @@ use PHPUnit\Framework\TestCase;
  * What one seat may read of a real setup — cyberpunk E8/4.3: one test per thing hidden, and the invariance (two states
  * that differ only by what a seat does not see give it the same projection, byte for byte).
  *
- * The setup is `gig control` (seat 0) against `Hanako Control` (seat 1), played by the pure engine: the first player
- * goes first, seat 0 takes its mulligan, seat 1 keeps — every imposed step and every answer of the setup is met.
+ * The setup is `gig control GGY` (seat 0) against `Hanako Control BBG` (seat 1), played by the pure engine: the first
+ * player goes first, seat 0 takes its mulligan, seat 1 keeps — every imposed step and every answer of the setup is met.
  */
 final class CyberpunkSeatMaskTest extends TestCase
 {
@@ -346,7 +346,7 @@ final class CyberpunkSeatMaskTest extends TestCase
      */
     private function playedSetup(): array
     {
-        $state = Setups::origin('gig_control.txt', 'hanako_control.txt', self::SEED);
+        $state = Setups::origin('gig_control_ggy.txt', 'hanako_control_bbg.txt', self::SEED);
         $referee = Referee::for($state);
         $states = [$state];
         $steps = [];

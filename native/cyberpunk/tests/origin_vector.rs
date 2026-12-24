@@ -108,7 +108,7 @@ fn un_corps_faux_est_une_requete_fausse() {
     let vector = vector();
     let good = body(
         &vector,
-        &json!(["gig_control", "hanako_control"]),
+        &json!(["gig_control_ggy", "hanako_control_bbg"]),
         &json!(1),
         &Value::Null,
     );

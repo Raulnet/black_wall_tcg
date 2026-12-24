@@ -42,8 +42,8 @@ use PHPUnit\Framework\TestCase;
  * applied here).
  *
  * The source of a Power modifier gone to a deck (cyberpunk E9/5.44) is established IN THE CORPUS, outside the ring:
- * `hanako_control` against `gig_control`, seed 2026 — Pyramid Song, a Program that gives -4 « this turn » and is then
- * bottom-decked (11.15.3), turn 11. Swept over the 64 ordered pairs at seed 2026 and at the seeds of
+ * `hanako_control_bbg` against `gig_control_ggy`, seed 2026 — Pyramid Song, a Program that gives -4 « this turn » and
+ * is then bottom-decked (11.15.3), turn 11. Swept over the 64 ordered pairs at seed 2026 and at the seeds of
  * `cyberpunk:game:measure`, it is Pyramid Song in ten positions and Floor It in one; no effect request of those 128
  * games has a source hidden to a seat.
  */
@@ -103,7 +103,7 @@ final class CyberpunkHiddenEffectSourceTest extends TestCase
     {
         $cards = new CyberpunkCards();
         $abilities = $cards->abilities();
-        $state = Setups::origin('hanako_control.txt', 'gig_control.txt', self::SEED);
+        $state = Setups::origin('hanako_control_bbg.txt', 'gig_control_ggy.txt', self::SEED);
         $referee = Referee::for($state, null, $cards->reader(), $abilities);
         $profile = CpuBehaviour::Baseline->profile();
         $found = 0;
@@ -161,7 +161,7 @@ final class CyberpunkHiddenEffectSourceTest extends TestCase
             }
         }
         CyberpunkEffectRequestProjectionTest::assertNoHiddenPrint(
-            'hanako_control against gig_control: the board',
+            'hanako_control_bbg against gig_control_ggy: the board',
             ['board' => $masked],
             [$state],
             $viewer,

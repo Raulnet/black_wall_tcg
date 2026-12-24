@@ -90,7 +90,7 @@ final class DeclarationTest extends TestCase
     ): void {
         $declaration = Declaration::fromArray($data + ['rolls' => [[2, 1]]]);
         try {
-            DeclaredGame::of(Setups::origin('gig_control.txt', 'hanako_control.txt', null), $declaration);
+            DeclaredGame::of(Setups::origin('gig_control_ggy.txt', 'hanako_control_bbg.txt', null), $declaration);
             self::fail('The declaration was accepted.');
         } catch (DeclarationRefused $refused) {
             self::assertSame($where, $refused->where);
@@ -103,7 +103,7 @@ final class DeclarationTest extends TestCase
         $this->expectException(DeclarationRefused::class);
         $this->expectExceptionMessage('ADR 0665');
 
-        DeclaredGame::of(Setups::origin('gig_control.txt', 'hanako_control.txt', 7), Declaration::of([[2, 1]]));
+        DeclaredGame::of(Setups::origin('gig_control_ggy.txt', 'hanako_control_bbg.txt', 7), Declaration::of([[2, 1]]));
     }
 
     public function test_a_declaration_names_its_piles_and_never_a_rank(): void

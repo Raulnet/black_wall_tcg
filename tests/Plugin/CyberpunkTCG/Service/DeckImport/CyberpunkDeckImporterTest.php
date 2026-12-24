@@ -97,7 +97,7 @@ final class CyberpunkDeckImporterTest extends KernelTestCase
         self::assertSame(CyberpunkDeckImportOutcome::Created, $result->outcome);
         $deck = $result->deck;
         self::assertInstanceOf(Deck::class, $deck);
-        self::assertSame('gig control', $deck->getName());
+        self::assertSame('gig control GGY', $deck->getName());
         self::assertTrue($deck->isImported());
         self::assertNull($deck->getOwner());
         self::assertSame($this->game, $deck->getGame());
@@ -172,7 +172,7 @@ final class CyberpunkDeckImporterTest extends KernelTestCase
 
         self::assertSame(CyberpunkDeckImportOutcome::Refused, $result->outcome);
         self::assertNull($result->deck);
-        self::assertSame('gig control', $result->name);
+        self::assertSame('gig control GGY', $result->name);
         self::assertSame([[
             'line' => 18,
             'text' => 'Riot Shield: Mark II',
@@ -282,7 +282,7 @@ final class CyberpunkDeckImporterTest extends KernelTestCase
 
     public function testAPlayersDeckOfTheSameNameIsNeverMatched(): void
     {
-        $players = (new Deck())->setName('gig control')->setGame($this->game);
+        $players = (new Deck())->setName('gig control GGY')->setGame($this->game);
         $this->entityManager->persist($players);
         $this->entityManager->flush();
 

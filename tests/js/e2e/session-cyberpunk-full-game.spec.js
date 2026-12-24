@@ -12,9 +12,10 @@
  * « ne pas réagir » ; au Steal le premier Gig dans l'ordre des dés ; un effet facultatif appliqué ; le plus grand
  * nombre ; pour toute autre demande d'effet, la première offre servie.
  *
- * LES DECKS ET LA GRAINE (`Hanako Control` contre `Relic Smasher`, graine 16) sont la paire et la graine de la plus
- * courte des 81 parties entières de `cyberpunk:game:measure` (`document/engine/measure.md#parties`, neuf tours),
- * les deux sièges y jouant `baseline` : la partie à l'écran en est la même, le siège 0 décidant comme `baseline`.
+ * LES DECKS ET LA GRAINE (`Hanako Control BBG` contre `Relic Smasher YYY`, graine 16) donnent une partie courte : neuf
+ * tours, gagnée par le siège 0 à sept Gigs quand les deux sièges jouent `baseline`. C'était la plus courte des 81
+ * parties de `cyberpunk:game:measure` avant que l'ordre des listes change leurs graines (cyberpunk E12/5.0) ; elle n'en
+ * est plus une. La partie à l'écran est la même, le siège 0 décidant comme `baseline`.
  *
  * `@long` dans le titre : `make js-e2e` l'exclut, `make js-e2e-full` et `make js-e2e-cyberpunk` le jouent (ADR 0869).
  * Aucune attente sur l'horloge : chaque attente porte sur un état servi ou peint (`data-sequence`, `data-painted`,
@@ -32,8 +33,8 @@ import { capture } from './_cyberpunk-fixture.js';
 import { TAG } from './_game.js';
 
 const GAME = 'Cyberpunk TCG';
-const MINE = 'Hanako Control';
-const THEIRS = 'Relic Smasher';
+const MINE = 'Hanako Control BBG';
+const THEIRS = 'Relic Smasher YYY';
 const SEED = '16';
 const FOLDER = '5.18-captures';
 /** La marge d'un geste à l'écran et de sa peinture (celle des scénarios du palier C). */

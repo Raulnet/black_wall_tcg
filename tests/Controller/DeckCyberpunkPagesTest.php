@@ -27,10 +27,10 @@ use Symfony\Component\DomCrawler\Crawler;
  * colour by colour, the main deck by card type in the order of the official list, the sideboard when there is one, and
  * the checklist of `CyberpunkDeckLegality` — every rule a link to `/rules`, whose rulebook `make db-test` loads.
  *
- * The deck read is the reference deck `gig control`, which `make db-test` imports (cyberpunk E4/4.1), next to the seven
- * lists of the reference pool (cyberpunk E4/4.3), each with a sideboard of seven cards: every tracked list is read in
- * its turn, found by the title it declares. A deck written by a test lives in a transaction rolled back after it,
- * through the client's own kernel, never rebooted.
+ * The deck read is the reference deck `gig control GGY`, which `make db-test` imports (cyberpunk E4/4.1), next to the
+ * seven lists of the reference pool (cyberpunk E4/4.3), each with a sideboard of seven cards: every tracked list is
+ * read in its turn, found by the title it declares. A deck written by a test lives in a transaction rolled back after
+ * it, through the client's own kernel, never rebooted.
  */
 final class DeckCyberpunkPagesTest extends WebTestCase
 {
@@ -68,7 +68,7 @@ final class DeckCyberpunkPagesTest extends WebTestCase
     {
         $list = $this->page(sprintf('/decks?game=%d', $this->game->getId()));
 
-        self::assertStringContainsString('gig control', $list->filter('[data-deck-list]')->text());
+        self::assertStringContainsString('gig control GGY', $list->filter('[data-deck-list]')->text());
         foreach (array_keys($this->trackedLists()) as $title) {
             self::assertStringContainsString($title, $list->filter('[data-deck-list]')->text());
         }
@@ -146,11 +146,11 @@ final class DeckCyberpunkPagesTest extends WebTestCase
         $crawler = $this->page(sprintf('/decks/%d?view=text', $this->referenceDeck()));
 
         $file = (string) file_get_contents(
-            dirname(__DIR__, 2) . '/src/Plugin/CyberpunkTCG/Resources/Decks/gig_control.txt',
+            dirname(__DIR__, 2) . '/src/Plugin/CyberpunkTCG/Resources/Decks/gig_control_ggy.txt',
         );
         $text = $crawler->filter('pre[data-deck-text]')->text(null, false);
         self::assertSame(self::sorted($file), self::sorted($text));
-        self::assertStringStartsWith("# gig control\n\n// Legends (3)\n", $text);
+        self::assertStringStartsWith("# gig control GGY\n\n// Legends (3)\n", $text);
     }
 
     /**
@@ -275,7 +275,7 @@ final class DeckCyberpunkPagesTest extends WebTestCase
     {
         $decks = static::getContainer()->get(DeckRepository::class);
         \assert($decks instanceof DeckRepository);
-        $deck = $decks->findOneBy(['game' => $this->game, 'name' => 'gig control', 'imported' => true]);
+        $deck = $decks->findOneBy(['game' => $this->game, 'name' => 'gig control GGY', 'imported' => true]);
         if (!$deck instanceof Deck) {
             self::markTestSkipped('Deck de référence absent — lancer `make db-test`.');
         }

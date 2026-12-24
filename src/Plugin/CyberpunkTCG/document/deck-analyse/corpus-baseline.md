@@ -10,8 +10,8 @@ task qui les a mesurés,
 
 ```bash
 make deck-baseline GAME=cyberpunk_tcg          # régénère resources/deck-baseline/cyberpunk_tcg.json (suivi)
-make deck-position DECK="gig control"
-php bin/console app:deck:position --deck="Relic Smasher" --extremes --format=json
+make deck-position DECK="gig control GGY"
+php bin/console app:deck:position --deck="Relic Smasher YYY" --extremes --format=json
 ```
 
 Le fichier se régénère depuis une base où les listes de `Resources/Decks/` sont importées (`make db`) ; il ne relit

@@ -31,14 +31,14 @@ namespace App\Plugin\CyberpunkTCG\Native\Parity;
  * - `a-reacted-attack` — `baseline` always ends the React Step at once (`end_react_step` had 1 400 occurrences, no
  *   `react_call_legend`, `react_play_program` nor `react_activate`), so the three reactions had none (cyberpunk
  *   E11/4.1). Seat 0 (YYR) sells a Mandibular Upgrade, plays a Secondhand Bombus and attacks the Gig area with it on
- *   its second turn (power 0: it steals nothing, 11.12); seat 1 (gig control) holds Take Control ({Quick}, 2 $€$) and
- *   a Peace Offering (no {Quick} line: never offered, the offer being compared to the byte), reacts by playing Take
+ *   its second turn (power 0: it steals nothing, 11.12); seat 1 (gig control GGY) holds Take Control ({Quick}, 2 $€$)
+ *   and a Peace Offering (no {Quick} line: never offered, the offer being compared to the byte), reacts by playing Take
  *   Control on the attacker (a rival Unit, chosen), then calls Kerry Eurodyne as a reaction (1 $€$, paid by herself);
  *   the React Step reopened after the call offers no `react_call_legend` (11.14.2, one call a turn). On its next turn
  *   seat 1 rolls in a Gig: Kerry, face up, hears the roll and may reroll it — declined, a reroll being a draw of
  *   chance no declaration gives (ADR 0692).
- * - `a-reacted-activation` — the same attack, twice, against Relic Smasher (cyberpunk E11/4.1): the first React Step
- *   finds River Ward face down and offers no `react_activate` (a face-down Legend has no active line); seat 1 calls
+ * - `a-reacted-activation` — the same attack, twice, against Relic Smasher YYY (cyberpunk E11/4.1): the first React
+ *   Step finds River Ward face down and offers no `react_activate` (a face-down Legend has no active line); seat 1 calls
  *   her on its turn (1 $€$, paid by Muamar Reyes, she stays ready), and the second React Step offers
  *   `react_activate:s1-l2,l0` ({Quick} {Spend}, FAQ A219), taken: she is spent, and the Gear her line plays (a
  *   Mandibular Upgrade in hand, offered) is not chosen — `choose_no_target`, the choice made of nothing (10.31.1) —,
@@ -46,7 +46,7 @@ namespace App\Plugin\CyberpunkTCG\Native\Parity;
  *   game gives no chance but the rolls in (ADR 0692), which is why the attacker is a Secondhand Bombus, when the
  *   {Attack} lines of other lists bottom-deck the rest in a random order.
  * - `a-nocturne-chosen-twice` — no measured game nor fixture plays a Nocturne OP55 N1, so the `use` instruction of
- *   its third option had no occurrence (cyberpunk E11/4.1). Seat 0 (Hanako Control) sells a Floor It then a Peace
+ *   its third option had no occurrence (cyberpunk E11/4.1). Seat 0 (Hanako Control BBG) sells a Floor It then a Peace
  *   Offering, plays a first Nocturne (3 $€$) on its second turn and chooses o2 — « A friendly Legend may use
  *   {Go Solo} for -2 $:$ this turn » —, applied to Hanako Arasaka (s0-l2): the `use` instruction resolves, the
  *   effect expiring at the end of the turn. On its third turn a second Nocturne chooses o0 (« Draw 2 ») : no `use`
@@ -72,14 +72,14 @@ final class ParityDeclarations
     /** @var array<string, array{decks: list<string>, declaration: array<string, mixed>}> */
     public const array GAMES = [
         'go-second-after-a-tie' => [
-            'decks' => ['gig control', 'Hanako Control'],
+            'decks' => ['gig control GGY', 'Hanako Control BBG'],
             'declaration' => [
                 'rolls' => [[7, 7], [9, 14]],
                 'answers' => [['keep_hand'], ['go_second', 'keep_hand']],
             ],
         ],
         'both-seats-mulligan' => [
-            'decks' => ['Hanako Control', 'gig control'],
+            'decks' => ['Hanako Control BBG', 'gig control GGY'],
             'declaration' => [
                 'rolls' => [[18, 4]],
                 'legends' => [[], ['s1-l2']],
@@ -88,7 +88,7 @@ final class ParityDeclarations
             ],
         ],
         'a-reacted-attack' => [
-            'decks' => ['YYR', 'gig control'],
+            'decks' => ['YYR', 'gig control GGY'],
             'declaration' => [
                 'rolls' => [[18, 4]],
                 'decks' => [
@@ -110,7 +110,7 @@ final class ParityDeclarations
             ],
         ],
         'a-reacted-activation' => [
-            'decks' => ['YYR', 'Relic Smasher'],
+            'decks' => ['YYR', 'Relic Smasher YYY'],
             'declaration' => [
                 'rolls' => [[18, 4]],
                 'decks' => [
@@ -134,7 +134,7 @@ final class ParityDeclarations
             ],
         ],
         'a-nocturne-chosen-twice' => [
-            'decks' => ['Hanako Control', 'gig control'],
+            'decks' => ['Hanako Control BBG', 'gig control GGY'],
             'declaration' => [
                 'rolls' => [[18, 4]],
                 'decks' => [
@@ -207,7 +207,7 @@ final class ParityDeclarations
     private static function emptyDeck(): array
     {
         return [
-            'decks' => ['gig control', 'Hanako Control'],
+            'decks' => ['gig control GGY', 'Hanako Control BBG'],
             'declaration' => [
                 'rolls' => [[14, 9]],
                 'answers' => [

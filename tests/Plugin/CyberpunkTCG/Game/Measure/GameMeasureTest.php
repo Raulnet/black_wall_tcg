@@ -25,7 +25,7 @@ final class GameMeasureTest extends TestCase
 
     public function test_the_game_of_the_whole_game_test_is_counted_and_replays_to_the_byte(): void
     {
-        $run = self::measure('gig_control', 'hanako_control');
+        $run = self::measure('gig_control_ggy', 'hanako_control_bbg');
 
         self::assertNull($run->failure);
         self::assertSame([1, 'seven_gigs', 12, 0], [$run->winner, $run->cause, $run->turn, $run->firstPlayer]);
@@ -51,26 +51,28 @@ final class GameMeasureTest extends TestCase
     public function test_a_game_that_does_not_end_within_its_bound_throws_naming_its_pair_and_its_seed(): void
     {
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('gig_control contre hanako_control, graine 2026 : aucune fin après 3 tours.');
+        $this->expectExceptionMessage(
+            'gig_control_ggy contre hanako_control_bbg, graine 2026 : aucune fin après 3 tours.',
+        );
 
-        self::measure('gig_control', 'hanako_control', 3);
+        self::measure('gig_control_ggy', 'hanako_control_bbg', 3);
     }
 
     /**
-     * The probe of fiche 2.10 played every pair at the seed 2026 and saw `gig_control` against itself and against
-     * `hanako_control` end alike. Not one game read twice: the cards differ, so do the fingerprints. The seat 0 is the
-     * same list and the same seed; the seat 1 has two 40-card main decks, which the seed shuffles into the same
+     * The probe of fiche 2.10 played every pair at the seed 2026 and saw `gig_control_ggy` against itself and against
+     * `hanako_control_bbg` end alike. Not one game read twice: the cards differ, so do the fingerprints. The seat 0 is
+     * the same list and the same seed; the seat 1 has two 40-card main decks, which the seed shuffles into the same
      * POSITIONS — and the identities `s1-mNN` follow the order of the list, Units first in both, so the same positions
      * are Units in both hands. `baseline` attacks the Gig area first and every Unit there has a Power under 10, so
      * each attack steals one Gig whatever its Power (9.20.1.2): the shape of the game depends on where the Units are.
      *
      * Since `baseline` calls a Legend (E8/3.3, ADR 0699) the shape is the same but for ONE sale: the seat 1 of
-     * `hanako_control` sells once more (10 `sell_for_turn` against 9), every other count equal.
+     * `hanako_control_bbg` sells once more (10 `sell_for_turn` against 9), every other count equal.
      */
     public function test_two_pairs_at_one_seed_play_the_same_shape_of_game_with_other_cards(): void
     {
-        $itself = self::measure('gig_control', 'gig_control');
-        $hanako = self::measure('gig_control', 'hanako_control');
+        $itself = self::measure('gig_control_ggy', 'gig_control_ggy');
+        $hanako = self::measure('gig_control_ggy', 'hanako_control_bbg');
 
         self::assertNotSame($itself->fingerprint, $hanako->fingerprint, 'two games, not one read twice');
         self::assertNotSame($itself->skipped, $hanako->skipped, 'other cards played');
@@ -89,8 +91,8 @@ final class GameMeasureTest extends TestCase
         self::assertSame($itself->facts + 1, $hanako->facts);
         self::assertSame(0, $hanako->steps['fight'] ?? 0, 'never a fight: the Gig area first (ADR 0693)');
 
-        $handOfGig = self::secondHand('gig_control');
-        $handOfHanako = self::secondHand('hanako_control');
+        $handOfGig = self::secondHand('gig_control_ggy');
+        $handOfHanako = self::secondHand('hanako_control_bbg');
         self::assertSame(array_keys($handOfGig), array_keys($handOfHanako), 'the same positions in hand');
         self::assertNotSame(array_values($handOfGig), array_values($handOfHanako), 'other cards in them');
         $units = static fn (array $hand): array => array_keys(array_filter(
@@ -110,7 +112,7 @@ final class GameMeasureTest extends TestCase
     /** @return array<string, string> seat 1's opening hand, card by identity, after a `baseline` setup */
     private static function secondHand(string $second): array
     {
-        $origin = Setups::origin('gig_control.txt', $second . '.txt', self::SEED);
+        $origin = Setups::origin('gig_control_ggy.txt', $second . '.txt', self::SEED);
         $state = Setups::play(Referee::for($origin), $origin, ['go_first', 'keep_hand', 'keep_hand'])['state'];
         $hand = [];
         foreach ($state->seat(1)->cards(ZoneKind::Hand) as $card) {

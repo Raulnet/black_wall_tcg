@@ -17,7 +17,7 @@ const preview = (legends, main) => ({
 test('an applicable review shows its preview by section and a gap without blocking', () => {
     const view = reviewView({
         ok: true,
-        name: 'gig control',
+        name: 'gig control GGY',
         issues: [],
         refusals: [],
         gaps: [{ line: 7, heading: 'Units', announced: 15, read: 14 }],

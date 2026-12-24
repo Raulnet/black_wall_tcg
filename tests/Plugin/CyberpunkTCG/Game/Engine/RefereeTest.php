@@ -33,7 +33,7 @@ final class RefereeTest extends TestCase
 {
     public function test_a_declared_setup_reaches_the_first_turn_of_the_player_going_first(): void
     {
-        $origin = Setups::origin('gig_control.txt', 'hanako_control.txt', null);
+        $origin = Setups::origin('gig_control_ggy.txt', 'hanako_control_bbg.txt', null);
         $declared = new DrawList([14, 9, self::reversed($origin, 0), self::reversed($origin, 1),
             new PositionOrder([2, 0, 1]), new PositionOrder([2, 0, 1])]);
         $played = Setups::play(Referee::for($origin, $declared), $origin, ['go_second', 'keep_hand', 'keep_hand']);
@@ -86,7 +86,7 @@ final class RefereeTest extends TestCase
 
     public function test_a_mulligan_returns_the_whole_hand_reshuffles_and_draws_six(): void
     {
-        $origin = Setups::origin('relic_smasher.txt', 'ola_rry.txt', null);
+        $origin = Setups::origin('relic_smasher_yyy.txt', 'ola_rry.txt', null);
         $size = count($origin->seat(0)->cards(ZoneKind::Deck));
         $other = count($origin->seat(1)->cards(ZoneKind::Deck));
         $declared = new DrawList([20, 1, self::identity($size), self::identity($other), new PositionOrder([0, 1, 2]),
@@ -134,7 +134,7 @@ final class RefereeTest extends TestCase
         string $second,
         int $mulligans,
     ): void {
-        $origin = Setups::origin('gig_control.txt', 'ideal_blue_mono.txt', 2026);
+        $origin = Setups::origin('gig_control_ggy.txt', 'ideal_blue_mono_bbb.txt', 2026);
         $played = Setups::play(Referee::for($origin), $origin, [$order, $first, $second]);
         $state = $played['state'];
 
@@ -170,9 +170,9 @@ final class RefereeTest extends TestCase
     public function test_the_same_seed_and_answers_give_the_same_state_and_the_facts_replay_it_to_the_byte(): void
     {
         $answers = ['go_second', 'use_mulligan', 'use_mulligan'];
-        $origin = Setups::origin('hanako_control.txt', 'rare_totem_s_yyr.txt', 77);
+        $origin = Setups::origin('hanako_control_bbg.txt', 'yyr_river.txt', 77);
         $one = Setups::play(Referee::for($origin), $origin, $answers);
-        $again = Setups::origin('hanako_control.txt', 'rare_totem_s_yyr.txt', 77);
+        $again = Setups::origin('hanako_control_bbg.txt', 'yyr_river.txt', 77);
         $two = Setups::play(Referee::for($again), $again, $answers);
 
         self::assertSame(Setups::json($one['state']), Setups::json($two['state']));
@@ -180,14 +180,14 @@ final class RefereeTest extends TestCase
         $settled = Referee::for($origin)->settle($one['state'])->state;
         self::assertSame(Setups::json($settled), Setups::json($log->replay(Referee::for($log->origin))));
         self::assertSame(Setups::json($origin), Setups::json((new FactLog($origin))->replay(Referee::for($origin))));
-        $other = Setups::origin('hanako_control.txt', 'rare_totem_s_yyr.txt', 78);
+        $other = Setups::origin('hanako_control_bbg.txt', 'yyr_river.txt', 78);
         $three = Setups::play(Referee::for($other), $other, $answers);
         self::assertNotSame(Setups::json($one['state']), Setups::json($three['state']));
     }
 
     public function test_an_answer_outside_the_offer_is_refused_with_its_rule_and_the_state_unchanged(): void
     {
-        $origin = Setups::origin('gig_control.txt', 'yyr.txt', null);
+        $origin = Setups::origin('gig_control_ggy.txt', 'yyr.txt', null);
         $declared = new DrawList([5, 18, self::reversed($origin, 0), self::reversed($origin, 1),
             new PositionOrder([0, 1, 2]), new PositionOrder([0, 1, 2])]);
         $referee = Referee::for($origin, $declared);

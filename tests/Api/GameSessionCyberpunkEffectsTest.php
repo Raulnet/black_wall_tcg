@@ -28,8 +28,8 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
- * The effect requests through the Core's routes — cyberpunk E8/4.8: ONE whole game, a human (seat 0, `Hanako
- * Control`) against the CPU `baseline` (seat 1, RareTotem's YYR), seed 2026, chosen because the pure engine asks the
+ * The effect requests through the Core's routes — cyberpunk E8/4.8: ONE whole game, a human (seat 0,
+ * Hanako Control BBG) against the CPU `baseline` (seat 1, YYR River), seed 2026, chosen because the pure engine asks the
  * human every effect request there, has it activate an effect, and shows cards to each seat alone and to both (B12).
  * The human answers each effect request and activates by `/action` from the offer it is served — masked, in its
  * served order —, the CPU resolves its queue by `/advance`; every projection carries `effects`, names no card hidden
@@ -198,8 +198,8 @@ class GameSessionCyberpunkEffectsTest extends WebTestCase
     private function start(): int
     {
         $body = $this->post('/api/sessions', ['seed' => 2026, 'seats' => [
-            ['deck' => $this->copy('Hanako Control'), 'controller' => 'human'],
-            ['deck' => $this->copy("RareTotem's YYR Deck Updated 12.03.26"), 'controller' => 'cpu'],
+            ['deck' => $this->copy('Hanako Control BBG'), 'controller' => 'human'],
+            ['deck' => $this->copy('YYR River'), 'controller' => 'cpu'],
         ]]);
         self::assertResponseStatusCodeSame(201);
 

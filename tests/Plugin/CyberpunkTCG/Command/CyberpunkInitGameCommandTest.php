@@ -61,7 +61,7 @@ class CyberpunkInitGameCommandTest extends KernelTestCase
             self::markTestSkipped('The Cyberpunk corpus is not in the test database (make db-test).');
         }
         $this->game = $game;
-        foreach (['gig control', 'Hanako Control'] as $name) {
+        foreach (['gig control GGY', 'Hanako Control BBG'] as $name) {
             if (null === $entityManager->getRepository(Deck::class)->findOneBy(['name' => $name, 'game' => $game])) {
                 self::markTestSkipped(sprintf('The list « %s » is not imported (make db-test).', $name));
             }
@@ -85,7 +85,7 @@ class CyberpunkInitGameCommandTest extends KernelTestCase
         $before = $this->sessions();
 
         $exit = $this->tester->execute([
-            '--deck1' => 'gig control', '--deck2' => 'Hanako Control', '--seat1' => 'human', '--seed' => '7',
+            '--deck1' => 'gig control GGY', '--deck2' => 'Hanako Control BBG', '--seat1' => 'human', '--seed' => '7',
         ]);
 
         self::assertSame(Command::SUCCESS, $exit, $this->tester->getDisplay());
@@ -95,7 +95,7 @@ class CyberpunkInitGameCommandTest extends KernelTestCase
         self::assertStringContainsString(sprintf('Session %d created', (int) $session->getId()), $this->display());
         self::assertSame(7, $session->getRngSeed());
         self::assertSame(
-            [[SeatController::Human, null, 'gig control'], [SeatController::Cpu, 'baseline', 'Hanako Control']],
+            [[SeatController::Human, null, 'gig control GGY'], [SeatController::Cpu, 'baseline', 'Hanako Control BBG']],
             array_map(
                 static fn ($seat): array => [$seat->getController(), $seat->getBehaviour(), $seat->getDeck()?->getName()],
                 $session->getSeats()->toArray(),
@@ -114,7 +114,7 @@ class CyberpunkInitGameCommandTest extends KernelTestCase
         $before = [$this->sessions(), $this->rows(GameSnapshot::class)];
 
         $exit = $this->tester->execute([
-            '--deck1' => 'gig control', '--deck2' => 'Hanako Control', '--seed' => '7', '--dry-run' => true,
+            '--deck1' => 'gig control GGY', '--deck2' => 'Hanako Control BBG', '--seed' => '7', '--dry-run' => true,
         ]);
 
         self::assertSame(Command::SUCCESS, $exit, $this->tester->getDisplay());
@@ -135,11 +135,11 @@ class CyberpunkInitGameCommandTest extends KernelTestCase
 
     public function test_an_unknown_deck_exits_non_zero_with_the_imported_names(): void
     {
-        $exit = $this->tester->execute(['--deck1' => 'gig control', '--deck2' => 'No such deck']);
+        $exit = $this->tester->execute(['--deck1' => 'gig control GGY', '--deck2' => 'No such deck']);
 
         self::assertSame(Command::FAILURE, $exit);
         self::assertStringContainsString('No Cyberpunk TCG deck named "No such deck"', $this->display());
-        self::assertStringContainsString('"Hanako Control"', $this->display());
+        self::assertStringContainsString('"Hanako Control BBG"', $this->display());
     }
 
     /** 7.3.3 — a fourth `Corpo Security`: refused by the plugin, with its rule and its line. */
@@ -148,7 +148,7 @@ class CyberpunkInitGameCommandTest extends KernelTestCase
         $before = $this->sessions();
         $this->illegalCopy('E8 4.4 illegal');
 
-        $exit = $this->tester->execute(['--deck1' => 'E8 4.4 illegal', '--deck2' => 'Hanako Control']);
+        $exit = $this->tester->execute(['--deck1' => 'E8 4.4 illegal', '--deck2' => 'Hanako Control BBG']);
 
         self::assertSame(Command::FAILURE, $exit);
         self::assertStringContainsString('rule 7.3.3', $this->display());
@@ -158,7 +158,7 @@ class CyberpunkInitGameCommandTest extends KernelTestCase
 
     public function test_a_behaviour_outside_the_list_and_a_malformed_seat_exit_non_zero(): void
     {
-        $decks = ['--deck1' => 'gig control', '--deck2' => 'Hanako Control'];
+        $decks = ['--deck1' => 'gig control GGY', '--deck2' => 'Hanako Control BBG'];
 
         self::assertSame(Command::FAILURE, $this->tester->execute([...$decks, '--seat2' => 'cpu:go_second_always']));
         self::assertStringContainsString('"go_second_always"', $this->display());
@@ -178,7 +178,8 @@ class CyberpunkInitGameCommandTest extends KernelTestCase
         $file = sys_get_temp_dir() . '/cyberpunk-init-' . bin2hex(random_bytes(6)) . '.json';
         $this->files[] = $file;
         $exit = $this->tester->execute([
-            '--deck1' => 'gig control', '--deck2' => 'Hanako Control', '--seed' => (string) $seed, '--output' => $file,
+            '--deck1' => 'gig control GGY', '--deck2' => 'Hanako Control BBG',
+            '--seed' => (string) $seed, '--output' => $file,
         ]);
         self::assertSame(Command::SUCCESS, $exit, $this->tester->getDisplay());
 
@@ -191,17 +192,17 @@ class CyberpunkInitGameCommandTest extends KernelTestCase
         $reader = new GameDeckReader(TrackedPrintedCorpus::fromFile(self::CORPUS));
         $decks = array_map(
             static fn (string $file): GameDeck => $reader->read((string) file_get_contents(self::DECKS . $file)),
-            ['gig_control.txt', 'hanako_control.txt'],
+            ['gig_control_ggy.txt', 'hanako_control_bbg.txt'],
         );
 
         return GameOrigin::of($decks[0], $decks[1], $seed)->toArray();
     }
 
-    /** A copy of `gig control`, its rows in order, with four `Corpo Security`. */
+    /** A copy of `gig control GGY`, its rows in order, with four `Corpo Security`. */
     private function illegalCopy(string $name): void
     {
         $reference = $this->entityManager->getRepository(Deck::class)
-            ->findOneBy(['name' => 'gig control', 'game' => $this->game]);
+            ->findOneBy(['name' => 'gig control GGY', 'game' => $this->game]);
         \assert($reference instanceof Deck);
         $rows = $reference->getDeckCards()->toArray();
         usort($rows, static fn (DeckCard $a, DeckCard $b): int => ($a->getId() ?? 0) <=> ($b->getId() ?? 0));

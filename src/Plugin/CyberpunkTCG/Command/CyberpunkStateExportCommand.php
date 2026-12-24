@@ -305,7 +305,7 @@ final class CyberpunkStateExportCommand extends Command
     }
 
     /**
-     * The tracked lists by the name their first line gives (`# gig control`), the name a fixture's `decks` cites.
+     * The tracked lists by the name their first line gives (`# gig control GGY`), the name a fixture's `decks` cites.
      *
      * @return array{0: AbilityCharacteristics, 1: array<string, GameDeck>}
      */

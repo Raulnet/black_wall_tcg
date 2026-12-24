@@ -64,7 +64,7 @@ final class DeclaredGameReachTest extends TestCase
 
     private static function origin(): GameState
     {
-        return Setups::origin('gig_control.txt', 'hanako_control.txt', null);
+        return Setups::origin('gig_control_ggy.txt', 'hanako_control_bbg.txt', null);
     }
 
     /** @param array{0?: list<string>, 1?: list<string>} $answers */

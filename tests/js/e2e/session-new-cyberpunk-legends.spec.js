@@ -16,8 +16,8 @@ import { expect, test } from '@playwright/test';
 import { capture } from './_cyberpunk-fixture.js';
 
 const GAME = 'Cyberpunk TCG';
-const MINE = 'gig control';
-const THEIRS = 'Hanako Control';
+const MINE = 'gig control GGY';
+const THEIRS = 'Hanako Control BBG';
 
 /** Les vignettes d'un siège, lues à l'écran : source, nom, et l'image chargée. */
 async function vignettes(page, seat) {

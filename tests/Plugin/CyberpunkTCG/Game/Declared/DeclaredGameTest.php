@@ -157,11 +157,12 @@ final class DeclaredGameTest extends TestCase
 
     public function test_the_engine_cannot_tell_a_declared_game_from_a_seeded_one(): void
     {
-        $seeded = Setups::origin('gig_control.txt', 'ideal_blue_mono.txt', 2026);
+        $seeded = Setups::origin('gig_control_ggy.txt', 'ideal_blue_mono_bbb.txt', 2026);
         $played = Setups::play(Referee::for($seeded), $seeded, ['go_first', 'use_mulligan', 'use_mulligan']);
         $declaration = self::copied($played['steps'], $played['log']);
 
-        $declared = DeclaredGame::of(Setups::origin('gig_control.txt', 'ideal_blue_mono.txt', null), $declaration)
+        $origin = Setups::origin('gig_control_ggy.txt', 'ideal_blue_mono_bbb.txt', null);
+        $declared = DeclaredGame::of($origin, $declaration)
             ->start();
 
         self::assertSame(DeclaredStop::Waiting, $declared->stop, 'the roll in of turn 1 is not declared (E8/2.6)');
@@ -193,7 +194,7 @@ final class DeclaredGameTest extends TestCase
 
     private static function origin(): GameState
     {
-        return Setups::origin('gig_control.txt', 'hanako_control.txt', null);
+        return Setups::origin('gig_control_ggy.txt', 'hanako_control_bbg.txt', null);
     }
 
     /**

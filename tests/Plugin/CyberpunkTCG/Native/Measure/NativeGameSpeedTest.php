@@ -116,7 +116,7 @@ final class NativeGameSpeedTest extends TestCase
         yield 'no duration of the engine' => [$answer('service;dur=6'), $report, 'n\'annonce pas la durée « engine »'];
         yield 'no duration of the service' => [$answer('engine;dur=6'), $report, 'n\'annonce pas la durée « service »'];
         yield 'another game' => [$answer(self::TIMING, str_repeat('a', 64)), $report,
-            'gig_control contre gig_control, graine 0 : l\'empreinte du moteur natif est « aaaaaaaaaaaa »'];
+            'gig_control_ggy contre gig_control_ggy, graine 0 : l\'empreinte du moteur natif est « aaaaaaaaaaaa »'];
         yield 'a game the report does not publish' => [$answer(self::TIMING), '', 'le rapport suivi publie « rien »'];
         yield 'a game not played' => [
             static fn (): MockResponse => new MockResponse(

@@ -56,7 +56,7 @@ $deck = static function (string $name, string $text, array $renamed = []) use (&
     $decks[$name] = $entry;
 };
 
-$gig = $list('gig_control');
+$gig = $list('gig_control_ggy');
 $swap = static function (string $from, string $to) use ($gig): string {
     str_contains($gig, $from) || throw new LogicException($from);
 
@@ -80,8 +80,8 @@ $deck('accepted-quantity-zeros', $swap('3 Riot Shield', '003 Riot Shield'));
 
 $deck('empty', '');
 $deck('blank', "\n");
-$deck('no-title', $swap("# gig control\n", ''));
-$deck('empty-title', $swap('# gig control', '#  '));
+$deck('no-title', $swap("# gig control GGY\n", ''));
+$deck('empty-title', $swap('# gig control GGY', '#  '));
 $deck('second-title', $swap('// Units (15)', "# again\n// Units (15)"));
 $deck('second-title-empty', $swap('// Units (15)', "#\n// Units (15)"));
 $deck('unknown-heading', $swap('// Gears (12)', '// Eddies (5)'));
@@ -147,11 +147,11 @@ $deck('every-rule', "# all\n// Legends\n2 V: Streetkid\n1 Corpo Security\n// Uni
 
 $games = [];
 foreach ([
-    ['gig_control', 'hanako_control', 1001],
-    ['ideal_blue_mono', 'yyr', -7],
-    ['relic_smasher', 'ola_rrg', PHP_INT_MAX],
-    ['ola_rrg_jackie', 'relic_smasher', 5610],
-    ['ola_rrg_jackie', 'relic_smasher', 6663],
+    ['gig_control_ggy', 'hanako_control_bbg', 1001],
+    ['ideal_blue_mono_bbb', 'yyr', -7],
+    ['relic_smasher_yyy', 'ola_rrg', PHP_INT_MAX],
+    ['ola_rrg_jackie', 'relic_smasher_yyy', 5610],
+    ['ola_rrg_jackie', 'relic_smasher_yyy', 6663],
 ] as [$first, $second, $seed]) {
     $reader = new GameDeckReader($cards->corpus());
     $origin = GameOrigin::of($reader->read($list($first)), $reader->read($list($second)), $seed);

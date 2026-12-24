@@ -131,7 +131,7 @@ final class CyberpunkGesturesServedTest extends KernelTestCase
     public function test_a_step_that_draws_serves_its_label(): void
     {
         $points = new BoardPoints();
-        $origin = Setups::origin('gig_control.txt', 'hanako_control.txt', 7);
+        $origin = Setups::origin('gig_control_ggy.txt', 'hanako_control_bbg.txt', 7);
         $referee = Referee::for($origin, null, $points->cards->reader(), $points->cards->abilities());
         $labels = [];
         $state = $origin;

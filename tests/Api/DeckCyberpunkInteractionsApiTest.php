@@ -24,7 +24,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class DeckCyberpunkInteractionsApiTest extends WebTestCase
 {
-    private const string REFERENCE_DECK = 'gig control';
+    private const string REFERENCE_DECK = 'gig control GGY';
 
     private KernelBrowser $client;
 

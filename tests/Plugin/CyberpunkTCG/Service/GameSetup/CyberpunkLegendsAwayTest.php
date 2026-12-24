@@ -40,7 +40,7 @@ final class CyberpunkLegendsAwayTest extends TestCase
     {
         $this->cards = new CyberpunkCards();
         $declaration = Declaration::fromArray((array) self::file()->data['declaration']);
-        $origin = Setups::origin('relic_smasher.txt', 'rare_totem_s_yyr.txt', null);
+        $origin = Setups::origin('relic_smasher_yyy.txt', 'yyr_river.txt', null);
         $draws = new DeclaredSetupDraws($declaration, new DeclaredTops($declaration, $origin));
         $this->referee = Referee::for($origin, $draws, $this->cards->reader(), $this->cards->abilities());
     }

@@ -12,13 +12,13 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 /**
  * The Gigs and Street Cred family on the imported lists — cyberpunk E5/2.8. The counts to find are the survey's
  * (`0.2-…md#mesures-gigs`), which counts the Legends with the main deck: here the main deck's copies are `copies` and
- * the Legends are named apart, so gig_control's `set` is « 4 » there and 3 + Padre here.
+ * the Legends are named apart, so gig_control_ggy's `set` is « 4 » there and 3 + Padre here.
  */
 final class CyberpunkGigKpiOnTheListsTest extends KernelTestCase
 {
     public function testGigControlChangesItsGigsAndReadsItsStreetCredParity(): void
     {
-        $population = $this->population('gig control');
+        $population = $this->population('gig control GGY');
         $kpi = new CyberpunkGigKpi();
         $changes = $kpi->gigChanges($population)['by_genre'];
 
@@ -50,14 +50,14 @@ final class CyberpunkGigKpiOnTheListsTest extends KernelTestCase
     }
 
     /**
-     * gig control's `gig_changes`, main deck: `adjust` Zetatech Faceplate and Afterparty at Lizzie's (3 each), `set`
-     * Peace Offering (3), `swap` MaxTac AV (3): any change 12 copies, turn 1 1 − C(28, 7) / C(40, 7)
+     * gig control GGY's `gig_changes`, main deck: `adjust` Zetatech Faceplate and Afterparty at Lizzie's (3 each),
+     * `set` Peace Offering (3), `swap` MaxTac AV (3): any change 12 copies, turn 1 1 − C(28, 7) / C(40, 7)
      * = 1 − 1 184 040 / 18 643 560 = 0.936491; `adjust` alone 6 copies, turn 3 (9 cards seen)
      * 1 − C(34, 9) / C(40, 9) = 1 − 52 451 256 / 273 438 880 = 0.808179.
      */
     public function testGigControlHasSeenAGigChange(): void
     {
-        $changes = (new CyberpunkGigKpi())->gigChanges($this->population('gig control'));
+        $changes = (new CyberpunkGigKpi())->gigChanges($this->population('gig control GGY'));
 
         self::assertSame(12, $changes['any']['copies']);
         self::assertEqualsWithDelta(
@@ -74,7 +74,7 @@ final class CyberpunkGigKpiOnTheListsTest extends KernelTestCase
 
     public function testEveryRuleTheGigKpisCiteIsInTheRulebook(): void
     {
-        $payloads = (new CyberpunkGigKpi())->payloads($this->population('Relic Smasher'));
+        $payloads = (new CyberpunkGigKpi())->payloads($this->population('Relic Smasher YYY'));
         $rulebook = (string) file_get_contents(
             \dirname(__DIR__, 6).'/src/Plugin/CyberpunkTCG/document/RULE_Cyberpunk_TCG_EN_2026.md',
         );

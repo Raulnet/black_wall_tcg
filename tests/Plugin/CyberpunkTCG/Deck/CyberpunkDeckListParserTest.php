@@ -19,13 +19,13 @@ use PHPUnit\Framework\TestCase;
  */
 final class CyberpunkDeckListParserTest extends TestCase
 {
-    private const string DECK = '/src/Plugin/CyberpunkTCG/Resources/Decks/gig_control.txt';
+    private const string DECK = '/src/Plugin/CyberpunkTCG/Resources/Decks/gig_control_ggy.txt';
 
     public function testTheReferenceDeckReadsWhole(): void
     {
         $list = $this->parse((string) file_get_contents(dirname(__DIR__, 4).self::DECK));
 
-        self::assertSame('gig control', $list->title);
+        self::assertSame('gig control GGY', $list->title);
         self::assertTrue($list->isReadable());
         self::assertSame([], $list->countGaps());
         self::assertSame(

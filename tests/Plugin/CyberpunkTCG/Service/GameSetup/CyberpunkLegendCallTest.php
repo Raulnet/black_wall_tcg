@@ -116,7 +116,7 @@ final class CyberpunkLegendCallTest extends TestCase
         }
     }
 
-    /** A point of any fixture game, whatever its decks (`BoardPoints` holds to gig control against Hanako Control). */
+    /** A point of any fixture game (`BoardPoints` holds to gig control GGY against Hanako Control BBG). */
     private static function state(string $slug, string $point): GameState
     {
         $file = E2eFixtureFile::read(__DIR__ . '/../../../../../tests/js/e2e/fixtures/' . $slug . '.json');

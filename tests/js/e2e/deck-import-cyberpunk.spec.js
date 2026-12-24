@@ -1,12 +1,12 @@
 /*
  * « IMPORT A LIST » IN THE CYBERPUNK TCG DECK BUILDER (cyberpunk E4/5.3) — against the real API.
  *
- * Two parcours. The reference list `gig control`, read from the plugin's `Resources/Decks/` as it is tracked, pasted
- * in an empty deck: the served review shows what enters (3 / 40 / 0), « Replace » applies it, the checklist is green,
- * and the deck's page reads exactly as the page of the reference deck that `make db-e2e` imports — its Text view, the
- * list format, line for line under the title. Then a list with refused lines — a Legend under `Sideboard` (ADR 0566)
- * and a name of no card — shows each refusal at its line, keeps « Replace » and « Merge » closed, and writes nothing:
- * the deck's revision is unchanged, a forced `POST …/import` included (`422 LIST_NOT_APPLICABLE`).
+ * Two parcours. The reference list `gig control GGY`, read from the plugin's `Resources/Decks/` as it is tracked,
+ * pasted in an empty deck: the served review shows what enters (3 / 40 / 0), « Replace » applies it, the checklist is
+ * green, and the deck's page reads exactly as the page of the reference deck that `make db-e2e` imports — its Text
+ * view, the list format, line for line under the title. Then a list with refused lines — a Legend under `Sideboard`
+ * (ADR 0566) and a name of no card — shows each refusal at its line, keeps « Replace » and « Merge » closed, and writes
+ * nothing: the deck's revision is unchanged, a forced `POST …/import` included (`422 LIST_NOT_APPLICABLE`).
  *
  * Two captures are written next to the task (`5.3-captures/`): the review of the reference list, and the refusals.
  */
@@ -16,7 +16,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
 const REFERENCE = readFileSync(
-    new URL('../../../src/Plugin/CyberpunkTCG/Resources/Decks/gig_control.txt', import.meta.url),
+    new URL('../../../src/Plugin/CyberpunkTCG/Resources/Decks/gig_control_ggy.txt', import.meta.url),
     'utf8',
 );
 const FAULTY = '# faulty\n\n// Legends (1)\n1 Padre: Man of the Cross\n\n// Units (3)\n3 Not A Card Of This Game\n\n'
@@ -63,7 +63,7 @@ test('the reference list pasted in an empty deck gives the reference deck; a ref
         await page.setViewportSize({ width: 1440, height: 1000 });
         try {
             await openCyberpunkDecks(page);
-            const referenceHref = await page.locator('[data-deck-list] a.rb-cell-link', { hasText: 'gig control' })
+            const referenceHref = await page.locator('[data-deck-list] a.rb-cell-link', { hasText: 'gig control GGY' })
                 .first().getAttribute('href');
             const referenceId = referenceHref.match(/\/decks\/(\d+)/)[1];
 

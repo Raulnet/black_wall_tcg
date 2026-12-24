@@ -1,6 +1,6 @@
 /*
  * LES REMPLACEMENTS (cyberpunk E9/5.39, règles 10.24 à 10.29, ligne 6.13 ; ADR 0828, 0840, 0845, 0861). Les points de
- * test sont ceux de `cyberpunk-replacements` (ADR 0861) — humain `OLA RRG Jackie` contre CPU `gig control` :
+ * test sont ceux de `cyberpunk-replacements` (ADR 0861) — humain `OLA RRG Jackie` contre CPU `gig control GGY` :
  *
  * - `replace-order` — tour 8, la MaxTac AV du CPU attaque, Meredith Stout (deux Deadman Transmitter) bloque et perd le
  *   Fight, 8 contre 7 : deux remplacements pour la même défaite, la demande `order_replacements` (10.28.1) posée au

@@ -1,8 +1,8 @@
 /*
  * THE CARD PREVIEW OF THE CYBERPUNK TCG BUILDER (cyberpunk E5/5.7, ADR 0607) — against the real API.
  *
- * The parcours of the task: the reference list `gig control` pasted in a new deck; a plain click on a card opens the
- * platform's preview modal (`card-modal.js`, filled from `app_card_preview`) from each place a card is drawn — a
+ * The parcours of the task: the reference list `gig control GGY` pasted in a new deck; a plain click on a card opens
+ * the platform's preview modal (`card-modal.js`, filled from `app_card_preview`) from each place a card is drawn — a
  * catalogue tile, a deck line's name, a card of the interaction matrix (cyberpunk E7/5.1), a card linked in the
  * analysis drawer, its interaction table included (drawn by the server since cyberpunk E6/5.1) —, its title the card's
  * name and its footer the card's page. What already did something else keeps
@@ -20,7 +20,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
 const REFERENCE = readFileSync(
-    new URL('../../../src/Plugin/CyberpunkTCG/Resources/Decks/gig_control.txt', import.meta.url),
+    new URL('../../../src/Plugin/CyberpunkTCG/Resources/Decks/gig_control_ggy.txt', import.meta.url),
     'utf8',
 );
 const CAPTURES = '../../docs/tasks/cyberpunk/E5-analyse-de-deck/5.7-captures';

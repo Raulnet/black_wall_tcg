@@ -26,7 +26,7 @@ final class SetupMeasureTest extends TestCase
         self::assertSame($run->throws + 3, $run->steps, 'the throws, then shuffle, draw, begin: no mulligan');
         self::assertSame(4 + 2 * $run->throws, $run->draws);
         self::assertSame(1 + $run->steps + $run->facts, $run->states);
-        self::assertSame(['gig_control', 'hanako_control', 2026], [$run->first, $run->second, $run->seed]);
+        self::assertSame(['gig_control_ggy', 'hanako_control_bbg', 2026], [$run->first, $run->second, $run->seed]);
     }
 
     public function test_two_mulligans_add_two_steps_and_two_draws(): void
@@ -60,8 +60,8 @@ final class SetupMeasureTest extends TestCase
 
     private function measure(SetupPlan $plan, int $seed = 2026): SetupRun
     {
-        $origin = Setups::origin('gig_control.txt', 'hanako_control.txt', $seed);
+        $origin = Setups::origin('gig_control_ggy.txt', 'hanako_control_bbg.txt', $seed);
 
-        return (new SetupMeasure())->measure('gig_control', 'hanako_control', $origin, $plan);
+        return (new SetupMeasure())->measure('gig_control_ggy', 'hanako_control_bbg', $origin, $plan);
     }
 }

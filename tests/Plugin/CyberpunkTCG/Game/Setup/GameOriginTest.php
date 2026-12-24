@@ -32,7 +32,7 @@ final class GameOriginTest extends TestCase
     #[DataProvider('seeds')]
     public function test_the_origin_holds_every_invariant_and_reads_back_as_itself(?int $seed): void
     {
-        $origin = self::origin('gig_control.txt', 'hanako_control.txt', $seed);
+        $origin = self::origin('gig_control_ggy.txt', 'hanako_control_bbg.txt', $seed);
 
         self::assertSame([], GameStateInvariants::violations($origin));
         self::assertSame([], GameStateInvariants::conservation($origin, $origin));
@@ -43,7 +43,7 @@ final class GameOriginTest extends TestCase
 
     public function test_nothing_is_shuffled_drawn_rolled_or_asked(): void
     {
-        $origin = self::origin('gig_control.txt', 'yyr.txt', 7);
+        $origin = self::origin('gig_control_ggy.txt', 'yyr.txt', 7);
 
         self::assertSame([0, null, null, null, null, 0], [
             $origin->turn,
@@ -69,7 +69,7 @@ final class GameOriginTest extends TestCase
     public function test_each_seat_holds_its_deck_in_the_order_of_its_list(): void
     {
         $corpus = Corpus::tracked();
-        $deck = (new GameDeckReader($corpus))->read(Corpus::list('gig_control.txt'));
+        $deck = (new GameDeckReader($corpus))->read(Corpus::list('gig_control_ggy.txt'));
         $seat = GameOrigin::of($deck, $deck, null)->seat(1);
 
         $legends = $seat->cards(ZoneKind::Legends);

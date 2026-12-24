@@ -20,8 +20,8 @@ final class EngineSpeedTest extends TestCase
 
     public function test_a_pass_times_the_game_the_measure_plays(): void
     {
-        $origin = Setups::origin('gig_control.txt', 'hanako_control.txt', self::SEED);
-        $measured = (new GameMeasure(Corpus::cards()))->measure('gig_control', 'hanako_control', $origin);
+        $origin = Setups::origin('gig_control_ggy.txt', 'hanako_control_bbg.txt', self::SEED);
+        $measured = (new GameMeasure(Corpus::cards()))->measure('gig_control_ggy', 'hanako_control_bbg', $origin);
 
         $pass = (new EngineSpeed(Corpus::cards()))->pass([$origin, $origin]);
 
@@ -41,7 +41,7 @@ final class EngineSpeedTest extends TestCase
         $this->expectExceptionMessage('Seed 2026: no end after 3 turns.');
 
         (new EngineSpeed(Corpus::cards(), null, 3))->pass([
-            Setups::origin('gig_control.txt', 'hanako_control.txt', self::SEED),
+            Setups::origin('gig_control_ggy.txt', 'hanako_control_bbg.txt', self::SEED),
         ]);
     }
 }

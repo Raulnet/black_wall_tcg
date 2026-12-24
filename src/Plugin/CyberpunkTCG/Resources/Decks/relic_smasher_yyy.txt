@@ -1,7 +1,4 @@
-# Relic Smasher (9a0ad5a2)
-
-// Deck: 9a0ad5a2-6675-4668-a6b0-9532fb4e2d9f
-// Updated: 2026-12-16T07:02:32.276Z
+# Relic Smasher YYY
 
 // Legends (3)
 1 Muamar Reyes: El Capitán

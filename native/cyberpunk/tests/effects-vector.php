@@ -18,7 +18,7 @@
  * `passed-instead-condition` y sont servis et comparés à l'octet. Les treize genres d'effet sauté
  * et `Reached::closed()` y sont aussi. Depuis le rebase de la 3.27 (B2), le nœud `delayed` y est servi :
  * `advance-delayed-bounded` (reboot-optics, la forme bornée ADR 0702 — le harnais ne l'atteint que par les
- * parties ideal_blue_mono) et `advance-delayed-created` (safety-override, la création simple d'un
+ * parties ideal_blue_mono_bbb) et `advance-delayed-created` (safety-override, la création simple d'un
  * DelayedTrigger), chacun rendu par le PHP et discriminant par casse.
  * Aucun fichier de `Game/` n'est modifié.
  */
@@ -434,7 +434,7 @@ $advance('advance-choice-taken', $resolving($main, $effect(1, $pyramid), 'effect
 ]));
 
 // Le nœud `delayed` (rebase 3.27, B2) — le harnais le rencontre (16 occurrences devenues comparées) mais la
-// forme BORNÉE n'y est atteinte que par les parties ideal_blue_mono : ces deux cas écrits à la main la
+// forme BORNÉE n'y est atteinte que par les parties ideal_blue_mono_bbb : ces deux cas écrits à la main la
 // prouvent, rendus par le PHP. `advance-delayed-bounded` : reboot-optics en résolution à effects.0, l'acteur
 // attendu (« a rival Unit », chosenAt resolution) DÉJÀ LIÉ — la forme bornée (bounding(), ADR 0702 : tous
 // les effets sont une interdiction) résout le defeat/cannot par RestrictionHandler::resolve() à

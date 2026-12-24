@@ -16,7 +16,7 @@ final readonly class MeasuredPair
     ) {
     }
 
-    /** « gig_control contre hanako_control, graine 1 » — as `GameMeasure` names a game. */
+    /** « gig_control_ggy contre hanako_control_bbg, graine 1 » — as `GameMeasure` names a game. */
     public function name(): string
     {
         return sprintf('%s contre %s, graine %d', $this->first, $this->second, $this->seed);

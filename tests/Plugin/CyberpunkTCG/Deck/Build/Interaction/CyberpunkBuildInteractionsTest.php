@@ -23,7 +23,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  */
 final class CyberpunkBuildInteractionsTest extends KernelTestCase
 {
-    private const string REFERENCE_DECK = 'gig control';
+    private const string REFERENCE_DECK = 'gig control GGY';
 
     private Game $game;
 

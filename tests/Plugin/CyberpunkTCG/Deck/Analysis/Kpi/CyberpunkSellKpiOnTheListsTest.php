@@ -18,9 +18,9 @@ final class CyberpunkSellKpiOnTheListsTest extends KernelTestCase
     /** @return iterable<string, array{string, int, int, list<float>}> */
     public static function lists(): iterable
     {
-        yield 'relic_smasher' => ['Relic Smasher', 42, 24, [0.9988, 0.9932, 0.9778, 0.9472, 0.8969, 0.8256]];
-        yield 'gig_control' => ['gig control', 40, 25, [0.9997, 0.9978, 0.9923, 0.9801, 0.9577, 0.9220]];
-        yield 'hanako_control' => ['Hanako Control', 40, 29, [1.0, 0.9999, 0.9995, 0.9985, 0.9963, 0.9922]];
+        yield 'relic_smasher_yyy' => ['Relic Smasher YYY', 42, 24, [0.9988, 0.9932, 0.9778, 0.9472, 0.8969, 0.8256]];
+        yield 'gig_control_ggy' => ['gig control GGY', 40, 25, [0.9997, 0.9978, 0.9923, 0.9801, 0.9577, 0.9220]];
+        yield 'hanako_control_bbg' => ['Hanako Control BBG', 40, 29, [1.0, 0.9999, 0.9995, 0.9985, 0.9963, 0.9922]];
     }
 
     /** @param list<float> $curve */
@@ -50,7 +50,7 @@ final class CyberpunkSellKpiOnTheListsTest extends KernelTestCase
     }
 
     /**
-     * gig control prints 25 Sell Tag copies in its 40 cards (its Gears and Programs).
+     * gig control GGY prints 25 Sell Tag copies in its 40 cards (its Gears and Programs).
      *
      * - `sell_supply`: P(a Sell Tag card among the cards seen) = 1 − C(15, n) / C(40, n): the opening hand (n = 6)
      *   1 − 5 005 / 3 838 380 = 0.998696, turn 1 (n = 7) 1 − 6 435 / 18 643 560 = 0.999655;
@@ -63,9 +63,9 @@ final class CyberpunkSellKpiOnTheListsTest extends KernelTestCase
     public function testGigControlSellSupplyAndTheEndOfItsCurve(): void
     {
         self::bootKernel();
-        $population = PopulationOf::imported(static::getContainer(), 'gig control');
+        $population = PopulationOf::imported(static::getContainer(), 'gig control GGY');
         if (null === $population) {
-            self::markTestSkipped('The deck « gig control » is not in the test database (make db-test).');
+            self::markTestSkipped('The deck « gig control GGY » is not in the test database (make db-test).');
         }
         $payloads = (new CyberpunkSellKpi())->payloads($population);
         $supply = $payloads['sell_supply'];

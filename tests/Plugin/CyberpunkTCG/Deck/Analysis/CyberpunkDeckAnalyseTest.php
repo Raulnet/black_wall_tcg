@@ -37,7 +37,7 @@ final class CyberpunkDeckAnalyseTest extends KernelTestCase
         'street_cred_by_turn', 'street_cred_conditions', 'gig_changes', 'gig_conditions',
     ];
 
-    private const string REFERENCE_DECK = 'gig control';
+    private const string REFERENCE_DECK = 'gig control GGY';
 
     private EntityManagerInterface $entityManager;
 

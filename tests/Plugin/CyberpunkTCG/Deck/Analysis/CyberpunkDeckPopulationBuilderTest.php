@@ -27,7 +27,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  */
 final class CyberpunkDeckPopulationBuilderTest extends KernelTestCase
 {
-    private const string REFERENCE_DECK = 'gig control';
+    private const string REFERENCE_DECK = 'gig control GGY';
 
     private EntityManagerInterface $entityManager;
 
@@ -95,7 +95,7 @@ final class CyberpunkDeckPopulationBuilderTest extends KernelTestCase
                 $card->name.' : the facets the import wrote are those of the CardAst compiled here',
             );
         }
-        self::assertSame(15, \count($population->main), 'the fifteen lines of gig_control.txt, one card each');
+        self::assertSame(15, \count($population->main), 'the fifteen lines of gig_control_ggy.txt, one card each');
         self::assertSame(40, $population->mainSize());
     }
 

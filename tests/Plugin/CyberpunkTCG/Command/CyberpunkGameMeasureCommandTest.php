@@ -83,7 +83,7 @@ final class CyberpunkGameMeasureCommandTest extends TestCase
             self::assertSame(Command::SUCCESS, $status, $rust->getDisplay());
             if ('json' === $format) {
                 $runs = json_decode($php->getDisplay(), true, flags: \JSON_THROW_ON_ERROR);
-                self::assertSame([[4, 'gig_control', 'ola_rrg_jackie']], array_map(
+                self::assertSame([[4, 'gig_control_ggy', 'ola_rrg_jackie']], array_map(
                     static fn (array $run): array => [$run['seed'], $run['first'], $run['second']],
                     $runs['games'],
                 ));
@@ -214,7 +214,7 @@ final class CyberpunkGameMeasureCommandTest extends TestCase
 
         self::assertSame(Command::FAILURE, $tester->execute(['--engine' => 'rust', '--seed' => '80']));
         self::assertStringContainsString(
-            'yyr contre yyr, graine 80, partie entière : the game resumed from JSON differs.',
+            'yyr_river contre yyr_river, graine 80, partie entière : the game resumed from JSON differs.',
             (string) preg_replace('/\s+/', ' ', $tester->getDisplay()),
         );
     }
@@ -225,7 +225,7 @@ final class CyberpunkGameMeasureCommandTest extends TestCase
      */
     public function test_the_rust_engine_writes_the_report_of_php_and_its_guard_names_what_differs(): void
     {
-        $project = self::project('gig_control', 'yyr');
+        $project = self::project('gig_control_ggy', 'yyr');
         $report = $project . '/src/Plugin/CyberpunkTCG/document/engine/measure.md';
         try {
             self::assertSame(Command::SUCCESS, self::tester(project: $project)->execute(['--write' => true]));
@@ -243,7 +243,7 @@ final class CyberpunkGameMeasureCommandTest extends TestCase
             self::assertStringContainsString('4 parties et 36 mises en place jouées par le moteur Rust', self::said($same));
 
             // The report of another game and another setup: the Rust gives its own, that seed is named and no other.
-            $row = '/^(\| `yyr` \| `gig_control` \| 2 \| \d \| )(\d)/m';
+            $row = '/^(\| `yyr` \| `gig_control_ggy` \| 2 \| \d \| )(\d)/m';
             $altered = (string) preg_replace_callback(
                 $row,
                 static fn (array $cells): string => $cells[1] . (1 - (int) $cells[2]),
@@ -256,8 +256,8 @@ final class CyberpunkGameMeasureCommandTest extends TestCase
             $other = self::tester((new ServicePlayedInPhp())->whole(), project: $project);
             self::assertSame(Command::FAILURE, $other->execute($options));
             self::assertStringContainsString('2 différence(s)', self::said($other));
-            self::assertStringContainsString('yyr contre gig_control, graine 2 : Vainqueur', self::said($other));
-            self::assertStringContainsString('mise en place yyr contre gig_control, graine 2', self::said($other));
+            self::assertStringContainsString('yyr contre gig_control_ggy, graine 2 : Vainqueur', self::said($other));
+            self::assertStringContainsString('mise en place yyr contre gig_control_ggy, graine 2', self::said($other));
             self::assertSame($altered, file_get_contents($report), 'a guard writes nothing');
 
             $stopped = self::tester(ServicePlayedInPhp::wholeOver(

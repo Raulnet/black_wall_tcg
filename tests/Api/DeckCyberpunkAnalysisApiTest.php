@@ -29,7 +29,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class DeckCyberpunkAnalysisApiTest extends WebTestCase
 {
-    private const string REFERENCE_DECK = 'gig control';
+    private const string REFERENCE_DECK = 'gig control GGY';
 
     private KernelBrowser $client;
 

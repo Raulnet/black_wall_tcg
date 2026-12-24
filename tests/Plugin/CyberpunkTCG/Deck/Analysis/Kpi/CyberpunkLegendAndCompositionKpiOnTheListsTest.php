@@ -48,7 +48,7 @@ final class CyberpunkLegendAndCompositionKpiOnTheListsTest extends KernelTestCas
 
     public function testGigControlHasNoLegendThatCanJoinTheField(): void
     {
-        $payload = (new CyberpunkLegendKpi())->legendProfile($this->population('gig control'));
+        $payload = (new CyberpunkLegendKpi())->legendProfile($this->population('gig control GGY'));
 
         self::assertSame(0, $payload['can_join_field']);
         self::assertSame([null, null, null], array_column($payload['legends'], 'cost'));
@@ -75,7 +75,7 @@ final class CyberpunkLegendAndCompositionKpiOnTheListsTest extends KernelTestCas
 
     public function testGigControlRamProfileIsGreenFourUsedThreeAndYellowTwoUsedTwo(): void
     {
-        $colors = self::composition()->ramProfile($this->population('gig control'))['colors'];
+        $colors = self::composition()->ramProfile($this->population('gig control GGY'))['colors'];
 
         self::assertSame(['limit' => 4, 'max_used' => 3, 'margin' => 1], $colors['Green']);
         self::assertSame(['limit' => 2, 'max_used' => 2, 'margin' => 0], $colors['Yellow']);
@@ -92,7 +92,7 @@ final class CyberpunkLegendAndCompositionKpiOnTheListsTest extends KernelTestCas
 
     public function testGigControlCompositionIsTheSurveys(): void
     {
-        $payload = self::composition()->composition($this->population('gig control'));
+        $payload = self::composition()->composition($this->population('gig control GGY'));
 
         self::assertSame(40, $payload['main_size']);
         self::assertSame(['Legend' => 0, 'Unit' => 15, 'Gear' => 12, 'Program' => 13], $payload['by_type']);
@@ -112,7 +112,7 @@ final class CyberpunkLegendAndCompositionKpiOnTheListsTest extends KernelTestCas
 
     public function testTheLegalityOfGigControlIsItsChecklistCopied(): void
     {
-        $deck = $this->deck('gig control');
+        $deck = $this->deck('gig control GGY');
         $legality = static::getContainer()->get(CyberpunkDeckLegality::class);
         \assert($legality instanceof CyberpunkDeckLegality);
         $checks = $legality->checks($deck, $this->sections($deck));

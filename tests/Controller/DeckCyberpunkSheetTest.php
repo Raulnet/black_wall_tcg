@@ -37,7 +37,7 @@ use Twig\Environment;
  */
 final class DeckCyberpunkSheetTest extends WebTestCase
 {
-    private const string REFERENCE_DECK = 'Hanako Control';
+    private const string REFERENCE_DECK = 'Hanako Control BBG';
 
     private const array FAMILIES = ['draw', 'cost', 'legends', 'gigs', 'effects', 'attack'];
 
@@ -296,7 +296,7 @@ final class DeckCyberpunkSheetTest extends WebTestCase
             ['game' => $this->game, 'name' => self::REFERENCE_DECK, 'imported' => true],
         );
         if (!$reference instanceof Deck) {
-            self::markTestSkipped('Hanako Control is not in the test database (make db-test).');
+            self::markTestSkipped('Hanako Control BBG is not in the test database (make db-test).');
         }
         $copy = (new Deck())->setName('E6 5.2 deck')->setGame($this->game);
         foreach ($reference->getDeckCards() as $line) {

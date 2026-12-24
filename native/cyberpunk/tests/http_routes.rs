@@ -92,8 +92,8 @@ fn list(name: &str) -> Value {
 fn play() -> Value {
     json!({
         "decks": [
-            { "name": "gig_control", "list": list("gig_control") },
-            { "name": "hanako_control", "list": list("hanako_control") }
+            { "name": "gig_control_ggy", "list": list("gig_control_ggy") },
+            { "name": "hanako_control_bbg", "list": list("hanako_control_bbg") }
         ],
         "seed": 7,
         "behaviours": ["baseline", "baseline"],

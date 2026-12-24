@@ -26,8 +26,8 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * php bin/console cyberpunk:interactions:report --format=markdown  # the same, as the task's tables
  * php bin/console cyberpunk:interactions:report --format=json
  * php bin/console cyberpunk:interactions:report --graphs           # per deck: its graph's nodes, edges, build time
- * php bin/console cyberpunk:interactions:report --deck=gig_control # one deck's graph, key by key (cyberpunk E5/2.10)
- * ```
+ * php bin/console cyberpunk:interactions:report --deck=gig_control_ggy # one deck's graph, key by key (cyberpunk
+ * E5/2.10) ```
  *
  * No database and no network: the cards are those of `Cards/cards.json`, compiled in memory (ADR 0584), the decks
  * those of `Resources/Decks/*.txt` (Legends and main deck, ADR 0592). It writes nothing. The cards whose demand the

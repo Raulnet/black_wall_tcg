@@ -14,8 +14,8 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * **`CyberpunkDeckInteractions`** (cyberpunk E5/2.10): a deck's population → its graph, provider → key → demander.
- * gig_control and relic_smasher are the two decks the survey 0.2 drew (`#exemple`, `#mesures-graphes`); their counts
- * here are the reading the decisions fix (text, characteristics, rules, rival, ADR 0597 to 0601), and the task
+ * gig_control_ggy and relic_smasher_yyy are the two decks the survey 0.2 drew (`#exemple`, `#mesures-graphes`); their
+ * counts here are the reading the decisions fix (text, characteristics, rules, rival, ADR 0597 to 0601), and the task
  * explains each gap to the survey.
  */
 final class CyberpunkDeckInteractionsTest extends TestCase
@@ -29,7 +29,7 @@ final class CyberpunkDeckInteractionsTest extends TestCase
 
     public function testGigControl(): void
     {
-        $graph = $this->graph('gig_control');
+        $graph = $this->graph('gig_control_ggy');
 
         self::assertSame(
             ['nodes' => 29, 'keys' => 10, 'fed_keys' => 6, 'unfed_keys' => 0, 'rival_keys' => 4, 'cards' => 16,
@@ -55,7 +55,7 @@ final class CyberpunkDeckInteractionsTest extends TestCase
 
     public function testRelicSmasher(): void
     {
-        $graph = $this->graph('relic_smasher');
+        $graph = $this->graph('relic_smasher_yyy');
 
         // cyberpunk E2/2.8: Rogue Amendiares: Preem Solo reads the value of the Gig it steals, a rival's (ADR 0603).
         self::assertSame(['nodes' => 33, 'keys' => 10, 'rules' => 6, 'edges' => 48], array_intersect_key(
@@ -135,10 +135,10 @@ final class CyberpunkDeckInteractionsTest extends TestCase
         )));
     }
 
-    /** hanako_control's demands that nothing in the list feeds are keys of their own, with no incoming edge. */
+    /** hanako_control_bbg's demands that nothing in the list feeds are keys of their own, with no incoming edge. */
     public function testADemandWithoutAProviderIsAKeyWithoutAnIncomingEdge(): void
     {
-        $graph = $this->graph('hanako_control');
+        $graph = $this->graph('hanako_control_bbg');
         $unfed = array_values(array_filter($graph->keys, static fn (CyberpunkGraphKeyNode $key): bool => $key->unfed()));
 
         self::assertSame(['keyword:go_solo', 'type:gear_played'], array_map(static fn ($key) => $key->key, $unfed));

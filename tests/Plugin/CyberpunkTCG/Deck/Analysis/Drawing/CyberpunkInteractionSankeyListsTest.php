@@ -14,7 +14,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * The Sankey of the nine reference lists `make db-test` imports — cyberpunk E7/2.2: the counts of nodes of the
- * survey (cyberpunk E7/0.1, `#mesures-cp-e7-0-1`, Hanako Control 49), one link per served edge, and NO LINK THAT
+ * survey (cyberpunk E7/0.1, `#mesures-cp-e7-0-1`, Hanako Control BBG 49), one link per served edge, and NO LINK THAT
  * LOOPS — every link goes from one column to the next, so the graph is acyclic and `d3-sankey` never throws its
  * « circular link ».
  */
@@ -22,13 +22,13 @@ final class CyberpunkInteractionSankeyListsTest extends KernelTestCase
 {
     /** deck name => [left (cards + rules), keys, right, links] — the survey's table */
     private const array SURVEY = [
-        'gig control' => [14, 10, 13, 53],
-        'Hanako Control' => [21, 13, 15, 60],
-        'IDEAL BLUE MONO' => [20, 9, 11, 62],
+        'gig control GGY' => [14, 10, 13, 53],
+        'Hanako Control BBG' => [21, 13, 15, 60],
+        'IDEAL BLUE MONO BBB' => [20, 9, 11, 62],
         'OLA RRG' => [16, 13, 14, 52],
         'ola RRY' => [17, 12, 10, 46],
-        "RareTotem's YYR Deck Updated 12.03.26" => [19, 14, 13, 58],
-        'Relic Smasher' => [18, 10, 12, 48],
+        'YYR River' => [19, 14, 13, 58],
+        'Relic Smasher YYY' => [18, 10, 12, 48],
         'YYR' => [17, 13, 10, 46],
         'OLA RRG Jackie' => [16, 12, 12, 49],
     ];

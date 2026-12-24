@@ -20,8 +20,8 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * `CyberpunkBuildCatalog` on the test database (cyberpunk E4/3.3): the catalogue of the reference deck `gig control`
- * (Green 4, Yellow 2), which `make db-test` imports (`cyberpunk:decks:import`) — every card once, on its default
+ * `CyberpunkBuildCatalog` on the test database (cyberpunk E4/3.3): the catalogue of the reference deck `gig control
+ * GGY` (Green 4, Yellow 2), which `make db-test` imports (`cyberpunk:decks:import`) — every card once, on its default
  * printing, offered to the sections rule 7.3 gives it, admitted or refused by 3.20.5.2. It writes nothing, so no
  * transaction is opened.
  */
@@ -39,7 +39,7 @@ final class CyberpunkBuildCatalogTest extends KernelTestCase
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
         \assert($entityManager instanceof EntityManagerInterface);
         $game = $entityManager->getRepository(Game::class)->findOneBy(['slug' => CyberpunkGame::SLUG]);
-        $deck = $entityManager->getRepository(Deck::class)->findOneBy(['game' => $game, 'name' => 'gig control']);
+        $deck = $entityManager->getRepository(Deck::class)->findOneBy(['game' => $game, 'name' => 'gig control GGY']);
         if (!$deck instanceof Deck) {
             self::markTestSkipped('The Cyberpunk reference deck is not in the test database (make db-test).');
         }

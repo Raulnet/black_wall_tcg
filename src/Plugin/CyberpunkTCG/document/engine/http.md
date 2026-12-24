@@ -286,7 +286,7 @@ déclaration (`Declaration::fromArray()`) ; la liste du siège 0, puis celle du 
 déclaration vide s'écrit `{}`, et non le `[]` de `json_encode()`.
 
 ```json
-{"contract":"1.0","content":"1.0","decks":[{"name":"gig_control","list":"…"},{"name":"hanako_control","list":"…"}],"seed":1,"declared":null}
+{"contract":"1.0","content":"1.0","decks":[{"name":"gig_control_ggy","list":"…"},{"name":"hanako_control_bbg","list":"…"}],"seed":1,"declared":null}
 ```
 
 ```json
@@ -627,7 +627,7 @@ fichier `native/cyberpunk/tests/states/{nom}.json` tel quel ; `DÉCLARATION` est
 | `answer` | le même, `"seat":1` | `422` |
 | `answer` | `"state":ÉTAT(steal-chosen),"declared":null,"seat":0,"action":"go_first"` | `422` (fiche 4.1 : aucune demande ouverte, le refus `nothing_asked` règle `8.1` ; au tour 0, règle `7.4`) |
 | `legal-actions` | `"state":ÉTAT(steal-chosen)` | `200 {"offer":null}` (fiche 4.1 : aucune demande ouverte) |
-| `play` | `"decks":[{"name":"gig_control","list":…},{"name":"hanako_control","list":…}],"seed":7,"behaviours":["baseline","baseline"],"trace":false` | `200` (fiche 4.2) |
+| `play` | `"decks":[{"name":"gig_control_ggy","list":…},{"name":"hanako_control_bbg","list":…}],"seed":7,"behaviours":["baseline","baseline"],"trace":false` | `200` (fiche 4.2) |
 | `play` | le même, et `"fingerprint":false` | `200` (fiche E13/1.2), finissant par `"fingerprint":null,"trace":null}}` |
 | `play` | le même, la seconde liste réduite à une Legend | `422` (`deck_refused`, règle `7.3`) |
 | `view` | `"state":ÉTAT(setup-first-turn),"seat":1,"action":"call_legend:s0-hand-00"` | `200` (fiche E12/2.4 : la première carte de la main du siège 0 `{"id":"s0-hand-00","hidden":true,"state":null}`, `action` disant laquelle à l'appelant) |
@@ -648,7 +648,7 @@ les routes de la mise en place sont tenues en détail par `native/cyberpunk/test
 <a id="exemples-du-php"></a>
 ### Ce que les routes rendront : le PHP sur une partie
 
-La partie `gig_control` contre `hanako_control`, graine 1 (la paire `(0, 1)` de `measure.md`, empreinte
+La partie `gig_control_ggy` contre `hanako_control_bbg`, graine 1 (la paire `(0, 1)` de `measure.md`, empreinte
 `b20277b8b6bc`, gagnée au tour 11 par le siège 0, `seven_gigs`), jouée par `Referee` et `baseline` ; chaque `result`
 ci-dessous est la sortie de `json_encode()` du PHP, l'état abrégé en `"state":{…}`.
 

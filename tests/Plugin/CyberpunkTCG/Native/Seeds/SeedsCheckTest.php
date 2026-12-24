@@ -104,7 +104,7 @@ final class SeedsCheckTest extends TestCase
         self::assertStringNotContainsString('facts', $finding->differs);
         self::assertStringStartsWith('rang 0, advance (setup_step:roll_for_chooser), HTTP 200', $finding->first);
         self::assertStringContainsString(
-            'ARGS="--behaviour=random --pair=gig_control,gig_control --seed=81"',
+            'ARGS="--behaviour=random --pair=gig_control_ggy,gig_control_ggy --seed=81"',
             $finding->text(),
         );
     }

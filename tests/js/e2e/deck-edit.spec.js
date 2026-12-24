@@ -1,6 +1,6 @@
 /*
- * THE « EDIT » BUTTON OF A DECK'S PAGE (ecrans E2/5.1, ADR 0623) — the reference Cyberpunk deck `gig control`, which
- * `make db-e2e` imports, opened from its page into its builder.
+ * THE « EDIT » BUTTON OF A DECK'S PAGE (ecrans E2/5.1, ADR 0623) — the reference Cyberpunk deck `gig control GGY`,
+ * which `make db-e2e` imports, opened from its page into its builder.
  *
  * The deck is imported: the builder opens read-only (`data-deck-writable="0"`), as it does from its url — the button
  * changes nothing of what the builder does with a deck. The current game of the session is cleared at the end
@@ -26,8 +26,8 @@ test('the page of a deck opens its builder through « Edit »', async ({ page })
         const href = await page.locator('a.dropdown-item', { hasText: 'Cyberpunk TCG' }).first().getAttribute('href');
         expect(href).toMatch(/game=\d+/);
         await page.goto(href);
-        await page.locator('[data-deck-list] a.rb-cell-link', { hasText: 'gig control' }).click();
-        await expect(page.locator('h1.rb-deckhead__title')).toHaveText('gig control');
+        await page.locator('[data-deck-list] a.rb-cell-link', { hasText: 'gig control GGY' }).click();
+        await expect(page.locator('h1.rb-deckhead__title')).toHaveText('gig control GGY');
 
         const edit = page.locator('.rb-deckhead__actions a', { hasText: 'Edit' });
         await expect(edit).toHaveCount(1);

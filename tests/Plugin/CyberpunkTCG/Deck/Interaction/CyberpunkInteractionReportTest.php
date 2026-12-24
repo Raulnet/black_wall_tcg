@@ -25,7 +25,8 @@ final class CyberpunkInteractionReportTest extends TestCase
         self::assertSame(156, $report['corpus']['cards']);
         $rows = array_column($report['keys'], null, 'key');
         self::assertSame(
-            ['gig_control', 'hanako_control', 'ideal_blue_mono', 'ola_rrg', 'ola_rrg_jackie', 'ola_rry', 'rare_totem_s_yyr', 'relic_smasher', 'yyr'],
+            ['gig_control_ggy', 'hanako_control_bbg', 'ideal_blue_mono_bbb', 'ola_rrg', 'ola_rrg_jackie', 'ola_rry',
+                'relic_smasher_yyy', 'yyr', 'yyr_river'],
             array_keys($rows['zone:trash']['decks']),
         );
         self::assertSame(['own' => 0, 'self' => 0, 'rival' => 1], $rows['rival:event:steal']['demand']);

@@ -18,8 +18,8 @@ import { capture } from './_cyberpunk-fixture.js';
 import { TAG } from './_game.js';
 
 const GAME = 'Cyberpunk TCG';
-const MINE = 'gig control';
-const THEIRS = 'Hanako Control';
+const MINE = 'gig control GGY';
+const THEIRS = 'Hanako Control BBG';
 /** Le lecteur traverse les gestes de la mise en place (le deal seul dure ~3,6 s) : une attente large. */
 const READ = { timeout: 30000 };
 

@@ -37,7 +37,7 @@ use Twig\Environment;
  */
 final class DeckCyberpunkAnalysisDrawingApiTest extends WebTestCase
 {
-    private const string REFERENCE_DECK = 'gig control';
+    private const string REFERENCE_DECK = 'gig control GGY';
 
     /** The seven families of the design, in its order, then the anchor of the legality summary. */
     private const array FAMILIES = ['draw', 'cost', 'legends', 'gigs', 'effects', 'attack', 'inter'];

@@ -23,10 +23,10 @@ final class NativeSetupMeasureTest extends TestCase
 {
     public function test_the_nine_setups_are_the_runs_of_the_php_measure(): void
     {
-        $origin = Setups::origin('gig_control.txt', 'yyr.txt', 8);
+        $origin = Setups::origin('gig_control_ggy.txt', 'yyr.txt', 8);
         $php = array_map(
             static fn (SetupPlan $plan): SetupRun
-                => (new SetupMeasure())->measure('gig_control', 'yyr', $origin, $plan),
+                => (new SetupMeasure())->measure('gig_control_ggy', 'yyr', $origin, $plan),
             [SetupPlan::baseline(), ...SetupPlan::all()],
         );
 
@@ -100,7 +100,7 @@ final class NativeSetupMeasureTest extends TestCase
         };
 
         $this->expectException(NativeGameFailed::class);
-        $this->expectExceptionMessage('gig_control contre yyr, graine 8 : la mise en place ');
+        $this->expectExceptionMessage('gig_control_ggy contre yyr, graine 8 : la mise en place ');
         (new ServicePlayedInPhp(true, $stuck))->setups()->measure(self::pair());
     }
 
@@ -118,6 +118,8 @@ final class NativeSetupMeasureTest extends TestCase
 
     private static function pair(): MeasuredPair
     {
-        return new MeasuredPair('gig_control', 'yyr', 8, Corpus::list('gig_control.txt'), Corpus::list('yyr.txt'));
+        $lists = [Corpus::list('gig_control_ggy.txt'), Corpus::list('yyr.txt')];
+
+        return new MeasuredPair('gig_control_ggy', 'yyr', 8, ...$lists);
     }
 }

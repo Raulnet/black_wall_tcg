@@ -18,7 +18,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class CyberpunkDeckSectionTest extends TestCase
 {
-    private const DECK = '/src/Plugin/CyberpunkTCG/Resources/Decks/gig_control.txt';
+    private const DECK = '/src/Plugin/CyberpunkTCG/Resources/Decks/gig_control_ggy.txt';
 
     /**
      * @return iterable<string, array{string, string}>
@@ -77,7 +77,7 @@ final class CyberpunkDeckSectionTest extends TestCase
     public function testTheReferenceDeckIsTrackedAndSpeaksTheVocabulary(): void
     {
         $lines = $this->referenceDeck();
-        self::assertSame('# gig control', $lines[0]);
+        self::assertSame('# gig control GGY', $lines[0]);
 
         $known = array_merge(...array_map(
             static fn (CyberpunkDeckSection $section): array => $section->headings(),

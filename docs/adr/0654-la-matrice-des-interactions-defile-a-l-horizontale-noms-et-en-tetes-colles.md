@@ -7,7 +7,7 @@
 
 ## Contexte
 
-Question 7 du relevé de la cyberpunk E7/0.1 : la plus grande liste compte 19 cartes et 14 clefs (Rare Totem's YYR) ; un nom de clef fait jusqu'à 25 caractères ; la fenêtre prend tout l'écran, 820 px au plus étroit. Fable a proposé : A, défilement horizontal, la colonne des noms et la ligne des en-têtes restent collées ; B, tout tient sans défilement, les en-têtes de colonne écrits en oblique.
+Question 7 du relevé de la cyberpunk E7/0.1 : la plus grande liste compte 19 cartes et 14 clefs (YYR River) ; un nom de clef fait jusqu'à 25 caractères ; la fenêtre prend tout l'écran, 820 px au plus étroit. Fable a proposé : A, défilement horizontal, la colonne des noms et la ligne des en-têtes restent collées ; B, tout tient sans défilement, les en-têtes de colonne écrits en oblique.
 
 ## Décision
 

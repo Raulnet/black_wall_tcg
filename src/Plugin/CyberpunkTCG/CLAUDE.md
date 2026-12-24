@@ -59,7 +59,7 @@ de la mise en place à la victoire.
   et une carte s'y montre une fois par défaut — [la fiche](../../../docs/tasks/cyberpunk/E2-compilateur/5.1-cards-filtre-le-corpus-cyberpunk.md),
   [celle des réponses](../../../docs/tasks/cyberpunk/E2-compilateur/5.3-les-reponses-de-raulnet-sur-les-filtres.md).
 - **Un deck a trois sections**, `Deck/CyberpunkDeckSection` (`legends`, `main`, `sideboard`), et un format de liste
-  suivi dont le deck de référence est `Resources/Decks/gig_control.txt` ; il porte la carte, pas une impression
+  suivi dont le deck de référence est `Resources/Decks/gig_control_ggy.txt` ; il porte la carte, pas une impression
   (ADR 0563) — [son document](document/deck/README.md).
 - **Les listes de `Resources/Decks/` sont des decks importés** : `cyberpunk:decks:import`, que `make db`, `make db-test`
   et `make db-e2e` lancent après `cyberpunk:game:create`, les écrit par `Service/DeckImport/CyberpunkDeckImporter` (une
@@ -68,8 +68,10 @@ de la mise en place à la victoire.
   dans `card_cyberpunk.legalities` et dans la liste saisie à la main du Core ; ses règles de construction sont dans
   [son document](document/deck/README.md#la-checklist-de-legalite).
 - **Les decks de la communauté sont sous `Resources/Decks/community/`**, que rien de ce qui lit les neuf listes ne voit :
-  `cyberpunk:decks:fetch` écrit les plus aimés d'abord et les retrouve par UUID, sans jamais garder un auteur —
-  [son document](document/deck/README.md#les-decks-de-la-communaute).
+  `cyberpunk:decks:fetch` écrit les plus aimés d'abord et les retrouve par UUID, sans jamais garder un auteur,
+  et refuse un deck identique à une liste présente — [son document](document/deck/README.md#les-decks-de-la-communaute).
+- **Le nom et le titre d'une liste portent le code de ses domaines** (`yyr`, `bbb`), calculé depuis ses Legends par
+  `CyberpunkListDomains` — [la règle](document/deck/README.md#le-code-de-domaines).
 - **`/decks/{id}` lit un deck Cyberpunk** par `templates/deck/cyberpunk_tcg/` et `Twig/CyberpunkDeckExtension` :
   Legends, limites de RAM, main deck par type, checklist dont chaque règle mène à `/rules` — [la
   fiche](../../../docs/tasks/cyberpunk/E4-construction-de-deck/5.1-decks-lit-un-deck-cyberpunk.md).
@@ -556,7 +558,7 @@ php bin/console cyberpunk:decks:import --dry-run   # les listes de Resources/Dec
 make cyberpunk-decks-import                        # make db, db-test et db-e2e l'enchaînent
 make cyberpunk-decks-fetch ARGS="--limit=24"       # la communauté → Resources/Decks/community ; --sort=liked|recent, --refresh, --deck=UUID, --from=…
 make cyberpunk-decks-import ARGS=--community       # ces listes-là en base, jamais par make db
-make cyberpunk-game-init ARGS="--deck1='gig control' --deck2='Hanako Control' --seed=7"   # --seat1=human, --dry-run, --output=…
+make cyberpunk-game-init ARGS="--deck1='gig control GGY' --deck2='Hanako Control BBG' --seed=7"   # --seat1=human, --dry-run, --output=…
 
 make cyberpunk-ast-census ARGS="--format=markdown --limit=0 --output=src/Plugin/CyberpunkTCG/document/ast/census.md"
 php bin/console cyberpunk:ast:census --family=verbs --limit=0   # une famille ; --format=table|json|markdown

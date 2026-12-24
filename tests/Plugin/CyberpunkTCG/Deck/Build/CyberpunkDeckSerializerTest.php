@@ -20,7 +20,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * `CyberpunkDeckSerializer` on the test database (cyberpunk E4/3.5): the reference deck `gig control` that
+ * `CyberpunkDeckSerializer` on the test database (cyberpunk E4/3.5): the reference deck `gig control GGY` that
  * `make db-test` imports, serialized as the builder's screen receives it; its version moved by a mutation and by
  * nothing else. The deck is made writable inside a transaction that `tearDown()` rolls back.
  */
@@ -39,7 +39,7 @@ final class CyberpunkDeckSerializerTest extends KernelTestCase
         \assert($entityManager instanceof EntityManagerInterface);
         $this->entityManager = $entityManager;
         $game = $entityManager->getRepository(Game::class)->findOneBy(['slug' => CyberpunkGame::SLUG]);
-        $deck = $entityManager->getRepository(Deck::class)->findOneBy(['game' => $game, 'name' => 'gig control']);
+        $deck = $entityManager->getRepository(Deck::class)->findOneBy(['game' => $game, 'name' => 'gig control GGY']);
         if (!$deck instanceof Deck) {
             self::markTestSkipped('The Cyberpunk reference deck is not in the test database (make db-test).');
         }
@@ -70,7 +70,7 @@ final class CyberpunkDeckSerializerTest extends KernelTestCase
         $state = $this->serializer->serialize($this->deck)->toArray();
 
         self::assertSame('1.0', $state['version']);
-        self::assertSame('gig control', $state['deck']['name']);
+        self::assertSame('gig control GGY', $state['deck']['name']);
         self::assertSame(3, $state['sections']['legends']['count']);
         self::assertSame(40, $state['sections']['main']['count']);
         self::assertSame(

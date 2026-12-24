@@ -20,8 +20,8 @@ final class CyberpunkDrawKpiOnTheListsTest extends KernelTestCase
     public static function lists(): iterable
     {
         // name, main deck, Units, P(≥ 1 Unit in the 6), with the mulligan, the losing turn
-        yield 'gig_control' => ['gig control', 40, 15, 0.9539, 0.9979, 35];
-        yield 'ideal_blue_mono' => ['IDEAL BLUE MONO', 44, 19, 0.9749, 0.9994, 39];
+        yield 'gig_control_ggy' => ['gig control GGY', 40, 15, 0.9539, 0.9979, 35];
+        yield 'ideal_blue_mono_bbb' => ['IDEAL BLUE MONO BBB', 44, 19, 0.9749, 0.9994, 39];
     }
 
     #[DataProvider('lists')]
@@ -49,7 +49,7 @@ final class CyberpunkDrawKpiOnTheListsTest extends KernelTestCase
 
     public function testThePayloadsEncodeAsJson(): void
     {
-        $payloads = (new CyberpunkDrawKpi())->payloads($this->population('gig control'));
+        $payloads = (new CyberpunkDrawKpi())->payloads($this->population('gig control GGY'));
         $decoded = json_decode(json_encode($payloads, \JSON_THROW_ON_ERROR), true, 512, \JSON_THROW_ON_ERROR);
 
         self::assertIsArray($decoded);
@@ -58,13 +58,13 @@ final class CyberpunkDrawKpiOnTheListsTest extends KernelTestCase
     }
 
     /**
-     * `seen_by_turn` of gig control (40 cards) on turn 5, the middle of the horizon: 6 + 5 = 11 cards seen by either
-     * seat. One copy: 11 / 40 = 0.275; two: 1 − C(38, 11) / C(40, 11) = 1 − (29 · 28) / (40 · 39) = 1 − 812 / 1 560;
-     * three: 1 − (29 · 28 · 27) / (40 · 39 · 38) = 1 − 21 924 / 59 280.
+     * `seen_by_turn` of gig control GGY (40 cards) on turn 5, the middle of the horizon: 6 + 5 = 11 cards seen by
+     * either seat. One copy: 11 / 40 = 0.275; two: 1 − C(38, 11) / C(40, 11) = 1 − (29 · 28) / (40 · 39) = 1 − 812 / 1
+     * 560; three: 1 − (29 · 28 · 27) / (40 · 39 · 38) = 1 − 21 924 / 59 280.
      */
     public function testGigControlSeenByTurnFive(): void
     {
-        $seen = (new CyberpunkDrawKpi())->seenByTurn($this->population('gig control'))['by_copies'];
+        $seen = (new CyberpunkDrawKpi())->seenByTurn($this->population('gig control GGY'))['by_copies'];
 
         foreach (['first', 'second'] as $seat) {
             self::assertEqualsWithDelta(11 / 40, $seen[1]['by_seat'][$seat]['by_turn'][5], 0.000001);

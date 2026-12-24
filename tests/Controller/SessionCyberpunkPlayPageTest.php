@@ -125,8 +125,8 @@ final class SessionCyberpunkPlayPageTest extends WebTestCase
             '/api/sessions',
             server: ['CONTENT_TYPE' => 'application/json'],
             content: json_encode(['seats' => [
-                ['deck' => $this->copy('gig control')],
-                ['deck' => $this->copy('Hanako Control'), 'controller' => 'cpu'],
+                ['deck' => $this->copy('gig control GGY')],
+                ['deck' => $this->copy('Hanako Control BBG'), 'controller' => 'cpu'],
             ], 'seed' => 7], JSON_THROW_ON_ERROR),
         );
         self::assertResponseStatusCodeSame(201);

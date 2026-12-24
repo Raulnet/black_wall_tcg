@@ -80,7 +80,7 @@ final class CyberpunkImportReviewTest extends KernelTestCase
         $review = $this->review->review($this->game, (new TrackedCorpus())->referenceDeck())->toArray();
 
         self::assertTrue($review['ok']);
-        self::assertSame('gig control', $review['name']);
+        self::assertSame('gig control GGY', $review['name']);
         self::assertSame([], $review['issues']);
         self::assertSame([], $review['refusals']);
         self::assertSame([], $review['gaps']);
@@ -106,7 +106,7 @@ final class CyberpunkImportReviewTest extends KernelTestCase
 
         $reference = $this->entityManager->getRepository(Deck::class)->findOneBy([
             'game' => $this->game,
-            'name' => 'gig control',
+            'name' => 'gig control GGY',
             'imported' => true,
         ]);
         self::assertInstanceOf(Deck::class, $reference);

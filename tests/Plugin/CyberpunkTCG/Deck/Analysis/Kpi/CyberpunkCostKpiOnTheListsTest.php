@@ -14,7 +14,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * The €$ and cost family on the imported lists of `Resources/Decks/` (cyberpunk E5/2.5): `ola_rrg` has two Legends
- * that can join the field (V: Streetkid at 5 €$, Adam Smasher at 9), `gig_control` none.
+ * that can join the field (V: Streetkid at 5 €$, Adam Smasher at 9), `gig_control_ggy` none.
  */
 final class CyberpunkCostKpiOnTheListsTest extends KernelTestCase
 {
@@ -36,7 +36,7 @@ final class CyberpunkCostKpiOnTheListsTest extends KernelTestCase
 
     public function testGigControlHasTheLegendsKeptTableOnly(): void
     {
-        $budget = (new CyberpunkCostKpi())->budgetByTurn($this->population('gig control'));
+        $budget = (new CyberpunkCostKpi())->budgetByTurn($this->population('gig control GGY'));
 
         self::assertArrayHasKey('legend_gone', $budget);
         self::assertNull($budget['legend_gone']);
@@ -49,7 +49,7 @@ final class CyberpunkCostKpiOnTheListsTest extends KernelTestCase
 
     public function testGigControlCostCurveIsItsComposition(): void
     {
-        $curve = (new CyberpunkCostKpi())->costCurve($this->population('gig control'));
+        $curve = (new CyberpunkCostKpi())->costCurve($this->population('gig control GGY'));
 
         self::assertSame(
             ['cost:1' => 12, 'cost:2' => 11, 'cost:3' => 8, 'cost:4' => 2, 'cost:5' => 5, 'cost:7' => 2],
@@ -60,7 +60,8 @@ final class CyberpunkCostKpiOnTheListsTest extends KernelTestCase
     }
 
     /**
-     * gig control on turn 1. Its main deck, 40 cards, by printed cost: 1:12 2:11 3:8 4:2 5:5 7:2; C(40, 7) = 18 643 560.
+     * gig control GGY on turn 1. Its main deck, 40 cards, by printed cost: 1:12 2:11 3:8 4:2 5:5 7:2; C(40, 7) = 18 643
+     * 560.
      *
      * - `spend_all`, first seat (ceiling 2, 7 cards seen): the ceiling is filled exactly by a 2 or by two 1s, the 17
      *   copies of cost 3 or more fill nothing; it fails with no 2 and at most one 1 among the 7:
@@ -73,7 +74,7 @@ final class CyberpunkCostKpiOnTheListsTest extends KernelTestCase
      */
     public function testGigControlPlayabilityOnTurnOne(): void
     {
-        $playability = (new CyberpunkCostKpi())->playability($this->population('gig control'));
+        $playability = (new CyberpunkCostKpi())->playability($this->population('gig control GGY'));
         $spendAll = $playability['spend_all']['by_seat'];
         $curveTop = $playability['curve_top']['by_seat'];
 
@@ -99,7 +100,7 @@ final class CyberpunkCostKpiOnTheListsTest extends KernelTestCase
     public function testRelicSmasherLosesItsLegendOnTurnFourAndYyrOnTurnSix(): void
     {
         $lists = [
-            'Relic Smasher' => ['Rogue Amendiares: Preem Solo', 7, 4],
+            'Relic Smasher YYY' => ['Rogue Amendiares: Preem Solo', 7, 4],
             'YYR' => ['Adam Smasher: Ender of Legends', 9, 6],
         ];
         foreach ($lists as $name => [$legend, $cost, $turn]) {

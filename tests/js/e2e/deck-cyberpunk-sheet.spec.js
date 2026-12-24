@@ -4,19 +4,19 @@
  *
  * The sheet arrives drawn; what is held here is what is left to the browser, on three parcours:
  *
- * 1. The reference list `gig control` pasted in a new deck: its sheet has NO analysis (state `none`: no figure, the
+ * 1. The reference list `gig control GGY` pasted in a new deck: its sheet has NO analysis (state `none`: no figure, the
  *    bar with « Interactions » alone); « Analyse » runs it and the page is reloaded with the drawing `current`; a copy
  *    added in the builder makes it `stale` on the sheet, the stored figures staying.
- * 2. Hanako Control (imported, analysed here when it is not): the seat switch shows the other seat's families, a link
+ * 2. Hanako Control BBG (imported, analysed here when it is not): the seat switch shows the other seat's families, a link
  *    of the bar and a line of « What stands out » lead to their family, « Analyse again » redraws it, the legality
  *    unfolds, a card hovered in a block lights up in the list, a chip opens the card preview, the matrix opens over
  *    the page and Escape closes it (cyberpunk E7/5.1, in place of the graph). Captures in
- *    `docs/tasks/cyberpunk/E6-design-de-l-analyse/5.2-captures/`: the whole sheet of Hanako Control and of Relic
- *    Smasher; the matrix open in `docs/tasks/cyberpunk/E7-vues-des-interactions/5.1-captures/`.
- * 4. The matrix of the largest list (RareTotem's YYR, cyberpunk E7/5.1): opened by its button, nothing read; it
+ *    `docs/tasks/cyberpunk/E6-design-de-l-analyse/5.2-captures/`: the whole sheet of Hanako Control BBG and of
+ *    Relic Smasher YYY; the matrix open in `docs/tasks/cyberpunk/E7-vues-des-interactions/5.1-captures/`.
+ * 4. The matrix of the largest list (YYR River, cyberpunk E7/5.1): opened by its button, nothing read; it
  *    scrolls in its frame with its header row and its column of names stuck; a cell's detail on hover and on focus by
  *    the keyboard; a card's preview over the window, Escape closing the preview then the window; « Close ».
- * 5. The Sankey (cyberpunk E7/5.2, ADR 0646, ADR 0648): Hanako Control, then the largest list — opened by its own
+ * 5. The Sankey (cyberpunk E7/5.2, ADR 0646, ADR 0648): Hanako Control BBG, then the largest list — opened by its own
  *    button, the matrix closed when it opens; three columns as served, a card on both sides, a key nothing provides
  *    in the middle with no link on its left, a `printed` link dashed, links of one width, the preview from a card
  *    node, « Close » and Escape with the focus back; no console error, no request to another host nor to
@@ -33,7 +33,7 @@ import { expect, test } from '@playwright/test';
 import { expectBothSidesAndUnfed, expectSankey, logged, readSankey, watchPage } from './_cyberpunk-sankey.js';
 
 const REFERENCE = readFileSync(
-    new URL('../../../src/Plugin/CyberpunkTCG/Resources/Decks/gig_control.txt', import.meta.url),
+    new URL('../../../src/Plugin/CyberpunkTCG/Resources/Decks/gig_control_ggy.txt', import.meta.url),
     'utf8',
 );
 const CAPTURES = '../../docs/tasks/cyberpunk/E6-design-de-l-analyse/5.2-captures';
@@ -144,11 +144,11 @@ test('a deck without analysis, « Analyse » from the sheet, then outdated after
     }
 });
 
-test('Hanako Control: seats, the bar, « What stands out », Analyse again, the legality, cited cards, the matrix',
+test('Hanako Control BBG: seats, the bar, « What stands out », Analyse again, the legality, cited cards, the matrix',
     async ({ page }) => {
         try {
             await page.setViewportSize({ width: 1440, height: 900 });
-            const id = await importedId(page, 'Hanako Control');
+            const id = await importedId(page, 'Hanako Control BBG');
             await analysedSheet(page, id);
             const sheet = page.locator(SHEET);
 
@@ -232,7 +232,7 @@ test('Hanako Control: seats, the bar, « What stands out », Analyse again, the 
             await expect(sheet.locator('[data-cp-run]')).toHaveText('Analyse again');
             await runFromSheet(page);
 
-            const relic = await importedId(page, 'Relic Smasher');
+            const relic = await importedId(page, 'Relic Smasher YYY');
             await analysedSheet(page, relic);
             await page.screenshot({ path: `${CAPTURES}/02-fiche-relic-smasher.png`, fullPage: true, style: HIDE_TOOLBAR });
         } finally {
@@ -251,7 +251,7 @@ test('the matrix of the largest list: scrolled with its headers stuck, a cell\'s
             }
         });
         try {
-            await page.goto(`/decks/${await importedId(page, 'RareTotem')}`);
+            await page.goto(`/decks/${await importedId(page, 'YYR River')}`);
             const sheet = page.locator(SHEET);
             const open = sheet.locator('[data-cp-view-open="matrix"]');
             await open.scrollIntoViewIfNeeded();
@@ -261,7 +261,7 @@ test('the matrix of the largest list: scrolled with its headers stuck, a cell\'s
             await expect(view).toHaveAttribute('role', 'dialog');
             await expect(view).toHaveAttribute('aria-label', 'Cards × keys');
             await expect(open).toHaveAttribute('aria-expanded', 'true');
-            await page.screenshot({ path: `${MATRIX}/21-fiche-rare-totem.png`, style: HIDE_TOOLBAR });
+            await page.screenshot({ path: `${MATRIX}/21-fiche-yyr-river.png`, style: HIDE_TOOLBAR });
 
             // The frame scrolls both ways; its corner and its column of names stay at its edge.
             const frame = view.locator('.rb-cp-matrix__frame');
@@ -279,7 +279,7 @@ test('the matrix of the largest list: scrolled with its headers stuck, a cell\'s
             expect(Math.abs(measure.cornerX)).toBeLessThanOrEqual(2);
             expect(Math.abs(measure.cornerY)).toBeLessThanOrEqual(2);
             expect(Math.abs(measure.nameX)).toBeLessThanOrEqual(2);
-            await page.screenshot({ path: `${MATRIX}/22-fiche-rare-totem-defile.png`, style: HIDE_TOOLBAR });
+            await page.screenshot({ path: `${MATRIX}/22-fiche-yyr-river-defile.png`, style: HIDE_TOOLBAR });
             console.log(`sheet matrix scroll ${JSON.stringify(measure)}`);
 
             // A cell's detail on hover, then on focus by the keyboard.
@@ -335,7 +335,7 @@ test('the Sankey: its own button, three columns, a card on both sides, a key not
         await page.setViewportSize({ width: 1280, height: 1000 });
         const seen = watchPage(page, baseURL);
         try {
-            await page.goto(`/decks/${await importedId(page, 'Hanako Control')}`);
+            await page.goto(`/decks/${await importedId(page, 'Hanako Control BBG')}`);
             const sheet = page.locator(SHEET);
             const matrix = sheet.locator('[data-cp-view-open="matrix"]');
             const open = sheet.locator('[data-cp-view-open="sankey"]');
@@ -390,14 +390,14 @@ test('the Sankey: its own button, three columns, a card on both sides, a key not
             await expect(open).toBeFocused();
 
             // The largest list.
-            await page.goto(`/decks/${await importedId(page, 'RareTotem')}`);
+            await page.goto(`/decks/${await importedId(page, 'YYR River')}`);
             await sheet.locator('[data-cp-view-open="sankey"]').scrollIntoViewIfNeeded();
             await sheet.locator('[data-cp-view-open="sankey"]').click();
             await expect(view).toBeVisible();
             const large = await readSankey(view);
-            console.log(`sheet sankey RareTotem ${logged(large)}`);
+            console.log(`sheet sankey YYR River ${logged(large)}`);
             expectSankey(large);
-            await page.screenshot({ path: `${SANKEY}/31-fiche-sankey-rare-totem.png`, style: HIDE_TOOLBAR });
+            await page.screenshot({ path: `${SANKEY}/31-fiche-sankey-yyr-river.png`, style: HIDE_TOOLBAR });
 
             expect(seen.errors, 'no console error').toEqual([]);
             expect(seen.foreign, 'no request leaves the site').toEqual([]);
@@ -412,7 +412,7 @@ test.describe('without an account', () => {
 
     test('the analysis is read, « Analyse again » is disabled and the server refuses the run', async ({ page }) => {
         try {
-            const id = await importedId(page, 'gig control');
+            const id = await importedId(page, 'gig control GGY');
             await page.goto(`/decks/${id}`);
             const sheet = page.locator(SHEET);
             await expect(sheet).toBeVisible();

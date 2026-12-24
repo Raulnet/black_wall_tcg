@@ -161,7 +161,7 @@ final class CyberpunkAnalysisDrawingRenderTest extends KernelTestCase
     {
         $renders = $this->renders();
 
-        self::assertStringContainsString('No « Legend gone to the field » table', $renders['Hanako Control'][1]);
+        self::assertStringContainsString('No « Legend gone to the field » table', $renders['Hanako Control BBG'][1]);
         self::assertStringContainsString('V: Streetkid (cost 5) goes to the field on turn 2.', $renders['OLA RRG'][1]);
     }
 

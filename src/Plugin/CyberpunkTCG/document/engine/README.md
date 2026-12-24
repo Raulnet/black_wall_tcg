@@ -634,8 +634,8 @@ dans le dépôt (`tests/js/e2e/fixtures/{slug}.json`) avec ses points nommés, p
   ([`CyberpunkDeclaredEngine`](../../Service/GameSetup/CyberpunkDeclaredEngine.php#reprise-au-point)) ; la ligne garde l'origine, le snapshot 0 n'en étant pas une. **Une fixture déclare
   donc aussi les réponses du siège humain**, les mêmes que ses gestes (`acts`) : sans elles, la copie ne saurait pas
   combien de réponses le CPU a déjà données au point.
-- **La fixture de la mise en place, `cyberpunk-setup`**, joue le temps B1 du design : humain (`gig control`) contre
-  CPU (`Hanako Control`), le d20 14 contre 9, l'humain premier, six cartes distinctes en main, les deux sièges gardant
+- **La fixture de la mise en place, `cyberpunk-setup`**, joue le temps B1 du design : humain (`gig control GGY`) contre
+  CPU (`Hanako Control BBG`), le d20 14 contre 9, l'humain premier, six cartes distinctes en main, les deux sièges gardant
   leur main. Ses points : `first-or-second` (rang 1, la demande 7.5.2 au siège humain), `mulligan` (rang 3, la demande
   7.9.2 au siège humain), `first-turn` (rang 7, le tour 1 commencé).
 - **Les fixtures du tour** ([la 4.7](../../../../../docs/tasks/cyberpunk/E8-moteur/4.7-les-parties-de-fixture-du-tour.md#livree-4-7)),
@@ -646,19 +646,19 @@ dans le dépôt (`tests/js/e2e/fixtures/{slug}.json`) avec ses points nommés, p
   septième gagne, 1.11), `overtime-won` (174). L'attaquant de l'humain est l'Augmented Negotiators joué au tour 3,
   Corpo Security ne pouvant pas attaquer ([E8/2.20](../../../../../docs/tasks/cyberpunk/E8-moteur/2.20-les-effets-persistants.md#arret-2-20)).
 - **La fixture des effets, `cyberpunk-effects`** ([la 4.9](../../../../../docs/tasks/cyberpunk/E8-moteur/4.9-les-parties-de-fixture-des-effets.md#livree-4-9)),
-  humain `Relic Smasher` contre CPU `RareTotem's YYR`, chaque point pris juste avant le geste de l'humain :
+  humain `Relic Smasher YYY` contre CPU `YYR River`, chaque point pris juste avant le geste de l'humain :
   `choose-one` (17), `block` (64), `effect-order` (66), `gig-target` (68), `gig-adjust` (70), `activate` (94), `may`
   (107), `search-reveal` (109), `go-solo` (167), `defeat-choice` (195), `removed` (210). **Une déclaration ne porte
   aucun ordre tiré au tour** : un effet qui met deux cartes ou plus sous le deck dans un ordre au hasard (11.15.1.3)
   l'arrête, et la partie est déclarée pour n'en jouer aucun.
 - **La partie de test du plateau, `cyberpunk-board`** ([E9/4.1](../../../../../docs/tasks/cyberpunk/E9-plateau/4.1-la-partie-de-test-du-plateau.md#livree-cyberpunk-e9-4-1)),
-  humain `gig control` contre CPU `Hanako Control`, un point par action de la phase principale du palier B, chacun
+  humain `gig control GGY` contre CPU `Hanako Control BBG`, un point par action de la phase principale du palier B, chacun
   pris juste avant le geste de l'humain et sans demande d'effet : `sell` (13), `play-unit` (14), `refused` (15, une
   Unit qu'il manque des €$ pour jouer, `play_unit:s0-m04` refusé `422 not_offered`), `call-legend` (38),
   `play-gear` (78), `attack-unit` (79, un Fight qui vainc), `attack-gig` (108), `pass` (114).
 - **La fixture des remplacements, `cyberpunk-replacements`** ([E9/5.39](../../../../../docs/tasks/cyberpunk/E9-plateau/5.39-les-remplacements.md#livree-cyberpunk-e9-5-39),
   [ADR 0861](../../../../../docs/adr/0861-les-remplacements-recoivent-une-neuvieme-liste-et-une-sixieme-partie-enregistree.md)),
-  humain `OLA RRG Jackie` contre CPU `gig control`, chaque point pris juste avant le geste de l'humain :
+  humain `OLA RRG Jackie` contre CPU `gig control GGY`, chaque point pris juste avant le geste de l'humain :
   `replace-order` (203, deux Deadman Transmitter pour la même défaite, `order_replacements`), `replace-may` (224,
   Jackie Welles: Mama's Favorite et son « you may pay 1 €$ … instead », `optional_effect` à prix servi). Aucun effet
   suspendu : aucune carte des deux listes ne vainc une Unit de l'humain par un effet.

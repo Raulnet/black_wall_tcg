@@ -30,7 +30,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  * ```bash
  * php bin/console cyberpunk:rust:seeds                       # the whole lot, nothing written
  * php bin/console cyberpunk:rust:seeds --write               # and the tracked result, document/engine/seeds.md
- * php bin/console cyberpunk:rust:seeds --behaviour=random --pair=gig_control,yyr --seed=89
+ * php bin/console cyberpunk:rust:seeds --behaviour=random --pair=gig_control_ggy,yyr --seed=89
  * ```
  *
  * **Exits non-zero** on any finding — a gap, a state not served, a game one engine does not end —, each printed as it
@@ -52,7 +52,7 @@ final class CyberpunkRustSeedsCommand extends Command
     {
         $this
             ->addOption('behaviour', null, InputOption::VALUE_REQUIRED, 'Only the games of baseline, or of random')
-            ->addOption('pair', null, InputOption::VALUE_REQUIRED, 'Only this ordered pair: gig_control,hanako_control')
+            ->addOption('pair', null, InputOption::VALUE_REQUIRED, 'Only this ordered pair: ola_rrg,gig_control_ggy')
             ->addOption('seed', null, InputOption::VALUE_REQUIRED, 'Only the game of this seed, 81 to 890')
             ->addOption('write', null, InputOption::VALUE_NONE, 'Rewrite the tracked result (the whole lot only)')
             ->addOption('engine', null, InputOption::VALUE_REQUIRED, 'The service', NativeEngineClient::DEFAULT_URL);

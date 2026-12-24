@@ -86,7 +86,8 @@ fn run(dir: &Path, plugins: &Path, fixtures: &Path) -> Result<Vec<String>, Strin
     corpus.finish()
 }
 
-/// Une liste suivie : son nom de fichier, celui de sa première ligne (`# gig control`), qu'une fixture cite, et ses cartes.
+/// Une liste suivie : son nom de fichier, celui de sa première ligne (`# gig control GGY`), qu'une fixture cite, et ses
+/// cartes.
 struct Listed<'a> {
     slug: &'a str,
     title: &'a str,

@@ -41,8 +41,8 @@ use PHPUnit\Framework\TestCase;
  *
  * Since E9/5.43, nor the corpus card (its slug) nor the printed name of a card hidden to the seat is served in
  * `awaiting` or in the step: before it, the ring served `revealed.expired[].card` of Mox Inciters gone to a deck
- * (hanako_control against ideal_blue_mono, turn 7) and the `printed` of the `finish_effect` of Modded Kusanagi
- * returned to its owner's hand by its own line (ideal_blue_mono against ola_rrg, turn 11). Since E9/5.44 the guard
+ * (hanako_control_bbg against ideal_blue_mono_bbb, turn 7) and the `printed` of the `finish_effect` of Modded Kusanagi
+ * returned to its owner's hand by its own line (ideal_blue_mono_bbb against ola_rrg, turn 11). Since E9/5.44 the guard
  * also reads the board, and the printed text of a hidden card's instruction (`awaiting.effect.text`); nothing printed
  * is served beside a source the seat does not see — the ring produces neither case, `CyberpunkHiddenEffectSourceTest`
  * holds both.

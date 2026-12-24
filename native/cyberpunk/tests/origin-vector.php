@@ -96,8 +96,8 @@ foreach (glob($root . '/tests/js/e2e/fixtures/cyberpunk-*.json') ?: [] as $file)
 
 // ─── Les refus ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
-$lists['two_legends'] = str_replace("1 Padre: Man of the Cross\n", '', $lists['gig_control']);
-$lists['no_title'] = str_replace("# gig control\n", '', $lists['gig_control']);
+$lists['two_legends'] = str_replace("1 Padre: Man of the Cross\n", '', $lists['gig_control_ggy']);
+$lists['no_title'] = str_replace("# gig control GGY\n", '', $lists['gig_control_ggy']);
 $refused = [];
 $refuse = static function (string $name, array $decks, ?int $seed, ?array $declared) use (
     &$refused,
@@ -122,14 +122,14 @@ $refuse = static function (string $name, array $decks, ?int $seed, ?array $decla
     $refused[] = ['name' => $name, 'decks' => $decks, 'seed' => $seed, 'declared' => $declared]
         + ($why ?? throw new LogicException($name . ' : accepté.')) + ['message' => $refusal->getMessage()];
 };
-$both = ['gig_control', 'hanako_control'];
+$both = ['gig_control_ggy', 'hanako_control_bbg'];
 $shape = ['rolls' => [[3, 3]]];
 $order = ['rolls' => [[14, 9]], 'decks' => [['nobody'], []]];
 
-$refuse('deck-of-seat-0', ['two_legends', 'hanako_control'], 7, null);
-$refuse('deck-of-seat-1', ['gig_control', 'two_legends'], 7, null);
+$refuse('deck-of-seat-0', ['two_legends', 'hanako_control_bbg'], 7, null);
+$refuse('deck-of-seat-1', ['gig_control_ggy', 'two_legends'], 7, null);
 $refuse('deck-of-seat-0-first', ['no_title', 'two_legends'], 7, null);
-$refuse('deck-of-a-declared-game', ['gig_control', 'two_legends'], null, ['rolls' => [[14, 9]]]);
+$refuse('deck-of-a-declared-game', ['gig_control_ggy', 'two_legends'], null, ['rolls' => [[14, 9]]]);
 $refuse('no-seed-no-declaration', $both, null, null);
 $refuse('seed-and-declaration', $both, 7, ['rolls' => [[14, 9]]]);
 $refuse('declaration-empty', $both, null, []);
@@ -144,8 +144,8 @@ $refuse('order-too-many-copies', $both, null, [
     'rolls' => [[14, 9]],
     'decks' => [array_fill(0, 4, 'corpo-security'), []],
 ]);
-$refuse('shape-before-the-decks', ['two_legends', 'hanako_control'], null, $shape);
-$refuse('decks-before-the-orders', ['two_legends', 'hanako_control'], null, $order);
+$refuse('shape-before-the-decks', ['two_legends', 'hanako_control_bbg'], null, $shape);
+$refuse('decks-before-the-orders', ['two_legends', 'hanako_control_bbg'], null, $order);
 
 // Une déclaration vide est `[]` en PHP, `{}` sur la route.
 $refused = array_map(

@@ -49,7 +49,7 @@ final class TrackedCorpus
 
     public function referenceDeck(): string
     {
-        return (string) file_get_contents($this->path('/Resources/Decks/gig_control.txt'));
+        return (string) file_get_contents($this->path('/Resources/Decks/gig_control_ggy.txt'));
     }
 
     /** The text of a rule, read in the rulebook by its number (`3.20.5.2`), or null when no rule has that number. */

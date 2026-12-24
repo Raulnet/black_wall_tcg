@@ -2,12 +2,12 @@
  * THE MATRIX OF THE CYBERPUNK TCG BUILDER'S ANALYSIS DRAWER (cyberpunk E7/5.1, ADR 0648, ADR 0657) — against the real
  * API. It took over this file from the interaction graph (cyberpunk E5/5.4, E6/5.1), which no button opens any more.
  *
- * The parcours: the reference list `gig control` pasted in a new deck; the drawer, tab « Interactions »: under the
+ * The parcours: the reference list `gig control GGY` pasted in a new deck; the drawer, tab « Interactions »: under the
  * table, « Open the matrix » opens the matrix in large over the drawer — the one the server drew in the fragment, no
  * request made (`/interactions` is never read); « Close » and Escape close it, focus back on the button, the drawer
  * staying; a card's preview opens over the window and Escape closes the preview, then the window, then the drawer; a
  * copy added, the drawing is read again on the next opening and the matrix follows the deck (the card's `×N`). Then the
- * largest list (RareTotem's YYR) and Hanako Control: the matrix scrolls in its frame with its header row and its column
+ * largest list (YYR River) and Hanako Control BBG: the matrix scrolls in its frame with its header row and its column
  * of names stuck, a cell's detail shows on hover and on focus by the keyboard.
  *
  * The Sankey (cyberpunk E7/5.2, ADR 0646, ADR 0648): its own button beside the matrix's, the window on the Sankey
@@ -27,7 +27,7 @@ import { expect, test } from '@playwright/test';
 import { expectBothSidesAndUnfed, expectSankey, logged, readSankey, watchPage } from './_cyberpunk-sankey.js';
 
 const REFERENCE = readFileSync(
-    new URL('../../../src/Plugin/CyberpunkTCG/Resources/Decks/gig_control.txt', import.meta.url),
+    new URL('../../../src/Plugin/CyberpunkTCG/Resources/Decks/gig_control_ggy.txt', import.meta.url),
     'utf8',
 );
 const CAPTURES = '../../docs/tasks/cyberpunk/E7-vues-des-interactions/5.1-captures';
@@ -209,11 +209,11 @@ test('the matrix opened by its button over the drawer: no request, the preview, 
             await expectClosed(page);
 
             // The largest list: it scrolls with its headers stuck; a cell's detail on hover and by the keyboard.
-            await openImported(page, 'RareTotem');
+            await openImported(page, 'YYR River');
             view = await openMatrix(page);
-            await page.screenshot({ path: `${CAPTURES}/11-tiroir-rare-totem.png`, style: HIDE_TOOLBAR });
+            await page.screenshot({ path: `${CAPTURES}/11-tiroir-yyr-river.png`, style: HIDE_TOOLBAR });
             const stuck = await holdsStuck(view);
-            await page.screenshot({ path: `${CAPTURES}/12-tiroir-rare-totem-defile.png`, style: HIDE_TOOLBAR });
+            await page.screenshot({ path: `${CAPTURES}/12-tiroir-yyr-river-defile.png`, style: HIDE_TOOLBAR });
             await view.locator('.rb-cp-matrix__frame').evaluate((node) => node.scrollTo({ left: 0, top: 0 }));
             await view.locator('td.rb-cp-matrix__cell[tabindex="0"]').nth(2).hover();
             await page.screenshot({ path: `${CAPTURES}/13-tiroir-case-survolee.png`, style: HIDE_TOOLBAR });
@@ -221,7 +221,7 @@ test('the matrix opened by its button over the drawer: no request, the preview, 
             await page.keyboard.press('Escape');
             await expectClosed(page);
 
-            await openImported(page, 'Hanako Control');
+            await openImported(page, 'Hanako Control BBG');
             view = await openMatrix(page);
             await page.screenshot({ path: `${CAPTURES}/10-tiroir-hanako.png`, style: HIDE_TOOLBAR });
 
@@ -266,9 +266,9 @@ test('the Sankey opened by its button over the drawer: drawn from the fragment, 
             await createReferenceDeck(page);
             let view = await openSankey(page);
             const measure = await readSankey(view);
-            console.log(`drawer sankey gig control ${logged(measure)}`);
+            console.log(`drawer sankey gig control GGY ${logged(measure)}`);
             expectSankey(measure);
-            expect(measure.both, 'gig control has a card that provides and demands').not.toBeNull();
+            expect(measure.both, 'gig control GGY has a card that provides and demands').not.toBeNull();
             expect([measure.both.left, measure.both.right]).toEqual([true, true]);
 
             // One view at a time: the matrix's button (under the window) closes the Sankey.
@@ -321,8 +321,8 @@ test('the Sankey opened by its button over the drawer: drawn from the fragment, 
             await page.keyboard.press('Escape');
             await expect(view).toBeHidden();
 
-            // Hanako Control, then the largest list.
-            await openImported(page, 'Hanako Control');
+            // Hanako Control BBG, then the largest list.
+            await openImported(page, 'Hanako Control BBG');
             view = await openSankey(page);
             const hanako = await readSankey(view);
             console.log(`drawer sankey Hanako ${logged(hanako)}`);
@@ -331,12 +331,12 @@ test('the Sankey opened by its button over the drawer: drawn from the fragment, 
             await page.screenshot({ path: `${SANKEY_CAPTURES}/20-tiroir-sankey-hanako.png`, style: HIDE_TOOLBAR });
             await page.keyboard.press('Escape');
 
-            await openImported(page, 'RareTotem');
+            await openImported(page, 'YYR River');
             view = await openSankey(page);
             const large = await readSankey(view);
-            console.log(`drawer sankey RareTotem ${logged(large)}`);
+            console.log(`drawer sankey YYR River ${logged(large)}`);
             expectSankey(large);
-            await page.screenshot({ path: `${SANKEY_CAPTURES}/21-tiroir-sankey-rare-totem.png`, style: HIDE_TOOLBAR });
+            await page.screenshot({ path: `${SANKEY_CAPTURES}/21-tiroir-sankey-yyr-river.png`, style: HIDE_TOOLBAR });
 
             expect(seen.errors, 'no console error').toEqual([]);
             expect(seen.foreign, 'no request leaves the site').toEqual([]);

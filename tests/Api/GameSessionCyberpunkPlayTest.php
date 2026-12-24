@@ -64,7 +64,7 @@ class GameSessionCyberpunkPlayTest extends WebTestCase
 
     private const string DECKS = __DIR__ . '/../../src/Plugin/CyberpunkTCG/Resources/Decks/';
     private const string CORPUS = __DIR__ . '/../../src/Plugin/CyberpunkTCG/Cards/cards.json';
-    private const array LISTS = ['gig control' => 'gig_control', 'Hanako Control' => 'hanako_control'];
+    private const array LISTS = ['gig control GGY' => 'gig_control_ggy', 'Hanako Control BBG' => 'hanako_control_bbg'];
     private const int MAX_STEPS = 40;
 
     private KernelBrowser $client;
@@ -144,7 +144,7 @@ class GameSessionCyberpunkPlayTest extends WebTestCase
         self::assertSame(['seat' => 0, 'kind' => 'main_phase'], $this->latestState($id)->request?->toArray());
 
         $measured = (new SetupMeasure())
-            ->measure('gig_control', 'hanako_control', $this->origin(2026), SetupPlan::baseline());
+            ->measure('gig_control_ggy', 'hanako_control_bbg', $this->origin(2026), SetupPlan::baseline());
         $setup = array_filter($snapshots, static fn (GameSnapshot $snapshot): bool => 0 === $snapshot->getTurnNumber());
         self::assertSame($measured->states, count($setup) + 1, 'the setup `cyberpunk:game:measure` counts (5.1)');
         self::assertCount($measured->facts + 1, $rows, 'one line per fact, the roll in after the setup');
@@ -637,8 +637,8 @@ class GameSessionCyberpunkPlayTest extends WebTestCase
     private function declaredAt(DeclaredPoint $point): int
     {
         $seats = [
-            SeatRequest::human(0, $this->deck('gig control'), 'human', $this->player),
-            SeatRequest::cpu(1, 'baseline', $this->deck('Hanako Control'), 'cpu'),
+            SeatRequest::human(0, $this->deck('gig control GGY'), 'human', $this->player),
+            SeatRequest::cpu(1, 'baseline', $this->deck('Hanako Control BBG'), 'cpu'),
         ];
         $container = static::getContainer();
         $setup = $container->get(CyberpunkSessionSetup::class);
@@ -757,12 +757,12 @@ class GameSessionCyberpunkPlayTest extends WebTestCase
         return GameOrigin::of($decks[0], $decks[1], $seed);
     }
 
-    /** A game, `gig control` at seat 0 played by `$seat0`, `Hanako Control` at seat 1 played by the CPU. */
+    /** A game, `gig control GGY` at seat 0 played by `$seat0`, `Hanako Control BBG` at seat 1 played by the CPU. */
     private function start(string $seat0, int $seed): int
     {
         $body = $this->post('/api/sessions', ['seed' => $seed, 'seats' => [
-            ['deck' => $this->copy('gig control'), 'controller' => $seat0],
-            ['deck' => $this->copy('Hanako Control'), 'controller' => 'cpu'],
+            ['deck' => $this->copy('gig control GGY'), 'controller' => $seat0],
+            ['deck' => $this->copy('Hanako Control BBG'), 'controller' => 'cpu'],
         ]]);
         self::assertResponseStatusCodeSame(201);
 

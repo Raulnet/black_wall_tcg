@@ -147,7 +147,7 @@ final class CyberpunkMoreReadingsTest extends TestCase
         $cards = (new BoardPoints())->cards;
         $labels = [];
         for ($seed = 1; $seed <= 200 && \count($labels) < 2; ++$seed) {
-            $origin = Setups::origin('gig_control.txt', 'hanako_control.txt', $seed);
+            $origin = Setups::origin('gig_control_ggy.txt', 'hanako_control_bbg.txt', $seed);
             $step = Referee::for($origin, null, $cards->reader(), $cards->abilities())->advance($origin);
             self::assertNotNull($step);
             $view = CyberpunkSeatMask::step(CyberpunkStepView::imposed($step, $origin), $origin, $step->state, 0);

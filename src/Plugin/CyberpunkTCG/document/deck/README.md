@@ -39,12 +39,12 @@ exemplaires **s'additionnent** à ceux du main deck pour la règle 7.3.3
 ## Le format de liste
 
 Un fichier `.txt` par deck, en UTF-8, sous `Resources/Decks/`. Le deck de référence est
-[`gig_control.txt`](../../Resources/Decks/gig_control.txt), la liste « au format officiel » que Raulnet a donnée le
-2026-12-05, copiée à l'octet ; sept autres listes, chacune avec un sideboard de 7 cartes, forment avec elle le pool de
+[`gig_control_ggy.txt`](../../Resources/Decks/gig_control_ggy.txt), la liste « au format officiel » que Raulnet a donnée le
+2026-12-05, copiée à l'octet, son titre seul complété du code de ses domaines ; sept autres listes, chacune avec un sideboard de 7 cartes, forment avec elle le pool de
 decks de référence ([la fiche 4.3](../../../../../docs/tasks/cyberpunk/E4-construction-de-deck/4.3-le-pool-de-decks-de-reference.md)) :
 
 ```
-# gig control
+# gig control GGY
 
 // Legends (3)
 1 Hanako Arasaka: Daughter of the Emperor
@@ -213,14 +213,33 @@ comptent aussi ceux-là, et la ligne de base suivie bougerait.
 - **Un deck est retrouvé par son UUID**, écrit en tête de sa liste avec la date `updated_at` de la source
   (`// Deck: …`, `// Updated: …`), jamais par son nom de fichier. Une date plus récente à la source réécrit la liste en
   place, et la renomme quand le slug a changé ; la même date ne touche rien.
-- **Le fichier porte le slug**, et les huit premiers caractères de l'UUID derrière quand un autre deck tient déjà ce
-  nom ; le titre suit la même règle, l'import en base retrouvant un deck par son nom.
+- **Le fichier porte le slug puis le code de ses domaines** ([ci-dessous](#le-code-de-domaines)), les huit premiers
+  caractères de l'UUID entre les deux quand un autre deck tient déjà ce nom ; le titre suit la même règle, l'import en
+  base retrouvant un deck par son nom.
+- **Un deck identique à une liste présente est refusé**, carte pour carte et quantité pour quantité dans chaque zone,
+  que cette liste soit de référence ou de la communauté : le rapport nomme la liste. Vingt listes sont suivies.
 - **Aucun auteur n'est écrit ni affiché** : son nom reste privé, même public à la source. Un deck dont le nom ou le slug
   contient celui de son auteur est refusé ; seul le cache, ignoré par git, garde la réponse brute.
 - **N'est écrit qu'un deck valide** : valide selon la source, au format `standard`, chaque carte connue du corpus suivi,
   la liste relue par le parseur et chaque ligne de la checklist passée, sans base — la liste d'interdictions saisie à la
   main n'est donc lue qu'à l'import. Les autres sont rapportés avec leur raison.
 - **Rien n'est effacé** : un deck supprimé à la source, ou refusé depuis, garde la liste qu'il avait.
+
+<a id="le-code-de-domaines"></a>
+## Le code de domaines d'une liste
+
+Chaque liste suivie, de référence ou de la communauté, porte dans son nom de fichier et dans son titre les couleurs de
+ses trois Legends, une lettre par Legend (`r`, `g`, `b`, `y`) : la couleur en double d'abord, puis l'autre (`yyr`,
+`bbg`) ; trois couleurs différentes par ordre alphabétique ; une seule couleur, trois fois sa lettre (`bbb`).
+
+- **Il se calcule et ne se saisit pas** : `Service/DeckHarvest/CyberpunkListDomains` lit les couleurs dans le corpus,
+  `Deck/CyberpunkDomainCode` rend le code et le met dans un nom.
+- **Il est un mot entier du nom, où qu'il soit**, et ne s'ajoute que s'il manque : `yyr_river` le porte déjà.
+- **Le nom d'une liste de référence fixe des graines** : la graine d'une partie mesurée est le rang de ses deux listes
+  dans l'ordre des noms de fichier. Renommer une liste de façon à changer son rang change donc des parties, à
+  régénérer avec tout ce qui les cite.
+- `CyberpunkListDomainsTest` échoue quand une liste suivie ne porte pas son code, ou quand deux listes ont les mêmes
+  cartes.
 
 ## La page d'un deck
 

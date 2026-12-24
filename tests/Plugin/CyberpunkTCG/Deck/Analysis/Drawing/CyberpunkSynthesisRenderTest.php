@@ -69,7 +69,7 @@ final class CyberpunkSynthesisRenderTest extends KernelTestCase
 
     public function test_the_four_figures_of_hanako_are_the_served_ones_with_their_gauge(): void
     {
-        [$synthesis, $html] = $this->renders()['Hanako Control'];
+        [$synthesis, $html] = $this->renders()['Hanako Control BBG'];
 
         self::assertSame(CyberpunkSynthesis::CURRENT, $synthesis['state']);
         self::assertSame(
@@ -167,7 +167,7 @@ final class CyberpunkSynthesisRenderTest extends KernelTestCase
 
     public function test_a_deck_without_analysis_and_an_outdated_one_are_drawn_without_an_invented_figure(): void
     {
-        $deck = $this->decks()['Hanako Control'];
+        $deck = $this->decks()['Hanako Control BBG'];
         $none = (new CyberpunkSynthesis())->synthesis(null, []);
         $html = $this->twig()->render('deck/cyberpunk_tcg/analysis/_synthesis.html.twig', ['synthesis' => $none]);
 

@@ -64,7 +64,7 @@ final class DeckCyberpunkAnalysisListTest extends WebTestCase
         self::assertCount(9, $decks);
         $ids = array_map(static fn (Deck $deck): int => (int) $deck->getId(), $decks);
         foreach (['missing', 'outdated'] as $criterion) {
-            self::assertStringContainsString('gig control', $this->list($criterion), 'never analysed yet');
+            self::assertStringContainsString('gig control GGY', $this->list($criterion), 'never analysed yet');
         }
 
         $service = static::getContainer()->get(DeckAnalyseService::class);
@@ -74,7 +74,7 @@ final class DeckCyberpunkAnalysisListTest extends WebTestCase
         $decks = array_values(array_filter($decks));
         foreach ($decks as $deck) {
             self::assertTrue($service->supports($deck), 'Cyberpunk has an analyser since E5/3.1.');
-            if ('gig control' !== $deck->getName()) {
+            if ('gig control GGY' !== $deck->getName()) {
                 $service->analyse($deck);
             }
         }
@@ -82,9 +82,9 @@ final class DeckCyberpunkAnalysisListTest extends WebTestCase
 
         foreach (['missing', 'outdated'] as $criterion) {
             $list = $this->list($criterion);
-            self::assertStringContainsString('gig control', $list, 'the one deck left unanalysed is still listed');
+            self::assertStringContainsString('gig control GGY', $list, 'the one deck left unanalysed is still listed');
             foreach ($decks as $deck) {
-                if ('gig control' !== $deck->getName()) {
+                if ('gig control GGY' !== $deck->getName()) {
                     self::assertStringNotContainsString((string) $deck->getName(), $list, $criterion);
                 }
             }

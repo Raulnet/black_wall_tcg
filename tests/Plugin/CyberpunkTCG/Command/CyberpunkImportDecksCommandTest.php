@@ -92,16 +92,19 @@ final class CyberpunkImportDecksCommandTest extends KernelTestCase
 
     public function testTheReferenceDeckIsImportedWithItsChecklistThenUnchanged(): void
     {
-        $this->write('gig_control.txt', (new TrackedCorpus())->referenceDeck());
+        $this->write('gig_control_ggy.txt', (new TrackedCorpus())->referenceDeck());
 
         $first = $this->execute([]);
 
         self::assertSame(Command::SUCCESS, $first->getStatusCode());
         $display = $this->display($first);
-        self::assertStringContainsString('gig_control.txt gig control created 3 40 0 légal (7 lignes)', $display);
+        self::assertStringContainsString(
+            'gig_control_ggy.txt gig control GGY created 3 40 0 légal (7 lignes)',
+            $display,
+        );
         self::assertStringContainsString('[pass] 7.3.6 — Format standard', $display);
         self::assertStringContainsString('[pass] 7.3.4 — RAM Limits: Red 0, Green 4, Blue 0, Yellow 2', $display);
-        $deck = $this->decks()->findOneBy(['game' => $this->game, 'name' => 'gig control', 'imported' => true]);
+        $deck = $this->decks()->findOneBy(['game' => $this->game, 'name' => 'gig control GGY', 'imported' => true]);
         self::assertInstanceOf(Deck::class, $deck);
         self::assertCount(18, $deck->getDeckCards());
 
@@ -109,7 +112,7 @@ final class CyberpunkImportDecksCommandTest extends KernelTestCase
         $second = $this->execute([]);
 
         self::assertSame(Command::SUCCESS, $second->getStatusCode());
-        self::assertStringContainsString('gig control unchanged', $this->display($second));
+        self::assertStringContainsString('gig control GGY unchanged', $this->display($second));
         self::assertSame(['insertions' => 0, 'updates' => 0, 'deletions' => 0], $this->flushed);
     }
 
@@ -151,7 +154,7 @@ final class CyberpunkImportDecksCommandTest extends KernelTestCase
 
     public function testDryRunWritesNothingAndFileImportsOneList(): void
     {
-        $this->write('gig_control.txt', (new TrackedCorpus())->referenceDeck());
+        $this->write('gig_control_ggy.txt', (new TrackedCorpus())->referenceDeck());
         $this->write('b_ok.txt', "# court\n// Units (3)\n3 Corpo Security\n");
 
         $dry = $this->execute(['--dry-run' => true]);

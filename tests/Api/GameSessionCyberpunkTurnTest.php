@@ -91,8 +91,8 @@ class GameSessionCyberpunkTurnTest extends WebTestCase
     }
 
     /**
-     * The whole game by the routes: the human (seat 0, `gig control`) answers from the offer it is served — masked,
-     * a card it does not see named by its place — as `baseline` would, the CPU (seat 1, `Hanako Control`) by
+     * The whole game by the routes: the human (seat 0, `gig control GGY`) answers from the offer it is served — masked,
+     * a card it does not see named by its place — as `baseline` would, the CPU (seat 1, `Hanako Control BBG`) by
      * `/advance`. It ends on a victory that concludes the session; every line of the journal names who decided; no
      * projection served to the human names a card hidden to it; then every route refuses, saying why.
      */
@@ -290,8 +290,8 @@ class GameSessionCyberpunkTurnTest extends WebTestCase
     private function declaredAt(DeclaredPoint $point): int
     {
         $seats = [
-            SeatRequest::human(0, $this->deck('gig control'), 'human', $this->player),
-            SeatRequest::cpu(1, 'baseline', $this->deck('Hanako Control'), 'cpu'),
+            SeatRequest::human(0, $this->deck('gig control GGY'), 'human', $this->player),
+            SeatRequest::cpu(1, 'baseline', $this->deck('Hanako Control BBG'), 'cpu'),
         ];
         $container = static::getContainer();
         $setup = $container->get(CyberpunkSessionSetup::class);
@@ -317,8 +317,8 @@ class GameSessionCyberpunkTurnTest extends WebTestCase
     private function start(int $seed): int
     {
         $body = $this->post('/api/sessions', ['seed' => $seed, 'seats' => [
-            ['deck' => $this->copy('gig control'), 'controller' => 'human'],
-            ['deck' => $this->copy('Hanako Control'), 'controller' => 'cpu'],
+            ['deck' => $this->copy('gig control GGY'), 'controller' => 'human'],
+            ['deck' => $this->copy('Hanako Control BBG'), 'controller' => 'cpu'],
         ]]);
         self::assertResponseStatusCodeSame(201);
 

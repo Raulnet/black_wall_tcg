@@ -51,7 +51,7 @@ final class CyberpunkInteractionsViewTest extends TestCase
     /** A card node: its characteristics, and its demands and provisions summed up from the edges, key by key. */
     public function testACardNodeSumsUpItsEdges(): void
     {
-        $view = $this->view($this->population('gig_control'));
+        $view = $this->view($this->population('gig_control_ggy'));
         $edges = $view['edges'];
         foreach ($view['cards'] as $card) {
             self::assertContains($card['section'], ['legends', 'main']);
@@ -81,7 +81,7 @@ final class CyberpunkInteractionsViewTest extends TestCase
     /** A rule node links to its entry in `/rules`, the game named, as the checklist does. */
     public function testARuleNodeLinksToTheRulebook(): void
     {
-        $view = $this->view($this->population('gig_control'), 7);
+        $view = $this->view($this->population('gig_control_ggy'), 7);
 
         $rules = array_column($view['rules'], null, 'rule');
         self::assertSame('/rules/11.28.2?game=7', $rules['11.28.2']['path']);
@@ -92,7 +92,7 @@ final class CyberpunkInteractionsViewTest extends TestCase
     /** The lists outside the drawing name their card; the discard read by the card that discards is one (ADR 0600). */
     public function testTheListsOutsideTheDrawingNameTheirCard(): void
     {
-        $view = $this->view($this->population('relic_smasher'));
+        $view = $this->view($this->population('relic_smasher_yyy'));
 
         self::assertContains(
             ['card' => $this->corpus->card('caliber-totentanz-s-top-dog')->cardId, 'name' => 'Caliber: Totentanz\'s Top Dog',

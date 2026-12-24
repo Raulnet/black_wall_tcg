@@ -147,7 +147,7 @@ class GameSessionCyberpunkFixtureTest extends WebTestCase
         ));
     }
 
-    /** @return list<SeatRequest> the fixture's seats: `gig control` for the human, `Hanako Control` for the CPU */
+    /** @return list<SeatRequest> `gig control GGY` for the human, `Hanako Control BBG` for the CPU */
     private function seats(): array
     {
         $decks = static::getContainer()->get(DeckRepository::class);

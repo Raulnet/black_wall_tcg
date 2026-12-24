@@ -24,11 +24,11 @@ use Symfony\Component\HttpClient\Response\MockResponse;
  */
 final class NativeGameMeasureTest extends TestCase
 {
-    /** `gig_control` against `ola_rrg_jackie`, seed 4: attacks in Lag, a replacement applied, dice touched. */
+    /** `gig_control_ggy` against `ola_rrg_jackie`, seed 4: attacks in Lag, a replacement applied, dice touched. */
     public function test_a_game_with_its_effects_is_the_run_of_the_php_measure(): void
     {
         $cards = Corpus::cards();
-        $pair = self::pair('gig_control', 'ola_rrg_jackie', 4);
+        $pair = self::pair('gig_control_ggy', 'ola_rrg_jackie', 4);
         $php = (new GameMeasure($cards, GameMeasure::MAX_TURNS, $cards->abilities()))
             ->measure($pair->first, $pair->second, self::origin($pair));
 
@@ -44,7 +44,7 @@ final class NativeGameMeasureTest extends TestCase
     /** The cards read without their abilities: the effects are skipped, by the steps and by the answers. */
     public function test_the_effects_skipped_are_counted_by_card_and_genre(): void
     {
-        $pair = self::pair('gig_control', 'hanako_control', 2026);
+        $pair = self::pair('gig_control_ggy', 'hanako_control_bbg', 2026);
         $php = (new GameMeasure(Corpus::cards()))->measure($pair->first, $pair->second, self::origin($pair));
 
         $run = (new ServicePlayedInPhp(false))->measure()->measure($pair);

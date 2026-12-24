@@ -9,8 +9,8 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Tests\Plugin\CyberpunkTCG\Game\Engine\Setups;
 
 /**
- * The declarations of the turn — cyberpunk E8/2.11: `gig control` at seat 0, `Hanako Control` at seat 1, the lists of
- * `Resources/Decks/` in their order, one game declared to its end and cut at the points the tests name.
+ * The declarations of the turn — cyberpunk E8/2.11: `gig control GGY` at seat 0, `Hanako Control BBG` at seat 1, the
+ * lists of `Resources/Decks/` in their order, one game declared to its end and cut at the points the tests name.
  *
  * Seat 0 wins the d20 and goes first; both keep. Its deck puts `take-control` (a Sell Tag) second, so that its
  * opening hand holds a card to sell and a Unit to play.
@@ -62,7 +62,7 @@ final class TurnDeclarations
 
     public static function origin(): GameState
     {
-        return Setups::origin('gig_control.txt', 'hanako_control.txt', null);
+        return Setups::origin('gig_control_ggy.txt', 'hanako_control_bbg.txt', null);
     }
 
     /**

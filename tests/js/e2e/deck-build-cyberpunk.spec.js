@@ -2,11 +2,11 @@
  * THE CYBERPUNK TCG DECK BUILDER (cyberpunk E4/5.2) — a deck composed in the browser, against the real API.
  *
  * The parcours of the task: create a deck under Cyberpunk TCG, see the checklist red, put the three Legends of the
- * reference deck `gig control` (tracked in the plugin's `Resources/Decks/`, read here as it is), meet a card the deck's
- * RAM refuses — Adam Smasher, Yellow 6 against a Yellow limit of 2 — and one that prints no RAM — Guts (ADR 0571) —,
- * both SHOWN refused with the server's reason; then compose the forty cards of the main deck, card by card, through the
- * filter bar of `/cards`, and watch the checklist turn green. Adding the refused card anyway is written and turns the
- * RAM line red (ADR 0567); removing it gives the green back. Renaming, then « Clear », close the parcours.
+ * reference deck `gig control GGY` (tracked in the plugin's `Resources/Decks/`, read here as it is), meet a card the
+ * deck's RAM refuses — Adam Smasher, Yellow 6 against a Yellow limit of 2 — and one that prints no RAM — Guts (ADR
+ * 0571) —, both SHOWN refused with the server's reason; then compose the forty cards of the main deck, card by card,
+ * through the filter bar of `/cards`, and watch the checklist turn green. Adding the refused card anyway is written and
+ * turns the RAM line red (ADR 0567); removing it gives the green back. Renaming, then « Clear », close the parcours.
  *
  * Two captures are written next to the task (`5.2-captures/`): the refused card, and the deck green.
  *
@@ -23,7 +23,7 @@ import { readFileSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-const REFERENCE = new URL('../../../src/Plugin/CyberpunkTCG/Resources/Decks/gig_control.txt', import.meta.url);
+const REFERENCE = new URL('../../../src/Plugin/CyberpunkTCG/Resources/Decks/gig_control_ggy.txt', import.meta.url);
 const CAPTURES = '../../docs/tasks/cyberpunk/E4-construction-de-deck/5.2-captures';
 const HIDE_TOOLBAR = '.sf-toolbar, .sf-minitoolbar { display: none !important; }';
 const BUILDER = '#cp-deckbuilder';

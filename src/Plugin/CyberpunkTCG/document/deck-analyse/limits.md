@@ -17,7 +17,7 @@ fiches de la famille, sur les huit listes de `Resources/Decks/`.
 Le €$ par tour suppose une carte vendue à chacun des tours où c'est possible, l'action « Sell for Turn » se prenant
 une fois par tour (8.11.1) et la carte vendue payant dès son tour (11.12.1.1). La table compte **T** Eddies au tour T
 sans condition : elle n'est pas pondérée par la probabilité de pouvoir vendre, que `eddies_on_curve` publie à côté et
-qui descend à 0,41 au tour 10 de Relic Smasher ([fiche 2.4](../../../../../docs/tasks/cyberpunk/E5-analyse-de-deck/2.4-cyberpunksellkpi.md)).
+qui descend à 0,41 au tour 10 de Relic Smasher YYY ([fiche 2.4](../../../../../docs/tasks/cyberpunk/E5-analyse-de-deck/2.4-cyberpunksellkpi.md)).
 C'est un **plafond** : il surestime un deck qui joue ses cartes à Sell Tag plutôt que de les vendre, et une carte
 supposée vendue reste comptée parmi les cartes vues ([lecture statique](#cartes-vues)).
 
@@ -47,7 +47,7 @@ qu'elle ne sait pas : la Legend qui part est **la moins chère** de celles qui o
 deck à égalité), et elle part au **premier tour D où son coût tient sous le plafond** « Legends gardées », son €$
 comptant encore au tour D (FAQ Q10), une Legend de moins payant à partir de D + 1. Une seule Legend part, jamais deux ;
 la table dit le €$ disponible à chaque tour, pas ce qui reste après avoir payé la Legend au tour D. Un deck qui jouerait
-une autre Legend, ou plus tard, a une autre table : RareTotem's YYR et YYR retiennent Adam Smasher (9 €$, D = 6), OLA
+une autre Legend, ou plus tard, a une autre table : YYR River et YYR retiennent Adam Smasher (9 €$, D = 6), OLA
 RRG retient V: Streetkid (5 €$, D = 2) et non Adam Smasher
 ([fiche 2.5](../../../../../docs/tasks/cyberpunk/E5-analyse-de-deck/2.5-cyberpunkcostkpi.md)).
 

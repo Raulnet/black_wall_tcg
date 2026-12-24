@@ -39,7 +39,7 @@ class GameSessionCyberpunkTest extends WebTestCase
 
     private const string DECKS = __DIR__ . '/../../src/Plugin/CyberpunkTCG/Resources/Decks/';
     private const string CORPUS = __DIR__ . '/../../src/Plugin/CyberpunkTCG/Cards/cards.json';
-    private const array LISTS = ['gig control' => 'gig_control', 'Hanako Control' => 'hanako_control'];
+    private const array LISTS = ['gig control GGY' => 'gig_control_ggy', 'Hanako Control BBG' => 'hanako_control_bbg'];
 
     private KernelBrowser $client;
 
@@ -78,8 +78,8 @@ class GameSessionCyberpunkTest extends WebTestCase
     public function test_two_decks_open_a_game_whose_snapshot_0_is_the_origin(): void
     {
         $body = $this->post([
-            ['deck' => $this->copy('gig control')],
-            ['deck' => $this->copy('Hanako Control'), 'controller' => 'cpu'],
+            ['deck' => $this->copy('gig control GGY')],
+            ['deck' => $this->copy('Hanako Control BBG'), 'controller' => 'cpu'],
         ], 7);
 
         self::assertResponseStatusCodeSame(201);
@@ -116,8 +116,8 @@ class GameSessionCyberpunkTest extends WebTestCase
 
     public function test_the_same_seed_gives_the_same_snapshot_0_to_the_byte(): void
     {
-        $seats = [['deck' => $this->copy('gig control'), 'controller' => 'cpu'], [
-            'deck' => $this->copy('Hanako Control'), 'controller' => 'cpu',
+        $seats = [['deck' => $this->copy('gig control GGY'), 'controller' => 'cpu'], [
+            'deck' => $this->copy('Hanako Control BBG'), 'controller' => 'cpu',
         ]];
 
         $one = $this->post($seats, 42);
@@ -132,14 +132,14 @@ class GameSessionCyberpunkTest extends WebTestCase
     /** 7.3.3 — a fourth `Corpo Security`: the refusal names its rule and the line of the list it was read from. */
     public function test_an_illegal_deck_is_refused_with_its_lines(): void
     {
-        $illegal = $this->copy('gig control', static function (DeckCard $row): void {
+        $illegal = $this->copy('gig control GGY', static function (DeckCard $row): void {
             if ('Corpo Security' === $row->getCard()?->getName()) {
                 $row->setQuantity(4);
             }
         });
 
         $body = $this->post([['deck' => $illegal], [
-            'deck' => $this->copy('Hanako Control'), 'controller' => 'cpu',
+            'deck' => $this->copy('Hanako Control BBG'), 'controller' => 'cpu',
         ]], 7);
 
         self::assertResponseStatusCodeSame(422);
@@ -151,8 +151,8 @@ class GameSessionCyberpunkTest extends WebTestCase
 
     public function test_a_behaviour_outside_the_list_is_refused(): void
     {
-        $body = $this->post([['deck' => $this->copy('gig control')], [
-            'deck' => $this->copy('Hanako Control'), 'controller' => 'cpu', 'behaviour' => 'go_second_always',
+        $body = $this->post([['deck' => $this->copy('gig control GGY')], [
+            'deck' => $this->copy('Hanako Control BBG'), 'controller' => 'cpu', 'behaviour' => 'go_second_always',
         ]], 7);
 
         self::assertResponseStatusCodeSame(422);
@@ -168,8 +168,8 @@ class GameSessionCyberpunkTest extends WebTestCase
      */
     public function test_the_core_pages_answer_for_a_cyberpunk_game(): void
     {
-        $body = $this->post([['deck' => $this->copy('gig control')], [
-            'deck' => $this->copy('Hanako Control'), 'controller' => 'cpu',
+        $body = $this->post([['deck' => $this->copy('gig control GGY')], [
+            'deck' => $this->copy('Hanako Control BBG'), 'controller' => 'cpu',
         ]], 7);
         self::assertResponseStatusCodeSame(201);
         $id = $body['data']['sessionId'];

@@ -36,7 +36,7 @@ final class BoardPoints
     {
         $this->cards = new CyberpunkCards();
         $declaration = Declaration::fromArray((array) self::file($slug)->data['declaration']);
-        $origin = Setups::origin('gig_control.txt', 'hanako_control.txt', null);
+        $origin = Setups::origin('gig_control_ggy.txt', 'hanako_control_bbg.txt', null);
         $draws = new DeclaredSetupDraws($declaration, new DeclaredTops($declaration, $origin));
         $this->referee = Referee::for($origin, $draws, $this->cards->reader(), $this->cards->abilities());
     }
@@ -44,8 +44,8 @@ final class BoardPoints
     private static function file(string $slug): E2eFixtureFile
     {
         $file = E2eFixtureFile::read(self::FIXTURES . $slug . '.json');
-        if (['gig control', 'Hanako Control'] !== $file->data['decks']) {
-            throw new \LogicException(sprintf('%s is not played by gig control against Hanako Control.', $slug));
+        if (['gig control GGY', 'Hanako Control BBG'] !== $file->data['decks']) {
+            throw new \LogicException(sprintf('%s: not gig control GGY against Hanako Control BBG.', $slug));
         }
 
         return $file;

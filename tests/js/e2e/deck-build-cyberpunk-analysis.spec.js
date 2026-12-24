@@ -5,12 +5,12 @@
  * The drawer inserts the drawing of `GET …/analysis/drawing` (E6/4.1) as it is served; what is held here is what is
  * left to the browser, on two parcours:
  *
- * 1. The reference list `gig control` pasted in a new deck: the drawer opens on a deck WITHOUT analysis (state
+ * 1. The reference list `gig control GGY` pasted in a new deck: the drawer opens on a deck WITHOUT analysis (state
  *    `none`: Summary, Interactions, Legality, no seat switch); « Analyse » stores one and reads the drawing again (state
  *    `current`, nine tabs, the switch shown); a copy added makes it `stale` because the server says so on the next
  *    read, the figures staying; the deck cleared, the drawing and the run are refused in the server's words, the last
  *    drawing staying shown.
- * 2. Hanako Control (imported by `make db-e2e`, analysed here): each tab shows its part alone — a family tab shows that
+ * 2. Hanako Control BBG (imported by `make db-e2e`, analysed here): each tab shows its part alone — a family tab shows that
  *    family, in the seat shown, and nothing of another —, the seat switch shows the other seat's families, a line of
  *    « What stands out » leads to its tab. Each tab is captured, at 1280 px, in
  *    `docs/tasks/cyberpunk/E6-design-de-l-analyse/5.1-captures/`.
@@ -25,7 +25,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
 const REFERENCE = readFileSync(
-    new URL('../../../src/Plugin/CyberpunkTCG/Resources/Decks/gig_control.txt', import.meta.url),
+    new URL('../../../src/Plugin/CyberpunkTCG/Resources/Decks/gig_control_ggy.txt', import.meta.url),
     'utf8',
 );
 const CAPTURES = '../../docs/tasks/cyberpunk/E6-design-de-l-analyse/5.1-captures';
@@ -191,10 +191,10 @@ test('the drawer after the design: no analysis, Analyse, outdated after a change
         }
     });
 
-test('Hanako Control: each tab alone, the seat switch, a line of « What stands out » leads to its tab', async ({ page }) => {
+test('Hanako Control BBG: each tab, the seat switch, a line of « What stands out » leads to its tab', async ({ page }) => {
     test.setTimeout(180_000);
     await page.setViewportSize({ width: 1280, height: 900 });
-    await openImported(page, 'Hanako Control');
+    await openImported(page, 'Hanako Control BBG');
     await openDrawer(page);
     const drawer = page.locator(DRAWER);
     const drawing = page.locator(DRAWING);

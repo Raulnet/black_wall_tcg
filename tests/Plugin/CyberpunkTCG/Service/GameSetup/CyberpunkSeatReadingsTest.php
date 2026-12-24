@@ -190,7 +190,7 @@ final class CyberpunkSeatReadingsTest extends TestCase
     /** The d20 of the setup: rank 0 serves the origin and no request; the first step serves both throws. */
     public function test_the_d20_is_served_by_the_first_step_of_a_new_game(): void
     {
-        $origin = Setups::origin('gig_control.txt', 'hanako_control.txt', 7);
+        $origin = Setups::origin('gig_control_ggy.txt', 'hanako_control_bbg.txt', 7);
         $cards = (new BoardPoints())->cards;
         self::assertNull(LegalActions::offer($origin, $cards->reader(), $cards->abilities()), 'nobody asked at rank 0');
 

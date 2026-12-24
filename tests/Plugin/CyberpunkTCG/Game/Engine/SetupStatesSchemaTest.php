@@ -21,7 +21,7 @@ final class SetupStatesSchemaTest extends TestCase
 {
     public function test_every_state_of_a_setup_holds_the_contract_1_0(): void
     {
-        $origin = Setups::origin('ola_rrg.txt', 'gig_control.txt', 5);
+        $origin = Setups::origin('ola_rrg.txt', 'gig_control_ggy.txt', 5);
         $played = Setups::play(Referee::for($origin), $origin, ['go_first', 'use_mulligan', 'use_mulligan']);
         $schema = new GameStateSchema();
 
@@ -41,7 +41,7 @@ final class SetupStatesSchemaTest extends TestCase
      */
     public function test_at_the_first_turn_the_spent_legends_are_those_of_7_7_4_and_no_other(): void
     {
-        $origin = Setups::origin('ola_rrg.txt', 'gig_control.txt', 5);
+        $origin = Setups::origin('ola_rrg.txt', 'gig_control_ggy.txt', 5);
         $played = Setups::play(Referee::for($origin), $origin, ['go_first', 'use_mulligan', 'use_mulligan']);
         $first = end($played['states']);
         self::assertInstanceOf(GameState::class, $first);
