@@ -275,7 +275,7 @@ Un script qui importe le moteur, ses aides de test ou le harnais de parité.
 | `native/cyberpunk/tests/turn/sell-vector.php` | 1 | 5 classes | 5.2, 5.3 |
 | `native/cyberpunk/tests/turn/steal-vector.php` | 1 | 5 classes | 5.2, 5.3 |
 | `native/cyberpunk/tests/verbs-vector.php` | 1 | 5 classes | 5.2, 5.3 |
-| `native/cyberpunk/tests/view-vector.php` | 1 | 7 classes | 5.2, 5.3 |
+| `native/cyberpunk/tests/view-vector.php` | 1 | 8 classes | 5.2, 5.3 |
 | `native/cyberpunk/tests/whole-game-vector.php` | 1 | 11 classes | 5.2, 5.3 |
 | `native/cyberpunk/tests/zone-verbs-vector.php` | 1 | 10 classes | 5.2, 5.3 |
 
