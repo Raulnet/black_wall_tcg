@@ -948,7 +948,7 @@ db-e2e: ## Rebuild the e2e database (schema + fixtures + cards + rules + DECK LI
 	docker compose exec -e DATABASE_URL="$(E2E_DATABASE_URL)" php php bin/console doctrine:database:create --no-interaction --if-not-exists
 	docker compose exec -e DATABASE_URL="$(E2E_DATABASE_URL)" php php bin/console doctrine:migrations:migrate --no-interaction
 	docker compose exec -e DATABASE_URL="$(E2E_DATABASE_URL)" php php bin/console hautelook:fixtures:load --no-interaction
-	docker compose exec -e DATABASE_URL="$(E2E_DATABASE_URL)" php php bin/console $(GAME):game:create
+	docker compose exec -e DATABASE_URL="$(E2E_DATABASE_URL)" php php bin/console $(GAME):game:create --no-images
 	docker compose exec -e DATABASE_URL="$(E2E_DATABASE_URL)" php php bin/console $(GAME):rules:import
 	docker compose exec -e DATABASE_URL="$(E2E_DATABASE_URL)" php php bin/console $(GAME):decks:import
 	docker compose exec -e DATABASE_URL="$(E2E_DATABASE_URL)" php php bin/console $(GAME):ai:profiles:import
