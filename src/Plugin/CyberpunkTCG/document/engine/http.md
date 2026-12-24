@@ -66,7 +66,7 @@ ce qui est porté ; ce qui l'est, fiche par fiche :
 | `play` | une partie entière, des deux listes au résultat : les listes lues et tenues à 7.3 comme `GameDeckReader` (`422 deck_refused` sinon), l'origine, chaque pas et chaque réponse des comportements, l'empreinte et la trace | [E11/4.2](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/4.2-la-partie-entiere-jouee-en-rust.md#livree) |
 | `origin` | l'état d'origine de deux listes et d'une graine, ou d'une déclaration, sans prendre un pas ; ses refus sont [les siens](#origin) | [E12/2.1](../../../../../docs/tasks/cyberpunk/E12-retrait-du-moteur-php/2.1-l-origine-d-une-partie-en-rust.md#livree) |
 | `decide` | ce qu'un siège CPU répond à la demande ouverte, sans l'appliquer : par son comportement, ou par la déclaration ; ses refus sont [les siens](#decide) | [E12/2.2](../../../../../docs/tasks/cyberpunk/E12-retrait-du-moteur-php/2.2-la-decision-d-un-siege-cpu-servie-par-le-rust.md#livree) |
-| `view` | tout état que les trois routes pas à pas servent, pour chaque siège et sans siège : le masque, la demande lue, le plateau, les coûts de la main, la fin et l'action relue ; [les autres clefs nommées sous `unserved`](#view-non-servies). Un état dont l'offre lève en PHP n'a pas de vue : `400 bad_request`, le message du PHP | [E12/2.4](../../../../../docs/tasks/cyberpunk/E12-retrait-du-moteur-php/2.4-la-vue-d-un-siege-le-masque-et-ses-lectures.md#livree), [E12/2.5](../../../../../docs/tasks/cyberpunk/E12-retrait-du-moteur-php/2.5-le-board-de-la-vue.md#livree) |
+| `view` | tout état que les trois routes pas à pas servent, pour chaque siège et sans siège : le masque, la demande lue, l'offre et ses prix, les gestes, l'appel d'une Legend, le plateau, les effets, les coûts de la main, la fin et l'action relue. Un état dont l'offre lève en PHP n'a pas de vue : `400 bad_request`, le message du PHP | [E12/2.4](../../../../../docs/tasks/cyberpunk/E12-retrait-du-moteur-php/2.4-la-vue-d-un-siege-le-masque-et-ses-lectures.md#livree), [E12/2.5](../../../../../docs/tasks/cyberpunk/E12-retrait-du-moteur-php/2.5-le-board-de-la-vue.md#livree), [E12/2.6](../../../../../docs/tasks/cyberpunk/E12-retrait-du-moteur-php/2.6-les-effets-et-les-offres-de-la-vue.md#livree) |
 | `concede` | la concession de l'un ou l'autre siège sur tout état d'une partie qui n'est pas finie ; ses refus sont [les siens](#concede) | [E12/3.4](../../../../../docs/tasks/cyberpunk/E12-retrait-du-moteur-php/3.4-la-route-de-la-concession.md#livree) |
 
 Depuis E11/4.1, plus aucune des trois routes pas à pas ne rend `501` sur un état que le PHP sert : l'offre de
@@ -224,7 +224,7 @@ partie entière. Le `result` ne la porte pas.
 
 Leur forme a été écrite ici avant qu'aucune ne soit servie
 ([E12/1.1](../../../../../docs/tasks/cyberpunk/E12-retrait-du-moteur-php/1.1-les-routes-nouvelles-ecrites-au-contrat.md#livree)).
-`view` est servie [une clef après l'autre](#view-non-servies). Jusqu'à sa fiche, chaque route répond, sans lire son contenu :
+Jusqu'à sa fiche, chaque route répond, sans lire son contenu :
 
 ```json
 {"contract":"1.0","content":"1.0","not_migrated":{"route":"journal","message":"la route journal de Cyberpunk TCG n'est pas encore migrée en Rust"}}
@@ -234,7 +234,7 @@ Leur forme a été écrite ici avant qu'aucune ne soit servie
 |---|---|---|---|
 | [`origin`](#origin) | l'état d'origine d'une partie | E12/2.1, **servie** | `Game/Setup/GameOrigin` |
 | [`decide`](#decide) | l'action qu'un siège CPU choisit | E12/2.2, **servie** | `Game/Policy/CpuBehaviour`, `Game/Declared/DeclaredAnswers` |
-| [`view`](#view) | ce qu'un siège voit d'un état | E12/2.4 et 2.5, **servie** ; ses autres clefs, 2.6 | `Service/GameSetup/CyberpunkProjection` |
+| [`view`](#view) | ce qu'un siège voit d'un état | E12/2.4 à 2.6, **servie** | `Service/GameSetup/CyberpunkProjection` |
 | [`step`](#step) | ce qui a mené d'un état au suivant | E12/2.7, **servie** | `Service/GameSetup/CyberpunkStepReplay` |
 | [`journal`](#journal) | les lignes d'une partie pour un siège | E12/2.8 | `Service/GameSetup/CyberpunkJournal`, `CyberpunkJournalSteps` |
 | [`concede`](#concede) | l'état terminé par une concession | E12/3.4, **servie** | `Game/Engine/Concession` |
@@ -375,18 +375,33 @@ déclaration répondrait ; la demande et son siège.
 | `result` | `{winner,cause,rule}`, ou `null` | [`CyberpunkSeatReadings`](../../Service/GameSetup/CyberpunkSeatReadings.php#lectures) |
 | `state` | l'état masqué, sans sa version : `seed` et `randomDraws` absents, une carte cachée `{id,hidden,state}` | [`CyberpunkSeatMask::state()`](../../Service/GameSetup/CyberpunkSeatMask.php#etat), [`CyberpunkHiddenCards`](../../Service/GameSetup/CyberpunkHiddenCards.php#qui-voit), [`CyberpunkEffectsMask`](../../Service/GameSetup/CyberpunkEffectsMask.php#effets) |
 | `action` | l'identifiant reçu, ses places relues en identités ; `null` si la requête n'en porte pas | `CyberpunkSeatMask::unmask()` |
-| `unserved` | les clefs de ce tableau que la route ne rend pas encore ; la clef disparaît avec la dernière | — |
 
-<a id="view-non-servies"></a>
-**Une clef pas encore portée est ABSENTE de la réponse et nommée dans `unserved`**, par son chemin : jamais `null` ni `[]` à sa place,
-qui sont des réponses (`acts` d'un siège qu'on ne demande pas, `legalActions` de l'autre). Aujourd'hui
-`awaiting.effect.arrivals`, `legalActions`, `acts`, `legendCall` et `effects` (E12/2.6). La liste est `view::UNSERVED`
-(`native/cyberpunk/src/view/mod.rs`), la même pour tout état et tout siège ; `make cyberpunk-rust-view-check` compare à la projection
-PHP toute clef qui n'y est pas.
+**Toute clef de ce tableau est toujours là** : `null` ou `[]` y est une réponse (`acts` d'un siège qu'on ne demande pas, `legalActions`
+de l'autre), et la clef `unserved` que la [forme commune](../../../../../native/core/CONTRACT.md) prévoit pour un moteur qui n'en rend pas
+encore une est absente. `make cyberpunk-rust-view-check` compare chacune à la projection PHP.
 
 Ce que `project()` rend et que la route ne rend pas : `game` et `sequence`, à la session ; `step` et `journalSteps`, qui ont leur route ;
 et [les textes](#textes). **`action` est la seule clef qui dise une identité cachée** : elle est pour l'appelant, qui la remet à
 `answer`, jamais pour le siège.
+
+<a id="view-offres"></a>
+**Les offres et les effets**, leurs clefs dans leur ordre :
+
+| Objet | Clefs |
+|---|---|
+| `legalActions[]` | `id`, `kind`, `label`, `rule`, `designates`, `cost` (`null` quand l'action ne paie aucun €$), `gain` (`1` pour `sell_for_turn`, `null` sinon). Une carte cachée est nommée par sa place, puis la liste triée de nouveau par `id` ; une demande d'effet garde l'ordre de son offre |
+| `awaiting.effect.arrivals` | pour un nombre qui ajuste un Gig : par désignation (`n1`, `n-1`, `n0`), `value` et `streetCred`. La clef est absente pour tout autre nombre |
+| `acts.play`, `acts.sell` | `count`, `text`, ou `null` |
+| `acts.call` | `cost`, `text`, ou `null` |
+| `acts.attack` | `count`, `cards`, `text`, ou `null` |
+| `acts.effects[]` | `id` (celui de l'offre), `card`, `line`, `label`, `text` |
+| `legendCall` | `label`, `cost`, `reason` (`null` quand l'appel est offert, sinon `cause`, `rule`, `text`) |
+| `effects.queue[]` | `effect`, `seat`, `source`, `card`, `line`, `text` ; dans l'ordre où la file est servie |
+| `effects.resolving`, `effects.suspended` | les mêmes, puis `next` ; ou `null` |
+| `effects.replaced[]` | `card`, `printed`, `line`, `text`, `verb`, `cards`, `dice`, `applied` |
+| `effects.sights[]` | `card`, `printed`, `owner`, `zone`, `seats` ; sans siège, toutes |
+
+Une source que le siège ne voit pas est nommée par sa place, sa carte et son texte à `null`.
 
 <a id="view-board"></a>
 **`board`** est le même pour les deux sièges et sans siège, à la source d'un modificateur de power près. Ses clefs, et ce que chacune
@@ -404,7 +419,7 @@ veut dire, sont dans [`CyberpunkBoard`](../../Service/GameSetup/CyberpunkBoard.p
 **Erreurs** : aucune propre. Un identifiant illisible est rendu tel quel, comme en PHP : c'est `answer` qui le refuse. Un état dont
 l'attaque nomme une carte qu'aucune zone ne tient, ou un Program, n'a pas de vue : `400 bad_request`, le message du PHP.
 
-L'état `setup-first-or-second` lu par le siège 0, toutes ses clefs portées, `board` et les sièges abrégés :
+L'état `setup-first-or-second` lu par le siège 0, `board` et les sièges abrégés :
 
 ```json
 {"contract":"1.0","content":"1.0","state":{"version":"1.15","payload":{"…":"…"}},"seat":0,"action":"go_first"}
