@@ -6,7 +6,9 @@
 //! - `seed` et `randomDraws` sont **retirés** : avec eux, chaque mélange se recalcule ;
 //! - une carte cachée est `{id, hidden, state}`, son nom de place et si elle est prête ou dépensée ;
 //! - `effects` ne nomme aucune carte cachée : une source `{id, hidden}`, une carte liée par sa place, une première fois
-//!   passée seulement quand le siège voit un exemplaire de sa carte.
+//!   passée seulement quand le siège voit un exemplaire de sa carte ;
+//! - les corps d'une attaque et d'un combat remplacé (`attack`, `effects.replaced[].fight`) sont nommés comme le siège les
+//!   connaît : par leur place quand ils sont partis dans une zone qu'il ne voit pas.
 //!
 //! Sans siège, l'état est servi entier, `seed` et `randomDraws` compris.
 //!
@@ -20,9 +22,9 @@ use serde::Serialize;
 use super::{HiddenCards, Reading};
 use crate::request::{InvalidRequest, LegalAction, Offer};
 use crate::state::{
-    Attack, Binding, CardInstance, DelayedTiming, DelayedTrigger, DieIdentity, EffectDuration, EffectInstance,
-    EffectSource, EffectWhile, Effects, FoughtFight, GameResult, GameState, GigDie, LastingEffect, PendingRequest,
-    Phase, PhaseStep, Readiness, ReplacedMark, ReplacedVerb, Resolution, SeatState, TurnMark, Zones,
+    Attack, AttackStep, Binding, CardInstance, DelayedTiming, DelayedTrigger, DieIdentity, EffectDuration,
+    EffectInstance, EffectSource, EffectWhile, Effects, FoughtFight, GameResult, GameState, GigDie, LastingEffect,
+    PendingRequest, Phase, PhaseStep, Readiness, ReplacedMark, ReplacedVerb, Resolution, SeatState, TurnMark, Zones,
 };
 
 /// La clef `state` : masquée pour un siège, entière sans siège.
@@ -71,7 +73,7 @@ pub struct MaskedState<'a> {
     phase: Option<Phase>,
     seats: Vec<MaskedSeat<'a>>,
     request: Option<&'a PendingRequest>,
-    attack: Option<&'a Attack>,
+    attack: Option<MaskedAttack<'a>>,
     empty_fixer_turns: i64,
     overtime: bool,
     result: Option<&'a GameResult>,
@@ -106,13 +108,40 @@ impl<'a> MaskedState<'a> {
             active_seat: *active_seat,
             phase: *phase,
             request: request.as_ref(),
-            attack: attack.as_ref(),
+            attack: attack.as_ref().map(|attack| MaskedAttack::of(attack, hidden)),
             empty_fixer_turns: *empty_fixer_turns,
             overtime: *overtime,
             result: result.as_ref(),
             phase_step: *phase_step,
             effects: MaskedEffects::of(effects, hidden, &visible),
             seats,
+        }
+    }
+}
+
+/// L'attaque en cours ; `target` est `null` contre le Gig area.
+#[derive(Serialize)]
+struct MaskedAttack<'a> {
+    attacker: &'a str,
+    target: Option<&'a str>,
+    step: AttackStep,
+    chosen: &'a [DieIdentity],
+}
+
+impl<'a> MaskedAttack<'a> {
+    fn of(attack: &'a Attack, hidden: &'a HiddenCards) -> MaskedAttack<'a> {
+        let Attack {
+            attacker,
+            target,
+            step,
+            chosen,
+        } = attack;
+
+        MaskedAttack {
+            attacker: hidden.name(attacker),
+            target: target.as_deref().map(|target| hidden.name(target)),
+            step: *step,
+            chosen,
         }
     }
 }
@@ -502,10 +531,26 @@ struct MaskedReplaced<'a> {
     cards: Vec<&'a str>,
     dice: &'a [DieIdentity],
     applied: Option<bool>,
-    /// Le combat perdu nomme deux corps du field, publics (5.9) : servi tel quel, comme en PHP, et écrit seulement
-    /// quand il existe.
+    /// Écrit seulement quand il existe.
     #[serde(skip_serializing_if = "Option::is_none")]
-    fight: Option<&'a FoughtFight>,
+    fight: Option<MaskedFight<'a>>,
+}
+
+#[derive(Serialize)]
+struct MaskedFight<'a> {
+    attacker: &'a str,
+    target: &'a str,
+}
+
+impl<'a> MaskedFight<'a> {
+    fn of(fight: &'a FoughtFight, hidden: &'a HiddenCards) -> MaskedFight<'a> {
+        let FoughtFight { attacker, target } = fight;
+
+        MaskedFight {
+            attacker: hidden.name(attacker),
+            target: hidden.name(target),
+        }
+    }
 }
 
 impl<'a> MaskedReplaced<'a> {
@@ -527,7 +572,7 @@ impl<'a> MaskedReplaced<'a> {
             cards: names(cards, hidden),
             dice,
             applied: *applied,
-            fight: fight.as_ref(),
+            fight: fight.as_ref().map(|fight| MaskedFight::of(fight, hidden)),
         }
     }
 }

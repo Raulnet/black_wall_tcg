@@ -1,5 +1,5 @@
 //! La vue d'un siège (cyberpunk E12/2.4) comparée à l'octet au vecteur écrit par la projection PHP
-//! (`tests/view-vector.json`, figé) : cinquante et un états,
+//! (`tests/view-vector.json`, figé) : cinquante-trois états,
 //! chacun lu par ses lecteurs. **Avec `step_vector.rs` et `journal_vector.rs`, c'est tout ce qui tient le masquage** : aucun
 //! contrôle ne relit chaque rang des parties entières depuis le retrait du moteur PHP (E12/5.3).
 //!
@@ -55,7 +55,48 @@ fn chaque_etat_du_vecteur_a_la_vue_du_php() {
             }
         }
     }
-    assert_eq!((served, raised), (144, 9));
+    assert_eq!((served, raised), (150, 9));
+}
+
+/// E14/0.3 : un corps de l'attaque ou du combat remplacé, parti dans une zone que le siège ne voit pas, est nommé par sa
+/// place ; dans sa propre main, par son identité.
+#[test]
+fn un_corps_parti_dans_une_zone_cachee_est_nomme_par_sa_place() {
+    let vector = vector();
+    let read = |name: &str, seat: Option<i64>| -> Value {
+        let Outcome::Answered(view) = view(vector[name]["state"].as_str().unwrap(), seat) else {
+            panic!("{name} : la vue n'est pas servie");
+        };
+        serde_json::from_str(view.as_str()).unwrap()
+    };
+    for (seat, attacker, target) in [
+        (Some(0), "s1-deck-31", "s0-m04"),
+        (Some(1), "s1-deck-31", "s0-hand-06"),
+        (None, "s1-m01", "s0-m04"),
+    ] {
+        let view = read("attack-bodies-hidden", seat);
+        for attack in [&view["state"]["attack"], &view["awaiting"]["attack"]] {
+            assert_eq!(
+                (&attack["attacker"], &attack["target"]),
+                (&json!(attacker), &json!(target))
+            );
+        }
+        let question = format!("{attacker} attaque {target}. Réagir ?");
+        assert_eq!(view["awaiting"]["question"], json!(question));
+    }
+    for (seat, attacker, target) in [
+        (Some(0), "s0-m90", "s1-deck-35"),
+        (Some(1), "s0-hand-06", "s1-deck-35"),
+        (None, "s0-m90", "s1-u1"),
+    ] {
+        let state = &read("fight-bodies-hidden", seat)["state"];
+        for fight in [&state["attack"], &state["effects"]["replaced"][0]["fight"]] {
+            assert_eq!(
+                (&fight["attacker"], &fight["target"]),
+                (&json!(attacker), &json!(target))
+            );
+        }
+    }
 }
 
 /// Ce que le siège ne voit pas, lu de la zone et de la face seules : aucun état du vecteur ne montre une carte.

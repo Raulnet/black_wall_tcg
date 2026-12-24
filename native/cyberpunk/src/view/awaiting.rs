@@ -4,7 +4,8 @@
 //! - **`label`** : « … · à vous » au siège interrogé, « … · à l'adversaire » à l'autre, la forme nue sans siège ;
 //! - **`effect`** : la source partie dans une zone qu'il ne voit pas est nommée par sa place, sa `card` à `null`, et son
 //!   `text` à `null` pour le seul siège qui n'est pas interrogé ; `dice`, les dés déjà choisis pour le nombre demandé ;
-//! - **`attack`** et **`question`** : l'attaque dont une React Step parle (9.7).
+//! - **`attack`** et **`question`** : l'attaque dont une React Step parle (9.7) ; un corps parti dans une zone que le
+//!   lecteur ne voit pas y est nommé par sa place.
 //!
 //! `effect.arrivals` est à [`super::arrivals`] ; `effect.name` et `options` restent au PHP.
 
@@ -134,7 +135,10 @@ fn reaction<'a>(reading: &'a Reading) -> Result<Option<Reaction<'a>>, Guard> {
     };
     let attacker = printed_name(reading, &attack.attacker)?;
     let (target, defends) = match &attack.target {
-        Some(target) => (Cow::Borrowed(target.as_str()), printed_name(reading, target)?),
+        Some(target) => (
+            Cow::Borrowed(reading.hidden().name(target)),
+            printed_name(reading, target)?,
+        ),
         // `1 - (int) $state->activeSeat` : un siège actif nul vaut 0.
         None => {
             let area = designation::gig_area(1 - state.active_seat.unwrap_or(0));
@@ -144,18 +148,19 @@ fn reaction<'a>(reading: &'a Reading) -> Result<Option<Reaction<'a>>, Guard> {
 
     Ok(Some(Reaction {
         attack: Aimed {
-            attacker: &attack.attacker,
+            attacker: reading.hidden().name(&attack.attacker),
             target,
         },
         question: format!("{attacker} attaque {defends}. Réagir ?"),
     }))
 }
 
-/// `CyberpunkAwaiting::name()` : le nom imprimé d'une carte d'un field, son identité quand aucun ne la porte.
+/// `CyberpunkAwaiting::name()` : le nom imprimé d'une carte d'un field, son identité quand aucun ne la porte, sa place
+/// quand le lecteur ne la voit pas.
 fn printed_name<'a>(reading: &'a Reading, id: &'a str) -> Result<&'a str, Guard> {
     let mut field = reading.state().seats.iter().flat_map(|seat| &seat.zones.field);
     let Some(card) = field.find(|card| card.id == id) else {
-        return Ok(id);
+        return Ok(reading.hidden().name(id));
     };
 
     ability::card(reading.book(), &card.card).map(|card| card.printed.name.as_str())

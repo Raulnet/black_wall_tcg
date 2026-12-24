@@ -132,7 +132,7 @@ fn chaque_cas_du_vecteur_a_le_pas_du_php() {
             assert_eq!(leak, None, "{name}, {reader} : une identité cachée");
         }
     }
-    assert_eq!((served, absent), (3 * 301, 3 * 10));
+    assert_eq!((served, absent), (3 * 302, 3 * 10));
 }
 
 /// Les formes que le corpus des parties n'a pas sont là, chacune au moins une fois.
