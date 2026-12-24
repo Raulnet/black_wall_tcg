@@ -228,13 +228,13 @@ pas, demande, action et verbe — [le code](../../Native/Parity/ParityHarness.ph
 
 La décision est découplée de la mécanique ([ADR 0065](../../../../../docs/adr/0065-mecanique-de-jeu-et-decision-de-lia-sont-decouplees-et-balisees.md)) :
 une politique lit une **vue**, l'offre de `Game/Request/` (la demande et la liste de ses actions légales), jamais
-l'état, et rend l'identifiant d'une de ces actions avec le nom de ce qui a répondu (`PolicyAnswer`). Elle choisit par
+l'état — [`random`](#random) excepté —, et rend l'identifiant d'une de ces actions avec le nom de ce qui a répondu (`PolicyAnswer`). Elle choisit par
 le **genre** de l'action, jamais par sa place dans la liste. Un test tient la frontière :
 `tests/Plugin/CyberpunkTCG/Game/Policy/PolicyReadsAViewTest.php`.
 
 | Objet | Ce qu'il fait | Règles |
 |---|---|---|
-| `CpuBehaviour` | la liste fermée des comportements d'un siège CPU, `baseline` seul et défaut ; un nom inconnu lève `UnknownCpuBehaviour` | — |
+| `CpuBehaviour` | la liste fermée des comportements d'un siège CPU, `baseline`, le défaut, et `random` ; `answer()` rend ce qu'un siège répond à une offre faite dans un état ; un nom inconnu lève `UnknownCpuBehaviour` | — |
 | `SeatProfile` | le profil complet qu'un comportement désigne, une politique par genre de demande ([ADR 0087](../../../../../docs/adr/0087-un-behaviour-designe-un-profil-complet.md)) ; un genre sans politique lève `NoPolicyForRequest` avec son nom | — |
 | `PolicyName` | les onze aveux nommés de `baseline`, un par genre de demande | — |
 | `GivesAnswer` | l'aveu qui donne toujours la réponse de son nom : `go_first`, `keep_hand`, `end_react_step`, `apply_effect` | 7.5.2, 7.9.2, 9.12, 2.1.1 |
@@ -243,7 +243,17 @@ le **genre** de l'action, jamais par sa place dans la liste. Un test tient la fr
 | `FirstServed` | la première action dans l'ordre que le moteur sert à une demande d'effet : `first_targets`, `first_option`, `first_arrived_effect` | 10.31.2, 10.31, 10.12 |
 | `HighestNumber` | `highest_number`, le plus haut nombre offert, lu de sa désignation : « up to N » à N | 10.31.3 |
 | `OrderedPolicy` | ce que partagent les politiques à ordre : l'offre de leur demande, et le dernier départage par identifiant | — |
-| `PolicyAnswer` | l'action choisie et ce qui a répondu — le nom d'une politique, ou `only_legal_action` | — |
+| `RandomLegalAction` | `random_legal_action`, la réponse de `random` à toute demande : une action légale tirée par la graine et l'état ([`random`](#random)) | — |
+| `PolicyAnswer` | l'action choisie et ce qui a répondu — le nom d'une politique, `random_legal_action`, ou `only_legal_action` | — |
+
+<a id="random"></a>
+**`random` tire une action légale à toute demande**, chacune de même chance
+([E12/2.3](../../../../../docs/tasks/cyberpunk/E12-retrait-du-moteur-php/2.3-le-comportement-qui-joue-au-hasard-en-php-et-en-rust.md#livree)) :
+il bloque, réagit, refuse un effet et prend un mulligan, ce que `baseline` ne fait jamais. Il est le seul à recevoir l'état, dont
+il ne lit que la graine et l'empreinte ; son tirage est
+[à lui](../../Game/Policy/RandomLegalAction.php#la-source), jamais un de ceux de la partie, et rien ne s'ajoute à l'état. Une partie
+sans graine le refuse. Il est offert avec `baseline` là où le plugin liste ses comportements, écran de création compris
+([ADR 0105](../../../../../docs/adr/0105-le-comportement-du-cpu-se-choisit-a-la-creation.md)).
 
 **`baseline` commence, garde sa main, puis joue la première action légale dans un ordre écrit dans chaque politique**
 ([ADR 0663](../../../../../docs/adr/0663-qui-commence-et-le-mulligan-cyberpunk-sont-deux-decisions-de-siege.md),

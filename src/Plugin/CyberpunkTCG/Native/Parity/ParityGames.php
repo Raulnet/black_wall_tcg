@@ -28,6 +28,7 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
  *
  * - **the 81 measured games** — every ordered pair of `Resources/Decks/*.txt` sorted by name, the seed `9 × i + j`,
  *   `baseline` against `baseline` to the end: the loop of `GameMeasure` and of `cyberpunk:state:export`;
+ * - **the games of `random`** — [ten seeds of one pair](#random), `random` against `random` (cyberpunk E12/2.3);
  * - **the fixture games** — each `tests/js/e2e/fixtures/cyberpunk-*.json`, its origin without seed from its two lists
  *   (named by their title, the first line `# …` of a list), its declaration and its declared answers, played as
  *   `DeclaredGame` plays it until the declaration has no answer left for the seat asked;
@@ -37,6 +38,11 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
 final readonly class ParityGames
 {
     public const string FIXTURES = 'tests/js/e2e/fixtures';
+
+    /** The two lists of the games of `random`, by file name. */
+    private const array RANDOM_PAIR = ['gig_control', 'hanako_control'];
+
+    private const int RANDOM_SEEDS = 10;
 
     private AbilityCharacteristics $cards;
 
@@ -59,40 +65,74 @@ final readonly class ParityGames
     /** @return \Generator<ParityGame> the 81 measured games, in the order of the measure */
     public function measured(): \Generator
     {
-        $reader = new GameDeckReader($this->cards->corpus());
-        $decks = array_map(static fn (string $list): GameDeck => $reader->read($list), $this->lists);
         $published = self::published(
             (string) file_get_contents($this->projectDir . '/src/Plugin/CyberpunkTCG/' . SetupReport::PATH),
         );
-        $slugs = array_keys($decks);
-        $behaviour = CpuBehaviour::Baseline;
-        $answerer = static function (GameState $state, Offer $offer, FactLog $log) use ($behaviour): array {
-            $answer = $behaviour->profile()->answer($offer);
-
-            return [$answer->actionId, $answer->decidedBy];
-        };
+        $slugs = array_keys($this->lists);
         foreach ($slugs as $i => $first) {
             foreach ($slugs as $j => $second) {
                 $seed = \count($slugs) * $i + $j;
-                $origin = GameOrigin::of($decks[$first], $decks[$second], $seed);
-                $lists = [
-                    ['name' => $first, 'list' => $this->lists[$first]],
-                    ['name' => $second, 'list' => $this->lists[$second]],
-                ];
-                yield new ParityGame(
-                    sprintf('%02d-%s-%s', \count($slugs) * $i + $j, $first, $second),
+                yield $this->seeded(
+                    sprintf('%02d-%s-%s', $seed, $first, $second),
                     'measured',
-                    $origin,
-                    Referee::for($origin, null, $this->cards, $this->cards->abilities()),
-                    null,
-                    $answerer,
-                    ['decks' => $lists, 'seed' => $seed],
+                    [$first, $second],
+                    $seed,
+                    CpuBehaviour::Baseline,
                     $published[$first . '|' . $second . '|' . $seed] ?? '',
-                    decks: $lists,
-                    behaviour: $behaviour->value,
                 );
             }
         }
+    }
+
+    /**
+     * <a id="random"></a>
+     * Ten games of `random` against itself (cyberpunk E12/2.3), one pair of lists, the seeds 0 to 9: what `baseline`
+     * never plays. The 1 620 games more are fiche 3.1's, compared once and not tracked.
+     *
+     * @return \Generator<ParityGame>
+     */
+    public function random(): \Generator
+    {
+        foreach (range(0, self::RANDOM_SEEDS - 1) as $seed) {
+            $name = sprintf('random-%d-%s-%s', $seed, ...self::RANDOM_PAIR);
+            yield $this->seeded($name, 'random', self::RANDOM_PAIR, $seed, CpuBehaviour::Random, null);
+        }
+    }
+
+    /**
+     * A game with a seed, both seats answering by `$behaviour`.
+     *
+     * @param array{0: string, 1: string} $slugs       its two lists, by file name
+     * @param string|null                 $fingerprint what `measure.md` publishes, `null` when nothing does
+     */
+    private function seeded(
+        string $name,
+        string $kind,
+        array $slugs,
+        int $seed,
+        CpuBehaviour $behaviour,
+        ?string $fingerprint,
+    ): ParityGame {
+        $reader = new GameDeckReader($this->cards->corpus());
+        $lists = array_map(fn (string $slug): array => ['name' => $slug, 'list' => $this->lists[$slug]], $slugs);
+        $origin = GameOrigin::of($reader->read($lists[0]['list']), $reader->read($lists[1]['list']), $seed);
+
+        return new ParityGame(
+            $name,
+            $kind,
+            $origin,
+            Referee::for($origin, null, $this->cards, $this->cards->abilities()),
+            null,
+            static function (GameState $state, Offer $offer, FactLog $log) use ($behaviour): array {
+                $answer = $behaviour->answer($state, $offer);
+
+                return [$answer->actionId, $answer->decidedBy];
+            },
+            ['decks' => $lists, 'seed' => $seed],
+            $fingerprint,
+            decks: $lists,
+            behaviour: $behaviour->value,
+        );
     }
 
     /** @return \Generator<ParityGame> the fixture games, by file name */

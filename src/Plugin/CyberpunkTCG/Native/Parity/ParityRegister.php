@@ -31,8 +31,8 @@ use App\Plugin\CyberpunkTCG\Game\Turn\TurnStep;
  * | `verb` | the verbs of `Handlers::standard()`, sorted | a `resolve_instruction` whose handler ran | `advance` |
  * | `request` | `RequestKind` | a request open, its offer asked | `legal-actions` |
  * | `action` | `ActionKind` | an answer accepted | `answer` |
- * | `decision` | the policies (`PolicyName`), `only_legal_action`, `declared`, `none` | what a seat asked decides, by who decided it — `none`, a declaration without an answer left (cyberpunk E12/2.2) | `decide` |
- * | `game` | `play` | a measured game played whole | `play` |
+ * | `decision` | the policies (`PolicyName`), `random_legal_action`, `only_legal_action`, `declared`, `none` | what a seat asked decides, by who decided it — `none`, a declaration without an answer left (cyberpunk E12/2.2) | `decide` |
+ * | `game` | `play` | a measured game or a game of `random` played whole | `play` |
  * | `game` | `origin` | the origin of a game made of two lists (cyberpunk E12/2.1) | `origin` |
  * | `rest` | `advance` | an `advance` on a state at rest (fiche 4.1) | `advance` |
  *
@@ -62,7 +62,7 @@ final class ParityRegister
     private array $requests = [];
 
     /** @var array<string, int> */
-    private array $games = ['measured' => 0, 'fixtures' => 0, 'declared' => 0];
+    private array $games = ['measured' => 0, 'random' => 0, 'fixtures' => 0, 'declared' => 0];
 
     /** @var list<array<string, mixed>> */
     private array $gaps = [];
@@ -78,6 +78,7 @@ final class ParityRegister
             'action' => array_column(ActionKind::cases(), 'value'),
             'decision' => [
                 ...array_column(PolicyName::cases(), 'value'),
+                PolicyAnswer::RANDOM_LEGAL_ACTION,
                 PolicyAnswer::ONLY_LEGAL_ACTION,
                 DeclaredAnswers::DECIDED_BY,
                 self::NOTHING_DECLARED,
@@ -116,7 +117,7 @@ final class ParityRegister
         }
     }
 
-    /** One game replayed: `measured`, `fixtures` or `declared`. */
+    /** One game replayed: `measured`, `random`, `fixtures` or `declared`. */
     public function game(string $kind): void
     {
         ++$this->games[$kind];

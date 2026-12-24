@@ -32,7 +32,7 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
  *    `decidedBy` null; its `detail` is what the state forgets ([`CyberpunkStepView`](CyberpunkStepView.php#forme));
  * 2. **a request open to a CPU seat**: its answer — the declared one for a seedless session
  *    ([the branching point](CyberpunkSessionDeclarations.php#le-branchement), `declared`), otherwise
- *    `CpuBehaviour::fromName($behaviour)->profile()->answer($offer)` — judged by `Referee::answer()` like any
+ *    `CpuBehaviour::fromName($behaviour)->answer($state, $offer)` — judged by `Referee::answer()` like any
  *    gesture:
  *    a fact, one snapshot, one line (`controller: cpu`, `decided_by` the policy, the offer as alternatives);
  * 3. **a request open to a human seat, or the game ended** (1.13, 1.17, a concession during the setup included):
@@ -180,7 +180,7 @@ final readonly class CyberpunkSessionAdvance
             return null === $actionId ? null : [$actionId, DeclaredAnswers::DECIDED_BY];
         }
         try {
-            $answer = CpuBehaviour::fromName((string) $seat->getBehaviour())->profile()->answer($offer);
+            $answer = CpuBehaviour::fromName((string) $seat->getBehaviour())->answer($state, $offer);
         } catch (UnknownCpuBehaviour $unknown) {
             throw new SessionActionRefusedException(
                 sprintf('The CPU at seat %d: %s', $seat->getPosition(), $unknown->getMessage()),

@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Game\Policy;
 
+use App\Plugin\CyberpunkTCG\Game\Request\Offer;
+use App\Plugin\CyberpunkTCG\Game\State\GameState;
+
 /**
  * The CLOSED list of the behaviours a CPU seat of this plugin may receive — the opaque `game_session_seats.behaviour`
  * of the Core, owned here. A name outside it is refused ({@see fromName()}), never interpreted.
@@ -16,6 +19,11 @@ namespace App\Plugin\CyberpunkTCG\Game\Policy;
  * (10.12), and `first_met_replacement` (10.28.1, E8/2.23.4) (`PolicyName#aveux`). Each palier adds the policies of
  * its requests to it; a behaviour that reads a hand enters with its measure, under its own name.
  *
+ * <a id="random"></a>
+ * **`random` draws a legal action** to every request (cyberpunk E12/2.3, ADR 0898), from the seed of the game and the
+ * state it is asked in ([`RandomLegalAction`](RandomLegalAction.php#la-source)): it exercises what `baseline` never
+ * does. It has no profile of policies — {@see answer()} is how a seat answers, whatever its behaviour.
+ *
  * <a id="ce-que-la-4-1-lit"></a>
  * What fiche 4.1 serves through the Core's `seatBehaviours()` and `defaultSeatBehaviour()`: `cases()` with their
  * `value`, `label()` and `description()`, and `default()`. This enum does not implement the Core's contract — `Game/`
@@ -24,6 +32,7 @@ namespace App\Plugin\CyberpunkTCG\Game\Policy;
 enum CpuBehaviour: string
 {
     case Baseline = 'baseline';
+    case Random = 'random';
 
     /** The behaviour a CPU seat receives when none is named. */
     public static function default(): self
@@ -44,6 +53,7 @@ enum CpuBehaviour: string
     {
         return match ($this) {
             self::Baseline => 'Baseline',
+            self::Random => 'Random',
         };
     }
 
@@ -52,10 +62,30 @@ enum CpuBehaviour: string
         return match ($this) {
             self::Baseline => 'Joue premier, garde sa main, puis joue la première action légale dans un ordre écrit, '
                 . 'applique tout effet et prend le premier choix servi : un aveu nommé, sans score ni seuil.',
+            self::Random => 'Tire au hasard une action légale à chaque demande, par la graine de la partie : il '
+                . 'bloque, réagit, refuse un effet et prend un mulligan, sans préférence.',
         };
     }
 
-    /** The complete profile this behaviour designates: one policy per request kind. */
+    /**
+     * What a seat of this behaviour answers to the offer made in this state. The policies of `baseline` are handed the
+     * offer alone; only `random` receives the state.
+     *
+     * @throws NoPolicyForRequest
+     */
+    public function answer(GameState $state, Offer $offer): PolicyAnswer
+    {
+        return match ($this) {
+            self::Baseline => $this->profile()->answer($offer),
+            self::Random => RandomLegalAction::answer($state, $offer),
+        };
+    }
+
+    /**
+     * The complete profile this behaviour designates: one policy per request kind.
+     *
+     * @throws \LogicException for `random`, which has none: one draw answers every request
+     */
     public function profile(): SeatProfile
     {
         return match ($this) {
@@ -73,6 +103,9 @@ enum CpuBehaviour: string
                 new HighestNumber(),
                 new FirstServed(PolicyName::FirstArrivedEffect),
                 new FirstServed(PolicyName::FirstMetReplacement),
+            ),
+            self::Random => throw new \LogicException(
+                'The behaviour `random` has no profile of policies: it draws from the state it is asked in.',
             ),
         };
     }

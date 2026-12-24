@@ -22,9 +22,9 @@ use App\Plugin\CyberpunkTCG\Game\Turn\TurnStep;
  * - each **request open** — `legal-actions` on the state at rest, PHP's `Offer` expected;
  * - each **decision** — `decide` with the seat asked and its behaviour, or the rank of its declared answer, what PHP
  *   chooses expected (cyberpunk E12/2.2);
- * - each **answer** — `answer` with the seat and the action the game answers (`baseline`, or the declaration of a
- *   fixture), PHP's accepted `Answer` expected;
- * - each **measured game, whole** — `play` once it has ended, PHP's origin, facts, end and fingerprint expected.
+ * - each **answer** — `answer` with the seat and the action the game answers (`baseline`, `random`, or the
+ *   declaration of a fixture), PHP's accepted `Answer` expected;
+ * - each **game with a seed, whole** — `play` once it has ended, PHP's origin, facts, end and fingerprint expected.
  *
  * The game goes on with PHP's result whatever the service answered: the Rust engine never steers the replay. The
  * harness then proves it played THAT game — a measured game's fingerprint begins with the twelve characters
@@ -207,22 +207,27 @@ final readonly class ParityHarness
         );
     }
 
-    /** The measured game proven THE measured game, then `play` on its two lists and its seed. */
-    /** @param array{decks: list<array{name: string, list: string}>, seed: int} $play */
+    /**
+     * The measured game proven THE measured game, then `play` on its two lists, its seed and its behaviour. A game of
+     * `random` has no published fingerprint (`null`): the one PHP computes here is what `play` must give.
+     *
+     * @param array{decks: list<array{name: string, list: string}>, seed: int} $play
+     */
     private function whole(ParityGame $game, array $play, ParityReplay $replay): void
     {
         $fingerprint = $replay->fingerprint();
-        if ('' === (string) $game->fingerprint || !str_starts_with($fingerprint, (string) $game->fingerprint)) {
+        $published = $game->fingerprint;
+        if (null !== $published && ('' === $published || !str_starts_with($fingerprint, $published))) {
             throw new \LogicException(sprintf(
                 '%s : empreinte %s, le rapport suivi publie %s ; le harnais ne rejoue pas la partie mesurée.',
                 $game->name,
                 substr($fingerprint, 0, 12),
-                $game->fingerprint ?: 'rien',
+                $published ?: 'rien',
             ));
         }
         $this->judge->judge(
             'play',
-            ParityBodies::play($play),
+            ParityBodies::play($play, $game->behaviour),
             ParityBodies::played(
                 $replay->origin,
                 '[' . implode(',', $replay->facts) . ']',

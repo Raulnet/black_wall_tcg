@@ -364,7 +364,8 @@ de la mise en place à la victoire.
   partie déclarée](document/engine/README.md#la-partie-declaree).
 - **Un siège CPU répond par un comportement nommé** : `baseline`, le défaut, commence, garde sa main, joue la
   première action légale dans un ordre écrit, appel d'une Legend compris, et prend le premier choix servi d'un effet,
-  en lisant l'offre et jamais l'état (ADR 0663, ADR 0693, ADR 0698, ADR 0699, ADR 0065) — [ce qui répond](document/engine/README.md#politiques).
+  en lisant l'offre et jamais l'état (ADR 0663, ADR 0693, ADR 0698, ADR 0699, ADR 0065) ; `random` tire une action
+  légale par la graine et l'état, pour jouer ce que `baseline` ne joue jamais — [ce qui répond](document/engine/README.md#politiques).
 - **Une partie se crée par `POST /api/sessions`** (`Service/GameSetup/CyberpunkSessionSetup`), son snapshot 0 étant
   l'état d'origine (ADR 0669) — [créer une partie](document/engine/README.md#creer-une-partie).
 - **Une partie se démarre aussi par `cyberpunk:game:init`**, par le même service que la route, sans avancer — [la

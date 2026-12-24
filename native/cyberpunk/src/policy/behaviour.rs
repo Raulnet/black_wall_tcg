@@ -6,28 +6,34 @@
 //! (8.10), `end_react_step` (9.12), `steal_first_gig` (11.5.1.4.2), et aux effets (ADR 0698) `apply_effect` (2.1.1),
 //! `first_targets` (10.31.2), `first_option` (10.31), `highest_number` (10.31.3) et `first_arrived_effect` (10.12), et
 //! `first_met_replacement` (10.28.1, E8/2.23.4).
+//!
+//! **`random` tire une action légale** à toute demande (cyberpunk E12/2.3, ADR 0898), par la graine et l'état où elle est
+//! posée. Il n'a pas de profil de politiques : un siège répond par son [`Respondent`], quel que soit son comportement.
 
 use std::fmt;
 
 use super::{
-    FirstDie, FirstServed, GivesAnswer, HighestNumber, PolicyError, PolicyName, SeatProfile,
-    SellCallPlayActivateAttackPass,
+    FirstDie, FirstServed, GivesAnswer, HighestNumber, PolicyAnswer, PolicyError, PolicyName, SeatProfile,
+    SellCallPlayActivateAttackPass, error, random_legal_action,
 };
-use crate::request::RequestKind;
+use crate::request::{Offer, RequestKind};
+use crate::state::GameState;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum CpuBehaviour {
     Baseline,
+    Random,
 }
 
 impl CpuBehaviour {
     /// Tous les comportements, dans l'ordre des `case` du PHP (`CpuBehaviour::cases()`).
-    pub const ALL: &'static [CpuBehaviour] = &[CpuBehaviour::Baseline];
+    pub const ALL: &'static [CpuBehaviour] = &[CpuBehaviour::Baseline, CpuBehaviour::Random];
 
     /// La chaîne du comportement — `$behaviour->value`.
     pub fn as_str(self) -> &'static str {
         match self {
             CpuBehaviour::Baseline => "baseline",
+            CpuBehaviour::Random => "random",
         }
     }
 
@@ -45,6 +51,7 @@ impl CpuBehaviour {
     pub fn label(self) -> &'static str {
         match self {
             CpuBehaviour::Baseline => "Baseline",
+            CpuBehaviour::Random => "Random",
         }
     }
 
@@ -55,10 +62,23 @@ impl CpuBehaviour {
                 "Joue premier, garde sa main, puis joue la première action légale dans un ordre écrit, \
                  applique tout effet et prend le premier choix servi : un aveu nommé, sans score ni seuil."
             }
+            CpuBehaviour::Random => {
+                "Tire au hasard une action légale à chaque demande, par la graine de la partie : il \
+                 bloque, réagit, refuse un effet et prend un mulligan, sans préférence."
+            }
+        }
+    }
+
+    /// Ce qui répond pour un siège de ce comportement, bâti une fois pour toute une partie.
+    pub fn respondent(self) -> Result<Respondent, PolicyError> {
+        match self {
+            CpuBehaviour::Baseline => Ok(Respondent::Profile(self.profile()?)),
+            CpuBehaviour::Random => Ok(Respondent::Random),
         }
     }
 
     /// Le profil complet que ce comportement désigne : une politique par genre de demande — `CpuBehaviour::profile()`.
+    /// `random` n'en a pas : un seul tirage répond à toute demande.
     pub fn profile(self) -> Result<SeatProfile, PolicyError> {
         match self {
             CpuBehaviour::Baseline => SeatProfile::new(
@@ -78,6 +98,27 @@ impl CpuBehaviour {
                     Box::new(FirstServed::new(PolicyName::FirstMetReplacement)?),
                 ],
             ),
+            CpuBehaviour::Random => Err(error(
+                "The behaviour `random` has no profile of policies: it draws from the state it is asked in."
+                    .to_owned(),
+            )),
+        }
+    }
+}
+
+/// Ce qui répond pour un siège CPU — `CpuBehaviour::answer()`. Les politiques de `baseline` ne reçoivent que l'offre ;
+/// seul `random` reçoit l'état.
+#[derive(Debug)]
+pub enum Respondent {
+    Profile(SeatProfile),
+    Random,
+}
+
+impl Respondent {
+    pub fn answer(&self, state: &GameState, offer: &Offer) -> Result<PolicyAnswer, PolicyError> {
+        match self {
+            Respondent::Profile(profile) => profile.answer(offer),
+            Respondent::Random => random_legal_action::answer(state, offer),
         }
     }
 }

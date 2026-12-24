@@ -27,7 +27,7 @@ use sha2::{Digest, Sha256};
 
 use crate::chance::Chance;
 use crate::fact::{Fact, FactPayload};
-use crate::policy::{CpuBehaviour, PolicyError, SeatProfile};
+use crate::policy::{CpuBehaviour, PolicyError, Respondent};
 use crate::referee::{Advanced, Referee, StepPayload, Unserved, Versioned};
 use crate::state::{GameState, to_php_json};
 
@@ -165,7 +165,7 @@ fn run(
 ) -> Result<(Vec<Fact>, GameState), Interrupted> {
     let chance = Chance::for_game(origin.seed, None).map_err(|error| Interrupted::Defect(error.to_string()))?;
     let referee = Referee::new(chance);
-    let profiles = [behaviours[0].profile()?, behaviours[1].profile()?];
+    let respondents = [behaviours[0].respondent()?, behaviours[1].respondent()?];
     let mut state = origin.clone();
     let mut facts = Vec::new();
     while state.result.is_none() {
@@ -188,7 +188,7 @@ fn run(
             }
             Advanced::Rest(state) => state,
         };
-        let (fact, after) = answer(&referee, &profiles, rested, pair)?;
+        let (fact, after) = answer(&referee, &respondents, rested, pair)?;
         if let Some(trace) = &mut trace {
             trace.push(&Entry::Answer {
                 fact: fact.payload(),
@@ -205,7 +205,7 @@ fn run(
 /// `GameMeasure::answer()` : l'offre de la demande ouverte, le choix du siège demandé, la réponse jugée.
 fn answer(
     referee: &Referee,
-    profiles: &[SeatProfile; 2],
+    respondents: &[Respondent; 2],
     state: GameState,
     pair: &str,
 ) -> Result<(Fact, GameState), Interrupted> {
@@ -214,13 +214,13 @@ fn answer(
         .map_err(Unserved::from)?
         .ok_or_else(|| Interrupted::Defect(format!("{pair}: nothing asked, no step, no end — the engine stalls.")))?;
     let seat = offer.request().seat;
-    let profile = if seat == 0 { &profiles[0] } else { &profiles[1] };
-    let action = profile.answer(&offer)?.action_id;
+    let respondent = if seat == 0 { &respondents[0] } else { &respondents[1] };
+    let action = respondent.answer(&state, &offer)?.action_id;
     let answer = referee.answer_owned(state, seat, &action)?;
     let reason = answer.verdict.reason().unwrap_or_default().to_owned();
     let fact = answer
         .fact
-        .ok_or_else(|| Interrupted::Defect(format!("{pair}: baseline answered off its offer: {reason}")))?;
+        .ok_or_else(|| Interrupted::Defect(format!("{pair}: a CPU seat answered off its offer: {reason}")))?;
 
     Ok((fact, answer.state))
 }

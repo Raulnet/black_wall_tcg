@@ -1,6 +1,6 @@
 //! La route `decide` (cyberpunk E12/2.2), comparée au vecteur écrit par le moteur PHP (`tests/decide-vector.json`, script
 //! du même nom) : chaque décision des 81 parties mesurées et des parties déclarées, l'état de chaque demande envoyé à la
-//! route, puis ses refus. Le harnais de parité rejoue la même comparaison à travers le service, décision par décision :
+//! route, puis ses refus ; et les dix parties de `random` (E12/2.3), de même, puis par la route `play`. Le harnais de parité rejoue la même comparaison à travers le service, décision par décision :
 //! c'est lui qui nomme le rang d'un écart, le vecteur ne disant que la partie.
 
 use std::collections::BTreeMap;
@@ -27,7 +27,7 @@ fn handle(route: GameRoute, body: &Value) -> Outcome {
 
 fn answered(route: GameRoute, body: &Value) -> String {
     match handle(route, body) {
-        Outcome::Answered(result) => result.as_str().to_owned(),
+        Outcome::Answered(result) | Outcome::Measured { result, .. } => result.as_str().to_owned(),
         other => panic!("{other:?}"),
     }
 }
@@ -61,9 +61,13 @@ fn origin(vector: &Value, decks: &Value, seed: &Value, declared: &Value) -> Valu
     result["state"].clone()
 }
 
-/// Le corps de `decide` quand `baseline` répond.
+/// Le corps de `decide` quand un comportement répond.
+fn by(behaviour: &str, state: Value, seat: i64) -> Value {
+    json!({ "state": state, "declared": null, "seat": seat, "behaviour": behaviour, "answered": null })
+}
+
 fn by_baseline(state: Value, seat: i64) -> Value {
-    json!({ "state": state, "declared": null, "seat": seat, "behaviour": "baseline", "answered": null })
+    by("baseline", state, seat)
 }
 
 /// Les décisions d'une partie, comme le vecteur les compte.
@@ -94,7 +98,7 @@ impl Told {
 }
 
 /// Une partie à graine jouée par l'arbitre, chaque réponse étant celle que la route rend de l'état écrit.
-fn play(vector: &Value, decks: &Value, seed: &Value) -> (Told, Vec<Value>) {
+fn play(vector: &Value, decks: &Value, seed: &Value, behaviour: &str) -> (Told, Vec<Value>) {
     let origin = origin(vector, decks, seed, &Value::Null);
     let mut state = state::read_value(origin["version"].as_str().unwrap(), origin["payload"].clone()).unwrap();
     let referee = Referee::new(Chance::for_game(state.seed, None).unwrap());
@@ -106,7 +110,7 @@ fn play(vector: &Value, decks: &Value, seed: &Value) -> (Told, Vec<Value>) {
             Advanced::Rest(rested) => {
                 let seat = rested.request.as_ref().unwrap().seat;
                 let written = json!({ "version": "1.15", "payload": serde_json::to_value(&rested).unwrap() });
-                let result = answered(GameRoute::Decide, &by_baseline(written, seat));
+                let result = answered(GameRoute::Decide, &by(behaviour, written, seat));
                 let action = told.push(&result).unwrap();
                 results.push(serde_json::from_str(&result).unwrap());
                 let answer = referee.answer_owned(rested, seat, &action).unwrap();
@@ -127,7 +131,7 @@ fn chaque_decision_des_81_parties_mesurees_est_celle_du_php() {
             let vector = &vector;
             scope.spawn(move || {
                 for game in chunk {
-                    let (told, _) = play(vector, &game["decks"], &game["seed"]);
+                    let (told, _) = play(vector, &game["decks"], &game["seed"], "baseline");
                     told.assert_is(game, &game["decks"].to_string());
                 }
             });
@@ -140,18 +144,81 @@ fn chaque_decision_des_81_parties_mesurees_est_celle_du_php() {
 #[test]
 fn les_decisions_d_une_partie_se_lisent_une_a_une() {
     let vector = vector();
-    let written = &vector["written"];
-    let (_, results) = play(&vector, &written["decks"], &written["seed"]);
-    let expected = written["decisions"].as_array().unwrap();
-    assert_eq!(results.len(), expected.len());
-    for (rank, (result, decision)) in results.iter().zip(expected).enumerate() {
-        let decision = json!({ "actionId": decision[0], "decidedBy": decision[1] });
-        assert_eq!(result["decision"], decision, "décision {rank}");
+    for (key, behaviour) in [("written", "baseline"), ("writtenRandom", "random")] {
+        let written = &vector[key];
+        let (_, results) = play(&vector, &written["decks"], &written["seed"], behaviour);
+        let expected = written["decisions"].as_array().unwrap();
+        assert_eq!(results.len(), expected.len());
+        for (rank, (result, decision)) in results.iter().zip(expected).enumerate() {
+            let decision = json!({ "actionId": decision[0], "decidedBy": decision[1] });
+            assert_eq!(result["decision"], decision, "{behaviour}, décision {rank}");
+        }
     }
 }
 
+/// `random` contre lui-même : chaque décision, puis la partie entière jouée par `play`, son empreinte et sa fin. Les dix
+/// parties jouent ce que `baseline` ne joue jamais.
+#[test]
+fn les_dix_parties_de_random_sont_celles_du_php() {
+    let vector = vector();
+    let games = vector["random"].as_array().unwrap();
+    assert_eq!(games.len(), 10);
+    let mut actions: BTreeMap<String, u64> = BTreeMap::new();
+    for game in games {
+        let name = format!("graine {}", game["seed"]);
+        let (told, _) = play(&vector, &game["decks"], &game["seed"], "random");
+        told.assert_is(game, &name);
+
+        let played: Value = serde_json::from_str(&answered(GameRoute::Play, &whole(&vector, game, "random"))).unwrap();
+        assert_eq!(played["fingerprint"], game["fingerprint"], "{name}");
+        assert_eq!(played["end"]["payload"]["result"], game["result"], "{name}");
+        assert_eq!(played["end"]["payload"]["turn"], game["turn"], "{name}");
+        for (kind, count) in game["actions"].as_object().unwrap() {
+            *actions.entry(kind.clone()).or_default() += count.as_u64().unwrap();
+        }
+    }
+    for kind in [
+        "use_mulligan",
+        "block",
+        "react_call_legend",
+        "react_play_program",
+        "decline_effect",
+    ] {
+        assert!(actions.contains_key(kind), "{kind} n'est jamais joué");
+    }
+}
+
+/// `random` ne tire pas au hasard de la partie : sous une même graine, `baseline` et lui reçoivent les mêmes decks, les
+/// mêmes Legends et les mêmes mains de départ, que chacun commence ou non.
+#[test]
+fn deux_comportements_sur_la_meme_graine_partent_des_memes_melanges() {
+    let vector = vector();
+    for game in vector["random"].as_array().unwrap() {
+        let shuffled = |behaviour: &str| {
+            let mut body = whole(&vector, game, behaviour);
+            body["trace"] = json!(true);
+            let played: Value = serde_json::from_str(&answered(GameRoute::Play, &body)).unwrap();
+            let mut trace = played["trace"].as_array().unwrap().iter();
+            let entry = trace.find(|entry| entry["step"]["step"] == "shuffle_and_draw").unwrap();
+            entry["state"]["seats"].clone()
+        };
+        assert_eq!(shuffled("baseline"), shuffled("random"), "graine {}", game["seed"]);
+    }
+}
+
+/// Le corps de `play` pour les deux listes et la graine d'une partie du vecteur.
+fn whole(vector: &Value, game: &Value, behaviour: &str) -> Value {
+    let list = |seat: usize| {
+        let name = game["decks"][seat].as_str().unwrap();
+        json!({ "name": name, "list": vector["lists"][name] })
+    };
+    json!({
+        "decks": [list(0), list(1)], "seed": game["seed"], "behaviours": [behaviour, behaviour], "trace": false
+    })
+}
+
 /// Une partie déclarée par les seules routes : `advance` jusqu'à une demande, `decide`, `answer`. À chaque demande,
-/// `baseline` répond aussi au même état, sous une graine.
+/// `baseline` et `random` répondent aussi au même état, sous une graine.
 #[test]
 fn chaque_reponse_d_une_partie_declaree_est_celle_du_php() {
     let vector = vector();
@@ -161,7 +228,8 @@ fn chaque_reponse_d_une_partie_declaree_est_celle_du_php() {
         let name = game["name"].as_str().unwrap();
         let declared = &game["declared"];
         let mut state = origin(&vector, &game["decks"], &Value::Null, declared);
-        let (mut told, mut baseline, mut ranks) = (Told::default(), Told::default(), [0_u64; 2]);
+        let (mut told, mut ranks) = (Told::default(), [0_u64; 2]);
+        let (mut baseline, mut random) = (Told::default(), Told::default());
         loop {
             let body = json!({ "state": state, "declared": declared });
             let mut step: Value = serde_json::from_str(&answered(GameRoute::Advance, &body)).unwrap();
@@ -174,7 +242,8 @@ fn chaque_reponse_d_une_partie_declaree_est_celle_du_php() {
             };
             let mut seeded = state.clone();
             seeded["payload"]["seed"] = json!(7);
-            baseline.push(&answered(GameRoute::Decide, &by_baseline(seeded, seat)));
+            baseline.push(&answered(GameRoute::Decide, &by_baseline(seeded.clone(), seat)));
+            random.push(&answered(GameRoute::Decide, &by("random", seeded, seat)));
 
             let rank = &mut ranks[usize::try_from(seat).unwrap()];
             let body = json!({
@@ -190,6 +259,7 @@ fn chaque_reponse_d_une_partie_declaree_est_celle_du_php() {
         }
         told.assert_is(game, name);
         baseline.assert_is(&game["baseline"], &format!("{name}, baseline"));
+        random.assert_is(&game["random"], &format!("{name}, random"));
     }
 }
 

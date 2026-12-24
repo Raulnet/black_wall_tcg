@@ -9,6 +9,9 @@ use super::PolicyName;
 /// La valeur de `decided_by` quand l'offre ne tenait qu'une action.
 pub const ONLY_LEGAL_ACTION: &str = "only_legal_action";
 
+/// La valeur de `decided_by` quand `random` a tiré, quelle que soit la demande — `PolicyAnswer::RANDOM_LEGAL_ACTION`.
+pub const RANDOM_LEGAL_ACTION: &str = "random_legal_action";
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PolicyAnswer {
     pub action_id: String,
@@ -24,6 +27,14 @@ impl PolicyAnswer {
         }
     }
 
+    /// `random` a tiré parmi deux actions ou plus — `PolicyAnswer::drawn()`.
+    pub fn drawn(action_id: &str) -> PolicyAnswer {
+        PolicyAnswer {
+            action_id: action_id.to_owned(),
+            decided_by: RANDOM_LEGAL_ACTION.to_owned(),
+        }
+    }
+
     /// L'offre ne tenait qu'une action : rien n'a été décidé — `PolicyAnswer::onlyLegalAction()`.
     pub fn only_legal_action(action_id: &str) -> PolicyAnswer {
         PolicyAnswer {
@@ -32,7 +43,7 @@ impl PolicyAnswer {
         }
     }
 
-    /// Si une politique a décidé — `false` quand l'offre ne laissait aucun choix — `PolicyAnswer::isDecision()`.
+    /// Si une politique a décidé, ou `random` tiré — `false` quand l'offre ne laissait aucun choix — `PolicyAnswer::isDecision()`.
     pub fn is_decision(&self) -> bool {
         self.decided_by != ONLY_LEGAL_ACTION
     }

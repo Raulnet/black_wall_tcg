@@ -11,14 +11,14 @@ Généré par `cyberpunk:engine:readers --write` — **ne pas éditer à la main
 | Fichiers de `src/` qui l'atteignent sans l'importer | 7 | 2.4, 4.1, 4.2, 4.5, 5.3 |
 | Fichiers de `tests/` qui importent le moteur ou ses aides de test | 40 | 3.5, 4.1, 4.2, 4.4, 4.5, 5.3 |
 | Fichiers de `tests/` qui l'atteignent sans l'importer | 11 | 3.5, 4.3, 4.5, 5.3 |
-| Tests du moteur lui-même | 90 | 2.9, 3.2, 5.3 |
+| Tests du moteur lui-même | 91 | 2.9, 3.2, 5.3 |
 | Scripts PHP sous `native/` | 32 | 5.2, 5.3 |
 | Commandes qui l'atteignent sans l'importer | 7 | 3.5, 4.1, 4.4, 5.3 |
 | Cibles du `Makefile` | 23 | 3.5, 4.1, 4.4, 4.5, 5.3 |
 | Fichiers suivis écrits par le moteur PHP | 60 | 3.5, 4.4, 4.5, 5.1, 5.2, 5.3 |
 | Documentation | 35 | 5.3 |
 | Code qui le cite sans l'importer | 22 | 5.3 |
-| **Total** | 399 |  |
+| **Total** | 400 |  |
 
 Une cible du `Makefile` et une commande comptent pour un. Un « trou » est une dépendance qu'aucune fiche ne couvre : [la liste](#trous).
 
@@ -34,8 +34,8 @@ Une ligne que deux fiches traitent compte dans les deux.
 | 2.6 | Les effets et les offres de la vue | 5 |
 | 2.7 | Le pas d'un rang en forme d'écran | 3 |
 | 2.8 | Le journal d'une partie servi par le Rust | 4 |
-| 2.9 | L'export des scénarios des tests du moteur | 90 |
-| 3.2 | Les scénarios rejoués par le Rust | 90 |
+| 2.9 | L'export des scénarios des tests du moteur | 91 |
+| 3.2 | Les scénarios rejoués par le Rust | 91 |
 | 3.4 | La route de la concession | 1 |
 | 3.5 | Les cartes et la couverture écrites sans le moteur PHP | 17 |
 | 4.1 | Une session créée et jouée sur le Rust | 18 |
@@ -45,7 +45,7 @@ Une ligne que deux fiches traitent compte dans les deux.
 | 4.5 | La mesure et l'export écrits par le Rust | 41 |
 | 5.1 | Le plateau joué sur le Rust | 2 |
 | 5.2 | Le gel : la dernière référence du PHP | 69 |
-| 5.3 | Le retrait du moteur PHP | 272 |
+| 5.3 | Le retrait du moteur PHP | 273 |
 
 <a id="trous"></a>
 ## Les trous du cadrage
@@ -215,7 +215,7 @@ Un test qui nomme une classe de `src/` qui atteint le moteur, sans l'importer.
 | `tests/Plugin/CyberpunkTCG/Service/MechanicsBacklog/RegisterBacklogTest.php` | 1 | `RegisterBacklog` | 3.5 |
 
 <a id="engine-test"></a>
-## Tests du moteur lui-même — 90
+## Tests du moteur lui-même — 91
 
 Par sous-dossier de `tests/Plugin/CyberpunkTCG/Game/` : les fichiers, aides comprises, et les méthodes `test…`.
 
@@ -232,7 +232,7 @@ Par sous-dossier de `tests/Plugin/CyberpunkTCG/Game/` : les fichiers, aides comp
 | `tests/Plugin/CyberpunkTCG/Game/Engine` | 4 | 10 méthodes `test…` | 2.9, 3.2, 5.3 |
 | `tests/Plugin/CyberpunkTCG/Game/Fact` | 1 | 6 méthodes `test…` | 2.9, 3.2, 5.3 |
 | `tests/Plugin/CyberpunkTCG/Game/Measure` | 3 | 9 méthodes `test…` | 2.9, 3.2, 5.3 |
-| `tests/Plugin/CyberpunkTCG/Game/Policy` | 4 | 35 méthodes `test…` | 2.9, 3.2, 5.3 |
+| `tests/Plugin/CyberpunkTCG/Game/Policy` | 5 | 42 méthodes `test…` | 2.9, 3.2, 5.3 |
 | `tests/Plugin/CyberpunkTCG/Game/Request` | 9 | 57 méthodes `test…` | 2.9, 3.2, 5.3 |
 | `tests/Plugin/CyberpunkTCG/Game/Setup` | 2 | 4 méthodes `test…` | 2.9, 3.2, 5.3 |
 | `tests/Plugin/CyberpunkTCG/Game/State` | 8 | 69 méthodes `test…` | 2.9, 3.2, 5.3 |
@@ -249,7 +249,7 @@ Un script qui importe le moteur, ses aides de test ou le harnais de parité.
 | `native/cyberpunk/tests/choice-verbs-vector.php` | 1 | 5 classes | 5.2, 5.3 |
 | `native/cyberpunk/tests/concession-vector.php` | 1 | 3 classes | 5.2, 5.3 |
 | `native/cyberpunk/tests/conditions-vector.php` | 1 | 7 classes | 5.2, 5.3 |
-| `native/cyberpunk/tests/decide-vector.php` | 1 | 9 classes | 5.2, 5.3 |
+| `native/cyberpunk/tests/decide-vector.php` | 1 | 10 classes | 5.2, 5.3 |
 | `native/cyberpunk/tests/effects-vector.php` | 1 | 8 classes | 5.2, 5.3 |
 | `native/cyberpunk/tests/events-vector.php` | 1 | 5 classes | 5.2, 5.3 |
 | `native/cyberpunk/tests/gigs-vector.php` | 1 | 10 classes | 5.2, 5.3 |

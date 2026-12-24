@@ -75,10 +75,10 @@ final class ParityBodies
     }
 
     /** @param array{decks: list<array{name: string, list: string}>, seed: int} $play */
-    public static function play(array $play): string
+    public static function play(array $play, ?string $behaviour): string
     {
         return NativeEngineClient::envelope() . ',"decks":' . self::json($play['decks']) . ',"seed":' . $play['seed']
-            . ',"behaviours":["baseline","baseline"],"trace":false}';
+            . ',"behaviours":' . self::json([$behaviour, $behaviour]) . ',"trace":false}';
     }
 
     /** `{"step","skipped","state"}`, the state after the step given encoded. */

@@ -12,7 +12,8 @@ use App\Plugin\CyberpunkTCG\Game\State\GameState;
 
 /**
  * One game the harness replays (cyberpunk E11/1.6) — a measured game (`measured`, its seed, its two lists, the twelve
- * characters of its fingerprint that `document/engine/measure.md` publishes) or a fixture game (`fixtures`, its
+ * characters of its fingerprint that `document/engine/measure.md` publishes), a game of `random` (`random`, the
+ * same but its fingerprint, `null`: nothing publishes it) or a fixture game (`fixtures`, its
  * declaration, its recorded points by rank): what the harness needs to play it as the PHP plays it, and to prove it
  * played THAT game.
  */

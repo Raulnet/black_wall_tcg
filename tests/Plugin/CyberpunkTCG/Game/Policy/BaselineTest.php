@@ -133,7 +133,7 @@ final class BaselineTest extends TestCase
     public function test_an_unknown_behaviour_is_refused(): void
     {
         $this->expectException(UnknownCpuBehaviour::class);
-        $this->expectExceptionMessage('Unknown CPU behaviour "keep": expected baseline.');
+        $this->expectExceptionMessage('Unknown CPU behaviour "keep": expected baseline, random.');
 
         CpuBehaviour::fromName('keep');
     }

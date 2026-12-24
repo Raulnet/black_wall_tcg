@@ -17,6 +17,9 @@ final readonly class PolicyAnswer
 {
     public const string ONLY_LEGAL_ACTION = 'only_legal_action';
 
+    /** What answered for `random` ([`RandomLegalAction`](RandomLegalAction.php)), whatever the request. */
+    public const string RANDOM_LEGAL_ACTION = 'random_legal_action';
+
     private function __construct(
         public string $actionId,
         public string $decidedBy,
@@ -29,13 +32,19 @@ final readonly class PolicyAnswer
         return new self($actionId, $policy->value);
     }
 
+    /** `random` drew among two actions or more. */
+    public static function drawn(string $actionId): self
+    {
+        return new self($actionId, self::RANDOM_LEGAL_ACTION);
+    }
+
     /** The offer held one action: nothing was decided. */
     public static function onlyLegalAction(string $actionId): self
     {
         return new self($actionId, self::ONLY_LEGAL_ACTION);
     }
 
-    /** Whether a policy decided — `false` when the offer left no choice. */
+    /** Whether a policy decided, or `random` drew — `false` when the offer left no choice. */
     public function isDecision(): bool
     {
         return self::ONLY_LEGAL_ACTION !== $this->decidedBy;

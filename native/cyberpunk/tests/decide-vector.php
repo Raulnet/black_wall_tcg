@@ -2,7 +2,7 @@
 
 /*
  * Le vecteur PHP de la décision d'un siège CPU (cyberpunk E12/2.2) : ce que `CyberpunkSessionAdvance::choose()` choisit à
- * chaque demande d'une partie — `CpuBehaviour::fromName()->profile()->answer($offer)` pour une partie à graine,
+ * chaque demande d'une partie — `CpuBehaviour::fromName()->answer($state, $offer)` pour une partie à graine,
  * `DeclaredAnswers::at()` pour une partie déclarée —, écrit comme la route `decide` le rend. Relu par
  * `native/cyberpunk/tests/decide_vector.rs`. Il se rejoue dans le conteneur php, les CardAst sur le disque
  * (`make cyberpunk-ast-generate`) :
@@ -14,11 +14,14 @@
  * compte des décisions, ce qui a répondu, et le SHA-256 de leurs `result` mis bout à bout dans l'ordre de la partie :
  *
  * - `measured` : les 81 parties mesurées, `baseline` aux deux sièges ;
+ * - `random` : les dix parties de `random` contre lui-même (cyberpunk E12/2.3), avec ce que chacune a demandé et joué par
+ *   genre, son dernier tour, le rang de sa fin et l'empreinte de sa trace, celle de `GameMeasure` ;
  * - `declared` : les parties de fixture et les parties déclarées, chaque siège répondu par la déclaration, jusqu'au `null`
- *   d'une déclaration épuisée ; et, sous leur clef `baseline`, ce que ce comportement répondrait à chacune de ces demandes, l'état
+ *   d'une déclaration épuisée ; et, sous leurs clefs `baseline` et `random`, ce que ce comportement répondrait à chacune de ces demandes, l'état
  *   recevant la graine 7 (une offre ne tire rien : seule la source de la réponse change) — des demandes que `baseline`
  *   contre lui-même ne rencontre pas ;
- * - `written` : les décisions de la partie 1 entières, pour lire un écart ;
+ * - `written` : les décisions de la partie 1 entières, pour lire un écart ; `writtenRandom`, celles de la partie de
+ *   `random` de graine 0 ;
  * - `refused` : les refus, avec le message du PHP.
  *
  * Aucun fichier de `Game/` n'est modifié.
@@ -33,6 +36,7 @@ use App\Plugin\CyberpunkTCG\Game\Engine\Referee;
 use App\Plugin\CyberpunkTCG\Game\Measure\SetupCampaign;
 use App\Plugin\CyberpunkTCG\Game\Policy\CpuBehaviour;
 use App\Plugin\CyberpunkTCG\Game\Policy\UnknownCpuBehaviour;
+use App\Plugin\CyberpunkTCG\Game\Request\Offer;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
 use App\Plugin\CyberpunkTCG\Native\Parity\ParityBodies;
 use App\Plugin\CyberpunkTCG\Native\Parity\ParityGame;
@@ -57,32 +61,44 @@ $told = static function (array $decisions): array {
     ];
 };
 
-/** Ce que `baseline` répond à une offre. */
-$baseline = static function ($offer): array {
-    $answer = CpuBehaviour::fromName('baseline')->profile()->answer($offer);
+/** Ce qu'un comportement répond à une offre faite dans cet état. */
+$by = static function (string $behaviour, GameState $state, Offer $offer): array {
+    $answer = CpuBehaviour::fromName($behaviour)->answer($state, $offer);
 
     return [$answer->actionId, $answer->decidedBy];
 };
 
+/** Le même état sous la graine 7 : ce qu'une partie déclarée n'a pas. */
+$seeded = static fn (GameState $state): GameState => GameState::fromArray(['seed' => 7] + $state->toArray());
+
 /**
- * La partie rejouée par le PHP : ce que chaque siège demandé répond, et ce que `baseline` répondrait aux mêmes demandes.
+ * La partie rejouée par le PHP : ce que chaque siège demandé répond, ce que `baseline` et `random` répondraient aux mêmes
+ * demandes d'une partie déclarée, et comment la partie s'est jouée.
  */
-$replayed = static function (ParityGame $game) use ($baseline): array {
+$replayed = static function (ParityGame $game) use ($by, $seeded): array {
     $state = $game->origin;
     $ranks = [0, 0];
-    [$given, $asked] = [[], []];
+    [$given, $baseline, $random] = [[], [], []];
+    $played = ['requests' => [], 'actions' => [], 'ranks' => 0];
+    $hash = hash_init('sha256');
+    hash_update($hash, ParityBodies::json($state->toArray()));
     while (null === $state->result) {
         $step = $game->referee->advance($state);
         if (null !== $step) {
             $state = $step->state;
+            ++$played['ranks'];
+            hash_update($hash, ParityBodies::json(['step' => $step->toArray(), 'state' => $state->toArray()]));
             continue;
         }
         $offer = $game->referee->offer($state) ?? throw new LogicException($game->name . ' : rien n\'est demandé.');
         $seat = $offer->request->seat;
-        $asked[] = $baseline($offer);
+        $kind = $offer->request->kind->value;
+        $played['requests'][$kind] = ($played['requests'][$kind] ?? 0) + 1;
         if (null === $game->declaration) {
-            $decision = $asked[count($asked) - 1];
+            $decision = $by((string) $game->behaviour, $state, $offer);
         } else {
+            $baseline[] = $by('baseline', $seeded($state), $offer);
+            $random[] = $by('random', $seeded($state), $offer);
             $actionId = (new DeclaredAnswers($game->declaration))->at($seat, $ranks[$seat]);
             $decision = null === $actionId ? null : [$actionId, DeclaredAnswers::DECIDED_BY];
         }
@@ -91,12 +107,20 @@ $replayed = static function (ParityGame $game) use ($baseline): array {
             break;
         }
         $answer = $game->referee->answer($state, $seat, $decision[0]);
-        null !== $answer->fact || throw new LogicException($game->name . ' : ' . $answer->verdict->reason);
+        $fact = $answer->fact ?? throw new LogicException($game->name . ' : ' . $answer->verdict->reason);
         $state = $answer->state;
+        $action = $fact->action->kind->value;
+        $played['actions'][$action] = ($played['actions'][$action] ?? 0) + 1;
+        ++$played['ranks'];
+        hash_update($hash, ParityBodies::json(['fact' => $fact->toArray(), 'state' => $state->toArray()]));
         ++$ranks[$seat];
     }
 
-    return [$given, $asked];
+    ksort($played['requests']);
+    ksort($played['actions']);
+    $played += ['turn' => $state->turn, 'result' => $state->result?->toArray(), 'fingerprint' => hash_final($hash)];
+
+    return [$given, $baseline, $random, $played];
 };
 
 $games = new ParityGames($root);
@@ -115,15 +139,25 @@ foreach ($games->measured() as $game) {
     }
 }
 
+$random = [];
+$writtenRandom = [];
+foreach ($games->random() as $game) {
+    [$given, , , $played] = $replayed($game);
+    $random[] = ['decks' => $slugs($game), 'seed' => $game->origin->seed] + $told($given) + $played;
+    if (0 === $game->origin->seed) {
+        $writtenRandom = ['decks' => $slugs($game), 'seed' => 0, 'decisions' => $given];
+    }
+}
+
 $declared = [];
 foreach ([$games->fixtures(), $games->declarations()] as $group) {
     foreach ($group as $game) {
         if (null === $game->declaration) {
             continue; // une partie posée depuis un état : aucun siège n'y répond
         }
-        [$given, $asked] = $replayed($game);
+        [$given, $byBaseline, $byRandom] = $replayed($game);
         $declared[] = ['name' => $game->name, 'decks' => $slugs($game), 'declared' => $game->declaration->toArray()]
-            + $told($given) + ['baseline' => $told($asked)];
+            + $told($given) + ['baseline' => $told($byBaseline), 'random' => $told($byRandom)];
     }
 }
 
@@ -157,8 +191,10 @@ echo json_encode(
     [
         'lists' => $lists,
         'measured' => $measured,
+        'random' => $random,
         'declared' => $declared,
         'written' => $written,
+        'writtenRandom' => $writtenRandom,
         'refused' => $refused,
     ],
     JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,

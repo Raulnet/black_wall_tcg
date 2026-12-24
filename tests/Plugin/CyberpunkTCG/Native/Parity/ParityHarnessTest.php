@@ -36,7 +36,7 @@ final class ParityHarnessTest extends TestCase
 
         $document = $register->toArray();
         self::assertSame([], $register->gaps());
-        self::assertSame(['migrated' => 0, 'partial' => 0, 'not_migrated' => 122], $document['states']);
+        self::assertSame(['migrated' => 0, 'partial' => 0, 'not_migrated' => 123], $document['states']);
         self::assertSame(
             ['occurrences' => 12, 'compared' => 0, 'notMigrated' => 12, 'gaps' => 0],
             $document['requests']['advance'],
@@ -204,7 +204,7 @@ final class ParityHarnessTest extends TestCase
         );
 
         $document = $register->toArray();
-        self::assertSame(['measured' => 0, 'fixtures' => 0, 'declared' => 1], $document['games']);
+        self::assertSame(['measured' => 0, 'random' => 0, 'fixtures' => 0, 'declared' => 1], $document['games']);
         $lines = static fn (string $family): array => array_column($document['lines'][$family], 'occurrences', 'line');
         self::assertSame(2, $lines('setup_step')['roll_for_chooser']);
         self::assertSame(1, $lines('action')['go_second']);

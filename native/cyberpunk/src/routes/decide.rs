@@ -2,7 +2,7 @@
 //! `CyberpunkSessionAdvance::choose()` du PHP.
 //!
 //! **Deux sources, jamais mêlées** : une partie à graine est répondue par le comportement nommé
-//! ([`CpuBehaviour::profile`]), une partie déclarée par sa déclaration, au rang que `answered` donne
+//! ([`CpuBehaviour::respondent`]), une partie déclarée par sa déclaration, au rang que `answered` donne
 //! (`DeclaredAnswers::at()`). Une clef qui ne sert pas à la source vaut `null` : un comportement nommé sur une partie
 //! déclarée, où rien ne le lirait, est refusé plutôt qu'ignoré.
 //!
@@ -90,8 +90,8 @@ pub fn serve(read: &DecideRequest) -> Read<Option<Outcome>> {
         Decider::Declared(answer) => write(answer.as_deref().map(|action_id| (action_id, DECLARED))),
         Decider::Behaviour(behaviour) => {
             let answer = behaviour
-                .profile()
-                .and_then(|profile| profile.answer(&offer))
+                .respondent()
+                .and_then(|respondent| respondent.answer(&read.state, &offer))
                 .map_err(|error| bad_request(error.message))?;
             write(Some((&answer.action_id, &answer.decided_by)))
         }

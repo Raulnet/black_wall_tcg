@@ -144,7 +144,10 @@ fn the_closed_list_of_behaviours_and_its_default() {
 #[test]
 fn an_unknown_behaviour_is_refused() {
     let error = CpuBehaviour::from_name("keep").unwrap_err();
-    assert_eq!(error.message, "Unknown CPU behaviour \"keep\": expected baseline.");
+    assert_eq!(
+        error.message,
+        "Unknown CPU behaviour \"keep\": expected baseline, random."
+    );
 }
 
 #[test]

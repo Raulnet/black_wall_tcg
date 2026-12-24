@@ -63,7 +63,7 @@ ce qui est porté ; ce qui l'est, fiche par fiche :
 | `legal-actions` et `answer` | l'activation d'un effet : à la demande `react`, l'offre entière sert les candidats `react_activate` — chaque ligne {Quick} d'une carte du terrain ou du Legends area du siège qui répond, jugée par le refus `react_activate` ; à la demande `main_phase`, l'offre entière est servie depuis E11/4.1 (ligne plus bas), `activate` y compris. `activate` à la demande `main_phase` et `react_activate` à la demande `react` sont jugés pareils : arité et carte amie (8.14), ligne (10.18), verdict de couverture (8.14, avec sa cause), coût (10.19.2, 8.14.1, 11.1.2), invalide (10.20.1 — le contrôle de validité lisant les candidats depuis E11/3.20 : une instruction seule sans pièce à choisir refuse, une qui en trouve valide) ; une désignation de ligne non canonique (`l00`, lue comme 0) est refusée avec le refus générique de la demande, `Offer::judge()` n'acceptant que l'identifiant exact d'une action de l'offre (review E11/3.28) ; pour `react_activate` s'ajoutent la zone lue (11.30.1.2), le jugement interne puis le {Quick} (11.30.1). Acceptée, la ligne est activée comme le PHP : la carte lue par son contrôleur (`controllerOf`, zone contrôlée, jamais le propriétaire), le siège qui paie est le détenteur du Gear, le coût lu dans le texte (`spendFirst`) et payé, la ligne marquée dépensée, ce que l'activation fait entendre (`spend`, `activated`, la power lue sous garde) et l'effet ouvert aussitôt (la demande fermée, `effects.resolving` à sa première instruction, la séquence = l'identifiant de la ligne). Les restrictions que la lecture des candidats rencontre sont lues depuis E11/3.27, ligne persistante comprise (rebase sur main) —, les remplacements et une power sous combat retenu servis depuis E11/3.26 (ligne plus bas), les persistants et les coûts changés lus depuis E11/3.25, ligne plus bas ; une forme de coût qu'`ActivationCost::unread()` ne lit pas lève la `LogicException` du PHP, rendue mot pour mot | [E11/3.28](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/3.28-activer-un-effet.md#livree) |
 | `answer` | une réponse à `roll_in` (`roll_gig`) ou son refus — un jet qu'une carte en jeu entend (Kerry Eurodyne face visible) est servi depuis E11/3.29, ligne plus bas ; un jet qu'une déclaration ne donne pas rend `400 bad_request`, comme à `advance` | [E11/3.4](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/3.4-le-roll-in.md#livree) |
 | `legal-actions`, `advance` et `answer` | le moteur servi par les routes de jeu (E11/4.1) : à la demande `main_phase`, `legal-actions` rend l'offre entière de `TurnOffer::offer()` — les candidats des sept règles dans l'ordre du PHP (`sell_for_turn`, `call_legend`, `play_unit`, `play_gear`, `play_legend`, `play_program`, `go_solo`, `activate`, `attack`, `pass_turn`), chacun jugé par le refus de sa règle, l'offre triée par identifiant (`ksort(SORT_STRING)`) ; un état au repos (une demande ouverte, ou la partie finie) rend à `advance` la forme `{"step":null,"skipped":[],"state":…}` — `Referee::advance()` rend `null`, la forme est écrite par le harnais et le Rust depuis `http.md`, `state` étant l'état reçu réécrit sous sa version courante — et à `legal-actions` `{"offer":null}` (`LegalActions::offer()` rend `null`) ; `answer` sans demande est le refus servi de `ActionVerdict::nothing_asked` (règle `7.4` au tour 0, `8.1` ensuite, `Referee.php:137-143`) ; une garde où le PHP lève sur le même état (famille « paths », `AbilityNode.php:69`, `Paths.php:97`) rend `400 bad_request` avec le message du PHP, la classe portée par `Unserved::Raised` — comme le tirage qu'une déclaration refuse, le contrat fermé ne donnant au moteur aucun `500` qui porterait le message (décision de la fiche, soumise à Raulnet) ; les autres gardes gardent leur `501` (formes non lues, formes sans carte, invariants de typage sans équivalent PHP — listés dans la fiche) | [E11/4.1](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/4.1-le-moteur-cyberpunk-servi-par-les-routes-de-jeu.md#livree) |
-| `play` | une partie entière, des deux listes au résultat : les listes lues et tenues à 7.3 comme `GameDeckReader` (`422 deck_refused` sinon), l'origine, chaque pas et chaque réponse de `baseline`, l'empreinte et la trace | [E11/4.2](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/4.2-la-partie-entiere-jouee-en-rust.md#livree) |
+| `play` | une partie entière, des deux listes au résultat : les listes lues et tenues à 7.3 comme `GameDeckReader` (`422 deck_refused` sinon), l'origine, chaque pas et chaque réponse des comportements, l'empreinte et la trace | [E11/4.2](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/4.2-la-partie-entiere-jouee-en-rust.md#livree) |
 | `origin` | l'état d'origine de deux listes et d'une graine, ou d'une déclaration, sans prendre un pas ; ses refus sont [les siens](#origin) | [E12/2.1](../../../../../docs/tasks/cyberpunk/E12-retrait-du-moteur-php/2.1-l-origine-d-une-partie-en-rust.md#livree) |
 | `decide` | ce qu'un siège CPU répond à la demande ouverte, sans l'appliquer : par son comportement, ou par la déclaration ; ses refus sont [les siens](#decide) | [E12/2.2](../../../../../docs/tasks/cyberpunk/E12-retrait-du-moteur-php/2.2-la-decision-d-un-siege-cpu-servie-par-le-rust.md#livree) |
 | `view` | tout état que les trois routes pas à pas servent, pour chaque siège et sans siège : le masque, la demande lue, les coûts de la main, la fin et l'action relue ; [les autres clefs nommées sous `unserved`](#view-non-servies). Un état dont l'offre lève en PHP n'a pas de vue : `400 bad_request`, le message du PHP | [E12/2.4](../../../../../docs/tasks/cyberpunk/E12-retrait-du-moteur-php/2.4-la-vue-d-un-siege-le-masque-et-ses-lectures.md#livree) |
@@ -186,7 +186,7 @@ servi), ou `{"offer": null}` quand aucune demande n'est ouverte.
 |---|---|
 | `decks` | deux listes, siège 0 puis siège 1, chacune `{"name", "list"}` : son nom (celui du fichier `Resources/Decks/*.txt` sans `.txt`) et son texte, lu par `GameDeckReader` |
 | `seed` | la graine, un entier : l'origine est `GameOrigin::of(premier, second, seed)` |
-| `behaviours` | le comportement de chaque siège, dans la liste fermée de `CpuBehaviour` (`baseline`) ; un autre est refusé avec le message de `UnknownCpuBehaviour` (`400 bad_request`) |
+| `behaviours` | le comportement de chaque siège, dans la liste fermée de `CpuBehaviour` (`baseline`, `random`) ; un autre est refusé avec le message de `UnknownCpuBehaviour` (`400 bad_request`) |
 | `trace` | `true` pour recevoir chaque entrée de la trace, `false` pour l'empreinte seule |
 | `fingerprint` | **optionnelle** : `false` pour une partie sans empreinte ni trace ; absente ou `true`, la réponse d'avant à l'octet ([sans empreinte](#play-sans-empreinte)) |
 
@@ -313,7 +313,7 @@ déclaration vide s'écrit `{}`, et non le `[]` de `json_encode()`.
 | Clef | Valeur | PHP |
 |---|---|---|
 | `decision.actionId` | l'action, à remettre telle quelle à [`answer`](#answer) | `PolicyAnswer::$actionId`, `DeclaredAnswers::at()` |
-| `decision.decidedBy` | ce qui a répondu : la politique du genre de demande, `only_legal_action`, ou `declared` | `PolicyAnswer::$decidedBy`, `DeclaredAnswers::DECIDED_BY` |
+| `decision.decidedBy` | ce qui a répondu : la politique du genre de demande, `random_legal_action`, `only_legal_action`, ou `declared` | `PolicyAnswer::$decidedBy`, `DeclaredAnswers::DECIDED_BY` |
 
 `decision` vaut `null` quand la déclaration n'a plus de réponse pour ce siège : le point est atteint. La route **choisit et n'applique
 rien** ; une réponse déclarée hors de l'offre est rendue, et c'est `answer` qui la refuse.
@@ -326,6 +326,13 @@ comportement sans politique pour la demande, `400 bad_request` avec celui de `No
 ```json
 {"code":"action_refused","rule":"8.1","message":"No seat is asked anything: seat 0 has nothing to decide."}
 ```
+
+<a id="decide-random"></a>
+**`random` tire une action légale** (E12/2.3), chacune de même chance, par la graine de `state.payload` et l'état reçu : la même
+requête rend toujours la même réponse. Le tirage est `Randomizer::getInt(0, n − 1)`, la place de l'action dans l'offre de `n`
+actions, sur un `Xoshiro256StarStar` amorcé par les 32 octets bruts de
+`sha256("random:{seed}:{empreinte}")` ; l'empreinte est le SHA-256 hexadécimal du JSON de l'état, sans sa version. Il ne touche ni à
+`randomDraws` ni aux tirages de la partie, et ne demande aucune clef de plus. Les politiques de `baseline` ne lisent que l'offre.
 
 <a id="decide-ordre"></a>
 **Un seul refus est rendu, le premier dans cet ordre** : les clefs ; l'état ; la graine OU la déclaration, puis ce qu'elle porte ; le
@@ -560,7 +567,7 @@ les routes de la mise en place sont tenues en détail par `native/cyberpunk/test
 |---|---|
 | `legal-actions`, l'état en version `0.9` | `400 {"contract":"1.0","error":{"code":"unreadable_state","message":"State contract version \"0.9\" is unknown: this engine reads 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 1.10, 1.11, 1.12, 1.13, 1.14, 1.15."}}` |
 | `advance`, `ÉTAT(delayed-trigger)` (graine 15) et `DÉCLARATION` | `400 {"contract":"1.0","error":{"code":"bad_request","message":"A game with the seed 15 draws from it; it takes no declaration (ADR 0665)."}}` |
-| `play`, un comportement `aggro` | `400 {"contract":"1.0","error":{"code":"bad_request","message":"Unknown CPU behaviour \"aggro\": expected baseline."}}` |
+| `play`, un comportement `aggro` | `400 {"contract":"1.0","error":{"code":"bad_request","message":"Unknown CPU behaviour \"aggro\": expected baseline, random."}}` |
 
 <a id="exemples-du-php"></a>
 ### Ce que les routes rendront : le PHP sur une partie

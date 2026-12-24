@@ -538,7 +538,10 @@ fn un_corps_qui_n_a_pas_la_forme_de_la_route_est_une_erreur() {
     );
     assert_eq!(
         post("play", &unknown_behaviour),
-        error("bad_request", "Unknown CPU behaviour \"aggro\": expected baseline.")
+        error(
+            "bad_request",
+            "Unknown CPU behaviour \"aggro\": expected baseline, random."
+        )
     );
     assert_eq!(
         post("play", &one_deck),

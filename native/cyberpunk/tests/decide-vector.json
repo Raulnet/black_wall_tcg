@@ -1797,6 +1797,564 @@
             "sha256": "4175202afdaebab769dbeb10b0315e04e1c4b042f82c4af06065394b900bb478"
         }
     ],
+    "random": [
+        {
+            "decks": [
+                "gig_control",
+                "hanako_control"
+            ],
+            "seed": 0,
+            "decisions": 124,
+            "decidedBy": {
+                "only_legal_action": 16,
+                "random_legal_action": 108
+            },
+            "sha256": "9e613a3975b263b1e202625350ed741111db5b9f706008fc759c3f3346051e6d",
+            "requests": {
+                "choose_number": 3,
+                "choose_option": 2,
+                "choose_targets": 22,
+                "first_or_second": 1,
+                "main_phase": 61,
+                "mulligan": 2,
+                "optional_effect": 8,
+                "order_effects": 7,
+                "react": 5,
+                "roll_in": 12,
+                "steal": 1
+            },
+            "actions": {
+                "activate": 5,
+                "apply_effect": 3,
+                "attack": 3,
+                "block": 1,
+                "call_legend": 4,
+                "choose_number": 3,
+                "choose_option": 2,
+                "choose_targets": 22,
+                "decline_effect": 5,
+                "end_react_step": 3,
+                "go_first": 1,
+                "pass_turn": 17,
+                "play_gear": 3,
+                "play_program": 13,
+                "play_unit": 6,
+                "react_play_program": 1,
+                "resolve_effect": 7,
+                "roll_gig": 12,
+                "sell_for_turn": 10,
+                "steal_gig": 1,
+                "use_mulligan": 2
+            },
+            "ranks": 514,
+            "turn": 18,
+            "result": {
+                "winner": 0,
+                "cause": "overtime"
+            },
+            "fingerprint": "97650acdeee17366aabee04fd9a631e30e1f5c7ed55f73647fba351741c6e694"
+        },
+        {
+            "decks": [
+                "gig_control",
+                "hanako_control"
+            ],
+            "seed": 1,
+            "decisions": 132,
+            "decidedBy": {
+                "only_legal_action": 19,
+                "random_legal_action": 113
+            },
+            "sha256": "8302271548729cc1d475a9c8e83f38276617d28feabc2d73125f4dcd2b097d70",
+            "requests": {
+                "choose_number": 8,
+                "choose_option": 5,
+                "choose_targets": 29,
+                "first_or_second": 1,
+                "main_phase": 58,
+                "mulligan": 2,
+                "optional_effect": 6,
+                "order_effects": 3,
+                "react": 5,
+                "roll_in": 12,
+                "steal": 3
+            },
+            "actions": {
+                "activate": 6,
+                "apply_effect": 5,
+                "attack": 5,
+                "call_legend": 6,
+                "choose_number": 8,
+                "choose_option": 5,
+                "choose_targets": 29,
+                "decline_effect": 1,
+                "end_react_step": 5,
+                "go_second": 1,
+                "keep_hand": 1,
+                "pass_turn": 12,
+                "play_gear": 5,
+                "play_program": 9,
+                "play_unit": 6,
+                "resolve_effect": 3,
+                "roll_gig": 12,
+                "sell_for_turn": 9,
+                "steal_gig": 3,
+                "use_mulligan": 1
+            },
+            "ranks": 467,
+            "turn": 13,
+            "result": {
+                "winner": 1,
+                "cause": "seven_gigs"
+            },
+            "fingerprint": "30b785b92e32f48850ce52272ff3107b52b00eab3b92dba600df1a023ed45033"
+        },
+        {
+            "decks": [
+                "gig_control",
+                "hanako_control"
+            ],
+            "seed": 2,
+            "decisions": 116,
+            "decidedBy": {
+                "only_legal_action": 9,
+                "random_legal_action": 107
+            },
+            "sha256": "957b4c21ca45f1c00463922a8f6fdcbd8398fb816fbbbe70d6242844a43e86ba",
+            "requests": {
+                "choose_number": 2,
+                "choose_option": 3,
+                "choose_targets": 24,
+                "first_or_second": 1,
+                "main_phase": 59,
+                "mulligan": 2,
+                "optional_effect": 5,
+                "order_effects": 2,
+                "react": 5,
+                "roll_in": 12,
+                "steal": 1
+            },
+            "actions": {
+                "activate": 7,
+                "apply_effect": 2,
+                "attack": 2,
+                "block": 2,
+                "call_legend": 5,
+                "choose_no_target": 1,
+                "choose_number": 2,
+                "choose_option": 3,
+                "choose_targets": 23,
+                "decline_effect": 3,
+                "end_react_step": 2,
+                "go_first": 1,
+                "keep_hand": 1,
+                "pass_turn": 14,
+                "play_gear": 2,
+                "play_program": 11,
+                "play_unit": 8,
+                "react_call_legend": 1,
+                "resolve_effect": 2,
+                "roll_gig": 12,
+                "sell_for_turn": 10,
+                "steal_gig": 1,
+                "use_mulligan": 1
+            },
+            "ranks": 424,
+            "turn": 15,
+            "result": {
+                "winner": 1,
+                "cause": "overtime"
+            },
+            "fingerprint": "d410ae0c2a3217661be57aa6019dc2e5b9f7b05b87510c8d8ac94e2250fc4cb6"
+        },
+        {
+            "decks": [
+                "gig_control",
+                "hanako_control"
+            ],
+            "seed": 3,
+            "decisions": 157,
+            "decidedBy": {
+                "only_legal_action": 25,
+                "random_legal_action": 132
+            },
+            "sha256": "fd2b5b195630194df47c890fd2e53fae617d67554044677443c8d3d279beebd2",
+            "requests": {
+                "choose_number": 5,
+                "choose_option": 2,
+                "choose_targets": 34,
+                "first_or_second": 1,
+                "main_phase": 72,
+                "mulligan": 2,
+                "optional_effect": 13,
+                "order_effects": 4,
+                "react": 11,
+                "roll_in": 12,
+                "steal": 1
+            },
+            "actions": {
+                "activate": 9,
+                "apply_effect": 7,
+                "attack": 6,
+                "block": 4,
+                "call_legend": 5,
+                "choose_number": 5,
+                "choose_option": 2,
+                "choose_targets": 34,
+                "decline_effect": 6,
+                "end_react_step": 6,
+                "go_second": 1,
+                "keep_hand": 2,
+                "pass_turn": 16,
+                "play_gear": 4,
+                "play_program": 9,
+                "play_unit": 11,
+                "react_call_legend": 1,
+                "resolve_effect": 4,
+                "roll_gig": 12,
+                "sell_for_turn": 12,
+                "steal_gig": 1
+            },
+            "ranks": 572,
+            "turn": 17,
+            "result": {
+                "winner": 1,
+                "cause": "overtime"
+            },
+            "fingerprint": "2775b3a0d2bcbdca9be46ce38934595fdcc66c08b993ca6823dee4a944ef5435"
+        },
+        {
+            "decks": [
+                "gig_control",
+                "hanako_control"
+            ],
+            "seed": 4,
+            "decisions": 101,
+            "decidedBy": {
+                "only_legal_action": 14,
+                "random_legal_action": 87
+            },
+            "sha256": "899544a46db9506013292c3594489d6ee1950effbdfa2d5f8a45ff61fc228c41",
+            "requests": {
+                "choose_number": 1,
+                "choose_option": 1,
+                "choose_targets": 15,
+                "first_or_second": 1,
+                "main_phase": 52,
+                "mulligan": 2,
+                "optional_effect": 6,
+                "order_effects": 1,
+                "react": 7,
+                "roll_in": 12,
+                "steal": 3
+            },
+            "actions": {
+                "activate": 4,
+                "apply_effect": 4,
+                "attack": 6,
+                "block": 1,
+                "call_legend": 5,
+                "choose_number": 1,
+                "choose_option": 1,
+                "choose_targets": 15,
+                "decline_effect": 2,
+                "end_react_step": 6,
+                "go_second": 1,
+                "keep_hand": 1,
+                "pass_turn": 12,
+                "play_gear": 2,
+                "play_program": 6,
+                "play_unit": 7,
+                "resolve_effect": 1,
+                "roll_gig": 12,
+                "sell_for_turn": 10,
+                "steal_gig": 3,
+                "use_mulligan": 1
+            },
+            "ranks": 339,
+            "turn": 13,
+            "result": {
+                "winner": 0,
+                "cause": "seven_gigs"
+            },
+            "fingerprint": "1732cc1f46ff6e10759a348b9ecdd323e32af842dedf427c03894c27cbeb11d3"
+        },
+        {
+            "decks": [
+                "gig_control",
+                "hanako_control"
+            ],
+            "seed": 5,
+            "decisions": 93,
+            "decidedBy": {
+                "only_legal_action": 14,
+                "random_legal_action": 79
+            },
+            "sha256": "be84ebbca77aacd72a4a52bed3eec7bc4bfe2e3d6325807a2160d29dd16175bb",
+            "requests": {
+                "choose_number": 2,
+                "choose_option": 1,
+                "choose_targets": 13,
+                "first_or_second": 1,
+                "main_phase": 44,
+                "mulligan": 2,
+                "optional_effect": 8,
+                "order_effects": 3,
+                "react": 5,
+                "roll_in": 10,
+                "steal": 4
+            },
+            "actions": {
+                "activate": 2,
+                "apply_effect": 3,
+                "attack": 5,
+                "call_legend": 6,
+                "choose_number": 2,
+                "choose_option": 1,
+                "choose_targets": 13,
+                "decline_effect": 5,
+                "end_react_step": 5,
+                "go_second": 1,
+                "keep_hand": 1,
+                "pass_turn": 10,
+                "play_gear": 3,
+                "play_program": 5,
+                "play_unit": 5,
+                "resolve_effect": 3,
+                "roll_gig": 10,
+                "sell_for_turn": 8,
+                "steal_gig": 4,
+                "use_mulligan": 1
+            },
+            "ranks": 338,
+            "turn": 11,
+            "result": {
+                "winner": 1,
+                "cause": "seven_gigs"
+            },
+            "fingerprint": "4b7d1ce4dc89b5f504ee5661171a1eb07f7e10a99bf7504e83a0477c17b4cc64"
+        },
+        {
+            "decks": [
+                "gig_control",
+                "hanako_control"
+            ],
+            "seed": 6,
+            "decisions": 97,
+            "decidedBy": {
+                "only_legal_action": 11,
+                "random_legal_action": 86
+            },
+            "sha256": "20862c94447c3504f5530da78ca4ccbbf4f98f4aa1e0f25e93d0d634e79ac444",
+            "requests": {
+                "choose_number": 2,
+                "choose_option": 1,
+                "choose_targets": 12,
+                "first_or_second": 1,
+                "main_phase": 50,
+                "mulligan": 2,
+                "optional_effect": 10,
+                "order_effects": 3,
+                "react": 3,
+                "roll_in": 12,
+                "steal": 1
+            },
+            "actions": {
+                "activate": 3,
+                "apply_effect": 4,
+                "attack": 2,
+                "block": 1,
+                "call_legend": 5,
+                "choose_number": 2,
+                "choose_option": 1,
+                "choose_targets": 12,
+                "decline_effect": 6,
+                "end_react_step": 2,
+                "go_first": 1,
+                "pass_turn": 14,
+                "play_gear": 2,
+                "play_program": 7,
+                "play_unit": 7,
+                "resolve_effect": 3,
+                "roll_gig": 12,
+                "sell_for_turn": 10,
+                "steal_gig": 1,
+                "use_mulligan": 2
+            },
+            "ranks": 378,
+            "turn": 14,
+            "result": {
+                "winner": 0,
+                "cause": "overtime"
+            },
+            "fingerprint": "fdefcd1ef0a0878c023d6c80af959476b524e5406d63d2dfbd13e601472de2a1"
+        },
+        {
+            "decks": [
+                "gig_control",
+                "hanako_control"
+            ],
+            "seed": 7,
+            "decisions": 102,
+            "decidedBy": {
+                "only_legal_action": 13,
+                "random_legal_action": 89
+            },
+            "sha256": "db9980650d644289d008b389cfd7f7b1fa7ce7727fc8f5258dbd20c76d77d53c",
+            "requests": {
+                "choose_number": 4,
+                "choose_option": 3,
+                "choose_targets": 14,
+                "first_or_second": 1,
+                "main_phase": 45,
+                "mulligan": 2,
+                "optional_effect": 8,
+                "order_effects": 3,
+                "react": 8,
+                "roll_in": 11,
+                "steal": 3
+            },
+            "actions": {
+                "activate": 3,
+                "apply_effect": 3,
+                "attack": 4,
+                "block": 1,
+                "call_legend": 3,
+                "choose_number": 4,
+                "choose_option": 3,
+                "choose_targets": 14,
+                "decline_effect": 5,
+                "end_react_step": 4,
+                "go_first": 1,
+                "keep_hand": 2,
+                "pass_turn": 11,
+                "play_gear": 3,
+                "play_program": 8,
+                "play_unit": 4,
+                "react_call_legend": 3,
+                "resolve_effect": 3,
+                "roll_gig": 11,
+                "sell_for_turn": 9,
+                "steal_gig": 3
+            },
+            "ranks": 362,
+            "turn": 12,
+            "result": {
+                "winner": 0,
+                "cause": "seven_gigs"
+            },
+            "fingerprint": "bcabc38e5e49226d6e68a31872289dee129965f1cb1d6443d26bac19b49fedb7"
+        },
+        {
+            "decks": [
+                "gig_control",
+                "hanako_control"
+            ],
+            "seed": 8,
+            "decisions": 116,
+            "decidedBy": {
+                "only_legal_action": 13,
+                "random_legal_action": 103
+            },
+            "sha256": "b46f3197fb5311aaf9fb80475f09b82bdb2e8e70ba5a06c2e61a337a46270f11",
+            "requests": {
+                "choose_number": 5,
+                "choose_option": 1,
+                "choose_targets": 24,
+                "first_or_second": 1,
+                "main_phase": 48,
+                "mulligan": 2,
+                "optional_effect": 8,
+                "order_effects": 9,
+                "react": 4,
+                "roll_in": 12,
+                "steal": 2
+            },
+            "actions": {
+                "activate": 2,
+                "apply_effect": 6,
+                "attack": 3,
+                "block": 1,
+                "call_legend": 6,
+                "choose_number": 5,
+                "choose_option": 1,
+                "choose_targets": 24,
+                "decline_effect": 2,
+                "end_react_step": 3,
+                "go_first": 1,
+                "pass_turn": 12,
+                "play_gear": 3,
+                "play_program": 9,
+                "play_unit": 6,
+                "resolve_effect": 9,
+                "roll_gig": 12,
+                "sell_for_turn": 7,
+                "steal_gig": 2,
+                "use_mulligan": 2
+            },
+            "ranks": 431,
+            "turn": 13,
+            "result": {
+                "winner": 0,
+                "cause": "seven_gigs"
+            },
+            "fingerprint": "5b578278ef243d3e573aa667d33092664b08d758ef2ac3164da55952fe008781"
+        },
+        {
+            "decks": [
+                "gig_control",
+                "hanako_control"
+            ],
+            "seed": 9,
+            "decisions": 104,
+            "decidedBy": {
+                "only_legal_action": 13,
+                "random_legal_action": 91
+            },
+            "sha256": "9c9972214a9f21842ff5e2047ee6e7ee557631142b3223d89a73f6bb10f70f59",
+            "requests": {
+                "choose_number": 3,
+                "choose_option": 1,
+                "choose_targets": 19,
+                "first_or_second": 1,
+                "main_phase": 56,
+                "mulligan": 2,
+                "optional_effect": 6,
+                "order_effects": 1,
+                "react": 2,
+                "roll_in": 12,
+                "steal": 1
+            },
+            "actions": {
+                "activate": 6,
+                "apply_effect": 5,
+                "attack": 2,
+                "call_legend": 5,
+                "choose_number": 3,
+                "choose_option": 1,
+                "choose_targets": 19,
+                "decline_effect": 1,
+                "end_react_step": 2,
+                "go_second": 1,
+                "pass_turn": 14,
+                "play_gear": 3,
+                "play_program": 9,
+                "play_unit": 7,
+                "resolve_effect": 1,
+                "roll_gig": 12,
+                "sell_for_turn": 10,
+                "steal_gig": 1,
+                "use_mulligan": 2
+            },
+            "ranks": 408,
+            "turn": 14,
+            "result": {
+                "winner": 0,
+                "cause": "overtime"
+            },
+            "fingerprint": "6fa254fa234d61ed2180626e6f97e2ad32285fdefc6ac1eb261be77b393a9384"
+        }
+    ],
     "declared": [
         {
             "name": "cyberpunk-board",
@@ -1916,6 +2474,14 @@
                     "steal_first_gig": 2
                 },
                 "sha256": "2cba29cbf2891c308fc0ee92019424c2f59ec07cd1214904159aa2362366ff49"
+            },
+            "random": {
+                "decisions": 36,
+                "decidedBy": {
+                    "only_legal_action": 2,
+                    "random_legal_action": 34
+                },
+                "sha256": "77eb857d2d41270888f789d1c6bd29e38629833367bd2a2a87e07d8bbd0404ac"
             }
         },
         {
@@ -2070,6 +2636,14 @@
                     "steal_first_gig": 1
                 },
                 "sha256": "ba2346a0a9da8bef5de92f83aa5aa1b642a97079fc1eb730520c6fe39a3ef001"
+            },
+            "random": {
+                "decisions": 64,
+                "decidedBy": {
+                    "only_legal_action": 8,
+                    "random_legal_action": 56
+                },
+                "sha256": "d9e3cde8ef99d2ca2521b46da41602c2a82aa6754c405efcb376d43d2a27e9e1"
             }
         },
         {
@@ -2177,6 +2751,14 @@
                     "steal_first_gig": 1
                 },
                 "sha256": "54fa0b1e5fffb2b0a00d9d7567c2929afa279e6820baed72ac268439e93cb3cd"
+            },
+            "random": {
+                "decisions": 35,
+                "decidedBy": {
+                    "only_legal_action": 5,
+                    "random_legal_action": 30
+                },
+                "sha256": "f521a5582346b979ba77eee11ccd3969f2dfce51a15e1708559cd12e4d61d842"
             }
         },
         {
@@ -2347,6 +2929,14 @@
                     "sell_call_play_activate_attack_pass": 29
                 },
                 "sha256": "c7d98aaf2af73a479ced10e8033f54160e1ae5c108aa9d51602848ff908f4b03"
+            },
+            "random": {
+                "decisions": 66,
+                "decidedBy": {
+                    "only_legal_action": 7,
+                    "random_legal_action": 59
+                },
+                "sha256": "626d27365542d43ff41bf1ef7f466c6a0958e939949d4dbbdcf88ccf25c59434"
             }
         },
         {
@@ -2409,6 +2999,13 @@
                     "roll_smallest_gig": 1
                 },
                 "sha256": "8254e981c5558d74658dceef01d581aa36b0a16c27b89b675a38edde0f2ec2f9"
+            },
+            "random": {
+                "decisions": 4,
+                "decidedBy": {
+                    "random_legal_action": 4
+                },
+                "sha256": "3fc03b3542498d459a9d8a86e126546ae00132140dfbb79752df086d8f3f0d1a"
             }
         },
         {
@@ -2531,6 +3128,14 @@
                     "steal_first_gig": 1
                 },
                 "sha256": "c74a6b92fbf345e7d268d1073c1473fe435d0b0d35b309e96f79423f9f0e2ab2"
+            },
+            "random": {
+                "decisions": 38,
+                "decidedBy": {
+                    "only_legal_action": 5,
+                    "random_legal_action": 33
+                },
+                "sha256": "9c625628096df43d9162e2fd8da5e8ade9e3da838408101ffe6fe9ac4f1a0dde"
             }
         },
         {
@@ -2590,6 +3195,13 @@
                     "roll_smallest_gig": 1
                 },
                 "sha256": "8254e981c5558d74658dceef01d581aa36b0a16c27b89b675a38edde0f2ec2f9"
+            },
+            "random": {
+                "decisions": 4,
+                "decidedBy": {
+                    "random_legal_action": 4
+                },
+                "sha256": "b56bf96416fa499cdee98e0768c473e542164f2f1196665f3b757fb94eebc5d2"
             }
         },
         {
@@ -2650,6 +3262,13 @@
                     "roll_smallest_gig": 1
                 },
                 "sha256": "8254e981c5558d74658dceef01d581aa36b0a16c27b89b675a38edde0f2ec2f9"
+            },
+            "random": {
+                "decisions": 4,
+                "decidedBy": {
+                    "random_legal_action": 4
+                },
+                "sha256": "53d4aa0360b7c91778c64f70089cc7d867991cf6bb040f58794c15537eac8157"
             }
         },
         {
@@ -2746,6 +3365,14 @@
                     "sell_call_play_activate_attack_pass": 7
                 },
                 "sha256": "8f10ca96e514b6ac6a001e5c7cdb6a7041b469d916d0a8f9d9c0b160abb1022b"
+            },
+            "random": {
+                "decisions": 21,
+                "decidedBy": {
+                    "only_legal_action": 2,
+                    "random_legal_action": 19
+                },
+                "sha256": "da86f57c9f11973c65bfcf35090e7f5c40da2ebf8f71955790fcb782bf0093f0"
             }
         },
         {
@@ -2848,6 +3475,14 @@
                     "sell_call_play_activate_attack_pass": 10
                 },
                 "sha256": "abaa9eb27b35adf0c444a182929e2cc45bed58bbb896ff70d738b9cf06e91114"
+            },
+            "random": {
+                "decisions": 25,
+                "decidedBy": {
+                    "only_legal_action": 1,
+                    "random_legal_action": 24
+                },
+                "sha256": "4a88bcbb01d3496d08c0181e7a9c8ca5c295d83fa88e9dc7c68ac802c1cef858"
             }
         },
         {
@@ -2943,6 +3578,13 @@
                     "sell_call_play_activate_attack_pass": 11
                 },
                 "sha256": "f921460cbb50be4af6485596b44f2f75470b95fc5376cc628f6d3b53b09009f9"
+            },
+            "random": {
+                "decisions": 25,
+                "decidedBy": {
+                    "random_legal_action": 25
+                },
+                "sha256": "e4479c4246ee515db1ce551daeb15bb6570fcf021b99bc854891ac9932964bea"
             }
         },
         {
@@ -3064,6 +3706,14 @@
                     "sell_call_play_activate_attack_pass": 17
                 },
                 "sha256": "0ac1e4cf4fee16f1644566366e1333d4aafb9b001060d6ef588bf682fcefde17"
+            },
+            "random": {
+                "decisions": 34,
+                "decidedBy": {
+                    "only_legal_action": 5,
+                    "random_legal_action": 29
+                },
+                "sha256": "6034f5b697aecab3180f9cfd4650e043a8ef4acf3a4bb6faeee4114dd3a63d0b"
             }
         },
         {
@@ -3214,6 +3864,14 @@
                     "sell_call_play_activate_attack_pass": 68
                 },
                 "sha256": "e7143a2f3fe75744e4374789102ccef932fc41d429e55bb112cd681742702b55"
+            },
+            "random": {
+                "decisions": 83,
+                "decidedBy": {
+                    "only_legal_action": 4,
+                    "random_legal_action": 79
+                },
+                "sha256": "5d53b267cafc4d134e777fcf1914f3516ae2ed232837340e6dbff6b18cc2ae38"
             }
         }
     ],
@@ -3766,8 +4424,513 @@
             ]
         ]
     },
+    "writtenRandom": {
+        "decks": [
+            "gig_control",
+            "hanako_control"
+        ],
+        "seed": 0,
+        "decisions": [
+            [
+                "go_first",
+                "random_legal_action"
+            ],
+            [
+                "use_mulligan",
+                "random_legal_action"
+            ],
+            [
+                "use_mulligan",
+                "random_legal_action"
+            ],
+            [
+                "roll_gig:s1-d6",
+                "random_legal_action"
+            ],
+            [
+                "call_legend:s1-l2",
+                "random_legal_action"
+            ],
+            [
+                "sell_for_turn:s1-m22",
+                "random_legal_action"
+            ],
+            [
+                "pass_turn",
+                "random_legal_action"
+            ],
+            [
+                "roll_gig:s0-d6",
+                "random_legal_action"
+            ],
+            [
+                "pass_turn",
+                "random_legal_action"
+            ],
+            [
+                "roll_gig:s1-d8",
+                "random_legal_action"
+            ],
+            [
+                "play_program:s1-m23",
+                "random_legal_action"
+            ],
+            [
+                "choose_targets:s1-m25",
+                "random_legal_action"
+            ],
+            [
+                "sell_for_turn:s1-m25",
+                "random_legal_action"
+            ],
+            [
+                "play_unit:s1-m02",
+                "random_legal_action"
+            ],
+            [
+                "pass_turn",
+                "random_legal_action"
+            ],
+            [
+                "roll_gig:s0-d4",
+                "random_legal_action"
+            ],
+            [
+                "sell_for_turn:s0-m31",
+                "random_legal_action"
+            ],
+            [
+                "play_unit:s0-m02",
+                "random_legal_action"
+            ],
+            [
+                "pass_turn",
+                "random_legal_action"
+            ],
+            [
+                "roll_gig:s1-d12",
+                "random_legal_action"
+            ],
+            [
+                "play_program:s1-m34",
+                "random_legal_action"
+            ],
+            [
+                "choose_targets:s0-m02",
+                "only_legal_action"
+            ],
+            [
+                "call_legend:s1-l3",
+                "random_legal_action"
+            ],
+            [
+                "sell_for_turn:s1-m32",
+                "random_legal_action"
+            ],
+            [
+                "pass_turn",
+                "random_legal_action"
+            ],
+            [
+                "roll_gig:s0-d8",
+                "random_legal_action"
+            ],
+            [
+                "play_gear:s0-m26,s0-m02",
+                "random_legal_action"
+            ],
+            [
+                "call_legend:s0-l2",
+                "random_legal_action"
+            ],
+            [
+                "pass_turn",
+                "random_legal_action"
+            ],
+            [
+                "roll_gig:s1-d10",
+                "random_legal_action"
+            ],
+            [
+                "play_program:s1-m29",
+                "random_legal_action"
+            ],
+            [
+                "choose_option:o0",
+                "random_legal_action"
+            ],
+            [
+                "pass_turn",
+                "random_legal_action"
+            ],
+            [
+                "roll_gig:s0-d10",
+                "random_legal_action"
+            ],
+            [
+                "decline_effect",
+                "random_legal_action"
+            ],
+            [
+                "sell_for_turn:s0-m32",
+                "random_legal_action"
+            ],
+            [
+                "call_legend:s0-l3",
+                "random_legal_action"
+            ],
+            [
+                "choose_option:o1",
+                "random_legal_action"
+            ],
+            [
+                "play_program:s0-m36",
+                "random_legal_action"
+            ],
+            [
+                "choose_targets:s0-m02",
+                "only_legal_action"
+            ],
+            [
+                "play_gear:s0-m25,s0-m02",
+                "random_legal_action"
+            ],
+            [
+                "pass_turn",
+                "only_legal_action"
+            ],
+            [
+                "resolve_effect:e11",
+                "random_legal_action"
+            ],
+            [
+                "roll_gig:s1-d4",
+                "only_legal_action"
+            ],
+            [
+                "activate:s1-l2,l0",
+                "random_legal_action"
+            ],
+            [
+                "choose_targets:s1-d12",
+                "random_legal_action"
+            ],
+            [
+                "choose_targets:s0-d6",
+                "random_legal_action"
+            ],
+            [
+                "play_program:s1-m15",
+                "random_legal_action"
+            ],
+            [
+                "decline_effect",
+                "random_legal_action"
+            ],
+            [
+                "sell_for_turn:s1-m19",
+                "random_legal_action"
+            ],
+            [
+                "play_program:s1-m27",
+                "random_legal_action"
+            ],
+            [
+                "choose_targets:s0-m02",
+                "only_legal_action"
+            ],
+            [
+                "apply_effect",
+                "random_legal_action"
+            ],
+            [
+                "choose_targets:s1-l1",
+                "only_legal_action"
+            ],
+            [
+                "attack:s1-m02,s0-gig",
+                "random_legal_action"
+            ],
+            [
+                "block:s0-m02",
+                "random_legal_action"
+            ],
+            [
+                "end_react_step",
+                "only_legal_action"
+            ],
+            [
+                "play_program:s1-m12",
+                "random_legal_action"
+            ],
+            [
+                "choose_targets:s0-m02",
+                "only_legal_action"
+            ],
+            [
+                "play_program:s1-m13",
+                "random_legal_action"
+            ],
+            [
+                "choose_targets:s0-m02",
+                "only_legal_action"
+            ],
+            [
+                "pass_turn",
+                "only_legal_action"
+            ],
+            [
+                "roll_gig:s0-d12",
+                "only_legal_action"
+            ],
+            [
+                "decline_effect",
+                "random_legal_action"
+            ],
+            [
+                "play_unit:s0-m13",
+                "random_legal_action"
+            ],
+            [
+                "sell_for_turn:s0-m16",
+                "random_legal_action"
+            ],
+            [
+                "pass_turn",
+                "random_legal_action"
+            ],
+            [
+                "resolve_effect:e21",
+                "random_legal_action"
+            ],
+            [
+                "roll_gig:s1-d20",
+                "only_legal_action"
+            ],
+            [
+                "play_unit:s1-m04",
+                "random_legal_action"
+            ],
+            [
+                "activate:s1-l2,l0",
+                "random_legal_action"
+            ],
+            [
+                "choose_targets:s0-d6",
+                "random_legal_action"
+            ],
+            [
+                "choose_targets:s1-d12",
+                "random_legal_action"
+            ],
+            [
+                "play_program:s1-m17",
+                "random_legal_action"
+            ],
+            [
+                "choose_targets:s1-d10",
+                "random_legal_action"
+            ],
+            [
+                "choose_number:n3",
+                "random_legal_action"
+            ],
+            [
+                "sell_for_turn:s1-m24",
+                "random_legal_action"
+            ],
+            [
+                "pass_turn",
+                "random_legal_action"
+            ],
+            [
+                "roll_gig:s0-d20",
+                "only_legal_action"
+            ],
+            [
+                "apply_effect",
+                "random_legal_action"
+            ],
+            [
+                "play_program:s0-m33",
+                "random_legal_action"
+            ],
+            [
+                "decline_effect",
+                "random_legal_action"
+            ],
+            [
+                "pass_turn",
+                "random_legal_action"
+            ],
+            [
+                "resolve_effect:e27",
+                "random_legal_action"
+            ],
+            [
+                "pass_turn",
+                "random_legal_action"
+            ],
+            [
+                "pass_turn",
+                "random_legal_action"
+            ],
+            [
+                "resolve_effect:e30",
+                "random_legal_action"
+            ],
+            [
+                "play_unit:s1-m09",
+                "random_legal_action"
+            ],
+            [
+                "resolve_effect:e33",
+                "random_legal_action"
+            ],
+            [
+                "decline_effect",
+                "random_legal_action"
+            ],
+            [
+                "apply_effect",
+                "random_legal_action"
+            ],
+            [
+                "choose_targets:s1-d4",
+                "random_legal_action"
+            ],
+            [
+                "activate:s1-l1,l1",
+                "random_legal_action"
+            ],
+            [
+                "choose_targets:s1-m12",
+                "random_legal_action"
+            ],
+            [
+                "choose_targets:s0-m02",
+                "random_legal_action"
+            ],
+            [
+                "pass_turn",
+                "random_legal_action"
+            ],
+            [
+                "activate:s0-l3,l2",
+                "random_legal_action"
+            ],
+            [
+                "choose_targets:s0-d20",
+                "random_legal_action"
+            ],
+            [
+                "choose_targets:s1-d8",
+                "random_legal_action"
+            ],
+            [
+                "play_gear:s0-m27,s0-m13",
+                "random_legal_action"
+            ],
+            [
+                "play_program:s0-m29",
+                "random_legal_action"
+            ],
+            [
+                "choose_targets:s1-d20",
+                "random_legal_action"
+            ],
+            [
+                "choose_number:n0",
+                "random_legal_action"
+            ],
+            [
+                "play_program:s0-m28",
+                "random_legal_action"
+            ],
+            [
+                "choose_targets:s0-d8",
+                "random_legal_action"
+            ],
+            [
+                "choose_number:n0",
+                "random_legal_action"
+            ],
+            [
+                "sell_for_turn:s0-m20",
+                "random_legal_action"
+            ],
+            [
+                "pass_turn",
+                "random_legal_action"
+            ],
+            [
+                "resolve_effect:e41",
+                "random_legal_action"
+            ],
+            [
+                "resolve_effect:e40",
+                "random_legal_action"
+            ],
+            [
+                "play_program:s1-m20",
+                "random_legal_action"
+            ],
+            [
+                "choose_targets:s0-m13",
+                "random_legal_action"
+            ],
+            [
+                "sell_for_turn:s1-m33",
+                "random_legal_action"
+            ],
+            [
+                "activate:s1-l1,l0",
+                "random_legal_action"
+            ],
+            [
+                "pass_turn",
+                "random_legal_action"
+            ],
+            [
+                "play_unit:s0-m14",
+                "random_legal_action"
+            ],
+            [
+                "choose_targets:s1-m04,s1-m09",
+                "only_legal_action"
+            ],
+            [
+                "attack:s0-m14,s1-m04",
+                "random_legal_action"
+            ],
+            [
+                "react_play_program:s1-m21",
+                "random_legal_action"
+            ],
+            [
+                "choose_targets:s0-m14",
+                "random_legal_action"
+            ],
+            [
+                "end_react_step",
+                "only_legal_action"
+            ],
+            [
+                "attack:s0-m13,s1-gig",
+                "random_legal_action"
+            ],
+            [
+                "end_react_step",
+                "only_legal_action"
+            ],
+            [
+                "steal_gig:s1-d12",
+                "random_legal_action"
+            ]
+        ]
+    },
     "refused": {
-        "unknownBehaviour": "Unknown CPU behaviour \"aggro\": expected baseline.",
+        "unknownBehaviour": "Unknown CPU behaviour \"aggro\": expected baseline, random.",
         "anotherSeat": {
             "asked": 0,
             "rule": "7.5.2",
