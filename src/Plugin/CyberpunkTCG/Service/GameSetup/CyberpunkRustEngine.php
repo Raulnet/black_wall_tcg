@@ -26,6 +26,11 @@ use App\Plugin\CyberpunkTCG\Schema\GameStateSchema;
  * **A refusal of the game is returned or thrown as the session's own refusal; everything else throws a failure**
  * (`NativeGameEngineUnavailable`, `NativeGameEngineFailed`), never a `422`. A caller asks every question of a move
  * before it writes anything, so a failure leaves the session where it was.
+ *
+ * <a id="les-gardes"></a>
+ * **A guard of the engine is a failure, not a refusal** (`400 invalid_state`, `400 unserved_form`, E12/3.3): the state it
+ * stops on is one the session wrote, so no seat did anything a rule forbids, and no line is recorded. The engine serves
+ * every route of Cyberpunk; the `501` of the common contract is read as a failure too, and met by no session.
  */
 final readonly class CyberpunkRustEngine
 {
@@ -90,7 +95,8 @@ final readonly class CyberpunkRustEngine
             'answered' => null,
         ]);
         // The route answers `400 bad_request`: that an unknown behaviour is a refusal of the game is the session's (ADR 0663).
-        if (NativeGameOutcome::Rejected === $answer->outcome && null === CpuBehaviour::tryFrom($behaviour)) {
+        $rejected = NativeGameOutcome::Rejected === $answer->outcome && 'bad_request' === $answer->payload['code'];
+        if ($rejected && null === CpuBehaviour::tryFrom($behaviour)) {
             throw new SessionActionRefusedException(
                 sprintf('The CPU at seat %d: %s', $seat, (string) $answer->payload['message']),
                 'ADR 0663',

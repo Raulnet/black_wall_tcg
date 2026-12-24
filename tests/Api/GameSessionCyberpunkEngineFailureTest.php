@@ -23,6 +23,15 @@ final class GameSessionCyberpunkEngineFailureTest extends WebTestCase
 {
     use PlaysCyberpunkSessions;
 
+    /** A state whose effect is resolving, one of those the Rust engine's own tests read. */
+    private const string RESOLVING = __DIR__ . '/../../native/cyberpunk/tests/states/delayed-trigger.json';
+
+    /** Identifiers of no action, of an action without its card, or naming a card, a die, a line that does not exist. */
+    private const array UNREADABLE = ['nonsense', ':', 'play_unit', 'play_unit:', 'play_unit:nobody', 'play_gear:a,b,c,d',
+        'sell_for_turn:s9-hand-99', 'attack:s0-legends-00', 'attack:,', 'activate:s0-legends-00,l00', 'call_legend:s1-legends-00',
+        'roll_gig:d7', 'steal_gig:', 'block:nobody', 'react_call_legend', 'order_effects:e99', 'choose_number:n-1', 'keep_hand:x',
+        'order_replacements:r9', 'go_solo:s0-hand-00', 'play_program:s1-hand-00'];
+
     public function test_a_service_that_is_stopped_creates_no_session(): void
     {
         $engine = new AskedNativeEngine(client: new NativeEngineClient(HttpClient::create(), 'http://127.0.0.1:9'));
@@ -94,6 +103,7 @@ final class GameSessionCyberpunkEngineFailureTest extends WebTestCase
             503,
             'ENGINE_UNAVAILABLE',
         ];
+        // No route of Cyberpunk answers it any more (E12/3.3): the common contract keeps it for an engine being ported.
         yield '501' => [
             static fn (): NativeGameAnswer => new NativeGameAnswer(NativeGameOutcome::NotMigrated, ['route' => 'x',
                 'message' => 'pas encore migrée']),
@@ -106,12 +116,14 @@ final class GameSessionCyberpunkEngineFailureTest extends WebTestCase
             502,
             'ENGINE_FAILED',
         ];
-        yield '400' => [
-            static fn (): NativeGameAnswer => new NativeGameAnswer(NativeGameOutcome::Rejected, [
-                'code' => 'invalid_state', 'message' => 'garde : impossible']),
-            502,
-            'ENGINE_FAILED',
-        ];
+        foreach (['invalid_state', 'unserved_form', 'bad_request'] as $code) {
+            yield '400 ' . $code => [
+                static fn (): NativeGameAnswer => new NativeGameAnswer(NativeGameOutcome::Rejected, [
+                    'code' => $code, 'message' => 'garde : impossible']),
+                502,
+                'ENGINE_FAILED',
+            ];
+        }
     }
 
     public function test_a_human_s_answer_is_not_lost_nor_written_when_the_service_fails(): void
@@ -135,6 +147,90 @@ final class GameSessionCyberpunkEngineFailureTest extends WebTestCase
         $engine->instead = null;
         $game->act($action);
         self::assertSame(200, $game->status());
+    }
+
+    /**
+     * The service itself, on a state put in the base that no session writes: the order of the pending effects is asked
+     * and none waits. A CPU step and a human's answer both fail; neither is a refusal, and no line is recorded.
+     */
+    public function test_a_state_the_engine_calls_impossible_is_a_failure_and_no_refusal(): void
+    {
+        $game = $this->open(CyberpunkSessionMotor::Rust, 'human', 2026);
+        while (null !== ($game->advance()['data']['step'] ?? null)) {
+            self::assertSame(200, $game->status());
+        }
+        $game->replaceState(['request' => ['seat' => 0, 'kind' => 'order_effects']] + $game->state());
+        $before = $game->stored();
+
+        foreach ([$game->advance(...), static fn (): array => $game->act('order_effects:e1')] as $call) {
+            $this->assertStoppedByAGuard($game, $call(), 'invalid_state', 'empty_offer');
+            self::assertSame($before, $game->stored());
+        }
+    }
+
+    /** The service itself, resolving the one activated line of the corpus the compiler does not read, never offered. */
+    public function test_a_form_the_engine_does_not_serve_is_a_failure_and_no_refusal(): void
+    {
+        $game = $this->open(CyberpunkSessionMotor::Rust, 'human', 2026);
+        $state = (array) json_decode((string) file_get_contents(self::RESOLVING), true, flags: JSON_THROW_ON_ERROR);
+        $state['effects']['resolving']['effect']['source']['card'] = 'wired-reaver';
+        $state['effects']['resolving'] = ['next' => 'effects.0', 'done' => []] + $state['effects']['resolving'];
+        $game->replaceState($state);
+        $before = $game->stored();
+
+        $this->assertStoppedByAGuard($game, $game->advance(), 'unserved_form', 'node/unparsed');
+        self::assertSame($before, $game->stored());
+    }
+
+    /** @param array<string, mixed> $body */
+    private function assertStoppedByAGuard(CyberpunkSessionGame $game, array $body, string $code, string $guard): void
+    {
+        self::assertSame([502, 'ENGINE_FAILED'], [$game->status(), $body['error']['code'] ?? null]);
+        self::assertArrayNotHasKey('rule', $body['error']);
+        self::assertStringContainsString($code, $body['error']['message']);
+        self::assertStringContainsString($guard, $body['error']['message']);
+    }
+
+    /**
+     * What a client may send that names nothing the game knows is a refusal of the rules under both engines, never a
+     * guard: the state is a good one.
+     */
+    public function test_an_unreadable_action_is_the_same_refusal_under_both_engines(): void
+    {
+        $answers = [];
+        $stored = [];
+        foreach (CyberpunkSessionMotor::cases() as $motor) {
+            $game = $this->open($motor, 'human', 2026);
+            $answers[$motor->value] = [];
+            foreach (['mulligan', 'main_phase'] as $kind) {
+                $this->playUntilAsked($game, $kind);
+                foreach (self::UNREADABLE as $action) {
+                    $answers[$motor->value][] = [$kind, $action, $game->act($action), $game->status()];
+                }
+            }
+            $stored[$motor->value] = $game->stored();
+        }
+
+        self::assertSame([$answers['php'], $stored['php']], [$answers['rust'], $stored['rust']]);
+        foreach ($answers['rust'] as [, $action, , $status]) {
+            self::assertSame(422, $status, $action);
+        }
+    }
+
+    private function playUntilAsked(CyberpunkSessionGame $game, string $kind): void
+    {
+        for ($calls = 0; $calls < 200; ++$calls) {
+            $body = $game->advance();
+            self::assertSame(200, $game->status());
+            if (null !== $body['data']['step']) {
+                continue;
+            }
+            if ($kind === $body['data']['projection']['awaiting']['kind']) {
+                return;
+            }
+            $game->act($body['data']['projection']['legalActions'][0]['id']);
+        }
+        self::fail(sprintf('No `%s` was asked.', $kind));
     }
 
     /** A state outside `GameState.schema.json` is never stored, whatever the engine says of it. */

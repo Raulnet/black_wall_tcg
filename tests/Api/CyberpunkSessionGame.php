@@ -128,6 +128,29 @@ final class CyberpunkSessionGame
         ];
     }
 
+    /** @return array<string, mixed> the state the last rank stores */
+    public function state(): array
+    {
+        return (array) json_decode((string) $this->connection->fetchOne(
+            'SELECT state::text FROM game_snapshots WHERE session_id = ? ORDER BY sequence DESC LIMIT 1',
+            [$this->id],
+        ), true, flags: JSON_THROW_ON_ERROR);
+    }
+
+    /**
+     * Puts in the last rank a state no session writes, for the engine to stop on.
+     *
+     * @param array<string, mixed> $state
+     */
+    public function replaceState(array $state): void
+    {
+        $this->connection->executeStatement(
+            'UPDATE game_snapshots SET state = ? WHERE session_id = ? AND sequence = ?',
+            [json_encode($state, JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION), $this->id, $this->sequence()],
+        );
+        $this->entities->clear();
+    }
+
     /** A CPU seat given a behaviour no route would have accepted. */
     public function renameBehaviour(int $seat, string $behaviour): void
     {

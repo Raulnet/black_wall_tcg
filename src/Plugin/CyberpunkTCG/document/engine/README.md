@@ -595,7 +595,8 @@ ligne `CYBERPUNK_SESSION_ENGINE=rust` dans `.env.local`.
 - **Restent au PHP sous `rust`** : une partie sans graine (E12/4.4), et toute lecture — projection, `detail` d'un pas,
   journal —, la concession et les textes (E12/4.2, 4.3), qui relisent le snapshot stocké.
 - **Tout est demandé avant la première écriture** : un service arrêté, muet dix secondes ou hors contrat rend `503`
-  `ENGINE_UNAVAILABLE`, une réponse inutilisable (`400`, `500`, `501`, état hors schéma) `502` `ENGINE_FAILED`, et la
+  `ENGINE_UNAVAILABLE`, une garde du moteur (`invalid_state`, `unserved_form`),
+  un `500` ou un état hors schéma `502` `ENGINE_FAILED`, et la
   partie reste où elle était ([les deux pannes](../../../../Api/NativeEngineErrors.php#deux-pannes)).
 
 <a id="les-parties-de-fixture"></a>
