@@ -15,7 +15,7 @@ Généré par `cyberpunk:engine:readers --write` — **ne pas éditer à la main
 | Scripts PHP sous `native/` | 36 | 5.2, 5.3 |
 | Commandes qui l'atteignent sans l'importer | 7 | 4.1, 5.3 |
 | Cibles du `Makefile` | 21 | 4.1, 5.3 |
-| Fichiers suivis écrits par le moteur PHP | 63 | 5.1, 5.2, 5.3 |
+| Fichiers suivis écrits par le moteur PHP | 63 | 5.2, 5.3 |
 | Documentation | 35 | 5.3 |
 | Code qui le cite sans l'importer | 31 | 5.3 |
 | **Total** | 421 |  |
@@ -40,9 +40,8 @@ Une ligne que deux fiches traitent compte dans les deux.
 | 4.1 | Une session créée et jouée sur le Rust | 16 |
 | 4.2 | La projection, le journal et la concession d'une session sur le Rust | 25 |
 | 4.4 | Les parties déclarées et les fixtures sur le Rust | 3 |
-| 5.1 | Le plateau joué sur le Rust | 8 |
 | 5.2 | Le gel : la dernière référence du PHP | 91 |
-| 5.3 | Le retrait du moteur PHP | 370 |
+| 5.3 | Le retrait du moteur PHP | 378 |
 
 <a id="trous"></a>
 ## Les trous du cadrage
@@ -356,14 +355,14 @@ Une ligne reste tant que ce qui écrit le fichier atteint le moteur PHP. Le fich
 | `native/cyberpunk/tests/states/setup-first-turn.json` | 1 | `CyberpunkStateExportCommand` | 5.2, 5.3 |
 | `native/cyberpunk/tests/states/setup-mulligan.json` | 1 | `CyberpunkStateExportCommand` | 5.2, 5.3 |
 | `native/cyberpunk/tests/states/steal-chosen.json` | 1 | `CyberpunkStateExportCommand` | 5.2, 5.3 |
-| `tests/js/e2e/fixtures/cyberpunk-board.json` | 1 | `CyberpunkE2eFixtures` | 5.1 |
-| `tests/js/e2e/fixtures/cyberpunk-effects.json` | 1 | `CyberpunkE2eFixtures` | 5.1 |
-| `tests/js/e2e/fixtures/cyberpunk-overtime.json` | 1 | `CyberpunkE2eFixtures` | 5.1 |
-| `tests/js/e2e/fixtures/cyberpunk-replacements.json` | 1 | `CyberpunkE2eFixtures` | 5.1 |
-| `tests/js/e2e/fixtures/cyberpunk-setup.json` | 1 | `CyberpunkE2eFixtures` | 5.1 |
-| `tests/js/e2e/fixtures/cyberpunk-turn.json` | 1 | `CyberpunkE2eFixtures` | 5.1 |
-| `tests/js/unit/fixtures/cyberpunk-projections.json` | 1 | `CyberpunkProjection` | 5.1 |
-| `tests/js/unit/fixtures/cyberpunk-replacements.json` | 1 | `CyberpunkProjection` | 5.1 |
+| `tests/js/e2e/fixtures/cyberpunk-board.json` | 1 | `CyberpunkE2eFixtures` | 5.3 |
+| `tests/js/e2e/fixtures/cyberpunk-effects.json` | 1 | `CyberpunkE2eFixtures` | 5.3 |
+| `tests/js/e2e/fixtures/cyberpunk-overtime.json` | 1 | `CyberpunkE2eFixtures` | 5.3 |
+| `tests/js/e2e/fixtures/cyberpunk-replacements.json` | 1 | `CyberpunkE2eFixtures` | 5.3 |
+| `tests/js/e2e/fixtures/cyberpunk-setup.json` | 1 | `CyberpunkE2eFixtures` | 5.3 |
+| `tests/js/e2e/fixtures/cyberpunk-turn.json` | 1 | `CyberpunkE2eFixtures` | 5.3 |
+| `tests/js/unit/fixtures/cyberpunk-projections.json` | 1 | `CyberpunkProjection` | 5.3 |
+| `tests/js/unit/fixtures/cyberpunk-replacements.json` | 1 | `CyberpunkProjection` | 5.3 |
 | `native/cyberpunk/tests/activate-vector.json` | 1 | `activate-vector.php` | 5.2, 5.3 |
 | `native/cyberpunk/tests/choice-verbs-vector.json` | 1 | `choice-verbs-vector.php` | 5.2, 5.3 |
 | `native/cyberpunk/tests/concede-vector.json` | 1 | `concede-vector.php` | 5.2, 5.3 |
