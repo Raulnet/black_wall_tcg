@@ -46,8 +46,8 @@
             "gaps": 0
         },
         "concede": {
-            "occurrences": 24872,
-            "compared": 24872,
+            "occurrences": 27156,
+            "compared": 27156,
             "notMigrated": 0,
             "gaps": 0
         }
@@ -1054,16 +1054,16 @@
             {
                 "line": "asked",
                 "state": "migrated",
-                "occurrences": 12436,
-                "compared": 12436,
+                "occurrences": 13578,
+                "compared": 13578,
                 "notMigrated": 0,
                 "gaps": 0
             },
             {
                 "line": "not_asked",
                 "state": "migrated",
-                "occurrences": 12436,
-                "compared": 12436,
+                "occurrences": 13578,
+                "compared": 13578,
                 "notMigrated": 0,
                 "gaps": 0
             }

@@ -208,7 +208,7 @@ payload d'une version précédente se relit exactement, chaque clef qu'il ne por
 sont dans [`.agent/database.md`](../../.agent/database.md#versions).
 <a id="le-contrat-http"></a>
 **Le moteur Rust répond par un contrat HTTP versionné** : quatre routes de jeu, chacune rendant ce que `Referee` ou
-`GameMeasure` rend ici, et six qu'E12 ajoute, dont `origin`, `decide`, `view` et `concede` sont servies ; tout est écrit comme `json_encode()` l'écrit — [le contenu de Cyberpunk](http.md), [la forme
+`GameMeasure` rend ici, et six qu'E12 ajoute, dont seul `journal` n'est pas encore servi ; tout est écrit comme `json_encode()` l'écrit — [le contenu de Cyberpunk](http.md), [la forme
 commune](../../../../../native/core/CONTRACT.md).
 
 <a id="les-cas-de-scenario"></a>

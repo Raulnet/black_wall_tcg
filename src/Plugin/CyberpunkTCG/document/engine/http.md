@@ -3,7 +3,7 @@
 <a id="contrat"></a>
 
 Ce document dit le **contenu** des dix routes de jeu de `cyberpunk_tcg` : les quatre d'E11, et
-[les six qu'E12 ajoute](#routes-e12), dont `origin`, `decide`, `view` et `concede` sont servies et les autres pas encore. Il dit ce que chaque route lit sous l'enveloppe, et ce
+[les six qu'E12 ajoute](#routes-e12), dont seul `journal` n'est pas encore servi. Il dit ce que chaque route lit sous l'enveloppe, et ce
 qu'elle rend sous `result` ou `refusal`. La **forme** commune — l'enveloppe,
 les deux versions, les statuts, les erreurs — est [`native/core/CONTRACT.md`](../../../../../native/core/CONTRACT.md) ;
 la version du contenu est `routes::CONTENT` (`native/cyberpunk/src/routes.rs`), publiée par `GET /health`.
