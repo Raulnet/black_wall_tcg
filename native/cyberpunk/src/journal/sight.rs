@@ -63,9 +63,13 @@ impl<'a> Sight<'a> {
         self.began.name(id).to_owned()
     }
 
-    /// Cachée quand la ligne a été donnée : ce que la phrase lit d'un effet, d'un remplacement ou de la carte d'une ligne,
-    /// même révélés depuis.
-    pub fn hid(&self, id: &str) -> bool {
-        self.began.hides(id)
+    /// L'état où se lit la carte d'un effet, d'un remplacement ou d'une ligne de texte : celui où la ligne a été donnée,
+    /// sauf une carte que la réponse révèle, lue là où le siège la voit.
+    pub fn state_of(&self, id: &str) -> &'a GameState {
+        if self.began.hides(id) && !self.left.hides(id) {
+            self.after
+        } else {
+            self.before
+        }
     }
 }

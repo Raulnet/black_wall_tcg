@@ -43,7 +43,7 @@ use App\Repository\GameSnapshotRepository;
  *   hand);
  * - `actionId`, `detail.fact.designates`, `detail.fact.actionId` — a card hidden to the seat by its place;
  * - `detail.effect` — when its source is hidden, its `source` by place, its `card` and `text` `null`: the printed
- *   text would name the card; and every other value that IS the identity of a hidden card by its place;
+ *   text would name the card, and the sentence says an option of it by its rank; and every other value that IS the identity of a hidden card by its place;
  * - a **refused** line: `refusedReason` [readable](CyberpunkRefusalText.php#un-refus-lisible), each card named for it.
  *
  * Every reading adds `publicBy`, the rule that makes the action public (`1.16` for a concession; `null` for a refused

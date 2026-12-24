@@ -178,7 +178,8 @@ fn words(piece: &Value, effect: &Value, seats: &[String; 2]) -> String {
         };
     }
     if let Some(option) = is("o") {
-        return option_text(effect, option).unwrap_or_else(|| format!("Option {}", option + 1));
+        let printed = if concealed { None } else { option_text(effect, option) };
+        return printed.unwrap_or_else(|| format!("Option {}", option + 1));
     }
     if let Some(line) = is("l") {
         let printed = || line_text(piece["card"].as_str()?, line);

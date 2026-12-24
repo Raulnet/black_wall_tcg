@@ -210,7 +210,59 @@ fn chaque_cas_du_vecteur_a_le_journal_du_php() {
             }
         }
     }
-    assert_eq!((served, withheld, told), (432, 66, 3 * 9));
+    assert_eq!((served, withheld, told), (435, 66, 3 * 9));
+}
+
+/// La première pièce de la seule ligne d'un cas, lue par un siège.
+fn first_piece(files: &mut Files, cases: &Map<String, Value>, name: &str, seat: Option<i64>) -> Value {
+    let game = play(files, name, &cases[name]);
+    let body = body(&game.ranks, &game.rows, &json!([]), &Value::Null, seat);
+    let Outcome::Answered(result) = ask(GameRoute::Journal, body) else {
+        panic!("{name}");
+    };
+    let result: Value = serde_json::from_str(result.as_str()).unwrap();
+
+    result["rows"][0]["pieces"][0].clone()
+}
+
+/// E14/0.3 : l'option d'un effet dont la source est cachée au siège est cachée avec elle.
+#[test]
+fn l_option_d_une_source_cachee_est_cachee() {
+    let (mut files, cases) = cases();
+    let name = "choose_option, la source sous un deck";
+    for (seat, hidden) in [(Some(0), true), (Some(1), true), (None, false)] {
+        let piece = first_piece(&mut files, &cases, name, seat);
+        assert_eq!(
+            (&piece["id"], &piece["hidden"]),
+            (&json!("o0"), &json!(hidden)),
+            "{seat:?}"
+        );
+    }
+}
+
+/// E14/0.3 : un effet ou un remplacement dit sa carte dès que la réponse la montre au siège.
+#[test]
+fn une_source_que_la_reponse_montre_est_nommee() {
+    let (mut files, cases) = cases();
+    for (name, card) in [
+        (
+            "resolve_effect, la source montrée après",
+            "el-sombrero-n-la-venganza-lenta",
+        ),
+        (
+            "apply_replacement, la source montrée après",
+            "alt-cunningham-mother-of-daemons",
+        ),
+    ] {
+        for (_, reader, seat) in READERS {
+            let piece = first_piece(&mut files, &cases, name, seat);
+            assert_eq!(
+                (&piece["hidden"], &piece["card"]),
+                (&json!(false), &json!(card)),
+                "{name}, {reader}"
+            );
+        }
+    }
 }
 
 /// Les formes que le corpus des parties n'a pas sont là.

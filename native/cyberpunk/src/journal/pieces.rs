@@ -4,7 +4,12 @@
 //!
 //! <a id="quel-etat"></a>
 //! **Chaque pièce se lit dans l'état où le PHP la lit** : une carte, un dé, dans l'état que la ligne laisse ; un effet, un
-//! remplacement, une ligne de texte, dans celui où elle a été donnée.
+//! remplacement, une ligne de texte, dans celui où elle a été donnée, sauf si la réponse révèle leur carte
+//! ([`Sight::state_of`]).
+//!
+//! <a id="option-cachee"></a>
+//! **Une option est cachée avec la source de l'effet qui la demande** : son texte est imprimé sur cette carte, et
+//! `detail.effect.text` est tu dans la même ligne. L'appelant n'en dit que le rang.
 
 use serde::Serialize;
 
@@ -47,13 +52,18 @@ pub fn of(row: &Row, sight: &Sight) -> Vec<Piece> {
         Some(Ordered::List(designates)) => designates.iter().filter_map(Ordered::text).collect(),
         _ => Vec::new(),
     };
+    let effect = row.detail.get("effect");
+    let source = effect.and_then(|effect| effect.get("source")).and_then(Ordered::text);
     let mut pieces: Vec<Piece> = Vec::with_capacity(designates.len() + 1);
     for (rank, id) in designates.iter().enumerate() {
         let of = rank.checked_sub(1).map(|rank| designates[rank]);
-        pieces.push(piece(id, of, sight));
+        let mut named = piece(id, of, sight);
+        if designation::index_of("o", id).is_some() {
+            named.hidden = source.is_some_and(|source| sight.hides(source));
+        }
+        pieces.push(named);
     }
-    let effect = row.detail.get("effect");
-    if let Some(source) = effect.and_then(|effect| effect.get("source")).and_then(Ordered::text) {
+    if let Some(source) = source {
         let card = effect.and_then(|effect| effect.get("card")).and_then(Ordered::text);
         pieces.push(asking(source, card, sight));
     }
@@ -146,9 +156,9 @@ fn die(id: &str, shape: DieShape, after: &GameState) -> Piece {
     }
 }
 
-/// Ce qui se nomme par l'état d'avant (`CyberpunkDesignationNames::name()`) : une carte tenue par ses seuls effets, un
-/// effet et un remplacement par leur carte, une ligne par celle dont elle est le texte. Une option, un nombre ou un type
-/// de carte n'ont que leur identifiant.
+/// Ce qui se nomme par les effets de l'état d'avant (`CyberpunkDesignationNames::name()`) : une carte tenue par ses
+/// seuls effets, un effet et un remplacement par leur carte, une ligne par celle dont elle est le texte. Une option, un
+/// nombre ou un type de carte n'ont que leur identifiant.
 fn given(id: &str, of: Option<&str>, sight: &Sight) -> Piece {
     let before = sight.before();
     let bare = || Piece {
@@ -188,13 +198,14 @@ fn given(id: &str, of: Option<&str>, sight: &Sight) -> Piece {
     bare()
 }
 
-/// La carte `id` dans l'état d'avant, cachée si le siège ne l'y voyait pas ; `known` est sa carte du corpus quand aucune
-/// zone ni aucun effet ne la tient plus.
+/// La carte `id` dans l'état où elle se lit ([`Sight::state_of`]), cachée si le siège ne la voit ni avant ni après ;
+/// `known` est sa carte du corpus quand aucune zone ni aucun effet ne la tient plus.
 fn source(id: &str, known: Option<&str>, sight: &Sight) -> Piece {
-    let placed = place(sight.before(), id);
-    let hidden = sight.hid(id);
+    let state = sight.state_of(id);
+    let placed = place(state, id);
+    let hidden = sight.hides(id);
     let (seat, zone) = placed.as_ref().map(|placed| (placed.seat, placed.zone.clone())).unzip();
-    let card = placed.map(|placed| placed.card).or_else(|| held(sight.before(), id));
+    let card = placed.map(|placed| placed.card).or_else(|| held(state, id));
 
     Piece {
         id: id.to_owned(),

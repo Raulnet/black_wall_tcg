@@ -8,7 +8,8 @@ namespace App\Plugin\CyberpunkTCG\Service\GameSetup;
  * The words the sentence of a journal line says for each `piece` the Rust engine returns
  * ([the pieces](../../document/engine/http.md#journal-pieces)) — cyberpunk E12/4.2. No state
  * is opened: `hidden`, `card`, `seat`, `zone` and `die` say it all, but for the text of an option, which the stored line
- * names (`detail.effect`), its source hidden or not.
+ * names (`detail.effect`); an option served `hidden`, the source of its effect hidden to the seat, is said by its rank
+ * (« Option 1 », cyberpunk E14/0.3).
  */
 final readonly class CyberpunkServedWords
 {
@@ -59,7 +60,7 @@ final readonly class CyberpunkServedWords
     {
         return match ($letter) {
             'n' => CyberpunkPieceWords::signed($index),
-            'o' => $this->option($index, $effect) ?? CyberpunkPieceWords::option($index),
+            'o' => ($piece['hidden'] ? null : $this->option($index, $effect)) ?? CyberpunkPieceWords::option($index),
             default => match (true) {
                 $piece['hidden'] => CyberpunkPieceWords::HIDDEN_LINE,
                 null === $piece['card'] => $piece['id'],
