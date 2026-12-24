@@ -75,11 +75,36 @@ final class GameSessionCyberpunkReadingsTest extends WebTestCase
         );
         self::assertSame(['journal' => 1], $asked(static fn () => $game->read('journal')));
         self::assertSame([], $asked(static fn () => $game->read('journal')));
+    }
+
+    /** What a human's answer and concession ask: what decides, then the rank written read once. */
+    public function test_an_answer_and_a_concession_ask_their_own_and_one_reading(): void
+    {
+        $engine = new AskedNativeEngine();
+        $game = $this->open(CyberpunkSessionMotor::Rust, 'human', 2026, $engine);
+        while ('main_phase' !== ($asked = self::atRest($game))['awaiting']['kind']) {
+            $game->act($asked['legalActions'][0]['id']);
+        }
+
+        self::assertEquals(
+            ['legal-actions' => 1, 'view' => 2, 'answer' => 1, 'step' => 1],
+            self::askedBy($engine, static fn () => $game->act('pass_turn')),
+        );
         self::assertEquals(
             ['concede' => 1, 'view' => 1, 'step' => 1],
-            $asked($game->concede(...)),
+            self::askedBy($engine, $game->concede(...)),
         );
         self::assertSame(200, $game->status());
+    }
+
+    /** @return array<string, mixed> the projection where the game waits for the human */
+    private static function atRest(CyberpunkSessionGame $game): array
+    {
+        do {
+            $data = $game->advance()['data'];
+        } while (null !== $data['step']);
+
+        return $data['projection'];
     }
 
     /** @return array<string, int> the questions of each route while `$read` runs */
