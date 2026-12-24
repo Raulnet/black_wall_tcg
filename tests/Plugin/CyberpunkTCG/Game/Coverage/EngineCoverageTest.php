@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\CyberpunkTCG\Game\Coverage;
 
+use App\Plugin\CyberpunkTCG\Ast\CyberpunkAstRun;
+use App\Plugin\CyberpunkTCG\Ast\NativeCards;
 use App\Plugin\CyberpunkTCG\Game\Ability\AbilityLine;
 use App\Plugin\CyberpunkTCG\Game\Ability\ArtifactAbilities;
 use App\Plugin\CyberpunkTCG\Game\Ability\Bearer;
@@ -55,6 +57,22 @@ final class EngineCoverageTest extends TestCase
         )], $slugs);
 
         self::assertSame($verdicts, $read('coverage.json')['cards']);
+    }
+
+    /** The Rust engine writes the tracked register (cyberpunk E12/3.5): this one is its witness, as long as both exist. */
+    public function test_the_register_the_rust_engine_writes_is_this_one(): void
+    {
+        $cards = json_decode(
+            (string) file_get_contents(Corpus::ROOT . '/' . NativeCards::EXPORT),
+            true,
+            512,
+            \JSON_THROW_ON_ERROR,
+        )['cards'];
+        $artifacts = array_combine(array_column(array_column($cards, 'printed'), 'slug'), array_column($cards, 'ast'));
+        $register = (new EngineCoverage(EngineCapabilities::declared()))
+            ->register((new ArtifactAbilities($artifacts))->all());
+
+        self::assertStringEqualsFile(Corpus::ROOT . '/' . EngineCoverage::PATH, CyberpunkAstRun::encode($register));
     }
 
     public function test_the_cause_is_the_first_of_its_order_and_everything_missing_is_listed(): void

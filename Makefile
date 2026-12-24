@@ -633,14 +633,19 @@ cyberpunk-ast-coverage-check: ## Fail when the tracked Cyberpunk coverage no lon
 	docker compose exec php php bin/console cyberpunk:ast:coverage --check
 
 ## cyberpunk-engine-coverage: Réécrit le registre SUIVI du moteur Cyberpunk, carte par carte et ligne par ligne (E8/1.6)
-# `resources/engine-coverage/cyberpunk_tcg.json`, dérivé du corpus compilé en mémoire et de ce que le code déclare
-# exécuter (`Game/Coverage/EngineCapabilities`) ; sans base ni réseau. ARGS="--set=… --format=markdown".
+# `resources/engine-coverage/cyberpunk_tcg.json`, calculé par le Rust (E12/3.5) des cartes de `native/cyberpunk/data/
+# cards.json` et de ce que ses gestionnaires déclarent exécuter ; ni PHP, ni base. ARGS="--set=…" borne l'affichage.
+# Le conteneur `cargo` ne voit que `native/` : le dossier du registre lui est monté.
+ENGINE_COVERAGE_RUN = HOST_UID=$(shell id -u) HOST_GID=$(shell id -g) docker compose run --rm -T \
+	-v $(CURDIR)/resources/engine-coverage:/engine-coverage cargo \
+	cargo run --quiet --locked -p engine-cyberpunk --bin engine-coverage -- /engine-coverage/cyberpunk_tcg.json
 cyberpunk-engine-coverage: ## Write the tracked Cyberpunk engine register (resources/engine-coverage/cyberpunk_tcg.json)
-	docker compose exec php php bin/console cyberpunk:engine:coverage $(ARGS)
+	$(ENGINE_COVERAGE_RUN) $(ARGS)
 
-## cyberpunk-engine-coverage-check: le garde — échoue quand le registre suivi n'est plus celui que le code donne (E8/1.6)
-cyberpunk-engine-coverage-check: ## Fail when the tracked Cyberpunk engine register no longer matches the code
-	docker compose exec php php bin/console cyberpunk:engine:coverage --check
+## cyberpunk-engine-coverage-check: le garde — nomme chaque carte dont le registre suivi n'est plus celui que le Rust
+# calcule (E8/1.6)
+cyberpunk-engine-coverage-check: ## Fail when the tracked Cyberpunk engine register no longer matches the Rust engine
+	$(ENGINE_COVERAGE_RUN) --check $(ARGS)
 
 ## cyberpunk-engine-readers: Ce qui dépend encore du moteur PHP Cyberpunk, et la fiche d'E12 qui le traite (E12/0.1)
 # `cyberpunk:engine:readers` lit le dépôt comme des fichiers, sans base ni réseau : imports, tests, scripts, commandes,

@@ -10,9 +10,11 @@
 //! n'a jamais de verdict écrit à la main : pour qu'une ligne change d'état, un gestionnaire change ce qu'il déclare.
 //!
 //! [`document`] est le fichier suivi `native/cyberpunk/data/coverage.json`, que l'exécutable `coverage` écrit et
-//! vérifie, et que [`crate::cards::coverage`] lit en partie.
+//! vérifie, et que [`crate::cards::coverage`] lit en partie. [`register`] tire du même calcul le registre suivi par
+//! carte et par Set, `resources/engine-coverage/cyberpunk_tcg.json`.
 
 pub mod capabilities;
+pub mod register;
 
 use std::collections::BTreeSet;
 
@@ -40,6 +42,22 @@ pub enum Cause {
     Verb,
     Duration,
     Form,
+}
+
+impl Cause {
+    pub const ALL: &'static [Cause] = &[
+        Cause::Unparsed,
+        Cause::BearerUnsaid,
+        Cause::Genre,
+        Cause::Trigger,
+        Cause::Event,
+        Cause::Keyword,
+        Cause::Node,
+        Cause::Condition,
+        Cause::Verb,
+        Cause::Duration,
+        Cause::Form,
+    ];
 }
 
 /// `LineVerdict::STATES`.

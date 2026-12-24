@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace App\Plugin\CyberpunkTCG\Service\MechanicsBacklog;
 
 use App\Core\Contract\MechanicsBacklogInterface;
-use App\Plugin\CyberpunkTCG\Game\Coverage\LineVerdict;
-use App\Plugin\CyberpunkTCG\Game\Coverage\SkipCause;
 
 /**
  * <a id="le-backlog"></a>
@@ -23,7 +21,7 @@ use App\Plugin\CyberpunkTCG\Game\Coverage\SkipCause;
  *   leaves `unparsed` or a Gear whose bearer is `bearer_unsaid`, the cause itself, since nothing the engine writes
  *   unblocks it;
  * - `family` — the Set, a code of the register's `sets`: a card printed in two Sets counts in both;
- * - `detail` — the cause of the register's closed vocabulary ({@see SkipCause}) the capability belongs to;
+ * - `detail` — the cause of the register's closed vocabulary ({@see RegisterCause}) the capability belongs to;
  * - `rule` — always `null`: the register cites no rule, and reading one elsewhere would be a second source;
  * - a card is named by its slug, as `id` and as `name`: the register carries no other name.
  *
@@ -88,19 +86,19 @@ final class RegisterBacklog
     {
         $obstacles = [];
         foreach ($lines as $entry) {
-            $line = LineVerdict::fromArray((array) $entry);
+            $line = RegisterLine::fromArray((array) $entry);
             if (null === $line->cause) {
                 continue;
             }
-            if (\in_array($line->cause, [SkipCause::Unparsed, SkipCause::BearerUnsaid], true)) {
+            if (\in_array($line->cause, [RegisterCause::Unparsed, RegisterCause::BearerUnsaid], true)) {
                 $obstacles[$line->cause->value] ??= $line->cause->value;
             }
             foreach ($line->missing as $missing) {
-                if (SkipCause::Form === $line->cause) {
-                    $obstacles['form:' . $missing] ??= SkipCause::Form->value;
+                if (RegisterCause::Form === $line->cause) {
+                    $obstacles['form:' . $missing] ??= RegisterCause::Form->value;
                     continue;
                 }
-                $dimension = SkipCause::tryFrom(explode(':', $missing, 2)[0]) ?? $line->cause;
+                $dimension = RegisterCause::tryFrom(explode(':', $missing, 2)[0]) ?? $line->cause;
                 $obstacles[$missing] ??= $dimension->value;
             }
         }

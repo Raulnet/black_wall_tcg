@@ -6,8 +6,8 @@ namespace App\Tests\Plugin\CyberpunkTCG\Service\MechanicsBacklog;
 
 use App\Core\Game\Entity\Game;
 use App\Core\Mechanics\MechanicsBacklogService;
-use App\Plugin\CyberpunkTCG\Game\Coverage\EngineCoverage;
 use App\Plugin\CyberpunkTCG\Service\MechanicsBacklog\CyberpunkMechanicsBacklog;
+use App\Plugin\CyberpunkTCG\Service\MechanicsBacklog\RegisterCause;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -21,9 +21,9 @@ final class CyberpunkMechanicsBacklogTest extends KernelTestCase
     protected function tearDown(): void
     {
         if ('' !== $this->dir) {
-            unlink($this->dir . '/' . EngineCoverage::PATH);
-            rmdir(\dirname($this->dir . '/' . EngineCoverage::PATH));
-            rmdir(\dirname($this->dir . '/' . EngineCoverage::PATH, 2));
+            unlink($this->dir . '/' . CyberpunkMechanicsBacklog::REGISTER);
+            rmdir(\dirname($this->dir . '/' . CyberpunkMechanicsBacklog::REGISTER));
+            rmdir(\dirname($this->dir . '/' . CyberpunkMechanicsBacklog::REGISTER, 2));
             rmdir($this->dir);
         }
         parent::tearDown();
@@ -39,13 +39,14 @@ final class CyberpunkMechanicsBacklogTest extends KernelTestCase
         $service = self::getContainer()->get(MechanicsBacklogService::class);
         \assert($service instanceof MechanicsBacklogService);
         $register = json_decode(
-            (string) file_get_contents(self::projectDir() . '/' . EngineCoverage::PATH),
+            (string) file_get_contents(self::projectDir() . '/' . CyberpunkMechanicsBacklog::REGISTER),
             true,
             flags: \JSON_THROW_ON_ERROR,
         );
 
         self::assertTrue($service->supports(self::game('cyberpunk_tcg')));
         self::assertSame(2, $register['total']['skipped']);
+        self::assertSame(array_column(RegisterCause::cases(), 'value'), $register['causes'], 'one vocabulary');
         $rows = $service->backlog(self::game('cyberpunk_tcg'));
         self::assertNotNull($rows);
         self::assertSame([['unparsed', 'SET-EDGERUNNERS-BURN-BRIGHT']], array_map(
@@ -71,8 +72,8 @@ final class CyberpunkMechanicsBacklogTest extends KernelTestCase
     public function test_an_injected_register_with_a_skipped_line_gives_its_row(): void
     {
         $this->dir = sys_get_temp_dir() . '/cyberpunk-backlog-' . bin2hex(random_bytes(4));
-        mkdir(\dirname($this->dir . '/' . EngineCoverage::PATH), 0o777, true);
-        file_put_contents($this->dir . '/' . EngineCoverage::PATH, (string) json_encode([
+        mkdir(\dirname($this->dir . '/' . CyberpunkMechanicsBacklog::REGISTER), 0o777, true);
+        file_put_contents($this->dir . '/' . CyberpunkMechanicsBacklog::REGISTER, (string) json_encode([
             'game' => 'cyberpunk_tcg',
             'sets' => ['S1' => ['cards' => 1, 'cardsExecuted' => 0, 'cardsWithoutAbility' => 0]],
             'cards' => [['card' => 'alpha', 'sets' => ['S1'], 'lines' => [
