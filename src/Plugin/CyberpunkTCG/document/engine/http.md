@@ -3,7 +3,7 @@
 <a id="contrat"></a>
 
 Ce document dit le **contenu** des dix routes de jeu de `cyberpunk_tcg` : les quatre d'E11, et
-[les six qu'E12 ajoute](#routes-e12), dont `origin` et `view` sont servies et les autres pas encore. Il dit ce que chaque route lit sous l'enveloppe, et ce
+[les six qu'E12 ajoute](#routes-e12), dont `origin`, `decide` et `view` sont servies et les autres pas encore. Il dit ce que chaque route lit sous l'enveloppe, et ce
 qu'elle rend sous `result` ou `refusal`. La **forme** commune — l'enveloppe,
 les deux versions, les statuts, les erreurs — est [`native/core/CONTRACT.md`](../../../../../native/core/CONTRACT.md) ;
 la version du contenu est `routes::CONTENT` (`native/cyberpunk/src/routes.rs`), publiée par `GET /health`.
@@ -65,6 +65,7 @@ ce qui est porté ; ce qui l'est, fiche par fiche :
 | `legal-actions`, `advance` et `answer` | le moteur servi par les routes de jeu (E11/4.1) : à la demande `main_phase`, `legal-actions` rend l'offre entière de `TurnOffer::offer()` — les candidats des sept règles dans l'ordre du PHP (`sell_for_turn`, `call_legend`, `play_unit`, `play_gear`, `play_legend`, `play_program`, `go_solo`, `activate`, `attack`, `pass_turn`), chacun jugé par le refus de sa règle, l'offre triée par identifiant (`ksort(SORT_STRING)`) ; un état au repos (une demande ouverte, ou la partie finie) rend à `advance` la forme `{"step":null,"skipped":[],"state":…}` — `Referee::advance()` rend `null`, la forme est écrite par le harnais et le Rust depuis `http.md`, `state` étant l'état reçu réécrit sous sa version courante — et à `legal-actions` `{"offer":null}` (`LegalActions::offer()` rend `null`) ; `answer` sans demande est le refus servi de `ActionVerdict::nothing_asked` (règle `7.4` au tour 0, `8.1` ensuite, `Referee.php:137-143`) ; une garde où le PHP lève sur le même état (famille « paths », `AbilityNode.php:69`, `Paths.php:97`) rend `400 bad_request` avec le message du PHP, la classe portée par `Unserved::Raised` — comme le tirage qu'une déclaration refuse, le contrat fermé ne donnant au moteur aucun `500` qui porterait le message (décision de la fiche, soumise à Raulnet) ; les autres gardes gardent leur `501` (formes non lues, formes sans carte, invariants de typage sans équivalent PHP — listés dans la fiche) | [E11/4.1](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/4.1-le-moteur-cyberpunk-servi-par-les-routes-de-jeu.md#livree) |
 | `play` | une partie entière, des deux listes au résultat : les listes lues et tenues à 7.3 comme `GameDeckReader` (`422 deck_refused` sinon), l'origine, chaque pas et chaque réponse de `baseline`, l'empreinte et la trace | [E11/4.2](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/4.2-la-partie-entiere-jouee-en-rust.md#livree) |
 | `origin` | l'état d'origine de deux listes et d'une graine, ou d'une déclaration, sans prendre un pas ; ses refus sont [les siens](#origin) | [E12/2.1](../../../../../docs/tasks/cyberpunk/E12-retrait-du-moteur-php/2.1-l-origine-d-une-partie-en-rust.md#livree) |
+| `decide` | ce qu'un siège CPU répond à la demande ouverte, sans l'appliquer : par son comportement, ou par la déclaration ; ses refus sont [les siens](#decide) | [E12/2.2](../../../../../docs/tasks/cyberpunk/E12-retrait-du-moteur-php/2.2-la-decision-d-un-siege-cpu-servie-par-le-rust.md#livree) |
 | `view` | tout état que les trois routes pas à pas servent, pour chaque siège et sans siège : le masque, la demande lue, les coûts de la main, la fin et l'action relue ; [les autres clefs nommées sous `unserved`](#view-non-servies). Un état dont l'offre lève en PHP n'a pas de vue : `400 bad_request`, le message du PHP | [E12/2.4](../../../../../docs/tasks/cyberpunk/E12-retrait-du-moteur-php/2.4-la-vue-d-un-siege-le-masque-et-ses-lectures.md#livree) |
 
 Depuis E11/4.1, plus aucune des trois routes pas à pas ne rend `501` sur un état que le PHP sert : l'offre de
@@ -226,13 +227,13 @@ Leur forme a été écrite ici avant qu'aucune ne soit servie
 `view` est servie [une clef après l'autre](#view-non-servies). Jusqu'à sa fiche, chaque route répond, sans lire son contenu :
 
 ```json
-{"contract":"1.0","content":"1.0","not_migrated":{"route":"decide","message":"la route decide de Cyberpunk TCG n'est pas encore migrée en Rust"}}
+{"contract":"1.0","content":"1.0","not_migrated":{"route":"concede","message":"la route concede de Cyberpunk TCG n'est pas encore migrée en Rust"}}
 ```
 
 | Route | Ce qu'elle rend | Fiche | PHP qui fait foi |
 |---|---|---|---|
 | [`origin`](#origin) | l'état d'origine d'une partie | E12/2.1, **servie** | `Game/Setup/GameOrigin` |
-| [`decide`](#decide) | l'action qu'un siège CPU choisit | E12/2.2 | `Game/Policy/CpuBehaviour`, `Game/Declared/DeclaredAnswers` |
+| [`decide`](#decide) | l'action qu'un siège CPU choisit | E12/2.2, **servie** | `Game/Policy/CpuBehaviour`, `Game/Declared/DeclaredAnswers` |
 | [`view`](#view) | ce qu'un siège voit d'un état | E12/2.4, **servie** ; ses autres clefs, 2.5 et 2.6 | `Service/GameSetup/CyberpunkProjection` |
 | [`step`](#step) | ce qui a mené d'un état au suivant | E12/2.7 | `Service/GameSetup/CyberpunkStepReplay` |
 | [`journal`](#journal) | les lignes d'une partie pour un siège | E12/2.8 | `Service/GameSetup/CyberpunkJournal`, `CyberpunkJournalSteps` |
@@ -304,8 +305,8 @@ déclaration vide s'écrit `{}`, et non le `[]` de `json_encode()`.
 | `state` | l'état, sa demande ouverte |
 | `declared` | la déclaration, ou `null` |
 | `seat` | le siège qui répond, `0` ou `1` ; jamais `null` |
-| `behaviour` | un nom de la liste fermée de `CpuBehaviour` ; `null` pour une partie déclarée, dont aucun comportement ne répond |
-| `answered` | pour une partie déclarée, combien de réponses ce siège a déjà données : le rang de la suivante (`DeclaredAnswers::rank()`). `null` pour une partie à graine |
+| `behaviour` | un nom de la liste fermée de `CpuBehaviour` ; `null` pour une partie déclarée, dont aucun comportement ne répond, et obligatoirement |
+| `answered` | pour une partie déclarée, combien de réponses ce siège a déjà données depuis l'état où la déclaration commence : le rang de la suivante (`DeclaredAnswers::rank()`), un entier d'au moins 0. `null` pour une partie à graine, et obligatoirement |
 
 **`200 result`** : `{"decision": …}`.
 
@@ -318,8 +319,18 @@ déclaration vide s'écrit `{}`, et non le `[]` de `json_encode()`.
 rien** ; une réponse déclarée hors de l'offre est rendue, et c'est `answer` qui la refuse.
 
 **Erreurs** : un comportement inconnu est `400 bad_request`, avec le message de `UnknownCpuBehaviour` que `play` rend déjà ; un
-comportement sans politique pour la demande, `400 bad_request` avec celui de `NoPolicyForRequest`. Un siège qui n'est pas demandé, ou
-aucune demande ouverte, est `422 action_refused`, la règle et le message de `answer`.
+comportement sans politique pour la demande, `400 bad_request` avec celui de `NoPolicyForRequest`. Un siège qui n'est pas demandé est
+`422 action_refused`, la règle et le message de `answer`. Quand aucune demande n'est ouverte, `422 action_refused` aussi, la règle de
+`answer` (`7.4` au tour 0, `8.1` ensuite) et un message propre à la route, celui de `answer` citant l'action qu'on lui donne :
+
+```json
+{"code":"action_refused","rule":"8.1","message":"No seat is asked anything: seat 0 has nothing to decide."}
+```
+
+<a id="decide-ordre"></a>
+**Un seul refus est rendu, le premier dans cet ordre** : les clefs ; l'état ; la graine OU la déclaration, puis ce qu'elle porte ; le
+siège, `0` ou `1` ; `behaviour` et `answered` ; l'offre de l'état, comme pour [`legal-actions`](#legal-actions), même quand la
+déclaration répondrait ; la demande et son siège.
 
 ```json
 {"contract":"1.0","content":"1.0","state":{"version":"1.15","payload":{"…":"…"}},"declared":null,"seat":0,"behaviour":"baseline","answered":null}

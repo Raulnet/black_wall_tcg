@@ -222,10 +222,10 @@ Les réponses ci-dessous sont celles du service tel qu'il tourne, sur le moteur 
 {"contract":"1.0","content":"1.0","refusal":{"code":"deck_refused","rule":"7.3","message":"The deck « court » is refused: rule 7.3: 1 Legend card(s), a deck contains 3 (line 3); rule 7.3.2: a main deck of 0 cards, not 40 to 50."}}
 ```
 
-`POST /cyberpunk_tcg/origin`, écrite et pas encore servie → `501`
+`POST /cyberpunk_tcg/concede`, écrite et pas encore servie → `501`
 
 ```json
-{"contract":"1.0","content":"1.0","not_migrated":{"route":"origin","message":"la route origin de Cyberpunk TCG n'est pas encore migrée en Rust"}}
+{"contract":"1.0","content":"1.0","not_migrated":{"route":"concede","message":"la route concede de Cyberpunk TCG n'est pas encore migrée en Rust"}}
 ```
 
 Les quatre formes, `501 not_migrated` comprise, sont tenues par les tests du core sur un moteur factice ; les
