@@ -7,9 +7,9 @@ use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 
 use super::book::{self, Book};
-use super::ordered::Ordered;
 use super::register::{Cause, Difference, Found};
 use crate::chance::{Chance, DrawList};
+use crate::ordered::Ordered;
 use crate::referee::{Referee, Unserved};
 use crate::routes;
 use crate::state::{self, to_php_json};

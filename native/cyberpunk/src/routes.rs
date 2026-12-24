@@ -20,7 +20,8 @@ use crate::deck::{self, GameDeck};
 use crate::policy::CpuBehaviour;
 use crate::referee::{NotPorted, Referee, Unserved, write_rest, write_state};
 use crate::setup;
-use crate::state::{self, GameState};
+use crate::state::{self, GameState, to_php_json};
+use crate::step::{self, By};
 use crate::turn;
 use crate::view::Reading;
 use crate::whole_game::{self, Interrupted, MAX_TURNS};
@@ -54,6 +55,17 @@ pub struct ViewRequest {
     /// `None` : un appelant du serveur, qui lit l'état entier.
     pub seat: Option<i64>,
     pub action: Option<String>,
+}
+
+/// `step` : les deux états qu'un rang sépare, la déclaration, le siège qui lit et ce qui a écrit le rang.
+#[derive(Debug, Clone, PartialEq)]
+pub struct RankRequest {
+    pub before: GameState,
+    pub after: GameState,
+    pub declared: Option<Map<String, Value>>,
+    /// `None` : un appelant du serveur, à qui rien n'est caché.
+    pub seat: Option<i64>,
+    pub by: By,
 }
 
 /// Une liste de deck : son nom (le nom du fichier sans `.txt`, celui de `cyberpunk:game:measure`) et son texte.
@@ -98,8 +110,9 @@ pub fn handle(request: &EngineRequest) -> Outcome {
         GameRoute::Origin => origin(body).and_then(|read| serve_origin(&read)).map(Some),
         GameRoute::View => view(body).and_then(|read| serve_view(&read)),
         GameRoute::Decide => decide::read(body).and_then(|read| decide::serve(&read)),
-        // Écrites au contrat par E12/1.1, servies par les fiches E12/2.7, 2.8 et 3.4 : d'ici là, leur corps n'est pas lu.
-        GameRoute::Step | GameRoute::Journal | GameRoute::Concede => Ok(None),
+        GameRoute::Step => rank(body).and_then(|read| serve_step(&read)),
+        // Écrites au contrat par E12/1.1, servies par les fiches E12/2.8 et 3.4 : d'ici là, leur corps n'est pas lu.
+        GameRoute::Journal | GameRoute::Concede => Ok(None),
     };
 
     match served {
@@ -172,6 +185,23 @@ fn serve_view(read: &ViewRequest) -> Read<Option<Outcome>> {
         });
 
     served(written)
+}
+
+/// `CyberpunkStepReplay::of()` (fiche E12/2.7) : `{"step": …}`, `null` quand le rejouer ne laisse pas l'état d'après — ou
+/// quand rien ne donne les tirages d'une partie sans graine : sa déclaration absente, ou refusée contre son origine (le
+/// PHP rattrape `SessionActionRefusedException`). Un tirage que la déclaration ne donne pas et un état sur lequel le PHP
+/// lève restent `400 bad_request`, comme pour `advance`.
+fn serve_step(read: &RankRequest) -> Read<Option<Outcome>> {
+    let referee = chance(&read.before, read.declared.as_ref()).ok().map(Referee::new);
+    match step::of(&read.before, &read.after, &read.by, referee.as_ref(), read.seat) {
+        Ok(step) => {
+            let step = to_php_json(&step);
+            Ok(Some(Outcome::Answered(RawJson::new(format!("{{\"step\":{step}}}")))))
+        }
+        Err(Unserved::NotPorted(_)) => Ok(None),
+        Err(Unserved::Chance(error)) => Err(bad_request(error.to_string())),
+        Err(Unserved::Raised(raised)) => Err(bad_request(raised.message)),
+    }
 }
 
 /// `Referee::answer()` : acceptée → `200` ; refusée par la règle → `422 refusal`, code `action_refused` ; un tirage que
@@ -336,6 +366,58 @@ fn reader(body: &Map<String, Value>) -> Read<Option<i64>> {
     }
 }
 
+/// `step` : les deux états, la déclaration, le siège qui lit et `by`. Une graine ET une déclaration sont refusées comme
+/// partout ; ni l'une ni l'autre est une question que la route sait répondre ([`serve_step`]).
+pub fn rank(body: &Map<String, Value>) -> Read<RankRequest> {
+    exact_keys(body, &["before", "after", "declared", "seat", "by"])?;
+    let before = wrapped_state(body, "before")?;
+    let after = wrapped_state(body, "after")?;
+    let declared = declaration(body)?;
+    if let Some(declared) = &declared {
+        Chance::for_game(before.seed, Some(DrawList::default())).map_err(|error| bad_request(error.to_string()))?;
+        setup::check_declaration(declared).map_err(bad_request)?;
+    }
+    let seat = reader(body)?;
+    let by = by(&body["by"])?;
+
+    Ok(RankRequest {
+        before,
+        after,
+        declared,
+        seat,
+        by,
+    })
+}
+
+/// Ce qui a écrit le rang : `imposed`, `answer` ou `concession`, chacune avec ses seules clefs.
+fn by(value: &Value) -> Read<By> {
+    let form = || bad_request("« by » est un objet dont « kind » vaut imposed, answer ou concession".to_owned());
+    let Value::Object(by) = value else {
+        return Err(form());
+    };
+    match by.get("kind").and_then(Value::as_str) {
+        Some("imposed") => exact_keys(by, &["kind"]).map(|()| By::Imposed),
+        Some("answer") => {
+            exact_keys(by, &["kind", "seat", "action", "decidedBy"])?;
+            Ok(By::Answer {
+                seat: integer(by, "seat")?,
+                action: string(&by["action"], "by.action")?,
+                decided_by: match &by["decidedBy"] {
+                    Value::Null => None,
+                    decided_by => Some(string(decided_by, "by.decidedBy")?),
+                },
+            })
+        }
+        Some("concession") => {
+            exact_keys(by, &["kind", "seat"])?;
+            Ok(By::Concession {
+                seat: integer(by, "seat")?,
+            })
+        }
+        _ => Err(form()),
+    }
+}
+
 pub fn play(body: &Map<String, Value>) -> Read<PlayRequest> {
     keys(body, &["decks", "seed", "behaviours", "trace"], &["fingerprint"])?;
     let decks = deck_lists(body)?;
@@ -401,15 +483,20 @@ fn keys(object: &Map<String, Value>, expected: &[&str], optional: &[&str]) -> Re
 /// `{"version": "1.15", "payload": {…}}` relu par le contrat d'état : la version à côté du payload, comme
 /// `game_snapshots.schema_version` à côté de `game_snapshots.state`.
 fn game_state(body: &Map<String, Value>) -> Read<GameState> {
-    let Value::Object(wrapped) = &body["state"] else {
-        return Err(bad_request("« state » est un objet {version, payload}".to_owned()));
+    wrapped_state(body, "state")
+}
+
+/// Le même sous la clef `key` : `step` en porte deux, `before` et `after`.
+fn wrapped_state(body: &Map<String, Value>, key: &str) -> Read<GameState> {
+    let Value::Object(wrapped) = &body[key] else {
+        return Err(bad_request(format!("« {key} » est un objet {{version, payload}}")));
     };
     exact_keys(wrapped, &["version", "payload"])?;
-    let version = string(&wrapped["version"], "state.version")?;
+    let version = string(&wrapped["version"], &format!("{key}.version"))?;
     if !wrapped["payload"].is_object() {
-        return Err(bad_request(
-            "« state.payload » est un objet, l'état de la partie".to_owned(),
-        ));
+        return Err(bad_request(format!(
+            "« {key}.payload » est un objet, l'état de la partie"
+        )));
     }
 
     state::read_value(&version, wrapped["payload"].clone()).map_err(|refused| Outcome::UnreadableState {

@@ -7,8 +7,8 @@
 //! `answer`, `legal-actions` et `play` du contrat HTTP (fiche 1.5) lisent leur corps entièrement
 //! ([`routes`]) et répondent `200` ou `422` ; `501 not_migrated` — une réponse nommée, distincte d'une erreur et d'un
 //! refus de règle — reste aux gardes de la fiche 4.1 et aux routes qu'E12 ajoute, écrites et pas encore servies ; le
-//! sont déjà `origin` (fiche E12/2.1), `decide` (fiche E12/2.2) et `view`, ce qu'un siège voit d'un état ([`view`],
-//! fiche E12/2.4).
+//! sont déjà `origin` (fiche E12/2.1), `decide` (fiche E12/2.2), `view`, ce qu'un siège voit d'un état ([`view`],
+//! fiche E12/2.4), et `step`, ce qu'un rang a fait ([`step`], fiche E12/2.7).
 
 pub mod cards;
 pub mod chance;
@@ -17,6 +17,7 @@ pub mod deck;
 pub mod effect;
 pub mod fact;
 pub mod invariants;
+pub mod ordered;
 pub mod pay;
 mod php_array;
 pub mod policy;
@@ -28,6 +29,7 @@ pub mod routes;
 mod scenarios;
 pub mod setup;
 pub mod state;
+pub mod step;
 pub mod turn;
 pub mod view;
 pub mod whole_game;

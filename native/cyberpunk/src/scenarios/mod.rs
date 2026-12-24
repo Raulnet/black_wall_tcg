@@ -11,7 +11,6 @@
 //! donne.
 
 pub mod book;
-mod ordered;
 mod register;
 mod replay;
 
@@ -24,9 +23,9 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::{fs, thread};
 
 use self::book::Book;
-use self::ordered::Ordered;
 use self::register::{Difference, Found, Totals};
 use self::replay::Books;
+use crate::ordered::Ordered;
 
 const CASES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/scenarios");
 const REGISTER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/scenarios-replay.json");

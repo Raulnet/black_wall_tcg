@@ -1,5 +1,6 @@
-//! Un JSON relu sans perdre l'ordre de ses clefs : `serde_json::Value` les trie, et l'attendu d'un cas se compare à
-//! l'octet, dans l'ordre où le PHP les écrit.
+//! Un JSON qui garde l'ordre de ses clefs — le tableau associatif du PHP —, là où `serde_json::Value` les trie : l'attendu
+//! d'un scénario s'y relit, et le pas d'un rang ([`crate::step`]) s'y bâtit et s'y masque, dans l'ordre où le PHP les
+//! écrit.
 
 use std::fmt;
 
@@ -18,6 +19,41 @@ pub enum Ordered {
 }
 
 impl Ordered {
+    /// Ce que `value` écrit, relu en arbre : le `toArray()` d'une valeur que le moteur sait déjà écrire.
+    pub fn of<T: Serialize + ?Sized>(value: &T) -> Ordered {
+        let written = serde_json::to_string(value).expect("une valeur du moteur s'écrit toujours");
+        serde_json::from_str(&written).expect("ce que `serde` vient d'écrire se relit")
+    }
+
+    pub fn object<const N: usize>(entries: [(&str, Ordered); N]) -> Ordered {
+        Ordered::Object(entries.map(|(key, value)| (key.to_owned(), value)).into())
+    }
+
+    /// `$object[$key] = $value` : la valeur remplacée à sa place, ou la clef ajoutée à la fin.
+    pub fn set(&mut self, key: &str, value: impl Into<Ordered>) {
+        let Ordered::Object(entries) = self else {
+            return;
+        };
+        match entries.iter_mut().find(|(name, _)| name == key) {
+            Some((_, slot)) => *slot = value.into(),
+            None => entries.push((key.to_owned(), value.into())),
+        }
+    }
+
+    /// `unset($object[$key])`.
+    pub fn unset(&mut self, key: &str) {
+        if let Ordered::Object(entries) = self {
+            entries.retain(|(name, _)| name != key);
+        }
+    }
+
+    pub fn get_mut(&mut self, key: &str) -> Option<&mut Ordered> {
+        match self {
+            Ordered::Object(entries) => entries.iter_mut().find(|(name, _)| name == key).map(|(_, value)| value),
+            _ => None,
+        }
+    }
+
     pub fn get(&self, key: &str) -> Option<&Ordered> {
         match self {
             Ordered::Object(entries) => entries.iter().find(|(name, _)| name == key).map(|(_, value)| value),
@@ -30,6 +66,42 @@ impl Ordered {
             Ordered::Text(text) => Some(text),
             _ => None,
         }
+    }
+}
+
+impl From<bool> for Ordered {
+    fn from(value: bool) -> Ordered {
+        Ordered::Bool(value)
+    }
+}
+
+impl From<i64> for Ordered {
+    fn from(value: i64) -> Ordered {
+        Ordered::Integer(value)
+    }
+}
+
+impl From<&str> for Ordered {
+    fn from(value: &str) -> Ordered {
+        Ordered::Text(value.to_owned())
+    }
+}
+
+impl From<String> for Ordered {
+    fn from(value: String) -> Ordered {
+        Ordered::Text(value)
+    }
+}
+
+impl<T: Into<Ordered>> From<Option<T>> for Ordered {
+    fn from(value: Option<T>) -> Ordered {
+        value.map_or(Ordered::Null, Into::into)
+    }
+}
+
+impl<T: Into<Ordered>> From<Vec<T>> for Ordered {
+    fn from(values: Vec<T>) -> Ordered {
+        Ordered::List(values.into_iter().map(Into::into).collect())
     }
 }
 

@@ -118,7 +118,7 @@ fn declaration() -> Value {
 /// L'enveloppe, elle, est vérifiée comme pour toute route. Chaque fiche qui en sert une la retire d'ici.
 #[test]
 fn une_route_d_e12_pas_encore_servie_le_dit() {
-    for route in ["step", "journal", "concede"] {
+    for route in ["journal", "concede"] {
         let message = format!("la route {route} de Cyberpunk TCG n'est pas encore migrée en Rust");
         let body = json!({ "route": route, "message": message });
         let (status, answered) = post(route, &request(json!({ "state": state("steal-chosen"), "seat": 0 })));
@@ -575,4 +575,35 @@ fn des_parties_jouees_en_meme_temps_rendent_chacune_leurs_octets() {
             });
         }
     });
+}
+
+/// La route `step` à travers le socket : le pas que les règles imposent, `null` vers un autre état, et ses erreurs. Le
+/// pas à l'octet est à `tests/step_vector.rs`.
+#[test]
+fn step_rend_le_pas_d_un_rang() {
+    let mut before = state("setup-first-turn");
+    before["payload"]["seed"] = json!(7);
+    let (status, taken) = post("advance", &request(json!({ "state": before, "declared": null })));
+    assert_eq!(status, 200, "{taken}");
+    let taken = serde_json::from_str::<Value>(&taken).unwrap()["result"].take();
+    let ask = |after: &Value, seat: Value, by: Value| {
+        let body = json!({ "before": before, "after": after, "declared": null, "seat": seat, "by": by });
+        post("step", &request(body))
+    };
+    let imposed = json!({ "kind": "imposed" });
+    let (status, payload) = ask(&taken["state"], json!(0), imposed.clone());
+    let answered: Value = serde_json::from_str(&payload).unwrap();
+    assert_eq!(
+        (status, &answered["result"]["step"]["step"]),
+        (200, &taken["step"]["step"]),
+        "{payload}"
+    );
+    let (status, payload) = ask(&before, Value::Null, imposed);
+    let answered: Value = serde_json::from_str(&payload).unwrap();
+    assert_eq!((status, &answered["result"]), (200, &json!({ "step": null })));
+    let form = "« by » est un objet dont « kind » vaut imposed, answer ou concession";
+    assert_eq!(
+        ask(&before, Value::Null, json!({ "kind": "origin" })),
+        error("bad_request", form)
+    );
 }

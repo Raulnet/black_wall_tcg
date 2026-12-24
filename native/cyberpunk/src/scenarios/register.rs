@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 
 use serde::Serialize;
 
-use super::ordered::Ordered;
+use crate::ordered::Ordered;
 
 /// Pourquoi un cas ne se rejoue pas aujourd'hui : une liste fermée. Une garde que rien ici ne nomme arrête le test.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
