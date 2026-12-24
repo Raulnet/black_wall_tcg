@@ -131,6 +131,33 @@ fn une_route_d_e12_pas_encore_servie_le_dit() {
     }
 }
 
+/// `concede` (fiche E12/3.4) : acceptée pendant la mise en place, refusée par la règle de sa fin sur une partie finie ;
+/// `tests/concede_vector.rs` tient le reste.
+#[test]
+fn conceder_finit_la_partie_et_se_refuse_quand_elle_est_finie() {
+    let (status, conceded) = post(
+        "concede",
+        &request(json!({ "state": state("setup-mulligan"), "seat": 1 })),
+    );
+    let expected = concat!(
+        r#"{"contract":"1.0","content":"1.0","result":{"result":{"winner":0,"cause":"concession","rule":"1.16"},"#,
+        r#""state":{"version":"1.15","payload":{"#
+    );
+    assert_eq!((status, &conceded[..expected.len()]), (200, expected));
+
+    let (status, refused) = post(
+        "concede",
+        &request(json!({ "state": state("overtime-won"), "seat": 0 })),
+    );
+    let refused: Value = serde_json::from_str(&refused).unwrap();
+    let expected = json!({
+        "code": "game_over",
+        "rule": "1.11",
+        "message": "The game has already ended (overtime): seat 0 has nothing to concede (1.16)."
+    });
+    assert_eq!((status, &refused["refusal"]), (422, &expected));
+}
+
 /// `origin` (fiche E12/2.1) : l'état d'origine de deux listes et d'une graine ; `tests/origin_vector.rs` tient le reste.
 #[test]
 fn l_origine_rend_l_etat_sans_jouer_et_refuse_une_liste() {
