@@ -1,5 +1,5 @@
 //! `state-corpus` — la preuve du contrat d'état (cyberpunk E11/1.2) : chaque état exporté par le PHP
-//! (`cyberpunk:state:export`) est relu par [`state::read`] puis réécrit par [`state::write`], et le résultat comparé à
+//! (`cyberpunk:state:export`) ou par `state-export` est relu par [`state::read`] puis réécrit par [`state::write`], et le résultat comparé à
 //! l'octet à la ligne exportée.
 //!
 //! ```text

@@ -447,7 +447,7 @@ fn form_is_discarded(reference: Option<&Quantity>) -> bool {
 /// Une forme que `ActivationCost::unread()` ne lit pas lève en PHP une `LogicException` (« %s: not read, the line
 /// is not executed. ») : le Rust la rend mot pour mot. Aucune ligne activée du corpus n'en porte une — garde
 /// défensive, occurrence nulle au harnais.
-pub(crate) fn eddies(ability: &crate::cards::ast::Ability, owner: &SeatState) -> Result<i64, Guard> {
+pub fn eddies(ability: &crate::cards::ast::Ability, owner: &SeatState) -> Result<i64, Guard> {
     let mut total = ability.cost.as_ref().and_then(|cost| cost.eddies).unwrap_or(0);
     for change in ability.cost_changes.as_deref().unwrap_or(&[]) {
         let OnlyInstruction::Instruction(change) = change;

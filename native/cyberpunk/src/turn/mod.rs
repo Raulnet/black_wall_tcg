@@ -154,6 +154,7 @@ mod steal_rules;
 pub(crate) mod triggering;
 
 pub(crate) use activate::consequence as activate_effect;
+pub use activate_rules::eddies as activation_cost;
 pub(crate) use activate_rules::unread_cost_change;
 pub(crate) use attack::declare as declare_attack;
 pub use attack_reading::left;

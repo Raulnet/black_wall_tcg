@@ -19,41 +19,12 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use engine_cyberpunk::cards::CardBook;
-use engine_cyberpunk::pay::{Payment, Spent, spend};
-use engine_cyberpunk::state::{SeatState, to_php_json};
-use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-/// L'entrée d'une ligne : les champs que le Rust relit. Le reste de la ligne est ce qu'il doit recalculer.
-#[derive(Deserialize)]
-struct Input {
-    caller: String,
-    seat: SeatState,
-    cost: i64,
-    except: Option<String>,
-    what: String,
-}
+#[path = "corpus/payment.rs"]
+mod payment;
 
-/// Une ligne telle que le PHP l'écrit, ses clefs dans l'ordre de `NativePayments::line()`.
-#[derive(Serialize)]
-struct Line<'a> {
-    caller: &'a str,
-    seat: &'a SeatState,
-    cost: i64,
-    except: Option<&'a str>,
-    what: &'a str,
-    after: SeatState,
-    paid: Vec<String>,
-    payable: i64,
-    refusal: Refusal,
-    raised: Option<String>,
-}
-
-#[derive(Serialize)]
-struct Refusal {
-    rule: Option<String>,
-    reason: Option<String>,
-}
+use payment::Input;
 
 /// Ce qu'un appelant a donné, par groupe.
 #[derive(Default)]
@@ -139,43 +110,8 @@ fn replay(book: &CardBook, line: &str) -> (String, Result<(String, usize), Strin
         Err(error) => return ("(illisible)".to_owned(), Err(error.to_string())),
     };
     let caller = input.caller.clone();
-    (caller, rewrite(book, &input))
-}
-
-fn rewrite(book: &CardBook, input: &Input) -> Result<(String, usize), String> {
-    let payment = Payment::new(book);
-    let except = input.except.as_deref();
-    let (after, paid) = spend(&payment, &input.seat, input.cost, except).map_err(|spent| format!("{spent:?}"))?;
-    let payable = payment.payable(&input.seat, except)?;
-    if payment
-        .shortfall(&input.seat, input.cost, &input.what, except)?
-        .is_some()
-    {
-        return Err("le coût payé est refusé par shortfall()".to_owned());
-    }
-    let refusal = payment.shortfall(&input.seat, payable + 1, &input.what, except)?;
-    let raised = match spend(&payment, &input.seat, payable + 1, except) {
-        Ok(_) => None,
-        Err(Spent::Short(message)) => Some(message),
-        Err(Spent::Unreadable(message)) => return Err(message),
-    };
-    let count = paid.len();
-    let line = Line {
-        caller: &input.caller,
-        seat: &input.seat,
-        cost: input.cost,
-        except,
-        what: &input.what,
-        after,
-        paid,
-        payable,
-        refusal: Refusal {
-            rule: refusal.as_ref().and_then(|verdict| verdict.rule().map(str::to_owned)),
-            reason: refusal.as_ref().and_then(|verdict| verdict.reason().map(str::to_owned)),
-        },
-        raised,
-    };
-    Ok((to_php_json(&line), count))
+    let line = payment::line(book, &input).map(|(line, spent)| (line, spent.len()));
+    (caller, line)
 }
 
 fn print(tallies: &BTreeMap<(String, String), Tally>, manifest: &Value) {

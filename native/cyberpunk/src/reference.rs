@@ -21,8 +21,8 @@ use crate::state::GameState;
 use crate::whole_game::{self, Interrupted, MAX_TURNS};
 
 /// Où le plugin range ses listes et son rapport, depuis `src/Plugin`.
-const DECKS: &str = "CyberpunkTCG/Resources/Decks";
-const REPORT: &str = "CyberpunkTCG/document/engine/measure.md";
+pub const DECKS: &str = "CyberpunkTCG/Resources/Decks";
+pub const REPORT: &str = "CyberpunkTCG/document/engine/measure.md";
 
 /// L'ancre de la section « Partie par partie » du rapport : une table plus haut nomme les mêmes paires.
 const GAMES: &str = "<a id=\"parties\"></a>";
@@ -130,7 +130,7 @@ fn game(row: &str, origin: GameState, published: Option<&String>) -> Result<Meas
 }
 
 /// Les listes suivies, triées par nom de fichier : leur nom sans `.txt`, leur texte.
-fn lists(folder: &Path) -> Result<Vec<(String, String)>, String> {
+pub fn lists(folder: &Path) -> Result<Vec<(String, String)>, String> {
     let entries = fs::read_dir(folder).map_err(|error| format!("{} : {error}", folder.display()))?;
     let mut files: Vec<_> = entries.flatten().map(|entry| entry.path()).collect();
     files.retain(|file| file.extension().is_some_and(|extension| extension == "txt"));
@@ -146,7 +146,7 @@ fn lists(folder: &Path) -> Result<Vec<(String, String)>, String> {
 }
 
 /// Les empreintes de « Partie par partie », par le début de leur ligne : les deux listes et la graine.
-fn published(report: &str) -> BTreeMap<String, String> {
+pub fn published(report: &str) -> BTreeMap<String, String> {
     let table = report.split_once(GAMES).map_or("", |(_, table)| table);
 
     table
