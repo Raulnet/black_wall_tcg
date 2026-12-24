@@ -155,7 +155,8 @@ final readonly class ScenarioReplay
         try {
             $after = Concession::of($state, $seat);
         } catch (\LogicException $over) {
-            return [['refusal' => ['code' => 'game_over', 'rule' => '1.16', 'message' => $over->getMessage()]], $state];
+            return [['refusal' => ['code' => 'game_over', 'rule' => $state->result?->cause->rule(),
+                'message' => $over->getMessage()]], $state];
         }
 
         return [['result' => ['result' => $after->result?->toArray() + ['rule' => '1.16']]], $after];

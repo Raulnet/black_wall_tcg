@@ -273,7 +273,8 @@ final class EngineTape
     private static function raised(string $route, GameState $state, \Throwable $raised): array
     {
         if ('concede' === $route && null !== $state->result && $raised instanceof \LogicException) {
-            return ['refusal' => ['code' => 'game_over', 'rule' => '1.16', 'message' => $raised->getMessage()]];
+            return ['refusal' => ['code' => 'game_over', 'rule' => $state->result->cause->rule(),
+                'message' => $raised->getMessage()]];
         }
 
         return ['raises' => ['exception' => (new \ReflectionClass($raised))->getShortName(),
