@@ -40,6 +40,18 @@ final class CyberpunkCards
         return $this->read()->corpus();
     }
 
+    /** The printed text of the line `$index` of a card, read from its CardAst; `null` when it has none (E12/4.2). */
+    public function lineText(string $card, int $index): ?string
+    {
+        foreach ($this->abilities()->abilities($card)->lines as $line) {
+            if ($line->index === $index) {
+                return $line->text;
+            }
+        }
+
+        return null;
+    }
+
     /** The name, definition and rule of each keyword (E9/4.4, ADR 0788). */
     public function keywords(): CyberpunkKeywordRules
     {

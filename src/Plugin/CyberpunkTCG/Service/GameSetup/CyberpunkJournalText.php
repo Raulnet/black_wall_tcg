@@ -29,23 +29,45 @@ final class CyberpunkJournalText
      */
     public static function of(array $row, CyberpunkJournalSight $sight, array $served): string
     {
+        $accepted = 'accepted' === $row['outcome'];
+        $actor = (int) $row['seat'];
+        $words = [];
+        $pieces = $accepted ? (LegalAction::parse((string) $row['actionId'])->designates ?? []) : [];
+        foreach ($pieces as $index => $piece) {
+            $words[] = $sight->words($piece, $actor, null, $pieces[$index - 1] ?? null);
+        }
+        $effect = $row['detail']['effect'] ?? null;
+        $source = $accepted && \is_string($effect['source'] ?? null)
+            ? $sight->words($effect['source'], $actor, \is_string($effect['card'] ?? null) ? $effect['card'] : null)
+            : null;
+        $hand = \count($sight->before->seat($actor)->cards(ZoneKind::Hand));
+
+        return self::say($row, $served['refusedReason'], $words, $source, $hand);
+    }
+
+    /**
+     * The sentence, its pieces already in words — by the states of the PHP engine (`of()`), or by what the Rust service
+     * returns of them ([`CyberpunkServedWords`](CyberpunkServedWords.php), cyberpunk E12/4.2).
+     *
+     * @param array<string, mixed> $row    the line as the Core describes it
+     * @param string|null          $reason the refusal as this seat reads it
+     * @param list<string>         $words  the words of each designation, in their order
+     * @param string|null          $source the words of the card whose effect asked, `null` when none did
+     * @param int                  $hand   the cards in the hand of the line's seat, before it
+     */
+    public static function say(array $row, ?string $reason, array $words, ?string $source, int $hand): string
+    {
         if ('accepted' !== $row['outcome']) {
-            return 'Refusé : ' . (string) $served['refusedReason'];
+            return 'Refusé : ' . $reason;
         }
         if (CyberpunkDecisionRow::CONCESSION === $row['kind']) {
             return 'Concède la partie';
         }
-        $action = LegalAction::parse((string) $row['actionId']);
-        if (null === $action) {
-            return (string) $row['actionId'];
-        }
-        $actor = (int) $row['seat'];
-        $words = [];
-        foreach ($action->designates as $index => $piece) {
-            $words[] = $sight->words($piece, $actor, null, $action->designates[$index - 1] ?? null);
-        }
+        $kind = LegalAction::parse((string) $row['actionId'])?->kind;
 
-        return self::sentence($action->kind, $words, $action->designates, $row, $sight);
+        return null === $kind
+            ? (string) $row['actionId']
+            : self::sentence($kind, $words, $source ?? 'un effet', $hand) ?? (string) $row['actionId'];
     }
 
     /** @param array<string, mixed> $row the rule that makes an accepted line public */
@@ -58,27 +80,16 @@ final class CyberpunkJournalText
         return LegalAction::parse((string) $row['actionId'])?->kind->rule();
     }
 
-    /**
-     * @param list<string>         $words  the words of each designation
-     * @param list<string>         $pieces the designations
-     * @param array<string, mixed> $row
-     */
-    private static function sentence(
-        ActionKind $kind,
-        array $words,
-        array $pieces,
-        array $row,
-        CyberpunkJournalSight $sight,
-    ): string {
+    /** @param list<string> $words the words of each designation */
+    private static function sentence(ActionKind $kind, array $words, string $source, int $hand): ?string
+    {
         $first = $words[0] ?? '';
 
         return match ($kind) {
             ActionKind::GoFirst => 'Joue premier',
             ActionKind::GoSecond => 'Joue second',
             ActionKind::KeepHand => 'Garde sa main',
-            ActionKind::UseMulligan => sprintf('Mulligan : %d cartes rendues', \count(
-                $sight->before->seat((int) $row['seat'])->cards(ZoneKind::Hand),
-            )),
+            ActionKind::UseMulligan => sprintf('Mulligan : %d cartes rendues', $hand),
             ActionKind::RollGig => 'Roll in : lance le ' . $first,
             ActionKind::SellForTurn => sprintf('Vend %s (Sell for Turn) · +1 €$', $first),
             ActionKind::CallLegend => 'Call a Legend : ' . $first,
@@ -95,29 +106,17 @@ final class CyberpunkJournalText
             ActionKind::Block => 'Bloque avec ' . $first,
             ActionKind::ReactPlayProgram => sprintf('Joue %s en réaction', $first),
             ActionKind::StealGig => 'Vole le ' . $first,
-            default => self::effect($kind, $words, $pieces, $row, $sight),
+            default => self::effect($kind, $words, $source),
         };
     }
 
     /**
      * The answers of an effect, each said of the card whose effect asked (`detail.effect.source`).
      *
-     * @param list<string>         $words
-     * @param list<string>         $pieces
-     * @param array<string, mixed> $row
+     * @param list<string> $words
      */
-    private static function effect(
-        ActionKind $kind,
-        array $words,
-        array $pieces,
-        array $row,
-        CyberpunkJournalSight $sight,
-    ): string {
-        $effect = $row['detail']['effect'] ?? null;
-        $slug = \is_string($effect['card'] ?? null) ? $effect['card'] : null;
-        $of = \is_string($effect['source'] ?? null)
-            ? $sight->words($effect['source'], (int) $row['seat'], $slug)
-            : 'un effet';
+    private static function effect(ActionKind $kind, array $words, string $of): ?string
+    {
         return match ($kind) {
             ActionKind::ApplyEffect => sprintf('Applique l\'effet de %s', $of),
             ActionKind::DeclineEffect => sprintf('N\'applique pas l\'effet de %s', $of),
@@ -127,7 +126,7 @@ final class CyberpunkJournalText
             ActionKind::ChooseNumber => sprintf('%s : choisit %s', $of, $words[0] ?? ''),
             ActionKind::ResolveEffect => sprintf('Résout l\'effet en attente de %s', $words[0] ?? ''),
             ActionKind::ApplyReplacement => sprintf('Applique le remplacement de %s', $words[0] ?? ''),
-            default => (string) $row['actionId'],
+            default => null,
         };
     }
 }

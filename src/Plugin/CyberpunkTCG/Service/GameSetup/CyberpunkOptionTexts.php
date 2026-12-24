@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Plugin\CyberpunkTCG\Service\GameSetup;
 
 use App\Plugin\CyberpunkTCG\Game\Ability\Abilities;
+use App\Plugin\CyberpunkTCG\Game\Ability\Effect;
 use App\Plugin\CyberpunkTCG\Game\Ability\EffectKind;
 use App\Plugin\CyberpunkTCG\Game\Card\CardType;
 use App\Plugin\CyberpunkTCG\Game\Request\Designation;
+use App\Plugin\CyberpunkTCG\Game\Request\Effect\AbilityNode;
 use App\Plugin\CyberpunkTCG\Game\Request\Effect\Asked;
 use App\Plugin\CyberpunkTCG\Game\Request\RequestKind;
 use App\Plugin\CyberpunkTCG\Game\State\GameState;
@@ -36,12 +38,47 @@ final class CyberpunkOptionTexts
         if (null === $awaiting || RequestKind::ChooseOption->value !== ($awaiting['kind'] ?? null)) {
             return $awaiting;
         }
-        $node = Asked::of($state, $abilities)->node;
+
+        return [...$awaiting, 'options' => self::options(Asked::of($state, $abilities)->node)];
+    }
+
+    /**
+     * The options of the node at `$at` of the line `$line` of `$card`: what a state or a stored line names of the
+     * effect asking, no state being opened (cyberpunk E12/4.2).
+     *
+     * @return list<array{option: string, text: string|null}>
+     */
+    public static function at(string $card, int $line, string $at, Abilities $abilities): array
+    {
+        foreach ($abilities->abilities($card)->lines as $one) {
+            if ($one->index === $line && null !== $one->ability) {
+                return self::options(AbilityNode::at($one->ability, $at));
+            }
+        }
+
+        return [];
+    }
+
+    /** The card type an option names by its name (`unit`), as printed. */
+    public static function typeOf(string $piece): ?string
+    {
+        foreach (CardType::cases() as $type) {
+            if (strtolower($type->value) === $piece) {
+                return $type->value;
+            }
+        }
+
+        return null;
+    }
+
+    /** @return list<array{option: string, text: string|null}> */
+    private static function options(Effect $node): array
+    {
         if (EffectKind::Choice !== $node->kind) {
-            return [...$awaiting, 'options' => array_map(
+            return array_map(
                 static fn (CardType $type): array => ['option' => strtolower($type->value), 'text' => $type->value],
                 CardType::cases(),
-            )];
+            );
         }
         $options = [];
         foreach (array_values((array) ($node->fields['options'] ?? [])) as $index => $option) {
@@ -49,6 +86,6 @@ final class CyberpunkOptionTexts
             $options[] = ['option' => Designation::option($index), 'text' => \is_string($text) ? $text : null];
         }
 
-        return [...$awaiting, 'options' => $options];
+        return $options;
     }
 }

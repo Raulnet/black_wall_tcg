@@ -10,8 +10,8 @@ use App\Core\Session\Fixture\E2eFixtureFile;
 use App\Core\Session\Fixture\E2eFixtureGames;
 use App\Core\Session\Service\GameSessionPlayService;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkCards;
-use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkDesignationNames;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkJournal;
+use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkPieceWords;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkProjection;
 use App\Repository\GameSnapshotRepository;
 use App\Repository\SessionDecisionRepository;
@@ -84,7 +84,7 @@ final class CyberpunkDesignationNamesTest extends KernelTestCase
     /** The table of the fiche, on the fixture game of the effects: what each designation is called. */
     public function test_each_designation_reads_as_the_table_of_the_fiche_says(): void
     {
-        self::assertSame(['+1', "\u{2212}1", '0'], array_map(CyberpunkDesignationNames::signed(...), [1, -1, 0]));
+        self::assertSame(['+1', "\u{2212}1", '0'], array_map(CyberpunkPieceWords::signed(...), [1, -1, 0]));
 
         $session = $this->played($this->fixture('cyberpunk-effects'));
         $lines = array_column($this->journal()->serve($session, $this->rows($session), 0), 'text');
