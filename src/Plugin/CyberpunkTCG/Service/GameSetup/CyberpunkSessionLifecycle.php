@@ -8,8 +8,6 @@ use App\Core\Contract\GameSessionLifecycleInterface;
 use App\Core\Game\Entity\Game;
 use App\Core\Session\Entity\GameSession;
 use App\Plugin\CyberpunkTCG\CyberpunkGame;
-use App\Plugin\CyberpunkTCG\Game\State\GameState;
-use App\Plugin\CyberpunkTCG\Game\State\GameStateVersion;
 use App\Repository\GameSnapshotRepository;
 
 /**
@@ -19,7 +17,7 @@ use App\Repository\GameSnapshotRepository;
  * **`begin_play`** is blocked while the latest state is at turn 0: the setup ends when the first turn begins (8.2.1),
  * which `advance()` writes, then crosses. **`conclude`** is blocked while the latest state has no `result`: the game
  * ends at once (1.13, 1.17) on seven Gigs, an overtime win, an empty deck or a concession (E8/2.10). Both read the
- * latest snapshot and write nothing.
+ * latest snapshot and write nothing; the turn and the result are read in its JSON, whichever engine wrote it (E12/4.1).
  */
 final readonly class CyberpunkSessionLifecycle implements GameSessionLifecycleInterface
 {
@@ -39,7 +37,7 @@ final readonly class CyberpunkSessionLifecycle implements GameSessionLifecycleIn
             return ['This session has no state.'];
         }
 
-        return 0 === $state->turn ? ['The setup is not over: the first turn has not begun (8.2.1).'] : [];
+        return 0 === $state->turn() ? ['The setup is not over: the first turn has not begun (8.2.1).'] : [];
     }
 
     public function blockersToConclude(GameSession $session): array
@@ -49,13 +47,13 @@ final readonly class CyberpunkSessionLifecycle implements GameSessionLifecycleIn
             return ['This session has no state.'];
         }
 
-        return null === $state->result ? ['The game is not over: no player has won nor lost (1.13, 1.17).'] : [];
+        return null === $state->result() ? ['The game is not over: no player has won nor lost (1.13, 1.17).'] : [];
     }
 
-    private function latest(GameSession $session): ?GameState
+    private function latest(GameSession $session): ?CyberpunkStatePayload
     {
         $snapshot = $this->snapshots->findLatest($session);
 
-        return null === $snapshot ? null : GameStateVersion::read($snapshot->getSchemaVersion(), $snapshot->getState());
+        return null === $snapshot ? null : CyberpunkStatePayload::of($snapshot);
     }
 }

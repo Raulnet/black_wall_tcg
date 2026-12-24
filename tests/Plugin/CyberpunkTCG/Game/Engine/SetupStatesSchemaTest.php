@@ -27,7 +27,7 @@ final class SetupStatesSchemaTest extends TestCase
 
         self::assertGreaterThanOrEqual(8, count($played['states']));
         foreach ($played['states'] as $index => $state) {
-            self::assertSame([], $schema->violationsOf($state), 'state ' . $index);
+            self::assertSame([], $schema->violations($state->toArray()), 'state ' . $index);
             $payload = json_decode(Setups::json($state), true);
             self::assertIsArray($payload);
             self::assertEquals($state, GameStateVersion::read(GameStateVersion::CURRENT, $payload));

@@ -55,7 +55,7 @@ final class GameStateSchemaTest extends TestCase
             }
         };
 
-        $violations = (new GameStateSchema($validator))->violationsOf(States::placed());
+        $violations = (new GameStateSchema($validator))->violations(States::placed()->toArray());
 
         self::assertSame([['path' => '$', 'schema' => 'spy', 'message' => 'refused']], $violations);
         self::assertSame([GameStateSchema::schema()], $validator->schemas);
@@ -88,7 +88,7 @@ final class GameStateSchemaTest extends TestCase
         self::assertIsArray($json);
 
         self::assertSame([], (new GameStateSchema())->violations($json));
-        self::assertSame([], (new GameStateSchema())->violationsOf($state));
+        self::assertSame([], (new GameStateSchema())->violations($state->toArray()));
     }
 
     /** @return iterable<string, array{\Closure(array<string, mixed>): array<string, mixed>, string}> */

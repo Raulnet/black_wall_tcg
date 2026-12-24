@@ -36,8 +36,12 @@ final readonly class NativeEngineClient
 
     public const string GAME = 'cyberpunk_tcg';
 
-    public function __construct(private HttpClientInterface $http, private string $url = self::DEFAULT_URL)
-    {
+    /** @param float $timeout how long the service may stay silent, in seconds, before it is unavailable */
+    public function __construct(
+        private HttpClientInterface $http,
+        private string $url = self::DEFAULT_URL,
+        private float $timeout = 60,
+    ) {
     }
 
     /** The opening of every request body: `{"contract":"1.0","content":"1.0"`, its keys to follow. */
@@ -139,7 +143,7 @@ final readonly class NativeEngineClient
     /** @throws TransportExceptionInterface */
     private function request(string $method, string $path, ?string $body): ResponseInterface
     {
-        $options = ['timeout' => 60];
+        $options = ['timeout' => $this->timeout];
         if (null !== $body) {
             $options += ['body' => $body, 'headers' => ['Content-Type' => 'application/json']];
         }

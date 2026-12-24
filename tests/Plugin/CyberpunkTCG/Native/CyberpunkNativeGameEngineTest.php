@@ -59,6 +59,12 @@ final class CyberpunkNativeGameEngineTest extends KernelTestCase
         yield 'answer' => [NativeGameRoute::Answer, 'answer'];
         yield 'legal-actions' => [NativeGameRoute::LegalActions, 'legal-actions'];
         yield 'play' => [NativeGameRoute::Play, 'play'];
+        yield 'origin' => [NativeGameRoute::Origin, 'origin'];
+        yield 'decide' => [NativeGameRoute::Decide, 'decide'];
+        yield 'view' => [NativeGameRoute::View, 'view'];
+        yield 'step' => [NativeGameRoute::Step, 'step'];
+        yield 'journal' => [NativeGameRoute::Journal, 'journal'];
+        yield 'concede' => [NativeGameRoute::Concede, 'concede'];
     }
 
     #[DataProvider('statuses')]

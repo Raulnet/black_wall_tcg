@@ -30,6 +30,7 @@ use App\Plugin\CyberpunkTCG\Game\State\GameStateInvariants;
 use App\Plugin\CyberpunkTCG\Game\State\GameStateVersion;
 use App\Plugin\CyberpunkTCG\Schema\GameStateSchema;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Starting a game of Cyberpunk TCG — cyberpunk E8/4.1, the first seat contract of the Core this plugin implements
@@ -73,6 +74,9 @@ final readonly class CyberpunkSessionSetup implements GameSessionSetupInterface
     public function __construct(
         private EntityManagerInterface $entityManager,
         private GameStateSchema $schema,
+        private CyberpunkRustEngine $rust,
+        #[Autowire(env: 'enum:' . CyberpunkSessionMotor::class . ':CYBERPUNK_SESSION_ENGINE')]
+        private CyberpunkSessionMotor $motor,
         private CyberpunkDeckText $lists = new CyberpunkDeckText(),
     ) {
     }
@@ -102,12 +106,12 @@ final readonly class CyberpunkSessionSetup implements GameSessionSetupInterface
 
     public function start(Game $game, array $seats, ?int $seed, string $matchId): StartedSession
     {
-        $origin = $this->origin($seats, $seed);
+        $origin = $this->opening($seats, $seed);
 
         $session = (new GameSession())
             ->setGame($game)
             ->setMode(self::MODE)
-            ->setRngSeed($origin->seed)
+            ->setRngSeed($seed)
             ->setStatus(SessionStatus::Setup);
         foreach ([$seats[0], $seats[1]] as $seat) {
             $session->addSeat((new GameSessionSeat())
@@ -120,9 +124,9 @@ final readonly class CyberpunkSessionSetup implements GameSessionSetupInterface
         }
         $snapshot = (new GameSnapshot())
             ->setSequence(0)
-            ->setState($origin->toArray())
-            ->setSchemaVersion(GameStateVersion::CURRENT)
-            ->setTurnNumber($origin->turn)
+            ->setState($origin->payload)
+            ->setSchemaVersion($origin->version)
+            ->setTurnNumber($origin->turn())
             ->setPhase(self::BEFORE_THE_FIRST_TURN);
         $session->addSnapshot($snapshot);
 
@@ -151,6 +155,37 @@ final readonly class CyberpunkSessionSetup implements GameSessionSetupInterface
         $this->assertValid($origin);
 
         return $origin;
+    }
+
+    /**
+     * The state the snapshot 0 stores, from the engine that [plays this session](CyberpunkSessionMotor.php#le-reglage).
+     *
+     * <a id="origine-rust"></a>
+     * **Under `rust`, the engine refuses and PHP words the refusal** (cyberpunk E12/4.1): the route names one rule, where
+     * the screen shows every fault with its lines — the list refused is read again here to say them all.
+     *
+     * @param array<int, SeatRequest> $seats
+     */
+    private function opening(array $seats, ?int $seed): CyberpunkStatePayload
+    {
+        if (null === $seed || !$this->motor->isRustFor($seed)) {
+            return new CyberpunkStatePayload(GameStateVersion::CURRENT, $this->origin($seats, $seed)->toArray());
+        }
+        $decks = $this->requireSeats($seats);
+        [$first, $second] = array_map(
+            fn (Deck $deck): array => ['name' => (string) $deck->getName(), 'list' => $this->lists->of($deck)],
+            $decks,
+        );
+        try {
+            return $this->rust->origin([$first, $second], $seed);
+        } catch (SessionSetupRefusedException $refused) {
+            $reader = new GameDeckReader(TrackedPrintedCorpus::fromFile(self::CORPUS));
+            foreach ($decks as $deck) {
+                $this->read($reader, $deck);
+            }
+
+            throw $refused; // a list the engine refuses and PHP reads: the engine's own sentence
+        }
     }
 
     /** 7.3 — the deck written back as its list and read by the engine itself (`GameDeckReader`). */
@@ -194,7 +229,7 @@ final readonly class CyberpunkSessionSetup implements GameSessionSetupInterface
     {
         $violations = [...GameStateInvariants::violations($origin), ...array_map(
             static fn (array $violation): string => $violation['path'] . ': ' . $violation['message'],
-            $this->schema->violationsOf($origin),
+            $this->schema->violations($origin->toArray()),
         )];
         if ([] !== $violations) {
             throw new \LogicException('The origin of a Cyberpunk game is invalid: ' . implode('; ', $violations));

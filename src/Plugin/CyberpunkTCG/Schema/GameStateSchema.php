@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Plugin\CyberpunkTCG\Schema;
 
 use App\Core\Validation\JsonSchemaValidatorInterface;
-use App\Plugin\CyberpunkTCG\Game\State\GameState;
 
 /**
  * The state contract's JSON schema (`Resources/Schema/GameState.schema.json`), read and applied through the Core's
@@ -58,11 +57,5 @@ final class GameStateSchema
     public function violations(array $payload): array
     {
         return $this->validator->validate($payload, self::schema());
-    }
-
-    /** @return list<array{path:string,schema:string,message:string,type?:string}> */
-    public function violationsOf(GameState $state): array
-    {
-        return $this->violations($state->toArray());
     }
 }

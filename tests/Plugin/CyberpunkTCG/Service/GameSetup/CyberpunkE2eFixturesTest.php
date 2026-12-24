@@ -88,7 +88,7 @@ final class CyberpunkE2eFixturesTest extends KernelTestCase
             foreach ($file->record()['points'] as $point) {
                 $where = sprintf('%s, point %s', $file->slug, $point['name']);
                 $state = GameStateVersion::read($point['schemaVersion'], $point['state']);
-                self::assertSame([], $schema->violationsOf($state), $where);
+                self::assertSame([], $schema->violations($state->toArray()), $where);
                 self::assertSame($point['turnNumber'], $state->turn, $where);
                 self::assertSame($origin->toArray(), $declared->reach($state)->origin->toArray(), $where);
             }

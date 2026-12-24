@@ -40,13 +40,18 @@ final readonly class CyberpunkSessionState
     /** @return array{0: GameSnapshot, 1: GameState} */
     public function latest(GameSession $session): array
     {
-        $snapshot = $this->snapshots->findLatest($session) ?? throw new SessionActionRefusedException(
+        $snapshot = $this->latestSnapshot($session);
+
+        return [$snapshot, self::read($snapshot)];
+    }
+
+    public function latestSnapshot(GameSession $session): GameSnapshot
+    {
+        return $this->snapshots->findLatest($session) ?? throw new SessionActionRefusedException(
             'This session has no state.',
             'ADR 0662',
             CyberpunkRefusal::EngineDefect->value,
         );
-
-        return [$snapshot, self::read($snapshot)];
     }
 
     /** @throws SessionActionRefusedException on a payload this engine does not read */
@@ -65,26 +70,39 @@ final readonly class CyberpunkSessionState
 
     public function write(GameSession $session, GameState $state): GameSnapshot
     {
+        return $this->store($session, self::payload($state));
+    }
+
+    public function commit(GameSession $session, GameState $state): void
+    {
+        $this->settle($session, self::payload($state));
+    }
+
+    /** `write()` of a state already in the form it is stored in, whichever engine left it (cyberpunk E12/4.1). */
+    public function store(GameSession $session, CyberpunkStatePayload $state): GameSnapshot
+    {
         $snapshot = (new GameSnapshot())
             ->setSequence($this->snapshots->nextSequenceFor($session))
-            ->setState($state->toArray())
-            ->setSchemaVersion(GameStateVersion::CURRENT)
-            ->setTurnNumber($state->turn)
-            ->setPhase($state->phase->value ?? CyberpunkSessionSetup::BEFORE_THE_FIRST_TURN);
+            ->setState($state->payload)
+            ->setSchemaVersion($state->version)
+            ->setTurnNumber($state->turn())
+            ->setPhase($state->phase() ?? CyberpunkSessionSetup::BEFORE_THE_FIRST_TURN);
         $session->addSnapshot($snapshot);
         $this->entityManager->persist($snapshot);
 
         return $snapshot;
     }
 
-    public function commit(GameSession $session, GameState $state): void
+    /** `commit()` of that state: its turn and its result are read in its JSON. */
+    public function settle(GameSession $session, CyberpunkStatePayload $state): void
     {
         $this->entityManager->flush();
-        if (0 < $state->turn && $this->lifecycle->canBeginPlay($session)) {
+        if (0 < $state->turn() && $this->lifecycle->canBeginPlay($session)) {
             $this->lifecycle->beginPlay($session);
         }
-        if (null !== $state->result && $this->lifecycle->canConclude($session)) {
-            $this->lifecycle->conclude($session, $state->result->winner);
+        $result = $state->result();
+        if (null !== $result && $this->lifecycle->canConclude($session)) {
+            $this->lifecycle->conclude($session, $result['winner']);
         }
     }
 
@@ -92,5 +110,10 @@ final readonly class CyberpunkSessionState
     public function flush(): void
     {
         $this->entityManager->flush();
+    }
+
+    private static function payload(GameState $state): CyberpunkStatePayload
+    {
+        return new CyberpunkStatePayload(GameStateVersion::CURRENT, $state->toArray());
     }
 }

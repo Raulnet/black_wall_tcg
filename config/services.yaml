@@ -1,4 +1,7 @@
 parameters:
+    # Quel moteur joue les sessions Cyberpunk tant que les deux existent : `php` ou `rust` (cyberpunk E12/4.1, ⚖️ E12-c).
+    # Absente de l'environnement, la variable vaut `php` ; `.env` la documente.
+    env(CYBERPUNK_SESSION_ENGINE): php
 
 services:
     # default configuration for services in *this* file
@@ -183,6 +186,24 @@ services:
                 class: Symfony\Contracts\HttpClient\HttpClientInterface
                 factory: ['Symfony\Component\HttpClient\HttpClient', 'create']
                 arguments: [[], 0]
+
+    # Cyberpunk E12/4.1 : le moteur Rust tel qu'une SESSION l'interroge. Son propre client, parce qu'un joueur attend
+    # derrière : dix secondes de silence au lieu des soixante d'une mesure. Hors du contrat du Core (`autoconfigure:
+    # false`), dont le fournisseur de Cyberpunk reste `CyberpunkNativeGameEngine`.
+    cyberpunk.session.native_engine:
+        class: App\Plugin\CyberpunkTCG\Native\CyberpunkNativeGameEngine
+        autoconfigure: false
+        public: true # un test le remplace, pour compter ce qu'il reçoit ou le faire tomber
+        arguments:
+            $client: !service
+                class: App\Plugin\CyberpunkTCG\Native\NativeEngineClient
+                arguments:
+                    $http: '@Symfony\Contracts\HttpClient\HttpClientInterface'
+                    $timeout: 10
+
+    App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkRustEngine:
+        arguments:
+            $engine: '@cyberpunk.session.native_engine'
 
     # Cyberpunk E8/4.5 (ADR 0665) : sa fabrique de parties déclarées, `test` seul — rien de commun avec celles du dessus
     App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkDeclaredGames:

@@ -10,6 +10,7 @@ use App\Core\Session\AdvancedStep;
 use App\Core\Session\Entity\GameSession;
 use App\Core\Session\Entity\GameSnapshot;
 use App\Plugin\CyberpunkTCG\CyberpunkGame;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Playing a game of Cyberpunk TCG through the Core's session routes — cyberpunk E8/4.2 (ADR 0662): the arbiter of
@@ -18,6 +19,11 @@ use App\Plugin\CyberpunkTCG\CyberpunkGame;
  * - `advance()` — [one step per call](CyberpunkSessionAdvance.php#un-pas): an imposed step, or a CPU seat's answer;
  * - `apply()` — [a human seat's answer](CyberpunkSessionAnswer.php#une-reponse), accepted or refused with its line;
  * - `project()` — [the state without masking](CyberpunkProjection.php#forme), the request open and its offer.
+ *
+ * <a id="deux-moteurs"></a>
+ * **Two engines play while both exist** ([the setting](CyberpunkSessionMotor.php#le-reglage), E12/4.1): under `rust`, a
+ * session with a seed advances and answers through the service ([`CyberpunkRustAdvance`](CyberpunkRustAdvance.php),
+ * [`CyberpunkRustAnswer`](CyberpunkRustAnswer.php)). Reading stays on PHP under both, from the state stored (E12/4.2).
  */
 final readonly class CyberpunkSessionPlay implements GameSessionPlayInterface
 {
@@ -25,6 +31,10 @@ final readonly class CyberpunkSessionPlay implements GameSessionPlayInterface
         private CyberpunkProjection $projection,
         private CyberpunkSessionAnswer $answers,
         private CyberpunkSessionAdvance $steps,
+        private CyberpunkRustAnswer $rustAnswers,
+        private CyberpunkRustAdvance $rustSteps,
+        #[Autowire(env: 'enum:' . CyberpunkSessionMotor::class . ':CYBERPUNK_SESSION_ENGINE')]
+        private CyberpunkSessionMotor $motor,
     ) {
     }
 
@@ -40,11 +50,15 @@ final readonly class CyberpunkSessionPlay implements GameSessionPlayInterface
 
     public function apply(GameSession $session, string $actionId, int $bySeat): GameSnapshot
     {
-        return $this->answers->apply($session, $actionId, $bySeat);
+        return $this->motor->isRustFor($session->getRngSeed())
+            ? $this->rustAnswers->apply($session, $actionId, $bySeat)
+            : $this->answers->apply($session, $actionId, $bySeat);
     }
 
     public function advance(GameSession $session): ?AdvancedStep
     {
-        return $this->steps->advance($session);
+        return $this->motor->isRustFor($session->getRngSeed())
+            ? $this->rustSteps->advance($session)
+            : $this->steps->advance($session);
     }
 }

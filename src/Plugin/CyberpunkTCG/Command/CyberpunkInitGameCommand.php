@@ -13,6 +13,8 @@ use App\Core\Session\SeatRequest;
 use App\Core\Session\SeedFactory;
 use App\Core\Session\Service\GameSessionService;
 use App\Core\Session\StartedSession;
+use App\Core\Simulation\Native\NativeGameEngineFailed;
+use App\Core\Simulation\Native\NativeGameEngineUnavailable;
 use App\Plugin\CyberpunkTCG\CyberpunkGame;
 use App\Repository\DeckRepository;
 use App\Repository\GameRepository;
@@ -90,6 +92,10 @@ final class CyberpunkInitGameCommand extends Command
             $seed = $this->seeds->resolve($this->seedOption($input));
             $started = $this->start($game, $seats, $seed, $dryRun);
         } catch (\InvalidArgumentException|UnsupportedGameSessionException $e) {
+            $io->error($e->getMessage());
+
+            return Command::FAILURE;
+        } catch (NativeGameEngineUnavailable|NativeGameEngineFailed $e) { // under `rust`, nothing was written
             $io->error($e->getMessage());
 
             return Command::FAILURE;
