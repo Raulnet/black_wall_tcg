@@ -1,8 +1,8 @@
 {
     "game": "cyberpunk_tcg",
     "decks": [
-        "gig control",
-        "Hanako Control"
+        "gig control GGY",
+        "Hanako Control BBG"
     ],
     "seats": [
         {
@@ -214,8 +214,8 @@
     "harvestedFrom": "une partie déclarée où personne ne vole avant l'overtime : chaque siège lance ses six dés puis passe, l'overtime commence à la fin du tour 14 (1.11.1, 8.17), et l'humain vole au tour 15 son septième Gig, ce qui le fait gagner sur le champ (1.11) ; le design B8, B10, B14 (cp-anim-kit) ; depuis la cyberpunk E8/2.20, Corpo Security imprime « This Unit can't attack » : l'humain joue au tour 3 l'Augmented Negotiators qui attaque au tour 15",
     "record": {
         "provenance": {
-            "revision": "f1f2b79d2",
-            "date": "2026-12-17",
+            "revision": "219f67a28",
+            "date": "2026-12-24",
             "schemaVersions": [
                 "1.15"
             ],
@@ -2970,5 +2970,5 @@
             }
         ]
     },
-    "fingerprint": "7af9137dc3e7166aca1de4c8355010c02416dd020ea2595af1253f7fe0ffce00"
+    "fingerprint": "27de3f2eb7b08e2e0e995f29cc16f53fb79bc357459cbc562b4424446e6702f2"
 }

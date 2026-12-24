@@ -1,21 +1,21 @@
 {
     "lists": {
-        "gig_control": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
-        "hanako_control": "# Hanako Control\n\n// Legends (3)\n1 Alt Cunningham: Soulkiller Architect\n1 Hanako Arasaka: Daughter of the Emperor\n1 Jackie Welles: Pour One Out For Me\n\n// Units (11)\n3 Jacked-In Voodoo Boy\n3 Pepe Najarro: Working Doubles\n2 Lizzy Wizzy: Delicate Weapon\n3 Maman Brigitte: Spirit of Death\n\n// Programs (29)\n2 Floor It\n3 Peace Offering\n3 Trust No One\n2 Take Control\n3 Three Mouths, One Desire\n3 Chrome Reverie\n3 Nocturne OP55 N1\n3 Pyramid Song\n2 Memory Relapse\n3 Les Élémens\n2 Towerfall\n\n// Sideboard (7)\n2 Valentino Street Racer\n2 Placide: Voodoo Sentinel\n3 Riot Shield\n",
-        "ideal_blue_mono": "# IDEAL BLUE MONO\n\n// Legends (3)\n1 Alt Cunningham: Soulkiller Architect\n1 Jackie Welles: Pour One Out For Me\n1 V: Corporate Exile\n\n// Units (19)\n2 Mox Inciters\n2 Psycho Squad\n2 Rita Wheeler: No Stupid Questions\n2 Lizzy Wizzy: Delicate Weapon\n2 Maman Brigitte: Spirit of Death\n1 MT0D12 Flathead\n2 Rogue Amendiares: Queen of the Afterlife\n2 Judy Álvarez: Nothing to Doubt\n2 Modded Kusanagi\n2 Placide: Voodoo Sentinel\n\n// Gears (5)\n1 Tetratronic Rippler\n2 Dying Night: V's Pistol\n2 NetWatch Netdriver\n\n// Programs (20)\n2 Floor It\n2 Trust No One\n2 Reboot Optics\n2 Three Mouths, One Desire\n2 Chrome Reverie\n2 Nocturne OP55 N1\n2 Pyramid Song\n2 Unlikely Bond\n2 Les Élémens\n2 Towerfall\n\n// Sideboard (7)\n1 Mox Inciters\n1 Rita Wheeler: No Stupid Questions\n2 Westbrook Netrunner\n1 Lizzy Wizzy: Delicate Weapon\n2 MT0D12 Flathead\n",
+        "gig_control_ggy": "# gig control GGY\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+        "hanako_control_bbg": "# Hanako Control BBG\n\n// Legends (3)\n1 Alt Cunningham: Soulkiller Architect\n1 Hanako Arasaka: Daughter of the Emperor\n1 Jackie Welles: Pour One Out For Me\n\n// Units (11)\n3 Jacked-In Voodoo Boy\n3 Pepe Najarro: Working Doubles\n2 Lizzy Wizzy: Delicate Weapon\n3 Maman Brigitte: Spirit of Death\n\n// Programs (29)\n2 Floor It\n3 Peace Offering\n3 Trust No One\n2 Take Control\n3 Three Mouths, One Desire\n3 Chrome Reverie\n3 Nocturne OP55 N1\n3 Pyramid Song\n2 Memory Relapse\n3 Les Élémens\n2 Towerfall\n\n// Sideboard (7)\n2 Valentino Street Racer\n2 Placide: Voodoo Sentinel\n3 Riot Shield\n",
+        "ideal_blue_mono_bbb": "# IDEAL BLUE MONO BBB\n\n// Legends (3)\n1 Alt Cunningham: Soulkiller Architect\n1 Jackie Welles: Pour One Out For Me\n1 V: Corporate Exile\n\n// Units (19)\n2 Mox Inciters\n2 Psycho Squad\n2 Rita Wheeler: No Stupid Questions\n2 Lizzy Wizzy: Delicate Weapon\n2 Maman Brigitte: Spirit of Death\n1 MT0D12 Flathead\n2 Rogue Amendiares: Queen of the Afterlife\n2 Judy Álvarez: Nothing to Doubt\n2 Modded Kusanagi\n2 Placide: Voodoo Sentinel\n\n// Gears (5)\n1 Tetratronic Rippler\n2 Dying Night: V's Pistol\n2 NetWatch Netdriver\n\n// Programs (20)\n2 Floor It\n2 Trust No One\n2 Reboot Optics\n2 Three Mouths, One Desire\n2 Chrome Reverie\n2 Nocturne OP55 N1\n2 Pyramid Song\n2 Unlikely Bond\n2 Les Élémens\n2 Towerfall\n\n// Sideboard (7)\n1 Mox Inciters\n1 Rita Wheeler: No Stupid Questions\n2 Westbrook Netrunner\n1 Lizzy Wizzy: Delicate Weapon\n2 MT0D12 Flathead\n",
         "ola_rrg": "# OLA RRG\n\n// Legends (3)\n1 Saburo Arasaka: Stubborn Patriarch\n1 V: Streetkid\n1 Adam Smasher: Ender of Legends\n\n// Units (14)\n1 Maelstrom Zealots\n2 Meredith Stout: Stone Cold Corpo\n3 Pepe Najarro: Working Doubles\n2 MaxTac AV\n2 Johnny Silverhand: Never Stop Fighting\n1 Minotaur\n3 Yorinobu Arasaka: Steel Dragon\n\n// Gears (10)\n3 Mantis Blades\n2 Arasaka Emergency Radioport\n2 Riot Shield\n3 Satori: Sword of Saburo\n\n// Programs (16)\n3 Industrial Assembly\n3 Peace Offering\n3 Synapse Burnout\n2 Bonnie and Clyde\n3 Memory Relapse\n2 Carnage at the Colosseum\n\n// Sideboard (7)\n2 Minotaur\n1 Riot Shield\n2 Detonate\n1 Bonnie and Clyde\n1 Over the Edge\n",
         "ola_rrg_jackie": "# OLA RRG Jackie\n\n// Legends (3)\n1 Jackie Welles: Mama's Favorite\n1 V: Streetkid\n1 Adam Smasher: Ender of Legends\n\n// Units (14)\n1 Maelstrom Zealots\n2 Meredith Stout: Stone Cold Corpo\n3 Pepe Najarro: Working Doubles\n2 MaxTac AV\n2 Johnny Silverhand: Never Stop Fighting\n1 Minotaur\n3 Yorinobu Arasaka: Steel Dragon\n\n// Gears (10)\n3 Mantis Blades\n2 Deadman Transmitter\n2 Riot Shield\n3 Satori: Sword of Saburo\n\n// Programs (16)\n3 Industrial Assembly\n3 Peace Offering\n3 Synapse Burnout\n2 Bonnie and Clyde\n3 Memory Relapse\n2 Carnage at the Colosseum\n\n// Sideboard (7)\n2 Minotaur\n1 Riot Shield\n2 Detonate\n1 Bonnie and Clyde\n1 Over the Edge\n",
         "ola_rry": "# ola RRY\n\n// Legends (3)\n1 Dum Dum: Maelstrom Triggerman\n1 V: Streetkid\n1 Adam Smasher: Ender of Legends\n\n// Units (16)\n2 6th Street Recruits\n2 Meredith Stout: Stone Cold Corpo\n3 Rockn' Rockerboy\n3 Animals Wrecker\n3 Johnny Silverhand: Never Stop Fighting\n3 Yorinobu Arasaka: Steel Dragon\n\n// Gears (9)\n3 Mantis Blades\n3 Satori: Sword of Saburo\n3 Zetatech Faceplate\n\n// Programs (15)\n3 All is Lost\n3 Industrial Assembly\n3 Bonnie and Clyde\n3 Over the Edge\n3 Carnage at the Colosseum\n\n// Sideboard (7)\n2 MaxTac Suppression Team\n1 Royce: Don't Call Me Simon\n2 Heywood Ripperdoc\n2 Detonate\n",
-        "rare_totem_s_yyr": "# RareTotem's YYR Deck Updated 12.03.26\n\n// Legends (3)\n1 River Ward: Detective on the Hunt\n1 Viktor Vektor: Sit Down and Relax\n1 Adam Smasher: Ender of Legends\n\n// Units (15)\n2 Secondhand Bombus\n1 Sketchy Ripper\n2 Dexter DeShawn: One Last Chance\n2 6th Street Recruits\n2 Meredith Stout: Stone Cold Corpo\n1 Offduty Malfini\n1 Royce: Don't Call Me Simon\n1 Heywood Ripperdoc\n3 Johnny Silverhand: Never Stop Fighting\n\n// Gears (17)\n3 Mandibular Upgrade\n3 Mantis Blades\n3 Adrenaline Converter\n1 Arasaka Emergency Radioport\n3 Satori: Sword of Saburo\n3 Zetatech Faceplate\n1 Gorilla Arms\n\n// Programs (8)\n2 Cyberpsychosis\n3 Live with the Aftermath\n3 Bootleg Black Sapphire Show\n\n// Sideboard (7)\n2 MaxTac Suppression Team\n2 Royce: Don't Call Me Simon\n1 Heywood Ripperdoc\n2 Detonate\n",
-        "relic_smasher": "# Relic Smasher\n\n// Legends (3)\n1 Muamar Reyes: El Capitán\n1 River Ward: Detective on the Hunt\n1 Rogue Amendiares: Preem Solo\n\n// Units (18)\n3 Secondhand Bombus\n3 Augmented Negotiators\n2 Hanako Arasaka: In a Gilded Cage\n1 Caliber: Totentanz's Top Dog\n2 MaxTac Suppression Team\n3 Rockn' Rockerboy\n2 Jackie Welles: Ride or Die Choom\n2 Adam Smasher: Metal Over Meat\n\n// Gears (13)\n3 Mandibular Upgrade\n3 Adrenaline Converter\n3 Zetatech Faceplate\n2 Gorilla Arms\n2 The Relic: Experimental Biochip\n\n// Programs (11)\n2 Safety Override\n3 The Heist\n3 Live with the Aftermath\n3 Bootleg Black Sapphire Show\n\n// Sideboard (7)\n1 Offduty Malfini\n2 Caliber: Totentanz's Top Dog\n2 Heywood Ripperdoc\n1 Adam Smasher: Metal Over Meat\n1 Safety Override\n",
-        "yyr": "# YYR\n\n// Legends (3)\n1 River Ward: Detective on the Hunt\n1 Viktor Vektor: Sit Down and Relax\n1 Adam Smasher: Ender of Legends\n\n// Units (16)\n3 Secondhand Bombus\n2 Sketchy Ripper\n2 Dexter DeShawn: One Last Chance\n2 6th Street Recruits\n2 Meredith Stout: Stone Cold Corpo\n2 Rockn' Rockerboy\n3 Johnny Silverhand: Never Stop Fighting\n\n// Gears (18)\n3 Mandibular Upgrade\n3 Mantis Blades\n3 Adrenaline Converter\n2 Arasaka Emergency Radioport\n3 Satori: Sword of Saburo\n3 Zetatech Faceplate\n1 Gorilla Arms\n\n// Programs (6)\n3 Live with the Aftermath\n3 Bootleg Black Sapphire Show\n\n// Sideboard (7)\n3 Royce: Don't Call Me Simon\n2 Heywood Ripperdoc\n2 Detonate\n"
+        "relic_smasher_yyy": "# Relic Smasher YYY\n\n// Legends (3)\n1 Muamar Reyes: El Capitán\n1 River Ward: Detective on the Hunt\n1 Rogue Amendiares: Preem Solo\n\n// Units (18)\n3 Secondhand Bombus\n3 Augmented Negotiators\n2 Hanako Arasaka: In a Gilded Cage\n1 Caliber: Totentanz's Top Dog\n2 MaxTac Suppression Team\n3 Rockn' Rockerboy\n2 Jackie Welles: Ride or Die Choom\n2 Adam Smasher: Metal Over Meat\n\n// Gears (13)\n3 Mandibular Upgrade\n3 Adrenaline Converter\n3 Zetatech Faceplate\n2 Gorilla Arms\n2 The Relic: Experimental Biochip\n\n// Programs (11)\n2 Safety Override\n3 The Heist\n3 Live with the Aftermath\n3 Bootleg Black Sapphire Show\n\n// Sideboard (7)\n1 Offduty Malfini\n2 Caliber: Totentanz's Top Dog\n2 Heywood Ripperdoc\n1 Adam Smasher: Metal Over Meat\n1 Safety Override\n",
+        "yyr": "# YYR\n\n// Legends (3)\n1 River Ward: Detective on the Hunt\n1 Viktor Vektor: Sit Down and Relax\n1 Adam Smasher: Ender of Legends\n\n// Units (16)\n3 Secondhand Bombus\n2 Sketchy Ripper\n2 Dexter DeShawn: One Last Chance\n2 6th Street Recruits\n2 Meredith Stout: Stone Cold Corpo\n2 Rockn' Rockerboy\n3 Johnny Silverhand: Never Stop Fighting\n\n// Gears (18)\n3 Mandibular Upgrade\n3 Mantis Blades\n3 Adrenaline Converter\n2 Arasaka Emergency Radioport\n3 Satori: Sword of Saburo\n3 Zetatech Faceplate\n1 Gorilla Arms\n\n// Programs (6)\n3 Live with the Aftermath\n3 Bootleg Black Sapphire Show\n\n// Sideboard (7)\n3 Royce: Don't Call Me Simon\n2 Heywood Ripperdoc\n2 Detonate\n",
+        "yyr_river": "# YYR River\n\n// Legends (3)\n1 River Ward: Detective on the Hunt\n1 Viktor Vektor: Sit Down and Relax\n1 Adam Smasher: Ender of Legends\n\n// Units (15)\n2 Secondhand Bombus\n1 Sketchy Ripper\n2 Dexter DeShawn: One Last Chance\n2 6th Street Recruits\n2 Meredith Stout: Stone Cold Corpo\n1 Offduty Malfini\n1 Royce: Don't Call Me Simon\n1 Heywood Ripperdoc\n3 Johnny Silverhand: Never Stop Fighting\n\n// Gears (17)\n3 Mandibular Upgrade\n3 Mantis Blades\n3 Adrenaline Converter\n1 Arasaka Emergency Radioport\n3 Satori: Sword of Saburo\n3 Zetatech Faceplate\n1 Gorilla Arms\n\n// Programs (8)\n2 Cyberpsychosis\n3 Live with the Aftermath\n3 Bootleg Black Sapphire Show\n\n// Sideboard (7)\n2 MaxTac Suppression Team\n2 Royce: Don't Call Me Simon\n1 Heywood Ripperdoc\n2 Detonate\n"
     },
     "games": [
         {
-            "name": "00-gig_control-gig_control",
+            "name": "00-gig_control_ggy-gig_control_ggy",
             "decks": [
-                "gig_control",
-                "gig_control"
+                "gig_control_ggy",
+                "gig_control_ggy"
             ],
             "seed": 0,
             "declared": null,
@@ -33,10 +33,10 @@
             ]
         },
         {
-            "name": "01-gig_control-hanako_control",
+            "name": "01-gig_control_ggy-hanako_control_bbg",
             "decks": [
-                "gig_control",
-                "hanako_control"
+                "gig_control_ggy",
+                "hanako_control_bbg"
             ],
             "seed": 1,
             "declared": null,
@@ -54,10 +54,10 @@
             ]
         },
         {
-            "name": "02-gig_control-ideal_blue_mono",
+            "name": "02-gig_control_ggy-ideal_blue_mono_bbb",
             "decks": [
-                "gig_control",
-                "ideal_blue_mono"
+                "gig_control_ggy",
+                "ideal_blue_mono_bbb"
             ],
             "seed": 2,
             "declared": null,
@@ -75,9 +75,9 @@
             ]
         },
         {
-            "name": "03-gig_control-ola_rrg",
+            "name": "03-gig_control_ggy-ola_rrg",
             "decks": [
-                "gig_control",
+                "gig_control_ggy",
                 "ola_rrg"
             ],
             "seed": 3,
@@ -96,9 +96,9 @@
             ]
         },
         {
-            "name": "04-gig_control-ola_rrg_jackie",
+            "name": "04-gig_control_ggy-ola_rrg_jackie",
             "decks": [
-                "gig_control",
+                "gig_control_ggy",
                 "ola_rrg_jackie"
             ],
             "seed": 4,
@@ -117,9 +117,9 @@
             ]
         },
         {
-            "name": "05-gig_control-ola_rry",
+            "name": "05-gig_control_ggy-ola_rry",
             "decks": [
-                "gig_control",
+                "gig_control_ggy",
                 "ola_rry"
             ],
             "seed": 5,
@@ -138,36 +138,36 @@
             ]
         },
         {
-            "name": "06-gig_control-rare_totem_s_yyr",
+            "name": "06-gig_control_ggy-relic_smasher_yyy",
             "decks": [
-                "gig_control",
-                "rare_totem_s_yyr"
+                "gig_control_ggy",
+                "relic_smasher_yyy"
             ],
             "seed": 6,
             "declared": null,
-            "ranks": 473,
-            "sha256": "364af8e59f1faf3ebabe1cc7a3f1b50043bd1402de191f6d65a36b0db2fc7eba",
+            "ranks": 600,
+            "sha256": "17963ef42341163535ba1d018b524137311f491ae59c12f139e23c218427d8aa",
             "refused": [
                 {
-                    "rule": "1.10",
-                    "message": "The game has already ended (seven_gigs): seat 0 has nothing to concede (1.16)."
+                    "rule": "1.11",
+                    "message": "The game has already ended (overtime): seat 0 has nothing to concede (1.16)."
                 },
                 {
-                    "rule": "1.10",
-                    "message": "The game has already ended (seven_gigs): seat 1 has nothing to concede (1.16)."
+                    "rule": "1.11",
+                    "message": "The game has already ended (overtime): seat 1 has nothing to concede (1.16)."
                 }
             ]
         },
         {
-            "name": "07-gig_control-relic_smasher",
+            "name": "07-gig_control_ggy-yyr",
             "decks": [
-                "gig_control",
-                "relic_smasher"
+                "gig_control_ggy",
+                "yyr"
             ],
             "seed": 7,
             "declared": null,
-            "ranks": 464,
-            "sha256": "056957171efa9d6679d9a726b32d00747600c241ebbbe84bceac5cf7f2233c36",
+            "ranks": 350,
+            "sha256": "294028528a797aae242a341f050712d6c46d7e15e6c3387d6ad16a691e2b51fb",
             "refused": [
                 {
                     "rule": "1.10",
@@ -180,31 +180,31 @@
             ]
         },
         {
-            "name": "08-gig_control-yyr",
+            "name": "08-gig_control_ggy-yyr_river",
             "decks": [
-                "gig_control",
-                "yyr"
+                "gig_control_ggy",
+                "yyr_river"
             ],
             "seed": 8,
             "declared": null,
-            "ranks": 622,
-            "sha256": "1aab661fe724e5342debd02cff759f8f40818ad6e09bd115e1913c54eee98d99",
+            "ranks": 642,
+            "sha256": "dd28471c35c949ae345ab257ad11e16826cfa7dc097f53e1ca3330b36bac7a80",
             "refused": [
                 {
-                    "rule": "1.10",
-                    "message": "The game has already ended (seven_gigs): seat 0 has nothing to concede (1.16)."
+                    "rule": "1.11",
+                    "message": "The game has already ended (overtime): seat 0 has nothing to concede (1.16)."
                 },
                 {
-                    "rule": "1.10",
-                    "message": "The game has already ended (seven_gigs): seat 1 has nothing to concede (1.16)."
+                    "rule": "1.11",
+                    "message": "The game has already ended (overtime): seat 1 has nothing to concede (1.16)."
                 }
             ]
         },
         {
-            "name": "09-hanako_control-gig_control",
+            "name": "09-hanako_control_bbg-gig_control_ggy",
             "decks": [
-                "hanako_control",
-                "gig_control"
+                "hanako_control_bbg",
+                "gig_control_ggy"
             ],
             "seed": 9,
             "declared": null,
@@ -222,10 +222,10 @@
             ]
         },
         {
-            "name": "10-hanako_control-hanako_control",
+            "name": "10-hanako_control_bbg-hanako_control_bbg",
             "decks": [
-                "hanako_control",
-                "hanako_control"
+                "hanako_control_bbg",
+                "hanako_control_bbg"
             ],
             "seed": 10,
             "declared": null,
@@ -243,10 +243,10 @@
             ]
         },
         {
-            "name": "11-hanako_control-ideal_blue_mono",
+            "name": "11-hanako_control_bbg-ideal_blue_mono_bbb",
             "decks": [
-                "hanako_control",
-                "ideal_blue_mono"
+                "hanako_control_bbg",
+                "ideal_blue_mono_bbb"
             ],
             "seed": 11,
             "declared": null,
@@ -264,9 +264,9 @@
             ]
         },
         {
-            "name": "12-hanako_control-ola_rrg",
+            "name": "12-hanako_control_bbg-ola_rrg",
             "decks": [
-                "hanako_control",
+                "hanako_control_bbg",
                 "ola_rrg"
             ],
             "seed": 12,
@@ -285,9 +285,9 @@
             ]
         },
         {
-            "name": "13-hanako_control-ola_rrg_jackie",
+            "name": "13-hanako_control_bbg-ola_rrg_jackie",
             "decks": [
-                "hanako_control",
+                "hanako_control_bbg",
                 "ola_rrg_jackie"
             ],
             "seed": 13,
@@ -306,9 +306,9 @@
             ]
         },
         {
-            "name": "14-hanako_control-ola_rry",
+            "name": "14-hanako_control_bbg-ola_rry",
             "decks": [
-                "hanako_control",
+                "hanako_control_bbg",
                 "ola_rry"
             ],
             "seed": 14,
@@ -327,57 +327,15 @@
             ]
         },
         {
-            "name": "15-hanako_control-rare_totem_s_yyr",
+            "name": "15-hanako_control_bbg-relic_smasher_yyy",
             "decks": [
-                "hanako_control",
-                "rare_totem_s_yyr"
+                "hanako_control_bbg",
+                "relic_smasher_yyy"
             ],
             "seed": 15,
             "declared": null,
-            "ranks": 412,
-            "sha256": "63a123e2afc9fb0370ad4add3fa0e69fa117ca3eaf720aa2c0b14a798c5baace",
-            "refused": [
-                {
-                    "rule": "1.10",
-                    "message": "The game has already ended (seven_gigs): seat 0 has nothing to concede (1.16)."
-                },
-                {
-                    "rule": "1.10",
-                    "message": "The game has already ended (seven_gigs): seat 1 has nothing to concede (1.16)."
-                }
-            ]
-        },
-        {
-            "name": "16-hanako_control-relic_smasher",
-            "decks": [
-                "hanako_control",
-                "relic_smasher"
-            ],
-            "seed": 16,
-            "declared": null,
-            "ranks": 266,
-            "sha256": "1a04582f82d2f959c5782d1a7827898d0e99a6acc2698d87aa63b207036557f7",
-            "refused": [
-                {
-                    "rule": "1.10",
-                    "message": "The game has already ended (seven_gigs): seat 0 has nothing to concede (1.16)."
-                },
-                {
-                    "rule": "1.10",
-                    "message": "The game has already ended (seven_gigs): seat 1 has nothing to concede (1.16)."
-                }
-            ]
-        },
-        {
-            "name": "17-hanako_control-yyr",
-            "decks": [
-                "hanako_control",
-                "yyr"
-            ],
-            "seed": 17,
-            "declared": null,
-            "ranks": 631,
-            "sha256": "6e6c30185e4e9176d7bd65970390ad4c52beda898ac6205bc5dfa41147eefc2d",
+            "ranks": 613,
+            "sha256": "1e9e25ac017073cd66d5b6251e0ba6076d990face3d710010dac8ad56657fb66",
             "refused": [
                 {
                     "rule": "1.11",
@@ -390,10 +348,52 @@
             ]
         },
         {
-            "name": "18-ideal_blue_mono-gig_control",
+            "name": "16-hanako_control_bbg-yyr",
             "decks": [
-                "ideal_blue_mono",
-                "gig_control"
+                "hanako_control_bbg",
+                "yyr"
+            ],
+            "seed": 16,
+            "declared": null,
+            "ranks": 371,
+            "sha256": "4ebdcdb045e6e9ecc9bb8f76a79bc5bea6a73d957852b6d0a8d1a8f9f8f9dc51",
+            "refused": [
+                {
+                    "rule": "1.10",
+                    "message": "The game has already ended (seven_gigs): seat 0 has nothing to concede (1.16)."
+                },
+                {
+                    "rule": "1.10",
+                    "message": "The game has already ended (seven_gigs): seat 1 has nothing to concede (1.16)."
+                }
+            ]
+        },
+        {
+            "name": "17-hanako_control_bbg-yyr_river",
+            "decks": [
+                "hanako_control_bbg",
+                "yyr_river"
+            ],
+            "seed": 17,
+            "declared": null,
+            "ranks": 404,
+            "sha256": "03381b9099a87d6064ef785647cd48b6d57cfd8e9461f1445a0537671e65a8f9",
+            "refused": [
+                {
+                    "rule": "1.10",
+                    "message": "The game has already ended (seven_gigs): seat 0 has nothing to concede (1.16)."
+                },
+                {
+                    "rule": "1.10",
+                    "message": "The game has already ended (seven_gigs): seat 1 has nothing to concede (1.16)."
+                }
+            ]
+        },
+        {
+            "name": "18-ideal_blue_mono_bbb-gig_control_ggy",
+            "decks": [
+                "ideal_blue_mono_bbb",
+                "gig_control_ggy"
             ],
             "seed": 18,
             "declared": null,
@@ -411,10 +411,10 @@
             ]
         },
         {
-            "name": "19-ideal_blue_mono-hanako_control",
+            "name": "19-ideal_blue_mono_bbb-hanako_control_bbg",
             "decks": [
-                "ideal_blue_mono",
-                "hanako_control"
+                "ideal_blue_mono_bbb",
+                "hanako_control_bbg"
             ],
             "seed": 19,
             "declared": null,
@@ -432,10 +432,10 @@
             ]
         },
         {
-            "name": "20-ideal_blue_mono-ideal_blue_mono",
+            "name": "20-ideal_blue_mono_bbb-ideal_blue_mono_bbb",
             "decks": [
-                "ideal_blue_mono",
-                "ideal_blue_mono"
+                "ideal_blue_mono_bbb",
+                "ideal_blue_mono_bbb"
             ],
             "seed": 20,
             "declared": null,
@@ -453,9 +453,9 @@
             ]
         },
         {
-            "name": "21-ideal_blue_mono-ola_rrg",
+            "name": "21-ideal_blue_mono_bbb-ola_rrg",
             "decks": [
-                "ideal_blue_mono",
+                "ideal_blue_mono_bbb",
                 "ola_rrg"
             ],
             "seed": 21,
@@ -474,9 +474,9 @@
             ]
         },
         {
-            "name": "22-ideal_blue_mono-ola_rrg_jackie",
+            "name": "22-ideal_blue_mono_bbb-ola_rrg_jackie",
             "decks": [
-                "ideal_blue_mono",
+                "ideal_blue_mono_bbb",
                 "ola_rrg_jackie"
             ],
             "seed": 22,
@@ -495,9 +495,9 @@
             ]
         },
         {
-            "name": "23-ideal_blue_mono-ola_rry",
+            "name": "23-ideal_blue_mono_bbb-ola_rry",
             "decks": [
-                "ideal_blue_mono",
+                "ideal_blue_mono_bbb",
                 "ola_rry"
             ],
             "seed": 23,
@@ -516,15 +516,15 @@
             ]
         },
         {
-            "name": "24-ideal_blue_mono-rare_totem_s_yyr",
+            "name": "24-ideal_blue_mono_bbb-relic_smasher_yyy",
             "decks": [
-                "ideal_blue_mono",
-                "rare_totem_s_yyr"
+                "ideal_blue_mono_bbb",
+                "relic_smasher_yyy"
             ],
             "seed": 24,
             "declared": null,
-            "ranks": 698,
-            "sha256": "3d7b043d97b345e4e3d6ce258537f4fac8c4c7792af1c662505bef4cf158041d",
+            "ranks": 610,
+            "sha256": "3fac752af7d40bdb5550132883a9c5ae653474fd36057292e6f6f8cb769527e7",
             "refused": [
                 {
                     "rule": "1.11",
@@ -537,36 +537,15 @@
             ]
         },
         {
-            "name": "25-ideal_blue_mono-relic_smasher",
+            "name": "25-ideal_blue_mono_bbb-yyr",
             "decks": [
-                "ideal_blue_mono",
-                "relic_smasher"
+                "ideal_blue_mono_bbb",
+                "yyr"
             ],
             "seed": 25,
             "declared": null,
-            "ranks": 523,
-            "sha256": "9d30e7cb6d198bf835fda0ea125bd113884424d90b485c11ae3e427118bb70b4",
-            "refused": [
-                {
-                    "rule": "1.11",
-                    "message": "The game has already ended (overtime): seat 0 has nothing to concede (1.16)."
-                },
-                {
-                    "rule": "1.11",
-                    "message": "The game has already ended (overtime): seat 1 has nothing to concede (1.16)."
-                }
-            ]
-        },
-        {
-            "name": "26-ideal_blue_mono-yyr",
-            "decks": [
-                "ideal_blue_mono",
-                "yyr"
-            ],
-            "seed": 26,
-            "declared": null,
-            "ranks": 282,
-            "sha256": "3d2dd70d49eb1d87e3f790be1f605826fc722eb5946bb80c191599adfaf676da",
+            "ranks": 455,
+            "sha256": "0bf19c57ce57edb0c714645040146861845038780a734f38c6f2bcf24c9fce55",
             "refused": [
                 {
                     "rule": "1.10",
@@ -579,10 +558,31 @@
             ]
         },
         {
-            "name": "27-ola_rrg-gig_control",
+            "name": "26-ideal_blue_mono_bbb-yyr_river",
+            "decks": [
+                "ideal_blue_mono_bbb",
+                "yyr_river"
+            ],
+            "seed": 26,
+            "declared": null,
+            "ranks": 226,
+            "sha256": "3370187ce0c7607a4887cf0a3c7909072c038f7e57089afa57efcc9e124db86f",
+            "refused": [
+                {
+                    "rule": "1.10",
+                    "message": "The game has already ended (seven_gigs): seat 0 has nothing to concede (1.16)."
+                },
+                {
+                    "rule": "1.10",
+                    "message": "The game has already ended (seven_gigs): seat 1 has nothing to concede (1.16)."
+                }
+            ]
+        },
+        {
+            "name": "27-ola_rrg-gig_control_ggy",
             "decks": [
                 "ola_rrg",
-                "gig_control"
+                "gig_control_ggy"
             ],
             "seed": 27,
             "declared": null,
@@ -600,10 +600,10 @@
             ]
         },
         {
-            "name": "28-ola_rrg-hanako_control",
+            "name": "28-ola_rrg-hanako_control_bbg",
             "decks": [
                 "ola_rrg",
-                "hanako_control"
+                "hanako_control_bbg"
             ],
             "seed": 28,
             "declared": null,
@@ -621,10 +621,10 @@
             ]
         },
         {
-            "name": "29-ola_rrg-ideal_blue_mono",
+            "name": "29-ola_rrg-ideal_blue_mono_bbb",
             "decks": [
                 "ola_rrg",
-                "ideal_blue_mono"
+                "ideal_blue_mono_bbb"
             ],
             "seed": 29,
             "declared": null,
@@ -705,15 +705,15 @@
             ]
         },
         {
-            "name": "33-ola_rrg-rare_totem_s_yyr",
+            "name": "33-ola_rrg-relic_smasher_yyy",
             "decks": [
                 "ola_rrg",
-                "rare_totem_s_yyr"
+                "relic_smasher_yyy"
             ],
             "seed": 33,
             "declared": null,
-            "ranks": 260,
-            "sha256": "f1858c52454113e6d2be2b0dcfd407911c93974e30a88f73b3ab5fcd9e06b190",
+            "ranks": 322,
+            "sha256": "f678fcf9c82cc299b525940265f6d1116bf0f392710e80fa62ddad9ef3364a8b",
             "refused": [
                 {
                     "rule": "1.10",
@@ -726,36 +726,15 @@
             ]
         },
         {
-            "name": "34-ola_rrg-relic_smasher",
-            "decks": [
-                "ola_rrg",
-                "relic_smasher"
-            ],
-            "seed": 34,
-            "declared": null,
-            "ranks": 508,
-            "sha256": "47ac6c995e3364b55122738aca27ba0dada4eea33c7b141c56dcec8c919f2c29",
-            "refused": [
-                {
-                    "rule": "1.11",
-                    "message": "The game has already ended (overtime): seat 0 has nothing to concede (1.16)."
-                },
-                {
-                    "rule": "1.11",
-                    "message": "The game has already ended (overtime): seat 1 has nothing to concede (1.16)."
-                }
-            ]
-        },
-        {
-            "name": "35-ola_rrg-yyr",
+            "name": "34-ola_rrg-yyr",
             "decks": [
                 "ola_rrg",
                 "yyr"
             ],
-            "seed": 35,
+            "seed": 34,
             "declared": null,
-            "ranks": 401,
-            "sha256": "7958b60f215a15d2cc09fbf454dc333049235ac888824f7f5871cc59364ddb95",
+            "ranks": 285,
+            "sha256": "5d6360dc688a94afba0a13b88064b99d2ab04232beacc5c1a0e9a88e1150f226",
             "refused": [
                 {
                     "rule": "1.10",
@@ -768,10 +747,31 @@
             ]
         },
         {
-            "name": "36-ola_rrg_jackie-gig_control",
+            "name": "35-ola_rrg-yyr_river",
+            "decks": [
+                "ola_rrg",
+                "yyr_river"
+            ],
+            "seed": 35,
+            "declared": null,
+            "ranks": 235,
+            "sha256": "e55c1d7cc3d653811973704503500c947b2736a9a144c51a7af4308b7e86c17f",
+            "refused": [
+                {
+                    "rule": "1.10",
+                    "message": "The game has already ended (seven_gigs): seat 0 has nothing to concede (1.16)."
+                },
+                {
+                    "rule": "1.10",
+                    "message": "The game has already ended (seven_gigs): seat 1 has nothing to concede (1.16)."
+                }
+            ]
+        },
+        {
+            "name": "36-ola_rrg_jackie-gig_control_ggy",
             "decks": [
                 "ola_rrg_jackie",
-                "gig_control"
+                "gig_control_ggy"
             ],
             "seed": 36,
             "declared": null,
@@ -789,10 +789,10 @@
             ]
         },
         {
-            "name": "37-ola_rrg_jackie-hanako_control",
+            "name": "37-ola_rrg_jackie-hanako_control_bbg",
             "decks": [
                 "ola_rrg_jackie",
-                "hanako_control"
+                "hanako_control_bbg"
             ],
             "seed": 37,
             "declared": null,
@@ -810,10 +810,10 @@
             ]
         },
         {
-            "name": "38-ola_rrg_jackie-ideal_blue_mono",
+            "name": "38-ola_rrg_jackie-ideal_blue_mono_bbb",
             "decks": [
                 "ola_rrg_jackie",
-                "ideal_blue_mono"
+                "ideal_blue_mono_bbb"
             ],
             "seed": 38,
             "declared": null,
@@ -894,57 +894,15 @@
             ]
         },
         {
-            "name": "42-ola_rrg_jackie-rare_totem_s_yyr",
+            "name": "42-ola_rrg_jackie-relic_smasher_yyy",
             "decks": [
                 "ola_rrg_jackie",
-                "rare_totem_s_yyr"
+                "relic_smasher_yyy"
             ],
             "seed": 42,
             "declared": null,
-            "ranks": 554,
-            "sha256": "9a28e020be7c341b77dbd17dd1661fb15b7c9dc1f37927b30a162f51599cd4d5",
-            "refused": [
-                {
-                    "rule": "1.10",
-                    "message": "The game has already ended (seven_gigs): seat 0 has nothing to concede (1.16)."
-                },
-                {
-                    "rule": "1.10",
-                    "message": "The game has already ended (seven_gigs): seat 1 has nothing to concede (1.16)."
-                }
-            ]
-        },
-        {
-            "name": "43-ola_rrg_jackie-relic_smasher",
-            "decks": [
-                "ola_rrg_jackie",
-                "relic_smasher"
-            ],
-            "seed": 43,
-            "declared": null,
-            "ranks": 292,
-            "sha256": "959adebb3740a6571b8dba46e08af53e5b44814bf7c2acbde7dc148a6fb1dc1d",
-            "refused": [
-                {
-                    "rule": "1.10",
-                    "message": "The game has already ended (seven_gigs): seat 0 has nothing to concede (1.16)."
-                },
-                {
-                    "rule": "1.10",
-                    "message": "The game has already ended (seven_gigs): seat 1 has nothing to concede (1.16)."
-                }
-            ]
-        },
-        {
-            "name": "44-ola_rrg_jackie-yyr",
-            "decks": [
-                "ola_rrg_jackie",
-                "yyr"
-            ],
-            "seed": 44,
-            "declared": null,
-            "ranks": 586,
-            "sha256": "111d2ea7ec609e2d8eeb139344b219df9b97773f7f8db53ba27a8d9f26b82450",
+            "ranks": 499,
+            "sha256": "6542d21e16e49d2e2a2d443336973e5630f86189f4038d4ac5ee6582b4c21ffd",
             "refused": [
                 {
                     "rule": "1.11",
@@ -957,10 +915,52 @@
             ]
         },
         {
-            "name": "45-ola_rry-gig_control",
+            "name": "43-ola_rrg_jackie-yyr",
+            "decks": [
+                "ola_rrg_jackie",
+                "yyr"
+            ],
+            "seed": 43,
+            "declared": null,
+            "ranks": 448,
+            "sha256": "db7729b80d0d2ab9c5e1f101944abd050b831d00d2275363a2628505110a927e",
+            "refused": [
+                {
+                    "rule": "1.11",
+                    "message": "The game has already ended (overtime): seat 0 has nothing to concede (1.16)."
+                },
+                {
+                    "rule": "1.11",
+                    "message": "The game has already ended (overtime): seat 1 has nothing to concede (1.16)."
+                }
+            ]
+        },
+        {
+            "name": "44-ola_rrg_jackie-yyr_river",
+            "decks": [
+                "ola_rrg_jackie",
+                "yyr_river"
+            ],
+            "seed": 44,
+            "declared": null,
+            "ranks": 477,
+            "sha256": "7bf3b4a0febc258f93e2c618e713e67efd04532bb95b5328c53e544b641f0477",
+            "refused": [
+                {
+                    "rule": "1.11",
+                    "message": "The game has already ended (overtime): seat 0 has nothing to concede (1.16)."
+                },
+                {
+                    "rule": "1.11",
+                    "message": "The game has already ended (overtime): seat 1 has nothing to concede (1.16)."
+                }
+            ]
+        },
+        {
+            "name": "45-ola_rry-gig_control_ggy",
             "decks": [
                 "ola_rry",
-                "gig_control"
+                "gig_control_ggy"
             ],
             "seed": 45,
             "declared": null,
@@ -978,10 +978,10 @@
             ]
         },
         {
-            "name": "46-ola_rry-hanako_control",
+            "name": "46-ola_rry-hanako_control_bbg",
             "decks": [
                 "ola_rry",
-                "hanako_control"
+                "hanako_control_bbg"
             ],
             "seed": 46,
             "declared": null,
@@ -999,10 +999,10 @@
             ]
         },
         {
-            "name": "47-ola_rry-ideal_blue_mono",
+            "name": "47-ola_rry-ideal_blue_mono_bbb",
             "decks": [
                 "ola_rry",
-                "ideal_blue_mono"
+                "ideal_blue_mono_bbb"
             ],
             "seed": 47,
             "declared": null,
@@ -1083,15 +1083,15 @@
             ]
         },
         {
-            "name": "51-ola_rry-rare_totem_s_yyr",
+            "name": "51-ola_rry-relic_smasher_yyy",
             "decks": [
                 "ola_rry",
-                "rare_totem_s_yyr"
+                "relic_smasher_yyy"
             ],
             "seed": 51,
             "declared": null,
-            "ranks": 341,
-            "sha256": "ba862d9f62a590585e9a8ed32455d4ab0017e3ead839071f46ea5a7a6a775b3d",
+            "ranks": 338,
+            "sha256": "9909ceb2757936a6f9d775dbd7e0e30693fc236fe996888d6e7a570e165eddff",
             "refused": [
                 {
                     "rule": "1.10",
@@ -1104,36 +1104,36 @@
             ]
         },
         {
-            "name": "52-ola_rry-relic_smasher",
-            "decks": [
-                "ola_rry",
-                "relic_smasher"
-            ],
-            "seed": 52,
-            "declared": null,
-            "ranks": 525,
-            "sha256": "63c78c74e7b514c9d08756ab0877e5bc62cbb815c31856b3113fbc7ce786c8b6",
-            "refused": [
-                {
-                    "rule": "1.11",
-                    "message": "The game has already ended (overtime): seat 0 has nothing to concede (1.16)."
-                },
-                {
-                    "rule": "1.11",
-                    "message": "The game has already ended (overtime): seat 1 has nothing to concede (1.16)."
-                }
-            ]
-        },
-        {
-            "name": "53-ola_rry-yyr",
+            "name": "52-ola_rry-yyr",
             "decks": [
                 "ola_rry",
                 "yyr"
             ],
+            "seed": 52,
+            "declared": null,
+            "ranks": 463,
+            "sha256": "f5e9091bf920cbe267261db0c8f0c7b9d43f6e86f5bff6096aff9ae35d6a1935",
+            "refused": [
+                {
+                    "rule": "1.10",
+                    "message": "The game has already ended (seven_gigs): seat 0 has nothing to concede (1.16)."
+                },
+                {
+                    "rule": "1.10",
+                    "message": "The game has already ended (seven_gigs): seat 1 has nothing to concede (1.16)."
+                }
+            ]
+        },
+        {
+            "name": "53-ola_rry-yyr_river",
+            "decks": [
+                "ola_rry",
+                "yyr_river"
+            ],
             "seed": 53,
             "declared": null,
-            "ranks": 574,
-            "sha256": "d9a41357ffd34d732e426b305da27878349f8c55279dd52911ca5de02fc99280",
+            "ranks": 538,
+            "sha256": "a3292e73566ad837d2ed6c68dd29f14a04ed52f72cc551be53ee7ea2d2645e2f",
             "refused": [
                 {
                     "rule": "1.11",
@@ -1146,57 +1146,15 @@
             ]
         },
         {
-            "name": "54-rare_totem_s_yyr-gig_control",
+            "name": "54-relic_smasher_yyy-gig_control_ggy",
             "decks": [
-                "rare_totem_s_yyr",
-                "gig_control"
+                "relic_smasher_yyy",
+                "gig_control_ggy"
             ],
             "seed": 54,
             "declared": null,
-            "ranks": 583,
-            "sha256": "c0f447dfb85b132958faa737cf5590da8f29322e208635eb0b49a3ca35f0a899",
-            "refused": [
-                {
-                    "rule": "1.10",
-                    "message": "The game has already ended (seven_gigs): seat 0 has nothing to concede (1.16)."
-                },
-                {
-                    "rule": "1.10",
-                    "message": "The game has already ended (seven_gigs): seat 1 has nothing to concede (1.16)."
-                }
-            ]
-        },
-        {
-            "name": "55-rare_totem_s_yyr-hanako_control",
-            "decks": [
-                "rare_totem_s_yyr",
-                "hanako_control"
-            ],
-            "seed": 55,
-            "declared": null,
-            "ranks": 444,
-            "sha256": "939d0a84644c854df5ec4b31f671982eb5c61820554d0801e224f3db84ed970a",
-            "refused": [
-                {
-                    "rule": "1.10",
-                    "message": "The game has already ended (seven_gigs): seat 0 has nothing to concede (1.16)."
-                },
-                {
-                    "rule": "1.10",
-                    "message": "The game has already ended (seven_gigs): seat 1 has nothing to concede (1.16)."
-                }
-            ]
-        },
-        {
-            "name": "56-rare_totem_s_yyr-ideal_blue_mono",
-            "decks": [
-                "rare_totem_s_yyr",
-                "ideal_blue_mono"
-            ],
-            "seed": 56,
-            "declared": null,
-            "ranks": 585,
-            "sha256": "7e549e20592ef4e7c127106bafaef6e4d1a4822f052f6508d850a1b4997c5692",
+            "ranks": 736,
+            "sha256": "4a8b91f61a5701a32aaf632ba7e03e60f687ed760ddfdf286cbaecb8177b9935",
             "refused": [
                 {
                     "rule": "1.11",
@@ -1209,36 +1167,78 @@
             ]
         },
         {
-            "name": "57-rare_totem_s_yyr-ola_rrg",
+            "name": "55-relic_smasher_yyy-hanako_control_bbg",
             "decks": [
-                "rare_totem_s_yyr",
+                "relic_smasher_yyy",
+                "hanako_control_bbg"
+            ],
+            "seed": 55,
+            "declared": null,
+            "ranks": 374,
+            "sha256": "561806e2765c2418f82803f530a2eba7207bc1359bafc3671aa5e420e68237ad",
+            "refused": [
+                {
+                    "rule": "1.10",
+                    "message": "The game has already ended (seven_gigs): seat 0 has nothing to concede (1.16)."
+                },
+                {
+                    "rule": "1.10",
+                    "message": "The game has already ended (seven_gigs): seat 1 has nothing to concede (1.16)."
+                }
+            ]
+        },
+        {
+            "name": "56-relic_smasher_yyy-ideal_blue_mono_bbb",
+            "decks": [
+                "relic_smasher_yyy",
+                "ideal_blue_mono_bbb"
+            ],
+            "seed": 56,
+            "declared": null,
+            "ranks": 450,
+            "sha256": "9531027547ba8cee05d0e5eb0561427a4355e2248e88a696e7a174e74bcca4d2",
+            "refused": [
+                {
+                    "rule": "1.10",
+                    "message": "The game has already ended (seven_gigs): seat 0 has nothing to concede (1.16)."
+                },
+                {
+                    "rule": "1.10",
+                    "message": "The game has already ended (seven_gigs): seat 1 has nothing to concede (1.16)."
+                }
+            ]
+        },
+        {
+            "name": "57-relic_smasher_yyy-ola_rrg",
+            "decks": [
+                "relic_smasher_yyy",
                 "ola_rrg"
             ],
             "seed": 57,
             "declared": null,
-            "ranks": 557,
-            "sha256": "91e241f6c2de63def66cddd868fccde3f79add86f691a733fa3c7e27ffd4c9a0",
+            "ranks": 329,
+            "sha256": "85774707af1902cc0a20d12fb6687a5cce648613c24abe9337f66a35e48eab50",
             "refused": [
                 {
-                    "rule": "1.11",
-                    "message": "The game has already ended (overtime): seat 0 has nothing to concede (1.16)."
+                    "rule": "1.10",
+                    "message": "The game has already ended (seven_gigs): seat 0 has nothing to concede (1.16)."
                 },
                 {
-                    "rule": "1.11",
-                    "message": "The game has already ended (overtime): seat 1 has nothing to concede (1.16)."
+                    "rule": "1.10",
+                    "message": "The game has already ended (seven_gigs): seat 1 has nothing to concede (1.16)."
                 }
             ]
         },
         {
-            "name": "58-rare_totem_s_yyr-ola_rrg_jackie",
+            "name": "58-relic_smasher_yyy-ola_rrg_jackie",
             "decks": [
-                "rare_totem_s_yyr",
+                "relic_smasher_yyy",
                 "ola_rrg_jackie"
             ],
             "seed": 58,
             "declared": null,
-            "ranks": 291,
-            "sha256": "e0762954bd4b557cc313272a7143f1b9552822423d1f0a3f72bdb6313c0c76ed",
+            "ranks": 322,
+            "sha256": "df3db5dc2a55484644df49680d489f1a2a9408950d186e6e6913c499cf08f30a",
             "refused": [
                 {
                     "rule": "1.10",
@@ -1251,57 +1251,15 @@
             ]
         },
         {
-            "name": "59-rare_totem_s_yyr-ola_rry",
+            "name": "59-relic_smasher_yyy-ola_rry",
             "decks": [
-                "rare_totem_s_yyr",
+                "relic_smasher_yyy",
                 "ola_rry"
             ],
             "seed": 59,
             "declared": null,
-            "ranks": 388,
-            "sha256": "2d20a12bf3753fcbabd292c5b3ac0df568d98c7489fc414feb001d396ec1b0d2",
-            "refused": [
-                {
-                    "rule": "1.10",
-                    "message": "The game has already ended (seven_gigs): seat 0 has nothing to concede (1.16)."
-                },
-                {
-                    "rule": "1.10",
-                    "message": "The game has already ended (seven_gigs): seat 1 has nothing to concede (1.16)."
-                }
-            ]
-        },
-        {
-            "name": "60-rare_totem_s_yyr-rare_totem_s_yyr",
-            "decks": [
-                "rare_totem_s_yyr",
-                "rare_totem_s_yyr"
-            ],
-            "seed": 60,
-            "declared": null,
-            "ranks": 375,
-            "sha256": "6f411bc27b8c39fda49ed0188d64242a46fe77d6b2d9a2f88a8ec8b67713e837",
-            "refused": [
-                {
-                    "rule": "1.10",
-                    "message": "The game has already ended (seven_gigs): seat 0 has nothing to concede (1.16)."
-                },
-                {
-                    "rule": "1.10",
-                    "message": "The game has already ended (seven_gigs): seat 1 has nothing to concede (1.16)."
-                }
-            ]
-        },
-        {
-            "name": "61-rare_totem_s_yyr-relic_smasher",
-            "decks": [
-                "rare_totem_s_yyr",
-                "relic_smasher"
-            ],
-            "seed": 61,
-            "declared": null,
-            "ranks": 549,
-            "sha256": "6e5dd746b45c00552568460f33e32483a9d0c30cefa95437addffbf9993f8d6a",
+            "ranks": 522,
+            "sha256": "d80e1ca03dede4e5122dd01de87a2a9bac87f0df676e584a5afbe4ef1b08826e",
             "refused": [
                 {
                     "rule": "1.11",
@@ -1314,36 +1272,78 @@
             ]
         },
         {
-            "name": "62-rare_totem_s_yyr-yyr",
+            "name": "60-relic_smasher_yyy-relic_smasher_yyy",
             "decks": [
-                "rare_totem_s_yyr",
+                "relic_smasher_yyy",
+                "relic_smasher_yyy"
+            ],
+            "seed": 60,
+            "declared": null,
+            "ranks": 287,
+            "sha256": "6ff5239f9bb66f22d30cb4e149768be03100245de51f00aa776f7a14da50077f",
+            "refused": [
+                {
+                    "rule": "1.10",
+                    "message": "The game has already ended (seven_gigs): seat 0 has nothing to concede (1.16)."
+                },
+                {
+                    "rule": "1.10",
+                    "message": "The game has already ended (seven_gigs): seat 1 has nothing to concede (1.16)."
+                }
+            ]
+        },
+        {
+            "name": "61-relic_smasher_yyy-yyr",
+            "decks": [
+                "relic_smasher_yyy",
                 "yyr"
+            ],
+            "seed": 61,
+            "declared": null,
+            "ranks": 600,
+            "sha256": "ad153aea5820537fb2fd2d955f4e537d58a4696c2245b7c5fbba11211e0ca361",
+            "refused": [
+                {
+                    "rule": "1.11",
+                    "message": "The game has already ended (overtime): seat 0 has nothing to concede (1.16)."
+                },
+                {
+                    "rule": "1.11",
+                    "message": "The game has already ended (overtime): seat 1 has nothing to concede (1.16)."
+                }
+            ]
+        },
+        {
+            "name": "62-relic_smasher_yyy-yyr_river",
+            "decks": [
+                "relic_smasher_yyy",
+                "yyr_river"
             ],
             "seed": 62,
             "declared": null,
-            "ranks": 470,
-            "sha256": "7db0fe7d76dc26bd40cf75f99cb96b4c26bc8dab123ac28598cd38eb98c0bad2",
+            "ranks": 518,
+            "sha256": "7f2c0c40e5b43a4a25c890fd459689b8bcae1e5a8c45ca10e7deadc251eaa168",
             "refused": [
                 {
-                    "rule": "1.10",
-                    "message": "The game has already ended (seven_gigs): seat 0 has nothing to concede (1.16)."
+                    "rule": "1.11",
+                    "message": "The game has already ended (overtime): seat 0 has nothing to concede (1.16)."
                 },
                 {
-                    "rule": "1.10",
-                    "message": "The game has already ended (seven_gigs): seat 1 has nothing to concede (1.16)."
+                    "rule": "1.11",
+                    "message": "The game has already ended (overtime): seat 1 has nothing to concede (1.16)."
                 }
             ]
         },
         {
-            "name": "63-relic_smasher-gig_control",
+            "name": "63-yyr-gig_control_ggy",
             "decks": [
-                "relic_smasher",
-                "gig_control"
+                "yyr",
+                "gig_control_ggy"
             ],
             "seed": 63,
             "declared": null,
-            "ranks": 326,
-            "sha256": "6ccac559e3888953f4fad472384d41a0489d817ed79797f7bcae73dece990889",
+            "ranks": 397,
+            "sha256": "866af042ab0522fed45e7b5aa79dc5a8de0902affb46ddd43d3c418e5d07afab",
             "refused": [
                 {
                     "rule": "1.10",
@@ -1356,15 +1356,15 @@
             ]
         },
         {
-            "name": "64-relic_smasher-hanako_control",
+            "name": "64-yyr-hanako_control_bbg",
             "decks": [
-                "relic_smasher",
-                "hanako_control"
+                "yyr",
+                "hanako_control_bbg"
             ],
             "seed": 64,
             "declared": null,
-            "ranks": 406,
-            "sha256": "d42df6b208c1cd0d89fb2732ce32cd0e11ce4f334627a79d97ca01b1fb1d8e31",
+            "ranks": 495,
+            "sha256": "2c0bfdd420917205871da2fede2d3e01c4360201c351b2a3d5dccaf1e54b1582",
             "refused": [
                 {
                     "rule": "1.10",
@@ -1377,15 +1377,15 @@
             ]
         },
         {
-            "name": "65-relic_smasher-ideal_blue_mono",
+            "name": "65-yyr-ideal_blue_mono_bbb",
             "decks": [
-                "relic_smasher",
-                "ideal_blue_mono"
+                "yyr",
+                "ideal_blue_mono_bbb"
             ],
             "seed": 65,
             "declared": null,
-            "ranks": 372,
-            "sha256": "68ae21dc54404483f54d55e590664a2e575d274b1569db80814eae11173fb51e",
+            "ranks": 454,
+            "sha256": "7747681a6e5600949e3308b7bf4870916418102d45d388e617f03e1bdc9a39fe",
             "refused": [
                 {
                     "rule": "1.10",
@@ -1398,36 +1398,36 @@
             ]
         },
         {
-            "name": "66-relic_smasher-ola_rrg",
+            "name": "66-yyr-ola_rrg",
             "decks": [
-                "relic_smasher",
+                "yyr",
                 "ola_rrg"
             ],
             "seed": 66,
             "declared": null,
-            "ranks": 460,
-            "sha256": "71f136dea2de853da682be9ad75d3e9bb0d93bf539e2d784cca452fe6d15f4b4",
+            "ranks": 420,
+            "sha256": "496d435703c1b8a7531ef3a7721c17b33d2acfe38af55944fbabb2efa9f009be",
             "refused": [
                 {
-                    "rule": "1.11",
-                    "message": "The game has already ended (overtime): seat 0 has nothing to concede (1.16)."
+                    "rule": "1.10",
+                    "message": "The game has already ended (seven_gigs): seat 0 has nothing to concede (1.16)."
                 },
                 {
-                    "rule": "1.11",
-                    "message": "The game has already ended (overtime): seat 1 has nothing to concede (1.16)."
+                    "rule": "1.10",
+                    "message": "The game has already ended (seven_gigs): seat 1 has nothing to concede (1.16)."
                 }
             ]
         },
         {
-            "name": "67-relic_smasher-ola_rrg_jackie",
+            "name": "67-yyr-ola_rrg_jackie",
             "decks": [
-                "relic_smasher",
+                "yyr",
                 "ola_rrg_jackie"
             ],
             "seed": 67,
             "declared": null,
-            "ranks": 385,
-            "sha256": "5ed4e0152c2978f38f5fd3a6364ad6d5883e7252a93f773c58b41464dc934973",
+            "ranks": 445,
+            "sha256": "24c03ab2e85bafe6635bdd0f6585a34255c3cd7dcb03d55b9f8e0a41947adbfa",
             "refused": [
                 {
                     "rule": "1.10",
@@ -1440,57 +1440,36 @@
             ]
         },
         {
-            "name": "68-relic_smasher-ola_rry",
+            "name": "68-yyr-ola_rry",
             "decks": [
-                "relic_smasher",
+                "yyr",
                 "ola_rry"
             ],
             "seed": 68,
             "declared": null,
-            "ranks": 536,
-            "sha256": "83133b67b41b497a36dd2f7be6fdff18c0b60606cff2d61ed00da1457c8d2eef",
+            "ranks": 320,
+            "sha256": "55d728c68b04ea42ad485473f68a8a27902a321b50d0b8408051f529d3a0f453",
             "refused": [
                 {
-                    "rule": "1.11",
-                    "message": "The game has already ended (overtime): seat 0 has nothing to concede (1.16)."
+                    "rule": "1.10",
+                    "message": "The game has already ended (seven_gigs): seat 0 has nothing to concede (1.16)."
                 },
                 {
-                    "rule": "1.11",
-                    "message": "The game has already ended (overtime): seat 1 has nothing to concede (1.16)."
+                    "rule": "1.10",
+                    "message": "The game has already ended (seven_gigs): seat 1 has nothing to concede (1.16)."
                 }
             ]
         },
         {
-            "name": "69-relic_smasher-rare_totem_s_yyr",
+            "name": "69-yyr-relic_smasher_yyy",
             "decks": [
-                "relic_smasher",
-                "rare_totem_s_yyr"
+                "yyr",
+                "relic_smasher_yyy"
             ],
             "seed": 69,
             "declared": null,
-            "ranks": 421,
-            "sha256": "be3587daafea89dd90ef280f415f878d15afe9ffaae7efc6bea03069b5d6fcdd",
-            "refused": [
-                {
-                    "rule": "1.10",
-                    "message": "The game has already ended (seven_gigs): seat 0 has nothing to concede (1.16)."
-                },
-                {
-                    "rule": "1.10",
-                    "message": "The game has already ended (seven_gigs): seat 1 has nothing to concede (1.16)."
-                }
-            ]
-        },
-        {
-            "name": "70-relic_smasher-relic_smasher",
-            "decks": [
-                "relic_smasher",
-                "relic_smasher"
-            ],
-            "seed": 70,
-            "declared": null,
-            "ranks": 525,
-            "sha256": "9cd420509813d1bd5243ed53452d405943416cb231a08f09e39da6cbc85655d7",
+            "ranks": 608,
+            "sha256": "fe8beeda0dc28accc016aff19427b294ed6613f180e3882948ab76b1ee4ca738",
             "refused": [
                 {
                     "rule": "1.11",
@@ -1503,15 +1482,36 @@
             ]
         },
         {
-            "name": "71-relic_smasher-yyr",
+            "name": "70-yyr-yyr",
             "decks": [
-                "relic_smasher",
+                "yyr",
                 "yyr"
+            ],
+            "seed": 70,
+            "declared": null,
+            "ranks": 653,
+            "sha256": "e0b11110d6030c4a023fa342ceeee9c876e4197e5d91e5610ef464748632d6e4",
+            "refused": [
+                {
+                    "rule": "1.11",
+                    "message": "The game has already ended (overtime): seat 0 has nothing to concede (1.16)."
+                },
+                {
+                    "rule": "1.11",
+                    "message": "The game has already ended (overtime): seat 1 has nothing to concede (1.16)."
+                }
+            ]
+        },
+        {
+            "name": "71-yyr-yyr_river",
+            "decks": [
+                "yyr",
+                "yyr_river"
             ],
             "seed": 71,
             "declared": null,
-            "ranks": 248,
-            "sha256": "6743a7ef331ea7f52e5ce03f75d358092005e04f8ab74bab9c10ee762d94e578",
+            "ranks": 336,
+            "sha256": "04e57afe1097856c81e2c7035aefd9714a0d49508e8d08f58bc324b5c52710d3",
             "refused": [
                 {
                     "rule": "1.10",
@@ -1524,15 +1524,15 @@
             ]
         },
         {
-            "name": "72-yyr-gig_control",
+            "name": "72-yyr_river-gig_control_ggy",
             "decks": [
-                "yyr",
-                "gig_control"
+                "yyr_river",
+                "gig_control_ggy"
             ],
             "seed": 72,
             "declared": null,
-            "ranks": 381,
-            "sha256": "f019bf821bceead11a5e25225466dfb50ce215cd822633ee357b9651bcc88798",
+            "ranks": 358,
+            "sha256": "3909057e30ce12b68e2449a9c6cd13812516d1ee8ddfafaf871e0959d2361121",
             "refused": [
                 {
                     "rule": "1.10",
@@ -1545,36 +1545,36 @@
             ]
         },
         {
-            "name": "73-yyr-hanako_control",
+            "name": "73-yyr_river-hanako_control_bbg",
             "decks": [
-                "yyr",
-                "hanako_control"
+                "yyr_river",
+                "hanako_control_bbg"
             ],
             "seed": 73,
             "declared": null,
-            "ranks": 502,
-            "sha256": "e94793d14479bf35ffd93ecf031659263a0a221fcd28ec49762cc5b00a313ce9",
+            "ranks": 679,
+            "sha256": "5f230c78f47aec52849ffdbbe697fdbf7d252ccc06fae9fd6a90678d8413456a",
             "refused": [
                 {
-                    "rule": "1.10",
-                    "message": "The game has already ended (seven_gigs): seat 0 has nothing to concede (1.16)."
+                    "rule": "1.11",
+                    "message": "The game has already ended (overtime): seat 0 has nothing to concede (1.16)."
                 },
                 {
-                    "rule": "1.10",
-                    "message": "The game has already ended (seven_gigs): seat 1 has nothing to concede (1.16)."
+                    "rule": "1.11",
+                    "message": "The game has already ended (overtime): seat 1 has nothing to concede (1.16)."
                 }
             ]
         },
         {
-            "name": "74-yyr-ideal_blue_mono",
+            "name": "74-yyr_river-ideal_blue_mono_bbb",
             "decks": [
-                "yyr",
-                "ideal_blue_mono"
+                "yyr_river",
+                "ideal_blue_mono_bbb"
             ],
             "seed": 74,
             "declared": null,
-            "ranks": 368,
-            "sha256": "b1f433617c89010692114df5bf0cfb7870137f58691cce97dbc999e6817e803b",
+            "ranks": 397,
+            "sha256": "42cb52399a1bf311886abd437ffcc8f22c77dbcea6fc7b269d49f926b1e00151",
             "refused": [
                 {
                     "rule": "1.10",
@@ -1587,36 +1587,36 @@
             ]
         },
         {
-            "name": "75-yyr-ola_rrg",
+            "name": "75-yyr_river-ola_rrg",
             "decks": [
-                "yyr",
+                "yyr_river",
                 "ola_rrg"
             ],
             "seed": 75,
             "declared": null,
-            "ranks": 330,
-            "sha256": "55fe8ea1fdcdaecebcba04dfda6b456500ef87cb55c4105953962887b88d5cf5",
+            "ranks": 619,
+            "sha256": "6b2258af16c2660e8ae8127e9193717dd8afcdfd0096d593241d81c9ae398c7a",
             "refused": [
                 {
-                    "rule": "1.10",
-                    "message": "The game has already ended (seven_gigs): seat 0 has nothing to concede (1.16)."
+                    "rule": "1.11",
+                    "message": "The game has already ended (overtime): seat 0 has nothing to concede (1.16)."
                 },
                 {
-                    "rule": "1.10",
-                    "message": "The game has already ended (seven_gigs): seat 1 has nothing to concede (1.16)."
+                    "rule": "1.11",
+                    "message": "The game has already ended (overtime): seat 1 has nothing to concede (1.16)."
                 }
             ]
         },
         {
-            "name": "76-yyr-ola_rrg_jackie",
+            "name": "76-yyr_river-ola_rrg_jackie",
             "decks": [
-                "yyr",
+                "yyr_river",
                 "ola_rrg_jackie"
             ],
             "seed": 76,
             "declared": null,
-            "ranks": 504,
-            "sha256": "e7ecd44f562cf2c4860b206452004f9eebc4e8c0ac0a0bbdaa86e35bcaa9be4b",
+            "ranks": 414,
+            "sha256": "8967dfc6decc267458b77d6cceca2f0af4c27811e8f1547e222d009205502867",
             "refused": [
                 {
                     "rule": "1.11",
@@ -1629,15 +1629,15 @@
             ]
         },
         {
-            "name": "77-yyr-ola_rry",
+            "name": "77-yyr_river-ola_rry",
             "decks": [
-                "yyr",
+                "yyr_river",
                 "ola_rry"
             ],
             "seed": 77,
             "declared": null,
-            "ranks": 251,
-            "sha256": "e0855dbfa86ba569886670511c92d14b52349a7ffef47bfd557a97696acb4107",
+            "ranks": 177,
+            "sha256": "fc79aaa4d24778cbf2e90415fb25e932bfcff99b14631e21301243d0918f800c",
             "refused": [
                 {
                     "rule": "1.10",
@@ -1650,57 +1650,15 @@
             ]
         },
         {
-            "name": "78-yyr-rare_totem_s_yyr",
+            "name": "78-yyr_river-relic_smasher_yyy",
             "decks": [
-                "yyr",
-                "rare_totem_s_yyr"
+                "yyr_river",
+                "relic_smasher_yyy"
             ],
             "seed": 78,
             "declared": null,
-            "ranks": 425,
-            "sha256": "3337e7bd6c1a6a20c8591a29b4b7e503e8644699bb3e969662be00f2f8e780f0",
-            "refused": [
-                {
-                    "rule": "1.11",
-                    "message": "The game has already ended (overtime): seat 0 has nothing to concede (1.16)."
-                },
-                {
-                    "rule": "1.11",
-                    "message": "The game has already ended (overtime): seat 1 has nothing to concede (1.16)."
-                }
-            ]
-        },
-        {
-            "name": "79-yyr-relic_smasher",
-            "decks": [
-                "yyr",
-                "relic_smasher"
-            ],
-            "seed": 79,
-            "declared": null,
-            "ranks": 553,
-            "sha256": "cb9701422c0a028d15e6a519ec4db685a62416bcc3d424233839bcecbc1d46a3",
-            "refused": [
-                {
-                    "rule": "1.11",
-                    "message": "The game has already ended (overtime): seat 0 has nothing to concede (1.16)."
-                },
-                {
-                    "rule": "1.11",
-                    "message": "The game has already ended (overtime): seat 1 has nothing to concede (1.16)."
-                }
-            ]
-        },
-        {
-            "name": "80-yyr-yyr",
-            "decks": [
-                "yyr",
-                "yyr"
-            ],
-            "seed": 80,
-            "declared": null,
-            "ranks": 409,
-            "sha256": "1c483aac12a5fa953cbb2236866b1b9de73b80ab30c7c2aa8f63b21d20ac62b2",
+            "ranks": 367,
+            "sha256": "6358f1609e5fc18e6ad39d2bb52de7017ba2305c7b8b229acdef787a53e6c850",
             "refused": [
                 {
                     "rule": "1.10",
@@ -1709,14 +1667,56 @@
                 {
                     "rule": "1.10",
                     "message": "The game has already ended (seven_gigs): seat 1 has nothing to concede (1.16)."
+                }
+            ]
+        },
+        {
+            "name": "79-yyr_river-yyr",
+            "decks": [
+                "yyr_river",
+                "yyr"
+            ],
+            "seed": 79,
+            "declared": null,
+            "ranks": 594,
+            "sha256": "7b2edca1646a9aa642da24c821c27a2a328c862b7b5a2bb800add6e8a9f037ed",
+            "refused": [
+                {
+                    "rule": "1.11",
+                    "message": "The game has already ended (overtime): seat 0 has nothing to concede (1.16)."
+                },
+                {
+                    "rule": "1.11",
+                    "message": "The game has already ended (overtime): seat 1 has nothing to concede (1.16)."
+                }
+            ]
+        },
+        {
+            "name": "80-yyr_river-yyr_river",
+            "decks": [
+                "yyr_river",
+                "yyr_river"
+            ],
+            "seed": 80,
+            "declared": null,
+            "ranks": 532,
+            "sha256": "ad7a6d16284de3da4a0c2362cad8c2f52f2b35533898cb912d4859ee8950bcf9",
+            "refused": [
+                {
+                    "rule": "1.11",
+                    "message": "The game has already ended (overtime): seat 0 has nothing to concede (1.16)."
+                },
+                {
+                    "rule": "1.11",
+                    "message": "The game has already ended (overtime): seat 1 has nothing to concede (1.16)."
                 }
             ]
         },
         {
             "name": "cyberpunk-board",
             "decks": [
-                "gig_control",
-                "hanako_control"
+                "gig_control_ggy",
+                "hanako_control_bbg"
             ],
             "seed": null,
             "declared": {
@@ -1819,8 +1819,8 @@
         {
             "name": "cyberpunk-effects",
             "decks": [
-                "relic_smasher",
-                "rare_totem_s_yyr"
+                "relic_smasher_yyy",
+                "yyr_river"
             ],
             "seed": null,
             "declared": {
@@ -1953,8 +1953,8 @@
         {
             "name": "cyberpunk-overtime",
             "decks": [
-                "gig_control",
-                "hanako_control"
+                "gig_control_ggy",
+                "hanako_control_bbg"
             ],
             "seed": null,
             "declared": {
@@ -2056,7 +2056,7 @@
             "name": "cyberpunk-replacements",
             "decks": [
                 "ola_rrg_jackie",
-                "gig_control"
+                "gig_control_ggy"
             ],
             "seed": null,
             "declared": {
@@ -2206,8 +2206,8 @@
         {
             "name": "cyberpunk-setup",
             "decks": [
-                "gig_control",
-                "hanako_control"
+                "gig_control_ggy",
+                "hanako_control_bbg"
             ],
             "seed": null,
             "declared": {
@@ -2257,8 +2257,8 @@
         {
             "name": "cyberpunk-turn",
             "decks": [
-                "gig_control",
-                "hanako_control"
+                "gig_control_ggy",
+                "hanako_control_bbg"
             ],
             "seed": null,
             "declared": {
@@ -2373,8 +2373,8 @@
         {
             "name": "go-second-after-a-tie",
             "decks": [
-                "gig_control",
-                "hanako_control"
+                "gig_control_ggy",
+                "hanako_control_bbg"
             ],
             "seed": null,
             "declared": {
@@ -2421,8 +2421,8 @@
         {
             "name": "both-seats-mulligan",
             "decks": [
-                "hanako_control",
-                "gig_control"
+                "hanako_control_bbg",
+                "gig_control_ggy"
             ],
             "seed": null,
             "declared": {
@@ -2471,7 +2471,7 @@
             "name": "a-reacted-attack",
             "decks": [
                 "yyr",
-                "gig_control"
+                "gig_control_ggy"
             ],
             "seed": null,
             "declared": {
@@ -2552,7 +2552,7 @@
             "name": "a-reacted-activation",
             "decks": [
                 "yyr",
-                "relic_smasher"
+                "relic_smasher_yyy"
             ],
             "seed": null,
             "declared": {
@@ -2638,8 +2638,8 @@
         {
             "name": "a-nocturne-chosen-twice",
             "decks": [
-                "hanako_control",
-                "gig_control"
+                "hanako_control_bbg",
+                "gig_control_ggy"
             ],
             "seed": null,
             "declared": {
@@ -2825,8 +2825,8 @@
         {
             "name": "an-empty-deck-loses",
             "decks": [
-                "gig_control",
-                "hanako_control"
+                "gig_control_ggy",
+                "hanako_control_bbg"
             ],
             "seed": null,
             "declared": {
@@ -2972,104 +2972,104 @@
     ],
     "moments": {
         "attack:declare": [
-            1467,
-            1499
+            1450,
+            1436
         ],
         "attack:fight": [
-            40,
+            36,
             28
         ],
         "attack:react": [
-            748,
-            703
+            740,
+            753
         ],
         "attack:steal": [
-            1889,
-            1940
+            1946,
+            1939
         ],
         "effect:pending": [
-            1691,
-            1680
+            1773,
+            1765
         ],
         "effect:resolving": [
-            5272,
-            5304
+            5287,
+            5334
         ],
         "effect:suspended": [
-            11,
+            16,
             14
         ],
         "overtime": [
-            364,
-            365
+            374,
+            375
         ],
         "phase:end": [
-            2416,
-            2418
+            2407,
+            2412
         ],
         "phase:main": [
-            12495,
-            12579
+            12619,
+            12706
         ],
         "phase:setup": [
             377,
             289
         ],
         "phase:start": [
-            3925,
-            3878
+            3921,
+            3869
         ],
         "request:choose_number": [
             217,
-            185
+            197
         ],
         "request:choose_option": [
-            29,
-            43
+            30,
+            44
         ],
         "request:choose_targets": [
-            774,
-            786
+            769,
+            791
         ],
         "request:first_or_second": [
             6,
             88
         ],
         "request:main_phase": [
-            2836,
-            2908
+            2817,
+            2966
         ],
         "request:mulligan": [
             93,
             95
         ],
         "request:none": [
-            13021,
-            12925
+            13189,
+            12870
         ],
         "request:optional_effect": [
-            244,
-            235
+            238,
+            238
         ],
         "request:order_effects": [
-            113,
-            107
+            121,
+            124
         ],
         "request:order_replacements": [
             0,
             2
         ],
         "request:react": [
-            728,
-            681
+            720,
+            731
         ],
         "request:roll_in": [
-            501,
-            516
+            508,
+            501
         ],
         "request:steal": [
-            651,
-            593
+            616,
+            629
         ]
     }
 }

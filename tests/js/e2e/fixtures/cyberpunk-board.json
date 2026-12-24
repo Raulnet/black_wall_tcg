@@ -1,8 +1,8 @@
 {
     "game": "cyberpunk_tcg",
     "decks": [
-        "gig control",
-        "Hanako Control"
+        "gig control GGY",
+        "Hanako Control BBG"
     ],
     "seats": [
         {
@@ -277,11 +277,11 @@
             }
         }
     ],
-    "harvestedFrom": "la partie de test du plateau (cyberpunk E9/4.1, ADR 0725, 0726) : humain gig control contre CPU Hanako Control, chaque point pris juste avant le geste de l'humain qu'une fiche d'écran du palier B joue ; tour 1 la vente de Take Control, Corpo Security jouée, puis Augmented Negotiators qu'il manque des €$ pour jouer (le refus) ; tour 3 l'appel de Hanako Arasaka: Daughter of the Emperor (aucun {Call}) et Augmented Negotiators ; tour 4 le CPU joue Peace Offering, attaque le Gig area et vole le d4 ; tour 5 Riot Shield équipé sur Augmented Negotiators, qui attaque Jacked-In Voodoo Boy dépensé et le vainc (3 contre 2) ; tour 7 l'attaque du Gig area, le vol du d4 rival, passer ; le design B3, B4, B5, B6, B8, B9, B10 (cp-anim-kit)",
+    "harvestedFrom": "la partie de test du plateau (cyberpunk E9/4.1, ADR 0725, 0726) : humain gig control GGY contre CPU Hanako Control BBG, chaque point pris juste avant le geste de l'humain qu'une fiche d'écran du palier B joue ; tour 1 la vente de Take Control, Corpo Security jouée, puis Augmented Negotiators qu'il manque des €$ pour jouer (le refus) ; tour 3 l'appel de Hanako Arasaka: Daughter of the Emperor (aucun {Call}) et Augmented Negotiators ; tour 4 le CPU joue Peace Offering, attaque le Gig area et vole le d4 ; tour 5 Riot Shield équipé sur Augmented Negotiators, qui attaque Jacked-In Voodoo Boy dépensé et le vainc (3 contre 2) ; tour 7 l'attaque du Gig area, le vol du d4 rival, passer ; le design B3, B4, B5, B6, B8, B9, B10 (cp-anim-kit)",
     "record": {
         "provenance": {
-            "revision": "f1f2b79d2",
-            "date": "2026-12-17",
+            "revision": "219f67a28",
+            "date": "2026-12-24",
             "schemaVersions": [
                 "1.15"
             ],
@@ -7616,5 +7616,5 @@
             }
         ]
     },
-    "fingerprint": "7f9bea37416c7d7d580029b31abe151ec83a572cd7b25bd58cadc1e52c12689b"
+    "fingerprint": "65e2c909eac29ddd6ad1805dc85fbbd5aa402f51dc6605a58b0160f0f1ed1147"
 }

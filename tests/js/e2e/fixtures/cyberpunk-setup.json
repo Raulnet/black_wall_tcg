@@ -1,8 +1,8 @@
 {
     "game": "cyberpunk_tcg",
     "decks": [
-        "gig control",
-        "Hanako Control"
+        "gig control GGY",
+        "Hanako Control BBG"
     ],
     "seats": [
         {
@@ -101,8 +101,8 @@
     "harvestedFrom": "le design B1 · mise en place (cp-anim-kit) : le siège humain gagne le d20 14 contre 9, joue premier, six cartes distinctes en main, garde sa main ; le CPU garde la sienne",
     "record": {
         "provenance": {
-            "revision": "f1f2b79d2",
-            "date": "2026-12-17",
+            "revision": "219f67a28",
+            "date": "2026-12-24",
             "schemaVersions": [
                 "1.15"
             ],
@@ -2844,5 +2844,5 @@
             }
         ]
     },
-    "fingerprint": "e2ab91db0d8af7e69a3ae5ba9c4d617e0ad450cb45d9e3c6bbffdb3f3e0cf191"
+    "fingerprint": "fc7080c5f8a3dce10a57d04ac8b6a076bb95e21990f22da88854d40230e67287"
 }

@@ -1,8 +1,8 @@
 {
     "game": "cyberpunk_tcg",
     "decks": [
-        "gig control",
-        "Hanako Control"
+        "gig control GGY",
+        "Hanako Control BBG"
     ],
     "seats": [
         {
@@ -275,8 +275,8 @@
     "harvestedFrom": "la partie déclarée du tour (cyberpunk E8/2.11, TurnDeclarations), un second take-control au dessus du deck du siège humain pour que sa phase principale du tour 3 offre ensemble une vente, une Unit, un appel de Legend et une attaque ; le design B2, B3, B4, B6, B7, B8, B10, B14 (cp-anim-kit) ; depuis la cyberpunk E8/2.20, Corpo Security imprime « This Unit can't attack » : l'attaquant est l'Augmented Negotiators joué au tour 3, l'attaque et le vol au tour 5, la défense au tour 6",
     "record": {
         "provenance": {
-            "revision": "f1f2b79d2",
-            "date": "2026-12-17",
+            "revision": "219f67a28",
+            "date": "2026-12-24",
             "schemaVersions": [
                 "1.15"
             ],
@@ -6706,5 +6706,5 @@
             }
         ]
     },
-    "fingerprint": "cabb3d0e71a9847676a6823e5c2eecd104765609a6af099c99c27209318167ac"
+    "fingerprint": "86a951453f670fdc58198dc4b35f179e2522470da9beee2d40137b7890cc53bd"
 }

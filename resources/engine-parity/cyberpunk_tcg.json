@@ -10,15 +10,15 @@
     },
     "requests": {
         "advance": {
-            "occurrences": 42635,
+            "occurrences": 42858,
             "gaps": 0
         },
         "legal-actions": {
-            "occurrences": 13578,
+            "occurrences": 13688,
             "gaps": 0
         },
         "answer": {
-            "occurrences": 13563,
+            "occurrences": 13673,
             "gaps": 0
         },
         "play": {
@@ -30,11 +30,11 @@
             "gaps": 0
         },
         "decide": {
-            "occurrences": 13573,
+            "occurrences": 13683,
             "gaps": 0
         },
         "concede": {
-            "occurrences": 27156,
+            "occurrences": 27376,
             "gaps": 0
         }
     },
@@ -79,91 +79,91 @@
             {
                 "line": "check_seven_gigs",
                 "state": "compared",
-                "occurrences": 1344,
+                "occurrences": 1338,
                 "gaps": 0
             },
             {
                 "line": "start_of_turn_effects",
                 "state": "compared",
-                "occurrences": 1289,
+                "occurrences": 1286,
                 "gaps": 0
             },
             {
                 "line": "ready",
                 "state": "compared",
-                "occurrences": 1289,
+                "occurrences": 1286,
                 "gaps": 0
             },
             {
                 "line": "draw",
                 "state": "compared",
-                "occurrences": 1289,
+                "occurrences": 1286,
                 "gaps": 0
             },
             {
                 "line": "open_main_phase",
                 "state": "compared",
-                "occurrences": 1280,
+                "occurrences": 1277,
                 "gaps": 0
             },
             {
                 "line": "open_react_step",
                 "state": "compared",
-                "occurrences": 1441,
+                "occurrences": 1483,
                 "gaps": 0
             },
             {
                 "line": "fight",
                 "state": "compared",
-                "occurrences": 61,
+                "occurrences": 57,
                 "gaps": 0
             },
             {
                 "line": "open_steal_step",
                 "state": "compared",
-                "occurrences": 1238,
+                "occurrences": 1247,
                 "gaps": 0
             },
             {
                 "line": "steal",
                 "state": "compared",
-                "occurrences": 1387,
+                "occurrences": 1433,
                 "gaps": 0
             },
             {
                 "line": "end_of_turn_triggers",
                 "state": "compared",
-                "occurrences": 89,
+                "occurrences": 83,
                 "gaps": 0
             },
             {
                 "line": "end_of_turn_effects",
                 "state": "compared",
-                "occurrences": 1267,
+                "occurrences": 1264,
                 "gaps": 0
             },
             {
                 "line": "lose_lag",
                 "state": "compared",
-                "occurrences": 1267,
+                "occurrences": 1264,
                 "gaps": 0
             },
             {
                 "line": "reset_turn_actions",
                 "state": "compared",
-                "occurrences": 1267,
+                "occurrences": 1264,
                 "gaps": 0
             },
             {
                 "line": "begin_overtime",
                 "state": "compared",
-                "occurrences": 39,
+                "occurrences": 42,
                 "gaps": 0
             },
             {
                 "line": "begin_turn",
                 "state": "compared",
-                "occurrences": 1240,
+                "occurrences": 1234,
                 "gaps": 0
             }
         ],
@@ -171,19 +171,19 @@
             {
                 "line": "ask_effect_order",
                 "state": "compared",
-                "occurrences": 256,
+                "occurrences": 281,
                 "gaps": 0
             },
             {
                 "line": "open_effect",
                 "state": "compared",
-                "occurrences": 1819,
+                "occurrences": 1806,
                 "gaps": 0
             },
             {
                 "line": "open_replacement",
                 "state": "compared",
-                "occurrences": 8,
+                "occurrences": 9,
                 "gaps": 0
             },
             {
@@ -195,25 +195,25 @@
             {
                 "line": "ask_choice",
                 "state": "compared",
-                "occurrences": 2852,
+                "occurrences": 2863,
                 "gaps": 0
             },
             {
                 "line": "resolve_instruction",
                 "state": "compared",
-                "occurrences": 3889,
+                "occurrences": 3898,
                 "gaps": 0
             },
             {
                 "line": "finish_effect",
                 "state": "compared",
-                "occurrences": 2534,
+                "occurrences": 2547,
                 "gaps": 0
             },
             {
                 "line": "resume_main_phase",
                 "state": "compared",
-                "occurrences": 1469,
+                "occurrences": 1479,
                 "gaps": 0
             },
             {
@@ -227,19 +227,19 @@
             {
                 "line": "add",
                 "state": "compared",
-                "occurrences": 194,
+                "occurrences": 186,
                 "gaps": 0
             },
             {
                 "line": "adjust",
                 "state": "compared",
-                "occurrences": 295,
+                "occurrences": 305,
                 "gaps": 0
             },
             {
                 "line": "attack",
                 "state": "compared",
-                "occurrences": 35,
+                "occurrences": 33,
                 "gaps": 0
             },
             {
@@ -251,7 +251,7 @@
             {
                 "line": "call",
                 "state": "compared",
-                "occurrences": 13,
+                "occurrences": 9,
                 "gaps": 0
             },
             {
@@ -269,25 +269,25 @@
             {
                 "line": "decrease",
                 "state": "compared",
-                "occurrences": 101,
+                "occurrences": 98,
                 "gaps": 0
             },
             {
                 "line": "defeat",
                 "state": "compared",
-                "occurrences": 76,
+                "occurrences": 75,
                 "gaps": 0
             },
             {
                 "line": "discard",
                 "state": "compared",
-                "occurrences": 50,
+                "occurrences": 59,
                 "gaps": 0
             },
             {
                 "line": "draw",
                 "state": "compared",
-                "occurrences": 572,
+                "occurrences": 559,
                 "gaps": 0
             },
             {
@@ -305,31 +305,31 @@
             {
                 "line": "give",
                 "state": "compared",
-                "occurrences": 57,
+                "occurrences": 52,
                 "gaps": 0
             },
             {
                 "line": "have",
                 "state": "compared",
-                "occurrences": 27,
+                "occurrences": 26,
                 "gaps": 0
             },
             {
                 "line": "ignore",
                 "state": "compared",
-                "occurrences": 83,
+                "occurrences": 82,
                 "gaps": 0
             },
             {
                 "line": "increase",
                 "state": "compared",
-                "occurrences": 41,
+                "occurrences": 46,
                 "gaps": 0
             },
             {
                 "line": "look_at",
                 "state": "compared",
-                "occurrences": 11,
+                "occurrences": 7,
                 "gaps": 0
             },
             {
@@ -347,25 +347,25 @@
             {
                 "line": "pay",
                 "state": "compared",
-                "occurrences": 7,
+                "occurrences": 8,
                 "gaps": 0
             },
             {
                 "line": "play",
                 "state": "compared",
-                "occurrences": 175,
+                "occurrences": 165,
                 "gaps": 0
             },
             {
                 "line": "ready",
                 "state": "compared",
-                "occurrences": 167,
+                "occurrences": 173,
                 "gaps": 0
             },
             {
                 "line": "reroll",
                 "state": "compared",
-                "occurrences": 83,
+                "occurrences": 82,
                 "gaps": 0
             },
             {
@@ -377,19 +377,19 @@
             {
                 "line": "reveal",
                 "state": "compared",
-                "occurrences": 80,
+                "occurrences": 77,
                 "gaps": 0
             },
             {
                 "line": "search",
                 "state": "compared",
-                "occurrences": 110,
+                "occurrences": 108,
                 "gaps": 0
             },
             {
                 "line": "sell",
                 "state": "compared",
-                "occurrences": 7,
+                "occurrences": 13,
                 "gaps": 0
             },
             {
@@ -401,25 +401,25 @@
             {
                 "line": "spend",
                 "state": "compared",
-                "occurrences": 56,
+                "occurrences": 59,
                 "gaps": 0
             },
             {
                 "line": "steal",
                 "state": "compared",
-                "occurrences": 21,
+                "occurrences": 22,
                 "gaps": 0
             },
             {
                 "line": "swap",
                 "state": "compared",
-                "occurrences": 148,
+                "occurrences": 150,
                 "gaps": 0
             },
             {
                 "line": "trash",
                 "state": "compared",
-                "occurrences": 76,
+                "occurrences": 68,
                 "gaps": 0
             },
             {
@@ -445,31 +445,31 @@
             {
                 "line": "roll_in",
                 "state": "compared",
-                "occurrences": 1134,
+                "occurrences": 1126,
                 "gaps": 0
             },
             {
                 "line": "main_phase",
                 "state": "compared",
-                "occurrences": 6294,
+                "occurrences": 6333,
                 "gaps": 0
             },
             {
                 "line": "react",
                 "state": "compared",
-                "occurrences": 1464,
+                "occurrences": 1506,
                 "gaps": 0
             },
             {
                 "line": "steal",
                 "state": "compared",
-                "occurrences": 1264,
+                "occurrences": 1265,
                 "gaps": 0
             },
             {
                 "line": "optional_effect",
                 "state": "compared",
-                "occurrences": 557,
+                "occurrences": 554,
                 "gaps": 0
             },
             {
@@ -481,19 +481,19 @@
             {
                 "line": "choose_option",
                 "state": "compared",
-                "occurrences": 92,
+                "occurrences": 94,
                 "gaps": 0
             },
             {
                 "line": "choose_number",
                 "state": "compared",
-                "occurrences": 437,
+                "occurrences": 449,
                 "gaps": 0
             },
             {
                 "line": "order_effects",
                 "state": "compared",
-                "occurrences": 256,
+                "occurrences": 281,
                 "gaps": 0
             },
             {
@@ -531,13 +531,13 @@
             {
                 "line": "roll_gig",
                 "state": "compared",
-                "occurrences": 1126,
+                "occurrences": 1118,
                 "gaps": 0
             },
             {
                 "line": "sell_for_turn",
                 "state": "compared",
-                "occurrences": 1074,
+                "occurrences": 1072,
                 "gaps": 0
             },
             {
@@ -549,37 +549,37 @@
             {
                 "line": "play_unit",
                 "state": "compared",
-                "occurrences": 765,
+                "occurrences": 772,
                 "gaps": 0
             },
             {
                 "line": "play_gear",
                 "state": "compared",
-                "occurrences": 210,
+                "occurrences": 209,
                 "gaps": 0
             },
             {
                 "line": "play_program",
                 "state": "compared",
-                "occurrences": 423,
+                "occurrences": 415,
                 "gaps": 0
             },
             {
                 "line": "play_legend",
                 "state": "compared",
-                "occurrences": 120,
+                "occurrences": 124,
                 "gaps": 0
             },
             {
                 "line": "attack",
                 "state": "compared",
-                "occurrences": 1441,
+                "occurrences": 1483,
                 "gaps": 0
             },
             {
                 "line": "pass_turn",
                 "state": "compared",
-                "occurrences": 1267,
+                "occurrences": 1264,
                 "gaps": 0
             },
             {
@@ -603,7 +603,7 @@
             {
                 "line": "end_react_step",
                 "state": "compared",
-                "occurrences": 1441,
+                "occurrences": 1483,
                 "gaps": 0
             },
             {
@@ -627,13 +627,13 @@
             {
                 "line": "steal_gig",
                 "state": "compared",
-                "occurrences": 1264,
+                "occurrences": 1265,
                 "gaps": 0
             },
             {
                 "line": "apply_effect",
                 "state": "compared",
-                "occurrences": 518,
+                "occurrences": 515,
                 "gaps": 0
             },
             {
@@ -657,19 +657,19 @@
             {
                 "line": "choose_option",
                 "state": "compared",
-                "occurrences": 92,
+                "occurrences": 94,
                 "gaps": 0
             },
             {
                 "line": "choose_number",
                 "state": "compared",
-                "occurrences": 437,
+                "occurrences": 449,
                 "gaps": 0
             },
             {
                 "line": "resolve_effect",
                 "state": "compared",
-                "occurrences": 256,
+                "occurrences": 281,
                 "gaps": 0
             },
             {
@@ -701,49 +701,49 @@
             {
                 "line": "sell_call_play_activate_attack_pass",
                 "state": "compared",
-                "occurrences": 4518,
+                "occurrences": 4560,
                 "gaps": 0
             },
             {
                 "line": "end_react_step",
                 "state": "compared",
-                "occurrences": 348,
+                "occurrences": 346,
                 "gaps": 0
             },
             {
                 "line": "steal_first_gig",
                 "state": "compared",
-                "occurrences": 1187,
+                "occurrences": 1189,
                 "gaps": 0
             },
             {
                 "line": "apply_effect",
                 "state": "compared",
-                "occurrences": 468,
+                "occurrences": 465,
                 "gaps": 0
             },
             {
                 "line": "first_targets",
                 "state": "compared",
-                "occurrences": 1361,
+                "occurrences": 1375,
                 "gaps": 0
             },
             {
                 "line": "first_option",
                 "state": "compared",
-                "occurrences": 68,
+                "occurrences": 70,
                 "gaps": 0
             },
             {
                 "line": "highest_number",
                 "state": "compared",
-                "occurrences": 387,
+                "occurrences": 393,
                 "gaps": 0
             },
             {
                 "line": "first_arrived_effect",
                 "state": "compared",
-                "occurrences": 217,
+                "occurrences": 242,
                 "gaps": 0
             },
             {
@@ -761,7 +761,7 @@
             {
                 "line": "only_legal_action",
                 "state": "compared",
-                "occurrences": 2694,
+                "occurrences": 2718,
                 "gaps": 0
             },
             {
@@ -795,13 +795,13 @@
             {
                 "line": "asked",
                 "state": "compared",
-                "occurrences": 13578,
+                "occurrences": 13688,
                 "gaps": 0
             },
             {
                 "line": "not_asked",
                 "state": "compared",
-                "occurrences": 13578,
+                "occurrences": 13688,
                 "gaps": 0
             }
         ],
@@ -809,7 +809,7 @@
             {
                 "line": "advance",
                 "state": "compared",
-                "occurrences": 13578,
+                "occurrences": 13688,
                 "gaps": 0
             }
         ]

@@ -1,9 +1,9 @@
 {
     "decks": {
         "accepted": {
-            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "text": "# gig control GGY\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
             "renamed": {},
-            "title": "gig control",
+            "title": "gig control GGY",
             "legends": [
                 "hanako-arasaka-daughter-of-the-emperor",
                 "kerry-eurodyne-axe-attitude-audience",
@@ -105,9 +105,9 @@
             ]
         },
         "accepted-crlf-bom": {
-            "text": "﻿# gig control\r\n\r\n// Legends (3)\r\n1 Hanako Arasaka: Daughter of the Emperor\r\n1 Kerry Eurodyne: Axe, Attitude, Audience\r\n1 Padre: Man of the Cross\r\n\r\n// Units (15)\r\n3 Corpo Security\r\n3 Augmented Negotiators\r\n2 MaxTac Squadron\r\n3 MaxTac AV\r\n2 MaxTac Suppression Team\r\n2 Sandayu Oda: Hanako's Guardian\r\n\r\n// Gears (12)\r\n3 Mandibular Upgrade\r\n3 Riot Shield\r\n3 Zetatech Faceplate\r\n3 Sandevistan\r\n\r\n// Programs (13)\r\n3 Afterparty at Lizzie's\r\n3 Peace Offering\r\n3 Synapse Burnout\r\n2 Take Control\r\n2 Memory Relapse\r\n",
+            "text": "﻿# gig control GGY\r\n\r\n// Legends (3)\r\n1 Hanako Arasaka: Daughter of the Emperor\r\n1 Kerry Eurodyne: Axe, Attitude, Audience\r\n1 Padre: Man of the Cross\r\n\r\n// Units (15)\r\n3 Corpo Security\r\n3 Augmented Negotiators\r\n2 MaxTac Squadron\r\n3 MaxTac AV\r\n2 MaxTac Suppression Team\r\n2 Sandayu Oda: Hanako's Guardian\r\n\r\n// Gears (12)\r\n3 Mandibular Upgrade\r\n3 Riot Shield\r\n3 Zetatech Faceplate\r\n3 Sandevistan\r\n\r\n// Programs (13)\r\n3 Afterparty at Lizzie's\r\n3 Peace Offering\r\n3 Synapse Burnout\r\n2 Take Control\r\n2 Memory Relapse\r\n",
             "renamed": {},
-            "title": "gig control",
+            "title": "gig control GGY",
             "legends": [
                 "hanako-arasaka-daughter-of-the-emperor",
                 "kerry-eurodyne-axe-attitude-audience",
@@ -157,9 +157,9 @@
             ]
         },
         "accepted-unicode-breaks": {
-            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\f2 MaxTac Squadron\n3 MaxTac AV\f2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\u20283 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "text": "# gig control GGY\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\f2 MaxTac Squadron\n3 MaxTac AV\f2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\u20283 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
             "renamed": {},
-            "title": "gig control",
+            "title": "gig control GGY",
             "legends": [
                 "hanako-arasaka-daughter-of-the-emperor",
                 "kerry-eurodyne-axe-attitude-audience",
@@ -209,9 +209,9 @@
             ]
         },
         "accepted-case-and-spaces": {
-            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n  3  \tcORPO sECURITY\t\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "text": "# gig control GGY\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n  3  \tcORPO sECURITY\t\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
             "renamed": {},
-            "title": "gig control",
+            "title": "gig control GGY",
             "legends": [
                 "hanako-arasaka-daughter-of-the-emperor",
                 "kerry-eurodyne-axe-attitude-audience",
@@ -261,9 +261,9 @@
             ]
         },
         "accepted-accents-case": {
-            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 GILDED MATÓN\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "text": "# gig control GGY\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 GILDED MATÓN\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
             "renamed": {},
-            "title": "gig control",
+            "title": "gig control GGY",
             "legends": [
                 "hanako-arasaka-daughter-of-the-emperor",
                 "kerry-eurodyne-axe-attitude-audience",
@@ -313,9 +313,9 @@
             ]
         },
         "accepted-colon-spacing": {
-            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda  :Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "text": "# gig control GGY\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda  :Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
             "renamed": {},
-            "title": "gig control",
+            "title": "gig control GGY",
             "legends": [
                 "hanako-arasaka-daughter-of-the-emperor",
                 "kerry-eurodyne-axe-attitude-audience",
@@ -365,9 +365,9 @@
             ]
         },
         "accepted-headings": {
-            "text": "# gig control\n\n// Legends \n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n//uNITS\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n//  Gears( 99 )\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "text": "# gig control GGY\n\n// Legends \n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n//uNITS\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n//  Gears( 99 )\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
             "renamed": {},
-            "title": "gig control",
+            "title": "gig control GGY",
             "legends": [
                 "hanako-arasaka-daughter-of-the-emperor",
                 "kerry-eurodyne-axe-attitude-audience",
@@ -417,9 +417,9 @@
             ]
         },
         "accepted-comments": {
-            "text": "// comment first, the title after\n// (3)\n# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// sided in against Gigs\n//\n// Éa! no\n// 3 cards\n// Ⅰ\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "text": "// comment first, the title after\n// (3)\n# gig control GGY\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// sided in against Gigs\n//\n// Éa! no\n// 3 cards\n// Ⅰ\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
             "renamed": {},
-            "title": "gig control",
+            "title": "gig control GGY",
             "legends": [
                 "hanako-arasaka-daughter-of-the-emperor",
                 "kerry-eurodyne-axe-attitude-audience",
@@ -469,9 +469,9 @@
             ]
         },
         "accepted-quantity-zeros": {
-            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n003 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "text": "# gig control GGY\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n003 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
             "renamed": {},
-            "title": "gig control",
+            "title": "gig control GGY",
             "legends": [
                 "hanako-arasaka-daughter-of-the-emperor",
                 "kerry-eurodyne-axe-attitude-audience",
@@ -545,135 +545,135 @@
             "rule": null
         },
         "second-title": {
-            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n# again\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "text": "# gig control GGY\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n# again\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
             "renamed": {},
-            "refused": "The deck « gig control » is refused: a title (`# name`) only opens the list (line 8).",
+            "refused": "The deck « gig control GGY » is refused: a title (`# name`) only opens the list (line 8).",
             "rule": null
         },
         "second-title-empty": {
-            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n#\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "text": "# gig control GGY\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n#\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
             "renamed": {},
-            "refused": "The deck « gig control » is refused: a title (`# name`) only opens the list (line 8).",
+            "refused": "The deck « gig control GGY » is refused: a title (`# name`) only opens the list (line 8).",
             "rule": null
         },
         "unknown-heading": {
-            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Eddies (5)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "text": "# gig control GGY\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Eddies (5)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
             "renamed": {},
-            "refused": "The deck « gig control » is refused: this heading opens no section of a Cyberpunk deck (line 16); a card line needs a valid heading above it (line 17); a card line needs a valid heading above it (line 18); a card line needs a valid heading above it (line 19); a card line needs a valid heading above it (line 20).",
+            "refused": "The deck « gig control GGY » is refused: this heading opens no section of a Cyberpunk deck (line 16); a card line needs a valid heading above it (line 17); a card line needs a valid heading above it (line 18); a card line needs a valid heading above it (line 19); a card line needs a valid heading above it (line 20).",
             "rule": null
         },
         "unknown-heading-accent": {
-            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Équipements\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "text": "# gig control GGY\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Équipements\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
             "renamed": {},
-            "refused": "The deck « gig control » is refused: this heading opens no section of a Cyberpunk deck (line 16); a card line needs a valid heading above it (line 17); a card line needs a valid heading above it (line 18); a card line needs a valid heading above it (line 19); a card line needs a valid heading above it (line 20).",
+            "refused": "The deck « gig control GGY » is refused: this heading opens no section of a Cyberpunk deck (line 16); a card line needs a valid heading above it (line 17); a card line needs a valid heading above it (line 18); a card line needs a valid heading above it (line 19); a card line needs a valid heading above it (line 20).",
             "rule": null
         },
         "unknown-heading-counted-by-a-word": {
-            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Eddies (x)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "text": "# gig control GGY\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Eddies (x)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
             "renamed": {},
-            "refused": "The deck « gig control » is refused: this heading opens no section of a Cyberpunk deck (line 16); a card line needs a valid heading above it (line 17); a card line needs a valid heading above it (line 18); a card line needs a valid heading above it (line 19); a card line needs a valid heading above it (line 20).",
+            "refused": "The deck « gig control GGY » is refused: this heading opens no section of a Cyberpunk deck (line 16); a card line needs a valid heading above it (line 17); a card line needs a valid heading above it (line 18); a card line needs a valid heading above it (line 19); a card line needs a valid heading above it (line 20).",
             "rule": null
         },
         "malformed-heading-no-parenthesis": {
-            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears 12\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "text": "# gig control GGY\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears 12\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
             "renamed": {},
-            "refused": "The deck « gig control » is refused: a heading is `// Word (count)`, the count an integer (line 16); a card line needs a valid heading above it (line 17); a card line needs a valid heading above it (line 18); a card line needs a valid heading above it (line 19); a card line needs a valid heading above it (line 20).",
+            "refused": "The deck « gig control GGY » is refused: a heading is `// Word (count)`, the count an integer (line 16); a card line needs a valid heading above it (line 17); a card line needs a valid heading above it (line 18); a card line needs a valid heading above it (line 19); a card line needs a valid heading above it (line 20).",
             "rule": null
         },
         "malformed-heading-word": {
-            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (x)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "text": "# gig control GGY\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (x)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
             "renamed": {},
-            "refused": "The deck « gig control » is refused: a heading is `// Word (count)`, the count an integer (line 16); a card line needs a valid heading above it (line 17); a card line needs a valid heading above it (line 18); a card line needs a valid heading above it (line 19); a card line needs a valid heading above it (line 20).",
+            "refused": "The deck « gig control GGY » is refused: a heading is `// Word (count)`, the count an integer (line 16); a card line needs a valid heading above it (line 17); a card line needs a valid heading above it (line 18); a card line needs a valid heading above it (line 19); a card line needs a valid heading above it (line 20).",
             "rule": null
         },
         "malformed-heading-empty": {
-            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears ()\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "text": "# gig control GGY\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears ()\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
             "renamed": {},
-            "refused": "The deck « gig control » is refused: a heading is `// Word (count)`, the count an integer (line 16); a card line needs a valid heading above it (line 17); a card line needs a valid heading above it (line 18); a card line needs a valid heading above it (line 19); a card line needs a valid heading above it (line 20).",
+            "refused": "The deck « gig control GGY » is refused: a heading is `// Word (count)`, the count an integer (line 16); a card line needs a valid heading above it (line 17); a card line needs a valid heading above it (line 18); a card line needs a valid heading above it (line 19); a card line needs a valid heading above it (line 20).",
             "rule": null
         },
         "malformed-heading-tail": {
-            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12) x\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "text": "# gig control GGY\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12) x\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
             "renamed": {},
-            "refused": "The deck « gig control » is refused: a heading is `// Word (count)`, the count an integer (line 16); a card line needs a valid heading above it (line 17); a card line needs a valid heading above it (line 18); a card line needs a valid heading above it (line 19); a card line needs a valid heading above it (line 20).",
+            "refused": "The deck « gig control GGY » is refused: a heading is `// Word (count)`, the count an integer (line 16); a card line needs a valid heading above it (line 17); a card line needs a valid heading above it (line 18); a card line needs a valid heading above it (line 19); a card line needs a valid heading above it (line 20).",
             "rule": null
         },
         "malformed-heading-open": {
-            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "text": "# gig control GGY\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
             "renamed": {},
-            "refused": "The deck « gig control » is refused: a heading is `// Word (count)`, the count an integer (line 16); a card line needs a valid heading above it (line 17); a card line needs a valid heading above it (line 18); a card line needs a valid heading above it (line 19); a card line needs a valid heading above it (line 20).",
+            "refused": "The deck « gig control GGY » is refused: a heading is `// Word (count)`, the count an integer (line 16); a card line needs a valid heading above it (line 17); a card line needs a valid heading above it (line 18); a card line needs a valid heading above it (line 19); a card line needs a valid heading above it (line 20).",
             "rule": null
         },
         "malformed-heading-digits": {
-            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (١)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "text": "# gig control GGY\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (١)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
             "renamed": {},
-            "refused": "The deck « gig control » is refused: a heading is `// Word (count)`, the count an integer (line 16); a card line needs a valid heading above it (line 17); a card line needs a valid heading above it (line 18); a card line needs a valid heading above it (line 19); a card line needs a valid heading above it (line 20).",
+            "refused": "The deck « gig control GGY » is refused: a heading is `// Word (count)`, the count an integer (line 16); a card line needs a valid heading above it (line 17); a card line needs a valid heading above it (line 18); a card line needs a valid heading above it (line 19); a card line needs a valid heading above it (line 20).",
             "rule": null
         },
         "no-heading": {
-            "text": "# gig control\n\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "text": "# gig control GGY\n\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
             "renamed": {},
-            "refused": "The deck « gig control » is refused: a card line needs a valid heading above it (line 3); a card line needs a valid heading above it (line 4); a card line needs a valid heading above it (line 5).",
+            "refused": "The deck « gig control GGY » is refused: a card line needs a valid heading above it (line 3); a card line needs a valid heading above it (line 4); a card line needs a valid heading above it (line 5).",
             "rule": null
         },
         "quantity-missing": {
-            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\nCorpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "text": "# gig control GGY\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\nCorpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
             "renamed": {},
-            "refused": "The deck « gig control » is refused: a card line starts with its quantity (line 9).",
+            "refused": "The deck « gig control GGY » is refused: a card line starts with its quantity (line 9).",
             "rule": null
         },
         "quantity-x3": {
-            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\nx3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "text": "# gig control GGY\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\nx3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
             "renamed": {},
-            "refused": "The deck « gig control » is refused: a card line starts with its quantity (line 9).",
+            "refused": "The deck « gig control GGY » is refused: a card line starts with its quantity (line 9).",
             "rule": null
         },
         "quantity-3x": {
-            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3x Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "text": "# gig control GGY\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3x Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
             "renamed": {},
-            "refused": "The deck « gig control » is refused: a quantity is an integer (line 9).",
+            "refused": "The deck « gig control GGY » is refused: a quantity is an integer (line 9).",
             "rule": null
         },
         "quantity-decimal": {
-            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n2.5 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "text": "# gig control GGY\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n2.5 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
             "renamed": {},
-            "refused": "The deck « gig control » is refused: a quantity is an integer (line 9).",
+            "refused": "The deck « gig control GGY » is refused: a quantity is an integer (line 9).",
             "rule": null
         },
         "quantity-arabic-digit": {
-            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n٣ Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "text": "# gig control GGY\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n٣ Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
             "renamed": {},
-            "refused": "The deck « gig control » is refused: a card line starts with its quantity (line 9).",
+            "refused": "The deck « gig control GGY » is refused: a card line starts with its quantity (line 9).",
             "rule": null
         },
         "quantity-superscript": {
-            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n³ Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "text": "# gig control GGY\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n³ Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
             "renamed": {},
-            "refused": "The deck « gig control » is refused: a card line starts with its quantity (line 9).",
+            "refused": "The deck « gig control GGY » is refused: a card line starts with its quantity (line 9).",
             "rule": null
         },
         "quantity-zero": {
-            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n00 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "text": "# gig control GGY\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n00 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
             "renamed": {},
-            "refused": "The deck « gig control » is refused: a quantity is at least 1 (line 9).",
+            "refused": "The deck « gig control GGY » is refused: a quantity is at least 1 (line 9).",
             "rule": null
         },
         "quantity-zero-no-name": {
-            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n0\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "text": "# gig control GGY\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n0\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
             "renamed": {},
-            "refused": "The deck « gig control » is refused: a quantity is at least 1 (line 9).",
+            "refused": "The deck « gig control GGY » is refused: a quantity is at least 1 (line 9).",
             "rule": null
         },
         "leading-nbsp": {
-            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n 3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "text": "# gig control GGY\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n 3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
             "renamed": {},
-            "refused": "The deck « gig control » is refused: a card line starts with its quantity (line 9).",
+            "refused": "The deck « gig control GGY » is refused: a card line starts with its quantity (line 9).",
             "rule": null
         },
         "name-missing": {
-            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "text": "# gig control GGY\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
             "renamed": {},
-            "refused": "The deck « gig control » is refused: a card line is `quantity Name` or `quantity Name: Subtitle` (line 9).",
+            "refused": "The deck « gig control GGY » is refused: a card line is `quantity Name` or `quantity Name: Subtitle` (line 9).",
             "rule": null
         },
         "name-missing-before-heading": {
@@ -683,15 +683,15 @@
             "rule": null
         },
         "name-half": {
-            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda:\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "text": "# gig control GGY\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda:\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
             "renamed": {},
-            "refused": "The deck « gig control » is refused: a card line is `quantity Name` or `quantity Name: Subtitle` (line 14).",
+            "refused": "The deck « gig control GGY » is refused: a card line is `quantity Name` or `quantity Name: Subtitle` (line 14).",
             "rule": null
         },
         "name-other-half": {
-            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 : Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "text": "# gig control GGY\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 : Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
             "renamed": {},
-            "refused": "The deck « gig control » is refused: a card line is `quantity Name` or `quantity Name: Subtitle` (line 14).",
+            "refused": "The deck « gig control GGY » is refused: a card line is `quantity Name` or `quantity Name: Subtitle` (line 14).",
             "rule": null
         },
         "several-format-faults": {
@@ -701,21 +701,21 @@
             "rule": null
         },
         "unknown-cards": {
-            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Securité\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot: Shield: Again\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "text": "# gig control GGY\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Securité\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot: Shield: Again\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
             "renamed": {},
-            "refused": "The deck « gig control » is refused: « Corpo Securité » names no card of the corpus (line 9); « Riot: Shield: Again » names no card of the corpus (line 18).",
+            "refused": "The deck « gig control GGY » is refused: « Corpo Securité » names no card of the corpus (line 9); « Riot: Shield: Again » names no card of the corpus (line 18).",
             "rule": null
         },
         "unknown-in-sideboard": {
-            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n\n// Sideboard (1)\n1 Nobody\n",
+            "text": "# gig control GGY\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n\n// Sideboard (1)\n1 Nobody\n",
             "renamed": {},
-            "refused": "The deck « gig control » is refused: « Nobody » names no card of the corpus (line 30).",
+            "refused": "The deck « gig control GGY » is refused: « Nobody » names no card of the corpus (line 30).",
             "rule": null
         },
         "two-legends": {
-            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "text": "# gig control GGY\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
             "renamed": {},
-            "refused": "The deck « gig control » is refused: rule 7.3: 2 Legend card(s), a deck contains 3 (line 4, 5); rule 7.3.4: over the RAM Limit of its colour (line 10, 19).",
+            "refused": "The deck « gig control GGY » is refused: rule 7.3: 2 Legend card(s), a deck contains 3 (line 4, 5); rule 7.3.4: over the RAM Limit of its colour (line 10, 19).",
             "rule": "7.3"
         },
         "no-legend": {
@@ -725,27 +725,27 @@
             "rule": "7.3"
         },
         "unit-in-legends": {
-            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Corpo Security\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "text": "# gig control GGY\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Corpo Security\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
             "renamed": {},
-            "refused": "The deck « gig control » is refused: rule 7.3: not a Legend card (line 6); rule 7.3.4: over the RAM Limit of its colour (line 11, 20).",
+            "refused": "The deck « gig control GGY » is refused: rule 7.3: not a Legend card (line 6); rule 7.3.4: over the RAM Limit of its colour (line 11, 20).",
             "rule": "7.3"
         },
         "legend-in-main": {
-            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Padre: Man of the Cross\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "text": "# gig control GGY\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Padre: Man of the Cross\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
             "renamed": {},
-            "refused": "The deck « gig control » is refused: rule 7.3: a Legend in the main deck (line 14).",
+            "refused": "The deck « gig control GGY » is refused: rule 7.3: a Legend in the main deck (line 14).",
             "rule": "7.3"
         },
         "main-39": {
-            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n2 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "text": "# gig control GGY\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n2 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
             "renamed": {},
-            "refused": "The deck « gig control » is refused: rule 7.3.2: a main deck of 39 cards, not 40 to 50 (line 9, 10, 11, 12, 13, 14, 17, 18, 19, 20, 23, 24, 25, 26, 27).",
+            "refused": "The deck « gig control GGY » is refused: rule 7.3.2: a main deck of 39 cards, not 40 to 50 (line 9, 10, 11, 12, 13, 14, 17, 18, 19, 20, 23, 24, 25, 26, 27).",
             "rule": "7.3.2"
         },
         "accepted-main-50": {
-            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n\n3 Gilded Matón\n3 Corporate Surveillance\n3 Cyberpsychosis\n1 Kiroshi Optics\n",
+            "text": "# gig control GGY\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n\n3 Gilded Matón\n3 Corporate Surveillance\n3 Cyberpsychosis\n1 Kiroshi Optics\n",
             "renamed": {},
-            "title": "gig control",
+            "title": "gig control GGY",
             "legends": [
                 "hanako-arasaka-daughter-of-the-emperor",
                 "kerry-eurodyne-axe-attitude-audience",
@@ -805,61 +805,61 @@
             ]
         },
         "main-51": {
-            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n\n3 Gilded Matón\n3 Corporate Surveillance\n3 Cyberpsychosis\n2 Kiroshi Optics\n",
+            "text": "# gig control GGY\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n\n3 Gilded Matón\n3 Corporate Surveillance\n3 Cyberpsychosis\n2 Kiroshi Optics\n",
             "renamed": {},
-            "refused": "The deck « gig control » is refused: rule 7.3.2: a main deck of 51 cards, not 40 to 50 (line 9, 10, 11, 12, 13, 14, 17, 18, 19, 20, 23, 24, 25, 26, 27, 29, 30, 31, 32).",
+            "refused": "The deck « gig control GGY » is refused: rule 7.3.2: a main deck of 51 cards, not 40 to 50 (line 9, 10, 11, 12, 13, 14, 17, 18, 19, 20, 23, 24, 25, 26, 27, 29, 30, 31, 32).",
             "rule": "7.3.2"
         },
         "four-copies": {
-            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n4 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "text": "# gig control GGY\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n4 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
             "renamed": {},
-            "refused": "The deck « gig control » is refused: rule 7.3.3: 4 copies of « Corpo Security », at most 3 (rule 7.3.3) (line 9).",
+            "refused": "The deck « gig control GGY » is refused: rule 7.3.3: 4 copies of « Corpo Security », at most 3 (rule 7.3.3) (line 9).",
             "rule": "7.3.3"
         },
         "four-copies-in-two-lines": {
-            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n2 Riot Shield\n1 Mantis Blades\n2 riot shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "text": "# gig control GGY\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n2 Riot Shield\n1 Mantis Blades\n2 riot shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
             "renamed": {},
-            "refused": "The deck « gig control » is refused: rule 7.3.3: 4 copies of « Riot Shield », at most 3 (rule 7.3.3) (line 18, 20); rule 7.3.4: over the RAM Limit of its colour (line 19).",
+            "refused": "The deck « gig control GGY » is refused: rule 7.3.3: 4 copies of « Riot Shield », at most 3 (rule 7.3.3) (line 18, 20); rule 7.3.4: over the RAM Limit of its colour (line 19).",
             "rule": "7.3.3"
         },
         "four-copies-with-sideboard": {
-            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n\n// Sideboard (3)\n2 Take Control\n1 Memory Relapse\n2 Corpo Security\n",
+            "text": "# gig control GGY\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n\n// Sideboard (3)\n2 Take Control\n1 Memory Relapse\n2 Corpo Security\n",
             "renamed": {},
-            "refused": "The deck « gig control » is refused: rule 7.3.3: 5 copies of « Corpo Security », at most 3 (rule 7.3.3) (line 9, 32); rule 7.3.3: 4 copies of « Take Control », at most 3 (rule 7.3.3) (line 26, 30).",
+            "refused": "The deck « gig control GGY » is refused: rule 7.3.3: 5 copies of « Corpo Security », at most 3 (rule 7.3.3) (line 9, 32); rule 7.3.3: 4 copies of « Take Control », at most 3 (rule 7.3.3) (line 26, 30).",
             "rule": "7.3.3"
         },
         "huge-quantity": {
-            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n9000000000 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "text": "# gig control GGY\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n9000000000 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
             "renamed": {},
-            "refused": "The deck « gig control » is refused: rule 7.3.2: a main deck of 9000000037 cards, not 40 to 50 (line 9, 10, 11, 12, 13, 14, 17, 18, 19, 20, 23, 24, 25, 26, 27); rule 7.3.3: 9000000000 copies of « Corpo Security », at most 3 (rule 7.3.3) (line 9).",
+            "refused": "The deck « gig control GGY » is refused: rule 7.3.2: a main deck of 9000000037 cards, not 40 to 50 (line 9, 10, 11, 12, 13, 14, 17, 18, 19, 20, 23, 24, 25, 26, 27); rule 7.3.3: 9000000000 copies of « Corpo Security », at most 3 (rule 7.3.3) (line 9).",
             "rule": "7.3.2"
         },
         "one-legend-twice": {
-            "text": "# gig control\n\n// Legends (3)\n2 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "text": "# gig control GGY\n\n// Legends (3)\n2 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
             "renamed": {},
-            "refused": "The deck « gig control » is refused: rule 7.3.1: 2 Legends named « Hanako Arasaka » (Hanako Arasaka: Daughter of the Emperor), at most 1 (rule 7.3.1) (line 4).",
+            "refused": "The deck « gig control GGY » is refused: rule 7.3.1: 2 Legends named « Hanako Arasaka » (Hanako Arasaka: Daughter of the Emperor), at most 1 (rule 7.3.1) (line 4).",
             "rule": "7.3.1"
         },
         "two-legends-one-name": {
-            "text": "# gig control\n\n// Legends (3)\n1 V: Corporate Exile\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 V: Streetkid\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "text": "# gig control GGY\n\n// Legends (3)\n1 V: Corporate Exile\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 V: Streetkid\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
             "renamed": {},
-            "refused": "The deck « gig control » is refused: rule 7.3.1: 2 Legends named « V » (V: Corporate Exile, V: Streetkid), at most 1 (rule 7.3.1) (line 4, 6); rule 7.3.4: over the RAM Limit of its colour (line 9, 11, 12, 14, 18, 20, 24, 25, 26, 27).",
+            "refused": "The deck « gig control GGY » is refused: rule 7.3.1: 2 Legends named « V » (V: Corporate Exile, V: Streetkid), at most 1 (rule 7.3.1) (line 4, 6); rule 7.3.4: over the RAM Limit of its colour (line 9, 11, 12, 14, 18, 20, 24, 25, 26, 27).",
             "rule": "7.3.1"
         },
         "ampersand-first-half": {
-            "text": "# gig control\n\n// Legends (3)\n1 V: Streetkid\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre & V: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "text": "# gig control GGY\n\n// Legends (3)\n1 V: Streetkid\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre & V: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
             "renamed": {
                 "padre-man-of-the-cross": "Padre & V"
             },
-            "refused": "The deck « gig control » is refused: rule 7.3.1: 2 Legends named « V » (V: Streetkid, Padre & V: Man of the Cross), at most 1 (rule 7.3.1) (line 4, 6); rule 7.3.4: over the RAM Limit of its colour (line 11, 20).",
+            "refused": "The deck « gig control GGY » is refused: rule 7.3.1: 2 Legends named « V » (V: Streetkid, Padre & V: Man of the Cross), at most 1 (rule 7.3.1) (line 4, 6); rule 7.3.4: over the RAM Limit of its colour (line 11, 20).",
             "rule": "7.3.1"
         },
         "ampersand-no-shared-half": {
-            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre & V: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "text": "# gig control GGY\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre & V: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
             "renamed": {
                 "padre-man-of-the-cross": "Padre & V"
             },
-            "title": "gig control",
+            "title": "gig control GGY",
             "legends": [
                 "hanako-arasaka-daughter-of-the-emperor",
                 "kerry-eurodyne-axe-attitude-audience",
@@ -909,21 +909,21 @@
             ]
         },
         "ram-over": {
-            "text": "# gig control\n\n// Legends (3)\n1 V: Streetkid\n1 Jackie Welles: Pour One Out For Me\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "text": "# gig control GGY\n\n// Legends (3)\n1 V: Streetkid\n1 Jackie Welles: Pour One Out For Me\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
             "renamed": {},
-            "refused": "The deck « gig control » is refused: rule 7.3.4: over the RAM Limit of its colour (line 10, 11, 13, 17, 19, 20, 23).",
+            "refused": "The deck « gig control GGY » is refused: rule 7.3.4: over the RAM Limit of its colour (line 10, 11, 13, 17, 19, 20, 23).",
             "rule": "7.3.4"
         },
         "ram-none": {
-            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Rebecca: Having a Moment\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Guts: Rebecca's Carnage\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+            "text": "# gig control GGY\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Rebecca: Having a Moment\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Guts: Rebecca's Carnage\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
             "renamed": {},
-            "refused": "The deck « gig control » is refused: rule 7.3.4: over the RAM Limit of its colour (line 11, 20); rule 7.3.4: a card without RAM (ADR 0571) (line 6, 18).",
+            "refused": "The deck « gig control GGY » is refused: rule 7.3.4: over the RAM Limit of its colour (line 11, 20); rule 7.3.4: a card without RAM (ADR 0571) (line 6, 18).",
             "rule": "7.3.4"
         },
         "ram-none-in-sideboard": {
-            "text": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n\n// Sideboard\n1 Guts: Rebecca's Carnage\n1 Padre: Man of the Cross\n",
+            "text": "# gig control GGY\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n\n// Sideboard\n1 Guts: Rebecca's Carnage\n1 Padre: Man of the Cross\n",
             "renamed": {},
-            "title": "gig control",
+            "title": "gig control GGY",
             "legends": [
                 "hanako-arasaka-daughter-of-the-emperor",
                 "kerry-eurodyne-axe-attitude-audience",
@@ -983,12 +983,12 @@
         {
             "decks": [
                 {
-                    "name": "gig_control",
-                    "list": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n"
+                    "name": "gig_control_ggy",
+                    "list": "# gig control GGY\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n"
                 },
                 {
-                    "name": "hanako_control",
-                    "list": "# Hanako Control\n\n// Legends (3)\n1 Alt Cunningham: Soulkiller Architect\n1 Hanako Arasaka: Daughter of the Emperor\n1 Jackie Welles: Pour One Out For Me\n\n// Units (11)\n3 Jacked-In Voodoo Boy\n3 Pepe Najarro: Working Doubles\n2 Lizzy Wizzy: Delicate Weapon\n3 Maman Brigitte: Spirit of Death\n\n// Programs (29)\n2 Floor It\n3 Peace Offering\n3 Trust No One\n2 Take Control\n3 Three Mouths, One Desire\n3 Chrome Reverie\n3 Nocturne OP55 N1\n3 Pyramid Song\n2 Memory Relapse\n3 Les Élémens\n2 Towerfall\n\n// Sideboard (7)\n2 Valentino Street Racer\n2 Placide: Voodoo Sentinel\n3 Riot Shield\n"
+                    "name": "hanako_control_bbg",
+                    "list": "# Hanako Control BBG\n\n// Legends (3)\n1 Alt Cunningham: Soulkiller Architect\n1 Hanako Arasaka: Daughter of the Emperor\n1 Jackie Welles: Pour One Out For Me\n\n// Units (11)\n3 Jacked-In Voodoo Boy\n3 Pepe Najarro: Working Doubles\n2 Lizzy Wizzy: Delicate Weapon\n3 Maman Brigitte: Spirit of Death\n\n// Programs (29)\n2 Floor It\n3 Peace Offering\n3 Trust No One\n2 Take Control\n3 Three Mouths, One Desire\n3 Chrome Reverie\n3 Nocturne OP55 N1\n3 Pyramid Song\n2 Memory Relapse\n3 Les Élémens\n2 Towerfall\n\n// Sideboard (7)\n2 Valentino Street Racer\n2 Placide: Voodoo Sentinel\n3 Riot Shield\n"
                 }
             ],
             "seed": 1001,
@@ -1005,8 +1005,8 @@
         {
             "decks": [
                 {
-                    "name": "ideal_blue_mono",
-                    "list": "# IDEAL BLUE MONO\n\n// Legends (3)\n1 Alt Cunningham: Soulkiller Architect\n1 Jackie Welles: Pour One Out For Me\n1 V: Corporate Exile\n\n// Units (19)\n2 Mox Inciters\n2 Psycho Squad\n2 Rita Wheeler: No Stupid Questions\n2 Lizzy Wizzy: Delicate Weapon\n2 Maman Brigitte: Spirit of Death\n1 MT0D12 Flathead\n2 Rogue Amendiares: Queen of the Afterlife\n2 Judy Álvarez: Nothing to Doubt\n2 Modded Kusanagi\n2 Placide: Voodoo Sentinel\n\n// Gears (5)\n1 Tetratronic Rippler\n2 Dying Night: V's Pistol\n2 NetWatch Netdriver\n\n// Programs (20)\n2 Floor It\n2 Trust No One\n2 Reboot Optics\n2 Three Mouths, One Desire\n2 Chrome Reverie\n2 Nocturne OP55 N1\n2 Pyramid Song\n2 Unlikely Bond\n2 Les Élémens\n2 Towerfall\n\n// Sideboard (7)\n1 Mox Inciters\n1 Rita Wheeler: No Stupid Questions\n2 Westbrook Netrunner\n1 Lizzy Wizzy: Delicate Weapon\n2 MT0D12 Flathead\n"
+                    "name": "ideal_blue_mono_bbb",
+                    "list": "# IDEAL BLUE MONO BBB\n\n// Legends (3)\n1 Alt Cunningham: Soulkiller Architect\n1 Jackie Welles: Pour One Out For Me\n1 V: Corporate Exile\n\n// Units (19)\n2 Mox Inciters\n2 Psycho Squad\n2 Rita Wheeler: No Stupid Questions\n2 Lizzy Wizzy: Delicate Weapon\n2 Maman Brigitte: Spirit of Death\n1 MT0D12 Flathead\n2 Rogue Amendiares: Queen of the Afterlife\n2 Judy Álvarez: Nothing to Doubt\n2 Modded Kusanagi\n2 Placide: Voodoo Sentinel\n\n// Gears (5)\n1 Tetratronic Rippler\n2 Dying Night: V's Pistol\n2 NetWatch Netdriver\n\n// Programs (20)\n2 Floor It\n2 Trust No One\n2 Reboot Optics\n2 Three Mouths, One Desire\n2 Chrome Reverie\n2 Nocturne OP55 N1\n2 Pyramid Song\n2 Unlikely Bond\n2 Les Élémens\n2 Towerfall\n\n// Sideboard (7)\n1 Mox Inciters\n1 Rita Wheeler: No Stupid Questions\n2 Westbrook Netrunner\n1 Lizzy Wizzy: Delicate Weapon\n2 MT0D12 Flathead\n"
                 },
                 {
                     "name": "yyr",
@@ -1027,8 +1027,8 @@
         {
             "decks": [
                 {
-                    "name": "relic_smasher",
-                    "list": "# Relic Smasher\n\n// Legends (3)\n1 Muamar Reyes: El Capitán\n1 River Ward: Detective on the Hunt\n1 Rogue Amendiares: Preem Solo\n\n// Units (18)\n3 Secondhand Bombus\n3 Augmented Negotiators\n2 Hanako Arasaka: In a Gilded Cage\n1 Caliber: Totentanz's Top Dog\n2 MaxTac Suppression Team\n3 Rockn' Rockerboy\n2 Jackie Welles: Ride or Die Choom\n2 Adam Smasher: Metal Over Meat\n\n// Gears (13)\n3 Mandibular Upgrade\n3 Adrenaline Converter\n3 Zetatech Faceplate\n2 Gorilla Arms\n2 The Relic: Experimental Biochip\n\n// Programs (11)\n2 Safety Override\n3 The Heist\n3 Live with the Aftermath\n3 Bootleg Black Sapphire Show\n\n// Sideboard (7)\n1 Offduty Malfini\n2 Caliber: Totentanz's Top Dog\n2 Heywood Ripperdoc\n1 Adam Smasher: Metal Over Meat\n1 Safety Override\n"
+                    "name": "relic_smasher_yyy",
+                    "list": "# Relic Smasher YYY\n\n// Legends (3)\n1 Muamar Reyes: El Capitán\n1 River Ward: Detective on the Hunt\n1 Rogue Amendiares: Preem Solo\n\n// Units (18)\n3 Secondhand Bombus\n3 Augmented Negotiators\n2 Hanako Arasaka: In a Gilded Cage\n1 Caliber: Totentanz's Top Dog\n2 MaxTac Suppression Team\n3 Rockn' Rockerboy\n2 Jackie Welles: Ride or Die Choom\n2 Adam Smasher: Metal Over Meat\n\n// Gears (13)\n3 Mandibular Upgrade\n3 Adrenaline Converter\n3 Zetatech Faceplate\n2 Gorilla Arms\n2 The Relic: Experimental Biochip\n\n// Programs (11)\n2 Safety Override\n3 The Heist\n3 Live with the Aftermath\n3 Bootleg Black Sapphire Show\n\n// Sideboard (7)\n1 Offduty Malfini\n2 Caliber: Totentanz's Top Dog\n2 Heywood Ripperdoc\n1 Adam Smasher: Metal Over Meat\n1 Safety Override\n"
                 },
                 {
                     "name": "ola_rrg",
@@ -1053,8 +1053,8 @@
                     "list": "# OLA RRG Jackie\n\n// Legends (3)\n1 Jackie Welles: Mama's Favorite\n1 V: Streetkid\n1 Adam Smasher: Ender of Legends\n\n// Units (14)\n1 Maelstrom Zealots\n2 Meredith Stout: Stone Cold Corpo\n3 Pepe Najarro: Working Doubles\n2 MaxTac AV\n2 Johnny Silverhand: Never Stop Fighting\n1 Minotaur\n3 Yorinobu Arasaka: Steel Dragon\n\n// Gears (10)\n3 Mantis Blades\n2 Deadman Transmitter\n2 Riot Shield\n3 Satori: Sword of Saburo\n\n// Programs (16)\n3 Industrial Assembly\n3 Peace Offering\n3 Synapse Burnout\n2 Bonnie and Clyde\n3 Memory Relapse\n2 Carnage at the Colosseum\n\n// Sideboard (7)\n2 Minotaur\n1 Riot Shield\n2 Detonate\n1 Bonnie and Clyde\n1 Over the Edge\n"
                 },
                 {
-                    "name": "relic_smasher",
-                    "list": "# Relic Smasher\n\n// Legends (3)\n1 Muamar Reyes: El Capitán\n1 River Ward: Detective on the Hunt\n1 Rogue Amendiares: Preem Solo\n\n// Units (18)\n3 Secondhand Bombus\n3 Augmented Negotiators\n2 Hanako Arasaka: In a Gilded Cage\n1 Caliber: Totentanz's Top Dog\n2 MaxTac Suppression Team\n3 Rockn' Rockerboy\n2 Jackie Welles: Ride or Die Choom\n2 Adam Smasher: Metal Over Meat\n\n// Gears (13)\n3 Mandibular Upgrade\n3 Adrenaline Converter\n3 Zetatech Faceplate\n2 Gorilla Arms\n2 The Relic: Experimental Biochip\n\n// Programs (11)\n2 Safety Override\n3 The Heist\n3 Live with the Aftermath\n3 Bootleg Black Sapphire Show\n\n// Sideboard (7)\n1 Offduty Malfini\n2 Caliber: Totentanz's Top Dog\n2 Heywood Ripperdoc\n1 Adam Smasher: Metal Over Meat\n1 Safety Override\n"
+                    "name": "relic_smasher_yyy",
+                    "list": "# Relic Smasher YYY\n\n// Legends (3)\n1 Muamar Reyes: El Capitán\n1 River Ward: Detective on the Hunt\n1 Rogue Amendiares: Preem Solo\n\n// Units (18)\n3 Secondhand Bombus\n3 Augmented Negotiators\n2 Hanako Arasaka: In a Gilded Cage\n1 Caliber: Totentanz's Top Dog\n2 MaxTac Suppression Team\n3 Rockn' Rockerboy\n2 Jackie Welles: Ride or Die Choom\n2 Adam Smasher: Metal Over Meat\n\n// Gears (13)\n3 Mandibular Upgrade\n3 Adrenaline Converter\n3 Zetatech Faceplate\n2 Gorilla Arms\n2 The Relic: Experimental Biochip\n\n// Programs (11)\n2 Safety Override\n3 The Heist\n3 Live with the Aftermath\n3 Bootleg Black Sapphire Show\n\n// Sideboard (7)\n1 Offduty Malfini\n2 Caliber: Totentanz's Top Dog\n2 Heywood Ripperdoc\n1 Adam Smasher: Metal Over Meat\n1 Safety Override\n"
                 }
             ],
             "seed": 5610,
@@ -1075,8 +1075,8 @@
                     "list": "# OLA RRG Jackie\n\n// Legends (3)\n1 Jackie Welles: Mama's Favorite\n1 V: Streetkid\n1 Adam Smasher: Ender of Legends\n\n// Units (14)\n1 Maelstrom Zealots\n2 Meredith Stout: Stone Cold Corpo\n3 Pepe Najarro: Working Doubles\n2 MaxTac AV\n2 Johnny Silverhand: Never Stop Fighting\n1 Minotaur\n3 Yorinobu Arasaka: Steel Dragon\n\n// Gears (10)\n3 Mantis Blades\n2 Deadman Transmitter\n2 Riot Shield\n3 Satori: Sword of Saburo\n\n// Programs (16)\n3 Industrial Assembly\n3 Peace Offering\n3 Synapse Burnout\n2 Bonnie and Clyde\n3 Memory Relapse\n2 Carnage at the Colosseum\n\n// Sideboard (7)\n2 Minotaur\n1 Riot Shield\n2 Detonate\n1 Bonnie and Clyde\n1 Over the Edge\n"
                 },
                 {
-                    "name": "relic_smasher",
-                    "list": "# Relic Smasher\n\n// Legends (3)\n1 Muamar Reyes: El Capitán\n1 River Ward: Detective on the Hunt\n1 Rogue Amendiares: Preem Solo\n\n// Units (18)\n3 Secondhand Bombus\n3 Augmented Negotiators\n2 Hanako Arasaka: In a Gilded Cage\n1 Caliber: Totentanz's Top Dog\n2 MaxTac Suppression Team\n3 Rockn' Rockerboy\n2 Jackie Welles: Ride or Die Choom\n2 Adam Smasher: Metal Over Meat\n\n// Gears (13)\n3 Mandibular Upgrade\n3 Adrenaline Converter\n3 Zetatech Faceplate\n2 Gorilla Arms\n2 The Relic: Experimental Biochip\n\n// Programs (11)\n2 Safety Override\n3 The Heist\n3 Live with the Aftermath\n3 Bootleg Black Sapphire Show\n\n// Sideboard (7)\n1 Offduty Malfini\n2 Caliber: Totentanz's Top Dog\n2 Heywood Ripperdoc\n1 Adam Smasher: Metal Over Meat\n1 Safety Override\n"
+                    "name": "relic_smasher_yyy",
+                    "list": "# Relic Smasher YYY\n\n// Legends (3)\n1 Muamar Reyes: El Capitán\n1 River Ward: Detective on the Hunt\n1 Rogue Amendiares: Preem Solo\n\n// Units (18)\n3 Secondhand Bombus\n3 Augmented Negotiators\n2 Hanako Arasaka: In a Gilded Cage\n1 Caliber: Totentanz's Top Dog\n2 MaxTac Suppression Team\n3 Rockn' Rockerboy\n2 Jackie Welles: Ride or Die Choom\n2 Adam Smasher: Metal Over Meat\n\n// Gears (13)\n3 Mandibular Upgrade\n3 Adrenaline Converter\n3 Zetatech Faceplate\n2 Gorilla Arms\n2 The Relic: Experimental Biochip\n\n// Programs (11)\n2 Safety Override\n3 The Heist\n3 Live with the Aftermath\n3 Bootleg Black Sapphire Show\n\n// Sideboard (7)\n1 Offduty Malfini\n2 Caliber: Totentanz's Top Dog\n2 Heywood Ripperdoc\n1 Adam Smasher: Metal Over Meat\n1 Safety Override\n"
                 }
             ],
             "seed": 6663,

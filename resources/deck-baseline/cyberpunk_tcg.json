@@ -2,19 +2,19 @@
     "schemaVersion": "1.0",
     "game": "cyberpunk_tcg",
     "algorithmVersion": "1.2+cardast-1.6",
-    "generatedAt": "2026-12-15T22:37:44+00:00",
+    "generatedAt": "2026-12-24T14:08:11+00:00",
     "corpus": {
         "deckCount": 9,
         "provenance": "9 liste(s) mesurée(s) sur 9 en base (9 importée(s), 0 construite(s) dans l’application). Échantillon de construction, pas un échantillon de méta : les quantiles décrivent ces listes-là.",
         "decks": [
-            "Hanako Control",
-            "IDEAL BLUE MONO",
+            "Hanako Control BBG",
+            "IDEAL BLUE MONO BBB",
             "OLA RRG",
             "OLA RRG Jackie",
-            "RareTotem's YYR Deck Updated 12.03.26",
-            "Relic Smasher",
+            "Relic Smasher YYY",
             "YYR",
-            "gig control",
+            "YYR River",
+            "gig control GGY",
             "ola RRY"
         ]
     },

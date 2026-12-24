@@ -1,20 +1,20 @@
 {
     "lists": {
-        "gig_control": "# gig control\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
-        "hanako_control": "# Hanako Control\n\n// Legends (3)\n1 Alt Cunningham: Soulkiller Architect\n1 Hanako Arasaka: Daughter of the Emperor\n1 Jackie Welles: Pour One Out For Me\n\n// Units (11)\n3 Jacked-In Voodoo Boy\n3 Pepe Najarro: Working Doubles\n2 Lizzy Wizzy: Delicate Weapon\n3 Maman Brigitte: Spirit of Death\n\n// Programs (29)\n2 Floor It\n3 Peace Offering\n3 Trust No One\n2 Take Control\n3 Three Mouths, One Desire\n3 Chrome Reverie\n3 Nocturne OP55 N1\n3 Pyramid Song\n2 Memory Relapse\n3 Les Élémens\n2 Towerfall\n\n// Sideboard (7)\n2 Valentino Street Racer\n2 Placide: Voodoo Sentinel\n3 Riot Shield\n",
-        "ideal_blue_mono": "# IDEAL BLUE MONO\n\n// Legends (3)\n1 Alt Cunningham: Soulkiller Architect\n1 Jackie Welles: Pour One Out For Me\n1 V: Corporate Exile\n\n// Units (19)\n2 Mox Inciters\n2 Psycho Squad\n2 Rita Wheeler: No Stupid Questions\n2 Lizzy Wizzy: Delicate Weapon\n2 Maman Brigitte: Spirit of Death\n1 MT0D12 Flathead\n2 Rogue Amendiares: Queen of the Afterlife\n2 Judy Álvarez: Nothing to Doubt\n2 Modded Kusanagi\n2 Placide: Voodoo Sentinel\n\n// Gears (5)\n1 Tetratronic Rippler\n2 Dying Night: V's Pistol\n2 NetWatch Netdriver\n\n// Programs (20)\n2 Floor It\n2 Trust No One\n2 Reboot Optics\n2 Three Mouths, One Desire\n2 Chrome Reverie\n2 Nocturne OP55 N1\n2 Pyramid Song\n2 Unlikely Bond\n2 Les Élémens\n2 Towerfall\n\n// Sideboard (7)\n1 Mox Inciters\n1 Rita Wheeler: No Stupid Questions\n2 Westbrook Netrunner\n1 Lizzy Wizzy: Delicate Weapon\n2 MT0D12 Flathead\n",
+        "gig_control_ggy": "# gig control GGY\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+        "hanako_control_bbg": "# Hanako Control BBG\n\n// Legends (3)\n1 Alt Cunningham: Soulkiller Architect\n1 Hanako Arasaka: Daughter of the Emperor\n1 Jackie Welles: Pour One Out For Me\n\n// Units (11)\n3 Jacked-In Voodoo Boy\n3 Pepe Najarro: Working Doubles\n2 Lizzy Wizzy: Delicate Weapon\n3 Maman Brigitte: Spirit of Death\n\n// Programs (29)\n2 Floor It\n3 Peace Offering\n3 Trust No One\n2 Take Control\n3 Three Mouths, One Desire\n3 Chrome Reverie\n3 Nocturne OP55 N1\n3 Pyramid Song\n2 Memory Relapse\n3 Les Élémens\n2 Towerfall\n\n// Sideboard (7)\n2 Valentino Street Racer\n2 Placide: Voodoo Sentinel\n3 Riot Shield\n",
+        "ideal_blue_mono_bbb": "# IDEAL BLUE MONO BBB\n\n// Legends (3)\n1 Alt Cunningham: Soulkiller Architect\n1 Jackie Welles: Pour One Out For Me\n1 V: Corporate Exile\n\n// Units (19)\n2 Mox Inciters\n2 Psycho Squad\n2 Rita Wheeler: No Stupid Questions\n2 Lizzy Wizzy: Delicate Weapon\n2 Maman Brigitte: Spirit of Death\n1 MT0D12 Flathead\n2 Rogue Amendiares: Queen of the Afterlife\n2 Judy Álvarez: Nothing to Doubt\n2 Modded Kusanagi\n2 Placide: Voodoo Sentinel\n\n// Gears (5)\n1 Tetratronic Rippler\n2 Dying Night: V's Pistol\n2 NetWatch Netdriver\n\n// Programs (20)\n2 Floor It\n2 Trust No One\n2 Reboot Optics\n2 Three Mouths, One Desire\n2 Chrome Reverie\n2 Nocturne OP55 N1\n2 Pyramid Song\n2 Unlikely Bond\n2 Les Élémens\n2 Towerfall\n\n// Sideboard (7)\n1 Mox Inciters\n1 Rita Wheeler: No Stupid Questions\n2 Westbrook Netrunner\n1 Lizzy Wizzy: Delicate Weapon\n2 MT0D12 Flathead\n",
         "ola_rrg": "# OLA RRG\n\n// Legends (3)\n1 Saburo Arasaka: Stubborn Patriarch\n1 V: Streetkid\n1 Adam Smasher: Ender of Legends\n\n// Units (14)\n1 Maelstrom Zealots\n2 Meredith Stout: Stone Cold Corpo\n3 Pepe Najarro: Working Doubles\n2 MaxTac AV\n2 Johnny Silverhand: Never Stop Fighting\n1 Minotaur\n3 Yorinobu Arasaka: Steel Dragon\n\n// Gears (10)\n3 Mantis Blades\n2 Arasaka Emergency Radioport\n2 Riot Shield\n3 Satori: Sword of Saburo\n\n// Programs (16)\n3 Industrial Assembly\n3 Peace Offering\n3 Synapse Burnout\n2 Bonnie and Clyde\n3 Memory Relapse\n2 Carnage at the Colosseum\n\n// Sideboard (7)\n2 Minotaur\n1 Riot Shield\n2 Detonate\n1 Bonnie and Clyde\n1 Over the Edge\n",
         "ola_rrg_jackie": "# OLA RRG Jackie\n\n// Legends (3)\n1 Jackie Welles: Mama's Favorite\n1 V: Streetkid\n1 Adam Smasher: Ender of Legends\n\n// Units (14)\n1 Maelstrom Zealots\n2 Meredith Stout: Stone Cold Corpo\n3 Pepe Najarro: Working Doubles\n2 MaxTac AV\n2 Johnny Silverhand: Never Stop Fighting\n1 Minotaur\n3 Yorinobu Arasaka: Steel Dragon\n\n// Gears (10)\n3 Mantis Blades\n2 Deadman Transmitter\n2 Riot Shield\n3 Satori: Sword of Saburo\n\n// Programs (16)\n3 Industrial Assembly\n3 Peace Offering\n3 Synapse Burnout\n2 Bonnie and Clyde\n3 Memory Relapse\n2 Carnage at the Colosseum\n\n// Sideboard (7)\n2 Minotaur\n1 Riot Shield\n2 Detonate\n1 Bonnie and Clyde\n1 Over the Edge\n",
         "ola_rry": "# ola RRY\n\n// Legends (3)\n1 Dum Dum: Maelstrom Triggerman\n1 V: Streetkid\n1 Adam Smasher: Ender of Legends\n\n// Units (16)\n2 6th Street Recruits\n2 Meredith Stout: Stone Cold Corpo\n3 Rockn' Rockerboy\n3 Animals Wrecker\n3 Johnny Silverhand: Never Stop Fighting\n3 Yorinobu Arasaka: Steel Dragon\n\n// Gears (9)\n3 Mantis Blades\n3 Satori: Sword of Saburo\n3 Zetatech Faceplate\n\n// Programs (15)\n3 All is Lost\n3 Industrial Assembly\n3 Bonnie and Clyde\n3 Over the Edge\n3 Carnage at the Colosseum\n\n// Sideboard (7)\n2 MaxTac Suppression Team\n1 Royce: Don't Call Me Simon\n2 Heywood Ripperdoc\n2 Detonate\n",
-        "rare_totem_s_yyr": "# RareTotem's YYR Deck Updated 12.03.26\n\n// Legends (3)\n1 River Ward: Detective on the Hunt\n1 Viktor Vektor: Sit Down and Relax\n1 Adam Smasher: Ender of Legends\n\n// Units (15)\n2 Secondhand Bombus\n1 Sketchy Ripper\n2 Dexter DeShawn: One Last Chance\n2 6th Street Recruits\n2 Meredith Stout: Stone Cold Corpo\n1 Offduty Malfini\n1 Royce: Don't Call Me Simon\n1 Heywood Ripperdoc\n3 Johnny Silverhand: Never Stop Fighting\n\n// Gears (17)\n3 Mandibular Upgrade\n3 Mantis Blades\n3 Adrenaline Converter\n1 Arasaka Emergency Radioport\n3 Satori: Sword of Saburo\n3 Zetatech Faceplate\n1 Gorilla Arms\n\n// Programs (8)\n2 Cyberpsychosis\n3 Live with the Aftermath\n3 Bootleg Black Sapphire Show\n\n// Sideboard (7)\n2 MaxTac Suppression Team\n2 Royce: Don't Call Me Simon\n1 Heywood Ripperdoc\n2 Detonate\n",
-        "relic_smasher": "# Relic Smasher\n\n// Legends (3)\n1 Muamar Reyes: El Capitán\n1 River Ward: Detective on the Hunt\n1 Rogue Amendiares: Preem Solo\n\n// Units (18)\n3 Secondhand Bombus\n3 Augmented Negotiators\n2 Hanako Arasaka: In a Gilded Cage\n1 Caliber: Totentanz's Top Dog\n2 MaxTac Suppression Team\n3 Rockn' Rockerboy\n2 Jackie Welles: Ride or Die Choom\n2 Adam Smasher: Metal Over Meat\n\n// Gears (13)\n3 Mandibular Upgrade\n3 Adrenaline Converter\n3 Zetatech Faceplate\n2 Gorilla Arms\n2 The Relic: Experimental Biochip\n\n// Programs (11)\n2 Safety Override\n3 The Heist\n3 Live with the Aftermath\n3 Bootleg Black Sapphire Show\n\n// Sideboard (7)\n1 Offduty Malfini\n2 Caliber: Totentanz's Top Dog\n2 Heywood Ripperdoc\n1 Adam Smasher: Metal Over Meat\n1 Safety Override\n",
-        "yyr": "# YYR\n\n// Legends (3)\n1 River Ward: Detective on the Hunt\n1 Viktor Vektor: Sit Down and Relax\n1 Adam Smasher: Ender of Legends\n\n// Units (16)\n3 Secondhand Bombus\n2 Sketchy Ripper\n2 Dexter DeShawn: One Last Chance\n2 6th Street Recruits\n2 Meredith Stout: Stone Cold Corpo\n2 Rockn' Rockerboy\n3 Johnny Silverhand: Never Stop Fighting\n\n// Gears (18)\n3 Mandibular Upgrade\n3 Mantis Blades\n3 Adrenaline Converter\n2 Arasaka Emergency Radioport\n3 Satori: Sword of Saburo\n3 Zetatech Faceplate\n1 Gorilla Arms\n\n// Programs (6)\n3 Live with the Aftermath\n3 Bootleg Black Sapphire Show\n\n// Sideboard (7)\n3 Royce: Don't Call Me Simon\n2 Heywood Ripperdoc\n2 Detonate\n"
+        "relic_smasher_yyy": "# Relic Smasher YYY\n\n// Legends (3)\n1 Muamar Reyes: El Capitán\n1 River Ward: Detective on the Hunt\n1 Rogue Amendiares: Preem Solo\n\n// Units (18)\n3 Secondhand Bombus\n3 Augmented Negotiators\n2 Hanako Arasaka: In a Gilded Cage\n1 Caliber: Totentanz's Top Dog\n2 MaxTac Suppression Team\n3 Rockn' Rockerboy\n2 Jackie Welles: Ride or Die Choom\n2 Adam Smasher: Metal Over Meat\n\n// Gears (13)\n3 Mandibular Upgrade\n3 Adrenaline Converter\n3 Zetatech Faceplate\n2 Gorilla Arms\n2 The Relic: Experimental Biochip\n\n// Programs (11)\n2 Safety Override\n3 The Heist\n3 Live with the Aftermath\n3 Bootleg Black Sapphire Show\n\n// Sideboard (7)\n1 Offduty Malfini\n2 Caliber: Totentanz's Top Dog\n2 Heywood Ripperdoc\n1 Adam Smasher: Metal Over Meat\n1 Safety Override\n",
+        "yyr": "# YYR\n\n// Legends (3)\n1 River Ward: Detective on the Hunt\n1 Viktor Vektor: Sit Down and Relax\n1 Adam Smasher: Ender of Legends\n\n// Units (16)\n3 Secondhand Bombus\n2 Sketchy Ripper\n2 Dexter DeShawn: One Last Chance\n2 6th Street Recruits\n2 Meredith Stout: Stone Cold Corpo\n2 Rockn' Rockerboy\n3 Johnny Silverhand: Never Stop Fighting\n\n// Gears (18)\n3 Mandibular Upgrade\n3 Mantis Blades\n3 Adrenaline Converter\n2 Arasaka Emergency Radioport\n3 Satori: Sword of Saburo\n3 Zetatech Faceplate\n1 Gorilla Arms\n\n// Programs (6)\n3 Live with the Aftermath\n3 Bootleg Black Sapphire Show\n\n// Sideboard (7)\n3 Royce: Don't Call Me Simon\n2 Heywood Ripperdoc\n2 Detonate\n",
+        "yyr_river": "# YYR River\n\n// Legends (3)\n1 River Ward: Detective on the Hunt\n1 Viktor Vektor: Sit Down and Relax\n1 Adam Smasher: Ender of Legends\n\n// Units (15)\n2 Secondhand Bombus\n1 Sketchy Ripper\n2 Dexter DeShawn: One Last Chance\n2 6th Street Recruits\n2 Meredith Stout: Stone Cold Corpo\n1 Offduty Malfini\n1 Royce: Don't Call Me Simon\n1 Heywood Ripperdoc\n3 Johnny Silverhand: Never Stop Fighting\n\n// Gears (17)\n3 Mandibular Upgrade\n3 Mantis Blades\n3 Adrenaline Converter\n1 Arasaka Emergency Radioport\n3 Satori: Sword of Saburo\n3 Zetatech Faceplate\n1 Gorilla Arms\n\n// Programs (8)\n2 Cyberpsychosis\n3 Live with the Aftermath\n3 Bootleg Black Sapphire Show\n\n// Sideboard (7)\n2 MaxTac Suppression Team\n2 Royce: Don't Call Me Simon\n1 Heywood Ripperdoc\n2 Detonate\n"
     },
     "measured": [
         {
             "decks": [
-                "gig_control",
-                "gig_control"
+                "gig_control_ggy",
+                "gig_control_ggy"
             ],
             "seed": 0,
             "decisions": 187,
@@ -35,8 +35,8 @@
         },
         {
             "decks": [
-                "gig_control",
-                "hanako_control"
+                "gig_control_ggy",
+                "hanako_control_bbg"
             ],
             "seed": 1,
             "decisions": 135,
@@ -58,8 +58,8 @@
         },
         {
             "decks": [
-                "gig_control",
-                "ideal_blue_mono"
+                "gig_control_ggy",
+                "ideal_blue_mono_bbb"
             ],
             "seed": 2,
             "decisions": 103,
@@ -81,7 +81,7 @@
         },
         {
             "decks": [
-                "gig_control",
+                "gig_control_ggy",
                 "ola_rrg"
             ],
             "seed": 3,
@@ -103,7 +103,7 @@
         },
         {
             "decks": [
-                "gig_control",
+                "gig_control_ggy",
                 "ola_rrg_jackie"
             ],
             "seed": 4,
@@ -125,7 +125,7 @@
         },
         {
             "decks": [
-                "gig_control",
+                "gig_control_ggy",
                 "ola_rry"
             ],
             "seed": 5,
@@ -148,76 +148,77 @@
         },
         {
             "decks": [
-                "gig_control",
-                "rare_totem_s_yyr"
+                "gig_control_ggy",
+                "relic_smasher_yyy"
             ],
             "seed": 6,
-            "decisions": 149,
-            "decidedBy": {
-                "apply_effect": 7,
-                "end_react_step": 2,
-                "first_arrived_effect": 2,
-                "first_option": 1,
-                "first_targets": 21,
-                "go_first": 1,
-                "keep_hand": 2,
-                "only_legal_action": 34,
-                "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 58,
-                "steal_first_gig": 13
-            },
-            "sha256": "0858cb3756aedd25e4f4d61d94eb5df5592e005e9e3f2bc644667fa42b6b5ffe"
-        },
-        {
-            "decks": [
-                "gig_control",
-                "relic_smasher"
-            ],
-            "seed": 7,
-            "decisions": 150,
+            "decisions": 196,
             "decidedBy": {
                 "apply_effect": 6,
-                "end_react_step": 11,
-                "first_arrived_effect": 4,
+                "end_react_step": 3,
+                "first_arrived_effect": 5,
                 "first_option": 2,
-                "first_targets": 23,
+                "first_targets": 27,
                 "go_first": 1,
-                "highest_number": 4,
+                "highest_number": 3,
                 "keep_hand": 2,
-                "only_legal_action": 21,
+                "only_legal_action": 45,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 55,
-                "steal_first_gig": 13
+                "sell_call_play_activate_attack_pass": 71,
+                "steal_first_gig": 23
             },
-            "sha256": "ddfb21a99de27b548b03dcc754245f7b9edc7be806b957b17823ffc28ca89566"
+            "sha256": "139dc797a6ba1e4a9442e85fd9ceabd5349af4864cda9b5aed59b6804c4135cd"
         },
         {
             "decks": [
-                "gig_control",
+                "gig_control_ggy",
                 "yyr"
             ],
-            "seed": 8,
-            "decisions": 212,
+            "seed": 7,
+            "decisions": 107,
             "decidedBy": {
-                "apply_effect": 10,
-                "end_react_step": 18,
-                "first_arrived_effect": 7,
+                "apply_effect": 6,
+                "end_react_step": 6,
+                "first_arrived_effect": 2,
                 "first_option": 1,
-                "first_targets": 33,
+                "first_targets": 15,
                 "go_first": 1,
-                "highest_number": 8,
+                "highest_number": 2,
                 "keep_hand": 2,
-                "only_legal_action": 28,
+                "only_legal_action": 18,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 75,
-                "steal_first_gig": 21
+                "sell_call_play_activate_attack_pass": 41,
+                "steal_first_gig": 5
             },
-            "sha256": "720283807ef830c8ff0e410419439e127c4aed5a4b0b4cfcd9031d9dd7275cde"
+            "sha256": "064d49de1e22ba33f8c26178ed6748559ff9ea95c08608f2937c9ee12807a3b7"
         },
         {
             "decks": [
-                "hanako_control",
-                "gig_control"
+                "gig_control_ggy",
+                "yyr_river"
+            ],
+            "seed": 8,
+            "decisions": 216,
+            "decidedBy": {
+                "apply_effect": 11,
+                "end_react_step": 14,
+                "first_arrived_effect": 2,
+                "first_option": 1,
+                "first_targets": 37,
+                "go_first": 1,
+                "highest_number": 9,
+                "keep_hand": 2,
+                "only_legal_action": 32,
+                "roll_smallest_gig": 8,
+                "sell_call_play_activate_attack_pass": 77,
+                "steal_first_gig": 22
+            },
+            "sha256": "2078a4870c90cd308e4e3d5b6195f309d3f24e9b16026a5788c3551b3b2f9c9e"
+        },
+        {
+            "decks": [
+                "hanako_control_bbg",
+                "gig_control_ggy"
             ],
             "seed": 9,
             "decisions": 162,
@@ -239,8 +240,8 @@
         },
         {
             "decks": [
-                "hanako_control",
-                "hanako_control"
+                "hanako_control_bbg",
+                "hanako_control_bbg"
             ],
             "seed": 10,
             "decisions": 118,
@@ -262,8 +263,8 @@
         },
         {
             "decks": [
-                "hanako_control",
-                "ideal_blue_mono"
+                "hanako_control_bbg",
+                "ideal_blue_mono_bbb"
             ],
             "seed": 11,
             "decisions": 139,
@@ -285,7 +286,7 @@
         },
         {
             "decks": [
-                "hanako_control",
+                "hanako_control_bbg",
                 "ola_rrg"
             ],
             "seed": 12,
@@ -307,7 +308,7 @@
         },
         {
             "decks": [
-                "hanako_control",
+                "hanako_control_bbg",
                 "ola_rrg_jackie"
             ],
             "seed": 13,
@@ -329,7 +330,7 @@
         },
         {
             "decks": [
-                "hanako_control",
+                "hanako_control_bbg",
                 "ola_rry"
             ],
             "seed": 14,
@@ -350,76 +351,77 @@
         },
         {
             "decks": [
-                "hanako_control",
-                "rare_totem_s_yyr"
+                "hanako_control_bbg",
+                "relic_smasher_yyy"
             ],
             "seed": 15,
-            "decisions": 136,
+            "decisions": 214,
             "decidedBy": {
-                "apply_effect": 6,
+                "apply_effect": 5,
                 "end_react_step": 4,
                 "first_arrived_effect": 3,
-                "first_option": 2,
-                "first_targets": 12,
+                "first_option": 4,
+                "first_targets": 19,
                 "go_first": 1,
-                "highest_number": 2,
+                "highest_number": 5,
                 "keep_hand": 2,
-                "only_legal_action": 28,
+                "only_legal_action": 50,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 55,
-                "steal_first_gig": 13
+                "sell_call_play_activate_attack_pass": 86,
+                "steal_first_gig": 27
             },
-            "sha256": "c11d586597dfd5e1ac60d93fb6a898b49ac61bb15357ae1eaccd60745e2ac655"
+            "sha256": "12e7c286209edbf7a6a3776197774b980fcee5f0658d2606a63084f0f09d85f7"
         },
         {
             "decks": [
-                "hanako_control",
-                "relic_smasher"
+                "hanako_control_bbg",
+                "yyr"
             ],
             "seed": 16,
-            "decisions": 79,
+            "decisions": 122,
             "decidedBy": {
-                "apply_effect": 1,
-                "end_react_step": 2,
+                "apply_effect": 6,
+                "end_react_step": 3,
+                "first_arrived_effect": 6,
                 "first_option": 2,
-                "first_targets": 8,
+                "first_targets": 17,
                 "go_first": 1,
                 "highest_number": 6,
                 "keep_hand": 2,
-                "only_legal_action": 13,
+                "only_legal_action": 20,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 34,
-                "steal_first_gig": 2
+                "sell_call_play_activate_attack_pass": 43,
+                "steal_first_gig": 8
             },
-            "sha256": "a478f4e00eb0ded40b355b352824e15ebbf3e2fdeca537997b57f313a8ab34bb"
+            "sha256": "34e1539f361450aaac116afa1a13c8729c00ccebe1fddf13bf47ee61ecc10b97"
         },
         {
             "decks": [
-                "hanako_control",
-                "yyr"
+                "hanako_control_bbg",
+                "yyr_river"
             ],
             "seed": 17,
-            "decisions": 212,
+            "decisions": 130,
             "decidedBy": {
-                "apply_effect": 8,
-                "end_react_step": 9,
-                "first_arrived_effect": 8,
+                "apply_effect": 7,
+                "end_react_step": 3,
+                "first_arrived_effect": 5,
                 "first_option": 2,
-                "first_targets": 25,
+                "first_targets": 14,
                 "go_first": 1,
-                "highest_number": 7,
+                "highest_number": 3,
                 "keep_hand": 2,
-                "only_legal_action": 42,
+                "only_legal_action": 29,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 76,
-                "steal_first_gig": 24
+                "sell_call_play_activate_attack_pass": 48,
+                "steal_first_gig": 8
             },
-            "sha256": "d4025c328def4c19c4cc2a34997fb615470fd8026097a2b94bf5a1f870a7b905"
+            "sha256": "e72c1bd3774e36fe304e3770af86ed3b20ec0a1df17b8f30979c194118d632e9"
         },
         {
             "decks": [
-                "ideal_blue_mono",
-                "gig_control"
+                "ideal_blue_mono_bbb",
+                "gig_control_ggy"
             ],
             "seed": 18,
             "decisions": 223,
@@ -441,8 +443,8 @@
         },
         {
             "decks": [
-                "ideal_blue_mono",
-                "hanako_control"
+                "ideal_blue_mono_bbb",
+                "hanako_control_bbg"
             ],
             "seed": 19,
             "decisions": 231,
@@ -464,8 +466,8 @@
         },
         {
             "decks": [
-                "ideal_blue_mono",
-                "ideal_blue_mono"
+                "ideal_blue_mono_bbb",
+                "ideal_blue_mono_bbb"
             ],
             "seed": 20,
             "decisions": 166,
@@ -487,7 +489,7 @@
         },
         {
             "decks": [
-                "ideal_blue_mono",
+                "ideal_blue_mono_bbb",
                 "ola_rrg"
             ],
             "seed": 21,
@@ -509,7 +511,7 @@
         },
         {
             "decks": [
-                "ideal_blue_mono",
+                "ideal_blue_mono_bbb",
                 "ola_rrg_jackie"
             ],
             "seed": 22,
@@ -530,7 +532,7 @@
         },
         {
             "decks": [
-                "ideal_blue_mono",
+                "ideal_blue_mono_bbb",
                 "ola_rry"
             ],
             "seed": 23,
@@ -553,76 +555,75 @@
         },
         {
             "decks": [
-                "ideal_blue_mono",
-                "rare_totem_s_yyr"
+                "ideal_blue_mono_bbb",
+                "relic_smasher_yyy"
             ],
             "seed": 24,
-            "decisions": 228,
+            "decisions": 203,
             "decidedBy": {
-                "apply_effect": 12,
-                "end_react_step": 5,
-                "first_arrived_effect": 6,
-                "first_option": 1,
-                "first_targets": 38,
+                "apply_effect": 7,
+                "end_react_step": 15,
+                "first_arrived_effect": 7,
+                "first_option": 2,
+                "first_targets": 23,
                 "go_first": 1,
-                "highest_number": 20,
+                "highest_number": 11,
                 "keep_hand": 2,
-                "only_legal_action": 39,
+                "only_legal_action": 31,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 74,
-                "steal_first_gig": 22
+                "sell_call_play_activate_attack_pass": 75,
+                "steal_first_gig": 21
             },
-            "sha256": "675207ab06c69f21056493cf3608aabc458a03cca55991154db54e666b72e58d"
+            "sha256": "2c089cd661682868c2d502587ca733dda8f0db156689d5806075aed73fd793e3"
         },
         {
             "decks": [
-                "ideal_blue_mono",
-                "relic_smasher"
+                "ideal_blue_mono_bbb",
+                "yyr"
             ],
             "seed": 25,
-            "decisions": 175,
+            "decisions": 148,
+            "decidedBy": {
+                "apply_effect": 10,
+                "end_react_step": 3,
+                "first_arrived_effect": 11,
+                "first_targets": 14,
+                "go_first": 1,
+                "highest_number": 7,
+                "keep_hand": 2,
+                "only_legal_action": 31,
+                "roll_smallest_gig": 8,
+                "sell_call_play_activate_attack_pass": 51,
+                "steal_first_gig": 10
+            },
+            "sha256": "31c9981327e4256dbfc37ed703f38d9b4dedd3ef93a1a72f1b24085b15e804c0"
+        },
+        {
+            "decks": [
+                "ideal_blue_mono_bbb",
+                "yyr_river"
+            ],
+            "seed": 26,
+            "decisions": 77,
             "decidedBy": {
                 "apply_effect": 6,
                 "end_react_step": 2,
-                "first_arrived_effect": 4,
-                "first_option": 1,
-                "first_targets": 18,
-                "go_first": 1,
-                "highest_number": 8,
-                "keep_hand": 2,
-                "only_legal_action": 40,
-                "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 66,
-                "steal_first_gig": 19
-            },
-            "sha256": "cabedbdc6ed2a9d07af1e5c5814849397239ef5143a269463a7163e85e25a4ee"
-        },
-        {
-            "decks": [
-                "ideal_blue_mono",
-                "yyr"
-            ],
-            "seed": 26,
-            "decisions": 103,
-            "decidedBy": {
-                "apply_effect": 6,
-                "end_react_step": 6,
-                "first_arrived_effect": 2,
+                "first_arrived_effect": 3,
                 "first_targets": 7,
                 "go_first": 1,
-                "highest_number": 3,
+                "highest_number": 2,
                 "keep_hand": 2,
-                "only_legal_action": 23,
+                "only_legal_action": 15,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 40,
-                "steal_first_gig": 5
+                "sell_call_play_activate_attack_pass": 29,
+                "steal_first_gig": 2
             },
-            "sha256": "9b3392259d76162ab0fc61089ddda8c77e9fd322d3c41889c58b17ec41057d7c"
+            "sha256": "b179c6dcc48be307687ba90520ff13cb814534bbac0a44dd7243db81389d8ef8"
         },
         {
             "decks": [
                 "ola_rrg",
-                "gig_control"
+                "gig_control_ggy"
             ],
             "seed": 27,
             "decisions": 157,
@@ -643,7 +644,7 @@
         {
             "decks": [
                 "ola_rrg",
-                "hanako_control"
+                "hanako_control_bbg"
             ],
             "seed": 28,
             "decisions": 109,
@@ -665,7 +666,7 @@
         {
             "decks": [
                 "ola_rrg",
-                "ideal_blue_mono"
+                "ideal_blue_mono_bbb"
             ],
             "seed": 29,
             "decisions": 141,
@@ -746,73 +747,72 @@
         {
             "decks": [
                 "ola_rrg",
-                "rare_totem_s_yyr"
+                "relic_smasher_yyy"
             ],
             "seed": 33,
-            "decisions": 80,
+            "decisions": 106,
             "decidedBy": {
-                "apply_effect": 3,
-                "end_react_step": 1,
-                "first_arrived_effect": 2,
-                "first_targets": 8,
-                "go_first": 1,
-                "highest_number": 2,
-                "keep_hand": 2,
-                "only_legal_action": 17,
-                "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 33,
-                "steal_first_gig": 3
-            },
-            "sha256": "c52a86a6a8da2e241cf4d57db59accad6de68eb07cc6bcea1170e9c71a9c2757"
-        },
-        {
-            "decks": [
-                "ola_rrg",
-                "relic_smasher"
-            ],
-            "seed": 34,
-            "decisions": 172,
-            "decidedBy": {
-                "apply_effect": 4,
-                "end_react_step": 3,
+                "apply_effect": 2,
+                "end_react_step": 4,
+                "first_arrived_effect": 1,
                 "first_option": 1,
-                "first_targets": 18,
+                "first_targets": 9,
                 "go_first": 1,
-                "highest_number": 2,
+                "highest_number": 3,
                 "keep_hand": 2,
-                "only_legal_action": 42,
+                "only_legal_action": 24,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 66,
-                "steal_first_gig": 25
+                "sell_call_play_activate_attack_pass": 44,
+                "steal_first_gig": 7
             },
-            "sha256": "2552143472c951b20d2eea96468a00c03420d56a899558ae47deae4c93c9053f"
+            "sha256": "a6e6711796bcaf3779d81b1f3c774121e895efb5bc2cd116fd47a462bbbfc3ac"
         },
         {
             "decks": [
                 "ola_rrg",
                 "yyr"
             ],
-            "seed": 35,
-            "decisions": 132,
+            "seed": 34,
+            "decisions": 102,
             "decidedBy": {
-                "apply_effect": 4,
-                "end_react_step": 3,
-                "first_arrived_effect": 5,
-                "first_targets": 12,
+                "apply_effect": 1,
+                "end_react_step": 4,
+                "first_targets": 7,
                 "go_first": 1,
-                "highest_number": 5,
+                "highest_number": 2,
                 "keep_hand": 2,
-                "only_legal_action": 29,
+                "only_legal_action": 26,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 52,
-                "steal_first_gig": 11
+                "sell_call_play_activate_attack_pass": 45,
+                "steal_first_gig": 6
             },
-            "sha256": "2f6ff321bffa3e763d71c723da16e64e2c78c1003f29e433d48b9a7d2f5ad8fc"
+            "sha256": "cf356493e237340bb5bc0dcd16920bbaa97db8e897acec58e4f3868ccba7f7ef"
+        },
+        {
+            "decks": [
+                "ola_rrg",
+                "yyr_river"
+            ],
+            "seed": 35,
+            "decisions": 74,
+            "decidedBy": {
+                "apply_effect": 1,
+                "end_react_step": 1,
+                "first_targets": 6,
+                "go_first": 1,
+                "highest_number": 4,
+                "keep_hand": 2,
+                "only_legal_action": 16,
+                "roll_smallest_gig": 8,
+                "sell_call_play_activate_attack_pass": 31,
+                "steal_first_gig": 4
+            },
+            "sha256": "188f166035f88ff35478bf72031d39a38d42ed4d316913e6a4ebd7494a4ff776"
         },
         {
             "decks": [
                 "ola_rrg_jackie",
-                "gig_control"
+                "gig_control_ggy"
             ],
             "seed": 36,
             "decisions": 207,
@@ -834,7 +834,7 @@
         {
             "decks": [
                 "ola_rrg_jackie",
-                "hanako_control"
+                "hanako_control_bbg"
             ],
             "seed": 37,
             "decisions": 108,
@@ -855,7 +855,7 @@
         {
             "decks": [
                 "ola_rrg_jackie",
-                "ideal_blue_mono"
+                "ideal_blue_mono_bbb"
             ],
             "seed": 38,
             "decisions": 162,
@@ -939,73 +939,71 @@
         {
             "decks": [
                 "ola_rrg_jackie",
-                "rare_totem_s_yyr"
+                "relic_smasher_yyy"
             ],
             "seed": 42,
-            "decisions": 190,
-            "decidedBy": {
-                "apply_effect": 7,
-                "end_react_step": 6,
-                "first_arrived_effect": 2,
-                "first_targets": 22,
-                "go_first": 1,
-                "highest_number": 12,
-                "keep_hand": 2,
-                "only_legal_action": 42,
-                "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 67,
-                "steal_first_gig": 21
-            },
-            "sha256": "da85e410f54100dc1ebf2c4d57657053a62a2457d53c26d0335bdfb06f47ed32"
-        },
-        {
-            "decks": [
-                "ola_rrg_jackie",
-                "relic_smasher"
-            ],
-            "seed": 43,
-            "decisions": 89,
+            "decisions": 182,
             "decidedBy": {
                 "apply_effect": 1,
                 "end_react_step": 1,
                 "first_option": 1,
-                "first_targets": 6,
+                "first_targets": 10,
                 "go_first": 1,
-                "highest_number": 2,
+                "highest_number": 3,
                 "keep_hand": 2,
-                "only_legal_action": 24,
+                "only_legal_action": 52,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 40,
-                "steal_first_gig": 3
+                "sell_call_play_activate_attack_pass": 70,
+                "steal_first_gig": 33
             },
-            "sha256": "dd2808c7daae072f11a17ac5fa82b8da826effe912545ed079e97d0699fd014d"
+            "sha256": "fb5588fd9a5c1b6b48682dc4c654f780b895a83efcd8a2f72f10068a20c69f4a"
         },
         {
             "decks": [
                 "ola_rrg_jackie",
                 "yyr"
             ],
-            "seed": 44,
-            "decisions": 199,
+            "seed": 43,
+            "decisions": 158,
             "decidedBy": {
-                "apply_effect": 8,
-                "end_react_step": 7,
-                "first_arrived_effect": 1,
-                "first_targets": 21,
+                "apply_effect": 3,
+                "end_react_step": 1,
+                "first_targets": 9,
                 "go_first": 1,
-                "highest_number": 11,
+                "highest_number": 3,
                 "keep_hand": 2,
-                "only_legal_action": 44,
+                "only_legal_action": 43,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 75,
+                "sell_call_play_activate_attack_pass": 63,
+                "steal_first_gig": 25
+            },
+            "sha256": "7b8f67ad457aa6771b14a5c6c24316d5f404196a771a8c5f77e47cd4dd0d1354"
+        },
+        {
+            "decks": [
+                "ola_rrg_jackie",
+                "yyr_river"
+            ],
+            "seed": 44,
+            "decisions": 170,
+            "decidedBy": {
+                "apply_effect": 3,
+                "end_react_step": 4,
+                "first_targets": 14,
+                "go_first": 1,
+                "highest_number": 10,
+                "keep_hand": 2,
+                "only_legal_action": 42,
+                "roll_smallest_gig": 8,
+                "sell_call_play_activate_attack_pass": 65,
                 "steal_first_gig": 21
             },
-            "sha256": "6af1a144817a03f27ee7a2b80152c5063c6f43e4ad500258de5f2c0ff24f7d8b"
+            "sha256": "3bdf1970c053fb491224791eaeaea257d397165f18384cc658633200ad187d32"
         },
         {
             "decks": [
                 "ola_rry",
-                "gig_control"
+                "gig_control_ggy"
             ],
             "seed": 45,
             "decisions": 97,
@@ -1027,7 +1025,7 @@
         {
             "decks": [
                 "ola_rry",
-                "hanako_control"
+                "hanako_control_bbg"
             ],
             "seed": 46,
             "decisions": 95,
@@ -1049,7 +1047,7 @@
         {
             "decks": [
                 "ola_rry",
-                "ideal_blue_mono"
+                "ideal_blue_mono_bbb"
             ],
             "seed": 47,
             "decisions": 210,
@@ -1133,323 +1131,609 @@
         {
             "decks": [
                 "ola_rry",
-                "rare_totem_s_yyr"
+                "relic_smasher_yyy"
             ],
             "seed": 51,
-            "decisions": 110,
+            "decisions": 118,
             "decidedBy": {
-                "apply_effect": 4,
-                "end_react_step": 1,
+                "end_react_step": 5,
                 "first_arrived_effect": 1,
-                "first_targets": 7,
-                "go_first": 1,
-                "keep_hand": 2,
-                "only_legal_action": 28,
-                "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 47,
-                "steal_first_gig": 11
-            },
-            "sha256": "104d9ff1bfebe67fb42ff983c61dde9b4789613eb462d63d8874937afd6a18af"
-        },
-        {
-            "decks": [
-                "ola_rry",
-                "relic_smasher"
-            ],
-            "seed": 52,
-            "decisions": 167,
-            "decidedBy": {
-                "end_react_step": 8,
-                "first_arrived_effect": 5,
                 "first_option": 1,
-                "first_targets": 22,
+                "first_targets": 6,
                 "go_first": 1,
-                "highest_number": 13,
+                "highest_number": 1,
                 "keep_hand": 2,
-                "only_legal_action": 30,
+                "only_legal_action": 29,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 64,
-                "steal_first_gig": 13
+                "sell_call_play_activate_attack_pass": 49,
+                "steal_first_gig": 15
             },
-            "sha256": "ddc43a388ef5a15abf3fa2aa25d113a2eb0c893a879b09d18370a23760be1739"
+            "sha256": "58e08250d3e82bbc935154a73a5a2b31ef8ca959ce2237d01de9f918ff95a8c6"
         },
         {
             "decks": [
                 "ola_rry",
                 "yyr"
             ],
-            "seed": 53,
-            "decisions": 194,
+            "seed": 52,
+            "decisions": 152,
             "decidedBy": {
-                "apply_effect": 2,
-                "end_react_step": 4,
-                "first_arrived_effect": 5,
-                "first_targets": 23,
+                "apply_effect": 5,
+                "first_arrived_effect": 2,
+                "first_targets": 19,
                 "go_first": 1,
-                "highest_number": 15,
+                "highest_number": 5,
                 "keep_hand": 2,
-                "only_legal_action": 41,
+                "only_legal_action": 38,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 70,
-                "steal_first_gig": 23
+                "sell_call_play_activate_attack_pass": 63,
+                "steal_first_gig": 9
             },
-            "sha256": "7a66953d07e87cd57b32b6410d5651af871fb5dec302415c9b12012affd45c67"
+            "sha256": "c29e31acbb1b8aa13553fb816e8bd906d45519c28c372905a9ec54fe45714da2"
         },
         {
             "decks": [
-                "rare_totem_s_yyr",
-                "gig_control"
+                "ola_rry",
+                "yyr_river"
+            ],
+            "seed": 53,
+            "decisions": 179,
+            "decidedBy": {
+                "apply_effect": 2,
+                "end_react_step": 3,
+                "first_arrived_effect": 4,
+                "first_targets": 21,
+                "go_first": 1,
+                "highest_number": 12,
+                "keep_hand": 2,
+                "only_legal_action": 39,
+                "roll_smallest_gig": 8,
+                "sell_call_play_activate_attack_pass": 66,
+                "steal_first_gig": 21
+            },
+            "sha256": "bf2f0a0b335c2f70aa65c1c0181e478d0f443c9514d73389becaf8eb4fe80652"
+        },
+        {
+            "decks": [
+                "relic_smasher_yyy",
+                "gig_control_ggy"
             ],
             "seed": 54,
-            "decisions": 185,
+            "decisions": 251,
             "decidedBy": {
                 "apply_effect": 10,
-                "end_react_step": 4,
-                "first_arrived_effect": 7,
+                "end_react_step": 11,
+                "first_arrived_effect": 5,
+                "first_option": 2,
+                "first_targets": 34,
+                "go_first": 1,
+                "highest_number": 15,
+                "keep_hand": 2,
+                "only_legal_action": 46,
+                "roll_smallest_gig": 8,
+                "sell_call_play_activate_attack_pass": 86,
+                "steal_first_gig": 31
+            },
+            "sha256": "884b583d7a128855126080acf381b594d6b96c7d9079aa212252de148e305571"
+        },
+        {
+            "decks": [
+                "relic_smasher_yyy",
+                "hanako_control_bbg"
+            ],
+            "seed": 55,
+            "decisions": 117,
+            "decidedBy": {
+                "apply_effect": 4,
+                "end_react_step": 1,
+                "first_arrived_effect": 2,
+                "first_option": 2,
+                "first_targets": 11,
+                "go_first": 1,
+                "highest_number": 1,
+                "keep_hand": 2,
+                "only_legal_action": 28,
+                "roll_smallest_gig": 8,
+                "sell_call_play_activate_attack_pass": 48,
+                "steal_first_gig": 9
+            },
+            "sha256": "cbd068dc143ff902e61226886d3247dbe6076c0da420a42b29d7cb58821269d9"
+        },
+        {
+            "decks": [
+                "relic_smasher_yyy",
+                "ideal_blue_mono_bbb"
+            ],
+            "seed": 56,
+            "decisions": 144,
+            "decidedBy": {
+                "apply_effect": 7,
+                "end_react_step": 5,
+                "first_arrived_effect": 5,
+                "first_option": 2,
+                "first_targets": 16,
+                "go_first": 1,
+                "highest_number": 3,
+                "keep_hand": 2,
+                "only_legal_action": 27,
+                "roll_smallest_gig": 8,
+                "sell_call_play_activate_attack_pass": 56,
+                "steal_first_gig": 12
+            },
+            "sha256": "2f6be263df251d7cadcea4318d6ce343ff417851e47c666dbd0ef802f032b430"
+        },
+        {
+            "decks": [
+                "relic_smasher_yyy",
+                "ola_rrg"
+            ],
+            "seed": 57,
+            "decisions": 114,
+            "decidedBy": {
+                "apply_effect": 3,
+                "first_option": 1,
+                "first_targets": 8,
+                "go_first": 1,
+                "highest_number": 1,
+                "keep_hand": 2,
+                "only_legal_action": 31,
+                "roll_smallest_gig": 8,
+                "sell_call_play_activate_attack_pass": 48,
+                "steal_first_gig": 11
+            },
+            "sha256": "475996389cc3bf9ba1f0ae1b19fd6d3f5f9d845d10a06a7775d8f10b34560dd8"
+        },
+        {
+            "decks": [
+                "relic_smasher_yyy",
+                "ola_rrg_jackie"
+            ],
+            "seed": 58,
+            "decisions": 111,
+            "decidedBy": {
+                "end_react_step": 3,
+                "first_option": 1,
+                "first_targets": 8,
+                "go_first": 1,
+                "highest_number": 2,
+                "keep_hand": 2,
+                "only_legal_action": 29,
+                "roll_smallest_gig": 8,
+                "sell_call_play_activate_attack_pass": 46,
+                "steal_first_gig": 11
+            },
+            "sha256": "8cfec70d4e65e60951d580c3e6ecbbf3f7f21f052e6dd1a86c1489d6ce13020e"
+        },
+        {
+            "decks": [
+                "relic_smasher_yyy",
+                "ola_rry"
+            ],
+            "seed": 59,
+            "decisions": 176,
+            "decidedBy": {
+                "apply_effect": 1,
+                "first_arrived_effect": 2,
+                "first_option": 1,
+                "first_targets": 16,
+                "go_first": 1,
+                "highest_number": 7,
+                "keep_hand": 2,
+                "only_legal_action": 45,
+                "roll_smallest_gig": 8,
+                "sell_call_play_activate_attack_pass": 72,
+                "steal_first_gig": 21
+            },
+            "sha256": "c70b741e3432bad630fe1b79d46420c0ee8e61fdd4cc6d5c02594a3960294587"
+        },
+        {
+            "decks": [
+                "relic_smasher_yyy",
+                "relic_smasher_yyy"
+            ],
+            "seed": 60,
+            "decisions": 90,
+            "decidedBy": {
+                "apply_effect": 1,
+                "end_react_step": 1,
+                "first_arrived_effect": 5,
+                "first_option": 2,
+                "first_targets": 8,
+                "go_first": 1,
+                "highest_number": 7,
+                "keep_hand": 2,
+                "only_legal_action": 16,
+                "roll_smallest_gig": 8,
+                "sell_call_play_activate_attack_pass": 36,
+                "steal_first_gig": 3
+            },
+            "sha256": "83db96a4f80987d0a0bac21d9def4e8092142bd7f022d0f677b6b2adf3004eb8"
+        },
+        {
+            "decks": [
+                "relic_smasher_yyy",
+                "yyr"
+            ],
+            "seed": 61,
+            "decisions": 214,
+            "decidedBy": {
+                "apply_effect": 6,
+                "end_react_step": 8,
+                "first_arrived_effect": 5,
+                "first_option": 1,
+                "first_targets": 18,
+                "go_first": 1,
+                "highest_number": 6,
+                "keep_hand": 2,
+                "only_legal_action": 52,
+                "roll_smallest_gig": 8,
+                "sell_call_play_activate_attack_pass": 88,
+                "steal_first_gig": 19
+            },
+            "sha256": "0bf6ea5e4b2723e18625de6013dfdb774a0958545078bebbc6e6d89dfb7f8e86"
+        },
+        {
+            "decks": [
+                "relic_smasher_yyy",
+                "yyr_river"
+            ],
+            "seed": 62,
+            "decisions": 176,
+            "decidedBy": {
+                "apply_effect": 1,
+                "end_react_step": 15,
+                "first_arrived_effect": 1,
+                "first_option": 1,
+                "first_targets": 15,
+                "go_first": 1,
+                "highest_number": 7,
+                "keep_hand": 2,
+                "only_legal_action": 30,
+                "roll_smallest_gig": 8,
+                "sell_call_play_activate_attack_pass": 74,
+                "steal_first_gig": 21
+            },
+            "sha256": "b0b4db39785e7351a9e9df0514fa989fbd251f611037fcb64fdc7043fd1238f6"
+        },
+        {
+            "decks": [
+                "yyr",
+                "gig_control_ggy"
+            ],
+            "seed": 63,
+            "decisions": 120,
+            "decidedBy": {
+                "apply_effect": 7,
+                "end_react_step": 2,
+                "first_arrived_effect": 2,
+                "first_option": 1,
+                "first_targets": 23,
+                "go_first": 1,
+                "highest_number": 7,
+                "keep_hand": 2,
+                "only_legal_action": 20,
+                "roll_smallest_gig": 8,
+                "sell_call_play_activate_attack_pass": 44,
+                "steal_first_gig": 3
+            },
+            "sha256": "7dd89ac4d5437cc08a1e7c5a7de94f274145b3ba5b25507dd0ff2acb1339fc03"
+        },
+        {
+            "decks": [
+                "yyr",
+                "hanako_control_bbg"
+            ],
+            "seed": 64,
+            "decisions": 164,
+            "decidedBy": {
+                "apply_effect": 10,
+                "end_react_step": 6,
+                "first_arrived_effect": 11,
+                "first_option": 3,
+                "first_targets": 27,
+                "go_first": 1,
+                "highest_number": 9,
+                "keep_hand": 2,
+                "only_legal_action": 23,
+                "roll_smallest_gig": 8,
+                "sell_call_play_activate_attack_pass": 52,
+                "steal_first_gig": 12
+            },
+            "sha256": "e7cfe6c2ed991394b0cc0c814a414909819f8e13520a5aeb76ff3046fe6202bd"
+        },
+        {
+            "decks": [
+                "yyr",
+                "ideal_blue_mono_bbb"
+            ],
+            "seed": 65,
+            "decisions": 153,
+            "decidedBy": {
+                "apply_effect": 9,
+                "end_react_step": 6,
+                "first_arrived_effect": 4,
+                "first_targets": 19,
+                "go_first": 1,
+                "highest_number": 10,
+                "keep_hand": 2,
+                "only_legal_action": 30,
+                "roll_smallest_gig": 8,
+                "sell_call_play_activate_attack_pass": 54,
+                "steal_first_gig": 10
+            },
+            "sha256": "f08813aad02bea34902a2eae5d15a735d30169d3441a2296f62e690689a929ae"
+        },
+        {
+            "decks": [
+                "yyr",
+                "ola_rrg"
+            ],
+            "seed": 66,
+            "decisions": 145,
+            "decidedBy": {
+                "apply_effect": 2,
+                "first_arrived_effect": 5,
+                "first_targets": 14,
+                "go_first": 1,
+                "highest_number": 7,
+                "keep_hand": 2,
+                "only_legal_action": 34,
+                "roll_smallest_gig": 8,
+                "sell_call_play_activate_attack_pass": 55,
+                "steal_first_gig": 17
+            },
+            "sha256": "858ff58c0d789104a00daa6b6815cc8539f5c0d469b84ad0a21900edf594f548"
+        },
+        {
+            "decks": [
+                "yyr",
+                "ola_rrg_jackie"
+            ],
+            "seed": 67,
+            "decisions": 152,
+            "decidedBy": {
+                "apply_effect": 5,
+                "end_react_step": 3,
+                "first_arrived_effect": 3,
+                "first_targets": 19,
+                "go_first": 1,
+                "highest_number": 8,
+                "keep_hand": 2,
+                "only_legal_action": 33,
+                "roll_smallest_gig": 8,
+                "sell_call_play_activate_attack_pass": 54,
+                "steal_first_gig": 16
+            },
+            "sha256": "51d4f14d73717e0bed2170dcd5c87cf55451b46f8d65a889b01e4bfbc4d05235"
+        },
+        {
+            "decks": [
+                "yyr",
+                "ola_rry"
+            ],
+            "seed": 68,
+            "decisions": 113,
+            "decidedBy": {
+                "apply_effect": 3,
+                "end_react_step": 2,
+                "first_arrived_effect": 1,
+                "first_targets": 4,
+                "go_first": 1,
+                "keep_hand": 2,
+                "only_legal_action": 33,
+                "roll_smallest_gig": 8,
+                "sell_call_play_activate_attack_pass": 51,
+                "steal_first_gig": 8
+            },
+            "sha256": "1b6da4be6a6001100c69e01a4b7eb4874e474f3335d6af62d85a3305cd73acff"
+        },
+        {
+            "decks": [
+                "yyr",
+                "relic_smasher_yyy"
+            ],
+            "seed": 69,
+            "decisions": 210,
+            "decidedBy": {
+                "apply_effect": 2,
+                "end_react_step": 5,
+                "first_arrived_effect": 3,
                 "first_option": 1,
                 "first_targets": 27,
                 "go_first": 1,
                 "highest_number": 16,
                 "keep_hand": 2,
-                "only_legal_action": 34,
+                "only_legal_action": 43,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 58,
-                "steal_first_gig": 17
+                "sell_call_play_activate_attack_pass": 76,
+                "steal_first_gig": 26
             },
-            "sha256": "0039a803c82103cc78140b54b364040ed82091232d3d0545762c3f1f127959f7"
+            "sha256": "ea18dfe9bae1af5d7c1f9c95a659e0f4e51d509b035dcd7a7577164e582a8a3e"
         },
         {
             "decks": [
-                "rare_totem_s_yyr",
-                "hanako_control"
+                "yyr",
+                "yyr"
             ],
-            "seed": 55,
-            "decisions": 136,
+            "seed": 70,
+            "decisions": 209,
             "decidedBy": {
-                "apply_effect": 7,
-                "end_react_step": 7,
-                "first_arrived_effect": 5,
-                "first_option": 1,
-                "first_targets": 20,
-                "go_first": 1,
-                "highest_number": 4,
-                "keep_hand": 2,
-                "only_legal_action": 21,
-                "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 53,
-                "steal_first_gig": 7
-            },
-            "sha256": "c17efde0f8568526343b33da5e76e91e0123c776b9614b7d5aafdc82167fffbf"
-        },
-        {
-            "decks": [
-                "rare_totem_s_yyr",
-                "ideal_blue_mono"
-            ],
-            "seed": 56,
-            "decisions": 201,
-            "decidedBy": {
-                "apply_effect": 9,
-                "end_react_step": 14,
+                "apply_effect": 8,
+                "end_react_step": 5,
                 "first_arrived_effect": 7,
-                "first_option": 1,
-                "first_targets": 23,
+                "first_targets": 29,
                 "go_first": 1,
-                "highest_number": 13,
+                "highest_number": 14,
                 "keep_hand": 2,
-                "only_legal_action": 31,
+                "only_legal_action": 40,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 71,
+                "sell_call_play_activate_attack_pass": 74,
                 "steal_first_gig": 21
             },
-            "sha256": "77d5bee5e0fec1b58f9d537c8554bf621d478f59a44c2fc168f4d7817d171b7c"
+            "sha256": "27a654b10083a79e6a82b765e3d420b57a42bb2b856c881f60ff68c00f42d663"
         },
         {
             "decks": [
-                "rare_totem_s_yyr",
-                "ola_rrg"
+                "yyr",
+                "yyr_river"
             ],
-            "seed": 57,
-            "decisions": 195,
-            "decidedBy": {
-                "apply_effect": 6,
-                "end_react_step": 1,
-                "first_arrived_effect": 3,
-                "first_targets": 19,
-                "go_first": 1,
-                "highest_number": 11,
-                "keep_hand": 2,
-                "only_legal_action": 50,
-                "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 71,
-                "steal_first_gig": 23
-            },
-            "sha256": "afe3bd4de2c010ed084708b827f46022207ca99657c6e040bc8eb339e7260dc5"
-        },
-        {
-            "decks": [
-                "rare_totem_s_yyr",
-                "ola_rrg_jackie"
-            ],
-            "seed": 58,
-            "decisions": 95,
-            "decidedBy": {
-                "apply_effect": 1,
-                "end_react_step": 1,
-                "first_arrived_effect": 1,
-                "first_targets": 13,
-                "go_first": 1,
-                "highest_number": 6,
-                "keep_hand": 2,
-                "only_legal_action": 19,
-                "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 38,
-                "steal_first_gig": 5
-            },
-            "sha256": "30e8b72d4ada5ac2b98809cad77ce177297644c58fbe2ab6c8280a1fd65c58f7"
-        },
-        {
-            "decks": [
-                "rare_totem_s_yyr",
-                "ola_rry"
-            ],
-            "seed": 59,
-            "decisions": 132,
-            "decidedBy": {
-                "apply_effect": 1,
-                "end_react_step": 2,
-                "first_arrived_effect": 1,
-                "first_targets": 15,
-                "go_first": 1,
-                "highest_number": 6,
-                "keep_hand": 2,
-                "only_legal_action": 30,
-                "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 53,
-                "steal_first_gig": 13
-            },
-            "sha256": "6edd3e31dc20dc09cd9da2d7c0393e25b6f8f0179de8287a20f49f3bc262e0f2"
-        },
-        {
-            "decks": [
-                "rare_totem_s_yyr",
-                "rare_totem_s_yyr"
-            ],
-            "seed": 60,
-            "decisions": 121,
+            "seed": 71,
+            "decisions": 110,
             "decidedBy": {
                 "apply_effect": 2,
                 "end_react_step": 1,
-                "first_arrived_effect": 4,
-                "first_targets": 16,
-                "go_first": 1,
-                "highest_number": 11,
-                "keep_hand": 2,
-                "only_legal_action": 24,
-                "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 46,
-                "steal_first_gig": 6
-            },
-            "sha256": "eb61ea78814bd45b5f16f1dcff5de4e0d00ba1eeaade83e1e221d89560e80e69"
-        },
-        {
-            "decks": [
-                "rare_totem_s_yyr",
-                "relic_smasher"
-            ],
-            "seed": 61,
-            "decisions": 188,
-            "decidedBy": {
-                "apply_effect": 3,
-                "end_react_step": 4,
-                "first_arrived_effect": 6,
-                "first_option": 1,
-                "first_targets": 19,
-                "go_first": 1,
-                "highest_number": 13,
-                "keep_hand": 2,
-                "only_legal_action": 41,
-                "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 71,
-                "steal_first_gig": 19
-            },
-            "sha256": "a94dc0a51841a98aa5f44d4c75ae914e07fa4965a6f5c985a0489e703a122c28"
-        },
-        {
-            "decks": [
-                "rare_totem_s_yyr",
-                "yyr"
-            ],
-            "seed": 62,
-            "decisions": 152,
-            "decidedBy": {
-                "apply_effect": 4,
-                "end_react_step": 3,
-                "first_arrived_effect": 9,
-                "first_targets": 21,
-                "go_first": 1,
-                "highest_number": 11,
-                "keep_hand": 2,
-                "only_legal_action": 28,
-                "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 53,
-                "steal_first_gig": 12
-            },
-            "sha256": "9e069e7ea2e217664587a75db098945ade5c18189908f5ef465659b503f2b8d8"
-        },
-        {
-            "decks": [
-                "relic_smasher",
-                "gig_control"
-            ],
-            "seed": 63,
-            "decisions": 97,
-            "decidedBy": {
-                "apply_effect": 4,
-                "first_arrived_effect": 1,
-                "first_option": 2,
-                "first_targets": 14,
-                "go_first": 1,
-                "keep_hand": 2,
-                "only_legal_action": 22,
-                "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 39,
-                "steal_first_gig": 4
-            },
-            "sha256": "c33e90f3c02c9d5e061d29adf9ccd6e2bb560cf5001387d388a665b99459e519"
-        },
-        {
-            "decks": [
-                "relic_smasher",
-                "hanako_control"
-            ],
-            "seed": 64,
-            "decisions": 134,
-            "decidedBy": {
-                "apply_effect": 7,
-                "end_react_step": 6,
-                "first_arrived_effect": 5,
-                "first_option": 4,
+                "first_arrived_effect": 8,
                 "first_targets": 17,
                 "go_first": 1,
-                "highest_number": 5,
+                "highest_number": 14,
                 "keep_hand": 2,
-                "only_legal_action": 21,
+                "only_legal_action": 15,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 49,
-                "steal_first_gig": 9
+                "sell_call_play_activate_attack_pass": 39,
+                "steal_first_gig": 3
             },
-            "sha256": "186ffc357ad2c7fc152cbd4b6a0f4aa014904340526c512195a99678beaef9ca"
+            "sha256": "6db4f839d6d78acd8f7dc9479107e82fa630110e448c073dad41d47a290c5eea"
         },
         {
             "decks": [
-                "relic_smasher",
-                "ideal_blue_mono"
+                "yyr_river",
+                "gig_control_ggy"
             ],
-            "seed": 65,
-            "decisions": 132,
+            "seed": 72,
+            "decisions": 113,
             "decidedBy": {
-                "apply_effect": 5,
+                "apply_effect": 8,
+                "end_react_step": 5,
+                "first_arrived_effect": 1,
+                "first_option": 1,
+                "first_targets": 21,
+                "go_first": 1,
+                "highest_number": 2,
+                "keep_hand": 2,
+                "only_legal_action": 19,
+                "roll_smallest_gig": 8,
+                "sell_call_play_activate_attack_pass": 40,
+                "steal_first_gig": 5
+            },
+            "sha256": "99912dc647581fa2f1fb6b54b8495bb6d13dfca0bdd64f32454ed67e4aebb16e"
+        },
+        {
+            "decks": [
+                "yyr_river",
+                "hanako_control_bbg"
+            ],
+            "seed": 73,
+            "decisions": 226,
+            "decidedBy": {
+                "apply_effect": 7,
+                "end_react_step": 2,
+                "first_arrived_effect": 6,
+                "first_option": 1,
+                "first_targets": 33,
+                "go_first": 1,
+                "highest_number": 14,
+                "keep_hand": 2,
+                "only_legal_action": 45,
+                "roll_smallest_gig": 8,
+                "sell_call_play_activate_attack_pass": 81,
+                "steal_first_gig": 26
+            },
+            "sha256": "b7b7c2e09171e3c15f869d51db8cce9fdd9fb4f32cb756fc75f3532bac1c3e8e"
+        },
+        {
+            "decks": [
+                "yyr_river",
+                "ideal_blue_mono_bbb"
+            ],
+            "seed": 74,
+            "decisions": 122,
+            "decidedBy": {
+                "apply_effect": 6,
+                "end_react_step": 1,
+                "first_arrived_effect": 10,
+                "first_targets": 19,
+                "go_first": 1,
+                "highest_number": 12,
+                "keep_hand": 2,
+                "only_legal_action": 18,
+                "roll_smallest_gig": 8,
+                "sell_call_play_activate_attack_pass": 40,
+                "steal_first_gig": 5
+            },
+            "sha256": "56370a94ea084c7389c65e86916f2e80c0ff312e0e7e33dbb1646470e8a4ff9f"
+        },
+        {
+            "decks": [
+                "yyr_river",
+                "ola_rrg"
+            ],
+            "seed": 75,
+            "decisions": 209,
+            "decidedBy": {
+                "apply_effect": 8,
+                "end_react_step": 10,
+                "first_arrived_effect": 4,
+                "first_targets": 28,
+                "go_first": 1,
+                "highest_number": 14,
+                "keep_hand": 2,
+                "only_legal_action": 40,
+                "roll_smallest_gig": 8,
+                "sell_call_play_activate_attack_pass": 73,
+                "steal_first_gig": 21
+            },
+            "sha256": "828a7c0ed78f6256a1ae00d77d6ec29ff0d07bc1f773d7030f27f45785dcc95a"
+        },
+        {
+            "decks": [
+                "yyr_river",
+                "ola_rrg_jackie"
+            ],
+            "seed": 76,
+            "decisions": 143,
+            "decidedBy": {
+                "apply_effect": 4,
+                "end_react_step": 1,
+                "first_targets": 10,
+                "go_first": 1,
+                "highest_number": 3,
+                "keep_hand": 2,
+                "only_legal_action": 39,
+                "roll_smallest_gig": 8,
+                "sell_call_play_activate_attack_pass": 57,
+                "steal_first_gig": 18
+            },
+            "sha256": "0138e985824dc3921067b7efa947b9fd51657cd412a1870ef6106e402ef64715"
+        },
+        {
+            "decks": [
+                "yyr_river",
+                "ola_rry"
+            ],
+            "seed": 77,
+            "decisions": 60,
+            "decidedBy": {
+                "apply_effect": 2,
+                "end_react_step": 1,
+                "first_targets": 2,
+                "go_first": 1,
+                "keep_hand": 2,
+                "only_legal_action": 13,
+                "roll_smallest_gig": 8,
+                "sell_call_play_activate_attack_pass": 29,
+                "steal_first_gig": 2
+            },
+            "sha256": "183393eee461d54cbeefc671e1fb87a1e9da2d28634e65034951045a22e121db"
+        },
+        {
+            "decks": [
+                "yyr_river",
+                "relic_smasher_yyy"
+            ],
+            "seed": 78,
+            "decisions": 127,
+            "decidedBy": {
+                "apply_effect": 4,
                 "end_react_step": 6,
                 "first_arrived_effect": 1,
                 "first_option": 1,
@@ -1457,351 +1741,63 @@
                 "go_first": 1,
                 "highest_number": 2,
                 "keep_hand": 2,
-                "only_legal_action": 30,
+                "only_legal_action": 28,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 51,
-                "steal_first_gig": 17
+                "sell_call_play_activate_attack_pass": 55,
+                "steal_first_gig": 11
             },
-            "sha256": "b2571f86d6e40cfb412f24bef0d3e2862e0e7120f72e7da9fa4ec9178b4fcdee"
+            "sha256": "4a3d7fabfc196c061d161070a7d76d72c3218a0c0c75b19b8d019f7ff9da1d0f"
         },
         {
             "decks": [
-                "relic_smasher",
-                "ola_rrg"
+                "yyr_river",
+                "yyr"
             ],
-            "seed": 66,
-            "decisions": 166,
+            "seed": 79,
+            "decisions": 197,
             "decidedBy": {
                 "apply_effect": 1,
-                "end_react_step": 7,
-                "first_option": 1,
-                "first_targets": 9,
-                "go_first": 1,
-                "highest_number": 3,
-                "keep_hand": 2,
-                "only_legal_action": 42,
-                "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 63,
-                "steal_first_gig": 29
-            },
-            "sha256": "3fa1094b49f444b030326995961e3fe2aead75c162cfdef71788d44f98ae75d5"
-        },
-        {
-            "decks": [
-                "relic_smasher",
-                "ola_rrg_jackie"
-            ],
-            "seed": 67,
-            "decisions": 137,
-            "decidedBy": {
-                "apply_effect": 2,
                 "end_react_step": 1,
-                "first_option": 1,
-                "first_targets": 10,
+                "first_arrived_effect": 12,
+                "first_targets": 27,
                 "go_first": 1,
-                "highest_number": 1,
+                "highest_number": 20,
                 "keep_hand": 2,
                 "only_legal_action": 41,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 55,
-                "steal_first_gig": 15
+                "sell_call_play_activate_attack_pass": 66,
+                "steal_first_gig": 18
             },
-            "sha256": "3d7c293eff50a8c699b000d21242f9e91902614956ba111f19fc7c9d9c9527c3"
+            "sha256": "54d5499afe3586f1839c347dda780d0b0ca48b0bb881a0e2888a3b60db7a6585"
         },
         {
             "decks": [
-                "relic_smasher",
-                "ola_rry"
+                "yyr_river",
+                "yyr_river"
             ],
-            "seed": 68,
-            "decisions": 198,
+            "seed": 80,
+            "decisions": 185,
             "decidedBy": {
                 "apply_effect": 3,
-                "end_react_step": 3,
-                "first_option": 1,
-                "first_targets": 14,
-                "go_first": 1,
-                "highest_number": 5,
-                "keep_hand": 2,
-                "only_legal_action": 51,
-                "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 76,
-                "steal_first_gig": 34
-            },
-            "sha256": "ebaf36c6c3173f72e5e9c3467ec11ecd1ebbd7831175a901a32f0322aa4483f7"
-        },
-        {
-            "decks": [
-                "relic_smasher",
-                "rare_totem_s_yyr"
-            ],
-            "seed": 69,
-            "decisions": 136,
-            "decidedBy": {
-                "apply_effect": 5,
-                "end_react_step": 3,
-                "first_arrived_effect": 5,
-                "first_option": 1,
-                "first_targets": 10,
-                "go_first": 1,
-                "highest_number": 5,
-                "keep_hand": 2,
-                "only_legal_action": 29,
-                "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 53,
-                "steal_first_gig": 14
-            },
-            "sha256": "2c4b93e7dbb15284f36065c777f8ea5f8d6095d73bcb06a045b5a22a8c6ea345"
-        },
-        {
-            "decks": [
-                "relic_smasher",
-                "relic_smasher"
-            ],
-            "seed": 70,
-            "decisions": 186,
-            "decidedBy": {
-                "end_react_step": 1,
-                "first_arrived_effect": 1,
-                "first_option": 2,
-                "first_targets": 13,
-                "go_first": 1,
-                "highest_number": 10,
-                "keep_hand": 2,
-                "only_legal_action": 51,
-                "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 72,
-                "steal_first_gig": 25
-            },
-            "sha256": "11332e3ae6e29ebdf8317b8953b4486fc1a42dc40582a7f88e33209505cfed8b"
-        },
-        {
-            "decks": [
-                "relic_smasher",
-                "yyr"
-            ],
-            "seed": 71,
-            "decisions": 80,
-            "decidedBy": {
-                "apply_effect": 3,
-                "end_react_step": 1,
-                "first_arrived_effect": 1,
-                "first_option": 1,
-                "first_targets": 2,
-                "go_first": 1,
-                "keep_hand": 2,
-                "only_legal_action": 21,
-                "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 36,
-                "steal_first_gig": 4
-            },
-            "sha256": "1d98189f6a7b55b316aa875367485aa74cd54fbe946e46e0145bcf451a716237"
-        },
-        {
-            "decks": [
-                "yyr",
-                "gig_control"
-            ],
-            "seed": 72,
-            "decisions": 120,
-            "decidedBy": {
-                "apply_effect": 7,
-                "end_react_step": 5,
-                "first_arrived_effect": 1,
-                "first_option": 1,
-                "first_targets": 23,
-                "go_first": 1,
-                "highest_number": 5,
-                "keep_hand": 2,
-                "only_legal_action": 19,
-                "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 43,
-                "steal_first_gig": 5
-            },
-            "sha256": "8b855f51767023ce6f63ae373f92211ee063a2b230075eb2ed8b3cd14d00dbe3"
-        },
-        {
-            "decks": [
-                "yyr",
-                "hanako_control"
-            ],
-            "seed": 73,
-            "decisions": 163,
-            "decidedBy": {
-                "apply_effect": 8,
-                "end_react_step": 2,
-                "first_arrived_effect": 2,
-                "first_option": 1,
-                "first_targets": 23,
-                "go_first": 1,
-                "highest_number": 4,
-                "keep_hand": 2,
-                "only_legal_action": 31,
-                "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 64,
-                "steal_first_gig": 17
-            },
-            "sha256": "d532e82590d195e10eb22a4d74166ee9c8e9b2c877c392442f80d7f8458da20d"
-        },
-        {
-            "decks": [
-                "yyr",
-                "ideal_blue_mono"
-            ],
-            "seed": 74,
-            "decisions": 117,
-            "decidedBy": {
-                "apply_effect": 6,
-                "end_react_step": 1,
+                "end_react_step": 7,
                 "first_arrived_effect": 3,
-                "first_targets": 16,
+                "first_targets": 17,
                 "go_first": 1,
                 "highest_number": 6,
                 "keep_hand": 2,
-                "only_legal_action": 23,
+                "only_legal_action": 43,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 44,
-                "steal_first_gig": 7
+                "sell_call_play_activate_attack_pass": 72,
+                "steal_first_gig": 23
             },
-            "sha256": "fbbeac61fb0519a95c45eec6e2d5039185993f5385caac9d1b36afeeda06d87a"
-        },
-        {
-            "decks": [
-                "yyr",
-                "ola_rrg"
-            ],
-            "seed": 75,
-            "decisions": 110,
-            "decidedBy": {
-                "apply_effect": 3,
-                "end_react_step": 4,
-                "first_targets": 15,
-                "go_first": 1,
-                "highest_number": 2,
-                "keep_hand": 2,
-                "only_legal_action": 23,
-                "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 45,
-                "steal_first_gig": 7
-            },
-            "sha256": "48283435aaa81b4adce8951c6c077c9034f5666379ca9b7a0d298187a4f9165e"
-        },
-        {
-            "decks": [
-                "yyr",
-                "ola_rrg_jackie"
-            ],
-            "seed": 76,
-            "decisions": 169,
-            "decidedBy": {
-                "apply_effect": 4,
-                "end_react_step": 1,
-                "first_arrived_effect": 7,
-                "first_targets": 18,
-                "go_first": 1,
-                "highest_number": 9,
-                "keep_hand": 2,
-                "only_legal_action": 40,
-                "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 61,
-                "steal_first_gig": 18
-            },
-            "sha256": "2853ea5bb19883c92138ff3310c4d57edc9696440f05e184788df1c76163f26c"
-        },
-        {
-            "decks": [
-                "yyr",
-                "ola_rry"
-            ],
-            "seed": 77,
-            "decisions": 87,
-            "decidedBy": {
-                "apply_effect": 1,
-                "end_react_step": 1,
-                "first_arrived_effect": 2,
-                "first_targets": 3,
-                "go_first": 1,
-                "highest_number": 2,
-                "keep_hand": 2,
-                "only_legal_action": 23,
-                "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 39,
-                "steal_first_gig": 5
-            },
-            "sha256": "f0a8b530924618f148cd065f33aff42012177ace1a91fca29d3e16c3c74b083c"
-        },
-        {
-            "decks": [
-                "yyr",
-                "rare_totem_s_yyr"
-            ],
-            "seed": 78,
-            "decisions": 151,
-            "decidedBy": {
-                "apply_effect": 2,
-                "end_react_step": 5,
-                "first_targets": 13,
-                "go_first": 1,
-                "highest_number": 3,
-                "keep_hand": 2,
-                "only_legal_action": 37,
-                "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 64,
-                "steal_first_gig": 16
-            },
-            "sha256": "93d7b2285497f9ef24a17351f00c1e8e363eaca22c8f178782a1396f36826147"
-        },
-        {
-            "decks": [
-                "yyr",
-                "relic_smasher"
-            ],
-            "seed": 79,
-            "decisions": 192,
-            "decidedBy": {
-                "apply_effect": 4,
-                "end_react_step": 7,
-                "first_arrived_effect": 3,
-                "first_option": 1,
-                "first_targets": 17,
-                "go_first": 1,
-                "highest_number": 9,
-                "keep_hand": 2,
-                "only_legal_action": 39,
-                "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 74,
-                "steal_first_gig": 27
-            },
-            "sha256": "a8c71ad1214d243fcb5f033c9c6c355789dbd63410cd085ba52662537702b20f"
-        },
-        {
-            "decks": [
-                "yyr",
-                "yyr"
-            ],
-            "seed": 80,
-            "decisions": 138,
-            "decidedBy": {
-                "apply_effect": 6,
-                "end_react_step": 2,
-                "first_arrived_effect": 1,
-                "first_targets": 16,
-                "go_first": 1,
-                "highest_number": 10,
-                "keep_hand": 2,
-                "only_legal_action": 31,
-                "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 52,
-                "steal_first_gig": 9
-            },
-            "sha256": "4175202afdaebab769dbeb10b0315e04e1c4b042f82c4af06065394b900bb478"
+            "sha256": "d086623c6d49d4f2f4fec55671b9232158a5b3312977698bea66d5f2bc611b80"
         }
     ],
     "random": [
         {
             "decks": [
-                "gig_control",
-                "hanako_control"
+                "gig_control_ggy",
+                "hanako_control_bbg"
             ],
             "seed": 0,
             "decisions": 124,
@@ -1856,8 +1852,8 @@
         },
         {
             "decks": [
-                "gig_control",
-                "hanako_control"
+                "gig_control_ggy",
+                "hanako_control_bbg"
             ],
             "seed": 1,
             "decisions": 132,
@@ -1911,8 +1907,8 @@
         },
         {
             "decks": [
-                "gig_control",
-                "hanako_control"
+                "gig_control_ggy",
+                "hanako_control_bbg"
             ],
             "seed": 2,
             "decisions": 116,
@@ -1969,8 +1965,8 @@
         },
         {
             "decks": [
-                "gig_control",
-                "hanako_control"
+                "gig_control_ggy",
+                "hanako_control_bbg"
             ],
             "seed": 3,
             "decisions": 157,
@@ -2025,8 +2021,8 @@
         },
         {
             "decks": [
-                "gig_control",
-                "hanako_control"
+                "gig_control_ggy",
+                "hanako_control_bbg"
             ],
             "seed": 4,
             "decisions": 101,
@@ -2081,8 +2077,8 @@
         },
         {
             "decks": [
-                "gig_control",
-                "hanako_control"
+                "gig_control_ggy",
+                "hanako_control_bbg"
             ],
             "seed": 5,
             "decisions": 93,
@@ -2136,8 +2132,8 @@
         },
         {
             "decks": [
-                "gig_control",
-                "hanako_control"
+                "gig_control_ggy",
+                "hanako_control_bbg"
             ],
             "seed": 6,
             "decisions": 97,
@@ -2191,8 +2187,8 @@
         },
         {
             "decks": [
-                "gig_control",
-                "hanako_control"
+                "gig_control_ggy",
+                "hanako_control_bbg"
             ],
             "seed": 7,
             "decisions": 102,
@@ -2247,8 +2243,8 @@
         },
         {
             "decks": [
-                "gig_control",
-                "hanako_control"
+                "gig_control_ggy",
+                "hanako_control_bbg"
             ],
             "seed": 8,
             "decisions": 116,
@@ -2302,8 +2298,8 @@
         },
         {
             "decks": [
-                "gig_control",
-                "hanako_control"
+                "gig_control_ggy",
+                "hanako_control_bbg"
             ],
             "seed": 9,
             "decisions": 104,
@@ -2359,8 +2355,8 @@
         {
             "name": "cyberpunk-board",
             "decks": [
-                "gig_control",
-                "hanako_control"
+                "gig_control_ggy",
+                "hanako_control_bbg"
             ],
             "declared": {
                 "rolls": [
@@ -2487,8 +2483,8 @@
         {
             "name": "cyberpunk-effects",
             "decks": [
-                "relic_smasher",
-                "rare_totem_s_yyr"
+                "relic_smasher_yyy",
+                "yyr_river"
             ],
             "declared": {
                 "rolls": [
@@ -2649,8 +2645,8 @@
         {
             "name": "cyberpunk-overtime",
             "decks": [
-                "gig_control",
-                "hanako_control"
+                "gig_control_ggy",
+                "hanako_control_bbg"
             ],
             "declared": {
                 "rolls": [
@@ -2765,7 +2761,7 @@
             "name": "cyberpunk-replacements",
             "decks": [
                 "ola_rrg_jackie",
-                "gig_control"
+                "gig_control_ggy"
             ],
             "declared": {
                 "rolls": [
@@ -2942,8 +2938,8 @@
         {
             "name": "cyberpunk-setup",
             "decks": [
-                "gig_control",
-                "hanako_control"
+                "gig_control_ggy",
+                "hanako_control_bbg"
             ],
             "declared": {
                 "rolls": [
@@ -3011,8 +3007,8 @@
         {
             "name": "cyberpunk-turn",
             "decks": [
-                "gig_control",
-                "hanako_control"
+                "gig_control_ggy",
+                "hanako_control_bbg"
             ],
             "declared": {
                 "rolls": [
@@ -3141,8 +3137,8 @@
         {
             "name": "go-second-after-a-tie",
             "decks": [
-                "gig_control",
-                "hanako_control"
+                "gig_control_ggy",
+                "hanako_control_bbg"
             ],
             "declared": {
                 "rolls": [
@@ -3207,8 +3203,8 @@
         {
             "name": "both-seats-mulligan",
             "decks": [
-                "hanako_control",
-                "gig_control"
+                "hanako_control_bbg",
+                "gig_control_ggy"
             ],
             "declared": {
                 "rolls": [
@@ -3275,7 +3271,7 @@
             "name": "a-reacted-attack",
             "decks": [
                 "yyr",
-                "gig_control"
+                "gig_control_ggy"
             ],
             "declared": {
                 "rolls": [
@@ -3379,7 +3375,7 @@
             "name": "a-reacted-activation",
             "decks": [
                 "yyr",
-                "relic_smasher"
+                "relic_smasher_yyy"
             ],
             "declared": {
                 "rolls": [
@@ -3488,8 +3484,8 @@
         {
             "name": "a-nocturne-chosen-twice",
             "decks": [
-                "hanako_control",
-                "gig_control"
+                "hanako_control_bbg",
+                "gig_control_ggy"
             ],
             "declared": {
                 "rolls": [
@@ -3719,8 +3715,8 @@
         {
             "name": "an-empty-deck-loses",
             "decks": [
-                "gig_control",
-                "hanako_control"
+                "gig_control_ggy",
+                "hanako_control_bbg"
             ],
             "declared": {
                 "rolls": [
@@ -3877,8 +3873,8 @@
     ],
     "written": {
         "decks": [
-            "gig_control",
-            "hanako_control"
+            "gig_control_ggy",
+            "hanako_control_bbg"
         ],
         "seed": 1,
         "decisions": [
@@ -4426,8 +4422,8 @@
     },
     "writtenRandom": {
         "decks": [
-            "gig_control",
-            "hanako_control"
+            "gig_control_ggy",
+            "hanako_control_bbg"
         ],
         "seed": 0,
         "decisions": [
