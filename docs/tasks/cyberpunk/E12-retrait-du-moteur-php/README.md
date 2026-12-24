@@ -107,6 +107,8 @@ Ces comptes viennent d'une lecture du code sans exécution ; la 0.1 les recompte
 
 ## Hors périmètre
 
+- **Le masque d'une attaque en cours** : le PHP ne renomme ni `attack.attacker` et `attack.target`, ni les corps de `effects.replaced[].fight` ; un corps parti dans une zone cachée y serait nommé par son identité. La 2.4 le reproduit tel quel, aucun état du corpus ne le montre ; une fiche à part après l'étape, comme le vol d'un Gig par un effet.
+
 - Toute règle changée, y compris un défaut connu du PHP : le vol d'un Gig par un effet reçoit une fiche à part après l'étape.
 - Les simulations (E14) et le siège MCTS (E15).
 - La migration des moteurs de One Piece et de Riftbound.
