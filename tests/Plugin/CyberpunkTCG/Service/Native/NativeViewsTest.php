@@ -101,6 +101,7 @@ final class NativeViewsTest extends KernelTestCase
             'views/fixtures/cyberpunk-setup.ranks.jsonl',
             'views/fixtures/cyberpunk-setup.seat0.jsonl',
             'views/fixtures/cyberpunk-setup.seat1.jsonl',
+            'views/fixtures/cyberpunk-setup.steps.jsonl',
             'views/fixtures/cyberpunk-setup.whole.jsonl',
         ], array_keys($first));
         self::assertNotSame(

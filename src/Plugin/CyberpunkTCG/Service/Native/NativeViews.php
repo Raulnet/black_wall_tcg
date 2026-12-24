@@ -35,6 +35,8 @@ use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkCards;
  * - `journals/{name}.seat{0|1}.jsonl` — those lines as `CyberpunkJournal::serve()` gives them to that seat;
  * - `views/fixtures/{slug}.ranks.jsonl` — the state of EVERY rank of a fixture game up to its last point: the corpus of
  *   states holds its points only, a step and a journal line are read against the rank before;
+ * - `views/fixtures/{slug}.steps.jsonl` — the `step` of every one of those ranks, `{seat0, seat1, whole}`: the views hold
+ *   that of the points only (cyberpunk E12/2.7);
  * - `views.json` — per game its seats (name, controller), its counts, the SHA-256 of its states and of each file; and,
  *   over the corpus, how many views serve each step and each request.
  *
@@ -115,7 +117,15 @@ final class NativeViews
                 : DeclaredAnswers::DECIDED_BY,
         );
         $ranks = array_map(static fn (int $rank): string => self::json($game->state($rank)), range(0, $game->last));
-        $this->write($name, $game, $states, [self::DIR . '/' . $name . '.ranks.jsonl' => $ranks]);
+        $steps = array_map(static fn (int $rank): string => self::json([
+            'seat0' => $game->view($rank, 0)['step'],
+            'seat1' => $game->view($rank, 1)['step'],
+            'whole' => $game->view($rank, null)['step'],
+        ]), range(0, $game->last));
+        $this->write($name, $game, $states, [
+            self::DIR . '/' . $name . '.ranks.jsonl' => $ranks,
+            self::DIR . '/' . $name . '.steps.jsonl' => $steps,
+        ]);
     }
 
     /** Writes the manifest; the sentence the command prints. */

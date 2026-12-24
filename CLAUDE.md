@@ -243,6 +243,7 @@ php bin/console cyberpunk:state:export
 make cyberpunk-state-export
 make cyberpunk-view-export                                        # and what each seat is served of each of them, its journal too (E12/1.3; `--views`): 2.1 GB, eight minutes
 make cyberpunk-rust-view-check                                    # that corpus, then the `view` route answered for every state, each seat and none, to the byte (E12/2.4); CORPUS=keep reads the corpus already written
+make cyberpunk-rust-step-check                                    # the same corpus, then the `step` route answered for every rank, each seat and none, to the byte (E12/2.7); CORPUS=keep too
 make cyberpunk-rust-state-check                                   # the export, then the Rust check; non-zero on the first difference
 make cyberpunk-rust-fact-check                                    # the same for every fact of those games (E11/2.1)
 make cyberpunk-rust-offer-check                                   # and for every open request, offer and verdict (E11/2.3)
