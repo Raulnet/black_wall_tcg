@@ -13,8 +13,8 @@
 //! structure sans champ aux méthodes vides, ne garde ni appel, ni branche, ni allocation.
 //!
 //! <a id="une-reponse-imposee"></a>
-//! **Un choix et une réponse sont deux appels.** Une réponse que la variante impose (2.3) n'est pas un choix : la boucle
-//! qui l'imposera n'appellera pas [`Watch::choosing`], et le reste se comptera comme d'habitude.
+//! **Un choix et une réponse sont deux appels.** Une réponse que la variante impose ([`crate::setup::Imposed`]) n'est pas un
+//! choix : la boucle n'appelle alors que [`Watch::answered`], et le reste se compte comme d'habitude.
 //!
 //! **La forme est celle d'une position de la synthèse** ([`PositionCount`]) : la partie y vaut 1, et la campagne (3.1)
 //! additionne deux positions champ par champ, ligne de même nom par ligne de même nom.

@@ -242,7 +242,15 @@ fn serve_play(read: &PlayRequest) -> Read<Outcome> {
     let [first, second] = &read.decks;
     let pair = format!("{} contre {}, graine {}", first.name, second.name, read.seed);
     let played = if read.fingerprint {
-        whole_game::play(origin, read.behaviours, read.trace, &pair, MAX_TURNS).map(|game| (game.write(), game.engine))
+        whole_game::play(
+            origin,
+            setup::Imposed::NOTHING,
+            read.behaviours,
+            read.trace,
+            &pair,
+            MAX_TURNS,
+        )
+        .map(|game| (game.write(), game.engine))
     } else {
         let started = Instant::now();
         whole_game::play_unrecorded(&origin, read.behaviours, &pair, MAX_TURNS).map(|(facts, end)| {

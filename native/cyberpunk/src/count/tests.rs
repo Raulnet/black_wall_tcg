@@ -14,7 +14,7 @@ use crate::effect::EffectStep;
 use crate::policy::CpuBehaviour;
 use crate::referee::{ImposedStep, InstructionDefeated, InstructionGig};
 use crate::request::PendingRequest;
-use crate::setup;
+use crate::setup::{self, Imposed, OpeningHand};
 use crate::state::{EffectInstance, EffectSource, GameEnd, GameResult, ReplacedMark, ReplacedVerb, RequestKind};
 use crate::whole_game::{self, MAX_TURNS};
 
@@ -42,7 +42,7 @@ fn games() -> Vec<(GameState, String)> {
 }
 
 fn counted(origin: &GameState, deck: i64) -> GameCount {
-    whole_game::play_counted(origin, BASELINE, deck, "", MAX_TURNS)
+    whole_game::play_counted(origin, Imposed::NOTHING, BASELINE, deck, "", MAX_TURNS)
         .unwrap()
         .2
 }
@@ -126,7 +126,7 @@ T7 steal_gig 2/2";
 #[test]
 fn les_choix_d_une_partie_de_reference_sont_ceux_comptes_a_la_main() {
     let (origin, fingerprint) = games().swap_remove(0);
-    let recorded = whole_game::play(origin.clone(), BASELINE, false, "", MAX_TURNS).unwrap();
+    let recorded = whole_game::play(origin.clone(), Imposed::NOTHING, BASELINE, false, "", MAX_TURNS).unwrap();
     assert!(
         recorded.fingerprint.starts_with(&fingerprint),
         "la partie de measure.md"
@@ -193,7 +193,7 @@ fn compter_ne_change_rien_a_la_partie_et_ses_comptes_tiennent_les_sommes() {
         let (facts, end) = whole_game::play_unrecorded(&origin, BASELINE, "", MAX_TURNS).unwrap();
         for deck in [0, 1] {
             let (same_facts, same_end, count) =
-                whole_game::play_counted(&origin, BASELINE, deck, "", MAX_TURNS).unwrap();
+                whole_game::play_counted(&origin, Imposed::NOTHING, BASELINE, deck, "", MAX_TURNS).unwrap();
             assert_eq!((&same_facts, &same_end), (&facts, &end));
             assert_eq!(count.first, end.first_player == Some(deck));
 
@@ -501,4 +501,40 @@ fn l_ordre_des_effets_et_des_remplacements_nomme_la_source_de_chacun() {
 fn une_partie_sans_fin_n_a_pas_de_comptes() {
     let seen = Seen::new();
     assert!(seen.counter.settled(&seen.state).is_err());
+}
+
+/// Une réponse imposée est jouée sans être un choix (`synthesis.md#actions`) : la graine 47, où `ola_rry` commence et garde
+/// sa main d'elle-même, rejouée en le lui imposant. Seules ses lignes du tour 0 s'en vont.
+#[test]
+fn une_reponse_imposee_n_est_pas_un_choix() {
+    let (origin, _) = games().swap_remove(0);
+    let free = counted(&origin, 0);
+    let imposing = |hands, first| {
+        let imposed = Imposed { hands, first };
+        whole_game::play_counted(&origin, imposed, BASELINE, 0, "", MAX_TURNS)
+            .unwrap()
+            .2
+    };
+    let without = |gone: &[&str]| -> Vec<String> {
+        let kept = BY_HAND
+            .lines()
+            .filter(|line| !gone.iter().any(|one| line.contains(one)));
+        kept.map(str::to_owned).collect()
+    };
+    let keep = Some(OpeningHand::Keep);
+
+    let all = imposing([keep, keep], Some(0));
+    assert_eq!(lines(&all.position), without(&["T0 "]));
+    assert_eq!(all.position.actions[0].games, 1, "le tour 0 est atteint quand même");
+    assert_eq!((all.first, &all.position.measures), (true, &free.position.measures));
+    sums(&serde_json::to_value(&all.position).unwrap());
+
+    let hand = imposing([keep, None], None);
+    assert_eq!(lines(&hand.position), without(&["keep_hand", "use_mulligan"]));
+    let rival = imposing([None, keep], None);
+    assert_eq!(rival, free, "ce qui est imposé à l'adversaire ne touche pas ses choix");
+
+    let changed = imposing([Some(OpeningHand::Mulligan), None], Some(1));
+    assert!(!changed.first);
+    assert!(changed.position.actions[0].kinds.is_empty(), "le mulligan non plus");
 }

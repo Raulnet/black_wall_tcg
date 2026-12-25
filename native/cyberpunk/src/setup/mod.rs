@@ -9,6 +9,7 @@
 //! | [`declared_draws`] | `Declared\Declaration::fromArray()`, `DeclaredTops` et `DeclaredSetupDraws` : la déclaration d'une partie sans graine, rang par rang | 3.1 : `rolls` ; 3.2 : `decks`, `legends`, `mulligans` |
 //! | [`declared_answer`] | `Declared\DeclaredAnswers::at()` : la réponse déclarée d'un siège à un rang | E12/2.2 |
 //! | [`origin`] | `Setup\GameOrigin::of()` : l'état d'avant la mise en place, de deux decks et d'une graine, ou d'aucune | 4.2, E12/2.1 |
+//! | [`Imposed`] | aucun : ce qu'une campagne impose à une partie | E14/2.3 |
 //! | [`PileOrder`] | `Declared\PileOrder` : un ordre déclaré qui reconnaît sa pile par ses cartes | 3.2 |
 //!
 //! **La mise en place est portée entière à la fiche 3.2** : de l'origine à `begin_first_turn` (8.2.1), dernier pas de
@@ -22,12 +23,14 @@
 
 mod answers;
 mod declaration;
+mod imposed;
 mod origin;
 mod steps;
 
 pub use answers::consequence;
 pub(crate) use declaration::SETUP_SHUFFLES;
 pub use declaration::{PileOrder, check_declaration, declared_answer, declared_draws, declared_gig_rolls};
+pub use imposed::{Imposed, OpeningHand};
 pub use origin::origin;
 pub use steps::{SetupStep, next};
 

@@ -20,7 +20,7 @@ use crate::cards::CardBook;
 use crate::deck::{self, GameDeck};
 use crate::fact::Fact;
 use crate::policy::CpuBehaviour;
-use crate::setup;
+use crate::setup::{self, Imposed};
 use crate::state::GameState;
 use crate::whole_game::{self, Interrupted, MAX_TURNS};
 
@@ -59,7 +59,7 @@ impl ReferenceGame for MeasuredGame {
 
     /// Les comptes sont ceux du siège 0 ; ils ne changent ni les faits ni la fin.
     fn play_counted(&self) -> Option<Verdict<'_>> {
-        let played = whole_game::play_counted(&self.origin, BEHAVIOURS, 0, &self.name, MAX_TURNS);
+        let played = whole_game::play_counted(&self.origin, Imposed::NOTHING, BEHAVIOURS, 0, &self.name, MAX_TURNS);
 
         Some(Box::new(move || {
             played
@@ -137,7 +137,8 @@ pub fn games(plugins: &Path) -> Result<Vec<MeasuredGame>, String> {
 fn game(row: &str, origin: GameState, published: Option<&String>) -> Result<MeasuredGame, String> {
     let name = format!("la partie {row}");
     let published = published.ok_or_else(|| format!("{name} n'est pas dans {REPORT}"))?;
-    let played = whole_game::play(origin, BEHAVIOURS, false, &name, MAX_TURNS).map_err(interruption)?;
+    let played =
+        whole_game::play(origin, Imposed::NOTHING, BEHAVIOURS, false, &name, MAX_TURNS).map_err(interruption)?;
     if !played.fingerprint.starts_with(published.as_str()) {
         let got = &played.fingerprint[..12];
         return Err(format!("{name} : empreinte {got}, le rapport publie {published}"));
@@ -219,7 +220,7 @@ mod tests {
         let book = CardBook::tracked().unwrap();
         let deck = deck::read(&list(), &book).unwrap();
         let origin = setup::origin(&deck, &deck, Some(0));
-        let mut played = whole_game::play(origin, BEHAVIOURS, false, "", MAX_TURNS).unwrap();
+        let mut played = whole_game::play(origin, Imposed::NOTHING, BEHAVIOURS, false, "", MAX_TURNS).unwrap();
         played.fingerprint.truncate(12);
 
         played.fingerprint

@@ -30,6 +30,7 @@ use crate::count::{Counter, GameCount, Unwatched, Watch};
 use crate::fact::{Fact, FactPayload};
 use crate::policy::{CpuBehaviour, PolicyError, Respondent};
 use crate::referee::{Advanced, Guard, Referee, StepPayload, Unserved, Versioned};
+use crate::setup::Imposed;
 use crate::state::{GameState, to_php_json};
 
 /// `GameMeasure::MAX_TURNS`.
@@ -123,9 +124,11 @@ impl Trace {
 }
 
 /// Joue l'origine jusqu'à son résultat, chaque siège répondant par son comportement, et prend [l'empreinte](#empreinte).
-/// `pair` nomme la partie dans un défaut ; `max_turns` est [`MAX_TURNS`] hors des tests.
+/// `imposed` dit ce que les sièges et la graine n'y décident pas, [`Imposed::NOTHING`] hors d'une campagne. `pair` nomme la
+/// partie dans un défaut ; `max_turns` est [`MAX_TURNS`] hors des tests.
 pub fn play(
     origin: GameState,
+    imposed: Imposed,
     behaviours: [CpuBehaviour; 2],
     keep_trace: bool,
     pair: &str,
@@ -133,7 +136,15 @@ pub fn play(
 ) -> Result<WholeGame, Interrupted> {
     let started = Instant::now();
     let mut trace = Trace::of(&origin, keep_trace);
-    let (facts, end) = run(&origin, behaviours, Some(&mut trace), &mut Unwatched, pair, max_turns)?;
+    let (facts, end) = run(
+        &origin,
+        imposed,
+        behaviours,
+        Some(&mut trace),
+        &mut Unwatched,
+        pair,
+        max_turns,
+    )?;
     let engine = started.elapsed().saturating_sub(trace.spent);
     let (fingerprint, trace) = trace.fingerprint();
 
@@ -147,26 +158,36 @@ pub fn play(
     })
 }
 
-/// La même partie sans empreinte ni trace : aucun état n'est écrit ni haché. Ses faits et sa fin, ceux de [`play`].
+/// La même partie, rien d'imposé, sans empreinte ni trace : aucun état n'est écrit ni haché. Ses faits et sa fin, ceux de [`play`].
 pub fn play_unrecorded(
     origin: &GameState,
     behaviours: [CpuBehaviour; 2],
     pair: &str,
     max_turns: i64,
 ) -> Result<(Vec<Fact>, GameState), Interrupted> {
-    run(origin, behaviours, None, &mut Unwatched, pair, max_turns)
+    run(
+        origin,
+        Imposed::NOTHING,
+        behaviours,
+        None,
+        &mut Unwatched,
+        pair,
+        max_turns,
+    )
 }
 
-/// La partie de [`play_unrecorded`], et les [comptes](crate::count) du deck que joue le siège `deck` (0 ou 1).
+/// Une partie sans empreinte ni trace, et les [comptes](crate::count) du deck que joue le siège `deck` (0 ou 1). C'est
+/// l'entrée d'une campagne : `imposed` est la variante qu'elle joue.
 pub fn play_counted(
     origin: &GameState,
+    imposed: Imposed,
     behaviours: [CpuBehaviour; 2],
     deck: i64,
     pair: &str,
     max_turns: i64,
 ) -> Result<(Vec<Fact>, GameState, GameCount), Interrupted> {
     let mut counter = Counter::of(deck).map_err(Unserved::from)?;
-    let (facts, end) = run(origin, behaviours, None, &mut counter, pair, max_turns)?;
+    let (facts, end) = run(origin, imposed, behaviours, None, &mut counter, pair, max_turns)?;
     let count = counter.settled(&end).map_err(Unserved::from)?;
 
     Ok((facts, end, count))
@@ -177,13 +198,16 @@ pub fn play_counted(
 /// ([`crate::count`](crate::count#le-cout-nul)).
 fn run<W: Watch>(
     origin: &GameState,
+    imposed: Imposed,
     behaviours: [CpuBehaviour; 2],
     mut trace: Option<&mut Trace>,
     watch: &mut W,
     pair: &str,
     max_turns: i64,
 ) -> Result<(Vec<Fact>, GameState), Interrupted> {
-    let chance = Chance::for_game(origin.seed, None).map_err(|error| Interrupted::Defect(error.to_string()))?;
+    let chance = Chance::for_game(origin.seed, None)
+        .and_then(|chance| imposed.chance(chance))
+        .map_err(|error| Interrupted::Defect(error.to_string()))?;
     let referee = Referee::new(chance);
     let respondents = [behaviours[0].respondent()?, behaviours[1].respondent()?];
     let mut state = origin.clone();
@@ -209,7 +233,7 @@ fn run<W: Watch>(
             }
             Advanced::Rest(state) => state,
         };
-        let (fact, after) = answer(&referee, &respondents, rested, watch, pair)?;
+        let (fact, after) = answer(&referee, imposed, &respondents, rested, watch, pair)?;
         if let Some(trace) = &mut trace {
             trace.push(&Entry::Answer {
                 fact: fact.payload(),
@@ -223,9 +247,11 @@ fn run<W: Watch>(
     Ok((facts, state))
 }
 
-/// `GameMeasure::answer()` : l'offre de la demande ouverte, le choix du siège demandé, la réponse jugée.
+/// `GameMeasure::answer()` : l'offre de la demande ouverte, le choix du siège demandé, la réponse jugée. Une réponse imposée
+/// remplace ce choix, et n'en est pas un pour `watch` ; elle est jugée comme une autre.
 fn answer<W: Watch>(
     referee: &Referee,
+    imposed: Imposed,
     respondents: &[Respondent; 2],
     state: GameState,
     watch: &mut W,
@@ -236,9 +262,14 @@ fn answer<W: Watch>(
         .map_err(Unserved::from)?
         .ok_or_else(|| Interrupted::Defect(format!("{pair}: nothing asked, no step, no end — the engine stalls.")))?;
     let seat = offer.request().seat;
-    let respondent = if seat == 0 { &respondents[0] } else { &respondents[1] };
-    let action = respondent.answer(&state, &offer)?.action_id;
-    watch.choosing(&state, &offer, &action).map_err(Unserved::from)?;
+    let action = if let Some(answer) = imposed.answer(offer.request()) {
+        answer.as_str().to_owned()
+    } else {
+        let respondent = if seat == 0 { &respondents[0] } else { &respondents[1] };
+        let action = respondent.answer(&state, &offer)?.action_id;
+        watch.choosing(&state, &offer, &action).map_err(Unserved::from)?;
+        action
+    };
     let answer = referee.answer_owned(state, seat, &action)?;
     let reason = answer.verdict.reason().unwrap_or_default().to_owned();
     let fact = answer

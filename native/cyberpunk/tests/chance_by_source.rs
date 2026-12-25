@@ -1,6 +1,7 @@
 //! Le hasard tiré par source (cyberpunk E14/0.1) : sous une même graine, deux parties que des comportements différents
 //! jouent reçoivent les mêmes decks mélangés et le même k-ième jet de dé ; un tirage de plus chez l'un ne déplace rien chez
-//! l'autre ; et une valeur imposée laisse un état de la même forme.
+//! l'autre ; et une valeur imposée laisse un état de la même forme. Puis ce qu'une campagne impose (E14/2.3) : les huit
+//! variantes d'une graine ne diffèrent, au premier tour, que de ce qui leur est imposé.
 //!
 //! « Le même jet » : le même tirage du générateur. Le rang et la source le fixent, le nombre de faces du dé lancé en fait
 //! une valeur — deux dés de même forme lancés au même rang tombent donc sur la même face.
@@ -9,8 +10,13 @@ use std::collections::BTreeMap;
 
 use engine_core::{EngineRequest, GameEngine, GameRoute, Outcome};
 use engine_cyberpunk::CyberpunkEngine;
+use engine_cyberpunk::cards::CardBook;
 use engine_cyberpunk::chance::{Chance, Draw, Source};
-use engine_cyberpunk::state::CURRENT;
+use engine_cyberpunk::deck;
+use engine_cyberpunk::policy::CpuBehaviour;
+use engine_cyberpunk::setup::{self, Imposed, OpeningHand};
+use engine_cyberpunk::state::{CURRENT, GameState};
+use engine_cyberpunk::whole_game::{self, Interrupted, MAX_TURNS, WholeGame};
 use serde_json::{Value, json};
 
 const PAIRS: [[&str; 2]; 3] = [
@@ -204,4 +210,161 @@ fn une_valeur_imposee_laisse_le_meme_etat() {
     );
     assert!(drawn["seed"].take().is_i64());
     assert_eq!(imposed.to_string(), drawn.to_string());
+}
+
+const BASELINE: [CpuBehaviour; 2] = [CpuBehaviour::Baseline; 2];
+
+const HANDS: [OpeningHand; 2] = [OpeningHand::Keep, OpeningHand::Mulligan];
+
+fn origin(lists: &Value, pair: [&str; 2], seed: i64) -> GameState {
+    let book = CardBook::shared().unwrap();
+    let [first, second] = pair.map(|name| deck::read(lists[name].as_str().unwrap(), book).unwrap());
+    setup::origin(&first, &second, Some(seed))
+}
+
+fn imposed_game(origin: &GameState, imposed: Imposed, behaviours: [CpuBehaviour; 2]) -> (WholeGame, Vec<Value>) {
+    let mut game = whole_game::play(origin.clone(), imposed, behaviours, true, "", MAX_TURNS).unwrap();
+    let trace = game.trace.take().unwrap();
+    let trace = trace.iter().map(|entry| serde_json::from_str(entry).unwrap()).collect();
+    (game, trace)
+}
+
+/// L'état où le premier tour commence (8.2.1), la mise en place finie.
+fn begun(trace: &[Value]) -> &Value {
+    let entry = trace.iter().find(|entry| entry["step"]["step"] == "begin_first_turn");
+    &entry.unwrap()["state"]
+}
+
+/// Le critère de la fiche E14/2.3 : deux mains, fois deux mains, fois deux premiers joueurs. `random`, qui répondrait
+/// n'importe quoi, prouve que le siège ne décide pas de ce qui est imposé.
+#[test]
+fn les_huit_variantes_d_une_graine_ne_different_que_de_ce_qui_est_impose() {
+    let lists = lists();
+    let mut same_die = 0;
+    for pair in PAIRS {
+        for seed in SEEDS {
+            let origin = origin(&lists, pair, seed);
+            let behaviours = if seed % 2 == 0 {
+                BASELINE
+            } else {
+                [CpuBehaviour::Random; 2]
+            };
+            let free = shuffled(&imposed_game(&origin, Imposed::NOTHING, behaviours).1);
+            // Ce que chaque siège a reçu la première fois qu'il gardait, ou changeait, sa main.
+            let mut received: BTreeMap<(usize, bool), Value> = BTreeMap::new();
+            let mut thrown: BTreeMap<(u64, i64), i64> = BTreeMap::new();
+            for first in [0, 1] {
+                for (zero, one) in HANDS.into_iter().flat_map(|zero| HANDS.map(|one| (zero, one))) {
+                    let hands = [zero, one];
+                    let named = format!("{pair:?}, graine {seed}, {behaviours:?}, {hands:?}, premier {first}");
+                    let imposed = Imposed {
+                        hands: hands.map(Some),
+                        first: Some(first),
+                    };
+                    let (_, trace) = imposed_game(&origin, imposed, behaviours);
+                    assert_eq!(shuffled(&trace), free, "{named} : les decks mélangés");
+
+                    let changed = hands.map(|hand| hand == OpeningHand::Mulligan);
+                    let state = begun(&trace);
+                    assert_eq!(state["firstPlayer"], json!(first), "{named}");
+                    assert_eq!(
+                        state["randomDraws"],
+                        json!({ "chooser": 2, "decks": changed.map(|changed| 2 + i64::from(changed)), "dice": 0 }),
+                        "{named}"
+                    );
+                    for (seat, changed) in changed.into_iter().enumerate() {
+                        let zones = &state["seats"][seat]["zones"];
+                        let cards = json!([zones["hand"], zones["deck"]]);
+                        let dealt = &free[seat]["zones"];
+                        assert_eq!(cards != json!([dealt["hand"], dealt["deck"]]), changed, "{named}");
+                        let before = received.entry((seat, changed)).or_insert_with(|| cards.clone());
+                        assert_eq!(*before, cards, "{named} : la main du siège {seat}");
+                    }
+
+                    for (rank, (faces, value)) in rolls(&trace) {
+                        let draw = Draw {
+                            seed: Some(seed),
+                            source: Source::Dice,
+                            rank,
+                        };
+                        assert_eq!(Chance::Seeded.between(draw, 1, faces).unwrap(), value, "{named}");
+                        if let Some(before) = thrown.insert((rank, faces), value) {
+                            assert_eq!(before, value, "{named} : le jet {rank} d'un d{faces}");
+                            same_die += 1;
+                        }
+                    }
+                }
+            }
+            assert_eq!(received.len(), 4);
+        }
+    }
+    assert!(same_die > 100, "{same_die} jets du même dé au même rang seulement");
+}
+
+/// Imposer ce que la graine et les sièges auraient fait ne change rien d'autre : mêmes faits, même fin. Seule une égalité des
+/// d20, qu'un tirage imposé n'a jamais, laisserait un autre compte de la source `chooser`.
+#[test]
+fn imposer_ce_qui_serait_arrive_laisse_la_meme_partie() {
+    let lists = lists();
+    let mut chosen = [0, 0];
+    for (seed, pair) in (0..4).zip(PAIRS.into_iter().cycle()) {
+        let origin = origin(&lists, pair, seed);
+        let (free, _) = imposed_game(&origin, Imposed::NOTHING, BASELINE);
+        let first = free.end.first_player;
+        // `baseline` garde sa main et joue premier.
+        let all = Imposed {
+            hands: [Some(OpeningHand::Keep); 2],
+            first,
+        };
+        let only_first = Imposed {
+            hands: [None, None],
+            first,
+        };
+        let (whole, trace) = imposed_game(&origin, all, BASELINE);
+        assert_eq!(whole.facts, free.facts);
+        let mut end = whole.end;
+        assert_eq!(end.random_draws.chooser, 2);
+        end.random_draws.chooser = free.end.random_draws.chooser;
+        assert_eq!(end, free.end);
+        assert_eq!(imposed_game(&origin, only_first, BASELINE).1, trace);
+        chosen[usize::from(first == Some(1))] += 1;
+    }
+    assert!(chosen[0] > 0 && chosen[1] > 0, "{chosen:?}");
+}
+
+/// Une main imposée seule laisse à la graine et aux comportements le premier joueur et l'autre main.
+#[test]
+fn ce_qui_n_est_pas_impose_reste_decide_par_la_partie() {
+    let origin = origin(&lists(), PAIRS[0], 0);
+    let one_hand = Imposed {
+        hands: [None, Some(OpeningHand::Mulligan)],
+        first: None,
+    };
+    let (free, free_trace) = imposed_game(&origin, Imposed::NOTHING, BASELINE);
+    let (game, trace) = imposed_game(&origin, one_hand, BASELINE);
+
+    assert_eq!(trace[0], free_trace[0], "le jet de qui choisit");
+    assert_eq!(game.end.first_player, free.end.first_player);
+    let mut answers: Vec<String> = game.facts[..3]
+        .iter()
+        .map(|fact| format!("{} {}", fact.seat(), fact.option().as_str()))
+        .collect();
+    answers.sort();
+    let first = format!("{} go_first", free.end.first_player.unwrap());
+    let mut expected = vec!["0 keep_hand".to_owned(), "1 use_mulligan".to_owned(), first];
+    expected.sort();
+    assert_eq!(answers, expected);
+}
+
+#[test]
+fn un_premier_joueur_qui_n_est_pas_un_siege_est_refuse() {
+    let nobody = Imposed {
+        first: Some(2),
+        ..Imposed::NOTHING
+    };
+    let refused = whole_game::play(origin(&lists(), PAIRS[0], 0), nobody, BASELINE, false, "", MAX_TURNS);
+    assert_eq!(
+        refused.unwrap_err(),
+        Interrupted::Defect("A seat is 0 or 1, not 2.".to_owned())
+    );
 }

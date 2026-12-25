@@ -195,7 +195,15 @@ impl<'a> Corpus<'a> {
         for ((first, second), seed) in pairs.zip(0..) {
             let path = format!("games/{seed:02}-{}-{}", first.slug, second.slug);
             let origin = setup::origin(&first.deck, &second.deck, Some(seed));
-            let whole = whole_game::play(origin.clone(), BEHAVIOURS, false, &path, MAX_TURNS).map_err(interrupted)?;
+            let whole = whole_game::play(
+                origin.clone(),
+                setup::Imposed::NOTHING,
+                BEHAVIOURS,
+                false,
+                &path,
+                MAX_TURNS,
+            )
+            .map_err(interrupted)?;
             let row = format!("| `{}` | `{}` | {seed} |", first.slug, second.slug);
             let expected = published.get(&row).map_or("rien", String::as_str);
             let failure = (!whole.fingerprint.starts_with(expected)).then(|| {

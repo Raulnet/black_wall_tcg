@@ -10,7 +10,7 @@ use engine_cyberpunk::CyberpunkEngine;
 use engine_cyberpunk::cards::{Card, CardBook, TRACKED};
 use engine_cyberpunk::deck;
 use engine_cyberpunk::policy::CpuBehaviour;
-use engine_cyberpunk::setup;
+use engine_cyberpunk::setup::{self, Imposed};
 use engine_cyberpunk::whole_game::{self, Interrupted, MAX_TURNS};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -133,16 +133,24 @@ fn une_partie_sans_fin_dans_sa_borne_est_un_defaut_nomme() {
     let deck = deck::read(vector["decks"]["accepted"]["text"].as_str().unwrap(), &book).unwrap();
     let origin = setup::origin(&deck, &deck, Some(0));
 
-    let interrupted = whole_game::play(origin.clone(), BASELINE, false, "a contre b, graine 0", 1).unwrap_err();
+    let interrupted = whole_game::play(
+        origin.clone(),
+        Imposed::NOTHING,
+        BASELINE,
+        false,
+        "a contre b, graine 0",
+        1,
+    )
+    .unwrap_err();
     assert_eq!(
         interrupted,
         Interrupted::Defect("a contre b, graine 0 : aucune fin après 1 tours.".to_owned())
     );
     // La borne n'arrête qu'au tour SUIVANT : une partie finie au tour `n` tient dans la borne `n`, pas dans `n - 1`.
     let started = Instant::now();
-    let game = whole_game::play(origin.clone(), BASELINE, false, "", MAX_TURNS).unwrap();
+    let game = whole_game::play(origin.clone(), Imposed::NOTHING, BASELINE, false, "", MAX_TURNS).unwrap();
     // Le temps de la trace en est retiré : la durée du moteur est sous celle de l'appel, jamais la même.
     assert!(!game.engine.is_zero() && game.engine < started.elapsed());
-    assert!(whole_game::play(origin.clone(), BASELINE, false, "", game.end.turn).is_ok());
-    assert!(whole_game::play(origin, BASELINE, false, "", game.end.turn - 1).is_err());
+    assert!(whole_game::play(origin.clone(), Imposed::NOTHING, BASELINE, false, "", game.end.turn).is_ok());
+    assert!(whole_game::play(origin, Imposed::NOTHING, BASELINE, false, "", game.end.turn - 1).is_err());
 }

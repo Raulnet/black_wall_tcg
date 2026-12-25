@@ -617,7 +617,7 @@ fn reroll(state: GameState, frame: &Frame, node: &Node, at: &str) -> Result<verb
 fn draw_between(chance: &Chance, state: &GameState, sides: i64) -> Result<i64, Unserved> {
     let draw = state.next_draw(Source::Dice);
     let result: Result<i64, ChanceError> = match chance {
-        Chance::Seeded => chance.between(draw, 1, sides),
+        Chance::Seeded | Chance::ChooserImposed(_) => chance.between(draw, 1, sides),
         Chance::Declared(_, _) if state.turn > 0 => {
             // `DeclaredGigRolls::at()` : le siège actif, ses six dés moins ceux encore dans sa Fixer area.
             let seat = state.active_seat;

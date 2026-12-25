@@ -65,7 +65,7 @@ fn fingerprint() -> String {
     let text = list();
     let deck = deck::read(&text, &book).unwrap();
     let origin = setup::origin(&deck, &deck, Some(0));
-    let played = whole_game::play(origin, BEHAVIOURS, false, "", MAX_TURNS).unwrap();
+    let played = whole_game::play(origin, setup::Imposed::NOTHING, BEHAVIOURS, false, "", MAX_TURNS).unwrap();
 
     played.fingerprint[..12].to_owned()
 }

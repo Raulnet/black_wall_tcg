@@ -1,14 +1,16 @@
 //! Le hasard du moteur (cyberpunk E11/1.3), reproduit de `Game/Chance/` du moteur PHP retiré : la seule place
 //! d'où une partie tire un mélange ou un entier entre deux bornes (fiche E8/2.1, ADR 0665).
 //!
-//! **Deux sources derrière une même porte**, comme en PHP :
+//! **Deux sources derrière une même porte**, comme en PHP, et une troisième lecture de la première :
 //!
 //! - [`Chance::Seeded`] — une partie avec graine : chaque tirage construit son propre générateur depuis
 //!   `sha256("{seed}:{source}:{rang}")` ([`seeded`]) ;
+//! - [`Chance::ChooserImposed`] — la même, dont les d20 de qui choisit (7.5.1) désignent le siège qu'une campagne impose :
+//!   eux seuls ne se tirent pas (E14/2.3) ;
 //! - [`Chance::Declared`] — une partie sans graine (une fixture) : ce que sa déclaration dit, source par source et rang
 //!   par rang ([`declared`]) ; une partie de fixture ne tire rien.
 //!
-//! En PHP, `Chance` est une interface à deux classes ; ici c'est une `enum` à deux variantes — la forme courante en
+//! En PHP, `Chance` était une interface à deux classes ; ici c'est une `enum` — la forme courante en
 //! Rust quand la liste des implémentations est fermée, et qui permet une méthode générique (`shuffle<T>`) qu'un objet
 //! d'interface Rust (`dyn Trait`) refuserait.
 //!
@@ -100,6 +102,9 @@ impl fmt::Display for ChanceError {
 /// jets du tour, à l'état ([`GigRolls`], vide tant que [`Chance::with_gig_rolls`] ne les donne pas).
 pub enum Chance {
     Seeded,
+    /// À graine, sauf la source `chooser` : le d20 de ce siège tombe sur 20, celui de l'autre sur 1. Le compteur de la
+    /// source avance comme pour un jet tiré, sans égalité à relancer.
+    ChooserImposed(i64),
     Declared(DrawList, GigRolls),
 }
 
@@ -126,7 +131,7 @@ impl Chance {
     /// lit par rang. Une partie à graine l'ignore dans les deux cas.
     pub fn shuffle<T: Clone>(&self, draw: Draw, roll: Option<GigRoll>, items: &[T]) -> Result<Vec<T>, ChanceError> {
         match self {
-            Chance::Seeded => seeded::shuffle(draw, items),
+            Chance::Seeded | Chance::ChooserImposed(_) => seeded::shuffle(draw, items),
             Chance::Declared(draws, rolls) => declared::shuffle(draws, rolls, draw, roll, items, None),
         }
     }
@@ -142,7 +147,7 @@ impl Chance {
         identity: impl Fn(&T) -> &str,
     ) -> Result<Vec<T>, ChanceError> {
         match self {
-            Chance::Seeded => seeded::shuffle(draw, items),
+            Chance::Seeded | Chance::ChooserImposed(_) => seeded::shuffle(draw, items),
             Chance::Declared(draws, rolls) => {
                 let ids: Vec<&str> = items.iter().map(identity).collect();
                 declared::shuffle(draws, rolls, draw, roll, items, Some(&ids))
@@ -154,7 +159,19 @@ impl Chance {
     pub fn with_gig_rolls(self, rolls: GigRolls) -> Chance {
         match self {
             Chance::Declared(draws, _) => Chance::Declared(draws, rolls),
-            Chance::Seeded => Chance::Seeded,
+            seeded => seeded,
+        }
+    }
+
+    /// Le même hasard, ce siège (0 ou 1) désigné pour choisir de jouer premier ou second. Une partie déclarée dit déjà ses
+    /// d20 : elle ne prend rien d'imposé.
+    pub fn with_chooser(self, seat: i64) -> Result<Chance, ChanceError> {
+        match (self, seat) {
+            (Chance::Declared(..), _) => Err(ChanceError::Invalid(
+                "A declared game declares its rolls; no chooser is imposed on it.".to_owned(),
+            )),
+            (_, 0 | 1) => Ok(Chance::ChooserImposed(seat)),
+            (_, other) => Err(ChanceError::Invalid(format!("A seat is 0 or 1, not {other}."))),
         }
     }
 
@@ -163,7 +180,7 @@ impl Chance {
     /// `rolled`-ième jet ([`GigRoll`]), lue à l'état et non au rang.
     pub fn roll_in(&self, draw: Draw, roll: GigRoll, sides: i64) -> Result<i64, ChanceError> {
         match self {
-            Chance::Seeded => self.between(draw, 1, sides),
+            Chance::Seeded | Chance::ChooserImposed(_) => self.between(draw, 1, sides),
             Chance::Declared(_, rolls) => declared::roll_in(rolls, draw, roll, sides),
         }
     }
@@ -174,7 +191,15 @@ impl Chance {
             return Err(ChanceError::Invalid(format!("No integer between {min} and {max}.")));
         }
         match self {
-            Chance::Seeded => seeded::between(draw, min, max),
+            // Par jet, le d20 du siège 0 puis celui du siège 1 : le rang dit à qui est celui-ci (`setup::next`).
+            Chance::ChooserImposed(seat) if draw.source == Source::Chooser => {
+                Ok(if draw.rank % 2 == u64::from(*seat == 1) {
+                    max
+                } else {
+                    min
+                })
+            }
+            Chance::Seeded | Chance::ChooserImposed(_) => seeded::between(draw, min, max),
             Chance::Declared(draws, _) => declared::between(draws, draw, min, max),
         }
     }
