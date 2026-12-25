@@ -21,8 +21,8 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | Cyberpunk — E13 : Vitesse du moteur Rust | 13/13 | 0 |
 | Cyberpunk — E14 : Simulations | 19/19 | 0 |
 | Cyberpunk — E15 : Siège MCTS | 0/0 | 0 |
-| Cyberpunk — E16 : Values | 0/1 | 0 |
-| **Total** | **334/336** | **0** |
+| Cyberpunk — E16 : Values | 1/1 | 0 |
+| **Total** | **335/336** | **0** |
 
 ## cyberpunk
 
@@ -43,7 +43,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E13 | le moteur Rust de Cyberpunk TCG joue ses simulations aussi vite que son profil le permet, chaque gain mesuré et gardé par les 81 parties à l'octet, et ce que la migration a appris est écrit pour le jeu suivant. | 13/13 | [README](E13-vitesse-du-moteur-rust/README.md) |
 | E14 | une campagne de simulations de Cyberpunk TCG se décrit par une configuration, se joue sur le moteur Rust, et rend une synthèse que l'on compare à celle d'une autre campagne, pour découvrir comment un deck doit se jouer selon son adversaire, sa position et sa main de départ. | 19/19 | [README](E14-simulations/README.md) |
 | E15 | un siège de Cyberpunk TCG décide par une recherche MCTS sans plan, déterministe par sa graine, se choisit dans une campagne et à la création d'une partie, et les suites de coups qu'il joue se comptent en combos par adversaire et par position. | 0/0 | [README](E15-siege-mcts/README.md) |
-| E16 | les values d'un deck de Cyberpunk TCG se déclarent, se mesurent tour par tour contre la ligne de base des règles et contre le deck adverse, et se lisent d'abord en une courbe agrégée qui dit le comportement du deck, puis value par value ; la théorie est écrite pour tout jeu, et l'analyse se refait seule quand le règlement ou le corpus change. | 0/1 | [README](E16-values/README.md) |
+| E16 | les values d'un deck de Cyberpunk TCG se déclarent, se mesurent tour par tour contre la ligne de base des règles et contre le deck adverse, et se lisent d'abord en une courbe agrégée qui dit le comportement du deck, puis value par value ; la théorie est écrite pour tout jeu, et l'analyse se refait seule quand le règlement ou le corpus change. | 1/1 | [README](E16-values/README.md) |
 
 ### Cyberpunk — E0 : Règlement
 
@@ -428,4 +428,4 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 
 ### Cyberpunk — E16 : Values
 
-- [ ] [0.1](E16-values/0.1-les-documents-des-values.md) — Les documents des values · V0
+- [x] [0.1](E16-values/0.1-les-documents-des-values.md) — Les documents des values · V0

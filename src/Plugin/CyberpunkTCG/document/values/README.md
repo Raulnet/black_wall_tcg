@@ -1,0 +1,432 @@
+# Les values de Cyberpunk TCG — première déclaration
+
+> **Écrite pour être corrigée.** Née le 2026-12-26 avec la fiche
+> [E16/0.1](../../../../../docs/tasks/cyberpunk/E16-values/0.1-les-documents-des-values.md). La théorie, le vocabulaire et
+> la façon de lire une courbe sont dans [`docs/VALUES.md`](../../../../../docs/VALUES.md) ; à lire d'abord.
+>
+> **Rien n'est codé, et aucune de ces values n'est encore mesurée.**
+
+| Ce qui a été lu | Version |
+|---|---|
+| le règlement, [`RULE_Cyberpunk_TCG_EN_2026.md`](../RULE_Cyberpunk_TCG_EN_2026.md) | révision **« NOV 17, 2026 »** |
+| la FAQ officielle, [`FAQ_Cyberpunk_TCG_EN.md`](../FAQ_Cyberpunk_TCG_EN.md) | « NOVEMBER 9, 2026 » |
+| les cartes, `native/cyberpunk/data/cards.json` | 156 cartes, CardAst `1.6`, SHA-256 `e7cb79466d830e8c…` |
+
+**Chaque numéro ci-dessous est une adresse dans cette révision-là.** À la prochaine, c'est le texte de la règle qu'il
+faudra retrouver, pas le numéro.
+
+Un **tour** est ici un tour du joueur mesuré (son 1er, son 2e…), noté `t`. La synthèse d'une campagne, elle, compte les
+tours des deux joueurs ensemble : il faudra convertir.
+
+<a id="ressources"></a>
+## 1. Les ressources
+
+| Ressource | Rôle | Comment elle se renouvelle | Qui la voit | Règles |
+|---|---|---|---|---|
+| **la main** | les cartes qu'on peut jouer ou vendre | 6 cartes au départ, puis 1 par tour ; pas de limite de taille | le contenu est caché, le nombre est public | 7.9.1, 8.6.4, 5.4.2, 5.4.4, 5.4.5 |
+| **le deck** | la réserve de cartes | jamais : 40 à 50 cartes, qui ne font que descendre, sauf quand un effet en remet | l'ordre et le contenu sont cachés, le nombre est public | 7.3.2, 5.5.2, 5.5.5 |
+| **les €$** | **la ressource de paiement** | tout se redresse au début de son tour | le nombre de cartes est public, leur face cachée ne l'est pas | 11.11.1, 8.6.3, 5.7.4, 5.7.4.1, 5.8.3, 5.8.3.1 |
+| **la Power au field** | attaquer, voler, se battre | rien ne l'apporte sans carte ; une Unit reste jusqu'à ce que quelque chose l'enlève | publique | 3.17.1, 3.17.2, 5.6.3 |
+| **les Gigs** | **la piste de victoire** : 7 font gagner | 1 par tour depuis la zone de fixer, qui en porte 6 | publics | 7.8.1, 8.6.5, 1.10, 5.11.2, 5.12.2 |
+
+**Les €$ ont deux sources**, et elles ne se comportent pas pareil :
+
+| Source | Ce qu'elle paie | Comment on en gagne | Comment on en perd |
+|---|---|---|---|
+| **une Legend** de la zone des Legends | 1 €$, face cachée ou face visible (5.7.2) | jamais : 3 au départ (7.3, 7.7.3) | elle part au field (5.7.5), ou elle est face visible **sans Sell Tag** (5.7.2.2) |
+| **un Eddie** | 1 €$ (5.8.1.3) | on vend une carte (5.8.2) ; pas de maximum (5.8.2.1) | aucune règle n'en retire |
+
+Une Legend n'est pas un Eddie et ne peut pas le devenir (5.7.2.1) : une carte qui redresse « 1 Eddie » ne redresse pas une
+Legend.
+
+**Pas retenus comme ressources, à confirmer** ([Q1](#q1)) : la **Street Cred**, qui est la somme des valeurs des Gigs
+(11.2.1) et sert de condition ; le **trash**, que des cartes savent rejouer ; les **Legends** elles-mêmes, qui ont aussi
+des effets et un appel par tour.
+
+<a id="defauts"></a>
+## 2. Les défauts, et les cartes qui les modulent
+
+Une règle est écrite ici comme un **défaut** : ce qui arrive quand aucune carte ne dit autre chose. Le règlement pose
+lui-même ce principe : le texte d'une carte passe avant la règle (2.5), et « ne peut pas » passe avant « peut » (2.6).
+
+La dernière colonne vient d'un [relevé à la main](#releve). Les cartes y sont nommées par leur identifiant.
+
+<a id="defauts-paiement"></a>
+### Payer
+
+| Le défaut | Règles | Les cartes qui le modulent |
+|---|---|---|
+| **Vendre** : une fois par tour, une carte de la main **qui porte un Sell Tag** devient un Eddie, prêt tout de suite | 8.11, 8.11.1, 11.12.1.1, 11.12.2 | **Une seule** : `bootleg-black-sapphire-show`, qui vend depuis le deck, sans limite par tour (5.8.2.3) et sans Sell Tag demandé (11.12.2.1) |
+| **Une Legend paie 1 €$** par tour depuis sa zone | 5.7.2, 8.6.3 | *Redressent une Legend* : `maxtac-squadron`, `pepe-najarro-working-doubles`, `sandevistan`, `panam-palmer-nomad-cavalry` |
+| **Une Legend face visible sans Sell Tag ne paie plus** | 5.7.2.2, 3.12.2 | Aucun texte. Deux Legends sont imprimées sans Sell Tag : `david-martinez-built-different`, `rebecca-having-a-moment` |
+| **Une Legend épuisée pour son effet n'a pas payé** : on l'épuise pour l'un ou pour l'autre | 11.19.1, 11.19.2 | Les mêmes que ci-dessus : une Legend redressée ressert |
+| **Un Eddie paie 1 €$** par tour | 5.8.1.3, 8.6.3 | *Redressent des Eddies* : `delamain-cab`, `dying-night-v-s-pistol`, `evelyn-parker-beautiful-enigma`, `misty-olszewski-mender-of-broken-spirits`, `rogue-amendiares-queen-of-the-afterlife` |
+| **Le premier joueur** commence avec 2 Legends épuisées, qui ne se redressent pas à son premier tour | 7.7.4 | Aucune ne parle de cette règle |
+
+**Le moment compte.** `delamain-cab`, `dying-night-v-s-pistol`, `misty-olszewski-mender-of-broken-spirits`,
+`maxtac-squadron`, `sandevistan` et `panam-palmer-nomad-cavalry` redressent **à la fin** de son tour. Ces €$ ne servent
+donc que pendant le tour adverse, pour une réaction : appeler une Legend (9.8) ou utiliser un effet {Quick} (9.10). Au
+début du tour suivant, tout se serait redressé de toute façon (8.6.3). `evelyn-parker-beautiful-enigma`,
+`rogue-amendiares-queen-of-the-afterlife` et `pepe-najarro-working-doubles` rendent des €$ **pendant** le tour.
+
+<a id="defauts-cartes"></a>
+### Jouer une carte
+
+| Le défaut | Règles | Les cartes qui le modulent |
+|---|---|---|
+| **Jouer une carte coûte son coût** en €$ | 3.11.1, 11.7.1 | *Changent le prix d'une carte* : `alt-cunningham-soulkiller-architect`, `carnage-at-the-colosseum`, `maxtac-heavy`, `octant`, `trauma-team-operatives`, `viktor-vektor-drop-your-illusions`, `zetatech-berserk` — *le remplacent* : `nocturne-op55-n1`, `we-gotta-live-together` |
+| **Une réduction ne descend pas sous 1 €$** ; « for free » ne paie rien | 11.11.3, 11.11.4 | *Font jouer gratuitement* : `judy-a-lvarez-nothing-to-doubt`, `lizzy-wizzy-delicate-weapon`, `river-ward-detective-on-the-hunt`, `the-heist`, `the-relic-experimental-biochip`, `viktor-vektor-you-might-feel-a-little-pinch`, `we-gotta-live-together`, `yorinobu-arasaka-steel-dragon` |
+| **On joue depuis sa main** | 11.7.2 | *Depuis le trash* : `alt-cunningham-soulkiller-architect`, `lizzy-wizzy-delicate-weapon`, `the-relic-experimental-biochip`, `viktor-vektor-you-might-feel-a-little-pinch`, `we-gotta-live-together`, `yorinobu-arasaka-steel-dragon` — *depuis le deck* : `judy-a-lvarez-nothing-to-doubt` ; et, parmi les cartes qu'elle vient de mettre au trash, `the-heist` |
+| **Un Program joué part au trash** | 4.14 | *Le mettent sous le deck* : `alt-cunningham-soulkiller-architect`, `lizzy-wizzy-delicate-weapon` |
+| **Activer un effet coûte son coût d'activation** | 11.1.1.2, 10.19.2 | `johnny-silverhand-rocking-renegade`, pour son propre effet |
+| **Appeler une Legend coûte 1 €$**, une fois par tour, y compris pendant le tour adverse | 11.14.1, 5.7.3, 8.12.2 | *Appel gratuit, toujours une fois par tour* : `arasaka-emergency-radioport`, `chrome-reverie`, `panam-palmer-strength-through-family`, `t-bug-amateur-philosopher`, `tyger-s-whisper` |
+| **Une Legend part au field en payant son coût** : elle devient une Unit et cesse de payer 1 €$. Quitter ensuite le field l'enlève de la partie, sauf vers la zone des Legends | 4.5, 5.7.5, 4.4, 4.4.1 | {Go Solo}, prête et capable d'attaquer (11.29.1) : `adam-smasher-ender-of-legends`, `goro-takemura-hands-unclean`, `jackie-welles-mama-s-favorite`, `rogue-amendiares-preem-solo`, `royce-psycho-on-the-edge`, `sasha-yakovleva-won-t-let-you-down`, `v-corporate-exile`, `v-streetkid` — *changent son prix* : `nocturne-op55-n1`, `riot-shield` |
+
+Les huit Legends à {Go Solo} sont aussi les huit seules qui ont un coût imprimé. Les 21 autres ont un coût nul et ne
+peuvent pas rejoindre le field (4.5.3).
+
+<a id="defauts-pioche"></a>
+### La main et le deck
+
+| Le défaut | Règles | Les cartes qui le modulent |
+|---|---|---|
+| **Main de départ de 6 cartes**, un mulligan au plus | 7.9.1, 7.9.2 | **Aucune** |
+| **Piocher 1 carte** au début de son tour | 8.6.4 | Aucune ne change cette pioche-là. **39 cartes** font piocher en plus, et **15** ajoutent une carte à la main sans piocher : [la liste](#liste-pioche) |
+| **Rien ne fait défausser** : la main n'a pas de limite | 5.4.5 | *Font défausser l'adversaire* : `augmented-negotiators`, `caliber-totentanz-s-top-dog`, `maelstrom-goons`, `rogue-amendiares-preem-solo`, `sasha-yakovleva-won-t-let-you-down`, `wired-reaver`, `shattered-memories` (les deux joueurs) — *font défausser leur propre joueur, souvent en échange d'un effet* : `alt-cunningham-mother-of-daemons`, `evelyn-parker-scheming-siren`, `goro-takemura-vengeful-bodyguard`, `maman-brigitte-spirit-of-death`, `overwatch-panam-s-gift`, `panam-palmer-strength-through-family`, `placide-voodoo-sentinel`, `rita-wheeler-no-stupid-questions`, `yorinobu-arasaka-embracing-destruction` |
+| **Devoir piocher dans un deck vide fait perdre** | 1.14, 8.6.4.1, 11.8.2.3 | **Aucune** ne change la règle. Vident le deck plus vite : les cartes qui piochent, `bootleg-black-sapphire-show`, et les neuf qui portent le verbe `trash` ([la liste](#liste-pioche)) |
+
+<a id="defauts-field"></a>
+### La Power, l'attaque et le combat
+
+| Le défaut | Règles | Les cartes qui le modulent |
+|---|---|---|
+| **La Power d'une Unit** est l'imprimée, plus celle de ses Gears, plus les effets en cours | 3.17.2, 3.17.3.1 | **22 cartes** : [la liste](#liste-power) |
+| **Une Unit n'attaque pas le tour où elle entre** (Lag) | 4.7, 11.3.1.1, 11.3.2 | {Adrenaline} : `modded-kusanagi`, `riding-nomad`, `adrenaline-converter`, `valentino-street-racer` — *permission limitée* : `johnny-silverhand-rocking-renegade`, `nadia-fighting-through-grief`, `sandayu-oda-hanako-s-guardian`, `yorinobu-arasaka-steel-dragon` — et {Go Solo}, plus haut |
+| **Attaquer épuise l'Unit** ; elle se redresse au début de son tour | 9.3.3, 8.6.3 | *Redressent une Unit* : `johnny-silverhand-never-stop-fighting`, `modded-muramasa`, `panam-palmer-nomad-cavalry`, `sandevistan`, `saul-bright-stormrider`, `wraith-marauders` — *l'empêchent* : `memory-relapse`, `pacifica-netrunner` |
+| **On attaque une Unit épuisée ou la zone de Gigs** | 9.3.2.1, 9.3.2.2 | *Une Unit prête aussi* : `gunpoint-diplomacy`, `valentino-guerrera` — *seulement des Units* : `ruthless-lowlife` — *épuisent une Unit adverse* : `corporate-surveillance`, `don-t-fear-the-reaper`, `memory-relapse`, `offduty-malfini`, `padre-man-of-the-cross`, `sandayu-oda-hanako-s-guardian` |
+| **Attaquer est un choix** | 8.4.2, 9.2 | *Interdisent* : `chrome-reverie`, `corpo-security`, `jacked-in-voodoo-boy`, `maxtac-suppression-team`, `misty-olszewski-mender-of-broken-spirits`, `nocturne-op55-n1` — *obligent* : `evelyn-parker-beautiful-enigma`, `mox-inciters` |
+| **L'attaque touche la cible choisie** | 9.14 | {Blocker} (11.28.1) : `augmented-negotiators`, `corpo-security`, `goro-takemura-hands-unclean`, `la-llorona-ghost-of-the-past`, `lizzy-wizzy-delicate-weapon`, `mandibular-upgrade`, `meredith-stout-stone-cold-corpo`, `mox-inciters`, `riot-shield`, `rita-wheeler-no-stupid-questions`, `secondhand-bombus` ; `goro-takemura-vengeful-bodyguard` le donne — *l'empêche* : `mt0d12-flathead` |
+| **La Power la plus haute gagne le combat ; le perdant est vaincu**, les deux en cas d'égalité | 11.4.1.1, 11.4.1.3, 11.4.2.3 | `deadman-transmitter`, `jackie-welles-mama-s-favorite`, `johnny-silverhand-never-stop-fighting`, `maelstrom-zealots`, `muamar-reyes-el-capita-n`, `reboot-optics`, `safety-override` |
+| **Une Unit reste au field**, sans nombre maximum | 5.6.5, 11.6.1 | *Vainquent une Unit hors combat* : `adam-smasher-ender-of-legends`, `adam-smasher-metal-over-meat`, `bonnie-and-clyde`, `caliber-totentanz-s-top-dog`, `carnage-at-the-colosseum`, `cyberpsychosis`, `don-t-fear-the-reaper`, `gilded-mato-n`, `live-with-the-aftermath`, `minotaur`, `over-the-edge`, `overwatch-panam-s-gift`, `royce-don-t-call-me-simon`, `wild-in-the-streets` — *la mettent sous le deck* : `les-e-le-mens`, `maman-brigitte-spirit-of-death`, `placide-voodoo-sentinel`, `pyramid-song`, `towerfall`, `unlikely-bond` — *revient en main* : `modded-kusanagi` |
+
+<a id="defauts-gigs"></a>
+### Les Gigs et la victoire
+
+| Le défaut | Règles | Les cartes qui le modulent |
+|---|---|---|
+| **Un Gig entre à chaque début de tour**, tant que la zone de fixer en a ; elle en porte 6 | 7.8.1, 8.6.5, 5.10.5 | **Aucune** ne change le nombre. `kerry-eurodyne-axe-attitude-audience` relance le dé : sa valeur, pas le compte |
+| **Voler** : une attaque sur la zone de Gigs, jusqu'au bout, prend ⌊Power ÷ 10⌋ + 1 Gigs ; 0 avec une Power de 0 | 9.20.1.1, 9.20.1.2, 11.5.1 | *Volent en plus* : `appetite-for-destruction`, `gorilla-arms` — *moins* : `take-control` — *protègent* : `alt-cunningham-mother-of-daemons`, `chrome-fang`, `westbrook-netrunner` — *vole, ligne non lue* : `wired-reaver` |
+| **Un Gig ne change de joueur que par un vol** | 6.8, 11.5.1 | *Échangent un Gig contre un autre* (6.7) : `hanako-arasaka-daughter-of-the-emperor`, `maxtac-av`. Le compte de chacun ne bouge pas, et ce n'est pas un vol (6.7.2) |
+| **La valeur d'un Gig est celle du dé lancé** ; elle ne compte ni pour la victoire, ni pour payer | 6.3, 8.6.5.2 | **15 cartes** la changent, sans changer le nombre de Gigs : [la liste](#liste-gig) |
+| **7 Gigs au début de son tour** font gagner ; en overtime, à tout moment | 1.10, 1.11 | **Aucune** : aucune carte du corpus n'écrit une autre façon de gagner ou de perdre (1.12, 1.15 le permettraient) |
+
+**Le septième Gig vient forcément de l'adversaire.** Un joueur n'apporte que six dés (7.2), et aucune carte n'en ajoute.
+La règle seule mène à 6 sur 7 ; il faut voler, et garder.
+
+<a id="taux"></a>
+## 3. Les taux que la règle fournit
+
+Ce sont les seuls taux de change dont on dispose pour [lire un bilan](../../../../../docs/VALUES.md#combo). Chacun vaut
+par défaut, et dans sa limite.
+
+| On donne | On reçoit | Limite | Règles |
+|---|---|---|---|
+| 1 carte de la main | 1 Eddie, donc **1 €$ par tour**, dès ce tour | une fois par tour, Sell Tag demandé | 8.11.1, 11.12.1.1 |
+| 1 Eddie ou 1 Legend épuisés | 1 €$ | redressés au tour suivant | 5.8.1.3, 5.7.2, 8.6.3 |
+| 1 €$ | 1 Legend face visible | une fois par tour | 11.14.1, 11.14.2 |
+| 1 attaque d'une Unit de Power 1 à 9 | 1 Gig | si l'attaque arrive au Steal Step | 9.20.1.2 |
+| 1 attaque d'une Unit de Power 10 à 19 | 2 Gigs | la même, et si l'adversaire en a 2 (9.20.1.3) | 9.20.1.2 |
+
+**La règle ne donne aucun taux entre une carte et un Gig, ni entre des €$ et de la Power.** On n'en invente pas.
+
+<a id="values"></a>
+## 4. Les premières values nommées
+
+Cinq, dont deux pour les Gigs. Les noms sont une proposition.
+
+| Value | Elle répond à | Référence | Calculable sans campagne |
+|---|---|---|---|
+| [`value_resource`](#value-resource) | Combien puis-je payer ? | les règles | la référence, oui |
+| [`value_card`](#value-card) | Combien de cartes ai-je eues ? | les règles | la référence, oui |
+| [`value_power`](#value-power) | Quelle menace ai-je en jeu ? | la moyenne de toutes les campagnes | non |
+| [`value_gig_share`](#value-gig-share) | Comment les Gigs sont-ils répartis ? | le total des Gigs en jeu | sans objet |
+| [`value_gig_victory`](#value-gig-victory) | À quelle distance suis-je de la victoire ? | 7 Gigs | sans objet |
+
+**Où lire dans le tour ?** Proposition pour toutes : **à la fin de son propre tour** ([Q2](#q2)).
+
+<a id="value-resource"></a>
+### `value_resource` — les €$
+
+| | |
+|---|---|
+| **Mesure** | les €$ que le joueur a pu payer pendant son tour : ceux qu'il a payés, plus ceux qu'il peut encore payer à la fin |
+| **Unité** | €$ |
+| **Référence** | la ligne de base des règles, ci-dessous |
+| **Hypothèses** | une carte vendue à chaque tour ; les 3 Legends restent dans leur zone et paient ; aucun appel décompté |
+| **Portée** | tous les tours, une ligne par position |
+| **Ce qu'elle ne dit pas** | si les €$ ont servi. Un deck qui vend toute sa main monte haut et ne joue rien |
+
+La ligne de base, en formule :
+
+```text
+€$ de base au tour t = Legends qui paient + cartes vendues
+premier joueur, t = 1 : 1 + 1 = 2          (7.7.4 : deux Legends épuisées)
+premier joueur, t ≥ 2 : 3 + t
+second joueur,  t ≥ 1 : 3 + t
+```
+
+| Tour `t` | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|
+| premier | 2 | 5 | 6 | 7 | 8 | 9 | 10 |
+| second | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+
+C'est la table que [l'analyse de deck](../deck-analyse/game-model.md#budget) publie déjà. « 3 ressources, puis +1 par
+tour » laisse un doute sur le premier point : la vente du tour est-elle comptée ? ([Q3](#q3))
+
+- **Elle passe sous 100 %** quand le joueur ne vend pas à chaque tour, ou envoie une Legend au field.
+- **Elle passe au-dessus** quand une carte vend en plus (`sell`) ou redresse pendant le tour (`ready`). Les deux sont
+  différents : le premier **reste** aux tours suivants, le second vaut **une fois**.
+- **Vendre demande un Sell Tag.** 73 des 74 Units du corpus n'en ont pas ; tous les Programs et tous les Gears en ont
+  un. Une main d'Units ne suit donc pas la ligne de base, et ce n'est pas une faute de jeu.
+
+<a id="value-card"></a>
+### `value_card` — les cartes
+
+| | |
+|---|---|
+| **Mesure** | toutes les cartes arrivées en main depuis le début : la main de départ, les pioches, les cartes ajoutées |
+| **Unité** | cartes |
+| **Référence** | la ligne de base des règles : **6 + t**, aux deux positions |
+| **Hypothèses** | le mulligan remplace la main, il n'ajoute rien (7.9.3) |
+| **Portée** | tous les tours |
+| **Ce qu'elle ne dit pas** | combien de cartes il reste. Elle ne voit pas les défausses |
+
+| Tour `t` | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|
+| cartes reçues (7.9.1, 8.6.4) | 7 | 8 | 9 | 10 | 11 | 12 | 13 |
+
+Le premier joueur pioche aussi à son premier tour : le texte n'écrit aucune exception
+([ADR 0593](../../../../../docs/adr/0593-le-premier-joueur-pioche-a-son-premier-tour.md)).
+
+**Pourquoi pas les cartes en main ?** Parce qu'un joueur qui joue ses cartes vide sa main : la value baisserait quand le
+deck fait ce qu'il doit faire. Avec les mêmes hypothèses, la règle seule donne une main de 6 + t − t = **6 cartes** à la
+fin de chaque tour, puisqu'on en pioche une et qu'on en vend une. À confirmer ([Q4](#q4)).
+
+<a id="value-power"></a>
+### `value_power` — la Power au field
+
+| | |
+|---|---|
+| **Mesure** | la somme de la Power courante (3.17.2) des Units du joueur au field, Gears compris, et des Legends qui y sont (4.2.1) |
+| **Unité** | Power |
+| **Référence** | **la moyenne de toutes les campagnes**, celle du deck comprise, au même tour et à la même position |
+| **Hypothèses** | les bonus « this turn » sont partis : ils finissent avec le tour (8.16.2) |
+| **Portée** | tous les tours, **après qu'une campagne de référence a été jouée** |
+| **Ce qu'elle ne dit pas** | combien de Gigs elle peut voler |
+
+**La règle ne donne aucune Power sans carte** : une ligne de base des règles vaudrait zéro partout. D'où la moyenne.
+
+**Une même somme peut voler plus ou moins.** Deux Units de Power 5 font 10 et volent 1 Gig par attaque, donc 2. Une seule
+Unit de Power 10 fait 10 et en vole 2 en une attaque. Dix Units de Power 1 en voleraient 10 (9.20.1.2). Ce que la Power
+convertit en Gigs dépend du nombre d'attaquants, pas seulement du total ([Q5](#q5)).
+
+<a id="value-gig-share"></a>
+### `value_gig_share` — la répartition des Gigs
+
+| | |
+|---|---|
+| **Mesure** | les Gigs du joueur, divisés par tous les Gigs en jeu, chez les deux joueurs |
+| **Unité** | part, en % |
+| **Référence** | le total des Gigs en jeu |
+| **Hypothèses** | aucune : il y a toujours au moins un Gig en jeu, puisqu'un tour commence par un Gig (8.6.5) |
+| **Portée** | dès le premier tour de la partie |
+| **Ce qu'elle ne dit pas** | si la partie est proche de la fin : 1 contre 1 et 6 contre 6 font tous deux 50 % |
+
+Les deux joueurs font toujours 100 % ensemble. Un joueur sans Gig a 0 %, et l'autre 100 %.
+
+**Ici, « normal » vaut environ 50 %, pas 100 %.** Et ce n'est pas tout à fait 50 % pour le premier joueur, qui a un tour
+d'avance. Voici ce que la règle seule donne, sans aucun vol, à la fin du tour de chacun :
+
+| Tour `t` | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|
+| premier | 100 % | 67 % | 60 % | 57 % | 56 % | 55 % | 50 % |
+| second | 50 % | 50 % | 50 % | 50 % | 50 % | 50 % | 50 % |
+
+Au tour 1 du premier joueur, l'adversaire n'a pas encore joué : son 0 % vient de là, et non d'un vol.
+
+<a id="value-gig-victory"></a>
+### `value_gig_victory` — la distance à la victoire
+
+| | |
+|---|---|
+| **Mesure** | les Gigs du joueur, divisés par 7 (1.10) |
+| **Unité** | avancement, en % |
+| **Référence** | 7 Gigs, l'échelle de la règle |
+| **Hypothèses** | aucune ; plus de 7 Gigs reste une victoire |
+| **Portée** | tous les tours |
+| **Ce qu'elle ne dit pas** | si on gardera ses Gigs. Hors overtime, il faut encore en avoir 7 **au début** de son tour suivant (1.10.1) : l'adversaire a un tour pour en reprendre |
+
+Il y a aussi une ligne de base des règles, **min(t, 6) Gigs**, à tracer à côté de la courbe :
+
+| Tour `t` | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|
+| Gigs de la règle seule | 1 | 2 | 3 | 4 | 5 | 6 | 6 |
+| avancement | 14 % | 29 % | 43 % | 57 % | 71 % | 86 % | 86 % |
+
+**Les deux values des Gigs ne se remplacent pas.** Un vol monte les deux chez le voleur et les baisse chez l'autre. Mais
+passé les premiers tours, un début de tour ordinaire rapproche de la victoire en changeant peu la répartition.
+
+<a id="agregee"></a>
+### Ce que cela fait à la value agrégée
+
+La moyenne se fait [à poids égal](../../../../../docs/VALUES.md#agregee). Deux choses se voient dès la déclaration, sans
+jouer :
+
+- **Les Gigs pèsent deux fois** : deux values sur cinq.
+- **100 % n'y veut pas dire la même chose partout.** Pour les €$ et les cartes, 100 % est le rythme de la règle. Pour la
+  répartition, le rythme normal est autour de 50 %. Pour la distance, il passe de 14 % à 86 % en six tours : **cette value
+  monte pour tous les decks**, et pousse toute courbe agrégée vers la forme « Late ». ([Q6](#q6))
+
+<a id="bootleg"></a>
+## 5. Un exemple déroulé : Bootleg Black Sapphire Show
+
+Un Program de coût 5, avec un Sell Tag :
+
+> Sell the top card of your deck.
+> If you control a Gig with an even value and a Gig with an odd value, draw 2.
+
+C'est un **relevé** pour comprendre une carte, pas une value : [un coup seul n'en a pas](../../../../../docs/VALUES.md#combo).
+
+| Ressource | Ce qu'elle consomme | Ce qu'elle apporte | Ce qui reste |
+|---|---|---|---|
+| **€$** | 5 (3.11.1) | 1 Eddie, prêt tout de suite (11.12.1.1) : il rend 1 €$ ce tour | **+1 €$ à chaque tour suivant** (8.6.3) |
+| **main** | 1 carte : elle-même, au trash (4.14) | rien ; **2 cartes si la condition est vraie** | −1, ou **+1** |
+| **deck** | 1 carte, vendue sans être regardée (FAQ Q50, Q51) | — | −1, ou −3 si elle fait piocher |
+| **Power, Gigs** | rien | rien | rien |
+
+**Dans le temps.** Ce tour-ci : −5 + 1 = **−4 €$**. Puis +1 par tour : les €$ sont remboursés au **quatrième tour
+suivant**. Jouée tard, elle ne se rembourse pas en €$.
+
+**Au taux de la règle**, une carte vaut un Eddie ([les taux](#taux)). Bootleg perd une carte et gagne un Eddie : sans la
+condition, le bilan en cartes est **nul**, pour 5 €$ et une carte du deck. Avec la condition, il est de **+2 cartes**.
+
+**À quoi la comparer.** La vente du tour, elle, donne un Eddie contre une carte pour 0 €$ — y compris Bootleg elle-même,
+qui a un Sell Tag. Ce que Bootleg achète est donc une vente **de plus** dans le tour (FAQ Q52, Q53), prise au deck et non
+à la main. La carte vendue n'a pas besoin de Sell Tag (11.12.2.1).
+
+**Ce qui dépend du contexte.** La condition porte sur **une autre ressource** : deux Gigs, un pair et un impair. Elle se
+vérifie après la vente, quand la seconde ligne se résout (2.3, 10.3.3). Il faut donc au moins 2 Gigs. Tous les dés ont
+autant de faces paires que d'impaires ; avec `n` dés simplement lancés, la chance est de 1 − 2 ÷ 2ⁿ *(calcul de cette
+fiche, sans vol ni carte qui change un Gig)* :
+
+| Gigs du joueur | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|---|
+| chance que la condition soit vraie | 0 % | 50 % | 75 % | 88 % | 94 % | 97 % |
+
+**Les values qu'elle touche** : `value_resource` monte, et reste montée ; `value_card` monte si la condition est vraie.
+Une même carte peut donc faire monter deux values, dont une selon le contexte.
+
+<a id="releve"></a>
+## 6. Comment le relevé des cartes a été fait
+
+**À la main, avec un script jetable. Il n'est pas dans le dépôt et ce relevé ne se régénère pas encore.** Une commande le
+fera, dans une fiche suivante ; ses résultats iront dans un artefact dérivé à côté du CardAst, qui n'est pas écrit non
+plus.
+
+1. Le script a lu les 156 cartes de `native/cyberpunk/data/cards.json` et les a rangées par marque : `modality` (`can`,
+   `cannot`, `may`, `must`, `only`), `would`, `costChange`, `free`, le verbe de chaque instruction et les mots-clefs.
+2. Le texte anglais des 156 cartes a été relu, et chaque carte rangée **à la main** en face du défaut qu'elle module.
+3. Un second passage a vérifié que chaque identifiant cité existe dans le corpus et chaque numéro dans le règlement.
+
+**Ce que le relevé ne voit pas :**
+
+- **Quelle règle est modulée.** Aucune marque du CardAst ne le dit. Le rapprochement est un jugement, donc discutable.
+- **Deux lignes que le compilateur ne lit pas**, parce que le règlement ne définit pas leur mot-clef : `[BREACH]` sur
+  `wired-reaver`, `[CHROME 2]` sur `zhuo-maine-s-answer`. Leur texte parle de vol et d'attaque.
+- **Ce qui est imprimé et non écrit.** Le Sell Tag, le coût nul et la Power sont des caractéristiques, pas du texte. Seule
+  Unit avec un Sell Tag : `mt0d12-flathead`. Units de Power 10 ou plus, qui volent 2 Gigs sans texte :
+  `adam-smasher-metal-over-meat`, `animals-wrecker`, `placide-voodoo-sentinel`, `saul-bright-stormrider`.
+- **Les conditions.** Une carte est listée même si son effet n'arrive presque jamais.
+- **La quantité.** Le relevé dit *qui* module, pas *de combien*.
+- **Deux cartes ensemble.** Il lit chaque carte seule.
+- **La FAQ.** Elle n'a été lue que pour les points cités ici, pas carte par carte.
+
+<a id="listes"></a>
+### Les listes longues
+
+<a id="liste-pioche"></a>
+**Font piocher** (verbe `draw`, 39) : `afterparty-at-lizzie-s`, `alt-cunningham-mother-of-daemons`,
+`bootleg-black-sapphire-show`, `delamain-rideshare-ai`, `dexter-deshawn-off-the-grid`,
+`dexter-deshawn-one-last-chance`, `dum-dum-maelstrom-triggerman`, `evelyn-parker-scheming-siren`, `field-operator`,
+`floor-it`, `fool-on-the-hill`, `goro-takemura-vengeful-bodyguard`, `hanako-arasaka-daughter-of-the-emperor`,
+`heywood-ripperdoc`, `industrial-assembly`, `jackie-welles-pour-one-out-for-me`, `jackie-welles-ride-or-die-choom`,
+`kerry-eurodyne-axe-attitude-audience`, `kerry-eurodyne-the-last-rockerboy`, `lucyna-kushinada-fresh-beginnings`,
+`memory-relapse`, `muamar-reyes-el-capita-n`, `netwatch-netdriver`, `nocturne-op55-n1`, `padre-man-of-the-cross`,
+`panam-palmer-strength-through-family`, `peace-offering`, `rita-wheeler-no-stupid-questions`,
+`rogue-amendiares-preem-solo`, `satori-sword-of-saburo`, `shattered-memories`, `swordwise-huscle`, `take-control`,
+`trust-no-one`, `v-roamer-of-the-badlands`, `wakako-okada-peace-and-harmony`,
+`yorinobu-arasaka-embracing-destruction`, `yorinobu-arasaka-steel-dragon`, `zetatech-faceplate`.
+
+**Ajoutent une carte à la main sans piocher** (verbe `add`, 15) : `all-is-lost`, `fool-on-the-hill`, `hacked-corpo`,
+`hanako-arasaka-in-a-gilded-cage`, `judy-a-lvarez-braindance-maestro`, `judy-a-lvarez-nothing-to-doubt`,
+`meredith-stout-stone-cold-corpo`, `misty-olszewski-mender-of-broken-spirits`, `sasha-yakovleva-won-t-let-you-down`,
+`screw-lovelorn-fool`, `sketchy-ripper`, `the-heist`, `three-mouths-one-desire`, `v-streetkid`,
+`viktor-vektor-sit-down-and-relax`.
+
+**Mettent au trash des cartes du deck** (verbe `trash`, 9) : `all-is-lost`, `fool-on-the-hill`, `hacked-corpo`,
+`judy-a-lvarez-braindance-maestro`, `misty-olszewski-mender-of-broken-spirits`, `river-ward-detective-on-the-hunt`,
+`tetratronic-rippler`, `the-heist`, `v-streetkid`.
+
+<a id="liste-power"></a>
+**Changent la Power** (verbes `give`, `have`, `gain_power`, `lose_power`, 22) : `cyberpsychosis`,
+`dexter-deshawn-off-the-grid`, `dum-dum-maelstrom-triggerman`, `el-sombrero-n-la-venganza-lenta`, `floor-it`,
+`goro-takemura-losing-his-way`, `goro-takemura-vengeful-bodyguard`, `gunpoint-diplomacy`,
+`jackie-welles-ride-or-die-choom`, `japantown-jonin`, `johnny-silverhand-rocking-renegade`,
+`judy-a-lvarez-braindance-maestro`, `meredith-stout-stone-cold-corpo`, `pyramid-song`,
+`rogue-amendiares-queen-of-the-afterlife`, `royce-psycho-on-the-edge`, `saburo-arasaka-stubborn-patriarch`,
+`sasha-yakovleva-won-t-let-you-down`, `saul-bright-stormrider`, `synapse-burnout`, `towerfall`,
+`wakako-okada-peace-and-harmony`.
+
+<a id="liste-gig"></a>
+**Changent la valeur d'un Gig** (verbes `adjust`, `increase`, `decrease`, `set`, 15) : `6th-street-recruits`,
+`afterparty-at-lizzie-s`, `dexter-deshawn-off-the-grid`, `dexter-deshawn-one-last-chance`, `dying-night-v-s-pistol`,
+`industrial-assembly`, `jackie-welles-pour-one-out-for-me`, `la-llorona-ghost-of-the-past`,
+`muamar-reyes-el-capita-n`, `padre-man-of-the-cross`, `peace-offering`, `trust-no-one`, `v-roamer-of-the-badlands`,
+`wakako-okada-peace-and-harmony`, `zetatech-faceplate`.
+
+<a id="aujourd-hui"></a>
+## 7. Ce qui existe déjà, et ce qui manque
+
+- **[La synthèse d'une campagne](../engine/synthesis.md) ne porte aucune de ces cinq values.** Ses quatre
+  [mesures](../engine/synthesis.md#mesures) — Power jouée, €$ dépensés, Power adverse vaincue, Gigs volés — sont des totaux
+  de partie, sans découpe par tour, et du deck étudié seul. Les values des deux joueurs seront une **partie nouvelle** de
+  la synthèse.
+- **Elle est déjà rangée par domaine adverse et par position.** Le niveau « tous les matchs » est à ajouter.
+- **L'analyse d'une liste ne dit pas encore Aggro, Late, Contrôle ou Midrange.** Elle publie des nombres
+  ([ses KPI](../deck-analyse/README.md#kpi)), et l'étiquette d'un deck est son code de domaines
+  ([la signature](../engine/campaign.md#signature)). Il n'y a donc rien, aujourd'hui, que la courbe puisse contredire : ce
+  que la liste doit confirmer reste à écrire.
+- **Toute courbe décrira le comportement qui l'a jouée.** `baseline` ne bloque pas et ne réagit pas
+  ([l'étude](../study/README.md#lire)) : les €$ redressés en fin de tour ne lui servent à rien.
+
+<a id="a-trancher"></a>
+## 8. À trancher
+
+Rien ici n'est décidé. Trois questions valables pour tout jeu sont dans
+[`docs/VALUES.md`](../../../../../docs/VALUES.md#a-trancher).
+
+| | La question | Ce que la lecture apprend |
+|---|---|---|
+| <a id="q1"></a>**Q1** | La Street Cred, le trash et les Legends sont-ils des ressources, avec leur value ? | La Street Cred se calcule des Gigs (11.2.1). Six cartes jouent depuis le trash. Une Legend paie, a des effets et peut partir au field |
+| <a id="q2"></a>**Q2** | À quel moment du tour lire une value ? | À la fin de son tour, tout est joué, mais l'adversaire peut encore voler ou vaincre. Au début, on lit ce qui a survécu, et c'est là que la règle vérifie la victoire (1.10.1) |
+| <a id="q3"></a>**Q3** | La ligne de base des €$ compte-t-elle la vente du tour même ? | Oui : 3 + t, soit 4 au tour 1 du second joueur. Non : 2 + t, soit 3. L'Eddie vendu entre prêt et paie dès ce tour (11.12.1.1) |
+| <a id="q4"></a>**Q4** | `value_card` compte-t-elle les cartes **reçues** ou les cartes **en main** ? | Reçues : elle ne baisse jamais. En main : elle baisse quand on joue, mais elle voit les défausses |
+| <a id="q5"></a>**Q5** | `value_power` prend-elle la Power courante ou l'imprimée, et compte-t-elle les Units épuisées ou qui viennent d'entrer ? | La synthèse d'aujourd'hui compte l'imprimée (3.17.4). Une Unit épuisée peut être attaquée (9.3.2.1) et ne peut pas bloquer (9.9) |
+| <a id="q6"></a>**Q6** | Comment les deux values des Gigs entrent-elles dans la value agrégée ? | Telles quelles, elles pèsent double et n'ont pas le même « 100 % » que les autres. La règle donne pourtant un rythme, min(t, 6) Gigs, qui permettrait de le retrouver |
+| <a id="q7"></a>**Q7** | Un Eddie se compte sur combien de tours dans le bilan d'un combo ? | Il paie à chaque tour jusqu'à la fin, et aucune règle ne le retire. Le bilan dépend donc du tour où il arrive et de la longueur de la partie |
+| <a id="q8"></a>**Q8** | Le deck est-il une value, ou seulement une ressource ? | Sa ligne de base est N − 6 − t pour un deck de N cartes. En avoir moins n'est mauvais qu'à la fin, quand il est vide (1.14) |
+| <a id="q9"></a>**Q9** | Les €$ redressés en fin de tour comptent-ils dans `value_resource` ? | Ils ne paient que des réactions, pendant le tour adverse (9.8, 9.10) |
+
+**Un point où le règlement se contredit, sans effet sur ces values** : 5.10.1 dit que les dés sont lancés pendant la Main
+Phase, 8.6.5 pendant la Start Phase. Le [modèle de jeu](../deck-analyse/game-model.md#deux-lectures) suit déjà 8.6.5. Dans
+les deux lectures, un Gig entre par tour, avant la fin du tour.
