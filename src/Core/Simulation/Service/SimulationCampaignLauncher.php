@@ -9,6 +9,7 @@ use App\Core\Simulation\Entity\SimulationCampaign;
 use App\Core\Simulation\Native\NativeGameEngineFailed;
 use App\Core\Simulation\Native\NativeGameEngineUnavailable;
 use App\Core\Simulation\PlayedCampaign;
+use App\Core\Simulation\SimulationCampaignAlreadyLaunched;
 use App\Core\Simulation\SimulationCampaignRefused;
 use App\Core\Simulation\SimulationCampaignStatus;
 use Doctrine\ORM\EntityManagerInterface;
@@ -18,8 +19,10 @@ use Doctrine\ORM\EntityManagerInterface;
  * ({@see SimulationCampaignService}). Le Core y écrit l'état, et le reste sans le lire.
  *
  * <a id="etats"></a>
- * **Une campagne se lance une fois** : `created`, puis `running` avec les réglages de la machine, puis `finished` avec
- * sa synthèse, ou `failed` sans elle. Un processus tué pendant la campagne la laisse `running`.
+ * **Une campagne se lance une fois** : `created`, puis `running`, puis `finished` avec sa synthèse, ou `failed` sans
+ * elle. {@see claim()} la prend, {@see carryOut()} la joue : le même processus fait les deux ({@see run()}), ou un
+ * autre fait le second ({@see SimulationCampaignQueue}). `running` sans réglages : prise, et aucun processus n'a
+ * commencé. Un processus tué pendant la campagne la laisse `running`.
  */
 final readonly class SimulationCampaignLauncher
 {
@@ -50,24 +53,58 @@ final readonly class SimulationCampaignLauncher
     }
 
     /**
-     * Joue une campagne créée et stocke ce qu'elle rend. Une exception la laisse `failed`, sa cause non stockée.
+     * Prend une campagne créée et la joue, d'une traite.
      *
      * @param float $timeout l'attente acceptée, en secondes
      *
+     * @throws SimulationCampaignAlreadyLaunched
      * @throws SimulationCampaignRefused
      * @throws NativeGameEngineUnavailable
      * @throws NativeGameEngineFailed
      */
     public function run(SimulationCampaign $campaign, float $timeout): PlayedCampaign
     {
-        if (SimulationCampaignStatus::Created !== $campaign->getStatus()) {
-            throw new \LogicException(sprintf('La campagne %d a déjà été lancée.', (int) $campaign->getId()));
+        $this->claim($campaign);
+
+        return $this->carryOut($campaign, $timeout);
+    }
+
+    /**
+     * `created` devient `running`, en une seule écriture : de deux lancements simultanés, un seul la prend.
+     *
+     * @throws SimulationCampaignAlreadyLaunched
+     */
+    public function claim(SimulationCampaign $campaign): void
+    {
+        $claimed = $this->manager->createQuery(sprintf(
+            'UPDATE %s c SET c.status = :running WHERE c.id = :id AND c.status = :created',
+            SimulationCampaign::class,
+        ))->execute([
+            'running' => SimulationCampaignStatus::Running,
+            'id' => $campaign->getId(),
+            'created' => SimulationCampaignStatus::Created,
+        ]);
+        $this->manager->refresh($campaign);
+        if (1 !== $claimed) {
+            throw new SimulationCampaignAlreadyLaunched($campaign);
+        }
+    }
+
+    /**
+     * Joue une campagne prise et stocke ce qu'elle rend. Une exception la laisse `failed`, sa cause non stockée.
+     *
+     * @throws SimulationCampaignRefused
+     * @throws NativeGameEngineUnavailable
+     * @throws NativeGameEngineFailed
+     */
+    public function carryOut(SimulationCampaign $campaign, float $timeout): PlayedCampaign
+    {
+        if (SimulationCampaignStatus::Running !== $campaign->getStatus()) {
+            throw new \LogicException(sprintf('La campagne %d n\'est pas lancée.', (int) $campaign->getId()));
         }
         $game = $campaign->getGame();
         try {
-            $campaign
-                ->setSettings($this->campaigns->settings($game) ?? throw self::without($game))
-                ->setStatus(SimulationCampaignStatus::Running);
+            $campaign->setSettings($this->campaigns->settings($game, $timeout) ?? throw self::without($game));
             $this->manager->flush();
             $played = $this->play($campaign, $timeout);
             $campaign

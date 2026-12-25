@@ -1,0 +1,185 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Api;
+
+use App\Core\Game\Entity\Game;
+use App\Core\Session\SeedFactory;
+use App\Core\Simulation\Entity\SimulationCampaign;
+use App\Core\Simulation\Repository\SimulationCampaignRepository;
+use App\Core\Simulation\Service\SimulationCampaignLauncher;
+use App\Core\Simulation\Service\SimulationCampaignQueue;
+use App\Core\Simulation\Service\SimulationCampaignService;
+use App\Core\Simulation\SimulationCampaignAlreadyLaunched;
+use App\Core\Simulation\SimulationCampaignRefused;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+
+/**
+ * Les campagnes de simulations d'un jeu — les lister, en créer une, la lire, la lancer, en comparer deux (cyberpunk
+ * E14/4.1). Rien à voir avec {@see \App\Controller\CampaignController}, le rapport de débit de Riftbound.
+ *
+ * **Aucune de ces routes n'interroge le moteur** : un service à un fil ne répond à rien pendant qu'il joue une
+ * campagne, et une campagne en cours doit se lire. Lancer rend la main tout de suite ({@see
+ * SimulationCampaignQueue}).
+ *
+ * La configuration, les réglages et la synthèse sont au plugin : ils traversent sans être lus.
+ */
+#[Route('/api/{gameSlug}/simulation-campaigns', requirements: ['gameSlug' => '[a-z0-9_-]+'])]
+final class SimulationCampaignController extends AbstractController
+{
+    public function __construct(
+        private readonly SimulationResponses $responses,
+        private readonly SimulationCampaignRepository $campaigns,
+        private readonly SimulationCampaignService $service,
+        private readonly SimulationCampaignLauncher $launcher,
+        private readonly SimulationCampaignQueue $queue,
+        private readonly SeedFactory $seeds,
+    ) {
+    }
+
+    /** De la plus récente à la plus ancienne, sans leur synthèse. */
+    #[Route('', name: 'api_simulation_campaign_index', methods: ['GET'])]
+    public function index(string $gameSlug): JsonResponse
+    {
+        $game = $this->responses->game($gameSlug, $this->getUser());
+
+        return $game instanceof JsonResponse ? $game : $this->responses->success(array_map(
+            static fn (array $campaign): array => [
+                ...$campaign,
+                'createdAt' => $campaign['createdAt']->format(\DateTimeInterface::ATOM),
+            ],
+            $this->campaigns->summaries($game),
+        ));
+    }
+
+    /** `{configuration, seed?}` : une graine absente est tirée. Rien n'est joué. */
+    #[Route('', name: 'api_simulation_campaign_create', methods: ['POST'])]
+    public function create(string $gameSlug, Request $request): JsonResponse
+    {
+        $game = $this->responses->game($gameSlug, $this->getUser());
+        if ($game instanceof JsonResponse) {
+            return $game;
+        }
+        $body = $this->responses->body($request, 'configuration', ['seed']);
+        $seed = $body['seed'] ?? null;
+        if (null === $body || (null !== $seed && !\is_int($seed))) {
+            return $this->responses->failure(
+                'MALFORMED_BODY',
+                'Attendu : {"configuration": {…}, "seed": <entier, facultatif>}.',
+                Response::HTTP_BAD_REQUEST,
+            );
+        }
+        try {
+            $campaign = $this->launcher->create($game, $body['configuration'], $this->seeds->resolve($seed));
+        } catch (SimulationCampaignRefused $refused) {
+            return $this->responses->failure(
+                'INVALID_CONFIGURATION',
+                'La configuration est refusée ; rien n\'est créé.',
+                Response::HTTP_UNPROCESSABLE_ENTITY,
+                $refused->violations,
+            );
+        } catch (\InvalidArgumentException) {
+            return $this->responses->failure(
+                'INVALID_SEED',
+                sprintf('Une graine va de 0 à %d.', SeedFactory::MAX_SEED),
+                Response::HTTP_UNPROCESSABLE_ENTITY,
+            );
+        }
+
+        return $this->responses->success(self::read($campaign), Response::HTTP_CREATED);
+    }
+
+    /** La campagne entière, sa synthèse comprise quand elle est finie. */
+    #[Route('/{id}', name: 'api_simulation_campaign_show', requirements: ['id' => '\d{1,9}'], methods: ['GET'])]
+    public function show(string $gameSlug, int $id): JsonResponse
+    {
+        $campaign = $this->campaign($gameSlug, $id);
+
+        return $campaign instanceof JsonResponse ? $campaign : $this->responses->success(
+            self::read($campaign) + ['synthesis' => $campaign->getSynthesis()],
+        );
+    }
+
+    /** `202` : elle est `running`, et un autre processus la jouera. */
+    #[Route(
+        '/{id}/launch',
+        name: 'api_simulation_campaign_launch',
+        requirements: ['id' => '\d{1,9}'],
+        methods: ['POST'],
+    )]
+    public function launch(string $gameSlug, int $id): JsonResponse
+    {
+        $campaign = $this->campaign($gameSlug, $id);
+        if ($campaign instanceof JsonResponse) {
+            return $campaign;
+        }
+        try {
+            $this->queue->launch($campaign);
+        } catch (SimulationCampaignAlreadyLaunched $launched) {
+            return $this->responses->failure('ALREADY_LAUNCHED', $launched->getMessage(), Response::HTTP_CONFLICT);
+        }
+
+        return $this->responses->success(self::read($campaign), Response::HTTP_ACCEPTED);
+    }
+
+    /** `?one=3&other=5` : les deux campagnes, et leurs synthèses côte à côte dans les clefs du plugin. */
+    #[Route('/comparison', name: 'api_simulation_campaign_compare', methods: ['GET'])]
+    public function compare(string $gameSlug, Request $request): JsonResponse
+    {
+        $read = [];
+        $syntheses = [];
+        foreach (['one', 'other'] as $side) {
+            $id = $request->query->getString($side);
+            $campaign = $this->campaign($gameSlug, 1 === preg_match('/^\d{1,9}$/', $id) ? (int) $id : 0);
+            if ($campaign instanceof JsonResponse) {
+                return $campaign;
+            }
+            $synthesis = $campaign->getSynthesis();
+            if (null === $synthesis) {
+                return $this->responses->failure(
+                    'NO_SYNTHESIS',
+                    sprintf('La campagne %s n\'a pas de synthèse : elle est `%s`.', $id, $campaign->getStatus()->value),
+                    Response::HTTP_CONFLICT,
+                );
+            }
+            $read[$side] = self::read($campaign);
+            $syntheses[] = $synthesis;
+            $game = $campaign->getGame();
+        }
+
+        return $this->responses->success([...$read, 'comparison' => $this->service->compare($game, ...$syntheses)]);
+    }
+
+    /** La campagne de ce jeu, ou le refus : celle d'un autre jeu n'existe pas ici. */
+    private function campaign(string $gameSlug, int $id): SimulationCampaign|JsonResponse
+    {
+        $game = $this->responses->game($gameSlug, $this->getUser());
+
+        return $game instanceof Game
+            ? $this->campaigns->findOneBy(['id' => $id, 'game' => $game]) ?? $this->responses->failure(
+                'UNKNOWN_CAMPAIGN',
+                sprintf('Le jeu « %s » n\'a pas cette campagne.', $gameSlug),
+                Response::HTTP_NOT_FOUND,
+            )
+            : $game;
+    }
+
+    /** @return array<string, mixed> la campagne sans sa synthèse, comme la liste la rend */
+    private static function read(SimulationCampaign $campaign): array
+    {
+        return [
+            'id' => $campaign->getId(),
+            'status' => $campaign->getStatus(),
+            'seed' => $campaign->getSeed(),
+            'games' => $campaign->getGames(),
+            'configuration' => $campaign->getConfiguration(),
+            'settings' => $campaign->getSettings(),
+            'createdAt' => $campaign->getCreatedAt()->format(\DateTimeInterface::ATOM),
+        ];
+    }
+}

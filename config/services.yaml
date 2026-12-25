@@ -1,4 +1,6 @@
 parameters:
+    # Les réglages du service `engine` sur cette machine, que l'API lit et écrit (cyberpunk E14/4.1).
+    app.native_config: '%kernel.project_dir%/native/config/native_config.json'
 
 services:
     # default configuration for services in *this* file
@@ -16,6 +18,10 @@ services:
     App\Core\Campaign\Service\CampaignReportProvider:
         arguments:
             $latestJsonPath: '%kernel.project_dir%/var/campaign-latest.json'
+
+    App\Core\Simulation\Native\NativeConfigFile:
+        arguments:
+            $path: '%app.native_config%'
 
     # Generated CardAst artifacts: the deterministic source of what a card does, read by
     # the deck usage bound (`docs/DECK_ANALYSE.md` §9). Injected as a directory so tests
@@ -357,6 +363,10 @@ services:
 # qu'à travers ce qui l'appelle. La déclaration reste vraie le jour où un appelant existe — elle
 # ne le remplace pas.
 when@test:
+    parameters:
+        # Jamais le fichier de la machine.
+        app.native_config: '%kernel.project_dir%/var/test/native/native_config.json'
+
     services:
         # `_defaults` ne traverse pas les blocs `when@` : sans cette ligne, redéclarer le service
         # ici le prive de l'autowiring et il est construit sans argument.

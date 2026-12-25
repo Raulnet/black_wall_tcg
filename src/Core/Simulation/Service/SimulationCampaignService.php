@@ -55,9 +55,31 @@ final readonly class SimulationCampaignService
      *
      * @throws NativeGameEngineUnavailable
      */
-    public function settings(Game $game): ?array
+    public function settings(Game $game, float $timeout): ?array
     {
-        return $this->resolve($game)?->settings();
+        return $this->resolve($game)?->settings($timeout);
+    }
+
+    /**
+     * @param array<mixed> $settings
+     *
+     * @return list<array{path: string, schema: string, message: string, type?: string}>|null une liste vide quand les
+     *                                                                                        réglages peuvent s'écrire
+     */
+    public function settingsViolations(Game $game, array $settings): ?array
+    {
+        return $this->resolve($game)?->settingsViolations($settings);
+    }
+
+    /**
+     * @param array<string, mixed> $one   la synthèse d'une campagne de ce jeu
+     * @param array<string, mixed> $other celle d'une autre
+     *
+     * @return array<string, mixed>|null
+     */
+    public function compare(Game $game, array $one, array $other): ?array
+    {
+        return $this->resolve($game)?->compare($one, $other);
     }
 
     /**

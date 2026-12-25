@@ -229,6 +229,9 @@ make cyberpunk-rust-lint                                          # cargo fmt --
 make engine-bench GAME=cyberpunk_tcg PASSES=10                     # THREADS=8: on eight threads at once; COUNT=1: a simulation's counts kept while each game is played
 ENGINE_THREADS=16 docker compose up -d engine                     # FOR A SIMULATION ONLY: requests served at once, brought down to the `maxThreads` of native_config.json (12); unset, ONE, which everything else runs on; `docker compose up -d engine` goes back to it (ADR 0895); a campaign takes its own threads and needs none of this
 make cyberpunk-rust-profile MODE=sample PASSES=20                 # WHERE that time goes (E13/0.1); also time, alloc
+# Plays the simulation campaigns the API launched (`POST /api/{jeu}/simulation-campaigns/{id}/launch`, E14/4.1), one after
+# the other, any game; without it they wait, `running`. In the foreground, Ctrl-C stops it
+make campaign-worker
 # Its HTTP contract (E11/1.5): the form in native/core/CONTRACT.md, Cyberpunk's content in
 # src/Plugin/CyberpunkTCG/document/engine/http.md; POST /cyberpunk_tcg/{origin,decide,view,step,journal,concede} are
 # written there and served, as POST /cyberpunk_tcg/{advance,answer,legal-actions,play,campaign}: `200`, `422` when a rule refuses, `400`

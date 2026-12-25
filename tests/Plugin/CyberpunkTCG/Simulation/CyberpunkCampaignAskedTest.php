@@ -105,7 +105,7 @@ final class CyberpunkCampaignAskedTest extends TestCase
 
         self::assertSame(
             ['serviceThreads' => 2, 'maxThreads' => 8, 'search' => ['playouts' => null]],
-            CampaignProvider::on(new MockHttpClient(new MockResponse($health)))->settings(),
+            CampaignProvider::on(new MockHttpClient(new MockResponse($health)))->settings(1),
         );
     }
 
@@ -116,7 +116,7 @@ final class CyberpunkCampaignAskedTest extends TestCase
 
         CampaignProvider::on(new MockHttpClient(
             new MockResponse('{"contract":"1.3","games":{"cyberpunk_tcg":"1.4"}}'),
-        ))->settings();
+        ))->settings(1);
     }
 
     /** @param array<string, mixed> $synthesis */

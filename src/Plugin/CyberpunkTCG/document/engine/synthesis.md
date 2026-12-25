@@ -200,6 +200,17 @@ valant zéro ; [`SynthesisRows::counts()`](../../Simulation/SynthesisRows.php) l
 | `results` | `variant` : `deckHand`, `opponentHand`, `first`, `position` |
 | `gaps` | `from`, puis `to` |
 
+<a id="cote-a-cote"></a>
+**Côte à côte** ([`SynthesisComparison`](../../Simulation/SynthesisComparison.php), `GET …/simulation-campaigns/comparison?one=1&other=2`) : `counts`, chaque chemin de l'une ou
+de l'autre et ses deux comptes, `"games": [3000, 200]`.
+
+- **Ni écart, ni pourcentage** : deux campagnes n'ont pas forcément autant de parties, et ce qui divise un compte est sous un autre chemin de la même
+  réponse. Aucune des deux n'est la référence.
+- **`notCompared` nomme ce qui n'y est pas** : une partie que l'une seule a comptée — `actions`, `measures`, `openingHand`, `variants` —, qu'un zéro ferait
+  mentir ; et toujours `openingHand.hands`, les mains exactes, neuf dixièmes d'une synthèse et presque toutes dans une seule. Elles se lisent dans chaque
+  campagne.
+- Les configurations peuvent différer en tout : la réponse les porte, à qui lit de juger. Une campagne sans synthèse, ou d'un autre jeu, est refusée.
+
 **Les lignes sont dans l'ordre de leurs noms**, partie par partie : `null` d'abord, un entier par sa valeur, une chaîne par ses
 octets. La même configuration et la même graine rendent ainsi la même synthèse à l'octet, quel que soit l'ordre dans lequel les
 parties ont fini.

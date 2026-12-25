@@ -27,6 +27,8 @@ final readonly class CyberpunkSimulationCampaign implements SimulationCampaignIn
 {
     public const string SCHEMA = __DIR__.'/../Resources/Schema/CampaignConfiguration.schema.json';
 
+    public const string SETTINGS = __DIR__.'/../Resources/Schema/MachineSettings.schema.json';
+
     /** How many faults of a refused synthesis its message prints. */
     private const int PRINTED = 5;
 
@@ -57,9 +59,20 @@ final readonly class CyberpunkSimulationCampaign implements SimulationCampaignIn
         return $refused;
     }
 
-    public function settings(): array
+    public function settings(float $timeout): array
     {
-        return $this->client->machine();
+        return $this->client->machine($timeout);
+    }
+
+    /** The section of this game in `native_config.json` (`document/engine/native-config.md#ecrire`), whole. */
+    public function settingsViolations(array $settings): array
+    {
+        return $this->validator->validate($settings, self::decoded(self::SETTINGS));
+    }
+
+    public function compare(array $one, array $other): array
+    {
+        return SynthesisComparison::of($one, $other);
     }
 
     public function play(array $configuration, int $seed, float $timeout): PlayedCampaign
@@ -92,8 +105,14 @@ final readonly class CyberpunkSimulationCampaign implements SimulationCampaignIn
     /** @return array<string, mixed> the schema, decoded */
     public static function schema(): array
     {
+        return self::decoded(self::SCHEMA);
+    }
+
+    /** @return array<string, mixed> */
+    private static function decoded(string $file): array
+    {
         /** @var array<string, mixed> $schema */
-        $schema = json_decode((string) file_get_contents(self::SCHEMA), true, 512, \JSON_THROW_ON_ERROR);
+        $schema = json_decode((string) file_get_contents($file), true, 512, \JSON_THROW_ON_ERROR);
 
         return $schema;
     }

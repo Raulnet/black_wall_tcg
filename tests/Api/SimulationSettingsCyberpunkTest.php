@@ -1,0 +1,121 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Api;
+
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\HttpClient\Exception\TransportException;
+use Symfony\Component\HttpClient\Response\MockResponse;
+
+/**
+ * Cyberpunk E14/4.1 — the settings of the machine over HTTP: what is written and what the service applies, side by
+ * side. The file is the one of the `test` environment (`config/services.yaml`), never the machine's.
+ */
+final class SimulationSettingsCyberpunkTest extends WebTestCase
+{
+    use SimulationRoutes {
+        setUp as private open;
+        tearDown as private close;
+    }
+
+    private const string PATH = '/api/cyberpunk_tcg/simulation-settings';
+
+    private const array APPLIED = ['serviceThreads' => 1, 'maxThreads' => 12, 'search' => ['playouts' => null]];
+
+    private string $file;
+
+    protected function setUp(): void
+    {
+        $this->open();
+        $file = static::getContainer()->getParameter('app.native_config');
+        \assert(\is_string($file));
+        $this->file = $file;
+        is_dir(\dirname($file)) || mkdir(\dirname($file), recursive: true);
+        is_file($file) && unlink($file);
+        $this->engine->setResponseFactory(static fn (): MockResponse => new MockResponse(
+            '{"contract":"1.3","games":{"cyberpunk_tcg":"1.4"},"threads":1,'
+            . '"settings":{"cyberpunk_tcg":{"maxThreads":12,"search":{"playouts":null}}}}',
+        ));
+    }
+
+    protected function tearDown(): void
+    {
+        isset($this->file) && is_file($this->file) && unlink($this->file);
+        $this->close();
+    }
+
+    public function test_what_is_written_and_what_is_applied_are_read_side_by_side(): void
+    {
+        self::assertSame([
+            'written' => null,
+            'applied' => self::APPLIED,
+            'appliedError' => null,
+            'applyWith' => 'docker compose restart engine',
+        ], $this->call(200, 'GET', self::PATH));
+
+        file_put_contents($this->file, '{"cyberpunk_tcg":{"search":{}}}');
+
+        $this->call(200, 'GET', self::PATH);
+        self::assertStringContainsString('"written":{"search":{}}', (string) $this->client->getResponse()->getContent());
+    }
+
+    public function test_a_write_changes_the_file_and_not_what_the_service_applies(): void
+    {
+        file_put_contents($this->file, '{"un-autre":{"maxThreads":2},"cyberpunk_tcg":{"maxThreads":12}}');
+        $settings = ['maxThreads' => 4, 'search' => ['playouts' => 500]];
+
+        $answer = $this->call(200, 'PUT', self::PATH, ['settings' => $settings]);
+
+        self::assertSame([$settings, self::APPLIED], [$answer['written'], $answer['applied']]);
+        self::assertSame(
+            ['un-autre' => ['maxThreads' => 2], 'cyberpunk_tcg' => $settings],
+            json_decode((string) file_get_contents($this->file), true),
+        );
+    }
+
+    public function test_refused_settings_say_their_lines_and_write_nothing(): void
+    {
+        foreach ([
+            [['maxThreads' => 0, 'search' => ['playouts' => null]], '$.maxThreads'],
+            [['maxThreads' => 4, 'search' => ['playouts' => 0]], '$.search.playouts'],
+        ] as [$settings, $path]) {
+            $error = $this->call(422, 'PUT', self::PATH, ['settings' => $settings]);
+            self::assertSame('INVALID_SETTINGS', $error['code']);
+            self::assertSame([$path], array_column($error['violations'], 'path'));
+        }
+        $error = $this->call(422, 'PUT', self::PATH, '{"settings":{}}');
+        self::assertNotSame([], $error['violations'] ?? []);
+        foreach (['{', '[]', '{"settings":4}', '{"settings":{},"more":1}'] as $body) {
+            self::assertSame('MALFORMED_BODY', $this->call(400, 'PUT', self::PATH, $body)['code']);
+        }
+
+        self::assertFileDoesNotExist($this->file);
+    }
+
+    public function test_a_service_that_does_not_answer_hides_nothing_of_what_is_written(): void
+    {
+        $asked = [];
+        $this->engine->setResponseFactory(static function (string $method, string $url, array $options) use (&$asked) {
+            $asked[] = $options['timeout'];
+            throw new TransportException('Connection refused');
+        });
+        $settings = ['maxThreads' => 4, 'search' => ['playouts' => null]];
+
+        $answer = $this->call(200, 'PUT', self::PATH, ['settings' => $settings]);
+
+        self::assertSame([$settings, null], [$answer['written'], $answer['applied']]);
+        self::assertStringContainsString('Connection refused', $answer['appliedError']);
+        self::assertEquals([2], $asked);
+    }
+
+    public function test_a_file_that_does_not_read_is_told_and_kept(): void
+    {
+        file_put_contents($this->file, '{');
+        $settings = ['maxThreads' => 4, 'search' => ['playouts' => null]];
+
+        self::assertSame('UNREADABLE_SETTINGS', $this->call(409, 'GET', self::PATH)['code']);
+        self::assertSame('UNREADABLE_SETTINGS', $this->call(409, 'PUT', self::PATH, ['settings' => $settings])['code']);
+        self::assertStringEqualsFile($this->file, '{');
+    }
+}

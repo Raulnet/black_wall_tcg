@@ -9,6 +9,18 @@ framework:
                 retry_strategy:
                     max_retries: 3
                     multiplier: 2
+            # Les campagnes de simulations lancées par l'API (cyberpunk E14/4.1), une file à elles : `make campaign-worker`
+            # ne consomme qu'elles. `redeliver_timeout` : un message repris au bout de deux heures est celui d'un processus
+            # tué, une campagne n'étant attendue qu'une heure. `use_notify: false` : la table n'a pas le déclencheur de
+            # NOTIFY, et l'attendre ferait dormir le consommateur jusqu'à une minute.
+            simulations:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                options:
+                    queue_name: simulations
+                    redeliver_timeout: 7200
+                    use_notify: false
+                retry_strategy:
+                    max_retries: 0
             failed: 'doctrine://default?queue_name=failed'
             # sync: 'sync://'
 
@@ -22,5 +34,14 @@ framework:
             Symfony\Component\Notifier\Message\ChatMessage: async
             Symfony\Component\Notifier\Message\SmsMessage: async
 
+            App\Core\Simulation\Message\PlaySimulationCampaign: simulations
+
             # Route your messages to the transports
             # 'App\Message\YourMessage': async
+
+# Un test lance une campagne sans que rien ne la joue : il lit le message, et le confie lui-même au gestionnaire.
+when@test:
+    framework:
+        messenger:
+            transports:
+                simulations: 'in-memory://'

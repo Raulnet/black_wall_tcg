@@ -1,7 +1,7 @@
 # Les vecteurs et les cas du moteur Cyberpunk TCG — des données figées
 
 <a id="figees"></a>
-**Plus rien ne réécrit les fichiers `.json` et `.jsonl` de ce dossier**, à trois exceptions près. Ils ont été écrits par le moteur PHP avant
+**Plus rien ne réécrit les fichiers `.json` et `.jsonl` de ce dossier**, à quatre exceptions près. Ils ont été écrits par le moteur PHP avant
 son retrait ([E12/5.3](../../../docs/tasks/cyberpunk/E12-retrait-du-moteur-php/5.3-le-retrait-du-moteur-php.md#livree)) : les commandes et
 les scripts qui les produisaient sont partis avec lui, et se lisent sous l'étiquette git `cyberpunk-e12-gel-php`. Un en-tête (`header`)
 qui nomme une commande dit d'où le fichier vient, pas comment le refaire.
@@ -13,6 +13,7 @@ qui nomme une commande dit d'où le fichier vient, pas comment le refaire.
 | `scenarios/` | 483 [cas de scénario](../../../src/Plugin/CyberpunkTCG/document/engine/scenario.md) et leurs livres | `make cyberpunk-rust-scenarios-check` |
 | `counted-games.json` | deux des 81 parties, leurs listes recopiées : celles dont les comptes sont établis à la main (E14/2.2) | `src/count/tests.rs` |
 | `campaign-vector.json` | une campagne de 36 parties et la synthèse que le moteur en rend (E14/3.1) — **réécrit** par `docker compose run --rm -T -e CAMPAIGN_WRITE=1 cargo cargo test --locked -p engine-cyberpunk --lib campaign::` | `src/campaign/tests.rs`, qui le tient à l'octet ; `CyberpunkCampaignPlayedTest`, qui le passe à la garde du plugin |
+| `settings-cases.json` | ce que `native_config.json` peut porter pour ce jeu, et ce que l'API en écrit (E14/4.1) — **écrit à la main** | `settings_test.rs` ; `CyberpunkMachineSettingsTest`, côté PHP |
 | `scenarios-replay.json` | le registre de leur rejeu — **réécrit** par `make cyberpunk-rust-scenarios` | le même garde |
 
 <a id="reecriture-1-16"></a>

@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cyberpunk_tcg/machine-settings.schema.json",
+  "title": "Cyberpunk TCG — sa section de `native_config.json`, telle que l'API l'écrit",
+  "description": "Les réglages du service sur une machine, chaque clef écrite. Ce que le service accepte est dit par son propre code ; les cas communs aux deux sont dans `native/cyberpunk/tests/settings-cases.json`. Le document : `document/engine/native-config.md`.",
+  "$comment": "Cyberpunk E14/4.1, ADR 0900.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "maxThreads",
+    "search"
+  ],
+  "properties": {
+    "maxThreads": {
+      "description": "Le plafond de fils du service.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4294967295
+    },
+    "search": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "playouts"
+      ],
+      "properties": {
+        "playouts": {
+          "description": "Le budget d'une décision de la recherche, en parties tirées ; `null`, aucune valeur retenue.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 4294967295
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,23 @@
+[
+  {"section": {"maxThreads": 12, "search": {"playouts": null}}, "service": true, "api": true},
+  {"section": {"maxThreads": 1, "search": {"playouts": 1}}, "service": true, "api": true},
+  {"section": {"maxThreads": 4294967295, "search": {"playouts": 4294967295}}, "service": true, "api": true},
+
+  {"section": {}, "service": true, "api": false},
+  {"section": {"maxThreads": 4}, "service": true, "api": false},
+  {"section": {"search": {"playouts": 500}}, "service": true, "api": false},
+  {"section": {"maxThreads": 4, "search": {}}, "service": true, "api": false},
+
+  {"section": {"maxThreads": 0, "search": {"playouts": null}}, "service": false, "api": false},
+  {"section": {"maxThreads": -1, "search": {"playouts": null}}, "service": false, "api": false},
+  {"section": {"maxThreads": 1.5, "search": {"playouts": null}}, "service": false, "api": false},
+  {"section": {"maxThreads": "4", "search": {"playouts": null}}, "service": false, "api": false},
+  {"section": {"maxThreads": null, "search": {"playouts": null}}, "service": false, "api": false},
+  {"section": {"maxThread": 4, "search": {"playouts": null}}, "service": false, "api": false},
+  {"section": {"maxThreads": 4, "search": null}, "service": false, "api": false},
+  {"section": {"maxThreads": 4, "search": 500}, "service": false, "api": false},
+  {"section": {"maxThreads": 4, "search": {"playouts": 0}}, "service": false, "api": false},
+  {"section": {"maxThreads": 4, "search": {"playouts": 4294967296}}, "service": false, "api": false},
+  {"section": {"maxThreads": 4, "search": {"playouts": "500"}}, "service": false, "api": false},
+  {"section": {"maxThreads": 4, "search": {"playouts": 500, "seconds": 5}}, "service": false, "api": false}
+]

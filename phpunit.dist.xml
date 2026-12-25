@@ -130,6 +130,8 @@
             <directory>tests/Plugin/CyberpunkTCG</directory>
             <directory prefix="CardCatalog">tests/Api</directory>
             <directory prefix="Rulebook">tests/Api</directory>
+            <directory prefix="SimulationCampaign">tests/Api</directory>
+            <directory prefix="SimulationSettings">tests/Api</directory>
             <directory prefix="CardList">tests/Controller</directory>
             <directory prefix="HomeConsole">tests/Controller</directory>
         </testsuite>

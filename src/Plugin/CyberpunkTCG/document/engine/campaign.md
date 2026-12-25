@@ -12,7 +12,7 @@ et l'[ADR 0900](../../../../../docs/adr/0900-les-simulations-ont-un-hasard-par-s
 - **Le schéma** : [`CampaignConfiguration.schema.json`](../../Resources/Schema/CampaignConfiguration.schema.json).
 - **La validation et le jeu** : [`Simulation/CyberpunkSimulationCampaign`](../../Simulation/CyberpunkSimulationCampaign.php), que le
   Core atteint par son contrat optionnel `SimulationCampaignInterface`.
-- **La commande** : [`cyberpunk:campaign:launch`](#lancer), qui la joue et la stocke.
+- **La commande** : [`cyberpunk:campaign:launch`](#lancer), qui la joue et la stocke. **[Les routes](#api)** font de même depuis l'admin.
 
 **La graine n'est pas dans la configuration** : elle est à côté, sur la ligne `simulation_campaigns`. La même configuration
 se joue ainsi avec une autre graine sans changer d'un octet.
@@ -70,7 +70,7 @@ tenue par [sa garde](synthesis.md), et les réglages que le service dit avoir lu
 | État | Quand |
 |---|---|
 | `created` | la configuration est acceptée ; refusée, rien n'est écrit |
-| `running` | les réglages sont recopiés, le service joue |
+| `running` | elle est lancée ; ses réglages sont recopiés quand un processus commence à la jouer, et `null` jusque-là |
 | `finished` | la synthèse est stockée |
 | `failed` | elle n'est pas venue, ou sa garde l'a refusée ; la raison s'affiche et ne se stocke pas |
 
@@ -83,6 +83,25 @@ tenue par [sa garde](synthesis.md), et les réglages que le service dit avoir lu
   `Ctrl-C` laisse la ligne `running`. `docker compose restart engine` arrête le service.
 - **Une heure par défaut** : la réponse n'arrive qu'à la fin. C'est environ sept millions de parties au débit que douze fils
   [tiennent](speed.md#plafond), un million et demi sur un seul *(calculé)*. Les autres routes gardent leurs soixante secondes.
+
+<a id="api"></a>
+## La créer, la lancer, la lire par HTTP
+
+Sept routes sous `/api/cyberpunk_tcg/`, nées avec la fiche [E14/4.1](../../../../../docs/tasks/cyberpunk/E14-simulations/4.1-l-api-des-campagnes.md#routes),
+qui en porte la table et les refus. Toutes demandent un compte. **Aucune de celles d'une campagne n'interroge le service** : une campagne en cours se
+lit pendant qu'il joue.
+
+```bash
+make campaign-worker    # joue les campagnes lancées par l'API, l'une après l'autre ; au premier plan
+```
+
+- **`POST …/launch` rend la main tout de suite** (`202`, `running`) et laisse un message dans la base ; ce processus le prend et joue la campagne. **Sans
+  lui, elle attend** : `running`, `settings` à `null`. Il se relance après un changement de code.
+- **Tué pendant une campagne**, il la laisse `running` ; un `make campaign-worker` lancé plus de deux heures après sa prise la rejoue de sa graine. Une ligne
+  `running` laissée par la commande, elle, n'a pas de message : personne ne la reprend, et rien dans la réponse ne les distingue.
+- **`failed` ne dit pas pourquoi**, ni si le service était éteint. Lancée par l'API, sa cause est dans
+  `docker compose exec php php bin/console messenger:failed:show`. Elle ne se relance pas : on en crée une autre.
+- L'attente est d'une heure, sans réglage ; au-delà, la commande et son `--timeout`.
 
 <a id="clefs"></a>
 ## Les huit clefs, toutes requises

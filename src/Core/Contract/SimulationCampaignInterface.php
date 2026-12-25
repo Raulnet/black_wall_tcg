@@ -43,11 +43,34 @@ interface SimulationCampaignInterface
     /**
      * Les réglages de la machine que le moteur du jeu applique en ce moment : ce qu'une campagne recopie en partant.
      *
+     * @param float $timeout l'attente acceptée, en secondes : occupé par une campagne, le moteur peut tarder
+     *
      * @return array<string, mixed>
      *
      * @throws NativeGameEngineUnavailable
      */
-    public function settings(): array;
+    public function settings(float $timeout): array;
+
+    /**
+     * Ce que le plugin refuse des réglages qu'on veut écrire pour ce jeu, une entrée par violation. Vide quand son
+     * moteur les lira ; ils sont alors complets, chaque clef écrite.
+     *
+     * @param array<mixed> $settings
+     *
+     * @return list<array{path: string, schema: string, message: string, type?: string}>
+     */
+    public function settingsViolations(array $settings): array;
+
+    /**
+     * Deux synthèses de ce jeu côte à côte, dans les clefs du plugin. Aucune n'est la référence de l'autre, et ce que
+     * l'une n'a pas compté est dit, jamais rendu comme un zéro.
+     *
+     * @param array<string, mixed> $one
+     * @param array<string, mixed> $other
+     *
+     * @return array<string, mixed>
+     */
+    public function compare(array $one, array $other): array;
 
     /**
      * Joue la campagne entière et rend sa synthèse, que le plugin a vérifiée. N'écrit rien : la même configuration et

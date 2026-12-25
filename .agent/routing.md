@@ -154,6 +154,11 @@ Retournent exclusivement du JSON. Utilisés par le JS pour les interactions dyna
 | `/api/cyberpunk/decks/{id}/analysis`  | GET · POST | L'analyse stockée d'un deck Cyberpunk, chaque KPI et ses positions dans la ligne de base, la rejouer (**écrite**) |
 | `/api/cyberpunk/decks/{id}/interactions` | GET | Le graphe d'interaction d'un deck Cyberpunk, recalculé à chaque lecture (**écrite**) |
 | `/api/cyberpunk/decks/{id}/analysis/drawing` | GET | Le dessin de l'analyse d'un deck Cyberpunk pour le tiroir, en HTML (**écrite**) |
+| `/api/{gameSlug}/simulation-campaigns` | GET · POST | Lister, créer une campagne de simulations (**écrite**, **auth**) |
+| `/api/{gameSlug}/simulation-campaigns/{id}` | GET | Une campagne et sa synthèse (**écrite**, **auth**) |
+| `/api/{gameSlug}/simulation-campaigns/{id}/launch` | POST | La lancer, `202` sans attendre (**écrite**, **auth**) |
+| `/api/{gameSlug}/simulation-campaigns/comparison` | GET | Deux synthèses côte à côte (**écrite**, **auth**) |
+| `/api/{gameSlug}/simulation-settings` | GET · PUT | Les réglages du moteur natif, écrits et appliqués (**écrite**, **auth**) |
 | `/api/deck/{id}/profile`              | GET     | Profil analysé d'un deck           |
 | `/api/replay/{snapshotId}`            | GET     | Charger un snapshot                |
 | `/api/replay/{snapshotId}/what-if`    | POST    | Simuler une décision alternative   |
@@ -283,6 +288,10 @@ sa valeur en capitales, `404 UNKNOWN_DECK` pour un deck d'un autre jeu — la ta
 **Le dessin de son analyse est sous `/api/cyberpunk/decks/{id}/analysis/drawing`**, seule route de `/api/` qui réussit en
 `text/html` : un fragment pour le tiroir, ses refus restant l'enveloppe JSON (`404 UNKNOWN_DECK`, `422 ANALYSIS_REFUSED`) —
 [la fiche E6/4.1](../docs/tasks/cyberpunk/E6-design-de-l-analyse/4.1-la-route-du-dessin-de-l-analyse.md#livree-cyberpunk-e6-4-1).
+
+**Les simulations sont sous `/api/{gameSlug}/simulation-campaigns` et `/simulation-settings`**, génériques par jeu : un jeu sans
+campagnes répond `404 UNSUPPORTED_GAME`, et aucune route de campagne n'interroge le moteur — la table des routes et de leurs
+refus est dans [la fiche E14/4.1](../docs/tasks/cyberpunk/E14-simulations/4.1-l-api-des-campagnes.md#routes).
 
 ## Format de réponse API
 

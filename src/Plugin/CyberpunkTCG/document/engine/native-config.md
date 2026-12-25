@@ -43,8 +43,8 @@ erreur, et le journal le dit.
 | 16 | 16 | 16 |
 
 **Ce que le service a lu se demande à lui** : `GET /health` rend ses fils et ses réglages, défauts compris
-([le contrat](../../../../../native/core/CONTRACT.md#sante)). [Une campagne](campaign.md#lancer) les recopie de là à son lancement ; le PHP ne lit
-jamais le fichier.
+([le contrat](../../../../../native/core/CONTRACT.md#sante)). [Une campagne](campaign.md#lancer) les recopie de là à son lancement, jamais du
+fichier. PHP ne lit celui-ci que pour [l'éditer](#ecrire).
 
 Les fils du service servent tous les jeux : avec plusieurs sections, c'est le plus petit plafond qui vaut. Le banc de vitesse
 (`make engine-bench THREADS=…`) ne lit pas ce fichier : il sert à mesurer au-delà du plafond.
@@ -59,6 +59,31 @@ Les fils du service servent tous les jeux : avec plusieurs sections, c'est le pl
   (`engine --default-config`). Un fichier présent n'est jamais réécrit. `make native-config` fait cela seul.
 - **Le changer** : l'éditer, puis `docker compose restart engine`. Il est lu au démarrage ; rien ne se recompile.
 - **Revenir aux défauts** : le supprimer, puis `make native-config` et `docker compose restart engine`.
+
+<a id="ecrire"></a>
+## L'éditer par l'API
+
+`GET` et `PUT /api/cyberpunk_tcg/simulation-settings` lisent et remplacent la section de ce jeu ; celles des autres ne changent pas
+([la route](../../../../../docs/tasks/cyberpunk/E14-simulations/4.1-l-api-des-campagnes.md#routes)).
+
+**Écrit n'est pas appliqué** : le service ne relit le fichier qu'à son démarrage, et PHP ne peut pas le redémarrer. La réponse rend les deux côte à
+côte et la commande à lancer :
+
+```json
+{"written": {"maxThreads": 5, "search": {"playouts": null}},
+ "applied": {"serviceThreads": 1, "maxThreads": 12, "search": {"playouts": null}},
+ "appliedError": null,
+ "applyWith": "docker compose restart engine"}
+```
+
+- `written` est la section telle que le fichier la porte, `null` s'il n'en a pas ; `applied` est ce que `GET /health` rend.
+- `applied` vaut `null`, avec sa raison dans `appliedError`, quand le service ne répond pas en deux secondes : éteint, ou occupé par une campagne.
+- **Redémarrer pendant une campagne la fait échouer.**
+
+**Un seul juge, le service ; un schéma qui en refuse un peu plus** : [`MachineSettings.schema.json`](../../Resources/Schema/MachineSettings.schema.json) exige
+chaque clef, là où le service donne un défaut à celle qui manque. Les deux rejouent les mêmes cas,
+[`settings-cases.json`](../../../../../native/cyberpunk/tests/settings-cases.json), l'un par `CyberpunkMachineSettingsTest`, l'autre par
+`native/cyberpunk/tests/settings_test.rs` : ce que l'API accepte, le service le lit. **Une clef ajoutée au service s'ajoute aux deux.**
 
 <a id="refus"></a>
 ## Ce que le service fait d'un fichier

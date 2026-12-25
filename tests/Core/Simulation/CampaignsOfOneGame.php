@@ -28,9 +28,19 @@ final readonly class CampaignsOfOneGame implements SimulationCampaignInterface
             : [];
     }
 
-    public function settings(): array
+    public function settings(float $timeout): array
     {
         return ['fils' => 12];
+    }
+
+    public function settingsViolations(array $settings): array
+    {
+        return $this->violations($settings);
+    }
+
+    public function compare(array $one, array $other): array
+    {
+        return ['côte à côte' => [$one, $other]];
     }
 
     public function play(array $configuration, int $seed, float $timeout): PlayedCampaign

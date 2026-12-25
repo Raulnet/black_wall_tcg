@@ -93,13 +93,15 @@ final readonly class NativeEngineClient
      * The settings the service READ when it started (`document/engine/native-config.md`), its own threads under
      * `serviceThreads` first: never read from the file, which may have changed since.
      *
+     * @param float|null $timeout the silence accepted, in seconds; `null`, the client's own
+     *
      * @return array<string, mixed>
      *
      * @throws NativeEngineUnavailable
      */
-    public function machine(): array
+    public function machine(?float $timeout = null): array
     {
-        $reply = $this->send('GET', '/health', null);
+        $reply = $this->send('GET', '/health', null, $timeout);
         $this->versions($reply);
         $health = json_decode($reply->body, true);
         $settings = $health['settings'][self::GAME] ?? null;
