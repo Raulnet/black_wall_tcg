@@ -99,6 +99,16 @@ pub trait GameEngine: Send + Sync {
     /// dans `request`. Plusieurs appels courent en même temps : la réponse ne dépend ni d'eux, ni de leur ordre.
     fn handle(&self, request: &EngineRequest) -> Outcome;
 
+    /// Lit ses propres clefs de sa section de `native_config.json` ([`crate::config`]) et les rend toutes, une clef
+    /// absente à son défaut ; `Err` dit laquelle est inconnue ou fausse. Le core a déjà retiré la sienne, le plafond de
+    /// fils. Un moteur sans réglage à lui n'a rien à écrire : le défaut refuse toute clef.
+    fn settings(&self, section: Map<String, Value>) -> Result<Map<String, Value>, String> {
+        match section.keys().next() {
+            None => Ok(section),
+            Some(unknown) => Err(format!("clef inconnue « {unknown} »")),
+        }
+    }
+
     /// Ses parties de référence, celles que le banc de vitesse joue ([`crate::bench`], ADR 0892) ; aucune route ne
     /// l'appelle. `plugins` est le dossier `src/Plugin` du dépôt : le moteur y lit les siennes, là où son jeu les range.
     ///

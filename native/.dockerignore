@@ -2,3 +2,5 @@
 target/
 Dockerfile
 .dockerignore
+# Les réglages de la machine, montés dans le conteneur et jamais copiés dans l'image (ADR 0900).
+config/

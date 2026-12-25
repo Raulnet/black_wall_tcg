@@ -1,0 +1,3 @@
+# `native_config.json`, les réglages du service `engine` sur CETTE machine (cyberpunk E14/1.3, ADR 0900) : généré par
+# `make native-config`, jamais suivi. Ce fichier-ci garde le dossier dans git, sans quoi Docker le créerait à root.
+/native_config.json*

@@ -92,6 +92,11 @@ services:
   # `ENGINE_THREADS` : combien de requêtes il traite à la fois, UNE par défaut. Plusieurs fils ne servent QUE les
   # simulations (ADR 0895) : `ENGINE_THREADS=16 docker compose up -d engine` au lancement d'une campagne, puis
   # `docker compose up -d engine` pour revenir à un fil. Ne pas l'écrire dans un `.env`. Aucune réponse n'en dépend.
+  #
+  # `ENGINE_CONFIG` : les réglages de la machine, `native/config/native_config.json` sur l'hôte (cyberpunk E14/1.3), lus
+  # au démarrage — `docker compose restart engine` après l'avoir changé, rien à recompiler. Son plafond ramène
+  # `ENGINE_THREADS` à douze fils par défaut. Le DOSSIER est monté et non le fichier : absent, Docker créerait à sa place
+  # un dossier du même nom.
   engine:
     build:
       context: native
@@ -100,6 +105,9 @@ services:
     environment:
       ENGINE_ADDR: "0.0.0.0:8080"
       ENGINE_THREADS: "${ENGINE_THREADS:-1}"
+      ENGINE_CONFIG: "/etc/engine/native_config.json"
+    volumes:
+      - ./native/config:/etc/engine:ro
 
   # L'outillage Rust — outillage, jamais un service du site, comme `node` : `profiles: [rust]` fait que seul
   # `docker compose run --rm cargo …` l'atteint, par les cibles `cyberpunk-rust-*` du Makefile. Les sources sont

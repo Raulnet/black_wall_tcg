@@ -28,6 +28,12 @@ pub fn requested(asked: Option<&str>) -> Result<NonZeroUsize, String> {
     }
 }
 
+/// Le nombre de fils accordé : celui qui est demandé, ramené au plafond de la machine ([`crate::config`]) s'il le
+/// dépasse. Le plafond borne et ne lance rien : une demande plus petite reste ce qu'elle est.
+pub fn granted(asked: NonZeroUsize, ceiling: NonZeroUsize) -> NonZeroUsize {
+    asked.min(ceiling)
+}
+
 /// Exécute `work` sur `threads` fils à la fois et rend ce que chacun a rendu, une fois tous finis. Le fil appelant est
 /// l'un d'eux : à un seul fil, rien n'est créé, et `work` est un appel ordinaire. Une panique de `work` se propage.
 pub(crate) fn on_each<T: Send>(threads: NonZeroUsize, work: impl Fn() -> T + Sync) -> Vec<T> {
@@ -70,6 +76,15 @@ mod tests {
                 refused.contains(&format!("ENGINE_THREADS vaut « {wrong} »")),
                 "{refused}"
             );
+        }
+    }
+
+    #[test]
+    fn une_demande_au_dessus_du_plafond_y_est_ramenee_les_autres_ne_changent_pas() {
+        let count = |threads| NonZeroUsize::new(threads).unwrap();
+
+        for (asked, ceiling, expected) in [(16, 12, 12), (12, 12, 12), (4, 12, 4), (1, 12, 1), (16, 1, 1)] {
+            assert_eq!(granted(count(asked), count(ceiling)), count(expected));
         }
     }
 

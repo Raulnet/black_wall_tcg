@@ -64,6 +64,7 @@ ne peut pas dépendre du moteur qui dépend de lui ([ADR 0818](../docs/adr/0818-
 | la panique rattrapée | `native/core/src/http.rs` | un moteur qui panique rend `500`, et le service continue |
 | le banc de vitesse | `native/core/src/bench.rs`, `make engine-bench GAME={slug}` | le temps par partie et le débit, dès que le moteur fournit ses parties de référence ([E13/1.1](../docs/tasks/cyberpunk/E13-vitesse-du-moteur-rust/1.1-le-banc-de-vitesse-du-core.md#extension)) |
 | plusieurs parties à la fois | `native/core/src/threads.rs`, `ENGINE_THREADS`, `THREADS=` | rien à écrire pour cela, à condition de ne rien partager entre deux parties ([E13/3.1](../docs/tasks/cyberpunk/E13-vitesse-du-moteur-rust/3.1-les-parties-jouees-en-parallele.md#second-jeu)) |
+| les réglages de la machine | `native/core/src/config.rs`, `native/config/native_config.json` | sa section du fichier et son plafond de fils, écrits au build ([les réglages](core/CONTRACT.md#reglages)) |
 | le profil de compilation | `[profile.release]` de `native/Cargo.toml` | la LTO sur tous les crates ([E13/2.1](../docs/tasks/cyberpunk/E13-vitesse-du-moteur-rust/2.1-le-profil-de-compilation-release.md#second-jeu)) |
 | l'allocateur | `native/service/src/lib.rs` | mimalloc, dans `engine` et dans `bench` ([E13/2.7](../docs/tasks/cyberpunk/E13-vitesse-du-moteur-rust/2.7-l-allocateur-du-service.md#second-jeu)) |
 | l'image et les conteneurs | `native/Dockerfile`, services `engine` et `cargo` de `compose.yaml` | rien n'est compilé sur l'hôte, aucun exécutable n'entre dans git ([ADR 0815](../docs/adr/0815-le-moteur-rust-est-compile-par-son-conteneur-jamais-suivi.md)) |
@@ -84,6 +85,7 @@ dossier `native/service/examples/` : là seulement il mesure l'allocateur du ser
 | `slug()` | le slug de la table `game` |
 | `content()` | la version du contenu de ses routes, `MAJEUR.MINEUR` |
 | `handle(&requête)` | un `Outcome` : une réponse, un refus de règle, « pas encore porté », ou une requête illisible |
+| `settings(section)` | *optionnelle* : ses propres clefs de `native_config.json`, complétées et contrôlées. Sans elle, toute clef autre que le plafond est refusée |
 | `reference_games(dossier)` | *optionnelle* : ses parties de référence, pour le banc ([ADR 0892](../docs/adr/0892-un-moteur-natif-fournit-ses-parties-de-reference-au-banc-du-core.md)). Sans elle, le banc refuse le jeu en le disant |
 
 `Outcome::NotMigrated` est ce qui permet de porter morceau par morceau : le service répond `501`, qui n'est ni une erreur

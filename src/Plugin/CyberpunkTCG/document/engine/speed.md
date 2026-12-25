@@ -7,8 +7,8 @@ qui le limite. Mesuré le 2026-12-23 par la fiche
 **Une partie prend 1,96 ms au moteur seul, contre 22,3 ms avant E13 et 83 ms en PHP.** Sur seize fils, il en joue environ
 3 300 par seconde ; un processus PHP qui les demande au service en reçoit environ 1 540. Ces débits valent pour
 quelques secondes : au-delà d'une à deux minutes à pleine charge, le processeur chauffe et
-[le moteur descend vers 2 000 à 2 400](#chaleur). **Le plafond proposé pour les simulations de cette machine est de douze
-fils** ([la mesure](#plafond)).
+[le moteur descend vers 2 000 à 2 400](#chaleur). **Le plafond des simulations est de douze fils**
+([la mesure](#plafond)), et se change dans [`native_config.json`](native-config.md).
 
 Ce document s'écrit à la main : une durée dépend de la machine, donc aucune commande ne le régénère, aucun garde ne le
 compare, et aucun de ses nombres n'est un seuil. Les règles de lecture :
@@ -50,7 +50,8 @@ make engine-bench GAME=cyberpunk_tcg PASSES=10
 make engine-bench GAME=cyberpunk_tcg PASSES=10 THREADS=16
 docker compose up -d engine                       # un fil, le défaut
 make cyberpunk-game-measure ARGS="--speed=10 --no-fingerprint"
-ENGINE_THREADS=16 docker compose up -d engine     # seize fils, pour une simulation seulement
+# seize fils : mettre d'abord "maxThreads": 16 dans native/config/native_config.json, sinon le service en prend douze
+ENGINE_THREADS=16 docker compose up -d engine     # pour une simulation seulement
 docker compose logs engine | tail -1              # doit dire « 16 fil(s) »
 make cyberpunk-game-measure ARGS="--speed=10 --no-fingerprint --parallel=16"
 docker compose up -d engine                       # retour à un fil
@@ -151,11 +152,11 @@ d'affilée à chaque nombre de fils, même [machine](#conditions), même session
 - **Le débit baisse en deux temps** à huit, douze et seize fils : dans les trente premières secondes, puis vers deux minutes
   et demie. Il est stable ensuite. Une mesure de moins de trois minutes surestime ce qu'une campagne tient.
 
-**Le plafond proposé : douze fils**, un par cœur. Il garde 94 % du débit de seize fils, c'est le lancement le moins chaud
+**Le plafond retenu : douze fils**, un par cœur. Il garde 94 % du débit de seize fils, c'est le lancement le moins chaud
 des quatre à la fin, et il laisse quatre des seize fils du processeur au bureau et à la pile. En dessous, une campagne
 dure plus longtemps sans que le processeur soit moins chaud : au débit de la dernière minute, un million de parties prend
-7 min à seize fils, 7 min 30 s à douze, 9 min à huit et 12 min 30 s à quatre *(calculé)*. La valeur reste à confirmer par Raulnet ;
-la fiche [1.3](../../../../../docs/tasks/cyberpunk/E14-simulations/1.3-native-config-json-genere-au-build.md) l'écrira dans `native_config.json`.
+7 min à seize fils, 7 min 30 s à douze, 9 min à huit et 12 min 30 s à quatre *(calculé)*. Raulnet l'a retenu
+([ADR 0904](../../../../../docs/adr/0904-un-gig-interdit-de-vol-n-est-pas-offert-douze-fils-au-plafond-la-forme-d-une-main-par-types.md)) ; c'est le défaut de `maxThreads` dans [`native_config.json`](native-config.md).
 
 <a id="remesurer"></a>
 ### Le remesurer sur une autre machine

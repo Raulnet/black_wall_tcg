@@ -35,6 +35,14 @@ variable d'environnement `ENGINE_THREADS`, et le relance sans elle ensuite. Abse
 nombre d'au moins 1 arrête le service, qui le dit. C'est un réglage du service et non du contrat : aucune réponse ne le porte,
 seule la première ligne du journal l'annonce ([ADR 0895](../../docs/adr/0895-le-service-natif-sert-plusieurs-requetes-a-la-fois.md)).
 
+<a id="reglages"></a>
+**Le plafond de fils** se lit au démarrage dans `native_config.json`, le fichier que nomme `ENGINE_CONFIG` : une section par jeu
+enregistré, sous son slug, où `maxThreads` (12 par défaut) appartient au core et les autres clefs au jeu
+([`config.rs`](src/config.rs)). Une demande au-dessus du plafond y est ramenée, sans erreur ; le plafond n'en lance aucun. Ce
+qui manque au fichier, ou le fichier entier, prend son défaut ; un JSON malformé, une clef inconnue ou une valeur fausse
+arrête le service, qui le dit. `engine --default-config` écrit le fichier par défaut. Comme les fils, c'est un réglage du
+service : la version du contrat n'en dépend pas ([ADR 0900](../../docs/adr/0900-les-simulations-ont-un-hasard-par-source-des-variantes-imposees-et-une-synthese-par-adversaire-position-et-main.md)).
+
 Un client qui veut plusieurs réponses à la fois ouvre autant de connexions, et peut les garder ouvertes d'une requête à la
 suivante.
 

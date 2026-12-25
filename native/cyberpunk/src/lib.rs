@@ -31,6 +31,7 @@ pub mod request;
 pub mod routes;
 #[cfg(test)]
 mod scenarios;
+pub mod settings;
 pub mod setup;
 pub mod state;
 pub mod step;
@@ -42,6 +43,7 @@ use std::path::Path;
 
 use engine_core::bench::ReferenceGames;
 use engine_core::{EngineRequest, GameEngine, Outcome};
+use serde_json::{Map, Value};
 
 /// Le slug du jeu, celui de la table `game`.
 pub const SLUG: &str = "cyberpunk_tcg";
@@ -62,6 +64,10 @@ impl GameEngine for CyberpunkEngine {
         routes::handle(request)
     }
 
+    fn settings(&self, section: Map<String, Value>) -> Result<Map<String, Value>, String> {
+        settings::read(section)
+    }
+
     fn reference_games(&self, plugins: &Path) -> Option<ReferenceGames> {
         Some(reference::boxed(plugins))
     }
@@ -70,7 +76,6 @@ impl GameEngine for CyberpunkEngine {
 #[cfg(test)]
 mod tests {
     use engine_core::GameRoute;
-    use serde_json::Map;
 
     use super::*;
 

@@ -51,7 +51,7 @@ Celle-ci joue 2 adversaires × 1 000 graines × 8 variantes, soit 16 000 parties
 | `seeds` | le nombre de graines jouées contre chaque liste adverse, au moins 1 |
 | `variants` | [ce que la campagne impose](#variantes), au moins une et chacune une fois |
 | `synthesis` | [ce que la synthèse compte](#synthese), chacun une fois ; peut être vide |
-| `threads` | le nombre de fils demandé, au moins 1. Le schéma ne dit pas de plafond : il dépend de la machine. La synthèse ne dépend pas de ce nombre |
+| `threads` | le nombre de fils demandé, au moins 1. Le schéma ne dit pas de plafond : il dépend de la machine, et se règle dans [`native_config.json`](native-config.md). La synthèse ne dépend pas de ce nombre |
 
 [La signature](#signature) d'un deck se calcule depuis sa liste.
 

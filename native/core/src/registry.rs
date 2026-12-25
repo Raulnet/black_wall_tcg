@@ -47,6 +47,11 @@ impl Registry {
         self.engines.get(slug).map(|engine| engine.as_ref())
     }
 
+    /// Les moteurs enregistrés, dans l'ordre de leurs slugs.
+    pub fn engines(&self) -> impl Iterator<Item = &dyn GameEngine> {
+        self.engines.values().map(|engine| engine.as_ref())
+    }
+
     /// Les slugs enregistrés, triés.
     pub fn slugs(&self) -> Vec<&str> {
         self.engines.keys().map(String::as_str).collect()

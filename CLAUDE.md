@@ -220,13 +220,14 @@ make cyberpunk-game-measure-check                                 # THE engine's
 make cyberpunk-engine-coverage    # its engine register, per card line and per Set (resources/engine-coverage/), written by the Rust engine (E12/3.5); ARGS="--set=…", -check
 # Its Rust engine (E11), compiled by its own image (native/Dockerfile), never on the host: the `engine` service of
 # compose.yaml answers on http://engine:8080 inside the network (GET /health), cargo runs in the `cargo` container
-make cyberpunk-rust-build                                         # the engine image; `make start` builds it too
+make cyberpunk-rust-build                                         # the engine image; `make start` builds it too, and both run the next line
+make native-config                                                # writes the gitignored native/config/native_config.json (thread ceiling 12, per game) when missing, never over it; edit it, then `docker compose restart engine`
 make cyberpunk-rust-test                                          # cargo test --workspace --locked
 make cyberpunk-rust-lint                                          # cargo fmt --check, cargo clippy -D warnings
 # How long a game takes on a Rust engine alone, pass by pass: the bench of `native/core` (E13/1.1, ADR 0892), no HTTP, no
 # fingerprint, each game checked; it names no game, GAME is the slug of an engine registered in native/service/src/lib.rs
 make engine-bench GAME=cyberpunk_tcg PASSES=10                     # THREADS=8: on eight threads at once
-ENGINE_THREADS=16 docker compose up -d engine                     # FOR A SIMULATION ONLY: requests served at once; unset, ONE, which everything else runs on; `docker compose up -d engine` goes back to it (ADR 0895)
+ENGINE_THREADS=16 docker compose up -d engine                     # FOR A SIMULATION ONLY: requests served at once, brought down to the `maxThreads` of native_config.json (12); unset, ONE, which everything else runs on; `docker compose up -d engine` goes back to it (ADR 0895)
 make cyberpunk-rust-profile MODE=sample PASSES=20                 # WHERE that time goes (E13/0.1); also time, alloc
 # Its HTTP contract (E11/1.5): the form in native/core/CONTRACT.md, Cyberpunk's content in
 # src/Plugin/CyberpunkTCG/document/engine/http.md; POST /cyberpunk_tcg/{origin,decide,view,step,journal,concede} are
