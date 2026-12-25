@@ -53,7 +53,32 @@ Celle-ci joue 2 adversaires × 1 000 graines × 8 variantes, soit 16 000 parties
 | `synthesis` | [ce que la synthèse compte](#synthese), chacun une fois ; peut être vide |
 | `threads` | le nombre de fils demandé, au moins 1. Le schéma ne dit pas de plafond : il dépend de la machine. La synthèse ne dépend pas de ce nombre |
 
-Une signature s'écrit comme [`CyberpunkDomainCode`](../../Deck/CyberpunkDomainCode.php) l'écrit : `yyr`, jamais `ryy`.
+[La signature](#signature) d'un deck se calcule depuis sa liste.
+
+<a id="signature"></a>
+## La signature d'un deck
+
+C'est l'étiquette d'un deck tant que son analyse ne nomme pas un archétype (ADR 0897) : la couleur de ses trois Legends, une
+lettre par Legend, écrite comme [le code de domaines](../deck/README.md#le-code-de-domaines) d'une liste — `yyr`, jamais `ryy`.
+Elle ne dépend ni de l'ordre des Legends ni du main deck : deux listes de mêmes Legends ont la même, et deux listes de Legends
+différentes peuvent l'avoir aussi.
+
+| Liste | Signature |
+|---|---|
+| `gig_control_ggy` | `ggy` |
+| `hanako_control_bbg` | `bbg` |
+| `ideal_blue_mono_bbb` | `bbb` |
+| `ola_rrg` | `rrg` |
+| `ola_rrg_jackie` | `rrg` |
+| `ola_rry` | `rry` |
+| `relic_smasher_yyy` | `yyy` |
+| `yyr` | `yyr` |
+| `yyr_river` | `yyr` |
+
+- **Un seul calcul** : [`Simulation/CyberpunkDeckSignature`](../../Simulation/CyberpunkDeckSignature.php) lit le texte d'une
+  liste, sans base, par le service qui écrit le code dans le nom des listes.
+- **Le service Rust la reçoit et ne la calcule pas** : celui qui lance une campagne l'envoie avec le nom et le texte de chaque
+  liste, et le service range sous elle ce qu'il compte. La route qui la lit n'existe pas encore.
 
 <a id="variantes"></a>
 ## Une variante
