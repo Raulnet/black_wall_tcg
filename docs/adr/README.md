@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**830 ADR.**
+**831 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -836,3 +836,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0904](0904-un-gig-interdit-de-vol-n-est-pas-offert-douze-fils-au-plafond-la-forme-d-une-main-par-types.md) | 2026-12-25 | acceptée | Un Gig interdit de vol n'est pas offert ; douze fils au plafond ; la forme d'une main par types |
 | [0905](0905-un-worker-joue-les-campagnes-les-eddies-d-un-may-pay-comptent-le-contrat-reste-en-1-3-une-graine-pour-tous-les-adversaires.md) | 2026-12-25 | acceptée | Un worker joue les campagnes ; les €$ d'un « may pay » comptent ; le contrat reste en 1.3 ; une graine pour tous les adversaires |
 | [0906](0906-le-vol-d-un-effet-garde-pour-voleur-l-unit-partie-gorilla-arms-s-aligne-sur-la-regle.md) | 2026-12-25 | acceptée | Le vol d'un effet garde pour voleur l'Unit partie : Gorilla Arms s'aligne sur la règle |
+| [0907](0907-la-derniere-power-et-la-zone-du-voleur-parti-se-stockent-l-etat-monte-en-1-17.md) | 2026-12-25 | acceptée | La dernière Power et la zone du voleur parti se stockent : l'état monte en 1.17 |
