@@ -214,10 +214,10 @@
     "harvestedFrom": "une partie déclarée où personne ne vole avant l'overtime : chaque siège lance ses six dés puis passe, l'overtime commence à la fin du tour 14 (1.11.1, 8.17), et l'humain vole au tour 15 son septième Gig, ce qui le fait gagner sur le champ (1.11) ; le design B8, B10, B14 (cp-anim-kit) ; depuis la cyberpunk E8/2.20, Corpo Security imprime « This Unit can't attack » : l'humain joue au tour 3 l'Augmented Negotiators qui attaque au tour 15",
     "record": {
         "provenance": {
-            "revision": "5039f2976",
+            "revision": "35db22f22",
             "date": "2026-12-25",
             "schemaVersions": [
-                "1.16"
+                "1.17"
             ],
             "lastRank": 174,
             "end": "the last gesture played, nothing pending for a CPU"
@@ -230,7 +230,7 @@
             {
                 "name": "overtime-begins",
                 "rank": 161,
-                "schemaVersion": "1.16",
+                "schemaVersion": "1.17",
                 "turnNumber": 14,
                 "phase": "end",
                 "state": {
@@ -1147,7 +1147,7 @@
             {
                 "name": "overtime-steal",
                 "rank": 172,
-                "schemaVersion": "1.16",
+                "schemaVersion": "1.17",
                 "turnNumber": 15,
                 "phase": "main",
                 "state": {
@@ -2072,7 +2072,7 @@
             {
                 "name": "overtime-won",
                 "rank": 174,
-                "schemaVersion": "1.16",
+                "schemaVersion": "1.17",
                 "turnNumber": 15,
                 "phase": "main",
                 "state": {
@@ -2991,5 +2991,5 @@
             }
         ]
     },
-    "fingerprint": "e2eb8b5c0f31545c81fe9511d7cbd9fd41845e5621fcae2dacb1a69e658eecd3"
+    "fingerprint": "ca47a8a07ca0586117c95629eada06880e99a90abcbd63fe43b084a69f7cc40f"
 }
