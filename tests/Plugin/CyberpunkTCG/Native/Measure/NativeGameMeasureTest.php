@@ -149,7 +149,7 @@ final class NativeGameMeasureTest extends TestCase
     public function test_a_service_that_does_not_play_the_game_is_named(int $status, string $body, string $said): void
     {
         $measure = RelayedEngine::over(new MockResponse(
-            '{"contract":"1.1","content":"1.1",' . $body . '}',
+            '{"contract":"1.1","content":"1.2",' . $body . '}',
             ['http_code' => $status],
         ));
 
