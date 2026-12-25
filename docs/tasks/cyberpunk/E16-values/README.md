@@ -97,6 +97,8 @@ La [0.1](0.1-les-documents-des-values.md) a laissé douze points « à trancher 
 
 **Q3 tranché par Raulnet le 2026-12-26** (« *oui la A, tour 1 du premier joueur à 3 eddies +1 vendus (dont 2 epuiser)* ») : la ligne de base des €$ compte la vente du tour même, 3 + le numéro du tour ; au tour 1 du premier joueur elle porte quatre sources de €$, dont deux épuisées. *Lecture de Fable, à confirmer* : `value_resource` mesure ce qui peut payer, donc 2 €$ à ce tour-là ; le document écrit les deux nombres, quatre sources et deux qui paient.
 
+**Q4 tranché par Raulnet le 2026-12-26** (« *la A* ») : `value_card` compte les cartes reçues depuis le début de la partie, contre 6 + le numéro du tour ; la taille de la main est une courbe du détail, hors de la moyenne.
+
 ## Hors périmètre
 
 Comparer deux façons de jouer le même coup : c'est le siège en recherche d'E15, et sous `baseline` une value décrit `baseline`. Les plans de jeu et le coach (E10). Les poids mesurés des values : la moyenne reste à poids égal. Riftbound, en pause, et One Piece : chacun aura son dossier `values/` par une étape de son chantier.
