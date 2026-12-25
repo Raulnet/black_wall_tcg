@@ -11,8 +11,8 @@ Raulnet a écrit une étude de la « value » dans un TCG (`.local/la-value-dans
 
 ## Décision
 
-1. **Un document du Core porte la théorie et le contrat**, `docs/RESOURCES.md` ; **un dossier par plugin porte ce qui est propre à un jeu**, `src/Plugin/{Jeu}/document/resources/`. Le document du Core renvoie au dossier de chaque jeu. Cyberpunk passe en premier ; Riftbound est en pause.
-2. **Le vocabulaire** : « ressource » pour l'ensemble de ce qu'un joueur possède et échange ; « ressource de paiement » pour ce qu'on paie pour jouer ; « piste de victoire » pour ce qui décide de la partie.
+1. **Un document du Core porte la théorie et le contrat**, `docs/VALUES.md` ; **un dossier par plugin porte ce qui est propre à un jeu**, `src/Plugin/{Jeu}/document/values/`. « Values » au pluriel : ce qu'on cherche, ce sont les différentes formes de value d'un jeu. Le document du Core renvoie au dossier de chaque jeu. Cyberpunk passe en premier ; Riftbound est en pause.
+2. **Le vocabulaire** : « ressource » pour l'ensemble de ce qu'un joueur possède et échange, à la place de « monnaie » ; « ressource de paiement » pour ce qu'on paie pour jouer ; « piste de victoire » pour ce qui décide de la partie.
 3. **Quatre principes, posés par Raulnet, que le document du Core écrit :**
    - une ressource a une nature propre à chaque jeu : la même ligne d'un gabarit ne se comporte pas pareil d'un jeu à l'autre ;
    - la règle pose un défaut, et les cartes le modulent : c'est la mécanique centrale de tout TCG ;
@@ -21,7 +21,8 @@ Raulnet a écrit une étude de la « value » dans un TCG (`.local/la-value-dans
 
 ## Conséquences
 
-- **Aucun champ `value`** n'entre dans le Core ni dans une synthèse : le mot reste dans le texte, pour dire ce que la théorie explique *(thèse de l'étude de Raulnet)*. Le fichier du Core se nomme pour cela `RESOURCES` et non `VALUE` *(proposition de Fable, acceptée avec le découpage)*.
+- **Aucun champ `value`** n'entre dans le Core ni dans une synthèse : le mot reste dans le texte et dans le nom des documents, pour dire ce que la théorie explique *(thèse de l'étude de Raulnet)*. Fable avait d'abord nommé le fichier `RESOURCES`, pour éviter qu'un identifiant `value` ne suive ; Raulnet a tranché `VALUES`. Le nom `resources` aurait aussi prêté à confusion avec les dossiers `resources/` et `Resources/` du dépôt *(remarque de Fable)*.
+- **« Monnaie » est un abus** : l'étude est partie de Cyberpunk, dont la ressource de paiement est les €$ *(raison donnée par Raulnet)*.
 - **Le document du Core ne cite aucune ressource d'un jeu ni aucun numéro de règle** : ils vivent dans le dossier du plugin *(lecture de Fable, sur la règle déjà tenue par `CLAUDE.md`)*.
 - **Le dossier d'un jeu qui n'est pas écrit est une réponse** : la table du document du Core le dit « pas encore » *(lecture de Fable)*.
 - **Exemples donnés par Raulnet** : la ressource de paiement est les €$ pour Cyberpunk, les runes pour Riftbound, les DON!! pour One Piece ; la piste de victoire est les Vies pour One Piece, les points de battlefield pour Riftbound, les Gigs pour Cyberpunk. Seul One Piece a des points de vie au sens où on les perd *(remarque de Fable)*.
@@ -57,3 +58,9 @@ Raulnet, 2026-12-25, mot pour mot, dans l'ordre :
 > « Riftbound est toujours en pause. Je pense qu'il faut faire un Doc Core pour l'etude des values d'un jeux et ensuite une doc dédier par Jeux/Plugin (le core référence cette doc) ? »
 
 > « Oui on prend ce découpage et ce vocabulaire, écris l'ADR »
+
+Puis, sur le nom des documents :
+
+> « pourquoi resources et pas Values ? »
+
+> « Alors il faut clarifications. VALUES et pas VALUE, ce qu'on cherche c'est les différentes forme de Value d'un jeux, et "ressources" remplace "monaies". Monaies est un abus car l'étude et parties de Cyberpunk dont la resource est €$ »
