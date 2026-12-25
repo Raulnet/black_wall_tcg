@@ -11,6 +11,7 @@ qui nomme une commande dit d'où le fichier vient, pas comment le refaire.
 | `*-vector.json`, `turn/*.json` | des états déclarés, et ce qu'un pas, une offre, une réponse ou une lecture doit rendre | le test du même nom |
 | `states/`, `requests/`, `facts/`, `payments/` | des états, des offres et des faits recopiés du corpus | `state_contract.rs`, `request_contract.rs`, `fact_contract.rs`, `pay_contract.rs` |
 | `scenarios/` | 483 [cas de scénario](../../../src/Plugin/CyberpunkTCG/document/engine/scenario.md) et leurs livres | `make cyberpunk-rust-scenarios-check` |
+| `counted-games.json` | deux des 81 parties, leurs listes recopiées : celles dont les comptes sont établis à la main (E14/2.2) | `src/count/tests.rs` |
 | `scenarios-replay.json` | le registre de leur rejeu — **réécrit** par `make cyberpunk-rust-scenarios` | le même garde |
 
 <a id="reecriture-1-16"></a>

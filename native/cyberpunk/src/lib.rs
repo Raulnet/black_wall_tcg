@@ -15,6 +15,7 @@
 
 pub mod cards;
 pub mod chance;
+pub mod count;
 pub mod coverage;
 pub mod deck;
 pub mod effect;

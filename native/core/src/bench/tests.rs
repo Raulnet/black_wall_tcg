@@ -35,6 +35,11 @@ impl ReferenceGame for FakeGame {
             }
         })
     }
+
+    /// Seules les parties nommées `a` se comptent, sans durée : le chronomètre dit donc laquelle des deux a été jouée.
+    fn play_counted(&self) -> Option<Verdict<'_>> {
+        (self.name == "a").then(|| Box::new(|| Ok(())) as Verdict<'_>)
+    }
 }
 
 /// Un moteur factice, dont le dossier reçu nomme ce qu'il rend.
@@ -67,6 +72,7 @@ impl GameEngine for FakeEngine {
 
         Some(match plugins.to_str().unwrap() {
             "two" => Ok(vec![game("a", true), game("b", true)]),
+            "one" => Ok(vec![game("a", true)]),
             "wrong" => Ok(vec![game("a", true), game("b", false)]),
             "empty" => Ok(Vec::new()),
             other => Err(format!("{other} n'existe pas")),
@@ -154,6 +160,28 @@ fn une_partie_qui_finit_autrement_arrete_le_banc() {
 }
 
 #[test]
+fn le_banc_joue_les_parties_comptees_quand_on_le_lui_demande() {
+    let (report, played) = run(&["fake_game", "one", "2", "1", "count"]);
+    let report = report.unwrap();
+
+    assert!(report.counted && report.passes.iter().all(|pass| pass.elapsed < PLAYED));
+    assert_eq!((report.passes.len(), played), (2, 0), "aucune partie sans ses comptes");
+    let written = report.to_string();
+    assert!(
+        written.contains("chaque partie a fini comme attendu, ses comptes tenus"),
+        "{written}"
+    );
+
+    let (report, _) = run(&["fake_game", "two", "1", "1", "count"]);
+    let error = report.unwrap_err();
+    assert_eq!(error, BenchError::NoCount("fake_game".to_owned()));
+    assert_eq!(
+        error.to_string(),
+        "le moteur de « fake_game » ne compte pas ses parties"
+    );
+}
+
+#[test]
 fn chaque_absence_de_temps_a_sa_raison() {
     let slug = |name: &str| name.to_owned();
     for (args, expected) in [
@@ -189,6 +217,7 @@ fn le_rapport_rend_chaque_passage_puis_mediane_minimum_maximum() {
     let mut report = Report {
         slug: "fake_game".to_owned(),
         games: 2,
+        counted: false,
         threads: NonZeroUsize::MIN,
         passes: [40, 10, 20].map(|spent| pass(spent, spent)).to_vec(),
     };

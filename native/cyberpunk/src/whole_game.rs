@@ -26,6 +26,7 @@ use serde::Serialize;
 use sha2::{Digest, Sha256};
 
 use crate::chance::Chance;
+use crate::count::{Counter, GameCount, Unwatched, Watch};
 use crate::fact::{Fact, FactPayload};
 use crate::policy::{CpuBehaviour, PolicyError, Respondent};
 use crate::referee::{Advanced, Guard, Referee, StepPayload, Unserved, Versioned};
@@ -132,7 +133,7 @@ pub fn play(
 ) -> Result<WholeGame, Interrupted> {
     let started = Instant::now();
     let mut trace = Trace::of(&origin, keep_trace);
-    let (facts, end) = run(&origin, behaviours, Some(&mut trace), pair, max_turns)?;
+    let (facts, end) = run(&origin, behaviours, Some(&mut trace), &mut Unwatched, pair, max_turns)?;
     let engine = started.elapsed().saturating_sub(trace.spent);
     let (fingerprint, trace) = trace.fingerprint();
 
@@ -153,14 +154,32 @@ pub fn play_unrecorded(
     pair: &str,
     max_turns: i64,
 ) -> Result<(Vec<Fact>, GameState), Interrupted> {
-    run(origin, behaviours, None, pair, max_turns)
+    run(origin, behaviours, None, &mut Unwatched, pair, max_turns)
 }
 
-/// La boucle, une seule pour les deux : les faits et l'état d'arrivée, chaque entrée confiée à la trace s'il y en a une.
-fn run(
+/// La partie de [`play_unrecorded`], et les [comptes](crate::count) du deck que joue le siège `deck` (0 ou 1).
+pub fn play_counted(
+    origin: &GameState,
+    behaviours: [CpuBehaviour; 2],
+    deck: i64,
+    pair: &str,
+    max_turns: i64,
+) -> Result<(Vec<Fact>, GameState, GameCount), Interrupted> {
+    let mut counter = Counter::of(deck).map_err(Unserved::from)?;
+    let (facts, end) = run(origin, behaviours, None, &mut counter, pair, max_turns)?;
+    let count = counter.settled(&end).map_err(Unserved::from)?;
+
+    Ok((facts, end, count))
+}
+
+/// La boucle, une seule pour les trois : les faits et l'état d'arrivée, chaque entrée confiée à la trace s'il y en a une.
+/// `watch` la regarde sans rien y changer ; elle est compilée une fois par observateur
+/// ([`crate::count`](crate::count#le-cout-nul)).
+fn run<W: Watch>(
     origin: &GameState,
     behaviours: [CpuBehaviour; 2],
     mut trace: Option<&mut Trace>,
+    watch: &mut W,
     pair: &str,
     max_turns: i64,
 ) -> Result<(Vec<Fact>, GameState), Interrupted> {
@@ -178,6 +197,7 @@ fn run(
         // L'état passe de main en main : la boucle le possède, aucun pas ni aucune réponse ne le recopie.
         let rested = match referee.advance_owned(state)? {
             Advanced::Taken(step) => {
+                watch.stepped(&step).map_err(Unserved::from)?;
                 if let Some(trace) = &mut trace {
                     trace.push(&Entry::Step {
                         step: step.payload(),
@@ -189,7 +209,7 @@ fn run(
             }
             Advanced::Rest(state) => state,
         };
-        let (fact, after) = answer(&referee, &respondents, rested, pair)?;
+        let (fact, after) = answer(&referee, &respondents, rested, watch, pair)?;
         if let Some(trace) = &mut trace {
             trace.push(&Entry::Answer {
                 fact: fact.payload(),
@@ -204,10 +224,11 @@ fn run(
 }
 
 /// `GameMeasure::answer()` : l'offre de la demande ouverte, le choix du siège demandé, la réponse jugée.
-fn answer(
+fn answer<W: Watch>(
     referee: &Referee,
     respondents: &[Respondent; 2],
     state: GameState,
+    watch: &mut W,
     pair: &str,
 ) -> Result<(Fact, GameState), Interrupted> {
     let offer = referee
@@ -217,11 +238,15 @@ fn answer(
     let seat = offer.request().seat;
     let respondent = if seat == 0 { &respondents[0] } else { &respondents[1] };
     let action = respondent.answer(&state, &offer)?.action_id;
+    watch.choosing(&state, &offer, &action).map_err(Unserved::from)?;
     let answer = referee.answer_owned(state, seat, &action)?;
     let reason = answer.verdict.reason().unwrap_or_default().to_owned();
     let fact = answer
         .fact
         .ok_or_else(|| Interrupted::Defect(format!("{pair}: a CPU seat answered off its offer: {reason}")))?;
+    watch
+        .answered(&fact, &answer.paid, &answer.state)
+        .map_err(Unserved::from)?;
 
     Ok((fact, answer.state))
 }

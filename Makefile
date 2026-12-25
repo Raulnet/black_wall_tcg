@@ -245,11 +245,13 @@ cyberpunk-rust-profile: ## Profile the Rust engine on the 81 reference games (MO
 # GAME= est le slug d'un moteur enregistré (`native/service/src/lib.rs`) : la cible n'est celle d'aucun jeu, un second
 # moteur la reçoit sans la changer. PASSES passages, le temps par partie et le débit de chacun ; sort non nul, sans un
 # temps, si une partie ne finit pas comme attendu. THREADS=N : sur N fils à la fois, chaque passage jouant les parties N
-# fois (cyberpunk E13/3.1) ; un seul par défaut. `src/Plugin` est monté en lecture : chaque moteur y lit ses parties.
-engine-bench: ## Time a Rust engine alone on its reference games (GAME=cyberpunk_tcg, PASSES=10, THREADS=1)
+# fois (cyberpunk E13/3.1) ; un seul par défaut. COUNT=1 : les comptes d'une simulation tenus pendant chaque partie (cyberpunk
+# E14/2.2). `src/Plugin` est monté en lecture : chaque moteur y lit ses parties.
+engine-bench: ## Time a Rust engine alone on its reference games (GAME=cyberpunk_tcg, PASSES=10, THREADS=1, COUNT=1)
 	HOST_UID=$(shell id -u) HOST_GID=$(shell id -g) docker compose run --rm -T \
 		-v $(CURDIR)/src/Plugin:/plugins:ro cargo \
-		cargo run --release --quiet --locked -p engine-service --bin bench -- $(GAME) /plugins $(or $(PASSES),10) $(or $(THREADS),1)
+		cargo run --release --quiet --locked -p engine-service --bin bench -- $(GAME) /plugins $(or $(PASSES),10) $(or $(THREADS),1) \
+		$(if $(COUNT),count)
 
 ## cyberpunk-state-export: Chaque état des 81 parties mesurées et des parties de fixture, en JSON (E11/1.2)
 # Écrit `var/cyberpunk/state-corpus/` (ignoré par git) par `state-export` (crate `engine-cyberpunk`) : un état par ligne, les

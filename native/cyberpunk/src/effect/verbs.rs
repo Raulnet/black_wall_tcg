@@ -439,6 +439,7 @@ fn defeat_verb(state: GameState, frame: &Frame, node: &Node, at: &str) -> Result
         }
         defeated.push(InstructionDefeated {
             card: id.to_owned(),
+            from: zone,
             zone: one.zone,
             gears: one.gears,
             seat,
@@ -802,6 +803,7 @@ fn play_verb(state: GameState, frame: &Frame, node: &Node, at: &str) -> Result<R
     let ids = designated::cards(context, node, at, "target")?;
     let mut state = state;
     let mut played: Vec<String> = Vec::new();
+    let mut eddies = 0;
     let mut skipped: Vec<SkippedEffect> = Vec::new();
     for id in ids {
         // 11.7.1.1 : une carte qui ne peut pas suivre les règles de son type, ou ne peut pas être payée,
@@ -815,6 +817,7 @@ fn play_verb(state: GameState, frame: &Frame, node: &Node, at: &str) -> Result<R
         };
         state = done.state;
         played.push(id);
+        eddies += done.paid.len();
         skipped.extend(done.skipped);
     }
     let binding = (!played.is_empty()).then(|| binding(at, played.clone()));
@@ -822,7 +825,11 @@ fn play_verb(state: GameState, frame: &Frame, node: &Node, at: &str) -> Result<R
     Ok(Resolved {
         state,
         binding,
-        body: InstructionBody::Played { cards: played, holder },
+        body: InstructionBody::Played {
+            cards: played,
+            holder,
+            eddies,
+        },
         skipped,
     })
 }

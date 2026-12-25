@@ -9,7 +9,7 @@ use serde::{Serialize, Serializer};
 
 use crate::effect::EffectStep;
 use crate::setup::SetupStep;
-use crate::state::{CURRENT, FoughtFight, GameState, ReplacedVerb, to_php_json};
+use crate::state::{CURRENT, FoughtFight, GameState, ReplacedVerb, ZoneKind, to_php_json};
 use crate::turn::TurnStep;
 use crate::turn::skipped::SkippedEffect;
 
@@ -277,8 +277,13 @@ pub enum InstructionBody {
         fewer: Option<i64>,
         duration: &'static str,
     },
-    /// `['played' => ['cards' => […], 'holder' => string|null]]` : le verbe `play` (`PlayHandler`).
-    Played { cards: Vec<String>, holder: Option<String> },
+    /// `['played' => ['cards' => […], 'holder' => string|null]]` : le verbe `play` (`PlayHandler`). `eddies`, les €$
+    /// payés pour elles (0 « for free »), n'est PAS écrit : [`crate::count`] le lit.
+    Played {
+        cards: Vec<String>,
+        holder: Option<String>,
+        eddies: usize,
+    },
     /// `['nextProgram' => ['seat' => int, 'change' => int]]` : « your next Program … » (`PlayHandler::next`).
     NextProgram { seat: i64, change: i64 },
     /// `['called' => ['card' => string, 'pending' => int]]` : le verbe `call` (`CallHandler`).
@@ -447,6 +452,8 @@ impl ReplacementOpened {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct InstructionDefeated {
     pub card: String,
+    /// La zone qu'elle a quittée, le field ou le Legends area (11.6.1). PAS écrite : [`crate::count`] la lit.
+    pub from: ZoneKind,
     pub zone: &'static str,
     pub gears: Vec<String>,
     pub seat: i64,
@@ -758,7 +765,7 @@ impl Serialize for Revealed {
                             },
                         )?;
                     }
-                    InstructionBody::Played { cards, holder } => {
+                    InstructionBody::Played { cards, holder, .. } => {
                         map.serialize_entry("played", &PlayedBody { cards, holder })?;
                     }
                     InstructionBody::NextProgram { seat, change } => {

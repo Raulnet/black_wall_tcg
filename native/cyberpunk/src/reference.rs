@@ -51,16 +51,34 @@ impl ReferenceGame for MeasuredGame {
         let played = whole_game::play_unrecorded(&self.origin, BEHAVIOURS, &self.name, MAX_TURNS);
 
         Box::new(move || {
-            let (facts, end) = played.map_err(interruption)?;
-            if facts != self.facts {
-                return Err("d'autres faits".to_owned());
-            }
-            if end != self.end {
-                return Err("les mêmes faits, un autre état d'arrivée".to_owned());
-            }
-
-            Ok(())
+            played
+                .map_err(interruption)
+                .and_then(|(facts, end)| self.expects(&facts, &end))
         })
+    }
+
+    /// Les comptes sont ceux du siège 0 ; ils ne changent ni les faits ni la fin.
+    fn play_counted(&self) -> Option<Verdict<'_>> {
+        let played = whole_game::play_counted(&self.origin, BEHAVIOURS, 0, &self.name, MAX_TURNS);
+
+        Some(Box::new(move || {
+            played
+                .map_err(interruption)
+                .and_then(|(facts, end, _count)| self.expects(&facts, &end))
+        }))
+    }
+}
+
+impl MeasuredGame {
+    fn expects(&self, facts: &[Fact], end: &GameState) -> Result<(), String> {
+        if facts != self.facts {
+            return Err("d'autres faits".to_owned());
+        }
+        if *end != self.end {
+            return Err("les mêmes faits, un autre état d'arrivée".to_owned());
+        }
+
+        Ok(())
     }
 }
 
@@ -223,6 +241,7 @@ mod tests {
         assert_eq!(games.len(), 1);
         assert_eq!(games[0].name(), "la partie | `a` | `a` | 0 |");
         assert_eq!(games[0].play()(), Ok(()));
+        assert_eq!(games[0].play_counted().unwrap()(), Ok(()));
 
         games[0].end.turn += 1;
         let reason = "les mêmes faits, un autre état d'arrivée".to_owned();

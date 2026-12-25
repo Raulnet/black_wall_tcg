@@ -1,0 +1,29 @@
+{
+  "header": {
+    "what": "Des listes de référence, recopiées de Resources/Decks/, et les empreintes de measure.md, pour les comptes vérifiés à la main de src/count/tests.rs (cyberpunk E14/2.2)."
+  },
+  "lists": {
+    "gig_control_ggy": "# gig control GGY\n\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Kerry Eurodyne: Axe, Attitude, Audience\n1 Padre: Man of the Cross\n\n// Units (15)\n3 Corpo Security\n3 Augmented Negotiators\n2 MaxTac Squadron\n3 MaxTac AV\n2 MaxTac Suppression Team\n2 Sandayu Oda: Hanako's Guardian\n\n// Gears (12)\n3 Mandibular Upgrade\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n\n// Programs (13)\n3 Afterparty at Lizzie's\n3 Peace Offering\n3 Synapse Burnout\n2 Take Control\n2 Memory Relapse\n",
+    "ideal_blue_mono_bbb": "# IDEAL BLUE MONO BBB\n\n// Legends (3)\n1 Alt Cunningham: Soulkiller Architect\n1 Jackie Welles: Pour One Out For Me\n1 V: Corporate Exile\n\n// Units (19)\n2 Mox Inciters\n2 Psycho Squad\n2 Rita Wheeler: No Stupid Questions\n2 Lizzy Wizzy: Delicate Weapon\n2 Maman Brigitte: Spirit of Death\n1 MT0D12 Flathead\n2 Rogue Amendiares: Queen of the Afterlife\n2 Judy Álvarez: Nothing to Doubt\n2 Modded Kusanagi\n2 Placide: Voodoo Sentinel\n\n// Gears (5)\n1 Tetratronic Rippler\n2 Dying Night: V's Pistol\n2 NetWatch Netdriver\n\n// Programs (20)\n2 Floor It\n2 Trust No One\n2 Reboot Optics\n2 Three Mouths, One Desire\n2 Chrome Reverie\n2 Nocturne OP55 N1\n2 Pyramid Song\n2 Unlikely Bond\n2 Les Élémens\n2 Towerfall\n\n// Sideboard (7)\n1 Mox Inciters\n1 Rita Wheeler: No Stupid Questions\n2 Westbrook Netrunner\n1 Lizzy Wizzy: Delicate Weapon\n2 MT0D12 Flathead\n",
+    "ola_rry": "# ola RRY\n\n// Legends (3)\n1 Dum Dum: Maelstrom Triggerman\n1 V: Streetkid\n1 Adam Smasher: Ender of Legends\n\n// Units (16)\n2 6th Street Recruits\n2 Meredith Stout: Stone Cold Corpo\n3 Rockn' Rockerboy\n3 Animals Wrecker\n3 Johnny Silverhand: Never Stop Fighting\n3 Yorinobu Arasaka: Steel Dragon\n\n// Gears (9)\n3 Mantis Blades\n3 Satori: Sword of Saburo\n3 Zetatech Faceplate\n\n// Programs (15)\n3 All is Lost\n3 Industrial Assembly\n3 Bonnie and Clyde\n3 Over the Edge\n3 Carnage at the Colosseum\n\n// Sideboard (7)\n2 MaxTac Suppression Team\n1 Royce: Don't Call Me Simon\n2 Heywood Ripperdoc\n2 Detonate\n",
+    "yyr": "# YYR\n\n// Legends (3)\n1 River Ward: Detective on the Hunt\n1 Viktor Vektor: Sit Down and Relax\n1 Adam Smasher: Ender of Legends\n\n// Units (16)\n3 Secondhand Bombus\n2 Sketchy Ripper\n2 Dexter DeShawn: One Last Chance\n2 6th Street Recruits\n2 Meredith Stout: Stone Cold Corpo\n2 Rockn' Rockerboy\n3 Johnny Silverhand: Never Stop Fighting\n\n// Gears (18)\n3 Mandibular Upgrade\n3 Mantis Blades\n3 Adrenaline Converter\n2 Arasaka Emergency Radioport\n3 Satori: Sword of Saburo\n3 Zetatech Faceplate\n1 Gorilla Arms\n\n// Programs (6)\n3 Live with the Aftermath\n3 Bootleg Black Sapphire Show\n\n// Sideboard (7)\n3 Royce: Don't Call Me Simon\n2 Heywood Ripperdoc\n2 Detonate\n"
+  },
+  "games": [
+    {
+      "lists": [
+        "ola_rry",
+        "ideal_blue_mono_bbb"
+      ],
+      "seed": 47,
+      "fingerprint": "eb085e6c5bcc"
+    },
+    {
+      "lists": [
+        "yyr",
+        "gig_control_ggy"
+      ],
+      "seed": 63,
+      "fingerprint": "8ae58bf360d5"
+    }
+  ]
+}

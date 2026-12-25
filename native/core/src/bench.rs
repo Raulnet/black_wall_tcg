@@ -42,6 +42,12 @@ pub trait ReferenceGame: Send + Sync {
     /// Joue la partie entière, de son origine à son résultat : c'est CE travail que le banc chronomètre. Rien n'y est
     /// écrit ni haché, et ce qui la contrôle attend dans le [`Verdict`] rendu, une interruption comprise.
     fn play(&self) -> Verdict<'_>;
+
+    /// La même partie, dont le moteur tient les comptes d'une simulation pendant qu'elle se joue ; `None` pour un moteur
+    /// qui n'en tient pas. Le banc la chronomètre à la place de [`play`](Self::play) quand on le lui demande.
+    fn play_counted(&self) -> Option<Verdict<'_>> {
+        None
+    }
 }
 
 /// Les parties de référence d'un moteur, ou pourquoi elles ne se lisent pas.
@@ -56,6 +62,8 @@ pub enum BenchError {
     NoReferenceGames(String),
     /// Le moteur en a, qui ne se lisent pas, ou n'en rend aucune.
     Unreadable(String),
+    /// Le banc doit compter, et une partie de ce moteur ne se compte pas.
+    NoCount(String),
     /// Zéro passage demandé.
     NoPass,
     /// Une partie n'a pas fini comme attendu.
@@ -72,11 +80,12 @@ impl fmt::Display for BenchError {
                 write!(f, "le moteur de « {slug} » ne fournit pas de parties de référence")
             }
             BenchError::Unreadable(reason) => write!(f, "les parties de référence ne se lisent pas : {reason}"),
+            BenchError::NoCount(slug) => write!(f, "le moteur de « {slug} » ne compte pas ses parties"),
             BenchError::NoPass => f.write_str("un banc joue au moins un passage"),
             BenchError::WrongEnd { game, reason } => {
                 write!(f, "{game} n'a pas fini comme attendu : {reason}")
             }
-            BenchError::Usage => f.write_str("bench SLUG DOSSIER_DES_PLUGINS PASSAGES FILS"),
+            BenchError::Usage => f.write_str("bench SLUG DOSSIER_DES_PLUGINS PASSAGES FILS [count]"),
         }
     }
 }
@@ -88,6 +97,7 @@ impl std::error::Error for BenchError {}
 pub struct Bench {
     slug: String,
     games: Vec<Box<dyn ReferenceGame>>,
+    counted: bool,
 }
 
 impl fmt::Debug for Bench {
@@ -108,7 +118,16 @@ impl Bench {
             return Err(BenchError::Unreadable("le moteur n'en rend aucune".to_owned()));
         }
 
-        Ok(Self { slug, games })
+        Ok(Self {
+            slug,
+            games,
+            counted: false,
+        })
+    }
+
+    /// Le même banc, sur les parties comptées ([`ReferenceGame::play_counted`]).
+    pub fn counted(self) -> Self {
+        Self { counted: true, ..self }
     }
 
     /// Joue `passes` passages sur `threads` fils ([ce qu'est un passage](self#plusieurs-fils)).
@@ -121,6 +140,7 @@ impl Bench {
         Ok(Report {
             slug: self.slug.clone(),
             games: self.games.len() * threads.get(),
+            counted: self.counted,
             threads,
             passes,
         })
@@ -154,8 +174,15 @@ impl Bench {
             }
             let game = &self.games[rank % self.games.len()];
             let started = Instant::now();
-            let verdict = game.play();
+            let verdict = if self.counted {
+                game.play_counted()
+            } else {
+                Some(game.play())
+            };
             spent += started.elapsed();
+            let Some(verdict) = verdict else {
+                return Err((rank, BenchError::NoCount(self.slug.clone())));
+            };
             if let Err(reason) = verdict() {
                 next.store(last, Relaxed);
                 let game = game.name().to_owned();
@@ -179,6 +206,8 @@ pub struct Report {
     pub slug: String,
     /// Les parties d'UN passage, tous fils ensemble.
     pub games: usize,
+    /// Si les comptes de chaque partie étaient tenus pendant qu'elle se jouait.
+    pub counted: bool,
     pub threads: NonZeroUsize,
     pub passes: Vec<Pass>,
 }
@@ -255,7 +284,8 @@ impl fmt::Display for Report {
             f,
             "{slug} : {games} parties par passage, {passes} passage(s), {threads}"
         )?;
-        writeln!(f, "chaque partie a fini comme attendu")?;
+        let counted = if self.counted { ", ses comptes tenus" } else { "" };
+        writeln!(f, "chaque partie a fini comme attendu{counted}")?;
         writeln!(f)?;
         writeln!(f, "{:>10} {:>12} {:>12}{own}", "passage", "ms/partie", "parties/s")?;
         for (rank, pass) in (1..).zip(&self.passes) {
@@ -272,8 +302,13 @@ impl fmt::Display for Report {
     }
 }
 
-/// La ligne de commande du banc, sans le nom de l'exécutable : `SLUG DOSSIER_DES_PLUGINS PASSAGES FILS`.
+/// La ligne de commande du banc, sans le nom de l'exécutable : `SLUG DOSSIER_DES_PLUGINS PASSAGES FILS`, puis
+/// `count` pour chronométrer les parties comptées.
 pub fn command(registry: &Registry, args: &[String]) -> Result<Report, BenchError> {
+    let (args, counted) = match args {
+        [args @ .., last] if last == "count" => (args, true),
+        args => (args, false),
+    };
     let [slug, plugins, passes, threads] = args else {
         return Err(BenchError::Usage);
     };
@@ -283,7 +318,10 @@ pub fn command(registry: &Registry, args: &[String]) -> Result<Report, BenchErro
         .engine(slug)
         .ok_or_else(|| BenchError::NoEngine(slug.clone()))?;
 
-    Bench::prepare(engine, Path::new(plugins))?.run(passes, threads)
+    let bench = Bench::prepare(engine, Path::new(plugins))?;
+    let bench = if counted { bench.counted() } else { bench };
+
+    bench.run(passes, threads)
 }
 
 #[cfg(test)]
