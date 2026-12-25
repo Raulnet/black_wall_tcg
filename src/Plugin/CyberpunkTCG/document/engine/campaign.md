@@ -90,7 +90,8 @@ différentes peuvent l'avoir aussi.
 
 **`first` nomme le résultat, pas le moyen.** Le hasard désigne le joueur qui CHOISIT de jouer premier ou second (7.5.1,
 7.5.2), et sa source s'appelle `chooser` ([le hasard par source](README.md#les-sources)) : imposer ce tirage seul ne suffit
-donc pas à dire qui joue premier, la réponse du joueur désigné en décide. `first` dit qui joue premier à la fin.
+donc pas à dire qui joue premier, la réponse du joueur désigné en décide. `first` dit qui joue premier à la fin : le moteur désigne ce joueur **et** le fait répondre
+qu'il joue premier ([ce qui est imposé](README.md#ce-qui-est-impose)).
 
 <a id="synthese"></a>
 ## Ce que la synthèse compte

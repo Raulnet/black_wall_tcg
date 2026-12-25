@@ -197,6 +197,18 @@ k-ième jet : le même tirage, donc la même face pour un dé de même forme. Un
 dans une autre (`native/cyberpunk/tests/chance_by_source.rs`). Une valeur imposée remplace ce que rend une source, son
 compteur avançant pareil : l'état garde sa forme.
 
+<a id="ce-qui-est-impose"></a>
+**Une campagne impose à une partie, à son origine, la main de chaque siège et qui joue premier** (`setup::Imposed`,
+[E14/2.3](../../../../../docs/tasks/cyberpunk/E14-simulations/2.3-le-mulligan-et-le-premier-joueur-imposes.md#livree)), chacun ou aucun :
+
+- **qui joue premier** : le siège voulu est désigné, son d20 valant 20 et celui de l'autre 1 (7.5.1), puis il répond `go_first` (7.5.2) ;
+- **une main** : le siège répond `keep_hand` (7.9.2) ou `use_mulligan` (7.9.3), que son comportement l'ait choisi ou non.
+
+La réponse imposée est jugée contre l'offre et laisse son fait comme une autre. L'imposition se donne à l'appel Rust
+(`whole_game::play_counted`, `whole_game::play`) avec l'état d'origine ; elle n'entre ni dans l'état, ni dans une route : rejouer une
+partie imposée depuis son origine demande de la redire. Sur une même graine, les huit variantes ont les mêmes decks mélangés, les mêmes
+dés, et un siège qui change sa main y reçoit toujours la même (`native/cyberpunk/tests/chance_by_source.rs`).
+
 Un tirage se compose de l'état (`GameState::next_draw`) et se compte une fois fait (`GameState::drawn`). Un état relu ou rembobiné retrouve donc les
 mêmes tirages ; un tirage dont l'état rendu est jeté n'a pas eu lieu. `chance/mod.rs` choisit la source une
 fois, à la composition d'une partie : une graine tire d'elle-même, une partie sans graine de sa déclaration, et les
@@ -843,15 +855,15 @@ Ce que [la synthèse d'une campagne](synthesis.md) compte d'UNE partie, tenu pen
 |---|---|
 | `count/mod.rs` | `Watch`, ce qui regarde une partie se jouer ; `Counter`, qui la compte ; `Unwatched`, qui ne fait rien |
 | `count/form.rs` | `PositionCount` : une position de la synthèse où la partie vaut 1, ses lignes rangées sous leur nom |
-| `whole_game.rs` | `play_counted()` : la partie de `play_unrecorded()`, avec ses comptes |
+| `whole_game.rs` | `play_counted()` : une partie sans empreinte, avec ses comptes et [ce qui lui est imposé](#ce-qui-est-impose) |
 
 - **Il ne juge aucune règle** : il lit l'offre et la réponse de chaque choix, les cartes dépensées, et ce que les pas `fight`, `steal` et
   `resolve_instruction` révèlent. Deux faits que ces pas ne servent pas lui sont laissés en mémoire, jamais écrits : les €$ payés pour une carte
   jouée par un effet, et la zone quittée par une pièce vaincue.
 - **Une partie qui ne compte pas ne paie rien** : la boucle est compilée une fois par observateur, et celle d'`Unwatched` ne contient ni appel ni
   branche ([le coût nul](../../../../../native/cyberpunk/src/count/mod.rs)). Compter coûte environ 6 % du débit ([la mesure](speed.md#compter)).
-- **Une réponse imposée n'est pas un choix** : la boucle signale un choix (`choosing`) et une réponse jouée (`answered`) par deux appels. Qui
-  imposera une réponse n'appellera que le second.
+- **Une réponse imposée n'est pas un choix** : la boucle signale un choix (`choosing`) et une réponse jouée (`answered`) par deux appels, et
+  une réponse [imposée](#ce-qui-est-impose) ne fait que le second.
 
 <a id="les-capacites"></a>
 ## Les capacités d'une carte et le registre du moteur — `effect/ability.rs`, `coverage/`
