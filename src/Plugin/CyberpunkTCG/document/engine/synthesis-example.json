@@ -1,0 +1,126 @@
+{
+  "format": "1.0",
+  "games": 8,
+  "opponents": [
+    {
+      "signature": "bbg",
+      "lists": ["hanako_control_bbg"],
+      "first": {
+        "games": 4,
+        "wins": 2,
+        "draws": 0,
+        "actions": [
+          {"turn": 0, "games": 4, "wins": 2, "kinds": []},
+          {
+            "turn": 1,
+            "games": 4,
+            "wins": 2,
+            "kinds": [
+              {"kind": "pass_turn", "offered": 9, "chosen": 4, "games": 4, "wins": 2, "cards": []},
+              {"kind": "play_unit", "offered": 3, "chosen": 2, "games": 2, "wins": 1, "cards": [{"card": "dexter-deshawn-one-last-chance", "offered": 2, "chosen": 1, "games": 1, "wins": 1}, {"card": "secondhand-bombus", "offered": 1, "chosen": 1, "games": 1, "wins": 0}]},
+              {"kind": "roll_gig", "offered": 4, "chosen": 4, "games": 4, "wins": 2, "cards": []},
+              {"kind": "sell_for_turn", "offered": 4, "chosen": 3, "games": 3, "wins": 1, "cards": [{"card": "live-with-the-aftermath", "offered": 3, "chosen": 1, "games": 1, "wins": 0}, {"card": "mantis-blades", "offered": 3, "chosen": 2, "games": 2, "wins": 1}]}
+            ]
+          },
+          {"turn": 2, "games": 4, "wins": 2, "kinds": [{"kind": "end_react_step", "offered": 1, "chosen": 1, "games": 1, "wins": 1, "cards": []}]}
+        ],
+        "measures": {"powerPlayed": {"total": 41, "inWins": 27}, "eddiesSpent": {"total": 23, "inWins": 13}, "rivalPowerDefeated": {"total": 18, "inWins": 16}, "gigsStolen": {"total": 9, "inWins": 7}},
+        "openingHand": {
+          "hands": [
+            {"hand": ["6th-street-recruits", "bootleg-black-sapphire-show", "cyberpsychosis", "live-with-the-aftermath", "mandibular-upgrade", "secondhand-bombus"], "kept": {"games": 1, "wins": 0}, "mulliganed": {"games": 1, "wins": 1}, "received": {"games": 0, "wins": 0}},
+            {"hand": ["adrenaline-converter", "cyberpsychosis", "mantis-blades", "secondhand-bombus", "sketchy-ripper", "zetatech-faceplate"], "kept": {"games": 0, "wins": 0}, "mulliganed": {"games": 0, "wins": 0}, "received": {"games": 1, "wins": 0}},
+            {"hand": ["dexter-deshawn-one-last-chance", "johnny-silverhand-never-stop-fighting", "live-with-the-aftermath", "mantis-blades", "mantis-blades", "satori-sword-of-saburo"], "kept": {"games": 1, "wins": 1}, "mulliganed": {"games": 1, "wins": 0}, "received": {"games": 0, "wins": 0}},
+            {"hand": ["dexter-deshawn-one-last-chance", "live-with-the-aftermath", "live-with-the-aftermath", "mandibular-upgrade", "mantis-blades", "meredith-stout-stone-cold-corpo"], "kept": {"games": 0, "wins": 0}, "mulliganed": {"games": 0, "wins": 0}, "received": {"games": 1, "wins": 1}}
+          ],
+          "presence": [
+            {"card": "6th-street-recruits", "kept": {"games": 1, "wins": 0}, "mulliganed": {"games": 1, "wins": 1}, "received": {"games": 0, "wins": 0}},
+            {"card": "adrenaline-converter", "kept": {"games": 0, "wins": 0}, "mulliganed": {"games": 0, "wins": 0}, "received": {"games": 1, "wins": 0}},
+            {"card": "bootleg-black-sapphire-show", "kept": {"games": 1, "wins": 0}, "mulliganed": {"games": 1, "wins": 1}, "received": {"games": 0, "wins": 0}},
+            {"card": "cyberpsychosis", "kept": {"games": 1, "wins": 0}, "mulliganed": {"games": 1, "wins": 1}, "received": {"games": 1, "wins": 0}},
+            {"card": "dexter-deshawn-one-last-chance", "kept": {"games": 1, "wins": 1}, "mulliganed": {"games": 1, "wins": 0}, "received": {"games": 1, "wins": 1}},
+            {"card": "johnny-silverhand-never-stop-fighting", "kept": {"games": 1, "wins": 1}, "mulliganed": {"games": 1, "wins": 0}, "received": {"games": 0, "wins": 0}},
+            {"card": "live-with-the-aftermath", "kept": {"games": 2, "wins": 1}, "mulliganed": {"games": 2, "wins": 1}, "received": {"games": 1, "wins": 1}},
+            {"card": "mandibular-upgrade", "kept": {"games": 1, "wins": 0}, "mulliganed": {"games": 1, "wins": 1}, "received": {"games": 1, "wins": 1}},
+            {"card": "mantis-blades", "kept": {"games": 1, "wins": 1}, "mulliganed": {"games": 1, "wins": 0}, "received": {"games": 2, "wins": 1}},
+            {"card": "meredith-stout-stone-cold-corpo", "kept": {"games": 0, "wins": 0}, "mulliganed": {"games": 0, "wins": 0}, "received": {"games": 1, "wins": 1}},
+            {"card": "satori-sword-of-saburo", "kept": {"games": 1, "wins": 1}, "mulliganed": {"games": 1, "wins": 0}, "received": {"games": 0, "wins": 0}},
+            {"card": "secondhand-bombus", "kept": {"games": 1, "wins": 0}, "mulliganed": {"games": 1, "wins": 1}, "received": {"games": 1, "wins": 0}},
+            {"card": "sketchy-ripper", "kept": {"games": 0, "wins": 0}, "mulliganed": {"games": 0, "wins": 0}, "received": {"games": 1, "wins": 0}},
+            {"card": "zetatech-faceplate", "kept": {"games": 0, "wins": 0}, "mulliganed": {"games": 0, "wins": 0}, "received": {"games": 1, "wins": 0}}
+          ],
+          "shapes": [
+            {"units": 2, "gears": 1, "programs": 3, "kept": {"games": 1, "wins": 0}, "mulliganed": {"games": 1, "wins": 1}, "received": {"games": 0, "wins": 0}},
+            {"units": 2, "gears": 2, "programs": 2, "kept": {"games": 0, "wins": 0}, "mulliganed": {"games": 0, "wins": 0}, "received": {"games": 1, "wins": 1}},
+            {"units": 2, "gears": 3, "programs": 1, "kept": {"games": 1, "wins": 1}, "mulliganed": {"games": 1, "wins": 0}, "received": {"games": 1, "wins": 0}}
+          ]
+        }
+      },
+      "second": {
+        "games": 4,
+        "wins": 1,
+        "draws": 1,
+        "actions": [
+          {"turn": 0, "games": 4, "wins": 1, "kinds": []},
+          {"turn": 1, "games": 4, "wins": 1, "kinds": []},
+          {
+            "turn": 2,
+            "games": 4,
+            "wins": 1,
+            "kinds": [
+              {"kind": "attack", "offered": 2, "chosen": 2, "games": 1, "wins": 1, "cards": [{"card": "dexter-deshawn-one-last-chance", "offered": 1, "chosen": 1, "games": 1, "wins": 1}, {"card": "johnny-silverhand-never-stop-fighting", "offered": 1, "chosen": 1, "games": 1, "wins": 1}]},
+              {"kind": "pass_turn", "offered": 7, "chosen": 4, "games": 4, "wins": 1, "cards": []},
+              {"kind": "roll_gig", "offered": 4, "chosen": 4, "games": 4, "wins": 1, "cards": []},
+              {"kind": "steal_gig", "offered": 2, "chosen": 2, "games": 1, "wins": 1, "cards": []}
+            ]
+          }
+        ],
+        "measures": {"powerPlayed": {"total": 36, "inWins": 15}, "eddiesSpent": {"total": 25, "inWins": 7}, "rivalPowerDefeated": {"total": 11, "inWins": 8}, "gigsStolen": {"total": 6, "inWins": 4}},
+        "openingHand": {
+          "hands": [
+            {"hand": ["6th-street-recruits", "bootleg-black-sapphire-show", "cyberpsychosis", "live-with-the-aftermath", "mandibular-upgrade", "secondhand-bombus"], "kept": {"games": 1, "wins": 0}, "mulliganed": {"games": 1, "wins": 0}, "received": {"games": 0, "wins": 0}},
+            {"hand": ["adrenaline-converter", "cyberpsychosis", "mantis-blades", "secondhand-bombus", "sketchy-ripper", "zetatech-faceplate"], "kept": {"games": 0, "wins": 0}, "mulliganed": {"games": 0, "wins": 0}, "received": {"games": 1, "wins": 0}},
+            {"hand": ["dexter-deshawn-one-last-chance", "johnny-silverhand-never-stop-fighting", "live-with-the-aftermath", "mantis-blades", "mantis-blades", "satori-sword-of-saburo"], "kept": {"games": 1, "wins": 1}, "mulliganed": {"games": 1, "wins": 0}, "received": {"games": 0, "wins": 0}},
+            {"hand": ["dexter-deshawn-one-last-chance", "live-with-the-aftermath", "live-with-the-aftermath", "mandibular-upgrade", "mantis-blades", "meredith-stout-stone-cold-corpo"], "kept": {"games": 0, "wins": 0}, "mulliganed": {"games": 0, "wins": 0}, "received": {"games": 1, "wins": 0}}
+          ],
+          "presence": [
+            {"card": "6th-street-recruits", "kept": {"games": 1, "wins": 0}, "mulliganed": {"games": 1, "wins": 0}, "received": {"games": 0, "wins": 0}},
+            {"card": "adrenaline-converter", "kept": {"games": 0, "wins": 0}, "mulliganed": {"games": 0, "wins": 0}, "received": {"games": 1, "wins": 0}},
+            {"card": "bootleg-black-sapphire-show", "kept": {"games": 1, "wins": 0}, "mulliganed": {"games": 1, "wins": 0}, "received": {"games": 0, "wins": 0}},
+            {"card": "cyberpsychosis", "kept": {"games": 1, "wins": 0}, "mulliganed": {"games": 1, "wins": 0}, "received": {"games": 1, "wins": 0}},
+            {"card": "dexter-deshawn-one-last-chance", "kept": {"games": 1, "wins": 1}, "mulliganed": {"games": 1, "wins": 0}, "received": {"games": 1, "wins": 0}},
+            {"card": "johnny-silverhand-never-stop-fighting", "kept": {"games": 1, "wins": 1}, "mulliganed": {"games": 1, "wins": 0}, "received": {"games": 0, "wins": 0}},
+            {"card": "live-with-the-aftermath", "kept": {"games": 2, "wins": 1}, "mulliganed": {"games": 2, "wins": 0}, "received": {"games": 1, "wins": 0}},
+            {"card": "mandibular-upgrade", "kept": {"games": 1, "wins": 0}, "mulliganed": {"games": 1, "wins": 0}, "received": {"games": 1, "wins": 0}},
+            {"card": "mantis-blades", "kept": {"games": 1, "wins": 1}, "mulliganed": {"games": 1, "wins": 0}, "received": {"games": 2, "wins": 0}},
+            {"card": "meredith-stout-stone-cold-corpo", "kept": {"games": 0, "wins": 0}, "mulliganed": {"games": 0, "wins": 0}, "received": {"games": 1, "wins": 0}},
+            {"card": "satori-sword-of-saburo", "kept": {"games": 1, "wins": 1}, "mulliganed": {"games": 1, "wins": 0}, "received": {"games": 0, "wins": 0}},
+            {"card": "secondhand-bombus", "kept": {"games": 1, "wins": 0}, "mulliganed": {"games": 1, "wins": 0}, "received": {"games": 1, "wins": 0}},
+            {"card": "sketchy-ripper", "kept": {"games": 0, "wins": 0}, "mulliganed": {"games": 0, "wins": 0}, "received": {"games": 1, "wins": 0}},
+            {"card": "zetatech-faceplate", "kept": {"games": 0, "wins": 0}, "mulliganed": {"games": 0, "wins": 0}, "received": {"games": 1, "wins": 0}}
+          ],
+          "shapes": [
+            {"units": 2, "gears": 1, "programs": 3, "kept": {"games": 1, "wins": 0}, "mulliganed": {"games": 1, "wins": 0}, "received": {"games": 0, "wins": 0}},
+            {"units": 2, "gears": 2, "programs": 2, "kept": {"games": 0, "wins": 0}, "mulliganed": {"games": 0, "wins": 0}, "received": {"games": 1, "wins": 0}},
+            {"units": 2, "gears": 3, "programs": 1, "kept": {"games": 1, "wins": 1}, "mulliganed": {"games": 1, "wins": 0}, "received": {"games": 1, "wins": 0}}
+          ]
+        }
+      },
+      "variants": {
+        "results": [
+          {"variant": {"deckHand": "keep", "opponentHand": "keep", "first": "deck", "position": "first"}, "games": 2, "wins": 1, "draws": 0},
+          {"variant": {"deckHand": "keep", "opponentHand": "keep", "first": "opponent", "position": "second"}, "games": 2, "wins": 1, "draws": 0},
+          {"variant": {"deckHand": "mulligan", "opponentHand": "keep", "first": "deck", "position": "first"}, "games": 2, "wins": 1, "draws": 0},
+          {"variant": {"deckHand": "mulligan", "opponentHand": "keep", "first": "opponent", "position": "second"}, "games": 2, "wins": 0, "draws": 1}
+        ],
+        "gaps": [
+          {"from": {"deckHand": "keep", "opponentHand": "keep", "first": "deck", "position": "first"}, "to": {"deckHand": "keep", "opponentHand": "keep", "first": "opponent", "position": "second"}, "pairs": 2, "bothWon": 1, "fromOnly": 0, "toOnly": 0, "neitherWon": 1},
+          {"from": {"deckHand": "keep", "opponentHand": "keep", "first": "deck", "position": "first"}, "to": {"deckHand": "mulligan", "opponentHand": "keep", "first": "deck", "position": "first"}, "pairs": 2, "bothWon": 0, "fromOnly": 1, "toOnly": 1, "neitherWon": 0},
+          {"from": {"deckHand": "keep", "opponentHand": "keep", "first": "deck", "position": "first"}, "to": {"deckHand": "mulligan", "opponentHand": "keep", "first": "opponent", "position": "second"}, "pairs": 2, "bothWon": 0, "fromOnly": 1, "toOnly": 0, "neitherWon": 1},
+          {"from": {"deckHand": "keep", "opponentHand": "keep", "first": "opponent", "position": "second"}, "to": {"deckHand": "mulligan", "opponentHand": "keep", "first": "deck", "position": "first"}, "pairs": 2, "bothWon": 0, "fromOnly": 1, "toOnly": 1, "neitherWon": 0},
+          {"from": {"deckHand": "keep", "opponentHand": "keep", "first": "opponent", "position": "second"}, "to": {"deckHand": "mulligan", "opponentHand": "keep", "first": "opponent", "position": "second"}, "pairs": 2, "bothWon": 0, "fromOnly": 1, "toOnly": 0, "neitherWon": 1},
+          {"from": {"deckHand": "mulligan", "opponentHand": "keep", "first": "deck", "position": "first"}, "to": {"deckHand": "mulligan", "opponentHand": "keep", "first": "opponent", "position": "second"}, "pairs": 2, "bothWon": 0, "fromOnly": 1, "toOnly": 0, "neitherWon": 1}
+        ]
+      }
+    }
+  ]
+}

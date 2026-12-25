@@ -1,0 +1,198 @@
+# La synthèse d'une campagne de simulations — format `1.0`
+
+<a id="synthese"></a>
+
+Une synthèse est tout ce qu'une [campagne](campaign.md) garde de ses parties : des comptes, et rien de brut. Ce document dit
+ce que chaque compte veut dire et par quoi il se divise ; rien ne le compte encore. Né avec la fiche
+[cyberpunk E14/1.2](../../../../../docs/tasks/cyberpunk/E14-simulations/1.2-la-synthese-et-ses-comptes.md), sur
+l'[ADR 0897](../../../../../docs/adr/0897-les-simulations-se-cadrent-en-deux-etapes-apres-le-retrait-du-php-synthese-par-campagne-rien-de-brut.md)
+et l'[ADR 0900](../../../../../docs/adr/0900-les-simulations-ont-un-hasard-par-source-des-variantes-imposees-et-une-synthese-par-adversaire-position-et-main.md).
+
+- **Le schéma** : [`CampaignSynthesis.schema.json`](../../Resources/Schema/CampaignSynthesis.schema.json).
+- **La garde** : [`Simulation/CyberpunkCampaignSynthesis`](../../Simulation/CyberpunkCampaignSynthesis.php), qui tient la forme,
+  [l'ordre des lignes](#comparer), [les sommes](#sommes) et l'accord avec la configuration.
+- **L'exemple** : [`synthesis-example.json`](synthesis-example.json), écrit à la main. Ses nombres sont inventés et ses parties
+  s'arrêtent au tour 2 ; il répond à la configuration ci-dessous, 1 liste × 2 graines × 4 variantes, soit 8 parties.
+
+```json
+{
+  "format": "1.0",
+  "deck": "yyr_river",
+  "opponents": {"lists": ["hanako_control_bbg"]},
+  "behaviours": {"deck": "baseline", "opponent": "baseline"},
+  "seeds": 2,
+  "variants": [
+    {"deckHand": "keep", "opponentHand": "keep", "first": "deck"},
+    {"deckHand": "mulligan", "opponentHand": "keep", "first": "deck"},
+    {"deckHand": "keep", "opponentHand": "keep", "first": "opponent"},
+    {"deckHand": "mulligan", "opponentHand": "keep", "first": "opponent"}
+  ],
+  "synthesis": ["actions", "measures", "opening_hand", "variants"],
+  "threads": 1
+}
+```
+
+<a id="regles"></a>
+## Quatre règles de lecture
+
+- **Tout se lit du deck étudié** : ses victoires, ses choix, ses mesures, sa main. L'adversaire est le contexte.
+- **Des comptes, jamais un pourcentage** : chaque compte est écrit à côté de ce qui le divise, et aucun échantillon n'est
+  écarté parce qu'il est petit.
+- **`wins` compte les victoires, et une égalité n'en est pas une** : les défaites sont `games − wins − draws`.
+- **Une ligne absente compte zéro**, et une partie de la synthèse que la configuration ne demande pas vaut `null`. Aucun objet
+  vide (`{}`) n'est écrit : la base le relirait comme une liste.
+
+<a id="forme"></a>
+## Par signature, puis par position
+
+| Clef | Ce qu'elle compte |
+|---|---|
+| `games` | les parties de la campagne |
+| `opponents[]` | une ligne par signature adverse, avec les listes (`lists`) qui l'ont représentée : leur nombre dit contre combien de listes elle est mesurée |
+| `opponents[].first`, `.second` | les parties où le deck étudié a joué premier, ou second (règle 7.5), toujours écrites toutes les deux |
+| `opponents[].variants` | [les variantes d'une même graine](#variantes), qui croisent les deux positions |
+
+Une position porte :
+
+| Compte | Ce qu'il compte | Se divise par |
+|---|---|---|
+| `games` | les parties jouées à cette position contre cette signature | `games` de la campagne |
+| `wins` | celles que le deck étudié a gagnées | `games` de la position |
+| `draws` | celles qui ont fini à égalité (règles 1.13.1, 1.17.1) | `games` de la position |
+
+**Une position additionne toutes les variantes de la campagne** : son taux de victoire mêle les mains gardées et les mains
+changées que la configuration impose. Le taux d'une variante seule est dans [`variants`](#variantes).
+
+<a id="actions"></a>
+## `actions` — les choix, par tour, par genre et par carte
+
+**Un choix** est une réponse du deck étudié à une demande du moteur. Une réponse que la variante impose — un mulligan, le premier
+joueur — n'est pas un choix : elle n'est ni offerte ni choisie. Une demande qui n'offrait qu'une réponse compte comme une autre :
+un taux de sélection de 100 % peut dire qu'il n'y avait rien d'autre à faire.
+
+| Compte | Ce qu'il compte | Se divise par |
+|---|---|---|
+| `actions[].turn` | le tour de la partie, compté pour les deux joueurs comme `turn` de [l'état](state.md#racine) ; `0` est la mise en place | — |
+| `actions[].games` | les parties qui ont atteint ce tour ; celles du tour 0 sont toutes celles de la position | `games` de la position |
+| `actions[].wins` | celles que le deck étudié a gagnées | `games` du tour |
+| `kinds[].offered` | les choix de ce tour où ce genre était offert, une fois par choix quel que soit le nombre d'actions de ce genre | — |
+| `kinds[].chosen` | les choix où ce genre a été pris | **le taux de sélection** : `offered` ; **la fréquence** : `games` du tour |
+| `kinds[].games` | les parties où il a été pris au moins une fois pendant ce tour | `games` du tour |
+| `kinds[].wins` | celles que le deck étudié a gagnées | `games` du genre |
+| `cards[].offered`, `.chosen`, `.games`, `.wins` | les mêmes, pour ce genre avec cette carte | les mêmes, sur la ligne de la carte ; la fréquence par `games` du tour |
+
+Tous les tours atteints par une partie au moins sont écrits, de 0 au dernier ; un genre ou une carte ne l'est que s'il a été
+offert. `offered` et `chosen` s'additionnent d'un tour à l'autre ; `games` et `wins` non, la même partie pouvant y être plusieurs
+fois. Entre les cartes d'un genre, seul `chosen` s'additionne : un même choix peut offrir deux cartes.
+
+**La carte d'un genre** :
+
+| Genres | La carte |
+|---|---|
+| `sell_for_turn`, `call_legend`, `react_call_legend`, `play_unit`, `play_gear`, `play_program`, `react_play_program`, `play_legend`, `go_solo`, `block` | celle que l'action désigne ; pour `play_gear`, le Gear et non son porteur |
+| `attack` | l'attaquant, jamais la cible |
+| `activate`, `react_activate` | celle dont la ligne est activée |
+| `apply_effect`, `decline_effect`, `choose_targets`, `choose_no_target`, `choose_option`, `choose_number`, `resolve_effect`, `apply_replacement` | la source de l'effet, jamais ce qu'il vise |
+| `go_first`, `go_second`, `keep_hand`, `use_mulligan`, `roll_gig`, `steal_gig`, `pass_turn`, `end_react_step` | aucune : `cards` est vide |
+
+<a id="mesures"></a>
+## `measures` — les quatre mesures
+
+Chacune est une somme sur les parties de la position. `total` se divise par `games` de la position, `inWins` — la part faite dans
+les parties gagnées — par ses `wins` : les deux moyennes se comparent.
+
+| Mesure | Ce qu'elle additionne |
+|---|---|
+| `powerPlayed` | la Power imprimée (règle 3.17.4) de chaque Unit, Legend et Gear que le deck étudié **joue**, par une action, {Go Solo} ou un effet ; un Gear compte parce que son porteur en hérite (3.17.3.1), un Program n'en a pas |
+| `eddiesSpent` | les €$ que le deck étudié paie (règle 11.11), pour jouer, appeler ou activer, avec un Eddie ou une Legend ; une carte jouée « for free » n'en paie aucun |
+| `rivalPowerDefeated` | la Power imprimée de chaque Unit adverse vaincue (règle 11.6), une Legend du field comprise (4.2.1), et celle des Gears qui partent au trash avec elle (11.6.3), quelle que soit la cause ; un Gear vaincu seul, ou une Unit partie autrement, ne compte pas |
+| `gigsStolen` | les Gigs que le deck étudié vole (règle 11.5), par une attaque ou par un effet ; un échange n'est pas un vol (6.7.2) |
+
+La Power est l'imprimée des deux côtés : ce que l'un pose et ce que l'autre élimine se comparent, sans les bonus d'un instant.
+
+<a id="main"></a>
+## `openingHand` — la main de départ, à trois grains
+
+Les mêmes parties rangées de trois façons :
+
+| Grain | Une ligne par |
+|---|---|
+| `hands` | main exacte : ses six cartes, un exemplaire par entrée, dans l'ordre de leurs clefs |
+| `presence` | carte présente, en un exemplaire ou plus |
+| `shapes` | forme : combien d'Units, de Gears et de Programs (règle 4.1), les trois faisant six |
+
+Chaque ligne porte trois sorts, chacun avec ses parties et ses victoires, `wins` se divisant par `games` du même sort :
+
+| Sort | Les parties où cette main |
+|---|---|
+| `kept` | a été distribuée et gardée |
+| `mulliganed` | a été distribuée et changée (règle 7.9.3) : ses victoires sont celles d'une **autre** main |
+| `received` | est arrivée par le mulligan |
+
+- **La main avec laquelle on gagne** : `kept` et `received` ensemble, les mains jouées.
+- **Garder ou changer cette main** : `kept` contre `mulliganed`, la même main de départ. Les deux échantillons viennent des mêmes
+  départs quand la campagne impose les deux cas ; sinon, c'est le comportement qui les a séparés.
+- **`presence` ne s'additionne pas** : une main y est autant de fois qu'elle a de cartes différentes.
+
+**Une main exacte est rare**, et la synthèse grandit avec elles : tirées au hasard dans les neuf listes de référence, 1 000
+graines gardées et changées donnent environ 1 900 mains différentes par signature et par position, et 10 000 graines de 10 000 à
+19 000.
+
+<a id="variantes"></a>
+## `variants` — l'écart entre les variantes d'une même graine
+
+**Un départ** est une graine contre une liste ; chaque variante le rejoue. Une variante s'écrit avec ses trois clefs de
+[la configuration](campaign.md#variantes) et la `position` que le deck étudié y a eue, que `first: null` laisse à la partie.
+
+| Compte | Ce qu'il compte | Se divise par |
+|---|---|---|
+| `results[].games` | les parties de cette variante à cette position | les départs : `lists` × `seeds` |
+| `results[].wins`, `.draws` | celles gagnées, celles à égalité | `games` de la ligne |
+| `gaps[].pairs` | les départs joués dans `from` et dans `to` à ces positions | les départs |
+| `gaps[].bothWon`, `.neitherWon` | ceux dont le résultat est le même : gagnés dans les deux, dans aucune | `pairs` |
+| `gaps[].fromOnly`, `.toOnly` | ceux que la variante change : gagnés dans l'une et pas dans l'autre | `pairs` |
+
+`toOnly − fromOnly`, divisé par `pairs`, est ce que `to` gagne sur `from`. Chaque paire de variantes est écrite une fois, `from`
+étant la première dans [l'ordre des lignes](#comparer) ; huit variantes imposées en font vingt-huit. Deux variantes qui ne diffèrent que
+par `first` disent ce que vaut de commencer : c'est pourquoi `variants` est à côté des positions et non dedans.
+
+<a id="comparer"></a>
+## Comparer deux synthèses
+
+**Une ligne se nomme par son contenu, jamais par son rang**, et chaque compte a donc un chemin à lui :
+`opponents[bbg].first.actions[1].kinds[roll_gig].chosen`. Deux synthèses se comparent chemin par chemin, un chemin absent
+valant zéro ; [`SynthesisRows::counts()`](../../Simulation/SynthesisRows.php) les rend.
+
+| Liste | Ce qui nomme une ligne |
+|---|---|
+| `opponents` | `signature` |
+| `actions` | `turn` |
+| `kinds` | `kind` |
+| `cards`, `presence` | `card` |
+| `hands` | `hand` |
+| `shapes` | `units`, `gears`, `programs` |
+| `results` | `variant` : `deckHand`, `opponentHand`, `first`, `position` |
+| `gaps` | `from`, puis `to` |
+
+**Les lignes sont dans l'ordre de leurs noms**, partie par partie : `null` d'abord, un entier par sa valeur, une chaîne par ses
+octets. La même configuration et la même graine rendent ainsi la même synthèse à l'octet, quel que soit l'ordre dans lequel les
+parties ont fini.
+
+<a id="sommes"></a>
+## Les sommes que la garde tient
+
+- Les positions font `games` de la campagne ; chaque signature a une partie par liste, par graine et par variante.
+- Le tour 0 compte toutes les parties de la position ; aucun tour n'en compte plus que le précédent.
+- `chosen` ne dépasse pas `offered` ; les cartes d'un genre sont choisies autant de fois que lui.
+- Dans `hands` comme dans `shapes`, `kept` + `mulliganed` fait les parties et les victoires de la position, et `kept` + `received`
+  aussi ; chaque ligne de `presence` est la somme des mains qui portent la carte.
+- `results` fait les parties, les victoires et les égalités de chaque position ; les quatre issues d'un écart font ses `pairs`.
+- Une partie de la synthèse est écrite si la configuration la demande, et seulement alors.
+
+Elle ne relit ni le type d'une carte ni la signature d'une liste : cela demande le corpus.
+
+<a id="hors-du-schema"></a>
+## Ce que la synthèse ne porte pas
+
+Ni la configuration, ni la graine, ni les réglages de la machine : ils sont à côté d'elle, sur la ligne `simulation_campaigns`. Ni
+les combos, ni les comptes d'une recherche, que E15 ajoutera par une version du format.

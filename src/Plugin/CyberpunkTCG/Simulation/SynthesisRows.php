@@ -1,0 +1,157 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\CyberpunkTCG\Simulation;
+
+/**
+ * The rows of a synthesis: what names each one, their order, and every count under a path that names its rows
+ * (cyberpunk E14/1.2, `document/engine/synthesis.md#comparer`).
+ *
+ * <a id="une-ligne"></a>
+ * **A row is named by its content, never by its rank**: `opponents[bbg].first.actions[3].kinds[attack].chosen` is the
+ * same count in two syntheses, whatever rows only one of them has. A row that is not written counts zero.
+ *
+ * <a id="l-ordre"></a>
+ * **The order is the one the engine writes without a rule of its own**: the parts of the name one after the other,
+ * `null` first, an integer by its value, a string by its bytes.
+ */
+final class SynthesisRows
+{
+    /** @var array<string, list<string>> each list of rows, and the keys that name one of its rows */
+    public const array NAMES = [
+        'opponents' => ['signature'],
+        'actions' => ['turn'],
+        'kinds' => ['kind'],
+        'cards' => ['card'],
+        'hands' => ['hand'],
+        'presence' => ['card'],
+        'shapes' => ['units', 'gears', 'programs'],
+        'results' => ['variant'],
+        'gaps' => ['from', 'to'],
+    ];
+
+    /** @var list<string> the parts of a variant in a name, whatever the order its keys were written in */
+    private const array VARIANT = ['deckHand', 'opponentHand', 'first', 'position'];
+
+    /**
+     * @param array<mixed> $synthesis one its schema accepts
+     *
+     * @return array<string, int> every count, by its path
+     */
+    public static function counts(array $synthesis): array
+    {
+        $counts = [];
+        foreach (self::walk($synthesis, '') as [$path, $count]) {
+            if (null !== $count) {
+                $counts[$path] = $count;
+            }
+        }
+
+        return $counts;
+    }
+
+    /**
+     * @param array<mixed> $synthesis one its schema accepts
+     *
+     * @return list<string> the path of every row that does not come after the one before it, twins included
+     */
+    public static function misplaced(array $synthesis): array
+    {
+        $misplaced = [];
+        foreach (self::walk($synthesis, '') as [$path, $count]) {
+            if (null === $count) {
+                $misplaced[] = $path;
+            }
+        }
+
+        return $misplaced;
+    }
+
+    /**
+     * @param list<mixed> $one
+     * @param list<mixed> $other
+     */
+    public static function compare(array $one, array $other): int
+    {
+        foreach ($one as $i => $part) {
+            $against = $other[$i] ?? null;
+            $order = \is_string($part) && \is_string($against) ? strcmp($part, $against) : $part <=> $against;
+            if (0 !== $order) {
+                return $order;
+            }
+        }
+
+        return \count($one) <=> \count($other);
+    }
+
+    /**
+     * @param array<mixed> $row
+     * @param list<string> $keys
+     *
+     * @return list<mixed> what names the row, its scalars in the order of its keys
+     */
+    public static function name(array $row, array $keys): array
+    {
+        $name = [];
+        foreach ($keys as $key) {
+            $part = $row[$key] ?? null;
+            $name = [...$name, ...match (true) {
+                !\is_array($part) => [$part],
+                array_is_list($part) => $part,
+                default => array_map(static fn (string $of): mixed => $part[$of] ?? null, self::VARIANT),
+            }];
+        }
+
+        return $name;
+    }
+
+    /**
+     * @param array<mixed> $node
+     * @param list<string> $named the keys that already name the node
+     *
+     * @return iterable<array{string, int|null}> a count under its path, or `null` under the path of a misplaced row
+     */
+    private static function walk(array $node, string $path, array $named = []): iterable
+    {
+        foreach ($node as $key => $value) {
+            $at = '' === $path ? (string) $key : $path.'.'.$key;
+            if (\in_array($key, $named, true)) {
+                continue;
+            }
+            if (\is_int($value)) {
+                yield [$at, $value];
+            } elseif (\is_array($value) && isset(self::NAMES[$key])) {
+                yield from self::rows($value, $at, self::NAMES[$key]);
+            } elseif (\is_array($value) && !array_is_list($value)) {
+                yield from self::walk($value, $at);
+            }
+        }
+    }
+
+    /**
+     * @param array<mixed> $rows
+     * @param list<string> $keys
+     *
+     * @return iterable<array{string, int|null}>
+     */
+    private static function rows(array $rows, string $path, array $keys): iterable
+    {
+        $before = null;
+        foreach ($rows as $row) {
+            \assert(\is_array($row));
+            $name = self::name($row, $keys);
+            $at = \sprintf('%s[%s]', $path, implode('/', array_map(self::written(...), $name)));
+            if (null !== $before && self::compare($before, $name) >= 0) {
+                yield [$at, null];
+            }
+            yield from self::walk($row, $at, $keys);
+            $before = $name;
+        }
+    }
+
+    private static function written(mixed $part): string
+    {
+        return \is_scalar($part) ? (string) $part : 'null';
+    }
+}

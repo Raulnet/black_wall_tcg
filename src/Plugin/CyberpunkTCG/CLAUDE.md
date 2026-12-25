@@ -117,7 +117,8 @@ de la mise en place à la victoire.
   (ADR 0889), `--no-fingerprint` comme une simulation (ADR 0894) — [le débit et ce qui le
   limite](document/engine/speed.md).
 - **Une campagne de simulations se décrit par un JSON à schéma** (`Simulation/CyberpunkSimulationCampaign`), que rien ne
-  joue encore — [la configuration](document/engine/campaign.md).
+  joue encore, et sa synthèse en comptes par signature adverse et par position (`Simulation/CyberpunkCampaignSynthesis`) — [la
+  configuration](document/engine/campaign.md), [la synthèse](document/engine/synthesis.md).
 - **Le moteur lit un deck sans base** : le port du corpus imprimé servi par l'export des cartes, une liste lue en trois
   Legends et un main deck tenus à 7.3, et l'état d'origine d'une partie — [le deck d'une
   partie](document/engine/README.md#le-deck).

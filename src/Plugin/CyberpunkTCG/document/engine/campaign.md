@@ -70,17 +70,15 @@ joue premier à la fin, et ce qui est imposé pour y arriver — le tirage, le c
 <a id="synthese"></a>
 ## Ce que la synthèse compte
 
-Les parties et les victoires se comptent toujours, par signature adverse et par position. `synthesis` demande le reste :
+Les parties, les victoires et les égalités se comptent toujours, par signature adverse et par position. `synthesis` demande le
+reste, que [la synthèse](synthesis.md) écrit sous sa propre clef :
 
-| Valeur | Ce qu'elle demande |
-|---|---|
-| `actions` | la fréquence et le taux de sélection de chaque genre d'action |
-| `measures` | la puissance posée, les ressources utilisées, la puissance adverse éliminée, les Gigs volés |
-| `opening_hand` | la main de départ, gardée ou changée |
-| `variants` | l'écart entre les variantes d'une même graine |
-
-La forme de ces comptes et leurs dénominateurs sont ceux de
-[la synthèse](../../../../../docs/tasks/cyberpunk/E14-simulations/1.2-la-synthese-et-ses-comptes.md), pas encore écrite.
+| Valeur | Ce qu'elle demande | Sa clef |
+|---|---|---|
+| `actions` | la fréquence et le taux de sélection de chaque genre d'action | [`actions`](synthesis.md#actions) |
+| `measures` | la puissance posée, les ressources utilisées, la puissance adverse éliminée, les Gigs volés | [`measures`](synthesis.md#mesures) |
+| `opening_hand` | la main de départ, gardée ou changée | [`openingHand`](synthesis.md#main) |
+| `variants` | l'écart entre les variantes d'une même graine | [`variants`](synthesis.md#variantes) |
 
 <a id="hors-du-schema"></a>
 ## Ce que le schéma ne dit pas

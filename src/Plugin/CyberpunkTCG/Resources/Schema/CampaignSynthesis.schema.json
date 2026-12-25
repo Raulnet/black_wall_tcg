@@ -1,0 +1,640 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cyberpunk_tcg/campaign-synthesis.schema.json",
+  "title": "Cyberpunk TCG — la synthèse d'une campagne de simulations",
+  "description": "Ce qu'une campagne rend, et rien de brut : des comptes du deck étudié, par signature adverse et par position. Le sens et le dénominateur de chaque compte : `document/engine/synthesis.md`.",
+  "$comment": "Version 1.0 (cyberpunk E14/1.2, ADR 0897 et 0900). L'ordre des lignes, leur unicité et les sommes sont tenus par `Simulation/CyberpunkCampaignSynthesis`.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "games",
+    "opponents"
+  ],
+  "properties": {
+    "format": {
+      "const": "1.0"
+    },
+    "games": {
+      "description": "Les parties jouées, toutes signatures et toutes positions.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "opponents": {
+      "description": "Une ligne par signature adverse.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/Opponent"
+      }
+    }
+  },
+  "$defs": {
+    "Signature": {
+      "description": "Le code de domaines d'un deck, tel que `Deck/CyberpunkDomainCode` l'écrit.",
+      "enum": [
+        "bbb",
+        "ggg",
+        "rrr",
+        "yyy",
+        "bbg",
+        "bbr",
+        "bby",
+        "ggb",
+        "ggr",
+        "ggy",
+        "rrb",
+        "rrg",
+        "rry",
+        "yyb",
+        "yyg",
+        "yyr",
+        "bgr",
+        "bgy",
+        "bry",
+        "gry"
+      ]
+    },
+    "List": {
+      "description": "Le nom d'un fichier de liste sous `Resources/Decks/`, sans son extension : `yyr_river`, `community/triple-b-bbb`.",
+      "type": "string",
+      "pattern": "^(community\\/)?[a-z0-9]+([_-][a-z0-9]+)*$"
+    },
+    "Card": {
+      "description": "Une carte du corpus, par sa clef : `mantis-blades`.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "Opponent": {
+      "description": "Ce que la campagne a mesuré contre les listes d'une signature.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "signature",
+        "lists",
+        "first",
+        "second",
+        "variants"
+      ],
+      "properties": {
+        "signature": {
+          "$ref": "#/$defs/Signature"
+        },
+        "lists": {
+          "description": "Les listes adverses jouées sous cette signature, dans l'ordre de leurs noms.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/List"
+          }
+        },
+        "first": {
+          "$ref": "#/$defs/Position"
+        },
+        "second": {
+          "$ref": "#/$defs/Position"
+        },
+        "variants": {
+          "$ref": "#/$defs/Variants"
+        }
+      }
+    },
+    "Position": {
+      "description": "Les parties où le deck étudié a joué premier, ou second.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "games",
+        "wins",
+        "draws",
+        "actions",
+        "measures",
+        "openingHand"
+      ],
+      "properties": {
+        "games": {
+          "description": "Les parties jouées à cette position.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "wins": {
+          "description": "Celles que le deck étudié a gagnées.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "draws": {
+          "description": "Celles qui ont fini à égalité (règles 1.13.1, 1.17.1).",
+          "type": "integer",
+          "minimum": 0
+        },
+        "actions": {
+          "description": "`null` quand la configuration ne demande pas `actions` ; sinon une ligne par tour atteint, le tour 0 étant la mise en place.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/Turn"
+          }
+        },
+        "measures": {
+          "$ref": "#/$defs/Measures"
+        },
+        "openingHand": {
+          "$ref": "#/$defs/OpeningHand"
+        }
+      }
+    },
+    "Turn": {
+      "description": "Un tour de la partie, et les choix du deck étudié pendant ce tour.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "turn",
+        "games",
+        "wins",
+        "kinds"
+      ],
+      "properties": {
+        "turn": {
+          "description": "Le tour de la partie, compté pour les deux joueurs ; 0 est la mise en place.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "games": {
+          "description": "Les parties qui ont atteint ce tour.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "wins": {
+          "description": "Celles que le deck étudié a gagnées.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "kinds": {
+          "description": "Une ligne par genre d'action offert au moins une fois.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Kind"
+          }
+        }
+      }
+    },
+    "Kind": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "offered",
+        "chosen",
+        "games",
+        "wins",
+        "cards"
+      ],
+      "properties": {
+        "kind": {
+          "description": "Un genre de réponse du moteur (`request/action_kind.rs`).",
+          "enum": [
+            "go_first",
+            "go_second",
+            "keep_hand",
+            "use_mulligan",
+            "roll_gig",
+            "sell_for_turn",
+            "call_legend",
+            "play_unit",
+            "play_gear",
+            "play_program",
+            "play_legend",
+            "attack",
+            "pass_turn",
+            "activate",
+            "go_solo",
+            "react_call_legend",
+            "end_react_step",
+            "block",
+            "react_play_program",
+            "react_activate",
+            "steal_gig",
+            "apply_effect",
+            "decline_effect",
+            "choose_targets",
+            "choose_no_target",
+            "choose_option",
+            "choose_number",
+            "resolve_effect",
+            "apply_replacement"
+          ]
+        },
+        "offered": {
+          "description": "Les choix où ce genre était offert.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "chosen": {
+          "description": "Ceux où il a été choisi.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "games": {
+          "description": "Les parties où il a été choisi au moins une fois pendant ce tour.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "wins": {
+          "description": "Celles que le deck étudié a gagnées.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "cards": {
+          "description": "Une ligne par carte offerte ; vide pour un genre qui n'a pas de carte.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ActedCard"
+          }
+        }
+      }
+    },
+    "ActedCard": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "card",
+        "offered",
+        "chosen",
+        "games",
+        "wins"
+      ],
+      "properties": {
+        "card": {
+          "$ref": "#/$defs/Card"
+        },
+        "offered": {
+          "description": "Les choix où ce genre était offert avec cette carte.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "chosen": {
+          "description": "Ceux où il a été choisi avec cette carte.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "games": {
+          "description": "Les parties où il l'a été au moins une fois pendant ce tour.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "wins": {
+          "description": "Celles que le deck étudié a gagnées.",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "Measures": {
+      "description": "`null` quand la configuration ne demande pas `measures`.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "powerPlayed",
+        "eddiesSpent",
+        "rivalPowerDefeated",
+        "gigsStolen"
+      ],
+      "properties": {
+        "powerPlayed": {
+          "$ref": "#/$defs/Measure"
+        },
+        "eddiesSpent": {
+          "$ref": "#/$defs/Measure"
+        },
+        "rivalPowerDefeated": {
+          "$ref": "#/$defs/Measure"
+        },
+        "gigsStolen": {
+          "$ref": "#/$defs/Measure"
+        }
+      }
+    },
+    "Measure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "total",
+        "inWins"
+      ],
+      "properties": {
+        "total": {
+          "description": "La somme sur toutes les parties de la position.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "inWins": {
+          "description": "La part de cette somme faite dans les parties gagnées.",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "OpeningHand": {
+      "description": "`null` quand la configuration ne demande pas `opening_hand` ; les mêmes parties, rangées à trois grains.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "hands",
+        "presence",
+        "shapes"
+      ],
+      "properties": {
+        "hands": {
+          "description": "La main exacte.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Hand"
+          }
+        },
+        "presence": {
+          "description": "La présence d'une carte, en un exemplaire ou plus.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Presence"
+          }
+        },
+        "shapes": {
+          "description": "La forme : combien de cartes de chaque type.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Shape"
+          }
+        }
+      }
+    },
+    "Hand": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "hand",
+        "kept",
+        "mulliganed",
+        "received"
+      ],
+      "properties": {
+        "hand": {
+          "description": "Les six cartes, un exemplaire par entrée, dans l'ordre de leurs clefs.",
+          "type": "array",
+          "minItems": 6,
+          "maxItems": 6,
+          "items": {
+            "$ref": "#/$defs/Card"
+          }
+        },
+        "kept": {
+          "$ref": "#/$defs/Outcome"
+        },
+        "mulliganed": {
+          "$ref": "#/$defs/Outcome"
+        },
+        "received": {
+          "$ref": "#/$defs/Outcome"
+        }
+      }
+    },
+    "Presence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "card",
+        "kept",
+        "mulliganed",
+        "received"
+      ],
+      "properties": {
+        "card": {
+          "$ref": "#/$defs/Card"
+        },
+        "kept": {
+          "$ref": "#/$defs/Outcome"
+        },
+        "mulliganed": {
+          "$ref": "#/$defs/Outcome"
+        },
+        "received": {
+          "$ref": "#/$defs/Outcome"
+        }
+      }
+    },
+    "Shape": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "units",
+        "gears",
+        "programs",
+        "kept",
+        "mulliganed",
+        "received"
+      ],
+      "properties": {
+        "units": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6
+        },
+        "gears": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6
+        },
+        "programs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6
+        },
+        "kept": {
+          "$ref": "#/$defs/Outcome"
+        },
+        "mulliganed": {
+          "$ref": "#/$defs/Outcome"
+        },
+        "received": {
+          "$ref": "#/$defs/Outcome"
+        }
+      }
+    },
+    "Outcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "games",
+        "wins"
+      ],
+      "properties": {
+        "games": {
+          "description": "Les parties.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "wins": {
+          "description": "Celles que le deck étudié a gagnées.",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "Variants": {
+      "description": "`null` quand la configuration ne demande pas `variants`.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "results",
+        "gaps"
+      ],
+      "properties": {
+        "results": {
+          "description": "Une ligne par variante et par position.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Result"
+          }
+        },
+        "gaps": {
+          "description": "Une ligne par paire de variantes, chacune à sa position ; vide quand la campagne n'en joue qu'une.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Gap"
+          }
+        }
+      }
+    },
+    "Variant": {
+      "description": "Une variante de la configuration, et la position que le deck étudié y a eue.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "deckHand",
+        "opponentHand",
+        "first",
+        "position"
+      ],
+      "properties": {
+        "deckHand": {
+          "description": "La main de départ du deck étudié : gardée, ou changée par son mulligan (règle 7.9.3) ; `null`, son comportement en décide.",
+          "enum": [
+            "keep",
+            "mulligan",
+            null
+          ]
+        },
+        "opponentHand": {
+          "description": "La main de départ de l'adversaire : gardée, ou changée par son mulligan (règle 7.9.3) ; `null`, son comportement en décide.",
+          "enum": [
+            "keep",
+            "mulligan",
+            null
+          ]
+        },
+        "first": {
+          "description": "Qui joue premier (règle 7.5) ; `null`, la graine et les comportements en décident.",
+          "enum": [
+            "deck",
+            "opponent",
+            null
+          ]
+        },
+        "position": {
+          "enum": [
+            "first",
+            "second"
+          ]
+        }
+      }
+    },
+    "Result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "variant",
+        "games",
+        "wins",
+        "draws"
+      ],
+      "properties": {
+        "variant": {
+          "$ref": "#/$defs/Variant"
+        },
+        "games": {
+          "description": "Les parties.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "wins": {
+          "description": "Celles que le deck étudié a gagnées.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "draws": {
+          "description": "Celles qui ont fini à égalité.",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "Gap": {
+      "description": "Des départs joués dans deux variantes, comparés un à un ; un départ est une graine contre une liste.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "from",
+        "to",
+        "pairs",
+        "bothWon",
+        "fromOnly",
+        "toOnly",
+        "neitherWon"
+      ],
+      "properties": {
+        "from": {
+          "$ref": "#/$defs/Variant"
+        },
+        "to": {
+          "$ref": "#/$defs/Variant"
+        },
+        "pairs": {
+          "description": "Les départs joués dans les deux.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "bothWon": {
+          "description": "Ceux que le deck étudié gagne dans les deux.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "fromOnly": {
+          "description": "Ceux qu'il ne gagne que dans `from`.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "toOnly": {
+          "description": "Ceux qu'il ne gagne que dans `to`.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "neitherWon": {
+          "description": "Ceux qu'il ne gagne dans aucune.",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}
