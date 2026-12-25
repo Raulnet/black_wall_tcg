@@ -1278,11 +1278,12 @@ e2e-server-stop: ## Stop the e2e PHP server (port 8001) without touching the dev
 ## e2e-campaign-worker: Start the process that plays the campaigns the e2e launches (cyberpunk E14/5.1)
 # Le service `worker` ne lit que la base de dev : celle de l'e2e demande le sien, que le conteneur `node` ne peut pas
 # démarrer lui-même. Il ne vit que le temps d'une suite, dans le conteneur `php` : relancé à chaque passage, pour jouer le
-# code du moment, il s'arrête seul au bout d'une heure. Le balayage est celui de `e2e-server-stop` ; il ne voit que les
+# code du moment, il s'arrête seul au bout de quatre heures : la suite entière en a pris près de deux, et les campagnes
+# passent parmi les derniers fichiers. Le balayage est celui de `e2e-server-stop` ; il ne voit que les
 # processus de ce conteneur, jamais ceux de `worker`.
-e2e-campaign-worker: e2e-campaign-worker-stop ## Start the campaign worker of the e2e database, for one hour, replacing the previous one
-	@docker compose exec -d -e DATABASE_URL="$(E2E_DATABASE_URL)" php php bin/console messenger:consume simulations --time-limit=3600
-	@echo "e2e-campaign-worker : démarré pour une heure, base $(E2E_DB)"
+e2e-campaign-worker: e2e-campaign-worker-stop ## Start the campaign worker of the e2e database, for four hours, replacing the previous one
+	@docker compose exec -d -e DATABASE_URL="$(E2E_DATABASE_URL)" php php bin/console messenger:consume simulations --time-limit=14400
+	@echo "e2e-campaign-worker : démarré pour quatre heures, base $(E2E_DB)"
 
 ## e2e-campaign-worker-stop: Stop that process, and wait up to ten seconds for it to be gone
 # Il tient une connexion à la base e2e, que `db-e2e` ne peut pas supprimer tant qu'elle est ouverte. Il s'arrête aussitôt, une
