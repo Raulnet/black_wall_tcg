@@ -1,0 +1,19 @@
+{
+  "format": "1.0",
+  "deck": "ola_rrg",
+  "opponents": {"lists": ["gig_control_ggy", "hanako_control_bbg", "ideal_blue_mono_bbb", "ola_rrg", "ola_rrg_jackie", "ola_rry", "relic_smasher_yyy", "yyr", "yyr_river"]},
+  "behaviours": {"deck": "baseline", "opponent": "baseline"},
+  "seeds": 300,
+  "variants": [
+    {"deckHand": "keep", "opponentHand": "keep", "first": "deck"},
+    {"deckHand": "mulligan", "opponentHand": "keep", "first": "deck"},
+    {"deckHand": "keep", "opponentHand": "mulligan", "first": "deck"},
+    {"deckHand": "mulligan", "opponentHand": "mulligan", "first": "deck"},
+    {"deckHand": "keep", "opponentHand": "keep", "first": "opponent"},
+    {"deckHand": "mulligan", "opponentHand": "keep", "first": "opponent"},
+    {"deckHand": "keep", "opponentHand": "mulligan", "first": "opponent"},
+    {"deckHand": "mulligan", "opponentHand": "mulligan", "first": "opponent"}
+  ],
+  "synthesis": ["opening_hand", "variants"],
+  "threads": 12
+}
