@@ -30,6 +30,7 @@ tasks avec Raulnet **au moment de la démarrer**, jamais avant.
 | **E12** | [Comparaison et retrait du PHP](E12-retrait-du-moteur-php/README.md) | valider le Rust par quatre critères cumulés, y jouer le plateau, puis supprimer le moteur PHP | fermée le 2026-12-24 (vingt-huit fiches — ADR 0898, ADR 0903), 28/28 : le moteur PHP est supprimé, le Rust fait foi |
 | **E13** | [Vitesse du moteur Rust](E13-vitesse-du-moteur-rust/README.md) | jouer ses simulations aussi vite que son profil le permet, et dire au jeu suivant comment migrer | cadrée le 2026-12-23 (treize fiches — ADR 0891, 0892, 0893, 0894, 0895) ; **fermée le 2026-12-23**, 13 fiches sur 13 |
 | **E14** | [Simulations](E14-simulations/README.md) | décrire une campagne par une configuration, la jouer sur le Rust et comparer ses synthèses | fermée le 2026-12-25 (dix-neuf fiches — ADR 0897, ADR 0900, ADR 0903, ADR 0905, ADR 0906, ADR 0907), 19/19 : une campagne se décrit, se joue sur le Rust et se compare ; la première étude est publiée |
+| **E15** | [Siège MCTS](E15-siege-mcts/README.md) | décider par une recherche MCTS sans plan, et compter les combos qu'elle joue | proposée, non cadrée (ADR 0896, ADR 0897) |
 | **E16** | [Values](E16-values/README.md) | déclarer les values d'un deck, les mesurer contre les règles et contre l'adversaire, et lire le comportement du deck sur leur courbe | cadrée le 2026-12-25 (une fiche — ADR 0908), 0/1 ; la suite se cadre après la 0.1 |
 
 **L'ordre est celui de Raulnet** (2026-12-08) : le moteur d'abord, et dans le moteur, le démarrage d'une partie
@@ -116,6 +117,13 @@ d'abord. L'IA est le but ; elle est la dernière parce qu'elle décide dans une 
 - **Critère de sortie** : une campagne décrite en JSON se lance par une commande et depuis l'admin ; sa synthèse est en base avec sa configuration et sa graine, et se rejoue à l'identique ; elle se lit par adversaire, par position et par main de départ ; deux synthèses se comparent à l'écran ; une graine se joue en huit variantes ; le nombre de fils ne dépasse pas le plafond de la machine ; rien de ce qui est propre à Cyberpunk n'est dans le Core ni dans `native/core`.
 - **Ce qu'elle attend** : le retrait du moteur PHP (E12) — son hasard par source réécrit une fois les parties de référence, ce qui ne se fait que quand le Rust est seul à faire foi ([ADR 0900](../../adr/0900-les-simulations-ont-un-hasard-par-source-des-variantes-imposees-et-une-synthese-par-adversaire-position-et-main.md)).
 - **Ce qu'elle laisse derrière elle** : le siège MCTS et les combos, proposés comme E15 ([la proposition](E14-simulations/README.md#e15), [ADR 0896](../../adr/0896-le-mcts-peut-jouer-contre-un-humain-a-la-place-de-baseline.md)).
+
+### E15 — Siège MCTS (proposée, non cadrée)
+
+- **Objectif** : un siège de Cyberpunk TCG décide par une recherche MCTS sans plan, déterministe par sa graine, se choisit dans une campagne et à la création d'une partie, et les suites de coups qu'il joue se comptent en combos par adversaire et par position.
+- **Critère de sortie** : le comportement `mcts` se choisit dans une configuration et à la création d'une partie ; la recherche ne lit que ce que la vue de son siège permet, prouvé ; la même graine rend la même partie ; la synthèse porte les comptes de la recherche et les combos ; payer ou non un effet optionnel se compare ; un humain joue contre lui au plateau, son délai mesuré ; les trois scénarios sont publiés.
+- **Ce qu'elle attend** : E14, fermée ; son cadrage avec Raulnet ([la proposition](E14-simulations/README.md#e15)).
+- **Ce qu'elle laisse derrière elle** : le MCTS guidé par un plan, qui attend les plans d'E10.
 
 ### E16 — Values (cadrée le 2026-12-25)
 
