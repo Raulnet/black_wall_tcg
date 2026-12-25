@@ -848,13 +848,15 @@ le limite, la mesure du plafond de fils et ce qu'il donne pour une campagne. Le 
 ## Les comptes d'une partie — `count/`
 
 Ce que [la synthèse d'une campagne](synthesis.md) compte d'UNE partie, tenu pendant qu'elle se joue
-([E14/2.2](../../../../../docs/tasks/cyberpunk/E14-simulations/2.2-les-comptes-d-une-partie-en-rust.md)) : son issue, `actions` et
-`measures`, pour le deck d'un siège. Ni la main de départ, ni l'addition de plusieurs parties. Aucune route ne les sert.
+([E14/2.2](../../../../../docs/tasks/cyberpunk/E14-simulations/2.2-les-comptes-d-une-partie-en-rust.md),
+[2.4](../../../../../docs/tasks/cyberpunk/E14-simulations/2.4-la-main-de-depart-dans-les-comptes.md)) : son issue, `actions`, `measures` et
+`openingHand`, pour le deck d'un siège. Pas l'addition de plusieurs parties. Aucune route ne les sert.
 
 | Fichier | Ce qu'il fait |
 |---|---|
 | `count/mod.rs` | `Watch`, ce qui regarde une partie se jouer ; `Counter`, qui la compte ; `Unwatched`, qui ne fait rien |
 | `count/form.rs` | `PositionCount` : une position de la synthèse où la partie vaut 1, ses lignes rangées sous leur nom |
+| `count/hand.rs` | `OpeningHandCount` : la main de départ à ses trois grains, chaque ligne avec ses trois sorts |
 | `whole_game.rs` | `play_counted()` : une partie sans empreinte, avec ses comptes et [ce qui lui est imposé](#ce-qui-est-impose) |
 
 - **Il ne juge aucune règle** : il lit l'offre et la réponse de chaque choix, les cartes dépensées, et ce que les pas `fight`, `steal` et
@@ -864,6 +866,8 @@ Ce que [la synthèse d'une campagne](synthesis.md) compte d'UNE partie, tenu pen
   branche ([le coût nul](../../../../../native/cyberpunk/src/count/mod.rs)). Compter coûte environ 6 % du débit ([la mesure](speed.md#compter)).
 - **Une réponse imposée n'est pas un choix** : la boucle signale un choix (`choosing`) et une réponse jouée (`answered`) par deux appels, et
   une réponse [imposée](#ce-qui-est-impose) ne fait que le second.
+- **La main de départ se lit dans l'état que laissent deux pas**, `shuffle_and_draw` (7.9.1) et `mulligan_redraw` (7.9.3.3) : gardée quand le
+  second n'a pas lieu pour ce siège, que le mulligan soit choisi ou imposé.
 
 <a id="les-capacites"></a>
 ## Les capacités d'une carte et le registre du moteur — `effect/ability.rs`, `coverage/`

@@ -3,8 +3,8 @@
 <a id="synthese"></a>
 
 Une synthèse est tout ce qu'une [campagne](campaign.md) garde de ses parties : des comptes, et rien de brut. Ce document dit
-ce que chaque compte veut dire et par quoi il se divise. Le moteur compte [une partie](README.md#les-comptes-d-une-partie), sans
-sa main de départ ; rien n'en additionne encore. Né avec la fiche
+ce que chaque compte veut dire et par quoi il se divise. Le moteur compte [une partie](README.md#les-comptes-d-une-partie) ;
+rien n'en additionne encore. Né avec la fiche
 [cyberpunk E14/1.2](../../../../../docs/tasks/cyberpunk/E14-simulations/1.2-la-synthese-et-ses-comptes.md), sur
 l'[ADR 0897](../../../../../docs/adr/0897-les-simulations-se-cadrent-en-deux-etapes-apres-le-retrait-du-php-synthese-par-campagne-rien-de-brut.md)
 et l'[ADR 0900](../../../../../docs/adr/0900-les-simulations-ont-un-hasard-par-source-des-variantes-imposees-et-une-synthese-par-adversaire-position-et-main.md).
@@ -121,6 +121,8 @@ Les mêmes parties rangées de trois façons :
 | `hands` | main exacte : ses six cartes, un exemplaire par entrée, dans l'ordre de leurs clefs |
 | `presence` | carte présente, en un exemplaire ou plus |
 | `shapes` | forme : combien d'Units, de Gears et de Programs (règle 4.1), les trois faisant six |
+
+Une Legend n'y est jamais : le deck d'où la main est piochée (7.9.1) n'en contient aucune (7.3).
 
 Chaque ligne porte trois sorts, chacun avec ses parties et ses victoires, `wins` se divisant par `games` du même sort :
 

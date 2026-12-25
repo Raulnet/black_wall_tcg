@@ -125,7 +125,8 @@ les verdicts prend maintenant la moitié du temps (50 et 51 %), les effets 28 et
 `make engine-bench GAME=cyberpunk_tcg PASSES=10 COUNT=1` joue les mêmes parties en tenant [les comptes](README.md#les-comptes-d-une-partie)
 d'une simulation. Mesuré le 2026-12-25 ([E14/2.2](../../../../../docs/tasks/cyberpunk/E14-simulations/2.2-les-comptes-d-une-partie-en-rust.md#mesures)),
 un fil, quatre lancements à tour de rôle : **2,21 ms par partie contre 2,09 sans compter**, environ 6 % du débit. Cette session était plus lente que celle du
-tableau d'en haut : seul l'écart se compare.
+tableau d'en haut : seul l'écart se compare. La main de départ, comptée depuis la
+[2.4](../../../../../docs/tasks/cyberpunk/E14-simulations/2.4-la-main-de-depart-dans-les-comptes.md#mesures), n'y ajoute rien de mesurable.
 
 <a id="limites"></a>
 ## Ce qui limite encore
