@@ -18,10 +18,10 @@ use crate::setup::{self, Imposed, OpeningHand};
 use crate::state::{EffectInstance, EffectSource, GameEnd, GameResult, ReplacedMark, ReplacedVerb, RequestKind};
 use crate::whole_game::{self, MAX_TURNS};
 
-const BASELINE: [CpuBehaviour; 2] = [CpuBehaviour::Baseline; 2];
+pub(super) const BASELINE: [CpuBehaviour; 2] = [CpuBehaviour::Baseline; 2];
 
 /// Les deux parties de `counted-games.json`, chacune son origine et l'empreinte que `measure.md` publie.
-fn games() -> Vec<(GameState, String)> {
+pub(super) fn games() -> Vec<(GameState, String)> {
     let data: Value = serde_json::from_str(include_str!("../../tests/counted-games.json")).unwrap();
     let book = CardBook::shared().unwrap();
     let deck = |name: &Value| deck::read(data["lists"][name.as_str().unwrap()].as_str().unwrap(), book).unwrap();
@@ -214,10 +214,9 @@ fn compter_ne_change_rien_a_la_partie_et_ses_comptes_tiennent_les_sommes() {
     }
 }
 
-fn sums(position: &Value) {
+pub(super) fn sums(position: &Value) {
     let keys: Vec<&String> = position.as_object().unwrap().keys().collect();
     assert_eq!(keys.len(), 6, "{keys:?}");
-    assert_eq!(position["openingHand"], Value::Null);
     let of = |row: &Value, key: &str| row[key].as_i64().unwrap_or_else(|| panic!("{key} : {row}"));
     let rows = |row: &Value, key: &str| row[key].as_array().unwrap().clone();
     let ordered = |rows: &[Value], key: &str| rows.is_sorted_by(|one, next| one[key].as_str() < next[key].as_str());
@@ -243,6 +242,46 @@ fn sums(position: &Value) {
         }
         before = turn;
     }
+    hand_sums(position);
+}
+
+/// Celles d'`openingHand` : `hands` et `shapes` rangent chacun toutes les parties, deux fois ; `presence` se redérive.
+fn hand_sums(position: &Value) {
+    let of = |row: &Value| ["games", "wins"].map(|key| row[key].as_i64().unwrap());
+    let summed = |rows: &[&Value], fates: &[&str]| {
+        let all = rows.iter().flat_map(|row| fates.iter().map(|&fate| of(&row[fate])));
+        all.fold([0, 0], |sum, one| [sum[0] + one[0], sum[1] + one[1]])
+    };
+    let rows = |grain: &str| position["openingHand"][grain].as_array().unwrap().clone();
+    let cards = |hand: &Value| -> Vec<String> { serde_json::from_value(hand["hand"].clone()).unwrap() };
+    for grain in ["hands", "shapes"] {
+        let rows = rows(grain);
+        for fates in [["kept", "mulliganed"], ["kept", "received"]] {
+            assert_eq!(
+                summed(&rows.iter().collect::<Vec<_>>(), &fates),
+                of(position),
+                "{grain} {fates:?}"
+            );
+        }
+    }
+    let hands = rows("hands");
+    assert!(hands.is_sorted_by_key(&cards));
+    let mut held: Vec<String> = hands.iter().flat_map(&cards).collect();
+    held.sort_unstable();
+    held.dedup();
+    let presence = rows("presence");
+    let named: Vec<&str> = presence.iter().map(|row| row["card"].as_str().unwrap()).collect();
+    assert_eq!(named, held);
+    for row in &presence {
+        let card = row["card"].as_str().unwrap().to_owned();
+        let holding: Vec<&Value> = hands.iter().filter(|hand| cards(hand).contains(&card)).collect();
+        for fate in ["kept", "mulliganed", "received"] {
+            assert_eq!(summed(&holding, &[fate]), of(&row[fate]), "{card} {fate}");
+        }
+    }
+    let shape = |row: &Value| ["units", "gears", "programs"].map(|kind| row[kind].as_i64().unwrap());
+    let shapes = rows("shapes");
+    assert!(shapes.is_sorted_by_key(shape) && shapes.iter().all(|row| shape(row).iter().sum::<i64>() == 6));
 }
 
 /// Le compteur du siège 0, un pas à la fois, sur l'origine de la première partie : une carte y est où qu'elle soit.
@@ -486,6 +525,7 @@ fn l_ordre_des_effets_et_des_remplacements_nomme_la_source_de_chacun() {
     });
     seen.state.first_player = Some(1);
     let count = seen.counter.settled(&seen.state).unwrap();
+    assert_eq!(count.position.opening_hand, None, "aucune main n'y a été distribuée");
     // Deux effets de la même carte : elle est offerte une fois par choix.
     let expected = [
         "T0 apply_replacement 1/1 : mantis-blades 1/1, v-streetkid 1/0",
@@ -527,6 +567,11 @@ fn une_reponse_imposee_n_est_pas_un_choix() {
     assert_eq!(lines(&all.position), without(&["T0 "]));
     assert_eq!(all.position.actions[0].games, 1, "le tour 0 est atteint quand même");
     assert_eq!((all.first, &all.position.measures), (true, &free.position.measures));
+    let hand = &free.position.opening_hand;
+    assert!(
+        hand.is_some() && all.position.opening_hand == *hand,
+        "gardée de force ou non"
+    );
     sums(&serde_json::to_value(&all.position).unwrap());
 
     let hand = imposing([keep, None], None);

@@ -1,5 +1,5 @@
-//! Les comptes d'UNE partie (cyberpunk E14/2.2), pris pendant qu'elle se joue : ce que
-//! `document/engine/synthesis.md` compte du deck étudié, hors main de départ (2.4). Rien de brut n'en reste (ADR 0897).
+//! Les comptes d'UNE partie (cyberpunk E14/2.2, 2.4), pris pendant qu'elle se joue : ce que
+//! `document/engine/synthesis.md` compte du deck étudié. Rien de brut n'en reste (ADR 0897).
 //!
 //! <a id="ce-qu-il-lit"></a>
 //! **Il lit ce que le moteur montre déjà**, et ne juge aucune règle : l'offre et la réponse d'un siège
@@ -16,21 +16,30 @@
 //! **Un choix et une réponse sont deux appels.** Une réponse que la variante impose ([`crate::setup::Imposed`]) n'est pas un
 //! choix : la boucle n'appelle alors que [`Watch::answered`], et le reste se compte comme d'habitude.
 //!
+//! <a id="la-main-de-depart"></a>
+//! **La main de départ se lit dans l'état que laissent deux pas** : `shuffle_and_draw` la distribue (7.9.1),
+//! `mulligan_redraw` du siège étudié en donne une autre (7.9.3.3). Que le mulligan soit choisi ou imposé n'y change rien.
+//!
 //! **La forme est celle d'une position de la synthèse** ([`PositionCount`]) : la partie y vaut 1, et la campagne (3.1)
 //! additionne deux positions champ par champ, ligne de même nom par ligne de même nom.
 
 mod form;
+mod hand;
+#[cfg(test)]
+mod hand_tests;
 #[cfg(test)]
 mod tests;
 
 pub use form::{Acts, KindCount, Measure, Measures, PositionCount, TurnCount};
+pub use hand::{Fates, OpeningHandCount, Outcome, Shape};
 
 use crate::cards::CardBook;
 use crate::cards::ast::CardType;
 use crate::effect::{ability, targets};
 use crate::fact::Fact;
-use crate::referee::{Guard, InstructionBody, Revealed, StepTaken};
+use crate::referee::{Guard, ImposedStep, InstructionBody, Revealed, StepTaken};
 use crate::request::{ActionKind, LegalAction, Offer, designation};
+use crate::setup::SetupStep;
 use crate::state::{CardInstance, GameState, ZoneKind};
 use crate::turn::play_rules;
 
@@ -69,6 +78,9 @@ pub struct GameCount {
 pub(crate) struct Counter {
     deck: i64,
     book: &'static CardBook,
+    /// La main distribuée, puis celle du mulligan ([où elles se lisent](self#la-main-de-depart)).
+    dealt: Option<Vec<String>>,
+    received: Option<Vec<String>>,
     turns: Vec<TurnCount>,
     power_played: i64,
     eddies_spent: i64,
@@ -81,6 +93,8 @@ impl Counter {
         Ok(Counter {
             deck,
             book: play_rules::book()?,
+            dealt: None,
+            received: None,
             turns: Vec::new(),
             power_played: 0,
             eddies_spent: 0,
@@ -100,6 +114,10 @@ impl Counter {
             turn.settle(won);
         }
         let sum = |total| Measure::of(total, won);
+        let dealt = self.dealt.as_deref();
+        let opening_hand = dealt
+            .map(|dealt| OpeningHandCount::of(dealt, self.received.as_deref(), won))
+            .transpose()?;
 
         Ok(GameCount {
             first: first == self.deck,
@@ -114,9 +132,18 @@ impl Counter {
                     gigs_stolen: sum(self.gigs_stolen),
                 },
                 actions: self.turns,
-                opening_hand: (),
+                opening_hand,
             },
         })
+    }
+
+    /// Les cartes de la main du deck étudié, dans l'ordre de leurs clefs.
+    fn hand(&self, state: &GameState) -> Vec<String> {
+        let hand = &state.seats[usize::from(self.deck == 1)].zones.hand;
+        let mut cards: Vec<String> = hand.iter().map(|card| card.card.slug().to_owned()).collect();
+        cards.sort_unstable();
+
+        cards
     }
 
     /// Le compte de ce tour, ceux d'avant écrits au besoin.
@@ -186,6 +213,13 @@ impl Counter {
 
 impl Watch for Counter {
     fn stepped(&mut self, step: &StepTaken) -> Result<(), Guard> {
+        match step.step {
+            ImposedStep::Setup(SetupStep::ShuffleAndDraw) => self.dealt = Some(self.hand(&step.state)),
+            ImposedStep::Setup(SetupStep::MulliganRedraw) if step.seat == Some(self.deck) => {
+                self.received = Some(self.hand(&step.state));
+            }
+            _ => {}
+        }
         match &step.revealed {
             Revealed::Fight { defeated, .. } | Revealed::FightResumed { defeated, .. } => {
                 for piece in defeated {

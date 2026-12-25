@@ -6,6 +6,8 @@ use std::collections::BTreeMap;
 
 use serde::{Serialize, Serializer};
 
+use super::hand::OpeningHandCount;
+
 /// `opponents[].first` ou `.second`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -16,8 +18,8 @@ pub struct PositionCount {
     /// Un tour par case, sa place étant son numéro.
     pub actions: Vec<TurnCount>,
     pub measures: Measures,
-    /// La main de départ, que la fiche 2.4 compte : `()` s'écrit `null`, « pas comptée ».
-    pub opening_hand: (),
+    /// `None`, écrit `null`, dans une partie dont la distribution (7.9.1) n'a pas été vue : elle n'est pas comptée.
+    pub opening_hand: Option<OpeningHandCount>,
 }
 
 /// `actions[]`.
