@@ -45,6 +45,8 @@ L'ADR 0908 pose neuf points. Neuf questions restent ouvertes, chacune avec une r
 
 **E16-2 — Un pourcentage quand la référence vaut zéro.** Aucun Gig au premier tour. *Recommandation* : la courbe d'une value commence au premier tour où sa référence n'est pas nulle, et le dit. *Complément de la relecture* : à ce tour la value n'a pas de valeur, et la moyenne se fait sur les values qui en ont une, leur nombre publié — sinon le poids égal varie d'un tour à l'autre sans le dire.
 
+**E16-2 tranché par Raulnet le 2026-12-26** (« *oui quand la référence vaut 0 on affiche 0%, pour les gig si il n'a aucun gig çà value est 0% Vs Adversaire (100%) & 0% vers la victoire Vs Adversaire X% vers la victoire* ») : une référence à zéro s'affiche 0 %. Les Gigs se lisent de deux façons : la part du joueur face à l'adversaire, et l'avancement vers la victoire, chacun des deux joueurs avec le sien. *Lecture de Fable* : la piste de victoire porte sa propre échelle, que la règle donne — le nombre de Gigs qui fait gagner, à citer par son numéro dans le dossier du plugin — ; elle n'a donc pas besoin de la moyenne des campagnes pour devenir un pourcentage. Reste à écrire par la 0.1 : le deck qui a un Gig quand la référence vaut zéro, et la part face à l'adversaire quand aucun des deux n'en a.
+
 **E16-3 — Où vivent les conversions d'une carte.** Dans le CardAst, ou dans un artefact dérivé à côté. *Recommandation* : à côté ; le CardAst dit ce qu'une carte fait, et son schéma ne bouge pas pour une lecture.
 
 **E16-4 — Ce qu'une synthèse relève de l'adversaire.** Sa règle est « tout se lit du deck étudié » ; l'ADR 0908 demande les values des deux sièges. *Recommandation* : une partie nouvelle de la synthèse, dans une version de son format, sans toucher aux parties existantes.
