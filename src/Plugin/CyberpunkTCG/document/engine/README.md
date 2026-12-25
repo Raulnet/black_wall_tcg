@@ -815,7 +815,7 @@ L'empreinte de chaque partie doit être celle de `measure.md`, sinon aucun nombr
 empreinte, comme une simulation : chacune est alors rejouée avec, hors du chronomètre, et doit rendre les mêmes faits et la
 même fin ([le contrôle](../../Native/Measure/NativeGameSpeed.php#sans-empreinte)). Une durée dépend de la machine : elle n'entre jamais dans `measure.md`. **Les nombres,
 avec leur machine, sont dans [`speed.md`](speed.md)** : le débit à un et à seize fils, ce qui
-le limite et ce qu'il donne pour une campagne. Écrit à la main, sans garde : une vitesse n'est jamais un seuil.
+le limite, le plafond de fils proposé et ce qu'il donne pour une campagne. Écrit à la main, sans garde : une vitesse n'est jamais un seuil.
 
 <a id="les-capacites"></a>
 ## Les capacités d'une carte et le registre du moteur — `effect/ability.rs`, `coverage/`

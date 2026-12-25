@@ -15,7 +15,7 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | Règles distinctes citées | 1 990 |
 | Fichiers citants | 1 832 |
 | Citations vers un numéro **inexistant** | 2 960 |
-| Candidats que la grammaire ne classe pas | 21 877 |
+| Candidats que la grammaire ne classe pas | 21 883 |
 
 ## Par racine
 
@@ -34,11 +34,11 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 46 883 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
-| tableau-de-mesure | 18 847 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| millier | 14 889 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 10 388 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 9 583 | une date `AAAA-MM-JJ` |
+| carte | 46 886 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| tableau-de-mesure | 18 900 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
+| millier | 14 907 | un séparateur de milliers (« 1 072 cartes ») |
+| pas-un-numero-du-reglement | 10 393 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 9 585 | une date `AAAA-MM-JJ` |
 | unite | 531 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 152 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 101 | un pourcentage |
@@ -5054,8 +5054,8 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 154 | 280 | `docs/adr/0507-quatre-reponses-sur-le-corpus-cyberpunk-spend-nom-francais-absent-rarete-sets-beta.md` — La… |
 | 108 | 264 | `docs/CLAUDE_CODE_HANDOFF.md` — **Traité cette session : les 3 mots-clés Vendetta** (108 des 239 diagnostics,… |
 | 429 | 260 | `docs/rules-diff-2026-10-09.md` — \| 141.1.a.4 \| **Units** can be **Killed.** _See_ **_rule 428. Kill_**… \|… |
+| 100 | 255 | `docs/CLAUDE_CODE_HANDOFF.md` — 100+) ressort comme "différent", noyant les vrais changements sémantiques. Si… |
 | 117 | 255 | `docs/CLAUDE_CODE_HANDOFF.md` — **Résultat mesuré** : 239 → **153 diagnostics**, 145 → **117 cartes**. Les 108 |
-| 100 | 253 | `docs/CLAUDE_CODE_HANDOFF.md` — 100+) ressort comme "différent", noyant les vrais changements sémantiques. Si… |
 | 101 | 233 | `docs/etude/dictionnaire-termes.md` — \| Terminal state \| état terminal \| Un état où le résultat est fixé :… |
 | 107 | 217 | `docs/adr/0074-les-chantiers-se-depilent-dans-lordre-des-sets.md` — Les 146 refus d'OGS + OGN (125 textes… |
 | 119 | 215 | `docs/adr/0030-schema-1-28-istoken-et-tokenscreated.md` — **Décideur** : tranché par les règles 180.1, 186.1… |

@@ -7,7 +7,8 @@ qui le limite. Mesuré le 2026-12-23 par la fiche
 **Une partie prend 1,96 ms au moteur seul, contre 22,3 ms avant E13 et 83 ms en PHP.** Sur seize fils, il en joue environ
 3 300 par seconde ; un processus PHP qui les demande au service en reçoit environ 1 540. Ces débits valent pour
 quelques secondes : au-delà d'une à deux minutes à pleine charge, le processeur chauffe et
-[le moteur descend vers 2 000 à 2 250](#chaleur).
+[le moteur descend vers 2 000 à 2 400](#chaleur). **Le plafond proposé pour les simulations de cette machine est de douze
+fils** ([la mesure](#plafond)).
 
 Ce document s'écrit à la main : une durée dépend de la machine, donc aucune commande ne le régénère, aucun garde ne le
 compare, et aucun de ses nombres n'est un seuil. Les règles de lecture :
@@ -124,11 +125,65 @@ les verdicts prend maintenant la moitié du temps (50 et 51 %), les effets 28 et
 2. <a id="chaleur"></a>**La chaleur, dès que la simulation dure.** Un million de parties jouées d'affilée au banc sur seize fils, deux fois :
    le débit part de 3 500 parties par seconde, puis tient entre 1 850 et 2 250 après environ deux minutes. Pendant le
    second lancement, le processeur est monté à 100 °C, et ses cœurs rapides sont descendus de 3,2 à 2,0 GHz. Un navigateur
-   prenait aussi un à deux fils par moments ; sa part dans la baisse n'est pas séparée.
+   prenait aussi un à deux fils par moments ; sa part dans la baisse n'est pas séparée. À moins de fils aussi, le débit
+   baisse et le processeur chauffe ([le plafond de fils](#plafond)).
 3. **Le client PHP.** Un seul processus envoie, reçoit et décode : il plafonne sous le moteur, à environ 1 600 parties par
    seconde sur 10 000 parties. Une partie à la fois, l'aller-retour et le décodage coûtent 0,9 ms, contre 2,0 ms de moteur.
 4. **Les 38 Ko d'une réponse** : l'origine, les faits et la fin de chaque partie. Dix mille parties font traverser environ
    380 Mo, un million 38 Go, même quand l'étude ne lit que le vainqueur.
+
+<a id="plafond"></a>
+## Le plafond de fils d'une simulation
+
+Mesuré le 2026-12-25 par la fiche
+[E14/0.2](../../../../../docs/tasks/cyberpunk/E14-simulations/0.2-le-plafond-de-fils-mesure.md#mesures) : le moteur seul, cinq minutes
+d'affilée à chaque nombre de fils, même [machine](#conditions), même session.
+
+| Fils | Durée | Parties | Débit des 20 premières secondes | **Débit de la dernière minute** | Contre seize fils | Température, dernière minute | Cœurs rapides, début → fin | Cœurs lents, début → fin |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 4 | 297 s | 401 760 | 1 509 | **1 331** | 56 % | 100 °C | 3,0 → 2,6 GHz | presque inutilisés |
+| 8 | 290 s | 570 240 | 2 267 | **1 884** | 79 % | 96 °C (92 à 98) | 2,8 → 2,2 GHz | 2,5 → 2,0 GHz |
+| **12** | 293 s | 690 120 | 2 792 | **2 239** | 94 % | 93 °C (92 à 94) | 2,7 → 2,3 GHz | 2,4 → 1,9 GHz |
+| 16 | 287 s | 712 800 | 2 857 | **2 381** | 100 % | 96 °C (94 à 97) | 2,7 → 2,3 GHz | 2,3 → 1,8 GHz |
+
+- **Moins de fils ne refroidit pas cette machine.** Les quatre lancements atteignent 100 °C en moins de vingt secondes ;
+  quatre fils y restent jusqu'au bout. Un plafond, quel qu'il soit entre quatre et seize, n'empêche donc pas la chauffe.
+- **Le débit baisse en deux temps** à huit, douze et seize fils : dans les trente premières secondes, puis vers deux minutes
+  et demie. Il est stable ensuite. Une mesure de moins de trois minutes surestime ce qu'une campagne tient.
+
+**Le plafond proposé : douze fils**, un par cœur. Il garde 94 % du débit de seize fils, c'est le lancement le moins chaud
+des quatre à la fin, et il laisse quatre des seize fils du processeur au bureau et à la pile. En dessous, une campagne
+dure plus longtemps sans que le processeur soit moins chaud : au débit de la dernière minute, un million de parties prend
+7 min à seize fils, 7 min 30 s à douze, 9 min à huit et 12 min 30 s à quatre *(calculé)*. La valeur reste à confirmer par Raulnet ;
+la fiche [1.3](../../../../../docs/tasks/cyberpunk/E14-simulations/1.3-native-config-json-genere-au-build.md) l'écrira dans `native_config.json`.
+
+<a id="remesurer"></a>
+### Le remesurer sur une autre machine
+
+Commencer par un fil par cœur physique (`lscpu`), puis essayer en dessous et tous les fils. Rien d'autre ne tourne, et la
+machine revient à sa température de repos entre deux lancements. Dans un terminal, le relevé toutes les cinq secondes,
+sous Linux et un processeur Intel :
+
+```bash
+zone=$(dirname "$(grep -l x86_pkg_temp /sys/class/thermal/thermal_zone*/type)")
+while sleep 5; do
+  echo "$(date +%T) $(($(cat "$zone/temp") / 1000)) °C, MHz par fil : $(awk '{printf "%d ", $1 / 1000}' \
+    /sys/devices/system/cpu/cpu[0-9]*/cpufreq/scaling_cur_freq)"
+done
+```
+
+Dans un autre, `PASSES` valant environ 300 s × le débit tenu attendu ÷ (81 × le nombre de fils) :
+
+```bash
+make engine-bench GAME=cyberpunk_tcg PASSES=1240 THREADS=4
+make engine-bench GAME=cyberpunk_tcg PASSES=880 THREADS=8
+make engine-bench GAME=cyberpunk_tcg PASSES=710 THREADS=12
+make engine-bench GAME=cyberpunk_tcg PASSES=550 THREADS=16
+```
+
+Le banc écrit une ligne par passage, dans l'ordre joué : **le débit tenu se lit sur la dernière minute**, jamais sur la
+médiane, qui mélange le début et la fin. Le plafond est le plus petit nombre de fils au-delà duquel ce débit ne monte
+presque plus.
 
 <a id="campagne"></a>
 ## Ce que cela donne pour une campagne
