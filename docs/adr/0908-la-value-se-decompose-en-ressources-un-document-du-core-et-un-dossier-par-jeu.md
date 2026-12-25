@@ -1,0 +1,59 @@
+# ADR 0908 — La « value » se décompose en ressources : un document du Core et un dossier par jeu
+
+**Date** : 2026-12-25
+**Statut** : acceptée
+**Décideur** : Raulnet (conversation du 2026-12-25) — rédigé par Fable
+**Task** : aucune
+
+## Contexte
+
+Raulnet a écrit une étude de la « value » dans un TCG (`.local/la-value-dans-un-tcg.md`, non suivie) et demandé comment intégrer cette théorie à l'analyse et aux campagnes de simulations. Sa thèse : « value » est un mot du coach, jamais une grandeur du moteur ; le moteur calcule des deltas par ressource, pondérés ailleurs. Fable en a tiré une étude d'intégration (`.local/la-value-integration-de-la-theorie.md`, non suivie), que Raulnet a corrigée quatre fois en cours de route. Fable a ensuite proposé un découpage de la documentation et un vocabulaire, sur une table d'options.
+
+## Décision
+
+1. **Un document du Core porte la théorie et le contrat**, `docs/RESOURCES.md` ; **un dossier par plugin porte ce qui est propre à un jeu**, `src/Plugin/{Jeu}/document/resources/`. Le document du Core renvoie au dossier de chaque jeu. Cyberpunk passe en premier ; Riftbound est en pause.
+2. **Le vocabulaire** : « ressource » pour l'ensemble de ce qu'un joueur possède et échange ; « ressource de paiement » pour ce qu'on paie pour jouer ; « piste de victoire » pour ce qui décide de la partie.
+3. **Quatre principes, posés par Raulnet, que le document du Core écrit :**
+   - une ressource a une nature propre à chaque jeu : la même ligne d'un gabarit ne se comporte pas pareil d'un jeu à l'autre ;
+   - la règle pose un défaut, et les cartes le modulent : c'est la mécanique centrale de tout TCG ;
+   - l'analyse doit se refaire seule, le règlement évoluant tous les trois mois et des cartes s'ajoutant ;
+   - une règle ne garde pas forcément son numéro d'une révision à l'autre.
+
+## Conséquences
+
+- **Aucun champ `value`** n'entre dans le Core ni dans une synthèse : le mot reste dans le texte, pour dire ce que la théorie explique *(thèse de l'étude de Raulnet)*. Le fichier du Core se nomme pour cela `RESOURCES` et non `VALUE` *(proposition de Fable, acceptée avec le découpage)*.
+- **Le document du Core ne cite aucune ressource d'un jeu ni aucun numéro de règle** : ils vivent dans le dossier du plugin *(lecture de Fable, sur la règle déjà tenue par `CLAUDE.md`)*.
+- **Le dossier d'un jeu qui n'est pas écrit est une réponse** : la table du document du Core le dit « pas encore » *(lecture de Fable)*.
+- **Exemples donnés par Raulnet** : la ressource de paiement est les €$ pour Cyberpunk, les runes pour Riftbound, les DON!! pour One Piece ; la piste de victoire est les Vies pour One Piece, les points de battlefield pour Riftbound, les Gigs pour Cyberpunk. Seul One Piece a des points de vie au sens où on les perd *(remarque de Fable)*.
+- **Une conversion imposée par la règle se déclare comme un défaut, jamais comme une constante** : une Vie perdue dans One Piece rend une carte, sauf quand la carte qui attaque la défausse *(correction de Raulnet ; Fable avait écrit « taux de change fixe »)*. Rien ne se déduit d'une ressource à l'autre ; tout se relève de ce que le moteur a fait.
+- **La forme reproductible proposée par Fable, non tranchée dans son détail** : un dictionnaire des ressources écrit à la main par plugin, petit ; les cartes qui modulent un défaut dérivées du CardAst par une commande ; un rapport suivi et sa garde ; une règle citée par son numéro, la révision où elle a été lue et l'empreinte de son texte.
+- **Vérifié sur Cyberpunk** *(script jetable de Fable, 156 cartes, non contrôlé marque par marque)* : le CardAst porte déjà la modulation comme une donnée (interdire, permettre, obliger, remplacer, changer ou supprimer un prix, mot-clef), avec son verbe ; il ne dit pas quelle règle est modulée, et le genre d'une ligne ne suffit pas à la trouver. Riftbound et One Piece ne sont pas vérifiés.
+- **Un coût à compter** : seul Riftbound a un outil qui compare deux révisions d'un règlement et reconnaît une règle renumérotée ; One Piece et Cyberpunk demandent chacun le leur (ADR 0064).
+- **Restent ouverts** : l'étape qui porte ces fiches ; si la synthèse d'une campagne relève aussi les ressources de l'adversaire ; si les conversions d'une carte entrent dans le CardAst ou dans un artefact à côté ; l'étude de Raulnet suivie ou non.
+- Les deux documents s'écrivent par une fiche ; cet ADR ne les crée pas.
+
+## Corps
+
+Raulnet, 2026-12-25, mot pour mot, dans l'ordre :
+
+> « j'ai fais une étude de la "value" dans un TCG dands .local, je voudrais intégrer ces valuers dans l'analyse/campagne. peux tu en faire un études ? »
+
+> « Oui, l'études est générale au jeux TCG, pas uniquement centrer sur Cyberpunk. Il faut comprendre comment intégrer la Theroy »
+
+> « Le term monnaies serais plutôt resource les €$ pour cyberpunk, les rune pour riftbound, les DON! pour Onepiece et les point de vie. One piece En a, Lpoint de BF pour riftbound et les Gigs pour Cyberpunk ? »
+
+> « l'étude es important à bien comprendre avant de commencer. Example: Magic ou Flesh&Blood (non intégré) on des point de vie classic, OnePiece ses Point de vie sont des Cartes près tirer qu'on pioche lorsqu'on perd une vie, Donc dans OnePiece on perd de la value en Pv mais on en gange en récupérant une carte. C'est une disctintion importante »
+
+> « Attention, tu prend des Racourssi, Dans OnePiece parfois lorsqu'on perd une vie on récupère la carte en question, mais certaine carte Attack et trash automatiquement la carte de vie »
+
+> « Une rêgle/mecanique importante de "TOUT" TCG, si la rêgle dit X il y auras surement une carte pour Dire avec cette carte X devient Y, la mecanique des carte c'est de moduler/influencer el règlements. Donc tu doit souvent avoir une rêgles et une carte qui fait le contraire »
+
+> « Attention les Rêgles évolue tout les 3 mois et de nouvelle cartes sont ajouté, çà veux dire que cette analyse doit être reproductible »
+
+> « Important quand le reglement évolue, les rêgle ne suive pas forcement le même numéro »
+
+> « Oui fais la vérification sur Cyberpunk (moins de cartes) »
+
+> « Riftbound est toujours en pause. Je pense qu'il faut faire un Doc Core pour l'etude des values d'un jeux et ensuite une doc dédier par Jeux/Plugin (le core référence cette doc) ? »
+
+> « Oui on prend ce découpage et ce vocabulaire, écris l'ADR »
