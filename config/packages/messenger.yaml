@@ -9,10 +9,10 @@ framework:
                 retry_strategy:
                     max_retries: 3
                     multiplier: 2
-            # Les campagnes de simulations lancées par l'API (cyberpunk E14/4.1), une file à elles : `make campaign-worker`
-            # ne consomme qu'elles. `redeliver_timeout` : un message repris au bout de deux heures est celui d'un processus
-            # tué, une campagne n'étant attendue qu'une heure. `use_notify: false` : la table n'a pas le déclencheur de
-            # NOTIFY, et l'attendre ferait dormir le consommateur jusqu'à une minute.
+            # Les campagnes de simulations lancées par l'API (cyberpunk E14/4.1), une file à elles : le service `worker`
+            # (`compose.yaml`) ne consomme qu'elles. `redeliver_timeout` : un message repris au bout de deux heures est
+            # celui d'un processus tué, une campagne n'étant attendue qu'une heure. `use_notify: false` : la table n'a
+            # pas le déclencheur de NOTIFY, et l'attendre ferait dormir le consommateur jusqu'à une minute.
             simulations:
                 dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
                 options:

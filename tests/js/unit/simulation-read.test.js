@@ -53,8 +53,9 @@ test('a written value waits when the engine applies another, and never when it s
 
 test('a running campaign that nobody started names the worker', () => {
     assert.match(standing({ status: 'running', settings: null }).text, /no process has started it/);
-    assert.equal(standing({ status: 'running', settings: null }).command, 'make campaign-worker');
+    assert.equal(standing({ status: 'running', settings: null }).command, 'docker compose ps worker');
     assert.match(standing({ status: 'running', settings: {} }).text, /The engine is playing it/);
+    assert.equal(standing({ status: 'running', settings: {} }).command, 'docker compose ps worker');
     assert.match(standing({ status: 'failed', settings: {} }).command, /messenger:failed:show/);
     assert.equal(standing({ status: 'finished', settings: {} }), null);
 });

@@ -3,7 +3,7 @@
  * comparées ; un refus à côté de son champ ; les réglages écrits et appliqués.
  *
  * **Une campagne lancée demande un consommateur**, que `make js-e2e` démarre avant Playwright (`make
- * e2e-campaign-worker`) : le conteneur `node` ne peut pas le faire. Sans lui, la première attente échoue en disant
+ * e2e-campaign-worker`) : le service `worker` ne lit que la base de développement, et le conteneur `node` ne peut pas le faire. Sans lui, la première attente échoue en disant
  * que la campagne est restée `running`. Le service `engine` les joue, à un fil : seize parties chacune.
  *
  * **Les réglages de la machine ne changent pas** : `native_config.json` est celui de la pile, donc le parcours réécrit

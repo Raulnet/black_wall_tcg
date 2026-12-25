@@ -12,11 +12,40 @@ services:
     depends_on:
       database:
         condition: service_healthy
-    environment:
+    environment: &php_environment
       APP_ENV: dev
       APP_SECRET: f2600d9a1e6948798f3d2f723f8d5759
       DATABASE_URL: "postgresql://black_wall_tcg:black_wall_tcg@database:5432/black_wall_tcg?serverVersion=16&charset=utf8"
       PHP_INI_SCAN_DIR: ":/app/docker/php/conf.d"
+
+  # Le consommateur des campagnes de simulations (cyberpunk E14/4.2, ADR 0905) : la file `simulations`
+  # (`config/packages/messenger.yaml`), une campagne après l'autre, dès `make start`.
+  #
+  # C'est le service `php` lancé sur une autre commande : l'image que `php` construit (`pull_policy: never`, personne ne la
+  # publie), son environnement, et par `volumes_from` ses montages, `/app/vendor` compris : ce que `make vendor-install`
+  # y change, il le voit.
+  #
+  # Un processus PHP garde le code qu'il a chargé : `--time-limit` l'arrête toutes les cinq minutes, jamais au milieu d'une
+  # campagne, et `restart` le relance sur le code du moment ; `docker compose restart worker` n'attend pas. `restart`
+  # le relève aussi quand il tombe, ce qu'il fait sur un clone neuf tant que `make db` n'a pas créé ses tables. Au repos, une
+  # requête par seconde. `init: true` : sans l'extension `pcntl`, un PHP en PID 1 ignorerait l'arrêt, et `make stop`
+  # attendrait dix secondes. Un arrêt coupe donc la campagne en cours (`document/engine/campaign.md#api`, chez Cyberpunk).
+  #
+  # Il ne lit que la base de développement : celle de l'e2e a son consommateur (`make e2e-campaign-worker`).
+  worker:
+    image: "${COMPOSE_PROJECT_NAME}-php"
+    pull_policy: never
+    command: ["php", "bin/console", "messenger:consume", "simulations", "--time-limit=300"]
+    init: true
+    restart: unless-stopped
+    volumes_from:
+      - php
+    depends_on:
+      database:
+        condition: service_healthy
+      engine:
+        condition: service_started
+    environment: *php_environment
 
   # Le conteneur de test JS — outillage, jamais un service du site.
   #

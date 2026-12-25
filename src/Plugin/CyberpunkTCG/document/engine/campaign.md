@@ -89,7 +89,7 @@ tenue par [sa garde](synthesis.md), et les réglages que le service dit avoir lu
 
 `/games/{id}/simulations`, ouvert par « Simulations » sur la fiche du jeu : la liste, le formulaire (`/new`), une campagne et sa synthèse
 (`/{campagne}`), deux côte à côte (`/comparison`), les réglages (`/settings`). L'écran ne fait que parler aux routes ci-dessous, donc la même
-condition : **sans `make campaign-worker`, une campagne lancée attend**, et il le dit. Il écrit chaque taux à côté de ses deux comptes et n'écarte
+condition : **si le service `worker` est arrêté, une campagne lancée attend**, et il le dit. Il écrit chaque taux à côté de ses deux comptes et n'écarte
 aucune ligne pour son petit nombre — [la fiche](../../../../../docs/tasks/cyberpunk/E14-simulations/5.1-l-ecran-des-campagnes.md#livree).
 
 <a id="api"></a>
@@ -100,12 +100,14 @@ qui en porte la table et les refus. Toutes demandent un compte. **Aucune de cell
 lit pendant qu'il joue.
 
 ```bash
-make campaign-worker    # joue les campagnes lancées par l'API, l'une après l'autre ; au premier plan
+docker compose ps worker         # le service qui joue les campagnes lancées par l'API, l'une après l'autre ; `make start` le démarre
+docker compose restart worker    # pour relire tout de suite un code changé ; il le fait seul toutes les cinq minutes
 ```
 
-- **`POST …/launch` rend la main tout de suite** (`202`, `running`) et laisse un message dans la base ; ce processus le prend et joue la campagne. **Sans
-  lui, elle attend** : `running`, `settings` à `null`. Il se relance après un changement de code.
-- **Tué pendant une campagne**, il la laisse `running` ; un `make campaign-worker` lancé plus de deux heures après sa prise la rejoue de sa graine. Une ligne
+- **`POST …/launch` rend la main tout de suite** (`202`, `running`) et laisse un message dans la base ; le service `worker` le prend et joue la campagne. **S'il
+  est arrêté, elle attend** : `running`, `settings` à `null`.
+- **Arrêté pendant une campagne** (`make stop`, `docker compose restart worker`), il la coupe et la laisse `running` ; il la rejoue de sa graine une fois passées
+  deux heures depuis sa prise. Son arrêt de toutes les cinq minutes, lui, attend la fin de la campagne. Une ligne
   `running` laissée par la commande, elle, n'a pas de message : personne ne la reprend, et rien dans la réponse ne les distingue.
 - **`failed` ne dit pas pourquoi**, ni si le service était éteint. Lancée par l'API, sa cause est dans
   `docker compose exec php php bin/console messenger:failed:show`. Elle ne se relance pas : on en crée une autre.

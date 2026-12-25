@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs docker-clean log-clean game-create card-thumbnails onepiece-game-create onepiece-cards-import onepiece-decks-import cyberpunk-game-create cyberpunk-decks-import cyberpunk-decks-fetch cyberpunk-game-init cyberpunk-game-measure cyberpunk-game-measure-check cyberpunk-rust-build native-config cyberpunk-rust-test cyberpunk-rust-lint cyberpunk-rust-profile engine-bench cyberpunk-campaign-launch campaign-worker cyberpunk-campaign-game cyberpunk-cards-fetch cyberpunk-cards-import cyberpunk-ast-census cyberpunk-keywords-discover cyberpunk-ast-generate cyberpunk-ast-report cyberpunk-ast-coverage cyberpunk-ast-coverage-check cyberpunk-engine-coverage cyberpunk-engine-coverage-check rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-memory test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-index deck-index-check deck-analyse deck-baseline deck-position kpi-coverage scenario-agreement effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover onepiece-keywords-discover onepiece-keywords-long-forms onepiece-ast-census onepiece-ast-generate onepiece-ast-report onepiece-ast-coverage onepiece-ast-coverage-check onepiece-ast-ledger onepiece-ast-verify onepiece-index-build onepiece-interactions-report onepiece-faq-fetch onepiece-faq onepiece-game-draft onepiece-game-skipped onepiece-draft-measure onepiece-engine-coverage onepiece-step-closure keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full js-e2e-onepiece js-e2e-cyberpunk e2e-server e2e-server-stop e2e-campaign-worker e2e-campaign-worker-stop onepiece-human-closure cyberpunk-state-export cyberpunk-rust-state-check cyberpunk-cards-native cyberpunk-cards-native-check cyberpunk-rust-fact-check cyberpunk-rust-offer-check cyberpunk-rust-pay-check cyberpunk-rust-scenarios cyberpunk-rust-scenarios-check cyberpunk-rust-invariant-check cyberpunk-rust-coverage cyberpunk-rust-coverage-check
+.PHONY: help start stop db db-reset db-diff db-update docker-logs docker-clean log-clean game-create card-thumbnails onepiece-game-create onepiece-cards-import onepiece-decks-import cyberpunk-game-create cyberpunk-decks-import cyberpunk-decks-fetch cyberpunk-game-init cyberpunk-game-measure cyberpunk-game-measure-check cyberpunk-rust-build native-config cyberpunk-rust-test cyberpunk-rust-lint cyberpunk-rust-profile engine-bench cyberpunk-campaign-launch cyberpunk-campaign-game cyberpunk-cards-fetch cyberpunk-cards-import cyberpunk-ast-census cyberpunk-keywords-discover cyberpunk-ast-generate cyberpunk-ast-report cyberpunk-ast-coverage cyberpunk-ast-coverage-check cyberpunk-engine-coverage cyberpunk-engine-coverage-check rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-memory test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-index deck-index-check deck-analyse deck-baseline deck-position kpi-coverage scenario-agreement effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover onepiece-keywords-discover onepiece-keywords-long-forms onepiece-ast-census onepiece-ast-generate onepiece-ast-report onepiece-ast-coverage onepiece-ast-coverage-check onepiece-ast-ledger onepiece-ast-verify onepiece-index-build onepiece-interactions-report onepiece-faq-fetch onepiece-faq onepiece-game-draft onepiece-game-skipped onepiece-draft-measure onepiece-engine-coverage onepiece-step-closure keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full js-e2e-onepiece js-e2e-cyberpunk e2e-server e2e-server-stop e2e-campaign-worker e2e-campaign-worker-stop onepiece-human-closure cyberpunk-state-export cyberpunk-rust-state-check cyberpunk-cards-native cyberpunk-cards-native-check cyberpunk-rust-fact-check cyberpunk-rust-offer-check cyberpunk-rust-pay-check cyberpunk-rust-scenarios cyberpunk-rust-scenarios-check cyberpunk-rust-invariant-check cyberpunk-rust-coverage cyberpunk-rust-coverage-check
 
 GAME ?= riftbound
 # Les quatre domaines de `phpunit.dist.xml`, listés ici parce que `test-suites-check` les
@@ -36,10 +36,15 @@ stop: ## Stop and remove all Docker containers
 ## db: Drop, recreate the database, run all Doctrine migrations and load fixtures
 # One Piece : les artefacts CardAst et l'index des effets se régénèrent avant son analyse, sans base ni réseau
 # (one-piece E3/2.8, ADR 0323) ; sans eux, les quatre KPI qui lisent l'effet compilé sont « non mesurés ».
+#
+# Le service `worker` s'arrête d'abord : il tient une connexion à cette base, que Postgres refuse alors de supprimer (cyberpunk
+# E14/4.2). Il repart dès que les migrations ont recréé ses tables. `db-test` et `db-e2e` ont leur base, qu'il ne lit pas.
 db: ## Drop, recreate the database, run all Doctrine migrations and load fixtures
+	docker compose stop worker
 	docker compose exec php php bin/console doctrine:database:drop --no-interaction --force --if-exists
 	docker compose exec php php bin/console doctrine:database:create --no-interaction --if-not-exists
 	docker compose exec php php bin/console doctrine:migrations:migrate --no-interaction
+	docker compose up -d --no-deps --no-recreate worker
 	$(MAKE) load-fixtures
 	$(MAKE) game-create GAME=$(GAME)
 	$(MAKE) card-thumbnails
@@ -247,12 +252,6 @@ cyberpunk-rust-profile: ## Profile the Rust engine on the 81 reference games (MO
 # configuration demande : à un fil de service, aucun plateau ne répond avant la fin.
 cyberpunk-campaign-launch: ## Play a simulation campaign and store its synthesis (ARGS="campagne.json --seed=11 --dry-run", ARGS=--replay=3)
 	docker compose exec php php bin/console cyberpunk:campaign:launch $(ARGS)
-
-## campaign-worker: Joue les campagnes que l'API a lancées, l'une après l'autre, tous jeux confondus (cyberpunk E14/4.1)
-# `POST …/launch` rend la main tout de suite : sans ce processus, la campagne reste `running`, ses réglages à `null`. Au
-# premier plan, arrêté par Ctrl-C ; à relancer après un changement de code. `messenger:failed:show` dit pourquoi une a échoué.
-campaign-worker: ## Play the simulation campaigns the API launched, one after the other (foreground, Ctrl-C stops it)
-	docker compose exec php php bin/console messenger:consume simulations -v $(ARGS)
 
 ## cyberpunk-campaign-game: Rejoue SEULE une partie d'une campagne, depuis la graine de la campagne et son rang (cyberpunk E14/3.1)
 # REQUEST= est un fichier JSON, le corps de `POST /cyberpunk_tcg/campaign` ; RANK= le rang de la partie, compté de 0
@@ -1277,17 +1276,17 @@ e2e-server-stop: ## Stop the e2e PHP server (port 8001) without touching the dev
 	@docker compose exec -T php bash -c 'n=0; me=$$$$; for p in /proc/[0-9]*/cmdline; do pid=$${p#/proc/}; pid=$${pid%/cmdline}; [ "$$pid" = "$$me" ] && continue; tr "\0" " " < "$$p" 2>/dev/null | grep -q "0.0.0.0:$(E2E_PORT)" && { kill "$$pid" 2>/dev/null; n=$$((n+1)); }; done; echo "e2e-server : $$n processus arrêtés"'
 
 ## e2e-campaign-worker: Start the process that plays the campaigns the e2e launches (cyberpunk E14/5.1)
-# Lancer une campagne n'attend personne : un consommateur la joue (`campaign-worker`), ici sur la base e2e, que le conteneur
-# `node` ne peut pas démarrer lui-même. Relancé à chaque passage, pour jouer le code du moment ; il s'arrête seul au bout
-# d'une heure. Le balayage est celui de `e2e-server-stop`, et `--time-limit` juste après la file est sa marque : jamais
-# le `campaign-worker` de la base de dev, qui écrit `-v` à cette place.
+# Le service `worker` ne lit que la base de dev : celle de l'e2e demande le sien, que le conteneur `node` ne peut pas
+# démarrer lui-même. Il ne vit que le temps d'une suite, dans le conteneur `php` : relancé à chaque passage, pour jouer le
+# code du moment, il s'arrête seul au bout d'une heure. Le balayage est celui de `e2e-server-stop` ; il ne voit que les
+# processus de ce conteneur, jamais ceux de `worker`.
 e2e-campaign-worker: e2e-campaign-worker-stop ## Start the campaign worker of the e2e database, for one hour, replacing the previous one
 	@docker compose exec -d -e DATABASE_URL="$(E2E_DATABASE_URL)" php php bin/console messenger:consume simulations --time-limit=3600
 	@echo "e2e-campaign-worker : démarré pour une heure, base $(E2E_DB)"
 
 ## e2e-campaign-worker-stop: Stop that process, and wait up to ten seconds for it to be gone
-# Il tient une connexion à la base e2e, que `db-e2e` ne peut pas supprimer tant qu'elle est ouverte ; il finit la campagne
-# en cours avant de s'arrêter.
+# Il tient une connexion à la base e2e, que `db-e2e` ne peut pas supprimer tant qu'elle est ouverte. Il s'arrête aussitôt, une
+# campagne en cours comprise : sans l'extension `pcntl`, PHP n'attend pas sa fin.
 e2e-campaign-worker-stop: ## Stop the campaign worker of the e2e database
 	@docker compose exec -T php bash -c 'me=$$$$; for p in /proc/[0-9]*/cmdline; do pid=$${p#/proc/}; pid=$${pid%/cmdline}; [ "$$pid" = "$$me" ] && continue; tr "\0" " " < "$$p" 2>/dev/null | grep -q "messenger:consume simulations --time-limit" || continue; kill "$$pid" 2>/dev/null; for i in $$(seq 1 40); do [ -d "/proc/$$pid" ] || break; sleep 0.25; done; done; true'
 

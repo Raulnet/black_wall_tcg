@@ -101,16 +101,16 @@ export function standing({ status, settings }) {
     }
     if (status === 'running' && settings === null) {
         return {
-            text: 'Launched, but no process has started it. It waits behind another campaign, or nothing plays '
-                + 'the launched campaigns: without a worker it stays here. Start one with',
-            command: 'make campaign-worker',
+            text: 'Launched, but no process has started it. It waits behind another campaign, or the worker that '
+                + 'plays them is down: make start brings it up. See whether it runs with',
+            command: 'docker compose ps worker',
         };
     }
     if (status === 'running') {
         return {
-            text: 'The engine is playing it; nothing says how far it is. If it never ends, its process was killed: '
-                + 'a worker started more than two hours after the launch plays it again from its seed, with',
-            command: 'make campaign-worker',
+            text: 'The engine is playing it; nothing says how far it is. If it never ends, the worker was stopped while '
+                + 'playing it: once two hours have passed it plays it again from its seed. See whether it runs with',
+            command: 'docker compose ps worker',
         };
     }
     if (status === 'failed') {

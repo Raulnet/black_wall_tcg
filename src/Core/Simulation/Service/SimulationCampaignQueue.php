@@ -12,7 +12,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * Lance une campagne **sans attendre sa fin** : elle la prend et confie son jeu au transport `simulations`
- * (`config/packages/messenger.yaml`), qu'un autre processus consomme (`make campaign-worker`).
+ * (`config/packages/messenger.yaml`), qu'un autre processus consomme (le service `worker`).
  *
  * L'état et le message s'écrivent dans la même transaction, le transport étant une table de la même base : jamais une
  * campagne `running` dont aucun message ne parle.
