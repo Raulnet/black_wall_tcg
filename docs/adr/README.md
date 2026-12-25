@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**828 ADR.**
+**829 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -834,3 +834,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0902](0902-le-gel-du-moteur-php-cyberpunk-valide-la-transition-et-ne-laisse-aucune-reference-figee.md) | 2026-12-24 | acceptée | Le gel du moteur PHP Cyberpunk valide la transition et ne laisse aucune référence figée |
 | [0903](0903-avant-le-gel-les-listes-portent-leurs-domaines-apres-e12-trois-fiches-precedent-e14.md) | 2026-12-24 | acceptée | Avant le gel les listes portent leurs domaines ; après E12, trois fiches précèdent E14 |
 | [0904](0904-un-gig-interdit-de-vol-n-est-pas-offert-douze-fils-au-plafond-la-forme-d-une-main-par-types.md) | 2026-12-25 | acceptée | Un Gig interdit de vol n'est pas offert ; douze fils au plafond ; la forme d'une main par types |
+| [0905](0905-un-worker-joue-les-campagnes-les-eddies-d-un-may-pay-comptent-le-contrat-reste-en-1-3-une-graine-pour-tous-les-adversaires.md) | 2026-12-25 | acceptée | Un worker joue les campagnes ; les €$ d'un « may pay » comptent ; le contrat reste en 1.3 ; une graine pour tous les adversaires |

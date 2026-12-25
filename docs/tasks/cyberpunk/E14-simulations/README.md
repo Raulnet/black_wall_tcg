@@ -18,7 +18,7 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 
 ## Tasks
 
-Quinze tasks cadrées par Fable le 2026-12-24, sur les huit ⚖️ de l'ADR 0897 et les six points de l'ADR 0900. Aucune ne se lance avant la fin d'[E12](../E12-retrait-du-moteur-php/README.md) : le Rust doit être seul à faire foi. **Ajouté le 2026-12-24, à la fermeture d'E12** : les 0.3 et 0.4, deux corrections du Rust décidées par l'[ADR 0903](../../../adr/0903-avant-le-gel-les-listes-portent-leurs-domaines-apres-e12-trois-fiches-precedent-e14.md), passent avant la 0.1 ; dix-sept tasks.
+Quinze tasks cadrées par Fable le 2026-12-24, sur les huit ⚖️ de l'ADR 0897 et les six points de l'ADR 0900. Aucune ne se lance avant la fin d'[E12](../E12-retrait-du-moteur-php/README.md) : le Rust doit être seul à faire foi. **Ajouté le 2026-12-24, à la fermeture d'E12** : les 0.3 et 0.4, deux corrections du Rust décidées par l'[ADR 0903](../../../adr/0903-avant-le-gel-les-listes-portent-leurs-domaines-apres-e12-trois-fiches-precedent-e14.md), passent avant la 0.1 ; dix-sept tasks. **Ajouté le 2026-12-25** : la 4.2, sur [ADR 0905](../../../adr/0905-un-worker-joue-les-campagnes-les-eddies-d-un-may-pay-comptent-le-contrat-reste-en-1-3-une-graine-pour-tous-les-adversaires.md) — dix-huit tasks.
 
 | Task | Titre | Vague |
 |---|---|---|
@@ -37,6 +37,7 @@ Quinze tasks cadrées par Fable le 2026-12-24, sur les huit ⚖️ de l'ADR 0897
 | [3.2](3.2-les-huit-variantes-d-une-graine.md) | Les huit variantes d'une graine | V3 |
 | [3.3](3.3-le-lanceur-php.md) | Le lanceur PHP | V3 |
 | [4.1](4.1-l-api-des-campagnes.md) | L'API des campagnes | V4 |
+| [4.2](4.2-le-worker-des-campagnes-et-deux-restes.md) | Le worker des campagnes, et deux restes | V4 |
 | [5.1](5.1-l-ecran-des-campagnes.md) | L'écran des campagnes | V5 |
 | [5.2](5.2-la-premiere-etude.md) | La première étude | V5 |
 
@@ -57,7 +58,7 @@ Quinze tasks cadrées par Fable le 2026-12-24, sur les huit ⚖️ de l'ADR 0897
 - **V1** contrats — 1.1, 1.2, 1.3
 - **V2** les pièces — 2.1, 2.2, 2.3, 2.4
 - **V3** ce qui compose — 3.1, 3.2, 3.3
-- **V4** l'API — 4.1
+- **V4** l'API — 4.1, puis 4.2 après la 5.1
 - **V5** l'écran et l'étude — 5.1, 5.2
 
 Une fiche à la fois par un agent Opus en worktree, relue et mergée par Fable ; les fiches d'une même vague sans dépendance entre elles peuvent aller de front.
