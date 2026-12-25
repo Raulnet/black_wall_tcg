@@ -53,6 +53,8 @@ Raulnet a écrit une étude de la « value » dans un TCG (`.local/la-value-dans
 - **Restent ouverts** : l'étape qui porte ces fiches ; si les conversions d'une carte entrent dans le CardAst ou dans un artefact à côté ; l'étude de Raulnet suivie ou non.
 - Les deux documents s'écrivent par une fiche ; cet ADR ne les crée pas.
 
+- **Complété et corrigé le 2026-12-26 par l'[ADR 0909](0909-les-values-se-situent-contre-leur-reference-la-courbe-fait-foi-et-un-combo-a-les-siennes.md)** : deux réserves ci-dessus sur les Gigs (« aucun Gig au premier tour », pas de ligne de base des règles) sont fausses.
+
 ## Corps
 
 Raulnet, 2026-12-25, mot pour mot, dans l'ordre :

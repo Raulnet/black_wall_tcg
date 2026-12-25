@@ -37,7 +37,7 @@ Une seule task cadrée par Fable le 2026-12-25, à la demande de Raulnet (ADR 09
 
 ## ⚖️ à trancher au cadrage de l'étape
 
-L'ADR 0908 pose neuf points. Neuf questions restent ouvertes, chacune avec une recommandation ; la 0.1 les instruit, elle n'en tranche aucune. E16-6 à E16-9, et le complément d'E16-2, viennent de la relecture de l'ADR que Raulnet a apportée le 2026-12-26.
+L'ADR 0908 pose neuf points. Neuf questions en restaient ouvertes, chacune avec une recommandation ; Raulnet les a tranchées le 2026-12-26, une par une, et la 0.1 s'écrit sur ses réponses. E16-6 à E16-9, et le complément d'E16-2, viennent de la relecture de l'ADR que Raulnet a apportée le 2026-12-26.
 
 **E16-1 — La référence d'une value sans ligne de base des règles.** Les €$ en ont une ; la Power au field et les Gigs n'ont pas de « ce que la règle donne seule ». *Recommandation* : la ligne de base du corpus, mesurée sur les listes de référence ; elle demande une campagne jouée d'abord.
 
@@ -78,6 +78,10 @@ L'ADR 0908 pose neuf points. Neuf questions restent ouvertes, chacune avec une r
 **E16-8 tranché par Raulnet le 2026-12-26** (« *oui tout est obn* ») : chaque value se calcule en pourcentage de sa propre référence ; le deck adverse se lit comme une seconde courbe, calculée contre la même référence et posée à côté ; la value d'un joueur ne se divise jamais par celle de son adversaire. Les deux courbes des Gigs gardent leurs références propres.
 
 **E16-9 — Une note par coup.** L'ADR 0908 n'écarte « une note unique pour un coup, hors contexte » que par une lecture de Fable, pas par une décision. *Recommandation* : `docs/VALUES.md` l'écrit comme une règle — aucune note de value par coup dans l'état ni dans une synthèse —, après un oui de Raulnet.
+
+**E16-9 tranché par Raulnet le 2026-12-26** (« *Un value pour un coup n'as pas de sens et ce veras dans la moyenne, par contre les values des combos est intéressante* ») : aucune value ne se donne à un coup seul ; ce qu'un coup apporte se voit dans la moyenne. Un combo, lui, a ses values. *Remarque de Fable* : les combos se comptent par le siège en recherche d'E15 ; leurs values demandent donc cette étape, ou une définition du combo qui ne l'attende pas.
+
+**Les neuf questions sont tranchées** ([ADR 0909](../../../adr/0909-les-values-se-situent-contre-leur-reference-la-courbe-fait-foi-et-un-combo-a-les-siennes.md)).
 
 ## Hors périmètre
 
