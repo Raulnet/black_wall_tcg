@@ -68,7 +68,7 @@ Une fiche à la fois par un agent Opus en worktree, relue et mergée par Fable ;
 
 **Tranchés par Raulnet le 2026-12-23 et le 2026-12-24** ([ADR 0900](../../../adr/0900-les-simulations-ont-un-hasard-par-source-des-variantes-imposees-et-une-synthese-par-adversaire-position-et-main.md)) : `native_config.json` par jeu, généré au build, non commité ; un plafond de fils ; un compteur de hasard par source — deck, dés, qui commence ; huit variantes d'une graine ; la main de départ et la position dans la synthèse.
 
-**À dire par la fiche 0.1** : la règle qui désigne le premier joueur, et ce que la campagne impose si elle fait choisir un siège.
+**Dit par la fiche [0.1](0.1-le-hasard-tire-par-source.md#first)** : le hasard désigne qui choisit (7.5.1), ce joueur décide (7.5.2) ; une campagne qui impose le premier joueur impose donc aussi cette réponse.
 
 ## Hors périmètre
 
