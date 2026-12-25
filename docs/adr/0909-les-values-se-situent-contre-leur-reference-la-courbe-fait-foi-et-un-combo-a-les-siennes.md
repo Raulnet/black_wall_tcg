@@ -21,13 +21,14 @@ L'ADR 0908 laissait cinq questions ouvertes au cadrage d'E16. Raulnet a apporté
 8. **Chaque point de courbe porte son nombre de parties et sa dispersion** ; une étiquette Aggro, Late ou Contrôle ne se donne que si la forme sort de la dispersion, et le deck est sinon Midrange.
 9. **Chaque value se calcule contre sa propre référence** ; le deck adverse est une seconde courbe, calculée contre la même référence et posée à côté.
 10. **Une value pour un coup seul n'a pas de sens** : ce qu'il apporte se voit dans la moyenne. Les values d'un combo, elles, sont intéressantes.
+11. **La position est une découpe utile des values, et un combo porte aussi le tour moyen où il se déclenche.**
 
 ## Conséquences
 
 - **Deux réserves de l'ADR 0908 étaient fausses** *(correction de Fable sur ses propres écrits, après relecture du règlement du plugin)* : « aucun Gig au premier tour », et « les Gigs n'ont pas de ligne de base des règles ». Le début de tour place un Gig du fixer dans la zone du joueur tant que le fixer en a : les Gigs ont une ligne de base des règles. Les numéros sont dans le dossier du plugin.
 - **Une piste de victoire porte sa propre échelle, donnée par la règle** *(lecture de Fable sur le point 3)* : elle n'attend pas la moyenne des campagnes pour devenir un pourcentage. La répartition a pour référence le total des Gigs en jeu.
 - **La value d'un joueur ne se divise jamais par celle de son adversaire** *(mise en forme de Fable sur le point 9, acceptée)*, pour que les chiffres restent comparables d'un matchup à l'autre.
-- **La position reste une découpe de la synthèse** *(proposition de Fable, non tranchée)* : la ligne de base du premier joueur n'est pas celle du second.
+- **La ligne de base du premier joueur n'est pas celle du second** *(raison donnée par Fable pour le point 11)*.
 - **La moyenne des campagnes demande une campagne de référence jouée** avant qu'une value sans ligne des règles ait un pourcentage *(lecture de Fable)*.
 - **Écart avec la relecture sur le point 7** : elle recommandait la liste comme clef provisoire et un écart publié ; Raulnet retient la courbe et un écart corrigé. Le désaccord se publie le temps de trouver laquelle des deux causes joue *(lecture de Fable)*.
 - **Midrange couvre deux cas** *(réserve de Fable sur le point 8)* : le deck réellement au milieu et la campagne trop courte ; le nombre de parties et la dispersion publiés les séparent. La règle du « sort de la dispersion » se décide sur la dispersion publiée des listes, pas d'avance *(proposition de Fable)*.
@@ -61,3 +62,5 @@ Raulnet, 2026-12-26, mot pour mot, dans l'ordre des questions :
 > « oui tout est obn »
 
 > « Un value pour un coup n'as pas de sens et ce veras dans la moyenne, par contre les values des combos est intéressante »
+
+> « Oui la position est utile, mais aussi le tour moyen ou un combo est déclencher »

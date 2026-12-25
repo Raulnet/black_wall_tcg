@@ -81,6 +81,8 @@ L'ADR 0908 pose neuf points. Neuf questions en restaient ouvertes, chacune avec 
 
 **E16-9 tranché par Raulnet le 2026-12-26** (« *Un value pour un coup n'as pas de sens et ce veras dans la moyenne, par contre les values des combos est intéressante* ») : aucune value ne se donne à un coup seul ; ce qu'un coup apporte se voit dans la moyenne. Un combo, lui, a ses values. *Remarque de Fable* : les combos se comptent par le siège en recherche d'E15 ; leurs values demandent donc cette étape, ou une définition du combo qui ne l'attende pas.
 
+**Ajouté par Raulnet le 2026-12-26** (« *Oui la position est utile, mais aussi le tour moyen ou un combo est déclencher* ») : les values se découpent aussi par position, et un combo porte le tour moyen où il se déclenche.
+
 **Les neuf questions sont tranchées** ([ADR 0909](../../../adr/0909-les-values-se-situent-contre-leur-reference-la-courbe-fait-foi-et-un-combo-a-les-siennes.md)).
 
 ## Hors périmètre
