@@ -87,6 +87,12 @@ L'ADR 0908 pose neuf points. Neuf questions en restaient ouvertes, chacune avec 
 
 **Les neuf questions sont tranchées** ([ADR 0909](../../../adr/0909-les-values-se-situent-contre-leur-reference-la-courbe-fait-foi-et-un-combo-a-les-siennes.md)).
 
+### Les questions de la 0.1
+
+La [0.1](0.1-les-documents-des-values.md) a laissé douze points « à trancher » : V1 à V3 dans [`docs/VALUES.md`](../../../VALUES.md#a-trancher), Q1 à Q9 dans [le dossier de Cyberpunk](../../../../src/Plugin/CyberpunkTCG/document/values/README.md#a-trancher). Raulnet les tranche une par une ; les deux documents se corrigent quand toutes le sont.
+
+**V3 et Q6 tranchés par Raulnet le 2026-12-26** (« *A* ») : les Gigs entrent dans la value agrégée par une seule value, les Gigs du joueur contre ce que la règle donne à ce tour ; la répartition et la distance à la victoire restent deux courbes du détail, hors de la moyenne.
+
 ## Hors périmètre
 
 Comparer deux façons de jouer le même coup : c'est le siège en recherche d'E15, et sous `baseline` une value décrit `baseline`. Les plans de jeu et le coach (E10). Les poids mesurés des values : la moyenne reste à poids égal. Riftbound, en pause, et One Piece : chacun aura son dossier `values/` par une étape de son chantier.
