@@ -15,7 +15,7 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | Règles distinctes citées | 1 990 |
 | Fichiers citants | 1 832 |
 | Citations vers un numéro **inexistant** | 2 960 |
-| Candidats que la grammaire ne classe pas | 21 883 |
+| Candidats que la grammaire ne classe pas | 21 884 |
 
 ## Par racine
 
