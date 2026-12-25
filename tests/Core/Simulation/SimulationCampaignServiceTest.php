@@ -7,7 +7,6 @@ namespace App\Tests\Core\Simulation;
 use App\Core\Contract\SimulationCampaignInterface;
 use App\Core\Game\Entity\Game;
 use App\Core\Simulation\Entity\SimulationCampaign;
-use App\Core\Simulation\Repository\SimulationCampaignRepository;
 use App\Core\Simulation\Service\SimulationCampaignService;
 use App\Core\Simulation\SimulationCampaignStatus;
 use Doctrine\ORM\EntityManagerInterface;
@@ -106,10 +105,7 @@ final class SimulationCampaignServiceTest extends KernelTestCase
             }
         }, $slugs);
 
-        $campaigns = $this->manager->getRepository(SimulationCampaign::class);
-        \assert($campaigns instanceof SimulationCampaignRepository);
-
-        return new SimulationCampaignService($providers, $campaigns);
+        return new SimulationCampaignService($providers, $this->manager->getRepository(SimulationCampaign::class));
     }
 
     private function game(string $slug): Game
