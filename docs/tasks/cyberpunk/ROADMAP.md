@@ -29,7 +29,7 @@ tasks avec Raulnet **au moment de la démarrer**, jamais avant.
 | **E11** | [Moteur Rust](E11-moteur-rust/README.md) | réécrire le moteur en Rust, action par action, chaque action identique à l'octet au PHP | cadrée le 2026-12-14 (ADR 0812 à 0818) ; **fermée le 2026-12-23**, 48 fiches sur 48 |
 | **E12** | [Comparaison et retrait du PHP](E12-retrait-du-moteur-php/README.md) | valider le Rust par quatre critères cumulés, y jouer le plateau, puis supprimer le moteur PHP | fermée le 2026-12-24 (vingt-huit fiches — ADR 0898, ADR 0903), 28/28 : le moteur PHP est supprimé, le Rust fait foi |
 | **E13** | [Vitesse du moteur Rust](E13-vitesse-du-moteur-rust/README.md) | jouer ses simulations aussi vite que son profil le permet, et dire au jeu suivant comment migrer | cadrée le 2026-12-23 (treize fiches — ADR 0891, 0892, 0893, 0894, 0895) ; **fermée le 2026-12-23**, 13 fiches sur 13 |
-| **E14** | [Simulations](E14-simulations/README.md) | décrire une campagne par une configuration, la jouer sur le Rust et comparer ses synthèses | cadrée le 2026-12-24 (dix-neuf fiches — ADR 0897, ADR 0900, ADR 0903, ADR 0905, ADR 0906, ADR 0907), 18/19 ; E12 est fermée |
+| **E14** | [Simulations](E14-simulations/README.md) | décrire une campagne par une configuration, la jouer sur le Rust et comparer ses synthèses | fermée le 2026-12-25 (dix-neuf fiches — ADR 0897, ADR 0900, ADR 0903, ADR 0905, ADR 0906, ADR 0907), 19/19 : une campagne se décrit, se joue sur le Rust et se compare ; la première étude est publiée |
 
 **L'ordre est celui de Raulnet** (2026-12-08) : le moteur d'abord, et dans le moteur, le démarrage d'une partie
 d'abord. L'IA est le but ; elle est la dernière parce qu'elle décide dans une partie que le moteur doit savoir jouer.
@@ -109,7 +109,7 @@ d'abord. L'IA est le but ; elle est la dernière parce qu'elle décide dans une 
 - **Ce qu'elle attend** : le moteur Rust fermé (E11). Elle ne dépend ni d'E12 ni d'E10, et ne touche pas au plateau ([ADR 0891](../../adr/0891-la-migration-rust-de-cyberpunk-sert-de-reference-aux-autres-jeux-sa-vitesse-recoit-une-etape.md)).
 - **Son résultat** : [de 22,3 à 1,96 ms par partie, 3 300 parties par seconde sur seize fils, le guide de migration](E13-vitesse-du-moteur-rust/README.md#resultat).
 
-### E14 — Simulations (cadrée le 2026-12-24)
+### E14 — Simulations (cadrée le 2026-12-24, fermée le 2026-12-25)
 
 - **Objectif** : une campagne de simulations de Cyberpunk TCG se décrit par une configuration, se joue sur le moteur Rust, et rend une synthèse que l'on compare à celle d'une autre campagne, pour découvrir comment un deck doit se jouer selon son adversaire, sa position et sa main de départ.
 - **Critère de sortie** : une campagne décrite en JSON se lance par une commande et depuis l'admin ; sa synthèse est en base avec sa configuration et sa graine, et se rejoue à l'identique ; elle se lit par adversaire, par position et par main de départ ; deux synthèses se comparent à l'écran ; une graine se joue en huit variantes ; le nombre de fils ne dépasse pas le plafond de la machine ; rien de ce qui est propre à Cyberpunk n'est dans le Core ni dans `native/core`.
