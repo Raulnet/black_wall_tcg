@@ -105,7 +105,7 @@ les parties gagnées — par ses `wins` : les deux moyennes se comparent.
 | Mesure | Ce qu'elle additionne |
 |---|---|
 | `powerPlayed` | la Power imprimée (règle 3.17.4) de chaque Unit, Legend et Gear que le deck étudié **joue**, par une action, {Go Solo} ou un effet ; un Gear compte parce que son porteur en hérite (3.17.3.1), un Program n'en a pas |
-| `eddiesSpent` | les €$ que le deck étudié paie (règle 11.11), pour jouer, appeler ou activer, avec un Eddie ou une Legend ; une carte jouée « for free » n'en paie aucun |
+| `eddiesSpent` | les €$ que le deck étudié paie (règle 11.11), pour jouer, appeler, activer, ou pendant un effet (« you may pay N €$ »), avec un Eddie ou une Legend ; une carte jouée « for free » n'en paie aucun |
 | `rivalPowerDefeated` | la Power imprimée de chaque Unit adverse vaincue (règle 11.6), une Legend du field comprise (4.2.1), et celle des Gears qui partent au trash avec elle (11.6.3), quelle que soit la cause ; un Gear vaincu seul, ou une Unit partie autrement, ne compte pas |
 | `gigsStolen` | les Gigs que le deck étudié vole (règle 11.5), par une attaque ou par un effet ; un échange n'est pas un vol (6.7.2) |
 

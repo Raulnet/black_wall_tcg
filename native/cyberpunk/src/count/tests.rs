@@ -401,13 +401,33 @@ fn une_carte_jouee_par_un_effet_compte_sa_power_et_ce_qu_elle_a_coute() {
         [12, 7, 0, 0],
         "un Program tenu hors de toute zone (4.14.2)"
     );
-    // « You may pay 2 €$ » n'est ni jouer, ni appeler, ni activer.
-    let paid = InstructionBody::Paid {
-        paid: 2,
-        spent: None,
-        pending: None,
+}
+
+/// « You may pay 2 €$ » d'El Sombrerón, « you may pay 1 €$ » de Jackie Welles: Mama's Favorite (ADR 0905).
+#[test]
+fn les_eddies_payes_pendant_un_effet_comptent() {
+    let mut seen = Seen::new();
+    let paid = |paid, spent: Option<&[&str]>| InstructionBody::Paid {
+        paid,
+        spent: spent.map(|cards| cards.iter().map(|&card| card.to_owned()).collect()),
+        pending: spent.map(|_| 0),
     };
-    assert_eq!(seen.resolved(0, "pay", paid), [12, 7, 0, 0]);
+
+    assert_eq!(
+        seen.resolved(1, "pay", paid(2, Some(&["s1-m01", "s1-m02"]))),
+        [0; 4],
+        "l'adversaire paie"
+    );
+    assert_eq!(
+        seen.resolved(0, "pay", paid(2, Some(&["s0-m01", "s0-m02"]))),
+        [0, 2, 0, 0]
+    );
+    assert_eq!(seen.resolved(0, "pay", paid(1, Some(&["s0-m03"]))), [0, 3, 0, 0]);
+    assert_eq!(
+        seen.resolved(0, "pay", paid(0, None)),
+        [0, 3, 0, 0],
+        "en entier ou pas du tout (11.1.2)"
+    );
 }
 
 #[test]

@@ -203,8 +203,8 @@ impl Counter {
             InstructionBody::Gigs { gigs: Some(gigs), .. } if own && verb == "steal" => {
                 self.gigs_stolen += gigs.len() as i64;
             }
-            // `Paid` : « you may pay N €$ » pendant un effet n'est ni jouer, ni appeler, ni activer
-            // (`synthesis.md#mesures`) ; question ouverte de la fiche 2.2.
+            // « You may pay N €$ » (ADR 0905) : le montant payé, zéro quand il n'a pas pu l'être en entier (11.1.2).
+            InstructionBody::Paid { paid, .. } if own => self.eddies_spent += paid,
             _ => {}
         }
 
