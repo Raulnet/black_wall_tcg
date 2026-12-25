@@ -254,11 +254,11 @@ cyberpunk-campaign-launch: ## Play a simulation campaign and store its synthesis
 	docker compose exec php php bin/console cyberpunk:campaign:launch $(ARGS)
 
 ## cyberpunk-study-play / -replay / -tables: La première étude des neuf listes (cyberpunk E14/5.2)
-# Python de l'hôte (`tools/cyberpunk/campaign_study.py`), la pile démarrée et le jeu en base. `play` joue les 45 campagnes de
-# `document/study/campaigns/` que la base n'a pas encore, une passe de quelques secondes puis 60 s de repos (la machine chauffe) : une
-# heure environ, reprise où elle s'est arrêtée. `replay` en rejoue une par liste et la compare à l'octet. `tables` réécrit
+# Python de l'hôte (`tools/cyberpunk/campaign_study.py`), la pile démarrée et le jeu en base. `play` joue les 41 campagnes de
+# l'étude que la base n'a pas encore, une passe d'une dizaine de secondes puis 60 s de repos (la machine chauffe) : 47 minutes, reprise où
+# elle s'est arrêtée ; ARGS="--seed=11" n'en joue que neuf, une par liste, en onze minutes. `replay` en rejoue une par liste et la compare à l'octet. `tables` réécrit
 # `document/study/tables.md` depuis les synthèses stockées ; ARGS=--check compare sans écrire.
-cyberpunk-study-play: ## Play the campaigns of the first Cyberpunk study missing from the database (ARGS="--pause=60 --limit=5")
+cyberpunk-study-play: ## Play the campaigns of the first Cyberpunk study missing from the database (ARGS="--seed=11 --pause=60 --limit=5")
 	@python3 tools/cyberpunk/campaign_study.py play $(ARGS)
 
 cyberpunk-study-replay: ## Replay one campaign of the study per list, compared to the byte (ARGS="--pause=60")

@@ -27,6 +27,8 @@ STUDY = ROOT / 'src/Plugin/CyberpunkTCG/document/study'
 CAMPAIGNS = STUDY / 'campaigns'
 TABLES = STUDY / 'tables.md'
 SEEDS = (11, 12, 13, 14, 15)
+# Raulnet stopped the campaigns before this list had its other four: one campaign, said as such wherever it is read.
+SHORT = {'yyr_river': (11,)}
 POSITIONS = (('first', 'premier'), ('second', 'second'))
 PASS_LIMIT = 15.0
 FEW = 10
@@ -39,6 +41,10 @@ def sql(query: str) -> list[str]:
         cwd=ROOT, check=True, capture_output=True, text=True,
     )
     return [line for line in done.stdout.split('\n') if line]
+
+
+def seeds_of(deck: str) -> tuple[int, ...]:
+    return SHORT.get(deck, SEEDS)
 
 
 def configurations() -> dict[str, dict]:
@@ -57,7 +63,7 @@ def stored() -> dict[tuple[str, int], int]:
         identifier, seed, encoded = line.split('\t')
         configuration = json.loads(base64.b64decode(encoded))
         deck = configuration['deck']
-        if int(seed) in SEEDS and wanted.get(deck) == configuration:
+        if int(seed) in seeds_of(deck) and wanted.get(deck) == configuration:
             found.setdefault((deck, int(seed)), int(identifier))
     return found
 
@@ -78,9 +84,12 @@ def one_pass(label: str, arguments: list[str], pause: float) -> None:
     time.sleep(pause)
 
 
-def play(pause: float, limit: int | None) -> None:
+def play(pause: float, limit: int | None, only: int | None) -> None:
     known = stored()
-    missing = [(deck, seed) for deck in configurations() for seed in SEEDS if (deck, seed) not in known]
+    missing = [
+        (deck, seed) for deck in configurations() for seed in seeds_of(deck)
+        if (deck, seed) not in known and only in (None, seed)
+    ]
     for deck, seed in missing[:limit]:
         file = (CAMPAIGNS / f'{deck}.json').relative_to(ROOT)
         one_pass(f'{deck}, graine {seed}', [str(file), f'--seed={seed}'], pause)
@@ -88,7 +97,7 @@ def play(pause: float, limit: int | None) -> None:
 
 def replay(pause: float, limit: int | None) -> None:
     known = stored()
-    chosen = [(deck, SEEDS[rank % len(SEEDS)]) for rank, deck in enumerate(configurations())]
+    chosen = [(deck, seeds_of(deck)[rank % len(seeds_of(deck))]) for rank, deck in enumerate(configurations())]
     for deck, seed in chosen[:limit]:
         if (deck, seed) not in known:
             sys.exit(f'{deck}, graine {seed} : pas en base, `make cyberpunk-study-play` d\'abord.')
@@ -123,7 +132,7 @@ class Study:
         self.configurations = configurations()
         self.decks = list(self.configurations)
         self.ids = stored()
-        missing = [f'{deck}/{seed}' for deck in self.decks for seed in SEEDS if (deck, seed) not in self.ids]
+        missing = [f'{deck}/{seed}' for deck in self.decks for seed in seeds_of(deck) if (deck, seed) not in self.ids]
         if missing:
             sys.exit('Campagnes absentes de la base : ' + ', '.join(missing))
         self.fingerprints: dict[tuple[str, int], str] = {}
@@ -146,8 +155,8 @@ class Study:
             row for row in self.syntheses[deck, seed]['opponents'] if signature is None or signature == row['signature']
         ]
 
-    def rate(self, deck: str, position: str, signature: str | None, seeds: tuple[int, ...] = SEEDS) -> tuple[int, int]:
-        rows = [row[position] for seed in seeds for row in self.opponents(deck, seed, signature)]
+    def rate(self, deck: str, position: str, signature: str | None, seeds: tuple[int, ...] = ()) -> tuple[int, int]:
+        rows = [row[position] for seed in seeds or seeds_of(deck) for row in self.opponents(deck, seed, signature)]
         return sum(row['wins'] for row in rows), sum(row['games'] for row in rows)
 
     def draws(self) -> int:
@@ -157,7 +166,7 @@ class Study:
 
     def kept_both(self, deck: str, position: str, signature: str | None) -> tuple[int, int]:
         wins = games = 0
-        for seed in SEEDS:
+        for seed in seeds_of(deck):
             for row in self.opponents(deck, seed, signature):
                 for result in row['variants']['results']:
                     variant = result['variant']
@@ -166,10 +175,10 @@ class Study:
                         games += result['games']
         return wins, games
 
-    def starting(self, deck: str, signature: str | None, seeds: tuple[int, ...] = SEEDS) -> tuple[int, int, int]:
+    def starting(self, deck: str, signature: str | None, seeds: tuple[int, ...] = ()) -> tuple[int, int, int]:
         """The same start played first then second: won first only, won second only, the starts compared."""
         first = second = pairs = 0
-        for seed in seeds:
+        for seed in seeds or seeds_of(deck):
             for row in self.opponents(deck, seed, signature):
                 for gap in row['variants']['gaps']:
                     one, two = gap['from'], gap['to']
@@ -196,7 +205,7 @@ class Study:
     def hands(self, deck: str, grain: str) -> dict[str, dict[str, dict[int, dict[str, list[int]]]]]:
         """name -> position -> seed -> fate -> [wins, games], every opponent together."""
         found: dict = defaultdict(lambda: defaultdict(lambda: defaultdict(lambda: defaultdict(lambda: [0, 0]))))
-        for seed in SEEDS:
+        for seed in seeds_of(deck):
             for row in self.opponents(deck, seed):
                 for position, _ in POSITIONS:
                     for line in row[position]['openingHand'][grain]:
@@ -217,14 +226,15 @@ class Study:
 class Line:
     """One shape, or one card, of one list, over the seeds."""
 
-    def __init__(self, name: str, positions: dict, per_hand: int) -> None:
+    def __init__(self, name: str, positions: dict, per_hand: int, seeds: tuple[int, ...]) -> None:
         self.name = name
+        self.seeds = seeds
         self.positions = positions
         self.dealt = self.total('first', 'kept')[1] // per_hand
         self.received = self.total('first', 'received')[1] // per_hand
 
     def total(self, position: str, fate: str) -> tuple[int, int]:
-        rows = [self.positions[position][seed][fate] for seed in SEEDS]
+        rows = [self.positions[position][seed][fate] for seed in self.seeds]
         return sum(row[0] for row in rows), sum(row[1] for row in rows)
 
     def played(self, position: str) -> tuple[int, int]:
@@ -239,25 +249,25 @@ class Line:
         """The campaigns where changing won more, where keeping did, and those that dealt the hand."""
         gaps = [
             self.positions[position][seed]['mulliganed'][0] - self.positions[position][seed]['kept'][0]
-            for seed in SEEDS if self.positions[position][seed]['kept'][1]
+            for seed in self.seeds if self.positions[position][seed]['kept'][1]
         ]
         return sum(gap > 0 for gap in gaps), sum(gap < 0 for gap in gaps), len(gaps)
 
     def everywhere(self, side: int) -> bool:
-        """The same side, 0 for changing and 1 for keeping, in every campaign and at both positions."""
+        """The same side, 0 for changing and 1 for keeping, in five campaigns out of five and at both positions."""
         return all(len(SEEDS) == self.signs(position)[side] for position, _ in POSITIONS)
 
 
 def lines(study: Study, deck: str, grain: str) -> list[Line]:
     per_hand = study.per_hand(deck)
-    made = [Line(name, positions, per_hand) for name, positions in study.hands(deck, grain).items()]
+    made = [Line(name, positions, per_hand, seeds_of(deck)) for name, positions in study.hands(deck, grain).items()]
     return sorted(made, key=lambda line: (-line.dealt, line.name))
 
 
 def matrix(study: Study, cell) -> str:
-    head = ['Deck étudié', *(f'`{signature}`' for signature in study.signatures), 'Les neuf listes']
+    head = ['Deck étudié', 'Campagnes', *(f'`{signature}`' for signature in study.signatures), 'Les neuf listes']
     return table(head, [
-        [f'`{deck}`', *(cell(deck, signature) for signature in (*study.signatures, None))] for deck in study.decks
+        [f'`{deck}`', str(len(seeds_of(deck))), *(cell(deck, signature) for signature in (*study.signatures, None))] for deck in study.decks
     ])
 
 
@@ -297,8 +307,9 @@ def section_seeds(study: Study) -> str:
     for deck in study.decks:
         row = [f'`{deck}`']
         for position, _ in POSITIONS:
-            rates = [study.rate(deck, position, None, (seed,)) for seed in SEEDS]
-            row += [percent(wins, games) for wins, games in rates]
+            row += [
+                percent(*study.rate(deck, position, None, (seed,))) if seed in seeds_of(deck) else '—' for seed in SEEDS
+            ]
         rows.append(row)
     return table(['Deck étudié', *(f'{name}, {seed}' for _, name in POSITIONS for seed in SEEDS)], rows)
 
@@ -307,6 +318,8 @@ def section_widest(study: Study) -> str:
     """How far one cell of the matrices moves from one seed to another."""
     rows = []
     for deck in study.decks:
+        if deck in SHORT:
+            continue
         row = [f'`{deck}`']
         for position, _ in POSITIONS:
             moved = []
@@ -325,10 +338,11 @@ def section_starting(study: Study) -> str:
     def cell(deck: str, signature: str | None) -> str:
         first, second, pairs = study.starting(deck, signature)
         by_seed = []
-        for seed in SEEDS:
+        for seed in seeds_of(deck):
             one, two, sample = study.starting(deck, signature, (seed,))
             by_seed.append(100 * (one - two) / sample)
-        return f'{points(first - second, pairs)} ({spread(by_seed)})'
+        total = points(first - second, pairs)
+        return total if deck in SHORT else f'{total} ({spread(by_seed)})'
 
     return matrix(study, cell)
 
@@ -348,11 +362,11 @@ def section_changing(study: Study) -> str:
     rows = []
     for deck in study.decks:
         for position, name in POSITIONS:
-            made = [study.changing(deck, position, seed) for seed in SEEDS]
+            made = [study.changing(deck, position, seed) for seed in seeds_of(deck)]
             kept, changed, games = (sum(column) for column in zip(*made))
             rows.append([
                 f'`{deck}`', name, str(games), percent(kept, games), percent(changed, games),
-                points(changed - kept, games), *(points(two - one, sample) for one, two, sample in made),
+                points(changed - kept, games), *(points(two - one, sample) for one, two, sample in made), *['—'] * (len(SEEDS) - len(made)),
             ])
     head = ['Deck étudié', 'Position', 'Parties', 'Gardée', 'Changée', 'Écart', *(f'graine {seed}' for seed in SEEDS)]
     return table(head, rows, 2)
@@ -396,7 +410,7 @@ def section_best(study: Study) -> str:
     for deck in study.decks:
         ranked = []
         for line in lines(study, deck, 'shapes'):
-            if any(0 == line.positions['first'][seed]['kept'][1] for seed in SEEDS):
+            if any(0 == line.positions['first'][seed]['kept'][1] for seed in seeds_of(deck)):
                 continue
             wins, games = (sum(pair) for pair in zip(*(line.played(position) for position, _ in POSITIONS)))
             ranked.append((wins / games, line, wins, games))
@@ -415,7 +429,7 @@ def section_both_sides(study: Study) -> str:
     """One pair seen from its two decks: A first against B, and B second against A, are the same situation."""
     def rate(signature: str, position: str, against: str) -> float:
         pairs = [study.rate(deck, position, against) for deck in study.lists[signature]]
-        return 100 * sum(wins for wins, _ in pairs) / sum(games for _, games in pairs)
+        return sum(100 * wins / games for wins, games in pairs) / len(pairs)
 
     rows = [
         [f'`{one}`', *(
@@ -428,7 +442,7 @@ def section_both_sides(study: Study) -> str:
 def section_campaigns(study: Study) -> str:
     return table(['Campagne', 'Graine', 'Parties', 'Empreinte SHA-256 de la synthèse'], [
         [f'`{deck}`', str(seed), str(study.syntheses[deck, seed]['games']), f'`{study.fingerprints[deck, seed]}`']
-        for deck in study.decks for seed in SEEDS
+        for deck in study.decks for seed in seeds_of(deck)
     ])
 
 
@@ -437,6 +451,8 @@ def tables(study: Study) -> str:
     widths = ', '.join(f'`{signature}` {len(names)}' for signature, names in study.lists.items())
     hands = sum(study.configurations[study.decks[0]]['seeds'] for _ in SEEDS)
     per_hand = study.per_hand(study.decks[0])
+    short = ', '.join(f'`{deck}`' for deck in SHORT)
+    fifth = f'**{short} n\'a qu\'une campagne sur cinq** : ses échantillons sont le cinquième de ceux annoncés.'
     kept_sample = study.kept_both(study.decks[0], 'first', study.signatures[0])[1]
     parts = [
         '# La première étude des neuf listes — les tables',
@@ -446,6 +462,7 @@ def tables(study: Study) -> str:
         f'Parties : {sum(row["games"] for row in study.syntheses.values())} ; égalités : {study.draws()}.',
         f'**Listes derrière chaque signature** : {widths}. Un échantillon donné « par liste » se multiplie par ce nombre, '
         'et par neuf dans la dernière colonne.',
+        fifth,
         '<a id="victoires"></a>\n## Le taux de victoire, les huit variantes ensemble',
         f'Échantillon : **{sample} parties par liste** adverse et par position.',
         '### Premier', by_position(study, 'first'),
@@ -480,10 +497,11 @@ def tables(study: Study) -> str:
         '<a id="gagnent"></a>\n## Les trois formes de main qui gagnent le plus',
         'Une forme est Units · Gears · Programs. **Mains** : les mains distribuées de cette forme ; **Reçues** : celles arrivées par le '
         'mulligan. Le taux est celui des mains jouées, gardées et reçues ensemble. Seules les formes distribuées par '
-        'chacune des cinq campagnes sont classées ; les autres sont dans les tables par deck.',
+        'chaque campagne du deck sont classées ; les autres sont dans les tables par deck.',
         section_best(study),
         '<a id="mieux-changer"></a>\n## Ce qui gagne plus une fois changé, dans les cinq campagnes et aux deux positions',
-        'Un critère de signe, sans taille ni seuil : l\'écart est positif dans chaque campagne, premier et second.',
+        'Un critère de signe, sans taille ni seuil : l\'écart est positif dans chaque campagne, premier et second. '
+        f'{short}, avec une seule campagne, n\'y entre pas.',
         '### Formes', section_everywhere(study, 'shapes', 0),
         '### Cartes présentes', section_everywhere(study, 'presence', 0),
         '<a id="mieux-garder"></a>\n## Ce qui gagne plus gardé, dans les cinq campagnes et aux deux positions',
@@ -514,10 +532,14 @@ def main() -> None:
     parser.add_argument('action', choices=('play', 'replay', 'tables'))
     parser.add_argument('--pause', type=float, default=60.0, help='seconds between two passes')
     parser.add_argument('--limit', type=int, help='at most this many passes')
+    parser.add_argument('--seed', type=int, help='play: only the campaigns of this seed')
     parser.add_argument('--check', action='store_true', help='tables: write nothing, fail when the tracked file differs')
     asked = parser.parse_args()
-    if 'tables' != asked.action:
-        {'play': play, 'replay': replay}[asked.action](asked.pause, asked.limit)
+    if 'play' == asked.action:
+        play(asked.pause, asked.limit, asked.seed)
+        return
+    if 'replay' == asked.action:
+        replay(asked.pause, asked.limit)
         return
     made = tables(Study())
     if not asked.check:
