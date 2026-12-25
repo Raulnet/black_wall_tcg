@@ -1,0 +1,89 @@
+# La configuration d'une campagne de simulations — format `1.0`
+
+<a id="campagne"></a>
+
+Une campagne joue un deck contre des adversaires, un grand nombre de fois, et n'en garde qu'une synthèse. Ce document dit
+ce qui la décrit ; rien ne la joue encore. Né avec la fiche
+[cyberpunk E14/1.1](../../../../../docs/tasks/cyberpunk/E14-simulations/1.1-le-contrat-d-une-campagne.md), sur
+l'[ADR 0897](../../../../../docs/adr/0897-les-simulations-se-cadrent-en-deux-etapes-apres-le-retrait-du-php-synthese-par-campagne-rien-de-brut.md)
+et l'[ADR 0900](../../../../../docs/adr/0900-les-simulations-ont-un-hasard-par-source-des-variantes-imposees-et-une-synthese-par-adversaire-position-et-main.md).
+
+- **Le schéma** : [`CampaignConfiguration.schema.json`](../../Resources/Schema/CampaignConfiguration.schema.json).
+- **La validation** : [`Simulation/CyberpunkSimulationCampaign`](../../Simulation/CyberpunkSimulationCampaign.php), que le
+  Core atteint par son contrat optionnel `SimulationCampaignInterface`.
+
+**La graine n'est pas dans la configuration** : elle est à côté, sur la ligne `simulation_campaigns`. La même configuration
+se joue ainsi avec une autre graine sans changer d'un octet.
+
+```json
+{
+  "format": "1.0",
+  "deck": "yyr_river",
+  "opponents": {"lists": ["hanako_control_bbg", "gig_control_ggy"]},
+  "behaviours": {"deck": "baseline", "opponent": "baseline"},
+  "seeds": 1000,
+  "variants": [
+    {"deckHand": "keep", "opponentHand": "keep", "first": "deck"},
+    {"deckHand": "mulligan", "opponentHand": "keep", "first": "deck"},
+    {"deckHand": "keep", "opponentHand": "mulligan", "first": "deck"},
+    {"deckHand": "mulligan", "opponentHand": "mulligan", "first": "deck"},
+    {"deckHand": "keep", "opponentHand": "keep", "first": "opponent"},
+    {"deckHand": "mulligan", "opponentHand": "keep", "first": "opponent"},
+    {"deckHand": "keep", "opponentHand": "mulligan", "first": "opponent"},
+    {"deckHand": "mulligan", "opponentHand": "mulligan", "first": "opponent"}
+  ],
+  "synthesis": ["actions", "measures", "opening_hand", "variants"],
+  "threads": 12
+}
+```
+
+Celle-ci joue 2 adversaires × 1 000 graines × 8 variantes, soit 16 000 parties.
+
+<a id="clefs"></a>
+## Les huit clefs, toutes requises
+
+| Clef | Valeur |
+|---|---|
+| `format` | `1.0` |
+| `deck` | le deck étudié : le nom d'un fichier de `Resources/Decks/`, sans son extension ; `community/…` pour une liste de la communauté |
+| `opponents` | l'un ou l'autre, jamais les deux : `lists`, des listes nommées comme `deck`, au moins une et chacune une fois ; `signature`, un code de domaines, pour toutes les listes qui le portent |
+| `behaviours` | le comportement du deck étudié (`deck`) et celui de l'adversaire (`opponent`) : `baseline` ou `random` |
+| `seeds` | le nombre de graines jouées contre chaque liste adverse, au moins 1 |
+| `variants` | [ce que la campagne impose](#variantes), au moins une et chacune une fois |
+| `synthesis` | [ce que la synthèse compte](#synthese), chacun une fois ; peut être vide |
+| `threads` | le nombre de fils demandé, au moins 1. Le schéma ne dit pas de plafond : il dépend de la machine. La synthèse ne dépend pas de ce nombre |
+
+Une signature s'écrit comme [`CyberpunkDomainCode`](../../Deck/CyberpunkDomainCode.php) l'écrit : `yyr`, jamais `ryy`.
+
+<a id="variantes"></a>
+## Une variante
+
+| Clef | Valeurs |
+|---|---|
+| `deckHand`, `opponentHand` | `keep`, la main de départ est gardée ; `mulligan`, elle est changée (règle 7.9.3) ; `null`, le comportement du siège en décide |
+| `first` | qui joue premier (règle 7.5) : `deck` ou `opponent` ; `null`, la graine et les comportements en décident |
+
+**`first` nomme le résultat, pas le moyen.** La règle 7.5.2 fait choisir le joueur désigné par le hasard : `first` dit qui
+joue premier à la fin, et ce qui est imposé pour y arriver — le tirage, le choix, ou les deux — se décide avec
+[le hasard par source](../../../../../docs/tasks/cyberpunk/E14-simulations/0.1-le-hasard-tire-par-source.md).
+
+<a id="synthese"></a>
+## Ce que la synthèse compte
+
+Les parties et les victoires se comptent toujours, par signature adverse et par position. `synthesis` demande le reste :
+
+| Valeur | Ce qu'elle demande |
+|---|---|
+| `actions` | la fréquence et le taux de sélection de chaque genre d'action |
+| `measures` | la puissance posée, les ressources utilisées, la puissance adverse éliminée, les Gigs volés |
+| `opening_hand` | la main de départ, gardée ou changée |
+| `variants` | l'écart entre les variantes d'une même graine |
+
+La forme de ces comptes et leurs dénominateurs sont ceux de
+[la synthèse](../../../../../docs/tasks/cyberpunk/E14-simulations/1.2-la-synthese-et-ses-comptes.md), pas encore écrite.
+
+<a id="hors-du-schema"></a>
+## Ce que le schéma ne dit pas
+
+Il tient la forme seule. Qu'une liste nommée existe, ou qu'une signature ait au moins une liste, se demande au lancement.
+E15 y ajoutera le comportement de recherche et son budget, par une version du format.

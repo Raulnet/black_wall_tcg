@@ -186,6 +186,7 @@ Chaque entité enfant expose `getConvertedCost(): int` pour normaliser.
 | `session_decisions`    | `session_id`    | Une décision prise : qui, quoi, parmi quoi |
 | `optimizer_runs`       | `game_id`       | Un réglage de poids : sa graine, ses paramètres, sa paire |
 | `heuristic_snapshots`  | `optimizer_run` | La courbe d'un run — le meilleur vecteur par génération |
+| `simulation_campaigns` | `game_id`       | Une campagne de simulations : sa configuration, sa graine, sa synthèse |
 
 ## Règle importante
 
@@ -245,11 +246,20 @@ les lectures dont ils nomment la posture.
 
 ## `optimizer_runs` et `heuristic_snapshots` — ce qui FONDE un poids mesuré
 
-Les deux seules tables de ce schéma **non dérivées d'un fichier de code** : un run est une MESURE, il ne se reconstruit
+Deux tables **non dérivées d'un fichier de code** : un run est une MESURE, il ne se reconstruit
 pas, il se **refait** avec la même graine. Elles fondent `provenance: measured` — graine, réglages, PAIRE de decks
 (références `ON DELETE SET NULL`, noms recopiés) et graines de chaque génération, deux taux de générations
 différentes ne se comparant pas ; `heuristic_snapshots` est une trace, pas un profil
 ([task-36](../docs/tasks/task-36-poids-mesures-optimiseur.md#journal-des-agent)).
+
+## `simulation_campaigns` — une mesure qui se refait avec sa graine
+
+Une ligne par campagne, non dérivée d'un fichier comme `optimizer_runs` : `configuration`, `settings` (les réglages de la
+machine, recopiés au lancement) et `synthesis` sont des JSON du plugin que le Core ne lit pas ; il interprète `status`
+(`created`, `running`, `finished`, `failed`) et `games`, le nombre de parties. **Rien de brut n'y est stocké** : une partie
+se rejoue depuis la graine de la campagne et son rang
+([ADR 0897](../docs/adr/0897-les-simulations-se-cadrent-en-deux-etapes-apres-le-retrait-du-php-synthese-par-campagne-rien-de-brut.md)).
+Le jeu, la configuration et la graine ne changent plus après la création.
 
 ## `session_decisions` — qui a décidé quoi, et parmi quoi
 

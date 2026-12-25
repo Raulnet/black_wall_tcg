@@ -18,7 +18,7 @@ final class CyberpunkJsonSchema
 
     private const VALIDATED = [
         'type', 'const', 'enum', 'required', 'properties', 'additionalProperties', 'items', 'minItems', 'pattern',
-        'minLength', '$ref', 'anyOf', 'minimum', 'maximum', 'maxItems',
+        'minLength', '$ref', 'anyOf', 'minimum', 'maximum', 'maxItems', 'uniqueItems',
     ];
 
     /**
@@ -168,6 +168,9 @@ final class CyberpunkJsonSchema
         if (\is_int($schema['maxItems'] ?? null) && \count($value) > $schema['maxItems']) {
             return [$path.' : trop d\'éléments'];
         }
+        if (true === ($schema['uniqueItems'] ?? false) && self::repeats($value)) {
+            return [$path.' : un élément y est deux fois'];
+        }
         $errors = [];
         if (\is_array($schema['items'] ?? null)) {
             foreach ($value as $i => $item) {
@@ -176,6 +179,30 @@ final class CyberpunkJsonSchema
         }
 
         return $errors;
+    }
+
+    /** @param list<mixed> $items */
+    private static function repeats(array $items): bool
+    {
+        $written = array_map(
+            static fn (mixed $item): string => json_encode(self::sorted($item), \JSON_THROW_ON_ERROR),
+            $items,
+        );
+
+        return \count(array_unique($written)) < \count($written);
+    }
+
+    /** The value with the keys of every object in one order: two objects are the same whatever their key order. */
+    private static function sorted(mixed $value): mixed
+    {
+        if (!\is_array($value)) {
+            return $value;
+        }
+        if (!array_is_list($value)) {
+            ksort($value);
+        }
+
+        return array_map(self::sorted(...), $value);
     }
 
     /**

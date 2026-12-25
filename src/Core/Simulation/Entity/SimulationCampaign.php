@@ -1,0 +1,155 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Core\Simulation\Entity;
+
+use App\Core\Game\Entity\Game;
+use App\Core\Simulation\Repository\SimulationCampaignRepository;
+use App\Core\Simulation\SimulationCampaignStatus;
+use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\Mapping as ORM;
+
+/**
+ * **Une campagne de simulations** : ce qu'on a demandé, avec quelle graine, et la synthèse rendue
+ * ([ADR 0897](../../../../docs/adr/0897-les-simulations-se-cadrent-en-deux-etapes-apres-le-retrait-du-php-synthese-par-campagne-rien-de-brut.md)).
+ *
+ * Une MESURE, comme {@see \App\Core\Optimizer\Entity\OptimizerRun} : elle ne se reconstruit pas depuis un fichier, elle
+ * se refait depuis sa configuration et sa graine.
+ *
+ * <a id="rien-de-brut"></a>
+ * **Rien de brut n'est stocké** : aucune partie, aucune graine de partie — celle-ci se dérive de la graine de la
+ * campagne et du rang de la partie.
+ *
+ * <a id="core-ne-lit-pas"></a>
+ * **Le Core stocke sans lire** : la configuration, les réglages et la synthèse sont des JSON du plugin, qui donne à sa
+ * configuration son schéma ({@see \App\Core\Contract\SimulationCampaignInterface}). Un objet JSON vide (`{}`) se
+ * relit comme une liste vide : un plugin n'en écrit pas.
+ */
+#[ORM\Entity(repositoryClass: SimulationCampaignRepository::class)]
+#[ORM\Table(name: 'simulation_campaigns')]
+#[ORM\Index(name: 'idx_simulation_campaign_game', columns: ['game_id'])]
+class SimulationCampaign
+{
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column]
+    private ?int $id = null;
+
+    #[ORM\Column(length: 16, enumType: SimulationCampaignStatus::class)]
+    private SimulationCampaignStatus $status = SimulationCampaignStatus::Created;
+
+    /** Combien de parties elle a jouées ; `null` tant que le plugin ne l'a pas dit. */
+    #[ORM\Column(nullable: true)]
+    private ?int $games = null;
+
+    /**
+     * Les réglages de la machine qu'elle a utilisés, RECOPIÉS à son lancement ; `null` avant.
+     *
+     * @var array<string, mixed>|null
+     */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $settings = null;
+
+    /** @var array<string, mixed>|null `null` tant qu'elle n'est pas finie */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $synthesis = null;
+
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
+    private \DateTimeImmutable $createdAt;
+
+    /**
+     * Le jeu, la configuration et la graine ne changent plus : une autre configuration est une autre campagne.
+     *
+     * @param array<string, mixed> $configuration ce qui est demandé, dans les clefs du plugin
+     */
+    public function __construct(
+        #[ORM\ManyToOne]
+        #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+        private Game $game,
+        #[ORM\Column(type: Types::JSON)]
+        private array $configuration,
+        #[ORM\Column(type: Types::BIGINT)]
+        private int $seed,
+    ) {
+        $this->createdAt = new \DateTimeImmutable();
+    }
+
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
+
+    public function getGame(): Game
+    {
+        return $this->game;
+    }
+
+    /** @return array<string, mixed> */
+    public function getConfiguration(): array
+    {
+        return $this->configuration;
+    }
+
+    public function getSeed(): int
+    {
+        return $this->seed;
+    }
+
+    public function getStatus(): SimulationCampaignStatus
+    {
+        return $this->status;
+    }
+
+    public function setStatus(SimulationCampaignStatus $status): self
+    {
+        $this->status = $status;
+
+        return $this;
+    }
+
+    public function getGames(): ?int
+    {
+        return $this->games;
+    }
+
+    public function setGames(?int $games): self
+    {
+        $this->games = $games;
+
+        return $this;
+    }
+
+    /** @return array<string, mixed>|null */
+    public function getSettings(): ?array
+    {
+        return $this->settings;
+    }
+
+    /** @param array<string, mixed>|null $settings */
+    public function setSettings(?array $settings): self
+    {
+        $this->settings = $settings;
+
+        return $this;
+    }
+
+    /** @return array<string, mixed>|null */
+    public function getSynthesis(): ?array
+    {
+        return $this->synthesis;
+    }
+
+    /** @param array<string, mixed>|null $synthesis */
+    public function setSynthesis(?array $synthesis): self
+    {
+        $this->synthesis = $synthesis;
+
+        return $this;
+    }
+
+    public function getCreatedAt(): \DateTimeImmutable
+    {
+        return $this->createdAt;
+    }
+}
