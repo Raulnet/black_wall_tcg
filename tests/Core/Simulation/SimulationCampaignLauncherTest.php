@@ -1,0 +1,156 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Core\Simulation;
+
+use App\Core\Game\Entity\Game;
+use App\Core\Simulation\Entity\SimulationCampaign;
+use App\Core\Simulation\Native\NativeGameEngineFailed;
+use App\Core\Simulation\PlayedCampaign;
+use App\Core\Simulation\Service\SimulationCampaignLauncher;
+use App\Core\Simulation\Service\SimulationCampaignService;
+use App\Core\Simulation\SimulationCampaignRefused;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+
+/**
+ * Une campagne créée, lancée, rejouée — sans qu'aucun jeu du dépôt soit nommé. Ce qui est écrit se lit en SQL :
+ * l'entité dirait ce que le lanceur croit avoir écrit. Chaque test s'annule.
+ */
+final class SimulationCampaignLauncherTest extends KernelTestCase
+{
+    private EntityManagerInterface $manager;
+
+    protected function setUp(): void
+    {
+        $manager = static::getContainer()->get(EntityManagerInterface::class);
+        \assert($manager instanceof EntityManagerInterface);
+        $this->manager = $manager;
+        $this->manager->getConnection()->beginTransaction();
+    }
+
+    protected function tearDown(): void
+    {
+        $this->manager->getConnection()->rollBack();
+        parent::tearDown();
+    }
+
+    public function test_a_campaign_is_created_then_running_with_its_settings_then_finished_with_its_synthesis(): void
+    {
+        $during = $asked = null;
+        $launcher = $this->launcher(function () use (&$during): void {
+            $during = $this->rows()[0];
+        }, $asked);
+
+        $campaign = $launcher->create($this->game('un-jeu'), ['part' => 1], 11);
+        $created = $this->rows()[0];
+        $launcher->run($campaign, 90.0);
+
+        self::assertSame(['created', null, null, null], $created);
+        self::assertSame(['running', null, '{"fils":12}', null], $during);
+        self::assertSame([['finished', 4, '{"fils":12}', '{"parties":[1,3]}']], $this->rows());
+        self::assertSame([['part' => 1], 11, 90.0], $asked);
+    }
+
+    public function test_a_refused_configuration_writes_nothing(): void
+    {
+        $launcher = $this->launcher();
+        try {
+            $launcher->create($this->game('un-jeu'), ['refusée' => true], 11);
+            self::fail('Refusée.');
+        } catch (SimulationCampaignRefused $refused) {
+            self::assertSame(['$.refusée'], array_column($refused->violations, 'path'));
+            self::assertSame('$.refusée : clef inconnue', $refused->getMessage());
+        }
+
+        self::assertSame([], $this->rows());
+    }
+
+    public function test_a_campaign_that_fails_says_so_and_has_no_synthesis(): void
+    {
+        $launcher = $this->launcher(static fn () => throw new NativeGameEngineFailed('en panne'));
+        $campaign = $launcher->create($this->game('un-jeu'), [], 11);
+        try {
+            $launcher->run($campaign, 1);
+            self::fail('En panne.');
+        } catch (NativeGameEngineFailed $failed) {
+            self::assertSame('en panne', $failed->getMessage());
+        }
+
+        self::assertSame([['failed', null, '{"fils":12}', null]], $this->rows());
+    }
+
+    public function test_a_campaign_is_launched_once_and_played_again_without_a_trace(): void
+    {
+        $launcher = $this->launcher();
+        $campaign = $launcher->create($this->game('un-jeu'), [], 11);
+        $launcher->run($campaign, 1);
+        $stored = $this->rows();
+
+        self::assertTrue($launcher->play($campaign, 1)->gives($campaign->getSynthesis() ?? []));
+        $this->manager->flush();
+        self::assertSame($stored, $this->rows());
+
+        $this->expectException(\LogicException::class);
+        $launcher->run($campaign, 1);
+    }
+
+    public function test_a_game_without_campaigns_is_told_so(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('« un-autre » n\'a pas de campagnes');
+
+        $this->launcher()->create($this->game('un-autre'), [], 11);
+    }
+
+    public function test_two_syntheses_are_the_same_to_the_byte_or_not_the_same(): void
+    {
+        $played = new PlayedCampaign(1, ['a' => 1, 'b' => ['c' => 2.0]]);
+
+        self::assertTrue($played->gives(['a' => 1, 'b' => ['c' => 2.0]]));
+        self::assertFalse($played->gives(['b' => ['c' => 2.0], 'a' => 1]));
+        self::assertFalse($played->gives(['a' => 1, 'b' => ['c' => 2]]));
+        self::assertFalse($played->gives(['a' => 1]));
+    }
+
+    /**
+     * @param (\Closure(): mixed)|null $during ce qui se passe pendant la campagne
+     * @param array{array<string, mixed>, int, float}|null $asked ce que le plugin a reçu
+     */
+    private function launcher(?\Closure $during = null, ?array &$asked = null): SimulationCampaignLauncher
+    {
+        $play = static function (array $configuration, int $seed, float $wait) use ($during, &$asked): PlayedCampaign {
+            $asked = [$configuration, $seed, $wait];
+            null === $during || $during();
+
+            return new PlayedCampaign(4, ['parties' => [1, 3]]);
+        };
+
+        return new SimulationCampaignLauncher(
+            new SimulationCampaignService(
+                [new CampaignsOfOneGame('un-jeu', $play)],
+                $this->manager->getRepository(SimulationCampaign::class),
+            ),
+            $this->manager,
+        );
+    }
+
+    /** @return list<list<mixed>> l'état, les parties, les réglages, la synthèse */
+    private function rows(): array
+    {
+        return $this->manager->getConnection()->fetchAllNumeric(
+            'SELECT c.status, c.games, c.settings, c.synthesis FROM simulation_campaigns c'
+            . ' JOIN game g ON g.id = c.game_id WHERE g.slug LIKE \'un-%\' ORDER BY c.id',
+        );
+    }
+
+    private function game(string $slug): Game
+    {
+        $game = (new Game())->setName($slug)->setSlug($slug);
+        $this->manager->persist($game);
+        $this->manager->flush();
+
+        return $game;
+    }
+}

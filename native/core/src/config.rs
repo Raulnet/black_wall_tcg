@@ -59,7 +59,8 @@ impl Config {
         Self::parse("{}", registry)
     }
 
-    fn parse(text: &str, registry: &Registry) -> Result<Self, String> {
+    /// Le texte d'un fichier, lu : ce qui y manque prend son défaut.
+    pub fn parse(text: &str, registry: &Registry) -> Result<Self, String> {
         let mut sections: Map<String, Value> =
             serde_json::from_str(text).map_err(|error| format!("JSON attendu, un objet par jeu ({error})"))?;
         let mut games = BTreeMap::new();
@@ -95,9 +96,9 @@ impl Config {
             .unwrap_or(DEFAULT_CEILING)
     }
 
-    /// Le texte du fichier, chaque clef écrite.
-    pub fn to_json(&self) -> String {
-        let sections: Map<String, Value> = self
+    /// Les réglages de chaque jeu sous son slug, chaque clef écrite : le contenu du fichier, et ce que rend `GET /health`.
+    pub fn sections(&self) -> Value {
+        let sections = self
             .games
             .iter()
             .map(|(slug, settings)| {
@@ -107,7 +108,12 @@ impl Config {
             })
             .collect();
 
-        format!("{:#}\n", Value::Object(sections))
+        Value::Object(sections)
+    }
+
+    /// Le texte du fichier.
+    pub fn to_json(&self) -> String {
+        format!("{:#}\n", self.sections())
     }
 }
 

@@ -90,8 +90,9 @@ services:
   # port de la pile principale. `init: true` lui donne un PID 1 qui transmet l'arrêt (`docker compose stop`).
   #
   # `ENGINE_THREADS` : combien de requêtes il traite à la fois, UNE par défaut. Plusieurs fils ne servent QUE les
-  # simulations (ADR 0895) : `ENGINE_THREADS=16 docker compose up -d engine` au lancement d'une campagne, puis
-  # `docker compose up -d engine` pour revenir à un fil. Ne pas l'écrire dans un `.env`. Aucune réponse n'en dépend.
+  # simulations (ADR 0895) : `ENGINE_THREADS=16 docker compose up -d engine` pour lui demander beaucoup de parties à la
+  # fois, puis `docker compose up -d engine` pour revenir à un fil. Une campagne prend ses fils elle-même et en aurait
+  # moins (`native/core/CONTRACT.md#campagne`). Ne pas l'écrire dans un `.env`. Aucune réponse d'un moteur n'en dépend.
   #
   # `ENGINE_CONFIG` : les réglages de la machine, `native/config/native_config.json` sur l'hôte (cyberpunk E14/1.3), lus
   # au démarrage — `docker compose restart engine` après l'avoir changé, rien à recompiler. Son plafond ramène

@@ -372,7 +372,7 @@ when@test:
         App\Core\Evaluation\PlayGameService:
             public: true
 
-        # Aucun appelant avant le lanceur (cyberpunk E14/3.3) : public ici pour que le test de Cyberpunk
+        # Son seul appelant est `SimulationCampaignLauncher` : public ici pour que le test de Cyberpunk
         # vérifie qu'il trouve le fournisseur du jeu par le tag du contrat.
         App\Core\Simulation\Service\SimulationCampaignService:
             public: true

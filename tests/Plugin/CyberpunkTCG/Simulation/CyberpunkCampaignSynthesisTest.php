@@ -282,7 +282,7 @@ final class CyberpunkCampaignSynthesisTest extends KernelTestCase
     {
         $configuration = [...self::configuration(), ...$change];
         $validator = new CyberpunkJsonSchemaValidator();
-        self::assertSame([], (new CyberpunkSimulationCampaign($validator))->violations($configuration));
+        self::assertSame([], $validator->validate($configuration, CyberpunkSimulationCampaign::schema()));
 
         return (new CyberpunkCampaignSynthesis($validator))->violations($synthesis, $configuration);
     }

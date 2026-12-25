@@ -28,6 +28,17 @@ final class NativeEngineUnavailable extends NativeGameEngineUnavailable
         ));
     }
 
+    /** It took the request and said nothing in time: it may still be working on it, and starting it is no answer. */
+    public static function silent(string $url, float $seconds): self
+    {
+        return new self(sprintf(
+            'Le service Rust de %s n\'a pas répondu en %s s : il travaille peut-être encore '
+            . '(`docker compose logs engine`).',
+            $url,
+            $seconds,
+        ));
+    }
+
     public static function outOfContract(string $url, string $why): self
     {
         return new self(sprintf('Le service Rust de %s est hors contrat : %s.', $url, $why));

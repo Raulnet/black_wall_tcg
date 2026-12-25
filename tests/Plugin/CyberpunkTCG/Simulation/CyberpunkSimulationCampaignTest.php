@@ -10,11 +10,11 @@ use App\Plugin\CyberpunkTCG\CyberpunkGame;
 use App\Plugin\CyberpunkTCG\Deck\CyberpunkColor;
 use App\Plugin\CyberpunkTCG\Deck\CyberpunkDomainCode;
 use App\Plugin\CyberpunkTCG\Schema\CyberpunkJsonSchema;
-use App\Plugin\CyberpunkTCG\Schema\CyberpunkJsonSchemaValidator;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkCpuBehaviour;
 use App\Plugin\CyberpunkTCG\Simulation\CyberpunkSimulationCampaign;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\HttpClient\MockHttpClient;
 
 /**
  * Cyberpunk E14/1.1 — `Resources/Schema/CampaignConfiguration.schema.json` holds the configuration of a campaign and
@@ -126,6 +126,32 @@ final class CyberpunkSimulationCampaignTest extends KernelTestCase
         self::assertSame([], self::violations([...self::documented(), 'opponents' => ['lists' => $lists]]));
     }
 
+    /** @return iterable<string, array{array<string, mixed>, string, string}> */
+    public static function unplayable(): iterable
+    {
+        yield 'no such studied list' => [['deck' => 'nobody'], '$.deck', '« nobody » n\'existe pas'];
+        yield 'no such opponent, at its rank' => [
+            ['opponents' => ['lists' => ['yyr', 'community/nobody']]],
+            '$.opponents.lists[1]',
+            '« community/nobody » n\'existe pas',
+        ];
+        yield 'a signature nobody carries' => [
+            ['opponents' => ['signature' => 'bgr']],
+            '$.opponents.signature',
+            'aucune liste ne porte `bgr`',
+        ];
+    }
+
+    /** @param array<string, mixed> $change */
+    #[DataProvider('unplayable')]
+    public function test_a_list_the_configuration_names_must_exist(array $change, string $path, string $message): void
+    {
+        $violations = self::violations([...self::documented(), ...$change]);
+
+        self::assertSame([$path], array_column($violations, 'path'));
+        self::assertStringContainsString($message, $violations[0]['message']);
+    }
+
     /**
      * @param array<string, mixed> $configuration
      *
@@ -133,7 +159,7 @@ final class CyberpunkSimulationCampaignTest extends KernelTestCase
      */
     private static function violations(array $configuration): array
     {
-        return (new CyberpunkSimulationCampaign(new CyberpunkJsonSchemaValidator()))->violations($configuration);
+        return CampaignProvider::on(new MockHttpClient())->violations($configuration);
     }
 
     /** @return array<string, mixed> the configuration the document prints */

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Native;
 
+use Symfony\Contracts\HttpClient\Exception\TimeoutExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
@@ -17,8 +18,10 @@ use Symfony\Contracts\HttpClient\ResponseInterface;
  * `health()` reads `GET /health` and checks that the service speaks the versions this client writes — `contract` and
  * the content of `cyberpunk_tcg`, same major, served minor not below the one asked ([les versions](
  * ../../../../native/core/CONTRACT.md#versions)) — and returns the prefix every `200` body begins with. `post()` sends
- * a body already written and returns the status and the bytes, untouched. A service that does not answer, or answers
- * out of contract, is {@see NativeEngineUnavailable}: never a gap, never a count.
+ * a body already written and returns the status and the bytes, untouched; a route that answers only at the end of a long
+ * work, `campaign`, is given its own patience there. `machine()` reads what the service says of the machine it runs on.
+ * A service that does not answer, or answers out of contract, is {@see NativeEngineUnavailable}: never a gap, never a
+ * count.
  *
  * <a id="plusieurs-a-la-fois"></a>
  * `postAll()` keeps several requests open at once (cyberpunk E13/3.1), for a service that serves as many
@@ -31,7 +34,7 @@ final readonly class NativeEngineClient
     public const string DEFAULT_URL = 'http://engine:8080';
 
     /** The versions this client writes in every envelope: the form of the core, the content of Cyberpunk TCG. */
-    public const string CONTRACT = '1.2';
+    public const string CONTRACT = '1.3';
     public const string CONTENT = '1.4';
 
     public const string GAME = 'cyberpunk_tcg';
@@ -44,7 +47,7 @@ final readonly class NativeEngineClient
     ) {
     }
 
-    /** The opening of every request body: `{"contract":"1.2","content":"1.4"`, its keys to follow. */
+    /** The opening of every request body: `{"contract":"1.3","content":"1.4"`, its keys to follow. */
     public static function envelope(): string
     {
         return sprintf('{"contract":"%s","content":"%s"', self::CONTRACT, self::CONTENT);
@@ -87,6 +90,27 @@ final readonly class NativeEngineClient
     }
 
     /**
+     * The settings the service READ when it started (`document/engine/native-config.md`), its own threads under
+     * `serviceThreads` first: never read from the file, which may have changed since.
+     *
+     * @return array<string, mixed>
+     *
+     * @throws NativeEngineUnavailable
+     */
+    public function machine(): array
+    {
+        $reply = $this->send('GET', '/health', null);
+        $this->versions($reply);
+        $health = json_decode($reply->body, true);
+        $settings = $health['settings'][self::GAME] ?? null;
+        if (!\is_int($health['threads'] ?? null) || !\is_array($settings)) {
+            throw NativeEngineUnavailable::outOfContract($this->url, '/health ne dit pas ses réglages');
+        }
+
+        return ['serviceThreads' => $health['threads'], ...$settings];
+    }
+
+    /**
      * @return array{0: string, 1: string} the contract and the content served, both spoken by this client
      *
      * @throws NativeEngineUnavailable
@@ -108,10 +132,14 @@ final readonly class NativeEngineClient
         return [$contract, $content];
     }
 
-    /** @throws NativeEngineUnavailable */
-    public function post(string $route, string $body): NativeEngineReply
+    /**
+     * @param float|null $timeout the silence accepted for this request alone, in seconds; `null`, the client's own
+     *
+     * @throws NativeEngineUnavailable
+     */
+    public function post(string $route, string $body, ?float $timeout = null): NativeEngineReply
     {
-        return $this->send('POST', '/' . self::GAME . '/' . $route, $body);
+        return $this->send('POST', '/' . self::GAME . '/' . $route, $body, $timeout);
     }
 
     /**
@@ -153,19 +181,21 @@ final readonly class NativeEngineClient
     }
 
     /** @throws NativeEngineUnavailable */
-    private function send(string $method, string $path, ?string $body): NativeEngineReply
+    private function send(string $method, string $path, ?string $body, ?float $timeout = null): NativeEngineReply
     {
         try {
-            return self::reply($this->request($method, $path, $body));
+            return self::reply($this->request($method, $path, $body, $timeout));
+        } catch (TimeoutExceptionInterface) {
+            throw NativeEngineUnavailable::silent($this->url, $timeout ?? $this->timeout);
         } catch (TransportExceptionInterface $failure) {
             throw NativeEngineUnavailable::unreachable($this->url, $failure->getMessage());
         }
     }
 
     /** @throws TransportExceptionInterface */
-    private function request(string $method, string $path, ?string $body): ResponseInterface
+    private function request(string $method, string $path, ?string $body, ?float $timeout = null): ResponseInterface
     {
-        $options = ['timeout' => $this->timeout];
+        $options = ['timeout' => $timeout ?? $this->timeout];
         if (null !== $body) {
             $options += ['body' => $body, 'headers' => ['Content-Type' => 'application/json']];
         }

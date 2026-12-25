@@ -5,6 +5,10 @@ declare(strict_types=1);
 namespace App\Core\Contract;
 
 use App\Core\Game\Entity\Game;
+use App\Core\Simulation\Native\NativeGameEngineFailed;
+use App\Core\Simulation\Native\NativeGameEngineUnavailable;
+use App\Core\Simulation\PlayedCampaign;
+use App\Core\Simulation\SimulationCampaignRefused;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 
 /**
@@ -19,10 +23,6 @@ use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
  *
  * <a id="core-ne-lit-pas"></a>
  * **Le Core transporte, il ne lit pas** : la configuration et la synthèse n'ont de clefs que pour le plugin.
- *
- * <a id="extension"></a>
- * **Ce que la suite y ajoute** : jouer une campagne — une configuration et une graine rendent une synthèse, son nombre
- * de parties et les réglages utilisés (cyberpunk E14/3.3).
  */
 #[AutoconfigureTag('app.simulation_campaign')]
 interface SimulationCampaignInterface
@@ -31,11 +31,34 @@ interface SimulationCampaignInterface
     public function supports(Game $game): bool;
 
     /**
-     * Ce que le schéma du plugin refuse d'une configuration, une entrée par violation ; vide quand elle est valide.
+     * Ce que le plugin refuse d'une configuration, une entrée par violation : son schéma, puis ce qu'elle nomme et qui
+     * n'existe pas. Vide quand elle peut se jouer.
      *
      * @param array<mixed> $configuration
      *
      * @return list<array{path: string, schema: string, message: string, type?: string}>
      */
     public function violations(array $configuration): array;
+
+    /**
+     * Les réglages de la machine que le moteur du jeu applique en ce moment : ce qu'une campagne recopie en partant.
+     *
+     * @return array<string, mixed>
+     *
+     * @throws NativeGameEngineUnavailable
+     */
+    public function settings(): array;
+
+    /**
+     * Joue la campagne entière et rend sa synthèse, que le plugin a vérifiée. N'écrit rien : la même configuration et
+     * la même graine rendent la même synthèse, à l'octet.
+     *
+     * @param array<string, mixed> $configuration
+     * @param float                $timeout       l'attente acceptée, en secondes : la réponse n'arrive qu'à la fin
+     *
+     * @throws SimulationCampaignRefused   la configuration ou une liste est refusée
+     * @throws NativeGameEngineUnavailable le moteur ne répond pas, ou pas à temps
+     * @throws NativeGameEngineFailed      il a échoué, ou sa synthèse ne tient pas
+     */
+    public function play(array $configuration, int $seed, float $timeout): PlayedCampaign;
 }

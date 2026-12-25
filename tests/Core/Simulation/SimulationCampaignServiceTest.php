@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Core\Simulation;
 
-use App\Core\Contract\SimulationCampaignInterface;
 use App\Core\Game\Entity\Game;
 use App\Core\Simulation\Entity\SimulationCampaign;
 use App\Core\Simulation\Service\SimulationCampaignService;
@@ -43,10 +42,14 @@ final class SimulationCampaignServiceTest extends KernelTestCase
         self::assertFalse($service->supports($without));
         self::assertNull($service->campaigns($without));
         self::assertNull($service->violations($without, []));
+        self::assertNull($service->settings($without));
+        self::assertNull($service->play($without, [], 7, 60));
 
         self::assertTrue($service->supports($with));
         self::assertSame([], $service->campaigns($with));
         self::assertSame([], $service->violations($with, []));
+        self::assertSame(['fils' => 12], $service->settings($with));
+        self::assertSame([], $service->play($with, [], 7, 60)?->synthesis);
     }
 
     public function test_a_campaign_is_stored_unread_and_listed_for_its_game_alone(): void
@@ -89,21 +92,7 @@ final class SimulationCampaignServiceTest extends KernelTestCase
 
     private function service(string ...$slugs): SimulationCampaignService
     {
-        $providers = array_map(static fn (string $slug) => new readonly class ($slug) implements SimulationCampaignInterface {
-            public function __construct(private string $slug)
-            {
-            }
-
-            public function supports(Game $game): bool
-            {
-                return $this->slug === $game->getSlug();
-            }
-
-            public function violations(array $configuration): array
-            {
-                return [];
-            }
-        }, $slugs);
+        $providers = array_map(static fn (string $slug): CampaignsOfOneGame => new CampaignsOfOneGame($slug), $slugs);
 
         return new SimulationCampaignService($providers, $this->manager->getRepository(SimulationCampaign::class));
     }

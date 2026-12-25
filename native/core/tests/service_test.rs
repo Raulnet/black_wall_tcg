@@ -7,7 +7,8 @@ use std::net::TcpStream;
 use std::num::NonZeroUsize;
 use std::thread;
 
-use engine_core::{EngineRequest, GameEngine, Outcome, RawJson, Registry, Service};
+use engine_core::config::Config;
+use engine_core::{EngineRequest, GameEngine, Machine, Outcome, RawJson, Registry, Service};
 use serde_json::Value;
 
 /// Rend la route reçue et son contenu, écrits dans l'ordre `route` puis `body`.
@@ -67,13 +68,20 @@ fn le_service_adresse_une_requete_http_au_moteur_du_jeu_nomme() {
     let service = Service::bind("127.0.0.1:0").unwrap();
     let port = service.port().unwrap();
     // Le serveur ne rend jamais la main : il tourne dans un fil d'exécution à part, arrêté avec le test.
-    thread::spawn(move || service.run(&registry, "0.1.0", NonZeroUsize::MIN, NonZeroUsize::MIN));
+    thread::spawn(move || {
+        let machine = Machine {
+            version: "0.1.0".to_owned(),
+            threads: NonZeroUsize::MIN,
+            config: Config::defaults(&registry).unwrap(),
+        };
+        service.run(&registry, &machine)
+    });
 
     assert_eq!(
         send(port, "GET", "/health", ""),
         (
             200,
-            r#"{"service":"engine","version":"0.1.0","contract":"1.2","games":{"echo_game":"1.0"}}"#.to_owned()
+            r#"{"service":"engine","version":"0.1.0","contract":"1.3","games":{"echo_game":"1.0"},"threads":1,"settings":{"echo_game":{"maxThreads":12}}}"#.to_owned()
         )
     );
     assert_eq!(
@@ -81,11 +89,11 @@ fn le_service_adresse_une_requete_http_au_moteur_du_jeu_nomme() {
             port,
             "POST",
             "/echo_game/legal-actions",
-            r#"{"contract":"1.2","content":"1.0","seat":0}"#
+            r#"{"contract":"1.3","content":"1.0","seat":0}"#
         ),
         (
             200,
-            r#"{"contract":"1.2","content":"1.0","result":{"route":"legal-actions","body":{"seat":0}}}"#.to_owned()
+            r#"{"contract":"1.3","content":"1.0","result":{"route":"legal-actions","body":{"seat":0}}}"#.to_owned()
         )
     );
     let (status, body) = send(port, "POST", "/other_game/advance", "{}");

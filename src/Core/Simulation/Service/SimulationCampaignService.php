@@ -7,7 +7,11 @@ namespace App\Core\Simulation\Service;
 use App\Core\Contract\SimulationCampaignInterface;
 use App\Core\Game\Entity\Game;
 use App\Core\Simulation\Entity\SimulationCampaign;
+use App\Core\Simulation\Native\NativeGameEngineFailed;
+use App\Core\Simulation\Native\NativeGameEngineUnavailable;
+use App\Core\Simulation\PlayedCampaign;
 use App\Core\Simulation\Repository\SimulationCampaignRepository;
+use App\Core\Simulation\SimulationCampaignRefused;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
 /**
@@ -44,6 +48,30 @@ final readonly class SimulationCampaignService
     public function violations(Game $game, array $configuration): ?array
     {
         return $this->resolve($game)?->violations($configuration);
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     *
+     * @throws NativeGameEngineUnavailable
+     */
+    public function settings(Game $game): ?array
+    {
+        return $this->resolve($game)?->settings();
+    }
+
+    /**
+     * Joue la campagne et n'écrit rien : la stocker est à {@see SimulationCampaignLauncher}.
+     *
+     * @param array<string, mixed> $configuration
+     *
+     * @throws SimulationCampaignRefused
+     * @throws NativeGameEngineUnavailable
+     * @throws NativeGameEngineFailed
+     */
+    public function play(Game $game, array $configuration, int $seed, float $timeout): ?PlayedCampaign
+    {
+        return $this->resolve($game)?->play($configuration, $seed, $timeout);
     }
 
     private function resolve(Game $game): ?SimulationCampaignInterface

@@ -28,5 +28,5 @@ pub mod threads;
 
 pub use contract::{CONTRACT, GameRoute, accepts};
 pub use engine::{EngineRequest, GameEngine, Outcome, RawJson, Refusal};
-pub use http::{Reply, Service, route};
+pub use http::{Machine, Reply, Service, route};
 pub use registry::{DuplicateSlug, Registry};

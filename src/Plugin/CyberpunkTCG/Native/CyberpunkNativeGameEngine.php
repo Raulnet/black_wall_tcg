@@ -59,6 +59,20 @@ final readonly class CyberpunkNativeGameEngine implements NativeGameEngineInterf
     }
 
     /**
+     * One question whose answer is worth waiting longer than the client does. **This plugin's, not the Core's**, whose
+     * contract gives a route no patience of its own: only a campaign asks it (cyberpunk E14/3.3).
+     *
+     * @param array<string, mixed> $request
+     * @param float $timeout in seconds
+     *
+     * @throws NativeEngineUnavailable
+     */
+    public function askWithin(NativeGameRoute $route, array $request, float $timeout): NativeGameAnswer
+    {
+        return $this->read($route, $this->client->post($route->value, self::body($request), $timeout));
+    }
+
+    /**
      * Several questions at once ([how](NativeEngineClient.php#plusieurs-a-la-fois)), each answer under the key of its
      * request, as soon as it comes. **This plugin's, not the Core's**: its contract asks one question at a time, and
      * only the measure of the speed asks more (cyberpunk E13/3.1).

@@ -8,7 +8,7 @@
 /// de jeu la porte aussi, et elle est refusée (`400 unsupported_contract`) si elle n'est pas acceptée par
 /// [`accepts`]. Le CONTENU d'une route (ce que le moteur d'un jeu lit et rend) a sa propre version, celle du moteur
 /// (`GameEngine::content()`), que le core vérifie de la même façon sans jamais lire ce contenu.
-pub const CONTRACT: &str = "1.2";
+pub const CONTRACT: &str = "1.3";
 
 /// Une route de jeu, `/{slug}/{route}`. Une liste FERMÉE — l'équivalent d'un `enum` PHP adossé à une chaîne : un
 /// moteur ne peut pas en inventer une, et le core répond `404 no_route` à tout autre chemin.

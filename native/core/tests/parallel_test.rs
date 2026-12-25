@@ -8,7 +8,8 @@ use std::sync::{Condvar, Mutex};
 use std::thread;
 use std::time::Duration;
 
-use engine_core::{EngineRequest, GameEngine, GameRoute, Outcome, RawJson, Registry, Service, route};
+use engine_core::config::Config;
+use engine_core::{EngineRequest, GameEngine, GameRoute, Machine, Outcome, RawJson, Registry, Service, route};
 use serde_json::Value;
 
 /// Assez long pour qu'une machine chargée y tienne, assez court pour qu'un service bloqué rougisse.
@@ -86,17 +87,19 @@ fn registry() -> Registry {
     registry
 }
 
+/// Un service de `threads` fils, sans réglage à lui : aucun des moteurs factices n'en lit.
+fn machine(threads: usize) -> Machine {
+    Machine {
+        version: "0.1.0".to_owned(),
+        threads: NonZeroUsize::new(threads).unwrap(),
+        config: Config::defaults(&Registry::new()).unwrap(),
+    }
+}
+
 fn serve(threads: usize) -> u16 {
     let service = Service::bind("127.0.0.1:0").unwrap();
     let port = service.port().unwrap();
-    thread::spawn(move || {
-        service.run(
-            &registry(),
-            "0.1.0",
-            NonZeroUsize::new(threads).unwrap(),
-            NonZeroUsize::MIN,
-        )
-    });
+    thread::spawn(move || service.run(&registry(), &machine(threads)));
 
     port
 }
@@ -159,7 +162,7 @@ impl Client {
 }
 
 fn enveloped(content: &str) -> String {
-    format!(r#"{{"contract":"1.2","content":"1.0",{content}}}"#)
+    format!(r#"{{"contract":"1.3","content":"1.0",{content}}}"#)
 }
 
 /// `clients` connexions ouvertes à la fois, chacune sur son fil : ce que rend chacune, dans l'ordre de leur numéro.
@@ -180,7 +183,7 @@ fn meet(port: u16, threads: usize) {
         client.post("/meeting_game/play", &enveloped(&format!(r#""meet":{threads}"#)))
     });
 
-    let expected = r#"{"contract":"1.2","content":"1.0","result":true}"#;
+    let expected = r#"{"contract":"1.3","content":"1.0","result":true}"#;
     assert!(
         met.iter()
             .all(|(status, body)| (*status, body.as_str()) == (200, expected)),
@@ -204,8 +207,7 @@ fn chaque_reponse_revient_a_qui_l_a_demandee_au_corps_pres_celui_d_un_seul_fil()
     let expected = |client, turn| {
         let reply = route(
             &alone,
-            "0.1.0",
-            NonZeroUsize::MIN,
+            &machine(1),
             "POST",
             "/meeting_game/advance",
             &request(client, turn),
