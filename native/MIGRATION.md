@@ -438,7 +438,7 @@ parties qu'un seul, sur une machine à douze cœurs ([E13/3.1](../docs/tasks/cyb
 
 | L'outil | La question à laquelle il répond |
 |---|---|
-| `make engine-bench GAME={slug} PASSES=10` | **combien** prend une partie, moteur seul ; `THREADS=N` pour N fils |
+| `make engine-bench GAME={slug} PASSES=10` | **combien** prend une partie, moteur seul ; `THREADS=N` pour N fils, `COUNT=1` pour ses parties comptées, si elles implémentent `ReferenceGame::play_counted()` |
 | `make cyberpunk-rust-profile MODE=sample` | **où** va le temps |
 | `make cyberpunk-rust-profile MODE=time` | combien prend chaque appel de l'arbitre |
 | `make cyberpunk-rust-profile MODE=alloc` | combien de mémoires demandées, combien de copies de l'état |

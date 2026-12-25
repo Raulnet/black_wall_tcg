@@ -226,7 +226,7 @@ make cyberpunk-rust-test                                          # cargo test -
 make cyberpunk-rust-lint                                          # cargo fmt --check, cargo clippy -D warnings
 # How long a game takes on a Rust engine alone, pass by pass: the bench of `native/core` (E13/1.1, ADR 0892), no HTTP, no
 # fingerprint, each game checked; it names no game, GAME is the slug of an engine registered in native/service/src/lib.rs
-make engine-bench GAME=cyberpunk_tcg PASSES=10                     # THREADS=8: on eight threads at once
+make engine-bench GAME=cyberpunk_tcg PASSES=10                     # THREADS=8: on eight threads at once; COUNT=1: a simulation's counts kept while each game is played
 ENGINE_THREADS=16 docker compose up -d engine                     # FOR A SIMULATION ONLY: requests served at once, brought down to the `maxThreads` of native_config.json (12); unset, ONE, which everything else runs on; `docker compose up -d engine` goes back to it (ADR 0895)
 make cyberpunk-rust-profile MODE=sample PASSES=20                 # WHERE that time goes (E13/0.1); also time, alloc
 # Its HTTP contract (E11/1.5): the form in native/core/CONTRACT.md, Cyberpunk's content in

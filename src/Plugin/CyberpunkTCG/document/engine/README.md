@@ -832,6 +832,27 @@ avec leur machine, sont dans [`speed.md`](speed.md)** : le débit à un et à se
 le limite, la mesure du plafond de fils et ce qu'il donne pour une campagne. Le plafond se règle dans
 [`native_config.json`](native-config.md), propre à la machine. `speed.md` est écrit à la main, sans garde : une vitesse n'est jamais un seuil.
 
+<a id="les-comptes-d-une-partie"></a>
+## Les comptes d'une partie — `count/`
+
+Ce que [la synthèse d'une campagne](synthesis.md) compte d'UNE partie, tenu pendant qu'elle se joue
+([E14/2.2](../../../../../docs/tasks/cyberpunk/E14-simulations/2.2-les-comptes-d-une-partie-en-rust.md)) : son issue, `actions` et
+`measures`, pour le deck d'un siège. Ni la main de départ, ni l'addition de plusieurs parties. Aucune route ne les sert.
+
+| Fichier | Ce qu'il fait |
+|---|---|
+| `count/mod.rs` | `Watch`, ce qui regarde une partie se jouer ; `Counter`, qui la compte ; `Unwatched`, qui ne fait rien |
+| `count/form.rs` | `PositionCount` : une position de la synthèse où la partie vaut 1, ses lignes rangées sous leur nom |
+| `whole_game.rs` | `play_counted()` : la partie de `play_unrecorded()`, avec ses comptes |
+
+- **Il ne juge aucune règle** : il lit l'offre et la réponse de chaque choix, les cartes dépensées, et ce que les pas `fight`, `steal` et
+  `resolve_instruction` révèlent. Deux faits que ces pas ne servent pas lui sont laissés en mémoire, jamais écrits : les €$ payés pour une carte
+  jouée par un effet, et la zone quittée par une pièce vaincue.
+- **Une partie qui ne compte pas ne paie rien** : la boucle est compilée une fois par observateur, et celle d'`Unwatched` ne contient ni appel ni
+  branche ([le coût nul](../../../../../native/cyberpunk/src/count/mod.rs)). Compter coûte environ 6 % du débit ([la mesure](speed.md#compter)).
+- **Une réponse imposée n'est pas un choix** : la boucle signale un choix (`choosing`) et une réponse jouée (`answered`) par deux appels. Qui
+  imposera une réponse n'appellera que le second.
+
 <a id="les-capacites"></a>
 ## Les capacités d'une carte et le registre du moteur — `effect/ability.rs`, `coverage/`
 

@@ -19,7 +19,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E11 | le moteur de Cyberpunk TCG est réécrit en Rust, action par action dans l'ordre d'une partie, chaque action prouvée identique à l'octet au moteur PHP, jusqu'à jouer une partie entière CPU contre CPU sans PHP. | 48/48 | [README](cyberpunk/E11-moteur-rust/README.md) |
 | E12 | le moteur Rust de Cyberpunk TCG est validé contre le moteur PHP, le plateau et les sessions jouent sur lui, puis le moteur PHP est supprimé et le Rust fait foi. | 28/28 | [README](cyberpunk/E12-retrait-du-moteur-php/README.md) |
 | E13 | le moteur Rust de Cyberpunk TCG joue ses simulations aussi vite que son profil le permet, chaque gain mesuré et gardé par les 81 parties à l'octet, et ce que la migration a appris est écrit pour le jeu suivant. | 13/13 | [README](cyberpunk/E13-vitesse-du-moteur-rust/README.md) |
-| E14 | une campagne de simulations de Cyberpunk TCG se décrit par une configuration, se joue sur le moteur Rust, et rend une synthèse que l'on compare à celle d'une autre campagne, pour découvrir comment un deck doit se jouer selon son adversaire, sa position et sa main de départ. | 8/17 | [README](cyberpunk/E14-simulations/README.md) |
+| E14 | une campagne de simulations de Cyberpunk TCG se décrit par une configuration, se joue sur le moteur Rust, et rend une synthèse que l'on compare à celle d'une autre campagne, pour découvrir comment un deck doit se jouer selon son adversaire, sa position et sa main de départ. | 9/17 | [README](cyberpunk/E14-simulations/README.md) |
 
 ### Cyberpunk — E0 : Règlement
 
@@ -386,7 +386,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [1.2](cyberpunk/E14-simulations/1.2-la-synthese-et-ses-comptes.md) — La synthèse et ses comptes · V1
 - [x] [1.3](cyberpunk/E14-simulations/1.3-native-config-json-genere-au-build.md) — `native_config.json`, généré au build · V1
 - [x] [2.1](cyberpunk/E14-simulations/2.1-la-signature-de-domaines-d-un-deck.md) — La signature de domaines d'un deck · V2
-- [ ] [2.2](cyberpunk/E14-simulations/2.2-les-comptes-d-une-partie-en-rust.md) — Les comptes d'une partie, en Rust · V2
+- [x] [2.2](cyberpunk/E14-simulations/2.2-les-comptes-d-une-partie-en-rust.md) — Les comptes d'une partie, en Rust · V2
 - [ ] [2.3](cyberpunk/E14-simulations/2.3-le-mulligan-et-le-premier-joueur-imposes.md) — Le mulligan et le premier joueur imposés · V2
 - [ ] [2.4](cyberpunk/E14-simulations/2.4-la-main-de-depart-dans-les-comptes.md) — La main de départ dans les comptes · V2
 - [ ] [3.1](cyberpunk/E14-simulations/3.1-la-campagne-jouee-par-le-service.md) — La campagne jouée par le service · V3

@@ -48,6 +48,7 @@ pile principale restant ouverts.
 ```bash
 make engine-bench GAME=cyberpunk_tcg PASSES=10
 make engine-bench GAME=cyberpunk_tcg PASSES=10 THREADS=16
+make engine-bench GAME=cyberpunk_tcg PASSES=10 COUNT=1   # les comptes d'une simulation tenus
 docker compose up -d engine                       # un fil, le défaut
 make cyberpunk-game-measure ARGS="--speed=10 --no-fingerprint"
 # seize fils : mettre d'abord "maxThreads": 16 dans native/config/native_config.json, sinon le service en prend douze
@@ -117,6 +118,14 @@ chaque côté) ; les ms sont la part de chaque poste dans le temps d'une partie.
 
 Par partie, les allocations passent de 633 276 à 56 471, et les copies de l'état de 1 187,7 à 36,8. Bâtir les offres et
 les verdicts prend maintenant la moitié du temps (50 et 51 %), les effets 28 et 29 %.
+
+<a id="compter"></a>
+### Ce que coûte de compter
+
+`make engine-bench GAME=cyberpunk_tcg PASSES=10 COUNT=1` joue les mêmes parties en tenant [les comptes](README.md#les-comptes-d-une-partie)
+d'une simulation. Mesuré le 2026-12-25 ([E14/2.2](../../../../../docs/tasks/cyberpunk/E14-simulations/2.2-les-comptes-d-une-partie-en-rust.md#mesures)),
+un fil, quatre lancements à tour de rôle : **2,21 ms par partie contre 2,09 sans compter**, environ 6 % du débit. Cette session était plus lente que celle du
+tableau d'en haut : seul l'écart se compare.
 
 <a id="limites"></a>
 ## Ce qui limite encore
