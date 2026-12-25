@@ -37,17 +37,25 @@ Une seule task cadrée par Fable le 2026-12-25, à la demande de Raulnet (ADR 09
 
 ## ⚖️ à trancher au cadrage de l'étape
 
-L'ADR 0908 pose neuf points. Cinq restent ouverts, chacun avec la recommandation de Fable ; la 0.1 les instruit, elle n'en tranche aucun.
+L'ADR 0908 pose neuf points. Neuf questions restent ouvertes, chacune avec une recommandation ; la 0.1 les instruit, elle n'en tranche aucune. E16-6 à E16-9, et le complément d'E16-2, viennent de la relecture de l'ADR que Raulnet a apportée le 2026-12-26.
 
 **E16-1 — La référence d'une value sans ligne de base des règles.** Les €$ en ont une ; la Power au field et les Gigs n'ont pas de « ce que la règle donne seule ». *Recommandation* : la ligne de base du corpus, mesurée sur les listes de référence ; elle demande une campagne jouée d'abord.
 
-**E16-2 — Un pourcentage quand la référence vaut zéro.** Aucun Gig au premier tour. *Recommandation* : la courbe d'une value commence au premier tour où sa référence n'est pas nulle, et le dit.
+**E16-2 — Un pourcentage quand la référence vaut zéro.** Aucun Gig au premier tour. *Recommandation* : la courbe d'une value commence au premier tour où sa référence n'est pas nulle, et le dit. *Complément de la relecture* : à ce tour la value n'a pas de valeur, et la moyenne se fait sur les values qui en ont une, leur nombre publié — sinon le poids égal varie d'un tour à l'autre sans le dire.
 
 **E16-3 — Où vivent les conversions d'une carte.** Dans le CardAst, ou dans un artefact dérivé à côté. *Recommandation* : à côté ; le CardAst dit ce qu'une carte fait, et son schéma ne bouge pas pour une lecture.
 
 **E16-4 — Ce qu'une synthèse relève de l'adversaire.** Sa règle est « tout se lit du deck étudié » ; l'ADR 0908 demande les values des deux sièges. *Recommandation* : une partie nouvelle de la synthèse, dans une version de son format, sans toucher aux parties existantes.
 
 **E16-5 — L'étude de Raulnet.** `.local/la-value-dans-un-tcg.md` n'est pas suivie. *Recommandation* : `docs/VALUES.md` en reprend la thèse et la cite ; le fichier reste où il est tant que Raulnet ne dit pas autre chose.
+
+**E16-6 — Deux lectures du comportement d'un deck.** L'archétype tiré de la liste, qui sert de clef aux plans par matchup (ADR 0886), et la forme de la courbe agrégée, mesurée en partie (ADR 0908). *Recommandation de la relecture* : l'archétype de la liste reste la clef des plans tant que la courbe n'est pas mesurée sur assez de listes ; un désaccord entre les deux se publie comme un écart, il ne se lisse pas. *Remarque de Fable* : l'ADR 0886 nomme le prior d'archétype de Riftbound ; ce que Cyberpunk tire aujourd'hui d'une liste est à relever par la 0.1.
+
+**E16-7 — Le bruit d'une value dans la moyenne.** À poids égal, une value stable et une value bruitée pèsent pareil, et le bruit de la seconde peut donner sa forme à la courbe : on lirait « Aggro » dans du hasard. *Recommandation de la relecture* : la courbe agrégée se publie toujours avec les courbes nommées, et chaque tour porte son nombre de parties. *Ajout de Fable* : le nombre de parties ne dit pas le bruit ; chaque point porte aussi sa dispersion, et une étiquette ne se lit que si la forme dépasse cette dispersion.
+
+**E16-8 — Le dénominateur face au deck adverse.** *Recommandation de la relecture* : le pourcentage se calcule toujours contre la même ligne de base, constante d'un matchup à l'autre ; le deck adverse sert à comparer deux courbes, jamais de dénominateur. *Précision de Fable* : cette ligne est celle des règles quand elle existe, celle du corpus sinon (E16-1) ; celle du corpus est constante elle aussi, pour un corpus donné.
+
+**E16-9 — Une note par coup.** L'ADR 0908 n'écarte « une note unique pour un coup, hors contexte » que par une lecture de Fable, pas par une décision. *Recommandation* : `docs/VALUES.md` l'écrit comme une règle — aucune note de value par coup dans l'état ni dans une synthèse —, après un oui de Raulnet.
 
 ## Hors périmètre
 
