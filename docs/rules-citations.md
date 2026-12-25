@@ -41,7 +41,7 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 | date | 9 671 | une date `AAAA-MM-JJ` |
 | unite | 533 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 152 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
-| pourcentage | 101 | un pourcentage |
+| pourcentage | 102 | un pourcentage |
 | url | 64 | une adresse |
 | flottant | 4 | un flottant PHP (`200.0`) — aucune règle ne porte un segment `0` |
 

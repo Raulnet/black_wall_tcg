@@ -24,9 +24,18 @@ Raulnet a écrit une étude de la « value » dans un TCG (`.local/la-value-dans
 6. **Un combo se mesure par ce qu'il apporte contre ce qu'il consomme.**
 7. **Une même carte peut monter plusieurs values à la fois, dont une selon le contexte.**
 
+8. **Une value unique, qui agrège toutes les autres en une moyenne, est utile** : sa courbe tour par tour dit le comportement du deck — forte au départ puis ralentie, un deck Aggro ; l'inverse, un deck Late ; maintenue, un deck Contrôle. On entre ensuite dans le détail pour comprendre.
+9. **Dans cette moyenne, les values ont le même poids**, chacune ramenée à un pourcentage de sa ligne de base : celle des règles quand elle existe, celle du corpus sinon.
+
 ## Conséquences
 
-- **Pas de value unique qui fusionne tout** : c'est le scalaire que l'étude de Raulnet refuse. Des values nommées, une par forme de value, chacune avec sa définition, remplacent ce que cet ADR écrivait d'abord (« aucun champ `value` »), qui était trop large *(correction de Fable sur le point 4)*. Fable avait aussi nommé le fichier du Core `RESOURCES` ; Raulnet a tranché `VALUES`. Le nom `resources` aurait prêté à confusion avec les dossiers `resources/` et `Resources/` du dépôt *(remarque de Fable)*.
+- **La value agrégée est le premier niveau de lecture, les values nommées le second.** Cet ADR a écrit successivement « aucun champ `value` », puis « pas de value unique qui fusionne tout » : Raulnet a écarté les deux. Ce que son étude refuse reste vrai à un autre grain : une note unique pour un coup, hors contexte *(lecture de Fable)*.
+- **Le pourcentage est ce qui rend les values comparables** *(mise en forme de Fable sur le point 9)* : on n'additionne pas des €$, des cartes, de la Power et des Gigs, la plus grande échelle écraserait les autres ; 100 % est la ligne de base, à ce tour.
+- **Le poids égal est la provenance `neutral` du dépôt** : aucun choix n'a été fait ; des poids mesurés pourront le remplacer *(lecture de Fable)*.
+- **La comparaison au deck adverse donne une seconde courbe, à part** : elle change avec l'adversaire, c'est un profil de matchup et non du deck *(lecture de Fable)*.
+- **Aggro, Late et Contrôle se lisent sur la forme de la courbe, sans seuil choisi d'avance** : on regarde d'abord comment les listes se répartissent *(proposition de Fable)*. C'est l'étiquette de deck « trouvée à son analyse » que Raulnet attendait.
+- **Réserves de Fable, à traiter par la fiche** : un pourcentage n'a pas de sens quand la ligne de base vaut zéro (aucun Gig au premier tour) ; une moyenne cache une value forte qui en compense une faible, d'où le détail ; les derniers tours reposent sur peu de parties.
+- Fable avait nommé le fichier du Core `RESOURCES` ; Raulnet a tranché `VALUES`. Le nom `resources` aurait prêté à confusion avec les dossiers `resources/` et `Resources/` du dépôt *(remarque de Fable)*.
 - **Ce qu'une value déclare** *(proposition de Fable, non tranchée dans son détail)* : son nom, la ressource, ce qui est mesuré (un état, un écart à la ligne de base, le bilan d'un coup), l'unité, la ligne de base ou le taux de référence avec ses règles et ses hypothèses, sa portée, et ce qu'elle ne dit pas.
 - **L'exemple de Raulnet pour la ligne de base** : Cyberpunk commence avec 3 ressources, +1 par tour. Relu par Fable dans le règlement du plugin : les trois Legends paient chacune 1 €$, et une carte se vend par tour ; cette vente coûte une carte, ce qui donne un taux de référence du jeu, une carte pour un €$. Les numéros sont dans le dossier du plugin.
 - **Le taux de référence d'une règle sert à lire le bilan d'un combo** *(lecture de Fable)* : un bilan à plusieurs ressources ne se réduit pas à un nombre sans taux de change, et le projet interdit d'en choisir un ; les règles en fournissent.
@@ -85,3 +94,9 @@ Puis, sur ce qu'est une value :
 > « Et la carte qui ajoute un €$ c'est bootleg, De plus une value peut être comparer au cycle de base rules mais aussi Vs le Deck Adverse. Comment le deck A gagne en ressource,power, etc... Vs le Deck B, Et ainsi on à une idée des performance Vs un domain de deck »
 
 > « Oui amend l'ADR, de plus Bootleg fait 2 chose ajoute une ressource, mais aussi fait piocher une carte en fonction du Context (2 values sont up) »
+
+Puis, sur la value agrégée :
+
+> « ALors justement non la value unique qui aggrege/average tout est Utile. Elle nous donne une info sur le comportement du deck, Si ma moyenne de donne une courbe Grosse vaue au depart puis ralentissment, mon Deck est un deck Aggro, si c'est l'inverse c'est un deck Late, si il maintient sa moyenne c'est undeck contrôle. Ensuite on rentre de le details pour comprendre »
+
+> « Oui; il faut que les value ai le même point; perso j'aurais fait des %, mais je n'ai jamais fait ce genre d'analyse »
