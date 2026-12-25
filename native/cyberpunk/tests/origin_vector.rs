@@ -3,6 +3,9 @@
 //! puis chaque refus d'une liste ou d'une déclaration. Le harnais de parité rejoue la même comparaison à travers le
 //! service, sur la graine de la mesure.
 
+#[path = "frozen/version.rs"]
+mod version;
+
 use engine_core::{EngineRequest, GameEngine, GameRoute, Outcome};
 use engine_cyberpunk::CyberpunkEngine;
 use serde_json::{Value, json};
@@ -55,7 +58,7 @@ fn l_origine_des_81_paires_est_celle_du_php_sur_chaque_graine() {
         for case in pair["origins"].as_array().unwrap() {
             let result = answered(&body(&vector, &pair["decks"], &case["seed"], &Value::Null));
             assert_eq!(
-                json!(sha256(&result)),
+                json!(sha256(&version::as_hashed(&result))),
                 case["sha256"],
                 "{} graine {}",
                 pair["decks"],
@@ -78,8 +81,13 @@ fn l_origine_d_une_partie_declaree_est_celle_du_php_sans_graine() {
     assert_eq!(fixtures.len(), 6);
     for case in fixtures {
         let result = answered(&body(&vector, &case["decks"], &Value::Null, &case["declared"]));
-        assert_eq!(json!(sha256(&result)), case["sha256"], "{}", case["name"]);
-        assert!(result.starts_with(r#"{"state":{"version":"1.16","payload":{"seed":null,"randomDraws":{"chooser":0,"decks":[0,0],"dice":0},"turn":0,"#));
+        assert_eq!(
+            json!(sha256(&version::as_hashed(&result))),
+            case["sha256"],
+            "{}",
+            case["name"]
+        );
+        assert!(result.starts_with(r#"{"state":{"version":"1.17","payload":{"seed":null,"randomDraws":{"chooser":0,"decks":[0,0],"dice":0},"turn":0,"#));
     }
 }
 

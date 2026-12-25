@@ -43,13 +43,18 @@ use super::{ability, asked, choice_verbs, condition, designated, handlers, offer
 const DECLINED: i64 = super::answers::DECLINED;
 
 /// `Resolving::moved()` : l'état avec l'effet qui se résout avancé — `next` la place de la prochaine instruction,
-/// `$binding` ajouté à ce qu'il a fait.
+/// `$binding` ajouté à ce qu'il a fait. Un voleur que l'instruction vient de faire partir reste sur l'effet (1.17).
 pub fn moved(mut state: GameState, effect: &EffectInstance, next: String, done: Vec<Binding>) -> GameState {
-    state.effects.resolving = Some(Resolution {
-        effect: effect.clone(),
-        next,
-        done,
-    });
+    let mut effect = effect.clone();
+    if let Some(now) = state
+        .effects
+        .resolving
+        .as_ref()
+        .filter(|now| now.effect.id == effect.id)
+    {
+        effect.thief = now.effect.thief.clone();
+    }
+    state.effects.resolving = Some(Resolution { effect, next, done });
     state
 }
 

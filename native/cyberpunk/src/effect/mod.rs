@@ -36,6 +36,7 @@ pub mod sights;
 pub mod step;
 pub mod target_rules;
 pub mod targets;
+pub(crate) mod thief;
 pub mod verbs;
 pub mod zone_verbs;
 

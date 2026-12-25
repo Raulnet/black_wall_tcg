@@ -125,7 +125,8 @@ L'export et son registre sont partis avec ce moteur (l'étiquette git `cyberpunk
 
 **Ils ont été réécrits une fois**, le 2026-12-25, quand le hasard est passé par source et l'état en `1.16`
 ([E14/0.1](../../../../../docs/tasks/cyberpunk/E14-simulations/0.1-le-hasard-tire-par-source.md#livree)) : les mêmes gestes rejoués par le Rust, et, pour les parties
-jouées depuis l'origine sous une graine, les mêmes choix de siège refaits sur la partie que cette graine donne désormais.
+jouées depuis l'origine sous une graine, les mêmes choix de siège refaits sur la partie que cette graine donne désormais. Depuis, seul le numéro de version de
+leurs états a changé, `1.17` ([E14/4.3](../../../../../docs/tasks/cyberpunk/E14-simulations/4.3-gorilla-arms-garde-pour-voleur-l-unit-partie.md#livree)).
 
 **Un cas peut partir du milieu d'une partie déclarée** : à la mise en place, ses piles se nomment contre l'origine relue de l'état,
 comme [`http.md`](http.md#declared) le dit ; au tour, seule la Roll In se tire encore.

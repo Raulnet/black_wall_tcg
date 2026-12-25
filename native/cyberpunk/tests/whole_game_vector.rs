@@ -3,6 +3,9 @@
 //! parties mesurées sont comparées par le harnais de parité ; ici, ce qu'il n'envoie pas : les refus, la trace entière,
 //! d'autres graines, et la borne.
 
+#[path = "frozen/version.rs"]
+mod version;
+
 use std::time::Instant;
 
 use engine_core::{EngineRequest, GameEngine, GameRoute, Outcome};
@@ -83,7 +86,7 @@ fn une_partie_entiere_et_sa_trace_sont_celles_du_php() {
                 panic!("graine {seed} : pas de résultat");
             };
             assert_eq!(
-                json!(sha256(result.as_str())),
+                json!(sha256(&version::as_hashed(result.as_str()))),
                 case[expected],
                 "graine {seed} {expected}"
             );

@@ -11,7 +11,7 @@ use crate::contract::GameRoute;
 
 /// Ce que le core remet à un moteur : la route de jeu et le corps de la requête SANS son enveloppe.
 ///
-/// Pour `POST /cyberpunk_tcg/advance` et le corps `{"contract":"1.3","content":"1.4","state":{…}}`, le moteur de
+/// Pour `POST /cyberpunk_tcg/advance` et le corps `{"contract":"1.3","content":"1.5","state":{…}}`, le moteur de
 /// `cyberpunk_tcg` reçoit `route = GameRoute::Advance` et `body = {"state":{…}}`. Le core a déjà vérifié la méthode,
 /// la route et les deux versions ; ce qui reste du corps est le CONTENU de la route, opaque au core. `Map` est un objet
 /// JSON (un tableau associatif PHP), ses clefs triées : l'ordre d'un objet reçu ne porte aucun sens.

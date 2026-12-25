@@ -191,6 +191,7 @@ impl Met {
                 trigger: None,
                 node: Some(trigger.at),
                 bound,
+                thief: None,
             });
         }
         let marks = self.marks.into_iter();

@@ -20,6 +20,8 @@ pub struct Seen {
     /// La face de la copie lue.
     pub face_up: bool,
     pub zone: Option<ZoneKind>,
+    /// La Power d'une pièce déjà partie, gardée par l'effet qui la nomme voleur (10.10.1, état 1.17) ; `None` se lit.
+    pub departed_power: Option<i64>,
 }
 
 /// Les zones qui tiennent des cartes, dans l'ordre des `case` de `ZoneKind` (`ZoneKind::cardZones()`).
@@ -116,6 +118,7 @@ impl Seen {
                 equipped,
                 face_up: card.face_up,
                 zone: Some(zone),
+                departed_power: None,
             }));
         }
 
@@ -127,6 +130,9 @@ impl Seen {
     /// (`Awaited::met()`), la source d'un effet rendu pending (`Triggered`). Sur le terrain et le Legends area
     /// seulement (`$board`), comme le PHP ; ailleurs `None`.
     pub fn power(&self, read: &GameState) -> Result<Option<i64>, Guard> {
+        if self.departed_power.is_some() {
+            return Ok(self.departed_power);
+        }
         let board = matches!(self.zone, Some(ZoneKind::Field) | Some(ZoneKind::Legends));
         if !board {
             return Ok(None);

@@ -41,6 +41,7 @@ pub fn fired(mut state: GameState) -> (GameState, Vec<FiredTrigger>) {
             trigger: None,
             node: Some(trigger.at),
             bound: trigger.bound,
+            thief: None,
         });
     }
 

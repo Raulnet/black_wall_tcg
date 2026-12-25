@@ -355,6 +355,7 @@ fn invalid(
         trigger: None,
         node: None,
         bound: Vec::new(),
+        thief: None,
     };
     // La copie où l'effet se résout, faite à la première instruction demandée et déplacée d'une place à l'autre : une par
     // question, l'offre ne possédant pas l'état.

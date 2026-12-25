@@ -34,7 +34,7 @@ fn sample(name: &str) -> Value {
 /// Le payload altéré, relu sous la version donnée ; avant la 1.16, `randomDraws` y est un nombre.
 fn read_altered(version: &str, name: &str, alter: impl FnOnce(&mut Value)) -> Result<GameState, String> {
     let mut payload = sample(name);
-    if version != CURRENT {
+    if !["1.16", CURRENT].contains(&version) {
         payload["randomDraws"] = json!(2);
     }
     alter(&mut payload);
@@ -78,7 +78,7 @@ fn l_ordre_des_clefs_est_celui_du_php_quel_que_soit_celui_du_payload() {
 
 #[test]
 fn une_version_inconnue_est_refusee() {
-    for version in ["1.17", "2.0", "1.014", "", "1.15 "] {
+    for version in ["1.18", "2.0", "1.014", "", "1.15 "] {
         let refusal = state::read(version, &bytes("setup-first-or-second")).expect_err(version);
         assert!(
             refusal.message.contains("is unknown"),
@@ -419,6 +419,24 @@ fn le_fight_retenu_par_un_perdant_se_relit_a_l_octet() {
     assert_eq!(state::write(&read), written);
 }
 
+/// La 1.17 (E14/4.3, ADR 0907) : le voleur parti qu'un effet garde, sa zone du plateau et sa Power.
+#[test]
+fn le_voleur_parti_se_relit_et_se_reecrit() {
+    let kept = |thief: Value| {
+        read_altered(CURRENT, "lasting-while", |p| {
+            p["effects"]["resolving"]["effect"]["thief"] = thief;
+        })
+    };
+    let read = kept(json!({ "zone": "legends", "power": 9 })).expect("1.17");
+    assert!(state::write(&read).contains(r#""thief":{"zone":"legends","power":9}"#));
+    for wrong in [
+        json!({ "zone": "trash", "power": 9 }),
+        json!({ "zone": "field", "power": -1 }),
+    ] {
+        assert!(kept(wrong).expect_err("aucun départ").contains("A thief left"));
+    }
+}
+
 fn first_payload(p: &mut Value) {
     let root = p.as_object_mut().unwrap();
     for key in [
@@ -478,7 +496,7 @@ fn les_versions_anterieures_se_relisent_comme_en_php() {
         setup
     );
     // 1.9 à 1.15 : tels quels, les tirages exceptés.
-    for version in ["1.9", "1.10", "1.11", "1.12", "1.13", "1.14", "1.15"] {
+    for version in ["1.9", "1.10", "1.11", "1.12", "1.13", "1.14", "1.15", "1.16"] {
         assert_eq!(
             state::write(&read_altered(version, "setup-first-or-second", |_| ()).expect(version)),
             setup
@@ -600,6 +618,12 @@ fn une_version_anterieure_qui_porte_ce_qui_vient_apres_elle_est_refusee() {
             "lasting-while",
             "since 1.16",
             Box::new(|p| p["randomDraws"] = json!({"chooser": 2, "decks": [2, 2], "dice": 0})),
+        ),
+        (
+            "1.16",
+            "lasting-while",
+            "since 1.17",
+            Box::new(|p| p["effects"]["resolving"]["effect"]["thief"] = json!({"zone": "field", "power": 9})),
         ),
     ];
     for (version, name, expected, alter) in cases {

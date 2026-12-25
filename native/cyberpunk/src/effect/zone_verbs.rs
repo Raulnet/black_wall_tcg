@@ -38,7 +38,7 @@ use super::condition::{Frame, Resolving};
 use super::forms::{self, Unread};
 use super::handlers::VerbHandler;
 use super::verbs::{self, Resolved, wrap};
-use super::{asked, counting, designated, targets};
+use super::{asked, counting, designated, targets, thief};
 
 /// Les gestionnaires des verbes de zone : ce que chacun ne lit pas d'une instruction, et ce qu'il fait — la déclaration
 /// et le code, d'une seule entrée ([`super::handlers`]). L'exécuteur a déjà résolu une ligne de remplacement (3.26) et
@@ -193,6 +193,7 @@ pub(crate) fn moves(
     let mut taken: Vec<CardInstance> = Vec::new();
     let mut moved: Vec<InstructionMoved> = Vec::new();
     for id in ids {
+        thief::leaving(&mut state, id)?;
         let (out, from) = take(&mut state, id)?;
         for card in out {
             let legend = targets::characteristics(book, &card.card)?.card_type == CardType::Legend;

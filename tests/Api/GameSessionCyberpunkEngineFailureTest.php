@@ -280,7 +280,7 @@ final class GameSessionCyberpunkEngineFailureTest extends WebTestCase
         $engine->instead = static fn (NativeGameRoute $route, array $request): NativeGameAnswer => new NativeGameAnswer(
             NativeGameOutcome::Served,
             ['step' => ['step' => 'roll_for_chooser', 'rules' => ['7.5.1'], 'seat' => null], 'skipped' => [],
-                'state' => ['version' => '1.16', 'payload' => ['turn' => 'one'] + $request['state']['payload']]],
+                'state' => ['version' => '1.17', 'payload' => ['turn' => 'one'] + $request['state']['payload']]],
         );
 
         $body = $game->advance();

@@ -6,6 +6,7 @@
 //! Ce ne sont PAS les invariants de `GameStateInvariants` (qu'une règle permette un état) : ceux-là ne disent pas si un
 //! état se relit, et le PHP ne les vérifie pas à la relecture non plus.
 
+use super::ZoneKind;
 use super::effects::{
     Binding, DelayedTrigger, EffectInstance, EffectSource, Effects, LastingEffect, ReplacedMark, Resolution, TurnMark,
 };
@@ -155,6 +156,11 @@ fn effect_instance(effect: &EffectInstance) -> Checked {
     }
     if effect.trigger.is_some() && effect.node.is_some() {
         return Err("An effect is brought by a trigger of its line or by a created one.".to_owned());
+    }
+    if let Some(thief) = &effect.thief
+        && (!matches!(thief.zone, ZoneKind::Field | ZoneKind::Legends) || thief.power < 0)
+    {
+        return Err("A thief left the field or the Legends area, with a Power that is not negative.".to_owned());
     }
     Ok(())
 }

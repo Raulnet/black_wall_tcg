@@ -5,6 +5,9 @@
 //! le trash est une zone invalide pour une Legend) : elle rejoint la pile `removed` de son propriétaire, en dernier,
 //! face visible ; ses Gears vont au trash (4.12.2, FAQ A225, A234).
 //!
+//! Un effet en attente dont la pièce est le voleur garde d'abord sa zone et sa Power (10.10.1,
+//! [`thief::leaving`](crate::effect::thief::leaving)).
+//!
 //! Le siège lu est celui qui contrôlait la pièce (le terrain ou le Legends area qui la tenait), la pile qui la
 //! reçoit est celle de son PROPRIÉTAIRE (`$body->owner`).
 
@@ -35,6 +38,7 @@ pub(crate) fn of(mut state: GameState, seat: i64, id: &str) -> Result<Defeated, 
         ));
     }
     let zone = area.unwrap();
+    crate::effect::thief::leaving(&mut state, id)?;
     let seat_state = &mut state.seats[index(seat)];
     let cards = match zone {
         "field" => &mut seat_state.zones.field,

@@ -38,6 +38,18 @@ pub struct EffectInstance {
     #[serde(deserialize_with = "Option::deserialize")]
     pub node: Option<String>,
     pub bound: Vec<Binding>,
+    /// La 1.17 (E14/4.3, ADR 0907) : ce qu'était la pièce que cet effet nomme voleur quand elle a quitté le plateau
+    /// avant qu'il ne vole, écrit seulement alors. Laquelle c'est se lit de `bound` ([`crate::effect::thief`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub thief: Option<DepartedThief>,
+}
+
+/// `EffectInstance::$thief` — la dernière zone et la dernière Power d'un voleur parti (10.10.1, 1.17).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DepartedThief {
+    pub zone: ZoneKind,
+    pub power: i64,
 }
 
 /// `Effect\EffectSource` — la source d'un effet, telle que connue en dernier.

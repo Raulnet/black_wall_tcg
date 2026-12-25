@@ -14,6 +14,7 @@ use crate::state::{DieIdentity, GameState, GigDie};
 use super::index;
 use super::play_rules::book;
 use super::restrictions::StealBars;
+use crate::effect::thief::Thief;
 
 /// `TurnOffer::offer()` pour `steal` : un candidat par dé de la Gig area adverse, celui déjà choisi et celui interdit
 /// refusés, trié par identifiant par [`Offer::new`]. Une offre vide est refusée par le PHP ; le Rust le nomme au lieu de lever.
@@ -76,7 +77,7 @@ fn bars<'a>(question: &Question<'a>, seat: i64) -> Result<Option<StealBars<'a>>,
         .state()
         .attack
         .as_ref()
-        .map(|attack| StealBars::of(question, &attack.attacker, seat))
+        .map(|attack| StealBars::of(question, &Thief::in_play(&attack.attacker), seat))
         .transpose()
 }
 

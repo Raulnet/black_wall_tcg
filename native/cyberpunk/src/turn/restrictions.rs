@@ -49,8 +49,9 @@ use crate::cards::TRACKED;
 use crate::cards::ast::{Allegiance, Comparison, Instruction, Modality, Node, Target, Verb};
 use crate::effect::event::matching::{target_type_name, type_name};
 use crate::effect::persistent::{Question, lasting_node};
+use crate::effect::thief::Thief;
 use crate::referee::Guard;
-use crate::state::{EffectDuration, GameState, GigDie, LastingEffect, ZoneKind};
+use crate::state::{CardInstance, EffectDuration, GameState, GigDie, LastingEffect, SeatState, ZoneKind};
 
 use super::index;
 use super::play_rules::characteristics;
@@ -144,6 +145,17 @@ pub(crate) fn in_force<'a>(
 /// effet à durée couvre les cartes qu'il nomme, sinon la classe lue des caractéristiques — le rôle est
 /// `target` pour une passive (« can't be defeated »), `actor` sinon.
 pub(crate) fn covers(state: &GameState, in_force: &InForce, id: &str, seat: i64) -> Result<bool, Guard> {
+    covers_in(state, in_force, id, seat, None)
+}
+
+/// [`covers`], la zone de la pièce donnée quand elle l'a quittée : celle où elle était encore valide (10.10.1).
+fn covers_in(
+    state: &GameState,
+    in_force: &InForce,
+    id: &str,
+    seat: i64,
+    departed: Option<ZoneKind>,
+) -> Result<bool, Guard> {
     if !in_force.lasting() {
         return Ok(if crate::effect::persistent::self_form(in_force.node.actor.as_ref()) {
             in_force.self_ == Some(id)
@@ -165,7 +177,7 @@ pub(crate) fn covers(state: &GameState, in_force: &InForce, id: &str, seat: i64)
         return Ok(false); // `is_array($role)` faux : la classe ne se lit pas
     };
 
-    of_class(state, role, in_force.controller, id, seat)
+    of_class(state, role, in_force.controller, id, seat, departed)
 }
 
 /// `Restrictions::forbids()` : la première interdiction `cannot` du verbe qui couvre la pièce — « can't »
@@ -192,7 +204,7 @@ pub(crate) fn forbids<'a>(
 /// Les interdictions de vol qui couvrent un voleur (2.6, 11.5.1.3) : « rival Units can't steal friendly Gigs with value
 /// higher than their power » —, lues UNE fois pour tous les dés d'une Gig area. **Les deux vols les lisent ici** : celui
 /// d'une attaque (`turn/steal`, `turn/steal_rules`) et celui d'un effet (`effect/targets`, FAQ A61). La power est celle du
-/// voleur MAINTENANT, jamais figée, et ne se lit que si une interdiction le couvre.
+/// voleur MAINTENANT, ou sa dernière s'il a quitté le plateau (10.10.1), et ne se lit que si une interdiction le couvre.
 pub(crate) struct StealBars<'a> {
     bars: Vec<InForce<'a>>,
     power: i64,
@@ -200,17 +212,18 @@ pub(crate) struct StealBars<'a> {
 
 impl<'a> StealBars<'a> {
     /// Les interdictions en vigueur qui couvrent le voleur `thief`, du siège `seat`.
-    pub(crate) fn of(question: &Question<'a>, thief: &str, seat: i64) -> Result<Self, Guard> {
+    pub(crate) fn of(question: &Question<'a>, thief: &Thief, seat: i64) -> Result<Self, Guard> {
+        let zone = thief.departed.as_ref().map(|departed| departed.zone);
         let mut bars = Vec::new();
         for in_force in in_force(question, Verb::Steal, Modality::Cannot)? {
-            if covers(question.state(), &in_force, thief, seat)? {
+            if covers_in(question.state(), &in_force, &thief.id, seat, zone)? {
                 bars.push(in_force);
             }
         }
-        let power = if bars.is_empty() {
-            0
-        } else {
-            super::power::asked(question, thief)?
+        let power = match &thief.departed {
+            _ if bars.is_empty() => 0,
+            Some(departed) => departed.power,
+            None => super::power::asked(question, &thief.id)?,
         };
 
         Ok(StealBars { bars, power })
@@ -271,28 +284,35 @@ fn started(state: &GameState, lasting: &LastingEffect) -> bool {
 /// `Restrictions::ofClass()` : le côté lu de l'allégeance du rôle contre le CONTROLEUR (jamais le
 /// propriétaire), la zone où la pièce gist, ses types — le type imprimé en minuscules, plus `unit` quand
 /// elle y est une Unit (4.2.1 : une Legend du field en est une) — croisés avec les types du rôle.
-fn of_class(state: &GameState, role: &Target, controller: i64, id: &str, seat: i64) -> Result<bool, Guard> {
+fn of_class(
+    state: &GameState,
+    role: &Target,
+    controller: i64,
+    id: &str,
+    seat: i64,
+    departed: Option<ZoneKind>,
+) -> Result<bool, Guard> {
     let side = match role.allegiance {
         Some(Allegiance::Rival) => seat != controller,
         Some(Allegiance::Friendly) => seat == controller,
         None => true,
     };
-    let seat_state = &state.seats[index(seat)];
-    let zone = crate::invariants::zone_of(seat_state, id);
-    if !side || zone.is_none() {
+    if !side {
         return Ok(false);
     }
-    let zone = zone.expect("zone lue plus haut");
-    let area = crate::invariants::card_zones(seat_state)
-        .into_iter()
-        .find(|(name, _)| *name == zone)
-        .map(|(_, area)| area);
-    let Some(card) = area.and_then(|area| area.iter().find(|card| card.id == id)) else {
+    // Une pièce partie est chez son propriétaire, où qu'elle y soit : seule sa carte imprimée s'y lit.
+    let held = if departed.is_some() {
+        state.seats.iter().find_map(|seat| held_by(seat, id))
+    } else {
+        held_by(&state.seats[index(seat)], id)
+    };
+    let Some((zone, card)) = held else {
         return Ok(false);
     };
+    let zone = departed.unwrap_or(zone);
     let read = characteristics(&card.card)?;
     let mut types = vec![type_name(read.card_type)];
-    if crate::effect::targets::is_unit_in(read, zone_kind(zone)) {
+    if crate::effect::targets::is_unit_in(read, zone) {
         types.push("unit");
     }
     let wanted: Vec<&str> = role
@@ -304,6 +324,13 @@ fn of_class(state: &GameState, role: &Target, controller: i64, id: &str, seat: i
         .collect();
 
     Ok(types.iter().any(|one| wanted.contains(one)))
+}
+
+/// La carte `id` et la zone de ce siège qui la tient.
+fn held_by<'s>(seat: &'s SeatState, id: &str) -> Option<(ZoneKind, &'s CardInstance)> {
+    crate::invariants::card_zones(seat)
+        .into_iter()
+        .find_map(|(name, area)| Some((zone_kind(name), area.iter().find(|card| card.id == id)?)))
 }
 
 /// Le `ZoneKind` d'une zone de cartes, nommée comme `zone_of` la nomme.

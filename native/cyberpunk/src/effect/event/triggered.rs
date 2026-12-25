@@ -121,6 +121,7 @@ impl<'a> Triggered<'a> {
                 trigger: Some(trigger),
                 node: None,
                 bound,
+                thief: None,
             });
         }
         let count = pended.len() as i64;
@@ -187,6 +188,7 @@ impl<'a> Triggered<'a> {
             trigger: Some(trigger),
             node: None,
             bound,
+            thief: None,
         }))
     }
 
@@ -230,6 +232,7 @@ impl<'a> Triggered<'a> {
                 trigger: None,
                 node: None,
                 bound: Vec::new(),
+                thief: None,
             });
         }
         let count = pended.len() as i64;
@@ -264,6 +267,7 @@ impl<'a> Triggered<'a> {
             trigger: None,
             node: None,
             bound: Vec::new(),
+            thief: None,
         })
     }
 

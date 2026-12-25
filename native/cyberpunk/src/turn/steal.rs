@@ -24,6 +24,7 @@ use super::play_rules::book;
 use super::restrictions::StealBars;
 use super::triggering::Triggering;
 use super::{TurnStep, active, index, overtime, power};
+use crate::effect::thief::Thief;
 
 /// Le compte lu par `AttackReading::toSteal()` et la power montrée par `open_steal_step`.
 #[derive(Debug, Clone, Copy)]
@@ -295,7 +296,7 @@ fn protected(state: GameState, attack: &Attack, book: &CardBook) -> Result<Prote
 fn stealable(state: &GameState, attack: &Attack) -> Result<usize, Guard> {
     let active = active(state);
     let question = Question::of(state, book()?);
-    let bars = StealBars::of(&question, &attack.attacker, active)?;
+    let bars = StealBars::of(&question, &Thief::in_play(&attack.attacker), active)?;
     let defending = &state.seats[index(1 - active)].zones.gig;
 
     Ok(defending.iter().filter(|die| bars.on(die).is_none()).count())

@@ -533,6 +533,7 @@ pub(crate) fn standing_effect(
         trigger: None,
         node: None,
         bound: Vec::new(),
+        thief: None,
     }
 }
 

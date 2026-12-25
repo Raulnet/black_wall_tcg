@@ -1,9 +1,9 @@
 //! La relecture d'un payload d'une version ANTÉRIEURE du contrat — le portage de `GameStateVersion::read()`, avant
 //! `GameState::fromArray()`.
 //!
-//! Le moteur relit `1.0` à `1.16` (la 1.16 est la première que le PHP n'a pas connue) : une version plus ancienne reçoit, avant la lecture, les clefs que les versions
-//! suivantes ont ajoutées, chacune à la seule valeur qui dit « rien encore » ; et lève quand un payload porte déjà ce
-//! qu'une version plus récente a ajouté. Ce module fait la même chose sur le JSON brut (`serde_json::Value`, un
+//! Le moteur relit `1.0` à `1.17` (la 1.16 est la première que le PHP n'a pas connue) : une version plus ancienne reçoit,
+//! avant la lecture, les clefs que les versions suivantes ont ajoutées, chacune à la seule valeur qui dit « rien
+//! encore » ; et lève quand un payload porte déjà ce qu'une version plus récente a ajouté. Ce module fait la même chose sur le JSON brut (`serde_json::Value`, un
 //! tableau PHP décodé), fonction par fonction, dans le même ordre ; la lecture typée vient après.
 //!
 //! Un morceau mal formé (un siège qui n'est pas un objet…) est laissé tel quel, comme en PHP : la lecture typée le
@@ -14,13 +14,13 @@ use serde_json::{Value, json};
 use super::check::dollar;
 
 /// `GameStateVersion::READ`, dans l'ordre : chaque version que ce moteur relit. La dernière est `CURRENT`.
-pub const READ: [&str; 17] = [
+pub const READ: [&str; 18] = [
     "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14",
-    "1.15", "1.16",
+    "1.15", "1.16", "1.17",
 ];
 
 /// `GameStateVersion::CURRENT` — la version qu'un état écrit porte, à côté du payload et jamais dedans.
-pub const CURRENT: &str = "1.16";
+pub const CURRENT: &str = "1.17";
 
 /// Le rang d'une version connue dans [`READ`] : `1.0` vaut 0, `1.14` vaut 14. Comparer deux rangs dit « depuis ».
 fn rank(version: &str) -> Option<usize> {
@@ -68,6 +68,7 @@ pub fn lift(version: &str, payload: Value) -> Result<Value, String> {
     places_since_1_14(version, rank, &read)?;
     fight_since_1_15(version, rank, at_path(&read, &["effects", "replaced"]))?;
     draws_by_source_since_1_16(version, rank, &mut read)?;
+    thief_since_1_17(version, rank, read.get("effects"))?;
     let step = read.get("phaseStep").and_then(Value::as_str);
     if rank < 8 && step == Some("end_of_turn_triggers") {
         return Err(format!(
@@ -370,6 +371,23 @@ fn draws_by_source_since_1_16(version: &str, rank: usize, read: &mut Value) -> R
     };
     read["randomDraws"] = draws;
 
+    Ok(())
+}
+
+/// Avant la 1.17, aucun effet ne garde ce qu'était son voleur parti (`thief`, E14/4.3, ADR 0907).
+fn thief_since_1_17(version: &str, rank: usize, effects: Option<&Value>) -> Result<(), String> {
+    let Some(effects) = effects.filter(|_| rank < 17) else {
+        return Ok(());
+    };
+    let resolutions = ["resolving", "suspended"].map(|key| at_path(effects, &[key, "effect"]));
+    let mut instances = elements(effects.get("pending"))
+        .into_iter()
+        .chain(resolutions.into_iter().flatten());
+    if instances.any(|effect| effect.get("thief").is_some()) {
+        return Err(format!(
+            "A {version} payload keeps no departed thief on an effect: its zone and Power are kept since 1.17."
+        ));
+    }
     Ok(())
 }
 

@@ -1025,6 +1025,7 @@ fn enter(
         equipped: false,
         face_up: revealed.face_up,
         zone: Some(ZoneKind::Field),
+        departed_power: None,
     });
     let reached = play::events(triggering, reached, seat, played_seen, &paid)?;
     let mut skipped = reached.skipped.clone();

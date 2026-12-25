@@ -1,4 +1,4 @@
-# Le contrat d'état 1.16 — ce qu'un snapshot Cyberpunk porte
+# Le contrat d'état 1.17 — ce qu'un snapshot Cyberpunk porte
 
 <a id="contrat"></a>
 
@@ -20,16 +20,17 @@ pour un temps depuis la [E8/2.22](../../../../../docs/tasks/cyberpunk/E8-moteur/
 depuis la [E8/2.23](../../../../../docs/tasks/cyberpunk/E8-moteur/2.23-le-corpus-entier.md#livree), le Gig mesuré, la réponse
 d'un siège et la mémoire d'un Program depuis la [E8/2.23.1](../../../../../docs/tasks/cyberpunk/E8-moteur/2.23.1-les-formes-des-verbes-ecrits.md#livree), le fight qu'un
 perdant en attente garde depuis la [E11/2.2.2](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/2.2.2-l-attaque-prend-fin-des-qu-une-de-ses-cartes-quitte-le-terrain.md#livree), un compte de tirages par source depuis la
-[E14/0.1](../../../../../docs/tasks/cyberpunk/E14-simulations/0.1-le-hasard-tire-par-source.md#livree) ; ses versions sont dans
+[E14/0.1](../../../../../docs/tasks/cyberpunk/E14-simulations/0.1-le-hasard-tire-par-source.md#livree), la dernière Power d'un voleur parti depuis la
+[E14/4.3](../../../../../docs/tasks/cyberpunk/E14-simulations/4.3-gorilla-arms-garde-pour-voleur-l-unit-partie.md#livree) ; ses versions sont dans
 [`.agent/database.md`](../../.agent/database.md#versions).
 
 ## La version
 
 <a id="version"></a>
 
-- **`1.16`** est `state::CURRENT`, que le service rend et que `game_snapshots.schema_version` reçoit — **à côté** du payload,
+- **`1.17`** est `state::CURRENT`, que le service rend et que `game_snapshots.schema_version` reçoit — **à côté** du payload,
   jamais dedans ; le `$comment` du schéma nomme la même, et un test tient les deux ensemble.
-- **La relecture lit `1.0` à `1.16`, et lève** (`state::read_value`, `400 unreadable_state`) sur une autre version,
+- **La relecture lit `1.0` à `1.17`, et lève** (`state::read_value`, `400 unreadable_state`) sur une autre version,
   et sur un payload qu'elle ne réécrirait pas à l'identique : une clef manquante ou en trop, un type faux, une valeur
   hors d'un vocabulaire fermé, un dé au-delà de ses faces. Les objets se comparent clefs triées, l'ordre d'une liste
   compte.
@@ -77,10 +78,15 @@ perdant en attente garde depuis la [E11/2.2.2](../../../../../docs/tasks/cyberpu
   négatif, lève. **Ce qui ne se redérive plus** : le pas d'un rang d'avant la 1.16 qui avait TIRÉ sous une graine (un
   mélange, un jet) ne se rejoue pas à l'identique, et son détail est `null` au journal, jamais un autre ; l'état de ce
   rang et les pas sans tirage restent servis.
+<a id="voleur-1-17"></a>
+- **Un payload d'avant la `1.17` se relit tel quel** : la 1.17 ajoute une clef facultative, `thief` sur un effet
+  ([le voleur parti](#thief)). Un tel payload qui la porte lève ; celui dont le voleur est déjà parti ne l'a pas, et le
+  voleur s'y lit là où il est, à sa Power imprimée ([ADR 0907](../../../../../docs/adr/0907-la-derniere-power-et-la-zone-du-voleur-parti-se-stockent-l-etat-monte-en-1-17.md)).
 - **La validation contre le schéma** est une seconde vérification, de la FORME seule : `Schema/GameStateSchema`, par le
   contrat `JsonSchemaValidatorInterface` du Core, que `Schema/CyberpunkJsonSchemaValidator` implémente
   ([`GameStateSchema`](../../Schema/GameStateSchema.php#couche)).
-- **Toutes les clefs sont toujours écrites**, `null` compris : l'absence n'est jamais une valeur.
+- **Toutes les clefs sont toujours écrites**, `null` compris, sauf deux clefs facultatives, `fight` (1.15) et `thief` (1.17),
+  écrites seulement quand elles disent quelque chose.
 - **Ce que ni le schéma ni la relecture ne tiennent** est le travail du vérificateur `GameStateInvariants` : six dés
   par siège, un dé du Fixer à sa valeur maximale, une identité une fois, ready/spent dans les seules zones orientées,
   le propriétaire du Fixer, du trash et de la pile retirée, la demande ouverte à son moment ; et, par
@@ -301,6 +307,13 @@ Un « *may … instead* » refusé écrit `option: 0` à sa modalité (`effects.
 place (`effects.0`), et un Program joué est la source, `seat`/`zone` à `null`, des effets de son texte : hors de
 toute zone tant qu'ils le tiennent (`4.14.2`), aucun champ de plus ([E8/2.17](../../../../../docs/tasks/cyberpunk/E8-moteur/2.17-les-textes-de-program-et-les-choix.md#livree)).
 
+<a id="thief"></a>
+**Un effet dont le voleur est parti** porte en plus `thief: {zone, power}` (depuis la 1.17) : la zone, `field` ou
+`legends`, et la Power qu'avait la pièce juste avant de quitter le plateau, Gears et bonus à durée compris (`10.10.1`,
+`11.23.3`). La clef s'écrit au départ, sur chaque effet en attente, en cours ou suspendu dont un vol reste à résoudre et
+que cette pièce ferait. Laquelle c'est se relit de `bound`, son siège de `controller` : ni l'une ni l'autre n'est recopiée
+([`thief.rs`](../../../../../native/cyberpunk/src/effect/thief.rs#parti)).
+
 **L'effet en cours** est `{effect, next, done}` : `next` la place de la prochaine instruction (celle qui attend une
 réponse quand une demande est ouverte), **passé la dernière de sa liste quand il ne reste rien** (`effects.1` d'une
 ligne à une instruction : son pas suivant le termine), `done` ce que chaque instruction a déjà choisi ou fait — une
@@ -333,7 +346,7 @@ lié à l'action qu'il remplace (`effects.0.condition.event.target` ou `triggers
 pas du tour ou d'une instruction, n'a lieu qu'une fois chacun de ses remplacements décidé
 ([les remplacements](../../../../../native/cyberpunk/src/effect/replacement.rs)).
 
-## Ce que la 1.16 ne porte pas
+## Ce que la 1.17 ne porte pas
 
 <a id="hors-1-1"></a>
 

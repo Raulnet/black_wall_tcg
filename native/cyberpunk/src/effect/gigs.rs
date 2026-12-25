@@ -13,11 +13,10 @@
 //! marque `true` remplace l'action — le dé ne bouge pas, le corps le montre `replaced` —, une marque
 //! `false` la laisse avoir lieu, et les marques de ces actions sont effacées.
 
-use crate::cards::ast::{Allegiance, CardType, Frequency, Instruction, Node, Ref, TargetType, Verb, Zone};
+use crate::cards::ast::{Allegiance, Frequency, Instruction, Node, Ref, TargetType, Verb, Zone};
 use crate::cards::keys::{Keyed, id};
 use crate::chance::{Chance, ChanceError, GigRoll, Source};
 use crate::effect::event::occurrence::{EventDie, Occurrence};
-use crate::effect::event::seen::Seen;
 use crate::pay::Payment;
 use crate::referee::{Guard, InstructionBody, Unserved};
 use crate::state::{Binding, DieIdentity, GameState, GigDie};
@@ -27,7 +26,7 @@ use super::condition::{Frame, Resolving};
 use super::forms::{self, Unread};
 use super::handlers::VerbHandler;
 use super::target_rules::TargetSpan;
-use super::{ability, asked, designated, gig_moves, gig_values, paths, targets, verbs, zone_verbs};
+use super::{ability, asked, designated, gig_moves, gig_values, targets, thief, verbs, zone_verbs};
 
 /// Les gestionnaires des verbes des Gigs et des Eddies : ce que chacun ne lit pas d'une instruction, et ce qu'il fait
 /// ([`super::handlers`]). L'exécuteur a déjà résolu une ligne de remplacement (3.26) et servi une instruction que la
@@ -226,7 +225,7 @@ fn steal(
         return steal_fewer(state, frame, instruction, at, units).map(verbs::wrap);
     }
     let controller = context.effect.controller;
-    let actor = steal_actor(context, node, at)?;
+    let actor = thief::of(context, node, at)?;
     // `$chosen = $context->bound($at . '.target')->dice ?? []` : les dés choisis, lus bruts.
     let chosen: Vec<DieIdentity> = context
         .bound(&format!("{at}.target"))
@@ -236,7 +235,7 @@ fn steal(
     // depuis la fiche 3.25.
     let fewer = match &actor {
         None => 0,
-        Some(actor) => stealing::steals_fewer(context.state, actor)?,
+        Some(actor) => stealing::steals_fewer(context.state, &actor.id)?,
     };
     // `Action::steal(1 - $controller, $identity, $actor)` pour chaque dé choisi encore dans la zone adverse.
     let keep = (chosen.len() as i64 - fewer).max(0) as usize;
@@ -248,7 +247,7 @@ fn steal(
             actions.push(super::replacement::Action::steal(
                 1 - controller,
                 identity.clone(),
-                actor.clone(),
+                actor.as_ref().map(|actor| actor.id.clone()),
             ));
         }
     }
@@ -311,7 +310,7 @@ fn steal(
         .collect();
     let seen = match &actor {
         None => None,
-        Some(actor) => Seen::of(&state, actor)?,
+        Some(actor) => actor.seen(&state, controller)?,
     };
     let event = Occurrence {
         verb: Verb::Steal,
@@ -338,51 +337,6 @@ fn steal(
         },
         skipped: heard.skipped,
     }))
-}
-
-/// La pièce qui vole, lue par la demande qui offre les Gigs ([`targets::Reading::candidates`]) comme [`steal_actor`] la
-/// lira à la résolution : une seule lecture du voleur.
-pub(super) fn thief(reading: &targets::Reading) -> Result<Option<String>, Guard> {
-    let Some(node) = paths::at(reading.ability, reading.next) else {
-        return Ok(None);
-    };
-    let context = Resolving {
-        state: reading.state,
-        book: reading.book,
-        effect: reading.effect,
-        ability: reading.ability,
-        line_index: reading.effect.line,
-        line_bearer: reading.line.bearer.is_some(),
-        next: reading.next,
-        done: reading.done,
-        chance: None,
-    };
-
-    steal_actor(&context, node, reading.next)
-}
-
-/// `StealHandler::actor()` : la pièce qui vole — celle que le rôle `actor` désigne, sinon la source si
-/// elle gît au terrain ou au Legends area (le porteur d'un Gear, jamais un Program), sinon le joueur.
-fn steal_actor(context: &Resolving, node: &Node, at: &str) -> Result<Option<String>, Guard> {
-    if designated::role_of(node, "actor").is_some() {
-        return Ok(designated::cards(context, node, at, "actor")?.into_iter().next());
-    }
-    let source = &context.effect.source;
-    let Some(seat) = source.seat else {
-        return Ok(None);
-    };
-    let zone = crate::invariants::zone_of(&context.state.seats[seat as usize], &source.id);
-    if !matches!(zone, Some("field") | Some("legends")) {
-        return Ok(None);
-    }
-    let printed = targets::characteristics(context.book, &source.card)?;
-    match printed.card_type {
-        CardType::Gear => Ok(designated::holder(context)),
-        CardType::Program => Ok(None),
-        // Une Unit ou une Legend vole elle-même. Aucune carte du corpus ne l'imprime : prouvé par les cas de scénario
-        // de `GigVerbsTest` (cyberpunk E12/3.3).
-        CardType::Unit | CardType::Legend => Ok(Some(source.id.clone())),
-    }
 }
 
 /// `PowerGift::fewer()` — « A rival Unit steals 1 fewer Gig this turn » (E8/2.23.1, Take Control) : le même

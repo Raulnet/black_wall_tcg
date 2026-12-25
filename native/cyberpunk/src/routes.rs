@@ -31,7 +31,7 @@ use crate::view::Reading;
 use crate::whole_game::{self, Interrupted, MAX_TURNS};
 
 /// La version du contenu des routes de Cyberpunk, `MAJEUR.MINEUR` — celle du document `http.md`.
-pub const CONTENT: &str = "1.4";
+pub const CONTENT: &str = "1.5";
 
 /// `advance` : l'état d'où avancer d'un pas, et la déclaration d'une partie sans graine.
 #[derive(Debug, Clone, PartialEq)]
@@ -463,7 +463,7 @@ fn keys(object: &Map<String, Value>, expected: &[&str], optional: &[&str]) -> Re
     )))
 }
 
-/// `{"version": "1.16", "payload": {…}}` relu par le contrat d'état : la version à côté du payload, comme
+/// `{"version": "1.17", "payload": {…}}` relu par le contrat d'état : la version à côté du payload, comme
 /// `game_snapshots.schema_version` à côté de `game_snapshots.state`.
 fn game_state(body: &Map<String, Value>) -> Read<GameState> {
     wrapped_state(body, "state")

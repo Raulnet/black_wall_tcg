@@ -502,6 +502,7 @@ fn l_ordre_des_effets_et_des_remplacements_nomme_la_source_de_chacun() {
         trigger: None,
         node: None,
         bound: Vec::new(),
+        thief: None,
     };
     seen.state.effects.pending = vec![
         effect(4, "mantis-blades"),

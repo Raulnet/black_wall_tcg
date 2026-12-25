@@ -21,6 +21,11 @@ qui nomme une commande dit d'où le fichier vient, pas comment le refaire.
 ([E14/0.1](../../../docs/tasks/cyberpunk/E14-simulations/0.1-le-hasard-tire-par-source.md#livree)), qui dit ce qui a changé fichier par fichier. Depuis, les parties à graine et les
 tirages de ces fichiers sont ceux du Rust ; `chance-vector.json` reste tiré par le générateur de PHP, qu'il compare.
 
+<a id="version-1-17"></a>
+**L'état `1.17` n'y a changé que le numéro de version**, le 2026-12-25
+([E14/4.3](../../../docs/tasks/cyberpunk/E14-simulations/4.3-gorilla-arms-garde-pour-voleur-l-unit-partie.md#livree)), par substitution de ce seul texte.
+Les empreintes ne sont pas réécrites : la réponse y est hachée sous la `1.16`, l'état qu'elles ont lu ([`frozen/version.rs`](frozen/version.rs)).
+
 La dernière exception est ce qu'on écrit à la main :
 
 - **une règle change** — l'attendu du vecteur ou du cas qu'elle contredit se corrige à la main, avec la règle citée dans le commit ;

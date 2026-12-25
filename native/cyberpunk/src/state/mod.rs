@@ -5,8 +5,8 @@
 //! contrat est `src/Plugin/CyberpunkTCG/document/engine/state.md`. Deux fonctions publiques, et rien d'autre :
 //!
 //! - [`read`] — l'équivalent de `GameStateVersion::read($version, json_decode($payload, true))` : la version doit être
-//!   l'une de celles que le PHP relit (`1.0` à `1.15`) ou la `1.16`, le payload est remonté à la forme courante ([`version`]), lu
-//!   en `struct` typées (une clef manquante ou en trop, un type faux, une valeur hors vocabulaire : refus), vérifié
+//!   l'une de celles que le PHP relit (`1.0` à `1.15`) ou une plus récente (`1.16`, `1.17`), le payload est remonté à
+//!   la forme courante ([`version`]), lu en `struct` typées (une clef manquante ou en trop, un type faux, une valeur hors vocabulaire : refus), vérifié
 //!   comme les constructeurs PHP le vérifient ([`check`]), puis comparé à ce qu'il réécrirait — objets clefs triées,
 //!   listes dans leur ordre — exactement comme le PHP le compare ;
 //! - [`write`] — l'équivalent de `json_encode($state->toArray())` : l'ordre des clefs est celui des champs des
@@ -25,8 +25,8 @@ use std::fmt;
 use serde_json::Value;
 
 pub use effects::{
-    Binding, DelayedTrigger, EffectInstance, EffectSource, Effects, FoughtFight, LastingEffect, ReplacedMark,
-    Resolution, TurnMark,
+    Binding, DelayedTrigger, DepartedThief, EffectInstance, EffectSource, Effects, FoughtFight, LastingEffect,
+    ReplacedMark, Resolution, TurnMark,
 };
 pub use model::{
     Attack, CardInstance, DieIdentity, GameResult, GameState, GigDie, PendingRequest, RandomDraws, SeatState, Zones,

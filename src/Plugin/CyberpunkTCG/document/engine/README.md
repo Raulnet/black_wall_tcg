@@ -224,7 +224,7 @@ cartes, ou réduit au dessus d'un deck, se résout contre la liste mélangée en
 ## Le contrat d'état — `state/`, `Schema/GameStateSchema`
 
 Ce qu'un snapshot porte est l'état que le moteur rend, tel quel, décrit clef par clef avec sa règle dans
-[`state.md`](state.md). Sa version, `state::CURRENT` (1.16), s'écrit **à côté** du payload (`game_snapshots.schema_version`) ; la
+[`state.md`](state.md). Sa version, `state::CURRENT` (1.17), s'écrit **à côté** du payload (`game_snapshots.schema_version`) ; la
 relecture `state::read_value` refuse une version ou une valeur inconnue, et relit exactement un payload d'une version
 précédente ([la relecture](state.md#version)). La forme est tenue par `Resources/Schema/GameState.schema.json`, que
 `Schema/GameStateSchema` applique à chaque état rendu avant qu'il soit stocké
@@ -1073,14 +1073,18 @@ action se demandent au joueur affecté
 ([`effect/replacement.rs`](../../../../../native/cyberpunk/src/effect/replacement.rs), ADR 0710).
 
 <a id="le-voleur-parti"></a>
-**Limite : le vol de Gorilla Arms quand son Unit a quitté le plateau.** Le Gear est parti avec elle (11.6.3) ; le moteur
-donne alors le vol au joueur. Aucune interdiction de pièce ne le couvre, donc tous les Gigs sont offerts, et aucun « *When a
-friendly Unit steals…* » ne l'entend. La règle 11.5.1.1 demande un « *actor* » à chaque vol sans dire lequel est celui d'une
-pièce partie. Le comportement est gardé
-([ADR 0905](../../../../../docs/adr/0905-un-worker-joue-les-campagnes-les-eddies-d-un-may-pay-comptent-le-contrat-reste-en-1-3-une-graine-pour-tous-les-adversaires.md))
-et tenu par [`steal_by_effect.rs`](../../../../../native/cyberpunk/tests/steal_by_effect.rs). Il ne vaut pas pour Appetite for
-Destruction, et la règle 10.10.1 est à lire avant d'y toucher :
-[E14/4.2](../../../../../docs/tasks/cyberpunk/E14-simulations/4.2-le-worker-des-campagnes-et-deux-restes.md#voleur).
+**Le voleur parti avant que son effet ne vole reste le voleur**, lu comme il était juste avant son départ (10.10.1). Deux
+cartes volent par un effet : Gorilla Arms, dont le voleur est l'Unit que le déclencheur a vue voler, le Gear parti avec elle
+(11.6.3), et Appetite for Destruction, dont le voleur est l'Unit qui a gagné le combat. Quand la pièce quitte le plateau,
+sa zone et sa Power, Gears et bonus à durée compris, s'écrivent sur l'effet qui attend
+([`thief`](state.md#thief)). Les interdictions de vol la couvrent encore, une Legend du terrain comme une Unit (4.2.1) : un
+Gig protégé n'est pas offert, le nommer est refusé (11.5.1.3). « *When a friendly Unit steals…* » entend ce vol, et une
+condition sur la Power du voleur, celle de Rogue Amendiares: Queen of the Afterlife, lit la dernière. Un Gear parti seul
+laisse pour voleur son Unit restée sur le plateau, avec sa Power courante ; vaincu à la React Step, avant le vol, il ne se
+déclenche pas : l'Unit vole une fois
+([ADR 0906](../../../../../docs/adr/0906-le-vol-d-un-effet-garde-pour-voleur-l-unit-partie-gorilla-arms-s-aligne-sur-la-regle.md),
+[ADR 0907](../../../../../docs/adr/0907-la-derniere-power-et-la-zone-du-voleur-parti-se-stockent-l-etat-monte-en-1-17.md),
+[`steal_by_effect.rs`](../../../../../native/cyberpunk/tests/steal_by_effect.rs)).
 
 La livraison et ses doutes :
 [cyberpunk E8/2.12](../../../../../docs/tasks/cyberpunk/E8-moteur/2.12-la-file-des-effets-en-attente-et-l-executeur.md#livree),

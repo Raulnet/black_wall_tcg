@@ -93,6 +93,7 @@ pub(crate) fn held_path(
         equipped: false,
         face_up: true,
         zone: None,
+        departed_power: None,
     };
     let triggering = Triggering::new(book);
     let reached = events(&triggering, Reached::quiet(pended.state), seat, played, paid)?;

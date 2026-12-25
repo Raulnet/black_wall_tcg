@@ -4,6 +4,9 @@
 //! main de `concession-vector.json`, envoyés à la route. Le harnais de parité pose les deux sièges à chaque état au
 //! repos, à travers le service : c'est lui qui nomme l'endroit d'un écart, le vecteur ne disant que la partie.
 
+#[path = "frozen/version.rs"]
+mod version;
+
 use std::collections::BTreeMap;
 
 use engine_core::{EngineRequest, GameEngine, GameRoute, Outcome};
@@ -100,7 +103,7 @@ fn replay(lists: &Value, game: &Value, moments: &mut Moments) {
         let sent = versioned(serde_json::to_value(&state).unwrap());
         met(&sent["payload"], seat, moments);
         match concede(&sent, i64::try_from(seat).unwrap()) {
-            Outcome::Answered(result) => hash.update(result.as_str()),
+            Outcome::Answered(result) => hash.update(version::as_hashed(result.as_str())),
             other => panic!("{name}, rang {ranks}, siège {seat} : {other:?}"),
         }
         ranks += 1;

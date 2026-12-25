@@ -31,7 +31,7 @@ final class PublishedGames
 
         return new MockResponse(
             sprintf(
-                '{"contract":"1.3","content":"1.4","result":{"facts":[{},{}],"fingerprint":%s}}',
+                '{"contract":"1.3","content":"1.5","result":{"facts":[{},{}],"fingerprint":%s}}',
                 false === ($body['fingerprint'] ?? true)
                     ? 'null'
                     : '"' . ($fingerprint ?? $published . str_repeat('0', 52)) . '"',

@@ -130,6 +130,35 @@ final class GameStateSchemaTest extends TestCase
 
             return $p;
         }, '$.seats[0].zones.removed'];
+        yield 'a thief that left from the trash' => [
+            static fn (array $p): array => self::withThief($p, ['zone' => 'trash', 'power' => 9]),
+            '$.effects.resolving',
+        ];
+        yield 'a departed thief without its Power' => [
+            static fn (array $p): array => self::withThief($p, ['zone' => 'field']),
+            '$.effects.resolving',
+        ];
+    }
+
+    /** ADR 0907: the zone and the Power an effect keeps of its thief, once that piece left the board. */
+    public function test_an_effect_keeps_what_its_departed_thief_was(): void
+    {
+        $state = self::withThief(self::state('lasting-while'), ['zone' => 'legends', 'power' => 9]);
+
+        self::assertSame([], (new GameStateSchema())->violations($state));
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     * @param array<string, mixed> $thief
+     *
+     * @return array<string, mixed>
+     */
+    private static function withThief(array $payload, array $thief): array
+    {
+        $payload['effects']['resolving']['effect']['thief'] = $thief;
+
+        return $payload;
     }
 
     /** @param \Closure(array<string, mixed>): array<string, mixed> $corrupt */

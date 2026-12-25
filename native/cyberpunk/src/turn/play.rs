@@ -134,6 +134,7 @@ pub(crate) fn consequence(mut state: GameState, fact: &Fact) -> Result<Played, G
         equipped: false,
         face_up: revealed.face_up,
         zone: Some(crate::state::ZoneKind::Field),
+        departed_power: None,
     });
     let reached = events(&triggering, reached, seat, played, &paid)?;
     let mut skipped = reached.skipped.clone();

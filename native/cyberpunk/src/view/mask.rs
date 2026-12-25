@@ -384,6 +384,8 @@ impl<'a> MaskedInstance<'a> {
             trigger,
             node,
             bound,
+            // Rien à montrer : la pièce a quitté le plateau, sa Power d'alors ne sert qu'à l'offre des Gigs.
+            thief: _,
         } = instance;
 
         MaskedInstance {

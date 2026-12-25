@@ -672,6 +672,7 @@ pub fn open(
         trigger,
         node: None,
         bound,
+        thief: None,
     };
     let resolution = Resolution {
         effect: effect.clone(),

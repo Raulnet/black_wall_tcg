@@ -299,10 +299,10 @@ impl<'a> Reading<'a> {
 
     /// Les Gigs qu'un `steal` par un effet offre : ceux qu'aucune interdiction en vigueur ne protège de la pièce qui vole
     /// (2.6, 11.5.1.3, FAQ A61, ADR 0904), lues par le lecteur du vol d'une attaque ([`StealBars`]). Aucun ne reste : rien
-    /// ne se choisit (10.7, 10.31.2). Un vol sans voleur sur le plateau — la source partie, il est au joueur — n'a pas de
-    /// power : aucune interdiction de pièce ne le couvre.
+    /// ne se choisit (10.7, 10.31.2). Un voleur parti est encore couvert, tel qu'il était (10.10.1,
+    /// [`thief`](super::thief)) ; le vol d'un joueur n'a pas de power : aucune interdiction de pièce ne le couvre.
     fn stealable(&self, inner: Candidates) -> Result<Candidates, Guard> {
-        let Some(thief) = super::gigs::thief(self)? else {
+        let Some(thief) = super::thief::asked(self)? else {
             return Ok(inner);
         };
         let question = Question::of(self.state, play_rules::book()?);
