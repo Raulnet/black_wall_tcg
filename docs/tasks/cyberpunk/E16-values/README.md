@@ -47,7 +47,11 @@ L'ADR 0908 pose neuf points. Neuf questions restent ouvertes, chacune avec une r
 
 **E16-2 tranché par Raulnet le 2026-12-26** (« *oui quand la référence vaut 0 on affiche 0%, pour les gig si il n'a aucun gig çà value est 0% Vs Adversaire (100%) & 0% vers la victoire Vs Adversaire X% vers la victoire* ») : une référence à zéro s'affiche 0 %. Les Gigs se lisent de deux façons : la part du joueur face à l'adversaire, et l'avancement vers la victoire, chacun des deux joueurs avec le sien. *Lecture de Fable* : la piste de victoire porte sa propre échelle, que la règle donne — le nombre de Gigs qui fait gagner, à citer par son numéro dans le dossier du plugin — ; elle n'a donc pas besoin de la moyenne des campagnes pour devenir un pourcentage. Reste à écrire par la 0.1 : le deck qui a un Gig quand la référence vaut zéro, et la part face à l'adversaire quand aucun des deux n'en a.
 
+**E16-2 précisé par Raulnet le 2026-12-26** (« *Important il y auras toujours un gig, un tours commence tjours avec un GIG, et si un joueur n'as pas de GIG, c'est qu'ils sont chez l'adversaire donc 0% Vs 100%* ») : un joueur sans Gig a les siens chez l'adversaire, et la part se lit 0 % contre 100 %. *Relu par Fable dans le règlement du plugin* : le début de tour place un Gig de la zone du fixer dans la zone de Gigs du joueur, tant que le fixer en a. *Correction de Fable sur ses propres écrits* : « personne n'a de Gig au premier tour » était faux, et les Gigs ont bien une ligne de base des règles — un Gig par tour joué, jusqu'aux six dés ; le septième ne vient que d'un vol. Les deux cas laissés à la 0.1 plus haut ne se posent donc pas pour les Gigs.
+
 **E16-3 — Où vivent les conversions d'une carte.** Dans le CardAst, ou dans un artefact dérivé à côté. *Recommandation* : à côté ; le CardAst dit ce qu'une carte fait, et son schéma ne bouge pas pour une lecture.
+
+**E16-3 tranché par Raulnet le 2026-12-26** (« *Oui la A* ») : les conversions d'une carte vivent dans un artefact dérivé à côté du CardAst, dont le schéma ne bouge pas.
 
 **E16-4 — Ce qu'une synthèse relève de l'adversaire.** Sa règle est « tout se lit du deck étudié » ; l'ADR 0908 demande les values des deux sièges. *Recommandation* : une partie nouvelle de la synthèse, dans une version de son format, sans toucher aux parties existantes.
 
