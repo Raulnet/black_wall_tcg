@@ -1,0 +1,374 @@
+//! La campagne jouée : sa graine et son rang épinglés, la même synthèse sur un fil, quatre et seize demandés, une partie rejouée
+//! seule, et la synthèse suivie `tests/campaign-vector.json`, que la garde du plugin relit de son côté
+//! (`CyberpunkCampaignPlayedTest`).
+
+use std::collections::BTreeMap;
+use std::fs;
+
+use engine_core::config::Config;
+use serde_json::{Map, Value, json};
+
+use super::*;
+use crate::routes::campaign::read;
+
+const VECTOR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/campaign-vector.json");
+
+/// Posée à la main pour réécrire la synthèse suivie au lieu de la tenir.
+const WRITE: &str = "CAMPAIGN_WRITE";
+
+fn threads(count: usize) -> NonZeroUsize {
+    NonZeroUsize::new(count).unwrap()
+}
+
+/// `yyr` contre les trois autres listes de `counted-games.json`.
+fn request(seeds: usize, variants: &Value, synthesis: &Value, threads: usize) -> Map<String, Value> {
+    let data: Value = serde_json::from_str(include_str!("../../tests/counted-games.json")).unwrap();
+    let list =
+        |name: &str, signature: &str| json!({"name": name, "list": data["lists"][name], "signature": signature});
+    let body = json!({
+        "configuration": {
+            "format": "1.0",
+            "deck": "yyr",
+            "opponents": {"lists": ["ola_rry", "gig_control_ggy", "ideal_blue_mono_bbb"]},
+            "behaviours": {"deck": "baseline", "opponent": "random"},
+            "seeds": seeds,
+            "variants": variants,
+            "synthesis": synthesis,
+            "threads": threads
+        },
+        "seed": 11,
+        "deck": list("yyr", "yyr"),
+        "opponents": [list("ola_rry", "rry"), list("gig_control_ggy", "ggy"), list("ideal_blue_mono_bbb", "bbb")]
+    });
+    let Value::Object(body) = body else { unreachable!() };
+
+    body
+}
+
+fn eight() -> Value {
+    let mut variants = Vec::new();
+    for first in ["opponent", "deck"] {
+        for hands in [
+            ["mulligan", "keep"],
+            ["keep", "keep"],
+            ["mulligan", "mulligan"],
+            ["keep", "mulligan"],
+        ] {
+            variants.push(json!({"deckHand": hands[0], "opponentHand": hands[1], "first": first}));
+        }
+    }
+
+    Value::Array(variants)
+}
+
+fn free() -> Value {
+    json!([{"deckHand": null, "opponentHand": null, "first": null}])
+}
+
+fn all() -> Value {
+    json!(["actions", "measures", "opening_hand", "variants"])
+}
+
+fn refused(body: &Map<String, Value>) -> String {
+    match read(body).map(|_| ()).unwrap_err() {
+        engine_core::Outcome::BadRequest { message } => message,
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn la_graine_d_une_partie_est_epinglee() {
+    // Relues hors du moteur : `printf '11:campaign:0' | sha256sum`, les seize premiers chiffres, divisés par 2048.
+    assert_eq!(
+        [game_seed(11, 0), game_seed(11, 1), game_seed(-3, 0)],
+        [4_917_669_541_106_257, 4_155_137_084_468_458, 7_337_592_665_778_663]
+    );
+}
+
+#[test]
+fn le_rang_compte_les_graines_puis_les_listes_puis_les_variantes_par_leurs_noms() {
+    let campaign = read(&request(2, &eight(), &all(), 1)).unwrap();
+    let game = |rank| campaign.game(rank).unwrap();
+
+    assert_eq!(campaign.games(), 48);
+    assert_eq!(game(0).opponent, "gig_control_ggy");
+    let imposed = |rank| to_json(&game(rank).variant);
+    assert_eq!(
+        imposed(0),
+        json!({"deckHand": "keep", "opponentHand": "keep", "first": "deck"})
+    );
+    assert_eq!(
+        imposed(1),
+        json!({"deckHand": "keep", "opponentHand": "keep", "first": "opponent"})
+    );
+    assert_eq!(
+        imposed(7),
+        json!({"deckHand": "mulligan", "opponentHand": "mulligan", "first": "opponent"})
+    );
+    assert_eq!(game(8).opponent, "ideal_blue_mono_bbb");
+    assert_eq!(game(23).opponent, "ola_rry");
+    // Les vingt-quatre parties d'une graine la partagent.
+    assert!((0..24).all(|rank| game(rank).seed == game_seed(11, 0)));
+    assert!((24..48).all(|rank| game(rank).seed == game_seed(11, 1)));
+    assert_eq!(campaign.game(48), None);
+    assert!(campaign.replay(48, false).is_none());
+}
+
+fn to_json(value: &impl Serialize) -> Value {
+    serde_json::to_value(value).unwrap()
+}
+
+#[test]
+fn plus_de_graines_gardent_chaque_rang() {
+    let (short, long) = (request(2, &eight(), &all(), 1), request(5, &eight(), &all(), 1));
+    let (short, long) = (read(&short).unwrap(), read(&long).unwrap());
+
+    assert!((0..short.games()).all(|rank| short.game(rank) == long.game(rank)));
+}
+
+/// 216 parties, trois fois. Seize fils demandés en jouent douze : le plafond de la machine.
+#[test]
+fn la_meme_synthese_a_l_octet_a_un_quatre_et_seize_fils_demandes() {
+    let played = |asked| {
+        let campaign = read(&request(9, &eight(), &all(), asked)).unwrap();
+        let threads = campaign.threads(Config::defaults(&engine_core::Registry::new()).unwrap().ceiling());
+        (threads.get(), campaign.play(threads).unwrap().write())
+    };
+    let (alone, expected) = played(1);
+    assert_eq!(alone, 1);
+    assert_eq!(serde_json::from_str::<Value>(&expected).unwrap()["games"], 216);
+
+    for (asked, granted) in [(4, 4), (16, 12)] {
+        let (threads, synthesis) = played(asked);
+        assert_eq!(threads, granted);
+        assert!(synthesis == expected, "{asked} fils demandés : une autre synthèse");
+    }
+}
+
+#[test]
+fn l_ordre_des_listes_et_des_variantes_de_la_requete_ne_change_rien() {
+    let body = request(1, &eight(), &all(), 1);
+    let mut turned = body.clone();
+    for list in [
+        "/opponents",
+        "/configuration/opponents/lists",
+        "/configuration/variants",
+    ] {
+        let mut whole = Value::Object(turned);
+        whole.pointer_mut(list).unwrap().as_array_mut().unwrap().reverse();
+        let Value::Object(object) = whole else { unreachable!() };
+        turned = object;
+    }
+    let written = |body| read(body).unwrap().play(threads(1)).unwrap().write();
+
+    assert_eq!(written(&body), written(&turned));
+}
+
+/// Chaque partie, rejouée seule depuis la graine de la campagne et son rang, finit comme la campagne l'a comptée : les
+/// victoires et les égalités par signature, variante et position refont `results`, ligne à ligne.
+#[test]
+fn une_partie_se_rejoue_seule_depuis_la_graine_de_la_campagne_et_son_rang() {
+    let campaign = read(&request(2, &eight(), &all(), 4)).unwrap();
+    let synthesis: Value = serde_json::from_str(&campaign.play(threads(4)).unwrap().write()).unwrap();
+    let mut counted = BTreeMap::new();
+    for opponent in synthesis["opponents"].as_array().unwrap() {
+        for row in opponent["variants"]["results"].as_array().unwrap() {
+            let name = format!("{} {}", opponent["lists"][0], row["variant"]);
+            counted.insert(
+                name,
+                [&row["games"], &row["wins"], &row["draws"]].map(|count| count.as_i64().unwrap()),
+            );
+        }
+    }
+
+    let mut replayed: BTreeMap<String, [i64; 3]> = BTreeMap::new();
+    // Du dernier rang au premier : aucune partie ne tient à celles d'avant.
+    for rank in (0..campaign.games()).rev() {
+        let game = campaign.game(rank).unwrap();
+        let end = campaign.replay(rank, false).unwrap().unwrap().end;
+        let position = if end.first_player == Some(0) { "first" } else { "second" };
+        let mut variant = to_json(&game.variant);
+        variant["position"] = json!(position);
+        let result = end.result.unwrap();
+        let row = replayed.entry(format!("\"{}\" {variant}", game.opponent)).or_default();
+        row[0] += 1;
+        row[1] += i64::from(result.winner == Some(0));
+        row[2] += i64::from(result.winner.is_none());
+    }
+
+    assert_eq!(replayed, counted);
+}
+
+#[test]
+fn ce_que_la_configuration_ne_demande_pas_vaut_null() {
+    let read_back = |synthesis: Value| -> Value {
+        let campaign = read(&request(1, &free(), &synthesis, 1)).unwrap();
+        serde_json::from_str(&campaign.play(threads(1)).unwrap().write()).unwrap()
+    };
+    let whole = read_back(all());
+    let nothing = read_back(json!([]));
+    for (against, bare) in whole["opponents"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .zip(nothing["opponents"].as_array().unwrap())
+    {
+        assert!(against["variants"]["gaps"].as_array().unwrap().is_empty());
+        assert!(bare["variants"].is_null());
+        for position in ["first", "second"] {
+            for count in ["games", "wins", "draws"] {
+                assert_eq!(bare[position][count], against[position][count]);
+            }
+            for part in ["actions", "measures", "openingHand"] {
+                assert!(bare[position][part].is_null());
+                assert!(!against[position][part].is_null());
+            }
+        }
+    }
+}
+
+/// Un écart se compte sur un même départ : les quatre issues font ses paires, et les deux victoires celles de ses lignes.
+#[test]
+fn un_ecart_compare_deux_variantes_du_meme_depart() {
+    let campaign = read(&request(3, &eight(), &json!(["variants"]), 1)).unwrap();
+    let synthesis: Value = serde_json::from_str(&campaign.play(threads(1)).unwrap().write()).unwrap();
+    for opponent in synthesis["opponents"].as_array().unwrap() {
+        let wins = |side: &Value| {
+            let results = opponent["variants"]["results"].as_array().unwrap();
+            results.iter().find(|row| row["variant"] == *side).unwrap()["wins"]
+                .as_i64()
+                .unwrap()
+        };
+        let gaps = opponent["variants"]["gaps"].as_array().unwrap();
+        assert_eq!(gaps.len(), 28);
+        for gap in gaps {
+            let count = |key: &str| gap[key].as_i64().unwrap();
+            assert_eq!(count("pairs"), 3);
+            assert_eq!(count("bothWon") + count("fromOnly"), wins(&gap["from"]));
+            assert_eq!(count("bothWon") + count("toOnly"), wins(&gap["to"]));
+            assert_eq!(
+                count("pairs") - count("bothWon") - count("fromOnly") - count("toOnly"),
+                count("neitherWon")
+            );
+        }
+    }
+}
+
+#[test]
+fn une_configuration_qui_ne_tient_pas_est_refusee_avec_sa_raison() {
+    let with = |pointer: &str, value: Value| {
+        let mut body = Value::Object(request(1, &free(), &all(), 1));
+        *body.pointer_mut(pointer).unwrap() = value;
+        let Value::Object(body) = body else { unreachable!() };
+        refused(&body)
+    };
+    let one = json!({"deckHand": null, "opponentHand": null, "first": null});
+
+    for (pointer, value, said) in [
+        ("/configuration/format", json!("2.0"), "ce moteur lit 1.0"),
+        ("/configuration/seeds", json!(0), "configuration"),
+        ("/configuration/threads", json!(0), "configuration"),
+        ("/configuration/variants", json!([]), "au moins une"),
+        (
+            "/configuration/variants",
+            json!([one, one]),
+            "« variants » porte deux fois",
+        ),
+        (
+            "/configuration/variants",
+            json!([{"deckHand": null, "first": null}]),
+            "opponentHand",
+        ),
+        (
+            "/configuration/synthesis",
+            json!(["actions", "actions"]),
+            "« synthesis » porte deux fois",
+        ),
+        ("/configuration/synthesis", json!(["combos"]), "combos"),
+        ("/configuration/behaviours/deck", json!("mcts"), "mcts"),
+        (
+            "/configuration/opponents",
+            json!({"lists": []}),
+            "« opponents.lists » est vide",
+        ),
+        (
+            "/configuration/opponents",
+            json!({"lists": ["yyr"], "signature": "yyr"}),
+            "configuration",
+        ),
+        (
+            "/configuration/opponents",
+            json!({"signature": "rry"}),
+            "la configuration demande rry",
+        ),
+        (
+            "/configuration/opponents",
+            json!({"lists": ["ola_rry"]}),
+            "la configuration demande [ola_rry]",
+        ),
+        (
+            "/configuration/deck",
+            json!("yyr_river"),
+            "la configuration étudie yyr_river",
+        ),
+        ("/configuration/seeds", json!(i64::MAX), "plus de parties"),
+        (
+            "/opponents/0/name",
+            json!("gig_control_ggy"),
+            "deux fois la liste gig_control_ggy",
+        ),
+        ("/seed", json!("11"), "seed"),
+    ] {
+        let message = with(pointer, value);
+        assert!(message.contains(said), "{pointer} : {message}");
+    }
+}
+
+/// Une signature : toutes les listes données la portent, et se rangent sur une seule ligne.
+#[test]
+fn les_listes_d_une_signature_font_une_ligne() {
+    let mut body = Value::Object(request(1, &free(), &json!(["variants"]), 1));
+    body["configuration"]["opponents"] = json!({"signature": "xyz"});
+    for list in body["opponents"].as_array_mut().unwrap() {
+        list["signature"] = json!("xyz");
+    }
+    let Value::Object(mut body) = body else { unreachable!() };
+    let synthesis: Value = serde_json::from_str(&read(&body).unwrap().play(threads(1)).unwrap().write()).unwrap();
+
+    assert_eq!(synthesis["opponents"].as_array().unwrap().len(), 1);
+    assert_eq!(
+        synthesis["opponents"][0]["lists"],
+        json!(["gig_control_ggy", "ideal_blue_mono_bbb", "ola_rry"])
+    );
+    body["opponents"] = json!([]);
+    assert_eq!(refused(&body), "« opponents » est vide : aucune liste xyz à jouer");
+}
+
+/// Quatre variantes dont une libre, toutes les parts : la synthèse que la garde PHP relit.
+#[test]
+fn la_synthese_suivie_est_celle_que_le_moteur_joue() {
+    let variants = json!([
+        {"deckHand": "keep", "opponentHand": null, "first": "deck"},
+        {"deckHand": "mulligan", "opponentHand": null, "first": "deck"},
+        {"deckHand": "keep", "opponentHand": "mulligan", "first": "opponent"},
+        {"deckHand": null, "opponentHand": null, "first": null}
+    ]);
+    let body = request(3, &variants, &all(), 4);
+    let campaign = read(&body).unwrap();
+    let synthesis = campaign.play(threads(2)).unwrap().write();
+    let what = "Une campagne de 36 parties et la synthèse que le moteur en rend (cyberpunk E14/3.1) ; CAMPAIGN_WRITE=1 la réécrit.";
+    let written = format!(
+        "{{\"header\":{},\"seed\":{},\"configuration\":{},\"synthesis\":{synthesis}}}\n",
+        json!({"what": what}),
+        body["seed"],
+        body["configuration"]
+    );
+    if std::env::var_os(WRITE).is_some() {
+        return fs::write(VECTOR, written).unwrap();
+    }
+
+    assert!(
+        fs::read_to_string(VECTOR).unwrap() == written,
+        "tests/campaign-vector.json n'est plus ce que le moteur joue"
+    );
+}

@@ -7,6 +7,7 @@
 
 use std::num::NonZeroUsize;
 use std::panic;
+use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 use std::thread;
 
 /// La variable d'environnement qui règle le nombre de fils du service.
@@ -32,6 +33,67 @@ pub fn requested(asked: Option<&str>) -> Result<NonZeroUsize, String> {
 /// dépasse. Le plafond borne et ne lance rien : une demande plus petite reste ce qu'elle est.
 pub fn granted(asked: NonZeroUsize, ceiling: NonZeroUsize) -> NonZeroUsize {
     asked.min(ceiling)
+}
+
+/// La part du plafond qu'une requête peut prendre pour elle seule, quand `serving` fils en servent chacun une : au moins un
+/// fil, et jamais plus que le plafond à elles toutes. Un service à un fil la laisse tout prendre.
+pub fn share(ceiling: NonZeroUsize, serving: NonZeroUsize) -> NonZeroUsize {
+    NonZeroUsize::new(ceiling.get() / serving).unwrap_or(NonZeroUsize::MIN)
+}
+
+/// Réduit les tâches `0..count` sur `threads` fils : chacun part d'un compte vide (`start`), prend la tâche suivante dès qu'il
+/// a fini la sienne et l'y ajoute (`take`). Rend un compte par fil, à additionner ; quelle tâche est dans lequel dépend
+/// de la machine, donc l'addition ne doit dépendre ni de l'ordre ni du partage.
+///
+/// Une tâche qui échoue arrête la distribution, et de deux échecs c'est celui de la plus petite tâche qui est rendu : les tâches
+/// partent dans l'ordre, toutes celles d'avant sont donc finies. Le même travail échoue ainsi pareil sur un fil ou sur douze.
+pub fn fold<A: Send, E: Send>(
+    threads: NonZeroUsize,
+    count: usize,
+    start: impl Fn() -> A + Sync,
+    take: impl Fn(&mut A, usize) -> Result<(), E> + Sync,
+) -> Result<Vec<A>, E> {
+    let next = AtomicUsize::new(0);
+    let folded = on_each(threads, || {
+        let _stop = StopOnPanic { next: &next, count };
+        let mut account = start();
+        loop {
+            let task = next.fetch_add(1, Relaxed);
+            if task >= count {
+                return Ok(account);
+            }
+            if let Err(error) = take(&mut account, task) {
+                next.store(count, Relaxed);
+                return Err((task, error));
+            }
+        }
+    });
+    let mut accounts = Vec::with_capacity(folded.len());
+    let mut failed: Option<(usize, E)> = None;
+    for one in folded {
+        match one {
+            Ok(account) => accounts.push(account),
+            Err(error) if failed.as_ref().is_none_or(|first| error.0 < first.0) => failed = Some(error),
+            Err(_) => {}
+        }
+    }
+
+    failed.map_or(Ok(accounts), |(_, error)| Err(error))
+}
+
+/// Une tâche qui panique arrête aussi la distribution : sans cela, les autres fils finiraient tout le travail avant que la
+/// panique n'arrive à l'appelant. `drop` est le `finally` de PHP, appelé quand le fil quitte sa fonction.
+struct StopOnPanic<'a> {
+    next: &'a AtomicUsize,
+    count: usize,
+}
+
+impl Drop for StopOnPanic<'_> {
+    fn drop(&mut self) {
+        if thread::panicking() {
+            self.next.store(self.count, Relaxed);
+        }
+    }
 }
 
 /// Exécute `work` sur `threads` fils à la fois et rend ce que chacun a rendu, une fois tous finis. Le fil appelant est
@@ -86,6 +148,66 @@ mod tests {
         for (asked, ceiling, expected) in [(16, 12, 12), (12, 12, 12), (4, 12, 4), (1, 12, 1), (16, 1, 1)] {
             assert_eq!(granted(count(asked), count(ceiling)), count(expected));
         }
+    }
+
+    #[test]
+    fn la_part_d_une_requete_ne_fait_jamais_depasser_le_plafond() {
+        let count = |threads| NonZeroUsize::new(threads).unwrap();
+
+        for (ceiling, serving, expected) in [(12, 1, 12), (12, 4, 3), (12, 5, 2), (12, 12, 1), (4, 12, 1), (1, 1, 1)] {
+            assert_eq!(share(count(ceiling), count(serving)), count(expected));
+        }
+    }
+
+    #[test]
+    fn chaque_tache_est_prise_une_fois_et_chaque_fil_rend_son_compte() {
+        for threads in [1, 3, 12] {
+            let taken = fold(NonZeroUsize::new(threads).unwrap(), 100, Vec::new, |taken, task| {
+                taken.push(task);
+                Ok::<(), ()>(())
+            })
+            .unwrap();
+
+            assert_eq!(taken.len(), threads);
+            let mut all = taken.concat();
+            all.sort_unstable();
+            assert_eq!(all, (0..100).collect::<Vec<_>>());
+        }
+    }
+
+    #[test]
+    fn de_plusieurs_echecs_celui_de_la_plus_petite_tache_est_rendu_quel_que_soit_le_nombre_de_fils() {
+        for threads in [1, 2, 12] {
+            let failed = fold(
+                NonZeroUsize::new(threads).unwrap(),
+                1000,
+                || (),
+                |(), task| if task < 7 { Ok(()) } else { Err(task) },
+            );
+
+            assert_eq!(failed, Err(7));
+        }
+    }
+
+    #[test]
+    fn une_panique_arrete_la_distribution_et_arrive_a_l_appelant() {
+        let taken = AtomicUsize::new(0);
+        let panicked = panic::catch_unwind(panic::AssertUnwindSafe(|| {
+            fold(
+                NonZeroUsize::new(2).unwrap(),
+                1_000_000,
+                || (),
+                |(), task| {
+                    taken.fetch_add(1, Relaxed);
+                    assert_ne!(task, 3, "la tâche 3 panique");
+                    thread::sleep(std::time::Duration::from_micros(50));
+                    Ok::<(), ()>(())
+                },
+            )
+        }));
+
+        assert!(panicked.is_err());
+        assert!(taken.load(Relaxed) < 1_000_000);
     }
 
     #[test]

@@ -54,7 +54,7 @@ fn serve(registry: &Registry) -> Result<(), String> {
         "engine {VERSION} écoute sur {address}, {threads} fil(s), jeux : {}",
         registry.slugs().join(", ")
     );
-    service.run(registry, VERSION, threads);
+    service.run(registry, VERSION, threads, config.ceiling());
 
     Ok(())
 }

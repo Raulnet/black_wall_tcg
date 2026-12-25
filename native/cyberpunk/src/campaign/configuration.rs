@@ -1,0 +1,147 @@
+//! La configuration d'une campagne, format `1.0` : `document/engine/campaign.md` et son schéma
+//! (`CampaignConfiguration.schema.json`). Le plugin PHP la valide contre ce schéma avant de l'envoyer ; elle est relue ici
+//! entièrement, chaque clef exigée et aucune inconnue, parce qu'une clef ignorée serait une campagne qui ne joue pas ce
+//! qu'elle dit.
+
+use std::num::NonZeroUsize;
+
+use serde::{Deserialize, Deserializer, Serialize};
+use serde_json::Value;
+
+use crate::policy::CpuBehaviour;
+use crate::setup::{Imposed, OpeningHand};
+
+/// Le format lu et écrit, celui de la configuration comme de la synthèse.
+pub const FORMAT: &str = "1.0";
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Configuration {
+    format: String,
+    /// Le nom du deck étudié.
+    pub deck: String,
+    pub opponents: Opponents,
+    pub behaviours: Behaviours,
+    /// Le nombre de graines jouées contre chaque liste adverse.
+    pub seeds: NonZeroUsize,
+    pub variants: Vec<Variant>,
+    pub synthesis: Vec<Part>,
+    /// Le nombre de fils demandé, que le plafond de la machine peut réduire.
+    pub threads: NonZeroUsize,
+}
+
+/// Des listes nommées, ou toutes celles d'une signature : l'un ou l'autre.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Opponents {
+    Lists(Vec<String>),
+    Signature(String),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Behaviours {
+    #[serde(deserialize_with = "behaviour")]
+    pub deck: CpuBehaviour,
+    #[serde(deserialize_with = "behaviour")]
+    pub opponent: CpuBehaviour,
+}
+
+/// Ce que la campagne impose à une partie. Ses champs sont dans l'ordre qui range les lignes de la synthèse, `null` d'abord.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct Variant {
+    #[serde(deserialize_with = "nullable")]
+    pub deck_hand: Option<OpeningHand>,
+    #[serde(deserialize_with = "nullable")]
+    pub opponent_hand: Option<OpeningHand>,
+    #[serde(deserialize_with = "nullable")]
+    pub first: Option<Player>,
+}
+
+/// Le deck étudié, ou l'adversaire.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Player {
+    Deck,
+    Opponent,
+}
+
+/// Une partie de la synthèse, comptée seulement si elle est demandée.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Part {
+    Actions,
+    Measures,
+    OpeningHand,
+    Variants,
+}
+
+impl Player {
+    /// Le siège qu'il tient dans toute partie d'une campagne : le deck étudié est au siège 0.
+    pub fn seat(self) -> i64 {
+        match self {
+            Player::Deck => 0,
+            Player::Opponent => 1,
+        }
+    }
+}
+
+impl Variant {
+    /// La variante dite en sièges, comme le moteur l'impose.
+    pub fn imposed(self) -> Imposed {
+        Imposed {
+            hands: [self.deck_hand, self.opponent_hand],
+            first: self.first.map(Player::seat),
+        }
+    }
+}
+
+impl Configuration {
+    /// Lit la configuration ; `Err` dit ce qui n'y tient pas.
+    pub fn read(value: &Value) -> Result<Configuration, String> {
+        let read = Configuration::deserialize(value).map_err(|error| error.to_string())?;
+        if read.format != FORMAT {
+            return Err(format!("« format » vaut {}, ce moteur lit {FORMAT}", read.format));
+        }
+        if read.variants.is_empty() {
+            return Err("« variants » est vide, une campagne en joue au moins une".to_owned());
+        }
+        if matches!(&read.opponents, Opponents::Lists(lists) if lists.is_empty()) {
+            return Err("« opponents.lists » est vide".to_owned());
+        }
+        let twice = match &read.opponents {
+            Opponents::Lists(lists) if repeated(lists) => Some("opponents.lists"),
+            _ if repeated(&read.variants) => Some("variants"),
+            _ if repeated(&read.synthesis) => Some("synthesis"),
+            _ => None,
+        };
+
+        match twice {
+            Some(key) => Err(format!("« {key} » porte deux fois la même valeur")),
+            None => Ok(read),
+        }
+    }
+
+    pub fn asks(&self, part: Part) -> bool {
+        self.synthesis.contains(&part)
+    }
+}
+
+fn repeated<T: PartialEq>(values: &[T]) -> bool {
+    values
+        .iter()
+        .enumerate()
+        .any(|(at, value)| values[..at].contains(value))
+}
+
+/// Un `Option` dont la clef doit être écrite : sans ce lecteur, `serde` lirait une clef absente comme `null`.
+fn nullable<'de, D: Deserializer<'de>, T: Deserialize<'de>>(deserializer: D) -> Result<Option<T>, D::Error> {
+    Option::deserialize(deserializer)
+}
+
+fn behaviour<'de, D: Deserializer<'de>>(deserializer: D) -> Result<CpuBehaviour, D::Error> {
+    let name = String::deserialize(deserializer)?;
+
+    CpuBehaviour::from_name(&name).map_err(|unknown| serde::de::Error::custom(unknown.message))
+}

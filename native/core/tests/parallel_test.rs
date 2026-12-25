@@ -89,7 +89,14 @@ fn registry() -> Registry {
 fn serve(threads: usize) -> u16 {
     let service = Service::bind("127.0.0.1:0").unwrap();
     let port = service.port().unwrap();
-    thread::spawn(move || service.run(&registry(), "0.1.0", NonZeroUsize::new(threads).unwrap()));
+    thread::spawn(move || {
+        service.run(
+            &registry(),
+            "0.1.0",
+            NonZeroUsize::new(threads).unwrap(),
+            NonZeroUsize::MIN,
+        )
+    });
 
     port
 }
@@ -152,7 +159,7 @@ impl Client {
 }
 
 fn enveloped(content: &str) -> String {
-    format!(r#"{{"contract":"1.1","content":"1.0",{content}}}"#)
+    format!(r#"{{"contract":"1.2","content":"1.0",{content}}}"#)
 }
 
 /// `clients` connexions ouvertes à la fois, chacune sur son fil : ce que rend chacune, dans l'ordre de leur numéro.
@@ -173,7 +180,7 @@ fn meet(port: u16, threads: usize) {
         client.post("/meeting_game/play", &enveloped(&format!(r#""meet":{threads}"#)))
     });
 
-    let expected = r#"{"contract":"1.1","content":"1.0","result":true}"#;
+    let expected = r#"{"contract":"1.2","content":"1.0","result":true}"#;
     assert!(
         met.iter()
             .all(|(status, body)| (*status, body.as_str()) == (200, expected)),
@@ -195,7 +202,14 @@ fn chaque_reponse_revient_a_qui_l_a_demandee_au_corps_pres_celui_d_un_seul_fil()
     };
     let alone = registry();
     let expected = |client, turn| {
-        let reply = route(&alone, "0.1.0", "POST", "/meeting_game/advance", &request(client, turn));
+        let reply = route(
+            &alone,
+            "0.1.0",
+            NonZeroUsize::MIN,
+            "POST",
+            "/meeting_game/advance",
+            &request(client, turn),
+        );
         (reply.status, reply.body)
     };
 

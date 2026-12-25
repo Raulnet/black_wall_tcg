@@ -2,6 +2,8 @@
 //! geste est une requête, bâtie de l'état que le geste précédent a laissé, et sa réponse se compare à l'octet à celle
 //! du PHP.
 
+use std::num::NonZeroUsize;
+
 use engine_core::{EngineRequest, GameRoute, Outcome};
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
@@ -46,7 +48,7 @@ pub fn play(case: &Ordered, books: Books) -> Result<Found, String> {
         } else {
             books.played
         };
-        let outcome = book::playing(book, || routes::handle(&request));
+        let outcome = book::playing(book, || routes::handle(&request, NonZeroUsize::MIN));
         if let Outcome::UnservedForm { form, message } = &outcome {
             if message_raised(expected).is_some_and(|php| RAISED_AS_A_GUARD.contains(&(php, form))) {
                 continue;

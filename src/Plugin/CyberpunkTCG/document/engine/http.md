@@ -52,7 +52,7 @@ chaque objet dans l'ordre de clefs que le contrat d'état écrit, `/` écrit `\/
 **un objet vide s'écrit `[]`** (`revealed` d'un pas qui ne montre rien).
 
 **Comparer à l'octet** : le corps d'une réponse `200` est exactement
-`{"contract":"1.1","content":"1.3","result":` + *result* + `}`. Les deux versions étant fixées par la requête, le préfixe est connu
+`{"contract":"1.2","content":"1.4","result":` + *result* + `}`. Les deux versions étant fixées par la requête, le préfixe est connu
 d'avance : ce qui reste, sans le `}` final, est le `result` à l'octet.
 
 <a id="l-etat"></a>
@@ -235,7 +235,7 @@ déclaration (`Declaration::fromArray()`) ; la liste du siège 0, puis celle du 
 déclaration vide s'écrit `{}`, et non le `[]` de `json_encode()`.
 
 ```json
-{"contract":"1.1","content":"1.3","decks":[{"name":"gig_control_ggy","list":"…"},{"name":"hanako_control_bbg","list":"…"}],"seed":1,"declared":null}
+{"contract":"1.2","content":"1.4","decks":[{"name":"gig_control_ggy","list":"…"},{"name":"hanako_control_bbg","list":"…"}],"seed":1,"declared":null}
 ```
 
 ```json
@@ -287,7 +287,7 @@ siège, `0` ou `1` ; `behaviour` et `answered` ; l'offre de l'état, comme pour 
 déclaration répondrait ; la demande et son siège.
 
 ```json
-{"contract":"1.1","content":"1.3","state":{"version":"1.16","payload":{"…":"…"}},"declared":null,"seat":0,"behaviour":"baseline","answered":null}
+{"contract":"1.2","content":"1.4","state":{"version":"1.16","payload":{"…":"…"}},"declared":null,"seat":0,"behaviour":"baseline","answered":null}
 ```
 
 ```json
@@ -369,7 +369,7 @@ l'attaque nomme une carte qu'aucune zone ne tient, ou un Program, n'a pas de vue
 L'état `setup-first-or-second` lu par le siège 0, `board` et les sièges abrégés :
 
 ```json
-{"contract":"1.1","content":"1.3","state":{"version":"1.16","payload":{"…":"…"}},"seat":0,"action":"go_first"}
+{"contract":"1.2","content":"1.4","state":{"version":"1.16","payload":{"…":"…"}},"seat":0,"action":"go_first"}
 ```
 
 ```json
@@ -421,7 +421,7 @@ formée, un tirage que la déclaration ne donne pas, et un état qui ne se rejou
 La mise en place de la partie de graine 1, lue par le siège 0 : sa main par identités, l'autre par places.
 
 ```json
-{"contract":"1.1","content":"1.3","before":{"version":"1.16","payload":{"…":"…"}},"after":{"version":"1.16","payload":{"…":"…"}},"declared":null,"seat":0,"by":{"kind":"imposed"}}
+{"contract":"1.2","content":"1.4","before":{"version":"1.16","payload":{"…":"…"}},"after":{"version":"1.16","payload":{"…":"…"}},"declared":null,"seat":0,"by":{"kind":"imposed"}}
 ```
 
 ```json
@@ -489,7 +489,7 @@ ligne d'une autre forme aussi.
 La vente du rang 14 de la même partie, et sa mise en place, lues par le siège 0 (`states` porte les rangs 2, 3, 13 et 14) :
 
 ```json
-{"contract":"1.1","content":"1.3","states":[{"sequence":2,"state":{"…":"…"}},"…"],"rows":[{"sequence":14,"seat":1,"kind":"main_phase","rule":"8.10","actionId":"sell_for_turn:s1-m13","alternatives":["…"],"detail":{"fact":{"seat":1,"kind":"main_phase","option":"sell_for_turn","designates":["s1-m13"],"actionId":"sell_for_turn:s1-m13"}},"outcome":"accepted"}],"steps":[3],"declared":null,"seat":0}
+{"contract":"1.2","content":"1.4","states":[{"sequence":2,"state":{"…":"…"}},"…"],"rows":[{"sequence":14,"seat":1,"kind":"main_phase","rule":"8.10","actionId":"sell_for_turn:s1-m13","alternatives":["…"],"detail":{"fact":{"seat":1,"kind":"main_phase","option":"sell_for_turn","designates":["s1-m13"],"actionId":"sell_for_turn:s1-m13"}},"outcome":"accepted"}],"steps":[3],"declared":null,"seat":0}
 ```
 
 ```json
@@ -519,7 +519,7 @@ La règle est donc `1.10`, `1.11` ou `1.14` pour une partie gagnée ou perdue en
 La route n'a aucune garde : tout état qui se lit reçoit sa concession ou son refus.
 
 ```json
-{"contract":"1.1","content":"1.3","state":{"version":"1.16","payload":{"…":"…"}},"seat":1}
+{"contract":"1.2","content":"1.4","state":{"version":"1.16","payload":{"…":"…"}},"seat":1}
 ```
 
 ```json
@@ -547,13 +547,13 @@ Deux états écrits à la main, tenus par `native/cyberpunk/tests/http_routes.rs
 et qu'aucun n'attend :
 
 ```json
-{"contract":"1.1","error":{"code":"invalid_state","message":"empty_offer : The `order_effects` request is open with no legal option: 10.7 asks nothing."}}
+{"contract":"1.2","error":{"code":"invalid_state","message":"empty_offer : The `order_effects` request is open with no legal option: 10.7 asks nothing."}}
 ```
 
 `advance` quand se résout la ligne activée de Wired Reaver, que le compilateur ne lit pas et qu'aucune offre ne propose :
 
 ```json
-{"contract":"1.1","error":{"code":"unserved_form","message":"node/unparsed : « [BREACH] If you do, a Rival discards 1 » is no choice nor created trigger."}}
+{"contract":"1.2","error":{"code":"unserved_form","message":"node/unparsed : « [BREACH] If you do, a Rival discards 1 » is no choice nor created trigger."}}
 ```
 
 Une garde du contrat d'état lui-même (`Guard::Raised` : une place d'effet inexistante, un tirage qu'une déclaration refuse) rend
@@ -571,7 +571,7 @@ par `native/cyberpunk/tests/http_routes.rs`. `ÉTAT(nom)` est `{"version":"1.16"
 fichier `native/cyberpunk/tests/states/{nom}.json` tel quel ; `DÉCLARATION` est la déclaration de la fixture e2e
 `cyberpunk-setup`, `{"rolls":[[14,9]],"decks":[[…6 cartes…],[]],"legends":[[],[]],"mulligans":[[],[]],"answers":[["go_first","keep_hand"],["keep_hand"]],"gigs":[[],[]]}`.
 
-| Route | Corps envoyé (après `"contract":"1.1","content":"1.3"`) | Statut |
+| Route | Corps envoyé (après `"contract":"1.2","content":"1.4"`) | Statut |
 |---|---|---|
 | `advance` | `"state":ÉTAT(delayed-trigger),"declared":null` | `200` (`finish_effect`, le Program tenu rendu au trash) |
 | `answer` | `"state":ÉTAT(setup-first-or-second),"declared":DÉCLARATION,"seat":0,"action":"go_first"` | `200` |
@@ -586,15 +586,15 @@ fichier `native/cyberpunk/tests/states/{nom}.json` tel quel ; `DÉCLARATION` est
 | `concede` | `"state":ÉTAT(setup-mulligan),"seat":1` | `200` (acceptée pendant la mise en place, le siège 0 gagnant) |
 | `concede` | `"state":ÉTAT(overtime-won),"seat":0` | `422` (`game_over`, règle `1.11`) |
 
-Le `200` est `{"contract":"1.1","content":"1.3","result":{"fact":{"seat":0,"kind":"first_or_second","option":"go_first","designates":[],"actionId":"go_first"},"paid":[],"skipped":[],"state":{…}}}`,
+Le `200` est `{"contract":"1.2","content":"1.4","result":{"fact":{"seat":0,"kind":"first_or_second","option":"go_first","designates":[],"actionId":"go_first"},"paid":[],"skipped":[],"state":{…}}}`,
 le `422` porte le refus de [l'exemple d'une partie](#exemples-du-php) (code `action_refused`, règle `7.5.2`) ;
 les routes de la mise en place sont tenues en détail par `native/cyberpunk/tests/setup_contract.rs`. Les erreurs que ce contenu ajoute :
 
 | Corps envoyé | Statut et corps rendu |
 |---|---|
-| `legal-actions`, l'état en version `0.9` | `400 {"contract":"1.1","error":{"code":"unreadable_state","message":"State contract version \"0.9\" is unknown: this engine reads 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 1.10, 1.11, 1.12, 1.13, 1.14, 1.15, 1.16."}}` |
-| `advance`, `ÉTAT(delayed-trigger)` (graine 15) et `DÉCLARATION` | `400 {"contract":"1.1","error":{"code":"bad_request","message":"A game with the seed 15 draws from it; it takes no declaration (ADR 0665)."}}` |
-| `play`, un comportement `aggro` | `400 {"contract":"1.1","error":{"code":"bad_request","message":"Unknown CPU behaviour \"aggro\": expected baseline, random."}}` |
+| `legal-actions`, l'état en version `0.9` | `400 {"contract":"1.2","error":{"code":"unreadable_state","message":"State contract version \"0.9\" is unknown: this engine reads 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 1.10, 1.11, 1.12, 1.13, 1.14, 1.15, 1.16."}}` |
+| `advance`, `ÉTAT(delayed-trigger)` (graine 15) et `DÉCLARATION` | `400 {"contract":"1.2","error":{"code":"bad_request","message":"A game with the seed 15 draws from it; it takes no declaration (ADR 0665)."}}` |
+| `play`, un comportement `aggro` | `400 {"contract":"1.2","error":{"code":"bad_request","message":"Unknown CPU behaviour \"aggro\": expected baseline, random."}}` |
 
 <a id="exemples-du-php"></a>
 ### Ce que les routes rendent sur une partie

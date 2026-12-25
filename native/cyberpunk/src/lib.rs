@@ -11,8 +11,9 @@
 //! `answer`, `legal-actions` et `play` du contrat HTTP (fiche 1.5) lisent leur corps entièrement
 //! ([`routes`]) et répondent `200`, `422`, ou `400` avec la garde rencontrée ([`referee::Guard`], E12/3.3). E12 ajoute `origin` (fiche 2.1), `decide` (2.2), `view`, ce qu'un
 //! siège voit d'un état ([`view`], 2.4), `step`, ce qu'un rang a fait ([`step`], 2.7), et `journal`, les lignes d'une
-//! partie pour un siège ([`journal`], 2.8).
+//! partie pour un siège ([`journal`], 2.8). E14 ajoute `campaign`, une campagne de simulations et sa synthèse ([`campaign`], 3.1).
 
+pub mod campaign;
 pub mod cards;
 pub mod chance;
 pub mod count;
@@ -40,6 +41,7 @@ pub mod turn;
 pub mod view;
 pub mod whole_game;
 
+use std::num::NonZeroUsize;
 use std::path::Path;
 
 use engine_core::bench::ReferenceGames;
@@ -62,7 +64,11 @@ impl GameEngine for CyberpunkEngine {
     }
 
     fn handle(&self, request: &EngineRequest) -> Outcome {
-        routes::handle(request)
+        self.handle_within(request, NonZeroUsize::MIN)
+    }
+
+    fn handle_within(&self, request: &EngineRequest, ceiling: NonZeroUsize) -> Outcome {
+        routes::handle(request, ceiling)
     }
 
     fn settings(&self, section: Map<String, Value>) -> Result<Map<String, Value>, String> {
@@ -88,7 +94,7 @@ mod tests {
         };
 
         assert_eq!(CyberpunkEngine.slug(), "cyberpunk_tcg");
-        assert_eq!(CyberpunkEngine.content(), "1.3");
+        assert_eq!(CyberpunkEngine.content(), "1.4");
         // Un corps vide est refusé avant tout.
         assert!(matches!(CyberpunkEngine.handle(&request), Outcome::BadRequest { .. }));
     }

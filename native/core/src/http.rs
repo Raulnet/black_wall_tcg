@@ -19,7 +19,7 @@ use tiny_http::{Header, Request, Response, Server};
 use crate::contract::{self, CONTRACT, GameRoute};
 use crate::engine::{EngineRequest, GameEngine, Outcome, RawJson, Refusal};
 use crate::registry::Registry;
-use crate::threads::on_each;
+use crate::threads::{on_each, share};
 
 /// La réponse HTTP que le core rend : un statut et un corps, du JSON déjà écrit.
 ///
@@ -75,12 +75,14 @@ fn quoted(text: &str) -> String {
 /// - `GET /health` → 200, la version du service, celle du contrat et les jeux enregistrés avec la version de leur
 ///   contenu ; une autre méthode → 405 `method_not_allowed` ;
 /// - un chemin sans jeu → 404 `not_found` ; un jeu sans moteur → 404 `no_engine` ; une route qui n'est pas l'une des
-///   dix → 404 `no_route` ; une méthode autre que `POST` → 405 `method_not_allowed` ;
+///   liste fermée → 404 `no_route` ; une méthode autre que `POST` → 405 `method_not_allowed` ;
 /// - un corps qui n'est pas un objet JSON, ou dont `contract` / `content` manquent → 400 `bad_request` ; une version
 ///   non acceptée → 400 `unsupported_contract` / `unsupported_content` ;
 /// - puis ce que le moteur rend ([`Outcome`]) : 200 `result`, 422 `refusal`, 501 `not_migrated`, 400 `bad_request`
 ///   ou `unreadable_state` ; un moteur qui panique ou écrit autre chose que du JSON → 500 `engine_failure`.
-pub fn route(registry: &Registry, version: &str, method: &str, url: &str, body: &str) -> Reply {
+///
+/// `ceiling` est le nombre de fils que cette requête peut prendre pour elle seule ; aucune réponse n'en dépend.
+pub fn route(registry: &Registry, version: &str, ceiling: NonZeroUsize, method: &str, url: &str, body: &str) -> Reply {
     // Le chemin sans la chaîne de requête, sans les barres obliques des bords : `/cyberpunk_tcg/advance?x=1` donne
     // le slug `cyberpunk_tcg` et la route `advance`.
     let path = url.split('?').next().unwrap_or_default().trim_matches('/');
@@ -123,6 +125,7 @@ pub fn route(registry: &Registry, version: &str, method: &str, url: &str, body: 
             route: game_route,
             body,
         },
+        ceiling,
     )
 }
 
@@ -179,10 +182,10 @@ fn envelope(body: &str, content: &str) -> Result<Map<String, Value>, Reply> {
 
 /// Appelle le moteur et traduit ce qu'il rend. `catch_unwind` rattrape une panique (l'équivalent d'une exception non
 /// prévue) : le service répond `500` et continue de servir, au lieu de s'arrêter.
-fn dispatch(engine: &dyn GameEngine, request: &EngineRequest) -> Reply {
+fn dispatch(engine: &dyn GameEngine, request: &EngineRequest, ceiling: NonZeroUsize) -> Reply {
     let content = engine.content();
     let route = request.route.path();
-    let Ok(outcome) = panic::catch_unwind(AssertUnwindSafe(|| engine.handle(request))) else {
+    let Ok(outcome) = panic::catch_unwind(AssertUnwindSafe(|| engine.handle_within(request, ceiling))) else {
         let message = format!("le moteur a échoué en traitant la route {route} (voir le journal du service)");
         return Reply::error(500, "engine_failure", &message);
     };
@@ -257,14 +260,18 @@ impl Service {
     /// Sert les requêtes sur `threads` fils, sans jamais rendre la main ; le fil appelant est l'un d'eux. Rien ne passe
     /// d'une requête à l'autre : un fil lit la sienne, appelle [`route`] et rend la réponse à qui l'a posée.
     ///
+    /// `ceiling` est le plafond de la machine ([`crate::config`]) : une requête qui prend plusieurs fils pour elle seule n'en
+    /// a que sa part ([`share`]), donc toutes ensemble ne le dépassent pas.
+    ///
     /// Si le port se ferme, le premier fil qui l'apprend réveille le suivant, et tous s'arrêtent.
-    pub fn run(self, registry: &Registry, version: &str, threads: NonZeroUsize) {
+    pub fn run(self, registry: &Registry, version: &str, threads: NonZeroUsize, ceiling: NonZeroUsize) {
+        let ceiling = share(ceiling, threads);
         on_each(threads, || {
             for request in self.server.incoming_requests() {
                 // La panique d'un moteur est rattrapée par `dispatch`, qui répond `500`. Ce second filet garde le fil :
                 // sans lui, une panique ailleurs le perdrait, et le service en servirait un de moins sans le dire. La
                 // requête abandonnée reçoit de `tiny_http` un `500` sans corps.
-                if panic::catch_unwind(AssertUnwindSafe(|| serve(request, registry, version))).is_err() {
+                if panic::catch_unwind(AssertUnwindSafe(|| serve(request, registry, version, ceiling))).is_err() {
                     eprintln!("engine: une requête a échoué hors du moteur, le fil continue de servir");
                 }
             }
@@ -279,11 +286,18 @@ impl Service {
 /// Le temps du service ([`server_timing`]) court de la lecture du corps au corps de la réponse écrit en mémoire :
 /// ni la lecture des en-têtes de la requête, ni l'envoi de la réponse, qu'un en-tête envoyé avant elle ne peut pas
 /// compter, ni l'attente d'un fil libre.
-fn serve(mut request: Request, registry: &Registry, version: &str) {
+fn serve(mut request: Request, registry: &Registry, version: &str, ceiling: NonZeroUsize) {
     let started = Instant::now();
     let mut body = String::new();
     let reply = match request.as_reader().read_to_string(&mut body) {
-        Ok(_) => route(registry, version, request.method().as_str(), request.url(), &body),
+        Ok(_) => route(
+            registry,
+            version,
+            ceiling,
+            request.method().as_str(),
+            request.url(),
+            &body,
+        ),
         Err(error) => Reply::error(
             400,
             "bad_request",

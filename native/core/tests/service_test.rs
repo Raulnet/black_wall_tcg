@@ -67,13 +67,13 @@ fn le_service_adresse_une_requete_http_au_moteur_du_jeu_nomme() {
     let service = Service::bind("127.0.0.1:0").unwrap();
     let port = service.port().unwrap();
     // Le serveur ne rend jamais la main : il tourne dans un fil d'exécution à part, arrêté avec le test.
-    thread::spawn(move || service.run(&registry, "0.1.0", NonZeroUsize::MIN));
+    thread::spawn(move || service.run(&registry, "0.1.0", NonZeroUsize::MIN, NonZeroUsize::MIN));
 
     assert_eq!(
         send(port, "GET", "/health", ""),
         (
             200,
-            r#"{"service":"engine","version":"0.1.0","contract":"1.1","games":{"echo_game":"1.0"}}"#.to_owned()
+            r#"{"service":"engine","version":"0.1.0","contract":"1.2","games":{"echo_game":"1.0"}}"#.to_owned()
         )
     );
     assert_eq!(
@@ -81,11 +81,11 @@ fn le_service_adresse_une_requete_http_au_moteur_du_jeu_nomme() {
             port,
             "POST",
             "/echo_game/legal-actions",
-            r#"{"contract":"1.1","content":"1.0","seat":0}"#
+            r#"{"contract":"1.2","content":"1.0","seat":0}"#
         ),
         (
             200,
-            r#"{"contract":"1.1","content":"1.0","result":{"route":"legal-actions","body":{"seat":0}}}"#.to_owned()
+            r#"{"contract":"1.2","content":"1.0","result":{"route":"legal-actions","body":{"seat":0}}}"#.to_owned()
         )
     );
     let (status, body) = send(port, "POST", "/other_game/advance", "{}");

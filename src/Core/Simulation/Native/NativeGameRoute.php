@@ -36,4 +36,7 @@ enum NativeGameRoute: string
 
     /** Concéder. */
     case Concede = 'concede';
+
+    /** Jouer une campagne de simulations, et n'en rendre que la synthèse. */
+    case Campaign = 'campaign';
 }

@@ -1,0 +1,126 @@
+//! La route `campaign` (cyberpunk E14/3.1) : une configuration, une graine et les listes → la synthèse seule.
+//!
+//! C'est la seule route qui prenne plusieurs fils pour elle : ceux que la configuration demande, ramenés à ce que le service
+//! accorde. La synthèse n'en dépend pas ; le journal du service dit combien ont joué.
+
+use std::num::NonZeroUsize;
+use std::time::Instant;
+
+use engine_core::{Outcome, RawJson};
+use serde_json::{Map, Value};
+
+use super::{DeckList, Read, bad_request, exact_keys, integer, read_deck, string};
+use crate::campaign::{Broken, Campaign, Configuration, Listed};
+use crate::referee::Guard;
+use crate::whole_game::Interrupted;
+
+/// Le corps, jugé dans cet ordre : les clefs, la configuration, la graine, les listes (le deck étudié, puis les adversaires
+/// comme ils sont donnés), enfin leur accord avec la configuration. Une liste que 7.3 refuse → `422 deck_refused`.
+pub fn read(body: &Map<String, Value>) -> Read<Campaign> {
+    exact_keys(body, &["configuration", "seed", "deck", "opponents"])?;
+    let configuration = Configuration::read(&body["configuration"])
+        .map_err(|why| bad_request(format!("« configuration » : {why}")))?;
+    let seed = integer(body, "seed")?;
+    let deck = listed(&body["deck"], "deck")?;
+    let Value::Array(opponents) = &body["opponents"] else {
+        return Err(bad_request("« opponents » est une liste de listes de deck".to_owned()));
+    };
+    let opponents = opponents
+        .iter()
+        .map(|list| listed(list, "opponents[]"))
+        .collect::<Read<Vec<_>>>()?;
+
+    Campaign::new(configuration, seed, deck, opponents).map_err(bad_request)
+}
+
+/// `200`, la synthèse, et le temps passé à la jouer à côté. Une partie qu'une garde arrête → son erreur nommée, le rang de la
+/// partie dans le message.
+///
+/// # Panics
+///
+/// Sur un défaut du moteur, comme [`super::serve_play`] : `500 engine_failure`, le rang dans le journal du service.
+pub fn serve(campaign: &Campaign, ceiling: NonZeroUsize) -> Read<Outcome> {
+    let threads = campaign.threads(ceiling);
+    let started = Instant::now();
+    let synthesis = campaign.play(threads).map_err(interrupted)?;
+    let engine = started.elapsed();
+    eprintln!(
+        "engine: campagne de {} parties jouée en {:.1} s sur {threads} fil(s)",
+        campaign.games(),
+        engine.as_secs_f64()
+    );
+
+    Ok(Outcome::Measured {
+        result: RawJson::new(synthesis.write()),
+        engine,
+    })
+}
+
+fn interrupted(Broken { rank, why }: Broken) -> Outcome {
+    let at = |message: String| format!("partie de rang {rank} : {message}");
+    match why {
+        Interrupted::Guard(Guard::InvalidState { guard, message }) => Guard::invalid(guard, at(message)).into(),
+        Interrupted::Guard(Guard::UnservedForm { form, message }) => Guard::unserved(form, at(message)).into(),
+        Interrupted::Guard(Guard::Raised(raised)) => bad_request(at(raised.message)),
+        Interrupted::Defect(message) => panic!("{}", at(message)),
+    }
+}
+
+/// `{name, list, signature}`.
+fn listed(value: &Value, key: &str) -> Read<Listed> {
+    let Value::Object(object) = value else {
+        return Err(bad_request(format!("« {key} » est un objet {{name, list, signature}}")));
+    };
+    exact_keys(object, &["name", "list", "signature"])?;
+    let list = DeckList {
+        name: string(&object["name"], &format!("{key}.name"))?,
+        list: string(&object["list"], &format!("{key}.list"))?,
+    };
+    let signature = string(&object["signature"], &format!("{key}.signature"))?;
+    let deck = read_deck(&list)?;
+
+    Ok(Listed {
+        name: list.name,
+        signature,
+        deck,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::referee::Raised;
+
+    #[test]
+    fn une_partie_qu_une_garde_arrete_dit_son_rang_sous_le_nom_de_l_erreur() {
+        let stopped = |guard| {
+            interrupted(Broken {
+                rank: 7,
+                why: Interrupted::Guard(guard),
+            })
+        };
+
+        assert!(matches!(
+            stopped(Guard::invalid("empty_offer", "rien")),
+            Outcome::InvalidState { guard, message } if guard == "empty_offer" && message == "partie de rang 7 : rien"
+        ));
+        assert!(matches!(
+            stopped(Guard::unserved("card:v", "rien")),
+            Outcome::UnservedForm { form, message } if form == "card:v" && message == "partie de rang 7 : rien"
+        ));
+        let raised = Guard::Raised(Raised {
+            class: "RefusedDraw".to_owned(),
+            message: "rien".to_owned(),
+        });
+        assert!(matches!(stopped(raised), Outcome::BadRequest { message } if message == "partie de rang 7 : rien"));
+    }
+
+    #[test]
+    #[should_panic(expected = "partie de rang 7 : sans fin")]
+    fn un_defaut_du_moteur_panique_en_disant_le_rang() {
+        interrupted(Broken {
+            rank: 7,
+            why: Interrupted::Defect("sans fin".to_owned()),
+        });
+    }
+}

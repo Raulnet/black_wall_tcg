@@ -8,7 +8,7 @@
 /// de jeu la porte aussi, et elle est refusée (`400 unsupported_contract`) si elle n'est pas acceptée par
 /// [`accepts`]. Le CONTENU d'une route (ce que le moteur d'un jeu lit et rend) a sa propre version, celle du moteur
 /// (`GameEngine::content()`), que le core vérifie de la même façon sans jamais lire ce contenu.
-pub const CONTRACT: &str = "1.1";
+pub const CONTRACT: &str = "1.2";
 
 /// Une route de jeu, `/{slug}/{route}`. Une liste FERMÉE — l'équivalent d'un `enum` PHP adossé à une chaîne : un
 /// moteur ne peut pas en inventer une, et le core répond `404 no_route` à tout autre chemin.
@@ -34,11 +34,13 @@ pub enum GameRoute {
     Journal,
     /// Concéder : un état, un siège → l'état terminé.
     Concede,
+    /// Jouer une campagne de simulations : une configuration, une graine, les listes → sa synthèse seule.
+    Campaign,
 }
 
 impl GameRoute {
     /// Toutes les routes, dans l'ordre du document : celles que le message d'un `404 no_route` énumère.
-    pub const ALL: [GameRoute; 10] = [
+    pub const ALL: [GameRoute; 11] = [
         GameRoute::Advance,
         GameRoute::Answer,
         GameRoute::LegalActions,
@@ -49,6 +51,7 @@ impl GameRoute {
         GameRoute::Step,
         GameRoute::Journal,
         GameRoute::Concede,
+        GameRoute::Campaign,
     ];
 
     /// Le segment de chemin de la route (`legal-actions` : le kebab-case des routes du dépôt).
@@ -64,6 +67,7 @@ impl GameRoute {
             GameRoute::Step => "step",
             GameRoute::Journal => "journal",
             GameRoute::Concede => "concede",
+            GameRoute::Campaign => "campaign",
         }
     }
 

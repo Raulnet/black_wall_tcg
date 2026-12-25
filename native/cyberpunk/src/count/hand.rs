@@ -9,6 +9,7 @@ use std::collections::BTreeMap;
 
 use serde::{Serialize, Serializer};
 
+use super::form::add_rows;
 use crate::cards::ast::CardType;
 use crate::referee::Guard;
 use crate::turn::play_rules;
@@ -67,6 +68,12 @@ impl OpeningHandCount {
         Ok(count)
     }
 
+    pub(super) fn add(&mut self, other: OpeningHandCount) {
+        add_rows(&mut self.hands, other.hands, Fates::add);
+        add_rows(&mut self.presence, other.presence, Fates::add);
+        add_rows(&mut self.shapes, other.shapes, Fates::add);
+    }
+
     /// Le sort est écrit, pas ajouté : une carte en deux exemplaires n'est présente qu'une fois dans la partie.
     fn take_in(&mut self, hand: &[String], fate: fn(&mut Fates) -> &mut Outcome, won: bool) -> Result<(), Guard> {
         let one = Outcome {
@@ -80,6 +87,21 @@ impl OpeningHandCount {
         *fate(self.hands.entry(hand.to_vec()).or_default()) = one;
 
         Ok(())
+    }
+}
+
+impl Fates {
+    fn add(&mut self, other: Fates) {
+        self.kept.add(other.kept);
+        self.mulliganed.add(other.mulliganed);
+        self.received.add(other.received);
+    }
+}
+
+impl Outcome {
+    fn add(&mut self, other: Outcome) {
+        self.games += other.games;
+        self.wins += other.wins;
     }
 }
 

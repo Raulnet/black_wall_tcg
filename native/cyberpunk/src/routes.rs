@@ -7,10 +7,12 @@
 //! refus de règle, écrit à l'octet comme le PHP ; une garde nommée, `400 invalid_state` ou `400 unserved_form`
 //! ([`Guard`]). La route `play` joue la partie entière ([`whole_game`], fiche 4.2).
 
+pub mod campaign;
 mod concede;
 mod decide;
 mod journal;
 
+use std::num::NonZeroUsize;
 use std::time::Instant;
 
 use engine_core::{EngineRequest, GameRoute, Outcome, RawJson, Refusal};
@@ -29,7 +31,7 @@ use crate::view::Reading;
 use crate::whole_game::{self, Interrupted, MAX_TURNS};
 
 /// La version du contenu des routes de Cyberpunk, `MAJEUR.MINEUR` — celle du document `http.md`.
-pub const CONTENT: &str = "1.3";
+pub const CONTENT: &str = "1.4";
 
 /// `advance` : l'état d'où avancer d'un pas, et la déclaration d'une partie sans graine.
 #[derive(Debug, Clone, PartialEq)]
@@ -101,8 +103,9 @@ pub struct PlayRequest {
 /// Une lecture qui échoue rend directement l'issue à renvoyer (`bad_request` ou `unreadable_state`).
 type Read<T> = Result<T, Outcome>;
 
-/// Lit le corps de la route, puis le sert.
-pub fn handle(request: &EngineRequest) -> Outcome {
+/// Lit le corps de la route, puis le sert. `ceiling` est le nombre de fils que la requête peut prendre : seule une campagne en
+/// prend plus d'un.
+pub fn handle(request: &EngineRequest, ceiling: NonZeroUsize) -> Outcome {
     let body = &request.body;
     let served = match request.route {
         GameRoute::Advance => advance(body).and_then(|read| serve_advance(&read)),
@@ -115,6 +118,7 @@ pub fn handle(request: &EngineRequest) -> Outcome {
         GameRoute::Step => rank(body).and_then(|read| serve_step(&read)),
         GameRoute::Journal => journal::read(body).and_then(|read| journal::serve(&read)),
         GameRoute::Concede => concede::read(body).and_then(|read| concede::serve(&read)),
+        GameRoute::Campaign => campaign::read(body).and_then(|read| campaign::serve(&read, ceiling)),
     };
 
     served.unwrap_or_else(|outcome| outcome)
@@ -212,19 +216,22 @@ fn serve_origin(read: &OriginRequest) -> Read<Outcome> {
 
 /// Les deux listes lues et tenues à 7.3 par `GameDeckReader`, le siège 0 d'abord : la première refusée est le refus.
 fn read_decks(decks: &[DeckList; 2]) -> Read<[GameDeck<'static>; 2]> {
-    let book = turn::cards().ok_or_else(Guard::unreadable_cards)?;
-    let read = |list: &DeckList| {
-        deck::read(&list.list, book).map_err(|refused| {
-            Outcome::Refused(Refusal {
-                code: "deck_refused".to_owned(),
-                rule: refused.rule().map(str::to_owned),
-                message: refused.to_string(),
-            })
-        })
-    };
     let [first, second] = decks;
 
-    Ok([read(first)?, read(second)?])
+    Ok([read_deck(first)?, read_deck(second)?])
+}
+
+/// Une liste lue et tenue à 7.3 ; refusée → `422 deck_refused`.
+fn read_deck(list: &DeckList) -> Read<GameDeck<'static>> {
+    let book = turn::cards().ok_or_else(Guard::unreadable_cards)?;
+
+    deck::read(&list.list, book).map_err(|refused| {
+        Outcome::Refused(Refusal {
+            code: "deck_refused".to_owned(),
+            rule: refused.rule().map(str::to_owned),
+            message: refused.to_string(),
+        })
+    })
 }
 
 /// `GameMeasure::play()` sur `GameOrigin::of()` des deux listes : la partie jouée jusqu'à son résultat → `200` ; une

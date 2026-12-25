@@ -1,5 +1,6 @@
 //! Le contrat qu'un moteur de jeu implémente (fiche 1.1), et la forme de ce qu'il rend (fiche 1.5).
 
+use std::num::NonZeroUsize;
 use std::path::Path;
 use std::time::Duration;
 
@@ -10,7 +11,7 @@ use crate::contract::GameRoute;
 
 /// Ce que le core remet à un moteur : la route de jeu et le corps de la requête SANS son enveloppe.
 ///
-/// Pour `POST /cyberpunk_tcg/advance` et le corps `{"contract":"1.1","content":"1.3","state":{…}}`, le moteur de
+/// Pour `POST /cyberpunk_tcg/advance` et le corps `{"contract":"1.2","content":"1.4","state":{…}}`, le moteur de
 /// `cyberpunk_tcg` reçoit `route = GameRoute::Advance` et `body = {"state":{…}}`. Le core a déjà vérifié la méthode,
 /// la route et les deux versions ; ce qui reste du corps est le CONTENU de la route, opaque au core. `Map` est un objet
 /// JSON (un tableau associatif PHP), ses clefs triées : l'ordre d'un objet reçu ne porte aucun sens.
@@ -98,6 +99,14 @@ pub trait GameEngine: Send + Sync {
     /// Traite une requête. Le service ne garde aucun état entre deux appels : tout ce dont le moteur a besoin voyage
     /// dans `request`. Plusieurs appels courent en même temps : la réponse ne dépend ni d'eux, ni de leur ordre.
     fn handle(&self, request: &EngineRequest) -> Outcome;
+
+    /// La même requête, traitée sur `ceiling` fils au plus : c'est elle que le service appelle. Seul un moteur qui partage le
+    /// travail d'UNE requête entre plusieurs fils — une campagne ([`GameRoute::Campaign`], [`crate::threads::fold`]) — l'écrit ;
+    /// les autres n'en savent rien. La réponse est celle de [`handle`](Self::handle), à l'octet, quel que soit `ceiling`.
+    fn handle_within(&self, request: &EngineRequest, ceiling: NonZeroUsize) -> Outcome {
+        let _ = ceiling;
+        self.handle(request)
+    }
 
     /// Lit ses propres clefs de sa section de `native_config.json` ([`crate::config`]) et les rend toutes, une clef
     /// absente à son défaut ; `Err` dit laquelle est inconnue ou fausse. Le core a déjà retiré la sienne, le plafond de

@@ -10,12 +10,15 @@
 //! Rejouer une telle partie depuis son origine demande donc de redire ce qui lui est imposé ; une campagne le sait de sa
 //! configuration et du rang de la partie. Après la mise en place, l'état seul suffit.
 
+use serde::{Deserialize, Serialize};
+
 use crate::chance::{Chance, ChanceError};
 use crate::request::ActionKind;
 use crate::state::{PendingRequest, RequestKind};
 
-/// Le sort imposé d'une main de départ.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// Le sort imposé d'une main de départ, écrit `keep` ou `mulligan`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum OpeningHand {
     /// Elle est gardée (7.9.2).
     Keep,

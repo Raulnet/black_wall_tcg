@@ -20,8 +20,8 @@
 //! **La main de départ se lit dans l'état que laissent deux pas** : `shuffle_and_draw` la distribue (7.9.1),
 //! `mulligan_redraw` du siège étudié en donne une autre (7.9.3.3). Que le mulligan soit choisi ou imposé n'y change rien.
 //!
-//! **La forme est celle d'une position de la synthèse** ([`PositionCount`]) : la partie y vaut 1, et la campagne (3.1)
-//! additionne deux positions champ par champ, ligne de même nom par ligne de même nom.
+//! **La forme est celle d'une position de la synthèse** ([`PositionCount`]) : la partie y vaut 1, et une campagne
+//! ([`crate::campaign`]) additionne les positions, ligne de même nom par ligne de même nom ([`PositionCount::add`]).
 
 mod form;
 mod hand;
@@ -30,6 +30,7 @@ mod hand_tests;
 #[cfg(test)]
 mod tests;
 
+pub(crate) use form::add_rows;
 pub use form::{Acts, KindCount, Measure, Measures, PositionCount, TurnCount};
 pub use hand::{Fates, OpeningHandCount, Outcome, Shape};
 
