@@ -1,4 +1,4 @@
-# Le contrat HTTP du moteur natif — forme `1.2`
+# Le contrat HTTP du moteur natif — forme `1.3`
 
 <a id="contrat"></a>
 
@@ -30,10 +30,10 @@ Le service traite autant de requêtes en même temps qu'il a de fils ; les suiva
 corps. Une requête qui échoue (`500`) ne retire aucun fil au service.
 
 **Plusieurs fils ne servent que les simulations ; tout le reste (un plateau, une session, un garde) tourne sur un fil.** Sans
-réglage, le service a donc un seul fil. Celui qui lance une campagne de simulations en demande plus au démarrage du service, par la
-variable d'environnement `ENGINE_THREADS`, et le relance sans elle ensuite. Absente ou vide, elle vaut 1 ; autre chose qu'un
-nombre d'au moins 1 arrête le service, qui le dit. C'est un réglage du service et non du contrat : aucune réponse ne le porte,
-seule la première ligne du journal l'annonce ([ADR 0895](../../docs/adr/0895-le-service-natif-sert-plusieurs-requetes-a-la-fois.md)).
+réglage, le service a donc un seul fil. Celui qui lui demande beaucoup de parties à la fois en veut plus au démarrage du service, par la
+variable d'environnement `ENGINE_THREADS`, et le relance sans elle ensuite ; [une campagne](#campagne) n'en a pas besoin, elle prend ses
+fils elle-même. Absente ou vide, la variable vaut 1 ; autre chose qu'un nombre d'au moins 1 arrête le service, qui le dit. C'est un
+réglage du service et non du contrat : aucune réponse d'un moteur n'en dépend, [`GET /health`](#sante) le dit ([ADR 0895](../../docs/adr/0895-le-service-natif-sert-plusieurs-requetes-a-la-fois.md)).
 
 <a id="reglages"></a>
 **Le plafond de fils** se lit au démarrage dans `native_config.json`, le fichier que nomme `ENGINE_CONFIG` : une section par jeu
@@ -41,7 +41,7 @@ enregistré, sous son slug, où `maxThreads` (12 par défaut) appartient au core
 ([`config.rs`](src/config.rs)). Une demande au-dessus du plafond y est ramenée, sans erreur ; le plafond n'en lance aucun. Ce
 qui manque au fichier, ou le fichier entier, prend son défaut ; un JSON malformé, une clef inconnue ou une valeur fausse
 arrête le service, qui le dit. `engine --default-config` écrit le fichier par défaut. Comme les fils, c'est un réglage du
-service : la version du contrat n'en dépend pas ([ADR 0900](../../docs/adr/0900-les-simulations-ont-un-hasard-par-source-des-variantes-imposees-et-une-synthese-par-adversaire-position-et-main.md)).
+service, que [`GET /health`](#sante) rend tel qu'il l'a lu : la version du contrat n'en dépend pas ([ADR 0900](../../docs/adr/0900-les-simulations-ont-un-hasard-par-source-des-variantes-imposees-et-une-synthese-par-adversaire-position-et-main.md)).
 
 Un client qui veut plusieurs réponses à la fois ouvre autant de connexions, et peut les garder ouvertes d'une requête à la
 suivante.
@@ -51,7 +51,7 @@ suivante.
 
 | Version | Ce qu'elle versionne | Où elle se lit | Valeur |
 |---|---|---|---|
-| `contract` | la forme : ce document | `native/core/src/contract.rs` (`CONTRACT`), `GET /health`, la première clef de chaque réponse | `1.2` |
+| `contract` | la forme : ce document | `native/core/src/contract.rs` (`CONTRACT`), `GET /health`, la première clef de chaque réponse | `1.3` |
 | `content` | le contenu des routes d'UN jeu : son document | le moteur du jeu (`GameEngine::content()`), `GET /health` par jeu, la deuxième clef de chaque réponse d'un moteur | celle du jeu |
 
 Toutes deux s'écrivent `MAJEUR.MINEUR`, des chiffres seulement. **Une requête de jeu porte les deux** dans son
@@ -59,17 +59,17 @@ enveloppe, et le service l'accepte si le majeur est le même que le sien et que 
 (`contract::accepts()`) : un majeur change quand une forme existante change, un mineur ajoute. Sinon,
 `400 unsupported_contract` ou `400 unsupported_content`.
 
-**Monter un numéro change chaque réponse**, puisque chacune commence par les deux. La forme `1.2` ajoute
-[la route `campaign`](#campagne) ; la forme `1.1` annonçait les dix autres routes de jeu et la clef optionnelle `fingerprint` de `play`, écrites sous `1.0` sans changer une réponse existante
+**Monter un numéro change chaque réponse**, puisque chacune commence par les deux. La forme `1.3` ajoute à
+[`GET /health`](#sante) les clefs `threads` et `settings` ; la forme `1.2` ajoutait [la route `campaign`](#campagne) ; la forme `1.1` annonçait les dix autres routes de jeu et la clef optionnelle `fingerprint` de `play`, écrites sous `1.0` sans changer une réponse existante
 ([ADR 0894](../../docs/adr/0894-une-simulation-refuse-l-empreinte-d-une-partie-par-un-champ-de-la-requete.md#version)). Une requête
-écrite pour `1.0` ou `1.1` est toujours acceptée, et sa réponse porte `1.2`.
+écrite pour `1.0`, `1.1` ou `1.2` est toujours acceptée, et sa réponse porte `1.3`.
 
 <a id="routes"></a>
 ## Les routes
 
 | Méthode et chemin | Ce que la route fait |
 |---|---|
-| `GET /health` | l'état du service : sa version (celle du workspace Cargo), `contract`, et chaque jeu enregistré avec la version de son contenu |
+| `GET /health` | l'état du service : sa version (celle du workspace Cargo), `contract`, chaque jeu enregistré avec la version de son contenu, et [les réglages de la machine](#sante) |
 | `POST /{jeu}/advance` | avancer d'**un** pas imposé : un état → l'état suivant et ce que le pas a montré |
 | `POST /{jeu}/answer` | répondre à la demande ouverte : un état, un siège, une action → l'état suivant, ou un refus de règle |
 | `POST /{jeu}/legal-actions` | lister les actions légales de la demande ouverte d'un état |
@@ -85,6 +85,12 @@ enveloppe, et le service l'accepte si le majeur est le même que le sien et que 
 `{jeu}` est le slug de la table `game` (`cyberpunk_tcg`). Les onze routes de jeu sont une liste **fermée**
 (`GameRoute`) : un moteur n'en ajoute pas, et le core répond `404 no_route` à tout autre chemin, avant le moteur. Une
 chaîne de requête (`?…`) est ignorée.
+
+<a id="sante"></a>
+**`GET /health` dit les réglages que le service applique**, pas ceux du fichier, qui a pu changer depuis : `threads`, les fils du service,
+déjà ramenés au plafond ; `settings`, la section de chaque jeu enregistré telle qu'il l'a lue au démarrage, ses défauts compris
+([les réglages](#reglages)). `maxThreads` y est au core, les autres clefs au jeu. C'est ce qu'une campagne recopie à côté de sa synthèse, qui
+n'en dépend pas.
 
 <a id="routes-ajoutees"></a>
 **Un moteur peut ne pas servir une route** : il la reconnaît quand même, vérifie l'enveloppe et répond `501 not_migrated` sous le
@@ -124,7 +130,7 @@ une campagne occupe un fil du service jusque-là : à un fil, toute autre requê
 Le corps d'une route de jeu est **un objet JSON** qui porte `contract` et `content`, puis les clefs du contenu :
 
 ```json
-{"contract":"1.2","content":"1.4","state":{"version":"1.16","payload":{"seed":15,"…":"…"}},"declared":null}
+{"contract":"1.3","content":"1.4","state":{"version":"1.16","payload":{"seed":15,"…":"…"}},"declared":null}
 ```
 
 Le core retire `contract` et `content` et remet **le reste de l'objet** au moteur (`EngineRequest::body`), avec la
@@ -200,8 +206,8 @@ ce qui est en cause**, suivi de ` : ` — la garde pour l'une, la forme pour l'a
 n'est un `501` : rien ne reste à porter. Un moteur en cours de portage répond `501` ; porté, il range chacune de ses gardes dans l'une des deux.
 
 ```json
-{"contract":"1.2","error":{"code":"invalid_state","message":"empty_offer : The `order_effects` request is open with no legal option: 10.7 asks nothing."}}
-{"contract":"1.2","error":{"code":"unserved_form","message":"node/unparsed : « [BREACH] If you do, a Rival discards 1 » is no choice nor created trigger."}}
+{"contract":"1.3","error":{"code":"invalid_state","message":"empty_offer : The `order_effects` request is open with no legal option: 10.7 asks nothing."}}
+{"contract":"1.3","error":{"code":"unserved_form","message":"node/unparsed : « [BREACH] If you do, a Rival discards 1 » is no choice nor created trigger."}}
 ```
 
 Ces deux corps sont ceux du moteur de Cyberpunk, sur [deux états qu'aucune partie ne produit](../../src/Plugin/CyberpunkTCG/document/engine/http.md#erreurs-nommees).
@@ -215,31 +221,31 @@ Les réponses ci-dessous sont celles du service tel qu'il tourne, sur le moteur 
 `GET /health` → `200`
 
 ```json
-{"service":"engine","version":"0.1.0","contract":"1.2","games":{"cyberpunk_tcg":"1.4"}}
+{"service":"engine","version":"0.1.0","contract":"1.3","games":{"cyberpunk_tcg":"1.4"},"threads":1,"settings":{"cyberpunk_tcg":{"maxThreads":12,"search":{"playouts":null}}}}
 ```
 
 `POST /cyberpunk_tcg/legal-actions`, un état où rien n'est demandé → `200`
 
 ```json
-{"contract":"1.2","content":"1.4","result":{"offer":null}}
+{"contract":"1.3","content":"1.4","result":{"offer":null}}
 ```
 
 `POST /cyberpunk_tcg/play`, deux listes et une graine → `200`
 
 ```json
-{"contract":"1.2","content":"1.4","result":{"origin":{"…":"…"},"facts":[{"…":"…"}],"end":{"…":"…"},"fingerprint":"78914e7a1735…","trace":null}}
+{"contract":"1.3","content":"1.4","result":{"origin":{"…":"…"},"facts":[{"…":"…"}],"end":{"…":"…"},"fingerprint":"78914e7a1735…","trace":null}}
 ```
 
 `POST /cyberpunk_tcg/play`, une liste trop courte → `422`
 
 ```json
-{"contract":"1.2","content":"1.4","refusal":{"code":"deck_refused","rule":"7.3","message":"The deck « court » is refused: rule 7.3: 1 Legend card(s), a deck contains 3 (line 3); rule 7.3.2: a main deck of 0 cards, not 40 to 50."}}
+{"contract":"1.3","content":"1.4","refusal":{"code":"deck_refused","rule":"7.3","message":"The deck « court » is refused: rule 7.3: 1 Legend card(s), a deck contains 3 (line 3); rule 7.3.2: a main deck of 0 cards, not 40 to 50."}}
 ```
 
 `POST /cyberpunk_tcg/legal-actions`, un état qu'aucune partie ne produit — l'ordre des effets demandé, aucun en attente — → `400`
 
 ```json
-{"contract":"1.2","error":{"code":"invalid_state","message":"empty_offer : The `order_effects` request is open with no legal option: 10.7 asks nothing."}}
+{"contract":"1.3","error":{"code":"invalid_state","message":"empty_offer : The `order_effects` request is open with no legal option: 10.7 asks nothing."}}
 ```
 
 Les quatre formes, `501 not_migrated` comprise, sont tenues par les tests du core sur un moteur factice ; les
@@ -248,11 +254,11 @@ erreurs, telles que le service les rend :
 
 | Requête | Statut | Corps |
 |---|---|---|
-| `POST /one_piece/advance`, `{}` | `404` | `{"contract":"1.2","error":{"code":"no_engine","message":"le jeu « one_piece » n'a pas de moteur enregistré"}}` |
-| `POST /cyberpunk_tcg/settle`, `{}` | `404` | `{"contract":"1.2","error":{"code":"no_route","message":"« settle » n'est pas une route de jeu ; les routes : advance, answer, legal-actions, play, origin, decide, view, step, journal, concede, campaign"}}` |
-| `GET /cyberpunk_tcg/advance` | `405` | `{"contract":"1.2","error":{"code":"method_not_allowed","message":"/cyberpunk_tcg/advance ne répond qu'à POST, pas à GET"}}` |
-| `POST /cyberpunk_tcg/advance`, `state=1` | `400` | `{"contract":"1.2","error":{"code":"bad_request","message":"le corps de la requête n'est pas du JSON : expected value at line 1 column 1"}}` |
-| `POST /cyberpunk_tcg/legal-actions`, `{"contract":"2.0",…}` | `400` | `{"contract":"1.2","error":{"code":"unsupported_contract","message":"le service sert « contract » en 1.2, la requête demande 2.0"}}` |
+| `POST /one_piece/advance`, `{}` | `404` | `{"contract":"1.3","error":{"code":"no_engine","message":"le jeu « one_piece » n'a pas de moteur enregistré"}}` |
+| `POST /cyberpunk_tcg/settle`, `{}` | `404` | `{"contract":"1.3","error":{"code":"no_route","message":"« settle » n'est pas une route de jeu ; les routes : advance, answer, legal-actions, play, origin, decide, view, step, journal, concede, campaign"}}` |
+| `GET /cyberpunk_tcg/advance` | `405` | `{"contract":"1.3","error":{"code":"method_not_allowed","message":"/cyberpunk_tcg/advance ne répond qu'à POST, pas à GET"}}` |
+| `POST /cyberpunk_tcg/advance`, `state=1` | `400` | `{"contract":"1.3","error":{"code":"bad_request","message":"le corps de la requête n'est pas du JSON : expected value at line 1 column 1"}}` |
+| `POST /cyberpunk_tcg/legal-actions`, `{"contract":"2.0",…}` | `400` | `{"contract":"1.3","error":{"code":"unsupported_contract","message":"le service sert « contract » en 1.2, la requête demande 2.0"}}` |
 
 <a id="ecriture"></a>
 ## L'écriture d'une réponse

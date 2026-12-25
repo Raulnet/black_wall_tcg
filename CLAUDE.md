@@ -227,13 +227,18 @@ make cyberpunk-rust-lint                                          # cargo fmt --
 # How long a game takes on a Rust engine alone, pass by pass: the bench of `native/core` (E13/1.1, ADR 0892), no HTTP, no
 # fingerprint, each game checked; it names no game, GAME is the slug of an engine registered in native/service/src/lib.rs
 make engine-bench GAME=cyberpunk_tcg PASSES=10                     # THREADS=8: on eight threads at once; COUNT=1: a simulation's counts kept while each game is played
-ENGINE_THREADS=16 docker compose up -d engine                     # FOR A SIMULATION ONLY: requests served at once, brought down to the `maxThreads` of native_config.json (12); unset, ONE, which everything else runs on; `docker compose up -d engine` goes back to it (ADR 0895)
+ENGINE_THREADS=16 docker compose up -d engine                     # FOR A SIMULATION ONLY: requests served at once, brought down to the `maxThreads` of native_config.json (12); unset, ONE, which everything else runs on; `docker compose up -d engine` goes back to it (ADR 0895); a campaign takes its own threads and needs none of this
 make cyberpunk-rust-profile MODE=sample PASSES=20                 # WHERE that time goes (E13/0.1); also time, alloc
 # Its HTTP contract (E11/1.5): the form in native/core/CONTRACT.md, Cyberpunk's content in
 # src/Plugin/CyberpunkTCG/document/engine/http.md; POST /cyberpunk_tcg/{origin,decide,view,step,journal,concede} are
 # written there and served, as POST /cyberpunk_tcg/{advance,answer,legal-actions,play,campaign}: `200`, `422` when a rule refuses, `400`
 # when the request or its state is wrong — `invalid_state` and `unserved_form` name the guard or the form —, never `501`
 docker compose exec php curl -s http://engine:8080/health
+# A simulation campaign described in JSON, played by the service and stored with its seed, the settings the service read and its
+# synthesis (E14/3.3, src/Plugin/CyberpunkTCG/document/engine/campaign.md); at one thread the service answers no board until it ends
+php bin/console cyberpunk:campaign:launch var/campagne.json --seed=11   # --dry-run plays it and writes nothing, --timeout=3600
+php bin/console cyberpunk:campaign:launch --replay=3              # the stored campaign played again: the same synthesis to the byte, or non-zero
+make cyberpunk-campaign-launch ARGS="var/campagne.json --seed=11"
 # `campaign` plays a whole simulation campaign and returns its synthesis alone (E14/3.1); one of its games, replayed alone
 # from the body of that request and the game's rank (src/Plugin/CyberpunkTCG/document/engine/campaign.md)
 make cyberpunk-campaign-game REQUEST=campaign.json RANK=12         # TRACE=1: its whole trace

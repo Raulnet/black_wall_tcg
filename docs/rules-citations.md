@@ -34,11 +34,11 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 46 992 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| carte | 47 008 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 18 937 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| millier | 14 936 | un séparateur de milliers (« 1 072 cartes ») |
+| millier | 14 939 | un séparateur de milliers (« 1 072 cartes ») |
 | pas-un-numero-du-reglement | 10 399 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 9 629 | une date `AAAA-MM-JJ` |
+| date | 9 630 | une date `AAAA-MM-JJ` |
 | unite | 533 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 152 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 101 | un pourcentage |
@@ -5081,10 +5081,10 @@ C'est une règle du dépôt, écrite dans ce fichier même : « *le moment où l
 
 | Ligne | Règle | Contexte |
 |---|---|---|
-| 495 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
-| 497 | 475 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
-| 497 | 482 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
-| 504 | 480 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 504 | 481 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 504 | 479.2 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 506 | 479.4.b | cost. Snapshotting (479.4.b) is written since task-92 and moves no schema: what the rule remembers |
+| 500 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
+| 502 | 475 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
+| 502 | 482 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
+| 509 | 480 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 509 | 481 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 509 | 479.2 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 511 | 479.4.b | cost. Snapshotting (479.4.b) is written since task-92 and moves no schema: what the rule remembers |

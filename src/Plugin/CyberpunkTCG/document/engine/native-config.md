@@ -42,6 +42,10 @@ erreur, et le journal le dit.
 | 16 | 12 | 12 |
 | 16 | 16 | 16 |
 
+**Ce que le service a lu se demande à lui** : `GET /health` rend ses fils et ses réglages, défauts compris
+([le contrat](../../../../../native/core/CONTRACT.md#sante)). [Une campagne](campaign.md#lancer) les recopie de là à son lancement ; le PHP ne lit
+jamais le fichier.
+
 Les fils du service servent tous les jeux : avec plusieurs sections, c'est le plus petit plafond qui vaut. Le banc de vitesse
 (`make engine-bench THREADS=…`) ne lit pas ce fichier : il sert à mesurer au-delà du plafond.
 

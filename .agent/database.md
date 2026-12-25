@@ -254,9 +254,9 @@ différentes ne se comparant pas ; `heuristic_snapshots` est une trace, pas un p
 
 ## `simulation_campaigns` — une mesure qui se refait avec sa graine
 
-Une ligne par campagne, non dérivée d'un fichier comme `optimizer_runs` : `configuration`, `settings` (les réglages de la
-machine, recopiés au lancement) et `synthesis` sont des JSON du plugin que le Core ne lit pas ; il interprète `status`
-(`created`, `running`, `finished`, `failed`) et `games`, le nombre de parties. **Rien de brut n'y est stocké** : une partie
+Une ligne par campagne, non dérivée d'un fichier comme `optimizer_runs` : `configuration`, `settings` (les réglages que le
+moteur dit avoir lus, recopiés au lancement) et `synthesis` sont des JSON du plugin que le Core ne lit pas ; il interprète `status`
+(`created`, `running`, `finished`, `failed`) et `games`, le nombre de parties, écrit avec la synthèse. La raison d'un `failed` n'est pas stockée. **Rien de brut n'y est stocké** : une partie
 se rejoue depuis la graine de la campagne et son rang
 ([ADR 0897](../docs/adr/0897-les-simulations-se-cadrent-en-deux-etapes-apres-le-retrait-du-php-synthese-par-campagne-rien-de-brut.md)).
 Le jeu, la configuration et la graine ne changent plus après la création.

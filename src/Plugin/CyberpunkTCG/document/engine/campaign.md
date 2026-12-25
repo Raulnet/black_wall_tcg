@@ -10,8 +10,9 @@ l'[ADR 0897](../../../../../docs/adr/0897-les-simulations-se-cadrent-en-deux-eta
 et l'[ADR 0900](../../../../../docs/adr/0900-les-simulations-ont-un-hasard-par-source-des-variantes-imposees-et-une-synthese-par-adversaire-position-et-main.md).
 
 - **Le schéma** : [`CampaignConfiguration.schema.json`](../../Resources/Schema/CampaignConfiguration.schema.json).
-- **La validation** : [`Simulation/CyberpunkSimulationCampaign`](../../Simulation/CyberpunkSimulationCampaign.php), que le
+- **La validation et le jeu** : [`Simulation/CyberpunkSimulationCampaign`](../../Simulation/CyberpunkSimulationCampaign.php), que le
   Core atteint par son contrat optionnel `SimulationCampaignInterface`.
+- **La commande** : [`cyberpunk:campaign:launch`](#lancer), qui la joue et la stocke.
 
 **La graine n'est pas dans la configuration** : elle est à côté, sur la ligne `simulation_campaigns`. La même configuration
 se joue ainsi avec une autre graine sans changer d'un octet.
@@ -40,6 +41,49 @@ se joue ainsi avec une autre graine sans changer d'un octet.
 
 Celle-ci joue 2 adversaires × 1 000 graines × 8 variantes, soit 16 000 parties.
 
+<a id="lancer"></a>
+## La lancer, la rejouer
+
+```bash
+make cyberpunk-campaign-launch ARGS="var/campagne.json --seed=11"   # la joue et la stocke
+make cyberpunk-campaign-launch ARGS="var/campagne.json --dry-run"   # la joue, n'écrit rien
+make cyberpunk-campaign-launch ARGS=--replay=3                      # rejoue la campagne 3 et compare
+```
+
+Le fichier porte la configuration seule. Son chemin se lit depuis le dépôt : le conteneur `php` ne voit rien d'autre.
+
+| Option | Ce qu'elle fait |
+|---|---|
+| `--seed` | la graine de la campagne, de 0 à 2 147 483 647 ; sans elle, tirée au hasard, affichée et stockée |
+| `--dry-run` | joue la campagne entière, affiche ses résultats, n'écrit rien |
+| `--replay=ID` | rejoue une campagne finie, avec sa configuration et sa graine, et dit si la synthèse est la même **à l'octet** ; n'écrit rien, ni ligne ni correction ; ni fichier ni `--seed` avec elle |
+| `--timeout` | l'attente de la synthèse, en secondes ; `3600` par défaut |
+
+**Codes de sortie** : `0` ; `1` quand la campagne est refusée (une ligne par clef en cause), échoue, ou se rejoue autrement ; `2` pour des
+options qui ne vont pas ensemble.
+
+**Ce qui est stocké**, sur une ligne de `simulation_campaigns` : la configuration, la graine, le nombre de parties, la synthèse une fois
+tenue par [sa garde](synthesis.md), et les réglages que le service dit avoir lus :
+`{"serviceThreads":1,"maxThreads":12,"search":{"playouts":null}}`, le premier étant ses propres fils et le reste sa section de
+[`native_config.json`](native-config.md).
+
+| État | Quand |
+|---|---|
+| `created` | la configuration est acceptée ; refusée, rien n'est écrit |
+| `running` | les réglages sont recopiés, le service joue |
+| `finished` | la synthèse est stockée |
+| `failed` | elle n'est pas venue, ou sa garde l'a refusée ; la raison s'affiche et ne se stocke pas |
+
+- **Les listes se lisent dans leurs fichiers**, jamais dans les decks de la base, et leur texte n'est pas stocké. Une campagne se rejoue donc
+  tant que ses listes, les cartes et le moteur n'ont pas changé ; après, `--replay` dit une autre synthèse, sans pouvoir dire laquelle des trois causes.
+- **À un fil, le service ne répond à aucun plateau ni à aucune session avant la fin de la campagne.** C'est le défaut, et la campagne y a tous
+  ses fils. `ENGINE_THREADS=2` laisse les sessions répondre, et la moitié du plafond à la campagne : `ENGINE_THREADS` ne la rend jamais plus
+  rapide ([la règle](../../../../../native/core/CONTRACT.md#campagne)).
+- **Rien n'arrête une campagne lancée.** Un délai dépassé ou un `Ctrl-C` libère la commande, pas le service, qui la finit pour personne ; un
+  `Ctrl-C` laisse la ligne `running`. `docker compose restart engine` arrête le service.
+- **Une heure par défaut** : la réponse n'arrive qu'à la fin. C'est environ sept millions de parties au débit que douze fils
+  [tiennent](speed.md#plafond), un million et demi sur un seul *(calculé)*. Les autres routes gardent leurs soixante secondes.
+
 <a id="clefs"></a>
 ## Les huit clefs, toutes requises
 
@@ -47,7 +91,7 @@ Celle-ci joue 2 adversaires × 1 000 graines × 8 variantes, soit 16 000 parties
 |---|---|
 | `format` | `1.0` |
 | `deck` | le deck étudié : le nom d'un fichier de `Resources/Decks/`, sans son extension ; `community/…` pour une liste de la communauté |
-| `opponents` | l'un ou l'autre, jamais les deux : `lists`, des listes nommées comme `deck`, au moins une et chacune une fois ; `signature`, un code de domaines, pour toutes les listes qui le portent |
+| `opponents` | l'un ou l'autre, jamais les deux : `lists`, des listes nommées comme `deck`, au moins une et chacune une fois ; `signature`, un code de domaines, pour toutes les listes qui le portent, celles de `community/` comprises |
 | `behaviours` | le comportement du deck étudié (`deck`) et celui de l'adversaire (`opponent`) : `baseline` ou `random` |
 | `seeds` | le nombre de graines jouées contre chaque liste adverse, au moins 1 |
 | `variants` | [ce que la campagne impose](#variantes), au moins une et chacune une fois |
@@ -146,5 +190,6 @@ reste, que [la synthèse](synthesis.md) écrit sous sa propre clef :
 <a id="hors-du-schema"></a>
 ## Ce que le schéma ne dit pas
 
-Il tient la forme seule. Qu'une liste nommée existe, ou qu'une signature ait au moins une liste, se demande au lancement.
+Il tient la forme seule. Qu'une liste nommée existe, ou qu'une signature ait au moins une liste, se demande après lui, par la même
+validation (`Simulation/CyberpunkCampaignLists`), au chemin de la clef. Qu'une liste soit légale, c'est le moteur qui le dit.
 E15 y ajoutera le comportement de recherche et son budget, par une version du format.
