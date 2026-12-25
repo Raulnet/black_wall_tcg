@@ -93,6 +93,8 @@ La [0.1](0.1-les-documents-des-values.md) a laissé douze points « à trancher 
 
 **V3 et Q6 tranchés par Raulnet le 2026-12-26** (« *A* ») : les Gigs entrent dans la value agrégée par une seule value, les Gigs du joueur contre ce que la règle donne à ce tour ; la répartition et la distance à la victoire restent deux courbes du détail, hors de la moyenne.
 
+**V1 et Q2 tranchés par Raulnet le 2026-12-26** (« *Attention, la values est calculer à la fin du tours, pas au debus, Donc au debut du tour on joue un Gig, mais on peu s'enfaire voler un ou surtout en voler un à un autre. Donc oui le 0% rentre dans la moyenne* ») : une value se relève à la fin du tour, jamais au début ; un 0 % dû à une référence nulle entre dans la moyenne agrégée. *Lecture de Fable, à confirmer* : les values des deux joueurs se relèvent à la fin de chaque tour de la partie, celui de l'un comme celui de l'autre — c'est ce qui montre le Gig volé pendant le tour adverse.
+
 ## Hors périmètre
 
 Comparer deux façons de jouer le même coup : c'est le siège en recherche d'E15, et sous `baseline` une value décrit `baseline`. Les plans de jeu et le coach (E10). Les poids mesurés des values : la moyenne reste à poids égal. Riftbound, en pause, et One Piece : chacun aura son dossier `values/` par une étape de son chantier.
