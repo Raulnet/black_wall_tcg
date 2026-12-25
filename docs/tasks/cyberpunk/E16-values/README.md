@@ -61,6 +61,8 @@ L'ADR 0908 pose neuf points. Neuf questions restent ouvertes, chacune avec une r
 
 **E16-5 — L'étude de Raulnet.** `.local/la-value-dans-un-tcg.md` n'est pas suivie. *Recommandation* : `docs/VALUES.md` en reprend la thèse et la cite ; le fichier reste où il est tant que Raulnet ne dit pas autre chose.
 
+**E16-5 tranché par Raulnet le 2026-12-26** (« *A* ») : l'étude de Raulnet reste dans `.local` ; `docs/VALUES.md` reprend sa thèse dans ses propres mots, sans la citer.
+
 **E16-6 — Deux lectures du comportement d'un deck.** L'archétype tiré de la liste, qui sert de clef aux plans par matchup (ADR 0886), et la forme de la courbe agrégée, mesurée en partie (ADR 0908). *Recommandation de la relecture* : l'archétype de la liste reste la clef des plans tant que la courbe n'est pas mesurée sur assez de listes ; un désaccord entre les deux se publie comme un écart, il ne se lisse pas. *Remarque de Fable* : l'ADR 0886 nomme le prior d'archétype de Riftbound ; ce que Cyberpunk tire aujourd'hui d'une liste est à relever par la 0.1.
 
 **E16-7 — Le bruit d'une value dans la moyenne.** À poids égal, une value stable et une value bruitée pèsent pareil, et le bruit de la seconde peut donner sa forme à la courbe : on lirait « Aggro » dans du hasard. *Recommandation de la relecture* : la courbe agrégée se publie toujours avec les courbes nommées, et chaque tour porte son nombre de parties. *Ajout de Fable* : le nombre de parties ne dit pas le bruit ; chaque point porte aussi sa dispersion, et une étiquette ne se lit que si la forme dépasse cette dispersion.
