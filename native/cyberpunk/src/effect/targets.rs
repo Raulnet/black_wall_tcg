@@ -27,6 +27,7 @@ use crate::referee::Guard;
 use crate::request::designation;
 use crate::state::{Binding, CardInstance, DieIdentity, EffectInstance, GameState, GigDie, ZoneKind};
 use crate::turn::play_rules;
+use crate::turn::restrictions::StealBars;
 
 use super::asked::{self, Asked};
 use super::gig_values;
@@ -259,12 +260,15 @@ impl<'a> Reading<'a> {
 
     /// `PayableTargets::candidates()` — le port que `EffectOffer` construit : les candidats du rôle, dont un
     /// `play` qui n'est pas « for free » ne garde que les cartes que son contrôleur peut payer (E8/2.23.6,
-    /// 11.7.1.1, ADR 0707).
+    /// 11.7.1.1, ADR 0707), et un `steal` que les Gigs que son voleur a le droit de voler ([`Reading::stealable`]).
     pub fn candidates(&self, role: &str) -> Result<Candidates, Guard> {
         let inner = self.printed_candidates(role)?;
         let AskedNode::Instruction(instruction) = &self.node else {
             return Ok(inner);
         };
+        if role == "target" && instruction.verb == Verb::Steal {
+            return self.stealable(inner);
+        }
         if role != "target" || instruction.verb != Verb::Play || instruction.free == Some(true) {
             return Ok(inner);
         }
@@ -289,6 +293,28 @@ impl<'a> Reading<'a> {
         }
         Ok(Candidates {
             designations: kept,
+            may_fail_to_find: inner.may_fail_to_find,
+        })
+    }
+
+    /// Les Gigs qu'un `steal` par un effet offre : ceux qu'aucune interdiction en vigueur ne protège de la pièce qui vole
+    /// (2.6, 11.5.1.3, FAQ A61, ADR 0904), lues par le lecteur du vol d'une attaque ([`StealBars`]). Aucun ne reste : rien
+    /// ne se choisit (10.7, 10.31.2). Un vol sans voleur sur le plateau — la source partie, il est au joueur — n'a pas de
+    /// power : aucune interdiction de pièce ne le couvre.
+    fn stealable(&self, inner: Candidates) -> Result<Candidates, Guard> {
+        let Some(thief) = super::gigs::thief(self)? else {
+            return Ok(inner);
+        };
+        let question = Question::of(self.state, play_rules::book()?);
+        let bars = StealBars::of(&question, &thief, self.effect.controller)?;
+        let kept = inner.designations.into_iter().filter(|id| {
+            designation::die_of(id)
+                .and_then(|die| gig_values::located(self.state, &die))
+                .is_none_or(|(_, die)| bars.on(die).is_none())
+        });
+
+        Ok(Candidates {
+            designations: kept.collect(),
             may_fail_to_find: inner.may_fail_to_find,
         })
     }

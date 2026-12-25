@@ -2,22 +2,28 @@
 //!
 //! `steal_gig` — 11.5.1.4 : l'attaquant choisit les Gigs UN à UN, dans la Gig area qui défend, quel que soit leur
 //! propriétaire ou leur valeur, jamais deux fois le même (11.5.1.4.2). Aucun dé ne bouge pendant les choix ; c'est
-//! [`super::steal`] qui les déplace ensemble quand la demande se ferme. Comme en PHP, l'offre ne lit ni la power ni
-//! les restrictions : celles-ci limitent le COMPTE de `AttackReading::toSteal()`, pas les candidats de `StealRules`.
+//! [`super::steal`] qui les déplace ensemble quand la demande se ferme. Un Gig qu'une interdiction protège de l'attaquant
+//! n'est pas offert : elles s'appliquent AVANT le choix (11.5.1.3, ADR 0904), par le lecteur que le vol d'un effet lit aussi
+//! ([`StealBars`]).
 
+use crate::effect::persistent::Question;
 use crate::referee::Guard;
 use crate::request::{ActionKind, ActionVerdict, LegalAction, Offer, PendingRequest, RequestKind, designation};
 use crate::state::{DieIdentity, GameState, GigDie};
 
 use super::index;
+use super::play_rules::book;
+use super::restrictions::StealBars;
 
-/// `TurnOffer::offer()` pour `steal` : un candidat par dé de la Gig area adverse, celui déjà choisi refusé, trié par
-/// identifiant par [`Offer::new`]. Une offre vide est refusée par le PHP ; le Rust le nomme au lieu de lever.
+/// `TurnOffer::offer()` pour `steal` : un candidat par dé de la Gig area adverse, celui déjà choisi et celui interdit
+/// refusés, trié par identifiant par [`Offer::new`]. Une offre vide est refusée par le PHP ; le Rust le nomme au lieu de lever.
 pub(crate) fn offer(state: &GameState, request: &PendingRequest) -> Result<Offer, Guard> {
     let seat = request.seat;
+    let question = Question::of(state, book()?);
+    let bars = bars(&question, seat)?;
     let legal = candidates(state, seat)
         .into_iter()
-        .filter(|action| refusal(state, seat, action).is_none())
+        .filter(|action| refusal(state, seat, action, bars.as_ref()).is_none())
         .collect();
 
     Offer::new(request.clone(), legal, None)
@@ -26,34 +32,52 @@ pub(crate) fn offer(state: &GameState, request: &PendingRequest) -> Result<Offer
 
 /// Le jugement d'une réponse à la demande `steal`, dans l'ordre d'`Offer::judge()` : le siège demandé, l'identifiant,
 /// puis le refus de `StealRules` pour une action de cette demande qui n'est pas offerte.
-pub(crate) fn judge(state: &GameState, request: &PendingRequest, seat: i64, action_id: &str) -> ActionVerdict {
+pub(crate) fn judge(
+    state: &GameState,
+    request: &PendingRequest,
+    seat: i64,
+    action_id: &str,
+) -> Result<ActionVerdict, Guard> {
     let kind = request.kind;
     if seat != request.seat {
-        return ActionVerdict::refuse(
+        return Ok(ActionVerdict::refuse(
             kind.rule(),
             format!(
                 "Seat {seat} is not asked: the `{}` request waits for seat {}.",
                 kind.as_str(),
                 request.seat
             ),
-        );
+        ));
     }
     let action = match LegalAction::parse(action_id) {
         Some(action) if action.kind().request() == RequestKind::Steal => action,
         _ => {
-            return ActionVerdict::refuse(
+            return Ok(ActionVerdict::refuse(
                 kind.rule(),
                 format!(
                     "\"{action_id}\" is not a legal action of the `{}` request.",
                     kind.as_str()
                 ),
-            );
+            ));
         }
     };
-    match refusal(state, seat, &action) {
+    let question = Question::of(state, book()?);
+    let bars = bars(&question, seat)?;
+
+    Ok(match refusal(state, seat, &action, bars.as_ref()) {
         Some(refused) => refused,
         None => ActionVerdict::accept(action),
-    }
+    })
+}
+
+/// Les interdictions qui couvrent l'attaquant, `None` sans attaque en cours.
+fn bars<'a>(question: &Question<'a>, seat: i64) -> Result<Option<StealBars<'a>>, Guard> {
+    question
+        .state()
+        .attack
+        .as_ref()
+        .map(|attack| StealBars::of(question, &attack.attacker, seat))
+        .transpose()
 }
 
 /// `StealRules::candidates()` : tous les dés de la Gig area du siège adverse, dans l'ordre de la zone. Les dés déjà
@@ -72,8 +96,9 @@ fn candidates(state: &GameState, seat: i64) -> Vec<LegalAction> {
 }
 
 /// `StealRules::refusal()`, dans l'ordre du PHP : une seule désignation (`Board::arity`), un dé présent dans la Gig
-/// area adverse (11.5.1.4), puis pas déjà choisi (11.5.1.4.2). `None` quand rien ne refuse.
-fn refusal(state: &GameState, seat: i64, action: &LegalAction) -> Option<ActionVerdict> {
+/// area adverse (11.5.1.4), qu'aucune interdiction ne protège (11.5.1.3, ce que le PHP ne refusait pas), puis pas déjà
+/// choisi (11.5.1.4.2). `None` quand rien ne refuse.
+fn refusal(state: &GameState, seat: i64, action: &LegalAction, bars: Option<&StealBars>) -> Option<ActionVerdict> {
     let designates = action.designates();
     if designates.len() != 1 {
         return Some(ActionVerdict::refuse(
@@ -88,8 +113,8 @@ fn refusal(state: &GameState, seat: i64, action: &LegalAction) -> Option<ActionV
     let die = designation::die_of(&designates[0]);
     let held = die
         .as_ref()
-        .is_some_and(|die| defending(state, seat).iter().any(|one| names(die, one)));
-    let Some(die) = die.filter(|_| held) else {
+        .and_then(|die| defending(state, seat).iter().find(|one| names(die, one)));
+    let (Some(die), Some(held)) = (die, held) else {
         return Some(ActionVerdict::refuse(
             "11.5.1.4",
             format!(
@@ -99,6 +124,15 @@ fn refusal(state: &GameState, seat: i64, action: &LegalAction) -> Option<ActionV
             ),
         ));
     };
+    if let Some(bar) = bars.and_then(|bars| bars.on(held)) {
+        return Some(ActionVerdict::refuse(
+            "11.5.1.3",
+            format!(
+                "{} can't be stolen: « {} » ({}) takes precedence.",
+                designates[0], bar.node.text, bar.card
+            ),
+        ));
+    }
     let already = state.attack.as_ref().is_some_and(|attack| {
         attack
             .chosen

@@ -98,11 +98,11 @@ fn les_pas_les_offres_et_les_reponses_sont_ceux_du_php() {
     // restriction-legend-low, restriction-unit, restriction-legend-unit, restriction-no-filters — review 3.27,
     // C1 et C5 : des dés qui discriminent chaque lecture fausse du filtre, et le nœud sans filtres qui barre
     // tout dé —, plus les croisements du rebase restriction-fewer et restriction-fewer-capped, restriction de vol
-    // croisée avec StealsFewer et le plafond des Gigs) ; six offres, six refus et sept réponses acceptées — choisir le dé barré
-    // reste accepté, le PHP faisant foi (les restrictions limitent le compte à choisir, pas les candidats).
+    // croisée avec StealsFewer et le plafond des Gigs) ; six offres, sept refus et six réponses acceptées — choisir le dé barré
+    // est refusé depuis la cyberpunk E14/0.4 (11.5.1.3, ADR 0904), le seul cas de ce vecteur que le PHP n'a pas écrit tel quel.
     assert_eq!(advances, 41);
     assert_eq!(offers, 6);
-    assert_eq!((refused, answered), (6, 7));
+    assert_eq!((refused, answered), (7, 6));
 }
 
 #[test]

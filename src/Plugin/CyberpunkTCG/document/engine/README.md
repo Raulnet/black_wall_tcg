@@ -121,7 +121,7 @@ la refuse et sa règle (`Offer::judge()`, `ActionVerdict` — le refus de la sé
 | `roll_in` — « Roll in : choisissez un dé » | 8.6.5.1 | `roll_gig` (8.6.5.1, le d20 seulement s'il est seul — 8.6.5.1.1) |
 | `main_phase` — « Main Phase · à vous » | 8.10 | `sell_for_turn` (8.11.1), `call_legend` (11.14.2.1), `play_unit` (4.6), `play_gear` (4.10), `play_program` (4.14), `play_legend` (4.5), `go_solo` (11.29.1, [les mots-clefs](#les-mots-clefs)), `activate` (10.18, [plus bas](#les-demandes-des-effets)), `attack` (9.3), `pass_turn` (8.9) |
 | `react` — « React Step » | 9.7 | `react_call_legend` (11.14.2.2), `block` (9.9, 11.28), `react_play_program` (9.10.1), `react_activate` (9.10, 11.30.1.2, ADR 0801, ADR 0810), `end_react_step` (9.12) |
-| `steal` — « Choisissez les Gigs à voler » | 11.5.1.4 | `steal_gig` (11.5.1.4.2), un dé à la fois |
+| `steal` — « Choisissez les Gigs à voler » | 11.5.1.4 | `steal_gig` (11.5.1.4.2), un dé à la fois, sauf un Gig qu'une [interdiction](#les-interdictions-a-duree) protège de l'attaquant (11.5.1.3) |
 | `optional_effect` — « Appliquer l'effet ? » | 2.1.1 | `apply_effect`, `decline_effect` (2.1.1 ; 2.7 un coût, 10.26 un remplacement) |
 | `choose_targets` — « Choisissez les cibles » | 10.31.2 | `choose_targets` (une sélection entière), `choose_no_target` (2.8) |
 | `choose_option` — « Choisissez un effet » | 10.31 | `choose_option` (une option, ou un type de carte) |
@@ -984,7 +984,8 @@ next turn* », « *can attack rival Units this turn* », « *must attack next tu
 [`effect/choice_verbs.rs`](../../../../../native/cyberpunk/src/effect/choice_verbs.rs) écrit un effet à durée sans montant sur les
 pièces qu'elle nomme, qui survit à sa source (10.23, FAQ A58, A294), et
 [`Restrictions`](../../../../../native/cyberpunk/src/turn/restrictions.rs) le lit au ready, à l'attaque, au passage
-du tour, au vol et à la défaite d'un combat, « *can't* » l'emportant (2.6). « *The next time this Unit attacks this
+du tour, au vol — celui d'une attaque et celui d'un effet, qui n'offrent ni l'un ni l'autre un Gig interdit (11.5.1.3, FAQ A61,
+[ADR 0904](../../../../../docs/adr/0904-un-gig-interdit-de-vol-n-est-pas-offert-douze-fils-au-plafond-la-forme-d-une-main-par-types.md)) — et à la défaite d'un combat, « *can't* » l'emportant (2.6). « *The next time this Unit attacks this
 turn* » finit à cette attaque ([`effect/lasting.rs::attacked()`](../../../../../native/cyberpunk/src/effect/lasting.rs)) ; « *these effects* » donnés à
 une Unit sont tenus par elle ([`GivenEffects`](../../../../../native/cyberpunk/src/effect/executor.rs)) ; une condition qui
 regarde le tour en arrière (« *unless you played a Program this turn* ») lit la marque que son événement écrit

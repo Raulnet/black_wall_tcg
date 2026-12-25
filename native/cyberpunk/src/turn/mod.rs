@@ -9,7 +9,7 @@
 //! | `start` | `Turn\StartPhaseSteps` : la Start Phase (8.6) | 3.3 : tout sauf `start_of_turn_effects` (3.29) |
 //! | `end` | `Turn\EndOfTurnSteps` : `pass()` (8.9) et la fin du tour (8.16 → 8.18) | 3.3 : `begin_overtime`, `begin_turn` ; 3.5 : `pass()`, `lose_lag`, `reset_turn_actions` ; 3.29 : les deux autres |
 //! | `pass_rules` | `Request\Turn\PassRules`, et `Offer::judge()` de la demande `main_phase` pour `pass_turn` | 3.5 ; les autres réponses : 3.6 et suivantes |
-//! | `restrictions` | `Effect\Restriction\Restrictions` : `inForce`, `covers`, `forbids`, `barsSteal`, `obliged` — le lecteur entier, effets à durée ET lignes persistantes (rebase 3.27 sur main) | 3.3, 3.5 : un effet à durée qui nomme ses cartes ; 3.27 : le lecteur entier |
+//! | `restrictions` | `Effect\Restriction\Restrictions` : `inForce`, `covers`, `forbids`, `barsSteal` (`StealBars`), `obliged` — le lecteur entier, effets à durée ET lignes persistantes (rebase 3.27 sur main) | 3.3, 3.5 : un effet à durée qui nomme ses cartes ; 3.27 : le lecteur entier |
 //! | `attack_reading` | `Turn\AttackReading::left()` : l'attaque finie dès qu'une de ses cartes quitte le terrain (9.13) | 3.3 |
 //! | `roll_in_rules` | `Request\Turn\RollInRules` et l'offre de `roll_in` (`TurnOffer`) : `roll_gig`, ses refus | 3.4 |
 //! | `roll_in` | `Turn\RollIn::consequence()` : le Gig choisi roulé et posé (8.6.5) | 3.4 |
@@ -33,7 +33,7 @@
 //! | `power` | `Card\CurrentPower::of()` : la power courante relue de l'état — imprimée, Gears équipés, modificateurs des effets à durée et des effets persistants | 3.14 ; 3.25 : les persistants |
 //! | `defeat` | `Turn\Defeat::of()` : la pièce vaincue et ses Gears au trash de leur propriétaire, une Legend retirée du jeu | 3.14 |
 //! | `fight` | `Turn\Fight::step()` : la comparaison des powers, les perdants, les défaites, la fin de l'attaque — chaque garde nomme ce qui n'est pas porté | 3.14 |
-//! | `steal_rules` | `Request\Turn\StealRules` et l'offre de `steal` : chaque dé adverse non déjà choisi, les refus de `steal_gig` | 3.15 |
+//! | `steal_rules` | `Request\Turn\StealRules` et l'offre de `steal` : chaque dé adverse volable et non déjà choisi, les refus de `steal_gig` | 3.15 |
 //! | `steal` | `Turn\Steal` et `Turn\AttackAnswers::steal()` : l'ouverture, les choix, les remplacements déjà décidés, le déplacement groupé, l'overtime et la fin de l'attaque — chaque garde nomme ce qui n'est pas porté | 3.15 |
 //! | [`overtime`] | `Turn\OvertimeWin` : la victoire d'overtime (1.11, 1.13), lue là où un dé change de Gig area — le vol ([`steal`]) et, après chaque instruction, l'exécuteur des effets | 3.15 au vol ; 3.16 : le module partagé que l'exécuteur appellera (3.18+) |
 //!
@@ -103,7 +103,7 @@
 //!
 //! **Le Steal Step à la fiche 3.15** : `open_steal_step` montre la power, le nombre brut de vols et `toChoose`, puis
 //! ouvre la demande `steal` ; son offre ([`steal_rules`]) contient chaque dé adverse non déjà choisi, trié par
-//! identifiant — comme en PHP, les restrictions limitent le COMPTE à choisir, pas les candidats. `steal_gig` est jugée
+//! identifiant, sauf ceux qu'une interdiction de vol protège de l'attaquant (11.5.1.3, ADR 0904). `steal_gig` est jugée
 //! par [`steal_rules::judge`](self::steal_rules) puis ajoute le dé à `attack.chosen` sans le déplacer
 //! ([`steal::choose`](self::steal)). Quand les choix sont clos, [`steal::step`](self::steal) applique les remplacements
 //! DÉJÀ décidés, efface leurs marques, déplace les dés ensemble dans l'ordre choisi en gardant propriétaire et valeur,

@@ -378,7 +378,7 @@ fn answer_effect(state: GameState, request: &PendingRequest, seat: i64, action_i
 /// `answer()` sur la demande `steal` (fiche 3.15) : le verdict de `StealRules`, puis `AttackAnswers::steal()` qui
 /// ajoute le dé à `attack.chosen` sans le déplacer et rouvre la demande tant qu'il reste un choix. Passé par `kept()`.
 fn answer_steal(state: GameState, request: &PendingRequest, seat: i64, action_id: &str) -> Result<Answer, Guard> {
-    let verdict = turn::judge_steal(&state, request, seat, action_id);
+    let verdict = turn::judge_steal(&state, request, seat, action_id)?;
     let Some(action) = verdict.action() else {
         return Ok(Answer::refused(verdict, state));
     };

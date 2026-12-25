@@ -1,6 +1,6 @@
 //! `Turn\Steal` et `Turn\AttackAnswers::steal()` (fiche 3.15) : l'ouverture du Steal Step, le choix des Gigs et leur
-//! déplacement ensemble. Porté du moteur PHP retiré, y compris lorsque `StealRules` offre un dé que `AttackReading::stealable()`
-//! ne compte pas : les restrictions limitent le nombre à choisir, pas les candidats de l'offre.
+//! déplacement ensemble. Porté du moteur PHP retiré, sauf en un point : un Gig qu'une interdiction protège n'est ni compté ni
+//! offert (11.5.1.3, ADR 0904), là où le PHP l'offrait encore.
 //!
 //! Le chemin servi reproduit l'état, `revealed` et la demande suivante à l'octet. Ce que les fiches ultérieures portent
 //! reste nommé : les restrictions — ligne persistante comme effet à durée — sont lues depuis la fiche 3.27
@@ -21,6 +21,7 @@ use crate::state::{Attack, DieIdentity, DieShape, GameState, GigDie, PendingRequ
 use crate::turn::skipped::SkippedEffect;
 
 use super::play_rules::book;
+use super::restrictions::StealBars;
 use super::triggering::Triggering;
 use super::{TurnStep, active, index, overtime, power};
 
@@ -104,7 +105,7 @@ fn reading(state: &GameState, attack: &Attack) -> Result<Reading, Guard> {
     // Les lecteurs persistants de power sont lus par `power::of` depuis la fiche 3.25.
     let power = power::of(state, &attack.attacker)?;
     let steals = steals(power);
-    let stealable = stealable(state, attack, power)?;
+    let stealable = stealable(state, attack)?;
     let fewer = steals_fewer(state, &attack.attacker)?;
     let to_choose = (steals - fewer).max(0).min(stealable as i64);
 
@@ -288,23 +289,16 @@ fn protected(state: GameState, attack: &Attack, book: &CardBook) -> Result<Prote
     })
 }
 
-/// `AttackReading::stealable()` (E8/2.23.2, 11.5.1.3) : les Gigs de la Gig area défensive que l'attaquant peut
-/// voler — tous, sauf ceux qu'une interdiction de vol en vigueur lui barre (`Restrictions::barsSteal()` et
-/// `StealFilter`, lus par le lecteur des restrictions [`super::restrictions`], fiche 3.27, ligne persistante
-/// comprise). Une attaque sur la Gig area est toujours déclarée (FAQ A60) :
-/// elle vole moins, ou rien. Le compte seulement est lu ici, comme `toSteal()` ne le compte.
-fn stealable(state: &GameState, attack: &Attack, power: i64) -> Result<usize, Guard> {
+/// `AttackReading::stealable()` (E8/2.23.2, 11.5.1.3) : combien de Gigs de la Gig area défensive l'attaquant peut voler —
+/// tous, sauf ceux qu'une interdiction de vol en vigueur lui barre ([`StealBars`]), que [`super::steal_rules`] n'offre pas
+/// non plus. Une attaque sur la Gig area est toujours déclarée (FAQ A60) : elle vole moins, ou rien.
+fn stealable(state: &GameState, attack: &Attack) -> Result<usize, Guard> {
     let active = active(state);
+    let question = Question::of(state, book()?);
+    let bars = StealBars::of(&question, &attack.attacker, active)?;
     let defending = &state.seats[index(1 - active)].zones.gig;
-    let question = Question::of(state, super::play_rules::book()?);
-    let mut count = 0;
-    for die in defending {
-        if super::restrictions::bars_steal(&question, &attack.attacker, active, power, die)?.is_none() {
-            count += 1;
-        }
-    }
 
-    Ok(count)
+    Ok(defending.iter().filter(|die| bars.on(die).is_none()).count())
 }
 
 /// `StealsFewer::of()` (fiche 3.25) : combien de Gigs l'attaquant vole en moins maintenant — porté par

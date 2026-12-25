@@ -27,7 +27,7 @@ use super::condition::{Frame, Resolving};
 use super::forms::{self, Unread};
 use super::handlers::VerbHandler;
 use super::target_rules::TargetSpan;
-use super::{ability, asked, designated, gig_moves, gig_values, targets, verbs, zone_verbs};
+use super::{ability, asked, designated, gig_moves, gig_values, paths, targets, verbs, zone_verbs};
 
 /// Les gestionnaires des verbes des Gigs et des Eddies : ce que chacun ne lit pas d'une instruction, et ce qu'il fait
 /// ([`super::handlers`]). L'exécuteur a déjà résolu une ligne de remplacement (3.26) et servi une instruction que la
@@ -338,6 +338,27 @@ fn steal(
         },
         skipped: heard.skipped,
     }))
+}
+
+/// La pièce qui vole, lue par la demande qui offre les Gigs ([`targets::Reading::candidates`]) comme [`steal_actor`] la
+/// lira à la résolution : une seule lecture du voleur.
+pub(super) fn thief(reading: &targets::Reading) -> Result<Option<String>, Guard> {
+    let Some(node) = paths::at(reading.ability, reading.next) else {
+        return Ok(None);
+    };
+    let context = Resolving {
+        state: reading.state,
+        book: reading.book,
+        effect: reading.effect,
+        ability: reading.ability,
+        line_index: reading.effect.line,
+        line_bearer: reading.line.bearer.is_some(),
+        next: reading.next,
+        done: reading.done,
+        chance: None,
+    };
+
+    steal_actor(&context, node, reading.next)
 }
 
 /// `StealHandler::actor()` : la pièce qui vole — celle que le rôle `actor` désigne, sinon la source si

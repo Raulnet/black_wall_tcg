@@ -26,15 +26,15 @@
 //! | [`in_force`] `attack` / `only` | `AttackPermits::restricted()` (9.3.2.3) | `turn/attack_rules` |
 //! | [`in_force`] `attack` / `can` | `AttackPermits::grants()` (FAQ A170) | `turn/attack_rules` |
 //! | [`obliged`] | `Restrictions::obliged()` lu par `PassRules` (FAQ A92, A93) | `turn/pass_rules` |
-//! | [`bars_steal`] | `Restrictions::barsSteal()` et `StealFilter` lus par `AttackReading::stealable()` (11.5.1.3) | `turn/steal` |
+//! | [`StealBars`] | `Restrictions::barsSteal()` et `StealFilter` (11.5.1.3) | `turn/steal`, `turn/steal_rules`, `effect/targets` |
 //! | [`forbids`] `defeat` | `AttackReading::defeatedInFight()` (11.4.2.3.3, 11.4.2.3.4, ADR 0702) | `turn/fight` |
 //!
 //! Une forme de ligne persistante hors du recensement suivi de `effect/persistent/reader` (`check_served`)
 //! rend `unserved_form` avant d'atteindre ces lecteurs : le garde-fou est celui de la fiche 3.25, les ensembles
 //! épinglés par le recensement du module de tests ci-dessous documentant quelles lignes le corpus imprime.
 //!
-//! `StealHandler` (le vol par EFFET) ne lit aucune interdiction de vol en vigueur : seule l'attaque les lit
-//! (`Turn/AttackReading.php`) — écart de règle du PHP rapporté à Raulnet, reproduit tel quel.
+//! Le vol par un effet lit les mêmes interdictions que celui d'une attaque, et ni l'un ni l'autre n'offre un Gig interdit
+//! (cyberpunk E14/0.4, ADR 0904, 2.6, FAQ A57 et A61) ; le moteur PHP retiré ne les lisait que pour le compte d'une attaque.
 
 #[cfg(test)]
 use std::collections::{BTreeMap, BTreeSet};
@@ -185,23 +185,40 @@ pub(crate) fn forbids<'a>(
     Ok(None)
 }
 
-/// `Restrictions::barsSteal()` (11.5.1.3) : l'interdiction de vol qui retient l'acteur `id` de `seat`, de power
-/// `power`, de voler `die` — « rival Units can't steal friendly Gigs with value higher than their power »
-/// —, lue avec sa power MAINTENANT, jamais figée (FAQ A59 : une valeur égale à la power reste volable).
-pub(crate) fn bars_steal<'a>(
-    question: &Question<'a>,
-    id: &str,
-    seat: i64,
+/// Les interdictions de vol qui couvrent un voleur (2.6, 11.5.1.3) : « rival Units can't steal friendly Gigs with value
+/// higher than their power » —, lues UNE fois pour tous les dés d'une Gig area. **Les deux vols les lisent ici** : celui
+/// d'une attaque (`turn/steal`, `turn/steal_rules`) et celui d'un effet (`effect/targets`, FAQ A61). La power est celle du
+/// voleur MAINTENANT, jamais figée, et ne se lit que si une interdiction le couvre.
+pub(crate) struct StealBars<'a> {
+    bars: Vec<InForce<'a>>,
     power: i64,
-    die: &GigDie,
-) -> Result<Option<InForce<'a>>, Guard> {
-    for in_force in in_force(question, Verb::Steal, Modality::Cannot)? {
-        if covers(question.state(), &in_force, id, seat)? && steal_filter_matches(in_force.node, die, power) {
-            return Ok(Some(in_force));
+}
+
+impl<'a> StealBars<'a> {
+    /// Les interdictions en vigueur qui couvrent le voleur `thief`, du siège `seat`.
+    pub(crate) fn of(question: &Question<'a>, thief: &str, seat: i64) -> Result<Self, Guard> {
+        let mut bars = Vec::new();
+        for in_force in in_force(question, Verb::Steal, Modality::Cannot)? {
+            if covers(question.state(), &in_force, thief, seat)? {
+                bars.push(in_force);
+            }
         }
+        let power = if bars.is_empty() {
+            0
+        } else {
+            super::power::asked(question, thief)?
+        };
+
+        Ok(StealBars { bars, power })
     }
 
-    Ok(None)
+    /// L'interdiction qui protège ce dé du voleur, `None` s'il peut le voler (FAQ A59 : une valeur égale à la power
+    /// reste volable).
+    pub(crate) fn on(&self, die: &GigDie) -> Option<&InForce<'a>> {
+        self.bars
+            .iter()
+            .find(|in_force| steal_filter_matches(in_force.node, die, self.power))
+    }
 }
 
 /// `StealFilter::matches()` : chaque filtre de valeur du nœud doit tenir — la valeur du dé contre la power
