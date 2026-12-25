@@ -106,6 +106,11 @@ fn attacking(thief: &str, gigs: &[Value], bar: Option<&str>) -> Value {
 
 /// Gorilla Arms sur l'attaquant, qui a déjà choisi `chosen` : le vol de l'attaque, puis celui de l'effet demandé.
 fn gorilla(thief: &str, gigs: &[Value], chosen: &[&str], bar: Option<&str>) -> (Value, Vec<Value>) {
+    until_asked(gorilla_attacking(thief, gigs, chosen, bar))
+}
+
+/// Le même état, avant que rien ne soit volé.
+fn gorilla_attacking(thief: &str, gigs: &[Value], chosen: &[&str], bar: Option<&str>) -> Value {
     let mut state = attacking(thief, gigs, bar);
     let field = state["seats"][0]["zones"]["field"].as_array_mut().unwrap();
     field.push(piece("s0-m93", "gorilla-arms", 0, Value::Null, json!("s0-m90")));
@@ -113,7 +118,7 @@ fn gorilla(thief: &str, gigs: &[Value], chosen: &[&str], bar: Option<&str>) -> (
         .iter()
         .map(|shape| json!({ "owner": 1, "shape": shape }))
         .collect();
-    until_asked(state)
+    state
 }
 
 /// Appetite for Destruction attend que l'attaquant gagne le combat qui se résout : il vole aussi un Gig.
@@ -241,4 +246,63 @@ fn le_vol_d_une_attaque_n_offre_pas_un_gig_interdit() {
         assert!(refusal.message.contains(bar), "{}", refusal.message);
         served(answer(&state, &format!("steal_gig:{}", allowed[0])));
     }
+}
+
+/// **La limite du voleur parti** (`document/engine/README.md#le-voleur-parti`, ADR 0905) : figée ici, pas approuvée.
+///
+/// Gorilla Arms attend, son vol pas encore résolu, et un autre effet du même siège vainc l'Unit d'abord (10.12). Cet autre
+/// effet, « Each player defeats one of their Units » (Live with the Aftermath), est ajouté à la main dans l'état ; c'est le
+/// moteur qui joue la défaite, et le Gear part avec l'Unit (11.6.3).
+#[test]
+fn le_vol_de_gorilla_arms_est_celui_du_joueur_quand_l_unit_est_partie() {
+    // Power 9 : Chrome Fang protège le d12 à 12 d'une Unit ; Westbrook Netrunner, le d6 à 5 d'une Legend.
+    let gigs = [die("d4", 1), die("d6", 5), die("d12", 12)];
+    let all = ["s1-d12", "s1-d6"];
+    for (thief, bar, allowed, zone) in [(UNIT, FANG, "s1-d6", "trash"), (LEGEND, NETRUNNER, "s1-d12", "removed")] {
+        let mut state = gorilla_attacking(thief, &gigs, &["d4"], Some(bar));
+        // « When a friendly Unit steals a d6 » : elle entend un vol d'Unit, pas celui d'un joueur.
+        let field = state["seats"][0]["zones"]["field"].as_array_mut().unwrap();
+        field.push(piece("s0-m94", "6th-street-recruits", 0, json!("ready"), Value::Null));
+        while state["effects"]["pending"] == json!([]) {
+            state = served(handle(GameRoute::Advance, &state, json!({})))["state"]["payload"].clone();
+        }
+
+        let (stays, _) = until_asked(state.clone());
+        assert_eq!(offered(&stays), [allowed], "{bar} : tant que l'Unit est là");
+
+        state["effects"]["sequence"] = json!(2);
+        let pending = state["effects"]["pending"].as_array_mut().unwrap();
+        pending.push(json!({
+            "id": 2, "controller": 0, "line": 0, "trigger": null, "node": null, "bound": [],
+            "source": { "id": "s0-m95", "card": "live-with-the-aftermath", "owner": 0, "seat": 0, "zone": "trash", "faceUp": true, "power": null }
+        }));
+        let (ordering, _) = until_asked(state);
+        assert_eq!(ordering["request"]["kind"], "order_effects");
+        let defeating = served(answer(&ordering, "resolve_effect:e2"))["state"]["payload"].clone();
+        let (defeating, _) = until_asked(defeating);
+        let gone = served(answer(&defeating, "choose_targets:s0-m90"))["state"]["payload"].clone();
+        let (gone, _) = until_asked(gone);
+        let ids = |zone: &str| gone["seats"][0]["zones"][zone].to_string();
+        assert!(ids(zone).contains("s0-m90") && ids("trash").contains("s0-m93"));
+
+        assert_eq!(gone["request"]["kind"], "choose_targets");
+        assert_eq!(offered(&gone), all, "{bar} ne couvre plus personne");
+        // Le Gig protégé se vole ; le d6, sans qu'une Unit l'ait volé.
+        for gig in all {
+            let after = served(answer(&gone, &format!("choose_targets:{gig}")))["state"]["payload"].clone();
+            let (_, steps) = until_asked(after);
+            let stolen = steps.iter().find(|step| step["revealed"]["verb"] == "steal").unwrap();
+            assert_eq!(stolen["revealed"]["gigs"][0]["die"], gig);
+            assert_eq!(stolen["revealed"]["pending"], 0, "aucune Unit n'a volé");
+        }
+    }
+    // Le témoin : volé par l'Unit encore là, le même d6 est entendu.
+    let mut state = gorilla_attacking(UNIT, &gigs, &["d4"], Some(FANG));
+    let field = state["seats"][0]["zones"]["field"].as_array_mut().unwrap();
+    field.push(piece("s0-m94", "6th-street-recruits", 0, json!("ready"), Value::Null));
+    let (state, _) = until_asked(state);
+    let after = served(answer(&state, "choose_targets:s1-d6"))["state"]["payload"].clone();
+    let (_, steps) = until_asked(after);
+    let stolen = steps.iter().find(|step| step["revealed"]["verb"] == "steal").unwrap();
+    assert_eq!(stolen["revealed"]["pending"], 1);
 }

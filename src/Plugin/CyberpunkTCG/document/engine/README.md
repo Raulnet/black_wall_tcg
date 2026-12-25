@@ -1071,6 +1071,17 @@ sorte moins cher chaque tour, « *your next Program* » — se lit là où le ge
 ([`effect/persistent/gestures.rs`](../../../../../native/cyberpunk/src/effect/persistent/gestures.rs)), et plusieurs remplacements de même sorte sur une
 action se demandent au joueur affecté
 ([`effect/replacement.rs`](../../../../../native/cyberpunk/src/effect/replacement.rs), ADR 0710).
+
+<a id="le-voleur-parti"></a>
+**Limite : le vol de Gorilla Arms quand son Unit a quitté le plateau.** Le Gear est parti avec elle (11.6.3) ; le moteur
+donne alors le vol au joueur. Aucune interdiction de pièce ne le couvre, donc tous les Gigs sont offerts, et aucun « *When a
+friendly Unit steals…* » ne l'entend. La règle 11.5.1.1 demande un « *actor* » à chaque vol sans dire lequel est celui d'une
+pièce partie. Le comportement est gardé
+([ADR 0905](../../../../../docs/adr/0905-un-worker-joue-les-campagnes-les-eddies-d-un-may-pay-comptent-le-contrat-reste-en-1-3-une-graine-pour-tous-les-adversaires.md))
+et tenu par [`steal_by_effect.rs`](../../../../../native/cyberpunk/tests/steal_by_effect.rs). Il ne vaut pas pour Appetite for
+Destruction, et la règle 10.10.1 est à lire avant d'y toucher :
+[E14/4.2](../../../../../docs/tasks/cyberpunk/E14-simulations/4.2-le-worker-des-campagnes-et-deux-restes.md#voleur).
+
 La livraison et ses doutes :
 [cyberpunk E8/2.12](../../../../../docs/tasks/cyberpunk/E8-moteur/2.12-la-file-des-effets-en-attente-et-l-executeur.md#livree),
 [E8/2.13](../../../../../docs/tasks/cyberpunk/E8-moteur/2.13-les-declencheurs-a-mot-clef.md#livree),
