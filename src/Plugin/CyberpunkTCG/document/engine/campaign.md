@@ -84,6 +84,8 @@ tenue par [sa garde](synthesis.md), et les réglages que le service dit avoir lu
 - **Une heure par défaut** : la réponse n'arrive qu'à la fin. C'est environ sept millions de parties au débit que douze fils
   [tiennent](speed.md#plafond), un million et demi sur un seul *(calculé)*. Les autres routes gardent leurs soixante secondes.
 
+**Un exemple à grande échelle** : [la première étude](../study/README.md), 41 campagnes sur les neuf listes, leurs configurations suivies.
+
 <a id="ecran"></a>
 ## La créer, la lire et en comparer deux à l'écran
 

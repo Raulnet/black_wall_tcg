@@ -246,6 +246,9 @@ make cyberpunk-campaign-launch ARGS="var/campagne.json --seed=11"
 # `campaign` plays a whole simulation campaign and returns its synthesis alone (E14/3.1); one of its games, replayed alone
 # from the body of that request and the game's rank (src/Plugin/CyberpunkTCG/document/engine/campaign.md)
 make cyberpunk-campaign-game REQUEST=campaign.json RANK=12         # TRACE=1: its whole trace
+# The first study of the nine lists (E14/5.2, src/Plugin/CyberpunkTCG/document/study/README.md): its 41 campaigns, short passes with a
+# minute of rest between two, 47 minutes, resumed where they stopped; then one replayed per list; then its tables rewritten
+make cyberpunk-study-play ARGS="--seed=11"                        # nine campaigns only, 11 minutes; without ARGS, all; cyberpunk-study-replay, cyberpunk-study-tables (ARGS=--check)
 # Every state of the 81 measured games and of the fixture points, with their facts, exported by the engine,
 # one JSON per line into the gitignored `var/cyberpunk/state-corpus/`
 make cyberpunk-state-export                                       # the five checks below run it first

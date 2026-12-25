@@ -120,6 +120,8 @@ de la mise en place à la victoire.
   joue et se stocke par `cyberpunk:campaign:launch` ou par [ses routes](document/engine/campaign.md#api), et rend sa synthèse en comptes par signature adverse et par position (`Simulation/CyberpunkCampaignSynthesis`) — [la
   configuration](document/engine/campaign.md), [la synthèse](document/engine/synthesis.md). La signature d'un deck est son code de
   domaines, lu du texte de sa liste (`Simulation/CyberpunkDeckSignature`) — [les neuf](document/engine/campaign.md#signature).
+- **Une première étude des neuf listes jouées par `baseline`** : victoires par adversaire et par position, valeur de commencer, mains de
+  départ, chaque compte avec son échantillon — [l'étude](document/study/README.md), [ses tables](document/study/tables.md), générées.
 - **Le moteur lit un deck sans base** : le port du corpus imprimé servi par l'export des cartes, une liste lue en trois
   Legends et un main deck tenus à 7.3, et l'état d'origine d'une partie — [le deck d'une
   partie](document/engine/README.md#le-deck).
