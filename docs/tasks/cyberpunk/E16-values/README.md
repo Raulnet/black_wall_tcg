@@ -55,6 +55,8 @@ L'ADR 0908 pose neuf points. Neuf questions restent ouvertes, chacune avec une r
 
 **E16-4 — Ce qu'une synthèse relève de l'adversaire.** Sa règle est « tout se lit du deck étudié » ; l'ADR 0908 demande les values des deux sièges. *Recommandation* : une partie nouvelle de la synthèse, dans une version de son format, sans toucher aux parties existantes.
 
+**Sur E16-4, Raulnet le 2026-12-26** (« *Alors, justement ces "values" seront une moyenne de tout les match jouer, et on auras aussi une moyenne par domain Vs GGB, Vs RRG, etc...* ») : les values se publient à deux niveaux, la moyenne de tous les matchs joués et la moyenne par domaine adverse. *Remarque de Fable* : la synthèse est déjà rangée par signature adverse et par position ; le niveau « tous les matchs » est à ajouter.
+
 **E16-5 — L'étude de Raulnet.** `.local/la-value-dans-un-tcg.md` n'est pas suivie. *Recommandation* : `docs/VALUES.md` en reprend la thèse et la cite ; le fichier reste où il est tant que Raulnet ne dit pas autre chose.
 
 **E16-6 — Deux lectures du comportement d'un deck.** L'archétype tiré de la liste, qui sert de clef aux plans par matchup (ADR 0886), et la forme de la courbe agrégée, mesurée en partie (ADR 0908). *Recommandation de la relecture* : l'archétype de la liste reste la clef des plans tant que la courbe n'est pas mesurée sur assez de listes ; un désaccord entre les deux se publie comme un écart, il ne se lisse pas. *Remarque de Fable* : l'ADR 0886 nomme le prior d'archétype de Riftbound ; ce que Cyberpunk tire aujourd'hui d'une liste est à relever par la 0.1.
