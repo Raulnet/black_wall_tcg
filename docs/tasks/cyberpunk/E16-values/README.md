@@ -24,7 +24,9 @@ Une seule task cadrée par Fable le 2026-12-25, à la demande de Raulnet (ADR 09
 |---|---|---|
 | [0.1](0.1-les-documents-des-values.md) | Les documents des values | V0 |
 
-**La suite prévue, non cadrée** — une proposition de Fable, dans l'ordre : le dictionnaire des ressources en données, avec la garde de ses règles (V1) ; la comparaison de deux révisions du règlement Cyberpunk (V1) ; les cartes qui modulent une règle, dérivées du CardAst (V2) ; le relevé des values des deux sièges par le moteur Rust (V2) ; la synthèse d'une campagne qui les porte (V3) ; la courbe agrégée en pourcentage (V3) ; l'API et l'écran (V4) ; l'étude des neuf listes (V5).
+**La suite prévue, non cadrée** — une proposition de Fable, dans l'ordre : le dictionnaire des ressources en données, avec la garde de ses règles (V1) ; les cartes qui modulent une règle, dérivées du CardAst (V2) ; le relevé des values des deux sièges par le moteur Rust (V2) ; la synthèse d'une campagne qui les porte (V3) ; la courbe agrégée en pourcentage (V3) ; l'API et l'écran (V4) ; l'étude des neuf listes (V5).
+
+**Corrigé à la review de la 0.1, le 2026-12-26** : la comparaison de deux révisions du règlement Cyberpunk existe déjà (`tools/rules/cyberpunk/diff-rulebook.py`) ; elle sort de la suite prévue. Ce qui manque est la garde qui rattache une règle citée dans le dossier `values/` à son texte.
 
 ## Vagues
 
