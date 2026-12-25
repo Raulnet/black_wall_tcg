@@ -41,6 +41,8 @@ L'ADR 0908 pose neuf points. Neuf questions restent ouvertes, chacune avec une r
 
 **E16-1 — La référence d'une value sans ligne de base des règles.** Les €$ en ont une ; la Power au field et les Gigs n'ont pas de « ce que la règle donne seule ». *Recommandation* : la ligne de base du corpus, mesurée sur les listes de référence ; elle demande une campagne jouée d'abord.
 
+**E16-1 tranché par Raulnet le 2026-12-26** (« *la référence seras le deck adverse, et la moyenne de toute les autre campagne. Comme pour des éléve en classe, chacun fait son control, reçois une note et ensuite ce positionne face à la moyenne* ») : une value sans ligne de base des règles a deux références, le deck adverse et la moyenne des autres campagnes. *Lecture de Fable* : la note est la valeur brute relevée, tour par tour ; elle se situe ensuite contre la moyenne de la classe, et contre l'adversaire de la partie. « Les autres » campagnes : la moyenne ne compte pas le deck qu'on situe.
+
 **E16-2 — Un pourcentage quand la référence vaut zéro.** Aucun Gig au premier tour. *Recommandation* : la courbe d'une value commence au premier tour où sa référence n'est pas nulle, et le dit. *Complément de la relecture* : à ce tour la value n'a pas de valeur, et la moyenne se fait sur les values qui en ont une, leur nombre publié — sinon le poids égal varie d'un tour à l'autre sans le dire.
 
 **E16-3 — Où vivent les conversions d'une carte.** Dans le CardAst, ou dans un artefact dérivé à côté. *Recommandation* : à côté ; le CardAst dit ce qu'une carte fait, et son schéma ne bouge pas pour une lecture.
