@@ -5,7 +5,8 @@
 //! <a id="ne-peut-pas-attaquer"></a>
 //! **`cannotAttack`** est la règle qui interdit à cette Unit d'attaquer quelle que soit la cible — `2.6` sous une
 //! interdiction en vigueur, `9.3.1.1` quand elle a Lag et que rien ne le lève pour aucune cible —, et
-//! **`cannotAttackReason`** la même en mots. `null` pour un corps de la Legends area, qui n'attaque jamais de là.
+//! **`cannotAttackReason`** la même en mots, sans la carte ni son nom quand le siège ne la voit plus (un Program remis
+//! sous un deck, 5.5.4), comme un modificateur. `null` pour un corps de la Legends area, qui n'attaque jamais de là.
 
 use serde::Serialize;
 
@@ -137,14 +138,20 @@ fn barred<'a>(
 ) -> Result<Option<(&'static str, Reason<'a>)>, Guard> {
     let question = reading.question();
     if let Some(forbidding) = attack_rules::forbidding(question, seat, unit)? {
-        let name = &persistent::characteristics(reading.book(), forbidding.card)?.name;
+        let shown = !reading.hidden().hides(forbidding.source);
+        let text = if shown {
+            let name = &persistent::characteristics(reading.book(), forbidding.card)?.name;
+            format!("{PROHIBITED} · {name}")
+        } else {
+            PROHIBITED.to_owned()
+        };
 
         return Ok(Some((
             "2.6",
             Reason {
                 cause: "prohibition",
-                card: Some(forbidding.card),
-                text: format!("{PROHIBITED} · {name}"),
+                card: shown.then_some(forbidding.card),
+                text,
             },
         )));
     }

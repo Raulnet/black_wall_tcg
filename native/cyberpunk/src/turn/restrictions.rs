@@ -62,6 +62,8 @@ use super::play_rules::characteristics;
 pub(crate) struct InForce<'a> {
     pub node: &'a Instruction,
     pub controller: i64,
+    /// L'identité de la carte de l'interdiction, `card` la carte qu'elle imprime : la première dit si un siège la voit.
+    pub source: &'a str,
     pub card: &'a str,
     pub self_: Option<&'a str>,
     pub cards: Option<&'a [String]>,
@@ -101,6 +103,7 @@ pub(crate) fn in_force<'a>(
         found.push(InForce {
             node: active.effect,
             controller: active.controller,
+            source: active.source_id,
             card: active.source_card,
             self_: Some(active.self_id()),
             cards: None,
@@ -126,6 +129,7 @@ pub(crate) fn in_force<'a>(
         found.push(InForce {
             node: instruction,
             controller: lasting.controller,
+            source: &lasting.source.id,
             card: &lasting.source.card,
             self_: None,
             cards: Some(&lasting.cards),

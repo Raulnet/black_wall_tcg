@@ -151,3 +151,33 @@ fn aucune_carte_cachee_ni_la_graine_n_est_dans_la_vue_d_un_siege() {
     }
     assert!(looked > 0);
 }
+
+/// Un Program qui interdit d'attaquer (2.6), puis remis sous un deck : la raison reste, sans la carte ni son nom, pour
+/// les deux sièges (5.5.4) ; l'état lu en entier garde les deux.
+#[test]
+fn une_interdiction_partie_dans_un_deck_ne_nomme_plus_sa_carte() {
+    let mut state: Value = serde_json::from_str(vector()["attacker-away"]["state"].as_str().unwrap()).unwrap();
+    let deck = state["seats"][1]["zones"]["deck"].as_array_mut().unwrap();
+    let gone = deck.last_mut().unwrap();
+    gone["card"] = json!("chrome-reverie");
+    let source = json!({"id": gone["id"], "card": "chrome-reverie", "owner": 1, "seat": null, "zone": null,
+        "faceUp": true, "power": null});
+    state["effects"]["lasting"] = json!([{"source": source, "controller": 1, "line": 0, "at": "effects.0",
+        "cards": ["s0-m04"], "amount": null, "duration": "until_your_next_turn", "while": null, "turn": state["turn"]}]);
+    let written = state.to_string();
+    let named =
+        json!({"cause": "prohibition", "card": "chrome-reverie", "text": "ne peut pas attaquer · Chrome Reverie"});
+    let hidden = json!({"cause": "prohibition", "card": null, "text": "ne peut pas attaquer"});
+    for (seat, reason) in [(Some(0), &hidden), (Some(1), &hidden), (None, &named)] {
+        let Outcome::Answered(served) = view(&written, seat) else {
+            panic!("la vue n'est pas servie");
+        };
+        let served: Value = serde_json::from_str(served.as_str()).unwrap();
+        let bodies = served["board"]["seats"][0]["bodies"].as_array().unwrap();
+        let body = bodies.iter().find(|body| body["id"] == "s0-m04").unwrap();
+        assert_eq!(
+            (&body["cannotAttack"], &body["cannotAttackReason"]),
+            (&json!("2.6"), reason)
+        );
+    }
+}
