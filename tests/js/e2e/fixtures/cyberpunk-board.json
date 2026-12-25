@@ -280,28 +280,35 @@
     "harvestedFrom": "la partie de test du plateau (cyberpunk E9/4.1, ADR 0725, 0726) : humain gig control GGY contre CPU Hanako Control BBG, chaque point pris juste avant le geste de l'humain qu'une fiche d'écran du palier B joue ; tour 1 la vente de Take Control, Corpo Security jouée, puis Augmented Negotiators qu'il manque des €$ pour jouer (le refus) ; tour 3 l'appel de Hanako Arasaka: Daughter of the Emperor (aucun {Call}) et Augmented Negotiators ; tour 4 le CPU joue Peace Offering, attaque le Gig area et vole le d4 ; tour 5 Riot Shield équipé sur Augmented Negotiators, qui attaque Jacked-In Voodoo Boy dépensé et le vainc (3 contre 2) ; tour 7 l'attaque du Gig area, le vol du d4 rival, passer ; le design B3, B4, B5, B6, B8, B9, B10 (cp-anim-kit)",
     "record": {
         "provenance": {
-            "revision": "219f67a28",
-            "date": "2026-12-24",
+            "revision": "5039f2976",
+            "date": "2026-12-25",
             "schemaVersions": [
-                "1.15"
+                "1.16"
             ],
             "lastRank": 137,
             "end": "the last gesture played, nothing pending for a CPU"
         },
         "sizes": {
-            "points": 318250,
-            "allRanks": 6073946
+            "points": 319534,
+            "allRanks": 6099940
         },
         "points": [
             {
                 "name": "sell",
                 "rank": 13,
-                "schemaVersion": "1.15",
+                "schemaVersion": "1.16",
                 "turnNumber": 1,
                 "phase": "main",
                 "state": {
                     "seed": null,
-                    "randomDraws": 7,
+                    "randomDraws": {
+                        "chooser": 2,
+                        "decks": [
+                            2,
+                            2
+                        ],
+                        "dice": 1
+                    },
                     "turn": 1,
                     "firstPlayer": 0,
                     "activeSeat": 0,
@@ -1208,12 +1215,19 @@
             {
                 "name": "play-unit",
                 "rank": 14,
-                "schemaVersion": "1.15",
+                "schemaVersion": "1.16",
                 "turnNumber": 1,
                 "phase": "main",
                 "state": {
                     "seed": null,
-                    "randomDraws": 7,
+                    "randomDraws": {
+                        "chooser": 2,
+                        "decks": [
+                            2,
+                            2
+                        ],
+                        "dice": 1
+                    },
                     "turn": 1,
                     "firstPlayer": 0,
                     "activeSeat": 0,
@@ -2121,12 +2135,19 @@
             {
                 "name": "refused",
                 "rank": 15,
-                "schemaVersion": "1.15",
+                "schemaVersion": "1.16",
                 "turnNumber": 1,
                 "phase": "main",
                 "state": {
                     "seed": null,
-                    "randomDraws": 7,
+                    "randomDraws": {
+                        "chooser": 2,
+                        "decks": [
+                            2,
+                            2
+                        ],
+                        "dice": 1
+                    },
                     "turn": 1,
                     "firstPlayer": 0,
                     "activeSeat": 0,
@@ -3035,12 +3056,19 @@
             {
                 "name": "call-legend",
                 "rank": 38,
-                "schemaVersion": "1.15",
+                "schemaVersion": "1.16",
                 "turnNumber": 3,
                 "phase": "main",
                 "state": {
                     "seed": null,
-                    "randomDraws": 9,
+                    "randomDraws": {
+                        "chooser": 2,
+                        "decks": [
+                            2,
+                            2
+                        ],
+                        "dice": 3
+                    },
                     "turn": 3,
                     "firstPlayer": 0,
                     "activeSeat": 0,
@@ -3951,12 +3979,19 @@
             {
                 "name": "play-gear",
                 "rank": 78,
-                "schemaVersion": "1.15",
+                "schemaVersion": "1.16",
                 "turnNumber": 5,
                 "phase": "main",
                 "state": {
                     "seed": null,
-                    "randomDraws": 11,
+                    "randomDraws": {
+                        "chooser": 2,
+                        "decks": [
+                            2,
+                            2
+                        ],
+                        "dice": 5
+                    },
                     "turn": 5,
                     "firstPlayer": 0,
                     "activeSeat": 0,
@@ -4868,12 +4903,19 @@
             {
                 "name": "attack-unit",
                 "rank": 79,
-                "schemaVersion": "1.15",
+                "schemaVersion": "1.16",
                 "turnNumber": 5,
                 "phase": "main",
                 "state": {
                     "seed": null,
-                    "randomDraws": 11,
+                    "randomDraws": {
+                        "chooser": 2,
+                        "decks": [
+                            2,
+                            2
+                        ],
+                        "dice": 5
+                    },
                     "turn": 5,
                     "firstPlayer": 0,
                     "activeSeat": 0,
@@ -5785,12 +5827,19 @@
             {
                 "name": "attack-gig",
                 "rank": 108,
-                "schemaVersion": "1.15",
+                "schemaVersion": "1.16",
                 "turnNumber": 7,
                 "phase": "main",
                 "state": {
                     "seed": null,
-                    "randomDraws": 13,
+                    "randomDraws": {
+                        "chooser": 2,
+                        "decks": [
+                            2,
+                            2
+                        ],
+                        "dice": 7
+                    },
                     "turn": 7,
                     "firstPlayer": 0,
                     "activeSeat": 0,
@@ -6701,12 +6750,19 @@
             {
                 "name": "pass",
                 "rank": 114,
-                "schemaVersion": "1.15",
+                "schemaVersion": "1.16",
                 "turnNumber": 7,
                 "phase": "main",
                 "state": {
                     "seed": null,
-                    "randomDraws": 13,
+                    "randomDraws": {
+                        "chooser": 2,
+                        "decks": [
+                            2,
+                            2
+                        ],
+                        "dice": 7
+                    },
                     "turn": 7,
                     "firstPlayer": 0,
                     "activeSeat": 0,
@@ -7616,5 +7672,5 @@
             }
         ]
     },
-    "fingerprint": "65e2c909eac29ddd6ad1805dc85fbbd5aa402f51dc6605a58b0160f0f1ed1147"
+    "fingerprint": "e7f905de5c744ba95c0b2d997851b81a55648bca4d396b520a45b426847b7bc0"
 }

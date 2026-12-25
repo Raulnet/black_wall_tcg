@@ -101,28 +101,35 @@
     "harvestedFrom": "le design B1 · mise en place (cp-anim-kit) : le siège humain gagne le d20 14 contre 9, joue premier, six cartes distinctes en main, garde sa main ; le CPU garde la sienne",
     "record": {
         "provenance": {
-            "revision": "219f67a28",
-            "date": "2026-12-24",
+            "revision": "5039f2976",
+            "date": "2026-12-25",
             "schemaVersions": [
-                "1.15"
+                "1.16"
             ],
             "lastRank": 11,
             "end": "the last gesture played, nothing pending for a CPU"
         },
         "sizes": {
-            "points": 118922,
-            "allRanks": 521538
+            "points": 119405,
+            "allRanks": 523806
         },
         "points": [
             {
                 "name": "first-or-second",
                 "rank": 1,
-                "schemaVersion": "1.15",
+                "schemaVersion": "1.16",
                 "turnNumber": 0,
                 "phase": "setup",
                 "state": {
                     "seed": null,
-                    "randomDraws": 2,
+                    "randomDraws": {
+                        "chooser": 2,
+                        "decks": [
+                            0,
+                            0
+                        ],
+                        "dice": 0
+                    },
                     "turn": 0,
                     "firstPlayer": null,
                     "activeSeat": null,
@@ -1026,12 +1033,19 @@
             {
                 "name": "mulligan",
                 "rank": 3,
-                "schemaVersion": "1.15",
+                "schemaVersion": "1.16",
                 "turnNumber": 0,
                 "phase": "setup",
                 "state": {
                     "seed": null,
-                    "randomDraws": 6,
+                    "randomDraws": {
+                        "chooser": 2,
+                        "decks": [
+                            2,
+                            2
+                        ],
+                        "dice": 0
+                    },
                     "turn": 0,
                     "firstPlayer": 0,
                     "activeSeat": null,
@@ -1937,12 +1951,19 @@
             {
                 "name": "first-turn",
                 "rank": 7,
-                "schemaVersion": "1.15",
+                "schemaVersion": "1.16",
                 "turnNumber": 1,
                 "phase": "start",
                 "state": {
                     "seed": null,
-                    "randomDraws": 6,
+                    "randomDraws": {
+                        "chooser": 2,
+                        "decks": [
+                            2,
+                            2
+                        ],
+                        "dice": 0
+                    },
                     "turn": 1,
                     "firstPlayer": 0,
                     "activeSeat": 0,
@@ -2844,5 +2865,5 @@
             }
         ]
     },
-    "fingerprint": "fc7080c5f8a3dce10a57d04ac8b6a076bb95e21990f22da88854d40230e67287"
+    "fingerprint": "7fdd0b099967df379cc1e1d7d3878dc14270cade5dd775004e2aff924000743b"
 }

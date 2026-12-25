@@ -450,28 +450,35 @@
     "harvestedFrom": "une partie déclarée des effets (cyberpunk E8/4.9) : humain Relic Smasher YYY contre YYR River, le CPU déclaré sans appeler Viktor Vektor ni jouer Sketchy Ripper, dont le « Bottom-deck the rest » tirerait un ordre au hasard (11.15.1.3) qu'une déclaration ne porte pas au tour ; tour 1 l'appel de Muamar Reyes (Choose one), tour 3 Augmented Negotiators et son Zetatech Faceplate, tour 4 le {Blocker} qui met en file deux effets de l'humain (le Faceplate ajuste un Gig), tour 5 l'activation de Muamar (ajuster un Gig) puis Hanako Arasaka: In a Gilded Cage (« may », search, reveal de trois cartes, une seule remise sous le deck), tour 7 {Go Solo} de Rogue Amendiares, tour 8 Live with the Aftermath du CPU où l'humain défait Rogue, retirée du jeu ; le design B5, B7, B11, B12, B13 (cp-anim-kit)",
     "record": {
         "provenance": {
-            "revision": "219f67a28",
-            "date": "2026-12-24",
+            "revision": "5039f2976",
+            "date": "2026-12-25",
             "schemaVersions": [
-                "1.15"
+                "1.16"
             ],
             "lastRank": 212,
             "end": "the last gesture played, nothing pending for a CPU"
         },
         "sizes": {
-            "points": 463045,
-            "allRanks": 9780364
+            "points": 464806,
+            "allRanks": 9820467
         },
         "points": [
             {
                 "name": "choose-one",
                 "rank": 17,
-                "schemaVersion": "1.15",
+                "schemaVersion": "1.16",
                 "turnNumber": 1,
                 "phase": "main",
                 "state": {
                     "seed": null,
-                    "randomDraws": 7,
+                    "randomDraws": {
+                        "chooser": 2,
+                        "decks": [
+                            2,
+                            2
+                        ],
+                        "dice": 1
+                    },
                     "turn": 1,
                     "firstPlayer": 0,
                     "activeSeat": 0,
@@ -1417,12 +1424,19 @@
             {
                 "name": "block",
                 "rank": 64,
-                "schemaVersion": "1.15",
+                "schemaVersion": "1.16",
                 "turnNumber": 4,
                 "phase": "main",
                 "state": {
                     "seed": null,
-                    "randomDraws": 10,
+                    "randomDraws": {
+                        "chooser": 2,
+                        "decks": [
+                            2,
+                            2
+                        ],
+                        "dice": 4
+                    },
                     "turn": 4,
                     "firstPlayer": 0,
                     "activeSeat": 1,
@@ -2356,12 +2370,19 @@
             {
                 "name": "effect-order",
                 "rank": 66,
-                "schemaVersion": "1.15",
+                "schemaVersion": "1.16",
                 "turnNumber": 4,
                 "phase": "main",
                 "state": {
                     "seed": null,
-                    "randomDraws": 10,
+                    "randomDraws": {
+                        "chooser": 2,
+                        "decks": [
+                            2,
+                            2
+                        ],
+                        "dice": 4
+                    },
                     "turn": 4,
                     "firstPlayer": 0,
                     "activeSeat": 1,
@@ -3352,12 +3373,19 @@
             {
                 "name": "gig-target",
                 "rank": 68,
-                "schemaVersion": "1.15",
+                "schemaVersion": "1.16",
                 "turnNumber": 4,
                 "phase": "main",
                 "state": {
                     "seed": null,
-                    "randomDraws": 10,
+                    "randomDraws": {
+                        "chooser": 2,
+                        "decks": [
+                            2,
+                            2
+                        ],
+                        "dice": 4
+                    },
                     "turn": 4,
                     "firstPlayer": 0,
                     "activeSeat": 1,
@@ -4351,12 +4379,19 @@
             {
                 "name": "gig-adjust",
                 "rank": 70,
-                "schemaVersion": "1.15",
+                "schemaVersion": "1.16",
                 "turnNumber": 4,
                 "phase": "main",
                 "state": {
                     "seed": null,
-                    "randomDraws": 10,
+                    "randomDraws": {
+                        "chooser": 2,
+                        "decks": [
+                            2,
+                            2
+                        ],
+                        "dice": 4
+                    },
                     "turn": 4,
                     "firstPlayer": 0,
                     "activeSeat": 1,
@@ -5364,12 +5399,19 @@
             {
                 "name": "activate",
                 "rank": 94,
-                "schemaVersion": "1.15",
+                "schemaVersion": "1.16",
                 "turnNumber": 5,
                 "phase": "main",
                 "state": {
                     "seed": null,
-                    "randomDraws": 11,
+                    "randomDraws": {
+                        "chooser": 2,
+                        "decks": [
+                            2,
+                            2
+                        ],
+                        "dice": 5
+                    },
                     "turn": 5,
                     "firstPlayer": 0,
                     "activeSeat": 0,
@@ -6299,12 +6341,19 @@
             {
                 "name": "may",
                 "rank": 107,
-                "schemaVersion": "1.15",
+                "schemaVersion": "1.16",
                 "turnNumber": 5,
                 "phase": "main",
                 "state": {
                     "seed": null,
-                    "randomDraws": 11,
+                    "randomDraws": {
+                        "chooser": 2,
+                        "decks": [
+                            2,
+                            2
+                        ],
+                        "dice": 5
+                    },
                     "turn": 5,
                     "firstPlayer": 0,
                     "activeSeat": 0,
@@ -7268,12 +7317,19 @@
             {
                 "name": "search-reveal",
                 "rank": 109,
-                "schemaVersion": "1.15",
+                "schemaVersion": "1.16",
                 "turnNumber": 5,
                 "phase": "main",
                 "state": {
                     "seed": null,
-                    "randomDraws": 11,
+                    "randomDraws": {
+                        "chooser": 2,
+                        "decks": [
+                            2,
+                            2
+                        ],
+                        "dice": 5
+                    },
                     "turn": 5,
                     "firstPlayer": 0,
                     "activeSeat": 0,
@@ -8245,12 +8301,19 @@
             {
                 "name": "go-solo",
                 "rank": 167,
-                "schemaVersion": "1.15",
+                "schemaVersion": "1.16",
                 "turnNumber": 7,
                 "phase": "main",
                 "state": {
                     "seed": null,
-                    "randomDraws": 13,
+                    "randomDraws": {
+                        "chooser": 2,
+                        "decks": [
+                            2,
+                            2
+                        ],
+                        "dice": 7
+                    },
                     "turn": 7,
                     "firstPlayer": 0,
                     "activeSeat": 0,
@@ -9180,12 +9243,19 @@
             {
                 "name": "defeat-choice",
                 "rank": 195,
-                "schemaVersion": "1.15",
+                "schemaVersion": "1.16",
                 "turnNumber": 8,
                 "phase": "main",
                 "state": {
                     "seed": null,
-                    "randomDraws": 14,
+                    "randomDraws": {
+                        "chooser": 2,
+                        "decks": [
+                            2,
+                            2
+                        ],
+                        "dice": 8
+                    },
                     "turn": 8,
                     "firstPlayer": 0,
                     "activeSeat": 1,
@@ -10137,12 +10207,19 @@
             {
                 "name": "removed",
                 "rank": 210,
-                "schemaVersion": "1.15",
+                "schemaVersion": "1.16",
                 "turnNumber": 9,
                 "phase": "start",
                 "state": {
                     "seed": null,
-                    "randomDraws": 14,
+                    "randomDraws": {
+                        "chooser": 2,
+                        "decks": [
+                            2,
+                            2
+                        ],
+                        "dice": 8
+                    },
                     "turn": 9,
                     "firstPlayer": 0,
                     "activeSeat": 0,
@@ -11071,5 +11148,5 @@
             }
         ]
     },
-    "fingerprint": "a50b4ceb740db7032d4155c6a80937abe4c3898818db1a0b0c96c5e3b84eb246"
+    "fingerprint": "9e0d87813682f105206a57db9ce94038a789ab6975063de47f008986d5842434"
 }

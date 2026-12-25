@@ -275,28 +275,35 @@
     "harvestedFrom": "la partie déclarée du tour (cyberpunk E8/2.11, TurnDeclarations), un second take-control au dessus du deck du siège humain pour que sa phase principale du tour 3 offre ensemble une vente, une Unit, un appel de Legend et une attaque ; le design B2, B3, B4, B6, B7, B8, B10, B14 (cp-anim-kit) ; depuis la cyberpunk E8/2.20, Corpo Security imprime « This Unit can't attack » : l'attaquant est l'Augmented Negotiators joué au tour 3, l'attaque et le vol au tour 5, la défense au tour 6",
     "record": {
         "provenance": {
-            "revision": "219f67a28",
-            "date": "2026-12-24",
+            "revision": "5039f2976",
+            "date": "2026-12-25",
             "schemaVersions": [
-                "1.15"
+                "1.16"
             ],
             "lastRank": 161,
             "end": "the last gesture played, nothing pending for a CPU"
         },
         "sizes": {
-            "points": 278830,
-            "allRanks": 7112508
+            "points": 279954,
+            "allRanks": 7143043
         },
         "points": [
             {
                 "name": "roll-in",
                 "rank": 11,
-                "schemaVersion": "1.15",
+                "schemaVersion": "1.16",
                 "turnNumber": 1,
                 "phase": "start",
                 "state": {
                     "seed": null,
-                    "randomDraws": 6,
+                    "randomDraws": {
+                        "chooser": 2,
+                        "decks": [
+                            2,
+                            2
+                        ],
+                        "dice": 0
+                    },
                     "turn": 1,
                     "firstPlayer": 0,
                     "activeSeat": 0,
@@ -1202,12 +1209,19 @@
             {
                 "name": "end-of-turn",
                 "rank": 16,
-                "schemaVersion": "1.15",
+                "schemaVersion": "1.16",
                 "turnNumber": 1,
                 "phase": "end",
                 "state": {
                     "seed": null,
-                    "randomDraws": 7,
+                    "randomDraws": {
+                        "chooser": 2,
+                        "decks": [
+                            2,
+                            2
+                        ],
+                        "dice": 1
+                    },
                     "turn": 1,
                     "firstPlayer": 0,
                     "activeSeat": 0,
@@ -2113,12 +2127,19 @@
             {
                 "name": "main-phase",
                 "rank": 61,
-                "schemaVersion": "1.15",
+                "schemaVersion": "1.16",
                 "turnNumber": 5,
                 "phase": "main",
                 "state": {
                     "seed": null,
-                    "randomDraws": 11,
+                    "randomDraws": {
+                        "chooser": 2,
+                        "decks": [
+                            2,
+                            2
+                        ],
+                        "dice": 5
+                    },
                     "turn": 5,
                     "firstPlayer": 0,
                     "activeSeat": 0,
@@ -3029,12 +3050,19 @@
             {
                 "name": "steal",
                 "rank": 65,
-                "schemaVersion": "1.15",
+                "schemaVersion": "1.16",
                 "turnNumber": 5,
                 "phase": "main",
                 "state": {
                     "seed": null,
-                    "randomDraws": 11,
+                    "randomDraws": {
+                        "chooser": 2,
+                        "decks": [
+                            2,
+                            2
+                        ],
+                        "dice": 5
+                    },
                     "turn": 5,
                     "firstPlayer": 0,
                     "activeSeat": 0,
@@ -3950,12 +3978,19 @@
             {
                 "name": "react",
                 "rank": 87,
-                "schemaVersion": "1.15",
+                "schemaVersion": "1.16",
                 "turnNumber": 6,
                 "phase": "main",
                 "state": {
                     "seed": null,
-                    "randomDraws": 12,
+                    "randomDraws": {
+                        "chooser": 2,
+                        "decks": [
+                            2,
+                            2
+                        ],
+                        "dice": 6
+                    },
                     "turn": 6,
                     "firstPlayer": 0,
                     "activeSeat": 1,
@@ -4880,12 +4915,19 @@
             {
                 "name": "seven-gigs",
                 "rank": 160,
-                "schemaVersion": "1.15",
+                "schemaVersion": "1.16",
                 "turnNumber": 13,
                 "phase": "start",
                 "state": {
                     "seed": null,
-                    "randomDraws": 18,
+                    "randomDraws": {
+                        "chooser": 2,
+                        "decks": [
+                            2,
+                            2
+                        ],
+                        "dice": 12
+                    },
                     "turn": 13,
                     "firstPlayer": 0,
                     "activeSeat": 0,
@@ -5792,12 +5834,19 @@
             {
                 "name": "game-over",
                 "rank": 161,
-                "schemaVersion": "1.15",
+                "schemaVersion": "1.16",
                 "turnNumber": 13,
                 "phase": "start",
                 "state": {
                     "seed": null,
-                    "randomDraws": 18,
+                    "randomDraws": {
+                        "chooser": 2,
+                        "decks": [
+                            2,
+                            2
+                        ],
+                        "dice": 12
+                    },
                     "turn": 13,
                     "firstPlayer": 0,
                     "activeSeat": 0,
@@ -6706,5 +6755,5 @@
             }
         ]
     },
-    "fingerprint": "86a951453f670fdc58198dc4b35f179e2522470da9beee2d40137b7890cc53bd"
+    "fingerprint": "e3460efaeb12ef6886a7a46a4bf095d46cd37b73f9cde13d02fc7f308449b505"
 }
