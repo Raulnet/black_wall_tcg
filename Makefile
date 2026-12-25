@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs docker-clean log-clean game-create card-thumbnails onepiece-game-create onepiece-cards-import onepiece-decks-import cyberpunk-game-create cyberpunk-decks-import cyberpunk-decks-fetch cyberpunk-game-init cyberpunk-game-measure cyberpunk-game-measure-check cyberpunk-rust-build native-config cyberpunk-rust-test cyberpunk-rust-lint cyberpunk-rust-profile engine-bench cyberpunk-campaign-launch campaign-worker cyberpunk-campaign-game cyberpunk-cards-fetch cyberpunk-cards-import cyberpunk-ast-census cyberpunk-keywords-discover cyberpunk-ast-generate cyberpunk-ast-report cyberpunk-ast-coverage cyberpunk-ast-coverage-check cyberpunk-engine-coverage cyberpunk-engine-coverage-check rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-memory test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-index deck-index-check deck-analyse deck-baseline deck-position kpi-coverage scenario-agreement effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover onepiece-keywords-discover onepiece-keywords-long-forms onepiece-ast-census onepiece-ast-generate onepiece-ast-report onepiece-ast-coverage onepiece-ast-coverage-check onepiece-ast-ledger onepiece-ast-verify onepiece-index-build onepiece-interactions-report onepiece-faq-fetch onepiece-faq onepiece-game-draft onepiece-game-skipped onepiece-draft-measure onepiece-engine-coverage onepiece-step-closure keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full js-e2e-onepiece js-e2e-cyberpunk e2e-server e2e-server-stop onepiece-human-closure cyberpunk-state-export cyberpunk-rust-state-check cyberpunk-cards-native cyberpunk-cards-native-check cyberpunk-rust-fact-check cyberpunk-rust-offer-check cyberpunk-rust-pay-check cyberpunk-rust-scenarios cyberpunk-rust-scenarios-check cyberpunk-rust-invariant-check cyberpunk-rust-coverage cyberpunk-rust-coverage-check
+.PHONY: help start stop db db-reset db-diff db-update docker-logs docker-clean log-clean game-create card-thumbnails onepiece-game-create onepiece-cards-import onepiece-decks-import cyberpunk-game-create cyberpunk-decks-import cyberpunk-decks-fetch cyberpunk-game-init cyberpunk-game-measure cyberpunk-game-measure-check cyberpunk-rust-build native-config cyberpunk-rust-test cyberpunk-rust-lint cyberpunk-rust-profile engine-bench cyberpunk-campaign-launch campaign-worker cyberpunk-campaign-game cyberpunk-cards-fetch cyberpunk-cards-import cyberpunk-ast-census cyberpunk-keywords-discover cyberpunk-ast-generate cyberpunk-ast-report cyberpunk-ast-coverage cyberpunk-ast-coverage-check cyberpunk-engine-coverage cyberpunk-engine-coverage-check rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-memory test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-index deck-index-check deck-analyse deck-baseline deck-position kpi-coverage scenario-agreement effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover onepiece-keywords-discover onepiece-keywords-long-forms onepiece-ast-census onepiece-ast-generate onepiece-ast-report onepiece-ast-coverage onepiece-ast-coverage-check onepiece-ast-ledger onepiece-ast-verify onepiece-index-build onepiece-interactions-report onepiece-faq-fetch onepiece-faq onepiece-game-draft onepiece-game-skipped onepiece-draft-measure onepiece-engine-coverage onepiece-step-closure keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full js-e2e-onepiece js-e2e-cyberpunk e2e-server e2e-server-stop e2e-campaign-worker onepiece-human-closure cyberpunk-state-export cyberpunk-rust-state-check cyberpunk-cards-native cyberpunk-cards-native-check cyberpunk-rust-fact-check cyberpunk-rust-offer-check cyberpunk-rust-pay-check cyberpunk-rust-scenarios cyberpunk-rust-scenarios-check cyberpunk-rust-invariant-check cyberpunk-rust-coverage cyberpunk-rust-coverage-check
 
 GAME ?= riftbound
 # Les quatre domaines de `phpunit.dist.xml`, listés ici parce que `test-suites-check` les
@@ -1276,6 +1276,16 @@ e2e-server: ## Start (idempotently) the PHP server on port 8001, backed by the e
 e2e-server-stop: ## Stop the e2e PHP server (port 8001) without touching the dev one
 	@docker compose exec -T php bash -c 'n=0; me=$$$$; for p in /proc/[0-9]*/cmdline; do pid=$${p#/proc/}; pid=$${pid%/cmdline}; [ "$$pid" = "$$me" ] && continue; tr "\0" " " < "$$p" 2>/dev/null | grep -q "0.0.0.0:$(E2E_PORT)" && { kill "$$pid" 2>/dev/null; n=$$((n+1)); }; done; echo "e2e-server : $$n processus arrêtés"'
 
+## e2e-campaign-worker: Start the process that plays the campaigns the e2e launches (cyberpunk E14/5.1)
+# Lancer une campagne n'attend personne : un consommateur la joue (`campaign-worker`), ici sur la base e2e, que le conteneur
+# `node` ne peut pas démarrer lui-même. Relancé à chaque passage, pour jouer le code du moment ; il s'arrête seul au bout
+# d'une heure. Le balayage est celui de `e2e-server-stop`, et `--time-limit` juste après la file est sa marque : jamais
+# le `campaign-worker` de la base de dev, qui écrit `-v` à cette place.
+e2e-campaign-worker: ## Start the campaign worker of the e2e database, for one hour, replacing the previous one
+	@docker compose exec -T php bash -c 'me=$$$$; for p in /proc/[0-9]*/cmdline; do pid=$${p#/proc/}; pid=$${pid%/cmdline}; [ "$$pid" = "$$me" ] && continue; tr "\0" " " < "$$p" 2>/dev/null | grep -q "messenger:consume simulations --time-limit" && kill "$$pid" 2>/dev/null; done; true'
+	@docker compose exec -d -e DATABASE_URL="$(E2E_DATABASE_URL)" php php bin/console messenger:consume simulations --time-limit=3600
+	@echo "e2e-campaign-worker : démarré pour une heure, base $(E2E_DB)"
+
 ## js-e2e: Playwright, against the e2e server and the e2e database
 # **Il ne touche plus la base de dev** (2026-08-16 au soir) : il vise `http://php:8001`
 # (`E2E_BASE_URL` du service `node`), servi par `make e2e-server` contre `$(E2E_DB)`. Il demande
@@ -1313,12 +1323,12 @@ e2e-server-stop: ## Stop the e2e PHP server (port 8001) without touching the dev
 # seul le `full` le prouve encore, et c'est lui qui fait foi à chaque recette de tranche. Le filtre
 # lit le tag `@long` dans le TITRE du test (`session-skeleton.spec.js`), seul endroit que
 # `--grep-invert` sache lire.
-js-e2e: e2e-server ## Playwright without the full-game parcours — the everyday loop (needs `make start` + `make db-e2e`)
+js-e2e: e2e-server e2e-campaign-worker ## Playwright without the full-game parcours — the everyday loop (needs `make start` + `make db-e2e`)
 	$(JS_RUN) npx playwright test --grep-invert "@long" $(ARGS)
 
 ## js-e2e-full: The WHOLE Playwright suite, full-game parcours included — the pre-merge signal
 # La seule cible qui prouve encore qu'une partie se termine dans un navigateur. `ARGS=` passe-plat.
-js-e2e-full: e2e-server ## Run the whole Playwright suite, @long included (the pre-merge signal)
+js-e2e-full: e2e-server e2e-campaign-worker ## Run the whole Playwright suite, @long included (the pre-merge signal)
 	$(JS_RUN) npx playwright test $(ARGS)
 
 ## js-e2e-onepiece: The One Piece board parcours, WORKERS at a time (4 by default) — task-241

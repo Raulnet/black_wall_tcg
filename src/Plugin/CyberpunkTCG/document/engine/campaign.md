@@ -84,6 +84,14 @@ tenue par [sa garde](synthesis.md), et les réglages que le service dit avoir lu
 - **Une heure par défaut** : la réponse n'arrive qu'à la fin. C'est environ sept millions de parties au débit que douze fils
   [tiennent](speed.md#plafond), un million et demi sur un seul *(calculé)*. Les autres routes gardent leurs soixante secondes.
 
+<a id="ecran"></a>
+## La créer, la lire et en comparer deux à l'écran
+
+`/games/{id}/simulations`, ouvert par « Simulations » sur la fiche du jeu : la liste, le formulaire (`/new`), une campagne et sa synthèse
+(`/{campagne}`), deux côte à côte (`/comparison`), les réglages (`/settings`). L'écran ne fait que parler aux routes ci-dessous, donc la même
+condition : **sans `make campaign-worker`, une campagne lancée attend**, et il le dit. Il écrit chaque taux à côté de ses deux comptes et n'écarte
+aucune ligne pour son petit nombre — [la fiche](../../../../../docs/tasks/cyberpunk/E14-simulations/5.1-l-ecran-des-campagnes.md#livree).
+
 <a id="api"></a>
 ## La créer, la lancer, la lire par HTTP
 

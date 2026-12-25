@@ -36,6 +36,10 @@
                    sans moteur : la liste y est simplement vide, ce qui est la réponse juste. #}
                 <a class="btn btn-secondary btn-sm"
                    href="{{ path('app_session_index', { game: game.id }) }}">Browse games</a>
+                {% if canSimulate %}
+                    <a class="btn btn-secondary btn-sm"
+                       href="{{ path('app_simulation_index', { id: game.id }) }}">Simulations</a>
+                {% endif %}
                 <a class="btn btn-secondary btn-sm"
                    href="{{ path('app_card_index', { game: game.id }) }}">Browse cards</a>
                 <a class="btn btn-secondary btn-sm"

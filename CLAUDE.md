@@ -458,6 +458,7 @@ make js-check
 make js-test
 make db-e2e                    # une fois : la base que l'e2e joue (jamais celle de dev)
 make js-e2e                    # le geste de BOUCLE : tout SAUF @long (la partie complète) — 2026-08-21
+make e2e-campaign-worker       # le processus qui joue les campagnes lancées par l'e2e, sur sa base ; `js-e2e` et `js-e2e-full` le démarrent
 make js-e2e-full               # la suite ENTIÈRE, @long compris — le signal d'avant-merge, seul à
 make js-e2e ARGS=e2e/deck-graph.spec.js                             # un seul fichier
 make js-e2e-onepiece           # le plateau One Piece à WORKERS=4 workers, Riftbound restant en série (task-241)

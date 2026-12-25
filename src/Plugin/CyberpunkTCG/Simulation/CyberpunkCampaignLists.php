@@ -87,13 +87,18 @@ final readonly class CyberpunkCampaignLists
      */
     private function signed(string $signature): array
     {
-        $files = [...glob(self::FOLDER.'*.txt') ?: [], ...glob(self::FOLDER.'community/*.txt') ?: []];
-        $lists = array_map(
-            fn (string $file): array => $this->read(substr($file, \strlen(self::FOLDER), -\strlen('.txt'))),
-            $files,
-        );
+        $lists = array_map($this->read(...), $this->names());
 
         return array_values(array_filter($lists, static fn (array $list): bool => $signature === $list['signature']));
+    }
+
+    /** @return list<string> every list a campaign may name, those of `community/` last */
+    public function names(): array
+    {
+        return array_map(
+            static fn (string $file): string => substr($file, \strlen(self::FOLDER), -\strlen('.txt')),
+            [...glob(self::FOLDER.'*.txt') ?: [], ...glob(self::FOLDER.'community/*.txt') ?: []],
+        );
     }
 
     /**
@@ -101,7 +106,7 @@ final readonly class CyberpunkCampaignLists
      *
      * @throws \InvalidArgumentException
      */
-    private function read(string $name): array
+    public function read(string $name): array
     {
         $file = self::FOLDER.$name.'.txt';
         if (!is_file($file)) {

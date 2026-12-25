@@ -8,6 +8,7 @@ use App\Core\Game\Context\CurrentGame;
 use App\Core\Game\Entity\Game;
 use App\Core\Session\Service\GameSessionScreenService;
 use App\Core\Session\Service\GameSessionService;
+use App\Core\Simulation\Service\SimulationScreenService;
 use App\Repository\CardSetRepository;
 use App\Repository\DeckRepository;
 use App\Repository\GameRepository;
@@ -41,6 +42,7 @@ final class GameController extends AbstractController
         CurrentGame $currentGame,
         GameSessionService $sessions,
         GameSessionScreenService $screens,
+        SimulationScreenService $simulations,
     ): Response {
         return $this->render('game/show.html.twig', [
             'game' => $currentGame->remember($game),
@@ -50,6 +52,7 @@ final class GameController extends AbstractController
             // pas plutôt que de mener à une page qui refuse ; ni pour un jeu dont les parties n'ont pas encore
             // d'écran (`GameSessionScreenlessInterface`, ADR 0686) — son API et sa commande restent ouvertes.
             'canPlay' => $sessions->supports($game) && $screens->hasScreen($game),
+            'canSimulate' => $simulations->screen($game) !== null,
         ]);
     }
 }

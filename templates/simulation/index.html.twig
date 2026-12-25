@@ -1,0 +1,26 @@
+{# Les campagnes d'un jeu : `public/js/simulation/index.js` les charge, et relit la liste tant qu'une est en cours. #}
+{% extends 'simulation/_page.html.twig' %}
+
+{% block heading %}Simulations{% endblock %}
+
+{% block crumbs %}{% endblock %}
+
+{% block actions %}
+    <a class="btn btn-primary btn-sm" href="{{ path('app_simulation_new', { id: game.id }) }}">New campaign</a>
+    <button type="button" class="btn btn-secondary btn-sm" data-compare disabled>Compare two</button>
+    <a class="btn btn-secondary btn-sm" href="{{ path('app_simulation_settings', { id: game.id }) }}">Engine settings</a>
+{% endblock %}
+
+{% block content %}
+    <p class="text-body-secondary">
+        A campaign plays one deck against its opponents, many times, and keeps counts only. Tick two finished
+        campaigns to compare them. While one plays, an engine that serves one request at a time answers no board.
+    </p>
+    <div class="alert alert-warning" role="status" data-waiting hidden></div>
+    <div data-list aria-live="polite"><p class="text-body-secondary">Loading…</p></div>
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script type="module" src="/js/simulation/index.js"></script>
+{% endblock %}

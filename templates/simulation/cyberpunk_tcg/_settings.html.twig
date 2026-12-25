@@ -1,0 +1,15 @@
+{# La section Cyberpunk de `native_config.json` (`document/engine/native-config.md#clefs`), une clef par champ. #}
+<div class="mb-3" data-path="$.maxThreads">
+    <label class="form-label" for="max-threads">Thread ceiling</label>
+    <input type="number" class="form-control" id="max-threads" min="1" step="1" required data-setting="maxThreads">
+    <p class="form-text">The most threads the engine, and any campaign, may take on this machine.</p>
+    <div data-refusals></div>
+</div>
+<div class="mb-3" data-path="$.search.playouts">
+    <label class="form-label" for="playouts">
+        Playouts per decision <span class="text-body-secondary">(optional)</span>
+    </label>
+    <input type="number" class="form-control" id="playouts" min="1" step="1" data-setting="search.playouts">
+    <p class="form-text">The budget of the search. Read and checked by the engine, used by nothing yet.</p>
+    <div data-refusals></div>
+</div>

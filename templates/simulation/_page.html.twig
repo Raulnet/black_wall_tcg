@@ -1,0 +1,52 @@
+{#
+    La coquille commune des écrans de campagnes (cyberpunk E14/5.1). Aucune donnée d'une campagne n'est servie ici : le
+    module de la page la charge par l'API, dont les adresses sont dans les `data-*` de `main`. `data-game-module` est ce
+    que le jeu apporte (`SimulationScreenInterface`), et `data-names` de quoi écrire ses identifiants en toutes lettres.
+#}
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ block('heading') }} — {{ game.name }}{% endblock %}
+
+{% block body %}
+    {{ include('_navbar.html.twig', { active: 'game', currentGame: game }) }}
+
+    <main class="container py-5" data-simulation
+          data-game-module="{{ screen.module }}"
+          data-campaigns="{{ path('api_simulation_campaign_index', { gameSlug: game.slug }) }}"
+          data-comparison="{{ path('api_simulation_campaign_compare', { gameSlug: game.slug }) }}"
+          data-settings="{{ path('api_simulation_settings_show', { gameSlug: game.slug }) }}"
+          data-pages="{{ path('app_simulation_index', { id: game.id }) }}"
+          {% block data %}{% endblock %}>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ path('app_game_index') }}">Games</a></li>
+                <li class="breadcrumb-item">
+                    <a href="{{ path('app_game_show', { id: game.id }) }}">{{ game.name }}</a>
+                </li>
+                {% block crumbs %}
+                    <li class="breadcrumb-item">
+                        <a href="{{ path('app_simulation_index', { id: game.id }) }}">Simulations</a>
+                    </li>
+                {% endblock %}
+                <li class="breadcrumb-item active" aria-current="page">{{ block('heading') }}</li>
+            </ol>
+        </nav>
+
+        <div class="rb-pagehead">
+            <h1 class="rb-pagehead__title">{% block heading %}{% endblock %}</h1>
+            <div class="rb-pagehead__meta"><span class="rb-label">{{ game.slug }}</span></div>
+            <div class="rb-pagehead__actions">{% block actions %}{% endblock %}</div>
+        </div>
+
+        <div class="alert alert-danger" role="alert" data-error hidden></div>
+
+        {% block content %}{% endblock %}
+
+        {# `JSON_HEX_TAG` : un nom ne peut pas fermer la balise. #}
+        <script type="application/json" data-names>{{ names|json_encode(constant('JSON_HEX_TAG'))|raw }}</script>
+    </main>
+
+    <footer class="container border-top py-4">
+        <p class="text-body-secondary mb-0">Black Wall TCG — personal R&amp;D project.</p>
+    </footer>
+{% endblock %}

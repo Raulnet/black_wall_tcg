@@ -26,6 +26,7 @@ Le HTML rendu utilise Bootstrap 5.3 comme unique librairie de design — voir
 | `GET /sessions`    | SessionController  | Liste des parties (**écrite**, **auth**) |
 | `GET /games/{id}/sessions/new` | SessionController | Créer une partie (**auth**) ; `404` pour un jeu sans moteur ou sans écran de partie (`GameSessionScreenlessInterface`, qu'aucun jeu n'implémente aujourd'hui — [ADR 0703](../docs/adr/0703-new-game-est-rouvert-pour-cyberpunk-son-plateau-reste-ouvert.md)) |
 | `GET /sessions/{id}` | SessionController | Shell de la partie (**écrit**, **auth**) |
+| `GET /games/{id}/simulations` | SimulationController | Les campagnes de simulations d'un jeu (**écrit**, **auth**), puis `/new`, `/{campaign}`, `/comparison?one=&other=` et `/settings` ; `404` pour un jeu sans `SimulationScreenInterface` |
 | `GET /replay/{id}` | ReplayController   | Shell d'analyse de partie      |
 
 ### Les vues collection filtrent par la query string

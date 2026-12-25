@@ -1,0 +1,16 @@
+{# Une campagne : son état et sa configuration, puis sa synthèse, que le module du jeu dessine. #}
+{% extends 'simulation/_page.html.twig' %}
+
+{% block heading %}Campaign #{{ campaign }}{% endblock %}
+
+{% block data %}data-campaign="{{ campaign }}"{% endblock %}
+
+{% block content %}
+    <div data-summary aria-live="polite"><p class="text-body-secondary">Loading…</p></div>
+    <div data-synthesis></div>
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script type="module" src="/js/simulation/show.js"></script>
+{% endblock %}

@@ -1,0 +1,176 @@
+{#
+    Les champs d'une configuration de campagne Cyberpunk (`document/engine/campaign.md#clefs`), un bloc `data-path` par
+    clef. `lists`, `signatures` et `behaviours` viennent de `CyberpunkSimulationScreen::choices()` ; le module
+    `public/js/simulation-cyberpunk/configuration.js` en compose le JSON.
+#}
+{% set imported = lists|filter(list => list.deck is not null) %}
+{% set filed = lists|filter(list => list.deck is null) %}
+{% set groups = { 'Decks in the database': imported, 'Lists on disk only, never imported': filed } %}
+
+<div class="rb-form-column mb-4" data-path="$.deck">
+    <label class="form-label" for="campaign-deck">Studied deck</label>
+    <select class="form-select" id="campaign-deck">
+        {% for label, group in groups %}
+            {% if group is not empty %}
+                <optgroup label="{{ label }}">
+                    {% for list in group %}
+                        <option value="{{ list.name }}" {{ list.refusal ? 'disabled' }}>
+                            {{- list.title }}{{ list.signature ? ' — ' ~ list.signature }}{{ list.refusal ? ' — ' ~ list.refusal -}}
+                        </option>
+                    {% endfor %}
+                </optgroup>
+            {% endif %}
+        {% endfor %}
+    </select>
+    <p class="form-text">
+        A campaign plays the file of a list, so a deck built on the site cannot be studied yet. The three letters
+        are its signature: the colors of its Legends.
+    </p>
+    <div data-refusals></div>
+</div>
+
+<fieldset class="mb-4" data-path="$.opponents">
+    <legend class="rb-hud-title">Opponents</legend>
+    <div class="mb-2">
+        <div class="form-check form-check-inline">
+            <input class="form-check-input" type="radio" name="opponents" id="opponents-lists" value="lists" checked>
+            <label class="form-check-label" for="opponents-lists">Named lists</label>
+        </div>
+        <div class="form-check form-check-inline">
+            <input class="form-check-input" type="radio" name="opponents" id="opponents-signature" value="signature">
+            <label class="form-check-label" for="opponents-signature">Every list of a signature</label>
+        </div>
+    </div>
+    <div data-opponents="lists">
+        {% for label, group in groups %}
+            {% if group is not empty %}
+                <p class="rb-label mb-1">{{ label }}</p>
+                <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-1 mb-3">
+                    {% for list in group %}
+                        <div class="col">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" value="{{ list.name }}"
+                                       id="opponent-{{ list.name|replace({ '/': '--' }) }}" data-opponent
+                                       {{ list.refusal ? 'disabled' }}>
+                                <label class="form-check-label" for="opponent-{{ list.name|replace({ '/': '--' }) }}">
+                                    {{ list.title }}
+                                    <span class="text-body-secondary">{{ list.signature ?? list.refusal }}</span>
+                                </label>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endfor %}
+    </div>
+    <div class="rb-form-column" data-opponents="signature" hidden>
+        <label class="form-label" for="campaign-signature">Signature</label>
+        <select class="form-select" id="campaign-signature">
+            {% for signature, count in signatures %}
+                <option value="{{ signature }}" data-lists="{{ count }}">
+                    {{- signature }} — {{ count }} {{ count == 1 ? 'list' : 'lists' -}}
+                </option>
+            {% endfor %}
+        </select>
+        <p class="form-text">Every list that carries it is played, the community lists on disk included.</p>
+    </div>
+    <div data-refusals></div>
+</fieldset>
+
+<div class="row g-3 mb-4">
+    {% for seat, label in { deck: 'Studied deck played by', opponent: 'Opponent played by' } %}
+        <div class="col-12 col-md-6" data-path="$.behaviours.{{ seat }}">
+            <label class="form-label" for="behaviour-{{ seat }}">{{ label }}</label>
+            <select class="form-select" id="behaviour-{{ seat }}" aria-describedby="behaviours-help">
+                {% for behaviour in behaviours %}
+                    <option value="{{ behaviour.value }}">{{ behaviour.label }}</option>
+                {% endfor %}
+            </select>
+            <div data-refusals></div>
+        </div>
+    {% endfor %}
+    <dl class="col-12 form-text mb-0" id="behaviours-help">
+        {% for behaviour in behaviours %}
+            <dt>{{ behaviour.label }}</dt>
+            <dd>{{ behaviour.description }}</dd>
+        {% endfor %}
+    </dl>
+</div>
+
+<fieldset class="mb-4" data-path="$.variants">
+    <legend class="rb-hud-title">Variants</legend>
+    <p class="form-text mt-0">
+        Each seed is played once per variant, so their gaps come from the same starts. “Decides” imposes nothing:
+        the seed and the behaviour do.
+    </p>
+    <div class="d-flex gap-2 mb-2">
+        <button type="button" class="btn btn-secondary btn-sm" data-variants="imposed">The eight imposed</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-variants="none">None</button>
+    </div>
+    {% set hands = { keep: 'keeps', mulligan: 'mulligans', '': 'decides' } %}
+    <div class="rb-table-wrap rb-table-wrap--auto">
+        <table class="table rb-table">
+            <caption class="visually-hidden">The variants, by opening hands and by who plays first</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Opening hands</th>
+                    <th scope="col">Studied deck first</th>
+                    <th scope="col">Opponent first</th>
+                    <th scope="col">Decides</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for deckHand, deckLabel in hands %}
+                    {% for opponentHand, opponentLabel in hands %}
+                        {% set row = 'Deck ' ~ deckLabel ~ ', opponent ' ~ opponentLabel %}
+                        <tr>
+                            <th scope="row" class="fw-normal">{{ row }}</th>
+                            {% for first, firstLabel in { deck: 'deck first', opponent: 'opponent first', '': 'first player decided' } %}
+                                <td>
+                                    <input class="form-check-input" type="checkbox" data-variant
+                                           data-deck-hand="{{ deckHand }}" data-opponent-hand="{{ opponentHand }}"
+                                           data-first="{{ first }}" aria-label="{{ row }}, {{ firstLabel }}"
+                                           {{ deckHand and opponentHand and first ? 'checked' }}>
+                                </td>
+                            {% endfor %}
+                        </tr>
+                    {% endfor %}
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div data-refusals></div>
+</fieldset>
+
+<fieldset class="mb-4" data-path="$.synthesis">
+    <legend class="rb-hud-title">What the synthesis counts</legend>
+    <p class="form-text mt-0">Games, wins and draws are always counted, by opponent signature and by position.</p>
+    {% for part, label in {
+        measures: 'The four measures: power played, eddies spent, rival power defeated, gigs stolen',
+        opening_hand: 'The opening hand: its shape, its cards, kept or changed',
+        variants: 'The gaps between the variants of one seed',
+        actions: 'The choices, turn by turn and card by card',
+    } %}
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" value="{{ part }}" id="part-{{ part }}" data-part checked>
+            <label class="form-check-label" for="part-{{ part }}">{{ label }}</label>
+        </div>
+    {% endfor %}
+    <div data-refusals></div>
+</fieldset>
+
+<div class="row g-3 mb-2">
+    <div class="col-12 col-md-6" data-path="$.seeds">
+        <label class="form-label" for="campaign-seeds">Seeds per opponent list</label>
+        <input type="number" class="form-control" id="campaign-seeds" min="1" step="1" value="100" required>
+        <div data-refusals></div>
+    </div>
+    <div class="col-12 col-md-6" data-path="$.threads">
+        <label class="form-label" for="campaign-threads">Threads</label>
+        <input type="number" class="form-control" id="campaign-threads" min="1" step="1" value="1" required
+               aria-describedby="threads-help">
+        <p class="form-text" id="threads-help" data-ceiling>Asking the engine for its ceiling…</p>
+        <div data-refusals></div>
+    </div>
+</div>
+<p class="mb-4" data-total aria-live="polite"></p>

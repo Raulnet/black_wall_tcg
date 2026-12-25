@@ -15,7 +15,7 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | Règles distinctes citées | 1 990 |
 | Fichiers citants | 1 832 |
 | Citations vers un numéro **inexistant** | 2 960 |
-| Candidats que la grammaire ne classe pas | 22 002 |
+| Candidats que la grammaire ne classe pas | 22 006 |
 
 ## Par racine
 
@@ -34,11 +34,11 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 47 023 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| carte | 47 026 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 19 157 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
 | millier | 14 946 | un séparateur de milliers (« 1 072 cartes ») |
 | pas-un-numero-du-reglement | 10 408 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 9 640 | une date `AAAA-MM-JJ` |
+| date | 9 641 | une date `AAAA-MM-JJ` |
 | unite | 533 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 152 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 101 | un pourcentage |
@@ -5047,7 +5047,7 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 
 | Nombre | Occurrences | Un exemple |
 |---|---|---|
-| 422 | 392 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
+| 422 | 394 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
 | 200 | 362 | `CLAUDE.md` — # written there and served, as POST… |
 | 155 | 337 | `docs/tasks/cyberpunk/E11-moteur-rust/3.26-les-remplacements.md` — action of the `order_replacements`… |
 | 150 | 289 | `docs/adr/0069-schema-1-48-un-token-sans-carte-de-corpus.md` — `create_token:undescribed_types:{nom}` (150,… |
@@ -5062,7 +5062,7 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 102 | 209 | `docs/CARDAST.md` — « here » **postnominal** (102 artefacts), et que le moteur lit depuis la task-40 tranche… |
 | 124 | 193 | `.agent/mesures.md` — <a id="static-arithmetic-remesure"></a>**`#static-arithmetic-remesure`** (2026-08-30) →… |
 | 103 | 192 | `.agent/mesures.md` — <a id="cible-declenchee-remesure"></a>**`#cible-declenchee-remesure`** (2026-08-27) →… |
-| 404 | 186 | `.agent/plugin.md` — \| `GameSessionScreenlessInterface` \| qu'un jeu qui sait démarrer une partie n'a pas… |
+| 404 | 188 | `.agent/plugin.md` — \| `GameSessionScreenlessInterface` \| qu'un jeu qui sait démarrer une partie n'a pas… |
 | 115 | 182 | `docs/getdesign.md` — \| 115 \| Ordre du tour \| **Aléatoire** \| Modale de révélation \| |
 | 120 | 181 | `.agent/ai.md` — (méthodes < 50 lignes, lignes < 120 caractères, < 10 méthodes par classe, ≤ 10 |
 | 136 | 181 | `.agent/mesures.md` — <a id="une-seule-ecoute"></a>**`#une-seule-ecoute`** (—) →… |
@@ -5081,10 +5081,10 @@ C'est une règle du dépôt, écrite dans ce fichier même : « *le moment où l
 
 | Ligne | Règle | Contexte |
 |---|---|---|
-| 503 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
-| 505 | 475 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
-| 505 | 482 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
-| 512 | 480 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 512 | 481 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 512 | 479.2 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 514 | 479.4.b | cost. Snapshotting (479.4.b) is written since task-92 and moves no schema: what the rule remembers |
+| 504 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
+| 506 | 475 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
+| 506 | 482 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
+| 513 | 480 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 513 | 481 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 513 | 479.2 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 515 | 479.4.b | cost. Snapshotting (479.4.b) is written since task-92 and moves no schema: what the rule remembers |

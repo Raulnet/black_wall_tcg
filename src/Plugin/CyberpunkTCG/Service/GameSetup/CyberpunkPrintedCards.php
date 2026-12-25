@@ -50,6 +50,15 @@ final class CyberpunkPrintedCards
         return $this->name($card) . (\is_string($subtitle) && '' !== $subtitle ? ': ' . $subtitle : '');
     }
 
+    /** @return array<string, string> the display name of every card of the corpus, by slug */
+    public function displayNames(): array
+    {
+        $this->corpus ??= array_column(self::decoded(self::CORPUS)['cards'], null, 'slug');
+        $slugs = array_map(strval(...), array_keys($this->corpus));
+
+        return array_combine($slugs, array_map($this->displayName(...), $slugs));
+    }
+
     /** 3.20.1: a number and a colour; `null` when the card prints no RAM or has no colour. */
     public function ram(string $card): ?CyberpunkRam
     {

@@ -1,0 +1,35 @@
+{#
+    Le formulaire d'une campagne. Ses champs sont au jeu (`configurationTemplate()`) ; ce qui est commun est la graine,
+    l'envoi, et la place d'un refus : un bloc qui porte `data-path="$.seeds"` reçoit sous lui (`data-refusals`) les
+    lignes du `422` dont le chemin commence par le sien, les autres vont en tête.
+#}
+{% extends 'simulation/_page.html.twig' %}
+
+{% block heading %}New campaign{% endblock %}
+
+{% block content %}
+    <form id="campaign-form" novalidate>
+        {{ include(screen.configurationTemplate, choices, with_context = false) }}
+
+        <div class="rb-form-column mb-4" data-path="seed">
+            <label class="form-label" for="campaign-seed">
+                Seed <span class="text-body-secondary">(optional)</span>
+            </label>
+            <input type="number" class="form-control" id="campaign-seed" min="0" max="2147483647" step="1"
+                   placeholder="Drawn at random when left empty">
+            <p class="form-text">The same configuration and the same seed give the same synthesis.</p>
+            <div data-refusals></div>
+        </div>
+
+        <div class="rb-formbar">
+            <button type="submit" class="btn btn-primary" data-submit value="launch">Create and launch</button>
+            <button type="submit" class="btn btn-secondary" data-submit value="create">Create only</button>
+            <a class="btn btn-link" href="{{ path('app_simulation_index', { id: game.id }) }}">Cancel</a>
+        </div>
+    </form>
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script type="module" src="/js/simulation/new.js"></script>
+{% endblock %}

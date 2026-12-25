@@ -1,0 +1,30 @@
+{#
+    Les réglages du moteur sur cette machine : ce que `native_config.json` porte et ce que le service applique, côte à
+    côte. Un champ du jeu (`settingsTemplate()`) dit sa clef par `data-setting="search.playouts"` ; vide, il vaut `null`.
+#}
+{% extends 'simulation/_page.html.twig' %}
+
+{% block heading %}Engine settings{% endblock %}
+
+{% block content %}
+    <div class="alert alert-info" role="note">
+        <strong>Written is not applied.</strong> The engine reads its file when it starts: what you write here
+        applies only after <code data-apply-with>docker compose restart engine</code>. Restarting it during a
+        campaign makes that campaign fail.
+    </div>
+    <div data-side-by-side aria-live="polite"><p class="text-body-secondary">Loading…</p></div>
+
+    <form class="rb-form-column mt-4" id="settings-form" novalidate>
+        <h2 class="rb-hud-title">Write the settings</h2>
+        {{ include(screen.settingsTemplate, {}, with_context = false) }}
+        <div class="rb-formbar">
+            <button type="submit" class="btn btn-primary" data-submit>Write</button>
+            <a class="btn btn-link" href="{{ path('app_simulation_index', { id: game.id }) }}">Back</a>
+        </div>
+    </form>
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script type="module" src="/js/simulation/settings.js"></script>
+{% endblock %}

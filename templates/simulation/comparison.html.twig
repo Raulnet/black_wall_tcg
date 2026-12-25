@@ -1,0 +1,19 @@
+{# Deux campagnes côte à côte : leurs configurations, puis les paires de comptes, que le module du jeu dessine. #}
+{% extends 'simulation/_page.html.twig' %}
+
+{% block heading %}Comparison{% endblock %}
+
+{% block data %}data-one="{{ one }}" data-other="{{ other }}"{% endblock %}
+
+{% block content %}
+    <p class="text-body-secondary">
+        Neither campaign is the reference. Each count is next to what divides it: the two rarely play as many games.
+    </p>
+    <div data-summary><p class="text-body-secondary">Loading…</p></div>
+    <div data-synthesis></div>
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script type="module" src="/js/simulation/comparison.js"></script>
+{% endblock %}
