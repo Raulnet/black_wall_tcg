@@ -105,7 +105,8 @@ final class GameSessionCyberpunkDeclaredTest extends KernelTestCase
         self::bootKernel();
         $file = self::fixture('cyberpunk-setup');
         $point = $file->record()['points'][0];
-        $state = new CyberpunkStatePayload($point['schemaVersion'], ['randomDraws' => 99] + $point['state']);
+        $draws = ['dice' => 99] + $point['state']['randomDraws'];
+        $state = new CyberpunkStatePayload($point['schemaVersion'], ['randomDraws' => $draws] + $point['state']);
         $this->expectException(SessionSetupRefusedException::class);
         $this->expectExceptionMessageMatches('/does not pass through this point: it stops after \d+ fact\(s\), turn \d+/');
 

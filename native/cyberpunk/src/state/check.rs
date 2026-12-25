@@ -9,7 +9,9 @@
 use super::effects::{
     Binding, DelayedTrigger, EffectInstance, EffectSource, Effects, LastingEffect, ReplacedMark, Resolution, TurnMark,
 };
-use super::model::{Attack, CardInstance, DieIdentity, GameResult, GameState, GigDie, PendingRequest, SeatState};
+use super::model::{
+    Attack, CardInstance, DieIdentity, GameResult, GameState, GigDie, PendingRequest, RandomDraws, SeatState,
+};
 
 /// Le refus d'une vérification : le message, en anglais comme ceux du PHP.
 pub type Checked = Result<(), String>;
@@ -32,7 +34,8 @@ pub fn game_state(state: &GameState) -> Checked {
         game_result(result)?;
     }
     effects(&state.effects)?;
-    if state.random_draws < 0 || state.turn < 0 || state.empty_fixer_turns < 0 {
+    let RandomDraws { chooser, decks, dice } = state.random_draws;
+    if chooser.min(decks[0]).min(decks[1]).min(dice) < 0 || state.turn < 0 || state.empty_fixer_turns < 0 {
         return Err("The turn, the draws and the empty fixer turns are not negative.".to_owned());
     }
     for seat in [state.first_player, state.active_seat].into_iter().flatten() {

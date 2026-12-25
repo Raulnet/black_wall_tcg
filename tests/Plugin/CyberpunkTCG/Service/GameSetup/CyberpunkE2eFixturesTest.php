@@ -55,7 +55,7 @@ final class CyberpunkE2eFixturesTest extends KernelTestCase
         $file = self::fixtures()[0];
         $path = sys_get_temp_dir() . '/' . $file->slug . '.json';
         $data = $file->data;
-        $data['record']['points'][0]['state']['randomDraws'] = 99;
+        $data['record']['points'][0]['state']['randomDraws']['dice'] = 99;
         file_put_contents($path, json_encode($data, JSON_THROW_ON_ERROR));
 
         $this->expectException(E2eFixtureRefused::class);

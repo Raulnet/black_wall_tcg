@@ -205,7 +205,7 @@ final readonly class CyberpunkRustEngine
     {
         return match (true) {
             NativeGameOutcome::Rejected !== $answer->outcome || 'bad_request' !== $answer->payload['code'] => null,
-            1 === preg_match('/^Draw \d+: /', $message) => CyberpunkRefusal::Undeclared,
+            1 === preg_match('/^Draw \d+ of [a-z]+\d?: /', $message) => CyberpunkRefusal::Undeclared,
             str_starts_with($message, 'Declaration refused at "') => CyberpunkRefusal::DeclarationRefused,
             default => null,
         };

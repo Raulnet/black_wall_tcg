@@ -107,7 +107,7 @@ calculé, les faits et la fin inchangés. C'est ce que demande une simulation.
 Le corps d'une route de jeu est **un objet JSON** qui porte `contract` et `content`, puis les clefs du contenu :
 
 ```json
-{"contract":"1.1","content":"1.2","state":{"version":"1.15","payload":{"seed":15,"…":"…"}},"declared":null}
+{"contract":"1.1","content":"1.3","state":{"version":"1.16","payload":{"seed":15,"…":"…"}},"declared":null}
 ```
 
 Le core retire `contract` et `content` et remet **le reste de l'objet** au moteur (`EngineRequest::body`), avec la
@@ -192,31 +192,31 @@ Ces deux corps sont ceux du moteur de Cyberpunk, sur [deux états qu'aucune part
 <a id="exemples"></a>
 ## Un exemple par route
 
-Les réponses ci-dessous sont celles du service tel qu'il tourne, sur le moteur de Cyberpunk TCG (contenu `1.2`) ;
+Les réponses ci-dessous sont celles du service tel qu'il tourne, sur le moteur de Cyberpunk TCG (contenu `1.3`) ;
 `{"…":"…"}` abrège un état. Les requêtes entières, avec leurs états, sont dans le document du jeu.
 
 `GET /health` → `200`
 
 ```json
-{"service":"engine","version":"0.1.0","contract":"1.1","games":{"cyberpunk_tcg":"1.2"}}
+{"service":"engine","version":"0.1.0","contract":"1.1","games":{"cyberpunk_tcg":"1.3"}}
 ```
 
 `POST /cyberpunk_tcg/legal-actions`, un état où rien n'est demandé → `200`
 
 ```json
-{"contract":"1.1","content":"1.2","result":{"offer":null}}
+{"contract":"1.1","content":"1.3","result":{"offer":null}}
 ```
 
 `POST /cyberpunk_tcg/play`, deux listes et une graine → `200`
 
 ```json
-{"contract":"1.1","content":"1.2","result":{"origin":{"…":"…"},"facts":[{"…":"…"}],"end":{"…":"…"},"fingerprint":"b20277b8b6bc…","trace":null}}
+{"contract":"1.1","content":"1.3","result":{"origin":{"…":"…"},"facts":[{"…":"…"}],"end":{"…":"…"},"fingerprint":"78914e7a1735…","trace":null}}
 ```
 
 `POST /cyberpunk_tcg/play`, une liste trop courte → `422`
 
 ```json
-{"contract":"1.1","content":"1.2","refusal":{"code":"deck_refused","rule":"7.3","message":"The deck « court » is refused: rule 7.3: 1 Legend card(s), a deck contains 3 (line 3); rule 7.3.2: a main deck of 0 cards, not 40 to 50."}}
+{"contract":"1.1","content":"1.3","refusal":{"code":"deck_refused","rule":"7.3","message":"The deck « court » is refused: rule 7.3: 1 Legend card(s), a deck contains 3 (line 3); rule 7.3.2: a main deck of 0 cards, not 40 to 50."}}
 ```
 
 `POST /cyberpunk_tcg/legal-actions`, un état qu'aucune partie ne produit — l'ordre des effets demandé, aucun en attente — → `400`

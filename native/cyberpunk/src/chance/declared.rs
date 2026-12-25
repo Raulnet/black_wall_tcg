@@ -1,4 +1,4 @@
-//! `DeclaredChance` : le hasard d'une partie sans graine, lu dans sa déclaration au rang du tirage.
+//! `DeclaredChance` : le hasard d'une partie sans graine, lu dans sa déclaration à la source et au rang du tirage.
 //!
 //! - un mélange lit un ordre de positions (`PositionOrder`) et ne le garde que s'il est une PERMUTATION de la liste ;
 //! - un entier ne se garde que dans l'intervalle demandé.
@@ -6,12 +6,12 @@
 //! Un rang non déclaré, un tirage de l'autre genre, un ordre qui n'est pas une permutation, une partie avec graine :
 //! chacun est refusé avec le message de PHP. Il n'y a aucun repli sur le hasard.
 //!
-//! La déclaration est lue **par rang** (`DrawList`). Un ordre nommé par cartes (`Declared\PileOrder`, fiche 3.2) y
+//! La déclaration est lue **par source et par rang** (`DrawList`). Un ordre nommé par cartes (`Declared\PileOrder`, fiche 3.2) y
 //! prend la place d'un rang ([`Declared::Pile`]) et lit les identités des cartes mélangées, que l'appelant donne
 //! ([`super::Chance::shuffle_identified`]). Les jets du tour (`Declared\DeclaredGigRolls`) sont lus à l'état et non au
 //! rang ([`GigRolls`], fiche 3.4).
 
-use super::{ChanceError, Draw};
+use super::{ChanceError, Draw, Source};
 use crate::setup::PileOrder;
 
 /// Ce qu'une déclaration donne pour un rang : un ordre de positions (le sommet d'abord) ou un entier.
@@ -27,13 +27,22 @@ pub enum Declared {
     Pile(PileOrder),
 }
 
-/// `DrawList` : la déclaration par rang — la première entrée est le tirage 0, la suivante le tirage 1, etc.
+/// La déclaration de la mise en place, une liste par source : sa première entrée est le tirage 0 de cette source. Les dés
+/// n'en ont pas : leurs valeurs se lisent à l'état ([`GigRolls`]).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct DrawList(pub Vec<Declared>);
+pub struct DrawList {
+    pub chooser: Vec<Declared>,
+    pub decks: [Vec<Declared>; 2],
+}
 
 impl DrawList {
-    fn at(&self, rank: u64) -> Option<&Declared> {
-        usize::try_from(rank).ok().and_then(|index| self.0.get(index))
+    fn at(&self, draw: Draw) -> Option<&Declared> {
+        let list = match draw.source {
+            Source::Chooser => &self.chooser,
+            Source::Deck(seat) => self.decks.get(seat)?,
+            Source::Dice => return None,
+        };
+        list.get(usize::try_from(draw.rank).ok()?)
     }
 }
 
@@ -72,11 +81,11 @@ pub(super) fn roll_in(rolls: &GigRolls, draw: Draw, roll: GigRoll, sides: i64) -
     }
     // `$this->gigs[$seat][$rolled] ?? null` : un siège hors de 0 et 1, ou un rang au-delà de la liste, ne déclare rien.
     let Some(value) = gig_at(rolls, roll) else {
-        return Err(undeclared(draw.rank));
+        return Err(undeclared(draw));
     };
     if !(1..=sides).contains(&value) {
         let why = format!("the declaration gives {value}; the game draws an integer in [1, {sides}].");
-        return Err(ChanceError::refused(draw.rank, why));
+        return Err(ChanceError::refused(draw, why));
     }
 
     Ok(value)
@@ -104,29 +113,29 @@ pub(super) fn shuffle<T: Clone>(
         Some(roll) => {
             return match gig_at(rolls, roll) {
                 Some(value) => Err(ChanceError::refused(
-                    draw.rank,
+                    draw,
                     format!("the declaration gives the integer {value}; the game shuffles a list."),
                 )),
-                None => Err(undeclared(draw.rank)),
+                None => Err(undeclared(draw)),
             };
         }
-        None => draws.at(draw.rank).ok_or_else(|| undeclared(draw.rank))?,
+        None => draws.at(draw).ok_or_else(|| undeclared(draw))?,
     };
     let positions = match declared {
         Declared::Order(positions) => positions.clone(),
         Declared::Int(value) => {
             let why = format!("the declaration gives the integer {value}; the game shuffles a list.");
-            return Err(ChanceError::refused(draw.rank, why));
+            return Err(ChanceError::refused(draw, why));
         }
         Declared::Pile(order) => {
             let Some(ids) = ids else {
                 let why = "a declared pile orders cards, and this shuffle is not of cards.".to_owned();
-                return Err(ChanceError::refused(draw.rank, why));
+                return Err(ChanceError::refused(draw, why));
             };
-            order.positions(ids, draw.rank)?
+            order.positions(ids, draw)?
         }
     };
-    check_permutation(&positions, items.len(), draw.rank)?;
+    check_permutation(&positions, items.len(), draw)?;
 
     // Après le contrôle, chaque position est un indice valide et distinct.
     Ok(positions
@@ -144,7 +153,7 @@ pub(super) fn between(draws: &DrawList, draw: Draw, min: i64, max: i64) -> Resul
                 Declared::Order(_) | Declared::Pile(_) => "an order".to_owned(),
             };
             let why = format!("the declaration gives {given}; the game draws an integer in [{min}, {max}].");
-            Err(ChanceError::refused(draw.rank, why))
+            Err(ChanceError::refused(draw, why))
         }
     }
 }
@@ -155,7 +164,7 @@ fn declared(draws: &DrawList, draw: Draw) -> Result<&Declared, ChanceError> {
     if let Some(error) = seed_refused(draw) {
         return Err(error);
     }
-    draws.at(draw.rank).ok_or_else(|| undeclared(draw.rank))
+    draws.at(draw).ok_or_else(|| undeclared(draw))
 }
 
 /// `DeclaredChance::declared()` commun : une partie avec graine ne lit jamais une déclaration, à quelque tour
@@ -163,17 +172,20 @@ fn declared(draws: &DrawList, draw: Draw) -> Result<&Declared, ChanceError> {
 fn seed_refused(draw: Draw) -> Option<ChanceError> {
     draw.seed.map(|seed| {
         ChanceError::refused(
-            draw.rank,
+            draw,
             format!("the game has the seed {seed} and draws from it, never from a declaration."),
         )
     })
 }
 
 /// `UndeclaredDraw::rank()` : rien ne donne ce tirage, au rang nommé.
-fn undeclared(rank: u64) -> ChanceError {
+fn undeclared(draw: Draw) -> ChanceError {
     ChanceError::Undeclared {
-        rank,
-        message: format!("Draw {rank}: the declaration of the game declares no draw at this rank."),
+        rank: draw.rank,
+        message: format!(
+            "Draw {} of {}: the declaration of the game declares no draw at this rank.",
+            draw.rank, draw.source
+        ),
     }
 }
 
@@ -188,7 +200,7 @@ fn gig_at(rolls: &GigRolls, roll: GigRoll) -> Option<i64> {
 }
 
 /// `checkPermutation` : les positions triées doivent être exactement `0, 1, …, count - 1`.
-fn check_permutation(positions: &[i64], count: usize, rank: u64) -> Result<(), ChanceError> {
+fn check_permutation(positions: &[i64], count: usize, draw: Draw) -> Result<(), ChanceError> {
     let mut sorted = positions.to_vec();
     sorted.sort_unstable();
     if sorted.iter().copied().eq(0..count as i64) {
@@ -199,7 +211,7 @@ fn check_permutation(positions: &[i64], count: usize, rank: u64) -> Result<(), C
         "the declared order [{}] is not a permutation of the {count} items shuffled.",
         listed.join(", ")
     );
-    Err(ChanceError::refused(rank, why))
+    Err(ChanceError::refused(draw, why))
 }
 
 #[cfg(test)]
@@ -208,11 +220,34 @@ mod tests {
     use super::*;
 
     fn at(rank: u64) -> Draw {
-        Draw { seed: None, rank }
+        Draw {
+            seed: None,
+            source: Source::Chooser,
+            rank,
+        }
     }
 
-    fn chance(draws: Vec<Declared>) -> Chance {
-        Chance::for_game(None, Some(DrawList(draws))).unwrap()
+    fn seeded() -> Draw {
+        Draw { seed: Some(7), ..at(0) }
+    }
+
+    /// Une seule source, qui porte les deux genres de tirage : ce que ces tests jugent n'en dépend pas.
+    fn chance(chooser: Vec<Declared>) -> Chance {
+        let decks = [vec![Declared::Int(5)], Vec::new()];
+        Chance::for_game(None, Some(DrawList { chooser, decks })).unwrap()
+    }
+
+    #[test]
+    fn chaque_source_a_sa_liste_et_les_des_n_en_ont_pas() {
+        let chance = chance(vec![Declared::Int(1)]);
+        let draw = |source| Draw { source, ..at(0) };
+
+        assert_eq!(chance.between(draw(Source::Chooser), 1, 20).unwrap(), 1);
+        assert_eq!(chance.between(draw(Source::Deck(0)), 1, 20).unwrap(), 5);
+        for source in [Source::Deck(1), Source::Dice] {
+            let error = chance.between(draw(source), 1, 20).unwrap_err();
+            assert!(matches!(error, ChanceError::Undeclared { rank: 0, .. }), "{error}");
+        }
     }
 
     #[test]
@@ -238,7 +273,7 @@ mod tests {
             error,
             ChanceError::Undeclared {
                 rank: 2,
-                message: "Draw 2: the declaration of the game declares no draw at this rank.".to_owned(),
+                message: "Draw 2 of chooser: the declaration of the game declares no draw at this rank.".to_owned(),
             }
         );
     }
@@ -262,7 +297,7 @@ mod tests {
             .unwrap_err();
         assert_eq!(
             error.to_string(),
-            "Draw 0: the declared order [0, 0] is not a permutation of the 2 items shuffled."
+            "Draw 0 of chooser: the declared order [0, 0] is not a permutation of the 2 items shuffled."
         );
     }
 
@@ -272,23 +307,21 @@ mod tests {
 
         assert_eq!(
             chance.between(at(0), 1, 20).unwrap_err().to_string(),
-            "Draw 0: the declaration gives 21; the game draws an integer in [1, 20]."
+            "Draw 0 of chooser: the declaration gives 21; the game draws an integer in [1, 20]."
         );
         assert_eq!(
             chance.between(at(1), 1, 20).unwrap_err().to_string(),
-            "Draw 1: the declaration gives an order; the game draws an integer in [1, 20]."
+            "Draw 1 of chooser: the declaration gives an order; the game draws an integer in [1, 20]."
         );
         assert_eq!(
             chance.shuffle(at(2), None, &[1, 2]).unwrap_err().to_string(),
-            "Draw 2: the declaration gives the integer 1; the game shuffles a list."
+            "Draw 2 of chooser: the declaration gives the integer 1; the game shuffles a list."
         );
     }
 
     #[test]
     fn une_partie_avec_graine_ne_lit_pas_de_declaration() {
-        let error = chance(vec![Declared::Int(1)])
-            .between(Draw { seed: Some(7), rank: 0 }, 0, 1)
-            .unwrap_err();
+        let error = chance(vec![Declared::Int(1)]).between(seeded(), 0, 1).unwrap_err();
         assert!(error.to_string().contains("the game has the seed 7"));
     }
 
@@ -298,9 +331,7 @@ mod tests {
         assert!(Chance::for_game(None, None).is_err());
         assert!(matches!(Chance::for_game(Some(7), None), Ok(Chance::Seeded)));
         assert_eq!(
-            Chance::Seeded
-                .between(Draw { seed: Some(7), rank: 0 }, 2, 1)
-                .unwrap_err(),
+            Chance::Seeded.between(seeded(), 2, 1).unwrap_err(),
             ChanceError::Invalid("No integer between 2 and 1.".to_owned())
         );
     }
@@ -325,7 +356,8 @@ mod tests {
             error,
             ChanceError::Refused {
                 rank: 0,
-                message: "Draw 0: the declaration gives the integer 17; the game shuffles a list.".to_owned(),
+                message: "Draw 0 of chooser: the declaration gives the integer 17; the game shuffles a list."
+                    .to_owned(),
             }
         );
         // Rien de déclaré à cet état (autre siège, ou index au-delà) : `UndeclaredDraw::rank()`.
@@ -336,7 +368,7 @@ mod tests {
             error,
             ChanceError::Undeclared {
                 rank: 0,
-                message: "Draw 0: the declaration of the game declares no draw at this rank.".to_owned(),
+                message: "Draw 0 of chooser: the declaration of the game declares no draw at this rank.".to_owned(),
             }
         );
         let error = chance
@@ -354,15 +386,11 @@ mod tests {
     fn un_melange_en_cours_de_tour_avec_graine_refuse_la_graine_d_abord() {
         let chance = declared_turn([vec![17], vec![]]);
         let error = chance
-            .shuffle(
-                Draw { seed: Some(7), rank: 0 },
-                Some(GigRoll::of(Some(0), 6)),
-                &["a", "b"],
-            )
+            .shuffle(seeded(), Some(GigRoll::of(Some(0), 6)), &["a", "b"])
             .unwrap_err();
         assert_eq!(
             error.to_string(),
-            "Draw 0: the game has the seed 7 and draws from it, never from a declaration."
+            "Draw 0 of chooser: the game has the seed 7 and draws from it, never from a declaration."
         );
     }
 }

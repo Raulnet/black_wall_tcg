@@ -75,13 +75,11 @@ fn ids(state: &Value, seat: usize, zone: &str) -> Vec<String> {
 
 /// Le même état AVANT son jet : personne de demandé, aucun tirage fait — l'origine de la partie.
 fn origin() -> String {
-    at_rest()
-        .replacen("\"randomDraws\":2", "\"randomDraws\":0", 1)
-        .replacen(
-            "\"request\":{\"seat\":0,\"kind\":\"first_or_second\"}",
-            "\"request\":null",
-            1,
-        )
+    at_rest().replacen("\"chooser\":2", "\"chooser\":0", 1).replacen(
+        "\"request\":{\"seat\":0,\"kind\":\"first_or_second\"}",
+        "\"request\":null",
+        1,
+    )
 }
 
 fn declaration(rolls: Value) -> Value {
@@ -147,7 +145,7 @@ fn une_egalite_ne_demande_personne_et_le_jet_suivant_lit_les_rangs_2_et_3() {
         json!({"step":"roll_for_chooser","rules":["7.5.1"],"seat":null,"revealed":{"rolls":[7,7],"chooser":null},"draws":[0,1]})
     );
     assert_eq!(result["state"]["payload"]["request"], Value::Null);
-    assert_eq!(result["state"]["payload"]["randomDraws"], json!(2));
+    assert_eq!(result["state"]["payload"]["randomDraws"]["chooser"], json!(2));
 
     let second = handle(
         GameRoute::Advance,
@@ -269,7 +267,7 @@ fn les_melanges_et_les_mains_de_depart_rendent_l_etat_du_php() {
     );
 
     let step =
-        r#"{"step":"shuffle_and_draw","rules":["7.6.1","7.7.1","7.9.1"],"seat":null,"revealed":[],"draws":[2,3,4,5]}"#;
+        r#"{"step":"shuffle_and_draw","rules":["7.6.1","7.7.1","7.9.1"],"seat":null,"revealed":[],"draws":[0,0,1,1]}"#;
     let expected = format!(
         r#"{{"step":{step},"skipped":[],"state":{{"version":"{CURRENT}","payload":{}}}}}"#,
         tracked("setup-mulligan")
@@ -331,12 +329,12 @@ fn un_mulligan_rend_la_main_sur_le_deck_puis_la_pioche_dans_l_ordre_declare() {
     let redrawn = advance(&returned["state"]);
     assert_eq!(
         redrawn["step"],
-        json!({"step":"mulligan_redraw","rules":["7.9.3.2","7.9.3.3"],"seat":0,"revealed":[],"draws":[6]})
+        json!({"step":"mulligan_redraw","rules":["7.9.3.2","7.9.3.3"],"seat":0,"revealed":[],"draws":[2]})
     );
     // `mulligans` ne déclare rien pour le siège 0 : le deck reprend l'ordre de la liste (`PileOrder`).
     let listed: Vec<String> = (1..=6).map(|number| format!("s0-m{number:02}")).collect();
     assert_eq!(ids(&redrawn["state"], 0, "hand"), listed);
-    assert_eq!(redrawn["state"]["payload"]["randomDraws"], json!(7));
+    assert_eq!(redrawn["state"]["payload"]["randomDraws"]["decks"], json!([3, 2]));
     assert_eq!(
         redrawn["state"]["payload"]["request"],
         json!({"seat": 1, "kind": "mulligan"})
@@ -368,26 +366,16 @@ fn une_declaration_refusee_ou_qui_ne_donne_pas_le_tirage_est_une_requete_fausse(
         }
     );
 
-    // L'état a déjà tiré deux fois, la déclaration ne déclare qu'un jet : au rang 2, elle déclare le mélange d'un deck
-    // (`DeclaredSetupDraws`), et le jet suivant ne peut pas le lire.
-    let throw_at = |rank: i64| {
-        let past = origin().replacen("\"randomDraws\":0", &format!("\"randomDraws\":{rank}"), 1);
-        handle(
-            GameRoute::Advance,
-            json!({ "state": wrapped(&past), "declared": declaration(json!([[14, 9]])) }),
-        )
-    };
-    assert_eq!(
-        throw_at(2),
-        Outcome::BadRequest {
-            message: "Draw 2: the declaration gives an order; the game draws an integer in [1, 20].".to_owned()
-        }
+    // L'état a déjà tiré deux fois, la déclaration ne déclare qu'un jet.
+    let past = origin().replacen("\"chooser\":0", "\"chooser\":2", 1);
+    let past = handle(
+        GameRoute::Advance,
+        json!({ "state": wrapped(&past), "declared": declaration(json!([[14, 9]])) }),
     );
-    // Au-delà des quatre mélanges et des deux mulligans, rien n'est déclaré.
     assert_eq!(
-        throw_at(8),
+        past,
         Outcome::BadRequest {
-            message: "Draw 8: the declaration of the game declares no draw at this rank.".to_owned()
+            message: "Draw 2 of chooser: the declaration of the game declares no draw at this rank.".to_owned()
         }
     );
 }

@@ -61,7 +61,7 @@ fn les_verbes_de_zone_sont_ceux_du_php() {
             let outcome = declared_referee(&state, &case["declared"]).advance(&state);
             let class = error["class"].as_str().unwrap();
             let message = error["message"].as_str().unwrap();
-            let rank = u64::try_from(state.random_draws).unwrap();
+            let ranks = state.random_draws.decks.map(|rank| u64::try_from(rank).unwrap());
             match outcome {
                 Err(Unserved::Chance(ChanceError::Refused {
                     rank: obtained_rank,
@@ -69,7 +69,7 @@ fn les_verbes_de_zone_sont_ceux_du_php() {
                 })) => {
                     assert_eq!(class, "RefusedDraw", "{name}");
                     assert_eq!(obtained, message, "{name}");
-                    assert_eq!(obtained_rank, rank, "{name}");
+                    assert!(ranks.contains(&obtained_rank), "{name}");
                 }
                 Err(Unserved::Chance(ChanceError::Undeclared {
                     rank: obtained_rank,
@@ -77,7 +77,7 @@ fn les_verbes_de_zone_sont_ceux_du_php() {
                 })) => {
                     assert_eq!(class, "UndeclaredDraw", "{name}");
                     assert_eq!(obtained, message, "{name}");
-                    assert_eq!(obtained_rank, rank, "{name}");
+                    assert!(ranks.contains(&obtained_rank), "{name}");
                 }
                 other => panic!("{name} : {other:?}"),
             }

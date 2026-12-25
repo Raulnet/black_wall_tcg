@@ -32,7 +32,7 @@ final readonly class NativeEngineClient
 
     /** The versions this client writes in every envelope: the form of the core, the content of Cyberpunk TCG. */
     public const string CONTRACT = '1.1';
-    public const string CONTENT = '1.2';
+    public const string CONTENT = '1.3';
 
     public const string GAME = 'cyberpunk_tcg';
 
@@ -44,7 +44,7 @@ final readonly class NativeEngineClient
     ) {
     }
 
-    /** The opening of every request body: `{"contract":"1.1","content":"1.2"`, its keys to follow. */
+    /** The opening of every request body: `{"contract":"1.1","content":"1.3"`, its keys to follow. */
     public static function envelope(): string
     {
         return sprintf('{"contract":"%s","content":"%s"', self::CONTRACT, self::CONTENT);

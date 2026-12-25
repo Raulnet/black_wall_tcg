@@ -90,7 +90,7 @@ pub fn effect(effect: &EffectInstance) -> Ordered {
     ])
 }
 
-/// `rolled()` (8.6.5.2) : le dernier dé du Gig area, celui que le jet y a posé, et le rang de son tirage.
+/// `rolled()` (8.6.5.2) : le dernier dé du Gig area, celui que le jet y a posé, et le rang de son tirage parmi ceux des dés.
 pub fn rolled(before: &GameState, after: &GameState, index: i64) -> Ordered {
     let placed = seat(after, index).zones.gig.last();
     let named = |owner, shape| designation::die(&DieIdentity { owner, shape });
@@ -103,7 +103,7 @@ pub fn rolled(before: &GameState, after: &GameState, index: i64) -> Ordered {
                 .into(),
         ),
         ("value", placed.map(|die| die.value).into()),
-        ("rank", before.random_draws.into()),
+        ("rank", before.random_draws.dice.into()),
     ])
 }
 

@@ -1,7 +1,7 @@
-//! `SeededChance` : le hasard d'une partie avec graine, fonction pure de la graine et du rang du tirage.
+//! Le hasard d'une partie avec graine, fonction pure de la graine, de la source du tirage et de son rang dans elle.
 //!
-//! Chaque tirage construit son générateur : `hash('sha256', sprintf('%d:%d', $seed, $rank), true)` — les 32 octets
-//! bruts du hachage, pas sa forme hexadécimale — amorce un `Xoshiro256StarStar`, derrière un `Random\Randomizer`.
+//! Chaque tirage construit son générateur : les 32 octets bruts de `sha256("{seed}:{source}:{rank}")` — `7:dice:0`,
+//! `7:deck1:2` — amorcent un `Xoshiro256StarStar`, derrière un `Randomizer`.
 
 use sha2::{Digest, Sha256};
 
@@ -27,13 +27,12 @@ fn randomizer(draw: Draw) -> Result<Randomizer, ChanceError> {
         return Err(ChanceError::Undeclared {
             rank: draw.rank,
             message: format!(
-                "Draw {}: the game has no seed, its draws are declared, and nothing draws them from a seed (ADR 0665).",
-                draw.rank
+                "Draw {} of {}: the game has no seed, its draws are declared, and nothing draws them from a seed (ADR 0665).",
+                draw.rank, draw.source
             ),
         });
     };
-    // `format!("{seed}:{rank}")` écrit un entier comme `sprintf('%d')` : en base dix, le signe moins seul.
-    let digest = Sha256::digest(format!("{seed}:{}", draw.rank).as_bytes());
+    let digest = Sha256::digest(format!("{seed}:{}:{}", draw.source, draw.rank).as_bytes());
     let mut bytes = [0u8; 32];
     bytes.copy_from_slice(&digest);
 
@@ -42,20 +41,39 @@ fn randomizer(draw: Draw) -> Result<Randomizer, ChanceError> {
 
 #[cfg(test)]
 mod tests {
+    use super::super::Source;
     use super::*;
 
-    /// Le résultat épinglé par `SeededChanceTest::test_the_result_is_pinned_byte_for_byte` : graine 7, rang 0 puis 1.
+    fn at(source: Source, rank: u64) -> Draw {
+        Draw {
+            seed: Some(7),
+            source,
+            rank,
+        }
+    }
+
+    fn ten(draw: Draw) -> Vec<i64> {
+        shuffle(draw, &(0..10).collect::<Vec<i64>>()).unwrap()
+    }
+
+    /// Épinglé : changer ce qui amorce un tirage changerait chaque partie à graine.
     #[test]
-    fn le_tirage_epingle_du_php() {
-        let first = shuffle(Draw { seed: Some(7), rank: 0 }, &(0..10).collect::<Vec<i64>>()).unwrap();
-        assert_eq!(first, vec![0, 8, 6, 2, 1, 7, 4, 9, 3, 5]);
-        assert_eq!(between(Draw { seed: Some(7), rank: 1 }, 1, 20).unwrap(), 10);
+    fn chaque_source_a_ses_tirages_epingles() {
+        assert_eq!(ten(at(Source::Deck(0), 0)), [7, 9, 2, 5, 8, 6, 4, 1, 3, 0]);
+        assert_eq!(ten(at(Source::Deck(1), 0)), [1, 7, 3, 9, 4, 8, 6, 2, 5, 0]);
+        assert_eq!(between(at(Source::Dice, 0), 1, 20).unwrap(), 10);
+        assert_eq!(between(at(Source::Chooser, 0), 1, 20).unwrap(), 14);
     }
 
     #[test]
     fn une_partie_sans_graine_ne_tire_rien() {
-        let error = between(Draw { seed: None, rank: 3 }, 0, 1).unwrap_err();
+        let draw = Draw {
+            seed: None,
+            source: Source::Dice,
+            rank: 3,
+        };
+        let error = between(draw, 0, 1).unwrap_err();
         assert!(matches!(error, ChanceError::Undeclared { rank: 3, .. }));
-        assert!(error.to_string().starts_with("Draw 3: the game has no seed"));
+        assert!(error.to_string().starts_with("Draw 3 of dice: the game has no seed"));
     }
 }

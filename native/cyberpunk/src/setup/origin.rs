@@ -6,7 +6,7 @@
 //! `s{siège}-l{n}` et `s{siège}-m{nn}`.
 
 use crate::deck::GameDeck;
-use crate::state::{CardInstance, DieShape, Effects, GameState, GigDie, Readiness, SeatState, Zones};
+use crate::state::{CardInstance, DieShape, Effects, GameState, GigDie, RandomDraws, Readiness, SeatState, Zones};
 
 /// Le fixer du dessus vers le dessous — `array_reverse(DieShape::cases())`.
 const FIXER: [DieShape; 6] = [
@@ -21,7 +21,7 @@ const FIXER: [DieShape; 6] = [
 pub fn origin(first: &GameDeck<'_>, second: &GameDeck<'_>, seed: Option<i64>) -> GameState {
     GameState {
         seed,
-        random_draws: 0,
+        random_draws: RandomDraws::default(),
         turn: 0,
         first_player: None,
         active_seat: None,

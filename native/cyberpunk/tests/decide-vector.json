@@ -17,21 +17,22 @@
                 "gig_control_ggy"
             ],
             "seed": 0,
-            "decisions": 187,
+            "decisions": 161,
             "decidedBy": {
                 "apply_effect": 13,
-                "end_react_step": 15,
-                "first_arrived_effect": 1,
+                "end_react_step": 9,
+                "first_arrived_effect": 4,
                 "first_option": 2,
-                "first_targets": 34,
+                "first_targets": 35,
                 "go_first": 1,
+                "highest_number": 7,
                 "keep_hand": 2,
-                "only_legal_action": 26,
+                "only_legal_action": 19,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 66,
-                "steal_first_gig": 19
+                "sell_call_play_activate_attack_pass": 51,
+                "steal_first_gig": 10
             },
-            "sha256": "fbb76b479b3d077929d1e43ce2eb9e228655af2b493c19b18e74a8c11c3807e3"
+            "sha256": "3c1ac2c29a3b6bd9b9bf41b899dc56c76a433ae02d48aba5de1a5fa76c3387f1"
         },
         {
             "decks": [
@@ -39,22 +40,22 @@
                 "hanako_control_bbg"
             ],
             "seed": 1,
-            "decisions": 135,
+            "decisions": 165,
             "decidedBy": {
-                "apply_effect": 10,
-                "end_react_step": 2,
-                "first_arrived_effect": 8,
+                "apply_effect": 9,
+                "end_react_step": 1,
+                "first_arrived_effect": 12,
                 "first_option": 2,
-                "first_targets": 20,
+                "first_targets": 30,
                 "go_first": 1,
-                "highest_number": 6,
+                "highest_number": 13,
                 "keep_hand": 2,
-                "only_legal_action": 23,
+                "only_legal_action": 26,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 47,
-                "steal_first_gig": 6
+                "sell_call_play_activate_attack_pass": 53,
+                "steal_first_gig": 8
             },
-            "sha256": "ea85657b39322b7547ee3907b0f98595bd4955fce7a634f34cc6aec0efae1d4e"
+            "sha256": "ea9da9dde3633172aef49f16324065c1f1604fee2e5973b2e449cc00cdc2897f"
         },
         {
             "decks": [
@@ -62,22 +63,22 @@
                 "ideal_blue_mono_bbb"
             ],
             "seed": 2,
-            "decisions": 103,
+            "decisions": 171,
             "decidedBy": {
-                "apply_effect": 7,
-                "end_react_step": 1,
-                "first_arrived_effect": 4,
-                "first_option": 3,
-                "first_targets": 9,
+                "apply_effect": 12,
+                "end_react_step": 9,
+                "first_arrived_effect": 3,
+                "first_option": 1,
+                "first_targets": 29,
                 "go_first": 1,
-                "highest_number": 3,
+                "highest_number": 5,
                 "keep_hand": 2,
-                "only_legal_action": 23,
+                "only_legal_action": 27,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 37,
-                "steal_first_gig": 5
+                "sell_call_play_activate_attack_pass": 60,
+                "steal_first_gig": 14
             },
-            "sha256": "bf9cd8ac234cb4b2c69db2b00467f69f1c702c1e8e7fbc43b2575be23c8b9f45"
+            "sha256": "f57109cd7d9cab2107114271680ecb61cf850ba7cad0aafb31c485100440c182"
         },
         {
             "decks": [
@@ -85,21 +86,21 @@
                 "ola_rrg"
             ],
             "seed": 3,
-            "decisions": 176,
+            "decisions": 180,
             "decidedBy": {
-                "apply_effect": 10,
-                "end_react_step": 9,
+                "apply_effect": 12,
+                "end_react_step": 12,
+                "first_arrived_effect": 1,
                 "first_option": 1,
-                "first_targets": 28,
+                "first_targets": 25,
                 "go_first": 1,
-                "highest_number": 2,
                 "keep_hand": 2,
-                "only_legal_action": 33,
+                "only_legal_action": 32,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 67,
-                "steal_first_gig": 15
+                "sell_call_play_activate_attack_pass": 64,
+                "steal_first_gig": 22
             },
-            "sha256": "1114c188184da2bc0c634eb4cdd266995573a99377e6ac4087fc59af1be4d722"
+            "sha256": "6ca8aad33080987575befafdea83a52f58fb0a54ec6f927a71087534d2c319d8"
         },
         {
             "decks": [
@@ -107,21 +108,22 @@
                 "ola_rrg_jackie"
             ],
             "seed": 4,
-            "decisions": 193,
+            "decisions": 156,
             "decidedBy": {
-                "apply_effect": 14,
-                "end_react_step": 14,
+                "apply_effect": 6,
+                "end_react_step": 12,
+                "first_arrived_effect": 3,
                 "first_option": 1,
-                "first_targets": 29,
+                "first_targets": 16,
                 "go_first": 1,
-                "highest_number": 1,
+                "highest_number": 4,
                 "keep_hand": 2,
-                "only_legal_action": 30,
+                "only_legal_action": 27,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 71,
-                "steal_first_gig": 22
+                "sell_call_play_activate_attack_pass": 59,
+                "steal_first_gig": 17
             },
-            "sha256": "d879bb647fce50fb3a00573e97b559f2ec2145ded875ac7f2767e8cdf3a2d52f"
+            "sha256": "291dbb263fe7f9fdce5f173413201fab7a3ba56fcd6b47c4097a336d0327d1c2"
         },
         {
             "decks": [
@@ -129,22 +131,22 @@
                 "ola_rry"
             ],
             "seed": 5,
-            "decisions": 178,
+            "decisions": 115,
             "decidedBy": {
-                "apply_effect": 10,
-                "end_react_step": 16,
+                "apply_effect": 8,
+                "end_react_step": 7,
                 "first_arrived_effect": 2,
                 "first_option": 1,
-                "first_targets": 22,
+                "first_targets": 17,
                 "go_first": 1,
-                "highest_number": 2,
+                "highest_number": 1,
                 "keep_hand": 2,
-                "only_legal_action": 29,
+                "only_legal_action": 22,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 64,
-                "steal_first_gig": 21
+                "sell_call_play_activate_attack_pass": 41,
+                "steal_first_gig": 5
             },
-            "sha256": "0aee82bef043662e07a14ff3e2501357e75e74be69de19e79a0ad05daa558eca"
+            "sha256": "e99c30613ad5078ca665c341323aaee6fd82b4c72274085396ca22751e6329e4"
         },
         {
             "decks": [
@@ -152,22 +154,21 @@
                 "relic_smasher_yyy"
             ],
             "seed": 6,
-            "decisions": 196,
+            "decisions": 158,
             "decidedBy": {
-                "apply_effect": 6,
-                "end_react_step": 3,
-                "first_arrived_effect": 5,
+                "apply_effect": 5,
+                "end_react_step": 1,
                 "first_option": 2,
-                "first_targets": 27,
+                "first_targets": 23,
                 "go_first": 1,
-                "highest_number": 3,
+                "highest_number": 1,
                 "keep_hand": 2,
-                "only_legal_action": 45,
+                "only_legal_action": 37,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 71,
-                "steal_first_gig": 23
+                "sell_call_play_activate_attack_pass": 61,
+                "steal_first_gig": 17
             },
-            "sha256": "139dc797a6ba1e4a9442e85fd9ceabd5349af4864cda9b5aed59b6804c4135cd"
+            "sha256": "b6261cb9f21970760dde1a97beea42e9fc5798a9c8058b349222cf5577926110"
         },
         {
             "decks": [
@@ -175,22 +176,22 @@
                 "yyr"
             ],
             "seed": 7,
-            "decisions": 107,
+            "decisions": 98,
             "decidedBy": {
-                "apply_effect": 6,
+                "apply_effect": 5,
                 "end_react_step": 6,
-                "first_arrived_effect": 2,
+                "first_arrived_effect": 1,
                 "first_option": 1,
-                "first_targets": 15,
+                "first_targets": 7,
                 "go_first": 1,
-                "highest_number": 2,
+                "highest_number": 1,
                 "keep_hand": 2,
-                "only_legal_action": 18,
+                "only_legal_action": 19,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 41,
-                "steal_first_gig": 5
+                "sell_call_play_activate_attack_pass": 44,
+                "steal_first_gig": 3
             },
-            "sha256": "064d49de1e22ba33f8c26178ed6748559ff9ea95c08608f2937c9ee12807a3b7"
+            "sha256": "765af7cb87f58e1f6025f4ba1437783f1daf5d5c363866886650a147304909b4"
         },
         {
             "decks": [
@@ -198,22 +199,21 @@
                 "yyr_river"
             ],
             "seed": 8,
-            "decisions": 216,
+            "decisions": 127,
             "decidedBy": {
-                "apply_effect": 11,
-                "end_react_step": 14,
-                "first_arrived_effect": 2,
+                "apply_effect": 6,
+                "first_arrived_effect": 8,
                 "first_option": 1,
-                "first_targets": 37,
+                "first_targets": 19,
                 "go_first": 1,
-                "highest_number": 9,
+                "highest_number": 2,
                 "keep_hand": 2,
-                "only_legal_action": 32,
+                "only_legal_action": 25,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 77,
-                "steal_first_gig": 22
+                "sell_call_play_activate_attack_pass": 46,
+                "steal_first_gig": 9
             },
-            "sha256": "2078a4870c90cd308e4e3d5b6195f309d3f24e9b16026a5788c3551b3b2f9c9e"
+            "sha256": "738cad699ca49b58c73b85b04f5da3ea9927681210222cfb2ca8190f542d4729"
         },
         {
             "decks": [
@@ -221,22 +221,22 @@
                 "gig_control_ggy"
             ],
             "seed": 9,
-            "decisions": 162,
+            "decisions": 179,
             "decidedBy": {
-                "apply_effect": 13,
-                "end_react_step": 13,
-                "first_arrived_effect": 5,
-                "first_option": 5,
-                "first_targets": 28,
+                "apply_effect": 8,
+                "end_react_step": 6,
+                "first_arrived_effect": 4,
+                "first_option": 3,
+                "first_targets": 22,
                 "go_first": 1,
-                "highest_number": 2,
+                "highest_number": 1,
                 "keep_hand": 2,
-                "only_legal_action": 22,
+                "only_legal_action": 36,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 52,
-                "steal_first_gig": 11
+                "sell_call_play_activate_attack_pass": 67,
+                "steal_first_gig": 21
             },
-            "sha256": "5baf188dcadff8ffa659ac28c8aa087512e6dcab511e277aaae8a88a2103f746"
+            "sha256": "d7ef53f447e327369970529131e537293985136a5da2115293aed4e712656869"
         },
         {
             "decks": [
@@ -244,22 +244,21 @@
                 "hanako_control_bbg"
             ],
             "seed": 10,
-            "decisions": 118,
+            "decisions": 216,
             "decidedBy": {
-                "apply_effect": 9,
-                "end_react_step": 1,
-                "first_arrived_effect": 5,
+                "apply_effect": 7,
+                "first_arrived_effect": 4,
                 "first_option": 1,
-                "first_targets": 24,
+                "first_targets": 31,
                 "go_first": 1,
-                "highest_number": 3,
+                "highest_number": 6,
                 "keep_hand": 2,
-                "only_legal_action": 19,
+                "only_legal_action": 47,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 42,
-                "steal_first_gig": 3
+                "sell_call_play_activate_attack_pass": 87,
+                "steal_first_gig": 22
             },
-            "sha256": "da3574da4640fa4848cd1a47362b60fcd1b60ee9497df89f1bfba67e6c737e71"
+            "sha256": "e023dd246fc100d3f377c4140c47bc2cc79247e5f6c49a7a581e7dbfcb7478b8"
         },
         {
             "decks": [
@@ -267,22 +266,22 @@
                 "ideal_blue_mono_bbb"
             ],
             "seed": 11,
-            "decisions": 139,
+            "decisions": 203,
             "decidedBy": {
-                "apply_effect": 9,
-                "end_react_step": 2,
-                "first_arrived_effect": 3,
+                "apply_effect": 16,
+                "end_react_step": 10,
+                "first_arrived_effect": 8,
                 "first_option": 2,
-                "first_targets": 25,
+                "first_targets": 32,
                 "go_first": 1,
-                "highest_number": 5,
+                "highest_number": 8,
                 "keep_hand": 2,
-                "only_legal_action": 23,
+                "only_legal_action": 33,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 52,
-                "steal_first_gig": 7
+                "sell_call_play_activate_attack_pass": 64,
+                "steal_first_gig": 19
             },
-            "sha256": "c5f065c62ee16702f58136e571e61bc56d2109d062fff6365b45e178d94519f3"
+            "sha256": "66d92e26645ca245f7c3fe1652cc9ac14c93db1c15f2469f35da5d44e41135f6"
         },
         {
             "decks": [
@@ -290,21 +289,22 @@
                 "ola_rrg"
             ],
             "seed": 12,
-            "decisions": 151,
+            "decisions": 191,
             "decidedBy": {
-                "apply_effect": 8,
-                "end_react_step": 2,
-                "first_arrived_effect": 3,
-                "first_targets": 21,
+                "apply_effect": 10,
+                "end_react_step": 3,
+                "first_arrived_effect": 4,
+                "first_option": 3,
+                "first_targets": 27,
                 "go_first": 1,
-                "highest_number": 3,
+                "highest_number": 4,
                 "keep_hand": 2,
-                "only_legal_action": 31,
+                "only_legal_action": 39,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 58,
-                "steal_first_gig": 14
+                "sell_call_play_activate_attack_pass": 69,
+                "steal_first_gig": 21
             },
-            "sha256": "92572f047e261f846f4351d794f166604d233240cce283b0524d5bff05d96c89"
+            "sha256": "fb2f41ffabfc2a9a0a91631427ac4c86a695e1a6c217cf8da3b61c49aec03450"
         },
         {
             "decks": [
@@ -312,21 +312,22 @@
                 "ola_rrg_jackie"
             ],
             "seed": 13,
-            "decisions": 149,
+            "decisions": 208,
             "decidedBy": {
-                "apply_effect": 8,
-                "end_react_step": 2,
-                "first_arrived_effect": 4,
-                "first_option": 1,
-                "first_targets": 15,
+                "apply_effect": 9,
+                "end_react_step": 6,
+                "first_arrived_effect": 3,
+                "first_option": 3,
+                "first_targets": 36,
                 "go_first": 1,
+                "highest_number": 3,
                 "keep_hand": 2,
-                "only_legal_action": 36,
+                "only_legal_action": 35,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 59,
-                "steal_first_gig": 13
+                "sell_call_play_activate_attack_pass": 79,
+                "steal_first_gig": 23
             },
-            "sha256": "10974432eb5061338009573fb27705db0a6c5679554f9129bcc3812834d2531d"
+            "sha256": "dec253b9616fa5f7c2948ebb7753efa92b65d300d1e179d024d02374d202736f"
         },
         {
             "decks": [
@@ -334,20 +335,21 @@
                 "ola_rry"
             ],
             "seed": 14,
-            "decisions": 188,
+            "decisions": 197,
             "decidedBy": {
                 "apply_effect": 5,
-                "first_arrived_effect": 2,
-                "first_targets": 21,
+                "end_react_step": 1,
+                "first_arrived_effect": 1,
+                "first_option": 4,
+                "first_targets": 28,
                 "go_first": 1,
-                "highest_number": 4,
                 "keep_hand": 2,
-                "only_legal_action": 45,
+                "only_legal_action": 41,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 75,
-                "steal_first_gig": 25
+                "sell_call_play_activate_attack_pass": 85,
+                "steal_first_gig": 21
             },
-            "sha256": "955baedb9bc0b9bbc10066af9a85b398bf184a41c6985916fbf40f8d155cf078"
+            "sha256": "ed8a68ab3272fcbbb371a06a7f748515b078c6d61ae7ae81d12c3f74dba5255e"
         },
         {
             "decks": [
@@ -355,22 +357,22 @@
                 "relic_smasher_yyy"
             ],
             "seed": 15,
-            "decisions": 214,
+            "decisions": 129,
             "decidedBy": {
-                "apply_effect": 5,
-                "end_react_step": 4,
+                "apply_effect": 6,
+                "end_react_step": 2,
                 "first_arrived_effect": 3,
-                "first_option": 4,
-                "first_targets": 19,
+                "first_option": 2,
+                "first_targets": 20,
                 "go_first": 1,
-                "highest_number": 5,
+                "highest_number": 10,
                 "keep_hand": 2,
-                "only_legal_action": 50,
+                "only_legal_action": 23,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 86,
-                "steal_first_gig": 27
+                "sell_call_play_activate_attack_pass": 46,
+                "steal_first_gig": 6
             },
-            "sha256": "12e7c286209edbf7a6a3776197774b980fcee5f0658d2606a63084f0f09d85f7"
+            "sha256": "048ad15b573a7b2ec6eaff0a2f252256798bb2e0ebf4ca134465ffeccbfa21fe"
         },
         {
             "decks": [
@@ -378,22 +380,21 @@
                 "yyr"
             ],
             "seed": 16,
-            "decisions": 122,
+            "decisions": 235,
             "decidedBy": {
-                "apply_effect": 6,
-                "end_react_step": 3,
-                "first_arrived_effect": 6,
-                "first_option": 2,
-                "first_targets": 17,
+                "apply_effect": 11,
+                "end_react_step": 1,
+                "first_arrived_effect": 21,
+                "first_targets": 38,
                 "go_first": 1,
-                "highest_number": 6,
+                "highest_number": 17,
                 "keep_hand": 2,
-                "only_legal_action": 20,
+                "only_legal_action": 42,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 43,
-                "steal_first_gig": 8
+                "sell_call_play_activate_attack_pass": 72,
+                "steal_first_gig": 22
             },
-            "sha256": "34e1539f361450aaac116afa1a13c8729c00ccebe1fddf13bf47ee61ecc10b97"
+            "sha256": "1773ae857365bf0c2e1812e7cffd851cfcf201487692a6644b0a0d8767771d7c"
         },
         {
             "decks": [
@@ -401,22 +402,22 @@
                 "yyr_river"
             ],
             "seed": 17,
-            "decisions": 130,
+            "decisions": 116,
             "decidedBy": {
-                "apply_effect": 7,
-                "end_react_step": 3,
-                "first_arrived_effect": 5,
-                "first_option": 2,
-                "first_targets": 14,
+                "apply_effect": 4,
+                "end_react_step": 1,
+                "first_arrived_effect": 4,
+                "first_option": 3,
+                "first_targets": 16,
                 "go_first": 1,
-                "highest_number": 3,
+                "highest_number": 5,
                 "keep_hand": 2,
-                "only_legal_action": 29,
+                "only_legal_action": 22,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 48,
-                "steal_first_gig": 8
+                "sell_call_play_activate_attack_pass": 47,
+                "steal_first_gig": 3
             },
-            "sha256": "e72c1bd3774e36fe304e3770af86ed3b20ec0a1df17b8f30979c194118d632e9"
+            "sha256": "d4858da3cdea87a62d9fa1aee185e9031d777580232aa11bad0c759cf77bef2f"
         },
         {
             "decks": [
@@ -424,22 +425,22 @@
                 "gig_control_ggy"
             ],
             "seed": 18,
-            "decisions": 223,
+            "decisions": 240,
             "decidedBy": {
                 "apply_effect": 14,
-                "end_react_step": 3,
-                "first_arrived_effect": 1,
+                "end_react_step": 14,
+                "first_arrived_effect": 5,
                 "first_option": 1,
-                "first_targets": 40,
+                "first_targets": 44,
                 "go_first": 1,
-                "highest_number": 3,
+                "highest_number": 5,
                 "keep_hand": 2,
-                "only_legal_action": 47,
+                "only_legal_action": 35,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 75,
-                "steal_first_gig": 28
+                "sell_call_play_activate_attack_pass": 82,
+                "steal_first_gig": 29
             },
-            "sha256": "2f32762cbd89d2f4905a80d05f72ede9d199e02944cf7880f6491d5f9966e6d5"
+            "sha256": "ff8403be3b2dbe3f20e20caccca2271a1c5c63d0b80e1435ef5136eed47cc207"
         },
         {
             "decks": [
@@ -447,22 +448,22 @@
                 "hanako_control_bbg"
             ],
             "seed": 19,
-            "decisions": 231,
+            "decisions": 209,
             "decidedBy": {
-                "apply_effect": 12,
-                "end_react_step": 10,
-                "first_arrived_effect": 7,
+                "apply_effect": 11,
+                "end_react_step": 7,
+                "first_arrived_effect": 8,
                 "first_option": 1,
-                "first_targets": 27,
+                "first_targets": 22,
                 "go_first": 1,
-                "highest_number": 9,
+                "highest_number": 7,
                 "keep_hand": 2,
-                "only_legal_action": 44,
+                "only_legal_action": 40,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 82,
-                "steal_first_gig": 28
+                "sell_call_play_activate_attack_pass": 73,
+                "steal_first_gig": 29
             },
-            "sha256": "d8f215a243b473ec37e747cbbb270f6dfc9fd1e8dc64f5e6aa883ac8413357f4"
+            "sha256": "d16c3afc2408b8f37476dc8cc7288c69862ef2787dc1df2727914bad55bb92f6"
         },
         {
             "decks": [
@@ -470,22 +471,22 @@
                 "ideal_blue_mono_bbb"
             ],
             "seed": 20,
-            "decisions": 166,
+            "decisions": 170,
             "decidedBy": {
-                "apply_effect": 10,
-                "end_react_step": 7,
-                "first_arrived_effect": 5,
-                "first_option": 1,
-                "first_targets": 14,
+                "apply_effect": 12,
+                "end_react_step": 5,
+                "first_arrived_effect": 7,
+                "first_option": 4,
+                "first_targets": 16,
                 "go_first": 1,
-                "highest_number": 8,
+                "highest_number": 7,
                 "keep_hand": 2,
                 "only_legal_action": 34,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 56,
-                "steal_first_gig": 20
+                "sell_call_play_activate_attack_pass": 55,
+                "steal_first_gig": 19
             },
-            "sha256": "0c284b3d822e425758c49785cce8047a6ebdf87819ec9a7c797922f2051b5d5e"
+            "sha256": "dec2c074151584c97b3e3971ba2af2d69e0044375f9d45068e40a9cc010d3d74"
         },
         {
             "decks": [
@@ -493,21 +494,22 @@
                 "ola_rrg"
             ],
             "seed": 21,
-            "decisions": 161,
+            "decisions": 135,
             "decidedBy": {
-                "apply_effect": 9,
-                "end_react_step": 9,
+                "apply_effect": 12,
+                "end_react_step": 3,
                 "first_arrived_effect": 4,
-                "first_targets": 17,
+                "first_option": 1,
+                "first_targets": 12,
                 "go_first": 1,
-                "highest_number": 5,
+                "highest_number": 3,
                 "keep_hand": 2,
-                "only_legal_action": 29,
+                "only_legal_action": 28,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 58,
-                "steal_first_gig": 19
+                "sell_call_play_activate_attack_pass": 49,
+                "steal_first_gig": 12
             },
-            "sha256": "369d2f5f5b411b03a9b1e643e9fadedb08e56120e62e69c305e2aaffae5a1401"
+            "sha256": "59a47ba038adaaca4dde92044778f61f16ccc35715f9474c77644a85c3b9a378"
         },
         {
             "decks": [
@@ -515,20 +517,21 @@
                 "ola_rrg_jackie"
             ],
             "seed": 22,
-            "decisions": 73,
+            "decisions": 105,
             "decidedBy": {
-                "apply_effect": 3,
-                "end_react_step": 3,
-                "first_arrived_effect": 1,
-                "first_targets": 4,
+                "apply_effect": 6,
+                "end_react_step": 2,
+                "first_arrived_effect": 2,
+                "first_targets": 9,
                 "go_first": 1,
+                "highest_number": 4,
                 "keep_hand": 2,
-                "only_legal_action": 17,
+                "only_legal_action": 25,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 31,
-                "steal_first_gig": 3
+                "sell_call_play_activate_attack_pass": 38,
+                "steal_first_gig": 8
             },
-            "sha256": "b8d7008142e7da85f2e040341a164852e3f2f47d1ef554d88c9f18aa6b548449"
+            "sha256": "cf81ec764f23536b2b6e08bb2672650838512ec44a8650168be3bc54004db745"
         },
         {
             "decks": [
@@ -536,22 +539,22 @@
                 "ola_rry"
             ],
             "seed": 23,
-            "decisions": 151,
+            "decisions": 129,
             "decidedBy": {
                 "apply_effect": 6,
-                "end_react_step": 11,
+                "end_react_step": 2,
                 "first_arrived_effect": 2,
                 "first_option": 1,
-                "first_targets": 18,
+                "first_targets": 8,
                 "go_first": 1,
                 "highest_number": 5,
                 "keep_hand": 2,
-                "only_legal_action": 25,
+                "only_legal_action": 32,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 55,
-                "steal_first_gig": 17
+                "sell_call_play_activate_attack_pass": 49,
+                "steal_first_gig": 13
             },
-            "sha256": "a7d43f1d6052cdb4ff3cf9c4a6b97a635fad67f0b0ce151409ef08d58ec5b6e4"
+            "sha256": "51d30757f28fe4e17e52980b35b07af62caba2162b0e46d0eed1fff9e3db3819"
         },
         {
             "decks": [
@@ -559,22 +562,22 @@
                 "relic_smasher_yyy"
             ],
             "seed": 24,
-            "decisions": 203,
+            "decisions": 193,
             "decidedBy": {
                 "apply_effect": 7,
-                "end_react_step": 15,
-                "first_arrived_effect": 7,
-                "first_option": 2,
-                "first_targets": 23,
+                "end_react_step": 5,
+                "first_arrived_effect": 1,
+                "first_option": 3,
+                "first_targets": 24,
                 "go_first": 1,
-                "highest_number": 11,
+                "highest_number": 6,
                 "keep_hand": 2,
-                "only_legal_action": 31,
+                "only_legal_action": 39,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 75,
-                "steal_first_gig": 21
+                "sell_call_play_activate_attack_pass": 70,
+                "steal_first_gig": 27
             },
-            "sha256": "2c089cd661682868c2d502587ca733dda8f0db156689d5806075aed73fd793e3"
+            "sha256": "8f1ef19d8dc775d1f74a7cf34181dfc49b0dfc8d09700b090d1344ef863fa4bd"
         },
         {
             "decks": [
@@ -582,21 +585,22 @@
                 "yyr"
             ],
             "seed": 25,
-            "decisions": 148,
+            "decisions": 238,
             "decidedBy": {
-                "apply_effect": 10,
-                "end_react_step": 3,
-                "first_arrived_effect": 11,
-                "first_targets": 14,
+                "apply_effect": 12,
+                "end_react_step": 14,
+                "first_arrived_effect": 7,
+                "first_option": 1,
+                "first_targets": 31,
                 "go_first": 1,
-                "highest_number": 7,
+                "highest_number": 17,
                 "keep_hand": 2,
-                "only_legal_action": 31,
+                "only_legal_action": 38,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 51,
-                "steal_first_gig": 10
+                "sell_call_play_activate_attack_pass": 83,
+                "steal_first_gig": 24
             },
-            "sha256": "31c9981327e4256dbfc37ed703f38d9b4dedd3ef93a1a72f1b24085b15e804c0"
+            "sha256": "3d600a893cf33537614c21adf0f551c0656b046058f2f07e8af59c3b07550f11"
         },
         {
             "decks": [
@@ -604,21 +608,22 @@
                 "yyr_river"
             ],
             "seed": 26,
-            "decisions": 77,
+            "decisions": 212,
             "decidedBy": {
-                "apply_effect": 6,
-                "end_react_step": 2,
-                "first_arrived_effect": 3,
-                "first_targets": 7,
+                "apply_effect": 10,
+                "end_react_step": 9,
+                "first_arrived_effect": 8,
+                "first_option": 1,
+                "first_targets": 35,
                 "go_first": 1,
-                "highest_number": 2,
+                "highest_number": 10,
                 "keep_hand": 2,
-                "only_legal_action": 15,
+                "only_legal_action": 35,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 29,
-                "steal_first_gig": 2
+                "sell_call_play_activate_attack_pass": 71,
+                "steal_first_gig": 22
             },
-            "sha256": "b179c6dcc48be307687ba90520ff13cb814534bbac0a44dd7243db81389d8ef8"
+            "sha256": "13b8082bc478fafc0f52803dcd686e893505783f244ebcb29dfaa3614c0f1f09"
         },
         {
             "decks": [
@@ -626,20 +631,22 @@
                 "gig_control_ggy"
             ],
             "seed": 27,
-            "decisions": 157,
+            "decisions": 146,
             "decidedBy": {
                 "apply_effect": 8,
+                "end_react_step": 10,
                 "first_arrived_effect": 3,
                 "first_option": 1,
-                "first_targets": 24,
+                "first_targets": 21,
                 "go_first": 1,
+                "highest_number": 6,
                 "keep_hand": 2,
-                "only_legal_action": 37,
+                "only_legal_action": 23,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 59,
-                "steal_first_gig": 14
+                "sell_call_play_activate_attack_pass": 52,
+                "steal_first_gig": 11
             },
-            "sha256": "43bfaf6100fd6ca470cd29a32b9ffbeced34d93a1aab75e0275e5ca4bb997deb"
+            "sha256": "e78fe19cec523482b23e172e34bdc889b06a37e017f27f2b177f6a8cb85ccd23"
         },
         {
             "decks": [
@@ -647,21 +654,21 @@
                 "hanako_control_bbg"
             ],
             "seed": 28,
-            "decisions": 109,
+            "decisions": 107,
             "decidedBy": {
-                "apply_effect": 11,
-                "first_arrived_effect": 3,
-                "first_option": 2,
-                "first_targets": 16,
+                "apply_effect": 5,
+                "end_react_step": 1,
+                "first_arrived_effect": 2,
+                "first_option": 1,
+                "first_targets": 14,
                 "go_first": 1,
-                "highest_number": 2,
                 "keep_hand": 2,
-                "only_legal_action": 23,
+                "only_legal_action": 25,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 38,
-                "steal_first_gig": 3
+                "sell_call_play_activate_attack_pass": 44,
+                "steal_first_gig": 4
             },
-            "sha256": "b7a86049f42e850cd678817d5416246bb59db55c6fc6f78d0306afed364f89b3"
+            "sha256": "ba67a0042e7e80342166bae586fd0b5bf0295bfa6d636a5dbfcfecf8d122ea08"
         },
         {
             "decks": [
@@ -669,21 +676,21 @@
                 "ideal_blue_mono_bbb"
             ],
             "seed": 29,
-            "decisions": 141,
+            "decisions": 151,
             "decidedBy": {
-                "apply_effect": 5,
-                "end_react_step": 6,
-                "first_arrived_effect": 2,
-                "first_targets": 9,
+                "apply_effect": 8,
+                "end_react_step": 3,
+                "first_arrived_effect": 1,
+                "first_targets": 15,
                 "go_first": 1,
-                "highest_number": 3,
+                "highest_number": 2,
                 "keep_hand": 2,
-                "only_legal_action": 34,
+                "only_legal_action": 36,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 55,
-                "steal_first_gig": 16
+                "sell_call_play_activate_attack_pass": 56,
+                "steal_first_gig": 19
             },
-            "sha256": "b1eace20a38a5c5bd64bb5a6f4e2f0b5cc329aaab2c77bffddd37f3b17085f11"
+            "sha256": "bc59de2b1133e864edf53c912de7d72c04c73e94f6648f692d6ea23139fd4e37"
         },
         {
             "decks": [
@@ -691,18 +698,19 @@
                 "ola_rrg"
             ],
             "seed": 30,
-            "decisions": 132,
+            "decisions": 88,
             "decidedBy": {
-                "apply_effect": 5,
-                "first_targets": 10,
+                "apply_effect": 4,
+                "end_react_step": 3,
+                "first_targets": 6,
                 "go_first": 1,
                 "keep_hand": 2,
-                "only_legal_action": 38,
+                "only_legal_action": 23,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 52,
-                "steal_first_gig": 16
+                "sell_call_play_activate_attack_pass": 35,
+                "steal_first_gig": 6
             },
-            "sha256": "607faa6ee0a82c3f0f54c45ebafbdb3853564e58643dbee54dff3aeb964cee68"
+            "sha256": "a71571268296c766388af67f3bd230de3029bbc1f49df9dee39e563c5a98bdf6"
         },
         {
             "decks": [
@@ -710,19 +718,20 @@
                 "ola_rrg_jackie"
             ],
             "seed": 31,
-            "decisions": 140,
+            "decisions": 160,
             "decidedBy": {
-                "apply_effect": 2,
-                "end_react_step": 1,
-                "first_targets": 6,
+                "apply_effect": 5,
+                "end_react_step": 12,
+                "first_arrived_effect": 1,
+                "first_targets": 7,
                 "go_first": 1,
                 "keep_hand": 2,
-                "only_legal_action": 41,
+                "only_legal_action": 39,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 57,
-                "steal_first_gig": 22
+                "sell_call_play_activate_attack_pass": 64,
+                "steal_first_gig": 21
             },
-            "sha256": "1f56dce4213009952900c2157e2285b321c944bbd972d03230336f30d6bff3dc"
+            "sha256": "5b132b4879e5233b1e0f02e0a551173915d37d21ba5ba448c1cb2cee23247d67"
         },
         {
             "decks": [
@@ -730,19 +739,21 @@
                 "ola_rry"
             ],
             "seed": 32,
-            "decisions": 92,
+            "decisions": 140,
             "decidedBy": {
-                "end_react_step": 1,
-                "first_targets": 3,
+                "apply_effect": 1,
+                "end_react_step": 4,
+                "first_arrived_effect": 1,
+                "first_targets": 6,
                 "go_first": 1,
                 "highest_number": 1,
                 "keep_hand": 2,
-                "only_legal_action": 28,
+                "only_legal_action": 37,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 40,
-                "steal_first_gig": 8
+                "sell_call_play_activate_attack_pass": 58,
+                "steal_first_gig": 21
             },
-            "sha256": "93e5ee789c0771b220cb4fccaa66b679df612f554560d4cf522ce795d5fb4459"
+            "sha256": "d6e14a503b6b4abfc3979c81a32f03005646d5c1d944d78497ac08d2a3c2ccd0"
         },
         {
             "decks": [
@@ -750,22 +761,21 @@
                 "relic_smasher_yyy"
             ],
             "seed": 33,
-            "decisions": 106,
+            "decisions": 110,
             "decidedBy": {
-                "apply_effect": 2,
-                "end_react_step": 4,
-                "first_arrived_effect": 1,
+                "apply_effect": 1,
+                "end_react_step": 2,
                 "first_option": 1,
-                "first_targets": 9,
+                "first_targets": 7,
                 "go_first": 1,
-                "highest_number": 3,
+                "highest_number": 1,
                 "keep_hand": 2,
-                "only_legal_action": 24,
+                "only_legal_action": 30,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 44,
-                "steal_first_gig": 7
+                "sell_call_play_activate_attack_pass": 46,
+                "steal_first_gig": 11
             },
-            "sha256": "a6e6711796bcaf3779d81b1f3c774121e895efb5bc2cd116fd47a462bbbfc3ac"
+            "sha256": "24298ad3f50c33cc94c4efbb84dba610f21f692c0ab3e58ff2b319ef538e30ea"
         },
         {
             "decks": [
@@ -773,20 +783,21 @@
                 "yyr"
             ],
             "seed": 34,
-            "decisions": 102,
+            "decisions": 140,
             "decidedBy": {
-                "apply_effect": 1,
-                "end_react_step": 4,
-                "first_targets": 7,
+                "apply_effect": 2,
+                "end_react_step": 2,
+                "first_arrived_effect": 1,
+                "first_targets": 8,
                 "go_first": 1,
-                "highest_number": 2,
+                "highest_number": 1,
                 "keep_hand": 2,
-                "only_legal_action": 26,
+                "only_legal_action": 39,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 45,
-                "steal_first_gig": 6
+                "sell_call_play_activate_attack_pass": 60,
+                "steal_first_gig": 16
             },
-            "sha256": "cf356493e237340bb5bc0dcd16920bbaa97db8e897acec58e4f3868ccba7f7ef"
+            "sha256": "5b0ea47ca09f7b8bf7a41660a59ad0a2b49cde040a51cdf3bd09f53642486eca"
         },
         {
             "decks": [
@@ -794,20 +805,18 @@
                 "yyr_river"
             ],
             "seed": 35,
-            "decisions": 74,
+            "decisions": 107,
             "decidedBy": {
-                "apply_effect": 1,
-                "end_react_step": 1,
-                "first_targets": 6,
+                "apply_effect": 4,
+                "first_targets": 7,
                 "go_first": 1,
-                "highest_number": 4,
                 "keep_hand": 2,
-                "only_legal_action": 16,
+                "only_legal_action": 28,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 31,
-                "steal_first_gig": 4
+                "sell_call_play_activate_attack_pass": 46,
+                "steal_first_gig": 11
             },
-            "sha256": "188f166035f88ff35478bf72031d39a38d42ed4d316913e6a4ebd7494a4ff776"
+            "sha256": "d31549793118f9c2a8dceea6be182e16a80b630ab6c78612f4fe36d723a92a63"
         },
         {
             "decks": [
@@ -815,21 +824,22 @@
                 "gig_control_ggy"
             ],
             "seed": 36,
-            "decisions": 207,
+            "decisions": 161,
             "decidedBy": {
                 "apply_effect": 7,
-                "end_react_step": 4,
+                "end_react_step": 5,
+                "first_arrived_effect": 2,
                 "first_option": 1,
-                "first_targets": 26,
+                "first_targets": 25,
                 "go_first": 1,
-                "highest_number": 1,
+                "highest_number": 8,
                 "keep_hand": 2,
-                "only_legal_action": 49,
+                "only_legal_action": 27,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 75,
-                "steal_first_gig": 33
+                "sell_call_play_activate_attack_pass": 56,
+                "steal_first_gig": 19
             },
-            "sha256": "eeb52af0749da4b62d3d6d710d0017c4ea3c908c1e248893bcf09b27ad9b2afe"
+            "sha256": "f64b3fb451302b5b864ff98a34010540e9ed7f80eb6ee9e7ff894a715ec258fa"
         },
         {
             "decks": [
@@ -837,20 +847,21 @@
                 "hanako_control_bbg"
             ],
             "seed": 37,
-            "decisions": 108,
+            "decisions": 99,
             "decidedBy": {
-                "apply_effect": 4,
-                "first_option": 2,
-                "first_targets": 9,
+                "apply_effect": 6,
+                "end_react_step": 1,
+                "first_arrived_effect": 1,
+                "first_targets": 13,
                 "go_first": 1,
                 "highest_number": 2,
                 "keep_hand": 2,
-                "only_legal_action": 26,
+                "only_legal_action": 23,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 46,
-                "steal_first_gig": 8
+                "sell_call_play_activate_attack_pass": 39,
+                "steal_first_gig": 3
             },
-            "sha256": "f68bbdc09d826f986e6ed436e43e4a9d65b465d7c20306d77b78e94544b067af"
+            "sha256": "465f5dd36342ab07af82c315262a9d84f5dfa08cdf4b57659542b5e995eec9c1"
         },
         {
             "decks": [
@@ -858,22 +869,21 @@
                 "ideal_blue_mono_bbb"
             ],
             "seed": 38,
-            "decisions": 162,
+            "decisions": 143,
             "decidedBy": {
-                "apply_effect": 8,
-                "end_react_step": 8,
-                "first_arrived_effect": 5,
-                "first_option": 2,
-                "first_targets": 17,
+                "apply_effect": 14,
+                "first_arrived_effect": 3,
+                "first_option": 1,
+                "first_targets": 16,
                 "go_first": 1,
-                "highest_number": 3,
+                "highest_number": 2,
                 "keep_hand": 2,
                 "only_legal_action": 32,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 59,
-                "steal_first_gig": 17
+                "sell_call_play_activate_attack_pass": 51,
+                "steal_first_gig": 13
             },
-            "sha256": "38acf0564d06f7ddb130d72aaab7285d8b402c251156c9a43af7d6f3934a65d1"
+            "sha256": "11e44e8725f16c02872ed492b672f259686c069b5f5efe2839449e73c6f63fda"
         },
         {
             "decks": [
@@ -881,20 +891,20 @@
                 "ola_rrg"
             ],
             "seed": 39,
-            "decisions": 90,
+            "decisions": 173,
             "decidedBy": {
                 "apply_effect": 4,
-                "end_react_step": 1,
-                "first_targets": 8,
+                "end_react_step": 3,
+                "first_targets": 11,
                 "go_first": 1,
-                "highest_number": 1,
+                "highest_number": 2,
                 "keep_hand": 2,
-                "only_legal_action": 22,
+                "only_legal_action": 46,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 37,
-                "steal_first_gig": 6
+                "sell_call_play_activate_attack_pass": 67,
+                "steal_first_gig": 29
             },
-            "sha256": "68ea17312e5960e8a7c444d8e59806a75251f443fce640a607f50b33af86fecb"
+            "sha256": "171588aeb57fc6d25dca9803fa4841e09ab85c76d53305926313025a5fbb3a42"
         },
         {
             "decks": [
@@ -902,18 +912,20 @@
                 "ola_rrg_jackie"
             ],
             "seed": 40,
-            "decisions": 164,
+            "decisions": 153,
             "decidedBy": {
-                "apply_effect": 8,
-                "first_targets": 13,
+                "apply_effect": 4,
+                "end_react_step": 5,
+                "first_targets": 6,
                 "go_first": 1,
+                "highest_number": 1,
                 "keep_hand": 2,
-                "only_legal_action": 48,
+                "only_legal_action": 41,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 63,
-                "steal_first_gig": 21
+                "sell_call_play_activate_attack_pass": 61,
+                "steal_first_gig": 24
             },
-            "sha256": "bb56305f1c2a5e64eebb75517bc589f70b29995cd8f8c4e0a7ac94aa2a5da98d"
+            "sha256": "7b3e5ac7548eee74528816901e9138947690ee3fe78679b2302f46c11f5db041"
         },
         {
             "decks": [
@@ -921,20 +933,20 @@
                 "ola_rry"
             ],
             "seed": 41,
-            "decisions": 90,
+            "decisions": 162,
             "decidedBy": {
-                "apply_effect": 2,
-                "end_react_step": 6,
-                "first_targets": 8,
+                "apply_effect": 5,
+                "end_react_step": 1,
+                "first_targets": 15,
                 "go_first": 1,
                 "highest_number": 1,
                 "keep_hand": 2,
-                "only_legal_action": 18,
+                "only_legal_action": 45,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 38,
-                "steal_first_gig": 6
+                "sell_call_play_activate_attack_pass": 61,
+                "steal_first_gig": 23
             },
-            "sha256": "d7f733a21f306d7827d5c735eb9c20e92af59352ba93693634c339eeb5b55f8b"
+            "sha256": "7c86e85b30b2a225a6677b19ad2e441e85976c4c610ad1bac2d1663e3bc0e537"
         },
         {
             "decks": [
@@ -942,21 +954,21 @@
                 "relic_smasher_yyy"
             ],
             "seed": 42,
-            "decisions": 182,
+            "decisions": 149,
             "decidedBy": {
-                "apply_effect": 1,
-                "end_react_step": 1,
+                "apply_effect": 2,
+                "end_react_step": 3,
                 "first_option": 1,
-                "first_targets": 10,
+                "first_targets": 18,
                 "go_first": 1,
-                "highest_number": 3,
+                "highest_number": 8,
                 "keep_hand": 2,
-                "only_legal_action": 52,
+                "only_legal_action": 34,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 70,
-                "steal_first_gig": 33
+                "sell_call_play_activate_attack_pass": 55,
+                "steal_first_gig": 17
             },
-            "sha256": "fb5588fd9a5c1b6b48682dc4c654f780b895a83efcd8a2f72f10068a20c69f4a"
+            "sha256": "2a016b45cb7726f0fa2c514518887bdcfaa0d3483b482bed1f8760f44be4a179"
         },
         {
             "decks": [
@@ -964,20 +976,21 @@
                 "yyr"
             ],
             "seed": 43,
-            "decisions": 158,
+            "decisions": 187,
             "decidedBy": {
-                "apply_effect": 3,
-                "end_react_step": 1,
-                "first_targets": 9,
+                "apply_effect": 9,
+                "end_react_step": 5,
+                "first_arrived_effect": 4,
+                "first_targets": 23,
                 "go_first": 1,
-                "highest_number": 3,
+                "highest_number": 4,
                 "keep_hand": 2,
-                "only_legal_action": 43,
+                "only_legal_action": 42,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 63,
-                "steal_first_gig": 25
+                "sell_call_play_activate_attack_pass": 68,
+                "steal_first_gig": 21
             },
-            "sha256": "7b8f67ad457aa6771b14a5c6c24316d5f404196a771a8c5f77e47cd4dd0d1354"
+            "sha256": "d1a1b2d17f06a8281556a677d20574643d7b5d1dac85cbad763e0e6e4b426713"
         },
         {
             "decks": [
@@ -985,20 +998,20 @@
                 "yyr_river"
             ],
             "seed": 44,
-            "decisions": 170,
+            "decisions": 85,
             "decidedBy": {
-                "apply_effect": 3,
-                "end_react_step": 4,
-                "first_targets": 14,
+                "end_react_step": 2,
+                "first_arrived_effect": 4,
+                "first_targets": 7,
                 "go_first": 1,
-                "highest_number": 10,
+                "highest_number": 6,
                 "keep_hand": 2,
-                "only_legal_action": 42,
+                "only_legal_action": 15,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 65,
-                "steal_first_gig": 21
+                "sell_call_play_activate_attack_pass": 36,
+                "steal_first_gig": 4
             },
-            "sha256": "3bdf1970c053fb491224791eaeaea257d397165f18384cc658633200ad187d32"
+            "sha256": "27f149bd74673994308f7e0f762bd96896a1fd6d58587c3d34d7802c8fe94f3b"
         },
         {
             "decks": [
@@ -1006,21 +1019,22 @@
                 "gig_control_ggy"
             ],
             "seed": 45,
-            "decisions": 97,
+            "decisions": 189,
             "decidedBy": {
-                "apply_effect": 5,
-                "end_react_step": 1,
-                "first_arrived_effect": 1,
+                "apply_effect": 6,
+                "end_react_step": 14,
+                "first_arrived_effect": 4,
                 "first_option": 1,
-                "first_targets": 12,
+                "first_targets": 28,
                 "go_first": 1,
+                "highest_number": 2,
                 "keep_hand": 2,
-                "only_legal_action": 22,
+                "only_legal_action": 32,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 39,
-                "steal_first_gig": 5
+                "sell_call_play_activate_attack_pass": 66,
+                "steal_first_gig": 25
             },
-            "sha256": "99695ea1e829b0e9c3d67d2126f36da1ef5abb284f505176cf8e5f3594652737"
+            "sha256": "cd889253c5735aa9a8037c70132b54b5d8c51f6dc0b30f28437f8c242ec7865f"
         },
         {
             "decks": [
@@ -1028,21 +1042,22 @@
                 "hanako_control_bbg"
             ],
             "seed": 46,
-            "decisions": 95,
+            "decisions": 176,
             "decidedBy": {
-                "apply_effect": 4,
-                "end_react_step": 5,
-                "first_arrived_effect": 2,
-                "first_targets": 7,
+                "apply_effect": 9,
+                "end_react_step": 8,
+                "first_arrived_effect": 4,
+                "first_option": 1,
+                "first_targets": 25,
                 "go_first": 1,
-                "highest_number": 2,
+                "highest_number": 4,
                 "keep_hand": 2,
-                "only_legal_action": 20,
+                "only_legal_action": 30,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 38,
-                "steal_first_gig": 6
+                "sell_call_play_activate_attack_pass": 65,
+                "steal_first_gig": 19
             },
-            "sha256": "4ffd59a11c87c1bed915be577d65a7e0a79fac8034f65bf670343c40bebf676c"
+            "sha256": "a2268860c101a1a9ffc0e2f7f64ae5af5046a04b2632227398f329866f10a45b"
         },
         {
             "decks": [
@@ -1050,21 +1065,19 @@
                 "ideal_blue_mono_bbb"
             ],
             "seed": 47,
-            "decisions": 210,
+            "decisions": 57,
             "decidedBy": {
-                "apply_effect": 9,
-                "end_react_step": 8,
-                "first_arrived_effect": 5,
-                "first_targets": 28,
+                "apply_effect": 1,
+                "first_targets": 1,
                 "go_first": 1,
-                "highest_number": 8,
+                "highest_number": 1,
                 "keep_hand": 2,
-                "only_legal_action": 39,
+                "only_legal_action": 14,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 73,
-                "steal_first_gig": 29
+                "sell_call_play_activate_attack_pass": 27,
+                "steal_first_gig": 2
             },
-            "sha256": "93099fad2d794f6ff0391da41678f5c5bc53278c230a6b3b61db3148991fff04"
+            "sha256": "7a69a61f040296d1a49950788cf9a0c95408b0215697757f1805abfad090351a"
         },
         {
             "decks": [
@@ -1072,19 +1085,20 @@
                 "ola_rrg"
             ],
             "seed": 48,
-            "decisions": 165,
+            "decisions": 92,
             "decidedBy": {
-                "apply_effect": 5,
-                "first_arrived_effect": 1,
-                "first_targets": 10,
+                "apply_effect": 1,
+                "end_react_step": 3,
+                "first_targets": 7,
                 "go_first": 1,
+                "highest_number": 1,
                 "keep_hand": 2,
-                "only_legal_action": 49,
+                "only_legal_action": 21,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 68,
-                "steal_first_gig": 21
+                "sell_call_play_activate_attack_pass": 40,
+                "steal_first_gig": 8
             },
-            "sha256": "83813ba1c2702cdb4663fc0af4bd52788d1cf80f05d923d333c7394777a129cb"
+            "sha256": "5718585733f4f6569b047a996ca9de20faf8c83d473cabfc44a8c80af14293e7"
         },
         {
             "decks": [
@@ -1092,21 +1106,20 @@
                 "ola_rrg_jackie"
             ],
             "seed": 49,
-            "decisions": 89,
+            "decisions": 162,
             "decidedBy": {
-                "apply_effect": 2,
+                "apply_effect": 5,
                 "end_react_step": 1,
-                "first_arrived_effect": 1,
-                "first_targets": 8,
+                "first_targets": 15,
                 "go_first": 1,
-                "highest_number": 4,
+                "highest_number": 2,
                 "keep_hand": 2,
-                "only_legal_action": 22,
+                "only_legal_action": 41,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 35,
-                "steal_first_gig": 5
+                "sell_call_play_activate_attack_pass": 62,
+                "steal_first_gig": 25
             },
-            "sha256": "dd886089ca8cd9bdb3aafd5214ce4f21e8ff8b1111dc9aba75b235c7e9967364"
+            "sha256": "62fca2685ff3281fa1d92093ae17a24fb3071c62c4e95c53da009692b49b314b"
         },
         {
             "decks": [
@@ -1114,19 +1127,19 @@
                 "ola_rry"
             ],
             "seed": 50,
-            "decisions": 165,
+            "decisions": 89,
             "decidedBy": {
-                "first_arrived_effect": 4,
-                "first_targets": 13,
+                "end_react_step": 1,
+                "first_targets": 4,
                 "go_first": 1,
-                "highest_number": 6,
+                "highest_number": 1,
                 "keep_hand": 2,
-                "only_legal_action": 46,
+                "only_legal_action": 24,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 58,
-                "steal_first_gig": 27
+                "sell_call_play_activate_attack_pass": 39,
+                "steal_first_gig": 9
             },
-            "sha256": "2bcc9f16904a5ac12ccf8f99492463c1cd29a1ada9f8217b790e7f5d09beda77"
+            "sha256": "a1b068b0aadcd0eaa54153f07399fb08d9b16e3edaf7dcaf3c20ece1058246ca"
         },
         {
             "decks": [
@@ -1134,21 +1147,21 @@
                 "relic_smasher_yyy"
             ],
             "seed": 51,
-            "decisions": 118,
+            "decisions": 184,
             "decidedBy": {
-                "end_react_step": 5,
-                "first_arrived_effect": 1,
+                "apply_effect": 1,
+                "end_react_step": 6,
                 "first_option": 1,
-                "first_targets": 6,
+                "first_targets": 18,
                 "go_first": 1,
-                "highest_number": 1,
+                "highest_number": 10,
                 "keep_hand": 2,
-                "only_legal_action": 29,
+                "only_legal_action": 42,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 49,
-                "steal_first_gig": 15
+                "sell_call_play_activate_attack_pass": 69,
+                "steal_first_gig": 26
             },
-            "sha256": "58e08250d3e82bbc935154a73a5a2b31ef8ca959ce2237d01de9f918ff95a8c6"
+            "sha256": "cd0bd1186bc52ec1d745185485559c5fff092b41c4d5e8f7f1a6b43140401ff3"
         },
         {
             "decks": [
@@ -1156,20 +1169,21 @@
                 "yyr"
             ],
             "seed": 52,
-            "decisions": 152,
+            "decisions": 181,
             "decidedBy": {
-                "apply_effect": 5,
+                "apply_effect": 1,
+                "end_react_step": 7,
                 "first_arrived_effect": 2,
-                "first_targets": 19,
+                "first_targets": 17,
                 "go_first": 1,
-                "highest_number": 5,
+                "highest_number": 9,
                 "keep_hand": 2,
-                "only_legal_action": 38,
+                "only_legal_action": 42,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 63,
-                "steal_first_gig": 9
+                "sell_call_play_activate_attack_pass": 71,
+                "steal_first_gig": 21
             },
-            "sha256": "c29e31acbb1b8aa13553fb816e8bd906d45519c28c372905a9ec54fe45714da2"
+            "sha256": "72f1f1e1046b4c9e966b501af595a785dcce9a612142c4e84af42be97ff63f17"
         },
         {
             "decks": [
@@ -1177,21 +1191,20 @@
                 "yyr_river"
             ],
             "seed": 53,
-            "decisions": 179,
+            "decisions": 155,
             "decidedBy": {
-                "apply_effect": 2,
-                "end_react_step": 3,
-                "first_arrived_effect": 4,
-                "first_targets": 21,
+                "apply_effect": 3,
+                "first_arrived_effect": 10,
+                "first_targets": 14,
                 "go_first": 1,
-                "highest_number": 12,
+                "highest_number": 7,
                 "keep_hand": 2,
-                "only_legal_action": 39,
+                "only_legal_action": 34,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 66,
-                "steal_first_gig": 21
+                "sell_call_play_activate_attack_pass": 59,
+                "steal_first_gig": 17
             },
-            "sha256": "bf2f0a0b335c2f70aa65c1c0181e478d0f443c9514d73389becaf8eb4fe80652"
+            "sha256": "4ce4d9e80cba28d0e5d11548d6ca311145c5c05d09cb89201c6444612476b5ca"
         },
         {
             "decks": [
@@ -1199,22 +1212,22 @@
                 "gig_control_ggy"
             ],
             "seed": 54,
-            "decisions": 251,
+            "decisions": 102,
             "decidedBy": {
-                "apply_effect": 10,
-                "end_react_step": 11,
-                "first_arrived_effect": 5,
+                "apply_effect": 4,
+                "end_react_step": 5,
+                "first_arrived_effect": 1,
                 "first_option": 2,
-                "first_targets": 34,
+                "first_targets": 10,
                 "go_first": 1,
-                "highest_number": 15,
+                "highest_number": 2,
                 "keep_hand": 2,
-                "only_legal_action": 46,
+                "only_legal_action": 20,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 86,
-                "steal_first_gig": 31
+                "sell_call_play_activate_attack_pass": 42,
+                "steal_first_gig": 5
             },
-            "sha256": "884b583d7a128855126080acf381b594d6b96c7d9079aa212252de148e305571"
+            "sha256": "033f828a5daebd570f594497e21c6dfda4e4eb83fdf412bbe4d97c84207fab51"
         },
         {
             "decks": [
@@ -1222,22 +1235,21 @@
                 "hanako_control_bbg"
             ],
             "seed": 55,
-            "decisions": 117,
+            "decisions": 104,
             "decidedBy": {
-                "apply_effect": 4,
-                "end_react_step": 1,
-                "first_arrived_effect": 2,
-                "first_option": 2,
-                "first_targets": 11,
+                "apply_effect": 2,
+                "end_react_step": 3,
+                "first_option": 3,
+                "first_targets": 12,
                 "go_first": 1,
-                "highest_number": 1,
+                "highest_number": 3,
                 "keep_hand": 2,
-                "only_legal_action": 28,
+                "only_legal_action": 22,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 48,
-                "steal_first_gig": 9
+                "sell_call_play_activate_attack_pass": 42,
+                "steal_first_gig": 6
             },
-            "sha256": "cbd068dc143ff902e61226886d3247dbe6076c0da420a42b29d7cb58821269d9"
+            "sha256": "2c6fe1b73d3fa8aa58da05c1007b9d1fce8caf5fcc09e8a23eee6adaa781dd7c"
         },
         {
             "decks": [
@@ -1245,22 +1257,22 @@
                 "ideal_blue_mono_bbb"
             ],
             "seed": 56,
-            "decisions": 144,
+            "decisions": 220,
             "decidedBy": {
                 "apply_effect": 7,
-                "end_react_step": 5,
-                "first_arrived_effect": 5,
-                "first_option": 2,
-                "first_targets": 16,
+                "end_react_step": 23,
+                "first_arrived_effect": 3,
+                "first_option": 1,
+                "first_targets": 17,
                 "go_first": 1,
-                "highest_number": 3,
+                "highest_number": 9,
                 "keep_hand": 2,
-                "only_legal_action": 27,
+                "only_legal_action": 36,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 56,
-                "steal_first_gig": 12
+                "sell_call_play_activate_attack_pass": 78,
+                "steal_first_gig": 35
             },
-            "sha256": "2f6be263df251d7cadcea4318d6ce343ff417851e47c666dbd0ef802f032b430"
+            "sha256": "941774de9f81fcb1fda9c38a8062885b6bc3d1911829dbb0ba1fe1669ca1cd87"
         },
         {
             "decks": [
@@ -1268,20 +1280,21 @@
                 "ola_rrg"
             ],
             "seed": 57,
-            "decisions": 114,
+            "decisions": 196,
             "decidedBy": {
-                "apply_effect": 3,
+                "apply_effect": 4,
+                "end_react_step": 5,
                 "first_option": 1,
-                "first_targets": 8,
+                "first_targets": 10,
                 "go_first": 1,
-                "highest_number": 1,
+                "highest_number": 2,
                 "keep_hand": 2,
-                "only_legal_action": 31,
+                "only_legal_action": 54,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 48,
-                "steal_first_gig": 11
+                "sell_call_play_activate_attack_pass": 79,
+                "steal_first_gig": 30
             },
-            "sha256": "475996389cc3bf9ba1f0ae1b19fd6d3f5f9d845d10a06a7775d8f10b34560dd8"
+            "sha256": "923d4d2a15b60721d15ae0644b9d5ca489f716a8b15af6c708057d4ffb3f0989"
         },
         {
             "decks": [
@@ -1291,18 +1304,18 @@
             "seed": 58,
             "decisions": 111,
             "decidedBy": {
-                "end_react_step": 3,
+                "apply_effect": 3,
                 "first_option": 1,
-                "first_targets": 8,
+                "first_targets": 12,
                 "go_first": 1,
-                "highest_number": 2,
+                "highest_number": 3,
                 "keep_hand": 2,
-                "only_legal_action": 29,
+                "only_legal_action": 26,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 46,
-                "steal_first_gig": 11
+                "sell_call_play_activate_attack_pass": 45,
+                "steal_first_gig": 10
             },
-            "sha256": "8cfec70d4e65e60951d580c3e6ecbbf3f7f21f052e6dd1a86c1489d6ce13020e"
+            "sha256": "12baff2fba2a98bc9ed948f641d32d3d06bd799f38ccfd59d71934d376e5ba0c"
         },
         {
             "decks": [
@@ -1310,21 +1323,20 @@
                 "ola_rry"
             ],
             "seed": 59,
-            "decisions": 176,
+            "decisions": 104,
             "decidedBy": {
-                "apply_effect": 1,
-                "first_arrived_effect": 2,
+                "end_react_step": 1,
                 "first_option": 1,
-                "first_targets": 16,
+                "first_targets": 6,
                 "go_first": 1,
-                "highest_number": 7,
+                "highest_number": 3,
                 "keep_hand": 2,
-                "only_legal_action": 45,
+                "only_legal_action": 28,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 72,
-                "steal_first_gig": 21
+                "sell_call_play_activate_attack_pass": 45,
+                "steal_first_gig": 9
             },
-            "sha256": "c70b741e3432bad630fe1b79d46420c0ee8e61fdd4cc6d5c02594a3960294587"
+            "sha256": "b57fb55e9c875a1badc103ab74125786205e3aaaec2fab920fe0716039dae144"
         },
         {
             "decks": [
@@ -1332,22 +1344,20 @@
                 "relic_smasher_yyy"
             ],
             "seed": 60,
-            "decisions": 90,
+            "decisions": 172,
             "decidedBy": {
-                "apply_effect": 1,
-                "end_react_step": 1,
-                "first_arrived_effect": 5,
+                "end_react_step": 6,
                 "first_option": 2,
-                "first_targets": 8,
+                "first_targets": 9,
                 "go_first": 1,
-                "highest_number": 7,
+                "highest_number": 6,
                 "keep_hand": 2,
-                "only_legal_action": 16,
+                "only_legal_action": 45,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 36,
-                "steal_first_gig": 3
+                "sell_call_play_activate_attack_pass": 72,
+                "steal_first_gig": 21
             },
-            "sha256": "83db96a4f80987d0a0bac21d9def4e8092142bd7f022d0f677b6b2adf3004eb8"
+            "sha256": "8830506e6b0fcd7cd7141a66b193179ff2b6112cb1511ef03261b0a9fb502f1c"
         },
         {
             "decks": [
@@ -1355,22 +1365,21 @@
                 "yyr"
             ],
             "seed": 61,
-            "decisions": 214,
+            "decisions": 156,
             "decidedBy": {
-                "apply_effect": 6,
-                "end_react_step": 8,
-                "first_arrived_effect": 5,
+                "apply_effect": 5,
+                "end_react_step": 4,
                 "first_option": 1,
-                "first_targets": 18,
+                "first_targets": 5,
                 "go_first": 1,
-                "highest_number": 6,
+                "highest_number": 1,
                 "keep_hand": 2,
-                "only_legal_action": 52,
+                "only_legal_action": 42,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 88,
-                "steal_first_gig": 19
+                "sell_call_play_activate_attack_pass": 67,
+                "steal_first_gig": 20
             },
-            "sha256": "0bf6ea5e4b2723e18625de6013dfdb774a0958545078bebbc6e6d89dfb7f8e86"
+            "sha256": "0555c39cbb29a2fcac4ad50bf5f08c0f4bebb4c762d59f5c388720b95263507c"
         },
         {
             "decks": [
@@ -1380,20 +1389,20 @@
             "seed": 62,
             "decisions": 176,
             "decidedBy": {
-                "apply_effect": 1,
-                "end_react_step": 15,
+                "apply_effect": 2,
+                "end_react_step": 4,
                 "first_arrived_effect": 1,
                 "first_option": 1,
-                "first_targets": 15,
+                "first_targets": 14,
                 "go_first": 1,
-                "highest_number": 7,
+                "highest_number": 6,
                 "keep_hand": 2,
-                "only_legal_action": 30,
+                "only_legal_action": 46,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 74,
-                "steal_first_gig": 21
+                "sell_call_play_activate_attack_pass": 69,
+                "steal_first_gig": 22
             },
-            "sha256": "b0b4db39785e7351a9e9df0514fa989fbd251f611037fcb64fdc7043fd1238f6"
+            "sha256": "fdd975752ec492617cc6659411e64c0e7946854cbfc028861895f4c986be5e8a"
         },
         {
             "decks": [
@@ -1401,22 +1410,21 @@
                 "gig_control_ggy"
             ],
             "seed": 63,
-            "decisions": 120,
+            "decisions": 114,
             "decidedBy": {
-                "apply_effect": 7,
-                "end_react_step": 2,
-                "first_arrived_effect": 2,
+                "apply_effect": 6,
+                "end_react_step": 10,
                 "first_option": 1,
-                "first_targets": 23,
+                "first_targets": 12,
                 "go_first": 1,
-                "highest_number": 7,
+                "highest_number": 2,
                 "keep_hand": 2,
                 "only_legal_action": 20,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 44,
-                "steal_first_gig": 3
+                "sell_call_play_activate_attack_pass": 46,
+                "steal_first_gig": 6
             },
-            "sha256": "7dd89ac4d5437cc08a1e7c5a7de94f274145b3ba5b25507dd0ff2acb1339fc03"
+            "sha256": "d8e5aedf3a325ba6771994d8803f2b7f3ebc91a0732de1552e51364d529287c5"
         },
         {
             "decks": [
@@ -1424,22 +1432,21 @@
                 "hanako_control_bbg"
             ],
             "seed": 64,
-            "decisions": 164,
+            "decisions": 111,
             "decidedBy": {
-                "apply_effect": 10,
-                "end_react_step": 6,
-                "first_arrived_effect": 11,
-                "first_option": 3,
-                "first_targets": 27,
+                "apply_effect": 8,
+                "end_react_step": 3,
+                "first_arrived_effect": 5,
+                "first_targets": 15,
                 "go_first": 1,
-                "highest_number": 9,
+                "highest_number": 2,
                 "keep_hand": 2,
-                "only_legal_action": 23,
+                "only_legal_action": 20,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 52,
-                "steal_first_gig": 12
+                "sell_call_play_activate_attack_pass": 44,
+                "steal_first_gig": 3
             },
-            "sha256": "e7cfe6c2ed991394b0cc0c814a414909819f8e13520a5aeb76ff3046fe6202bd"
+            "sha256": "5598111aa59016474ccdc5fdbd6b78521eecc653a662578b4ac3a347f524f5ff"
         },
         {
             "decks": [
@@ -1447,21 +1454,22 @@
                 "ideal_blue_mono_bbb"
             ],
             "seed": 65,
-            "decisions": 153,
+            "decisions": 244,
             "decidedBy": {
-                "apply_effect": 9,
-                "end_react_step": 6,
-                "first_arrived_effect": 4,
-                "first_targets": 19,
+                "apply_effect": 15,
+                "end_react_step": 11,
+                "first_arrived_effect": 14,
+                "first_option": 2,
+                "first_targets": 33,
                 "go_first": 1,
-                "highest_number": 10,
+                "highest_number": 20,
                 "keep_hand": 2,
-                "only_legal_action": 30,
+                "only_legal_action": 38,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 54,
-                "steal_first_gig": 10
+                "sell_call_play_activate_attack_pass": 74,
+                "steal_first_gig": 26
             },
-            "sha256": "f08813aad02bea34902a2eae5d15a735d30169d3441a2296f62e690689a929ae"
+            "sha256": "9e436fd2a9312dc880972bd1eee07400a5ecaf9da1db347ca24e2b885c54b766"
         },
         {
             "decks": [
@@ -1469,20 +1477,21 @@
                 "ola_rrg"
             ],
             "seed": 66,
-            "decisions": 145,
+            "decisions": 175,
             "decidedBy": {
-                "apply_effect": 2,
-                "first_arrived_effect": 5,
-                "first_targets": 14,
+                "apply_effect": 3,
+                "end_react_step": 7,
+                "first_arrived_effect": 12,
+                "first_targets": 23,
                 "go_first": 1,
-                "highest_number": 7,
+                "highest_number": 18,
                 "keep_hand": 2,
-                "only_legal_action": 34,
+                "only_legal_action": 30,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 55,
-                "steal_first_gig": 17
+                "sell_call_play_activate_attack_pass": 58,
+                "steal_first_gig": 13
             },
-            "sha256": "858ff58c0d789104a00daa6b6815cc8539f5c0d469b84ad0a21900edf594f548"
+            "sha256": "1dcdeb18eaaf67f81c54ac3c6cd0a99ab6ebc3c4ea65757b934e6cde855899bc"
         },
         {
             "decks": [
@@ -1490,21 +1499,20 @@
                 "ola_rrg_jackie"
             ],
             "seed": 67,
-            "decisions": 152,
+            "decisions": 181,
             "decidedBy": {
-                "apply_effect": 5,
-                "end_react_step": 3,
-                "first_arrived_effect": 3,
-                "first_targets": 19,
+                "apply_effect": 4,
+                "first_arrived_effect": 1,
+                "first_targets": 21,
                 "go_first": 1,
-                "highest_number": 8,
+                "highest_number": 12,
                 "keep_hand": 2,
-                "only_legal_action": 33,
+                "only_legal_action": 43,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 54,
-                "steal_first_gig": 16
+                "sell_call_play_activate_attack_pass": 65,
+                "steal_first_gig": 24
             },
-            "sha256": "51d4f14d73717e0bed2170dcd5c87cf55451b46f8d65a889b01e4bfbc4d05235"
+            "sha256": "3cb90fe55080f5f299c823e743dc846e120cc30d57033d61033a330aa974e0be"
         },
         {
             "decks": [
@@ -1512,20 +1520,21 @@
                 "ola_rry"
             ],
             "seed": 68,
-            "decisions": 113,
+            "decisions": 215,
             "decidedBy": {
-                "apply_effect": 3,
-                "end_react_step": 2,
-                "first_arrived_effect": 1,
-                "first_targets": 4,
+                "apply_effect": 1,
+                "end_react_step": 7,
+                "first_arrived_effect": 2,
+                "first_targets": 22,
                 "go_first": 1,
+                "highest_number": 13,
                 "keep_hand": 2,
-                "only_legal_action": 33,
+                "only_legal_action": 47,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 51,
-                "steal_first_gig": 8
+                "sell_call_play_activate_attack_pass": 79,
+                "steal_first_gig": 33
             },
-            "sha256": "1b6da4be6a6001100c69e01a4b7eb4874e474f3335d6af62d85a3305cd73acff"
+            "sha256": "ef4a7b964d260549cf1bacaa0b99b116516f62f6a4916ec4d650c320866d6bf2"
         },
         {
             "decks": [
@@ -1533,22 +1542,22 @@
                 "relic_smasher_yyy"
             ],
             "seed": 69,
-            "decisions": 210,
+            "decisions": 126,
             "decidedBy": {
-                "apply_effect": 2,
-                "end_react_step": 5,
-                "first_arrived_effect": 3,
+                "apply_effect": 6,
+                "end_react_step": 3,
+                "first_arrived_effect": 5,
                 "first_option": 1,
-                "first_targets": 27,
+                "first_targets": 18,
                 "go_first": 1,
-                "highest_number": 16,
+                "highest_number": 7,
                 "keep_hand": 2,
-                "only_legal_action": 43,
+                "only_legal_action": 24,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 76,
-                "steal_first_gig": 26
+                "sell_call_play_activate_attack_pass": 46,
+                "steal_first_gig": 5
             },
-            "sha256": "ea18dfe9bae1af5d7c1f9c95a659e0f4e51d509b035dcd7a7577164e582a8a3e"
+            "sha256": "f2516892433e6e06bfa72d7296f9412abe78ba1838da779fb617f9a1121ce3fc"
         },
         {
             "decks": [
@@ -1556,21 +1565,21 @@
                 "yyr"
             ],
             "seed": 70,
-            "decisions": 209,
+            "decisions": 211,
             "decidedBy": {
-                "apply_effect": 8,
+                "apply_effect": 6,
                 "end_react_step": 5,
-                "first_arrived_effect": 7,
-                "first_targets": 29,
+                "first_arrived_effect": 6,
+                "first_targets": 28,
                 "go_first": 1,
-                "highest_number": 14,
+                "highest_number": 15,
                 "keep_hand": 2,
-                "only_legal_action": 40,
+                "only_legal_action": 43,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 74,
-                "steal_first_gig": 21
+                "sell_call_play_activate_attack_pass": 77,
+                "steal_first_gig": 20
             },
-            "sha256": "27a654b10083a79e6a82b765e3d420b57a42bb2b856c881f60ff68c00f42d663"
+            "sha256": "27fd4f8b8c3e3a9cf09018066316ec462e340579c01cf1a63d0f1d3cb53dc702"
         },
         {
             "decks": [
@@ -1578,21 +1587,21 @@
                 "yyr_river"
             ],
             "seed": 71,
-            "decisions": 110,
+            "decisions": 208,
             "decidedBy": {
-                "apply_effect": 2,
-                "end_react_step": 1,
-                "first_arrived_effect": 8,
-                "first_targets": 17,
+                "apply_effect": 9,
+                "end_react_step": 8,
+                "first_arrived_effect": 11,
+                "first_targets": 31,
                 "go_first": 1,
-                "highest_number": 14,
+                "highest_number": 17,
                 "keep_hand": 2,
-                "only_legal_action": 15,
+                "only_legal_action": 36,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 39,
-                "steal_first_gig": 3
+                "sell_call_play_activate_attack_pass": 73,
+                "steal_first_gig": 12
             },
-            "sha256": "6db4f839d6d78acd8f7dc9479107e82fa630110e448c073dad41d47a290c5eea"
+            "sha256": "a850f489f3593f7f72813d8875115841fdf55e4f89a0df558e6dff8fd229f50c"
         },
         {
             "decks": [
@@ -1600,22 +1609,22 @@
                 "gig_control_ggy"
             ],
             "seed": 72,
-            "decisions": 113,
+            "decisions": 103,
             "decidedBy": {
-                "apply_effect": 8,
-                "end_react_step": 5,
+                "apply_effect": 6,
+                "end_react_step": 9,
                 "first_arrived_effect": 1,
                 "first_option": 1,
-                "first_targets": 21,
+                "first_targets": 11,
                 "go_first": 1,
-                "highest_number": 2,
+                "highest_number": 1,
                 "keep_hand": 2,
-                "only_legal_action": 19,
+                "only_legal_action": 15,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 40,
+                "sell_call_play_activate_attack_pass": 43,
                 "steal_first_gig": 5
             },
-            "sha256": "99912dc647581fa2f1fb6b54b8495bb6d13dfca0bdd64f32454ed67e4aebb16e"
+            "sha256": "ac7df87cdf7a0a9ca3f27521c1a92765582a020dcc485126f89ff02e3c2d99db"
         },
         {
             "decks": [
@@ -1623,22 +1632,21 @@
                 "hanako_control_bbg"
             ],
             "seed": 73,
-            "decisions": 226,
+            "decisions": 127,
             "decidedBy": {
-                "apply_effect": 7,
-                "end_react_step": 2,
-                "first_arrived_effect": 6,
-                "first_option": 1,
-                "first_targets": 33,
+                "apply_effect": 4,
+                "end_react_step": 1,
+                "first_arrived_effect": 1,
+                "first_targets": 16,
                 "go_first": 1,
-                "highest_number": 14,
+                "highest_number": 4,
                 "keep_hand": 2,
-                "only_legal_action": 45,
+                "only_legal_action": 27,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 81,
-                "steal_first_gig": 26
+                "sell_call_play_activate_attack_pass": 51,
+                "steal_first_gig": 12
             },
-            "sha256": "b7b7c2e09171e3c15f869d51db8cce9fdd9fb4f32cb756fc75f3532bac1c3e8e"
+            "sha256": "3f11583fb99ada275e766959fd24cde99fc47046b989a9e787d4768ec3074c10"
         },
         {
             "decks": [
@@ -1646,21 +1654,21 @@
                 "ideal_blue_mono_bbb"
             ],
             "seed": 74,
-            "decisions": 122,
+            "decisions": 183,
             "decidedBy": {
-                "apply_effect": 6,
-                "end_react_step": 1,
-                "first_arrived_effect": 10,
-                "first_targets": 19,
+                "apply_effect": 9,
+                "end_react_step": 3,
+                "first_arrived_effect": 4,
+                "first_targets": 16,
                 "go_first": 1,
-                "highest_number": 12,
+                "highest_number": 11,
                 "keep_hand": 2,
-                "only_legal_action": 18,
+                "only_legal_action": 45,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 40,
-                "steal_first_gig": 5
+                "sell_call_play_activate_attack_pass": 62,
+                "steal_first_gig": 22
             },
-            "sha256": "56370a94ea084c7389c65e86916f2e80c0ff312e0e7e33dbb1646470e8a4ff9f"
+            "sha256": "0fdf9b4644c29eb7466a76be1c5ddf77455f42ae9a7749fd6f0a48a450118e17"
         },
         {
             "decks": [
@@ -1668,21 +1676,20 @@
                 "ola_rrg"
             ],
             "seed": 75,
-            "decisions": 209,
+            "decisions": 107,
             "decidedBy": {
-                "apply_effect": 8,
-                "end_react_step": 10,
-                "first_arrived_effect": 4,
-                "first_targets": 28,
+                "apply_effect": 4,
+                "end_react_step": 1,
+                "first_targets": 8,
                 "go_first": 1,
-                "highest_number": 14,
+                "highest_number": 1,
                 "keep_hand": 2,
-                "only_legal_action": 40,
+                "only_legal_action": 29,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 73,
-                "steal_first_gig": 21
+                "sell_call_play_activate_attack_pass": 47,
+                "steal_first_gig": 6
             },
-            "sha256": "828a7c0ed78f6256a1ae00d77d6ec29ff0d07bc1f773d7030f27f45785dcc95a"
+            "sha256": "2f9292da63b3c46724426ad516f2d1d09399635fdd34f7a8cb8626810f455456"
         },
         {
             "decks": [
@@ -1690,20 +1697,21 @@
                 "ola_rrg_jackie"
             ],
             "seed": 76,
-            "decisions": 143,
+            "decisions": 79,
             "decidedBy": {
-                "apply_effect": 4,
+                "apply_effect": 2,
                 "end_react_step": 1,
-                "first_targets": 10,
+                "first_arrived_effect": 2,
+                "first_targets": 9,
                 "go_first": 1,
-                "highest_number": 3,
+                "highest_number": 2,
                 "keep_hand": 2,
-                "only_legal_action": 39,
+                "only_legal_action": 16,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 57,
-                "steal_first_gig": 18
+                "sell_call_play_activate_attack_pass": 34,
+                "steal_first_gig": 2
             },
-            "sha256": "0138e985824dc3921067b7efa947b9fd51657cd412a1870ef6106e402ef64715"
+            "sha256": "0c7cc1c172e5f6c969ff2b71a56cd42ae9dde6bced07642bf1cb279d537bbea4"
         },
         {
             "decks": [
@@ -1711,19 +1719,21 @@
                 "ola_rry"
             ],
             "seed": 77,
-            "decisions": 60,
+            "decisions": 199,
             "decidedBy": {
                 "apply_effect": 2,
-                "end_react_step": 1,
-                "first_targets": 2,
+                "end_react_step": 5,
+                "first_arrived_effect": 1,
+                "first_targets": 27,
                 "go_first": 1,
+                "highest_number": 15,
                 "keep_hand": 2,
-                "only_legal_action": 13,
+                "only_legal_action": 42,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 29,
-                "steal_first_gig": 2
+                "sell_call_play_activate_attack_pass": 71,
+                "steal_first_gig": 25
             },
-            "sha256": "183393eee461d54cbeefc671e1fb87a1e9da2d28634e65034951045a22e121db"
+            "sha256": "f2a3b769dd42e0607b6040e347d89cda7585780e22c30ff20396af12cee759ba"
         },
         {
             "decks": [
@@ -1731,22 +1741,22 @@
                 "relic_smasher_yyy"
             ],
             "seed": 78,
-            "decisions": 127,
+            "decisions": 226,
             "decidedBy": {
-                "apply_effect": 4,
-                "end_react_step": 6,
+                "apply_effect": 7,
+                "end_react_step": 9,
                 "first_arrived_effect": 1,
                 "first_option": 1,
-                "first_targets": 8,
+                "first_targets": 29,
                 "go_first": 1,
-                "highest_number": 2,
+                "highest_number": 16,
                 "keep_hand": 2,
-                "only_legal_action": 28,
+                "only_legal_action": 45,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 55,
-                "steal_first_gig": 11
+                "sell_call_play_activate_attack_pass": 86,
+                "steal_first_gig": 21
             },
-            "sha256": "4a3d7fabfc196c061d161070a7d76d72c3218a0c0c75b19b8d019f7ff9da1d0f"
+            "sha256": "831a607eb4dc1d33fa3acd68e2580075eef7e2d1f219dc91fd30f5dd1dceb6cc"
         },
         {
             "decks": [
@@ -1754,21 +1764,21 @@
                 "yyr"
             ],
             "seed": 79,
-            "decisions": 197,
+            "decisions": 250,
             "decidedBy": {
-                "apply_effect": 1,
-                "end_react_step": 1,
-                "first_arrived_effect": 12,
-                "first_targets": 27,
+                "apply_effect": 2,
+                "end_react_step": 10,
+                "first_arrived_effect": 5,
+                "first_targets": 37,
                 "go_first": 1,
-                "highest_number": 20,
+                "highest_number": 24,
                 "keep_hand": 2,
-                "only_legal_action": 41,
+                "only_legal_action": 46,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 66,
-                "steal_first_gig": 18
+                "sell_call_play_activate_attack_pass": 80,
+                "steal_first_gig": 35
             },
-            "sha256": "54d5499afe3586f1839c347dda780d0b0ca48b0bb881a0e2888a3b60db7a6585"
+            "sha256": "fea01c6f161418b5b42590bf6a4bbb5838d559e4bc872660257cb9e2d51def68"
         },
         {
             "decks": [
@@ -1776,21 +1786,21 @@
                 "yyr_river"
             ],
             "seed": 80,
-            "decisions": 185,
+            "decisions": 132,
             "decidedBy": {
-                "apply_effect": 3,
-                "end_react_step": 7,
+                "apply_effect": 2,
+                "end_react_step": 3,
                 "first_arrived_effect": 3,
-                "first_targets": 17,
+                "first_targets": 18,
                 "go_first": 1,
-                "highest_number": 6,
+                "highest_number": 12,
                 "keep_hand": 2,
-                "only_legal_action": 43,
+                "only_legal_action": 26,
                 "roll_smallest_gig": 8,
-                "sell_call_play_activate_attack_pass": 72,
-                "steal_first_gig": 23
+                "sell_call_play_activate_attack_pass": 47,
+                "steal_first_gig": 10
             },
-            "sha256": "d086623c6d49d4f2f4fec55671b9232158a5b3312977698bea66d5f2bc611b80"
+            "sha256": "04f328ceff0fcd7698fbae41bdc866868d314b12eb63f2874083cd25132f29c1"
         }
     ],
     "random": [
@@ -1800,55 +1810,58 @@
                 "hanako_control_bbg"
             ],
             "seed": 0,
-            "decisions": 124,
+            "decisions": 131,
             "decidedBy": {
-                "only_legal_action": 16,
-                "random_legal_action": 108
+                "only_legal_action": 18,
+                "random_legal_action": 113
             },
-            "sha256": "9e613a3975b263b1e202625350ed741111db5b9f706008fc759c3f3346051e6d",
+            "sha256": "5d0c5b2dbb5982a36d7ce82545fe08dd4490e87cdd533e739c4933f71fa44197",
             "requests": {
-                "choose_number": 3,
-                "choose_option": 2,
-                "choose_targets": 22,
+                "choose_number": 6,
+                "choose_option": 1,
+                "choose_targets": 19,
                 "first_or_second": 1,
-                "main_phase": 61,
+                "main_phase": 59,
                 "mulligan": 2,
-                "optional_effect": 8,
-                "order_effects": 7,
-                "react": 5,
+                "optional_effect": 11,
+                "order_effects": 8,
+                "react": 9,
                 "roll_in": 12,
-                "steal": 1
+                "steal": 3
             },
             "actions": {
                 "activate": 5,
-                "apply_effect": 3,
-                "attack": 3,
+                "apply_effect": 7,
+                "attack": 6,
                 "block": 1,
-                "call_legend": 4,
-                "choose_number": 3,
-                "choose_option": 2,
-                "choose_targets": 22,
-                "decline_effect": 5,
-                "end_react_step": 3,
-                "go_first": 1,
-                "pass_turn": 17,
-                "play_gear": 3,
-                "play_program": 13,
-                "play_unit": 6,
+                "call_legend": 5,
+                "choose_no_target": 1,
+                "choose_number": 6,
+                "choose_option": 1,
+                "choose_targets": 18,
+                "decline_effect": 4,
+                "end_react_step": 6,
+                "go_second": 1,
+                "keep_hand": 1,
+                "pass_turn": 16,
+                "play_gear": 5,
+                "play_program": 4,
+                "play_unit": 7,
+                "react_call_legend": 1,
                 "react_play_program": 1,
-                "resolve_effect": 7,
+                "resolve_effect": 8,
                 "roll_gig": 12,
-                "sell_for_turn": 10,
-                "steal_gig": 1,
-                "use_mulligan": 2
+                "sell_for_turn": 11,
+                "steal_gig": 3,
+                "use_mulligan": 1
             },
-            "ranks": 514,
-            "turn": 18,
+            "ranks": 509,
+            "turn": 17,
             "result": {
                 "winner": 0,
                 "cause": "overtime"
             },
-            "fingerprint": "97650acdeee17366aabee04fd9a631e30e1f5c7ed55f73647fba351741c6e694"
+            "fingerprint": "0eaeca08c6c0dd6283276da7e3d3a79d52afc15f56731b6ae26f53dbd4b957d1"
         },
         {
             "decks": [
@@ -1856,54 +1869,53 @@
                 "hanako_control_bbg"
             ],
             "seed": 1,
-            "decisions": 132,
+            "decisions": 108,
             "decidedBy": {
-                "only_legal_action": 19,
-                "random_legal_action": 113
+                "only_legal_action": 13,
+                "random_legal_action": 95
             },
-            "sha256": "8302271548729cc1d475a9c8e83f38276617d28feabc2d73125f4dcd2b097d70",
+            "sha256": "c4f779ea2f2276b057151b04010224df01043622da2608fd209b0425dde0c91b",
             "requests": {
-                "choose_number": 8,
-                "choose_option": 5,
-                "choose_targets": 29,
+                "choose_number": 3,
+                "choose_option": 2,
+                "choose_targets": 24,
                 "first_or_second": 1,
-                "main_phase": 58,
+                "main_phase": 54,
                 "mulligan": 2,
                 "optional_effect": 6,
-                "order_effects": 3,
-                "react": 5,
-                "roll_in": 12,
-                "steal": 3
+                "order_effects": 1,
+                "react": 3,
+                "roll_in": 10,
+                "steal": 2
             },
             "actions": {
-                "activate": 6,
-                "apply_effect": 5,
-                "attack": 5,
+                "activate": 8,
+                "apply_effect": 6,
+                "attack": 3,
                 "call_legend": 6,
-                "choose_number": 8,
-                "choose_option": 5,
-                "choose_targets": 29,
-                "decline_effect": 1,
-                "end_react_step": 5,
-                "go_second": 1,
+                "choose_number": 3,
+                "choose_option": 2,
+                "choose_targets": 24,
+                "end_react_step": 3,
+                "go_first": 1,
                 "keep_hand": 1,
-                "pass_turn": 12,
+                "pass_turn": 10,
                 "play_gear": 5,
-                "play_program": 9,
-                "play_unit": 6,
-                "resolve_effect": 3,
-                "roll_gig": 12,
+                "play_program": 8,
+                "play_unit": 5,
+                "resolve_effect": 1,
+                "roll_gig": 10,
                 "sell_for_turn": 9,
-                "steal_gig": 3,
+                "steal_gig": 2,
                 "use_mulligan": 1
             },
-            "ranks": 467,
-            "turn": 13,
+            "ranks": 379,
+            "turn": 11,
             "result": {
                 "winner": 1,
                 "cause": "seven_gigs"
             },
-            "fingerprint": "30b785b92e32f48850ce52272ff3107b52b00eab3b92dba600df1a023ed45033"
+            "fingerprint": "324a0d6eb75983283704425463b5aba2c51a964ff6c7481a7bd21bbecaa51eba"
         },
         {
             "decks": [
@@ -1911,57 +1923,53 @@
                 "hanako_control_bbg"
             ],
             "seed": 2,
-            "decisions": 116,
+            "decisions": 91,
             "decidedBy": {
-                "only_legal_action": 9,
-                "random_legal_action": 107
+                "only_legal_action": 10,
+                "random_legal_action": 81
             },
-            "sha256": "957b4c21ca45f1c00463922a8f6fdcbd8398fb816fbbbe70d6242844a43e86ba",
+            "sha256": "1c9d2baf3c1f679b551fa037e12696207794d5ecce1cb5ba767477d7469c5fc1",
             "requests": {
-                "choose_number": 2,
-                "choose_option": 3,
-                "choose_targets": 24,
+                "choose_number": 1,
+                "choose_option": 2,
+                "choose_targets": 12,
                 "first_or_second": 1,
-                "main_phase": 59,
+                "main_phase": 52,
                 "mulligan": 2,
-                "optional_effect": 5,
-                "order_effects": 2,
-                "react": 5,
+                "optional_effect": 6,
+                "order_effects": 1,
+                "react": 1,
                 "roll_in": 12,
                 "steal": 1
             },
             "actions": {
-                "activate": 7,
-                "apply_effect": 2,
-                "attack": 2,
-                "block": 2,
-                "call_legend": 5,
-                "choose_no_target": 1,
-                "choose_number": 2,
-                "choose_option": 3,
-                "choose_targets": 23,
-                "decline_effect": 3,
-                "end_react_step": 2,
-                "go_first": 1,
-                "keep_hand": 1,
-                "pass_turn": 14,
-                "play_gear": 2,
-                "play_program": 11,
-                "play_unit": 8,
-                "react_call_legend": 1,
-                "resolve_effect": 2,
+                "activate": 6,
+                "apply_effect": 5,
+                "attack": 1,
+                "call_legend": 6,
+                "choose_number": 1,
+                "choose_option": 2,
+                "choose_targets": 12,
+                "decline_effect": 1,
+                "end_react_step": 1,
+                "go_second": 1,
+                "pass_turn": 13,
+                "play_gear": 3,
+                "play_program": 6,
+                "play_unit": 7,
+                "resolve_effect": 1,
                 "roll_gig": 12,
                 "sell_for_turn": 10,
                 "steal_gig": 1,
-                "use_mulligan": 1
+                "use_mulligan": 2
             },
-            "ranks": 424,
-            "turn": 15,
+            "ranks": 352,
+            "turn": 14,
             "result": {
                 "winner": 1,
-                "cause": "overtime"
+                "cause": "seven_gigs"
             },
-            "fingerprint": "d410ae0c2a3217661be57aa6019dc2e5b9f7b05b87510c8d8ac94e2250fc4cb6"
+            "fingerprint": "f9f8264413c6ad155fa125b339acd9dd098eb5c1447fe13f03ff87560b166300"
         },
         {
             "decks": [
@@ -1969,55 +1977,55 @@
                 "hanako_control_bbg"
             ],
             "seed": 3,
-            "decisions": 157,
+            "decisions": 134,
             "decidedBy": {
-                "only_legal_action": 25,
-                "random_legal_action": 132
+                "only_legal_action": 14,
+                "random_legal_action": 120
             },
-            "sha256": "fd2b5b195630194df47c890fd2e53fae617d67554044677443c8d3d279beebd2",
+            "sha256": "3e8d5704db5e5421bb946c6e6533e2dbb5a59ed84ff10ee06291312f84ccc3ec",
             "requests": {
-                "choose_number": 5,
-                "choose_option": 2,
-                "choose_targets": 34,
+                "choose_number": 7,
+                "choose_option": 3,
+                "choose_targets": 29,
                 "first_or_second": 1,
-                "main_phase": 72,
+                "main_phase": 58,
                 "mulligan": 2,
-                "optional_effect": 13,
-                "order_effects": 4,
-                "react": 11,
+                "optional_effect": 10,
+                "order_effects": 3,
+                "react": 6,
                 "roll_in": 12,
-                "steal": 1
+                "steal": 3
             },
             "actions": {
-                "activate": 9,
-                "apply_effect": 7,
-                "attack": 6,
-                "block": 4,
+                "activate": 7,
+                "apply_effect": 4,
+                "attack": 4,
+                "block": 2,
                 "call_legend": 5,
-                "choose_number": 5,
-                "choose_option": 2,
-                "choose_targets": 34,
+                "choose_number": 7,
+                "choose_option": 3,
+                "choose_targets": 29,
                 "decline_effect": 6,
-                "end_react_step": 6,
+                "end_react_step": 4,
                 "go_second": 1,
-                "keep_hand": 2,
-                "pass_turn": 16,
-                "play_gear": 4,
-                "play_program": 9,
-                "play_unit": 11,
-                "react_call_legend": 1,
-                "resolve_effect": 4,
+                "keep_hand": 1,
+                "pass_turn": 14,
+                "play_gear": 5,
+                "play_program": 7,
+                "play_unit": 7,
+                "resolve_effect": 3,
                 "roll_gig": 12,
-                "sell_for_turn": 12,
-                "steal_gig": 1
+                "sell_for_turn": 9,
+                "steal_gig": 3,
+                "use_mulligan": 1
             },
-            "ranks": 572,
-            "turn": 17,
+            "ranks": 488,
+            "turn": 14,
             "result": {
-                "winner": 1,
+                "winner": 0,
                 "cause": "overtime"
             },
-            "fingerprint": "2775b3a0d2bcbdca9be46ce38934595fdcc66c08b993ca6823dee4a944ef5435"
+            "fingerprint": "62c26abf5a6e98cf4aa0fa925b8af813299d546337a84b93ef09a0f5fcc76a39"
         },
         {
             "decks": [
@@ -2025,55 +2033,53 @@
                 "hanako_control_bbg"
             ],
             "seed": 4,
-            "decisions": 101,
+            "decisions": 88,
             "decidedBy": {
-                "only_legal_action": 14,
-                "random_legal_action": 87
+                "only_legal_action": 12,
+                "random_legal_action": 76
             },
-            "sha256": "899544a46db9506013292c3594489d6ee1950effbdfa2d5f8a45ff61fc228c41",
+            "sha256": "5b4469b315abef710abe986d98436d59b9c29d68245fb147a032394f0cb371a7",
             "requests": {
-                "choose_number": 1,
+                "choose_number": 3,
                 "choose_option": 1,
-                "choose_targets": 15,
+                "choose_targets": 11,
                 "first_or_second": 1,
-                "main_phase": 52,
+                "main_phase": 47,
                 "mulligan": 2,
-                "optional_effect": 6,
+                "optional_effect": 4,
                 "order_effects": 1,
-                "react": 7,
+                "react": 4,
                 "roll_in": 12,
-                "steal": 3
+                "steal": 2
             },
             "actions": {
-                "activate": 4,
+                "activate": 2,
                 "apply_effect": 4,
-                "attack": 6,
+                "attack": 3,
                 "block": 1,
-                "call_legend": 5,
-                "choose_number": 1,
+                "call_legend": 6,
+                "choose_number": 3,
                 "choose_option": 1,
-                "choose_targets": 15,
-                "decline_effect": 2,
-                "end_react_step": 6,
-                "go_second": 1,
-                "keep_hand": 1,
-                "pass_turn": 12,
-                "play_gear": 2,
-                "play_program": 6,
-                "play_unit": 7,
+                "choose_targets": 11,
+                "end_react_step": 3,
+                "go_first": 1,
+                "keep_hand": 2,
+                "pass_turn": 13,
+                "play_gear": 6,
+                "play_program": 4,
+                "play_unit": 6,
                 "resolve_effect": 1,
                 "roll_gig": 12,
-                "sell_for_turn": 10,
-                "steal_gig": 3,
-                "use_mulligan": 1
+                "sell_for_turn": 7,
+                "steal_gig": 2
             },
-            "ranks": 339,
-            "turn": 13,
+            "ranks": 325,
+            "turn": 14,
             "result": {
-                "winner": 0,
+                "winner": 1,
                 "cause": "seven_gigs"
             },
-            "fingerprint": "1732cc1f46ff6e10759a348b9ecdd323e32af842dedf427c03894c27cbeb11d3"
+            "fingerprint": "1022af1be6d1645ebce6527d1d437e1a6d96ab7207da9903f1fdb09d8bacd836"
         },
         {
             "decks": [
@@ -2081,54 +2087,53 @@
                 "hanako_control_bbg"
             ],
             "seed": 5,
-            "decisions": 93,
+            "decisions": 89,
             "decidedBy": {
-                "only_legal_action": 14,
-                "random_legal_action": 79
+                "only_legal_action": 13,
+                "random_legal_action": 76
             },
-            "sha256": "be84ebbca77aacd72a4a52bed3eec7bc4bfe2e3d6325807a2160d29dd16175bb",
+            "sha256": "97e1b93b131e936d3434a842feb0f7eb41dcddeffb9864a9e916ecd6ff9a90f7",
             "requests": {
-                "choose_number": 2,
-                "choose_option": 1,
+                "choose_number": 6,
+                "choose_option": 2,
                 "choose_targets": 13,
                 "first_or_second": 1,
-                "main_phase": 44,
+                "main_phase": 46,
                 "mulligan": 2,
-                "optional_effect": 8,
-                "order_effects": 3,
-                "react": 5,
-                "roll_in": 10,
-                "steal": 4
+                "optional_effect": 2,
+                "order_effects": 2,
+                "react": 2,
+                "roll_in": 12,
+                "steal": 1
             },
             "actions": {
                 "activate": 2,
-                "apply_effect": 3,
-                "attack": 5,
+                "attack": 1,
                 "call_legend": 6,
-                "choose_number": 2,
-                "choose_option": 1,
+                "choose_number": 6,
+                "choose_option": 2,
                 "choose_targets": 13,
-                "decline_effect": 5,
-                "end_react_step": 5,
+                "decline_effect": 2,
+                "end_react_step": 1,
                 "go_second": 1,
-                "keep_hand": 1,
-                "pass_turn": 10,
-                "play_gear": 3,
-                "play_program": 5,
-                "play_unit": 5,
-                "resolve_effect": 3,
-                "roll_gig": 10,
+                "pass_turn": 13,
+                "play_gear": 5,
+                "play_program": 7,
+                "play_unit": 4,
+                "react_play_program": 1,
+                "resolve_effect": 2,
+                "roll_gig": 12,
                 "sell_for_turn": 8,
-                "steal_gig": 4,
-                "use_mulligan": 1
+                "steal_gig": 1,
+                "use_mulligan": 2
             },
-            "ranks": 338,
-            "turn": 11,
+            "ranks": 343,
+            "turn": 14,
             "result": {
                 "winner": 1,
                 "cause": "seven_gigs"
             },
-            "fingerprint": "4b7d1ce4dc89b5f504ee5661171a1eb07f7e10a99bf7504e83a0477c17b4cc64"
+            "fingerprint": "e9a8fc1c335958f38dc84cbfab30d89088285a5fb0e0e4bb838866d6e4f90316"
         },
         {
             "decks": [
@@ -2136,54 +2141,56 @@
                 "hanako_control_bbg"
             ],
             "seed": 6,
-            "decisions": 97,
+            "decisions": 104,
             "decidedBy": {
-                "only_legal_action": 11,
-                "random_legal_action": 86
+                "only_legal_action": 15,
+                "random_legal_action": 89
             },
-            "sha256": "20862c94447c3504f5530da78ca4ccbbf4f98f4aa1e0f25e93d0d634e79ac444",
+            "sha256": "5be55f2883d3a89e08c64ec66ead3cee524fb8c77bb14b4a35c2661db0667b03",
             "requests": {
-                "choose_number": 2,
+                "choose_number": 3,
                 "choose_option": 1,
-                "choose_targets": 12,
+                "choose_targets": 19,
                 "first_or_second": 1,
-                "main_phase": 50,
+                "main_phase": 48,
                 "mulligan": 2,
                 "optional_effect": 10,
                 "order_effects": 3,
-                "react": 3,
+                "react": 4,
                 "roll_in": 12,
                 "steal": 1
             },
             "actions": {
                 "activate": 3,
-                "apply_effect": 4,
+                "apply_effect": 6,
                 "attack": 2,
                 "block": 1,
-                "call_legend": 5,
-                "choose_number": 2,
+                "call_legend": 4,
+                "choose_number": 3,
                 "choose_option": 1,
-                "choose_targets": 12,
-                "decline_effect": 6,
+                "choose_targets": 19,
+                "decline_effect": 4,
                 "end_react_step": 2,
-                "go_first": 1,
-                "pass_turn": 14,
-                "play_gear": 2,
-                "play_program": 7,
+                "go_second": 1,
+                "keep_hand": 1,
+                "pass_turn": 13,
+                "play_gear": 1,
+                "play_program": 9,
                 "play_unit": 7,
+                "react_call_legend": 1,
                 "resolve_effect": 3,
                 "roll_gig": 12,
-                "sell_for_turn": 10,
+                "sell_for_turn": 9,
                 "steal_gig": 1,
-                "use_mulligan": 2
+                "use_mulligan": 1
             },
-            "ranks": 378,
+            "ranks": 399,
             "turn": 14,
             "result": {
                 "winner": 0,
-                "cause": "overtime"
+                "cause": "seven_gigs"
             },
-            "fingerprint": "fdefcd1ef0a0878c023d6c80af959476b524e5406d63d2dfbd13e601472de2a1"
+            "fingerprint": "c41865d7731a10dd976340a0660141e27e504c23d57238e195baaf6e01f0904e"
         },
         {
             "decks": [
@@ -2191,55 +2198,53 @@
                 "hanako_control_bbg"
             ],
             "seed": 7,
-            "decisions": 102,
+            "decisions": 97,
             "decidedBy": {
-                "only_legal_action": 13,
-                "random_legal_action": 89
+                "only_legal_action": 11,
+                "random_legal_action": 86
             },
-            "sha256": "db9980650d644289d008b389cfd7f7b1fa7ce7727fc8f5258dbd20c76d77d53c",
+            "sha256": "7f2c27b4ad86b1a000fd630b7840445250eeb32af69d9d23d1d3b0fc69968ed8",
             "requests": {
-                "choose_number": 4,
+                "choose_number": 6,
                 "choose_option": 3,
-                "choose_targets": 14,
+                "choose_targets": 15,
                 "first_or_second": 1,
-                "main_phase": 45,
+                "main_phase": 44,
                 "mulligan": 2,
-                "optional_effect": 8,
-                "order_effects": 3,
-                "react": 8,
+                "optional_effect": 6,
+                "order_effects": 5,
+                "react": 2,
                 "roll_in": 11,
-                "steal": 3
+                "steal": 2
             },
             "actions": {
-                "activate": 3,
-                "apply_effect": 3,
-                "attack": 4,
-                "block": 1,
-                "call_legend": 3,
-                "choose_number": 4,
+                "activate": 1,
+                "apply_effect": 2,
+                "attack": 2,
+                "call_legend": 5,
+                "choose_number": 6,
                 "choose_option": 3,
-                "choose_targets": 14,
-                "decline_effect": 5,
-                "end_react_step": 4,
+                "choose_targets": 15,
+                "decline_effect": 4,
+                "end_react_step": 2,
                 "go_first": 1,
-                "keep_hand": 2,
                 "pass_turn": 11,
-                "play_gear": 3,
+                "play_gear": 7,
                 "play_program": 8,
                 "play_unit": 4,
-                "react_call_legend": 3,
-                "resolve_effect": 3,
+                "resolve_effect": 5,
                 "roll_gig": 11,
-                "sell_for_turn": 9,
-                "steal_gig": 3
+                "sell_for_turn": 6,
+                "steal_gig": 2,
+                "use_mulligan": 2
             },
-            "ranks": 362,
+            "ranks": 374,
             "turn": 12,
             "result": {
                 "winner": 0,
                 "cause": "seven_gigs"
             },
-            "fingerprint": "bcabc38e5e49226d6e68a31872289dee129965f1cb1d6443d26bac19b49fedb7"
+            "fingerprint": "5d4803e4fba09742e1e406fc4689ef014856973c01a31ab8660950d1d116d364"
         },
         {
             "decks": [
@@ -2247,54 +2252,52 @@
                 "hanako_control_bbg"
             ],
             "seed": 8,
-            "decisions": 116,
+            "decisions": 83,
             "decidedBy": {
-                "only_legal_action": 13,
-                "random_legal_action": 103
+                "only_legal_action": 11,
+                "random_legal_action": 72
             },
-            "sha256": "b46f3197fb5311aaf9fb80475f09b82bdb2e8e70ba5a06c2e61a337a46270f11",
+            "sha256": "c6a1f98e2df334f439e7c1f0e46d78d4a0cd2c7c76775f3b292908e14bb4a7b6",
             "requests": {
                 "choose_number": 5,
-                "choose_option": 1,
-                "choose_targets": 24,
+                "choose_option": 2,
+                "choose_targets": 11,
                 "first_or_second": 1,
-                "main_phase": 48,
+                "main_phase": 46,
                 "mulligan": 2,
-                "optional_effect": 8,
-                "order_effects": 9,
-                "react": 4,
+                "optional_effect": 1,
+                "order_effects": 1,
+                "react": 1,
                 "roll_in": 12,
-                "steal": 2
+                "steal": 1
             },
             "actions": {
-                "activate": 2,
-                "apply_effect": 6,
-                "attack": 3,
-                "block": 1,
-                "call_legend": 6,
+                "activate": 3,
+                "attack": 1,
+                "call_legend": 5,
                 "choose_number": 5,
-                "choose_option": 1,
-                "choose_targets": 24,
-                "decline_effect": 2,
-                "end_react_step": 3,
-                "go_first": 1,
-                "pass_turn": 12,
+                "choose_option": 2,
+                "choose_targets": 11,
+                "decline_effect": 1,
+                "end_react_step": 1,
+                "go_second": 1,
+                "keep_hand": 2,
+                "pass_turn": 13,
                 "play_gear": 3,
                 "play_program": 9,
-                "play_unit": 6,
-                "resolve_effect": 9,
+                "play_unit": 4,
+                "resolve_effect": 1,
                 "roll_gig": 12,
-                "sell_for_turn": 7,
-                "steal_gig": 2,
-                "use_mulligan": 2
+                "sell_for_turn": 8,
+                "steal_gig": 1
             },
-            "ranks": 431,
-            "turn": 13,
+            "ranks": 330,
+            "turn": 14,
             "result": {
                 "winner": 0,
                 "cause": "seven_gigs"
             },
-            "fingerprint": "5b578278ef243d3e573aa667d33092664b08d758ef2ac3164da55952fe008781"
+            "fingerprint": "08d04b521a2a63b1bba2f8018de90c2ca62535c52606d3ecfccb293bc1696bcb"
         },
         {
             "decks": [
@@ -2302,53 +2305,56 @@
                 "hanako_control_bbg"
             ],
             "seed": 9,
-            "decisions": 104,
+            "decisions": 114,
             "decidedBy": {
-                "only_legal_action": 13,
-                "random_legal_action": 91
+                "only_legal_action": 21,
+                "random_legal_action": 93
             },
-            "sha256": "9c9972214a9f21842ff5e2047ee6e7ee557631142b3223d89a73f6bb10f70f59",
+            "sha256": "6f7918e8056c23a033d0d69733829e197f50a3e1c0c6a23a1a96a0db1a494519",
             "requests": {
                 "choose_number": 3,
                 "choose_option": 1,
-                "choose_targets": 19,
+                "choose_targets": 18,
                 "first_or_second": 1,
                 "main_phase": 56,
                 "mulligan": 2,
                 "optional_effect": 6,
                 "order_effects": 1,
-                "react": 2,
+                "react": 11,
                 "roll_in": 12,
-                "steal": 1
+                "steal": 3
             },
             "actions": {
-                "activate": 6,
-                "apply_effect": 5,
-                "attack": 2,
+                "activate": 4,
+                "apply_effect": 3,
+                "attack": 6,
+                "block": 2,
                 "call_legend": 5,
                 "choose_number": 3,
                 "choose_option": 1,
-                "choose_targets": 19,
-                "decline_effect": 1,
-                "end_react_step": 2,
-                "go_second": 1,
+                "choose_targets": 18,
+                "decline_effect": 3,
+                "end_react_step": 6,
+                "go_first": 1,
                 "pass_turn": 14,
-                "play_gear": 3,
-                "play_program": 9,
+                "play_gear": 6,
+                "play_program": 6,
                 "play_unit": 7,
+                "react_call_legend": 1,
+                "react_play_program": 2,
                 "resolve_effect": 1,
                 "roll_gig": 12,
-                "sell_for_turn": 10,
-                "steal_gig": 1,
+                "sell_for_turn": 8,
+                "steal_gig": 3,
                 "use_mulligan": 2
             },
-            "ranks": 408,
-            "turn": 14,
+            "ranks": 429,
+            "turn": 15,
             "result": {
                 "winner": 0,
                 "cause": "overtime"
             },
-            "fingerprint": "6fa254fa234d61ed2180626e6f97e2ad32285fdefc6ac1eb261be77b393a9384"
+            "fingerprint": "365c5eb728e38b1ca4e98f14b280bfd2a73c252253375fa726ade7d0dd764dbc"
         }
     ],
     "declared": [
@@ -2477,7 +2483,7 @@
                     "only_legal_action": 2,
                     "random_legal_action": 34
                 },
-                "sha256": "77eb857d2d41270888f789d1c6bd29e38629833367bd2a2a87e07d8bbd0404ac"
+                "sha256": "681c39a66f3329f95b444fdc2f3f8833a5b0410ef7b0db350f39c8d88b78790c"
             }
         },
         {
@@ -2639,7 +2645,7 @@
                     "only_legal_action": 8,
                     "random_legal_action": 56
                 },
-                "sha256": "d9e3cde8ef99d2ca2521b46da41602c2a82aa6754c405efcb376d43d2a27e9e1"
+                "sha256": "649e5a31d27f09a45cb1c0716db7a285b0cdcb5b23db98420538d20060c46dca"
             }
         },
         {
@@ -2754,7 +2760,7 @@
                     "only_legal_action": 5,
                     "random_legal_action": 30
                 },
-                "sha256": "f521a5582346b979ba77eee11ccd3969f2dfce51a15e1708559cd12e4d61d842"
+                "sha256": "922e0993d441f27320aaa744954fd079ebc5c1b65cad2fb0fc5ce2512820d123"
             }
         },
         {
@@ -2932,7 +2938,7 @@
                     "only_legal_action": 7,
                     "random_legal_action": 59
                 },
-                "sha256": "626d27365542d43ff41bf1ef7f466c6a0958e939949d4dbbdcf88ccf25c59434"
+                "sha256": "e763595e5ef02275b6c0a63bb868ab86997b21aa2f7d915fe1b84feaec163c16"
             }
         },
         {
@@ -3001,7 +3007,7 @@
                 "decidedBy": {
                     "random_legal_action": 4
                 },
-                "sha256": "3fc03b3542498d459a9d8a86e126546ae00132140dfbb79752df086d8f3f0d1a"
+                "sha256": "cef57ef58fb2f47853267947726e9515f2c361bcb0d166bdd5519463e84317e3"
             }
         },
         {
@@ -3131,7 +3137,7 @@
                     "only_legal_action": 5,
                     "random_legal_action": 33
                 },
-                "sha256": "9c625628096df43d9162e2fd8da5e8ade9e3da838408101ffe6fe9ac4f1a0dde"
+                "sha256": "c7e795d2e6c082d262d66d32e8e349d84570ed94fd747bd1092da2f3b4d854e2"
             }
         },
         {
@@ -3197,7 +3203,7 @@
                 "decidedBy": {
                     "random_legal_action": 4
                 },
-                "sha256": "b56bf96416fa499cdee98e0768c473e542164f2f1196665f3b757fb94eebc5d2"
+                "sha256": "0cac541e157c2f657fa1a5abdcfff2f331a07bdfed5dccb1a7bab5e5f1e9339f"
             }
         },
         {
@@ -3264,7 +3270,7 @@
                 "decidedBy": {
                     "random_legal_action": 4
                 },
-                "sha256": "53d4aa0360b7c91778c64f70089cc7d867991cf6bb040f58794c15537eac8157"
+                "sha256": "9aff765239444b99ffc16135ced2c6521270ebaaab679b84e197fda34ed6b30e"
             }
         },
         {
@@ -3368,7 +3374,7 @@
                     "only_legal_action": 2,
                     "random_legal_action": 19
                 },
-                "sha256": "da86f57c9f11973c65bfcf35090e7f5c40da2ebf8f71955790fcb782bf0093f0"
+                "sha256": "071df00ce37960cb3ee2dea463f7788a898e3e0f68eef9f8dff9fc882866ab99"
             }
         },
         {
@@ -3478,7 +3484,7 @@
                     "only_legal_action": 1,
                     "random_legal_action": 24
                 },
-                "sha256": "4a88bcbb01d3496d08c0181e7a9c8ca5c295d83fa88e9dc7c68ac802c1cef858"
+                "sha256": "817d6393fe255514a8a9fff5e5212f8a6d33083627cad466c5bfb2867d390da6"
             }
         },
         {
@@ -3580,7 +3586,7 @@
                 "decidedBy": {
                     "random_legal_action": 25
                 },
-                "sha256": "e4479c4246ee515db1ce551daeb15bb6570fcf021b99bc854891ac9932964bea"
+                "sha256": "93d5fc59cf8b86e2b3d720916c44c53497884b1b0ad8e27e882f2c8f2c0e9477"
             }
         },
         {
@@ -3709,7 +3715,7 @@
                     "only_legal_action": 5,
                     "random_legal_action": 29
                 },
-                "sha256": "6034f5b697aecab3180f9cfd4650e043a8ef4acf3a4bb6faeee4114dd3a63d0b"
+                "sha256": "80543d6379524012984ae9a559095a2dd2b832ab3e784e7a67761bce6dc1b4e5"
             }
         },
         {
@@ -3867,7 +3873,7 @@
                     "only_legal_action": 4,
                     "random_legal_action": 79
                 },
-                "sha256": "5d53b267cafc4d134e777fcf1914f3516ae2ed232837340e6dbff6b18cc2ae38"
+                "sha256": "bc76b583779aa6b3d42b5f1dcec80c3f43fd3a64c3f73c90fc61cc1276aa7cf7"
             }
         }
     ],
@@ -3891,27 +3897,11 @@
                 "keep_hand"
             ],
             [
-                "roll_gig:s0-d4",
-                "roll_smallest_gig"
-            ],
-            [
-                "sell_for_turn:s0-m20",
-                "sell_call_play_activate_attack_pass"
-            ],
-            [
-                "call_legend:s0-l1",
-                "sell_call_play_activate_attack_pass"
-            ],
-            [
-                "pass_turn",
-                "only_legal_action"
-            ],
-            [
                 "roll_gig:s1-d4",
                 "roll_smallest_gig"
             ],
             [
-                "sell_for_turn:s1-m15",
+                "sell_for_turn:s1-m13",
                 "sell_call_play_activate_attack_pass"
             ],
             [
@@ -3919,11 +3909,55 @@
                 "sell_call_play_activate_attack_pass"
             ],
             [
-                "play_program:s1-m20",
+                "play_program:s1-m15",
                 "sell_call_play_activate_attack_pass"
             ],
             [
-                "activate:s1-l1,l0",
+                "apply_effect",
+                "apply_effect"
+            ],
+            [
+                "choose_targets:s1-d4",
+                "only_legal_action"
+            ],
+            [
+                "pass_turn",
+                "only_legal_action"
+            ],
+            [
+                "roll_gig:s0-d4",
+                "roll_smallest_gig"
+            ],
+            [
+                "sell_for_turn:s0-m17",
+                "sell_call_play_activate_attack_pass"
+            ],
+            [
+                "call_legend:s0-l1",
+                "sell_call_play_activate_attack_pass"
+            ],
+            [
+                "play_unit:s0-m08",
+                "sell_call_play_activate_attack_pass"
+            ],
+            [
+                "pass_turn",
+                "only_legal_action"
+            ],
+            [
+                "roll_gig:s1-d6",
+                "roll_smallest_gig"
+            ],
+            [
+                "sell_for_turn:s1-m20",
+                "sell_call_play_activate_attack_pass"
+            ],
+            [
+                "call_legend:s1-l2",
+                "sell_call_play_activate_attack_pass"
+            ],
+            [
+                "play_unit:s1-m05",
                 "sell_call_play_activate_attack_pass"
             ],
             [
@@ -3943,44 +3977,124 @@
                 "sell_call_play_activate_attack_pass"
             ],
             [
-                "play_unit:s0-m06",
+                "play_gear:s0-m22,s0-l1",
                 "sell_call_play_activate_attack_pass"
             ],
             [
-                "activate:s0-l1,l0",
+                "play_gear:s0-m24,s0-l1",
                 "sell_call_play_activate_attack_pass"
+            ],
+            [
+                "resolve_effect:e4",
+                "first_arrived_effect"
             ],
             [
                 "choose_targets:s0-d4",
                 "first_targets"
             ],
             [
-                "choose_targets:s1-d4",
+                "choose_number:n1",
+                "highest_number"
+            ],
+            [
+                "choose_targets:s0-d4",
+                "first_targets"
+            ],
+            [
+                "choose_number:n1",
+                "highest_number"
+            ],
+            [
+                "attack:s0-m08,s1-gig",
+                "sell_call_play_activate_attack_pass"
+            ],
+            [
+                "end_react_step",
                 "only_legal_action"
+            ],
+            [
+                "steal_gig:s1-d4",
+                "steal_first_gig"
             ],
             [
                 "pass_turn",
                 "only_legal_action"
             ],
             [
-                "roll_gig:s1-d6",
+                "choose_targets:s0-l2",
+                "first_targets"
+            ],
+            [
+                "roll_gig:s1-d8",
                 "roll_smallest_gig"
             ],
             [
-                "sell_for_turn:s1-m24",
+                "sell_for_turn:s1-m12",
                 "sell_call_play_activate_attack_pass"
             ],
             [
-                "call_legend:s1-l2",
+                "call_legend:s1-l3",
                 "sell_call_play_activate_attack_pass"
             ],
             [
-                "play_program:s1-m30",
+                "play_program:s1-m24",
                 "sell_call_play_activate_attack_pass"
             ],
             [
-                "choose_option:o0",
-                "first_option"
+                "choose_targets:s1-m03",
+                "first_targets"
+            ],
+            [
+                "apply_effect",
+                "apply_effect"
+            ],
+            [
+                "choose_targets:s1-m26",
+                "first_targets"
+            ],
+            [
+                "play_unit:s1-m03",
+                "sell_call_play_activate_attack_pass"
+            ],
+            [
+                "apply_effect",
+                "apply_effect"
+            ],
+            [
+                "choose_targets:s1-d6",
+                "first_targets"
+            ],
+            [
+                "choose_number:n2",
+                "highest_number"
+            ],
+            [
+                "activate:s1-l1,l0",
+                "sell_call_play_activate_attack_pass"
+            ],
+            [
+                "attack:s1-m05,s0-gig",
+                "sell_call_play_activate_attack_pass"
+            ],
+            [
+                "choose_targets:s1-l3,s1-l1",
+                "first_targets"
+            ],
+            [
+                "end_react_step",
+                "end_react_step"
+            ],
+            [
+                "steal_gig:s0-d4",
+                "steal_first_gig"
+            ],
+            [
+                "play_program:s1-m25",
+                "sell_call_play_activate_attack_pass"
+            ],
+            [
+                "choose_targets:s0-m08",
+                "only_legal_action"
             ],
             [
                 "activate:s1-l1,l0",
@@ -3999,7 +4113,7 @@
                 "apply_effect"
             ],
             [
-                "sell_for_turn:s0-m22",
+                "sell_for_turn:s0-m26",
                 "sell_call_play_activate_attack_pass"
             ],
             [
@@ -4011,80 +4125,8 @@
                 "first_option"
             ],
             [
-                "play_unit:s0-m07",
-                "sell_call_play_activate_attack_pass"
-            ],
-            [
-                "play_gear:s0-m23,s0-l1",
-                "sell_call_play_activate_attack_pass"
-            ],
-            [
-                "choose_targets:s0-d6",
+                "choose_targets:s1-m05",
                 "first_targets"
-            ],
-            [
-                "choose_number:n1",
-                "highest_number"
-            ],
-            [
-                "attack:s0-m06,s1-gig",
-                "sell_call_play_activate_attack_pass"
-            ],
-            [
-                "end_react_step",
-                "only_legal_action"
-            ],
-            [
-                "steal_gig:s0-d4",
-                "steal_first_gig"
-            ],
-            [
-                "pass_turn",
-                "only_legal_action"
-            ],
-            [
-                "roll_gig:s1-d8",
-                "roll_smallest_gig"
-            ],
-            [
-                "sell_for_turn:s1-m22",
-                "sell_call_play_activate_attack_pass"
-            ],
-            [
-                "call_legend:s1-l3",
-                "sell_call_play_activate_attack_pass"
-            ],
-            [
-                "play_unit:s1-m05",
-                "sell_call_play_activate_attack_pass"
-            ],
-            [
-                "activate:s1-l1,l0",
-                "sell_call_play_activate_attack_pass"
-            ],
-            [
-                "pass_turn",
-                "only_legal_action"
-            ],
-            [
-                "roll_gig:s0-d10",
-                "roll_smallest_gig"
-            ],
-            [
-                "resolve_effect:e16",
-                "first_arrived_effect"
-            ],
-            [
-                "apply_effect",
-                "apply_effect"
-            ],
-            [
-                "sell_for_turn:s0-m25",
-                "sell_call_play_activate_attack_pass"
-            ],
-            [
-                "play_unit:s0-m08",
-                "sell_call_play_activate_attack_pass"
             ],
             [
                 "play_program:s0-m29",
@@ -4099,44 +4141,24 @@
                 "highest_number"
             ],
             [
-                "play_gear:s0-m18,s0-l1",
+                "play_gear:s0-m23,s0-l1",
                 "sell_call_play_activate_attack_pass"
             ],
             [
-                "play_program:s0-m32",
+                "play_program:s0-m34",
                 "sell_call_play_activate_attack_pass"
             ],
             [
-                "apply_effect",
-                "apply_effect"
-            ],
-            [
-                "choose_targets:s0-d6",
-                "first_targets"
-            ],
-            [
-                "choose_targets:s1-d4",
-                "first_targets"
-            ],
-            [
-                "play_program:s0-m31",
-                "sell_call_play_activate_attack_pass"
-            ],
-            [
-                "resolve_effect:e21",
+                "resolve_effect:e18",
                 "first_arrived_effect"
             ],
             [
-                "apply_effect",
-                "apply_effect"
+                "choose_targets:s0-m08",
+                "only_legal_action"
             ],
             [
-                "choose_targets:s0-d6",
-                "first_targets"
-            ],
-            [
-                "choose_targets:s1-d4",
-                "first_targets"
+                "resolve_effect:e19",
+                "first_arrived_effect"
             ],
             [
                 "choose_targets:s0-d6",
@@ -4147,27 +4169,31 @@
                 "highest_number"
             ],
             [
-                "attack:s0-m06,s1-gig",
+                "resolve_effect:e20",
+                "first_arrived_effect"
+            ],
+            [
+                "choose_targets:s0-d6",
+                "first_targets"
+            ],
+            [
+                "choose_number:n1",
+                "highest_number"
+            ],
+            [
+                "choose_targets:s0-d6",
+                "first_targets"
+            ],
+            [
+                "choose_number:n1",
+                "highest_number"
+            ],
+            [
+                "play_program:s0-m36",
                 "sell_call_play_activate_attack_pass"
             ],
             [
-                "end_react_step",
-                "only_legal_action"
-            ],
-            [
-                "steal_gig:s1-d6",
-                "steal_first_gig"
-            ],
-            [
-                "attack:s0-m07,s1-gig",
-                "sell_call_play_activate_attack_pass"
-            ],
-            [
-                "end_react_step",
-                "only_legal_action"
-            ],
-            [
-                "steal_gig:s1-d8",
+                "choose_targets:s0-m08",
                 "only_legal_action"
             ],
             [
@@ -4175,60 +4201,28 @@
                 "only_legal_action"
             ],
             [
-                "resolve_effect:e23",
-                "first_arrived_effect"
-            ],
-            [
-                "choose_targets:s0-l3",
-                "first_targets"
-            ],
-            [
                 "roll_gig:s1-d10",
                 "roll_smallest_gig"
             ],
             [
-                "sell_for_turn:s1-m31",
+                "sell_for_turn:s1-m26",
                 "sell_call_play_activate_attack_pass"
             ],
             [
-                "play_unit:s1-m09",
+                "play_unit:s1-m01",
                 "sell_call_play_activate_attack_pass"
-            ],
-            [
-                "resolve_effect:e26",
-                "first_arrived_effect"
             ],
             [
                 "apply_effect",
                 "apply_effect"
             ],
             [
-                "choose_targets:s1-m32,s1-m36",
+                "choose_targets:s1-d6",
                 "first_targets"
             ],
             [
-                "choose_targets:s0-m06",
-                "first_targets"
-            ],
-            [
-                "apply_effect",
-                "apply_effect"
-            ],
-            [
-                "choose_targets:s1-d10",
-                "only_legal_action"
-            ],
-            [
-                "choose_number:n2",
-                "highest_number"
-            ],
-            [
-                "play_program:s1-m17",
+                "play_unit:s1-m06",
                 "sell_call_play_activate_attack_pass"
-            ],
-            [
-                "choose_targets:s1-d10",
-                "first_targets"
             ],
             [
                 "activate:s1-l1,l0",
@@ -4239,11 +4233,43 @@
                 "sell_call_play_activate_attack_pass"
             ],
             [
+                "choose_targets:s1-l3,s1-l1",
+                "first_targets"
+            ],
+            [
                 "end_react_step",
                 "only_legal_action"
             ],
             [
-                "steal_gig:s0-d4",
+                "steal_gig:s1-d4",
+                "steal_first_gig"
+            ],
+            [
+                "play_program:s1-m32",
+                "sell_call_play_activate_attack_pass"
+            ],
+            [
+                "choose_option:o0",
+                "first_option"
+            ],
+            [
+                "choose_targets:s0-m08",
+                "only_legal_action"
+            ],
+            [
+                "activate:s1-l1,l0",
+                "sell_call_play_activate_attack_pass"
+            ],
+            [
+                "attack:s1-m03,s0-gig",
+                "sell_call_play_activate_attack_pass"
+            ],
+            [
+                "end_react_step",
+                "only_legal_action"
+            ],
+            [
+                "steal_gig:s0-d6",
                 "steal_first_gig"
             ],
             [
@@ -4251,11 +4277,11 @@
                 "only_legal_action"
             ],
             [
-                "roll_gig:s0-d12",
-                "only_legal_action"
+                "roll_gig:s0-d10",
+                "roll_smallest_gig"
             ],
             [
-                "resolve_effect:e32",
+                "resolve_effect:e31",
                 "first_arrived_effect"
             ],
             [
@@ -4263,15 +4289,11 @@
                 "apply_effect"
             ],
             [
-                "sell_for_turn:s0-m24",
+                "sell_for_turn:s0-m16",
                 "sell_call_play_activate_attack_pass"
             ],
             [
-                "play_unit:s0-m05",
-                "sell_call_play_activate_attack_pass"
-            ],
-            [
-                "play_unit:s0-m09",
+                "play_unit:s0-m14",
                 "sell_call_play_activate_attack_pass"
             ],
             [
@@ -4279,19 +4301,11 @@
                 "first_arrived_effect"
             ],
             [
-                "apply_effect",
-                "apply_effect"
+                "resolve_effect:e35",
+                "first_arrived_effect"
             ],
             [
-                "choose_targets:s0-d6",
-                "first_targets"
-            ],
-            [
-                "choose_targets:s1-d10",
-                "first_targets"
-            ],
-            [
-                "choose_targets:s1-d4",
+                "choose_targets:s0-d8",
                 "first_targets"
             ],
             [
@@ -4299,16 +4313,24 @@
                 "highest_number"
             ],
             [
-                "attack:s0-m07,s1-gig",
-                "sell_call_play_activate_attack_pass"
+                "resolve_effect:e36",
+                "first_arrived_effect"
             ],
             [
-                "end_react_step",
-                "only_legal_action"
+                "choose_targets:s0-d8",
+                "first_targets"
             ],
             [
-                "steal_gig:s0-d4",
-                "steal_first_gig"
+                "choose_number:n1",
+                "highest_number"
+            ],
+            [
+                "choose_targets:s0-d8",
+                "first_targets"
+            ],
+            [
+                "choose_number:n1",
+                "highest_number"
             ],
             [
                 "attack:s0-m08,s1-gig",
@@ -4319,20 +4341,20 @@
                 "only_legal_action"
             ],
             [
-                "steal_gig:s0-d6",
+                "steal_gig:s0-d4",
+                "steal_first_gig"
+            ],
+            [
+                "attack:s0-m14,s1-m03",
+                "sell_call_play_activate_attack_pass"
+            ],
+            [
+                "end_react_step",
                 "only_legal_action"
             ],
             [
                 "pass_turn",
                 "only_legal_action"
-            ],
-            [
-                "resolve_effect:e36",
-                "first_arrived_effect"
-            ],
-            [
-                "choose_targets:s0-l3",
-                "first_targets"
             ],
             [
                 "choose_targets:s0-l2",
@@ -4343,15 +4365,15 @@
                 "only_legal_action"
             ],
             [
-                "sell_for_turn:s1-m12",
+                "sell_for_turn:s1-m23",
                 "sell_call_play_activate_attack_pass"
             ],
             [
-                "play_unit:s1-m10",
+                "play_unit:s1-m11",
                 "sell_call_play_activate_attack_pass"
             ],
             [
-                "resolve_effect:e39",
+                "resolve_effect:e40",
                 "first_arrived_effect"
             ],
             [
@@ -4359,11 +4381,11 @@
                 "apply_effect"
             ],
             [
-                "choose_targets:s1-m37,s1-m34",
+                "choose_targets:s1-m33,s1-m38",
                 "first_targets"
             ],
             [
-                "choose_targets:s0-m07",
+                "choose_targets:s0-m08",
                 "first_targets"
             ],
             [
@@ -4371,19 +4393,7 @@
                 "apply_effect"
             ],
             [
-                "choose_targets:s1-d12",
-                "only_legal_action"
-            ],
-            [
-                "choose_number:n2",
-                "highest_number"
-            ],
-            [
-                "play_program:s1-m21",
-                "sell_call_play_activate_attack_pass"
-            ],
-            [
-                "choose_targets:s0-m08",
+                "choose_targets:s1-d6",
                 "first_targets"
             ],
             [
@@ -4391,28 +4401,144 @@
                 "sell_call_play_activate_attack_pass"
             ],
             [
+                "activate:s1-l2,l0",
+                "sell_call_play_activate_attack_pass"
+            ],
+            [
+                "choose_targets:s1-d6",
+                "first_targets"
+            ],
+            [
+                "choose_targets:s0-d8",
+                "first_targets"
+            ],
+            [
                 "attack:s1-m05,s0-gig",
                 "sell_call_play_activate_attack_pass"
             ],
             [
+                "choose_targets:s1-l1",
+                "first_targets"
+            ],
+            [
                 "end_react_step",
-                "end_react_step"
+                "only_legal_action"
             ],
             [
                 "steal_gig:s0-d4",
                 "steal_first_gig"
             ],
             [
-                "attack:s1-m09,s0-gig",
+                "activate:s1-l1,l0",
+                "sell_call_play_activate_attack_pass"
+            ],
+            [
+                "attack:s1-m06,s0-gig",
+                "sell_call_play_activate_attack_pass"
+            ],
+            [
+                "choose_targets:s1-l1",
+                "first_targets"
+            ],
+            [
+                "end_react_step",
+                "only_legal_action"
+            ],
+            [
+                "steal_gig:s1-d6",
+                "steal_first_gig"
+            ],
+            [
+                "activate:s1-l1,l0",
+                "sell_call_play_activate_attack_pass"
+            ],
+            [
+                "pass_turn",
+                "only_legal_action"
+            ],
+            [
+                "roll_gig:s0-d12",
+                "only_legal_action"
+            ],
+            [
+                "apply_effect",
+                "apply_effect"
+            ],
+            [
+                "sell_for_turn:s0-m18",
+                "sell_call_play_activate_attack_pass"
+            ],
+            [
+                "play_unit:s0-m15",
+                "sell_call_play_activate_attack_pass"
+            ],
+            [
+                "resolve_effect:e50",
+                "first_arrived_effect"
+            ],
+            [
+                "resolve_effect:e51",
+                "first_arrived_effect"
+            ],
+            [
+                "choose_targets:s0-d10",
+                "first_targets"
+            ],
+            [
+                "choose_number:n0",
+                "highest_number"
+            ],
+            [
+                "resolve_effect:e52",
+                "first_arrived_effect"
+            ],
+            [
+                "choose_targets:s0-d10",
+                "first_targets"
+            ],
+            [
+                "choose_number:n0",
+                "highest_number"
+            ],
+            [
+                "choose_targets:s0-d10",
+                "first_targets"
+            ],
+            [
+                "choose_number:n0",
+                "highest_number"
+            ],
+            [
+                "activate:s0-l3,l2",
+                "sell_call_play_activate_attack_pass"
+            ],
+            [
+                "choose_targets:s0-d10",
+                "first_targets"
+            ],
+            [
+                "choose_targets:s1-d8",
+                "first_targets"
+            ],
+            [
+                "attack:s0-m14,s1-gig",
                 "sell_call_play_activate_attack_pass"
             ],
             [
                 "end_react_step",
-                "end_react_step"
+                "only_legal_action"
             ],
             [
-                "steal_gig:s1-d4",
+                "steal_gig:s0-d4",
                 "steal_first_gig"
+            ],
+            [
+                "attack:s0-m15,s1-m05",
+                "sell_call_play_activate_attack_pass"
+            ],
+            [
+                "end_react_step",
+                "only_legal_action"
             ],
             [
                 "pass_turn",
@@ -4428,7 +4554,7 @@
         "seed": 0,
         "decisions": [
             [
-                "go_first",
+                "go_second",
                 "random_legal_action"
             ],
             [
@@ -4436,23 +4562,7 @@
                 "random_legal_action"
             ],
             [
-                "use_mulligan",
-                "random_legal_action"
-            ],
-            [
-                "roll_gig:s1-d6",
-                "random_legal_action"
-            ],
-            [
-                "call_legend:s1-l2",
-                "random_legal_action"
-            ],
-            [
-                "sell_for_turn:s1-m22",
-                "random_legal_action"
-            ],
-            [
-                "pass_turn",
+                "keep_hand",
                 "random_legal_action"
             ],
             [
@@ -4464,155 +4574,7 @@
                 "random_legal_action"
             ],
             [
-                "roll_gig:s1-d8",
-                "random_legal_action"
-            ],
-            [
-                "play_program:s1-m23",
-                "random_legal_action"
-            ],
-            [
-                "choose_targets:s1-m25",
-                "random_legal_action"
-            ],
-            [
-                "sell_for_turn:s1-m25",
-                "random_legal_action"
-            ],
-            [
-                "play_unit:s1-m02",
-                "random_legal_action"
-            ],
-            [
-                "pass_turn",
-                "random_legal_action"
-            ],
-            [
-                "roll_gig:s0-d4",
-                "random_legal_action"
-            ],
-            [
-                "sell_for_turn:s0-m31",
-                "random_legal_action"
-            ],
-            [
-                "play_unit:s0-m02",
-                "random_legal_action"
-            ],
-            [
-                "pass_turn",
-                "random_legal_action"
-            ],
-            [
                 "roll_gig:s1-d12",
-                "random_legal_action"
-            ],
-            [
-                "play_program:s1-m34",
-                "random_legal_action"
-            ],
-            [
-                "choose_targets:s0-m02",
-                "only_legal_action"
-            ],
-            [
-                "call_legend:s1-l3",
-                "random_legal_action"
-            ],
-            [
-                "sell_for_turn:s1-m32",
-                "random_legal_action"
-            ],
-            [
-                "pass_turn",
-                "random_legal_action"
-            ],
-            [
-                "roll_gig:s0-d8",
-                "random_legal_action"
-            ],
-            [
-                "play_gear:s0-m26,s0-m02",
-                "random_legal_action"
-            ],
-            [
-                "call_legend:s0-l2",
-                "random_legal_action"
-            ],
-            [
-                "pass_turn",
-                "random_legal_action"
-            ],
-            [
-                "roll_gig:s1-d10",
-                "random_legal_action"
-            ],
-            [
-                "play_program:s1-m29",
-                "random_legal_action"
-            ],
-            [
-                "choose_option:o0",
-                "random_legal_action"
-            ],
-            [
-                "pass_turn",
-                "random_legal_action"
-            ],
-            [
-                "roll_gig:s0-d10",
-                "random_legal_action"
-            ],
-            [
-                "decline_effect",
-                "random_legal_action"
-            ],
-            [
-                "sell_for_turn:s0-m32",
-                "random_legal_action"
-            ],
-            [
-                "call_legend:s0-l3",
-                "random_legal_action"
-            ],
-            [
-                "choose_option:o1",
-                "random_legal_action"
-            ],
-            [
-                "play_program:s0-m36",
-                "random_legal_action"
-            ],
-            [
-                "choose_targets:s0-m02",
-                "only_legal_action"
-            ],
-            [
-                "play_gear:s0-m25,s0-m02",
-                "random_legal_action"
-            ],
-            [
-                "pass_turn",
-                "only_legal_action"
-            ],
-            [
-                "resolve_effect:e11",
-                "random_legal_action"
-            ],
-            [
-                "roll_gig:s1-d4",
-                "only_legal_action"
-            ],
-            [
-                "activate:s1-l2,l0",
-                "random_legal_action"
-            ],
-            [
-                "choose_targets:s1-d12",
-                "random_legal_action"
-            ],
-            [
-                "choose_targets:s0-d6",
                 "random_legal_action"
             ],
             [
@@ -4624,31 +4586,155 @@
                 "random_legal_action"
             ],
             [
-                "sell_for_turn:s1-m19",
+                "sell_for_turn:s1-m22",
                 "random_legal_action"
             ],
             [
-                "play_program:s1-m27",
+                "call_legend:s1-l3",
                 "random_legal_action"
             ],
             [
-                "choose_targets:s0-m02",
+                "play_program:s1-m18",
+                "random_legal_action"
+            ],
+            [
+                "choose_targets:s1-d12",
+                "random_legal_action"
+            ],
+            [
+                "choose_number:n2",
+                "random_legal_action"
+            ],
+            [
+                "pass_turn",
                 "only_legal_action"
+            ],
+            [
+                "roll_gig:s0-d10",
+                "random_legal_action"
+            ],
+            [
+                "sell_for_turn:s0-m33",
+                "random_legal_action"
+            ],
+            [
+                "call_legend:s0-l1",
+                "random_legal_action"
+            ],
+            [
+                "play_gear:s0-m27,s0-l1",
+                "random_legal_action"
+            ],
+            [
+                "pass_turn",
+                "only_legal_action"
+            ],
+            [
+                "roll_gig:s1-d8",
+                "random_legal_action"
+            ],
+            [
+                "play_unit:s1-m01",
+                "random_legal_action"
+            ],
+            [
+                "decline_effect",
+                "random_legal_action"
+            ],
+            [
+                "call_legend:s1-l2",
+                "random_legal_action"
+            ],
+            [
+                "sell_for_turn:s1-m23",
+                "random_legal_action"
+            ],
+            [
+                "pass_turn",
+                "only_legal_action"
+            ],
+            [
+                "roll_gig:s0-d4",
+                "random_legal_action"
+            ],
+            [
+                "sell_for_turn:s0-m28",
+                "random_legal_action"
+            ],
+            [
+                "pass_turn",
+                "random_legal_action"
+            ],
+            [
+                "roll_gig:s1-d4",
+                "random_legal_action"
+            ],
+            [
+                "play_unit:s1-m09",
+                "random_legal_action"
+            ],
+            [
+                "resolve_effect:e8",
+                "random_legal_action"
             ],
             [
                 "apply_effect",
                 "random_legal_action"
             ],
             [
-                "choose_targets:s1-l1",
-                "only_legal_action"
-            ],
-            [
-                "attack:s1-m02,s0-gig",
+                "choose_targets:s1-m27,s1-m40",
                 "random_legal_action"
             ],
             [
-                "block:s0-m02",
+                "apply_effect",
+                "random_legal_action"
+            ],
+            [
+                "choose_targets:s1-d4",
+                "random_legal_action"
+            ],
+            [
+                "choose_number:n2",
+                "random_legal_action"
+            ],
+            [
+                "pass_turn",
+                "random_legal_action"
+            ],
+            [
+                "roll_gig:s0-d8",
+                "random_legal_action"
+            ],
+            [
+                "sell_for_turn:s0-m22",
+                "random_legal_action"
+            ],
+            [
+                "call_legend:s0-l2",
+                "random_legal_action"
+            ],
+            [
+                "play_unit:s0-m13",
+                "random_legal_action"
+            ],
+            [
+                "pass_turn",
+                "only_legal_action"
+            ],
+            [
+                "roll_gig:s1-d10",
+                "random_legal_action"
+            ],
+            [
+                "attack:s1-m09,s0-gig",
+                "random_legal_action"
+            ],
+            [
+                "react_call_legend:s0-l3",
+                "random_legal_action"
+            ],
+            [
+                "choose_option:o1",
                 "random_legal_action"
             ],
             [
@@ -4656,20 +4742,44 @@
                 "only_legal_action"
             ],
             [
-                "play_program:s1-m12",
+                "steal_gig:s0-d10",
                 "random_legal_action"
             ],
             [
-                "choose_targets:s0-m02",
-                "only_legal_action"
-            ],
-            [
-                "play_program:s1-m13",
+                "play_unit:s1-m08",
                 "random_legal_action"
             ],
             [
-                "choose_targets:s0-m02",
-                "only_legal_action"
+                "resolve_effect:e15",
+                "random_legal_action"
+            ],
+            [
+                "apply_effect",
+                "random_legal_action"
+            ],
+            [
+                "choose_targets:s1-d10",
+                "random_legal_action"
+            ],
+            [
+                "choose_number:n1",
+                "random_legal_action"
+            ],
+            [
+                "apply_effect",
+                "random_legal_action"
+            ],
+            [
+                "choose_no_target",
+                "random_legal_action"
+            ],
+            [
+                "sell_for_turn:s1-m33",
+                "random_legal_action"
+            ],
+            [
+                "call_legend:s1-l1",
+                "random_legal_action"
             ],
             [
                 "pass_turn",
@@ -4680,39 +4790,43 @@
                 "only_legal_action"
             ],
             [
-                "decline_effect",
+                "apply_effect",
                 "random_legal_action"
             ],
             [
-                "play_unit:s0-m13",
+                "play_gear:s0-m16,s0-m13",
                 "random_legal_action"
             ],
             [
-                "sell_for_turn:s0-m16",
+                "sell_for_turn:s0-m39",
                 "random_legal_action"
             ],
             [
-                "pass_turn",
+                "attack:s0-m13,s1-m09",
                 "random_legal_action"
             ],
             [
-                "resolve_effect:e21",
+                "end_react_step",
                 "random_legal_action"
             ],
             [
-                "roll_gig:s1-d20",
-                "only_legal_action"
-            ],
-            [
-                "play_unit:s1-m04",
+                "play_program:s0-m29",
                 "random_legal_action"
             ],
             [
-                "activate:s1-l2,l0",
+                "choose_targets:s0-d8",
                 "random_legal_action"
             ],
             [
-                "choose_targets:s0-d6",
+                "choose_number:n0",
+                "random_legal_action"
+            ],
+            [
+                "activate:s0-l3,l2",
+                "random_legal_action"
+            ],
+            [
+                "choose_targets:s0-d4",
                 "random_legal_action"
             ],
             [
@@ -4720,7 +4834,11 @@
                 "random_legal_action"
             ],
             [
-                "play_program:s1-m17",
+                "activate:s0-l1,l0",
+                "random_legal_action"
+            ],
+            [
+                "choose_targets:s0-d6",
                 "random_legal_action"
             ],
             [
@@ -4728,12 +4846,20 @@
                 "random_legal_action"
             ],
             [
-                "choose_number:n3",
+                "play_gear:s0-m26,s0-l1",
                 "random_legal_action"
             ],
             [
-                "sell_for_turn:s1-m24",
+                "pass_turn",
+                "only_legal_action"
+            ],
+            [
+                "resolve_effect:e21",
                 "random_legal_action"
+            ],
+            [
+                "roll_gig:s1-d6",
+                "only_legal_action"
             ],
             [
                 "pass_turn",
@@ -4748,7 +4874,15 @@
                 "random_legal_action"
             ],
             [
-                "play_program:s0-m33",
+                "play_gear:s0-m18,s0-l2",
+                "random_legal_action"
+            ],
+            [
+                "sell_for_turn:s0-m38",
+                "random_legal_action"
+            ],
+            [
+                "play_unit:s0-m11",
                 "random_legal_action"
             ],
             [
@@ -4764,23 +4898,19 @@
                 "random_legal_action"
             ],
             [
-                "pass_turn",
+                "roll_gig:s1-d20",
+                "only_legal_action"
+            ],
+            [
+                "sell_for_turn:s1-m20",
                 "random_legal_action"
             ],
             [
-                "pass_turn",
+                "play_unit:s1-m11",
                 "random_legal_action"
             ],
             [
-                "resolve_effect:e30",
-                "random_legal_action"
-            ],
-            [
-                "play_unit:s1-m09",
-                "random_legal_action"
-            ],
-            [
-                "resolve_effect:e33",
+                "resolve_effect:e31",
                 "random_legal_action"
             ],
             [
@@ -4792,123 +4922,31 @@
                 "random_legal_action"
             ],
             [
-                "choose_targets:s1-d4",
+                "choose_targets:s1-m24",
                 "random_legal_action"
+            ],
+            [
+                "choose_targets:s0-m11",
+                "only_legal_action"
+            ],
+            [
+                "attack:s1-m08,s0-gig",
+                "random_legal_action"
+            ],
+            [
+                "block:s0-m13",
+                "random_legal_action"
+            ],
+            [
+                "end_react_step",
+                "only_legal_action"
             ],
             [
                 "activate:s1-l1,l1",
                 "random_legal_action"
             ],
             [
-                "choose_targets:s1-m12",
-                "random_legal_action"
-            ],
-            [
-                "choose_targets:s0-m02",
-                "random_legal_action"
-            ],
-            [
                 "pass_turn",
-                "random_legal_action"
-            ],
-            [
-                "activate:s0-l3,l2",
-                "random_legal_action"
-            ],
-            [
-                "choose_targets:s0-d20",
-                "random_legal_action"
-            ],
-            [
-                "choose_targets:s1-d8",
-                "random_legal_action"
-            ],
-            [
-                "play_gear:s0-m27,s0-m13",
-                "random_legal_action"
-            ],
-            [
-                "play_program:s0-m29",
-                "random_legal_action"
-            ],
-            [
-                "choose_targets:s1-d20",
-                "random_legal_action"
-            ],
-            [
-                "choose_number:n0",
-                "random_legal_action"
-            ],
-            [
-                "play_program:s0-m28",
-                "random_legal_action"
-            ],
-            [
-                "choose_targets:s0-d8",
-                "random_legal_action"
-            ],
-            [
-                "choose_number:n0",
-                "random_legal_action"
-            ],
-            [
-                "sell_for_turn:s0-m20",
-                "random_legal_action"
-            ],
-            [
-                "pass_turn",
-                "random_legal_action"
-            ],
-            [
-                "resolve_effect:e41",
-                "random_legal_action"
-            ],
-            [
-                "resolve_effect:e40",
-                "random_legal_action"
-            ],
-            [
-                "play_program:s1-m20",
-                "random_legal_action"
-            ],
-            [
-                "choose_targets:s0-m13",
-                "random_legal_action"
-            ],
-            [
-                "sell_for_turn:s1-m33",
-                "random_legal_action"
-            ],
-            [
-                "activate:s1-l1,l0",
-                "random_legal_action"
-            ],
-            [
-                "pass_turn",
-                "random_legal_action"
-            ],
-            [
-                "play_unit:s0-m14",
-                "random_legal_action"
-            ],
-            [
-                "choose_targets:s1-m04,s1-m09",
-                "only_legal_action"
-            ],
-            [
-                "attack:s0-m14,s1-m04",
-                "random_legal_action"
-            ],
-            [
-                "react_play_program:s1-m21",
-                "random_legal_action"
-            ],
-            [
-                "choose_targets:s0-m14",
-                "random_legal_action"
-            ],
-            [
-                "end_react_step",
                 "only_legal_action"
             ],
             [
@@ -4920,7 +4958,123 @@
                 "only_legal_action"
             ],
             [
-                "steal_gig:s1-d12",
+                "steal_gig:s1-d4",
+                "random_legal_action"
+            ],
+            [
+                "pass_turn",
+                "random_legal_action"
+            ],
+            [
+                "resolve_effect:e35",
+                "random_legal_action"
+            ],
+            [
+                "sell_for_turn:s1-m37",
+                "random_legal_action"
+            ],
+            [
+                "pass_turn",
+                "random_legal_action"
+            ],
+            [
+                "activate:s0-l3,l2",
+                "random_legal_action"
+            ],
+            [
+                "choose_targets:s0-d8",
+                "random_legal_action"
+            ],
+            [
+                "choose_targets:s0-d6",
+                "random_legal_action"
+            ],
+            [
+                "attack:s0-m13,s1-gig",
+                "random_legal_action"
+            ],
+            [
+                "react_play_program:s1-m21",
+                "random_legal_action"
+            ],
+            [
+                "choose_targets:s0-m13",
+                "only_legal_action"
+            ],
+            [
+                "end_react_step",
+                "only_legal_action"
+            ],
+            [
+                "sell_for_turn:s0-m17",
+                "random_legal_action"
+            ],
+            [
+                "play_gear:s0-m24,s0-l1",
+                "random_legal_action"
+            ],
+            [
+                "play_unit:s0-m07",
+                "random_legal_action"
+            ],
+            [
+                "play_program:s0-m30",
+                "random_legal_action"
+            ],
+            [
+                "choose_targets:s1-d4",
+                "random_legal_action"
+            ],
+            [
+                "choose_number:n1",
+                "random_legal_action"
+            ],
+            [
+                "pass_turn",
+                "random_legal_action"
+            ],
+            [
+                "resolve_effect:e42",
+                "random_legal_action"
+            ],
+            [
+                "resolve_effect:e41",
+                "random_legal_action"
+            ],
+            [
+                "pass_turn",
+                "random_legal_action"
+            ],
+            [
+                "activate:s0-l1,l0",
+                "random_legal_action"
+            ],
+            [
+                "choose_targets:s0-d4",
+                "random_legal_action"
+            ],
+            [
+                "choose_targets:s0-d6",
+                "random_legal_action"
+            ],
+            [
+                "choose_targets:s0-d4",
+                "random_legal_action"
+            ],
+            [
+                "choose_number:n1",
+                "random_legal_action"
+            ],
+            [
+                "attack:s0-m13,s1-gig",
+                "random_legal_action"
+            ],
+            [
+                "end_react_step",
+                "only_legal_action"
+            ],
+            [
+                "steal_gig:s1-d6",
                 "random_legal_action"
             ]
         ]

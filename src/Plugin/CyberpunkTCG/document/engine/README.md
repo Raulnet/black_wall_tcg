@@ -179,11 +179,25 @@ sources sont derrière, et une règle ne sait pas laquelle elle lit
 
 | Source | Partie | Ce qu'elle rend |
 |---|---|---|
-| `chance/seeded.rs` | à graine | une fonction pure de `GameState.seed` et du rang du tirage : un générateur neuf par tirage, tiré de `sha256("{graine}:{rang}")` |
-| `chance/declared.rs` | sans graine | ce que la déclaration dit à ce rang (`DeclaredDraws`) ; lève `UndeclaredDraw` sur un rang non déclaré, `RefusedDraw` sur un ordre qui n'est pas une permutation de son entrée, un entier hors de l'intervalle ou un tirage de l'autre genre |
+| `chance/seeded.rs` | à graine | une fonction pure de `GameState.seed`, de la source du tirage et de son rang dans cette source : un générateur neuf par tirage, tiré de `sha256("{graine}:{source}:{rang}")` |
+| `chance/declared.rs` | sans graine | ce que la déclaration dit à ce rang de cette source (`DrawList`) ; lève `UndeclaredDraw` sur un rang non déclaré, `RefusedDraw` sur un ordre qui n'est pas une permutation de son entrée, un entier hors de l'intervalle ou un tirage de l'autre genre |
 
-**Le rang d'un tirage est `GameState.randomDraws`.** Chaque tirage rend un `Draw` : `state`, l'état avec un
-tirage de plus, que l'appelant poursuit, et `value`, ce qui a été tiré. Un état relu ou rembobiné retrouve donc les
+<a id="les-sources"></a>
+**Chaque tirage a sa source, et son rang dans cette source** (`chance::Source`,
+[E14/0.1](../../../../../docs/tasks/cyberpunk/E14-simulations/0.1-le-hasard-tire-par-source.md#livree)). `GameState.randomDraws` compte ceux de chacune :
+
+| Source | Son nom dans l'amorce | Ce qu'elle tire |
+|---|---|---|
+| qui choisit | `chooser` | les deux d20 qui désignent le joueur qui choisit de jouer premier ou second, relancés à égalité (7.5.1, 7.5.2) |
+| les cartes d'un siège | `deck0`, `deck1` | son deck (7.6.1), ses Legends (7.7.1), son mulligan (7.9.3.2), ses cartes mises sous son deck dans un ordre au hasard (11.15.1.3) |
+| les dés | `dice` | la Roll In (8.6.5.2) et le dé relancé par un effet (6.2), les deux sièges dans l'ordre où ils lancent |
+
+Sous une même graine, deux parties que des comportements différents jouent ont donc les mêmes decks mélangés et le même
+k-ième jet : le même tirage, donc la même face pour un dé de même forme. Un tirage de plus d'une source ne déplace rien
+dans une autre (`native/cyberpunk/tests/chance_by_source.rs`). Une valeur imposée remplace ce que rend une source, son
+compteur avançant pareil : l'état garde sa forme.
+
+Un tirage se compose de l'état (`GameState::next_draw`) et se compte une fois fait (`GameState::drawn`). Un état relu ou rembobiné retrouve donc les
 mêmes tirages ; un tirage dont l'état rendu est jeté n'a pas eu lieu. `chance/mod.rs` choisit la source une
 fois, à la composition d'une partie : une graine tire d'elle-même, une partie sans graine de sa déclaration, et les
 deux ensemble ou aucune sont refusés.
@@ -198,7 +212,7 @@ cartes, ou réduit au dessus d'un deck, se résout contre la liste mélangée en
 ## Le contrat d'état — `state/`, `Schema/GameStateSchema`
 
 Ce qu'un snapshot porte est l'état que le moteur rend, tel quel, décrit clef par clef avec sa règle dans
-[`state.md`](state.md). Sa version, `state::CURRENT` (1.15), s'écrit **à côté** du payload (`game_snapshots.schema_version`) ; la
+[`state.md`](state.md). Sa version, `state::CURRENT` (1.16), s'écrit **à côté** du payload (`game_snapshots.schema_version`) ; la
 relecture `state::read_value` refuse une version ou une valeur inconnue, et relit exactement un payload d'une version
 précédente ([la relecture](state.md#version)). La forme est tenue par `Resources/Schema/GameState.schema.json`, que
 `Schema/GameStateSchema` applique à chaque état rendu avant qu'il soit stocké
@@ -484,7 +498,7 @@ position) ou `Refused` (la règle a refusé une réponse, l'état inchangé, sa 
 ([`CyberpunkRustDeclaredGame`](../../Service/GameSetup/CyberpunkRustDeclaredGame.php#reprise-au-point)), les réponses déclarées au-delà laissées. Le
 point n'entre pas dans la déclaration.
 
-**Les deux compteurs d'une reprise** : le rang du prochain tirage est `GameState.randomDraws` ; celui de la prochaine
+**Les deux compteurs d'une reprise** : le rang du prochain tirage de chaque source est dans `GameState.randomDraws` ; celui de la prochaine
 réponse d'un siège est le nombre de ses faits dans le `FactLog` ([`DeclaredAnswers`](../../../../../native/cyberpunk/src/routes/decide.rs)).
 Les réponses déclarées se branchent **à côté** du `Referee` : `policy/` n'en sait rien, et un appelant écrit
 `DeclaredAnswers::DECIDED_BY` (`declared`) là où il écrirait le nom d'une politique.

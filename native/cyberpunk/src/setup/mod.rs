@@ -26,6 +26,7 @@ mod origin;
 mod steps;
 
 pub use answers::consequence;
+pub(crate) use declaration::SETUP_SHUFFLES;
 pub use declaration::{PileOrder, check_declaration, declared_answer, declared_draws, declared_gig_rolls};
 pub use origin::origin;
 pub use steps::{SetupStep, next};

@@ -79,7 +79,7 @@ fn l_origine_d_une_partie_declaree_est_celle_du_php_sans_graine() {
     for case in fixtures {
         let result = answered(&body(&vector, &case["decks"], &Value::Null, &case["declared"]));
         assert_eq!(json!(sha256(&result)), case["sha256"], "{}", case["name"]);
-        assert!(result.starts_with(r#"{"state":{"version":"1.15","payload":{"seed":null,"randomDraws":0,"turn":0,"#));
+        assert!(result.starts_with(r#"{"state":{"version":"1.16","payload":{"seed":null,"randomDraws":{"chooser":0,"decks":[0,0],"dice":0},"turn":0,"#));
     }
 }
 

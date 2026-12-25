@@ -90,14 +90,16 @@ fn declaration(gigs: Value) -> Value {
 #[test]
 fn une_partie_declaree_lit_son_jet_a_l_etat_et_non_au_rang() {
     let payload = declared_six_dice();
-    // Aucun Gig encore roulé : le premier `gigs` du siège 0, quel que soit `randomDraws`.
+    // Aucun Gig encore roulé : le premier `gigs` du siège 0, quel que soit le compte des dés.
     let result = answered(answer(&payload, declaration(json!([[3, 5], []])), 0, "roll_gig:s0-d4"));
     let after = &result["state"]["payload"];
     assert_eq!(
         after["seats"][0]["zones"]["gig"],
         json!([{"owner": 0, "shape": "d4", "value": 3}])
     );
-    assert_eq!(after["randomDraws"], payload["randomDraws"].as_i64().unwrap() + 1);
+    let mut counted = payload["randomDraws"].clone();
+    counted["dice"] = json!(counted["dice"].as_i64().unwrap() + 1);
+    assert_eq!(after["randomDraws"], counted);
     assert_eq!(after["request"], Value::Null);
     assert_eq!(result["skipped"], json!([]));
     assert_eq!(result["paid"], json!([]));
@@ -117,7 +119,7 @@ fn une_partie_declaree_lit_son_jet_a_l_etat_et_non_au_rang() {
 #[test]
 fn un_jet_que_la_declaration_ne_donne_pas_est_une_requete_fausse() {
     let payload = declared_six_dice();
-    let rank = payload["randomDraws"].as_i64().unwrap();
+    let rank = payload["randomDraws"]["dice"].as_i64().unwrap();
     let bad = |gigs: Value, action: &str| match answer(&payload, declaration(gigs), 0, action) {
         Outcome::BadRequest { message } => message,
         other => panic!("{other:?}"),
@@ -125,11 +127,11 @@ fn un_jet_que_la_declaration_ne_donne_pas_est_une_requete_fausse() {
     // `UndeclaredDraw::rank()` puis `RefusedDraw` de `DeclaredChance::between()`, mot pour mot.
     assert_eq!(
         bad(json!([[], []]), "roll_gig:s0-d4"),
-        format!("Draw {rank}: the declaration of the game declares no draw at this rank.")
+        format!("Draw {rank} of dice: the declaration of the game declares no draw at this rank.")
     );
     assert_eq!(
         bad(json!([[7], []]), "roll_gig:s0-d4"),
-        format!("Draw {rank}: the declaration gives 7; the game draws an integer in [1, 4].")
+        format!("Draw {rank} of dice: the declaration gives 7; the game draws an integer in [1, 4].")
     );
 }
 

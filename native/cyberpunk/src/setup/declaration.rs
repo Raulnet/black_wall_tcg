@@ -7,8 +7,9 @@
 //!   `mulligans`, `answers` et `gigs`, les jets de `rolls` ; chaque refus porte le message de `DeclarationRefused` ;
 //! - `Declared\DeclaredTops` — chaque ordre lu contre l'ORIGINE de la partie : une entrée devient l'identité d'une
 //!   carte de la pile (`s0-m12`), ou la déclaration est refusée ;
-//! - `Declared\DeclaredSetupDraws` — la traduction en RANGS : deux rangs par jet, puis quatre mélanges et deux
-//!   mulligans, chacun un [`PileOrder`] qui reconnaît sa pile par ses cartes (`Declared\PileOrder`).
+//! - `Declared\DeclaredSetupDraws` — la traduction en RANGS, source par source : deux rangs par jet pour celle de qui
+//!   choisit ; pour chaque siège deux mélanges et un mulligan, chacun un [`PileOrder`] qui reconnaît sa pile par ses
+//!   cartes (`Declared\PileOrder`).
 //!
 //! <a id="l-origine"></a>
 //! **L'origine se relit de l'état reçu, pendant la mise en place seulement.** En PHP, `DeclaredTops` reçoit l'état de
@@ -23,16 +24,15 @@ use std::sync::Arc;
 
 use serde_json::{Map, Value};
 
-use crate::chance::{ChanceError, Declared, DrawList, GigRolls};
+use crate::chance::{ChanceError, Declared, Draw, DrawList, GigRolls};
 use crate::state::{CardInstance, GameState};
 
 /// Les clefs de `Declaration::KEYS`, dans leur ordre.
 const KEYS: [&str; 6] = ["rolls", "decks", "legends", "mulligans", "answers", "gigs"];
 
-/// `DeclaredSetupDraws::SETUP_SHUFFLES` et `MULLIGANS` : quatre mélanges (7.6.1, 7.7.1), puis un mulligan par joueur
-/// au plus (7.9.2).
-const SETUP_SHUFFLES: usize = 4;
-const MULLIGANS: usize = 2;
+/// Les mélanges d'un siège avant sa main de départ — son deck (7.6.1), ses Legends (7.7.1) ; après eux, un mulligan au
+/// plus (7.9.2).
+pub(crate) const SETUP_SHUFFLES: usize = 2;
 
 /// `Declared\DeclaredPile` : ce qu'un ordre déclaré fixe. La valeur est la clef de la déclaration qui le porte.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -126,8 +126,8 @@ impl PileOrder {
     /// `positions($items, $rank)` : pour chaque place du nouvel ordre, l'indice dans `ids` de la carte qui y va — le
     /// sommet déclaré, puis chaque autre carte de la pile dans l'ordre de la liste. `DeclaredChance` vérifie ensuite que
     /// c'est une permutation de ce qui est mélangé.
-    pub fn positions(&self, ids: &[&str], rank: u64) -> Result<Vec<i64>, ChanceError> {
-        let (zone, seat) = self.pile_of(ids, rank)?;
+    pub fn positions(&self, ids: &[&str], draw: Draw) -> Result<Vec<i64>, ChanceError> {
+        let (zone, seat) = self.pile_of(ids, draw)?;
         let pile = match (zone, self.mulligan) {
             (Zone::Legends, _) => DeclaredPile::Legends,
             (Zone::Deck, true) => DeclaredPile::Mulligan,
@@ -151,7 +151,7 @@ impl PileOrder {
                     .map(|index| index as i64)
                     .ok_or_else(|| {
                         ChanceError::refused(
-                            rank,
+                            draw,
                             format!(
                                 "{} declares \"{id}\", which is not in the pile shuffled.",
                                 pile.label(seat, true)
@@ -163,7 +163,7 @@ impl PileOrder {
     }
 
     /// `pileOf()` : la zone et le siège de l'origine dont la première carte mélangée fait partie.
-    fn pile_of(&self, ids: &[&str], rank: u64) -> Result<(Zone, usize), ChanceError> {
+    fn pile_of(&self, ids: &[&str], draw: Draw) -> Result<(Zone, usize), ChanceError> {
         let first = ids.first();
         for zone in [Zone::Deck, Zone::Legends] {
             for seat in [0, 1] {
@@ -179,7 +179,7 @@ impl PileOrder {
         }
 
         Err(ChanceError::refused(
-            rank,
+            draw,
             "the cards shuffled are no pile a declaration orders.".to_owned(),
         ))
     }
@@ -189,8 +189,9 @@ impl PileOrder {
 /// traduite en rangs (`DeclaredSetupDraws`) : `Ok` la liste des tirages déclarés de la mise en place, `Err` le message
 /// de `DeclarationRefused`.
 ///
-/// La liste rendue porte, rang par rang, les jets (deux entiers par jet), les quatre mélanges (un [`PileOrder`] de la
-/// mise en place) et les deux mulligans (un [`PileOrder`] de mulligan) ; au-delà, rien n'est déclaré. Les jets du tour
+/// La liste rendue porte, source par source et rang par rang, les jets (deux entiers par jet), puis pour chaque siège ses
+/// deux mélanges (un [`PileOrder`] de la mise en place) et son mulligan (un [`PileOrder`] de mulligan) ; au-delà, rien
+/// n'est déclaré. Les jets du tour
 /// (`gigs`, lus par `DeclaredGigRolls` à l'état et non au rang) sont vérifiés ici et rendus par [`declared_gig_rolls`]
 /// (fiche 3.4) : sur un état du tour, la liste rendue est vide.
 pub fn declared_draws(declaration: &Map<String, Value>, state: &GameState) -> Result<DrawList, String> {
@@ -208,14 +209,13 @@ pub fn declared_draws(declaration: &Map<String, Value>, state: &GameState) -> Re
         mulligan: false,
     };
     let mulligan = PileOrder { tops, mulligan: true };
-    let mut draws: Vec<Declared> = throws
-        .into_iter()
-        .flat_map(|[zero, one]| [Declared::Int(zero), Declared::Int(one)])
-        .collect();
-    draws.extend(std::iter::repeat_n(Declared::Pile(setup), SETUP_SHUFFLES));
-    draws.extend(std::iter::repeat_n(Declared::Pile(mulligan), MULLIGANS));
+    let mut deck = vec![Declared::Pile(setup); SETUP_SHUFFLES];
+    deck.push(Declared::Pile(mulligan));
 
-    Ok(DrawList(draws))
+    Ok(DrawList {
+        chooser: throws.into_iter().flatten().map(Declared::Int).collect(),
+        decks: [deck.clone(), deck],
+    })
 }
 
 /// `Declaration::fromArray()` seul : la FORME d'une déclaration, jugée avant qu'aucune origine n'existe (fiche E12/2.1).
@@ -522,6 +522,7 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+    use crate::chance::Source;
     use crate::state::{CURRENT, read};
 
     /// L'origine de la fixture `cyberpunk-setup` (l'état suivi de la fiche 3.1, ses jets faits : l'origine se relit
@@ -538,8 +539,16 @@ mod tests {
         declared_draws(declaration.as_object().unwrap(), &origin())
     }
 
+    fn at(rank: u64) -> Draw {
+        Draw {
+            seed: None,
+            source: Source::Deck(0),
+            rank,
+        }
+    }
+
     fn order(draws: &DrawList, rank: usize) -> &PileOrder {
-        match &draws.0[rank] {
+        match &draws.decks[0][rank] {
             Declared::Pile(order) => order,
             other => panic!("{other:?}"),
         }
@@ -550,16 +559,16 @@ mod tests {
     }
 
     #[test]
-    fn deux_rangs_par_jet_puis_quatre_melanges_et_deux_mulligans() {
+    fn deux_rangs_par_jet_et_par_siege_deux_melanges_puis_un_mulligan() {
         let draws = read_with(json!({ "rolls": [[7, 7], [9, 14]], "answers": [[], []] })).unwrap();
 
-        assert_eq!(draws.0.len(), 4 + SETUP_SHUFFLES + MULLIGANS);
+        assert_eq!(draws.decks.each_ref().map(Vec::len), [3, 3]);
         assert_eq!(
-            draws.0[..4],
+            draws.chooser,
             [Declared::Int(7), Declared::Int(7), Declared::Int(9), Declared::Int(14)]
         );
-        assert!(!order(&draws, 4).mulligan);
-        assert!(order(&draws, 9).mulligan);
+        assert!(!order(&draws, 1).mulligan);
+        assert!(order(&draws, 2).mulligan);
     }
 
     #[test]
@@ -574,22 +583,22 @@ mod tests {
         let deck = deck();
         let ids: Vec<&str> = deck.iter().map(String::as_str).collect();
         // `corpo-security` prend la première copie que l'identité `s0-m01` n'a pas nommée : `s0-m02`.
-        assert_eq!(order(&draws, 2).positions(&ids, 2).unwrap()[..4], [1, 0, 2, 3]);
+        assert_eq!(order(&draws, 0).positions(&ids, at(0)).unwrap()[..4], [1, 0, 2, 3]);
         assert_eq!(
-            order(&draws, 4).positions(&["s0-l1", "s0-l2", "s0-l3"], 4),
+            order(&draws, 1).positions(&["s0-l1", "s0-l2", "s0-l3"], at(1)),
             Ok(vec![2, 0, 1])
         );
         // Le mulligan : `maxtac-av` est `s0-m09`, quel que soit l'ordre de ce qui est mélangé.
         let mut shuffled = ids.clone();
         shuffled.reverse();
-        assert_eq!(order(&draws, 6).positions(&shuffled, 6).unwrap()[..2], [31, 39]);
+        assert_eq!(order(&draws, 2).positions(&shuffled, at(2)).unwrap()[..2], [31, 39]);
         assert_eq!(
-            order(&draws, 6).positions(&["z"], 6).unwrap_err().to_string(),
-            "Draw 6: the cards shuffled are no pile a declaration orders."
+            order(&draws, 2).positions(&["z"], at(2)).unwrap_err().to_string(),
+            "Draw 2 of deck0: the cards shuffled are no pile a declaration orders."
         );
         assert_eq!(
-            order(&draws, 2).positions(&ids[..39], 2).unwrap_err().to_string(),
-            "Draw 2: The main deck of seat 0 declares \"s0-m40\", which is not in the pile shuffled."
+            order(&draws, 0).positions(&ids[..39], at(0)).unwrap_err().to_string(),
+            "Draw 0 of deck0: The main deck of seat 0 declares \"s0-m40\", which is not in the pile shuffled."
         );
     }
 

@@ -992,15 +992,15 @@
                 }
             ],
             "seed": 1001,
-            "turn": 13,
+            "turn": 14,
             "result": {
                 "winner": 1,
                 "cause": "seven_gigs"
             },
-            "entries": 564,
-            "fingerprint": "cb28861baa8dbb9ba61d7d37cb1d434005aa05182ada7357dc85380e8058a3bf",
-            "traced": "76de452bea06593ec1fb1c1381082eed039eacc63e4535b8a84029853a8ec3cf",
-            "untraced": "7f1b7e5b5fa00f847da5b2e9e886dc27b001cdfea63fa19e7a18e255c6b484c5"
+            "entries": 576,
+            "fingerprint": "850aab4a65b7aa69d72636ce4779aed77465494994e6a39d3ff37ac6d6d92624",
+            "traced": "6017c0cff64699708906ebdd42306270ecd26c5232c5b134dd703eda2ee4db13",
+            "untraced": "5d4dcf7ffc2a1c54fb74244787922dd7c7d4a7e50891d471dd0f00d853a11e22"
         },
         {
             "decks": [
@@ -1014,15 +1014,15 @@
                 }
             ],
             "seed": -7,
-            "turn": 14,
+            "turn": 12,
             "result": {
-                "winner": 0,
+                "winner": 1,
                 "cause": "seven_gigs"
             },
-            "entries": 371,
-            "fingerprint": "01ad815751fe5d85f2752157fce4a57763a424ad559a4c4fb5b2d6a0904102f0",
-            "traced": "ac718736160b9c0a2f3cfa6311856bef85e7e7119f2bf2835f607fd969a5e717",
-            "untraced": "3481d6dd3ed114af2487855356cd49d208e0bd961e9caf757323d6d1461dbcf4"
+            "entries": 396,
+            "fingerprint": "41b718f99eadcdd123f0b5e0e98e7df990d7b4107f905207b91b522ef72aedc0",
+            "traced": "67880bec262a7b78843fe6848a258cbf0dcd91552a4b15feb29ee4291f6f6b61",
+            "untraced": "73135abaa682131dc57405b2eabdf36c68528245b2f3b028277edab4ef6e8687"
         },
         {
             "decks": [
@@ -1036,15 +1036,15 @@
                 }
             ],
             "seed": 9223372036854775807,
-            "turn": 11,
+            "turn": 14,
             "result": {
-                "winner": 1,
+                "winner": 0,
                 "cause": "seven_gigs"
             },
-            "entries": 215,
-            "fingerprint": "8f44245e61a283f116871db73e503f7b81a365c5c32cdccac906c1cf298dd345",
-            "traced": "decd08eb29ebf888b26ac2ffc04cf8355dba7418c3967326aa56815796f63498",
-            "untraced": "995762b646f194c8e8a0c483480aa8b22c6400154114b380b91c54d9b02286a2"
+            "entries": 393,
+            "fingerprint": "3a7364792963f8fba6214d790493e1dde268799c2a2028a664ac6caece1670e5",
+            "traced": "9e9a50ffea66a4c17997cb2df012ee801fd91788fc7e5ea1bb1c5a2e50cf31c5",
+            "untraced": "1357f18c61faa4719916918ca6707a4bdcc244c5c8517279eac86e997668a23b"
         },
         {
             "decks": [
@@ -1060,13 +1060,13 @@
             "seed": 5610,
             "turn": 14,
             "result": {
-                "winner": 0,
+                "winner": 1,
                 "cause": "overtime"
             },
-            "entries": 402,
-            "fingerprint": "aeed25a66d377ee1a616ab590721ecf03283e8ceebb27dfa4cab2a33baa7431a",
-            "traced": "bde70a0ed313630f06460404a28f7fd7f584f860568b5aabf010d457a537a320",
-            "untraced": "3099319170bb533fb44b1cf9b05a9a434e10642852e7f5b58dab0170efd6b4df"
+            "entries": 452,
+            "fingerprint": "9c773244b4113fc97ddeda597772f54b75000911c0a04630d51a9f61b89f33b9",
+            "traced": "a8589d76fba3a79643e9a4a6e0cbf507d4db873e6282abc8c3c62c092a557c77",
+            "untraced": "3e7a5150f74bf36d5abbafcb4a7a4d146cc82b8623d71a7591470feb17bcf112"
         },
         {
             "decks": [
@@ -1080,15 +1080,15 @@
                 }
             ],
             "seed": 6663,
-            "turn": 14,
+            "turn": 11,
             "result": {
-                "winner": 0,
-                "cause": "overtime"
+                "winner": 1,
+                "cause": "seven_gigs"
             },
-            "entries": 446,
-            "fingerprint": "fdca13c4077a2a493f476428e819c26cff5dc7b5c65b488a6ab2806e548a6a0e",
-            "traced": "3c2984ed660957b3075f79a83e562563ea0a229d238e7b6715335bbb18471878",
-            "untraced": "b9dd5f28b8e05ccdf931d3ab8b245628ede0e14e9e3b425c946e4371bfc81dfb"
+            "entries": 263,
+            "fingerprint": "fff4aa5137ae7393bc6d92399c4ef311967d24180c7144d577cfe4f23f6eef4c",
+            "traced": "7d888a57e207991edcc050aa5ffd79cd70b6c85bd4e664ced9a8035c81723234",
+            "untraced": "6c83059f38d02107c175d3125c14b7b097afc8251482f596864ec05809fc301d"
         }
     ]
 }

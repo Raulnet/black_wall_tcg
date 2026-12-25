@@ -27,9 +27,6 @@ pub struct Books {
     pub offered: Option<&'static Book>,
 }
 
-/// Où l'état commence dans une réponse : il en est la dernière clef.
-const STATE: &str = "\"state\":{\"version\":\"1.15\",\"payload\":";
-
 /// Joue le cas ; le premier geste qui ne rend pas l'attendu l'arrête.
 pub fn play(case: &Ordered, books: Books) -> Result<Found, String> {
     let value = |key: &str| -> Result<Value, String> {
@@ -127,8 +124,10 @@ fn judged(outcome: &Outcome, expected: &Ordered) -> Result<Judged, String> {
         Outcome::BadRequest { message } if message_raised(expected) == Some(message) => return Ok(Judged::Same(None)),
         other => return Ok(Judged::Differs(format!("{other:?}"))),
     };
+    // Où l'état commence dans une réponse : il en est la dernière clef.
+    let state = format!("\"state\":{{\"version\":\"{}\",\"payload\":", state::CURRENT);
     let left = given
-        .split_once(STATE)
+        .split_once(&state)
         .map(|(_, payload)| &payload[..payload.len() - 3]);
     let hashed = expected
         .get("result")

@@ -15,7 +15,7 @@
 
 use crate::cards::ast::{Allegiance, CardType, Frequency, Instruction, Node, Ref, TargetType, Verb, Zone};
 use crate::cards::keys::{Keyed, id};
-use crate::chance::{Chance, ChanceError, Draw, GigRoll};
+use crate::chance::{Chance, ChanceError, GigRoll, Source};
 use crate::effect::event::occurrence::{EventDie, Occurrence};
 use crate::effect::event::seen::Seen;
 use crate::pay::Payment;
@@ -581,7 +581,7 @@ fn reroll(state: GameState, frame: &Frame, node: &Node, at: &str) -> Result<verb
     let rolled = draw_between(chance, context.state, die.shape.sides())?;
     // `Drawn::at()` : l'état avec un tirage de plus, puis la nouvelle valeur posée sur place.
     let mut state = state;
-    state.random_draws += 1;
+    state.drawn(Source::Dice);
     let identity = gig_moves::identity(&die);
     gig_moves::valued(&mut state, seat, &identity, rolled);
     let dice = vec![EventDie {
@@ -615,10 +615,7 @@ fn reroll(state: GameState, frame: &Frame, node: &Node, at: &str) -> Result<verb
 /// déclarée, `DeclaredSetupDraws::at()` rend les `gigs` du siège actif dès que le tour a commencé — c'est
 /// ce que lit un `between` du tour, pas un rang ([`Chance::roll_in`], la lecture de la Roll In).
 fn draw_between(chance: &Chance, state: &GameState, sides: i64) -> Result<i64, Unserved> {
-    let draw = Draw {
-        seed: state.seed,
-        rank: u64::try_from(state.random_draws).unwrap_or_default(),
-    };
+    let draw = state.next_draw(Source::Dice);
     let result: Result<i64, ChanceError> = match chance {
         Chance::Seeded => chance.between(draw, 1, sides),
         Chance::Declared(_, _) if state.turn > 0 => {

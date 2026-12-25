@@ -92,7 +92,8 @@ final class GameSessionCyberpunkTest extends WebTestCase
         $schema = static::getContainer()->get(GameStateSchema::class);
         \assert($schema instanceof GameStateSchema);
         self::assertSame([], $schema->violations($state));
-        self::assertSame([7, 0, 0], [$state['seed'], $state['randomDraws'], $state['turn']]);
+        self::assertSame([7, 0], [$state['seed'], $state['turn']]);
+        self::assertSame(['chooser' => 0, 'decks' => [0, 0], 'dice' => 0], $state['randomDraws']);
         foreach ([0, 1] as $seat) {
             $zones = array_map(\count(...), $state['seats'][$seat]['zones']);
             self::assertSame([3, 6], [$zones['legends'], $zones['fixer']], 'three Legends, six dice (7.3, 7.6)');

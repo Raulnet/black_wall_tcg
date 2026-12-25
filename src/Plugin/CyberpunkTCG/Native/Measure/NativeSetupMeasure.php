@@ -81,7 +81,8 @@ final readonly class NativeSetupMeasure
             $played['throws'],
             $played['requests'],
             \count($played['facts']),
-            $arrival['randomDraws'],
+            $arrival['randomDraws']['chooser'] + array_sum($arrival['randomDraws']['decks'])
+                + $arrival['randomDraws']['dice'],
             \count($states),
             \strlen(self::json($origin['payload'])),
             \strlen(self::json($arrival)),

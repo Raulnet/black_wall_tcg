@@ -1,4 +1,4 @@
-# Le contrat d'état 1.15 — ce qu'un snapshot Cyberpunk porte
+# Le contrat d'état 1.16 — ce qu'un snapshot Cyberpunk porte
 
 <a id="contrat"></a>
 
@@ -19,16 +19,17 @@ tour depuis la [E8/2.18](../../../../../docs/tasks/cyberpunk/E8-moteur/2.18-les-
 pour un temps depuis la [E8/2.22](../../../../../docs/tasks/cyberpunk/E8-moteur/2.22-les-mots-clefs-d-effet.md#livree), le porteur d'un Gear joué par un effet
 depuis la [E8/2.23](../../../../../docs/tasks/cyberpunk/E8-moteur/2.23-le-corpus-entier.md#livree), le Gig mesuré, la réponse
 d'un siège et la mémoire d'un Program depuis la [E8/2.23.1](../../../../../docs/tasks/cyberpunk/E8-moteur/2.23.1-les-formes-des-verbes-ecrits.md#livree), le fight qu'un
-perdant en attente garde depuis la [E11/2.2.2](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/2.2.2-l-attaque-prend-fin-des-qu-une-de-ses-cartes-quitte-le-terrain.md#livree) ; ses versions sont dans
+perdant en attente garde depuis la [E11/2.2.2](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/2.2.2-l-attaque-prend-fin-des-qu-une-de-ses-cartes-quitte-le-terrain.md#livree), un compte de tirages par source depuis la
+[E14/0.1](../../../../../docs/tasks/cyberpunk/E14-simulations/0.1-le-hasard-tire-par-source.md#livree) ; ses versions sont dans
 [`.agent/database.md`](../../.agent/database.md#versions).
 
 ## La version
 
 <a id="version"></a>
 
-- **`1.15`** est `state::CURRENT`, que le service rend et que `game_snapshots.schema_version` reçoit — **à côté** du payload,
+- **`1.16`** est `state::CURRENT`, que le service rend et que `game_snapshots.schema_version` reçoit — **à côté** du payload,
   jamais dedans ; le `$comment` du schéma nomme la même, et un test tient les deux ensemble.
-- **La relecture lit `1.0` à `1.15`, et lève** (`state::read_value`, `400 unreadable_state`) sur une autre version,
+- **La relecture lit `1.0` à `1.16`, et lève** (`state::read_value`, `400 unreadable_state`) sur une autre version,
   et sur un payload qu'elle ne réécrirait pas à l'identique : une clef manquante ou en trop, un type faux, une valeur
   hors d'un vocabulaire fermé, un dé au-delà de ses faces. Les objets se comparent clefs triées, l'ordre d'une liste
   compte.
@@ -67,6 +68,15 @@ perdant en attente garde depuis la [E11/2.2.2](../../../../../docs/tasks/cyberpu
   fighting » et « while attacking » gardés jusqu'à sa défaite quand l'attaque a pris fin avant elle (`9.13`,
   `11.4.2.3.1`, `11.23.3`) ([ADR 0880](../../../../../docs/adr/0880-le-perdant-d-un-fight-garde-son-bonus-de-combat-jusqu-a-sa-defaite-meme-apres-la-fin-de-l-attaque.md)).
   Avant la 1.15 aucune attaque ne finissait pendant qu'un perdant attendait : un tel payload qui en porte une lève.
+<a id="tirages-1-16"></a>
+- **Un payload d'avant la `1.16` se relit avec un `randomDraws` par source** : il comptait ses tirages en UN nombre, le rang
+  dans un flux que le moteur ne tire plus. À graine, chaque source y est à `0` : aucune n'a encore rien donné, la partie
+  se poursuit et ses tirages à venir sont ceux d'une source neuve. Déclarée, en mise en place, le nombre se range là où la
+  déclaration en est : `chooser` avant que les mains soient données, les deux mélanges de chaque siège après ; au tour,
+  tout est à `0`, un jet déclaré se lisant à l'état. Un tel payload qui porte déjà la forme par source, ou un nombre
+  négatif, lève. **Ce qui ne se redérive plus** : le pas d'un rang d'avant la 1.16 qui avait TIRÉ sous une graine (un
+  mélange, un jet) ne se rejoue pas à l'identique, et son détail est `null` au journal, jamais un autre ; l'état de ce
+  rang et les pas sans tirage restent servis.
 - **La validation contre le schéma** est une seconde vérification, de la FORME seule : `Schema/GameStateSchema`, par le
   contrat `JsonSchemaValidatorInterface` du Core, que `Schema/CyberpunkJsonSchemaValidator` implémente
   ([`GameStateSchema`](../../Schema/GameStateSchema.php#couche)).
@@ -84,7 +94,7 @@ perdant en attente garde depuis la [E11/2.2.2](../../../../../docs/tasks/cyberpu
 | Clef | Ce qu'elle porte | Règle |
 |---|---|---|
 | `seed` | la graine de la partie, entière, ou `null` pour une partie déclarée dont les tirages sont déclarés | ADR 0665 |
-| `randomDraws` | le nombre de tirages déjà faits — le rang du prochain ([le hasard](README.md#le-hasard)) ; `≥ 0` | ADR 0665 |
+| `randomDraws` | le nombre de tirages déjà faits de chaque source — le rang du prochain ([le hasard](README.md#le-hasard)) : `chooser`, qui choisit de commencer ; `decks`, les cartes du siège 0 puis du siège 1 ; `dice`, les dés de Gig des deux sièges ; chacun `≥ 0` | `7.5.1` ; `7.6.1`, `7.7.1`, `7.9.3.2`, `11.15.1.3` ; `8.6.5.2`, `6.2` ; ADR 0665 |
 | `turn` | le tour, `0` pendant la mise en place ; `≥ 0` | `7.4`, `8.2` |
 | `firstPlayer` | le siège qui joue en premier, `0` ou `1`, `null` avant qu'il soit annoncé | `7.5.2` |
 | `activeSeat` | le siège dont c'est le tour, `null` avant le premier tour | `8.2` |
@@ -323,7 +333,7 @@ lié à l'action qu'il remplace (`effects.0.condition.event.target` ou `triggers
 pas du tour ou d'une instruction, n'a lieu qu'une fois chacun de ses remplacements décidé
 ([les remplacements](../../../../../native/cyberpunk/src/effect/replacement.rs)).
 
-## Ce que la 1.15 ne porte pas
+## Ce que la 1.16 ne porte pas
 
 <a id="hors-1-1"></a>
 

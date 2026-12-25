@@ -11,6 +11,7 @@
 //! message de refus est celui que le PHP lève, relevé de la même façon. Le corpus entier est la cible
 //! `make cyberpunk-rust-fact-check`, hors de `cargo test`.
 
+use engine_cyberpunk::chance::Source;
 use engine_cyberpunk::fact::{
     ActionKind, Fact, FactApplier, FactLog, FactNotApplied, REQUEST_KINDS, request_rule, request_str,
 };
@@ -311,13 +312,13 @@ fn un_journal_entier_se_relit_et_se_reecrit_a_l_octet() {
 }
 
 /// Un applicateur factice, celui du test PHP `FactTest` : il passe de demande en demande et compte ce qu'il applique
-/// dans `randomDraws`. Le vrai est le moteur, que les fiches 3.x portent.
+/// dans la source des dés. Le vrai est le moteur, que les fiches 3.x portent.
 struct SetupStandIn;
 
 impl FactApplier for SetupStandIn {
     fn apply(&self, state: &GameState, fact: &Fact) -> Result<GameState, FactNotApplied> {
         let mut next = state.clone();
-        next.random_draws += 1;
+        next.drawn(Source::Dice);
         if fact.kind() == RequestKind::FirstOrSecond {
             let first = if fact.option() == ActionKind::GoFirst {
                 fact.seat()
@@ -363,8 +364,8 @@ fn le_journal_rejoue_dans_l_ordre_et_reste_immuable() {
     assert_eq!(state.first_player, Some(0));
     assert_eq!(state.request, None);
     assert_eq!(
-        state.random_draws,
-        origin.random_draws + 3,
+        state.random_draws.dice,
+        origin.random_draws.dice + 3,
         "chaque fait appliqué une fois, dans l'ordre"
     );
 

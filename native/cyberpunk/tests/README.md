@@ -13,6 +13,11 @@ qui nomme une commande dit d'où le fichier vient, pas comment le refaire.
 | `scenarios/` | 483 [cas de scénario](../../../src/Plugin/CyberpunkTCG/document/engine/scenario.md) et leurs livres | `make cyberpunk-rust-scenarios-check` |
 | `scenarios-replay.json` | le registre de leur rejeu — **réécrit** par `make cyberpunk-rust-scenarios` | le même garde |
 
+<a id="reecriture-1-16"></a>
+**Une réécriture entière a eu lieu, le 2026-12-25** : le hasard tiré par source et l'état `1.16`
+([E14/0.1](../../../docs/tasks/cyberpunk/E14-simulations/0.1-le-hasard-tire-par-source.md#livree)), qui dit ce qui a changé fichier par fichier. Depuis, les parties à graine et les
+tirages de ces fichiers sont ceux du Rust ; `chance-vector.json` reste tiré par le générateur de PHP, qu'il compare.
+
 L'autre exception est ce qu'on écrit à la main :
 
 - **une règle change** — l'attendu du vecteur ou du cas qu'elle contredit se corrige à la main, avec la règle citée dans le commit ;

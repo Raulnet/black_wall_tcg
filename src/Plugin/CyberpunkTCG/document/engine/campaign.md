@@ -88,9 +88,9 @@ différentes peuvent l'avoir aussi.
 | `deckHand`, `opponentHand` | `keep`, la main de départ est gardée ; `mulligan`, elle est changée (règle 7.9.3) ; `null`, le comportement du siège en décide |
 | `first` | qui joue premier (règle 7.5) : `deck` ou `opponent` ; `null`, la graine et les comportements en décident |
 
-**`first` nomme le résultat, pas le moyen.** La règle 7.5.2 fait choisir le joueur désigné par le hasard : `first` dit qui
-joue premier à la fin, et ce qui est imposé pour y arriver — le tirage, le choix, ou les deux — se décide avec
-[le hasard par source](../../../../../docs/tasks/cyberpunk/E14-simulations/0.1-le-hasard-tire-par-source.md).
+**`first` nomme le résultat, pas le moyen.** Le hasard désigne le joueur qui CHOISIT de jouer premier ou second (7.5.1,
+7.5.2), et sa source s'appelle `chooser` ([le hasard par source](README.md#les-sources)) : imposer ce tirage seul ne suffit
+donc pas à dire qui joue premier, la réponse du joueur désigné en décide. `first` dit qui joue premier à la fin.
 
 <a id="synthese"></a>
 ## Ce que la synthèse compte

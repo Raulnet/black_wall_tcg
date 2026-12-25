@@ -118,12 +118,12 @@ final class GameSessionCyberpunkPlayTest extends WebTestCase
         self::assertSame(
             [['cpu', 'first_or_second', '7.5.2', 'go_first', 'go_first', 2], ['cpu', 'mulligan', '7.9.2', 'keep_hand',
                 'keep_hand', 2], ['cpu', 'mulligan', '7.9.2', 'keep_hand', 'keep_hand', 2],
-                ['cpu', 'roll_in', '8.6.5.1', 'roll_gig:s0-d4', 'roll_smallest_gig', 5]],
+                ['cpu', 'roll_in', '8.6.5.1', 'roll_gig:s1-d4', 'roll_smallest_gig', 5]],
             array_map(static fn (SessionDecision $row): array => [$row->getController()->value, $row->getKind(),
                 $row->getRule(), $row->getActionId(), $row->getDecidedBy(), count($row->getAlternatives())], $rows),
         );
         self::assertSame('in_progress', $this->session($id)->getStatus()->value);
-        self::assertSame(['seat' => 0, 'kind' => 'main_phase'], $this->latestState($id)['request']);
+        self::assertSame(['seat' => 1, 'kind' => 'main_phase'], $this->latestState($id)['request']);
     }
 
     /** What `/advance` returned of a step is served again by `GET /state?sequence=N`: the screen can play it again. */
@@ -199,7 +199,8 @@ final class GameSessionCyberpunkPlayTest extends WebTestCase
     /** The human seat chooses to go first and takes its mulligan; the CPU keeps; three refusals leave their lines. */
     public function test_a_human_goes_first_and_takes_a_mulligan_against_a_cpu(): void
     {
-        $id = $this->start('human', $this->seedWhereSeatChooses(0));
+        // 20: the first of these seeds whose human plays a Program that asks a target, then an amount (E8/2.20)
+        $id = $this->start('human', $this->seedWhereSeatChooses(0, 20));
 
         $refused = $this->act($id, 'go_first', 422);
         self::assertSame(['nothing_asked', '7.4'], [$refused['error']['code'], $refused['error']['rule']]);
@@ -675,7 +676,7 @@ final class GameSessionCyberpunkPlayTest extends WebTestCase
     }
 
     /** The first seed from which seat `$seat` wins the d20 (ADR 0670), found by the engine on the two lists. */
-    private function seedWhereSeatChooses(int $seat): int
+    private function seedWhereSeatChooses(int $seat, int $from = 1): int
     {
         $setup = static::getContainer()->get(CyberpunkSessionSetup::class);
         $engine = static::getContainer()->get(CyberpunkRustEngine::class);
@@ -684,7 +685,7 @@ final class GameSessionCyberpunkPlayTest extends WebTestCase
             fn (int $at): SeatRequest => SeatRequest::cpu($at, 'baseline', $this->deck(self::LISTS[$at]), null),
             [0, 1],
         );
-        for ($seed = 1; $seed < 100; ++$seed) {
+        for ($seed = $from; $seed < 100; ++$seed) {
             $state = $setup->origin($seats, $seed);
             while (null === $state->asked() && null !== $step = $engine->advance($state, null)) {
                 $state = $step[1];

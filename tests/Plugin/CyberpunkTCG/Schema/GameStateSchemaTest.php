@@ -97,7 +97,15 @@ final class GameStateSchemaTest extends TestCase
         yield 'a third seat' => [static fn (array $p): array => [...$p, 'seats' => [...$p['seats'], $p['seats'][0]]],
             '$.seats'];
         yield 'a seat 2' => [static fn (array $p): array => [...$p, 'firstPlayer' => 2], '$.firstPlayer'];
-        yield 'a negative draw count' => [static fn (array $p): array => [...$p, 'randomDraws' => -1], '$.randomDraws'];
+        yield 'one draw count for every source' => [
+            static fn (array $p): array => [...$p, 'randomDraws' => 6],
+            '$.randomDraws',
+        ];
+        yield 'a negative draw count' => [static function (array $p): array {
+            $p['randomDraws']['decks'][1] = -1;
+
+            return $p;
+        }, '$.randomDraws.decks[1]'];
         yield 'an unknown request kind' => [
             static fn (array $p): array => [...$p, 'request' => ['seat' => 0, 'kind' => 'attack']],
             '$.request',

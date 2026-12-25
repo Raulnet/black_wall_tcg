@@ -4,17 +4,23 @@
 //! **Deux sources derrière une même porte**, comme en PHP :
 //!
 //! - [`Chance::Seeded`] — une partie avec graine : chaque tirage construit son propre générateur depuis
-//!   `sha256("{seed}:{rang}")` ([`seeded`]), exactement comme `SeededChance` ;
-//! - [`Chance::Declared`] — une partie sans graine (une fixture) : ce que sa déclaration dit, rang par rang
-//!   ([`declared`]), exactement comme `DeclaredChance` ; une partie de fixture ne tire rien.
+//!   `sha256("{seed}:{source}:{rang}")` ([`seeded`]) ;
+//! - [`Chance::Declared`] — une partie sans graine (une fixture) : ce que sa déclaration dit, source par source et rang
+//!   par rang ([`declared`]) ; une partie de fixture ne tire rien.
 //!
 //! En PHP, `Chance` est une interface à deux classes ; ici c'est une `enum` à deux variantes — la forme courante en
 //! Rust quand la liste des implémentations est fermée, et qui permet une méthode générique (`shuffle<T>`) qu'un objet
 //! d'interface Rust (`dyn Trait`) refuserait.
 //!
-//! **Le rang** est `GameState::$randomDraws` avant le tirage. Le contrat d'état est la fiche 1.2 : ce module ne lit que
-//! les moitiés du hasard que l'appelant lui donne ([`Draw`], et [`GigRoll`] pour les jets d'une partie déclarée en cours
-//! de tour), et c'est l'appelant qui avance le compteur d'un cran, comme `Drawn::at`.
+//! <a id="les-sources"></a>
+//! **Chaque tirage a une source** ([`Source`], cyberpunk E14/0.1, ADR 0900) : qui choisit (7.5.1), le deck de chaque siège,
+//! les dés. Chacune a son compteur dans l'état (`GameState::random_draws`), et **le rang** d'un tirage est celui de SA
+//! source avant lui : un tirage de plus dans l'une ne déplace rien dans les autres. Une partie dont les sièges répondent
+//! autrement garde donc les mêmes decks mélangés et les mêmes jets.
+//!
+//! Ce module ne lit que ce que l'appelant lui donne ([`Draw`], que `GameState::next_draw` compose, et [`GigRoll`] pour les
+//! jets d'une partie déclarée en cours de tour) ; c'est l'appelant qui avance le compteur (`GameState::drawn`), que la
+//! valeur vienne de la graine ou soit imposée : l'état a la même forme dans les deux cas.
 
 mod declared;
 mod randomizer;
@@ -27,10 +33,34 @@ pub use xoshiro::Xoshiro256StarStar;
 
 use std::fmt;
 
-/// Les deux moitiés du hasard d'un état : sa graine (`null` pour une partie déclarée) et le rang du tirage à faire.
+/// D'où vient un tirage. Son nom écrit ([`fmt::Display`]) entre dans ce qui amorce le générateur : il ne change plus.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Source {
+    /// Les deux d20 qui désignent le joueur qui CHOISIT de commencer ou non (7.5.1, 7.5.2, ADR 0670) — pas le premier
+    /// joueur, que sa réponse décide.
+    Chooser,
+    /// Les cartes d'un siège : ses mélanges (7.6.1, 7.7.1), celui de son mulligan (7.9.3.2) et ses cartes mises sous son
+    /// deck dans un ordre au hasard (11.15.1.3).
+    Deck(usize),
+    /// Les dés de Gig des deux sièges : une Roll In (8.6.5.2), un dé relancé par un effet (6.2).
+    Dice,
+}
+
+impl fmt::Display for Source {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Source::Chooser => f.write_str("chooser"),
+            Source::Deck(seat) => write!(f, "deck{seat}"),
+            Source::Dice => f.write_str("dice"),
+        }
+    }
+}
+
+/// Le tirage à faire : la graine de la partie (`null` pour une partie déclarée), sa source et son rang dans cette source.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Draw {
     pub seed: Option<i64>,
+    pub source: Source,
     pub rank: u64,
 }
 
@@ -46,11 +76,11 @@ pub enum ChanceError {
 }
 
 impl ChanceError {
-    /// `new RefusedDraw($rank, $why)`.
-    pub(crate) fn refused(rank: u64, why: String) -> Self {
+    /// `RefusedDraw`, le tirage nommé par son rang et sa source.
+    pub(crate) fn refused(draw: Draw, why: String) -> Self {
         ChanceError::Refused {
-            rank,
-            message: format!("Draw {rank}: {why}"),
+            rank: draw.rank,
+            message: format!("Draw {} of {}: {why}", draw.rank, draw.source),
         }
     }
 }

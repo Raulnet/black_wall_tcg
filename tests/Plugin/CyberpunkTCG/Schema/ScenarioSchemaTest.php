@@ -116,7 +116,7 @@ final class ScenarioSchemaTest extends TestCase
     public static function broken(): iterable
     {
         $set = self::set(...);
-        $digest = ['version' => '1.15', 'sha256' => str_repeat('0', 64)];
+        $digest = ['version' => '1.16', 'sha256' => str_repeat('0', 64)];
 
         yield 'an unknown key' => [self::REFUSED, $set('seed', 7), '$.seed'];
         yield 'a name that is no test' => [self::REFUSED, $set('name', 'one'), '$.name'];

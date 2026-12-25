@@ -5,14 +5,15 @@
 //! deux mains vides → les mélanges et les mains de départ ; une main vide → son mulligan ; les deux mains pleines, la
 //! Legend la plus à gauche du premier joueur encore prête → 7.7.4 ; dépensée → le tour 1.
 //!
-//! **L'ordre des tirages fixe leurs rangs** (`SetupSteps`, ancre `l-ordre-des-tirages`) : par jet, le d20 du siège 0
-//! puis du siège 1 ; puis le deck du siège 0, du siège 1, les Legends du siège 0, du siège 1, un mélange chacun ; puis,
-//! pour chaque mulligan, premier joueur d'abord, un mélange du deck de ce siège, sa main rendue dessus.
+//! <a id="l-ordre-des-tirages"></a>
+//! **L'ordre des tirages d'une source fixe leurs rangs** ([les sources](crate::chance#les-sources)) : dans celle de qui
+//! choisit, par jet, le d20 du siège 0 puis du siège 1 ; dans celle de chaque siège, son deck, ses Legends, puis son
+//! mulligan, sa main rendue dans son deck.
 //!
 //! Aucun pas de la mise en place ne montre rien que l'état oublie, sauf le jet (`revealed` : `[]` partout ailleurs,
 //! comme le PHP, qui passe `[]` à `StepTaken`).
 
-use crate::chance::{Chance, Draw};
+use crate::chance::{Chance, Source};
 use crate::referee::{Advanced, ImposedStep, Revealed, StepTaken, Unserved};
 use crate::state::{CardInstance, GameState, PendingRequest, Phase, Readiness, RequestKind};
 
@@ -96,8 +97,8 @@ fn index(seat: i64) -> usize {
 /// 7.5.1, ADR 0670 : un d20 par siège, le siège 0 d'abord ; le plus haut est demandé 7.5.2, une égalité ne demande
 /// personne (le pas suivant relance).
 ///
-/// Chaque tirage lit le rang `randomDraws` de l'état puis l'avance d'un cran — `Drawn::at()` du PHP : le hasard ne
-/// garde rien, c'est l'état qui compte les tirages.
+/// Chaque tirage lit le rang de sa source dans l'état puis l'avance d'un cran : le hasard ne garde rien, c'est l'état qui
+/// compte les tirages.
 fn roll_for_chooser(mut state: GameState, chance: &Chance) -> Result<StepTaken, Unserved> {
     let zero = draw_d20(&mut state, chance)?;
     let one = draw_d20(&mut state, chance)?;
@@ -130,8 +131,7 @@ fn shuffle_and_draw(mut state: GameState, chance: &Chance, first: i64) -> Result
     let mut ranks = Vec::with_capacity(4);
     for pile in [Pile::Deck, Pile::Legends] {
         for seat in [0, 1] {
-            ranks.push(state.random_draws);
-            shuffle(&mut state, chance, seat, pile)?;
+            ranks.push(shuffle(&mut state, chance, seat, pile)?);
         }
     }
     draw(&mut state, 0);
@@ -147,8 +147,7 @@ fn shuffle_and_draw(mut state: GameState, chance: &Chance, first: i64) -> Result
 /// 7.9.3.2 : le deck, la main déjà rendue dedans (`use_mulligan`), mélangé ; 7.9.3.3 : six cartes piochées ; puis le
 /// second joueur est demandé si ce mulligan était celui du premier.
 fn mulligan_redraw(mut state: GameState, chance: &Chance, seat: usize, first: i64) -> Result<StepTaken, Unserved> {
-    let rank = state.random_draws;
-    shuffle(&mut state, chance, seat, Pile::Deck)?;
+    let rank = shuffle(&mut state, chance, seat, Pile::Deck)?;
     draw(&mut state, seat);
     let seat = seat as i64;
     state.request = (seat == first).then_some(PendingRequest {
@@ -193,9 +192,10 @@ fn taken(step: SetupStep, seat: Option<i64>, state: GameState, draws: Vec<i64>) 
 }
 
 /// `SetupSteps::shuffle()` : la zone d'un siège dans un nouvel ordre, par UN tirage du hasard — une partie déclarée y
-/// lit l'ordre de ses cartes (`PileOrder`), d'où leurs identités données au hasard.
-fn shuffle(state: &mut GameState, chance: &Chance, seat: usize, pile: Pile) -> Result<(), Unserved> {
-    let draw = rank_of(state);
+/// lit l'ordre de ses cartes (`PileOrder`), d'où leurs identités données au hasard. Le rang du tirage est rendu.
+fn shuffle(state: &mut GameState, chance: &Chance, seat: usize, pile: Pile) -> Result<i64, Unserved> {
+    let source = Source::Deck(seat);
+    let draw = state.next_draw(source);
     let zones = &mut state.seats[seat].zones;
     let cards: &mut Vec<CardInstance> = match pile {
         Pile::Deck => &mut zones.deck,
@@ -205,9 +205,8 @@ fn shuffle(state: &mut GameState, chance: &Chance, seat: usize, pile: Pile) -> R
     *cards = chance
         .shuffle_identified(draw, None, cards, |card| card.id.as_str())
         .map_err(Unserved::Chance)?;
-    state.random_draws += 1;
 
-    Ok(())
+    Ok(state.drawn(source))
 }
 
 /// `SetupSteps::draw()` : six cartes du sommet du deck (l'indice 0) vers la main, dans l'ordre piochées — moins quand
@@ -220,18 +219,8 @@ fn draw(state: &mut GameState, seat: usize) {
 
 /// `$this->chance->between($state, 1, 20)` : la valeur et le rang du tirage ; l'état compte un tirage de plus.
 fn draw_d20(state: &mut GameState, chance: &Chance) -> Result<(i64, i64), Unserved> {
-    let rank = state.random_draws;
-    let value = chance.between(rank_of(state), 1, 20).map_err(Unserved::Chance)?;
-    state.random_draws = rank + 1;
+    let draw = state.next_draw(Source::Chooser);
+    let value = chance.between(draw, 1, 20).map_err(Unserved::Chance)?;
 
-    Ok((value, rank))
-}
-
-/// Les deux moitiés du hasard de l'état : sa graine et le rang du prochain tirage.
-fn rank_of(state: &GameState) -> Draw {
-    Draw {
-        seed: state.seed,
-        // Un rang négatif ne se relit pas (`check` de la 1.2 le refuse) : la conversion ne peut pas échouer ici.
-        rank: u64::try_from(state.random_draws).unwrap_or_default(),
-    }
+    Ok((value, state.drawn(Source::Chooser)))
 }

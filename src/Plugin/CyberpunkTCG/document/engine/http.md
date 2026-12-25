@@ -1,12 +1,15 @@
-# Le contrat HTTP du moteur Rust de Cyberpunk TCG — contenu `1.2`
+# Le contrat HTTP du moteur Rust de Cyberpunk TCG — contenu `1.3`
 
 <a id="contrat"></a>
 
 Ce document dit le **contenu** des dix routes de jeu de `cyberpunk_tcg`, toutes servies : ce que chacune lit sous
 l'enveloppe, et ce qu'elle rend sous `result` ou `refusal`. La **forme** commune — l'enveloppe,
 les deux versions, les statuts, les erreurs — est [`native/core/CONTRACT.md`](../../../../../native/core/CONTRACT.md) ;
-la version du contenu est `routes::CONTENT` (`native/cyberpunk/src/routes.rs`), publiée par `GET /health`. **Le contenu `1.2`** n'offre
-plus un Gig qu'une interdiction protège de son voleur, au vol d'une attaque comme au vol par un effet, et le refuse
+la version du contenu est `routes::CONTENT` (`native/cyberpunk/src/routes.rs`), publiée par `GET /health`. **Le contenu `1.3`** tire
+chaque hasard de sa source — qui choisit, le deck de chaque siège, les dés — et rend l'état `1.16`, dont `randomDraws` les compte
+une à une : sous une même graine, une partie n'est plus celle du contenu `1.2`
+([E14/0.1](../../../../../docs/tasks/cyberpunk/E14-simulations/0.1-le-hasard-tire-par-source.md#livree)).
+Le contenu `1.2` n'offrait déjà plus un Gig qu'une interdiction protège de son voleur, au vol d'une attaque comme au vol par un effet, et le refusait
 ([E14/0.4](../../../../../docs/tasks/cyberpunk/E14-simulations/0.4-le-vol-d-un-gig-par-un-effet-lit-les-interdictions.md#livree)).
 Le contenu `1.1` nommait déjà par sa place un corps d'attaque parti dans une zone cachée, servait cachée l'option d'une source
 cachée, et nommait la source qu'une réponse révèle
@@ -49,7 +52,7 @@ chaque objet dans l'ordre de clefs que le contrat d'état écrit, `/` écrit `\/
 **un objet vide s'écrit `[]`** (`revealed` d'un pas qui ne montre rien).
 
 **Comparer à l'octet** : le corps d'une réponse `200` est exactement
-`{"contract":"1.1","content":"1.2","result":` + *result* + `}`. Les deux versions étant fixées par la requête, le préfixe est connu
+`{"contract":"1.1","content":"1.3","result":` + *result* + `}`. Les deux versions étant fixées par la requête, le préfixe est connu
 d'avance : ce qui reste, sans le `}` final, est le `result` à l'octet.
 
 <a id="l-etat"></a>
@@ -59,12 +62,12 @@ Dans une requête comme dans une réponse, un état s'écrit **sa version à cô
 `game_snapshots.schema_version` à côté de `game_snapshots.state` :
 
 ```json
-{"version":"1.15","payload":{"seed":15,"randomDraws":15,"turn":8,"…":"…"}}
+{"version":"1.16","payload":{"seed":15,"randomDraws":{"chooser":2,"decks":[2,2],"dice":9},"turn":8,"…":"…"}}
 ```
 
-- Une requête porte toute version du contrat (`1.0` à `1.15`), relue par `state::read_value`. Un état refusé est l'erreur `400 unreadable_state`, le message de
+- Une requête porte toute version du contrat (`1.0` à `1.16`), relue par `state::read_value`. Un état refusé est l'erreur `400 unreadable_state`, le message de
   `UnreadableState`.
-- Une réponse porte toujours la version courante, `1.15`, et le payload que le moteur écrit.
+- Une réponse porte toujours la version courante, `1.16`, et le payload que le moteur écrit.
 
 <a id="declared"></a>
 **`declared`** — la déclaration d'une partie **sans graine** (une partie de fixture) : `null` pour une partie à graine,
@@ -232,11 +235,11 @@ déclaration (`Declaration::fromArray()`) ; la liste du siège 0, puis celle du 
 déclaration vide s'écrit `{}`, et non le `[]` de `json_encode()`.
 
 ```json
-{"contract":"1.1","content":"1.2","decks":[{"name":"gig_control_ggy","list":"…"},{"name":"hanako_control_bbg","list":"…"}],"seed":1,"declared":null}
+{"contract":"1.1","content":"1.3","decks":[{"name":"gig_control_ggy","list":"…"},{"name":"hanako_control_bbg","list":"…"}],"seed":1,"declared":null}
 ```
 
 ```json
-{"state":{"version":"1.15","payload":{"seed":1,"randomDraws":0,"turn":0,"…":"…"}}}
+{"state":{"version":"1.16","payload":{"seed":1,"randomDraws":{"chooser":0,"decks":[0,0],"dice":0},"turn":0,"…":"…"}}}
 ```
 
 <a id="decide"></a>
@@ -284,7 +287,7 @@ siège, `0` ou `1` ; `behaviour` et `answered` ; l'offre de l'état, comme pour 
 déclaration répondrait ; la demande et son siège.
 
 ```json
-{"contract":"1.1","content":"1.2","state":{"version":"1.15","payload":{"…":"…"}},"declared":null,"seat":0,"behaviour":"baseline","answered":null}
+{"contract":"1.1","content":"1.3","state":{"version":"1.16","payload":{"…":"…"}},"declared":null,"seat":0,"behaviour":"baseline","answered":null}
 ```
 
 ```json
@@ -366,7 +369,7 @@ l'attaque nomme une carte qu'aucune zone ne tient, ou un Program, n'a pas de vue
 L'état `setup-first-or-second` lu par le siège 0, `board` et les sièges abrégés :
 
 ```json
-{"contract":"1.1","content":"1.2","state":{"version":"1.15","payload":{"…":"…"}},"seat":0,"action":"go_first"}
+{"contract":"1.1","content":"1.3","state":{"version":"1.16","payload":{"…":"…"}},"seat":0,"action":"go_first"}
 ```
 
 ```json
@@ -396,7 +399,8 @@ L'état `setup-first-or-second` lu par le siège 0, `board` et les sièges abré
 [`step/powers.rs`](../../../../../native/cyberpunk/src/step/powers.rs), masquées pour un siège par
 [`view/mask.rs::step()`](../../../../../native/cyberpunk/src/view/mask.rs). **`{"step":null}` quand le rejouer ne laisse pas exactement
 `after`** : une réponse, jamais une erreur. C'est aussi la réponse à une action que la règle refuse, à un pas imposé quand un
-siège est demandé, et à une concession refusée (la partie est finie, le siège n'est ni 0 ni 1).
+siège est demandé, à une concession refusée (la partie est finie, le siège n'est ni 0 ni 1), et au pas d'une partie à graine stocké avant
+l'état `1.16` qui avait tiré : ses tirages ne se reprennent plus ([la relecture](state.md#tirages-1-16)).
 
 <a id="step-sans-tirages"></a>
 **Une partie sans graine tire de sa déclaration.** `declared` `null`, ou une déclaration refusée contre l'origine de la partie :
@@ -417,11 +421,11 @@ formée, un tirage que la déclaration ne donne pas, et un état qui ne se rejou
 La mise en place de la partie de graine 1, lue par le siège 0 : sa main par identités, l'autre par places.
 
 ```json
-{"contract":"1.1","content":"1.2","before":{"version":"1.15","payload":{"…":"…"}},"after":{"version":"1.15","payload":{"…":"…"}},"declared":null,"seat":0,"by":{"kind":"imposed"}}
+{"contract":"1.1","content":"1.3","before":{"version":"1.16","payload":{"…":"…"}},"after":{"version":"1.16","payload":{"…":"…"}},"declared":null,"seat":0,"by":{"kind":"imposed"}}
 ```
 
 ```json
-{"step":{"kind":"imposed","step":"shuffle_and_draw","rules":["7.6.1","7.7.1","7.9.1"],"seat":null,"revealed":[],"shuffled":[{"seat":0,"zone":"deck"},{"seat":1,"zone":"deck"},{"seat":0,"zone":"legends"},{"seat":1,"zone":"legends"}],"drawn":[{"seat":0,"cards":["s0-m20","s0-m21","s0-m06","s0-m07","s0-m09","s0-m23"]},{"seat":1,"cards":["s1-hand-00","s1-hand-01","s1-hand-02","s1-hand-03","s1-hand-04","s1-hand-05"]}],"label":"Pioche 6"}}
+{"step":{"kind":"imposed","step":"shuffle_and_draw","rules":["7.6.1","7.7.1","7.9.1"],"seat":null,"revealed":[],"shuffled":[{"seat":0,"zone":"deck"},{"seat":1,"zone":"deck"},{"seat":0,"zone":"legends"},{"seat":1,"zone":"legends"}],"drawn":[{"seat":0,"cards":["s0-m24","s0-m17","s0-m29","s0-m26","s0-m22","s0-m21"]},{"seat":1,"cards":["s1-hand-00","s1-hand-01","s1-hand-02","s1-hand-03","s1-hand-04","s1-hand-05"]}],"label":"Pioche 6"}}
 ```
 
 <a id="journal"></a>
@@ -482,14 +486,14 @@ les mêmes pour tout lecteur. Un rang que le rejouer ne retrouve pas n'en donne 
 **Erreurs** : un état qui manque à `states`, ou un rang qui y est deux fois, est `400 bad_request`, le message nommant le rang ; une
 ligne d'une autre forme aussi.
 
-La vente du rang 14 de la même partie, et sa mise en place, lues par le siège 1 (`states` porte les rangs 2, 3, 13 et 14) :
+La vente du rang 14 de la même partie, et sa mise en place, lues par le siège 0 (`states` porte les rangs 2, 3, 13 et 14) :
 
 ```json
-{"contract":"1.1","content":"1.2","states":[{"sequence":2,"state":{"…":"…"}},"…"],"rows":[{"sequence":14,"seat":0,"kind":"main_phase","rule":"8.10","actionId":"sell_for_turn:s0-m20","alternatives":["…"],"detail":{"fact":{"seat":0,"kind":"main_phase","option":"sell_for_turn","designates":["s0-m20"],"actionId":"sell_for_turn:s0-m20"}},"outcome":"accepted"}],"steps":[3],"declared":null,"seat":1}
+{"contract":"1.1","content":"1.3","states":[{"sequence":2,"state":{"…":"…"}},"…"],"rows":[{"sequence":14,"seat":1,"kind":"main_phase","rule":"8.10","actionId":"sell_for_turn:s1-m13","alternatives":["…"],"detail":{"fact":{"seat":1,"kind":"main_phase","option":"sell_for_turn","designates":["s1-m13"],"actionId":"sell_for_turn:s1-m13"}},"outcome":"accepted"}],"steps":[3],"declared":null,"seat":0}
 ```
 
 ```json
-{"rows":[{"sequence":14,"actionId":"sell_for_turn:s0-m20","alternatives":null,"detail":{"fact":{"seat":0,"kind":"main_phase","option":"sell_for_turn","designates":["s0-m20"],"actionId":"sell_for_turn:s0-m20"}},"publicBy":"8.11.1","masked":true,"turn":1,"pieces":[{"id":"s0-m20","hidden":false,"card":"riot-shield","seat":0,"zone":"eddies","die":null}],"hand":7}],"steps":[{"sequence":3,"seat":null,"turn":0,"step":"shuffle_and_draw","text":"Decks et Legends m\u00e9lang\u00e9s"},{"sequence":3,"seat":0,"turn":0,"step":"shuffle_and_draw","text":"Pioche 6"},{"sequence":3,"seat":1,"turn":0,"step":"shuffle_and_draw","text":"Pioche 6"}]}
+{"rows":[{"sequence":14,"actionId":"sell_for_turn:s1-m13","alternatives":null,"detail":{"fact":{"seat":1,"kind":"main_phase","option":"sell_for_turn","designates":["s1-m13"],"actionId":"sell_for_turn:s1-m13"}},"publicBy":"8.11.1","masked":true,"turn":1,"pieces":[{"id":"s1-m13","hidden":false,"card":"floor-it","seat":1,"zone":"eddies","die":null}],"hand":7}],"steps":[{"sequence":3,"seat":null,"turn":0,"step":"shuffle_and_draw","text":"Decks et Legends m\u00e9lang\u00e9s"},{"sequence":3,"seat":0,"turn":0,"step":"shuffle_and_draw","text":"Pioche 6"},{"sequence":3,"seat":1,"turn":0,"step":"shuffle_and_draw","text":"Pioche 6"}]}
 ```
 
 <a id="concede"></a>
@@ -515,11 +519,11 @@ La règle est donc `1.10`, `1.11` ou `1.14` pour une partie gagnée ou perdue en
 La route n'a aucune garde : tout état qui se lit reçoit sa concession ou son refus.
 
 ```json
-{"contract":"1.1","content":"1.2","state":{"version":"1.15","payload":{"…":"…"}},"seat":1}
+{"contract":"1.1","content":"1.3","state":{"version":"1.16","payload":{"…":"…"}},"seat":1}
 ```
 
 ```json
-{"result":{"winner":0,"cause":"concession","rule":"1.16"},"state":{"version":"1.15","payload":{"…":"…"}}}
+{"result":{"winner":0,"cause":"concession","rule":"1.16"},"state":{"version":"1.16","payload":{"…":"…"}}}
 ```
 
 ```json
@@ -563,11 +567,11 @@ erreur, et dénonce un défaut du moteur ou une carte nouvelle, jamais l'appelan
 ### Ce que le service rend aujourd'hui
 
 Rejoués par `docker compose exec php curl -X POST --data-binary @… http://engine:8080/cyberpunk_tcg/{route}` et tenus
-par `native/cyberpunk/tests/http_routes.rs`. `ÉTAT(nom)` est `{"version":"1.15","payload":…}`, le payload étant le
+par `native/cyberpunk/tests/http_routes.rs`. `ÉTAT(nom)` est `{"version":"1.16","payload":…}`, le payload étant le
 fichier `native/cyberpunk/tests/states/{nom}.json` tel quel ; `DÉCLARATION` est la déclaration de la fixture e2e
 `cyberpunk-setup`, `{"rolls":[[14,9]],"decks":[[…6 cartes…],[]],"legends":[[],[]],"mulligans":[[],[]],"answers":[["go_first","keep_hand"],["keep_hand"]],"gigs":[[],[]]}`.
 
-| Route | Corps envoyé (après `"contract":"1.1","content":"1.2"`) | Statut |
+| Route | Corps envoyé (après `"contract":"1.1","content":"1.3"`) | Statut |
 |---|---|---|
 | `advance` | `"state":ÉTAT(delayed-trigger),"declared":null` | `200` (`finish_effect`, le Program tenu rendu au trash) |
 | `answer` | `"state":ÉTAT(setup-first-or-second),"declared":DÉCLARATION,"seat":0,"action":"go_first"` | `200` |
@@ -582,13 +586,13 @@ fichier `native/cyberpunk/tests/states/{nom}.json` tel quel ; `DÉCLARATION` est
 | `concede` | `"state":ÉTAT(setup-mulligan),"seat":1` | `200` (acceptée pendant la mise en place, le siège 0 gagnant) |
 | `concede` | `"state":ÉTAT(overtime-won),"seat":0` | `422` (`game_over`, règle `1.11`) |
 
-Le `200` est `{"contract":"1.1","content":"1.2","result":{"fact":{"seat":0,"kind":"first_or_second","option":"go_first","designates":[],"actionId":"go_first"},"paid":[],"skipped":[],"state":{…}}}`,
+Le `200` est `{"contract":"1.1","content":"1.3","result":{"fact":{"seat":0,"kind":"first_or_second","option":"go_first","designates":[],"actionId":"go_first"},"paid":[],"skipped":[],"state":{…}}}`,
 le `422` porte le refus de [l'exemple d'une partie](#exemples-du-php) (code `action_refused`, règle `7.5.2`) ;
 les routes de la mise en place sont tenues en détail par `native/cyberpunk/tests/setup_contract.rs`. Les erreurs que ce contenu ajoute :
 
 | Corps envoyé | Statut et corps rendu |
 |---|---|
-| `legal-actions`, l'état en version `0.9` | `400 {"contract":"1.1","error":{"code":"unreadable_state","message":"State contract version \"0.9\" is unknown: this engine reads 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 1.10, 1.11, 1.12, 1.13, 1.14, 1.15."}}` |
+| `legal-actions`, l'état en version `0.9` | `400 {"contract":"1.1","error":{"code":"unreadable_state","message":"State contract version \"0.9\" is unknown: this engine reads 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 1.10, 1.11, 1.12, 1.13, 1.14, 1.15, 1.16."}}` |
 | `advance`, `ÉTAT(delayed-trigger)` (graine 15) et `DÉCLARATION` | `400 {"contract":"1.1","error":{"code":"bad_request","message":"A game with the seed 15 draws from it; it takes no declaration (ADR 0665)."}}` |
 | `play`, un comportement `aggro` | `400 {"contract":"1.1","error":{"code":"bad_request","message":"Unknown CPU behaviour \"aggro\": expected baseline, random."}}` |
 
@@ -596,42 +600,42 @@ les routes de la mise en place sont tenues en détail par `native/cyberpunk/test
 ### Ce que les routes rendent sur une partie
 
 La partie `gig_control_ggy` contre `hanako_control_bbg`, graine 1 (la paire `(0, 1)` de `measure.md`, empreinte
-`b20277b8b6bc`, gagnée au tour 11 par le siège 0, `seven_gigs`), jouée par `Referee` et `baseline` ; chaque `result`
+`78914e7a1735`, gagnée au tour 11 par le siège 1, `seven_gigs`), jouée par `Referee` et `baseline` ; chaque `result`
 ci-dessous est à l'octet, l'état abrégé en `"state":{…}`.
 
 `advance` sur l'origine — le premier pas, deux tirages :
 
 ```json
-{"step":{"step":"roll_for_chooser","rules":["7.5.1"],"seat":0,"revealed":{"rolls":[8,6],"chooser":0},"draws":[0,1]},"skipped":[],"state":{…}}
+{"step":{"step":"roll_for_chooser","rules":["7.5.1"],"seat":1,"revealed":{"rolls":[7,17],"chooser":1},"draws":[0,1]},"skipped":[],"state":{…}}
 ```
 
 `legal-actions` au repos qui suit :
 
 ```json
-{"offer":{"request":{"seat":0,"kind":"first_or_second","label":"Premier ou second","rule":"7.5.2"},"legalActions":[{"id":"go_first","kind":"go_first","label":"Jouer premier","rule":"7.5.2","designates":[]},{"id":"go_second","kind":"go_second","label":"Jouer second","rule":"7.5.2","designates":[]}]}}
+{"offer":{"request":{"seat":1,"kind":"first_or_second","label":"Premier ou second","rule":"7.5.2"},"legalActions":[{"id":"go_first","kind":"go_first","label":"Jouer premier","rule":"7.5.2","designates":[]},{"id":"go_second","kind":"go_second","label":"Jouer second","rule":"7.5.2","designates":[]}]}}
 ```
 
-`answer` du siège 0, `go_first` → `200` :
+`answer` du siège 1, `go_first` → `200` :
 
 ```json
-{"fact":{"seat":0,"kind":"first_or_second","option":"go_first","designates":[],"actionId":"go_first"},"paid":[],"skipped":[],"state":{…}}
+{"fact":{"seat":1,"kind":"first_or_second","option":"go_first","designates":[],"actionId":"go_first"},"paid":[],"skipped":[],"state":{…}}
 ```
 
-`answer` du siège 1, `go_first` → `422` :
+`answer` du siège 0, `go_first` → `422` :
 
 ```json
-{"code":"action_refused","rule":"7.5.2","message":"Seat 1 is not asked: the `first_or_second` request waits for seat 0."}
+{"code":"action_refused","rule":"7.5.2","message":"Seat 0 is not asked: the `first_or_second` request waits for seat 1."}
 ```
 
 Plus loin, une réponse qui paie et un pas qui montre une liste :
 
 ```json
-{"fact":{"seat":0,"kind":"main_phase","option":"play_unit","designates":["s0-m06"],"actionId":"play_unit:s0-m06"},"paid":["s0-m21","s0-l3","s0-l2"],"skipped":[],"state":{…}}
-{"step":{"step":"steal","rules":["11.5.1.6","9.20.2","9.24","1.11","1.13"],"seat":0,"revealed":{"stolen":[{"die":"s0-d4","owner":0,"value":3}]},"draws":[]},"skipped":[],"state":{…}}
+{"fact":{"seat":0,"kind":"main_phase","option":"play_unit","designates":["s0-m08"],"actionId":"play_unit:s0-m08"},"paid":["s0-l2","s0-l1","s0-l3"],"skipped":[],"state":{…}}
+{"step":{"step":"steal","rules":["11.5.1.6","9.20.2","9.24","1.11","1.13"],"seat":0,"revealed":{"stolen":[{"die":"s1-d4","owner":1,"value":4}]},"draws":[]},"skipped":[],"state":{…}}
 ```
 
-`play` de cette partie, `trace: false` — `facts` en compte 135, l'empreinte entière étant celle que `whole_game.rs` calcule :
+`play` de cette partie, `trace: false` — `facts` en compte 165, l'empreinte entière étant celle que `whole_game.rs` calcule :
 
 ```json
-{"origin":{"version":"1.15","payload":{…}},"facts":[…135 faits…],"end":{"version":"1.15","payload":{…,"result":{"winner":0,"cause":"seven_gigs"},…}},"fingerprint":"b20277b8b6bc…","trace":null}
+{"origin":{"version":"1.16","payload":{…}},"facts":[…165 faits…],"end":{"version":"1.16","payload":{…,"result":{"winner":1,"cause":"seven_gigs"},…}},"fingerprint":"78914e7a1735…","trace":null}
 ```

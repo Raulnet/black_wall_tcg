@@ -3,11 +3,10 @@
 //! dans son Gig area à cette valeur (8.6.5.3, 6.2.6), dernier de la liste. Personne n'est demandé ensuite : le pas
 //! imposé suivant, `open_main_phase` (fiche 3.3), ouvre la Main Phase.
 //!
-//! **D'où vient la valeur** ([`Chance::roll_in`]) : une partie à graine la tire au rang `randomDraws` de l'état
-//! (`sha256("{graine}:{rang}")`, fiche 1.3), comme `SeededChance::between` ; une partie déclarée la lit dans les `gigs`
-//! de sa déclaration, au siège actif et au nombre de Gigs qu'il a déjà roulés (`DeclaredGigRolls`), jamais au rang.
-//! Dans les deux cas, `randomDraws` compte un tirage de plus (`Drawn::at`), et le jet n'est pas montré à part : la
-//! valeur est celle du dé posé dans l'état.
+//! **D'où vient la valeur** ([`Chance::roll_in`]) : une partie à graine la tire de la source des dés, au rang que l'état
+//! en compte ; une partie déclarée la lit dans les `gigs` de sa déclaration, au siège actif et au nombre de Gigs qu'il a
+//! déjà roulés (`DeclaredGigRolls`), jamais au rang. Dans les deux cas, l'état compte un tirage de dés de plus, et le jet
+//! n'est pas montré à part : la valeur est celle du dé posé dans l'état.
 //!
 //! **Le jet est entendu** (fiche 3.29, E8/2.23.3) : `roll_in` (« When you roll in a Gig from your fixer area ») puis
 //! `roll` (« When you roll a min or max value on a Gig »), le Gig posé, sa valeur celle du jet — chaque ligne
@@ -15,7 +14,7 @@
 //! rend `Played($heard->state, [], $heard->skipped)` SANS `closed()` : la demande est déjà fermée.
 
 use crate::cards::ast::Verb;
-use crate::chance::{Chance, Draw, GigRoll};
+use crate::chance::{Chance, GigRoll, Source};
 use crate::effect::event::occurrence::{EventDie, Occurrence};
 use crate::fact::Fact;
 use crate::referee::{Guard, Unserved};
@@ -47,13 +46,8 @@ pub(crate) fn consequence(mut state: GameState, fact: &Fact, chance: &Chance) ->
             .fixer
             .len(),
     );
-    let draw = Draw {
-        seed: state.seed,
-        // Un rang négatif ne se relit pas (`check` de la 1.2 le refuse) : la conversion ne peut pas échouer ici.
-        rank: u64::try_from(state.random_draws).unwrap_or_default(),
-    };
     let value = chance
-        .roll_in(draw, roll, die.shape.sides())
+        .roll_in(state.next_draw(Source::Dice), roll, die.shape.sides())
         .map_err(Unserved::Chance)?;
 
     // `$state->with…(…)` : l'état modifié en place, une fois le tirage accepté.
@@ -62,7 +56,7 @@ pub(crate) fn consequence(mut state: GameState, fact: &Fact, chance: &Chance) ->
         shape: die.shape,
         value,
     };
-    state.random_draws += 1;
+    state.drawn(Source::Dice);
     let zones = &mut state.seats[index(seat)].zones;
     zones.fixer.retain(|one| !names(&die, one));
     zones.gig.push(placed.clone());

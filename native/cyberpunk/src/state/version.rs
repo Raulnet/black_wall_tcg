@@ -1,7 +1,7 @@
 //! La relecture d'un payload d'une version ANTÉRIEURE du contrat — le portage de `GameStateVersion::read()`, avant
 //! `GameState::fromArray()`.
 //!
-//! Le PHP relit `1.0` à `1.15` : une version plus ancienne reçoit, avant la lecture, les clefs que les versions
+//! Le moteur relit `1.0` à `1.16` (la 1.16 est la première que le PHP n'a pas connue) : une version plus ancienne reçoit, avant la lecture, les clefs que les versions
 //! suivantes ont ajoutées, chacune à la seule valeur qui dit « rien encore » ; et lève quand un payload porte déjà ce
 //! qu'une version plus récente a ajouté. Ce module fait la même chose sur le JSON brut (`serde_json::Value`, un
 //! tableau PHP décodé), fonction par fonction, dans le même ordre ; la lecture typée vient après.
@@ -14,13 +14,13 @@ use serde_json::{Value, json};
 use super::check::dollar;
 
 /// `GameStateVersion::READ`, dans l'ordre : chaque version que ce moteur relit. La dernière est `CURRENT`.
-pub const READ: [&str; 16] = [
+pub const READ: [&str; 17] = [
     "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14",
-    "1.15",
+    "1.15", "1.16",
 ];
 
 /// `GameStateVersion::CURRENT` — la version qu'un état écrit porte, à côté du payload et jamais dedans.
-pub const CURRENT: &str = "1.15";
+pub const CURRENT: &str = "1.16";
 
 /// Le rang d'une version connue dans [`READ`] : `1.0` vaut 0, `1.14` vaut 14. Comparer deux rangs dit « depuis ».
 fn rank(version: &str) -> Option<usize> {
@@ -67,6 +67,7 @@ pub fn lift(version: &str, payload: Value) -> Result<Value, String> {
     places_since_1_12(version, rank, read.get("effects"))?;
     places_since_1_14(version, rank, &read)?;
     fight_since_1_15(version, rank, at_path(&read, &["effects", "replaced"]))?;
+    draws_by_source_since_1_16(version, rank, &mut read)?;
     let step = read.get("phaseStep").and_then(Value::as_str);
     if rank < 8 && step == Some("end_of_turn_triggers") {
         return Err(format!(
@@ -329,6 +330,46 @@ fn fight_since_1_15(version: &str, rank: usize, replaced: Option<&Value>) -> Res
             "A {version} payload retains no fight on a replaced mark: a loser keeps its fight since 1.15."
         ));
     }
+    Ok(())
+}
+
+/// <a id="les-tirages-par-source"></a>
+/// Avant la 1.16, `randomDraws` est UN nombre, le rang dans un flux que ce moteur ne tire plus. Un payload 1.0 à 1.15
+/// reçoit, par source, le rang du prochain tirage qu'il peut y faire :
+///
+/// - **avec graine**, zéro partout : aucune des [sources](crate::chance#les-sources) n'a encore rien donné à cette partie,
+///   dont la suite se tire donc d'elles depuis leur début ;
+/// - **déclarée, pendant la mise en place**, la place où sa déclaration se lit : avant les mélanges, les deux mains vides,
+///   chaque tirage fait était un d20 (7.5.1) ; après eux, il ne reste à lire que l'ordre d'un mulligan ;
+/// - **déclarée, au tour 1 ou plus**, zéro partout : plus rien ne s'y lit par rang ([`crate::chance::GigRolls`]).
+///
+/// Un tirage déjà fait par une partie à graine ne se reprend donc plus : la route `step` rend `null`, jamais un autre.
+fn draws_by_source_since_1_16(version: &str, rank: usize, read: &mut Value) -> Result<(), String> {
+    if rank >= 16 {
+        return Ok(());
+    }
+    let count = match read.get("randomDraws") {
+        Some(Value::Object(_)) => {
+            return Err(format!(
+                "A {version} payload counts its draws in one number: they are counted by source since 1.16."
+            ));
+        }
+        // Un nombre négatif ou d'un autre type reste tel quel : la lecture typée le refusera.
+        Some(Value::Number(count)) if count.is_u64() => count.clone(),
+        _ => return Ok(()),
+    };
+    let setup = read.get("seed").is_some_and(Value::is_null) && read.get("turn").and_then(Value::as_i64) == Some(0);
+    let dealt = cast_array(read.get("seats"))
+        .into_iter()
+        .any(|seat| !elements(at_path(seat, &["zones", "hand"])).is_empty());
+    let shuffled = crate::setup::SETUP_SHUFFLES;
+    let draws = match (setup, dealt) {
+        (false, _) => json!({"chooser": 0, "decks": [0, 0], "dice": 0}),
+        (true, false) => json!({"chooser": count, "decks": [0, 0], "dice": 0}),
+        (true, true) => json!({"chooser": 0, "decks": [shuffled, shuffled], "dice": 0}),
+    };
+    read["randomDraws"] = draws;
+
     Ok(())
 }
 

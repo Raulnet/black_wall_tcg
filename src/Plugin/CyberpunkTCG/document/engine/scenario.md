@@ -123,6 +123,10 @@ Les cas et leurs livres ont été enregistrés le 2026-12-24 en jouant les 534 m
 L'export et son registre sont partis avec ce moteur (l'étiquette git `cyberpunk-e12-gel-php` les garde).
 **Un cas ne se corrige pas** : un changement voulu d'une règle demande d'écrire l'attendu à la main, et de le dire.
 
+**Ils ont été réécrits une fois**, le 2026-12-25, quand le hasard est passé par source et l'état en `1.16`
+([E14/0.1](../../../../../docs/tasks/cyberpunk/E14-simulations/0.1-le-hasard-tire-par-source.md#livree)) : les mêmes gestes rejoués par le Rust, et, pour les parties
+jouées depuis l'origine sous une graine, les mêmes choix de siège refaits sur la partie que cette graine donne désormais.
+
 **Un cas peut partir du milieu d'une partie déclarée** : à la mise en place, ses piles se nomment contre l'origine relue de l'état,
 comme [`http.md`](http.md#declared) le dit ; au tour, seule la Roll In se tire encore.
 

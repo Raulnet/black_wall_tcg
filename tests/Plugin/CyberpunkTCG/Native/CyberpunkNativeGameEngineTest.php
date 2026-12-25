@@ -40,14 +40,14 @@ final class CyberpunkNativeGameEngineTest extends KernelTestCase
         $engine = self::engine(static function (string $method, string $url, array $options) use (&$sent) {
             $sent = [$method, $url, $options['body']];
 
-            return new MockResponse('{"contract":"1.1","content":"1.2","result":{}}');
+            return new MockResponse('{"contract":"1.1","content":"1.3","result":{}}');
         });
 
         $engine->ask($route, ['seed' => 7, 'decks' => []]);
 
         self::assertSame(
             ['POST', 'http://engine:8080/cyberpunk_tcg/' . $path,
-                '{"contract":"1.1","content":"1.2","seed":7,"decks":[]}'],
+                '{"contract":"1.1","content":"1.3","seed":7,"decks":[]}'],
             $sent,
         );
     }
@@ -71,7 +71,7 @@ final class CyberpunkNativeGameEngineTest extends KernelTestCase
     public function test_each_status_is_its_outcome(int $status, string $key, NativeGameOutcome $outcome): void
     {
         $answer = self::engine(new MockResponse(
-            sprintf('{"contract":"1.1","content":"1.2","%s":{"message":"mot pour mot","rule":null}}', $key),
+            sprintf('{"contract":"1.1","content":"1.3","%s":{"message":"mot pour mot","rule":null}}', $key),
             ['http_code' => $status],
         ))->ask(NativeGameRoute::Play, []);
 
@@ -94,7 +94,7 @@ final class CyberpunkNativeGameEngineTest extends KernelTestCase
     public function test_the_durations_announced_are_carried_beside_the_answer(?string $header, array $timings): void
     {
         $answer = self::engine(new MockResponse(
-            '{"contract":"1.1","content":"1.2","result":{"seed":7}}',
+            '{"contract":"1.1","content":"1.3","result":{"seed":7}}',
             ['response_headers' => null === $header ? [] : ['Server-Timing' => $header]],
         ))->ask(NativeGameRoute::Play, []);
 
@@ -135,7 +135,7 @@ final class CyberpunkNativeGameEngineTest extends KernelTestCase
     {
         yield 'no engine for this game' => [404, '{"contract":"1.1","error":{"code":"no_engine","message":"…"}}'];
         yield 'a body that is not JSON' => [200, '<html>'];
-        yield 'a 200 without its result' => [200, '{"contract":"1.1","content":"1.2"}'];
+        yield 'a 200 without its result' => [200, '{"contract":"1.1","content":"1.3"}'];
     }
 
     /** Two at a time out of four: a third is sent once one is answered, whatever the status, each under its own key. */
@@ -149,7 +149,7 @@ final class CyberpunkNativeGameEngineTest extends KernelTestCase
             $key = [200 => 'result', 422 => 'refusal', 500 => 'error'][$statuses[$seed]];
 
             return new MockResponse(
-                sprintf('{"contract":"1.1","content":"1.2","%s":{"seed":%d}}', $key, $seed),
+                sprintf('{"contract":"1.1","content":"1.3","%s":{"seed":%d}}', $key, $seed),
                 ['http_code' => $statuses[$seed]],
             );
         });

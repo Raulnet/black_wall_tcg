@@ -109,7 +109,7 @@ fn play(vector: &Value, decks: &Value, seed: &Value, behaviour: &str) -> (Told, 
             Advanced::Rest(rested) if rested.result.is_some() => return (told, results),
             Advanced::Rest(rested) => {
                 let seat = rested.request.as_ref().unwrap().seat;
-                let written = json!({ "version": "1.15", "payload": serde_json::to_value(&rested).unwrap() });
+                let written = json!({ "version": state::CURRENT, "payload": serde_json::to_value(&rested).unwrap() });
                 let result = answered(GameRoute::Decide, &by(behaviour, written, seat));
                 let action = told.push(&result).unwrap();
                 results.push(serde_json::from_str(&result).unwrap());
@@ -138,7 +138,7 @@ fn chaque_decision_des_81_parties_mesurees_est_celle_du_php() {
         }
     });
     let decisions: u64 = games.iter().map(|game| game["decisions"].as_u64().unwrap()).sum();
-    assert_eq!(decisions, 12_102);
+    assert_eq!(decisions, 12_714);
 }
 
 #[test]
@@ -297,7 +297,10 @@ fn un_siege_qui_n_est_pas_demande_est_refuse_par_la_regle_de_answer() {
     );
     let path = format!("{}/tests/states/steal-chosen.json", env!("CARGO_MANIFEST_DIR"));
     let payload: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
-    let (rule, _) = refused(&by_baseline(json!({ "version": "1.15", "payload": payload }), 0));
+    let (rule, _) = refused(&by_baseline(
+        json!({ "version": state::CURRENT, "payload": payload }),
+        0,
+    ));
     assert_eq!(rule, expected["nobodyAsked"]["ruleInATurn"]);
 }
 

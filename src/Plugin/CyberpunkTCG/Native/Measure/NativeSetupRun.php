@@ -9,7 +9,8 @@ namespace App\Plugin\CyberpunkTCG\Native\Measure;
  *
  * <a id="les-mesures"></a>
  * - `steps` the imposed steps, `throws` those that threw the two d20 (one more per tie), `requests` the requests
- *   served, `facts` the answers accepted, `draws` the draws taken from the seed (the `randomDraws` of the arrival);
+ *   served, `facts` the answers accepted, `draws` the draws taken from the seed (the `randomDraws` of the arrival, its
+ *   sources summed);
  * - `states` the states a game played through the routes writes, one snapshot each: the origin, one per step, one per
  *   answer — `1 + steps + facts`;
  * - the sizes, in bytes of `json_encode()`: the origin, the arrival, the facts in their order, every state summed;

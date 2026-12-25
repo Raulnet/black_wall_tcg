@@ -29,7 +29,7 @@ use crate::cards::ast::{
     ZoneOwner,
 };
 use crate::cards::keys::Keyed;
-use crate::chance::{Chance, Draw, GigRoll};
+use crate::chance::{Chance, GigRoll, Source};
 use crate::effect::event::seen;
 use crate::referee::{Guard, InstructionBody, InstructionMoved, Unserved};
 use crate::state::{CardInstance, EffectDuration, GameEnd, GameResult, GameState, LastingEffect, Readiness, ZoneKind};
@@ -290,7 +290,7 @@ fn loose(card: CardInstance) -> CardInstance {
 }
 
 /// `Moves::bottom()` — les cartes prises sous le deck de leur propriétaire, face cachée, dans un
-/// ordre tiré au hasard DU HASARD DE LA PARTIE quand elles sont deux ou plus d'un même propriétaire
+/// ordre tiré de la source de CE propriétaire quand elles sont deux ou plus d'un même propriétaire
 /// (11.15.1, 11.15.1.1, 11.15.1.3) — jamais un choix : aucune carte du corpus n'imprime « in any
 /// order » (11.15.2). Le `LogicException` du PHP quand aucun hasard n'est composé est rendu
 /// une garde : l'arbitre compose toujours le sien.
@@ -304,10 +304,8 @@ fn bottom(state: &mut GameState, taken: Vec<CardInstance>, chance: Option<&Chanc
                     "11.15.1.3: two cards or more are bottom-decked in a random order, and no chance is composed.",
                 )
             })?;
-            let draw = Draw {
-                seed: state.seed,
-                rank: u64::try_from(state.random_draws).unwrap_or_default(),
-            };
+            let source = Source::Deck(owner as usize);
+            let draw = state.next_draw(source);
             // `DeclaredSetupDraws::at()` : au tour 1 ou plus, une partie déclarée lit ses jets de Gig À L'ÉTAT
             // (`DeclaredGigRolls`), jamais au rang — le mélange y est refusé avec l'erreur exacte du PHP
             // (`RefusedDraw` si un jet y est déclaré, `UndeclaredDraw` sinon, review 3.21) ; à la mise en place,
@@ -319,7 +317,7 @@ fn bottom(state: &mut GameState, taken: Vec<CardInstance>, chance: Option<&Chanc
             let shuffled = chance
                 .shuffle_identified(draw, roll, &own, |card| card.id.as_str())
                 .map_err(Unserved::Chance)?;
-            state.random_draws += 1;
+            state.drawn(source);
             shuffled
         } else {
             own

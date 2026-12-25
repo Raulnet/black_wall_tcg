@@ -5,7 +5,7 @@
 //! **Son hasard est le sien, jamais celui de la partie** : le tirage est une fonction pure de la graine et de l'état où la
 //! demande est posée — `sha256("random:{seed}:{sha256 du JSON de l'état}")`, dont les 32 octets bruts amorcent le même
 //! générateur que `SeededChance`, qui tire la place de l'action dans l'offre. Le préfixe sépare les deux : un tirage de
-//! la partie hache `{seed}:{rank}`. Rien ne s'écrit dans l'état et `randomDraws` ne bouge pas.
+//! la partie hache `{seed}:{source}:{rank}`. Rien ne s'écrit dans l'état et aucun compteur de `randomDraws` ne bouge.
 //!
 //! **La seule politique qui reçoit l'état** (ADR 0065) : elle le hache entier et n'en lit que la graine.
 

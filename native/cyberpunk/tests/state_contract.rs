@@ -31,9 +31,12 @@ fn sample(name: &str) -> Value {
     serde_json::from_str(&bytes(name)).expect("du JSON")
 }
 
-/// Le payload altéré, relu sous la version donnée.
+/// Le payload altéré, relu sous la version donnée ; avant la 1.16, `randomDraws` y est un nombre.
 fn read_altered(version: &str, name: &str, alter: impl FnOnce(&mut Value)) -> Result<GameState, String> {
     let mut payload = sample(name);
+    if version != CURRENT {
+        payload["randomDraws"] = json!(2);
+    }
     alter(&mut payload);
     state::read(version, &payload.to_string()).map_err(|refusal| refusal.message)
 }
@@ -75,7 +78,7 @@ fn l_ordre_des_clefs_est_celui_du_php_quel_que_soit_celui_du_payload() {
 
 #[test]
 fn une_version_inconnue_est_refusee() {
-    for version in ["1.16", "2.0", "1.014", "", "1.15 "] {
+    for version in ["1.17", "2.0", "1.014", "", "1.15 "] {
         let refusal = state::read(version, &bytes("setup-first-or-second")).expect_err(version);
         assert!(
             refusal.message.contains("is unknown"),
@@ -311,7 +314,7 @@ fn ce_qu_un_constructeur_php_refuse_est_refuse() {
         (
             "setup-first-or-second",
             "not negative",
-            Box::new(|p| p["randomDraws"] = json!(-1)),
+            Box::new(|p| p["randomDraws"]["decks"][1] = json!(-1)),
         ),
         (
             "lasting-while",
@@ -474,12 +477,41 @@ fn les_versions_anterieures_se_relisent_comme_en_php() {
         state::write(&read_altered("1.8", "setup-first-or-second", strip).expect("1.8")),
         setup
     );
-    // 1.9 à 1.13 : tels quels.
-    for version in ["1.9", "1.10", "1.11", "1.12", "1.13"] {
+    // 1.9 à 1.15 : tels quels, les tirages exceptés.
+    for version in ["1.9", "1.10", "1.11", "1.12", "1.13", "1.14", "1.15"] {
         assert_eq!(
             state::write(&read_altered(version, "setup-first-or-second", |_| ()).expect(version)),
             setup
         );
+    }
+}
+
+/// La 1.16 (E14/0.1) : un payload 1.15 compte ses tirages en un nombre, et reçoit par source le rang du prochain.
+#[test]
+fn les_tirages_d_un_payload_1_15_se_relisent_par_source() {
+    let draws = |name: &str, seed: Value, count: i64| {
+        let state = read_altered("1.15", name, |p| {
+            p["seed"] = seed;
+            p["randomDraws"] = json!(count);
+        })
+        .expect("1.15");
+        serde_json::to_value(state.random_draws).unwrap()
+    };
+    let none = json!({"chooser": 0, "decks": [0, 0], "dice": 0});
+
+    // Avec graine : aucune source n'a encore rien donné à cette partie.
+    for name in ["setup-first-or-second", "setup-mulligan", "lasting-while"] {
+        assert_eq!(draws(name, json!(7), 9), none, "{name}");
+    }
+    // Déclarée : la place où sa déclaration se lit — un jet relancé, puis l'ordre d'un mulligan, puis plus rien.
+    let rolled = json!({"chooser": 4, "decks": [0, 0], "dice": 0});
+    assert_eq!(draws("setup-first-or-second", Value::Null, 4), rolled);
+    let dealt = json!({"chooser": 0, "decks": [2, 2], "dice": 0});
+    assert_eq!(draws("setup-mulligan", Value::Null, 6), dealt);
+    assert_eq!(draws("overtime-won", Value::Null, 18), none);
+
+    for wrong in [json!(-1), json!("2"), Value::Null] {
+        read_altered("1.15", "lasting-while", |p| p["randomDraws"] = wrong).expect_err("pas un compte");
     }
 }
 
@@ -562,6 +594,12 @@ fn une_version_anterieure_qui_porte_ce_qui_vient_apres_elle_est_refusee() {
             "replacement-suspended",
             "since 1.15",
             Box::new(|p| p["effects"]["replaced"][0]["fight"] = json!({"attacker": "s0-m01", "target": "s1-m02"})),
+        ),
+        (
+            "1.15",
+            "lasting-while",
+            "since 1.16",
+            Box::new(|p| p["randomDraws"] = json!({"chooser": 2, "decks": [2, 2], "dice": 0})),
         ),
     ];
     for (version, name, expected, alter) in cases {

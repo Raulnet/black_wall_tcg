@@ -83,10 +83,10 @@ final readonly class CyberpunkRustDeclaredGame
 
         throw new SessionSetupRefusedException(sprintf(
             'Declaration refused at "answers": the declaration does not pass through this point: it stops after %d '
-            . 'fact(s), turn %d, %d draw(s).',
+            . 'fact(s), turn %d, draws %s.',
             array_sum($given),
             $state->turn(),
-            $state->payload['randomDraws'],
+            json_encode($state->payload['randomDraws'], \JSON_THROW_ON_ERROR),
         ), 'ADR 0665');
     }
 

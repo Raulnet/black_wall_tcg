@@ -19,6 +19,7 @@ use serde::{Deserialize, Serialize};
 use super::effects::Effects;
 use super::vocabulary::{AttackStep, DieShape, GameEnd, Phase, PhaseStep, Readiness, RequestKind};
 use crate::cards::CardName;
+use crate::chance::{Draw, Source};
 
 /// `GameState` — la racine. Ses quatorze clefs, dans l'ordre de `GameState::toArray()`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -26,7 +27,7 @@ use crate::cards::CardName;
 pub struct GameState {
     #[serde(deserialize_with = "Option::deserialize")]
     pub seed: Option<i64>,
-    pub random_draws: i64,
+    pub random_draws: RandomDraws,
     pub turn: i64,
     #[serde(deserialize_with = "Option::deserialize")]
     pub first_player: Option<i64>,
@@ -47,6 +48,51 @@ pub struct GameState {
     #[serde(deserialize_with = "Option::deserialize")]
     pub phase_step: Option<PhaseStep>,
     pub effects: Effects,
+}
+
+/// Combien de tirages chaque [source](crate::chance#les-sources) a déjà donnés, donc le rang de son prochain (1.16,
+/// cyberpunk E14/0.1, ADR 0900).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RandomDraws {
+    /// Les d20 qui désignent le joueur qui choisit (7.5.1).
+    pub chooser: i64,
+    /// Par siège, les mélanges de ses cartes.
+    pub decks: [i64; 2],
+    /// Les dés de Gig, des deux sièges ensemble.
+    pub dice: i64,
+}
+
+impl RandomDraws {
+    fn of(&mut self, source: Source) -> &mut i64 {
+        match source {
+            Source::Chooser => &mut self.chooser,
+            Source::Deck(seat) => &mut self.decks[seat],
+            Source::Dice => &mut self.dice,
+        }
+    }
+}
+
+impl GameState {
+    /// Le prochain tirage de `source` : ce que [`Chance`](crate::chance::Chance) lit.
+    pub fn next_draw(&self, source: Source) -> Draw {
+        let mut draws = self.random_draws;
+
+        Draw {
+            seed: self.seed,
+            source,
+            // Un compteur négatif ne se relit pas (`check`) : la conversion ne peut pas échouer ici.
+            rank: u64::try_from(*draws.of(source)).unwrap_or_default(),
+        }
+    }
+
+    /// Ce tirage est fait : `source` en compte un de plus. Son rang est rendu.
+    pub fn drawn(&mut self, source: Source) -> i64 {
+        let count = self.random_draws.of(source);
+        *count += 1;
+
+        *count - 1
+    }
 }
 
 /// `SeatState` — un siège : son index, ses neuf zones, ses deux actions d'une fois par tour.
