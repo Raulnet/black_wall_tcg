@@ -73,6 +73,8 @@ L'ADR 0908 pose neuf points. Neuf questions restent ouvertes, chacune avec une r
 
 **E16-8 — Le dénominateur face au deck adverse.** *Recommandation de la relecture* : le pourcentage se calcule toujours contre la même ligne de base, constante d'un matchup à l'autre ; le deck adverse sert à comparer deux courbes, jamais de dénominateur. *Précision de Fable* : cette ligne est celle des règles quand elle existe, celle du corpus sinon (E16-1) ; celle du corpus est constante elle aussi, pour un corpus donné.
 
+**Sur E16-8, Raulnet le 2026-12-26** (« *Attention: pour les Gig il y a 2 courbes différentes, La première comment les gig sont réparties ett combien de gig avant la victoire. 2 cour différente* ») : les Gigs portent deux courbes distinctes, leur répartition entre les deux joueurs, et le nombre de Gigs avant la victoire. *Lecture de Fable* : ce sont deux values nommées, chacune avec sa définition ; la répartition n'est pas une exception à une règle, c'est une value dont la référence est le total des Gigs en jeu.
+
 **E16-9 — Une note par coup.** L'ADR 0908 n'écarte « une note unique pour un coup, hors contexte » que par une lecture de Fable, pas par une décision. *Recommandation* : `docs/VALUES.md` l'écrit comme une règle — aucune note de value par coup dans l'état ni dans une synthèse —, après un oui de Raulnet.
 
 ## Hors périmètre
