@@ -19,9 +19,20 @@ Raulnet a écrit une étude de la « value » dans un TCG (`.local/la-value-dans
    - l'analyse doit se refaire seule, le règlement évoluant tous les trois mois et des cartes s'ajoutant ;
    - une règle ne garde pas forcément son numéro d'une révision à l'autre.
 
+4. **Il n'y a pas une value, il y en a plusieurs, nommées et définies** : `value_resource`, `value_gig`, `value_power`, etc. Chacune appartient au jeu qui la déclare.
+5. **Une value se mesure contre deux références** : la ligne de base des règles — ce que le jeu donne sans aucune carte, une ligne constante —, et le deck adverse — comment le deck A gagne en ressource, en Power, etc. face au deck B, ce qui donne ses performances contre un domaine de deck.
+6. **Un combo se mesure par ce qu'il apporte contre ce qu'il consomme.**
+7. **Une même carte peut monter plusieurs values à la fois, dont une selon le contexte.**
+
 ## Conséquences
 
-- **Aucun champ `value`** n'entre dans le Core ni dans une synthèse : le mot reste dans le texte et dans le nom des documents, pour dire ce que la théorie explique *(thèse de l'étude de Raulnet)*. Fable avait d'abord nommé le fichier `RESOURCES`, pour éviter qu'un identifiant `value` ne suive ; Raulnet a tranché `VALUES`. Le nom `resources` aurait aussi prêté à confusion avec les dossiers `resources/` et `Resources/` du dépôt *(remarque de Fable)*.
+- **Pas de value unique qui fusionne tout** : c'est le scalaire que l'étude de Raulnet refuse. Des values nommées, une par forme de value, chacune avec sa définition, remplacent ce que cet ADR écrivait d'abord (« aucun champ `value` »), qui était trop large *(correction de Fable sur le point 4)*. Fable avait aussi nommé le fichier du Core `RESOURCES` ; Raulnet a tranché `VALUES`. Le nom `resources` aurait prêté à confusion avec les dossiers `resources/` et `Resources/` du dépôt *(remarque de Fable)*.
+- **Ce qu'une value déclare** *(proposition de Fable, non tranchée dans son détail)* : son nom, la ressource, ce qui est mesuré (un état, un écart à la ligne de base, le bilan d'un coup), l'unité, la ligne de base ou le taux de référence avec ses règles et ses hypothèses, sa portée, et ce qu'elle ne dit pas.
+- **L'exemple de Raulnet pour la ligne de base** : Cyberpunk commence avec 3 ressources, +1 par tour. Relu par Fable dans le règlement du plugin : les trois Legends paient chacune 1 €$, et une carte se vend par tour ; cette vente coûte une carte, ce qui donne un taux de référence du jeu, une carte pour un €$. Les numéros sont dans le dossier du plugin.
+- **Le taux de référence d'une règle sert à lire le bilan d'un combo** *(lecture de Fable)* : un bilan à plusieurs ressources ne se réduit pas à un nombre sans taux de change, et le projet interdit d'en choisir un ; les règles en fournissent.
+- **L'exemple de Raulnet pour une carte** : Bootleg Black Sapphire Show ajoute une ressource et fait piocher selon le contexte. Elle vend la carte du dessus du deck, ce qui ajoute un Eddie qui reste, et pioche si une condition sur les Gigs est remplie. *(Lectures de Fable)* : une ressource qui se renouvelle se compte dans le temps, le coup se rembourse sur les tours suivants ; une carte qui déplace la ligne (`sell`) se distingue d'une carte qui rend un €$ ce tour-ci (`ready`), et le CardAst les sépare par le verbe ; la part d'une value qui dépend du contexte se relève avec sa condition, et celle-ci peut porter sur une autre ressource.
+- **La synthèse d'une campagne relève aussi l'adversaire** : la seconde référence le demande, et cela ferme une question que cet ADR laissait ouverte. Sa règle « tout se lit du deck étudié » est à reprendre par la fiche qui le fait *(lecture de Fable)*.
+- **Toutes les ressources n'ont pas de ligne de base simple** *(réserve de Fable)* : les €$ en ont une ; la Power au field et les Gigs n'ont pas de « ce que la règle donne seule ». Leur référence est à décider ressource par ressource.
 - **« Monnaie » est un abus** : l'étude est partie de Cyberpunk, dont la ressource de paiement est les €$ *(raison donnée par Raulnet)*.
 - **Le document du Core ne cite aucune ressource d'un jeu ni aucun numéro de règle** : ils vivent dans le dossier du plugin *(lecture de Fable, sur la règle déjà tenue par `CLAUDE.md`)*.
 - **Le dossier d'un jeu qui n'est pas écrit est une réponse** : la table du document du Core le dit « pas encore » *(lecture de Fable)*.
@@ -30,7 +41,7 @@ Raulnet a écrit une étude de la « value » dans un TCG (`.local/la-value-dans
 - **La forme reproductible proposée par Fable, non tranchée dans son détail** : un dictionnaire des ressources écrit à la main par plugin, petit ; les cartes qui modulent un défaut dérivées du CardAst par une commande ; un rapport suivi et sa garde ; une règle citée par son numéro, la révision où elle a été lue et l'empreinte de son texte.
 - **Vérifié sur Cyberpunk** *(script jetable de Fable, 156 cartes, non contrôlé marque par marque)* : le CardAst porte déjà la modulation comme une donnée (interdire, permettre, obliger, remplacer, changer ou supprimer un prix, mot-clef), avec son verbe ; il ne dit pas quelle règle est modulée, et le genre d'une ligne ne suffit pas à la trouver. Riftbound et One Piece ne sont pas vérifiés.
 - **Un coût à compter** : seul Riftbound a un outil qui compare deux révisions d'un règlement et reconnaît une règle renumérotée ; One Piece et Cyberpunk demandent chacun le leur (ADR 0064).
-- **Restent ouverts** : l'étape qui porte ces fiches ; si la synthèse d'une campagne relève aussi les ressources de l'adversaire ; si les conversions d'une carte entrent dans le CardAst ou dans un artefact à côté ; l'étude de Raulnet suivie ou non.
+- **Restent ouverts** : l'étape qui porte ces fiches ; si les conversions d'une carte entrent dans le CardAst ou dans un artefact à côté ; l'étude de Raulnet suivie ou non.
 - Les deux documents s'écrivent par une fiche ; cet ADR ne les crée pas.
 
 ## Corps
@@ -64,3 +75,13 @@ Puis, sur le nom des documents :
 > « pourquoi resources et pas Values ? »
 
 > « Alors il faut clarifications. VALUES et pas VALUE, ce qu'on cherche c'est les différentes forme de Value d'un jeux, et "ressources" remplace "monaies". Monaies est un abus car l'étude et parties de Cyberpunk dont la resource est €$ »
+
+Puis, sur ce qu'est une value :
+
+> « Alors on pourrais très bien avoir plusieurs values et leur définitions example: value_resource, value_gig, value_power, etc... »
+
+> « Ensuite une value peut être mesuré face au au rêgle de base. Example cyberpunk commence avec 3 ressource +1 par tours. On à une ligne constante, ensuite on mesure la vlaue du Deck Vs la ligne de base, même chose pour un combo. combien de value il aporte Vs çà conosmation »
+
+> « Et la carte qui ajoute un €$ c'est bootleg, De plus une value peut être comparer au cycle de base rules mais aussi Vs le Deck Adverse. Comment le deck A gagne en ressource,power, etc... Vs le Deck B, Et ainsi on à une idée des performance Vs un domain de deck »
+
+> « Oui amend l'ADR, de plus Bootleg fait 2 chose ajoute une ressource, mais aussi fait piocher une carte en fonction du Context (2 values sont up) »
