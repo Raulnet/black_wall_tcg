@@ -19,8 +19,8 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | Cyberpunk — E11 : Moteur Rust | 48/48 | 0 |
 | Cyberpunk — E12 : Retrait du moteur PHP | 28/28 | 0 |
 | Cyberpunk — E13 : Vitesse du moteur Rust | 13/13 | 0 |
-| Cyberpunk — E14 : Simulations | 13/17 | 0 |
-| **Total** | **328/333** | **0** |
+| Cyberpunk — E14 : Simulations | 14/17 | 0 |
+| **Total** | **329/333** | **0** |
 
 ## cyberpunk
 
@@ -39,7 +39,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E11 | le moteur de Cyberpunk TCG est réécrit en Rust, action par action dans l'ordre d'une partie, chaque action prouvée identique à l'octet au moteur PHP, jusqu'à jouer une partie entière CPU contre CPU sans PHP. | 48/48 | [README](E11-moteur-rust/README.md) |
 | E12 | le moteur Rust de Cyberpunk TCG est validé contre le moteur PHP, le plateau et les sessions jouent sur lui, puis le moteur PHP est supprimé et le Rust fait foi. | 28/28 | [README](E12-retrait-du-moteur-php/README.md) |
 | E13 | le moteur Rust de Cyberpunk TCG joue ses simulations aussi vite que son profil le permet, chaque gain mesuré et gardé par les 81 parties à l'octet, et ce que la migration a appris est écrit pour le jeu suivant. | 13/13 | [README](E13-vitesse-du-moteur-rust/README.md) |
-| E14 | une campagne de simulations de Cyberpunk TCG se décrit par une configuration, se joue sur le moteur Rust, et rend une synthèse que l'on compare à celle d'une autre campagne, pour découvrir comment un deck doit se jouer selon son adversaire, sa position et sa main de départ. | 13/17 | [README](E14-simulations/README.md) |
+| E14 | une campagne de simulations de Cyberpunk TCG se décrit par une configuration, se joue sur le moteur Rust, et rend une synthèse que l'on compare à celle d'une autre campagne, pour découvrir comment un deck doit se jouer selon son adversaire, sa position et sa main de départ. | 14/17 | [README](E14-simulations/README.md) |
 
 ### Cyberpunk — E0 : Règlement
 
@@ -410,7 +410,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [2.3](E14-simulations/2.3-le-mulligan-et-le-premier-joueur-imposes.md) — Le mulligan et le premier joueur imposés · V2
 - [x] [2.4](E14-simulations/2.4-la-main-de-depart-dans-les-comptes.md) — La main de départ dans les comptes · V2
 - [x] [3.1](E14-simulations/3.1-la-campagne-jouee-par-le-service.md) — La campagne jouée par le service · V3
-- [ ] [3.2](E14-simulations/3.2-les-huit-variantes-d-une-graine.md) — Les huit variantes d'une graine · V3
+- [x] [3.2](E14-simulations/3.2-les-huit-variantes-d-une-graine.md) — Les huit variantes d'une graine · V3
 - [x] [3.3](E14-simulations/3.3-le-lanceur-php.md) — Le lanceur PHP · V3
 - [ ] [4.1](E14-simulations/4.1-l-api-des-campagnes.md) — L'API des campagnes · V4
 - [ ] [5.1](E14-simulations/5.1-l-ecran-des-campagnes.md) — L'écran des campagnes · V5

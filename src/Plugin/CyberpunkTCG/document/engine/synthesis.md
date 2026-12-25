@@ -141,6 +141,29 @@ Chaque ligne porte trois sorts, chacun avec ses parties et ses victoires, `wins`
 graines gardées et changées donnent environ 1 900 mains différentes par signature et par position, et 10 000 graines de 10 000 à
 19 000. Elles font l'essentiel d'une synthèse ([sa taille](speed.md#taille)).
 
+<a id="garder-changer"></a>
+### L'écart entre garder et changer une main
+
+Il se lit d'une ligne de `shapes`, de `hands` ou de `presence`, donc par signature adverse et par position :
+
+```text
+opponents[S].first.openingHand.shapes[units, gears, programs]     # .second pour l'autre position
+  échantillon = kept.games, égal à mulliganed.games
+  écart       = mulliganed.wins − kept.wins                       # positif : la main changée a gagné plus souvent
+```
+
+- **Ce qu'il faut à la campagne** : `opening_hand` dans `synthesis`, et des variantes qui vont par deux, l'une avec `deckHand: keep`, l'autre avec
+  `mulligan`, tout le reste pareil et rien à `null`. Les huit variantes le font. Chaque départ est alors joué des deux façons, et les deux
+  positions ont autant de parties.
+- **`received` n'y entre pas** : ses parties sont déjà dans `mulliganed`, rangées sous la main distribuée et non sous la main reçue.
+- **`kept.games` compte des parties, pas des mains distribuées.** La même main sert contre chaque liste et dans chaque cas de mulligan
+  adverse : avec les huit variantes, une forme distribuée par `m` graines a `m × lists × 2` parties gardées à une position. C'est `m` qui dit combien de
+  mains sont derrière l'écart ; il se publie avec lui.
+- **Ce qu'il ne dit pas** : combien de départs ont basculé dans chaque sens. [`gaps`](#variantes) le dit, toutes mains ensemble ; par main,
+  la synthèse n'en porte que le solde.
+
+[Une lecture sur les neuf listes](../../../../../docs/tasks/cyberpunk/E14-simulations/3.2-les-huit-variantes-d-une-graine.md#mesures).
+
 <a id="variantes"></a>
 ## `variants` — l'écart entre les variantes d'une même graine
 

@@ -254,6 +254,42 @@ fn un_ecart_compare_deux_variantes_du_meme_depart() {
     }
 }
 
+/// Les huit variantes rendent l'écart garder-changer lisible (`synthesis.md#garder-changer`) : les deux positions ont autant de
+/// parties, chaque forme de main y est gardée et changée autant de fois, et ses victoires sont celles des variantes qui l'imposent.
+#[test]
+fn les_huit_variantes_gardent_et_changent_chaque_main_autant_de_fois() {
+    let campaign = read(&request(5, &eight(), &json!(["opening_hand", "variants"]), 1)).unwrap();
+    let synthesis: Value = serde_json::from_str(&campaign.play(threads(1)).unwrap().write()).unwrap();
+    let count = |value: &Value| value.as_i64().unwrap();
+    for opponent in synthesis["opponents"].as_array().unwrap() {
+        let mut dealt = Vec::new();
+        for position in ["first", "second"] {
+            // Cinq graines, quatre mulligans.
+            assert_eq!(opponent[position]["games"], 20);
+            let shapes = opponent[position]["openingHand"]["shapes"].as_array().unwrap();
+            let mut rows = Vec::new();
+            for row in shapes {
+                assert_eq!(row["kept"]["games"], row["mulliganed"]["games"], "{row}");
+                if count(&row["kept"]["games"]) > 0 {
+                    rows.push([&row["units"], &row["gears"], &row["programs"], &row["kept"]["games"]].map(count));
+                }
+            }
+            dealt.push(rows);
+            for (fate, hand) in [("kept", "keep"), ("mulliganed", "mulligan")] {
+                let results = opponent["variants"]["results"].as_array().unwrap().iter();
+                let imposed: i64 = results
+                    .filter(|row| row["variant"]["position"] == position && row["variant"]["deckHand"] == hand)
+                    .map(|row| count(&row["wins"]))
+                    .sum();
+                let won: i64 = shapes.iter().map(|row| count(&row[fate]["wins"])).sum();
+                assert_eq!(won, imposed, "{position} {fate}");
+            }
+        }
+        // Les mêmes mains distribuées aux deux positions.
+        assert_eq!(dealt[0], dealt[1]);
+    }
+}
+
 #[test]
 fn une_configuration_qui_ne_tient_pas_est_refusee_avec_sa_raison() {
     let with = |pointer: &str, value: Value| {
