@@ -412,6 +412,16 @@ fn la_carte_tournee_par_spend_ne_paie_pas() {
         seen.counter.eddies_spent, 2,
         "une Legend paie son propre appel (ADR 0695)"
     );
+
+    // Jamais choisis dans les 81 parties : {Go Solo}, où la Legend se paie aussi elle-même, et les gestes de react.
+    let streetkid = seen.id(0, "v-streetkid");
+    let solo = answer(RequestKind::MainPhase, ActionKind::GoSolo, &[&streetkid]);
+    let paid = ["s0-m01".to_owned(), "s0-m02".to_owned(), streetkid.clone()];
+    seen.counter.answered(&solo, &paid, &seen.state).unwrap();
+    assert_eq!((seen.counter.eddies_spent, seen.counter.power_played), (5, 6));
+    let react = answer(RequestKind::React, ActionKind::ReactCallLegend, &[&dum_dum]);
+    seen.counter.answered(&react, &paid[..2], &seen.state).unwrap();
+    assert_eq!((seen.counter.eddies_spent, seen.counter.power_played), (7, 6));
 }
 
 #[test]
