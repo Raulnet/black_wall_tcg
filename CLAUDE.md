@@ -231,9 +231,12 @@ ENGINE_THREADS=16 docker compose up -d engine                     # FOR A SIMULA
 make cyberpunk-rust-profile MODE=sample PASSES=20                 # WHERE that time goes (E13/0.1); also time, alloc
 # Its HTTP contract (E11/1.5): the form in native/core/CONTRACT.md, Cyberpunk's content in
 # src/Plugin/CyberpunkTCG/document/engine/http.md; POST /cyberpunk_tcg/{origin,decide,view,step,journal,concede} are
-# written there and served, as POST /cyberpunk_tcg/{advance,answer,legal-actions,play}: `200`, `422` when a rule refuses, `400`
+# written there and served, as POST /cyberpunk_tcg/{advance,answer,legal-actions,play,campaign}: `200`, `422` when a rule refuses, `400`
 # when the request or its state is wrong — `invalid_state` and `unserved_form` name the guard or the form —, never `501`
 docker compose exec php curl -s http://engine:8080/health
+# `campaign` plays a whole simulation campaign and returns its synthesis alone (E14/3.1); one of its games, replayed alone
+# from the body of that request and the game's rank (src/Plugin/CyberpunkTCG/document/engine/campaign.md)
+make cyberpunk-campaign-game REQUEST=campaign.json RANK=12         # TRACE=1: its whole trace
 # Every state of the 81 measured games and of the fixture points, with their facts, exported by the engine,
 # one JSON per line into the gitignored `var/cyberpunk/state-corpus/`
 make cyberpunk-state-export                                       # the five checks below run it first

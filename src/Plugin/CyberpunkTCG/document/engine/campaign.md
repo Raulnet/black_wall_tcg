@@ -3,7 +3,8 @@
 <a id="campagne"></a>
 
 Une campagne joue un deck contre des adversaires, un grand nombre de fois, et n'en garde qu'une synthèse. Ce document dit
-ce qui la décrit ; rien ne la joue encore. Né avec la fiche
+ce qui la décrit et [quelles parties elle joue](#le-rang) ; le service la joue par
+[sa route](http.md#campaign). Né avec la fiche
 [cyberpunk E14/1.1](../../../../../docs/tasks/cyberpunk/E14-simulations/1.1-le-contrat-d-une-campagne.md), sur
 l'[ADR 0897](../../../../../docs/adr/0897-les-simulations-se-cadrent-en-deux-etapes-apres-le-retrait-du-php-synthese-par-campagne-rien-de-brut.md)
 et l'[ADR 0900](../../../../../docs/adr/0900-les-simulations-ont-un-hasard-par-source-des-variantes-imposees-et-une-synthese-par-adversaire-position-et-main.md).
@@ -78,7 +79,7 @@ différentes peuvent l'avoir aussi.
 - **Un seul calcul** : [`Simulation/CyberpunkDeckSignature`](../../Simulation/CyberpunkDeckSignature.php) lit le texte d'une
   liste, sans base, par le service qui écrit le code dans le nom des listes.
 - **Le service Rust la reçoit et ne la calcule pas** : celui qui lance une campagne l'envoie avec le nom et le texte de chaque
-  liste, et le service range sous elle ce qu'il compte. La route qui la lit n'existe pas encore.
+  liste, et le service range sous elle ce qu'il compte ([la route](http.md#campaign)).
 
 <a id="variantes"></a>
 ## Une variante
@@ -92,6 +93,42 @@ différentes peuvent l'avoir aussi.
 7.5.2), et sa source s'appelle `chooser` ([le hasard par source](README.md#les-sources)) : imposer ce tirage seul ne suffit
 donc pas à dire qui joue premier, la réponse du joueur désigné en décide. `first` dit qui joue premier à la fin : le moteur désigne ce joueur **et** le fait répondre
 qu'il joue premier ([ce qui est imposé](README.md#ce-qui-est-impose)).
+
+<a id="le-rang"></a>
+## Les parties d'une campagne, et leur rang
+
+Une campagne joue `seeds` × listes × variantes parties. **Le rang d'une partie**, de 0 à ce nombre moins un, se compte comme trois
+boucles imbriquées, la dernière tournant le plus vite :
+
+1. les graines, de `0` à `seeds − 1` ;
+2. les listes adverses, dans l'ordre des octets de leurs noms ;
+3. les variantes, dans [l'ordre des lignes](synthesis.md#comparer) de la synthèse : `deckHand`, `opponentHand`, `first`, `null` d'abord.
+
+`rang = (graine × listes + liste) × variantes + variante`. Il ne dépend pas de l'ordre dans lequel la configuration écrit ses listes et ses
+variantes. Avec plus de graines, chaque rang garde sa partie et les nouvelles viennent après ; avec d'autres listes ou d'autres variantes, les
+rangs bougent.
+
+**Le deck étudié tient le siège 0** dans toutes les parties, qu'il joue premier ou second.
+
+<a id="la-graine"></a>
+**La graine d'une partie** se mélange de la graine de la campagne et du numéro de sa graine, le premier des trois compteurs :
+les 53 bits de poids fort de `sha256("{graine de la campagne}:campaign:{numéro}")`. À la graine 11, la première est
+`4917669541106257`. 53 bits, et non 64, pour qu'un lecteur JSON qui range ses nombres en flottants la relise juste.
+
+- **Les variantes d'un départ la partagent** : c'est ce qui rend [leurs écarts](synthesis.md#variantes) lisibles.
+- **Les adversaires aussi** : le deck étudié a contre chacun les mêmes mains et les mêmes piles, donc deux adversaires se comparent sur les
+  mêmes départs, et en ajouter un ne change aucune partie des autres. En contrepartie, plusieurs listes d'une même signature ne multiplient
+  pas les mains vues : `seeds` seul le fait.
+
+<a id="rejouer"></a>
+**Une partie se rejoue seule** depuis la requête de sa campagne et son rang, sans service :
+
+```bash
+make cyberpunk-campaign-game REQUEST=campagne.json RANK=12   # TRACE=1 : sa trace entière
+```
+
+Elle rend `{"rank","seed","opponent","variant","game"}`, `game` étant ce que [`play`](http.md#play) rend d'une partie, avec son empreinte. La route
+`play`, elle, n'impose rien : elle ne rejoue que les parties dont la variante est `null` partout.
 
 <a id="synthese"></a>
 ## Ce que la synthèse compte

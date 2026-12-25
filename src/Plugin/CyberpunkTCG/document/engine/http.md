@@ -1,11 +1,12 @@
-# Le contrat HTTP du moteur Rust de Cyberpunk TCG — contenu `1.3`
+# Le contrat HTTP du moteur Rust de Cyberpunk TCG — contenu `1.4`
 
 <a id="contrat"></a>
 
-Ce document dit le **contenu** des dix routes de jeu de `cyberpunk_tcg`, toutes servies : ce que chacune lit sous
+Ce document dit le **contenu** des onze routes de jeu de `cyberpunk_tcg`, toutes servies : ce que chacune lit sous
 l'enveloppe, et ce qu'elle rend sous `result` ou `refusal`. La **forme** commune — l'enveloppe,
 les deux versions, les statuts, les erreurs — est [`native/core/CONTRACT.md`](../../../../../native/core/CONTRACT.md) ;
-la version du contenu est `routes::CONTENT` (`native/cyberpunk/src/routes.rs`), publiée par `GET /health`. **Le contenu `1.3`** tire
+la version du contenu est `routes::CONTENT` (`native/cyberpunk/src/routes.rs`), publiée par `GET /health`. **Le contenu `1.4`** ajoute
+[`campaign`](#campaign) et ne change aucune autre réponse. Le contenu `1.3` tirait déjà
 chaque hasard de sa source — qui choisit, le deck de chaque siège, les dés — et rend l'état `1.16`, dont `randomDraws` les compte
 une à une : sous une même graine, une partie n'est plus celle du contenu `1.2`
 ([E14/0.1](../../../../../docs/tasks/cyberpunk/E14-simulations/0.1-le-hasard-tire-par-source.md#livree)).
@@ -33,6 +34,7 @@ le nomme par l'une des [deux erreurs](#erreurs-nommees), aucune route ne répond
 | [`answer`](#answer) | chaque genre de réponse, ou son refus avec sa règle ; sans demande ouverte, le refus `nothing_asked` (`7.4` au tour 0, `8.1` ensuite) |
 | [`play`](#play) | une partie entière, de deux listes au résultat |
 | [`origin`](#origin), [`decide`](#decide), [`view`](#view), [`step`](#step), [`journal`](#journal), [`concede`](#concede) | [les six routes d'une session](#routes-e12) |
+| [`campaign`](#campaign) | une campagne de simulations entière, dont elle ne rend que la synthèse |
 
 Les pas, les demandes et les réponses sont décrits, règle par règle, dans [le point d'entrée du moteur](README.md) ; la
 fiche qui a livré chacun est dans [E11](../../../../../docs/tasks/cyberpunk/E11-moteur-rust/README.md) et
@@ -165,8 +167,8 @@ Une partie qui ne finit pas dans sa borne (`whole_game.rs`), ou qu'une garde arr
 un défaut du moteur : ici `500 engine_failure`, le message au journal du service.
 
 <a id="la-duree"></a>
-**La durée `engine`** — `play` est la seule route où ce moteur se mesure
-([les durées](../../../../../native/core/CONTRACT.md#durees)) : de l'origine bâtie au résultat, les pas, les offres, les
+**La durée `engine`** — `play` et [`campaign`](#campaign) sont les seules routes où ce moteur se mesure
+([les durées](../../../../../native/core/CONTRACT.md#durees)). Pour `play`, elle va de l'origine bâtie au résultat, les pas, les offres, les
 réponses des comportements et la liste des faits, **le temps de l'empreinte et de la trace retiré**
 (`native/cyberpunk/src/whole_game.rs`, « la durée »). Le `result` ne la porte pas.
 
@@ -529,6 +531,39 @@ La route n'a aucune garde : tout état qui se lit reçoit sa concession ou son r
 ```json
 {"code":"game_over","rule":"1.16","message":"The game has already ended (concession): seat 0 has nothing to concede (1.16)."}
 ```
+
+<a id="campaign"></a>
+## `POST /cyberpunk_tcg/campaign` — jouer une campagne
+
+Une [configuration](campaign.md), une graine et les listes → [la synthèse](synthesis.md), et rien d'autre de ses parties
+([E14/3.1](../../../../../docs/tasks/cyberpunk/E14-simulations/3.1-la-campagne-jouee-par-le-service.md)). Son module est `campaign/`, lu et servi par
+`routes/campaign.rs`.
+
+| Clef | Valeur |
+|---|---|
+| `configuration` | [la configuration](campaign.md#clefs), ses huit clefs exactes |
+| `seed` | la graine de la campagne, un entier ; [celle de chaque partie](campaign.md#la-graine) en vient |
+| `deck` | le deck étudié, `{"name", "list", "signature"}` : son nom est `configuration.deck`, `list` est son texte comme pour [`play`](#play), `signature` [son code de domaines](campaign.md#signature), reçu et jamais calculé |
+| `opponents` | les listes adverses, de la même forme, dans n'importe quel ordre : celles que nomme `opponents.lists`, ni plus ni moins, ou toutes celles de `opponents.signature` |
+
+**`200 result`** : la synthèse, écrite dans [l'ordre de ses lignes](synthesis.md#comparer). Elle ne dépend ni du nombre de fils, ni de l'ordre des
+listes et des variantes de la requête ; la durée `engine` est le temps passé à la jouer. **Les fils** :
+`configuration.threads`, ramené à [ce que le service accorde](../../../../../native/core/CONTRACT.md#campagne).
+
+| Refus | Quand |
+|---|---|
+| `422 deck_refused` | une liste que la règle 7.3 refuse, comme pour `play` |
+| `400 bad_request` | une configuration qui n'a pas sa forme, une valeur en double, des listes qui ne sont pas celles qu'elle demande |
+| `400 invalid_state`, `400 unserved_form` | une partie qu'une garde arrête : la campagne n'a pas de synthèse, le message dit `partie de rang N` |
+| `500 engine_failure` | un défaut du moteur, le rang de la partie au journal du service |
+
+Quand plusieurs parties échouent, c'est la première dans l'ordre joué qui est nommée, quel que soit le nombre de fils.
+
+```json
+{"contract":"1.2","content":"1.4","configuration":{"format":"1.0","deck":"gig_control_ggy","opponents":{"lists":["hanako_control_bbg"]},"behaviours":{"deck":"baseline","opponent":"baseline"},"seeds":4,"variants":[{"deckHand":"keep","opponentHand":null,"first":"deck"}],"synthesis":["measures"],"threads":12},"seed":7,"deck":{"name":"gig_control_ggy","list":"…","signature":"ggy"},"opponents":[{"name":"hanako_control_bbg","list":"…","signature":"bbg"}]}
+```
+
+→ `200 {"contract":"1.2","content":"1.4","result":{"format":"1.0","games":4,"opponents":[{"signature":"bbg","lists":["hanako_control_bbg"],"first":{"games":4,…},"second":{"games":0,…},"variants":null}]}}`
 
 <a id="erreurs-nommees"></a>
 ## Les deux erreurs nommées

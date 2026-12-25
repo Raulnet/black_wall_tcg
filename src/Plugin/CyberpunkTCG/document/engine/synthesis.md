@@ -3,8 +3,8 @@
 <a id="synthese"></a>
 
 Une synthèse est tout ce qu'une [campagne](campaign.md) garde de ses parties : des comptes, et rien de brut. Ce document dit
-ce que chaque compte veut dire et par quoi il se divise. Le moteur compte [une partie](README.md#les-comptes-d-une-partie) ;
-rien n'en additionne encore. Né avec la fiche
+ce que chaque compte veut dire et par quoi il se divise. Le moteur compte [une partie](README.md#les-comptes-d-une-partie),
+puis additionne [toutes celles d'une campagne](README.md#une-campagne). Né avec la fiche
 [cyberpunk E14/1.2](../../../../../docs/tasks/cyberpunk/E14-simulations/1.2-la-synthese-et-ses-comptes.md), sur
 l'[ADR 0897](../../../../../docs/adr/0897-les-simulations-se-cadrent-en-deux-etapes-apres-le-retrait-du-php-synthese-par-campagne-rien-de-brut.md)
 et l'[ADR 0900](../../../../../docs/adr/0900-les-simulations-ont-un-hasard-par-source-des-variantes-imposees-et-une-synthese-par-adversaire-position-et-main.md).
@@ -139,7 +139,7 @@ Chaque ligne porte trois sorts, chacun avec ses parties et ses victoires, `wins`
 
 **Une main exacte est rare**, et la synthèse grandit avec elles : tirées au hasard dans les neuf listes de référence, 1 000
 graines gardées et changées donnent environ 1 900 mains différentes par signature et par position, et 10 000 graines de 10 000 à
-19 000.
+19 000. Elles font l'essentiel d'une synthèse ([sa taille](speed.md#taille)).
 
 <a id="variantes"></a>
 ## `variants` — l'écart entre les variantes d'une même graine

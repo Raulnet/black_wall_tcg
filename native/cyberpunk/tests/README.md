@@ -1,7 +1,7 @@
 # Les vecteurs et les cas du moteur Cyberpunk TCG — des données figées
 
 <a id="figees"></a>
-**Plus rien ne réécrit les fichiers `.json` et `.jsonl` de ce dossier**, à deux exceptions près. Ils ont été écrits par le moteur PHP avant
+**Plus rien ne réécrit les fichiers `.json` et `.jsonl` de ce dossier**, à trois exceptions près. Ils ont été écrits par le moteur PHP avant
 son retrait ([E12/5.3](../../../docs/tasks/cyberpunk/E12-retrait-du-moteur-php/5.3-le-retrait-du-moteur-php.md#livree)) : les commandes et
 les scripts qui les produisaient sont partis avec lui, et se lisent sous l'étiquette git `cyberpunk-e12-gel-php`. Un en-tête (`header`)
 qui nomme une commande dit d'où le fichier vient, pas comment le refaire.
@@ -12,6 +12,7 @@ qui nomme une commande dit d'où le fichier vient, pas comment le refaire.
 | `states/`, `requests/`, `facts/`, `payments/` | des états, des offres et des faits recopiés du corpus | `state_contract.rs`, `request_contract.rs`, `fact_contract.rs`, `pay_contract.rs` |
 | `scenarios/` | 483 [cas de scénario](../../../src/Plugin/CyberpunkTCG/document/engine/scenario.md) et leurs livres | `make cyberpunk-rust-scenarios-check` |
 | `counted-games.json` | deux des 81 parties, leurs listes recopiées : celles dont les comptes sont établis à la main (E14/2.2) | `src/count/tests.rs` |
+| `campaign-vector.json` | une campagne de 36 parties et la synthèse que le moteur en rend (E14/3.1) — **réécrit** par `docker compose run --rm -T -e CAMPAIGN_WRITE=1 cargo cargo test --locked -p engine-cyberpunk --lib campaign::` | `src/campaign/tests.rs`, qui le tient à l'octet ; `CyberpunkCampaignPlayedTest`, qui le passe à la garde du plugin |
 | `scenarios-replay.json` | le registre de leur rejeu — **réécrit** par `make cyberpunk-rust-scenarios` | le même garde |
 
 <a id="reecriture-1-16"></a>
@@ -19,7 +20,7 @@ qui nomme une commande dit d'où le fichier vient, pas comment le refaire.
 ([E14/0.1](../../../docs/tasks/cyberpunk/E14-simulations/0.1-le-hasard-tire-par-source.md#livree)), qui dit ce qui a changé fichier par fichier. Depuis, les parties à graine et les
 tirages de ces fichiers sont ceux du Rust ; `chance-vector.json` reste tiré par le générateur de PHP, qu'il compare.
 
-L'autre exception est ce qu'on écrit à la main :
+La dernière exception est ce qu'on écrit à la main :
 
 - **une règle change** — l'attendu du vecteur ou du cas qu'elle contredit se corrige à la main, avec la règle citée dans le commit ;
 - **une branche nouvelle** — son cas s'écrit à la main, dans la forme de ses voisins, ou en test à côté du code ;

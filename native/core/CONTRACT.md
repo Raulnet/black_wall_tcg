@@ -1,4 +1,4 @@
-# Le contrat HTTP du moteur natif — forme `1.1`
+# Le contrat HTTP du moteur natif — forme `1.2`
 
 <a id="contrat"></a>
 
@@ -51,7 +51,7 @@ suivante.
 
 | Version | Ce qu'elle versionne | Où elle se lit | Valeur |
 |---|---|---|---|
-| `contract` | la forme : ce document | `native/core/src/contract.rs` (`CONTRACT`), `GET /health`, la première clef de chaque réponse | `1.1` |
+| `contract` | la forme : ce document | `native/core/src/contract.rs` (`CONTRACT`), `GET /health`, la première clef de chaque réponse | `1.2` |
 | `content` | le contenu des routes d'UN jeu : son document | le moteur du jeu (`GameEngine::content()`), `GET /health` par jeu, la deuxième clef de chaque réponse d'un moteur | celle du jeu |
 
 Toutes deux s'écrivent `MAJEUR.MINEUR`, des chiffres seulement. **Une requête de jeu porte les deux** dans son
@@ -59,10 +59,10 @@ enveloppe, et le service l'accepte si le majeur est le même que le sien et que 
 (`contract::accepts()`) : un majeur change quand une forme existante change, un mineur ajoute. Sinon,
 `400 unsupported_contract` ou `400 unsupported_content`.
 
-**Monter un numéro change chaque réponse**, puisque chacune commence par les deux. La forme `1.1` annonce les dix routes de jeu et
-la clef optionnelle `fingerprint` de `play`, écrites sous `1.0` sans changer une réponse existante
+**Monter un numéro change chaque réponse**, puisque chacune commence par les deux. La forme `1.2` ajoute
+[la route `campaign`](#campagne) ; la forme `1.1` annonçait les dix autres routes de jeu et la clef optionnelle `fingerprint` de `play`, écrites sous `1.0` sans changer une réponse existante
 ([ADR 0894](../../docs/adr/0894-une-simulation-refuse-l-empreinte-d-une-partie-par-un-champ-de-la-requete.md#version)). Une requête
-écrite pour `1.0` est toujours acceptée, et sa réponse porte `1.1`.
+écrite pour `1.0` ou `1.1` est toujours acceptée, et sa réponse porte `1.2`.
 
 <a id="routes"></a>
 ## Les routes
@@ -80,8 +80,9 @@ la clef optionnelle `fingerprint` de `play`, écrites sous `1.0` sans changer un
 | `POST /{jeu}/step` | dire ce qui a mené d'un état au suivant, en forme d'écran, pour un siège |
 | `POST /{jeu}/journal` | servir à un siège des lignes du journal d'une partie, masquées à la lecture |
 | `POST /{jeu}/concede` | concéder : un état, un siège → l'état terminé, ou un refus de règle |
+| `POST /{jeu}/campaign` | jouer une campagne de simulations : une configuration, une graine, des listes → sa synthèse seule |
 
-`{jeu}` est le slug de la table `game` (`cyberpunk_tcg`). Les dix routes de jeu sont une liste **fermée**
+`{jeu}` est le slug de la table `game` (`cyberpunk_tcg`). Les onze routes de jeu sont une liste **fermée**
 (`GameRoute`) : un moteur n'en ajoute pas, et le core répond `404 no_route` à tout autre chemin, avant le moteur. Une
 chaîne de requête (`?…`) est ignorée.
 
@@ -89,7 +90,7 @@ chaîne de requête (`?…`) est ignorée.
 **Un moteur peut ne pas servir une route** : il la reconnaît quand même, vérifie l'enveloppe et répond `501 not_migrated` sous le
 nom de la route, jamais `404 no_route`, sans lire son contenu. Celui de Cyberpunk TCG les sert toutes.
 
-Les six dernières servent une session. Ce qu'elles ont de commun d'un jeu à l'autre, le reste étant au document du jeu :
+Les six qui vont d'`origin` à `concede` servent une session. Ce qu'elles ont de commun d'un jeu à l'autre, le reste étant au document du jeu :
 
 | Route | La requête porte | `result` porte |
 |---|---|---|
@@ -108,6 +109,14 @@ Les six dernières servent une session. Ce qu'elles ont de commun d'un jeu à l'
 **Une partie sans sa preuve.** Un moteur qui rend avec `play` de quoi prouver la partie — une empreinte, une trace — offre
 de la refuser par une clef optionnelle du même nom, à `false` : la réponse garde ses clefs, `null` là où rien n'a été
 calculé, les faits et la fin inchangés. C'est ce que demande une simulation.
+
+<a id="campagne"></a>
+**Une campagne est la seule requête qui prenne plusieurs fils pour elle.** Elle demande son nombre de fils dans sa configuration ; le
+service lui en accorde au plus [le plafond](#reglages) divisé par le nombre de requêtes qu'il sert à la fois, au moins un : un service à un fil
+la laisse aller jusqu'au plafond, et toutes les requêtes ensemble ne le dépassent jamais. `result` est la synthèse **seule**, la même à l'octet quel
+que soit ce nombre ; le journal du service dit combien ont joué. Ce que portent la configuration et la synthèse est au jeu ; ce que le core en
+fournit est le partage du travail (`threads::fold`, `GameEngine::handle_within`). La réponse n'arrive qu'à la fin, et
+une campagne occupe un fil du service jusque-là : à un fil, toute autre requête attend.
 
 <a id="enveloppe"></a>
 ## L'enveloppe d'une requête
@@ -200,13 +209,13 @@ Ces deux corps sont ceux du moteur de Cyberpunk, sur [deux états qu'aucune part
 <a id="exemples"></a>
 ## Un exemple par route
 
-Les réponses ci-dessous sont celles du service tel qu'il tourne, sur le moteur de Cyberpunk TCG (contenu `1.3`) ;
+Les réponses ci-dessous sont celles du service tel qu'il tourne, sur le moteur de Cyberpunk TCG (contenu `1.4`) ;
 `{"…":"…"}` abrège un état. Les requêtes entières, avec leurs états, sont dans le document du jeu.
 
 `GET /health` → `200`
 
 ```json
-{"service":"engine","version":"0.1.0","contract":"1.2","games":{"cyberpunk_tcg":"1.3"}}
+{"service":"engine","version":"0.1.0","contract":"1.2","games":{"cyberpunk_tcg":"1.4"}}
 ```
 
 `POST /cyberpunk_tcg/legal-actions`, un état où rien n'est demandé → `200`
@@ -240,10 +249,10 @@ erreurs, telles que le service les rend :
 | Requête | Statut | Corps |
 |---|---|---|
 | `POST /one_piece/advance`, `{}` | `404` | `{"contract":"1.2","error":{"code":"no_engine","message":"le jeu « one_piece » n'a pas de moteur enregistré"}}` |
-| `POST /cyberpunk_tcg/settle`, `{}` | `404` | `{"contract":"1.2","error":{"code":"no_route","message":"« settle » n'est pas une route de jeu ; les routes : advance, answer, legal-actions, play, origin, decide, view, step, journal, concede"}}` |
+| `POST /cyberpunk_tcg/settle`, `{}` | `404` | `{"contract":"1.2","error":{"code":"no_route","message":"« settle » n'est pas une route de jeu ; les routes : advance, answer, legal-actions, play, origin, decide, view, step, journal, concede, campaign"}}` |
 | `GET /cyberpunk_tcg/advance` | `405` | `{"contract":"1.2","error":{"code":"method_not_allowed","message":"/cyberpunk_tcg/advance ne répond qu'à POST, pas à GET"}}` |
 | `POST /cyberpunk_tcg/advance`, `state=1` | `400` | `{"contract":"1.2","error":{"code":"bad_request","message":"le corps de la requête n'est pas du JSON : expected value at line 1 column 1"}}` |
-| `POST /cyberpunk_tcg/legal-actions`, `{"contract":"2.0",…}` | `400` | `{"contract":"1.2","error":{"code":"unsupported_contract","message":"le service sert « contract » en 1.1, la requête demande 2.0"}}` |
+| `POST /cyberpunk_tcg/legal-actions`, `{"contract":"2.0",…}` | `400` | `{"contract":"1.2","error":{"code":"unsupported_contract","message":"le service sert « contract » en 1.2, la requête demande 2.0"}}` |
 
 <a id="ecriture"></a>
 ## L'écriture d'une réponse
@@ -263,6 +272,8 @@ Une simulation peut aussitôt le jouer [sur plusieurs fils](#fils), sans rien é
 requête et des données qui ne changent plus. Le trait exige `Send + Sync`, donc un état partagé et modifiable sans verrou ne se
 compile pas ; un état derrière un verrou se compile, et c'est à lui de ne pas en avoir.
 
-Une quatrième méthode, `reference_games()`, est optionnelle et hors de ce contrat HTTP : aucune route ne l'appelle. Un
+`handle_within()` est optionnelle : un moteur l'écrit pour servir [une campagne](#campagne) sur plusieurs fils.
+
+Une autre, `reference_games()`, est optionnelle aussi et hors de ce contrat HTTP : aucune route ne l'appelle. Un
 moteur l'écrit pour être mesuré par le banc de vitesse du core, `make engine-bench GAME={slug}`, à un fil ou à `THREADS=N`
 ([ADR 0892](../../docs/adr/0892-un-moteur-natif-fournit-ses-parties-de-reference-au-banc-du-core.md)).

@@ -98,7 +98,7 @@ de la mise en place à la victoire.
   fait — [la boucle](document/engine/README.md#la-boucle).
 - **Le moteur tire tout son hasard d'un port à deux sources**, la graine ou une déclaration (ADR 0665) — [le
   hasard](document/engine/README.md#le-hasard).
-- **Il répond par un contrat HTTP versionné**, dix routes de jeu, toutes servies — [le contenu](document/engine/http.md) —, que le
+- **Il répond par un contrat HTTP versionné**, onze routes de jeu, toutes servies — [le contenu](document/engine/http.md) —, que le
   PHP interroge par le contrat du Core (`NativeGameEngineInterface`, `Native/CyberpunkNativeGameEngine`) : les sessions, les
   fixtures et la mesure y passent, et un service arrêté est une erreur, jamais une partie jouée autrement —
   [les sessions](document/engine/README.md#le-reglage-des-sessions).

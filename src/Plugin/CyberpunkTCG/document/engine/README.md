@@ -205,7 +205,7 @@ compteur avançant pareil : l'état garde sa forme.
 - **une main** : le siège répond `keep_hand` (7.9.2) ou `use_mulligan` (7.9.3), que son comportement l'ait choisi ou non.
 
 La réponse imposée est jugée contre l'offre et laisse son fait comme une autre. L'imposition se donne à l'appel Rust
-(`whole_game::play_counted`, `whole_game::play`) avec l'état d'origine ; elle n'entre ni dans l'état, ni dans une route : rejouer une
+(`whole_game::play_counted`, `whole_game::play`) avec l'état d'origine ; elle n'entre pas dans l'état, et la seule route qui en prenne est [`campaign`](http.md#campaign), par ses variantes : rejouer une
 partie imposée depuis son origine demande de la redire. Sur une même graine, les huit variantes ont les mêmes decks mélangés, les mêmes
 dés, et un siège qui change sa main y reçoit toujours la même (`native/cyberpunk/tests/chance_by_source.rs`).
 
@@ -232,7 +232,7 @@ précédente ([la relecture](state.md#version)). La forme est tenue par `Resourc
 sont dans [`.agent/database.md`](../../.agent/database.md#versions).
 
 <a id="le-contrat-http"></a>
-**Le moteur répond par un contrat HTTP versionné**, dix routes de jeu — [le contenu de Cyberpunk](http.md), [la forme
+**Le moteur répond par un contrat HTTP versionné**, onze routes de jeu — [le contenu de Cyberpunk](http.md), [la forme
 commune](../../../../../native/core/CONTRACT.md).
 
 <a id="ce-qui-le-tient"></a>
@@ -844,13 +844,31 @@ avec leur machine, sont dans [`speed.md`](speed.md)** : le débit à un et à se
 le limite, la mesure du plafond de fils et ce qu'il donne pour une campagne. Le plafond se règle dans
 [`native_config.json`](native-config.md), propre à la machine. `speed.md` est écrit à la main, sans garde : une vitesse n'est jamais un seuil.
 
+<a id="une-campagne"></a>
+## Une campagne — `campaign/`
+
+[`POST /cyberpunk_tcg/campaign`](http.md#campaign) joue toutes les parties d'une [configuration](campaign.md) et n'en garde que
+[la synthèse](synthesis.md) ([E14/3.1](../../../../../docs/tasks/cyberpunk/E14-simulations/3.1-la-campagne-jouee-par-le-service.md)).
+
+| Fichier | Ce qu'il fait |
+|---|---|
+| `campaign/configuration.rs` | la configuration relue, chaque clef exigée ; une variante dite en sièges |
+| `campaign/mod.rs` | [le rang et la graine d'une partie](campaign.md#le-rang), les parties jouées, une seule rejouée |
+| `campaign/synthesis.rs` | les comptes additionnés par signature, les variantes d'un départ comparées, la synthèse écrite |
+| `routes/campaign.rs` | la route : le corps lu, une partie interrompue nommée par son rang |
+
+**Le nombre de fils ne change pas un octet** : un fil prend un départ entier, toutes ses variantes à la suite, et des entiers rangés par nom
+s'additionnent dans n'importe quel ordre. Le partage du travail est au core (`threads::fold`). Une petite campagne jouée est suivie,
+`native/cyberpunk/tests/campaign-vector.json` : le moteur la tient à l'octet, et la garde du plugin la relit
+(`CyberpunkCampaignPlayedTest`).
+
 <a id="les-comptes-d-une-partie"></a>
 ## Les comptes d'une partie — `count/`
 
 Ce que [la synthèse d'une campagne](synthesis.md) compte d'UNE partie, tenu pendant qu'elle se joue
 ([E14/2.2](../../../../../docs/tasks/cyberpunk/E14-simulations/2.2-les-comptes-d-une-partie-en-rust.md),
 [2.4](../../../../../docs/tasks/cyberpunk/E14-simulations/2.4-la-main-de-depart-dans-les-comptes.md)) : son issue, `actions`, `measures` et
-`openingHand`, pour le deck d'un siège. Pas l'addition de plusieurs parties. Aucune route ne les sert.
+`openingHand`, pour le deck d'un siège. [Une campagne](#une-campagne) les additionne.
 
 | Fichier | Ce qu'il fait |
 |---|---|

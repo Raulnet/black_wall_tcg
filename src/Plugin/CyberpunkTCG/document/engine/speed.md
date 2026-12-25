@@ -210,6 +210,24 @@ a été chronométré pour les vérifier.
 | vu de PHP, seize fils | 6,5 s | 6,2 s, deux fois | 11 min | non joué ; 13 min au débit de 100 000 parties (76 s) |
 | le PHP | 14 min | non joué | 23 h | non joué |
 
+<a id="campagne-jouee"></a>
+**Par sa route**, [`campaign`](http.md#campaign), une campagne ne paie plus l'aller-retour de chaque partie. Mesuré le 2026-12-25
+([E14/3.1](../../../../../docs/tasks/cyberpunk/E14-simulations/3.1-la-campagne-jouee-par-le-service.md#mesures)), `yyr_river` contre `hanako_control_bbg` et `gig_control_ggy` en huit
+variantes, toute la synthèse demandée, **une seule passe courte par ligne** :
+
+| Fils | Parties | Durée | Parties/s |
+|---:|---:|---:|---:|
+| 1 | 2 000 | 4,4 s | 450 |
+| 4 | 8 000 | 5,5 s | 1 463 |
+| 12 | 16 000 | 5,6 s | 2 832 |
+
+Ce sont des débits de départ, processeur froid : à douze fils, [le plafond](#plafond) dit ce qu'il en reste après quelques minutes.
+
+<a id="taille"></a>
+**La synthèse de ces 16 000 parties pèse 2,2 Mo**, 94 Ko compressée (gzip). Les mains exactes en font 88 % : 1 928 lignes par signature et par
+position pour 1 000 graines. Elle grandit avec les graines et les signatures, pas avec les listes d'une même signature ni, sauf les
+mulligans, avec les variantes : 0,25 Mo par signature à 125 graines, 0,63 à 500, 1,1 à 1 000.
+
 **Au-delà d'une à deux minutes sur seize fils, compter une fois et demie le temps calculé.** Ces temps sont ceux de parties
 `baseline` : une politique qui réfléchit plus longtemps en prendra davantage, et rien n'y compte l'écriture des résultats.
 

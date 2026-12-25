@@ -45,6 +45,9 @@ erreur, et le journal le dit.
 Les fils du service servent tous les jeux : avec plusieurs sections, c'est le plus petit plafond qui vaut. Le banc de vitesse
 (`make engine-bench THREADS=…`) ne lit pas ce fichier : il sert à mesurer au-delà du plafond.
 
+**Une campagne lance ses propres fils**, même quand le service n'en a qu'un : ceux que demande sa configuration, au plus le plafond
+([la règle](../../../../../native/core/CONTRACT.md#campagne)). `ENGINE_THREADS` ne lui sert à rien ; plus de fils au service lui en laissent moins.
+
 <a id="changer"></a>
 ## Le créer, le changer
 
