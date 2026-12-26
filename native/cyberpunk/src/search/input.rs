@@ -2,8 +2,9 @@
 //!
 //! | Champ | Ce qu'il dit |
 //! |---|---|
-//! | `state` | la clef `state` de la vue : l'état masqué pour ce siège ([ce qu'il en retire](crate::view::mask#etat)) |
+//! | `state` | la clef `state` de la vue : l'état masqué pour ce siège ([ce qu'il en retire](crate::view::mask#etat)), plus [ce qui est public](self#les-faits-publics) |
 //! | `actions` | l'offre faite à ce siège, une carte cachée nommée par sa place ; vide quand un autre est demandé |
+//! | `departed` | la zone et la Power qu'avait un voleur parti, par effet : la vue ne la sert pas |
 //! | `unseen` | par joueur, ses places cachées et les cartes de sa liste qui les remplissent |
 //!
 //! <a id="les-non-vues"></a>
@@ -16,9 +17,22 @@
 //! Legends ; une carte cachée de la main, du deck ou de l'Eddies area est de son main deck. Il y a toujours autant de
 //! places que de cartes non vues.
 //!
+//! <a id="la-carte-d-un-effet"></a>
+//! **La carte d'un effet en cours se lit**, où qu'elle soit partie : l'effet est public, et les deux joueurs l'ont vue
+//! le produire. Tant qu'il attend, se résout ou dure, sa source garde sa carte dans `state`, et sa place est rangée dans
+//! [`Unseen::known`], hors des ensembles à tirer. L'effet éteint, elle redevient non vue (ADR 0913).
+//!
+//! <a id="les-faits-publics"></a>
+//! **Deux faits que les deux joueurs ont vus entrent aussi**, que la vue du plateau ne sert pas : la dernière Power d'un
+//! voleur parti (`departed`), et chaque « première fois ce tour » passée, qu'un exemplaire de sa carte soit visible ou
+//! non. Une telle marque ne montre aucune carte : le moteur l'écrit pour chaque exemplaire de la partie, où qu'il
+//! soit ([`crate::effect::event::hearing`]), si bien qu'elle se déduit des listes et de l'événement. **Une seule n'entre
+//! pas** : celle qui parle d'une pièce que le siège ne voit plus, parce que la pièce est le plus souvent l'exemplaire même
+//! dont la marque dit la carte.
+//!
 //! <a id="sans-memoire"></a>
-//! **Aucune mémoire** : ce qu'un siège a vu et ne voit plus — une carte regardée, révélée ou remise en main — est non vu
-//! comme le reste.
+//! **Aucune autre mémoire** : ce qu'un siège a vu et ne voit plus — une carte regardée, révélée ou remise en main — est
+//! non vu comme le reste.
 
 use std::collections::HashSet;
 
@@ -28,8 +42,9 @@ use crate::deck::GameDeck;
 use crate::referee::Guard;
 use crate::request::LegalAction;
 use crate::setup;
-use crate::state::{ZoneKind, to_php_json};
-use crate::view::mask::{self, MaskedCard, MaskedSource, MaskedState, MaskedZones};
+use crate::state::{EffectInstance, Effects, GameState, ZoneKind, to_php_json};
+use crate::view::hidden;
+use crate::view::mask::{self, MaskedCard, MaskedEffects, MaskedMark, MaskedSource, MaskedState, MaskedZones};
 use crate::view::{HiddenCards, Reading};
 
 /// Ce que la recherche lit. Elle ne se bâtit que d'une vue de siège ([`SearchInput::of`]).
@@ -39,6 +54,7 @@ pub struct SearchInput<'a> {
     pub(crate) state: MaskedState<'a>,
     #[serde(serialize_with = "ids")]
     actions: Vec<LegalAction>,
+    pub(crate) departed: Vec<Departed>,
     unseen: [Unseen; 2],
 }
 
@@ -47,6 +63,8 @@ pub struct SearchInput<'a> {
 pub struct Unseen {
     pub legends: UnseenPool,
     pub main: UnseenPool,
+    /// Ses places cachées dont la carte se sait : [la source d'un effet en cours](self#la-carte-d-un-effet).
+    pub known: Vec<KnownCard>,
 }
 
 /// Des places cachées, et les cartes parmi lesquelles elles se tirent : autant des unes que des autres.
@@ -79,6 +97,22 @@ pub struct UnseenCard {
     pub card: String,
 }
 
+/// Une place cachée, et la carte qui s'y trouve.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct KnownCard {
+    pub place: HiddenPlace,
+    pub card: UnseenCard,
+}
+
+/// Le voleur que l'effet `effect` nomme a quitté le plateau avant de voler : ce qu'il était alors
+/// ([`crate::state::DepartedThief`]). Laquelle c'est se lit des liaisons de l'effet, par sa place si elle est cachée.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub(crate) struct Departed {
+    pub(crate) effect: i64,
+    pub(crate) zone: ZoneKind,
+    pub(crate) power: i64,
+}
+
 impl<'a> SearchInput<'a> {
     /// `decks` : les deux listes de la partie, celle du siège 0 puis celle du siège 1. Refuse une lecture sans siège, et des
     /// listes qui ne sont pas celles de la partie.
@@ -90,12 +124,13 @@ impl<'a> SearchInput<'a> {
             ));
         };
         let state = masked(reading);
-        let unseen = unseen(&state, decks)?;
+        let unseen = unseen(&state, known(reading), decks)?;
 
         Ok(SearchInput {
             viewer,
             state,
             actions: actions(reading, viewer)?,
+            departed: departed(&reading.state().effects),
             unseen,
         })
     }
@@ -131,8 +166,93 @@ fn masked<'a>(reading: &'a Reading<'_>) -> MaskedState<'a> {
         seat.sold_this_turn = seat.sold_this_turn.map(|id| hidden.name(id));
         seat.called_this_turn = seat.called_this_turn.map(|id| hidden.name(id));
     }
+    show(&mut state.effects, &reading.state().effects, hidden);
 
     state
+}
+
+/// Les sources des effets et les premières fois passées, dites en entier : [la carte](self#la-carte-d-un-effet) et
+/// [les faits](self#les-faits-publics) que la vue du plateau tait.
+fn show<'a>(masked: &mut MaskedEffects<'a>, effects: &'a Effects, hidden: &'a HiddenCards) {
+    let resolutions = masked.resolving.iter_mut().chain(&mut masked.suspended);
+    let shown = masked.pending.iter_mut().chain(resolutions.map(|one| &mut one.effect));
+    for (one, effect) in shown.zip(instances(effects)) {
+        one.source = MaskedSource::Seen(&effect.source);
+    }
+    for (one, effect) in masked.lasting.iter_mut().zip(&effects.lasting) {
+        one.source = MaskedSource::Seen(&effect.source);
+    }
+    for (one, effect) in masked.delayed.iter_mut().zip(&effects.delayed) {
+        one.source = MaskedSource::Seen(&effect.source);
+    }
+    let sources = sources(effects);
+    let told = |about: &str| !hidden.hides(about) || sources.contains(about);
+    let marks = effects.once_per_turn.iter();
+    masked.once_per_turn = marks
+        .filter(|mark| mark.about.as_deref().is_none_or(told))
+        .map(|mark| MaskedMark::of(mark, hidden))
+        .collect();
+}
+
+/// Les effets en attente, puis celui qui se résout, puis celui qu'un remplacement a suspendu.
+fn instances(effects: &Effects) -> impl Iterator<Item = &EffectInstance> {
+    let resolutions = effects.resolving.iter().chain(&effects.suspended);
+
+    effects.pending.iter().chain(resolutions.map(|one| &one.effect))
+}
+
+/// Les identités des sources de tous les effets, celles des remplacements qu'une action attend comprises.
+fn sources(effects: &Effects) -> HashSet<&str> {
+    let lasting = effects.lasting.iter().map(|effect| &effect.source);
+    let delayed = effects.delayed.iter().map(|effect| &effect.source);
+    let sources = instances(effects)
+        .map(|effect| &effect.source)
+        .chain(lasting)
+        .chain(delayed);
+
+    sources
+        .map(|source| source.id.as_str())
+        .chain(effects.replaced.iter().map(|mark| mark.card.as_str()))
+        .collect()
+}
+
+/// Par joueur, les places cachées où se trouve la source d'un effet, et leur carte.
+fn known(reading: &Reading) -> [Vec<KnownCard>; 2] {
+    let state: &GameState = reading.state();
+    let sources = sources(&state.effects);
+    let of = |seat: usize| {
+        let cards = hidden::card_zones(&state.seats[seat]).into_iter();
+        let cards = cards.flat_map(|(zone, _, cards)| cards.iter().map(move |card| (zone, card)));
+
+        cards
+            .filter(|(_, card)| sources.contains(card.id.as_str()) && reading.hidden().hides(&card.id))
+            .map(|(zone, card)| KnownCard {
+                place: HiddenPlace {
+                    zone,
+                    name: reading.hidden().name(&card.id).to_owned(),
+                },
+                card: UnseenCard {
+                    id: card.id.clone(),
+                    card: card.card.slug().to_owned(),
+                },
+            })
+            .collect()
+    };
+
+    [of(0), of(1)]
+}
+
+/// Les voleurs partis, effet par effet.
+fn departed(effects: &Effects) -> Vec<Departed> {
+    let departed = instances(effects).filter_map(|effect| {
+        effect.thief.as_ref().map(|thief| Departed {
+            effect: effect.id,
+            zone: thief.zone,
+            power: thief.power,
+        })
+    });
+
+    departed.collect()
 }
 
 /// L'offre du siège, ses pièces nommées pour lui ; l'action que le moteur juge, à côté de chacune, ne passe pas.
@@ -146,10 +266,17 @@ fn actions(reading: &Reading, viewer: i64) -> Result<Vec<LegalAction>, Guard> {
     Ok(named.into_iter().map(|(action, _judged)| action).collect())
 }
 
-/// Les places cachées et les cartes [non vues](self#les-non-vues), lues de l'état MASQUÉ et des listes.
-fn unseen(state: &MaskedState, decks: [&GameDeck<'_>; 2]) -> Result<[Unseen; 2], Guard> {
-    let mut unseen = [Unseen::default(), Unseen::default()];
+/// Les places cachées et les cartes [non vues](self#les-non-vues), lues de l'état MASQUÉ, des places dont la carte se sait
+/// et des listes.
+fn unseen(state: &MaskedState, known: [Vec<KnownCard>; 2], decks: [&GameDeck<'_>; 2]) -> Result<[Unseen; 2], Guard> {
+    let mut unseen = known.map(|known| Unseen {
+        known,
+        ..Unseen::default()
+    });
+    // La source d'un effet est vue, dans une zone cachée ou dans aucune (4.14.2).
     let mut seen: HashSet<&str> = held(state).collect();
+    let told: Vec<KnownCard> = unseen.iter().flat_map(|one| one.known.clone()).collect();
+    seen.extend(told.iter().map(|one| one.card.id.as_str()));
     for (one, seat) in unseen.iter_mut().zip(&state.seats) {
         for (zone, cards) in card_zones(&seat.zones) {
             for card in cards {
@@ -157,6 +284,7 @@ fn unseen(state: &MaskedState, decks: [&GameDeck<'_>; 2]) -> Result<[Unseen; 2],
                     MaskedCard::Seen(card) => {
                         seen.insert(&card.id);
                     }
+                    MaskedCard::Hidden { id, .. } if told.iter().any(|one| one.place.name == *id) => {}
                     MaskedCard::Hidden { id, .. } => one.pool(zone).places.push(HiddenPlace {
                         zone,
                         name: (*id).to_owned(),

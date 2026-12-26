@@ -261,6 +261,7 @@ make cyberpunk-rust-offer-check                                   # and for ever
 make cyberpunk-rust-pay-check                                     # every payment of those games replayed (E11/2.4)
 make cyberpunk-rust-invariant-check                               # and every state held to the invariants (E11/2.2)
 make cyberpunk-rust-search-check                                  # and what a search reads of it, the same whatever is hidden from its seat (E15/1.1)
+make cyberpunk-rust-world-check                                   # and the worlds it draws of the hidden part, each legal and played to its end (E15/2.1)
 # Its 483 scenario cases, frozen data like the vectors beside them (native/cyberpunk/tests/), replayed: the tracked register
 # native/cyberpunk/tests/scenarios-replay.json says, case by case, replayed to the byte, unplayable and why, or differing
 make cyberpunk-rust-scenarios                                     # rewrites it; make cyberpunk-rust-scenarios-check is its guard

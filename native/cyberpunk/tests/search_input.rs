@@ -5,48 +5,21 @@
 #[path = "../src/bin/corpus/twin.rs"]
 mod twin;
 
+mod played;
+
 use engine_cyberpunk::cards::CardBook;
 use engine_cyberpunk::chance::Chance;
-use engine_cyberpunk::deck::{self, GameDeck};
+use engine_cyberpunk::deck::GameDeck;
 use engine_cyberpunk::referee::Referee;
-use engine_cyberpunk::reference::BEHAVIOURS;
 use engine_cyberpunk::search::SearchInput;
-use engine_cyberpunk::setup::{self, Imposed};
-use engine_cyberpunk::state::{self, CURRENT, EffectInstance, EffectSource, GameState, ZoneKind};
+use engine_cyberpunk::state::{
+    CardInstance, DepartedThief, EffectDuration, EffectInstance, EffectSource, GameState, LastingEffect, TurnMark,
+    ZoneKind,
+};
 use engine_cyberpunk::view::Reading;
-use engine_cyberpunk::whole_game::{self, MAX_TURNS};
+use played::{Game, games};
 use serde_json::Value;
 use twin::{Proof, Tally};
-
-/// Deux des 81 parties, leurs listes recopiées (`counted-games.json`) : les decks, et chaque état.
-struct Game<'a> {
-    decks: [GameDeck<'a>; 2],
-    states: Vec<GameState>,
-}
-
-fn games(book: &CardBook) -> Vec<Game<'_>> {
-    let data: Value = serde_json::from_str(include_str!("counted-games.json")).unwrap();
-    let deck = |name: &Value| deck::read(data["lists"][name.as_str().unwrap()].as_str().unwrap(), book).unwrap();
-    let games = data["games"].as_array().unwrap().iter();
-
-    games
-        .map(|game| {
-            let decks = [deck(&game["lists"][0]), deck(&game["lists"][1])];
-            let origin = setup::origin(&decks[0], &decks[1], game["seed"].as_i64());
-            let whole = whole_game::play(origin.clone(), Imposed::NOTHING, BEHAVIOURS, true, "", MAX_TURNS).unwrap();
-            assert!(whole.fingerprint.starts_with(game["fingerprint"].as_str().unwrap()));
-            let left = whole.trace.unwrap().into_iter().map(|entry| {
-                let entry: Value = serde_json::from_str(&entry).unwrap();
-                state::read(CURRENT, &entry["state"].to_string()).unwrap()
-            });
-
-            Game {
-                decks,
-                states: std::iter::once(origin).chain(left).collect(),
-            }
-        })
-        .collect()
-}
 
 /// L'entrée du siège, sans offre, et ce que `read` en dit.
 fn read<T>(
@@ -171,15 +144,7 @@ fn un_program_en_cours_de_jeu_est_vu() {
     state.effects.pending.push(EffectInstance {
         id: 1,
         controller: 1,
-        source: EffectSource {
-            id: card.id.clone(),
-            card: card.card.slug().to_owned(),
-            owner: 1,
-            seat: None,
-            zone: None,
-            face_up: true,
-            power: None,
-        },
+        source: program(&card),
         line: 0,
         trigger: None,
         node: None,
@@ -201,4 +166,117 @@ fn une_lecture_sans_siege_ou_d_autres_listes_sont_refusees() {
 
     assert!(refused(None, [first, second]).starts_with("search_without_seat"));
     assert!(refused(Some(0), [second, first]).starts_with("not_these_lists"));
+}
+
+/// La source d'un Program joué : hors de toute zone, face visible (4.14.2).
+fn program(card: &CardInstance) -> EffectSource {
+    EffectSource {
+        id: card.id.clone(),
+        card: card.card.slug().to_owned(),
+        owner: card.owner,
+        seat: None,
+        zone: None,
+        face_up: true,
+        power: None,
+    }
+}
+
+/// Un Program joué par le siège 1, remis sous son deck, dont l'effet « ce tour » dure : comme Pyramid Song.
+fn after_a_lasting_program(state: &mut GameState) -> CardInstance {
+    let card = state.seats[1].zones.hand.remove(0);
+    state.seats[1].zones.deck.push(card.clone());
+    state.effects.lasting.push(LastingEffect {
+        source: program(&card),
+        controller: 1,
+        line: 0,
+        at: "effects.0".to_owned(),
+        cards: Vec::new(),
+        amount: None,
+        duration: EffectDuration::ThisTurn,
+        while_: None,
+        turn: state.turn,
+    });
+
+    card
+}
+
+#[test]
+fn la_carte_d_un_effet_qui_dure_se_lit_au_deck_et_redevient_non_vue_quand_il_finit() {
+    let games = games(CardBook::shared().unwrap());
+    let (game, mut state) = after_a_sale(&games);
+    let decks = [&game.decks[0], &game.decks[1]];
+    let card = after_a_lasting_program(&mut state);
+    let place = format!("s1-deck-{:02}", state.seats[1].zones.deck.len() - 1);
+    let told = |state: &GameState| {
+        read(state, Some(0), decks, |input| {
+            let unseen = input.unseen(1);
+            let known = unseen.known.iter();
+            let known: Vec<_> = known
+                .map(|one| (one.place.name.clone(), one.card.id.clone(), one.card.card.clone()))
+                .collect();
+            let drawn = unseen.main.cards.iter().any(|one| one.id == card.id);
+            let to_fill = unseen.main.places.iter().any(|one| one.name == place);
+
+            (known, drawn, to_fill)
+        })
+        .unwrap()
+    };
+
+    let slug = card.card.slug().to_owned();
+    assert_eq!(
+        told(&state),
+        (vec![(place.clone(), card.id.clone(), slug)], false, false)
+    );
+
+    state.effects.lasting.clear();
+    assert_eq!(told(&state), (Vec::new(), true, true));
+}
+
+#[test]
+fn une_premiere_fois_passee_entre_sauf_quand_elle_parle_d_une_piece_cachee() {
+    let games = games(CardBook::shared().unwrap());
+    let (game, mut state) = after_a_sale(&games);
+    let hidden = state.seats[1].zones.hand[0].clone();
+    let seen = state.seats[0].zones.hand[0].id.clone();
+    let mark = |about: Option<&str>| TurnMark {
+        card: hidden.card.slug().to_owned(),
+        line: 0,
+        seat: 1,
+        about: about.map(str::to_owned),
+        turn: 3,
+    };
+    state.effects.once_per_turn = vec![mark(None), mark(Some(&seen)), mark(Some(&hidden.id))];
+    let entry = read(&state, Some(0), [&game.decks[0], &game.decks[1]], |input| input.write()).unwrap();
+    let entry: Value = serde_json::from_str(&entry).unwrap();
+    let marks = entry["state"]["effects"]["oncePerTurn"].as_array().unwrap();
+
+    let abouts: Vec<Option<&str>> = marks.iter().map(|mark| mark["about"].as_str()).collect();
+    assert_eq!(abouts, [None, Some(seen.as_str())]);
+}
+
+#[test]
+fn la_derniere_power_d_un_voleur_parti_entre() {
+    let games = games(CardBook::shared().unwrap());
+    let (game, mut state) = after_a_sale(&games);
+    let card = state.seats[1].zones.hand.remove(0);
+    state.effects.pending.push(EffectInstance {
+        id: 4,
+        controller: 1,
+        source: program(&card),
+        line: 0,
+        trigger: None,
+        node: None,
+        bound: Vec::new(),
+        thief: Some(DepartedThief {
+            zone: ZoneKind::Field,
+            power: 7,
+        }),
+    });
+    let entry = read(&state, Some(0), [&game.decks[0], &game.decks[1]], |input| input.write()).unwrap();
+    let entry: Value = serde_json::from_str(&entry).unwrap();
+
+    assert_eq!(
+        entry["departed"],
+        serde_json::json!([{"effect": 4, "zone": "field", "power": 7}])
+    );
 }

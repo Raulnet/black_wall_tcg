@@ -508,7 +508,7 @@ pub(crate) struct MaskedMark<'a> {
 }
 
 impl<'a> MaskedMark<'a> {
-    fn of(mark: &'a TurnMark, hidden: &'a HiddenCards) -> MaskedMark<'a> {
+    pub(crate) fn of(mark: &'a TurnMark, hidden: &'a HiddenCards) -> MaskedMark<'a> {
         let TurnMark {
             card,
             line,

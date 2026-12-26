@@ -245,6 +245,7 @@ commune](../../../../../native/core/CONTRACT.md).
 | <a id="les-cas-de-scenario"></a>`make cyberpunk-rust-scenarios-check` | 483 [cas de scénario](scenario.md), chacun un état, des gestes et ce que le moteur doit rendre |
 | `make cyberpunk-rust-{state,fact,offer,pay,invariant}-check` | chaque état, fait, offre, paiement des 81 parties et des fixtures relu, rejoué et vérifié, sur le corpus que le moteur exporte |
 | `make cyberpunk-rust-search-check` | sur le même corpus, [ce que la recherche lit](#ce-que-la-recherche-lit) ne dépend de rien que son siège ne voit pas |
+| `make cyberpunk-rust-world-check` | sur le même corpus, [les mondes que la recherche tire](#les-mondes-tires) ne diffèrent de la partie que par ce qui est caché à son siège, et se jouent jusqu'au bout |
 | `make cyberpunk-rust-coverage-check`, `make cyberpunk-engine-coverage-check` | le verdict de chaque ligne et [le registre](#le-registre) |
 | `tests/Api/` | une partie de session par les routes du Core, masquée pour chaque siège |
 
@@ -851,14 +852,15 @@ le limite, la mesure du plafond de fils et ce qu'il donne pour une campagne. Le 
 La recherche d'un siège ([E15](../../../../../docs/tasks/cyberpunk/E15-siege-mcts/README.md)) ne reçoit d'une partie qu'une
 `SearchInput` ([`search/input.rs`](../../../../../native/cyberpunk/src/search/input.rs)), bâtie de [la vue de ce siège](state.md#projection) et
 des deux listes ([ADR 0896](../../../../../docs/adr/0896-le-mcts-peut-jouer-contre-un-humain-a-la-place-de-baseline.md)). L'état complet n'y
-entre pas. Elle n'est lue par aucun comportement aujourd'hui : ni le tirage de ce qui est caché, ni la recherche ne sont écrits.
+entre pas. [Les mondes](#les-mondes-tires) s'en tirent ; la recherche elle-même n'est pas écrite, et aucun comportement ne lit rien de tout cela.
 
 | Champ | Ce qu'il porte |
 |---|---|
 | `viewer` | le siège qui cherche |
-| `state` | la clef `state` de sa vue, l'état masqué |
+| `state` | la clef `state` de sa vue, l'état masqué, plus [ce que les deux joueurs ont vu](#la-recherche-les-faits-publics) |
 | `actions` | son offre, par identifiant, une carte cachée nommée par sa place ; `[]` quand l'autre siège est demandé |
-| `unseen[joueur]` | `legends` et `main` : les places cachées (`places`, zone et nom) et les cartes de sa liste parmi lesquelles elles se tirent (`cards`, identité et slug), autant des unes que des autres |
+| `departed` | par effet, la zone et la Power qu'avait son voleur parti avant de voler |
+| `unseen[joueur]` | `legends` et `main` : les places cachées (`places`, zone et nom) et les cartes de sa liste parmi lesquelles elles se tirent (`cards`, identité et slug), autant des unes que des autres ; `known` : les places cachées dont la carte se sait |
 
 **Règle par règle de visibilité** :
 
@@ -873,22 +875,56 @@ entre pas. Elle n'est lue par aucun comportement aujourd'hui : ni le tirage de c
 | un Eddie face caché, le sien compris | sa place, prêt ou dépensé ; il se tire du main deck non vu de ce joueur | `5.8.3.1`, `5.3.1.2` |
 | une carte qu'un effet en cours regarde, cherche ou révèle | la carte, à qui elle est montrée, tant que cet effet la montre | `5.7.4.3`, `11.17.1`, `11.18.3`, `11.18.4` |
 | la carte d'un Program en cours de jeu, dans aucune zone | la carte | `4.14.1`, `4.14.2` |
+| la source d'un effet en attente, en cours ou à durée, partie dans une zone cachée | la carte, et sa place | [ADR 0913](../../../../../docs/adr/0913-la-recherche-de-cyberpunk-est-sans-memoire-tire-au-hasard-descend-par-ucb1-dans-un-arbre-partage-et-une-combo-est-une-suite-de-cartes-jouees.md) |
 | la demande ouverte | son genre et son siège ; l'offre au seul siège demandé | [ADR 0681](../../../../../docs/adr/0681-la-nature-de-la-demande-posee-a-l-autre-siege-est-publique-ses-choix-restent-caches.md) |
 | les deux listes | entières : c'est d'elles, moins les cartes vues, que viennent les non-vues | ADR 0896 |
 
 Une Legend et une carte du main deck ne se confondent jamais : le dos les distingue (`3.4.1`), et une Legend qui irait en main, au
 deck ou aux Eddies sort du jeu (`4.4.1`).
 
+<a id="la-recherche-les-faits-publics"></a>
+**Trois faits que les deux joueurs ont vus entrent, que la vue du plateau tait** :
+
+- **la carte d'un effet**, tant qu'il dure : un Program « ce tour » reparti sous son deck (*Pyramid Song*, *Floor It*, *Take Control*) se lit
+  à sa place, et redevient non vu quand l'effet s'éteint ;
+- **la dernière Power d'un voleur parti** (`thief`, contrat `1.17`) ;
+- **chaque « première fois ce tour » passée**, même quand le siège ne voit aucun exemplaire de sa carte. Elle n'en montre aucun : le moteur
+  écrit cette marque pour chaque exemplaire de la partie, où qu'il soit. Celle qui parle d'une pièce que le siège ne voit plus n'entre pas :
+  la marque dit une carte, et la pièce en est le plus souvent l'exemplaire.
+
 <a id="la-recherche-sans-memoire"></a>
-**La recherche n'a pas de mémoire** : une carte que le siège a vue et ne voit plus — regardée par un effet fini, révélée, remise en main ou au
+**La recherche n'a pas d'autre mémoire** : une carte que le siège a vue et ne voit plus — regardée par un effet fini, révélée, remise en main ou au
 deck, vendue puis retournée — est non vue comme les autres. Un joueur, lui, s'en souviendrait.
 
-**Une seule clef s'écarte de la vue** : `soldThisTurn` et `calledThisTurn`, que la vue sert par identité, se nomment ici par leur place
+**Une clef se nomme autrement que dans la vue** : `soldThisTurn` et `calledThisTurn`, que la vue sert par identité, se nomment ici par leur place
 si leur carte est cachée. L'identité d'une carte suit sa liste (`s1-m12`) : avec la liste, elle dit la carte.
 
 **La preuve** est `make cyberpunk-rust-search-check` : chaque état des 81 parties et des fixtures, lu par chaque siège, donne la même entrée à
 l'octet quand les cartes qui lui sont cachées échangent leurs places et que la graine change
-([le jumeau](../../../../../native/cyberpunk/src/bin/corpus/twin.rs)) ; et ses non-vues sont exactement les cartes que l'état cache.
+([le jumeau](../../../../../native/cyberpunk/src/bin/corpus/twin.rs)) ; et ses non-vues sont exactement les cartes que l'état cache, moins les
+sources des effets en cours.
+
+<a id="les-mondes-tires"></a>
+### Les mondes tirés — `search/world.rs`
+
+`Worlds::of(entrée, graine)` rend, un à un, des [mondes](../../../../../native/cyberpunk/src/search/world.rs) : l'état complet et jouable d'une
+partie telle que le siège la voit, ce qui lui est caché tiré.
+
+- **Uniforme** : par joueur, ses Legends non vues battues entre leurs places, son main deck non vu battu entre les siennes, main, deck et
+  Eddies ensemble. Rien n'est déduit de ce que l'adversaire a joué, gardé ou changé au mulligan.
+- **Tout le reste est recopié** de l'entrée ; la carte d'un effet en cours est remise à sa place.
+- **Son hasard est le sien** : le monde de rang `n` est une fonction de l'entrée, de la graine de la recherche et de `n`. Aucun compteur de la
+  partie ne bouge ([ADR 0900](../../../../../docs/adr/0900-les-simulations-ont-un-hasard-par-source-des-variantes-imposees-et-une-synthese-par-adversaire-position-et-main.md)),
+  et la suite d'un monde se tire de sa propre graine, jamais de celle de la partie.
+
+<a id="la-demande-de-l-autre-siege"></a>
+**Une demande faite à l'autre siège peut ne pas tenir dans un monde** : elle vise ce que lui seul voit, et le moteur refuse une demande sans
+option. Qu'elle soit posée est public ; un monde où elle ne tient pas est donc retiré, mille fois au plus, puis le refus du moteur est rendu. Une
+demande faite au siège qui cherche tient dans tous.
+
+**La preuve** est `make cyberpunk-rust-world-check` : chaque monde a les cartes des deux listes, tient [les invariants](../../../../../native/cyberpunk/src/invariants/mod.rs), ne
+diffère de la partie que par ce qui est caché, à l'octet, et redonne la même entrée et la même offre
+([ce qui est tenu](../../../../../native/cyberpunk/src/bin/corpus/drawn.rs)) ; et chaque carte non vue tombe à chaque place.
 
 <a id="une-campagne"></a>
 ## Une campagne — `campaign/`

@@ -6,25 +6,19 @@
 //! search-corpus DOSSIER PLUGINS     # make cyberpunk-rust-search-check
 //! ```
 //!
-//! DOSSIER est celui de l'export ; PLUGINS, `src/Plugin`, porte les listes suivies. Les deux listes d'une partie se
-//! retrouvent par ses cartes : le seul couple dont l'origine les a toutes. Code 1 au premier écart d'une partie, après les
-//! avoir toutes lues ; 2 sur une erreur.
+//! DOSSIER est celui de l'export ; PLUGINS, `src/Plugin`, porte les listes suivies ([`games`]). Code 1 au premier écart
+//! d'une partie, après les avoir toutes lues ; 2 sur une erreur.
 
 use std::collections::BTreeMap;
-use std::fs;
 use std::path::Path;
 use std::process::ExitCode;
 
 use engine_cyberpunk::cards::CardBook;
 use engine_cyberpunk::chance::Chance;
-use engine_cyberpunk::deck::{self, GameDeck};
-use engine_cyberpunk::invariants;
 use engine_cyberpunk::referee::Referee;
-use engine_cyberpunk::reference;
-use engine_cyberpunk::setup;
-use engine_cyberpunk::state::{self, GameState};
-use serde_json::Value;
 
+#[path = "corpus/games.rs"]
+mod games;
 #[path = "corpus/twin.rs"]
 mod twin;
 
@@ -47,45 +41,39 @@ fn main() -> ExitCode {
 }
 
 fn run(dir: &Path, plugins: &Path) -> Result<bool, String> {
-    let manifest = fs::read_to_string(dir.join("manifest.json")).map_err(|e| format!("manifest.json : {e}"))?;
-    let manifest: Value = serde_json::from_str(&manifest).map_err(|e| format!("manifest.json : {e}"))?;
-    let version = manifest["version"].as_str().ok_or("manifest.json : pas de version")?;
-    let files = manifest["files"].as_array().ok_or("manifest.json : pas de fichiers")?;
     let book = CardBook::tracked().map_err(|error| error.to_string())?;
-    let lists = reference::lists(&plugins.join(reference::DECKS))?;
-    let decks: Vec<GameDeck<'_>> = lists
-        .iter()
-        .map(|(name, text)| deck::read(text, &book).map_err(|refused| format!("{name} : {refused}")))
-        .collect::<Result<_, _>>()?;
-    let referee = Referee::new(Chance::for_game(Some(0), None).map_err(|error| error.to_string())?);
+    let referee = Referee::new(Chance::Seeded);
     let mut groups: BTreeMap<String, (usize, Tally)> = BTreeMap::new();
     let mut sound = true;
-    for file in files {
-        let path = file["path"].as_str().ok_or("manifest.json : un fichier sans chemin")?;
-        let content = fs::read_to_string(dir.join(path)).map_err(|e| format!("{path} : {e}"))?;
-        let states: Vec<GameState> = content
-            .lines()
-            .map(|line| state::read(version, line).map_err(|refusal| format!("{path} : {refusal}")))
-            .collect::<Result<_, _>>()?;
-        let first = states.first().ok_or_else(|| format!("{path} : aucun état"))?;
+    let games = games::each(dir, plugins, &book, |game| {
         let proof = Proof {
             book: &book,
             referee: &referee,
-            decks: pair(&decks, first).ok_or_else(|| format!("{path} : aucun couple de listes suivies"))?,
+            decks: game.decks,
         };
-        let (games, tally) = groups
-            .entry(path.split('/').next().unwrap_or(path).to_owned())
-            .or_default();
-        *games += 1;
-        for (number, state) in (1..).zip(&states) {
+        let mut tally = Tally::default();
+        for (number, state) in (1..).zip(&game.states) {
             match proof.of(state) {
                 Ok(one) => tally.add(one),
                 Err(why) => {
-                    eprintln!("{path}:{number} {why}");
-                    sound = false;
-                    break;
+                    return (
+                        game.group().to_owned(),
+                        tally,
+                        Some(format!("{}:{number} {why}", game.path)),
+                    );
                 }
             }
+        }
+
+        (game.group().to_owned(), tally, None)
+    })?;
+    for (group, tally, broken) in games {
+        let (count, total) = groups.entry(group).or_default();
+        *count += 1;
+        total.add(tally);
+        if let Some(why) = broken {
+            eprintln!("{why}");
+            sound = false;
         }
     }
     print(&groups);
@@ -93,23 +81,12 @@ fn run(dir: &Path, plugins: &Path) -> Result<bool, String> {
     Ok(sound)
 }
 
-/// Les deux listes dont l'origine a exactement les cartes de cet état.
-fn pair<'a>(decks: &'a [GameDeck<'a>], state: &GameState) -> Option<[&'a GameDeck<'a>; 2]> {
-    let pairs = decks
-        .iter()
-        .flat_map(|first| decks.iter().map(move |second| [first, second]));
-
-    pairs
-        .into_iter()
-        .find(|[first, second]| invariants::conservation(&setup::origin(first, second, None), state).is_empty())
-}
-
 fn print(groups: &BTreeMap<String, (usize, Tally)>) {
     println!(
         "Ce que la recherche lit — un état lu par un siège, contre ses jumeaux où ce qui lui est caché est battu"
     );
     println!(
-        "| Groupe | Parties | Lectures | Avec une offre | dont à source d'effet cachée | Jumeaux à la même entrée | \
+        "| Groupe | Parties | Lectures | Avec une offre | dont la source d'un effet est en zone cachée | Jumeaux à la même entrée | \
          dont d'autres cartes | lus autrement par l'adversaire |"
     );
     println!("|---|---:|---:|---:|---:|---:|---:|---:|");

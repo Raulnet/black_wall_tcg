@@ -7,8 +7,8 @@
 //! nommait une carte cachée nomme celle qui a pris sa place. Le remplacement se fait dans le JSON de l'état, sur toute chaîne
 //! égale à une identité : un champ que l'état gagnerait est échangé aussi, sans être déclaré ici.
 //!
-//! **Une seule carte cachée garde sa place : la source de l'effet qui se résout.** Son texte dit quelles cartes l'effet
-//! montre ([`engine_cyberpunk::effect::sights`]) ; la changer changerait aussi ce que le siège VOIT.
+//! **Une seule carte cachée garde sa place : la source d'un effet en cours**, que l'entrée dit
+//! ([pourquoi](engine_cyberpunk::search::input#la-carte-d-un-effet)). L'effet fini, elle est battue comme les autres.
 
 use std::collections::{BTreeSet, HashMap};
 
@@ -38,7 +38,7 @@ pub struct Tally {
     pub told_apart: usize,
     /// Les entrées qui portent une offre.
     pub offers: usize,
-    /// Parmi elles, celles où un effet, en attente, en cours ou à durée, a une source que le siège ne voit pas.
+    /// Parmi elles, celles où un effet, en attente, en cours ou à durée, a une source dans une zone cachée au siège.
     pub hidden_sources: usize,
 }
 
@@ -83,7 +83,7 @@ impl Proof<'_> {
         let mut tally = Tally {
             readings: 1,
             offers: usize::from(asked),
-            hidden_sources: usize::from(asked && sources(state).any(|id| hidden.hides(id))),
+            hidden_sources: usize::from(asked && sources(state).iter().any(|id| hidden.hides(id))),
             ..Tally::default()
         };
         for shuffle in SHUFFLES {
@@ -123,15 +123,32 @@ impl Proof<'_> {
     }
 }
 
-/// L'entrée contre l'état dont elle est tirée : les cartes qu'elle dit non vues sont exactement celles que l'état cache, et
-/// aucune identité cachée n'est écrite ailleurs — une carte cachée s'y nomme par sa place.
+/// L'entrée contre l'état dont elle est tirée : les cartes qu'elle dit non vues sont exactement celles que l'état cache, moins
+/// les sources des effets en cours, qu'elle dit à leur place ; et aucune autre identité cachée n'est écrite ailleurs — une
+/// carte cachée s'y nomme par sa place.
 fn told(state: &GameState, input: &SearchInput, hidden: &HiddenCards) -> Result<(), String> {
+    let sources = sources(state);
     for seat in &state.seats {
         let unseen = input.unseen(seat.seat);
+        let known = unseen.known.iter();
+        let known: BTreeSet<&str> = known
+            .filter(|one| hidden.name(&one.card.id) == one.place.name)
+            .map(|one| one.card.id.as_str())
+            .collect();
+        let of_effects = [true, false].map(|legends| hidden_of(seat, legends, hidden)).concat();
+        let of_effects = of_effects.iter().map(|(id, _)| id.as_str());
+        if known != of_effects.filter(|id| sources.contains(id)).collect() || known.len() != unseen.known.len() {
+            return Err(format!(
+                "siège {} : d'autres cartes sues que les sources cachées",
+                seat.seat
+            ));
+        }
         for (legends, pool) in [(true, &unseen.legends), (false, &unseen.main)] {
             let told = pool.cards.iter().map(|one| (one.id.clone(), one.card.clone()));
             let told: BTreeSet<Hidden> = told.collect();
-            if told != hidden_of(seat, legends, hidden).into_iter().collect() {
+            let mut cards = hidden_of(seat, legends, hidden);
+            cards.retain(|(id, _)| !sources.contains(id.as_str()));
+            if told != cards.into_iter().collect() {
                 return Err(format!("siège {} : d'autres non vues que les cachées", seat.seat));
             }
         }
@@ -139,24 +156,24 @@ fn told(state: &GameState, input: &SearchInput, hidden: &HiddenCards) -> Result<
     let mut written: Value = serde_json::from_str(&input.write()).map_err(|error| error.to_string())?;
     written["unseen"].take();
 
-    match named(&written, hidden) {
+    match named(&written, &|id| hidden.hides(id) && !sources.contains(id)) {
         Some(id) => Err(format!("{id}, cachée, est nommée par son identité")),
         None => Ok(()),
     }
 }
 
 /// La première identité cachée écrite quelque part, l'identifiant d'une action (`genre:pièce,pièce`) compris.
-fn named(value: &Value, hidden: &HiddenCards) -> Option<String> {
+fn named(value: &Value, untold: &impl Fn(&str) -> bool) -> Option<String> {
     match value {
-        Value::String(text) => text.split([':', ',']).find(|id| hidden.hides(id)).map(str::to_owned),
-        Value::Array(list) => list.iter().find_map(|one| named(one, hidden)),
-        Value::Object(object) => object.values().find_map(|one| named(one, hidden)),
+        Value::String(text) => text.split([':', ',']).find(|id| untold(id)).map(str::to_owned),
+        Value::Array(list) => list.iter().find_map(|one| named(one, untold)),
+        Value::Object(object) => object.values().find_map(|one| named(one, untold)),
         _ => None,
     }
 }
 
-/// Les sources de tous les effets de l'état.
-fn sources(state: &GameState) -> impl Iterator<Item = &str> {
+/// Les sources de tous les effets de l'état, les remplacements qu'une action attend compris.
+fn sources(state: &GameState) -> BTreeSet<&str> {
     let effects = &state.effects;
     let resolutions = effects.resolving.iter().chain(&effects.suspended);
     let instances = effects.pending.iter().chain(resolutions.map(|one| &one.effect));
@@ -166,21 +183,19 @@ fn sources(state: &GameState) -> impl Iterator<Item = &str> {
         .chain(effects.lasting.iter().map(|effect| &effect.source))
         .chain(effects.delayed.iter().map(|effect| &effect.source))
         .map(|source| source.id.as_str())
+        .chain(effects.replaced.iter().map(|mark| mark.card.as_str()))
+        .collect()
 }
 
 /// Le [jumeau](self#le-jumeau), et s'il porte une autre carte quelque part.
 pub fn twin(state: &GameState, hidden: &HiddenCards, shuffle: fn(&mut [Hidden])) -> Result<(GameState, bool), String> {
-    let pinned = state
-        .effects
-        .resolving
-        .as_ref()
-        .map(|one| one.effect.source.id.as_str());
+    let sources = sources(state);
     let mut taken: HashMap<String, Hidden> = HashMap::new();
     let mut other_cards = false;
     for seat in &state.seats {
         for legends in [true, false] {
             let mut cards = hidden_of(seat, legends, hidden);
-            cards.retain(|(id, _)| Some(id.as_str()) != pinned);
+            cards.retain(|(id, _)| !sources.contains(id.as_str()));
             let mut shuffled = cards.clone();
             shuffle(&mut shuffled);
             for ((id, card), by) in cards.into_iter().zip(shuffled) {
