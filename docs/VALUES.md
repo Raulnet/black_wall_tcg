@@ -245,7 +245,7 @@ texte ci-dessus les porte.
 
 | Jeu | Son dossier de values |
 |---|---|
-| Cyberpunk TCG | [`src/Plugin/CyberpunkTCG/document/values/`](../src/Plugin/CyberpunkTCG/document/values/README.md) — première déclaration, à corriger ; règles citées gardées, relevés rendus par une campagne, courbes lues avec leur marge |
+| Cyberpunk TCG | [`src/Plugin/CyberpunkTCG/document/values/`](../src/Plugin/CyberpunkTCG/document/values/README.md) — première déclaration, à corriger ; règles citées gardées, relevés rendus par une campagne, courbes lues avec leur marge, [étude](../src/Plugin/CyberpunkTCG/document/study/values/README.md) de neuf listes |
 | One Piece Card Game | pas encore |
 | Riftbound | pas encore |
 | Magic | pas encore |

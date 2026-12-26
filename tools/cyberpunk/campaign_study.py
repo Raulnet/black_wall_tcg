@@ -5,6 +5,9 @@
     make cyberpunk-study-replay     plays one stored campaign per list again and compares it to the byte
     make cyberpunk-study-tables     rewrites `document/study/tables.md` from the stored syntheses
 
+    make cyberpunk-values-study-play, -replay       the same two for the study of the values (cyberpunk E16/5.2), nine
+                                                    campaigns of its own; PHP writes its tables, which read curves
+
 Host Python, standard library only, like `tools/docs/`. It counts nothing the engine did not count: it adds the rows of
 the stored syntheses (`document/engine/synthesis.md`) over the campaign seeds. No threshold: every row is written with
 its sample.
@@ -21,6 +24,7 @@ import subprocess
 import sys
 import time
 from collections import defaultdict
+from dataclasses import dataclass, field
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 STUDY = ROOT / 'src/Plugin/CyberpunkTCG/document/study'
@@ -29,9 +33,30 @@ TABLES = STUDY / 'tables.md'
 SEEDS = (11, 12, 13, 14, 15)
 # Raulnet stopped the campaigns before this list had its other four: one campaign, said as such wherever it is read.
 SHORT = {'yyr_river': (11,)}
+VALUES_CAMPAIGNS = STUDY / 'values' / 'campaigns'
 POSITIONS = (('first', 'premier'), ('second', 'second'))
 PASS_LIMIT = 15.0
 FEW = 10
+
+
+@dataclass(frozen=True)
+class Plan:
+    """The campaigns of one study: a directory with one configuration per list, and the campaign seeds played."""
+
+    directory: pathlib.Path
+    seeds: tuple[int, ...]
+    short: dict[str, tuple[int, ...]] = field(default_factory=dict)
+
+    def seeds_of(self, deck: str) -> tuple[int, ...]:
+        return self.short.get(deck, self.seeds)
+
+    def configurations(self) -> dict[str, dict]:
+        return {path.stem: json.loads(path.read_text()) for path in sorted(self.directory.glob('*.json'))}
+
+
+FIRST_STUDY = Plan(CAMPAIGNS, SEEDS, SHORT)
+# One seed, played once: the volume Raulnet agreed to (cyberpunk E16/5.2).
+VALUES_STUDY = Plan(VALUES_CAMPAIGNS, (11,))
 
 
 def sql(query: str) -> list[str]:
@@ -44,16 +69,12 @@ def sql(query: str) -> list[str]:
 
 
 def seeds_of(deck: str) -> tuple[int, ...]:
-    return SHORT.get(deck, SEEDS)
+    return FIRST_STUDY.seeds_of(deck)
 
 
-def configurations() -> dict[str, dict]:
-    return {path.stem: json.loads(path.read_text()) for path in sorted(CAMPAIGNS.glob('*.json'))}
-
-
-def stored() -> dict[tuple[str, int], int]:
+def stored(plan: Plan) -> dict[tuple[str, int], int]:
     """The finished campaigns of the study: (list, seed) -> id, the oldest when one was played twice."""
-    wanted = configurations()
+    wanted = plan.configurations()
     found: dict[tuple[str, int], int] = {}
     for line in sql(
         "SELECT c.id, c.seed, replace(encode(convert_to(c.configuration::text, 'UTF8'), 'base64'), E'\\n', '') "
@@ -63,7 +84,7 @@ def stored() -> dict[tuple[str, int], int]:
         identifier, seed, encoded = line.split('\t')
         configuration = json.loads(base64.b64decode(encoded))
         deck = configuration['deck']
-        if int(seed) in seeds_of(deck) and wanted.get(deck) == configuration:
+        if int(seed) in plan.seeds_of(deck) and wanted.get(deck) == configuration:
             found.setdefault((deck, int(seed)), int(identifier))
     return found
 
@@ -84,23 +105,26 @@ def one_pass(label: str, arguments: list[str], pause: float) -> None:
     time.sleep(pause)
 
 
-def play(pause: float, limit: int | None, only: int | None) -> None:
-    known = stored()
+def play(plan: Plan, pause: float, limit: int | None, only: int | None) -> None:
+    known = stored(plan)
     missing = [
-        (deck, seed) for deck in configurations() for seed in seeds_of(deck)
+        (deck, seed) for deck in plan.configurations() for seed in plan.seeds_of(deck)
         if (deck, seed) not in known and only in (None, seed)
     ]
     for deck, seed in missing[:limit]:
-        file = (CAMPAIGNS / f'{deck}.json').relative_to(ROOT)
+        file = (plan.directory / f'{deck}.json').relative_to(ROOT)
         one_pass(f'{deck}, graine {seed}', [str(file), f'--seed={seed}'], pause)
 
 
-def replay(pause: float, limit: int | None) -> None:
-    known = stored()
-    chosen = [(deck, seeds_of(deck)[rank % len(seeds_of(deck))]) for rank, deck in enumerate(configurations())]
+def replay(plan: Plan, pause: float, limit: int | None) -> None:
+    known = stored(plan)
+    chosen = [
+        (deck, plan.seeds_of(deck)[rank % len(plan.seeds_of(deck))])
+        for rank, deck in enumerate(plan.configurations())
+    ]
     for deck, seed in chosen[:limit]:
         if (deck, seed) not in known:
-            sys.exit(f'{deck}, graine {seed} : pas en base, `make cyberpunk-study-play` d\'abord.')
+            sys.exit(f'{deck}, graine {seed} : pas en base, la cible `-play` de son étude d\'abord.')
         one_pass(f'{deck}, graine {seed}, rejouée', [f'--replay={known[deck, seed]}'], pause)
 
 
@@ -129,9 +153,9 @@ class Study:
     """The syntheses of the study, by list then by seed, and what the tables ask of them."""
 
     def __init__(self) -> None:
-        self.configurations = configurations()
+        self.configurations = FIRST_STUDY.configurations()
         self.decks = list(self.configurations)
-        self.ids = stored()
+        self.ids = stored(FIRST_STUDY)
         missing = [f'{deck}/{seed}' for deck in self.decks for seed in seeds_of(deck) if (deck, seed) not in self.ids]
         if missing:
             sys.exit('Campagnes absentes de la base : ' + ', '.join(missing))
@@ -534,12 +558,16 @@ def main() -> None:
     parser.add_argument('--limit', type=int, help='at most this many passes')
     parser.add_argument('--seed', type=int, help='play: only the campaigns of this seed')
     parser.add_argument('--check', action='store_true', help='tables: write nothing, fail when the tracked file differs')
+    parser.add_argument('--values', action='store_true', help='play, replay: the study of the values')
     asked = parser.parse_args()
+    if asked.values and 'tables' == asked.action:
+        parser.error('the tables of the values are written by `cyberpunk:values:study`')
+    plan = VALUES_STUDY if asked.values else FIRST_STUDY
     if 'play' == asked.action:
-        play(asked.pause, asked.limit, asked.seed)
+        play(plan, asked.pause, asked.limit, asked.seed)
         return
     if 'replay' == asked.action:
-        replay(asked.pause, asked.limit)
+        replay(plan, asked.pause, asked.limit)
         return
     made = tables(Study())
     if not asked.check:

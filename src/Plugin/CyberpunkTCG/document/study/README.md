@@ -5,7 +5,8 @@
 Les neuf listes de [`Resources/Decks/`](../../Resources/Decks/), chacune étudiée contre les neuf, la sienne comprise, en huit variantes. Née
 avec la fiche [cyberpunk E14/5.2](../../../../../docs/tasks/cyberpunk/E14-simulations/5.2-la-premiere-etude.md), jouée le 2026-12-25 sur le
 contenu `1.4` du moteur. Toutes les tables, avec leurs échantillons, sont dans **[`tables.md`](tables.md)**, générées depuis les campagnes ; cette
-page dit comment les lire et ce qui en ressort.
+page dit comment les lire et ce qui en ressort. Les values de ces listes ont [leur étude](values/README.md), sur ses propres campagnes ; ses parties de la graine 11 sont
+[les mêmes que celles d'ici](values/README.md#premiere-etude).
 
 <a id="lire"></a>
 ## Avant de lire un chiffre

@@ -5,7 +5,7 @@
 > la façon de lire une courbe sont dans [`docs/VALUES.md`](../../../../../docs/VALUES.md) ; à lire d'abord.
 >
 > Une campagne en rend [les relevés bruts](../engine/synthesis.md#values), additionnés ; [la lecture](#lecture) en tire les pourcentages et
-> les courbes. Aucune étude ne les publie encore.
+> les courbes, et [l'étude des neuf listes](../study/values/README.md) les publie.
 
 | Ce qui a été lu | Version |
 |---|---|
@@ -375,7 +375,7 @@ passé les premiers tours, un début de tour ordinaire rapproche de la victoire 
 La moyenne se fait [à poids égal](../../../../../docs/VALUES.md#agregee), sur **quatre values** : `value_resource`,
 `value_card`, `value_power` et `value_gig`.
 
-- **Trois ont une ligne de base des règles**, calculable sans jouer. `value_power` attend une campagne de référence.
+- **Trois ont une ligne de base des règles**, calculable sans jouer. `value_power` a [la classe des neuf listes](../study/values/README.md).
 - **La répartition et la distance à la victoire n'y entrent pas.** La distance passe de 14 % à 86 % en six tours pour
   n'importe quel deck : dans la moyenne, elle pousserait toute courbe vers la forme « Late ». Les deux restent dans le
   détail, où elles disent ce que `value_gig` ne dit pas.
@@ -622,8 +622,8 @@ le texte ci-dessus les porte. Les trois questions valables pour tout jeu sont da
 
 **Restent ouverts**
 ([ADR 0909](../../../../../docs/adr/0909-les-values-se-situent-contre-leur-reference-la-courbe-fait-foi-et-un-combo-a-les-siennes.md)) :
-la règle qui dit quand une forme sort du bruit ; ce qu'est un combo, pour lui donner ses values ; la campagne de référence
-à jouer avant que `value_power` ait un pourcentage.
+la règle qui dit quand une forme sort du bruit, dont [l'étude](../study/values/README.md#regle) porte une proposition ; ce qu'il faut faire d'une
+référence presque nulle, dont elle publie [la taille tour par tour](../study/values/tables.md#power) ; ce qu'est un combo, pour lui donner ses values.
 
 **Un point où le règlement se contredit, sans effet sur ces values** : 5.10.1 dit que les dés sont lancés pendant la Main
 Phase, 8.6.5 pendant la Start Phase. Le [modèle de jeu](../deck-analyse/game-model.md#deux-lectures) suit déjà 8.6.5. Dans
