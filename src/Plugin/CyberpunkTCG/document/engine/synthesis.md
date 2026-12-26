@@ -235,6 +235,9 @@ qu'il faut pour la moyenne, l'écart entre les parties et la marge d'erreur, que
   comptent donc.
 - **`attackPower` compte une Unit qu'elle attaque ou non, et qu'elle ait une cible ou non**, une fois. Un bonus « while attacking » y est donc
   toujours ; un bonus « while fighting », qui tient à l'Unit combattue, n'y est jamais.
+- **Un bonus que l'{Attack} d'une Unit lui donne à elle-même suit sa condition du moment**, qu'elle ait attaqué ou non : il s'ajoute quand elle est
+  remplie et se retire quand elle ne l'est plus, même si le jeu, lui, garde « this turn » le bonus reçu. Il compte une fois. Un bonus {Attack}
+  qui demande un choix, un coût ou une carte révélée ne compte qu'une fois reçu.
 - **`attackPower` n'est pas une photo** : elle se note pendant le tour. À `rivalTurnEnd`, le tour qui finit est celui de l'adversaire, et on
   n'attaque que pendant sa propre phase principale (9.2) : elle y vaut **0**, ce qui ne veut pas dire que le field est vide.
 - **Un tour que la partie n'a pas fini n'a pas de relevé.** Une victoire en cours de tour ne laisse rien pour ce tour-là ; `games` descend

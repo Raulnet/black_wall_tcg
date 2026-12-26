@@ -18,6 +18,7 @@
 //! ([`crate::state::Attack::fought`]), modificateurs persistants compris.
 
 use crate::cards::ast::CardType;
+use crate::effect::attack_bonus;
 use crate::effect::persistent::Question;
 use crate::referee::Guard;
 use crate::state::{Attack, EffectWhile, GameState, LastingEffect};
@@ -43,8 +44,18 @@ pub(crate) fn asked(question: &Question, id: &str) -> Result<i64, Guard> {
 /// La Power avec laquelle cette Unit attaque ou attaquerait maintenant (3.17.2, 10.23) : celle d'[`asked`], lue comme si
 /// elle venait de déclarer une attaque. Les bonus « while attacking » y sont, qu'elle attaque ou non ; les bonus « while
 /// fighting » n'y sont jamais, car ils tiennent à l'Unit combattue.
-pub(crate) fn attacking(question: &Question, id: &str) -> Result<i64, Guard> {
+fn attacking(question: &Question, id: &str) -> Result<i64, Guard> {
     during(question, id, Some(&Attack::supposed(id)))
+}
+
+/// Celle que les values additionnent (ADR 0910, points 19 et 20) : [`attacking`], où le bonus de Power que son {Attack}
+/// donne à l'Unit compte une fois, tant que sa condition tient maintenant ([`attack_bonus`]). **Pour le relevé seul** : la
+/// Power du jeu garde un bonus reçu jusqu'à la fin du tour.
+pub(crate) fn summed(question: &Question, id: &str) -> Result<i64, Guard> {
+    match attack_bonus::now(question, id)? {
+        Some(state) => attacking(&Question::of(&state, question.book()), id),
+        None => attacking(question, id),
+    }
 }
 
 /// La Power de `id` pendant cette attaque, ou hors de toute attaque.

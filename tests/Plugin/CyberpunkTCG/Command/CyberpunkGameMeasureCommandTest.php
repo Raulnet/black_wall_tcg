@@ -188,7 +188,7 @@ final class CyberpunkGameMeasureCommandTest extends TestCase
     public function test_a_game_the_service_does_not_play_fails(): void
     {
         $tester = self::tester(RelayedEngine::wholeOver(new MockResponse(
-            '{"contract":"1.3","content":"1.7","not_migrated":{"message":"plus tard"}}',
+            '{"contract":"1.3","content":"1.8","not_migrated":{"message":"plus tard"}}',
             ['http_code' => 501],
         )));
 

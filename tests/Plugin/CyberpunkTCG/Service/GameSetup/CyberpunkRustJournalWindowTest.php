@@ -20,21 +20,21 @@ use Symfony\Component\HttpClient\Response\MockResponse;
  */
 final class CyberpunkRustJournalWindowTest extends TestCase
 {
-    private string $content = '1.7';
+    private string $content = '1.8';
 
     public function test_another_content_does_not_read_a_line_kept(): void
     {
         $window = $this->window();
 
-        self::assertSame([['a' => 'a in 1.7'], ['a']], $this->read($window, 'a'));
-        self::assertSame([['a' => 'a in 1.7'], []], $this->read($window, 'a'), 'the same content reads a line once');
+        self::assertSame([['a' => 'a in 1.8'], ['a']], $this->read($window, 'a'));
+        self::assertSame([['a' => 'a in 1.8'], []], $this->read($window, 'a'), 'the same content reads a line once');
+
+        $this->content = '1.9';
+        self::assertSame([['a' => 'a in 1.9'], ['a']], $this->read($window, 'a'));
+        self::assertSame([['a' => 'a in 1.9', 'b' => 'b in 1.9'], ['b']], $this->read($window, 'a', 'b'));
 
         $this->content = '1.8';
-        self::assertSame([['a' => 'a in 1.8'], ['a']], $this->read($window, 'a'));
-        self::assertSame([['a' => 'a in 1.8', 'b' => 'b in 1.8'], ['b']], $this->read($window, 'a', 'b'));
-
-        $this->content = '1.7';
-        self::assertSame([['a' => 'a in 1.7'], []], $this->read($window, 'a'), 'the first content finds its own line');
+        self::assertSame([['a' => 'a in 1.8'], []], $this->read($window, 'a'), 'the first content finds its own line');
     }
 
     public function test_a_content_this_client_does_not_speak_reads_nothing_kept(): void

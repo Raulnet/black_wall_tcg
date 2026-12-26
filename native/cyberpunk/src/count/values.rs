@@ -13,10 +13,16 @@
 //! demande (9.2) : aucune occasion n'échappe au relevé.
 //!
 //! <a id="sa-power"></a>
-//! **Sa Power est celle avec laquelle elle attaque ou attaquerait** ([`power::attacking`]) : les bonus « while attacking »
+//! **Sa Power est celle avec laquelle elle attaque ou attaquerait** ([`power::summed`]) : les bonus « while attacking »
 //! y sont, qu'elle attaque ou non (ADR 0910, point 17). C'est celle d'avant la fin des effets « this turn » (8.16.2), ou
 //! la dernière vue sur le field si l'Unit l'a quitté avant. Elle est donc relue après chaque pas et chaque réponse, tant
 //! que l'Unit est là. Une Unit compte une fois, quel que soit le nombre de ses attaques.
+//!
+//! <a id="le-bonus-declenche"></a>
+//! **Un bonus que son {Attack} lui donne suit sa condition DU MOMENT** ([`power::summed`]), relue à chaque lecture, que
+//! l'Unit ait attaqué ou non (ADR 0910, points 19 et 20) : il vient quand elle est remplie, part quand elle ne l'est plus.
+//! **La value s'écarte ici de la Power du jeu**, où un bonus reçu dure « this turn » (FAQ A104) ; le moteur ne joue pas
+//! avec elle.
 
 use std::collections::BTreeMap;
 
@@ -195,7 +201,7 @@ impl Values {
         for attacker in self.attackers.iter_mut().filter(|attacker| attacker.live) {
             attacker.live = field.iter().any(|card| card.id == attacker.id);
             if attacker.live {
-                attacker.power = power::attacking(&question, &attacker.id)?;
+                attacker.power = power::summed(&question, &attacker.id)?;
             }
         }
 
@@ -265,7 +271,7 @@ impl Watch for Values {
             if seen.as_ref().is_some_and(|attacker| attacker.live) {
                 continue;
             }
-            let power = power::attacking(&question, id)?;
+            let power = power::summed(&question, id)?;
             match seen {
                 // Revenue sur le field, et capable d'attaquer de nouveau : la même Unit, comptée une fois.
                 Some(attacker) => (attacker.power, attacker.live) = (power, true),

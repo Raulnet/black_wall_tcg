@@ -272,9 +272,23 @@ C'est ce qui sépare deux decks qui posent la même Power : celui qui attaque to
 | `saburo-arasaka-stubborn-patriarch` | « Friendly ARASAKA Units have +1 power while attacking. » | +1 par Unit ARASAKA qui peut attaquer |
 | `saul-bright-stormrider` | « Other friendly Units have +2 power while attacking. » | +2 par autre Unit qui peut attaquer, rien pour lui |
 
-Deux bonus voisins n'y sont pas de la même façon. Un bonus « while fighting » (`meredith-stout-stone-cold-corpo`, `synapse-burnout`)
-dépend de l'Unit combattue : il ne compte pas. Un effet {Attack} (`goro-takemura-losing-his-way`) ne se déclenche que si l'Unit attaque :
-il ne compte que ce tour-là.
+**Un bonus qu'une Unit se donne par son {Attack} compte tant que sa condition est remplie**, qu'elle attaque ou non :
+
+| Carte | Son texte | Ce que la value voit |
+|---|---|---|
+| `goro-takemura-losing-his-way` | « {Attack} If all friendly Legends are face-up, this Unit has +5 power this turn. » | 4 ; toutes les Legends amies face visible, 9 ; la condition tombée, 4 de nouveau |
+| `jackie-welles-ride-or-die-choom` | « {Attack} Give this Unit +2 power this turn for each friendly Gig with an even value. » | 8, et +2 par Gig ami de valeur paire à ce moment |
+
+**La value s'écarte ici de la Power du jeu.** Une fois l'attaque déclarée, le jeu garde « this turn » le bonus reçu (FAQ A104, A130) et n'en ajoute
+pas après coup (FAQ A103, A131). La value, elle, additionne et retire au fur et à mesure : Goro joué, 4 ; ses Legends toutes face visible, 9 ; il attaque et
+Wakako lui retire 2, 7 ; sa dernière Legend quitte le jeu, 2.
+
+**Deux cartes ne comptent leur bonus {Attack} qu'une fois reçu** : `el-sombrero-n-la-venganza-lenta` demande de payer, et
+`sasha-yakovleva-won-t-let-you-down` révèle une carte du deck. Le moteur ne devine ni l'un ni l'autre.
+
+**Il y a donc deux genres de bonus.** Un bonus **systémique** s'applique à toute Unit qu'il vise, ou que l'Unit se donne sous une condition lisible :
+il compte. Un bonus **non systémique**, « while fighting » une cible d'un certain genre (`meredith-stout-stone-cold-corpo`, `synapse-burnout`), dépend
+de l'Unit combattue : il ne compte pas.
 
 **La Power d'une Unit est la somme de tout ce qu'elle a reçu pendant le tour.** Une Unit de 4 qui reçoit +2, puis −2
 d'une réaction adverse, compte 4. Le bonus fait un pic face à un deck qui n'a pas la réponse, et s'annule face à un deck
@@ -600,7 +614,7 @@ le texte ci-dessus les porte. Les trois questions valables pour tout jeu sont da
 | <a id="q2"></a>**Q2** | À quel moment du tour lire une value ? | À la fin du tour, jamais au début ; les deux joueurs, à la fin de chaque tour de la partie |
 | <a id="q3"></a>**Q3** | La ligne de base des €$ compte-t-elle la vente du tour même ? | Oui : 3 + t ; 2 au tour 1 du premier joueur |
 | <a id="q4"></a>**Q4** | `value_card` compte-t-elle les cartes reçues ou les cartes en main ? | Les cartes reçues ; la taille de la main est une courbe du détail |
-| <a id="q5"></a>**Q5** | Quelle Power, et quelles Units, dans `value_power` ? | La somme de la Power des Units que rien n'empêchait d'attaquer pendant le tour, cible ou non, attaque ou non, bonus du tour et bonus « while attacking » compris |
+| <a id="q5"></a>**Q5** | Quelle Power, et quelles Units, dans `value_power` ? | La somme de la Power des Units que rien n'empêchait d'attaquer pendant le tour, cible ou non, attaque ou non, bonus du tour, bonus « while attacking » et bonus de son propre {Attack} compris |
 | <a id="q6"></a>**Q6** | Comment les Gigs entrent-ils dans la value agrégée ? | Par `value_gig` seule, contre le rythme de la règle ; la répartition et la distance restent au détail |
 | <a id="q7"></a>**Q7** | Un Eddie se compte sur combien de tours dans le bilan d'un combo ? | Il reste sur sa ligne « par tour », sans total |
 | <a id="q8"></a>**Q8** | Le deck est-il une value ? | Non : l'indicateur est `value_card` |

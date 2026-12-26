@@ -13,6 +13,7 @@
 pub mod ability;
 pub mod answers;
 pub mod asked;
+pub(crate) mod attack_bonus;
 pub mod choice_verbs;
 pub mod condition;
 pub mod counting;

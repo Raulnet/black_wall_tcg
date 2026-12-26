@@ -8,6 +8,7 @@ use super::*;
 use crate::chance::Chance;
 use crate::referee::{Advanced, Referee};
 use crate::setup::{Imposed, OpeningHand};
+use crate::turn::power;
 use crate::whole_game::{self, MAX_TURNS};
 
 /// Une carte prête, face visible ; `s0-…` ou `s1-…` dit son siège.
@@ -112,6 +113,11 @@ impl Table {
         assert!(offer.actions().iter().all(|one| one.kind() != ActionKind::Attack));
 
         self
+    }
+
+    /// Une Legend du siège 0 tournée hors de tout effet, d'une réponse à l'autre.
+    fn turn_legend(&mut self, rank: usize, up: bool) {
+        self.state.as_mut().unwrap().seats[0].zones.legends[rank].face_up = up;
     }
 
     fn settle(&mut self, mut state: GameState) {
@@ -327,6 +333,138 @@ fn un_bonus_pendant_le_combat_ne_compte_pas() {
         table.play(&["attack:s0-a,s1-l", "end_react_step", "pass_turn"]);
         assert_eq!(!table.state.as_ref().unwrap().seats[0].zones.field.is_empty(), survives);
         assert_eq!(table.power(), 5, "{legend}");
+    }
+}
+
+/// Goro (4, ARASAKA) et ses Legends : « {Attack} If all friendly Legends are face-up, this Unit has +5 power this turn ».
+fn goro(legends: Value) -> Table {
+    Table::new(
+        json!({"field": [card("s0-a", "goro-takemura-losing-his-way")], "legends": legends}),
+        rival(),
+    )
+}
+
+const STEALS: [&str; 3] = ["attack:s0-a,s1-gig", "end_react_step", "steal_gig:s1-d6"];
+
+/// ADR 0910, point 19 : le bonus que son {Attack} lui donnerait compte sans qu'elle attaque, sa condition lue du moment.
+#[test]
+fn un_bonus_declenche_par_l_attaque_compte_sans_attaquer_si_sa_condition_tient() {
+    let up = |id: &str| card(id, "dexter-deshawn-off-the-grid");
+    for (legends, power, why) in [
+        (json!([up("s0-l"), up("s0-m")]), 4 + 5, "toutes face visible"),
+        (json!([up("s0-l"), face_down(up("s0-m"))]), 4, "une face cachée"),
+        (json!([]), 4, "aucune Legend (FAQ A106)"),
+        (
+            json!([card("s0-l", "saburo-arasaka-stubborn-patriarch")]),
+            4 + 5 + 1,
+            "et le « while attacking » de Saburo",
+        ),
+    ] {
+        assert_eq!(goro(legends).play(&["pass_turn"]).power(), power, "{why}");
+    }
+
+    // Il entre ce tour : rien ne le laisse attaquer.
+    let hand = json!([hidden("s0-a", "goro-takemura-losing-his-way")]);
+    let zero = json!({"hand": hand, "legends": [up("s0-l")], "eddies": eddies(0, 4)});
+    assert_eq!(
+        Table::new(zero, rival()).play(&["play_unit:s0-a", "pass_turn"]).power(),
+        0
+    );
+
+    // Relue jusqu'à la fin du tour : tournée après la demande où il a pu attaquer, une Legend le change dans les deux sens.
+    for (last_up, power) in [(false, 4), (true, 9)] {
+        let legends = json!([up("s0-l"), with(up("s0-m"), "faceUp", json!(!last_up))]);
+        let zero = json!({"field": [card("s0-a", "goro-takemura-losing-his-way")], "legends": legends,
+            "hand": [hidden("s0-new", "emergency-atlus")], "eddies": eddies(0, 3)});
+        let mut table = Table::new(zero, rival());
+        table.play(&["play_unit:s0-new"]).turn_legend(1, last_up);
+        assert_eq!(table.play(&["pass_turn"]).power(), power);
+    }
+}
+
+/// ADR 0910, point 20 : attaquer ne fige rien. La Power du jeu, elle, garde le bonus reçu (FAQ A104) et ne prend pas après
+/// coup celui qui a été refusé (FAQ A103).
+#[test]
+fn un_bonus_declenche_par_l_attaque_suit_sa_condition_apres_l_attaque() {
+    for (attacked_up, then_up, value, game) in [
+        (true, true, 9, 9),
+        (true, false, 4, 9),
+        (false, true, 9, 4),
+        (false, false, 4, 4),
+    ] {
+        let legend = card("s0-l", "dexter-deshawn-off-the-grid");
+        let mut table = goro(json!([with(legend, "faceUp", json!(attacked_up))]));
+        table.play(&STEALS).turn_legend(0, then_up);
+        assert_eq!(power::of(table.state.as_ref().unwrap(), "s0-a").unwrap(), game);
+        let what = format!("{attacked_up} puis {then_up}");
+        assert_eq!(table.play(&["pass_turn"]).power(), value, "{what}");
+    }
+}
+
+/// La suite que Raulnet a écrite : 4, puis 4 + 5 = 9, puis 9 − 2 = 7 quand Wakako réagit à l'attaque, puis 7 − 5 = 2 quand
+/// la Legend part sous le deck. La dernière Legend : sans aucune, la condition ne tient plus (FAQ A106).
+#[test]
+fn la_power_de_goro_s_additionne_au_fur_et_a_mesure() {
+    let table = |up: bool| {
+        let legend = with(card("s0-l", "dexter-deshawn-off-the-grid"), "faceUp", json!(up));
+        let wakako = face_down(card("s1-wakako", "wakako-okada-peace-and-harmony"));
+        Table::new(
+            json!({"field": [card("s0-a", "goro-takemura-losing-his-way")], "legends": [legend]}),
+            json!({"gig": [gig(1, "d6", 3)], "legends": [wakako], "eddies": eddies(1, 1)}),
+        )
+    };
+    let attacked = || {
+        let mut table = table(true);
+        table.play(&["attack:s0-a,s1-gig", "react_call_legend:s1-wakako", "choose_option:o0"]);
+        table.play(&["choose_targets:s0-a", "end_react_step", "steal_gig:s1-d6"]);
+        table
+    };
+    assert_eq!(table(false).play(&["pass_turn"]).power(), 4);
+    assert_eq!(table(true).play(&["pass_turn"]).power(), 4 + 5);
+    assert_eq!(attacked().play(&["pass_turn"]).power(), 4 + 5 - 2);
+
+    let mut left = attacked();
+    let zones = &mut left.state.as_mut().unwrap().seats[0].zones;
+    let mut legend = zones.legends.remove(0);
+    (legend.face_up, legend.state) = (false, None);
+    zones.deck.push(legend);
+    assert_eq!(
+        power::of(left.state.as_ref().unwrap(), "s0-a").unwrap(),
+        7,
+        "la Power du jeu"
+    );
+    assert_eq!(left.play(&["pass_turn"]).power(), 4 + 5 - 2 - 5);
+}
+
+/// « {Attack} Give this Unit +2 power this turn for each friendly Gig with an even value. »
+#[test]
+fn un_bonus_declenche_par_l_attaque_compte_ce_que_l_etat_compte() {
+    let table = |gigs: Value| {
+        let field = json!([card("s0-a", "jackie-welles-ride-or-die-choom")]);
+        Table::new(json!({"field": field, "gig": gigs}), json!({"gig": [gig(1, "d6", 4)]}))
+    };
+    let printed = table(json!([gig(0, "d4", 1)])).play(&["pass_turn"]).power();
+    let two = json!([gig(0, "d4", 2), gig(0, "d6", 6), gig(0, "d8", 3)]);
+    assert_eq!(table(two).play(&["pass_turn"]).power(), printed + 4);
+
+    // Un Gig pair volé après son attaque compte dans la value, et pas dans la Power du jeu (FAQ A131).
+    let mut stolen = table(json!([gig(0, "d4", 2)]));
+    stolen.play(&STEALS);
+    assert_eq!(power::of(stolen.state.as_ref().unwrap(), "s0-a").unwrap(), printed + 2);
+    assert_eq!(stolen.play(&["pass_turn"]).power(), printed + 4);
+}
+
+/// Un coût qu'on peut refuser, une carte révélée du deck : le bonus n'est pas deviné (fiche E16/2.4).
+#[test]
+fn un_bonus_declenche_par_l_attaque_qui_demande_un_choix_ou_un_tirage_ne_compte_pas() {
+    for (slug, power) in [
+        ("el-sombrero-n-la-venganza-lenta", 4),
+        ("sasha-yakovleva-won-t-let-you-down", 0),
+    ] {
+        let zero = json!({"field": [card("s0-a", slug)], "eddies": eddies(0, 2), "gig": [gig(0, "d4", 4)]});
+        let mut table = Table::new(zero, rival());
+        assert_eq!(table.play(&["pass_turn"]).power(), power, "{slug}");
+        assert_eq!(table.read(0, true)[1], 0, "aucune carte n'est venue de l'essai");
     }
 }
 
