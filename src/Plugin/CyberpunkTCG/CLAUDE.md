@@ -121,6 +121,10 @@ de la mise en place à la victoire.
   relevés des values des deux sièges si elle les demande (`Simulation/CyberpunkCampaignSynthesis`) — [la
   configuration](document/engine/campaign.md), [la synthèse](document/engine/synthesis.md). La signature d'un deck est son code de
   domaines, lu du texte de sa liste (`Simulation/CyberpunkDeckSignature`) — [les neuf](document/engine/campaign.md#signature).
+- **Les values d'un deck sont déclarées** dans `Resources/Values/values.json` (schéma `Values.schema.json`) : ressources, défauts de
+  règle, taux, values nommées et leurs lignes de base. [Le dossier des values](document/values/README.md) dit la même chose en
+  toutes lettres, ce qu'un test tient : les deux se corrigent ensemble. Chaque règle citée y porte l'empreinte de son texte,
+  que `make rules-check` relit — [la garde](../../../tools/rules/cyberpunk/README.md#values).
 - **Une première étude des neuf listes jouées par `baseline`** : victoires par adversaire et par position, valeur de commencer, mains de
   départ, chaque compte avec son échantillon — [l'étude](document/study/README.md), [ses tables](document/study/tables.md), générées.
 - **Le moteur lit un deck sans base** : le port du corpus imprimé servi par l'export des cartes, une liste lue en trois
@@ -329,7 +333,7 @@ auront un occupant :
 
 | Manque | Ce qui le débloquerait |
 |---|---|
-| un **impact** (diff × citations) | rien ne cite un numéro de ce règlement |
+| un **impact** (diff × citations) | seules les values citent des règles, et leur garde les relit |
 | un **recensement des citations** | une première ligne de `src/` qui cite un numéro de ce règlement |
 | une **normalisation** « une règle = une ligne » | rien : la conversion écrit déjà une entrée par ligne |
 
@@ -337,11 +341,12 @@ auront un occupant :
 
 ```bash
 make rules-index GAME=cyberpunk    # convertit le PDF, régénère l'index ET les 11 chapitres
-make rules-check GAME=cyberpunk    # les quatre gardes de ce plugin
+make rules-check GAME=cyberpunk    # les gardes de ce plugin, dont les règles que les values citent
 make rules-check                   # tous les plugins — la garde d'avant-merge
 
 python3 tools/rules/cyberpunk/convert-rulebook.py document/RULECyberpunkTCG_EN_2026-11-17.pdf --output /tmp/x.md --report
 python3 tools/rules/cyberpunk/diff-rulebook.py ANCIEN.md NOUVEAU.md        # deux révisions, règle par règle
+python3 tools/rules/cyberpunk/check-values.py document/RULE_Cyberpunk_TCG_EN_2026.md --print 8.6.4   # l'empreinte d'une règle à citer
 
 php bin/console cyberpunk:rules:import --dry-run   # 11 chapitres, 680 règles ; make db l'enchaîne
 php bin/console cyberpunk:decks:import --dry-run   # les listes de Resources/Decks et leur checklist ; --file=…

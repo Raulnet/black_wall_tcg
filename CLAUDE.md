@@ -342,7 +342,7 @@ make onepiece-faq ARGS="--card=OP06-009"                          # onepiece:faq
 make rules-index GAME=riftbound
 make rules-index GAME=cyberpunk
 make rules-index GAME=onepiece
-make rules-check
+make rules-check                            # Cyberpunk's also fails when a rule its values cite moved or changed
 # The next three are RIFTBOUND's own and take no GAME=: comparing two revisions, crossing a diff
 # with a citation census and reading a PDF are written for its format and its corpus.
 make rules-diff NEW=candidate.md            # OLD= defaults to the tracked rulebook

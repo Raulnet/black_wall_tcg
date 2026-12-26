@@ -1,0 +1,159 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cyberpunk/values.schema.json",
+  "title": "Cyberpunk TCG — la part déclarée des values",
+  "description": "Ce que Cyberpunk déclare pour ses values (cyberpunk E16/1.2, docs/VALUES.md#contrat) : ses ressources, les défauts de règle, les taux que la règle fournit et les values nommées avec leur référence. Écrit à la main, il porte les mêmes nombres et les mêmes phrases que document/values/README.md, ce qu'un test tient. Aucune carte n'y figure (E16/2.2) et aucun nombre de partie non plus.",
+  "$comment": "Version 1.0 (cyberpunk E16/1.2). Ajouter est une version mineure ; retirer, renommer ou changer un sens est une majeure (ADR 0911).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "title", "decisions", "resources", "defaults", "rates", "values", "rules"],
+  "properties": {
+    "version": {"description": "La version de CE schéma que le fichier porte.", "const": "1.0"},
+    "title": {"description": "Ce que le fichier déclare, en une phrase.", "type": "string", "minLength": 1},
+    "decisions": {
+      "description": "Les ADR qui fondent la déclaration.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {"type": "string", "pattern": "^[0-9]{4}$"}
+    },
+    "resources": {"description": "Ce qu'un joueur possède et échange.", "type": "array", "minItems": 1, "items": {"$ref": "#/$defs/Resource"}},
+    "defaults": {"description": "Ce que la règle dit quand aucune carte ne dit autre chose, dans l'ordre du document.", "type": "array", "minItems": 1, "items": {"$ref": "#/$defs/Default"}},
+    "rates": {"description": "Les seuls taux de change que la règle fournit.", "type": "array", "minItems": 1, "items": {"$ref": "#/$defs/Rate"}},
+    "values": {"description": "Les values nommées ; ce que chacune mesure, suppose et ne dit pas est au document, sous l'ancre de son nom.", "type": "array", "minItems": 1, "items": {"$ref": "#/$defs/Value"}},
+    "rules": {
+      "description": "Une entrée par règle que ce fichier ou document/values/README.md cite, et aucune autre. `make rules-check GAME=cyberpunk` relit chacune dans le règlement.",
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/Rule"}
+    }
+  },
+  "$defs": {
+    "Id": {"type": "string", "pattern": "^[a-z]+(_[a-z]+)*$"},
+    "Sentence": {"type": "string", "minLength": 1},
+    "Number": {"description": "Un numéro de règle : une adresse, dont l'empreinte est dans `rules`.", "type": "string", "pattern": "^[0-9]+([.][0-9]+)+$"},
+    "Numbers": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/Number"}},
+    "Reading": {"description": "Le relevé de la synthèse d'une campagne (CampaignSynthesis.schema.json).", "enum": ["eddies", "cardsReceived", "handSize", "attackPower", "gigs", "gigsInPlay"]},
+    "Resource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "role", "renewal", "visibility", "rules"],
+      "properties": {
+        "id": {"$ref": "#/$defs/Id"},
+        "name": {"$ref": "#/$defs/Sentence"},
+        "role": {"$ref": "#/$defs/Sentence"},
+        "renewal": {"$ref": "#/$defs/Sentence"},
+        "visibility": {"$ref": "#/$defs/Sentence"},
+        "rules": {"$ref": "#/$defs/Numbers"}
+      }
+    },
+    "Default": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "group", "statement", "rules"],
+      "properties": {
+        "id": {"description": "Le nom du défaut, auquel les cartes qui le modulent se rattacheront.", "$ref": "#/$defs/Id"},
+        "group": {"description": "La table du document où il est écrit.", "enum": ["payment", "play", "hand_and_deck", "field", "gigs"]},
+        "statement": {"$ref": "#/$defs/Sentence"},
+        "rules": {"$ref": "#/$defs/Numbers"}
+      }
+    },
+    "Rate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "gives", "receives", "limit", "rules"],
+      "properties": {
+        "id": {"$ref": "#/$defs/Id"},
+        "gives": {"$ref": "#/$defs/Sentence"},
+        "receives": {"$ref": "#/$defs/Sentence"},
+        "limit": {"$ref": "#/$defs/Sentence"},
+        "rules": {"$ref": "#/$defs/Numbers"}
+      }
+    },
+    "Value": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "resource", "reading", "unit", "aggregated", "reference"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^value(_[a-z]+)+$"},
+        "resource": {"description": "L'`id` d'une ressource de ce fichier.", "$ref": "#/$defs/Id"},
+        "reading": {"$ref": "#/$defs/Reading"},
+        "unit": {"$ref": "#/$defs/Sentence"},
+        "aggregated": {"description": "Entre-t-elle dans la courbe agrégée (ADR 0910) ?", "type": "boolean"},
+        "reference": {
+          "description": "Ce qui vaut 100 %.",
+          "anyOf": [
+            {"$ref": "#/$defs/RulesBaseline"},
+            {"$ref": "#/$defs/CampaignsMean"},
+            {"$ref": "#/$defs/GigsInPlay"},
+            {"$ref": "#/$defs/VictoryScale"}
+          ]
+        }
+      }
+    },
+    "RulesBaseline": {
+      "description": "Ce que la règle donne seule, tour par tour. Une position et un tour ne tombent que dans une ligne.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "lines"],
+      "properties": {
+        "kind": {"const": "rules_baseline"},
+        "lines": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/BaselineLine"}}
+      }
+    },
+    "BaselineLine": {
+      "description": "La formule : au tour `t` du joueur, `constant + perTurn × t`, plafonné à `maximum` s'il est écrit.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["position", "fromTurn", "constant", "perTurn", "rules"],
+      "properties": {
+        "position": {"enum": ["first", "second"]},
+        "fromTurn": {"description": "Le premier tour du joueur où la formule vaut.", "type": "integer", "minimum": 1},
+        "toTurn": {"description": "Le dernier ; absent, elle vaut jusqu'à la fin.", "type": "integer", "minimum": 1},
+        "constant": {"type": "integer", "minimum": 0},
+        "perTurn": {"type": "integer", "minimum": 0},
+        "maximum": {"type": "integer", "minimum": 1},
+        "rules": {"$ref": "#/$defs/Numbers"}
+      }
+    },
+    "CampaignsMean": {
+      "description": "La moyenne de toutes les campagnes, au même tour et à la même position : la règle ne donne rien seule.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind"],
+      "properties": {"kind": {"const": "campaigns_mean"}}
+    },
+    "GigsInPlay": {
+      "description": "Le total des Gigs en jeu, chez les deux joueurs, relevé dans la partie.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "reading", "rules"],
+      "properties": {
+        "kind": {"const": "gigs_in_play"},
+        "reading": {"$ref": "#/$defs/Reading"},
+        "rules": {"$ref": "#/$defs/Numbers"}
+      }
+    },
+    "VictoryScale": {
+      "description": "Ce qu'il faut atteindre pour gagner, le même à tous les tours.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "amount", "rules"],
+      "properties": {
+        "kind": {"const": "victory_scale"},
+        "amount": {"type": "integer", "minimum": 1},
+        "rules": {"$ref": "#/$defs/Numbers"}
+      }
+    },
+    "Rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["number", "revision", "fingerprint"],
+      "properties": {
+        "number": {"$ref": "#/$defs/Number"},
+        "revision": {"description": "La révision du règlement où la règle a été LUE pour cette déclaration.", "type": "string", "pattern": "^[A-Z]{3} [0-9]{1,2}, [0-9]{4}$"},
+        "fingerprint": {"description": "SHA-256 du texte de la règle, sans typographie ni numéro de renvoi (tools/rules/cyberpunk/check-values.py).", "type": "string", "pattern": "^[0-9a-f]{64}$"}
+      }
+    }
+  }
+}

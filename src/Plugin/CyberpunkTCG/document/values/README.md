@@ -14,7 +14,14 @@
 | les cartes, `native/cyberpunk/data/cards.json` | 156 cartes, CardAst `1.6`, SHA-256 `e7cb79466d830e8c…` |
 
 **Chaque numéro ci-dessous est une adresse dans cette révision-là.** À la prochaine, c'est le texte de la règle qu'il
-faudra retrouver, pas le numéro.
+faudra retrouver, pas le numéro. `make rules-check GAME=cyberpunk` le fait : il rougit quand une règle citée ici a changé
+de numéro, ou de texte ([la garde](../../../../../tools/rules/cyberpunk/README.md#values)).
+
+**D'où viennent les tables.** Les ressources, les défauts, les taux et les values nommées sont aussi des données, dans
+[`Resources/Values/values.json`](../../Resources/Values/values.json) ([son schéma](../../Resources/Schema/Values.schema.json)) :
+les mêmes phrases, les mêmes règles, les mêmes nombres, plus les lignes de base en formule et l'empreinte de chaque règle.
+Ce document et ce fichier se corrigent **ensemble** ; un test compare les deux ligne par ligne et recalcule chaque table
+par tour depuis les formules. Les cartes, elles, ne sont qu'ici, [relevées à la main](#releve).
 
 Un **tour** est ici un tour du joueur mesuré (son 1er, son 2e…), noté `t`. Les choix de la synthèse d'une campagne,
 eux, comptent les tours des deux joueurs ensemble : [la conversion](../engine/synthesis.md#le-tour).
@@ -136,7 +143,7 @@ par défaut, et dans sa limite.
 | 1 Eddie ou 1 Legend épuisés | 1 €$ | redressés au tour suivant | 5.8.1.3, 5.7.2, 8.6.3 |
 | 1 €$ | 1 Legend face visible | une fois par tour | 11.14.1, 11.14.2 |
 | 1 attaque d'une Unit de Power 1 à 9 | 1 Gig | si l'attaque arrive au Steal Step | 9.20.1.2 |
-| 1 attaque d'une Unit de Power 10 à 19 | 2 Gigs | la même, et si l'adversaire en a 2 (9.20.1.3) | 9.20.1.2 |
+| 1 attaque d'une Unit de Power 10 à 19 | 2 Gigs | la même, et si l'adversaire en a 2 | 9.20.1.2, 9.20.1.3 |
 
 **La règle ne donne aucun taux entre une carte et un Gig, ni entre des €$ et de la Power.** On n'en invente pas.
 

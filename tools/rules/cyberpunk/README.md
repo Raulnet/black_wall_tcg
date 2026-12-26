@@ -1,6 +1,6 @@
 # `tools/rules/cyberpunk/` — l'outillage du règlement CYBERPUNK TCG
 
-Six scripts et un module (`pdf_figures.py`), Python 3 de la **bibliothèque standard**, écrits pour **un seul document** : les
+Sept scripts et un module (`pdf_figures.py`), Python 3 de la **bibliothèque standard**, écrits pour **un seul document** : les
 Comprehensive Rules officielles de Cyberpunk TCG (révision « NOV 17, 2026 »), dont le PDF suivi est
 `src/Plugin/CyberpunkTCG/document/RULECyberpunkTCG_EN_2026-11-17.pdf` et la conversion
 `src/Plugin/CyberpunkTCG/document/RULE_Cyberpunk_TCG_EN_2026.md` (1 042 lignes).
@@ -18,6 +18,7 @@ fonction, pas une regex, pas une constante. Ce qui se partage est le contrat `ma
 | `diff-rulebook.py` | deux révisions comparées règle par règle, renumérotations suivies | à la main |
 | `convert-faq.py` | le PDF de la FAQ officielle → `FAQ_Cyberpunk_TCG_EN.md`, une entrée `Qn`/`An` par question | `make rules-index GAME=cyberpunk`, `make rules-check` |
 | `index-faq.py` | `FAQ_INDEX.md` : chaque section de carte rattachée au corpus, les questions générales par icône | idem |
+| `check-values.py` | les règles que les **values** citent : même texte, même numéro ? ; `--print` donne l'empreinte d'une règle | `make rules-check` |
 | `pdf_figures.py` | le **texte alternatif** de chaque `Figure`, lu dans le PDF lui-même dans l'ordre de l'arbre balisé, posé sur l'arbre de `pdfinfo -struct-text` ; importé par les deux conversions | — |
 | `rules.mk` | la recette, chargée par le `Makefile` racine | — |
 
@@ -158,6 +159,29 @@ ligne reste collée et est listée — un navigateur coupe aussi contre une imag
 est son titre, sans la casse ni la ponctuation ; zéro ou deux cartes, et elle reste non rattachée, avec les cartes de
 même nom nommées. Un corpus qui renomme une carte fait donc rougir `rules-check`.
 
+<a id="values"></a>
+## Les règles que les values citent — `check-values.py`
+
+La déclaration des values (`src/Plugin/CyberpunkTCG/Resources/Values/values.json`) porte, pour chaque règle citée, son
+numéro, la révision où elle a été lue et l'**empreinte** (SHA-256) de son texte. La garde relit le règlement :
+
+| Message | Ce qui s'est passé | Quoi faire |
+|---|---|---|
+| `RENUMÉROTÉE` | le même texte est sous un autre numéro, qu'elle donne | corriger l'adresse, dans le fichier et dans le dossier des values |
+| `RÉÉCRITE` | un autre texte est sous ce numéro, qu'elle imprime | relire la déclaration, puis reposer l'empreinte |
+| `DISPARUE` | ni le numéro ni le texte ne se retrouvent | relire la déclaration ; `diff-rulebook.py` rapproche les textes proches |
+| `SANS EMPREINTE`, `SANS CITATION` | un numéro écrit dans le fichier ou dans `document/values/README.md` n'est pas dans `rules`, ou l'inverse | ajouter ou retirer l'entrée |
+
+```bash
+python3 tools/rules/cyberpunk/check-values.py src/Plugin/CyberpunkTCG/document/RULE_Cyberpunk_TCG_EN_2026.md --print 8.6.4
+```
+
+- **Aucune option ne réécrit le fichier** : `--print` donne l'entrée à recopier, une fois la règle relue.
+- **L'empreinte ignore** la typographie, les blancs et le numéro d'un renvoi (`See 11.8 Draw`) ; le nom de la cible compte.
+- **Un numéro de sous-titre** (`8.11`) vaut pour toute sa section : son titre et tout ce qui est écrit dessous.
+- **Les blocs `EXAMPLE:` et `TIP:` ne comptent pas** : un exemple réécrit ne fait pas rougir.
+- **Une nouvelle révision seule ne fait pas rougir** : un texte inchangé reste vert, et `revision` dit où il a été lu.
+
 ## Le relevé de deux révisions — `diff-rulebook.py`
 
 Un diff par numéro seul ne dit rien d'utile ici : la révision « NOV 17, 2026 » a renuméroté le
@@ -168,7 +192,7 @@ compare deux fichiers qu'on lui donne, l'ancien se reprenant de l'historique git
 
 ## Ce que cet outillage n'a PAS, et ce qui le débloquerait
 
-- **pas d'`impact`** — il croise un diff avec un recensement de citations, et rien ne cite ;
+- **pas d'`impact`** — il croise un diff avec un recensement de citations ; seules les values en ont une, gardée plus haut ;
 - **pas de recensement** — rien dans `src/` ne cite un numéro de ce règlement.
 
 Le jour où ils auront un occupant, ils s'écriront **ici**, pour ce format, et n'importeront rien d'un
