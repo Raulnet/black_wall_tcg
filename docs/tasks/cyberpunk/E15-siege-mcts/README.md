@@ -64,6 +64,8 @@ Dix tasks, cadrées le 2026-12-26. Elles reprennent les neuf fiches de [la propo
 
 **Validé par Raulnet le 2026-12-26** ([ADR 0917](../../../adr/0917-les-cinq-lectures-du-contrat-des-combos-sont-validees.md)) : les cinq lectures du contrat des combos, dont un exemplaire pour l'accès et 100 lignes par siège.
 
+**Décidé par Raulnet le 2026-12-26** ([ADR 0918](../../../adr/0918-une-combo-se-classe-par-la-value-qu-elle-creuse-et-deux-cartes-du-meme-tour-en-font-une.md)) : les 100 combos gardées sont celles qui creusent le plus de value sur la campagne, la fois retenue dans une partie est celle qui en génère le plus, et deux cartes liées du même tour font une combo. Le contrat de la 1.2 est repris une fois de plus avant la 3.3.
+
 **Restent ouverts** : les volumes de la mesure (4.1) et de l'étude (5.1), les deux budgets à retenir sur la mesure (4.1).
 
 ## Hors périmètre
