@@ -115,6 +115,8 @@ La [0.1](0.1-les-documents-des-values.md) a laissé douze points « à trancher 
 
 **Q5 corrigé par Raulnet le 2026-12-26** (« *c'est une erreur le power est une "sum" et il ne faut compter que les carte ready* », puis « *la A et oui le premier tour du premier jouer c'est 2 €$* ») : `value_power` additionne la Power des Units qui ont pu attaquer pendant le tour, qu'elles l'aient fait ou non ; ce n'est pas une photo de fin de tour. La ligne de base des €$ au tour 1 du premier joueur vaut bien 2.
 
+**Précisé par Raulnet le 2026-12-26** (« *pour la c'est les units + les gears + les powers* ») : la Power additionnée est celle des Units, de leurs Gears et des bonus de Power.
+
 **Les douze points de la 0.1 sont tranchés** ([ADR 0910](../../../adr/0910-les-values-de-cyberpunk-se-relevent-a-la-fin-du-tour-quatre-entrent-dans-la-courbe-agregee.md)) ; les deux documents sont corrigés sur ces réponses.
 
 ## Hors périmètre
