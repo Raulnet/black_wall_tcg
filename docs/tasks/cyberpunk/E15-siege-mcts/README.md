@@ -60,6 +60,8 @@ Dix tasks, cadrées le 2026-12-26. Elles reprennent les neuf fiches de [la propo
 
 **Décidé par Raulnet le 2026-12-26** ([ADR 0915](../../../adr/0915-une-combo-appartient-a-ses-cartes-tout-deck-qui-les-a-y-a-acces-son-identite-est-ses-cartes-liees.md)) : une combo appartient à ses cartes, tout deck qui les a y a accès ; son identité est ses cartes liées, les tours entiers n'étant que ses façons d'être jouée. Le contrat de la 1.2 est repris avant la 3.3.
 
+**Tranché par Raulnet le 2026-12-26** ([ADR 0916](../../../adr/0916-l-ecart-entre-deux-cartes-ne-change-pas-une-combo.md)) : l'écart entre deux cartes liées ne change pas une combo, tant que tout tient dans quatre tours.
+
 **Restent ouverts** : les volumes de la mesure (4.1) et de l'étude (5.1), les deux budgets à retenir sur la mesure (4.1).
 
 ## Hors périmètre

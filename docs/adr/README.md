@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**839 ADR.**
+**840 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -845,3 +845,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0913](0913-la-recherche-de-cyberpunk-est-sans-memoire-tire-au-hasard-descend-par-ucb1-dans-un-arbre-partage-et-une-combo-est-une-suite-de-cartes-jouees.md) | 2026-12-26 | acceptée | La recherche de Cyberpunk est sans mémoire, tire au hasard, descend par UCB1 dans un arbre partagé, et une combo est une suite de cartes jouées |
 | [0914](0914-une-suite-de-combo-ecrit-le-tour-entier-et-les-suites-du-graphe-ont-la-meme-limite-que-les-autres.md) | 2026-12-26 | acceptée ; amende le point 10 de l'[ADR 0913](0913-la-recherche-de-cyberpunk-est-sans-memoire-tire-au-hasard-descend-par-ucb1-dans-un-arbre-partage-et-une-combo-est-une-suite-de-cartes-jouees.md) | Une suite de combo écrit le tour entier, et les suites du graphe ont la même limite que les autres |
 | [0915](0915-une-combo-appartient-a-ses-cartes-tout-deck-qui-les-a-y-a-acces-son-identite-est-ses-cartes-liees.md) | 2026-12-26 | acceptée ; amende le point 1 de l'[ADR 0914](0914-une-suite-de-combo-ecrit-le-tour-entier-et-les-suites-du-graphe-ont-la-meme-limite-que-les-autres.md) | Une combo appartient à ses cartes : tout deck qui les a y a accès, et son identité est ses cartes liées |
+| [0916](0916-l-ecart-entre-deux-cartes-ne-change-pas-une-combo.md) | 2026-12-26 | acceptée | L'écart entre deux cartes ne change pas une combo |
