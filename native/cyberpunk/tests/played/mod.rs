@@ -1,5 +1,5 @@
 //! Les deux parties de `counted-games.json`, rejouées : ce que lisent les tests de la recherche (`search_input.rs`,
-//! `search_world.rs`).
+//! `search_world.rs`, `search_decide.rs`).
 
 use engine_cyberpunk::cards::CardBook;
 use engine_cyberpunk::deck::{self, GameDeck};

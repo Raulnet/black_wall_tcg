@@ -43,6 +43,7 @@ pub use gives_answer::GivesAnswer;
 pub use highest_number::HighestNumber;
 pub use ordered::RankKey;
 pub use profile::SeatProfile;
+pub(crate) use random_legal_action::random_place;
 pub use sell_call_play_activate_attack_pass::SellCallPlayActivateAttackPass;
 
 use super::request::{ActionKind, Offer, RequestKind};

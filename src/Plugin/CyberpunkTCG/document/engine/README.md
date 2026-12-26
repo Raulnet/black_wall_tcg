@@ -246,6 +246,7 @@ commune](../../../../../native/core/CONTRACT.md).
 | `make cyberpunk-rust-{state,fact,offer,pay,invariant}-check` | chaque état, fait, offre, paiement des 81 parties et des fixtures relu, rejoué et vérifié, sur le corpus que le moteur exporte |
 | `make cyberpunk-rust-search-check` | sur le même corpus, [ce que la recherche lit](#ce-que-la-recherche-lit) ne dépend de rien que son siège ne voit pas |
 | `make cyberpunk-rust-world-check` | sur le même corpus, [les mondes que la recherche tire](#les-mondes-tires) ne diffèrent de la partie que par ce qui est caché à son siège, et se jouent jusqu'au bout |
+| `make cyberpunk-rust-decision-check` | sur un choix de chaque genre par partie du même corpus, [la décision de la recherche](#la-decision) est la même à la même graine, et quoi qu'il y ait de caché ; il en publie le temps |
 | `make cyberpunk-rust-coverage-check`, `make cyberpunk-engine-coverage-check` | le verdict de chaque ligne et [le registre](#le-registre) |
 | `tests/Api/` | une partie de session par les routes du Core, masquée pour chaque siège |
 
@@ -852,7 +853,7 @@ le limite, la mesure du plafond de fils et ce qu'il donne pour une campagne. Le 
 La recherche d'un siège ([E15](../../../../../docs/tasks/cyberpunk/E15-siege-mcts/README.md)) ne reçoit d'une partie qu'une
 `SearchInput` ([`search/input.rs`](../../../../../native/cyberpunk/src/search/input.rs)), bâtie de [la vue de ce siège](state.md#projection) et
 des deux listes ([ADR 0896](../../../../../docs/adr/0896-le-mcts-peut-jouer-contre-un-humain-a-la-place-de-baseline.md)). L'état complet n'y
-entre pas. [Les mondes](#les-mondes-tires) s'en tirent ; la recherche elle-même n'est pas écrite, et aucun comportement ne lit rien de tout cela.
+entre pas. [Les mondes](#les-mondes-tires) s'en tirent, et [la décision](#la-decision) se prend sur eux. Aucun comportement n'appelle encore la recherche.
 
 | Champ | Ce qu'il porte |
 |---|---|
@@ -925,6 +926,47 @@ demande faite au siège qui cherche tient dans tous.
 **La preuve** est `make cyberpunk-rust-world-check` : chaque monde a les cartes des deux listes, tient [les invariants](../../../../../native/cyberpunk/src/invariants/mod.rs), ne
 diffère de la partie que par ce qui est caché, à l'octet, et redonne la même entrée et la même offre
 ([ce qui est tenu](../../../../../native/cyberpunk/src/bin/corpus/drawn.rs)) ; et chaque carte non vue tombe à chaque place.
+
+<a id="la-decision"></a>
+### Comment la recherche décide — `search/mcts.rs`
+
+`decide(entrée, réglages, graine)` rend, pour la demande faite au siège qui cherche, l'action à jouer et ce que ses tirages ont donné à CHAQUE action
+offerte : victoires, nulles, défaites. C'est un MCTS sans plan ([ADR 0912](../../../../../docs/adr/0912-le-siege-mcts-imagine-un-adversaire-qui-cherche-note-un-tirage-par-la-fin-de-partie-et-se-publie-contre-baseline.md),
+[ADR 0913](../../../../../docs/adr/0913-la-recherche-de-cyberpunk-est-sans-memoire-tire-au-hasard-descend-par-ucb1-dans-un-arbre-partage-et-une-combo-est-une-suite-de-cartes-jouees.md)) : aucune value, aucune heuristique, toute demande par le même chemin.
+
+| Paramètre | Ce qu'il est |
+|---|---|
+| `playouts` | le budget : combien de tirages, au moins un, jamais un temps |
+| `exploration` | la constante d'UCB1, un nombre fini d'au moins 0 ; √2 par défaut |
+| la graine | celle de la recherche ; aucune source de hasard de la partie n'est lue ni avancée |
+
+**Un tirage** : [un monde](#les-mondes-tires), une descente dans l'arbre, puis la partie jouée jusqu'à sa fin, chaque siège répondant par une action légale au hasard.
+Seul le résultat remonte, compté pour le siège qui répondait à chaque nœud : une victoire vaut 1, une nulle 0,5, une défaite 0. L'adversaire imaginé
+choisit donc pour SON résultat.
+
+**Un seul arbre** sert tous les mondes. À un nœud, seules comptent les actions légales dans le monde du tirage :
+
+1. une seule est légale : elle est suivie, et la descente continue ;
+2. l'une au moins n'a jamais été essayée : une de celles-là est tirée au hasard, et le tirage sort de l'arbre — c'est aussi ce qui arrive quand aucune action connue du
+   nœud n'est légale ;
+3. sinon la meilleure par [UCB1](../../../../../native/cyberpunk/src/search/tree.rs), où `n` compte les passages au nœud où cette action était légale.
+
+<a id="la-clef-d-une-action"></a>
+**Une action a la même clef dans tous les mondes** ([`search/key.rs`](../../../../../native/cyberpunk/src/search/key.rs)). Au départ, son nom dans l'entrée. Plus bas, le siège, le
+genre d'action, et chaque carte telle que le siège demandé la voit : sa place si elle lui est cachée, sinon son joueur, sa zone et son nom, avec son rang parmi les
+exemplaires qu'il voit au field, au Legends area ou aux Eddies. Une clef confond donc deux exemplaires dans une même main, et, d'un monde à l'autre, deux cartes de même
+nom et de même rang dont l'état, les Gears ou la Power diffèrent.
+
+**L'action jouée est la plus essayée**, la première de l'offre à égalité. Une demande à une seule action se rend sans tirage.
+
+**Un tirage qui dépasse 200 tours**, la borne où le moteur arrête une partie, compte pour une nulle ; `unfinished` dit combien. Toute autre interruption remonte en erreur.
+
+<a id="l-adversaire-sait-trop"></a>
+**L'adversaire imaginé connaît la main du siège qui cherche, dans ce sens** : cette main est la vraie dans tous les mondes, et l'arbre apprend les réponses qui la battent. De
+même, un choix qu'il fait sur ses cartes cachées ouvre un nœud à lui, que la suite distingue. Le siège qui cherche, lui, ne lit rien de la vraie main adverse.
+
+**La preuve** est `make cyberpunk-rust-decision-check` : chaque décision rejouée à la même graine, puis prise là où ce qui est caché au siège est battu autrement, a les mêmes comptes
+([ce qui est tenu](../../../../../native/cyberpunk/src/bin/corpus/decided.rs)).
 
 <a id="une-campagne"></a>
 ## Une campagne — `campaign/`

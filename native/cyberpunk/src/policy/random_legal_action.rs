@@ -30,11 +30,17 @@ pub(super) fn answer(state: &GameState, offer: &Offer) -> Result<PolicyAnswer, P
         .map(|byte| format!("{byte:02x}"))
         .collect();
     let key: [u8; 32] = Sha256::digest(format!("random:{seed}:{print}")).into();
-    let last = i64::try_from(actions.len() - 1).expect("une offre tient dans un i64");
-    let place = Randomizer::new(Xoshiro256StarStar::from_seed(key))
-        .get_int(0, last)
+    let place = random_place(actions.len(), &mut Randomizer::new(Xoshiro256StarStar::from_seed(key)))
         .map_err(|message| error(message.to_owned()))?;
-    let place = usize::try_from(place).expect("le tirage est entre 0 et la dernière place");
 
     Ok(PolicyAnswer::drawn(actions[place].id()))
+}
+
+/// Une place parmi `count`, au moins une, toutes de même chance. La recherche joue la fin de ses tirages par elle, avec un
+/// hasard à elle ([`crate::search::mcts`]).
+pub(crate) fn random_place(count: usize, chance: &mut Randomizer) -> Result<usize, &'static str> {
+    let last = i64::try_from(count - 1).expect("une offre tient dans un i64");
+    let place = chance.get_int(0, last)?;
+
+    Ok(usize::try_from(place).expect("le tirage est entre 0 et la dernière place"))
 }

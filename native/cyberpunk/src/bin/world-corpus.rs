@@ -80,7 +80,7 @@ fn run(dir: &Path, plugins: &Path) -> Result<bool, String> {
     let book = CardBook::tracked().map_err(|error| error.to_string())?;
     let mut groups: BTreeMap<String, Tally> = BTreeMap::new();
     let mut sound = true;
-    let games = games::each(dir, plugins, &book, |game| {
+    let games = games::each(dir, plugins, &book, None, |game| {
         let mut tally = Tally::default();
         let held = tally.game(game, &book);
 

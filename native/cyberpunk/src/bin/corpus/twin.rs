@@ -21,10 +21,10 @@ use engine_cyberpunk::view::{HiddenCards, Reading};
 use serde_json::Value;
 
 /// Les deux façons de battre des cartes cachées : chacune prend la place de la suivante, ou leur ordre s'inverse.
-const SHUFFLES: [fn(&mut [Hidden]); 2] = [|cards| cards.rotate_left(cards.len().min(1)), |cards| cards.reverse()];
+pub const SHUFFLES: [fn(&mut [Hidden]); 2] = [|cards| cards.rotate_left(cards.len().min(1)), |cards| cards.reverse()];
 
 /// Une carte cachée : son identité et son slug.
-type Hidden = (String, String);
+pub type Hidden = (String, String);
 
 /// Ce que la preuve a comparé.
 #[derive(Debug, Default, Clone, Copy)]

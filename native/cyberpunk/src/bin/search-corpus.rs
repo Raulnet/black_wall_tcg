@@ -45,7 +45,7 @@ fn run(dir: &Path, plugins: &Path) -> Result<bool, String> {
     let referee = Referee::new(Chance::Seeded);
     let mut groups: BTreeMap<String, (usize, Tally)> = BTreeMap::new();
     let mut sound = true;
-    let games = games::each(dir, plugins, &book, |game| {
+    let games = games::each(dir, plugins, &book, None, |game| {
         let proof = Proof {
             book: &book,
             referee: &referee,
