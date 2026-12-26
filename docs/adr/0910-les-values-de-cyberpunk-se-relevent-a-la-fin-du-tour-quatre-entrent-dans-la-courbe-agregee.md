@@ -30,6 +30,7 @@ La fiche E16/0.1 a écrit `docs/VALUES.md` et la première déclaration des valu
 17. **Un bonus « pendant qu'elle attaque » s'ajoute à la somme pour toute Unit qui peut attaquer, avec ou sans cible** : avec Saburo, chaque Unit ARASAKA qui peut attaquer compte +1.
 18. **Il y a deux genres de bonus de Power.** Un bonus **systémique** s'applique à toute Unit qu'il vise, et compte dans la Power : celui de Saburo, pour les Units ARASAKA. Un bonus **non systémique**, que la carte peut avoir ou non selon ce qu'elle combat, ne compte pas : celui de Meredith Stout contre une Legend.
 19. **Un bonus de Power déclenché par {Attack} est systémique** : il compte dès que l'Unit peut attaquer et que sa condition est remplie, qu'elle attaque ou non. Goro Takemura qui peut attaquer compte 4 ; toutes ses Legends face visible, 9 ; une Legend retirée, 4 de nouveau.
+20. **Tout s'additionne au fur et à mesure, et le bonus de Goro suit sa condition même après son attaque** : Goro joué, 4 ; toutes les Legends face visible, 4 + 5 = 9 ; il attaque et reçoit −2 de Wakako, 7 ; une Legend quitte le jeu, 7 − 5 = 2. Fable recommandait de garder le +5 une fois déclenché ; Raulnet le retire avec sa condition.
 
 ## Conséquences
 
@@ -108,3 +109,7 @@ Sur un bonus « pendant un combat » :
 Sur le bonus de Goro Takemura, déclenché par {Attack} :
 
 > « Non, c'est un bonus systemique: comme pour le reste, le bonus ce declenche à l'attaque, Mais le power compte "SUM" si tu peux attaquer, donc SI goro peut attaquer 4 power, si toute les legernd sont "face up" 9 power. Qu'il attack ou pas. si une legend est retirer le power reviens à 4 »
+
+Sur Goro qui a vraiment attaqué, puis perd une Legend :
+
+> « Encore une fois c'est un "SUM" tout s'aditionne au fur est à mesure. 1 goro est jouer 4 power, 2 toute les les legend sont face up 4+5=9, 3 goro attack, l'adversaire "quick" avec wakako 9-2=7, 4 unelegend est "bottom-deck" 7-5=2. Tout s'additionne au fur est à mesure. Ainsi on vois la courbe de power_value monté face à un deck et s'effondré face à un autre »
