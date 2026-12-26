@@ -26,7 +26,7 @@ use serde::Serialize;
 use sha2::{Digest, Sha256};
 
 use crate::chance::Chance;
-use crate::count::{Counter, GameCount, Unwatched, Watch};
+use crate::count::{Counter, GameCount, Unwatched, ValueCount, Values, Watch};
 use crate::fact::{Fact, FactPayload};
 use crate::policy::{CpuBehaviour, PolicyError, Respondent};
 use crate::referee::{Advanced, Guard, Referee, StepPayload, Unserved, Versioned};
@@ -193,7 +193,28 @@ pub fn play_counted(
     Ok((facts, end, count))
 }
 
-/// La boucle, une seule pour les trois : les faits et l'état d'arrivée, chaque entrée confiée à la trace s'il y en a une.
+/// La partie de [`play_counted`], et les [values](crate::count::Values) de ses deux sièges à chaque fin de tour (cyberpunk
+/// E16/2.1), rangées du point de vue du siège `deck`. Mêmes faits, même fin, mêmes comptes.
+pub fn play_valued(
+    origin: &GameState,
+    imposed: Imposed,
+    behaviours: [CpuBehaviour; 2],
+    deck: i64,
+    pair: &str,
+    max_turns: i64,
+) -> Result<(Vec<Fact>, GameState, GameCount, ValueCount), Interrupted> {
+    let mut watch = (
+        Counter::of(deck).map_err(Unserved::from)?,
+        Values::of(origin).map_err(Unserved::from)?,
+    );
+    let (facts, end) = run(origin, imposed, behaviours, None, &mut watch, pair, max_turns)?;
+    let count = watch.0.settled(&end).map_err(Unserved::from)?;
+    let values = watch.1.settled(&end, deck).map_err(Unserved::from)?;
+
+    Ok((facts, end, count, values))
+}
+
+/// La boucle, une seule pour les quatre : les faits et l'état d'arrivée, chaque entrée confiée à la trace s'il y en a une.
 /// `watch` la regarde sans rien y changer ; elle est compilée une fois par observateur
 /// ([`crate::count`](crate::count#le-cout-nul)).
 fn run<W: Watch>(

@@ -868,14 +868,15 @@ s'additionnent dans n'importe quel ordre. Le partage du travail est au core (`th
 Ce que [la synthèse d'une campagne](synthesis.md) compte d'UNE partie, tenu pendant qu'elle se joue
 ([E14/2.2](../../../../../docs/tasks/cyberpunk/E14-simulations/2.2-les-comptes-d-une-partie-en-rust.md),
 [2.4](../../../../../docs/tasks/cyberpunk/E14-simulations/2.4-la-main-de-depart-dans-les-comptes.md)) : son issue, `actions`, `measures` et
-`openingHand`, pour le deck d'un siège. [Une campagne](#une-campagne) les additionne.
+`openingHand`, pour le deck d'un siège. [Une campagne](#une-campagne) les additionne. [Les values](#les-values-d-une-partie) se relèvent à part.
 
 | Fichier | Ce qu'il fait |
 |---|---|
 | `count/mod.rs` | `Watch`, ce qui regarde une partie se jouer ; `Counter`, qui la compte ; `Unwatched`, qui ne fait rien |
 | `count/form.rs` | `PositionCount` : une position de la synthèse où la partie vaut 1, ses lignes rangées sous leur nom |
 | `count/hand.rs` | `OpeningHandCount` : la main de départ à ses trois grains, chaque ligne avec ses trois sorts |
-| `whole_game.rs` | `play_counted()` : une partie sans empreinte, avec ses comptes et [ce qui lui est imposé](#ce-qui-est-impose) |
+| `count/values.rs` | `Values`, qui relève [les values des deux sièges](#les-values-d-une-partie) ; `ValueCount`, une partie de `values` où la partie vaut 1 |
+| `whole_game.rs` | `play_counted()` : une partie sans empreinte, avec ses comptes et [ce qui lui est imposé](#ce-qui-est-impose) ; `play_valued()` : la même, avec ses values en plus |
 
 - **Il ne juge aucune règle** : il lit l'offre et la réponse de chaque choix, les cartes dépensées, et ce que les pas `fight`, `steal` et
   `resolve_instruction` révèlent. Deux faits que ces pas ne servent pas lui sont laissés en mémoire, jamais écrits : les €$ payés pour une carte
@@ -886,6 +887,23 @@ Ce que [la synthèse d'une campagne](synthesis.md) compte d'UNE partie, tenu pen
   une réponse [imposée](#ce-qui-est-impose) ne fait que le second.
 - **La main de départ se lit dans l'état que laissent deux pas**, `shuffle_and_draw` (7.9.1) et `mulligan_redraw` (7.9.3.3) : gardée quand le
   second n'a pas lieu pour ce siège, que le mulligan soit choisi ou imposé.
+
+<a id="les-values-d-une-partie"></a>
+### Les values d'une partie — `count/values.rs`
+
+[`values`](synthesis.md#values), pour une partie et ses deux sièges ([E16/2.1](../../../../../docs/tasks/cyberpunk/E16-values/2.1-le-releve-des-values-d-une-partie.md)).
+Aucune campagne ne les additionne encore.
+
+- **Un tour est fini quand le suivant commence** : le relevé se prend sur l'état que laisse `begin_turn` (8.18). Une partie gagnée avant ce pas,
+  même à l'ouverture de l'overtime (8.17), ne laisse rien pour son dernier tour.
+- **« A pu attaquer » se lit de l'offre** : une Unit compte dès qu'une demande `main_phase` lui offre une attaque. Lag, {Adrenaline}, {Go Solo},
+  permissions, interdictions et cibles restent jugés par `turn/attack_rules.rs`. Sans rien à attaquer, une Unit ne compte donc pas (9.3.2).
+- **Sa Power** (`turn/power.rs`) est relue après chaque pas et chaque réponse, jusqu'à `end_of_turn_effects` (8.16.2) : elle vaut ce que l'Unit
+  avait juste avant, ou la dernière vue sur le field si elle l'a quitté. Une Unit compte une fois, même si elle attaque deux fois.
+- **Les €$** sont ceux payés pendant le tour, comptés comme `eddiesSpent`, plus ceux que `pay::Payment` dit encore payables.
+- **Les cartes reçues** sont celles qui entrent dans la main, d'un état au suivant ; avant le premier tour, la main elle-même.
+- **Relever est un second observateur** : `play_counted()` ne le paie pas. Le demander coûte environ 13 % de plus par partie comptée
+  ([la mesure](../../../../../docs/tasks/cyberpunk/E16-values/2.1-le-releve-des-values-d-une-partie.md#mesures)).
 
 <a id="les-capacites"></a>
 ## Les capacités d'une carte et le registre du moteur — `effect/ability.rs`, `coverage/`

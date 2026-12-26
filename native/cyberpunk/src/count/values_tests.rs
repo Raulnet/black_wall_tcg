@@ -1,0 +1,402 @@
+//! Les values prises de tours joués depuis une position déclarée : le moteur sert chaque offre et chaque pas, le test ne
+//! donne que les réponses. Chaque attendu est le total que les règles et le texte des cartes donnent, écrit à côté.
+
+use serde_json::{Value, json};
+
+use super::tests::{BASELINE, games};
+use super::*;
+use crate::chance::Chance;
+use crate::referee::{Advanced, Referee};
+use crate::setup::{Imposed, OpeningHand};
+use crate::whole_game::{self, MAX_TURNS};
+
+/// Une carte prête, face visible ; `s0-…` ou `s1-…` dit son siège.
+fn card(id: &str, slug: &str) -> Value {
+    json!({"id": id, "card": slug, "owner": i64::from(id.starts_with("s1")), "faceUp": true, "state": "ready",
+        "lag": false, "equippedTo": null})
+}
+
+/// La même, dans une main ou un deck : ni face ni orientation.
+fn hidden(id: &str, slug: &str) -> Value {
+    json!({"id": id, "card": slug, "owner": i64::from(id.starts_with("s1")), "faceUp": false, "state": null,
+        "lag": false, "equippedTo": null})
+}
+
+fn with(mut card: Value, key: &str, value: Value) -> Value {
+    card[key] = value;
+
+    card
+}
+
+fn spent(card: Value) -> Value {
+    with(card, "state", json!("spent"))
+}
+
+fn face_down(card: Value) -> Value {
+    with(card, "faceUp", json!(false))
+}
+
+fn eddies(seat: i64, count: usize) -> Vec<Value> {
+    (0..count)
+        .map(|rank| face_down(card(&format!("s{seat}-e{rank}"), "floor-it")))
+        .collect()
+}
+
+fn gig(owner: i64, shape: &str, value: i64) -> Value {
+    json!({"owner": owner, "shape": shape, "value": value})
+}
+
+/// Un siège : les zones données, les autres vides, son deck de six Units sans texte.
+fn seat(seat: i64, zones: Value) -> Value {
+    let deck: Vec<Value> = (0..6)
+        .map(|rank| hidden(&format!("s{seat}-d{rank}"), "emergency-atlus"))
+        .collect();
+    let mut all = json!({"hand": [], "deck": deck, "field": [], "legends": [], "eddies": [], "trash": [], "fixer": [],
+        "gig": [], "removed": []});
+    for (zone, cards) in zones.as_object().unwrap() {
+        all[zone] = cards.clone();
+    }
+
+    json!({"seat": seat, "zones": all, "soldThisTurn": null, "calledThisTurn": null})
+}
+
+/// Une partie au tour 3, dans la Main Phase du siège 0, qui a joué premier.
+struct Table {
+    referee: Referee,
+    state: Option<GameState>,
+    values: Values,
+}
+
+impl Table {
+    fn new(zero: Value, one: Value) -> Table {
+        let state = json!({"seed": 7, "randomDraws": {"chooser": 0, "decks": [0, 0], "dice": 0}, "turn": 3, "firstPlayer": 0,
+            "activeSeat": 0, "phase": "main", "seats": [seat(0, zero), seat(1, one)],
+            "request": {"seat": 0, "kind": "main_phase"}, "attack": null, "emptyFixerTurns": 0, "overtime": false,
+            "result": null, "phaseStep": null, "effects": {"sequence": 0, "pending": [], "resolving": null, "lasting": [],
+            "delayed": [], "oncePerTurn": [], "resolver": null, "replaced": [], "suspended": null}});
+        let state: GameState = serde_json::from_value(state).unwrap();
+
+        Table {
+            referee: Referee::new(Chance::for_game(state.seed, None).unwrap()),
+            values: Values::of(&state).unwrap(),
+            state: Some(state),
+        }
+    }
+
+    /// La boucle de `whole_game`, les réponses données : chacune doit être dans l'offre du moteur.
+    fn play(&mut self, answers: &[&str]) -> &mut Table {
+        for answer in answers {
+            let state = self.state.take().unwrap();
+            let offer = self.referee.offer(&state).unwrap().unwrap();
+            let offered: Vec<&str> = offer.actions().iter().map(LegalAction::id).collect();
+            assert!(offered.contains(answer), "{answer} n'est pas dans {offered:?}");
+            self.values.choosing(&state, &offer, answer).unwrap();
+            let given = self.referee.answer_owned(state, offer.request().seat, answer).unwrap();
+            self.values
+                .answered(&given.fact.unwrap(), &given.paid, &given.state)
+                .unwrap();
+            self.settle(given.state);
+        }
+
+        self
+    }
+
+    fn settle(&mut self, mut state: GameState) {
+        loop {
+            match self.referee.advance_owned(state).unwrap() {
+                Advanced::Taken(step) => {
+                    self.values.stepped(&step).unwrap();
+                    state = step.state;
+                }
+                Advanced::Rest(rest) => {
+                    self.state = Some(rest);
+                    return;
+                }
+            }
+        }
+    }
+
+    /// Les six relevés pris au tour qui vient de finir : €$, cartes reçues, main, Power, Gigs, Gigs en jeu.
+    fn read(&self, seat: usize, own: bool) -> [i64; 6] {
+        let values = &self.values.seats[seat].values;
+        let turns = if own {
+            &values.own_turn_end
+        } else {
+            &values.rival_turn_end
+        };
+        let row = turns.last_key_value().expect("un tour fini").1;
+
+        [
+            row.eddies,
+            row.cards_received,
+            row.hand_size,
+            row.attack_power,
+            row.gigs,
+            row.gigs_in_play,
+        ]
+        .map(|one| {
+            assert_eq!(one.squares, one.sum * one.sum);
+            one.sum
+        })
+    }
+
+    /// La Power du joueur dont le tour vient de finir, celle de l'autre étant nulle.
+    fn power(&self) -> i64 {
+        assert_eq!(self.read(1, false)[3], 0, "on n'attaque que pendant son tour (9.2)");
+        self.read(0, true)[3]
+    }
+}
+
+/// Le rival a un Gig : il y a toujours quelque chose à attaquer (9.3.2.2).
+fn rival() -> Value {
+    json!({"gig": [gig(1, "d6", 3)]})
+}
+
+#[test]
+fn une_unit_compte_si_elle_a_pu_attaquer_qu_elle_l_ait_fait_ou_non() {
+    let field = json!([card("s0-old", "emergency-atlus")]);
+    let zero = json!({"field": field, "hand": [hidden("s0-new", "emergency-atlus")], "eddies": eddies(0, 3)});
+    let mut table = Table::new(zero, rival());
+    table.play(&["play_unit:s0-new", "pass_turn"]);
+    assert_eq!(table.power(), 4, "celle entrée ce tour a Lag (4.7)");
+}
+
+#[test]
+fn une_unit_que_le_moteur_n_offre_pas_d_attaquer_ne_compte_pas() {
+    let field = json!([card("s0-a", "corpo-security"), spent(card("s0-b", "emergency-atlus"))]);
+    let mut table = Table::new(json!({"field": field}), rival());
+    assert_eq!(
+        table.play(&["pass_turn"]).power(),
+        0,
+        "« can't attack », et une Unit dépensée"
+    );
+
+    let field = json!([card("s0-a", "emergency-atlus")]);
+    let mut table = Table::new(json!({"field": field}), json!({}));
+    assert_eq!(table.play(&["pass_turn"]).power(), 0, "rien à attaquer (9.3.2)");
+}
+
+#[test]
+fn adrenaline_et_go_solo_comptent_ce_tour_sauf_face_a_maxtac_suppression_team() {
+    let nomad = json!({"hand": [hidden("s0-n", "riding-nomad")], "eddies": eddies(0, 5)});
+    let solo = json!({"legends": [card("s0-v", "v-streetkid")], "eddies": eddies(0, 5)});
+    let maxtac = json!({"gig": [gig(1, "d6", 3)], "field": [card("s1-m", "maxtac-suppression-team")]});
+    for (zero, play, power) in [(nomad, "play_unit:s0-n", 4), (solo, "go_solo:s0-v", 6)] {
+        let mut table = Table::new(zero.clone(), rival());
+        assert_eq!(table.play(&[play, "pass_turn"]).power(), power, "{play}");
+        let mut table = Table::new(zero, maxtac.clone());
+        assert_eq!(table.play(&[play, "pass_turn"]).power(), 0, "{play}, interdite");
+    }
+}
+
+/// Dexter DeShawn donne +2 à une Unit de 4 ; Wakako Okada, appelée en réaction, lui en retire 2 (ADR 0910, point 14).
+#[test]
+fn la_power_est_la_somme_des_bonus_et_des_malus_du_tour() {
+    let table = || {
+        let dexter = face_down(card("s0-dexter", "dexter-deshawn-off-the-grid"));
+        let wakako = face_down(card("s1-wakako", "wakako-okada-peace-and-harmony"));
+        let zero = json!({"field": [card("s0-a", "emergency-atlus")], "legends": [dexter], "eddies": eddies(0, 1)});
+        let one = json!({"gig": [gig(1, "d6", 3)], "legends": [wakako], "eddies": eddies(1, 1)});
+        let mut table = Table::new(zero, one);
+        table.play(&["call_legend:s0-dexter", "choose_option:o0", "choose_targets:s0-a"]);
+        table
+    };
+    assert_eq!(table().play(&["pass_turn"]).power(), 6);
+
+    let mut answered = table();
+    answered.play(&["attack:s0-a,s1-gig", "react_call_legend:s1-wakako", "choose_option:o0"]);
+    answered.play(&["choose_targets:s0-a", "end_react_step", "steal_gig:s1-d6", "pass_turn"]);
+    assert_eq!(answered.power(), 4, "4 + 2 − 2");
+    // Un €$ payé pendant le tour adverse a pu payer, comme celui de la Legend qui reste prête.
+    assert_eq!(answered.read(1, false), [2, 0, 0, 0, 0, 1]);
+}
+
+/// Une Unit de 4 et son Gear de 2, +2 ce tour, vaincue en attaquant une Unit de 9 : ce qu'elle avait en quittant le field.
+#[test]
+fn une_unit_partie_garde_la_power_qu_elle_avait_en_partant() {
+    let dexter = face_down(card("s0-dexter", "dexter-deshawn-off-the-grid"));
+    let gear = with(card("s0-g", "sandevistan"), "equippedTo", json!("s0-a"));
+    let zero = json!({"field": [card("s0-a", "emergency-atlus"), gear], "legends": [dexter], "eddies": eddies(0, 1)});
+    let mut table = Table::new(zero, json!({"field": [spent(card("s1-m", "minotaur"))]}));
+    table.play(&["call_legend:s0-dexter", "choose_option:o0", "choose_targets:s0-a"]);
+    table.play(&["attack:s0-a,s1-m", "end_react_step", "pass_turn"]);
+    assert!(table.state.as_ref().unwrap().seats[0].zones.field.is_empty());
+    assert_eq!(table.power(), 8);
+}
+
+/// Emergency Atlus vole, puis Wraith Marauders vole un Gig de valeur 4 et le redresse : il rattaque.
+#[test]
+fn une_unit_qui_attaque_deux_fois_compte_une_fois() {
+    let field = json!([card("s0-a", "emergency-atlus"), card("s0-w", "wraith-marauders")]);
+    let gigs = json!([gig(1, "d4", 1), gig(1, "d6", 4), gig(1, "d8", 1)]);
+    let mut table = Table::new(json!({"field": field}), json!({"gig": gigs}));
+    table.play(&["attack:s0-a,s1-gig", "end_react_step", "steal_gig:s1-d4"]);
+    table.play(&[
+        "attack:s0-w,s1-gig",
+        "end_react_step",
+        "steal_gig:s1-d6",
+        "choose_targets:s0-a",
+    ]);
+    table.play(&["attack:s0-a,s1-gig", "end_react_step", "steal_gig:s1-d8", "pass_turn"]);
+    assert_eq!(table.read(0, true), [0, 0, 0, 8, 3, 3]);
+}
+
+#[test]
+fn un_gig_vole_pendant_le_tour_adverse_se_voit_a_sa_fin() {
+    let zero = json!({"gig": [gig(0, "d4", 1), gig(0, "d6", 2)]});
+    let one = json!({"gig": [gig(1, "d6", 3)], "field": [card("s1-a", "emergency-atlus")]});
+    let mut table = Table::new(zero, one);
+    table.play(&["pass_turn"]);
+    assert_eq!(table.read(0, true)[4..], [2, 3]);
+    table.play(&["attack:s1-a,s0-gig", "end_react_step", "steal_gig:s0-d4", "pass_turn"]);
+    assert_eq!(table.read(0, false)[4..], [1, 3]);
+    // La pioche de son tour (8.6.4), aucun €$, la Power de l'attaquant.
+    assert_eq!(table.read(1, true), [0, 1, 1, 4, 2, 3]);
+    // Le tour 3 de la partie est le 2e du premier joueur ; le tour 4, le 2e du second, et ce qui suit le 2e du premier.
+    let turns = |seat: usize| {
+        let values = &table.values.seats[seat].values;
+        [&values.own_turn_end, &values.rival_turn_end].map(|rows| rows.keys().copied().collect::<Vec<_>>())
+    };
+    assert_eq!((turns(0), turns(1)), ([vec![2], vec![2]], [vec![2], vec![1]]));
+}
+
+/// « At the end of your turn, if this Unit stole a Gig this turn, ready 1 Eddie » (Delamain Cab).
+#[test]
+fn un_eddie_redresse_en_fin_de_tour_a_pu_payer() {
+    let zero = json!({"field": [card("s0-cab", "delamain-cab")], "hand": [hidden("s0-new", "emergency-atlus")],
+        "eddies": eddies(0, 3)});
+    let mut table = Table::new(zero.clone(), rival());
+    table.play(&["play_unit:s0-new", "pass_turn"]);
+    assert_eq!(table.read(0, true)[0], 3, "sans vol, trois payés et aucun redressé");
+
+    let mut table = Table::new(zero, rival());
+    table.play(&[
+        "play_unit:s0-new",
+        "attack:s0-cab,s1-gig",
+        "end_react_step",
+        "steal_gig:s1-d6",
+        "pass_turn",
+        "choose_targets:s0-e0",
+    ]);
+    assert_eq!(table.read(0, true), [4, 1, 0, 4, 1, 1], "trois payés, un redressé");
+}
+
+/// Cinq €$ payés, la carte du dessus vendue ; « a Gig with an even value and a Gig with an odd value » pioche deux.
+#[test]
+fn bootleg_vend_toujours_et_ne_pioche_qu_avec_sa_condition() {
+    for (gigs, received) in [
+        (json!([gig(0, "d4", 1), gig(0, "d6", 3)]), 1),
+        (json!([gig(0, "d4", 1), gig(0, "d6", 4)]), 3),
+    ] {
+        let hand = json!([hidden("s0-p", "bootleg-black-sapphire-show")]);
+        let mut table = Table::new(json!({"hand": hand, "eddies": eddies(0, 5), "gig": gigs}), rival());
+        table.play(&["play_program:s0-p", "resolve_effect:e1", "pass_turn"]);
+        assert_eq!(table.read(0, true), [6, received, received - 1, 0, 2, 3]);
+    }
+}
+
+fn valued(origin: &GameState, imposed: Imposed, deck: i64) -> (GameCount, ValueCount) {
+    let (facts, end, count, values) = whole_game::play_valued(origin, imposed, BASELINE, deck, "", MAX_TURNS).unwrap();
+    let counted = whole_game::play_counted(origin, imposed, BASELINE, deck, "", MAX_TURNS).unwrap();
+    assert_eq!((facts, end, &count), (counted.0, counted.1, &counted.2));
+
+    (count, values)
+}
+
+/// Les deux parties entières : relever ne change ni un fait, ni la fin, ni un compte, et les relevés tiennent ce que
+/// `synthesis.md#sommes` en dit.
+#[test]
+fn les_values_d_une_partie_entiere_tiennent_leurs_sommes() {
+    for (origin, _) in games() {
+        for deck in [0, 1] {
+            let (count, values) = valued(&origin, Imposed::NOTHING, deck);
+            let last = count.position.actions.last().unwrap().turn;
+            let (first, second) = if count.first {
+                (&values.deck, &values.opponent)
+            } else {
+                (&values.opponent, &values.deck)
+            };
+            assert_eq!(values.games, 1);
+            // Le dernier tour, que la victoire interrompt, n'a pas de relevé ; chacun des autres en a deux.
+            for ended in 1..last {
+                let (own, rival) = if ended % 2 == 1 {
+                    (
+                        &first.own_turn_end[&((ended + 1) / 2)],
+                        &second.rival_turn_end[&((ended - 1) / 2)],
+                    )
+                } else {
+                    (&second.own_turn_end[&(ended / 2)], &first.rival_turn_end[&(ended / 2)])
+                };
+                assert_eq!(own.gigs_in_play, rival.gigs_in_play);
+                assert_eq!(own.gigs.sum + rival.gigs.sum, own.gigs_in_play.sum);
+                assert_eq!(rival.attack_power, Reading::default());
+            }
+            let rows = [first, second].map(|seat| seat.own_turn_end.len() + seat.rival_turn_end.len());
+            assert_eq!(rows.iter().sum::<usize>() as i64, 2 * (last - 1));
+
+            let mirrored = valued(&origin, Imposed::NOTHING, 1 - deck).1;
+            assert_eq!((&mirrored.deck, &mirrored.opponent), (&values.opponent, &values.deck));
+        }
+    }
+}
+
+/// `ola_rry` à la graine 47, dont `tests.rs` écrit chaque choix : à la fin de ses quatre tours, lu de ce journal.
+#[test]
+fn les_values_d_une_partie_de_reference_sont_celles_lues_dans_son_journal() {
+    let (origin, _) = games().swap_remove(0);
+    let values = valued(&origin, Imposed::NOTHING, 0).1;
+    let read = |of: fn(&ValueTurn) -> Reading| -> Vec<i64> {
+        values.deck.own_turn_end.values().map(|row| of(row).sum).collect()
+    };
+    // Payés 2, 5, 6 et 5 ; un seul reste prêt, au dernier tour.
+    assert_eq!(read(|row| row.eddies), [2, 5, 6, 6]);
+    // Six, une pioche par tour, une carte de Dum Dum au premier et une de V: Streetkid au deuxième.
+    assert_eq!(read(|row| row.cards_received), [8, 10, 11, 12]);
+    // 6th Street Recruits 6, qui a Lag le tour où elle entre, puis Rockn' Rockerboy 8.
+    assert_eq!(read(|row| row.attack_power), [0, 0, 6, 14]);
+    // Un par tour, un volé au troisième, deux au quatrième.
+    assert_eq!(read(|row| row.gigs), [1, 2, 4, 7]);
+}
+
+#[test]
+fn un_mulligan_n_ajoute_aucune_carte_recue() {
+    let (origin, _) = games().swap_remove(0);
+    let imposed = Imposed {
+        hands: [Some(OpeningHand::Keep), Some(OpeningHand::Mulligan)],
+        first: Some(0),
+    };
+    // Il n'a pas encore joué, d'où son tour 0 (7.9.1, 7.9.3.3).
+    let before = valued(&origin, imposed, 0).1.opponent.rival_turn_end[&0];
+    assert_eq!(
+        (before.cards_received.sum, before.hand_size.sum, before.gigs.sum),
+        (6, 6, 0)
+    );
+}
+
+/// Les clefs du schéma, dans son ordre.
+#[test]
+fn une_ligne_s_ecrit_dans_l_ordre_du_schema() {
+    let row = ValueTurn {
+        games: 1,
+        eddies: Reading { sum: 2, squares: 4 },
+        ..ValueTurn::default()
+    };
+    let mut values = ValueCount {
+        games: 1,
+        ..ValueCount::default()
+    };
+    values.deck.own_turn_end.insert(1, row);
+    let zero = r#"{"sum":0,"squares":0}"#;
+    assert_eq!(
+        serde_json::to_string(&values).unwrap(),
+        format!(
+            r#"{{"games":1,"deck":{{"ownTurnEnd":[{{"turn":1,"games":1,"eddies":{{"sum":2,"squares":4}},"cardsReceived":{zero},"handSize":{zero},"attackPower":{zero},"gigs":{zero},"gigsInPlay":{zero}}}],"rivalTurnEnd":[]}},"opponent":{{"ownTurnEnd":[],"rivalTurnEnd":[]}}}}"#
+        )
+    );
+}
+
+#[test]
+fn une_partie_sans_fin_n_a_pas_de_values() {
+    let origin = games().swap_remove(0).0;
+    assert!(Values::of(&origin).unwrap().settled(&origin, 0).is_err());
+}

@@ -22,6 +22,11 @@
 //!
 //! **La forme est celle d'une position de la synthèse** ([`PositionCount`]) : la partie y vaut 1, et une campagne
 //! ([`crate::campaign`]) additionne les positions, ligne de même nom par ligne de même nom ([`PositionCount::add`]).
+//!
+//! <a id="deux-observateurs"></a>
+//! **Les values ont leur propre observateur** ([`Values`], cyberpunk E16/2.1) : elles se relèvent des deux sièges, à chaque
+//! fin de tour. Un couple d'observateurs en est un ; [`crate::whole_game::play_valued`] fait donc regarder une même partie par
+//! les deux, et [`crate::whole_game::play_counted`] ne paie pas les values.
 
 mod form;
 mod hand;
@@ -29,10 +34,15 @@ mod hand;
 mod hand_tests;
 #[cfg(test)]
 mod tests;
+mod values;
+#[cfg(test)]
+mod values_tests;
 
 pub(crate) use form::add_rows;
 pub use form::{Acts, KindCount, Measure, Measures, PositionCount, TurnCount};
 pub use hand::{Fates, OpeningHandCount, Outcome, Shape};
+pub(crate) use values::Values;
+pub use values::{Reading, SeatValues, ValueCount, ValueTurn};
 
 use crate::cards::CardBook;
 use crate::cards::ast::CardType;
@@ -66,6 +76,24 @@ pub(crate) trait Watch {
 pub(crate) struct Unwatched;
 
 impl Watch for Unwatched {}
+
+/// Deux observateurs de la même partie, prévenus l'un après l'autre ([pourquoi deux](self#deux-observateurs)).
+impl<A: Watch, B: Watch> Watch for (A, B) {
+    fn stepped(&mut self, step: &StepTaken) -> Result<(), Guard> {
+        self.0.stepped(step)?;
+        self.1.stepped(step)
+    }
+
+    fn choosing(&mut self, state: &GameState, offer: &Offer, action: &str) -> Result<(), Guard> {
+        self.0.choosing(state, offer, action)?;
+        self.1.choosing(state, offer, action)
+    }
+
+    fn answered(&mut self, fact: &Fact, paid: &[String], after: &GameState) -> Result<(), Guard> {
+        self.0.answered(fact, paid, after)?;
+        self.1.answered(fact, paid, after)
+    }
+}
 
 /// Une partie comptée : la position du deck étudié et ses comptes.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -189,6 +217,9 @@ impl Counter {
     /// Une instruction du deck étudié ou de l'adversaire, résolue.
     fn resolved(&mut self, step: &StepTaken, verb: &str, body: &InstructionBody) -> Result<(), Guard> {
         let own = step.seat == Some(self.deck);
+        if own {
+            self.eddies_spent += paid_by_effect(body);
+        }
         match body {
             InstructionBody::Defeated { defeated, .. } => {
                 // Une Legend vaincue au Legends area n'est pas une Unit (4.2.1).
@@ -196,15 +227,10 @@ impl Counter {
                     self.defeated(&step.state, &piece.card, &piece.gears)?;
                 }
             }
-            InstructionBody::Played { cards, eddies, .. } if own => {
-                self.eddies_spent += *eddies as i64;
-                self.entered(&step.state, cards)?;
-            }
+            InstructionBody::Played { cards, .. } if own => self.entered(&step.state, cards)?,
             InstructionBody::Gigs { gigs: Some(gigs), .. } if own && verb == "steal" => {
                 self.gigs_stolen += gigs.len() as i64;
             }
-            // « You may pay N €$ » (ADR 0905) : le montant payé, zéro quand il n'a pas pu l'être en entier (11.1.2).
-            InstructionBody::Paid { paid, .. } if own => self.eddies_spent += paid,
             _ => {}
         }
 
@@ -273,8 +299,7 @@ impl Watch for Counter {
         if fact.seat() != self.deck {
             return Ok(());
         }
-        // Chaque carte dépensée paie 1 €$ (11.11.1), sauf celle que `{Spend}` tourne.
-        self.eddies_spent += paid.len() as i64 - i64::from(self.spends(fact, after)?);
+        self.eddies_spent += paid_by_answer(self.book, fact, paid, after)?;
         match fact.option() {
             ActionKind::PlayUnit | ActionKind::PlayGear | ActionKind::PlayLegend | ActionKind::GoSolo => {
                 self.entered(after, &fact.designates()[..1])
@@ -284,22 +309,35 @@ impl Watch for Counter {
     }
 }
 
-impl Counter {
-    /// Si cette réponse active une ligne dont le coût porte `{Spend}` : la carte tournée est alors parmi les payeurs.
-    fn spends(&self, fact: &Fact, after: &GameState) -> Result<bool, Guard> {
-        let (ActionKind::Activate | ActionKind::ReactActivate, [card, line, ..]) = (fact.option(), fact.designates())
-        else {
-            return Ok(false);
-        };
-        let lines = ability::lines(self.book, &located(after, card)?.card)?;
-        let index = designation::index_of("l", line);
-        let cost = lines
-            .iter()
-            .find(|line| Some(line.index) == index)
-            .and_then(|line| line.ability.as_ref()?.cost.as_ref());
+/// Les €$ payés par une réponse : chaque carte dépensée en paie un (11.11.1), sauf celle que `{Spend}` tourne.
+fn paid_by_answer(book: &CardBook, fact: &Fact, paid: &[String], after: &GameState) -> Result<i64, Guard> {
+    Ok(paid.len() as i64 - i64::from(spends(book, fact, after)?))
+}
 
-        Ok(cost.is_some_and(|cost| cost.spend))
+/// Les €$ payés pendant la résolution d'une instruction : ceux d'une carte jouée par un effet, ou ceux de « You may pay
+/// N €$ » (ADR 0905), zéro quand ils n'ont pas pu l'être en entier (11.1.2).
+fn paid_by_effect(body: &InstructionBody) -> i64 {
+    match body {
+        InstructionBody::Played { eddies, .. } => *eddies as i64,
+        InstructionBody::Paid { paid, .. } => *paid,
+        _ => 0,
     }
+}
+
+/// Si cette réponse active une ligne dont le coût porte `{Spend}` : la carte tournée est alors parmi les payeurs.
+fn spends(book: &CardBook, fact: &Fact, after: &GameState) -> Result<bool, Guard> {
+    let (ActionKind::Activate | ActionKind::ReactActivate, [card, line, ..]) = (fact.option(), fact.designates())
+    else {
+        return Ok(false);
+    };
+    let lines = ability::lines(book, &located(after, card)?.card)?;
+    let index = designation::index_of("l", line);
+    let cost = lines
+        .iter()
+        .find(|line| Some(line.index) == index)
+        .and_then(|line| line.ability.as_ref()?.cost.as_ref());
+
+    Ok(cost.is_some_and(|cost| cost.spend))
 }
 
 /// La carte d'un genre d'action (`synthesis.md#actions`) : celle que l'action désigne, la source de l'effet, ou aucune.

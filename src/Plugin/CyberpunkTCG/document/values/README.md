@@ -4,7 +4,8 @@
 > [E16/0.1](../../../../../docs/tasks/cyberpunk/E16-values/0.1-les-documents-des-values.md). La théorie, le vocabulaire et
 > la façon de lire une courbe sont dans [`docs/VALUES.md`](../../../../../docs/VALUES.md) ; à lire d'abord.
 >
-> **Rien n'est codé, et aucune de ces values n'est encore mesurée.**
+> **Aucune de ces values n'est encore mesurée** : le moteur en prend les relevés bruts dans une partie
+> ([`count/values.rs`](../engine/README.md#les-values-d-une-partie)), aucune campagne ne les additionne.
 
 | Ce qui a été lu | Version |
 |---|---|
@@ -230,7 +231,7 @@ hors de la moyenne ([Q4](#q4)). **Le deck n'a pas de value** : l'indicateur est 
 | **Mesure** | la somme de la Power courante (3.17.2) des Units du joueur **qui ont pu attaquer pendant le tour**, qu'elles l'aient fait ou non, Gears compris, Legends au field comprises (4.2.1) ([Q5](#q5)) |
 | **Unité** | Power |
 | **Référence** | **la moyenne de toutes les campagnes**, celle du deck comprise, au même tour et à la même position |
-| **Hypothèses** | **les bonus « this turn » sont comptés** : on prend la Power de l'Unit au moment où elle peut attaquer. Un bonus d'un tour fait un pic sur la courbe, et c'est voulu. Ce n'est pas une photo de fin de tour : le moteur note, pendant le tour, quelles Units pouvaient attaquer |
+| **Hypothèses** | **les bonus « this turn » sont comptés** : on prend la Power de l'Unit juste avant que la fin du tour les retire, ou celle qu'elle avait en quittant le field. Un bonus d'un tour fait un pic sur la courbe, et c'est voulu. Ce n'est pas une photo de fin de tour : le moteur note, pendant le tour, quelles Units pouvaient attaquer |
 | **Portée** | tous les tours, **après qu'une campagne de référence a été jouée** |
 | **Ce qu'elle ne dit pas** | combien de Gigs elle peut voler, ni la Power posée qui attend son tour : une Unit qui ne peut pas attaquer ne compte pas encore |
 
