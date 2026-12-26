@@ -47,6 +47,7 @@ Celle-ci joue 2 adversaires × 1 000 graines × 8 variantes, soit 16 000 parties
 ```bash
 make cyberpunk-campaign-launch ARGS="var/campagne.json --seed=11"   # la joue et la stocke
 make cyberpunk-campaign-launch ARGS="var/campagne.json --dry-run"   # la joue, n'écrit rien
+make cyberpunk-campaign-launch ARGS="var/campagne.json --scenario=neuf-listes"   # la range avec les autres de ce nom
 make cyberpunk-campaign-launch ARGS=--replay=3                      # rejoue la campagne 3 et compare
 ```
 
@@ -55,14 +56,15 @@ Le fichier porte la configuration seule. Son chemin se lit depuis le dépôt : l
 | Option | Ce qu'elle fait |
 |---|---|
 | `--seed` | la graine de la campagne, de 0 à 2 147 483 647 ; sans elle, tirée au hasard, affichée et stockée |
+| `--scenario` | [le scénario](#scenario) dont elle fait partie ; sans lui, elle est le sien |
 | `--dry-run` | joue la campagne entière, affiche ses résultats, n'écrit rien |
-| `--replay=ID` | rejoue une campagne finie, avec sa configuration et sa graine, et dit si la synthèse est la même **à l'octet** ; n'écrit rien, ni ligne ni correction ; ni fichier ni `--seed` avec elle |
+| `--replay=ID` | rejoue une campagne finie, avec sa configuration et sa graine, et dit si la synthèse est la même **à l'octet** ; n'écrit rien, ni ligne ni correction ; ni fichier, ni `--seed`, ni `--scenario` avec elle |
 | `--timeout` | l'attente de la synthèse, en secondes ; `3600` par défaut |
 
 **Codes de sortie** : `0` ; `1` quand la campagne est refusée (une ligne par clef en cause), échoue, ou se rejoue autrement ; `2` pour des
 options qui ne vont pas ensemble.
 
-**Ce qui est stocké**, sur une ligne de `simulation_campaigns` : la configuration, la graine, le nombre de parties, la synthèse une fois
+**Ce qui est stocké**, sur une ligne de `simulation_campaigns` : la configuration, la graine, le scénario, le nombre de parties, la synthèse une fois
 tenue par [sa garde](synthesis.md), et les réglages que le service dit avoir lus :
 `{"serviceThreads":1,"maxThreads":12,"search":{"playouts":null}}`, le premier étant ses propres fils et le reste sa section de
 [`native_config.json`](native-config.md).
@@ -85,6 +87,14 @@ tenue par [sa garde](synthesis.md), et les réglages que le service dit avoir lu
   `Ctrl-C` laisse la ligne `running`. `docker compose restart engine` arrête le service.
 - **Une heure par défaut** : la réponse n'arrive qu'à la fin. C'est environ sept millions de parties au débit que douze fils
   [tiennent](speed.md#plafond), un million et demi sur un seul *(calculé)*. Les autres routes gardent leurs soixante secondes.
+
+<a id="scenario"></a>
+### La ranger dans un scénario
+
+Un scénario est un nom, et les campagnes du jeu qui le portent : 1 à 64 caractères, sans blanc au bord (`422 INVALID_SCENARIO` sinon). Il se donne à la création, `--scenario=…` ou `"scenario"` dans
+le corps de `POST …/simulation-campaigns`, et ne change plus. Il ne change rien à ce qui se joue : il dit [dans quel pool de decks](../values/README.md#scenario) les
+values de la campagne se situent. Rien d'autre ne le crée : « X decks contre X decks » est X campagnes créées sous le même nom. Le formulaire n'en demande pas ;
+une campagne créée à l'écran est donc son propre scénario.
 
 **Un exemple à grande échelle** : [la première étude](../study/README.md), 41 campagnes sur les neuf listes, leurs configurations suivies.
 
@@ -127,10 +137,11 @@ Deux routes de plus, sous `/api/cyberpunk/` parce qu'une value n'a de sens que p
 
 | Méthode et chemin | Paramètres | Réponse |
 |---|---|---|
-| `GET /api/cyberpunk/simulation-campaigns/{id}/values` | `level` | `{campaign, level, reading}` : la campagne contre [sa classe](../values/README.md#classe-servie) |
+| `GET /api/cyberpunk/simulation-campaigns/{id}/values` | `level` | `{campaign, level, scenario, reading}` : la campagne contre [le pool de son scénario](../values/README.md#scenario) |
 | `GET /api/cyberpunk/simulation-campaigns/values` | `campaigns=3,5`, au moins deux et chacune une fois ; `level` | `{level, campaigns: [{campaign, reading}]}`, dans l'ordre demandé : chacune contre leur moyenne commune |
 
 `level` vaut `all` (par défaut), `byOpponent`, `byPosition` ou `byVariant`. `campaign` est la ligne de la liste des campagnes, sans synthèse.
+`scenario` porte `name` (`null` sans nom), `decks`, les decks du pool, et `withoutSynthesis`, ses autres campagnes pas encore finies ou en échec.
 `reading` a la forme de [`ValuesReading.schema.json`](../../Resources/Schema/ValuesReading.schema.json), à ceci près que `levels` ne porte que le niveau demandé.
 
 | Ce qui se passe | Réponse |

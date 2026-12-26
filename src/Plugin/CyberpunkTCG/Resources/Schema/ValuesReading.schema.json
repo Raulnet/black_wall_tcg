@@ -3,27 +3,41 @@
   "$id": "cyberpunk_tcg/values-reading.schema.json",
   "title": "Cyberpunk TCG — les values lues d'une campagne",
   "description": "Ce que `Simulation/Values/CyberpunkValuesReading` rend d'une synthèse qui porte ses `values` : chaque value en pourcentage de sa référence, la value agrégée et leurs courbes. Le sens de chaque nombre et la formule de la marge : `document/values/README.md#lecture`. Aucun verdict n'y est écrit.",
-  "$comment": "Version 1.0 (cyberpunk E16/3.2). Ajouter est une version mineure ; retirer, renommer ou changer un sens est une majeure (ADR 0911).",
+  "$comment": "Version 2.0 (cyberpunk E16/5.3) : `class` de la 1.0 est devenue `pool`. Ajouter est une version mineure ; retirer, renommer ou changer un sens est une majeure (ADR 0911).",
   "type": "object",
   "additionalProperties": false,
-  "required": ["format", "class", "references", "levels"],
+  "required": ["format", "pool", "references", "levels"],
   "properties": {
-    "format": {"description": "La version de CE schéma.", "const": "1.0"},
-    "class": {
-      "description": "La classe : les campagnes dont la moyenne sert de référence.",
+    "format": {"description": "La version de CE schéma.", "const": "2.0"},
+    "pool": {
+      "description": "Le pool de decks du scénario, dont la moyenne vaut 100 % pour une value sans ligne de base des règles (document/values/README.md#scenario).",
       "type": "object",
       "additionalProperties": false,
-      "required": ["campaigns", "withoutValues"],
+      "required": ["kind", "members", "campaigns", "withoutValues", "sharedSignatures"],
       "properties": {
+        "kind": {
+          "description": "`studied_decks` : le deck étudié de chaque campagne ; `deck_and_opponents` : le seul deck étudié et ses adversaires.",
+          "enum": ["studied_decks", "deck_and_opponents"]
+        },
+        "members": {
+          "description": "Combien de membres, chacun avec sa note et de même poids ; 0 quand il n'y a pas de pool : une value qui s'y situe reste alors brute.",
+          "type": "integer",
+          "minimum": 0
+        },
         "campaigns": {
-          "description": "Combien, celle qu'on lit comprise ; 0 quand aucune autre n'est donnée : une value située contre la classe reste alors brute.",
+          "description": "De combien de campagnes ces notes viennent, celle qu'on lit comprise ; 0 sans pool.",
           "type": "integer",
           "minimum": 0
         },
         "withoutValues": {
-          "description": "Les campagnes données qui n'ont pas compté leurs values : elles n'entrent pas dans la classe.",
+          "description": "Les campagnes données qui n'ont pas compté leurs values : elles n'entrent pas dans le pool.",
           "type": "integer",
           "minimum": 0
+        },
+        "sharedSignatures": {
+          "description": "Les signatures qui réunissent plusieurs adversaires, dont aucun n'a alors de note à lui : s'il y en a une, il n'y a pas de pool. Toujours vide pour `studied_decks`.",
+          "type": "array",
+          "items": {"type": "string"}
         }
       }
     },
@@ -62,12 +76,17 @@
       "description": "Une référence à un tour ; un tour sans référence n'a pas de ligne.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["turn", "amount", "campaigns"],
+      "required": ["turn", "amount", "campaigns", "marks"],
       "properties": {
         "turn": {"type": "integer", "minimum": 1},
         "amount": {"description": "Dans l'unité de la value.", "type": "number", "minimum": 0},
         "campaigns": {
-          "description": "Pour `campaigns_mean`, les campagnes qui ont une note à ce tour et à cette position ; `null` sinon.",
+          "description": "Pour `campaigns_mean`, les campagnes dont une note vient, à ce tour et à cette position ; `null` sinon.",
+          "type": ["integer", "null"],
+          "minimum": 1
+        },
+        "marks": {
+          "description": "Pour `campaigns_mean`, les membres du pool qui y ont une note ; `null` sinon.",
           "type": ["integer", "null"],
           "minimum": 1
         }

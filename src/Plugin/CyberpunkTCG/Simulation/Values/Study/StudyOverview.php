@@ -109,9 +109,9 @@ final readonly class StudyOverview
         $parts[] = 'Ce que `value_power` déplace dans la courbe agrégée, en points : la moyenne des quatre '
             .'values, moins celle des trois autres.';
         $parts[] = $this->byPosition(function (string $deck, string $position): array {
-            $three = $this->curves->classCurves($position, false)[$deck];
+            $three = $this->curves->poolCurves($position, false)[$deck];
             $moved = [];
-            foreach ($this->curves->classCurves($position)[$deck] as $turn => $point) {
+            foreach ($this->curves->poolCurves($position)[$deck] as $turn => $point) {
                 $moved[$turn] = Markdown::signed($point['mean'] - $three[$turn]['mean']);
             }
 

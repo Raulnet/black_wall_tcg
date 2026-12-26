@@ -13,6 +13,7 @@ use App\Core\Simulation\Service\SimulationCampaignQueue;
 use App\Core\Simulation\Service\SimulationCampaignService;
 use App\Core\Simulation\SimulationCampaignAlreadyLaunched;
 use App\Core\Simulation\SimulationCampaignRefused;
+use App\Core\Simulation\SimulationScenarioRefused;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -57,7 +58,7 @@ final class SimulationCampaignController extends AbstractController
         ));
     }
 
-    /** `{configuration, seed?}` : une graine absente est tirée. Rien n'est joué. */
+    /** `{configuration, seed?, scenario?}` : une graine absente est tirée, sans scénario, seule. Rien n'est joué. */
     #[Route('', name: 'api_simulation_campaign_create', methods: ['POST'])]
     public function create(string $gameSlug, Request $request): JsonResponse
     {
@@ -65,23 +66,35 @@ final class SimulationCampaignController extends AbstractController
         if ($game instanceof JsonResponse) {
             return $game;
         }
-        $body = $this->responses->body($request, 'configuration', ['seed']);
+        $body = $this->responses->body($request, 'configuration', ['seed', 'scenario']);
         $seed = $body['seed'] ?? null;
-        if (null === $body || (null !== $seed && !\is_int($seed))) {
+        $scenario = $body['scenario'] ?? null;
+        if (null === $body || (null !== $seed && !\is_int($seed)) || (null !== $scenario && !\is_string($scenario))) {
             return $this->responses->failure(
                 'MALFORMED_BODY',
-                'Attendu : {"configuration": {…}, "seed": <entier, facultatif>}.',
+                'Attendu : {"configuration": {…}, "seed": <entier, facultatif>, "scenario": <texte, facultatif>}.',
                 Response::HTTP_BAD_REQUEST,
             );
         }
         try {
-            $campaign = $this->launcher->create($game, $body['configuration'], $this->seeds->resolve($seed));
+            $campaign = $this->launcher->create(
+                $game,
+                $body['configuration'],
+                $this->seeds->resolve($seed),
+                $scenario,
+            );
         } catch (SimulationCampaignRefused $refused) {
             return $this->responses->failure(
                 'INVALID_CONFIGURATION',
                 'La configuration est refusée ; rien n\'est créé.',
                 Response::HTTP_UNPROCESSABLE_ENTITY,
                 $refused->violations,
+            );
+        } catch (SimulationScenarioRefused $refused) {
+            return $this->responses->failure(
+                'INVALID_SCENARIO',
+                $refused->getMessage(),
+                Response::HTTP_UNPROCESSABLE_ENTITY,
             );
         } catch (\InvalidArgumentException) {
             return $this->responses->failure(
@@ -176,6 +189,7 @@ final class SimulationCampaignController extends AbstractController
             'id' => $campaign->getId(),
             'status' => $campaign->getStatus(),
             'seed' => $campaign->getSeed(),
+            'scenario' => $campaign->getScenario(),
             'games' => $campaign->getGames(),
             'configuration' => $campaign->getConfiguration(),
             'settings' => $campaign->getSettings(),

@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 import {
-    curves, hasAny, places, readingName, spoken, statistics, ticks, turnsOf, valueName, views, wholeAt,
+    curves, hasAny, places, poolText, readingName, spoken, statistics, ticks, turnsOf, valueName, views, wholeAt,
 } from '../../../public/js/simulation-cyberpunk/valuesread.js';
 
 const plugin = (path) => JSON.parse(readFileSync(
@@ -27,7 +27,7 @@ const seat = (power) => ({
     rivalTurnEnd: [{ reading: 'gigs', points: [] }],
 });
 const references = [
-    { value: 'value_power', kind: 'campaigns_mean', first: [{ turn: 1, amount: 0, campaigns: 9 }], second: [] },
+    { value: 'value_power', kind: 'campaigns_mean', first: [{ turn: 1, amount: 0, campaigns: 9, marks: 9 }], second: [] },
 ];
 const box = { left: 0, top: 0, width: 300, height: 100 };
 
@@ -54,6 +54,26 @@ test('a level gives its views, each named', () => {
     assert.deepEqual(named('byOpponent'), [['bbg', 'Against bbg', 4]]);
     assert.deepEqual(named('byPosition'), [['second', 'Played second', 2]]);
     assert.deepEqual(named('byVariant'), [['keep//deck', 'deck keeps · opponent decides · deck first', 1]]);
+});
+
+test('the scenario and its pool are said, and why there is none', () => {
+    const pool = { kind: 'studied_decks', members: 2, campaigns: 2, withoutValues: 1, sharedSignatures: [] };
+    const scenario = { name: 'nine', decks: ['yyr', 'bbg'], withoutSynthesis: 2 };
+    const nine = poolText(pool, scenario, (list) => list.toUpperCase());
+    assert.equal(nine.missing, false);
+    assert.equal(nine.text, 'Scenario “nine”: its pool is the studied decks of 2 campaigns, this one included: YYR, BBG. Each campaign '
+        + 'weighs the same, and their mean is 100% of the Power. 1 other campaign of the scenario counted no values. 2 other campaigns '
+        + 'of the scenario have no result yet, or failed.');
+
+    const own = { name: null, decks: ['yyr', 'ggy', 'rry'], withoutSynthesis: 0 };
+    const alone = { ...pool, kind: 'deck_and_opponents', members: 3, campaigns: 1, withoutValues: 0 };
+    assert.equal(poolText(alone, own).text, 'This campaign is its own scenario: its pool is yyr and 2 opponents, ggy, rry, as they '
+        + 'played in this campaign. Each deck weighs the same, and their mean is 100% of the Power.');
+
+    const shared = poolText({ ...alone, members: 0, campaigns: 0, sharedSignatures: ['rrg'] }, own);
+    assert.equal(shared.missing, true);
+    assert.match(shared.text, /It has no pool: several opponents share the signature rrg/);
+    assert.match(poolText({ ...pool, members: 0 }, scenario).text, /no deck but this one has a Power/);
 });
 
 test('the curves of a view: the aggregated one, the named ones, then the detail, a series per seat', () => {

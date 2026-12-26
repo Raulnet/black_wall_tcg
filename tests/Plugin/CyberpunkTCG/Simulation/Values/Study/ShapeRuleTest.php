@@ -38,10 +38,10 @@ final class ShapeRuleTest extends TestCase
     }
 
     /**
-     * Class of two. Turn by turn the class is worth 100, 110, 120, 130 and « deck » stands at +10, +10, 0, 0: the rise
+     * Pool of two. Turn by turn the pool is worth 100, 110, 120, 130 and « deck » stands at +10, +10, 0, 0: the rise
      * of both is gone, a fall of 10 is left. Margin of a gap: own 2 × ½ + other 4 × ½ = 3, so 6 for the change.
      */
-    public function test_against_the_class_the_common_rise_disappears_and_both_margins_count(): void
+    public function test_against_the_pool_the_common_rise_disappears_and_both_margins_count(): void
     {
         $curves = [
             'deck' => self::curve([110, 120, 120, 130], 2.0),

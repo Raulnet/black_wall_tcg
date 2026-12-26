@@ -75,7 +75,7 @@ final class CyberpunkLaunchCampaignCommandTest extends KernelTestCase
     {
         self::assertSame(Command::SUCCESS, $this->launch(['--seed' => '11']));
         self::assertSame(Command::SUCCESS, $this->launch(['--seed' => '11']));
-        self::assertSame(Command::SUCCESS, $this->launch(['--seed' => '12']));
+        self::assertSame(Command::SUCCESS, $this->launch(['--seed' => '12', '--scenario' => 'neuf decks']));
 
         // As the database holds them, never as the command believes it wrote them.
         [$other, $same, $one] = $this->manager->getConnection()->fetchFirstColumn(
@@ -89,6 +89,10 @@ final class CyberpunkLaunchCampaignCommandTest extends KernelTestCase
         self::assertSame(SimulationCampaignStatus::Finished, $campaign->getStatus());
         self::assertSame(self::CONFIGURATION, $campaign->getConfiguration());
         self::assertSame(11, $campaign->getSeed());
+        self::assertSame(['neuf decks', null, null], array_map(
+            static fn (SimulationCampaign $of): ?string => $of->getScenario(),
+            $this->campaigns(),
+        ));
         self::assertSame(4, $campaign->getGames());
         self::assertSame(['serviceThreads', 'maxThreads', 'search'], array_keys($campaign->getSettings() ?? []));
 

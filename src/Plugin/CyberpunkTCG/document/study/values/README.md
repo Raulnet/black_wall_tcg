@@ -2,8 +2,8 @@
 
 <a id="etude"></a>
 
-Les neuf listes de [`Resources/Decks/`](../../../Resources/Decks/), chacune étudiée contre les neuf, la sienne comprise : ce sont elles, la
-« classe » contre laquelle `value_power` se situe. Née avec la fiche
+Les neuf listes de [`Resources/Decks/`](../../../Resources/Decks/), chacune étudiée contre les neuf, la sienne comprise : leurs neuf campagnes sont
+un [scénario](../../values/README.md#scenario), `nine-lists-values`, et leurs neuf decks le pool où `value_power` se situe. Née avec la fiche
 [cyberpunk E16/5.2](../../../../../../docs/tasks/cyberpunk/E16-values/5.2-l-etude-des-values-des-neuf-listes.md), jouée le 2026-12-26 sur le contenu
 `1.8` du moteur.
 
@@ -30,7 +30,7 @@ Les tables sont générées. **Ce fichier n'en recopie aucun chiffre** : il dit 
 ## Ce qui ressort
 
 - **Toutes les courbes agrégées montent, et c'est d'abord un effet de la référence.** Aux tours où aucune Unit ne peut attaquer, `value_power` vaut 0 %
-  pour tout le monde, et retire environ un quart de la value agrégée. Dès que la référence existe, la moyenne de la classe vaut 100 % par construction. Lue seule, une courbe
+  pour tout le monde, et retire environ un quart de la value agrégée. Dès que la référence existe, la moyenne du pool vaut 100 % par construction. Lue seule, une courbe
   dirait donc « Late » pour presque chaque liste ([la colonne « Seule »](tables.md#regle)).
 - **La référence de `value_power` est petite aux tours 2 et 3** ([sa taille, tour par tour](tables.md#power)). Au tour 2 du second joueur elle vaut moins d'un demi-point de Power : une seule
   Unit y donne plusieurs centaines de pour cent. Pour le premier joueur, elle est nulle aux tours 1 et 2.
@@ -51,41 +51,41 @@ Les tables sont générées. **Ce fichier n'en recopie aucun chiffre** : il dit 
 **Proposition, à décider par Raulnet. Aucune liste ne reçoit d'étiquette.** Ce que la règle donnerait est [à côté des chiffres](tables.md#regle).
 
 1. **Les tours lus** sont ceux qu'au moins la moitié des parties atteint, dans chaque campagne et aux deux positions. Leur première moitié est le **début**, la seconde la **fin**.
-2. **À chaque tour, on retire la moyenne des neuf listes**, à la même position. Reste ce que la liste fait de plus ou de moins que la classe ; la montée commune à toutes disparaît.
+2. **À chaque tour, on retire la moyenne des neuf listes**, à la même position. Reste ce que la liste fait de plus ou de moins que le pool ; la montée commune à toutes disparaît.
 3. **Changement** = moyenne de la fin − moyenne du début. **Niveau** = moyenne de tous ces tours.
-4. **Leurs marges s'additionnent**, sans jamais se réduire l'une l'autre : les points viennent des mêmes parties, et les neuf campagnes ont les mêmes graines. La marge de la classe y est comptée.
+4. **Leurs marges s'additionnent**, sans jamais se réduire l'une l'autre : les points viennent des mêmes parties, et les neuf campagnes ont les mêmes graines. La marge du pool y est comptée.
 5. **Le nom** :
 
 | Ce qu'on lit | Forme de [`docs/VALUES.md`](../../../../../../docs/VALUES.md#agregee) |
 |---|---|
 | le changement est négatif et dépasse sa marge | Aggro |
 | le changement est positif et dépasse sa marge | Late |
-| le changement reste dans sa marge, le niveau est au-dessus de la classe et dépasse la sienne | Contrôle |
+| le changement reste dans sa marge, le niveau est au-dessus du pool et dépasse la sienne | Contrôle |
 | rien ne sort de sa marge | Midrange |
-| le changement reste dans sa marge, le niveau est **sous** la classe et dépasse la sienne | *aucune : à nommer* |
+| le changement reste dans sa marge, le niveau est **sous** le pool et dépasse la sienne | *aucune : à nommer* |
 
 **Ce qu'elle donnerait aujourd'hui** : aucun changement ne sort de sa marge, pour aucune liste ni à aucune position. Ni « Aggro » ni « Late », donc. Quelques niveaux sortent, surtout à une seule position ;
-`relic_smasher_yyy` est la seule liste sous la classe aux deux.
+`relic_smasher_yyy` est la seule liste sous le pool aux deux.
 
 **Pourquoi si peu.** Une marge de changement additionne deux plafonds, eux-mêmes des moyennes de plafonds. Deux façons de la réduire, aucune faite ici :
 
 - **jouer plus de graines** : la colonne [« Graines »](tables.md#regle) dit combien, liste par liste, si le changement mesuré est réel ;
 - **mesurer au lieu de majorer** : un relevé de plus dans la synthèse, la value agrégée de chaque partie et son changement, donnerait la vraie marge sur les mêmes parties. C'est à faire dans le moteur.
 
-**La même table montre trois autres lectures** : sans la classe, sans les premiers tours, sans la Power. Un nom qui change de l'une à l'autre dépend du choix de lecture, pas du deck.
+**La même table montre trois autres lectures** : sans le pool, sans les premiers tours, sans la Power. Un nom qui change de l'une à l'autre dépend du choix de lecture, pas du deck.
 
 **À décider par Raulnet :**
 
-- lire la courbe contre la classe, ou seule ;
+- lire la courbe contre le pool, ou seule ;
 - que faire des tours où la référence de `value_power` est nulle ou presque : les garder, commencer plus tard, ou laisser la Power hors de la moyenne à ces tours ;
-- le nom d'une liste stable et sous la classe ;
+- le nom d'une liste stable et sous le pool ;
 - un nom par position, ou un seul pour les deux.
 
 <a id="ne-dit-pas"></a>
 ## Ce que l'étude ne dit pas
 
 - **Ce que valent les decks** : elle décrit neuf listes jouées par `baseline`.
-- **Ce qu'une autre classe donnerait.** Neuf listes, dont deux presque jumelles : une liste ajoutée déplace la référence de `value_power`, et toute la règle proposée.
+- **Ce qu'un autre pool donnerait.** Neuf listes, dont deux presque jumelles : une liste ajoutée déplace la référence de `value_power`, et toute la règle proposée.
 - **Le bonus {Attack} compté sans attaquer** : une seule carte des neuf listes en porte un, dans `relic_smasher_yyy`.
 - **Une position contre un domaine** : [la lecture](../../values/README.md#lecture) ne croise pas ses niveaux.
 
@@ -95,10 +95,13 @@ Les tables sont générées. **Ce fichier n'en recopie aucun chiffre** : il dit 
 Neuf campagnes, une par liste, une seule graine : **194 400 parties**. Leurs [configurations](campaigns/) sont celles de la première étude, plus `values`.
 
 ```bash
-make cyberpunk-values-study-play                    # les neuf campagnes, dans la base de la pile : dix minutes, presque toutes de repos
+make cyberpunk-values-study-play                    # les neuf campagnes, sous leur scénario, dans la base de la pile : dix minutes, presque toutes de repos
 make cyberpunk-values-study-tables ARGS=--check     # rendent-elles les pages suivies ? sans --check, les réécrit
 make cyberpunk-values-study-replay ARGS="--limit=1" # rejoue une campagne et la compare à l'octet ; sans --limit, les neuf
 ```
+
+**`-play` ne reconnaît que les campagnes qui portent le scénario** ; `-tables` et `-replay` les prennent aussi sans lui. Une base où l'étude a été jouée avant que les scénarios existent garde
+donc ses tables, mais ses neuf campagnes y sont neuf scénarios d'un deck, sans pool.
 
 Il faut la pile démarrée et le jeu en base (`cyberpunk:game:create --no-images` suffit). Une carte, une liste ou une règle du moteur changée donne d'autres tables.
 

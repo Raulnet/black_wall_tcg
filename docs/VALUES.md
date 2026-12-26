@@ -73,12 +73,12 @@ différentes, et on ne les additionne pas telles quelles.
 Un nombre seul ne dit rien : « 7 au tour 4 », est-ce bien ? Il faut une référence, et il y a deux comparaisons.
 
 <a id="ligne-de-base"></a>
-### La ligne de base des règles, ou la moyenne de la classe
+### La ligne de base des règles, ou la moyenne du pool
 
 - **Quand la règle donne quelque chose toute seule**, c'est la référence. Elle se calcule, sans jouer.
-- **Quand elle ne donne rien toute seule**, la référence est la **moyenne de toutes les campagnes**, celle du deck
-  qu'on situe comprise. C'est une classe : chacun reçoit sa note, puis se place face à la moyenne. Elle demande d'avoir
-  joué ces campagnes ; avant, la value a une valeur brute et pas de pourcentage.
+- **Quand elle ne donne rien toute seule**, la référence est la **moyenne du pool de decks du scénario**, celle du
+  deck qu'on situe comprise : chacun reçoit sa note, puis se place face à la moyenne. Un scénario fait jouer un deck contre
+  X decks, ou X decks contre X decks. Elle demande d'avoir joué ses campagnes ; avant, la value a une valeur brute et pas de pourcentage.
 - **Une piste de victoire porte sa propre échelle**, que la règle donne : ce qu'il faut atteindre pour gagner. Cette
   échelle se lit dans le détail. **Dans la value agrégée, la piste entre contre le rythme que la règle lui donne**, comme
   toute autre ressource : mesurée contre son échelle de victoire, elle monterait à chaque tour pour tous les decks.

@@ -36,7 +36,7 @@ const VALUES = {
     value_power: {
         title: 'Power', unit: 'Power',
         measures: 'The Power of the Units nothing prevented from attacking during the turn, whether they attacked or not.',
-        whole: 'the mean of the class, at the same turn and position',
+        whole: 'the mean of the pool, at the same turn and position',
     },
     value_gig: {
         title: 'Gigs', unit: 'Gigs', measures: 'The Gigs held at the end of the turn.',
@@ -137,6 +137,40 @@ export function turnsOf(series) {
         { length: Math.max(...turns) - Math.min(...turns) + 1 },
         (_, rank) => Math.min(...turns) + rank,
     );
+}
+
+export const counted = (count, one, many = `${one}s`) => `${number(count)} ${count === 1 ? one : many}`;
+
+/**
+ * Le scénario d'une campagne et le pool dont la moyenne vaut 100 % de la Power (`document/values/README.md#scenario`),
+ * en toutes lettres. `missing` : il n'y a pas de pool, et le texte dit pourquoi.
+ */
+export function poolText(pool, scenario, named = (list) => list) {
+    const of = scenario.name === null ? 'This campaign is its own scenario' : `Scenario “${scenario.name}”`;
+    const decks = scenario.decks.map(named);
+    const left = [
+        pool.withoutValues === 0 ? '' : ` ${counted(pool.withoutValues, 'other campaign')} of the scenario counted no values.`,
+        scenario.withoutSynthesis === 0 ? ''
+            : ` ${counted(scenario.withoutSynthesis, 'other campaign')} of the scenario ${scenario.withoutSynthesis === 1 ? 'has' : 'have'} no result yet, or failed.`,
+    ].join('');
+    if (pool.members === 0) {
+        const why = pool.sharedSignatures.length > 0
+            ? `several opponents share the signature ${pool.sharedSignatures.join(', ')}, and a campaign adds their readings `
+                + 'together: none of them has a Power of its own'
+            : 'no deck but this one has a Power to be compared with';
+
+        return {
+            missing: true,
+            text: `${of}. It has no pool: ${why}. The Power has no percentage and is shown as read, and the aggregated curve, `
+                + `which needs it, is absent.${left}`,
+        };
+    }
+    const measured = pool.kind === 'studied_decks'
+        ? `its pool is the studied decks of ${counted(pool.campaigns, 'campaign')}, this one included: ${decks.join(', ')}. Each campaign weighs`
+        : `its pool is ${decks[0]} and ${counted(decks.length - 1, 'opponent')}, ${decks.slice(1).join(', ')}, as they played `
+            + `${pool.campaigns === 1 ? 'in this campaign' : `in its ${counted(pool.campaigns, 'campaign')}`}. Each deck weighs`;
+
+    return { missing: false, text: `${of}: ${measured} the same, and their mean is 100% of the Power.${left}` };
 }
 
 /** Ce qui vaut 100 % à un tour, pour qui joue premier ou second ; `null` quand rien n'est servi. */

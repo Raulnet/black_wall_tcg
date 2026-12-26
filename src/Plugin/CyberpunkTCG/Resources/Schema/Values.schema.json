@@ -117,7 +117,7 @@
       }
     },
     "CampaignsMean": {
-      "description": "La moyenne de toutes les campagnes, au même tour et à la même position : la règle ne donne rien seule.",
+      "description": "La moyenne du pool de decks du scénario (document/values/README.md#scenario), au même tour et à la même position : la règle ne donne rien seule.",
       "type": "object",
       "additionalProperties": false,
       "required": ["kind"],

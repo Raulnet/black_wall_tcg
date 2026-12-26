@@ -17,7 +17,7 @@ final readonly class CyberpunkValuesReading
 {
     public const string SCHEMA = __DIR__.'/../../Resources/Schema/ValuesReading.schema.json';
 
-    public const string FORMAT = '1.0';
+    public const string FORMAT = '2.0';
 
     public function __construct(private DeclaredValues $declared)
     {
@@ -25,24 +25,35 @@ final readonly class CyberpunkValuesReading
 
     /**
      * @param array<string, mixed> $synthesis the campaign to read, one its guard accepts
-     * @param list<array<string, mixed>> $others the OTHER campaigns of the class; the one read always joins them
+     * @param list<array<string, mixed>> $others the OTHER campaigns of the pool; the one read always joins them
+     * @param string|null $oneDeck the deck ALL these campaigns study: the pool is then this deck and its opponents;
+     *                             `null`, the pool is the studied deck of each campaign
      *
      * @return array<string, mixed>|null `null` when the campaign did not count its values
      */
-    public function read(array $synthesis, array $others = []): ?array
+    public function read(array $synthesis, array $others = [], ?string $oneDeck = null): ?array
     {
         if (!self::counted($synthesis)) {
             return null;
         }
         $reads = SeatRead::all($synthesis);
-        $classmates = array_values(array_filter($others, self::counted(...)));
-        $class = [] === $classmates ? [] : [$reads, ...array_map(SeatRead::all(...), $classmates)];
-        $references = new ValueReferences($class);
+        $counted = array_values(array_filter($others, self::counted(...)));
+        $campaigns = [$reads, ...array_map(SeatRead::all(...), $counted)];
+        $pool = null === $oneDeck
+            ? ValuesPool::ofStudiedDecks($campaigns)
+            : ValuesPool::ofDeckAndOpponents($oneDeck, [$synthesis, ...$counted], $campaigns);
+        $references = new ValueReferences($pool);
         $values = $this->declared->all();
 
         return [
             'format' => self::FORMAT,
-            'class' => ['campaigns' => \count($class), 'withoutValues' => \count($others) - \count($classmates)],
+            'pool' => [
+                'kind' => $pool->kind,
+                'members' => \count($pool->members),
+                'campaigns' => [] === $pool->members ? 0 : $pool->campaigns,
+                'withoutValues' => \count($others) - \count($counted),
+                'sharedSignatures' => $pool->sharedSignatures,
+            ],
             'references' => self::references($values, $references, $reads),
             'levels' => self::levels($synthesis, $reads, new SeatCurves($values, $references)),
         ];

@@ -5,7 +5,7 @@
  *
  * <a id="un-niveau-a-la-fois"></a>
  * **Un niveau se demande quand on le choisit**, et se garde ensuite : quatre niveaux d'un coup seraient quatre lectures
- * de toutes les campagnes stockées. Rien n'est calculé ici (`valuesread.js#rien-ne-se-calcule`) et rien n'est conclu :
+ * de toutes les campagnes du scénario. Rien n'est calculé ici (`valuesread.js#rien-ne-se-calcule`) et rien n'est conclu :
  * aucun nom de comportement n'est décidé.
  */
 
@@ -13,27 +13,25 @@ import { ask } from '../simulation/api.js';
 import { el, folded, note, picker, table, title } from '../simulation/dom.js';
 import { number } from '../simulation/read.js';
 import { legendKey, valueChart } from './valueschart.js';
-import { amount, curves, hasAny, LEVELS, statistics, turnsOf, views, wholeAt } from './valuesread.js';
+import { amount, counted, curves, hasAny, LEVELS, poolText, statistics, turnsOf, views, wholeAt } from './valuesread.js';
 
 /** Hors du chemin générique des campagnes : une value n'a de sens que pour ce jeu. */
 const API = '/api/cyberpunk/simulation-campaigns';
 
 const SEATS = { deck: 'The studied decks', opponent: 'Their opponents' };
 
-const counted = (count, one, many = `${one}s`) => `${number(count)} ${count === 1 ? one : many}`;
-
-/** Les values d'une campagne : son deck, et l'adversaire à côté. */
-export function campaignValues({ id }) {
+/** Les values d'une campagne : son deck, et l'adversaire à côté, dans le pool de son scénario. */
+export function campaignValues({ id }, names) {
     return section({
         prefix: 'values',
         async load(level) {
-            const { reading } = await ask(`${API}/${id}/values?level=${level}`);
+            const { reading, scenario } = await ask(`${API}/${id}/values?level=${level}`);
             if (reading === null) {
                 return { missing: 'This campaign did not count its values: there is no curve to draw.' };
             }
 
             return {
-                about: ofClass(reading.class),
+                about: ofPool(reading, scenario, names),
                 references: reading.references,
                 views: views(reading, level).map(({ key, label, games, deck, opponent }) => ({
                     key, label: `${label} — ${counted(games, 'game')}`,
@@ -65,7 +63,7 @@ export function comparedValues(campaigns) {
 
             return {
                 about: [note('100% of the Power is the mean of the studied decks of these two campaigns, each weighing the same: their '
-                    + 'percentages here are not those of each campaign alone, which stands against every other one.')],
+                    + 'percentages here are not those of each campaign alone, which stands in the pool of its own scenario.')],
                 references: sides[0].reading.references,
                 views: [...labels].map(([key, label]) => {
                     const found = read.map((side) => side.views.find((view) => view.key === key) ?? null);
@@ -83,20 +81,11 @@ export function comparedValues(campaigns) {
     });
 }
 
-/** De quoi la classe est faite, ou ce que son absence retire. */
-function ofClass({ campaigns, withoutValues }) {
-    const left = withoutValues === 0 ? ''
-        : ` ${counted(withoutValues, 'other campaign')} counted no values and ${withoutValues === 1 ? 'is' : 'are'} left out.`;
-    if (campaigns === 0) {
-        return [el('div', { class: 'alert alert-info', 'data-class': 0 },
-            'There is no class: no other finished campaign of this game counted its values. The Power has no percentage '
-            + `and is shown as read, and the aggregated curve, which needs it, is absent.${left}`)];
-    }
+/** Le scénario et son pool, ou ce que l'absence d'un pool retire. */
+function ofPool(reading, scenario, names) {
+    const { missing, text } = poolText(reading.pool, scenario, (list) => names.lists[list] ?? list);
 
-    return [el('p', { class: 'text-body-secondary', 'data-class': campaigns },
-        `The class is ${counted(campaigns, 'campaign')}, this one included: every finished campaign of this game that `
-        + 'counted its values, whatever its deck, opponents, behaviours, seed or size, each weighing the same.'
-        + `${left} Their mean is 100% of the Power, so the Power and the aggregated curve move when another campaign ends.`)];
+    return [el('div', { class: missing ? 'alert alert-info' : 'text-body-secondary mb-3', 'data-pool': reading.pool.members }, text)];
 }
 
 function section({ prefix, seats = null, load }) {
@@ -222,7 +211,7 @@ function aggregated({ aggregated: series, named }, turns) {
         texts: [
             `The mean of ${named.map(({ title: name }) => name).join(', ')}, each weighing the same. Its margin and its `
                 + 'spread are ceilings.',
-            drawn ? 'Where the class has no Power that can attack, the Power counts as 0%; where it has little, its '
+            drawn ? 'Where the pool has no Power that can attack, the Power counts as 0%; where it has little, its '
                 + 'percentage jumps. Both pull this curve: read it with the Power below.' : null,
         ],
     }, ...(drawn ? [
@@ -232,7 +221,7 @@ function aggregated({ aggregated: series, named }, turns) {
         'No aggregated curve: at least one of these values has no percentage at any turn.')]));
 }
 
-/** Une value mesurée contre la classe montre son relevé brut à côté du pourcentage, et la référence sous l'axe. */
+/** Une value mesurée contre le pool montre son relevé brut à côté du pourcentage, et la référence sous l'axe. */
 function valueBlock({ id, title: heading, unit, measures, whole, reference, series }, turns) {
     const measured = reference?.kind === 'campaigns_mean';
     const percent = hasAny(series, 'percent');
@@ -249,7 +238,7 @@ function valueBlock({ id, title: heading, unit, measures, whole, reference, seri
             el('p', { class: 'rb-cp-mult__t' }, `As read, in ${unit}`),
             valueChart({ label: `${heading}, as read, in ${unit}`, measure: 'raw', series, turns })) : null,
         percent ? el('div', {},
-            measured ? el('p', { class: 'rb-cp-mult__t' }, 'In percent of the class') : null,
+            measured ? el('p', { class: 'rb-cp-mult__t' }, 'In percent of the pool') : null,
             valueChart({
                 label: `${heading}, in percent`, measure: 'percent', series, turns, line: 100,
                 rows: measured ? [
@@ -293,7 +282,7 @@ function numbers(heading, series, measures, reference, turns, unit = '') {
             return '—';
         }
 
-        return amount(row.amount, 'raw') + (row.campaigns === null ? '' : ` (${counted(row.campaigns, 'campaign')})`);
+        return amount(row.amount, 'raw') + (row.marks === null ? '' : ` (${counted(row.marks, 'mark')})`);
     };
 
     return folded('Every number', () => [

@@ -259,7 +259,9 @@ moteur dit avoir lus, recopiés au lancement) et `synthesis` sont des JSON du pl
 (`created`, `running`, `finished`, `failed`) et `games`, le nombre de parties, écrit avec la synthèse. La raison d'un `failed` n'est pas stockée. **Rien de brut n'y est stocké** : une partie
 se rejoue depuis la graine de la campagne et son rang
 ([ADR 0897](../docs/adr/0897-les-simulations-se-cadrent-en-deux-etapes-apres-le-retrait-du-php-synthese-par-campagne-rien-de-brut.md)).
-Le jeu, la configuration et la graine ne changent plus après la création. Lancée par l'API, elle est jouée par le consommateur
+`scenario`, nullable, est une étiquette que le Core ne lit pas non plus : les campagnes d'un jeu qui portent la même font un scénario, une
+campagne sans elle est le sien ([ce qu'il décide](../src/Plugin/CyberpunkTCG/document/values/README.md#scenario)).
+Le jeu, la configuration, la graine et le scénario ne changent plus après la création. Lancée par l'API, elle est jouée par le consommateur
 du transport Messenger `simulations` ; `running` sans `settings` dit qu'il ne l'a pas encore prise.
 
 ## `session_decisions` — qui a décidé quoi, et parmi quoi

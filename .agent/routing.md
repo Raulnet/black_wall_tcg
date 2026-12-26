@@ -159,7 +159,7 @@ Retournent exclusivement du JSON. Utilisés par le JS pour les interactions dyna
 | `/api/{gameSlug}/simulation-campaigns/{id}` | GET | Une campagne et sa synthèse (**écrite**, **auth**) |
 | `/api/{gameSlug}/simulation-campaigns/{id}/launch` | POST | La lancer, `202` sans attendre (**écrite**, **auth**) |
 | `/api/{gameSlug}/simulation-campaigns/comparison` | GET | Deux synthèses côte à côte (**écrite**, **auth**) |
-| `/api/cyberpunk/simulation-campaigns/{id}/values` | GET | Les values d'une campagne Cyberpunk contre sa classe, `?level=` (**écrite**, **auth**) |
+| `/api/cyberpunk/simulation-campaigns/{id}/values` | GET | Les values d'une campagne Cyberpunk dans le pool de son scénario, `?level=` (**écrite**, **auth**) |
 | `/api/cyberpunk/simulation-campaigns/values` | GET | Celles de plusieurs côte à côte, `?campaigns=3,5&level=` (**écrite**, **auth**) |
 | `/api/{gameSlug}/simulation-settings` | GET · PUT | Les réglages du moteur natif, écrits et appliqués (**écrite**, **auth**) |
 | `/api/deck/{id}/profile`              | GET     | Profil analysé d'un deck           |

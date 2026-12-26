@@ -11,6 +11,7 @@ use App\Core\Simulation\PlayedCampaign;
 use App\Core\Simulation\Service\SimulationCampaignLauncher;
 use App\Core\Simulation\Service\SimulationCampaignService;
 use App\Core\Simulation\SimulationCampaignRefused;
+use App\Core\Simulation\SimulationScenarioRefused;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -65,6 +66,25 @@ final class SimulationCampaignLauncherTest extends KernelTestCase
         }
 
         self::assertSame([], $this->rows());
+    }
+
+    public function test_a_scenario_is_stored_as_given_and_a_name_that_is_none_writes_nothing(): void
+    {
+        $launcher = $this->launcher();
+        $game = $this->game('un-jeu');
+        $name = str_repeat('é', 64);
+        $launcher->run($launcher->create($game, [], 11, $name), 1);
+        $launcher->create($game, [], 11);
+        try {
+            $launcher->create($game, [], 11, ' neuf decks');
+            self::fail('Refusé.');
+        } catch (SimulationScenarioRefused) {
+        }
+
+        self::assertSame([$name, null], $this->manager->getConnection()->fetchFirstColumn(
+            'SELECT scenario FROM simulation_campaigns WHERE game_id = ? ORDER BY id',
+            [$game->getId()],
+        ));
     }
 
     public function test_a_campaign_that_fails_says_so_and_has_no_synthesis(): void

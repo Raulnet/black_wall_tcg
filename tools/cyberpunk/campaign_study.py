@@ -41,11 +41,13 @@ FEW = 10
 
 @dataclass(frozen=True)
 class Plan:
-    """The campaigns of one study: a directory with one configuration per list, and the campaign seeds played."""
+    """The campaigns of one study: a directory with one configuration per list, the campaign seeds played, and the
+    scenario they are stored under, when it has one."""
 
     directory: pathlib.Path
     seeds: tuple[int, ...]
     short: dict[str, tuple[int, ...]] = field(default_factory=dict)
+    scenario: str | None = None
 
     def seeds_of(self, deck: str) -> tuple[int, ...]:
         return self.short.get(deck, self.seeds)
@@ -56,7 +58,7 @@ class Plan:
 
 FIRST_STUDY = Plan(CAMPAIGNS, SEEDS, SHORT)
 # One seed, played once: the volume Raulnet agreed to (cyberpunk E16/5.2).
-VALUES_STUDY = Plan(VALUES_CAMPAIGNS, (11,))
+VALUES_STUDY = Plan(VALUES_CAMPAIGNS, (11,), scenario='nine-lists-values')
 
 
 def sql(query: str) -> list[str]:
@@ -72,14 +74,17 @@ def seeds_of(deck: str) -> tuple[int, ...]:
     return FIRST_STUDY.seeds_of(deck)
 
 
-def stored(plan: Plan) -> dict[tuple[str, int], int]:
-    """The finished campaigns of the study: (list, seed) -> id, the oldest when one was played twice."""
+def stored(plan: Plan, in_scenario: bool = False) -> dict[tuple[str, int], int]:
+    """The finished campaigns of the study: (list, seed) -> id, the oldest when one was played twice.
+
+    `in_scenario`: only those stored under the scenario of the study. The others hold the same games, and no pool."""
     wanted = plan.configurations()
     found: dict[tuple[str, int], int] = {}
     for line in sql(
         "SELECT c.id, c.seed, replace(encode(convert_to(c.configuration::text, 'UTF8'), 'base64'), E'\\n', '') "
         "FROM simulation_campaigns c JOIN game g ON g.id = c.game_id "
-        "WHERE g.slug = 'cyberpunk_tcg' AND c.status = 'finished' ORDER BY c.id"
+        "WHERE g.slug = 'cyberpunk_tcg' AND c.status = 'finished' "
+        + (f"AND c.scenario = '{plan.scenario}' " if in_scenario and plan.scenario else '') + 'ORDER BY c.id'
     ):
         identifier, seed, encoded = line.split('\t')
         configuration = json.loads(base64.b64decode(encoded))
@@ -106,14 +111,15 @@ def one_pass(label: str, arguments: list[str], pause: float) -> None:
 
 
 def play(plan: Plan, pause: float, limit: int | None, only: int | None) -> None:
-    known = stored(plan)
+    known = stored(plan, in_scenario=True)
+    named = [f'--scenario={plan.scenario}'] if plan.scenario else []
     missing = [
         (deck, seed) for deck in plan.configurations() for seed in plan.seeds_of(deck)
         if (deck, seed) not in known and only in (None, seed)
     ]
     for deck, seed in missing[:limit]:
         file = (plan.directory / f'{deck}.json').relative_to(ROOT)
-        one_pass(f'{deck}, graine {seed}', [str(file), f'--seed={seed}'], pause)
+        one_pass(f'{deck}, graine {seed}', [str(file), f'--seed={seed}', *named], pause)
 
 
 def replay(plan: Plan, pause: float, limit: int | None) -> None:

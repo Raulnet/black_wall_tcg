@@ -28,6 +28,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  *
  * - **the file** is the configuration, and only that; `--seed` stands beside it, a random one when omitted, always
  *   printed and stored;
+ * - **`--scenario=NAME`** stores the campaign under this scenario, with the others of the same name;
  * - **`--dry-run`** plays the campaign and writes nothing;
  * - **`--replay=ID`** plays a stored campaign again, its configuration and its seed, and says whether its synthesis is
  *   the same to the byte (`1` when it is not); it writes nothing.
@@ -61,6 +62,7 @@ final class CyberpunkLaunchCampaignCommand extends Command
         $this
             ->addArgument('configuration', InputArgument::OPTIONAL, 'The JSON file that describes the campaign')
             ->addOption('seed', null, InputOption::VALUE_REQUIRED, 'The campaign seed; a random one when omitted')
+            ->addOption('scenario', null, InputOption::VALUE_REQUIRED, 'The scenario it belongs to; its own if omitted')
             ->addOption('replay', null, InputOption::VALUE_REQUIRED, 'Play this stored campaign again and compare')
             ->addOption('dry-run', null, InputOption::VALUE_NONE, 'Play the campaign and write nothing to the database')
             ->addOption(
@@ -105,12 +107,13 @@ final class CyberpunkLaunchCampaignCommand extends Command
         $file = null !== $input->getArgument('configuration');
         $replay = $input->getOption('replay');
         $seed = $input->getOption('seed');
+        $own = $file || null !== $seed || null !== $input->getOption('scenario');
         $timeout = $input->getOption('timeout');
 
         return match (true) {
             null === $replay && !$file => 'Un fichier de configuration, ou --replay=ID.',
-            null !== $replay && ($file || null !== $seed) => '--replay rejoue la configuration et la graine de la '
-                . 'campagne : ni fichier, ni --seed.',
+            null !== $replay && $own => '--replay rejoue la configuration et la graine de la campagne : ni fichier, ni '
+                . '--seed, ni --scenario.',
             null !== $replay && !ctype_digit($replay) => '--replay : l\'identifiant d\'une campagne.',
             null !== $seed && !ctype_digit($seed) => '--seed : un entier positif.',
             !is_numeric($timeout) || (float) $timeout <= 0 => '--timeout : un nombre de secondes.',
@@ -132,15 +135,16 @@ final class CyberpunkLaunchCampaignCommand extends Command
         $game = $this->games->findOneBy(['slug' => CyberpunkGame::SLUG]) ?? throw new \InvalidArgumentException(
             'The game Cyberpunk TCG is not in the database: run `cyberpunk:game:create` first.',
         );
+        $scenario = $input->getOption('scenario');
         $io->writeln(sprintf('Graine %d', $seed));
         if (true === $input->getOption('dry-run')) {
-            $played = $this->launcher->play(new SimulationCampaign($game, $configuration, $seed), $timeout);
+            $played = $this->launcher->play(new SimulationCampaign($game, $configuration, $seed, $scenario), $timeout);
             self::summarize($io, $played);
             $io->success('Campagne jouée ; rien n\'est écrit (--dry-run).');
 
             return Command::SUCCESS;
         }
-        $campaign = $this->launcher->create($game, $configuration, $seed);
+        $campaign = $this->launcher->create($game, $configuration, $seed, $scenario);
         $io->writeln(sprintf('Campagne %d créée', (int) $campaign->getId()));
         self::summarize($io, $this->launcher->run($campaign, $timeout));
         $io->writeln('Réglages : ' . json_encode($campaign->getSettings(), \JSON_THROW_ON_ERROR));

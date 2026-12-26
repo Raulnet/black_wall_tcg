@@ -17,7 +17,7 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
 
 /**
  * Cyberpunk E16/4.1 — the values of campaigns over HTTP. What the numbers are worth is the test of the reading; these
- * hold that the routes serve it unchanged, against the right class, and name what they cannot serve. Nothing is played:
+ * hold that the routes serve it unchanged, in the right pool, and name what they cannot serve. Nothing is played:
  * the syntheses are the frozen ones of the engine's tests.
  */
 final class SimulationCampaignValuesTest extends WebTestCase
@@ -33,24 +33,29 @@ final class SimulationCampaignValuesTest extends WebTestCase
     protected function setUp(): void
     {
         $this->connect();
-        // The class of a campaign is every other one of the base: these tests bring theirs. Rolled back like the rest.
-        $this->connection->executeStatement('DELETE FROM simulation_campaigns');
     }
 
-    public function test_each_level_is_the_reading_against_every_other_finished_campaign_of_the_game(): void
+    public function test_each_level_is_the_reading_in_the_pool_of_the_scenario_and_of_nothing_else(): void
     {
         $other = (new Game())->setName('Autre jeu')->setSlug('un-autre-jeu');
         $this->manager()->persist($other);
-        $read = $this->store(self::valued());
+        $read = $this->store(self::valued(), scenario: 'nine');
+        $this->store(self::of('bbg', self::shorter()), scenario: 'nine');
+        $this->store(self::of('bbg', self::vector('campaign-format-1-0.json')), scenario: 'nine');
+        $this->store(self::shorter(), SimulationCampaignStatus::Running, scenario: 'nine');
+        $this->store(self::shorter(), game: $other, scenario: 'nine');
+        $this->store(self::shorter(), scenario: 'ten');
         $this->store(self::shorter());
-        $this->store(self::vector('campaign-format-1-0.json'));
-        $this->store(self::shorter(), SimulationCampaignStatus::Running);
-        $this->store(self::shorter(), game: $other);
 
         $levels = [];
         foreach (CampaignValues::LEVELS as $level) {
             $answer = $this->call(200, 'GET', self::PATH . "/{$read}/values?level={$level}");
-            self::assertSame(['campaign', 'level', 'reading'], array_keys($answer));
+            self::assertSame(['campaign', 'level', 'scenario', 'reading'], array_keys($answer));
+            self::assertSame('nine', $answer['campaign']['scenario']);
+            self::assertSame(
+                ['name' => 'nine', 'decks' => ['yyr', 'bbg'], 'withoutSynthesis' => 1],
+                $answer['scenario'],
+            );
             self::assertSame([$read, 'finished', $level], [
                 $answer['campaign']['id'], $answer['campaign']['status'], $answer['level'],
             ]);
@@ -61,7 +66,9 @@ final class SimulationCampaignValuesTest extends WebTestCase
 
         $whole = [...$answer['reading'], 'levels' => $levels];
         $expected = self::reading(self::valued(), [self::shorter(), self::vector('campaign-format-1-0.json')]);
-        self::assertSame(['campaigns' => 2, 'withoutValues' => 1], $whole['class']);
+        self::assertSame([2, 2, 1], [
+            $whole['pool']['members'], $whole['pool']['campaigns'], $whole['pool']['withoutValues'],
+        ]);
         self::assertEquals($expected, $whole);
         $schema = json_decode(
             (string) file_get_contents(CyberpunkValuesReading::SCHEMA),
@@ -73,6 +80,59 @@ final class SimulationCampaignValuesTest extends WebTestCase
 
         $default = $this->call(200, 'GET', self::PATH . "/{$read}/values");
         self::assertSame(['all'], array_keys($default['reading']['levels']));
+    }
+
+    public function test_a_campaign_outside_the_scenario_moves_nothing_and_one_inside_does(): void
+    {
+        $read = $this->store(self::valued(), scenario: 'pool');
+        $this->store(self::of('bbg', self::shorter()), scenario: 'pool');
+        $power = fn (): array => array_column(
+            $this->call(200, 'GET', self::PATH . "/{$read}/values")['reading']['references'],
+            null,
+            'value',
+        )['value_power'];
+        $before = $power();
+
+        $this->store(self::of('ggy', self::idle()));
+        $this->store(self::of('ggy', self::idle()), scenario: 'another pool');
+        self::assertSame($before, $power());
+
+        $this->store(self::of('ggy', self::idle()), scenario: 'pool');
+        self::assertSame(3, $power()['first'][3]['marks']);
+        self::assertNotSame($before['first'][3]['amount'], $power()['first'][3]['amount']);
+    }
+
+    /** Without a scenario, or alone of its deck in one: the deck and its opponents (ADR 0910, point 29). */
+    public function test_one_deck_against_several_is_read_among_them_and_a_shared_signature_says_so(): void
+    {
+        $this->store(self::shorter());
+        foreach ([null, 'yyr against three'] as $name) {
+            $read = $this->store(self::valued(), scenario: $name);
+
+            $answer = $this->call(200, 'GET', self::PATH . "/{$read}/values");
+
+            self::assertSame($name, $answer['scenario']['name']);
+            self::assertEqualsCanonicalizing(
+                ['yyr', 'ola_rry', 'gig_control_ggy', 'ideal_blue_mono_bbb'],
+                $answer['scenario']['decks'],
+            );
+            self::assertSame(['deck_and_opponents', 4, 1], [
+                $answer['reading']['pool']['kind'],
+                $answer['reading']['pool']['members'],
+                $answer['reading']['pool']['campaigns'],
+            ]);
+            $expected = self::reading(self::valued(), [], 'yyr');
+            self::assertEquals($expected['references'], $answer['reading']['references']);
+            self::assertEquals($expected['levels']['all'], $answer['reading']['levels']['all']);
+        }
+
+        $shared = self::valued();
+        $shared['synthesis']['opponents'][2]['lists'][] = 'another_rry';
+        $answer = $this->call(200, 'GET', self::PATH . '/' . $this->store($shared) . '/values');
+        self::assertSame([0, ['rry']], [
+            $answer['reading']['pool']['members'], $answer['reading']['pool']['sharedSignatures'],
+        ]);
+        self::assertContains('another_rry', $answer['scenario']['decks']);
     }
 
     public function test_the_three_ways_to_have_no_values_are_three_answers(): void
@@ -119,7 +179,7 @@ final class SimulationCampaignValuesTest extends WebTestCase
         foreach ([[$first, self::shorter(), self::valued()], [$second, self::valued(), self::shorter()]] as $case) {
             [$read, $synthesis, $mate] = $case;
             $expected = self::reading($synthesis, [$mate, self::vector('campaign-vector.json')]);
-            self::assertSame(['campaigns' => 2, 'withoutValues' => 1], $read['class']);
+            self::assertSame([2, 1], [$read['pool']['campaigns'], $read['pool']['withoutValues']]);
             self::assertEquals(['byPosition' => $expected['levels']['byPosition']], $read['levels']);
             self::assertEquals($expected['references'], $read['references']);
         }
@@ -162,10 +222,11 @@ final class SimulationCampaignValuesTest extends WebTestCase
         array $campaign,
         SimulationCampaignStatus $status = SimulationCampaignStatus::Finished,
         ?Game $game = null,
+        ?string $scenario = null,
     ): int {
         $game ??= $this->manager()->getRepository(Game::class)->findOneBy(['slug' => CyberpunkGame::SLUG]);
         \assert($game instanceof Game);
-        $stored = (new SimulationCampaign($game, $campaign['configuration'], 11))->setStatus($status);
+        $stored = (new SimulationCampaign($game, $campaign['configuration'], 11, $scenario))->setStatus($status);
         if (SimulationCampaignStatus::Finished === $status) {
             $stored->setGames($campaign['synthesis']['games'])->setSynthesis($campaign['synthesis']);
         }
@@ -181,10 +242,10 @@ final class SimulationCampaignValuesTest extends WebTestCase
      *
      * @return array<string, mixed> as a JSON client decodes it
      */
-    private static function reading(array $campaign, array $others): array
+    private static function reading(array $campaign, array $others, ?string $oneDeck = null): array
     {
         $read = (new CyberpunkValuesReading(new DeclaredValues()))
-            ->read($campaign['synthesis'], array_column($others, 'synthesis'));
+            ->read($campaign['synthesis'], array_column($others, 'synthesis'), $oneDeck);
 
         return json_decode(json_encode($read, \JSON_THROW_ON_ERROR), true, 512, \JSON_THROW_ON_ERROR);
     }
@@ -200,6 +261,33 @@ final class SimulationCampaignValuesTest extends WebTestCase
     {
         $campaign = self::valued();
         $campaign['synthesis']['opponents'] = \array_slice($campaign['synthesis']['opponents'], 0, 1);
+
+        return $campaign;
+    }
+
+    /** @return array{configuration: array<string, mixed>, synthesis: array<string, mixed>} no Unit ever attacks */
+    private static function idle(): array
+    {
+        $campaign = self::valued();
+        foreach ($campaign['synthesis']['opponents'] as &$opponent) {
+            foreach ($opponent['values'] as &$row) {
+                foreach ($row['deck']['ownTurnEnd'] as &$line) {
+                    $line['attackPower'] = ['sum' => 0, 'squares' => 0];
+                }
+            }
+        }
+
+        return $campaign;
+    }
+
+    /**
+     * @param array{configuration: array<string, mixed>, synthesis: array<string, mixed>} $campaign
+     *
+     * @return array{configuration: array<string, mixed>, synthesis: array<string, mixed>} as if this deck had played it
+     */
+    private static function of(string $deck, array $campaign): array
+    {
+        $campaign['configuration']['deck'] = $deck;
 
         return $campaign;
     }

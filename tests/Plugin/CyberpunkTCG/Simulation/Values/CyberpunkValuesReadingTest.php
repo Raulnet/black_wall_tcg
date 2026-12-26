@@ -32,13 +32,15 @@ final class CyberpunkValuesReadingTest extends TestCase
         self::assertSame([], CyberpunkJsonSchema::unsupportedKeywords(self::schema()));
     }
 
-    public function test_what_is_read_holds_its_schema_with_a_class_and_without(): void
+    public function test_what_is_read_holds_its_schema_with_a_pool_and_without(): void
     {
         foreach ([self::example(), self::played()] as $synthesis) {
-            foreach ([[], [self::classmate()], [self::before()]] as $others) {
-                $read = self::read($synthesis, $others);
+            foreach ([[], [self::shorter()], [self::before()]] as $others) {
+                foreach ([null, 'yyr'] as $oneDeck) {
+                    $read = self::read($synthesis, $others, $oneDeck);
 
-                self::assertSame([], CyberpunkJsonSchema::validate($read, self::schema()));
+                    self::assertSame([], CyberpunkJsonSchema::validate($read, self::schema()));
+                }
             }
         }
         $read['levels']['all']['games'] = '8';
@@ -110,12 +112,12 @@ final class CyberpunkValuesReadingTest extends TestCase
         }
     }
 
-    public function test_without_a_class_the_power_stays_raw_and_nothing_is_aggregated(): void
+    public function test_without_a_pool_the_power_stays_raw_and_nothing_is_aggregated(): void
     {
         $read = self::read(self::example());
         $deck = $read['levels']['byVariant'][self::KEPT_FIRST]['deck'];
 
-        self::assertSame(['campaigns' => 0, 'withoutValues' => 0], $read['class']);
+        self::assertSame(self::pool(0, 0), $read['pool']);
         self::assertPoint([1.5, 1.5, 2.94], self::point($deck, 'value_power')['raw']);
         self::assertNull(self::point($deck, 'value_power')['percent']);
         self::assertNull($deck['aggregated'][0]['percent']);
@@ -124,17 +126,17 @@ final class CyberpunkValuesReadingTest extends TestCase
     }
 
     /**
-     * The mark of the example, first at turn 1, is 3 ÷ 4 = 0.75; its classmate's, two games only, 3 ÷ 2 = 1.5. The
+     * The mark of the example, first at turn 1, is 3 ÷ 4 = 0.75; the other campaign's, two games only, 3 ÷ 2 = 1.5. The
      * reference is their mean, 1.125, whatever each played: pooling the six games would say 1.
      */
-    public function test_the_power_is_situated_against_the_mean_of_the_marks_of_the_class(): void
+    public function test_the_power_is_situated_against_the_mean_of_the_marks_of_the_pool(): void
     {
-        $read = self::read(self::example(), [self::classmate()]);
+        $read = self::read(self::example(), [self::shorter()]);
         $deck = $read['levels']['byVariant'][self::KEPT_FIRST]['deck'];
 
-        self::assertSame(['campaigns' => 2, 'withoutValues' => 0], $read['class']);
+        self::assertSame(self::pool(2, 2), $read['pool']);
         self::assertSame(
-            ['turn' => 1, 'amount' => 1.125, 'campaigns' => 2],
+            ['turn' => 1, 'amount' => 1.125, 'campaigns' => 2, 'marks' => 2],
             self::reference($read, 'value_power')['first'][0],
         );
         $percent = 100 * 1.5 / 1.125;
@@ -161,10 +163,10 @@ final class CyberpunkValuesReadingTest extends TestCase
         self::assertPoint([(75 + 100 + 0 + 100) / 4, 25 / 4, 49 / 4], $deck['aggregated'][0]['percent']);
     }
 
-    /** No campaign of the class has a deck second at turn 1: the opponent has no mark to be situated against. */
-    public function test_a_turn_no_campaign_of_the_class_reached_has_no_percentage(): void
+    /** No campaign of the pool has a deck second at turn 1: the opponent has no mark to be situated against. */
+    public function test_a_turn_no_campaign_of_the_pool_reached_has_no_percentage(): void
     {
-        $synthesis = self::classmate();
+        $synthesis = self::shorter();
         $synthesis['opponents'][0]['values'] = \array_slice($synthesis['opponents'][0]['values'], 0, 1);
         $opponent = self::read($synthesis, [$synthesis])['levels']['all']['opponent'];
 
@@ -174,17 +176,78 @@ final class CyberpunkValuesReadingTest extends TestCase
         self::assertNotNull(self::point($opponent, 'value_resource')['percent']);
     }
 
-    public function test_a_campaign_without_its_values_has_none_and_does_not_join_the_class(): void
+    public function test_a_campaign_without_its_values_has_none_and_does_not_join_the_pool(): void
     {
         self::assertNull((new CyberpunkValuesReading(new DeclaredValues()))->read(self::before()));
         self::assertSame(
-            ['campaigns' => 0, 'withoutValues' => 1],
-            self::read(self::example(), [self::before()])['class'],
+            self::pool(0, 0, 1),
+            self::read(self::example(), [self::before()])['pool'],
         );
         self::assertSame(
-            ['campaigns' => 2, 'withoutValues' => 1],
-            self::read(self::example(), [self::before(), self::classmate()])['class'],
+            self::pool(2, 2, 1),
+            self::read(self::example(), [self::before(), self::shorter()])['pool'],
         );
+    }
+
+    /**
+     * ADR 0910, point 29. Three opponents, one per signature: four marks, each deck's own mean at its own position over
+     * its own games, recomputed here from the lines of the synthesis.
+     */
+    public function test_one_deck_is_situated_among_itself_and_its_opponents(): void
+    {
+        $read = self::read(self::played(), [], 'yyr');
+
+        self::assertSame(self::pool(4, 1, kind: 'deck_and_opponents'), $read['pool']);
+        foreach (['first' => 'second', 'second' => 'first'] as $position => $other) {
+            foreach (self::reference($read, 'value_power')[$position] as $row) {
+                $marks = [self::mark(self::played()['opponents'], 'deck', $position, $row['turn'])];
+                foreach (self::played()['opponents'] as $opponent) {
+                    $marks[] = self::mark([$opponent], 'opponent', $other, $row['turn']);
+                }
+                $marks = array_filter($marks, static fn (?float $mark): bool => null !== $mark);
+
+                self::assertSame([1, \count($marks)], [$row['campaigns'], $row['marks']]);
+                self::assertEqualsWithDelta(array_sum($marks) / \count($marks), $row['amount'], 1e-4);
+            }
+        }
+        self::assertNotNull($read['levels']['all']['deck']['aggregated'][4]['percent']);
+    }
+
+    /** Two campaigns of the deck add their games: the same ones twice move no mark. */
+    public function test_a_second_campaign_of_the_same_deck_weighs_in_its_marks_not_beside_them(): void
+    {
+        $once = self::read(self::played(), [], 'yyr');
+        $twice = self::read(self::played(), [self::played()], 'yyr');
+
+        self::assertSame(self::pool(4, 2, kind: 'deck_and_opponents'), $twice['pool']);
+        self::assertSame(
+            array_column(self::reference($once, 'value_power')['first'], 'amount'),
+            array_column(self::reference($twice, 'value_power')['first'], 'amount'),
+        );
+    }
+
+    /** Their readings are added in the synthesis: no list has its own mark, and nothing is guessed. */
+    public function test_two_opponents_of_one_signature_leave_no_pool(): void
+    {
+        $synthesis = self::played();
+        $synthesis['opponents'][1]['lists'][] = 'another_ggy';
+        $read = self::read($synthesis, [], 'yyr');
+
+        self::assertSame(self::pool(0, 0, 0, 'deck_and_opponents', ['ggy']), $read['pool']);
+        self::assertSame([], self::reference($read, 'value_power')['first']);
+        self::assertNull($read['levels']['all']['deck']['aggregated'][4]['percent']);
+        self::assertSame(self::pool(2, 2), self::read($synthesis, [$synthesis])['pool']);
+    }
+
+    /** The deck met as its own opponent is one deck of the pool; met alone, there is no pool. */
+    public function test_the_deck_met_as_its_own_opponent_counts_once(): void
+    {
+        $synthesis = self::played();
+        $synthesis['opponents'][0]['lists'] = ['yyr'];
+
+        self::assertSame(3, self::read($synthesis, [], 'yyr')['pool']['members']);
+        $synthesis['opponents'] = [$synthesis['opponents'][0]];
+        self::assertSame(self::pool(0, 0, kind: 'deck_and_opponents'), self::read($synthesis, [], 'yyr')['pool']);
     }
 
     /** One game alone has no spread; two games of one seed have no margin. */
@@ -196,7 +259,7 @@ final class CyberpunkValuesReadingTest extends TestCase
         self::assertSame(1, $alone['games']);
         self::assertSame(['mean' => 100.0, 'spread' => null, 'margin' => null], $alone['percent']);
 
-        $twoLists = self::classmate();
+        $twoLists = self::shorter();
         $twoLists['opponents'][0]['values'] = \array_slice($twoLists['opponents'][0]['values'], 0, 1);
         $twoLists['opponents'][0]['lists'][] = 'another_bbg';
         $point = self::point(self::read($twoLists)['levels']['all']['deck'], 'value_resource');
@@ -298,15 +361,56 @@ final class CyberpunkValuesReadingTest extends TestCase
      *
      * @return array<string, mixed>
      */
-    private static function read(array $synthesis, array $others = []): array
+    private static function read(array $synthesis, array $others = [], ?string $oneDeck = null): array
     {
         $reading = new CyberpunkValuesReading(new DeclaredValues());
 
-        return $reading->read($synthesis, $others) ?? self::fail('no values');
+        return $reading->read($synthesis, $others, $oneDeck) ?? self::fail('no values');
+    }
+
+    /**
+     * @param list<string> $shared
+     *
+     * @return array<string, mixed>
+     */
+    private static function pool(
+        int $members,
+        int $campaigns,
+        int $without = 0,
+        string $kind = 'studied_decks',
+        array $shared = [],
+    ): array {
+        return [
+            'kind' => $kind,
+            'members' => $members,
+            'campaigns' => $campaigns,
+            'withoutValues' => $without,
+            'sharedSignatures' => $shared,
+        ];
+    }
+
+    /**
+     * The mean Power of a seat at the end of its turn, over the rows where the studied deck holds a position.
+     *
+     * @param list<array<string, mixed>> $opponents
+     */
+    private static function mark(array $opponents, string $seat, string $deckPosition, int $turn): ?float
+    {
+        [$sum, $games] = [0, 0];
+        foreach (array_merge(...array_column($opponents, 'values')) as $row) {
+            foreach ($deckPosition === $row['variant']['position'] ? $row[$seat]['ownTurnEnd'] : [] as $line) {
+                if ($turn === $line['turn']) {
+                    $sum += $line['attackPower']['sum'];
+                    $games += $line['games'];
+                }
+            }
+        }
+
+        return 0 === $games ? null : $sum / $games;
     }
 
     /** @return array<string, mixed> the example, without the variant « the deck changes its hand and plays first » */
-    private static function classmate(): array
+    private static function shorter(): array
     {
         $synthesis = self::example();
         $synthesis['opponents'][0]['values'] = array_values(array_filter(

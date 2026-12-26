@@ -34,7 +34,7 @@ final class SimulationCampaignCyberpunkTest extends WebTestCase
         $created = $this->call(201, 'POST', self::PATH, ['configuration' => $configuration, 'seed' => 11]);
 
         self::assertSame(
-            ['id', 'status', 'seed', 'games', 'configuration', 'settings', 'createdAt'],
+            ['id', 'status', 'seed', 'scenario', 'games', 'configuration', 'settings', 'createdAt'],
             array_keys($created),
         );
         self::assertSame(['created', 11, null, null], [
@@ -43,7 +43,10 @@ final class SimulationCampaignCyberpunkTest extends WebTestCase
         self::assertSame($configuration, $created['configuration']);
         self::assertSame($created + ['synthesis' => null], $this->call(200, 'GET', self::PATH . '/' . $created['id']));
 
-        $drawn = $this->call(201, 'POST', self::PATH, ['configuration' => $configuration]);
+        self::assertNull($created['scenario']);
+
+        $drawn = $this->call(201, 'POST', self::PATH, ['configuration' => $configuration, 'scenario' => 'neuf decks']);
+        self::assertSame('neuf decks', $drawn['scenario']);
         self::assertIsInt($drawn['seed']);
         self::assertSame([], $this->sent());
         self::assertSame([$drawn, $created], \array_slice($this->call(200, 'GET', self::PATH), 0, 2));
@@ -66,7 +69,12 @@ final class SimulationCampaignCyberpunkTest extends WebTestCase
             $body = ['configuration' => $configuration, 'seed' => $seed];
             self::assertSame('INVALID_SEED', $this->call(422, 'POST', self::PATH, $body)['code']);
         }
+        foreach (['', ' ', 'neuf ', str_repeat('é', 65)] as $scenario) {
+            $body = ['configuration' => $configuration, 'scenario' => $scenario];
+            self::assertSame('INVALID_SCENARIO', $this->call(422, 'POST', self::PATH, $body)['code'], $scenario);
+        }
         foreach ([
+            '{"configuration":{},"scenario":4}',
             '', '{', '[]', '{"configuration":4}', '{"configuration":{},"seed":"11"}', '{"configuration":{},"sed":1}',
         ] as $body) {
             self::assertSame('MALFORMED_BODY', $this->call(400, 'POST', self::PATH, $body)['code'], $body);

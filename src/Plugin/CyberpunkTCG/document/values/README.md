@@ -166,7 +166,7 @@ proposition.
 |---|---|---|---|
 | [`value_resource`](#value-resource) | Combien puis-je payer ? | les règles | **oui** |
 | [`value_card`](#value-card) | Combien de cartes ai-je eues ? | les règles | **oui** |
-| [`value_power`](#value-power) | Quelle menace ai-je en jeu ? | la moyenne de toutes les campagnes | **oui** |
+| [`value_power`](#value-power) | Quelle menace ai-je en jeu ? | la moyenne du [pool de son scénario](#scenario) | **oui** |
 | [`value_gig`](#value-gig) | Ai-je plus ou moins de Gigs que la règle n'en donne ? | les règles | **oui** |
 | [`value_gig_share`](#value-gig-share) | Comment les Gigs sont-ils répartis ? | le total des Gigs en jeu | non, détail |
 | [`value_gig_victory`](#value-gig-victory) | À quelle distance suis-je de la victoire ? | 7 Gigs | non, détail |
@@ -246,7 +246,7 @@ hors de la moyenne ([Q4](#q4)). **Le deck n'a pas de value** : l'indicateur est 
 |---|---|
 | **Mesure** | la somme de la Power (3.17.2) des Units du joueur **que rien n'empêchait d'attaquer pendant le tour**, qu'elles aient attaqué ou non, qu'elles aient eu une cible ou non : celle avec laquelle chacune attaque ou attaquerait, une fois par Unit, Gears compris, Legends au field comprises (4.2.1) ([Q5](#q5)) |
 | **Unité** | Power |
-| **Référence** | **la moyenne de toutes les campagnes**, celle du deck comprise, au même tour et à la même position |
+| **Référence** | **la moyenne du [pool de son scénario](#scenario)**, celle du deck comprise, au même tour et à la même position |
 | **Hypothèses** | **les bonus « this turn » sont comptés** : on prend la Power de l'Unit juste avant que la fin du tour les retire, ou celle qu'elle avait en quittant le field. Un bonus d'un tour fait un pic sur la courbe, et c'est voulu. Ce n'est pas une photo de fin de tour : le moteur note, pendant le tour, quelles Units pouvaient attaquer |
 | **Portée** | tous les tours, **après qu'une campagne de référence a été jouée** |
 | **Ce qu'elle ne dit pas** | combien de Gigs elle peut voler, ni la Power posée qui attend son tour : une Unit qui ne peut pas attaquer ne compte pas encore |
@@ -384,7 +384,7 @@ passé les premiers tours, un début de tour ordinaire rapproche de la victoire 
 La moyenne se fait [à poids égal](../../../../../docs/VALUES.md#agregee), sur **quatre values** : `value_resource`,
 `value_card`, `value_power` et `value_gig`.
 
-- **Trois ont une ligne de base des règles**, calculable sans jouer. `value_power` a [la classe des neuf listes](../study/values/README.md).
+- **Trois ont une ligne de base des règles**, calculable sans jouer. `value_power` a [le pool des neuf listes](../study/values/README.md).
 - **La répartition et la distance à la victoire n'y entrent pas.** La distance passe de 14 % à 86 % en six tours pour
   n'importe quel deck : dans la moyenne, elle pousserait toute courbe vers la forme « Late ». Les deux restent dans le
   détail, où elles disent ce que `value_gig` ne dit pas.
@@ -395,18 +395,19 @@ La moyenne se fait [à poids égal](../../../../../docs/VALUES.md#agregee), sur 
 
 [`Simulation/Values/CyberpunkValuesReading`](../../Simulation/Values/CyberpunkValuesReading.php) lit la synthèse d'une campagne et rend tout ce qui
 précède : chaque value en pourcentage, la courbe agrégée, et à côté de chaque point son échantillon. Elle ne joue rien, ne stocke rien et ne
-conclut rien. Sa forme est [`ValuesReading.schema.json`](../../Resources/Schema/ValuesReading.schema.json), version `1.0`. Toute référence est lue de
+conclut rien. Sa forme est [`ValuesReading.schema.json`](../../Resources/Schema/ValuesReading.schema.json), version `2.0`. Toute référence est lue de
 [`values.json`](../../Resources/Values/values.json).
 
 ```php
-$reading->read($synthesis);              // value_power reste brute, rien n'est agrégé
-$reading->read($synthesis, [$b, $c]);    // la classe : la campagne lue, b et c
+$reading->read($synthesis);                  // value_power reste brute, rien n'est agrégé
+$reading->read($synthesis, [$b, $c]);        // le pool : les decks étudiés de la campagne lue, de b et de c
+$reading->read($synthesis, [], 'yyr');       // le pool : yyr, le deck étudié, et ses adversaires
 ```
 
 | Clef | Ce qu'elle porte |
 |---|---|
-| `class` | combien de campagnes font la classe, et combien ont été écartées faute de values |
-| `references[]` | ce qui vaut 100 %, par value, position et tour |
+| `pool` | [de quoi le pool est fait](#scenario) (`kind`, `members`, `campaigns`), combien de campagnes ont été écartées faute de values, et les signatures qui l'empêchent |
+| `references[]` | ce qui vaut 100 %, par value, position et tour ; `marks`, combien de notes l'ont fait, et `campaigns`, de combien de campagnes |
 | `levels` | `all`, `byOpponent[]`, `byPosition[]`, `byVariant[]` : chacun additionne ce qu'il ne nomme pas |
 | `levels.….deck`, `.opponent` | les deux courbes, contre les mêmes références. La `position` est celle du deck étudié |
 | `.aggregated[]` | la value agrégée, à la fin de son propre tour |
@@ -419,16 +420,16 @@ $reading->read($synthesis, [$b, $c]);    // la classe : la campagne lue, b et c
 
 - **Le pourcentage se prend partie par partie**, chacune contre la référence de sa position, puis se moyenne. Un niveau qui mêle les deux
   positions mêle donc deux références. Diviser une moyenne par l'autre donnerait un autre nombre.
-- **La classe est une moyenne de notes** : chaque campagne a une note, la moyenne de son deck étudié à ce tour et à cette position, toutes ses
-  parties comprises, et toutes les notes pèsent pareil. Une campagne qui n'atteint pas ce tour n'y a pas de note.
+- **La référence du pool est une moyenne de notes** : chaque membre a une note, sa moyenne à ce tour et à cette position, toutes ses
+  parties comprises, et toutes les notes pèsent pareil. Un membre qui n'atteint pas ce tour n'y a pas de note.
 - **La référence est la même à tous les niveaux.** Le pourcentage contre un domaine se compare ainsi à celui contre un autre.
 - **« Tous les matchs » compte toutes les variantes jouées**, mains imposées comprises. Le deck laissé libre se lit dans `byVariant`.
 - **La fin du tour adverse reste brute** : aucune référence n'est déclarée pour ce moment.
 
-**`percent` vaut `null`** quand la référence manque : pour `value_power` sans classe, ou à un tour qu'aucune campagne de la classe n'a atteint à cette
+**`percent` vaut `null`** quand la référence manque : pour `value_power` sans pool, ou à un tour qu'aucun membre du pool n'a atteint à cette
 position. La value agrégée vaut alors `null` elle aussi : une moyenne de trois values ne se compare pas à une moyenne de quatre.
 
-**Une référence presque nulle fait exploser un pourcentage.** Aux premiers tours, presque aucune Unit ne peut attaquer : une classe à 0,17 de Power de
+**Une référence presque nulle fait exploser un pourcentage.** Aux premiers tours, presque aucune Unit ne peut attaquer : un pool à 0,17 de Power de
 moyenne met à 1 150 % celui qui en a 2. Dans l'exemple ci-dessous, `value_power` de l'adversaire vaut 0 % au tour 2, 377 % au tour 3 et 64 % au tour 4,
 et tire la courbe agrégée avec elle. Le point se lit avec sa marge, qui y est énorme.
 
@@ -443,25 +444,35 @@ de comparaison pose de même un siège de deux campagnes, contre leur moyenne co
 - **La marge est une barre.** L'axe s'arrête au plus à moitié plus haut que la plus grande moyenne, ou à la graduation ronde qui suit : une barre
   qui le dépasse finit en flèche, et son nombre est dans la table.
 - **`value_power` se montre deux fois**, brute et en pourcentage, avec ce que vaut 100 % sous l'axe à chaque position.
-- **La page dit de quoi la classe est faite**, et qu'il manque la courbe agrégée quand il n'y en a pas. Elle ne nomme aucun comportement.
+- **La page dit le scénario et les decks de son pool**, et, quand il n'y en a pas, pourquoi et ce qui manque alors. Elle ne nomme aucun comportement.
 
 Le code est dans `public/js/simulation-cyberpunk/values*.js`, qui porte aussi les libellés anglais
 ([la fiche](../../../../../docs/tasks/cyberpunk/E16-values/5.1-l-ecran-des-values.md#livree)).
 
-<a id="classe-servie"></a>
-### La classe d'une campagne servie
+<a id="scenario"></a>
+### Le scénario, et son pool de decks
 
-[Les routes des values](../engine/campaign.md#api-values) donnent à la lecture sa classe. **Elle se choisit à un seul endroit**,
-[`Simulation/Values/CampaignClass`](../../Simulation/Values/CampaignClass.php) : **toutes les autres campagnes finies du jeu**, que celle qu'on lit
-rejoint ensuite, quels que soient leur deck, leurs adversaires, leur comportement, leur graine et leur taille. C'est « la moyenne de toutes les
-campagnes » ([ADR 0909](../../../../../docs/adr/0909-les-values-se-situent-contre-leur-reference-la-courbe-fait-foi-et-un-combo-a-les-siennes.md), point 1),
-prise au mot *(lecture à confirmer par Raulnet)*. Trois effets :
+**Un scénario est un pool de decks qu'on fait jouer pour en connaître les values** ([ADR 0910](../../../../../docs/adr/0910-les-values-de-cyberpunk-se-relevent-a-la-fin-du-tour-quatre-entrent-dans-la-courbe-agregee.md),
+points 28 et 29). Il a un nom et les campagnes qui le portent ; une campagne sans nom est son propre scénario. Le nom se donne à la création,
+[par la commande ou par l'API](../engine/campaign.md#scenario), et ne change plus. **La moyenne de Power se fait sur ce pool, et sur rien d'autre** : une
+campagne hors du scénario ne la déplace pas.
 
-- **Un pourcentage de `value_power` bouge quand une campagne de plus se termine.** `class.campaigns` dit combien ont compté.
-- **Deux campagnes du même deck pèsent deux fois**, et une campagne d'essai de quelques parties pèse autant qu'une grande.
-- **Une campagne jouée par `random` y entre** comme une autre.
+| Ce que les campagnes du scénario étudient | Le pool | La note de chacun |
+|---|---|---|
+| plusieurs decks : « X decks contre X decks » | le deck étudié de chaque campagne | sa moyenne dans sa campagne ; chaque campagne pèse pareil |
+| un seul deck : « un deck contre X decks » | ce deck et ses X adversaires | sa moyenne à son siège, dans les parties de ce scénario ; chaque deck pèse pareil |
 
-Côte à côte, la classe est au contraire **les seules campagnes nommées**.
+- **La forme se lit des decks étudiés**, campagnes non finies comprises : c'est [`Simulation/Values/CampaignScenario`](../../Simulation/Values/CampaignScenario.php) qui la
+  dit, et [`ValuesPool`](../../Simulation/Values/ValuesPool.php) qui range les notes. Seules les campagnes finies qui ont compté leurs values donnent une note.
+- **Deux adversaires de même signature : pas de pool.** La synthèse range les relevés par signature et les additionne ; aucune des deux listes n'a sa
+  note. `value_power` reste alors brute, et `sharedSignatures` dit laquelle. Parmi les neuf listes suivies, c'est le cas de `ola_rrg` et `ola_rrg_jackie`
+  (`rrg`), et de `yyr` et `yyr_river` (`yyr`). Dans « X contre X », rien de tel : seul le deck étudié donne une note.
+- **Un deck qui se rencontre lui-même compte une fois**, par son siège étudié *(lecture de l'agent)*.
+- **Plusieurs campagnes d'un même deck**, seules dans leur scénario, additionnent leurs parties : un deck, une note. Dans « X contre X », deux campagnes du
+  même deck pèsent deux fois.
+- **Un pool d'un seul membre n'en est pas un** : il vaudrait 100 % par construction.
+
+Côte à côte, le pool est au contraire **les decks étudiés des seules campagnes nommées**, choisies à la demande.
 
 <a id="marge"></a>
 ### La marge d'erreur
@@ -493,7 +504,7 @@ quand les quatre sont égales, sans qu'on puisse le justifier.
   en sort est sorti du bruit ; ce qui n'en sort pas n'est pas forcément du bruit.
 - **Jouer contre plus d'adversaires, ou plus de variantes, ne la réduit pas.** Jouer plus de graines, si.
 - **Elle demande assez de graines**, quelques dizaines : 1,96 vient de la loi normale. Avec très peu de graines, elle est trop petite.
-- **Elle tient la référence pour exacte.** Celle de la classe est elle-même mesurée, et contient la campagne lue : ce bruit-là n'est pas compté.
+- **Elle tient la référence pour exacte.** Celle du pool est elle-même mesurée, et contient la campagne lue : ce bruit-là n'est pas compté.
 - **`null`** : pas d'écart avec une seule partie, pas de marge quand toutes les parties peuvent venir d'une seule graine.
 
 <a id="exemple"></a>
@@ -513,7 +524,7 @@ deck l'ont atteint, `repeats` vaut 3 × 4 = 12, donc 2,8 graines :
 
 La ligne des €$, à la main : 7,44 ÷ 8 = 93,0 %, la référence valant 8 aux deux positions ; marge = 1,96 × 6,2066 ÷ √(34 ÷ 12 − 1) = 8,98.
 
-**`value_power` y est à 100 % par construction** : faute d'une autre campagne, celle-ci est donnée pour sa propre classe. Sans classe, la lecture rend
+**`value_power` y est à 100 % par construction** : l'exemple donne la campagne pour son propre pool. Sans pool, la lecture rend
 8,47 de Power, et ni pourcentage ni value agrégée.
 
 <a id="bootleg"></a>

@@ -6,11 +6,14 @@ namespace App\Tests\Plugin\CyberpunkTCG\Command;
 
 use App\Core\Game\Entity\Game;
 use App\Core\Simulation\Entity\SimulationCampaign;
+use App\Core\Simulation\Repository\SimulationCampaignRepository;
 use App\Core\Simulation\SimulationCampaignStatus;
 use App\Plugin\CyberpunkTCG\Command\CyberpunkValuesStudyCommand;
 use App\Plugin\CyberpunkTCG\CyberpunkGame;
+use App\Plugin\CyberpunkTCG\Simulation\Values\CampaignValues;
 use App\Plugin\CyberpunkTCG\Simulation\Values\CyberpunkValuesReading;
 use App\Plugin\CyberpunkTCG\Simulation\Values\DeclaredValues;
+use App\Plugin\CyberpunkTCG\Simulation\Values\Study\DeckCurvesPage;
 use App\Plugin\CyberpunkTCG\Simulation\Values\Study\StudyCampaigns;
 use App\Repository\GameRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -94,18 +97,86 @@ final class CyberpunkValuesStudyCommandTest extends KernelTestCase
         self::assertStringEndsWith('retouchée', (string) file_get_contents($this->directory.'yyr.md'));
     }
 
-    /** @param list<string> $decks */
-    private function store(array $decks): void
+    /**
+     * The pool of the study is its nine campaigns, whether they carry its scenario or not: the pages are the same
+     * bytes, with the campaigns of others beside them, and the route serves each campaign of the scenario what they print.
+     */
+    public function test_the_scenario_of_the_study_changes_no_page(): void
+    {
+        $decks = array_keys(StudyCampaigns::configurations());
+        $this->store($decks);
+        $this->tester->execute([]);
+        $alone = $this->written();
+        $this->manager->getConnection()->executeStatement('DELETE FROM simulation_campaigns');
+
+        $this->store($decks, 'nine-lists-values');
+        $this->store(['yyr'], 'another', 12);
+        $this->store(['yyr'], null, 12);
+        self::assertSame(Command::SUCCESS, $this->tester->execute(['--check' => true]));
+        self::assertSame($alone, $this->written());
+
+        $values = static::getContainer()->get(CampaignValues::class);
+        $campaigns = static::getContainer()->get(SimulationCampaignRepository::class);
+        \assert($values instanceof CampaignValues && $campaigns instanceof SimulationCampaignRepository);
+        $game = $this->manager->find(Game::class, $this->game->getId());
+        \assert($game instanceof Game);
+        $studied = array_filter(
+            $campaigns->summaries($game),
+            static fn (array $campaign): bool => 'nine-lists-values' === $campaign['scenario'],
+        );
+        self::assertCount(9, $studied);
+        foreach ($studied as $campaign) {
+            $deck = $campaign['configuration']['deck'];
+            $served = ['levels' => []];
+            foreach (CampaignValues::LEVELS as $level) {
+                $answer = $values->of($game, $campaign, $level);
+                self::assertNotNull($answer['reading']);
+                self::assertSame(9, $answer['reading']['pool']['members']);
+                self::assertEqualsCanonicalizing($decks, $answer['scenario']['decks']);
+                $served = [...$answer['reading'], 'levels' => $served['levels'] + $answer['reading']['levels']];
+            }
+            self::assertSame($alone[$deck.'.md'], DeckCurvesPage::of($deck, $served));
+        }
+    }
+
+    /** @return array<string, string> the pages, by name */
+    private function written(): array
+    {
+        $pages = [];
+        foreach (glob($this->directory.'*.md') ?: [] as $file) {
+            $pages[basename($file)] = (string) file_get_contents($file);
+        }
+
+        return $pages;
+    }
+
+    /**
+     * Each list with a Power of its own: nine times the same synthesis would hide a pool that is not the right one.
+     *
+     * @param list<string> $decks
+     */
+    private function store(array $decks, ?string $scenario = null, int $seed = StudyCampaigns::SEED): void
     {
         $vector = json_decode((string) file_get_contents(self::PLAYED), true, 512, \JSON_THROW_ON_ERROR);
-        foreach ($decks as $deck) {
+        foreach ($decks as $rank => $deck) {
+            $synthesis = $vector['synthesis'];
+            foreach ($synthesis['opponents'] as &$opponent) {
+                foreach ($opponent['values'] as &$row) {
+                    foreach ($row['deck']['ownTurnEnd'] as &$line) {
+                        $line['attackPower']['sum'] *= $rank + 1;
+                        $line['attackPower']['squares'] *= ($rank + 1) ** 2;
+                    }
+                }
+            }
+            unset($opponent, $row, $line);
             $configuration = StudyCampaigns::configurations()[$deck];
-            $campaign = (new SimulationCampaign($this->game, $configuration, StudyCampaigns::SEED))
-                ->setSynthesis($vector['synthesis'] ?? $vector)
+            $campaign = (new SimulationCampaign($this->game, $configuration, $seed, $scenario))
+                ->setSynthesis($synthesis)
                 ->setStatus(SimulationCampaignStatus::Finished);
             $this->manager->persist($campaign);
         }
         $this->manager->flush();
         $this->manager->clear();
+        $this->game = $this->manager->find(Game::class, $this->game->getId()) ?? self::fail('No game.');
     }
 }

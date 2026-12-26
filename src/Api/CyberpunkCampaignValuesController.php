@@ -16,8 +16,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * Les values des campagnes de Cyberpunk TCG (cyberpunk E16/4.1) : celles d'une campagne contre sa classe, et celles de
- * plusieurs côte à côte contre leur moyenne commune. Le reste d'une campagne est servi par {@see
+ * Les values des campagnes de Cyberpunk TCG (cyberpunk E16/4.1) : celles d'une campagne dans le pool de son
+ * scénario, et celles de plusieurs côte à côte contre leur moyenne commune. Le reste d'une campagne est servi par {@see
  * SimulationCampaignController}, générique ; une value n'a de sens que pour ce jeu, d'où un chemin à lui.
  *
  * **Rien ne se calcule ici** : la lecture est au plugin ({@see CampaignValues}), un niveau à la fois.
@@ -63,7 +63,7 @@ final class CyberpunkCampaignValuesController extends AbstractController
         return $this->responses->success([
             'campaign' => self::row($campaigns[0]),
             'level' => $level,
-            'reading' => $this->values->of($game, $campaigns[0], $level),
+            ...$this->values->of($game, $campaigns[0], $level),
         ]);
     }
 

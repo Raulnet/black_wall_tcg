@@ -7,6 +7,7 @@ namespace App\Core\Simulation\Entity;
 use App\Core\Game\Entity\Game;
 use App\Core\Simulation\Repository\SimulationCampaignRepository;
 use App\Core\Simulation\SimulationCampaignStatus;
+use App\Core\Simulation\SimulationScenarioRefused;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
@@ -31,6 +32,8 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Index(name: 'idx_simulation_campaign_game', columns: ['game_id'])]
 class SimulationCampaign
 {
+    public const int SCENARIO_LENGTH = 64;
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -59,9 +62,14 @@ class SimulationCampaign
     private \DateTimeImmutable $createdAt;
 
     /**
-     * Le jeu, la configuration et la graine ne changent plus : une autre configuration est une autre campagne.
+     * Le jeu, la configuration, la graine et le scénario ne changent plus : une autre configuration est une autre
+     * campagne.
      *
      * @param array<string, mixed> $configuration ce qui est demandé, dans les clefs du plugin
+     * @param string|null $scenario une étiquette que le Core ne lit pas : les campagnes d'un jeu qui portent la même
+     *                              vont ensemble ; `null`, la campagne est seule
+     *
+     * @throws SimulationScenarioRefused
      */
     public function __construct(
         #[ORM\ManyToOne]
@@ -71,7 +79,12 @@ class SimulationCampaign
         private array $configuration,
         #[ORM\Column(type: Types::BIGINT)]
         private int $seed,
+        #[ORM\Column(length: self::SCENARIO_LENGTH, nullable: true)]
+        private ?string $scenario = null,
     ) {
+        if (null !== $scenario && !self::names($scenario)) {
+            throw new SimulationScenarioRefused();
+        }
         $this->createdAt = new \DateTimeImmutable();
     }
 
@@ -94,6 +107,11 @@ class SimulationCampaign
     public function getSeed(): int
     {
         return $this->seed;
+    }
+
+    public function getScenario(): ?string
+    {
+        return $this->scenario;
     }
 
     public function getStatus(): SimulationCampaignStatus
@@ -151,5 +169,12 @@ class SimulationCampaign
     public function getCreatedAt(): \DateTimeImmutable
     {
         return $this->createdAt;
+    }
+
+    /** Deux noms qui se lisent pareil seraient deux scénarios : ni blanc au bord, ni nom vide. */
+    private static function names(string $scenario): bool
+    {
+        return '' !== $scenario && trim($scenario) === $scenario
+            && mb_check_encoding($scenario, 'UTF-8') && mb_strlen($scenario) <= self::SCENARIO_LENGTH;
     }
 }

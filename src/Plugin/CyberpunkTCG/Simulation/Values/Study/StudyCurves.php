@@ -16,7 +16,7 @@ final readonly class StudyCurves
 
     public const string POWER = 'value_power';
 
-    /** @param non-empty-array<string, array<string, mixed>> $readings by list, all of one same class */
+    /** @param non-empty-array<string, array<string, mixed>> $readings by list, all of one same pool */
     public function __construct(public array $readings)
     {
     }
@@ -87,11 +87,11 @@ final readonly class StudyCurves
     }
 
     /**
-     * The aggregated curves of the class at a level, every value in, or all but `value_power`.
+     * The aggregated curves of the pool at a level, every value in, or all but `value_power`.
      *
      * @return array<string, Curve>
      */
-    public function classCurves(string $level, bool $withPower = true): array
+    public function poolCurves(string $level, bool $withPower = true): array
     {
         $curves = [];
         foreach ($this->decks() as $deck) {

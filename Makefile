@@ -269,7 +269,7 @@ cyberpunk-study-tables: ## Rewrite document/study/tables.md from the stored camp
 
 ## cyberpunk-values-study-play / -replay / -tables: L'étude des values des neuf listes (cyberpunk E16/5.2)
 # Les neuf campagnes de `document/study/values/campaigns/`, graine 11, 194 400 parties : le même outil que l'étude ci-dessus, dix
-# minutes dont une minute de repos entre deux passes. `tables` lit leurs courbes en PHP et réécrit `document/study/values/*.md` ;
+# minutes dont une minute de repos entre deux passes, rangées sous le scénario `nine-lists-values` (E16/5.3). `tables` lit leurs courbes en PHP et réécrit `document/study/values/*.md` ;
 # ARGS=--check compare sans écrire. `replay` les rejoue toutes sans ARGS="--limit=1".
 cyberpunk-values-study-play: ## Play the nine campaigns of the Cyberpunk study of the values missing from the database (ARGS="--pause=60 --limit=5")
 	@python3 tools/cyberpunk/campaign_study.py play --values $(ARGS)

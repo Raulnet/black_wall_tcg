@@ -12,6 +12,7 @@ use App\Core\Simulation\PlayedCampaign;
 use App\Core\Simulation\SimulationCampaignAlreadyLaunched;
 use App\Core\Simulation\SimulationCampaignRefused;
 use App\Core\Simulation\SimulationCampaignStatus;
+use App\Core\Simulation\SimulationScenarioRefused;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -38,14 +39,19 @@ final readonly class SimulationCampaignLauncher
      * @param array<string, mixed> $configuration
      *
      * @throws SimulationCampaignRefused rien n'est écrit
+     * @throws SimulationScenarioRefused rien n'est écrit
      */
-    public function create(Game $game, array $configuration, int $seed): SimulationCampaign
-    {
+    public function create(
+        Game $game,
+        array $configuration,
+        int $seed,
+        ?string $scenario = null,
+    ): SimulationCampaign {
         $violations = $this->campaigns->violations($game, $configuration) ?? throw self::without($game);
         if ([] !== $violations) {
             throw new SimulationCampaignRefused($violations);
         }
-        $campaign = new SimulationCampaign($game, $configuration, $seed);
+        $campaign = new SimulationCampaign($game, $configuration, $seed, $scenario);
         $this->manager->persist($campaign);
         $this->manager->flush();
 

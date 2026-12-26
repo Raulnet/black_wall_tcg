@@ -25,23 +25,23 @@ final class ShapeRule
 
     public const string MIDRANGE = 'Midrange';
 
-    /** The form `docs/VALUES.md` does not name: flat, and under the class. */
-    public const string BELOW = 'sans nom : sous la classe';
+    /** The form `docs/VALUES.md` does not name: flat, and under the pool. */
+    public const string BELOW = 'sans nom : sous le pool';
 
     /**
-     * A curve read against 100, or against the mean of the class at each turn.
+     * A curve read against 100, or against the mean of the pool at each turn.
      *
-     * @param array<string, Curve> $curves one per list, the class
+     * @param array<string, Curve> $curves one per list, the pool
      * @param non-empty-list<int> $turns two at least, every curve having them
      *
      * @return Shape
      */
-    public static function read(array $curves, string $deck, array $turns, bool $againstTheClass): array
+    public static function read(array $curves, string $deck, array $turns, bool $againstThePool): array
     {
         $gaps = [];
         foreach ($turns as $turn) {
             $points = array_map(static fn (array $curve): array => $curve[$turn], $curves);
-            $gaps[] = $againstTheClass ? self::gap($points, $deck) : [
+            $gaps[] = $againstThePool ? self::gap($points, $deck) : [
                 'mean' => $points[$deck]['mean'] - 100,
                 'margin' => $points[$deck]['margin'],
             ];
@@ -88,8 +88,8 @@ final class ShapeRule
     }
 
     /**
-     * One list minus the mean of the class, which holds it: of its own margin only the part (n − 1) ÷ n moves the gap,
-     * and each classmate moves it by 1 ÷ n. Added, never combined: the campaigns share their seeds.
+     * One list minus the mean of the pool, which holds it: of its own margin only the part (n − 1) ÷ n moves the gap,
+     * and each other list moves it by 1 ÷ n. Added, never combined: the campaigns share their seeds.
      *
      * @param array<string, array{mean: float, margin: float}> $points
      *

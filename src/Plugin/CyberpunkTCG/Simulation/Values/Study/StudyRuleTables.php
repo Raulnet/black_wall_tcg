@@ -36,7 +36,7 @@ final readonly class StudyRuleTables
                 .'position ; le **début** est leur première moitié, la **fin** la seconde.',
                 implode(', ', $turns),
             ),
-            '### La règle proposée : contre la moyenne de la classe',
+            '### La règle proposée : contre la moyenne du pool',
             'En points de value agrégée au-dessus ou au-dessous de la moyenne des neuf listes, au même tour et '
             .'à la même position. **Changement** : fin moins début. **Niveau** : la moyenne de tous ces tours. '
             .'**Graines** : combien il en faudrait pour qu\'un changement de cette taille sorte de sa '
@@ -44,7 +44,7 @@ final readonly class StudyRuleTables
             $this->proposed($turns),
             '### La même règle, lue autrement',
             'Le changement, sa marge, et le nom que la règle donnerait. **Seule** : la courbe contre 100 %, '
-            .'sans la classe. **Sans les premiers tours** : à partir du premier tour où la référence de '
+            .'sans le pool. **Sans les premiers tours** : à partir du premier tour où la référence de '
             .'`value_power` vaut un point entier aux deux positions. **Sans la Power** : la moyenne des trois '
             .'autres values.',
             $this->compared($turns),
@@ -57,7 +57,7 @@ final readonly class StudyRuleTables
         $rows = [];
         foreach ($this->curves->decks() as $deck) {
             foreach (StudyCurves::LEVELS as $level => $name) {
-                $shape = ShapeRule::read($this->curves->classCurves($level), $deck, $turns, true);
+                $shape = ShapeRule::read($this->curves->poolCurves($level), $deck, $turns, true);
                 $rows[] = [
                     '`'.$deck.'`',
                     $name,
@@ -88,7 +88,7 @@ final readonly class StudyRuleTables
         $rows = [];
         foreach ($this->curves->decks() as $deck) {
             foreach (StudyCurves::LEVELS as $level => $name) {
-                $curves = $this->curves->classCurves($level);
+                $curves = $this->curves->poolCurves($level);
                 $rows[] = ['`'.$deck.'`', $name, ...array_map(
                     static fn (?array $shape): string => null === $shape
                         ? '—'
@@ -97,7 +97,7 @@ final readonly class StudyRuleTables
                         ShapeRule::read($curves, $deck, $turns, true),
                         ShapeRule::read($curves, $deck, $turns, false),
                         \count($later) < 2 ? null : ShapeRule::read($curves, $deck, $later, true),
-                        ShapeRule::read($this->curves->classCurves($level, false), $deck, $turns, true),
+                        ShapeRule::read($this->curves->poolCurves($level, false), $deck, $turns, true),
                     ],
                 )];
             }

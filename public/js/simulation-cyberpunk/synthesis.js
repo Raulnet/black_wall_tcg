@@ -40,7 +40,7 @@ export function showSynthesis(host, campaign, names) {
                 share(losses(of), of.games),
             ];
         }))),
-        campaignValues(campaign),
+        campaignValues(campaign, names),
         title('One opponent, one position'),
         el('div', { class: 'row g-3 mb-3' },
             picker('synthesis-opponent', 'Opponent', opponents.map((opponent) => [opponent.signature, opponent.signature]),
