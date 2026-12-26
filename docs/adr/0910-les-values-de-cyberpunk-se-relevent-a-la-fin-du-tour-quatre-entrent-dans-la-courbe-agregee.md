@@ -32,6 +32,7 @@ La fiche E16/0.1 a écrit `docs/VALUES.md` et la première déclaration des valu
 19. **Un bonus de Power déclenché par {Attack} est systémique** : il compte dès que l'Unit peut attaquer et que sa condition est remplie, qu'elle attaque ou non. Goro Takemura qui peut attaquer compte 4 ; toutes ses Legends face visible, 9 ; une Legend retirée, 4 de nouveau.
 20. **Tout s'additionne au fur et à mesure, et le bonus de Goro suit sa condition même après son attaque** : Goro joué, 4 ; toutes les Legends face visible, 4 + 5 = 9 ; il attaque et reçoit −2 de Wakako, 7 ; une Legend quitte le jeu, 7 − 5 = 2. Fable recommandait de garder le +5 une fois déclenché ; Raulnet le retire avec sa condition.
 21. **La marge d'erreur compte les graines, pas les parties** : une graine rejouée contre chaque adversaire et dans chaque variante est une seule mesure. Une campagne peut viser des adversaires choisis (seulement des decks BBG, en variantes), et passer de 20 graines à 200 pour niveler le bruit.
+22. **Dans la moyenne de la classe, chaque campagne pèse pareil**, quelle que soit sa taille.
 
 ## Conséquences
 
@@ -118,3 +119,7 @@ Sur Goro qui a vraiment attaqué, puis perd une Legend :
 Sur la marge d'erreur, à la review de la fiche E16/3.2 :
 
 > « Oui, la A, on pourras très si on veux, lancer un pull de scenario contre des deck dédier example: je ne test mon deck contre que des deck BBG en varaint. mais on peu très bien vouloir aussi dire passé de 20 graines à 200 pour pousser affiné la simulations (nivelé le bruit) »
+
+À la question « est-ce que chaque campagne pèse pareil dans la moyenne de la classe (option A) ? » :
+
+> « A »
