@@ -29,6 +29,7 @@ La fiche E16/0.1 a écrit `docs/VALUES.md` et la première déclaration des valu
 16. **Une Unit qui attaque plusieurs fois dans le tour compte sa Power une seule fois**, pour le moment : ce sont des cas particuliers, dont l'effet se lit sur les autres courbes — la Power de l'adversaire qui descend, ses Gigs qui chutent. Le modèle pourra évoluer, une carte pouvant un jour avoir sa value dédiée.
 17. **Un bonus « pendant qu'elle attaque » s'ajoute à la somme pour toute Unit qui peut attaquer, avec ou sans cible** : avec Saburo, chaque Unit ARASAKA qui peut attaquer compte +1.
 18. **Il y a deux genres de bonus de Power.** Un bonus **systémique** s'applique à toute Unit qu'il vise, et compte dans la Power : celui de Saburo, pour les Units ARASAKA. Un bonus **non systémique**, que la carte peut avoir ou non selon ce qu'elle combat, ne compte pas : celui de Meredith Stout contre une Legend.
+19. **Un bonus de Power déclenché par {Attack} est systémique** : il compte dès que l'Unit peut attaquer et que sa condition est remplie, qu'elle attaque ou non. Goro Takemura qui peut attaquer compte 4 ; toutes ses Legends face visible, 9 ; une Legend retirée, 4 de nouveau.
 
 ## Conséquences
 
@@ -45,6 +46,7 @@ La fiche E16/0.1 a écrit `docs/VALUES.md` et la première déclaration des valu
 - **Sur le point 14** *(mise en forme de Fable)* : pour chaque Unit qui a pu attaquer, on retient sa Power avec tous les bonus et malus du tour, donc celle qu'elle a juste avant que la fin du tour retire les effets « ce tour-ci » — ou celle qu'elle avait en quittant le field, si elle le quitte avant. Fable avait proposé « la Power de son attaque » ; Raulnet a retenu la somme. C'est par domaine adverse que le pic se lit ou disparaît.
 - **Sur le point 15** *(raison donnée par Fable, acceptée)* : l'absence de cible vient de l'adversaire, pas de la carte ; au tour 1 du premier joueur, l'adversaire n'a ni Gig ni Unit, et {Go Solo} ou {Adrenaline} ne se verraient pas. Le moteur n'offre pas d'attaque sans cible : la fiche E16/2.3 lui fait dire qu'une Unit pourrait attaquer.
 - **Sur les points 14 à 17, la règle d'ensemble** *(mise en forme de Fable, après trois propositions écartées par Raulnet)* : `value_power` additionne, pour chaque Unit que rien n'empêche d'attaquer, **la Power avec laquelle elle attaque ou attaquerait** — imprimée, Gears, bonus et malus du tour, bonus « pendant qu'elle attaque » —, une fois par Unit. Fable avait proposé d'écarter ce dernier bonus ; Raulnet l'a compté.
+- **Sur le point 19** : Fable recommandait de ne compter ce bonus que déclenché ; Raulnet l'a compté dès que sa condition est remplie. La fiche E16/2.4 le fait.
 - **Restent ouverts** (ADR 0909) : la règle qui dit quand une forme sort du bruit, à décider sur la dispersion publiée ; les values d'un combo, qui demandent une définition du combo ; la campagne de référence à jouer avant que `value_power` ait un pourcentage.
 
 ## Corps
@@ -102,3 +104,7 @@ Sur un bonus « pendant qu'elle attaque » :
 Sur un bonus « pendant un combat » :
 
 > « Alors on a 2 type de bonus. Ici celui de meredith n'est pas systemique, la carte peut avoir ou le non le bonus (donc non çà ne compte pa dasn le power), mais pour Saburo ce bonus est systemique, il s'applqiue au unit arazaka. Donc il compte dans le power »
+
+Sur le bonus de Goro Takemura, déclenché par {Attack} :
+
+> « Non, c'est un bonus systemique: comme pour le reste, le bonus ce declenche à l'attaque, Mais le power compte "SUM" si tu peux attaquer, donc SI goro peut attaquer 4 power, si toute les legernd sont "face up" 9 power. Qu'il attack ou pas. si une legend est retirer le power reviens à 4 »
