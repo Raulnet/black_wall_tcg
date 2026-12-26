@@ -262,6 +262,8 @@ Le format de la synthèse, lui, est [le même](synthesis.md#versions) qu'elle so
 regarde que les parties d'une campagne qui les demande ([E16/3.1](../../../../../docs/tasks/cyberpunk/E16-values/3.1-la-campagne-additionne-les-values.md)). Le formulaire de
 l'écran l'offre, cochée ; la page d'une campagne ne les dessine pas encore.
 
+**`combos`**, les suites de cartes jouées sur deux à quatre tours, n'est pas encore acceptée ; [son contrat](combos.md) est écrit.
+
 <a id="hors-du-schema"></a>
 ## Ce que le schéma ne dit pas
 

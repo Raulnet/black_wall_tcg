@@ -319,3 +319,4 @@ Elle ne relit ni le type d'une carte ni la signature d'une liste : cela demande 
 
 Ni la configuration, ni la graine, ni les réglages de la machine : ils sont à côté d'elle, sur la ligne `simulation_campaigns`. Ni
 les combos, ni les comptes d'une recherche, que E15 ajoutera par une version du format.
+Ce que les combos compteront est écrit : [leur contrat](combos.md).

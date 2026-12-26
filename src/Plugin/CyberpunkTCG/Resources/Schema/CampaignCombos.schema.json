@@ -1,0 +1,179 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cyberpunk_tcg/campaign-combos.schema.json",
+  "title": "Cyberpunk TCG — les combos d'une campagne de simulations",
+  "description": "La partie `combos` d'une position de la synthèse : les suites de cartes que le deck étudié joue sur 2, 3 et 4 de ses propres tours. Le sens de chaque compte : `document/engine/combos.md`.",
+  "$comment": "Contrat de la fiche cyberpunk E15/1.2 (ADR 0897, 0909, 0913). Le moteur ne l'écrit pas encore : la fiche E15/3.3 verse ces définitions dans `CampaignSynthesis.schema.json`, par une version mineure, et retire ce fichier. L'ordre des lignes, leur unicité, le premier tour jamais vide, la présence de chaque début et la limite ne se disent pas ici.",
+  "$ref": "#/$defs/Combos",
+  "$defs": {
+    "Card": {
+      "description": "Une carte du corpus, par sa clef : `mantis-blades`.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "Combos": {
+      "description": "Écrite sous chaque position quand la configuration demande `combos`, et seulement alors.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "limit",
+        "suites",
+        "others"
+      ],
+      "properties": {
+        "limit": {
+          "description": "Le nombre de suites hors du graphe gardées à chaque longueur, les plus jouées d'abord.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "suites": {
+          "description": "Une ligne par suite gardée, dans l'ordre de `turns` : un début, puis ses dérives.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Combo"
+          }
+        },
+        "others": {
+          "description": "Ce que la limite a écarté : une ligne par longueur, 2, 3 puis 4, même à zéro.",
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "$ref": "#/$defs/Others"
+          }
+        }
+      }
+    },
+    "Combo": {
+      "description": "Une suite, et les parties où elle a été jouée.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "turns",
+        "graph",
+        "games",
+        "wins",
+        "startTurn",
+        "powerPlayed",
+        "eddiesSpent",
+        "rivalPowerDefeated",
+        "gigsStolen",
+        "opponentLists",
+        "examples"
+      ],
+      "properties": {
+        "turns": {
+          "description": "Ce qui nomme la ligne : les cartes de chaque tour, du premier au dernier. Son début est la ligne dont `turns` est celui-ci sans son dernier tour.",
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 4,
+          "items": {
+            "$ref": "#/$defs/PlayedTurn"
+          }
+        },
+        "graph": {
+          "description": "Si le graphe d'interaction du deck la propose.",
+          "type": "boolean"
+        },
+        "games": {
+          "description": "Les parties où elle a été jouée au moins une fois.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "wins": {
+          "description": "Celles que le deck étudié a gagnées.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "startTurn": {
+          "description": "Le tour propre du deck étudié où elle commence, son 1er, son 2e… ; `total` divisé par `games` est le tour moyen de départ.",
+          "$ref": "#/$defs/Measure"
+        },
+        "powerPlayed": {
+          "$ref": "#/$defs/Measure"
+        },
+        "eddiesSpent": {
+          "$ref": "#/$defs/Measure"
+        },
+        "rivalPowerDefeated": {
+          "$ref": "#/$defs/Measure"
+        },
+        "gigsStolen": {
+          "$ref": "#/$defs/Measure"
+        },
+        "opponentLists": {
+          "description": "Contre combien de listes de cette signature elle a été jouée.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "examples": {
+          "description": "Les rangs des premières parties où elle a été jouée, croissants, trois au plus.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
+          "uniqueItems": true,
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "PlayedTurn": {
+      "description": "Les cartes d'un tour, une entrée par action, dans l'ordre de leurs clefs ; vide quand le siège n'en a joué aucune, ce que le premier tour n'est jamais.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Card"
+      }
+    },
+    "Measure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "total",
+        "inWins"
+      ],
+      "properties": {
+        "total": {
+          "description": "La somme sur les parties de la ligne.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "inWins": {
+          "description": "La part de cette somme faite dans les parties gagnées.",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "Others": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "length",
+        "distinct",
+        "plays"
+      ],
+      "properties": {
+        "length": {
+          "description": "Le nombre de tours de ces suites.",
+          "enum": [
+            2,
+            3,
+            4
+          ]
+        },
+        "distinct": {
+          "description": "Combien de suites différentes ont été écartées.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "plays": {
+          "description": "La somme des parties de chacune ; une partie y est autant de fois qu'elle a joué de suites écartées.",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}
