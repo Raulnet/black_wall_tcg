@@ -37,6 +37,7 @@ La fiche E16/0.1 a écrit `docs/VALUES.md` et la première déclaration des valu
 24. **Une référence presque nulle n'est pas traitée avant les chiffres de l'étude** (fiche E16/5.2) : ni plafond, ni seuil pour l'instant.
 25. **« Tous les matchs » compte toutes les variantes, imposées et libre** : imposer un choix, même improbable, met en évidence un comportement et peut faire découvrir un KPI non mesuré. Fable recommandait la seule variante libre ; Raulnet les garde toutes.
 26. **Quand une Legend quitte le jeu et que les autres restent face visible, Goro garde son +5**, comme le moteur le lit : la condition se juge sur les Legends amies qui restent. Elle tombe si une Legend est face cachée, ou si la dernière part.
+27. **On garde tout : le 0 % de Power entre dans la moyenne, aussi aux tours où la référence est nulle.** Un deck sans Power sur le field vaut 0. Fable proposait deux fois de sortir la Power de l'agrégée à ces tours ; Raulnet confirme sa décision.
 
 ## Conséquences
 
@@ -145,3 +146,7 @@ Sur ce que « tous les matchs » contient :
 > « oui rine »
 
 *(Lu par Fable comme « oui, rien à changer ».)*
+
+Après l'étude, sur la Power aux tours où sa référence est nulle :
+
+> « Non, on garde tout, le 0% rentre dans la moyenne, si le deck n'as pas de power sur le field la valeur est à 0 pourquoi çà bloque ??? »
