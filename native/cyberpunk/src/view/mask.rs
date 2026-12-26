@@ -14,6 +14,8 @@
 //!
 //! **Un champ ajouté à l'état ne traverse pas en silence** : chaque `struct` de l'état est ouverte champ par champ, sans
 //! `..`, si bien qu'un champ nouveau ne compile pas tant que ce fichier ne dit pas ce qu'un siège en voit.
+//!
+//! La recherche d'un siège lit ces mêmes objets, et eux seuls ([`crate::search`]) : leurs champs s'ouvrent au crate.
 
 use std::collections::HashSet;
 
@@ -67,22 +69,22 @@ pub fn actions<'a>(
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct MaskedState<'a> {
-    turn: i64,
-    first_player: Option<i64>,
-    active_seat: Option<i64>,
-    phase: Option<Phase>,
-    seats: Vec<MaskedSeat<'a>>,
-    request: Option<&'a PendingRequest>,
-    attack: Option<MaskedAttack<'a>>,
-    empty_fixer_turns: i64,
-    overtime: bool,
-    result: Option<&'a GameResult>,
-    phase_step: Option<PhaseStep>,
-    effects: MaskedEffects<'a>,
+    pub(crate) turn: i64,
+    pub(crate) first_player: Option<i64>,
+    pub(crate) active_seat: Option<i64>,
+    pub(crate) phase: Option<Phase>,
+    pub(crate) seats: Vec<MaskedSeat<'a>>,
+    pub(crate) request: Option<&'a PendingRequest>,
+    pub(crate) attack: Option<MaskedAttack<'a>>,
+    pub(crate) empty_fixer_turns: i64,
+    pub(crate) overtime: bool,
+    pub(crate) result: Option<&'a GameResult>,
+    pub(crate) phase_step: Option<PhaseStep>,
+    pub(crate) effects: MaskedEffects<'a>,
 }
 
 impl<'a> MaskedState<'a> {
-    fn of(state: &'a GameState, hidden: &'a HiddenCards) -> MaskedState<'a> {
+    pub(crate) fn of(state: &'a GameState, hidden: &'a HiddenCards) -> MaskedState<'a> {
         let GameState {
             seed: _,
             random_draws: _,
@@ -121,11 +123,11 @@ impl<'a> MaskedState<'a> {
 
 /// L'attaque en cours ; `target` est `null` contre le Gig area.
 #[derive(Serialize)]
-struct MaskedAttack<'a> {
-    attacker: &'a str,
-    target: Option<&'a str>,
-    step: AttackStep,
-    chosen: &'a [DieIdentity],
+pub(crate) struct MaskedAttack<'a> {
+    pub(crate) attacker: &'a str,
+    pub(crate) target: Option<&'a str>,
+    pub(crate) step: AttackStep,
+    pub(crate) chosen: &'a [DieIdentity],
 }
 
 impl<'a> MaskedAttack<'a> {
@@ -148,11 +150,11 @@ impl<'a> MaskedAttack<'a> {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct MaskedSeat<'a> {
-    seat: i64,
-    zones: MaskedZones<'a>,
-    sold_this_turn: Option<&'a str>,
-    called_this_turn: Option<&'a str>,
+pub(crate) struct MaskedSeat<'a> {
+    pub(crate) seat: i64,
+    pub(crate) zones: MaskedZones<'a>,
+    pub(crate) sold_this_turn: Option<&'a str>,
+    pub(crate) called_this_turn: Option<&'a str>,
 }
 
 impl<'a> MaskedSeat<'a> {
@@ -193,16 +195,16 @@ impl<'a> MaskedSeat<'a> {
 }
 
 #[derive(Serialize)]
-struct MaskedZones<'a> {
-    hand: Vec<MaskedCard<'a>>,
-    deck: Vec<MaskedCard<'a>>,
-    field: Vec<MaskedCard<'a>>,
-    legends: Vec<MaskedCard<'a>>,
-    eddies: Vec<MaskedCard<'a>>,
-    trash: Vec<MaskedCard<'a>>,
-    fixer: &'a [GigDie],
-    gig: &'a [GigDie],
-    removed: Vec<MaskedCard<'a>>,
+pub(crate) struct MaskedZones<'a> {
+    pub(crate) hand: Vec<MaskedCard<'a>>,
+    pub(crate) deck: Vec<MaskedCard<'a>>,
+    pub(crate) field: Vec<MaskedCard<'a>>,
+    pub(crate) legends: Vec<MaskedCard<'a>>,
+    pub(crate) eddies: Vec<MaskedCard<'a>>,
+    pub(crate) trash: Vec<MaskedCard<'a>>,
+    pub(crate) fixer: &'a [GigDie],
+    pub(crate) gig: &'a [GigDie],
+    pub(crate) removed: Vec<MaskedCard<'a>>,
 }
 
 impl<'a> MaskedZones<'a> {
@@ -236,7 +238,7 @@ impl<'a> MaskedZones<'a> {
 
 #[derive(Serialize)]
 #[serde(untagged)]
-enum MaskedCard<'a> {
+pub(crate) enum MaskedCard<'a> {
     Hidden {
         id: &'a str,
         hidden: bool,
@@ -262,16 +264,16 @@ impl<'a> MaskedCard<'a> {
 /// `CyberpunkEffectsMask::of()` : `Effects::toArray()`, chaque carte que le siège ne voit pas par sa place.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct MaskedEffects<'a> {
-    sequence: i64,
-    pending: Vec<MaskedInstance<'a>>,
-    resolving: Option<MaskedResolution<'a>>,
-    lasting: Vec<MaskedLasting<'a>>,
-    delayed: Vec<MaskedDelayed<'a>>,
-    once_per_turn: Vec<MaskedMark<'a>>,
-    resolver: Option<i64>,
-    replaced: Vec<MaskedReplaced<'a>>,
-    suspended: Option<MaskedResolution<'a>>,
+pub(crate) struct MaskedEffects<'a> {
+    pub(crate) sequence: i64,
+    pub(crate) pending: Vec<MaskedInstance<'a>>,
+    pub(crate) resolving: Option<MaskedResolution<'a>>,
+    pub(crate) lasting: Vec<MaskedLasting<'a>>,
+    pub(crate) delayed: Vec<MaskedDelayed<'a>>,
+    pub(crate) once_per_turn: Vec<MaskedMark<'a>>,
+    pub(crate) resolver: Option<i64>,
+    pub(crate) replaced: Vec<MaskedReplaced<'a>>,
+    pub(crate) suspended: Option<MaskedResolution<'a>>,
 }
 
 impl<'a> MaskedEffects<'a> {
@@ -307,7 +309,7 @@ impl<'a> MaskedEffects<'a> {
 
 #[derive(Serialize)]
 #[serde(untagged)]
-enum MaskedSource<'a> {
+pub(crate) enum MaskedSource<'a> {
     Hidden { id: &'a str, hidden: bool },
     Seen(&'a EffectSource),
 }
@@ -326,13 +328,13 @@ impl<'a> MaskedSource<'a> {
 }
 
 #[derive(Serialize)]
-struct MaskedBinding<'a> {
-    at: &'a str,
-    cards: Vec<&'a str>,
-    dice: &'a [DieIdentity],
-    seats: &'a [i64],
-    amount: Option<i64>,
-    option: Option<i64>,
+pub(crate) struct MaskedBinding<'a> {
+    pub(crate) at: &'a str,
+    pub(crate) cards: Vec<&'a str>,
+    pub(crate) dice: &'a [DieIdentity],
+    pub(crate) seats: &'a [i64],
+    pub(crate) amount: Option<i64>,
+    pub(crate) option: Option<i64>,
 }
 
 fn bindings<'a>(bindings: &'a [Binding], hidden: &'a HiddenCards) -> Vec<MaskedBinding<'a>> {
@@ -364,14 +366,14 @@ fn names<'a>(cards: &'a [String], hidden: &'a HiddenCards) -> Vec<&'a str> {
 }
 
 #[derive(Serialize)]
-struct MaskedInstance<'a> {
-    id: i64,
-    controller: i64,
-    source: MaskedSource<'a>,
-    line: i64,
-    trigger: Option<i64>,
-    node: Option<&'a str>,
-    bound: Vec<MaskedBinding<'a>>,
+pub(crate) struct MaskedInstance<'a> {
+    pub(crate) id: i64,
+    pub(crate) controller: i64,
+    pub(crate) source: MaskedSource<'a>,
+    pub(crate) line: i64,
+    pub(crate) trigger: Option<i64>,
+    pub(crate) node: Option<&'a str>,
+    pub(crate) bound: Vec<MaskedBinding<'a>>,
 }
 
 impl<'a> MaskedInstance<'a> {
@@ -401,10 +403,10 @@ impl<'a> MaskedInstance<'a> {
 }
 
 #[derive(Serialize)]
-struct MaskedResolution<'a> {
-    effect: MaskedInstance<'a>,
-    next: &'a str,
-    done: Vec<MaskedBinding<'a>>,
+pub(crate) struct MaskedResolution<'a> {
+    pub(crate) effect: MaskedInstance<'a>,
+    pub(crate) next: &'a str,
+    pub(crate) done: Vec<MaskedBinding<'a>>,
 }
 
 impl<'a> MaskedResolution<'a> {
@@ -420,17 +422,17 @@ impl<'a> MaskedResolution<'a> {
 }
 
 #[derive(Serialize)]
-struct MaskedLasting<'a> {
-    source: MaskedSource<'a>,
-    controller: i64,
-    line: i64,
-    at: &'a str,
-    cards: Vec<&'a str>,
-    amount: Option<i64>,
-    duration: EffectDuration,
+pub(crate) struct MaskedLasting<'a> {
+    pub(crate) source: MaskedSource<'a>,
+    pub(crate) controller: i64,
+    pub(crate) line: i64,
+    pub(crate) at: &'a str,
+    pub(crate) cards: Vec<&'a str>,
+    pub(crate) amount: Option<i64>,
+    pub(crate) duration: EffectDuration,
     #[serde(rename = "while")]
-    while_: Option<EffectWhile>,
-    turn: i64,
+    pub(crate) while_: Option<EffectWhile>,
+    pub(crate) turn: i64,
 }
 
 impl<'a> MaskedLasting<'a> {
@@ -462,14 +464,14 @@ impl<'a> MaskedLasting<'a> {
 }
 
 #[derive(Serialize)]
-struct MaskedDelayed<'a> {
-    source: MaskedSource<'a>,
-    controller: i64,
-    line: i64,
-    at: &'a str,
-    timing: DelayedTiming,
-    turn: i64,
-    bound: Vec<MaskedBinding<'a>>,
+pub(crate) struct MaskedDelayed<'a> {
+    pub(crate) source: MaskedSource<'a>,
+    pub(crate) controller: i64,
+    pub(crate) line: i64,
+    pub(crate) at: &'a str,
+    pub(crate) timing: DelayedTiming,
+    pub(crate) turn: i64,
+    pub(crate) bound: Vec<MaskedBinding<'a>>,
 }
 
 impl<'a> MaskedDelayed<'a> {
@@ -497,12 +499,12 @@ impl<'a> MaskedDelayed<'a> {
 }
 
 #[derive(Serialize)]
-struct MaskedMark<'a> {
-    card: &'a str,
-    line: i64,
-    seat: i64,
-    about: Option<&'a str>,
-    turn: i64,
+pub(crate) struct MaskedMark<'a> {
+    pub(crate) card: &'a str,
+    pub(crate) line: i64,
+    pub(crate) seat: i64,
+    pub(crate) about: Option<&'a str>,
+    pub(crate) turn: i64,
 }
 
 impl<'a> MaskedMark<'a> {
@@ -526,22 +528,22 @@ impl<'a> MaskedMark<'a> {
 }
 
 #[derive(Serialize)]
-struct MaskedReplaced<'a> {
-    card: &'a str,
-    line: i64,
-    verb: ReplacedVerb,
-    cards: Vec<&'a str>,
-    dice: &'a [DieIdentity],
-    applied: Option<bool>,
+pub(crate) struct MaskedReplaced<'a> {
+    pub(crate) card: &'a str,
+    pub(crate) line: i64,
+    pub(crate) verb: ReplacedVerb,
+    pub(crate) cards: Vec<&'a str>,
+    pub(crate) dice: &'a [DieIdentity],
+    pub(crate) applied: Option<bool>,
     /// Écrit seulement quand il existe.
     #[serde(skip_serializing_if = "Option::is_none")]
-    fight: Option<MaskedFight<'a>>,
+    pub(crate) fight: Option<MaskedFight<'a>>,
 }
 
 #[derive(Serialize)]
-struct MaskedFight<'a> {
-    attacker: &'a str,
-    target: &'a str,
+pub(crate) struct MaskedFight<'a> {
+    pub(crate) attacker: &'a str,
+    pub(crate) target: &'a str,
 }
 
 impl<'a> MaskedFight<'a> {

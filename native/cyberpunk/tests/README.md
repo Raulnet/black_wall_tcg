@@ -11,7 +11,7 @@ qui nomme une commande dit d'où le fichier vient, pas comment le refaire.
 | `*-vector.json`, `turn/*.json` | des états déclarés, et ce qu'un pas, une offre, une réponse ou une lecture doit rendre | le test du même nom |
 | `states/`, `requests/`, `facts/`, `payments/` | des états, des offres et des faits recopiés du corpus | `state_contract.rs`, `request_contract.rs`, `fact_contract.rs`, `pay_contract.rs` |
 | `scenarios/` | 483 [cas de scénario](../../../src/Plugin/CyberpunkTCG/document/engine/scenario.md) et leurs livres | `make cyberpunk-rust-scenarios-check` |
-| `counted-games.json` | deux des 81 parties, leurs listes recopiées : celles dont les comptes sont établis à la main (E14/2.2) | `src/count/tests.rs` |
+| `counted-games.json` | deux des 81 parties, leurs listes recopiées : celles dont les comptes sont établis à la main (E14/2.2) | `src/count/tests.rs`, `search_input.rs` |
 | `campaign-vector.json` | une campagne de 36 parties et la synthèse que le moteur en rend (E14/3.1) — **réécrit** par `docker compose run --rm -T -e CAMPAIGN_WRITE=1 cargo cargo test --locked -p engine-cyberpunk --lib campaign::` | `src/campaign/tests.rs`, qui le tient à l'octet ; `CyberpunkCampaignPlayedTest`, qui le passe à la garde du plugin |
 | `campaign-values-vector.json` | les 36 mêmes parties et leurs values (E16/3.1) — **réécrit** par la même commande | les mêmes |
 | `campaign-format-1-0.json` | une synthèse de deux parties au format `1.0`, rendue par le moteur d'avant E16/3.1 : ce qu'une base peut encore porter | `CyberpunkCampaignPlayedTest` : la garde la relit, et chacune de ses clefs est au même endroit en `1.1` |

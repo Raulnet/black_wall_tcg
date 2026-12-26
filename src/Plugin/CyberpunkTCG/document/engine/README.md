@@ -244,6 +244,7 @@ commune](../../../../../native/core/CONTRACT.md).
 | `make cyberpunk-rust-test` | les tests du crate : [les vecteurs figés](../../../../../native/cyberpunk/tests/README.md) — un pas, une offre, une vue, un journal, comparés à l'octet —, et ses contrats |
 | <a id="les-cas-de-scenario"></a>`make cyberpunk-rust-scenarios-check` | 483 [cas de scénario](scenario.md), chacun un état, des gestes et ce que le moteur doit rendre |
 | `make cyberpunk-rust-{state,fact,offer,pay,invariant}-check` | chaque état, fait, offre, paiement des 81 parties et des fixtures relu, rejoué et vérifié, sur le corpus que le moteur exporte |
+| `make cyberpunk-rust-search-check` | sur le même corpus, [ce que la recherche lit](#ce-que-la-recherche-lit) ne dépend de rien que son siège ne voit pas |
 | `make cyberpunk-rust-coverage-check`, `make cyberpunk-engine-coverage-check` | le verdict de chaque ligne et [le registre](#le-registre) |
 | `tests/Api/` | une partie de session par les routes du Core, masquée pour chaque siège |
 
@@ -843,6 +844,51 @@ même fin ([le contrôle](../../Native/Measure/NativeGameSpeed.php#sans-empreint
 avec leur machine, sont dans [`speed.md`](speed.md)** : le débit à un et à seize fils, ce qui
 le limite, la mesure du plafond de fils et ce qu'il donne pour une campagne. Le plafond se règle dans
 [`native_config.json`](native-config.md), propre à la machine. `speed.md` est écrit à la main, sans garde : une vitesse n'est jamais un seuil.
+
+<a id="ce-que-la-recherche-lit"></a>
+## Ce que la recherche lit — `search/`
+
+La recherche d'un siège ([E15](../../../../../docs/tasks/cyberpunk/E15-siege-mcts/README.md)) ne reçoit d'une partie qu'une
+`SearchInput` ([`search/input.rs`](../../../../../native/cyberpunk/src/search/input.rs)), bâtie de [la vue de ce siège](state.md#projection) et
+des deux listes ([ADR 0896](../../../../../docs/adr/0896-le-mcts-peut-jouer-contre-un-humain-a-la-place-de-baseline.md)). L'état complet n'y
+entre pas. Elle n'est lue par aucun comportement aujourd'hui : ni le tirage de ce qui est caché, ni la recherche ne sont écrits.
+
+| Champ | Ce qu'il porte |
+|---|---|
+| `viewer` | le siège qui cherche |
+| `state` | la clef `state` de sa vue, l'état masqué |
+| `actions` | son offre, par identifiant, une carte cachée nommée par sa place ; `[]` quand l'autre siège est demandé |
+| `unseen[joueur]` | `legends` et `main` : les places cachées (`places`, zone et nom) et les cartes de sa liste parmi lesquelles elles se tirent (`cards`, identité et slug), autant des unes que des autres |
+
+**Règle par règle de visibilité** :
+
+| Ce qui est en jeu | Ce que la recherche en lit | Règle |
+|---|---|---|
+| le field, le trash, les cartes retirées, les Legends et les Eddies face visible | la carte | `5.3.1.1`, `5.6.3`, `5.7.4`, `5.8.3`, `5.9.3`, `5.13.1` |
+| les dés, au fixer area et aux Gig areas | chaque dé et sa valeur | `5.10.2`, `5.11.2`, `5.12.2` |
+| sa main | chaque carte | `5.4.2` |
+| la main adverse | son nombre de cartes ; elles se tirent du main deck adverse non vu | `5.4.3`, `5.4.4` |
+| les deux decks, le sien compris | leur nombre de cartes ; ni les cartes, ni leur ordre | `5.5.4`, `5.5.5` |
+| une Legend face cachée, la sienne comprise | sa place, prête ou dépensée ; elle se tire des Legends non vues de ce joueur | `5.7.4.1`, `3.4.1` |
+| un Eddie face caché, le sien compris | sa place, prêt ou dépensé ; il se tire du main deck non vu de ce joueur | `5.8.3.1`, `5.3.1.2` |
+| une carte qu'un effet en cours regarde, cherche ou révèle | la carte, à qui elle est montrée, tant que cet effet la montre | `5.7.4.3`, `11.17.1`, `11.18.3`, `11.18.4` |
+| la carte d'un Program en cours de jeu, dans aucune zone | la carte | `4.14.1`, `4.14.2` |
+| la demande ouverte | son genre et son siège ; l'offre au seul siège demandé | [ADR 0681](../../../../../docs/adr/0681-la-nature-de-la-demande-posee-a-l-autre-siege-est-publique-ses-choix-restent-caches.md) |
+| les deux listes | entières : c'est d'elles, moins les cartes vues, que viennent les non-vues | ADR 0896 |
+
+Une Legend et une carte du main deck ne se confondent jamais : le dos les distingue (`3.4.1`), et une Legend qui irait en main, au
+deck ou aux Eddies sort du jeu (`4.4.1`).
+
+<a id="la-recherche-sans-memoire"></a>
+**La recherche n'a pas de mémoire** : une carte que le siège a vue et ne voit plus — regardée par un effet fini, révélée, remise en main ou au
+deck, vendue puis retournée — est non vue comme les autres. Un joueur, lui, s'en souviendrait.
+
+**Une seule clef s'écarte de la vue** : `soldThisTurn` et `calledThisTurn`, que la vue sert par identité, se nomment ici par leur place
+si leur carte est cachée. L'identité d'une carte suit sa liste (`s1-m12`) : avec la liste, elle dit la carte.
+
+**La preuve** est `make cyberpunk-rust-search-check` : chaque état des 81 parties et des fixtures, lu par chaque siège, donne la même entrée à
+l'octet quand les cartes qui lui sont cachées échangent leurs places et que la graine change
+([le jumeau](../../../../../native/cyberpunk/src/bin/corpus/twin.rs)) ; et ses non-vues sont exactement les cartes que l'état cache.
 
 <a id="une-campagne"></a>
 ## Une campagne — `campaign/`

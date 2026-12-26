@@ -254,12 +254,13 @@ make cyberpunk-study-play ARGS="--seed=11"                        # nine campaig
 make cyberpunk-values-study-play                                  # then cyberpunk-values-study-tables (ARGS=--check); cyberpunk-values-study-replay ARGS="--limit=1"
 # Every state of the 81 measured games and of the fixture points, with their facts, exported by the engine,
 # one JSON per line into the gitignored `var/cyberpunk/state-corpus/`
-make cyberpunk-state-export                                       # the five checks below run it first
+make cyberpunk-state-export                                       # the six checks below run it first
 make cyberpunk-rust-state-check                                   # each state read back and rewritten to the byte; non-zero on the first difference
 make cyberpunk-rust-fact-check                                    # the same for every fact of those games (E11/2.1)
 make cyberpunk-rust-offer-check                                   # and for every open request, offer and verdict (E11/2.3)
 make cyberpunk-rust-pay-check                                     # every payment of those games replayed (E11/2.4)
 make cyberpunk-rust-invariant-check                               # and every state held to the invariants (E11/2.2)
+make cyberpunk-rust-search-check                                  # and what a search reads of it, the same whatever is hidden from its seat (E15/1.1)
 # Its 483 scenario cases, frozen data like the vectors beside them (native/cyberpunk/tests/), replayed: the tracked register
 # native/cyberpunk/tests/scenarios-replay.json says, case by case, replayed to the byte, unplayable and why, or differing
 make cyberpunk-rust-scenarios                                     # rewrites it; make cyberpunk-rust-scenarios-check is its guard
