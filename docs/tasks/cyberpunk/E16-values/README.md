@@ -146,3 +146,5 @@ La [0.1](0.1-les-documents-des-values.md) a laissé douze points « à trancher 
 ## Hors périmètre
 
 Comparer deux façons de jouer le même coup : c'est le siège en recherche d'E15, et sous `baseline` une value décrit `baseline`. Les plans de jeu et le coach (E10). Les poids mesurés des values : la moyenne reste à poids égal. Riftbound, en pause, et One Piece : chacun aura son dossier `values/` par une étape de son chantier.
+
+**L'étiquette, tranchée par Raulnet le 2026-12-26** (ADR 0910, points 31 et 32) : elle n'est pas définie pour le moment, un deck reste « non déterminé », et elle fera l'objet d'une fiche dédiée quand on saura lire les KPI et les values. Rien n'est à coder : l'écran ne nomme aucun comportement, et la règle de `ShapeRule` reste une proposition de l'étude que rien n'adopte. Deux pistes sont gardées pour cette fiche : lire la forme contre le pool du scénario, et une étiquette par liste avec le détail par position.

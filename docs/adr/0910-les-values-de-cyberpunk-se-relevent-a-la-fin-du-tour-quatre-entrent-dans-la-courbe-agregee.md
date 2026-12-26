@@ -41,6 +41,8 @@ La fiche E16/0.1 a écrit `docs/VALUES.md` et la première déclaration des valu
 28. **La classe est le pool de decks d'un scénario de campagne** : une classe d'élèves, c'est un pool de decks. Une campagne joue une simulation pour un pool de decks, et les résultats s'enregistrent par deck. Un scénario mesure un deck contre X decks, X decks contre X decks, et ainsi de suite ; c'est le scénario qui donne les values. La classe n'est donc pas « toutes les campagnes stockées », ce que la fiche E16/4.1 a codé faute de définition.
 29. **Dans un scénario « un deck contre X decks », la moyenne de Power se fait sur le deck et ses X adversaires.**
 30. **Le terme « classe » ne s'emploie pas** : c'était un exemple de comparaison. On dit le **pool** de decks d'un scénario. Les points plus haut qui disent « la classe » se lisent ainsi ; les citations restent mot pour mot.
+31. **L'étiquette d'un deck n'est pas définie pour le moment : un deck reste « non déterminé ».** Aucun deck ne reçoit Aggro, Late, Contrôle ou Midrange, ni à l'écran ni dans la lecture. L'étiquette fera l'objet d'une fiche dédiée, quand on saura lire les KPI et les values. Ce point remplace, jusqu'à cette fiche, le « Midrange » par défaut d'E16-7.
+32. **Deux pistes sont retenues pour cette fiche** : la forme d'une courbe se lit contre le pool de son scénario, pas seule ; un deck porte une étiquette par liste, avec le détail par position en dessous.
 
 ## Conséquences
 
@@ -165,3 +167,15 @@ Sur le scénario « un deck contre X decks » :
 Sur le vocabulaire :
 
 > « Important le terme "classe" ne doit pas être utiliser. Ce term était un example de comparaison »
+
+À la question « on lit la forme contre le pool (A) ? » :
+
+> « a »
+
+À la question « une étiquette par liste avec le détail par position (A) ? » :
+
+> « Oui, une par liste avec le détail par position »
+
+À la question du nom d'une liste stable sous le pool :
+
+> « Pour le moment l'etiquette n'est pas claire, donc à definit pour le moment on reste sur "non déterminé", l'etiquette feras partie d'une fiche dédier à partir du moment ou on sauras lire les KPI et Values »
