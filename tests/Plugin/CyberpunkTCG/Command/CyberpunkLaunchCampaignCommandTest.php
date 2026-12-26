@@ -35,7 +35,7 @@ final class CyberpunkLaunchCampaignCommandTest extends KernelTestCase
             ['deckHand' => 'keep', 'opponentHand' => null, 'first' => 'deck'],
             ['deckHand' => 'mulligan', 'opponentHand' => null, 'first' => 'opponent'],
         ],
-        'synthesis' => ['actions', 'measures', 'opening_hand', 'variants'],
+        'synthesis' => ['actions', 'measures', 'opening_hand', 'variants', 'values'],
         'threads' => 1,
     ];
 
@@ -166,7 +166,7 @@ final class CyberpunkLaunchCampaignCommandTest extends KernelTestCase
 
     public function test_a_campaign_that_outlasts_its_patience_is_failed(): void
     {
-        $this->write([...self::CONFIGURATION, 'seeds' => 60]);
+        $this->write([...self::CONFIGURATION, 'seeds' => 32]);
 
         self::assertSame(Command::FAILURE, $this->launch(['--timeout' => '0.02']));
         self::assertMatchesRegularExpression('/pas\s+répondu\s+en\s+0\.02\s+s/', $this->tester->getDisplay());

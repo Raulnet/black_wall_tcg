@@ -34,7 +34,7 @@ se joue ainsi avec une autre graine sans changer d'un octet.
     {"deckHand": "keep", "opponentHand": "mulligan", "first": "opponent"},
     {"deckHand": "mulligan", "opponentHand": "mulligan", "first": "opponent"}
   ],
-  "synthesis": ["actions", "measures", "opening_hand", "variants"],
+  "synthesis": ["actions", "measures", "opening_hand", "variants", "values"],
   "threads": 12
 }
 ```
@@ -76,6 +76,8 @@ tenue par [sa garde](synthesis.md), et les réglages que le service dit avoir lu
 
 - **Les listes se lisent dans leurs fichiers**, jamais dans les decks de la base, et leur texte n'est pas stocké. Une campagne se rejoue donc
   tant que ses listes, les cartes et le moteur n'ont pas changé ; après, `--replay` dit une autre synthèse, sans pouvoir dire laquelle des trois causes.
+  Une synthèse stockée au format `1.0` est dans ce cas : le moteur écrit aujourd'hui [`1.1`](synthesis.md#versions), donc d'autres octets, même à
+  comptes égaux.
 - **À un fil, le service ne répond à aucun plateau ni à aucune session avant la fin de la campagne.** C'est le défaut, et la campagne y a tous
   ses fils. `ENGINE_THREADS=2` laisse les sessions répondre, et la moitié du plafond à la campagne : `ENGINE_THREADS` ne la rend jamais plus
   rapide ([la règle](../../../../../native/core/CONTRACT.md#campagne)).
@@ -217,11 +219,12 @@ reste, que [la synthèse](synthesis.md) écrit sous sa propre clef :
 | `measures` | la puissance posée, les ressources utilisées, la puissance adverse éliminée, les Gigs volés | [`measures`](synthesis.md#mesures) |
 | `opening_hand` | la main de départ, gardée ou changée | [`openingHand`](synthesis.md#main) |
 | `variants` | l'écart entre les variantes d'une même graine | [`variants`](synthesis.md#variantes) |
-| `values` | ce que chacun des deux sièges possède, à la fin de chaque tour | [`values`](synthesis.md#values), au format `1.1` de la synthèse |
+| `values` | ce que chacun des deux sièges possède, à la fin de chaque tour | [`values`](synthesis.md#values) |
 
 **`values` est un nom de plus dans la liste, pas un format de plus** : la configuration reste en `1.0`, et celles qui existent ne changent pas.
-**Le moteur ne la compte pas encore** (fiche [E16/3.1](../../../../../docs/tasks/cyberpunk/E16-values/3.1-la-campagne-additionne-les-values.md)) : il refuse
-la configuration qui la demande, et la campagne finit `failed`. Le formulaire de l'écran ne l'offre pas.
+Le format de la synthèse, lui, est [le même](synthesis.md#versions) qu'elle soit demandée ou non. Relever les values prend un second observateur, qui ne
+regarde que les parties d'une campagne qui les demande ([E16/3.1](../../../../../docs/tasks/cyberpunk/E16-values/3.1-la-campagne-additionne-les-values.md)). Le formulaire de
+l'écran l'offre, cochée ; la page d'une campagne ne les dessine pas encore.
 
 <a id="hors-du-schema"></a>
 ## Ce que le schéma ne dit pas

@@ -20,7 +20,7 @@ use std::collections::BTreeMap;
 
 use serde::{Serialize, Serializer};
 
-use super::{Watch, paid_by_answer, paid_by_effect};
+use super::{Watch, add_rows, paid_by_answer, paid_by_effect};
 use crate::cards::CardBook;
 use crate::effect::persistent::Question;
 use crate::fact::Fact;
@@ -68,12 +68,47 @@ pub struct Reading {
     pub squares: i64,
 }
 
+impl ValueCount {
+    /// Ajoute d'autres parties de la même variante à la même position, chaque ligne de tour à celle du même tour. Le résultat
+    /// ne dépend ni de l'ordre des additions, ni de leur regroupement.
+    pub fn add(&mut self, other: ValueCount) {
+        self.games += other.games;
+        self.deck.add(other.deck);
+        self.opponent.add(other.opponent);
+    }
+}
+
+impl SeatValues {
+    fn add(&mut self, other: SeatValues) {
+        add_rows(&mut self.own_turn_end, other.own_turn_end, ValueTurn::add);
+        add_rows(&mut self.rival_turn_end, other.rival_turn_end, ValueTurn::add);
+    }
+}
+
+impl ValueTurn {
+    fn add(&mut self, other: ValueTurn) {
+        self.games += other.games;
+        self.eddies.add(other.eddies);
+        self.cards_received.add(other.cards_received);
+        self.hand_size.add(other.hand_size);
+        self.attack_power.add(other.attack_power);
+        self.gigs.add(other.gigs);
+        self.gigs_in_play.add(other.gigs_in_play);
+    }
+}
+
 impl Reading {
+    /// Le relevé d'UNE partie : c'est ici, et jamais sur une somme, que le carré se fait.
     fn of(value: i64) -> Reading {
         Reading {
             sum: value,
             squares: value * value,
         }
+    }
+
+    fn add(&mut self, other: Reading) {
+        self.sum += other.sum;
+        self.squares += other.squares;
     }
 }
 

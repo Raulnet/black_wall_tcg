@@ -15,7 +15,7 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | Règles distinctes citées | 1 990 |
 | Fichiers citants | 1 832 |
 | Citations vers un numéro **inexistant** | 2 960 |
-| Candidats que la grammaire ne classe pas | 22 028 |
+| Candidats que la grammaire ne classe pas | 22 030 |
 
 ## Par racine
 
@@ -34,11 +34,11 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 47 196 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| carte | 47 198 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 19 217 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| millier | 14 955 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 10 411 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 9 743 | une date `AAAA-MM-JJ` |
+| millier | 14 957 | un séparateur de milliers (« 1 072 cartes ») |
+| pas-un-numero-du-reglement | 10 412 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 9 745 | une date `AAAA-MM-JJ` |
 | unite | 533 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 152 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 111 | un pourcentage |
@@ -5063,8 +5063,8 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 124 | 193 | `.agent/mesures.md` — <a id="static-arithmetic-remesure"></a>**`#static-arithmetic-remesure`** (2026-08-30) →… |
 | 103 | 192 | `.agent/mesures.md` — <a id="cible-declenchee-remesure"></a>**`#cible-declenchee-remesure`** (2026-08-27) →… |
 | 404 | 188 | `.agent/plugin.md` — \| `GameSessionScreenlessInterface` \| qu'un jeu qui sait démarrer une partie n'a pas… |
+| 120 | 182 | `.agent/ai.md` — (méthodes < 50 lignes, lignes < 120 caractères, < 10 méthodes par classe, ≤ 10 |
 | 115 | 182 | `docs/getdesign.md` — \| 115 \| Ordre du tour \| **Aléatoire** \| Modale de révélation \| |
-| 120 | 181 | `.agent/ai.md` — (méthodes < 50 lignes, lignes < 120 caractères, < 10 méthodes par classe, ≤ 10 |
 | 136 | 181 | `.agent/mesures.md` — <a id="une-seule-ecoute"></a>**`#une-seule-ecoute`** (—) →… |
 | 206 | 177 | `docs/adr/0004-les-runes-qui-reviennent-d-une-reprise.md` — `.agent/moteur.md` (lignes 206–211), au commit… |
 | 110 | 170 | `.agent/mesures.md` — <a id="empowered-ability-remesure"></a>**`#empowered-ability-remesure`** (2026-08-27) →… |

@@ -29,8 +29,8 @@ mod synthesis;
 #[cfg(test)]
 mod tests;
 
-pub use configuration::{Behaviours, Configuration, FORMAT, Opponents, Part, Player, Variant};
-pub use synthesis::{Gap, Position, Score, Side, Synthesis};
+pub use configuration::{Behaviours, Configuration, Opponents, Part, Player, Variant};
+pub use synthesis::{FORMAT, Gap, Position, Score, Side, Synthesis};
 
 use std::fmt;
 use std::num::NonZeroUsize;
@@ -44,7 +44,7 @@ use crate::policy::CpuBehaviour;
 use crate::setup;
 use crate::state::GameState;
 use crate::whole_game::{self, Interrupted, MAX_TURNS, WholeGame};
-use synthesis::Tally;
+use synthesis::{Played, Tally};
 
 /// Une liste de la campagne, son deck lu. Sa signature est reçue, jamais calculée ici (E14/2.1).
 #[derive(Debug, Clone)]
@@ -191,20 +191,30 @@ impl Campaign {
         let mut played = Vec::with_capacity(self.variants.len());
         for game in games {
             let origin = origin.get_or_insert_with(|| self.origin(&game));
-            let (_facts, _end, count) = whole_game::play_counted(
-                origin,
-                game.variant.imposed(),
-                self.behaviours(),
-                Player::Deck.seat(),
-                &game.to_string(),
-                MAX_TURNS,
-            )
-            .map_err(|why| Broken { rank: game.rank, why })?;
-            played.push((game.variant, count));
+            let counted = self
+                .count(origin, &game)
+                .map_err(|why| Broken { rank: game.rank, why })?;
+            played.push(counted);
         }
         tally.take_in(&opponent.signature, &self.configuration, played);
 
         Ok(())
+    }
+
+    /// Une partie et ses comptes. Ses values ne se relèvent que demandées : elles coûtent un second observateur.
+    fn count(&self, origin: &GameState, game: &CampaignGame<'_>) -> Result<Played, Interrupted> {
+        let (variant, deck) = (game.variant, Player::Deck.seat());
+        let (imposed, behaviours, name) = (variant.imposed(), self.behaviours(), game.to_string());
+        let (count, values) = if self.configuration.asks(Part::Values) {
+            let (_facts, _end, count, values) =
+                whole_game::play_valued(origin, imposed, behaviours, deck, &name, MAX_TURNS)?;
+            (count, Some(values))
+        } else {
+            let (_facts, _end, count) = whole_game::play_counted(origin, imposed, behaviours, deck, &name, MAX_TURNS)?;
+            (count, None)
+        };
+
+        Ok(Played { variant, count, values })
     }
 
     fn origin(&self, game: &CampaignGame<'_>) -> GameState {

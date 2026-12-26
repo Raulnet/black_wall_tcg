@@ -21,8 +21,8 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | Cyberpunk — E13 : Vitesse du moteur Rust | 13/13 | 0 |
 | Cyberpunk — E14 : Simulations | 19/19 | 0 |
 | Cyberpunk — E15 : Siège MCTS | 0/0 | 0 |
-| Cyberpunk — E16 : Values | 3/10 | 0 |
-| **Total** | **337/345** | **0** |
+| Cyberpunk — E16 : Values | 4/10 | 0 |
+| **Total** | **338/345** | **0** |
 
 ## cyberpunk
 
@@ -43,7 +43,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E13 | le moteur Rust de Cyberpunk TCG joue ses simulations aussi vite que son profil le permet, chaque gain mesuré et gardé par les 81 parties à l'octet, et ce que la migration a appris est écrit pour le jeu suivant. | 13/13 | [README](E13-vitesse-du-moteur-rust/README.md) |
 | E14 | une campagne de simulations de Cyberpunk TCG se décrit par une configuration, se joue sur le moteur Rust, et rend une synthèse que l'on compare à celle d'une autre campagne, pour découvrir comment un deck doit se jouer selon son adversaire, sa position et sa main de départ. | 19/19 | [README](E14-simulations/README.md) |
 | E15 | un siège de Cyberpunk TCG décide par une recherche MCTS sans plan, déterministe par sa graine, se choisit dans une campagne et à la création d'une partie, et les suites de coups qu'il joue se comptent en combos par adversaire et par position. | 0/0 | [README](E15-siege-mcts/README.md) |
-| E16 | les values d'un deck de Cyberpunk TCG se déclarent, se mesurent tour par tour contre la ligne de base des règles et contre le deck adverse, et se lisent d'abord en une courbe agrégée qui dit le comportement du deck, puis value par value ; la théorie est écrite pour tout jeu, et l'analyse se refait seule quand le règlement ou le corpus change. | 3/10 | [README](E16-values/README.md) |
+| E16 | les values d'un deck de Cyberpunk TCG se déclarent, se mesurent tour par tour contre la ligne de base des règles et contre le deck adverse, et se lisent d'abord en une courbe agrégée qui dit le comportement du deck, puis value par value ; la théorie est écrite pour tout jeu, et l'analyse se refait seule quand le règlement ou le corpus change. | 4/10 | [README](E16-values/README.md) |
 
 ### Cyberpunk — E0 : Règlement
 
@@ -433,7 +433,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [ ] [1.2](E16-values/1.2-les-ressources-declarees-et-la-garde-de-leurs-regles.md) — Les ressources déclarées, et la garde de leurs règles · V1
 - [x] [2.1](E16-values/2.1-le-releve-des-values-d-une-partie.md) — Le relevé des values d'une partie, en Rust · V2
 - [ ] [2.2](E16-values/2.2-les-cartes-qui-modulent-une-regle.md) — Les cartes qui modulent une règle, dérivées du CardAst · V2
-- [ ] [3.1](E16-values/3.1-la-campagne-additionne-les-values.md) — La campagne additionne les values · V3
+- [x] [3.1](E16-values/3.1-la-campagne-additionne-les-values.md) — La campagne additionne les values · V3
 - [ ] [3.2](E16-values/3.2-la-lecture-des-values.md) — La lecture des values : pourcentages, courbe agrégée, étiquette · V3
 - [ ] [4.1](E16-values/4.1-l-api-des-values.md) — L'API des values d'une campagne · V4
 - [ ] [5.1](E16-values/5.1-l-ecran-des-values.md) — L'écran des values · V5

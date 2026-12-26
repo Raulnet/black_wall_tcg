@@ -7,7 +7,7 @@ namespace App\Plugin\CyberpunkTCG\Simulation;
 use App\Plugin\CyberpunkTCG\Schema\CyberpunkJsonSchemaValidator;
 
 /**
- * The guard of a synthesis (cyberpunk E14/1.2, E16/1.1): its form, `Resources/Schema/CampaignSynthesis.schema.json`; the
+ * The guard of a synthesis (cyberpunk E14/1.2, E16/1.1, E16/3.1): its form, `Resources/Schema/CampaignSynthesis.schema.json`; the
  * order of its rows ({@see SynthesisRows}); its sums ({@see SynthesisSums}); and that it answers its configuration.
  * Its document is `document/engine/synthesis.md`.
  *
@@ -17,8 +17,8 @@ final readonly class CyberpunkCampaignSynthesis
 {
     public const string SCHEMA = __DIR__.'/../Resources/Schema/CampaignSynthesis.schema.json';
 
-    /** The only format that carries `values`, and never without it: any other synthesis stays in 1.0, to the byte. */
-    private const string WITH_VALUES = '1.1';
+    /** The format before `values`: the engine no longer writes it, a stored synthesis may still carry it. */
+    private const string WITHOUT_VALUES = '1.0';
 
     /** The key each part is written under, by the value the configuration asks it with. */
     private const array PARTS = [
@@ -91,8 +91,8 @@ final readonly class CyberpunkCampaignSynthesis
             yield '$.opponents' => \sprintf('la configuration ne demande que `%s`', $signature);
         }
         $valued = \in_array('values', $configuration['synthesis'], true);
-        if ($valued !== (self::WITH_VALUES === $synthesis['format'])) {
-            yield '$.format' => 'le format 1.1 est celui d\'une synthèse qui porte `values`, et d\'elle seule';
+        if ($valued && self::WITHOUT_VALUES === $synthesis['format']) {
+            yield '$.format' => 'le format 1.0 n\'a pas `values`, que la configuration demande';
         }
         foreach ($synthesis['opponents'] as $opponent) {
             $path = \sprintf('$.opponents[%s]', $opponent['signature']);

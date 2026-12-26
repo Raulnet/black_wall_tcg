@@ -1,4 +1,4 @@
-//! La forme des comptes : une position de `CampaignSynthesis.schema.json` (format `1.0`), à la clef près. Une ligne est
+//! La forme des comptes : une position de `CampaignSynthesis.schema.json` (ses `first` et `second`), à la clef près. Une ligne est
 //! rangée sous son NOM — `BTreeMap` est un tableau PHP trié par clef à chaque insertion —, donc deux positions
 //! s'additionnent ligne à ligne ([`PositionCount::add`]) et s'écrivent dans l'ordre que la synthèse demande (les octets du nom).
 

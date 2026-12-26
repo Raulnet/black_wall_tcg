@@ -213,7 +213,7 @@ final class SimulationCampaignCyberpunkTest extends WebTestCase
         $this->call(202, 'POST', self::PATH . "/{$id}/launch");
         $this->engine->setResponseFactory(static fn (string $method): MockResponse => 'GET' === $method
             ? self::health()
-            : new MockResponse('{"contract":"1.3","content":"1.5","result":'
+            : new MockResponse('{"contract":"1.3","content":"1.6","result":'
                 . json_encode(self::vector()['synthesis'], \JSON_THROW_ON_ERROR) . '}'));
         $this->play($id);
     }
@@ -227,7 +227,7 @@ final class SimulationCampaignCyberpunkTest extends WebTestCase
 
     private static function health(): MockResponse
     {
-        return new MockResponse('{"contract":"1.3","games":{"cyberpunk_tcg":"1.5"},"threads":1,'
+        return new MockResponse('{"contract":"1.3","games":{"cyberpunk_tcg":"1.6"},"threads":1,'
             . '"settings":{"cyberpunk_tcg":{"maxThreads":12}}}');
     }
 

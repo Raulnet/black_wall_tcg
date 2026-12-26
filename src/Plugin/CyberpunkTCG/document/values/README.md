@@ -4,8 +4,8 @@
 > [E16/0.1](../../../../../docs/tasks/cyberpunk/E16-values/0.1-les-documents-des-values.md). La théorie, le vocabulaire et
 > la façon de lire une courbe sont dans [`docs/VALUES.md`](../../../../../docs/VALUES.md) ; à lire d'abord.
 >
-> **Aucune de ces values n'est encore mesurée** : le moteur en prend les relevés bruts dans une partie
-> ([`count/values.rs`](../engine/README.md#les-values-d-une-partie)), aucune campagne ne les additionne.
+> **Aucune de ces values n'est encore calculée** : une campagne en rend [les relevés bruts](../engine/synthesis.md#values),
+> additionnés ; aucun pourcentage n'en est tiré.
 
 | Ce qui a été lu | Version |
 |---|---|
@@ -456,8 +456,8 @@ plus.
 <a id="aujourd-hui"></a>
 ## 7. Ce qui existe déjà, et ce qui manque
 
-- **[La synthèse d'une campagne](../engine/synthesis.md#values) a une forme pour leurs relevés, que le moteur ne remplit pas
-  encore** : la partie `values`, les deux sièges, tour par tour, en comptes. Ses quatre
+- **[La synthèse d'une campagne](../engine/synthesis.md#values) porte leurs relevés** quand sa configuration les demande : la
+  partie `values`, les deux sièges, tour par tour, en comptes. Ses quatre
   [mesures](../engine/synthesis.md#mesures) — Power jouée, €$ dépensés, Power adverse vaincue, Gigs volés — sont des totaux
   de partie, sans découpe par tour, et du deck étudié seul.
 - **Elle est rangée par domaine adverse, par position et par variante.** Le niveau « tous les matchs » est une somme de lignes.

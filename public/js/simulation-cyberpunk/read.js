@@ -24,6 +24,7 @@ const PARTS = {
     measures: 'the four measures',
     openingHand: 'the opening hands',
     variants: 'the variants of one seed',
+    values: 'the values of both seats',
     'openingHand.hands': 'the exact hands',
 };
 

@@ -19,7 +19,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * Cyberpunk E14/1.2, E16/1.1 — the synthesis written by hand, `document/engine/synthesis-example.json`, holds its schema, its
+ * Cyberpunk E14/1.2, E16/1.1, E16/3.1 — the synthesis written by hand, `document/engine/synthesis-example.json`, holds its schema, its
  * order, its sums and its configuration; each guard refuses the synthesis that breaks it, at its path; and two
  * syntheses compare count by count.
  */
@@ -102,7 +102,7 @@ final class CyberpunkCampaignSynthesisTest extends KernelTestCase
     {
         $first = ['opponents', 0, 'first'];
         yield 'another format' => [['format'], '2.0', '$.format'];
-        yield 'the format that has no values' => [['format'], '1.0', '$.format'];
+        yield 'the format before the values' => [['format'], '1.0', '$.format'];
         yield 'a percentage' => [[...$first, 'wins'], 0.5, '$.opponents[0].first.wins'];
         yield 'a key of its own' => [[...$first, 'winRate'], 50, '$.opponents[0].first.winRate'];
         yield 'a hand of five cards' => [
@@ -243,11 +243,20 @@ final class CyberpunkCampaignSynthesisTest extends KernelTestCase
     {
         $asked = self::configuration()['synthesis'];
         $others = ['synthesis' => array_values(array_diff($asked, ['values']))];
-        $refused = ['$.format', self::BBG.'.values'];
+        $refused = [self::BBG.'.values'];
 
         self::assertSame([], self::violations(self::without(), $others));
         self::assertSame($refused, array_column(self::violations(self::without()), 'path'));
         self::assertSame($refused, array_column(self::violations(self::example(), $others), 'path'));
+    }
+
+    public function test_the_format_before_the_values_is_still_read_and_never_answers_them(): void
+    {
+        $old = [...self::without(), 'format' => '1.0'];
+        $others = ['synthesis' => ['actions', 'measures', 'opening_hand', 'variants']];
+
+        self::assertSame([], self::violations($old, $others));
+        self::assertSame(['$.format', self::BBG.'.values'], array_column(self::violations($old), 'path'));
     }
 
     /** The table of `document/engine/synthesis.md#le-tour`. */
@@ -402,11 +411,10 @@ final class CyberpunkCampaignSynthesisTest extends KernelTestCase
         return json_decode($match[1], true, 512, \JSON_THROW_ON_ERROR);
     }
 
-    /** @return array<string, mixed> the example as format 1.0 writes it, every other part to the byte */
+    /** @return array<string, mixed> the example of a campaign that does not ask `values` */
     private static function without(): array
     {
         $synthesis = self::example();
-        $synthesis['format'] = '1.0';
         unset($synthesis['opponents'][0]['values']);
 
         return $synthesis;

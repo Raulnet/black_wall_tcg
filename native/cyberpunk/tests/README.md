@@ -1,7 +1,7 @@
 # Les vecteurs et les cas du moteur Cyberpunk TCG — des données figées
 
 <a id="figees"></a>
-**Plus rien ne réécrit les fichiers `.json` et `.jsonl` de ce dossier**, à quatre exceptions près. Ils ont été écrits par le moteur PHP avant
+**Plus rien ne réécrit les fichiers `.json` et `.jsonl` de ce dossier**, à cinq exceptions près. Ils ont été écrits par le moteur PHP avant
 son retrait ([E12/5.3](../../../docs/tasks/cyberpunk/E12-retrait-du-moteur-php/5.3-le-retrait-du-moteur-php.md#livree)) : les commandes et
 les scripts qui les produisaient sont partis avec lui, et se lisent sous l'étiquette git `cyberpunk-e12-gel-php`. Un en-tête (`header`)
 qui nomme une commande dit d'où le fichier vient, pas comment le refaire.
@@ -13,6 +13,8 @@ qui nomme une commande dit d'où le fichier vient, pas comment le refaire.
 | `scenarios/` | 483 [cas de scénario](../../../src/Plugin/CyberpunkTCG/document/engine/scenario.md) et leurs livres | `make cyberpunk-rust-scenarios-check` |
 | `counted-games.json` | deux des 81 parties, leurs listes recopiées : celles dont les comptes sont établis à la main (E14/2.2) | `src/count/tests.rs` |
 | `campaign-vector.json` | une campagne de 36 parties et la synthèse que le moteur en rend (E14/3.1) — **réécrit** par `docker compose run --rm -T -e CAMPAIGN_WRITE=1 cargo cargo test --locked -p engine-cyberpunk --lib campaign::` | `src/campaign/tests.rs`, qui le tient à l'octet ; `CyberpunkCampaignPlayedTest`, qui le passe à la garde du plugin |
+| `campaign-values-vector.json` | les 36 mêmes parties et leurs values (E16/3.1) — **réécrit** par la même commande | les mêmes |
+| `campaign-format-1-0.json` | une synthèse de deux parties au format `1.0`, rendue par le moteur d'avant E16/3.1 : ce qu'une base peut encore porter | `CyberpunkCampaignPlayedTest` : la garde la relit, et chacune de ses clefs est au même endroit en `1.1` |
 | `settings-cases.json` | ce que `native_config.json` peut porter pour ce jeu, et ce que l'API en écrit (E14/4.1) — **écrit à la main** | `settings_test.rs` ; `CyberpunkMachineSettingsTest`, côté PHP |
 | `scenarios-replay.json` | le registre de leur rejeu — **réécrit** par `make cyberpunk-rust-scenarios` | le même garde |
 
@@ -25,6 +27,10 @@ tirages de ces fichiers sont ceux du Rust ; `chance-vector.json` reste tiré par
 **L'état `1.17` n'y a changé que le numéro de version**, le 2026-12-25
 ([E14/4.3](../../../docs/tasks/cyberpunk/E14-simulations/4.3-gorilla-arms-garde-pour-voleur-l-unit-partie.md#livree)), par substitution de ce seul texte.
 Les empreintes ne sont pas réécrites : la réponse y est hachée sous la `1.16`, l'état qu'elles ont lu ([`frozen/version.rs`](frozen/version.rs)).
+
+<a id="format-1-1"></a>
+**`campaign-vector.json` a été réécrit une fois, le 2026-12-26** : la synthèse est passée au format `1.1`
+([E16/3.1](../../../docs/tasks/cyberpunk/E16-values/3.1-la-campagne-additionne-les-values.md#livree)). Le seul octet changé est celui de `format`.
 
 La dernière exception est ce qu'on écrit à la main :
 

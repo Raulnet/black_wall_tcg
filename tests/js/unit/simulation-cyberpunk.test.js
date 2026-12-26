@@ -108,9 +108,10 @@ test('a path of the comparison gives back its rows, its pairs, and zero when abs
 });
 
 test('what is not compared is said with its reason, a part this screen does not know included', () => {
-    const [measures, hands, unknown] = leftOut(['measures', 'openingHand.hands', 'combos']);
+    const [measures, hands, values, unknown] = leftOut(['measures', 'openingHand.hands', 'values', 'combos']);
 
     assert.match(measures, /^the four measures: only one/);
     assert.match(hands, /^the exact hands: .*read them in each/);
+    assert.match(values, /^the values of both seats: only one/);
     assert.match(unknown, /^combos: /);
 });

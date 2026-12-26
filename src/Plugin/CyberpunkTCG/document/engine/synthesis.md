@@ -1,4 +1,4 @@
-# La synthèse d'une campagne de simulations — formats `1.0` et `1.1`
+# La synthèse d'une campagne de simulations — format `1.1`
 
 <a id="synthese"></a>
 
@@ -10,9 +10,10 @@ l'[ADR 0897](../../../../../docs/adr/0897-les-simulations-se-cadrent-en-deux-eta
 et l'[ADR 0900](../../../../../docs/adr/0900-les-simulations-ont-un-hasard-par-source-des-variantes-imposees-et-une-synthese-par-adversaire-position-et-main.md).
 
 <a id="versions"></a>
-**Deux formats, et ce qui décide est la configuration** : `1.1` est `1.0` plus [`values`](#values), que la
-[configuration](campaign.md#synthese) demande par son nom. Une campagne qui ne la demande pas s'écrit toujours en `1.0`, à l'octet, sans la
-clef ; une synthèse en `1.0` reste donc valide, et se rejoue telle quelle.
+**Une seule version courante, `1.1`**, que la [configuration](campaign.md#synthese) demande [`values`](#values) ou non. `1.1` est `1.0` plus cette
+clef facultative, et reste compatible : tout ce qu'une synthèse `1.0` portait s'y lit aux mêmes clefs, au même sens
+([ADR 0911](../../../../../docs/adr/0911-une-structure-versionnee-est-compatible-ou-change-de-version-majeure.md)). Le moteur n'écrit plus de `1.0` ; la garde
+relit celles qu'une base porte encore.
 
 - **Le schéma** : [`CampaignSynthesis.schema.json`](../../Resources/Schema/CampaignSynthesis.schema.json).
 - **La garde** : [`Simulation/CyberpunkCampaignSynthesis`](../../Simulation/CyberpunkCampaignSynthesis.php), qui tient la forme,
@@ -47,7 +48,7 @@ clef ; une synthèse en `1.0` reste donc valide, et se rejoue telle quelle.
   écarté parce qu'il est petit.
 - **`wins` compte les victoires, et une égalité n'en est pas une** : les défaites sont `games − wins − draws`.
 - **Une ligne absente compte zéro**, et une partie de la synthèse que la configuration ne demande pas vaut `null` — `values`, elle,
-  n'est pas écrite du tout. Aucun objet vide (`{}`) n'est écrit : la base le relirait comme une liste.
+  n'a alors pas de clef. Aucun objet vide (`{}`) n'est écrit : la base le relirait comme une liste.
 
 <a id="forme"></a>
 ## Par signature, puis par position
@@ -58,7 +59,7 @@ clef ; une synthèse en `1.0` reste donc valide, et se rejoue telle quelle.
 | `opponents[]` | une ligne par signature adverse, avec les listes (`lists`) qui l'ont représentée : leur nombre dit contre combien de listes elle est mesurée |
 | `opponents[].first`, `.second` | les parties où le deck étudié a joué premier, ou second (règle 7.5), toujours écrites toutes les deux |
 | `opponents[].variants` | [les variantes d'une même graine](#variantes), qui croisent les deux positions |
-| `opponents[].values` | au format `1.1` seulement : [les values des deux sièges](#values), par variante et par position |
+| `opponents[].values` | quand la configuration la demande : [les values des deux sièges](#values), par variante et par position |
 
 Une position porte :
 
@@ -302,7 +303,7 @@ parties ont fini.
 - Dans `values`, les variantes font les parties de chaque position, et chaque variante a une partie par départ. Les fins de tour se suivent
   depuis le tour 1 de la partie, jamais avec plus de parties que la précédente. À une même fin de tour, les deux sièges ont autant de
   parties et les mêmes `gigsInPlay`, et leurs `gigs` les font. `sum` et `squares` sont ceux d'un entier par partie.
-- Le format est `1.1` si la configuration demande `values`, et `1.0` sinon.
+- Le format est `1.1`, ou `1.0` si la configuration ne demande pas `values`.
 - Une partie de la synthèse est écrite si la configuration la demande, et seulement alors.
 
 Elle ne relit ni le type d'une carte ni la signature d'une liste : cela demande le corpus.

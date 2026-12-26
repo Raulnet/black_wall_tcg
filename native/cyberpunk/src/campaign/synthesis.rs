@@ -1,4 +1,4 @@
-//! Les comptes d'une campagne, additionnés au fil des départs, puis écrits : `CampaignSynthesis.schema.json`, format `1.0`.
+//! Les comptes d'une campagne, additionnés au fil des départs, puis écrits : `CampaignSynthesis.schema.json`, format `1.1`.
 //! Chaque ligne est rangée sous son nom dans un `BTreeMap`, dont l'ordre est celui que `synthesis.md#comparer` demande.
 
 use std::collections::BTreeMap;
@@ -6,9 +6,12 @@ use std::collections::BTreeMap;
 use serde::{Serialize, Serializer};
 
 use super::Campaign;
-use super::configuration::{Configuration, FORMAT, Part, Variant};
-use crate::count::{GameCount, Measures, OpeningHandCount, PositionCount, TurnCount, add_rows};
+use super::configuration::{Configuration, Part, Variant};
+use crate::count::{GameCount, Measures, OpeningHandCount, PositionCount, TurnCount, ValueCount, add_rows};
 use crate::state::to_php_json;
+
+/// Le format écrit, le même que la campagne demande `values` ou non (`synthesis.md#versions`).
+pub const FORMAT: &str = "1.1";
 
 /// Si le deck étudié a joué premier.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
@@ -45,6 +48,14 @@ pub struct Gap {
     pub neither_won: i64,
 }
 
+/// Une partie jouée : ses comptes, et ses values si la configuration les demande.
+#[derive(Debug)]
+pub(super) struct Played {
+    pub(super) variant: Variant,
+    pub(super) count: GameCount,
+    pub(super) values: Option<ValueCount>,
+}
+
 /// Ce qu'un fil a compté, par signature adverse.
 #[derive(Debug, Default)]
 pub(super) struct Tally<'a>(BTreeMap<&'a str, Against>);
@@ -56,6 +67,7 @@ struct Against {
     second: PositionCount,
     results: BTreeMap<Side, Score>,
     gaps: BTreeMap<(Side, Side), Gap>,
+    values: BTreeMap<Side, ValueCount>,
 }
 
 impl Default for Against {
@@ -65,6 +77,7 @@ impl Default for Against {
             second: PositionCount::empty(),
             results: BTreeMap::new(),
             gaps: BTreeMap::new(),
+            values: BTreeMap::new(),
         }
     }
 }
@@ -72,17 +85,17 @@ impl Default for Against {
 impl<'a> Tally<'a> {
     /// Un départ joué dans toutes ses variantes, dans leur ordre. Ce que la configuration ne demande pas est jeté ici, avant
     /// d'occuper de la mémoire.
-    pub(super) fn take_in(
-        &mut self,
-        signature: &'a str,
-        configuration: &Configuration,
-        played: Vec<(Variant, GameCount)>,
-    ) {
+    pub(super) fn take_in(&mut self, signature: &'a str, configuration: &Configuration, played: Vec<Played>) {
         let against = self.0.entry(signature).or_default();
         if configuration.asks(Part::Variants) {
             against.compare(&played);
         }
-        for (_, GameCount { first, mut position }) in played {
+        for one in played {
+            let side = one.side();
+            if let Some(values) = one.values {
+                against.values.entry(side).or_default().add(values);
+            }
+            let GameCount { first, mut position } = one.count;
             if !configuration.asks(Part::Actions) {
                 position.actions.clear();
             }
@@ -100,21 +113,31 @@ impl<'a> Tally<'a> {
             against.second.add(other.second);
             add_rows(&mut against.results, other.results, Score::add);
             add_rows(&mut against.gaps, other.gaps, Gap::add);
+            add_rows(&mut against.values, other.values, ValueCount::add);
         });
+    }
+}
+
+impl Played {
+    fn side(&self) -> Side {
+        Side {
+            variant: self.variant,
+            position: if self.count.first {
+                Position::First
+            } else {
+                Position::Second
+            },
+        }
     }
 }
 
 impl Against {
     /// Le résultat de chaque variante du départ, et chaque paire : `from` est la première dans l'ordre des lignes.
-    fn compare(&mut self, played: &[(Variant, GameCount)]) {
+    fn compare(&mut self, played: &[Played]) {
         let sides: Vec<(Side, bool)> = played
             .iter()
-            .map(|(variant, count)| {
-                let position = if count.first { Position::First } else { Position::Second };
-                let side = Side {
-                    variant: *variant,
-                    position,
-                };
+            .map(|one| {
+                let (side, count) = (one.side(), &one.count);
                 self.results.entry(side).or_default().add(Score {
                     games: count.position.games,
                     wins: count.position.wins,
@@ -192,6 +215,13 @@ impl<'a> Synthesis<'a> {
                 results: &against.results,
                 gaps: &against.gaps,
             }),
+            values: configuration.asks(Part::Values).then(|| {
+                against
+                    .values
+                    .iter()
+                    .map(|(variant, count)| Valued { variant, count })
+                    .collect()
+            }),
         });
 
         to_php_json(&Written {
@@ -217,6 +247,17 @@ struct Opponent<'a> {
     first: Positioned<'a>,
     second: Positioned<'a>,
     variants: Option<Variants<'a>>,
+    /// Née au format `1.1` : non demandée, sa clef n'est pas écrite, comme en `1.0`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    values: Option<Vec<Valued<'a>>>,
+}
+
+/// `values[]`.
+#[derive(Serialize)]
+struct Valued<'a> {
+    variant: &'a Side,
+    #[serde(flatten)]
+    count: &'a ValueCount,
 }
 
 /// Une position, `null` à la place de ce que la configuration ne demande pas.

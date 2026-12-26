@@ -94,10 +94,7 @@ final class SimulationPagesTest extends WebTestCase
         self::assertCount($offered, $lists, 'each list is counted under its signature');
     }
 
-    /**
-     * The choices of the form are those of the schema, no more and no less — but `values`, which the engine refuses until
-     * cyberpunk E16/3.1 counts it: a campaign that asked it here would only fail.
-     */
+    /** The choices of the form are those of the schema, no more and no less. */
     public function test_the_form_offers_what_the_schema_accepts(): void
     {
         $this->login();
@@ -109,7 +106,7 @@ final class SimulationPagesTest extends WebTestCase
             self::assertSame($schema['$defs']['Behaviour']['enum'], $behaviours);
         }
         self::assertEqualsCanonicalizing(
-            array_diff($schema['properties']['synthesis']['items']['enum'], ['values']),
+            $schema['properties']['synthesis']['items']['enum'],
             $form->filter('[data-part]')->extract(['value']),
         );
         $variants = $form->filter('[data-variant]')->extract(['data-deck-hand', 'data-opponent-hand', 'data-first']);

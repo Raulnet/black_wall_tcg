@@ -3,7 +3,7 @@
   "$id": "cyberpunk_tcg/campaign-synthesis.schema.json",
   "title": "Cyberpunk TCG — la synthèse d'une campagne de simulations",
   "description": "Ce qu'une campagne rend, et rien de brut : des comptes par signature adverse et par position, du deck étudié et, dans `values`, des deux sièges. Le sens et le dénominateur de chaque compte : `document/engine/synthesis.md`.",
-  "$comment": "Versions 1.0 (cyberpunk E14/1.2, ADR 0897 et 0900) et 1.1 (E16/1.1, ADR 0909 et 0910). L'ordre des lignes, leur unicité et les sommes sont tenus par `Simulation/CyberpunkCampaignSynthesis`.",
+  "$comment": "Versions 1.0 (cyberpunk E14/1.2, ADR 0897 et 0900) et 1.1 (E16/1.1 et 3.1, ADR 0909, 0910 et 0911), que le moteur écrit toujours. L'ordre des lignes, leur unicité et les sommes sont tenus par `Simulation/CyberpunkCampaignSynthesis`.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -13,7 +13,7 @@
   ],
   "properties": {
     "format": {
-      "description": "`1.1` porte `values` contre chaque signature ; `1.0` ne la porte jamais.",
+      "description": "`1.1`, le format courant : `1.0` et la clef facultative `values`. `1.0` se relit encore.",
       "enum": [
         "1.0",
         "1.1"
@@ -103,7 +103,7 @@
           "$ref": "#/$defs/Variants"
         },
         "values": {
-          "description": "Écrite au format `1.1` seulement, quand la configuration demande `values` : une ligne par variante et par position.",
+          "description": "Écrite quand la configuration demande `values`, et seulement alors ; née au format `1.1` : une ligne par variante et par position.",
           "type": "array",
           "minItems": 1,
           "items": {

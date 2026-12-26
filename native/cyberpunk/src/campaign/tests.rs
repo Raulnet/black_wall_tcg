@@ -1,6 +1,6 @@
 //! La campagne jouée : sa graine et son rang épinglés, la même synthèse sur un fil, quatre et seize demandés, une partie rejouée
-//! seule, et la synthèse suivie `tests/campaign-vector.json`, que la garde du plugin relit de son côté
-//! (`CyberpunkCampaignPlayedTest`).
+//! seule, ses values additionnées, et les deux synthèses suivies `tests/campaign-vector.json` et `campaign-values-vector.json`, que
+//! la garde du plugin relit de son côté (`CyberpunkCampaignPlayedTest`).
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -9,11 +9,10 @@ use engine_core::config::Config;
 use serde_json::{Map, Value, json};
 
 use super::*;
+use crate::count::ValueCount;
 use crate::routes::campaign::read;
 
-const VECTOR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/campaign-vector.json");
-
-/// Posée à la main pour réécrire la synthèse suivie au lieu de la tenir.
+/// Posée à la main pour réécrire les synthèses suivies au lieu de les tenir.
 const WRITE: &str = "CAMPAIGN_WRITE";
 
 fn threads(count: usize) -> NonZeroUsize {
@@ -380,19 +379,124 @@ fn les_listes_d_une_signature_font_une_ligne() {
     assert_eq!(refused(&body), "« opponents » est vide : aucune liste xyz à jouer");
 }
 
-/// Quatre variantes dont une libre, toutes les parts : la synthèse que la garde PHP relit.
-#[test]
-fn la_synthese_suivie_est_celle_que_le_moteur_joue() {
-    let variants = json!([
+/// Quatre variantes, dont une libre qui joue aux deux positions.
+fn four() -> Value {
+    json!([
         {"deckHand": "keep", "opponentHand": null, "first": "deck"},
         {"deckHand": "mulligan", "opponentHand": null, "first": "deck"},
         {"deckHand": "keep", "opponentHand": "mulligan", "first": "opponent"},
         {"deckHand": null, "opponentHand": null, "first": null}
-    ]);
-    let body = request(3, &variants, &all(), 4);
+    ])
+}
+
+/// 24 parties. Un fil les additionne une à une, quatre additionnent des sommes : la même synthèse, rejouée comprise.
+#[test]
+fn les_values_d_une_campagne_ne_dependent_ni_des_fils_ni_du_moment() {
+    let campaign = read(&request(2, &four(), &json!(["values"]), 4)).unwrap();
+    let played = |count| campaign.play(threads(count)).unwrap().write();
+    let alone = played(1);
+
+    assert_eq!(alone, played(1));
+    assert_eq!(alone, played(4));
+}
+
+/// Les mêmes 24 parties, jouées seules puis additionnées ici, nombre par nombre sous son chemin : ce que la campagne écrit.
+#[test]
+fn les_values_d_une_campagne_sont_la_somme_de_celles_de_ses_parties() {
+    let campaign = read(&request(2, &four(), &json!(["values"]), 1)).unwrap();
+    let synthesis: Value = serde_json::from_str(&campaign.play(threads(2)).unwrap().write()).unwrap();
+    let mut written = BTreeMap::new();
+    for opponent in synthesis["opponents"].as_array().unwrap() {
+        for row in opponent["values"].as_array().unwrap() {
+            let mut counts = row.clone();
+            let variant = counts.as_object_mut().unwrap().remove("variant").unwrap();
+            add_numbers(&mut written, &format!("{} {variant}", opponent["lists"][0]), &counts);
+        }
+    }
+
+    let mut summed = BTreeMap::new();
+    for rank in 0..campaign.games() {
+        let game = campaign.game(rank).unwrap();
+        let (first, values) = valued(&campaign, &game);
+        let mut variant = to_json(&game.variant);
+        variant["position"] = json!(if first { "first" } else { "second" });
+        add_numbers(
+            &mut summed,
+            &format!("\"{}\" {variant}", game.opponent),
+            &to_json(&values),
+        );
+    }
+
+    assert!(!written.is_empty());
+    assert_eq!(written, summed);
+}
+
+fn valued(campaign: &Campaign, game: &CampaignGame<'_>) -> (bool, ValueCount) {
+    let (imposed, behaviours) = (game.variant.imposed(), campaign.behaviours());
+    let (_, _, count, values) =
+        whole_game::play_valued(&campaign.origin(game), imposed, behaviours, 0, "", MAX_TURNS).unwrap();
+
+    (count.first, values)
+}
+
+/// Chaque nombre sous son chemin, une ligne de tour nommée par son tour.
+fn add_numbers(into: &mut BTreeMap<String, i64>, path: &str, value: &Value) {
+    match value {
+        Value::Object(object) => {
+            for (key, inner) in object.iter().filter(|(key, _)| *key != "turn") {
+                add_numbers(into, &format!("{path}.{key}"), inner);
+            }
+        }
+        Value::Array(rows) => {
+            for row in rows {
+                add_numbers(into, &format!("{path}[{}]", row["turn"]), row);
+            }
+        }
+        number => *into.entry(path.to_owned()).or_default() += number.as_i64().unwrap(),
+    }
+}
+
+/// Le format est le même dans les deux cas ; `values` n'ajoute que sa clef, et relever ne change aucun autre compte.
+#[test]
+fn demander_les_values_n_ajoute_que_leur_clef() {
+    let played = |parts: &[&str]| -> Value {
+        let campaign = read(&request(1, &four(), &json!(parts), 1)).unwrap();
+        serde_json::from_str(&campaign.play(threads(1)).unwrap().write()).unwrap()
+    };
+    let others = ["actions", "measures", "opening_hand", "variants"];
+    let bare = played(&others);
+    let mut with = played(&[&others[..], &["values"]].concat());
+
+    assert_eq!(bare["format"], "1.1");
+    for opponent in with["opponents"].as_array_mut().unwrap() {
+        let values = opponent.as_object_mut().unwrap().remove("values").unwrap();
+        assert!(!values.as_array().unwrap().is_empty());
+    }
+    assert_eq!(with, bare);
+}
+
+/// Toutes les parts d'E14 : la synthèse que la garde PHP relit.
+#[test]
+fn la_synthese_suivie_est_celle_que_le_moteur_joue() {
+    let what = "Une campagne de 36 parties et la synthèse que le moteur en rend (cyberpunk E14/3.1) ; CAMPAIGN_WRITE=1 la réécrit.";
+
+    tracked("campaign-vector.json", what, &all());
+}
+
+/// Les mêmes parties, leurs values à la place des autres comptes.
+#[test]
+fn les_values_suivies_sont_celles_que_le_moteur_releve() {
+    let what =
+        "Les 36 parties de campaign-vector.json et leurs values (cyberpunk E16/3.1) ; CAMPAIGN_WRITE=1 la réécrit.";
+
+    tracked("campaign-values-vector.json", what, &json!(["variants", "values"]));
+}
+
+fn tracked(file: &str, what: &str, parts: &Value) {
+    let path = format!("{}/tests/{file}", env!("CARGO_MANIFEST_DIR"));
+    let body = request(3, &four(), parts, 4);
     let campaign = read(&body).unwrap();
     let synthesis = campaign.play(threads(2)).unwrap().write();
-    let what = "Une campagne de 36 parties et la synthèse que le moteur en rend (cyberpunk E14/3.1) ; CAMPAIGN_WRITE=1 la réécrit.";
     let written = format!(
         "{{\"header\":{},\"seed\":{},\"configuration\":{},\"synthesis\":{synthesis}}}\n",
         json!({"what": what}),
@@ -400,11 +504,11 @@ fn la_synthese_suivie_est_celle_que_le_moteur_joue() {
         body["configuration"]
     );
     if std::env::var_os(WRITE).is_some() {
-        return fs::write(VECTOR, written).unwrap();
+        return fs::write(path, written).unwrap();
     }
 
     assert!(
-        fs::read_to_string(VECTOR).unwrap() == written,
-        "tests/campaign-vector.json n'est plus ce que le moteur joue"
+        fs::read_to_string(path).unwrap() == written,
+        "tests/{file} n'est plus ce que le moteur joue"
     );
 }

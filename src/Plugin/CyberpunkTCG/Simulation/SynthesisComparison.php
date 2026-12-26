@@ -17,7 +17,7 @@ final class SynthesisComparison
 {
     private const array BY_POSITION = ['actions', 'measures', 'openingHand'];
 
-    /** Beside the positions; a synthesis in format 1.0 has no `values`. */
+    /** Beside the positions; `values` is not written when it is not asked. */
     private const array BY_OPPONENT = ['variants', 'values'];
 
     /**

@@ -854,13 +854,15 @@ le limite, la mesure du plafond de fils et ce qu'il donne pour une campagne. Le 
 |---|---|
 | `campaign/configuration.rs` | la configuration relue, chaque clef exigée ; une variante dite en sièges |
 | `campaign/mod.rs` | [le rang et la graine d'une partie](campaign.md#le-rang), les parties jouées, une seule rejouée |
-| `campaign/synthesis.rs` | les comptes additionnés par signature, les variantes d'un départ comparées, la synthèse écrite |
+| `campaign/synthesis.rs` | les comptes et les values additionnés par signature, les variantes d'un départ comparées, la synthèse écrite |
 | `routes/campaign.rs` | la route : le corps lu, une partie interrompue nommée par son rang |
 
 **Le nombre de fils ne change pas un octet** : un fil prend un départ entier, toutes ses variantes à la suite, et des entiers rangés par nom
 s'additionnent dans n'importe quel ordre. Le partage du travail est au core (`threads::fold`). Une petite campagne jouée est suivie,
-`native/cyberpunk/tests/campaign-vector.json` : le moteur la tient à l'octet, et la garde du plugin la relit
-(`CyberpunkCampaignPlayedTest`).
+`native/cyberpunk/tests/campaign-vector.json`, et ses values dans `campaign-values-vector.json` : le moteur les tient à l'octet, et la garde du
+plugin les relit (`CyberpunkCampaignPlayedTest`).
+
+**Les values ne se relèvent que demandées** : la campagne joue alors `play_valued()`, et `play_counted()` sinon.
 
 <a id="les-comptes-d-une-partie"></a>
 ## Les comptes d'une partie — `count/`
@@ -892,7 +894,7 @@ Ce que [la synthèse d'une campagne](synthesis.md) compte d'UNE partie, tenu pen
 ### Les values d'une partie — `count/values.rs`
 
 [`values`](synthesis.md#values), pour une partie et ses deux sièges ([E16/2.1](../../../../../docs/tasks/cyberpunk/E16-values/2.1-le-releve-des-values-d-une-partie.md)).
-Aucune campagne ne les additionne encore.
+[Une campagne](#une-campagne) les additionne par variante et par position quand sa configuration les demande.
 
 - **Un tour est fini quand le suivant commence** : le relevé se prend sur l'état que laisse `begin_turn` (8.18). Une partie gagnée avant ce pas,
   même à l'ouverture de l'overtime (8.17), ne laisse rien pour son dernier tour.

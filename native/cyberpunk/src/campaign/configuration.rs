@@ -11,8 +11,8 @@ use serde_json::Value;
 use crate::policy::CpuBehaviour;
 use crate::setup::{Imposed, OpeningHand};
 
-/// Le format lu et écrit, celui de la configuration comme de la synthèse.
-pub const FORMAT: &str = "1.0";
+/// Le format lu ; la synthèse a [le sien](super::synthesis::FORMAT).
+const FORMAT: &str = "1.0";
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -75,6 +75,7 @@ pub enum Part {
     Measures,
     OpeningHand,
     Variants,
+    Values,
 }
 
 impl Player {
