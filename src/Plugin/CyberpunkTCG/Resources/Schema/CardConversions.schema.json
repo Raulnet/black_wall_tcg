@@ -1,0 +1,217 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cyberpunk/card-conversions.schema.json",
+  "title": "Cyberpunk TCG — les cartes qui modulent chaque défaut, et les conversions de chaque carte",
+  "description": "L'artefact dérivé de cyberpunk E16/2.2, à côté du CardAst : le CardAst dit ce qu'une carte fait, celui-ci ce qu'elle échange. Écrit par `cyberpunk:values:cards` depuis l'export suivi du CardAst, marks.json et values.json, jamais à la main.",
+  "$comment": "Version 1.0 (cyberpunk E16/2.2). Ajouter est une version mineure ; retirer, renommer ou changer un sens est une majeure (ADR 0911).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "game", "writtenBy", "computedFrom", "counts", "idleMarks", "unfiled", "withoutText", "defaults", "cards"],
+  "properties": {
+    "schemaVersion": {"const": "1.0"},
+    "game": {"const": "cyberpunk_tcg"},
+    "writtenBy": {"type": "string", "minLength": 1},
+    "computedFrom": {
+      "description": "La version du CardAst, de marks.json et de values.json.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cards", "marks", "values"],
+      "properties": {"cards": {"type": "string", "minLength": 1}, "marks": {"type": "string", "minLength": 1}, "values": {"type": "string", "minLength": 1}}
+    },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cards", "filed", "unfiled", "withoutText", "unmatched", "unread"],
+      "properties": {
+        "cards": {"type": "integer", "minimum": 0},
+        "filed": {"type": "integer", "minimum": 0},
+        "unfiled": {"type": "integer", "minimum": 0},
+        "withoutText": {"type": "integer", "minimum": 0},
+        "unmatched": {"type": "integer", "minimum": 0},
+        "unread": {"type": "integer", "minimum": 0}
+      }
+    },
+    "idleMarks": {
+      "description": "Les lignes de marks.json qu'aucune carte ne rencontre.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {"type": "string", "pattern": "^[a-z]+(_[a-z]+)*$"}
+    },
+    "unfiled": {
+      "description": "Les cartes qui ont un texte et ne se rattachent à aucun défaut.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {"$ref": "#/$defs/Slug"}
+    },
+    "withoutText": {"description": "Les cartes sans capacité, rattachées à aucun défaut.", "type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/Slug"}},
+    "defaults": {
+      "description": "Un par défaut de values.json, dans son ordre, même quand aucune carte ne le module.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["default", "cards"],
+        "properties": {
+          "default": {"type": "string", "pattern": "^[a-z]+(_[a-z]+)*$"},
+          "cards": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["card", "how"],
+              "properties": {
+                "card": {"$ref": "#/$defs/Slug"},
+                "how": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}}
+              }
+            }
+          }
+        }
+      }
+    },
+    "cards": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/Card"}}
+  },
+  "$defs": {
+    "Slug": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"},
+    "Card": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["card", "type", "status", "conversions"],
+      "properties": {
+        "card": {"$ref": "#/$defs/Slug"},
+        "type": {"enum": ["Unit", "Legend", "Gear", "Program"]},
+        "status": {"enum": ["filed", "unfiled", "without_text"]},
+        "defaults": {
+          "description": "Sans `line` : lu d'un champ imprimé.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["default", "how"],
+            "properties": {
+              "default": {"type": "string", "pattern": "^[a-z]+(_[a-z]+)*$"},
+              "how": {"type": "string", "minLength": 1},
+              "line": {"type": "integer", "minimum": 0}
+            }
+          }
+        },
+        "conversions": {
+          "description": "Sans `line` : une façon d'utiliser la carte, lue de ses champs imprimés.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["on", "moves"],
+            "properties": {
+              "line": {"type": "integer", "minimum": 0},
+              "on": {"$ref": "#/$defs/On"},
+              "moves": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/Move"}}
+            }
+          }
+        },
+        "values": {
+          "description": "Les values que la carte fait bouger, une fois chacune.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["value", "who", "direction", "lines", "contingent"],
+            "properties": {
+              "value": {"description": "Une value de values.json (`values[].id`).", "type": "string", "pattern": "^value_[a-z_]+$"},
+              "who": {"$ref": "#/$defs/Side"},
+              "direction": {"enum": ["up", "down"]},
+              "lines": {
+                "description": "Les lignes de son texte qui le font ; vide quand seuls ses champs imprimés le font.",
+                "type": "array",
+                "items": {"type": "integer", "minimum": 0}
+              },
+              "contingent": {
+                "description": "Vrai quand rien ne le fait sans une condition, un choix ou un « may ». Un déclencheur n'en est pas une : il se lit dans `on`.",
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "unmatched": {
+          "description": "Les instructions qu'aucune ligne de marks.json ne reconnaît.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["line", "verb", "text"],
+            "properties": {"line": {"type": "integer", "minimum": 0}, "verb": {"type": "string", "minLength": 1}, "text": {"type": "string", "minLength": 1}}
+          }
+        },
+        "unread": {
+          "description": "Ce que le compilateur n'a pas lu.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["line", "text"],
+            "properties": {"line": {"type": "integer", "minimum": 0}, "text": {"type": "string", "minLength": 1}}
+          }
+        }
+      }
+    },
+    "Side": {"description": "`each` : les deux joueurs ; `any` : l'un des deux, que le texte ne dit pas.", "enum": ["you", "rival", "each", "any"]},
+    "On": {
+      "description": "Ce qui le déclenche.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind"],
+      "properties": {
+        "kind": {"enum": ["played", "sold", "called", "solo", "triggered", "activated", "persistent", "replacement", "program_effect"]},
+        "triggers": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+        "text": {"type": "string", "minLength": 1},
+        "quick": {"const": true},
+        "cost": {"type": "string", "minLength": 1}
+      }
+    },
+    "Move": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["resource", "who", "direction", "amount", "lasts"],
+      "properties": {
+        "resource": {"enum": ["hand", "deck", "eddies", "power", "gigs"]},
+        "who": {"$ref": "#/$defs/Side"},
+        "direction": {
+          "description": "`gain`, `lose` : la ressource bouge. `counts`, `does_not_count` : elle ne bouge pas, une Unit entre dans le relevé de `value_power` ou en sort.",
+          "enum": ["gain", "lose", "counts", "does_not_count"]
+        },
+        "amount": {"description": "`null` quand le texte ne donne pas de nombre ; `equalTo` ou `of` dit alors ce que c'est.", "type": ["integer", "null"]},
+        "upTo": {"const": true},
+        "each": {"description": "Le montant compte une fois par…", "type": "string", "minLength": 1},
+        "equalTo": {"type": "string", "minLength": 1},
+        "of": {"type": "string", "minLength": 1},
+        "lasts": {"enum": ["once", "each_turn", "in_play", "for_good", "this_turn", "until_your_next_turn", "turn_played", "during_your_turn", "next_turn"]},
+        "attacks": {
+          "description": "Quand une carte posée ce tour peut attaquer, et donc entrer dans `value_power`.",
+          "enum": ["this_turn", "next_turn", "never"]
+        },
+        "attacksThisTurnIf": {"type": "string", "minLength": 1},
+        "value": {"description": "Une value de values.json (`values[].id`).", "type": "string", "pattern": "^value_[a-z_]+$"},
+        "rate": {"description": "Un taux de values.json (`rates[].id`), quand la règle en fournit un.", "type": "string", "pattern": "^[a-z_]+$"},
+        "contingent": {
+          "description": "Ce dont la ligne dépend.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "text"],
+            "properties": {
+              "kind": {"enum": ["condition", "unless", "optional", "choice", "if_you_do", "otherwise", "instead", "cost_change", "from", "if"]},
+              "text": {"type": "string", "minLength": 1}
+            }
+          }
+        }
+      }
+    }
+  }
+}

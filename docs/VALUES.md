@@ -204,9 +204,11 @@ de la même façon :
 | **dérivée** | une commande | les cartes qui modulent chaque défaut, et les conversions de chaque carte |
 | **vérifiée** | une garde | que les règles citées disent toujours la même chose, et que la part dérivée est à jour |
 
-- **Les conversions d'une carte vivront dans un artefact dérivé, à côté du CardAst.** Le CardAst (le texte d'une carte
-  compilé en données) dit ce qu'une carte *fait* ; l'artefact dira ce qu'elle *échange*. Le schéma du CardAst ne bouge
-  pas. **Cet artefact n'est pas encore écrit.**
+- **Les conversions d'une carte vivent dans un artefact dérivé, à côté du CardAst.** Le CardAst (le texte d'une carte
+  compilé en données) dit ce qu'une carte *fait* ; l'artefact dit ce qu'elle *échange*. Le schéma du CardAst ne bouge
+  pas.
+- **La marque d'une carte ne dit pas quelle règle elle module** : une table écrite à la main le dit, une fois par marque et
+  jamais par carte. Une carte qu'aucune ligne ne range est publiée comme telle.
 - **Une règle citée porte** son numéro, la révision où elle a été lue et l'empreinte de son texte. La garde
   distingue alors deux cas : le même texte sous un autre numéro (on corrige l'adresse) et un autre texte sous le même
   numéro (on relit la déclaration).
@@ -215,8 +217,8 @@ de la même façon :
 - **Un jeu ne reprend rien du dossier d'un autre**
   ([ADR 0064](adr/0064-un-plugin-ne-partage-aucun-outil-avec-un-autre.md)).
 
-**La commande qui dérive les cartes n'existe encore pour aucun jeu.** La garde des règles, le relevé des values en partie et
-leur lecture en courbes existent pour un jeu, le premier de [la table](#jeux).
+La dérivation des cartes, la garde des règles, le relevé des values en partie et leur lecture en courbes existent pour un
+jeu, le premier de [la table](#jeux).
 
 <a id="limites"></a>
 ## 10. Ce que les values ne disent pas
@@ -245,7 +247,7 @@ texte ci-dessus les porte.
 
 | Jeu | Son dossier de values |
 |---|---|
-| Cyberpunk TCG | [`src/Plugin/CyberpunkTCG/document/values/`](../src/Plugin/CyberpunkTCG/document/values/README.md) — première déclaration, à corriger ; règles citées gardées, relevés rendus par une campagne, courbes lues avec leur marge, [étude](../src/Plugin/CyberpunkTCG/document/study/values/README.md) de neuf listes |
+| Cyberpunk TCG | [`src/Plugin/CyberpunkTCG/document/values/`](../src/Plugin/CyberpunkTCG/document/values/README.md) — première déclaration, à corriger ; règles citées gardées, [cartes dérivées](../src/Plugin/CyberpunkTCG/document/values/cards.md), relevés rendus par une campagne, courbes lues avec leur marge, [étude](../src/Plugin/CyberpunkTCG/document/study/values/README.md) de neuf listes |
 | One Piece Card Game | pas encore |
 | Riftbound | pas encore |
 | Magic | pas encore |

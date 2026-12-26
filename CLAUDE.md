@@ -286,6 +286,10 @@ php bin/console cyberpunk:ast:report-unparsed --set=welcometonightcityretail    
 make cyberpunk-ast-generate
 make cyberpunk-ast-report
 make cyberpunk-ast-coverage                                       # cyberpunk-ast-coverage-check is its guard
+# The cards that modulate each rule default and what each card consumes and brings, derived from the tracked export of the
+# CardAst into `resources/card-conversions/cyberpunk_tcg.json` and `src/Plugin/CyberpunkTCG/document/values/cards.md`, no database
+php bin/console cyberpunk:values:cards --card=bootleg-black-sapphire-show         # one card printed, nothing written; --check
+make cyberpunk-values-cards                                       # rewrites both; make cyberpunk-values-cards-check is its guard
 # Its interaction keys counted on the tracked corpus and the nine lists, no database, no network; what the index does not read
 php bin/console cyberpunk:interactions:report --format=markdown     # --graphs (each list's graph), --deck=gig_control_ggy
 php bin/console onepiece:rules:import                             # French reference locale, its own parser

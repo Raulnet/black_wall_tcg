@@ -125,6 +125,10 @@ de la mise en place à la victoire.
   règle, taux, values nommées et leurs lignes de base. [Le dossier des values](document/values/README.md) dit la même chose en
   toutes lettres, ce qu'un test tient : les deux se corrigent ensemble. Chaque règle citée y porte l'empreinte de son texte,
   que `make rules-check` relit — [la garde](../../../tools/rules/cyberpunk/README.md#values).
+- **Les cartes qui modulent un défaut et les conversions de chaque carte sont dérivées** du CardAst (`Values/`) : `cyberpunk:values:cards`
+  écrit `resources/card-conversions/cyberpunk_tcg.json` et `document/values/cards.md`, suivis. Seul le lien d'une marque à un défaut est
+  écrit à la main (`Resources/Values/marks.json`), sans nommer de carte ; ce qu'aucune marque ne prend est publié —
+  [comment](document/values/README.md#conversions).
 - **Les courbes de values d'une campagne se lisent de sa synthèse** (`Simulation/Values/CyberpunkValuesReading`) : chaque value en
   pourcentage de sa référence, la value agrégée, par adversaire, position et variante, chaque point avec ses parties, son écart et sa
   marge — [la lecture et la formule de la marge](document/values/README.md#lecture). Aucune étiquette de deck n'en sort.
@@ -367,6 +371,7 @@ php bin/console cyberpunk:keywords:discover --format=json       # --corpus, --di
 make cyberpunk-ast-generate ARGS="--set=welcometonightcityretail"  # un CardAst par carte ; --card, --dry-run
 make cyberpunk-ast-report ARGS="--set=welcometonightcityretail"    # nœuds unparsed et lignes non lues, par Set
 make cyberpunk-ast-coverage                                      # réécrit la couverture suivie ; -check est son garde
+make cyberpunk-values-cards                                      # les conversions des cartes, après un changement du corpus ; -check est son garde
 php bin/console cyberpunk:interactions:report --format=markdown  # les clefs d'interaction, ce que l'index ne lit pas ; --graphs, --deck=
 ```
 

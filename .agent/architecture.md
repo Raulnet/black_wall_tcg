@@ -235,6 +235,7 @@ connaîtrait : c'est ce qui permet au Core d'y écrire sans savoir qu'un plugin 
 resources/
 ├── lua/cards/{game_slug}/{card_id}.lua
 ├── lua/combos/{game_slug}/{combo_name}.lua
+├── card-conversions/{game_slug}.json
 └── deck-baseline/{game_slug}.json
 ```
 
