@@ -56,7 +56,9 @@ Dix tasks, cadrées le 2026-12-26. Elles reprennent les neuf fiches de [la propo
 
 **Tranché par Raulnet le 2026-12-26, une question à la fois** ([ADR 0913](../../../adr/0913-la-recherche-de-cyberpunk-est-sans-memoire-tire-au-hasard-descend-par-ucb1-dans-un-arbre-partage-et-une-combo-est-une-suite-de-cartes-jouees.md)) : aucune mémoire du siège ; tirage uniforme de ce qui est caché ; UCB1, l'action la plus essayée, un seul arbre partagé, une nulle pour une demi-victoire ; la carte d'un effet en cours se lit ; deux budgets, mesurés à 50, 200, 1 000 et 5 000 tirages ; une combo est une suite de cartes jouées, comptée depuis le graphe et parmi les plus jouées, sous tout comportement, avec quatre mesures et son tour moyen.
 
-**Restent ouverts** : les volumes de la mesure (4.1) et de l'étude (5.1), les deux budgets à retenir sur la mesure (4.1), la limite des suites hors du graphe (1.2).
+**Tranché par Raulnet le 2026-12-26, à la livraison de la 1.2** ([ADR 0914](../../../adr/0914-une-suite-de-combo-ecrit-le-tour-entier-et-les-suites-du-graphe-ont-la-meme-limite-que-les-autres.md)) : un tour d'une suite s'écrit en entier ; les suites du graphe ont la même limite que les autres, 100 par signature, position et longueur.
+
+**Restent ouverts** : les volumes de la mesure (4.1) et de l'étude (5.1), les deux budgets à retenir sur la mesure (4.1).
 
 ## Hors périmètre
 
