@@ -31,7 +31,7 @@ tasks avec Raulnet **au moment de la démarrer**, jamais avant.
 | **E13** | [Vitesse du moteur Rust](E13-vitesse-du-moteur-rust/README.md) | jouer ses simulations aussi vite que son profil le permet, et dire au jeu suivant comment migrer | cadrée le 2026-12-23 (treize fiches — ADR 0891, 0892, 0893, 0894, 0895) ; **fermée le 2026-12-23**, 13 fiches sur 13 |
 | **E14** | [Simulations](E14-simulations/README.md) | décrire une campagne par une configuration, la jouer sur le Rust et comparer ses synthèses | fermée le 2026-12-25 (dix-neuf fiches — ADR 0897, ADR 0900, ADR 0903, ADR 0905, ADR 0906, ADR 0907), 19/19 : une campagne se décrit, se joue sur le Rust et se compare ; la première étude est publiée |
 | **E15** | [Siège MCTS](E15-siege-mcts/README.md) | décider par une recherche MCTS sans plan, et compter les combos qu'elle joue | proposée, non cadrée (ADR 0896, ADR 0897) |
-| **E16** | [Values](E16-values/README.md) | déclarer les values d'un deck, les mesurer contre les règles et contre l'adversaire, et lire le comportement du deck sur leur courbe | cadrée le 2026-12-25 et le 2026-12-26 (onze fiches — ADR 0908, ADR 0909, ADR 0910, ADR 0911), 5/11 |
+| **E16** | [Values](E16-values/README.md) | déclarer les values d'un deck, les mesurer contre les règles et contre l'adversaire, et lire le comportement du deck sur leur courbe | cadrée le 2026-12-25 et le 2026-12-26 (onze fiches — ADR 0908, ADR 0909, ADR 0910, ADR 0911), 6/11 |
 
 **L'ordre est celui de Raulnet** (2026-12-08) : le moteur d'abord, et dans le moteur, le démarrage d'une partie
 d'abord. L'IA est le but ; elle est la dernière parce qu'elle décide dans une partie que le moteur doit savoir jouer.
