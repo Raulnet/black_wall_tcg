@@ -2,8 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "cyberpunk_tcg/campaign-combos.schema.json",
   "title": "Cyberpunk TCG — les combos d'une campagne de simulations",
-  "description": "La partie `combos` d'une position de la synthèse : les cartes liées que chaque siège joue tour après tour, par 2, 3 et 4, dans une fenêtre de quatre de ses propres tours, et les suites de cartes sans aucun lien. Le sens de chaque compte : `document/engine/combos.md`.",
-  "$comment": "Contrat de la fiche cyberpunk E15/1.2 (ADR 0897, 0909, 0913, 0914, 0915, 0916). Le moteur ne l'écrit pas encore : la fiche E15/3.3 verse ces définitions dans `CampaignSynthesis.schema.json`, par une version mineure, et retire ce fichier. L'ordre des lignes, leur unicité, les liens entre les cartes d'une ligne, la présence de chaque début, la limite, les bornes de `gap` et l'accord d'une façon avec ses cartes ne se disent pas ici.",
+  "description": "La partie `combos` d'une position de la synthèse : les cartes liées que chaque siège joue dans une fenêtre de quatre de ses propres tours, par 2, 3 et 4, et les suites de cartes sans aucun lien ; celles qui creusent le plus de value. Le sens de chaque compte : `document/engine/combos.md`.",
+  "$comment": "Contrat de la fiche cyberpunk E15/1.2 (ADR 0897, 0909, 0913 à 0918). Les points de la value sont une proposition que Raulnet n'a pas tranchée. Le moteur ne l'écrit pas encore : la fiche E15/3.3 verse ces définitions dans `CampaignSynthesis.schema.json`, par une version mineure, et retire ce fichier. L'ordre des lignes, leur unicité, les liens entre les cartes d'une ligne, la présence de chaque début, la limite, les bornes de `gap` et l'accord d'une façon avec ses cartes ne se disent pas ici.",
   "$ref": "#/$defs/Combos",
   "$defs": {
     "Card": {
@@ -17,14 +17,19 @@
       "additionalProperties": false,
       "required": [
         "limit",
+        "points",
         "deck",
         "opponent"
       ],
       "properties": {
         "limit": {
-          "description": "Le nombre de suites gardées par siège, par famille et par longueur, les plus jouées d'abord. Leurs débuts s'y ajoutent.",
+          "description": "Le nombre de suites gardées par siège, par famille et par longueur, la plus grande value totale d'abord. Leurs débuts s'y ajoutent.",
           "type": "integer",
           "minimum": 1
+        },
+        "points": {
+          "description": "L'échelle de toutes les values : ce que vaut une unité de chaque relevé.",
+          "$ref": "#/$defs/Points"
         },
         "deck": {
           "description": "Ce que le deck étudié a joué.",
@@ -33,6 +38,38 @@
         "opponent": {
           "description": "Ce que l'adversaire a joué ; il tient l'autre position.",
           "$ref": "#/$defs/Seat"
+        }
+      }
+    },
+    "Points": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "eddies",
+        "cards",
+        "power",
+        "gigs"
+      ],
+      "properties": {
+        "eddies": {
+          "description": "Un €$ de plus que la règle n'en donne, au relevé `eddies`.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "cards": {
+          "description": "Une carte de plus que la règle n'en donne, au relevé `cardsReceived`.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "power": {
+          "description": "Un point de Power, au relevé `attackPower`.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "gigs": {
+          "description": "Un Gig de plus que la règle n'en donne, au relevé `gigs`.",
+          "type": "integer",
+          "minimum": 0
         }
       }
     },
@@ -115,6 +152,7 @@
         "cards",
         "games",
         "wins",
+        "value",
         "startTurn",
         "gap",
         "powerPlayed",
@@ -127,7 +165,7 @@
       ],
       "properties": {
         "cards": {
-          "description": "Ce qui nomme la ligne : ses cartes dans l'ordre joué, chacune à un tour postérieur à la précédente. Son début est la ligne dont `cards` est celui-ci sans sa dernière carte.",
+          "description": "Ce qui nomme la ligne : ses cartes dans l'ordre où elles ont été jouées, d'un tour à l'autre comme dans un même tour. Son début est la ligne dont `cards` est celui-ci sans sa dernière carte.",
           "type": "array",
           "minItems": 2,
           "maxItems": 4,
@@ -145,12 +183,16 @@
           "type": "integer",
           "minimum": 0
         },
+        "value": {
+          "description": "L'écart qu'elle creuse, en points : ce que gagne ce siège moins ce que gagne l'autre, sur les tours de la fois retenue ; `total` divisé par `games` est la value moyenne par partie, et `total` classe les lignes.",
+          "$ref": "#/$defs/Balance"
+        },
         "startTurn": {
-          "description": "Le tour propre du siège où elle commence, son 1er, son 2e… ; `total` divisé par `games` est le tour moyen de départ.",
+          "description": "Le tour propre du siège où la fois retenue commence, son 1er, son 2e… ; `total` divisé par `games` est le tour moyen de départ.",
           "$ref": "#/$defs/Measure"
         },
         "gap": {
-          "description": "Les tours propres du siège entre sa première carte et sa dernière, de 1 à 3 par partie ; `total` divisé par `games` est l'écart moyen.",
+          "description": "Les tours propres du siège entre sa première carte et sa dernière, de 0 à 3 par partie ; `total` divisé par `games` est l'écart moyen.",
           "$ref": "#/$defs/Measure"
         },
         "powerPlayed": {
@@ -194,6 +236,7 @@
         "cards",
         "games",
         "wins",
+        "value",
         "startTurn",
         "gap",
         "powerPlayed",
@@ -205,7 +248,7 @@
       ],
       "properties": {
         "cards": {
-          "description": "Ce qui nomme la ligne : ses cartes dans l'ordre joué, chacune à un tour postérieur à la précédente. Son début est la ligne dont `cards` est celui-ci sans sa dernière carte.",
+          "description": "Ce qui nomme la ligne : ses cartes dans l'ordre où elles ont été jouées, d'un tour à l'autre comme dans un même tour. Son début est la ligne dont `cards` est celui-ci sans sa dernière carte.",
           "type": "array",
           "minItems": 2,
           "maxItems": 4,
@@ -223,12 +266,16 @@
           "type": "integer",
           "minimum": 0
         },
+        "value": {
+          "description": "L'écart qu'elle creuse, en points : ce que gagne ce siège moins ce que gagne l'autre, sur les tours de la fois retenue ; `total` divisé par `games` est la value moyenne par partie, et `total` classe les lignes.",
+          "$ref": "#/$defs/Balance"
+        },
         "startTurn": {
-          "description": "Le tour propre du siège où elle commence, son 1er, son 2e… ; `total` divisé par `games` est le tour moyen de départ.",
+          "description": "Le tour propre du siège où la fois retenue commence, son 1er, son 2e… ; `total` divisé par `games` est le tour moyen de départ.",
           "$ref": "#/$defs/Measure"
         },
         "gap": {
-          "description": "Les tours propres du siège entre sa première carte et sa dernière, de 1 à 3 par partie ; `total` divisé par `games` est l'écart moyen.",
+          "description": "Les tours propres du siège entre sa première carte et sa dernière, de 0 à 3 par partie ; `total` divisé par `games` est l'écart moyen.",
           "$ref": "#/$defs/Measure"
         },
         "powerPlayed": {
@@ -262,7 +309,7 @@
       }
     },
     "Ways": {
-      "description": "Les façons dont une combo a été jouée : tout ce que le siège a joué du tour de sa première carte à celui de sa dernière.",
+      "description": "Les façons dont une combo a été jouée : tout ce que le siège a joué du tour de sa première carte à celui de sa dernière, la fois retenue de chaque partie.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -296,9 +343,9 @@
       ],
       "properties": {
         "turns": {
-          "description": "Les tours entiers, tours sautés compris : un de plus que l'écart, donc parfois plus que la combo n'a de cartes.",
+          "description": "Les tours entiers, tours sautés compris : un de plus que l'écart.",
           "type": "array",
-          "minItems": 2,
+          "minItems": 1,
           "maxItems": 4,
           "items": {
             "$ref": "#/$defs/PlayedTurn"
@@ -329,7 +376,8 @@
       "required": [
         "length",
         "distinct",
-        "plays"
+        "plays",
+        "value"
       ],
       "properties": {
         "length": {
@@ -349,6 +397,10 @@
           "description": "La somme des parties de chacune ; une partie y est autant de fois qu'elle a joué de suites écartées.",
           "type": "integer",
           "minimum": 0
+        },
+        "value": {
+          "description": "La somme de leurs values totales, en points.",
+          "type": "integer"
         }
       }
     },
@@ -369,6 +421,25 @@
           "description": "La part de cette somme faite dans les parties gagnées.",
           "type": "integer",
           "minimum": 0
+        }
+      }
+    },
+    "Balance": {
+      "description": "Une somme qui peut être négative.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "total",
+        "inWins"
+      ],
+      "properties": {
+        "total": {
+          "description": "La somme sur les parties de la ligne.",
+          "type": "integer"
+        },
+        "inWins": {
+          "description": "La part de cette somme faite dans les parties gagnées ; elle dépasse `total` quand les défaites coûtent.",
+          "type": "integer"
         }
       }
     }
