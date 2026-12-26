@@ -1,0 +1,259 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cyberpunk_tcg/values-reading.schema.json",
+  "title": "Cyberpunk TCG — les values lues d'une campagne",
+  "description": "Ce que `Simulation/Values/CyberpunkValuesReading` rend d'une synthèse qui porte ses `values` : chaque value en pourcentage de sa référence, la value agrégée et leurs courbes. Le sens de chaque nombre et la formule de la marge : `document/values/README.md#lecture`. Aucun verdict n'y est écrit.",
+  "$comment": "Version 1.0 (cyberpunk E16/3.2). Ajouter est une version mineure ; retirer, renommer ou changer un sens est une majeure (ADR 0911).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "class", "references", "levels"],
+  "properties": {
+    "format": {"description": "La version de CE schéma.", "const": "1.0"},
+    "class": {
+      "description": "La classe : les campagnes dont la moyenne sert de référence.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["campaigns", "withoutValues"],
+      "properties": {
+        "campaigns": {
+          "description": "Combien, celle qu'on lit comprise ; 0 quand aucune autre n'est donnée : une value située contre la classe reste alors brute.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "withoutValues": {
+          "description": "Les campagnes données qui n'ont pas compté leurs values : elles n'entrent pas dans la classe.",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "references": {"description": "Ce qui vaut 100 %, une ligne par value, dans l'ordre de `values.json`.", "type": "array", "items": {"$ref": "#/$defs/Reference"}},
+    "levels": {
+      "description": "Les quatre niveaux ; chacun additionne tout ce qu'il ne nomme pas.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["all", "byOpponent", "byPosition", "byVariant"],
+      "properties": {
+        "all": {"description": "Tous les matchs.", "$ref": "#/$defs/All"},
+        "byOpponent": {"description": "Par signature adverse.", "type": "array", "items": {"$ref": "#/$defs/ByOpponent"}},
+        "byPosition": {"description": "Par position du DECK ÉTUDIÉ : l'adversaire y a l'autre.", "type": "array", "items": {"$ref": "#/$defs/ByPosition"}},
+        "byVariant": {"description": "Par variante imposée, ses deux positions ensemble.", "type": "array", "items": {"$ref": "#/$defs/ByVariant"}}
+      }
+    }
+  },
+  "$defs": {
+    "Reference": {
+      "description": "La référence d'une value.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "kind", "first", "second"],
+      "properties": {
+        "value": {"type": "string", "pattern": "^value(_[a-z]+)+$"},
+        "kind": {"description": "Celui de `Values.schema.json`.", "enum": ["rules_baseline", "campaigns_mean", "gigs_in_play", "victory_scale"]},
+        "first": {
+          "description": "Pour qui joue premier. Vide quand la référence se lit dans chaque partie (`gigs_in_play`) ou manque.",
+          "type": "array",
+          "items": {"$ref": "#/$defs/Amount"}
+        },
+        "second": {"description": "Pour qui joue second.", "type": "array", "items": {"$ref": "#/$defs/Amount"}}
+      }
+    },
+    "Amount": {
+      "description": "Une référence à un tour ; un tour sans référence n'a pas de ligne.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["turn", "amount", "campaigns"],
+      "properties": {
+        "turn": {"type": "integer", "minimum": 1},
+        "amount": {"description": "Dans l'unité de la value.", "type": "number", "minimum": 0},
+        "campaigns": {
+          "description": "Pour `campaigns_mean`, les campagnes qui ont une note à ce tour et à cette position ; `null` sinon.",
+          "type": ["integer", "null"],
+          "minimum": 1
+        }
+      }
+    },
+    "All": {
+      "description": "Un niveau.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["games", "deck", "opponent"],
+      "properties": {
+        "games": {"description": "Les parties du niveau.", "type": "integer", "minimum": 0},
+        "deck": {"description": "Le deck étudié.", "$ref": "#/$defs/Seat"},
+        "opponent": {"description": "L'adversaire, contre les mêmes références : la seconde courbe, posée à côté.", "$ref": "#/$defs/Seat"}
+      }
+    },
+    "ByOpponent": {
+      "description": "Une signature adverse.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["signature", "games", "deck", "opponent"],
+      "properties": {
+        "signature": {
+          "description": "Le code de domaines d'un deck, tel que `Deck/CyberpunkDomainCode` l'écrit.",
+          "enum": ["bbb", "ggg", "rrr", "yyy", "bbg", "bbr", "bby", "ggb", "ggr", "ggy", "rrb", "rrg", "rry", "yyb", "yyg", "yyr", "bgr", "bgy", "bry", "gry"]
+        },
+        "games": {"description": "Les parties du niveau.", "type": "integer", "minimum": 0},
+        "deck": {"description": "Le deck étudié.", "$ref": "#/$defs/Seat"},
+        "opponent": {"description": "L'adversaire, contre les mêmes références : la seconde courbe, posée à côté.", "$ref": "#/$defs/Seat"}
+      }
+    },
+    "ByPosition": {
+      "description": "Une position.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["position", "games", "deck", "opponent"],
+      "properties": {
+        "position": {"enum": ["first", "second"]},
+        "games": {"description": "Les parties du niveau.", "type": "integer", "minimum": 0},
+        "deck": {"description": "Le deck étudié.", "$ref": "#/$defs/Seat"},
+        "opponent": {"description": "L'adversaire, contre les mêmes références : la seconde courbe, posée à côté.", "$ref": "#/$defs/Seat"}
+      }
+    },
+    "ByVariant": {
+      "description": "Une variante.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["variant", "games", "deck", "opponent"],
+      "properties": {
+        "variant": {
+          "description": "Ce qu'elle impose, `null` pour ce qu'elle laisse libre.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["deckHand", "opponentHand", "first"],
+          "properties": {
+            "deckHand": {
+              "description": "La main de départ du deck étudié : gardée, ou changée par son mulligan (règle 7.9.3) ; `null`, son comportement en décide.",
+              "enum": ["keep", "mulligan", null]
+            },
+            "opponentHand": {
+              "description": "La main de départ de l'adversaire : gardée, ou changée par son mulligan (règle 7.9.3) ; `null`, son comportement en décide.",
+              "enum": ["keep", "mulligan", null]
+            },
+            "first": {"description": "Qui joue premier (règle 7.5) ; `null`, la graine et les comportements en décident.", "enum": ["deck", "opponent", null]}
+          }
+        },
+        "games": {"description": "Les parties du niveau.", "type": "integer", "minimum": 0},
+        "deck": {"description": "Le deck étudié.", "$ref": "#/$defs/Seat"},
+        "opponent": {"description": "L'adversaire, contre les mêmes références : la seconde courbe, posée à côté.", "$ref": "#/$defs/Seat"}
+      }
+    },
+    "Seat": {
+      "description": "Les courbes d'un siège.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["aggregated", "values", "ownTurnEnd", "rivalTurnEnd"],
+      "properties": {
+        "aggregated": {"description": "La value agrégée, à la fin de son propre tour.", "type": "array", "items": {"$ref": "#/$defs/AggregatedPoint"}},
+        "values": {
+          "description": "Les values nommées, à la fin de son propre tour ; celles qui n'entrent pas dans la moyenne comprises.",
+          "type": "array",
+          "items": {"$ref": "#/$defs/Curve"}
+        },
+        "ownTurnEnd": {
+          "description": "Les relevés qu'aucune value ne nomme, bruts, à la fin de son propre tour : la taille de la main.",
+          "type": "array",
+          "items": {"$ref": "#/$defs/Readings"}
+        },
+        "rivalTurnEnd": {
+          "description": "Tous les relevés, bruts, à la fin du tour adverse qui suit : ce que l'adversaire a défait. `attackPower` y vaut 0, on n'attaque que pendant son tour. Aucune référence n'est déclarée pour ce moment.",
+          "type": "array",
+          "items": {"$ref": "#/$defs/Readings"}
+        }
+      }
+    },
+    "Curve": {
+      "description": "Une value nommée.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "unit", "aggregated", "points"],
+      "properties": {
+        "value": {"type": "string", "pattern": "^value(_[a-z]+)+$"},
+        "unit": {"type": "string", "minLength": 1},
+        "aggregated": {"description": "Entre-t-elle dans la value agrégée ?", "type": "boolean"},
+        "points": {"description": "Un point par tour atteint.", "type": "array", "items": {"$ref": "#/$defs/ValuePoint"}}
+      }
+    },
+    "Readings": {
+      "description": "Un relevé brut.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reading", "points"],
+      "properties": {
+        "reading": {"enum": ["eddies", "cardsReceived", "handSize", "attackPower", "gigs", "gigsInPlay"]},
+        "points": {"description": "Un point par tour atteint.", "type": "array", "items": {"$ref": "#/$defs/RawPoint"}}
+      }
+    },
+    "AggregatedPoint": {
+      "description": "Un tour de la courbe agrégée.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["turn", "games", "repeats", "percent"],
+      "properties": {
+        "turn": {"description": "Le tour du joueur relevé, jamais celui de la partie.", "type": "integer", "minimum": 0},
+        "games": {"description": "Les parties qui ont atteint ce point : l'échantillon.", "type": "integer", "minimum": 1},
+        "repeats": {
+          "description": "Combien de parties de ce point une même graine peut donner au plus : une par liste adverse et par variante.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "percent": {
+          "description": "La moyenne à poids égal des values `aggregated`. `spread` et `margin` y sont des PLAFONDS : la moyenne de ceux des values. `null` quand il manque la référence d'une value.",
+          "anyOf": [{"type": "null"}, {"$ref": "#/$defs/Statistics"}]
+        }
+      }
+    },
+    "ValuePoint": {
+      "description": "Un tour d'une value.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["turn", "games", "repeats", "raw", "percent"],
+      "properties": {
+        "turn": {"description": "Le tour du joueur relevé, jamais celui de la partie.", "type": "integer", "minimum": 0},
+        "games": {"description": "Les parties qui ont atteint ce point : l'échantillon.", "type": "integer", "minimum": 1},
+        "repeats": {
+          "description": "Combien de parties de ce point une même graine peut donner au plus : une par liste adverse et par variante.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "raw": {"description": "Le relevé, dans l'unité du relevé.", "$ref": "#/$defs/Statistics"},
+        "percent": {
+          "description": "En pourcentage de la référence. `null` quand la référence manque.",
+          "anyOf": [{"type": "null"}, {"$ref": "#/$defs/Statistics"}]
+        }
+      }
+    },
+    "RawPoint": {
+      "description": "Un tour d'un relevé.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["turn", "games", "repeats", "raw"],
+      "properties": {
+        "turn": {"description": "Le tour du joueur relevé, jamais celui de la partie.", "type": "integer", "minimum": 0},
+        "games": {"description": "Les parties qui ont atteint ce point : l'échantillon.", "type": "integer", "minimum": 1},
+        "repeats": {
+          "description": "Combien de parties de ce point une même graine peut donner au plus : une par liste adverse et par variante.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "raw": {"description": "Le relevé, dans son unité.", "$ref": "#/$defs/Statistics"}
+      }
+    },
+    "Statistics": {
+      "description": "Une moyenne et sa dispersion, à quatre décimales.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mean", "spread", "margin"],
+      "properties": {
+        "mean": {"description": "La moyenne des parties.", "type": "number", "minimum": 0},
+        "spread": {"description": "L'écart entre les parties (écart-type). `null` avec une seule partie.", "type": ["number", "null"], "minimum": 0},
+        "margin": {
+          "description": "La marge d'erreur sur la moyenne, à 95 %, plus ou moins. `null` quand toutes les parties peuvent venir d'une seule graine.",
+          "type": ["number", "null"],
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

@@ -125,6 +125,9 @@ de la mise en place à la victoire.
   règle, taux, values nommées et leurs lignes de base. [Le dossier des values](document/values/README.md) dit la même chose en
   toutes lettres, ce qu'un test tient : les deux se corrigent ensemble. Chaque règle citée y porte l'empreinte de son texte,
   que `make rules-check` relit — [la garde](../../../tools/rules/cyberpunk/README.md#values).
+- **Les courbes de values d'une campagne se lisent de sa synthèse** (`Simulation/Values/CyberpunkValuesReading`) : chaque value en
+  pourcentage de sa référence, la value agrégée, par adversaire, position et variante, chaque point avec ses parties, son écart et sa
+  marge — [la lecture et la formule de la marge](document/values/README.md#lecture). Aucune étiquette de deck n'en sort.
 - **Une première étude des neuf listes jouées par `baseline`** : victoires par adversaire et par position, valeur de commencer, mains de
   départ, chaque compte avec son échantillon — [l'étude](document/study/README.md), [ses tables](document/study/tables.md), générées.
 - **Le moteur lit un deck sans base** : le port du corpus imprimé servi par l'export des cartes, une liste lue en trois

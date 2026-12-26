@@ -219,7 +219,8 @@ derrière elle sont dans [le dossier des values](../values/README.md#values) ; c
 
 **Un relevé** est un entier par partie. La ligne en porte `sum`, la somme, et `squares`, la somme des carrés, chaque partie étant élevée au
 carré **avant** d'être additionnée : une partie seule vaut `{"sum": x, "squares": x²}`, et une campagne additionne. Avec `games`, c'est tout ce
-qu'il faut pour la moyenne, l'écart entre les parties et la marge d'erreur, que la synthèse n'écrit pas.
+qu'il faut pour la moyenne, l'écart entre les parties et la marge d'erreur, que la synthèse n'écrit pas :
+[la lecture des values](../values/README.md#lecture) les calcule.
 
 | Relevé | Ce qu'il compte, pour le siège | Il sert à |
 |---|---|---|

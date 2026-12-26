@@ -122,7 +122,7 @@ final class CyberpunkJsonSchema
         if (isset($schema['type']) && !$this->hasType($value, $schema['type'])) {
             return [\sprintf('%s : type attendu %s', $path, json_encode($schema['type']))];
         }
-        if (\is_int($value)) {
+        if (\is_int($value) || \is_float($value)) {
             return $this->checkBounds($value, $schema, $path);
         }
         if (\is_string($value)) {
@@ -142,13 +142,13 @@ final class CyberpunkJsonSchema
      *
      * @return list<string>
      */
-    private function checkBounds(int $value, array $schema, string $path): array
+    private function checkBounds(int|float $value, array $schema, string $path): array
     {
         if (\is_int($schema['minimum'] ?? null) && $value < $schema['minimum']) {
-            return [\sprintf('%s : %d est sous le minimum %d', $path, $value, $schema['minimum'])];
+            return [\sprintf('%s : %s est sous le minimum %d', $path, $value, $schema['minimum'])];
         }
         if (\is_int($schema['maximum'] ?? null) && $value > $schema['maximum']) {
-            return [\sprintf('%s : %d dépasse le maximum %d', $path, $value, $schema['maximum'])];
+            return [\sprintf('%s : %s dépasse le maximum %d', $path, $value, $schema['maximum'])];
         }
 
         return [];
@@ -246,6 +246,7 @@ final class CyberpunkJsonSchema
                 'string' => \is_string($value),
                 'boolean' => \is_bool($value),
                 'integer' => \is_int($value),
+                'number' => \is_int($value) || \is_float($value),
                 'null' => $value === null,
                 default => false,
             };

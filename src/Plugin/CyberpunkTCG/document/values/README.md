@@ -4,8 +4,8 @@
 > [E16/0.1](../../../../../docs/tasks/cyberpunk/E16-values/0.1-les-documents-des-values.md). La théorie, le vocabulaire et
 > la façon de lire une courbe sont dans [`docs/VALUES.md`](../../../../../docs/VALUES.md) ; à lire d'abord.
 >
-> **Aucune de ces values n'est encore calculée** : une campagne en rend [les relevés bruts](../engine/synthesis.md#values),
-> additionnés ; aucun pourcentage n'en est tiré.
+> Une campagne en rend [les relevés bruts](../engine/synthesis.md#values), additionnés ; [la lecture](#lecture) en tire les pourcentages et
+> les courbes. Aucune étude ne les publie encore.
 
 | Ce qui a été lu | Version |
 |---|---|
@@ -367,8 +367,103 @@ La moyenne se fait [à poids égal](../../../../../docs/VALUES.md#agregee), sur 
   détail, où elles disent ce que `value_gig` ne dit pas.
 - **Un 0 % dû à une référence nulle entre dans la moyenne.** Seule `value_power` peut en avoir un, au tout premier tour.
 
+<a id="lecture"></a>
+## 5. De la synthèse aux courbes
+
+[`Simulation/Values/CyberpunkValuesReading`](../../Simulation/Values/CyberpunkValuesReading.php) lit la synthèse d'une campagne et rend tout ce qui
+précède : chaque value en pourcentage, la courbe agrégée, et à côté de chaque point son échantillon. Elle ne joue rien, ne stocke rien et ne
+conclut rien. Sa forme est [`ValuesReading.schema.json`](../../Resources/Schema/ValuesReading.schema.json), version `1.0`. Toute référence est lue de
+[`values.json`](../../Resources/Values/values.json).
+
+```php
+$reading->read($synthesis);              // value_power reste brute, rien n'est agrégé
+$reading->read($synthesis, [$b, $c]);    // la classe : la campagne lue, b et c
+```
+
+| Clef | Ce qu'elle porte |
+|---|---|
+| `class` | combien de campagnes font la classe, et combien ont été écartées faute de values |
+| `references[]` | ce qui vaut 100 %, par value, position et tour |
+| `levels` | `all`, `byOpponent[]`, `byPosition[]`, `byVariant[]` : chacun additionne ce qu'il ne nomme pas |
+| `levels.….deck`, `.opponent` | les deux courbes, contre les mêmes références. La `position` est celle du deck étudié |
+| `.aggregated[]` | la value agrégée, à la fin de son propre tour |
+| `.values[].points[]` | un point : `turn`, `games`, `repeats`, `raw` (dans l'unité du relevé), `percent` |
+| `.ownTurnEnd[]`, `.rivalTurnEnd[]` | le détail, brut : la taille de la main ; les six relevés à la fin du tour adverse |
+
+`raw` et `percent` portent chacun `mean`, `spread` (l'écart entre les parties) et `margin` ([la marge](#marge)).
+
+**Cinq lectures à connaître** *(faites en écrivant ce code ; à corriger si elles ne sont pas les bonnes)* :
+
+- **Le pourcentage se prend partie par partie**, chacune contre la référence de sa position, puis se moyenne. Un niveau qui mêle les deux
+  positions mêle donc deux références. Diviser une moyenne par l'autre donnerait un autre nombre.
+- **La classe est une moyenne de notes** : chaque campagne a une note, la moyenne de son deck étudié à ce tour et à cette position, toutes ses
+  parties comprises, et toutes les notes pèsent pareil. Une campagne qui n'atteint pas ce tour n'y a pas de note.
+- **La référence est la même à tous les niveaux.** Le pourcentage contre un domaine se compare ainsi à celui contre un autre.
+- **« Tous les matchs » compte toutes les variantes jouées**, mains imposées comprises. Le deck laissé libre se lit dans `byVariant`.
+- **La fin du tour adverse reste brute** : aucune référence n'est déclarée pour ce moment.
+
+**`percent` vaut `null`** quand la référence manque : pour `value_power` sans classe, ou à un tour qu'aucune campagne de la classe n'a atteint à cette
+position. La value agrégée vaut alors `null` elle aussi : une moyenne de trois values ne se compare pas à une moyenne de quatre.
+
+**Une référence presque nulle fait exploser un pourcentage.** Aux premiers tours, presque aucune Unit ne peut attaquer : une classe à 0,17 de Power de
+moyenne met à 1 150 % celui qui en a 2. Dans l'exemple ci-dessous, `value_power` de l'adversaire vaut 0 % au tour 2, 377 % au tour 3 et 64 % au tour 4,
+et tire la courbe agrégée avec elle. Le point se lit avec sa marge, qui y est énorme.
+
+<a id="marge"></a>
+### La marge d'erreur
+
+**Proposition à valider par Raulnet** (⚖️ de [sa fiche](../../../../../docs/tasks/cyberpunk/E16-values/3.2-la-lecture-des-values.md)). Pour un point de `n` parties :
+
+```text
+écart  e = √( somme des carrés ÷ n − moyenne² )
+graines  g = n ÷ repeats
+marge  m = 1,96 × e ÷ √(g − 1)
+
+value agrégée : écart = moyenne des quatre écarts ; marge = moyenne des quatre marges
+```
+
+La vraie moyenne est dans « moyenne ± marge » 95 fois sur 100. `repeats` est le nombre de parties qu'une même graine peut donner à ce point : une par
+liste adverse et par variante.
+
+**Pourquoi diviser par `repeats`.** [Les adversaires et les variantes d'une campagne partagent leurs graines](../engine/campaign.md#la-graine) : le deck
+étudié a contre chacun les mêmes mains et les mêmes piles. Huit parties d'une même graine se ressemblent ; les compter comme huit tirages rendrait la
+marge jusqu'à √8 fois trop petite, et du bruit passerait pour une forme.
+
+**Pourquoi la moyenne des quatre marges.** Les quatre values viennent des mêmes parties et bougent ensemble, d'une façon que la synthèse ne dit pas. Leur
+moyenne ne peut pas s'écarter plus que la moyenne de leurs écarts. La formule qui les suppose indépendantes donnerait une marge deux fois plus petite
+quand les quatre sont égales, sans qu'on puisse le justifier.
+
+**Ses hypothèses, et ce qu'elle ne dit pas :**
+
+- **C'est un plafond.** Elle suppose le pire : que les parties d'une graine disent toutes la même chose, et que les quatre values montent ensemble. Ce qui
+  en sort est sorti du bruit ; ce qui n'en sort pas n'est pas forcément du bruit.
+- **Jouer contre plus d'adversaires, ou plus de variantes, ne la réduit pas.** Jouer plus de graines, si.
+- **Elle demande assez de graines**, quelques dizaines : 1,96 vient de la loi normale. Avec très peu de graines, elle est trop petite.
+- **Elle tient la référence pour exacte.** Celle de la classe est elle-même mesurée, et contient la campagne lue : ce bruit-là n'est pas compté.
+- **`null`** : pas d'écart avec une seule partie, pas de marge quand toutes les parties peuvent venir d'une seule graine.
+
+<a id="exemple"></a>
+### Un exemple joué
+
+[`campaign-values-vector.json`](../../../../../native/cyberpunk/tests/campaign-values-vector.json) : `yyr` joué par `baseline` contre trois listes jouées par
+`random`, 3 graines, 4 variantes, 36 parties. **Trois graines ne mesurent rien : l'exemple montre le calcul.** Au tour 5, tous les matchs, 34 parties du
+deck l'ont atteint, `repeats` vaut 3 × 4 = 12, donc 2,8 graines :
+
+| Value | Relevé moyen | Deck | Écart | Marge | Adversaire |
+|---|---|---|---|---|---|
+| `value_resource` | 7,44 €$ | 93,0 % | 6,2 | 9,0 | 75,0 % |
+| `value_card` | 15,00 cartes | 136,4 % | 17,8 | 25,7 | 120,2 % |
+| `value_power` | 8,47 Power | 100 % | 49,4 | 71,5 | 53,4 % |
+| `value_gig` | 6,47 Gigs | 129,4 % | 23,9 | 34,6 | 80,6 % |
+| **agrégée** | | **114,7 %** | 24,3 | 35,2 | **82,3 %** |
+
+La ligne des €$, à la main : 7,44 ÷ 8 = 93,0 %, la référence valant 8 aux deux positions ; marge = 1,96 × 6,2066 ÷ √(34 ÷ 12 − 1) = 8,98.
+
+**`value_power` y est à 100 % par construction** : faute d'une autre campagne, celle-ci est donnée pour sa propre classe. Sans classe, la lecture rend
+8,47 de Power, et ni pourcentage ni value agrégée.
+
 <a id="bootleg"></a>
-## 5. Un exemple déroulé : Bootleg Black Sapphire Show
+## 6. Un exemple déroulé : Bootleg Black Sapphire Show
 
 Un Program de coût 5, avec un Sell Tag :
 
@@ -408,7 +503,7 @@ fiche, sans vol ni carte qui change un Gig)* :
 Une même carte peut donc faire monter deux values, dont une selon le contexte.
 
 <a id="releve"></a>
-## 6. Comment le relevé des cartes a été fait
+## 7. Comment le relevé des cartes a été fait
 
 **À la main, avec un script jetable. Il n'est pas dans le dépôt et ce relevé ne se régénère pas encore.** Une commande le
 fera, dans une fiche suivante ; ses résultats iront dans un artefact dérivé à côté du CardAst, qui n'est pas écrit non
@@ -476,13 +571,14 @@ plus.
 `wakako-okada-peace-and-harmony`, `zetatech-faceplate`.
 
 <a id="aujourd-hui"></a>
-## 7. Ce qui existe déjà, et ce qui manque
+## 8. Ce qui existe déjà, et ce qui manque
 
 - **[La synthèse d'une campagne](../engine/synthesis.md#values) porte leurs relevés** quand sa configuration les demande : la
   partie `values`, les deux sièges, tour par tour, en comptes. Ses quatre
   [mesures](../engine/synthesis.md#mesures) — Power jouée, €$ dépensés, Power adverse vaincue, Gigs volés — sont des totaux
   de partie, sans découpe par tour, et du deck étudié seul.
-- **Elle est rangée par domaine adverse, par position et par variante.** Le niveau « tous les matchs » est une somme de lignes.
+- **Elle est rangée par domaine adverse, par position et par variante.** [La lecture](#lecture) en tire
+  les courbes, à quatre niveaux ; aucune route ni aucun écran ne les sert encore.
 - **L'analyse d'une liste ne dit pas encore Aggro, Late, Contrôle ou Midrange.** Elle publie des nombres
   ([ses KPI](../deck-analyse/README.md#kpi)), et l'étiquette d'un deck est son code de domaines
   ([la signature](../engine/campaign.md#signature)). Il n'y a donc rien, aujourd'hui, que la courbe puisse contredire : ce
@@ -491,7 +587,7 @@ plus.
   ([l'étude](../study/README.md#lire)) : les €$ redressés en fin de tour ne lui servent à rien.
 
 <a id="a-trancher"></a>
-## 8. Tranché
+## 9. Tranché
 
 Neuf questions étaient ouvertes à l'écriture de ce document. Raulnet les a tranchées le 2026-12-26
 ([ADR 0910](../../../../../docs/adr/0910-les-values-de-cyberpunk-se-relevent-a-la-fin-du-tour-quatre-entrent-dans-la-courbe-agregee.md)) ;

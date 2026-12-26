@@ -215,8 +215,8 @@ de la même façon :
 - **Un jeu ne reprend rien du dossier d'un autre**
   ([ADR 0064](adr/0064-un-plugin-ne-partage-aucun-outil-avec-un-autre.md)).
 
-**La commande qui dérive les cartes n'existe encore pour aucun jeu.** La garde des règles et le relevé des values en partie
-existent pour un jeu, le premier de [la table](#jeux).
+**La commande qui dérive les cartes n'existe encore pour aucun jeu.** La garde des règles, le relevé des values en partie et
+leur lecture en courbes existent pour un jeu, le premier de [la table](#jeux).
 
 <a id="limites"></a>
 ## 10. Ce que les values ne disent pas
@@ -245,7 +245,7 @@ texte ci-dessus les porte.
 
 | Jeu | Son dossier de values |
 |---|---|
-| Cyberpunk TCG | [`src/Plugin/CyberpunkTCG/document/values/`](../src/Plugin/CyberpunkTCG/document/values/README.md) — première déclaration, à corriger ; règles citées gardées, relevés rendus par une campagne |
+| Cyberpunk TCG | [`src/Plugin/CyberpunkTCG/document/values/`](../src/Plugin/CyberpunkTCG/document/values/README.md) — première déclaration, à corriger ; règles citées gardées, relevés rendus par une campagne, courbes lues avec leur marge |
 | One Piece Card Game | pas encore |
 | Riftbound | pas encore |
 | Magic | pas encore |
