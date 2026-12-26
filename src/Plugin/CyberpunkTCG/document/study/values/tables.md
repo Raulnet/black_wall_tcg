@@ -273,7 +273,7 @@ Ce que `value_power` déplace dans la courbe agrégée, en points : la moyenne d
 
 **Aucune étiquette n'est posée** : c'est une proposition, à décider par Raulnet. Les tours lus sont 1, 2, 3, 4, 5, 6, ceux qu'au moins la moitié des parties atteint dans chaque campagne et à chaque position ; le **début** est leur première moitié, la **fin** la seconde.
 
-### La règle proposée : contre la moyenne de la classe
+### La règle proposée : contre la moyenne du pool
 
 En points de value agrégée au-dessus ou au-dessous de la moyenne des neuf listes, au même tour et à la même position. **Changement** : fin moins début. **Niveau** : la moyenne de tous ces tours. **Graines** : combien il en faudrait pour qu'un changement de cette taille sorte de sa marge, s'il est réel.
 
@@ -290,16 +290,16 @@ En points de value agrégée au-dessus ou au-dessous de la moyenne des neuf list
 | `ideal_blue_mono_bbb` | second | +3,0 | +2,8 | −0,2 ± 12,7 | +2,9 ± 6,3 | plus de 100 000 | Midrange |
 | `ola_rrg` | les deux | −3,3 | −0,6 | +2,6 ± 9,9 | −1,9 ± 5,0 | 4 300 | Midrange |
 | `ola_rrg` | premier | +3,8 | +1,8 | −2,0 ± 8,4 | +2,8 ± 4,2 | 5 400 | Midrange |
-| `ola_rrg` | second | −10,3 | −3,1 | +7,2 ± 10,2 | −6,7 ± 5,1 | 600 | sans nom : sous la classe |
+| `ola_rrg` | second | −10,3 | −3,1 | +7,2 ± 10,2 | −6,7 ± 5,1 | 600 | sans nom : sous le pool |
 | `ola_rrg_jackie` | les deux | −3,2 | +0,8 | +4,1 ± 9,9 | −1,2 ± 5,0 | 1 800 | Midrange |
 | `ola_rrg_jackie` | premier | +3,9 | +2,9 | −1,0 ± 8,4 | +3,4 ± 4,2 | 23 500 | Midrange |
-| `ola_rrg_jackie` | second | −10,3 | −1,3 | +9,0 ± 10,2 | −5,8 ± 5,1 | 400 | sans nom : sous la classe |
+| `ola_rrg_jackie` | second | −10,3 | −1,3 | +9,0 ± 10,2 | −5,8 ± 5,1 | 400 | sans nom : sous le pool |
 | `ola_rry` | les deux | +3,2 | +6,0 | +2,8 ± 10,0 | +4,6 ± 5,0 | 3 900 | Midrange |
 | `ola_rry` | premier | +10,6 | +8,3 | −2,3 ± 8,5 | +9,5 ± 4,3 | 4 300 | Contrôle |
 | `ola_rry` | second | −4,3 | +3,6 | +7,9 ± 10,3 | −0,3 ± 5,1 | 600 | Midrange |
-| `relic_smasher_yyy` | les deux | −7,9 | −10,2 | −2,3 ± 11,3 | −9,1 ± 5,7 | 7 500 | sans nom : sous la classe |
-| `relic_smasher_yyy` | premier | −9,4 | −11,5 | −2,1 ± 8,3 | −10,5 ± 4,2 | 4 600 | sans nom : sous la classe |
-| `relic_smasher_yyy` | second | −6,4 | −8,8 | −2,4 ± 12,3 | −7,6 ± 6,2 | 7 800 | sans nom : sous la classe |
+| `relic_smasher_yyy` | les deux | −7,9 | −10,2 | −2,3 ± 11,3 | −9,1 ± 5,7 | 7 500 | sans nom : sous le pool |
+| `relic_smasher_yyy` | premier | −9,4 | −11,5 | −2,1 ± 8,3 | −10,5 ± 4,2 | 4 600 | sans nom : sous le pool |
+| `relic_smasher_yyy` | second | −6,4 | −8,8 | −2,4 ± 12,3 | −7,6 ± 6,2 | 7 800 | sans nom : sous le pool |
 | `yyr` | les deux | +2,8 | +1,4 | −1,4 ± 12,4 | +2,1 ± 6,2 | 23 600 | Midrange |
 | `yyr` | premier | −2,3 | −0,4 | +1,9 ± 8,7 | −1,4 ± 4,3 | 6 600 | Midrange |
 | `yyr` | second | +7,9 | +3,3 | −4,6 ± 13,6 | +5,6 ± 6,8 | 2 700 | Midrange |
@@ -309,7 +309,7 @@ En points de value agrégée au-dessus ou au-dessous de la moyenne des neuf list
 
 ### La même règle, lue autrement
 
-Le changement, sa marge, et le nom que la règle donnerait. **Seule** : la courbe contre 100 %, sans la classe. **Sans les premiers tours** : à partir du premier tour où la référence de `value_power` vaut un point entier aux deux positions. **Sans la Power** : la moyenne des trois autres values.
+Le changement, sa marge, et le nom que la règle donnerait. **Seule** : la courbe contre 100 %, sans le pool. **Sans les premiers tours** : à partir du premier tour où la référence de `value_power` vaut un point entier aux deux positions. **Sans la Power** : la moyenne des trois autres values.
 
 | Deck étudié | Position | Proposée | Seule | Sans les premiers tours (dès le tour 3) | Sans la Power |
 | --- | --- | --- | --- | --- | --- |
@@ -322,18 +322,18 @@ Le changement, sa marge, et le nom que la règle donnerait. **Seule** : la courb
 | `ideal_blue_mono_bbb` | les deux | Midrange (+0,3 ± 11,7) | Late (+17,4 ± 6,9) | Midrange (+3,5 ± 12,9) | Midrange (+2,4 ± 7,3) |
 | `ideal_blue_mono_bbb` | premier | Midrange (+0,8 ± 8,8) | Late (+24,1 ± 5,0) | Midrange (+3,3 ± 12,3) | Midrange (+2,5 ± 6,4) |
 | `ideal_blue_mono_bbb` | second | Midrange (−0,2 ± 12,7) | Late (+10,6 ± 7,5) | Midrange (+3,7 ± 13,3) | Midrange (+2,3 ± 7,8) |
-| `ola_rrg` | les deux | Midrange (+2,6 ± 9,9) | Late (+19,7 ± 4,5) | Midrange (−2,4 ± 12,4) | sans nom : sous la classe (−4,7 ± 5,9) |
+| `ola_rrg` | les deux | Midrange (+2,6 ± 9,9) | Late (+19,7 ± 4,5) | Midrange (−2,4 ± 12,4) | sans nom : sous le pool (−4,7 ± 5,9) |
 | `ola_rrg` | premier | Midrange (−2,0 ± 8,4) | Late (+21,3 ± 4,6) | Midrange (−6,1 ± 12,2) | Midrange (−4,7 ± 5,4) |
-| `ola_rrg` | second | sans nom : sous la classe (+7,2 ± 10,2) | Late (+18,0 ± 4,3) | Midrange (+1,2 ± 12,2) | sans nom : sous la classe (−4,7 ± 6,0) |
+| `ola_rrg` | second | sans nom : sous le pool (+7,2 ± 10,2) | Late (+18,0 ± 4,3) | Midrange (+1,2 ± 12,2) | sans nom : sous le pool (−4,7 ± 6,0) |
 | `ola_rrg_jackie` | les deux | Midrange (+4,1 ± 9,9) | Late (+21,1 ± 4,5) | Midrange (−1,9 ± 12,4) | Aggro (−6,0 ± 5,9) |
 | `ola_rrg_jackie` | premier | Midrange (−1,0 ± 8,4) | Late (+22,3 ± 4,6) | Midrange (−6,2 ± 12,2) | Aggro (−6,2 ± 5,4) |
-| `ola_rrg_jackie` | second | sans nom : sous la classe (+9,0 ± 10,2) | Late (+19,9 ± 4,3) | Midrange (+2,3 ± 12,3) | sans nom : sous la classe (−5,8 ± 6,1) |
+| `ola_rrg_jackie` | second | sans nom : sous le pool (+9,0 ± 10,2) | Late (+19,9 ± 4,3) | Midrange (+2,3 ± 12,3) | sans nom : sous le pool (−5,8 ± 6,1) |
 | `ola_rry` | les deux | Midrange (+2,8 ± 10,0) | Late (+19,8 ± 4,7) | Contrôle (−6,8 ± 12,4) | Midrange (−5,2 ± 6,0) |
 | `ola_rry` | premier | Contrôle (−2,3 ± 8,5) | Late (+21,0 ± 4,7) | Contrôle (−11,5 ± 12,2) | Contrôle (−5,4 ± 5,5) |
 | `ola_rry` | second | Midrange (+7,9 ± 10,3) | Late (+18,7 ± 4,4) | Midrange (−2,1 ± 12,3) | Midrange (−5,0 ± 6,2) |
-| `relic_smasher_yyy` | les deux | sans nom : sous la classe (−2,3 ± 11,3) | Late (+14,8 ± 6,4) | sans nom : sous la classe (+7,3 ± 12,2) | sans nom : sous la classe (−2,0 ± 6,9) |
-| `relic_smasher_yyy` | premier | sans nom : sous la classe (−2,1 ± 8,3) | Late (+21,1 ± 4,5) | sans nom : sous la classe (+8,2 ± 11,7) | sans nom : sous la classe (−2,1 ± 6,1) |
-| `relic_smasher_yyy` | second | sans nom : sous la classe (−2,4 ± 12,3) | Late (+8,4 ± 7,0) | sans nom : sous la classe (+6,4 ± 12,5) | sans nom : sous la classe (−1,9 ± 7,3) |
+| `relic_smasher_yyy` | les deux | sans nom : sous le pool (−2,3 ± 11,3) | Late (+14,8 ± 6,4) | sans nom : sous le pool (+7,3 ± 12,2) | sans nom : sous le pool (−2,0 ± 6,9) |
+| `relic_smasher_yyy` | premier | sans nom : sous le pool (−2,1 ± 8,3) | Late (+21,1 ± 4,5) | sans nom : sous le pool (+8,2 ± 11,7) | sans nom : sous le pool (−2,1 ± 6,1) |
+| `relic_smasher_yyy` | second | sans nom : sous le pool (−2,4 ± 12,3) | Late (+8,4 ± 7,0) | sans nom : sous le pool (+6,4 ± 12,5) | sans nom : sous le pool (−1,9 ± 7,3) |
 | `yyr` | les deux | Midrange (−1,4 ± 12,4) | Late (+15,6 ± 7,7) | Midrange (+1,0 ± 13,0) | Midrange (+2,2 ± 6,8) |
 | `yyr` | premier | Midrange (+1,9 ± 8,7) | Late (+25,1 ± 4,9) | Midrange (+4,2 ± 12,3) | Midrange (+1,8 ± 5,9) |
 | `yyr` | second | Midrange (−4,6 ± 13,6) | Contrôle (+6,2 ± 8,7) | Midrange (−2,2 ± 13,4) | Midrange (+2,6 ± 7,2) |
