@@ -133,7 +133,7 @@ de la mise en place à la victoire.
   pourcentage de sa référence, la value agrégée, par adversaire, position et variante, chaque point avec ses parties, son écart et sa
   marge — [la lecture et la formule de la marge](document/values/README.md#lecture). Aucune étiquette de deck n'en sort.
   [Deux routes](document/engine/campaign.md#api-values) la servent, un niveau à la fois (`Simulation/Values/CampaignValues`) ; la classe d'une campagne se
-  choisit dans `CampaignClass` seul.
+  choisit dans `CampaignClass` seul. La page d'une campagne les dessine en SVG, sans rien calculer — [l'écran](document/values/README.md#ecran).
 - **Une première étude des neuf listes jouées par `baseline`** : victoires par adversaire et par position, valeur de commencer, mains de
   départ, chaque compte avec son échantillon — [l'étude](document/study/README.md), [ses tables](document/study/tables.md), générées.
 - **L'étude de leurs values** : la courbe agrégée et les courbes nommées de chaque liste, à chaque niveau, et une règle proposée pour dire

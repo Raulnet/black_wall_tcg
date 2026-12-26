@@ -8,6 +8,7 @@ import { average, number, share } from '../simulation/read.js';
 import {
     leftOut, MEASURES, namedShape, namedVariant, pair, POSITIONS, rowNames, seatedLabel, shapeLabel,
 } from './read.js';
+import { comparedValues } from './values.js';
 
 export function showComparison(host, { one, other, comparison }) {
     const { counts, notCompared } = comparison;
@@ -39,6 +40,8 @@ export function showComparison(host, { one, other, comparison }) {
                     name, label, ...both(share, `${at}.wins`, `${at}.games`), ...both(share, `${at}.draws`, `${at}.games`),
                 ];
             }))),
+        comparedValues([one, other]),
+        title('One opponent, one position'),
         el('div', { class: 'row g-3 mb-3' },
             picker('comparison-opponent', 'Opponent', signatures.map((name) => [name, name]),
                 (value) => { signature = value; draw(); }),

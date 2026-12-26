@@ -64,8 +64,13 @@ final class SimulationPagesTest extends WebTestCase
     {
         $this->login();
         foreach (self::PAGES as $page) {
-            $main = $this->open($page)->filter('[data-simulation]');
+            $opened = $this->open($page);
+            $main = $opened->filter('[data-simulation]');
 
+            foreach (['/css/deck-analysis-cp.css', '/css/simulation-cp.css'] as $stylesheet) {
+                self::assertCount(1, $opened->filter("head link[href='{$stylesheet}']"), $page);
+                self::assertFileExists(__DIR__ . '/../../public' . $stylesheet);
+            }
             self::assertSame('/api/cyberpunk_tcg/simulation-campaigns', $main->attr('data-campaigns'), $page);
             self::assertSame('/api/cyberpunk_tcg/simulation-campaigns/comparison', $main->attr('data-comparison'));
             self::assertSame('/api/cyberpunk_tcg/simulation-settings', $main->attr('data-settings'));

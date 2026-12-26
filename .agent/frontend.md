@@ -66,6 +66,8 @@ Conséquences à respecter :
 
 - Le CSS/JS tiers est chargé par **CDN** dans `base.html.twig`, avec `integrity` + `crossorigin`, ou servi
   **en local** sous `public/lib/`, avec sa version, sa licence et son empreinte ([ADR 0646](../docs/adr/0646-d3-sankey-est-servi-en-local-le-sankey-se-dessine-au-navigateur.md)).
+- **Une courbe s'écrit en SVG dans le module de son écran**, sans bibliothèque. Une série se reconnaît à son trait et à la forme de ses points,
+  jamais à sa seule couleur ; une valeur absente est un trou, jamais un zéro ; tous ses nombres sont aussi dans une table.
 - Ne pas utiliser les fonctions Twig `asset()`, `importmap()`, `stimulus_controller()`
   ni les attributs `data-controller` — elles n'existent plus.
 - La protection CSRF est en mode **session (stateful)**, cf. `config/packages/csrf.yaml` :

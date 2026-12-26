@@ -7,6 +7,13 @@
 
 {% block title %}{{ block('heading') }} — {{ game.name }}{% endblock %}
 
+{% block stylesheets %}
+    {{ parent() }}
+    {% for stylesheet in screen.stylesheets %}
+        <link href="{{ stylesheet }}" rel="stylesheet">
+    {% endfor %}
+{% endblock %}
+
 {% block body %}
     {{ include('_navbar.html.twig', { active: 'game', currentGame: game }) }}
 

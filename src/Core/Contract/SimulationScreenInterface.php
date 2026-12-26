@@ -31,6 +31,14 @@ interface SimulationScreenInterface
      */
     public function module(): string;
 
+    /**
+     * Les feuilles de style que le module du jeu demande, sous `public/`, dans l'ordre de leur chargement ; aucune, c'est
+     * une liste vide : le thème suffit.
+     *
+     * @return list<string>
+     */
+    public function stylesheets(): array;
+
     /** Le gabarit Twig des champs d'une configuration, inclus dans le formulaire commun. */
     public function configurationTemplate(): string;
 

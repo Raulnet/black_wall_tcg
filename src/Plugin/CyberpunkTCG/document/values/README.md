@@ -432,6 +432,22 @@ position. La value agrégée vaut alors `null` elle aussi : une moyenne de trois
 moyenne met à 1 150 % celui qui en a 2. Dans l'exemple ci-dessous, `value_power` de l'adversaire vaut 0 % au tour 2, 377 % au tour 3 et 64 % au tour 4,
 et tire la courbe agrégée avec elle. Le point se lit avec sa marge, qui y est énorme.
 
+<a id="ecran"></a>
+### À l'écran
+
+La page d'une campagne (`/games/{id}/simulations/{campagne}`) dessine cette lecture sans rien y calculer : la value agrégée, les quatre values
+qui la font, puis le détail, le deck étudié et son adversaire sur le même dessin. Le niveau se choisit, et se demande alors à la route. La page
+de comparaison pose de même un siège de deux campagnes, contre leur moyenne commune.
+
+- **Un trou reste un trou**, et un point de peu de parties garde sa place, plus petit, son nombre de parties sous l'axe.
+- **La marge est une barre.** L'axe s'arrête au plus à moitié plus haut que la plus grande moyenne, ou à la graduation ronde qui suit : une barre
+  qui le dépasse finit en flèche, et son nombre est dans la table.
+- **`value_power` se montre deux fois**, brute et en pourcentage, avec ce que vaut 100 % sous l'axe à chaque position.
+- **La page dit de quoi la classe est faite**, et qu'il manque la courbe agrégée quand il n'y en a pas. Elle ne nomme aucun comportement.
+
+Le code est dans `public/js/simulation-cyberpunk/values*.js`, qui porte aussi les libellés anglais
+([la fiche](../../../../../docs/tasks/cyberpunk/E16-values/5.1-l-ecran-des-values.md#livree)).
+
 <a id="classe-servie"></a>
 ### La classe d'une campagne servie
 
@@ -607,7 +623,8 @@ php bin/console cyberpunk:values:cards --card=wakako-okada-peace-and-harmony
   [mesures](../engine/synthesis.md#mesures) — Power jouée, €$ dépensés, Power adverse vaincue, Gigs volés — sont des totaux
   de partie, sans découpe par tour, et du deck étudié seul.
 - **Elle est rangée par domaine adverse, par position et par variante.** [La lecture](#lecture) en tire
-  les courbes, à quatre niveaux, et [deux routes](../engine/campaign.md#api-values) les servent ; aucun écran ne les dessine encore.
+  les courbes, à quatre niveaux, et [deux routes](../engine/campaign.md#api-values) les servent ; [l'écran d'une campagne](#ecran)
+  les dessine.
 - **L'analyse d'une liste ne dit pas encore Aggro, Late, Contrôle ou Midrange.** Elle publie des nombres
   ([ses KPI](../deck-analyse/README.md#kpi)), et l'étiquette d'un deck est son code de domaines
   ([la signature](../engine/campaign.md#signature)). Il n'y a donc rien, aujourd'hui, que la courbe puisse contredire : ce

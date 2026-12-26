@@ -1,6 +1,6 @@
 /*
- * LA SYNTHÈSE D'UNE CAMPAGNE, dessinée (`document/engine/synthesis.md`) : tous les adversaires d'un coup d'œil, puis un
- * adversaire et une position choisis. Chaque taux est à côté de ses deux comptes.
+ * LA SYNTHÈSE D'UNE CAMPAGNE, dessinée (`document/engine/synthesis.md`) : tous les adversaires d'un coup d'œil, les
+ * courbes de values (`values.js`), puis un adversaire et une position choisis. Chaque taux est à côté de ses deux comptes.
  */
 
 import { el, folded, note, pagedTable, picker, table, title } from '../simulation/dom.js';
@@ -8,10 +8,12 @@ import { average, number, share, signed } from '../simulation/read.js';
 import {
     byGames, gamesPerDeal, handLabel, handRow, kindLabel, losses, MEASURES, POSITIONS, seatedLabel, shapeLabel,
 } from './read.js';
+import { campaignValues } from './values.js';
 
 const num = (text) => ({ text, num: true });
 
-export function showSynthesis(host, { synthesis, configuration }, names) {
+export function showSynthesis(host, campaign, names) {
+    const { synthesis, configuration } = campaign;
     const { opponents, games } = synthesis;
     const detail = el('div', { 'data-detail': true });
     let signature = opponents[0].signature;
@@ -38,6 +40,8 @@ export function showSynthesis(host, { synthesis, configuration }, names) {
                 share(losses(of), of.games),
             ];
         }))),
+        campaignValues(campaign),
+        title('One opponent, one position'),
         el('div', { class: 'row g-3 mb-3' },
             picker('synthesis-opponent', 'Opponent', opponents.map((opponent) => [opponent.signature, opponent.signature]),
                 (value) => { signature = value; draw(); }),

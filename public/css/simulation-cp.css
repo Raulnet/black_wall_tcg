@@ -1,0 +1,46 @@
+/* ============================================================================
+ * simulation-cp.css — les courbes de values d'une campagne Cyberpunk TCG (/games/{id}/simulations/{campagne}, cyberpunk
+ * E16/5.1), chargée après deck-analysis-cp.css, dont elle reprend .rb-cp-lines, .rb-cp-block, .rb-cp-angrid et .rb-cp-key.
+ *
+ * Elle n'ajoute que ce que ni le thème ni cette feuille n'ont : la barre de marge, le point dont la taille suit
+ * l'échantillon, la ligne des 100 %, le repère du tour lu et sa phrase. Aucune couleur littérale, et aucune teinte ne
+ * dit « bon » ou « mauvais » : les deux séries ont celles de .rb-cp-lines, l'une pleine et ronde, l'autre en tirets et
+ * en losanges.
+ * ========================================================================== */
+
+/* min-width : une grille laisserait sinon le dessin fixer la largeur de sa colonne, qui ne rétrécirait plus */
+.rb-cp-values__chart { min-width: 0; }
+.rb-cp-values__canvas { min-width: 0; overflow-x: auto; }
+/* .rb-cp-lines s'étire à 100 % ; ce dessin est à l'échelle 1 et connaît sa largeur */
+.rb-cp-values__canvas > .rb-cp-lines { width: auto; }
+/* dans un bloc, la grille de .rb-cp-angrid ne doit pas déborder d'un téléphone */
+[data-values] .rb-cp-angrid { grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); }
+[data-values] .rb-cp-angrid > * { min-width: 0; }
+[data-values] .rb-cp-block { grid-template-columns: minmax(0, 1fr); }
+/* la Power prend toute la largeur : la value qui la suit remonte à côté des autres au lieu de laisser un trou */
+.rb-cp-values__named { grid-auto-flow: dense; }
+
+.rb-cp-values__text { fill: var(--rb-text-muted); font-family: var(--rb-font-mono); font-size: 11px; }
+.rb-cp-values__text.is-turn { fill: var(--rb-text); }
+.rb-cp-values__whole { stroke: var(--rb-text-muted); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.rb-cp-values__cursor { stroke: var(--rb-line-strong); stroke-width: 1; }
+
+.rb-cp-values__margin { fill: none; stroke-width: 1.5; opacity: .6; }
+.rb-cp-values__margin--1 { stroke: var(--rb-info); }
+.rb-cp-values__margin--2 { stroke: var(--rb-primary); }
+
+/* le liseré de la surface détache un point du trait qu'il croise */
+.rb-cp-values__dot { stroke: var(--rb-surface-1); stroke-width: 1.5; }
+.rb-cp-values__dot--1 { fill: var(--rb-info); }
+.rb-cp-values__dot--2 { fill: var(--rb-primary); }
+.rb-cp-values__dot.is-hollow { fill: var(--rb-surface-1); }
+.rb-cp-values__dot--1.is-hollow { stroke: var(--rb-info); }
+.rb-cp-values__dot--2.is-hollow { stroke: var(--rb-primary); }
+
+/* trois lignes réservées : lire un tour ne déplace pas la page */
+.rb-cp-values__readout { display: grid; align-content: start; min-height: 4.8em; margin: var(--rb-sp-2) 0 0;
+  font-size: var(--rb-fs-sm); line-height: 1.6; color: var(--rb-text-muted); }
+.rb-cp-values__readout strong { color: var(--rb-text); }
+
+/* un autre niveau se charge : l'ancien dessin reste en place, atténué */
+.rb-cp-values__waiting { opacity: .5; }

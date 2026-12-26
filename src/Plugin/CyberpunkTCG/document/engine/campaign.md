@@ -94,7 +94,8 @@ tenue par [sa garde](synthesis.md), et les réglages que le service dit avoir lu
 `/games/{id}/simulations`, ouvert par « Simulations » sur la fiche du jeu : la liste, le formulaire (`/new`), une campagne et sa synthèse
 (`/{campagne}`), deux côte à côte (`/comparison`), les réglages (`/settings`). L'écran ne fait que parler aux routes ci-dessous, donc la même
 condition : **si le service `worker` est arrêté, une campagne lancée attend**, et il le dit. Il écrit chaque taux à côté de ses deux comptes et n'écarte
-aucune ligne pour son petit nombre — [la fiche](../../../../../docs/tasks/cyberpunk/E14-simulations/5.1-l-ecran-des-campagnes.md#livree).
+aucune ligne pour son petit nombre — [la fiche](../../../../../docs/tasks/cyberpunk/E14-simulations/5.1-l-ecran-des-campagnes.md#livree). Une campagne et une
+comparaison y montrent aussi [les courbes de leurs values](../values/README.md#ecran).
 
 <a id="api"></a>
 ## La créer, la lancer, la lire par HTTP

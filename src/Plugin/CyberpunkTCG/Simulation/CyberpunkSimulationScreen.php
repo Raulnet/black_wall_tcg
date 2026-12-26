@@ -44,6 +44,12 @@ final readonly class CyberpunkSimulationScreen implements SimulationScreenInterf
         return '/js/simulation-cyberpunk/screen.js';
     }
 
+    /** @return list<string> the curves of the deck analysis, then what those of the values add (cyberpunk E16/5.1) */
+    public function stylesheets(): array
+    {
+        return ['/css/deck-analysis-cp.css', '/css/simulation-cp.css'];
+    }
+
     public function configurationTemplate(): string
     {
         return 'simulation/cyberpunk_tcg/_configuration.html.twig';
