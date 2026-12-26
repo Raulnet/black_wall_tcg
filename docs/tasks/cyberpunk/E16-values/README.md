@@ -103,6 +103,8 @@ La [0.1](0.1-les-documents-des-values.md) a laissé douze points « à trancher 
 
 **Q1 tranché par Raulnet le 2026-12-26** (« *on a garde aucune, au besoin on feara évoluer le model* ») : ni la Street Cred, ni le trash, ni les Legends ne sont des ressources avec leur value ; le modèle évoluera au besoin.
 
+**Q8 tranché par Raulnet le 2026-12-26** (« *A, le vrai indicateur c'est value_card le deck est inutiles* ») : le deck n'a pas de value ; l'indicateur est `value_card`.
+
 ## Hors périmètre
 
 Comparer deux façons de jouer le même coup : c'est le siège en recherche d'E15, et sous `baseline` une value décrit `baseline`. Les plans de jeu et le coach (E10). Les poids mesurés des values : la moyenne reste à poids égal. Riftbound, en pause, et One Piece : chacun aura son dossier `values/` par une étape de son chantier.
