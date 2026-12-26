@@ -37,7 +37,7 @@ Dix tasks, cadrées le 2026-12-26. Elles reprennent les neuf fiches de [la propo
 
 **Ordre de lancement** : 1.1 ; 2.1 ; 2.2 ; 3.1 ; 4.1 ; 3.2 ; 1.2 ; 3.3 ; 4.2 ; 5.1. Une seule fiche tourne à la fois. La 4.1 passe avant toute campagne MCTS : c'est elle qui dit ce qu'une partie coûte. La 1.2 ne touche aucun code et peut se relire à tout moment.
 
-**Ce qui attend Raulnet en route** : le volume de la mesure du budget et les deux budgets retenus (4.1) ; les quatre ⚖️ de la définition d'une combo (1.2) ; le volume de l'étude (5.1).
+**Ce qui attend Raulnet en route** : le volume de la mesure du budget et les deux budgets retenus (4.1) ; la relecture de la définition d'une combo et la limite de ses suites (1.2) ; le volume de l'étude (5.1).
 
 ## Vagues
 
@@ -54,7 +54,9 @@ Dix tasks, cadrées le 2026-12-26. Elles reprennent les neuf fiches de [la propo
 
 **L'ordre avec [E16](../E16-values/README.md)** ne se pose plus : E16 est livrée, et ses values ne notent pas la recherche.
 
-**Restent ouverts, chacun dans sa fiche** : la règle de descente et sa constante (2.2) ; les budgets (4.1) ; le grain d'une action dans une suite, les suites hors du graphe, les values d'un combo (1.2) ; les volumes (4.1, 5.1).
+**Tranché par Raulnet le 2026-12-26, une question à la fois** ([ADR 0913](../../../adr/0913-la-recherche-de-cyberpunk-est-sans-memoire-tire-au-hasard-descend-par-ucb1-dans-un-arbre-partage-et-une-combo-est-une-suite-de-cartes-jouees.md)) : aucune mémoire du siège ; tirage uniforme de ce qui est caché ; UCB1, l'action la plus essayée, un seul arbre partagé, une nulle pour une demi-victoire ; la carte d'un effet en cours se lit ; deux budgets, mesurés à 50, 200, 1 000 et 5 000 tirages ; une combo est une suite de cartes jouées, comptée depuis le graphe et parmi les plus jouées, sous tout comportement, avec quatre mesures et son tour moyen.
+
+**Restent ouverts** : les volumes de la mesure (4.1) et de l'étude (5.1), les deux budgets à retenir sur la mesure (4.1), la limite des suites hors du graphe (1.2).
 
 ## Hors périmètre
 

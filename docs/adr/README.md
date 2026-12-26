@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**836 ADR.**
+**837 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -842,3 +842,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0910](0910-les-values-de-cyberpunk-se-relevent-a-la-fin-du-tour-quatre-entrent-dans-la-courbe-agregee.md) | 2026-12-26 | acceptée — complète l'[ADR 0909](0909-les-values-se-situent-contre-leur-reference-la-courbe-fait-foi-et-un-combo-a-les-siennes.md) | Les values de Cyberpunk se relèvent à la fin du tour, quatre entrent dans la courbe agrégée |
 | [0911](0911-une-structure-versionnee-est-compatible-ou-change-de-version-majeure.md) | 2026-12-26 | acceptée | Une structure versionnée est compatible, ou elle change de version majeure |
 | [0912](0912-le-siege-mcts-imagine-un-adversaire-qui-cherche-note-un-tirage-par-la-fin-de-partie-et-se-publie-contre-baseline.md) | 2026-12-26 | acceptée | Le siège MCTS imagine un adversaire qui cherche, note un tirage par la fin de partie, et se publie contre `baseline` |
+| [0913](0913-la-recherche-de-cyberpunk-est-sans-memoire-tire-au-hasard-descend-par-ucb1-dans-un-arbre-partage-et-une-combo-est-une-suite-de-cartes-jouees.md) | 2026-12-26 | acceptée | La recherche de Cyberpunk est sans mémoire, tire au hasard, descend par UCB1 dans un arbre partagé, et une combo est une suite de cartes jouées |
