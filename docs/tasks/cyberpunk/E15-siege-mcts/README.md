@@ -62,6 +62,8 @@ Dix tasks, cadrées le 2026-12-26. Elles reprennent les neuf fiches de [la propo
 
 **Tranché par Raulnet le 2026-12-26** ([ADR 0916](../../../adr/0916-l-ecart-entre-deux-cartes-ne-change-pas-une-combo.md)) : l'écart entre deux cartes liées ne change pas une combo, tant que tout tient dans quatre tours.
 
+**Validé par Raulnet le 2026-12-26** ([ADR 0917](../../../adr/0917-les-cinq-lectures-du-contrat-des-combos-sont-validees.md)) : les cinq lectures du contrat des combos, dont un exemplaire pour l'accès et 100 lignes par siège.
+
 **Restent ouverts** : les volumes de la mesure (4.1) et de l'étude (5.1), les deux budgets à retenir sur la mesure (4.1).
 
 ## Hors périmètre
