@@ -23,6 +23,7 @@ La fiche E16/0.1 a écrit `docs/VALUES.md` et la première déclaration des valu
 10. **Dans le bilan d'un combo, une ressource qui se renouvelle reste sur sa ligne « par tour », sans total** (Q7).
 11. **Chaque point de courbe publie son nombre de parties, l'écart entre les parties et la marge d'erreur sur la moyenne** (V2).
 12. **Le moteur relève les values des deux joueurs à la fin de chaque tour de la partie** ; la courbe agrégée se trace sur les points pris à la fin de son propre tour.
+13. **La synthèse d'E14 n'a plus à rester identique à l'octet** : la vérification à l'octet servait à la migration ; les campagnes fournissent désormais les values en plus, et la synthèse évolue.
 
 ## Conséquences
 
@@ -35,6 +36,7 @@ La fiche E16/0.1 a écrit `docs/VALUES.md` et la première déclaration des valu
 - **La marge d'erreur est celle qui dit si une forme sort du bruit** ; l'écart entre les parties dit si le deck est régulier *(lecture de Fable sur le point 11)*.
 - **Une value en explique une autre au tour suivant** *(lecture de Fable sur le point 9)* : les courbes nommées se lisent ensemble.
 - **Sous `baseline`, qui ne réagit pas, les €$ redressés en fin de tour montent la value sans servir** *(réserve de Fable)* : la value dit ce qu'on peut payer, pas ce qu'on a payé.
+- **Sur le point 13** *(lecture de Fable)* : une seule version courante du format de la synthèse suffit, sans garder l'ancienne en parallèle ; les tables et les empreintes de l'étude d'E14 changeront quand elle sera rejouée. Les gardes du **jeu** — les 81 parties et les 483 cas de scénario — ne sont pas visées : relever une value ne change aucun coup, elles restent vertes sans effort et continuent de tenir le moteur (ADR 0902).
 - **Restent ouverts** (ADR 0909) : la règle qui dit quand une forme sort du bruit, à décider sur la dispersion publiée ; les values d'un combo, qui demandent une définition du combo ; la campagne de référence à jouer avant que `value_power` ait un pourcentage.
 
 ## Corps
@@ -70,3 +72,7 @@ Puis, sur deux des lectures de Fable :
 > « la A et oui le premier tour du premier jouer c'est 2 €$ »
 
 > « pour la c'est les units + les gears + les powers »
+
+Puis, à la review de la fiche E16/1.1 :
+
+> « Important on a plus besoin de garder E14 à l'octet ici on rajoute les "VALUES" donc on le fait évoluer. la verification à l'octet c'état pour la migration, maintenant les campgane de simulation vont fournir en pluis les "VALUES" »

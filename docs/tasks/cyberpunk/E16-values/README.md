@@ -130,6 +130,8 @@ La [0.1](0.1-les-documents-des-values.md) a laissé douze points « à trancher 
 
 **Les douze points de la 0.1 sont tranchés** ([ADR 0910](../../../adr/0910-les-values-de-cyberpunk-se-relevent-a-la-fin-du-tour-quatre-entrent-dans-la-courbe-agregee.md)) ; les deux documents sont corrigés sur ces réponses.
 
+**Décidé par Raulnet le 2026-12-26, à la review de la 1.1** (« *Important on a plus besoin de garder E14 à l'octet ici on rajoute les "VALUES" donc on le fait évoluer. la verification à l'octet c'état pour la migration, maintenant les campgane de simulation vont fournir en pluis les "VALUES"* ») : la synthèse d'E14 n'a plus à rester identique à l'octet ; elle évolue pour porter les values (ADR 0910, point 13).
+
 ## Hors périmètre
 
 Comparer deux façons de jouer le même coup : c'est le siège en recherche d'E15, et sous `baseline` une value décrit `baseline`. Les plans de jeu et le coach (E10). Les poids mesurés des values : la moyenne reste à poids égal. Riftbound, en pause, et One Piece : chacun aura son dossier `values/` par une étape de son chantier.
