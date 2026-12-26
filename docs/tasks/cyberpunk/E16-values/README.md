@@ -105,6 +105,8 @@ La [0.1](0.1-les-documents-des-values.md) a laissé douze points « à trancher 
 
 **Q8 tranché par Raulnet le 2026-12-26** (« *A, le vrai indicateur c'est value_card le deck est inutiles* ») : le deck n'a pas de value ; l'indicateur est `value_card`.
 
+**Q9 tranché par Raulnet le 2026-12-26** (« *Oui, il compte, çà donnera un pique sur la courbe comme si un tour on gagner +€$, et inderectement la courbe power montera ou decendras pour l'adversaire car on joue plus de carte* ») : les €$ redressés en fin de tour comptent dans `value_resource` ; ils font un pic sur la courbe, et leur effet se lit ensuite sur la Power, la sienne ou celle de l'adversaire. *Lecture de Fable* : une value en explique une autre au tour suivant ; les courbes nommées se lisent ensemble, et c'est ce que le détail doit permettre.
+
 ## Hors périmètre
 
 Comparer deux façons de jouer le même coup : c'est le siège en recherche d'E15, et sous `baseline` une value décrit `baseline`. Les plans de jeu et le coach (E10). Les poids mesurés des values : la moyenne reste à poids égal. Riftbound, en pause, et One Piece : chacun aura son dossier `values/` par une étape de son chantier.
