@@ -48,6 +48,7 @@ final class SynthesisComparisonTest extends TestCase
         $one = $other = self::example();
         foreach ($other['opponents'] as &$opponent) {
             $opponent['variants'] = null;
+            unset($opponent['values']);
             $opponent['first']['actions'] = $opponent['second']['actions'] = null;
         }
         unset($opponent);
@@ -55,8 +56,8 @@ final class SynthesisComparisonTest extends TestCase
         foreach ([[$one, $other], [$other, $one]] as [$left, $right]) {
             ['counts' => $counts, 'notCompared' => $not] = SynthesisComparison::of($left, $right);
 
-            self::assertEqualsCanonicalizing(['actions', 'variants', 'openingHand.hands'], $not);
-            self::assertSame([], preg_grep('/\.(actions|variants)\b/', array_keys($counts)));
+            self::assertEqualsCanonicalizing(['actions', 'variants', 'values', 'openingHand.hands'], $not);
+            self::assertSame([], preg_grep('/\.(actions|variants|values)\b/', array_keys($counts)));
             self::assertNotSame([], preg_grep('/\.measures\./', array_keys($counts)));
         }
     }
@@ -66,6 +67,7 @@ final class SynthesisComparisonTest extends TestCase
         $none = self::example();
         foreach ($none['opponents'] as &$opponent) {
             $opponent['variants'] = null;
+            unset($opponent['values']);
             foreach (['first', 'second'] as $position) {
                 foreach (['actions', 'measures', 'openingHand'] as $part) {
                     $opponent[$position][$part] = null;

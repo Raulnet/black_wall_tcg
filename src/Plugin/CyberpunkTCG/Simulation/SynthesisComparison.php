@@ -17,6 +17,9 @@ final class SynthesisComparison
 {
     private const array BY_POSITION = ['actions', 'measures', 'openingHand'];
 
+    /** Beside the positions; a synthesis in format 1.0 has no `values`. */
+    private const array BY_OPPONENT = ['variants', 'values'];
+
     /**
      * @param array<string, mixed> $one
      * @param array<string, mixed> $other
@@ -54,9 +57,11 @@ final class SynthesisComparison
     private static function parts(array $synthesis): array
     {
         $opponent = $synthesis['opponents'][0];
-        $parts = array_filter(self::BY_POSITION, static fn (string $part): bool => null !== $opponent['first'][$part]);
 
-        return [...array_values($parts), ...(null === $opponent['variants'] ? [] : ['variants'])];
+        return [
+            ...array_filter(self::BY_POSITION, static fn (string $part): bool => null !== $opponent['first'][$part]),
+            ...array_filter(self::BY_OPPONENT, static fn (string $part): bool => isset($opponent[$part])),
+        ];
     }
 
     /**
@@ -74,8 +79,8 @@ final class SynthesisComparison
                 }
                 unset($opponent[$position]['openingHand']['hands']);
             }
-            if (!\in_array('variants', $parts, true)) {
-                unset($opponent['variants']);
+            foreach (array_diff(self::BY_OPPONENT, $parts) as $part) {
+                unset($opponent[$part]);
             }
         }
 

@@ -7,7 +7,7 @@ namespace App\Plugin\CyberpunkTCG\Simulation;
 use App\Plugin\CyberpunkTCG\Schema\CyberpunkJsonSchemaValidator;
 
 /**
- * The guard of a synthesis (cyberpunk E14/1.2): its form, `Resources/Schema/CampaignSynthesis.schema.json`; the
+ * The guard of a synthesis (cyberpunk E14/1.2, E16/1.1): its form, `Resources/Schema/CampaignSynthesis.schema.json`; the
  * order of its rows ({@see SynthesisRows}); its sums ({@see SynthesisSums}); and that it answers its configuration.
  * Its document is `document/engine/synthesis.md`.
  *
@@ -16,6 +16,9 @@ use App\Plugin\CyberpunkTCG\Schema\CyberpunkJsonSchemaValidator;
 final readonly class CyberpunkCampaignSynthesis
 {
     public const string SCHEMA = __DIR__.'/../Resources/Schema/CampaignSynthesis.schema.json';
+
+    /** The only format that carries `values`, and never without it: any other synthesis stays in 1.0, to the byte. */
+    private const string WITH_VALUES = '1.1';
 
     /** The key each part is written under, by the value the configuration asks it with. */
     private const array PARTS = [
@@ -87,8 +90,15 @@ final readonly class CyberpunkCampaignSynthesis
         if (null !== $signature && [$signature] !== array_column($synthesis['opponents'], 'signature')) {
             yield '$.opponents' => \sprintf('la configuration ne demande que `%s`', $signature);
         }
+        $valued = \in_array('values', $configuration['synthesis'], true);
+        if ($valued !== (self::WITH_VALUES === $synthesis['format'])) {
+            yield '$.format' => 'le format 1.1 est celui d\'une synthèse qui porte `values`, et d\'elle seule';
+        }
         foreach ($synthesis['opponents'] as $opponent) {
             $path = \sprintf('$.opponents[%s]', $opponent['signature']);
+            if ($valued !== isset($opponent['values'])) {
+                yield $path.'.values' => $valued ? 'demandé, pas compté' : 'compté sans être demandé';
+            }
             yield from self::parts($opponent, $configuration['synthesis'], $path);
             $sorted = $opponent['lists'];
             sort($sorted, \SORT_STRING);
@@ -101,8 +111,11 @@ final readonly class CyberpunkCampaignSynthesis
                 yield $path => \sprintf('%d parties, pas une par liste, par graine et par variante', $games);
             }
             if (null !== $opponent['variants']) {
-                $path .= '.variants';
-                yield from self::variants($opponent['variants'], $configuration['variants'], $starts, $path);
+                $at = $path.'.variants';
+                yield from self::variants($opponent['variants'], $configuration['variants'], $starts, $at);
+            }
+            if (isset($opponent['values'])) {
+                yield from self::played($opponent['values'], $configuration['variants'], $starts, $path.'.values');
             }
         }
     }
@@ -139,11 +152,8 @@ final readonly class CyberpunkCampaignSynthesis
      */
     private static function variants(array $variants, array $asked, int $starts, string $path): iterable
     {
-        $played = $compared = [];
-        foreach ($variants['results'] as $result) {
-            $played[self::imposed($result['variant'])] ??= 0;
-            $played[self::imposed($result['variant'])] += $result['games'];
-        }
+        yield from self::played($variants['results'], $asked, $starts, $path.'.results');
+        $compared = [];
         foreach ($variants['gaps'] as $gap) {
             $pair = self::imposed($gap['from']).' → '.self::imposed($gap['to']);
             $compared[$pair] = ($compared[$pair] ?? 0) + $gap['pairs'];
@@ -159,11 +169,28 @@ final readonly class CyberpunkCampaignSynthesis
                 $pairs[] = $from.' → '.$to;
             }
         }
-        if ($played != array_fill_keys($names, $starts)) {
-            yield $path.'.results' => 'chaque variante de la configuration n\'y est pas jouée une fois par départ';
-        }
         if ($compared != array_fill_keys($pairs, $starts)) {
             yield $path.'.gaps' => 'chaque paire de variantes n\'y est pas comparée une fois par départ';
+        }
+    }
+
+    /**
+     * Every variant of the configuration, once from every start, whatever position it was played at.
+     *
+     * @param list<array<string, mixed>> $rows the rows a variant names, each with its games
+     * @param list<array<string, string|null>> $asked
+     *
+     * @return iterable<string, string>
+     */
+    private static function played(array $rows, array $asked, int $starts, string $path): iterable
+    {
+        $played = [];
+        foreach ($rows as $row) {
+            $name = self::imposed($row['variant']);
+            $played[$name] = ($played[$name] ?? 0) + $row['games'];
+        }
+        if ($played != array_fill_keys(array_map(self::imposed(...), $asked), $starts)) {
+            yield $path => 'chaque variante de la configuration n\'y est pas jouée une fois par départ';
         }
     }
 

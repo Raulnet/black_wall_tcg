@@ -15,8 +15,8 @@
 **Chaque numéro ci-dessous est une adresse dans cette révision-là.** À la prochaine, c'est le texte de la règle qu'il
 faudra retrouver, pas le numéro.
 
-Un **tour** est ici un tour du joueur mesuré (son 1er, son 2e…), noté `t`. La synthèse d'une campagne, elle, compte les
-tours des deux joueurs ensemble : il faudra convertir.
+Un **tour** est ici un tour du joueur mesuré (son 1er, son 2e…), noté `t`. Les choix de la synthèse d'une campagne,
+eux, comptent les tours des deux joueurs ensemble : [la conversion](../engine/synthesis.md#le-tour).
 
 <a id="ressources"></a>
 ## 1. Les ressources
@@ -451,11 +451,11 @@ plus.
 <a id="aujourd-hui"></a>
 ## 7. Ce qui existe déjà, et ce qui manque
 
-- **[La synthèse d'une campagne](../engine/synthesis.md) ne porte aucune de ces six values.** Ses quatre
+- **[La synthèse d'une campagne](../engine/synthesis.md#values) a une forme pour leurs relevés, que le moteur ne remplit pas
+  encore** : la partie `values`, les deux sièges, tour par tour, en comptes. Ses quatre
   [mesures](../engine/synthesis.md#mesures) — Power jouée, €$ dépensés, Power adverse vaincue, Gigs volés — sont des totaux
-  de partie, sans découpe par tour, et du deck étudié seul. Les values des deux joueurs seront une **partie nouvelle** de
-  la synthèse.
-- **Elle est déjà rangée par domaine adverse et par position.** Le niveau « tous les matchs » est à ajouter.
+  de partie, sans découpe par tour, et du deck étudié seul.
+- **Elle est rangée par domaine adverse, par position et par variante.** Le niveau « tous les matchs » est une somme de lignes.
 - **L'analyse d'une liste ne dit pas encore Aggro, Late, Contrôle ou Midrange.** Elle publie des nombres
   ([ses KPI](../deck-analyse/README.md#kpi)), et l'étiquette d'un deck est son code de domaines
   ([la signature](../engine/campaign.md#signature)). Il n'y a donc rien, aujourd'hui, que la courbe puisse contredire : ce

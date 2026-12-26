@@ -29,6 +29,9 @@ final class SynthesisRows
         'shapes' => ['units', 'gears', 'programs'],
         'results' => ['variant'],
         'gaps' => ['from', 'to'],
+        'values' => ['variant'],
+        'ownTurnEnd' => ['turn'],
+        'rivalTurnEnd' => ['turn'],
     ];
 
     /** @var list<string> the parts of a variant in a name, whatever the order its keys were written in */

@@ -33,6 +33,10 @@ final class SynthesisSums
             if (null !== $opponent['variants']) {
                 yield from self::variants($opponent, $path.'.variants');
             }
+            if (isset($opponent['values'])) {
+                yield from self::seated(array_column($opponent['values'], 'variant'), $path.'.values');
+                yield from SynthesisValues::violations($opponent, $path.'.values');
+            }
         }
         if ($games !== $synthesis['games']) {
             yield '$.games' => \sprintf('%d, mais ses positions en comptent %d', $synthesis['games'], $games);
@@ -196,7 +200,11 @@ final class SynthesisSums
                 yield $path.'.results' => \sprintf('ne fait pas les comptes de `%s`', $position);
             }
         }
-        yield from self::seated($opponent['variants'], $path);
+        yield from self::seated([
+            ...array_column($opponent['variants']['results'], 'variant'),
+            ...array_column($opponent['variants']['gaps'], 'from'),
+            ...array_column($opponent['variants']['gaps'], 'to'),
+        ], $path);
         foreach ($opponent['variants']['gaps'] as $rank => $gap) {
             if ($gap['pairs'] !== $gap['bothWon'] + $gap['fromOnly'] + $gap['toOnly'] + $gap['neitherWon']) {
                 yield \sprintf('%s.gaps[%d]', $path, $rank) => 'ses quatre issues ne font pas ses départs';
@@ -207,17 +215,12 @@ final class SynthesisSums
     /**
      * A variant that imposes who plays first gives the studied deck that position.
      *
-     * @param array<string, mixed> $variants
+     * @param list<array<string, string|null>> $sides variants, each with its position
      *
      * @return iterable<string, string>
      */
-    private static function seated(array $variants, string $path): iterable
+    private static function seated(array $sides, string $path): iterable
     {
-        $sides = [
-            ...array_column($variants['results'], 'variant'),
-            ...array_column($variants['gaps'], 'from'),
-            ...array_column($variants['gaps'], 'to'),
-        ];
         foreach ($sides as $side) {
             if (null !== $side['first'] && ('deck' === $side['first']) !== ('first' === $side['position'])) {
                 yield $path => \sprintf('`first: %s` à la position `%s`', $side['first'], $side['position']);

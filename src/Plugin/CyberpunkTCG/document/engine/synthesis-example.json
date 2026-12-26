@@ -1,5 +1,5 @@
 {
-  "format": "1.0",
+  "format": "1.1",
   "games": 8,
   "opponents": [
     {
@@ -120,7 +120,57 @@
           {"from": {"deckHand": "keep", "opponentHand": "keep", "first": "opponent", "position": "second"}, "to": {"deckHand": "mulligan", "opponentHand": "keep", "first": "opponent", "position": "second"}, "pairs": 2, "bothWon": 0, "fromOnly": 1, "toOnly": 0, "neitherWon": 1},
           {"from": {"deckHand": "mulligan", "opponentHand": "keep", "first": "deck", "position": "first"}, "to": {"deckHand": "mulligan", "opponentHand": "keep", "first": "opponent", "position": "second"}, "pairs": 2, "bothWon": 0, "fromOnly": 1, "toOnly": 0, "neitherWon": 1}
         ]
-      }
+      },
+      "values": [
+        {
+          "variant": {"deckHand": "keep", "opponentHand": "keep", "first": "deck", "position": "first"},
+          "games": 2,
+          "deck": {
+            "ownTurnEnd": [{"turn": 1, "games": 2, "eddies": {"sum": 3, "squares": 5}, "cardsReceived": {"sum": 14, "squares": 98}, "handSize": {"sum": 11, "squares": 61}, "attackPower": {"sum": 3, "squares": 9}, "gigs": {"sum": 2, "squares": 2}, "gigsInPlay": {"sum": 2, "squares": 2}}],
+            "rivalTurnEnd": [{"turn": 1, "games": 2, "eddies": {"sum": 4, "squares": 10}, "cardsReceived": {"sum": 14, "squares": 98}, "handSize": {"sum": 11, "squares": 61}, "attackPower": {"sum": 0, "squares": 0}, "gigs": {"sum": 1, "squares": 1}, "gigsInPlay": {"sum": 4, "squares": 8}}]
+          },
+          "opponent": {
+            "ownTurnEnd": [{"turn": 1, "games": 2, "eddies": {"sum": 8, "squares": 32}, "cardsReceived": {"sum": 15, "squares": 113}, "handSize": {"sum": 11, "squares": 61}, "attackPower": {"sum": 2, "squares": 4}, "gigs": {"sum": 3, "squares": 5}, "gigsInPlay": {"sum": 4, "squares": 8}}],
+            "rivalTurnEnd": [{"turn": 0, "games": 2, "eddies": {"sum": 6, "squares": 18}, "cardsReceived": {"sum": 12, "squares": 72}, "handSize": {"sum": 12, "squares": 72}, "attackPower": {"sum": 0, "squares": 0}, "gigs": {"sum": 0, "squares": 0}, "gigsInPlay": {"sum": 2, "squares": 2}}]
+          }
+        },
+        {
+          "variant": {"deckHand": "keep", "opponentHand": "keep", "first": "opponent", "position": "second"},
+          "games": 2,
+          "deck": {
+            "ownTurnEnd": [{"turn": 1, "games": 1, "eddies": {"sum": 4, "squares": 16}, "cardsReceived": {"sum": 7, "squares": 49}, "handSize": {"sum": 5, "squares": 25}, "attackPower": {"sum": 0, "squares": 0}, "gigs": {"sum": 1, "squares": 1}, "gigsInPlay": {"sum": 2, "squares": 4}}],
+            "rivalTurnEnd": [{"turn": 0, "games": 2, "eddies": {"sum": 6, "squares": 18}, "cardsReceived": {"sum": 12, "squares": 72}, "handSize": {"sum": 12, "squares": 72}, "attackPower": {"sum": 0, "squares": 0}, "gigs": {"sum": 0, "squares": 0}, "gigsInPlay": {"sum": 2, "squares": 2}}]
+          },
+          "opponent": {
+            "ownTurnEnd": [{"turn": 1, "games": 2, "eddies": {"sum": 4, "squares": 8}, "cardsReceived": {"sum": 15, "squares": 113}, "handSize": {"sum": 11, "squares": 61}, "attackPower": {"sum": 0, "squares": 0}, "gigs": {"sum": 2, "squares": 2}, "gigsInPlay": {"sum": 2, "squares": 2}}],
+            "rivalTurnEnd": [{"turn": 1, "games": 1, "eddies": {"sum": 2, "squares": 4}, "cardsReceived": {"sum": 7, "squares": 49}, "handSize": {"sum": 5, "squares": 25}, "attackPower": {"sum": 0, "squares": 0}, "gigs": {"sum": 1, "squares": 1}, "gigsInPlay": {"sum": 2, "squares": 4}}]
+          }
+        },
+        {
+          "variant": {"deckHand": "mulligan", "opponentHand": "keep", "first": "deck", "position": "first"},
+          "games": 2,
+          "deck": {
+            "ownTurnEnd": [{"turn": 1, "games": 2, "eddies": {"sum": 4, "squares": 8}, "cardsReceived": {"sum": 15, "squares": 113}, "handSize": {"sum": 11, "squares": 61}, "attackPower": {"sum": 0, "squares": 0}, "gigs": {"sum": 2, "squares": 2}, "gigsInPlay": {"sum": 2, "squares": 2}}],
+            "rivalTurnEnd": [{"turn": 1, "games": 2, "eddies": {"sum": 4, "squares": 8}, "cardsReceived": {"sum": 15, "squares": 113}, "handSize": {"sum": 11, "squares": 61}, "attackPower": {"sum": 0, "squares": 0}, "gigs": {"sum": 2, "squares": 2}, "gigsInPlay": {"sum": 4, "squares": 8}}]
+          },
+          "opponent": {
+            "ownTurnEnd": [{"turn": 1, "games": 2, "eddies": {"sum": 7, "squares": 25}, "cardsReceived": {"sum": 14, "squares": 98}, "handSize": {"sum": 10, "squares": 52}, "attackPower": {"sum": 0, "squares": 0}, "gigs": {"sum": 2, "squares": 2}, "gigsInPlay": {"sum": 4, "squares": 8}}],
+            "rivalTurnEnd": [{"turn": 0, "games": 2, "eddies": {"sum": 6, "squares": 18}, "cardsReceived": {"sum": 12, "squares": 72}, "handSize": {"sum": 12, "squares": 72}, "attackPower": {"sum": 0, "squares": 0}, "gigs": {"sum": 0, "squares": 0}, "gigsInPlay": {"sum": 2, "squares": 2}}]
+          }
+        },
+        {
+          "variant": {"deckHand": "mulligan", "opponentHand": "keep", "first": "opponent", "position": "second"},
+          "games": 2,
+          "deck": {
+            "ownTurnEnd": [{"turn": 1, "games": 2, "eddies": {"sum": 9, "squares": 41}, "cardsReceived": {"sum": 15, "squares": 113}, "handSize": {"sum": 10, "squares": 52}, "attackPower": {"sum": 5, "squares": 25}, "gigs": {"sum": 3, "squares": 5}, "gigsInPlay": {"sum": 4, "squares": 8}}],
+            "rivalTurnEnd": [{"turn": 0, "games": 2, "eddies": {"sum": 6, "squares": 18}, "cardsReceived": {"sum": 12, "squares": 72}, "handSize": {"sum": 12, "squares": 72}, "attackPower": {"sum": 0, "squares": 0}, "gigs": {"sum": 0, "squares": 0}, "gigsInPlay": {"sum": 2, "squares": 2}}]
+          },
+          "opponent": {
+            "ownTurnEnd": [{"turn": 1, "games": 2, "eddies": {"sum": 3, "squares": 5}, "cardsReceived": {"sum": 14, "squares": 98}, "handSize": {"sum": 11, "squares": 61}, "attackPower": {"sum": 0, "squares": 0}, "gigs": {"sum": 2, "squares": 2}, "gigsInPlay": {"sum": 2, "squares": 2}}],
+            "rivalTurnEnd": [{"turn": 1, "games": 2, "eddies": {"sum": 3, "squares": 5}, "cardsReceived": {"sum": 14, "squares": 98}, "handSize": {"sum": 10, "squares": 50}, "attackPower": {"sum": 0, "squares": 0}, "gigs": {"sum": 1, "squares": 1}, "gigsInPlay": {"sum": 4, "squares": 8}}]
+          }
+        }
+      ]
     }
   ]
 }

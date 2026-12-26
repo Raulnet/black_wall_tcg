@@ -97,7 +97,8 @@
           "actions",
           "measures",
           "opening_hand",
-          "variants"
+          "variants",
+          "values"
         ]
       }
     },

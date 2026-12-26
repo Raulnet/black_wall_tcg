@@ -217,6 +217,11 @@ reste, que [la synthèse](synthesis.md) écrit sous sa propre clef :
 | `measures` | la puissance posée, les ressources utilisées, la puissance adverse éliminée, les Gigs volés | [`measures`](synthesis.md#mesures) |
 | `opening_hand` | la main de départ, gardée ou changée | [`openingHand`](synthesis.md#main) |
 | `variants` | l'écart entre les variantes d'une même graine | [`variants`](synthesis.md#variantes) |
+| `values` | ce que chacun des deux sièges possède, à la fin de chaque tour | [`values`](synthesis.md#values), au format `1.1` de la synthèse |
+
+**`values` est un nom de plus dans la liste, pas un format de plus** : la configuration reste en `1.0`, et celles qui existent ne changent pas.
+**Le moteur ne la compte pas encore** (fiche [E16/3.1](../../../../../docs/tasks/cyberpunk/E16-values/3.1-la-campagne-additionne-les-values.md)) : il refuse
+la configuration qui la demande, et la campagne finit `failed`. Le formulaire de l'écran ne l'offre pas.
 
 <a id="hors-du-schema"></a>
 ## Ce que le schéma ne dit pas

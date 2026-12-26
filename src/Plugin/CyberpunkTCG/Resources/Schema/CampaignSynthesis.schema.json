@@ -2,8 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "cyberpunk_tcg/campaign-synthesis.schema.json",
   "title": "Cyberpunk TCG — la synthèse d'une campagne de simulations",
-  "description": "Ce qu'une campagne rend, et rien de brut : des comptes du deck étudié, par signature adverse et par position. Le sens et le dénominateur de chaque compte : `document/engine/synthesis.md`.",
-  "$comment": "Version 1.0 (cyberpunk E14/1.2, ADR 0897 et 0900). L'ordre des lignes, leur unicité et les sommes sont tenus par `Simulation/CyberpunkCampaignSynthesis`.",
+  "description": "Ce qu'une campagne rend, et rien de brut : des comptes par signature adverse et par position, du deck étudié et, dans `values`, des deux sièges. Le sens et le dénominateur de chaque compte : `document/engine/synthesis.md`.",
+  "$comment": "Versions 1.0 (cyberpunk E14/1.2, ADR 0897 et 0900) et 1.1 (E16/1.1, ADR 0909 et 0910). L'ordre des lignes, leur unicité et les sommes sont tenus par `Simulation/CyberpunkCampaignSynthesis`.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -13,7 +13,11 @@
   ],
   "properties": {
     "format": {
-      "const": "1.0"
+      "description": "`1.1` porte `values` contre chaque signature ; `1.0` ne la porte jamais.",
+      "enum": [
+        "1.0",
+        "1.1"
+      ]
     },
     "games": {
       "description": "Les parties jouées, toutes signatures et toutes positions.",
@@ -97,6 +101,14 @@
         },
         "variants": {
           "$ref": "#/$defs/Variants"
+        },
+        "values": {
+          "description": "Écrite au format `1.1` seulement, quand la configuration demande `values` : une ligne par variante et par position.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/ValuedVariant"
+          }
         }
       }
     },
@@ -631,6 +643,124 @@
         },
         "neitherWon": {
           "description": "Ceux qu'il ne gagne dans aucune.",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "ValuedVariant": {
+      "description": "Les values relevées dans les parties d'une variante, à une position.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "variant",
+        "games",
+        "deck",
+        "opponent"
+      ],
+      "properties": {
+        "variant": {
+          "$ref": "#/$defs/Variant"
+        },
+        "games": {
+          "description": "Les parties de cette variante à cette position.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "deck": {
+          "$ref": "#/$defs/SeatValues"
+        },
+        "opponent": {
+          "$ref": "#/$defs/SeatValues"
+        }
+      }
+    },
+    "SeatValues": {
+      "description": "Les values d'un siège, aux deux moments où elles se relèvent.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ownTurnEnd",
+        "rivalTurnEnd"
+      ],
+      "properties": {
+        "ownTurnEnd": {
+          "description": "La fin de son propre tour.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ValueTurn"
+          }
+        },
+        "rivalTurnEnd": {
+          "description": "La fin du tour adverse qui suit son tour `turn`.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ValueTurn"
+          }
+        }
+      }
+    },
+    "ValueTurn": {
+      "description": "Un tour du joueur relevé, et les six relevés pris à ce moment.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "turn",
+        "games",
+        "eddies",
+        "cardsReceived",
+        "handSize",
+        "attackPower",
+        "gigs",
+        "gigsInPlay"
+      ],
+      "properties": {
+        "turn": {
+          "description": "Le tour du joueur relevé : son 1er, son 2e… ; 0, avant son premier tour, n'existe qu'à la fin du tour adverse, pour qui joue second.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "games": {
+          "description": "Les parties où ce moment est arrivé : l'échantillon des six relevés.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "eddies": {
+          "$ref": "#/$defs/Reading"
+        },
+        "cardsReceived": {
+          "$ref": "#/$defs/Reading"
+        },
+        "handSize": {
+          "$ref": "#/$defs/Reading"
+        },
+        "attackPower": {
+          "$ref": "#/$defs/Reading"
+        },
+        "gigs": {
+          "$ref": "#/$defs/Reading"
+        },
+        "gigsInPlay": {
+          "$ref": "#/$defs/Reading"
+        }
+      }
+    },
+    "Reading": {
+      "description": "Un nombre entier relevé une fois par partie.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sum",
+        "squares"
+      ],
+      "properties": {
+        "sum": {
+          "description": "La somme sur les parties de la ligne.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "squares": {
+          "description": "La somme des carrés, chaque partie élevée au carré avant d'être additionnée.",
           "type": "integer",
           "minimum": 0
         }

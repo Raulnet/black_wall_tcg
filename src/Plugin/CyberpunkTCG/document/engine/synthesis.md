@@ -1,4 +1,4 @@
-# La synthèse d'une campagne de simulations — format `1.0`
+# La synthèse d'une campagne de simulations — formats `1.0` et `1.1`
 
 <a id="synthese"></a>
 
@@ -8,6 +8,11 @@ puis additionne [toutes celles d'une campagne](README.md#une-campagne). Né avec
 [cyberpunk E14/1.2](../../../../../docs/tasks/cyberpunk/E14-simulations/1.2-la-synthese-et-ses-comptes.md), sur
 l'[ADR 0897](../../../../../docs/adr/0897-les-simulations-se-cadrent-en-deux-etapes-apres-le-retrait-du-php-synthese-par-campagne-rien-de-brut.md)
 et l'[ADR 0900](../../../../../docs/adr/0900-les-simulations-ont-un-hasard-par-source-des-variantes-imposees-et-une-synthese-par-adversaire-position-et-main.md).
+
+<a id="versions"></a>
+**Deux formats, et ce qui décide est la configuration** : `1.1` est `1.0` plus [`values`](#values), que la
+[configuration](campaign.md#synthese) demande par son nom. Une campagne qui ne la demande pas s'écrit toujours en `1.0`, à l'octet, sans la
+clef ; une synthèse en `1.0` reste donc valide, et se rejoue telle quelle.
 
 - **Le schéma** : [`CampaignSynthesis.schema.json`](../../Resources/Schema/CampaignSynthesis.schema.json).
 - **La garde** : [`Simulation/CyberpunkCampaignSynthesis`](../../Simulation/CyberpunkCampaignSynthesis.php), qui tient la forme,
@@ -28,7 +33,7 @@ et l'[ADR 0900](../../../../../docs/adr/0900-les-simulations-ont-un-hasard-par-s
     {"deckHand": "keep", "opponentHand": "keep", "first": "opponent"},
     {"deckHand": "mulligan", "opponentHand": "keep", "first": "opponent"}
   ],
-  "synthesis": ["actions", "measures", "opening_hand", "variants"],
+  "synthesis": ["actions", "measures", "opening_hand", "variants", "values"],
   "threads": 1
 }
 ```
@@ -36,12 +41,13 @@ et l'[ADR 0900](../../../../../docs/adr/0900-les-simulations-ont-un-hasard-par-s
 <a id="regles"></a>
 ## Quatre règles de lecture
 
-- **Tout se lit du deck étudié** : ses victoires, ses choix, ses mesures, sa main. L'adversaire est le contexte.
+- **Tout se lit du deck étudié** : ses victoires, ses choix, ses mesures, sa main. L'adversaire est le contexte. **Sauf
+  [`values`](#values)**, qui relève les deux sièges et les nomme.
 - **Des comptes, jamais un pourcentage** : chaque compte est écrit à côté de ce qui le divise, et aucun échantillon n'est
   écarté parce qu'il est petit.
 - **`wins` compte les victoires, et une égalité n'en est pas une** : les défaites sont `games − wins − draws`.
-- **Une ligne absente compte zéro**, et une partie de la synthèse que la configuration ne demande pas vaut `null`. Aucun objet
-  vide (`{}`) n'est écrit : la base le relirait comme une liste.
+- **Une ligne absente compte zéro**, et une partie de la synthèse que la configuration ne demande pas vaut `null` — `values`, elle,
+  n'est pas écrite du tout. Aucun objet vide (`{}`) n'est écrit : la base le relirait comme une liste.
 
 <a id="forme"></a>
 ## Par signature, puis par position
@@ -52,6 +58,7 @@ et l'[ADR 0900](../../../../../docs/adr/0900-les-simulations-ont-un-hasard-par-s
 | `opponents[]` | une ligne par signature adverse, avec les listes (`lists`) qui l'ont représentée : leur nombre dit contre combien de listes elle est mesurée |
 | `opponents[].first`, `.second` | les parties où le deck étudié a joué premier, ou second (règle 7.5), toujours écrites toutes les deux |
 | `opponents[].variants` | [les variantes d'une même graine](#variantes), qui croisent les deux positions |
+| `opponents[].values` | au format `1.1` seulement : [les values des deux sièges](#values), par variante et par position |
 
 Une position porte :
 
@@ -182,6 +189,72 @@ opponents[S].first.openingHand.shapes[units, gears, programs]     # .second pour
 étant la première dans [l'ordre des lignes](#comparer) ; huit variantes imposées en font vingt-huit. Deux variantes qui ne diffèrent que
 par `first` disent ce que vaut de commencer : c'est pourquoi `variants` est à côté des positions et non dedans.
 
+<a id="values"></a>
+## `values` — les values des deux sièges, tour par tour
+
+Ce que chaque siège possède à la fin de chaque tour de la partie, en comptes bruts. Ce qu'une value veut dire, sa référence et les règles
+derrière elle sont dans [le dossier des values](../values/README.md#values) ; cette partie-ci n'en porte que les relevés
+([ADR 0909](../../../../../docs/adr/0909-les-values-se-situent-contre-leur-reference-la-courbe-fait-foi-et-un-combo-a-les-siennes.md),
+[ADR 0910](../../../../../docs/adr/0910-les-values-de-cyberpunk-se-relevent-a-la-fin-du-tour-quatre-entrent-dans-la-courbe-agregee.md)).
+
+```json
+{
+  "variant": {"deckHand": "keep", "opponentHand": "keep", "first": "deck", "position": "first"},
+  "games": 2,
+  "deck": {"ownTurnEnd": [{"turn": 1, "games": 2, "eddies": {"sum": 3, "squares": 5}, …}], "rivalTurnEnd": […]},
+  "opponent": {"ownTurnEnd": […], "rivalTurnEnd": [{"turn": 0, "games": 2, …}]}
+}
+```
+
+| Clef | Ce qu'elle dit |
+|---|---|
+| `values[].variant` | la variante, et la `position` du **deck étudié**, comme dans [`variants`](#variantes) : l'adversaire a l'autre |
+| `values[].games` | les parties de cette variante à cette position |
+| `.deck`, `.opponent` | le siège relevé, toujours écrits tous les deux |
+| `.ownTurnEnd[]` | les relevés pris à la fin de **son propre** tour ; ce sont eux que la courbe d'un joueur suit |
+| `.rivalTurnEnd[]` | ceux pris à la fin du tour **adverse** qui suit : ce que l'adversaire a défait |
+| `[].turn` | [le tour du joueur relevé](#le-tour), jamais celui de la partie |
+| `[].games` | les parties où ce moment est arrivé : l'échantillon des six relevés de la ligne |
+
+**Un relevé** est un entier par partie. La ligne en porte `sum`, la somme, et `squares`, la somme des carrés, chaque partie étant élevée au
+carré **avant** d'être additionnée : une partie seule vaut `{"sum": x, "squares": x²}`, et une campagne additionne. Avec `games`, c'est tout ce
+qu'il faut pour la moyenne, l'écart entre les parties et la marge d'erreur, que la synthèse n'écrit pas.
+
+| Relevé | Ce qu'il compte, pour le siège | Il sert à |
+|---|---|---|
+| `eddies` | les €$ qui ont pu payer pendant le tour qui finit : payés, plus ceux qui peuvent encore payer | [`value_resource`](../values/README.md#value-resource) |
+| `cardsReceived` | les cartes arrivées en main depuis le début de la partie | [`value_card`](../values/README.md#value-card) |
+| `handSize` | les cartes en main | la courbe du détail |
+| `attackPower` | la Power courante des Units qui ont pu attaquer pendant le tour qui finit, qu'elles l'aient fait ou non | [`value_power`](../values/README.md#value-power) |
+| `gigs` | les Gigs du joueur | les trois values des Gigs |
+| `gigsInPlay` | les Gigs des deux joueurs | [`value_gig_share`](../values/README.md#value-gig-share) |
+
+- **Quand** : les effets de fin de tour résolus (règle 8.16.1), avant le tour suivant (8.18). Les €$ qu'une carte redresse en fin de tour
+  comptent donc.
+- **`attackPower` n'est pas une photo** : elle se note pendant le tour. À `rivalTurnEnd`, le tour qui finit est celui de l'adversaire, et on
+  n'attaque que pendant sa propre phase principale (9.2) : elle y vaut **0**, ce qui ne veut pas dire que le field est vide.
+- **Un tour que la partie n'a pas fini n'a pas de relevé.** Une victoire en cours de tour ne laisse rien pour ce tour-là ; `games` descend
+  donc d'une ligne à l'autre, et les derniers tours ne décrivent que les parties longues.
+- **« Tous les matchs »** et « cette position, toutes variantes » n'y sont pas : ce sont des sommes de lignes, `games`, `sum` et `squares`
+  s'additionnant chacun de son côté.
+- **La courbe d'un deck** se lit sur la variante où rien n'est imposé, quand la campagne la joue ; « main gardée » et « main changée » se
+  comparent d'une ligne à l'autre.
+
+<a id="le-tour"></a>
+### Du tour d'un joueur au tour de la partie
+
+[`actions`](#actions) compte les tours des deux joueurs ensemble ; `values` compte ceux du joueur relevé, son 1er, son 2e. Pour son tour `t`, le
+tour de la partie est :
+
+| Le joueur relevé | `ownTurnEnd` | `rivalTurnEnd` |
+|---|---|---|
+| joue premier | `2t − 1` | `2t` |
+| joue second | `2t` | `2t + 1` |
+
+**Un tour `0` n'existe que dans un cas** : `rivalTurnEnd` de celui qui joue second, à la fin du premier tour de la partie, avant qu'il ait
+joué. Les deux sièges sont relevés à la même fin de tour : `deck.ownTurnEnd[1]` fait face à `opponent.rivalTurnEnd[0]` quand le deck étudié
+joue premier. [`SynthesisValues::gameTurn()`](../../Simulation/SynthesisValues.php) fait la conversion.
+
 <a id="comparer"></a>
 ## Comparer deux synthèses
 
@@ -199,6 +272,8 @@ valant zéro ; [`SynthesisRows::counts()`](../../Simulation/SynthesisRows.php) l
 | `shapes` | `units`, `gears`, `programs` |
 | `results` | `variant` : `deckHand`, `opponentHand`, `first`, `position` |
 | `gaps` | `from`, puis `to` |
+| `values` | `variant`, comme `results` |
+| `ownTurnEnd`, `rivalTurnEnd` | `turn` |
 
 <a id="cote-a-cote"></a>
 **Côte à côte** ([`SynthesisComparison`](../../Simulation/SynthesisComparison.php), `GET …/simulation-campaigns/comparison?one=1&other=2`) : `counts`, chaque chemin de l'une ou
@@ -206,7 +281,7 @@ de l'autre et ses deux comptes, `"games": [3000, 200]`.
 
 - **Ni écart, ni pourcentage** : deux campagnes n'ont pas forcément autant de parties, et ce qui divise un compte est sous un autre chemin de la même
   réponse. Aucune des deux n'est la référence.
-- **`notCompared` nomme ce qui n'y est pas** : une partie que l'une seule a comptée — `actions`, `measures`, `openingHand`, `variants` —, qu'un zéro ferait
+- **`notCompared` nomme ce qui n'y est pas** : une partie que l'une seule a comptée — `actions`, `measures`, `openingHand`, `variants`, `values` —, qu'un zéro ferait
   mentir ; et toujours `openingHand.hands`, les mains exactes, neuf dixièmes d'une synthèse et presque toutes dans une seule. Elles se lisent dans chaque
   campagne.
 - Les configurations peuvent différer en tout : la réponse les porte, à qui lit de juger. Une campagne sans synthèse, ou d'un autre jeu, est refusée.
@@ -224,6 +299,10 @@ parties ont fini.
 - Dans `hands` comme dans `shapes`, `kept` + `mulliganed` fait les parties et les victoires de la position, et `kept` + `received`
   aussi ; chaque ligne de `presence` est la somme des mains qui portent la carte.
 - `results` fait les parties, les victoires et les égalités de chaque position ; les quatre issues d'un écart font ses `pairs`.
+- Dans `values`, les variantes font les parties de chaque position, et chaque variante a une partie par départ. Les fins de tour se suivent
+  depuis le tour 1 de la partie, jamais avec plus de parties que la précédente. À une même fin de tour, les deux sièges ont autant de
+  parties et les mêmes `gigsInPlay`, et leurs `gigs` les font. `sum` et `squares` sont ceux d'un entier par partie.
+- Le format est `1.1` si la configuration demande `values`, et `1.0` sinon.
 - Une partie de la synthèse est écrite si la configuration la demande, et seulement alors.
 
 Elle ne relit ni le type d'une carte ni la signature d'une liste : cela demande le corpus.

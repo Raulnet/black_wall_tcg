@@ -13,12 +13,13 @@ use App\Plugin\CyberpunkTCG\Schema\CyberpunkJsonSchemaValidator;
 use App\Plugin\CyberpunkTCG\Simulation\CyberpunkCampaignSynthesis;
 use App\Plugin\CyberpunkTCG\Simulation\CyberpunkSimulationCampaign;
 use App\Plugin\CyberpunkTCG\Simulation\SynthesisRows;
+use App\Plugin\CyberpunkTCG\Simulation\SynthesisValues;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * Cyberpunk E14/1.2 — the synthesis written by hand, `document/engine/synthesis-example.json`, holds its schema, its
+ * Cyberpunk E14/1.2, E16/1.1 — the synthesis written by hand, `document/engine/synthesis-example.json`, holds its schema, its
  * order, its sums and its configuration; each guard refuses the synthesis that breaks it, at its path; and two
  * syntheses compare count by count.
  */
@@ -81,7 +82,7 @@ final class CyberpunkCampaignSynthesisTest extends KernelTestCase
 
     public function test_a_campaign_that_asks_nothing_counts_games_and_wins_alone(): void
     {
-        $synthesis = self::example();
+        $synthesis = self::without();
         foreach (['first', 'second'] as $position) {
             $synthesis['opponents'][0][$position] = [
                 ...$synthesis['opponents'][0][$position],
@@ -101,6 +102,7 @@ final class CyberpunkCampaignSynthesisTest extends KernelTestCase
     {
         $first = ['opponents', 0, 'first'];
         yield 'another format' => [['format'], '2.0', '$.format'];
+        yield 'the format that has no values' => [['format'], '1.0', '$.format'];
         yield 'a percentage' => [[...$first, 'wins'], 0.5, '$.opponents[0].first.wins'];
         yield 'a key of its own' => [[...$first, 'winRate'], 50, '$.opponents[0].first.winRate'];
         yield 'a hand of five cards' => [
@@ -158,8 +160,62 @@ final class CyberpunkCampaignSynthesisTest extends KernelTestCase
         ];
     }
 
+    /** @return iterable<string, array{list<int|string>, mixed, string}> where, what is written, the path refused */
+    public static function brokenValues(): iterable
+    {
+        $row = ['opponents', 0, 'values', 0];
+        $written = '$.opponents[0].values[0]';
+        $named = self::BBG.'.values[keep/keep/deck/first]';
+        $first = [...$row, 'deck', 'ownTurnEnd', 0];
+        yield 'values that are null' => [['opponents', 0, 'values'], null, '$.opponents[0].values'];
+        yield 'an unknown moment' => [[...$row, 'deck', 'turnStart'], [], $written.'.deck.turnStart'];
+        yield 'an unknown seat' => [[...$row, 'both'], [], $written.'.both'];
+        yield 'a mean' => [[...$first, 'eddies', 'mean'], 2, $written.'.deck.ownTurnEnd[0].eddies.mean'];
+        yield 'a sum that is not whole' => [
+            [...$first, 'eddies', 'sum'],
+            1.5,
+            $written.'.deck.ownTurnEnd[0].eddies.sum',
+        ];
+        yield 'squares no game can make' => [
+            [...$first, 'eddies', 'sum'],
+            5,
+            $named.'.deck.ownTurnEnd[1].eddies',
+        ];
+        yield 'squares of another parity' => [
+            [...$first, 'eddies', 'squares'],
+            6,
+            $named.'.deck.ownTurnEnd[1].eddies',
+        ];
+        yield 'Gigs that are nobody\'s' => [
+            [...$first, 'gigs'],
+            ['sum' => 1, 'squares' => 1],
+            $named.'.deck.ownTurnEnd[1].gigs',
+        ];
+        yield 'other Gigs in play for the other seat' => [
+            [...$first, 'gigsInPlay'],
+            ['sum' => 2, 'squares' => 4],
+            $named.'.deck.ownTurnEnd[1].gigsInPlay',
+        ];
+        yield 'fewer games than the other seat' => [[...$first, 'games'], 1, $named.'.deck.ownTurnEnd[1]'];
+        yield 'more games than the variant' => [[...$first, 'games'], 3, $named.'.deck.ownTurnEnd[1]'];
+        yield 'an end of turn that is missing' => [[...$first, 'turn'], 2, $named.'.deck'];
+        yield 'an end the other seat has not' => [[...$row, 'deck', 'rivalTurnEnd'], [], $named];
+        yield 'a turn 0 for the one who plays first' => [
+            [...$row, 'deck', 'rivalTurnEnd', 0, 'turn'],
+            0,
+            $named.'.deck',
+        ];
+        yield 'the games of a variant' => [[...$row, 'games'], 3, self::BBG.'.values'];
+        yield 'values of an imposed first player at the other position' => [
+            [...$row, 'variant', 'position'],
+            'second',
+            self::BBG.'.values',
+        ];
+    }
+
     /** @param list<int|string> $where */
     #[DataProvider('broken')]
+    #[DataProvider('brokenValues')]
     public function test_a_broken_synthesis_is_refused_at_its_path(array $where, mixed $written, string $path): void
     {
         $synthesis = self::example();
@@ -171,6 +227,50 @@ final class CyberpunkCampaignSynthesisTest extends KernelTestCase
         unset($at);
 
         self::assertContains($path, array_column(self::violations($synthesis), 'path'));
+    }
+
+    public function test_a_seat_or_a_moment_that_is_missing_is_refused(): void
+    {
+        $seat = $moment = self::example();
+        unset($seat['opponents'][0]['values'][0]['opponent'], $moment['opponents'][0]['values'][0]['deck']['ownTurnEnd']);
+
+        $row = '$.opponents[0].values[0]';
+        self::assertSame([$row.'.opponent'], array_column(self::violations($seat), 'path'));
+        self::assertSame([$row.'.deck.ownTurnEnd'], array_column(self::violations($moment), 'path'));
+    }
+
+    public function test_the_values_are_written_when_they_are_asked_and_only_then(): void
+    {
+        $asked = self::configuration()['synthesis'];
+        $others = ['synthesis' => array_values(array_diff($asked, ['values']))];
+        $refused = ['$.format', self::BBG.'.values'];
+
+        self::assertSame([], self::violations(self::without(), $others));
+        self::assertSame($refused, array_column(self::violations(self::without()), 'path'));
+        self::assertSame($refused, array_column(self::violations(self::example(), $others), 'path'));
+    }
+
+    /** The table of `document/engine/synthesis.md#le-tour`. */
+    public function test_the_turn_of_a_player_gives_the_turn_of_the_game(): void
+    {
+        $turns = static fn (bool $first, string $moment): array => array_map(
+            static fn (int $turn): int => SynthesisValues::gameTurn($first, $moment, $turn),
+            [0, 1, 2, 3],
+        );
+
+        self::assertSame([1, 3, 5], \array_slice($turns(true, 'ownTurnEnd'), 1));
+        self::assertSame([2, 4, 6], \array_slice($turns(true, 'rivalTurnEnd'), 1));
+        self::assertSame([2, 4, 6], \array_slice($turns(false, 'ownTurnEnd'), 1));
+        self::assertSame([1, 3, 5, 7], $turns(false, 'rivalTurnEnd'));
+    }
+
+    public function test_the_seats_the_moments_and_the_readings_are_those_of_the_schema(): void
+    {
+        $schema = CyberpunkCampaignSynthesis::schema()['$defs'];
+
+        self::assertSame(['variant', 'games', ...SynthesisValues::SEATS], $schema['ValuedVariant']['required']);
+        self::assertSame(SynthesisValues::MOMENTS, $schema['SeatValues']['required']);
+        self::assertSame(['turn', 'games', ...SynthesisValues::READINGS], $schema['ValueTurn']['required']);
     }
 
     public function test_a_row_written_twice_is_refused(): void
@@ -249,6 +349,12 @@ final class CyberpunkCampaignSynthesisTest extends KernelTestCase
             $named += 3 * \count($example['opponents'][0][$position]['openingHand']['shapes']);
         }
 
+        foreach ($example['opponents'][0]['values'] as $row) {
+            foreach (SynthesisValues::SEATS as $seat) {
+                $named += array_sum(array_map(\count(...), $row[$seat]));
+            }
+        }
+
         self::assertCount($integers - $named, SynthesisRows::counts($example));
     }
 
@@ -294,6 +400,16 @@ final class CyberpunkCampaignSynthesisTest extends KernelTestCase
         self::assertSame(1, preg_match('/^```json\n(.+?)^```$/ms', $document, $match));
 
         return json_decode($match[1], true, 512, \JSON_THROW_ON_ERROR);
+    }
+
+    /** @return array<string, mixed> the example as format 1.0 writes it, every other part to the byte */
+    private static function without(): array
+    {
+        $synthesis = self::example();
+        $synthesis['format'] = '1.0';
+        unset($synthesis['opponents'][0]['values']);
+
+        return $synthesis;
     }
 
     /** @return array<string, mixed> */
