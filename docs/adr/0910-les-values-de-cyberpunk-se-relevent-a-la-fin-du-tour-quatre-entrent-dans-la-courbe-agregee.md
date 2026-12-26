@@ -38,6 +38,7 @@ La fiche E16/0.1 a écrit `docs/VALUES.md` et la première déclaration des valu
 25. **« Tous les matchs » compte toutes les variantes, imposées et libre** : imposer un choix, même improbable, met en évidence un comportement et peut faire découvrir un KPI non mesuré. Fable recommandait la seule variante libre ; Raulnet les garde toutes.
 26. **Quand une Legend quitte le jeu et que les autres restent face visible, Goro garde son +5**, comme le moteur le lit : la condition se juge sur les Legends amies qui restent. Elle tombe si une Legend est face cachée, ou si la dernière part.
 27. **On garde tout : le 0 % de Power entre dans la moyenne, aussi aux tours où la référence est nulle.** Un deck sans Power sur le field vaut 0. Fable proposait deux fois de sortir la Power de l'agrégée à ces tours ; Raulnet confirme sa décision.
+28. **La classe est le pool de decks d'un scénario de campagne** : une classe d'élèves, c'est un pool de decks. Une campagne joue une simulation pour un pool de decks, et les résultats s'enregistrent par deck. Un scénario mesure un deck contre X decks, X decks contre X decks, et ainsi de suite ; c'est le scénario qui donne les values. La classe n'est donc pas « toutes les campagnes stockées », ce que la fiche E16/4.1 a codé faute de définition.
 
 ## Conséquences
 
@@ -150,3 +151,7 @@ Sur ce que « tous les matchs » contient :
 Après l'étude, sur la Power aux tours où sa référence est nulle :
 
 > « Non, on garde tout, le 0% rentre dans la moyenne, si le deck n'as pas de power sur le field la valeur est à 0 pourquoi çà bloque ??? »
+
+Sur ce qu'est la classe :
+
+> « une class d'élève === un pull de deck, on cherche à connaitre les "VALUES" d'un deck contre les autres, Donc une campagne joues c'est simulation pour un pull de decks est ensuite les resultat sont enregistré par deck. Les scenario de campagne peuvent mesurer un deck Vs X deck, X deck Vs X decks, etc.... Le scenario de la campagne donne les values »
