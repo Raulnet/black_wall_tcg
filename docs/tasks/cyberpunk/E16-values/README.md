@@ -117,6 +117,8 @@ La [0.1](0.1-les-documents-des-values.md) a laissé douze points « à trancher 
 
 **Précisé par Raulnet le 2026-12-26** (« *pour la c'est les units + les gears + les powers* ») : la Power additionnée est celle des Units, de leurs Gears et des bonus de Power.
 
+**Exemples donnés par Raulnet le 2026-12-26** (« *Pour les power tu as 2 exemple: "Dexter Deshawn off the grid" et "Wakako OKADA" 2 legend* ») : deux Legends dont l'appel donne +2 de Power à une Unit amie, ou −2 à une Unit adverse, ce tour-ci ; elles sont déroulées dans le dossier du plugin.
+
 **Les douze points de la 0.1 sont tranchés** ([ADR 0910](../../../adr/0910-les-values-de-cyberpunk-se-relevent-a-la-fin-du-tour-quatre-entrent-dans-la-courbe-agregee.md)) ; les deux documents sont corrigés sur ces réponses.
 
 ## Hors périmètre

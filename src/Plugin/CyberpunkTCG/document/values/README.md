@@ -246,6 +246,17 @@ hors de la moyenne ([Q4](#q4)). **Le deck n'a pas de value** : l'indicateur est 
 
 C'est ce qui sépare deux decks qui posent la même Power : celui qui attaque tout de suite monte un tour plus tôt.
 
+**Deux exemples de bonus, donnés par Raulnet** — deux Legends, dont l'effet se déclenche à leur appel ({Call}) :
+
+| Carte | Son texte | Ce que la value voit |
+|---|---|---|
+| `dexter-deshawn-off-the-grid` | « Give a friendly Unit +2 power this turn. // Draw 1. » | +2 sur la Power du joueur ce tour-ci, si l'Unit visée peut attaquer : un pic |
+| `wakako-okada-peace-and-harmony` | « Give a rival Unit -2 power this turn. // Draw 1. » | −2 sur la Power **de l'adversaire** ce tour-ci : un creux sur sa courbe |
+
+Un bonus peut donc être négatif, et venir de l'autre joueur : une Legend s'appelle aussi pendant le tour adverse
+(8.12.2). Les deux cartes offrent un **choix** entre la Power et une carte : la même carte monte `value_power` ou
+`value_card`, selon ce que le joueur prend.
+
 **La règle ne donne aucune Power sans carte** : une ligne de base des règles vaudrait zéro partout. D'où la moyenne.
 
 **Une même somme peut voler plus ou moins.** Deux Units de Power 5 font 10 et volent 1 Gig par attaque, donc 2. Une seule
