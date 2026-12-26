@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**834 ADR.**
+**835 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -840,3 +840,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0908](0908-la-value-se-decompose-en-ressources-un-document-du-core-et-un-dossier-par-jeu.md) | 2026-12-25 | acceptée | La « value » se décompose en ressources : un document du Core et un dossier par jeu |
 | [0909](0909-les-values-se-situent-contre-leur-reference-la-courbe-fait-foi-et-un-combo-a-les-siennes.md) | 2026-12-26 | acceptée — complète l'[ADR 0908](0908-la-value-se-decompose-en-ressources-un-document-du-core-et-un-dossier-par-jeu.md) et corrige deux de ses réserves | Les values se situent contre leur référence, la courbe fait foi, et un combo a les siennes |
 | [0910](0910-les-values-de-cyberpunk-se-relevent-a-la-fin-du-tour-quatre-entrent-dans-la-courbe-agregee.md) | 2026-12-26 | acceptée — complète l'[ADR 0909](0909-les-values-se-situent-contre-leur-reference-la-courbe-fait-foi-et-un-combo-a-les-siennes.md) | Les values de Cyberpunk se relèvent à la fin du tour, quatre entrent dans la courbe agrégée |
+| [0911](0911-une-structure-versionnee-est-compatible-ou-change-de-version-majeure.md) | 2026-12-26 | acceptée | Une structure versionnée est compatible, ou elle change de version majeure |

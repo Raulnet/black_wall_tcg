@@ -64,6 +64,13 @@ En cas d'erreur :
 - Les plugins ont leurs propres tests dans `tests/Plugin/{GameName}/`
 - Le simulateur a un mode dry-run pour les tests sans écriture en base
 
+## Version d'une structure
+
+Une structure versionnée (un format, un schéma, un contrat) **ajoute** dans une version mineure et reste compatible : ce qui
+lisait l'ancienne trouve toujours ses clefs, au même sens. Retirer, renommer ou changer un sens est une version **majeure**.
+« Identique à l'octet » est une autre garde, celle d'une chose qui ne doit pas bouger du tout
+([ADR 0911](../docs/adr/0911-une-structure-versionnee-est-compatible-ou-change-de-version-majeure.md)).
+
 ## Où va l'historique — règle posée par la task-62 (2026-09-04)
 
 Un fichier importé par `CLAUDE.md` (les `.agent/*.md`, `CLAUDE.md` lui-même) ne porte que la
