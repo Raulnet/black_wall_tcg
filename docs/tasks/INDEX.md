@@ -418,7 +418,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [4.1](cyberpunk/E16-values/4.1-l-api-des-values.md) — L'API des values d'une campagne · V4
 - [x] [5.1](cyberpunk/E16-values/5.1-l-ecran-des-values.md) — L'écran des values · V5
 - [x] [5.2](cyberpunk/E16-values/5.2-l-etude-des-values-des-neuf-listes.md) — L'étude des values des neuf listes · V5
-- [x] [5.3](cyberpunk/E16-values/5.3-la-classe-est-le-pool-d-un-scenario.md) — La classe est le pool de decks d'un scénario · V5
+- [x] [5.3](cyberpunk/E16-values/5.3-le-pool-de-decks-d-un-scenario.md) — Le pool de decks d'un scénario · V5
 
 ## ecrans
 
