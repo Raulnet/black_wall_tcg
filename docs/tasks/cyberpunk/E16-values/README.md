@@ -133,6 +133,8 @@ La [0.1](0.1-les-documents-des-values.md) a laissé douze points « à trancher 
 
 **Décidé par Raulnet le 2026-12-26, à la review de la 1.1** (« *Important on a plus besoin de garder E14 à l'octet ici on rajoute les "VALUES" donc on le fait évoluer. la verification à l'octet c'état pour la migration, maintenant les campgane de simulation vont fournir en pluis les "VALUES"* ») : la synthèse d'E14 n'a plus à rester identique à l'octet ; elle évolue pour porter les values (ADR 0910, point 13).
 
+**Tranché par Raulnet le 2026-12-26, à la review de la 2.1** (ADR 0910, points 15 et 16) : une Unit que rien n'empêche d'attaquer compte même sans cible (fiche 2.3) ; une Unit qui attaque plusieurs fois dans le tour compte une fois, pour le moment — « *certaine carte pourrais avoir une value dédier ?* », à reprendre plus tard.
+
 ## Hors périmètre
 
 Comparer deux façons de jouer le même coup : c'est le siège en recherche d'E15, et sous `baseline` une value décrit `baseline`. Les plans de jeu et le coach (E10). Les poids mesurés des values : la moyenne reste à poids égal. Riftbound, en pause, et One Piece : chacun aura son dossier `values/` par une étape de son chantier.
