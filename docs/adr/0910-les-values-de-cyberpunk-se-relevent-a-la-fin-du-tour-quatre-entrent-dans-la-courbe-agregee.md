@@ -33,6 +33,7 @@ La fiche E16/0.1 a écrit `docs/VALUES.md` et la première déclaration des valu
 20. **Tout s'additionne au fur et à mesure, et le bonus de Goro suit sa condition même après son attaque** : Goro joué, 4 ; toutes les Legends face visible, 4 + 5 = 9 ; il attaque et reçoit −2 de Wakako, 7 ; une Legend quitte le jeu, 7 − 5 = 2. Fable recommandait de garder le +5 une fois déclenché ; Raulnet le retire avec sa condition.
 21. **La marge d'erreur compte les graines, pas les parties** : une graine rejouée contre chaque adversaire et dans chaque variante est une seule mesure. Une campagne peut viser des adversaires choisis (seulement des decks BBG, en variantes), et passer de 20 graines à 200 pour niveler le bruit.
 22. **Dans la moyenne de la classe, chaque campagne pèse pareil**, quelle que soit sa taille.
+23. **Chaque partie se situe contre la référence de sa propre position avant la moyenne** ; les values quand on commence et quand on ne commence pas sont un indice en soi.
 
 ## Conséquences
 
@@ -123,3 +124,7 @@ Sur la marge d'erreur, à la review de la fiche E16/3.2 :
 À la question « est-ce que chaque campagne pèse pareil dans la moyenne de la classe (option A) ? » :
 
 > « A »
+
+Sur un niveau qui mêle les deux positions :
+
+> « A: c'esun indice intéressant de connaitre les VALUES si on commence ou pas »
