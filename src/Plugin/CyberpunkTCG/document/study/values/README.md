@@ -34,6 +34,11 @@ Les tables sont générées. **Ce fichier n'en recopie aucun chiffre** : il dit 
   dirait donc « Late » pour presque chaque liste ([la colonne « Seule »](tables.md#regle)).
 - **La référence de `value_power` est petite aux tours 2 et 3** ([sa taille, tour par tour](tables.md#power)). Au tour 2 du second joueur elle vaut moins d'un demi-point de Power : une seule
   Unit y donne plusieurs centaines de pour cent. Pour le premier joueur, elle est nulle aux tours 1 et 2.
+- **Ce zéro du tour 2 vient de `baseline`, pas du relevé.** Elle vend, appelle une Legend, et ne joue qu'ensuite : des 2 €$ du premier joueur à son tour 1, l'appel en
+  laisse 1, et aucune Unit des neuf listes ne coûte moins de 2. Sa première Unit arrive donc au tour 2, avec Lag. Le second joueur a 4 €$, donc 3 après l'appel : seules ses Units
+  de coût 2 ou 3 peuvent attaquer à son tour 2. Les `ola_*` n'en ont pas, d'où leur zéro ; celles de coût 2 ont 0 de Power ou un texte qui les empêche d'attaquer, toujours
+  (`corpo-security`) ou sans Program joué ce tour (`jacked-in-voodoo-boy`). Un joueur qui n'appellerait pas à son tour 1 aurait une autre référence.
+  *(Vérifié sur la trace de 28 parties.)*
 - **`value_gig` dépasse 100 % en moyenne pour toutes les listes, aux tours 3 à 7.** Elle se lit à la fin de son propre tour, après ses vols et avant ceux de l'adversaire. *(Lecture de l'agent.)*
 - **`value_card` reste à 100 % ou au-dessus, `value_resource` presque toujours à 100 % ou au-dessous** ([values nommées](tables.md#nommees)). Dans la value agrégée, les deux se compensent en partie.
 - **Une value haute n'est pas une victoire.** `hanako_control_bbg` gagne le plus ([taux](../tables.md#victoires)) avec la `value_power` la plus basse des neuf aux tours 5 à 7 ; `yyr` gagne le moins, avec une
