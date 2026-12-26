@@ -34,6 +34,17 @@ pub struct Modifier<'a> {
 
 /// `PersistentPower::modifiers()` : ce que les effets persistants ajoutent à la power de `card_id` maintenant.
 pub fn modifiers<'a>(question: &Question<'a>, card_id: &str) -> Result<Vec<Modifier<'a>>, Guard> {
+    // `Attack::fought($state, $cardId)` (ADR 0880 : un perdant en attente garde son combat) — lu par le port
+    // unique [`fought`], branche des marques comprise depuis la fiche 3.26.
+    modifiers_during(question, card_id, fought(question.state(), card_id).as_ref())
+}
+
+/// [`modifiers`], l'attaque donnée par l'appelant : [`crate::turn::power`] en suppose une à qui n'attaque pas.
+pub(crate) fn modifiers_during<'a>(
+    question: &Question<'a>,
+    card_id: &str,
+    attack: Option<&Attack>,
+) -> Result<Vec<Modifier<'a>>, Guard> {
     let (state, book) = (question.state(), question.book());
     let mut found = Vec::new();
     for active in question.actives()? {
@@ -44,7 +55,7 @@ pub fn modifiers<'a>(question: &Question<'a>, card_id: &str) -> Result<Vec<Modif
         let Some(power) = effect.power.as_ref() else {
             continue;
         };
-        if !covers(state, book, active, card_id)? || !applies(state, book, active, card_id)? {
+        if !covers(state, book, active, card_id)? || !applies(state, book, active, card_id, attack)? {
             continue;
         }
         let times = if effect.for_each.is_some() {
@@ -102,16 +113,19 @@ fn covers(state: &GameState, book: &CardBook, active: &Active, card_id: &str) ->
 
 /// `PersistentPower::applies()` : le moment où l'effet s'applique — pendant le tour de son contrôleur
 /// (`during_your_turn`), tant que la carte attaque, tant qu'elle combat une Legend.
-fn applies(state: &GameState, book: &CardBook, active: &Active, card_id: &str) -> Result<bool, Guard> {
+fn applies(
+    state: &GameState,
+    book: &CardBook,
+    active: &Active,
+    card_id: &str,
+    attack: Option<&Attack>,
+) -> Result<bool, Guard> {
     if active.effect.duration == Some(Duration::DuringYourTurn) && state.active_seat != Some(active.controller) {
         return Ok(false);
     }
-    // `Attack::fought($state, $cardId)` (ADR 0880 : un perdant en attente garde son combat) — lu par le port
-    // unique [`fought`], branche des marques comprise depuis la fiche 3.26.
-    let attack = fought(state, card_id);
     match active.effect.during {
         None => Ok(true),
-        Some(While::WhileAttacking) => Ok(attack.as_ref().is_some_and(|attack| attack.attacker == card_id)),
+        Some(While::WhileAttacking) => Ok(attack.is_some_and(|attack| attack.attacker == card_id)),
         Some(While::WhileFighting) => {
             let Some(attack) = attack else {
                 return Ok(false);

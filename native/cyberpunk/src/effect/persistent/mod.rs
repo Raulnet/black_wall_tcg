@@ -31,6 +31,7 @@ mod steals;
 pub use cost::{cost_unread, gigs_by, matches, of as program_cost};
 pub use forms::unread;
 pub use gestures::{call_cost, next_program, play_cost, played, unblockable, wins_fight};
+pub(crate) use power::modifiers_during;
 pub use power::{Modifier, fought, modifiers};
 pub use question::Question;
 pub use reader::{

@@ -228,7 +228,7 @@ hors de la moyenne ([Q4](#q4)). **Le deck n'a pas de value** : l'indicateur est 
 
 | | |
 |---|---|
-| **Mesure** | la somme de la Power courante (3.17.2) des Units du joueur **qui ont pu attaquer pendant le tour**, qu'elles l'aient fait ou non, Gears compris, Legends au field comprises (4.2.1) ([Q5](#q5)) |
+| **Mesure** | la somme de la Power (3.17.2) des Units du joueur **que rien n'empêchait d'attaquer pendant le tour**, qu'elles aient attaqué ou non, qu'elles aient eu une cible ou non : celle avec laquelle chacune attaque ou attaquerait, une fois par Unit, Gears compris, Legends au field comprises (4.2.1) ([Q5](#q5)) |
 | **Unité** | Power |
 | **Référence** | **la moyenne de toutes les campagnes**, celle du deck comprise, au même tour et à la même position |
 | **Hypothèses** | **les bonus « this turn » sont comptés** : on prend la Power de l'Unit juste avant que la fin du tour les retire, ou celle qu'elle avait en quittant le field. Un bonus d'un tour fait un pic sur la courbe, et c'est voulu. Ce n'est pas une photo de fin de tour : le moteur note, pendant le tour, quelles Units pouvaient attaquer |
@@ -245,6 +245,10 @@ hors de la moyenne ([Q4](#q4)). **Le deck n'a pas de value** : l'indicateur est 
 | une Legend jouée par {Go Solo} | oui | 11.29.1 |
 | les mêmes, face à `maxtac-suppression-team` | non | son texte : « Rival Units can't attack the turn they're played » |
 
+**Ne rien avoir à attaquer n'empêche pas de compter.** L'absence de cible vient de l'adversaire, pas de la carte : au tour 1 du premier
+joueur, il n'a ni Gig ni Unit, et une Legend jouée par {Go Solo} compte quand même. Une Unit qui n'attaque qu'un genre de cible, comme
+`ruthless-lowlife`, compte de même quand il n'y en a pas.
+
 C'est ce qui sépare deux decks qui posent la même Power : celui qui attaque tout de suite monte un tour plus tôt.
 
 **Deux exemples de bonus, donnés par Raulnet** — deux Legends, dont l'effet se déclenche à leur appel ({Call}) :
@@ -253,6 +257,17 @@ C'est ce qui sépare deux decks qui posent la même Power : celui qui attaque to
 |---|---|---|
 | `dexter-deshawn-off-the-grid` | « Give a friendly Unit +2 power this turn. // Draw 1. » | +2 sur la Power du joueur ce tour-ci, si l'Unit visée peut attaquer : un pic |
 | `wakako-okada-peace-and-harmony` | « Give a rival Unit -2 power this turn. // Draw 1. » | −2 sur la Power **de l'adversaire** ce tour-ci : un creux sur sa courbe |
+
+**Un bonus « while attacking » (10.23) compte pour toute Unit qui peut attaquer**, qu'elle attaque ou non :
+
+| Carte | Son texte | Ce que la value voit |
+|---|---|---|
+| `saburo-arasaka-stubborn-patriarch` | « Friendly ARASAKA Units have +1 power while attacking. » | +1 par Unit ARASAKA qui peut attaquer |
+| `saul-bright-stormrider` | « Other friendly Units have +2 power while attacking. » | +2 par autre Unit qui peut attaquer, rien pour lui |
+
+Deux bonus voisins n'y sont pas de la même façon. Un bonus « while fighting » (`meredith-stout-stone-cold-corpo`, `synapse-burnout`)
+dépend de l'Unit combattue : il ne compte pas. Un effet {Attack} (`goro-takemura-losing-his-way`) ne se déclenche que si l'Unit attaque :
+il ne compte que ce tour-là.
 
 **La Power d'une Unit est la somme de tout ce qu'elle a reçu pendant le tour.** Une Unit de 4 qui reçoit +2, puis −2
 d'une réaction adverse, compte 4. Le bonus fait un pic face à un deck qui n'a pas la réponse, et s'annule face à un deck
@@ -482,7 +497,7 @@ le texte ci-dessus les porte. Les trois questions valables pour tout jeu sont da
 | <a id="q2"></a>**Q2** | À quel moment du tour lire une value ? | À la fin du tour, jamais au début ; les deux joueurs, à la fin de chaque tour de la partie |
 | <a id="q3"></a>**Q3** | La ligne de base des €$ compte-t-elle la vente du tour même ? | Oui : 3 + t ; 2 au tour 1 du premier joueur |
 | <a id="q4"></a>**Q4** | `value_card` compte-t-elle les cartes reçues ou les cartes en main ? | Les cartes reçues ; la taille de la main est une courbe du détail |
-| <a id="q5"></a>**Q5** | Quelle Power, et quelles Units, dans `value_power` ? | La somme de la Power des Units qui ont pu attaquer pendant le tour, qu'elles l'aient fait ou non, bonus du tour compris |
+| <a id="q5"></a>**Q5** | Quelle Power, et quelles Units, dans `value_power` ? | La somme de la Power des Units que rien n'empêchait d'attaquer pendant le tour, cible ou non, attaque ou non, bonus du tour et bonus « while attacking » compris |
 | <a id="q6"></a>**Q6** | Comment les Gigs entrent-ils dans la value agrégée ? | Par `value_gig` seule, contre le rythme de la règle ; la répartition et la distance restent au détail |
 | <a id="q7"></a>**Q7** | Un Eddie se compte sur combien de tours dans le bilan d'un combo ? | Il reste sur sa ligne « par tour », sans total |
 | <a id="q8"></a>**Q8** | Le deck est-il une value ? | Non : l'indicateur est `value_card` |

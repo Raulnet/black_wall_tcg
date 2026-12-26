@@ -898,9 +898,11 @@ Ce que [la synthèse d'une campagne](synthesis.md) compte d'UNE partie, tenu pen
 
 - **Un tour est fini quand le suivant commence** : le relevé se prend sur l'état que laisse `begin_turn` (8.18). Une partie gagnée avant ce pas,
   même à l'ouverture de l'overtime (8.17), ne laisse rien pour son dernier tour.
-- **« A pu attaquer » se lit de l'offre** : une Unit compte dès qu'une demande `main_phase` lui offre une attaque. Lag, {Adrenaline}, {Go Solo},
-  permissions, interdictions et cibles restent jugés par `turn/attack_rules.rs`. Sans rien à attaquer, une Unit ne compte donc pas (9.3.2).
-- **Sa Power** (`turn/power.rs`) est relue après chaque pas et chaque réponse, jusqu'à `end_of_turn_effects` (8.16.2) : elle vaut ce que l'Unit
+- **« Peut attaquer » se demande à `turn/attack_rules.rs`** (`able()`), à chaque demande `main_phase`. L'offre d'une attaque y juge
+  l'attaquant, puis la cible ; `able()` rend les Units que la première moitié accepte, contre un genre de cible au moins. Une Unit compte
+  donc même sans rien à attaquer ([E16/2.3](../../../../../docs/tasks/cyberpunk/E16-values/2.3-la-power-d-une-unit-sans-cible.md#livree)).
+- **Sa Power** est celle avec laquelle elle attaque ou attaquerait (`turn/power.rs`, `attacking()`) : la Power courante, lue comme si
+  elle venait de déclarer une attaque. Elle est relue après chaque pas et chaque réponse, jusqu'à `end_of_turn_effects` (8.16.2) : elle vaut ce que l'Unit
   avait juste avant, ou la dernière vue sur le field si elle l'a quitté. Une Unit compte une fois, même si elle attaque deux fois.
 - **Les €$** sont ceux payés pendant le tour, comptés comme `eddiesSpent`, plus ceux que `pay::Payment` dit encore payables.
 - **Les cartes reçues** sont celles qui entrent dans la main, d'un état au suivant ; avant le premier tour, la main elle-même.

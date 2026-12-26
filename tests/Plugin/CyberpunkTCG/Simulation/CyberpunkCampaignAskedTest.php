@@ -100,7 +100,7 @@ final class CyberpunkCampaignAskedTest extends TestCase
 
     public function test_the_settings_are_those_the_service_says_it_read(): void
     {
-        $health = '{"contract":"1.3","games":{"cyberpunk_tcg":"1.6"},"threads":2,'
+        $health = '{"contract":"1.3","games":{"cyberpunk_tcg":"1.7"},"threads":2,'
             . '"settings":{"cyberpunk_tcg":{"maxThreads":8,"search":{"playouts":null}}}}';
 
         self::assertSame(
@@ -115,7 +115,7 @@ final class CyberpunkCampaignAskedTest extends TestCase
         $this->expectExceptionMessage('ne dit pas ses réglages');
 
         CampaignProvider::on(new MockHttpClient(
-            new MockResponse('{"contract":"1.3","games":{"cyberpunk_tcg":"1.6"}}'),
+            new MockResponse('{"contract":"1.3","games":{"cyberpunk_tcg":"1.7"}}'),
         ))->settings(1);
     }
 
@@ -123,7 +123,7 @@ final class CyberpunkCampaignAskedTest extends TestCase
     private static function served(array $synthesis): MockResponse
     {
         return new MockResponse(
-            '{"contract":"1.3","content":"1.6","result":' . json_encode($synthesis, \JSON_THROW_ON_ERROR) . '}',
+            '{"contract":"1.3","content":"1.7","result":' . json_encode($synthesis, \JSON_THROW_ON_ERROR) . '}',
         );
     }
 

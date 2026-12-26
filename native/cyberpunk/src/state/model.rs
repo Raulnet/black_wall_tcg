@@ -180,6 +180,17 @@ pub struct Attack {
 }
 
 impl Attack {
+    /// L'attaque que cette Unit déclarerait maintenant, sans dire contre quoi : ce que lit [`crate::turn::power::attacking`]
+    /// de qui n'attaque pas. Jamais écrite dans un état.
+    pub(crate) fn supposed(attacker: &str) -> Attack {
+        Attack {
+            attacker: attacker.to_owned(),
+            target: None,
+            step: AttackStep::Declare,
+            chosen: Vec::new(),
+        }
+    }
+
     /// `Attack::fought()` (1.15, ADR 0880) — l'attaque qu'une lecture de power de `card` voit : l'attaque en
     /// cours, ou, une fois elle finie (9.13) pendant que `card` a perdu son combat et que sa défaite attend un
     /// remplacement, **le combat que ce perdant a perdu**, lu sur la marque de sa défaite, au pas `fight` : ses

@@ -1,12 +1,13 @@
-# Le contrat HTTP du moteur Rust de Cyberpunk TCG — contenu `1.6`
+# Le contrat HTTP du moteur Rust de Cyberpunk TCG — contenu `1.7`
 
 <a id="contrat"></a>
 
 Ce document dit le **contenu** des onze routes de jeu de `cyberpunk_tcg`, toutes servies : ce que chacune lit sous
 l'enveloppe, et ce qu'elle rend sous `result` ou `refusal`. La **forme** commune — l'enveloppe,
 les deux versions, les statuts, les erreurs — est [`native/core/CONTRACT.md`](../../../../../native/core/CONTRACT.md) ;
-la version du contenu est `routes::CONTENT` (`native/cyberpunk/src/routes.rs`), publiée par `GET /health`. **Le contenu `1.6`** joue une
-campagne qui demande `values` et rend toute synthèse au format `1.1`
+la version du contenu est `routes::CONTENT` (`native/cyberpunk/src/routes.rs`), publiée par `GET /health`. **Le contenu `1.7`** compte
+dans `attackPower` toute Unit que rien n'empêche d'attaquer, avec la Power de son attaque ([E16/2.3](../../../../../docs/tasks/cyberpunk/E16-values/2.3-la-power-d-une-unit-sans-cible.md#livree)).
+Le contenu `1.6` jouait déjà une campagne qui demande `values` et rendait toute synthèse au format `1.1`
 ([E16/3.1](../../../../../docs/tasks/cyberpunk/E16-values/3.1-la-campagne-additionne-les-values.md#livree)). Le contenu `1.5` gardait déjà
 le voleur parti : le vol d'un effet offre et refuse les Gigs selon la dernière Power de la pièce, et rend l'état `1.17`
 ([E14/4.3](../../../../../docs/tasks/cyberpunk/E14-simulations/4.3-gorilla-arms-garde-pour-voleur-l-unit-partie.md#livree)). Le contenu `1.4` ajoutait déjà
@@ -58,7 +59,7 @@ chaque objet dans l'ordre de clefs que le contrat d'état écrit, `/` écrit `\/
 **un objet vide s'écrit `[]`** (`revealed` d'un pas qui ne montre rien).
 
 **Comparer à l'octet** : le corps d'une réponse `200` est exactement
-`{"contract":"1.3","content":"1.6","result":` + *result* + `}`. Les deux versions étant fixées par la requête, le préfixe est connu
+`{"contract":"1.3","content":"1.7","result":` + *result* + `}`. Les deux versions étant fixées par la requête, le préfixe est connu
 d'avance : ce qui reste, sans le `}` final, est le `result` à l'octet.
 
 <a id="l-etat"></a>
@@ -241,7 +242,7 @@ déclaration (`Declaration::fromArray()`) ; la liste du siège 0, puis celle du 
 déclaration vide s'écrit `{}`, et non le `[]` de `json_encode()`.
 
 ```json
-{"contract":"1.3","content":"1.6","decks":[{"name":"gig_control_ggy","list":"…"},{"name":"hanako_control_bbg","list":"…"}],"seed":1,"declared":null}
+{"contract":"1.3","content":"1.7","decks":[{"name":"gig_control_ggy","list":"…"},{"name":"hanako_control_bbg","list":"…"}],"seed":1,"declared":null}
 ```
 
 ```json
@@ -293,7 +294,7 @@ siège, `0` ou `1` ; `behaviour` et `answered` ; l'offre de l'état, comme pour 
 déclaration répondrait ; la demande et son siège.
 
 ```json
-{"contract":"1.3","content":"1.6","state":{"version":"1.17","payload":{"…":"…"}},"declared":null,"seat":0,"behaviour":"baseline","answered":null}
+{"contract":"1.3","content":"1.7","state":{"version":"1.17","payload":{"…":"…"}},"declared":null,"seat":0,"behaviour":"baseline","answered":null}
 ```
 
 ```json
@@ -375,7 +376,7 @@ l'attaque nomme une carte qu'aucune zone ne tient, ou un Program, n'a pas de vue
 L'état `setup-first-or-second` lu par le siège 0, `board` et les sièges abrégés :
 
 ```json
-{"contract":"1.3","content":"1.6","state":{"version":"1.17","payload":{"…":"…"}},"seat":0,"action":"go_first"}
+{"contract":"1.3","content":"1.7","state":{"version":"1.17","payload":{"…":"…"}},"seat":0,"action":"go_first"}
 ```
 
 ```json
@@ -427,7 +428,7 @@ formée, un tirage que la déclaration ne donne pas, et un état qui ne se rejou
 La mise en place de la partie de graine 1, lue par le siège 0 : sa main par identités, l'autre par places.
 
 ```json
-{"contract":"1.3","content":"1.6","before":{"version":"1.17","payload":{"…":"…"}},"after":{"version":"1.17","payload":{"…":"…"}},"declared":null,"seat":0,"by":{"kind":"imposed"}}
+{"contract":"1.3","content":"1.7","before":{"version":"1.17","payload":{"…":"…"}},"after":{"version":"1.17","payload":{"…":"…"}},"declared":null,"seat":0,"by":{"kind":"imposed"}}
 ```
 
 ```json
@@ -495,7 +496,7 @@ ligne d'une autre forme aussi.
 La vente du rang 14 de la même partie, et sa mise en place, lues par le siège 0 (`states` porte les rangs 2, 3, 13 et 14) :
 
 ```json
-{"contract":"1.3","content":"1.6","states":[{"sequence":2,"state":{"…":"…"}},"…"],"rows":[{"sequence":14,"seat":1,"kind":"main_phase","rule":"8.10","actionId":"sell_for_turn:s1-m13","alternatives":["…"],"detail":{"fact":{"seat":1,"kind":"main_phase","option":"sell_for_turn","designates":["s1-m13"],"actionId":"sell_for_turn:s1-m13"}},"outcome":"accepted"}],"steps":[3],"declared":null,"seat":0}
+{"contract":"1.3","content":"1.7","states":[{"sequence":2,"state":{"…":"…"}},"…"],"rows":[{"sequence":14,"seat":1,"kind":"main_phase","rule":"8.10","actionId":"sell_for_turn:s1-m13","alternatives":["…"],"detail":{"fact":{"seat":1,"kind":"main_phase","option":"sell_for_turn","designates":["s1-m13"],"actionId":"sell_for_turn:s1-m13"}},"outcome":"accepted"}],"steps":[3],"declared":null,"seat":0}
 ```
 
 ```json
@@ -525,7 +526,7 @@ La règle est donc `1.10`, `1.11` ou `1.14` pour une partie gagnée ou perdue en
 La route n'a aucune garde : tout état qui se lit reçoit sa concession ou son refus.
 
 ```json
-{"contract":"1.3","content":"1.6","state":{"version":"1.17","payload":{"…":"…"}},"seat":1}
+{"contract":"1.3","content":"1.7","state":{"version":"1.17","payload":{"…":"…"}},"seat":1}
 ```
 
 ```json
@@ -566,10 +567,10 @@ listes et des variantes de la requête ; la durée `engine` est le temps passé 
 Quand plusieurs parties échouent, c'est la première dans l'ordre joué qui est nommée, quel que soit le nombre de fils.
 
 ```json
-{"contract":"1.3","content":"1.6","configuration":{"format":"1.0","deck":"gig_control_ggy","opponents":{"lists":["hanako_control_bbg"]},"behaviours":{"deck":"baseline","opponent":"baseline"},"seeds":4,"variants":[{"deckHand":"keep","opponentHand":null,"first":"deck"}],"synthesis":["measures"],"threads":12},"seed":7,"deck":{"name":"gig_control_ggy","list":"…","signature":"ggy"},"opponents":[{"name":"hanako_control_bbg","list":"…","signature":"bbg"}]}
+{"contract":"1.3","content":"1.7","configuration":{"format":"1.0","deck":"gig_control_ggy","opponents":{"lists":["hanako_control_bbg"]},"behaviours":{"deck":"baseline","opponent":"baseline"},"seeds":4,"variants":[{"deckHand":"keep","opponentHand":null,"first":"deck"}],"synthesis":["measures"],"threads":12},"seed":7,"deck":{"name":"gig_control_ggy","list":"…","signature":"ggy"},"opponents":[{"name":"hanako_control_bbg","list":"…","signature":"bbg"}]}
 ```
 
-→ `200 {"contract":"1.3","content":"1.6","result":{"format":"1.1","games":4,"opponents":[{"signature":"bbg","lists":["hanako_control_bbg"],"first":{"games":4,…},"second":{"games":0,…},"variants":null}]}}`
+→ `200 {"contract":"1.3","content":"1.7","result":{"format":"1.1","games":4,"opponents":[{"signature":"bbg","lists":["hanako_control_bbg"],"first":{"games":4,…},"second":{"games":0,…},"variants":null}]}}`
 
 <a id="erreurs-nommees"></a>
 ## Les deux erreurs nommées
@@ -612,7 +613,7 @@ par `native/cyberpunk/tests/http_routes.rs`. `ÉTAT(nom)` est `{"version":"1.17"
 fichier `native/cyberpunk/tests/states/{nom}.json` tel quel ; `DÉCLARATION` est la déclaration de la fixture e2e
 `cyberpunk-setup`, `{"rolls":[[14,9]],"decks":[[…6 cartes…],[]],"legends":[[],[]],"mulligans":[[],[]],"answers":[["go_first","keep_hand"],["keep_hand"]],"gigs":[[],[]]}`.
 
-| Route | Corps envoyé (après `"contract":"1.3","content":"1.6"`) | Statut |
+| Route | Corps envoyé (après `"contract":"1.3","content":"1.7"`) | Statut |
 |---|---|---|
 | `advance` | `"state":ÉTAT(delayed-trigger),"declared":null` | `200` (`finish_effect`, le Program tenu rendu au trash) |
 | `answer` | `"state":ÉTAT(setup-first-or-second),"declared":DÉCLARATION,"seat":0,"action":"go_first"` | `200` |
@@ -627,7 +628,7 @@ fichier `native/cyberpunk/tests/states/{nom}.json` tel quel ; `DÉCLARATION` est
 | `concede` | `"state":ÉTAT(setup-mulligan),"seat":1` | `200` (acceptée pendant la mise en place, le siège 0 gagnant) |
 | `concede` | `"state":ÉTAT(overtime-won),"seat":0` | `422` (`game_over`, règle `1.11`) |
 
-Le `200` est `{"contract":"1.3","content":"1.6","result":{"fact":{"seat":0,"kind":"first_or_second","option":"go_first","designates":[],"actionId":"go_first"},"paid":[],"skipped":[],"state":{…}}}`,
+Le `200` est `{"contract":"1.3","content":"1.7","result":{"fact":{"seat":0,"kind":"first_or_second","option":"go_first","designates":[],"actionId":"go_first"},"paid":[],"skipped":[],"state":{…}}}`,
 le `422` porte le refus de [l'exemple d'une partie](#exemples-du-php) (code `action_refused`, règle `7.5.2`) ;
 les routes de la mise en place sont tenues en détail par `native/cyberpunk/tests/setup_contract.rs`. Les erreurs que ce contenu ajoute :
 

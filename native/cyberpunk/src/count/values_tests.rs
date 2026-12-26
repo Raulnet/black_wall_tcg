@@ -69,7 +69,12 @@ struct Table {
 
 impl Table {
     fn new(zero: Value, one: Value) -> Table {
-        let state = json!({"seed": 7, "randomDraws": {"chooser": 0, "decks": [0, 0], "dice": 0}, "turn": 3, "firstPlayer": 0,
+        Table::at(3, zero, one)
+    }
+
+    /// La même, à un autre tour du siège 0.
+    fn at(turn: i64, zero: Value, one: Value) -> Table {
+        let state = json!({"seed": 7, "randomDraws": {"chooser": 0, "decks": [0, 0], "dice": 0}, "turn": turn, "firstPlayer": 0,
             "activeSeat": 0, "phase": "main", "seats": [seat(0, zero), seat(1, one)],
             "request": {"seat": 0, "kind": "main_phase"}, "attack": null, "emptyFixerTurns": 0, "overtime": false,
             "result": null, "phaseStep": null, "effects": {"sequence": 0, "pending": [], "resolving": null, "lasting": [],
@@ -97,6 +102,14 @@ impl Table {
                 .unwrap();
             self.settle(given.state);
         }
+
+        self
+    }
+
+    /// L'offre ne dépend pas du relevé : sans cible, elle ne porte aucune attaque.
+    fn offers_no_attack(&mut self) -> &mut Table {
+        let offer = self.referee.offer(self.state.as_ref().unwrap()).unwrap().unwrap();
+        assert!(offer.actions().iter().all(|one| one.kind() != ActionKind::Attack));
 
         self
     }
@@ -162,7 +175,7 @@ fn une_unit_compte_si_elle_a_pu_attaquer_qu_elle_l_ait_fait_ou_non() {
 }
 
 #[test]
-fn une_unit_que_le_moteur_n_offre_pas_d_attaquer_ne_compte_pas() {
+fn une_unit_que_quelque_chose_empeche_d_attaquer_ne_compte_pas() {
     let field = json!([card("s0-a", "corpo-security"), spent(card("s0-b", "emergency-atlus"))]);
     let mut table = Table::new(json!({"field": field}), rival());
     assert_eq!(
@@ -170,10 +183,90 @@ fn une_unit_que_le_moteur_n_offre_pas_d_attaquer_ne_compte_pas() {
         0,
         "« can't attack », et une Unit dépensée"
     );
+}
 
-    let field = json!([card("s0-a", "emergency-atlus")]);
+/// Rien à attaquer (9.3.2) : l'offre ne porte aucune attaque, et la Power est la même (ADR 0910, point 15). Une carte
+/// qui n'attaque qu'un genre de cible compte de même.
+#[test]
+fn une_unit_sans_cible_compte() {
+    let ordinary = json!({"field": [card("s0-a", "emergency-atlus")]});
+    let mut table = Table::new(ordinary, json!({}));
+    assert_eq!(table.offers_no_attack().play(&["pass_turn"]).power(), 4);
+
+    // « This Unit can only attack rival Units », et le rival n'a qu'un Gig.
+    let limited = json!({"field": [card("s0-a", "ruthless-lowlife")]});
+    let mut table = Table::new(limited, rival());
+    assert_eq!(table.offers_no_attack().play(&["pass_turn"]).power(), 4);
+
+    // « This Unit can attack rival Units the turn it's played ».
+    let played = json!({"hand": [hidden("s0-a", "sandayu-oda-hanako-s-guardian")], "eddies": eddies(0, 7)});
+    let mut table = Table::new(played, rival());
+    table.play(&["play_unit:s0-a"]).offers_no_attack();
+    assert_eq!(table.play(&["pass_turn"]).power(), 8);
+}
+
+/// Le premier tour de la partie : l'adversaire n'a ni Gig ni Unit.
+#[test]
+fn au_premier_tour_adrenaline_et_go_solo_comptent_et_pas_une_unit_ordinaire() {
+    let hand = |slug: &str| json!({"hand": [hidden("s0-n", slug)], "eddies": eddies(0, 5)});
+    let solo = json!({"legends": [card("s0-v", "v-streetkid")], "eddies": eddies(0, 5)});
+    for (zero, play, power) in [
+        (hand("riding-nomad"), "play_unit:s0-n", 4),
+        (solo, "go_solo:s0-v", 6),
+        (hand("emergency-atlus"), "play_unit:s0-n", 0),
+    ] {
+        let mut table = Table::at(1, zero, json!({}));
+        table.play(&[play]).offers_no_attack();
+        assert_eq!(table.play(&["pass_turn"]).power(), power, "{play}");
+    }
+}
+
+/// « Friendly ARASAKA Units have +1 power while attacking » : qu'elle attaque, qu'elle n'attaque pas ou qu'elle n'ait
+/// aucune cible (ADR 0910, point 17).
+#[test]
+fn un_bonus_pendant_l_attaque_compte_pour_toute_unit_qui_peut_attaquer() {
+    let saburo = |slug: &str| {
+        json!({"field": [card("s0-a", slug)],
+            "legends": [card("s0-saburo", "saburo-arasaka-stubborn-patriarch")]})
+    };
+    let attack = ["attack:s0-a,s1-gig", "end_react_step", "steal_gig:s1-d6", "pass_turn"];
+    for (slug, power) in [("field-operator", 2 + 1), ("emergency-atlus", 4)] {
+        for (one, answers) in [
+            (rival(), &attack[..]),
+            (rival(), &attack[3..]),
+            (json!({}), &attack[3..]),
+        ] {
+            let mut table = Table::new(saburo(slug), one);
+            assert_eq!(table.play(answers).power(), power, "{slug}, {answers:?}");
+        }
+    }
+
+    // Vaincue en attaquant une Unit de 9, elle garde la même.
+    let mut table = Table::new(
+        saburo("field-operator"),
+        json!({"field": [spent(card("s1-m", "minotaur"))]}),
+    );
+    table.play(&["attack:s0-a,s1-m", "end_react_step", "pass_turn"]);
+    assert_eq!(table.power(), 2 + 1);
+
+    // Une Unit que rien ne laisse attaquer ne reçoit rien.
+    let mut table = Table::new(
+        json!({"hand": [hidden("s0-a", "field-operator")], "eddies": eddies(0, 3),
+            "legends": [card("s0-saburo", "saburo-arasaka-stubborn-patriarch")]}),
+        rival(),
+    );
+    assert_eq!(table.play(&["play_unit:s0-a", "pass_turn"]).power(), 0);
+}
+
+/// « Other friendly Units have +2 power while attacking » : 14 pour Saul, 4 + 2 pour l'autre.
+#[test]
+fn saul_ne_se_donne_pas_son_bonus() {
+    let field = json!([
+        card("s0-saul", "saul-bright-stormrider"),
+        card("s0-a", "emergency-atlus")
+    ]);
     let mut table = Table::new(json!({"field": field}), json!({}));
-    assert_eq!(table.play(&["pass_turn"]).power(), 0, "rien à attaquer (9.3.2)");
+    assert_eq!(table.play(&["pass_turn"]).power(), 14 + 6);
 }
 
 #[test]
@@ -222,6 +315,19 @@ fn une_unit_partie_garde_la_power_qu_elle_avait_en_partant() {
     table.play(&["attack:s0-a,s1-m", "end_react_step", "pass_turn"]);
     assert!(table.state.as_ref().unwrap().seats[0].zones.field.is_empty());
     assert_eq!(table.power(), 8);
+}
+
+/// « This Unit has +2 power while fighting a Legend » (Meredith Stout, 5) tient à l'Unit combattue, pas à l'attaque : il ne
+/// compte ni quand elle gagne contre une Power de 6, ni quand elle tombe avec une de 7.
+#[test]
+fn un_bonus_pendant_le_combat_ne_compte_pas() {
+    for (legend, survives) in [("v-streetkid", true), ("goro-takemura-hands-unclean", false)] {
+        let field = json!([card("s0-a", "meredith-stout-stone-cold-corpo")]);
+        let mut table = Table::new(json!({"field": field}), json!({"field": [spent(card("s1-l", legend))]}));
+        table.play(&["attack:s0-a,s1-l", "end_react_step", "pass_turn"]);
+        assert_eq!(!table.state.as_ref().unwrap().seats[0].zones.field.is_empty(), survives);
+        assert_eq!(table.power(), 5, "{legend}");
+    }
 }
 
 /// Emergency Atlus vole, puis Wraith Marauders vole un Gig de valeur 4 et le redresse : il rattaque.

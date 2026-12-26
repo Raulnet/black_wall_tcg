@@ -72,7 +72,7 @@ final class NativeGameSpeedTest extends TestCase
             => static fn (string $method, string $url, array $options): MockResponse
                 => str_contains((string) $options['body'], '"fingerprint":false')
                     ? new MockResponse(
-                        '{"contract":"1.3","content":"1.6","result":' . $result . '}',
+                        '{"contract":"1.3","content":"1.7","result":' . $result . '}',
                         ['response_headers' => ['Server-Timing' => self::TIMING]],
                     )
                     : PublishedGames::answer($options, self::TIMING);
@@ -120,7 +120,7 @@ final class NativeGameSpeedTest extends TestCase
         yield 'a game the report does not publish' => [$answer(self::TIMING), '', 'le rapport suivi publie « rien »'];
         yield 'a game not played' => [
             static fn (): MockResponse => new MockResponse(
-                '{"contract":"1.3","content":"1.6","refusal":{"message":"liste refusée"}}',
+                '{"contract":"1.3","content":"1.7","refusal":{"message":"liste refusée"}}',
                 ['http_code' => 422],
             ),
             $report,

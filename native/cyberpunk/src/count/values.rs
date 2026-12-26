@@ -7,14 +7,16 @@
 //! partie gagnée avant ce pas, même à l'ouverture de l'overtime (8.17), ne laisse rien pour son dernier tour.
 //!
 //! <a id="a-pu-attaquer"></a>
-//! **« A pu attaquer » se lit de l'offre du moteur**, et de rien d'autre : une Unit compte dès qu'une demande de la Main
-//! Phase lui offre une attaque. Lag, {Adrenaline}, {Go Solo}, permissions, interdictions et cibles sont jugés par
-//! `turn/attack_rules`, jamais ici. On n'attaque que depuis cette demande (9.2) : aucune occasion n'échappe à l'offre.
+//! **« Peut attaquer » se demande au moteur** ([`attack_rules::able`]), à chaque demande de la Main Phase : une Unit
+//! compte dès que rien ne l'en empêche, qu'il y ait ou non quelque chose à attaquer (ADR 0910, point 15). Lag,
+//! {Adrenaline}, {Go Solo}, permissions et interdictions sont jugés là-bas, jamais ici. On n'attaque que depuis cette
+//! demande (9.2) : aucune occasion n'échappe au relevé.
 //!
 //! <a id="sa-power"></a>
-//! **Sa Power est celle d'avant la fin des effets « this turn »** (8.16.2), ou la dernière vue sur le field si l'Unit l'a
-//! quitté avant. Elle est donc relue après chaque pas et chaque réponse, tant que l'Unit est là. Une Unit compte une
-//! fois, quel que soit le nombre de ses attaques.
+//! **Sa Power est celle avec laquelle elle attaque ou attaquerait** ([`power::attacking`]) : les bonus « while attacking »
+//! y sont, qu'elle attaque ou non (ADR 0910, point 17). C'est celle d'avant la fin des effets « this turn » (8.16.2), ou
+//! la dernière vue sur le field si l'Unit l'a quitté avant. Elle est donc relue après chaque pas et chaque réponse, tant
+//! que l'Unit est là. Une Unit compte une fois, quel que soit le nombre de ses attaques.
 
 use std::collections::BTreeMap;
 
@@ -26,9 +28,9 @@ use crate::effect::persistent::Question;
 use crate::fact::Fact;
 use crate::pay::Payment;
 use crate::referee::{Guard, ImposedStep, Revealed, StepTaken};
-use crate::request::{ActionKind, Offer};
-use crate::state::GameState;
-use crate::turn::{TurnStep, play_rules, power};
+use crate::request::Offer;
+use crate::state::{GameState, RequestKind};
+use crate::turn::{TurnStep, attack_rules, play_rules, power};
 
 /// `opponents[].values[]`, sans sa variante.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -193,7 +195,7 @@ impl Values {
         for attacker in self.attackers.iter_mut().filter(|attacker| attacker.live) {
             attacker.live = field.iter().any(|card| card.id == attacker.id);
             if attacker.live {
-                attacker.power = power::asked(&question, &attacker.id)?;
+                attacker.power = power::attacking(&question, &attacker.id)?;
             }
         }
 
@@ -252,14 +254,18 @@ impl Watch for Values {
     }
 
     fn choosing(&mut self, state: &GameState, offer: &Offer, _action: &str) -> Result<(), Guard> {
+        let request = offer.request();
+        if request.kind != RequestKind::MainPhase {
+            return Ok(());
+        }
         let question = Question::of(state, self.book);
-        for attack in offer.actions().iter().filter(|one| one.kind() == ActionKind::Attack) {
-            let id = &attack.designates()[0];
+        for unit in attack_rules::able(&question, request.seat)? {
+            let id = &unit.id;
             let seen = self.attackers.iter_mut().find(|attacker| attacker.id == *id);
             if seen.as_ref().is_some_and(|attacker| attacker.live) {
                 continue;
             }
-            let power = power::asked(&question, id)?;
+            let power = power::attacking(&question, id)?;
             match seen {
                 // Revenue sur le field, et capable d'attaquer de nouveau : la même Unit, comptée une fois.
                 Some(attacker) => (attacker.power, attacker.live) = (power, true),

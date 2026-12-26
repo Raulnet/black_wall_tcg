@@ -20,7 +20,7 @@
 use crate::cards::ast::CardType;
 use crate::effect::persistent::Question;
 use crate::referee::Guard;
-use crate::state::{EffectWhile, GameState, LastingEffect};
+use crate::state::{Attack, EffectWhile, GameState, LastingEffect};
 
 use super::play_rules::characteristics;
 
@@ -29,7 +29,7 @@ use super::play_rules::characteristics;
 ///
 /// Les lecteurs PERSISTANTS que le PHP lirait aussi y sont lus depuis la fiche 3.25
 /// ([`crate::effect::persistent::modifiers`]) ; le combat retenu sur une marque y est lu depuis la fiche 3.26
-/// (via [`applies`], qui appelle [`crate::state::Attack::fought`]).
+/// ([`Attack::fought`]).
 pub(crate) fn of(state: &GameState, id: &str) -> Result<i64, Guard> {
     asked(&Question::of(state, super::play_rules::book()?), id)
 }
@@ -37,6 +37,18 @@ pub(crate) fn of(state: &GameState, id: &str) -> Result<i64, Guard> {
 /// La même, les effets persistants lus par la question de l'appelant : qui lit plusieurs powers du même état n'en fait
 /// qu'une lecture (le plateau d'une vue, cyberpunk E12/2.5).
 pub(crate) fn asked(question: &Question, id: &str) -> Result<i64, Guard> {
+    during(question, id, Attack::fought(question.state(), id).as_ref())
+}
+
+/// La Power avec laquelle cette Unit attaque ou attaquerait maintenant (3.17.2, 10.23) : celle d'[`asked`], lue comme si
+/// elle venait de déclarer une attaque. Les bonus « while attacking » y sont, qu'elle attaque ou non ; les bonus « while
+/// fighting » n'y sont jamais, car ils tiennent à l'Unit combattue.
+pub(crate) fn attacking(question: &Question, id: &str) -> Result<i64, Guard> {
+    during(question, id, Some(&Attack::supposed(id)))
+}
+
+/// La Power de `id` pendant cette attaque, ou hors de toute attaque.
+fn during(question: &Question, id: &str, attack: Option<&Attack>) -> Result<i64, Guard> {
     let state = question.state();
     for seat in &state.seats {
         for area in [
@@ -67,11 +79,11 @@ pub(crate) fn asked(question: &Question, id: &str) -> Result<i64, Guard> {
             }
             // Les modificateurs des effets à durée qui nomment la carte et s'appliquent maintenant (10.23).
             for lasting in &state.effects.lasting {
-                total += given(state, lasting, id).unwrap_or(0);
+                total += amount(lasting, id, attack).unwrap_or(0);
             }
             // Les modificateurs des effets PERSISTANTS qui s'appliquent maintenant (fiche 3.25, 10.22) —
             // `CurrentPower::modifiers()` les lit après ceux des effets à durée, la somme ne dépend pas de l'ordre.
-            for modifier in crate::effect::persistent::modifiers(question, id)? {
+            for modifier in crate::effect::persistent::modifiers_during(question, id, attack)? {
                 total += modifier.amount;
             }
 
@@ -88,21 +100,24 @@ pub(crate) fn asked(question: &Question, id: &str) -> Result<i64, Guard> {
 /// Le montant qu'un effet à durée donne à la carte maintenant, `None` quand il ne lui en donne pas : un effet sans
 /// montant, un montant qui ne nomme aucune carte (celui d'un siège, E8/2.23.4), une autre carte, ou son moment passé.
 pub(crate) fn given(state: &GameState, lasting: &LastingEffect, id: &str) -> Option<i64> {
+    amount(lasting, id, Attack::fought(state, id).as_ref())
+}
+
+fn amount(lasting: &LastingEffect, id: &str, attack: Option<&Attack>) -> Option<i64> {
     let named = lasting.amount.filter(|_| lasting.cards.iter().any(|card| card == id));
 
-    named.filter(|_| applies(state, lasting.while_, id))
+    named.filter(|_| applies(lasting.while_, id, attack))
 }
 
 /// `CurrentPower::applies()` (10.23) sur le chemin servi : le moment dans la durée où l'effet s'applique — toujours,
-/// tant que la carte attaque, tant qu'elle combat. L'attaque lue est [`Attack::fought`](crate::state::Attack::fought)
-/// : l'attaque en cours, ou — l'attaque finie pendant qu'un perdant attend son remplacement — le combat retenu sur
-/// la marque de sa défaite (1.15, ADR 0880, fiche 3.26).
-fn applies(state: &GameState, while_: Option<EffectWhile>, id: &str) -> bool {
-    let attack = crate::state::Attack::fought(state, id);
+/// tant que la carte attaque, tant qu'elle combat. L'attaque lue d'un état est [`Attack::fought`] : l'attaque en cours,
+/// ou — l'attaque finie pendant qu'un perdant attend son remplacement — le combat retenu sur la marque de sa défaite
+/// (1.15, ADR 0880, fiche 3.26).
+fn applies(while_: Option<EffectWhile>, id: &str, attack: Option<&Attack>) -> bool {
     match while_ {
         None => true,
-        Some(EffectWhile::WhileAttacking) => attack.as_ref().is_some_and(|attack| attack.attacker == id),
-        Some(EffectWhile::WhileFighting) => attack.as_ref().is_some_and(|attack| {
+        Some(EffectWhile::WhileAttacking) => attack.is_some_and(|attack| attack.attacker == id),
+        Some(EffectWhile::WhileFighting) => attack.is_some_and(|attack| {
             attack.step == crate::state::AttackStep::Fight
                 && (attack.attacker == id || attack.target.as_deref() == Some(id))
         }),

@@ -10,6 +10,9 @@
 //! `refusal()` refuse justement un attaquant ou une cible qui n'en est pas un. « Dans l'offre » équivaut donc à « pas
 //! de refus », comme pour `play_unit` ([le patron de la 3.5](super::pass_rules)).
 //!
+//! **L'attaquant est jugé d'abord ([`attacker_refusal`]), la cible ensuite ([`target_refusal`])** : [`able`] s'arrête à la
+//! première moitié, et dit quelles Units pourraient attaquer s'il y avait une cible.
+//!
 //! Les refus, dans l'ordre de `AttackRules::refusal()` :
 //!
 //! | Refus | Règle | Message (celui du PHP) |
@@ -108,7 +111,6 @@ pub(super) fn judge(question: &Question, seat: i64, action: LegalAction) -> Resu
 /// lecture que le PHP fait rend sa garde. Ses quatre lectures des effets persistants, et celles de chaque couple
 /// jugé par la même [`Question`], n'en font qu'une (E13/2.6).
 pub(super) fn refusal(question: &Question, seat: i64, action: &LegalAction) -> Result<Option<ActionVerdict>, Guard> {
-    let state = question.state();
     let designates = action.designates();
     if designates.len() != 2 {
         return Ok(Some(ActionVerdict::refuse(
@@ -117,10 +119,43 @@ pub(super) fn refusal(question: &Question, seat: i64, action: &LegalAction) -> R
         )));
     }
     let (attacker, target) = (&designates[0], &designates[1]);
+    let gig_area = designation::gig_area_of(target) == Some(1 - seat);
+
+    match attacker_refusal(question, seat, attacker, gig_area)? {
+        Ok(grants) => target_refusal(question, 1 - seat, target, &grants),
+        Err(refused) => Ok(Some(refused)),
+    }
+}
+
+/// Les Units du siège que rien n'empêche d'attaquer, qu'il y ait ou non quelque chose à attaquer (cyberpunk E16/2.3, ADR
+/// 0910, point 15) : celles dont [`attacker_refusal`] accepte l'attaque contre un genre de cible au moins, une Unit adverse
+/// ou le Gig area. **L'offre n'en dépend pas** : elle juge en plus la cible ([`refusal`]).
+pub(crate) fn able<'a>(question: &Question<'a>, seat: i64) -> Result<Vec<&'a CardInstance>, Guard> {
+    let mut able = Vec::new();
+    for unit in &question.state().seats[index(seat)].zones.field {
+        if attacker_refusal(question, seat, &unit.id, false)?.is_ok()
+            || attacker_refusal(question, seat, &unit.id, true)?.is_ok()
+        {
+            able.push(unit);
+        }
+    }
+
+    Ok(able)
+}
+
+/// Ce que l'attaquant se voit refuser contre ce genre de cible, le Gig area ou une Unit, avant de regarder la cible ;
+/// sinon ses permissions, que la cible lit.
+fn attacker_refusal(
+    question: &Question,
+    seat: i64,
+    attacker: &str,
+    gig_area: bool,
+) -> Result<Result<Vec<String>, ActionVerdict>, Guard> {
+    let state = question.state();
     let field = &state.seats[index(seat)].zones.field;
-    let unit = field.iter().find(|card| card.id == *attacker);
+    let unit = field.iter().find(|card| card.id == attacker);
     let Some(unit) = unit.filter(|unit| unit.equipped_to.is_none() && unit.state == Some(Readiness::Ready)) else {
-        return Ok(Some(ActionVerdict::refuse(
+        return Ok(Err(ActionVerdict::refuse(
             "9.3.1",
             format!("{attacker} is not a ready Unit of the field of seat {seat}."),
         )));
@@ -128,7 +163,7 @@ pub(super) fn refusal(question: &Question, seat: i64, action: &LegalAction) -> R
     // `AttackPermits::forbidding()` (2.6) : la première interdiction qui couvre l'attaquant l'emporte, ligne
     // persistante ou effet à durée (`Restrictions::inForce()`, persistantes d'abord).
     if let Some(forbidden) = forbidding(question, seat, unit)? {
-        return Ok(Some(ActionVerdict::refuse(
+        return Ok(Err(ActionVerdict::refuse(
             "2.6",
             format!(
                 "{} can't attack: « {} » ({}) takes precedence.",
@@ -136,11 +171,10 @@ pub(super) fn refusal(question: &Question, seat: i64, action: &LegalAction) -> R
             ),
         )));
     }
-    let gig_area = designation::gig_area_of(target) == Some(1 - seat);
     // `AttackPermits::restricted()` (9.3.2.3) : « can only attack rival Units » ne barre que le Gig area, et ne
     // vaut que pour la carte « this » de la ligne.
     if gig_area && restricted(question, unit)? {
-        return Ok(Some(ActionVerdict::refuse(
+        return Ok(Err(ActionVerdict::refuse(
             "9.3.2.3",
             format!("{attacker} can only attack rival Units."),
         )));
@@ -152,13 +186,13 @@ pub(super) fn refusal(question: &Question, seat: i64, action: &LegalAction) -> R
         .any(|grant| grant == if gig_area { LAGGING_GIG_AREA } else { LAGGING_UNITS })
         || grants.iter().any(|grant| grant == LAGGING);
     if unit.lag && !lifted {
-        return Ok(Some(ActionVerdict::refuse(
+        return Ok(Err(ActionVerdict::refuse(
             "9.3.1.1",
             format!("{attacker} is lagging: a lagging Unit can't attack."),
         )));
     }
 
-    target_refusal(question, 1 - seat, target, &grants)
+    Ok(Ok(grants))
 }
 
 /// `AttackRules::target()` : le Gig area du rival s'il tient un Gig, ou une Unit dépensée de son terrain — une

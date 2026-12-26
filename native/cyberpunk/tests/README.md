@@ -31,6 +31,8 @@ Les empreintes ne sont pas réécrites : la réponse y est hachée sous la `1.16
 <a id="format-1-1"></a>
 **`campaign-vector.json` a été réécrit une fois, le 2026-12-26** : la synthèse est passée au format `1.1`
 ([E16/3.1](../../../docs/tasks/cyberpunk/E16-values/3.1-la-campagne-additionne-les-values.md#livree)). Le seul octet changé est celui de `format`.
+Le contenu `1.7` ([E16/2.3](../../../docs/tasks/cyberpunk/E16-values/2.3-la-power-d-une-unit-sans-cible.md#livree)) n'y a rien changé, ni dans
+`campaign-values-vector.json`.
 
 La dernière exception est ce qu'on écrit à la main :
 

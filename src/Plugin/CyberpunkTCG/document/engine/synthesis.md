@@ -226,12 +226,14 @@ qu'il faut pour la moyenne, l'écart entre les parties et la marge d'erreur, que
 | `eddies` | les €$ qui ont pu payer pendant le tour qui finit : payés, plus ceux qui peuvent encore payer | [`value_resource`](../values/README.md#value-resource) |
 | `cardsReceived` | les cartes arrivées en main depuis le début de la partie | [`value_card`](../values/README.md#value-card) |
 | `handSize` | les cartes en main | la courbe du détail |
-| `attackPower` | la Power courante des Units qui ont pu attaquer pendant le tour qui finit, qu'elles l'aient fait ou non | [`value_power`](../values/README.md#value-power) |
+| `attackPower` | la Power des Units que rien n'empêchait d'attaquer pendant le tour qui finit, celle avec laquelle elles attaquent ou attaqueraient | [`value_power`](../values/README.md#value-power) |
 | `gigs` | les Gigs du joueur | les trois values des Gigs |
 | `gigsInPlay` | les Gigs des deux joueurs | [`value_gig_share`](../values/README.md#value-gig-share) |
 
 - **Quand** : les effets de fin de tour résolus (règle 8.16.1), avant le tour suivant (8.18). Les €$ qu'une carte redresse en fin de tour
   comptent donc.
+- **`attackPower` compte une Unit qu'elle attaque ou non, et qu'elle ait une cible ou non**, une fois. Un bonus « while attacking » y est donc
+  toujours ; un bonus « while fighting », qui tient à l'Unit combattue, n'y est jamais.
 - **`attackPower` n'est pas une photo** : elle se note pendant le tour. À `rivalTurnEnd`, le tour qui finit est celui de l'adversaire, et on
   n'attaque que pendant sa propre phase principale (9.2) : elle y vaut **0**, ce qui ne veut pas dire que le field est vide.
 - **Un tour que la partie n'a pas fini n'a pas de relevé.** Une victoire en cours de tour ne laisse rien pour ce tour-là ; `games` descend
