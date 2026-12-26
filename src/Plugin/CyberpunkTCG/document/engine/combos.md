@@ -12,8 +12,7 @@ Une [campagne](campaign.md) garde celles qui creusent le plus de [value](#value)
 [0916](../../../../../docs/adr/0916-l-ecart-entre-deux-cartes-ne-change-pas-une-combo.md) et
 [0917](../../../../../docs/adr/0917-les-cinq-lectures-du-contrat-des-combos-sont-validees.md)). Ce document dit ce qui se compte, avec [un exemple entier](#exemple).
 
-> **Une partie attend Raulnet : [comment la value se chiffre](#chiffrer).** L'échelle écrite ici est une **proposition**. Elle décide quelles combos sont gardées ; tout
-> le reste du contrat tient avec une autre.
+> **[Comment la value se chiffre](#chiffrer) est tranché** ([ADR 0919](../../../../../docs/adr/0919-la-value-d-une-combo-se-compte-en-points-d-avance-l-adversaire-releve-apres-sa-reponse.md)) : 5 points par €$, par carte et par Gig d'avance, 1 par Power, l'adversaire relevé après sa réponse.
 
 **Le moteur n'écrit pas encore cette partie** : c'est la fiche [E15/3.3](../../../../../docs/tasks/cyberpunk/E15-siege-mcts/3.3-les-combos-comptees.md),
 qui part d'[ici](#a-ecrire).
@@ -105,7 +104,7 @@ première est [liée](#graphe) à au moins une carte d'avant.** Cette liste est 
 Retirer à l'adversaire et gagner pour soi montent donc le même nombre. Une value négative dit que l'adversaire a gagné plus.
 
 <a id="chiffrer"></a>
-### Comment elle se chiffre — proposition, à trancher par Raulnet
+### Comment elle se chiffre
 
 Elle se lit dans les quatre relevés qui font [la value agrégée](../values/README.md#agregee), pris [à la fin du tour de chaque joueur](synthesis.md#values), et se compte en **points** :
 
@@ -135,7 +134,7 @@ sur une ressource. Une value de +15 : trois tours d'avance pris, toutes ressourc
 | l'adversaire | fin de son dernier tour avant `a` | fin de son premier tour après `b` |
 
 Chacun est relevé à la fin de **ses propres** tours, là où sa courbe se trace, et autant de tours sont lus chez l'un et chez l'autre. En numéros, pour l'adversaire : de `a − 1` à `b` si celui qui joue la combo
-joue premier, de `a` à `b + 1` s'il joue second. L'adversaire est donc relevé **après sa réponse** *(proposition, à valider)* : une Unit vaincue pendant le tour `b` ne manque à sa Power qu'à son tour
+joue premier, de `a` à `b + 1` s'il joue second. L'adversaire est donc relevé **après sa réponse** : une Unit vaincue pendant le tour `b` ne manque à sa Power qu'à son tour
 suivant, le seul où elle aurait attaqué. En contrepartie, ce qu'il reprend à ce tour-là est retiré à la combo.
 
 | Cas | Ce qui se lit |
@@ -162,7 +161,7 @@ scénario. « En commun » : combien des 100 suites gardées sont les mêmes que
 
 | Échelle | En commun | Ce qui la porte, ou l'écarte |
 |---|---:|---|
-| **5 points, 1 par Power** — proposée | — | le moteur la calcule seul ; on la lit en tours d'avance |
+| **5 points, 1 par Power** — retenue | — | le moteur la calcule seul ; on la lit en tours d'avance |
 | 10 points, 1 par Power | 89 à 100 | 10 de Power est le pas de la règle du vol (9.20.1.2) : 1 Gig de plus par attaque. La Power y pèse moitié moins ; presque les mêmes combos |
 | tout en brut, 1 point chacun | 47 à 100 | une Power vaut alors un Gig : on classe surtout la Power |
 | **les pourcentages d'E16**, la Power contre [la table des neuf listes](../study/values/tables.md#power), figée | 33 à 99 | la plus proche de l'écran des values. Mais à une fin de tour, un point de Power y vaut de 5 à 340 % selon le tour, et la Power fait 51 à 58 % des écarts. La table est à envoyer au moteur, et son pool n'est pas celui du scénario |
@@ -314,7 +313,7 @@ départager demande de les comparer à ce que creuse n'importe quelle fenêtre d
 partie : 2 613 chez *yyr_river*, 2 529 chez *ola_rrg* et 3 182 chez *hanako_control_bbg*, contre 21 595, 19 146 et 56 896 dans la fenêtre. Parmi celles-ci, 10 à 12 % ne le sont qu'au même tour.
 
 Ces nombres viennent d'une copie jetable du moteur qui note chaque coup et chaque relevé, cartes jouées et Legends appelées par un effet comprises ; ils situent la limite et ne sont pas une
-référence. **L'échelle proposée les porte tous**, hormis le nombre de suites et leurs répétitions.
+référence. **L'échelle retenue les porte tous**, hormis le nombre de suites et leurs répétitions.
 
 <a id="ligne"></a>
 ## Ce qu'une ligne porte

@@ -66,7 +66,9 @@ Dix tasks, cadrées le 2026-12-26. Elles reprennent les neuf fiches de [la propo
 
 **Décidé par Raulnet le 2026-12-26** ([ADR 0918](../../../adr/0918-une-combo-se-classe-par-la-value-qu-elle-creuse-et-deux-cartes-du-meme-tour-en-font-une.md)) : les 100 combos gardées sont celles qui creusent le plus de value sur la campagne, la fois retenue dans une partie est celle qui en génère le plus, et deux cartes liées du même tour font une combo. Le contrat de la 1.2 est repris une fois de plus avant la 3.3.
 
-**Restent ouverts** : [l'échelle de la value d'une combo, et l'adversaire relevé avant ou après sa réponse](1.2-le-contrat-des-combos.md#ouvert), avant la 3.3 ; les volumes de la mesure (4.1) et de l'étude (5.1), les deux budgets à retenir sur la mesure (4.1).
+**Tranché par Raulnet le 2026-12-27** ([ADR 0919](../../../../docs/adr/0919-la-value-d-une-combo-se-compte-en-points-d-avance-l-adversaire-releve-apres-sa-reponse.md)) : la value d'une combo se compte en points d'avance, 5 par €$, carte et Gig, 1 par Power, l'adversaire relevé après sa réponse.
+
+**Restent ouverts** : les volumes de la mesure (4.1) et de l'étude (5.1), les deux budgets à retenir sur la mesure (4.1).
 
 ## Hors périmètre
 
