@@ -99,6 +99,8 @@ La [0.1](0.1-les-documents-des-values.md) a laissé douze points « à trancher 
 
 **Q4 tranché par Raulnet le 2026-12-26** (« *la A* ») : `value_card` compte les cartes reçues depuis le début de la partie, contre 6 + le numéro du tour ; la taille de la main est une courbe du détail, hors de la moyenne.
 
+**Q5 tranché par Raulnet le 2026-12-26** (« *la A et 1, par contre il faut compter les bonus, on ne les veras pas au tours suivant çà feras un pique sur la courbe* ») : `value_power` prend la Power courante de toutes les Units au field, prêtes ou non, **bonus du tour compris** ; un bonus qui ne dure qu'un tour fait un pic sur la courbe, et c'est voulu. *Lecture de Fable, à confirmer* : la Power se relève donc avant que la fin du tour n'éteigne les effets « ce tour-ci », pas après ; le moment exact se fixe avec la règle de la fin du tour, dans le dossier du plugin.
+
 ## Hors périmètre
 
 Comparer deux façons de jouer le même coup : c'est le siège en recherche d'E15, et sous `baseline` une value décrit `baseline`. Les plans de jeu et le coach (E10). Les poids mesurés des values : la moyenne reste à poids égal. Riftbound, en pause, et One Piece : chacun aura son dossier `values/` par une étape de son chantier.
