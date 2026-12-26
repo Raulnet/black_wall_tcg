@@ -58,6 +58,8 @@ Dix tasks, cadrées le 2026-12-26. Elles reprennent les neuf fiches de [la propo
 
 **Tranché par Raulnet le 2026-12-26, à la livraison de la 1.2** ([ADR 0914](../../../adr/0914-une-suite-de-combo-ecrit-le-tour-entier-et-les-suites-du-graphe-ont-la-meme-limite-que-les-autres.md)) : un tour d'une suite s'écrit en entier ; les suites du graphe ont la même limite que les autres, 100 par signature, position et longueur.
 
+**Décidé par Raulnet le 2026-12-26** ([ADR 0915](../../../adr/0915-une-combo-appartient-a-ses-cartes-tout-deck-qui-les-a-y-a-acces-son-identite-est-ses-cartes-liees.md)) : une combo appartient à ses cartes, tout deck qui les a y a accès ; son identité est ses cartes liées, les tours entiers n'étant que ses façons d'être jouée. Le contrat de la 1.2 est repris avant la 3.3.
+
 **Restent ouverts** : les volumes de la mesure (4.1) et de l'étude (5.1), les deux budgets à retenir sur la mesure (4.1).
 
 ## Hors périmètre
