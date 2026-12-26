@@ -135,6 +135,8 @@ La [0.1](0.1-les-documents-des-values.md) a laissé douze points « à trancher 
 
 **Tranché par Raulnet le 2026-12-26, à la review de la 2.1** (ADR 0910, points 15 et 16) : une Unit que rien n'empêche d'attaquer compte même sans cible (fiche 2.3) ; une Unit qui attaque plusieurs fois dans le tour compte une fois, pour le moment — « *certaine carte pourrais avoir une value dédier ?* », à reprendre plus tard.
 
+**Tranché par Raulnet le 2026-12-26, à la review de la 2.3** (ADR 0910, point 18 ; ADR 0911) : un bonus systémique compte dans la Power (Saburo), un bonus que la carte peut avoir ou non selon ce qu'elle combat ne compte pas (Meredith Stout) ; le contenu servi reste en `1.7`.
+
 ## Hors périmètre
 
 Comparer deux façons de jouer le même coup : c'est le siège en recherche d'E15, et sous `baseline` une value décrit `baseline`. Les plans de jeu et le coach (E10). Les poids mesurés des values : la moyenne reste à poids égal. Riftbound, en pause, et One Piece : chacun aura son dossier `values/` par une étape de son chantier.

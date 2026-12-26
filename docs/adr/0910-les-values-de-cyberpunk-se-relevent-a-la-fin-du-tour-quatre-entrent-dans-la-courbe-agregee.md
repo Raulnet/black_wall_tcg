@@ -28,6 +28,7 @@ La fiche E16/0.1 a écrit `docs/VALUES.md` et la première déclaration des valu
 15. **Une Unit que rien n'empêche d'attaquer compte dans la Power même quand elle n'a aucune cible.**
 16. **Une Unit qui attaque plusieurs fois dans le tour compte sa Power une seule fois**, pour le moment : ce sont des cas particuliers, dont l'effet se lit sur les autres courbes — la Power de l'adversaire qui descend, ses Gigs qui chutent. Le modèle pourra évoluer, une carte pouvant un jour avoir sa value dédiée.
 17. **Un bonus « pendant qu'elle attaque » s'ajoute à la somme pour toute Unit qui peut attaquer, avec ou sans cible** : avec Saburo, chaque Unit ARASAKA qui peut attaquer compte +1.
+18. **Il y a deux genres de bonus de Power.** Un bonus **systémique** s'applique à toute Unit qu'il vise, et compte dans la Power : celui de Saburo, pour les Units ARASAKA. Un bonus **non systémique**, que la carte peut avoir ou non selon ce qu'elle combat, ne compte pas : celui de Meredith Stout contre une Legend.
 
 ## Conséquences
 
@@ -97,3 +98,7 @@ Sur une Unit qui attaque deux fois :
 Sur un bonus « pendant qu'elle attaque » :
 
 > « Encore une fois! le power est une "SUM" avec saburo toute les unit "arasaka" qui peuvent attaquer (avec ou sans cible) on +1, donc le +1 s'ajoute à la sum »
+
+Sur un bonus « pendant un combat » :
+
+> « Alors on a 2 type de bonus. Ici celui de meredith n'est pas systemique, la carte peut avoir ou le non le bonus (donc non çà ne compte pa dasn le power), mais pour Saburo ce bonus est systemique, il s'applqiue au unit arazaka. Donc il compte dans le power »
