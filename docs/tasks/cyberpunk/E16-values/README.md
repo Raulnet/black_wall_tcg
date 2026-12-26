@@ -18,24 +18,33 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 
 ## Tasks
 
-Une seule task cadrée par Fable le 2026-12-25, à la demande de Raulnet (ADR 0908) : les deux documents, avec une première déclaration des ressources et des values de Cyberpunk, à corriger par Raulnet avant tout code. Les suivantes se cadrent sur ce qu'il en garde.
+Dix tasks : la 0.1 cadrée le 2026-12-25 et livrée, neuf cadrées par Fable le 2026-12-26 sur les définitions que Raulnet a fermées (ADR 0909, ADR 0910).
 
 | Task | Titre | Vague |
 |---|---|---|
 | [0.1](0.1-les-documents-des-values.md) | Les documents des values | V0 |
+| [1.1](1.1-le-contrat-des-values-dans-la-synthese.md) | Le contrat des values dans la synthèse | V1 |
+| [1.2](1.2-les-ressources-declarees-et-la-garde-de-leurs-regles.md) | Les ressources déclarées, et la garde de leurs règles | V1 |
+| [2.1](2.1-le-releve-des-values-d-une-partie.md) | Le relevé des values d'une partie, en Rust | V2 |
+| [2.2](2.2-les-cartes-qui-modulent-une-regle.md) | Les cartes qui modulent une règle, dérivées du CardAst | V2 |
+| [3.1](3.1-la-campagne-additionne-les-values.md) | La campagne additionne les values | V3 |
+| [3.2](3.2-la-lecture-des-values.md) | La lecture des values : pourcentages, courbe agrégée, étiquette | V3 |
+| [4.1](4.1-l-api-des-values.md) | L'API des values d'une campagne | V4 |
+| [5.1](5.1-l-ecran-des-values.md) | L'écran des values | V5 |
+| [5.2](5.2-l-etude-des-values-des-neuf-listes.md) | L'étude des values des neuf listes | V5 |
 
-**La suite prévue, non cadrée** — une proposition de Fable, dans l'ordre : le dictionnaire des ressources en données, avec la garde de ses règles (V1) ; les cartes qui modulent une règle, dérivées du CardAst (V2) ; le relevé des values des deux sièges par le moteur Rust (V2) ; la synthèse d'une campagne qui les porte (V3) ; la courbe agrégée en pourcentage (V3) ; l'API et l'écran (V4) ; l'étude des neuf listes (V5).
+**Ordre de lancement** : 1.1 ; 2.1 ; 3.1 ; 1.2 ; 3.2 ; 5.2 ; 2.2 ; 4.1 ; 5.1. Une seule fiche tourne à la fois. La 5.2 passe avant l'écran : c'est elle qui donne les chiffres sur lesquels Raulnet décide la règle de l'étiquette.
 
-**Corrigé à la review de la 0.1, le 2026-12-26** : la comparaison de deux révisions du règlement Cyberpunk existe déjà (`tools/rules/cyberpunk/diff-rulebook.py`) ; elle sort de la suite prévue. Ce qui manque est la garde qui rattache une règle citée dans le dossier `values/` à son texte.
+**Ce que ces fiches ne couvrent pas** : les values d'un combo, qui attendent la définition d'un combo (E15, ou une décision de Raulnet) ; l'étiquette écrite sur un deck et son accord avec l'analyse de la liste, qui attendent la 5.2.
 
 ## Vagues
 
 - **V0** questions ouvertes et décisions — 0.1
-- **V1** contrats — rien de cadré
-- **V2** logique — rien de cadré
-- **V3** métier — rien de cadré
-- **V4** exposants — rien de cadré
-- **V5** consommateurs — rien de cadré
+- **V1** contrats — 1.1, 1.2
+- **V2** logique — 2.1, 2.2
+- **V3** métier — 3.1, 3.2
+- **V4** exposants — 4.1
+- **V5** consommateurs — 5.1, 5.2
 
 ## ⚖️ à trancher au cadrage de l'étape
 
