@@ -432,6 +432,21 @@ position. La value agrégée vaut alors `null` elle aussi : une moyenne de trois
 moyenne met à 1 150 % celui qui en a 2. Dans l'exemple ci-dessous, `value_power` de l'adversaire vaut 0 % au tour 2, 377 % au tour 3 et 64 % au tour 4,
 et tire la courbe agrégée avec elle. Le point se lit avec sa marge, qui y est énorme.
 
+<a id="classe-servie"></a>
+### La classe d'une campagne servie
+
+[Les routes des values](../engine/campaign.md#api-values) donnent à la lecture sa classe. **Elle se choisit à un seul endroit**,
+[`Simulation/Values/CampaignClass`](../../Simulation/Values/CampaignClass.php) : **toutes les autres campagnes finies du jeu**, que celle qu'on lit
+rejoint ensuite, quels que soient leur deck, leurs adversaires, leur comportement, leur graine et leur taille. C'est « la moyenne de toutes les
+campagnes » ([ADR 0909](../../../../../docs/adr/0909-les-values-se-situent-contre-leur-reference-la-courbe-fait-foi-et-un-combo-a-les-siennes.md), point 1),
+prise au mot *(lecture à confirmer par Raulnet)*. Trois effets :
+
+- **Un pourcentage de `value_power` bouge quand une campagne de plus se termine.** `class.campaigns` dit combien ont compté.
+- **Deux campagnes du même deck pèsent deux fois**, et une campagne d'essai de quelques parties pèse autant qu'une grande.
+- **Une campagne jouée par `random` y entre** comme une autre.
+
+Côte à côte, la classe est au contraire **les seules campagnes nommées**.
+
 <a id="marge"></a>
 ### La marge d'erreur
 
@@ -592,7 +607,7 @@ php bin/console cyberpunk:values:cards --card=wakako-okada-peace-and-harmony
   [mesures](../engine/synthesis.md#mesures) — Power jouée, €$ dépensés, Power adverse vaincue, Gigs volés — sont des totaux
   de partie, sans découpe par tour, et du deck étudié seul.
 - **Elle est rangée par domaine adverse, par position et par variante.** [La lecture](#lecture) en tire
-  les courbes, à quatre niveaux ; aucune route ni aucun écran ne les sert encore.
+  les courbes, à quatre niveaux, et [deux routes](../engine/campaign.md#api-values) les servent ; aucun écran ne les dessine encore.
 - **L'analyse d'une liste ne dit pas encore Aggro, Late, Contrôle ou Midrange.** Elle publie des nombres
   ([ses KPI](../deck-analyse/README.md#kpi)), et l'étiquette d'un deck est son code de domaines
   ([la signature](../engine/campaign.md#signature)). Il n'y a donc rien, aujourd'hui, que la courbe puisse contredire : ce

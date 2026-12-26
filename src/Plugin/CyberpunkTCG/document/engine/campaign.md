@@ -117,6 +117,30 @@ docker compose restart worker    # pour relire tout de suite un code changé ; i
   `docker compose exec php php bin/console messenger:failed:show`. Elle ne se relance pas : on en crée une autre.
 - L'attente est d'une heure, sans réglage ; au-delà, la commande et son `--timeout`.
 
+<a id="api-values"></a>
+### Lire ses values
+
+Deux routes de plus, sous `/api/cyberpunk/` parce qu'une value n'a de sens que pour ce jeu
+([E16/4.1](../../../../../docs/tasks/cyberpunk/E16-values/4.1-l-api-des-values.md#livree)). Elles rendent [la lecture](../values/README.md#lecture) telle quelle,
+**un niveau à la fois**, sans interroger le service.
+
+| Méthode et chemin | Paramètres | Réponse |
+|---|---|---|
+| `GET /api/cyberpunk/simulation-campaigns/{id}/values` | `level` | `{campaign, level, reading}` : la campagne contre [sa classe](../values/README.md#classe-servie) |
+| `GET /api/cyberpunk/simulation-campaigns/values` | `campaigns=3,5`, au moins deux et chacune une fois ; `level` | `{level, campaigns: [{campaign, reading}]}`, dans l'ordre demandé : chacune contre leur moyenne commune |
+
+`level` vaut `all` (par défaut), `byOpponent`, `byPosition` ou `byVariant`. `campaign` est la ligne de la liste des campagnes, sans synthèse.
+`reading` a la forme de [`ValuesReading.schema.json`](../../Resources/Schema/ValuesReading.schema.json), à ceci près que `levels` ne porte que le niveau demandé.
+
+| Ce qui se passe | Réponse |
+|---|---|
+| **elle n'existe pas**, ou elle est d'un autre jeu | `404 UNKNOWN_CAMPAIGN` |
+| **elle n'est pas finie**, ou elle a échoué : le message dit son état | `409 NO_SYNTHESIS` |
+| **elle n'a pas compté ses values** | `200`, avec `reading: null` : une réponse, pas une erreur |
+| le niveau est inconnu | `422 INVALID_LEVEL` |
+| `campaigns` manque, est mal écrit, n'en nomme qu'une ou en répète une | `422 INVALID_CAMPAIGNS` |
+| pas de compte | `401 UNAUTHENTICATED` |
+
 <a id="clefs"></a>
 ## Les huit clefs, toutes requises
 

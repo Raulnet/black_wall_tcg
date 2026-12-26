@@ -159,6 +159,8 @@ Retournent exclusivement du JSON. Utilisés par le JS pour les interactions dyna
 | `/api/{gameSlug}/simulation-campaigns/{id}` | GET | Une campagne et sa synthèse (**écrite**, **auth**) |
 | `/api/{gameSlug}/simulation-campaigns/{id}/launch` | POST | La lancer, `202` sans attendre (**écrite**, **auth**) |
 | `/api/{gameSlug}/simulation-campaigns/comparison` | GET | Deux synthèses côte à côte (**écrite**, **auth**) |
+| `/api/cyberpunk/simulation-campaigns/{id}/values` | GET | Les values d'une campagne Cyberpunk contre sa classe, `?level=` (**écrite**, **auth**) |
+| `/api/cyberpunk/simulation-campaigns/values` | GET | Celles de plusieurs côte à côte, `?campaigns=3,5&level=` (**écrite**, **auth**) |
 | `/api/{gameSlug}/simulation-settings` | GET · PUT | Les réglages du moteur natif, écrits et appliqués (**écrite**, **auth**) |
 | `/api/deck/{id}/profile`              | GET     | Profil analysé d'un deck           |
 | `/api/replay/{snapshotId}`            | GET     | Charger un snapshot                |
@@ -293,6 +295,9 @@ sa valeur en capitales, `404 UNKNOWN_DECK` pour un deck d'un autre jeu — la ta
 **Les simulations sont sous `/api/{gameSlug}/simulation-campaigns` et `/simulation-settings`**, génériques par jeu : un jeu sans
 campagnes répond `404 UNSUPPORTED_GAME`, et aucune route de campagne n'interroge le moteur — la table des routes et de leurs
 refus est dans [la fiche E14/4.1](../docs/tasks/cyberpunk/E14-simulations/4.1-l-api-des-campagnes.md#routes).
+**Les values d'une campagne Cyberpunk sont sous `/api/cyberpunk/simulation-campaigns`**, hors du chemin générique : le Core ne connaît
+pas ce mot. Un niveau à la fois, `reading: null` en `200` quand la campagne ne les a pas comptées —
+[leurs refus](../src/Plugin/CyberpunkTCG/document/engine/campaign.md#api-values).
 
 ## Format de réponse API
 
