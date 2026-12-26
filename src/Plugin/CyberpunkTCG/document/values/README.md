@@ -39,7 +39,7 @@ tours des deux joueurs ensemble : il faudra convertir.
 Une Legend n'est pas un Eddie et ne peut pas le devenir (5.7.2.1) : une carte qui redresse « 1 Eddie » ne redresse pas une
 Legend.
 
-**Pas retenus comme ressources, à confirmer** ([Q1](#q1)) : la **Street Cred**, qui est la somme des valeurs des Gigs
+**Pas retenus comme ressources** ([Q1](#q1), tranché : aucune des trois, le modèle évoluera au besoin) : la **Street Cred**, qui est la somme des valeurs des Gigs
 (11.2.1) et sert de condition ; le **trash**, que des cartes savent rejouer ; les **Legends** elles-mêmes, qui ont aussi
 des effets et un appel par tour.
 
@@ -142,24 +142,29 @@ par défaut, et dans sa limite.
 <a id="values"></a>
 ## 4. Les premières values nommées
 
-Cinq, dont deux pour les Gigs. Les noms sont une proposition.
+Six, dont trois pour les Gigs. **Quatre entrent dans la courbe agrégée**, deux restent au détail. Les noms sont une
+proposition.
 
-| Value | Elle répond à | Référence | Calculable sans campagne |
+| Value | Elle répond à | Référence | Dans la courbe agrégée |
 |---|---|---|---|
-| [`value_resource`](#value-resource) | Combien puis-je payer ? | les règles | la référence, oui |
-| [`value_card`](#value-card) | Combien de cartes ai-je eues ? | les règles | la référence, oui |
-| [`value_power`](#value-power) | Quelle menace ai-je en jeu ? | la moyenne de toutes les campagnes | non |
-| [`value_gig_share`](#value-gig-share) | Comment les Gigs sont-ils répartis ? | le total des Gigs en jeu | sans objet |
-| [`value_gig_victory`](#value-gig-victory) | À quelle distance suis-je de la victoire ? | 7 Gigs | sans objet |
+| [`value_resource`](#value-resource) | Combien puis-je payer ? | les règles | **oui** |
+| [`value_card`](#value-card) | Combien de cartes ai-je eues ? | les règles | **oui** |
+| [`value_power`](#value-power) | Quelle menace ai-je en jeu ? | la moyenne de toutes les campagnes | **oui** |
+| [`value_gig`](#value-gig) | Ai-je plus ou moins de Gigs que la règle n'en donne ? | les règles | **oui** |
+| [`value_gig_share`](#value-gig-share) | Comment les Gigs sont-ils répartis ? | le total des Gigs en jeu | non, détail |
+| [`value_gig_victory`](#value-gig-victory) | À quelle distance suis-je de la victoire ? | 7 Gigs | non, détail |
 
-**Où lire dans le tour ?** Proposition pour toutes : **à la fin de son propre tour** ([Q2](#q2)).
+**Où lire dans le tour.** **À la fin du tour, jamais au début** ([Q2](#q2)) : on pose son Gig au début, et on voit à la
+fin ce qu'on a volé ou perdu. Le moteur relèvera les values des **deux** joueurs à la fin de **chaque** tour de la partie.
+La courbe d'un joueur se trace sur les points pris à la fin de son propre tour ; ceux pris à la fin du tour adverse
+montrent ce que l'adversaire a défait.
 
 <a id="value-resource"></a>
 ### `value_resource` — les €$
 
 | | |
 |---|---|
-| **Mesure** | les €$ que le joueur a pu payer pendant son tour : ceux qu'il a payés, plus ceux qu'il peut encore payer à la fin |
+| **Mesure** | les €$ que le joueur a pu payer pendant son tour : ceux qu'il a payés, plus ceux qu'il peut encore payer à la fin, **ceux qu'une carte redresse en fin de tour compris** ([Q9](#q9)) |
 | **Unité** | €$ |
 | **Référence** | la ligne de base des règles, ci-dessous |
 | **Hypothèses** | une carte vendue à chaque tour ; les 3 Legends restent dans leur zone et paient ; aucun appel décompté |
@@ -180,8 +185,12 @@ second joueur,  t ≥ 1 : 3 + t
 | premier | 2 | 5 | 6 | 7 | 8 | 9 | 10 |
 | second | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 
-C'est la table que [l'analyse de deck](../deck-analyse/game-model.md#budget) publie déjà. « 3 ressources, puis +1 par
-tour » laisse un doute sur le premier point : la vente du tour est-elle comptée ? ([Q3](#q3))
+C'est la table que [l'analyse de deck](../deck-analyse/game-model.md#budget) publie déjà. **La vente du tour est
+comptée** ([Q3](#q3)). Au tour 1 du premier joueur, il a quatre sources de €$ — trois Legends et une carte vendue —, dont
+deux épuisées : la ligne vaut **2**, ce qui peut payer.
+
+Les €$ redressés **en fin de tour** font un pic sur la courbe. Ils ne paient que des réactions pendant le tour adverse
+(9.8, 9.10) ; leur effet se lit ensuite sur la Power, la sienne ou celle de l'adversaire.
 
 - **Elle passe sous 100 %** quand le joueur ne vend pas à chaque tour, ou envoie une Legend au field.
 - **Elle passe au-dessus** quand une carte vend en plus (`sell`) ou redresse pendant le tour (`ready`). Les deux sont
@@ -210,17 +219,18 @@ Le premier joueur pioche aussi à son premier tour : le texte n'écrit aucune ex
 
 **Pourquoi pas les cartes en main ?** Parce qu'un joueur qui joue ses cartes vide sa main : la value baisserait quand le
 deck fait ce qu'il doit faire. Avec les mêmes hypothèses, la règle seule donne une main de 6 + t − t = **6 cartes** à la
-fin de chaque tour, puisqu'on en pioche une et qu'on en vend une. À confirmer ([Q4](#q4)).
+fin de chaque tour, puisqu'on en pioche une et qu'on en vend une. **La taille de la main est une courbe du détail**,
+hors de la moyenne ([Q4](#q4)). **Le deck n'a pas de value** : l'indicateur est celle-ci ([Q8](#q8)).
 
 <a id="value-power"></a>
 ### `value_power` — la Power au field
 
 | | |
 |---|---|
-| **Mesure** | la somme de la Power courante (3.17.2) des Units du joueur au field, Gears compris, et des Legends qui y sont (4.2.1) |
+| **Mesure** | la somme de la Power courante (3.17.2) de **toutes** les Units du joueur au field, prêtes ou non, Gears compris, et des Legends qui y sont (4.2.1) ([Q5](#q5)) |
 | **Unité** | Power |
 | **Référence** | **la moyenne de toutes les campagnes**, celle du deck comprise, au même tour et à la même position |
-| **Hypothèses** | les bonus « this turn » sont partis : ils finissent avec le tour (8.16.2) |
+| **Hypothèses** | **les bonus « this turn » sont comptés** : la Power se relève après les effets de fin de tour (8.16.1) et avant que ces bonus soient retirés (8.16.2). Un bonus d'un tour fait un pic sur la courbe, et c'est voulu |
 | **Portée** | tous les tours, **après qu'une campagne de référence a été jouée** |
 | **Ce qu'elle ne dit pas** | combien de Gigs elle peut voler |
 
@@ -228,7 +238,26 @@ fin de chaque tour, puisqu'on en pioche une et qu'on en vend une. À confirmer (
 
 **Une même somme peut voler plus ou moins.** Deux Units de Power 5 font 10 et volent 1 Gig par attaque, donc 2. Une seule
 Unit de Power 10 fait 10 et en vole 2 en une attaque. Dix Units de Power 1 en voleraient 10 (9.20.1.2). Ce que la Power
-convertit en Gigs dépend du nombre d'attaquants, pas seulement du total ([Q5](#q5)).
+convertit en Gigs dépend du nombre d'attaquants, pas seulement du total.
+
+<a id="value-gig"></a>
+### `value_gig` — les Gigs contre le rythme de la règle
+
+| | |
+|---|---|
+| **Mesure** | les Gigs du joueur, à la fin de son tour |
+| **Unité** | Gigs |
+| **Référence** | la ligne de base des règles : **min(t, 6) Gigs**, un par tour tant que la zone de fixer en a (8.6.5, 7.8.1) |
+| **Hypothèses** | aucune : aucune carte ne change le nombre de Gigs qui entrent |
+| **Portée** | tous les tours ; c'est **la** value des Gigs dans la courbe agrégée ([Q6](#q6)) |
+| **Ce qu'elle ne dit pas** | qui tient les Gigs, ni à combien on est de la fin : les deux courbes du détail le disent |
+
+| Tour `t` | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|
+| Gigs de la règle seule | 1 | 2 | 3 | 4 | 5 | 6 | 6 |
+
+100 % veut dire « ni volé ni voleur ». Au tour 3, la règle donne 3 Gigs : un joueur qui en a 4 est à 133 %, un joueur
+qui s'en est fait voler un est à 67 %.
 
 <a id="value-gig-share"></a>
 ### `value_gig_share` — la répartition des Gigs
@@ -242,7 +271,7 @@ convertit en Gigs dépend du nombre d'attaquants, pas seulement du total ([Q5](#
 | **Portée** | dès le premier tour de la partie |
 | **Ce qu'elle ne dit pas** | si la partie est proche de la fin : 1 contre 1 et 6 contre 6 font tous deux 50 % |
 
-Les deux joueurs font toujours 100 % ensemble. Un joueur sans Gig a 0 %, et l'autre 100 %.
+**Une courbe du détail, hors de la moyenne.** Les deux joueurs font toujours 100 % ensemble. Un joueur sans Gig a 0 %, et l'autre 100 %.
 
 **Ici, « normal » vaut environ 50 %, pas 100 %.** Et ce n'est pas tout à fait 50 % pour le premier joueur, qui a un tour
 d'avance. Voici ce que la règle seule donne, sans aucun vol, à la fin du tour de chacun :
@@ -266,7 +295,7 @@ Au tour 1 du premier joueur, l'adversaire n'a pas encore joué : son 0 % vient d
 | **Portée** | tous les tours |
 | **Ce qu'elle ne dit pas** | si on gardera ses Gigs. Hors overtime, il faut encore en avoir 7 **au début** de son tour suivant (1.10.1) : l'adversaire a un tour pour en reprendre |
 
-Il y a aussi une ligne de base des règles, **min(t, 6) Gigs**, à tracer à côté de la courbe :
+**Une courbe du détail, hors de la moyenne** : elle monte toute seule, pour tous les decks. Ce que la règle seule donne :
 
 | Tour `t` | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
 |---|---|---|---|---|---|---|---|
@@ -277,15 +306,16 @@ Il y a aussi une ligne de base des règles, **min(t, 6) Gigs**, à tracer à cô
 passé les premiers tours, un début de tour ordinaire rapproche de la victoire en changeant peu la répartition.
 
 <a id="agregee"></a>
-### Ce que cela fait à la value agrégée
+### La value agrégée de Cyberpunk
 
-La moyenne se fait [à poids égal](../../../../../docs/VALUES.md#agregee). Deux choses se voient dès la déclaration, sans
-jouer :
+La moyenne se fait [à poids égal](../../../../../docs/VALUES.md#agregee), sur **quatre values** : `value_resource`,
+`value_card`, `value_power` et `value_gig`.
 
-- **Les Gigs pèsent deux fois** : deux values sur cinq.
-- **100 % n'y veut pas dire la même chose partout.** Pour les €$ et les cartes, 100 % est le rythme de la règle. Pour la
-  répartition, le rythme normal est autour de 50 %. Pour la distance, il passe de 14 % à 86 % en six tours : **cette value
-  monte pour tous les decks**, et pousse toute courbe agrégée vers la forme « Late ». ([Q6](#q6))
+- **Trois ont une ligne de base des règles**, calculable sans jouer. `value_power` attend une campagne de référence.
+- **La répartition et la distance à la victoire n'y entrent pas.** La distance passe de 14 % à 86 % en six tours pour
+  n'importe quel deck : dans la moyenne, elle pousserait toute courbe vers la forme « Late ». Les deux restent dans le
+  détail, où elles disent ce que `value_gig` ne dit pas.
+- **Un 0 % dû à une référence nulle entre dans la moyenne.** Seule `value_power` peut en avoir un, au tout premier tour.
 
 <a id="bootleg"></a>
 ## 5. Un exemple déroulé : Bootleg Black Sapphire Show
@@ -305,7 +335,8 @@ C'est un **relevé** pour comprendre une carte, pas une value : [un coup seul n'
 | **Power, Gigs** | rien | rien | rien |
 
 **Dans le temps.** Ce tour-ci : −5 + 1 = **−4 €$**. Puis +1 par tour : les €$ sont remboursés au **quatrième tour
-suivant**. Jouée tard, elle ne se rembourse pas en €$.
+suivant**. Jouée tard, elle ne se rembourse pas en €$. Dans un bilan, l'Eddie reste sur sa ligne « +1 €$ par tour »,
+**sans total** ([Q7](#q7)) ; son total jusqu'à la fin moyenne des parties se calculera à côté, quand une campagne existera.
 
 **Au taux de la règle**, une carte vaut un Eddie ([les taux](#taux)). Bootleg perd une carte et gagne un Eddie : sans la
 condition, le bilan en cartes est **nul**, pour 5 €$ et une carte du deck. Avec la condition, il est de **+2 cartes**.
@@ -397,7 +428,7 @@ plus.
 <a id="aujourd-hui"></a>
 ## 7. Ce qui existe déjà, et ce qui manque
 
-- **[La synthèse d'une campagne](../engine/synthesis.md) ne porte aucune de ces cinq values.** Ses quatre
+- **[La synthèse d'une campagne](../engine/synthesis.md) ne porte aucune de ces six values.** Ses quatre
   [mesures](../engine/synthesis.md#mesures) — Power jouée, €$ dépensés, Power adverse vaincue, Gigs volés — sont des totaux
   de partie, sans découpe par tour, et du deck étudié seul. Les values des deux joueurs seront une **partie nouvelle** de
   la synthèse.
@@ -410,22 +441,29 @@ plus.
   ([l'étude](../study/README.md#lire)) : les €$ redressés en fin de tour ne lui servent à rien.
 
 <a id="a-trancher"></a>
-## 8. À trancher
+## 8. Tranché
 
-Rien ici n'est décidé. Trois questions valables pour tout jeu sont dans
+Neuf questions étaient ouvertes à l'écriture de ce document. Raulnet les a tranchées le 2026-12-26
+([ADR 0910](../../../../../docs/adr/0910-les-values-de-cyberpunk-se-relevent-a-la-fin-du-tour-quatre-entrent-dans-la-courbe-agregee.md)) ;
+le texte ci-dessus les porte. Les trois questions valables pour tout jeu sont dans
 [`docs/VALUES.md`](../../../../../docs/VALUES.md#a-trancher).
 
-| | La question | Ce que la lecture apprend |
+| | La question | La réponse |
 |---|---|---|
-| <a id="q1"></a>**Q1** | La Street Cred, le trash et les Legends sont-ils des ressources, avec leur value ? | La Street Cred se calcule des Gigs (11.2.1). Six cartes jouent depuis le trash. Une Legend paie, a des effets et peut partir au field |
-| <a id="q2"></a>**Q2** | À quel moment du tour lire une value ? | À la fin de son tour, tout est joué, mais l'adversaire peut encore voler ou vaincre. Au début, on lit ce qui a survécu, et c'est là que la règle vérifie la victoire (1.10.1) |
-| <a id="q3"></a>**Q3** | La ligne de base des €$ compte-t-elle la vente du tour même ? | Oui : 3 + t, soit 4 au tour 1 du second joueur. Non : 2 + t, soit 3. L'Eddie vendu entre prêt et paie dès ce tour (11.12.1.1) |
-| <a id="q4"></a>**Q4** | `value_card` compte-t-elle les cartes **reçues** ou les cartes **en main** ? | Reçues : elle ne baisse jamais. En main : elle baisse quand on joue, mais elle voit les défausses |
-| <a id="q5"></a>**Q5** | `value_power` prend-elle la Power courante ou l'imprimée, et compte-t-elle les Units épuisées ou qui viennent d'entrer ? | La synthèse d'aujourd'hui compte l'imprimée (3.17.4). Une Unit épuisée peut être attaquée (9.3.2.1) et ne peut pas bloquer (9.9) |
-| <a id="q6"></a>**Q6** | Comment les deux values des Gigs entrent-elles dans la value agrégée ? | Telles quelles, elles pèsent double et n'ont pas le même « 100 % » que les autres. La règle donne pourtant un rythme, min(t, 6) Gigs, qui permettrait de le retrouver |
-| <a id="q7"></a>**Q7** | Un Eddie se compte sur combien de tours dans le bilan d'un combo ? | Il paie à chaque tour jusqu'à la fin, et aucune règle ne le retire. Le bilan dépend donc du tour où il arrive et de la longueur de la partie |
-| <a id="q8"></a>**Q8** | Le deck est-il une value, ou seulement une ressource ? | Sa ligne de base est N − 6 − t pour un deck de N cartes. En avoir moins n'est mauvais qu'à la fin, quand il est vide (1.14) |
-| <a id="q9"></a>**Q9** | Les €$ redressés en fin de tour comptent-ils dans `value_resource` ? | Ils ne paient que des réactions, pendant le tour adverse (9.8, 9.10) |
+| <a id="q1"></a>**Q1** | La Street Cred, le trash et les Legends sont-ils des ressources, avec leur value ? | Aucune des trois ; le modèle évoluera au besoin |
+| <a id="q2"></a>**Q2** | À quel moment du tour lire une value ? | À la fin du tour, jamais au début ; les deux joueurs, à la fin de chaque tour de la partie |
+| <a id="q3"></a>**Q3** | La ligne de base des €$ compte-t-elle la vente du tour même ? | Oui : 3 + t ; 2 au tour 1 du premier joueur |
+| <a id="q4"></a>**Q4** | `value_card` compte-t-elle les cartes reçues ou les cartes en main ? | Les cartes reçues ; la taille de la main est une courbe du détail |
+| <a id="q5"></a>**Q5** | Quelle Power, et quelles Units, dans `value_power` ? | La Power courante de toutes les Units au field, prêtes ou non, bonus du tour compris |
+| <a id="q6"></a>**Q6** | Comment les Gigs entrent-ils dans la value agrégée ? | Par `value_gig` seule, contre le rythme de la règle ; la répartition et la distance restent au détail |
+| <a id="q7"></a>**Q7** | Un Eddie se compte sur combien de tours dans le bilan d'un combo ? | Il reste sur sa ligne « par tour », sans total |
+| <a id="q8"></a>**Q8** | Le deck est-il une value ? | Non : l'indicateur est `value_card` |
+| <a id="q9"></a>**Q9** | Les €$ redressés en fin de tour comptent-ils dans `value_resource` ? | Oui : ils font un pic sur la courbe |
+
+**Restent ouverts**
+([ADR 0909](../../../../../docs/adr/0909-les-values-se-situent-contre-leur-reference-la-courbe-fait-foi-et-un-combo-a-les-siennes.md)) :
+la règle qui dit quand une forme sort du bruit ; ce qu'est un combo, pour lui donner ses values ; la campagne de référence
+à jouer avant que `value_power` ait un pourcentage.
 
 **Un point où le règlement se contredit, sans effet sur ces values** : 5.10.1 dit que les dés sont lancés pendant la Main
 Phase, 8.6.5 pendant la Start Phase. Le [modèle de jeu](../deck-analyse/game-model.md#deux-lectures) suit déjà 8.6.5. Dans

@@ -59,7 +59,7 @@ différentes, et on ne les additionne pas telles quelles.
 |---|---|
 | **nom** | `value_…`, propre au jeu |
 | **ressource** | sur quoi elle porte |
-| **mesure** | ce qu'on compte exactement, et à quel moment du tour |
+| **mesure** | ce qu'on compte exactement. Une value se relève **à la fin du tour**, jamais au début |
 | **unité** | en quoi la valeur brute s'exprime |
 | **référence** | ce qui vaut 100 %, avec ses règles et ses hypothèses |
 | **portée** | à quels tours et à quelles positions elle se lit |
@@ -79,7 +79,9 @@ Un nombre seul ne dit rien : « 7 au tour 4 », est-ce bien ? Il faut une réfé
 - **Quand elle ne donne rien toute seule**, la référence est la **moyenne de toutes les campagnes**, celle du deck
   qu'on situe comprise. C'est une classe : chacun reçoit sa note, puis se place face à la moyenne. Elle demande d'avoir
   joué ces campagnes ; avant, la value a une valeur brute et pas de pourcentage.
-- **Une piste de victoire porte sa propre échelle**, que la règle donne : ce qu'il faut atteindre pour gagner.
+- **Une piste de victoire porte sa propre échelle**, que la règle donne : ce qu'il faut atteindre pour gagner. Cette
+  échelle se lit dans le détail. **Dans la value agrégée, la piste entre contre le rythme que la règle lui donne**, comme
+  toute autre ressource : mesurée contre son échelle de victoire, elle monterait à chaque tour pour tous les decks.
 
 ```text
 value en % = valeur relevée à ce tour ÷ référence à ce tour × 100
@@ -87,7 +89,7 @@ value en % = valeur relevée à ce tour ÷ référence à ce tour × 100
 
 *Exemple, nombres inventés.* Au tour 4, la règle donne 8 d'une ressource et le deck en a 10 : la value vaut 125 %.
 
-**Une référence qui vaut zéro s'affiche 0 %.** La ligne de base dépend de la position : celui qui joue premier et celui
+**Une référence qui vaut zéro s'affiche 0 %**, et ce 0 % entre dans la moyenne agrégée comme les autres values. La ligne de base dépend de la position : celui qui joue premier et celui
 qui joue second ne reçoivent pas toujours la même chose.
 
 <a id="adversaire"></a>
@@ -110,12 +112,18 @@ Une value se publie à trois niveaux :
 | la moyenne par **domaine adverse** | le deck contre une famille de decks |
 | la découpe par **position** | le deck quand il commence, et quand il ne commence pas |
 
-**Chaque point de courbe porte deux nombres à côté de sa valeur** :
+**Les values des deux joueurs se relèvent à la fin de chaque tour de la partie.** La courbe d'un joueur se trace sur les
+points pris à la fin de son propre tour ; ceux pris à la fin du tour adverse montrent, dans le détail, ce que l'adversaire
+a défait.
+
+**Chaque point de courbe porte trois nombres à côté de sa valeur** :
 
 - **son nombre de parties**. Les derniers tours ne sont atteints que par les parties longues : leurs points reposent
   sur peu de parties, et sur des parties d'un genre particulier ;
-- **sa dispersion**, c'est-à-dire de combien les parties s'écartent de la moyenne. Beaucoup de parties ne veut pas dire
-  peu de dispersion : il faut les deux.
+- **l'écart entre les parties**, c'est-à-dire de combien elles s'éloignent de la moyenne. Il dit si le deck est
+  régulier, et ne change presque pas quand on joue plus de parties ;
+- **la marge d'erreur sur la moyenne**. Elle rétrécit quand on joue plus de parties : c'est elle qui dit si la campagne
+  est assez longue, et si une forme sort du bruit.
 
 <a id="agregee"></a>
 ## 7. La value agrégée, et le comportement du deck
@@ -179,7 +187,8 @@ Trois règles de lecture :
 - **Pour comparer deux ressources, on prend un taux que la règle fournit.** Si la règle permet d'échanger une carte
   contre une unité de paiement, ce taux existe et se cite. Quand la règle n'en fournit pas, on ne l'invente pas.
 - **Une ressource qui se renouvelle se compte dans le temps.** Ce qu'on gagne une fois et ce qu'on gagne à chaque tour
-  suivant sont deux lignes différentes du bilan.
+  suivant sont deux lignes différentes du bilan. La ligne « par tour » reste telle quelle, **sans total** : son total
+  jusqu'à la fin moyenne des parties se calcule à côté, quand une campagne existe, et il dépend du matchup.
 
 Le bilan d'une carte seule peut s'écrire pour comprendre son texte. C'est un relevé, pas une value.
 
@@ -218,13 +227,17 @@ de la même façon :
   bonnes. Une courbe qui baisse peut venir de là.
 
 <a id="a-trancher"></a>
-## 11. À trancher, pour tout jeu
+## 11. Tranché, pour tout jeu
 
-| | La question |
-|---|---|
-| **V1** | Une value affichée 0 % parce que **sa référence vaut zéro** compte-t-elle dans la moyenne agrégée de ce tour, ou en sort-elle ? |
-| **V2** | Quelle **mesure de dispersion** publier : l'écart-type d'une partie à l'autre, ou la marge d'erreur sur la moyenne ? La première dit si le deck est régulier, la seconde si la campagne est assez longue. |
-| **V3** | Une value dont 100 % veut dire « **la partie est gagnée** » peut-elle entrer telle quelle dans la même moyenne qu'une value dont 100 % veut dire « **comme la règle le donne** » ? La première monte à chaque tour pour tous les decks. |
+Trois questions étaient ouvertes à l'écriture de ce document. Raulnet les a tranchées le 2026-12-26
+([ADR 0910](adr/0910-les-values-de-cyberpunk-se-relevent-a-la-fin-du-tour-quatre-entrent-dans-la-courbe-agregee.md)) ; le
+texte ci-dessus les porte.
+
+| | La question | La réponse |
+|---|---|---|
+| **V1** | Un 0 % dû à une référence nulle compte-t-il dans la moyenne ? | Oui ([les références](#ligne-de-base)) |
+| **V2** | Quelle dispersion publier ? | Les deux : l'écart entre les parties et la marge d'erreur ([ce qui se publie](#niveaux)) |
+| **V3** | Une piste de victoire entre-t-elle telle quelle dans la moyenne ? | Non : contre le rythme de la règle ; son échelle de victoire reste au détail ([les références](#ligne-de-base)) |
 
 <a id="jeux"></a>
 ## 12. Les jeux

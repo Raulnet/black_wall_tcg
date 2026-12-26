@@ -111,6 +111,10 @@ La [0.1](0.1-les-documents-des-values.md) a laissé douze points « à trancher 
 
 **V2 tranché par Raulnet le 2026-12-26** (« *a* ») : chaque point de courbe publie son nombre de parties, l'écart entre les parties et la marge d'erreur sur la moyenne ; la seconde sert à dire si une forme sort du bruit, le premier dit si le deck est régulier.
 
+**Les trois lectures de Fable confirmées par Raulnet le 2026-12-26** (« *Ok, on prend tes reco* ») : le moteur relève les values des deux joueurs à la fin de chaque tour de la partie, et la courbe agrégée se trace sur les points pris à la fin de son propre tour ; la ligne de base des €$ au tour 1 du premier joueur vaut 2, ce qui peut payer, le document écrivant aussi les quatre sources ; la Power se relève après les effets de fin de tour et avant que les bonus du tour s'éteignent.
+
+**Les douze points de la 0.1 sont tranchés** ([ADR 0910](../../../adr/0910-les-values-de-cyberpunk-se-relevent-a-la-fin-du-tour-quatre-entrent-dans-la-courbe-agregee.md)) ; les deux documents sont corrigés sur ces réponses.
+
 ## Hors périmètre
 
 Comparer deux façons de jouer le même coup : c'est le siège en recherche d'E15, et sous `baseline` une value décrit `baseline`. Les plans de jeu et le coach (E10). Les poids mesurés des values : la moyenne reste à poids égal. Riftbound, en pause, et One Piece : chacun aura son dossier `values/` par une étape de son chantier.
