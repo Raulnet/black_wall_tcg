@@ -36,6 +36,7 @@ La fiche E16/0.1 a écrit `docs/VALUES.md` et la première déclaration des valu
 23. **Chaque partie se situe contre la référence de sa propre position avant la moyenne** ; les values quand on commence et quand on ne commence pas sont un indice en soi.
 24. **Une référence presque nulle n'est pas traitée avant les chiffres de l'étude** (fiche E16/5.2) : ni plafond, ni seuil pour l'instant.
 25. **« Tous les matchs » compte toutes les variantes, imposées et libre** : imposer un choix, même improbable, met en évidence un comportement et peut faire découvrir un KPI non mesuré. Fable recommandait la seule variante libre ; Raulnet les garde toutes.
+26. **Quand une Legend quitte le jeu et que les autres restent face visible, Goro garde son +5**, comme le moteur le lit : la condition se juge sur les Legends amies qui restent. Elle tombe si une Legend est face cachée, ou si la dernière part.
 
 ## Conséquences
 
@@ -138,3 +139,9 @@ Sur un niveau qui mêle les deux positions :
 Sur ce que « tous les matchs » contient :
 
 > « Non toute les variante imposer et libre, on a besoin de mettre en evidence certain comportement et même decouvrire des KPI non mesurer en imposant des choix même imporbable »
+
+À la question « quand une Legend quitte le jeu et que les autres restent face visible, est-ce que Goro garde son +5, comme le moteur le lit ? » :
+
+> « oui rine »
+
+*(Lu par Fable comme « oui, rien à changer ».)*
