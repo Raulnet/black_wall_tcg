@@ -18,7 +18,7 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 
 ## Tasks
 
-Douze tasks : la 0.1 cadrée le 2026-12-25 et livrée, neuf cadrées par Fable le 2026-12-26 sur les définitions que Raulnet a fermées (ADR 0909, ADR 0910).
+Treize tasks : la 0.1 cadrée le 2026-12-25 et livrée, neuf cadrées par Fable le 2026-12-26 sur les définitions que Raulnet a fermées (ADR 0909, ADR 0910).
 
 | Task | Titre | Vague |
 |---|---|---|
@@ -32,10 +32,11 @@ Douze tasks : la 0.1 cadrée le 2026-12-25 et livrée, neuf cadrées par Fable l
 | [3.1](3.1-la-campagne-additionne-les-values.md) | La campagne additionne les values | V3 |
 | [3.2](3.2-la-lecture-des-values.md) | La lecture des values : pourcentages, courbe agrégée, étiquette | V3 |
 | [4.1](4.1-l-api-des-values.md) | L'API des values d'une campagne | V4 |
+| [4.2](4.2-la-classe-est-le-pool-d-un-scenario.md) | La classe est le pool de decks d'un scénario | V4 |
 | [5.1](5.1-l-ecran-des-values.md) | L'écran des values | V5 |
 | [5.2](5.2-l-etude-des-values-des-neuf-listes.md) | L'étude des values des neuf listes | V5 |
 
-**Ordre de lancement** : 1.1 ; 2.1 ; 3.1 ; 2.3 ; 1.2 ; 3.2 ; 2.4 ; 5.2 ; 2.2 ; 4.1 ; 5.1. La 2.3, ajoutée à la review de la 2.1, passe avant toute campagne. Une seule fiche tourne à la fois. La 5.2 passe avant l'écran : c'est elle qui donne les chiffres sur lesquels Raulnet décide la règle de l'étiquette.
+**Ordre de lancement** : 1.1 ; 2.1 ; 3.1 ; 2.3 ; 1.2 ; 3.2 ; 2.4 ; 5.2 ; 2.2 ; 4.1 ; 5.1 ; 4.2. La 2.3, ajoutée à la review de la 2.1, passe avant toute campagne. Une seule fiche tourne à la fois. La 5.2 passe avant l'écran : c'est elle qui donne les chiffres sur lesquels Raulnet décide la règle de l'étiquette.
 
 **Ce que ces fiches ne couvrent pas** : les values d'un combo, qui attendent la définition d'un combo (E15, ou une décision de Raulnet) ; l'étiquette écrite sur un deck et son accord avec l'analyse de la liste, qui attendent la 5.2.
 
@@ -139,6 +140,8 @@ La [0.1](0.1-les-documents-des-values.md) a laissé douze points « à trancher 
 **Tranché par Raulnet le 2026-12-26, à la review de la 2.3** (ADR 0910, point 18 ; ADR 0911) : un bonus systémique compte dans la Power (Saburo), un bonus que la carte peut avoir ou non selon ce qu'elle combat ne compte pas (Meredith Stout) ; le contenu servi reste en `1.7`.
 
 **Tranché par Raulnet le 2026-12-26, à la review de la 3.2** (ADR 0910, points 20 à 25) : le bonus de Goro suit sa condition même après son attaque ; la marge compte les graines ; chaque campagne pèse pareil dans la classe ; chaque partie se situe contre la référence de sa position ; une référence presque nulle attend les chiffres de l'étude ; « tous les matchs » compte toutes les variantes. La formule de la marge de la value agrégée (moyenne des quatre marges, un plafond) reste celle de l'agent, non discutée.
+
+**Tranché par Raulnet le 2026-12-26, après l'étude** (ADR 0910, points 26 à 29) : Goro garde son +5 quand une Legend part et que les autres restent face visible ; le 0 % de Power reste dans la moyenne ; la classe est le pool de decks d'un scénario de campagne ; dans « un deck contre X decks », le pool est le deck et ses X adversaires (fiche 4.2).
 
 ## Hors périmètre
 
