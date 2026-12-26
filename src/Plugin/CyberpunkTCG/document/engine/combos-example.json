@@ -1,5 +1,5 @@
 {
-  "limit": 100,
+  "limit": {"graph": 100, "outside": 100},
   "suites": [
     {"turns": [["6th-street-recruits", "viktor-vektor-sit-down-and-relax"], ["adam-smasher-ender-of-legends", "royce-don-t-call-me-simon"]], "graph": true, "games": 2, "wins": 1, "startTurn": {"total": 4, "inWins": 2}, "powerPlayed": {"total": 20, "inWins": 10}, "eddiesSpent": {"total": 22, "inWins": 11}, "rivalPowerDefeated": {"total": 2, "inWins": 2}, "gigsStolen": {"total": 1, "inWins": 0}, "opponentLists": 1, "examples": [0, 1]},
     {"turns": [["6th-street-recruits", "viktor-vektor-sit-down-and-relax"], ["adam-smasher-ender-of-legends", "royce-don-t-call-me-simon"], ["mantis-blades", "sketchy-ripper", "zetatech-faceplate", "zetatech-faceplate"]], "graph": true, "games": 1, "wins": 0, "startTurn": {"total": 2, "inWins": 0}, "powerPlayed": {"total": 16, "inWins": 0}, "eddiesSpent": {"total": 18, "inWins": 0}, "rivalPowerDefeated": {"total": 0, "inWins": 0}, "gigsStolen": {"total": 3, "inWins": 0}, "opponentLists": 1, "examples": [1]},
@@ -23,8 +23,8 @@
     {"turns": [["river-ward-detective-on-the-hunt"], ["6th-street-recruits", "viktor-vektor-sit-down-and-relax"], ["adam-smasher-ender-of-legends", "royce-don-t-call-me-simon"], ["meredith-stout-stone-cold-corpo", "zetatech-faceplate"]], "graph": false, "games": 1, "wins": 1, "startTurn": {"total": 1, "inWins": 1}, "powerPlayed": {"total": 17, "inWins": 17}, "eddiesSpent": {"total": 18, "inWins": 18}, "rivalPowerDefeated": {"total": 2, "inWins": 2}, "gigsStolen": {"total": 2, "inWins": 2}, "opponentLists": 1, "examples": [0]}
   ],
   "others": [
-    {"length": 2, "distinct": 0, "plays": 0},
-    {"length": 3, "distinct": 0, "plays": 0},
-    {"length": 4, "distinct": 0, "plays": 0}
+    {"length": 2, "graph": {"distinct": 0, "plays": 0}, "outside": {"distinct": 0, "plays": 0}},
+    {"length": 3, "graph": {"distinct": 0, "plays": 0}, "outside": {"distinct": 0, "plays": 0}},
+    {"length": 4, "graph": {"distinct": 0, "plays": 0}, "outside": {"distinct": 0, "plays": 0}}
   ]
 }

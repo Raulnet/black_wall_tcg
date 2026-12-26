@@ -6,7 +6,7 @@ Une combo est une **suite** : les cartes qu'un deck joue sur 2, 3 ou 4 de ses pr
 juge pas : aucun seuil n'en fait une
 ([ADR 0897](../../../../../docs/adr/0897-les-simulations-se-cadrent-en-deux-etapes-apres-le-retrait-du-php-synthese-par-campagne-rien-de-brut.md),
 [ADR 0913](../../../../../docs/adr/0913-la-recherche-de-cyberpunk-est-sans-memoire-tire-au-hasard-descend-par-ucb1-dans-un-arbre-partage-et-une-combo-est-une-suite-de-cartes-jouees.md),
-points 9 à 12). Ce document dit ce qui se compte, avec [un exemple entier](#exemple).
+points 9 à 12, [ADR 0914](../../../../../docs/adr/0914-une-suite-de-combo-ecrit-le-tour-entier-et-les-suites-du-graphe-ont-la-meme-limite-que-les-autres.md)). Ce document dit ce qui se compte, avec [un exemple entier](#exemple).
 
 **Le moteur n'écrit pas encore cette partie** : c'est la fiche [E15/3.3](../../../../../docs/tasks/cyberpunk/E15-siege-mcts/3.3-les-combos-comptees.md),
 qui part d'[ici](#a-ecrire).
@@ -85,43 +85,56 @@ Le graphe est celui du deck étudié, ses trois Legends et son main deck. Il est
 *hanako_control_bbg*. `graph: true` dit que les cartes peuvent se servir, pas qu'elles l'ont fait.
 
 <a id="limite"></a>
-## Les suites hors du graphe, et leur limite
+## Les suites écrites, et leur limite
 
-**Par signature adverse, par position et par longueur, la synthèse écrit :**
+Les suites d'une position se rangent en deux familles, celles [du graphe](#graphe) et celles hors du graphe. **La limite est la même pour les deux**
+([ADR 0914](../../../../../docs/adr/0914-une-suite-de-combo-ecrit-le-tour-entier-et-les-suites-du-graphe-ont-la-meme-limite-que-les-autres.md)). Par signature
+adverse, par position et par longueur, la synthèse écrit :
 
-1. toutes les suites du graphe jouées au moins une fois ;
-2. **les 100 suites hors du graphe les plus jouées** : par `games` décroissant, puis dans [l'ordre des lignes](#ligne) ;
-3. le [début](#derives) de toute suite écrite, même au-delà des 100.
+1. **les 100 suites du graphe les plus jouées** ;
+2. **les 100 suites hors du graphe les plus jouées** ;
+3. le [début](#derives) de toute suite écrite, même au-delà des 100 de sa famille.
 
-`limit` publie ce 100. `others` publie ce qui reste, une ligne par longueur : `distinct`, le nombre de suites différentes écartées, et `plays`, la
-somme de leurs `games`. Si 40 suites de deux tours sont écartées, dont une jouée dans 3 parties et les autres dans une seule :
-`{"length": 2, "distinct": 40, "plays": 42}`.
+« Les plus jouées » se lit par `games` décroissant, puis dans [l'ordre des lignes](#ligne). Chaque famille a ses 100 places : l'une n'en prend pas à l'autre, et
+celles qu'une famille n'emplit pas restent vides. Un début écrit par le point 3 n'en prend pas non plus, et peut être de l'autre famille que sa dérive.
 
-**La limite s'applique une seule fois, sur le compte entier de la campagne**, après l'addition des fils. Un fil qui couperait le sien rendrait une
+**`limit` publie la limite de chaque famille**, `graph` et `outside` : `{"graph": 100, "outside": 100}`.
+
+**`others` publie ce qui n'est pas écrit**, une ligne par longueur, 2, 3 puis 4, chaque famille à part et même à zéro : `distinct`, le nombre de suites
+différentes écartées, et `plays`, la somme de leurs `games`. Un début écrit n'y est pas. Si 40 suites de deux tours hors du graphe sont écartées, dont une
+jouée dans 3 parties et les autres dans une seule, et aucune du graphe :
+
+```json
+{"length": 2, "graph": {"distinct": 0, "plays": 0}, "outside": {"distinct": 40, "plays": 42}}
+```
+
+**La coupe se fait une seule fois, sur le compte entier de la campagne**, après l'addition des fils. Un fil qui couperait le sien rendrait une
 synthèse qui dépend du partage des parties. À parties égales, l'ordre des lignes départage : la même graine rend la même synthèse à l'octet.
 
 <a id="mesure"></a>
 **Ce qu'elle laisse dehors**, mesuré sur 2 000 parties par deck contre *hanako_control_bbg*, `baseline` des deux côtés, le deck étudié premier. Une
-« part gardée » est la part de `plays` hors du graphe que tiennent les 100, sans les débuts ajoutés :
+« part gardée » est la part des `plays` de la famille que tiennent ses 100, sans les débuts ajoutés ; « la 100ᵉ » est le nombre de parties où elle a été
+jouée :
 
-| Deck | Longueur | Suites du graphe | Hors du graphe | Part gardée | La 100ᵉ est jouée |
-|---|---:|---:|---:|---:|---:|
-| *yyr_river* | 2 | 3 103 | 1 689 | 44 % | 8 fois |
-| | 3 | 3 398 | 3 749 | 15 % | 3 fois |
-| | 4 | 2 576 | 3 974 | 6 % | 2 fois |
-| *ola_rrg* | 2 | 1 024 | 610 | 83 % | 5 fois |
-| | 3 | 1 740 | 1 344 | 53 % | 7 fois |
-| | 4 | 2 018 | 1 861 | 31 % | 5 fois |
-| *hanako_control_bbg* | 2 | 4 525 | 167 | 64 % | 1 fois |
-| | 3 | 6 023 | 130 | 77 % | 1 fois |
-| | 4 | 5 714 | 63 | 100 % | — |
+| Deck | Longueur | Du graphe | Part gardée | La 100ᵉ | Hors du graphe | Part gardée | La 100ᵉ |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| *yyr_river* | 2 | 3 103 | 30 % | 8 | 1 689 | 44 % | 8 |
+| | 3 | 3 398 | 12 % | 3 | 3 749 | 15 % | 3 |
+| | 4 | 2 576 | 6 % | 1 | 3 974 | 6 % | 2 |
+| *ola_rrg* | 2 | 1 024 | 72 % | 8 | 610 | 83 % | 5 |
+| | 3 | 1 740 | 45 % | 8 | 1 344 | 53 % | 7 |
+| | 4 | 2 018 | 29 % | 4 | 1 861 | 31 % | 5 |
+| *hanako_control_bbg* | 2 | 4 525 | 35 % | 13 | 167 | 64 % | 1 |
+| | 3 | 6 023 | 15 % | 5 | 130 | 77 % | 1 |
+| | 4 | 5 714 | 5 % | 2 | 63 | 100 % | — |
 
-- **Ce qui est dehors est presque unique** : au-delà des 100, une suite n'a été jouée que quelques fois sur 2 000. 200 au lieu de 100 porterait
-  *yyr_river* à 56 %, 20 % et 9 %.
+- **Une suite écartée a été jouée au plus autant de fois que la 100ᵉ de sa famille** : 13 fois sur 2 000 parties au plus haut. 200 au lieu de 100 porterait
+  *yyr_river* à 40 %, 17 % et 10 % du graphe, et à 56 %, 20 % et 9 % hors du graphe.
 - **Une longue suite est rare, du graphe ou non** : chez *yyr_river*, 59 des 2 576 suites de quatre tours du graphe ont été jouées plus d'une fois, et
-  la première l'a été 4 fois.
-- **Ce sont les suites du graphe, sans limite, qui font la taille** : 9 077 lignes pour *yyr_river*, 16 262 pour *hanako_control_bbg*, à environ
-  450 octets la ligne, soit 4 et 7 Mo pour une signature et une position.
+  la première l'a été 4 fois. Les 41 dernières des 100 n'ont donc été jouées qu'une fois : l'ordre des lignes les choisit.
+- **La taille** : 712 lignes pour *yyr_river*, 618 pour *ola_rrg*, 655 pour *hanako_control_bbg*, débuts compris (112, 18 et 92). À environ 450 octets la
+  ligne, c'est environ 0,3 Mo pour une signature et une position. Écrites toutes, les seules suites du
+  graphe pesaient environ 4 Mo chez *yyr_river* et 7 Mo chez *hanako_control_bbg*.
 
 Ces nombres viennent des réponses du deck étudié, sans les cartes qu'un effet a jouées ni les Legends qu'un effet a appelées ; ils situent
 la limite et ne sont pas une référence.
@@ -255,7 +268,7 @@ partagée va du tour 2 au tour 3, et s'additionne ainsi :
 ```
 
 La dernière mesure la somme des tours 2 à 5 du rang 0 : 25 de Power, 25 €$, 2 de Power vaincue, 4 Gigs. [`combos-example.json`](combos-example.json) porte les
-vingt lignes, 11 du graphe et 9 hors du graphe ; la limite n'écarte rien, `others` est à zéro. Aucune des deux parties n'a de tour vide, de carte
+vingt lignes, 11 du graphe et 9 hors du graphe ; la limite n'écarte rien, `others` est à zéro pour les deux familles. Aucune des deux parties n'a de tour vide, de carte
 jouée par un effet, de réaction ni de suite répétée.
 
 <a id="a-ecrire"></a>
@@ -267,7 +280,7 @@ jouée par un effet, de réaction ni de suite répétée.
 - **Le schéma** : les définitions de `CampaignCombos.schema.json` se versent dans `CampaignSynthesis.schema.json`, `combos` facultative sous `Position`, et
   le fichier disparaît.
 - **Les gardes** : `SynthesisRows` ne sait pas nommer une ligne par un tableau de tableaux ; `SynthesisSums` tient que chaque début est écrit, avec au moins
-  les parties de chacune de ses dérives, que le premier tour n'est jamais vide, que `wins` ne dépasse pas `games`, qu'au plus `limit` suites hors du
-  graphe par longueur ne sont le début d'aucune autre ; la comparaison met `combos` dans `notCompared` si l'une seule l'a comptée.
+  les parties de chacune de ses dérives, que le premier tour n'est jamais vide, que `wins` ne dépasse pas `games`, que par longueur et par famille, au plus
+  `limit` suites ne sont le début d'aucune autre ; la comparaison met `combos` dans `notCompared` si l'une seule l'a comptée.
 - **La mémoire** : tout se compte avant de couper. C'est au plus trois suites par tour, 8 600 à 18 500 suites différentes pour 2 000 parties dans la mesure
   ci-dessus, et leur nombre grandit avec les parties. La 3.3 dit jusqu'à combien de parties cela tient.

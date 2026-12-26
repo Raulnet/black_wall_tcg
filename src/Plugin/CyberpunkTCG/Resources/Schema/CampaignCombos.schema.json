@@ -3,7 +3,7 @@
   "$id": "cyberpunk_tcg/campaign-combos.schema.json",
   "title": "Cyberpunk TCG — les combos d'une campagne de simulations",
   "description": "La partie `combos` d'une position de la synthèse : les suites de cartes que le deck étudié joue sur 2, 3 et 4 de ses propres tours. Le sens de chaque compte : `document/engine/combos.md`.",
-  "$comment": "Contrat de la fiche cyberpunk E15/1.2 (ADR 0897, 0909, 0913). Le moteur ne l'écrit pas encore : la fiche E15/3.3 verse ces définitions dans `CampaignSynthesis.schema.json`, par une version mineure, et retire ce fichier. L'ordre des lignes, leur unicité, le premier tour jamais vide, la présence de chaque début et la limite ne se disent pas ici.",
+  "$comment": "Contrat de la fiche cyberpunk E15/1.2 (ADR 0897, 0909, 0913, 0914). Le moteur ne l'écrit pas encore : la fiche E15/3.3 verse ces définitions dans `CampaignSynthesis.schema.json`, par une version mineure, et retire ce fichier. L'ordre des lignes, leur unicité, le premier tour jamais vide, la présence de chaque début et la limite ne se disent pas ici.",
   "$ref": "#/$defs/Combos",
   "$defs": {
     "Card": {
@@ -22,9 +22,7 @@
       ],
       "properties": {
         "limit": {
-          "description": "Le nombre de suites hors du graphe gardées à chaque longueur, les plus jouées d'abord.",
-          "type": "integer",
-          "minimum": 1
+          "$ref": "#/$defs/Limit"
         },
         "suites": {
           "description": "Une ligne par suite gardée, dans l'ordre de `turns` : un début, puis ses dérives.",
@@ -34,7 +32,7 @@
           }
         },
         "others": {
-          "description": "Ce que la limite a écarté : une ligne par longueur, 2, 3 puis 4, même à zéro.",
+          "description": "Ce que la limite a écarté, famille par famille : une ligne par longueur, 2, 3 puis 4, même à zéro.",
           "type": "array",
           "minItems": 3,
           "maxItems": 3,
@@ -146,13 +144,34 @@
         }
       }
     },
+    "Limit": {
+      "description": "Le nombre de suites gardées à chaque longueur, les plus jouées d'abord : une limite par famille. Les débuts des suites gardées s'y ajoutent.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "graph",
+        "outside"
+      ],
+      "properties": {
+        "graph": {
+          "description": "Pour les suites du graphe d'interaction.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "outside": {
+          "description": "Pour les suites hors du graphe.",
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
     "Others": {
       "type": "object",
       "additionalProperties": false,
       "required": [
         "length",
-        "distinct",
-        "plays"
+        "graph",
+        "outside"
       ],
       "properties": {
         "length": {
@@ -163,6 +182,24 @@
             4
           ]
         },
+        "graph": {
+          "description": "Les suites du graphe écartées.",
+          "$ref": "#/$defs/Discarded"
+        },
+        "outside": {
+          "description": "Les suites hors du graphe écartées.",
+          "$ref": "#/$defs/Discarded"
+        }
+      }
+    },
+    "Discarded": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "distinct",
+        "plays"
+      ],
+      "properties": {
         "distinct": {
           "description": "Combien de suites différentes ont été écartées.",
           "type": "integer",
