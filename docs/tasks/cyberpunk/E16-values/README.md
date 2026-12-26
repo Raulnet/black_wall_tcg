@@ -18,7 +18,7 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 
 ## Tasks
 
-Dix tasks : la 0.1 cadrée le 2026-12-25 et livrée, neuf cadrées par Fable le 2026-12-26 sur les définitions que Raulnet a fermées (ADR 0909, ADR 0910).
+Onze tasks : la 0.1 cadrée le 2026-12-25 et livrée, neuf cadrées par Fable le 2026-12-26 sur les définitions que Raulnet a fermées (ADR 0909, ADR 0910).
 
 | Task | Titre | Vague |
 |---|---|---|
@@ -27,13 +27,14 @@ Dix tasks : la 0.1 cadrée le 2026-12-25 et livrée, neuf cadrées par Fable le 
 | [1.2](1.2-les-ressources-declarees-et-la-garde-de-leurs-regles.md) | Les ressources déclarées, et la garde de leurs règles | V1 |
 | [2.1](2.1-le-releve-des-values-d-une-partie.md) | Le relevé des values d'une partie, en Rust | V2 |
 | [2.2](2.2-les-cartes-qui-modulent-une-regle.md) | Les cartes qui modulent une règle, dérivées du CardAst | V2 |
+| [2.3](2.3-la-power-d-une-unit-sans-cible.md) | La Power d'une Unit sans cible | V2 |
 | [3.1](3.1-la-campagne-additionne-les-values.md) | La campagne additionne les values | V3 |
 | [3.2](3.2-la-lecture-des-values.md) | La lecture des values : pourcentages, courbe agrégée, étiquette | V3 |
 | [4.1](4.1-l-api-des-values.md) | L'API des values d'une campagne | V4 |
 | [5.1](5.1-l-ecran-des-values.md) | L'écran des values | V5 |
 | [5.2](5.2-l-etude-des-values-des-neuf-listes.md) | L'étude des values des neuf listes | V5 |
 
-**Ordre de lancement** : 1.1 ; 2.1 ; 3.1 ; 1.2 ; 3.2 ; 5.2 ; 2.2 ; 4.1 ; 5.1. Une seule fiche tourne à la fois. La 5.2 passe avant l'écran : c'est elle qui donne les chiffres sur lesquels Raulnet décide la règle de l'étiquette.
+**Ordre de lancement** : 1.1 ; 2.1 ; 3.1 ; 2.3 ; 1.2 ; 3.2 ; 5.2 ; 2.2 ; 4.1 ; 5.1. La 2.3, ajoutée à la review de la 2.1, passe avant toute campagne. Une seule fiche tourne à la fois. La 5.2 passe avant l'écran : c'est elle qui donne les chiffres sur lesquels Raulnet décide la règle de l'étiquette.
 
 **Ce que ces fiches ne couvrent pas** : les values d'un combo, qui attendent la définition d'un combo (E15, ou une décision de Raulnet) ; l'étiquette écrite sur un deck et son accord avec l'analyse de la liste, qui attendent la 5.2.
 
@@ -41,7 +42,7 @@ Dix tasks : la 0.1 cadrée le 2026-12-25 et livrée, neuf cadrées par Fable le 
 
 - **V0** questions ouvertes et décisions — 0.1
 - **V1** contrats — 1.1, 1.2
-- **V2** logique — 2.1, 2.2
+- **V2** logique — 2.1, 2.2, 2.3
 - **V3** métier — 3.1, 3.2
 - **V4** exposants — 4.1
 - **V5** consommateurs — 5.1, 5.2
