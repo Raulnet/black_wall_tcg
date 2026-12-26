@@ -227,12 +227,24 @@ hors de la moyenne ([Q4](#q4)). **Le deck n'a pas de value** : l'indicateur est 
 
 | | |
 |---|---|
-| **Mesure** | la somme de la Power courante (3.17.2) de **toutes** les Units du joueur au field, prêtes ou non, Gears compris, et des Legends qui y sont (4.2.1) ([Q5](#q5)) |
+| **Mesure** | la somme de la Power courante (3.17.2) des Units du joueur **qui ont pu attaquer pendant le tour**, qu'elles l'aient fait ou non, Gears compris, Legends au field comprises (4.2.1) ([Q5](#q5)) |
 | **Unité** | Power |
 | **Référence** | **la moyenne de toutes les campagnes**, celle du deck comprise, au même tour et à la même position |
-| **Hypothèses** | **les bonus « this turn » sont comptés** : la Power se relève après les effets de fin de tour (8.16.1) et avant que ces bonus soient retirés (8.16.2). Un bonus d'un tour fait un pic sur la courbe, et c'est voulu |
+| **Hypothèses** | **les bonus « this turn » sont comptés** : on prend la Power de l'Unit au moment où elle peut attaquer. Un bonus d'un tour fait un pic sur la courbe, et c'est voulu. Ce n'est pas une photo de fin de tour : le moteur note, pendant le tour, quelles Units pouvaient attaquer |
 | **Portée** | tous les tours, **après qu'une campagne de référence a été jouée** |
-| **Ce qu'elle ne dit pas** | combien de Gigs elle peut voler |
+| **Ce qu'elle ne dit pas** | combien de Gigs elle peut voler, ni la Power posée qui attend son tour : une Unit qui ne peut pas attaquer ne compte pas encore |
+
+**Ce qui fait qu'une Unit peut attaquer.** « Prête » au sens de l'orientation ne suffit pas : une Unit entre prête
+(5.6.2) et ne peut pas attaquer.
+
+| Carte jouée ce tour | Compte ce tour ? | Règle |
+|---|---|---|
+| une Unit ordinaire | non : elle entre avec le Lag, qu'elle perd à la fin du tour | 4.7, 11.3.1.1, 11.3.2 |
+| une Unit avec {Adrenaline} | oui | 11.27.1 |
+| une Legend jouée par {Go Solo} | oui | 11.29.1 |
+| les mêmes, face à `maxtac-suppression-team` | non | son texte : « Rival Units can't attack the turn they're played » |
+
+C'est ce qui sépare deux decks qui posent la même Power : celui qui attaque tout de suite monte un tour plus tôt.
 
 **La règle ne donne aucune Power sans carte** : une ligne de base des règles vaudrait zéro partout. D'où la moyenne.
 
@@ -454,7 +466,7 @@ le texte ci-dessus les porte. Les trois questions valables pour tout jeu sont da
 | <a id="q2"></a>**Q2** | À quel moment du tour lire une value ? | À la fin du tour, jamais au début ; les deux joueurs, à la fin de chaque tour de la partie |
 | <a id="q3"></a>**Q3** | La ligne de base des €$ compte-t-elle la vente du tour même ? | Oui : 3 + t ; 2 au tour 1 du premier joueur |
 | <a id="q4"></a>**Q4** | `value_card` compte-t-elle les cartes reçues ou les cartes en main ? | Les cartes reçues ; la taille de la main est une courbe du détail |
-| <a id="q5"></a>**Q5** | Quelle Power, et quelles Units, dans `value_power` ? | La Power courante de toutes les Units au field, prêtes ou non, bonus du tour compris |
+| <a id="q5"></a>**Q5** | Quelle Power, et quelles Units, dans `value_power` ? | La somme de la Power des Units qui ont pu attaquer pendant le tour, qu'elles l'aient fait ou non, bonus du tour compris |
 | <a id="q6"></a>**Q6** | Comment les Gigs entrent-ils dans la value agrégée ? | Par `value_gig` seule, contre le rythme de la règle ; la répartition et la distance restent au détail |
 | <a id="q7"></a>**Q7** | Un Eddie se compte sur combien de tours dans le bilan d'un combo ? | Il reste sur sa ligne « par tour », sans total |
 | <a id="q8"></a>**Q8** | Le deck est-il une value ? | Non : l'indicateur est `value_card` |

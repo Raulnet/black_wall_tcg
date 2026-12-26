@@ -16,7 +16,7 @@ La fiche E16/0.1 a écrit `docs/VALUES.md` et la première déclaration des valu
 3. **Un 0 % dû à une référence nulle entre dans la moyenne** (V1).
 4. **La ligne de base des €$ compte la vente du tour** : 3 + le numéro du tour ; au tour 1 du premier joueur, trois Legends et une carte vendue, dont deux épuisées (Q3).
 5. **`value_card` compte les cartes reçues** ; la taille de la main est une courbe du détail (Q4).
-6. **`value_power` prend la Power courante de toutes les Units au field, prêtes ou non, bonus du tour compris** : un bonus qui ne dure qu'un tour fait un pic sur la courbe (Q5).
+6. **`value_power` est une somme : la Power des Units qui ont pu attaquer pendant le tour, qu'elles l'aient fait ou non, bonus du tour compris** ; un bonus qui ne dure qu'un tour fait un pic sur la courbe (Q5). Raulnet a d'abord accepté « toutes les Units au field, prêtes ou non », puis l'a corrigé : seules comptent celles qui peuvent agir, pour voir la différence entre une carte de X Power et la même avec {Go Solo}, et l'effet d'une carte qui retire {Go Solo} ou {Adrenaline}.
 7. **Ni la Street Cred, ni le trash, ni les Legends ne sont des ressources avec leur value** ; le modèle évoluera au besoin (Q1).
 8. **Le deck n'a pas de value** : le vrai indicateur est `value_card` (Q8).
 9. **Les €$ redressés en fin de tour comptent** : ils font un pic sur la courbe, et leur effet se lit ensuite sur la Power, la sienne ou celle de l'adversaire (Q9).
@@ -28,7 +28,7 @@ La fiche E16/0.1 a écrit `docs/VALUES.md` et la première déclaration des valu
 
 - **Quatre values entrent dans la courbe agrégée de Cyberpunk** : les €$, les cartes reçues, la Power au field, les Gigs contre le rythme de la règle. Trois courbes restent au détail : la répartition des Gigs, la distance à la victoire, la taille de la main *(mise en forme de Fable)*.
 - **Pour tout jeu** *(lecture de Fable sur le point 1, écrite dans `docs/VALUES.md`)* : une piste de victoire entre dans la moyenne contre le rythme que la règle lui donne, pas contre son échelle de victoire, qui monte pour tous les decks.
-- **Le relevé de la Power se fait entre les deux pas de la fin du tour** *(lecture de Fable sur le point 6, confirmée)* : après les effets de fin de tour, avant que les effets « ce tour-ci » soient retirés. Le numéro est dans le dossier du plugin.
+- **La Power n'est pas une photo de fin de tour** *(mise en forme de Fable sur le point 6, acceptée)* : le moteur note, pendant le tour, quelles Units pouvaient attaquer, et prend la Power de chacune à ce moment. Une Unit ordinaire jouée ce tour ne compte qu'au tour suivant ; avec {Adrenaline} ou {Go Solo}, elle compte tout de suite. La lecture de Fable « entre les deux pas de la fin du tour » était une erreur, relevée par Raulnet. « Prête » au sens de l'orientation ne suffit pas : une Unit entre prête et ne peut pas attaquer.
 - **La ligne de base des €$ au tour 1 du premier joueur vaut 2**, ce qui peut payer ; le document écrit aussi les quatre sources *(lecture de Fable sur le point 4, confirmée)*.
 - **Le total d'un Eddie jusqu'à la fin moyenne des parties se calcule à côté du bilan**, quand une campagne existe ; il dépend du matchup *(proposition de Fable, acceptée avec le point 10)*.
 - **La marge d'erreur est celle qui dit si une forme sort du bruit** ; l'écart entre les parties dit si le deck est régulier *(lecture de Fable sur le point 11)*.
@@ -61,3 +61,9 @@ Raulnet, 2026-12-26, mot pour mot, dans l'ordre des questions :
 > « a »
 
 > « Ok, on prend tes reco »
+
+Puis, sur deux des lectures de Fable :
+
+> « "la Power se relève après les effets de fin de tour et avant que les bonus du tour s'éteignent" c'est une erreur le power est une "sum" et il ne faut compter que les carte ready. Comme çà on peut voir la diff entre un deck qui joue une carte avec X power et un autre X Power + go solo. Et On verrais aussi les deck qui jour MaxTac Supression qui supprime go solo ou adrenaline. »
+
+> « la A et oui le premier tour du premier jouer c'est 2 €$ »
