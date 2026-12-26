@@ -138,6 +138,8 @@ La [0.1](0.1-les-documents-des-values.md) a laissé douze points « à trancher 
 
 **Tranché par Raulnet le 2026-12-26, à la review de la 2.3** (ADR 0910, point 18 ; ADR 0911) : un bonus systémique compte dans la Power (Saburo), un bonus que la carte peut avoir ou non selon ce qu'elle combat ne compte pas (Meredith Stout) ; le contenu servi reste en `1.7`.
 
+**Tranché par Raulnet le 2026-12-26, à la review de la 3.2** (ADR 0910, points 20 à 25) : le bonus de Goro suit sa condition même après son attaque ; la marge compte les graines ; chaque campagne pèse pareil dans la classe ; chaque partie se situe contre la référence de sa position ; une référence presque nulle attend les chiffres de l'étude ; « tous les matchs » compte toutes les variantes. La formule de la marge de la value agrégée (moyenne des quatre marges, un plafond) reste celle de l'agent, non discutée.
+
 ## Hors périmètre
 
 Comparer deux façons de jouer le même coup : c'est le siège en recherche d'E15, et sous `baseline` une value décrit `baseline`. Les plans de jeu et le coach (E10). Les poids mesurés des values : la moyenne reste à poids égal. Riftbound, en pause, et One Piece : chacun aura son dossier `values/` par une étape de son chantier.

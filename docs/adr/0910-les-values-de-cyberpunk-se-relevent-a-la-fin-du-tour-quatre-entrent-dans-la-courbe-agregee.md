@@ -35,6 +35,7 @@ La fiche E16/0.1 a écrit `docs/VALUES.md` et la première déclaration des valu
 22. **Dans la moyenne de la classe, chaque campagne pèse pareil**, quelle que soit sa taille.
 23. **Chaque partie se situe contre la référence de sa propre position avant la moyenne** ; les values quand on commence et quand on ne commence pas sont un indice en soi.
 24. **Une référence presque nulle n'est pas traitée avant les chiffres de l'étude** (fiche E16/5.2) : ni plafond, ni seuil pour l'instant.
+25. **« Tous les matchs » compte toutes les variantes, imposées et libre** : imposer un choix, même improbable, met en évidence un comportement et peut faire découvrir un KPI non mesuré. Fable recommandait la seule variante libre ; Raulnet les garde toutes.
 
 ## Conséquences
 
@@ -133,3 +134,7 @@ Sur un niveau qui mêle les deux positions :
 À la question « est-ce qu'on attend les chiffres de l'étude avant de traiter une référence presque nulle (option A) ? » :
 
 > « A »
+
+Sur ce que « tous les matchs » contient :
+
+> « Non toute les variante imposer et libre, on a besoin de mettre en evidence certain comportement et même decouvrire des KPI non mesurer en imposant des choix même imporbable »
