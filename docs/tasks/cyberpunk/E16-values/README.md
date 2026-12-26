@@ -27,7 +27,7 @@ Onze tasks : la 0.1 cadrée le 2026-12-25 et livrée, neuf cadrées par Fable le
 | [1.2](1.2-les-ressources-declarees-et-la-garde-de-leurs-regles.md) | Les ressources déclarées, et la garde de leurs règles | V1 |
 | [2.1](2.1-le-releve-des-values-d-une-partie.md) | Le relevé des values d'une partie, en Rust | V2 |
 | [2.2](2.2-les-cartes-qui-modulent-une-regle.md) | Les cartes qui modulent une règle, dérivées du CardAst | V2 |
-| [2.3](2.3-la-power-d-une-unit-sans-cible.md) | La Power d'une Unit sans cible | V2 |
+| [2.3](2.3-la-power-d-une-unit-sans-cible.md) | La Power d'une Unit qui peut attaquer : sans cible, et avec ses bonus d'attaque | V2 |
 | [3.1](3.1-la-campagne-additionne-les-values.md) | La campagne additionne les values | V3 |
 | [3.2](3.2-la-lecture-des-values.md) | La lecture des values : pourcentages, courbe agrégée, étiquette | V3 |
 | [4.1](4.1-l-api-des-values.md) | L'API des values d'une campagne | V4 |

@@ -27,6 +27,7 @@ La fiche E16/0.1 a écrit `docs/VALUES.md` et la première déclaration des valu
 14. **La Power d'une Unit est la somme de tout ce qu'elle a reçu pendant le tour** : une Unit de 4 qui reçoit +2, puis −2 d'une réaction adverse, compte 4. Le bonus s'annule dans la moyenne face à un deck qui a la réponse, et fait un pic face à un deck qui ne l'a pas.
 15. **Une Unit que rien n'empêche d'attaquer compte dans la Power même quand elle n'a aucune cible.**
 16. **Une Unit qui attaque plusieurs fois dans le tour compte sa Power une seule fois**, pour le moment : ce sont des cas particuliers, dont l'effet se lit sur les autres courbes — la Power de l'adversaire qui descend, ses Gigs qui chutent. Le modèle pourra évoluer, une carte pouvant un jour avoir sa value dédiée.
+17. **Un bonus « pendant qu'elle attaque » s'ajoute à la somme pour toute Unit qui peut attaquer, avec ou sans cible** : avec Saburo, chaque Unit ARASAKA qui peut attaquer compte +1.
 
 ## Conséquences
 
@@ -42,6 +43,7 @@ La fiche E16/0.1 a écrit `docs/VALUES.md` et la première déclaration des valu
 - **Sur le point 13** *(lecture de Fable)* : une seule version courante du format de la synthèse suffit, sans garder l'ancienne en parallèle ; les tables et les empreintes de l'étude d'E14 changeront quand elle sera rejouée. Les gardes du **jeu** — les 81 parties et les 483 cas de scénario — ne sont pas visées : relever une value ne change aucun coup, elles restent vertes sans effort et continuent de tenir le moteur (ADR 0902).
 - **Sur le point 14** *(mise en forme de Fable)* : pour chaque Unit qui a pu attaquer, on retient sa Power avec tous les bonus et malus du tour, donc celle qu'elle a juste avant que la fin du tour retire les effets « ce tour-ci » — ou celle qu'elle avait en quittant le field, si elle le quitte avant. Fable avait proposé « la Power de son attaque » ; Raulnet a retenu la somme. C'est par domaine adverse que le pic se lit ou disparaît.
 - **Sur le point 15** *(raison donnée par Fable, acceptée)* : l'absence de cible vient de l'adversaire, pas de la carte ; au tour 1 du premier joueur, l'adversaire n'a ni Gig ni Unit, et {Go Solo} ou {Adrenaline} ne se verraient pas. Le moteur n'offre pas d'attaque sans cible : la fiche E16/2.3 lui fait dire qu'une Unit pourrait attaquer.
+- **Sur les points 14 à 17, la règle d'ensemble** *(mise en forme de Fable, après trois propositions écartées par Raulnet)* : `value_power` additionne, pour chaque Unit que rien n'empêche d'attaquer, **la Power avec laquelle elle attaque ou attaquerait** — imprimée, Gears, bonus et malus du tour, bonus « pendant qu'elle attaque » —, une fois par Unit. Fable avait proposé d'écarter ce dernier bonus ; Raulnet l'a compté.
 - **Restent ouverts** (ADR 0909) : la règle qui dit quand une forme sort du bruit, à décider sur la dispersion publiée ; les values d'un combo, qui demandent une définition du combo ; la campagne de référence à jouer avant que `value_power` ait un pourcentage.
 
 ## Corps
@@ -91,3 +93,7 @@ Puis, à la review de la fiche E16/2.1, sur une Unit sans cible :
 Sur une Unit qui attaque deux fois :
 
 > « ALors ici effectivement on a un soucis example: "Johnny Silverhand: Never Stop Fighting", cette carte re devient ready une fois si elle gagne un combats. Donc je peu attacker une unit gagner puis attaquer une autre unit ou les Gig. Pour moi ce sont des cas particulier. çà pourras être modifier dans le temps, certaine carte pourrais avoir une value dédier ? Mais pour le moment on ne compte le que le power de la carte une fois. Et on verra l'impact dans les autres courbe. Si on attacke plusieur unit la courbe de l'adversaire décend, si on prend des gig c'est la gig_value qui chute, etc... (On pourras le faire évoluerplus tard »
+
+Sur un bonus « pendant qu'elle attaque » :
+
+> « Encore une fois! le power est une "SUM" avec saburo toute les unit "arasaka" qui peuvent attaquer (avec ou sans cible) on +1, donc le +1 s'ajoute à la sum »
