@@ -253,6 +253,10 @@ C'est ce qui sépare deux decks qui posent la même Power : celui qui attaque to
 | `dexter-deshawn-off-the-grid` | « Give a friendly Unit +2 power this turn. // Draw 1. » | +2 sur la Power du joueur ce tour-ci, si l'Unit visée peut attaquer : un pic |
 | `wakako-okada-peace-and-harmony` | « Give a rival Unit -2 power this turn. // Draw 1. » | −2 sur la Power **de l'adversaire** ce tour-ci : un creux sur sa courbe |
 
+**La Power d'une Unit est la somme de tout ce qu'elle a reçu pendant le tour.** Une Unit de 4 qui reçoit +2, puis −2
+d'une réaction adverse, compte 4. Le bonus fait un pic face à un deck qui n'a pas la réponse, et s'annule face à un deck
+qui l'a : c'est par domaine adverse que cela se lit.
+
 Un bonus peut donc être négatif, et venir de l'autre joueur : une Legend s'appelle aussi pendant le tour adverse
 (8.12.2). Les deux cartes offrent un **choix** entre la Power et une carte : la même carte monte `value_power` ou
 `value_card`, selon ce que le joueur prend.
