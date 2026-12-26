@@ -40,6 +40,7 @@ La fiche E16/0.1 a écrit `docs/VALUES.md` et la première déclaration des valu
 27. **On garde tout : le 0 % de Power entre dans la moyenne, aussi aux tours où la référence est nulle.** Un deck sans Power sur le field vaut 0. Fable proposait deux fois de sortir la Power de l'agrégée à ces tours ; Raulnet confirme sa décision.
 28. **La classe est le pool de decks d'un scénario de campagne** : une classe d'élèves, c'est un pool de decks. Une campagne joue une simulation pour un pool de decks, et les résultats s'enregistrent par deck. Un scénario mesure un deck contre X decks, X decks contre X decks, et ainsi de suite ; c'est le scénario qui donne les values. La classe n'est donc pas « toutes les campagnes stockées », ce que la fiche E16/4.1 a codé faute de définition.
 29. **Dans un scénario « un deck contre X decks », la moyenne de Power se fait sur le deck et ses X adversaires.**
+30. **Le terme « classe » ne s'emploie pas** : c'était un exemple de comparaison. On dit le **pool** de decks d'un scénario. Les points plus haut qui disent « la classe » se lisent ainsi ; les citations restent mot pour mot.
 
 ## Conséquences
 
@@ -160,3 +161,7 @@ Sur ce qu'est la classe :
 Sur le scénario « un deck contre X decks » :
 
 > « Oui, le deck et ses X adversaires, écris la fiche 4.2 »
+
+Sur le vocabulaire :
+
+> « Important le terme "classe" ne doit pas être utiliser. Ce term était un example de comparaison »

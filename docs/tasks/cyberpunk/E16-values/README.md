@@ -32,7 +32,7 @@ Treize tasks : la 0.1 cadrée le 2026-12-25 et livrée, neuf cadrées par Fable 
 | [3.1](3.1-la-campagne-additionne-les-values.md) | La campagne additionne les values | V3 |
 | [3.2](3.2-la-lecture-des-values.md) | La lecture des values : pourcentages, courbe agrégée, étiquette | V3 |
 | [4.1](4.1-l-api-des-values.md) | L'API des values d'une campagne | V4 |
-| [5.3](5.3-la-classe-est-le-pool-d-un-scenario.md) | La classe est le pool de decks d'un scénario | V5 |
+| [5.3](5.3-le-pool-de-decks-d-un-scenario.md) | Le pool de decks d'un scénario | V5 |
 | [5.1](5.1-l-ecran-des-values.md) | L'écran des values | V5 |
 | [5.2](5.2-l-etude-des-values-des-neuf-listes.md) | L'étude des values des neuf listes | V5 |
 
