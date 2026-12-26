@@ -34,6 +34,7 @@ La fiche E16/0.1 a écrit `docs/VALUES.md` et la première déclaration des valu
 21. **La marge d'erreur compte les graines, pas les parties** : une graine rejouée contre chaque adversaire et dans chaque variante est une seule mesure. Une campagne peut viser des adversaires choisis (seulement des decks BBG, en variantes), et passer de 20 graines à 200 pour niveler le bruit.
 22. **Dans la moyenne de la classe, chaque campagne pèse pareil**, quelle que soit sa taille.
 23. **Chaque partie se situe contre la référence de sa propre position avant la moyenne** ; les values quand on commence et quand on ne commence pas sont un indice en soi.
+24. **Une référence presque nulle n'est pas traitée avant les chiffres de l'étude** (fiche E16/5.2) : ni plafond, ni seuil pour l'instant.
 
 ## Conséquences
 
@@ -128,3 +129,7 @@ Sur la marge d'erreur, à la review de la fiche E16/3.2 :
 Sur un niveau qui mêle les deux positions :
 
 > « A: c'esun indice intéressant de connaitre les VALUES si on commence ou pas »
+
+À la question « est-ce qu'on attend les chiffres de l'étude avant de traiter une référence presque nulle (option A) ? » :
+
+> « A »
