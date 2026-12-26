@@ -107,6 +107,8 @@ La [0.1](0.1-les-documents-des-values.md) a laissé douze points « à trancher 
 
 **Q9 tranché par Raulnet le 2026-12-26** (« *Oui, il compte, çà donnera un pique sur la courbe comme si un tour on gagner +€$, et inderectement la courbe power montera ou decendras pour l'adversaire car on joue plus de carte* ») : les €$ redressés en fin de tour comptent dans `value_resource` ; ils font un pic sur la courbe, et leur effet se lit ensuite sur la Power, la sienne ou celle de l'adversaire. *Lecture de Fable* : une value en explique une autre au tour suivant ; les courbes nommées se lisent ensemble, et c'est ce que le détail doit permettre.
 
+**Q7 tranché par Raulnet le 2026-12-26** (« *A* ») : dans le bilan d'un combo, une ressource qui se renouvelle reste sur sa ligne « par tour », sans total ; le total jusqu'à la fin moyenne des parties se calcule à côté quand une campagne existe, et dépend du matchup.
+
 ## Hors périmètre
 
 Comparer deux façons de jouer le même coup : c'est le siège en recherche d'E15, et sous `baseline` une value décrit `baseline`. Les plans de jeu et le coach (E10). Les poids mesurés des values : la moyenne reste à poids égal. Riftbound, en pause, et One Piece : chacun aura son dossier `values/` par une étape de son chantier.
