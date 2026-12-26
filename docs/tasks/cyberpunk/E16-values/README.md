@@ -109,6 +109,8 @@ La [0.1](0.1-les-documents-des-values.md) a laissé douze points « à trancher 
 
 **Q7 tranché par Raulnet le 2026-12-26** (« *A* ») : dans le bilan d'un combo, une ressource qui se renouvelle reste sur sa ligne « par tour », sans total ; le total jusqu'à la fin moyenne des parties se calcule à côté quand une campagne existe, et dépend du matchup.
 
+**V2 tranché par Raulnet le 2026-12-26** (« *a* ») : chaque point de courbe publie son nombre de parties, l'écart entre les parties et la marge d'erreur sur la moyenne ; la seconde sert à dire si une forme sort du bruit, le premier dit si le deck est régulier.
+
 ## Hors périmètre
 
 Comparer deux façons de jouer le même coup : c'est le siège en recherche d'E15, et sous `baseline` une value décrit `baseline`. Les plans de jeu et le coach (E10). Les poids mesurés des values : la moyenne reste à poids égal. Riftbound, en pause, et One Piece : chacun aura son dossier `values/` par une étape de son chantier.
