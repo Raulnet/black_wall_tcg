@@ -28,6 +28,26 @@ fn measure(book: &CardBook, games: u32) -> Measure<'_> {
     }
 }
 
+/// Une liste ajoutée au dossier n'entre pas dans la mesure, et une liste qui manque la refuse.
+#[test]
+fn les_listes_de_la_mesure_sont_figees() {
+    let book = CardBook::shared().unwrap();
+    let data: Value = serde_json::from_str(include_str!("../../tests/counted-games.json")).unwrap();
+    let text = data["lists"].as_object().unwrap().values().next().unwrap();
+    let plugins = std::env::temp_dir().join(format!("budget-lists-{}", std::process::id()));
+    let folder = plugins.join(reference::DECKS);
+    std::fs::create_dir_all(&folder).unwrap();
+    for name in LISTS.iter().chain(&["a_new_list", "zz_new_list"]) {
+        std::fs::write(folder.join(format!("{name}.txt")), text.as_str().unwrap()).unwrap();
+    }
+    let read = || Measure::read(&plugins, &Value::Null, book).map(|measure| (measure.names, measure.decks.len()));
+
+    assert_eq!(read().unwrap(), (LISTS.map(str::to_owned).to_vec(), LISTS.len()));
+    std::fs::remove_file(folder.join("yyr.txt")).unwrap();
+    assert!(read().unwrap_err().starts_with("yyr : "));
+    std::fs::remove_dir_all(&plugins).unwrap();
+}
+
 /// Un bloc joue chaque liste deux fois de chaque côté, une fois à chaque siège ; neuf blocs jouent toutes les paires.
 #[test]
 fn un_bloc_repartit_les_listes_et_les_sieges() {

@@ -1,8 +1,11 @@
 # Le budget de la recherche, mesuré
 
-Ce que le comportement [`mcts`](README.md#mcts) prend de temps et gagne de parties à 50, 200, 1 000 et 5 000 tirages par décision, sur les neuf listes suivies. Mesuré le
+Ce que le comportement [`mcts`](README.md#mcts) prend de temps et gagne de parties à 50, 200, 1 000 et 5 000 tirages par décision, sur neuf listes. Mesuré le
 2026-12-27 par la fiche [E15/4.4](../../../../../docs/tasks/cyberpunk/E15-siege-mcts/4.4-les-exemplaires-reunis-et-les-budgets-retenus.md#mesures), qui garde aussi les nombres d'avant la
 réunion des exemplaires.
+
+**Ses neuf listes** sont `gig_control_ggy`, `hanako_control_bbg`, `ideal_blue_mono_bbb`, `ola_rrg`, `ola_rrg_jackie`, `ola_rry`, `relic_smasher_yyy`, `yyr` et `yyr_river`, fixées dans
+[le code de la mesure](../../../../../native/cyberpunk/src/budget/mod.rs) : une liste ajoutée depuis, comme `bbg_meta_2026`, n'y entre pas, et ses parties se rejouent telles quelles.
 
 **Contre `baseline`, `mcts` gagne 129 parties sur 360 à 50 tirages (35,8 %), 296 sur 360 à 200 (82,2 %), 86 sur 90 à 1 000 (95,6 %) et 35 sur 36 à 5 000 (97,2 %).** Une décision prend
 en médiane 33 ms, 142 ms, 734 ms et 3,5 s, seule sur la machine. **Raulnet a retenu 1 000 tirages au plateau et 200 en campagne** ([ADR 0921](../../../../../docs/adr/0921-mcts-cherche-a-1-000-tirages-au-plateau-et-200-en-campagne-reunit-les-exemplaires-en-main-et-une-legend-face-cachee-n-a-pas-de-classification.md)), les

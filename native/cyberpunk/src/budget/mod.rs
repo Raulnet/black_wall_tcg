@@ -8,6 +8,10 @@
 //! petit contre `mcts` au budget juste en dessous. Le siège ÉTUDIÉ est celui du plus grand budget. Leur nombre de parties est
 //! un réglage de la machine ([`BudgetMeasure`]).
 //!
+//! <a id="les-listes"></a>
+//! **Ses listes sont [`LISTS`], jamais tout `Resources/Decks/`** : une partie est nommée par son rang, qui les compte. Une liste
+//! ajoutée au dossier donnerait d'autres parties sous les mêmes rangs, et le journal d'une mesure finie ne se rejouerait plus.
+//!
 //! <a id="la-repartition"></a>
 //! **La partie de rang `r`** ([`Pairing::of`]), la même dans toutes les séries, par blocs de [`BLOCK`] = 18 :
 //!
@@ -48,8 +52,21 @@ use ledger::Ledger;
 /// Les budgets mesurés (ADR 0913, point 8).
 pub const BUDGETS: [u32; 4] = [50, 200, 1_000, 5_000];
 
-/// [Un bloc](self#la-repartition) pour neuf listes.
-pub const BLOCK: usize = 18;
+/// [Les listes de la mesure](self#les-listes), triées par nom de fichier.
+pub const LISTS: [&str; 9] = [
+    "gig_control_ggy",
+    "hanako_control_bbg",
+    "ideal_blue_mono_bbb",
+    "ola_rrg",
+    "ola_rrg_jackie",
+    "ola_rry",
+    "relic_smasher_yyy",
+    "yyr",
+    "yyr_river",
+];
+
+/// [Un bloc](self#la-repartition).
+pub const BLOCK: usize = 2 * LISTS.len();
 
 /// Combien de parties [se chronomètrent](self#le-chronometre) par budget.
 pub const TIMED: usize = 18;
@@ -163,7 +180,13 @@ pub struct Measure<'a> {
 impl<'a> Measure<'a> {
     pub fn read(plugins: &Path, section: &Value, book: &'a CardBook) -> Result<Measure<'a>, String> {
         let (volume, exploration) = settings::measured(section)?;
-        let lists = reference::lists(&plugins.join(reference::DECKS))?;
+        let mut lists = reference::lists(&plugins.join(reference::DECKS))?;
+        lists.retain(|(name, _)| LISTS.contains(&name.as_str()));
+        if let Some(absent) = LISTS.iter().find(|list| lists.iter().all(|(name, _)| name != *list)) {
+            return Err(format!(
+                "{absent} : la liste manque, et sans elle aucun rang n'est la même partie"
+            ));
+        }
         let read =
             |(name, text): &(String, String)| deck::read(text, book).map_err(|refused| format!("{name} : {refused}"));
 
