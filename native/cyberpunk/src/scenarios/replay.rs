@@ -48,7 +48,7 @@ pub fn play(case: &Ordered, books: Books) -> Result<Found, String> {
         } else {
             books.played
         };
-        let outcome = book::playing(book, || routes::handle(&request, NonZeroUsize::MIN));
+        let outcome = book::playing(book, || routes::handle(&request, NonZeroUsize::MIN, &|_| {}));
         if let Outcome::UnservedForm { form, message } = &outcome {
             if message_raised(expected).is_some_and(|php| RAISED_AS_A_GUARD.contains(&(php, form))) {
                 continue;

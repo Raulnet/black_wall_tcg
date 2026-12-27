@@ -6,6 +6,7 @@ namespace App\Plugin\CyberpunkTCG\Native;
 
 use App\Core\Contract\NativeGameEngineInterface;
 use App\Core\Game\Entity\Game;
+use App\Core\Simulation\CampaignProgress;
 use App\Core\Simulation\Native\NativeGameAnswer;
 use App\Core\Simulation\Native\NativeGameOutcome;
 use App\Core\Simulation\Native\NativeGameRoute;
@@ -64,11 +65,23 @@ final readonly class CyberpunkNativeGameEngine implements NativeGameEngineInterf
      *
      * @param array<string, mixed> $request
      * @param float $timeout in seconds
+     * @param CampaignProgress|null $progress asked, the service says where it is while it works
+     *                                        ([how](NativeEngineClient.php#au-fil-de-l-eau))
      *
      * @throws NativeEngineUnavailable
      */
-    public function askWithin(NativeGameRoute $route, array $request, float $timeout): NativeGameAnswer
-    {
+    public function askWithin(
+        NativeGameRoute $route,
+        array $request,
+        float $timeout,
+        ?CampaignProgress $progress = null,
+    ): NativeGameAnswer {
+        if (null !== $progress) {
+            $body = self::body($request + ['progressEvery' => $progress->every]);
+
+            return $this->read($route, $this->client->postTold($route->value, $body, $timeout, $progress->tell));
+        }
+
         return $this->read($route, $this->client->post($route->value, self::body($request), $timeout));
     }
 

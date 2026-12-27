@@ -243,7 +243,7 @@ docker compose restart worker                                     # rereads the 
 docker compose exec php curl -s http://engine:8080/health
 # A simulation campaign described in JSON, played by the service and stored with its seed, the settings the service read and its
 # synthesis (E14/3.3, src/Plugin/CyberpunkTCG/document/engine/campaign.md); at one thread the service answers no board until it ends
-php bin/console cyberpunk:campaign:launch var/campagne.json --seed=11   # --dry-run plays it and writes nothing, --timeout=3600; --scenario=NAME stores it with the campaigns of that name
+php bin/console cyberpunk:campaign:launch var/campagne.json --seed=11   # --dry-run plays it and writes nothing, --timeout=3600; --scenario=NAME stores it with the campaigns of that name; -v shows its progress, which the engine counts only then (ARGS="… -v", the studies too)
 php bin/console cyberpunk:campaign:launch --replay=3              # the stored campaign played again: the same synthesis to the byte, or non-zero
 make cyberpunk-campaign-launch ARGS="var/campagne.json --seed=11"
 # `campaign` plays a whole simulation campaign and returns its synthesis alone (E14/3.1); one of its games, replayed alone

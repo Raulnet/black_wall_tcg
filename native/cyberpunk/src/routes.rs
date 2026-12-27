@@ -15,7 +15,7 @@ mod journal;
 use std::num::{NonZeroU32, NonZeroUsize};
 use std::time::Instant;
 
-use engine_core::{EngineRequest, GameRoute, Outcome, RawJson, Refusal};
+use engine_core::{EngineRequest, GameRoute, Outcome, RawJson, Refusal, Tell};
 use serde_json::{Map, Value};
 
 use crate::cards::CardBook;
@@ -32,7 +32,7 @@ use crate::view::Reading;
 use crate::whole_game::{self, Interrupted, MAX_TURNS};
 
 /// La version du contenu des routes de Cyberpunk, `MAJEUR.MINEUR` — celle du document `http.md`.
-pub const CONTENT: &str = "1.11";
+pub const CONTENT: &str = "1.12";
 
 /// `advance` : l'état d'où avancer d'un pas, et la déclaration d'une partie sans graine.
 #[derive(Debug, Clone, PartialEq)]
@@ -105,8 +105,8 @@ pub struct PlayRequest {
 type Read<T> = Result<T, Outcome>;
 
 /// Lit le corps de la route, puis le sert. `ceiling` est le nombre de fils que la requête peut prendre : seule une campagne en
-/// prend plus d'un.
-pub fn handle(request: &EngineRequest, ceiling: NonZeroUsize) -> Outcome {
+/// prend plus d'un, et elle seule se sert de `tell`, quand sa requête le demande.
+pub fn handle(request: &EngineRequest, ceiling: NonZeroUsize, tell: &Tell<'_>) -> Outcome {
     let body = &request.body;
     let served = match request.route {
         GameRoute::Advance => advance(body).and_then(|read| serve_advance(&read)),
@@ -119,7 +119,8 @@ pub fn handle(request: &EngineRequest, ceiling: NonZeroUsize) -> Outcome {
         GameRoute::Step => rank(body).and_then(|read| serve_step(&read)),
         GameRoute::Journal => journal::read(body).and_then(|read| journal::serve(&read)),
         GameRoute::Concede => concede::read(body).and_then(|read| concede::serve(&read)),
-        GameRoute::Campaign => campaign::read(body).and_then(|read| campaign::serve(&read, ceiling)),
+        GameRoute::Campaign => campaign::read(body)
+            .and_then(|read| campaign::serve(&read, ceiling, campaign::every(body)?.map(|every| (every, tell)))),
     };
 
     served.unwrap_or_else(|outcome| outcome)

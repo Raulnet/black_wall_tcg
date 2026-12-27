@@ -11,6 +11,7 @@ use App\Core\Simulation\Repository\SimulationCampaignRepository;
 use App\Core\Simulation\Service\SimulationCampaignLauncher;
 use App\Core\Simulation\Service\SimulationCampaignQueue;
 use App\Core\Simulation\Service\SimulationCampaignService;
+use App\Core\Simulation\Service\SimulationCampaignTracker;
 use App\Core\Simulation\SimulationCampaignAlreadyLaunched;
 use App\Core\Simulation\SimulationCampaignRefused;
 use App\Core\Simulation\SimulationScenarioRefused;
@@ -40,6 +41,7 @@ final class SimulationCampaignController extends AbstractController
         private readonly SimulationCampaignService $service,
         private readonly SimulationCampaignLauncher $launcher,
         private readonly SimulationCampaignQueue $queue,
+        private readonly SimulationCampaignTracker $tracker,
         private readonly SeedFactory $seeds,
         private readonly EntityManagerInterface $manager,
     ) {
@@ -52,10 +54,16 @@ final class SimulationCampaignController extends AbstractController
         $game = $this->responses->game($gameSlug, $this->getUser());
 
         return $game instanceof JsonResponse ? $game : $this->responses->success(array_map(
-            static fn (array $campaign): array => [
-                ...$campaign,
-                'createdAt' => $campaign['createdAt']->format(\DateTimeInterface::ATOM),
-            ],
+            function (array $campaign): array {
+                ['progress' => $progress, 'progressAt' => $at] = $campaign;
+                unset($campaign['progressAt']);
+
+                return [
+                    ...$campaign,
+                    'progress' => $this->tracker->read($campaign['status'], $progress, $at),
+                    'createdAt' => $campaign['createdAt']->format(\DateTimeInterface::ATOM),
+                ];
+            },
             $this->campaigns->summaries($game),
         ));
     }
@@ -106,7 +114,7 @@ final class SimulationCampaignController extends AbstractController
             );
         }
 
-        return $this->responses->success(self::read($campaign), Response::HTTP_CREATED);
+        return $this->responses->success($this->read($campaign), Response::HTTP_CREATED);
     }
 
     /** La campagne, et ce que son jeu montre d'un coup de sa synthèse quand elle est finie. */
@@ -120,7 +128,7 @@ final class SimulationCampaignController extends AbstractController
         }
         $synthesis = $campaign->getSynthesis();
 
-        return $this->responses->success(self::read($campaign) + [
+        return $this->responses->success($this->read($campaign) + [
             'synthesis' => null === $synthesis ? null : $this->service->shown($campaign->getGame(), $synthesis),
         ]);
     }
@@ -144,7 +152,7 @@ final class SimulationCampaignController extends AbstractController
             return $this->responses->failure('ALREADY_LAUNCHED', $launched->getMessage(), Response::HTTP_CONFLICT);
         }
 
-        return $this->responses->success(self::read($campaign), Response::HTTP_ACCEPTED);
+        return $this->responses->success($this->read($campaign), Response::HTTP_ACCEPTED);
     }
 
     /**
@@ -172,7 +180,7 @@ final class SimulationCampaignController extends AbstractController
                     Response::HTTP_CONFLICT,
                 );
             }
-            $read[$side] = self::read($campaign);
+            $read[$side] = $this->read($campaign);
             $game = $campaign->getGame();
             $syntheses[] = $this->service->shown($game, $synthesis) ?? [];
             $this->manager->detach($campaign);
@@ -197,7 +205,7 @@ final class SimulationCampaignController extends AbstractController
     }
 
     /** @return array<string, mixed> la campagne sans sa synthèse, comme la liste la rend */
-    private static function read(SimulationCampaign $campaign): array
+    private function read(SimulationCampaign $campaign): array
     {
         return [
             'id' => $campaign->getId(),
@@ -205,6 +213,11 @@ final class SimulationCampaignController extends AbstractController
             'seed' => $campaign->getSeed(),
             'scenario' => $campaign->getScenario(),
             'games' => $campaign->getGames(),
+            'progress' => $this->tracker->read(
+                $campaign->getStatus(),
+                $campaign->getProgress(),
+                $campaign->getProgressAt(),
+            ),
             'configuration' => $campaign->getConfiguration(),
             'settings' => $campaign->getSettings(),
             'createdAt' => $campaign->getCreatedAt()->format(\DateTimeInterface::ATOM),

@@ -14,6 +14,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\HttpClient\HttpClient;
 
@@ -183,6 +184,28 @@ final class CyberpunkLaunchCampaignCommandTest extends KernelTestCase
 
         self::assertSame(Command::FAILURE, $this->replay($campaign));
         self::assertStringContainsString('pas de synthèse à comparer', $this->tester->getDisplay());
+    }
+
+    /** Under `-v` alone, the engine really asked for it, and in a file never a control character. */
+    public function test_the_progress_is_shown_under_v_only_and_changes_nothing_stored(): void
+    {
+        self::assertSame(Command::SUCCESS, $this->launch(['--seed' => '11']));
+        self::assertStringNotContainsString('parties [', $this->tester->getDisplay());
+        $verbose = ['verbosity' => OutputInterface::VERBOSITY_VERBOSE];
+        $asked = ['configuration' => $this->file, '--seed' => '11'];
+        self::assertSame(Command::SUCCESS, $this->tester->execute($asked, $verbose));
+
+        [$told, $silent] = $this->campaigns();
+        self::assertSame($silent->getSynthesis(), $told->getSynthesis());
+        self::assertNull($told->getProgress());
+        $total = $told->getGames();
+        foreach ([[], ['--replay' => (string) $told->getId()]] as $replay) {
+            [] === $replay || self::assertSame(Command::SUCCESS, $this->tester->execute($replay, $verbose));
+            $display = $this->tester->getDisplay(true);
+            self::assertMatchesRegularExpression("~ 0/{$total} parties \\[░+] +0% .* écoulé, reste inconnu\n~u", $display);
+            self::assertMatchesRegularExpression("~ {$total}/{$total} parties \\[▓+] 100% ~u", $display);
+            self::assertDoesNotMatchRegularExpression('/[\x00-\x09\x0b-\x1f]/', $display);
+        }
     }
 
     public function test_options_that_do_not_go_together_are_told(): void

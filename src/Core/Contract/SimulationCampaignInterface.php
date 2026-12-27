@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Core\Contract;
 
 use App\Core\Game\Entity\Game;
+use App\Core\Simulation\CampaignProgress;
 use App\Core\Simulation\Native\NativeGameEngineFailed;
 use App\Core\Simulation\Native\NativeGameEngineUnavailable;
 use App\Core\Simulation\PlayedCampaign;
@@ -90,10 +91,18 @@ interface SimulationCampaignInterface
      * @param array<string, mixed> $settings      ceux que la campagne a recopiés ({@see settings()}) : jamais relus ici, un
      *                                            réglage changé depuis ne change pas une campagne rejouée
      * @param float                $timeout       l'attente acceptée, en secondes : la réponse n'arrive qu'à la fin
+     * @param CampaignProgress|null $progress     à qui dire où elle en est pendant qu'elle se joue ; `null`, personne.
+     *                                            Un jeu dont le moteur ne le sait pas ne lui dit rien
      *
      * @throws SimulationCampaignRefused   la configuration ou une liste est refusée
      * @throws NativeGameEngineUnavailable le moteur ne répond pas, ou pas à temps
      * @throws NativeGameEngineFailed      il a échoué, ou sa synthèse ne tient pas
      */
-    public function play(array $configuration, int $seed, array $settings, float $timeout): PlayedCampaign;
+    public function play(
+        array $configuration,
+        int $seed,
+        array $settings,
+        float $timeout,
+        ?CampaignProgress $progress = null,
+    ): PlayedCampaign;
 }

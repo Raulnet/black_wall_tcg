@@ -7,6 +7,7 @@ namespace App\MessageHandler;
 use App\Core\Simulation\Message\PlaySimulationCampaign;
 use App\Core\Simulation\Repository\SimulationCampaignRepository;
 use App\Core\Simulation\Service\SimulationCampaignLauncher;
+use App\Core\Simulation\Service\SimulationCampaignTracker;
 use App\Core\Simulation\SimulationCampaignStatus;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
@@ -31,6 +32,7 @@ final readonly class PlaySimulationCampaignHandler
     public function __construct(
         private SimulationCampaignRepository $campaigns,
         private SimulationCampaignLauncher $launcher,
+        private SimulationCampaignTracker $tracker,
     ) {
     }
 
@@ -41,7 +43,7 @@ final readonly class PlaySimulationCampaignHandler
             return;
         }
         try {
-            $this->launcher->carryOut($campaign, self::PATIENCE);
+            $this->launcher->carryOut($campaign, self::PATIENCE, $this->tracker->follow($campaign));
         } catch (\Throwable $failure) {
             throw new UnrecoverableMessageHandlingException(
                 sprintf('Campagne %d : %s', $message->campaignId, $failure->getMessage()),

@@ -49,7 +49,7 @@ use std::num::NonZeroUsize;
 use std::path::Path;
 
 use engine_core::bench::ReferenceGames;
-use engine_core::{EngineRequest, GameEngine, Outcome};
+use engine_core::{EngineRequest, GameEngine, Outcome, Tell};
 use serde_json::{Map, Value};
 
 /// Le slug du jeu, celui de la table `game`.
@@ -68,11 +68,11 @@ impl GameEngine for CyberpunkEngine {
     }
 
     fn handle(&self, request: &EngineRequest) -> Outcome {
-        self.handle_within(request, NonZeroUsize::MIN)
+        self.handle_within(request, NonZeroUsize::MIN, &|_| {})
     }
 
-    fn handle_within(&self, request: &EngineRequest, ceiling: NonZeroUsize) -> Outcome {
-        routes::handle(request, ceiling)
+    fn handle_within(&self, request: &EngineRequest, ceiling: NonZeroUsize, tell: &Tell<'_>) -> Outcome {
+        routes::handle(request, ceiling, tell)
     }
 
     fn settings(&self, section: Map<String, Value>) -> Result<Map<String, Value>, String> {
@@ -98,7 +98,7 @@ mod tests {
         };
 
         assert_eq!(CyberpunkEngine.slug(), "cyberpunk_tcg");
-        assert_eq!(CyberpunkEngine.content(), "1.11");
+        assert_eq!(CyberpunkEngine.content(), "1.12");
         // Un corps vide est refusé avant tout.
         assert!(matches!(CyberpunkEngine.handle(&request), Outcome::BadRequest { .. }));
     }

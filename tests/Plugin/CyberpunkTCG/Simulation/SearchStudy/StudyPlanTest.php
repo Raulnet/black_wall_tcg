@@ -71,6 +71,8 @@ final class StudyPlanTest extends TestCase
             'seed' => StudyPlan::SEED,
             'scenario' => $scenario->value,
             'games' => 32,
+            'progress' => null,
+            'progressAt' => null,
             'configuration' => $plan->configuration($scenario, 'yyr', ['yyr']),
             'settings' => self::settings(32),
             'createdAt' => new \DateTimeImmutable(),

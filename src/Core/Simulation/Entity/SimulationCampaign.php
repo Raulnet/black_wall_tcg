@@ -42,9 +42,20 @@ class SimulationCampaign
     #[ORM\Column(length: 16, enumType: SimulationCampaignStatus::class)]
     private SimulationCampaignStatus $status = SimulationCampaignStatus::Created;
 
-    /** Combien de parties elle a jouées ; `null` tant que le plugin ne l'a pas dit. */
+    /** Combien de parties elle compte ; `null` tant que le plugin ne l'a pas dit, et quand elle a échoué. */
     #[ORM\Column(nullable: true)]
     private ?int $games = null;
+
+    /**
+     * Combien de ces parties sont finies, pendant qu'elle se joue ; `null` quand personne ne le dit, et dès qu'elle
+     * n'est plus en cours. Un compte, jamais un résultat.
+     */
+    #[ORM\Column(nullable: true)]
+    private ?int $progress = null;
+
+    /** Quand le processus qui la joue l'a dit : trop vieux, il ne la joue plus. */
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $progressAt = null;
 
     /**
      * Les réglages de la machine qu'elle a utilisés, RECOPIÉS à son lancement ; `null` avant.
@@ -134,6 +145,24 @@ class SimulationCampaign
     public function setGames(?int $games): self
     {
         $this->games = $games;
+
+        return $this;
+    }
+
+    public function getProgress(): ?int
+    {
+        return $this->progress;
+    }
+
+    public function getProgressAt(): ?\DateTimeImmutable
+    {
+        return $this->progressAt;
+    }
+
+    public function setProgress(?int $games, ?\DateTimeImmutable $at = null): self
+    {
+        $this->progress = $games;
+        $this->progressAt = $at;
 
         return $this;
     }

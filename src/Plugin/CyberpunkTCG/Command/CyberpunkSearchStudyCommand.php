@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Plugin\CyberpunkTCG\Command;
 
 use App\Core\Game\Entity\Game;
+use App\Core\Simulation\CampaignProgress;
+use App\Core\Simulation\Entity\SimulationCampaign;
 use App\Core\Simulation\Native\NativeGameEngineFailed;
 use App\Core\Simulation\Native\NativeGameEngineUnavailable;
 use App\Core\Simulation\Repository\SimulationCampaignRepository;
@@ -44,6 +46,8 @@ use Symfony\Contracts\Service\ResetInterface;
  * **Everything a campaign leaves in this process is let go before the next** (`services_resetter`, as the Messenger
  * worker does between two messages): a synthesis weighs megabytes, and in debug mode Doctrine and the log keep each one
  * they wrote.
+ *
+ * **`-v`** says which campaign it plays, of how many, and how far it is ({@see CampaignProgressBar}).
  *
  * `--deck` and `--opponent` narrow `play` and `replay` to a list, or to a pair. Its document is
  * `document/study/search/README.md`.
@@ -176,7 +180,12 @@ final class CyberpunkSearchStudyCommand extends Command
             self::rest($input, $rank);
             $start = microtime(true);
             $campaign = $this->launcher->create($this->game(), $configuration, StudyPlan::SEED, $scenario->value);
-            $played = $this->launcher->run($campaign, (float) $input->getOption('timeout'));
+            self::announce($io, $rank, \count($missing), $campaign);
+            $played = (new CampaignProgressBar($io))->during(fn (?CampaignProgress $progress) => $this->launcher->run(
+                $campaign,
+                (float) $input->getOption('timeout'),
+                $progress,
+            ));
             $io->writeln(sprintf(
                 '%s, %s : campagne %d, %d partie(s), %.1f s',
                 $configuration['deck'],
@@ -207,11 +216,16 @@ final class CyberpunkSearchStudyCommand extends Command
             throw new \InvalidArgumentException('Aucune campagne à rejouer : `make cyberpunk-search-study-play` d\'abord.');
         }
         $status = Command::SUCCESS;
-        foreach (\array_slice($stored, 0, self::limit($input)) as $rank => $id) {
+        $chosen = \array_slice(array_values($stored), 0, self::limit($input));
+        foreach ($chosen as $rank => $id) {
             self::rest($input, $rank);
             $campaign = $this->campaigns->find($id) ?? throw new \LogicException(sprintf('No campaign %d.', $id));
-            $same = $this->launcher->play($campaign, (float) $input->getOption('timeout'))
-                ->gives($campaign->getSynthesis() ?? []);
+            self::announce($io, $rank, \count($chosen), $campaign);
+            $same = (new CampaignProgressBar($io))->during(fn (?CampaignProgress $progress) => $this->launcher->play(
+                $campaign,
+                (float) $input->getOption('timeout'),
+                $progress,
+            ))->gives($campaign->getSynthesis() ?? []);
             $io->writeln(sprintf(
                 '%s, %s : campagne %d %s',
                 $campaign->getConfiguration()['deck'],
@@ -306,6 +320,18 @@ final class CyberpunkSearchStudyCommand extends Command
             : 'Écrites : '.implode(', ', $differing));
 
         return Command::SUCCESS;
+    }
+
+    /** Under `-v`, which campaign starts, of how many. */
+    private static function announce(SymfonyStyle $io, int $rank, int $of, SimulationCampaign $campaign): void
+    {
+        $io->writeln(sprintf(
+            'Campagne %d sur %d : %s, %s',
+            $rank + 1,
+            $of,
+            $campaign->getConfiguration()['deck'],
+            (string) $campaign->getScenario(),
+        ), OutputInterface::VERBOSITY_VERBOSE);
     }
 
     private static function limit(InputInterface $input): ?int

@@ -6,6 +6,7 @@ namespace App\Plugin\CyberpunkTCG\Simulation;
 
 use App\Core\Contract\SimulationCampaignInterface;
 use App\Core\Game\Entity\Game;
+use App\Core\Simulation\CampaignProgress;
 use App\Core\Simulation\Native\NativeGameAnswer;
 use App\Core\Simulation\Native\NativeGameEngineFailed;
 use App\Core\Simulation\Native\NativeGameOutcome;
@@ -90,8 +91,13 @@ final readonly class CyberpunkSimulationCampaign implements SimulationCampaignIn
         return CampaignCombos::without($synthesis);
     }
 
-    public function play(array $configuration, int $seed, array $settings, float $timeout): PlayedCampaign
-    {
+    public function play(
+        array $configuration,
+        int $seed,
+        array $settings,
+        float $timeout,
+        ?CampaignProgress $progress = null,
+    ): PlayedCampaign {
         $refused = $this->violations($configuration);
         if ([] !== $refused) {
             throw new SimulationCampaignRefused($refused);
@@ -109,7 +115,7 @@ final readonly class CyberpunkSimulationCampaign implements SimulationCampaignIn
             'opponents' => $opponents,
             ...(null === $search ? [] : ['search' => $search]),
             ...(null === $combos ? [] : ['combos' => $combos]),
-        ], $timeout));
+        ], $timeout, $progress));
         $faults = $this->guard->violations($synthesis, $configuration);
         if ([] !== $faults) {
             throw new NativeGameEngineFailed(\sprintf(

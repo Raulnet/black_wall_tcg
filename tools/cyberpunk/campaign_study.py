@@ -94,44 +94,53 @@ def stored(plan: Plan, in_scenario: bool = False) -> dict[tuple[str, int], int]:
     return found
 
 
-def one_pass(label: str, arguments: list[str], pause: float) -> None:
-    """One launch, its duration, then the pause: twelve threads heat the machine to 100 °C in twenty seconds."""
+def one_pass(label: str, arguments: list[str], pause: float, rank: str | None) -> None:
+    """One launch, its duration, then the pause: twelve threads heat the machine to 100 °C in twenty seconds.
+
+    `rank`: which pass of how many, under `-v`; the command then writes on this terminal, its progress bar included."""
     start = time.monotonic()
-    done = subprocess.run(
-        ['docker', 'compose', 'exec', '-T', 'php', 'php', 'bin/console', 'cyberpunk:campaign:launch', *arguments],
-        cwd=ROOT, capture_output=True, text=True,
-    )
+    console = ['php', 'php', 'bin/console', 'cyberpunk:campaign:launch', *arguments]
+    if rank is None:
+        done = subprocess.run(
+            ['docker', 'compose', 'exec', '-T', *console], cwd=ROOT, capture_output=True, text=True,
+        )
+    else:
+        print(f'Campagne {rank} : {label}', flush=True)
+        terminal = [] if sys.stdout.isatty() and sys.stdin.isatty() else ['-T']
+        done = subprocess.run(['docker', 'compose', 'exec', *terminal, *console, '-v'], cwd=ROOT)
     lasted = time.monotonic() - start
     print(f'{label} : sortie {done.returncode}, {lasted:.1f} s', flush=True)
     if done.returncode != 0:
-        sys.exit(done.stdout + done.stderr)
+        sys.exit((done.stdout or '') + (done.stderr or '') or done.returncode)
     if lasted > PASS_LIMIT:
         sys.exit(f'Une passe a duré plus de {PASS_LIMIT:.0f} s : arrêt, la machine doit refroidir.')
     time.sleep(pause)
 
 
-def play(plan: Plan, pause: float, limit: int | None, only: int | None) -> None:
+def play(plan: Plan, pause: float, limit: int | None, only: int | None, verbose: bool) -> None:
     known = stored(plan, in_scenario=True)
     named = [f'--scenario={plan.scenario}'] if plan.scenario else []
     missing = [
         (deck, seed) for deck in plan.configurations() for seed in plan.seeds_of(deck)
         if (deck, seed) not in known and only in (None, seed)
     ]
-    for deck, seed in missing[:limit]:
+    for rank, (deck, seed) in enumerate(missing[:limit], 1):
         file = (plan.directory / f'{deck}.json').relative_to(ROOT)
-        one_pass(f'{deck}, graine {seed}', [str(file), f'--seed={seed}', *named], pause)
+        one_pass(f'{deck}, graine {seed}', [str(file), f'--seed={seed}', *named], pause,
+                 f'{rank} sur {len(missing[:limit])}' if verbose else None)
 
 
-def replay(plan: Plan, pause: float, limit: int | None) -> None:
+def replay(plan: Plan, pause: float, limit: int | None, verbose: bool) -> None:
     known = stored(plan)
     chosen = [
         (deck, plan.seeds_of(deck)[rank % len(plan.seeds_of(deck))])
         for rank, deck in enumerate(plan.configurations())
     ]
-    for deck, seed in chosen[:limit]:
+    for rank, (deck, seed) in enumerate(chosen[:limit], 1):
         if (deck, seed) not in known:
             sys.exit(f'{deck}, graine {seed} : pas en base, la cible `-play` de son étude d\'abord.')
-        one_pass(f'{deck}, graine {seed}, rejouée', [f'--replay={known[deck, seed]}'], pause)
+        one_pass(f'{deck}, graine {seed}, rejouée', [f'--replay={known[deck, seed]}'], pause,
+                 f'{rank} sur {len(chosen[:limit])}' if verbose else None)
 
 
 # ---- the tables ----
@@ -565,15 +574,17 @@ def main() -> None:
     parser.add_argument('--seed', type=int, help='play: only the campaigns of this seed')
     parser.add_argument('--check', action='store_true', help='tables: write nothing, fail when the tracked file differs')
     parser.add_argument('--values', action='store_true', help='play, replay: the study of the values')
+    parser.add_argument('-v', '--verbose', action='store_true',
+                        help='play, replay: which campaign of how many, and its progress bar')
     asked = parser.parse_args()
     if asked.values and 'tables' == asked.action:
         parser.error('the tables of the values are written by `cyberpunk:values:study`')
     plan = VALUES_STUDY if asked.values else FIRST_STUDY
     if 'play' == asked.action:
-        play(plan, asked.pause, asked.limit, asked.seed)
+        play(plan, asked.pause, asked.limit, asked.seed, asked.verbose)
         return
     if 'replay' == asked.action:
-        replay(plan, asked.pause, asked.limit)
+        replay(plan, asked.pause, asked.limit, asked.verbose)
         return
     made = tables(Study())
     if not asked.check:

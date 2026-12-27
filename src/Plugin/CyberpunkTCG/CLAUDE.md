@@ -126,7 +126,8 @@ de la mise en place à la victoire.
   joue et se stocke par `cyberpunk:campaign:launch` ou par [ses routes](document/engine/campaign.md#api), et rend sa synthèse en comptes par signature adverse et par position, avec les
   relevés des values des deux sièges si elle les demande (`Simulation/CyberpunkCampaignSynthesis`) — [la
   configuration](document/engine/campaign.md), [la synthèse](document/engine/synthesis.md). La signature d'un deck est son code de
-  domaines, lu du texte de sa liste (`Simulation/CyberpunkDeckSignature`) — [les neuf](document/engine/campaign.md#signature).
+  domaines, lu du texte de sa liste (`Simulation/CyberpunkDeckSignature`) — [les neuf](document/engine/campaign.md#signature). Sa progression ne se compte que
+  demandée : `-v` à la commande, `SIMULATION_PROGRESS_SECONDS` pour l'écran — [la progression](document/engine/campaign.md#progression).
 - **Une campagne compte aussi les combos de ses deux sièges** quand sa configuration demande `combos` : des suites de 2 à 4 cartes liées jouées en quatre tours, classées
   par la value qu'elles creusent, les 100 premières de chaque longueur, et à part celles que rien ne lie. PHP envoie les liens et l'échelle, le moteur compte
   (`campaign/combos/`), `Simulation/SynthesisCombos` garde ; l'API en sert une position à la fois — [le contrat](document/engine/combos.md).

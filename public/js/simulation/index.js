@@ -1,9 +1,12 @@
-/* La liste des campagnes : relue tant qu'une est en cours, redessinée seulement quand elle a changé. */
+/*
+ * La liste des campagnes : relue tant qu'une est en cours, redessinée seulement quand elle a changé. Une progression n'écrit que
+ * sa cellule : redessinée toutes les cinq secondes, la table perdrait le focus du clavier.
+ */
 
 import { ask } from './api.js';
 import { el, standingNote, table } from './dom.js';
 import { open, repeat } from './game.js';
-import { moment, number, standing, ticked } from './read.js';
+import { gamesOf, moment, standing, ticked } from './read.js';
 
 const BADGES = {
     created: 'text-bg-secondary', running: 'text-bg-info', finished: 'text-bg-success', failed: 'text-bg-danger',
@@ -34,9 +37,13 @@ async function read() {
     try {
         const campaigns = await ask(page.api.campaigns);
         page.fail(null);
-        if (JSON.stringify(campaigns) !== drawn) {
-            drawn = JSON.stringify(campaigns);
+        const known = JSON.stringify(campaigns.map(still));
+        if (known !== drawn) {
+            drawn = known;
             draw(campaigns);
+        }
+        for (const campaign of campaigns.filter(({ progress }) => progress !== null)) {
+            list.querySelector(`[data-games="${campaign.id}"]`).textContent = gamesOf(campaign);
         }
 
         return campaigns.some(({ status }) => status === 'running');
@@ -46,6 +53,11 @@ async function read() {
         // Une liste qui a déjà montré une campagne en cours se relit ; une page refusée d'emblée, non.
         return drawn.includes('"status":"running"');
     }
+}
+
+/** Une campagne sans ce qui bouge pendant qu'elle se joue ; une progression qui apparaît, disparaît ou se tait la redessine. */
+function still({ games, progress, ...campaign }) {
+    return { ...campaign, games: progress === null ? games : null, silent: progress === null ? null : progress.silent };
 }
 
 function draw(campaigns) {
@@ -78,7 +90,7 @@ function row(campaign) {
                 campaign.status),
             campaign.status === 'created' ? launcher(campaign) : null,
         ],
-        campaign.games === null ? '—' : number(campaign.games),
+        el('span', { 'data-games': campaign.id }, gamesOf(campaign)),
         String(campaign.seed),
         moment(campaign.createdAt),
         campaign.status === 'finished' ? results(campaign) : '—',

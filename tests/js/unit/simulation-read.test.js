@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-    average, flattened, nested, placed, share, sideBySide, signed, standing, ticked,
+    average, flattened, gamesOf, nested, placed, share, sideBySide, signed, standing, ticked,
 } from '../../../public/js/simulation/read.js';
 
 test('a rate is never written without its two counts, and no game gives no rate', () => {
@@ -54,10 +54,25 @@ test('a written value waits when the engine applies another, and never when it s
 test('a running campaign that nobody started names the worker', () => {
     assert.match(standing({ status: 'running', settings: null }).text, /no process has started it/);
     assert.equal(standing({ status: 'running', settings: null }).command, 'docker compose ps worker');
-    assert.match(standing({ status: 'running', settings: {} }).text, /The engine is playing it/);
-    assert.equal(standing({ status: 'running', settings: {} }).command, 'docker compose ps worker');
+    assert.match(standing({ status: 'running', settings: {}, progress: null }).text, /nothing says how far it is/);
+    assert.equal(standing({ status: 'running', settings: {}, progress: null }).command, 'docker compose ps worker');
     assert.match(standing({ status: 'failed', settings: {} }).command, /messenger:failed:show/);
     assert.equal(standing({ status: 'finished', settings: {} }), null);
+});
+
+test('a running campaign says its games done, a silent one since when, and a hole is no zero', () => {
+    const at = '2026-12-27T14:03:59+00:00';
+    const running = (progress) => ({ status: 'running', settings: {}, games: 7200, progress });
+
+    assert.equal(gamesOf({ games: null, progress: null }), '—');
+    assert.equal(gamesOf({ games: 7200, progress: null }), '7,200');
+    assert.equal(gamesOf(running({ games: 0, at, silent: false })), '0 / 7,200');
+    assert.equal(gamesOf(running({ games: 1200, at, silent: false })), '1,200 / 7,200');
+    assert.equal(gamesOf(running({ games: 1200, at, silent: true })), '1,200 / 7,200, no news since 2026-12-27 14:03');
+
+    assert.equal(standing(running({ games: 1200, at, silent: false })).command, undefined);
+    assert.match(standing(running({ games: 1200, at, silent: true })).text, /since 2026-12-27 14:03.*probably stopped/);
+    assert.equal(standing(running({ games: 1200, at, silent: true })).command, 'docker compose ps worker');
 });
 
 test('two campaigns at most are ticked, a third chases nobody', () => {

@@ -35,6 +35,7 @@ pub use synthesis::{FORMAT, Gap, Position, Score, Side, Synthesis, WITH_SEARCH, 
 
 use std::fmt;
 use std::num::NonZeroUsize;
+use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 
 use engine_core::threads;
 use serde::Serialize;
@@ -169,9 +170,18 @@ impl Campaign {
 
     /// Joue chaque partie et rend leurs comptes ; le nombre de fils ne change pas un octet de la synthèse.
     pub fn play(&self, threads: NonZeroUsize) -> Result<Synthesis<'_>, Broken> {
+        self.fold(threads, None)
+    }
+
+    /// La même, chaque partie finie ajoutée à `done`, dans l'ordre où elles finissent.
+    pub fn play_counting(&self, threads: NonZeroUsize, done: &AtomicUsize) -> Result<Synthesis<'_>, Broken> {
+        self.fold(threads, Some(done))
+    }
+
+    fn fold(&self, threads: NonZeroUsize, done: Option<&AtomicUsize>) -> Result<Synthesis<'_>, Broken> {
         let starts = self.games / self.variants.len();
         let tallies = threads::fold(threads, starts, Tally::default, |tally, start| {
-            self.play_start(start, tally)
+            self.play_start(start, tally, done)
         })?;
 
         Ok(Synthesis::of(self, tallies, threads))
@@ -206,7 +216,12 @@ impl Campaign {
     }
 
     /// Toutes les variantes d'un départ, à la suite, sur le fil qui l'a pris : [`Tally`] les compare entre elles.
-    fn play_start<'a>(&'a self, start: usize, tally: &mut Tally<'a>) -> Result<(), Broken> {
+    fn play_start<'a>(
+        &'a self,
+        start: usize,
+        tally: &mut Tally<'a>,
+        done: Option<&AtomicUsize>,
+    ) -> Result<(), Broken> {
         let first = start * self.variants.len();
         let games = (first..first + self.variants.len()).filter_map(|rank| self.game(rank));
         let list = start % self.opponents.len();
@@ -219,6 +234,9 @@ impl Campaign {
                 .count(origin, &game)
                 .map_err(|why| Broken { rank: game.rank, why })?;
             played.push(counted);
+            if let Some(done) = done {
+                done.fetch_add(1, Relaxed);
+            }
         }
         tally.take_in(&opponent.signature, list, self, played);
 

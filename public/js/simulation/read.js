@@ -94,8 +94,21 @@ export function sideBySide(written_, applied) {
     }));
 }
 
+/**
+ * Les parties d'une campagne : leur nombre, ou pendant qu'elle se joue celles qui sont finies sur le total. `—` quand rien ne le
+ * dit, ce qui n'est pas zéro ; une progression muette porte l'heure de sa dernière nouvelle, pour ne pas se lire comme en marche.
+ */
+export function gamesOf({ games, progress }) {
+    if (progress === null) {
+        return games === null ? '—' : number(games);
+    }
+    const counts = `${number(progress.games)} / ${number(games)}`;
+
+    return progress.silent ? `${counts}, no news since ${moment(progress.at)}` : counts;
+}
+
 /** Où en est une campagne qui n'a pas de synthèse, et ce qu'on peut y faire ; `null` quand elle est finie. */
-export function standing({ status, settings }) {
+export function standing({ status, settings, progress }) {
     if (status === 'created') {
         return { text: 'Created, not launched: nothing has been played.' };
     }
@@ -105,6 +118,17 @@ export function standing({ status, settings }) {
                 + 'plays them is down: make start brings it up. See whether it runs with',
             command: 'docker compose ps worker',
         };
+    }
+    if (status === 'running' && progress?.silent) {
+        return {
+            text: `Nothing has been heard of it since ${moment(progress.at)}: the worker that was playing it has probably `
+                + 'stopped. Once two hours have passed since it took it, it plays it again from its seed. See whether it '
+                + 'runs with',
+            command: 'docker compose ps worker',
+        };
+    }
+    if (status === 'running' && progress !== null) {
+        return { text: 'The engine is playing it. The count of finished games is refreshed every few seconds.' };
     }
     if (status === 'running') {
         return {

@@ -4,9 +4,10 @@
 //! accorde. La synthèse n'en dépend pas ; le journal du service dit combien ont joué.
 
 use std::num::NonZeroUsize;
-use std::time::Instant;
+use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
+use std::time::{Duration, Instant};
 
-use engine_core::{Outcome, RawJson};
+use engine_core::{Outcome, Progress, RawJson, Tell, threads};
 use serde_json::{Map, Value};
 
 use super::{DeckList, Read, bad_request, integer, keys, read_deck, search, string};
@@ -21,7 +22,7 @@ pub fn read(body: &Map<String, Value>) -> Read<Campaign> {
     keys(
         body,
         &["configuration", "seed", "deck", "opponents"],
-        &["search", "combos"],
+        &["search", "combos", "progressEvery"],
     )?;
     let configuration = Configuration::read(&body["configuration"])
         .map_err(|why| bad_request(format!("« configuration » : {why}")))?;
@@ -44,19 +45,46 @@ pub fn read(body: &Map<String, Value>) -> Read<Campaign> {
     Campaign::new(configuration, seed, deck, opponents, search(body)?, combos).map_err(bad_request)
 }
 
+/// `progressEvery` : au plus une ligne de progression toutes les tant de secondes ; `None`, la clef absente, aucune.
+pub fn every(body: &Map<String, Value>) -> Read<Option<Duration>> {
+    if !body.contains_key("progressEvery") {
+        return Ok(None);
+    }
+    match u32::try_from(integer(body, "progressEvery")?) {
+        Ok(seconds) if seconds > 0 => Ok(Some(Duration::from_secs(seconds.into()))),
+        _ => Err(bad_request(
+            "« progressEvery » est un nombre de secondes, au moins 1".to_owned(),
+        )),
+    }
+}
+
 /// `200`, la synthèse, et le temps passé à la jouer à côté. Une partie qu'une garde arrête → son erreur nommée, le rang de la
-/// partie dans le message.
+/// partie dans le message. `told` : à quel rythme dire combien de parties sont finies, et à qui ; la synthèse n'en dépend pas.
 ///
 /// # Panics
 ///
 /// Sur un défaut du moteur, comme [`super::serve_play`] : `500 engine_failure`, le rang dans le journal du service.
-pub fn serve(campaign: &Campaign, ceiling: NonZeroUsize) -> Read<Outcome> {
-    let threads = campaign.threads(ceiling);
+pub fn serve(campaign: &Campaign, ceiling: NonZeroUsize, told: Option<(Duration, &Tell<'_>)>) -> Read<Outcome> {
+    let granted = campaign.threads(ceiling);
     let started = Instant::now();
-    let synthesis = campaign.play(threads).map_err(interrupted)?;
+    let synthesis = match told {
+        None => campaign.play(granted),
+        Some((every, tell)) => {
+            let done = AtomicUsize::new(0);
+            let total = campaign.games();
+            let beat = || {
+                tell(Progress {
+                    done: done.load(Relaxed),
+                    total,
+                })
+            };
+            threads::beating(every, beat, || campaign.play_counting(granted, &done))
+        }
+    }
+    .map_err(interrupted)?;
     let engine = started.elapsed();
     eprintln!(
-        "engine: campagne de {} parties jouée en {:.1} s sur {threads} fil(s)",
+        "engine: campagne de {} parties jouée en {:.1} s sur {granted} fil(s)",
         campaign.games(),
         engine.as_secs_f64()
     );

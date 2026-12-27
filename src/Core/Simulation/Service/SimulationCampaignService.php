@@ -6,6 +6,7 @@ namespace App\Core\Simulation\Service;
 
 use App\Core\Contract\SimulationCampaignInterface;
 use App\Core\Game\Entity\Game;
+use App\Core\Simulation\CampaignProgress;
 use App\Core\Simulation\Entity\SimulationCampaign;
 use App\Core\Simulation\Native\NativeGameEngineFailed;
 use App\Core\Simulation\Native\NativeGameEngineUnavailable;
@@ -108,8 +109,9 @@ final readonly class SimulationCampaignService
         int $seed,
         array $settings,
         float $timeout,
+        ?CampaignProgress $progress = null,
     ): ?PlayedCampaign {
-        return $this->resolve($game)?->play($configuration, $seed, $settings, $timeout);
+        return $this->resolve($game)?->play($configuration, $seed, $settings, $timeout, $progress);
     }
 
     private function resolve(Game $game): ?SimulationCampaignInterface

@@ -8,17 +8,19 @@
 //! Le contrat que ce module tient — chemins, enveloppe, statuts, codes d'erreur — est `native/core/CONTRACT.md`.
 
 use std::error::Error;
+use std::io::{self, Write};
 use std::num::NonZeroUsize;
 use std::panic::{self, AssertUnwindSafe};
+use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use serde::de::IgnoredAny;
 use serde_json::{Map, Value};
-use tiny_http::{Header, Request, Response, Server};
+use tiny_http::{HTTPVersion, Header, Request, Response, Server};
 
 use crate::config::Config;
 use crate::contract::{self, CONTRACT, GameRoute};
-use crate::engine::{EngineRequest, GameEngine, Outcome, RawJson, Refusal};
+use crate::engine::{EngineRequest, GameEngine, Outcome, Progress, RawJson, Refusal, Tell};
 use crate::registry::Registry;
 use crate::threads::{on_each, share};
 
@@ -100,8 +102,22 @@ fn quoted(text: &str) -> String {
 /// - puis ce que le moteur rend ([`Outcome`]) : 200 `result`, 422 `refusal`, 501 `not_migrated`, 400 `bad_request`
 ///   ou `unreadable_state` ; un moteur qui panique ou écrit autre chose que du JSON → 500 `engine_failure`.
 ///
-/// `machine` dit combien de fils cette requête peut prendre pour elle seule ; aucune réponse d'un moteur n'en dépend.
+/// `machine` dit combien de fils cette requête peut prendre pour elle seule ; aucune réponse d'un moteur n'en dépend. Ce qu'un
+/// moteur dit de sa progression est perdu ici : [`route_telling`] le reçoit.
 pub fn route(registry: &Registry, machine: &Machine, method: &str, url: &str, body: &str) -> Reply {
+    route_telling(registry, machine, method, url, body, &|_, _| {})
+}
+
+/// [`route`], et ce que le moteur dit de sa progression remis à `tell` pendant qu'il travaille, sous la version de son contenu.
+/// La réponse rendue est la même.
+fn route_telling(
+    registry: &Registry,
+    machine: &Machine,
+    method: &str,
+    url: &str,
+    body: &str,
+    tell: &(dyn Fn(&str, Progress) + Sync),
+) -> Reply {
     // Le chemin sans la chaîne de requête, sans les barres obliques des bords : `/cyberpunk_tcg/advance?x=1` donne
     // le slug `cyberpunk_tcg` et la route `advance`.
     let path = url.split('?').next().unwrap_or_default().trim_matches('/');
@@ -145,6 +161,7 @@ pub fn route(registry: &Registry, machine: &Machine, method: &str, url: &str, bo
             body,
         },
         machine.ceiling(),
+        &|progress| tell(engine.content(), progress),
     )
 }
 
@@ -203,10 +220,10 @@ fn envelope(body: &str, content: &str) -> Result<Map<String, Value>, Reply> {
 
 /// Appelle le moteur et traduit ce qu'il rend. `catch_unwind` rattrape une panique (l'équivalent d'une exception non
 /// prévue) : le service répond `500` et continue de servir, au lieu de s'arrêter.
-fn dispatch(engine: &dyn GameEngine, request: &EngineRequest, ceiling: NonZeroUsize) -> Reply {
+fn dispatch(engine: &dyn GameEngine, request: &EngineRequest, ceiling: NonZeroUsize, tell: &Tell<'_>) -> Reply {
     let content = engine.content();
     let route = request.route.path();
-    let Ok(outcome) = panic::catch_unwind(AssertUnwindSafe(|| engine.handle_within(request, ceiling))) else {
+    let Ok(outcome) = panic::catch_unwind(AssertUnwindSafe(|| engine.handle_within(request, ceiling, tell))) else {
         let message = format!("le moteur a échoué en traitant la route {route} (voir le journal du service)");
         return Reply::error(500, "engine_failure", &message);
     };
@@ -306,16 +323,26 @@ impl Service {
 /// Le temps du service ([`server_timing`]) court de la lecture du corps au corps de la réponse écrit en mémoire :
 /// ni la lecture des en-têtes de la requête, ni l'envoi de la réponse, qu'un en-tête envoyé avant elle ne peut pas
 /// compter, ni l'attente d'un fil libre.
+///
+/// Un moteur qui dit sa progression change la réponse en [`Stream`].
 fn serve(mut request: Request, registry: &Registry, machine: &Machine) {
     let started = Instant::now();
     let mut body = String::new();
-    let reply = match request.as_reader().read_to_string(&mut body) {
-        Ok(_) => route(registry, machine, request.method().as_str(), request.url(), &body),
+    let read = request.as_reader().read_to_string(&mut body);
+    let (method, url) = (request.method().clone(), request.url().to_owned());
+    let stream = Stream::new(request);
+    let reply = match read {
+        Ok(_) => route_telling(registry, machine, method.as_str(), &url, &body, &|content, progress| {
+            stream.tell(content, progress);
+        }),
         Err(error) => Reply::error(
             400,
             "bad_request",
             &format!("le corps ne se lit pas en UTF-8 : {error}"),
         ),
+    };
+    let Some(request) = stream.close(&reply) else {
+        return;
     };
     let timing = server_timing(reply.engine, started.elapsed());
     let header = |name: &str, value: &str| Header::from_bytes(name, value).expect("un en-tête ASCII");
@@ -326,6 +353,76 @@ fn serve(mut request: Request, registry: &Registry, machine: &Machine) {
     if let Err(error) = request.respond(response) {
         eprintln!("engine: la réponse ne s'est pas écrite : {error}");
     }
+}
+
+/// La réponse d'une requête tant que rien n'en est parti, puis un flux dès que le moteur dit sa progression
+/// (`native/core/CONTRACT.md#flux`) : une ligne JSON par appel, et pour la dernière le corps qu'aurait eu la réponse.
+///
+/// `tiny_http` n'envoie une réponse que d'un corps déjà lisible ; ses morceaux (`Transfer-Encoding: chunked`) sont donc écrits
+/// ici, chacun parti aussitôt.
+struct Stream(Mutex<Sending>);
+
+enum Sending {
+    /// Rien n'est parti.
+    Nothing(Request),
+    Lines(Box<dyn Write + Send>),
+    /// Le client a raccroché : le travail continue, plus rien ne s'écrit.
+    Gone,
+}
+
+impl Stream {
+    fn new(request: Request) -> Self {
+        Self(Mutex::new(Sending::Nothing(request)))
+    }
+
+    /// Une ligne de progression. Un client en HTTP/1.0 ne sait pas lire de morceaux : il n'a que la réponse.
+    fn tell(&self, content: &str, Progress { done, total }: Progress) {
+        let mut sending = self.0.lock().expect("aucun fil ne panique en écrivant");
+        *sending = match std::mem::replace(&mut *sending, Sending::Gone) {
+            Sending::Nothing(request) if *request.http_version() < HTTPVersion(1, 1) => Sending::Nothing(request),
+            Sending::Nothing(request) => {
+                let mut client = request.into_writer();
+                let head =
+                    "HTTP/1.1 200 OK\r\nContent-Type: application/x-ndjson\r\nTransfer-Encoding: chunked\r\n\r\n";
+                match client.write_all(head.as_bytes()) {
+                    Ok(()) => Sending::Lines(client),
+                    Err(_) => Sending::Gone,
+                }
+            }
+            other => other,
+        };
+        if let Sending::Lines(client) = &mut *sending {
+            let progress = format!(r#"{{"done":{done},"total":{total}}}"#);
+            let line = Reply::engine(200, content, "progress", &progress).body;
+            if write_line(client, &line).is_err() {
+                eprintln!("engine: le client d'un flux a raccroché, son travail continue");
+                *sending = Sending::Gone;
+            }
+        }
+    }
+
+    /// Finit le flux par la réponse, ou rend la requête à qui y répondra d'un coup, quand rien n'est parti.
+    fn close(self, reply: &Reply) -> Option<Request> {
+        match self.0.into_inner().expect("aucun fil ne panique en écrivant") {
+            Sending::Nothing(request) => return Some(request),
+            Sending::Lines(mut client) => {
+                // Un morceau vide finit la réponse.
+                let sent = write_line(&mut client, &reply.body).and_then(|()| client.write_all(b"0\r\n\r\n"));
+                if let Err(error) = sent.and_then(|()| client.flush()) {
+                    eprintln!("engine: la réponse ne s'est pas écrite : {error}");
+                }
+            }
+            Sending::Gone => {}
+        }
+
+        None
+    }
+}
+
+/// Une ligne, en un morceau, envoyée tout de suite.
+fn write_line(client: &mut impl Write, line: &str) -> io::Result<()> {
+    write!(client, "{:x}\r\n{line}\n\r\n", line.len() + 1)?;
+    client.flush()
 }
 
 #[cfg(test)]

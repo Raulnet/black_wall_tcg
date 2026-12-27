@@ -8,7 +8,9 @@
 use std::num::NonZeroUsize;
 use std::panic;
 use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
+use std::sync::mpsc::{self, RecvTimeoutError};
 use std::thread;
+use std::time::Duration;
 
 /// La variable d'environnement qui règle le nombre de fils du service.
 pub const VARIABLE: &str = "ENGINE_THREADS";
@@ -79,6 +81,26 @@ pub fn fold<A: Send, E: Send>(
     }
 
     failed.map_or(Ok(accounts), |(_, error)| Err(error))
+}
+
+/// Exécute `work`, et appelle `beat` tout de suite puis toutes les `every`, d'un fil à elle qui dort entre deux appels et finit
+/// avec `work`. Un appel qui dure retarde le suivant, jamais `work`.
+pub fn beating<T>(every: Duration, beat: impl Fn() + Sync, work: impl FnOnce() -> T) -> T {
+    thread::scope(|scope| {
+        // Rien n'y est envoyé : `working` détruit, à la fin de `work` ou à sa panique, réveille le fil.
+        let (working, over) = mpsc::channel::<()>();
+        let beat = &beat;
+        scope.spawn(move || {
+            beat();
+            while over.recv_timeout(every) == Err(RecvTimeoutError::Timeout) {
+                beat();
+            }
+        });
+        let done = work();
+        drop(working);
+
+        done
+    })
 }
 
 /// Une tâche qui panique arrête aussi la distribution : sans cela, les autres fils finiraient tout le travail avant que la
@@ -208,6 +230,32 @@ mod tests {
 
         assert!(panicked.is_err());
         assert!(taken.load(Relaxed) < 1_000_000);
+    }
+
+    #[test]
+    fn le_battement_commence_tout_de_suite_se_repete_et_finit_avec_le_travail() {
+        let beats = AtomicUsize::new(0);
+        let beat = || {
+            beats.fetch_add(1, Relaxed);
+        };
+
+        let done = beating(Duration::from_millis(1), beat, || {
+            while beats.load(Relaxed) < 3 {
+                thread::yield_now();
+            }
+            7
+        });
+
+        assert_eq!(done, 7);
+        let after = beats.load(Relaxed);
+        thread::sleep(Duration::from_millis(20));
+        assert_eq!(beats.load(Relaxed), after);
+        // Une heure à attendre : la fin du travail réveille le fil, une panique aussi.
+        beating(Duration::from_secs(3600), beat, || ());
+        let panicked = panic::catch_unwind(panic::AssertUnwindSafe(|| {
+            beating(Duration::from_secs(3600), beat, || panic!("le travail panique"))
+        }));
+        assert!(panicked.is_err());
     }
 
     #[test]

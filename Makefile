@@ -249,15 +249,15 @@ cyberpunk-rust-profile: ## Profile the Rust engine on the 81 reference games (MO
 ## cyberpunk-campaign-launch: Joue une campagne de simulations décrite en JSON, et la stocke avec sa synthèse (cyberpunk E14/3.3)
 # ARGS= porte le chemin du fichier, vu du dépôt, et les options ; `--replay=ID` rejoue une campagne stockée et la compare à
 # l'octet (`src/Plugin/CyberpunkTCG/document/engine/campaign.md#lancer`). Le service `engine` joue, sur les fils que la
-# configuration demande : à un fil de service, aucun plateau ne répond avant la fin.
-cyberpunk-campaign-launch: ## Play a simulation campaign and store its synthesis (ARGS="campagne.json --seed=11 --dry-run", ARGS=--replay=3)
+# configuration demande : à un fil de service, aucun plateau ne répond avant la fin. `-v` montre sa progression.
+cyberpunk-campaign-launch: ## Play a simulation campaign and store its synthesis (ARGS="campagne.json --seed=11 --dry-run -v", ARGS=--replay=3)
 	docker compose exec php php bin/console cyberpunk:campaign:launch $(ARGS)
 
 ## cyberpunk-study-play / -replay / -tables: La première étude des neuf listes (cyberpunk E14/5.2)
 # Python de l'hôte (`tools/cyberpunk/campaign_study.py`), la pile démarrée et le jeu en base. `play` joue les 41 campagnes de
 # l'étude que la base n'a pas encore, une passe d'une dizaine de secondes puis 60 s de repos (la machine chauffe) : 47 minutes, reprise où
 # elle s'est arrêtée ; ARGS="--seed=11" n'en joue que neuf, une par liste, en onze minutes. `replay` en rejoue une par liste et la compare à l'octet. `tables` réécrit
-# `document/study/tables.md` depuis les synthèses stockées ; ARGS=--check compare sans écrire.
+# `document/study/tables.md` depuis les synthèses stockées ; ARGS=--check compare sans écrire. ARGS=-v montre laquelle se joue, et sa progression.
 cyberpunk-study-play: ## Play the campaigns of the first Cyberpunk study missing from the database (ARGS="--seed=11 --pause=60 --limit=5")
 	@python3 tools/cyberpunk/campaign_study.py play $(ARGS)
 
@@ -286,7 +286,8 @@ cyberpunk-values-study-tables: ## Rewrite document/study/values/*.md from the st
 # `play` joue celles que la base n'a pas, une minute de repos entre deux : SIX À HUIT HEURES en tout, reprises à la campagne
 # interrompue ; ARGS=--dry-run les nomme sans rien jouer. `replay` en rejoue UNE à l'octet, aussi longue qu'à l'aller. `tables`
 # réécrit `document/study/search/*.md` ; ARGS=--check compare. Une synthèse de 11 Mo en demande 313 à PHP : 1 Go ici, 512 d'ordinaire.
-SEARCH_STUDY := docker compose exec -T php php -d memory_limit=1G bin/console cyberpunk:search:study
+# ARGS=-v montre laquelle se joue, sur combien, et sa progression, donc sur le terminal : sans `-T`.
+SEARCH_STUDY = docker compose exec $(if $(filter -v%,$(ARGS)),,-T) php php -d memory_limit=1G bin/console cyberpunk:search:study
 cyberpunk-search-study-play: ## Play the campaigns of the Cyberpunk study of the search missing from the database, hours (ARGS="--dry-run", "--limit=3", "--deck=yyr --opponent=ola_rrg")
 	$(SEARCH_STUDY) play $(ARGS)
 

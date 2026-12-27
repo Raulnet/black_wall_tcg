@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\CyberpunkTCG\Native;
 
 use App\Core\Game\Entity\Game;
+use App\Core\Simulation\CampaignProgress;
 use App\Core\Simulation\Native\NativeGameEngineUnavailable;
 use App\Core\Simulation\Native\NativeGameOutcome;
 use App\Core\Simulation\Native\NativeGameRoute;
@@ -40,14 +41,14 @@ final class CyberpunkNativeGameEngineTest extends KernelTestCase
         $engine = self::engine(static function (string $method, string $url, array $options) use (&$sent) {
             $sent = [$method, $url, $options['body']];
 
-            return new MockResponse('{"contract":"1.3","content":"1.11","result":{}}');
+            return new MockResponse('{"contract":"1.4","content":"1.12","result":{}}');
         });
 
         $engine->ask($route, ['seed' => 7, 'decks' => []]);
 
         self::assertSame(
             ['POST', 'http://engine:8080/cyberpunk_tcg/' . $path,
-                '{"contract":"1.3","content":"1.11","seed":7,"decks":[]}'],
+                '{"contract":"1.4","content":"1.12","seed":7,"decks":[]}'],
             $sent,
         );
     }
@@ -71,7 +72,7 @@ final class CyberpunkNativeGameEngineTest extends KernelTestCase
     public function test_each_status_is_its_outcome(int $status, string $key, NativeGameOutcome $outcome): void
     {
         $answer = self::engine(new MockResponse(
-            sprintf('{"contract":"1.3","content":"1.11","%s":{"message":"mot pour mot","rule":null}}', $key),
+            sprintf('{"contract":"1.4","content":"1.12","%s":{"message":"mot pour mot","rule":null}}', $key),
             ['http_code' => $status],
         ))->ask(NativeGameRoute::Play, []);
 
@@ -89,12 +90,74 @@ final class CyberpunkNativeGameEngineTest extends KernelTestCase
         yield '500' => [500, 'error', NativeGameOutcome::Failed];
     }
 
+    /**
+     * The lines of a stream cut anywhere, and the status its last line would have had alone.
+     */
+    #[DataProvider('statuses')]
+    public function test_a_stream_tells_its_progress_then_is_the_same_answer(
+        int $status,
+        string $key,
+        NativeGameOutcome $outcome,
+    ): void {
+        $envelope = '{"contract":"1.4","content":"1.12",';
+        $last = 500 === $status
+            ? '{"contract":"1.4","error":{"code":"engine_failure","message":"mot pour mot"}}'
+            : $envelope . '"' . $key . '":{"message":"mot pour mot"}}';
+        $lines = $envelope . "\"progress\":{\"done\":0,\"total\":104}}\n"
+            . $envelope . "\"progress\":{\"done\":12,\"total\":104}}\n" . $last . "\n";
+        foreach ([1, 40, 10_000] as $size) {
+            $sent = null;
+            $told = [];
+            $engine = self::engine(static function (string $m, string $u, array $options) use (&$sent, $lines, $size) {
+                $sent = $options['body'];
+
+                return new MockResponse(str_split($lines, $size));
+            });
+            $answer = $engine->askWithin(NativeGameRoute::Campaign, ['seed' => 7], 5, new CampaignProgress(
+                3,
+                static function (int $done, int $total) use (&$told): void {
+                    $told[] = [$done, $total];
+                },
+            ));
+
+            self::assertSame('{"contract":"1.4","content":"1.12","seed":7,"progressEvery":3}', $sent);
+            self::assertSame([[0, 104], [12, 104]], $told);
+            self::assertSame([$outcome, 'mot pour mot'], [$answer->outcome, $answer->payload['message']]);
+        }
+    }
+
+    public function test_a_request_refused_before_it_plays_is_no_stream(): void
+    {
+        $refused = new MockResponse(
+            '{"contract":"1.4","content":"1.12","refusal":{"message":"liste refusée"}}',
+            ['http_code' => 422],
+        );
+        $answer = self::engine($refused)->askWithin(NativeGameRoute::Campaign, [], 5, new CampaignProgress(
+            1,
+            static fn () => self::fail('Nothing was played.'),
+        ));
+
+        self::assertSame(NativeGameOutcome::Refused, $answer->outcome);
+    }
+
+    public function test_a_stream_cut_before_its_answer_is_unavailable(): void
+    {
+        $cut = new MockResponse((static function (): \Generator {
+            yield '{"contract":"1.4","content":"1.12","progress":{"done":1,"total":104}}' . "\n";
+            throw new TransportException('Connection reset');
+        })());
+
+        $this->expectException(NativeGameEngineUnavailable::class);
+        $this->expectExceptionMessage('Connection reset');
+        self::engine($cut)->askWithin(NativeGameRoute::Campaign, [], 5, new CampaignProgress(1, static fn () => null));
+    }
+
     /** @param array<string, int> $timings */
     #[DataProvider('timings')]
     public function test_the_durations_announced_are_carried_beside_the_answer(?string $header, array $timings): void
     {
         $answer = self::engine(new MockResponse(
-            '{"contract":"1.3","content":"1.11","result":{"seed":7}}',
+            '{"contract":"1.4","content":"1.12","result":{"seed":7}}',
             ['response_headers' => null === $header ? [] : ['Server-Timing' => $header]],
         ))->ask(NativeGameRoute::Play, []);
 
@@ -133,9 +196,9 @@ final class CyberpunkNativeGameEngineTest extends KernelTestCase
     /** @return iterable<string, array{int, string}> */
     public static function outOfContract(): iterable
     {
-        yield 'no engine for this game' => [404, '{"contract":"1.3","error":{"code":"no_engine","message":"…"}}'];
+        yield 'no engine for this game' => [404, '{"contract":"1.4","error":{"code":"no_engine","message":"…"}}'];
         yield 'a body that is not JSON' => [200, '<html>'];
-        yield 'a 200 without its result' => [200, '{"contract":"1.3","content":"1.11"}'];
+        yield 'a 200 without its result' => [200, '{"contract":"1.4","content":"1.12"}'];
     }
 
     /** Two at a time out of four: a third is sent once one is answered, whatever the status, each under its own key. */
@@ -149,7 +212,7 @@ final class CyberpunkNativeGameEngineTest extends KernelTestCase
             $key = [200 => 'result', 422 => 'refusal', 500 => 'error'][$statuses[$seed]];
 
             return new MockResponse(
-                sprintf('{"contract":"1.3","content":"1.11","%s":{"seed":%d}}', $key, $seed),
+                sprintf('{"contract":"1.4","content":"1.12","%s":{"seed":%d}}', $key, $seed),
                 ['http_code' => $statuses[$seed]],
             );
         });

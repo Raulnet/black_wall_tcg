@@ -20,6 +20,7 @@ use App\Tests\Plugin\CyberpunkTCG\Support\RequiresTheEngine;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\HttpClient\HttpClient;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -131,6 +132,19 @@ final class CyberpunkSearchStudyCommandTest extends KernelTestCase
         self::assertSame(Command::FAILURE, $this->study('tables'));
         self::assertStringContainsString('Aucune campagne', $this->tester->getDisplay());
         self::assertSame(Command::FAILURE, $this->study('replay'));
+    }
+
+    public function test_under_v_it_says_which_campaign_of_how_many_and_how_far_it_is(): void
+    {
+        self::assertSame(Command::SUCCESS, $this->study('play', ['--limit' => '1'] + self::PAIR));
+        self::assertStringNotContainsString('Campagne 1 sur 1', $this->tester->getDisplay());
+
+        self::assertSame(Command::SUCCESS, $this->tester->execute(
+            ['action' => 'replay'] + self::PAIR,
+            ['verbosity' => OutputInterface::VERBOSITY_VERBOSE],
+        ));
+        self::assertMatchesRegularExpression('~Campagne 1 sur 1 : \S+, .+\n~', $this->tester->getDisplay(true));
+        self::assertMatchesRegularExpression('~ (\d+)/\1 parties \[▓+] 100% ~u', $this->tester->getDisplay());
     }
 
     public function test_what_it_cannot_play_is_told(): void

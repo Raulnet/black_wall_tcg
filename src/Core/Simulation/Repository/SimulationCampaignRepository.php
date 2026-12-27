@@ -16,8 +16,8 @@ use Doctrine\Persistence\ManagerRegistry;
  * @extends ServiceEntityRepository<SimulationCampaign>
  *
  * @phpstan-type Summary array{id: int, status: SimulationCampaignStatus, seed: int, scenario: string|null,
- *     games: int|null, configuration: array<string, mixed>, settings: array<string, mixed>|null,
- *     createdAt: \DateTimeImmutable}
+ *     games: int|null, progress: int|null, progressAt: \DateTimeImmutable|null,
+ *     configuration: array<string, mixed>, settings: array<string, mixed>|null, createdAt: \DateTimeImmutable}
  */
 class SimulationCampaignRepository extends ServiceEntityRepository
 {
@@ -41,7 +41,8 @@ class SimulationCampaignRepository extends ServiceEntityRepository
     {
         /** @var list<Summary> $summaries */
         $summaries = $this->createQueryBuilder('c')
-            ->select('c.id, c.status, c.seed, c.scenario, c.games, c.configuration, c.settings, c.createdAt')
+            ->select('c.id, c.status, c.seed, c.scenario, c.games, c.progress, c.progressAt')
+            ->addSelect('c.configuration, c.settings, c.createdAt')
             ->where('c.game = :game')
             ->setParameter('game', $game)
             ->orderBy('c.id', 'DESC')

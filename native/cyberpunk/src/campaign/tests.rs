@@ -660,3 +660,17 @@ fn held(file: &str, what: &str, body: &Map<String, Value>) {
         "tests/{file} n'est plus ce que le moteur joue"
     );
 }
+
+/// Le compte est celui des parties finies, chacune une fois ; le tenir ne change pas un octet de la synthèse.
+#[test]
+fn chaque_partie_finie_se_compte_une_fois_sans_changer_la_synthese() {
+    let body = example();
+    let campaign = read(&body).unwrap();
+    let alone = campaign.play(threads(1)).unwrap().write();
+    for count in [1, 4] {
+        let done = AtomicUsize::new(0);
+
+        assert_eq!(campaign.play_counting(threads(count), &done).unwrap().write(), alone);
+        assert_eq!(done.into_inner(), campaign.games());
+    }
+}

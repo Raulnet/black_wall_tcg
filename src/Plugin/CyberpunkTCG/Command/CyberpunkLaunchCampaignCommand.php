@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\CyberpunkTCG\Command;
 
 use App\Core\Session\SeedFactory;
+use App\Core\Simulation\CampaignProgress;
 use App\Core\Simulation\Entity\SimulationCampaign;
 use App\Core\Simulation\Native\NativeGameEngineFailed;
 use App\Core\Simulation\Native\NativeGameEngineUnavailable;
@@ -31,7 +32,8 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * - **`--scenario=NAME`** stores the campaign under this scenario, with the others of the same name;
  * - **`--dry-run`** plays the campaign and writes nothing;
  * - **`--replay=ID`** plays a stored campaign again, its configuration and its seed, and says whether its synthesis is
- *   the same to the byte (`1` when it is not); it writes nothing.
+ *   the same to the byte (`1` when it is not); it writes nothing;
+ * - **`-v`** asks the engine where it is and shows it ({@see CampaignProgressBar}), a campaign or a replay alike.
  *
  * Exit codes: `0`; `1` when the campaign is refused, fails, or replays to another synthesis; `2` for options that do
  * not go together.
@@ -136,9 +138,13 @@ final class CyberpunkLaunchCampaignCommand extends Command
             'The game Cyberpunk TCG is not in the database: run `cyberpunk:game:create` first.',
         );
         $scenario = $input->getOption('scenario');
+        $bar = new CampaignProgressBar($io);
         $io->writeln(sprintf('Graine %d', $seed));
         if (true === $input->getOption('dry-run')) {
-            $played = $this->launcher->play(new SimulationCampaign($game, $configuration, $seed, $scenario), $timeout);
+            $campaign = new SimulationCampaign($game, $configuration, $seed, $scenario);
+            $played = $bar->during(
+                fn (?CampaignProgress $progress) => $this->launcher->play($campaign, $timeout, $progress),
+            );
             self::summarize($io, $played);
             $io->success('Campagne jouée ; rien n\'est écrit (--dry-run).');
 
@@ -146,7 +152,9 @@ final class CyberpunkLaunchCampaignCommand extends Command
         }
         $campaign = $this->launcher->create($game, $configuration, $seed, $scenario);
         $io->writeln(sprintf('Campagne %d créée', (int) $campaign->getId()));
-        self::summarize($io, $this->launcher->run($campaign, $timeout));
+        self::summarize($io, $bar->during(
+            fn (?CampaignProgress $progress) => $this->launcher->run($campaign, $timeout, $progress),
+        ));
         $io->writeln('Réglages : ' . json_encode($campaign->getSettings(), \JSON_THROW_ON_ERROR));
         $io->success(sprintf('Campagne %d finie et stockée.', (int) $campaign->getId()));
 
@@ -171,7 +179,9 @@ final class CyberpunkLaunchCampaignCommand extends Command
             $campaign->getStatus()->value,
         ));
         $io->writeln(sprintf('Campagne %d, graine %d', $id, $campaign->getSeed()));
-        $played = $this->launcher->play($campaign, $timeout);
+        $played = (new CampaignProgressBar($io))->during(
+            fn (?CampaignProgress $progress) => $this->launcher->play($campaign, $timeout, $progress),
+        );
         self::summarize($io, $played);
         if ($played->gives($stored)) {
             $io->success(sprintf('La campagne %d se rejoue à l\'octet ; rien n\'est écrit.', $id));

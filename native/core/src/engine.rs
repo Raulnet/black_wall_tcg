@@ -11,7 +11,7 @@ use crate::contract::GameRoute;
 
 /// Ce que le core remet à un moteur : la route de jeu et le corps de la requête SANS son enveloppe.
 ///
-/// Pour `POST /cyberpunk_tcg/advance` et le corps `{"contract":"1.3","content":"1.11","state":{…}}`, le moteur de
+/// Pour `POST /cyberpunk_tcg/advance` et le corps `{"contract":"1.4","content":"1.12","state":{…}}`, le moteur de
 /// `cyberpunk_tcg` reçoit `route = GameRoute::Advance` et `body = {"state":{…}}`. Le core a déjà vérifié la méthode,
 /// la route et les deux versions ; ce qui reste du corps est le CONTENU de la route, opaque au core. `Map` est un objet
 /// JSON (un tableau associatif PHP), ses clefs triées : l'ordre d'un objet reçu ne porte aucun sens.
@@ -83,6 +83,17 @@ pub enum Outcome {
     UnservedForm { form: String, message: String },
 }
 
+/// Où en est un long travail : ce qui est fini, sur ce qu'il y a à faire. L'unité est au jeu — une partie, pour une campagne.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Progress {
+    pub done: usize,
+    pub total: usize,
+}
+
+/// Dit à l'appelant où en est la requête, pendant qu'elle se traite. **Le premier appel change la réponse en flux**
+/// (`native/core/CONTRACT.md#flux`) : un moteur ne l'appelle que si la requête le demande.
+pub type Tell<'a> = dyn Fn(Progress) + Sync + 'a;
+
 /// Le moteur d'un jeu — un *trait*, c'est-à-dire une `interface` PHP.
 ///
 /// `Send + Sync` disent au compilateur qu'un moteur peut être partagé entre fils d'exécution : le serveur appelle le même
@@ -102,9 +113,10 @@ pub trait GameEngine: Send + Sync {
 
     /// La même requête, traitée sur `ceiling` fils au plus : c'est elle que le service appelle. Seul un moteur qui partage le
     /// travail d'UNE requête entre plusieurs fils — une campagne ([`GameRoute::Campaign`], [`crate::threads::fold`]) — l'écrit ;
-    /// les autres n'en savent rien. La réponse est celle de [`handle`](Self::handle), à l'octet, quel que soit `ceiling`.
-    fn handle_within(&self, request: &EngineRequest, ceiling: NonZeroUsize) -> Outcome {
-        let _ = ceiling;
+    /// les autres n'en savent rien. La réponse est celle de [`handle`](Self::handle), à l'octet, quel que soit `ceiling`, et que
+    /// `tell` soit appelée ou non.
+    fn handle_within(&self, request: &EngineRequest, ceiling: NonZeroUsize, tell: &Tell<'_>) -> Outcome {
+        let _ = (ceiling, tell);
         self.handle(request)
     }
 

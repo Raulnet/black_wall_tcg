@@ -256,13 +256,17 @@ différentes ne se comparant pas ; `heuristic_snapshots` est une trace, pas un p
 
 Une ligne par campagne, non dérivée d'un fichier comme `optimizer_runs` : `configuration`, `settings` (les réglages que le
 moteur dit avoir lus, recopiés au lancement) et `synthesis` sont des JSON du plugin que le Core ne lit pas ; il interprète `status`
-(`created`, `running`, `finished`, `failed`) et `games`, le nombre de parties, écrit avec la synthèse. La raison d'un `failed` n'est pas stockée. **Rien de brut n'y est stocké** : une partie
+(`created`, `running`, `finished`, `failed`) et trois colonnes de comptes, `games`, `progress` et `progress_at`. La raison d'un `failed` n'est pas stockée. **Rien de brut n'y est stocké** : une partie
 se rejoue depuis la graine de la campagne et son rang
 ([ADR 0897](../docs/adr/0897-les-simulations-se-cadrent-en-deux-etapes-apres-le-retrait-du-php-synthese-par-campagne-rien-de-brut.md)).
 `scenario`, nullable, est une étiquette que le Core ne lit pas non plus : les campagnes d'un jeu qui portent la même font un scénario, une
 campagne sans elle est le sien ([ce qu'il décide](../src/Plugin/CyberpunkTCG/document/values/README.md#scenario)).
 Le jeu, la configuration, la graine et le scénario ne changent plus après la création. Lancée par l'API, elle est jouée par le consommateur
 du transport Messenger `simulations` ; `running` sans `settings` dit qu'il ne l'a pas encore prise.
+`games` est le nombre de parties de la campagne, écrit avec la synthèse ou dès sa première progression ; `progress`, celles qui sont finies, et `progress_at`,
+quand ce consommateur l'a écrit, n'existent que pendant qu'il la joue, à la cadence de `SIMULATION_PROGRESS_SECONDS` (`.env`, `0` les coupe) : `null` dit que
+personne ne compte, jamais zéro, et une date trop vieille que plus personne ne joue
+([comment ils se lisent](../src/Plugin/CyberpunkTCG/document/engine/campaign.md#suivre)).
 
 ## `session_decisions` — qui a décidé quoi, et parmi quoi
 

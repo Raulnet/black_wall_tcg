@@ -34,10 +34,14 @@ final readonly class NativeEngineClient
     public const string DEFAULT_URL = 'http://engine:8080';
 
     /** The versions this client writes in every envelope: the form of the core, the content of Cyberpunk TCG. */
-    public const string CONTRACT = '1.3';
-    public const string CONTENT = '1.11';
+    public const string CONTRACT = '1.4';
+    public const string CONTENT = '1.12';
 
     public const string GAME = 'cyberpunk_tcg';
+
+    /** A line of progress, whole: `{"contract":"1.4","content":"1.12","progress":{"done":12,"total":104}}`. */
+    private const string PROGRESS
+        = '/^\{"contract":"[\d.]+","content":"[\d.]+","progress":\{"done":(\d+),"total":(\d+)\}\}$/';
 
     /** @param float $timeout how long the service may stay silent, in seconds, before it is unavailable */
     public function __construct(
@@ -47,7 +51,7 @@ final readonly class NativeEngineClient
     ) {
     }
 
-    /** The opening of every request body: `{"contract":"1.3","content":"1.11"`, its keys to follow. */
+    /** The opening of every request body: `{"contract":"1.4","content":"1.12"`, its keys to follow. */
     public static function envelope(): string
     {
         return sprintf('{"contract":"%s","content":"%s"', self::CONTRACT, self::CONTENT);
@@ -145,6 +149,66 @@ final readonly class NativeEngineClient
     }
 
     /**
+     * <a id="au-fil-de-l-eau"></a>
+     * The same as {@see post()} for a body that asks for its progress: the answer comes line by line
+     * (`native/core/CONTRACT.md#flux`), `$tell` hears the games done and their total, and the last line is the reply,
+     * its status read from its key. `$timeout` bounds the whole wait: a line that comes does not start it again.
+     *
+     * @param \Closure(int, int): void $tell
+     *
+     * @throws NativeEngineUnavailable
+     */
+    public function postTold(string $route, string $body, float $timeout, \Closure $tell): NativeEngineReply
+    {
+        $start = microtime(true);
+        try {
+            $response = $this->request('POST', '/' . self::GAME . '/' . $route, $body, $timeout, whole: true);
+            $line = '';
+            foreach ($this->http->stream($response) as $chunk) {
+                if ($chunk->isFirst()) {
+                    // Asked for, a status of 4xx or 5xx is an answer like another.
+                    $response->getStatusCode();
+                }
+                $lines = explode("\n", $chunk->getContent());
+                foreach ($lines as $rank => $piece) {
+                    $line .= $piece;
+                    if ($rank < \count($lines) - 1 && 1 === preg_match(self::PROGRESS, $line, $told)) {
+                        $tell((int) $told[1], (int) $told[2]);
+                        $line = '';
+                    }
+                }
+            }
+
+            return new NativeEngineReply(
+                200 === $response->getStatusCode() ? self::status($line) : $response->getStatusCode(),
+                $line,
+                self::timings($response->getHeaders(false)['server-timing'] ?? []),
+            );
+        } catch (TransportExceptionInterface $failure) {
+            throw microtime(true) - $start >= $timeout
+                ? NativeEngineUnavailable::silent($this->url, $timeout)
+                : NativeEngineUnavailable::unreachable($this->url, $failure->getMessage());
+        }
+    }
+
+    /** The status the last line of a stream would have had alone, from the key that names its form. */
+    private static function status(string $line): int
+    {
+        preg_match(
+            '/^\{"contract":"[\d.]+",(?:"content":"[\d.]+",)?"(\w+)":(\{"code":"engine_failure")?/',
+            $line,
+            $form,
+        );
+
+        return match ($form[1] ?? '') {
+            'refusal' => 422,
+            'not_migrated' => 501,
+            'error' => isset($form[2]) ? 500 : 400,
+            default => 200,
+        };
+    }
+
+    /**
      * The same as {@see post()} for each body, at most `$parallel` of them open at once; each reply comes as soon as it
      * is whole, under the key of its body, so in no fixed order.
      *
@@ -194,10 +258,22 @@ final readonly class NativeEngineClient
         }
     }
 
-    /** @throws TransportExceptionInterface */
-    private function request(string $method, string $path, ?string $body, ?float $timeout = null): ResponseInterface
-    {
+    /**
+     * @param bool $whole the timeout bounds the whole exchange, not a silence alone
+     *
+     * @throws TransportExceptionInterface
+     */
+    private function request(
+        string $method,
+        string $path,
+        ?string $body,
+        ?float $timeout = null,
+        bool $whole = false,
+    ): ResponseInterface {
         $options = ['timeout' => $timeout ?? $this->timeout];
+        if ($whole) {
+            $options['max_duration'] = $options['timeout'];
+        }
         if (null !== $body) {
             $options += ['body' => $body, 'headers' => ['Content-Type' => 'application/json']];
         }

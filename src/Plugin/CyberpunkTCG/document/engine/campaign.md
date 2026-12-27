@@ -49,6 +49,7 @@ make cyberpunk-campaign-launch ARGS="var/campagne.json --seed=11"   # la joue et
 make cyberpunk-campaign-launch ARGS="var/campagne.json --dry-run"   # la joue, n'écrit rien
 make cyberpunk-campaign-launch ARGS="var/campagne.json --scenario=neuf-listes"   # la range avec les autres de ce nom
 make cyberpunk-campaign-launch ARGS=--replay=3                      # rejoue la campagne 3 et compare
+make cyberpunk-campaign-launch ARGS="var/campagne.json -v"          # montre où elle en est ; `ARGS="--replay=3 -v"` aussi
 ```
 
 Le fichier porte la configuration seule. Son chemin se lit depuis le dépôt : le conteneur `php` ne voit rien d'autre.
@@ -60,6 +61,19 @@ Le fichier porte la configuration seule. Son chemin se lit depuis le dépôt : l
 | `--dry-run` | joue la campagne entière, affiche ses résultats, n'écrit rien |
 | `--replay=ID` | rejoue une campagne finie, avec sa configuration, sa graine et [les réglages de recherche qu'elle a recopiés](#recherche), et dit si la synthèse est la même **à l'octet** ; n'écrit rien, ni ligne ni correction ; ni fichier, ni `--seed`, ni `--scenario` avec elle |
 | `--timeout` | l'attente de la synthèse, en secondes ; `3600` par défaut |
+| `-v` | [montre la progression](#progression) ; sans elle, le moteur ne compte rien et ne dit rien avant la fin |
+
+<a id="progression"></a>
+**La progression se demande par `-v`** : les parties finies sur le total, le temps écoulé, et ce qui reste au rythme tenu depuis le début, « inconnu »
+tant qu'aucune n'est finie.
+
+```
+  42/104 parties [▓▓▓▓▓▓▓░░░░░░░░░░░]  40% 2 min, 20 s écoulé, reste 3 min, 27 s
+```
+
+Elle va sur la sortie d'erreur, une fois par seconde ; dans un fichier, une ligne par dixième de campagne, et par minute quand un dixième dure plus.
+Les études la montrent aussi, avec le rang de la campagne : `make cyberpunk-search-study-play ARGS="-v"`, `cyberpunk-study-play`,
+`cyberpunk-values-study-play` et leurs `-replay`. [Ce que ça coûte](../../../../../docs/tasks/cyberpunk/E14-simulations/5.3-la-progression-d-une-campagne.md#mesures).
 
 **Codes de sortie** : `0` ; `1` quand la campagne est refusée (une ligne par clef en cause), échoue, ou se rejoue autrement ; `2` pour des
 options qui ne vont pas ensemble.
@@ -85,7 +99,7 @@ tenue par [sa garde](synthesis.md), et les réglages que le service dit avoir lu
   rapide ([la règle](../../../../../native/core/CONTRACT.md#campagne)).
 - **Rien n'arrête une campagne lancée.** Un délai dépassé ou un `Ctrl-C` libère la commande, pas le service, qui la finit pour personne ; un
   `Ctrl-C` laisse la ligne `running`. `docker compose restart engine` arrête le service.
-- **Une heure par défaut** : la réponse n'arrive qu'à la fin. C'est environ sept millions de parties au débit que douze fils
+- **Une heure par défaut**, `-v` ou non : la synthèse n'arrive qu'à la fin. C'est environ sept millions de parties au débit que douze fils
   [tiennent](speed.md#plafond), un million et demi sur un seul *(calculé)*. Les autres routes gardent leurs soixante secondes.
 
 <a id="scenario"></a>
@@ -102,7 +116,8 @@ une campagne créée à l'écran est donc son propre scénario.
 ## La créer, la lire et en comparer deux à l'écran
 
 `/games/{id}/simulations`, ouvert par « Simulations » sur la fiche du jeu : la liste, le formulaire (`/new`), une campagne et sa synthèse
-(`/{campagne}`), deux côte à côte (`/comparison`), les réglages (`/settings`). L'écran ne fait que parler aux routes ci-dessous, donc la même
+(`/{campagne}`), deux côte à côte (`/comparison`), les réglages (`/settings`). La liste et la page
+d'une campagne se relisent toutes les deux secondes tant qu'elle est `running` ; [sa progression](#suivre) y est « 1,200 / 7,200 », « — » quand rien ne la dit. L'écran ne fait que parler aux routes ci-dessous, donc la même
 condition : **si le service `worker` est arrêté, une campagne lancée attend**, et il le dit. Il écrit chaque taux à côté de ses deux comptes et n'écarte
 aucune ligne pour son petit nombre — [la fiche](../../../../../docs/tasks/cyberpunk/E14-simulations/5.1-l-ecran-des-campagnes.md#livree). Une campagne et une
 comparaison y montrent aussi [les courbes de leurs values](../values/README.md#ecran).
@@ -124,6 +139,13 @@ docker compose restart worker    # pour relire tout de suite un code changé ; i
 - **Arrêté pendant une campagne** (`make stop`, `docker compose restart worker`), il la coupe et la laisse `running` ; il la rejoue de sa graine une fois passées
   deux heures depuis sa prise. Son arrêt de toutes les cinq minutes, lui, attend la fin de la campagne. Une ligne
   `running` laissée par la commande, elle, n'a pas de message : personne ne la reprend, et rien dans la réponse ne les distingue.
+<a id="suivre"></a>
+- **La progression est dans la réponse** : `progress` vaut `{"games":1200,"at":"…","silent":false}` pendant qu'elle se joue, les parties finies et l'heure où le
+  `worker` l'a écrit, `games` étant alors le total ; `null` quand rien ne la dit — pas encore prise, lancée par la commande, plus en cours —, ce qui n'est pas
+  zéro. `silent` devient vrai après trois écritures manquées, trente secondes au moins : le `worker` s'est arrêté, la ligne ne se lit plus comme une campagne qui avance.
+  La fin et l'échec l'effacent.
+- **`SIMULATION_PROGRESS_SECONDS`** règle son rythme : 5 secondes dans `.env`, une autre valeur dans `.env.local`, `0` la coupe — le moteur ne compte alors
+  rien. Le `worker` la relit dans les cinq minutes, ou à `docker compose restart worker`.
 - **`failed` ne dit pas pourquoi**, ni si le service était éteint. Lancée par l'API, sa cause est dans
   `docker compose exec php php bin/console messenger:failed:show`. Elle ne se relance pas : on en crée une autre.
 - L'attente est d'une heure, sans réglage ; au-delà, la commande et son `--timeout`.

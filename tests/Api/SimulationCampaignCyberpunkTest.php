@@ -34,7 +34,7 @@ final class SimulationCampaignCyberpunkTest extends WebTestCase
         $created = $this->call(201, 'POST', self::PATH, ['configuration' => $configuration, 'seed' => 11]);
 
         self::assertSame(
-            ['id', 'status', 'seed', 'scenario', 'games', 'configuration', 'settings', 'createdAt'],
+            ['id', 'status', 'seed', 'scenario', 'games', 'progress', 'configuration', 'settings', 'createdAt'],
             array_keys($created),
         );
         self::assertSame(['created', 11, null, null], [
@@ -96,6 +96,61 @@ final class SimulationCampaignCyberpunkTest extends WebTestCase
 
         self::assertSame('ALREADY_LAUNCHED', $this->call(409, 'POST', self::PATH . "/{$id}/launch")['code']);
         self::assertSame([], $this->sent());
+    }
+
+    public function test_a_running_campaign_says_its_games_done_only_when_a_process_wrote_them(): void
+    {
+        $id = $this->create();
+        $this->call(202, 'POST', self::PATH . "/{$id}/launch");
+        self::assertNull($this->call(200, 'GET', self::PATH . '/' . $id)['progress']);
+
+        $read = [];
+        foreach (['0 seconds', '1 hour'] as $ago) {
+            $this->connection->executeStatement(
+                'UPDATE simulation_campaigns SET games = 7200, progress = 1200, progress_at = ? WHERE id = ?',
+                [(new \DateTimeImmutable("-{$ago}"))->format('Y-m-d H:i:s'), $id],
+            );
+            $this->manager()->clear();
+            $one = $this->call(200, 'GET', self::PATH . '/' . $id);
+            self::assertSame($one['progress'], $this->call(200, 'GET', self::PATH)[0]['progress']);
+            self::assertSame(['games', 'at', 'silent'], array_keys($one['progress']));
+            $read[] = [$one['games'], $one['progress']['games'], $one['progress']['silent']];
+        }
+
+        self::assertSame([[7200, 1200, false], [7200, 1200, true]], $read);
+    }
+
+    /** The worker's own path: the engine is asked for its progress, and the lines it streams end in the synthesis. */
+    public function test_the_handler_follows_the_campaign_the_engine_streams(): void
+    {
+        $synthesis = self::vector()['synthesis'];
+        $id = $this->create();
+        $this->call(202, 'POST', self::PATH . "/{$id}/launch");
+        $asked = null;
+        $this->engine->setResponseFactory(static function (string $method, string $url, array $options) use (
+            &$asked,
+            $synthesis,
+        ): MockResponse {
+            if ('GET' === $method) {
+                return self::health();
+            }
+            $asked = json_decode($options['body'], true)['progressEvery'] ?? null;
+            $envelope = '{"contract":"1.4","content":"1.12",';
+
+            return new MockResponse([
+                $envelope . '"progress":{"done":0,"total":16}}' . "\n",
+                $envelope . '"result":' . json_encode($synthesis, \JSON_THROW_ON_ERROR) . "}\n",
+            ]);
+        });
+
+        $this->play($id);
+
+        self::assertSame(5, $asked);
+        $read = $this->call(200, 'GET', self::PATH . '/' . $id);
+        self::assertSame(
+            ['finished', $synthesis['games'], null, $synthesis],
+            [$read['status'], $read['games'], $read['progress'], $read['synthesis']],
+        );
     }
 
     public function test_the_handler_plays_a_launched_campaign_once_and_only_a_launched_one(): void
@@ -221,7 +276,7 @@ final class SimulationCampaignCyberpunkTest extends WebTestCase
         $this->call(202, 'POST', self::PATH . "/{$id}/launch");
         $this->engine->setResponseFactory(static fn (string $method): MockResponse => 'GET' === $method
             ? self::health()
-            : new MockResponse('{"contract":"1.3","content":"1.11","result":'
+            : new MockResponse('{"contract":"1.4","content":"1.12","result":'
                 . json_encode(self::vector()['synthesis'], \JSON_THROW_ON_ERROR) . '}'));
         $this->play($id);
     }
@@ -235,7 +290,7 @@ final class SimulationCampaignCyberpunkTest extends WebTestCase
 
     private static function health(): MockResponse
     {
-        return new MockResponse('{"contract":"1.3","games":{"cyberpunk_tcg":"1.11"},"threads":1,'
+        return new MockResponse('{"contract":"1.4","games":{"cyberpunk_tcg":"1.12"},"threads":1,'
             . '"settings":{"cyberpunk_tcg":{"maxThreads":12}}}');
     }
 

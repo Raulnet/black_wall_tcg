@@ -3,7 +3,7 @@
 import { ask } from './api.js';
 import { el, standingNote } from './dom.js';
 import { open, repeat } from './game.js';
-import { flattened, moment, number, standing } from './read.js';
+import { flattened, gamesOf, moment, standing } from './read.js';
 
 const page = await open();
 const url = `${page.api.campaigns}/${page.api.campaign}`;
@@ -23,11 +23,15 @@ async function read() {
 
         return drawn.startsWith('running');
     }
-    const state = campaign.status + (campaign.settings === null ? '' : ' with settings');
+    const state = [
+        campaign.status, campaign.settings !== null, campaign.progress === null ? null : campaign.progress.silent,
+    ].join(' ');
     if (state !== drawn) {
         drawn = state;
         draw(campaign);
     }
+    // Elle seule bouge pendant une campagne : redessiner la page refermerait ce qu'on y a déplié.
+    summary.querySelector('[data-games]').textContent = gamesOf(campaign);
 
     return campaign.status === 'running';
 }
@@ -40,7 +44,7 @@ function draw(campaign) {
         el('p', { class: 'text-body-secondary' }, detail),
         el('div', { class: 'row row-cols-2 row-cols-lg-4 g-4 mb-3' },
             stat('State', campaign.status, { 'data-status': campaign.status }),
-            stat('Games', campaign.games === null ? '—' : number(campaign.games)),
+            stat('Games', gamesOf(campaign), { 'data-games': true, 'aria-live': 'off' }),
             stat('Seed', String(campaign.seed)),
             stat('Created', moment(campaign.createdAt))),
         stand === null ? '' : el('div', { class: `alert ${campaign.status === 'failed' ? 'alert-danger' : 'alert-warning'}` },

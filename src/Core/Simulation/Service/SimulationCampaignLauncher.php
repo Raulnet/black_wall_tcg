@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Core\Simulation\Service;
 
 use App\Core\Game\Entity\Game;
+use App\Core\Simulation\CampaignProgress;
 use App\Core\Simulation\Entity\SimulationCampaign;
 use App\Core\Simulation\Native\NativeGameEngineFailed;
 use App\Core\Simulation\Native\NativeGameEngineUnavailable;
@@ -23,7 +24,11 @@ use Doctrine\ORM\EntityManagerInterface;
  * **Une campagne se lance une fois** : `created`, puis `running`, puis `finished` avec sa synthèse, ou `failed` sans
  * elle. {@see claim()} la prend, {@see carryOut()} la joue : le même processus fait les deux ({@see run()}), ou un
  * autre fait le second ({@see SimulationCampaignQueue}). `running` sans réglages : prise, et aucun processus n'a
- * commencé. Un processus tué pendant la campagne la laisse `running`.
+ * commencé. Un processus tué pendant la campagne la laisse `running`, avec la dernière progression qu'il a dite.
+ *
+ * <a id="progression"></a>
+ * **Une progression se demande** ({@see CampaignProgress}) et ne se stocke que par qui la demande
+ * ({@see SimulationCampaignTracker}) ; elle n'a de sens que pendant la campagne, dont la fin et l'échec l'effacent.
  */
 final readonly class SimulationCampaignLauncher
 {
@@ -68,11 +73,14 @@ final readonly class SimulationCampaignLauncher
      * @throws NativeGameEngineUnavailable
      * @throws NativeGameEngineFailed
      */
-    public function run(SimulationCampaign $campaign, float $timeout): PlayedCampaign
-    {
+    public function run(
+        SimulationCampaign $campaign,
+        float $timeout,
+        ?CampaignProgress $progress = null,
+    ): PlayedCampaign {
         $this->claim($campaign);
 
-        return $this->carryOut($campaign, $timeout);
+        return $this->carryOut($campaign, $timeout, $progress);
     }
 
     /**
@@ -103,22 +111,28 @@ final readonly class SimulationCampaignLauncher
      * @throws NativeGameEngineUnavailable
      * @throws NativeGameEngineFailed
      */
-    public function carryOut(SimulationCampaign $campaign, float $timeout): PlayedCampaign
-    {
+    public function carryOut(
+        SimulationCampaign $campaign,
+        float $timeout,
+        ?CampaignProgress $progress = null,
+    ): PlayedCampaign {
         if (SimulationCampaignStatus::Running !== $campaign->getStatus()) {
             throw new \LogicException(sprintf('La campagne %d n\'est pas lancée.', (int) $campaign->getId()));
         }
         $game = $campaign->getGame();
         try {
+            // Rejouée après un processus tué, elle repart de rien.
+            $campaign->setGames(null)->setProgress(null);
             $campaign->setSettings($this->campaigns->settings($game, $timeout) ?? throw self::without($game));
             $this->manager->flush();
-            $played = $this->play($campaign, $timeout);
+            $played = $this->play($campaign, $timeout, $progress);
             $campaign
                 ->setGames($played->games)
+                ->setProgress(null)
                 ->setSynthesis($played->synthesis)
                 ->setStatus(SimulationCampaignStatus::Finished);
         } catch (\Throwable $failure) {
-            $campaign->setStatus(SimulationCampaignStatus::Failed);
+            $campaign->setGames(null)->setProgress(null)->setStatus(SimulationCampaignStatus::Failed);
             throw $failure;
         } finally {
             $this->manager->flush();
@@ -139,8 +153,11 @@ final readonly class SimulationCampaignLauncher
      * @throws NativeGameEngineUnavailable
      * @throws NativeGameEngineFailed
      */
-    public function play(SimulationCampaign $campaign, float $timeout): PlayedCampaign
-    {
+    public function play(
+        SimulationCampaign $campaign,
+        float $timeout,
+        ?CampaignProgress $progress = null,
+    ): PlayedCampaign {
         $game = $campaign->getGame();
         $settings = $campaign->getSettings()
             ?? $this->campaigns->settings($game, $timeout)
@@ -152,6 +169,7 @@ final readonly class SimulationCampaignLauncher
             $campaign->getSeed(),
             $settings,
             $timeout,
+            $progress,
         ) ?? throw self::without($game);
     }
 

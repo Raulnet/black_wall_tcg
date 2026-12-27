@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Tests\Core\Simulation;
 
 use App\Core\Game\Entity\Game;
+use App\Core\Simulation\CampaignProgress;
 use App\Core\Simulation\Entity\SimulationCampaign;
 use App\Core\Simulation\Native\NativeGameEngineFailed;
 use App\Core\Simulation\PlayedCampaign;
 use App\Core\Simulation\Service\SimulationCampaignLauncher;
 use App\Core\Simulation\Service\SimulationCampaignService;
+use App\Core\Simulation\Service\SimulationCampaignTracker;
 use App\Core\Simulation\SimulationCampaignRefused;
 use App\Core\Simulation\SimulationScenarioRefused;
 use Doctrine\ORM\EntityManagerInterface;
@@ -101,6 +103,34 @@ final class SimulationCampaignLauncherTest extends KernelTestCase
         self::assertSame([['failed', null, '{"fils":12}', null]], $this->rows());
     }
 
+    /** Écrite pendant la campagne, effacée par sa fin comme par son échec. */
+    public function test_a_followed_campaign_writes_its_progress_until_it_ends(): void
+    {
+        $tracker = new SimulationCampaignTracker($this->manager, 5);
+        $during = [];
+        foreach ([false, true] as $fails) {
+            $launcher = $this->launcher(function (?CampaignProgress $progress) use (&$during, $fails): void {
+                self::assertSame(5, $progress?->every);
+                foreach ([0, 3] as $done) {
+                    ($progress->tell)($done, 4);
+                    $during[] = $this->progress();
+                }
+                !$fails || throw new NativeGameEngineFailed('en panne');
+            });
+            $campaign = $launcher->create($this->game('un-jeu' . (int) $fails), [], 11);
+            try {
+                $launcher->run($campaign, 1, $tracker->follow($campaign));
+            } catch (NativeGameEngineFailed) {
+            }
+            $during[] = $this->progress();
+        }
+
+        self::assertSame([
+            ['running', 4, 0, true], ['running', 4, 3, true], ['finished', 4, null, false],
+            ['running', 4, 0, true], ['running', 4, 3, true], ['failed', null, null, false],
+        ], $during);
+    }
+
     public function test_a_campaign_is_launched_once_and_played_again_without_a_trace(): void
     {
         $launcher = $this->launcher();
@@ -148,7 +178,7 @@ final class SimulationCampaignLauncherTest extends KernelTestCase
     }
 
     /**
-     * @param (\Closure(): mixed)|null $during ce qui se passe pendant la campagne
+     * @param (\Closure(?CampaignProgress): mixed)|null $during ce qui se passe pendant la campagne
      * @param array{array<string, mixed>, int, array<string, mixed>, float}|null $asked ce que le plugin a reçu
      */
     private function launcher(?\Closure $during = null, ?array &$asked = null): SimulationCampaignLauncher
@@ -158,16 +188,20 @@ final class SimulationCampaignLauncherTest extends KernelTestCase
             int $seed,
             array $settings,
             float $wait,
+            ?CampaignProgress $progress,
         ) use ($during, &$asked): PlayedCampaign {
             $asked = [$configuration, $seed, $settings, $wait];
-            null === $during || $during();
+            null === $during || $during($progress);
 
             return new PlayedCampaign(4, ['parties' => [1, 3]]);
         };
 
         return new SimulationCampaignLauncher(
             new SimulationCampaignService(
-                [new CampaignsOfOneGame('un-jeu', $play)],
+                array_map(
+                    static fn (string $slug) => new CampaignsOfOneGame($slug, $play),
+                    ['un-jeu', 'un-jeu0', 'un-jeu1'],
+                ),
                 $this->manager->getRepository(SimulationCampaign::class),
             ),
             $this->manager,
@@ -181,6 +215,15 @@ final class SimulationCampaignLauncherTest extends KernelTestCase
             'SELECT c.status, c.games, c.settings, c.synthesis FROM simulation_campaigns c'
             . ' JOIN game g ON g.id = c.game_id WHERE g.slug LIKE \'un-%\' ORDER BY c.id',
         );
+    }
+
+    /** @return list<mixed> l'état, le total, les parties finies, et si leur date est écrite, de la dernière campagne */
+    private function progress(): array
+    {
+        return $this->manager->getConnection()->fetchNumeric(
+            'SELECT status, games, progress, progress_at IS NOT NULL FROM simulation_campaigns '
+            . 'ORDER BY id DESC LIMIT 1',
+        ) ?: [];
     }
 
     private function game(string $slug): Game
