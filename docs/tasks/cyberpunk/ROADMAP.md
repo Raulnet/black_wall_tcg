@@ -1,6 +1,6 @@
 # Cyberpunk TCG — feuille de route
 
-**Chantier :** `cyberpunk` · **Statut :** écrite le 2026-12-08, E0 → E6 fermées, E7 à une task de sa fermeture, E8 fermée le 2026-12-13, E9 en cours (paliers A et B cadrés), E10 décrite et non cadrée, E11 fermée le 2026-12-23, E12 fermée le 2026-12-24, E13 fermée le 2026-12-23, E17 cadrée le 2026-12-27, E18 à E20 décrites le 2026-12-27 et non cadrées, à cadrer avant E10
+**Chantier :** `cyberpunk` · **Statut :** écrite le 2026-12-08, E0 → E6 fermées, E7 à une task de sa fermeture, E8 fermée le 2026-12-13, E9 en cours (paliers A et B cadrés), E10 décrite et non cadrée, E11 fermée le 2026-12-23, E12 fermée le 2026-12-24, E13 fermée le 2026-12-23, E17 cadrée le 2026-12-27, E18 cadrée le 2026-12-28, E19 et E20 décrites le 2026-12-27 et non cadrées, E19 à cadrer avant E10
 ([ADR 0661](../../adr/0661-cyberpunk-et-one-piece-recoivent-une-ia-cyberpunk-commence-par-son-moteur-et-le-demarrage-d-une-partie.md)) ·
 **Source :** demande Raulnet du 2026-12-08 (« *il va donc falloir prévoir une IA aussi pour cyberpunk et OnePiece* »,
 « *en premier il faut le moteur et démarer une partie* »), [`.agent/plugin.md`](../../../.agent/plugin.md)
@@ -33,7 +33,7 @@ tasks avec Raulnet **au moment de la démarrer**, jamais avant.
 | **E15** | [Siège MCTS](E15-siege-mcts/README.md) | décider par une recherche MCTS sans plan, et compter les combos qu'elle joue | douze tasks livrées le 2026-12-27 (ADR 0896, ADR 0897, ADR 0912) ; l'étude des trois scénarios reste à jouer (ADR 0922) |
 | **E16** | [Values](E16-values/README.md) | déclarer les values d'un deck, les mesurer contre les règles et contre l'adversaire, et lire le comportement du deck sur leur courbe | cadrée le 2026-12-25 et le 2026-12-26 (treize fiches — ADR 0908, ADR 0909, ADR 0910, ADR 0911), 13/13 |
 | **E17** | [Playbook](E17-playbook/README.md) | écrire le livre d'un deck : ses plays, tirés des combos que les campagnes découvrent, avec leur ligne, leurs dérives et leur poids par matchup | cadrée le 2026-12-27 (quatorze fiches — ADR 0923, ADR 0926, ADR 0927, ADR 0928, ADR 0929), 0/14 |
-| **E18** | [Plans de jeu et mulligan](#e18) | donner à un deck un plan de jeu par adversaire et par main de départ, et une réponse au mulligan | décrite le 2026-12-27 (ADR 0924, ADR 0925), non cadrée |
+| **E18** | [Plans de jeu et mulligan](E18-plans-de-jeu-et-mulligan/README.md) | donner à un deck ses plans de jeu, des suites de plays dans le temps, et répondre pour toute main de départ s'il faut la garder | cadrée le 2026-12-28 (quatorze fiches — ADR 0924, ADR 0925, ADR 0930), 0/14 |
 | **E19** | [Siège à plan](#e19) | faire jouer son livre à un siège, mulligan compris, et le mesurer contre la recherche | décrite le 2026-12-27 (ADR 0926), non cadrée |
 | **E20** | [Boucle de découverte](#e20) | rejouer découverte et livres jusqu'à ce que plus rien ne bouge | décrite le 2026-12-27 (ADR 0926), non cadrée |
 
@@ -114,20 +114,14 @@ c'est dans Cyberpunk qu'ils se construisent ([ADR 0923](../../adr/0923-riftbound
 - **Ce qu'elle laisse derrière elle** : le retour après un BREAK et les conditions d'un play, pour E18 ; la mémoire du play décidé, pour E19 ; la table en base et l'écran du livre.
 
 <a id="e18"></a>
-### E18 — Plans de jeu et mulligan (décrite, non cadrée)
+### E18 — Plans de jeu et mulligan (cadrée le 2026-12-28)
 
-- **Objectif** : un deck de Cyberpunk TCG a un plan de jeu par adversaire et par main de départ ([ADR 0924](../../adr/0924-un-plan-de-jeu-decouvert-par-simulation-vaut-par-sa-decouverte-et-un-deck-en-a-un-par-archetype-adverse-et-par-main-de-depart.md)), et son
-  playbook dit, pour une main, s'il faut la garder ou la changer ([ADR 0925](../../adr/0925-la-decouverte-produit-aussi-les-mains-de-depart-et-le-mulligan-se-decide-par-la-chance-d-une-main-meilleure.md)).
-- **Critère de sortie proposé** : un plan se dérive des campagnes stockées et s'écrit au playbook avec sa provenance ;
-  une main se range par ce qu'elle ouvre, main partielle comprise ; la chance de repiocher une main meilleure est
-  calculée sur la liste et publiée à côté de l'écart mesuré entre garder et changer ; le volume qu'une cellule deck,
-  adversaire, main demande est dimensionné et publié.
-- **Ce qu'elle attend** : le playbook (E17) ; la synthèse d'une campagne par adversaire, position et main de départ
-  (E14).
-- **⚖️ qui y tombent** : ce qui désigne les pièces de la main ultime d'un plan, et ce que pèse chacune ; la liste fermée
-  de ce qu'une carte hors plan peut être ; ce que la vente d'une carte y change ; si le rang d'une main se dérive des
-  mains exactes déjà relevées ou demande un relevé de plus ; le retour après un BREAK, que l'ADR 0928 lui renvoie.
-- **Hors périmètre** : l'étiquette d'un deck ; l'adversaire se lit par sa signature de domaines.
+- **Objectif** : un deck de Cyberpunk TCG a des plans de jeu, chacun une suite de plays dans le temps découverte dans le parcours des parties, par adversaire et par position, et son playbook dit pour toute main de départ s'il faut la garder ou la changer, et ce qui a suivi un BREAK.
+- **Critère de sortie** : une campagne relève le parcours des plays qu'on lui nomme et ce qui suit un BREAK ; un plan de jeu et le poids des cartes en main ont leur contrat dans le playbook, à une version de plus ; les plans d'un deck, plan généraliste compris, se dérivent des campagnes stockées ; chaque carte a son poids en main et ses trois faits ; la valeur d'une main, celle d'une repioche et les chances d'une main ultime et d'une main fonctionnelle se calculent ; une commande dit ce que le livre répond pour une main, main partielle comprise ; la réponse calculée est publiée à côté de l'écart mesuré entre garder et changer ; les plans et les réponses des dix listes sont publiés depuis la série d'E17 rejouée, chaque nombre avec son échantillon.
+- **Ce qu'elle attend** : le playbook (E17), dont elle étend le livre et rejoue la série.
+- **Ses décisions** : [ADR 0924](../../adr/0924-un-plan-de-jeu-decouvert-par-simulation-vaut-par-sa-decouverte-et-un-deck-en-a-un-par-archetype-adverse-et-par-main-de-depart.md), [ADR 0925](../../adr/0925-la-decouverte-produit-aussi-les-mains-de-depart-et-le-mulligan-se-decide-par-la-chance-d-une-main-meilleure.md), et [ADR 0930](../../adr/0930-un-plan-de-jeu-est-une-suite-de-plays-dans-le-temps-decouverte-par-le-parcours-des-parties-et-le-mulligan-se-calcule-des-poids-des-cartes.md) — un plan est une suite de plays dans le temps, découverte par le parcours des parties ; le mulligan se calcule des poids des cartes ; ce qui suit un BREAK se relève.
+- **Ce qu'elle laisse derrière elle** : le choix d'un plan en partie, la réponse au mulligan jouée, le DRIFT choisi et le retour après un BREAK, pour le siège d'E19 ; le frein à l'oscillation de l'ADR 0886, à poser à son cadrage.
+- **Hors périmètre** : l'étiquette d'un deck ; l'adversaire se lit par sa signature de domaines. Toute série longue.
 
 <a id="e19"></a>
 ### E19 — Siège à plan (décrite, non cadrée)

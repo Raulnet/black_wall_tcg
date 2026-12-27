@@ -41,7 +41,7 @@ Quatorze tasks, cadrées le 2026-12-27.
 
 **Ordre de lancement** : 1.1 ; 1.2 ; 1.3 ; 2.3 ; 2.1 ; 2.2 ; 2.4 ; 4.3 ; 3.1 ; 3.2 ; 3.3 ; 4.1 ; 4.2 ; 5.1. Une seule fiche tourne à la fois. Les trois contrats ne touchent aucun code et se relisent avant d'ouvrir la vague 2. La 4.3 passe dès que les relevés existent : c'est elle qui donne à Raulnet les commandes à lancer, et la 5.1 attend ses campagnes. Les fiches 3.1 à 4.2 se développent sur une campagne courte, sans attendre.
 
-**Ce qui attend Raulnet en route** : la relecture des lectures du contrat des issues (1.1) ; le volume des campagnes (4.3), qu'il lance lui-même ; la relecture du premier livre (5.1).
+**Ce qui attend Raulnet en route** : la relecture des lectures du contrat des issues (1.1) ; le volume des campagnes (4.3), qu'il lance lui-même, courtes pour le moment (ADR 0930) ; la relecture du premier livre (5.1).
 
 ## Vagues
 
