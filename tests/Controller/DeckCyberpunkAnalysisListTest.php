@@ -61,7 +61,7 @@ final class DeckCyberpunkAnalysisListTest extends WebTestCase
             ['game' => $this->game, 'imported' => true],
             ['name' => 'ASC'],
         );
-        self::assertCount(9, $decks);
+        self::assertCount(10, $decks);
         $ids = array_map(static fn (Deck $deck): int => (int) $deck->getId(), $decks);
         foreach (['missing', 'outdated'] as $criterion) {
             self::assertStringContainsString('gig control GGY', $this->list($criterion), 'never analysed yet');

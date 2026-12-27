@@ -13,7 +13,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * The matrix cards × keys — cyberpunk E7/2.1 — of the nine reference lists `make db-test` imports, prepared from
+ * The matrix cards × keys — cyberpunk E7/2.1 — of the ten reference lists `make db-test` imports, prepared from
  * the graph `CyberpunkBuildInteractions` serves: its dimensions are the counts of the survey
  * (`docs/tasks/cyberpunk/E7-vues-des-interactions/0.1-ce-que-la-matrice-et-le-sankey-demandent.md#mesures-cp-e7-0-1`)
  * — linked cards, keys, rules, the non-empty cells of the cards' rows, the cells a card both provides and demands,
@@ -27,6 +27,7 @@ final class CyberpunkInteractionMatrixListsTest extends KernelTestCase
      */
     private const array SURVEY = [
         'gig control GGY' => [16, 10, 0, 4, 3, 41, 6, 6],
+        'BBG Heavy draw' => [19, 10, 2, 0, 3, 51, 4, 5],
         'Hanako Control BBG' => [18, 13, 2, 3, 3, 51, 4, 5],
         'IDEAL BLUE MONO BBB' => [22, 9, 0, 0, 4, 54, 2, 6],
         'OLA RRG' => [17, 13, 0, 3, 4, 40, 5, 7],

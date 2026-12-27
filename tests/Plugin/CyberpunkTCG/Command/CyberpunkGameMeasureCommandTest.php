@@ -42,14 +42,14 @@ final class CyberpunkGameMeasureCommandTest extends TestCase
         self::assertSame(Command::SUCCESS, $status, $display);
         $runs = json_decode(substr($display, 0, (int) strrpos($display, '}') + 1), true, flags: \JSON_THROW_ON_ERROR);
         self::assertIsArray($runs);
-        self::assertCount(81, $runs['baseline']);
-        self::assertCount(648, $runs['plans']);
+        self::assertCount(100, $runs['baseline']);
+        self::assertCount(800, $runs['plans']);
         self::assertSame([null], array_values(array_unique(array_column(
             [...$runs['baseline'], ...$runs['plans']],
             'failure',
         ))));
         self::assertSame([3], array_values(array_unique(array_column($runs['baseline'], 'facts'))));
-        self::assertCount(81, $runs['games']);
+        self::assertCount(100, $runs['games']);
         self::assertSame([null], array_values(array_unique(array_column($runs['games'], 'failure'))));
         self::assertNotContains(null, array_column($runs['games'], 'cause'), 'every game has ended');
         self::assertSame(['baseline', 'plans', 'games'], array_keys($runs));
@@ -83,7 +83,7 @@ final class CyberpunkGameMeasureCommandTest extends TestCase
             $reports[$format] = $tester->getDisplay();
         }
         $runs = json_decode($reports['json'], true, flags: \JSON_THROW_ON_ERROR);
-        self::assertSame([[4, 'gig_control_ggy', 'ola_rrg_jackie']], array_map(
+        self::assertSame([[4, 'bbg_meta_2026', 'ola_rrg']], array_map(
             static fn (array $run): array => [$run['seed'], $run['first'], $run['second']],
             $runs['games'],
         ));
@@ -118,9 +118,9 @@ final class CyberpunkGameMeasureCommandTest extends TestCase
 
         $display = $tester->getDisplay();
         self::assertSame(Command::SUCCESS, $status, $display);
-        self::assertSame(array_fill(0, 162, 'play'), $asked);
+        self::assertSame(array_fill(0, 200, 'play'), $asked);
         self::assertStringContainsString('Moteur : rust', $display);
-        self::assertSame(2, preg_match_all('/^ +[12] +81 +2\.000 +5\.000 +\d+\.\d{3} +500\.0 +200\.0 /m', $display));
+        self::assertSame(2, preg_match_all('/^ +[12] +100 +2\.000 +5\.000 +\d+\.\d{3} +500\.0 +200\.0 /m', $display));
         foreach (['Moteur seul, parties/s sur 2 passage(s) : min 500.00, médiane 500.00, max 500.00.',
             'Service seul, parties/s sur 2 passage(s) : min 200.00, médiane 200.00, max 200.00.',
             'Vu de PHP, parties/s sur 2 passage(s) : min ', 'Client : PHP '] as $line) {
@@ -142,7 +142,7 @@ final class CyberpunkGameMeasureCommandTest extends TestCase
         $status = $tester->execute(['--speed' => '1', '--no-fingerprint' => true]);
 
         self::assertSame(Command::SUCCESS, $status, $tester->getDisplay());
-        self::assertSame(81, $refused);
+        self::assertSame(100, $refused);
         self::assertStringContainsString('une partie à la fois, sans son empreinte.', self::said($tester));
     }
 
@@ -161,9 +161,9 @@ final class CyberpunkGameMeasureCommandTest extends TestCase
 
         $display = $tester->getDisplay();
         self::assertSame(Command::SUCCESS, $status, $display);
-        self::assertSame(162, $asked);
+        self::assertSame(200, $asked);
         self::assertStringContainsString('4 partie(s) à la fois.', self::said($tester));
-        self::assertSame(2, preg_match_all('/^ +[12] +81 +2\.000 +5\.000 +\d+\.\d{3} +\d+\.\d +162 /m', $display));
+        self::assertSame(2, preg_match_all('/^ +[12] +100 +2\.000 +5\.000 +\d+\.\d{3} +\d+\.\d +200 /m', $display));
         self::assertStringContainsString('Vu de PHP, parties/s sur 2 passage(s) : min ', $display);
 
         $down = self::tester(parallel: static fn (): never => throw new TransportException('Connection refused'));
@@ -192,7 +192,7 @@ final class CyberpunkGameMeasureCommandTest extends TestCase
             ['http_code' => 501],
         )));
 
-        self::assertSame(Command::FAILURE, $tester->execute(['--seed' => '80']));
+        self::assertSame(Command::FAILURE, $tester->execute(['--seed' => '99']));
         self::assertStringContainsString('not_migrated', $tester->getDisplay());
     }
 
@@ -202,9 +202,9 @@ final class CyberpunkGameMeasureCommandTest extends TestCase
             => 'play' === $route ? ['fingerprint' => 'autre'] + $result : $result;
         $tester = self::tester((new RelayedEngine($alter))->whole());
 
-        self::assertSame(Command::FAILURE, $tester->execute(['--seed' => '80']));
+        self::assertSame(Command::FAILURE, $tester->execute(['--seed' => '99']));
         self::assertStringContainsString(
-            'yyr_river contre yyr_river, graine 80, partie entière : the game resumed from JSON differs.',
+            'yyr_river contre yyr_river, graine 99, partie entière : the game resumed from JSON differs.',
             (string) preg_replace('/\s+/', ' ', $tester->getDisplay()),
         );
     }
@@ -313,8 +313,8 @@ final class CyberpunkGameMeasureCommandTest extends TestCase
         yield 'a seed and --speed' => [['--seed' => '4', '--speed' => '1'], 'pas de --seed'];
         yield 'a seed and --write' => [['--seed' => '4', '--write' => true], '--write : le rapport suivi'];
         yield 'a seed and --check' => [['--seed' => '4', '--check' => true], '--check compare toutes les parties'];
-        yield 'a seed past the last pair' => [['--seed' => '81'], '--seed : une graine de la mesure, de 0 à 80'];
-        yield 'a seed that is no number' => [['--seed' => 'x'], '--seed : une graine de la mesure, de 0 à 80'];
+        yield 'a seed past the last pair' => [['--seed' => '100'], '--seed : une graine de la mesure, de 0 à 99'];
+        yield 'a seed that is no number' => [['--seed' => 'x'], '--seed : une graine de la mesure, de 0 à 99'];
     }
 
     /** The command, its native engine never answering unless one is given. */

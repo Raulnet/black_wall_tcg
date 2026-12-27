@@ -47,7 +47,7 @@ Celle-ci joue 2 adversaires × 1 000 graines × 8 variantes, soit 16 000 parties
 ```bash
 make cyberpunk-campaign-launch ARGS="var/campagne.json --seed=11"   # la joue et la stocke
 make cyberpunk-campaign-launch ARGS="var/campagne.json --dry-run"   # la joue, n'écrit rien
-make cyberpunk-campaign-launch ARGS="var/campagne.json --scenario=neuf-listes"   # la range avec les autres de ce nom
+make cyberpunk-campaign-launch ARGS="var/campagne.json --scenario=dix-listes"   # la range avec les autres de ce nom
 make cyberpunk-campaign-launch ARGS=--replay=3                      # rejoue la campagne 3 et compare
 make cyberpunk-campaign-launch ARGS="var/campagne.json -v"          # montre où elle en est ; `ARGS="--replay=3 -v"` aussi
 ```
@@ -110,7 +110,7 @@ le corps de `POST …/simulation-campaigns`, et ne change plus. Il ne change rie
 values de la campagne se situent. Rien d'autre ne le crée : « X decks contre X decks » est X campagnes créées sous le même nom. Le formulaire n'en demande pas ;
 une campagne créée à l'écran est donc son propre scénario.
 
-**Un exemple à grande échelle** : [la première étude](../study/README.md), 41 campagnes sur les neuf listes, leurs configurations suivies.
+**Un exemple à grande échelle** : [la première étude](../study/README.md), 41 campagnes sur neuf listes, leurs configurations suivies.
 
 <a id="ecran"></a>
 ## La créer, la lire et en comparer deux à l'écran
@@ -232,6 +232,7 @@ différentes peuvent l'avoir aussi.
 
 | Liste | Signature |
 |---|---|
+| `bbg_meta_2026` | `bbg` |
 | `gig_control_ggy` | `ggy` |
 | `hanako_control_bbg` | `bbg` |
 | `ideal_blue_mono_bbb` | `bbb` |

@@ -1,22 +1,22 @@
-# La recherche contre `baseline`, sur les neuf listes
+# La recherche contre `baseline`, sur les dix listes
 
 <a id="etude"></a>
 
-> **L'étude n'est pas jouée.** Les tables d'aujourd'hui portent **trois parties**, une par scénario, jouées le 2026-12-27 pour vérifier que tout s'enchaîne. Elles ne mesurent rien, et cette page n'en tire aucun chiffre.
+> **L'étude n'est pas jouée.** Les tables d'aujourd'hui portent **trois parties**, une par scénario, jouées le 2026-12-27 pour vérifier que tout s'enchaîne. Elles ne mesurent rien, et cette page n'en tire aucun chiffre. Elles datent d'avant la dixième liste, `bbg_meta_2026` : leur total « sur 243 » en compte neuf, et sa page naîtra avec le premier `-tables`.
 
 Les mêmes parties sous trois scénarios, qui ne diffèrent que par qui joue ([ADR 0912](../../../../../../docs/adr/0912-le-siege-mcts-imagine-un-adversaire-qui-cherche-note-un-tirage-par-la-fin-de-partie-et-se-publie-contre-baseline.md)). Née avec la fiche
 [cyberpunk E15/5.1](../../../../../../docs/tasks/cyberpunk/E15-siege-mcts/5.1-les-trois-scenarios.md).
 
 | Le deck étudié est joué par | L'adversaire par | Son [scénario](../../values/README.md#scenario) |
 |---|---|---|
-| `mcts` | `mcts` | `nine-lists-mcts-mcts` |
-| `baseline` | `mcts` | `nine-lists-baseline-mcts` |
-| `mcts` | `baseline` | `nine-lists-mcts-baseline` |
+| `mcts` | `mcts` | `ten-lists-mcts-mcts` |
+| `baseline` | `mcts` | `ten-lists-baseline-mcts` |
+| `mcts` | `baseline` | `ten-lists-mcts-baseline` |
 
 | Où | Ce qu'on y trouve |
 |---|---|
 | **[`tables.md`](tables.md)** | par liste, adversaire et position, les trois taux de victoire côte à côte, chacun avec ses parties ; l'empreinte de chaque campagne |
-| une page par liste, `gig_control_ggy.md` à `yyr_river.md` | ce que la recherche choisit à côté de ce que `baseline` choisit, ses effets optionnels, ses combos |
+| une page par liste, `bbg_meta_2026.md` à `yyr_river.md` | ce que la recherche choisit à côté de ce que `baseline` choisit, ses effets optionnels, ses combos |
 | ce fichier | ce que l'étude joue, comment la jouer, comment la lire |
 
 Les tables sont générées. **Ce fichier n'en recopie aucun chiffre.**
@@ -24,7 +24,7 @@ Les tables sont générées. **Ce fichier n'en recopie aucun chiffre.**
 <a id="joue"></a>
 ## Ce qu'elle joue
 
-**27 campagnes** : chacune des neuf listes contre les neuf, la sienne comprise, sous chaque scénario, à la graine de campagne 11. Au volume par défaut, 288 parties chacune, **7 776 en tout**.
+**30 campagnes** : chacune des dix listes contre les dix, la sienne comprise, sous chaque scénario, à la graine de campagne 11. Au volume par défaut, 320 parties chacune, **9 600 en tout**.
 
 - **Le volume est un réglage** : `searchStudy.gamesPerPair` de [`native_config.json`](../../engine/native-config.md#volume-de-l-etude), **32 parties par paire de listes et par scénario** par défaut
   ([ADR 0922](../../../../../../docs/adr/0922-l-etude-du-siege-mcts-a-32-parties-par-paire-par-defaut-reglables-et-se-livre-sur-trois-parties.md)). C'est quatre graines × [les huit variantes](../../engine/campaign.md#variantes), qui
@@ -46,7 +46,7 @@ make cyberpunk-search-study-replay                 # rejoue une campagne et la c
 
 `--deck=` et `--opponent=` restreignent `-play` et `-replay` à une liste, ou à une paire ; `--limit=` borne le nombre de campagnes, `--pause=` change la minute de repos. Il faut la pile démarrée et le jeu en base.
 
-- **Elle se reprend à la campagne interrompue**, dont les parties sont perdues : au plus une demi-heure. Une campagne finie est reconnue à sa configuration, sa graine, son scénario et son budget.
+- **Elle se reprend à la campagne interrompue**, dont les parties sont perdues : une demi-heure au plus, ou à peine davantage. Une campagne finie est reconnue à sa configuration, sa graine, son scénario et son budget.
 - **Après un `Ctrl-C`, le service finit la campagne pour personne** ; `docker compose restart engine` l'arrête. À un fil, il ne répond à rien d'autre pendant une campagne, le plateau compris
   ([la règle](../../engine/campaign.md#lancer)).
 - **Un autre volume ou un autre budget est une autre étude** : les campagnes de l'ancien restent en base et ne sont ni reprises ni lues. Les tables lisent celles des réglages du moment.
@@ -56,41 +56,41 @@ make cyberpunk-search-study-replay                 # rejoue une campagne et la c
 <a id="temps"></a>
 ### Le temps du volume par défaut
 
-**De 6 h 40 à 8 h**, une nuit. Rien n'est mesuré sur l'étude elle-même ; tout vient de [la mesure du budget](../../engine/search-budget.md#temps), à 200 tirages *(calculé)* :
+**De 8 h 10 à 9 h 50**, une longue nuit. Rien n'est mesuré sur l'étude elle-même ; tout vient de [la mesure du budget](../../engine/search-budget.md#temps), à 200 tirages *(calculé)* :
 
 | | Parties | Sur un fil | À huit à la fois |
 |---|---:|---:|---:|
-| Un seul siège cherche | 5 184 | 6,7 s chacune, 9 h 40 | 17,3 s chacune, 3 h 05 |
-| Les deux cherchent, compté double | 2 592 | 13,4 s, 9 h 40 | 34,6 s, 3 h 05 |
-| Repos, 26 fois une minute | — | — | 0 h 26 |
-| **Total** | **7 776** | **19 h 20 de calcul** | **6 h 40** |
+| Un seul siège cherche | 6 400 | 6,7 s chacune, 11 h 55 | 17,3 s chacune, 3 h 50 |
+| Les deux cherchent, compté double | 3 200 | 13,4 s, 11 h 55 | 34,6 s, 3 h 50 |
+| Repos, 29 fois une minute | — | — | 0 h 29 |
+| **Total** | **9 600** | **23 h 50 de calcul** | **8 h 10** |
 
-- **Huit parties à la fois ne vont que trois fois plus vite qu'une** : chacune y dure 2,6 fois plus longtemps ([la mesure](../../engine/search-budget.md#conditions)). Les 3 h 40 de l'ADR 0922 supposaient cinq.
+- **Huit parties à la fois ne vont que trois fois plus vite qu'une** : chacune y dure 2,6 fois plus longtemps ([la mesure](../../engine/search-budget.md#conditions)). Les 3 h 40 de l'ADR 0922 supposaient cinq, et neuf listes.
 - **La borne haute** vient de la seule campagne où deux sièges cherchaient, 50 parties en 308 s sur une machine partagée ([E15/3.3](../../../../../../docs/tasks/cyberpunk/E15-siege-mcts/3.3-les-combos-comptees.md#mesures)) : 6,2 s par partie, soit
-  4 h 30 pour ce scénario.
-- Une campagne dure donc environ dix minutes, vingt à trente quand les deux sièges cherchent.
+  5 h 30 pour ce scénario.
+- Une campagne dure donc onze à douze minutes, vingt-trois à trente-trois quand les deux sièges cherchent.
 
 <a id="taille"></a>
 ### La mémoire et la taille
 
 Chaque campagne demande tout ce qu'une synthèse sait compter, [`combos`](../../engine/combos.md) compris : les compter ne coûte presque rien à côté de la recherche, les redemander coûterait une nuit.
 
-- **Dans le moteur, rien** : 3 Ko par partie, donc moins de 1 Mo pour 288. C'est le total d'une campagne qui compte, pas celui de l'étude.
-- **La synthèse** : la limite des combos la borne par signature et par position. Mesuré, 10,7 Mo pour 288 parties `baseline` contre les neuf listes ; attendu autour de 15 quand les deux sièges cherchent, soit
-  environ 400 Mo en base pour les 27 *(calculé)*.
+- **Dans le moteur, rien** : 3 Ko par partie, donc moins de 1 Mo pour 320. C'est le total d'une campagne qui compte, pas celui de l'étude.
+- **La synthèse** : la limite des combos la borne par signature et par position. Mesuré, 10,7 Mo pour 288 parties `baseline` contre neuf listes ; attendu autour de 15 quand les deux sièges cherchent, soit
+  environ 450 Mo en base pour les 30 *(calculé)*.
 - **Dans PHP** : 313 Mo au plus haut pour cette synthèse de 10,7 Mo, et pas davantage après quatre campagnes, chacune étant oubliée avant la suivante. Les 512 Mo ordinaires seraient justes à 15 : les trois cibles en donnent 1 Go.
 
-**Une campagne par liste étudiée reste la bonne unité**, comme dans [les](../README.md#campagnes) [deux autres études](../values/README.md#rejouer). Une par paire se reprendrait plus finement, mais ferait 243 lignes en base, pas moins de
-mégaoctets, et des scénarios où aucune campagne ne porte un deck contre tous. Une seule pour les neuf listes n'existe pas : une campagne étudie un deck.
+**Une campagne par liste étudiée reste la bonne unité**, comme dans [les](../README.md#campagnes) [deux autres études](../values/README.md#rejouer). Une par paire se reprendrait plus finement, mais ferait 300 lignes en base, pas moins de
+mégaoctets, et des scénarios où aucune campagne ne porte un deck contre tous. Une seule pour les dix listes n'existe pas : une campagne étudie un deck.
 
 <a id="lire"></a>
 ## Avant de lire un chiffre
 
 - **Deux colonnes se comparent si une seule chose y change.** `mcts` contre `mcts` et `baseline` contre `mcts` : le même adversaire, un autre joueur pour le deck étudié. `mcts` contre `mcts` et `mcts` contre
   `baseline` : le même joueur, un autre adversaire.
-- **L'échantillon est la main, pas la partie** : au volume par défaut, chaque liste ne voit que **quatre départs**, les mêmes contre les neuf adversaires. Dans la première étude, un taux par adversaire bouge de
+- **L'échantillon est la main, pas la partie** : au volume par défaut, chaque liste ne voit que **quatre départs**, les mêmes contre les dix adversaires. Dans la première étude, un taux par adversaire bouge de
   [2,0 points d'écart-type à 300 mains](../README.md#volume) ; à quatre, ce serait environ **17** *(calculé, sous `baseline`)*. Ce volume montre de grands écarts, pas de petits.
-- **Un adversaire est une signature** : `rrg` et `yyr` additionnent deux listes.
+- **Un adversaire est une signature** : `bbg`, `rrg` et `yyr` additionnent deux listes.
 - **C'est la recherche à ce budget**, sans plan ni mémoire ([ce qu'elle fait](../../engine/README.md#mcts)). Un autre budget donnerait d'autres taux.
 
 <a id="choix"></a>

@@ -213,7 +213,7 @@ final class CyberpunkImportDecksCommandTest extends KernelTestCase
                 $display,
             );
         }
-        self::assertSame(8, substr_count($display, '[pass] 1.7.1 — Sideboard: 7 card(s)'));
+        self::assertSame(9, substr_count($display, '[pass] 1.7.1 — Sideboard: 7 card(s)'));
     }
 
     /** @param array<string, mixed> $options */

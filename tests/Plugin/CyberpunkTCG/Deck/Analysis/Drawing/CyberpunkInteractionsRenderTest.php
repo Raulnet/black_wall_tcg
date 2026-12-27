@@ -19,7 +19,7 @@ use Twig\Environment;
 
 /**
  * The family « Interactions » drawn on the server — cyberpunk E6/3.3 (ADR 0637, ADR 0638, ADR 0642) — for the
- * eight reference lists `make db-test` imports: the analysis run inside a transaction rolled back after the test, the
+ * ten reference lists `make db-test` imports: the analysis run inside a transaction rolled back after the test, the
  * graph served by `CyberpunkBuildInteractions` for the deck as it is, both passed to
  * `CyberpunkAnalysisDrawing::draw()` and written by `_analysis.html.twig`.
  *
@@ -61,7 +61,7 @@ final class CyberpunkInteractionsRenderTest extends KernelTestCase
     {
         $renders = $this->renders();
 
-        self::assertCount(9, $renders);
+        self::assertCount(10, $renders);
         foreach ($renders as $name => [$served, $html]) {
             $section = $this->section($html);
             $keys = array_column($served['keys'], 'key');

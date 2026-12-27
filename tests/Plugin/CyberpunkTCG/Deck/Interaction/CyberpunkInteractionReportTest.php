@@ -10,7 +10,7 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 
 /**
- * **`cyberpunk:interactions:report`** (cyberpunk E5/2.9): the keys counted on the tracked corpus and the eight tracked
+ * **`cyberpunk:interactions:report`** (cyberpunk E5/2.9): the keys counted on the tracked corpus and the ten tracked
  * deck lists, without a database. What the test holds is the shape and the reading rules, not a number to retrieve:
  * the counts are published in the task, confronted with the survey 0.2.
  */
@@ -25,8 +25,8 @@ final class CyberpunkInteractionReportTest extends TestCase
         self::assertSame(156, $report['corpus']['cards']);
         $rows = array_column($report['keys'], null, 'key');
         self::assertSame(
-            ['gig_control_ggy', 'hanako_control_bbg', 'ideal_blue_mono_bbb', 'ola_rrg', 'ola_rrg_jackie', 'ola_rry',
-                'relic_smasher_yyy', 'yyr', 'yyr_river'],
+            ['bbg_meta_2026', 'gig_control_ggy', 'hanako_control_bbg', 'ideal_blue_mono_bbb', 'ola_rrg',
+                'ola_rrg_jackie', 'ola_rry', 'relic_smasher_yyy', 'yyr', 'yyr_river'],
             array_keys($rows['zone:trash']['decks']),
         );
         self::assertSame(['own' => 0, 'self' => 0, 'rival' => 1], $rows['rival:event:steal']['demand']);

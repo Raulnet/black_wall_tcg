@@ -90,13 +90,13 @@ final class CyberpunkSearchStudyCommandTest extends KernelTestCase
     public function test_the_three_scenarios_are_played_once_replayed_and_tabulated(): void
     {
         self::assertSame(Command::SUCCESS, $this->study('play', ['--limit' => '1'] + self::PAIR));
-        self::assertSame(['nine-lists-mcts-mcts'], $this->scenarios());
+        self::assertSame(['ten-lists-mcts-mcts'], $this->scenarios());
 
         // Stopped after one: the two others are what is left.
         self::assertSame(Command::SUCCESS, $this->study('play', self::PAIR));
         self::assertStringContainsString('2 campagne(s) à jouer', $this->tester->getDisplay());
         self::assertSame(
-            ['nine-lists-mcts-mcts', 'nine-lists-baseline-mcts', 'nine-lists-mcts-baseline'],
+            ['ten-lists-mcts-mcts', 'ten-lists-baseline-mcts', 'ten-lists-mcts-baseline'],
             $this->scenarios(),
         );
         self::assertSame(Command::SUCCESS, $this->study('play', self::PAIR));
@@ -108,10 +108,10 @@ final class CyberpunkSearchStudyCommandTest extends KernelTestCase
         self::assertSame(Command::FAILURE, $this->study('tables', ['--check' => true]));
         self::assertSame([], glob($this->directory.'*.md'));
         self::assertSame(Command::SUCCESS, $this->study('tables'));
-        self::assertCount(10, glob($this->directory.'*.md') ?: []);
+        self::assertCount(11, glob($this->directory.'*.md') ?: []);
         self::assertSame(Command::SUCCESS, $this->study('tables', ['--check' => true]));
         self::assertStringContainsString(
-            'Étude incomplète : 3 parties jouées sur 243',
+            'Étude incomplète : 3 parties jouées sur 300',
             (string) file_get_contents($this->directory.'tables.md'),
         );
 
@@ -126,8 +126,8 @@ final class CyberpunkSearchStudyCommandTest extends KernelTestCase
         $this->gamesPerPair = 32;
 
         self::assertSame(Command::SUCCESS, $this->study('play', ['--dry-run' => true]));
-        self::assertStringContainsString('27 campagne(s) à jouer, 32 partie(s) par paire', $this->tester->getDisplay());
-        self::assertSame(27, substr_count($this->tester->getDisplay(), ': 288 parties'));
+        self::assertStringContainsString('30 campagne(s) à jouer, 32 partie(s) par paire', $this->tester->getDisplay());
+        self::assertSame(30, substr_count($this->tester->getDisplay(), ': 320 parties'));
         self::assertCount(1, $this->scenarios());
         self::assertSame(Command::FAILURE, $this->study('tables'));
         self::assertStringContainsString('Aucune campagne', $this->tester->getDisplay());

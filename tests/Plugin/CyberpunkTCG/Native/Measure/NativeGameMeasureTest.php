@@ -24,14 +24,14 @@ final class NativeGameMeasureTest extends TestCase
 {
     use RequiresTheEngine;
 
-    /** `ola_rrg_jackie` against itself, seed 40: an attack in Lag, two replacements applied, dice touched. */
+    /** `ola_rrg_jackie` against `ola_rrg`, seed 54: two attacks in Lag, a replacement applied, dice touched. */
     public function test_a_game_with_its_effects_is_the_row_of_the_tracked_report(): void
     {
-        $run = (new RelayedEngine())->measure()->measure(self::pair('ola_rrg_jackie', 'ola_rrg_jackie', 40));
+        $run = (new RelayedEngine())->measure()->measure(self::pair('ola_rrg_jackie', 'ola_rrg', 54));
 
         self::assertNull($run->failure);
         $row = sprintf(
-            '| `ola_rrg_jackie` | `ola_rrg_jackie` | 40 | %d | %d | `%s` | %d | %d | %d |',
+            '| `ola_rrg_jackie` | `ola_rrg` | 54 | %d | %d | `%s` | %d | %d | %d |',
             $run->firstPlayer,
             $run->winner,
             $run->cause,
@@ -43,7 +43,7 @@ final class NativeGameMeasureTest extends TestCase
             '/^' . preg_quote($row, '/') . '.*`' . substr($run->fingerprint, 0, 12) . '` \| oui \|$/m',
             PublishedGames::report(),
         );
-        self::assertSame([1, 2], [$run->lagged, $run->replaced], 'what no other count shows is met');
+        self::assertSame([2, 1], [$run->lagged, $run->replaced], 'what no other count shows is met');
         self::assertSame([], $run->skipped);
         self::assertNotSame([], $run->touched);
         self::assertNotSame([], $run->executed);

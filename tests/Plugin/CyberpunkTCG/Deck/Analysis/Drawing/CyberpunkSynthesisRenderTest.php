@@ -29,7 +29,7 @@ use Twig\Environment;
 
 /**
  * The synthesis column and the legality summary of a Cyberpunk deck, drawn on the server — cyberpunk E6/3.4
- * (ADR 0630, ADR 0636, ADR 0639, ADR 0642, ADR 0643) — for the nine reference lists `make db-test` imports, each
+ * (ADR 0630, ADR 0636, ADR 0639, ADR 0642, ADR 0643) — for the ten reference lists `make db-test` imports, each
  * analysed in memory (never stored), served by `CyberpunkBuildAnalysisView`, with its « What stands out » lines, its
  * checklist and the families `CyberpunkAnalysisDrawing` draws beside it.
  *
@@ -84,7 +84,7 @@ final class CyberpunkSynthesisRenderTest extends KernelTestCase
             '3 Legends + 3 Eddies · no Legend leaves',
             '11 Units · none before T2',
         ], array_column($synthesis['stats'], 'ctx'));
-        self::assertSame(['1/9', '4/9', 'all 9', '5/9'], array_map(
+        self::assertSame(['1/10', '4/10', 'all 10', '5/10'], array_map(
             static fn (array $stat): string => $stat['gauge']['text'],
             $synthesis['stats'],
         ));
@@ -95,7 +95,7 @@ final class CyberpunkSynthesisRenderTest extends KernelTestCase
         self::assertStringContainsString('median of the corpus: Unit 15 · Gear 10 · Program 15', $html);
         self::assertStringContainsString('cp-color--blue" style="flex:0 0 75%">BLUE 30', $html);
         self::assertStringContainsString('Full analysis ↓ · 24 KPI in 7 families', $html);
-        self::assertStringContainsString('Corpus: 9 lists measured.', $html);
+        self::assertStringContainsString('Corpus: 10 lists measured.', $html);
     }
 
     public function test_every_line_of_what_stands_out_leads_to_an_anchor_that_is_drawn(): void
@@ -295,7 +295,7 @@ final class CyberpunkSynthesisRenderTest extends KernelTestCase
             $decks[(string) $deck->getName()] = $deck;
         }
         ksort($decks);
-        self::assertCount(9, $decks);
+        self::assertCount(10, $decks);
 
         return $decks;
     }

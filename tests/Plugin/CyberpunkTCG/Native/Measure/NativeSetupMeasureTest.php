@@ -94,7 +94,7 @@ final class NativeSetupMeasureTest extends TestCase
         };
 
         $this->expectException(NativeGameFailed::class);
-        $this->expectExceptionMessage('gig_control_ggy contre yyr, graine 7 : la mise en place ');
+        $this->expectExceptionMessage('gig_control_ggy contre yyr, graine 18 : la mise en place ');
         (new RelayedEngine($stuck))->setups()->measure(self::pair());
     }
 
@@ -114,6 +114,6 @@ final class NativeSetupMeasureTest extends TestCase
     {
         $lists = [CyberpunkRepository::list('gig_control_ggy.txt'), CyberpunkRepository::list('yyr.txt')];
 
-        return new MeasuredPair('gig_control_ggy', 'yyr', 7, ...$lists);
+        return new MeasuredPair('gig_control_ggy', 'yyr', 18, ...$lists);
     }
 }
