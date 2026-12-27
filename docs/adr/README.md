@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**845 ADR.**
+**846 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -851,3 +851,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0919](0919-la-value-d-une-combo-se-compte-en-points-d-avance-l-adversaire-releve-apres-sa-reponse.md) | 2026-12-27 | acceptée | La value d'une combo se compte en points d'avance, l'adversaire relevé après sa réponse |
 | [0920](0920-le-volume-de-la-mesure-du-budget-est-un-reglage-de-native-config-moyen-par-defaut.md) | 2026-12-27 | acceptée | Le volume de la mesure du budget est un réglage de `native_config.json`, moyen par défaut |
 | [0921](0921-mcts-cherche-a-1-000-tirages-au-plateau-et-200-en-campagne-reunit-les-exemplaires-en-main-et-une-legend-face-cachee-n-a-pas-de-classification.md) | 2026-12-27 | acceptée | `mcts` cherche à 1 000 tirages au plateau et 200 en campagne, réunit les exemplaires en main, et une Legend face cachée n'a pas de classification |
+| [0922](0922-l-etude-du-siege-mcts-a-32-parties-par-paire-par-defaut-reglables-et-se-livre-sur-trois-parties.md) | 2026-12-27 | acceptée | L'étude du siège MCTS a 32 parties par paire par défaut, réglables, et se livre sur trois parties |
