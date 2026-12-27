@@ -279,6 +279,19 @@
  * propre grille) ; un nom plus long est coupé d'une ellipse, entier au survol (`title`, posé par `board-log.js`). */
 .cp-night .cp-log > li { grid-template-columns: 26px 9em minmax(0, 1fr) }
 .cp-night .cp-log > li > span:nth-child(2) { overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+/* E15/4.2 : ce qu'une recherche a essayé, plié sous sa phrase ; déplié, il prend toute la largeur sous elle, et le
+ * journal la moitié de la barre au plus. Aucune couleur ne juge un compte. */
+.cp-night .cp-log__search { grid-column: 3; font-size: 13px; line-height: 1.35 }
+.cp-night .cp-log__search > summary { cursor: pointer; font: 700 11px/1.4 var(--f-cond); color: var(--cp-ink-dim) }
+.cp-night .cp-log__search > summary:focus-visible { outline: 2px solid var(--cp-ask); outline-offset: 1px }
+.cp-night .cp-log__search[open] { grid-column: 1 / -1; padding: 2px 0 6px }
+.cp-night .cp-log__search p { margin: 2px 0 }
+.cp-night .cp-log__search table { width: 100%; border-collapse: collapse; font: inherit }
+.cp-night .cp-log__search :is(th, td) { padding: 2px 4px; border-top: 1px solid var(--cp-line); font: inherit;
+    text-align: right; vertical-align: top; font-variant-numeric: tabular-nums }
+.cp-night .cp-log__search :is(th:first-child) { text-align: left }
+.cp-night .cp-log__search abbr { text-decoration: none }
+.cp-night .cp-side__sec[data-log-section]:has(.cp-log__search[open]) { max-height: 50% }
 /* E9/5.33 : un Gig offert dans la fenêtre des déclenchements est le dé du plateau (`gigHtml()`, sa couleur de
  * propriétaire par `data-owner`), posé dans la colonne de la vignette d'une carte (`ca-act--card` de `cp-anim.css`).
  * Le thème ne taille un dé que dans une zone qu'il nomme (`--ds`) ; ici la colonne fait 56 px, comme la vignette.

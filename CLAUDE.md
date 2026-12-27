@@ -478,6 +478,7 @@ make js-e2e                    # le geste de BOUCLE : tout SAUF @long (la partie
 make e2e-campaign-worker       # le processus qui joue les campagnes lancées par l'e2e, sur sa base ; `js-e2e` et `js-e2e-full` le démarrent
 make js-e2e-full               # la suite ENTIÈRE, @long compris — le signal d'avant-merge, seul à
 make js-e2e ARGS=e2e/deck-graph.spec.js                             # un seul fichier
+make cyberpunk-board-delay     # une partie entière jouée au plateau contre `mcts`, au budget du service : le délai de chaque décision (SEED=16)
 make js-e2e-onepiece           # le plateau One Piece à WORKERS=4 workers, Riftbound restant en série (task-241)
 make js                        # js-check + js-test, les deux étages sans navigateur
 

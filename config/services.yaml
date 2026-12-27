@@ -213,9 +213,11 @@ services:
 
     # Le budget d'une recherche du plateau (cyberpunk E15/3.1), lu de ce que ce même service dit appliquer.
     App\Plugin\CyberpunkTCG\Native\CyberpunkSearchSettings:
-        public: true # un test le remplace : le service suivi n'a aucun budget
+        public: true # un test le remplace, pour dire son propre budget
         arguments:
             $engine: '@cyberpunk.session.native_client'
+            # Le budget des seuls serveurs Playwright (`make e2e-server`, `js-e2e-cyberpunk`) ; absent, `null`, ailleurs.
+            $e2ePlayouts: '%env(default::CYBERPUNK_E2E_PLAYOUTS)%'
 
     App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkRustCall:
         arguments:

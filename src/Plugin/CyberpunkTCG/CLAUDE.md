@@ -119,6 +119,9 @@ de la mise en place à la victoire.
 - **Le budget de `mcts` se mesure** par `make cyberpunk-budget-play` (E15/4.1), aux volumes de `native_config.json` : le temps d'une décision et
   les parties gagnées à 50, 200, 1 000 et 5 000 tirages — [le rapport](document/engine/search-budget.md). Une
   décision en prend 1 000 au plateau et 200 en campagne par défaut (ADR 0921), réglables — [les clefs](document/engine/native-config.md#clefs).
+- **Un humain joue contre `mcts` au plateau** (E15/4.2) : l'écran de création dit le budget lu du service, la Demande dit que
+  l'adversaire cherche, le journal porte les comptes d'une recherche (`search`, [sa
+  forme](Service/GameSetup/CyberpunkJournalSearch.php#forme)), tus au siège d'en face — [le délai mesuré](document/engine/search-budget.md#delai-au-plateau).
 - **Une campagne de simulations se décrit par un JSON à schéma** (`Simulation/CyberpunkSimulationCampaign`), se
   joue et se stocke par `cyberpunk:campaign:launch` ou par [ses routes](document/engine/campaign.md#api), et rend sa synthèse en comptes par signature adverse et par position, avec les
   relevés des values des deux sièges si elle les demande (`Simulation/CyberpunkCampaignSynthesis`) — [la

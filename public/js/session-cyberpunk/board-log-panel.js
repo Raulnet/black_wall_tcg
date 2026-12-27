@@ -14,6 +14,8 @@
  *     de l'épreuve Cyberpunk (`cp-log__new`, `log()` de `cp-anim-kit.html`) ; tout autre changement (un retour arrière,
  *     le plafond) repose la liste sans toucher au défilement du joueur ;
  *   - la boîte change de hauteur (« En jeu », les gestes arrivent ou partent) : calée en bas, la liste y reste ;
+ *   - E15/4.2 : une ligne dépliée ou repliée (le `<details>` d'une recherche) relit si la liste est calée en bas : ce que le
+ *     joueur lit ne bouge plus quand une ligne arrive ;
  *   - posée calée en bas avant que les polices ne soient prêtes, elle est recalée à leur arrivée, sauf si le joueur l'a
  *     fait défiler entre-temps — lu à son GESTE, jamais à `scrollTop`, que l'ancrage du navigateur déplace seul
  *     (la leçon de la fiche one-piece E6/4.32.1).
@@ -138,6 +140,10 @@ export function logPanel(list, { t, jump = null }) {
 /** Les écouteurs : le défilement, `Fin` et `Début`, le bouton, la boîte qui change de hauteur. */
 function listen(list, jump, { sync, toBottom, st }) {
     list.addEventListener('scroll', sync, { passive: true });
+    list.addEventListener('toggle', (event) => {
+        event.target.scrollIntoView?.({ block: 'nearest' });
+        sync();
+    }, true);
     list.addEventListener('keydown', (event) => {
         if (event.key === 'End') {
             event.preventDefault();

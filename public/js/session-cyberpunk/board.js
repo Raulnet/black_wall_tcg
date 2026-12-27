@@ -138,6 +138,9 @@
  * peignait (`keepLegend()`), paie, va au field avec ses marques servies ; les vaincus d'un effet (`defeatGestureOf()`)
  * sont reposés le temps du tampon puis envoyés à leur trash ou au Removed from game (`keepDefeat()`).
  *
+ * E15/4.2 (le siège qui cherche) : tant qu'un pas demandé à un siège `mcts` n'a pas répondu, la Demande dit qu'il cherche
+ * (`board-search.js`), et la page reste libre ; une recherche que le serveur coupe est la panne de moteur de l'E12/5.1.
+ *
  * Ce qu'il ne fait pas encore, et que les fiches suivantes de E9 apportent : les autres gestes du tour (un pas sans geste
  * dessiné se peint par le simple repeint de l'état servi), les fenêtres du trash, du détail, des touches.
  */
@@ -197,6 +200,7 @@ import { blockGestureOf } from './board-block.js';
 import { keepBlock } from './board-gesture-block.js';
 import { defeatGestureOf, legendGestureOf } from './board-legend.js';
 import { keepDefeat, keepLegend } from './board-gesture-legend.js';
+import { announceSearch, searchingOf } from './board-search.js';
 import { lookHtml } from './board-trigger-look.js';
 import { lookGestureOf } from './board-look.js';
 import { keepLook } from './board-gesture-look.js';
@@ -270,6 +274,8 @@ export function paint(model, base) {
 const ctx = { cards: json(root?.dataset.cards, {}), t: json(root?.dataset.texts, {}) };
 const live = new URLSearchParams(window.location.search).get('sequence') === null;
 ctx.live = live;
+// E15/4.2 : les sièges dont le comportement cherche, nommés par le gabarit.
+const searching = json(root?.dataset.searching, []);
 let current = null;
 let sending = false;
 let picked = null;
@@ -388,6 +394,7 @@ const reader = stepReader({
     show,
     token: () => stepToken(root),
     rest: (model, drawn) => (restOf(model, drawn, live) ? restMs(root) : 0),
+    asking: (model) => (searchingOf(model, searching) ? announceSearch(root, ctx.t) : () => {}),
 });
 
 function failed(message) {

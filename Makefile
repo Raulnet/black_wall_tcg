@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs docker-clean log-clean game-create card-thumbnails onepiece-game-create onepiece-cards-import onepiece-decks-import cyberpunk-game-create cyberpunk-decks-import cyberpunk-decks-fetch cyberpunk-game-init cyberpunk-game-measure cyberpunk-game-measure-check cyberpunk-rust-build native-config cyberpunk-rust-test cyberpunk-rust-lint cyberpunk-rust-profile cyberpunk-budget-play cyberpunk-budget-replay cyberpunk-budget-tables engine-bench cyberpunk-campaign-launch cyberpunk-campaign-game cyberpunk-study-play cyberpunk-study-replay cyberpunk-study-tables cyberpunk-values-study-play cyberpunk-values-study-replay cyberpunk-values-study-tables cyberpunk-cards-fetch cyberpunk-cards-import cyberpunk-ast-census cyberpunk-keywords-discover cyberpunk-ast-generate cyberpunk-ast-report cyberpunk-ast-coverage cyberpunk-ast-coverage-check cyberpunk-values-cards cyberpunk-values-cards-check cyberpunk-engine-coverage cyberpunk-engine-coverage-check rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-memory test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-index deck-index-check deck-analyse deck-baseline deck-position kpi-coverage scenario-agreement effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover onepiece-keywords-discover onepiece-keywords-long-forms onepiece-ast-census onepiece-ast-generate onepiece-ast-report onepiece-ast-coverage onepiece-ast-coverage-check onepiece-ast-ledger onepiece-ast-verify onepiece-index-build onepiece-interactions-report onepiece-faq-fetch onepiece-faq onepiece-game-draft onepiece-game-skipped onepiece-draft-measure onepiece-engine-coverage onepiece-step-closure keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full js-e2e-onepiece js-e2e-cyberpunk e2e-server e2e-server-stop e2e-campaign-worker e2e-campaign-worker-stop onepiece-human-closure cyberpunk-state-export cyberpunk-rust-state-check cyberpunk-cards-native cyberpunk-cards-native-check cyberpunk-rust-fact-check cyberpunk-rust-offer-check cyberpunk-rust-pay-check cyberpunk-rust-scenarios cyberpunk-rust-scenarios-check cyberpunk-rust-invariant-check cyberpunk-rust-search-check cyberpunk-rust-world-check cyberpunk-rust-decision-check cyberpunk-rust-coverage cyberpunk-rust-coverage-check
+.PHONY: help start stop db db-reset db-diff db-update docker-logs docker-clean log-clean game-create card-thumbnails onepiece-game-create onepiece-cards-import onepiece-decks-import cyberpunk-game-create cyberpunk-decks-import cyberpunk-decks-fetch cyberpunk-game-init cyberpunk-game-measure cyberpunk-game-measure-check cyberpunk-rust-build native-config cyberpunk-rust-test cyberpunk-rust-lint cyberpunk-rust-profile cyberpunk-budget-play cyberpunk-budget-replay cyberpunk-budget-tables engine-bench cyberpunk-campaign-launch cyberpunk-campaign-game cyberpunk-study-play cyberpunk-study-replay cyberpunk-study-tables cyberpunk-values-study-play cyberpunk-values-study-replay cyberpunk-values-study-tables cyberpunk-cards-fetch cyberpunk-cards-import cyberpunk-ast-census cyberpunk-keywords-discover cyberpunk-ast-generate cyberpunk-ast-report cyberpunk-ast-coverage cyberpunk-ast-coverage-check cyberpunk-values-cards cyberpunk-values-cards-check cyberpunk-engine-coverage cyberpunk-engine-coverage-check rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-memory test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-index deck-index-check deck-analyse deck-baseline deck-position kpi-coverage scenario-agreement effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover onepiece-keywords-discover onepiece-keywords-long-forms onepiece-ast-census onepiece-ast-generate onepiece-ast-report onepiece-ast-coverage onepiece-ast-coverage-check onepiece-ast-ledger onepiece-ast-verify onepiece-index-build onepiece-interactions-report onepiece-faq-fetch onepiece-faq onepiece-game-draft onepiece-game-skipped onepiece-draft-measure onepiece-engine-coverage onepiece-step-closure keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full js-e2e-onepiece js-e2e-cyberpunk cyberpunk-board-delay e2e-server e2e-server-stop e2e-campaign-worker e2e-campaign-worker-stop onepiece-human-closure cyberpunk-state-export cyberpunk-rust-state-check cyberpunk-cards-native cyberpunk-cards-native-check cyberpunk-rust-fact-check cyberpunk-rust-offer-check cyberpunk-rust-pay-check cyberpunk-rust-scenarios cyberpunk-rust-scenarios-check cyberpunk-rust-invariant-check cyberpunk-rust-search-check cyberpunk-rust-world-check cyberpunk-rust-decision-check cyberpunk-rust-coverage cyberpunk-rust-coverage-check
 
 GAME ?= riftbound
 # Les quatre domaines de `phpunit.dist.xml`, listés ici parce que `test-suites-check` les
@@ -1025,6 +1025,9 @@ E2E_PORT ?= 8001
 # Le serveur à plusieurs processus de `js-e2e-onepiece` (task-241), même base, et son nombre de workers.
 E2E_PARALLEL_PORT ?= 8002
 WORKERS ?= 4
+# Le budget de `mcts` au plateau sur les seuls serveurs Playwright (cyberpunk E15/4.2) : des recherches de quelques
+# millisecondes, sans toucher à `native_config.json` ni au service. Vide, le budget du service (la mesure du délai).
+E2E_SEARCH_PLAYOUTS ?= 12
 E2E_ONEPIECE_FILES ?= session-onepiece- session-new-onepiece
 E2E_CYBERPUNK_FILES ?= session-cyberpunk- session-new-cyberpunk
 # Les guillemets sont OBLIGATOIRES partout où elle est passée : le `&` de la chaîne de connexion
@@ -1340,7 +1343,8 @@ e2e-server: ## Start (idempotently) the PHP server on port 8001, backed by the e
 	@docker compose exec -T php bash -c 'exec 3<>/dev/tcp/127.0.0.1/$(E2E_PORT)' >/dev/null 2>&1 \
 		&& echo "e2e-server : déjà à l'écoute sur $(E2E_PORT), rien à relancer" \
 		|| ( \
-			docker compose exec -d -e DATABASE_URL="$(E2E_DATABASE_URL)" php php -S 0.0.0.0:$(E2E_PORT) -t public \
+			docker compose exec -d -e DATABASE_URL="$(E2E_DATABASE_URL)" -e CYBERPUNK_E2E_PLAYOUTS=$(E2E_SEARCH_PLAYOUTS) \
+				php php -S 0.0.0.0:$(E2E_PORT) -t public \
 			&& docker compose exec -T php bash -c 'for i in $$(seq 1 60); do (exec 3<>/dev/tcp/127.0.0.1/$(E2E_PORT)) >/dev/null 2>&1 && exit 0; sleep 0.25; done; exit 1' \
 			&& echo "e2e-server : démarré sur $(E2E_PORT), base $(E2E_DB)" \
 		)
@@ -1458,13 +1462,23 @@ js-e2e-onepiece: ## Run the One Piece board parcours in parallel (WORKERS=4 by d
 js-e2e-cyberpunk: ## Run the Cyberpunk board parcours in parallel (WORKERS=4 by default; needs `make start` + `make db-e2e`)
 	@$(MAKE) --no-print-directory e2e-server-stop E2E_PORT=$(E2E_PARALLEL_PORT)
 	@docker compose exec -d -e DATABASE_URL="$(E2E_DATABASE_URL)" -e PHP_CLI_SERVER_WORKERS=$(WORKERS) \
+		-e CYBERPUNK_E2E_PLAYOUTS=$(E2E_SEARCH_PLAYOUTS) \
 		php php -S 0.0.0.0:$(E2E_PARALLEL_PORT) -t public
 	@docker compose exec -T php bash -c 'for i in $$(seq 1 60); do (exec 3<>/dev/tcp/127.0.0.1/$(E2E_PARALLEL_PORT)) >/dev/null 2>&1 && exit 0; sleep 0.25; done; exit 1' \
 		&& echo "e2e-server : démarré sur $(E2E_PARALLEL_PORT), $(WORKERS) processus, base $(E2E_DB)"
 	HOST_UID=$(JS_UID) HOST_GID=$(JS_GID) docker compose run --rm -e E2E_BASE_URL=http://php:$(E2E_PARALLEL_PORT) \
-		$(if $(CP_CAPTURES),-e CP_CAPTURES=$(CP_CAPTURES)) node \
+		$(if $(CP_CAPTURES),-e CP_CAPTURES=$(CP_CAPTURES)) $(if $(CP_RIVAL),-e CP_RIVAL=$(CP_RIVAL)) \
+		$(if $(CP_SEED),-e CP_SEED=$(CP_SEED)) node \
 		npx playwright test --workers=$(WORKERS) --output=/app/var/e2e-parallel/test-results \
 		$(E2E_CYBERPUNK_FILES) $(ARGS)
+
+## cyberpunk-board-delay: How long the player waits for each decision of `mcts`, over one whole game on the board (cyberpunk E15/4.2)
+# La partie entière de `session-cyberpunk-full-game.spec.js`, jouée à l'écran contre `mcts` au budget du SERVICE (celui de
+# `native_config.json`, rien n'est remplacé), une décision à la fois ; ses dernières lignes disent la médiane et la plus lente.
+# `SEED=` change de partie. Environ cinq minutes à 1 000 tirages ; comme les parcours, `make db-e2e` et `engine` démarré.
+cyberpunk-board-delay: ## Measure the delay of each `mcts` decision over a whole game played on the board (SEED=16)
+	@$(MAKE) --no-print-directory js-e2e-cyberpunk WORKERS=1 E2E_SEARCH_PLAYOUTS= CP_RIVAL=mcts CP_SEED=$(or $(SEED),16) \
+		E2E_CYBERPUNK_FILES=session-cyberpunk-full-game
 
 ## js: The two cheap JS stages — syntax then unit tests
 js: js-check js-test ## Syntax-check and unit-test the JS, without a browser

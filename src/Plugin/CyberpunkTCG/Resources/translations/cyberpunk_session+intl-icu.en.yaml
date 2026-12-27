@@ -14,3 +14,6 @@ deck.none: "No legal deck to present: build one, or import the demonstration lis
 deck.random: "Random — draw one of these legal decks"
 deck.legends: "Legends — {names}"
 deck.help: "Only your decks and the imported lists whose construction holds are offered. Random draws among them when the form is submitted."
+search.budget: "On the board: {playouts, plural, one {# playout} other {# playouts}} per decision (`search.playouts` in native_config.json)."
+search.none: "No budget on this machine (`search.playouts` is null in native_config.json): the game will be refused."
+search.unavailable: "The game engine does not answer: its budget on the board could not be read."

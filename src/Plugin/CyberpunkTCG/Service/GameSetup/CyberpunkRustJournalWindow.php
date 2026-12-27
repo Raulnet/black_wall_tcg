@@ -59,6 +59,12 @@ final readonly class CyberpunkRustJournalWindow
         return $stamps;
     }
 
+    /** @return array<int, string> the {@see stamps()} of every rank of the session */
+    public function stampsOf(GameSession $session): array
+    {
+        return self::stamps($this->snapshots->ranksOf($session));
+    }
+
     /**
      * What each key reads, those the cache does not hold asked by windows.
      *

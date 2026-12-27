@@ -30,9 +30,13 @@
  * de One Piece — le tour écrit diffère de celui de la ligne d'avant, jamais la première ligne ; seules les `LOG_KEEP`
  * dernières lignes sont montrées, le plafond de One Piece. Le défilement, le bouton « ↓ N nouveaux » et l'entrée d'une
  * ligne neuve sont dans `board-log-panel.js`.
+ *
+ * E15/4.2 : une ligne qu'une recherche a décidée (`search`, servi) porte sous sa phrase ce qu'elle a essayé, plié
+ * (`board-search.js`).
  */
 
 import { escape, say } from './board-html.js';
+import { searchHtml } from './board-search.js';
 import { sideOf } from './board-read.js';
 
 /** Le plafond du journal de One Piece (`LOG_KEEP`) : au-delà, les plus anciennes lignes ne sont plus montrées. */
@@ -59,6 +63,7 @@ export function journalOf(body) {
             text: line.text,
             outcome: typeof line.outcome === 'string' ? line.outcome : null,
             masked: line.masked === true,
+            ...(line.search ? { search: line.search } : {}),
             index,
         }))
         .sort((a, b) => a.sequence - b.sequence || a.index - b.index)
@@ -105,7 +110,7 @@ function turnOf(line, t) {
  * Une ligne de l'épreuve : `<li><span>T6</span><span data-seat="p1">Nom</span><span>phrase</span></li>`, le nom servi
  * du siège (ADR 0836) ; `fresh`, la première ligne d'un tour neuf, porte le trait (`cp-log__newturn`).
  */
-function lineHtml(line, turn, fresh, model) {
+function lineHtml(line, turn, fresh, model, t) {
     const side = line.seat === null ? null : sideOf(model, line.seat);
     const name = escape(line.name ?? '');
     const title = name === '' ? '' : ` title="${name}"`;
@@ -114,7 +119,7 @@ function lineHtml(line, turn, fresh, model) {
         + (line.outcome ? ` data-outcome="${escape(line.outcome)}"` : '') + (line.masked ? ' data-masked' : '')
         + (line.imposed ? ' data-imposed' : '') + (fresh ? ' class="cp-log__newturn"' : '');
 
-    return `<li${marks}><span>${turn}</span>${who}<span>${escape(line.text)}</span></li>`;
+    return `<li${marks}><span>${turn}</span>${who}<span>${escape(line.text)}</span>${searchHtml(line.search, t)}</li>`;
 }
 
 /**
@@ -133,7 +138,7 @@ export function logHtml(lines, model, t) {
         const fresh = previous !== null && previous !== turn;
         previous = turn;
 
-        return lineHtml(line, turn, fresh, model);
+        return lineHtml(line, turn, fresh, model, t);
     }).join('');
 }
 

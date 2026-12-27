@@ -7,12 +7,17 @@ namespace App\Tests\Controller;
 use App\Core\Deck\Entity\Deck;
 use App\Core\Game\Entity\Game;
 use App\Plugin\CyberpunkTCG\CyberpunkGame;
+use App\Plugin\CyberpunkTCG\Native\CyberpunkSearchSettings;
+use App\Plugin\CyberpunkTCG\Native\NativeEngineClient;
+use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkCpuBehaviour;
 use App\Repository\UserRepository;
 use App\User\Entity\User;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
 
 /**
  * Cyberpunk E9/3.2 — the creation screen of a Cyberpunk TCG game, its two seat partials
@@ -100,6 +105,48 @@ final class SessionNewCyberpunkPageTest extends WebTestCase
         $default = $crawler->filter('#behaviour-1 option[selected]');
         self::assertSame('baseline', $default->attr('value'));
         self::assertStringContainsString('(default)', $default->text());
+    }
+
+    /** E15/4.2: the budget the service says it applies, never a constant; its absence and its silence are said too. */
+    public function test_the_behaviour_that_searches_says_the_budget_of_the_board(): void
+    {
+        $said = [
+            [1234, '1 234 tirages par décision'],
+            [null, 'la partie sera refusée'],
+            ['silent', 'ne répond pas'],
+        ];
+        foreach ($said as [$playouts, $words]) {
+            static::getContainer()->set(CyberpunkSearchSettings::class, self::settings($playouts));
+            $options = $this->client->request('GET', $this->url() . '?locale=fr')->filter('#behaviour-1 option');
+
+            self::assertResponseIsSuccessful();
+            $texts = [];
+            foreach ($options as $option) {
+                \assert($option instanceof \DOMElement);
+                $texts[$option->getAttribute('value')] = preg_replace('/\h/u', ' ', $option->getAttribute('data-description'));
+            }
+            self::assertStringContainsString($words, (string) $texts['mcts']);
+            self::assertStringStartsWith('Cherche : ', (string) $texts['mcts']);
+            self::assertStringNotContainsString('&', implode('', $texts), 'escaped once');
+            self::assertSame(CyberpunkCpuBehaviour::Baseline->description(), $texts['baseline']);
+            self::ensureKernelShutdown();
+            $this->tearDown();
+            $this->setUp();
+        }
+    }
+
+    private static function settings(int|string|null $playouts): CyberpunkSearchSettings
+    {
+        $health = json_encode([
+            'contract' => NativeEngineClient::CONTRACT,
+            'games' => [NativeEngineClient::GAME => NativeEngineClient::CONTENT],
+            'threads' => 1,
+            'settings' => [NativeEngineClient::GAME => ['search' => ['exploration' => 1.5, 'playouts' => $playouts]]],
+        ], \JSON_THROW_ON_ERROR);
+
+        return new CyberpunkSearchSettings(new NativeEngineClient(new MockHttpClient(
+            static fn (): MockResponse => new MockResponse($health, 'silent' === $playouts ? ['error' => 'refused'] : []),
+        )));
     }
 
     public function test_no_word_of_one_piece_and_the_texts_follow_the_language(): void

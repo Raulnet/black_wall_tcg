@@ -30,6 +30,9 @@
  * temps de la tenue (`drawn`, ce que `show()` a rendu : un geste a-t-il été nommé ?), `0` pour aucune. La tenue se joue
  * sous le jeton du pas : `busy()` reste vrai, et `skip()` la coupe comme il fait filer un geste (§7 bis).
  *
+ * E15/4.2 (le siège qui cherche) : `asking(model)` est appelée quand un pas est demandé et rend de quoi finir, appelé dès que
+ * la réponse arrive ou manque : la page y dit que l'adversaire cherche, le temps de la requête.
+ *
  * Aucune interrogation de `/state` : chaque état vient de la réponse au pas qui l'a écrit.
  */
 
@@ -108,11 +111,13 @@ const MUTE = { skip() {}, end() {} };
  * Le lecteur.
  *
  * @param {{url: string, show: function(object): Promise<*>, token?: function(): {skip: function, end: function},
- *          rest?: function(object, *): number, fetchImpl?: typeof fetch, limit?: number}} options `show(model)` peint
+ *          rest?: function(object, *): number, asking?: function(object): function(): void,
+ *          fetchImpl?: typeof fetch, limit?: number}} options `show(model)` peint
  *        l'état d'un pas et joue son geste ; `token()` ouvre le jeton du pas ; `rest(model, drawn)` le temps que tient
  *        un pas peint (E9/5.21) ; `limit` borne le nombre de pas d'une lecture (garde-fou)
  */
-export function stepReader({ url, show, token = () => MUTE, rest = () => 0, fetchImpl = fetch, limit = 10000 }) {
+export function stepReader({ url, show, token = () => MUTE, rest = () => 0, asking = () => () => {},
+    fetchImpl = fetch, limit = 10000 }) {
     let open = null;
     let held = null;
     let halted = false;
@@ -144,7 +149,9 @@ export function stepReader({ url, show, token = () => MUTE, rest = () => 0, fetc
 
     /** Un pas : demandé, puis peint sous son jeton. Rend l'issue, ou le nouvel état. */
     async function once(model) {
+        const answered = asking(model);
         const answer = await requestStep(url, model.sequence, fetchImpl);
+        answered();
         if (answer.unreached) {
             return { model, unreached: true };
         }

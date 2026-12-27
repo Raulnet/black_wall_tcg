@@ -70,6 +70,28 @@ Une session attend `decide` **dix secondes** (`cyberpunk.session.native_client`)
 **Quand la machine travaille, 5 000 ne tient plus** : avec huit parties à la fois, 526 des 2 570 décisions à ce budget dépassent dix secondes, et la plus lente en prend 20,5. À 1 000 tirages, la
 plus lente en prend alors 4,4. Un plateau joué pendant une campagne est dans ce cas.
 
+<a id="delai-au-plateau"></a>
+### Le délai vu du plateau
+
+**À 1 000 tirages, le joueur attend une décision 1,4 s en médiane et 3,8 s au plus ; aucune des 59 ne dépasse dix secondes.** Deux parties entières jouées à l'écran, une décision à la fois, par le
+service à un fil : chaque temps est celui de la requête `POST /advance` vue de la page, donc la recherche, la lecture de l'état, l'écriture en base et le HTTP. Mesuré le 2026-12-27 par la fiche
+[E15/4.2](../../../../../docs/tasks/cyberpunk/E15-siege-mcts/4.2-un-humain-contre-le-mcts.md#mesures).
+
+| Graine | Décisions cherchées | Médiane | 9 sur 10 sous | La plus lente | Au-delà de 10 s |
+|---:|---:|---:|---:|---:|---:|
+| 16 | 25 | 1,5 s | 1,9 s | 2,4 s | 0 |
+| 7 | 34 | 1,4 s | 2,2 s | 3,8 s | 0 |
+
+- *Hanako Control BBG* au joueur, *Relic Smasher YYY* à `mcts`, qui gagne les deux parties : ce n'est pas un taux. Le joueur suit la politique écrite du parcours.
+- **Un pas que rien ne cherche répond en 0,13 à 0,16 s** en médiane : le surcoût de la requête est de cet ordre. Le reste de l'écart avec [la table du temps](#temps) n'est pas expliqué : autres
+  parties, autres decks, et une machine qui travaillait.
+- La machine est [celle du rapport](#conditions), **chargée** : la pile d'un autre chantier tournait à côté, charge moyenne entre 3,8 et 6,7.
+
+<a id="depassement"></a>
+**Ce que le joueur voit quand une décision dépasse** : le dernier état reste à l'écran, une ligne dit que le moteur n'a pas servi la demande et qu'il travaille peut-être encore, et « Reprendre » la
+repose. Rien n'est perdu, mais **la même recherche recommence** : même état, même graine, même budget. Essayé à 15 000 tirages : quatre reprises en deux minutes, la partie reste au même rang. Le
+service à un fil finit d'abord la recherche abandonnée, et tout le reste attend derrière elle. Baisser `search.playouts` et relancer `engine` débloque la partie : le budget est relu à chaque demande.
+
 <a id="recherches"></a>
 ## Ce que les recherches ont fait
 
@@ -104,7 +126,8 @@ make cyberpunk-budget-play                                # tout ; reprend où e
 make cyberpunk-budget-play ARGS="--limit=18 --budget=200" # un bloc par série, jusqu'à 200 tirages
 make cyberpunk-budget-tables                              # les tables ci-dessus, depuis les parties jouées
 make cyberpunk-budget-replay                              # deux parties par série jusqu'à 200 tirages, rejouées et comparées
+make cyberpunk-board-delay SEED=16                        # le délai vu du plateau : une partie à l'écran, environ cinq minutes
 ```
 
-Ni base ni service. Chaque partie laisse une ligne dans `var/cyberpunk/search-budget/games.jsonl`, ignoré par git : la supprimer rejoue tout. Un moteur ou une constante d'exploration changés sont
+Le dernier demande la pile démarrée et `make db-e2e`. Les autres : ni base ni service. Chaque partie laisse une ligne dans `var/cyberpunk/search-budget/games.jsonl`, ignoré par git : la supprimer rejoue tout. Un moteur ou une constante d'exploration changés sont
 refusés à la reprise, pour ne jamais mêler deux mesures ; des listes changées ne sont pas vues. Le volume se change dans [`native_config.json`](native-config.md#volume).

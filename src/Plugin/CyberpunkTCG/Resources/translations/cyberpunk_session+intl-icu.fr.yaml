@@ -11,3 +11,6 @@ deck.none: "Aucun deck légal à présenter : construisez-en un, ou importez les
 deck.random: "Au hasard — tirer l'un de ces decks légaux"
 deck.legends: "Legends — {names}"
 deck.help: "Seuls vos decks et les listes importées dont la construction tient sont offerts. Au hasard tire parmi eux à l'envoi du formulaire."
+search.budget: "Au plateau : {playouts, plural, one {# tirage} other {# tirages}} par décision (`search.playouts` de native_config.json)."
+search.none: "Aucun budget sur cette machine (`search.playouts` vaut null dans native_config.json) : la partie sera refusée."
+search.unavailable: "Le moteur du jeu ne répond pas : son budget au plateau n'a pas pu être lu."

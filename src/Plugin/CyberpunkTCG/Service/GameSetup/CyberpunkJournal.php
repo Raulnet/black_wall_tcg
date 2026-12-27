@@ -9,7 +9,6 @@ use App\Core\Game\Entity\Game;
 use App\Core\Session\Entity\GameSession;
 use App\Core\Simulation\Native\NativeGameEngineFailed;
 use App\Plugin\CyberpunkTCG\CyberpunkGame;
-use App\Repository\GameSnapshotRepository;
 
 /**
  * <a id="le-journal-par-siege"></a>
@@ -30,6 +29,9 @@ use App\Repository\GameSnapshotRepository;
  * E9/5.24.2, ADR 0836), the same for every reader: the screen writes it in place of « Vous » / « Adv. ». The lines of
  * the imposed steps are not here: an imposed step is no decision, the projection serves them
  * ([`CyberpunkRustJournalSteps`](CyberpunkRustJournalSteps.php#les-pas-imposes), ADR 0835).
+ *
+ * **A line a search decided adds `search`** (cyberpunk E15/4.2): its budget and what it tried,
+ * [`CyberpunkJournalSearch`](CyberpunkJournalSearch.php#forme).
  *
  * **`GET /api/sessions/{id}/journal` reaches it** through the Core's optional contract `GameSessionJournalInterface`,
  * with the seat of the user (ADR 0819).
@@ -66,10 +68,10 @@ final readonly class CyberpunkJournal implements GameSessionJournalInterface
     private const array SENT = ['sequence', 'seat', 'kind', 'rule', 'actionId', 'alternatives', 'detail', 'outcome'];
 
     public function __construct(
-        private GameSnapshotRepository $snapshots,
         private CyberpunkRustReader $reader,
         private CyberpunkRustJournalWindow $window,
         private CyberpunkPrintedCards $cards,
+        private CyberpunkJournalSearch $searches,
     ) {
     }
 
@@ -85,7 +87,7 @@ final readonly class CyberpunkJournal implements GameSessionJournalInterface
      */
     public function serve(GameSession $session, array $rows, ?int $forSeat): array
     {
-        $stamps = CyberpunkRustJournalWindow::stamps($this->snapshots->ranksOf($session));
+        $stamps = $this->window->stampsOf($session);
         $sent = [];
         $asked = [];
         $keys = [];
@@ -130,7 +132,7 @@ final readonly class CyberpunkJournal implements GameSessionJournalInterface
             $served[] = [...$row, 'name' => $seats[$row['seat']] ?? null];
         }
 
-        return $served;
+        return $this->searches->on($session, $served, $forSeat);
     }
 
     /** @param array<string, mixed> $row a refusal, read by its seat: without a seat, the engine's sentence is served */

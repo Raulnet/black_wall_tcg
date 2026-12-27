@@ -48,7 +48,12 @@ vaut dès le lancement suivant, sans redémarrage. Un multiple de 18 joue chaque
 ([pourquoi](campaign.md#api)). `baseline` et `random` ne lisent aucune clef de `search`.
 
 **Le service lit les trois clefs de `search` et ne les applique pas de lui-même** : PHP les reprend de `GET /health` et les envoie avec chaque question
-([`search`](http.md#search)). Le plateau prend celles du moment ; une campagne garde [celles qu'elle a recopiées](campaign.md#recherche).
+([`search`](http.md#search)). L'écran de création dit celle du plateau, lue au même endroit, ou son absence. Le plateau prend celles du moment ; une campagne garde [celles qu'elle a recopiées](campaign.md#recherche).
+
+<a id="budget-e2e"></a>
+**Les serveurs Playwright seuls remplacent `search.playouts`** : `make e2e-server` et `make js-e2e-cyberpunk` donnent au processus PHP qu'ils démarrent
+`CYBERPUNK_E2E_PLAYOUTS` (12 tirages, `E2E_SEARCH_PLAYOUTS`), que [`CyberpunkSearchSettings`](../../Native/CyberpunkSearchSettings.php#budget-e2e) lit à la place. Le fichier, le service et tout autre
+processus PHP gardent leur budget ; vide, la variable ne dit rien.
 
 <a id="plafond"></a>
 ## Le plafond borne, il ne lance rien

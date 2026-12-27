@@ -83,6 +83,9 @@
     E9/5.26 (la file des effets, la fenêtre des déclenchements, ADR 0828, 0840) : la section « EN ATTENTE » de l'épreuve
     (`data-queue`, `board-queue.js`), la fenêtre de B15 (`data-modal="react"`, `data-trigger`, `board-trigger.js`) et
     leurs textes ; ce qu'elles écrivent d'une carte ou d'une offre est servi.
+
+    E15/4.2 (le siège qui cherche) : `data-searching`, les sièges dont le comportement est `mcts` ; le texte de l'attente, et
+    ceux des comptes d'une recherche au journal (`board-search.js`), dont chaque nombre et chaque phrase est servi.
 #}
 
 {% block title %}Cyberpunk TCG — Partie #{{ session.id }}{% endblock %}
@@ -107,6 +110,10 @@
             power: printed.power,
             sell: printed.eddiable,
         } }) %}
+    {% endfor %}
+    {% set searching = [] %}
+    {% for seat in session.seats|filter(seat => seat.behaviour == 'mcts') %}
+        {% set searching = searching|merge([seat.position]) %}
     {% endfor %}
     {% set texts = {
         'board.error': "Le plateau n'a pas pu lire l'état de la partie.",
@@ -187,6 +194,21 @@
         'ask.first_or_second': 'Jouer premier ou second ?',
         'ask.waiting': "En attente de l'adversaire · {label}",
         'ask.opponent_turn': "L'adversaire joue",
+        'ask.searching': "L'adversaire cherche : il joue des parties imaginées avant de répondre.",
+        'search.open': 'Recherche',
+        'search.budget': '{n} tirages : des parties imaginées, jouées jusqu\'à leur fin.',
+        'search.hidden': "Rien à lire depuis votre siège : ces comptes diraient la main de l'adversaire.",
+        'search.zero': "0 tirage : une action jamais essayée, ou l'exemplaire d'une carte comptée avec un autre.",
+        'search.played': 'jouée',
+        'search.action': 'Action offerte',
+        'search.playouts': 'Tirages',
+        'search.playouts_short': 'Tir.',
+        'search.wins': 'Victoires du siège qui cherche',
+        'search.wins_short': 'V',
+        'search.draws': 'Nulles',
+        'search.draws_short': 'N',
+        'search.losses': 'Défaites du siège qui cherche',
+        'search.losses_short': 'D',
         'ask.roll_in_pick': 'Choisissez un dé dans votre fixer area : il est lancé, puis posé dans votre Gig area.',
         'crumb.ready': 'Ready',
         'crumb.draw': 'Draw',
@@ -352,6 +374,7 @@
              data-advance-url="{{ path('api_session_advance', { id: session.id }) }}"
              data-concede-url="{{ path('api_session_concede', { id: session.id }) }}"
              data-journal-url="{{ path('api_session_journal', { id: session.id }) }}"
+             data-searching="{{ searching|json_encode }}"
              data-cards="{{ cards|json_encode }}"
              data-texts="{{ texts|json_encode }}">
             <div class="cp-fit">

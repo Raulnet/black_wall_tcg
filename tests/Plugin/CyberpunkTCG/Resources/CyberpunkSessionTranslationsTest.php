@@ -62,6 +62,8 @@ final class CyberpunkSessionTranslationsTest extends TestCase
         self::assertCount(8, array_unique($named), 'the keys the partials name literally');
         // `('controller.' ~ controller)|trans` names its two keys by the seat's controller.
         $named = [...$named, 'controller.human', 'controller.cpu'];
+        // `_behaviour_description.html.twig` translates the key `CyberpunkSearchExtension` returns.
+        $named = [...$named, 'search.budget', 'search.none', 'search.unavailable'];
 
         foreach (array_unique($named) as $key) {
             self::assertArrayHasKey($key, $pool, sprintf('« %s » is named by a partial', $key));

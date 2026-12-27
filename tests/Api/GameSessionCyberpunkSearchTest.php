@@ -61,11 +61,37 @@ final class GameSessionCyberpunkSearchTest extends WebTestCase
                 self::assertLessThanOrEqual($scores[$row['actionId']]['score'], $score['score'], 'the most tried is played');
                 self::assertSame($score['score'], $score['wins'] + $score['draws'] + $score['losses']);
             }
+            $this->assertSearchServed($row);
         }
         $lines = $game->read('journal')['data'];
         $alone = array_filter($lines, static fn (array $row): bool => 'only_legal_action' === $row['decidedBy']);
         foreach ($alone as $row) {
             self::assertArrayNotHasKey('scores', $row['detail']);
+            self::assertArrayNotHasKey('search', $row);
+        }
+    }
+
+    /**
+     * What the screen copies of a search (E15/4.2): a sentence for each action offered, the one of the line for the action
+     * played, no identifier, and the counts as they are kept.
+     *
+     * @param array<string, mixed> $row
+     */
+    private function assertSearchServed(array $row): void
+    {
+        self::assertSame(self::PLAYOUTS, $row['search']['playouts']);
+        $offers = $row['search']['offers'];
+        self::assertSame(
+            array_map(static fn (array $offer): int => $row['detail']['scores'][$offer['id']]['score'], $row['alternatives']),
+            array_column($offers, 'playouts'),
+        );
+        $played = array_values(array_filter($offers, static fn (array $offer): bool => $offer['played']));
+        // The line says the face a die gave; the offer, written before the roll, cannot.
+        $said = preg_replace('/^(Roll in : lance le d\d+) .*$/', '$1', $row['text']);
+        self::assertSame([$said], array_column($played, 'text'));
+        foreach ($offers as $offer) {
+            self::assertSame($offer['playouts'], $offer['wins'] + $offer['draws'] + $offer['losses']);
+            self::assertDoesNotMatchRegularExpression('/\bs[01]-|^\w+:/', $offer['text']);
         }
     }
 
@@ -78,6 +104,7 @@ final class GameSessionCyberpunkSearchTest extends WebTestCase
         foreach ($this->searched($game, 2) as $row) {
             self::assertArrayHasKey('scores', $row['detail']);
             self::assertNull($row['detail']['scores']);
+            self::assertSame(['playouts' => self::PLAYOUTS, 'offers' => null], $row['search']);
             self::assertNull($row['alternatives']);
             self::assertTrue($row['masked']);
         }

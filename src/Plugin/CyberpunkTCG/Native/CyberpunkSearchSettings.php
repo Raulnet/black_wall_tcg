@@ -13,6 +13,12 @@ namespace App\Plugin\CyberpunkTCG\Native;
  * **No budget is a refusal, never a default** (ADR 0913): `null` is a machine that sets none, and its caller
  * refuses `mcts` with its own words.
  *
+ * <a id="budget-e2e"></a>
+ * **`CYBERPUNK_E2E_PLAYOUTS` replaces the budget of the board, for the Playwright servers alone** (cyberpunk E15/4.2):
+ * `make e2e-server` and `make js-e2e-cyberpunk` give it to the PHP process they start, so that a whole parcours searches
+ * in milliseconds while the service and its `native_config.json` keep theirs. Unset or empty everywhere else, it says
+ * nothing. The exploration stays the one the service applies.
+ *
  * @phpstan-type Search array{playouts: int, exploration: float}
  */
 final readonly class CyberpunkSearchSettings
@@ -21,20 +27,27 @@ final readonly class CyberpunkSearchSettings
     public const string BOARD = 'playouts';
     public const string CAMPAIGN = 'campaignPlayouts';
 
-    public function __construct(private NativeEngineClient $engine)
+    public function __construct(private NativeEngineClient $engine, private ?string $e2ePlayouts = null)
     {
     }
 
     /**
      * What the board searches with at this moment.
      *
+     * @param float|null $timeout the silence accepted, in seconds; `null`, the client's own
+     *
      * @return Search|null
      *
      * @throws NativeEngineUnavailable
      */
-    public function board(): ?array
+    public function board(?float $timeout = null): ?array
     {
-        return self::of($this->engine->machine(), self::BOARD);
+        $settings = $this->engine->machine($timeout);
+        if (0 < (int) $this->e2ePlayouts) {
+            $settings['search'][self::BOARD] = (int) $this->e2ePlayouts;
+        }
+
+        return self::of($settings, self::BOARD);
     }
 
     /**
