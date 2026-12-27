@@ -3,7 +3,7 @@
 **Date** : 2026-12-27
 **Statut** : acceptée
 **Décideur** : Raulnet — rédigé par Fable
-**Task** : [`docs/tasks/cyberpunk/E15-siege-mcts/5.1-les-trois-scenarios-publies.md`](../tasks/cyberpunk/E15-siege-mcts/5.1-les-trois-scenarios-publies.md)
+**Task** : [`docs/tasks/cyberpunk/E15-siege-mcts/5.1-les-trois-scenarios.md`](../tasks/cyberpunk/E15-siege-mcts/5.1-les-trois-scenarios.md)
 
 ## Contexte
 
